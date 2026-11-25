@@ -27,6 +27,10 @@
 #include "application/ApplicationManager.h"
 #include "bindings/auto/jsb_gfx_auto.h"
 #include "bindings/auto/jsb_scene_auto.h"
+#if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    #include "bindings/auto/jsb_2d_auto.h"
+    #include "core/component/ScriptComponent.h"
+#endif
 #include "core/Root.h"
 #include "core/scene-graph/Node.h"
 #include "scene/Model.h"
@@ -835,6 +839,108 @@ static bool js_assets_MaterialInstance_registerListeners(se::State &s) // NOLINT
 }
 SE_BIND_FUNC(js_assets_MaterialInstance_registerListeners) // NOLINT(readability-identifier-naming)
 
+#if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+namespace {
+// A native-owned node may survive collection of its own JS wrapper.
+ccstd::unordered_map<cc::Component *, se::Value> mountedReceivers;
+
+cc::Component *boundComponent(const se::Value &value) {
+    if (!value.isObject()) return nullptr;
+    auto *obj = value.toObject();
+    if (obj->_getClass() != __jsb_cc_Component_class && obj->_getClass() != __jsb_cc_Sprite_class) return nullptr;
+    return static_cast<cc::Component *>(obj->getPrivateData());
+}
+
+bool componentBindingInfo(se::State &s) {
+    if (s.args().size() != 1) return false;
+    auto *component = boundComponent(s.args()[0]);
+    if (!component || !component->isManagedComponent()) return true;
+    se::HandleObject info(se::Object::createPlainObject());
+    info->setProperty("id", se::Value(component->getComponentId()));
+    if (auto *sprite = dynamic_cast<cc::Sprite *>(component)) {
+        se::Value entity;
+        native_ptr_to_seval(sprite->getRenderEntity(), &entity);
+        info->setProperty("entity", entity);
+    }
+    s.rval().setObject(info);
+    return true;
+}
+SE_BIND_FUNC(componentBindingInfo)
+
+bool createScriptComponent(se::State &s) {
+    const auto &args = s.args();
+    if (args.size() != 2 || !args[0].isString() || !args[1].isNumber()) return false;
+    auto *script = cc::Component::create<cc::ScriptComponent>(args[0].toString(), 0, args[1].toInt32());
+    const bool ok = native_ptr_to_seval(script, __jsb_cc_Component_class, &s.rval());
+    script->release();
+    return ok;
+}
+SE_BIND_FUNC(createScriptComponent)
+
+// Node.addComponent(Sprite) exposes a C++-created object for the first time.
+bool createSpriteComponent(se::State &s) {
+    auto *sprite = cc::Component::create<cc::Sprite>();
+    const bool ok = native_ptr_to_seval(sprite, &s.rval());
+    sprite->release();
+    return ok;
+}
+SE_BIND_FUNC(createSpriteComponent)
+
+bool mountComponent(se::State &s) {
+    const auto &args = s.args();
+    auto *node = static_cast<cc::Node *>(s.nativeThisObject());
+    if (!node || args.size() != 2 || !args[1].isNumber()) return false;
+    auto *component = boundComponent(args[0]);
+    const bool attached = node->attachComponent(component);
+    if (attached) {
+        if (auto *script = dynamic_cast<cc::ScriptComponent *>(component); script && args[1].toInt32() >= 0) {
+            script->setLifecycleHooks(args[1].toUint8());
+        }
+        try {
+            mountedReceivers[component].setObject(args[0].toObject(), true);
+        } catch (...) {
+            node->removeComponent(component);
+            throw;
+        }
+    }
+    s.rval().setBoolean(attached);
+    return true;
+}
+SE_BIND_FUNC(mountComponent)
+
+bool unmountComponent(se::State &s) {
+    auto *node = static_cast<cc::Node *>(s.nativeThisObject());
+    if (!node || s.args().size() != 1) return false;
+    auto *component = boundComponent(s.args()[0]);
+    const bool removed = node->removeComponent(component);
+    s.rval().setBoolean(removed);
+    return true;
+}
+SE_BIND_FUNC(unmountComponent)
+
+bool readComponents(se::State &s) {
+    auto *node = static_cast<cc::Node *>(s.nativeThisObject());
+    if (!node) return false;
+    const double version = static_cast<double>(node->getComponentVersion());
+    if (s.args().size() == 1 && s.args()[0].isNumber() && s.args()[0].toDouble() == version) return true;
+    // First exposure of a native-created Sprite runs its JS _ctor. A reentrant
+    // mount or removal must not invalidate the iterator or its receivers.
+    const auto components = node->getComponents();
+    for (auto *component : components) component->addRef();
+    bool ok = false;
+    try {
+        ok = std_vector_to_seval(components, &s.rval());
+    } catch (...) {
+        for (auto *component : components) component->release();
+        throw;
+    }
+    for (auto *component : components) component->release();
+    return ok && s.rval().toObject()->setProperty("version", se::Value(version));
+}
+SE_BIND_FUNC(readComponents)
+} // namespace
+#endif
+
 bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier-naming)
 {
     cc::RichText::setSegmentDisposeCallback([](cc::Node *node, cc::UITransform *transform, cc::Label *label, cc::Sprite *sprite) {
@@ -893,6 +999,19 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     se::Value nodeVal;
     jsbVal.toObject()->getProperty("Node", &nodeVal);
 
+#if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    cc::Node::setComponentUnmountedCallback([](cc::Component *component) { mountedReceivers.erase(component); });
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook([]() {
+        cc::Node::setComponentUnmountedCallback(nullptr);
+        mountedReceivers.clear();
+    });
+    nodeVal.toObject()->defineFunction("_createSpriteComponent", _SE(createSpriteComponent));
+    nodeVal.toObject()->defineFunction("_componentBindingInfo", _SE(componentBindingInfo));
+    nodeVal.toObject()->defineFunction("_createScriptComponent", _SE(createScriptComponent));
+    __jsb_cc_Node_proto->defineFunction("_mountComponent", _SE(mountComponent));
+    __jsb_cc_Node_proto->defineFunction("_unmountComponent", _SE(unmountComponent));
+    __jsb_cc_Node_proto->defineFunction("_readComponents", _SE(readComponents));
+#endif
     nodeVal.toObject()->defineFunction("_setTempFloatArray", _SE(js_scene_Node_setTempFloatArray));
 
     __jsb_cc_Node_proto->defineFunction("_setPosition", _SE(js_scene_Node_setPosition));

@@ -529,6 +529,8 @@ public:
     bool attachComponent(Component *component);
     bool removeComponent(Component *component);
     const ccstd::vector<Component *> &getComponents() const { return _components; }
+    using ComponentUnmountedCallback = void (*)(Component *);
+    static void setComponentUnmountedCallback(ComponentUnmountedCallback callback);
     uint64_t getComponentVersion() const { return _componentVersion; }
 
     template <class T, class... Args>

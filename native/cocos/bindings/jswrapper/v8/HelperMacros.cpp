@@ -30,6 +30,10 @@
 #include "ScriptEngine.h"
 #include "Utils.h"
 
+#if defined(CC_NATIVE_COMPONENT_API)
+extern se::Class *__jsb_cc_Sprite_class;
+#endif
+
 #if defined(RECORD_JSB_INVOKING)
 
 namespace {
@@ -116,6 +120,17 @@ SE_HOT void jsbFinalizeWrapper(se::Object *thisObject, se_function_ptr func, con
 SE_HOT void jsbConstructorWrapper(const v8::FunctionCallbackInfo<v8::Value> &v8args, se_function_ptr func, se_finalize_ptr finalizeCb, se::Class *cls, const char *funcName) {
     v8::Isolate *isolate = v8args.GetIsolate();
     v8::HandleScope scope(isolate);
+#if defined(CC_NATIVE_COMPONENT_API)
+    if (cls == __jsb_cc_Sprite_class && v8args.This()->GetPrototype() != cls->getProto()->_getJSObject()) {
+        const auto target = v8args.NewTarget();
+        const auto name = target->IsFunction() ? target.As<v8::Function>()->GetName() : v8::Local<v8::Value>(v8::String::Empty(isolate));
+        v8::String::Utf8Value className(isolate, name);
+        const std::string message = std::string(*className ? *className : "Subclass") +
+                                    " cannot extend native cc.Sprite. Use composition with node.getComponent(Sprite).";
+        isolate->ThrowException(v8::Exception::TypeError(v8::String::NewFromUtf8(isolate, message.c_str()).ToLocalChecked()));
+        return;
+    }
+#endif
     bool ret = true;
     bool needDeleteValueArray{false};
     se::ValueArray &args = se::gValueArrayPool.get(v8args.Length(), needDeleteValueArray);

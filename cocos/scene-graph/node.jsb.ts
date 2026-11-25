@@ -23,7 +23,7 @@
 import { EDITOR, EDITOR_NOT_IN_PREVIEW } from 'internal:constants';
 import { cclegacy } from '../core/global-exports';
 import { errorID, getError } from '../core/platform/debug';
-import { Component } from './component';
+import { Component, nativeComponentAPI, clearRestoredNode, assertScriptComponentBase } from './component.jsb';
 import { NodeEventType } from './node-event';
 import { CCObjectFlags } from '../core/data/object';
 import { NodeUIProperties } from './node-ui-properties';
@@ -45,6 +45,7 @@ const reserveContentsForAllSyncablePrefabTag = Symbol('ReserveContentsForAllSync
 
 declare const jsb: any;
 declare const EditorExtends: any;
+declare const n2d: any;
 
 export const Node: typeof JsbNode = jsb.Node;
 export type Node = JsbNode;
@@ -218,6 +219,7 @@ nodeProto.addComponent = function (typeOrClassName) {
     if (typeof constructor !== 'function') {
         throw TypeError(getError(3809));
     }
+    if (nativeComponentAPI) assertScriptComponentBase(constructor);
     if (!isChildClassOf(constructor, Component)) {
         throw TypeError(getError(3810));
     }
@@ -249,9 +251,15 @@ nodeProto.addComponent = function (typeOrClassName) {
 
     //
 
-    const component = new constructor();
-    component.node = (this as unknown as Node); // TODO: HACK here
-    this._components.push(component);
+    const component = nativeComponentAPI && constructor === n2d.Sprite ? jsb.Node._createSpriteComponent() : new constructor();
+    if (nativeComponentAPI) {
+        if (!(component instanceof constructor)) throw new TypeError('Component constructor returned a different type');
+        commitComponents(this);
+        mountComponent(this, component);
+    } else {
+        component.node = this;
+        this._components.push(component);
+    }
     if (EDITOR && EditorExtends.Node && EditorExtends.Component) {
         const node = EditorExtends.Node.getNode(this._id);
         if (node) {
@@ -400,7 +408,123 @@ nodeProto.resumeSystemEvents = function resumeSystemEvents(recursive: boolean): 
     this._eventProcessor.setEnabled(true, recursive);
 };
 
-nodeProto.getWritableComponents = function (this: JsbNode) { return this._components; };
+const pendingComponents = new WeakMap<Node, Component[]>();
+type ComponentSnapshot = Component[] & { version: number };
+const componentSnapshots = new WeakMap<Node, ComponentSnapshot>();
+const publicComponentViews = new WeakMap<ComponentSnapshot, readonly Component[]>();
+let restoringNodes: Map<Node, Component[]> | undefined;
+
+function readComponents (node): ComponentSnapshot {
+    const cached = componentSnapshots.get(node);
+    const fresh = node._readComponents(cached?.version);
+    if (!fresh) return cached!;
+    componentSnapshots.set(node, fresh);
+    return fresh;
+}
+
+const lifecycleHooks = ['__preload', 'onLoad', 'onEnable', 'start', 'update', 'lateUpdate', 'onDisable', 'onDestroy'] as const;
+
+function mountComponent (node, component: Component): void {
+    assertScriptComponentBase(component.constructor);
+    let hooks = 0;
+    if (component.constructor === n2d.Sprite) {
+        n2d.Sprite.prototype._restoreNativeProperties.call(component);
+    } else {
+        for (let i = 0; i < lifecycleHooks.length; ++i) {
+            if (typeof component[lifecycleHooks[i]] === 'function') hooks |= 1 << i;
+        }
+    }
+    if (!node._mountComponent(component, hooks)) throw new Error('Cannot mount component on ' + node.name);
+    clearRestoredNode(component);
+}
+
+function commitComponents (node): void {
+    const staged = pendingComponents.get(node);
+    if (!staged) return;
+    const previous: Component[] = node._readComponents();
+    const unique = new Set(staged);
+    if (unique.size !== staged.length || staged.some(comp => !(comp instanceof Component) || (comp.node && comp.node !== node))) {
+        pendingComponents.delete(node);
+        throw new Error('Invalid restored components on ' + node.name);
+    }
+    pendingComponents.delete(node);
+    // Keep the common prefix. Prefab overrides can remove, insert or reorder entries.
+    let prefix = 0;
+    while (prefix < previous.length && previous[prefix] === staged[prefix]) ++prefix;
+    for (const component of previous.slice(prefix)) node._unmountComponent(component);
+    let i = prefix;
+    try {
+        for (; i < staged.length; ++i) mountComponent(node, staged[i]);
+    } catch (error) {
+        while (i > prefix) node._unmountComponent(staged[--i]);
+        // Existing receivers have already been initialized. Reattach them with
+        // their captured hooks without running user getters a second time.
+        for (const component of previous.slice(prefix)) node._mountComponent(component, -1);
+        throw error;
+    }
+}
+
+if (nativeComponentAPI) {
+    // Each deserialize call owns its scope, including reentrant asset loads.
+    NodeCls._withComponentRestore = function (restore) {
+        const outer = restoringNodes;
+        const scope = new Map<Node, Component[]>();
+        const wasCloning = cclegacy.game._isCloning;
+        restoringNodes = scope;
+        try {
+            const result = restore();
+            for (const node of scope.keys()) commitComponents(node);
+            return result;
+        } catch (error) {
+            for (const [node, previous] of scope) {
+                pendingComponents.delete(node);
+                const binding = node as any;
+                const current: Component[] = binding._readComponents();
+                if (current.length === previous.length && current.every((component, i) => component === previous[i])) continue;
+                for (const component of current) binding._unmountComponent(component);
+                for (const component of previous) binding._mountComponent(component, -1);
+            }
+            throw error;
+        } finally {
+            restoringNodes = outer;
+            cclegacy.game._isCloning = wasCloning;
+        }
+    };
+    Object.defineProperty(nodeProto, '_components', {
+        configurable: true,
+        get () {
+            const staged = pendingComponents.get(this);
+            if (staged && (restoringNodes?.has(this) || cclegacy.game?._isCloning)) return staged;
+            commitComponents(this);
+            return readComponents(this);
+        },
+        set (components: Component[]) {
+            pendingComponents.set(this, components);
+            if (restoringNodes && !restoringNodes.has(this)) restoringNodes.set(this, this._readComponents());
+        },
+    });
+}
+
+nodeProto.getWritableComponents = function () {
+    if (!nativeComponentAPI) return this._components;
+    const staged = pendingComponents.get(this);
+    if (staged) return staged;
+    // The Prefab override and activator callers use push/splice. Commit their
+    // edits synchronously so a native query in the same call sees the new list.
+    const node = this;
+    const view: Component[] = this._readComponents();
+    for (const method of ['push', 'splice'] as const) {
+        Object.defineProperty(view, method, { value (...args) {
+            const next: Component[] = node._readComponents();
+            const result = Reflect.apply(Array.prototype[method], next, args);
+            pendingComponents.set(node, next);
+            commitComponents(node);
+            Array.prototype.splice.call(view, 0, view.length, ...next);
+            return result;
+        } });
+    }
+    return view;
+};
 
 nodeProto._setActiveInHierarchy = function (this: JsbNode, v: boolean) { return this._activeInHierarchy = v; };
 
@@ -413,7 +537,8 @@ nodeProto._removeComponent = function (component: Component) {
     if (!(this._objFlags & Destroying)) {
         const i = this._components.indexOf(component);
         if (i !== -1) {
-            this._components.splice(i, 1);
+            if (nativeComponentAPI) this._unmountComponent(component);
+            else this._components.splice(i, 1);
             if (EDITOR && EditorExtends.Component) {
                 EditorExtends.Component.remove(component._id);
             }
@@ -518,6 +643,15 @@ nodeProto._onChildAdded = function (child) {
 
 const oldPreDestroy = nodeProto._onPreDestroy;
 nodeProto._onPreDestroy = function _onPreDestroy() {
+    // Native clears the owning list during base teardown. Keep the receivers and
+    // their node visible until the existing JS destruction callbacks finish.
+    const mounted = nativeComponentAPI ? this._components : null;
+    if (mounted) {
+        for (const component of mounted) {
+            component.node = this;
+            this._unmountComponent(component);
+        }
+    }
     const ret = oldPreDestroy.call(this);
 
     // emit node destroy event (this should before event processor destroy)
@@ -534,13 +668,16 @@ nodeProto._onPreDestroy = function _onPreDestroy() {
     }
 
     // destroy self components
-    const comps = this._components;
+    const comps = mounted || this._components;
     for (let i = 0; i < comps.length; ++i) {
         // destroy immediate so its _onPreDestroy can be called
         // TO DO
         comps[i]._destroyImmediate();
     }
 
+    if (mounted) {
+        for (const component of mounted) clearRestoredNode(component);
+    }
     return ret;
 };
 
@@ -592,7 +729,7 @@ nodeProto._onLightProbeBakingChanged = function () {
 NodeCls._findComponent = function (node, constructor) {
     const cls = constructor;
     const comps = node._components;
-    if (cls._sealed) {
+    if (!nativeComponentAPI && cls._sealed) {
         for (let i = 0; i < comps.length; ++i) {
             const comp: Component = comps[i];
             if (comp.constructor === constructor) {
@@ -613,7 +750,7 @@ NodeCls._findComponent = function (node, constructor) {
 NodeCls._findComponents = function (node, constructor, components) {
     const cls = constructor;
     const comps = node._components;
-    if (cls._sealed) {
+    if (!nativeComponentAPI && cls._sealed) {
         for (let i = 0; i < comps.length; ++i) {
             const comp = comps[i];
             if (comp.constructor === constructor) {
@@ -1296,7 +1433,14 @@ Object.defineProperty(nodeProto, 'components', {
     configurable: true,
     enumerable: true,
     get(): ReadonlyArray<Component> {
-        return this._components;
+        const snapshot = this._components;
+        if (!nativeComponentAPI) return snapshot;
+        let view = publicComponentViews.get(snapshot);
+        if (!view) {
+            view = Object.freeze(snapshot.slice()) as readonly Component[];
+            publicComponentViews.set(snapshot, view);
+        }
+        return view;
     },
 });
 
@@ -1436,6 +1580,7 @@ nodeProto._onActiveNode = function (shouldActiveNow: boolean) {
 };
 
 nodeProto._onBatchCreated = function (dontSyncChildPrefab: boolean) {
+    if (nativeComponentAPI) commitComponents(this);
     if (this._eventMask & ACTIVE_ON) {
         if (!this._activeInHierarchy) {
             this.emit(NodeEventType.ACTIVE_CHANGED, this, false);
@@ -1591,7 +1736,7 @@ nodeProto._ctor = function (name?: string) {
     this._iN$t = null;
     this.__editorExtras__ = { editorOnly: true };
 
-    this._components = [];
+    if (!nativeComponentAPI || cclegacy.game?._isCloning) this._components = [];
     this._eventProcessor = new NodeEventProcessor(this);
     this._uiProps = new NodeUIProperties(this);
     this._lpos = new Vec3();

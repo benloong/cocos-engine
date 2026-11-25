@@ -61,7 +61,8 @@ async function main() {
     const [player, data, output] = process.argv.slice(2, 5).map(p => path.resolve(p));
     assert.ok(player && data && output, 'expected player, exported data and output path');
     const scenario = process.argv.slice(5);
-    const lifecycle = scenario[0] === '--component-lifecycle';
+    const componentAPI = scenario[0] === '--component-api';
+    const lifecycle = componentAPI || scenario[0] === '--component-lifecycle';
     assert.ok(!scenario.length || (lifecycle && scenario.length === 1), 'unexpected fixture option');
     const build = path.join(__dirname, 'build');
     fs.mkdirSync(build, { recursive: true });
@@ -87,7 +88,7 @@ async function main() {
     fs.mkdirSync(writable);
     fs.writeFileSync(entry, original.replace(hook, () =>
         fs.readFileSync(fixture, 'utf8') + '\njsb.fileUtils.setWritablePath(' +
-        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\n' + install + '(cc);\n' + hook));
+        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\n' + install + '(cc, ' + componentAPI + ');\n' + hook));
     const logfile = path.join(run, 'player.log');
     const fd = fs.openSync(logfile, 'w');
     console.log('Raw trace:', logfile);
@@ -111,7 +112,7 @@ async function main() {
     }
     assert.equal(code, 0, 'player did not exit normally, see ' + logfile);
     const log = fs.readFileSync(logfile, 'utf8');
-    const report = lifecycle ? require('./verify-component-lifecycle.cjs')(log) : summarize(log);
+    const report = lifecycle ? require('./verify-component-lifecycle.cjs')(log, componentAPI) : summarize(log);
     const hashes = { player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), fixture: hash(fixture) };
     if (lifecycle) hashes.prefab = hash(prefab);
     fs.writeFileSync(output, JSON.stringify({ platform: 'Windows x64 / V8', hashes, ...report }, null, 2) + '\n');

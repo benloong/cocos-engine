@@ -39,6 +39,17 @@
 #include "bindings/auto/jsb_scene_auto.h"
 #include "bindings/auto/jsb_gfx_auto.h"
 #include "bindings/auto/jsb_assets_auto.h"
+
+static bool constructManagedSprite(se::State &s) {
+#if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    auto *sprite = cc::Component::create<cc::Sprite>();
+    s.thisObject()->setPrivateObject(JSB_MAKE_PRIVATE_OBJECT_WITH_INSTANCE(sprite));
+    sprite->release();
+    return true;
+#else
+    return false;
+#endif
+}
 %}
 
 // ----- Ignore Section ------
@@ -319,6 +330,10 @@ public:
 %import "2d/assets/Font.h"
 %import "2d/assets/TTFFont.h"
 %import "2d/assets/BitmapFont.h"
+%exception cc::Sprite::Sprite() {
+    if (constructManagedSprite(s)) return true;
+    $action
+}
 %include "2d/components/Sprite.h"
 %include "2d/components/Label.h"
 %include "2d/components/RichText.h"

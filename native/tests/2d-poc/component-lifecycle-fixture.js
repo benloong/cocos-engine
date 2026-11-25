@@ -1,5 +1,5 @@
 // Injected into an isolated player before application.init.
-function installComponentLifecycle(cc) {
+function installComponentLifecycle(cc, componentAPI) {
     const { director, DirectorEvent, Node, Scene, Component, Sprite, Prefab, _decorator } = cc;
     let frame = 0;
     let phase = 'setup';
@@ -149,9 +149,64 @@ function installComponentLifecycle(cc) {
             Object.setPrototypeOf(n2d.Sprite.prototype, nativeBase);
             boundSprite.setSharedMaterial(null, 0, false);
         }
+        if (componentAPI) {
+            const host = new Node('ComponentAPI');
+            const c = host.addComponent(Sprite);
+            const s = host.addComponent(Added);
+            class Child extends Added {}
+            const child = host.addComponent(Child);
+            const first = c.uuid;
+            c._ctor();
+            const checks = {
+                directBinding: Sprite === n2d.Sprite && c instanceof Sprite && c instanceof cc.UIRenderer && c instanceof Component,
+                scriptIdentity: host._readComponents().includes(s) && host.getComponent('LifecycleAdded') === s,
+                ordered: host._readComponents().every((entry, i) => entry === host.components[i])
+                    && host.getComponents(Added)[1] === child && host.getComponent(cc.UIRenderer) === c,
+                nativeId: !!first && first === c.uuid && jsb.Node._componentBindingInfo(c).id === first,
+                scriptId: s.uuid === jsb.Node._componentBindingInfo(s).id && s.uuid !== child.uuid,
+                serializedType: cc.js.getClassByName('cc.Sprite') === Sprite,
+            };
+            class Forbidden extends Sprite {}
+            for (const [name, operation] of Object.entries({
+                registration: () => _decorator.ccclass('Forbidden')(Forbidden),
+                className: () => cc.js.setClassName('Forbidden', Forbidden),
+                construction: () => new Forbidden(),
+                factory: () => host.addComponent(Forbidden),
+            })) {
+                try { operation(); checks[name] = false; }
+                catch (e) { checks[name] = e instanceof TypeError && /Forbidden.*cc.Sprite.*composition/.test(e.message); }
+            }
+            const prior = host.components;
+            const pending = new Added();
+            const writable = host.getWritableComponents();
+            writable.push(pending);
+            checks.prefabOverride = host._readComponents().includes(pending) && pending.node === host && !prior.includes(pending);
+            writable.splice(writable.indexOf(pending), 1);
+            checks.prefabOverride = checks.prefabOverride && !host._readComponents().includes(pending) && pending.node == null;
+            // Cloning uses class registration to enumerate serialized fields.
+            _decorator.ccclass('LifecycleChild')(Child);
+            const frameAsset = new cc.SpriteFrame();
+            c.spriteFrame = frameAsset;
+            const copy = cc.instantiate(host);
+            checks.assetIdentity = copy.getComponent(Sprite).spriteFrame === frameAsset && copy.getComponent(Sprite) !== c;
+            copy.destroy();
+            const before = host._readComponents().length;
+            class Broken extends Component { constructor() { super(); throw Error('constructor failed'); } }
+            try { host.addComponent(Broken); } catch (e) { checks.rollback = e.message === 'constructor failed'; }
+            checks.rollback = checks.rollback && host._readComponents().length === before;
+            try {
+                Node._withComponentRestore(() => { host._components = [c, c]; });
+            } catch (e) {
+                const restored = host._readComponents();
+                checks.restoreRollback = restored.length === prior.length && restored.every((entry, i) => entry === prior[i]);
+            }
+            console.log('COMPONENT_API ' + JSON.stringify(checks));
+            host.destroy();
+        }
         const serialized = jsb.fileUtils.getStringFromFile('component-lifecycle.prefab');
         const prefab = cc.deserialize(serialized);
         const source = prefab.data;
+        if (componentAPI && source._readComponents().length !== 3) throw Error('Native prefab list incomplete after deserialize');
         const sourceSprite = source.getComponent(Sprite);
         const sourceScript = source.getComponent(Probe);
         check('disk-prefab-restored', prefab instanceof Prefab && source.name === 'Template' && !source.active &&
@@ -162,6 +217,7 @@ function installComponentLifecycle(cc) {
         director.getScene().addChild(instance);
         sprite = instance.getComponent(Sprite);
         script = instance.getComponent(Probe);
+        sprite.fillCenter.set(0.25, 0.75);
         check('inactive-clone', !instance.activeInHierarchy && !script.enabledInHierarchy);
         check('clone-identities', script !== sourceScript && sprite !== sourceSprite && script.peer === sprite &&
             instance.getComponent('LifecycleProbe') === script &&
@@ -195,6 +251,7 @@ function installComponentLifecycle(cc) {
             phase = 'before-update';
             if (frame === 1) instance.active = true;
             if (frame === 2) {
+                if (sprite.fillCenter.x !== 0.25 || sprite.fillCenter.y !== 0.75) throw Error('Lost pre-load Sprite.fillCenter');
                 script.enabled = true;
                 added.update = function () { record(this, 'added', 'replacedUpdate'); };
             }

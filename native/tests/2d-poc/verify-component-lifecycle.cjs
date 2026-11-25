@@ -19,7 +19,14 @@ const expected = [
     [4, 'deferred-destroy', 'nested.onDestroy sprite.onDestroy script.onDestroy'],
 ];
 
-module.exports = function verifyLifecycle(log) {
+module.exports = function verifyLifecycle(log, componentAPI = false) {
+    let api;
+    if (componentAPI) {
+        api = JSON.parse(/COMPONENT_API (\{.*\})/.exec(log)?.[1] || 'null');
+        assert.ok(api, 'missing component API results');
+        for (const name of ['directBinding', 'scriptIdentity', 'ordered', 'nativeId', 'scriptId', 'serializedType',
+            'registration', 'className', 'construction', 'factory', 'prefabOverride', 'assetIdentity', 'rollback', 'restoreRollback']) assert.equal(api[name], true, name);
+    }
     const entries = Array.from(log.matchAll(/COMPONENT_TRACE (\{.*\})/g), match => JSON.parse(match[1]));
     const checks = entries.filter(entry => entry.kind === 'check');
     assert.deepEqual(checks.map(e => e.name), [
@@ -54,5 +61,5 @@ module.exports = function verifyLifecycle(log) {
         calls: ['Direct.onLoad', 'Batch.onLoad', 'Sibling.onLoad', 'Batch.start', 'Sibling.start',
             'Sibling.onDestroy', 'Batch.onDestroy'],
     }]);
-    return { entries };
+    return componentAPI ? { api, entries } : { entries };
 };

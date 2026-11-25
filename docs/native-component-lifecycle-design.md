@@ -2,11 +2,11 @@
 
 日期：2026-11-16
 
-状态：Windows 2D M0–M6 已签收。通用 Component 生命周期的 C++ 接管仍处于设计阶段。
+状态：Windows 2D M0–M6 已签收。P1 已建立 Node 与 Component 的 C++ 对象模型。P2 的 JSB 实例与 API 已在受控 Windows/V8 播放器验证。激活、帧调度和销毁协调按 P3–P5 推进。
 
 最近更新：2026-11-25（依据 v4 提交 `d0a2554f5c` 重新核对生命周期调用链）
 
-适用范围：Native 平台运行时；Web 与编辑器保留现有 TS 生命周期实现。
+适用范围：Native 平台运行时。所有下沉阶段均保留 Web 端现有 TS 实现、公开 API、组件继承规则和序列化行为。平台差异通过 Native 专用 C++、JSB 薄壳和 Native 构建条件接入。编辑器继续使用现有 TS 生命周期。
 
 ## 1. 设计结论与约束
 
@@ -557,12 +557,22 @@ Windows x64 的 Debug 和 Release 原生回归均通过。Release 播放器的�
 
 ### P2：薄壳和实例身份
 
-- 新增 `cocos/scene-graph/component.jsb.ts`，在 `cc.config.json` 中按功能开关配置替换。
+**平台边界。** P2 仅修改 C++、Native 专用 JSB 薄壳和 Native 构建入口。Web 继续使用现有的 `component.ts`、`node.ts`、`sprite.ts`、类注册与序列化实现。Native 需要复用这些接口时，在 `.jsb.ts` 或仅对 Native 生效的模块替换处接入。共享 TS 源文件中不添加 P2 分支，也不为 Native 拆分或搬迁 Web 类。
+
+**验收。** 检查变更清单及模块替换条件，确认 Web 源文件与基线一致，Web 构建选择原 TS 模块。Native 开关关闭时回归既有 JSB 路径，开启时单独验证绑定身份、继承限制、组件查询和 Prefab 恢复。
+
+- Native 的 `node.jsb.ts` 和 `sprite.jsb.ts` 加载 `component.jsb.ts`。薄壳保留原 `cc.Component` 构造器与类 ID，只在启用 P2 的运行时接入 ScriptComponent 工厂。`cc.config.json` 的 Native 模块替换为公开反序列化入口选用 `serialization/index.jsb.ts`。
 - 按 Asset/Material 模式建立 Sprite 薄壳，适配原型、直接导出 n2d.Sprite、接入幂等 `_ctor` 和装饰器/序列化 patch。验证 Sprite 工厂和 Node 查询返回同一个 JS 绑定实例。
 - 修改 `node.jsb.ts`，通过 Native 数组读取组件；实现工厂、JS 实例登记和失败回滚。
 - 完成 Native 不可继承校验、类型声明、错误信息和序列化/复制的就绪屏障。
 - 为未迁移 TS 内置组件接入 ScriptComponent，保证其 JS 字段和方法仍在原实例上。
 - 开关关闭时，现有类型导出和构建结果保持原行为。
+
+**运行与验证。** Windows/V8 播放器用 CMake 选项 `-DCC_NATIVE_COMPONENT_API=ON` 启用 P2，默认值为 `OFF`。同一份 Native JSB 构建根据播放器是否注册组件工厂选择路径。通过 `node.addComponent(Sprite)` 暴露 C++ 工厂创建的实例，通过脚本构造器创建未挂载的 ScriptComponent，挂载时采集实例回调。Node 按 C++ 数组版本提供只读快照。节点解绑和 VM 关闭分别释放绑定保活引用。P2 的启停和帧回调仍由原调度器触发，C++ 激活与调度分别属于 P3、P4。
+
+播放器验收使用 `native/tests/2d-poc/run-frame-baseline.cjs <播放器> <导出数据目录> <报告路径> --component-api`。关闭开关后用 `--component-lifecycle` 重跑同一个磁盘 Prefab。两条路径都核对激活前的字段与引用、脚本回调顺序、节点销毁和 GC。
+
+2026-11-25 的 Windows/V8 验收通过了 14 项 P2 API 断言，覆盖同一绑定实例、基类查询、类名注册与构造拒绝、Prefab 增删、SpriteFrame 引用复用、构造失败和恢复失败回滚。混合 Prefab 的回调与事件顺序沿用 P0 验收器。[播放器夹具](../native/tests/2d-poc/component-lifecycle-fixture.js) · [断言与顺序基线](../native/tests/2d-poc/verify-component-lifecycle.cjs)
 
 ### P3/P4：生命周期执行
 

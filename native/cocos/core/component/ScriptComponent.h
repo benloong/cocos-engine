@@ -9,12 +9,14 @@
 
 namespace cc {
 
-/** Native identity of one user component. JS instance binding follows in P2. */
+/** Native identity of one user component. */
 class ScriptComponent final : public Component {
 public:
     Kind getKind() const override { return Kind::Script; }
     const ccstd::string &getScriptClassId() const { return _scriptClassId; }
     uint8_t getLifecycleHooks() const override { return _hooks; }
+    // Instance fields can install hooks after the base constructor runs.
+    void setLifecycleHooks(uint8_t hooks) { _hooks = hooks; }
     int32_t getExecutionOrder() const override { return _order; }
 
 private:
@@ -22,7 +24,7 @@ private:
     ScriptComponent(const ccstd::string &scriptClassId, uint8_t hooks, int32_t order)
     : _scriptClassId(scriptClassId), _hooks(hooks), _order(order) {}
     const ccstd::string _scriptClassId;
-    const uint8_t _hooks;
+    uint8_t _hooks;
     const int32_t _order;
 };
 

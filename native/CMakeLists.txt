@@ -3419,6 +3419,14 @@ if(QNX)
     list(APPEND COCOS_SOURCE_LIST ${ccqnx_SOURCE_LIST})
 endif()
 
+option(CC_NATIVE_COMPONENT_API "Enable the staged native component API on V8 players" OFF)
+if(CC_NATIVE_COMPONENT_API)
+    set_property(SOURCE ${CWD}/cocos/bindings/manual/jsb_scene_manual.cpp
+                        ${CWD}/cocos/bindings/jswrapper/v8/HelperMacros.cpp
+                        ${SWIG_OUTPUT}/jsb_2d_auto.cpp
+                 APPEND PROPERTY COMPILE_DEFINITIONS CC_NATIVE_COMPONENT_API=1)
+endif()
+
 add_library(${ENGINE_NAME} ${COCOS_SOURCE_LIST})
 
 if(CMAKE_GENERATOR STREQUAL "Xcode")

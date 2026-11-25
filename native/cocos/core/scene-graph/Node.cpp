@@ -316,11 +316,18 @@ bool Node::attachCreatedComponent(Component *component) {
     return attached;
 }
 
+static Node::ComponentUnmountedCallback componentUnmounted{nullptr};
+
+void Node::setComponentUnmountedCallback(ComponentUnmountedCallback callback) {
+    componentUnmounted = callback;
+}
+
 bool Node::removeComponent(Component *component) {
     const auto it = std::find(_components.begin(), _components.end(), component);
     if (it == _components.end()) return false;
     _components.erase(it);
     component->_node = nullptr;
+    if (componentUnmounted) componentUnmounted(component);
     ++_componentVersion;
     component->release();
     return true;
@@ -343,7 +350,10 @@ void Node::clearOwnedComponents() {
     ccstd::vector<Component *> components;
     components.swap(_components);
     ++_componentVersion;
-    for (auto *component : components) component->_node = nullptr;
+    for (auto *component : components) {
+        component->_node = nullptr;
+        if (componentUnmounted) componentUnmounted(component);
+    }
     for (auto *component : components) component->destroyImmediate();
     for (auto *component : components) component->release();
 }

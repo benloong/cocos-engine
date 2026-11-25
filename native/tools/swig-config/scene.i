@@ -148,6 +148,7 @@ using namespace cc;
 %ignore cc::Node::addUIComponent;
 %ignore cc::Node::removeUIComponent;
 %ignore cc::Node::getUIComponent;
+%ignore cc::Node::setComponentUnmountedCallback;
 %ignore cc::Node::attachComponent;
 %ignore cc::Node::removeComponent;
 %ignore cc::Node::addComponent;

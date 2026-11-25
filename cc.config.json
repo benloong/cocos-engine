@@ -374,6 +374,8 @@
                 "cocos/spine/index.ts": "cocos/spine/index.jsb.ts",
                 "cocos/dragon-bones/index.ts": "cocos/dragon-bones/index.jsb.ts",
                 "cocos/physics/physx/instantiate.ts": "cocos/physics/physx/instantiate.jsb.ts",
+                "cocos/core/utils/index.ts": "cocos/core/utils/index.jsb.ts",
+                "cocos/serialization/index.ts": "cocos/serialization/index.jsb.ts",
                 "cocos/scene-graph/node.ts": "cocos/scene-graph/node.jsb.ts",
                 "cocos/scene-graph/scene.ts": "cocos/scene-graph/scene.jsb.ts",
                 "cocos/scene-graph/scene-globals.ts": "cocos/scene-graph/scene-globals.jsb.ts",
