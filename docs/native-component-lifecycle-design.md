@@ -56,7 +56,7 @@ Native 运行时由 C++ 统一管理所有组件的生命周期。Node 持有统
 | 帧更新、排序与定时器 | TS 区分一次性和重复回调，按执行顺序分组，维护帧内新启用组件的待登记队列。update 中新增的组件可在 lateUpdate 阶段结束后收到 start，首次 update 在后续帧。C++ 调度器应保留这些边界和用户系统 update 的插入位置，只为实际提供对应回调的组件登记队列。通用脚本定时器随组件启停暂停、恢复，销毁时取消。[TS 调度器](../cocos/scene-graph/component-scheduler.ts) · [Director](../cocos/game/director.ts) |
 | 销毁时点与所有权 | TS 对活动且已启用的组件发起销毁时立即停用，在 AFTER_UPDATE 后、系统 postUpdate 前提交延迟销毁。只有完成加载阶段的组件才分发 onDestroy，回调时仍可访问 Node。C++ CCObject 已有延迟队列，正常绘制路径在 Root::frameMove 入口才清理。应为组件保留原提交点，每个逻辑对象只入队一次，并覆盖父节点递归销毁和 onDestroy 中再次请求销毁。[TS Component](../cocos/scene-graph/component.ts) · [CCObject](../native/cocos/core/data/Object.cpp) · [Root](../native/cocos/core/Root.cpp) |
 
-**两项需要先验证的兼容性。** 第一，现有 Component 的 `setEnabled` 不是虚函数，Mask 和 RenderRoot2D 的同名方法还负责内部绘制与根登记。统一调度若直接用基类指针调用它，会遗漏派生类的操作。应把这些副作用接到有效启停的回调，并保留 RenderRoot2D 在 batcher 就绪后的补登记行为。第二，RichText 段池对脚本提供借用对象，段被释放时已有绑定失效处理。新的 Node 强引用和脚本保活都要区分公开挂载组件与内部绘制对象，避免重复调度、提前释放或池对象泄漏。[RenderRoot2D](../native/cocos/2d/framework/RenderRoot2D.cpp) · [Mask](../native/cocos/2d/components/Mask.cpp) · [现有所有权验收](native-2d-m6.4-ownership.md)
+**启停和借用对象。** `Component::setEnabled` 已改为虚函数，Sprite、Label、Graphics、Mask 和 RenderRoot2D 显式覆盖。经基类设置 enabled 也会更新实际绘制对象，RenderRoot2D 重复启用时仍可向已就绪的 batcher 补登记。P3 需要区分用户设置的 enabled 和节点层级导致的有效启停，后者应通过生命周期回调更新绘制状态。RichText 段池对脚本提供借用对象，段被释放时已有绑定失效处理。新的 Node 强引用和脚本保活都要区分公开挂载组件与内部绘制对象。[RenderRoot2D](../native/cocos/2d/framework/RenderRoot2D.cpp) · [Mask](../native/cocos/2d/components/Mask.cpp) · [现有所有权验收](native-2d-m6.4-ownership.md)
 
 **首个验收场景。** 在失活节点上挂载一个直接绑定的 Sprite 和一个用户脚本，还原同一个 Prefab 的字段与资源引用，再激活、更新、停用、销毁并触发 GC。逐项对照 TS 的回调顺序、次数、执行帧和对象身份。C++ 直接执行 Sprite 逻辑，ScriptComponent 只为脚本已实现的回调跨入 JS。随后覆盖重入、同序组件、父子节点销毁和场景切换。通过后再迁移后续组件和场景驱动。[TS 生命周期用例](../tests/core/test-component-scheduler.js) · [实施阶段](#11-分阶段实施计划)
 
@@ -517,7 +517,15 @@ JSB 能力检查对真实 `n2d.Sprite.prototype` 临时插入适配原型，验�
 node "$probe/run-frame-baseline.cjs" "$build/native-2d-m6-gpu.exe" "$export/data" "$build/component-lifecycle.json" --component-lifecycle
 ```
 
-本次覆盖 Prefab 实例化和引用重映射。磁盘反序列化、直接与批量调用时的异常差异、跨后端覆盖和资源泄漏测量仍待验证。夹具在旧 Sprite 壳和 TS 调度器记录回调；切换执行器时，需要从 C++ 对应阶段输出相同的观测字段，再按基线顺序对照。[场景夹具](../native/tests/2d-poc/component-lifecycle-fixture.js) · [回归断言](../native/tests/2d-poc/verify-component-lifecycle.cjs)
+**磁盘 Prefab 与异常回归。** 在 `af91bc5586` 的混合场景基础上，夹具从资源目录读取文本 Prefab，经 TS 的 `deserialize` 恢复后再实例化。它检查节点反向引用、脚本指向的 Sprite、非默认 fillRange，并在脚本 onLoad 时再次检查实例和字段。基线 Debug、Release 以及重新编译的 Release 播放器的 14 项检查和全部记录一致，原 29 次回调与 2 次节点事件逐项保留。这次使用的资源没有外部 UUID 依赖。[Prefab 文件](../native/tests/2d-poc/fixtures/component-lifecycle.prefab) · [三种构建的哈希及共同记录](acceptance/native-2d-20261125/component-lifecycle-disk.json)
+
+| 注入异常的位置 | 调用者、完成标志与后续组件的行为 |
+| --- | --- |
+| 活动节点 addComponent 时直接进入 onLoad | 调用者收到原异常，仍能查询到已挂载实例。IsOnLoadCalled 保持为零，销毁节点时跳过该组件的 onDestroy。 |
+| 激活子树时批量执行 onLoad | 报告异常后补写 IsOnLoadCalled，同批的后续脚本继续加载。销毁时执行该组件的 onDestroy。 |
+| 调度器批量执行 start | 报告异常后补写 IsStartCalled，随后脚本在同一帧正常 start。 |
+
+原生 Release 组件测试还通过 `Component&` 启停 Sprite、Graphics、Label 和 Mask，检查实际 RenderEntity 的启用位，以及 Sprite stencil 的清除与恢复。夹具在销毁后再推进一帧才结束播放器。早期版本在销毁帧直接结束时曾出现一次 Debug 进程关闭异常；调整后的 Debug 连续两次正常退出，关闭异常的根因尚未定位。跨后端、资源泄漏和新执行器的对照仍待验证。[原生测试](../native/tests/2d-poc/native/main.cpp) · [场景夹具](../native/tests/2d-poc/component-lifecycle-fixture.js) · [回归断言](../native/tests/2d-poc/verify-component-lifecycle.cjs)
 
 - 复用 `tests/core/test-component-scheduler.js`、`test-component.js` 和 requireComponent 测试，形成可在 JS/Native 两端运行的场景描述与回调日志。
 - 日志至少包含帧号、阶段、稳定组件 ID、节点 ID、回调、关键 flags、启用/有效状态与事件。

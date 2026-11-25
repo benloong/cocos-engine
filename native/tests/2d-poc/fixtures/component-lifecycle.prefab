@@ -1,0 +1,12 @@
+[
+  { "__type__": "cc.Prefab", "_name": "Lifecycle", "data": { "__id__": 1 } },
+  {
+    "__type__": "cc.Node",
+    "_name": "Template",
+    "_active": false,
+    "_components": [{ "__id__": 2 }, { "__id__": 3 }, { "__id__": 4 }]
+  },
+  { "__type__": "cc.UITransform", "node": { "__id__": 1 } },
+  { "__type__": "cc.Sprite", "node": { "__id__": 1 }, "_fillRange": 0.375 },
+  { "__type__": "LifecycleProbe", "node": { "__id__": 1 }, "peer": { "__id__": 3 } }
+]

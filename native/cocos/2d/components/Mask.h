@@ -24,7 +24,7 @@ public:
     bool isHitWorldPointXY(float x, float y) const;
     void setAlphaThreshold(float threshold);
     void setInverted(bool inverted);
-    void setEnabled(bool enabled);
+    void setEnabled(bool enabled) override;
     void setPriority(int32_t priority);
     RenderEntity *getRenderEntity() const override;
 

@@ -23,8 +23,10 @@ module.exports = function verifyLifecycle(log) {
     const entries = Array.from(log.matchAll(/COMPONENT_TRACE (\{.*\})/g), match => JSON.parse(match[1]));
     const checks = entries.filter(entry => entry.kind === 'check');
     assert.deepEqual(checks.map(e => e.name), [
-        'bound-sprite-prototype', 'derived-native-roundtrip', 'inactive-clone', 'clone-identities', 'attached-across-gc',
+        'bound-sprite-prototype', 'derived-native-roundtrip', 'disk-prefab-restored',
+        'inactive-clone', 'clone-identities', 'attached-across-gc',
         'reference-ready-at-onLoad', 'destroy-accepted', 'pending-destroy', 'component-removed', 'node-destroyed',
+        'direct-load-error', 'batch-load-error', 'batch-start-error',
     ]);
     for (const check of checks) assert.equal(check.passed, true, check.name);
     const callbacks = entries.filter(entry => entry.kind === 'callback');
@@ -46,6 +48,11 @@ module.exports = function verifyLifecycle(log) {
         [1, 'updatePhase', 'component-added', 'LifecycleAdded', true],
         [3, 'deferred-destroy', 'component-removed', 'LifecycleAdded', false],
     ]);
-    assert.deepEqual(entries.filter(e => e.kind === 'end'), [{ frame: 5, phase: 'before-draw', kind: 'end' }]);
+    assert.deepEqual(entries.filter(e => e.kind === 'end'), [{ frame: 6, phase: 'before-draw', kind: 'end' }]);
+    assert.deepEqual(entries.filter(e => e.kind === 'exception-calls'), [{
+        frame: 5, phase: 'before-draw', kind: 'exception-calls',
+        calls: ['Direct.onLoad', 'Batch.onLoad', 'Sibling.onLoad', 'Batch.start', 'Sibling.start',
+            'Sibling.onDestroy', 'Batch.onDestroy'],
+    }]);
     return { entries };
 };

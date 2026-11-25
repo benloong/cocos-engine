@@ -106,7 +106,7 @@ public:
     void setEntityColorRGBA(float r, float g, float b, float a);
     void setMaterial(Material *material);
     void setPriority(int32_t priority);
-    void setEnabled(bool enabled);
+    void setEnabled(bool enabled) override;
 
 
 private:

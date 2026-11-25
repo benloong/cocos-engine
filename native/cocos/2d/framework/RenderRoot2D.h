@@ -25,7 +25,7 @@ public:
 
     uint32_t getTypeId() const override { return TYPE_ID; }
     void setNode(Node *node) override;
-    void setEnabled(bool enabled);
+    void setEnabled(bool enabled) override;
     void onEnable() override { registerNode(); }
     void onDisable() override { unregisterNode(); }
 

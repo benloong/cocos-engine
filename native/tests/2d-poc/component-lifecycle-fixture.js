@@ -41,6 +41,54 @@ function installComponentLifecycle(cc) {
     }
     _decorator.ccclass('LifecycleNested')(Nested);
 
+    // Isolate the two exception paths after the mixed node has been destroyed.
+    // Observe which errors reach the caller and which flags the engine commits.
+    function runExceptionCases() {
+        const calls = [];
+        const loadError = new Error('intentional lifecycle onLoad failure');
+        const startError = new Error('intentional lifecycle start failure');
+        class FaultProbe extends Component {
+            onLoad() {
+                calls.push(this.node.name + '.onLoad');
+                if (this.node.name !== 'Sibling') throw loadError;
+            }
+            start() {
+                calls.push(this.node.name + '.start');
+                if (this.node.name !== 'Sibling') throw startError;
+            }
+            onDestroy() { calls.push(this.node.name + '.onDestroy'); }
+        }
+        _decorator.ccclass('LifecycleFaultProbe')(FaultProbe);
+        const direct = new Node('Direct');
+        director.getScene().addChild(direct);
+        let propagated = false;
+        try {
+            direct.addComponent(FaultProbe);
+        } catch (error) {
+            if (error !== loadError) throw error;
+            propagated = true;
+        }
+        const partial = direct.getComponent(FaultProbe);
+        const batch = new Node('Batch');
+        batch.active = false;
+        director.getScene().addChild(batch);
+        const failed = batch.addComponent(FaultProbe);
+        const sibling = new Node('Sibling');
+        batch.addChild(sibling);
+        const healthy = sibling.addComponent(FaultProbe);
+        batch.active = true;
+        const onLoadCalled = 1 << 14;
+        const startCalled = 1 << 16;
+        check('direct-load-error', propagated && !!partial && !(partial._objFlags & onLoadCalled));
+        check('batch-load-error', !!(failed._objFlags & onLoadCalled) && !!(healthy._objFlags & onLoadCalled));
+        director.once(DirectorEvent.AFTER_UPDATE, () => {
+            check('batch-start-error', !!(failed._objFlags & startCalled) && !!(healthy._objFlags & startCalled));
+            direct.destroy();
+            batch.destroy();
+        });
+        return calls;
+    }
+
     class Probe extends Component {
         constructor() {
             super();
@@ -49,7 +97,8 @@ function installComponentLifecycle(cc) {
         __preload() { record(this, 'script', '__preload'); }
         onLoad() {
             record(this, 'script', 'onLoad');
-            check('reference-ready-at-onLoad', this.peer === sprite && this.peer === this.node.getComponent(Sprite));
+            check('reference-ready-at-onLoad', this.peer === sprite && this.peer === this.node.getComponent(Sprite) &&
+                this.peer.fillRange === 0.375);
         }
         onEnable() {
             record(this, 'script', 'onEnable');
@@ -100,19 +149,21 @@ function installComponentLifecycle(cc) {
             Object.setPrototypeOf(n2d.Sprite.prototype, nativeBase);
             boundSprite.setSharedMaterial(null, 0, false);
         }
-        const source = new Node('Template');
-        source.active = false;
-        const sourceSprite = source.addComponent(Sprite);
-        source.addComponent(Probe).peer = sourceSprite;
-        const prefab = new Prefab();
-        prefab.data = source;
+        const serialized = jsb.fileUtils.getStringFromFile('component-lifecycle.prefab');
+        const prefab = cc.deserialize(serialized);
+        const source = prefab.data;
+        const sourceSprite = source.getComponent(Sprite);
+        const sourceScript = source.getComponent(Probe);
+        check('disk-prefab-restored', prefab instanceof Prefab && source.name === 'Template' && !source.active &&
+            sourceSprite.node === source && sourceScript.node === source && sourceScript.peer === sourceSprite &&
+            sourceSprite.fillRange === 0.375);
         instance = cc.instantiate(prefab);
         instance.name = 'Mixed';
         director.getScene().addChild(instance);
         sprite = instance.getComponent(Sprite);
         script = instance.getComponent(Probe);
         check('inactive-clone', !instance.activeInHierarchy && !script.enabledInHierarchy);
-        check('clone-identities', sprite !== sourceSprite && script.peer === sprite &&
+        check('clone-identities', script !== sourceScript && sprite !== sourceSprite && script.peer === sprite &&
             instance.getComponent('LifecycleProbe') === script &&
             instance.getComponents(Component).includes(sprite) && !!instance.getComponent(cc.UITransform));
         nested = new Node('Child');
@@ -138,6 +189,7 @@ function installComponentLifecycle(cc) {
             };
         }
 
+        let exceptionCalls;
         director.on(DirectorEvent.BEFORE_UPDATE, () => {
             ++frame;
             phase = 'before-update';
@@ -151,6 +203,7 @@ function installComponentLifecycle(cc) {
                 check('pending-destroy', cc.isValid(added) && !cc.isValid(added, true));
             }
             if (frame === 4) instance.destroy();
+            if (frame === 5) exceptionCalls = runExceptionCases();
         });
         director.on(DirectorEvent.AFTER_UPDATE, () => { phase = 'deferred-destroy'; });
         director.on(DirectorEvent.BEFORE_DRAW, () => {
@@ -158,6 +211,9 @@ function installComponentLifecycle(cc) {
             if (frame === 3) check('component-removed', !cc.isValid(added) && !instance.getComponent(Added));
             if (frame === 4) check('node-destroyed', !cc.isValid(instance) && !cc.isValid(sprite) && !cc.isValid(script));
             if (frame === 5) {
+                emit('exception-calls', { calls: exceptionCalls });
+            }
+            if (frame === 6) {
                 instance = script = sprite = added = nested = null;
                 jsb.garbageCollect();
                 emit('end', {});

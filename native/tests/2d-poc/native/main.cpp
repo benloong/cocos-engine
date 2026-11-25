@@ -2698,6 +2698,40 @@ void testUITransformRotatedParity() {
     checkClose(targetBox.height, 136.6F, 0.05F, "rotated target bbox height");
 }
 
+void testComponentEnableDispatch() {
+    cc::Sprite sprite;
+    cc::Graphics graphics;
+    cc::Label label;
+    cc::Mask mask;
+    const auto checkRenderer = [](auto &renderer) {
+        cc::Node node("component-enable");
+        cc::UITransform transform(&node);
+        cc::Component &component = renderer;
+        component.setNode(&node);
+        component.setEnabled(false);
+        check(!renderer.getRenderEntity()->isEnabled(), "disabling a Component disables its render entity");
+        component.setEnabled(true);
+        check(renderer.getRenderEntity()->isEnabled(), "enabling a Component enables its render entity");
+        component.setNode(nullptr);
+    };
+    checkRenderer(sprite);
+    checkRenderer(graphics);
+    checkRenderer(label);
+    checkRenderer(mask);
+
+    cc::Node node("component-stencil");
+    sprite.setNode(&node);
+    mask.setNode(&node);
+    mask.setType(3);
+    cc::Component &component = mask;
+    component.setEnabled(false);
+    check(!sprite.getRenderEntity()->getIsMask(), "disabling a Mask through Component clears the Sprite stencil");
+    component.setEnabled(true);
+    check(sprite.getRenderEntity()->getIsMask(), "enabling a Mask through Component restores the Sprite stencil");
+    mask.setNode(nullptr);
+    sprite.setNode(nullptr);
+}
+
 void testComponentAttach() {
     cc::Node node("component-attach");
     {
@@ -3789,6 +3823,7 @@ int main(int argc, char **argv) {
         testUITransformChildBounds();
         testUITransformRotatedParity();
         testComponentAttach();
+        testComponentEnableDispatch();
         testUIOpacity();
         std::printf("uitransform done\n");
         std::fflush(stdout);

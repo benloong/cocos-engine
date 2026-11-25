@@ -49,7 +49,7 @@ public:
     virtual void setNode(Node *node);
 
     bool isEnabled() const { return _enabled; }
-    void setEnabled(bool enabled);
+    virtual void setEnabled(bool enabled);
 
     virtual uint32_t getTypeId() const { return 0; }
 

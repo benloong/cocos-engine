@@ -1,0 +1,535 @@
+{
+  "platform": "Windows x64 / V8",
+  "players": {
+    "baselineDebug": {
+      "player": "ce770fdf0fbc5cb018f7fc2d9c3d96eadd647990ef96b2e6e138382dd6eb3aab",
+      "engineJS": "1e079781e14effac34a85b018d2d862702d11439036872228d3f560857054861",
+      "fixture": "d40b87f68f112ba9395d7ecd6af3a8def128862384d31a38fab8955f3125cea0",
+      "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba"
+    },
+    "baselineRelease": {
+      "player": "ba731c252321f79ce7d1376fad2b047da870eef432ee749f1a25150ffe47032d",
+      "engineJS": "1e079781e14effac34a85b018d2d862702d11439036872228d3f560857054861",
+      "fixture": "d40b87f68f112ba9395d7ecd6af3a8def128862384d31a38fab8955f3125cea0",
+      "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba"
+    },
+    "currentRelease": {
+      "player": "dc041d50ff3e43c4975c8298389e16d5a75f7180e39df909df0d1c3e7b91ba27",
+      "engineJS": "1e079781e14effac34a85b018d2d862702d11439036872228d3f560857054861",
+      "fixture": "d40b87f68f112ba9395d7ecd6af3a8def128862384d31a38fab8955f3125cea0",
+      "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba"
+    }
+  },
+  "entries": [
+    {
+      "frame": 0,
+      "phase": "setup",
+      "kind": "check",
+      "name": "bound-sprite-prototype",
+      "passed": true
+    },
+    {
+      "frame": 0,
+      "phase": "setup",
+      "kind": "check",
+      "name": "derived-native-roundtrip",
+      "passed": true
+    },
+    {
+      "frame": 0,
+      "phase": "setup",
+      "kind": "check",
+      "name": "disk-prefab-restored",
+      "passed": true
+    },
+    {
+      "frame": 0,
+      "phase": "setup",
+      "kind": "check",
+      "name": "inactive-clone",
+      "passed": true
+    },
+    {
+      "frame": 0,
+      "phase": "setup",
+      "kind": "check",
+      "name": "clone-identities",
+      "passed": true
+    },
+    {
+      "frame": 0,
+      "phase": "setup",
+      "kind": "check",
+      "name": "attached-across-gc",
+      "passed": true
+    },
+    {
+      "frame": 1,
+      "phase": "before-update",
+      "kind": "callback",
+      "id": "sprite",
+      "hook": "__preload",
+      "node": "Mixed",
+      "flags": 40960,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 1,
+      "phase": "before-update",
+      "kind": "callback",
+      "id": "script",
+      "hook": "__preload",
+      "node": "Mixed",
+      "flags": 40960,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 1,
+      "phase": "before-update",
+      "kind": "callback",
+      "id": "script",
+      "hook": "onLoad",
+      "node": "Mixed",
+      "flags": 40960,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 1,
+      "phase": "before-update",
+      "kind": "check",
+      "name": "reference-ready-at-onLoad",
+      "passed": true
+    },
+    {
+      "frame": 1,
+      "phase": "before-update",
+      "kind": "callback",
+      "id": "sprite",
+      "hook": "onLoad",
+      "node": "Mixed",
+      "flags": 40960,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 1,
+      "phase": "before-update",
+      "kind": "callback",
+      "id": "script",
+      "hook": "onEnable",
+      "node": "Mixed",
+      "flags": 57344,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 1,
+      "phase": "before-update",
+      "kind": "callback",
+      "id": "nested",
+      "hook": "onLoad",
+      "node": "Child",
+      "flags": 40960,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 1,
+      "phase": "before-update",
+      "kind": "callback",
+      "id": "nested",
+      "hook": "onEnable",
+      "node": "Child",
+      "flags": 57344,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 1,
+      "phase": "before-update",
+      "kind": "callback",
+      "id": "sprite",
+      "hook": "onEnable",
+      "node": "Mixed",
+      "flags": 57344,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 1,
+      "phase": "startPhase",
+      "kind": "callback",
+      "id": "script",
+      "hook": "start",
+      "node": "Mixed",
+      "flags": 59392,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 1,
+      "phase": "updatePhase",
+      "kind": "callback",
+      "id": "script",
+      "hook": "update",
+      "node": "Mixed",
+      "flags": 124928,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 1,
+      "phase": "updatePhase",
+      "kind": "node-event",
+      "event": "component-added",
+      "type": "LifecycleAdded",
+      "inArray": true
+    },
+    {
+      "frame": 1,
+      "phase": "updatePhase",
+      "kind": "callback",
+      "id": "added",
+      "hook": "onLoad",
+      "node": "Mixed",
+      "flags": 40960,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 1,
+      "phase": "updatePhase",
+      "kind": "callback",
+      "id": "added",
+      "hook": "onEnable",
+      "node": "Mixed",
+      "flags": 57344,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 1,
+      "phase": "updatePhase",
+      "kind": "callback",
+      "id": "script",
+      "hook": "onDisable",
+      "node": "Mixed",
+      "flags": 124928,
+      "enabled": false,
+      "enabledInHierarchy": false,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 1,
+      "phase": "lateUpdatePhase",
+      "kind": "callback",
+      "id": "added",
+      "hook": "start",
+      "node": "Mixed",
+      "flags": 59392,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 2,
+      "phase": "before-update",
+      "kind": "callback",
+      "id": "script",
+      "hook": "onEnable",
+      "node": "Mixed",
+      "flags": 122880,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 2,
+      "phase": "updatePhase",
+      "kind": "callback",
+      "id": "added",
+      "hook": "replacedUpdate",
+      "node": "Mixed",
+      "flags": 124928,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 2,
+      "phase": "updatePhase",
+      "kind": "callback",
+      "id": "script",
+      "hook": "update",
+      "node": "Mixed",
+      "flags": 124928,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 2,
+      "phase": "lateUpdatePhase",
+      "kind": "callback",
+      "id": "added",
+      "hook": "lateUpdate",
+      "node": "Mixed",
+      "flags": 124928,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 2,
+      "phase": "lateUpdatePhase",
+      "kind": "callback",
+      "id": "script",
+      "hook": "lateUpdate",
+      "node": "Mixed",
+      "flags": 124928,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 3,
+      "phase": "before-update",
+      "kind": "callback",
+      "id": "added",
+      "hook": "onDisable",
+      "node": "Mixed",
+      "flags": 124932,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": false
+    },
+    {
+      "frame": 3,
+      "phase": "before-update",
+      "kind": "check",
+      "name": "destroy-accepted",
+      "passed": true
+    },
+    {
+      "frame": 3,
+      "phase": "before-update",
+      "kind": "check",
+      "name": "pending-destroy",
+      "passed": true
+    },
+    {
+      "frame": 3,
+      "phase": "updatePhase",
+      "kind": "callback",
+      "id": "script",
+      "hook": "update",
+      "node": "Mixed",
+      "flags": 124928,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 3,
+      "phase": "lateUpdatePhase",
+      "kind": "callback",
+      "id": "script",
+      "hook": "lateUpdate",
+      "node": "Mixed",
+      "flags": 124928,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 3,
+      "phase": "deferred-destroy",
+      "kind": "callback",
+      "id": "added",
+      "hook": "onDestroy",
+      "node": "Mixed",
+      "flags": 122884,
+      "enabled": true,
+      "enabledInHierarchy": true,
+      "valid": true,
+      "strictValid": false
+    },
+    {
+      "frame": 3,
+      "phase": "deferred-destroy",
+      "kind": "node-event",
+      "event": "component-removed",
+      "type": "LifecycleAdded",
+      "inArray": false
+    },
+    {
+      "frame": 3,
+      "phase": "before-draw",
+      "kind": "check",
+      "name": "component-removed",
+      "passed": true
+    },
+    {
+      "frame": 4,
+      "phase": "before-update",
+      "kind": "callback",
+      "id": "sprite",
+      "hook": "onDisable",
+      "node": "Mixed",
+      "flags": 59392,
+      "enabled": true,
+      "enabledInHierarchy": false,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 4,
+      "phase": "before-update",
+      "kind": "callback",
+      "id": "script",
+      "hook": "onDisable",
+      "node": "Mixed",
+      "flags": 124928,
+      "enabled": true,
+      "enabledInHierarchy": false,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 4,
+      "phase": "before-update",
+      "kind": "callback",
+      "id": "nested",
+      "hook": "onDisable",
+      "node": "Child",
+      "flags": 59392,
+      "enabled": true,
+      "enabledInHierarchy": false,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 4,
+      "phase": "deferred-destroy",
+      "kind": "callback",
+      "id": "nested",
+      "hook": "onDestroy",
+      "node": "Child",
+      "flags": 57344,
+      "enabled": true,
+      "enabledInHierarchy": false,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 4,
+      "phase": "deferred-destroy",
+      "kind": "callback",
+      "id": "sprite",
+      "hook": "onDestroy",
+      "node": "Mixed",
+      "flags": 57344,
+      "enabled": true,
+      "enabledInHierarchy": false,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 4,
+      "phase": "deferred-destroy",
+      "kind": "callback",
+      "id": "script",
+      "hook": "onDestroy",
+      "node": "Mixed",
+      "flags": 122880,
+      "enabled": true,
+      "enabledInHierarchy": false,
+      "valid": true,
+      "strictValid": true
+    },
+    {
+      "frame": 4,
+      "phase": "before-draw",
+      "kind": "check",
+      "name": "node-destroyed",
+      "passed": true
+    },
+    {
+      "frame": 5,
+      "phase": "before-update",
+      "kind": "check",
+      "name": "direct-load-error",
+      "passed": true
+    },
+    {
+      "frame": 5,
+      "phase": "before-update",
+      "kind": "check",
+      "name": "batch-load-error",
+      "passed": true
+    },
+    {
+      "frame": 5,
+      "phase": "deferred-destroy",
+      "kind": "check",
+      "name": "batch-start-error",
+      "passed": true
+    },
+    {
+      "frame": 5,
+      "phase": "before-draw",
+      "kind": "exception-calls",
+      "calls": [
+        "Direct.onLoad",
+        "Batch.onLoad",
+        "Sibling.onLoad",
+        "Batch.start",
+        "Sibling.start",
+        "Sibling.onDestroy",
+        "Batch.onDestroy"
+      ]
+    },
+    {
+      "frame": 6,
+      "phase": "before-draw",
+      "kind": "end"
+    }
+  ]
+}

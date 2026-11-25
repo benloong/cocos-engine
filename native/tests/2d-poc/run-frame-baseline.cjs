@@ -75,6 +75,8 @@ async function main() {
         }
     }
     fs.cpSync(data, resources, { recursive: true });
+    const prefab = path.join(__dirname, 'fixtures/component-lifecycle.prefab');
+    if (lifecycle) fs.copyFileSync(prefab, path.join(resources, path.basename(prefab)));
     const entry = path.join(resources, 'main.js');
     const hook = 'return application.init(cc);';
     const original = fs.readFileSync(entry, 'utf8');
@@ -111,6 +113,7 @@ async function main() {
     const log = fs.readFileSync(logfile, 'utf8');
     const report = lifecycle ? require('./verify-component-lifecycle.cjs')(log) : summarize(log);
     const hashes = { player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), fixture: hash(fixture) };
+    if (lifecycle) hashes.prefab = hash(prefab);
     fs.writeFileSync(output, JSON.stringify({ platform: 'Windows x64 / V8', hashes, ...report }, null, 2) + '\n');
     console.log('Verified', lifecycle ? 'component lifecycle' : report.samples.length + ' frames', output);
 }

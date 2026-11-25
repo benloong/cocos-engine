@@ -81,7 +81,7 @@ public:
     void setGrayscale(bool enabled);
     void refreshMaterial();
 
-    void setEnabled(bool enabled);
+    void setEnabled(bool enabled) override;
 
     void setTrim(bool trim);
 
