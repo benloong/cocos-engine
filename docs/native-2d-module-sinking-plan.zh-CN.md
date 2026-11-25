@@ -1,5 +1,7 @@
 # Cocos 4.0 Native 2D 模块 JS 组件下沉方案
 
+本文保留已签收的 M0–M6 范围和当时的技术决策。后续组件 P6 将 Camera 和 Canvas 纳入 C++ 与 JSB 直接绑定，Canvas 依赖 CameraComponent 和 RenderRoot2D。当前阶段、依赖和验收以[整帧总计划](native-frame-runtime-plan.md)和[组件详细设计](native-component-lifecycle-design.md)为准。
+
 > 范围：**仅 `cocos/2d` 模块**（UITransform、UIRenderer、Sprite、Label、Mask、Graphics、RichText、UIOpacity、Canvas/RenderRoot2D 及配套 assembler/assets/event）。已弃用的 `UIStaticBatch` 不纳入范围。`UIMeshRenderer`、`UIMesh`、`UISkew`、`Canvas`、`Camera`、`Widget`、`View` 明确不下沉，保持 JS。
 > 不包含：`cocos/ui` 控件（Button/ScrollView/EditBox/Widget/Layout 等）以及动画、粒子、骨骼、物理、3D UI 桥接、编辑器逻辑、用户脚本。范围已冻结，`cocos/ui` 不进入本次任何阶段。
 > 目标读者：引擎 2D/JSB/构建方向的同学。
