@@ -10,10 +10,10 @@
 
 | 类 | TS 实现 | C++ 实现或后端 | 当前 JSB | 实施动作 |
 | --- | --- | --- | --- | --- |
-| CCObject | [object.ts](../cocos/core/data/object.ts) | [Object.h](../native/cocos/core/data/Object.h) / [Object.cpp](../native/cocos/core/data/Object.cpp) | 无逐类壳 | 复用标志和引用计数，改造混合销毁提交 |
+| CCObject | [object.ts](../cocos/core/data/object.ts) | [Object.h](../native/cocos/core/data/Object.h) / [Object.cpp](../native/cocos/core/data/Object.cpp) | 无逐类壳 | P5 已复用标志和引用计数，在 Windows/V8 开关路径统一提交混合销毁队列 |
 | Component | [component.ts](../cocos/scene-graph/component.ts) | [Component.h](../native/cocos/core/component/Component.h) / [Component.cpp](../native/cocos/core/component/Component.cpp) | [component.jsb.ts](../cocos/scene-graph/component.jsb.ts) | P2 保留公共构造器与类 ID，脚本实例关联 C++ 代理。P3 已接入 C++ 激活与启停。 |
-| ScriptComponent | 公共 Component 脚本实例 | [ScriptComponent.h](../native/cocos/core/component/ScriptComponent.h) | 共用 Component 薄壳 | P1 提供代理类型，P2 挂载时登记回调并保活原实例。P3 已接入 C++ 激活与启停分发，P4/P5 接入帧回调与销毁。 |
-| Node | [node.ts](../cocos/scene-graph/node.ts) | [Node.h](../native/cocos/core/scene-graph/Node.h) / [Node.cpp](../native/cocos/core/scene-graph/Node.cpp) | [node.jsb.ts](../cocos/scene-graph/node.jsb.ts) | P1 已实现 C++ 强引用数组，P2 已接入 JSB 增删查和恢复。P3 接管激活，P5 接管递归销毁 |
+| ScriptComponent | 公共 Component 脚本实例 | [ScriptComponent.h](../native/cocos/core/component/ScriptComponent.h) | 共用 Component 薄壳 | P1 提供代理类型，P2 挂载时登记回调并保活原实例。P3 已接入 C++ 激活与启停分发，P4 已接入帧回调，P5 已接入 onDestroy、解绑和 VM 退出清理。 |
+| Node | [node.ts](../cocos/scene-graph/node.ts) | [Node.h](../native/cocos/core/scene-graph/Node.h) / [Node.cpp](../native/cocos/core/scene-graph/Node.cpp) | [node.jsb.ts](../cocos/scene-graph/node.jsb.ts) | P1 已实现 C++ 强引用数组，P2 已接入 JSB 增删查和恢复。P3 接管激活，P5 已接管递归销毁 |
 | Scene | [scene.ts](../cocos/scene-graph/scene.ts) | [Scene.h](../native/cocos/core/scene-graph/Scene.h) / [Scene.cpp](../native/cocos/core/scene-graph/Scene.cpp) | [scene.jsb.ts](../cocos/scene-graph/scene.jsb.ts) | 改造场景激活入口并验证场景切换 |
 | Prefab | [prefab.ts](../cocos/scene-graph/prefab/prefab.ts) | TS 实现 | 由 scene-graph/index.jsb.ts 重导出 TS | P2 已通过 Native 反序列化入口和 Node 薄壳验证磁盘 Prefab 恢复。逐类入口与完整克隆、保存往返在后续场景验收中覆盖 |
 | SceneAsset | [scene-asset.ts](../cocos/asset/assets/scene-asset.ts) | [SceneAsset.h](../native/cocos/core/assets/SceneAsset.h) / [SceneAsset.cpp](../native/cocos/core/assets/SceneAsset.cpp) | [scene-asset.jsb.ts](../cocos/asset/assets/scene-asset.jsb.ts) | 复用绑定，验证场景引用恢复 |
@@ -24,7 +24,7 @@
 | --- | --- | --- | --- | --- |
 | Renderer | [renderer.ts](../cocos/misc/renderer.ts) | TS 实现 | 无逐类壳 | 新增薄壳，复用可派生 TS 基类与材质查询 |
 | UIRenderer | [ui-renderer.ts](../cocos/2d/framework/ui-renderer.ts) | [UIRenderer.h](../native/cocos/2d/framework/UIRenderer.h) / [UIRenderer.cpp](../native/cocos/2d/framework/UIRenderer.cpp) 继承 Component，当前绑定在 n2d | 无逐类壳 | 新增公共薄壳，改造 C++ 共享绘制状态和类型查询 |
-| Sprite | [sprite.ts](../cocos/2d/components/sprite.ts) | [Sprite.h](../native/cocos/2d/components/Sprite.h) / [Sprite.cpp](../native/cocos/2d/components/Sprite.cpp) 当前继承 UIRenderer | [sprite.jsb.ts](../cocos/2d/components/sprite.jsb.ts) | P2 已直接导出 n2d.Sprite，工厂创建、查询、反序列化共用一个绑定实例。P3 已接入原生激活与启停。P4/P5 接管帧调度与销毁 |
+| Sprite | [sprite.ts](../cocos/2d/components/sprite.ts) | [Sprite.h](../native/cocos/2d/components/Sprite.h) / [Sprite.cpp](../native/cocos/2d/components/Sprite.cpp) 当前继承 UIRenderer | [sprite.jsb.ts](../cocos/2d/components/sprite.jsb.ts) | P2 已直接导出 n2d.Sprite，工厂创建、查询、反序列化共用一个绑定实例。P3 已接入原生激活与启停。P4 已接入原生帧调度，Sprite 无需登记逐帧回调。P5 已验证销毁解绑和同图集另一 Sprite 的像素输出 |
 | UITransform | [ui-transform.ts](../cocos/2d/framework/ui-transform.ts) | [UITransform.h](../native/cocos/2d/framework/UITransform.h) / [UITransform.cpp](../native/cocos/2d/framework/UITransform.cpp) 当前继承 Component | [ui-transform.jsb.ts](../cocos/2d/framework/ui-transform.jsb.ts) | 改造现有壳为直接导出 n2d.UITransform，接入统一工厂及调度 |
 | UIOpacity | [ui-opacity.ts](../cocos/2d/components/ui-opacity.ts) | [UIOpacity.h](../native/cocos/2d/framework/UIOpacity.h) / [UIOpacity.cpp](../native/cocos/2d/framework/UIOpacity.cpp) 当前继承 Component | [ui-opacity.jsb.ts](../cocos/2d/components/ui-opacity.jsb.ts) | 改造现有壳为直接导出 n2d.UIOpacity，接入统一工厂及调度 |
 | Label | [label.ts](../cocos/2d/components/label.ts) | [Label.h](../native/cocos/2d/components/Label.h) / [Label.cpp](../native/cocos/2d/components/Label.cpp) 当前继承 UIRenderer | [label.jsb.ts](../cocos/2d/components/label.jsb.ts) | 改造现有壳为直接导出 n2d.Label，接入统一工厂及调度 |
@@ -161,7 +161,7 @@
 | Shader | [shader.ts](../cocos/gfx/base/shader.ts) | [GFXShader.h](../native/cocos/renderer/gfx-base/GFXShader.h) 后端 | gfx/index.jsb.ts | 复用 |
 | DepthStencilState | [pipeline-sub-state.ts](../cocos/gfx/base/pipeline-sub-state.ts) | [GFXDef-common.h](../native/cocos/renderer/gfx-base/GFXDef-common.h) 后端 | pipeline-sub-state.jsb.ts | 复用 |
 | Director | [director.ts](../cocos/game/director.ts) | [Root.h](../native/cocos/core/Root.h) 后端 | TS 帧入口 | P4/P5 从 Native 专用入口对齐原帧阶段。整帧阶段 3 迁移 Director 本身 |
-| ComponentScheduler | [component-scheduler.ts](../cocos/scene-graph/component-scheduler.ts) | TS 逻辑 | TS 调度 | 新增 C++ 生命周期调度器 |
+| ComponentScheduler | [component-scheduler.ts](../cocos/scene-graph/component-scheduler.ts) | [ComponentScheduler.cpp](../native/cocos/core/component/ComponentScheduler.cpp) | Native 专用阶段入口 | P4 开启时由 C++ 登记、排序并执行三个帧阶段 |
 | NodeActivator | [node-activator.ts](../cocos/scene-graph/node-activator.ts) | [NodeActivator.cpp](../native/cocos/core/component/NodeActivator.cpp) | Component 的 Native 薄壳接入原生激活器 | P3 开启时已由 C++ 执行，默认路径沿用 TS |
 | Scheduler | [scheduler.ts](../cocos/core/scheduler.ts) | [Scheduler.h](../native/cocos/base/Scheduler.h) 后端 | 无逐类壳 | 复用通用定时器，接入暂停、恢复、取消 |
 | AssetManager | [asset-manager.ts](../cocos/asset/asset-manager/asset-manager.ts) | TS 逻辑 | 无逐类壳 | 复用 |

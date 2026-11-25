@@ -1,5 +1,5 @@
 // Injected into an isolated player before application.init.
-function installComponentLifecycle(cc, componentAPI, requireActivation) {
+function installComponentLifecycle(cc, componentAPI, requireActivation, verifyFrames) {
     const { director, DirectorEvent, Node, Scene, Component, Sprite, Prefab, _decorator } = cc;
     const nativeActivation = typeof jsb.Node._componentActivation === 'function';
     if (requireActivation && !nativeActivation) throw Error('Missing native component activation entry');
@@ -181,7 +181,7 @@ function installComponentLifecycle(cc, componentAPI, requireActivation) {
     for (const hook of ['__preload', 'onLoad', 'onEnable', 'onDisable', 'onDestroy']) {
         const original = Sprite.prototype[hook];
         Sprite.prototype[hook] = function (...args) {
-            if (nativeActivation && hook !== 'onDestroy') throw Error('JS dispatched native Sprite.' + hook);
+            if (nativeActivation && (hook !== 'onDestroy' || typeof jsb.Node._installDestruction === 'function')) throw Error('JS dispatched native Sprite.' + hook);
             record(this, 'sprite', hook);
             return original.apply(this, args);
         };
@@ -191,6 +191,7 @@ function installComponentLifecycle(cc, componentAPI, requireActivation) {
     director.loadScene = function (_name, onLaunched, onUnloaded) {
         director.loadScene = loadScene;
         director.runSceneImmediate(new Scene('Lifecycle'), onUnloaded, onLaunched);
+        if (verifyFrames) verifyComponentFrames(cc, componentAPI);
         // Exercise V8 receiver identity on real bound objects before creating the fixture.
         class DerivedMaterial extends cc.Material {}
         const material = new DerivedMaterial();

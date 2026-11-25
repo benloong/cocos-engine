@@ -13,6 +13,11 @@ namespace cc {
 class ScriptComponent final : public Component {
 public:
     using ActivationCallback = bool (*)(ScriptComponent *, Hook, bool batch);
+    struct FrameCallbacks {
+        uint8_t (*hooks)(const ScriptComponent *);
+        void (*invoke)(ScriptComponent *, Hook, double);
+    };
+    static void setFrameCallbacks(FrameCallbacks callbacks) { _frame = callbacks; }
     static void setActivationCallback(ActivationCallback callback) { _activationCallback = callback; }
     Kind getKind() const override { return Kind::Script; }
     const ccstd::string &getScriptClassId() const { return _scriptClassId; }
@@ -22,6 +27,11 @@ public:
     int32_t getExecutionOrder() const override { return _order; }
 
 private:
+    uint8_t getFrameHooks() const override { return _frame.hooks ? _frame.hooks(this) : _hooks; }
+    void invokeFrame(Hook hook, double dt) override {
+        if (_frame.invoke) _frame.invoke(this, hook, dt);
+    }
+    inline static FrameCallbacks _frame{};
     bool invokeActivation(Hook hook, bool batch) override {
         return _activationCallback && _activationCallback(this, hook, batch);
     }

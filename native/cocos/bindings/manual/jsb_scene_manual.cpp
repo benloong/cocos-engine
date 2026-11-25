@@ -31,6 +31,8 @@
     #include "bindings/auto/jsb_2d_auto.h"
     #include "core/component/ScriptComponent.h"
     #include "core/component/NodeActivator.h"
+    #include "core/component/ComponentScheduler.h"
+    #include "core/data/DeferredDestroy.h"
 #endif
 #include "core/Root.h"
 #include "core/scene-graph/Node.h"
@@ -843,7 +845,7 @@ SE_BIND_FUNC(js_assets_MaterialInstance_registerListeners) // NOLINT(readability
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
 namespace {
 // A native-owned node may survive collection of its own JS wrapper.
-ccstd::unordered_map<cc::Component *, se::Value> mountedReceivers;
+ccstd::unordered_map<const cc::Component *, se::Value> mountedReceivers;
 
 cc::Component *boundComponent(const se::Value &value) {
     if (!value.isObject()) return nullptr;
@@ -854,6 +856,8 @@ cc::Component *boundComponent(const se::Value &value) {
 
 // Installed once per VM and released before the script engine shuts down.
 se::Value activationCallback;
+se::Value frameCallback;
+cc::ComponentScheduler frameScheduler;
 
 bool notifyActivation(const se::Value &target, const char *event, bool value) {
     se::Value result;
@@ -875,6 +879,7 @@ bool invokeScriptActivation(cc::ScriptComponent *component, cc::Component::Hook 
         case Hook::LOAD: return notifyComponent(component, "onLoad", batch);
         case Hook::ENABLE: return notifyComponent(component, "onEnable", batch);
         case Hook::DISABLE: return notifyComponent(component, "onDisable", batch);
+        case Hook::DESTROY: return notifyComponent(component, "onDestroy", false);
         default: return false;
     }
 }
@@ -896,6 +901,50 @@ bool installComponentActivation(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(installComponentActivation)
+
+uint8_t scriptFrameHooks(const cc::ScriptComponent *component) {
+    auto found = mountedReceivers.find(component);
+    if (found == mountedReceivers.end()) return 0;
+    se::AutoHandleScope scope;
+    se::Value hooks;
+    if (!frameCallback.toObject()->call({found->second, se::Value(0)}, nullptr, &hooks) || !hooks.isNumber()) return 0;
+    return hooks.toUint8();
+}
+
+void invokeScriptFrame(cc::ScriptComponent *component, cc::Component::Hook hook, double dt) {
+    auto found = mountedReceivers.find(component);
+    if (found == mountedReceivers.end()) return;
+    se::AutoHandleScope scope;
+    frameCallback.toObject()->call({found->second, se::Value(static_cast<uint32_t>(hook)), se::Value(dt)}, nullptr);
+}
+
+bool installComponentFrames(se::State &s) {
+    const auto &args = s.args();
+    if (args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
+    frameCallback.setObject(args[0].toObject(), true);
+    cc::ScriptComponent::setFrameCallbacks({scriptFrameHooks, invokeScriptFrame});
+    activator.setFrameScheduler(&frameScheduler);
+    return true;
+}
+SE_BIND_FUNC(installComponentFrames)
+
+bool componentFramePhase(se::State &s) {
+    const auto &args = s.args();
+    if (args.empty() || !args[0].isNumber() || !activator.getFrameScheduler()) return false;
+    switch (args[0].toUint32()) {
+        case 0: frameScheduler.reset(); break;
+        case cc::Component::START: frameScheduler.startPhase(); break;
+        case cc::Component::UPDATE:
+        case cc::Component::LATE_UPDATE:
+            if (args.size() != 2 || !args[1].isNumber()) return false;
+            if (args[0].toUint32() == cc::Component::UPDATE) frameScheduler.updatePhase(args[1].toDouble());
+            else frameScheduler.lateUpdatePhase(args[1].toDouble());
+            break;
+        default: return false;
+    }
+    return true;
+}
+SE_BIND_FUNC(componentFramePhase)
 
 bool componentActivation(se::State &s) {
     const auto &args = s.args();
@@ -924,16 +973,100 @@ bool componentActivation(se::State &s) {
 }
 SE_BIND_FUNC(componentActivation)
 
+se::Value destructionCallback;
+ccstd::unordered_map<cc::Node *, se::Value> pendingNodes;
+
+void notifyDestruction(const se::Value &receiver, const char *event, se::Object *owner = nullptr) {
+    se::AutoHandleScope scope;
+    destructionCallback.toObject()->call({receiver, se::Value(event), owner ? se::Value(owner) : se::Value::Null}, nullptr);
+}
+
+void finishComponent(cc::Component *component, cc::deferred::Cleanup stage, cc::Node *owner) {
+    auto found = mountedReceivers.find(component);
+    auto *wrapper = found == mountedReceivers.end() ? se::NativePtrToObjectMap::findFirst(component) : found->second.toObject();
+    if (!wrapper) return;
+    se::Value receiver(wrapper, true);
+    switch (stage) {
+        case cc::deferred::Cleanup::TIMERS: notifyDestruction(receiver, "timers"); break;
+        case cc::deferred::Cleanup::PRE_DESTROY: notifyDestruction(receiver, "preDestroy"); break;
+        case cc::deferred::Cleanup::RELEASE:
+            mountedReceivers.erase(component);
+            notifyDestruction(receiver, "release", owner ? findLiveNodeWrapper(owner) : nullptr);
+            break;
+    }
+}
+
+const cc::deferred::Callbacks destruction{
+    finishComponent,
+    [](cc::Node *node) {
+        if (auto *wrapper = findLiveNodeWrapper(node)) notifyDestruction(se::Value(wrapper), "node");
+    },
+    [](cc::Node *node) {
+        if (auto *wrapper = findLiveNodeWrapper(node)) notifyDestruction(se::Value(wrapper), "releaseNode");
+        pendingNodes.erase(node);
+    },
+};
+
+bool installDestruction(se::State &s) {
+    const auto &args = s.args();
+    if (args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
+    destructionCallback.setObject(args[0].toObject(), true);
+    cc::deferred::install(&destruction);
+    return true;
+}
+SE_BIND_FUNC(installDestruction)
+
+bool destroyNode(se::State &s) {
+    auto *node = SE_THIS_OBJECT<cc::Node>(s);
+    if (!node || !cc::deferred::runtime() || s.args().size() != 1 || !s.args()[0].isBoolean()) return false;
+    const bool immediate = s.args()[0].toBoolean();
+    if (!node->isValid() || cc::deferred::isCommitting(node) || (!immediate && !cc::isObjectValid(node, true))) {
+        s.rval().setBoolean(false);
+        return true;
+    }
+    if (pendingNodes.find(node) == pendingNodes.end()) pendingNodes.emplace(node, se::Value(s.thisObject(), true));
+    if (immediate) node->destroyImmediate();
+    else s.rval().setBoolean(node->destroy());
+    return true;
+}
+SE_BIND_FUNC(destroyNode)
+
+bool requestDestruction(se::State &s) {
+    if (!cc::deferred::runtime()) return false;
+    const auto &args = s.args();
+    if (args.empty()) {
+        cc::deferred::flush();
+        return true;
+    }
+    if (args.size() != 2 || !args[0].isObject() || !args[1].isBoolean()) return false;
+    if (auto *component = boundComponent(args[0]); component && component->isManagedComponent()) {
+        // A standalone script can request destruction before it ever mounts.
+        if (cc::isObjectValid(component, true) && !cc::deferred::isCommitting(component) &&
+            mountedReceivers.find(component) == mountedReceivers.end()) {
+            mountedReceivers.emplace(component, se::Value(args[0].toObject(), true));
+        }
+        if (args[1].toBoolean()) component->destroyImmediate();
+        else s.rval().setBoolean(component->destroy());
+    } else {
+        if (args[1].toBoolean()) return false;
+        se::Value receiver(args[0].toObject(), true);
+        cc::deferred::enqueueScript([receiver]() { notifyDestruction(receiver, "immediate"); });
+    }
+    return true;
+}
+SE_BIND_FUNC(requestDestruction)
+
 bool componentFlags(se::State &s) {
     const auto &args = s.args();
     if (args.empty() || args.size() > 2) return false;
     auto *component = boundComponent(args[0]);
     if (!component) return false;
     using Flags = cc::CCObject::Flags;
-    const auto owned = Flags::IS_PRELOAD_STARTED | Flags::IS_ON_LOAD_STARTED | Flags::IS_ON_LOAD_CALLED | Flags::IS_ON_ENABLE_CALLED;
+    auto owned = Flags::IS_PRELOAD_STARTED | Flags::IS_ON_LOAD_STARTED | Flags::IS_ON_LOAD_CALLED | Flags::IS_ON_ENABLE_CALLED;
+    if (activator.getFrameScheduler()) owned |= Flags::IS_START_CALLED;
+    if (cc::deferred::runtime()) owned |= Flags::DESTROYED | Flags::TO_DESTROY | Flags::DESTROYING;
     if (args.size() == 2) {
         if (!args[1].isNumber()) return false;
-        // P4 and P5 still set start and destruction flags from their original stages.
         component->_objFlags = (component->_objFlags & owned) | (static_cast<Flags>(args[1].toUint32()) & ~owned);
     }
     s.rval().setUint32(static_cast<uint32_t>(component->_objFlags));
@@ -1090,20 +1223,34 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     jsbVal.toObject()->getProperty("Node", &nodeVal);
 
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    cc::Node::setComponentUnmountedCallback([](cc::Component *component) { mountedReceivers.erase(component); });
+    cc::Node::setComponentUnmountedCallback([](cc::Component *component) {
+        if (!cc::deferred::isCommitting(component)) mountedReceivers.erase(component);
+    });
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([]() {
+        cc::deferred::install(nullptr);
+        destructionCallback.setUndefined();
+        pendingNodes.clear();
         cc::Node::setComponentUnmountedCallback(nullptr);
         cc::NodeActivator::setRuntime(nullptr);
+        activator.setFrameScheduler(nullptr);
+        frameScheduler.reset();
+        cc::ScriptComponent::setFrameCallbacks({});
+        frameCallback.setUndefined();
         cc::ScriptComponent::setActivationCallback(nullptr);
         activationCallback.setUndefined();
         mountedReceivers.clear();
     });
+    nodeVal.toObject()->defineFunction("_installDestruction", _SE(installDestruction));
+    nodeVal.toObject()->defineFunction("_requestDestruction", _SE(requestDestruction));
     nodeVal.toObject()->defineFunction("_installComponentActivation", _SE(installComponentActivation));
+    nodeVal.toObject()->defineFunction("_installComponentFrames", _SE(installComponentFrames));
+    nodeVal.toObject()->defineFunction("_componentFramePhase", _SE(componentFramePhase));
     nodeVal.toObject()->defineFunction("_componentActivation", _SE(componentActivation));
     nodeVal.toObject()->defineFunction("_componentFlags", _SE(componentFlags));
     nodeVal.toObject()->defineFunction("_createSpriteComponent", _SE(createSpriteComponent));
     nodeVal.toObject()->defineFunction("_componentBindingInfo", _SE(componentBindingInfo));
     nodeVal.toObject()->defineFunction("_createScriptComponent", _SE(createScriptComponent));
+    __jsb_cc_Node_proto->defineFunction("_destroyNode", _SE(destroyNode));
     __jsb_cc_Node_proto->defineFunction("_mountComponent", _SE(mountComponent));
     __jsb_cc_Node_proto->defineFunction("_unmountComponent", _SE(unmountComponent));
     __jsb_cc_Node_proto->defineFunction("_readComponents", _SE(readComponents));

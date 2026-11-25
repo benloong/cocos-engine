@@ -30,7 +30,7 @@ module.exports = function verifyLifecycle(log, componentAPI = false, requireActi
     const entries = [];
     let frame = 0;
     let phase;
-    const nativeHooks = { 1: '__preload', 2: 'onLoad', 4: 'onEnable', 64: 'onDisable' };
+    const nativeHooks = { 1: '__preload', 2: 'onLoad', 4: 'onEnable', 64: 'onDisable', 128: 'onDestroy' };
     for (const line of log.split(/\r?\n/)) {
         const trace = /COMPONENT_TRACE (\{.*\})/.exec(line);
         if (trace) {
@@ -89,7 +89,7 @@ module.exports = function verifyLifecycle(log, componentAPI = false, requireActi
         const checks = JSON.parse(activation[1]);
         for (const name of ['inactiveMount', 'cancelPendingLoad', 'disabledLoad', 'timerPaused', 'timerResumed',
             'enableOnce', 'mutation', 'selfDisable']) assert.equal(checks[name], true, name);
-        assert.equal((log.match(/COMPONENT_NATIVE Mixed /g) || []).length, requireActivation ? 4 : 0);
+        assert.equal((log.match(/COMPONENT_NATIVE Mixed /g) || []).length, requireActivation ? (log.includes('COMPONENT_NATIVE Mixed 128 ') ? 5 : 4) : 0);
         assert.deepEqual(entries, require('../../../docs/acceptance/native-2d-20261125/component-lifecycle-disk.json').entries);
         return { api, activation: checks, entries };
     }

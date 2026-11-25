@@ -37,9 +37,52 @@ declare const n2d: any;
 
 export const nativeComponentAPI = typeof jsb.Node._createScriptComponent === 'function';
 const nativeActivation = typeof jsb.Node._componentActivation === 'function';
+const nativeFrames = typeof jsb.Node._installComponentFrames === 'function';
 
-// Node traversal and phase selection belong to C++. The existing scheduler
-// keeps timers and frame queues at their original Director phases until P4.
+// Shares the hook bits recorded when Node mounts a ScriptComponent.
+const enum FrameHook { Start = 1 << 3, Update = 1 << 4, LateUpdate = 1 << 5 }
+
+if (nativeFrames) {
+    jsb.Node._installComponentFrames((receiver: Component, hook: number, dt: number) => {
+        try {
+            switch (hook) {
+            case 0:
+                return (typeof receiver.internalStart === 'function' ? FrameHook.Start : 0)
+                    | (typeof receiver.internalUpdate === 'function' ? FrameHook.Update : 0)
+                    | (typeof receiver.internalLateUpdate === 'function' ? FrameHook.LateUpdate : 0);
+            case FrameHook.Start: receiver.internalStart!(); break;
+            case FrameHook.Update: receiver.internalUpdate!(dt); break;
+            case FrameHook.LateUpdate: receiver.internalLateUpdate!(dt); break;
+            }
+        } catch (error) {
+            legacyCC._throw(error);
+        }
+        return 0;
+    });
+
+    // Only the Director's scheduler advances the native scene. A separately
+    // constructed scheduler (including its constructor's reset) is independent.
+    const proto = ComponentScheduler.prototype;
+    const { startPhase, updatePhase, lateUpdatePhase, unscheduleAll } = proto;
+    proto.startPhase = function () {
+        if (this === legacyCC.director?._compScheduler) jsb.Node._componentFramePhase(FrameHook.Start);
+        else startPhase.call(this);
+    };
+    proto.updatePhase = function (dt) {
+        if (this === legacyCC.director?._compScheduler) jsb.Node._componentFramePhase(FrameHook.Update, dt);
+        else updatePhase.call(this, dt);
+    };
+    proto.lateUpdatePhase = function (dt) {
+        if (this === legacyCC.director?._compScheduler) jsb.Node._componentFramePhase(FrameHook.LateUpdate, dt);
+        else lateUpdatePhase.call(this, dt);
+    };
+    proto.unscheduleAll = function () {
+        unscheduleAll.call(this);
+        if (this === legacyCC.director?._compScheduler) jsb.Node._componentFramePhase(0);
+    };
+}
+
+// Direct script activation errors have to cross the native call with their original identity.
 let caller: { error?: unknown } | undefined;
 function activate (target: Component | Node, enabled?: boolean, changeLocal = false): void {
     const previous = caller;
@@ -59,17 +102,25 @@ if (nativeActivation) {
         try {
             if (event === 'postActivate') {
                 receiver._onPostActivated(value);
+            } else if (event === 'onDestroy') {
+                receiver.internalOnDestroy?.();
             } else if (event === 'schedule') {
-                const scheduler = legacyCC.director._compScheduler;
-                if (value) scheduler._onEnabled(receiver);
-                else scheduler._onDisabled(receiver);
+                if (nativeFrames) {
+                    const timers = legacyCC.director.getScheduler();
+                    if (value) timers.resumeTarget(receiver);
+                    else timers.pauseTarget(receiver);
+                } else {
+                    const scheduler = legacyCC.director._compScheduler;
+                    if (value) scheduler._onEnabled(receiver);
+                    else scheduler._onDisabled(receiver);
+                }
             } else {
                 receiver[event]();
             }
             return true;
         } catch (error) {
             // The old preload/load batch reports a failing item and continues.
-            if (value && (event === '__preload' || event === 'onLoad')) {
+            if (event === 'onDestroy' || (value && (event === '__preload' || event === 'onLoad'))) {
                 legacyCC._throw(error);
                 return true;
             }
@@ -86,6 +137,8 @@ if (nativeActivation) {
     ComponentScheduler.prototype.enableComp = function (component) { activate(component, true); };
     ComponentScheduler.prototype.disableComp = function (component) { activate(component, false); };
 }
+
+export const nativeDestruction = typeof jsb.Node._installDestruction === 'function';
 
 const anonymousClasses = new WeakMap<Function, string>();
 let nextAnonymousClass = 0;

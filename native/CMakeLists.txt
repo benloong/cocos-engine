@@ -2244,6 +2244,7 @@ cocos_source_files(
     cocos/core/component/Component.h
     cocos/core/component/Component.cpp
     cocos/core/component/NodeActivator.cpp
+    cocos/core/component/ComponentScheduler.cpp
     cocos/core/component/ScriptComponent.h
     cocos/core/scene-graph/Node.cpp
     cocos/core/scene-graph/Node.h

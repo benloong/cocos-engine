@@ -29,6 +29,8 @@
 #include "core/component/Component.h"
 #include "core/component/ScriptComponent.h"
 #include "core/component/NodeActivator.h"
+#include "core/component/ComponentScheduler.h"
+#include "core/data/DeferredDestroy.h"
 #include "core/data/Object.h"
 #include "core/memop/CachedArray.h"
 #include "core/platform/Debug.h"
@@ -293,7 +295,7 @@ bool Node::canAttachComponent() const {
 
 bool Node::attachComponent(Component *component) {
     if (!canAttachComponent() || !component || !component->isManagedComponent() ||
-        component->_node || !isObjectValid(component, true) || !!(component->_objFlags & Flags::DESTROYING)) {
+        component->_node || deferred::isCommitting(component) || !isObjectValid(component, true) || !!(component->_objFlags & Flags::DESTROYING)) {
         return false;
     }
     auto *script = dynamic_cast<ScriptComponent *>(component);
@@ -364,18 +366,28 @@ void Node::clearOwnedComponents() {
     ccstd::vector<Component *> components;
     components.swap(_components);
     ++_componentVersion;
+    auto *runtime = NodeActivator::getRuntime();
     for (auto *component : components) {
+        if (runtime && runtime->getFrameScheduler()) runtime->getFrameScheduler()->remove(component);
         component->_node = nullptr;
         if (componentUnmounted) componentUnmounted(component);
     }
-    for (auto *component : components) component->destroyImmediate();
+    // Physical destruction may run during GC or VM shutdown.
+    for (auto *component : components) {
+        if (deferred::runtime()) {
+            component->releaseResources();
+            component->_objFlags |= Flags::DESTROYED;
+        } else {
+            component->destroyImmediate();
+        }
+    }
     for (auto *component : components) component->release();
 }
 
 bool Node::onPreDestroyBase() {
     Flags destroyingFlag = Flags::DESTROYING;
     _objFlags |= destroyingFlag;
-    clearOwnedComponents();
+    if (!deferred::runtime()) clearOwnedComponents();
     bool destroyByParent = (!!_parent) && (!!(_parent->_objFlags & destroyingFlag));
 #if CC_EDITOR
     if (!destroyByParent) {
@@ -1141,8 +1153,30 @@ void Node::translate(const Vec3 &trans, NodeSpace ns) {
 }
 
 bool Node::onPreDestroy() {
+    if (deferred::isCommitting(this)) return false;
+    deferred::CommitScope committing(this);
     bool result = onPreDestroyBase();
-    // TODO(Lenovo): bookOfChange free
+    if (const auto *runtime = deferred::runtime()) {
+        if (runtime->nodeEvent) runtime->nodeEvent(this);
+        ccstd::vector<Node *> children;
+        for (const auto &child : _children) {
+            children.push_back(child.get());
+            child->addRef();
+        }
+        for (auto *child : children) {
+            if (child->getParent() == this && isObjectValid(child) && !deferred::isCommitting(child)) {
+                child->destroyImmediate();
+            }
+            child->release();
+        }
+        const auto components = _components;
+        for (auto *component : components) component->addRef();
+        for (auto *component : components) {
+            if (component->getNode() == this) component->destroyImmediate();
+            component->release();
+        }
+        if (runtime->releaseNode) runtime->releaseNode(this);
+    }
     return result;
 }
 

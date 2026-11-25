@@ -77,6 +77,12 @@ void Sprite::onDetach() {
     UIRenderer::onDetach();
 }
 
+void Sprite::releaseResources() {
+    if (_entity->getNode()) onDetach();
+    clearFrame();
+    resizeMaterials(0);
+}
+
 void Sprite::invokeOnLoad() {
     _hierarchyEnabled = !!(_objFlags & Flags::IS_ON_ENABLE_CALLED);
     onAttach();

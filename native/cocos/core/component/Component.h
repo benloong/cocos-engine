@@ -97,6 +97,8 @@ protected:
     // The activator and scheduler will call these at their respective
     // stages. Merely mounting a component never invokes a lifecycle hook.
     virtual bool invokeActivation(Hook hook, bool batch);
+    virtual uint8_t getFrameHooks() const { return getLifecycleHooks(); }
+    virtual void invokeFrame(Hook hook, double dt);
     virtual void invokePreload() {}
     virtual void invokeOnLoad() {}
     virtual void invokeOnEnable() { onEnable(); }
@@ -105,11 +107,14 @@ protected:
     virtual void invokeLateUpdate(float /*dt*/) {}
     virtual void invokeOnDisable() { onDisable(); }
     virtual void invokeOnDestroy() {}
+    virtual void releaseResources() {}
     bool onPreDestroy() final;
     Node *_node{nullptr};
     bool _enabled{true};
 
 private:
+    friend class ComponentScheduler;
+    uint64_t _frameRegistration{0}; // Invalidates queued registration across disable/re-enable.
     friend class NodeActivator;
     friend class Node;
     static ccstd::string nextComponentId();

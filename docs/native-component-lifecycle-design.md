@@ -1,8 +1,8 @@
 # Native Component 生命周期统一管理设计与实施计划
 
-初稿于 2026-11-16，最近核对实现于 2026-11-25。
+初稿于 2026-11-16，最近核对实现于 2026-11-26。
 
-状态：Windows 2D M0–M6 已签收。P1 已建立 Node 与 Component 的 C++ 对象模型。P2 的 JSB 实例与 API 已在受控 Windows/V8 播放器验证。P3 的 C++ 激活与启停已接入同一受控路径。下一阶段是 P4 帧调度，P5 负责延迟销毁。
+状态：Windows 2D M0–M6 已签收。P1 已建立 Node 与 Component 的 C++ 对象模型。P2 的 JSB 实例与 API 已在受控 Windows/V8 播放器验证。P3 的 C++ 激活与启停已接入同一受控路径。P4 已在 Windows/V8 Release 验证 C++ 帧调度。P5 已在同一配置验证从创建到销毁的完整生命周期。下一阶段 P6 扩展直接绑定组件。
 
 P2 实现基线为 v4 提交 `52f799d64d`（2026-11-25）。P3 本地验收记录见第 11 节。第 2 节记录当前运行路径，第 3–10 节描述目标职责，第 11 节列出各阶段的交付与验收。整帧目标及阶段依赖见[总计划](native-frame-runtime-plan.md)。
 
@@ -27,13 +27,13 @@ Native 运行时由 C++ 统一管理所有组件的生命周期。Node 持有统
 
 ## 2. 现有实现与差距
 
-| 职责 | Native 默认路径（开关 OFF） | Windows/V8 P3（开关 ON） | 下一次移交 |
+| 职责 | Native 默认路径（开关 OFF） | Windows/V8 P5（开关 ON） | 下一次移交 |
 | --- | --- | --- | --- |
 | 创建与挂载 | Node 的 JSB 实现构造公开组件，写入 JS 数组。Sprite 在 onLoad 创建渲染后端 | Sprite 从 C++ 工厂取得绑定实例；脚本构造期间分配 ScriptComponent。构造和引用恢复完成后挂载，C++ Node 以 `Component *` 有序持有，每次挂载和移除分别配对 `addRef`、`release` | P3 以该数组为激活输入 |
 | 查询与身份 | 按 TS 构造器和类名查询 JS 数组 | C++ 提供数组及版本，JSB 匹配构造器或类名并返回原实例。脚本可继承公共 Component，直接绑定的 Sprite 执行禁止继承校验 | P6 对其余直接绑定类型复用这一契约 |
-| 生命周期状态 | TS 判断加载、有效启停、开始与销毁 | C++ NodeActivator 遍历 Node、分批加载并管理有效启停。JSB 对外读取 C++ 标志，ScriptComponent 用挂载时保活的 JS 接收者执行脚本方法。现有 TS 调度器接收启停结果，维护定时器与帧队列 | P4 接管 start/update/lateUpdate，P5 协调销毁 |
+| 生命周期状态 | TS 判断加载、有效启停、开始与销毁 | C++ NodeActivator 遍历 Node、分批加载并管理有效启停。JSB 对外读取 C++ 标志，ScriptComponent 用挂载时保活的 JS 接收者执行脚本方法。C++ ComponentScheduler 维护 start/update/lateUpdate 队列和 start 标志，TS 通用调度器继续管理用户定时器，C++ 在提交销毁时取消组件定时器、执行 onDestroy 并移除组件 | P6 复用此路径 |
 | Prefab 与资源 | TS 序列化器恢复类 ID、字段和引用 | Native 专用入口复用 TS 序列化器；Node 在恢复或克隆边界提交组件列表，恢复失败可回滚。Sprite 与脚本字段可指向同一资源 | P3 把恢复完成作为激活前置条件；后续资产格式持续沿用 JSB/TS |
-| 场景与整帧 | 平台 Tick 经 gameTick 进入 TS Director；Root 提交主要渲染工作 | P2 保留同一帧驱动、事件路由和延迟销毁时序 | 按整帧计划接入 C++ Director、输入和事件服务 |
+| 场景与整帧 | 平台 Tick 经 gameTick 进入 TS Director；Root 提交主要渲染工作 | TS Director 在原有渲染前和切场景位置提交 C++ 销毁队列 | 按整帧计划接入 C++ Director、输入和事件服务 |
 
 C++ `Component : CCObject` 和有序强引用数组在 P1 就已落地。工厂对象通过 `Node::attachComponent` 挂载，此操作只建立所有权及 node 反向指针。旧渲染后端与内部借用对象使用既有 `setNode`；它可触发渲染 attach/enable。两条入口的调用时机不能互换。对象资格检查集中在工厂、所有权与绑定边界，具体渲染组件按虚函数执行。[Component](../native/cocos/core/component/Component.cpp) · [Node](../native/cocos/core/scene-graph/Node.cpp) · [JSB 挂载与保活](../native/cocos/bindings/manual/jsb_scene_manual.cpp)
 
@@ -99,7 +99,7 @@ C++ NodeActivator + ComponentScheduler
 
 ### 4.1 Component 基类
 
-P1 的 Component 已继承 CCObject，复用引用计数和对象状态。P3 已将 preload、load、enable 的阶段标志交给 C++。start 的标志和帧队列在 P4 迁移，延迟销毁在 P5 迁移。[现有 C++ 接口](../native/cocos/core/component/Component.h)
+P1 的 Component 已继承 CCObject，复用引用计数和对象状态。P3 已将 preload、load、enable 的阶段标志交给 C++。P4 已接管 start 标志和帧队列，P5 已接管销毁请求、队列与提交。[现有 C++ 接口](../native/cocos/core/component/Component.h)
 
 概念接口如下，不是可直接编译的头文件：
 
@@ -276,13 +276,13 @@ onDestroy 中再次 destroy 其他对象时，遵守延迟队列本次提交边�
 
 ### 7.2 与现有 CCObject 的集成
 
-Native CCObject 已有延迟队列，但 `destroy()` 当前包含“TS 已设置 ToDestroy 时直接返回”的兼容逻辑。不能仅将 Component 改为继承 CCObject 后沿用旧 JS destroy 流程。
+默认路径保留原有 TS 延迟队列，以及 CCObject 对 TS 已设置 ToDestroy 的兼容处理。
 
-新 Component 的 JS destroy 直接委托 Native，由 Native 完成置位和入队；不再进入 TS `objectsToDestroy`。非组件对象在过渡期仍可使用原 TS 流程，提交入口必须明确各自负责的对象集合和相对顺序。
+P5 开启时，Component 和 Node 的 destroy 直接委托 C++ 置位和入队。Asset 等其他 CCObject 沿用各自的清理钩子，绑定层将其接收者与待执行清理登记到同一个 C++ 队列。
 
-P0 对组件与 Node、其他 CCObject 混合销毁记录 trace；P5 实现统一协调提交顺序。若分队列不能满足原顺序，应由共同序号/统一提交器协调，不能简单先排空一类再排空另一类。
+Director 提交时取走队列的当前批次。回调中重复提交会返回，新增请求留给下一批。Root 的帧提交不会再次排空这批新请求。
 
-`node.jsb.ts` 中原组件 `_destroyImmediate()` 循环必须移除或变为唯一 Native 入口的适配，禁止双重提交。析构函数不调用脚本生命周期；VM 关闭之后不得回调 JS。
+P5 的子树遍历和组件立即销毁均由 C++ Node 执行。JSB 在节点销毁事件、脚本回调和清理包装字段时取得接收者。VM 关闭前撤销桥接并释放根引用，物理析构只处理所有权。
 
 ### 7.3 引用与 GC
 
@@ -297,7 +297,7 @@ P0 对组件与 Node、其他 CCObject 混合销毁记录 trace；P5 实现统�
 
 ### 8.1 脚本入口
 
-P2 在 Native 专用模块中加载 `component.jsb.ts`，保留公共 `cc.Component` 的构造器、类 ID 和装饰器入口。在启用 P2 的播放器内，脚本构造关联到 C++ ScriptComponent，`node` 和 `_enabled` 经绑定访问。Sprite 的薄壳直接导出 `n2d.Sprite`。P3 已实现 ScriptComponent 的激活与启停回调转发。帧回调和销毁回调分别在 P4、P5 接入。[Component 薄壳](../cocos/scene-graph/component.jsb.ts)
+P2 在 Native 专用模块中加载 `component.jsb.ts`，保留公共 `cc.Component` 的构造器、类 ID 和装饰器入口。在启用 P2 的播放器内，脚本构造关联到 C++ ScriptComponent，`node` 和 `_enabled` 经绑定访问。Sprite 的薄壳直接导出 `n2d.Sprite`。P3 已实现 ScriptComponent 的激活与启停回调转发。P4 和 P5 已分别接入帧回调和销毁回调。[Component 薄壳](../cocos/scene-graph/component.jsb.ts)
 
 ```ts
 class PlayerController extends Component {
@@ -475,7 +475,7 @@ C++ UIRenderer 继承 Component，集中维护颜色、材质、priority、混�
 
 P0–P7 验收组件生命周期。Director 的原生帧驱动、输入与事件派发、系统更新和渲染提交按[原生平台整帧执行迁移计划](native-frame-runtime-plan.md)继续推进。该计划以无用户回调的稳态帧进入 JS 为零作为最终验收条件。
 
-当前受控入口是默认关闭的 CMake 选项 `CC_NATIVE_COMPONENT_API`。它在 Windows/V8 验收构建中同时启用 P2 实例 API 和 P3 原生激活器。执行器应按阶段、按构建验证，回退时重新加载场景。
+当前受控入口是默认关闭的 CMake 选项 `CC_NATIVE_COMPONENT_API`。它在 Windows/V8 验收构建中同时启用 P2 实例 API、P3 激活器和 P4 帧调度器。执行器应按阶段、按构建验证，回退时重新加载场景。
 
 | 阶段 | 前置 | 主要交付 | 验收门槛 |
 | --- | --- | --- | --- |
@@ -483,9 +483,9 @@ P0–P7 验收组件生命周期。Director 的原生帧驱动、输入与事件
 | P1 C++ 对象与 Node 存储 · 已实现 | P0 | Component/ScriptComponent、UIRenderer 派生链、强引用数组、工厂及查询 | 纯 C++ 创建/挂载/移除/失败回滚和引用测试通过 |
 | P2 JSB 实例与 API · Windows/V8 受控验收通过 | P1 | Component 薄壳、Sprite 原型适配、稳定绑定身份、禁止继承、属性恢复 | 两类组件 API、脚本继承、序列化身份及拒绝路径通过 |
 | P3 C++ 激活与启停 · Windows/V8 受控验收通过 | P2 | NodeActivator、激活栈、事件及定时器桥接 | preload/load/enable/disable trace 对齐，无重复回调 |
-| P4 C++ 帧调度 · 下一阶段 | P3 | 排序队列、延迟登记、Director 适配 | 混合组件顺序、start 边界、暂停/reset 和异常行为通过 |
-| P5 销毁与首期验收 · 待实施 | P4 | 销毁协调、GC 清理、同节点 Sprite 与普通脚本集成 | Sprite 直接绑定和普通脚本经 ScriptComponent 进入同一 C++ 生命周期，从创建到销毁验证通过 |
-| P6 迁移剩余 9 个组件与平台验证 · 待实施 | P5 | 直接绑定清单扩展、Canvas 组合、UIRenderer 兼容、平台及性能报告 | 10 个目标组件全部通过，Web/编辑器回归通过 |
+| P4 C++ 帧调度 · Windows/V8 受控验收通过 | P3 | 排序队列、延迟登记、Director 适配 | 混合组件顺序、start 边界、暂停/reset 和异常行为通过 |
+| P5 销毁与首期验收 · Windows/V8 受控验收通过 | P4 | 销毁协调、GC 清理、同节点 Sprite 与普通脚本集成 | Sprite 直接绑定和普通脚本经 ScriptComponent 进入同一 C++ 生命周期，从创建到销毁验证通过 |
+| P6 迁移剩余 9 个组件与平台验证 · 下一阶段 | P5 | 直接绑定清单扩展、Canvas 组合、UIRenderer 兼容、平台及性能报告 | 10 个目标组件全部通过，Web/编辑器回归通过 |
 | P7 默认启用与收尾 · 待签收 | P6 | 默认配置、迁移说明、旧路径清理 | 验收签收；发布回退可执行；无双重状态和调度 |
 
 ### P0：基线和最小验证
@@ -574,13 +574,17 @@ Windows x64 的 Debug 和 Release 原生回归均通过。Release 播放器的�
 
 先以“失活节点上的 Sprite 和普通脚本，恢复后首次激活”为纵向用例。P2 夹具曾通过包装 Sprite 的 JS 方法记录回调；P3 验收要在 C++ 虚函数入口记录同名阶段，与现有脚本轨迹按帧合并。受控构建和默认构建分别运行，防止两个执行器对同一对象重复分发。[激活基线](../cocos/scene-graph/node-activator.ts) · [顺序断言](../native/tests/2d-poc/verify-component-lifecycle.cjs)
 
-**Windows x64 / V8 Release 验收。** 使用与 P2 相同的 CMake 开关。C++ Node 的层级变化、活动节点添加组件以及 Component.enabled 写入均进入 NodeActivator。激活器先遍历子树，再分批执行 preload、load、enable。ScriptComponent 通过 JSB 在原实例上调用对应脚本方法。现有 TS 调度器继续处理定时器暂停恢复和帧队列登记，节点事件沿用原有派发路径。[C++ 激活器](../native/cocos/core/component/NodeActivator.cpp) · [JSB 适配](../cocos/scene-graph/component.jsb.ts)
+**Windows x64 / V8 Release 验收。** 使用与 P2 相同的 CMake 开关。C++ Node 的层级变化、活动节点添加组件以及 Component.enabled 写入均进入 NodeActivator。激活器先遍历子树，再分批执行 preload、load、enable。ScriptComponent 通过 JSB 在原实例上调用对应脚本方法。在 P3 提交 `40c0c7b64a` 中，TS 调度器处理定时器暂停恢复和帧队列登记，节点事件沿用原有派发路径。[C++ 激活器](../native/cocos/core/component/NodeActivator.cpp) · [JSB 适配](../cocos/scene-graph/component.jsb.ts)
 
 复跑播放器时将 `run-frame-baseline.cjs` 的场景参数设为 `--component-activation`，使用开启 `RECORD_JSB_INVOKING` 的播放器。夹具遇到 Sprite 的 JS 激活或启停回调会报错，验证器从 C++ 探针读取这四次分发并与脚本记录合并。共 47 条记录，逐项对照 P0 磁盘基线。新增用例覆盖失活挂载、取消待加载任务、禁用组件首次加载、定时器暂停与恢复、重复启用、回调内增删和 onEnable 内自禁用。默认路径与受控路径均已验证：onEnable 内将自身 enabled 置为 false 时，若节点仍活动，则本次回调返回后仍写入 IsOnEnableCalled。默认构建另跑 `--component-lifecycle` 和 71 帧整帧基线。[P3 验收记录](acceptance/native-2d-20261125/component-activation.json)
 
 ### P4：C++ 帧调度
 
 在现有 Director 阶段位置调用 C++ 的 start、update、lateUpdate，保持系统 update 的插入点。按负、零、正执行顺序分组，沿用同序比较规则和帧内延迟登记。Native 走虚函数，脚本以原实例接收 dt；已登记的方法被用户替换后，下一次调度应命中新方法。验收覆盖 start 一次、帧内新增或移除、动态替换、异常、暂停和 reset，以及无 update 能力的组件不入更新队列。C++ Director 的整帧接管见总计划阶段 3。[调度基线](../cocos/scene-graph/component-scheduler.ts) · [帧阶段基线](../cocos/game/director.ts)
+
+**Windows x64 / V8 Release 验收。** C++ ComponentScheduler 在 P3 的启停结果上登记和移除组件。start 非零组按执行顺序稳定排序，重复更新的非零组以执行顺序和组件稳定 ID 排序，零组沿用快速移除语义。队列及执行中的回调使用配对的引用计数。重新启用会使旧登记失效，reset 会取消当前遍历剩余的回调并释放队列引用。脚本回调在原实例上按当前方法执行，start 不传参，update 和 lateUpdate 接收 Director 的原始 dt。[原生调度器](../native/cocos/core/component/ComponentScheduler.cpp)
+
+使用与 P3 相同的播放器及导出资源，开启开关时运行 `run-frame-baseline.cjs <player> <data> <report> --component-scheduler`，默认构建运行 `--component-scheduler-reference`。测试通过 Director.tick 检查暂停、系统插入点、异常续跑、帧内新增、方法替换和 reset 后切场景，并继续逐项对照磁盘 Prefab 的 47 条记录。纯 C++ 测试让原生组件与 ScriptComponent 同队列执行，覆盖回调内 reset、引用释放及延迟登记期间的重新启用。[P4 验收记录](acceptance/native-2d-20261125/component-scheduler.json)
 
 ### P5 销毁与 Sprite 加普通脚本首期验收
 
@@ -590,6 +594,10 @@ Windows x64 的 Debug 和 Release 原生回归均通过。Release 播放器的�
 - 在真实 Native JSB 运行时，同一 Node 挂载直接导出的 Sprite 和一个普通 `extends Component` 的测试脚本。脚本具备 onLoad、start、update、lateUpdate、启停和销毁回调，使用现有 UITransform 兼容路径提供 Sprite 的渲染依赖。
 - 对照 C++ 与 JS 回调日志，验证同一组件集合和调度器、符合基线的激活及执行顺序、每次转换的回调次数。验证直接绑定与脚本实例均保持查询和 Prefab 引用身份，序列化恢复先于激活。
 - 覆盖暂停、启停切换、组件和节点销毁、场景切换及 GC。验证渲染与资源恢复，以及销毁后的调度、引用和资源清理。P5 验收通过后再启动 P6。
+
+**2026-11-26 Windows x64 / V8 Release 验收通过。** 开启 `CC_NATIVE_COMPONENT_API` 后，Node 和 Component 的公开销毁入口直接进入 C++。普通 CCObject 的 JS 清理操作与原生对象按请求顺序进入同一个 FIFO。Director 在渲染前和切场景时提交当前批次，回调中新入队的请求保留到下一次提交。Node 遍历其子节点和组件，组件回调返回后解除挂载、使 JS 查询快照失效并释放 VM 根引用。JSB 负责节点事件、脚本字段与资源视图清理。VM 退出时解除回调并释放尚未执行的脚本请求。[销毁协调器](../native/cocos/core/data/Object.cpp) · [JSB 实现](../native/cocos/bindings/manual/jsb_scene_manual.cpp)
+
+复跑 P4 的混合 Prefab 和空场景，再用同一播放器及导出资源运行 `run-frame-baseline.cjs <player> <data> <report> --component-destruction`，关闭开关时使用 `--component-destruction-reference`。测试重载磁盘中的 AtlasSprite Prefab，验证两个实例与图集按名称取得的帧具有相同身份，再通过 RenderTexture 像素回读确认销毁第一个 Sprite 后第二个仍然绘制。原生路径另验证重入提交、回调异常后继续、WeakRef 回收及进程内重启 V8 后重新加载场景。[验收记录](acceptance/native-2d-20261126/component-destruction.json)
 
 ### P6 迁移剩余 9 个组件
 
@@ -662,8 +670,6 @@ P2 的默认 OFF 构建沿用既有脚本继承行为。P7 发布时明确各配
 
 后续仍需取得以下证据：
 
-- P4 的 start/update/lateUpdate 原生分发轨迹、动态方法替换、延迟入队与混合组件的同序排序。
-- P5 的混合销毁顺序、回调中访问 Node、跨帧保活释放、反复切场景及 VM 重启。
 - P6 的直接绑定及类型声明兼容、Camera 与 Canvas 组合、UIRenderer 的 TS 派生类型查询，以及其余配置的序列化往返。
 - P7 的平台与后端覆盖、性能对照及发布回退；整帧计划另行验证输入和稳态 JS 进入次数。
 

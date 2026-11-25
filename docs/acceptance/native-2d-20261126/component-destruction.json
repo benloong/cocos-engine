@@ -1,0 +1,79 @@
+{
+  "date": "2026-11-26",
+  "platform": "Windows x64 / V8 Release",
+  "option": "CC_NATIVE_COMPONENT_API",
+  "baseline": "../native-2d-20261125/component-lifecycle-disk.json",
+  "scenarios": {
+    "on": {
+      "matchedTraceEntries": 47,
+      "frameSchedulerChecks": 9,
+      "emptySceneFrames": 71,
+      "commitOrder": [
+        "first",
+        "asset",
+        "child",
+        "last",
+        "later"
+      ],
+      "prefabUuid": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+      "pixelsByHalf": {
+        "before": [
+          64,
+          64
+        ],
+        "after": [
+          0,
+          64
+        ]
+      },
+      "vmRestarted": true,
+      "hashes": {
+        "player": "857bf0b3cd2ff5991d2074027e4e98c18fd6aa00d5953b5fcbd3a15c876f05f0",
+        "engineJS": "b73fb966498759409df3a33a88317af321d69beb68e1910fbb1563f093841a46",
+        "destructionFixture": "f4fd276d998055f5fad5b692db387b783618468df006249fd805916bb70eccfe"
+      }
+    },
+    "off": {
+      "matchedTraceEntries": 47,
+      "frameSchedulerChecks": 9,
+      "emptySceneFrames": 71,
+      "commitOrder": [
+        "first",
+        "asset",
+        "child",
+        "last",
+        "later"
+      ],
+      "prefabUuid": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+      "pixelsByHalf": {
+        "before": [
+          64,
+          64
+        ],
+        "after": [
+          0,
+          64
+        ]
+      },
+      "vmRestarted": false,
+      "hashes": {
+        "player": "7cf3e0cc7c08c505910f0cdf8c916fee2b7ee2f304300613d72d1e08aa28fee4",
+        "engineJS": "b73fb966498759409df3a33a88317af321d69beb68e1910fbb1563f093841a46",
+        "destructionFixture": "f4fd276d998055f5fad5b692db387b783618468df006249fd805916bb70eccfe"
+      }
+    }
+  },
+  "nativeChecks": [
+    "nested and duplicate destroy",
+    "owner visible in onDestroy",
+    "timer cancellation",
+    "inactive component destroyed before load",
+    "script exception and reentrant commit",
+    "weak receiver collected while node remains live",
+    "shutdown with a pending component and asset",
+    "same process V8 restart",
+    "native reference balance and renderer detach on physical owner teardown"
+  ],
+  "nativeConsole": "native 2D PoC: PASS",
+  "html5GraphicsBuild": "M6_GPU_ENGINE_READY"
+}

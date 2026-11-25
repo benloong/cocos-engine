@@ -29,7 +29,7 @@ import { SpriteAtlas } from '../assets/sprite-atlas';
 import { Material } from '../../asset/assets';
 import { BlendFactor } from '../../gfx';
 import { Color } from '../../core/math/color';
-import { assertScriptComponentBase, installBoundState, nativeComponentAPI } from '../../scene-graph/component.jsb';
+import { assertScriptComponentBase, installBoundState, nativeComponentAPI, nativeDestruction } from '../../scene-graph/component.jsb';
 import { RenderEntity, RenderEntityType } from '../renderer/render-entity';
 import { CACHE_KEY } from '../../core/data/decorators/utils';
 import type { Sprite as TSSprite } from './sprite';
@@ -283,6 +283,7 @@ class Sprite extends UIRenderer {
     public _onPreDestroy (): void {
         try {
             super._onPreDestroy();
+            if (nativeDestruction) releaseNativeMaterialSlots(this);
         } finally {
             this._releaseFillCenterView();
         }

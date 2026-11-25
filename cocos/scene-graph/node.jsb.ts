@@ -23,9 +23,9 @@
 import { EDITOR, EDITOR_NOT_IN_PREVIEW } from 'internal:constants';
 import { cclegacy } from '../core/global-exports';
 import { errorID, getError } from '../core/platform/debug';
-import { Component, nativeComponentAPI, clearRestoredNode, assertScriptComponentBase } from './component.jsb';
+import { Component, nativeComponentAPI, nativeDestruction, clearRestoredNode, assertScriptComponentBase } from './component.jsb';
 import { NodeEventType } from './node-event';
-import { CCObjectFlags } from '../core/data/object';
+import { CCObject, CCObjectFlags } from '../core/data/object';
 import { NodeUIProperties } from './node-ui-properties';
 import { MobilityMode, NodeSpace, TransformBit } from './node-enum';
 import { IVec2Like, Mat4, Quat, Vec2, Vec3 } from '../core/math';
@@ -414,6 +414,58 @@ const componentSnapshots = new WeakMap<Node, ComponentSnapshot>();
 const publicComponentViews = new WeakMap<ComponentSnapshot, readonly Component[]>();
 let restoringNodes: Map<Node, Component[]> | undefined;
 
+if (nativeDestruction) {
+    jsb.Node._installDestruction((receiver, event: string, owner) => {
+        try {
+            switch (event) {
+            case 'immediate':
+                if (!(receiver._objFlags & CCObjectFlags.Destroyed)) receiver._destroyImmediate();
+                break;
+            case 'node':
+                try { receiver.emit(NodeEventType.NODE_DESTROYED, receiver); }
+                finally { receiver._eventProcessor.destroy(); }
+                break;
+            case 'releaseNode':
+                pendingComponents.delete(receiver);
+                componentSnapshots.delete(receiver);
+                receiver.destruct?.();
+                receiver._destruct();
+                break;
+            case 'timers': receiver.unscheduleAllCallbacks(); break;
+            case 'preDestroy': receiver._onPreDestroy(); break;
+            case 'release':
+                try {
+                    if (owner) {
+                        componentSnapshots.delete(owner);
+                        if (!(owner._objFlags & Destroying)) owner.emit(NodeEventType.COMPONENT_REMOVED, receiver);
+                    }
+                } finally {
+                    clearRestoredNode(receiver);
+                    receiver._destruct();
+                }
+                break;
+            }
+        } catch (error) {
+            cclegacy._throw(error);
+        }
+    });
+    nodeProto.destroy = function () { return this._destroyNode(false); };
+    nodeProto._destroyImmediate = function () { this._destroyNode(true); };
+    CCObject._deferredDestroy = () => { jsb.Node._requestDestruction(); };
+    CCObject.prototype.destroy = function () {
+        if (this._objFlags & (CCObjectFlags.Destroyed | CCObjectFlags.ToDestroy)) return false;
+        this._objFlags |= CCObjectFlags.ToDestroy;
+        jsb.Node._requestDestruction(this, false);
+        (this as any)._destroy();
+        return true;
+    };
+    Component.prototype.destroy = function () { return jsb.Node._requestDestruction(this, false); };
+    Component.prototype._destroyImmediate = function () { jsb.Node._requestDestruction(this, true); };
+    // Script subclasses may extend this hook to release JS fields (including before onLoad).
+    // C++ has already dispatched their lifecycle when it calls the extension.
+    Component.prototype._onPreDestroy = function () {};
+}
+
 function readComponents (node): ComponentSnapshot {
     const cached = componentSnapshots.get(node);
     const fresh = node._readComponents(cached?.version);
@@ -602,7 +654,7 @@ nodeProto._onRemovePersistRootNode = function () {
     cclegacy.game.removePersistRootNode(this);
 };
 
-nodeProto._onDestroyComponents = function () {
+if (!nativeDestruction) nodeProto._onDestroyComponents = function () {
     // Destroy node event processor
     this._eventProcessor.destroy();
     const comps = this._components;
@@ -642,7 +694,7 @@ nodeProto._onChildAdded = function (child) {
 };
 
 const oldPreDestroy = nodeProto._onPreDestroy;
-nodeProto._onPreDestroy = function _onPreDestroy() {
+if (!nativeDestruction) nodeProto._onPreDestroy = function _onPreDestroy() {
     // Native clears the owning list during base teardown. Keep the receivers and
     // their node visible until the existing JS destruction callbacks finish.
     const mounted = nativeComponentAPI ? this._components : null;

@@ -1,4 +1,5 @@
-// Usage: node run-frame-baseline.cjs <instrumented-player.exe> <exported-data> <output.json> [--component-lifecycle | --component-api | --component-activation]
+// Usage: node run-frame-baseline.cjs <instrumented-player.exe> <exported-data> <output.json> [scenario]
+// For P4 use --component-scheduler (ON) or --component-scheduler-reference (OFF).
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -61,10 +62,12 @@ async function main() {
     const [player, data, output] = process.argv.slice(2, 5).map(p => path.resolve(p));
     assert.ok(player && data && output, 'expected player, exported data and output path');
     const scenario = process.argv.slice(5);
-    const activation = scenario[0] === '--component-activation';
+    const destruction = ['--component-destruction', '--component-destruction-reference'].includes(scenario[0]);
+    const frames = ['--component-scheduler', '--component-scheduler-reference'].includes(scenario[0]);
+    const activation = scenario[0] === '--component-activation' || scenario[0] === '--component-scheduler';
     const componentAPI = activation || scenario[0] === '--component-api';
-    const lifecycle = componentAPI || scenario[0] === '--component-lifecycle';
-    assert.ok(!scenario.length || (lifecycle && scenario.length === 1), 'unexpected fixture option');
+    const lifecycle = frames || componentAPI || scenario[0] === '--component-lifecycle';
+    assert.ok(!scenario.length || ((lifecycle || destruction) && scenario.length === 1), 'unexpected fixture option');
     const build = path.join(__dirname, 'build');
     fs.mkdirSync(build, { recursive: true });
     const run = fs.mkdtempSync(path.join(build, 'frame-baseline-'));
@@ -83,13 +86,14 @@ async function main() {
     const hook = 'return application.init(cc);';
     const original = fs.readFileSync(entry, 'utf8');
     assert.equal(original.split(hook).length, 2, 'expected one application.init hook');
-    const fixture = path.join(__dirname, lifecycle ? 'component-lifecycle-fixture.js' : 'frame-baseline-fixture.js');
-    const install = lifecycle ? 'installComponentLifecycle' : 'installFrameBaseline';
+    const fixture = path.join(__dirname, destruction ? 'component-destruction-fixture.js' : lifecycle ? 'component-lifecycle-fixture.js' : 'frame-baseline-fixture.js');
+    const frameFixture = path.join(__dirname, 'component-frame-fixture.js');
+    const install = destruction ? 'installComponentDestruction' : lifecycle ? 'installComponentLifecycle' : 'installFrameBaseline';
     const writable = path.join(run, 'writable');
     fs.mkdirSync(writable);
     fs.writeFileSync(entry, original.replace(hook, () =>
-        fs.readFileSync(fixture, 'utf8') + '\njsb.fileUtils.setWritablePath(' +
-        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\n' + install + '(cc, ' + componentAPI + ', ' + activation + ');\n' + hook));
+        (frames ? fs.readFileSync(frameFixture, 'utf8') + '\n' : '') + fs.readFileSync(fixture, 'utf8') + '\njsb.fileUtils.setWritablePath(' +
+        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\n' + install + '(cc, ' + (componentAPI || scenario[0] === '--component-destruction') + ', ' + activation + ', ' + frames + ');\n' + hook));
     const logfile = path.join(run, 'player.log');
     const fd = fs.openSync(logfile, 'w');
     console.log('Raw trace:', logfile);
@@ -113,8 +117,30 @@ async function main() {
     }
     assert.equal(code, 0, 'player did not exit normally, see ' + logfile);
     const log = fs.readFileSync(logfile, 'utf8');
+    if (destruction) {
+        assert.ok(!log.includes('P5_STALE_RECEIVER'), 'old VM receiver invoked on shutdown');
+        const result = JSON.parse(/COMPONENT_DESTRUCTION (\{.*\})/.exec(log)?.[1] || 'null');
+        assert.ok(result, /COMPONENT_DESTRUCTION_FAILED [^\n]+/.exec(log)?.[0] || 'missing destruction result');
+        assert.equal(result.restarted, scenario[0] === '--component-destruction');
+        const errors = [...log.matchAll(/\[ERROR\]: JS: ([^\r\n]+)/g)].map(match => match[1]);
+        assert.deepEqual(errors, result.restarted ? Array(2).fill('Error: intentional P5 destroy exception') : []);
+        fs.writeFileSync(output, JSON.stringify({ ...result, fixture: hash(fixture), player: hash(player),
+            engineJS: hash(path.join(data, 'src/cocos-js/cc.js')) }, null, 2) + '\n');
+        console.log('Verified destruction', output);
+        return;
+    }
     const report = lifecycle ? require('./verify-component-lifecycle.cjs')(log, componentAPI, activation) : summarize(log);
     const hashes = { player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), fixture: hash(fixture) };
+    if (frames) {
+        const checks = JSON.parse(/COMPONENT_FRAMES (\{.*\})/.exec(log)?.[1] || 'null');
+        assert.ok(checks, 'missing frame scheduler results');
+        for (const name of ['paused', 'orderedPhases', 'deltaAndReceiver', 'replacedAndContinued', 'reset', 'startOnce',
+            'deferredStart', 'nextUpdate', 'directorReset']) {
+            assert.equal(checks[name], true, name);
+        }
+        report.frames = checks;
+        hashes.frameFixture = hash(frameFixture);
+    }
     if (lifecycle) hashes.prefab = hash(prefab);
     fs.writeFileSync(output, JSON.stringify({ platform: 'Windows x64 / V8', hashes, ...report }, null, 2) + '\n');
     console.log('Verified', lifecycle ? 'component lifecycle' : report.samples.length + ' frames', output);

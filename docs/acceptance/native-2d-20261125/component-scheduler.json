@@ -1,0 +1,43 @@
+{
+  "platform": "Windows x64 / V8",
+  "configuration": "Release",
+  "option": "CC_NATIVE_COMPONENT_API",
+  "baseline": "component-lifecycle-disk.json",
+  "matchedEntries": 47,
+  "frameChecks": {
+    "paused": true,
+    "orderedPhases": true,
+    "deltaAndReceiver": true,
+    "replacedAndContinued": true,
+    "reset": true,
+    "startOnce": true,
+    "deferredStart": true,
+    "nextUpdate": true,
+    "directorReset": true
+  },
+  "componentApiChecks": 14,
+  "activationChecks": 8,
+  "emptySceneSamples": {
+    "on": 71,
+    "off": 71
+  },
+  "nativeCoreTest": "cc2d_native_poc: PASS",
+  "jsbTypeDiagnostics": 0,
+  "webBuild": "HTML5 graphics: passed",
+  "hashes": {
+    "on": {
+      "player": "c8419be7c1a873c72338f1b9d1e8e74392c3d8235bbff5290e6f698870622dcc",
+      "engineJS": "94385e7378ae8b568a6ea34cd1d32e96868bf5fcf1ca8b2aa07cf8254d26a5ff",
+      "fixture": "4295f0cbed46470f6b107a79e57e9619af7361b3b95b528002f28343f730b78a",
+      "frameFixture": "b4a64d3f1345bbf365ba11bc8ebad24f4b66ca6b6233a360f934687a71e91901",
+      "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba"
+    },
+    "off": {
+      "player": "86341c30205902ca5f721d8f3fe8cc05f20992195b304981bd0f971ecd2227bc",
+      "engineJS": "94385e7378ae8b568a6ea34cd1d32e96868bf5fcf1ca8b2aa07cf8254d26a5ff",
+      "fixture": "4295f0cbed46470f6b107a79e57e9619af7361b3b95b528002f28343f730b78a",
+      "frameFixture": "b4a64d3f1345bbf365ba11bc8ebad24f4b66ca6b6233a360f934687a71e91901",
+      "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba"
+    }
+  }
+}

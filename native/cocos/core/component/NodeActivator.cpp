@@ -2,9 +2,11 @@
  Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
 ****************************************************************************/
 #include "core/component/NodeActivator.h"
+#include "core/data/DeferredDestroy.h"
 
 #include <algorithm>
 #include <vector>
+#include "core/component/ComponentScheduler.h"
 #include "core/platform/Debug.h"
 #include "core/scene-graph/Node.h"
 
@@ -51,7 +53,7 @@ struct Queue : Snapshot<Component> {
 };
 
 bool active(Component *component) {
-    return component->getNode() && component->getNode()->isActiveInHierarchy();
+    return component->getNode() && component->getNode()->isActiveInHierarchy() && !deferred::isCommitting(component);
 }
 } // namespace
 
@@ -102,7 +104,14 @@ bool NodeActivator::enable(Component *component, bool batch) {
     // active, even when the callback changed the local enabled property.
     if (!active(component) || !isObjectValid(component, true)) return true;
     component->_objFlags |= Flags::IS_ON_ENABLE_CALLED;
-    return _callbacks.schedule(component, true);
+    return schedule(component, true);
+}
+
+bool NodeActivator::schedule(Component *component, bool enabled) {
+    if (_scheduler && !enabled) _scheduler->remove(component);
+    if (!_callbacks.schedule(component, enabled)) return false;
+    if (_scheduler && enabled && !!(component->_objFlags & Flags::IS_ON_ENABLE_CALLED)) _scheduler->enable(component);
+    return true;
 }
 
 bool NodeActivator::setEffectiveEnabled(Component *component, bool enabled) {
@@ -110,10 +119,16 @@ bool NodeActivator::setEffectiveEnabled(Component *component, bool enabled) {
     if (!(component->_objFlags & Flags::IS_ON_ENABLE_CALLED)) return true;
     if (Transition::contains(_transition, component, false)) return true;
     Transition transition(_transition, component, false);
-    if (!invoke(component, Hook::DISABLE, false)) return false;
+    const bool destroying = deferred::runtime() && (!isObjectValid(component, true) || deferred::isCommitting(component));
+    try {
+        if (!invoke(component, Hook::DISABLE, false) && !destroying) return false;
+    } catch (...) {
+        if (!destroying) throw;
+        CC_LOG_ERROR("Component onDisable threw during destruction");
+    }
     if (!(component->_objFlags & Flags::IS_ON_ENABLE_CALLED)) return true;
     component->_objFlags &= ~Flags::IS_ON_ENABLE_CALLED;
-    return _callbacks.schedule(component, false);
+    return schedule(component, false);
 }
 
 bool NodeActivator::collect(Component *component, Task *task) {
@@ -160,7 +175,7 @@ void NodeActivator::componentWillUnmount(Component *component) {
     // frame target while the mounted receiver is still rooted.
     if (Transition::contains(_transition, component, false) && !!(component->_objFlags & Flags::IS_ON_ENABLE_CALLED)) {
         component->_objFlags &= ~Flags::IS_ON_ENABLE_CALLED;
-        _callbacks.schedule(component, false);
+        schedule(component, false);
     } else {
         setEffectiveEnabled(component, false);
     }

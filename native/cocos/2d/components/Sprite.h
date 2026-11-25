@@ -106,8 +106,10 @@ public:
     void onWorldTransformDirty() override { markRenderDirty(); }
 
 private:
-    uint8_t getLifecycleHooks() const override { return PRELOAD | LOAD | ENABLE | DISABLE; }
+    uint8_t getLifecycleHooks() const override { return PRELOAD | LOAD | ENABLE | DISABLE | DESTROY; }
     void invokeOnLoad() override;
+    void invokeOnDestroy() override { onDetach(); }
+    void releaseResources() override;
     void invokeOnEnable() override;
     void invokeOnDisable() override;
     bool _hierarchyEnabled{true};

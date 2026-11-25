@@ -7,6 +7,8 @@
 
 namespace cc {
 
+class ComponentScheduler;
+
 // Owned by the scene runtime. A nested activation gets its own task, while
 // deactivation can cancel pending work in every enclosing task.
 class NodeActivator final {
@@ -18,6 +20,8 @@ public:
     explicit NodeActivator(Callbacks callbacks) : _callbacks(callbacks) {}
     static NodeActivator *getRuntime();
     static void setRuntime(NodeActivator *runtime);
+    void setFrameScheduler(ComponentScheduler *scheduler) { _scheduler = scheduler; }
+    ComponentScheduler *getFrameScheduler() const { return _scheduler; }
     bool activateNode(Node *node, bool active);
     bool activateComponent(Component *component);
     void componentWillUnmount(Component *component);
@@ -29,6 +33,8 @@ private:
     bool collect(Component *component, Task *task);
     bool invoke(Component *component, Component::Hook hook, bool batch);
     bool enable(Component *component, bool batch);
+    bool schedule(Component *component, bool enabled);
+    ComponentScheduler *_scheduler{nullptr};
     Callbacks _callbacks;
     Task *_current{nullptr};
     struct Transition;

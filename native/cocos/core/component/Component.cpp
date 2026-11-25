@@ -25,6 +25,7 @@
 #include "core/component/Component.h"
 
 #include <cstdlib>
+#include "core/data/DeferredDestroy.h"
 #include "core/component/NodeActivator.h"
 #include "core/scene-graph/Node.h"
 #include "core/utils/IDGenerator.h"
@@ -44,7 +45,7 @@ Component::~Component() {
 
 bool Component::invokeActivation(Hook hook, bool /*batch*/) {
 #if defined(RECORD_JSB_INVOKING)
-    if (std::getenv("CC_NATIVE_FRAME_BASELINE")) {
+    if (getNode() && std::getenv("CC_NATIVE_FRAME_BASELINE")) {
         CC_LOG_INFO("COMPONENT_NATIVE %s %u %u %d %d", getNode()->getName().c_str(),
                     static_cast<unsigned>(hook), static_cast<unsigned>(_objFlags),
                     isEnabled(), isEnabledInHierarchy());
@@ -55,9 +56,19 @@ bool Component::invokeActivation(Hook hook, bool /*batch*/) {
         case Hook::LOAD: invokeOnLoad(); break;
         case Hook::ENABLE: invokeOnEnable(); break;
         case Hook::DISABLE: invokeOnDisable(); break;
+        case Hook::DESTROY: invokeOnDestroy(); break;
         default: return false;
     }
     return true;
+}
+
+void Component::invokeFrame(Hook hook, double dt) {
+    switch (hook) {
+        case START: invokeStart(); break;
+        case UPDATE: invokeUpdate(static_cast<float>(dt)); break;
+        case LATE_UPDATE: invokeLateUpdate(static_cast<float>(dt)); break;
+        default: break;
+    }
 }
 
 void Component::setNode(Node *node) {
@@ -88,21 +99,42 @@ bool Component::isEnabledInHierarchy() const {
 }
 
 bool Component::destroy() {
-    return isManagedComponent() && isObjectValid(this, true) && CCObject::destroy();
+    if (!isManagedComponent() || !isObjectValid(this, true) || deferred::isCommitting(this) || !CCObject::destroy()) return false;
+    if (deferred::runtime() && _node && _node->isActiveInHierarchy() && _enabled) {
+        if (auto *activator = NodeActivator::getRuntime()) activator->setEffectiveEnabled(this, false);
+    }
+    return true;
 }
 
 void Component::destroyImmediate() {
-    if (!isManagedComponent() || !!(_objFlags & (Flags::DESTROYING | Flags::DESTROYED))) return;
+    if (!isManagedComponent() || deferred::isCommitting(this) || !!(_objFlags & (Flags::DESTROYING | Flags::DESTROYED))) return;
     // onPreDestroy may drop the last Node reference. Keep this alive until
     // CCObject has finished committing its DESTROYED flag.
     addRef();
-    _objFlags |= Flags::DESTROYING;
+    deferred::CommitScope committing(this);
+    if (!deferred::runtime()) _objFlags |= Flags::DESTROYING;
     CCObject::destroyImmediate();
     release();
 }
 
 bool Component::onPreDestroy() {
-    if (_node) _node->removeComponent(this);
+    const auto *runtime = deferred::runtime();
+    if (runtime) {
+        if (runtime->component) runtime->component(this, deferred::Cleanup::TIMERS, _node);
+        if (auto *activator = NodeActivator::getRuntime()) activator->setEffectiveEnabled(this, false);
+        if (!!(_objFlags & Flags::IS_ON_LOAD_CALLED) && (getLifecycleHooks() & DESTROY)) {
+            try {
+                invokeActivation(DESTROY, false);
+            } catch (...) {
+                CC_LOG_ERROR("Component onDestroy threw during destruction");
+            }
+        }
+        releaseResources();
+        if (runtime->component) runtime->component(this, deferred::Cleanup::PRE_DESTROY, _node);
+    }
+    auto *owner = _node;
+    if (owner) owner->removeComponent(this);
+    if (runtime && runtime->component) runtime->component(this, deferred::Cleanup::RELEASE, owner);
     return true;
 }
 

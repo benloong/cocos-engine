@@ -70,6 +70,8 @@ size_t getFontAliasGroupCount();
 #include "core/Root.h"
 #include "core/component/ScriptComponent.h"
 #include "core/component/NodeActivator.h"
+#include "core/component/ComponentScheduler.h"
+#include "core/data/DeferredDestroy.h"
 #include "core/assets/Material.h"
 
 #include "core/assets/Texture2D.h"
@@ -2819,6 +2821,142 @@ void testNativeActivation() {
     cc::NodeActivator::setRuntime(nullptr);
 }
 
+void testNativeFrameScheduler() {
+    using Hook = cc::Component::Hook;
+    cc::ComponentScheduler frames;
+    cc::NodeActivator runtime({
+        [](cc::Component *, bool) { return true; },
+        [](cc::Node *, bool) { return true; },
+    });
+    static std::string calls;
+    calls.clear();
+    struct NativeProbe final : cc::Component {
+        cc::ComponentScheduler *resetOnUpdate{nullptr};
+        uint8_t getLifecycleHooks() const override { return START | UPDATE | LATE_UPDATE; }
+        int32_t getExecutionOrder() const override { return -10; }
+        void invokeStart() override { calls += 'S'; }
+        void invokeUpdate(float dt) override {
+            check(dt == 0.25F, "native update receives dt");
+            calls += 'U';
+            if (resetOnUpdate) resetOnUpdate->reset();
+        }
+        void invokeLateUpdate(float dt) override {
+            check(dt == 0.25F, "native lateUpdate receives dt");
+            calls += 'L';
+        }
+    };
+    cc::ScriptComponent::setFrameCallbacks({nullptr, [](cc::ScriptComponent *, Hook hook, double dt) {
+        if (hook == Hook::START) calls += 's';
+        else {
+            check(dt == 0.25, "script frame delta");
+            calls += hook == Hook::UPDATE ? 'u' : 'l';
+        }
+    }});
+    cc::Node host("mixed frame callbacks");
+    auto *script = host.addScriptComponent("FrameProbe", Hook::START | Hook::UPDATE | Hook::LATE_UPDATE, 3);
+    auto *native = host.addComponent<NativeProbe>();
+    auto *noHooks = host.addComponent<cc::Component>();
+    runtime.setFrameScheduler(&frames);
+    cc::NodeActivator::setRuntime(&runtime);
+    runtime.activateNode(&host, true);
+    frames.startPhase();
+    frames.updatePhase(0.25);
+    frames.lateUpdatePhase(0.25);
+    check(calls == "SsUuLl" && noHooks->getRefCount() == 1, "mixed native and script phases skip absent hooks");
+    native->resetOnUpdate = &frames;
+    frames.startPhase();
+    frames.updatePhase(0.25);
+    frames.lateUpdatePhase(0.25);
+    check(calls == "SsUuLlU" && native->getRefCount() == 1 && script->getRefCount() == 1,
+          "reset inside callback cancels pending work and releases its references");
+    struct RegisteringProbe final : cc::Component {
+        mutable cc::Component *toggle{nullptr};
+        int updates{0};
+        uint8_t getFrameHooks() const override {
+            if (toggle) {
+                auto *target = toggle;
+                toggle = nullptr;
+                target->setEnabled(false);
+                target->setEnabled(true);
+            }
+            return UPDATE;
+        }
+        void invokeUpdate(float) override { ++updates; }
+    };
+    frames.startPhase();
+    auto *first = host.addComponent<RegisteringProbe>();
+    auto *second = host.addComponent<RegisteringProbe>();
+    first->toggle = second;
+    frames.lateUpdatePhase(0.25);
+    frames.startPhase();
+    frames.updatePhase(0.25);
+    frames.lateUpdatePhase(0.25);
+    check(first->updates == 1 && second->updates == 1, "reenable during deferred registration invalidates the stale entry");
+    check(second->destroy(), "native frame target accepts destruction");
+    frames.startPhase();
+    frames.updatePhase(0.25);
+    frames.lateUpdatePhase(0.25);
+    check(first->updates == 2 && second->updates == 1, "a pending destruction skips subsequent frame callbacks");
+    cc::CCObject::deferredDestroy();
+    runtime.activateNode(&host, false);
+    cc::NodeActivator::setRuntime(nullptr);
+    cc::ScriptComponent::setFrameCallbacks({});
+}
+
+void testNativeDeferredDestroy() {
+    const cc::deferred::Callbacks bridge{};
+    cc::deferred::install(&bridge);
+    cc::NodeActivator activator({
+        [](cc::Component *, bool) { return true; },
+        [](cc::Node *, bool) { return true; },
+    });
+    cc::NodeActivator::setRuntime(&activator);
+    struct Probe final : cc::Component {
+        int destroyed{0};
+        cc::Component *next{nullptr};
+        uint8_t getLifecycleHooks() const override { return DESTROY; }
+        void invokeOnDestroy() override {
+            ++destroyed;
+            check(getNode() && getNode()->getComponent<Probe>(), "onDestroy sees the owning node");
+            check(!destroy(), "recursive destroy rejected");
+            destroyImmediate();
+            if (next) next->destroy();
+            cc::deferred::flush();
+        }
+    };
+    cc::Node host("native destruction");
+    auto *a = host.addComponent<Probe>();
+    auto *b = host.addComponent<Probe>();
+    a->addRef();
+    b->addRef();
+    a->next = b;
+    activator.activateNode(&host, true);
+    check(a->destroy() && !a->destroy(), "destroy request accepted once");
+    cc::CCObject::deferredDestroy();
+    check(a->isValid() && a->getNode() == &host, "Root flush preserves Director commit boundary");
+    cc::deferred::flush();
+    check(a->destroyed == 1 && !a->getNode() && !a->isValid() && a->getRefCount() == 1 &&
+          b->isValid() && !cc::isObjectValid(b, true), "commit releases native ownership and defers new requests");
+    host.destroyImmediate();
+    cc::deferred::flush();
+    check(b->destroyed == 1 && !b->getNode() && b->getRefCount() == 1, "node and FIFO share immediate destruction");
+    a->release();
+    b->release();
+    cc::Sprite *retained = nullptr;
+    {
+        cc::Node orphan("physical owner teardown");
+        retained = orphan.addComponent<cc::Sprite>();
+        retained->addRef();
+        activator.activateNode(&orphan, true);
+        check(retained->getRenderEntity()->getNode() == &orphan, "loaded Sprite borrows the owner");
+    }
+    check(!retained->isValid() && !retained->getNode() && !retained->getRenderEntity()->getNode(),
+          "owner finalization detaches native rendering without calling script");
+    retained->release();
+    cc::NodeActivator::setRuntime(nullptr);
+    cc::deferred::install(nullptr);
+}
+
 void testComponentEnableDispatch() {
     cc::Sprite sprite;
     cc::Graphics graphics;
@@ -3946,6 +4084,8 @@ int main(int argc, char **argv) {
         testComponentAttach();
         testOwnedComponents();
         testNativeActivation();
+        testNativeFrameScheduler();
+        testNativeDeferredDestroy();
         testComponentEnableDispatch();
         testUIOpacity();
         std::printf("uitransform done\n");

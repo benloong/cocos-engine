@@ -23,33 +23,74 @@
 ****************************************************************************/
 
 #include "core/data/Object.h"
+#include <algorithm>
+#include "core/data/DeferredDestroy.h"
+#include "base/Log.h"
 #include "base/std/container/vector.h"
 #include "core/platform/Debug.h"
 
 namespace cc {
 
 namespace {
-ccstd::vector<CCObject *> objectsToDestroy;
+struct Entry {
+    CCObject *object;
+    std::function<void()> script;
+};
+ccstd::vector<Entry> objectsToDestroy;
+const deferred::Callbacks *callbacks{nullptr};
+const deferred::CommitScope *currentCommit{nullptr};
+bool flushing{false};
 }
 
-/* static */
-void CCObject::deferredDestroy() {
-    if (objectsToDestroy.empty()) return;
-    auto deleteCount = static_cast<int32_t>(objectsToDestroy.size());
-    for (size_t i = 0; i < deleteCount; ++i) {
-        CCObject *obj = objectsToDestroy[i];
-        if (!(obj->_objFlags & Flags::DESTROYED)) {
-            obj->destroyImmediate();
+namespace deferred {
+CommitScope::CommitScope(const CCObject *target) : object(target), previous(currentCommit) { currentCommit = this; }
+CommitScope::~CommitScope() { currentCommit = previous; }
+
+bool isCommitting(const CCObject *object) {
+    for (auto *scope = currentCommit; scope; scope = scope->previous) {
+        if (scope->object == object) return true;
+    }
+    return false;
+}
+
+const Callbacks *runtime() { return callbacks; }
+
+void install(const Callbacks *next) {
+    callbacks = next;
+    if (!next) {
+        // Release VM handles before shutdown. Engine teardown drains native requests.
+        objectsToDestroy.erase(std::remove_if(objectsToDestroy.begin(), objectsToDestroy.end(),
+            [](const Entry &entry) { return !entry.object; }), objectsToDestroy.end());
+    }
+}
+
+void enqueueScript(std::function<void()> commit) {
+    objectsToDestroy.push_back({nullptr, std::move(commit)});
+}
+
+void flush() {
+    if (flushing || objectsToDestroy.empty()) return;
+    flushing = true;
+    ccstd::vector<Entry> batch;
+    batch.swap(objectsToDestroy);
+    for (auto &entry : batch) {
+        try {
+            if (entry.object) {
+                if (isObjectValid(entry.object)) entry.object->destroyImmediate();
+            } else if (callbacks) {
+                entry.script();
+            }
+        } catch (...) {
+            CC_LOG_ERROR("Exception while committing deferred destruction");
         }
-        obj->release(); // Balance the queue reference even after immediate destruction.
+        if (entry.object) entry.object->release();
     }
-    // if we called b.destroy() in a.onDestroy(), objectsToDestroy will be resized,
-    // but we only destroy the objects which called destroy in this frame.
-    if (deleteCount == objectsToDestroy.size()) {
-        objectsToDestroy.clear();
-    } else {
-        objectsToDestroy.erase(objectsToDestroy.begin(), objectsToDestroy.begin() + deleteCount);
-    }
+    flushing = false;
+}
+} // namespace deferred
+
+void CCObject::deferredDestroy() {
+    if (!deferred::runtime()) deferred::flush();
 }
 
 CCObject::CCObject(ccstd::string name /* = ""*/)
@@ -106,8 +147,8 @@ bool CCObject::destroy() {
     }
 
     _objFlags |= Flags::TO_DESTROY;
+    objectsToDestroy.push_back({this, {}});
     addRef();
-    objectsToDestroy.emplace_back(this);
 
     //NOTE: EDITOR's deferredDestroyTimer trigger from ts
     return true;

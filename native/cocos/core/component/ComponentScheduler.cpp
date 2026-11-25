@@ -1,0 +1,179 @@
+/****************************************************************************
+ Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
+****************************************************************************/
+#include "core/component/ComponentScheduler.h"
+
+#include <algorithm>
+#include <exception>
+#include "base/Log.h"
+
+namespace cc {
+namespace {
+using Flags = CCObject::Flags;
+using Hook = Component::Hook;
+
+size_t groupIndex(int32_t order) {
+    if (order < 0) return 0;
+    return order == 0 ? 1 : 2;
+}
+
+bool byOrder(Component *a, Component *b) {
+    return a->getExecutionOrder() < b->getExecutionOrder();
+}
+
+bool byOrderAndId(Component *a, Component *b) {
+    if (a->getExecutionOrder() == b->getExecutionOrder()) return a->getComponentId() < b->getComponentId();
+    return byOrder(a, b);
+}
+} // namespace
+
+void ComponentScheduler::Group::append(Component *component) {
+    entries.push_back(component);
+    component->addRef();
+}
+
+void ComponentScheduler::Group::insertOrdered(Component *component) {
+    if (!component->getExecutionOrder()) {
+        append(component);
+        return;
+    }
+    const auto pos = std::lower_bound(entries.begin(), entries.end(), component, byOrderAndId);
+    entries.insert(pos, component);
+    component->addRef();
+}
+
+void ComponentScheduler::Group::remove(Component *component, bool swapLast) {
+    auto pos = swapLast ? std::find(entries.begin(), entries.end(), component)
+                        : std::lower_bound(entries.begin(), entries.end(), component, byOrderAndId);
+    if (pos == entries.end() || *pos != component) return;
+    if (static_cast<size_t>(pos - entries.begin()) < next) --next;
+    if (swapLast) {
+        *pos = entries.back();
+        entries.pop_back();
+    } else {
+        entries.erase(pos);
+    }
+    component->release();
+}
+
+void ComponentScheduler::Group::clear() {
+    for (auto *component : entries) component->release();
+    entries.clear();
+    next = 0;
+}
+
+void ComponentScheduler::Deferred::clear() {
+    for (const auto &entry : entries) entry.component->release();
+    entries.clear();
+}
+
+void ComponentScheduler::registerHooks(Component *component, uint64_t registration) {
+    if (component->_frameRegistration != registration) return;
+    const auto generation = _generation;
+    const auto hooks = component->getFrameHooks();
+    // A script accessor can disable or detach the component during lookup.
+    if (generation != _generation || registration != component->_frameRegistration ||
+        !component->getNode() || !isObjectValid(component, true) || !(component->_objFlags & Flags::IS_ON_ENABLE_CALLED)) return;
+    const auto group = groupIndex(component->getExecutionOrder());
+    if ((hooks & Hook::START) && !(component->_objFlags & Flags::IS_START_CALLED)) _start[group].append(component);
+    if (hooks & Hook::UPDATE) _update[group].insertOrdered(component);
+    if (hooks & Hook::LATE_UPDATE) _lateUpdate[group].insertOrdered(component);
+}
+
+void ComponentScheduler::enable(Component *component) {
+    const auto registration = ++component->_frameRegistration;
+    if (_updating) {
+        _deferred.entries.push_back({component, registration});
+        component->addRef();
+    } else {
+        registerHooks(component, registration);
+    }
+}
+
+void ComponentScheduler::remove(Component *component) {
+    const auto group = groupIndex(component->getExecutionOrder());
+    ++component->_frameRegistration;
+    auto &pending = _deferred.entries;
+    const auto pos = std::find_if(pending.begin(), pending.end(), [component](const auto &entry) {
+        return entry.component == component;
+    });
+    if (pos != pending.end()) {
+        *pos = pending.back();
+        pending.pop_back();
+        component->release();
+    }
+    _start[group].remove(component, true);
+    _update[group].remove(component, group == 1);
+    _lateUpdate[group].remove(component, group == 1);
+}
+
+void ComponentScheduler::reset() {
+    ++_generation;
+    _updating = false;
+    _deferred.clear();
+    for (auto *groups : {&_start, &_update, &_lateUpdate}) {
+        for (auto &group : *groups) group.clear();
+    }
+}
+
+void ComponentScheduler::invoke(Groups &groups, Hook hook, double dt) {
+    const auto generation = _generation;
+    for (auto &group : groups) {
+        if (hook == Hook::START && &group != &groups[1]) {
+            std::stable_sort(group.entries.begin(), group.entries.end(), byOrder);
+        }
+        group.next = 0;
+        while (group.next < group.entries.size()) {
+            auto *component = group.entries[group.next++];
+            if (!isObjectValid(component, true)) continue;
+            if (hook == Hook::START && !!(component->_objFlags & Flags::IS_START_CALLED)) continue;
+            // The callback can remove itself, destroy its Node, or reset all queues.
+            component->addRef();
+            try {
+                component->invokeFrame(hook, dt);
+            } catch (const std::exception &error) {
+                CC_LOG_ERROR("Component %s frame hook %u failed: %s", component->getComponentId().c_str(),
+                             static_cast<unsigned>(hook), error.what());
+            } catch (...) {
+                CC_LOG_ERROR("Component %s frame hook %u failed", component->getComponentId().c_str(), static_cast<unsigned>(hook));
+            }
+            if (hook == Hook::START) component->_objFlags |= Flags::IS_START_CALLED;
+            component->release();
+            if (generation != _generation) return;
+        }
+        if (hook == Hook::START) group.clear();
+    }
+}
+
+void ComponentScheduler::startDeferred() {
+    if (_deferred.entries.empty()) return;
+    const auto generation = _generation;
+    Deferred pending;
+    pending.entries.swap(_deferred.entries);
+    for (const auto &entry : pending.entries) {
+        registerHooks(entry.component, entry.registration);
+        if (generation != _generation) return;
+    }
+    invoke(_start, Hook::START, 0);
+}
+
+void ComponentScheduler::startPhase() {
+    _updating = true;
+    const auto generation = _generation;
+    invoke(_start, Hook::START, 0);
+    if (generation == _generation) startDeferred();
+}
+
+void ComponentScheduler::updatePhase(double dt) {
+    invoke(_update, Hook::UPDATE, dt);
+}
+
+void ComponentScheduler::lateUpdatePhase(double dt) {
+    const auto generation = _generation;
+    invoke(_lateUpdate, Hook::LATE_UPDATE, dt);
+    if (generation != _generation) return;
+    _updating = false;
+    startDeferred();
+}
+
+} // namespace cc
