@@ -1,0 +1,77 @@
+{
+  "platform": "Windows x64 / V8",
+  "configuration": "Release",
+  "option": "CC_NATIVE_COMPONENT_API",
+  "baseline": "component-lifecycle-disk.json",
+  "matchedEntries": 47,
+  "api": {
+    "directBinding": true,
+    "scriptIdentity": true,
+    "ordered": true,
+    "nativeId": true,
+    "scriptId": true,
+    "serializedType": true,
+    "registration": true,
+    "className": true,
+    "construction": true,
+    "factory": true,
+    "prefabOverride": true,
+    "assetIdentity": true,
+    "rollback": true,
+    "restoreRollback": true
+  },
+  "activation": {
+    "inactiveMount": true,
+    "cancelPendingLoad": true,
+    "disabledLoad": true,
+    "timerPaused": true,
+    "timerResumed": true,
+    "enableOnce": true,
+    "mutation": true,
+    "selfDisable": true
+  },
+  "nativeSpriteHooks": [
+    {
+      "hook": "__preload",
+      "flags": 40960,
+      "enabled": true,
+      "enabledInHierarchy": true
+    },
+    {
+      "hook": "onLoad",
+      "flags": 40960,
+      "enabled": true,
+      "enabledInHierarchy": true
+    },
+    {
+      "hook": "onEnable",
+      "flags": 57344,
+      "enabled": true,
+      "enabledInHierarchy": true
+    },
+    {
+      "hook": "onDisable",
+      "flags": 59392,
+      "enabled": true,
+      "enabledInHierarchy": false
+    }
+  ],
+  "hashes": {
+    "on": {
+      "player": "57fb9292e6815d25418219452c96f5b89c8ed217985651d7b27d7aec32a4f0b9",
+      "engineJS": "5745229ba6d4dbf18bb9cc1ea8b0539fb511b452d4e5f00ca267ff499e391451",
+      "fixture": "80a1a73273fb794100dd2d2723505bcba371a52ee17be200cbcf6ce950fc8838",
+      "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba"
+    },
+    "off": {
+      "player": "8656cf54f3cedc174778c1e7abcf5d0d50a6ebac2e05ed74527a6d08187c2801",
+      "engineJS": "5745229ba6d4dbf18bb9cc1ea8b0539fb511b452d4e5f00ca267ff499e391451",
+      "fixture": "80a1a73273fb794100dd2d2723505bcba371a52ee17be200cbcf6ce950fc8838",
+      "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba"
+    }
+  },
+  "defaultFrameSamples": 71,
+  "nativeCoreTest": "cc2d_native_poc: PASS",
+  "jsbTypeDiagnostics": 0,
+  "webBuild": "HTML5 graphics: passed"
+}

@@ -24,6 +24,11 @@
 */
 
 import { Component } from './component';
+import NodeActivator from './node-activator';
+import { ComponentScheduler } from './component-scheduler';
+import { NodeEventType } from './node-event';
+import { legacyCC } from '../core/global-exports';
+import type { Node } from './node';
 import { CCObject } from '../core/data/object';
 import { getClassId } from '../core/utils/js-typed';
 
@@ -31,6 +36,57 @@ declare const jsb: any;
 declare const n2d: any;
 
 export const nativeComponentAPI = typeof jsb.Node._createScriptComponent === 'function';
+const nativeActivation = typeof jsb.Node._componentActivation === 'function';
+
+// Node traversal and phase selection belong to C++. The existing scheduler
+// keeps timers and frame queues at their original Director phases until P4.
+let caller: { error?: unknown } | undefined;
+function activate (target: Component | Node, enabled?: boolean, changeLocal = false): void {
+    const previous = caller;
+    const result: { error?: unknown } = {};
+    caller = result;
+    try {
+        const ok = jsb.Node._componentActivation(target, enabled, changeLocal);
+        if ('error' in result) throw result.error;
+        if (!ok) throw new Error('Native component activation failed');
+    } finally {
+        caller = previous;
+    }
+}
+
+if (nativeActivation) {
+    jsb.Node._installComponentActivation((receiver, event: string, value: boolean) => {
+        try {
+            if (event === 'postActivate') {
+                receiver._onPostActivated(value);
+            } else if (event === 'schedule') {
+                const scheduler = legacyCC.director._compScheduler;
+                if (value) scheduler._onEnabled(receiver);
+                else scheduler._onDisabled(receiver);
+            } else {
+                receiver[event]();
+            }
+            return true;
+        } catch (error) {
+            // The old preload/load batch reports a failing item and continues.
+            if (value && (event === '__preload' || event === 'onLoad')) {
+                legacyCC._throw(error);
+                return true;
+            }
+            if (caller) caller.error = error;
+            else legacyCC._throw(error);
+            return false;
+        }
+    });
+    NodeActivator.prototype.activateNode = function (node, active) {
+        activate(node, active);
+        node.emit(NodeEventType.ACTIVE_IN_HIERARCHY_CHANGED, node);
+    };
+    NodeActivator.prototype.activateComp = function (component) { activate(component); };
+    ComponentScheduler.prototype.enableComp = function (component) { activate(component, true); };
+    ComponentScheduler.prototype.disableComp = function (component) { activate(component, false); };
+}
+
 const anonymousClasses = new WeakMap<Function, string>();
 let nextAnonymousClass = 0;
 
@@ -84,6 +140,22 @@ export function installBoundState (instance: Component): void {
             set (value) { native.setEnabled.call(this, Boolean(value)); },
         },
     });
+    if (nativeActivation) {
+        Object.defineProperty(instance, '_objFlags', {
+            configurable: true, enumerable: true,
+            get () { return jsb.Node._componentFlags(this); },
+            set (value) { jsb.Node._componentFlags(this, value); },
+        });
+        // Serialized values and user writes before attachment only set local state.
+        Object.defineProperty(instance, 'enabled', {
+            configurable: true,
+            get () { return this._enabled; },
+            set (value) {
+                if (this._enabled === value) return;
+                activate(this, Boolean(value), true);
+            },
+        });
+    }
     if (enabled === false) instance._enabled = false;
 }
 

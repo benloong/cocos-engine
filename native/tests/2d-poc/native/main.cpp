@@ -69,6 +69,7 @@ size_t getFontAliasGroupCount();
 #include "bindings/manual/jsb_global.h"
 #include "core/Root.h"
 #include "core/component/ScriptComponent.h"
+#include "core/component/NodeActivator.h"
 #include "core/assets/Material.h"
 
 #include "core/assets/Texture2D.h"
@@ -2785,6 +2786,39 @@ void testOwnedComponents() {
     check(disposed == 3, "last owner and plain Node destruction each dispose once");
 }
 
+void testNativeActivation() {
+    cc::NodeActivator runtime({
+        [](cc::Component *, bool) { return true; },
+        [](cc::Node *, bool) { return true; },
+    });
+    struct Probe final : cc::Component {
+        uint8_t getLifecycleHooks() const override { return LOAD | ENABLE | DISABLE; }
+        void invokeOnLoad() override { ++loads; }
+        void onEnable() override { ++enables; }
+        void onDisable() override { ++disables; }
+        int loads{0}, enables{0}, disables{0};
+    };
+    cc::Node host("activation");
+    auto *component = host.addComponent<Probe>();
+    cc::NodeActivator::setRuntime(&runtime);
+    component->setEnabled(false);
+    check(runtime.activateNode(&host, true) && component->loads == 1 && component->enables == 0,
+          "disabled C++ component loads once without enabling");
+    component->setEnabled(true);
+    component->setEnabled(true);
+    check(component->enables == 1, "C++ enabled setter dispatches once");
+    auto *sprite = host.addComponent<cc::Sprite>();
+    check(sprite && sprite->getRenderEntity()->isEnabled(), "active Node factory activates native Sprite");
+    runtime.activateNode(&host, false);
+    check(component->isEnabled() && component->disables == 1 && !sprite->getRenderEntity()->isEnabled(),
+          "effective disable preserves local enabled and disables rendering");
+    runtime.activateNode(&host, true);
+    check(component->loads == 1 && component->enables == 2 && sprite->getRenderEntity()->isEnabled(),
+          "reactivation enables both components without reloading");
+    runtime.activateNode(&host, false);
+    cc::NodeActivator::setRuntime(nullptr);
+}
+
 void testComponentEnableDispatch() {
     cc::Sprite sprite;
     cc::Graphics graphics;
@@ -3911,6 +3945,7 @@ int main(int argc, char **argv) {
         testUITransformRotatedParity();
         testComponentAttach();
         testOwnedComponents();
+        testNativeActivation();
         testComponentEnableDispatch();
         testUIOpacity();
         std::printf("uitransform done\n");

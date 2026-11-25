@@ -19,7 +19,7 @@ const expected = [
     [4, 'deferred-destroy', 'nested.onDestroy sprite.onDestroy script.onDestroy'],
 ];
 
-module.exports = function verifyLifecycle(log, componentAPI = false) {
+module.exports = function verifyLifecycle(log, componentAPI = false, requireActivation = false) {
     let api;
     if (componentAPI) {
         api = JSON.parse(/COMPONENT_API (\{.*\})/.exec(log)?.[1] || 'null');
@@ -27,7 +27,29 @@ module.exports = function verifyLifecycle(log, componentAPI = false) {
         for (const name of ['directBinding', 'scriptIdentity', 'ordered', 'nativeId', 'scriptId', 'serializedType',
             'registration', 'className', 'construction', 'factory', 'prefabOverride', 'assetIdentity', 'rollback', 'restoreRollback']) assert.equal(api[name], true, name);
     }
-    const entries = Array.from(log.matchAll(/COMPONENT_TRACE (\{.*\})/g), match => JSON.parse(match[1]));
+    const entries = [];
+    let frame = 0;
+    let phase;
+    const nativeHooks = { 1: '__preload', 2: 'onLoad', 4: 'onEnable', 64: 'onDisable' };
+    for (const line of log.split(/\r?\n/)) {
+        const trace = /COMPONENT_TRACE (\{.*\})/.exec(line);
+        if (trace) {
+            entries.push(JSON.parse(trace[1]));
+            continue;
+        }
+        const marker = /COMPONENT_PHASE (\d+) (\S+)/.exec(line);
+        if (marker) {
+            frame = Number(marker[1]);
+            phase = marker[2];
+        }
+        const native = /COMPONENT_NATIVE Mixed (\d+) (\d+) (\d) (\d)/.exec(line);
+        if (native) {
+            const flags = Number(native[2]);
+            entries.push({frame, phase, kind: 'callback', id: 'sprite', hook: nativeHooks[native[1]], node: 'Mixed',
+                flags, enabled: native[3] === '1', enabledInHierarchy: native[4] === '1',
+                valid: !(flags & 1), strictValid: !(flags & 5)});
+        }
+    }
     const checks = entries.filter(entry => entry.kind === 'check');
     assert.deepEqual(checks.map(e => e.name), [
         'bound-sprite-prototype', 'derived-native-roundtrip', 'disk-prefab-restored',
@@ -61,5 +83,15 @@ module.exports = function verifyLifecycle(log, componentAPI = false) {
         calls: ['Direct.onLoad', 'Batch.onLoad', 'Sibling.onLoad', 'Batch.start', 'Sibling.start',
             'Sibling.onDestroy', 'Batch.onDestroy'],
     }]);
+    const activation = /COMPONENT_ACTIVATION (\{.*\})/.exec(log);
+    if (requireActivation || activation) {
+        assert.ok(activation, 'missing activation checks');
+        const checks = JSON.parse(activation[1]);
+        for (const name of ['inactiveMount', 'cancelPendingLoad', 'disabledLoad', 'timerPaused', 'timerResumed',
+            'enableOnce', 'mutation', 'selfDisable']) assert.equal(checks[name], true, name);
+        assert.equal((log.match(/COMPONENT_NATIVE Mixed /g) || []).length, requireActivation ? 4 : 0);
+        assert.deepEqual(entries, require('../../../docs/acceptance/native-2d-20261125/component-lifecycle-disk.json').entries);
+        return { api, activation: checks, entries };
+    }
     return componentAPI ? { api, entries } : { entries };
 };

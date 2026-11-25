@@ -50,9 +50,9 @@ class UITransform;
 /**
  * Native Sprite backend for simple, sliced, tiled and filled geometry.
  *
- * The JS Sprite shell owns Component identity, serialization and lifecycle.
- * UIRenderer owns color/material/priority; this class owns frame data,
- * geometry and the RenderEntity.
+ * Direct-bound instances receive activation from the native NodeActivator.
+ * The JSB shell restores serialized properties. UIRenderer owns shared
+ * material state; Sprite owns its geometry, frame data and RenderEntity.
  */
 class Sprite final : public UIRenderer {
 public:
@@ -106,6 +106,11 @@ public:
     void onWorldTransformDirty() override { markRenderDirty(); }
 
 private:
+    uint8_t getLifecycleHooks() const override { return PRELOAD | LOAD | ENABLE | DISABLE; }
+    void invokeOnLoad() override;
+    void invokeOnEnable() override;
+    void invokeOnDisable() override;
+    bool _hierarchyEnabled{true};
     void onUITransformChanged() override;
     void bindUITransform(UITransform *transform);
     void updateRenderer() override;

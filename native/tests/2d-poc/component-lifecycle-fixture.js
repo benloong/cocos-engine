@@ -1,6 +1,8 @@
 // Injected into an isolated player before application.init.
-function installComponentLifecycle(cc, componentAPI) {
+function installComponentLifecycle(cc, componentAPI, requireActivation) {
     const { director, DirectorEvent, Node, Scene, Component, Sprite, Prefab, _decorator } = cc;
+    const nativeActivation = typeof jsb.Node._componentActivation === 'function';
+    if (requireActivation && !nativeActivation) throw Error('Missing native component activation entry');
     let frame = 0;
     let phase = 'setup';
     let instance;
@@ -9,6 +11,10 @@ function installComponentLifecycle(cc, componentAPI) {
     let added;
     let nested;
 
+    function setPhase(next) {
+        phase = next;
+        if (nativeActivation) console.log('COMPONENT_PHASE ' + frame + ' ' + phase);
+    }
     function emit(kind, entry) {
         console.log('COMPONENT_TRACE ' + JSON.stringify({ frame, phase, kind, ...entry }));
     }
@@ -40,6 +46,58 @@ function installComponentLifecycle(cc, componentAPI) {
         onDestroy() { record(this, 'nested', 'onDestroy'); }
     }
     _decorator.ccclass('LifecycleNested')(Nested);
+
+    function runActivationCases() {
+        const calls = [];
+        const root = new Node('Activation cases');
+        root.active = false;
+        director.getScene().addChild(root);
+        const child = new Node('Activation child');
+        root.addChild(child);
+        class Cancel extends Component {
+            onLoad() { calls.push('cancel'); root.active = false; }
+        }
+        class Delayed extends Component {
+            onLoad() { calls.push('load'); }
+            onEnable() { calls.push('enable'); }
+            onDisable() { calls.push('disable'); }
+        }
+        _decorator.ccclass('LifecycleCancelActivation')(Cancel);
+        _decorator.ccclass('LifecycleDelayedActivation')(Delayed);
+        child.addComponent(Cancel);
+        const delayed = child.addComponent(Delayed);
+        delayed.enabled = false;
+        const checks = { inactiveMount: !calls.length };
+        root.active = true;
+        checks.cancelPendingLoad = calls.join() === 'cancel' && !child.activeInHierarchy;
+        root.active = true;
+        checks.disabledLoad = calls.join() === 'cancel,load';
+        delayed.enabled = true;
+        delayed.enabled = true;
+        delayed.schedule(() => {}, 60);
+        root.active = false;
+        checks.timerPaused = director.getScheduler().isTargetPaused(delayed);
+        root.active = true;
+        checks.timerResumed = !director.getScheduler().isTargetPaused(delayed);
+        checks.enableOnce = delayed.enabled && calls.join() === 'cancel,load,enable,disable,enable';
+        class DuringEnable extends Component {
+            onEnable() {
+                const extra = this.node.addComponent(Delayed);
+                extra.destroy();
+            }
+        }
+        _decorator.ccclass('LifecycleDuringEnable')(DuringEnable);
+        root.addComponent(DuringEnable);
+        checks.mutation = calls.slice(-3).join() === 'load,enable,disable';
+        class SelfDisable extends Component {
+            onEnable() { this.enabled = false; }
+        }
+        _decorator.ccclass('LifecycleSelfDisable')(SelfDisable);
+        const self = root.addComponent(SelfDisable);
+        checks.selfDisable = !self.enabledInHierarchy && !!(self._objFlags & (1 << 11));
+        root.destroy();
+        console.log('COMPONENT_ACTIVATION ' + JSON.stringify(checks));
+    }
 
     // Isolate the two exception paths after the mixed node has been destroyed.
     // Observe which errors reach the caller and which flags the engine commits.
@@ -123,6 +181,7 @@ function installComponentLifecycle(cc, componentAPI) {
     for (const hook of ['__preload', 'onLoad', 'onEnable', 'onDisable', 'onDestroy']) {
         const original = Sprite.prototype[hook];
         Sprite.prototype[hook] = function (...args) {
+            if (nativeActivation && hook !== 'onDestroy') throw Error('JS dispatched native Sprite.' + hook);
             record(this, 'sprite', hook);
             return original.apply(this, args);
         };
@@ -203,6 +262,7 @@ function installComponentLifecycle(cc, componentAPI) {
             console.log('COMPONENT_API ' + JSON.stringify(checks));
             host.destroy();
         }
+        if (requireActivation || !componentAPI) runActivationCases();
         const serialized = jsb.fileUtils.getStringFromFile('component-lifecycle.prefab');
         const prefab = cc.deserialize(serialized);
         const source = prefab.data;
@@ -240,7 +300,7 @@ function installComponentLifecycle(cc, componentAPI) {
         for (const method of ['startPhase', 'updatePhase', 'lateUpdatePhase']) {
             const original = director._compScheduler[method];
             director._compScheduler[method] = function (...args) {
-                phase = method;
+                setPhase(method);
                 return original.apply(this, args);
             };
         }
@@ -248,7 +308,7 @@ function installComponentLifecycle(cc, componentAPI) {
         let exceptionCalls;
         director.on(DirectorEvent.BEFORE_UPDATE, () => {
             ++frame;
-            phase = 'before-update';
+            setPhase('before-update');
             if (frame === 1) instance.active = true;
             if (frame === 2) {
                 if (sprite.fillCenter.x !== 0.25 || sprite.fillCenter.y !== 0.75) throw Error('Lost pre-load Sprite.fillCenter');
@@ -262,9 +322,9 @@ function installComponentLifecycle(cc, componentAPI) {
             if (frame === 4) instance.destroy();
             if (frame === 5) exceptionCalls = runExceptionCases();
         });
-        director.on(DirectorEvent.AFTER_UPDATE, () => { phase = 'deferred-destroy'; });
+        director.on(DirectorEvent.AFTER_UPDATE, () => { setPhase('deferred-destroy'); });
         director.on(DirectorEvent.BEFORE_DRAW, () => {
-            phase = 'before-draw';
+            setPhase('before-draw');
             if (frame === 3) check('component-removed', !cc.isValid(added) && !instance.getComponent(Added));
             if (frame === 4) check('node-destroyed', !cc.isValid(instance) && !cc.isValid(sprite) && !cc.isValid(script));
             if (frame === 5) {

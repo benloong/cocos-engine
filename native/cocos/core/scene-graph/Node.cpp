@@ -28,6 +28,7 @@
 #include "base/StringUtil.h"
 #include "core/component/Component.h"
 #include "core/component/ScriptComponent.h"
+#include "core/component/NodeActivator.h"
 #include "core/data/Object.h"
 #include "core/memop/CachedArray.h"
 #include "core/platform/Debug.h"
@@ -197,7 +198,7 @@ void Node::onHierarchyChangedBase(Node *oldParent) { // NOLINT(misc-unused-param
 
     bool shouldActiveNow = isActive() && !!(newParent && newParent->isActiveInHierarchy());
     if (isActiveInHierarchy() != shouldActiveNow) {
-        // Director::getInstance()->getNodeActivator()->activateNode(this, shouldActiveNow); // TODO(xwx): use TS temporarily
+        if (auto *runtime = NodeActivator::getRuntime()) runtime->activateNode(this, shouldActiveNow);
         emit<ActiveNode>(shouldActiveNow);
     }
 }
@@ -210,7 +211,7 @@ void Node::setActive(bool isActive) {
         if (parent) {
             bool couldActiveInScene = parent->isActiveInHierarchy();
             if (couldActiveInScene) {
-                // Director::getInstance()->getNodeActivator()->activateNode(this, isActive); // TODO(xwx): use TS temporarily
+                if (auto *runtime = NodeActivator::getRuntime()) runtime->activateNode(this, isActive);
                 emit<ActiveNode>(isActive);
             }
         }
@@ -308,6 +309,13 @@ bool Node::attachCreatedComponent(Component *component) {
     bool attached;
     try {
         attached = attachComponent(component);
+        if (attached && isActiveInHierarchy()) {
+            if (auto *runtime = NodeActivator::getRuntime()) {
+                runtime->activateComponent(component);
+                // A callback can remove the component before the factory returns.
+                attached = component->getNode() == this;
+            }
+        }
     } catch (...) {
         component->release();
         throw;
@@ -323,8 +331,14 @@ void Node::setComponentUnmountedCallback(ComponentUnmountedCallback callback) {
 }
 
 bool Node::removeComponent(Component *component) {
-    const auto it = std::find(_components.begin(), _components.end(), component);
+    auto it = std::find(_components.begin(), _components.end(), component);
     if (it == _components.end()) return false;
+    if (auto *runtime = NodeActivator::getRuntime()) {
+        // onDisable can mutate the array, including removing this very entry.
+        runtime->componentWillUnmount(component);
+        it = std::find(_components.begin(), _components.end(), component);
+        if (it == _components.end()) return true;
+    }
     _components.erase(it);
     component->_node = nullptr;
     if (componentUnmounted) componentUnmounted(component);

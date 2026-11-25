@@ -12,6 +12,8 @@ namespace cc {
 /** Native identity of one user component. */
 class ScriptComponent final : public Component {
 public:
+    using ActivationCallback = bool (*)(ScriptComponent *, Hook, bool batch);
+    static void setActivationCallback(ActivationCallback callback) { _activationCallback = callback; }
     Kind getKind() const override { return Kind::Script; }
     const ccstd::string &getScriptClassId() const { return _scriptClassId; }
     uint8_t getLifecycleHooks() const override { return _hooks; }
@@ -20,6 +22,10 @@ public:
     int32_t getExecutionOrder() const override { return _order; }
 
 private:
+    bool invokeActivation(Hook hook, bool batch) override {
+        return _activationCallback && _activationCallback(this, hook, batch);
+    }
+    inline static ActivationCallback _activationCallback{nullptr};
     friend class Component;
     ScriptComponent(const ccstd::string &scriptClassId, uint8_t hooks, int32_t order)
     : _scriptClassId(scriptClassId), _hooks(hooks), _order(order) {}

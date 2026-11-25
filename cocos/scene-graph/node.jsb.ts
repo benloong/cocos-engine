@@ -1576,7 +1576,8 @@ nodeProto[serializeTag] = function (serializationOutput: SerializationOutput, co
 };
 
 nodeProto._onActiveNode = function (shouldActiveNow: boolean) {
-    cclegacy.director._nodeActivator.activateNode(this, shouldActiveNow);
+    if (jsb.Node._componentActivation) this.emit(NodeEventType.ACTIVE_IN_HIERARCHY_CHANGED, this);
+    else cclegacy.director._nodeActivator.activateNode(this, shouldActiveNow);
 };
 
 nodeProto._onBatchCreated = function (dontSyncChildPrefab: boolean) {

@@ -24,6 +24,8 @@
 
 #include "core/component/Component.h"
 
+#include <cstdlib>
+#include "core/component/NodeActivator.h"
 #include "core/scene-graph/Node.h"
 #include "core/utils/IDGenerator.h"
 
@@ -38,6 +40,24 @@ Component::~Component() {
     if (_node != nullptr) {
         _node->removeUIComponent(this);
     }
+}
+
+bool Component::invokeActivation(Hook hook, bool /*batch*/) {
+#if defined(RECORD_JSB_INVOKING)
+    if (std::getenv("CC_NATIVE_FRAME_BASELINE")) {
+        CC_LOG_INFO("COMPONENT_NATIVE %s %u %u %d %d", getNode()->getName().c_str(),
+                    static_cast<unsigned>(hook), static_cast<unsigned>(_objFlags),
+                    isEnabled(), isEnabledInHierarchy());
+    }
+#endif
+    switch (hook) {
+        case Hook::PRELOAD: invokePreload(); break;
+        case Hook::LOAD: invokeOnLoad(); break;
+        case Hook::ENABLE: invokeOnEnable(); break;
+        case Hook::DISABLE: invokeOnDisable(); break;
+        default: return false;
+    }
+    return true;
 }
 
 void Component::setNode(Node *node) {
@@ -91,7 +111,10 @@ void Component::setEnabled(bool enabled) {
         return;
     }
     _enabled = enabled;
-    if (_node == nullptr || isManagedComponent()) {
+    if (_node == nullptr) return;
+    if (isManagedComponent()) {
+        auto *runtime = NodeActivator::getRuntime();
+        if (runtime && _node->isActiveInHierarchy()) runtime->setEffectiveEnabled(this, enabled);
         return;
     }
     if (enabled) {

@@ -77,10 +77,27 @@ void Sprite::onDetach() {
     UIRenderer::onDetach();
 }
 
+void Sprite::invokeOnLoad() {
+    _hierarchyEnabled = !!(_objFlags & Flags::IS_ON_ENABLE_CALLED);
+    onAttach();
+}
+
+void Sprite::invokeOnEnable() {
+    _hierarchyEnabled = true;
+    _entity->setEnabled(true);
+    onEnable();
+}
+
+void Sprite::invokeOnDisable() {
+    _hierarchyEnabled = false;
+    _entity->setEnabled(false);
+    onDisable();
+}
+
 void Sprite::onAttach() {
     if (!_node) return;
     _entity->setNode(_node);
-    _entity->setEnabled(isEnabled());
+    _entity->setEnabled(_hierarchyEnabled && isEnabled());
     setUITransform(static_cast<UITransform *>(_node->getUIComponent(UITransform::TYPE_ID)));
     markRenderDirty();
 }
@@ -151,7 +168,7 @@ void Sprite::applyFrame(TextureBase *texture,
     _flipUVX = _flipUVY = false;
     markRenderDirty();
     if (_entity != nullptr) {
-        _entity->setEnabled(isEnabled());
+        _entity->setEnabled(_hierarchyEnabled && isEnabled());
     }
 }
 
@@ -315,7 +332,7 @@ void Sprite::setColorRGBA(float red, float green, float blue, float alpha) {
 void Sprite::setEnabled(bool enabled) {
     Component::setEnabled(enabled);
     if (_entity != nullptr) {
-        _entity->setEnabled(enabled);
+        _entity->setEnabled(_hierarchyEnabled && isEnabled());
     }
     markRenderDirty();
 }
@@ -576,7 +593,7 @@ void Sprite::prepare(float opacity) {
 
         _entity->setPriority(static_cast<uint32_t>(_priority));
         _entity->setColor(_color);
-        _entity->setEnabled(isEnabled());
+        _entity->setEnabled(_hierarchyEnabled && isEnabled());
         _entity->setFillColorType(FillColorType::VERTEX);
 
     }
@@ -634,7 +651,7 @@ void Sprite::prepareLabelQuads(Material *material, float opacity) {
         draw->setVDataBuffer(chunk.vertices.data()); draw->setIDataBuffer(chunk.indices.data());
         draw->setMaterial(material); draw->setTexture(_texture->getGFXTexture()); draw->setSampler(_texture->getGFXSampler()); draw->setDataHash(0);
     }
-    _entity->setPriority(_priority); _entity->setColor(_color); _entity->setEnabled(isEnabled());
+    _entity->setPriority(_priority); _entity->setColor(_color); _entity->setEnabled(_hierarchyEnabled && isEnabled());
     _entity->setFillColorType(FillColorType::VERTEX);
     updateVertexColors(opacity, (renderDirtyFlags() & GEOMETRY) != 0);
     clearRenderDirty();

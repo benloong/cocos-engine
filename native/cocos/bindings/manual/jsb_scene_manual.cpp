@@ -30,6 +30,7 @@
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include "bindings/auto/jsb_2d_auto.h"
     #include "core/component/ScriptComponent.h"
+    #include "core/component/NodeActivator.h"
 #endif
 #include "core/Root.h"
 #include "core/scene-graph/Node.h"
@@ -851,6 +852,95 @@ cc::Component *boundComponent(const se::Value &value) {
     return static_cast<cc::Component *>(obj->getPrivateData());
 }
 
+// Installed once per VM and released before the script engine shuts down.
+se::Value activationCallback;
+
+bool notifyActivation(const se::Value &target, const char *event, bool value) {
+    se::Value result;
+    se::AutoHandleScope scope;
+    return activationCallback.toObject()->call({target, se::Value(event), se::Value(value)}, nullptr, &result)
+        && result.isBoolean() && result.toBoolean();
+}
+
+bool notifyComponent(cc::Component *component, const char *event, bool value) {
+    const auto found = mountedReceivers.find(component);
+    if (found == mountedReceivers.end()) return true;
+    return notifyActivation(found->second, event, value);
+}
+
+bool invokeScriptActivation(cc::ScriptComponent *component, cc::Component::Hook hook, bool batch) {
+    using Hook = cc::Component::Hook;
+    switch (hook) {
+        case Hook::PRELOAD: return notifyComponent(component, "__preload", batch);
+        case Hook::LOAD: return notifyComponent(component, "onLoad", batch);
+        case Hook::ENABLE: return notifyComponent(component, "onEnable", batch);
+        case Hook::DISABLE: return notifyComponent(component, "onDisable", batch);
+        default: return false;
+    }
+}
+
+cc::NodeActivator activator({
+    [](cc::Component *component, bool enabled) { return notifyComponent(component, "schedule", enabled); },
+    [](cc::Node *node, bool active) {
+        auto *wrapper = findLiveNodeWrapper(node);
+        return !wrapper || notifyActivation(se::Value(wrapper), "postActivate", active);
+    },
+});
+
+bool installComponentActivation(se::State &s) {
+    const auto &args = s.args();
+    if (args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
+    activationCallback.setObject(args[0].toObject(), true);
+    cc::ScriptComponent::setActivationCallback(invokeScriptActivation);
+    cc::NodeActivator::setRuntime(&activator);
+    return true;
+}
+SE_BIND_FUNC(installComponentActivation)
+
+bool componentActivation(se::State &s) {
+    const auto &args = s.args();
+    if (args.size() != 3 || !args[2].isBoolean()) return false;
+    auto *component = boundComponent(args[0]);
+    if (args[2].toBoolean() && (!component || !args[1].isBoolean())) return false;
+    cc::Node *node = nullptr;
+    if (!component) {
+        if (!args[0].isObject() || !args[1].isBoolean()) return false;
+        auto *type = args[0].toObject()->_getClass();
+        if (type != __jsb_cc_Node_class && type != __jsb_cc_Scene_class) return false;
+        if (!sevalue_to_native(args[0], &node, s.thisObject()) || !node) return false;
+    }
+    bool ok = true;
+    if (node) {
+        ok = activator.activateNode(node, args[1].toBoolean());
+    } else if (args[2].toBoolean()) {
+        component->setEnabled(args[1].toBoolean());
+    } else if (args[1].isBoolean()) {
+        ok = activator.setEffectiveEnabled(component, args[1].toBoolean());
+    } else {
+        ok = activator.activateComponent(component);
+    }
+    s.rval().setBoolean(ok);
+    return true;
+}
+SE_BIND_FUNC(componentActivation)
+
+bool componentFlags(se::State &s) {
+    const auto &args = s.args();
+    if (args.empty() || args.size() > 2) return false;
+    auto *component = boundComponent(args[0]);
+    if (!component) return false;
+    using Flags = cc::CCObject::Flags;
+    const auto owned = Flags::IS_PRELOAD_STARTED | Flags::IS_ON_LOAD_STARTED | Flags::IS_ON_LOAD_CALLED | Flags::IS_ON_ENABLE_CALLED;
+    if (args.size() == 2) {
+        if (!args[1].isNumber()) return false;
+        // P4 and P5 still set start and destruction flags from their original stages.
+        component->_objFlags = (component->_objFlags & owned) | (static_cast<Flags>(args[1].toUint32()) & ~owned);
+    }
+    s.rval().setUint32(static_cast<uint32_t>(component->_objFlags));
+    return true;
+}
+SE_BIND_FUNC(componentFlags)
+
 bool componentBindingInfo(se::State &s) {
     if (s.args().size() != 1) return false;
     auto *component = boundComponent(s.args()[0]);
@@ -1003,8 +1093,14 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     cc::Node::setComponentUnmountedCallback([](cc::Component *component) { mountedReceivers.erase(component); });
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([]() {
         cc::Node::setComponentUnmountedCallback(nullptr);
+        cc::NodeActivator::setRuntime(nullptr);
+        cc::ScriptComponent::setActivationCallback(nullptr);
+        activationCallback.setUndefined();
         mountedReceivers.clear();
     });
+    nodeVal.toObject()->defineFunction("_installComponentActivation", _SE(installComponentActivation));
+    nodeVal.toObject()->defineFunction("_componentActivation", _SE(componentActivation));
+    nodeVal.toObject()->defineFunction("_componentFlags", _SE(componentFlags));
     nodeVal.toObject()->defineFunction("_createSpriteComponent", _SE(createSpriteComponent));
     nodeVal.toObject()->defineFunction("_componentBindingInfo", _SE(componentBindingInfo));
     nodeVal.toObject()->defineFunction("_createScriptComponent", _SE(createScriptComponent));

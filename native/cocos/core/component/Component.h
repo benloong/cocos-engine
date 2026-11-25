@@ -96,6 +96,7 @@ public:
 protected:
     // The activator and scheduler will call these at their respective
     // stages. Merely mounting a component never invokes a lifecycle hook.
+    virtual bool invokeActivation(Hook hook, bool batch);
     virtual void invokePreload() {}
     virtual void invokeOnLoad() {}
     virtual void invokeOnEnable() { onEnable(); }
@@ -109,6 +110,7 @@ protected:
     bool _enabled{true};
 
 private:
+    friend class NodeActivator;
     friend class Node;
     static ccstd::string nextComponentId();
     ccstd::string _componentId;
