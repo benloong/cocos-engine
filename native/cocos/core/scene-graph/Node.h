@@ -27,7 +27,7 @@
 #include "base/Ptr.h"
 #include "base/std/any.h"
 #include "bindings/utils/BindingUtils.h"
-// #include "core/components/Component.h"
+#include "core/component/Component.h"
 // #include "core/event/Event.h"
 #include "core/data/Object.h"
 #include "core/event/EventTarget.h"
@@ -48,7 +48,7 @@ enum class SkewType : uint8_t {
 };
 
 class Scene;
-class Component;
+class ScriptComponent;
 /**
  * Event types emitted by Node
  */
@@ -524,93 +524,31 @@ public:
 
     //    inline NodeUiProperties *getUIProps() const { return _uiProps.get(); }
 
-    //    // ------------------  Component code start -----------------------------
-    //    // TODO(Lenovo):
-    //
-    //    template <typename T, typename = std::enable_if_t<std::is_base_of<Component, T>::value>>
-    //    static Component *findComponent(Node * /*node*/) {
-    //        // cjh TODO:
-    //        CC_ABORT();
-    //        return nullptr;
-    //    }
-    //
-    //    template <typename T, typename = std::enable_if_t<std::is_base_of<Component, T>::value>>
-    //    static Component *findComponents(Node * /*node*/, const ccstd::vector<Component *> & /*components*/) {
-    //        // cjh TODO:
-    //        CC_ABORT();
-    //        return nullptr;
-    //    }
-    //
-    //    template <typename T, typename = std::enable_if_t<std::is_base_of<Component, T>::value>>
-    //    static Component *findChildComponent(const ccstd::vector<Node *> & /*children*/) {
-    //        // cjh TODO:
-    //        CC_ABORT();
-    //        return nullptr;
-    //    }
-    //
-    //    template <typename T, typename = std::enable_if_t<std::is_base_of<Component, T>::value>>
-    //    static void findChildComponents(const ccstd::vector<Node *> & /*children*/, ccstd::vector<Component *> & /*components*/) {
-    //        // cjh TODO:
-    //        CC_ABORT();
-    //    }
-    //
-    //    template <typename T, typename = std::enable_if_t<std::is_base_of_v<Component, T>, T>>
-    //    T *addComponent() {
-    //        T *comp = new T();
-    //        return static_cast<T *>(addComponent(comp));
-    //    }
-    //
-    //    template <typename T, typename std::enable_if_t<std::is_base_of<Component, T>::value>>
-    //    void removeComponent() {
-    //        for (auto iter = _components.begin(); iter != _components.end(); ++iter) {
-    //            if (dynamic_cast<T *>(*iter) != nullptr) {
-    //                _components.erase(iter);
-    //            }
-    //        }
-    //    }
-    //
-    //    Component *addComponent(Component *comp);
-    //    void       removeComponent(Component *comp);
-    //
-    //    template <typename T, typename = std::enable_if_t<std::is_base_of<Component, T>::value>>
-    //    Component *getComponent() const {
-    //        for (auto *component : _components) {
-    //            if (dynamic_cast<T *>(component) != nullptr) {
-    //                return component;
-    //            }
-    //        }
-    //        return nullptr;
-    //    }
-    //
-    //    // TODO(Lenovo):
-    //    template <typename T, typename std::enable_if_t<std::is_base_of<Component, T>::value>>
-    //    ccstd::vector<Component *> getComponents() const {
-    //        // cjh TODO:
-    //        CC_ABORT();
-    //        return {};
-    //    };
-    //
-    //    template <typename T, typename std::enable_if_t<std::is_base_of<Component, T>::value>>
-    //    Component *getComponentInChildren(const T & /*comp*/) const {
-    //        // cjh TODO:
-    //        CC_ABORT();
-    //        return nullptr;
-    //    }
-    //
-    //    template <typename T, typename std::enable_if_t<std::is_base_of<Component, T>::value>>
-    //    ccstd::vector<Component *> getComponentsInChildren() const {
-    //        // cjh TODO:
-    //        CC_ABORT();
-    //        return {};
-    //    }
-    //
-    //    inline ccstd::vector<Component *> getComponents() const { return _components; }
-    //
-    //    void                     checkMultipleComp(Component *comp) {}
-    //    ccstd::vector<Component *> _components;
-    //
-    //    friend void componentCorrupted(Node *node, Component *comp, uint32_t index);
-    // ------------------  Component code end -----------------------------
+    // Factory results and queries on Node are borrowed. Retain explicitly
+    // before removing a component or traversing across a mutating callback.
+    bool attachComponent(Component *component);
+    bool removeComponent(Component *component);
+    const ccstd::vector<Component *> &getComponents() const { return _components; }
+    uint64_t getComponentVersion() const { return _componentVersion; }
+
+    template <class T, class... Args>
+    T *addComponent(Args &&...args) {
+        if (!canAttachComponent()) return nullptr;
+        auto *component = Component::create<T>(std::forward<Args>(args)...);
+        if (!component) return nullptr;
+        return attachCreatedComponent(component) ? component : nullptr;
+    }
+
+    template <class T>
+    T *getComponent() const {
+        for (auto *component : _components) {
+            if (auto *match = dynamic_cast<T *>(component)) return match;
+        }
+        return nullptr;
+    }
+
+    ScriptComponent *addScriptComponent(const ccstd::string &classId, uint8_t hooks = 0, int32_t order = 0);
+    ScriptComponent *getScriptComponent(const ccstd::string &classId) const;
 
     // For deserialization
     //    void     _setChild(index_t i, Node *child);
@@ -711,6 +649,11 @@ private:
     Scene *_scene{nullptr};
     IntrusivePtr<UserData> _userData;
     ccstd::vector<Component *> _uiComponents;
+    bool canAttachComponent() const;
+    bool attachCreatedComponent(Component *component);
+    void clearOwnedComponents();
+    ccstd::vector<Component *> _components;
+    uint64_t _componentVersion{0};
 
     ccstd::vector<IntrusivePtr<Node>> _children;
     bindings::NativeMemorySharedToScriptActor _sharedMemoryActor;

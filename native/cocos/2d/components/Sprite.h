@@ -58,12 +58,14 @@ class Sprite final : public UIRenderer {
 public:
     static constexpr uint32_t TYPE_ID = static_cast<uint32_t>(UIComponentTypeId::Sprite);
 
+    int32_t getExecutionOrder() const override { return 110; } // cc.Sprite executionOrder
+
     Sprite();
     ~Sprite() override;
 
     uint32_t getTypeId() const override { return TYPE_ID; }
 
-    void setNode(Node *node) override;
+    void onAttach() override;
     void onDetach() override;
 
     void setUITransform(UITransform *transform);

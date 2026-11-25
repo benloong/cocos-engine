@@ -40,7 +40,7 @@ public:
     UIOpacity() = default;
     explicit UIOpacity(Node *node);
     ~UIOpacity() override;
-    void setNode(Node *node) override;
+    void onDetach() override;
 
     uint32_t getTypeId() const override { return TYPE_ID; }
 

@@ -77,22 +77,11 @@ void Sprite::onDetach() {
     UIRenderer::onDetach();
 }
 
-void Sprite::setNode(Node *node) {
-    if (getNode() == node) {
-        return;
-    }
-
-    if (getNode() != nullptr && _entity != nullptr) {
-        _entity->setNode(nullptr);
-    }
-
-    Component::setNode(node);
-
-    if (getNode() != nullptr && _entity != nullptr) {
-        _entity->setNode(getNode());
-        _entity->setEnabled(isEnabled());
-        setUITransform(static_cast<UITransform *>(getNode()->getUIComponent(UITransform::TYPE_ID)));
-    }
+void Sprite::onAttach() {
+    if (!_node) return;
+    _entity->setNode(_node);
+    _entity->setEnabled(isEnabled());
+    setUITransform(static_cast<UITransform *>(_node->getUIComponent(UITransform::TYPE_ID)));
     markRenderDirty();
 }
 

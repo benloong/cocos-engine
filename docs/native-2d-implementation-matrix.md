@@ -206,7 +206,7 @@
 | 0 · 记录现状 | — | 使用正式的 UITransform、Sprite 与用户脚本采集混合组件生命周期顺序、Prefab 引用与 2D 绘制基准。核对 [Native 替换](../cc.config.json) 和 [n2d 注册](../native/tools/swig-config/2d.i)。 | 同一场景可重复生成回调序列和渲染基准。 |
 | 1 · 对象与脚本入口 | 0 | 改造 Component、Node 的所有权与统一组件数组，新增 ScriptComponent 和公共薄壳。由 JSB 接入 Scene、SceneAsset、Prefab 的 TS 读写流程，在恢复期间挂载组件并推迟激活。 | 旧场景及 Prefab 加载、保存、重载后，组件顺序、脚本字段和引用身份一致。add/get、事件参数和反序列化引用指向同一实例。首次激活能访问完整对象图。 |
 | 2 · 生命周期 | 1 | 新增 C++ NodeActivator、ComponentScheduler，在 Director 既有阶段调用。接入定时器、延迟销毁、JS 异常处理和释放。 | C++ 与脚本按执行顺序交错，回调中增删组件、切场景和 GC 压力下的 trace 与基线一致。 |
-| 3 · 首个 Sprite | 1、2 | 复用 Asset → ImageAsset/纹理、EffectAsset → Material → MaterialInstance、SpriteFrame/SpriteAtlas。准备 Renderer/UIRenderer 公共查询和可组合渲染逻辑。首个直接导出类型为 n2d.Sprite，UITransform 暂经统一查询取得旧 Native 数据。 | 旧场景 Sprite 可反序列化、设置材质与切帧。每个 Sprite 仅一个 C++ 组件，启停、绘制和释放各走一次。 |
+| 3 · 首个 Sprite | 1、2 | 复用 Asset → ImageAsset/纹理、EffectAsset → Material → MaterialInstance、SpriteFrame/SpriteAtlas。复用 UIRenderer 的渲染逻辑和公共类型查询。首个直接导出类型为 n2d.Sprite，UITransform 暂经统一查询取得旧 Native 数据。 | 旧场景 Sprite 可反序列化、设置材质与切帧。每个 Sprite 仅一个 C++ 组件，启停、绘制和释放各走一次。 |
 | 4 · 变换、透明度与绘制 | 3 | 将 UITransform、UIOpacity 切换到直接绑定。先验证 Font，再验证 TTFFont 和 BitmapFont，最后验证派生自 BitmapFont 的 LabelAtlas。Label 和 Graphics 可分别迁移。 | 三种具体字体在场景重载后保留类型，位图字体的帧引用与字形度量正确。尺寸、锚点、层级透明度和路径几何与基线一致，启停后无重复提交。 |
 | 5 · 复合组件 | 4 | Graphics/Sprite 就绪后接入 Mask。Label/Sprite 与图集资源就绪后接入 RichText。明确 Mask 内嵌绘制对象和 RichText 池化对象的所有权。 | 嵌套遮罩、图文混排、字体或图集切换、节点回收均正确，内部对象不会重复登记为 Node 组件。 |
 | 6a · Camera 与渲染根 | 2、4 | 完成 CameraComponent 与组件薄壳，通过薄壳读写相机配置和目标纹理引用。完成 RenderRoot2D 直接绑定和根登记去重。 | 保存再加载后，相机配置及 RenderTexture 引用还原。相机创建幂等，可独立启停、切换目标。显式渲染根可独立登记和移除。 |

@@ -68,6 +68,7 @@ size_t getFontAliasGroupCount();
 #endif
 #include "bindings/manual/jsb_global.h"
 #include "core/Root.h"
+#include "core/component/ScriptComponent.h"
 #include "core/assets/Material.h"
 
 #include "core/assets/Texture2D.h"
@@ -2698,6 +2699,92 @@ void testUITransformRotatedParity() {
     checkClose(targetBox.height, 136.6F, 0.05F, "rotated target bbox height");
 }
 
+void testOwnedComponents() {
+    using cc::Component;
+    using cc::ScriptComponent;
+    static_assert(std::is_base_of_v<cc::CCObject, Component>);
+    static_assert(std::is_base_of_v<Component, cc::UIRenderer>);
+    static_assert(std::is_base_of_v<cc::UIRenderer, cc::Sprite>);
+    static_assert(std::is_base_of_v<cc::UIRenderer, cc::Label>);
+    static_assert(std::is_base_of_v<cc::UIRenderer, cc::Mask>);
+    static_assert(std::is_base_of_v<cc::UIRenderer, cc::Graphics>);
+
+    cc::Node other("other");
+    cc::UIOpacity borrowed;
+    struct Counter final : Component {
+        explicit Counter(int &count) : count(count) {}
+        ~Counter() override { ++count; }
+        void onEnable() override { ++enables; }
+        int &count;
+        int enables{0};
+    };
+    int disposed = 0;
+    auto *held = Component::create<Counter>(disposed);
+    const auto id = held->getComponentId();
+    {
+        cc::Node host("mixed");
+        check(host.attachComponent(held) && held->getRefCount() == 2, "Node retains a factory component exactly once");
+        auto *sprite = host.addComponent<cc::Sprite>();
+        auto *first = host.addScriptComponent("Player", Component::LOAD | Component::UPDATE, -7);
+        auto *second = host.addScriptComponent("Player");
+        check(sprite && first && second, "native and script factories attach to the same Node");
+        check(host.getComponents() == ccstd::vector<Component *>{held, sprite, first, second}, "ordered native and script component array");
+        check(host.getUIComponent(cc::Sprite::TYPE_ID) == sprite && host.getComponent<cc::UIRenderer>() == sprite &&
+              host.getComponent<ScriptComponent>() == first &&
+              host.getScriptComponent("Player") == first && !host.getScriptComponent("Missing"), "query uses native capability and script class identity");
+        check(first != second && first->getComponentId() != second->getComponentId() &&
+              first->getKind() == Component::Kind::Script && sprite->getKind() == Component::Kind::Native && sprite->getExecutionOrder() == 110 &&
+              first->getExecutionOrder() == -7 && first->getLifecycleHooks() == (Component::LOAD | Component::UPDATE),
+              "script metadata is independent of stable per-instance identity");
+        borrowed.setNode(&host);
+        const auto version = host.getComponentVersion();
+        struct AlreadyAttached final : Component {
+            explicit AlreadyAttached(cc::Node *node) { setNode(node); }
+        };
+        check(!host.addComponent<AlreadyAttached>(&other) && !other.getUIComponent() &&
+              !host.addComponent<ScriptComponent>("", 0, 0),
+              "failed construction or attachment releases the factory reference and leaves no registration");
+        check(!host.attachComponent(nullptr) && !host.attachComponent(&borrowed) && !host.attachComponent(first) &&
+              !other.attachComponent(first) && !other.removeComponent(first) && !host.addScriptComponent("") &&
+              host.getComponentVersion() == version, "rejected mounts and removals leave the collection unchanged");
+        sprite->setNode(&other);
+        first->setNode(nullptr);
+        other.addUIComponent(sprite);
+        check(sprite->getNode() == &host && first->getNode() == &host && !other.getUIComponent() && borrowed.getRefCount() == 0,
+              "legacy setNode cannot transfer mounted components or adopt borrowed objects");
+        host.setActiveInHierarchy(true);
+        held->setEnabled(false);
+        held->setEnabled(true);
+        check(held->isEnabledInHierarchy() && !held->enables, "storage does not invoke activation callbacks");
+        first->addRef();
+        check(host.removeComponent(first) && !first->getNode() && first->getRefCount() == 1 &&
+              host.getScriptComponent("Player") == second && host.getComponentVersion() == version + 1,
+              "remove releases only the Node reference and preserves sibling order");
+        first->release();
+        check(host.removeComponent(held) && !held->getNode() && host.attachComponent(held) &&
+              held->getComponentId() == id, "explicitly retained component keeps its identity after removal");
+        auto *queued = host.addComponent<Counter>(disposed);
+        queued->addRef();
+        check(queued->destroy() && !queued->destroy() && queued->getNode() == &host, "deferred destruction queues once");
+        queued->destroyImmediate();
+        cc::CCObject::deferredDestroy();
+        check(!queued->getNode() && !queued->isValid() && queued->getRefCount() == 1 &&
+              !other.attachComponent(queued), "immediate destruction of queued component balances both references");
+        queued->release();
+        host.destroyImmediate();
+        check(host.getComponents().empty() && !host.addComponent<Counter>(disposed) && !held->isValid(),
+              "logical Node destruction drains the array and closes the factory");
+    }
+    check(!borrowed.getNode() && !held->getNode() && held->getRefCount() == 1 && disposed == 1,
+          "Node teardown handles borrowed and externally retained components independently");
+    held->release();
+    {
+        cc::Node host("destructor");
+        host.addComponent<Counter>(disposed);
+    }
+    check(disposed == 3, "last owner and plain Node destruction each dispose once");
+}
+
 void testComponentEnableDispatch() {
     cc::Sprite sprite;
     cc::Graphics graphics;
@@ -3823,6 +3910,7 @@ int main(int argc, char **argv) {
         testUITransformChildBounds();
         testUITransformRotatedParity();
         testComponentAttach();
+        testOwnedComponents();
         testComponentEnableDispatch();
         testUIOpacity();
         std::printf("uitransform done\n");

@@ -25,12 +25,9 @@ void Graphics::onDetach() {
     _entity->setRenderTransform(nullptr);
     UIRenderer::onDetach();
 }
-void Graphics::setNode(Node *node) {
-    if (getNode() == node) return;
-    _entity->setNode(nullptr);
-    Component::setNode(node);
-    _entity->setNode(node);
-    _entity->setRenderTransform(node);
+void Graphics::onAttach() {
+    _entity->setNode(_node);
+    _entity->setRenderTransform(_node);
     _entity->setEnabled(isEnabled());
 }
 void Graphics::setPriority(int32_t priority) {

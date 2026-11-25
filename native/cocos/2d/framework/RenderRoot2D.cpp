@@ -16,10 +16,8 @@ RenderRoot2D::~RenderRoot2D() {
     unregisterNode();
 }
 
-void RenderRoot2D::setNode(Node *node) {
-    if (_node == node) { return; }
+void RenderRoot2D::onDetach() {
     unregisterNode();
-    Component::setNode(node);
 }
 
 void RenderRoot2D::setEnabled(bool enabled) {

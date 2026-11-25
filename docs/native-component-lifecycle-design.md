@@ -12,7 +12,7 @@
 
 **最终目标。** 在原生平台，C++ 持有运行中的 Scene、Node 和组件，执行场景切换、节点树激活与销毁，以及所有受支持内置组件的生命周期和业务逻辑。用户脚本实例的业务代码在 JS 虚拟机执行，回调时机由 C++ 决定。Scene、Prefab 和 Asset 的数据读写继续由 TS 序列化器及 JSB 薄壳完成，恢复就绪的对象图交给 C++ 激活。本期以第 11 节的组件批次验收。
 
-Native 运行时由 C++ 统一管理所有组件的生命周期。Node 持有统一的 Component 数组；Sprite 等 Native 组件和 ScriptComponent 直接继承 Component，共享激活规则、执行顺序、帧调度和销毁流程。不增加 NativeComponent 中间基类。
+Native 运行时由 C++ 统一管理所有组件的生命周期。Node 持有统一的 Component 数组；UIRenderer 和 ScriptComponent 直接继承 Component。Sprite、Label、Mask、Graphics 继承 UIRenderer，所有组件共享激活规则、执行顺序、帧调度和销毁流程。不增加 NativeComponent 中间基类。
 
 确定的约束：
 
@@ -65,7 +65,8 @@ Native 运行时由 C++ 统一管理所有组件的生命周期。Node 持有统
 ```text
 C++ CCObject
 └── Component
-    ├── Sprite / Label / Mask / Graphics / ...
+    ├── UIRenderer
+    │   └── Sprite / Label / Mask / Graphics / ...
     ├── 其他已迁移的 Native 内置组件
     └── ScriptComponent
         ├── 用户脚本实例的桥接
@@ -92,7 +93,7 @@ C++ NodeActivator + ComponentScheduler
 | 对象 | 主要职责 | 不承担的职责 |
 | --- | --- | --- |
 | Component | Node 关联、enabled、有效性、一次性标志、实例 ID、执行元数据 | JS 字段、脚本类型反射 |
-| Sprite 等 Native 组件 | 直接继承 Component；C++ 生命周期、业务逻辑和类型信息 | NativeComponent 中间基类、JS 生命周期覆盖 |
+| Sprite、Label、Mask、Graphics | 通过 UIRenderer 继承 Component，复用渲染属性和脏队列；具体组件实现业务逻辑 | NativeComponent 中间基类、JS 生命周期覆盖 |
 | ScriptComponent | JS 实例关联、回调检测和调用、异常桥接、引用清理 | 独立的生命周期状态机 |
 | Node | 组件所有权、增删和查询、挂载入口 | 自行决定 start/update 顺序 |
 | NodeActivator | 节点层级激活、批次初始化、嵌套激活/停用 | 每帧更新队列 |
@@ -160,7 +161,7 @@ Sprite 等 C++ 组件显式声明能力；ScriptComponent 检测 JS 实例及原
 
 ### 5.1 所有权
 
-Node 采用项目已有强引用指针容器持有 `Component`，例如 `ccstd::vector<IntrusivePtr<Component>>`；实际类型以 RefCounted 约定为准。Component 到 Node 为非 owning 引用。
+Node 使用 `ccstd::vector<Component *>` 保存有序组件数组。每次成功挂载显式取得一次引用计数，移除或节点销毁时与之配对释放。Component 到 Node 的指针不增加节点引用计数。
 
 激活任务、更新遍历和延迟销毁任务必须保证待调用对象在使用期间存活。移出队列不等于立即析构；回调栈和 JS 引用仍可能持有对象。
 
@@ -434,7 +435,7 @@ Native 类型清单必须显式维护，并用于工厂、声明和构建诊断�
 | Camera | `jsb.CameraComponent`（拟新增） | `cocos/misc/camera-component.jsb.ts`（新增） | 新增 `cc::CameraComponent : public Component` 及工厂注册。组件持有 `cc::scene::Camera`，供 Node 挂载并接受统一生命周期调度 |
 | Canvas | `n2d.Canvas`（拟新增） | `cocos/2d/framework/canvas.jsb.ts`（新增） | 新增 `native/cocos/2d/framework/Canvas.h/.cpp`，实现 `cc::Canvas : public Component`。相机对齐、依赖装配和生命周期在 C++ 执行 |
 
-每个目标组件直接继承 C++ Component，并登记工厂、回调能力与类型元数据。TS 薄壳复用绑定构造器并补齐原型、幂等 `_ctor` 和序列化元数据。移除旧包装类的 `_native` 或 `_nativeRoot`、TS 生命周期转发及旁路挂载。资源恢复在 onLoad 前完成，依赖 JS 的资源操作经明确的服务入口执行。`getUIComponent(typeId)` 由统一组件查询或其维护的索引提供。
+每个目标组件按其 C++ 继承链接入 Component，并登记工厂、回调能力与类型元数据。TS 薄壳复用绑定构造器并补齐原型、幂等 `_ctor` 和序列化元数据。移除旧包装类的 `_native` 或 `_nativeRoot`、TS 生命周期转发及旁路挂载。资源恢复在 onLoad 前完成，依赖 JS 的资源操作经明确的服务入口执行。`getUIComponent(typeId)` 由统一组件查询或其维护的索引提供。
 
 首期 Sprite 依赖尚未直接迁移的 UITransform，应经统一查询及过渡适配取得其原生数据。P0 同时审计 Mask 内嵌的 Graphics、Mask 按类型从节点查询的模板 Sprite，以及 RichText 池化的 Label/Sprite。内部渲染对象由所属组件管理，需随 Component 所有权迁移调整存储方式。只有作为真实 Node 组件挂载的对象才进入统一组件数组和调度，避免内部渲染对象因复用组件实现重复登记。
 
@@ -464,7 +465,7 @@ Web 侧 `Canvas extends RenderRoot2D`。Native 侧沿用同节点组合约定，
 
 ### 10.4 UIRenderer 的共享实现与查询
 
-保留 `cocos/2d/framework/ui-renderer.ts` 和 `cocos/misc/renderer.ts` 中可派生的 TS 基类。`n2d.UIRenderer` 作为现有 Native 绑定的过渡依赖。C++ Sprite、Label、Graphics 在各自迁移时直接继承 Component，将颜色、材质、priority、混合参数等共享实现从 `native/cocos/2d/framework/UIRenderer.h/.cpp` 提取为可组合的渲染逻辑。共享逻辑由具体组件持有，生命周期登记由具体组件负责。先为 Sprite 接通，再用于 Label、Graphics。
+C++ UIRenderer 继承 Component，集中维护颜色、材质、priority、混合参数和脏渲染队列。Sprite、Label、Mask、Graphics 保留各自的 UIRenderer 派生关系。Node 可通过 C++ 类型查询找到具体组件或其 UIRenderer 基类。Native 组件在脚本层的访问与继承限制由 JSB 薄壳实现。
 
 - 为已迁移 Native 渲染组件适配公开渲染 API 和 Node UI 属性。重点检查 `cocos/2d/framework/native-ui-materials.ts`、`cocos/scene-graph/node-ui-properties.ts`、2D assembler 和渲染数据调用点。
 - 在统一组件类型匹配中维护 TS UIRenderer 对这些 Native 具体类型的查询兼容，覆盖按构造器或类名查询与 `requireComponent(UIRenderer)`。用 `cocos/ui/button.ts`、`cocos/sorting/sorting-2d.ts` 及 TS UIRenderer 的子节点查询验证。P0 确认 `instanceof UIRenderer`、声明类型和构建诊断的兼容边界。
@@ -489,7 +490,7 @@ P0–P7 验收组件生命周期。Director 的原生帧驱动、输入与事件
 | 阶段 | 前置 | 主要交付 | 验收门槛 |
 | --- | --- | --- | --- |
 | P0 行为基线与边界确认 | 无 | 生命周期 trace、类型/继承依赖清单、API 与绑定验证 | 已知语义及差异均可复现；关闭开关无行为变化 |
-| P1 C++ 对象与 Node 存储 | P0 | Component/ScriptComponent、Sprite 直接继承 Component、强引用数组、工厂及查询 | 纯 C++ 创建/挂载/移除/失败回滚和引用测试通过 |
+| P1 C++ 对象与 Node 存储 | P0 | Component/ScriptComponent、UIRenderer 派生链、强引用数组、工厂及查询 | 纯 C++ 创建/挂载/移除/失败回滚和引用测试通过 |
 | P2 JSB 实例与 API | P1 | Component 薄壳、Sprite 原型适配、稳定绑定身份、禁止继承、属性恢复 | 两类组件 API、脚本继承、序列化身份及拒绝路径通过 |
 | P3 C++ 激活与启停 | P2 | NodeActivator、激活栈、事件及定时器桥接 | preload/load/enable/disable trace 对齐，无重复回调 |
 | P4 C++ 帧调度 | P3 | 排序队列、延迟登记、Director 适配 | 混合组件顺序、start 边界、暂停/reset 和异常行为通过 |
@@ -536,7 +537,20 @@ node "$probe/run-frame-baseline.cjs" "$build/native-2d-m6-gpu.exe" "$export/data
 
 ### P1：对象与存储
 
-- 改造 `native/cocos/core/component/Component.h/.cpp`，新增 ScriptComponent 定义及模块构建配置，让 Sprite 直接进入 Component 继承体系。
+Native 工厂与存储入口现已实现。Component 继承 CCObject，复用既有引用计数、有效性和生命周期标志。UIRenderer 与 ScriptComponent 直接继承 Component，Sprite、Label、Mask、Graphics 通过 UIRenderer 复用材质、渲染属性和脏队列。渲染组件使用挂载与卸载钩子更新后端；所有权检查集中在 Node、Component 和 JSB 引用转换处。ScriptComponent 的脚本类 ID、执行顺序和回调能力与每个实例的稳定 ID 分开保存。[Component](../native/cocos/core/component/Component.h) · [ScriptComponent](../native/cocos/core/component/ScriptComponent.h) · [Sprite](../native/cocos/2d/components/Sprite.h)
+
+| C++ 入口 | 引用与行为 |
+| --- | --- |
+| `Component::create<T>()`、`Node::attachComponent(p)` | 工厂返回调用方持有的一份引用。挂载成功时 Node 再持有一份；调用方随后可 release。重复挂载、跨节点误挂、借用对象和失效对象均被拒绝。失败保持集合版本和引用计数。 |
+| `Node::addComponent<T>()`、`addScriptComponent(classId, hooks, order)` | 创建并挂载，返回值借用 Node 的引用。挂载时建立 node 关联，不执行 preload、onLoad 或 onEnable。旧 2D 后端继续使用既有 setNode 入口。 |
+| `getComponent<T>()`、`getScriptComponent(classId)`、`getComponents()` | 查询返回首个匹配，数组维持挂载顺序；getComponentVersion 可检测结构变更。调用方若需在可能修改数组的回调后使用同一实例，须预先 addRef，使用结束后 release。 |
+| `removeComponent(p)`、节点销毁 | 移除时先解除双向关联，再释放 Node 的引用。节点销毁时清空集合并处理所持组件。已进入 CCObject 延迟队列的组件即使提前销毁，队列仍会释放其持有的引用。 |
+
+本阶段的产品 JSB 仍由旧 TS 路径创建和调度组件，P2 接入脚本实例身份。C++ 工厂、数组与回调登记信息仅供 Native 使用。脚本资源和 Prefab 继续经 JSB/TS 反序列化。验证入口为 Windows 原生测试中的 `testOwnedComponents`，以及前述混合 Prefab 播放器回归。[Node 实现](../native/cocos/core/scene-graph/Node.cpp) · [原生回归](../native/tests/2d-poc/native/main.cpp)
+
+Windows x64 的 Debug 和 Release 原生回归均通过。Release 播放器的混合 Prefab 产生 47 条与磁盘基线逐项一致的记录，71 帧整帧回归通过。对照生成的绑定，Component、UIRenderer、Sprite、Label、Mask、Graphics、UITransform、UIOpacity、RichText 和 RenderRoot2D 的 JSB 原型父类及可调用实例方法集合与基线一致。[混合场景基线](acceptance/native-2d-20261125/component-lifecycle-disk.json)
+
+- 改造 `native/cocos/core/component/Component.h/.cpp`，新增 ScriptComponent 定义及模块构建配置，让 Sprite 经 UIRenderer 进入 Component 继承体系。
 - 为 Node 增加权威数组、内部 attach/remove/query、集合版本和安全销毁遍历。
 - 准备 CCObject 标志映射及生命周期元数据，验证旧 2D 对象的所有权过渡。
 - 本阶段不开启产品运行时替换；通过独立 Native 测试验证新对象模型。

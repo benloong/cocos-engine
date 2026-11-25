@@ -25,8 +25,14 @@
 #include "core/component/Component.h"
 
 #include "core/scene-graph/Node.h"
+#include "core/utils/IDGenerator.h"
 
 namespace cc {
+
+ccstd::string Component::nextComponentId() {
+    static IDGenerator ids("Comp");
+    return ids.getNewId();
+}
 
 Component::~Component() {
     if (_node != nullptr) {
@@ -35,22 +41,20 @@ Component::~Component() {
 }
 
 void Component::setNode(Node *node) {
-    if (_node == node) {
+    if (_node == node || isManagedComponent()) {
         return;
     }
 
     Node *oldNode = _node;
     if (oldNode != nullptr) {
         oldNode->removeUIComponent(this);
+        onDetach(); // Rendering hooks release resources belonging to the old host.
     }
     _node = node;
     if (_node != nullptr) {
         _node->addUIComponent(this);
     }
 
-    if (oldNode != nullptr) {
-        onDetach();
-    }
     if (_node != nullptr) {
         onAttach();
         if (_enabled) {
@@ -59,12 +63,35 @@ void Component::setNode(Node *node) {
     }
 }
 
+bool Component::isEnabledInHierarchy() const {
+    return _enabled && _node && _node->isActiveInHierarchy();
+}
+
+bool Component::destroy() {
+    return isManagedComponent() && isObjectValid(this, true) && CCObject::destroy();
+}
+
+void Component::destroyImmediate() {
+    if (!isManagedComponent() || !!(_objFlags & (Flags::DESTROYING | Flags::DESTROYED))) return;
+    // onPreDestroy may drop the last Node reference. Keep this alive until
+    // CCObject has finished committing its DESTROYED flag.
+    addRef();
+    _objFlags |= Flags::DESTROYING;
+    CCObject::destroyImmediate();
+    release();
+}
+
+bool Component::onPreDestroy() {
+    if (_node) _node->removeComponent(this);
+    return true;
+}
+
 void Component::setEnabled(bool enabled) {
     if (_enabled == enabled) {
         return;
     }
     _enabled = enabled;
-    if (_node == nullptr) {
+    if (_node == nullptr || isManagedComponent()) {
         return;
     }
     if (enabled) {
@@ -75,6 +102,9 @@ void Component::setEnabled(bool enabled) {
 }
 
 void Component::onNodeDestroyed() {
+    if (isManagedComponent()) {
+        return;
+    }
     _node = nullptr;
     onDetach();
 }

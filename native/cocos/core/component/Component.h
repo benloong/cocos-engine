@@ -25,31 +25,58 @@
 #pragma once
 
 #include <cstdint>
+#include <utility>
+#include "core/data/Object.h"
 
 namespace cc {
 
 class Node;
 
 /**
- * Minimal native component base for the M1 UI path.
- *
- * It deliberately excludes the JS component registry, scheduler and
- * serialization. The JS shell keeps the Component identity; this object only
- * owns the Node link and lifecycle needed by the native 2D implementation.
+ * Native component base. A Node owns its mounted instances. Legacy 2D
+ * backends and embedded rendering helpers use the borrowed setNode path.
  */
-class Component {
+class Component : public CCObject {
 public:
+    enum class Kind { Native, Script };
+    enum Hook : uint8_t {
+        PRELOAD = 1U << 0, LOAD = 1U << 1, ENABLE = 1U << 2, START = 1U << 3,
+        UPDATE = 1U << 4, LATE_UPDATE = 1U << 5, DISABLE = 1U << 6, DESTROY = 1U << 7
+    };
     Component() = default;
-    virtual ~Component();
+    ~Component() override;
+
+    // Returns one caller-owned reference. Construction is complete before
+    // the object can be admitted to a Node's component list.
+    template <class T, class... Args>
+    static T *create(Args &&...args) {
+        auto id = nextComponentId();
+        auto *component = new T(std::forward<Args>(args)...);
+        component->addRef();
+        if (component->getNode() != nullptr) {
+            component->release();
+            return nullptr;
+        }
+        component->_componentId = std::move(id);
+        return component;
+    }
 
     Component(const Component &) = delete;
     Component &operator=(const Component &) = delete;
 
     Node *getNode() const { return _node; }
     virtual void setNode(Node *node);
+    const ccstd::string &getComponentId() const { return _componentId; }
+    bool isManagedComponent() const { return !_componentId.empty(); }
 
     bool isEnabled() const { return _enabled; }
     virtual void setEnabled(bool enabled);
+    bool isEnabledInHierarchy() const;
+    virtual Kind getKind() const { return Kind::Native; }
+    virtual uint8_t getLifecycleHooks() const { return 0; }
+    virtual int32_t getExecutionOrder() const { return 0; }
+    bool destroy() override;
+    void destroyImmediate() final;
 
     virtual uint32_t getTypeId() const { return 0; }
 
@@ -67,8 +94,24 @@ public:
     void onNodeDestroyed();
 
 protected:
+    // The activator and scheduler will call these at their respective
+    // stages. Merely mounting a component never invokes a lifecycle hook.
+    virtual void invokePreload() {}
+    virtual void invokeOnLoad() {}
+    virtual void invokeOnEnable() { onEnable(); }
+    virtual void invokeStart() {}
+    virtual void invokeUpdate(float /*dt*/) {}
+    virtual void invokeLateUpdate(float /*dt*/) {}
+    virtual void invokeOnDisable() { onDisable(); }
+    virtual void invokeOnDestroy() {}
+    bool onPreDestroy() final;
     Node *_node{nullptr};
     bool _enabled{true};
+
+private:
+    friend class Node;
+    static ccstd::string nextComponentId();
+    ccstd::string _componentId;
 };
 
 } // namespace cc

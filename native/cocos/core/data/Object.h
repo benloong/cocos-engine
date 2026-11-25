@@ -216,7 +216,7 @@ public:
      *
      */
 
-    void destroyImmediate();
+    virtual void destroyImmediate();
 
     virtual ccstd::string toString() const { return ""; };
 

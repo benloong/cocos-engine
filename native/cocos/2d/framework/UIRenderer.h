@@ -53,6 +53,7 @@ public:
     UIRenderer() = default;
     ~UIRenderer() override;
 
+    uint8_t getLifecycleHooks() const override { return ENABLE | DISABLE; }
     void onEnable() override;
     void onDisable() override;
     void onDetach() override;

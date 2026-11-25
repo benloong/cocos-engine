@@ -59,6 +59,7 @@ public:
     UITransform() = default;
     ~UITransform() override { setNode(nullptr); emit<LayoutDestroyed>(); }
     explicit UITransform(Node *node);
+    void setNode(Node *node) override;
 
     uint32_t getTypeId() const override { return TYPE_ID; }
 

@@ -58,13 +58,20 @@ void Mask::attach() {
     entity->setEnabled(_enabled);
 }
 void Mask::setNode(Node *node) {
-    if (node != _node) clearSpriteStencil();
-    Component::setNode(node);
+    if (node && node == _node) {
+        // A sibling stencil may have appeared since the previous attachment.
+        onAttach();
+    } else {
+        Component::setNode(node);
+    }
+}
+void Mask::onAttach() {
     _shapeDirty = true;
     markRenderDirty();
     attach();
 }
 void Mask::onDetach() {
+    clearSpriteStencil();
     UIRenderer::onDetach();
     _graphics.setNode(nullptr);
     setUITransform(nullptr);

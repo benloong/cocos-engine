@@ -24,7 +24,7 @@ public:
     ~RenderRoot2D() override;
 
     uint32_t getTypeId() const override { return TYPE_ID; }
-    void setNode(Node *node) override;
+    void onDetach() override;
     void setEnabled(bool enabled) override;
     void onEnable() override { registerNode(); }
     void onDisable() override { unregisterNode(); }

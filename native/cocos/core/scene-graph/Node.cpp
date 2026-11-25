@@ -27,6 +27,7 @@
 #include <algorithm>
 #include "base/StringUtil.h"
 #include "core/component/Component.h"
+#include "core/component/ScriptComponent.h"
 #include "core/data/Object.h"
 #include "core/memop/CachedArray.h"
 #include "core/platform/Debug.h"
@@ -80,6 +81,8 @@ Node::Node(const ccstd::string &name) {
 }
 
 Node::~Node() {
+    _objFlags |= Flags::DESTROYING;
+    clearOwnedComponents();
     // A detach callback can move or release another component still awaiting notification.
     while (!_uiComponents.empty()) {
         Component *component = _uiComponents.front();
@@ -98,6 +101,12 @@ Node::~Node() {
 }
 
 Component *Node::getUIComponent(uint32_t typeId) const {
+    // Zero is used by private batcher registrations in the borrowed index.
+    if (typeId != 0) {
+        for (auto *component : _components) {
+            if (component->getTypeId() == typeId) return component;
+        }
+    }
     for (Component *component : _uiComponents) {
         if (component != nullptr && component->getTypeId() == typeId) {
             return component;
@@ -107,7 +116,7 @@ Component *Node::getUIComponent(uint32_t typeId) const {
 }
 
 void Node::addUIComponent(Component *component) {
-    if (component == nullptr) {
+    if (component == nullptr || component->isManagedComponent()) {
         return;
     }
     auto it = std::find(_uiComponents.begin(), _uiComponents.end(), component);
@@ -277,27 +286,72 @@ void Node::walk(const WalkCallback &preFunc, const WalkCallback &postFunc) { // 
     }
 }
 
-// Component *Node::addComponent(Component *comp) {
-//     comp->_node = this; // cjh TODO: shared_ptr
-//     _components.emplace_back(comp);
-//
-//     if (isActiveInHierarchy()) {
-//         NodeActivator::activateComp(comp);
-//     }
-//
-//     return comp;
-// }
-//
-// void Node::removeComponent(Component *comp) {
-//     auto iteComp = std::find(_components.begin(), _components.end(), comp);
-//     if (iteComp != _components.end()) {
-//         _components.erase(iteComp);
-//     }
-// }
+bool Node::canAttachComponent() const {
+    return !(_objFlags & (Flags::DESTROYING | Flags::DESTROYED | Flags::TO_DESTROY));
+}
+
+bool Node::attachComponent(Component *component) {
+    if (!canAttachComponent() || !component || !component->isManagedComponent() ||
+        component->_node || !isObjectValid(component, true) || !!(component->_objFlags & Flags::DESTROYING)) {
+        return false;
+    }
+    auto *script = dynamic_cast<ScriptComponent *>(component);
+    if (script && script->getScriptClassId().empty()) return false;
+    _components.push_back(component);
+    component->addRef();
+    component->_node = this;
+    ++_componentVersion;
+    return true;
+}
+
+bool Node::attachCreatedComponent(Component *component) {
+    bool attached;
+    try {
+        attached = attachComponent(component);
+    } catch (...) {
+        component->release();
+        throw;
+    }
+    component->release();
+    return attached;
+}
+
+bool Node::removeComponent(Component *component) {
+    const auto it = std::find(_components.begin(), _components.end(), component);
+    if (it == _components.end()) return false;
+    _components.erase(it);
+    component->_node = nullptr;
+    ++_componentVersion;
+    component->release();
+    return true;
+}
+
+ScriptComponent *Node::addScriptComponent(const ccstd::string &classId, uint8_t hooks, int32_t order) {
+    return classId.empty() ? nullptr : addComponent<ScriptComponent>(classId, hooks, order);
+}
+
+ScriptComponent *Node::getScriptComponent(const ccstd::string &classId) const {
+    for (auto *component : _components) {
+        auto *script = dynamic_cast<ScriptComponent *>(component);
+        if (script && script->getScriptClassId() == classId) return script;
+    }
+    return nullptr;
+}
+
+void Node::clearOwnedComponents() {
+    if (_components.empty()) return;
+    ccstd::vector<Component *> components;
+    components.swap(_components);
+    ++_componentVersion;
+    for (auto *component : components) component->_node = nullptr;
+    for (auto *component : components) component->destroyImmediate();
+    for (auto *component : components) component->release();
+}
 
 bool Node::onPreDestroyBase() {
     Flags destroyingFlag = Flags::DESTROYING;
     _objFlags |= destroyingFlag;
+    clearOwnedComponents();
     bool destroyByParent = (!!_parent) && (!!(_parent->_objFlags & destroyingFlag));
 #if CC_EDITOR
     if (!destroyByParent) {

@@ -1055,7 +1055,7 @@
 1. 仅对确认需要公开的 Asset、Node、Component 及其子类建立对应 `XXX.jsb.ts`；有 C++ 实现时直接导出绑定类型，适配原型、幂等 `_ctor` 和序列化元数据，不创建第二个 Native 实例。
 2. 上述范围内仍为 TS 实现的引擎类可在过渡薄壳中显式复用 TS 实现；用户脚本统一通过 Component/ScriptComponent 桥接，不为每个用户类生成引擎薄壳。
 3. 优先 Node/Scene/Component、2D 渲染组件和依赖的 Asset 子类；布局与交互组件属于扩展范围。数学、几何、事件、管理器、gfx 等不要求独立薄壳。
-4. Component 体系遵循 [生命周期设计](native-component-lifecycle-design.md)：Native 组件直接继承 C++ Component，脚本类对应 ScriptComponent，Node 持有统一数组；Native 组件脚本不可继承。其他公开类是否可脚本继承需按该类型契约单独定义。
+4. Component 体系遵循 [生命周期设计](native-component-lifecycle-design.md)：Sprite、Label、Mask、Graphics 继承 UIRenderer，UIRenderer 与 ScriptComponent 继承 C++ Component，脚本类对应 ScriptComponent，Node 持有统一数组；Native 组件脚本不可继承。其他公开类是否可脚本继承需按该类型契约单独定义。
 5. gfx、renderer、rendering、sp、dragonBones 等现有聚合绑定可以保留；只有其中属于 Asset/Node/Component 体系的目标公开类需要逐类薄壳适配。不要因为缺少同源文件就认定没有 Native 绑定。
 6. 继续审计 legacyCC 动态 API、工厂返回对象及公开实例属性中的类型，再结合生成声明/API 文档进行人工确认。检查 Native 替换目标存在、特性条件、导出身份、序列化、生命周期和 GC，才能将候选标记为完成。
 

@@ -40,8 +40,8 @@ void CCObject::deferredDestroy() {
         CCObject *obj = objectsToDestroy[i];
         if (!(obj->_objFlags & Flags::DESTROYED)) {
             obj->destroyImmediate();
-            obj->release();
         }
+        obj->release(); // Balance the queue reference even after immediate destruction.
     }
     // if we called b.destroy() in a.onDestroy(), objectsToDestroy will be resized,
     // but we only destroy the objects which called destroy in this frame.

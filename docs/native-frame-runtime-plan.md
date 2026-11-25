@@ -1,6 +1,6 @@
 # 原生平台整帧执行迁移计划
 
-2026-11-25，设计基线为 v4 的 `d0a2554f5c`。Windows 2D M0–M6 已签收，本计划复用其 C++ 渲染实现、像素对照和性能数据。Windows/V8 的阶段 0 整帧基线已提交至 `5a54544726`。阶段 1 已在同一组播放器完成首个混合 Prefab 的旧路径行为对照，正在执行组件设计的 P0。[2D 签收记录](native-2d-m6-gate.md#windows-overall) · [混合场景结果](native-component-lifecycle-design.md#p0基线和最小验证)
+2026-11-25，设计基线为 v4 的 `d0a2554f5c`。Windows 2D M0–M6 已签收，本计划复用其 C++ 渲染实现、像素对照和性能数据。Windows/V8 的阶段 0 整帧基线已提交至 `5a54544726`。阶段 1 已建立混合 Prefab 行为基线，并实现 P1 的 C++ Node 组件数组和 ScriptComponent 对象模型。[2D 签收记录](native-2d-m6-gate.md#windows-overall) · [混合场景结果](native-component-lifecycle-design.md#p0基线和最小验证)
 
 ## 交付条件
 

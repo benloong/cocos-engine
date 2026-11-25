@@ -15,6 +15,7 @@ public:
     ~Mask() override;
     void setNode(Node *node) override;
     uint32_t getTypeId() const override { return TYPE_ID; }
+    void onAttach() override;
     void onDetach() override;
     void setType(int32_t type);
     void setGraphics(Graphics *graphics);

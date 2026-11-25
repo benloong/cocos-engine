@@ -238,11 +238,15 @@ void Label::setLetterTexture(Texture2D *texture) {
 }
 
 void Label::setNode(Node *node) {
-    // A detached Label may have acquired an atlas through getLetterTexture().
-    if (!node && !_node) _letterAtlas.reset();
-    _renderer.setNode(node);
     Component::setNode(node);
-    setUITransform(node ? static_cast<UITransform *>(node->getUIComponent(UITransform::TYPE_ID)) : nullptr);
+    // A detached CHAR label can also acquire an atlas via getLetterTexture.
+    if (!node && !_node) _letterAtlas.reset();
+}
+
+void Label::onAttach() {
+    if (!_node) return;
+    _renderer.setNode(_node);
+    setUITransform(static_cast<UITransform *>(_node->getUIComponent(UITransform::TYPE_ID)));
     markRenderDirty();
 }
 
@@ -251,6 +255,7 @@ void Label::onUITransformChanged() {
 }
 
 void Label::onDetach() {
+    _renderer.setNode(nullptr);
     UIRenderer::onDetach();
     setUITransform(nullptr);
     if (!_node) _letterAtlas.reset();

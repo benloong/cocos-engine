@@ -41,6 +41,12 @@ UITransform::UITransform(Node *node) {
     setNode(node);
 }
 
+void UITransform::setNode(Node *node) {
+    const bool wasAttached = _node != nullptr;
+    Component::setNode(node);
+    if (wasAttached && !_node) _sizeChangedCallback = nullptr;
+}
+
 void UITransform::setContentSize(const Vec2 &size) {
     if (_contentSize.equals(size)) {
         return;

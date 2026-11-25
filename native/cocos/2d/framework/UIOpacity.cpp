@@ -36,10 +36,8 @@ UIOpacity::~UIOpacity() {
     setNode(nullptr);
 }
 
-void UIOpacity::setNode(Node *node) {
-    if (_node == node) return;
+void UIOpacity::onDetach() {
     if (_node) _node->_setLocalOpacity(1.F);
-    Component::setNode(node);
 }
 
 void UIOpacity::setOpacity(float opacity) {

@@ -99,9 +99,10 @@
 
 %ignore cc::RenderEntity::useSpriteVertexOpacity;
 %ignore cc::RenderEntity::updateInheritedOpacity;
-%ignore cc::Component::onUITransformChanged;
-%ignore cc::Component::onWorldTransformDirty;
 %ignore cc::UIRenderer::getMaterial;
+%ignore cc::UIRenderer::getLifecycleHooks;
+%ignore cc::Sprite::getExecutionOrder;
+%ignore cc::Sprite::onWorldTransformDirty;
 %ignore cc::RenderEntity::getDynamicRenderDrawInfo;
 %ignore cc::RenderEntity::getDynamicRenderDrawInfos;
 %ignore cc::RenderEntity::getRenderEntityType;
@@ -252,7 +253,24 @@
 %include "2d/renderer/RenderEntity.h"
 %include "2d/renderer/UIModelProxy.h"
 %include "2d/renderer/Batcher2d.h"
-%include "core/component/Component.h"
+// Keep the legacy 2D backend surface until the public Component binding
+// switches to the managed factory. CCObject ownership is internal here.
+namespace cc {
+class Component {
+public:
+    Component();
+    Node *getNode() const;
+    virtual void setNode(Node *node);
+    bool isEnabled() const;
+    virtual void setEnabled(bool enabled);
+    virtual uint32_t getTypeId() const;
+    virtual void onAttach();
+    virtual void onDetach();
+    virtual void onEnable();
+    virtual void onDisable();
+    void onNodeDestroyed();
+};
+}
 %include "2d/framework/UIComponentType.h"
 // Keep the JS callback alive exactly as long as the native mutation hook.
 %typemap(in) const std::function<void(float, float)> & (std::function<void(float, float)> callback) {
