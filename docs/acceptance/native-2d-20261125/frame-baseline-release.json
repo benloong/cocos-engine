@@ -1,0 +1,1506 @@
+{
+  "platform": "Windows x64 / V8",
+  "hashes": {
+    "player": "ba731c252321f79ce7d1376fad2b047da870eef432ee749f1a25150ffe47032d",
+    "engineJS": "1e079781e14effac34a85b018d2d862702d11439036872228d3f560857054861",
+    "fixture": "de547c42f2b7b8e84d10edd2a01efa71dccc67e3177cf9f0267e76daa9c2df3e"
+  },
+  "inventory": {
+    "scene": "FrameBaseline",
+    "components": [],
+    "systems": [
+      "scheduler",
+      "view",
+      "dynamicAtlasManager"
+    ],
+    "timerTargets": 0,
+    "listeners": {
+      "director": {
+        "director_after_update": 2,
+        "director_before_scene_launch": 2,
+        "director_init": 1,
+        "director_after_scene_launch": 1
+      },
+      "input": {
+        "mouse-down": 1,
+        "mouse-move": 1,
+        "mouse-up": 1,
+        "mouse-wheel": 1,
+        "touch-start": 1,
+        "touch-move": 1,
+        "touch-end": 1,
+        "touch-cancel": 1,
+        "keydown": 1,
+        "key-pressing": 1,
+        "keyup": 1,
+        "devicemotion": 1
+      },
+      "pipeline": {}
+    }
+  },
+  "stageOrder": [
+    "director_begin_frame",
+    "director_before_update",
+    "startPhase",
+    "updatePhase",
+    "scheduler.update",
+    "view.update",
+    "dynamicAtlasManager.update",
+    "lateUpdatePhase",
+    "director_after_update",
+    "scheduler.postUpdate",
+    "view.postUpdate",
+    "dynamicAtlasManager.postUpdate",
+    "director_before_draw",
+    "Root.frameMove",
+    "director_after_draw",
+    "director_end_frame"
+  ],
+  "callbacks": [
+    [
+      "director.once",
+      65
+    ],
+    [
+      "promise.then",
+      65
+    ]
+  ],
+  "betweenFrameEvents": [
+    {
+      "id": 165,
+      "dispatch": [
+        "onClose"
+      ],
+      "targets": [
+        "src/cocos-js/cc.js:3886 "
+      ],
+      "counters": {
+        "v8Entries": 2,
+        "promiseReactions": 0
+      }
+    }
+  ],
+  "samples": [
+    {
+      "id": 93,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 94,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 95,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 96,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 97,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 98,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 99,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 100,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 101,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 102,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 103,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 104,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 105,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 106,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 107,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 108,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 109,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 110,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 111,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 112,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 113,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 114,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 115,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 116,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 117,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 118,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 119,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 120,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 121,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 122,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 123,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 124,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 125,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 126,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 127,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 128,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 129,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 130,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 131,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 132,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 133,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 134,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 135,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 136,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 137,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 138,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 139,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 140,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 141,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 142,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 143,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 144,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 145,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 146,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 147,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 148,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 149,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 150,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 151,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 152,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty"
+    },
+    {
+      "id": 153,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 1
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "listener-and-promise"
+    },
+    {
+      "id": 154,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty-after"
+    },
+    {
+      "id": 155,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty-after"
+    },
+    {
+      "id": 156,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty-after"
+    },
+    {
+      "id": 157,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty-after"
+    },
+    {
+      "id": 158,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty-after"
+    },
+    {
+      "id": 159,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty-after"
+    },
+    {
+      "id": 160,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty-after"
+    },
+    {
+      "id": 161,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty-after"
+    },
+    {
+      "id": 162,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty-after"
+    },
+    {
+      "id": 163,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "gapTargets": [],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 1,
+        "promiseReactions": 0
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "scenario": "empty-after"
+    }
+  ]
+}

@@ -37,6 +37,9 @@
     #include "Class.h"
     #include "ScriptEngine.h"
     #include "Utils.h"
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+        #include "FrameTrace.h"
+    #endif
     #include "base/std/container/unordered_map.h"
 
     #include <memory>
@@ -811,6 +814,9 @@ bool Object::call(const ValueArray &args, Object *thisObject, Value *rval /* = n
     }
 
     v8::Local<v8::Context> context = se::ScriptEngine::getInstance()->_getContext();
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    frameTrace::recordCall(__isolate, _obj.handle(__isolate));
+    #endif
     v8::MaybeLocal<v8::Value> result = _obj.handle(__isolate)->CallAsFunction(context, thiz, static_cast<int>(argc), pArgv);
 
     if (!result.IsEmpty()) {

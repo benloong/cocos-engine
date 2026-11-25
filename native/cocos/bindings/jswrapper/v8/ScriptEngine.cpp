@@ -39,6 +39,82 @@
 
     #include <sstream>
 
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+        #include "FrameTrace.h"
+        #include <cstdio>
+        #include <cstdlib>
+
+namespace se::frameTrace {
+namespace {
+v8::Isolate *observed = nullptr;
+unsigned frame = 0;
+unsigned entries = 0;
+unsigned reactions = 0;
+bool inFrame = false;
+
+void endInterval(const char *kind) {
+    std::printf("FRAME_TRACE %s %u %u %u\n", kind, frame, entries, reactions);
+    entries = reactions = 0;
+}
+
+void beforeCall(v8::Isolate *) { ++entries; }
+void promiseHook(v8::PromiseHookType type, v8::Local<v8::Promise>, v8::Local<v8::Value>) {
+    if (type == v8::PromiseHookType::kBefore) ++reactions;
+}
+} // namespace
+
+void install(v8::Isolate *isolate) {
+    if (!std::getenv("CC_NATIVE_FRAME_BASELINE")) return;
+    static cc::events::BeforeTick::Listener begin;
+    static cc::events::AfterTick::Listener end;
+    observed = isolate;
+    frame = entries = reactions = 0;
+    inFrame = false;
+    begin.bind([] {
+        endInterval("gap");
+        ++frame;
+        inFrame = true;
+        std::printf("FRAME_TRACE begin %u\n", frame);
+    });
+    end.bind([] {
+        endInterval("end");
+        inFrame = false;
+        std::fflush(stdout);
+    });
+    begin.enable();
+    end.enable();
+    isolate->AddBeforeCallEnteredCallback(beforeCall);
+    isolate->SetPromiseHook(promiseHook);
+    ScriptEngine::getInstance()->addBeforeCleanupHook([isolate] {
+        begin.disable();
+        end.disable();
+        isolate->RemoveBeforeCallEnteredCallback(beforeCall);
+        isolate->SetPromiseHook(nullptr);
+        observed = nullptr;
+    });
+}
+
+void recordCall(v8::Isolate *isolate, v8::Local<v8::Object> target) {
+    if (isolate != observed || !target->IsFunction()) return;
+    const auto function = target.As<v8::Function>();
+    const auto origin = function->GetScriptOrigin().ResourceName();
+    const auto name = function->GetDebugName();
+    // Never coerce a user object to string while observing the VM.
+    if (origin.IsEmpty() || name.IsEmpty() || !origin->IsString() || !name->IsString()) return;
+    const v8::String::Utf8Value file(isolate, origin);
+    const v8::String::Utf8Value label(isolate, name);
+    std::printf("FRAME_TRACE call %u %s %s:%d %s\n", frame, inFrame ? "frame" : "gap",
+                *file, function->GetScriptLineNumber() + 1, *label);
+}
+
+void recordDispatch(const char *target) {
+    if (observed != nullptr) {
+        std::printf("FRAME_TRACE dispatch %u %s %s\n", frame, inFrame ? "frame" : "gap", target);
+    }
+}
+} // namespace se::frameTrace
+    #endif
+
     #if SE_ENABLE_INSPECTOR
         #include "debugger/env.h"
         #include "debugger/inspector_agent.h"
@@ -461,7 +537,11 @@ bool ScriptEngine::init(v8::Isolate *isolate) {
         _context.Get(_isolate)->Enter();
     }
 
-    return postInit();
+    const bool initialized = postInit();
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    if (initialized) frameTrace::install(_isolate);
+    #endif
+    return initialized;
 }
 
 void ScriptEngine::cleanup() {

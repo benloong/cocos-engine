@@ -26,6 +26,9 @@
 #include "cocos/application/ApplicationManager.h"
 #include "cocos/bindings/jswrapper/HandleObject.h"
 #include "cocos/bindings/jswrapper/SeApi.h"
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    #include "cocos/bindings/jswrapper/v8/FrameTrace.h"
+#endif
 #include "cocos/bindings/manual/jsb_global_init.h"
 #include "cocos/platform/interfaces/modules/ISystemWindow.h"
 #include "cocos/platform/interfaces/modules/ISystemWindowManager.h"
@@ -402,6 +405,9 @@ void EventDispatcher::dispatchTickEvent(float /*dt*/) {
     tickArgsValArr[0].setDouble(static_cast<double>(milliSeconds));
 
     if (!tickVal.isUndefined()) {
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+        se::frameTrace::recordDispatch("gameTick");
+#endif
         tickVal.toObject()->call(tickArgsValArr, nullptr);
     }
 }
@@ -481,6 +487,9 @@ void EventDispatcher::doDispatchJsEvent(const char *jsFunctionName, const std::v
     se::Value func;
     __jsbObj->getProperty(jsFunctionName, &func);
     if (func.isObject() && func.toObject()->isFunction()) {
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+        se::frameTrace::recordDispatch(jsFunctionName);
+#endif
         func.toObject()->call(args, nullptr);
     }
 }

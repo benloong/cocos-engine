@@ -2,9 +2,9 @@
 
 日期：2026-11-16
 
-状态：设计方案，尚未实现
+状态：Windows 2D M0–M6 已签收。通用 Component 生命周期的 C++ 接管仍处于设计阶段。
 
-最近更新：2026-11-20（明确 Native 平台的最终运行边界与 2D 迁移阶段）
+最近更新：2026-11-25（依据 v4 提交 `d0a2554f5c` 重新核对生命周期调用链）
 
 适用范围：Native 平台运行时；Web 与编辑器保留现有 TS 生命周期实现。
 
@@ -45,7 +45,20 @@ Native 运行时由 C++ 统一管理所有组件的生命周期。Node 持有统
 
 `onNodeDestroyed()` 当前先清空 Node 再 onDetach，也不能替代需要访问 Node 的组件 onDestroy。
 
-已有 [M6 评估](native-2d-m6-component-eval.md) 是此前保持 JS 生命周期方案的背景记录。本文针对独立生命周期重构提出新目标，不表示 M6 原有实现已经完成切换，也不沿用原文工期估计。
+### 2.1 2D 签收后的可行性判断
+
+**可行。** C++ 已能持有节点树、执行 2D 渲染并响应启停。完整接管还要迁移决定“哪个组件在何时收到哪次回调”的代码，涉及 Node、NodeActivator、ComponentScheduler、Director 和 CCObject。Windows Debug、Release 的 M0–M6 签收可用作渲染回归基线。各配置已跑过 1000 次场景切换和 20 项生命周期检查，14 个稳态窗口的组件直接 JSB 调用均为零。新方案的性能收益要在组件频繁增删、层级启停和大量脚本更新时另行测量。[Windows 签收范围](native-2d-m6-gate.md#windows-overall)
+
+| 调用路径 | 已核对的实现与迁移判据 |
+| --- | --- |
+| 创建、挂载与查询 | Native 平台的 `node.addComponent` 仍在 JS 构造组件、写入 `_components`、发出 `COMPONENT_ADDED`，再视层级状态激活。Sprite 壳到 `onLoad` 才创建 `n2d.Sprite`。新工厂应在首次激活前建立稳定身份，由 C++ Node 强引用组件。失活节点上的查询、事件参数、Prefab 还原引用和激活后的查询须得到同一个对象。[Node JSB](../cocos/scene-graph/node.jsb.ts) · [Sprite JSB](../cocos/2d/components/sprite.jsb.ts) |
+| 激活与重入 | C++ 当前按 Node 是否存在和自身 enabled 决定启用。TS 的树激活先收集任务，再分批调用 `__preload → onLoad → onEnable`，回调中停用子树会取消尚未执行的任务。移植时用“活动节点上的禁用组件仍完成加载”和“onLoad 停用父节点”两种用例区分加载与启用。[C++ Component](../native/cocos/core/component/Component.cpp) · [TS NodeActivator](../cocos/scene-graph/node-activator.ts) |
+| 帧更新、排序与定时器 | TS 区分一次性和重复回调，按执行顺序分组，维护帧内新启用组件的待登记队列。update 中新增的组件可在 lateUpdate 阶段结束后收到 start，首次 update 在后续帧。C++ 调度器应保留这些边界和用户系统 update 的插入位置，只为实际提供对应回调的组件登记队列。通用脚本定时器随组件启停暂停、恢复，销毁时取消。[TS 调度器](../cocos/scene-graph/component-scheduler.ts) · [Director](../cocos/game/director.ts) |
+| 销毁时点与所有权 | TS 对活动且已启用的组件发起销毁时立即停用，在 AFTER_UPDATE 后、系统 postUpdate 前提交延迟销毁。只有完成加载阶段的组件才分发 onDestroy，回调时仍可访问 Node。C++ CCObject 已有延迟队列，正常绘制路径在 Root::frameMove 入口才清理。应为组件保留原提交点，每个逻辑对象只入队一次，并覆盖父节点递归销毁和 onDestroy 中再次请求销毁。[TS Component](../cocos/scene-graph/component.ts) · [CCObject](../native/cocos/core/data/Object.cpp) · [Root](../native/cocos/core/Root.cpp) |
+
+**两项需要先验证的兼容性。** 第一，现有 Component 的 `setEnabled` 不是虚函数，Mask 和 RenderRoot2D 的同名方法还负责内部绘制与根登记。统一调度若直接用基类指针调用它，会遗漏派生类的操作。应把这些副作用接到有效启停的回调，并保留 RenderRoot2D 在 batcher 就绪后的补登记行为。第二，RichText 段池对脚本提供借用对象，段被释放时已有绑定失效处理。新的 Node 强引用和脚本保活都要区分公开挂载组件与内部绘制对象，避免重复调度、提前释放或池对象泄漏。[RenderRoot2D](../native/cocos/2d/framework/RenderRoot2D.cpp) · [Mask](../native/cocos/2d/components/Mask.cpp) · [现有所有权验收](native-2d-m6.4-ownership.md)
+
+**首个验收场景。** 在失活节点上挂载一个直接绑定的 Sprite 和一个用户脚本，还原同一个 Prefab 的字段与资源引用，再激活、更新、停用、销毁并触发 GC。逐项对照 TS 的回调顺序、次数、执行帧和对象身份。C++ 直接执行 Sprite 逻辑，ScriptComponent 只为脚本已实现的回调跨入 JS。随后覆盖重入、同序组件、父子节点销毁和场景切换。通过后再迁移后续组件和场景驱动。[TS 生命周期用例](../tests/core/test-component-scheduler.js) · [实施阶段](#11-分阶段实施计划)
 
 ## 3. 架构与职责
 
@@ -423,7 +436,7 @@ Native 类型清单必须显式维护，并用于工厂、声明和构建诊断�
 
 每个目标组件直接继承 C++ Component，并登记工厂、回调能力与类型元数据。TS 薄壳复用绑定构造器并补齐原型、幂等 `_ctor` 和序列化元数据。移除旧包装类的 `_native` 或 `_nativeRoot`、TS 生命周期转发及旁路挂载。资源恢复在 onLoad 前完成，依赖 JS 的资源操作经明确的服务入口执行。`getUIComponent(typeId)` 由统一组件查询或其维护的索引提供。
 
-首期 Sprite 依赖尚未直接迁移的 UITransform，应经统一查询及过渡适配取得其原生数据。P0 同时审计 `Mask.h` 内嵌的 Sprite 和 `RichText.cpp` 内部池化的 Label/Sprite。内部渲染对象由所属组件管理，需随 Component 所有权迁移调整存储方式。只有作为真实 Node 组件挂载的对象才进入统一组件数组和调度，避免内部渲染对象因复用组件实现重复登记。
+首期 Sprite 依赖尚未直接迁移的 UITransform，应经统一查询及过渡适配取得其原生数据。P0 同时审计 Mask 内嵌的 Graphics、Mask 按类型从节点查询的模板 Sprite，以及 RichText 池化的 Label/Sprite。内部渲染对象由所属组件管理，需随 Component 所有权迁移调整存储方式。只有作为真实 Node 组件挂载的对象才进入统一组件数组和调度，避免内部渲染对象因复用组件实现重复登记。
 
 ### 10.2 通过 ScriptComponent 接入
 
@@ -468,6 +481,8 @@ Web 侧 `Canvas extends RenderRoot2D`。Native 侧沿用同节点组合约定，
 | 定时器与旧调用点 | 由公共 Component 薄壳和 Native 阶段入口适配现有 JS Scheduler 的 pause/resume/unschedule。审计 `getWritableComponents()`、`_components`、`getUIComponent()`、`_uiComponents` 及生命周期标志的调用方，按统一数组或过渡索引迁移 |
 
 ## 11. 分阶段实施计划
+
+P0–P7 验收组件生命周期。Director 的原生帧驱动、输入与事件派发、系统更新和渲染提交按[原生平台整帧执行迁移计划](native-frame-runtime-plan.md)继续推进。该计划以无用户回调的稳态帧进入 JS 为零作为最终验收条件。
 
 阶段按依赖推进，不给出未经验证的周数承诺。每阶段独立可审查；运行模式在启动时选择，不能在活动场景内切换。开关名 `NATIVE_COMPONENT_LIFECYCLE` 为建议名称。
 
