@@ -1,0 +1,51 @@
+'use strict';
+const assert = require('node:assert/strict');
+
+// Relative frame numbers start when the mixed prefab enters the running scene.
+// Order inside each phase is significant, including additions during update.
+const expected = [
+    [1, 'before-update', 'sprite.__preload script.__preload script.onLoad sprite.onLoad script.onEnable nested.onLoad nested.onEnable sprite.onEnable'],
+    [1, 'startPhase', 'script.start'],
+    [1, 'updatePhase', 'script.update component-added added.onLoad added.onEnable script.onDisable'],
+    [1, 'lateUpdatePhase', 'added.start'],
+    [2, 'before-update', 'script.onEnable'],
+    [2, 'updatePhase', 'added.replacedUpdate script.update'],
+    [2, 'lateUpdatePhase', 'added.lateUpdate script.lateUpdate'],
+    [3, 'before-update', 'added.onDisable'],
+    [3, 'updatePhase', 'script.update'],
+    [3, 'lateUpdatePhase', 'script.lateUpdate'],
+    [3, 'deferred-destroy', 'added.onDestroy component-removed'],
+    [4, 'before-update', 'sprite.onDisable script.onDisable nested.onDisable'],
+    [4, 'deferred-destroy', 'nested.onDestroy sprite.onDestroy script.onDestroy'],
+];
+
+module.exports = function verifyLifecycle(log) {
+    const entries = Array.from(log.matchAll(/COMPONENT_TRACE (\{.*\})/g), match => JSON.parse(match[1]));
+    const checks = entries.filter(entry => entry.kind === 'check');
+    assert.deepEqual(checks.map(e => e.name), [
+        'bound-sprite-prototype', 'derived-native-roundtrip', 'inactive-clone', 'clone-identities', 'attached-across-gc',
+        'reference-ready-at-onLoad', 'destroy-accepted', 'pending-destroy', 'component-removed', 'node-destroyed',
+    ]);
+    for (const check of checks) assert.equal(check.passed, true, check.name);
+    const callbacks = entries.filter(entry => entry.kind === 'callback');
+    const callsAndEvents = entries.filter(e => e.kind === 'callback' || e.kind === 'node-event');
+    assert.deepEqual(callsAndEvents.map(e => [e.frame, e.phase, e.event || e.id + '.' + e.hook]),
+        expected.flatMap(([frame, phase, hooks]) => hooks.split(' ').map(hook => [frame, phase, hook])));
+    for (const entry of callbacks) {
+        assert.equal(entry.node, entry.id === 'nested' ? 'Child' : 'Mixed');
+        assert.equal(entry.valid, true);
+        assert.equal(entry.strictValid, !(entry.id === 'added' && entry.frame === 3));
+        assert.equal(entry.enabled, !(entry.frame === 1 && entry.hook === 'onDisable'));
+        assert.equal(entry.enabledInHierarchy, entry.enabled && entry.frame !== 4);
+        // IsOnLoadCalled and IsStartCalled are written after the callback returns.
+        assert.equal(Boolean(entry.flags & (1 << 14)), !['__preload', 'onLoad'].includes(entry.hook));
+        if (entry.hook === 'start') assert.equal(entry.flags & (1 << 16), 0);
+        if (['update', 'replacedUpdate', 'lateUpdate'].includes(entry.hook)) assert.ok(entry.flags & (1 << 16));
+    }
+    assert.deepEqual(entries.filter(e => e.kind === 'node-event').map(e => [e.frame, e.phase, e.event, e.type, e.inArray]), [
+        [1, 'updatePhase', 'component-added', 'LifecycleAdded', true],
+        [3, 'deferred-destroy', 'component-removed', 'LifecycleAdded', false],
+    ]);
+    assert.deepEqual(entries.filter(e => e.kind === 'end'), [{ frame: 5, phase: 'before-draw', kind: 'end' }]);
+    return { entries };
+};

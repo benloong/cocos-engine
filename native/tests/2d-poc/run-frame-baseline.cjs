@@ -1,4 +1,4 @@
-// Usage: node run-frame-baseline.cjs <instrumented-player.exe> <exported-data> <output.json>
+// Usage: node run-frame-baseline.cjs <instrumented-player.exe> <exported-data> <output.json> [--component-lifecycle]
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -58,8 +58,11 @@ function summarize(log) {
 }
 
 async function main() {
-    const [player, data, output] = process.argv.slice(2).map(p => path.resolve(p));
+    const [player, data, output] = process.argv.slice(2, 5).map(p => path.resolve(p));
     assert.ok(player && data && output, 'expected player, exported data and output path');
+    const scenario = process.argv.slice(5);
+    const lifecycle = scenario[0] === '--component-lifecycle';
+    assert.ok(!scenario.length || (lifecycle && scenario.length === 1), 'unexpected fixture option');
     const build = path.join(__dirname, 'build');
     fs.mkdirSync(build, { recursive: true });
     const run = fs.mkdtempSync(path.join(build, 'frame-baseline-'));
@@ -76,12 +79,13 @@ async function main() {
     const hook = 'return application.init(cc);';
     const original = fs.readFileSync(entry, 'utf8');
     assert.equal(original.split(hook).length, 2, 'expected one application.init hook');
-    const fixture = path.join(__dirname, 'frame-baseline-fixture.js');
+    const fixture = path.join(__dirname, lifecycle ? 'component-lifecycle-fixture.js' : 'frame-baseline-fixture.js');
+    const install = lifecycle ? 'installComponentLifecycle' : 'installFrameBaseline';
     const writable = path.join(run, 'writable');
     fs.mkdirSync(writable);
     fs.writeFileSync(entry, original.replace(hook, () =>
         fs.readFileSync(fixture, 'utf8') + '\njsb.fileUtils.setWritablePath(' +
-        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\ninstallFrameBaseline(cc);\n' + hook));
+        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\n' + install + '(cc);\n' + hook));
     const logfile = path.join(run, 'player.log');
     const fd = fs.openSync(logfile, 'w');
     console.log('Raw trace:', logfile);
@@ -104,9 +108,10 @@ async function main() {
         fs.closeSync(fd);
     }
     assert.equal(code, 0, 'player did not exit normally, see ' + logfile);
-    const report = summarize(fs.readFileSync(logfile, 'utf8'));
+    const log = fs.readFileSync(logfile, 'utf8');
+    const report = lifecycle ? require('./verify-component-lifecycle.cjs')(log) : summarize(log);
     const hashes = { player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), fixture: hash(fixture) };
     fs.writeFileSync(output, JSON.stringify({ platform: 'Windows x64 / V8', hashes, ...report }, null, 2) + '\n');
-    console.log('Verified', report.samples.length, 'frames:', output);
+    console.log('Verified', lifecycle ? 'component lifecycle' : report.samples.length + ' frames', output);
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

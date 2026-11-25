@@ -499,6 +499,26 @@ P0–P7 验收组件生命周期。Director 的原生帧驱动、输入与事件
 
 ### P0：基线和最小验证
 
+2026-11-25，已在整帧基线提交 `5a54544726` 的 Windows x64/V8 播放器上运行首个混合 Prefab 场景。Debug 与 Release 的 29 次组件回调、2 次节点事件、10 项检查和结束标记逐条相同。记录包含相对帧号、调度阶段、节点与组件标识、回调入口的 flags、启用状态和两种有效性检查。[Debug 记录](acceptance/native-2d-20261125/component-lifecycle-debug.json) · [Release 记录](acceptance/native-2d-20261125/component-lifecycle-release.json)
+
+| 操作 | Windows 旧路径实测语义 |
+| --- | --- |
+| 复制失活 Prefab | 脚本的装饰器字段指向副本上的 Sprite。放下测试端对组件的强引用并调用 V8 GC 后，按类型查询仍返回同一对实例。脚本 onLoad 读取到该 Sprite 时，Sprite 自身的 onLoad 尚未执行。 |
+| 在 onEnable 中激活子节点 | 子脚本的 onLoad、onEnable 同步完成后，父节点上排在后面的 Sprite 才执行 onEnable。 |
+| 在 update 中新增脚本并禁用自身 | COMPONENT_ADDED 发生在新脚本可查询之后、onLoad 之前。新脚本在同帧 lateUpdatePhase 末尾收到 start，下一帧首次 update。原脚本跳过当帧 lateUpdate，再启用时只执行一次 onEnable。 |
+| 替换已登记脚本的 update | 下一次调度命中新方法。ScriptComponent 的桥接需要保留这一行为。 |
+| 分别销毁组件和节点 | 显式销毁组件会立即 onDisable，普通有效性仍为真，严格有效性为假。AFTER_UPDATE 后先 onDestroy，再移出数组并通知 COMPONENT_REMOVED。销毁整棵节点树时，子脚本先于父组件 onDestroy。 |
+
+JSB 能力检查对真实 `n2d.Sprite.prototype` 临时插入适配原型，验证同一接收者仍可调用继承的 Native 方法，并在检查结束后恢复原型。另将 JS 派生的 `cc.Material` 写入 Native Sprite 材质槽，再经 C++ 读回同一个 JS 派生实例。这两项为后续绑定设计提供依据。P2 仍须对实际 ScriptComponent 的关联与解绑、Sprite 的公开原型及脚本继承拒绝路径分别验收。
+
+复跑使用[整帧基线中的 Windows 播放器与导出工程](native-frame-baseline.md#复跑)。在原 PowerShell 循环中使用下列命令生成组件报告。
+
+```powershell
+node "$probe/run-frame-baseline.cjs" "$build/native-2d-m6-gpu.exe" "$export/data" "$build/component-lifecycle.json" --component-lifecycle
+```
+
+本次覆盖 Prefab 实例化和引用重映射。磁盘反序列化、直接与批量调用时的异常差异、跨后端覆盖和资源泄漏测量仍待验证。夹具在旧 Sprite 壳和 TS 调度器记录回调；切换执行器时，需要从 C++ 对应阶段输出相同的观测字段，再按基线顺序对照。[场景夹具](../native/tests/2d-poc/component-lifecycle-fixture.js) · [回归断言](../native/tests/2d-poc/verify-component-lifecycle.cjs)
+
 - 复用 `tests/core/test-component-scheduler.js`、`test-component.js` 和 requireComponent 测试，形成可在 JS/Native 两端运行的场景描述与回调日志。
 - 日志至少包含帧号、阶段、稳定组件 ID、节点 ID、回调、关键 flags、启用/有效状态与事件。
 - 覆盖直接调用和批量调用的异常差异、自禁用、嵌套激活、动态方法替换及混合销毁顺序。
