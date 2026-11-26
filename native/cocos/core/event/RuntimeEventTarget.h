@@ -18,8 +18,22 @@ struct NodeEvent;
 // The payload belongs to the caller and is valid only during synchronous dispatch.
 class RuntimeEventTarget final {
 public:
+    // A native value with an optional, lazily resolved script API view. The
+    // emitter owns its scope; copies of Event only borrow this pointer.
+    struct Vec2View {
+        CCObject *owner;
+        uint32_t slot;
+        double x;
+        double y;
+        mutable void *scriptValue{nullptr};
+        mutable void (*releaseScriptValue)(void *){nullptr};
+        Vec2View(CCObject *source, uint32_t index, double xx, double yy) : owner(source), slot(index), x(xx), y(yy) {}
+        ~Vec2View() { if (releaseScriptValue) releaseScriptValue(scriptValue); }
+        Vec2View(const Vec2View &) = delete;
+        Vec2View &operator=(const Vec2View &) = delete;
+    };
     struct Event {
-        using Argument = std::variant<std::monostate, std::nullptr_t, bool, double, CCObject *, std::string>;
+        using Argument = std::variant<std::monostate, std::nullptr_t, bool, double, CCObject *, std::string, const Vec2View *>;
         CCObject *object{nullptr};
         const void *scriptArguments{nullptr};
         NodeEvent *nodeEvent{nullptr};

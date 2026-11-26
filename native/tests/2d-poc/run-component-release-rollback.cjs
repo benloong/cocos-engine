@@ -108,6 +108,14 @@ function main() {
         const runs = native ? 2 : 1;
         const { native: observed, ...ui } = records(log, 'COMPONENT_UI', runs);
         assert.equal(observed, native);
+        const { direct: directSignals, counters: layoutCounters, ...layoutBehavior } = ui.layoutSignals;
+        const nativeDirector = /^CC_NATIVE_DIRECTOR:BOOL=ON\r?$/m.test(fs.readFileSync(
+            path.join(path.dirname(native ? on : off), 'CMakeCache.txt'), 'utf8'));
+        assert.equal(directSignals, nativeDirector && native, 'layout signal capability differs from build');
+        if (layoutCounters.empty !== undefined && directSignals) {
+            assert.deepEqual(layoutCounters, { empty: 0, once: 2, after: 0, invalid: 0 });
+        }
+        ui.layoutSignals = layoutBehavior;
         const measurements = { prefab: result.prefab, before: result.before, after: result.after, ui,
             renderers: records(log, 'COMPONENT_RENDERERS', runs), composite: records(log, 'COMPONENT_COMPOSITE', runs),
             cameraCanvas: records(log, 'COMPONENT_CAMERA_CANVAS', runs) };
@@ -115,7 +123,8 @@ function main() {
         else assert.deepEqual(measurements, report.measurements, 'release path changed fixture output');
         const errors = Array.from(log.matchAll(/\[ERROR\]: JS: ([^\r\n]+)/g), hit => hit[1]);
         assert.deepEqual(errors, native ? Array(2).fill('Error: intentional P5 destroy exception') : []);
-        report.launches.push({ option, vmRuns: runs, calls: result.calls, checkpoint });
+        report.launches.push({ option, vmRuns: runs, calls: result.calls, checkpoint,
+            layoutSignals: { direct: directSignals, counters: layoutCounters } });
     }
     assert.equal(treeHash(resources), stagedHash);
     fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n');

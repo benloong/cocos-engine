@@ -32,6 +32,10 @@ import { NodeEventType } from '../../scene-graph/node-event';
 import { queueUITransformParentChange, queueUITransformSiblingOrder } from './ui-transform-sibling-order.jsb';
 
 declare const n2d: any;
+declare const jsb: any;
+
+const nativeLayoutSignals = typeof jsb.Node._installUITransformSignals === 'function';
+if (nativeLayoutSignals) jsb.Node._installUITransformSignals();
 
 const _isHitWorld = new Vec2();
 const _isHitMat4 = new Mat4();
@@ -346,6 +350,7 @@ const PublicUITransform = registerUIComponent('UITransform', UITransform, (insta
         _anchorPoint: { configurable: true, get: () => anchor, set: (v) => { if (v) instance.setAnchorPointXY(v.x, v.y); } },
         _priority: { configurable: true, get: () => instance.getPriority(), set: (v) => instance.setPriority(v) },
     });
+    if (nativeLayoutSignals) jsb.Node._installUITransformSignals(instance, anchor);
 });
 if (directUIComponents) {
     PublicUITransform.EventType = NodeEventType;

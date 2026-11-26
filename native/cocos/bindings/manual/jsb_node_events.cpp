@@ -7,6 +7,8 @@
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
 #include <map>
 #include "bindings/auto/jsb_scene_auto.h"
+#include "bindings/auto/jsb_2d_auto.h"
+#include "2d/framework/UITransform.h"
 #include "bindings/manual/jsb_conversions.h"
 #include "bindings/jswrapper/v8/Utils.h"
 #include "core/scene-graph/Node.h"
@@ -37,6 +39,53 @@ v8::Local<v8::Object> callbackMap(se::Object *owner, bool create) {
     if (!owner->_getJSObject()->SetPrivate(context, key, map).FromMaybe(false)) return {};
     return map;
 }
+
+v8::Local<v8::Object> valueViews(se::Object *owner, bool create) {
+    auto *isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
+    const auto key = v8::Private::ForApi(isolate, v8::String::NewFromUtf8Literal(isolate, "cc.native-value-views"));
+    v8::Local<v8::Value> value;
+    if (owner->_getJSObject()->GetPrivate(context, key).ToLocal(&value) && value->IsObject()) return value.As<v8::Object>();
+    if (!create) return {};
+    auto table = v8::Object::New(isolate);
+    if (!table->SetPrototype(context, v8::Null(isolate)).FromMaybe(false)
+        || !owner->_getJSObject()->SetPrivate(context, key, table).FromMaybe(false)) return {};
+    return table;
+}
+
+bool resolveValueView(const cc::RuntimeEventTarget::Vec2View *view, se::Value &result) {
+    if (!view) { result.setNull(); return true; }
+    if (!view->scriptValue) {
+        se::Value value;
+        if (se::NativePtrToObjectMap::isValid()) {
+            if (auto *wrapper = se::NativePtrToObjectMap::findFirst(view->owner)) {
+                const auto table = valueViews(wrapper, false);
+                v8::Local<v8::Value> cached;
+                auto *isolate = v8::Isolate::GetCurrent();
+                if (!table.IsEmpty() && table->Get(isolate->GetCurrentContext(), view->slot).ToLocal(&cached) && cached->IsObject()) {
+                    se::internal::jsToSeValue(isolate, cached, &value);
+                }
+            }
+        }
+        if (!value.isObject() && !nativevalue_to_se(cc::Vec2(static_cast<float>(view->x), static_cast<float>(view->y)), value)) return false;
+        // One conversion for the entire native emission, including reentry/GC
+        // and destruction between listeners. The emitter releases this root.
+        view->scriptValue = new se::Value(value.toObject(), true);
+        view->releaseScriptValue = [](void *data) { delete static_cast<se::Value *>(data); };
+    }
+    result = *static_cast<se::Value *>(view->scriptValue);
+    return true;
+}
+
+bool installUITransformSignals(se::State &s) {
+    if (s.args().empty()) { cc::UITransform::setNativeLayoutSignals(true); return true; }
+    if (s.args().size() != 2 || !s.args()[0].isObject() || !s.args()[1].isObject()
+        || s.args()[0].toObject()->_getClass() != __jsb_cc_UITransform_class) return false;
+    const auto table = valueViews(s.args()[0].toObject(), true);
+    return !table.IsEmpty() && table->Set(v8::Isolate::GetCurrent()->GetCurrentContext(), 0,
+        s.args()[1].toObject()->_getJSObject()).FromMaybe(false);
+}
+SE_BIND_FUNC(installUITransformSignals)
 
 struct ScriptDispatch {
     se::Value event;
@@ -160,6 +209,7 @@ public:
                 std::visit([&](const auto &value) {
                     using T = std::decay_t<decltype(value)>;
                     if constexpr (std::is_same_v<T, std::nullptr_t>) args[i].setNull();
+                    else if constexpr (std::is_same_v<T, const cc::RuntimeEventTarget::Vec2View *>) converted = resolveValueView(value, args[i]);
                     else if constexpr (!std::is_same_v<T, std::monostate>) converted = nativevalue_to_se(value, args[i]);
                 }, payload.arguments[i]);
                 if (!converted) return false;
@@ -273,6 +323,7 @@ bool register_node_events(se::Object *nodeClass) {
         eventPrototype.setUndefined();
     });
     return nodeClass->defineFunction("_installEventPrototype", _SE(installEventPrototype))
+        && nodeClass->defineFunction("_installUITransformSignals", _SE(installUITransformSignals))
         && nodeClass->defineFunction("_onEvent", _SE(onNodeEvent))
         && nodeClass->defineFunction("_offEvent", _SE(offNodeEvent))
         && nodeClass->defineFunction("_hasEvent", _SE(hasNodeEvent))

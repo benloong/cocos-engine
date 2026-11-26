@@ -316,6 +316,7 @@ public:
 }
 %ignore cc::UITransform::Change;
 %ignore cc::UITransform::setChangeListener;
+%ignore cc::UITransform::setNativeLayoutSignals;
 %ignore cc::UITransform::SiblingOrderBridge;
 %ignore cc::UITransform::SiblingOrderOwnership;
 %ignore cc::UITransform::installSiblingOrder;

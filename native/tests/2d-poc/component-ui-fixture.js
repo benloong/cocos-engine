@@ -148,9 +148,76 @@ async function verifyUIComponents(cc, sprite, target, native, nextFrame, check) 
         check(typeof n2d.UITransform.installSiblingOrder === 'undefined' && typeof n2d.UITransform.applySiblingOrder === 'undefined'
             && typeof jsb.Node.prototype.sortChildren === 'undefined', 'runtime sorting internals exported publicly');
     }
+    const layoutSignals = verifyUILayoutSignals(cc, node, native, check);
     clone.destroy();
     destination.destroy();
     prefab.data.destroy();
     console.log('COMPONENT_UI ' + JSON.stringify({ full, faded, native,
-        sorting: { stable: true, indicesAndViews: true, events: true, reentrant: true, exception: true, pendingGC: true, drainedGC: true } }));
+        sorting: { stable: true, indicesAndViews: true, events: true, reentrant: true, exception: true, pendingGC: true, drainedGC: true }, layoutSignals }));
+}
+
+function verifyUILayoutSignals(cc, parent, native, check) {
+    const node = new cc.Node('Layout signal source'); parent.addChild(node);
+    const layout = node.addComponent(cc.UITransform);
+    const anchor = layout.anchorPoint, size = layout.contentSize, owner = {};
+    const trace = [];
+    function onSize(value) {
+        check(this === owner && arguments.length === 5 && value === undefined, 'size event receiver/arity/arguments');
+        check(layout.contentSize === size, 'size API view identity'); trace.push('size');
+    }
+    function onAnchor(value) {
+        check(this === owner && arguments.length === 5 && value === anchor, 'anchor event receiver/arity/identity'); trace.push('anchor');
+    }
+    node.on(cc.Node.EventType.SIZE_CHANGED, onSize, owner);
+    node.on(cc.Node.EventType.ANCHOR_CHANGED, onAnchor, owner);
+    layout.setContentSize(17, 23); layout.setAnchorPoint(0.125, 0.75);
+    layout.setContentSize(17, 23); layout.setAnchorPoint(0.125, 0.75);
+    check(trace.join() === 'size,anchor', 'layout event dedup/order: ' + trace);
+    node.targetOff(owner);
+    const counters = {};
+    if (native && typeof mutateNativeUILayout === 'function') {
+        const sample = step => {
+            beginComponentPerf(true); mutateNativeUILayout(node, step);
+            return endComponentPerf().split(',').map(Number)[5];
+        };
+        counters.empty = sample(1);
+        node.once(cc.Node.EventType.SIZE_CHANGED, onSize, owner);
+        node.once(cc.Node.EventType.ANCHOR_CHANGED, onAnchor, owner);
+        counters.once = sample(2); counters.after = sample(3);
+        const invalid = new cc.Node('invalid layout listener'); invalid._destroyImmediate();
+        const fail = () => check(false, 'invalid layout listener ran');
+        node.on(cc.Node.EventType.SIZE_CHANGED, fail, invalid);
+        node.on(cc.Node.EventType.ANCHOR_CHANGED, fail, invalid);
+        counters.invalid = sample(4); node.targetOff(invalid);
+        if (typeof jsb.Node._installUITransformSignals === 'function') {
+            check([counters.empty, counters.once, counters.after, counters.invalid].join() === '0,2,0,0', 'extra native layout bridge: ' + JSON.stringify(counters));
+        }
+    }
+    const reentrant = [];
+    node.once(cc.Node.EventType.ANCHOR_CHANGED, value => {
+        check(value === anchor, 'reentrant anchor identity'); reentrant.push('first'); layout.setAnchorPoint(0.75, 0.25);
+    });
+    node.on(cc.Node.EventType.ANCHOR_CHANGED, value => {
+        check(value === anchor && value.x === 0.75 && value.y === 0.25, 'live anchor after reentry'); reentrant.push('later');
+    });
+    layout.setAnchorPoint(0.25, 0.5);
+    check(reentrant.join() === 'first,later,later', 'anchor reentrant sequence ' + reentrant);
+    node._destroyImmediate();
+
+    const removing = new cc.Node('Layout destroyed during callback'); parent.addChild(removing);
+    let source = removing.addComponent(cc.UITransform);
+    source.setAnchorPoint(0.25, 0.75);
+    const retained = source.anchorPoint;
+    let calls = 0;
+    removing.once(cc.Node.EventType.ANCHOR_CHANGED, value => {
+        check(value === retained, 'anchor identity before destruction');
+        source._destroyImmediate(); source = null; removing.getComponents(cc.Component); jsb.garbageCollect(); ++calls;
+    });
+    removing.once(cc.Node.EventType.ANCHOR_CHANGED, value => {
+        check(value === retained && value.x === 0.5 && value.y === 0.5, 'anchor value/identity after destruction and GC'); ++calls;
+    });
+    source.setAnchorPoint(0.5, 0.5);
+    check(calls === 2, 'layout destruction callback count ' + calls);
+    removing._destroyImmediate();
+    return { direct: typeof jsb.Node._installUITransformSignals === 'function', parameters: true, dedup: true, reentrant: true, destructionGC: true, counters };
 }

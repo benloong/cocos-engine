@@ -268,6 +268,7 @@ async function main() {
             assert.equal(sessions, result.restarted ? 2 : 1, 'coverage session not rebuilt after VM restart');
             assert.equal([...log.matchAll(/^FRAME_TRACE begin 1\r?$/gm)].length, sessions);
             result.executionObserverSessions = sessions;
+            if (ui) result.layoutExecution = require('./layout-execution-coverage.cjs')(log, result);
         }
         fs.writeFileSync(output, JSON.stringify({ ...result, fixture: hash(fixture), player: hash(player),
             engineJS: hash(path.join(data, 'src/cocos-js/cc.js')) }, null, 2) + '\n');

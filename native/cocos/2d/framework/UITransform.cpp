@@ -42,6 +42,7 @@
 namespace cc {
 namespace {
 bool nativeSiblingOrder = false;
+bool nativeLayoutSignals = false;
 UITransform::SiblingOrderBridge siblingOrderBridge = nullptr;
 UITransform::SiblingOrderOwnership siblingOrderOwnership = nullptr;
 std::vector<Node *> pendingParents;
@@ -126,6 +127,18 @@ bool UITransform::applySiblingOrder() {
 }
 
 void UITransform::notify(Change change) {
+    if (nativeLayoutSignals && (change == Change::SIZE || change == Change::ANCHOR)) {
+        if (auto *processor = _node ? _node->getRuntimeEventProcessor(false) : nullptr) {
+            if (change == Change::SIZE) processor->emit("size-changed");
+            else {
+                RuntimeEventTarget::Vec2View anchor(this, 0, _anchorPoint.x, _anchorPoint.y);
+                RuntimeEventTarget::Event payload;
+                payload.arguments[0] = &anchor;
+                processor->emit("anchor-changed", payload);
+            }
+        }
+        return;
+    }
     if (nativeSiblingOrder && (change == Change::ORDER || change == Change::PARENT)) {
         if (change == Change::ORDER || (_node && !_node->getUIComponent(RenderRoot2D::TYPE_ID))) {
             queueSiblingOrder(_node ? _node->getParent() : nullptr);
@@ -134,6 +147,8 @@ void UITransform::notify(Change change) {
     }
     if (_listener) _listener(this, change);
 }
+
+void UITransform::setNativeLayoutSignals(bool enabled) { nativeLayoutSignals = enabled; }
 
 UITransform::UITransform(Node *node) {
     setNode(node);
@@ -163,12 +178,21 @@ void UITransform::setContentSize(const Vec2 &size) {
     if (_contentSize.equals(size)) {
         return;
     }
-    _contentSize.set(size);
-    emit<LayoutChanged>();
-    // Changes are published only on the main-thread mutation path, never polled.
-    const auto callback = _sizeChangedCallback;
-    if (callback) callback(size.x, size.y);
-    notify(Change::SIZE);
+    // Factory/retained instances can lose their Node owner in a synchronous
+    // layout callback. Stack-backed internal helpers remain caller-owned.
+    const bool retained = getRefCount() != 0;
+    if (retained) addRef();
+    try {
+        _contentSize.set(size);
+        emit<LayoutChanged>();
+        const auto callback = _sizeChangedCallback;
+        if (callback) callback(size.x, size.y);
+        notify(Change::SIZE);
+    } catch (...) {
+        if (retained) release();
+        throw;
+    }
+    if (retained) release();
 }
 
 void UITransform::setContentSize(float width, float height) {
@@ -179,9 +203,17 @@ void UITransform::setAnchorPoint(const Vec2 &anchor) {
     if (_anchorPoint.equals(anchor)) {
         return;
     }
-    _anchorPoint.set(anchor);
-    emit<LayoutChanged>();
-    notify(Change::ANCHOR);
+    const bool retained = getRefCount() != 0;
+    if (retained) addRef();
+    try {
+        _anchorPoint.set(anchor);
+        emit<LayoutChanged>();
+        notify(Change::ANCHOR);
+    } catch (...) {
+        if (retained) release();
+        throw;
+    }
+    if (retained) release();
 }
 
 void UITransform::setAnchorPoint(float x, float y) {

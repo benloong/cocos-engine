@@ -10,6 +10,9 @@
 #include "core/Scheduler.h"
 #include "2d/framework/UITransform.h"
 #include "2d/renderer/RenderEntity.h"
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+#include "bindings/jswrapper/v8/FrameTrace.h"
+#endif
 #include <windows.h>
 #include <psapi.h>
 #include <cstdint>
@@ -172,6 +175,23 @@ static bool readNativeRenderState(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(readNativeRenderState)
+static bool mutateNativeUILayout(se::State &s) {
+    cc::Node *node = nullptr;
+    if (s.args().size() != 2 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isNumber()) return false;
+    auto *layout = static_cast<cc::UITransform *>(node->getUIComponent(cc::UITransform::TYPE_ID));
+    if (!layout) return false;
+    const auto step = s.args()[1].toInt32();
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("layout-before");
+    #endif
+    layout->setContentSize(30.F + step, 40.F + step);
+    layout->setAnchorPoint((step % 5 + 1) / 10.F, (step % 3 + 1) / 10.F);
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("layout-after");
+    #endif
+    return true;
+}
+SE_BIND_FUNC(mutateNativeUILayout)
 static bool registerProbe(se::Object *global) {
     return global->defineFunction("beginComponentPerf", _SE(beginWindow))
         && global->defineFunction("endComponentPerf", _SE(endWindow))
@@ -183,7 +203,8 @@ static bool registerProbe(se::Object *global) {
         && global->defineFunction("probeNativeProperty", _SE(probeNativeProperty))
         && global->defineFunction("readNativeChildOrder", _SE(readNativeChildOrder))
         && global->defineFunction("setNativeUIOrder", _SE(setNativeUIOrder))
-        && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState));
+        && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState))
+        && global->defineFunction("mutateNativeUILayout", _SE(mutateNativeUILayout));
 }
 } // namespace component_perf
 static void installComponentPerfProbe() {

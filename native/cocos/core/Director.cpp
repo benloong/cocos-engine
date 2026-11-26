@@ -167,6 +167,7 @@ void Director::initialize(ComponentScheduler *components, StageCallback callback
 void Director::shutdown() {
     setEngineDriven(false);
     UITransform::shutdownSiblingOrder();
+    UITransform::setNativeLayoutSignals(false);
     _events.clear();
     _systems.clear();
     setScheduler(nullptr);

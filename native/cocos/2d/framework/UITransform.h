@@ -51,6 +51,7 @@ public:
     enum class Change { SIZE, ANCHOR, ORDER, PARENT };
     using ChangeListener = void (*)(UITransform *, Change);
     static void setChangeListener(ChangeListener listener) { _listener = listener; }
+    static void setNativeLayoutSignals(bool enabled);
     // Native owns the queue and permutation. The optional bridge publishes the
     // existing script child-array/input view only when a permutation changes.
     using SiblingOrderBridge = bool (*)(Node *);

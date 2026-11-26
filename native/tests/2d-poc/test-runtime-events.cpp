@@ -62,6 +62,45 @@ void on(cc::RuntimeEventTarget &events, const char *name, uint64_t id, std::func
 }
 int main() {
     {
+        cc::UITransform::setNativeLayoutSignals(true);
+        auto *node = new cc::Node("native layout signals"); node->addRef();
+        auto *layout = cc::Component::create<cc::UITransform>();
+        require(node->attachComponent(layout), "attach layout signals source");
+        layout->release(); // The Node now holds the only reference.
+        std::string trace;
+        auto *size = new Listener([&] { trace += 's'; return true; });
+        size->addRef(); size->callback = 1;
+        node->getRuntimeEventProcessor()->listeners(false).on("size-changed", size); size->release();
+        struct AnchorListener final : cc::RuntimeEventTarget::Listener {
+            cc::UITransform *layout;
+            std::string *trace;
+            bool destroy{false};
+            bool invoke(const cc::RuntimeEventTarget::Event &event) override {
+                auto *view = std::get<const cc::RuntimeEventTarget::Vec2View *>(event.arguments[0]);
+                require(view && view->owner == layout && view->slot == 0 && view->x == 0.25 && view->y == 0.75, "native anchor payload");
+                *trace += destroy ? 'a' : 'b';
+                if (destroy) {
+                    layout->destroyImmediate();
+                    require(layout->getAnchorPoint().x == 0.25F, "layout died during its native setter");
+                } else {
+                    require(layout->getNode() == nullptr, "second listener missed source teardown");
+                }
+                return true;
+            }
+        };
+        for (bool destroy : {true, false}) {
+            auto *listener = new AnchorListener(); listener->layout = layout; listener->trace = &trace; listener->destroy = destroy;
+            listener->addRef(); listener->callback = destroy ? 2 : 3;
+            node->getRuntimeEventProcessor()->listeners(false).on("anchor-changed", listener); listener->release();
+        }
+        layout->setContentSize(31, 47);
+        layout->setAnchorPoint(0.25F, 0.75F);
+        require(trace == "sab" && node->getComponents().empty(), "native layout signal order and source pin");
+        node->release();
+        require(Listener::alive == 0, "native layout listener ownership");
+        cc::UITransform::setNativeLayoutSignals(false);
+    }
+    {
         auto *host = new cc::Node("native UIRenderer base"); host->addRef(); host->setActiveInHierarchy(true);
         auto *renderer = cc::Component::create<cc::UIRenderer>();
         cc::NodeActivator activator({[](cc::Component *, bool) { return true; }, [](cc::Node *, bool) { return true; }});

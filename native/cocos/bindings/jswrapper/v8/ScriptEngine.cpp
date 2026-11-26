@@ -125,6 +125,10 @@ void recordDispatch(const char *target) {
         std::printf("FRAME_TRACE dispatch %u %s %s\n", frame, inFrame ? "frame" : "gap", target);
     }
 }
+
+void executionCheckpoint(const char *kind) {
+    if (coverage) coverage->sample(kind, frame);
+}
 } // namespace se::frameTrace
     #endif
 
