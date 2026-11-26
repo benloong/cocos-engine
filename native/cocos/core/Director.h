@@ -66,6 +66,7 @@ public:
     void setScheduler(core::Scheduler *scheduler);
     void enableNativeSystems() { _nativeSystems = true; }
     void enableNativeUIQueue() { _nativeUIQueue = true; }
+    void setFrameMaintenance(bool (*callback)(double)) { _frameMaintenance = callback; }
     bool isEngineDriven() const { return _engineDriven; }
     void setEngineDriven(bool driven);
     bool adoptFrameDriver(uint64_t handle);
@@ -103,6 +104,7 @@ private:
     std::vector<PersistentNode> _persistent;
     ComponentScheduler *_components{nullptr};
     StageCallback _stageCallback{nullptr};
+    bool (*_frameMaintenance)(double){nullptr};
     PurgeCallback _purgeCallback{nullptr};
     uint64_t _totalFrames{0};
     bool _paused{false};

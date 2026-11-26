@@ -5,6 +5,9 @@ import { Director, director } from './director';
 import { input } from '../input';
 import { uiRendererManager } from '../2d/framework/ui-renderer-manager';
 import { scalableContainerManager } from '../core/memop/scalable-container';
+import { Pool } from '../core/memop/pool';
+import { RecyclePool } from '../core/memop/recycle-pool';
+import { CachedArray } from '../core/memop/cached-array';
 import { cclegacy } from '../core/global-exports';
 import { isCCObject, isValid } from '../core/data/object';
 import { releaseManager } from '../asset/asset-manager/release-manager';
@@ -23,6 +26,31 @@ declare const jsb: any;
 
 if (typeof jsb.Director?._installFrameStages === 'function') {
     const native = jsb.Director.getInstance();
+    if (typeof jsb.Director._installFrameMaintenance === 'function') {
+        const manager = scalableContainerManager as any;
+        const elapsed = manager._lastShrinkPassed;
+        const interval = manager.shrinkTimeSpan;
+        manager.update = (dt: number): void => callNative(() => jsb.Director._frameMaintenance(0, dt));
+        manager.tryShrink = (): void => callNative(() => jsb.Director._frameMaintenance(1));
+        jsb.Director._installFrameMaintenance(manager, manager.update, manager.tryShrink,
+            Pool.prototype.tryShrink, RecyclePool.prototype.tryShrink, CachedArray.prototype.tryShrink,
+            (receiver, method, argument, hasArgument: boolean, failed: boolean): boolean => invoke(() => {
+                if (failed) throw method;
+                Reflect.apply(method, receiver, hasArgument ? [argument] : []);
+            }), elapsed, interval);
+        Object.defineProperties(manager, {
+            _lastShrinkPassed: {
+                configurable: true, enumerable: true,
+                get: () => jsb.Director._frameMaintenance(2),
+                set: (value: number) => jsb.Director._frameMaintenance(3, value),
+            },
+            shrinkTimeSpan: {
+                configurable: true, enumerable: true,
+                get: () => jsb.Director._frameMaintenance(4),
+                set: (value: number) => jsb.Director._frameMaintenance(5, value),
+            },
+        });
+    }
     if (typeof jsb.Director._installNativeUIQueue === 'function') {
         const dispatch = (operation: number, renderer: unknown): void => {
             if (!jsb.Director._uiRendererQueue(operation, renderer)) throw new TypeError('Native UI queues require a native UIRenderer');

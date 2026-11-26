@@ -12,6 +12,7 @@
 #include "core/SystemScheduler.h"
 #include "core/Scheduler.h"
 #include "core/Director.h"
+#include "core/FrameMaintenance.h"
 #include "core/component/NodeActivator.h"
 #include "2d/framework/UITransform.h"
 #include "2d/framework/RenderRoot2D.h"
@@ -34,6 +35,7 @@ struct Listener final : cc::RuntimeEventTarget::Listener {
 int Listener::alive{0};
 std::function<bool(cc::Node *)> sortBridge;
 int sortOwnership{0};
+std::function<bool()> maintenanceShrink;
 struct TestSystem final : cc::core::System {
     explicit TestSystem(std::function<bool(Phase, double)> callback) : callback(std::move(callback)) { ++alive; }
     ~TestSystem() override { --alive; }
@@ -61,6 +63,25 @@ void on(cc::RuntimeEventTarget &events, const char *name, uint64_t id, std::func
 }
 }
 int main() {
+    {
+        cc::FrameMaintenance maintenance;
+        int calls = 0;
+        maintenanceShrink = [&] { ++calls; return true; };
+        maintenance.initialize(0, 5, [] { return maintenanceShrink(); });
+        require(maintenance.update(5) && calls == 0, "maintenance uses strict interval boundary");
+        require(maintenance.update(0.25) && calls == 1 && maintenance.getElapsed() == 0.25, "maintenance carries remainder");
+        require(maintenance.update(20) && calls == 2 && maintenance.getElapsed() == 15.25, "maintenance performs one pass per tick");
+        maintenance.setInterval(0.5);
+        require(maintenance.update(0) && calls == 3 && maintenance.getElapsed() == 14.75, "maintenance honors interval changes");
+        maintenanceShrink = [] { return false; };
+        require(!maintenance.update(0.25) && maintenance.getElapsed() == 15, "failed shrink does not subtract interval");
+        maintenance.setElapsed(1);
+        maintenanceShrink = [&] { maintenance.setInterval(2); maintenance.setElapsed(7); return true; };
+        require(maintenance.update(0) && maintenance.getElapsed() == 5, "maintenance applies post-callback clock changes");
+        maintenanceShrink = {};
+        maintenance.reset();
+        require(maintenance.getElapsed() == 0 && maintenance.getInterval() == 5, "maintenance resets before VM restart");
+    }
     {
         cc::UITransform::setNativeLayoutSignals(true);
         auto *node = new cc::Node("native layout signals"); node->addRef();

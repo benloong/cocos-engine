@@ -9,6 +9,7 @@
 #include "core/Director.h"
 #include "core/Scheduler.h"
 #include "2d/framework/UITransform.h"
+#include "bindings/manual/jsb_frame_maintenance.h"
 #include "2d/renderer/RenderEntity.h"
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
 #include "bindings/jswrapper/v8/FrameTrace.h"
@@ -192,6 +193,19 @@ static bool mutateNativeUILayout(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(mutateNativeUILayout)
+static bool runNativeFrameMaintenance(se::State &s) {
+    if (s.args().size() != 1 || !s.args()[0].isNumber()) return false;
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("maintenance-before");
+    #endif
+    const bool ok = update_frame_maintenance(s.args()[0].toDouble());
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("maintenance-after");
+    #endif
+    s.rval().setBoolean(ok);
+    return true;
+}
+SE_BIND_FUNC(runNativeFrameMaintenance)
 static bool registerProbe(se::Object *global) {
     return global->defineFunction("beginComponentPerf", _SE(beginWindow))
         && global->defineFunction("endComponentPerf", _SE(endWindow))
@@ -204,7 +218,8 @@ static bool registerProbe(se::Object *global) {
         && global->defineFunction("readNativeChildOrder", _SE(readNativeChildOrder))
         && global->defineFunction("setNativeUIOrder", _SE(setNativeUIOrder))
         && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState))
-        && global->defineFunction("mutateNativeUILayout", _SE(mutateNativeUILayout));
+        && global->defineFunction("mutateNativeUILayout", _SE(mutateNativeUILayout))
+        && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance));
 }
 } // namespace component_perf
 static void installComponentPerfProbe() {

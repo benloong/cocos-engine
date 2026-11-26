@@ -1,0 +1,170 @@
+// The runner exposes the existing singleton in its staged test bundle only.
+function installFrameMaintenanceFixture(cc, native) {
+    const manager = globalThis.__frameMaintenanceTestManager;
+    delete globalThis.__frameMaintenanceTestManager;
+    const check = (condition, message) => { if (!condition) throw Error(message); };
+    check(manager && native === (typeof jsb.Director._installFrameMaintenance === 'function'), 'maintenance configuration');
+    const { Pool, RecyclePool, CachedArray, director, DirectorEvent: E } = cc;
+    const previousLoad = director.loadScene;
+    director.loadScene = function (_name, launched, unloaded) {
+        director.loadScene = previousLoad;
+        director.runSceneImmediate(new cc.Scene('Frame maintenance'), unloaded, launched);
+        setTimeout(run, 250);
+        return true;
+    };
+    async function run() {
+        const saved = { pools: manager._pools, elapsed: manager._lastShrinkPassed, interval: manager.shrinkTimeSpan,
+            update: manager.update, shrink: manager.tryShrink, paused: director.isPaused() };
+        const counts = {}, trace = [], cases = {};
+        const marker = jsb.fileUtils.getWritablePath() + 'maintenance-restarted';
+        const restarted = jsb.fileUtils.isFileExist(marker);
+        const reset = () => { manager._pools = []; manager._lastShrinkPassed = 0; manager.shrinkTimeSpan = 5; };
+        const sample = (name, dt) => {
+            if (native) {
+                beginComponentPerf(true);
+                const ok = runNativeFrameMaintenance(dt);
+                counts[name] = Number(endComponentPerf().split(',')[5]);
+                check(ok, 'native maintenance failed: ' + name);
+            } else manager.update(dt);
+        };
+        try {
+            reset();
+            sample('emptyDue', 6);
+            check(manager._lastShrinkPassed === 1, 'empty clock remainder');
+            reset();
+            const pool = new Pool(() => ({}), 4);
+            for (let i = 0; i < 20; ++i) pool.free({});
+            const recycled = new RecyclePool(() => ({}), 2); recycled.resize(32);
+            const cached = new CachedArray(2); for (let i = 0; i < 32; ++i) cached.push({}); cached.clear();
+            sample('boundary', 5);
+            check(pool._nextAvail === 23 && recycled.data.length === 32 && cached.array.length === 32, 'strict boundary');
+            sample('builtinsDue', 0.25);
+            check(pool._nextAvail === 11 && recycled.data.length === 16 && cached.array.length === 16, 'native builtins shrink');
+            sample('notDue', 0.25);
+            check(manager._lastShrinkPassed === 0.5 && pool._nextAvail === 11, 'not-due clock');
+            sample('largeDelta', 20);
+            check(manager._lastShrinkPassed === 15.5 && pool._nextAvail === 5 && cached.array.length === 8, 'one pass for large delta');
+            cases.builtins = { free: pool._nextAvail + 1, recycled: recycled.data.length, cached: cached.array.length };
+
+            reset();
+            let serial = 0;
+            function poolDestructor(item) { check(this === withDestructor, 'Pool destructor this'); trace.push('p' + item.id); }
+            const withDestructor = new Pool(() => ({ id: serial++ }), 2, poolDestructor, 4);
+            for (let i = 0; i < 7; ++i) withDestructor.free({ id: serial++ });
+            sample('poolDestructor', 6);
+            check(withDestructor._nextAvail === 4 && trace.join() === 'p5,p6,p7,p8', 'Pool threshold/rounding/destructor order');
+            let recycle;
+            function recycleDestructor(item) { check(this === recycle, 'Recycle destructor this'); trace.push('r' + item.id); }
+            recycle = new RecyclePool(() => ({ id: serial++ }), 2, recycleDestructor); recycle.resize(16);
+            sample('recycleDestructor', 5);
+            check(recycle.data.length === 8, 'Recycle shrink with destructor');
+            cases.destructors = trace.slice();
+
+            reset();
+            let mutablePool, mutableRecycle;
+            const mutation = [];
+            mutablePool = new Pool(() => ({}), 2, function mutablePoolDestructor() {
+                mutation.push('pool'); mutablePool._nextAvail = 5;
+            });
+            for (let i = 0; i < 6; ++i) mutablePool.free({});
+            mutableRecycle = new RecyclePool(() => ({}), 2, function mutableRecycleDestructor() {
+                mutation.push('recycle'); mutableRecycle.data.length = 9;
+            });
+            mutableRecycle.resize(16);
+            sample('destructorMutation', 6);
+            check(mutation.join() === 'pool,pool,recycle' && mutablePool._nextAvail === 1 && mutableRecycle.data.length === 8, 'live destructor loop endpoint');
+            cases.destructorMutation = mutation;
+
+            reset();
+            let first, moved;
+            first = { _poolHandle: -1, tryShrink: function firstShrink() {
+                trace.push('first'); manager.removeContainer(first);
+                manager.addContainer({ _poolHandle: -1, tryShrink: function appendedShrink() { trace.push('appended'); } });
+            } };
+            moved = { _poolHandle: -1, tryShrink() { trace.push('moved'); } };
+            manager.addContainer(first); manager.addContainer(moved);
+            sample('customMutation', 6);
+            check(trace.slice(-2).join() === 'first,appended' && moved._poolHandle === 0 && first._poolHandle === -1, 'dynamic manager traversal');
+            cases.mutation = trace.slice(-2);
+
+            reset();
+            const expected = new Error('intentional maintenance callback exception');
+            manager.addContainer({ _poolHandle: -1, tryShrink: function throwingShrink() { throw expected; } });
+            let caught;
+            try { manager.update(6); } catch (error) { caught = error; }
+            check(caught === expected && manager._lastShrinkPassed === 6, 'maintenance exception identity and remainder');
+            cases.exception = true;
+
+            reset();
+            let overrideCalls = 0;
+            manager.update = function customManagerUpdate(dt) { check(this === manager && dt === 0.75, 'update override receiver/argument'); ++overrideCalls; saved.update.call(manager, dt); };
+            sample('updateOverride', 0.75);
+            check(manager._lastShrinkPassed === 0.75, 'override could not call captured native update');
+            manager.update = saved.update;
+            manager.tryShrink = function customManagerShrink() { check(this === manager && arguments.length === 0, 'shrink override receiver'); ++overrideCalls; saved.shrink.call(manager); };
+            sample('shrinkOverride', 6);
+            check(overrideCalls === 2 && manager._lastShrinkPassed === 1.75, 'manager overrides');
+            manager.tryShrink = saved.shrink;
+            cases.overrides = true;
+
+            reset();
+            let getterCalls = 0;
+            Object.defineProperty(manager, 'update', { configurable: true, get: function managerUpdateGetter() { ++getterCalls; return saved.update; } });
+            sample('updateGetter', 0.125);
+            check(getterCalls === 1 && manager._lastShrinkPassed === 0.125, 'dynamic update getter');
+            Object.defineProperty(manager, 'update', { configurable: true, writable: true, enumerable: true, value: saved.update });
+            cases.getter = true;
+
+            reset();
+            let nested = false;
+            manager.addContainer({ _poolHandle: -1, tryShrink: function reentrantShrink() {
+                if (!nested) { nested = true; manager.update(1); manager.shrinkTimeSpan = 2; }
+            } });
+            sample('reentry', 6);
+            check(manager._lastShrinkPassed === 0 && manager.shrinkTimeSpan === 2, 'reentrant clock subtraction');
+            cases.reentry = true;
+
+            reset();
+            const order = [];
+            director.once(E.AFTER_DRAW, () => order.push('draw'));
+            manager.update = function orderedMaintenance(dt) { order.push('cleanup'); saved.update.call(manager, dt); };
+            director.pause();
+            await new Promise(resolve => director.once(E.END_FRAME, () => { order.push('end'); resolve(); }));
+            manager.update = saved.update;
+            if (!saved.paused) director.resume();
+            check(order.join() === 'draw,cleanup,end', 'paused frame maintenance order: ' + order);
+            cases.frameOrder = order;
+
+            reset();
+            const gcCache = new CachedArray(1);
+            gcCache.array.length = 16;
+            const weak = (() => { const tail = {}; gcCache.array[15] = tail; return new WeakRef(tail); })();
+            sample('gcShrink', 6);
+            for (let i = 0; i < 3; ++i) {
+                await new Promise(resolve => director.once(E.END_FRAME, resolve)); jsb.garbageCollect();
+            }
+            check(!weak.deref(), 'shrink retained truncated element');
+            cases.gc = true;
+            if (native) {
+                // V8 may report native Array.length work as an API entry.
+                // The runner separately requires zero actual JS execution for
+                // builtinsDue/largeDelta with precise coverage.
+                for (const name of ['emptyDue', 'boundary', 'notDue']) check(counts[name] === 0, 'extra maintenance JS bridge: ' + name + ':' + counts[name]);
+                check(counts.updateOverride === 1 && counts.shrinkOverride === 1, 'override delivery count');
+            }
+            const registered = saved.pools.map(pool => ({ type: pool.constructor.name, destructor: typeof pool._dtor === 'function',
+                finalizer: typeof pool._dtor === 'function' ? String(pool._dtor) : null }));
+            console.log('FRAME_MAINTENANCE ' + JSON.stringify({ native, cases, counts, registered }));
+        } catch (error) { console.error('FRAME_MAINTENANCE_FAILED ' + error.stack); cc.game.end(); return; }
+        finally {
+            manager._pools = saved.pools; manager._lastShrinkPassed = saved.elapsed; manager.shrinkTimeSpan = saved.interval;
+            Object.defineProperty(manager, 'update', { configurable: true, writable: true, enumerable: true, value: saved.update });
+            manager.tryShrink = saved.shrink;
+            if (saved.paused) director.pause(); else director.resume();
+        }
+        if (native && !restarted) {
+            jsb.fileUtils.writeStringToFile('1', marker);
+            director.once(E.END_FRAME, () => __restartVM());
+        } else cc.game.end();
+    }
+}
