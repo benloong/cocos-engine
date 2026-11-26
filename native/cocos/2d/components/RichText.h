@@ -53,6 +53,23 @@ public:
     void onDetach() override;
     void onEnable() override;
     void onDisable() override;
+    const std::string &getString() const { return _string; }
+    float getFontSize() const { return static_cast<float>(_options.fontSize); }
+    float getLineHeight() const { return static_cast<float>(_options.lineHeight); }
+    float getMaxWidth() const { return static_cast<float>(_options.maxWidth); }
+    int32_t getHorizontalAlign() const { return _options.horizontalAlign; }
+    int32_t getVerticalAlign() const { return _verticalAlign; }
+    int32_t getCacheMode() const { return _cacheMode; }
+    const std::string &getFontFamily() const { return _family; }
+    const Color &getFontColor() const { return _fontColor; }
+    SpriteAtlas *getImageAtlas() const { return _atlas.get(); }
+    FontAsset *getFontAsset() const { return _font.get(); }
+    bool getHandleTouchEvent() const { return _handleTouchEvent; }
+    void setHandleTouchEvent(bool value);
+#ifndef SWIG
+    using TouchListenerChange = void (*)(RichText *, bool);
+    static void setTouchListenerChange(TouchListenerChange callback);
+#endif
     void setUITransform(UITransform *transform);
     void setString(const std::string &value);
     void setFontSize(float value);
@@ -71,6 +88,16 @@ public:
     std::vector<uint32_t> getHitSegments(float worldX, float worldY);
     const RichTextLayoutResult &getLayout() const { return _layout; }
 private:
+    int32_t getExecutionOrder() const override { return 110; }
+    uint8_t getLifecycleHooks() const override { return LOAD | ENABLE | DISABLE; }
+    void invokeOnLoad() override;
+    void invokeOnEnable() override;
+    void invokeOnDisable() override;
+    void releaseResources() override;
+    void syncTouchListener(bool enabled);
+    bool _handleTouchEvent{true};
+    bool _listening{false};
+    bool _renderActive{false};
     struct Segment;
     void dirty();
     void rebuildLayout();
@@ -99,7 +126,7 @@ private:
     std::vector<RichTextSpan> _spans;
     RichTextLayoutResult _layout;
     RichTextLayoutOptions _options;
-    std::string _string;
+    std::string _string{"<color=#00ff00>Rich</color><color=#0fffff>Text</color>"};
     std::string _family{"Arial"};
     Color _fontColor{255, 255, 255, 255};
     int32_t _verticalAlign{0};

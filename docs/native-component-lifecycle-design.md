@@ -2,7 +2,7 @@
 
 初稿于 2026-11-16，最近核对实现于 2026-11-26。
 
-状态：Windows 2D M0–M6 已签收。P1 已建立 Node 与 Component 的 C++ 对象模型。P2 的 JSB 实例与 API 已在受控 Windows/V8 播放器验证。P3 的 C++ 激活与启停已接入同一受控路径。P4 已在 Windows/V8 Release 验证 C++ 帧调度。P5 已在同一配置验证从创建到销毁的完整生命周期。下一阶段 P6 扩展直接绑定组件。
+状态：Windows 2D M0–M6 已签收。P1 已建立 Node 与 Component 的 C++ 对象模型。P2 的 JSB 实例与 API 已在受控 Windows/V8 播放器验证。P3 的 C++ 激活与启停已接入同一受控路径。P4 已在 Windows/V8 Release 验证 C++ 帧调度。P5 已在同一配置验证从创建到销毁的完整生命周期。P4、P5 的提交为 `803d9ee19e`。P6 已在 Windows/V8 验收 UITransform、UIOpacity、Label、Graphics、Mask 和 RichText。第四批已在同一配置接入 Camera、RenderRoot2D 和 Canvas。
 
 P2 实现基线为 v4 提交 `52f799d64d`（2026-11-25）。P3 本地验收记录见第 11 节。第 2 节记录当前运行路径，第 3–10 节描述目标职责，第 11 节列出各阶段的交付与验收。整帧目标及阶段依赖见[总计划](native-frame-runtime-plan.md)。
 
@@ -412,7 +412,7 @@ Native 类型清单必须显式维护，并用于工厂、声明和构建诊断�
 
 本期暂缓 SpriteRenderer 和 ModelRenderer。Sprite 使用的纹理、图集和材质随 Sprite 试点验证，字体随 Label 验证。资源由 Asset 体系管理引用和释放，Node 的组件数组只登记 Component。资源的类元数据和必要的自定义读写由 JSB 薄壳提供。[资源逐类清单](native-2d-implementation-matrix.md#纹理图集字体与材质)
 
-P2 已完成 Sprite 的受控直接绑定，P3 已接入激活与启停，P4、P5 分别接入帧更新与销毁。P6 迁移 UITransform、UIOpacity、Label、Graphics、Mask、RichText、RenderRoot2D，并新增 Camera、Canvas 两个组件的 C++ 实现。前八个 2D 类型已有 `n2d` 绑定。Camera 组件拟新增 `jsb.CameraComponent` 绑定，供 `cc.Camera` 使用。 Canvas 拟绑定到 `n2d.Canvas`，以 `cc.Canvas` 公开。
+P2 已完成 Sprite 的受控直接绑定，P3 已接入激活与启停，P4、P5 分别接入帧更新与销毁。P6 迁移 UITransform、UIOpacity、Label、Graphics、Mask、RichText、RenderRoot2D，并新增 Camera、Canvas 两个组件的 C++ 实现。前八个 2D 类型已有 `n2d` 绑定。Camera 组件使用 `jsb.CameraComponent` 绑定，供 `cc.Camera` 使用。 Canvas 绑定到 `n2d.Canvas`，以 `cc.Canvas` 公开。
 
 | 组件 | Native 直接导出 | TS 薄壳文件 | C++ 文件及迁移重点 |
 | --- | --- | --- | --- |
@@ -424,8 +424,8 @@ P2 已完成 Sprite 的受控直接绑定，P3 已接入激活与启停，P4、P
 | Mask | `n2d.Mask` | `cocos/2d/components/mask.jsb.ts` | `native/cocos/2d/components/Mask.h/.cpp`。通过统一查询关联 UITransform 与 Graphics，清理 stencil 状态及内部渲染数据 |
 | RichText | `n2d.RichText` | `cocos/2d/components/rich-text.jsb.ts` | `native/cocos/2d/components/RichText.h/.cpp`。接通布局、字体及图片资源，审计内部 Label/Sprite 对象池的所有权与复用 |
 | RenderRoot2D | `n2d.RenderRoot2D` | `cocos/2d/framework/render-root-2d.jsb.ts` | `native/cocos/2d/framework/RenderRoot2D.h/.cpp`。由 C++ 生命周期管理 Batcher2d 根节点注册，与 Canvas 组合改造同批落地 |
-| Camera | `jsb.CameraComponent`（拟新增） | `cocos/misc/camera-component.jsb.ts`（新增） | 新增 `cc::CameraComponent : public Component` 及工厂注册。组件持有 `cc::scene::Camera`，供 Node 挂载并接受统一生命周期调度 |
-| Canvas | `n2d.Canvas`（拟新增） | `cocos/2d/framework/canvas.jsb.ts`（新增） | 新增 `native/cocos/2d/framework/Canvas.h/.cpp`，实现 `cc::Canvas : public Component`。相机对齐、依赖装配和生命周期在 C++ 执行 |
+| Camera | `jsb.CameraComponent` | `cocos/misc/camera-component.jsb.ts`（新增） | 新增 `cc::CameraComponent : public Component` 及工厂注册。组件持有 `cc::scene::Camera`，供 Node 挂载并接受统一生命周期调度 |
+| Canvas | `n2d.Canvas` | `cocos/2d/framework/canvas.jsb.ts`（新增） | 新增 `native/cocos/2d/framework/Canvas.h/.cpp`，实现 `cc::Canvas : public Component`。相机对齐、依赖装配和生命周期在 C++ 执行 |
 
 每个目标组件按其 C++ 继承链接入 Component，并登记工厂、回调能力与类型元数据。TS 薄壳复用绑定构造器并补齐原型、幂等 `_ctor` 和序列化元数据。移除旧包装类的 `_native` 或 `_nativeRoot`、TS 生命周期转发及旁路挂载。资源恢复在 onLoad 前完成，依赖 JS 的资源操作经明确的服务入口执行。`getUIComponent(typeId)` 由统一组件查询或其维护的索引提供。
 
@@ -485,7 +485,7 @@ P0–P7 验收组件生命周期。Director 的原生帧驱动、输入与事件
 | P3 C++ 激活与启停 · Windows/V8 受控验收通过 | P2 | NodeActivator、激活栈、事件及定时器桥接 | preload/load/enable/disable trace 对齐，无重复回调 |
 | P4 C++ 帧调度 · Windows/V8 受控验收通过 | P3 | 排序队列、延迟登记、Director 适配 | 混合组件顺序、start 边界、暂停/reset 和异常行为通过 |
 | P5 销毁与首期验收 · Windows/V8 受控验收通过 | P4 | 销毁协调、GC 清理、同节点 Sprite 与普通脚本集成 | Sprite 直接绑定和普通脚本经 ScriptComponent 进入同一 C++ 生命周期，从创建到销毁验证通过 |
-| P6 迁移剩余 9 个组件与平台验证 · 下一阶段 | P5 | 直接绑定清单扩展、Canvas 组合、UIRenderer 兼容、平台及性能报告 | 10 个目标组件全部通过，Web/编辑器回归通过 |
+| P6 从 Sprite 扩至 10 个组件 · Windows/V8 四批已验收，跨平台门禁待验 | P5 | 直接绑定清单扩展、Canvas 组合、UIRenderer 兼容、平台及性能报告 | 10 个目标组件全部通过，Web/编辑器回归通过 |
 | P7 默认启用与收尾 · 待签收 | P6 | 默认配置、迁移说明、旧路径清理 | 验收签收；发布回退可执行；无双重状态和调度 |
 
 ### P0：基线和最小验证
@@ -601,12 +601,30 @@ Windows x64 的 Debug 和 Release 原生回归均通过。Release 播放器的�
 
 ### P6 迁移剩余 9 个组件
 
-1. 先迁移 UITransform、UIOpacity，接通节点尺寸、事件与透明度状态，收口 Sprite 使用的 UITransform 过渡入口。
-2. 再迁移 Label、Graphics，复用 Sprite 已验证的 C++ 共享渲染逻辑和 UIRenderer 查询适配。Label 用 TTFFont、BitmapFont、LabelAtlas 分别恢复场景，验证具体资源类型、位图字体帧引用和字形度量。
-3. 迁移 Mask、RichText。Mask 依赖 UITransform、Graphics 和 Sprite 渲染能力，RichText 依赖 UITransform、Label 和 Sprite 渲染能力。验证内部渲染对象和池化对象释放。
+1. UITransform、UIOpacity 已直接绑定。Sprite 通过 Node 的 C++ 组件数组取得 UITransform，组件挂载、移除和替换会通知渲染器更新引用。
+2. Label、Graphics 已直接绑定。两者通过 UIRenderer 继承 Component。Node 按具体类、类名和 UIRenderer 基类查询均返回原挂载实例。三个导入的字体 Prefab 已验证字体类型、位图帧引用、布局宽度与绘制结果。
+3. Mask、RichText 已直接绑定。C++ Mask 管理模板形状和公开的绘制源，C++ RichText 管理布局、图文段池及有效启停。
 4. 新增 Camera 组件与直接绑定。按 `camera-component.ts` 移植投影、视口、角度转换、裁剪面、清屏、可见层、优先级、曝光、后处理、RenderTexture 切换及坐标转换 API。C++ 在 onLoad 创建后端，在启停时挂入或移出 RenderScene，在销毁时解除纹理订阅并释放后端。Canvas 可能提前调用 `_createCamera()`，该入口与 onLoad 复用同一个后端实例。
 5. 在 `cc.config.json` 登记 Native 替换。薄壳直接导出新增绑定，注册 `cc.Camera` 元数据、静态枚举和 `CameraEvent`，保留 `camera` getter 对既有 `jsb.Camera` 后端的访问。验证 Prefab 恢复和 `getComponent(Camera)` 的实例身份，以及禁止脚本继承。
 6. 完成 RenderRoot2D 的直接绑定、同节点根装配及去重验证。它和 CameraComponent 可分别验收。两项通过后新增 C++ Canvas 和直接绑定，并在同一构建切换 Canvas 与 RenderRoot2D。对照第 10.3 节验证屏幕/离屏对齐、引用替换、连续启停及场景切换。
+
+**P6 首批验收（Windows x64 / V8 Release）。** 开启 `CC_NATIVE_COMPONENT_API` 后，脚本导出的 `cc.UITransform` 和 `cc.UIOpacity` 分别就是对应的 n2d 构造器。Node 工厂创建并持有 C++ 对象，类名查询和 Prefab 克隆返回相同类型的绑定实例。脚本派生类在注册、构造和挂载时均被拒绝。薄壳提供类元数据与序列化适配。Size、Vec2 视图读取原生尺寸和锚点，Node 事件桥接至脚本监听器，priority 的兄弟排序保留在 Director 的 AFTER_UPDATE 阶段。UIOpacity 的 C++ 启停回调负责写入及复位 Node 的局部透明度。
+
+复跑时使用 P5 同一导出资源。开启开关的播放器运行 `run-frame-baseline.cjs <player> <data> <report> --ui-components`，关闭开关时用 `--ui-components-reference`。两侧都在真实 RenderTexture 上核对 Sprite 的面积及颜色，原生路径另验证进程内 VM 重启后重复执行。纯 C++ 回归覆盖先挂 Sprite 再添加、移除和替换 UITransform，以及 UIOpacity 失活期间写入与重新激活。[首批验收记录](acceptance/native-2d-20261126/ui-components.json)
+
+**P6 第二批验收（Windows x64 / V8 Release）。** 开启组件开关后，`cc.Label === n2d.Label` 和 `cc.Graphics === n2d.Graphics`。文本、字号、对齐以及线宽、端点和连接样式等标量的公开属性与序列化字段共用 C++ 存储。薄壳在激活前恢复字体、材质、颜色等序列化引用和值。C++ 启停回调控制 Label 的内嵌 Sprite 与 Graphics 的 RenderEntity，移除后可将保留的组件挂载到另一个 Node。销毁时释放字体订阅、纹理引用、路径及几何借用关系。
+
+用同一份导出数据运行 `--renderer-components` 或对照模式 `--renderer-components-reference`。用例包含首批 UI 回归、三种字体 Prefab、Graphics 填充与描边、Mask 借用几何、RichText 段复用和 CHAR 共享纹理。两侧对比离屏像素数与文字宽度。开启开关的播放器在 V8 重启后重复执行。[第二批验收记录](acceptance/native-2d-20261126/renderer-components.json)
+
+**P6 第三批验收（Windows x64 / V8 Release）。** 打开组件开关，`cc.Mask` 和 `cc.RichText` 分别直接导出 n2d 对应类。Mask 通过 UIRenderer 继承 Component。矩形、椭圆和路径模板使用 Mask 内嵌的 Graphics；脚本访问的路径源挂载在隐藏子节点上。图片模板复用或创建同节点的 Sprite。C++ 在切换模式时更新绘制源，在销毁时释放模板引用与辅助节点。
+
+RichText 在 C++ 的有效启停回调中激活或隐藏段节点。节点失活期间的文本改动在重新启用时排版。文字段与图片段分别复用内部 Label 和 Sprite。JSB 恢复字体、图集及序列化字段，并按 C++ 通知增删现有 Node 触摸监听器。输入事件到达时，C++ 做段命中测试，JSB 调用命中段指定的脚本方法。输入派发和 Director 的迁移仍属于整帧计划的后续阶段。
+
+复跑 `--composite-components` 和 `--composite-components-reference`，对照嵌套与反向遮罩的像素、模板类型切换、富文本 Prefab、图文点击、段复用以及切场景后的引用有效性。[第三批验收记录](acceptance/native-2d-20261126/composite-components.json)
+
+第四批在 Windows x64 / V8 Release 中使用同一份场景数据运行 `--camera-canvas` 和 `--camera-canvas-reference`。原生构建在类声明注册时选择对应 JSB 薄壳，保留原始注册顺序和属性元数据。开关关闭时使用原声明的实现。
+
+CameraComponent 持有渲染相机，按 C++ 生命周期挂入和移出 RenderScene。组件后端借用宿主 Node，宿主释放后，脚本保留的渲染相机的 node 为空。独立创建的渲染相机继续持有其 Node。Canvas 持有可空的 CameraComponent 引用，在 C++ 中响应目标变化并对齐。显式 RenderRoot2D 独立启停；Canvas 自动创建的根进入 Node 的组件数组，序列化和克隆时略过该根，由恢复流程重新装配。已有 Widget 的初次对齐、view/screen 的尺寸通知、脚本后处理属性以及脚本订阅的纹理变更事件通过薄壳与现有系统交互。[第四批验收记录](acceptance/native-2d-20261126/camera-canvas.json)
 
 每组迁移复用 P5 的混合场景验收，加入对应资源和依赖回归，并移除已迁移组件的旧包装路径。
 - 在项目支持的桌面及移动 Native 平台上执行正确性、GC、泄漏、性能和构建验证；实际平台集合记录在报告中。
@@ -670,7 +688,7 @@ P2 的默认 OFF 构建沿用既有脚本继承行为。P7 发布时明确各配
 
 后续仍需取得以下证据：
 
-- P6 的直接绑定及类型声明兼容、Camera 与 Canvas 组合、UIRenderer 的 TS 派生类型查询，以及其余配置的序列化往返。
+- P6 在其余平台的类型声明兼容、UIRenderer 的 TS 派生类型查询、编辑器保存以及其余配置的序列化往返。
 - P7 的平台与后端覆盖、性能对照及发布回退；整帧计划另行验证输入和稳态 JS 进入次数。
 
 上述事项应产生可审查的验证结果；不能在未验证时将接口草图标记为已实现能力。

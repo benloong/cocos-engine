@@ -133,11 +133,22 @@ function installComponentDestruction(cc, native) {
         check(before[0] > 0 && before[1] > 0 && after[0] === 0 && after[1] === before[1],
             'shared frame pixels: ' + before + ' -> ' + after);
         check(copies[1].spriteFrame === frame && cc.isValid(frame), 'surviving Sprite lost frame');
+        if (typeof verifyUIComponents === 'function') await verifyUIComponents(cc, copies[1], rt, native, nextFrame, check);
+        if (typeof verifyRendererComponents === 'function') {
+            copies[1].node.active = false;
+            await verifyRendererComponents(cc, canvas, rt, native, nextFrame, check);
+        }
         camera.targetTexture = null;
         rt.destroy();
+        if (typeof verifyCameraCanvas === 'function') await verifyCameraCanvas(cc, native, nextFrame, check);
         cc.assetManager.releaseAsset(prefab);
+        const verifyRetired = typeof captureCompositeScene === 'function' ? captureCompositeScene(cc, canvas, check) : null;
         director.runSceneImmediate(new cc.Scene('After destruction'));
         jsb.garbageCollect();
+        if (verifyRetired) {
+            await nextFrame(); // Segment wrappers queued by scene teardown commit in the next destruction batch.
+            verifyRetired();
+        }
         check(!cc.isValid(host) && !cc.isValid(copies[1]), 'scene teardown');
         if (native && !restarted) {
             jsb.fileUtils.writeStringToFile('1', mark);

@@ -8,6 +8,7 @@
 #include "2d/components/Graphics.h"
 namespace cc {
 class Sprite;
+class SpriteFrame;
 
 class Mask final : public UIRenderer {
 public:
@@ -18,9 +19,19 @@ public:
     void onAttach() override;
     void onDetach() override;
     void setType(int32_t type);
+    int32_t getType() const { return _type; }
+    bool getInverted() const { return _inverted; }
+    float getRadius() const { return _radius; }
+    uint32_t getSegments() const { return _segments; }
+    float getAlphaThreshold() const { return _alphaThreshold; }
+    Sprite *ensureStencilSprite();
+    SpriteFrame *getStencilFrame() const;
+    void setStencilFrame(SpriteFrame *frame);
+    Graphics *ensureGraphicsSource();
+    RenderEntity *getGraphicsEntity() const { return _graphics.getRenderEntity(); }
     void setGraphics(Graphics *graphics);
     void invalidateStencil();
-    void setSegments(uint32_t segments);
+    void setSegments(int32_t segments);
     void setRadius(float radius);
     bool isHitWorldPointXY(float x, float y) const;
     void setAlphaThreshold(float threshold);
@@ -30,6 +41,19 @@ public:
     RenderEntity *getRenderEntity() const override;
 
 private:
+    int32_t getExecutionOrder() const override { return 110; }
+    uint8_t getLifecycleHooks() const override { return LOAD | ENABLE | DISABLE; }
+    void invokeOnLoad() override;
+    void invokeOnEnable() override;
+    void invokeOnDisable() override;
+    void releaseResources() override;
+    void releaseGraphicsSource();
+    Node *_graphicsNode{nullptr}; // One reference while the public path helper belongs to this Mask.
+    SpriteFrame *_pendingFrame{nullptr}; // Retained until the stencil Sprite is available.
+    bool _hasPendingFrame{false};
+    ccstd::string _publicSpriteId; // Identify the selected sibling without retaining it past removal.
+    bool _attached{false};
+    bool _stencilActive{true};
     void setUITransform(UITransform *transform);
     void updateRenderer() override;
     void onUITransformChanged() override { markRenderDirty(); }

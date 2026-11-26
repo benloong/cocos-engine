@@ -121,12 +121,47 @@ void RichText::onDetach() {
     observeTransform(nullptr);
     clearSegments();
 }
+namespace {
+RichText::TouchListenerChange touchListenerChange{nullptr};
+}
+void RichText::setTouchListenerChange(TouchListenerChange callback) { touchListenerChange = callback; }
+void RichText::syncTouchListener(bool enabled) {
+    if (_listening == enabled) return;
+    _listening = enabled;
+    if (touchListenerChange) touchListenerChange(this, enabled);
+}
+void RichText::setHandleTouchEvent(bool value) {
+    _handleTouchEvent = value;
+    syncTouchListener(value && _renderActive && !!(_objFlags & Flags::IS_ON_ENABLE_CALLED));
+}
+void RichText::invokeOnLoad() {
+    _renderActive = false;
+    if (!_node->getComponent<UITransform>()) _node->addComponent<UITransform>();
+    if (_node && isObjectValid(this, true)) onAttach();
+}
+void RichText::invokeOnEnable() {
+    onEnable();
+    syncTouchListener(_renderActive && _handleTouchEvent && isEnabledInHierarchy());
+}
+void RichText::invokeOnDisable() {
+    syncTouchListener(false);
+    onDisable();
+}
+void RichText::releaseResources() {
+    syncTouchListener(false);
+    onDetach();
+    setFontAsset(nullptr);
+    setImageAtlas(nullptr);
+    _measureLabel->setCacheMode(0);
+}
 void RichText::onEnable() {
+    _renderActive = true;
     UIRenderer::onEnable();
     setSegmentsActive(true);
     updateLayout();
 }
 void RichText::onDisable() {
+    _renderActive = false;
     UIRenderer::onDisable();
     setSegmentsActive(false);
 }
@@ -136,7 +171,7 @@ void RichText::setSegmentsActive(bool active) {
         // Node activation can run listeners that rebuild or detach the segment list.
         const auto node = _segments[i]->node;
         node->setActive(active);
-        if (_attachmentVersion != attachment || _enabled != active) return;
+        if (_attachmentVersion != attachment || _renderActive != active) return;
         if (node->getParent() == _node && node->isActive() == active) {
             node->setActiveInHierarchy(active);
         }
@@ -156,7 +191,7 @@ void RichText::observeTransform(UITransform *transform) {
     _layoutDestroyed = transform->on<UITransform::LayoutDestroyed>([this](UITransform *) { _transform = nullptr; _dirty = true; markRenderDirty(); });
 }
 void RichText::setUITransform(UITransform *transform) { observeTransform(transform); dirty(); }
-void RichText::dirty() { _dirty = true; if (_node && _transform && _enabled && !_updating) updateLayout(); }
+void RichText::dirty() { _dirty = true; if (_node && _transform && _renderActive && _enabled && !_updating) updateLayout(); }
 void RichText::setString(const std::string &value) { if (_string != value) { _string = value; dirty(); } }
 void RichText::setFontSize(float value) { if (_options.fontSize != value) { _options.fontSize = value; dirty(); } }
 void RichText::setLineHeight(float value) { if (_options.lineHeight != value) { _options.lineHeight = value; dirty(); } }
@@ -235,7 +270,7 @@ void RichText::synchronizeDependencies() {
     for (const auto &segment : _segments) if (segment->frame && segment->frameRevision != segment->frame->getRevision()) _dirty = true;
 }
 void RichText::updateLayout() {
-    if (!_node || !_enabled || _updating) return;
+    if (!_node || !_renderActive || !_enabled || _updating) return;
     auto *attached = static_cast<UITransform *>(_node->getUIComponent(UITransform::TYPE_ID));
     if (attached != _transform) { observeTransform(attached); _dirty = true; }
     if (!_transform) { if (!_segments.empty()) clearSegments(); return; }
@@ -245,10 +280,10 @@ void RichText::updateLayout() {
         // Parenting a segment can notify user code, which can invalidate this layout.
         _dirty = false;
         rebuildLayout();
-    } while (_dirty && _node && _transform && _enabled);
+    } while (_dirty && _node && _transform && _renderActive && _enabled);
     // Publish the completed layout before the size callback runs user code.
     _updating = false;
-    if (_transform && _enabled) {
+    if (_transform && _renderActive && _enabled) {
         _transform->setContentSize(static_cast<float>(_layout.width), static_cast<float>(_layout.height));
     }
 }
@@ -301,8 +336,8 @@ void RichText::rebuildLayout() {
         // Parenting creates a JS wrapper through ChildAdded when needed. Apply
         // position afterwards so its native transform callback updates JS caches.
         segment->node->setPosition(x, y, 0.F);
-        segment->node->setActive(_enabled);
-        segment->node->setActiveInHierarchy(_enabled);
+        segment->node->setActive(_renderActive && _enabled);
+        segment->node->setActiveInHierarchy(_renderActive && _enabled);
         if (_attachmentVersion != attachment) return;
         _segments.push_back(std::move(segment));
     }
@@ -317,7 +352,7 @@ std::string RichText::getSegmentClickHandler(uint32_t index) const { return inde
 std::string RichText::getSegmentClickParam(uint32_t index) const { return index < _segments.size() ? _segments[index]->param : ""; }
 std::vector<uint32_t> RichText::getHitSegments(float worldX, float worldY) {
     std::vector<uint32_t> hits;
-    if (!_enabled || !_node) return hits;
+    if (!_renderActive || !_enabled || !_node) return hits;
     updateLayout();
     for (uint32_t i = 0; i < _segments.size(); ++i) {
         const auto &segment = _segments[i];

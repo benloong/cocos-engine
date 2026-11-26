@@ -22,14 +22,17 @@
  THE SOFTWARE.
 */
 
-import { ccclass, executeInEditMode, executionOrder, help, menu, requireComponent, serializable } from 'cc.decorator';
+import { executeInEditMode, executionOrder, help, menu, requireComponent, serializable } from 'cc.decorator';
 import { SpriteFrame } from '../assets/sprite-frame';
 import { Component } from '../../scene-graph/component';
 import { Node } from '../../scene-graph/node';
 import { UITransform } from '../framework/ui-transform';
-import { Graphics } from './graphics';
+import { Graphics } from './graphics.jsb';
 import { Sprite } from './sprite';
-import { MaskMode } from '../renderer/render-entity';
+import { MaskMode, RenderEntityType } from '../renderer/render-entity';
+import { directUIComponents } from '../framework/native-ui-component.jsb';
+import { registerUIRenderer } from '../framework/native-ui-renderer.jsb';
+import { UIRenderer } from '../framework/ui-renderer';
 import { Stage } from '../renderer/stencil-manager';
 import { CCObject, clamp, isValid, Vec2 } from '../../core';
 
@@ -45,13 +48,12 @@ export enum MaskType {
 /**
  * Native stencil lifecycle and state bridge.
  */
-@ccclass('cc.Mask')
 @requireComponent(UITransform)
 @help('i18n:cc.Mask')
 @executionOrder(110)
 @menu('2D/Mask')
 @executeInEditMode
-export class Mask extends Component {
+class Mask extends (directUIComponents ? UIRenderer : Component) {
     public static Type = MaskType;
 
     @serializable
@@ -91,6 +93,11 @@ export class Mask extends Component {
 
     public onRestore (): void {
         if (this._nativeDestroyed || !isValid(this, true)) return;
+        if (directUIComponents) {
+            if (this._type === MaskType.SPRITE_STENCIL) this._getSprite();
+            else if (this._type === MaskType.GRAPHICS_STENCIL) this._native.ensureGraphicsSource();
+            return;
+        }
         this._native?.setType(this._type);
         this._bindStencil();
         this._syncStencilSettings();
@@ -137,6 +144,10 @@ export class Mask extends Component {
     private _destroyNative (): void {
         if (this._nativeDestroyed) return;
         this._nativeDestroyed = true;
+        if (directUIComponents) {
+            this._native = this._spriteFrame = null;
+            return;
+        }
         this._graphics?._setMask(null);
         if (this._sprite) this._setSpriteMask(this._sprite, false);
         if (this._native) {
@@ -157,6 +168,16 @@ export class Mask extends Component {
 
     set type (value: MaskType) {
         if (this._nativeDestroyed || !isValid(this, true) || this._type === value) return;
+        if (directUIComponents) {
+            this._native.setType(value);
+            if (value === MaskType.SPRITE_STENCIL) {
+                const sprite = this._getSprite();
+                if (sprite) sprite.enabled = this.enabled;
+            } else if (value === MaskType.GRAPHICS_STENCIL) {
+                this._native.ensureGraphicsSource();
+            }
+            return;
+        }
         this._type = value;
         this._native?.setType(value);
         this._bindStencil();
@@ -200,12 +221,14 @@ export class Mask extends Component {
 
     get subComp (): Graphics | Sprite | null {
         if (this._nativeDestroyed || !isValid(this, true)) return null;
+        if (directUIComponents) return this._type === MaskType.SPRITE_STENCIL ? this._getSprite() : this._native.ensureGraphicsSource();
         if (this._type !== MaskType.SPRITE_STENCIL) return this._getGraphics();
         return isValid(this._sprite, true) ? this._sprite : null;
     }
 
     private _getSprite (): Sprite | null {
         if (this._nativeDestroyed || !isValid(this, true)) return null;
+        if (directUIComponents) return this._native.ensureStencilSprite();
         let sprite = this._sprite;
         if (!sprite || !isValid(sprite, true)) {
             sprite = this.node.getComponent(Sprite);
@@ -266,14 +289,17 @@ export class Mask extends Component {
     }
 
     get spriteFrame (): SpriteFrame | null {
+        if (directUIComponents) return this._native?.getStencilFrame() ?? null;
         return this._sprite?.spriteFrame ?? this._spriteFrame ?? null;
     }
 
     set spriteFrame (value: SpriteFrame | null) {
         if (this._nativeDestroyed || !isValid(this, true)) return;
+        if (directUIComponents) { this._native.setStencilFrame(value); return; }
         if (this._type === MaskType.SPRITE_STENCIL) {
             const sprite = this._getSprite();
             if (sprite) sprite.spriteFrame = value;
+            else this._spriteFrame = value;
             return;
         }
         this._spriteFrame = value;
@@ -302,3 +328,25 @@ export class Mask extends Component {
         if (this._sprite && this.enabledInHierarchy) this._setSpriteMask(this._sprite, true);
     }
 }
+
+type PublicMask = Mask;
+const PublicMask = registerUIRenderer('Mask', Mask, RenderEntityType.DYNAMIC, [
+    'inverted', 'segments', 'radius', 'alphaThreshold',
+], (instance) => {
+    instance._nativeDestroyed = false;
+    Object.defineProperty(instance, '_type', {
+        enumerable: true, configurable: true,
+        get () { return this._native?.getType() ?? MaskType.GRAPHICS_RECT; },
+        set (value: MaskType) { this._native?.setType(value); },
+    });
+});
+if (directUIComponents) {
+    PublicMask.Type = MaskType;
+    Object.defineProperty(PublicMask.prototype, 'renderEntity', {
+        get () {
+            const sprite = this._type === MaskType.SPRITE_STENCIL && this.node?.getComponent(Sprite);
+            return sprite ? sprite.renderEntity : this._renderEntity;
+        },
+    });
+}
+export { PublicMask as Mask };

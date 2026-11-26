@@ -250,6 +250,32 @@ void Label::onAttach() {
     markRenderDirty();
 }
 
+void Label::invokeOnLoad() {
+    _renderer.setEnabled(false);
+    onAttach();
+}
+
+void Label::onEnable() {
+    _renderer.setEnabled(true);
+    if (!_bitmapFont && !_bitmapAtlas && _cacheMode != 2) ensureTTFFrame();
+    UIRenderer::onEnable();
+}
+
+void Label::onDisable() {
+    _renderer.setEnabled(false);
+    UIRenderer::onDisable();
+}
+
+void Label::releaseResources() {
+    onDetach();
+    setFontAsset(nullptr);
+    clearRenderedData();
+    destroyTTFSpriteFrame();
+    _letterAtlas.reset();
+    resizeMaterials(0);
+    _renderer.resizeMaterials(0);
+}
+
 void Label::onUITransformChanged() {
     if (_node) setUITransform(static_cast<UITransform *>(_node->getUIComponent(UITransform::TYPE_ID)));
 }
@@ -306,7 +332,7 @@ void Label::applyFontAsset() {
 }
 void Label::clearRenderedData() {
     _renderer.clearFrame();
-    _renderer.setEnabled(isEnabled());
+    _renderer.setEnabled(_renderer.isEnabled());
     _frame = nullptr; _texture = nullptr;
     _lastContentWidth = _lastContentHeight = 0;
     _actualFontSize = 0.F;
@@ -350,6 +376,13 @@ std::string Label::fontDescription(float size) const {
 
 void Label::updateFont() {
     _font = fontDescription(_fontSize);
+}
+
+void Label::setFontFamily(const std::string &family) {
+    if (_fontFamily == family) return;
+    _fontFamily = family;
+    updateFont();
+    markRenderDirty();
 }
 
 void Label::setFontSize(float size) {
@@ -499,8 +532,7 @@ void Label::setPriority(int32_t priority) {
 
 void Label::setEnabled(bool enabled) {
     Component::setEnabled(enabled);
-    _renderer.setEnabled(enabled);
-    if (enabled && !_bitmapFont && !_bitmapAtlas && _cacheMode != 2) ensureTTFFrame();
+    if (!_node) _renderer.setEnabled(enabled);
 }
 
 void Label::ensureTTFFrame() {

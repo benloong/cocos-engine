@@ -310,6 +310,12 @@
         }
     },
     "moduleOverrides": [{
+            "test": "context.buildTimeConstants.NATIVE",
+            "isVirtualModule": true,
+            "overrides": {
+                "cc.decorator": "cocos/core/data/decorators/index.jsb.ts"
+            }
+        }, {
             "test": "true",
             "isVirtualModule": true,
             "overrides": {

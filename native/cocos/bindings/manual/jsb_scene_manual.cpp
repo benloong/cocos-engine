@@ -29,6 +29,10 @@
 #include "bindings/auto/jsb_scene_auto.h"
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include "bindings/auto/jsb_2d_auto.h"
+    #include "2d/components/Graphics.h"
+    #include "2d/components/Mask.h"
+    #include "2d/components/Label.h"
+    #include "2d/framework/UIOpacity.h"
     #include "core/component/ScriptComponent.h"
     #include "core/component/NodeActivator.h"
     #include "core/component/ComponentScheduler.h"
@@ -850,7 +854,11 @@ ccstd::unordered_map<const cc::Component *, se::Value> mountedReceivers;
 cc::Component *boundComponent(const se::Value &value) {
     if (!value.isObject()) return nullptr;
     auto *obj = value.toObject();
-    if (obj->_getClass() != __jsb_cc_Component_class && obj->_getClass() != __jsb_cc_Sprite_class) return nullptr;
+    const auto *cls = obj->_getClass();
+    if (cls != __jsb_cc_Component_class && cls != __jsb_cc_Sprite_class && cls != __jsb_cc_UITransform_class &&
+        cls != __jsb_cc_UIOpacity_class && cls != __jsb_cc_Graphics_class && cls != __jsb_cc_Label_class &&
+        cls != __jsb_cc_Mask_class && cls != __jsb_cc_RichText_class && cls != __jsb_cc_RenderRoot2D_class &&
+        cls != __jsb_cc_CameraComponent_class && cls != __jsb_cc_Canvas_class) return nullptr;
     return static_cast<cc::Component *>(obj->getPrivateData());
 }
 
@@ -892,12 +900,46 @@ cc::NodeActivator activator({
     },
 });
 
+void notifyTransform(cc::UITransform *transform, cc::UITransform::Change change) {
+    auto *owner = transform->getNode();
+    if (!owner || !transform->isManagedComponent() || !findLiveNodeWrapper(owner)) return;
+    se::AutoHandleScope scope;
+    se::Value receiver;
+    if (!native_ptr_to_seval(transform, &receiver)) return;
+    se::Value event(static_cast<uint32_t>(change));
+    se::ScriptEngine::getInstance()->callFunction(receiver.toObject(), "_onNativeTransformChange", 1, &event);
+}
+
 bool installComponentActivation(se::State &s) {
     const auto &args = s.args();
     if (args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
     activationCallback.setObject(args[0].toObject(), true);
     cc::ScriptComponent::setActivationCallback(invokeScriptActivation);
     cc::NodeActivator::setRuntime(&activator);
+    cc::UITransform::setChangeListener(notifyTransform);
+    cc::Canvas::setViewBridge([](cc::Canvas *canvas, cc::Component::Hook hook) {
+        se::AutoHandleScope scope;
+        se::Value receiver;
+        if (!native_ptr_to_seval(canvas, &receiver)) return;
+        se::Value phase(static_cast<uint32_t>(hook));
+        se::ScriptEngine::getInstance()->callFunction(receiver.toObject(), "_syncCanvasView", 1, &phase);
+    });
+    cc::CameraComponent::setEventListener([](cc::CameraComponent *camera, cc::CameraComponent::Event event) {
+        if (!camera->getNode() || !findLiveNodeWrapper(camera->getNode())) return;
+        se::AutoHandleScope scope;
+        se::Value receiver;
+        if (!native_ptr_to_seval(camera, &receiver)) return;
+        const char *method = event == cc::CameraComponent::Event::CREATED ? "_onCameraCreated" : "_onTargetTextureChanged";
+        se::ScriptEngine::getInstance()->callFunction(receiver.toObject(), method, 0, nullptr);
+    });
+    cc::RichText::setTouchListenerChange([](cc::RichText *rich, bool listen) {
+        if (!rich->getNode() || !se::NativePtrToObjectMap::isValid()) return;
+        se::AutoHandleScope scope;
+        se::Value receiver;
+        if (!native_ptr_to_seval(rich, &receiver)) return;
+        se::Value enabled(listen);
+        se::ScriptEngine::getInstance()->callFunction(receiver.toObject(), "_onNativeTouchListening", 1, &enabled);
+    });
     return true;
 }
 SE_BIND_FUNC(installComponentActivation)
@@ -1080,10 +1122,14 @@ bool componentBindingInfo(se::State &s) {
     if (!component || !component->isManagedComponent()) return true;
     se::HandleObject info(se::Object::createPlainObject());
     info->setProperty("id", se::Value(component->getComponentId()));
-    if (auto *sprite = dynamic_cast<cc::Sprite *>(component)) {
-        se::Value entity;
-        native_ptr_to_seval(sprite->getRenderEntity(), &entity);
-        info->setProperty("entity", entity);
+    if (auto *renderer = dynamic_cast<cc::UIRenderer *>(component)) {
+        auto *mask = dynamic_cast<cc::Mask *>(renderer);
+        if (auto *view = mask ? mask->getGraphicsEntity() : renderer->getRenderEntity()) {
+            se::Value entity;
+            native_ptr_to_seval(view, &entity);
+            info->setProperty("entity", entity);
+        }
+        if (auto *sprite = dynamic_cast<cc::Sprite *>(renderer)) info->setProperty("sizeMode", se::Value(sprite->getSizeMode()));
     }
     s.rval().setObject(info);
     return true;
@@ -1100,12 +1146,32 @@ bool createScriptComponent(se::State &s) {
 }
 SE_BIND_FUNC(createScriptComponent)
 
-// Node.addComponent(Sprite) exposes a C++-created object for the first time.
-bool createSpriteComponent(se::State &s) {
-    auto *sprite = cc::Component::create<cc::Sprite>();
-    const bool ok = native_ptr_to_seval(sprite, &s.rval());
-    sprite->release();
+template <class T>
+bool createBoundComponent(se::State &s) {
+    auto *component = cc::Component::create<T>();
+    const bool ok = native_ptr_to_seval(component, &s.rval());
+    component->release();
     return ok;
+}
+
+bool createUIComponent(se::State &s) {
+    if (s.args().size() != 1 || !s.args()[0].isString()) return false;
+    const auto &name = s.args()[0].toString();
+    if (name == "UITransform") return createBoundComponent<cc::UITransform>(s);
+    if (name == "Label") return createBoundComponent<cc::Label>(s);
+    if (name == "Mask") return createBoundComponent<cc::Mask>(s);
+    if (name == "RichText") return createBoundComponent<cc::RichText>(s);
+    if (name == "Camera") return createBoundComponent<cc::CameraComponent>(s);
+    if (name == "Canvas") return createBoundComponent<cc::Canvas>(s);
+    if (name == "RenderRoot2D") return createBoundComponent<cc::RenderRoot2D>(s);
+    if (name == "Graphics") return createBoundComponent<cc::Graphics>(s);
+    if (name == "UIOpacity") return createBoundComponent<cc::UIOpacity>(s);
+    return false;
+}
+SE_BIND_FUNC(createUIComponent)
+
+bool createSpriteComponent(se::State &s) {
+    return createBoundComponent<cc::Sprite>(s);
 }
 SE_BIND_FUNC(createSpriteComponent)
 
@@ -1231,6 +1297,10 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         destructionCallback.setUndefined();
         pendingNodes.clear();
         cc::Node::setComponentUnmountedCallback(nullptr);
+        cc::UITransform::setChangeListener(nullptr);
+        cc::Canvas::setViewBridge(nullptr);
+        cc::CameraComponent::setEventListener(nullptr);
+        cc::RichText::setTouchListenerChange(nullptr);
         cc::NodeActivator::setRuntime(nullptr);
         activator.setFrameScheduler(nullptr);
         frameScheduler.reset();
@@ -1247,6 +1317,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     nodeVal.toObject()->defineFunction("_componentFramePhase", _SE(componentFramePhase));
     nodeVal.toObject()->defineFunction("_componentActivation", _SE(componentActivation));
     nodeVal.toObject()->defineFunction("_componentFlags", _SE(componentFlags));
+    nodeVal.toObject()->defineFunction("_createUIComponent", _SE(createUIComponent));
     nodeVal.toObject()->defineFunction("_createSpriteComponent", _SE(createSpriteComponent));
     nodeVal.toObject()->defineFunction("_componentBindingInfo", _SE(componentBindingInfo));
     nodeVal.toObject()->defineFunction("_createScriptComponent", _SE(createScriptComponent));

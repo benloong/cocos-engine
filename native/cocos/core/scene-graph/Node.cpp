@@ -24,6 +24,8 @@
 
 #include "core/scene-graph/Node.h"
 #include "2d/framework/UIComponentType.h"
+#include "2d/framework/Canvas.h"
+#include "2d/framework/RenderRoot2D.h"
 #include <algorithm>
 #include "base/StringUtil.h"
 #include "core/component/Component.h"
@@ -118,6 +120,20 @@ Component *Node::getUIComponent(uint32_t typeId) const {
     return nullptr;
 }
 
+void Node::notifyUITransformChanged() {
+    // A layout listener can synchronously replace another renderer.
+    const auto owned = _components;
+    const auto borrowed = _uiComponents;
+    for (auto *item : owned) item->addRef();
+    for (auto *item : owned) {
+        if (item->getNode() == this) item->onUITransformChanged();
+        item->release();
+    }
+    for (auto *item : borrowed) {
+        if (std::find(_uiComponents.begin(), _uiComponents.end(), item) != _uiComponents.end()) item->onUITransformChanged();
+    }
+}
+
 void Node::addUIComponent(Component *component) {
     if (component == nullptr || component->isManagedComponent()) {
         return;
@@ -126,7 +142,7 @@ void Node::addUIComponent(Component *component) {
     if (it == _uiComponents.end()) {
         _uiComponents.push_back(component);
         if (component->getTypeId() == static_cast<uint32_t>(UIComponentTypeId::UITransform)) {
-            for (auto *item : _uiComponents) item->onUITransformChanged();
+            notifyUITransformChanged();
         }
     }
 }
@@ -136,7 +152,7 @@ void Node::removeUIComponent(Component *component) {
     if (it != _uiComponents.end()) {
         _uiComponents.erase(it);
         if (component->getTypeId() == static_cast<uint32_t>(UIComponentTypeId::UITransform)) {
-            for (auto *item : _uiComponents) item->onUITransformChanged();
+            notifyUITransformChanged();
         }
     }
 }
@@ -300,17 +316,28 @@ bool Node::attachComponent(Component *component) {
     }
     auto *script = dynamic_cast<ScriptComponent *>(component);
     if (script && script->getScriptClassId().empty()) return false;
+    auto *implicitRoot = component->getTypeId() == RenderRoot2D::TYPE_ID ? getComponent<RenderRoot2D>() : nullptr;
     _components.push_back(component);
     component->addRef();
     component->_node = this;
     ++_componentVersion;
-    return true;
+    if (implicitRoot && implicitRoot->isCanvasDependency() && !static_cast<RenderRoot2D *>(component)->isCanvasDependency()) {
+        implicitRoot->destroyImmediate();
+    }
+    // Loaded components keep their one-shot load state across a list replacement.
+    if (!!(component->_objFlags & Flags::IS_ON_LOAD_CALLED)) component->onAttach();
+    if (component->getTypeId() == static_cast<uint32_t>(UIComponentTypeId::UITransform)) notifyUITransformChanged();
+    return component->_node == this;
 }
 
 bool Node::attachCreatedComponent(Component *component) {
     bool attached;
     try {
         attached = attachComponent(component);
+        if (attached && component->getTypeId() == Canvas::TYPE_ID) {
+            static_cast<Canvas *>(component)->ensureRenderRoot();
+            attached = component->getNode() == this;
+        }
         if (attached && isActiveInHierarchy()) {
             if (auto *runtime = NodeActivator::getRuntime()) {
                 runtime->activateComponent(component);
@@ -342,9 +369,11 @@ bool Node::removeComponent(Component *component) {
         if (it == _components.end()) return true;
     }
     _components.erase(it);
+    if (!!(component->_objFlags & Flags::IS_ON_LOAD_CALLED) || component->getTypeId() == Canvas::TYPE_ID) component->onDetach();
     component->_node = nullptr;
-    if (componentUnmounted) componentUnmounted(component);
     ++_componentVersion;
+    if (componentUnmounted) componentUnmounted(component);
+    if (component->getTypeId() == static_cast<uint32_t>(UIComponentTypeId::UITransform)) notifyUITransformChanged();
     component->release();
     return true;
 }
@@ -370,6 +399,7 @@ void Node::clearOwnedComponents() {
     for (auto *component : components) {
         if (runtime && runtime->getFrameScheduler()) runtime->getFrameScheduler()->remove(component);
         component->_node = nullptr;
+        if (!!(component->_objFlags & Flags::IS_ON_LOAD_CALLED)) component->onDetach();
         if (componentUnmounted) componentUnmounted(component);
     }
     // Physical destruction may run during GC or VM shutdown.

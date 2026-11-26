@@ -30,6 +30,7 @@ module.exports = function verifyLifecycle(log, componentAPI = false, requireActi
     const entries = [];
     let frame = 0;
     let phase;
+    let nativeSpriteCalls = 0;
     const nativeHooks = { 1: '__preload', 2: 'onLoad', 4: 'onEnable', 64: 'onDisable', 128: 'onDestroy' };
     for (const line of log.split(/\r?\n/)) {
         const trace = /COMPONENT_TRACE (\{.*\})/.exec(line);
@@ -42,8 +43,9 @@ module.exports = function verifyLifecycle(log, componentAPI = false, requireActi
             frame = Number(marker[1]);
             phase = marker[2];
         }
-        const native = /COMPONENT_NATIVE Mixed (\d+) (\d+) (\d) (\d)/.exec(line);
-        if (native) {
+        const native = /COMPONENT_NATIVE Mixed (\d+) (\d+) (\d) (\d)(?: type=(\d+))?/.exec(line);
+        if (native && (!native[5] || native[5] === '4')) { // UIComponentTypeId::Sprite
+            ++nativeSpriteCalls;
             const flags = Number(native[2]);
             entries.push({frame, phase, kind: 'callback', id: 'sprite', hook: nativeHooks[native[1]], node: 'Mixed',
                 flags, enabled: native[3] === '1', enabledInHierarchy: native[4] === '1',
@@ -89,7 +91,7 @@ module.exports = function verifyLifecycle(log, componentAPI = false, requireActi
         const checks = JSON.parse(activation[1]);
         for (const name of ['inactiveMount', 'cancelPendingLoad', 'disabledLoad', 'timerPaused', 'timerResumed',
             'enableOnce', 'mutation', 'selfDisable']) assert.equal(checks[name], true, name);
-        assert.equal((log.match(/COMPONENT_NATIVE Mixed /g) || []).length, requireActivation ? (log.includes('COMPONENT_NATIVE Mixed 128 ') ? 5 : 4) : 0);
+        assert.equal(nativeSpriteCalls, requireActivation ? (log.includes('COMPONENT_NATIVE Mixed 128 ') ? 5 : 4) : 0);
         assert.deepEqual(entries, require('../../../docs/acceptance/native-2d-20261125/component-lifecycle-disk.json').entries);
         return { api, activation: checks, entries };
     }

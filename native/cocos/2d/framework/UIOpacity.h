@@ -53,7 +53,10 @@ public:
     void onDisable() override;
 
 private:
+    int32_t getExecutionOrder() const override { return 110; }
+    uint8_t getLifecycleHooks() const override { return ENABLE | DISABLE; }
     void applyToNode();
+    bool _effective{false};
 
     float _opacity{255.F};
 };

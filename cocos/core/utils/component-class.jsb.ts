@@ -26,8 +26,41 @@
 declare const n2d: any;
 declare const jsb: any;
 
+type Adapter = (declaration: any) => any;
+const adapters = new Map<string, Adapter>();
+export function registerNativeDeclaration (name: string, adapt: Adapter): void {
+    adapters.set(name, adapt);
+}
+
+export function takeNativeDeclaration (name: string): Adapter | undefined {
+    const adapt = adapters.get(name);
+    if (adapt) adapters.delete(name);
+    return adapt;
+}
+
+const directTypes = ['Sprite', 'UITransform', 'UIOpacity', 'Label', 'Graphics', 'Mask', 'RichText', 'RenderRoot2D', 'Camera', 'Canvas'] as const;
+
+export function directUIComponentName (ctor: Function): string | undefined {
+    if (!jsb.Node._createUIComponent) return undefined;
+    if (ctor === jsb.CameraComponent) return 'Camera';
+    if (ctor === n2d.Canvas) return 'Canvas';
+    if (ctor === n2d.RenderRoot2D) return 'RenderRoot2D';
+    if (ctor === n2d.UITransform) return 'UITransform';
+    if (ctor === n2d.Label) return 'Label';
+    if (ctor === n2d.Mask) return 'Mask';
+    if (ctor === n2d.RichText) return 'RichText';
+    if (ctor === n2d.Graphics) return 'Graphics';
+    if (ctor === n2d.UIOpacity) return 'UIOpacity';
+    return undefined;
+}
+
 export function assertScriptComponentBase (ctor: Function): void {
-    if (jsb.Node._createScriptComponent && typeof ctor === 'function' && typeof n2d !== 'undefined' && n2d.Sprite && ctor.prototype instanceof n2d.Sprite) {
-        throw new TypeError(ctor.name + ' cannot extend native cc.Sprite. Use composition with node.getComponent(Sprite).');
+    if (!jsb.Node._createScriptComponent || typeof ctor !== 'function' || typeof n2d === 'undefined') return;
+    for (const name of directTypes) {
+        if (name !== 'Sprite' && !jsb.Node._createUIComponent) continue;
+        const binding = name === 'Camera' ? jsb.CameraComponent : n2d[name];
+        if (binding && ctor.prototype instanceof binding) {
+            throw new TypeError(ctor.name + ' cannot extend native cc.' + name + '. Use composition with node.getComponent(' + name + ').');
+        }
     }
 }

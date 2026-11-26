@@ -653,6 +653,7 @@ private:
     ccstd::vector<Component *> _uiComponents;
     bool canAttachComponent() const;
     bool attachCreatedComponent(Component *component);
+    void notifyUITransformChanged();
     void clearOwnedComponents();
     ccstd::vector<Component *> _components;
     uint64_t _componentVersion{0};

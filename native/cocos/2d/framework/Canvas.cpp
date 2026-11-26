@@ -1,0 +1,112 @@
+/*
+ Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
+*/
+#include "2d/framework/Canvas.h"
+#include <algorithm>
+#include "2d/framework/CameraComponent.h"
+#include "2d/framework/RenderRoot2D.h"
+#include "2d/framework/UITransform.h"
+#include "core/scene-graph/Node.h"
+#include "core/component/NodeActivator.h"
+
+namespace cc {
+Canvas::ViewBridge Canvas::_viewBridge{nullptr};
+
+Canvas::~Canvas() { releaseResources(); }
+
+void Canvas::setCameraComponent(CameraComponent *camera) {
+    if (_camera == camera) return;
+    if (_camera) {
+        auto &list = _camera->_canvases;
+        list.erase(std::remove(list.begin(), list.end(), this), list.end());
+        _camera->release();
+    }
+    _camera = camera;
+    if (camera) {
+        camera->addRef();
+        camera->_canvases.push_back(this);
+        alignCamera();
+    }
+}
+
+void Canvas::setAlignCanvasWithScreen(bool value) {
+    _align = value;
+    alignCamera();
+}
+
+void Canvas::setRenderMode(int32_t value) {
+    _renderMode = value;
+    if (_camera) {
+        constexpr uint32_t overlay = 1U << 30;
+        auto priority = _camera->getPriority();
+        _camera->setPriority(value == 0 ? (priority | overlay) : (priority & ~overlay));
+    }
+}
+
+void Canvas::setViewMetrics(float screenHeight, float visibleHeight) {
+    _screenHeight = screenHeight;
+    _visibleHeight = visibleHeight;
+    alignCamera();
+}
+
+void Canvas::alignCamera() {
+    if (!_align || !_node || !_camera || !_camera->getNode()) return;
+    float height = _camera->getTargetTexture() ? _visibleHeight : _screenHeight;
+    if (height > 0.F) _camera->setOrthoHeight(height * 0.5F);
+    const auto &position = _node->getWorldPosition();
+    _camera->getNode()->setWorldPosition(position.x, position.y, 1000.F);
+}
+
+RenderRoot2D *Canvas::ownedRoot() const {
+    if (!_node || _rootId.empty()) return nullptr;
+    auto *root = _node->getComponent<RenderRoot2D>();
+    return root && root->getComponentId() == _rootId ? root : nullptr;
+}
+
+void Canvas::ensureRenderRoot() {
+    if (!_node || !isObjectValid(this, true)) return;
+    if (!_node->getComponent<UITransform>()) _node->addComponent<UITransform>();
+    if (!_node) return;
+    auto *root = _node->getComponent<RenderRoot2D>();
+    if (!root) {
+        root = _node->addComponent<RenderRoot2D>(true);
+        if (root) _rootId = root->getComponentId();
+    }
+}
+
+void Canvas::invokePreload() {
+    ensureRenderRoot();
+    if (_camera) _camera->createCamera();
+    if (_viewBridge) _viewBridge(this, PRELOAD);
+    alignCamera();
+}
+
+void Canvas::onEnable() {
+    ensureRenderRoot();
+    if (auto *root = ownedRoot()) root->setEnabled(true);
+    if (_viewBridge) _viewBridge(this, ENABLE);
+}
+
+void Canvas::onDisable() {
+    if (auto *root = ownedRoot()) {
+        root->setEnabled(false);
+        // The parent transition has already marked the node inactive. Its
+        // remaining visit skips locally disabled components.
+        if (!_node->isActiveInHierarchy()) {
+            if (auto *runtime = NodeActivator::getRuntime()) runtime->setEffectiveEnabled(root, false);
+        }
+    }
+    if (_viewBridge) _viewBridge(this, DISABLE);
+}
+
+void Canvas::onDetach() {
+    auto *root = ownedRoot();
+    _rootId.clear();
+    if (root && isObjectValid(_node, true)) root->destroyImmediate();
+}
+
+void Canvas::releaseResources() {
+    onDetach();
+    setCameraComponent(nullptr);
+}
+} // namespace cc

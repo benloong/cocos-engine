@@ -84,8 +84,9 @@ public:
     void setSrcBlendFactor(uint32_t factor) { _srcBlendFactor = factor; }
     void setDstBlendFactor(uint32_t factor) { _dstBlendFactor = factor; }
 
-protected:
     virtual RenderEntity *getRenderEntity() const { return nullptr; }
+
+protected:
     virtual void updateRenderer() {}
     enum DirtyFlag : uint32_t { GEOMETRY = 1, COLOR = 2 };
     void markRenderDirty(uint32_t flags = GEOMETRY) {

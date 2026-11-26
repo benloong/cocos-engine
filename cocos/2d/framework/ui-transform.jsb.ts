@@ -22,9 +22,10 @@
  THE SOFTWARE.
 */
 
-import { ccclass, help, executeInEditMode, executionOrder, menu, tooltip, displayOrder, serializable, disallowMultiple } from 'cc.decorator';
+import { help, executeInEditMode, executionOrder, menu, tooltip, displayOrder, serializable, disallowMultiple } from 'cc.decorator';
 import { EDITOR } from 'internal:constants';
-import { Component } from '../../scene-graph';
+import { Component } from '../../scene-graph/component';
+import { registerUIComponent, directUIComponents } from './native-ui-component.jsb';
 import { Rect, Size, Vec2, Vec3, geometry, Mat4, visibleRect, warnID } from '../../core';
 import { director } from '../../game/director';
 import { NodeEventType } from '../../scene-graph/node-event';
@@ -35,13 +36,12 @@ declare const n2d: any;
 const _isHitWorld = new Vec2();
 const _isHitMat4 = new Mat4();
 
-@ccclass('cc.UITransform')
 @help('i18n:cc.UITransform')
 @executionOrder(110)
 @menu('UI/UITransform')
 @disallowMultiple
 @executeInEditMode
-export class UITransform extends Component {
+class UITransform extends Component {
     public static EventType = NodeEventType;
 
     @serializable
@@ -97,6 +97,10 @@ export class UITransform extends Component {
         if (this._anchorPoint.equals(value)) {
             return;
         }
+        if (directUIComponents) {
+            this._native.setAnchorPointXY(value.x, value.y);
+            return;
+        }
         this._anchorPoint.set(value);
         this._native?.setAnchorPointXY(this._anchorPoint.x, this._anchorPoint.y);
         this.node?.emit(NodeEventType.ANCHOR_CHANGED, this._anchorPoint);
@@ -126,13 +130,17 @@ export class UITransform extends Component {
         if (this._priority === value) {
             return;
         }
-        if (this.node.getComponent('cc.RenderRoot2D')) {
+        if (this.node?.getComponent('cc.RenderRoot2D')) {
             warnID(6706);
+            return;
+        }
+        if (directUIComponents) {
+            this._native.setPriority(value);
             return;
         }
         this._priority = value;
         this._native?.setPriority(value);
-        queueUITransformSiblingOrder(this.node.parent);
+        queueUITransformSiblingOrder(this.node?.parent);
     }
 
     get visibility (): number {
@@ -317,3 +325,48 @@ export class UITransform extends Component {
     public static _cleanChangeMap (): void {
     }
 }
+
+type PublicUITransform = UITransform;
+const PublicUITransform = registerUIComponent('UITransform', UITransform, (instance) => {
+    // Size/Vec2 keep their public identity. In-place Prefab restoration can
+    // write their scalar fields without invoking the component property setter.
+    const size = new Size();
+    const anchor = new Vec2();
+    Object.defineProperties(size, {
+        width: { configurable: true, enumerable: true, get: () => instance.getWidth(), set: (v) => instance.setWidth(v) },
+        height: { configurable: true, enumerable: true, get: () => instance.getHeight(), set: (v) => instance.setHeight(v) },
+    });
+    Object.defineProperties(anchor, {
+        x: { configurable: true, enumerable: true, get: () => instance.getAnchorX(), set: (v) => instance.setAnchorX(v) },
+        y: { configurable: true, enumerable: true, get: () => instance.getAnchorY(), set: (v) => instance.setAnchorY(v) },
+    });
+    Object.defineProperties(instance, {
+        _native: { configurable: true, writable: true, value: instance },
+        _contentSize: { configurable: true, get: () => size, set: (v) => { if (v) instance.setContentSizeXY(v.width, v.height); } },
+        _anchorPoint: { configurable: true, get: () => anchor, set: (v) => { if (v) instance.setAnchorPointXY(v.x, v.y); } },
+        _priority: { configurable: true, get: () => instance.getPriority(), set: (v) => instance.setPriority(v) },
+    });
+});
+if (directUIComponents) {
+    PublicUITransform.EventType = NodeEventType;
+    const proto = PublicUITransform.prototype as any;
+    proto._onNativeTransformChange = function (change: number) {
+        // Mirrors UITransform::Change. Parent ordering uses the Director's existing AFTER_UPDATE phase.
+        switch (change) {
+        case 0: this.node.emit(NodeEventType.SIZE_CHANGED); break;
+        case 1: this.node.emit(NodeEventType.ANCHOR_CHANGED, this.anchorPoint); break;
+        case 2: queueUITransformSiblingOrder(this.node.parent); break;
+        case 3: queueUITransformParentChange.call(this); break;
+        }
+    };
+    proto._onPreDestroy = function () {
+        // A script may retain these views after the component has been removed.
+        for (const view of [this._contentSize, this._anchorPoint]) {
+            for (const key of Object.keys(view)) {
+                Object.defineProperty(view, key, { configurable: true, enumerable: true, writable: true, value: view[key] });
+            }
+        }
+        this._native = null;
+    };
+}
+export { PublicUITransform as UITransform };

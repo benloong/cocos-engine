@@ -62,7 +62,12 @@ async function main() {
     const [player, data, output] = process.argv.slice(2, 5).map(p => path.resolve(p));
     assert.ok(player && data && output, 'expected player, exported data and output path');
     const scenario = process.argv.slice(5);
-    const destruction = ['--component-destruction', '--component-destruction-reference'].includes(scenario[0]);
+    const cameraCanvas = ['--camera-canvas', '--camera-canvas-reference'].includes(scenario[0]);
+    const composite = cameraCanvas || ['--composite-components', '--composite-components-reference'].includes(scenario[0]);
+    const renderers = composite || ['--renderer-components', '--renderer-components-reference'].includes(scenario[0]);
+    const ui = renderers || ['--ui-components', '--ui-components-reference'].includes(scenario[0]);
+    const nativeDestruction = ['--component-destruction', '--ui-components', '--renderer-components', '--composite-components', '--camera-canvas'].includes(scenario[0]);
+    const destruction = ui || ['--component-destruction', '--component-destruction-reference'].includes(scenario[0]);
     const frames = ['--component-scheduler', '--component-scheduler-reference'].includes(scenario[0]);
     const activation = scenario[0] === '--component-activation' || scenario[0] === '--component-scheduler';
     const componentAPI = activation || scenario[0] === '--component-api';
@@ -87,13 +92,18 @@ async function main() {
     const original = fs.readFileSync(entry, 'utf8');
     assert.equal(original.split(hook).length, 2, 'expected one application.init hook');
     const fixture = path.join(__dirname, destruction ? 'component-destruction-fixture.js' : lifecycle ? 'component-lifecycle-fixture.js' : 'frame-baseline-fixture.js');
+    const uiFixture = path.join(__dirname, 'component-ui-fixture.js');
+    const rendererFixture = path.join(__dirname, 'component-renderer-fixture.js');
+    const compositeFixture = path.join(__dirname, 'component-composite-fixture.js');
     const frameFixture = path.join(__dirname, 'component-frame-fixture.js');
+    const cameraFixture = path.join(__dirname, 'component-camera-canvas-fixture.js');
     const install = destruction ? 'installComponentDestruction' : lifecycle ? 'installComponentLifecycle' : 'installFrameBaseline';
     const writable = path.join(run, 'writable');
     fs.mkdirSync(writable);
     fs.writeFileSync(entry, original.replace(hook, () =>
-        (frames ? fs.readFileSync(frameFixture, 'utf8') + '\n' : '') + fs.readFileSync(fixture, 'utf8') + '\njsb.fileUtils.setWritablePath(' +
-        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\n' + install + '(cc, ' + (componentAPI || scenario[0] === '--component-destruction') + ', ' + activation + ', ' + frames + ');\n' + hook));
+        (cameraCanvas ? fs.readFileSync(cameraFixture, 'utf8') + '\n' : '') +
+        (composite ? fs.readFileSync(compositeFixture, 'utf8') + '\n' : '') + (renderers ? fs.readFileSync(rendererFixture, 'utf8') + '\n' : '') + (ui ? fs.readFileSync(uiFixture, 'utf8') + '\n' : '') + (frames ? fs.readFileSync(frameFixture, 'utf8') + '\n' : '') + fs.readFileSync(fixture, 'utf8') + '\njsb.fileUtils.setWritablePath(' +
+        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\n' + install + '(cc, ' + (componentAPI || nativeDestruction) + ', ' + activation + ', ' + frames + ');\n' + hook));
     const logfile = path.join(run, 'player.log');
     const fd = fs.openSync(logfile, 'w');
     console.log('Raw trace:', logfile);
@@ -121,7 +131,56 @@ async function main() {
         assert.ok(!log.includes('P5_STALE_RECEIVER'), 'old VM receiver invoked on shutdown');
         const result = JSON.parse(/COMPONENT_DESTRUCTION (\{.*\})/.exec(log)?.[1] || 'null');
         assert.ok(result, /COMPONENT_DESTRUCTION_FAILED [^\n]+/.exec(log)?.[0] || 'missing destruction result');
-        assert.equal(result.restarted, scenario[0] === '--component-destruction');
+        assert.equal(result.restarted, nativeDestruction);
+        if (ui) {
+            const samples = [...log.matchAll(/COMPONENT_UI (\{.*\})/g)].map(hit => JSON.parse(hit[1]));
+            assert.equal(samples.length, nativeDestruction ? 2 : 1, 'missing UI results');
+            for (const sample of samples) assert.equal(sample.native, nativeDestruction);
+            result.ui = samples;
+            result.uiFixture = hash(uiFixture);
+        }
+        if (renderers) {
+            const samples = [...log.matchAll(/COMPONENT_RENDERERS (\{.*\})/g)].map(hit => JSON.parse(hit[1]));
+            assert.equal(samples.length, nativeDestruction ? 2 : 1, 'missing renderer results');
+            if (nativeDestruction) assert.deepEqual(samples[0], samples[1], 'renderer output changed across VM restart');
+            const objects = [['P6 Graphics', 6], ['BundledTTFLabel', 5], ['LegacyBitmapLabel', 5], ['LabelAtlasDigits', 5]];
+            const lifecycle = [2, 4, 64, 4, 64]; // load, enable, disable, enable, disable
+            for (const [name, type] of objects) {
+                const trace = new RegExp('COMPONENT_NATIVE ' + name + ' (\\d+) \\d+ [01] [01] type=' + type + '\\b', 'g');
+                const hooks = Array.from(log.matchAll(trace), match => Number(match[1]));
+                assert.deepEqual(hooks, nativeDestruction ? lifecycle.concat(lifecycle) : [], name + ' native lifecycle');
+            }
+            result.renderers = samples;
+            result.rendererFixture = hash(rendererFixture);
+        }
+        if (cameraCanvas) {
+            result.cameraCanvas = [...log.matchAll(/COMPONENT_CAMERA_CANVAS (\{.*\})/g)].map(hit => JSON.parse(hit[1]));
+            assert.equal(result.cameraCanvas.length, nativeDestruction ? 2 : 1);
+            if (nativeDestruction) assert.deepEqual(result.cameraCanvas[0], result.cameraCanvas[1]);
+            const toggles = [2, 4, 64, 4, 64, 4, 64];
+            for (const [node, id, expected] of [['P6 camera', 10, toggles], ['P6 canvas', 9, toggles],
+                ['P6 canvas', 11, [1, ...toggles]]]) {
+                const trace = new RegExp('COMPONENT_NATIVE ' + node + ' (\\d+) \\d+ [01] [01] type=' + id + '\\b', 'g');
+                assert.deepEqual(Array.from(log.matchAll(trace), match => Number(match[1])),
+                    nativeDestruction ? expected.concat(expected) : [], node + ' type ' + id + ' lifecycle');
+            }
+            result.cameraFixture = hash(cameraFixture);
+        }
+        if (composite) {
+            const samples = [...log.matchAll(/COMPONENT_COMPOSITE (\{.*\})/g)].map(hit => JSON.parse(hit[1]));
+            assert.equal(samples.length, nativeDestruction ? 2 : 1);
+            if (nativeDestruction) assert.deepEqual(samples[0], samples[1], 'composite output after restart');
+            for (const [node, type, hooks] of [
+                ['P6 composite stencil', 7, [2, 4, 64, 4, 64, 4, 64]],
+                ['P6 composite text', 8, [2, 4, 64, 4, 64]],
+            ]) {
+                const trace = new RegExp('COMPONENT_NATIVE ' + node + ' (\\d+) \\d+ [01] [01] type=' + type + '\\b', 'g');
+                assert.deepEqual(Array.from(log.matchAll(trace), m => Number(m[1])),
+                    nativeDestruction ? hooks.concat(hooks) : [], node + ' native hook order');
+            }
+            result.composite = samples;
+            result.compositeFixture = hash(compositeFixture);
+        }
         const errors = [...log.matchAll(/\[ERROR\]: JS: ([^\r\n]+)/g)].map(match => match[1]);
         assert.deepEqual(errors, result.restarted ? Array(2).fill('Error: intentional P5 destroy exception') : []);
         fs.writeFileSync(output, JSON.stringify({ ...result, fixture: hash(fixture), player: hash(player),

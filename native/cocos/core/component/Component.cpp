@@ -46,9 +46,9 @@ Component::~Component() {
 bool Component::invokeActivation(Hook hook, bool /*batch*/) {
 #if defined(RECORD_JSB_INVOKING)
     if (getNode() && std::getenv("CC_NATIVE_FRAME_BASELINE")) {
-        CC_LOG_INFO("COMPONENT_NATIVE %s %u %u %d %d", getNode()->getName().c_str(),
+        CC_LOG_INFO("COMPONENT_NATIVE %s %u %u %d %d type=%u", getNode()->getName().c_str(),
                     static_cast<unsigned>(hook), static_cast<unsigned>(_objFlags),
-                    isEnabled(), isEnabledInHierarchy());
+                    isEnabled(), isEnabledInHierarchy(), getTypeId());
     }
 #endif
     switch (hook) {
@@ -129,9 +129,9 @@ bool Component::onPreDestroy() {
                 CC_LOG_ERROR("Component onDestroy threw during destruction");
             }
         }
-        releaseResources();
-        if (runtime->component) runtime->component(this, deferred::Cleanup::PRE_DESTROY, _node);
     }
+    releaseResources();
+    if (runtime && runtime->component) runtime->component(this, deferred::Cleanup::PRE_DESTROY, _node);
     auto *owner = _node;
     if (owner) owner->removeComponent(this);
     if (runtime && runtime->component) runtime->component(this, deferred::Cleanup::RELEASE, owner);

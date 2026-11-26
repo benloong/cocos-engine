@@ -2123,6 +2123,10 @@ cocos_source_files(
     cocos/2d/framework/UIRenderer.cpp
     cocos/2d/framework/RenderRoot2D.h
     cocos/2d/framework/RenderRoot2D.cpp
+    cocos/2d/framework/CameraComponent.cpp
+    cocos/2d/framework/CameraComponent.h
+    cocos/2d/framework/Canvas.cpp
+    cocos/2d/framework/Canvas.h
     cocos/2d/assets/SpriteFrame.h
     cocos/2d/assets/SpriteAtlas.h
     cocos/2d/assets/SpriteAtlas.cpp

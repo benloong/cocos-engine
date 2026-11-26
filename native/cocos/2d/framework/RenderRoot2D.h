@@ -15,24 +15,34 @@ class Node;
 
 /**
  * Native RenderRoot2D registration. Owns the node -> Batcher2d root list
- * membership; Canvas extends the same JS component hierarchy.
+ * membership for explicit and Canvas-owned roots.
  */
 class RenderRoot2D final : public Component {
 public:
     static constexpr uint32_t TYPE_ID = static_cast<uint32_t>(UIComponentTypeId::RenderRoot2D);
-    RenderRoot2D() { _enabled = false; }
+    RenderRoot2D() = default;
+    explicit RenderRoot2D(bool implicit) : _canvasDependency(implicit) {
+        if (implicit) {
+            _enabled = false;
+            setHideFlags(Flags::DONT_SAVE);
+        }
+    }
     ~RenderRoot2D() override;
+    bool isCanvasDependency() const { return _canvasDependency; }
 
     uint32_t getTypeId() const override { return TYPE_ID; }
     void onDetach() override;
-    void setEnabled(bool enabled) override;
+    void invokeOnLoad() override;
+    uint8_t getLifecycleHooks() const override { return LOAD | ENABLE | DISABLE; }
+    int32_t getExecutionOrder() const override { return 100; }
     void onEnable() override { registerNode(); }
     void onDisable() override { unregisterNode(); }
 
 private:
     void registerNode();
     void unregisterNode();
-
+    bool _registered{false};
+    bool _canvasDependency{false};
 };
 
 } // namespace cc

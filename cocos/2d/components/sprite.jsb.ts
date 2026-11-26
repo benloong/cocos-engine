@@ -116,7 +116,7 @@ class Sprite extends UIRenderer {
             return;
         }
         this._spriteFrame = value;
-        this._syncFrame();
+        if (!nativeComponentAPI) this._syncFrame();
         if (EDITOR) this.node.emit(SpriteEventType.SPRITE_FRAME_CHANGED, this);
     }
 
@@ -388,12 +388,17 @@ function installBoundSprite (): typeof TSSprite {
         this.__prefab = this._sceneGetter = null;
         this._materials = [];
         this._materialInstances = [];
-        this._customMaterial = this._atlas = this._spriteFrame = this._mask = null;
+        this._customMaterial = this._atlas = this._mask = null;
+        Object.defineProperty(this, '_spriteFrame', {
+            configurable: true, enumerable: true,
+            get () { return this._native?.getFrame() ?? null; },
+            set (frame: SpriteFrame | null) { this._native?.setFrame(frame); },
+        });
         this._color = Color.WHITE.clone();
         this._srcBlendFactor = BlendFactor.SRC_ALPHA;
         this._dstBlendFactor = BlendFactor.ONE_MINUS_SRC_ALPHA;
         this._priority = this._type = this._fillType = this._fillStart = this._fillRange = 0;
-        this._sizeMode = SizeMode.TRIMMED;
+        this._sizeMode = info.sizeMode;
         this._isTrimmedMode = true;
         this._useGrayscale = false;
         this._fillCenter = new Vec2();

@@ -54,17 +54,19 @@ void UIOpacity::setOpacity(float opacity) {
 }
 
 void UIOpacity::onEnable() {
+    _effective = true;
     applyToNode();
 }
 
 void UIOpacity::onDisable() {
+    _effective = false;
     if (_node != nullptr) {
         _node->_setLocalOpacity(1.F);
     }
 }
 
 void UIOpacity::applyToNode() {
-    if (_node != nullptr && isEnabled()) {
+    if (_node != nullptr && _effective) {
         _node->_setLocalOpacity(_opacity / 255.F);
     }
 }

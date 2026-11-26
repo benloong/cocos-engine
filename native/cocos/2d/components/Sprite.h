@@ -71,6 +71,7 @@ public:
     void setUITransform(UITransform *transform);
     UITransform *getUITransform() const { return _transform; }
 
+    SpriteFrame *getFrame() const { return _spriteFrame.get(); }
     void setFrame(SpriteFrame *frame);
     void clearFrame();
 
@@ -98,6 +99,7 @@ public:
     float getFillCenterX() const { return _fillCenter.x; }
     float getFillCenterY() const { return _fillCenter.y; }
 
+    int32_t getSizeMode() const { return _sizeMode; }
     void setSizeMode(int32_t sizeMode);
     RenderEntity *getRenderEntity() const override { return _entity.get(); }
 

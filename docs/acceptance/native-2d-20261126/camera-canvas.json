@@ -1,0 +1,83 @@
+{
+  "date": "2026-11-26",
+  "platform": "Windows x64 / V8 Release",
+  "feature": "CC_NATIVE_COMPONENT_API",
+  "classes": [
+    "cc.Camera",
+    "cc.RenderRoot2D",
+    "cc.Canvas"
+  ],
+  "scenarios": {
+    "direct": {
+      "option": "--camera-canvas",
+      "player": "1d25dc2588615ccfbbba9d04b6cc7f4527506f3ba0213b3ee5a3eee723179631",
+      "vmRestart": true,
+      "runs": 2,
+      "lifecycleEntries": 47,
+      "schedulerChecks": 9,
+      "emptyFrames": 71
+    },
+    "reference": {
+      "option": "--camera-canvas-reference",
+      "player": "bf21d0f8cbac02956ca1f738375b9bc429a0592c1a2c63b54b7a485881684220",
+      "vmRestart": false,
+      "runs": 1,
+      "lifecycleEntries": 47,
+      "schedulerChecks": 9,
+      "emptyFrames": 71
+    }
+  },
+  "checks": [
+    "direct constructor and class-name identity, rejection of script subclasses",
+    "inactive prefab restore and clone, cross-node camera and shared RenderTexture identity",
+    "camera creation before load, scene membership, independent activation and hierarchy transition hook order",
+    "projection, coordinate conversions, signed and unsigned visibility masks, mutable viewport, native color readback",
+    "target texture resize, switch back to screen, public events and native-origin target notification",
+    "Widget alignment, nullable and replaced camera, priority and distinct screen/offscreen metrics",
+    "explicit and implicit root ownership, serialization property list, clone reconstruction and destruction",
+    "retained render backend has a null node after its host is released, no reverse reference cycle"
+  ],
+  "measurements": {
+    "player": {
+      "screenHeight": 480,
+      "visibleHeight": 480,
+      "resized": [
+        36,
+        20
+      ],
+      "events": 2
+    },
+    "nativeConsoleOrthoHeight": {
+      "screen": 450,
+      "offscreen": 240
+    },
+    "sharedSpritePixels": {
+      "before": [
+        64,
+        64
+      ],
+      "after": [
+        0,
+        64
+      ]
+    },
+    "composite": {
+      "inside": 64,
+      "outside": 960,
+      "nested": 32,
+      "spriteInk": 1024,
+      "mixed": 163,
+      "clicks": 2
+    }
+  },
+  "nativeConsole": "native 2D PoC: PASS",
+  "html5Build": "M6_GPU_ENGINE_READY",
+  "hashes": {
+    "engineJS": "528339429fb1aba22b1525e06830d0ea2c71a2ad63a78317ccdc0e25cc2cd1c4",
+    "webEngineJS": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db",
+    "fixture": "cc9a56f2aafb2d59f3f93cfec185465d3cd2bd5d467bc057f9091c30fc057d21",
+    "destructionFixture": "8708ce6599d6bb5f69fc313236fcfee54e57cef474957337838f9ec1cf6bb614",
+    "runner": "e1e321009b2916f8ca668b5a5233e5a352d9e525634bb61be8794e35186328c3",
+    "nativeConsole": "aa013eb65827380fc4cccbe9134efd11334bb0bee94609fb1989e9d5702bd9df"
+  }
+}

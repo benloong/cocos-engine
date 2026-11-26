@@ -44,6 +44,7 @@
 namespace cc {
 class IXRInterface;
 class Node;
+class CameraComponent;
 
 namespace pipeline {
 class GeometryRenderer;
@@ -209,7 +210,7 @@ public:
     Mat4 worldMatrixToScreen(const Mat4 &worldMatrix, uint32_t width, uint32_t height);
 
     void setNode(Node *val);
-    inline Node *getNode() const { return _node.get(); }
+    inline Node *getNode() const { return _node; }
 
     inline void setEnabled(bool val) { _enabled = val; }
     inline bool isEnabled() const { return _enabled; }
@@ -373,6 +374,8 @@ protected:
     void setExposure(float ev100);
 
 private:
+    friend class cc::CameraComponent;
+    bool initializeForComponent(const ICameraInfo &info);
     void updateExposure();
     void updateAspect(bool oriented = true);
 
@@ -380,7 +383,10 @@ private:
     float _screenScale{0.F};
     gfx::Device *_device{nullptr};
     RenderScene *_scene{nullptr};
-    IntrusivePtr<Node> _node;
+    Node *_node{nullptr};
+    // The component releases its render camera before the host goes away.
+    // Standalone cameras retain their node as before.
+    Node *_componentHost{nullptr};
     ccstd::string _name;
     bool _enabled{false};
     bool _isCullingEnabled{true};

@@ -29,7 +29,7 @@
 #include <cstdint>
 #include <functional>
 
-#include "core/component/Component.h"
+#include "core/scene-graph/Node.h"
 #include "math/Geometry.h"
 #include "math/Mat4.h"
 #include "math/Vec2.h"
@@ -37,16 +37,7 @@
 
 namespace cc {
 
-/**
- * Native data/logic for the 2D UITransform.
- *
- * This is intentionally not a JSB Component yet: the JS UITransform shell owns
- * the Component identity, serialization and lifecycle, while this class owns
- * the transform data and math. The shell attaches it to a Node on onLoad().
- *
- * M0 scope: content size, anchor point, priority, local/world bounding box and
- * point conversion. Child aggregation and camera-aware hit tests are M1.
- */
+/** Node-owned UI layout, hit testing and coordinate conversion. */
 class UITransform final : public Component {
     IMPL_EVENT_TARGET(UITransform)
     DECLARE_TARGET_EVENT_BEGIN(UITransform)
@@ -56,6 +47,9 @@ class UITransform final : public Component {
 public:
     static constexpr uint32_t TYPE_ID = static_cast<uint32_t>(UIComponentTypeId::UITransform);
 
+    enum class Change { SIZE, ANCHOR, ORDER, PARENT };
+    using ChangeListener = void (*)(UITransform *, Change);
+    static void setChangeListener(ChangeListener listener) { _listener = listener; }
     UITransform() = default;
     ~UITransform() override { setNode(nullptr); emit<LayoutDestroyed>(); }
     explicit UITransform(Node *node);
@@ -86,7 +80,7 @@ public:
     void setAnchorY(float y) { setAnchorPoint(_anchorPoint.x, y); }
 
     int32_t getPriority() const { return _priority; }
-    void setPriority(int32_t priority) { _priority = priority; }
+    void setPriority(int32_t priority);
 
     /**
      * Bounding box in the parent coordinate space (self only).
@@ -133,6 +127,14 @@ public:
     void detach() { _sizeChangedCallback = nullptr; setNode(nullptr); }
 
 private:
+    uint8_t getLifecycleHooks() const override { return LOAD | ENABLE | DISABLE; }
+    int32_t getExecutionOrder() const override { return 110; }
+    void invokeOnLoad() override { notify(Change::ORDER); }
+    void invokeOnEnable() override;
+    void invokeOnDisable() override;
+    void notify(Change change) { if (_listener) _listener(this, change); }
+    inline static ChangeListener _listener{nullptr};
+    Node::ParentChanged::EventID _parentChanged;
     bool tryHitTestXY(float screenX, float screenY, uint32_t windowId, Vec2 *worldPoint) const;
     void onDetach() override {
         if (!_node) _sizeChangedCallback = nullptr;

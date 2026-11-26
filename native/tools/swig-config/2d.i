@@ -22,6 +22,9 @@
 #include "2d/framework/UIRendererManager.h"
 #include "2d/framework/UIRenderer.h"
 #include "2d/framework/RenderRoot2D.h"
+#include "2d/framework/CameraComponent.h"
+#include "2d/framework/Canvas.h"
+#include "core/assets/RenderTexture.h"
 #include "2d/assets/SpriteFrame.h"
 #include "2d/assets/SpriteAtlas.h"
 #include "2d/components/Sprite.h"
@@ -40,11 +43,12 @@
 #include "bindings/auto/jsb_gfx_auto.h"
 #include "bindings/auto/jsb_assets_auto.h"
 
-static bool constructManagedSprite(se::State &s) {
+template <class T>
+static bool constructManagedComponent(se::State &s) {
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    auto *sprite = cc::Component::create<cc::Sprite>();
-    s.thisObject()->setPrivateObject(JSB_MAKE_PRIVATE_OBJECT_WITH_INSTANCE(sprite));
-    sprite->release();
+    auto *component = cc::Component::create<T>();
+    s.thisObject()->setPrivateObject(JSB_MAKE_PRIVATE_OBJECT_WITH_INSTANCE(component));
+    component->release();
     return true;
 #else
     return false;
@@ -130,9 +134,9 @@ static bool constructManagedSprite(se::State &s) {
 %ignore cc::Sprite::getUITransform;
 %ignore cc::Sprite::getFillStart;
 %ignore cc::Sprite::getFillRange;
+%ignore cc::UIRenderer::getRenderEntity;
 %ignore cc::Sprite::getRenderEntity;
 %ignore cc::Label::setUITransform;
-%ignore cc::Label::getString;
 %ignore cc::Label::getRenderEntity;
 %ignore cc::Label::getCacheMode;
 %ignore cc::Label::getContentWidth;
@@ -143,6 +147,8 @@ static bool constructManagedSprite(se::State &s) {
 %ignore cc::Graphics::setGeometrySource;
 %ignore cc::Graphics::setUseGeometrySource;
 %ignore cc::Mask::getRenderEntity;
+%ignore cc::Mask::getGraphicsEntity;
+%ignore cc::Sprite::getSizeMode;
 
 %ignore cc::UITransform::getBoundingBox;
 %ignore cc::UITransform::getBoundingBoxToWorld;
@@ -308,6 +314,16 @@ public:
     rect->setProperty("height", se::Value($1.height));
     s.rval().setObject(rect);
 }
+%ignore cc::UITransform::Change;
+%ignore cc::UITransform::setChangeListener;
+%exception cc::UITransform::UITransform() {
+    if (constructManagedComponent<cc::UITransform>(s)) return true;
+    $action
+}
+%exception cc::UIOpacity::UIOpacity() {
+    if (constructManagedComponent<cc::UIOpacity>(s)) return true;
+    $action
+}
 %include "2d/framework/UITransform.h"
 %clear cc::Rect getSelfBoundingBoxToWorld;
 %clear cc::Vec3;
@@ -324,18 +340,57 @@ public:
     UIRendererManager() { return &cc::UIRendererManager::getInstance(); }
 }
 %include "2d/framework/UIRenderer.h"
+%import "scene/Camera.h"
+%import "core/assets/RenderTexture.h"
+%ignore cc::Canvas::setViewBridge;
+%ignore cc::CameraComponent::setEventListener;
+%ignore cc::CameraComponent::Event;
+%ignore cc::RenderRoot2D::RenderRoot2D(bool);
+%ignore cc::RenderRoot2D::getLifecycleHooks;
+%ignore cc::RenderRoot2D::getExecutionOrder;
+%ignore cc::RenderRoot2D::invokeOnLoad;
+%exception cc::RenderRoot2D::RenderRoot2D() {
+    if (constructManagedComponent<cc::RenderRoot2D>(s)) return true;
+    $action
+}
+%exception cc::CameraComponent::CameraComponent() {
+    if (constructManagedComponent<cc::CameraComponent>(s)) return true;
+    $action
+}
+%exception cc::Canvas::Canvas() {
+    if (constructManagedComponent<cc::Canvas>(s)) return true;
+    $action
+}
 %include "2d/framework/RenderRoot2D.h"
+%include "2d/framework/CameraComponent.h"
+%include "2d/framework/Canvas.h"
 %import "2d/assets/SpriteFrame.h"
 %import "2d/assets/SpriteAtlas.h"
 %import "2d/assets/Font.h"
 %import "2d/assets/TTFFont.h"
 %import "2d/assets/BitmapFont.h"
 %exception cc::Sprite::Sprite() {
-    if (constructManagedSprite(s)) return true;
+    if (constructManagedComponent<cc::Sprite>(s)) return true;
     $action
 }
 %include "2d/components/Sprite.h"
+%exception cc::Label::Label() {
+    if (constructManagedComponent<cc::Label>(s)) return true;
+    $action
+}
 %include "2d/components/Label.h"
+%exception cc::RichText::RichText() {
+    if (constructManagedComponent<cc::RichText>(s)) return true;
+    $action
+}
 %include "2d/components/RichText.h"
+%exception cc::Graphics::Graphics() {
+    if (constructManagedComponent<cc::Graphics>(s)) return true;
+    $action
+}
 %include "2d/components/Graphics.h"
+%exception cc::Mask::Mask() {
+    if (constructManagedComponent<cc::Mask>(s)) return true;
+    $action
+}
 %include "2d/components/Mask.h"

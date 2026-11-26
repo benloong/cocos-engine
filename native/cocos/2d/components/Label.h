@@ -64,6 +64,25 @@ public:
     void setString(const std::string &text);
     const std::string &getString() const { return _string; }
 
+    const std::string &getFontFamily() const { return _fontFamily; }
+    void setFontFamily(const std::string &family);
+    FontAsset *getFontAsset() const { return _fontAsset.get(); }
+    float getFontSize() const { return _fontSize; }
+    float getLineHeight() const { return _lineHeight; }
+    bool getEnableWrapText() const { return _wrap; }
+    int32_t getHorizontalAlign() const { return _hAlign; }
+    int32_t getVerticalAlign() const { return _vAlign; }
+    int32_t getOverflow() const { return _overflow; }
+    bool getIsBold() const { return _isBold; }
+    bool getIsItalic() const { return _isItalic; }
+    bool getIsUnderline() const { return _isUnderline; }
+    float getSpacingX() const { return _spacingX; }
+    bool getEnableOutline() const { return _enableOutline; }
+    float getOutlineWidth() const { return _outlineWidth; }
+    bool getEnableShadow() const { return _enableShadow; }
+    float getShadowBlur() const { return _shadowBlur; }
+    float getUnderlineHeight() const { return _underlineHeight; }
+
     void setFont(const std::string &font);
     void setFontAsset(FontAsset *font);
     void setFontSize(float size);
@@ -110,6 +129,12 @@ public:
 
 
 private:
+    int32_t getExecutionOrder() const override { return 110; }
+    uint8_t getLifecycleHooks() const override { return LOAD | ENABLE | DISABLE; }
+    void invokeOnLoad() override;
+    void releaseResources() override;
+    void onEnable() override;
+    void onDisable() override;
     void updateRenderer() override;
     void updateFont();
     friend class RichText;
@@ -146,30 +171,30 @@ private:
     UITransform::LayoutChanged::EventID _layoutChanged;
     UITransform::LayoutDestroyed::EventID _layoutDestroyed;
 
-    std::string _string;
-    std::string _font{"32px Arial"};
+    std::string _string{"label"};
+    std::string _font{"40px Arial"};
     std::string _fontFamily{"Arial"};
     bool _isBold{false};
     bool _isItalic{false};
     bool _isUnderline{false};
-    float _fontSize{32.0F};
+    float _fontSize{40.F};
     double _actualFontSize{0.0};
     float _underlineHeight{2.F};
-    float _lineHeight{0.0F};
+    float _lineHeight{40.F};
     float _spacingX{0.0F};
-    bool _wrap{false};
+    bool _wrap{true};
     int32_t _overflow{0};
     int32_t _cacheMode{0};
-    int32_t _hAlign{0};
-    int32_t _vAlign{0};
+    int32_t _hAlign{1};
+    int32_t _vAlign{1};
     bool _enableOutline{false};
     Color _outlineColor{0, 0, 0, 255};
-    float _outlineWidth{0.0F};
+    float _outlineWidth{2.F};
     bool _enableShadow{false};
     Color _shadowColor{0, 0, 0, 255};
-    float _shadowBlur{0.0F};
-    float _shadowOffsetX{0.0F};
-    float _shadowOffsetY{0.0F};
+    float _shadowBlur{2.F};
+    float _shadowOffsetX{2.F};
+    float _shadowOffsetY{2.F};
     float _layoutWidth{-1.F};
     float _layoutHeight{-1.F};
     float _lastContentWidth{0.0F};

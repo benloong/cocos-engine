@@ -7,6 +7,7 @@
 #include "2d/framework/RenderRoot2D.h"
 
 #include "2d/renderer/Batcher2d.h"
+#include "2d/framework/UITransform.h"
 #include "core/Root.h"
 #include "core/scene-graph/Node.h"
 
@@ -20,11 +21,8 @@ void RenderRoot2D::onDetach() {
     unregisterNode();
 }
 
-void RenderRoot2D::setEnabled(bool enabled) {
-    Component::setEnabled(enabled);
-    // Repeated enable is harmless and retries registration if the engine's
-    // batcher was initialized after this component's first enable.
-    if (_enabled) { registerNode(); } else { unregisterNode(); }
+void RenderRoot2D::invokeOnLoad() {
+    if (!_node->getComponent<UITransform>()) _node->addComponent<UITransform>();
 }
 
 void RenderRoot2D::registerNode() {
@@ -33,11 +31,18 @@ void RenderRoot2D::registerNode() {
     Batcher2d *batcher = root ? root->getBatcher2D() : nullptr;
     if (batcher != nullptr) {
         batcher->addRootNode(_node);
+        _registered = true;
     }
 }
 
 void RenderRoot2D::unregisterNode() {
-    if (_node == nullptr) { return; }
+    if (!_registered) return;
+    _registered = false;
+    if (!_node) return;
+    for (auto *component : _node->getComponents()) {
+        auto *other = dynamic_cast<RenderRoot2D *>(component);
+        if (other && other->_registered) return;
+    }
     auto *root = Root::getInstance();
     Batcher2d *batcher = root ? root->getBatcher2D() : nullptr;
     if (batcher != nullptr) {

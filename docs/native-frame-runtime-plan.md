@@ -44,7 +44,7 @@ Native 组件的逐类 JSB 薄壳直接适配绑定类型，提供脚本访问�
 | --- | --- | --- | --- |
 | 0 · Windows/V8 基线已完成 | 已签收的 2D 构建 | 在原生节拍、平台输入入口及 Native→JS 调用边界记录帧号、来源、目标、阶段和调用次数。对各后端补充 Promise、任务队列和引擎执行脚本的观测。枚举本配置实际注册的组件、系统、事件监听、定时任务和渲染回调。 | 用现有包查出空场景中的 gameTick，能区分用户回调、引擎回调和 JS→Native 调用。用一个已知用户监听器及一个异步回调校验计数与归因。 |
 | 1 · 统一组件与场景对象（P0–P5 已交付） | 0 | 复用组件设计的 P0–P5。C++ Node 持有唯一组件数组，C++ 激活器和调度器管理顺序、重入和销毁。Sprite 直接绑定，ScriptComponent 持有用户脚本回调。先从 TS Director 的原阶段调用。 | 在失活节点恢复 Sprite 和用户脚本，验证引用身份、首次加载、启停、帧内增删、延迟销毁与 GC。两个组件共用一套调度器，每次回调只执行一次。[组件实施计划](native-component-lifecycle-design.md#11-分阶段实施计划) |
-| 2 · 内置组件与资源（P6 及启用的特性，待实施） | 1 | 按现有清单迁移 UITransform、UIOpacity、Label、Graphics、Mask、RichText，再接 Camera、RenderRoot2D 和 Canvas。复用 2D Asset 绑定与序列化薄壳。盘点该构建实际用到的 Widget、UI 控件等 TS 内置组件，逐个迁移其运行行为。 | 含图集、字体、遮罩、离屏相机和 Canvas 的场景通过 M0–M6 适用回归。内置组件未通过 ScriptComponent 执行 TS 生命周期。每项暂未迁移的可选功能列出受影响的构建。 |
+| 2 · 内置组件与资源（P6 四批已在 Windows/V8 验收） | 1 | 按现有清单迁移 UITransform、UIOpacity、Label、Graphics、Mask、RichText，再接 Camera、RenderRoot2D 和 Canvas。复用 2D Asset 绑定与序列化薄壳。盘点该构建实际用到的 Widget、UI 控件等 TS 内置组件，逐个迁移其运行行为。 | 含图集、字体、遮罩、离屏相机和 Canvas 的场景通过 M0–M6 适用回归。内置组件未通过 ScriptComponent 执行 TS 生命周期。每项暂未迁移的可选功能列出受影响的构建。 |
 | 3 · 原生 Director（待实施） | 1，可与 2 并行 | 新增 C++ Director 的场景状态与阶段驱动，以及公开 director 的 JSB 访问入口。接入现有 Engine 节拍；在构建或启动时选择唯一驱动方。迁移场景替换、常驻节点交接、加载就绪、暂停恢复、单步、reset 和 purge。未完成的系统与事件使用可计数的过渡调用。 | 当前场景和帧号各有一个权威值。旧、新构建在相同输入下，帧事件、场景切换、系统插入点和销毁顺序一致。单步只推进一帧。 |
 | 4 · 原生输入与事件派发（待实施） | 0，可与 1–3 并行；与 3 集成 | 将平台输入接入 C++ 路由，迁移命中测试、事件排序、节点捕获/目标/冒泡和 Director 帧事件。原生统一登记监听顺序，JSB 提供 on、once、off 和 dispatchEvent。仅在轮到 JS 监听器时同步跨桥。 | 无用户监听器时输入仍可驱动原生内置控件，事件派发进入 JS 为 0。混合监听器保持优先顺序、target/currentTarget、停止传播、一次性监听及派发中增删监听的现有语义。无重复平台转发。 |
 | 5 · 移除余下的引擎逐帧 JS 入口（待实施） | 2、3、4 | 按阶段 0 的清单迁移内置 System 的 update/postUpdate、通用调度的到期判断、2D 脏队列、渲染提交、节点变更标记和帧末维护。将 Native 平台的 gameTick、pacer、RAF、定时器和后台任务拆开，按实际工作交付用户回调。逐个核对内置管线、异步任务和 VM 后端，移除过渡调用。 | 纯内置场景在静止、连续变化、输入与销毁四种工况下逐帧为零。定时器未到期不进 JS，到期只调用目标，Promise 和用户 RAF 能按基线执行。任何未知来源的 JS 执行均须定位。 |
@@ -73,4 +73,6 @@ Native 组件的逐类 JSB 薄壳直接适配绑定类型，提供脚本访问�
 | 场景切换与异常 | JSB/TS 读写 Scene、Prefab 和 Asset 的帧记录为加载帧。覆盖持久节点、异步加载失败和销毁中再切场景，确认新场景激活一次，旧监听器与脚本保活释放，返回稳态后逐帧为零。 |
 | 性能与回退 | 同机同包配置对比原生纯内置、纯脚本与混合场景的 CPU 帧时、分配、GC、跨桥次数和像素。用旧启动配置重载同一场景验证回退，避免在运行中同时开启两个驱动。 |
 
-下一阶段 **P6 迁移其余 9 个组件**。先迁移 UITransform 和 UIOpacity，并对每批组件复跑 P5 的混合生命周期与资源回归。P7 只决定已验收配置的组件路径是否默认开启；整帧默认切换另按阶段 6 的逐帧指标签收。[组件工作与验收](native-component-lifecycle-design.md#11-分阶段实施计划)
+P6 清单中的十个类型已在 Windows/V8 配置直接绑定。第四批覆盖 Camera、RenderRoot2D 和 Canvas 的 C++ 生命周期、根节点所有权及离屏相机。Widget 首次对齐、窗口及设计分辨率通知仍经现有 JSB 接口，Director 和事件派发按整帧计划继续迁移。[首批记录](acceptance/native-2d-20261126/ui-components.json) · [第二批记录](acceptance/native-2d-20261126/renderer-components.json) · [第三批记录](acceptance/native-2d-20261126/composite-components.json) · [第四批验收记录](acceptance/native-2d-20261126/camera-canvas.json)
+
+P7 只决定已验收配置的组件路径是否默认开启；整帧默认切换另按阶段 6 的逐帧指标签收。[组件工作与验收](native-component-lifecycle-design.md#11-分阶段实施计划)

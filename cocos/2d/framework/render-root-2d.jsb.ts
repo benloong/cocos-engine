@@ -4,29 +4,27 @@
  http://www.cocos.com
 */
 
-import { ccclass, disallowMultiple, executeInEditMode, executionOrder, help, menu, requireComponent } from 'cc.decorator';
+import { disallowMultiple, executeInEditMode, executionOrder, help, menu, requireComponent } from 'cc.decorator';
 import { Component } from '../../scene-graph/component';
 import { UITransform } from './ui-transform';
+import { registerUIComponent } from './native-ui-component.jsb';
 
 declare const n2d: any;
 
-/**
- * Native RenderRoot2D shell. The node is registered directly into the native
- * Batcher2d root list; Canvas keeps its JS camera/adaptation logic on top.
- */
-@ccclass('cc.RenderRoot2D')
+// The feature-off player mounts a borrowed renderer backend.
 @help('i18n:cc.RenderRoot2D')
 @executionOrder(100)
 @menu('2D/RenderRoot2D')
 @requireComponent(UITransform)
 @disallowMultiple
 @executeInEditMode
-export class RenderRoot2D extends Component {
+class RenderRoot2D extends Component {
     private _nativeRoot: any = null;
 
     public onLoad (): void {
         if (this._nativeRoot) return;
         this._nativeRoot = new n2d.RenderRoot2D();
+        this._nativeRoot.setEnabled(false);
         this._nativeRoot.setNode(this.node);
     }
 
@@ -46,3 +44,7 @@ export class RenderRoot2D extends Component {
         }
     }
 }
+
+type PublicRenderRoot2D = RenderRoot2D;
+const PublicRenderRoot2D = registerUIComponent('RenderRoot2D', RenderRoot2D, () => {}, [], { methods: [] });
+export { PublicRenderRoot2D as RenderRoot2D };

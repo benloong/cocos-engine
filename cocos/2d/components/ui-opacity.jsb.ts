@@ -22,9 +22,10 @@
  THE SOFTWARE.
 */
 
-import { ccclass, disallowMultiple, editable, executeInEditMode, executionOrder, help, menu, serializable, tooltip } from 'cc.decorator';
+import { disallowMultiple, editable, executeInEditMode, executionOrder, help, menu, serializable, tooltip } from 'cc.decorator';
 import { EDITOR_NOT_IN_PREVIEW } from 'internal:constants';
 import { Component } from '../../scene-graph/component';
+import { registerUIComponent } from '../framework/native-ui-component.jsb';
 import { clamp } from '../../core';
 
 declare const n2d: any;
@@ -33,13 +34,12 @@ declare const n2d: any;
  * Native M1 shell for UIOpacity. Serialization and editor metadata stay here;
  * the native UIOpacity owns the 0..255 value and Node::_localOpacity writes.
  */
-@ccclass('cc.UIOpacity')
 @help('i18n:cc.UIOpacity')
 @executionOrder(110)
 @menu('UI/UIOpacity')
 @executeInEditMode
 @disallowMultiple
-export class UIOpacity extends Component {
+class UIOpacity extends Component {
     @editable
     @tooltip('i18n:UIOpacity.opacity')
     get opacity (): number {
@@ -85,3 +85,14 @@ export class UIOpacity extends Component {
         this._native = null;
     }
 }
+
+type PublicUIOpacity = UIOpacity;
+const PublicUIOpacity = registerUIComponent('UIOpacity', UIOpacity, (instance) => {
+    // Both deserialization and public writes go straight to the same native value.
+    Object.defineProperty(instance, '_opacity', {
+        configurable: true, enumerable: true,
+        get () { return this.getOpacity(); },
+        set (value: number) { this.setOpacity(value); },
+    });
+});
+export { PublicUIOpacity as UIOpacity };

@@ -46,6 +46,10 @@ public:
         _geometry.stroke();
         geometryChanged();
     }
+    double getLineWidth() const { return _geometry.lineWidth; }
+    double getMiterLimit() const { return _geometry.miterLimit; }
+    int getLineCap() const { return static_cast<int>(_geometry.lineCap); }
+    int getLineJoin() const { return static_cast<int>(_geometry.lineJoin); }
     void setLineWidth(double width) { _geometry.lineWidth = width; }
     void setLineJoin(int value) { _geometry.lineJoin = static_cast<GraphicsGeometry::LineJoin>(value); }
     void setLineCap(int value) { _geometry.lineCap = static_cast<GraphicsGeometry::LineCap>(value); }
@@ -62,6 +66,12 @@ protected:
     Material *getBuiltinMaterial() const override;
 
 private:
+    int32_t getExecutionOrder() const override { return 110; }
+    uint8_t getLifecycleHooks() const override { return LOAD | ENABLE | DISABLE; }
+    void invokeOnLoad() override { onAttach(); }
+    void releaseResources() override;
+    void onEnable() override;
+    void onDisable() override;
     friend class Mask;
     void updateRenderer() override;
     struct Chunk {

@@ -1,0 +1,85 @@
+{
+  "date": "2026-11-26",
+  "platform": "Windows x64 / V8 Release",
+  "previousStageCommit": "803d9ee19e",
+  "option": "CC_NATIVE_COMPONENT_API",
+  "classes": [
+    "cc.UITransform",
+    "cc.UIOpacity"
+  ],
+  "checks": [
+    "native constructor identity and class-name lookup",
+    "reject script inheritance during construction, Node.addComponent and registration",
+    "inactive Prefab and clone preserve size, anchor and opacity",
+    "native and script setters update live Size/Vec2 views and emit once",
+    "transform replacement and sibling order after reparent",
+    "disabled opacity writes, re-enable and removal",
+    "offscreen area and pixel intensity"
+  ],
+  "scenarios": {
+    "on": {
+      "mixedEntries": 47,
+      "frameChecks": 9,
+      "emptyFrames": 71,
+      "vmRestarted": true,
+      "renderChecks": [
+        {
+          "full": [
+            128,
+            255
+          ],
+          "faded": [
+            128,
+            128
+          ],
+          "native": true
+        },
+        {
+          "full": [
+            128,
+            255
+          ],
+          "faded": [
+            128,
+            128
+          ],
+          "native": true
+        }
+      ],
+      "hashes": {
+        "player": "283cb55af3e5634478457ec6ead20fab24e41128d0ea396ef0c1450fc2060de9",
+        "engineJS": "43b234d0507abf289d002b93432840399e7b205f3c482f5fb7deef7ee18481ee",
+        "uiFixture": "c0648a3c97ba2ad3b15e9e18af15be117868f5b99ae20f67efc48ece44418011",
+        "destructionFixture": "3bfd21e5606658cab9324fd1ed119e05b1b548f17eeeebfa1e0af3225c775b73"
+      }
+    },
+    "off": {
+      "mixedEntries": 47,
+      "frameChecks": 9,
+      "emptyFrames": 71,
+      "vmRestarted": false,
+      "renderChecks": [
+        {
+          "full": [
+            128,
+            255
+          ],
+          "faded": [
+            128,
+            128
+          ],
+          "native": false
+        }
+      ],
+      "hashes": {
+        "player": "ee158827c43299acab06e431a863c777fd4e5afdf0761e058c18f9c9bd141af8",
+        "engineJS": "43b234d0507abf289d002b93432840399e7b205f3c482f5fb7deef7ee18481ee",
+        "uiFixture": "c0648a3c97ba2ad3b15e9e18af15be117868f5b99ae20f67efc48ece44418011",
+        "destructionFixture": "3bfd21e5606658cab9324fd1ed119e05b1b548f17eeeebfa1e0af3225c775b73"
+      }
+    }
+  },
+  "nativeConsole": "native 2D PoC: PASS",
+  "html5GraphicsBuild": "M6_GPU_ENGINE_READY",
+  "jsbModuleDiagnostics": 0
+}

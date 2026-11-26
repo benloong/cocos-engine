@@ -20,5 +20,7 @@ enum class UIComponentTypeId : uint32_t {
     Mask,
     RichText,
     RenderRoot2D,
+    Camera,
+    Canvas,
 };
 } // namespace cc

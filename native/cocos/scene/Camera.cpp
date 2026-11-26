@@ -87,13 +87,18 @@ Camera::Camera(gfx::Device *device)
     _xr = CC_GET_XR_INTERFACE();
 }
 
-Camera::~Camera() = default;
+Camera::~Camera() { setNode(nullptr); }
+
+bool Camera::initializeForComponent(const ICameraInfo &info) {
+    _componentHost = info.node;
+    return initialize(info);
+}
 
 bool Camera::initialize(const ICameraInfo &info) {
     _usage = info.usage;
     _trackingType = info.trackingType;
     _cameraType = info.cameraType;
-    _node = info.node;
+    setNode(info.node);
     _width = 1.F;
     _height = 1.F;
     _clearFlag = gfx::ClearFlagBit::NONE;
@@ -109,6 +114,10 @@ bool Camera::initialize(const ICameraInfo &info) {
 }
 
 void Camera::destroy() {
+    if (_componentHost) {
+        setNode(nullptr);
+        _componentHost = nullptr;
+    }
     detachFromScene();
     if (_window) {
         _window->detachCamera(this);
@@ -412,7 +421,13 @@ float Camera::getClipSpaceMinz() const {
     return _device->getCapabilities().clipSpaceMinZ;
 }
 
-void Camera::setNode(Node *val) { _node = val; }
+void Camera::setNode(Node *val) {
+    if (val == _node) return;
+    if (val && val != _componentHost) val->addRef();
+    auto *previous = _node;
+    _node = val;
+    if (previous && previous != _componentHost) previous->release();
+}
 
 void Camera::setExposure(float ev100) {
     _exposure = 0.833333F / std::pow(2.0F, ev100);

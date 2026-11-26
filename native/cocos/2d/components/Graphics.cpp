@@ -15,8 +15,7 @@ Graphics::Graphics() : _entity(new RenderEntity(RenderEntityType::DYNAMIC)) {
 }
 Graphics::~Graphics() {
     setGeometrySource(nullptr);
-    auto consumers = std::move(_consumers);
-    for (auto *consumer : consumers) consumer->setGeometrySource(nullptr);
+    while (!_consumers.empty()) _consumers.back()->setGeometrySource(nullptr);
     setNode(nullptr);
     _entity->clearDynamicRenderDrawInfos();
 }
@@ -28,7 +27,22 @@ void Graphics::onDetach() {
 void Graphics::onAttach() {
     _entity->setNode(_node);
     _entity->setRenderTransform(_node);
-    _entity->setEnabled(isEnabled());
+    _entity->setEnabled(false);
+}
+void Graphics::onEnable() {
+    _entity->setEnabled(true);
+    UIRenderer::onEnable();
+}
+void Graphics::onDisable() {
+    _entity->setEnabled(false);
+    UIRenderer::onDisable();
+}
+void Graphics::releaseResources() {
+    onDetach();
+    setGeometrySource(nullptr);
+    while (!_consumers.empty()) _consumers.back()->setGeometrySource(nullptr);
+    clear();
+    resizeMaterials(0);
 }
 void Graphics::setPriority(int32_t priority) {
     UIRenderer::setPriority(priority);
@@ -36,7 +50,7 @@ void Graphics::setPriority(int32_t priority) {
 }
 void Graphics::setEnabled(bool enabled) {
     Component::setEnabled(enabled);
-    _entity->setEnabled(enabled);
+    if (!_node) _entity->setEnabled(enabled);
 }
 void Graphics::setColor(const Color &color) {
     UIRenderer::setColor(color);

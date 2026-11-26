@@ -47,6 +47,20 @@ void UITransform::setNode(Node *node) {
     if (wasAttached && !_node) _sizeChangedCallback = nullptr;
 }
 
+void UITransform::invokeOnEnable() {
+    _parentChanged = _node->on<Node::ParentChanged>([this](Node *, Node *) { notify(Change::PARENT); });
+}
+
+void UITransform::invokeOnDisable() {
+    if (_node) _node->off(_parentChanged);
+}
+
+void UITransform::setPriority(int32_t priority) {
+    if (_priority == priority) return;
+    _priority = priority;
+    notify(Change::ORDER);
+}
+
 void UITransform::setContentSize(const Vec2 &size) {
     if (_contentSize.equals(size)) {
         return;
@@ -56,6 +70,7 @@ void UITransform::setContentSize(const Vec2 &size) {
     // Changes are published only on the main-thread mutation path, never polled.
     const auto callback = _sizeChangedCallback;
     if (callback) callback(size.x, size.y);
+    notify(Change::SIZE);
 }
 
 void UITransform::setContentSize(float width, float height) {
@@ -68,6 +83,7 @@ void UITransform::setAnchorPoint(const Vec2 &anchor) {
     }
     _anchorPoint.set(anchor);
     emit<LayoutChanged>();
+    notify(Change::ANCHOR);
 }
 
 void UITransform::setAnchorPoint(float x, float y) {

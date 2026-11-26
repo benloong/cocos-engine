@@ -25,6 +25,7 @@
 #include "2d/components/Sprite.h"
 
 #include "2d/assets/SpriteFrame.h"
+#include "2d/components/Mask.h"
 #include "2d/framework/UITransform.h"
 #include "2d/renderer/RenderDrawInfo.h"
 #include "2d/renderer/RenderEntity.h"
@@ -273,6 +274,9 @@ void Sprite::clearFrame() {
 
 void Sprite::setMaterial(Material *material) {
     UIRenderer::setMaterial(material);
+    if (!material && _node && _entity->getIsMask()) {
+        if (auto *mask = _node->getComponent<Mask>(); mask && mask->getType() == 3) mask->setType(3);
+    }
     markRenderDirty();
 }
 

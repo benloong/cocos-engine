@@ -51,6 +51,8 @@
 #include "2d/framework/UIOpacity.h"
 #include "2d/framework/UITransform.h"
 #include "2d/framework/RenderRoot2D.h"
+#include "2d/framework/CameraComponent.h"
+#include "2d/framework/Canvas.h"
 #include "2d/renderer/RenderDrawInfo.h"
 #include "2d/renderer/LetterAtlas.h"
 #include "2d/renderer/RenderEntity.h"
@@ -1506,6 +1508,8 @@ void testLabelStyleExtents() {
 void testLabelRasterMapping() {
     cc::Node node("label-raster-mapping"); cc::UITransform ui(&node);
     cc::Label label; label.setNode(&node); label.setUITransform(&ui);
+    // Match the explicit left-aligned, top-origin reference canvas below.
+    label.setHorizontalAlign(0); label.setVerticalAlign(0);
     cc::IntrusivePtr<cc::Material> material(new cc::Material()); label.setMaterial(material);
     label.setFontSize(24); label.setLineHeight(30); label.setString("Atlas 123");
     cc::UIRendererManager::getInstance().updateAllDirtyRenderers();
@@ -2821,6 +2825,135 @@ void testNativeActivation() {
     cc::NodeActivator::setRuntime(nullptr);
 }
 
+void testOwnedUIComponents() {
+    cc::NodeActivator runtime({
+        [](cc::Component *, bool) { return true; },
+        [](cc::Node *, bool) { return true; },
+    });
+    cc::NodeActivator::setRuntime(&runtime);
+    cc::Node host("direct UI");
+    runtime.activateNode(&host, true);
+    auto *sprite = host.addComponent<cc::Sprite>();
+    auto *transform = host.addComponent<cc::UITransform>();
+    check(sprite->getUITransform() == transform && host.getUIComponent(cc::UITransform::TYPE_ID) == transform,
+          "renderer observes a transform mounted after the Sprite");
+    check(host.removeComponent(transform) && !sprite->getUITransform(), "renderer forgets unmounted transform");
+    auto *replacement = host.addComponent<cc::UITransform>();
+    check(sprite->getUITransform() == replacement, "renderer observes replacement layout");
+    auto *alpha = host.addComponent<cc::UIOpacity>();
+    alpha->setOpacity(51);
+    check(std::abs(host._getLocalOpacity() - 0.2F) < 0.0001F, "active opacity comes from the owned component");
+    runtime.activateNode(&host, false);
+    alpha->setOpacity(102);
+    check(host._getLocalOpacity() == 1.F, "writes to an inactive opacity do not affect the node");
+    runtime.activateNode(&host, true);
+    check(std::abs(host._getLocalOpacity() - 0.4F) < 0.0001F, "reactivation applies the latest value");
+    cc::Node other("remounted renderer");
+    auto *graphics = host.addComponent<cc::Graphics>();
+    auto *label = other.addComponent<cc::Label>();
+    runtime.activateNode(&other, true);
+    check(label->getString() == "label" && label->getRenderEntity()->getNode() == &other,
+          "native Label factory applies its public default and attaches its entity");
+    graphics->fillRect(0, 0, 8, 4);
+    graphics->addRef();
+    check(host.removeComponent(graphics) && !graphics->getRenderEntity()->getNode(),
+          "unmount detaches geometry while a caller retains the Graphics");
+    cc::Node destination("new graphics host");
+    check(destination.attachComponent(graphics) && !graphics->getRenderEntity()->isEnabled(),
+          "reattaching a loaded Graphics preserves local state without drawing early");
+    runtime.activateNode(&destination, true);
+    check(graphics->getRenderEntity()->getNode() == &destination && graphics->getRenderEntity()->isEnabled() &&
+          graphics->getGeometry().getIndices().size() == 6, "remount preserves mesh and uses the new host");
+    graphics->release();
+    runtime.activateNode(&destination, false);
+    runtime.activateNode(&other, false);
+    check(!label->getRenderEntity()->isEnabled(), "native Label stops its embedded renderer");
+    cc::Node canvasHost("native canvas");
+    cc::Node cameraHost("native camera");
+    auto *canvas = canvasHost.addComponent<cc::Canvas>();
+    auto *camera = cameraHost.addComponent<cc::CameraComponent>();
+    auto *root = canvasHost.getComponent<cc::RenderRoot2D>();
+    check(root && !root->isEnabled() && canvasHost.getComponent<cc::UITransform>(), "inactive native Canvas owns its dependencies");
+    canvas->setCameraComponent(camera);
+    canvas->setViewMetrics(900.F, 480.F);
+    check(camera->getOrthoHeight() == 450.F && cameraHost.getWorldPosition().z == 1000.F, "native on-screen alignment");
+    runtime.activateNode(&canvasHost, true);
+    auto *texture = new cc::RenderTexture();
+    camera->setTargetTexture(texture);
+    check(camera->getOrthoHeight() == 240.F, "native offscreen alignment uses visible height");
+    runtime.activateNode(&canvasHost, false);
+    check(!(root->_objFlags & cc::CCObject::Flags::IS_ON_ENABLE_CALLED), "hierarchy disable unregisters the implicit root");
+    camera->destroyImmediate();
+    check(!canvas->getCameraComponent(), "native camera destruction clears Canvas references");
+    canvas->destroyImmediate();
+    check(!canvasHost.getComponent<cc::RenderRoot2D>(), "native Canvas retires its implicit root");
+    auto *cameraNode = new cc::Node("camera owner");
+    cameraNode->addRef();
+    auto *ownedCamera = cameraNode->addComponent<cc::CameraComponent>();
+    auto *offscreen = new cc::RenderTexture();
+    cc::IRenderTextureCreateInfo targetInfo{};
+    targetInfo.width = targetInfo.height = 16;
+    offscreen->reset(targetInfo);
+    ownedCamera->setTargetTexture(offscreen);
+    const auto nodeRefs = cameraNode->getRefCount();
+    ownedCamera->createCamera();
+    auto *backend = ownedCamera->getCamera();
+    check(backend && backend->getNode() == cameraNode && cameraNode->getRefCount() == nodeRefs,
+          "component-owned render camera does not retain its host");
+    if (backend) backend->addRef();
+    cameraNode->release();
+    check(backend && !backend->getNode(), "retained render camera outlives its host safely");
+    if (backend) backend->release();
+    cc::Node explicitHost("native explicit root");
+    auto *implicitCanvas = explicitHost.addComponent<cc::Canvas>();
+    auto *explicitRoot = explicitHost.addComponent<cc::RenderRoot2D>();
+    explicitRoot->setHideFlags(cc::CCObject::Flags::DONT_SAVE);
+    implicitCanvas->destroyImmediate();
+    check(explicitHost.getComponent<cc::RenderRoot2D>() == explicitRoot && explicitHost.getComponents().size() == 2,
+          "late explicit render root replaces the implicit one and retains ownership even when marked DontSave");
+    cc::Node stencilHost("native composite");
+    auto *mask = stencilHost.addComponent<cc::Mask>();
+    mask->setType(3);
+    runtime.activateNode(&stencilHost, true);
+    auto *stencil = stencilHost.getComponent<cc::Sprite>();
+    check(stencil && stencilHost.getComponent<cc::UITransform>() && stencil->getSizeMode() == 0 &&
+          mask->getRenderEntity() == stencil->getRenderEntity(), "native Mask creates its missing dependencies");
+    mask->setEnabled(false);
+    check(!stencil->isEnabled() && !stencil->getRenderEntity()->getIsMask(), "native Mask disables the Sprite stencil");
+    mask->setEnabled(true);
+    mask->setType(2);
+    auto *path = mask->ensureGraphicsSource();
+    check(!stencilHost.getComponent<cc::Sprite>() && path && !path->isEnabled() &&
+          path->getNode()->getParent() == &stencilHost && !stencilHost.getComponent<cc::Graphics>(),
+          "public Graphics is owned by the helper node; embedded geometry stays private");
+    mask->setType(3);
+    stencilHost.getComponent<cc::Sprite>()->destroyImmediate();
+    auto *replacementSprite = stencilHost.addComponent<cc::Sprite>();
+    mask->setType(0);
+    check(stencilHost.getComponent<cc::Sprite>() == replacementSprite, "changing Mask mode preserves an unrelated replacement Sprite");
+    mask->destroyImmediate();
+    cc::CCObject::deferredDestroy();
+    cc::Node textHost("native pooled text");
+    auto *rich = textHost.addComponent<cc::RichText>();
+    rich->setString("<b>A</b>B");
+    runtime.activateNode(&textHost, true);
+    check(textHost.getChildren().size() == 2 && textHost.getComponents().size() == 2,
+          "native RichText creates layout without mounting its segment renderers on the host");
+    runtime.activateNode(&textHost, false);
+    rich->setString("C");
+    rich->updateLayout();
+    check(textHost.getChildren().size() == 2 && !textHost.getChildren().front()->isActive(),
+          "inactive hierarchy defers RichText layout and hides its segments");
+    runtime.activateNode(&textHost, true);
+    check(textHost.getChildren().size() == 1, "native RichText resumes the pending layout");
+    rich->destroyImmediate();
+    check(textHost.getChildren().empty(), "destroying native RichText releases attached and pooled segments");
+    host.removeComponent(alpha);
+    check(host._getLocalOpacity() == 1.F, "removing active opacity restores the node");
+    runtime.activateNode(&host, false);
+    cc::NodeActivator::setRuntime(nullptr);
+}
+
 void testNativeFrameScheduler() {
     using Hook = cc::Component::Hook;
     cc::ComponentScheduler frames;
@@ -4084,6 +4217,7 @@ int main(int argc, char **argv) {
         testComponentAttach();
         testOwnedComponents();
         testNativeActivation();
+        testOwnedUIComponents();
         testNativeFrameScheduler();
         testNativeDeferredDestroy();
         testComponentEnableDispatch();

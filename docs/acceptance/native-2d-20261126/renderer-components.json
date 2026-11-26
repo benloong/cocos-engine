@@ -1,0 +1,74 @@
+{
+  "date": "2026-11-26",
+  "platform": "Windows x64 / V8 Release",
+  "feature": "CC_NATIVE_COMPONENT_API",
+  "classes": [
+    "cc.Label",
+    "cc.Graphics"
+  ],
+  "scenarios": {
+    "direct": {
+      "option": "--renderer-components",
+      "player": "daf51fa8e3928b126b4c5f1e22880f710c0bd60b9d1ca4d2f4d47e09dfc0f2d4",
+      "vmRestart": true,
+      "renderPasses": 2,
+      "lifecycleEntries": 47,
+      "schedulerChecks": 9,
+      "emptyFrames": 71
+    },
+    "reference": {
+      "option": "--renderer-components-reference",
+      "player": "843db304486623ffe38c9c27df1a39cbc1b30182f26e3ffc3b5416f36828def5",
+      "vmRestart": false,
+      "renderPasses": 1,
+      "lifecycleEntries": 47,
+      "schedulerChecks": 9,
+      "emptyFrames": 71
+    }
+  },
+  "checks": [
+    "constructor identity, class name, UIRenderer lookup and rejection of script subclasses",
+    "C++ load, enable, disable, re-enable and final disable order in both native VMs",
+    "inactive Graphics prefab clone and serialized styles, native reads and writes, path preservation",
+    "TTFFont, BitmapFont and LabelAtlas prefab restoration, font identity, glyph dimensions and framebuffer coverage",
+    "CHAR texture survival after one Label is destroyed, Mask geometry borrowing and RichText segment reuse",
+    "P5 mixed destruction, prior UITransform and UIOpacity fixture, pure C++ renderer removal and reattachment"
+  ],
+  "measurements": {
+    "metric": "RenderTexture pixels with at least one RGB channel above 16, and Label layout width",
+    "targetSize": [
+      64,
+      64
+    ],
+    "matchingDirectAndReference": {
+      "rect": 128,
+      "stroke": 32,
+      "fonts": {
+        "TTFFont": {
+          "width": 95.9765625,
+          "pixels": 602
+        },
+        "BitmapFont": {
+          "width": 40,
+          "pixels": 283
+        },
+        "LabelAtlas": {
+          "width": 64,
+          "pixels": 1600
+        }
+      },
+      "masked": 64,
+      "mixed": 217
+    }
+  },
+  "nativeConsole": "native 2D PoC: PASS",
+  "html5GraphicsBuild": "M6_GPU_ENGINE_READY",
+  "checkedJsbModules": 5,
+  "moduleDiagnostics": 0,
+  "hashes": {
+    "engineJS": "93ad7818cfc80f31c226e5c3fa8fbcd397fe8625dcbf45682a6b70880038195a",
+    "rendererFixture": "e2871f5b619ef2228ba2f10ce50794f890567f9890c210dddd1aabb656746527",
+    "uiFixture": "c0648a3c97ba2ad3b15e9e18af15be117868f5b99ae20f67efc48ece44418011",
+    "destructionFixture": "8f0074b31f73c0b1f8c3fccfa997478b0e2f609a1d5ab293b19a970ce63a90c5"
+  }
+}

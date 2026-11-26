@@ -32,6 +32,15 @@
 
 #if defined(CC_NATIVE_COMPONENT_API)
 extern se::Class *__jsb_cc_Sprite_class;
+extern se::Class *__jsb_cc_UITransform_class;
+extern se::Class *__jsb_cc_UIOpacity_class;
+extern se::Class *__jsb_cc_Label_class;
+extern se::Class *__jsb_cc_Graphics_class;
+extern se::Class *__jsb_cc_Mask_class;
+extern se::Class *__jsb_cc_RichText_class;
+extern se::Class *__jsb_cc_RenderRoot2D_class;
+extern se::Class *__jsb_cc_CameraComponent_class;
+extern se::Class *__jsb_cc_Canvas_class;
 #endif
 
 #if defined(RECORD_JSB_INVOKING)
@@ -121,12 +130,19 @@ SE_HOT void jsbConstructorWrapper(const v8::FunctionCallbackInfo<v8::Value> &v8a
     v8::Isolate *isolate = v8args.GetIsolate();
     v8::HandleScope scope(isolate);
 #if defined(CC_NATIVE_COMPONENT_API)
-    if (cls == __jsb_cc_Sprite_class && v8args.This()->GetPrototype() != cls->getProto()->_getJSObject()) {
+    const bool directComponent = cls == __jsb_cc_Sprite_class || cls == __jsb_cc_UITransform_class || cls == __jsb_cc_UIOpacity_class ||
+                                 cls == __jsb_cc_Label_class || cls == __jsb_cc_Graphics_class || cls == __jsb_cc_Mask_class || cls == __jsb_cc_RichText_class ||
+                                 cls == __jsb_cc_RenderRoot2D_class || cls == __jsb_cc_CameraComponent_class || cls == __jsb_cc_Canvas_class;
+    if ((cls == __jsb_cc_UITransform_class || cls == __jsb_cc_UIOpacity_class) && v8args.Length() != 0) {
+        isolate->ThrowException(v8::Exception::TypeError(v8::String::NewFromUtf8Literal(isolate, "Use node.addComponent to mount a UI component")));
+        return;
+    }
+    if (directComponent && v8args.This()->GetPrototype() != cls->getProto()->_getJSObject()) {
         const auto target = v8args.NewTarget();
         const auto name = target->IsFunction() ? target.As<v8::Function>()->GetName() : v8::Local<v8::Value>(v8::String::Empty(isolate));
         v8::String::Utf8Value className(isolate, name);
         const std::string message = std::string(*className ? *className : "Subclass") +
-                                    " cannot extend native cc.Sprite. Use composition with node.getComponent(Sprite).";
+                                    " cannot extend native cc." + cls->getName() + ". Use composition with node.getComponent(" + cls->getName() + ").";
         isolate->ThrowException(v8::Exception::TypeError(v8::String::NewFromUtf8(isolate, message.c_str()).ToLocalChecked()));
         return;
     }

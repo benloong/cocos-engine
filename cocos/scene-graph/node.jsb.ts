@@ -24,6 +24,9 @@ import { EDITOR, EDITOR_NOT_IN_PREVIEW } from 'internal:constants';
 import { cclegacy } from '../core/global-exports';
 import { errorID, getError } from '../core/platform/debug';
 import { Component, nativeComponentAPI, nativeDestruction, clearRestoredNode, assertScriptComponentBase } from './component.jsb';
+import { directUIComponentName, registerNativeDeclaration } from '../core/utils/component-class.jsb';
+import { bindCamera } from '../misc/camera-component.jsb';
+import { bindCanvas } from '../2d/framework/canvas.jsb';
 import { NodeEventType } from './node-event';
 import { CCObject, CCObjectFlags } from '../core/data/object';
 import { NodeUIProperties } from './node-ui-properties';
@@ -121,6 +124,12 @@ const TRANSFORMBIT_TRS = TransformBit.TRS;
 const nodeProto: any = jsb.Node.prototype;
 export const TRANSFORM_ON = 1 << 0;
 const ACTIVE_ON = 1 << 1;
+if (jsb.Node._createUIComponent) {
+    jsb.CameraComponent = n2d.CameraComponent;
+    registerNativeDeclaration('cc.Camera', bindCamera);
+    registerNativeDeclaration('cc.Canvas', bindCanvas);
+}
+
 const Destroying = CCObjectFlags.Destroying;
 
 // TODO: `_setTempFloatArray` is only implemented on Native platforms. @dumganhar
@@ -251,11 +260,16 @@ nodeProto.addComponent = function (typeOrClassName) {
 
     //
 
-    const component = nativeComponentAPI && constructor === n2d.Sprite ? jsb.Node._createSpriteComponent() : new constructor();
+    const directUI = directUIComponentName(constructor);
+    let component: Component;
+    if (nativeComponentAPI && constructor === n2d.Sprite) component = jsb.Node._createSpriteComponent();
+    else if (directUI) component = jsb.Node._createUIComponent(directUI);
+    else component = new constructor();
     if (nativeComponentAPI) {
         if (!(component instanceof constructor)) throw new TypeError('Component constructor returned a different type');
         commitComponents(this);
         mountComponent(this, component);
+        if (directUI === 'Canvas') (component as any)._native.ensureRenderRoot();
     } else {
         component.node = this;
         this._components.push(component);
@@ -413,6 +427,7 @@ type ComponentSnapshot = Component[] & { version: number };
 const componentSnapshots = new WeakMap<Node, ComponentSnapshot>();
 const publicComponentViews = new WeakMap<ComponentSnapshot, readonly Component[]>();
 let restoringNodes: Map<Node, Component[]> | undefined;
+let serializingNode: Node | undefined;
 
 if (nativeDestruction) {
     jsb.Node._installDestruction((receiver, event: string, owner) => {
@@ -479,9 +494,10 @@ const lifecycleHooks = ['__preload', 'onLoad', 'onEnable', 'start', 'update', 'l
 function mountComponent (node, component: Component): void {
     assertScriptComponentBase(component.constructor);
     let hooks = 0;
-    if (component.constructor === n2d.Sprite) {
-        n2d.Sprite.prototype._restoreNativeProperties.call(component);
-    } else {
+    const type = component.constructor;
+    if (type === n2d.Sprite || type === n2d.Label || type === n2d.Graphics || type === n2d.RichText || type === jsb.CameraComponent) {
+        type.prototype._restoreNativeProperties.call(component);
+    } else if (!directUIComponentName(component.constructor)) {
         for (let i = 0; i < lifecycleHooks.length; ++i) {
             if (typeof component[lifecycleHooks[i]] === 'function') hooks |= 1 << i;
         }
@@ -507,6 +523,9 @@ function commitComponents (node): void {
     let i = prefix;
     try {
         for (; i < staged.length; ++i) mountComponent(node, staged[i]);
+        for (const component of staged) {
+            if (component.constructor === n2d.Canvas) (component as any)._native.ensureRenderRoot();
+        }
     } catch (error) {
         while (i > prefix) node._unmountComponent(staged[--i]);
         // Existing receivers have already been initialized. Reattach them with
@@ -548,7 +567,11 @@ if (nativeComponentAPI) {
             const staged = pendingComponents.get(this);
             if (staged && (restoringNodes?.has(this) || cclegacy.game?._isCloning)) return staged;
             commitComponents(this);
-            return readComponents(this);
+            const components = readComponents(this);
+            if (this === serializingNode || cclegacy.game?._isCloning) {
+                return components.filter(c => c.constructor !== n2d.RenderRoot2D || !(c as any)._native.isCanvasDependency());
+            }
+            return components;
         },
         set (components: Component[]) {
             pendingComponents.set(this, components);
@@ -1576,10 +1599,14 @@ nodeProto.insertChild = function (child: Node, siblingIndex: number) {
     child.setSiblingIndex(siblingIndex);
 };
 
+function writeNodeProperties (node: Node, output: SerializationOutput): void {
+    const previous = serializingNode;
+    serializingNode = node;
+    try { output.writeThis(); } finally { serializingNode = previous; }
+}
+
 nodeProto[serializeTag] = function (serializationOutput: SerializationOutput, context: SerializationContext) {
-    if (!EDITOR) {
-        serializationOutput.writeThis();
-    }
+    if (!EDITOR) return writeNodeProperties(this, serializationOutput);
 
     // Detects if this node is mounted node of `PrefabInstance`
     // TODO: optimize
@@ -1623,7 +1650,7 @@ nodeProto[serializeTag] = function (serializationOutput: SerializationOutput, co
             // should not serialize child node of synchronizable prefab
         }
     } else {
-        serializationOutput.writeThis();
+        writeNodeProperties(this, serializationOutput);
     }
 };
 
@@ -1792,6 +1819,9 @@ nodeProto._ctor = function (name?: string) {
     if (!nativeComponentAPI || cclegacy.game?._isCloning) this._components = [];
     this._eventProcessor = new NodeEventProcessor(this);
     this._uiProps = new NodeUIProperties(this);
+    if (jsb.Node._createUIComponent) {
+        Object.defineProperty(this._uiProps, 'uiTransformComp', { get: () => this.getComponent('cc.UITransform') });
+    }
     this._lpos = new Vec3();
     this._lrot = new Quat();
     this._lscale = new Vec3(1, 1, 1);

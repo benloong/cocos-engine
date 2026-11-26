@@ -158,6 +158,7 @@ Object.defineProperty(cameraProto, 'matView', {
     enumerable: true,
     get () {
         this.getMatView();
+        this._matView ??= new Mat4();
         fillMat4WithTempFloatArray(this._matView);
         return this._matView;
     }
@@ -168,6 +169,7 @@ Object.defineProperty(cameraProto, 'matProj', {
     enumerable: true,
     get () {
         this.getMatProj();
+        this._matProj ??= new Mat4();
         fillMat4WithTempFloatArray(this._matProj);
         return this._matProj;
     }
@@ -178,6 +180,7 @@ Object.defineProperty(cameraProto, 'matProjInv', {
     enumerable: true,
     get () {
         this.getMatProjInv();
+        this._matProjInv ??= new Mat4();
         fillMat4WithTempFloatArray(this._matProjInv);
         return this._matProjInv;
     }
@@ -188,6 +191,7 @@ Object.defineProperty(cameraProto, 'matViewProj', {
     enumerable: true,
     get () {
         this.getMatViewProj();
+        this._matViewProj ??= new Mat4();
         fillMat4WithTempFloatArray(this._matViewProj);
         return this._matViewProj;
     }
@@ -198,6 +202,7 @@ Object.defineProperty(cameraProto, 'matViewProjInv', {
     enumerable: true,
     get () {
         this.getMatViewProjInv();
+        this._matViewProjInv ??= new Mat4();
         fillMat4WithTempFloatArray(this._matViewProjInv);
         return this._matViewProjInv;
     }

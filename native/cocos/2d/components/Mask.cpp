@@ -18,7 +18,12 @@ Material *getStencilMaterial() {
 }
 } // namespace
 
-Mask::~Mask() { setUITransform(nullptr); setNode(nullptr); }
+Mask::~Mask() {
+    releaseGraphicsSource();
+    CC_SAFE_RELEASE(_pendingFrame);
+    setUITransform(nullptr);
+    setNode(nullptr);
+}
 Sprite *Mask::getStencilSprite() const {
     return _node ? static_cast<Sprite *>(_node->getUIComponent(Sprite::TYPE_ID)) : nullptr;
 }
@@ -37,10 +42,11 @@ void Mask::clearSpriteStencil() {
     }
 }
 void Mask::attach() {
+    if (!_attached) return;
     _graphics.setNode(nullptr);
     const auto maskMode = _inverted ? MaskMode::MASK_INVERTED : MaskMode::MASK;
     if (_type == 3) {
-        if (auto *sprite = getStencilSprite(); sprite && _enabled) {
+        if (auto *sprite = getStencilSprite(); sprite && _stencilActive && _enabled) {
             if (!sprite->getMaterial()) {
                 if (auto *stencil = getStencilMaterial()) sprite->setMaterial(stencil);
             }
@@ -55,7 +61,7 @@ void Mask::attach() {
     auto *entity = _graphics.getRenderEntity();
     entity->setMaskMode(maskMode);
     entity->setPriority(_priority);
-    entity->setEnabled(_enabled);
+    entity->setEnabled(_stencilActive && _enabled);
 }
 void Mask::setNode(Node *node) {
     if (node && node == _node) {
@@ -66,12 +72,17 @@ void Mask::setNode(Node *node) {
     }
 }
 void Mask::onAttach() {
+    _attached = true;
     _shapeDirty = true;
     markRenderDirty();
+    if (isObjectValid(_graphicsNode, true)) _graphicsNode->setParent(_node);
     attach();
 }
 void Mask::onDetach() {
+    _attached = false;
+    _publicSpriteId.clear();
     clearSpriteStencil();
+    if (isObjectValid(_graphicsNode, true)) _graphicsNode->removeFromParent();
     UIRenderer::onDetach();
     _graphics.setNode(nullptr);
     setUITransform(nullptr);
@@ -99,11 +110,15 @@ void Mask::setUITransform(UITransform *transform) {
     if(!transform && _type!=2) _graphics.clear();
 }
 void Mask::setType(int32_t type) {
+    if (!isObjectValid(this, true)) return;
     if (_type == type) {
         // The Sprite shell can finish loading after the Mask shell.
         if (type == 3) attach();
         return;
     }
+    auto *previous = _node && !_publicSpriteId.empty() ? _node->getComponent<Sprite>() : nullptr;
+    if (previous && previous->getComponentId() != _publicSpriteId) previous = nullptr;
+    _publicSpriteId.clear();
     clearSpriteStencil();
     _type = type;
     _shapeDirty = true;
@@ -111,6 +126,115 @@ void Mask::setType(int32_t type) {
     _graphics.clear();
     _graphics.setUseGeometrySource(_type == 2);
     attach();
+    if (previous) previous->destroyImmediate();
+    if (!!(_objFlags & Flags::IS_ON_LOAD_CALLED)) {
+        if (_type == 3) ensureStencilSprite();
+        else if (_type == 2) ensureGraphicsSource();
+    }
+}
+void Mask::invokeOnLoad() {
+    _stencilActive = false;
+    if (!_node->getComponent<UITransform>()) _node->addComponent<UITransform>();
+    if (!_node || !isObjectValid(this, true)) return;
+    onAttach();
+    if (_type == 3) {
+        if (auto *sprite = ensureStencilSprite()) sprite->setEnabled(isEnabled());
+    } else if (_type == 2) {
+        ensureGraphicsSource();
+    }
+}
+void Mask::invokeOnEnable() {
+    _stencilActive = true;
+    if (_type == 3) {
+        if (auto *sprite = ensureStencilSprite()) sprite->setEnabled(true);
+    }
+    attach();
+    _graphics.setEnabled(true);
+    onEnable();
+}
+void Mask::invokeOnDisable() {
+    _stencilActive = false;
+    clearSpriteStencil();
+    if (_type == 3 && _node && _node->isActiveInHierarchy()) {
+        if (auto *sprite = _node->getComponent<Sprite>()) sprite->setEnabled(false);
+    }
+    _graphics.setEnabled(false);
+    onDisable();
+}
+Sprite *Mask::ensureStencilSprite() {
+    if (!_node || _type != 3 || !isObjectValid(this, true)) return nullptr;
+    auto *sprite = _node->getComponent<Sprite>();
+    if (!sprite) {
+        sprite = _node->addComponent<Sprite>();
+        if (!sprite) return nullptr;
+        sprite->setSizeMode(0);
+        sprite->setEnabled(isEnabled());
+        attach();
+    }
+    _publicSpriteId = sprite->getComponentId();
+    if (_hasPendingFrame) {
+        _hasPendingFrame = false;
+        auto *frame = _pendingFrame;
+        _pendingFrame = nullptr;
+        sprite->setFrame(frame);
+        CC_SAFE_RELEASE(frame);
+        // Applying a frame can fire a size listener and switch the stencil.
+        return _node && _type == 3 ? _node->getComponent<Sprite>() : nullptr;
+    }
+    return sprite;
+}
+SpriteFrame *Mask::getStencilFrame() const {
+    if (_type == 3 && !_hasPendingFrame) {
+        if (auto *sprite = getStencilSprite()) return sprite->getFrame();
+    }
+    return _pendingFrame;
+}
+void Mask::setStencilFrame(SpriteFrame *frame) {
+    if (!isObjectValid(this, true)) return;
+    CC_SAFE_ADD_REF(frame);
+    CC_SAFE_RELEASE(_pendingFrame);
+    _pendingFrame = frame;
+    _hasPendingFrame = true;
+    if (_type == 3) ensureStencilSprite();
+}
+Graphics *Mask::ensureGraphicsSource() {
+    if (!_node || !isObjectValid(this, true)) return nullptr;
+    if (!isObjectValid(_graphicsNode, true)) {
+        releaseGraphicsSource();
+        auto *child = new Node("MaskGraphics");
+        child->addRef();
+        _graphicsNode = child;
+        child->setHideFlags(Flags::DONT_SAVE | Flags::HIDE_IN_HIERARCHY);
+        child->addComponent<UITransform>();
+        auto *source = child->addComponent<Graphics>();
+        source->setEnabled(false);
+        setGraphics(source);
+        child->setParent(_node);
+    }
+    if (!isObjectValid(_graphicsNode, true)) return nullptr;
+    auto *source = _graphicsNode->getComponent<Graphics>();
+    if (!source) {
+        source = _graphicsNode->addComponent<Graphics>();
+        if (source) source->setEnabled(false);
+    }
+    setGraphics(source);
+    return source;
+}
+void Mask::releaseGraphicsSource() {
+    auto *child = _graphicsNode;
+    _graphicsNode = nullptr;
+    setGraphics(nullptr);
+    if (!child) return;
+    if (isObjectValid(child, true)) child->destroy();
+    child->release();
+}
+void Mask::releaseResources() {
+    releaseGraphicsSource();
+    CC_SAFE_RELEASE_NULL(_pendingFrame);
+    _hasPendingFrame = false;
+    onDetach();
+    _graphics.clear();
+    _graphics.resizeMaterials(0);
 }
 void Mask::setGraphics(Graphics *graphics) {
     _graphics.setGeometrySource(graphics);
@@ -123,8 +247,8 @@ void Mask::invalidateStencil() {
         markRenderDirty();
     }
 }
-void Mask::setSegments(uint32_t segments) {
-    _segments = std::clamp(segments, 3U, 10000U);
+void Mask::setSegments(int32_t segments) {
+    _segments = static_cast<uint32_t>(std::clamp(segments, 3, 10000));
     _shapeDirty = true;
     markRenderDirty();
 }
@@ -167,7 +291,7 @@ bool Mask::isHitWorldPointXY(float x, float y) const {
 }
 void Mask::setAlphaThreshold(float value) {
     _alphaThreshold = value;
-    if (_type == 3 && _enabled) {
+    if (_type == 3 && _stencilActive && _enabled) {
         if (auto *sprite = getStencilSprite()) {
             // The shared parent may be used by other masks with different thresholds.
             if (auto *material = sprite->getMaterialInstance()) material->setPropertyFloat32("alphaThreshold", value);
@@ -176,7 +300,7 @@ void Mask::setAlphaThreshold(float value) {
 }
 void Mask::setInverted(bool value) {
     _inverted = value;
-    if (_type == 3 && !_enabled) return;
+    if (_type == 3 && (!_stencilActive || !_enabled)) return;
     if (auto *entity = getRenderEntity()) entity->setMaskMode(value ? MaskMode::MASK_INVERTED : MaskMode::MASK);
 }
 void Mask::setEnabled(bool value) {
@@ -184,7 +308,7 @@ void Mask::setEnabled(bool value) {
     const bool enableSpriteStencil = _type == 3 && !_enabled && value;
     Component::setEnabled(value);
     if (enableSpriteStencil) attach();
-    _graphics.setEnabled(value);
+    _graphics.setEnabled(_stencilActive && value);
 }
 void Mask::setPriority(int32_t value) {
     _priority = value;

@@ -1,0 +1,64 @@
+{
+  "date": "2026-11-26",
+  "platform": "Windows x64 / V8 Release",
+  "feature": "CC_NATIVE_COMPONENT_API",
+  "classes": [
+    "cc.Mask",
+    "cc.RichText"
+  ],
+  "scenarios": {
+    "direct": {
+      "option": "--composite-components",
+      "player": "32d885a889be72ae98a55b11c855f889d1aa523fb193d399dfc555bfb5a3832b",
+      "vmRestart": true,
+      "renderPasses": 2,
+      "lifecycleEntries": 47,
+      "schedulerChecks": 9,
+      "emptyFrames": 71
+    },
+    "reference": {
+      "option": "--composite-components-reference",
+      "player": "4b8bbf6ef914f44c906132c5ff99cdfeab6d0f37626a3552ede9bfb125119b88",
+      "vmRestart": false,
+      "renderPasses": 1,
+      "lifecycleEntries": 47,
+      "schedulerChecks": 9,
+      "emptyFrames": 71
+    }
+  },
+  "checks": [
+    "native identity, lookup, class registration and rejection of script inheritance",
+    "C++ activation trace and exact enable/disable order for Mask and RichText",
+    "inactive prefab restore and clone, TTF and SpriteAtlas reference identity",
+    "custom Graphics and Sprite stencil switching, inversion, nesting and helper ownership",
+    "active and pooled RichText segments, click hit and listener toggle, inactive hierarchy",
+    "scene change with retained wrappers, GC and deferred cleanup, VM restart",
+    "native-only construction, automatic UITransform dependency and protection of a replacement Sprite"
+  ],
+  "measurements": {
+    "targetSize": [
+      64,
+      64
+    ],
+    "pixelMetric": "pixels with at least one RGB channel above 16",
+    "matchingDirectAndReference": {
+      "inside": 64,
+      "outside": 960,
+      "nested": 32,
+      "spriteInk": 1024,
+      "mixed": 163,
+      "clicks": 2
+    }
+  },
+  "nativeConsole": "native 2D PoC: PASS",
+  "html5GraphicsBuild": "M6_GPU_ENGINE_READY",
+  "checkedJsbModules": 7,
+  "moduleDiagnostics": 0,
+  "hashes": {
+    "engineJS": "318a0ae7e11099185f62f723e1715f359610a7e39f4cec02f4c5690644da4028",
+    "compositeFixture": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+    "rendererFixture": "c4a4679752974bcde44a4b672308f91e93dd658f9e93e09dc1e8f654cbb76b16",
+    "uiFixture": "c0648a3c97ba2ad3b15e9e18af15be117868f5b99ae20f67efc48ece44418011",
+    "destructionFixture": "4644792782c16fe69fc2bef43cf4aec5375dd65f9ce2d358db020e03d1c2378a"
+  }
+}
