@@ -47,6 +47,7 @@
 #if defined(CC_NATIVE_DIRECTOR)
     #include "core/scene-graph/NodeEventProcessor.h"
     #include "core/scene-graph/NodeScriptTransformState.h"
+    #include "bindings/jswrapper/v8/Utils.h"
 #endif
 #include "scene/Model.h"
 #if defined(CC_NATIVE_DIRECTOR) && defined(RECORD_JSB_INVOKING) && defined(_WIN32)
@@ -967,6 +968,8 @@ const char *activationEventName(ActivationEvent event) {
 
 se::Value frameCallback;
 se::Value frameBatchCallback;
+se::Value frameComponentPrototype;
+se::Value frameLookupError;
 struct ScriptRunReceivers {
     std::vector<cc::Component *> order;
     se::Value array;
@@ -1236,9 +1239,9 @@ bool installComponentActivation(se::State &s) {
 SE_BIND_FUNC(installComponentActivation)
 
 bool trackComponentTimers(se::State &s) {
-    if (s.args().size() != 1) return false;
-    if (auto *component = boundComponent(s.args()[0]); component && component->isManagedComponent()) {
-        component->markScriptTimerTarget();
+    if (s.args().empty() || s.args().size() > 2) return false;
+    if (auto *component = boundComponent(s.args()[0])) {
+        component->markScriptTimerTarget(s.args().size() == 2 && s.args()[1].isString() ? s.args()[1].toString() : ccstd::string{});
     }
     return true;
 }
@@ -1248,6 +1251,53 @@ uint8_t scriptFrameHooks(const cc::ScriptComponent *component) {
     auto found = mountedReceivers.find(component);
     if (found == mountedReceivers.end()) return 0;
     se::AutoHandleScope scope;
+    #if defined(CC_NATIVE_DIRECTOR)
+    if (frameComponentPrototype.isObject() && frameLookupError.isObject()) {
+        auto *isolate = v8::Isolate::GetCurrent();
+        const auto context = isolate->GetCurrentContext();
+        auto receiver = found->second.toObject()->_getJSObject();
+        const auto base = frameComponentPrototype.toObject()->_getJSObject();
+        const char *methods[]{"start", "update", "lateUpdate"};
+        const char *accessors[]{"internalStart", "internalUpdate", "internalLateUpdate"};
+        const uint8_t bits[]{cc::Component::START, cc::Component::UPDATE, cc::Component::LATE_UPDATE};
+        v8::TryCatch catcher(isolate);
+        uint8_t hooks = 0;
+        bool ok = true;
+        for (size_t i = 0; i < 3 && ok; ++i) {
+            auto internal = v8::String::NewFromUtf8(isolate, accessors[i], v8::NewStringType::kInternalized).ToLocalChecked();
+            bool overridden = false;
+            // Internal accessors normally belong to Component. A user instance
+            // or subclass can still supply its own accessor; only that override
+            // executes. Otherwise resolve the protected hook directly in C++.
+            for (auto cursor = receiver; !cursor->StrictEquals(base);) {
+                // A Proxy owns its lookup semantics. Resolve the accessor
+                // directly, without introducing own-property/prototype traps.
+                if (cursor->IsProxy()) { overridden = true; break; }
+                // HasOwnProperty invokes a V8 builtin for ordinary objects;
+                // real-property lookup stays in C++.
+                const auto own = cursor->HasRealNamedProperty(context, internal);
+                if (own.IsNothing()) { ok = false; break; }
+                if (own.FromJust()) { overridden = true; break; }
+                auto parent = cursor->GetPrototype();
+                if (parent.IsEmpty()) { ok = false; break; }
+                if (!parent->IsObject()) break;
+                cursor = parent.As<v8::Object>();
+            }
+            v8::Local<v8::Value> value;
+            const auto name = overridden ? internal : v8::String::NewFromUtf8(isolate, methods[i], v8::NewStringType::kInternalized).ToLocalChecked();
+            if (ok) ok = receiver->Get(context, name).ToLocal(&value);
+            if (ok && value->IsFunction()) hooks |= bits[i];
+        }
+        if (ok) return hooks;
+        if (catcher.HasCaught()) {
+            se::Value error;
+            se::internal::jsToSeValue(isolate, catcher.Exception(), &error);
+            catcher.Reset();
+            frameLookupError.toObject()->call({error}, nullptr);
+        }
+        return 0;
+    }
+    #endif
     se::Value hooks;
     if (!frameCallback.toObject()->call({found->second, se::Value(0)}, nullptr, &hooks) || !hooks.isNumber()) return 0;
     return hooks.toUint8();
@@ -1302,6 +1352,14 @@ bool installComponentFrames(se::State &s) {
     const auto &args = s.args();
     if (args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
     frameCallback.setObject(args[0].toObject(), true);
+    #if defined(CC_NATIVE_DIRECTOR)
+    se::Value prototype, report;
+    if (args[0].toObject()->getProperty("componentPrototype", &prototype) && prototype.isObject()
+        && args[0].toObject()->getProperty("reportLookupError", &report) && report.isObject() && report.toObject()->isFunction()) {
+        frameComponentPrototype.setObject(prototype.toObject(), true);
+        frameLookupError.setObject(report.toObject(), true);
+    }
+    #endif
     frameScheduler.setScriptBatch({});
     frameBatchCallback.setUndefined();
     se::Value batch;
@@ -1369,6 +1427,8 @@ void notifyDestruction(const se::Value &receiver, const char *event, se::Object 
 }
 
 void finishComponent(cc::Component *component, cc::deferred::Cleanup stage, cc::Node *owner) {
+    // Native Component already cancelled this target before lifecycle teardown.
+    if (stage == cc::deferred::Cleanup::TIMERS && cc::Director::getInstance()->getScheduler()) return;
     auto found = mountedReceivers.find(component);
     auto *wrapper = found == mountedReceivers.end() ? se::NativePtrToObjectMap::findFirst(component) : found->second.toObject();
     if (!wrapper) return;
@@ -1680,6 +1740,8 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         frameBatchCallback.setUndefined();
         cc::ScriptComponent::setFrameCallbacks({});
         frameCallback.setUndefined();
+        frameComponentPrototype.setUndefined();
+        frameLookupError.setUndefined();
         cc::ScriptComponent::setActivationCallback(nullptr);
         activationCallback.setUndefined();
         activationEventCodes = false;

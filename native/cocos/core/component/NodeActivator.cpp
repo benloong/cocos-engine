@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <vector>
 #include "core/component/ComponentScheduler.h"
+#include "core/Director.h"
+#include "core/Scheduler.h"
 #include "core/platform/Debug.h"
 #include "core/scene-graph/Node.h"
 
@@ -109,7 +111,8 @@ bool NodeActivator::enable(Component *component, bool batch) {
 
 bool NodeActivator::schedule(Component *component, bool enabled) {
     if (_scheduler && !enabled) _scheduler->remove(component);
-    if (!_callbacks.schedule(component, enabled)) return false;
+    if (auto *timers = Director::getInstance()->getScheduler()) timers->setPaused(component->getTimerTargetKey(), !enabled);
+    else if (!_callbacks.schedule(component, enabled)) return false;
     if (_scheduler && enabled && !!(component->_objFlags & Flags::IS_ON_ENABLE_CALLED)) _scheduler->enable(component);
     return true;
 }

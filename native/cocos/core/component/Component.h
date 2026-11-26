@@ -72,10 +72,12 @@ public:
     bool isEnabled() const { return _enabled; }
     virtual void setEnabled(bool enabled);
     bool isEnabledInHierarchy() const;
-    // Once a script schedules this target, preserve pause/resume notifications
-    // through cancellation and later reuse. The JS Scheduler owns its tasks.
-    void markScriptTimerTarget() { _scriptTimerTarget = true; }
+    // Older runtimes use the marker for selected script notifications. Native
+    // scheduling also records a restored script uuid when it differs from the
+    // runtime component identity; native components use their own identity.
+    void markScriptTimerTarget(const ccstd::string &key = {});
     bool isScriptTimerTarget() const { return _scriptTimerTarget; }
+    const ccstd::string &getTimerTargetKey() const { return _timerTargetKey ? *_timerTargetKey : _componentId; }
     virtual Kind getKind() const { return Kind::Native; }
     virtual uint8_t getLifecycleHooks() const { return 0; }
     virtual int32_t getExecutionOrder() const { return 0; }
@@ -120,6 +122,7 @@ private:
     friend class ComponentScheduler;
     uint64_t _frameRegistration{0}; // Invalidates queued registration across disable/re-enable.
     bool _scriptTimerTarget{false};
+    ccstd::string *_timerTargetKey{nullptr};
     friend class NodeActivator;
     friend class Node;
     static ccstd::string nextComponentId();

@@ -28,6 +28,8 @@
 #include "core/component/ComponentScheduler.h"
 #include "core/data/DeferredDestroy.h"
 #include "core/component/NodeActivator.h"
+#include "core/Director.h"
+#include "core/Scheduler.h"
 #include "core/scene-graph/Node.h"
 #include "core/utils/IDGenerator.h"
 
@@ -39,9 +41,20 @@ ccstd::string Component::nextComponentId() {
 }
 
 Component::~Component() {
+    delete _timerTargetKey;
     if (_node != nullptr) {
         _node->removeUIComponent(this);
     }
+}
+
+void Component::markScriptTimerTarget(const ccstd::string &key) {
+    _scriptTimerTarget = true;
+    if (key.empty()) return;
+    if (key == _componentId) {
+        delete _timerTargetKey;
+        _timerTargetKey = nullptr;
+    } else if (_timerTargetKey) *_timerTargetKey = key;
+    else _timerTargetKey = new ccstd::string(key);
 }
 
 bool Component::invokeActivation(Hook hook, bool /*batch*/) {
@@ -120,6 +133,12 @@ void Component::destroyImmediate() {
 }
 
 bool Component::onPreDestroy() {
+    if (auto *timers = Director::getInstance()->getScheduler()) {
+        // A native callback's destructor may replace the Director scheduler.
+        timers->addRef();
+        timers->unscheduleAllForTarget(getTimerTargetKey());
+        timers->release();
+    }
     const auto *runtime = deferred::runtime();
     if (runtime) {
         if (runtime->component) runtime->component(this, deferred::Cleanup::TIMERS, _node);

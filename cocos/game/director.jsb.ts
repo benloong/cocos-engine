@@ -40,6 +40,17 @@ if (typeof jsb.Director?._installFrameStages === 'function') {
     director.unregisterSystem = function (system): void { callNative(() => native._unregisterSystem(identity(system))); };
     Object.defineProperty(director, '_systems', { configurable: true, get: () => native._getSystems() });
     for (const system of registeredSystems) director.registerSystem(system.id, system, system.priority);
+    if (typeof native._setScheduler === 'function') {
+        let scheduler = director.getScheduler();
+        native._setScheduler(ensureNativeScheduler(scheduler));
+        // Original setScheduler assigns this field between unregister/register.
+        // Publish native ownership at that assignment, including reentrant calls.
+        Object.defineProperty(director, '_scheduler', {
+            configurable: true,
+            get: () => scheduler,
+            set: (value) => { native._setScheduler(ensureNativeScheduler(value)); scheduler = value; },
+        });
+    }
     const oldCallbacks = (director as any)._callbackTable;
     const clear = director.clear;
     director.on = function (type, callback, target?, once?): typeof callback {

@@ -83,6 +83,10 @@ if (nativeFrames) {
         entered = 0;
         return 0;
     };
+    Object.assign(dispatch, {
+        componentPrototype: Component.prototype,
+        reportLookupError: (error: unknown): void => { legacyCC._throw(error); },
+    });
     jsb.Node._installComponentFrames(dispatch);
 
     // Only the Director's scheduler advances the native scene. A separately
@@ -129,12 +133,16 @@ const enum ActivationEvent { Preload = 0, Load = 1, Enable = 2, Disable = 3, Des
 const tracksComponentTimers = nativeFrames && typeof jsb.Node._trackComponentTimers === 'function';
 if (tracksComponentTimers) {
     const { schedule, scheduleUpdate } = Scheduler.prototype;
-    const tracked = new WeakSet<Component>();
+    const tracked = new WeakMap<Component, string>();
+    const nativeTimers = typeof jsb._installScheduler === 'function';
     const track = (target): void => {
         // Also cover a Scheduler populated before Director.setScheduler().
-        if (target instanceof Component && !tracked.has(target)) {
-            jsb.Node._trackComponentTimers(target);
-            tracked.add(target);
+        if (target instanceof Component) {
+            const key = nativeTimers ? String(target.uuid || '') : '';
+            if (tracked.get(target) === key) return;
+            if (nativeTimers) jsb.Node._trackComponentTimers(target, key);
+            else jsb.Node._trackComponentTimers(target);
+            tracked.set(target, key);
         }
     };
     Scheduler.prototype.schedule = function (...args) {

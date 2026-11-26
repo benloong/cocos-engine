@@ -6,8 +6,10 @@
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
 #include <set>
 #include "bindings/manual/jsb_conversions.h"
+#include "bindings/auto/jsb_scene_auto.h"
 #include "bindings/jswrapper/v8/Utils.h"
 #include "core/Scheduler.h"
+#include "core/Director.h"
 
 namespace {
 se::Class *controllerClass{nullptr};
@@ -175,6 +177,14 @@ bool install(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(install)
+bool setDirectorScheduler(se::State &s) {
+    if (s.args().size() != 1 || !s.args()[0].isObject()) return false;
+    auto *scheduler = get_native_scheduler(s.args()[0].toObject());
+    if (!scheduler) return false;
+    cc::Director::getInstance()->setScheduler(scheduler);
+    return true;
+}
+SE_BIND_FUNC(setDirectorScheduler)
 }
 bool register_native_scheduler(se::Object *jsb) {
     auto *cls = se::Class::create("_Scheduler", jsb, nullptr, _SE(constructController));
@@ -182,6 +192,7 @@ bool register_native_scheduler(se::Object *jsb) {
     cls->defineFunction("_dispatch", _SE(dispatch));
     cls->install(); controllerClass = cls;
     jsb->defineFunction("_installScheduler", _SE(install));
+    __jsb_cc_Director_proto->defineFunction("_setScheduler", _SE(setDirectorScheduler));
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         for (auto *scheduler : controllers) scheduler->clear();
         schedulerUpdate.setUndefined(); callbackBridge.setUndefined(); controllerClass = nullptr;

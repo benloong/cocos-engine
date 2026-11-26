@@ -8,6 +8,7 @@
 #include "core/SystemScheduler.h"
 
 namespace cc {
+namespace core { class Scheduler; }
 class ComponentScheduler;
 class Scene;
 class Node;
@@ -61,6 +62,8 @@ public:
     void tick(double dt);
     RuntimeEventTarget &getEvents() { return _events; }
     SystemScheduler &getSystems() { return _systems; }
+    core::Scheduler *getScheduler() const { return _scheduler; }
+    void setScheduler(core::Scheduler *scheduler);
     void enableNativeSystems() { _nativeSystems = true; }
     bool isEngineDriven() const { return _engineDriven; }
     void setEngineDriven(bool driven);
@@ -83,10 +86,12 @@ public:
 
 private:
     Director() = default;
+    ~Director();
     bool stage(Stage event, double dt);
     Scene *_scene{nullptr};
     RuntimeEventTarget _events;
     SystemScheduler _systems;
+    core::Scheduler *_scheduler{nullptr};
     bool _nativeSystems{false};
     SceneOwnership _sceneOwnership{};
     struct PersistentNode {

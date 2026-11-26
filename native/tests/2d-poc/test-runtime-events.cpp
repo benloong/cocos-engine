@@ -11,6 +11,8 @@
 #include "core/scene-graph/NodeScriptTransformState.h"
 #include "core/SystemScheduler.h"
 #include "core/Scheduler.h"
+#include "core/Director.h"
+#include "core/component/NodeActivator.h"
 
 int cocos_main(int, const char **) { return 0; }
 
@@ -53,6 +55,44 @@ void on(cc::RuntimeEventTarget &events, const char *name, uint64_t id, std::func
 }
 }
 int main() {
+    {
+        auto *clock = new cc::core::Scheduler(); clock->addRef();
+        auto *director = cc::Director::getInstance();
+        director->setScheduler(clock);
+        require(clock->getRefCount() == 2, "Director scheduler ownership");
+        cc::NodeActivator activator({
+            [](cc::Component *, bool) { require(false, "native timers called script schedule bridge"); return false; },
+            [](cc::Node *, bool) { return true; },
+        });
+        cc::NodeActivator::setRuntime(&activator);
+        auto *host = new cc::Node("native timer owner"); host->addRef(); host->setActiveInHierarchy(true);
+        auto *component = cc::Component::create<cc::Component>();
+        require(host->attachComponent(component) && activator.activateComponent(component), "native timer component activation");
+        int calls = 0;
+        auto *callback = new TimerCallback([&](double) { ++calls; return true; }); callback->addRef(); callback->identity = 42;
+        clock->schedule(new cc::core::Scheduler::Target(component->getTimerTargetKey()), callback, 0, std::numeric_limits<double>::max(), 0, false);
+        clock->tick(0);
+        require(activator.setEffectiveEnabled(component, false) && clock->isTargetPaused(component->getTimerTargetKey()), "native disable pauses timer");
+        clock->tick(1); require(calls == 0, "disabled native component timer fired");
+        require(activator.setEffectiveEnabled(component, true), "native enable resumes timer");
+        clock->tick(0.1); require(calls == 1, "native resumed callback");
+        clock->unscheduleAllForTarget(component->getTimerTargetKey());
+        component->markScriptTimerTarget("restored-native-target");
+        clock->schedule(new cc::core::Scheduler::Target(component->getTimerTargetKey()), callback, 0, 0, 0, false);
+        auto *replacement = new cc::core::Scheduler();
+        replacement->schedule(new cc::core::Scheduler::Target(component->getTimerTargetKey()), callback, 0, 0, 0, false);
+        director->setScheduler(replacement);
+        require(clock->getRefCount() == 1, "replacing scheduler released previous ownership");
+        activator.setEffectiveEnabled(component, false);
+        require(replacement->isTargetPaused(component->getTimerTargetKey()) && !clock->isTargetPaused(component->getTimerTargetKey()), "lifecycle used stale Director scheduler");
+        component->destroyImmediate();
+        require(!replacement->isScheduled("restored-native-target", 42), "destroy left native component timer");
+        clock->clear(); component->release(); host->release();
+        cc::NodeActivator::setRuntime(nullptr);
+        director->setScheduler(nullptr);
+        callback->release(); clock->release();
+        require(TimerCallback::alive == 0, "native component timer references leaked");
+    }
     {
         cc::core::Scheduler timers;
         auto *target = new cc::core::Scheduler::Target("native clock"); target->addRef();

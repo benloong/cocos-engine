@@ -17,6 +17,7 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 | 整帧阶段 4 首批 · 节点事件核心与 JSB | Node 按需拥有 C++ NodeEventProcessor，统一保存捕获/冒泡监听器及传播路径。JSB 保留事件对象与回调身份适配；C++ 起点无监听器或只有失效接收者时，实测进入 JS 为 0。Native Node 的共享缓冲区延后到首次脚本访问才创建。[本批记录](acceptance/native-2d-20261126/native-node-events.json) | 平台输入、指针命中/排序、TS 输入缓存、节点基础通知与内置控件仍需迁移；本批不代表阶段 4 整体通过。 |
 | 整帧阶段 5 首批 · System 登记与调度 | C++ Director 保有 System 数组并在原系统阶段遍历；稳定优先级、重复登记、回调中增删和异常中止已验证。JSB 只交付选中的脚本系统方法，基础 System 的空方法不进入 JS。Windows Release 空场景稳态由 7 次降为 6 次。[本批记录](acceptance/native-2d-20261126/native-systems.json) | Scheduler 的运行体仍为 TS；继续迁移它的到期判断、输入、UI 脏队列、排序和帧末维护。本批不代表阶段 5 整体通过。 |
 | 整帧阶段 5 第二批 · Scheduler | C++ 接管 double 时钟、定时器到期、更新列表、暂停及取消，Director 保有实际的 C++ Scheduler；JSB 保留公共身份与用户方法覆盖。120 组操作及 82 条回调与 OFF 对齐，空场景稳态由 6 次降为 5 次。[本批记录](acceptance/native-2d-20261126/native-scheduler.json) | 继续迁移输入、UI 脏队列、UITransform/Widget 排序布局及帧末维护；组件定时器启停连接也仍需接管。本批不代表整帧通过。 |
+| 整帧阶段 5 第三批 · 组件定时器连接 | C++ Director 保有当前 Scheduler；NodeActivator 直接启停目标，Component 在 onPreDestroy 入口取消目标；C++ 查询帧能力，避免普通组件的默认 TS getter。[本批记录](acceptance/native-2d-20261126/native-component-timers.json) | 无钩子组件的启停 API 进入为 0，整帧仍为 5。BeforeCall 对 raw getter 执行存在盲区，最终门禁必须增加执行级观测；继续迁移输入、UI 与维护。 |
 
 ## 运行时职责
 
@@ -34,7 +35,11 @@ Native 组件的逐类 JSB 薄壳直接适配绑定类型，提供脚本访问�
 
 ## 当前每帧仍进入 JS 的位置
 
-**2026-11-26 Scheduler 原生化后的最新复测。** 同一 JS 包的 Windows Release 开关对照中，原生驱动连续 60 个空场景稳态帧均进入 V8 **5 次**，帧间为 0；旧驱动仍为 1 次 gameTick。剩余五项为输入、UITransform 排序、Widget.refreshScene、TS UI 脏队列、容器维护。C++ Director 的 System 数组已直接持有 `core::Scheduler`，时间缩放、更新列表、计时、暂停、到期及取消都在 C++ 执行。脚本改写 Scheduler.update 时才按原顺序交付该用户方法。初始化、未到期、暂停和取消后的定时器为 0 次进入，到期的一个回调为 1 次。[本批验收、完整逐帧数据和复现命令](acceptance/native-2d-20261126/native-scheduler.json)
+**2026-11-26 组件定时器连接与能力查询。** C++ Director 以配对引用计数保有当前 Scheduler；JSB 在原有 setScheduler 的字段赋值处同步所有权，覆盖登记期间的重入。NodeActivator 直接暂停/恢复目标，Component 在 onPreDestroy 入口取消定时器和 scheduleUpdate，保持 destroy() 的即时 onDisable 与延迟 onDestroy 顺序，省去对应的 script schedule/timers 转发。反序列化的脚本 uuid 与 C++ 运行时 ID 不同时，登记任务会同步实际目标键；没有差异时不额外分配字符串。C++ 同时直接查询 start/update/lateUpdate，普通组件不再执行默认 TS internal getter；用户实例、子类和 Proxy 的 accessor 仍按原生路径的约定解析。无钩子组件的启停、目标键变化和更换 Scheduler 的 BeforeCall API 进入均为 0，onEnable/onDisable 的一轮真实回调为 2 次。计时与生命周期轨迹通过 ON/OFF 对照、无 VM C++ 单测和 Windows 发布回退，空场景仍为 5 次 API 进入。[本批验收与复现](acceptance/native-2d-20261126/native-component-timers.json)
+
+**观测口径补充：现有 V8 BeforeCall 计数是 API 进入次数，不等同于实际 JS 函数执行次数。** 本批证实，原始 C++ 属性读取会执行用户 getter，但其 BeforeCall 计数为 0；夹具另用 getter 调用轨迹验证执行与顺序。OFF 的 TS 组件调度在 disable/enable 期间读取两次 getter，原有 Native 路径只在 enable 查询一次，保持各自行为。历史进入计数继续作为 API 基线，不能单独证明整帧无 JS。最终签收前必须加入执行级观测，并以 getter/Proxy、监听器和 Promise 校准，覆盖未知的内置 TS getter。节点激活、输入，以及 preDestroy/release 薄壳维护也仍需迁移。
+
+**2026-11-26 Scheduler 原生化后的最新复测。** 同一 JS 包的 Windows Release 开关对照中，原生驱动连续 60 个空场景稳态帧的 V8 API 进入均为 **5 次**，帧间为 0；旧驱动仍为 1 次 gameTick。剩余五项为输入、UITransform 排序、Widget.refreshScene、TS UI 脏队列、容器维护。C++ Director 的 System 数组已直接持有 `core::Scheduler`，时间缩放、更新列表、计时、暂停、到期及取消都在 C++ 执行。脚本改写 Scheduler.update 时才按原顺序交付该用户方法。初始化、未到期、暂停和取消后的定时器为 0 次进入，到期的一个回调为 1 次。[本批验收、完整逐帧数据和复现命令](acceptance/native-2d-20261126/native-scheduler.json)
 
 ### Scheduler 的职责与门禁
 
@@ -70,7 +75,7 @@ Native 的 `scheduler.jsb.ts` 保留原公共类身份和参数适配，并通�
 
 | 阶段 | 依赖 | 实施内容 | 通过条件 |
 | --- | --- | --- | --- |
-| 0 · Windows/V8 基线已完成 | 已签收的 2D 构建 | 在原生节拍、平台输入入口及 Native→JS 调用边界记录帧号、来源、目标、阶段和调用次数。对各后端补充 Promise、任务队列和引擎执行脚本的观测。枚举本配置实际注册的组件、系统、事件监听、定时任务和渲染回调。 | 用现有包查出空场景中的 gameTick，能区分用户回调、引擎回调和 JS→Native 调用。用一个已知用户监听器及一个异步回调校验计数与归因。 |
+| 0 · Windows/V8 API 基线已完成，执行级观测待补 | 已签收的 2D 构建 | 在原生节拍、平台输入入口及 Native→JS 调用边界记录帧号、来源、目标、阶段和调用次数。对各后端补充 Promise、任务队列和引擎执行脚本的观测。枚举本配置实际注册的组件、系统、事件监听、定时任务和渲染回调。 | 用现有包查出空场景中的 gameTick，能区分用户回调、引擎回调和 JS→Native 调用。用一个已知用户监听器及一个异步回调校验计数与归因。 |
 | 1 · 统一组件与场景对象（P0–P5 已交付） | 0 | 复用组件设计的 P0–P5。C++ Node 持有唯一组件数组，C++ 激活器和调度器管理顺序、重入和销毁。Sprite 直接绑定，ScriptComponent 持有用户脚本回调。先从 TS Director 的原阶段调用。 | 在失活节点恢复 Sprite 和用户脚本，验证引用身份、首次加载、启停、帧内增删、延迟销毁与 GC。两个组件共用一套调度器，每次回调只执行一次。[组件实施计划](native-component-lifecycle-design.md#11-分阶段实施计划) |
 | 2 · 内置组件与资源（P6 四批已在 Windows/V8 验收） | 1 | 按现有清单迁移 UITransform、UIOpacity、Label、Graphics、Mask、RichText，再接 Camera、RenderRoot2D 和 Canvas。复用 2D Asset 绑定与序列化薄壳。盘点该构建实际用到的 Widget、UI 控件等 TS 内置组件，逐个迁移其运行行为。 | 含图集、字体、遮罩、离屏相机和 Canvas 的场景通过 M0–M6 适用回归。内置组件未通过 ScriptComponent 执行 TS 生命周期。每项暂未迁移的可选功能列出受影响的构建。 |
 | 3 · 原生 Director（首批已验证，继续补齐门禁） | 1，可与 2 并行 | C++ 场景状态与阶段驱动已接入 Engine，自动帧接管原 RAF 队列槽位，保持用户 RAF 与 Promise 顺序。场景替换、常驻节点替换、暂停恢复、单步、reset/purge 已迁移。继续覆盖加载失败、切场景重入和完整逐帧计数；未完成的系统与输入使用过渡调用。 | 当前场景和帧号各有一个权威值。旧、新构建在相同输入下，帧事件、场景切换、系统插入点和销毁顺序一致。单步只推进一帧。 |

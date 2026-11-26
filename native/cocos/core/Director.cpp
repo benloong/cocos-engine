@@ -2,6 +2,7 @@
  Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
 ****************************************************************************/
 #include "core/Director.h"
+#include "core/Scheduler.h"
 #include "bindings/manual/NativeFrameTasks.h"
 #include "core/Root.h"
 #include "core/component/ComponentScheduler.h"
@@ -14,6 +15,16 @@ namespace cc {
 Director *Director::getInstance() {
     static Director instance;
     return &instance;
+}
+
+Director::~Director() { setScheduler(nullptr); }
+
+void Director::setScheduler(core::Scheduler *scheduler) {
+    if (_scheduler == scheduler) return;
+    if (scheduler) scheduler->addRef();
+    auto *previous = _scheduler;
+    _scheduler = scheduler;
+    if (previous) previous->release();
 }
 
 void Director::setScene(Scene *scene) {
@@ -156,6 +167,7 @@ void Director::shutdown() {
     setEngineDriven(false);
     _events.clear();
     _systems.clear();
+    setScheduler(nullptr);
     _nativeSystems = false;
     _stageCallback = nullptr;
     _purgeCallback = nullptr;
