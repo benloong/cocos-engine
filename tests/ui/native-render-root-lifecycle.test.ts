@@ -9,6 +9,8 @@ import * as constants from 'internal:constants';
 const rootFilename = resolve(__dirname, '../../cocos/root.jsb.ts');
 const rootSource = ts.createSourceFile(rootFilename, readFileSync(rootFilename, 'utf8'), ts.ScriptTarget.Latest, true);
 
+beforeAll(() => { (global as any).jsb = { Node: {} }; });
+
 test('native RenderRoot2D creates one backend and detaches it through disable/destroy', () => {
     const backend = { setNode: jest.fn(), setEnabled: jest.fn() };
     const create = jest.fn(() => backend);

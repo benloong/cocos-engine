@@ -20,6 +20,7 @@ const nativeGraphics={
 };
 
 beforeAll(() => {
+    (global as any).jsb = { Node: {} }; // Exercise the feature-off JSB shell.
     (global as any).n2d = { Mask: jest.fn(() => nativeMask), Graphics: jest.fn(() => nativeGraphics) };
 });
 

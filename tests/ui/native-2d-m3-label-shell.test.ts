@@ -70,6 +70,7 @@ const nativeLabel = {
 };
 
 beforeAll(() => {
+    (global as any).jsb = { Node: {} }; // Exercise the feature-off JSB shell.
     (global as any).n2d = {
         Label: jest.fn(() => nativeLabel),
     };

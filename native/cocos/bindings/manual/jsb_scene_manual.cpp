@@ -39,6 +39,7 @@
     #include "core/data/DeferredDestroy.h"
 #endif
 #include "core/Root.h"
+#include "core/Director.h"
 #include "core/scene-graph/Node.h"
 #include "scene/Model.h"
 
@@ -154,9 +155,15 @@ static bool js_root_registerListeners(se::State &s) // NOLINT(readability-identi
         postCode                                                                                                   \
     });
 
+    #if defined(CC_NATIVE_DIRECTOR)
+    cobj->on<cc::Root::BeforeCommit>([](cc::Root *) { cc::Director::getInstance()->getEvents().emit("director_before_commit"); });
+    cobj->on<cc::Root::BeforeRender>([](cc::Root *) { cc::Director::getInstance()->getEvents().emit("director_before_render"); });
+    cobj->on<cc::Root::AfterRender>([](cc::Root *) { cc::Director::getInstance()->getEvents().emit("director_after_render"); });
+    #else
     DISPATCH_EVENT_TO_JS_ARGS_0(cc::Root::BeforeCommit, _onDirectorBeforeCommit, {});
     DISPATCH_EVENT_TO_JS_ARGS_0(cc::Root::BeforeRender, _onDirectorBeforeRender, {});
     DISPATCH_EVENT_TO_JS_ARGS_0(cc::Root::AfterRender, _onDirectorAfterRender, {});
+    #endif
     DISPATCH_EVENT_TO_JS_ARGS_0(cc::Root::PipelineChanged, _onDirectorPipelineChanged, {});
 
     return true;
@@ -904,6 +911,169 @@ void clearFrameReceivers() {
 }
 cc::ComponentScheduler frameScheduler;
 
+#if defined(CC_NATIVE_DIRECTOR)
+se::Value directorStageCallback;
+se::Value directorSceneReceiver;
+se::Value directorSceneAdapter;
+ccstd::unordered_map<cc::Node *, se::Value> persistentSceneReceivers;
+bool adaptDirectorScene(uint32_t operation, const se::Value &first, const se::Value &second = se::Value()) {
+    se::AutoHandleScope scope;
+    const se::Value args[]{se::Value(operation), first, second};
+    se::Value result;
+    return directorSceneAdapter.isObject() && directorSceneAdapter.toObject()->call(args, 3, nullptr, &result)
+        && result.isBoolean() && result.toBoolean();
+}
+void retainDirectorScene(cc::Scene *scene) {
+    se::AutoHandleScope scope;
+    se::Value receiver;
+    if (scene) {
+        se::Value value;
+        if (nativevalue_to_se(scene, value)) receiver.setObject(value.toObject(), true);
+    }
+    directorSceneReceiver = std::move(receiver);
+}
+bool installDirectorSceneAdapter(se::State &s) {
+    if (s.args().size() != 1 || !s.args()[0].isObject() || !s.args()[0].toObject()->isFunction()) return false;
+    directorSceneAdapter.setObject(s.args()[0].toObject(), true);
+    cc::Director::getInstance()->setSceneOwnership({retainDirectorScene, [](cc::Node *node, bool added) {
+        se::AutoHandleScope scope;
+        se::Value value;
+        if (!nativevalue_to_se(node, value)) return;
+        if (added) persistentSceneReceivers[node].setObject(value.toObject(), true);
+        adaptDirectorScene(3, value, se::Value(added));
+        if (!added) persistentSceneReceivers.erase(node);
+    }});
+    cc::Director::getInstance()->setPurgeCallback([](bool releaseAssets) { return adaptDirectorScene(4, se::Value(releaseAssets)); });
+    return true;
+}
+SE_BIND_FUNC(installDirectorSceneAdapter)
+bool runDirectorSceneImmediate(se::State &s) {
+    if (s.args().size() != 3) return false;
+    cc::Scene *scene = nullptr;
+    if (!sevalue_to_native(s.args()[0], &scene, s.thisObject()) || !scene) return false;
+    struct Transition final : cc::Director::SceneCallbacks {
+        const se::Value &before;
+        const se::Value &after;
+        Transition(const se::Value &before, const se::Value &after) : before(before), after(after) {}
+        bool load(cc::Scene *scene) override {
+            se::Value value;
+            return nativevalue_to_se(scene, value) && adaptDirectorScene(0, value);
+        }
+        bool persistentSceneChanged(cc::Node *node, cc::Scene *scene) override {
+            se::Value nodeValue;
+            se::Value sceneValue;
+            return nativevalue_to_se(node, nodeValue) && nativevalue_to_se(scene, sceneValue)
+                && adaptDirectorScene(1, nodeValue, sceneValue);
+        }
+        bool releaseAssets(cc::Scene *previous, cc::Scene *next) override {
+            se::Value oldValue;
+            se::Value nextValue;
+            return nativevalue_to_se(previous, oldValue) && nativevalue_to_se(next, nextValue)
+                && adaptDirectorScene(2, oldValue, nextValue);
+        }
+        bool beforeLoad() override {
+            if (before.isNullOrUndefined()) return true;
+            se::Value result;
+            return before.isObject() && before.toObject()->call(se::EmptyValueArray, nullptr, &result)
+                && result.isBoolean() && result.toBoolean();
+        }
+        bool launched(cc::Scene *scene) override {
+            if (after.isNullOrUndefined()) return true;
+            se::Value value;
+            se::Value result;
+            return nativevalue_to_se(scene, value) && after.isObject() && after.toObject()->call(&value, 1, nullptr, &result)
+                && result.isBoolean() && result.toBoolean();
+        }
+    } transition{s.args()[1], s.args()[2]};
+    s.rval().setBoolean(cc::Director::getInstance()->runSceneImmediate(scene, transition));
+    return true;
+}
+SE_BIND_FUNC(runDirectorSceneImmediate)
+class DirectorScriptListener final : public cc::RuntimeEventTarget::Listener {
+public:
+    se::Value function;
+    bool invoke(const cc::RuntimeEventTarget::Event &payload) override {
+        se::AutoHandleScope scope;
+        const auto *args = static_cast<const se::ValueArray *>(payload.scriptArguments);
+        // EventTarget.emit has five optional arguments, including undefined values.
+        se::ValueArray empty(5);
+        if (payload.object && !nativevalue_to_se(payload.object, empty[0])) return false;
+        se::Value result;
+        return function.toObject()->call(args ? *args : empty, nullptr, &result)
+            && result.isBoolean() && result.toBoolean();
+    }
+};
+bool onDirectorEvent(se::State &s) {
+    const auto &args = s.args();
+    if (args.size() != 5 || !args[0].isString() || !args[1].isNumber() || !args[2].isNumber()
+        || !args[3].isObject() || !args[3].toObject()->isFunction()) return false;
+    auto *listener = new DirectorScriptListener();
+    listener->addRef();
+    listener->function.setObject(args[3].toObject(), true);
+    listener->callback = args[1].toUint64();
+    listener->target = args[2].toUint64();
+    listener->once = args[4].toBoolean();
+    cc::Director::getInstance()->getEvents().on(args[0].toString(), listener);
+    listener->release();
+    return true;
+}
+SE_BIND_FUNC(onDirectorEvent)
+bool offDirectorEvent(se::State &s) {
+    const auto &args = s.args();
+    if (args.size() != 3 || !args[0].isString() || !args[1].isNumber() || !args[2].isNumber()) return false;
+    cc::Director::getInstance()->getEvents().off(args[0].toString(), args[1].toUint64(), args[2].toUint64());
+    return true;
+}
+SE_BIND_FUNC(offDirectorEvent)
+bool hasDirectorEvent(se::State &s) {
+    const auto &args = s.args();
+    if (args.size() != 3 || !args[0].isString() || !args[1].isNumber() || !args[2].isNumber()) return false;
+    s.rval().setBoolean(cc::Director::getInstance()->getEvents().has(args[0].toString(), args[1].toUint64(), args[2].toUint64()));
+    return true;
+}
+SE_BIND_FUNC(hasDirectorEvent)
+bool removeDirectorTarget(se::State &s) {
+    if (s.args().size() != 1 || !s.args()[0].isNumber()) return false;
+    cc::Director::getInstance()->getEvents().removeTarget(s.args()[0].toUint64());
+    return true;
+}
+SE_BIND_FUNC(removeDirectorTarget)
+bool clearDirectorEvents(se::State &s) {
+    cc::Director::getInstance()->getEvents().clear();
+    return true;
+}
+SE_BIND_FUNC(clearDirectorEvents)
+bool emitDirectorEvent(se::State &s) {
+    if (s.args().empty() || !s.args()[0].isString()) return false;
+    se::ValueArray args(5);
+    for (size_t i = 1; i < s.args().size() && i <= args.size(); ++i) args[i - 1] = s.args()[i];
+    cc::Director::getInstance()->getEvents().emit(s.args()[0].toString(), {nullptr, &args});
+    return true;
+}
+SE_BIND_FUNC(emitDirectorEvent)
+bool setDirectorScene(se::State &s) {
+    if (s.args().size() != 1) return false;
+    cc::Scene *scene = nullptr;
+    if (!sevalue_to_native(s.args()[0], &scene, s.thisObject())) return false;
+    cc::Director::getInstance()->setScene(scene);
+    return true;
+}
+SE_BIND_FUNC(setDirectorScene)
+bool installDirectorStages(se::State &s) {
+    if (s.args().size() != 1 || !s.args()[0].isObject() || !s.args()[0].toObject()->isFunction()) return false;
+    directorStageCallback.setObject(s.args()[0].toObject(), true);
+    cc::Director::getInstance()->initialize(&frameScheduler, [](cc::Director::Stage stage, double dt) {
+        se::AutoHandleScope scope;
+        const se::Value args[]{se::Value(static_cast<uint32_t>(stage)), se::Value(dt)};
+        se::Value result;
+        return directorStageCallback.toObject()->call(args, 2, nullptr, &result)
+            && result.isBoolean() && result.toBoolean();
+    });
+    return true;
+}
+SE_BIND_FUNC(installDirectorStages)
+#endif
+
 bool notifyActivation(const se::Value &target, ActivationEvent event, bool value) {
     se::Value result;
     se::AutoHandleScope scope;
@@ -1392,6 +1562,27 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     jsbVal.toObject()->getProperty("Node", &nodeVal);
 
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    #if defined(CC_NATIVE_DIRECTOR)
+    se::Value directorVal;
+    jsbVal.toObject()->getProperty("Director", &directorVal);
+    directorVal.toObject()->defineFunction("_installFrameStages", _SE(installDirectorStages));
+    directorVal.toObject()->defineFunction("_installSceneAdapter", _SE(installDirectorSceneAdapter));
+    __jsb_cc_Director_proto->defineFunction("_runSceneImmediate", _SE(runDirectorSceneImmediate));
+    __jsb_cc_Director_proto->defineFunction("setScene", _SE(setDirectorScene));
+    __jsb_cc_Director_proto->defineFunction("_on", _SE(onDirectorEvent));
+    __jsb_cc_Director_proto->defineFunction("_off", _SE(offDirectorEvent));
+    __jsb_cc_Director_proto->defineFunction("_has", _SE(hasDirectorEvent));
+    __jsb_cc_Director_proto->defineFunction("_removeTarget", _SE(removeDirectorTarget));
+    __jsb_cc_Director_proto->defineFunction("_clear", _SE(clearDirectorEvents));
+    __jsb_cc_Director_proto->defineFunction("_emit", _SE(emitDirectorEvent));
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
+        cc::Director::getInstance()->shutdown();
+        directorSceneReceiver.setUndefined();
+        directorSceneAdapter.setUndefined();
+        persistentSceneReceivers.clear();
+        directorStageCallback.setUndefined();
+    });
+    #endif
     cc::Node::setComponentUnmountedCallback([](cc::Component *component) {
         if (!cc::deferred::isCommitting(component)) mountedReceivers.erase(component);
     });

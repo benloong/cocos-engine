@@ -22,6 +22,10 @@
  THE SOFTWARE.
 ****************************************************************************/
 #include "EventDispatcher.h"
+#if defined(CC_NATIVE_DIRECTOR)
+    #include "core/Director.h"
+    #include "bindings/manual/NativeFrameTasks.h"
+#endif
 #include <cstdarg>
 #include "cocos/application/ApplicationManager.h"
 #include "cocos/bindings/jswrapper/HandleObject.h"
@@ -46,6 +50,7 @@ se::Object *jsResizeEventObj = nullptr;
 se::Object *jsOrientationChangeObj = nullptr;
 bool inited = false;
 bool busListenerInited = false;
+bool dispatchedLoad = false;
 
 // attach the argument object to the function
 void accessCacheArgObj(se::Object *func, se::Value *argObj, const char *cacheKey = "__reusedArgumentObject") {
@@ -160,6 +165,7 @@ void EventDispatcher::destroy() {
     }
 
     inited = false;
+    dispatchedLoad = false;
     tickVal.setUndefined();
 }
 
@@ -394,6 +400,12 @@ void EventDispatcher::dispatchTickEvent(float /*dt*/) {
     }
 
     se::AutoHandleScope scope;
+    #if defined(CC_NATIVE_DIRECTOR)
+    auto *isolate = v8::Isolate::GetCurrent();
+    {
+    // Keep microtasks behind the entire frame, including callbacks entered from C++.
+    v8::MicrotasksScope microtasks(isolate, v8::MicrotasksScope::kRunMicrotasks);
+    #endif
     if (tickVal.isUndefined()) {
         se::ScriptEngine::getInstance()->getGlobalObject()->getProperty("gameTick", &tickVal);
     }
@@ -404,12 +416,24 @@ void EventDispatcher::dispatchTickEvent(float /*dt*/) {
     int64_t milliSeconds = std::chrono::duration_cast<std::chrono::milliseconds>(prevTime - se::ScriptEngine::getInstance()->getStartTime()).count();
     tickArgsValArr[0].setDouble(static_cast<double>(milliSeconds));
 
-    if (!tickVal.isUndefined()) {
+    bool legacyTick = true;
+    #if defined(CC_NATIVE_DIRECTOR)
+    legacyTick = !frameTasks::isInstalled() || !dispatchedLoad;
+    #endif
+    if (legacyTick && !tickVal.isUndefined()) {
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
         se::frameTrace::recordDispatch("gameTick");
 #endif
         tickVal.toObject()->call(tickArgsValArr, nullptr);
     }
+    #if defined(CC_NATIVE_DIRECTOR)
+    if (frameTasks::isInstalled()) {
+        dispatchedLoad = true;
+        frameTasks::pump(static_cast<double>(milliSeconds));
+    }
+    }
+    isolate->PerformMicrotaskCheckpoint();
+    #endif
 }
 // NOLINTNEXTLINE
 void EventDispatcher::dispatchResizeEvent(int width, int height, uint32_t windowId) {

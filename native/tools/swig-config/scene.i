@@ -14,6 +14,7 @@
 #include "bindings/manual/jsb_conversions.h"
 #include "bindings/auto/jsb_gi_auto.h"
 #include "core/Root.h"
+#include "core/Director.h"
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/Scene.h"
 #include "core/scene-graph/SceneGlobals.h"
@@ -699,6 +700,45 @@ using namespace cc;
 %include "core/scene-graph/Scene.h"
 %include "core/scene-graph/SceneGlobals.h"
 %include "core/Root.h"
+%nodefaultctor cc::Director;
+%nodefaultdtor cc::Director;
+namespace cc {
+class Director {
+public:
+    static Director *getInstance();
+    Scene *getScene() const;
+    void setScene(Scene *scene);
+    int addPersistRootNode(Node *node);
+    bool removePersistRootNode(Node *node);
+    std::vector<Node *> getPersistRootNodes() const;
+    const std::string &getOriginalSceneId(Node *node) const;
+    uint64_t getTotalFrames() const;
+    void setTotalFrames(uint64_t frames);
+    bool isPaused() const;
+    void pause();
+    void resume();
+    bool isStopped() const;
+    void startAnimation();
+    void stopAnimation();
+    bool purgeDirector();
+    bool reset();
+    void end();
+    void tick(double dt);
+    bool isEngineDriven() const;
+    void setEngineDriven(bool driven);
+    bool adoptFrameDriver(uint64_t handle);
+    double getFrameStartTime() const;
+    void setFrameStartTime(double time);
+    double getDeltaTime() const;
+    void setDeltaTime(double dt);
+    double getFrameInterval() const;
+    void setFrameInterval(double dt);
+    double getDeltaThreshold() const;
+    void setDeltaThreshold(double threshold);
+    bool isFixedDeltaTime() const;
+    void setFixedDeltaTime(bool fixed);
+};
+}
 // %include "core/animation/SkeletalAnimationUtils.h"
 // %include "3d/skeletal-animation/SkeletalAnimationUtils.h"
 

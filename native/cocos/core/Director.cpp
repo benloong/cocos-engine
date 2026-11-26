@@ -1,0 +1,236 @@
+/****************************************************************************
+ Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
+****************************************************************************/
+#include "core/Director.h"
+#include "bindings/manual/NativeFrameTasks.h"
+#include "core/Root.h"
+#include "core/component/ComponentScheduler.h"
+#include "core/component/NodeActivator.h"
+#include "core/data/DeferredDestroy.h"
+#include "core/scene-graph/Scene.h"
+#include "2d/framework/UIRendererManager.h"
+
+namespace cc {
+Director *Director::getInstance() {
+    static Director instance;
+    return &instance;
+}
+
+void Director::setScene(Scene *scene) {
+    if (scene == _scene) return;
+    if (scene) scene->addRef();
+    auto *previous = _scene;
+    _scene = scene;
+    if (_sceneOwnership.current) _sceneOwnership.current(scene);
+    if (previous) previous->release();
+}
+
+int Director::addPersistRootNode(Node *node) {
+    if (!node || node->getUuid().empty()) return 3800;
+    for (const auto &entry : _persistent) if (entry.node->getUuid() == node->getUuid()) return 0;
+    std::string original;
+    if (isObjectValid(_scene)) {
+        auto *parent = node->getParent();
+        if (!parent) node->setParent(_scene);
+        else if (!dynamic_cast<Scene *>(parent)) return 3801;
+        else if (parent != _scene) return 3802;
+        original = _scene->getUuid();
+    }
+    node->addRef();
+    _persistent.push_back({node, std::move(original)});
+    node->setPersistNode(true);
+    if (_sceneOwnership.persistent) _sceneOwnership.persistent(node, true);
+    return 0;
+}
+
+bool Director::removePersistRootNode(Node *node) {
+    for (auto iter = _persistent.begin(); iter != _persistent.end(); ++iter) {
+        if (iter->node != node) continue;
+        _persistent.erase(iter);
+        node->setPersistNode(false);
+        if (_sceneOwnership.persistent) _sceneOwnership.persistent(node, false);
+        node->release();
+        return true;
+    }
+    return false;
+}
+
+std::vector<Node *> Director::getPersistRootNodes() const {
+    std::vector<Node *> nodes;
+    nodes.reserve(_persistent.size());
+    for (const auto &entry : _persistent) nodes.push_back(entry.node);
+    return nodes;
+}
+
+const std::string &Director::getOriginalSceneId(Node *node) const {
+    for (const auto &entry : _persistent) if (entry.node == node) return entry.originalScene;
+    static const std::string empty;
+    return empty;
+}
+
+bool Director::runSceneImmediate(Scene *scene, SceneCallbacks &callbacks) {
+    if (!scene) return false;
+    // User callbacks can replace scenes and remove persistent registrations reentrantly.
+    struct References {
+        std::vector<Node *> nodes;
+        void retain(Node *node) { if (node) { node->addRef(); nodes.push_back(node); } }
+        ~References() { for (auto *node : nodes) node->release(); }
+    } references;
+    references.retain(scene);
+    if (!callbacks.load(scene)) return false;
+    const auto persistent = _persistent;
+    for (const auto &entry : persistent) references.retain(entry.node);
+    for (const auto &entry : persistent) {
+        auto *node = entry.node;
+        if (!callbacks.persistentSceneChanged(node, scene)) return false;
+        auto *existing = scene->getUuid() == entry.originalScene ? scene->getChildByUuid(node->getUuid()) : nullptr;
+        if (existing) {
+            const auto index = existing->getSiblingIndex();
+            node->setHideFlags((node->getHideFlags() & ~CCObject::Flags::DONT_SAVE) | (existing->getHideFlags() & CCObject::Flags::DONT_SAVE));
+            existing->destroyImmediate();
+            scene->insertChild(node, index);
+        } else {
+            node->setHideFlags(node->getHideFlags() | CCObject::Flags::DONT_SAVE);
+            node->setParent(scene);
+        }
+    }
+    auto *previous = _scene;
+    references.retain(previous);
+    if (isObjectValid(previous)) previous->destroy();
+    if (!callbacks.releaseAssets(previous, scene)) return false;
+    setScene(nullptr);
+    deferred::flush();
+    if (!callbacks.beforeLoad() || !_events.emit("director_before_scene_launch", {scene, nullptr})) return false;
+    setScene(scene);
+    if (auto *activator = NodeActivator::getRuntime()) {
+        if (!activator->activateNode(scene, true)) return false;
+    }
+    scene->activate();
+    if (auto *root = Root::getInstance()) root->resetCumulativeTime();
+    startAnimation();
+    return callbacks.launched(scene) && _events.emit("director_after_scene_launch", {scene, nullptr});
+}
+
+bool Director::purgeDirector() {
+    if (_purgeCallback && !_purgeCallback(false)) return false;
+    if (_components) _components->reset();
+    if (isObjectValid(_scene)) _scene->destroy();
+    setScene(nullptr);
+    stopAnimation();
+    return !_purgeCallback || _purgeCallback(true);
+}
+
+bool Director::reset() {
+    if (!purgeDirector()) return false;
+    const auto persistent = getPersistRootNodes();
+    for (auto *node : persistent) node->addRef();
+    for (auto *node : persistent) {
+        removePersistRootNode(node);
+        node->release();
+    }
+    if (_scene) _scene->destroy();
+    if (!_events.emit("director_reset")) return false;
+    startAnimation();
+    return true;
+}
+
+void Director::end() {
+    class EndListener final : public RuntimeEventTarget::Listener {
+    public:
+        bool invoke(const RuntimeEventTarget::Event &) override { return Director::getInstance()->purgeDirector(); }
+    };
+    auto *listener = new EndListener();
+    listener->addRef();
+    listener->callback = reinterpret_cast<uintptr_t>(listener);
+    listener->once = true;
+    _events.on("director_end_frame", listener);
+    listener->release();
+}
+
+void Director::initialize(ComponentScheduler *components, StageCallback callback) {
+    _components = components;
+    _stageCallback = callback;
+}
+
+void Director::shutdown() {
+    setEngineDriven(false);
+    _events.clear();
+    _stageCallback = nullptr;
+    _purgeCallback = nullptr;
+    _components = nullptr;
+    setScene(nullptr);
+    // VM teardown releases registrations without calling asset adapters in a dying VM.
+    for (const auto &entry : _persistent) {
+        entry.node->setPersistNode(false);
+        entry.node->release();
+    }
+    _persistent.clear();
+    _sceneOwnership = {};
+    _totalFrames = 0;
+    _paused = false;
+    _stopped = false;
+    _engineDriven = false;
+    _fixedDeltaTime = false;
+    _frameStartTime = _deltaTime = 0;
+}
+
+bool Director::stage(Stage event, double dt) {
+    static constexpr const char *EVENTS[]{
+        "director_begin_frame", nullptr, "director_before_update", nullptr, "director_after_update",
+        nullptr, "director_before_draw", nullptr, "director_after_draw", nullptr, "director_end_frame"
+    };
+    const auto *name = EVENTS[static_cast<unsigned>(event)];
+    if (name) return _events.emit(name);
+    return !_stageCallback || _stageCallback(event, dt);
+}
+
+void Director::tickFromEngine(double now) {
+    if (!_engineDriven) return;
+    _frameTask = frameTasks::requestNativeFrame();
+    _fixedDeltaTime = false;
+    _deltaTime = now > _frameStartTime ? (now - _frameStartTime) / 1000.0 : 0;
+    if (_deltaTime > _deltaThreshold) _deltaTime = _frameInterval;
+    _frameStartTime = now;
+    tick(_deltaTime);
+}
+
+void Director::setEngineDriven(bool driven) {
+    if (_engineDriven == driven) return;
+    _engineDriven = driven;
+    if (driven) _frameTask = frameTasks::requestNativeFrame();
+    else {
+        frameTasks::cancelAnimationFrame(_frameTask);
+        _frameTask = 0;
+    }
+}
+
+bool Director::adoptFrameDriver(uint64_t handle) {
+    if (!frameTasks::adoptAnimationFrame(handle)) return false;
+    _frameTask = handle;
+    _engineDriven = true;
+    return true;
+}
+
+void Director::tick(double dt) {
+    if (_stopped || !_components) return;
+    if (!stage(Stage::BEGIN_FRAME, dt) || !stage(Stage::INPUT, dt)) return;
+    if (!_paused) {
+        if (!stage(Stage::BEFORE_UPDATE, dt)) return;
+        _components->startPhase();
+        _components->updatePhase(dt);
+        if (!stage(Stage::SYSTEMS_UPDATE, dt)) return;
+        _components->lateUpdatePhase(dt);
+        if (!stage(Stage::AFTER_UPDATE, dt)) return;
+        deferred::flush();
+        if (!stage(Stage::SYSTEMS_POST_UPDATE, dt)) return;
+    }
+    if (!stage(Stage::BEFORE_DRAW, dt) || !stage(Stage::PREPARE_RENDER, dt)) return;
+    UIRendererManager::getInstance().updateAllDirtyRenderers();
+    if (auto *root = Root::getInstance()) root->frameMove(static_cast<float>(dt), static_cast<int32_t>(_totalFrames));
+    if (!stage(Stage::AFTER_DRAW, dt)) return;
+    Node::resetChangedFlags();
+    Node::clearNodeArray();
+    if (!stage(Stage::FRAME_CLEANUP, dt) || !stage(Stage::END_FRAME, dt)) return;
+    ++_totalFrames;
+}
+} // namespace cc

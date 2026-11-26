@@ -20,6 +20,7 @@ function createNative () {
 }
 const created: ReturnType<typeof createNative>[] = [];
 beforeAll(() => {
+    (global as any).jsb = { Node: {} }; // Exercise the feature-off JSB shell.
     // A native override replaces the Web module in production. This test loads
     // both for comparison, so free the Web registration before the override.
     js.unregisterClass(WebRichText);
