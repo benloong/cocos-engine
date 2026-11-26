@@ -568,6 +568,7 @@ public:
     const NodeScriptTransformState *peekScriptTransformState() const { return _scriptTransformState; }
     void ensureRuntimeTransformSignals();
     void ensureRuntimeParentSignals();
+    bool notifyPostActivated(bool active);
     // Native consumers must not depend on the script listener mask.
     void retainNativeTransformEvents() { ++_nativeTransformUsers; }
     void releaseNativeTransformEvents() { CC_ASSERT(_nativeTransformUsers); --_nativeTransformUsers; }
@@ -720,6 +721,7 @@ public:
     MobilityMode _mobility = MobilityMode::Static;
 
 private:
+    void notifyActiveNode(bool active);
     bool _eulerDirty{false};
     uint32_t _nativeTransformUsers{0};
     bool _runtimeTransformSignals{false};

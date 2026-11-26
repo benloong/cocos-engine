@@ -9,7 +9,10 @@ namespace {
 struct DispatchNodes {
     std::vector<Node *> nodes;
     ~DispatchNodes() { for (auto *node : nodes) node->release(); }
-    void retain(Node *node) { node->addRef(); nodes.push_back(node); }
+    void retain(Node *node) {
+        // Zero-reference stack/internal nodes remain caller-owned.
+        if (node->getRefCount() != 0) { node->addRef(); nodes.push_back(node); }
+    }
 };
 }
 

@@ -278,7 +278,7 @@ void Node::onHierarchyChangedBase(Node *oldParent) { // NOLINT(misc-unused-param
     bool shouldActiveNow = isActive() && !!(newParent && newParent->isActiveInHierarchy());
     if (isActiveInHierarchy() != shouldActiveNow) {
         if (auto *runtime = NodeActivator::getRuntime()) runtime->activateNode(this, shouldActiveNow);
-        emit<ActiveNode>(shouldActiveNow);
+        notifyActiveNode(shouldActiveNow);
     }
 }
 
@@ -291,9 +291,28 @@ void Node::setActive(bool isActive) {
             bool couldActiveInScene = parent->isActiveInHierarchy();
             if (couldActiveInScene) {
                 if (auto *runtime = NodeActivator::getRuntime()) runtime->activateNode(this, isActive);
-                emit<ActiveNode>(isActive);
+                notifyActiveNode(isActive);
             }
         }
+    }
+}
+
+bool Node::notifyPostActivated(bool active) {
+    if (auto* processor = getRuntimeEventProcessor(false)) {
+        RuntimeEventTarget::Event event;
+        event.arguments[0] = static_cast<CCObject*>(this);
+        event.arguments[1] = active;
+        return processor->emit("active-changed", event);
+    }
+    return true;
+}
+
+void Node::notifyActiveNode(bool active) {
+    emit<ActiveNode>(active);
+    if (auto* processor = getRuntimeEventProcessor(false)) {
+        RuntimeEventTarget::Event event;
+        event.arguments[0] = static_cast<CCObject*>(this);
+        processor->emit("active-in-hierarchy-changed", event);
     }
 }
 

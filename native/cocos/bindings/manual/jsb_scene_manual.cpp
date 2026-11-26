@@ -284,6 +284,7 @@ static void registerOnSiblingOrderChanged(cc::Node *node) {
 }
 
 static void registerOnActiveNode(cc::Node *node) {
+    #if !defined(CC_NATIVE_DIRECTOR)
     node->on<cc::Node::ActiveNode>(
         +[](cc::Node *emitter, bool shouldActiveNow) {
             DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
@@ -293,6 +294,7 @@ static void registerOnActiveNode(cc::Node *node) {
             nativevalue_to_se(shouldActiveNow, arg0);
             se::ScriptEngine::getInstance()->callFunction(jsObject, "_onActiveNode", 1, &arg0);
         });
+    #endif
 }
 
 static void registerOnBatchCreated(cc::Node *node) {
@@ -1826,6 +1828,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     directorVal.toObject()->defineFunction("_installFrameStages", _SE(installDirectorStages));
     directorVal.toObject()->defineFunction("_installNativeUIQueue", _SE(installNativeUIQueue));
     directorVal.toObject()->defineFunction("_installNativeWidgets", _SE(installNativeWidgets));
+    nodeVal.toObject()->setProperty("_nativeActivationSignals", se::Value(true));
     directorVal.toObject()->defineFunction("_widgetManager", _SE(nativeWidgetManager));
     directorVal.toObject()->defineFunction("_uiRendererQueue", _SE(dispatchUIRendererQueue));
     directorVal.toObject()->defineFunction("_installUISiblingOrder", _SE(installUISiblingOrder));

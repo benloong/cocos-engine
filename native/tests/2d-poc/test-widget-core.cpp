@@ -12,6 +12,7 @@
 #include "core/component/ComponentScheduler.h"
 #include "core/scene-graph/Scene.h"
 #include "core/scene-graph/NodeScriptTransformState.h"
+#include "core/scene-graph/NodeEventProcessor.h"
 
 int cocos_main(int, const char**) { return 0; }
 namespace {
@@ -133,6 +134,39 @@ void retainedAlignmentState() {
     check(state->values[0] == 41 && state->values[3] == 37, "alignment storage outlives component without retaining it");
     state->release();
 }
+void nativeActivationSignals() {
+    Arena a;
+    auto* parent = a.node(a.scene, "signal parent"); auto* child = a.node(parent, "signal child");
+    std::string trace;
+    struct Signal final : cc::RuntimeEventTarget::Listener {
+        cc::Node* node;
+        std::string* trace;
+        const char* name;
+        bool hierarchy;
+        bool invoke(const cc::RuntimeEventTarget::Event& event) override {
+            check(std::get<cc::CCObject*>(event.arguments[0]) == node, "native activation receiver identity");
+            *trace += name;
+            if (!hierarchy) *trace += std::get<bool>(event.arguments[1]) ? '+' : '-';
+            *trace += ';'; return true;
+        }
+    };
+    const auto add = [&](cc::Node* node, const char* name, bool hierarchy) {
+        auto* listener = new Signal(); listener->addRef(); listener->node = node; listener->trace = &trace;
+        listener->name = name; listener->hierarchy = hierarchy; listener->callback = reinterpret_cast<uintptr_t>(listener);
+        node->getRuntimeEventProcessor()->listeners(false).on(hierarchy ? "active-in-hierarchy-changed" : "active-changed", listener);
+        listener->release();
+    };
+    add(parent, "p", false); add(child, "c", false); add(parent, "h", true);
+    a.activate(); trace.clear(); parent->setActive(false);
+    check(trace == "c-;p-;h;", "native post-activation and hierarchy event order");
+    trace.clear(); parent->setActive(true);
+    check(trace == "c+;p+;h;", "native activation restore order");
+    trace.clear(); parent->setActive(true); check(trace.empty(), "unchanged activation emits nothing");
+    // Teardown can deactivate the nodes after this trace goes out of scope.
+    parent->getRuntimeEventProcessor()->clear(); child->getRuntimeEventProcessor()->clear();
+    cc::Node stack("caller-owned signal");
+    check(stack.getRuntimeEventProcessor()->emit("unsubscribed"), "stack-backed native dispatch remains caller-owned");
+}
 void managerHooksAndReentry() {
     Arena a;
     auto* parent = a.node(a.scene, "hooks parent"); parent->addComponent<cc::UITransform>()->setContentSize(300, 200);
@@ -213,7 +247,7 @@ void numericMatrix() {
 } // namespace
 int main() {
     setvbuf(stdout, nullptr, _IONBF, 0);
-    lifecycle(); mutableIteration(); typedEventMutation(); retainedAlignmentState(); managerHooksAndReentry(); flagsAndConversion(); numericMatrix();
+    lifecycle(); mutableIteration(); typedEventMutation(); retainedAlignmentState(); nativeActivationSignals(); managerHooksAndReentry(); flagsAndConversion(); numericMatrix();
     cc::Director::getInstance()->shutdown();
     std::printf("WIDGET_CORE_OK {\"noVM\":true,\"lifecycle\":true,\"mutableIteration\":true,\"typedEventMutation\":true,\"managerHooksAndReentry\":true,\"conversion\":true,\"numericCases\":1152}\n");
 }

@@ -208,7 +208,10 @@ bool NodeActivator::visit(Node *node, bool activating, Task *task) {
             ok = visit(child, activating, task);
             if (!ok || node->isActiveInHierarchy() != activating) break;
         }
-        if (ok && node->isActiveInHierarchy() == activating) ok = _callbacks.postActivate(node, activating);
+        if (ok && node->isActiveInHierarchy() == activating) {
+            ok = node->notifyPostActivated(activating);
+            if (ok) ok = _callbacks.postActivate(node, activating);
+        }
     }
     if (!activating) node->_objFlags &= ~Flags::DEACTIVATING;
     return ok;

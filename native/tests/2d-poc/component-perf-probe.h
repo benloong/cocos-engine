@@ -232,7 +232,13 @@ static bool runNativeBatcher(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(runNativeBatcher)
+} // namespace component_perf
+#include "widget-native-probe.h"
+namespace component_perf {
 static bool registerProbe(se::Object *global) {
+#if defined(CC_NATIVE_WIDGET_PROBE)
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseWidgetNativeProbe);
+#endif
     return global->defineFunction("beginComponentPerf", _SE(beginWindow))
         && global->defineFunction("endComponentPerf", _SE(endWindow))
         && global->defineFunction("dispatchNativeNodeEvent", _SE(dispatchNativeNodeEvent))
@@ -246,7 +252,11 @@ static bool registerProbe(se::Object *global) {
         && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState))
         && global->defineFunction("mutateNativeUILayout", _SE(mutateNativeUILayout))
         && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance))
-        && global->defineFunction("runNativeBatcher", _SE(runNativeBatcher));
+        && global->defineFunction("runNativeBatcher", _SE(runNativeBatcher))
+#if defined(CC_NATIVE_WIDGET_PROBE)
+        && global->defineFunction("runNativeWidgetOperations", _SE(runNativeWidgetOperations))
+#endif
+        ;
 }
 } // namespace component_perf
 static void installComponentPerfProbe() {

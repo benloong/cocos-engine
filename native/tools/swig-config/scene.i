@@ -165,6 +165,7 @@ using namespace cc;
 %ignore cc::Node::peekScriptTransformState;
 %ignore cc::Node::ensureRuntimeTransformSignals;
 %ignore cc::Node::ensureRuntimeParentSignals;
+%ignore cc::Node::notifyPostActivated;
 %ignore cc::Node::retainNativeTransformEvents;
 %ignore cc::Node::releaseNativeTransformEvents;
 %ignore cc::Node::_runtimeEventProcessor;

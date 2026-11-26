@@ -73,3 +73,38 @@ Windows Release 三配置与迁移前对应配置分别对照。Native Widget �
 ```powershell
 node native/tests/2d-poc/verify-widget-binding.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261127/native-widget-binding.json
 ```
+
+## W3 首批：原生操作清单与激活公开信号
+
+本批不签收完整 W3。测试宿主直接创建 C++ 节点和 Widget，依次驱动 13 种操作，检查原生坐标、组件数量、活动列表、父节点和场景所有权；每种操作前后在 C++ 中采集 V8 precise coverage。记录两次进程内 VM，结果一致。产品没有新增测试导出，测试应用以专用 CMake 宏编译探针。
+
+API 进入计数器在 before 检查点之后安装、after 检查点之前移除。外层观测窗口包含 Inspector 和结果对象构造，不能作为运行时回桥次数；记录同时保留它以说明差别。旧参考探针只有这个外层计数，因此只对照它的实际函数执行和原生结果，不从外层计数推算旧运行时 API 次数。precise coverage 数据只用于执行观测，不用于性能结论。
+
+| C++ 操作 | 当前 API 进入 | 当前实际 JS 调用 | 判定 |
+| --- | ---: | ---: | --- |
+| 创建整棵节点树和 Widget | 17 | 140 | 未通过：子节点同步强制创建 Node 薄壳并执行构造/层级适配 |
+| 激活节点树 | 4 | 56 | 未通过：四个节点的事件处理器启用、遮罩/输入顺序及渲染标脏仍经 TS |
+| 修改偏移 | 0 | 0 | 该操作区间通过 |
+| 修改父节点尺寸 | 0 | 0 | 该操作区间通过 |
+| 修改缩放及锚点 | 0 | 0 | 该操作区间通过 |
+| 禁用 Widget 并修改节点 | 0 | 0 | 该操作区间通过 |
+| 重新启用 Widget | 0 | 0 | 该操作区间通过 |
+| 重挂节点 | 4 | 19 | 未通过：children、父引用、输入遮罩缓存等同步仍经 TS |
+| 更换合法祖先 target | 0 | 0 | 该操作区间通过 |
+| C++ 标记窗口模式脏状态并对齐 | 0 | 0 | 该操作区间通过；不是平台窗口通知验收 |
+| ONCE 及重新启用 | 0 | 0 | 该操作区间通过 |
+| 销毁没有脚本包装对象的 Widget | 0 | 0 | 该操作区间通过；不扩展到任意已包装组件 |
+| 销毁整棵节点树 | 9 | 90 | 未通过：Node 薄壳、事件处理器和字段清理仍经 TS |
+
+由 NodeActivator 在原 postActivate 位置直接向 C++ 节点表派发 active-changed；Node 的 ActiveNode 通知直接派发 active-in-hierarchy-changed。Native Director 绑定不再登记 `_onActiveNode` 转发；薄壳以能力标记决定是否跳过 `_onPostActivated` 的公开事件部分。原 TS 输入同步仍保留，未将它当作可忽略的用户回调。旧能力包、组件默认配置及全 OFF 继续原有薄壳路径。
+
+同一激活操作的实际 JS 调用从 66 次降至 56 次，坐标、激活状态、参数身份/五参数约定、once、父子事件及用户 ScriptComponent 启停顺序与旧实现一致。C++ 无 VM 用例另验证事件顺序与不变值去重；节点事件处理器只保活已有引用的节点，避免派发将零引用、调用者所有的栈对象删除。这个内部通知入口未通过 SWIG 导出。
+
+创建、激活、重挂与整树销毁是下一批的实际依赖，不能仅移除对应 TS 函数：必须一起接管 Node 包装对象/children/scene/父引用的所有权同步，以及指针输入的启用状态、遮罩和排序缓存，保留脚本字段、数组身份、GC 与回调顺序。整树销毁还需要原生事件清理和薄壳失效，不得为销毁纯原生对象创建包装对象。真实平台尺寸变化仍按整帧输入/窗口服务计划迁移。
+
+三配置绘制及适用的两次 VM、Widget 行为、节点事件、帧驱动、无 VM 核心、2D 冒烟、TypeScript、11 套/54 项 Jest、HTML5 和普通 Release ON → OFF → ON 回退通过。空场景仍为 1 次 API 进入、12 次实际 JS 调用，整帧门禁保持未通过。详见[W3 首批记录](acceptance/native-2d-20261127/native-widget-operations-inventory.json)。
+
+```powershell
+node native/tests/2d-poc/run-widget-native-operations.cjs <diagnostic-player.exe> <exported-data> <operations.json>
+node native/tests/2d-poc/verify-widget-operations-inventory.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261127/native-widget-operations-inventory.json
+```

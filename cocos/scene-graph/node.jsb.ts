@@ -783,7 +783,7 @@ nodeProto._onActivateNode = function (shouldActiveNow) {
 };
 
 nodeProto._onPostActivated = function (active: boolean) {
-    if (this._eventMask & ACTIVE_ON) {
+    if (!jsb.Node._nativeActivationSignals && (this._eventMask & ACTIVE_ON)) {
         this.emit(NodeEventType.ACTIVE_CHANGED, this, active);
     }
     
