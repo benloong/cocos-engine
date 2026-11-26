@@ -37,9 +37,14 @@ public:
     bool dispatch(NodeEvent &event);
     void removeTarget(uint64_t target);
     void clear();
+    bool isEnabled() const { return _enabled; }
+    void setEnabled(bool enabled, bool recursive = false);
+    static uint64_t getInputOrderRevision();
+    static void markInputOrderDirty();
 
 private:
     Node *_owner;
+    bool _enabled{false};
     RuntimeEventTarget _capturing;
     RuntimeEventTarget _bubbling;
 };

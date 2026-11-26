@@ -256,8 +256,8 @@ public:
     }
     void lookAt(const Vec3 &pos, const Vec3 &up = Vec3::UNIT_Y);
 
-    void pauseSystemEvents(bool recursive) {}  // cjh TODO:
-    void resumeSystemEvents(bool recursive) {} // cjh TODO:
+    void pauseSystemEvents(bool recursive);
+    void resumeSystemEvents(bool recursive);
 
     ccstd::string getPathInHierarchy() const;
     // ===============================

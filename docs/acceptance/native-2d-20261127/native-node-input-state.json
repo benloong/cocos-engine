@@ -1,0 +1,6495 @@
+{
+  "date": "2026-11-27",
+  "parent": "33b6af621e",
+  "platform": "Windows MSVC x64 / V8 / Release",
+  "status": "native activation interval passes; W3 and whole-frame gates remain incomplete",
+  "measurement": "scoped native operation API counter plus actual V8 execution coverage, excluding observer/result construction",
+  "diagnosticOnly": true,
+  "performanceComparable": false,
+  "zeroJsGate": false,
+  "zeroOperations": [
+    "activate",
+    "offset",
+    "size",
+    "scale-anchor",
+    "disable",
+    "enable",
+    "target",
+    "resize",
+    "once",
+    "destroy-component"
+  ],
+  "remaining": [
+    "create",
+    "reparent",
+    "destroy-tree"
+  ],
+  "inventory": [
+    {
+      "operation": "create",
+      "apiEntriesBefore": 17,
+      "apiEntriesAfter": 13,
+      "actualJSBefore": 144,
+      "actualJSAfter": 124,
+      "zeroJS": false
+    },
+    {
+      "operation": "activate",
+      "apiEntriesBefore": 4,
+      "apiEntriesAfter": 0,
+      "actualJSBefore": 56,
+      "actualJSAfter": 0,
+      "zeroJS": true
+    },
+    {
+      "operation": "offset",
+      "apiEntriesBefore": 0,
+      "apiEntriesAfter": 0,
+      "actualJSBefore": 0,
+      "actualJSAfter": 0,
+      "zeroJS": true
+    },
+    {
+      "operation": "size",
+      "apiEntriesBefore": 0,
+      "apiEntriesAfter": 0,
+      "actualJSBefore": 0,
+      "actualJSAfter": 0,
+      "zeroJS": true
+    },
+    {
+      "operation": "scale-anchor",
+      "apiEntriesBefore": 0,
+      "apiEntriesAfter": 0,
+      "actualJSBefore": 0,
+      "actualJSAfter": 0,
+      "zeroJS": true
+    },
+    {
+      "operation": "disable",
+      "apiEntriesBefore": 0,
+      "apiEntriesAfter": 0,
+      "actualJSBefore": 0,
+      "actualJSAfter": 0,
+      "zeroJS": true
+    },
+    {
+      "operation": "enable",
+      "apiEntriesBefore": 0,
+      "apiEntriesAfter": 0,
+      "actualJSBefore": 0,
+      "actualJSAfter": 0,
+      "zeroJS": true
+    },
+    {
+      "operation": "reparent",
+      "apiEntriesBefore": 4,
+      "apiEntriesAfter": 3,
+      "actualJSBefore": 19,
+      "actualJSAfter": 14,
+      "zeroJS": false
+    },
+    {
+      "operation": "target",
+      "apiEntriesBefore": 0,
+      "apiEntriesAfter": 0,
+      "actualJSBefore": 0,
+      "actualJSAfter": 0,
+      "zeroJS": true
+    },
+    {
+      "operation": "resize",
+      "apiEntriesBefore": 0,
+      "apiEntriesAfter": 0,
+      "actualJSBefore": 0,
+      "actualJSAfter": 0,
+      "zeroJS": true
+    },
+    {
+      "operation": "once",
+      "apiEntriesBefore": 0,
+      "apiEntriesAfter": 0,
+      "actualJSBefore": 0,
+      "actualJSAfter": 0,
+      "zeroJS": true
+    },
+    {
+      "operation": "destroy-component",
+      "apiEntriesBefore": 0,
+      "apiEntriesAfter": 0,
+      "actualJSBefore": 0,
+      "actualJSAfter": 0,
+      "zeroJS": true
+    },
+    {
+      "operation": "destroy-tree",
+      "apiEntriesBefore": 9,
+      "apiEntriesAfter": 9,
+      "actualJSBefore": 90,
+      "actualJSAfter": 94,
+      "zeroJS": false
+    }
+  ],
+  "sourceHashes": {
+    "cc.config.json": "dbb94ec16e33389c2ebc060139c8e100cfbd042080a4c75028b32c5a59936cc3",
+    "cocos/2d/event/index.jsb.ts": "cce008bcce779d7e510d38154d2ae1aa3a8168b7e8d277ffcdcedf976b655094",
+    "cocos/scene-graph/node.jsb.ts": "e5a65c704ee5aa5b219be5152c864d5bfb268568bf8b1831230ce3596557ac4b",
+    "native/cocos/core/scene-graph/Node.h": "169867a20df27c70a608c12f7ae926d6334ace3c8c02e7e14d94e177e61c8576",
+    "native/cocos/core/scene-graph/Node.cpp": "10e05456358f691df01ab6aa523ea202a2414e16b4aa6c3c929aa639fd08e548",
+    "native/cocos/core/scene-graph/NodeEventProcessor.h": "e101dd252c55beed465c02bce205fe657206aa8057abb42892c688fd92126b43",
+    "native/cocos/core/scene-graph/NodeEventProcessor.cpp": "92e03e64222715f4a30447ed3501feed5d78258ad897daf27ca16c5cbde94141",
+    "native/cocos/bindings/manual/jsb_scene_manual.cpp": "8c0dec4efcb0e00b237bd9b10eeebb3a1d25af52e452c4debccae0ae35df8cdf",
+    "native/cocos/bindings/manual/jsb_node_events.cpp": "1405c92ec6c6aa0fe3f8bc8425e40e15fd194ac4707e3493accf751236fe0fe1",
+    "native/tests/2d-poc/widget-native-probe.h": "3d8db71c9702436c7fad08af4b9178d22e40dabdff5b803ff74686d057341f72",
+    "native/tests/2d-poc/widget-native-operations-fixture.js": "4477b03f9b79a34d2d1e2cafaf41ced8f0aea6bb214b11ece0deb0480055af8a",
+    "native/tests/2d-poc/run-widget-native-operations.cjs": "d74f3a963d0f66514a55b3bdce7229b8e7d746a1207e046ce40d1b1dc8fcf82a",
+    "native/tests/2d-poc/test-widget-core.cpp": "4ff5dd6c39f6724fc09ff38508760e09d7ff28f074abfec794c4e5c46b7e1a63",
+    "native/tests/2d-poc/verify-node-input-state.cjs": "09da51c4d957753b3320511dc56031cd7bbfd3b2b96f97fe76f8ee816475d120"
+  },
+  "engineJS": "58363c6312af99b7dd46c51ef92bc1a01813745a4a4e235e46bcce87d3218174",
+  "before": {
+    "player": "6d8cedeec569871b21f346e9387087a94991de06061485fc1919ad3425435b2c",
+    "engineJS": "58363c6312af99b7dd46c51ef92bc1a01813745a4a4e235e46bcce87d3218174",
+    "fixture": "4477b03f9b79a34d2d1e2cafaf41ced8f0aea6bb214b11ece0deb0480055af8a",
+    "probe": "3d8db71c9702436c7fad08af4b9178d22e40dabdff5b803ff74686d057341f72",
+    "apiCounter": "scoped inside native operation",
+    "runner": "d74f3a963d0f66514a55b3bdce7229b8e7d746a1207e046ce40d1b1dc8fcf82a",
+    "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\widget-native-operations-QNXRcw\\player.log",
+    "runs": [
+      {
+        "restarted": false,
+        "samples": [
+          {
+            "operation": "create",
+            "entries": 17,
+            "sceneChildren": 1,
+            "managedWidgets": 0,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "active": false,
+            "enabled": false,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 32
+          },
+          {
+            "operation": "activate",
+            "entries": 4,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -90,
+            "y": -30,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 19
+          },
+          {
+            "operation": "offset",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -82.75,
+            "y": -30,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "size",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -132.75,
+            "y": -50,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "scale-anchor",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -32.75,
+            "y": -62.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "disable",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 0,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": 21,
+            "y": 22,
+            "z": 0,
+            "active": true,
+            "enabled": false,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "enable",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -57.75,
+            "y": -62.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "reparent",
+            "entries": 4,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -82.75,
+            "y": -92.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 19
+          },
+          {
+            "operation": "target",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -132.75,
+            "y": -142.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "resize",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -152.75,
+            "y": -122.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "once",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -71,
+            "y": -122.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "destroy-component",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 0,
+            "widget": false,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -71,
+            "y": -122.5,
+            "z": 0,
+            "active": true,
+            "enabled": false,
+            "components": 1,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "destroy-tree",
+            "entries": 9,
+            "sceneChildren": 0,
+            "managedWidgets": 0,
+            "widget": false,
+            "rootPeer": false,
+            "hostPeer": false,
+            "widgetPeer": false,
+            "observerWindowEntries": 17
+          }
+        ],
+        "activation": [
+          "signal-child:true",
+          "signal-parent:true",
+          "once",
+          "enable:signal-parent",
+          "enable:signal-child",
+          "hierarchy:true",
+          "disable:signal-parent",
+          "disable:signal-child",
+          "signal-child:false",
+          "signal-parent:false",
+          "hierarchy:false",
+          "signal-child:true",
+          "signal-parent:true",
+          "enable:signal-parent",
+          "enable:signal-child",
+          "hierarchy:true"
+        ],
+        "input": {
+          "deliveries": [
+            "input-b,input-a",
+            "",
+            "input-a",
+            "input-b,input-a",
+            "input-a,input-b",
+            "",
+            "",
+            "input-a,input-b",
+            "input-a,input-b"
+          ],
+          "masks": []
+        }
+      },
+      {
+        "restarted": true,
+        "samples": [
+          {
+            "operation": "create",
+            "entries": 17,
+            "sceneChildren": 1,
+            "managedWidgets": 0,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "active": false,
+            "enabled": false,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 32
+          },
+          {
+            "operation": "activate",
+            "entries": 4,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -90,
+            "y": -30,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 19
+          },
+          {
+            "operation": "offset",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -82.75,
+            "y": -30,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "size",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -132.75,
+            "y": -50,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "scale-anchor",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -32.75,
+            "y": -62.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "disable",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 0,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": 21,
+            "y": 22,
+            "z": 0,
+            "active": true,
+            "enabled": false,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "enable",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -57.75,
+            "y": -62.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "reparent",
+            "entries": 4,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -82.75,
+            "y": -92.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 19
+          },
+          {
+            "operation": "target",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -132.75,
+            "y": -142.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "resize",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -152.75,
+            "y": -122.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "once",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -71,
+            "y": -122.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "destroy-component",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 0,
+            "widget": false,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -71,
+            "y": -122.5,
+            "z": 0,
+            "active": true,
+            "enabled": false,
+            "components": 1,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "destroy-tree",
+            "entries": 9,
+            "sceneChildren": 0,
+            "managedWidgets": 0,
+            "widget": false,
+            "rootPeer": false,
+            "hostPeer": false,
+            "widgetPeer": false,
+            "observerWindowEntries": 17
+          }
+        ],
+        "activation": [
+          "signal-child:true",
+          "signal-parent:true",
+          "once",
+          "enable:signal-parent",
+          "enable:signal-child",
+          "hierarchy:true",
+          "disable:signal-parent",
+          "disable:signal-child",
+          "signal-child:false",
+          "signal-parent:false",
+          "hierarchy:false",
+          "signal-child:true",
+          "signal-parent:true",
+          "enable:signal-parent",
+          "enable:signal-child",
+          "hierarchy:true"
+        ],
+        "input": {
+          "deliveries": [
+            "input-b,input-a",
+            "",
+            "input-a",
+            "input-b,input-a",
+            "input-a,input-b",
+            "",
+            "",
+            "input-a,input-b",
+            "input-a,input-b"
+          ],
+          "masks": []
+        }
+      }
+    ],
+    "observer": "V8 precise coverage before/after C++ operations, outside result construction",
+    "diagnosticOnly": true,
+    "performanceComparable": false,
+    "zeroJsGate": false,
+    "records": [
+      {
+        "operation": "create",
+        "frame": 61,
+        "scripts": [
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "functions": [
+              {
+                "functionName": "ValueType",
+                "ranges": [
+                  {
+                    "startOffset": 60814,
+                    "endOffset": 60830,
+                    "count": 16
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "Vec3",
+                "ranges": [
+                  {
+                    "startOffset": 182585,
+                    "endOffset": 182937,
+                    "count": 12
+                  },
+                  {
+                    "startOffset": 182676,
+                    "endOffset": 182791,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 182828,
+                    "endOffset": 182832,
+                    "count": 8
+                  },
+                  {
+                    "startOffset": 182863,
+                    "endOffset": 182867,
+                    "count": 8
+                  },
+                  {
+                    "startOffset": 182898,
+                    "endOffset": 182902,
+                    "count": 8
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "Quat",
+                "ranges": [
+                  {
+                    "startOffset": 254022,
+                    "endOffset": 254472,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 254116,
+                    "endOffset": 254263,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 254430,
+                    "endOffset": 254433,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "callNativeEvent",
+                "ranges": [
+                  {
+                    "startOffset": 996152,
+                    "endOffset": 996495,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 996383,
+                    "endOffset": 996402,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "installNodeTransformViews",
+                "ranges": [
+                  {
+                    "startOffset": 1064572,
+                    "endOffset": 1065715,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1064891,
+                    "endOffset": 1065701,
+                    "count": 12
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1064971,
+                    "endOffset": 1065340,
+                    "count": 40
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "NodeUIProperties",
+                "ranges": [
+                  {
+                    "startOffset": 1067077,
+                    "endOffset": 1067386,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get node",
+                "ranges": [
+                  {
+                    "startOffset": 1091300,
+                    "endOffset": 1091363,
+                    "count": 12
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "NodeEventProcessor",
+                "ranges": [
+                  {
+                    "startOffset": 1091379,
+                    "endOffset": 1091959,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "reattach",
+                "ranges": [
+                  {
+                    "startOffset": 1092667,
+                    "endOffset": 1092993,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1092711,
+                    "endOffset": 1092975,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "_searchComponentsInParent",
+                "ranges": [
+                  {
+                    "startOffset": 1100400,
+                    "endOffset": 1101136,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1100500,
+                    "endOffset": 1101091,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "NodeEventProcessor",
+                "ranges": [
+                  {
+                    "startOffset": 1112855,
+                    "endOffset": 1113682,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1112977,
+                    "endOffset": 1113681,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1124731,
+                    "endOffset": 1124869,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1136269,
+                    "endOffset": 1136393,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1137842,
+                    "endOffset": 1137975,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get",
+                "ranges": [
+                  {
+                    "startOffset": 1163803,
+                    "endOffset": 1163871,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1171773,
+                    "endOffset": 1173447,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1172184,
+                    "endOffset": 1172206,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179030,
+                    "endOffset": 1179164,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179089,
+                    "endOffset": 1179146,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "operation": "activate",
+        "frame": 61,
+        "scripts": [
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "functions": [
+              {
+                "functionName": "isCCObject",
+                "ranges": [
+                  {
+                    "startOffset": 106088,
+                    "endOffset": 106180,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "check",
+                "ranges": [
+                  {
+                    "startOffset": 107481,
+                    "endOffset": 107690,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 107535,
+                    "endOffset": 107565,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 107567,
+                    "endOffset": 107618,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "emit",
+                "ranges": [
+                  {
+                    "startOffset": 114231,
+                    "endOffset": 115528,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 114815,
+                    "endOffset": 114897,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 114939,
+                    "endOffset": 115021,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 115141,
+                    "endOffset": 115236,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 115407,
+                    "endOffset": 115474,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "dispatch",
+                "ranges": [
+                  {
+                    "startOffset": 1007610,
+                    "endOffset": 1009822,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1007723,
+                    "endOffset": 1007750,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1007827,
+                    "endOffset": 1009301,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1009351,
+                    "endOffset": 1009806,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get uiComp",
+                "ranges": [
+                  {
+                    "startOffset": 1066123,
+                    "endOffset": 1066190,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get isEnabled",
+                "ranges": [
+                  {
+                    "startOffset": 1091211,
+                    "endOffset": 1091284,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get node",
+                "ranges": [
+                  {
+                    "startOffset": 1091300,
+                    "endOffset": 1091363,
+                    "count": 8
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "setEnabled",
+                "ranges": [
+                  {
+                    "startOffset": 1091974,
+                    "endOffset": 1092652,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1092060,
+                    "endOffset": 1092105,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1092398,
+                    "endOffset": 1092420,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1092422,
+                    "endOffset": 1092636,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "_searchComponentsInParent",
+                "ranges": [
+                  {
+                    "startOffset": 1100400,
+                    "endOffset": 1101136,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1100500,
+                    "endOffset": 1101091,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "_attachMask",
+                "ranges": [
+                  {
+                    "startOffset": 1101151,
+                    "endOffset": 1101276,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1139690,
+                    "endOffset": 1140535,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1139763,
+                    "endOffset": 1139793,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1139795,
+                    "endOffset": 1139883,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1139998,
+                    "endOffset": 1140110,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1140306,
+                    "endOffset": 1140505,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get",
+                "ranges": [
+                  {
+                    "startOffset": 1165329,
+                    "endOffset": 1165391,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "_markListDirty",
+                "ranges": [
+                  {
+                    "startOffset": 1950235,
+                    "endOffset": 1950311,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "operation": "offset",
+        "frame": 61,
+        "scripts": []
+      },
+      {
+        "operation": "size",
+        "frame": 61,
+        "scripts": []
+      },
+      {
+        "operation": "scale-anchor",
+        "frame": 61,
+        "scripts": []
+      },
+      {
+        "operation": "disable",
+        "frame": 61,
+        "scripts": []
+      },
+      {
+        "operation": "enable",
+        "frame": 61,
+        "scripts": []
+      },
+      {
+        "operation": "reparent",
+        "frame": 61,
+        "scripts": [
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "functions": [
+              {
+                "functionName": "callNativeEvent",
+                "ranges": [
+                  {
+                    "startOffset": 996152,
+                    "endOffset": 996495,
+                    "count": 2
+                  },
+                  {
+                    "startOffset": 996383,
+                    "endOffset": 996402,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get node",
+                "ranges": [
+                  {
+                    "startOffset": 1091300,
+                    "endOffset": 1091363,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "reattach",
+                "ranges": [
+                  {
+                    "startOffset": 1092667,
+                    "endOffset": 1092993,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1092711,
+                    "endOffset": 1092975,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "_searchComponentsInParent",
+                "ranges": [
+                  {
+                    "startOffset": 1100400,
+                    "endOffset": 1101136,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 1100500,
+                    "endOffset": 1101091,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1124731,
+                    "endOffset": 1124869,
+                    "count": 2
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1136269,
+                    "endOffset": 1136393,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1137492,
+                    "endOffset": 1137802,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 1137605,
+                    "endOffset": 1137677,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1137842,
+                    "endOffset": 1137975,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get",
+                "ranges": [
+                  {
+                    "startOffset": 1163803,
+                    "endOffset": 1163871,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179030,
+                    "endOffset": 1179164,
+                    "count": 2
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179089,
+                    "endOffset": 1179146,
+                    "count": 2
+                  }
+                ],
+                "isBlockCoverage": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "operation": "target",
+        "frame": 61,
+        "scripts": []
+      },
+      {
+        "operation": "resize",
+        "frame": 61,
+        "scripts": []
+      },
+      {
+        "operation": "once",
+        "frame": 61,
+        "scripts": []
+      },
+      {
+        "operation": "destroy-component",
+        "frame": 61,
+        "scripts": []
+      },
+      {
+        "operation": "destroy-tree",
+        "frame": 61,
+        "scripts": [
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "functions": [
+              {
+                "functionName": "remove",
+                "ranges": [
+                  {
+                    "startOffset": 24171,
+                    "endOffset": 24436,
+                    "count": 8
+                  },
+                  {
+                    "startOffset": 24283,
+                    "endOffset": 24369,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 37195,
+                    "endOffset": 37530,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "getClassAttrs",
+                "ranges": [
+                  {
+                    "startOffset": 78180,
+                    "endOffset": 78346,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 78304,
+                    "endOffset": 78331,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "isCCClass",
+                "ranges": [
+                  {
+                    "startOffset": 93652,
+                    "endOffset": 93838,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 93727,
+                    "endOffset": 93735,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 93773,
+                    "endOffset": 93781,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "compileDestruct",
+                "ranges": [
+                  {
+                    "startOffset": 100404,
+                    "endOffset": 102801,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 100506,
+                    "endOffset": 100542,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 100596,
+                    "endOffset": 100602,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 100697,
+                    "endOffset": 101195,
+                    "count": 243
+                  },
+                  {
+                    "startOffset": 100744,
+                    "endOffset": 101179,
+                    "count": 20
+                  },
+                  {
+                    "startOffset": 100786,
+                    "endOffset": 100837,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 100903,
+                    "endOffset": 100992,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 101013,
+                    "endOffset": 101027,
+                    "count": 17
+                  },
+                  {
+                    "startOffset": 101048,
+                    "endOffset": 101141,
+                    "count": 17
+                  },
+                  {
+                    "startOffset": 101420,
+                    "endOffset": 102167,
+                    "count": 13
+                  },
+                  {
+                    "startOffset": 101543,
+                    "endOffset": 102149,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 102273,
+                    "endOffset": 102727,
+                    "count": 18
+                  },
+                  {
+                    "startOffset": 102429,
+                    "endOffset": 102523,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 102605,
+                    "endOffset": 102658,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "_destruct",
+                "ranges": [
+                  {
+                    "startOffset": 104497,
+                    "endOffset": 104929,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 104668,
+                    "endOffset": 104735,
+                    "count": 3
+                  },
+                  {
+                    "startOffset": 104735,
+                    "endOffset": 104881,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "isCCObject",
+                "ranges": [
+                  {
+                    "startOffset": 106088,
+                    "endOffset": 106180,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "check",
+                "ranges": [
+                  {
+                    "startOffset": 107481,
+                    "endOffset": 107690,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 107535,
+                    "endOffset": 107565,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 107567,
+                    "endOffset": 107618,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "emit",
+                "ranges": [
+                  {
+                    "startOffset": 114231,
+                    "endOffset": 115528,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 114815,
+                    "endOffset": 114897,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 114939,
+                    "endOffset": 115021,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 115141,
+                    "endOffset": 115236,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 115407,
+                    "endOffset": 115474,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "callNativeEvent",
+                "ranges": [
+                  {
+                    "startOffset": 996152,
+                    "endOffset": 996495,
+                    "count": 5
+                  },
+                  {
+                    "startOffset": 996383,
+                    "endOffset": 996402,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get",
+                "ranges": [
+                  {
+                    "startOffset": 1065493,
+                    "endOffset": 1065503,
+                    "count": 3
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "set",
+                "ranges": [
+                  {
+                    "startOffset": 1065528,
+                    "endOffset": 1065665,
+                    "count": 12
+                  },
+                  {
+                    "startOffset": 1065570,
+                    "endOffset": 1065645,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get node",
+                "ranges": [
+                  {
+                    "startOffset": 1091300,
+                    "endOffset": 1091363,
+                    "count": 5
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "destroy",
+                "ranges": [
+                  {
+                    "startOffset": 1093008,
+                    "endOffset": 1093673,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1093072,
+                    "endOffset": 1093133,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1093176,
+                    "endOffset": 1093205,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1093247,
+                    "endOffset": 1093275,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1093374,
+                    "endOffset": 1093657,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1124731,
+                    "endOffset": 1124869,
+                    "count": 5
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1126309,
+                    "endOffset": 1128022,
+                    "count": 8
+                  },
+                  {
+                    "startOffset": 1126416,
+                    "endOffset": 1126567,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1126588,
+                    "endOffset": 1126854,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1126875,
+                    "endOffset": 1127164,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1127060,
+                    "endOffset": 1127068,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1127185,
+                    "endOffset": 1127285,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1127306,
+                    "endOffset": 1127401,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1127422,
+                    "endOffset": 1127892,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1127931,
+                    "endOffset": 1128006,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1137492,
+                    "endOffset": 1137802,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 1137605,
+                    "endOffset": 1137677,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179030,
+                    "endOffset": 1179164,
+                    "count": 5
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179089,
+                    "endOffset": 1179146,
+                    "count": 5
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "removePointerEventProcessor",
+                "ranges": [
+                  {
+                    "startOffset": 1941850,
+                    "endOffset": 1942370,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1942106,
+                    "endOffset": 1942272,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              }
+            ]
+          },
+          {
+            "scriptId": "27",
+            "url": "",
+            "functions": [
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 0,
+                    "endOffset": 379,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1,
+                    "endOffset": 378,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "operation": "create",
+        "frame": 48,
+        "scripts": [
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "functions": [
+              {
+                "functionName": "ValueType",
+                "ranges": [
+                  {
+                    "startOffset": 60814,
+                    "endOffset": 60830,
+                    "count": 16
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "Vec3",
+                "ranges": [
+                  {
+                    "startOffset": 182585,
+                    "endOffset": 182937,
+                    "count": 12
+                  },
+                  {
+                    "startOffset": 182676,
+                    "endOffset": 182791,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 182828,
+                    "endOffset": 182832,
+                    "count": 8
+                  },
+                  {
+                    "startOffset": 182863,
+                    "endOffset": 182867,
+                    "count": 8
+                  },
+                  {
+                    "startOffset": 182898,
+                    "endOffset": 182902,
+                    "count": 8
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "Quat",
+                "ranges": [
+                  {
+                    "startOffset": 254022,
+                    "endOffset": 254472,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 254116,
+                    "endOffset": 254263,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 254430,
+                    "endOffset": 254433,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "callNativeEvent",
+                "ranges": [
+                  {
+                    "startOffset": 996152,
+                    "endOffset": 996495,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 996383,
+                    "endOffset": 996402,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "installNodeTransformViews",
+                "ranges": [
+                  {
+                    "startOffset": 1064572,
+                    "endOffset": 1065715,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1064891,
+                    "endOffset": 1065701,
+                    "count": 12
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1064971,
+                    "endOffset": 1065340,
+                    "count": 40
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "NodeUIProperties",
+                "ranges": [
+                  {
+                    "startOffset": 1067077,
+                    "endOffset": 1067386,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get node",
+                "ranges": [
+                  {
+                    "startOffset": 1091300,
+                    "endOffset": 1091363,
+                    "count": 12
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "NodeEventProcessor",
+                "ranges": [
+                  {
+                    "startOffset": 1091379,
+                    "endOffset": 1091959,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "reattach",
+                "ranges": [
+                  {
+                    "startOffset": 1092667,
+                    "endOffset": 1092993,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1092711,
+                    "endOffset": 1092975,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "_searchComponentsInParent",
+                "ranges": [
+                  {
+                    "startOffset": 1100400,
+                    "endOffset": 1101136,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1100500,
+                    "endOffset": 1101091,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "NodeEventProcessor",
+                "ranges": [
+                  {
+                    "startOffset": 1112855,
+                    "endOffset": 1113682,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1112977,
+                    "endOffset": 1113681,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1124731,
+                    "endOffset": 1124869,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1136269,
+                    "endOffset": 1136393,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1137842,
+                    "endOffset": 1137975,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get",
+                "ranges": [
+                  {
+                    "startOffset": 1163803,
+                    "endOffset": 1163871,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1171773,
+                    "endOffset": 1173447,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1172184,
+                    "endOffset": 1172206,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179030,
+                    "endOffset": 1179164,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179089,
+                    "endOffset": 1179146,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "operation": "activate",
+        "frame": 48,
+        "scripts": [
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "functions": [
+              {
+                "functionName": "isCCObject",
+                "ranges": [
+                  {
+                    "startOffset": 106088,
+                    "endOffset": 106180,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "check",
+                "ranges": [
+                  {
+                    "startOffset": 107481,
+                    "endOffset": 107690,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 107535,
+                    "endOffset": 107565,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 107567,
+                    "endOffset": 107618,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "emit",
+                "ranges": [
+                  {
+                    "startOffset": 114231,
+                    "endOffset": 115528,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 114815,
+                    "endOffset": 114897,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 114939,
+                    "endOffset": 115021,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 115141,
+                    "endOffset": 115236,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 115407,
+                    "endOffset": 115474,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "dispatch",
+                "ranges": [
+                  {
+                    "startOffset": 1007610,
+                    "endOffset": 1009822,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1007723,
+                    "endOffset": 1007750,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1007827,
+                    "endOffset": 1009301,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1009351,
+                    "endOffset": 1009806,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get uiComp",
+                "ranges": [
+                  {
+                    "startOffset": 1066123,
+                    "endOffset": 1066190,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get isEnabled",
+                "ranges": [
+                  {
+                    "startOffset": 1091211,
+                    "endOffset": 1091284,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get node",
+                "ranges": [
+                  {
+                    "startOffset": 1091300,
+                    "endOffset": 1091363,
+                    "count": 8
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "setEnabled",
+                "ranges": [
+                  {
+                    "startOffset": 1091974,
+                    "endOffset": 1092652,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1092060,
+                    "endOffset": 1092105,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1092398,
+                    "endOffset": 1092420,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1092422,
+                    "endOffset": 1092636,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "_searchComponentsInParent",
+                "ranges": [
+                  {
+                    "startOffset": 1100400,
+                    "endOffset": 1101136,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1100500,
+                    "endOffset": 1101091,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "_attachMask",
+                "ranges": [
+                  {
+                    "startOffset": 1101151,
+                    "endOffset": 1101276,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1139690,
+                    "endOffset": 1140535,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1139763,
+                    "endOffset": 1139793,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1139795,
+                    "endOffset": 1139883,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1139998,
+                    "endOffset": 1140110,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1140306,
+                    "endOffset": 1140505,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get",
+                "ranges": [
+                  {
+                    "startOffset": 1165329,
+                    "endOffset": 1165391,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "_markListDirty",
+                "ranges": [
+                  {
+                    "startOffset": 1950235,
+                    "endOffset": 1950311,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "operation": "offset",
+        "frame": 48,
+        "scripts": []
+      },
+      {
+        "operation": "size",
+        "frame": 48,
+        "scripts": []
+      },
+      {
+        "operation": "scale-anchor",
+        "frame": 48,
+        "scripts": []
+      },
+      {
+        "operation": "disable",
+        "frame": 48,
+        "scripts": []
+      },
+      {
+        "operation": "enable",
+        "frame": 48,
+        "scripts": []
+      },
+      {
+        "operation": "reparent",
+        "frame": 48,
+        "scripts": [
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "functions": [
+              {
+                "functionName": "callNativeEvent",
+                "ranges": [
+                  {
+                    "startOffset": 996152,
+                    "endOffset": 996495,
+                    "count": 2
+                  },
+                  {
+                    "startOffset": 996383,
+                    "endOffset": 996402,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get node",
+                "ranges": [
+                  {
+                    "startOffset": 1091300,
+                    "endOffset": 1091363,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "reattach",
+                "ranges": [
+                  {
+                    "startOffset": 1092667,
+                    "endOffset": 1092993,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1092711,
+                    "endOffset": 1092975,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "_searchComponentsInParent",
+                "ranges": [
+                  {
+                    "startOffset": 1100400,
+                    "endOffset": 1101136,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 1100500,
+                    "endOffset": 1101091,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1124731,
+                    "endOffset": 1124869,
+                    "count": 2
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1136269,
+                    "endOffset": 1136393,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1137492,
+                    "endOffset": 1137802,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 1137605,
+                    "endOffset": 1137677,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1137842,
+                    "endOffset": 1137975,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get",
+                "ranges": [
+                  {
+                    "startOffset": 1163803,
+                    "endOffset": 1163871,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179030,
+                    "endOffset": 1179164,
+                    "count": 2
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179089,
+                    "endOffset": 1179146,
+                    "count": 2
+                  }
+                ],
+                "isBlockCoverage": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "operation": "target",
+        "frame": 48,
+        "scripts": []
+      },
+      {
+        "operation": "resize",
+        "frame": 48,
+        "scripts": []
+      },
+      {
+        "operation": "once",
+        "frame": 48,
+        "scripts": []
+      },
+      {
+        "operation": "destroy-component",
+        "frame": 48,
+        "scripts": []
+      },
+      {
+        "operation": "destroy-tree",
+        "frame": 48,
+        "scripts": [
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "functions": [
+              {
+                "functionName": "remove",
+                "ranges": [
+                  {
+                    "startOffset": 24171,
+                    "endOffset": 24436,
+                    "count": 8
+                  },
+                  {
+                    "startOffset": 24283,
+                    "endOffset": 24369,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 37195,
+                    "endOffset": 37530,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "getClassAttrs",
+                "ranges": [
+                  {
+                    "startOffset": 78180,
+                    "endOffset": 78346,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 78304,
+                    "endOffset": 78331,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "isCCClass",
+                "ranges": [
+                  {
+                    "startOffset": 93652,
+                    "endOffset": 93838,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 93727,
+                    "endOffset": 93735,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 93773,
+                    "endOffset": 93781,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "compileDestruct",
+                "ranges": [
+                  {
+                    "startOffset": 100404,
+                    "endOffset": 102801,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 100506,
+                    "endOffset": 100542,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 100596,
+                    "endOffset": 100602,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 100697,
+                    "endOffset": 101195,
+                    "count": 243
+                  },
+                  {
+                    "startOffset": 100744,
+                    "endOffset": 101179,
+                    "count": 20
+                  },
+                  {
+                    "startOffset": 100786,
+                    "endOffset": 100837,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 100903,
+                    "endOffset": 100992,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 101013,
+                    "endOffset": 101027,
+                    "count": 17
+                  },
+                  {
+                    "startOffset": 101048,
+                    "endOffset": 101141,
+                    "count": 17
+                  },
+                  {
+                    "startOffset": 101420,
+                    "endOffset": 102167,
+                    "count": 13
+                  },
+                  {
+                    "startOffset": 101543,
+                    "endOffset": 102149,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 102273,
+                    "endOffset": 102727,
+                    "count": 18
+                  },
+                  {
+                    "startOffset": 102429,
+                    "endOffset": 102523,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 102605,
+                    "endOffset": 102658,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "_destruct",
+                "ranges": [
+                  {
+                    "startOffset": 104497,
+                    "endOffset": 104929,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 104668,
+                    "endOffset": 104735,
+                    "count": 3
+                  },
+                  {
+                    "startOffset": 104735,
+                    "endOffset": 104881,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "isCCObject",
+                "ranges": [
+                  {
+                    "startOffset": 106088,
+                    "endOffset": 106180,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "check",
+                "ranges": [
+                  {
+                    "startOffset": 107481,
+                    "endOffset": 107690,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 107535,
+                    "endOffset": 107565,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 107567,
+                    "endOffset": 107618,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "emit",
+                "ranges": [
+                  {
+                    "startOffset": 114231,
+                    "endOffset": 115528,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 114815,
+                    "endOffset": 114897,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 114939,
+                    "endOffset": 115021,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 115141,
+                    "endOffset": 115236,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 115407,
+                    "endOffset": 115474,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "callNativeEvent",
+                "ranges": [
+                  {
+                    "startOffset": 996152,
+                    "endOffset": 996495,
+                    "count": 5
+                  },
+                  {
+                    "startOffset": 996383,
+                    "endOffset": 996402,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get",
+                "ranges": [
+                  {
+                    "startOffset": 1065493,
+                    "endOffset": 1065503,
+                    "count": 3
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "set",
+                "ranges": [
+                  {
+                    "startOffset": 1065528,
+                    "endOffset": 1065665,
+                    "count": 12
+                  },
+                  {
+                    "startOffset": 1065570,
+                    "endOffset": 1065645,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get node",
+                "ranges": [
+                  {
+                    "startOffset": 1091300,
+                    "endOffset": 1091363,
+                    "count": 5
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "destroy",
+                "ranges": [
+                  {
+                    "startOffset": 1093008,
+                    "endOffset": 1093673,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1093072,
+                    "endOffset": 1093133,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1093176,
+                    "endOffset": 1093205,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1093247,
+                    "endOffset": 1093275,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1093374,
+                    "endOffset": 1093657,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1124731,
+                    "endOffset": 1124869,
+                    "count": 5
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1126309,
+                    "endOffset": 1128022,
+                    "count": 8
+                  },
+                  {
+                    "startOffset": 1126416,
+                    "endOffset": 1126567,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1126588,
+                    "endOffset": 1126854,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1126875,
+                    "endOffset": 1127164,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1127060,
+                    "endOffset": 1127068,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1127185,
+                    "endOffset": 1127285,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1127306,
+                    "endOffset": 1127401,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1127422,
+                    "endOffset": 1127892,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1127931,
+                    "endOffset": 1128006,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1137492,
+                    "endOffset": 1137802,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 1137605,
+                    "endOffset": 1137677,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179030,
+                    "endOffset": 1179164,
+                    "count": 5
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179089,
+                    "endOffset": 1179146,
+                    "count": 5
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "removePointerEventProcessor",
+                "ranges": [
+                  {
+                    "startOffset": 1941850,
+                    "endOffset": 1942370,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1942106,
+                    "endOffset": 1942272,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              }
+            ]
+          },
+          {
+            "scriptId": "26",
+            "url": "",
+            "functions": [
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 0,
+                    "endOffset": 379,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1,
+                    "endOffset": 378,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "player": "dc96c08c1afaf88d9f5b5aea7eb3f675970261e691592a315675bea5b4b3df23",
+    "engineJS": "58363c6312af99b7dd46c51ef92bc1a01813745a4a4e235e46bcce87d3218174",
+    "fixture": "4477b03f9b79a34d2d1e2cafaf41ced8f0aea6bb214b11ece0deb0480055af8a",
+    "probe": "3d8db71c9702436c7fad08af4b9178d22e40dabdff5b803ff74686d057341f72",
+    "apiCounter": "scoped inside native operation",
+    "runner": "d74f3a963d0f66514a55b3bdce7229b8e7d746a1207e046ce40d1b1dc8fcf82a",
+    "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\widget-native-operations-6vVKZ1\\player.log",
+    "runs": [
+      {
+        "restarted": false,
+        "samples": [
+          {
+            "operation": "create",
+            "entries": 13,
+            "sceneChildren": 1,
+            "managedWidgets": 0,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "active": false,
+            "enabled": false,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 28
+          },
+          {
+            "operation": "activate",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -90,
+            "y": -30,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "offset",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -82.75,
+            "y": -30,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "size",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -132.75,
+            "y": -50,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "scale-anchor",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -32.75,
+            "y": -62.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "disable",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 0,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": 21,
+            "y": 22,
+            "z": 0,
+            "active": true,
+            "enabled": false,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "enable",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -57.75,
+            "y": -62.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "reparent",
+            "entries": 3,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -82.75,
+            "y": -92.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 18
+          },
+          {
+            "operation": "target",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -132.75,
+            "y": -142.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "resize",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -152.75,
+            "y": -122.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "once",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -71,
+            "y": -122.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "destroy-component",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 0,
+            "widget": false,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -71,
+            "y": -122.5,
+            "z": 0,
+            "active": true,
+            "enabled": false,
+            "components": 1,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "destroy-tree",
+            "entries": 9,
+            "sceneChildren": 0,
+            "managedWidgets": 0,
+            "widget": false,
+            "rootPeer": false,
+            "hostPeer": false,
+            "widgetPeer": false,
+            "observerWindowEntries": 17
+          }
+        ],
+        "activation": [
+          "signal-child:true",
+          "signal-parent:true",
+          "once",
+          "enable:signal-parent",
+          "enable:signal-child",
+          "hierarchy:true",
+          "disable:signal-parent",
+          "disable:signal-child",
+          "signal-child:false",
+          "signal-parent:false",
+          "hierarchy:false",
+          "signal-child:true",
+          "signal-parent:true",
+          "enable:signal-parent",
+          "enable:signal-child",
+          "hierarchy:true"
+        ],
+        "input": {
+          "deliveries": [
+            "input-b,input-a",
+            "",
+            "input-a",
+            "input-b,input-a",
+            "input-a,input-b",
+            "",
+            "",
+            "input-a,input-b",
+            "input-a,input-b"
+          ],
+          "masks": [
+            [
+              1
+            ]
+          ]
+        }
+      },
+      {
+        "restarted": true,
+        "samples": [
+          {
+            "operation": "create",
+            "entries": 13,
+            "sceneChildren": 1,
+            "managedWidgets": 0,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "active": false,
+            "enabled": false,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 28
+          },
+          {
+            "operation": "activate",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -90,
+            "y": -30,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "offset",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -82.75,
+            "y": -30,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "size",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -132.75,
+            "y": -50,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "scale-anchor",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -32.75,
+            "y": -62.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "disable",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 0,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": 21,
+            "y": 22,
+            "z": 0,
+            "active": true,
+            "enabled": false,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "enable",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -57.75,
+            "y": -62.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "reparent",
+            "entries": 3,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -82.75,
+            "y": -92.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 18
+          },
+          {
+            "operation": "target",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -132.75,
+            "y": -142.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "resize",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -152.75,
+            "y": -122.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "once",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -71,
+            "y": -122.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "destroy-component",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 0,
+            "widget": false,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -71,
+            "y": -122.5,
+            "z": 0,
+            "active": true,
+            "enabled": false,
+            "components": 1,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "destroy-tree",
+            "entries": 9,
+            "sceneChildren": 0,
+            "managedWidgets": 0,
+            "widget": false,
+            "rootPeer": false,
+            "hostPeer": false,
+            "widgetPeer": false,
+            "observerWindowEntries": 17
+          }
+        ],
+        "activation": [
+          "signal-child:true",
+          "signal-parent:true",
+          "once",
+          "enable:signal-parent",
+          "enable:signal-child",
+          "hierarchy:true",
+          "disable:signal-parent",
+          "disable:signal-child",
+          "signal-child:false",
+          "signal-parent:false",
+          "hierarchy:false",
+          "signal-child:true",
+          "signal-parent:true",
+          "enable:signal-parent",
+          "enable:signal-child",
+          "hierarchy:true"
+        ],
+        "input": {
+          "deliveries": [
+            "input-b,input-a",
+            "",
+            "input-a",
+            "input-b,input-a",
+            "input-a,input-b",
+            "",
+            "",
+            "input-a,input-b",
+            "input-a,input-b"
+          ],
+          "masks": [
+            [
+              1
+            ]
+          ]
+        }
+      }
+    ],
+    "observer": "V8 precise coverage before/after C++ operations, outside result construction",
+    "diagnosticOnly": true,
+    "performanceComparable": false,
+    "zeroJsGate": false,
+    "records": [
+      {
+        "operation": "create",
+        "frame": 62,
+        "scripts": [
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "functions": [
+              {
+                "functionName": "ValueType",
+                "ranges": [
+                  {
+                    "startOffset": 60814,
+                    "endOffset": 60830,
+                    "count": 16
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "Vec3",
+                "ranges": [
+                  {
+                    "startOffset": 182585,
+                    "endOffset": 182937,
+                    "count": 12
+                  },
+                  {
+                    "startOffset": 182676,
+                    "endOffset": 182791,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 182828,
+                    "endOffset": 182832,
+                    "count": 8
+                  },
+                  {
+                    "startOffset": 182863,
+                    "endOffset": 182867,
+                    "count": 8
+                  },
+                  {
+                    "startOffset": 182898,
+                    "endOffset": 182902,
+                    "count": 8
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "Quat",
+                "ranges": [
+                  {
+                    "startOffset": 254022,
+                    "endOffset": 254472,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 254116,
+                    "endOffset": 254263,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 254430,
+                    "endOffset": 254433,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "callNativeEvent",
+                "ranges": [
+                  {
+                    "startOffset": 996152,
+                    "endOffset": 996495,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 996383,
+                    "endOffset": 996402,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "installNodeTransformViews",
+                "ranges": [
+                  {
+                    "startOffset": 1064572,
+                    "endOffset": 1065715,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1064891,
+                    "endOffset": 1065701,
+                    "count": 12
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1064971,
+                    "endOffset": 1065340,
+                    "count": 40
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "NodeUIProperties",
+                "ranges": [
+                  {
+                    "startOffset": 1067077,
+                    "endOffset": 1067386,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get node",
+                "ranges": [
+                  {
+                    "startOffset": 1091300,
+                    "endOffset": 1091363,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "NodeEventProcessor",
+                "ranges": [
+                  {
+                    "startOffset": 1091379,
+                    "endOffset": 1091959,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "NodeEventProcessor",
+                "ranges": [
+                  {
+                    "startOffset": 1112855,
+                    "endOffset": 1113682,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1112970,
+                    "endOffset": 1112977,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "reattach",
+                "ranges": [
+                  {
+                    "startOffset": 1114226,
+                    "endOffset": 1114239,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1124731,
+                    "endOffset": 1124869,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1136269,
+                    "endOffset": 1136393,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1137842,
+                    "endOffset": 1137975,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1171773,
+                    "endOffset": 1173447,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1172184,
+                    "endOffset": 1172206,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179030,
+                    "endOffset": 1179164,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179089,
+                    "endOffset": 1179146,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "operation": "activate",
+        "frame": 62,
+        "scripts": []
+      },
+      {
+        "operation": "offset",
+        "frame": 62,
+        "scripts": []
+      },
+      {
+        "operation": "size",
+        "frame": 62,
+        "scripts": []
+      },
+      {
+        "operation": "scale-anchor",
+        "frame": 62,
+        "scripts": []
+      },
+      {
+        "operation": "disable",
+        "frame": 62,
+        "scripts": []
+      },
+      {
+        "operation": "enable",
+        "frame": 62,
+        "scripts": []
+      },
+      {
+        "operation": "reparent",
+        "frame": 62,
+        "scripts": [
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "functions": [
+              {
+                "functionName": "callNativeEvent",
+                "ranges": [
+                  {
+                    "startOffset": 996152,
+                    "endOffset": 996495,
+                    "count": 2
+                  },
+                  {
+                    "startOffset": 996383,
+                    "endOffset": 996402,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get node",
+                "ranges": [
+                  {
+                    "startOffset": 1091300,
+                    "endOffset": 1091363,
+                    "count": 2
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "reattach",
+                "ranges": [
+                  {
+                    "startOffset": 1114226,
+                    "endOffset": 1114239,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1124731,
+                    "endOffset": 1124869,
+                    "count": 2
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1136269,
+                    "endOffset": 1136393,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1137492,
+                    "endOffset": 1137802,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 1137605,
+                    "endOffset": 1137677,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1137842,
+                    "endOffset": 1137975,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179030,
+                    "endOffset": 1179164,
+                    "count": 2
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179089,
+                    "endOffset": 1179146,
+                    "count": 2
+                  }
+                ],
+                "isBlockCoverage": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "operation": "target",
+        "frame": 62,
+        "scripts": []
+      },
+      {
+        "operation": "resize",
+        "frame": 62,
+        "scripts": []
+      },
+      {
+        "operation": "once",
+        "frame": 62,
+        "scripts": []
+      },
+      {
+        "operation": "destroy-component",
+        "frame": 62,
+        "scripts": []
+      },
+      {
+        "operation": "destroy-tree",
+        "frame": 62,
+        "scripts": [
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "functions": [
+              {
+                "functionName": "remove",
+                "ranges": [
+                  {
+                    "startOffset": 24171,
+                    "endOffset": 24436,
+                    "count": 8
+                  },
+                  {
+                    "startOffset": 24283,
+                    "endOffset": 24369,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 37195,
+                    "endOffset": 37530,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "getClassAttrs",
+                "ranges": [
+                  {
+                    "startOffset": 78180,
+                    "endOffset": 78346,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 78304,
+                    "endOffset": 78331,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "isCCClass",
+                "ranges": [
+                  {
+                    "startOffset": 93652,
+                    "endOffset": 93838,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 93727,
+                    "endOffset": 93735,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 93773,
+                    "endOffset": 93781,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "compileDestruct",
+                "ranges": [
+                  {
+                    "startOffset": 100404,
+                    "endOffset": 102801,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 100506,
+                    "endOffset": 100542,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 100596,
+                    "endOffset": 100602,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 100697,
+                    "endOffset": 101195,
+                    "count": 243
+                  },
+                  {
+                    "startOffset": 100744,
+                    "endOffset": 101179,
+                    "count": 20
+                  },
+                  {
+                    "startOffset": 100786,
+                    "endOffset": 100837,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 100903,
+                    "endOffset": 100992,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 101013,
+                    "endOffset": 101027,
+                    "count": 17
+                  },
+                  {
+                    "startOffset": 101048,
+                    "endOffset": 101141,
+                    "count": 17
+                  },
+                  {
+                    "startOffset": 101420,
+                    "endOffset": 102167,
+                    "count": 13
+                  },
+                  {
+                    "startOffset": 101543,
+                    "endOffset": 102149,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 102273,
+                    "endOffset": 102727,
+                    "count": 18
+                  },
+                  {
+                    "startOffset": 102429,
+                    "endOffset": 102523,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 102605,
+                    "endOffset": 102658,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "_destruct",
+                "ranges": [
+                  {
+                    "startOffset": 104497,
+                    "endOffset": 104929,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 104668,
+                    "endOffset": 104735,
+                    "count": 3
+                  },
+                  {
+                    "startOffset": 104735,
+                    "endOffset": 104881,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "isCCObject",
+                "ranges": [
+                  {
+                    "startOffset": 106088,
+                    "endOffset": 106180,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "check",
+                "ranges": [
+                  {
+                    "startOffset": 107481,
+                    "endOffset": 107690,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 107535,
+                    "endOffset": 107565,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 107567,
+                    "endOffset": 107618,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "emit",
+                "ranges": [
+                  {
+                    "startOffset": 114231,
+                    "endOffset": 115528,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 114815,
+                    "endOffset": 114897,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 114939,
+                    "endOffset": 115021,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 115141,
+                    "endOffset": 115236,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 115407,
+                    "endOffset": 115474,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "callNativeEvent",
+                "ranges": [
+                  {
+                    "startOffset": 996152,
+                    "endOffset": 996495,
+                    "count": 5
+                  },
+                  {
+                    "startOffset": 996383,
+                    "endOffset": 996402,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get",
+                "ranges": [
+                  {
+                    "startOffset": 1065493,
+                    "endOffset": 1065503,
+                    "count": 3
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "set",
+                "ranges": [
+                  {
+                    "startOffset": 1065528,
+                    "endOffset": 1065665,
+                    "count": 12
+                  },
+                  {
+                    "startOffset": 1065570,
+                    "endOffset": 1065645,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get node",
+                "ranges": [
+                  {
+                    "startOffset": 1091300,
+                    "endOffset": 1091363,
+                    "count": 5
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "destroy",
+                "ranges": [
+                  {
+                    "startOffset": 1093008,
+                    "endOffset": 1093673,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1093072,
+                    "endOffset": 1093133,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1093176,
+                    "endOffset": 1093205,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1093247,
+                    "endOffset": 1093275,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1093374,
+                    "endOffset": 1093657,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1124731,
+                    "endOffset": 1124869,
+                    "count": 5
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1126309,
+                    "endOffset": 1128022,
+                    "count": 8
+                  },
+                  {
+                    "startOffset": 1126416,
+                    "endOffset": 1126567,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1126588,
+                    "endOffset": 1126854,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1126875,
+                    "endOffset": 1127164,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1127060,
+                    "endOffset": 1127068,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1127185,
+                    "endOffset": 1127285,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1127306,
+                    "endOffset": 1127401,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1127422,
+                    "endOffset": 1127892,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1127931,
+                    "endOffset": 1128006,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1137492,
+                    "endOffset": 1137802,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 1137605,
+                    "endOffset": 1137677,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179030,
+                    "endOffset": 1179164,
+                    "count": 5
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179089,
+                    "endOffset": 1179146,
+                    "count": 5
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "removePointerEventProcessor",
+                "ranges": [
+                  {
+                    "startOffset": 1941850,
+                    "endOffset": 1942370,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1942106,
+                    "endOffset": 1942272,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "set",
+                "ranges": [
+                  {
+                    "startOffset": 1950788,
+                    "endOffset": 1950924,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1950864,
+                    "endOffset": 1950906,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              }
+            ]
+          },
+          {
+            "scriptId": "27",
+            "url": "",
+            "functions": [
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 0,
+                    "endOffset": 379,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1,
+                    "endOffset": 378,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "operation": "create",
+        "frame": 64,
+        "scripts": [
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "functions": [
+              {
+                "functionName": "ValueType",
+                "ranges": [
+                  {
+                    "startOffset": 60814,
+                    "endOffset": 60830,
+                    "count": 16
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "Vec3",
+                "ranges": [
+                  {
+                    "startOffset": 182585,
+                    "endOffset": 182937,
+                    "count": 12
+                  },
+                  {
+                    "startOffset": 182676,
+                    "endOffset": 182791,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 182828,
+                    "endOffset": 182832,
+                    "count": 8
+                  },
+                  {
+                    "startOffset": 182863,
+                    "endOffset": 182867,
+                    "count": 8
+                  },
+                  {
+                    "startOffset": 182898,
+                    "endOffset": 182902,
+                    "count": 8
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "Quat",
+                "ranges": [
+                  {
+                    "startOffset": 254022,
+                    "endOffset": 254472,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 254116,
+                    "endOffset": 254263,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 254430,
+                    "endOffset": 254433,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "callNativeEvent",
+                "ranges": [
+                  {
+                    "startOffset": 996152,
+                    "endOffset": 996495,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 996383,
+                    "endOffset": 996402,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "installNodeTransformViews",
+                "ranges": [
+                  {
+                    "startOffset": 1064572,
+                    "endOffset": 1065715,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1064891,
+                    "endOffset": 1065701,
+                    "count": 12
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1064971,
+                    "endOffset": 1065340,
+                    "count": 40
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "NodeUIProperties",
+                "ranges": [
+                  {
+                    "startOffset": 1067077,
+                    "endOffset": 1067386,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get node",
+                "ranges": [
+                  {
+                    "startOffset": 1091300,
+                    "endOffset": 1091363,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "NodeEventProcessor",
+                "ranges": [
+                  {
+                    "startOffset": 1091379,
+                    "endOffset": 1091959,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "NodeEventProcessor",
+                "ranges": [
+                  {
+                    "startOffset": 1112855,
+                    "endOffset": 1113682,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1112970,
+                    "endOffset": 1112977,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "reattach",
+                "ranges": [
+                  {
+                    "startOffset": 1114226,
+                    "endOffset": 1114239,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1124731,
+                    "endOffset": 1124869,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1136269,
+                    "endOffset": 1136393,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1137842,
+                    "endOffset": 1137975,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1171773,
+                    "endOffset": 1173447,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1172184,
+                    "endOffset": 1172206,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179030,
+                    "endOffset": 1179164,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179089,
+                    "endOffset": 1179146,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "operation": "activate",
+        "frame": 64,
+        "scripts": []
+      },
+      {
+        "operation": "offset",
+        "frame": 64,
+        "scripts": []
+      },
+      {
+        "operation": "size",
+        "frame": 64,
+        "scripts": []
+      },
+      {
+        "operation": "scale-anchor",
+        "frame": 64,
+        "scripts": []
+      },
+      {
+        "operation": "disable",
+        "frame": 64,
+        "scripts": []
+      },
+      {
+        "operation": "enable",
+        "frame": 64,
+        "scripts": []
+      },
+      {
+        "operation": "reparent",
+        "frame": 64,
+        "scripts": [
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "functions": [
+              {
+                "functionName": "callNativeEvent",
+                "ranges": [
+                  {
+                    "startOffset": 996152,
+                    "endOffset": 996495,
+                    "count": 2
+                  },
+                  {
+                    "startOffset": 996383,
+                    "endOffset": 996402,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get node",
+                "ranges": [
+                  {
+                    "startOffset": 1091300,
+                    "endOffset": 1091363,
+                    "count": 2
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "reattach",
+                "ranges": [
+                  {
+                    "startOffset": 1114226,
+                    "endOffset": 1114239,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1124731,
+                    "endOffset": 1124869,
+                    "count": 2
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1136269,
+                    "endOffset": 1136393,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1137492,
+                    "endOffset": 1137802,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 1137605,
+                    "endOffset": 1137677,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1137842,
+                    "endOffset": 1137975,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179030,
+                    "endOffset": 1179164,
+                    "count": 2
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179089,
+                    "endOffset": 1179146,
+                    "count": 2
+                  }
+                ],
+                "isBlockCoverage": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "operation": "target",
+        "frame": 64,
+        "scripts": []
+      },
+      {
+        "operation": "resize",
+        "frame": 64,
+        "scripts": []
+      },
+      {
+        "operation": "once",
+        "frame": 64,
+        "scripts": []
+      },
+      {
+        "operation": "destroy-component",
+        "frame": 64,
+        "scripts": []
+      },
+      {
+        "operation": "destroy-tree",
+        "frame": 64,
+        "scripts": [
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "functions": [
+              {
+                "functionName": "remove",
+                "ranges": [
+                  {
+                    "startOffset": 24171,
+                    "endOffset": 24436,
+                    "count": 8
+                  },
+                  {
+                    "startOffset": 24283,
+                    "endOffset": 24369,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 37195,
+                    "endOffset": 37530,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "getClassAttrs",
+                "ranges": [
+                  {
+                    "startOffset": 78180,
+                    "endOffset": 78346,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 78304,
+                    "endOffset": 78331,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "isCCClass",
+                "ranges": [
+                  {
+                    "startOffset": 93652,
+                    "endOffset": 93838,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 93727,
+                    "endOffset": 93735,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 93773,
+                    "endOffset": 93781,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "compileDestruct",
+                "ranges": [
+                  {
+                    "startOffset": 100404,
+                    "endOffset": 102801,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 100506,
+                    "endOffset": 100542,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 100596,
+                    "endOffset": 100602,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 100697,
+                    "endOffset": 101195,
+                    "count": 243
+                  },
+                  {
+                    "startOffset": 100744,
+                    "endOffset": 101179,
+                    "count": 20
+                  },
+                  {
+                    "startOffset": 100786,
+                    "endOffset": 100837,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 100903,
+                    "endOffset": 100992,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 101013,
+                    "endOffset": 101027,
+                    "count": 17
+                  },
+                  {
+                    "startOffset": 101048,
+                    "endOffset": 101141,
+                    "count": 17
+                  },
+                  {
+                    "startOffset": 101420,
+                    "endOffset": 102167,
+                    "count": 13
+                  },
+                  {
+                    "startOffset": 101543,
+                    "endOffset": 102149,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 102273,
+                    "endOffset": 102727,
+                    "count": 18
+                  },
+                  {
+                    "startOffset": 102429,
+                    "endOffset": 102523,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 102605,
+                    "endOffset": 102658,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "_destruct",
+                "ranges": [
+                  {
+                    "startOffset": 104497,
+                    "endOffset": 104929,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 104668,
+                    "endOffset": 104735,
+                    "count": 3
+                  },
+                  {
+                    "startOffset": 104735,
+                    "endOffset": 104881,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "isCCObject",
+                "ranges": [
+                  {
+                    "startOffset": 106088,
+                    "endOffset": 106180,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "check",
+                "ranges": [
+                  {
+                    "startOffset": 107481,
+                    "endOffset": 107690,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 107535,
+                    "endOffset": 107565,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 107567,
+                    "endOffset": 107618,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "emit",
+                "ranges": [
+                  {
+                    "startOffset": 114231,
+                    "endOffset": 115528,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 114815,
+                    "endOffset": 114897,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 114939,
+                    "endOffset": 115021,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 115141,
+                    "endOffset": 115236,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 115407,
+                    "endOffset": 115474,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "callNativeEvent",
+                "ranges": [
+                  {
+                    "startOffset": 996152,
+                    "endOffset": 996495,
+                    "count": 5
+                  },
+                  {
+                    "startOffset": 996383,
+                    "endOffset": 996402,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get",
+                "ranges": [
+                  {
+                    "startOffset": 1065493,
+                    "endOffset": 1065503,
+                    "count": 3
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "set",
+                "ranges": [
+                  {
+                    "startOffset": 1065528,
+                    "endOffset": 1065665,
+                    "count": 12
+                  },
+                  {
+                    "startOffset": 1065570,
+                    "endOffset": 1065645,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "get node",
+                "ranges": [
+                  {
+                    "startOffset": 1091300,
+                    "endOffset": 1091363,
+                    "count": 5
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "destroy",
+                "ranges": [
+                  {
+                    "startOffset": 1093008,
+                    "endOffset": 1093673,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1093072,
+                    "endOffset": 1093133,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1093176,
+                    "endOffset": 1093205,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1093247,
+                    "endOffset": 1093275,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1093374,
+                    "endOffset": 1093657,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1124731,
+                    "endOffset": 1124869,
+                    "count": 5
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1126309,
+                    "endOffset": 1128022,
+                    "count": 8
+                  },
+                  {
+                    "startOffset": 1126416,
+                    "endOffset": 1126567,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1126588,
+                    "endOffset": 1126854,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1126875,
+                    "endOffset": 1127164,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1127060,
+                    "endOffset": 1127068,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1127185,
+                    "endOffset": 1127285,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1127306,
+                    "endOffset": 1127401,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1127422,
+                    "endOffset": 1127892,
+                    "count": 0
+                  },
+                  {
+                    "startOffset": 1127931,
+                    "endOffset": 1128006,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1137492,
+                    "endOffset": 1137802,
+                    "count": 1
+                  },
+                  {
+                    "startOffset": 1137605,
+                    "endOffset": 1137677,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179030,
+                    "endOffset": 1179164,
+                    "count": 5
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1179089,
+                    "endOffset": 1179146,
+                    "count": 5
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "removePointerEventProcessor",
+                "ranges": [
+                  {
+                    "startOffset": 1941850,
+                    "endOffset": 1942370,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1942106,
+                    "endOffset": 1942272,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "set",
+                "ranges": [
+                  {
+                    "startOffset": 1950788,
+                    "endOffset": 1950924,
+                    "count": 4
+                  },
+                  {
+                    "startOffset": 1950864,
+                    "endOffset": 1950906,
+                    "count": 0
+                  }
+                ],
+                "isBlockCoverage": true
+              }
+            ]
+          },
+          {
+            "scriptId": "26",
+            "url": "",
+            "functions": [
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 0,
+                    "endOffset": 379,
+                    "count": 1
+                  }
+                ],
+                "isBlockCoverage": true
+              },
+              {
+                "functionName": "",
+                "ranges": [
+                  {
+                    "startOffset": 1,
+                    "endOffset": 378,
+                    "count": 4
+                  }
+                ],
+                "isBlockCoverage": true
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "cameras": {
+    "ON": {
+      "calls": [
+        "first",
+        "asset",
+        "child",
+        "last",
+        "later",
+        "collected"
+      ],
+      "before": [
+        64,
+        64
+      ],
+      "after": [
+        0,
+        64
+      ],
+      "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+      "restarted": true,
+      "ui": [
+        {
+          "full": [
+            128,
+            255
+          ],
+          "faded": [
+            128,
+            128
+          ],
+          "native": true,
+          "sorting": {
+            "stable": true,
+            "indicesAndViews": true,
+            "events": true,
+            "reentrant": true,
+            "exception": true,
+            "pendingGC": true,
+            "drainedGC": true
+          },
+          "layoutSignals": {
+            "direct": true,
+            "parameters": true,
+            "dedup": true,
+            "reentrant": true,
+            "destructionGC": true,
+            "counters": {
+              "empty": 0,
+              "once": 2,
+              "after": 0,
+              "invalid": 0
+            }
+          }
+        },
+        {
+          "full": [
+            128,
+            255
+          ],
+          "faded": [
+            128,
+            128
+          ],
+          "native": true,
+          "sorting": {
+            "stable": true,
+            "indicesAndViews": true,
+            "events": true,
+            "reentrant": true,
+            "exception": true,
+            "pendingGC": true,
+            "drainedGC": true
+          },
+          "layoutSignals": {
+            "direct": true,
+            "parameters": true,
+            "dedup": true,
+            "reentrant": true,
+            "destructionGC": true,
+            "counters": {
+              "empty": 0,
+              "once": 2,
+              "after": 0,
+              "invalid": 0
+            }
+          }
+        }
+      ],
+      "uiFixture": "43ca7fdc2b4a9e7153251a8beb933ef9c4fe8292c7a439ab1aecb2de75d5eb6f",
+      "renderers": [
+        {
+          "rect": 128,
+          "stroke": 32,
+          "fonts": {
+            "TTFFont": {
+              "width": 95.9765625,
+              "pixels": 602
+            },
+            "BitmapFont": {
+              "width": 40,
+              "pixels": 283
+            },
+            "LabelAtlas": {
+              "width": 64,
+              "pixels": 1600
+            }
+          },
+          "masked": 64,
+          "mixed": 217,
+          "base": {
+            "identity": true,
+            "metadata": true,
+            "serialization": true,
+            "childAlpha": 128,
+            "detachedColor": true
+          }
+        },
+        {
+          "rect": 128,
+          "stroke": 32,
+          "fonts": {
+            "TTFFont": {
+              "width": 95.9765625,
+              "pixels": 602
+            },
+            "BitmapFont": {
+              "width": 40,
+              "pixels": 283
+            },
+            "LabelAtlas": {
+              "width": 64,
+              "pixels": 1600
+            }
+          },
+          "masked": 64,
+          "mixed": 217,
+          "base": {
+            "identity": true,
+            "metadata": true,
+            "serialization": true,
+            "childAlpha": 128,
+            "detachedColor": true
+          }
+        }
+      ],
+      "rendererFixture": "093633ca011cd6d6cfd943d10bb65f56265f1a11275ed554e70f3d94d3cd5564",
+      "cameraCanvas": [
+        {
+          "screenHeight": 480,
+          "visibleHeight": 480,
+          "resized": [
+            36,
+            20
+          ],
+          "events": 2
+        },
+        {
+          "screenHeight": 480,
+          "visibleHeight": 480,
+          "resized": [
+            36,
+            20
+          ],
+          "events": 2
+        }
+      ],
+      "cameraFixture": "df070df79c942dac67a13d8d0443772d9b935e22ccbcf6ac02285ae0e858c300",
+      "composite": [
+        {
+          "inside": 64,
+          "outside": 960,
+          "nested": 32,
+          "spriteInk": 1024,
+          "mixed": 163,
+          "clicks": 2
+        },
+        {
+          "inside": 64,
+          "outside": 960,
+          "nested": 32,
+          "spriteInk": 1024,
+          "mixed": 163,
+          "clicks": 2
+        }
+      ],
+      "compositeFixture": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+      "fixture": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5",
+      "player": "dc96c08c1afaf88d9f5b5aea7eb3f675970261e691592a315675bea5b4b3df23",
+      "engineJS": "58363c6312af99b7dd46c51ef92bc1a01813745a4a4e235e46bcce87d3218174"
+    },
+    "OFF": {
+      "calls": [
+        "first",
+        "asset",
+        "child",
+        "last",
+        "later"
+      ],
+      "before": [
+        64,
+        64
+      ],
+      "after": [
+        0,
+        64
+      ],
+      "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+      "restarted": false,
+      "ui": [
+        {
+          "full": [
+            128,
+            255
+          ],
+          "faded": [
+            128,
+            128
+          ],
+          "native": false,
+          "sorting": {
+            "stable": true,
+            "indicesAndViews": true,
+            "events": true,
+            "reentrant": true,
+            "exception": true,
+            "pendingGC": true,
+            "drainedGC": true
+          },
+          "layoutSignals": {
+            "direct": false,
+            "parameters": true,
+            "dedup": true,
+            "reentrant": true,
+            "destructionGC": true,
+            "counters": {}
+          }
+        }
+      ],
+      "uiFixture": "43ca7fdc2b4a9e7153251a8beb933ef9c4fe8292c7a439ab1aecb2de75d5eb6f",
+      "renderers": [
+        {
+          "rect": 128,
+          "stroke": 32,
+          "fonts": {
+            "TTFFont": {
+              "width": 95.9765625,
+              "pixels": 602
+            },
+            "BitmapFont": {
+              "width": 40,
+              "pixels": 283
+            },
+            "LabelAtlas": {
+              "width": 64,
+              "pixels": 1600
+            }
+          },
+          "masked": 64,
+          "mixed": 217,
+          "base": {
+            "identity": true,
+            "metadata": true,
+            "serialization": true,
+            "childAlpha": 128,
+            "detachedColor": true
+          }
+        }
+      ],
+      "rendererFixture": "093633ca011cd6d6cfd943d10bb65f56265f1a11275ed554e70f3d94d3cd5564",
+      "cameraCanvas": [
+        {
+          "screenHeight": 480,
+          "visibleHeight": 480,
+          "resized": [
+            36,
+            20
+          ],
+          "events": 2
+        }
+      ],
+      "cameraFixture": "df070df79c942dac67a13d8d0443772d9b935e22ccbcf6ac02285ae0e858c300",
+      "composite": [
+        {
+          "inside": 64,
+          "outside": 960,
+          "nested": 32,
+          "spriteInk": 1024,
+          "mixed": 163,
+          "clicks": 2
+        }
+      ],
+      "compositeFixture": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+      "fixture": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5",
+      "player": "7e9c80777a3758a378cb644b526e8dc03d75a0b5be96ab41de7b30b2eb7f2169",
+      "engineJS": "58363c6312af99b7dd46c51ef92bc1a01813745a4a4e235e46bcce87d3218174"
+    },
+    "components-only": {
+      "calls": [
+        "first",
+        "asset",
+        "child",
+        "last",
+        "later",
+        "collected"
+      ],
+      "before": [
+        64,
+        64
+      ],
+      "after": [
+        0,
+        64
+      ],
+      "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+      "restarted": true,
+      "ui": [
+        {
+          "full": [
+            128,
+            255
+          ],
+          "faded": [
+            128,
+            128
+          ],
+          "native": true,
+          "sorting": {
+            "stable": true,
+            "indicesAndViews": true,
+            "events": true,
+            "reentrant": true,
+            "exception": true,
+            "pendingGC": true,
+            "drainedGC": true
+          },
+          "layoutSignals": {
+            "direct": false,
+            "parameters": true,
+            "dedup": true,
+            "reentrant": true,
+            "destructionGC": true,
+            "counters": {
+              "empty": 2,
+              "once": 2,
+              "after": 2,
+              "invalid": 2
+            }
+          }
+        },
+        {
+          "full": [
+            128,
+            255
+          ],
+          "faded": [
+            128,
+            128
+          ],
+          "native": true,
+          "sorting": {
+            "stable": true,
+            "indicesAndViews": true,
+            "events": true,
+            "reentrant": true,
+            "exception": true,
+            "pendingGC": true,
+            "drainedGC": true
+          },
+          "layoutSignals": {
+            "direct": false,
+            "parameters": true,
+            "dedup": true,
+            "reentrant": true,
+            "destructionGC": true,
+            "counters": {
+              "empty": 2,
+              "once": 2,
+              "after": 2,
+              "invalid": 2
+            }
+          }
+        }
+      ],
+      "uiFixture": "43ca7fdc2b4a9e7153251a8beb933ef9c4fe8292c7a439ab1aecb2de75d5eb6f",
+      "renderers": [
+        {
+          "rect": 128,
+          "stroke": 32,
+          "fonts": {
+            "TTFFont": {
+              "width": 95.9765625,
+              "pixels": 602
+            },
+            "BitmapFont": {
+              "width": 40,
+              "pixels": 283
+            },
+            "LabelAtlas": {
+              "width": 64,
+              "pixels": 1600
+            }
+          },
+          "masked": 64,
+          "mixed": 217,
+          "base": {
+            "identity": true,
+            "metadata": true,
+            "serialization": true,
+            "childAlpha": 128,
+            "detachedColor": true
+          }
+        },
+        {
+          "rect": 128,
+          "stroke": 32,
+          "fonts": {
+            "TTFFont": {
+              "width": 95.9765625,
+              "pixels": 602
+            },
+            "BitmapFont": {
+              "width": 40,
+              "pixels": 283
+            },
+            "LabelAtlas": {
+              "width": 64,
+              "pixels": 1600
+            }
+          },
+          "masked": 64,
+          "mixed": 217,
+          "base": {
+            "identity": true,
+            "metadata": true,
+            "serialization": true,
+            "childAlpha": 128,
+            "detachedColor": true
+          }
+        }
+      ],
+      "rendererFixture": "093633ca011cd6d6cfd943d10bb65f56265f1a11275ed554e70f3d94d3cd5564",
+      "cameraCanvas": [
+        {
+          "screenHeight": 480,
+          "visibleHeight": 480,
+          "resized": [
+            36,
+            20
+          ],
+          "events": 2
+        },
+        {
+          "screenHeight": 480,
+          "visibleHeight": 480,
+          "resized": [
+            36,
+            20
+          ],
+          "events": 2
+        }
+      ],
+      "cameraFixture": "df070df79c942dac67a13d8d0443772d9b935e22ccbcf6ac02285ae0e858c300",
+      "composite": [
+        {
+          "inside": 64,
+          "outside": 960,
+          "nested": 32,
+          "spriteInk": 1024,
+          "mixed": 163,
+          "clicks": 2
+        },
+        {
+          "inside": 64,
+          "outside": 960,
+          "nested": 32,
+          "spriteInk": 1024,
+          "mixed": 163,
+          "clicks": 2
+        }
+      ],
+      "compositeFixture": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+      "fixture": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5",
+      "player": "2f294a157781dfec17fc5de2c8544881c1f2e53a73be79f2cbad62c1093ceabe",
+      "engineJS": "58363c6312af99b7dd46c51ef92bc1a01813745a4a4e235e46bcce87d3218174"
+    }
+  },
+  "regressions": {
+    "widgets-ON": {
+      "native": true,
+      "identity": true,
+      "serializedFields": true,
+      "lifecycle": true,
+      "callbackPositions": [
+        [
+          -122.8765432109877,
+          -50,
+          7
+        ]
+      ],
+      "precise": -122.8765432109877,
+      "preciseTarget": [
+        -100.0300012609809,
+        342.90768471405806,
+        7
+      ],
+      "dirtyInCallback": [
+        [
+          "target-size",
+          false
+        ],
+        [
+          "target-size",
+          false
+        ],
+        [
+          "target-transform",
+          false
+        ],
+        [
+          "target-transform",
+          false
+        ],
+        [
+          "own-size",
+          false
+        ],
+        [
+          "own-size",
+          false
+        ],
+        [
+          "own-anchor",
+          false
+        ],
+        [
+          "own-anchor",
+          false
+        ]
+      ],
+      "failure": {
+        "reported": 1,
+        "threw": false,
+        "width": 300,
+        "x": 0
+      },
+      "explicitOrder": [
+        false,
+        false
+      ],
+      "reentry": [
+        1,
+        9,
+        9,
+        9
+      ],
+      "windowPositions": [
+        210,
+        218
+      ],
+      "retainedView": true,
+      "restarted": true,
+      "numericFile": "widget-numeric-1.json",
+      "numericCases": 1152,
+      "vmRuns": 2,
+      "player": "dc96c08c1afaf88d9f5b5aea7eb3f675970261e691592a315675bea5b4b3df23",
+      "fixture": "4e764c03fc35c577f8beb18133c4519ee7b542c4174f62d13b2db539e730f3f2",
+      "engineJS": "58363c6312af99b7dd46c51ef92bc1a01813745a4a4e235e46bcce87d3218174",
+      "numericSHA256": "e0630092e4677977d2f85a851b3b57cad3dbf8d56e323bb26cd1d4a4eaa9bfd7"
+    },
+    "widgets-OFF": {
+      "native": false,
+      "identity": true,
+      "serializedFields": true,
+      "lifecycle": true,
+      "callbackPositions": [
+        [
+          -122.8765432109877,
+          -50,
+          7
+        ]
+      ],
+      "precise": -122.8765432109877,
+      "preciseTarget": [
+        -100.0300012609809,
+        342.90768471405806,
+        7
+      ],
+      "dirtyInCallback": [
+        [
+          "target-size",
+          false
+        ],
+        [
+          "target-size",
+          false
+        ],
+        [
+          "target-transform",
+          false
+        ],
+        [
+          "target-transform",
+          false
+        ],
+        [
+          "own-size",
+          false
+        ],
+        [
+          "own-size",
+          false
+        ],
+        [
+          "own-anchor",
+          false
+        ],
+        [
+          "own-anchor",
+          false
+        ]
+      ],
+      "failure": null,
+      "explicitOrder": [
+        false,
+        false
+      ],
+      "reentry": [
+        1,
+        9,
+        9,
+        9
+      ],
+      "windowPositions": [
+        210,
+        218
+      ],
+      "retainedView": false,
+      "restarted": false,
+      "numericFile": "widget-numeric-0.json",
+      "numericCases": 1152,
+      "vmRuns": 1,
+      "player": "7e9c80777a3758a378cb644b526e8dc03d75a0b5be96ab41de7b30b2eb7f2169",
+      "fixture": "4e764c03fc35c577f8beb18133c4519ee7b542c4174f62d13b2db539e730f3f2",
+      "engineJS": "58363c6312af99b7dd46c51ef92bc1a01813745a4a4e235e46bcce87d3218174",
+      "numericSHA256": "e0630092e4677977d2f85a851b3b57cad3dbf8d56e323bb26cd1d4a4eaa9bfd7"
+    },
+    "events-ON": {
+      "native": true,
+      "propagation": [
+        "root-capture",
+        "parent-capture",
+        "target-capture",
+        "target-bubble",
+        "parent-bubble",
+        "root-bubble"
+      ],
+      "targetOff": true,
+      "emit": true,
+      "stop": true,
+      "immediateStop": true,
+      "reparent": true,
+      "onceReentry": true,
+      "exception": true,
+      "gcCycle": true,
+      "gcAfterPoolReuse": true,
+      "nativeOrigin": true,
+      "emptyEntries": 0,
+      "invalidReceiverEntries": 0,
+      "deletion": [
+        "capture",
+        "snapshot",
+        "old-parent-bubble"
+      ],
+      "mutable": [
+        "target",
+        "changed-target",
+        "changed-bubble"
+      ],
+      "signalEntries": {
+        "empty": 0,
+        "subscribed": 5,
+        "removed": 0,
+        "once": 4,
+        "complete": 0
+      },
+      "signalOrder": [
+        "parent-object",
+        "parent-null",
+        "mobility-changed",
+        "sibling-order-changed",
+        "light-probe-baking-changed"
+      ],
+      "player": "dc96c08c1afaf88d9f5b5aea7eb3f675970261e691592a315675bea5b4b3df23",
+      "fixture": "e9622ce91f9e959cfe819256a3e7ff5816a59efc9deb688d22bc1e0438e60770",
+      "engineJS": "58363c6312af99b7dd46c51ef92bc1a01813745a4a4e235e46bcce87d3218174"
+    },
+    "driver-ON": {
+      "native": true,
+      "automaticFrames": 3,
+      "javascriptTicks": 0,
+      "callbacks": [
+        [
+          "raf",
+          1
+        ],
+        [
+          "promise",
+          1
+        ]
+      ],
+      "timers": [
+        "interval",
+        "timeout"
+      ],
+      "paused": true,
+      "resumed": true,
+      "step": true,
+      "clock": true,
+      "player": "dc96c08c1afaf88d9f5b5aea7eb3f675970261e691592a315675bea5b4b3df23",
+      "fixture": "c48465eb4f16113176b112add8b0a555081ae39d8dc901e59e2c7a8c00fd4daf",
+      "engineJS": "58363c6312af99b7dd46c51ef92bc1a01813745a4a4e235e46bcce87d3218174"
+    },
+    "transforms-ON": {
+      "native": true,
+      "entries": {
+        "empty": 0,
+        "subscribed": 4,
+        "removed": 0,
+        "once": 1
+      },
+      "flags": [
+        1,
+        2,
+        4,
+        7
+      ],
+      "once": [
+        1
+      ],
+      "callbackPositions": [
+        [
+          7,
+          8,
+          9
+        ],
+        [
+          2,
+          3,
+          4
+        ],
+        [
+          2,
+          3,
+          4
+        ],
+        [
+          7,
+          8,
+          9
+        ]
+      ],
+      "cacheIdentity": true,
+      "precision": true,
+      "clone": true,
+      "retainedViews": true,
+      "collectedWrapper": true,
+      "values": {
+        "position": [
+          7,
+          8,
+          9
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          4,
+          5,
+          6
+        ]
+      },
+      "player": "dc96c08c1afaf88d9f5b5aea7eb3f675970261e691592a315675bea5b4b3df23",
+      "fixture": "b26fd4888e012bc6065d366fd36be5dac8841543deaf9decc2bae375319edbeb",
+      "engineJS": "58363c6312af99b7dd46c51ef92bc1a01813745a4a4e235e46bcce87d3218174"
+    }
+  },
+  "parity": {
+    "schema": 1,
+    "scope": "C++ Widget object model and alignment, no VM; frontend verified separately",
+    "numericCases": 1152,
+    "maximumRelativeError": 0,
+    "comparison": "actual TS Widget class and align function, float32 native storage adapter",
+    "nativeUnit": {
+      "noVM": true,
+      "lifecycle": true,
+      "mutableIteration": true,
+      "typedEventMutation": true,
+      "managerHooksAndReentry": true,
+      "conversion": true,
+      "numericCases": 1152
+    },
+    "hashes": {
+      "widgetTS": "cfd33c20eb5ef28b93efc1a90019e81f3dc4425832263a9baf764492f0bcc7b6",
+      "widgetManagerTS": "e4f3e686a395f17171f1e371afcb388e2d69f8a54396b05e272a7485f1ce3ba7",
+      "nativeLog": "16415688d8ad82cfb939e4b9fede605a29573898667b0679bf70584fe56f58c3",
+      "widgetCPP": "935179a210a44227ccdf6492a510f4bf8f2d31483e00e777ded61eb610ccc725",
+      "widgetManagerCPP": "5189e873e41de5dd571ed9053e67eebfbfaf80256ab827fcf89130c032d8cb09"
+    }
+  },
+  "steady": {
+    "entries": {
+      "min": 1,
+      "max": 1
+    },
+    "actualJS": {
+      "min": 12,
+      "max": 12
+    },
+    "frames": 60,
+    "after": 10,
+    "gapJS": 0
+  },
+  "rollback": {
+    "platform": "Windows x64 / V8 Release",
+    "feature": "CC_NATIVE_COMPONENT_API",
+    "exportedDataSHA256": "e2b428ccd12061623d75ea80424a4cd6e32acff3e052e02ba7bc210c9f34250f",
+    "fixtures": {
+      "component-release-save-fixture.js": "c9ddfa0f0bc58802604798be31a16387b90c5d85ba8de60be617a6facd782058",
+      "component-camera-canvas-fixture.js": "df070df79c942dac67a13d8d0443772d9b935e22ccbcf6ac02285ae0e858c300",
+      "component-composite-fixture.js": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+      "component-renderer-fixture.js": "093633ca011cd6d6cfd943d10bb65f56265f1a11275ed554e70f3d94d3cd5564",
+      "component-ui-fixture.js": "43ca7fdc2b4a9e7153251a8beb933ef9c4fe8292c7a439ab1aecb2de75d5eb6f",
+      "component-destruction-fixture.js": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5"
+    },
+    "players": {
+      "ON": "709d600e17d742763369ec43a00fa7b7d7bc18089b79c9c054a03444973da5f8",
+      "OFF": "12033ce6af0694c0644c1435119b2e18df9dac55c044445099141880de3e092d"
+    },
+    "launches": [
+      {
+        "option": "ON",
+        "vmRuns": 2,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later",
+          "collected"
+        ],
+        "checkpoint": {
+          "previous": null,
+          "restored": {
+            "opacity": 255,
+            "enabled": true
+          },
+          "saved": {
+            "opacity": 0,
+            "enabled": false
+          }
+        },
+        "layoutSignals": {
+          "direct": true,
+          "counters": {
+            "empty": 0,
+            "once": 2,
+            "after": 0,
+            "invalid": 0
+          }
+        }
+      },
+      {
+        "option": "OFF",
+        "vmRuns": 1,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later"
+        ],
+        "checkpoint": {
+          "previous": {
+            "opacity": 0,
+            "enabled": false
+          },
+          "restored": {
+            "opacity": 0,
+            "enabled": false
+          },
+          "saved": {
+            "opacity": 1,
+            "enabled": true
+          }
+        },
+        "layoutSignals": {
+          "direct": false,
+          "counters": {}
+        }
+      },
+      {
+        "option": "ON",
+        "vmRuns": 2,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later",
+          "collected"
+        ],
+        "checkpoint": {
+          "previous": {
+            "opacity": 1,
+            "enabled": true
+          },
+          "restored": {
+            "opacity": 1,
+            "enabled": true
+          },
+          "saved": {
+            "opacity": 2,
+            "enabled": false
+          }
+        },
+        "layoutSignals": {
+          "direct": true,
+          "counters": {
+            "empty": 0,
+            "once": 2,
+            "after": 0,
+            "invalid": 0
+          }
+        }
+      }
+    ],
+    "measurements": {
+      "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+      "before": [
+        64,
+        64
+      ],
+      "after": [
+        0,
+        64
+      ],
+      "ui": {
+        "full": [
+          128,
+          255
+        ],
+        "faded": [
+          128,
+          128
+        ],
+        "sorting": {
+          "stable": true,
+          "indicesAndViews": true,
+          "events": true,
+          "reentrant": true,
+          "exception": true,
+          "pendingGC": true,
+          "drainedGC": true
+        },
+        "layoutSignals": {
+          "parameters": true,
+          "dedup": true,
+          "reentrant": true,
+          "destructionGC": true
+        }
+      },
+      "renderers": {
+        "rect": 128,
+        "stroke": 32,
+        "fonts": {
+          "TTFFont": {
+            "width": 95.9765625,
+            "pixels": 602
+          },
+          "BitmapFont": {
+            "width": 40,
+            "pixels": 283
+          },
+          "LabelAtlas": {
+            "width": 64,
+            "pixels": 1600
+          }
+        },
+        "masked": 64,
+        "mixed": 217,
+        "base": {
+          "identity": true,
+          "metadata": true,
+          "serialization": true,
+          "childAlpha": 128,
+          "detachedColor": true
+        }
+      },
+      "composite": {
+        "inside": 64,
+        "outside": 960,
+        "nested": 32,
+        "spriteInk": 1024,
+        "mixed": 163,
+        "clicks": 2
+      },
+      "cameraCanvas": {
+        "screenHeight": 480,
+        "visibleHeight": 480,
+        "resized": [
+          36,
+          20
+        ],
+        "events": 2
+      }
+    }
+  },
+  "logs": {
+    "native": {
+      "file": "node-input-core.log",
+      "sha256": "16415688d8ad82cfb939e4b9fede605a29573898667b0679bf70584fe56f58c3"
+    },
+    "events": {
+      "file": "node-input-unit.log",
+      "sha256": "f57663e6c85da9ffde28182085750d76aed55c7ef9b121a95a0c8a3b888e0f55"
+    },
+    "smoke": {
+      "file": "node-input-smoke.log",
+      "sha256": "c04b75f425164dcf6ed5f380e867ee32e2350b366e7e5d6db107b6465958ecac"
+    },
+    "tsc": {
+      "file": "node-input-tsc.log",
+      "sha256": "6992b69be6d2942599b7fd029e54f13bf5916e44070a10b9327b022de5172863"
+    },
+    "jest": {
+      "file": "node-input-jest.log",
+      "sha256": "31abc83b87c095b7737171070bc2d491d357bbecdefb5d339e976c336e328029"
+    },
+    "web": {
+      "file": "node-input-web.log",
+      "sha256": "dc1ff0a39da7f87dbdfd2bc16f27203b510eb06862364fe201061cad3e37b145"
+    }
+  },
+  "limitations": [
+    "pointer input dispatch still TS and counted as engine work",
+    "maskList is an on-demand compatibility snapshot; native hit tests use the live chain",
+    "native create/reparent/destroy still execute JS",
+    "real platform input/window routing and remaining modules/platforms pending"
+  ],
+  "next": "native Node wrapper/children/scene ownership and destruction, then native pointer dispatch and real platform resize"
+}

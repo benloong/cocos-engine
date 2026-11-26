@@ -27,6 +27,61 @@ function installWidgetNativeOperations(cc) {
         check(trace.filter(value => value === 'once').length === 1, 'activation once delivery');
         const copied = trace.slice(); parent._destroyImmediate(); return copied;
     }
+    function inputState() {
+        const parent = new cc.Node('input-parent'), a = new cc.Node('input-a'), b = new cc.Node('input-b');
+        parent.active = false; director.getScene().addChild(parent); parent.addChild(a); parent.addChild(b);
+        const trace = [], deliveries = [], masks = [];
+        const type = cc.Node.EventType.MOUSE_DOWN;
+        for (const node of [a, b]) {
+            node.addComponent(cc.UITransform);
+            node.on(type, () => {});
+            // Exercise the real dispatcher ordering and eligibility independently
+            // of the camera/pixel fixtures that cover actual native hit tests.
+            node.eventProcessor._handleEventMouse = () => { trace.push(node.name); return false; };
+        }
+        const dispatch = () => {
+            trace.length = 0;
+            cc.input._dispatchEventMouse(new cc.EventMouse(type));
+            deliveries.push(trace.join(','));
+        };
+        parent.active = true; dispatch();
+        parent.pauseSystemEvents(true); dispatch();
+        a.resumeSystemEvents(); dispatch();
+        parent.resumeSystemEvents(true); dispatch();
+        a.setSiblingIndex(1); dispatch();
+        // A public activation callback may pause every descendant. The parent's
+        // post-activation state then resumes only itself, matching the old path.
+        parent.on(cc.Node.EventType.ACTIVE_CHANGED, (_node, active) => {
+            if (active) { parent.resumeSystemEvents(true); parent.pauseSystemEvents(true); }
+        });
+        parent.active = false; parent.active = true; dispatch();
+        check(parent.eventProcessor.isEnabled && !a.eventProcessor.isEnabled && !b.eventProcessor.isEnabled,
+            'recursive pause during activation signal');
+        parent.resumeSystemEvents(true); dispatch(); // unchanged parent stops recursion
+        a.resumeSystemEvents(); b.resumeSystemEvents(); dispatch();
+        parent.off(cc.Node.EventType.ACTIVE_CHANGED);
+        parent.active = false; parent.active = true; dispatch();
+        check(JSON.stringify(deliveries) === JSON.stringify(['input-b,input-a', '', 'input-a', 'input-b,input-a',
+            'input-a,input-b', '', '', 'input-a,input-b', 'input-a,input-b']),
+            'input eligibility/order ' + JSON.stringify(deliveries));
+        const masked = new cc.Node('input-masked'); parent.addChild(masked);
+        masked.addComponent(cc.UITransform); const mask = masked.addComponent(cc.Mask);
+        a.parent = masked;
+        const snapshot = a.eventProcessor.maskList;
+        if (typeof jsb.Node._inputMasks === 'function') {
+            check(snapshot && snapshot.length === 1 && snapshot[0].index === 1 && snapshot[0].comp === mask,
+                'mask compatibility snapshot after reparent');
+            masks.push(snapshot.map(value => value.index));
+        } else {
+            // Old Native Mask shells do not register the TS _maskComp. Actual
+            // native hit testing already queried live ancestors in this build.
+            check(snapshot === null, 'legacy native mask compatibility field');
+        }
+        a.parent = parent;
+        check(a.eventProcessor.maskList === null, 'mask compatibility snapshot after detach');
+        parent._destroyImmediate();
+        return { deliveries, masks };
+    }
     const load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load;
@@ -53,7 +108,8 @@ function installWidgetNativeOperations(cc) {
                 samples.push({ ...value, observerWindowEntries });
             }
             const activation = activationSignals();
-            console.log('WIDGET_NATIVE_OPERATIONS ' + JSON.stringify({ restarted, samples, activation }));
+            const input = inputState();
+            console.log('WIDGET_NATIVE_OPERATIONS ' + JSON.stringify({ restarted, samples, activation, input }));
             director.resume();
             if (!restarted) {
                 check(jsb.fileUtils.writeStringToFile('1', mark), 'restart marker');

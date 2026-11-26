@@ -108,3 +108,33 @@ API 进入计数器在 before 检查点之后安装、after 检查点之前移�
 node native/tests/2d-poc/run-widget-native-operations.cjs <diagnostic-player.exe> <exported-data> <operations.json>
 node native/tests/2d-poc/verify-widget-operations-inventory.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261127/native-widget-operations-inventory.json
 ```
+
+## W3 第二批：节点激活与输入状态
+
+C++ `NodeEventProcessor` 持有输入启用状态；`Node::pauseSystemEvents/resumeSystemEvents` 执行递归切换，保持父状态未变时立即返回、不继续递归的行为。公开 active-changed 仍先于该节点的输入恢复，子节点 postActivate 仍先于父节点，ScriptComponent 启用阶段仍在整个访问批次之后执行。Native Director 的 JSB 激活连接不再调用 `_onPostActivated`；C++ 在相同位置完成输入恢复、TRS 失效及 UIRenderer 脏队列登记。原生渲染器重建自己的数据，不创建旧 TS renderData。
+
+输入顺序版本在原生启停、重挂、兄弟顺序及组件数组变化时失效；激活时即使输入状态已被用户回调改成目标值也会失效。Native 专用 `2d/event/index.jsb.ts` 使现有指针分发器按需读取此版本，保留原有排序和事件消费流程。没有把 MARK_LIST_DIRTY 回调延迟到测量区间之外，也未把指针分发认作用户脚本：该部分仍是待迁移、计入整帧的 TS 引擎工作。Web 文件保持原实现。
+
+Native UITransform 的命中测试已经直接遍历当前 C++ 父链，读取 Mask 的启用状态；因此激活和重挂不再执行 TS 的 `_attachMask/reattach` 缓存重建。JSB 的 `eventProcessor.maskList` 只在脚本查询时生成版本化快照，保留节点深度和组件包装身份；它不参与运行时命中测试。旧 Native Mask 薄壳没有登记 TS `_maskComp`，该历史字段为 null；本批查询视图补足此信息，不把它当作旧平台输入缓存一致性的证据。无 VM 用例覆盖 Mask 禁用、节点重挂及 Mask 销毁后的实际命中结果。
+
+同一份新 JS 包对照上一批播放器和本批播放器，结果如下。实际 JS 使用 V8 precise coverage，API 计数只覆盖 C++ 操作体，均在两次 VM 中复现；这些诊断结果不作为性能计时。
+
+| 原生操作 | API 进入：之前 → 本批 | 实际 JS 调用：之前 → 本批 | 状态 |
+| --- | --- | --- | --- |
+| 创建节点树与 Widget | 17 → 13 | 144 → 124 | 未通过 |
+| 激活整树 | 4 → 0 | 56 → 0 | 区间通过 |
+| 修改偏移、目标尺寸、缩放/锚点 | 各 0 → 0 | 各 0 → 0 | 区间通过 |
+| 禁用、启用、替换目标、窗口参数通知、ONCE、销毁组件 | 各 0 → 0 | 各 0 → 0 | 区间通过 |
+| 重挂接节点 | 4 → 3 | 19 → 14 | 未通过 |
+| 销毁整树 | 9 → 9 | 90 → 94 | 未通过，保留新增查询视图的析构调用成本 |
+
+同包基线包含新增薄壳构造函数，创建调用数与上一份历史包的 140 不同；不能跨包直接相减。激活的公开参数/once/父子信号及 ScriptComponent 启停轨迹保持一致。输入回归通过真实指针分发器验证递归暂停、独立恢复、父状态不变时停止递归、兄弟排序变化，以及公开激活回调先恢复再递归暂停子树的行为。它替换命中处理钩子以隔离排序与资格检查；实际命中另由 C++ 无 VM 用例验证。
+
+本批支持范围仍为 Windows MSVC x64/V8 Release 的显式 Native Director 配置。三配置绘制、Widget 对照、节点事件/变换、帧驱动、1,152 组对齐、TypeScript、11 套/54 项 Jest、HTML5、两次 VM 与普通 Release 回退的结果见[本批验收记录](acceptance/native-2d-20261127/native-node-input-state.json)。空场景 60 个稳态帧和后续 10 帧仍为 1 次 API 进入、12 次实际 JS 调用，帧间零执行。
+
+W3 仍未签收。下一批接管 Node 包装、children/scene/父引用同步和销毁清理；之后继续指针事件的原生注册、排序、命中及派发和真实窗口尺寸通知。创建、重挂、整树销毁以及实际平台输入/窗口操作不能因本批激活零执行而豁免。
+
+```powershell
+node native/tests/2d-poc/run-widget-native-operations.cjs <diagnostic-player.exe> <exported-data> <operations.json>
+node native/tests/2d-poc/verify-node-input-state.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261127/native-node-input-state.json
+```

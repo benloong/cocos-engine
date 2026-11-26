@@ -88,7 +88,44 @@ function handleNativeTouchEnd (this: TouchEndProcessor, event: EventTouch): void
     }
 }
 
-class NodeEventProcessor extends SharedNodeEventProcessor {}
+class NodeEventProcessor extends SharedNodeEventProcessor {
+    constructor (node: Node) {
+        super(node);
+        if (typeof jsb.Node._inputEnabled !== 'function') return;
+        // Compatibility view only. Native UITransform hit testing queries the
+        // live native ancestor chain and never reads this script snapshot.
+        let revision = -1;
+        let masks: SharedNodeEventProcessor['maskList'] = null;
+        Object.defineProperty(this, 'maskList', {
+            configurable: true,
+            enumerable: true,
+            get () {
+                const current = jsb.Node._inputOrderRevision();
+                if (revision !== current) {
+                    masks = jsb.Node._inputMasks(node);
+                    revision = current;
+                }
+                return masks;
+            },
+            set (value) {
+                masks = value;
+                revision = jsb.Node._inputOrderRevision();
+            },
+        });
+    }
+}
+
+if (typeof jsb.Node._inputEnabled === 'function') {
+    Object.defineProperty(NodeEventProcessor.prototype, 'isEnabled', {
+        configurable: true,
+        get () { return jsb.Node._inputEnabled(this.node); },
+    });
+    Object.assign(NodeEventProcessor.prototype, {
+        setEnabled (enabled: boolean, recursive = false): void { jsb.Node._setInputEnabled(this.node, enabled, recursive); },
+        // Native parent changes and hit tests already use the current chain.
+        reattach (): void {},
+    });
+}
 
 // SharedNodeEventProcessor dispatches to this private hook on the instance.
 Object.assign(NodeEventProcessor.prototype, { _handleTouchEnd: handleNativeTouchEnd });

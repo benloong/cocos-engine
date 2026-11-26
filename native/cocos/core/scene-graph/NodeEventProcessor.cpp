@@ -6,6 +6,7 @@
 
 namespace cc {
 namespace {
+uint64_t inputOrderRevision{0};
 struct DispatchNodes {
     std::vector<Node *> nodes;
     ~DispatchNodes() { for (auto *node : nodes) node->release(); }
@@ -14,6 +15,21 @@ struct DispatchNodes {
         if (node->getRefCount() != 0) { node->addRef(); nodes.push_back(node); }
     }
 };
+}
+
+uint64_t NodeEventProcessor::getInputOrderRevision() { return inputOrderRevision; }
+void NodeEventProcessor::markInputOrderDirty() { ++inputOrderRevision; }
+
+void NodeEventProcessor::setEnabled(bool enabled, bool recursive) {
+    // Match pause/resumeSystemEvents: an unchanged parent stops recursion.
+    if (_enabled == enabled) return;
+    _enabled = enabled;
+    markInputOrderDirty();
+    if (recursive) {
+        for (const auto& child : _owner->getChildren()) {
+            child->getRuntimeEventProcessor()->setEnabled(enabled, true);
+        }
+    }
 }
 
 bool NodeEventProcessor::has(const std::string &event, uint64_t callback, uint64_t target) const {

@@ -10,6 +10,7 @@
 #include "bindings/auto/jsb_2d_auto.h"
 #include "2d/framework/UITransform.h"
 #include "2d/framework/Widget.h"
+#include "2d/components/Mask.h"
 #include "bindings/manual/jsb_conversions.h"
 #include "bindings/jswrapper/v8/Utils.h"
 #include "core/scene-graph/Node.h"
@@ -338,6 +339,50 @@ bool installEventPrototype(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(installEventPrototype)
+
+bool nodeInputEnabled(se::State& s) {
+    auto* node = nodeArgument(s);
+    if (!node || s.args().size() != 1) return false;
+    const auto* processor = node->getRuntimeEventProcessor(false);
+    s.rval().setBoolean(processor && processor->isEnabled());
+    return true;
+}
+SE_BIND_FUNC(nodeInputEnabled)
+
+bool setNodeInputEnabled(se::State& s) {
+    auto* node = nodeArgument(s);
+    if (!node || s.args().size() != 3 || !s.args()[1].isBoolean() || !s.args()[2].isBoolean()) return false;
+    node->getRuntimeEventProcessor()->setEnabled(s.args()[1].toBoolean(), s.args()[2].toBoolean());
+    return true;
+}
+SE_BIND_FUNC(setNodeInputEnabled)
+
+bool inputOrderRevision(se::State& s) {
+    s.rval().setDouble(static_cast<double>(cc::NodeEventProcessor::getInputOrderRevision()));
+    return true;
+}
+SE_BIND_FUNC(inputOrderRevision)
+
+bool nodeInputMasks(se::State& s) {
+    auto* node = nodeArgument(s);
+    if (!node || s.args().size() != 1) return false;
+    se::HandleObject list(se::Object::createArrayObject(0));
+    uint32_t index = 0, count = 0;
+    for (auto* current = node; current; current = current->getParent(), ++index) {
+        auto* mask = current->getUIComponent(cc::Mask::TYPE_ID);
+        if (!mask) continue;
+        se::Value component;
+        if (!native_ptr_to_seval(static_cast<cc::Mask*>(mask), &component)) return false;
+        se::HandleObject item(se::Object::createPlainObject());
+        item->setProperty("index", se::Value(index));
+        item->setProperty("comp", component);
+        list->setArrayElement(count++, se::Value(item));
+    }
+    if (count) s.rval().setObject(list);
+    else s.rval().setNull();
+    return true;
+}
+SE_BIND_FUNC(nodeInputMasks)
 } // namespace
 
 bool register_node_events(se::Object *nodeClass) {
@@ -346,7 +391,11 @@ bool register_node_events(se::Object *nodeClass) {
         nextHandle = 0;
         eventPrototype.setUndefined();
     });
-    return nodeClass->defineFunction("_installEventPrototype", _SE(installEventPrototype))
+    return nodeClass->defineFunction("_inputEnabled", _SE(nodeInputEnabled))
+        && nodeClass->defineFunction("_setInputEnabled", _SE(setNodeInputEnabled))
+        && nodeClass->defineFunction("_inputOrderRevision", _SE(inputOrderRevision))
+        && nodeClass->defineFunction("_inputMasks", _SE(nodeInputMasks))
+        && nodeClass->defineFunction("_installEventPrototype", _SE(installEventPrototype))
         && nodeClass->defineFunction("_installUITransformSignals", _SE(installUITransformSignals))
         && nodeClass->defineFunction("_onEvent", _SE(onNodeEvent))
         && nodeClass->defineFunction("_offEvent", _SE(offNodeEvent))

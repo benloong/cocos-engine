@@ -28,6 +28,7 @@
 #include "2d/framework/UIComponentType.h"
 #include "2d/framework/Canvas.h"
 #include "2d/framework/RenderRoot2D.h"
+#include "2d/framework/UIRenderer.h"
 #include <algorithm>
 #include "base/StringUtil.h"
 #include "core/component/Component.h"
@@ -297,12 +298,31 @@ void Node::setActive(bool isActive) {
     }
 }
 
+void Node::pauseSystemEvents(bool recursive) {
+    getRuntimeEventProcessor()->setEnabled(false, recursive);
+}
+
+void Node::resumeSystemEvents(bool recursive) {
+    getRuntimeEventProcessor()->setEnabled(true, recursive);
+}
+
 bool Node::notifyPostActivated(bool active) {
     if (auto* processor = getRuntimeEventProcessor(false)) {
         RuntimeEventTarget::Event event;
         event.arguments[0] = static_cast<CCObject*>(this);
         event.arguments[1] = active;
-        return processor->emit("active-changed", event);
+        if (!processor->emit("active-changed", event)) return false;
+    }
+    // Public activation listeners run first, including recursive pause/resume.
+    // Always invalidate ordering, even if they already selected this state.
+    auto* processor = getRuntimeEventProcessor();
+    if (processor->isEnabled() == active) NodeEventProcessor::markInputOrderDirty();
+    processor->setEnabled(active);
+    if (active) {
+        invalidateChildren(TransformBit::TRS);
+        for (auto* component : _components) {
+            if (auto* renderer = dynamic_cast<UIRenderer*>(component)) renderer->markForUpdateRenderData();
+        }
     }
     return true;
 }
@@ -324,6 +344,7 @@ void Node::setParent(Node *parent, bool isKeepWorld /* = false */) {
     if (_parent == parent) {
         return;
     }
+    NodeEventProcessor::markInputOrderDirty();
 
     Node *oldParent = _parent;
     Node *newParent = parent;
@@ -417,6 +438,7 @@ bool Node::attachComponent(Component *component) {
     component->addRef();
     component->_node = this;
     ++_componentVersion;
+    NodeEventProcessor::markInputOrderDirty();
     if (implicitRoot && implicitRoot->isCanvasDependency() && !static_cast<RenderRoot2D *>(component)->isCanvasDependency()) {
         implicitRoot->destroyImmediate();
     }
@@ -468,6 +490,7 @@ bool Node::removeComponent(Component *component) {
     if (!!(component->_objFlags & Flags::IS_ON_LOAD_CALLED) || component->getTypeId() == Canvas::TYPE_ID) component->onDetach();
     component->_node = nullptr;
     ++_componentVersion;
+    NodeEventProcessor::markInputOrderDirty();
     if (componentUnmounted) componentUnmounted(component);
     if (component->getTypeId() == static_cast<uint32_t>(UIComponentTypeId::UITransform)) notifyUITransformChanged();
     component->release();
@@ -491,6 +514,7 @@ void Node::clearOwnedComponents() {
     ccstd::vector<Component *> components;
     components.swap(_components);
     ++_componentVersion;
+    NodeEventProcessor::markInputOrderDirty();
     auto *runtime = NodeActivator::getRuntime();
     for (auto *component : components) {
         if (runtime && runtime->getFrameScheduler()) runtime->getFrameScheduler()->remove(component);
@@ -626,6 +650,7 @@ void Node::setSiblingIndex(index_t index) {
     index = index >= 0 ? index : 0;
     index_t oldIdx = getIdxOfChild(siblings, this);
     if (index != oldIdx) {
+        NodeEventProcessor::markInputOrderDirty();
         if (oldIdx != CC_INVALID_INDEX) {
             siblings.erase(siblings.begin() + oldIdx);
         }

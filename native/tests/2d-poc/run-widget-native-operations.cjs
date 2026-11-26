@@ -32,6 +32,7 @@ const runs = [...log.matchAll(/WIDGET_NATIVE_OPERATIONS (\{[^\r\n]+\})/g)].map(m
 assert.equal(runs.length, 2); assert.equal(runs[0].restarted, false); assert.equal(runs[1].restarted, true);
 assert.deepEqual(runs[0].samples, runs[1].samples, 'native operation results changed after VM restart');
 assert.deepEqual(runs[0].activation, runs[1].activation, 'activation callback order changed after VM restart');
+assert.deepEqual(runs[0].input, runs[1].input, 'input state changed after VM restart');
 const records = []; let pending;
 for (const line of log.split(/\r?\n/)) {
     if (!line.startsWith('FRAME_COVERAGE ')) continue;

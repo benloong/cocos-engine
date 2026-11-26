@@ -1294,8 +1294,12 @@ cc::NodeActivator activator({
         return notifyComponent(component, ActivationEvent::SCHEDULE, enabled);
     },
     [](cc::Node *node, bool active) {
+#if CC_NATIVE_DIRECTOR
+        return true;
+#else
         auto *wrapper = findLiveNodeWrapper(node);
         return !wrapper || notifyActivation(se::Value(wrapper), ActivationEvent::POST_ACTIVATE, active);
+#endif
     },
 });
 

@@ -7,6 +7,7 @@
 #include <string>
 #include <stdexcept>
 #include "2d/framework/Widget.h"
+#include "2d/components/Mask.h"
 #include "core/Director.h"
 #include "core/component/NodeActivator.h"
 #include "core/component/ComponentScheduler.h"
@@ -167,6 +168,48 @@ void nativeActivationSignals() {
     cc::Node stack("caller-owned signal");
     check(stack.getRuntimeEventProcessor()->emit("unsubscribed"), "stack-backed native dispatch remains caller-owned");
 }
+void nativeInputState() {
+    Arena a;
+    auto* parent = a.node(a.scene, "input parent"); auto* child = a.node(parent, "input child");
+    auto* state = child->getRuntimeEventProcessor();
+    check(!state->isEnabled(), "inactive native input starts disabled");
+    a.activate(); check(state->isEnabled(), "activation enables native input");
+    parent->pauseSystemEvents(true); check(!state->isEnabled(), "native recursive pause");
+    child->resumeSystemEvents(false); check(state->isEnabled(), "independent child resume");
+    parent->pauseSystemEvents(true); check(state->isEnabled(), "unchanged parent stops pause recursion");
+    parent->resumeSystemEvents(true); parent->pauseSystemEvents(true);
+    check(!state->isEnabled(), "changed parent applies pause recursively");
+    auto revision = cc::NodeEventProcessor::getInputOrderRevision();
+    parent->setActive(false); check(cc::NodeEventProcessor::getInputOrderRevision() != revision,
+        "deactivation invalidates order with already paused input");
+    parent->setActive(true); check(state->isEnabled(), "reactivation restores paused native input");
+    struct Pause final : cc::RuntimeEventTarget::Listener {
+        cc::Node* parent;
+        bool invoke(const cc::RuntimeEventTarget::Event& event) override {
+            if (std::get<bool>(event.arguments[1])) {
+                parent->resumeSystemEvents(true);
+                parent->pauseSystemEvents(true);
+            }
+            return true;
+        }
+    };
+    auto* listener = new Pause(); listener->addRef(); listener->parent = parent;
+    listener->callback = reinterpret_cast<uintptr_t>(listener);
+    parent->getRuntimeEventProcessor()->listeners(false).on("active-changed", listener); listener->release();
+    parent->setActive(false); parent->setActive(true);
+    check(parent->getRuntimeEventProcessor()->isEnabled() && !state->isEnabled(),
+        "activation listeners pause descendants before parent input resumes");
+    parent->getRuntimeEventProcessor()->clear();
+    parent->addComponent<cc::UITransform>();
+    auto* transform = child->addComponent<cc::UITransform>(); transform->setContentSize(200, 200);
+    auto* mask = parent->addComponent<cc::Mask>();
+    check(!transform->hitTestWorldXY(75, 0), "native hit testing applies live ancestor Mask");
+    mask->setEnabled(false); check(transform->hitTestWorldXY(75, 0), "native hit testing reads Mask enable state");
+    mask->setEnabled(true); child->setParent(a.scene);
+    check(transform->hitTestWorldXY(75, 0), "native hit testing drops reparented Mask without TS cache rebuild");
+    child->setParent(parent); mask->destroyImmediate();
+    check(transform->hitTestWorldXY(75, 0), "native hit testing drops destroyed Mask without dangling pointers");
+}
 void managerHooksAndReentry() {
     Arena a;
     auto* parent = a.node(a.scene, "hooks parent"); parent->addComponent<cc::UITransform>()->setContentSize(300, 200);
@@ -247,7 +290,7 @@ void numericMatrix() {
 } // namespace
 int main() {
     setvbuf(stdout, nullptr, _IONBF, 0);
-    lifecycle(); mutableIteration(); typedEventMutation(); retainedAlignmentState(); nativeActivationSignals(); managerHooksAndReentry(); flagsAndConversion(); numericMatrix();
+    lifecycle(); mutableIteration(); typedEventMutation(); retainedAlignmentState(); nativeActivationSignals(); nativeInputState(); managerHooksAndReentry(); flagsAndConversion(); numericMatrix();
     cc::Director::getInstance()->shutdown();
     std::printf("WIDGET_CORE_OK {\"noVM\":true,\"lifecycle\":true,\"mutableIteration\":true,\"typedEventMutation\":true,\"managerHooksAndReentry\":true,\"conversion\":true,\"numericCases\":1152}\n");
 }
