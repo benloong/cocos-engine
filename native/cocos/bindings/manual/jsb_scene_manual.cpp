@@ -933,7 +933,7 @@ cc::Component *boundComponent(const se::Value &value) {
     if (cls != __jsb_cc_Component_class && cls != __jsb_cc_Sprite_class && cls != __jsb_cc_UITransform_class &&
         cls != __jsb_cc_UIOpacity_class && cls != __jsb_cc_Graphics_class && cls != __jsb_cc_Label_class &&
         cls != __jsb_cc_Mask_class && cls != __jsb_cc_RichText_class && cls != __jsb_cc_RenderRoot2D_class &&
-        cls != __jsb_cc_CameraComponent_class && cls != __jsb_cc_Canvas_class) return nullptr;
+        cls != __jsb_cc_CameraComponent_class && cls != __jsb_cc_Canvas_class && cls != __jsb_cc_UIRenderer_class) return nullptr;
     return static_cast<cc::Component *>(obj->getPrivateData());
 }
 
@@ -984,6 +984,29 @@ cc::ComponentScheduler frameScheduler;
 #if defined(CC_NATIVE_DIRECTOR)
 se::Value directorStageCallback;
 se::Value uiSiblingOrderCallback;
+bool installNativeUIQueue(se::State &) {
+    cc::Director::getInstance()->enableNativeUIQueue();
+    return true;
+}
+SE_BIND_FUNC(installNativeUIQueue)
+bool dispatchUIRendererQueue(se::State &s) {
+    if (s.args().empty() || !s.args()[0].isNumber()) return false;
+    const auto operation = s.args()[0].toInt32();
+    auto &queue = cc::UIRendererManager::getInstance();
+    if (operation == 3 && s.args().size() == 1) { queue.updateAllDirtyRenderers(); return true; }
+    if (s.args().size() != 2) return false;
+    auto *renderer = dynamic_cast<cc::UIRenderer *>(boundComponent(s.args()[1]));
+    s.rval().setBoolean(renderer != nullptr);
+    if (!renderer) return true;
+    switch (operation) {
+        case 0: queue.addRenderer(renderer); break;
+        case 1: queue.removeRenderer(renderer); break;
+        case 2: queue.markDirtyRenderer(renderer); break;
+        default: return false;
+    }
+    return true;
+}
+SE_BIND_FUNC(dispatchUIRendererQueue)
 struct QueuedParentReceiver {
     se::Value receiver;
     unsigned references{0};
@@ -1618,6 +1641,7 @@ bool createUIComponent(se::State &s) {
     if (s.args().size() != 1 || !s.args()[0].isString()) return false;
     const auto &name = s.args()[0].toString();
     if (name == "UITransform") return createBoundComponent<cc::UITransform>(s);
+    if (name == "UIRenderer") return createBoundComponent<cc::UIRenderer>(s);
     if (name == "Label") return createBoundComponent<cc::Label>(s);
     if (name == "Mask") return createBoundComponent<cc::Mask>(s);
     if (name == "RichText") return createBoundComponent<cc::RichText>(s);
@@ -1757,6 +1781,8 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     se::Value directorVal;
     jsbVal.toObject()->getProperty("Director", &directorVal);
     directorVal.toObject()->defineFunction("_installFrameStages", _SE(installDirectorStages));
+    directorVal.toObject()->defineFunction("_installNativeUIQueue", _SE(installNativeUIQueue));
+    directorVal.toObject()->defineFunction("_uiRendererQueue", _SE(dispatchUIRendererQueue));
     directorVal.toObject()->defineFunction("_installUISiblingOrder", _SE(installUISiblingOrder));
     directorVal.toObject()->defineFunction("_queueUISiblingOrder", _SE(queueUISiblingOrder));
     directorVal.toObject()->defineFunction("_clearUISiblingOrder", _SE(clearUISiblingOrder));

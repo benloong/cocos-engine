@@ -23,7 +23,7 @@
 | 类 | TS 实现 | C++ 实现或后端 | 当前 JSB | 实施动作 |
 | --- | --- | --- | --- | --- |
 | Renderer | [renderer.ts](../cocos/misc/renderer.ts) | TS 实现 | 无逐类壳 | 新增薄壳，复用可派生 TS 基类与材质查询 |
-| UIRenderer | [ui-renderer.ts](../cocos/2d/framework/ui-renderer.ts) | [UIRenderer.h](../native/cocos/2d/framework/UIRenderer.h) / [UIRenderer.cpp](../native/cocos/2d/framework/UIRenderer.cpp) 继承 Component，当前绑定在 n2d | 无逐类壳 | 新增公共薄壳，改造 C++ 共享绘制状态和类型查询 |
+| UIRenderer | [ui-renderer.ts](../cocos/2d/framework/ui-renderer.ts) | [UIRenderer.h](../native/cocos/2d/framework/UIRenderer.h) / [UIRenderer.cpp](../native/cocos/2d/framework/UIRenderer.cpp) 继承 Component | [ui-renderer.jsb.ts](../cocos/2d/framework/ui-renderer.jsb.ts)，在原声明处适配绑定与元数据 | 新版 Native Director 下已直接绑定，维护实体/颜色/材质并禁止脚本继承；默认 Director OFF 沿用原类。[验收](native-ui-renderer-base.md) |
 | Sprite | [sprite.ts](../cocos/2d/components/sprite.ts) | [Sprite.h](../native/cocos/2d/components/Sprite.h) / [Sprite.cpp](../native/cocos/2d/components/Sprite.cpp) 当前继承 UIRenderer | [sprite.jsb.ts](../cocos/2d/components/sprite.jsb.ts) | P2 已直接导出 n2d.Sprite，工厂创建、查询、反序列化共用一个绑定实例。P3 已接入原生激活与启停。P4 已接入原生帧调度，Sprite 无需登记逐帧回调。P5 已验证销毁解绑和同图集另一 Sprite 的像素输出 |
 | UITransform | [ui-transform.ts](../cocos/2d/framework/ui-transform.ts) | [UITransform.h](../native/cocos/2d/framework/UITransform.h) / [UITransform.cpp](../native/cocos/2d/framework/UITransform.cpp) 当前继承 Component | [ui-transform.jsb.ts](../cocos/2d/framework/ui-transform.jsb.ts) | P6 首批已直接导出 n2d.UITransform，Node 工厂、尺寸和锚点事件、Prefab 恢复及渲染器引用替换已验证 |
 | UIOpacity | [ui-opacity.ts](../cocos/2d/components/ui-opacity.ts) | [UIOpacity.h](../native/cocos/2d/framework/UIOpacity.h) / [UIOpacity.cpp](../native/cocos/2d/framework/UIOpacity.cpp) 当前继承 Component | [ui-opacity.jsb.ts](../cocos/2d/components/ui-opacity.jsb.ts) | P6 首批已直接导出 n2d.UIOpacity，C++ 负责透明度启停和复位，已验证 Prefab 恢复及像素输出 |
@@ -107,7 +107,7 @@
 | 类或算法 | TS 实现 | C++ 对应或关联实现 | 当前 JSB | 实施动作 |
 | --- | --- | --- | --- | --- |
 | Batcher2D | [batcher-2d.ts](../cocos/2d/renderer/batcher-2d.ts) | [Batcher2d.h](../native/cocos/2d/renderer/Batcher2d.h) 后端 | 通过 [native-2d.jsb.ts](../cocos/2d/renderer/native-2d.jsb.ts) | 改造根登记与统一查询 |
-| UIRendererManager | [ui-renderer-manager.ts](../cocos/2d/framework/ui-renderer-manager.ts) | [UIRendererManager.h](../native/cocos/2d/framework/UIRendererManager.h) 后端 | 通过 [native-2d.jsb.ts](../cocos/2d/renderer/native-2d.jsb.ts) | 复用并验证启停释放 |
+| UIRendererManager | [ui-renderer-manager.ts](../cocos/2d/framework/ui-renderer-manager.ts) | [UIRendererManager.h](../native/cocos/2d/framework/UIRendererManager.h) | 后端访问沿用 [native-2d.jsb.ts](../cocos/2d/renderer/native-2d.jsb.ts)，登记 API 由 [director.jsb.ts](../cocos/game/director.jsb.ts) 适配 | 新版 Native Director 已统一为 C++ 队列并移除自动帧 TS 刷新；旧配置不变。[验收](native-ui-renderer-base.md) |
 | RenderEntity | [render-entity.ts](../cocos/2d/renderer/render-entity.ts) | [RenderEntity.h](../native/cocos/2d/renderer/RenderEntity.h) 后端 | 通过 [native-2d.jsb.ts](../cocos/2d/renderer/native-2d.jsb.ts) | 复用并验证启停释放 |
 | RenderDrawInfo | [render-draw-info.ts](../cocos/2d/renderer/render-draw-info.ts) | [RenderDrawInfo.h](../native/cocos/2d/renderer/RenderDrawInfo.h) 后端 | 通过 [native-2d.jsb.ts](../cocos/2d/renderer/native-2d.jsb.ts) | 复用并验证启停释放 |
 | MeshBuffer | [mesh-buffer.ts](../cocos/2d/renderer/mesh-buffer.ts) | [UIMeshBuffer.h](../native/cocos/2d/renderer/UIMeshBuffer.h) 后端 | 通过 [native-2d.jsb.ts](../cocos/2d/renderer/native-2d.jsb.ts) | 复用并验证启停释放 |

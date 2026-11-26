@@ -3451,6 +3451,7 @@ if(CC_NATIVE_DIRECTOR AND (NOT USE_SE_V8 OR USE_SE_JSVM OR USE_SE_NAPI OR USE_SE
 endif()
 if(CC_NATIVE_DIRECTOR)
     set_property(SOURCE ${CWD}/cocos/bindings/manual/jsb_scene_manual.cpp
+                        ${CWD}/cocos/bindings/jswrapper/v8/HelperMacros.cpp
                         ${CWD}/cocos/bindings/manual/jsb_node_events.cpp
                         ${CWD}/cocos/bindings/manual/jsb_systems.cpp
                         ${CWD}/cocos/bindings/manual/jsb_scheduler.cpp

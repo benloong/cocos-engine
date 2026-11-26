@@ -346,6 +346,10 @@ public:
 %extend cc::UIRendererManager {
     UIRendererManager() { return &cc::UIRendererManager::getInstance(); }
 }
+%exception cc::UIRenderer::UIRenderer() {
+    if (constructManagedComponent<cc::UIRenderer>(s)) return true;
+    $action
+}
 %include "2d/framework/UIRenderer.h"
 %import "scene/Camera.h"
 %import "core/assets/RenderTexture.h"

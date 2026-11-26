@@ -161,9 +161,9 @@ function resizeMaterialSlots (owner: Owner, size: number): void {
 }
 
 /** Install the same explicit API bridges on native-backed component shells. */
-export function patchNativeMaterialAPIs (Component: typeof UIRenderer): void {
+export function patchNativeMaterialAPIs (Component: typeof UIRenderer, fallback?: object): void {
     const proto = Component.prototype as any;
-    const base = Object.getPrototypeOf(proto);
+    const base = (fallback || Object.getPrototypeOf(proto)) as any;
     Object.assign(proto, {
         getSharedMaterial (this: Owner, index = 0): Material | null {
             if (!this._native) return base.getSharedMaterial.call(this, index);

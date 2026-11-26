@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-26 UIRenderer 基类与脏队列统一。** 新版 Native Director 配置中，公共 UIRenderer 已直接绑定 C++，经 Component 进入 Node 组件数组；派生组件保留独立的原生调用入口。脚本 API 标脏委托 C++，自动帧不再调用 TS UI 脏队列。三配置、真实绘制、材质/颜色恢复、GC/VM 重启和普通 Release 发布回退通过。当前空场景每帧为 3 次 API 进入、24 次实际脚本函数调用；输入、Widget、节点/属性同步与容器维护仍未通过最终门禁。[本批设计与验收](native-ui-renderer-base.md)
+
 **2026-11-26 UI 排序队列下沉。** C++ UITransform 管理待排序父节点、稳定排序和 AFTER_UPDATE/BEFORE_SCENE_LAUNCH 监听，Node 持有并重排原生子节点数组。保留已有 JS children 数组身份与输入脏标记的按变化同步；空队列和未改变排列的批次不执行该同步。通过真实事件顺序、重入、异常身份、暂停期间 GC、默认组件 ON/Director OFF、VM 重启及普通 Release 发布回退。当前空场景稳态为 4 次 API 进入、29 次实际脚本函数调用，整帧门禁仍未通过。[设计、边界与验收](native-ui-sibling-order.md)
 
 **2026-11-26 执行观测补充。** Windows/V8 诊断播放器已通过 raw getter、Proxy get trap、Director 监听器与 Promise reaction 的 precise coverage 校准，采样涵盖 60 个完整稳态帧及其 gap、校准与后续 10 帧。相同空场景在 ON/OFF 两侧分别有 34/54 次脚本函数调用，API 进入分别为 5/1；gap 均无脚本执行。这是实际执行清单，不能代替普通 Release 性能数据。观测器的进程内 VM 重启以及普通 Release ON → OFF → ON 绘制/GC/发布回退均通过。[诊断实现、范围与复现](native-frame-execution-observation.md)，[完整执行记录](acceptance/native-2d-20261126/native-frame-execution-coverage.json)。输入、UI 排序/布局/脏队列和容器维护仍有 TS 执行，整帧零 JS 门禁保持未通过。
@@ -23,6 +25,7 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 | 整帧阶段 5 第二批 · Scheduler | C++ 接管 double 时钟、定时器到期、更新列表、暂停及取消，Director 保有实际的 C++ Scheduler；JSB 保留公共身份与用户方法覆盖。120 组操作及 82 条回调与 OFF 对齐，空场景稳态由 6 次降为 5 次。[本批记录](acceptance/native-2d-20261126/native-scheduler.json) | 继续迁移输入、UI 脏队列、UITransform/Widget 排序布局及帧末维护；组件定时器启停连接也仍需接管。本批不代表整帧通过。 |
 | 整帧阶段 5 第三批 · 组件定时器连接 | C++ Director 保有当前 Scheduler；NodeActivator 直接启停目标，Component 在 onPreDestroy 入口取消目标；C++ 查询帧能力，避免普通组件的默认 TS getter。[本批记录](acceptance/native-2d-20261126/native-component-timers.json) | 无钩子组件的启停 API 进入为 0，整帧仍为 5；现已校准执行观测，空场景仍有 34 次脚本函数调用，继续迁移输入、UI 与维护。 |
 | 整帧阶段 5 第四批 · UI 兄弟排序 | 原生队列、父节点保活、稳定排序、索引与顺序发布；未改变排列不调用视图同步。Windows Release 三配置与发布回退通过。[本批记录](acceptance/native-2d-20261126/native-ui-sibling-order.json) | 空场景仍有 29 次实际脚本函数调用；排列变化时的节点 JS 视图与输入标记同步，以及 Widget/输入/脏队列/维护仍待迁移。 |
+| 整帧阶段 5 第五批 · 公共 UIRenderer 与原生脏队列 | 基类 C++ 对象、实体/颜色/材质视图、禁止脚本继承，登记与更新由原生队列驱动；按能力保留旧播放器与默认配置。三配置、绘制与发布回退通过。[本批记录](acceptance/native-2d-20261126/native-ui-renderer-base.json) | 空场景仍有 24 次实际 JS 函数调用；继续迁移输入、Widget、节点与属性桥接、容器维护。 |
 
 ## 运行时职责
 

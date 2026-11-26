@@ -32,6 +32,7 @@ import type { Node } from './node';
 import { CCObject } from '../core/data/object';
 import { getClassId } from '../core/utils/js-typed';
 import { Scheduler } from '../core/scheduler.jsb';
+import { assertNativeComponentConstruction } from '../core/utils/component-class.jsb';
 
 declare const jsb: any;
 declare const n2d: any;
@@ -223,6 +224,7 @@ if (nativeComponentAPI) {
         constructor () {
             super();
             const ctor = new.target as unknown as typeof Component;
+            assertNativeComponentConstruction(ctor);
             let id = getClassId(ctor) || anonymousClasses.get(ctor);
             if (!id) {
                 id = 'UnregisteredScript.' + ++nextAnonymousClass;

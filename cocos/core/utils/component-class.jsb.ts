@@ -28,6 +28,20 @@ declare const jsb: any;
 
 type Adapter = (declaration: any) => any;
 const adapters = new Map<string, Adapter>();
+const excludedDeclarations = new WeakSet<Function>();
+let hasExcludedDeclarations = false;
+// Excluded built-ins retain class metadata for import/name lookup. The native
+// constructor boundary still rejects instantiation or subclasses of them.
+export function registerExcludedNativeDeclaration (declaration: Function): void {
+    excludedDeclarations.add(declaration);
+    hasExcludedDeclarations = true;
+}
+export function assertNativeComponentConstruction (ctor: Function): void {
+    if (!hasExcludedDeclarations) return;
+    for (let base = ctor; typeof base === 'function'; base = Object.getPrototypeOf(base)) {
+        if (excludedDeclarations.has(base)) throw new TypeError(ctor.name + ' is excluded from the native frame runtime');
+    }
+}
 export function registerNativeDeclaration (name: string, adapt: Adapter): void {
     adapters.set(name, adapt);
 }
@@ -38,7 +52,7 @@ export function takeNativeDeclaration (name: string): Adapter | undefined {
     return adapt;
 }
 
-const directTypes = ['Sprite', 'UITransform', 'UIOpacity', 'Label', 'Graphics', 'Mask', 'RichText', 'RenderRoot2D', 'Camera', 'Canvas'] as const;
+const directTypes = ['Sprite', 'UITransform', 'UIOpacity', 'Label', 'Graphics', 'Mask', 'RichText', 'RenderRoot2D', 'Camera', 'Canvas', 'UIRenderer'] as const;
 
 export function directUIComponentName (ctor: Function): string | undefined {
     if (!jsb.Node._createUIComponent) return undefined;
@@ -46,6 +60,7 @@ export function directUIComponentName (ctor: Function): string | undefined {
     if (ctor === n2d.Canvas) return 'Canvas';
     if (ctor === n2d.RenderRoot2D) return 'RenderRoot2D';
     if (ctor === n2d.UITransform) return 'UITransform';
+    if (ctor === n2d.UIRenderer && typeof jsb.Director?._installNativeUIQueue === 'function') return 'UIRenderer';
     if (ctor === n2d.Label) return 'Label';
     if (ctor === n2d.Mask) return 'Mask';
     if (ctor === n2d.RichText) return 'RichText';
@@ -56,6 +71,12 @@ export function directUIComponentName (ctor: Function): string | undefined {
 
 export function assertScriptComponentBase (ctor: Function): void {
     if (!jsb.Node._createScriptComponent || typeof ctor !== 'function' || typeof n2d === 'undefined') return;
+    if (excludedDeclarations.has(ctor)) return;
+    // A native binding may inherit another native binding's static guard.
+    // Only these exact constructors may publish their declared native parent.
+    for (const name of directTypes) {
+        if (ctor === (name === 'Camera' ? jsb.CameraComponent : n2d[name])) return;
+    }
     for (const name of directTypes) {
         if (name !== 'Sprite' && !jsb.Node._createUIComponent) continue;
         const binding = name === 'Camera' ? jsb.CameraComponent : n2d[name];

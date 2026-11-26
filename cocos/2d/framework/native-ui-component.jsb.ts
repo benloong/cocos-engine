@@ -5,6 +5,7 @@
 import { ccclass } from '../../core/data/decorators/ccclass';
 import { CACHE_KEY } from '../../core/data/decorators/utils';
 import { Component, installBoundState, assertScriptComponentBase } from '../../scene-graph/component.jsb';
+import { nativeBindingDescriptors } from './native-component-backend.jsb';
 
 declare const jsb: any;
 declare const n2d: any;
@@ -23,12 +24,7 @@ export function registerUIComponent<T extends typeof Component> (
     const binding = options?.binding || n2d[name];
     const proto = binding.prototype;
     const parent = options?.parent || Object.getPrototypeOf(shell);
-    const backend = Object.create(null);
-    for (let base = proto; base && base !== Object.prototype; base = Object.getPrototypeOf(base)) {
-        for (const name of Object.getOwnPropertyNames(base)) {
-            if (!(name in backend)) backend[name] = Object.getOwnPropertyDescriptor(base, name);
-        }
-    }
+    const backend = nativeBindingDescriptors(binding);
     delete backend.constructor;
     delete backend._ctor;
     Object.setPrototypeOf(binding, parent);

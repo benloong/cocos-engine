@@ -23,6 +23,16 @@ declare const jsb: any;
 
 if (typeof jsb.Director?._installFrameStages === 'function') {
     const native = jsb.Director.getInstance();
+    if (typeof jsb.Director._installNativeUIQueue === 'function') {
+        const dispatch = (operation: number, renderer: unknown): void => {
+            if (!jsb.Director._uiRendererQueue(operation, renderer)) throw new TypeError('Native UI queues require a native UIRenderer');
+        };
+        uiRendererManager.addRenderer = (renderer): void => dispatch(0, renderer);
+        uiRendererManager.removeRenderer = (renderer): void => dispatch(1, renderer);
+        uiRendererManager.markDirtyRenderer = (renderer): void => dispatch(2, renderer);
+        uiRendererManager.updateAllDirtyRenderers = (): void => { jsb.Director._uiRendererQueue(3); };
+        jsb.Director._installNativeUIQueue();
+    }
     const registeredSystems = (director as any)._systems.slice();
     jsb.Director._installSystems((system, method, dt: number, failed: boolean): boolean => invoke(() => {
         if (failed) throw method;

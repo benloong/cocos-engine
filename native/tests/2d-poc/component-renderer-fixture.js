@@ -157,6 +157,79 @@ async function verifyRendererComponents(cc, canvas, target, native, nextFrame, c
     chars[1].node.destroy();
     await ink();
     if (typeof verifyCompositeComponents === 'function') await verifyCompositeComponents(cc, holder, makeUI, ink, native, check);
+    const nativeBase = typeof jsb.Director?._installNativeUIQueue === 'function';
+    check((cc.UIRenderer === n2d.UIRenderer) === nativeBase, 'UIRenderer public binding capability');
+    check(cc.js.getClassByName('cc.UIRenderer') === cc.UIRenderer && cc.js._getClassById('cc.UIRenderer') === cc.UIRenderer,
+        'UIRenderer class name/serialization ID registry');
+    const baseNode = new cc.Node('Public UIRenderer base'); baseNode.layer = canvas.layer;
+    holder.addChild(baseNode);
+    const base = baseNode.addComponent(cc.UIRenderer);
+    check(baseNode.getComponent(cc.UIRenderer) === base && base instanceof cc.Component && baseNode.getComponent(cc.UITransform), 'UIRenderer identity/dependency');
+    check(cc.UIRenderer.__props__.includes('_materials') && cc.UIRenderer.__props__.includes('_color'), 'UIRenderer serialization metadata');
+    check(!cc.UIRenderer.__values__.includes('_materials') && cc.UIRenderer.__values__.includes('_customMaterial')
+        && cc.UIRenderer.__values__.includes('_color'), 'UIRenderer serialized material/color fields: ' + cc.UIRenderer.__values__);
+    const color = base.color;
+    if (nativeBase) {
+        check(Object.getPrototypeOf(cc.UIRenderer.prototype) === cc.Component.prototype, 'native UIRenderer parent is not Component');
+        class Derived extends cc.UIRenderer {}
+        for (const [index, attempt] of [() => new Derived(), () => baseNode.addComponent(Derived),
+            () => cc.js.setClassName('DerivedUIRenderer', Derived), () => cc._decorator.ccclass('DerivedUIRenderer')(Derived)].entries()) {
+            let rejected = false;
+            try { attempt(); } catch (error) { rejected = error instanceof TypeError && error.message.includes('cc.UIRenderer'); }
+            check(rejected, 'UIRenderer accepted script inheritance attempt ' + index);
+        }
+        for (const name of ['UIStaticBatch', 'UIMeshRenderer', 'SpriteRenderer', 'ModelRenderer']) {
+            if (typeof cc[name] !== 'function') continue;
+            let rejected = false;
+            try { new cc[name](); } catch (error) { rejected = error instanceof TypeError; }
+            check(rejected, 'excluded renderer constructed: ' + name);
+        }
+        color.set(11.5, 22.5, 33.5, 44.5);
+        check(base._native.getColorBits() === cc.Color.toUint32(color), 'Color.set clamping did not reach native');
+        cc.Color.fromVec4(new cc.Vec4(1, 0, 0, 0.5), color);
+        check(color.r === 255 && color.g === 0 && color.a === 128 && color.clone().equals(color), 'Color bulk writes/clone');
+        base._native.setColorRGBA(7, 8, 9, 10);
+        check(color.r === 7 && color.a === 10 && cc.Color.toVec4(color).y === 8 / 255, 'native color not visible through Color API');
+        base.color = cc.Color.WHITE;
+        check(base.color === color, 'native Color view identity');
+    }
+    const material = cc.builtinResMgr.get('ui-base-material');
+    base.color = new cc.Color(17, 41, 93, 127);
+    base.customMaterial = material;
+    const decodedNode = cc.deserialize([
+        { __type__: 'cc.Node', _name: 'Decoded UIRenderer', _active: false, _components: [{ __id__: 1 }, { __id__: 2 }] },
+        { __type__: 'cc.UITransform', node: { __id__: 0 } },
+        { __type__: 'cc.UIRenderer', node: { __id__: 0 }, _color: { __type__: 'cc.Color', r: 17, g: 41, b: 93, a: 127 } },
+    ]);
+    const decoded = decodedNode.getComponent(cc.UIRenderer);
+    check(decoded && decoded.color.equals(color), 'UIRenderer color deserialization');
+    decoded.node._destroyImmediate();
+    const restoredNode = cc.instantiate(baseNode);
+    holder.addChild(restoredNode);
+    const restored = restoredNode.getComponent(cc.UIRenderer);
+    check(restored && restored.getSharedMaterial(0) === material && restored.color.equals(color), 'UIRenderer material/color clone');
+    restored.node._destroyImmediate();
+    base.color = cc.Color.WHITE;
+    const shape = new cc.Node('base renderer child'); shape.layer = canvas.layer; baseNode.addChild(shape);
+    const sourceFrame = canvas.getComponentsInChildren(cc.Sprite).find(component => component.spriteFrame)?.spriteFrame;
+    check(sourceFrame, 'missing imported SpriteFrame for base renderer alpha');
+    const childSprite = shape.addComponent(cc.Sprite);
+    childSprite.spriteFrame = sourceFrame; childSprite.sizeMode = cc.Sprite.SizeMode.CUSTOM;
+    shape.getComponent(cc.UITransform).setContentSize(8, 8);
+    check(await ink() === 64, 'base UIRenderer hid child geometry');
+    base.color = new cc.Color(255, 255, 255, 128);
+    await ink();
+    const pixels = target.readPixels();
+    let maxColor = 0;
+    for (let i = 0; i < pixels.length; i += 4) maxColor = Math.max(maxColor, pixels[i], pixels[i + 1], pixels[i + 2]);
+    check(maxColor >= 126 && maxColor <= 129, 'base renderer inherited alpha: ' + maxColor
+        + (typeof readNativeRenderState === 'function' ? ' root=' + readNativeRenderState(baseNode) + ' child=' + readNativeRenderState(shape) : ''));
+    base.enabled = false; await ink(); base.enabled = true; await ink();
+    baseNode._destroyImmediate();
+    color.set(1, 2, 3, 4);
+    check(color.r === 1 && color.a === 4, 'retained Color view not detached at destruction');
+    check(await ink() === 0, 'base renderer teardown');
     holder.destroy();
-    console.log('COMPONENT_RENDERERS ' + JSON.stringify({ rect, stroke, fonts, masked, mixed }));
+    console.log('COMPONENT_RENDERERS ' + JSON.stringify({ rect, stroke, fonts, masked, mixed,
+        base: { identity: true, metadata: true, serialization: true, childAlpha: maxColor, detachedColor: true } }));
 }

@@ -27,23 +27,63 @@
 #include "core/assets/Material.h"
 #include "core/builtin/BuiltinResMgr.h"
 #include "renderer/core/MaterialInstance.h"
+#include "2d/renderer/RenderEntity.h"
+#include "2d/framework/UITransform.h"
 
 namespace cc {
 
-UIRenderer::~UIRenderer() { UIRendererManager::getInstance().removeRenderer(this); }
+UIRenderer::~UIRenderer() {
+    UIRendererManager::getInstance().removeRenderer(this);
+    if (_baseEntity) { _baseEntity->setNode(nullptr); _baseEntity->release(); }
+}
+
+RenderEntity *UIRenderer::getRenderEntity() const {
+    if (!_baseEntity) {
+        _baseEntity = new RenderEntity(RenderEntityType::STATIC);
+        _baseEntity->addRef();
+        _baseEntity->setColor(_color);
+        _baseEntity->setPriority(static_cast<uint32_t>(_priority));
+    }
+    return _baseEntity;
+}
+
+void UIRenderer::onAttach() {
+    if (!_node) return;
+    if (!_node->getComponent<UITransform>()) _node->addComponent<UITransform>();
+    getRenderEntity()->setNode(_node);
+    markRenderDirty();
+}
+
+void UIRenderer::releaseResources() {
+    onDetach();
+    resizeMaterials(0);
+}
+
+void UIRenderer::updateRenderer() {
+    if (_baseEntity) _baseEntity->setEnabled(isEnabledInHierarchy() && _color.a != 0 && getRenderMaterial(0));
+    clearRenderDirty();
+}
 
 void UIRenderer::onEnable() {
+    if (_baseEntity) _baseEntity->setEnabled(true);
     auto &manager = UIRendererManager::getInstance();
     manager.addRenderer(this);
     if (_pendingFlags) manager.markDirtyRenderer(this);
 }
 
-void UIRenderer::onDisable() { UIRendererManager::getInstance().removeRenderer(this); }
-void UIRenderer::onDetach() { UIRendererManager::getInstance().removeRenderer(this); }
+void UIRenderer::onDisable() {
+    if (_baseEntity) _baseEntity->setEnabled(false);
+    UIRendererManager::getInstance().removeRenderer(this);
+}
+void UIRenderer::onDetach() {
+    if (_baseEntity) _baseEntity->setNode(nullptr);
+    UIRendererManager::getInstance().removeRenderer(this);
+}
 
 
 void UIRenderer::setColor(const Color &color) {
     _color = color;
+    if (_baseEntity) { _baseEntity->setColor(color); markRenderDirty(COLOR); }
 }
 
 void UIRenderer::setColorRGBA(float red, float green, float blue, float alpha) {
@@ -97,6 +137,7 @@ void UIRenderer::resizeMaterials(uint32_t size) {
 
 void UIRenderer::setPriority(int32_t priority) {
     _priority = priority;
+    if (_baseEntity) _baseEntity->setPriority(static_cast<uint32_t>(priority));
 }
 
 Material *UIRenderer::getMaterialInstanceSlot(uint32_t index) const {

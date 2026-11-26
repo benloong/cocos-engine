@@ -15,6 +15,8 @@
 #include "core/component/NodeActivator.h"
 #include "2d/framework/UITransform.h"
 #include "2d/framework/RenderRoot2D.h"
+#include "2d/framework/UIRenderer.h"
+#include "2d/renderer/RenderEntity.h"
 
 int cocos_main(int, const char **) { return 0; }
 
@@ -59,6 +61,29 @@ void on(cc::RuntimeEventTarget &events, const char *name, uint64_t id, std::func
 }
 }
 int main() {
+    {
+        auto *host = new cc::Node("native UIRenderer base"); host->addRef(); host->setActiveInHierarchy(true);
+        auto *renderer = cc::Component::create<cc::UIRenderer>();
+        cc::NodeActivator activator({[](cc::Component *, bool) { return true; }, [](cc::Node *, bool) { return true; }});
+        cc::NodeActivator::setRuntime(&activator);
+        require(host->attachComponent(renderer) && activator.activateComponent(renderer), "activate native UIRenderer base");
+        auto *entity = renderer->getRenderEntity(); entity->addRef();
+        require(host->getComponent<cc::UITransform>() && entity->getNode() == host && host->getUserData() == entity,
+            "UIRenderer owns required transform and render entity in native");
+        renderer->setColorRGBA(11, 22, 33, 44);
+        require(renderer->getColorBits() == 0x2c21160bU, "native base color channels");
+        renderer->setPriority(-7);
+        require(entity->getPriority() == static_cast<uint32_t>(-7), "native base render priority");
+        cc::UIRendererManager::getInstance().updateAllDirtyRenderers();
+        renderer->setEnabled(false);
+        require(!entity->isEnabled(), "native base disable");
+        renderer->setEnabled(true);
+        require(entity->isEnabled(), "native base re-enable");
+        renderer->destroyImmediate(); renderer->release();
+        require(entity->getNode() == nullptr && !entity->isEnabled(), "retained base entity detached before destruction");
+        entity->release(); host->release();
+        cc::NodeActivator::setRuntime(nullptr);
+    }
     {
         cc::RuntimeEventTarget events;
         cc::UITransform::installSiblingOrder(events, [](cc::Node *parent) { return sortBridge(parent); },

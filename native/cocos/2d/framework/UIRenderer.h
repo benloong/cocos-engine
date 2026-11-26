@@ -53,7 +53,8 @@ public:
     UIRenderer() = default;
     ~UIRenderer() override;
 
-    uint8_t getLifecycleHooks() const override { return ENABLE | DISABLE; }
+    uint8_t getLifecycleHooks() const override { return LOAD | ENABLE | DISABLE; }
+    void onAttach() override;
     void onEnable() override;
     void onDisable() override;
     void onDetach() override;
@@ -62,6 +63,8 @@ public:
 
     void setColor(const Color &color);
     void setColorRGBA(float red, float green, float blue, float alpha);
+    uint32_t getColorBits() const { return static_cast<uint32_t>(_color.r) | (static_cast<uint32_t>(_color.g) << 8U)
+        | (static_cast<uint32_t>(_color.b) << 16U) | (static_cast<uint32_t>(_color.a) << 24U); }
 
     void setMaterial(Material *material);
     Material *getMaterial() const { return _material.get(); }
@@ -80,14 +83,21 @@ public:
     uint32_t getMaterialInstanceCount() const { return static_cast<uint32_t>(_extraMaterialInstances.size()); }
 
     void setPriority(int32_t priority);
+    int32_t getPriority() const { return _priority; }
 
     void setSrcBlendFactor(uint32_t factor) { _srcBlendFactor = factor; }
     void setDstBlendFactor(uint32_t factor) { _dstBlendFactor = factor; }
+    uint32_t getSrcBlendFactor() const { return _srcBlendFactor; }
+    uint32_t getDstBlendFactor() const { return _dstBlendFactor; }
+    void markForUpdateRenderData(bool enabled = true) { if (enabled) markRenderDirty(); }
+    void updateRendererForScript() { updateRenderer(); }
 
-    virtual RenderEntity *getRenderEntity() const { return nullptr; }
+    virtual RenderEntity *getRenderEntity() const;
 
 protected:
-    virtual void updateRenderer() {}
+    void invokeOnLoad() override { onAttach(); }
+    void releaseResources() override;
+    virtual void updateRenderer();
     enum DirtyFlag : uint32_t { GEOMETRY = 1, COLOR = 2 };
     void markRenderDirty(uint32_t flags = GEOMETRY) {
         _pendingFlags |= flags;
@@ -99,7 +109,7 @@ protected:
     void clearRenderDirty() {
         _pendingFlags = UIRendererManager::getInstance()._currentRenderer == this ? _deferredFlags : 0;
     }
-    virtual void onMaterialChanged() {}
+    virtual void onMaterialChanged() { markRenderDirty(); }
     virtual Material *getBuiltinMaterial() const;
     Color _color{255, 255, 255, 255};
     IntrusivePtr<Material> _material;
@@ -112,6 +122,7 @@ protected:
     uint32_t _dstBlendFactor{4}; // gfx::BlendFactor::ONE_MINUS_SRC_ALPHA
 
 private:
+    mutable RenderEntity *_baseEntity{nullptr}; // Allocated only by the base implementation.
     friend class UIRendererManager;
     int32_t _internalId{-1};
     int64_t _dirtyVersion{-1};

@@ -33,6 +33,7 @@
 #if defined(CC_NATIVE_COMPONENT_API)
 extern se::Class *__jsb_cc_Sprite_class;
 extern se::Class *__jsb_cc_UITransform_class;
+extern se::Class *__jsb_cc_UIRenderer_class;
 extern se::Class *__jsb_cc_UIOpacity_class;
 extern se::Class *__jsb_cc_Label_class;
 extern se::Class *__jsb_cc_Graphics_class;
@@ -132,7 +133,11 @@ SE_HOT void jsbConstructorWrapper(const v8::FunctionCallbackInfo<v8::Value> &v8a
 #if defined(CC_NATIVE_COMPONENT_API)
     const bool directComponent = cls == __jsb_cc_Sprite_class || cls == __jsb_cc_UITransform_class || cls == __jsb_cc_UIOpacity_class ||
                                  cls == __jsb_cc_Label_class || cls == __jsb_cc_Graphics_class || cls == __jsb_cc_Mask_class || cls == __jsb_cc_RichText_class ||
-                                 cls == __jsb_cc_RenderRoot2D_class || cls == __jsb_cc_CameraComponent_class || cls == __jsb_cc_Canvas_class;
+                                 cls == __jsb_cc_RenderRoot2D_class || cls == __jsb_cc_CameraComponent_class || cls == __jsb_cc_Canvas_class
+    #if defined(CC_NATIVE_DIRECTOR)
+                                 || cls == __jsb_cc_UIRenderer_class
+    #endif
+                                 ;
     if ((cls == __jsb_cc_UITransform_class || cls == __jsb_cc_UIOpacity_class) && v8args.Length() != 0) {
         isolate->ThrowException(v8::Exception::TypeError(v8::String::NewFromUtf8Literal(isolate, "Use node.addComponent to mount a UI component")));
         return;

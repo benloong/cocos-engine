@@ -36,6 +36,7 @@ import type { Sprite as TSSprite } from './sprite';
 import { Vec2 } from '../../core/math/vec2';
 import { SpriteFrame } from '../assets/sprite-frame';
 import { UIRenderer } from '../framework/ui-renderer';
+import { nativeBindingDescriptors } from '../framework/native-component-backend.jsb';
 import { bindNativeMaterialSlots, patchNativeMaterialAPIs, releaseNativeMaterialSlots, syncNativeMaterialSlots } from '../framework/native-ui-materials';
 
 declare const n2d: any;
@@ -351,14 +352,13 @@ function installBoundSprite (): typeof TSSprite {
     const proto = binding.prototype;
     const calls = Object.create(null);
     const nativeMethods = Object.create(null);
-    for (let base = proto; base && base !== Object.prototype; base = Object.getPrototypeOf(base)) {
-        for (const name of Object.getOwnPropertyNames(base)) {
-            const desc = Object.getOwnPropertyDescriptor(base, name)!;
-            if (name !== 'constructor' && typeof desc.value === 'function' && !(name in calls)) {
-                const method = desc.value;
-                calls[name] = method;
-                nativeMethods[name] = function (...args) { return method.apply(this.receiver, args); };
-            }
+    const backend = nativeBindingDescriptors(binding);
+    for (const name of Object.keys(backend)) {
+        const desc = backend[name];
+        if (name !== 'constructor' && typeof desc.value === 'function' && !(name in calls)) {
+            const method = desc.value;
+            calls[name] = method;
+            nativeMethods[name] = function (...args) { return method.apply(this.receiver, args); };
         }
     }
 

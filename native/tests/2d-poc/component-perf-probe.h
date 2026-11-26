@@ -9,6 +9,7 @@
 #include "core/Director.h"
 #include "core/Scheduler.h"
 #include "2d/framework/UITransform.h"
+#include "2d/renderer/RenderEntity.h"
 #include <windows.h>
 #include <psapi.h>
 #include <cstdint>
@@ -162,6 +163,15 @@ static bool setNativeUIOrder(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(setNativeUIOrder)
+static bool readNativeRenderState(se::State &s) {
+    cc::Node *node = nullptr;
+    if (s.args().size() != 1 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node) return false;
+    auto *entity = dynamic_cast<cc::RenderEntity *>(node->getUserData());
+    s.rval().setString(std::to_string(node->_getFinalOpacity()) + ":" + (entity ?
+        std::to_string(entity->getColorAlpha()) + ":" + std::to_string(entity->getOpacity()) + ":" + std::to_string(entity->isEnabled()) : "none"));
+    return true;
+}
+SE_BIND_FUNC(readNativeRenderState)
 static bool registerProbe(se::Object *global) {
     return global->defineFunction("beginComponentPerf", _SE(beginWindow))
         && global->defineFunction("endComponentPerf", _SE(endWindow))
@@ -172,7 +182,8 @@ static bool registerProbe(se::Object *global) {
         && global->defineFunction("isNativeSchedulerSystem", _SE(isNativeSchedulerSystem))
         && global->defineFunction("probeNativeProperty", _SE(probeNativeProperty))
         && global->defineFunction("readNativeChildOrder", _SE(readNativeChildOrder))
-        && global->defineFunction("setNativeUIOrder", _SE(setNativeUIOrder));
+        && global->defineFunction("setNativeUIOrder", _SE(setNativeUIOrder))
+        && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState));
 }
 } // namespace component_perf
 static void installComponentPerfProbe() {

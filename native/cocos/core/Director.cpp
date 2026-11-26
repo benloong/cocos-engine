@@ -171,6 +171,7 @@ void Director::shutdown() {
     _systems.clear();
     setScheduler(nullptr);
     _nativeSystems = false;
+    _nativeUIQueue = false;
     _stageCallback = nullptr;
     _purgeCallback = nullptr;
     _components = nullptr;
@@ -191,6 +192,7 @@ void Director::shutdown() {
 }
 
 bool Director::stage(Stage event, double dt) {
+    if (_nativeUIQueue && event == Stage::PREPARE_RENDER) return true;
     if (_nativeSystems) {
         if (event == Stage::SYSTEMS_UPDATE) return _systems.run(core::System::Phase::UPDATE, dt);
         if (event == Stage::SYSTEMS_POST_UPDATE) return _systems.run(core::System::Phase::POST_UPDATE, dt);

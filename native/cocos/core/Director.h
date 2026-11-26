@@ -65,6 +65,7 @@ public:
     core::Scheduler *getScheduler() const { return _scheduler; }
     void setScheduler(core::Scheduler *scheduler);
     void enableNativeSystems() { _nativeSystems = true; }
+    void enableNativeUIQueue() { _nativeUIQueue = true; }
     bool isEngineDriven() const { return _engineDriven; }
     void setEngineDriven(bool driven);
     bool adoptFrameDriver(uint64_t handle);
@@ -93,6 +94,7 @@ private:
     SystemScheduler _systems;
     core::Scheduler *_scheduler{nullptr};
     bool _nativeSystems{false};
+    bool _nativeUIQueue{false};
     SceneOwnership _sceneOwnership{};
     struct PersistentNode {
         Node *node;

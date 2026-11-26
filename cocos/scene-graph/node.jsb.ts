@@ -27,6 +27,7 @@ import { Component, nativeComponentAPI, nativeDestruction, clearRestoredNode, as
 import { directUIComponentName, registerNativeDeclaration } from '../core/utils/component-class.jsb';
 import { bindCamera } from '../misc/camera-component.jsb';
 import { bindCanvas } from '../2d/framework/canvas.jsb';
+import { bindUIRenderer, excludedNativeRendererDeclaration } from '../2d/framework/ui-renderer.jsb';
 import { NodeEventType } from './node-event';
 import { installNodeTransformViews } from './node-local-transform.jsb';
 import { CCObject, CCObjectFlags } from '../core/data/object';
@@ -129,6 +130,12 @@ if (jsb.Node._createUIComponent) {
     jsb.CameraComponent = n2d.CameraComponent;
     registerNativeDeclaration('cc.Camera', bindCamera);
     registerNativeDeclaration('cc.Canvas', bindCanvas);
+    if (typeof jsb.Director?._installNativeUIQueue === 'function') {
+        registerNativeDeclaration('cc.UIRenderer', bindUIRenderer);
+        for (const name of ['cc.UIStaticBatch', 'cc.UIMeshRenderer', 'cc.SpriteRenderer', 'cc.ModelRenderer']) {
+            registerNativeDeclaration(name, excludedNativeRendererDeclaration(name));
+        }
+    }
 }
 
 const Destroying = CCObjectFlags.Destroying;
@@ -496,7 +503,8 @@ function mountComponent (node, component: Component): void {
     assertScriptComponentBase(component.constructor);
     let hooks = 0;
     const type = component.constructor;
-    if (type === n2d.Sprite || type === n2d.Label || type === n2d.Graphics || type === n2d.RichText || type === jsb.CameraComponent) {
+    if (type === n2d.Sprite || type === n2d.Label || type === n2d.Graphics || type === n2d.RichText || type === jsb.CameraComponent
+        || (type === n2d.UIRenderer && directUIComponentName(type))) {
         type.prototype._restoreNativeProperties.call(component);
     } else if (!directUIComponentName(component.constructor)) {
         for (let i = 0; i < lifecycleHooks.length; ++i) {
