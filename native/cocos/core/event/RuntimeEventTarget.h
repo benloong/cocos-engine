@@ -4,9 +4,11 @@
 #pragma once
 
 #include <cstdint>
+#include <array>
 #include <map>
 #include <string>
 #include <vector>
+#include <variant>
 #include "base/RefCounted.h"
 
 namespace cc {
@@ -17,9 +19,11 @@ struct NodeEvent;
 class RuntimeEventTarget final {
 public:
     struct Event {
+        using Argument = std::variant<std::monostate, std::nullptr_t, bool, double, CCObject *, std::string>;
         CCObject *object{nullptr};
         const void *scriptArguments{nullptr};
         NodeEvent *nodeEvent{nullptr};
+        std::array<Argument, 5> arguments;
     };
     class Listener : public RefCounted {
     public:

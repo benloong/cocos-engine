@@ -154,7 +154,18 @@ public:
             if (!publishEvent(event, script)) return false;
             args[0] = script.event;
             if (event.capturingTargets) args[1] = script.captures;
-        } else if (payload.object && !nativevalue_to_se(payload.object, args[0])) return false;
+        } else {
+            for (size_t i = 0; i < args.size(); ++i) {
+                bool converted = true;
+                std::visit([&](const auto &value) {
+                    using T = std::decay_t<decltype(value)>;
+                    if constexpr (std::is_same_v<T, std::nullptr_t>) args[i].setNull();
+                    else if constexpr (!std::is_same_v<T, std::monostate>) converted = nativevalue_to_se(value, args[i]);
+                }, payload.arguments[i]);
+                if (!converted) return false;
+            }
+            if (payload.object && !nativevalue_to_se(payload.object, args[0])) return false;
+        }
         se::Value result;
         const bool ok = callbackValue.toObject()->call(args, nullptr, &result) && result.isBoolean() && result.toBoolean();
         const bool stateOk = !payload.nodeEvent || readPropagation(*payload.nodeEvent, static_cast<ScriptDispatch *>(payload.nodeEvent->scriptData)->event);

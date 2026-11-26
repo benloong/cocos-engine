@@ -32,6 +32,10 @@ Native 组件的逐类 JSB 薄壳直接适配绑定类型，提供脚本访问�
 
 ## 当前每帧仍进入 JS 的位置
 
+**2026-11-26 Node 变换通知交付。** 开启原生 Director 时，C++ 写入按需分配的双精度脚本缓存，JSB 以 Float64Array 适配既有 Vec3/Quat，保持 JS setter 的精度、原生变换失效和回调可见顺序。缓存与 C++ 权威变换分离，以显式引用计数管理 Node 和脚本缓冲区的生命周期；脚本保留变换视图不会保活 Node 包装对象，也不会在 Node 释放后悬空。C++ 不实现序列化，JSB 薄壳接收恢复和克隆时的缓存赋值。
+
+同一组 position、rotation、scale、RTS 原生变换在无监听器时，V8 进入次数从 OFF 的 4 次降为 ON 的 0 次；四个 transform-changed 回调从 8 次降为 4 次；移除监听器后从 4 次降为 0 次；once 从 8 次降为 1 次。原生更新不再调用 `_onLocalPositionUpdated` 等脚本转发器，transform-changed 由 C++ 监听表按需交付。普通 Release ON → OFF → ON、相机/Canvas、字体、遮罩、GC、VM 重启、原生无 VM 单测、HTML5 构建及 7 套/40 项 Jest 回归通过。节点层级与其他属性通知仍待迁移，整帧仍为 7 次，不据此签收整帧。[变换验收与复现命令](acceptance/native-2d-20261126/native-node-transforms.json)
+
 **2026-11-26 阶段 3 首批后的复测。** 新驱动的 60 个连续空场景稳态帧均进入 V8 7 次，随后帧间为 0 次；同一 JS 包在旧驱动下仍为每帧 1 次。新驱动的 7 次为五个过渡阶段（输入、系统 update、系统 postUpdate、TS UI 脏队列、容器维护）及两个 AFTER_UPDATE 监听器（UITransform 排序、Widget 管理器）。旧驱动把这些内部工作嵌套在一次 gameTick 中。此数据是剩余调用清单，不能据此声明性能改善或整帧签收；零进入门禁仍未通过。采样没有安装逐帧 JS 观察器，另外验证了一次监听器与 Promise 校准、后续 10 帧，以及场景准备失败、启动前回调异常、嵌套启动和 end 帧边界。[完整逐帧记录](acceptance/native-2d-20261126/native-frame-stage3-inventory.json)
 
 **2026-11-25 Windows x64/V8 基线已实测。** 在没有组件、没有定时任务目标的空场景中，Debug 和 Release 的 60 个连续稳态帧均由 `EventDispatcher → gameTick` 进入 V8 一次。加入一次性 Director 监听器和 Promise 后，校准帧仍只有一次进入，监听器和 Promise 各执行一次。详见[采样口径、复现命令与逐帧数据](native-frame-baseline.md)。

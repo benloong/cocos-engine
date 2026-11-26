@@ -24,6 +24,7 @@
 
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeEventProcessor.h"
+#include "core/scene-graph/NodeScriptTransformState.h"
 #include "2d/framework/UIComponentType.h"
 #include "2d/framework/Canvas.h"
 #include "2d/framework/RenderRoot2D.h"
@@ -95,6 +96,7 @@ Node::~Node() {
     }
     delete _runtimeEventProcessor;
     _runtimeEventProcessor = nullptr;
+    if (_scriptTransformState) _scriptTransformState->release();
     if (!_children.empty()) {
         // Reset children's _parent to nullptr to avoid dangerous pointer
         for (const auto &child : _children) {
@@ -109,6 +111,28 @@ Node::~Node() {
 NodeEventProcessor *Node::getRuntimeEventProcessor(bool create) {
     if (!_runtimeEventProcessor && create) _runtimeEventProcessor = new NodeEventProcessor(this);
     return _runtimeEventProcessor;
+}
+
+NodeScriptTransformState *Node::getScriptTransformState() {
+    if (!_scriptTransformState) {
+        _scriptTransformState = new NodeScriptTransformState();
+        syncScriptTransformState(TransformBit::TRS);
+    }
+    return _scriptTransformState;
+}
+
+void Node::syncScriptTransformState(TransformBit bits) {
+    if (!_scriptTransformState) return;
+    auto *values = _scriptTransformState->values;
+    if ((bits & TransformBit::POSITION) != TransformBit::NONE) {
+        values[0] = _localPosition.x; values[1] = _localPosition.y; values[2] = _localPosition.z;
+    }
+    if ((bits & TransformBit::ROTATION) != TransformBit::NONE) {
+        values[3] = _localRotation.x; values[4] = _localRotation.y; values[5] = _localRotation.z; values[6] = _localRotation.w;
+    }
+    if ((bits & TransformBit::SCALE) != TransformBit::NONE) {
+        values[7] = _localScale.x; values[8] = _localScale.y; values[9] = _localScale.z;
+    }
 }
 
 se::Object *Node::_getSharedArrayBufferObject() {

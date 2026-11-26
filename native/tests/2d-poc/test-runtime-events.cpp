@@ -8,6 +8,7 @@
 #include "core/event/RuntimeEventTarget.h"
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeEventProcessor.h"
+#include "core/scene-graph/NodeScriptTransformState.h"
 
 int cocos_main(int, const char **) { return 0; }
 
@@ -34,6 +35,20 @@ void on(cc::RuntimeEventTarget &events, const char *name, uint64_t id, std::func
 }
 }
 int main() {
+    auto *transformed = new cc::Node("unwrapped native transform");
+    transformed->addRef();
+    transformed->setPosition(1, 2, 3);
+    auto *mirror = transformed->getScriptTransformState();
+    require(mirror->values[0] == 1 && mirror->values[6] == 1 && mirror->values[7] == 1, "initialize transform mirror without VM");
+    mirror->addRef(); // Simulate a retained script buffer.
+    transformed->setPosition(4, 5, 6);
+    require(mirror->values[0] == 4 && mirror->values[2] == 6, "native position mirror update");
+    mirror->values[0] = 12.3456789012345;
+    transformed->setPositionInternal(12.3456789012345F, 5, 6, true);
+    require(mirror->values[0] == 12.3456789012345 && transformed->getPosition().x == 12.3456789012345F, "JS precision and authoritative transform separation");
+    transformed->release();
+    require(mirror->values[0] == 12.3456789012345, "transform buffer survives Node destruction");
+    mirror->release();
     cc::RuntimeEventTarget events;
     std::string trace;
     on(events, "change", 1, [&] {
@@ -124,6 +139,15 @@ int main() {
     removing.type = "remove";
     require(ephemeral->getRuntimeEventProcessor()->dispatch(removing), "dispatch releases its sole retained target");
     require(Listener::alive == 0, "dispatch target reference leaked");
+    auto *emitting = new cc::Node("emit target");
+    singleOwner->addChild(emitting);
+    on(emitting->getRuntimeEventProcessor()->listeners(false), "emit-remove", 13, [emitting] {
+        emitting->removeFromParent();
+        require(emitting->getName() == "emit target", "native emit target lost during callback");
+        return true;
+    });
+    require(emitting->getRuntimeEventProcessor()->emit("emit-remove"), "native emit retains its owner");
+    require(Listener::alive == 0, "native emit target reference leaked");
     singleOwner->release();
     std::puts("NATIVE_RUNTIME_EVENTS_OK");
 }

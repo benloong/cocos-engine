@@ -42,6 +42,10 @@
 #include "core/Root.h"
 #include "core/Director.h"
 #include "core/scene-graph/Node.h"
+#if defined(CC_NATIVE_DIRECTOR)
+    #include "core/scene-graph/NodeEventProcessor.h"
+    #include "core/scene-graph/NodeScriptTransformState.h"
+#endif
 #include "scene/Model.h"
 #if defined(CC_NATIVE_DIRECTOR) && defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     #include "bindings/jswrapper/v8/FrameTrace.h"
@@ -178,12 +182,20 @@ static void registerOnTransformChanged(cc::Node *node) {
     if (!node->registerScriptListener(TRANSFORM_CHANGED)) return;
     node->on<cc::Node::TransformChanged>(
         +[](cc::Node *emitter, cc::TransformBit transformBit) {
+            #if defined(CC_NATIVE_DIRECTOR)
+            if (auto *processor = emitter->getRuntimeEventProcessor(false)) {
+                cc::RuntimeEventTarget::Event payload;
+                payload.arguments[0] = static_cast<double>(static_cast<uint32_t>(transformBit));
+                processor->emit("transform-changed", payload);
+            }
+            #else
             DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
 
             se::AutoHandleScope hs;
             se::Value arg0;
             nativevalue_to_se(transformBit, arg0);
             se::ScriptEngine::getInstance()->callFunction(jsObject, "_onTransformChanged", 1, &arg0);
+            #endif
         });
 }
 
@@ -283,6 +295,7 @@ static void registerOnBatchCreated(cc::Node *node) {
         });
 }
 
+#if !defined(CC_NATIVE_DIRECTOR)
 static void notifyScriptLocalRTS(se::Object *wrapper, const cc::Vec3 &position, const cc::Quaternion &rotation, const cc::Vec3 &scale) {
     se::AutoHandleScope scope;
     ccstd::array<se::Value, 10> args{
@@ -337,6 +350,8 @@ static void registerLocalPositionRotationScaleUpdated(cc::Node *node) {
             notifyScriptLocalRTS(jsObject, {px, py, pz}, {rx, ry, rz, rw}, {sx, sy, sz});
         });
 }
+
+#endif
 
 static void registerOnLightProbeBakingChanged(cc::Node *node) {
     if (!node->registerScriptListener(LIGHT_PROBE_BAKING_CHANGED)) return;
@@ -400,7 +415,9 @@ static bool js_scene_Node_registerListeners(cc::Node *cobj) // NOLINT(readabilit
         });
 #endif
 
+#if !defined(CC_NATIVE_DIRECTOR)
     registerLocalPositionRotationScaleUpdated(cobj);
+#endif
 
     return true;
 }
@@ -412,11 +429,29 @@ static bool js_cc_Node_initAndReturnSharedBuffer(se::State &s) // NOLINT(readabi
 
     auto *result = cobj->_getSharedArrayBufferObject();
     js_scene_Node_registerListeners(cobj);
+#if !defined(CC_NATIVE_DIRECTOR)
     notifyScriptLocalRTS(s.thisObject(), cobj->getPosition(), cobj->getRotation(), cobj->getScale());
+#endif
     s.rval().setObject(result);
     return true;
 }
 SE_BIND_FUNC(js_cc_Node_initAndReturnSharedBuffer) // NOLINT(readability-identifier-naming)
+
+#if defined(CC_NATIVE_DIRECTOR)
+static bool getNodeLocalTransformBuffer(se::State &s) {
+    auto *node = SE_THIS_OBJECT<cc::Node>(s);
+    SE_PRECONDITION2(node, false, "Invalid Native Object");
+    auto *state = node->getScriptTransformState();
+    state->addRef();
+    auto *buffer = se::Object::createExternalArrayBufferObject(state->values, sizeof(state->values),
+        [](void *, size_t, void *data) { static_cast<cc::NodeScriptTransformState *>(data)->release(); }, state);
+    SE_PRECONDITION2(buffer, false, "Cannot create transform buffer");
+    s.rval().setObject(buffer);
+    buffer->decRef();
+    return true;
+}
+SE_BIND_FUNC(getNodeLocalTransformBuffer)
+#endif
 
 static bool js_scene_Node_registerOnTransformChanged(se::State &s) // NOLINT(readability-identifier-naming)
 {
@@ -1557,6 +1592,9 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
 
     // Node TS wrapper will invoke this function to let native object listen some events.
     __jsb_cc_Node_proto->defineFunction("_initAndReturnSharedBuffer", _SE(js_cc_Node_initAndReturnSharedBuffer));
+#if defined(CC_NATIVE_DIRECTOR)
+    __jsb_cc_Node_proto->defineFunction("_getLocalTransformBuffer", _SE(getNodeLocalTransformBuffer));
+#endif
 
     __jsb_cc_Node_proto->defineFunction("_registerOnTransformChanged", _SE(js_scene_Node_registerOnTransformChanged));
     __jsb_cc_Node_proto->defineFunction("_registerOnParentChanged", _SE(js_scene_Node_registerOnParentChanged));

@@ -78,10 +78,24 @@ static bool dispatchNativeNodeEvent(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(dispatchNativeNodeEvent)
+static bool mutateNativeNodeTransform(se::State &s) {
+    cc::Node *node = nullptr;
+    if (s.args().size() != 1 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node) return false;
+    node->setPosition(2.F, 3.F, 4.F);
+    node->setRotationFromEuler(0.F, 0.F, 90.F);
+    node->setScale(2.F, 3.F, 4.F);
+    cc::Quaternion rotation(0.F, 0.F, 0.F, 1.F);
+    cc::Vec3 position(7.F, 8.F, 9.F);
+    cc::Vec3 scale(4.F, 5.F, 6.F);
+    node->setRTS(&rotation, &position, &scale);
+    return true;
+}
+SE_BIND_FUNC(mutateNativeNodeTransform)
 static bool registerProbe(se::Object *global) {
     return global->defineFunction("beginComponentPerf", _SE(beginWindow))
         && global->defineFunction("endComponentPerf", _SE(endWindow))
-        && global->defineFunction("dispatchNativeNodeEvent", _SE(dispatchNativeNodeEvent));
+        && global->defineFunction("dispatchNativeNodeEvent", _SE(dispatchNativeNodeEvent))
+        && global->defineFunction("mutateNativeNodeTransform", _SE(mutateNativeNodeTransform));
 }
 } // namespace component_perf
 static void installComponentPerfProbe() {

@@ -50,6 +50,7 @@ enum class SkewType : uint8_t {
 class Scene;
 class ScriptComponent;
 class NodeEventProcessor;
+class NodeScriptTransformState;
 /**
  * Event types emitted by Node
  */
@@ -561,6 +562,7 @@ public:
     void _setChildren(ccstd::vector<IntrusivePtr<Node>> &&children); // NOLINT
 
     se::Object *_getSharedArrayBufferObject(); // NOLINT
+    NodeScriptTransformState *getScriptTransformState();
 
     bool registerScriptListener(uint8_t mask) {
         if (_scriptListenerMask & mask) return false;
@@ -613,18 +615,22 @@ private:
     void updateLocalMatrixBySkew(Mat4 *outLocalMatrix) const;
 
     inline void notifyLocalPositionUpdated() {
+        syncScriptTransformState(TransformBit::POSITION);
         emit<LocalPositionUpdated>(_localPosition.x, _localPosition.y, _localPosition.z);
     }
 
     inline void notifyLocalRotationUpdated() {
+        syncScriptTransformState(TransformBit::ROTATION);
         emit<LocalRotationUpdated>(_localRotation.x, _localRotation.y, _localRotation.z, _localRotation.w);
     }
 
     inline void notifyLocalScaleUpdated() {
+        syncScriptTransformState(TransformBit::SCALE);
         emit<LocalScaleUpdated>(_localScale.x, _localScale.y, _localScale.z);
     }
 
     inline void notifyLocalPositionRotationScaleUpdated() {
+        syncScriptTransformState(TransformBit::TRS);
         emit<LocalRTSUpdated>(
             _localPosition.x, _localPosition.y, _localPosition.z,
             _localRotation.x, _localRotation.y, _localRotation.z, _localRotation.w,
@@ -650,6 +656,8 @@ public:
 
 private:
     NodeEventProcessor *_runtimeEventProcessor{nullptr};
+    NodeScriptTransformState *_scriptTransformState{nullptr};
+    void syncScriptTransformState(TransformBit bits);
     Scene *_scene{nullptr};
     IntrusivePtr<UserData> _userData;
     ccstd::vector<Component *> _uiComponents;

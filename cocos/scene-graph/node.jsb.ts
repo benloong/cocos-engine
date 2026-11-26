@@ -28,6 +28,7 @@ import { directUIComponentName, registerNativeDeclaration } from '../core/utils/
 import { bindCamera } from '../misc/camera-component.jsb';
 import { bindCanvas } from '../2d/framework/canvas.jsb';
 import { NodeEventType } from './node-event';
+import { installNodeTransformViews } from './node-local-transform.jsb';
 import { CCObject, CCObjectFlags } from '../core/data/object';
 import { NodeUIProperties } from './node-ui-properties';
 import { MobilityMode, NodeSpace, TransformBit } from './node-enum';
@@ -1826,6 +1827,8 @@ nodeProto._ctor = function (name?: string) {
     this._lrot = new Quat();
     this._lscale = new Vec3(1, 1, 1);
     this._euler = new Vec3();
+
+    if (typeof this._getLocalTransformBuffer === 'function') installNodeTransformViews(this);
 
     const sharedArrayBuffer = this._initAndReturnSharedBuffer();
     // Uint32Array with 3 elements: eventMask, layer, dirtyFlags

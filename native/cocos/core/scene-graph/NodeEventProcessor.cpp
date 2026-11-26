@@ -18,6 +18,8 @@ bool NodeEventProcessor::has(const std::string &event, uint64_t callback, uint64
 }
 
 bool NodeEventProcessor::emit(const std::string &event, const RuntimeEventTarget::Event &payload) {
+    DispatchNodes retained;
+    retained.retain(_owner);
     return _bubbling.emit(event, payload);
 }
 

@@ -160,6 +160,7 @@ using namespace cc;
 %ignore cc::Node::getScriptComponent;
 %ignore cc::Node::getChildren;
 %ignore cc::Node::getRuntimeEventProcessor;
+%ignore cc::Node::getScriptTransformState;
 %ignore cc::Node::_runtimeEventProcessor;
 %ignore cc::Node::rotateForJS;
 %ignore cc::Node::setScale;
