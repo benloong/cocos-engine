@@ -3425,7 +3425,7 @@ if(QNX)
     list(APPEND COCOS_SOURCE_LIST ${ccqnx_SOURCE_LIST})
 endif()
 
-option(CC_NATIVE_COMPONENT_API "Enable the staged native component API on V8 players" OFF)
+include(${CWD}/cmake/native-component-api.cmake)
 if(CC_NATIVE_COMPONENT_API)
     set_property(SOURCE ${CWD}/cocos/bindings/manual/jsb_scene_manual.cpp
                         ${CWD}/cocos/bindings/jswrapper/v8/HelperMacros.cpp

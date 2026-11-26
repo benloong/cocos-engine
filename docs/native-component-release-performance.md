@@ -90,7 +90,27 @@ Windows 原生 JSB 薄壳重新构建后，导出资源仍为 52 个文件，其
 
 本轮 OFF 的耗时也低于前一批测量，跨批次 P95 的全部下降包含运行环境变化。分配量和同轮配对结果可用于评价本次实现，默认启用的性能门禁继续开放。纯内置稳态估算分配从 518 增至 1,086 B/帧，保留该观测供后续重复采样核对。
 
+## 尚未登记定时任务的组件
+
+基线为提交 `605bebd85d` 的通知传参优化。本轮在 JSB 的 Scheduler.schedule、scheduleUpdate 入口登记组件目标，C++ 对尚未登记任务的目标省去 pauseTarget/resumeTarget 通知。对象标记在取消任务后保留，后续登记复用现有通知路径。JSB 对所有 Scheduler 实例登记目标，覆盖 Director 更换 Scheduler 前已经创建的任务。任务列表和暂停状态仍由 JS Scheduler 管理。
+
+用户 onEnable/onDisable、C++ 帧调度和节点通知沿原有次序执行。新旧播放器与薄壳三组组合均匹配 47 条生命周期记录和 11 项帧检查。新增检查覆盖 onEnable/onDisable 内首次登记、取消后再登记、两种 schedule 参数顺序、scheduleUpdate 和替换 Scheduler。OFF 继续运行原有实现。
+
+256 个目标每 8 帧切换一次子树，每次停用和启用各省去一次空的定时器通知，三类场景均减少 64 次/帧进入 V8。纯内置启停窗口从 129.49 降至 65.49 次/帧，纯脚本从 227.49 降至 163.49，混合从 179.49 降至 115.49。稳态分派次数一致。曾登记任务的目标保留原来的暂停、恢复及销毁清理路径。[顺序与回退记录](acceptance/native-2d-20261126/component-timer-interest-order.json)
+
+四对普通 Release 计时及一对独立诊断共采集 4,608 个计时帧和 1,152 个诊断帧。工作负载、脚本回调次数、采样脚本和原生探针与基线一致，52 份导出文件中只有引擎 JS 包发生变化。[本轮数据](acceptance/native-2d-20261126/component-timer-interest.json) · [逐帧样本](acceptance/native-2d-20261126/component-timer-interest.samples.json.gz)
+
+| 场景 | ON 进入 V8（次/帧，前 → 后） | ON 估算 V8 分配（B/帧，前 → 后） | 实际启停帧 P50（ms，本轮 OFF → ON） | 窗口 P95（ms，本轮 OFF → ON） |
+| --- | ---: | ---: | ---: | ---: |
+| 纯内置 | 129.49 → 65.49 | 2107 → 339 | 0.8782 → 0.7230 | 1.0690 → 0.9140 |
+| 纯脚本 | 227.49 → 163.49 | 1658 → 677 | 0.6625 → 0.8695 | 0.7130 → 0.9060 |
+| 混合 | 179.49 → 115.49 | 2043 → 481 | 0.6415 → 0.6145 | 0.8350 → 0.7390 |
+
+三类启停负载的估算 JS 堆分配分别下降约 84%、59% 和 76%。本轮实际启停帧的配对中位耗时，纯内置相对 OFF 下降约 14%，混合下降约 10%，纯脚本仍回退约 28%。跨批次的 ON/OFF 绝对耗时都有波动，回桥次数及分配下降提供本次优化的可复现证据。纯脚本的启停钩子、节点通知及恢复帧回调登记仍有成本，默认启用的性能门禁继续开放。
+
 ## 复跑
+
+用户于 2026-11-26 以“验收P7”签收 Windows MSVC x64/V8 单配置 Release 默认开启，并接受本报告记录的纯脚本启停相对 OFF 约 28% 的性能回退。既有构建缓存继续生效，显式 OFF 保留发布回退。编辑器交互式保存重载、项目代表场景及其余平台继续列为推广验证项。[默认值、回归与签收证据](acceptance/native-2d-20261126/component-default-release.json) · [配置和回退命令](native-component-lifecycle-design.md#p7-默认启用与发布)
 
 从同一份 M6 graphics GPU 导出工程准备四个 Windows x64 Ninja Release 构建目录。使用 `CC_DEBUG_FORCE=OFF`，将 `CMAKE_PROJECT_INCLUDE` 设置为仓库内 `native/tests/2d-poc/component-perf-player.cmake` 的绝对路径。它在测试应用中安装窗口采样函数。四个目录依次使用下表参数并构建 `native-2d-m6-gpu`。
 

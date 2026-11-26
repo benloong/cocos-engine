@@ -867,6 +867,7 @@ se::Value activationCallback;
 // Enabled only by an explicit version on the installed callback; old thin
 // shells keep receiving strings. Codes match ActivationEvent in component.jsb.ts.
 bool activationEventCodes{false};
+bool tracksComponentTimers{false};
 enum class ActivationEvent : uint32_t {
     PRELOAD = 0,
     LOAD = 1,
@@ -932,7 +933,10 @@ bool invokeScriptActivation(cc::ScriptComponent *component, cc::Component::Hook 
 }
 
 cc::NodeActivator activator({
-    [](cc::Component *component, bool enabled) { return notifyComponent(component, ActivationEvent::SCHEDULE, enabled); },
+    [](cc::Component *component, bool enabled) {
+        if (tracksComponentTimers && !component->isScriptTimerTarget()) return true;
+        return notifyComponent(component, ActivationEvent::SCHEDULE, enabled);
+    },
     [](cc::Node *node, bool active) {
         auto *wrapper = findLiveNodeWrapper(node);
         return !wrapper || notifyActivation(se::Value(wrapper), ActivationEvent::POST_ACTIVATE, active);
@@ -956,6 +960,9 @@ bool installComponentActivation(se::State &s) {
     se::Value protocol;
     activationEventCodes = args[0].toObject()->getProperty("_activationEventProtocol", &protocol)
         && protocol.isNumber() && protocol.toDouble() == 1;
+    se::Value tracking;
+    tracksComponentTimers = args[0].toObject()->getProperty("_tracksComponentTimers", &tracking)
+        && tracking.isBoolean() && tracking.toBoolean();
     cc::ScriptComponent::setActivationCallback(invokeScriptActivation);
     cc::NodeActivator::setRuntime(&activator);
     cc::UITransform::setChangeListener(notifyTransform);
@@ -985,6 +992,15 @@ bool installComponentActivation(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(installComponentActivation)
+
+bool trackComponentTimers(se::State &s) {
+    if (s.args().size() != 1) return false;
+    if (auto *component = boundComponent(s.args()[0]); component && component->isManagedComponent()) {
+        component->markScriptTimerTarget();
+    }
+    return true;
+}
+SE_BIND_FUNC(trackComponentTimers)
 
 uint8_t scriptFrameHooks(const cc::ScriptComponent *component) {
     auto found = mountedReceivers.find(component);
@@ -1398,11 +1414,13 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         cc::ScriptComponent::setActivationCallback(nullptr);
         activationCallback.setUndefined();
         activationEventCodes = false;
+        tracksComponentTimers = false;
         mountedReceivers.clear();
     });
     nodeVal.toObject()->defineFunction("_installDestruction", _SE(installDestruction));
     nodeVal.toObject()->defineFunction("_requestDestruction", _SE(requestDestruction));
     nodeVal.toObject()->defineFunction("_installComponentActivation", _SE(installComponentActivation));
+    nodeVal.toObject()->defineFunction("_trackComponentTimers", _SE(trackComponentTimers));
     nodeVal.toObject()->defineFunction("_installComponentFrames", _SE(installComponentFrames));
     nodeVal.toObject()->defineFunction("_componentFramePhase", _SE(componentFramePhase));
     nodeVal.toObject()->defineFunction("_componentActivation", _SE(componentActivation));

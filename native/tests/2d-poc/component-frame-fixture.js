@@ -117,7 +117,69 @@ function verifyComponentFrames(cc, requireNative) {
     checks.directorReset = purged && calls.join() === 's3,u3,l3';
     fresh.destroy();
     if (requireNative) checks.scriptRunMutations = verifyScriptRunMutations(cc, scheduler, dt);
+    if (requireNative) checks.timerRegistration = verifyTimerRegistration(cc);
     console.log('COMPONENT_FRAMES ' + JSON.stringify(checks));
+}
+
+function verifyTimerRegistration(cc) {
+    const scheduler = cc.director.getScheduler();
+    const host = new cc.Node('Timer registration during activation');
+    host.active = false;
+    cc.director.getScene().addChild(host);
+    class TimerTarget extends cc.Component {
+        onEnable() { this.enableAction?.(); }
+        onDisable() { this.disableAction?.(); }
+        update() {}
+    }
+    cc._decorator.ccclass('TimerInterestTarget')(TimerTarget);
+    const make = () => {
+        const node = new cc.Node();
+        host.addChild(node);
+        return node.addComponent(TimerTarget);
+    };
+    const targets = Array.from({ length: 4 }, make);
+    const callback = () => {};
+    const check = (value, why) => { if (!value) throw Error('timer registration: ' + why); };
+    host.active = true;
+    host.active = false;
+    host.active = true;
+    targets[0].schedule(callback, 60);
+    targets[1].enableAction = function () {
+        // The first timer is explicitly paused. Completion of onEnable resumes it.
+        scheduler.schedule(callback, this, 60, 0, 0, true);
+        this.enableAction = null;
+    };
+    targets[2].disableAction = function () {
+        // Exercise the supported target-first argument order on first registration.
+        scheduler.schedule(this, callback, 60, 0, 0, false);
+        this.disableAction = null;
+    };
+    scheduler.scheduleUpdate(targets[3], 0, false);
+    host.active = false;
+    check(targets.filter((_, i) => i !== 1).every(t => scheduler.isTargetPaused(t)), 'pause tasks registered before or inside onDisable');
+    host.active = true;
+    check(targets.every(t => !scheduler.isTargetPaused(t)), 'resume tasks first registered inside onEnable');
+    for (const t of targets) scheduler.unscheduleAllForTarget(t);
+    scheduler.schedule(callback, targets[0], 60);
+    host.active = false;
+    check(scheduler.isTargetPaused(targets[0]), 'cancel then register again');
+    host.active = true;
+    for (const t of targets) scheduler.unscheduleAllForTarget(t);
+    const replacement = new cc.Scheduler();
+    const standby = make();
+    replacement.schedule(callback, standby, 60);
+    cc.director.setScheduler(replacement);
+    try {
+        host.active = false;
+        check(replacement.isTargetPaused(standby), 'prepopulated replacement Scheduler paused');
+        host.active = true;
+        check(!replacement.isTargetPaused(standby), 'replacement Scheduler resumed');
+    } finally {
+        replacement.unscheduleAll();
+        cc.director.setScheduler(scheduler);
+    }
+    host.destroy();
+    return true;
 }
 
 // Replay against both the scalar native scheduler and its batched transport.

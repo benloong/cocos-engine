@@ -31,6 +31,7 @@ import { legacyCC } from '../core/global-exports';
 import type { Node } from './node';
 import { CCObject } from '../core/data/object';
 import { getClassId } from '../core/utils/js-typed';
+import { Scheduler } from '../core/scheduler';
 
 declare const jsb: any;
 declare const n2d: any;
@@ -125,6 +126,27 @@ function activate (target: Component | Node, enabled?: boolean, changeLocal = fa
 // strings so this thin shell also works with native binaries predating the codes.
 const enum ActivationEvent { Preload = 0, Load = 1, Enable = 2, Disable = 3, Destroy = 4, Schedule = 5, PostActivate = 6 }
 
+const tracksComponentTimers = nativeFrames && typeof jsb.Node._trackComponentTimers === 'function';
+if (tracksComponentTimers) {
+    const { schedule, scheduleUpdate } = Scheduler.prototype;
+    const tracked = new WeakSet<Component>();
+    const track = (target): void => {
+        // Also cover a Scheduler populated before Director.setScheduler().
+        if (target instanceof Component && !tracked.has(target)) {
+            jsb.Node._trackComponentTimers(target);
+            tracked.add(target);
+        }
+    };
+    Scheduler.prototype.schedule = function (...args) {
+        track(typeof args[0] === 'function' ? args[1] : args[0]);
+        return schedule.apply(this, args);
+    };
+    Scheduler.prototype.scheduleUpdate = function (target, priority, paused) {
+        track(target);
+        return scheduleUpdate.call(this, target, priority, paused);
+    };
+}
+
 if (nativeActivation) {
     const dispatch = (receiver, event: string | ActivationEvent, value: boolean): boolean => {
         try {
@@ -170,6 +192,7 @@ if (nativeActivation) {
     };
     // Old native binaries ignore this property and continue sending strings.
     dispatch._activationEventProtocol = 1;
+    dispatch._tracksComponentTimers = tracksComponentTimers;
     jsb.Node._installComponentActivation(dispatch);
     NodeActivator.prototype.activateNode = function (node, active) {
         activate(node, active);

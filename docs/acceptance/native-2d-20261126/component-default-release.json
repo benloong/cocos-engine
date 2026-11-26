@@ -1,0 +1,137 @@
+{
+  "status": "accepted for Windows MSVC x64/V8 single-configuration Release",
+  "date": "2026-11-26",
+  "scope": {
+    "defaultOn": "Windows MSVC x64 / 64-bit / V8 / single-configuration Release player",
+    "defaultOff": [
+      "CC_EDITOR",
+      "Windows x86",
+      "Windows ARM64",
+      "other platforms",
+      "other script backends",
+      "Debug",
+      "multi-configuration generators",
+      "non-MSVC compilers"
+    ],
+    "existingCachePreserved": true
+  },
+  "sources": {
+    "native/CMakeLists.txt": "cf6c37315e039d07a15b03959cf4b1c758742d232d183197ae4605296dd59213",
+    "native/cmake/native-component-api.cmake": "012e8fccf9b2665f8cbcaab2efa0e4bb70ca1e933808e0751b09a5ae8a7cd037",
+    "native/tests/2d-poc/test-component-defaults.cmake": "564685981181bc86999d5613f90a1f597707d3ca3e866253c6bfba8dbcfbf854",
+    "tests/scene-graph/native-node-constructor.test.ts": "6d8d752e10e51ac9d1ff04a03cd64a9c53a3b691e5c8402da92046d4d1022c86"
+  },
+  "defaults": {
+    "matrixCases": 14,
+    "configureArguments": [
+      "-UCC_NATIVE_COMPONENT_API"
+    ],
+    "actualDefault": "ON",
+    "explicitRollback": "OFF",
+    "configureWithoutOverrideRetains": "OFF"
+  },
+  "players": {
+    "ON": "c90b9422d89df262cc0d740f95892f176163ea9e193bc9e5d47c541c47a6b46c",
+    "OFF": "da298de0406dae35f3b3d5c4de88cdc3b0f4cd271622d8a132030bffc76554ca"
+  },
+  "runtimeLibraries": {
+    "charset-1.dll": "da559c71f11d1a43f699bea441c5f681a4ea53c6021b86a997b2d517ed250015",
+    "dbgcore.dll": "ef66084434e77a1fe45001085949a8f20e873431eb6016856c55bd0da7c3d6ae",
+    "dbgeng.dll": "24dffb608a996ace1d4bb610001bf69e537fad7e6bb24f16e20640fe35d0a256",
+    "dbghelp.dll": "2cef144c25e0af97f53dec368d299d06f9b2d5be0fb057d77b8e18cf618350a7",
+    "glew32.dll": "eabb3dfec3a95f0282f10f5ba4b633e681aa5aff19995cad069e6e954a9cea12",
+    "libcrypto-1_1-x64.dll": "f7ab2fac998a8a774009d2d5728501b6b0b8f9726f88b9390200b4cd0061138c",
+    "libcurl.dll": "ffb90276250ee612bd4ecd3579ae13037ab1083a712fb32b87f1f11cdfc48aad",
+    "libEGL.dll": "6ddffd97c1fb41360b52ddc4050991ce5bec952b818c18ec87f6f62337fd542d",
+    "libGLESv2.dll": "d3a740e1977affa4924ebf88f55badb43edc72959d6e6cad3b8af4b4aed4ee07",
+    "libGLES_CM.dll": "7145a9d8348728052e0b58ccdb18b7662cc1a87b452dd6c93d996a250c1ecc80",
+    "libmpg123-0.dll": "6295f04f733829f82ef8a325f48ba1ee06649472c55fa7998005413ef6110a1e",
+    "libssl-1_1-x64.dll": "9676cfbd51faf16f1bd98d339d7999b409b22ada682ef6332125aba247fb6fb4",
+    "libtcmalloc_minimal.dll": "6a847aac72e0fd454ecd635bff1a83d5bade474e823c5b039f016d8cf620f713",
+    "libuv.dll": "f33ae294c2ae5194043e4635e6eea5ea7729f4dd7dc6449491629cbf60486420",
+    "libwebpmux.dll": "4b7bf3d21fc6035b60351d72e505ee5a2f9d356135e07ada04d12051b98079b3",
+    "msvcp140.dll": "43a9666c2f405258f165b53082860ac7838039a75fd2e85286085ede0da0273b",
+    "msvcp140d.dll": "35bab162978400d5e827db85d4ec03addb70a0669daf9bcaf3e1a0eb21118ed5",
+    "msvcrt.dll": "00a0f4e76238f507c1093577cc9816356d244f719ace1674ca86c70886c5f61b",
+    "ogg.dll": "5b2442a4255bbe85fab6d75ec6589319ba0958f56ecbc44e907f0e54a7aa07e3",
+    "OpenAL32.dll": "4d7a3609b5faaa5c55b2a7df23567445a1a975feab5063a0179c117882e0e5c8",
+    "pthreadVC3.dll": "76b0f38277f701bba90c25b6b97123da72889080e8cb0859ea029c85f9579f37",
+    "pthreadVCE3.dll": "1dd378f88402b2bfbd8e6669de893f111604600c7b888719f3beb197cf0aef11",
+    "pthreadVSE3.dll": "b42e2606ab1c6d5451560bee830306d578eaaf9c73e51ecaf4b9a55af5d268d8",
+    "SDL2.dll": "4ada1c4a32136a652c1ef0d9b360d2a4c151cfa0e00caae0e5a814c369b5c79d",
+    "sqlite3.dll": "bf675ea73a1318012709c043becc26bb0a47297444e6cb34efde2d5e77d0434d",
+    "tbb.dll": "a639ffe7dc3ef7032c9fa3404080376009a7f145d6d5192a368322d10584f420",
+    "tbbmalloc.dll": "8192809bded56a6fbf0b3e398194953ba3ee5b63865988e205ab1f37dc15945c",
+    "tbbmalloc_proxy.dll": "3ab35be8ba1e49c94b3bceddb42f3ab074b573b0bfda5e2bfdf0a0ef28cf0af2",
+    "third_party_zlib.dll": "417f8bee3ed4cc514b5dc1d7f39cd931ab12af3763f0499b20946c323e3f1c89",
+    "ucrtbase.dll": "c3c6ff3005623a771cf1642beabb62add5f101782b8f2b60081ab3faf2824cca",
+    "ucrtbased.dll": "514ad4fe89300303425a7bff82d2c8307aaf7b4aabe8369bd2230dc120cc08dd",
+    "v8.dll": "48220636bd11a4378c805c52f50f94fd1cbed7856a4beda171963c25a564b3ac",
+    "v8_libbase.dll": "477ee8c9bcd9e98b3a3903dc5da10dafc0ca05f3ab629dcc6ced4c7f8f25ea41",
+    "v8_libplatform.dll": "47979cb28eed789589728d0c92ce4b2e139067b22f5d5390afa18913f388b57c",
+    "vcruntime140.dll": "c865c3366a98431ec3a5959cb5ac3966081a43b82dfcd8bfefafe0146b1508db",
+    "vcruntime140d.dll": "c2d59fb8d371805424e4df5392b80a7cf372537045b5ad893982022a145a7fe3",
+    "vcruntime140_1d.dll": "f977b028c2e2b617ff290ade2ac75feedf19bf63ea2c2f1ebeed436ba641b558",
+    "vorbis.dll": "090cde6f17f33a7cb10f75198a7493b4b5074bd9627ec0fbeb3fbd6f13b30577",
+    "vorbisfile.dll": "7c54ccad09040963701ee9f38917d246982a6a85eea7a35dc8d929280dde75a3",
+    "websockets.dll": "232d0f8b435e19c581e2b8d6c229e970afec59d947c479adb15728d55fa81da0",
+    "zlib1.dll": "465fca67c9d1d219f261e0eca7caa6295817f88e80aaf98f2d196ef1b5387631"
+  },
+  "dataSHA256": "4946c8af87cc80325c856bba019e8882e41878ddddeb6651fac2372181367c0d",
+  "rollback": {
+    "sequence": [
+      "ON",
+      "OFF",
+      "ON"
+    ],
+    "matchesCheckpointsAndMeasurements": "component-release-rollback.json"
+  },
+  "componentRegression": "component-timer-interest-order.json",
+  "performance": {
+    "report": "component-timer-interest.json",
+    "pureScriptTogglePairedDeltaPct": 27.5635,
+    "budgetSignOff": "accepted by user for the recorded Windows Release workload"
+  },
+  "automatedRegression": {
+    "suites": 7,
+    "tests": 41,
+    "passed": true,
+    "reportSHA256": "589df180befdcc85fac51a9561fa7f29921c96158eafad3575601ea4c65eca9b",
+    "initialFailure": "native-node-constructor test lacked nativeComponentAPI/cclegacy/jsb globals in its extracted-constructor host; host now covers legacy/native/cloning"
+  },
+  "typescript": {
+    "exitCode": 0
+  },
+  "html5": {
+    "marker": "M6_GPU_ENGINE_READY",
+    "engineSHA256": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db"
+  },
+  "signOff": {
+    "date": "2026-11-26",
+    "authorizedBy": "user",
+    "instruction": "验收P7",
+    "scope": "Windows MSVC x64 / 64-bit / V8 / single-configuration Release player",
+    "acceptedEvidence": [
+      "default configuration matrix",
+      "component lifecycle and callback order",
+      "GC and VM restart",
+      "ON/OFF/ON release rollback",
+      "automated regression",
+      "recorded performance comparison"
+    ],
+    "acceptedKnownPerformance": {
+      "report": "component-timer-interest.json",
+      "workload": "256 script components; subtree disabled and re-enabled every 8 frames",
+      "pairedToggleDeltaPct": 27.5635,
+      "toggleP50Ms": {
+        "OFF": 0.6625,
+        "ON": 0.8695
+      }
+    }
+  },
+  "followUpValidation": [
+    "interactive editor save/reload",
+    "project representative scenes",
+    "other target platforms and binding backends"
+  ]
+}

@@ -1,0 +1,179 @@
+{
+  "platform": "Windows x64 / V8 Release",
+  "baselineCommit": "605bebd85d",
+  "runs": {
+    "scheduler": {
+      "player": "6deb70441a66378b325ddfae7328dd83ccea37a025763c944b6d9125b2d8d268",
+      "engineJS": "3a3cb0c820cd7557c3993cb07afdd245e1772b151ae45640cb39ad33742e5d1d",
+      "fixture": "c7d8c091313485394c2ef8b02737b36e968b79dd3df78dfd285a79f219514bfd",
+      "frameFixture": "aad4666388983c92dc1c4d160d066add05a0628e321e88592d18d0b346b6d279",
+      "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba",
+      "entries": 47,
+      "frames": {
+        "paused": true,
+        "orderedPhases": true,
+        "deltaAndReceiver": true,
+        "replacedAndContinued": true,
+        "reset": true,
+        "startOnce": true,
+        "deferredStart": true,
+        "nextUpdate": true,
+        "directorReset": true,
+        "scriptRunMutations": true,
+        "timerRegistration": true
+      }
+    },
+    "old-player": {
+      "player": "4daa677472757af1064f642d8d01b9b933001c8b05bab066923ef33c4e151ec6",
+      "engineJS": "3a3cb0c820cd7557c3993cb07afdd245e1772b151ae45640cb39ad33742e5d1d",
+      "fixture": "c7d8c091313485394c2ef8b02737b36e968b79dd3df78dfd285a79f219514bfd",
+      "frameFixture": "aad4666388983c92dc1c4d160d066add05a0628e321e88592d18d0b346b6d279",
+      "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba",
+      "entries": 47,
+      "frames": {
+        "paused": true,
+        "orderedPhases": true,
+        "deltaAndReceiver": true,
+        "replacedAndContinued": true,
+        "reset": true,
+        "startOnce": true,
+        "deferredStart": true,
+        "nextUpdate": true,
+        "directorReset": true,
+        "scriptRunMutations": true,
+        "timerRegistration": true
+      }
+    },
+    "old-shell": {
+      "player": "6deb70441a66378b325ddfae7328dd83ccea37a025763c944b6d9125b2d8d268",
+      "engineJS": "42d7e40020f6be3b08b9b521da64c52c37eda09f283a62b29f8a18ce0e19582f",
+      "fixture": "c7d8c091313485394c2ef8b02737b36e968b79dd3df78dfd285a79f219514bfd",
+      "frameFixture": "aad4666388983c92dc1c4d160d066add05a0628e321e88592d18d0b346b6d279",
+      "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba",
+      "entries": 47,
+      "frames": {
+        "paused": true,
+        "orderedPhases": true,
+        "deltaAndReceiver": true,
+        "replacedAndContinued": true,
+        "reset": true,
+        "startOnce": true,
+        "deferredStart": true,
+        "nextUpdate": true,
+        "directorReset": true,
+        "scriptRunMutations": true,
+        "timerRegistration": true
+      }
+    },
+    "off": {
+      "player": "246199dae4f907bc5f04900b21ac0eac9d35b53e36f448be66a315265b4157de",
+      "engineJS": "3a3cb0c820cd7557c3993cb07afdd245e1772b151ae45640cb39ad33742e5d1d",
+      "fixture": "c7d8c091313485394c2ef8b02737b36e968b79dd3df78dfd285a79f219514bfd",
+      "frameFixture": "aad4666388983c92dc1c4d160d066add05a0628e321e88592d18d0b346b6d279",
+      "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba",
+      "entries": 47,
+      "frames": {
+        "paused": true,
+        "orderedPhases": true,
+        "deltaAndReceiver": true,
+        "replacedAndContinued": true,
+        "reset": true,
+        "startOnce": true,
+        "deferredStart": true,
+        "nextUpdate": true,
+        "directorReset": true
+      }
+    }
+  },
+  "shellContractChecks": 140,
+  "sources": {
+    "cocos/scene-graph/component.jsb.ts": "00e584d12c0e4de044c1cb85d4e3437cbb02092e84a7eaeb818cb9ba89fb8616",
+    "native/cocos/core/component/Component.h": "23274d5edea18ffbdfcb836e112051dc901c9df26af08617350528fbf19442f5",
+    "native/cocos/bindings/manual/jsb_scene_manual.cpp": "042e846f1bc87d516338d5f737d9b9d3a8e6acd5e71ca92d6b3df54f193d922f",
+    "native/tests/2d-poc/component-frame-fixture.js": "aad4666388983c92dc1c4d160d066add05a0628e321e88592d18d0b346b6d279"
+  },
+  "rollback": {
+    "players": {
+      "ON": "40e7aaaab793265988c6efc60638ee06cbb0a02a7d4a3e86cb8ebaef8a17751b",
+      "OFF": "1bdbd55918b2d19dc0c9d770cc2d9ed8ca4581c6b7411ccbf03e840eb8e1e4ff"
+    },
+    "launches": [
+      {
+        "option": "ON",
+        "vmRuns": 2,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later",
+          "collected"
+        ],
+        "checkpoint": {
+          "previous": null,
+          "restored": {
+            "opacity": 255,
+            "enabled": true
+          },
+          "saved": {
+            "opacity": 0,
+            "enabled": false
+          }
+        }
+      },
+      {
+        "option": "OFF",
+        "vmRuns": 1,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later"
+        ],
+        "checkpoint": {
+          "previous": {
+            "opacity": 0,
+            "enabled": false
+          },
+          "restored": {
+            "opacity": 0,
+            "enabled": false
+          },
+          "saved": {
+            "opacity": 1,
+            "enabled": true
+          }
+        }
+      },
+      {
+        "option": "ON",
+        "vmRuns": 2,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later",
+          "collected"
+        ],
+        "checkpoint": {
+          "previous": {
+            "opacity": 1,
+            "enabled": true
+          },
+          "restored": {
+            "opacity": 1,
+            "enabled": true
+          },
+          "saved": {
+            "opacity": 2,
+            "enabled": false
+          }
+        }
+      }
+    ],
+    "matchesMeasurements": "component-release-rollback.json",
+    "fixtureSHA256": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5"
+  }
+}

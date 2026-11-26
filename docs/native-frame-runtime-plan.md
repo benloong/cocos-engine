@@ -75,4 +75,4 @@ Native 组件的逐类 JSB 薄壳直接适配绑定类型，提供脚本访问�
 
 P6 清单中的十个类型已在 Windows/V8 配置直接绑定。第四批覆盖 Camera、RenderRoot2D 和 Canvas 的 C++ 生命周期、根节点所有权及离屏相机。Widget 首次对齐、窗口及设计分辨率通知仍经现有 JSB 接口，Director 和事件派发按整帧计划继续迁移。[首批记录](acceptance/native-2d-20261126/ui-components.json) · [第二批记录](acceptance/native-2d-20261126/renderer-components.json) · [第三批记录](acceptance/native-2d-20261126/composite-components.json) · [第四批验收记录](acceptance/native-2d-20261126/camera-canvas.json)
 
-组件 P7 已在 Windows x64/V8 Release 用同一份场景和存档验证 ON → OFF → ON 冷启动回退，组件开关仍默认关闭。整帧默认切换按阶段 6 的逐帧指标签收。[组件发布门禁](native-component-lifecycle-design.md#p7-默认启用与发布) · [回退记录](acceptance/native-2d-20261126/component-release-rollback.json)
+组件 P7 于 2026-11-26 按用户指示签收，范围为 Windows MSVC x64/V8 单配置 Release 默认开启和 ON → OFF → ON 发布回退，包含已记录的性能差异。其余配置默认关闭，按对应验证结果逐步推广。原生 Director、输入与整帧默认切换按本计划继续推进。[组件签收记录](acceptance/native-2d-20261126/component-default-release.json) · [回退记录](acceptance/native-2d-20261126/component-release-rollback.json)

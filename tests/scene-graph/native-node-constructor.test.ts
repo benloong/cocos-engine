@@ -3,7 +3,11 @@ import { resolve } from 'path';
 import ts from 'typescript';
 import { Vec3, Quat } from '../../cocos/core';
 
-test('actual Node JSB constructor preserves native initialized shared memory', () => {
+test.each([
+    { nativeComponentAPI: false, cloning: false },
+    { nativeComponentAPI: true, cloning: false },
+    { nativeComponentAPI: true, cloning: true },
+])('actual Node JSB constructor preserves native initialized shared memory ($nativeComponentAPI, $cloning)', ({ nativeComponentAPI, cloning }) => {
     const filename = resolve(__dirname, '../../cocos/scene-graph/node.jsb.ts');
     const source = ts.createSourceFile(filename, readFileSync(filename, 'utf8'), ts.ScriptTarget.Latest, true);
     let ctor: ts.FunctionExpression | undefined;
@@ -17,7 +21,11 @@ test('actual Node JSB constructor preserves native initialized shared memory', (
     }).outputText;
     const exported: any = {};
     const Stub = class {};
-    new Function('exports', 'NodeEventProcessor', 'NodeUIProperties', 'Vec3', 'Quat', javascript)(exported, Stub, Stub, Vec3, Quat);
+    new Function('exports', 'NodeEventProcessor', 'NodeUIProperties', 'Vec3', 'Quat',
+        'nativeComponentAPI', 'cclegacy', 'jsb', javascript)(
+        exported, Stub, Stub, Vec3, Quat, nativeComponentAPI,
+        { game: { _isCloning: cloning } }, { Node: { _createUIComponent: nativeComponentAPI } },
+    );
     for (const layer of [0, 1 << 25, 1 << 30]) {
         const memory = new ArrayBuffer(36);
         const flags = new Uint32Array(memory, 0, 3); flags.set([17, layer, 31]);
@@ -29,5 +37,6 @@ test('actual Node JSB constructor preserves native initialized shared memory', (
         expect(new Uint8Array(memory)).toEqual(before);
         expect(node._sharedUint32Arr[1]).toBe(layer);
         expect(node._scene).toBe(scene);
+        expect(Object.prototype.hasOwnProperty.call(node, '_components')).toBe(!nativeComponentAPI || cloning);
     }
 });

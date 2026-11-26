@@ -199,6 +199,7 @@ async function main() {
         }
         report.frames = checks;
         if (activation) assert.equal(checks.scriptRunMutations, true);
+        if (activation) assert.equal(checks.timerRegistration, true);
         hashes.frameFixture = hash(frameFixture);
     }
     if (lifecycle) hashes.prefab = hash(prefab);

@@ -475,7 +475,7 @@ C++ UIRenderer 继承 Component，集中维护颜色、材质、priority、混�
 
 P0–P7 验收组件生命周期。Director 的原生帧驱动、输入与事件派发、系统更新和渲染提交按[原生平台整帧执行迁移计划](native-frame-runtime-plan.md)继续推进。该计划以无用户回调的稳态帧进入 JS 为零作为最终验收条件。
 
-当前受控入口是默认关闭的 CMake 选项 `CC_NATIVE_COMPONENT_API`。它在 Windows/V8 验收构建中同时启用 P2 实例 API、P3 激活器和 P4 帧调度器。执行器应按阶段、按构建验证，回退时重新加载场景。
+当前入口是 CMake 选项 `CC_NATIVE_COMPONENT_API`。P7 已签收 Windows MSVC x64/V8 单配置 Release 播放器的新缓存默认开启，编辑器和其余配置默认关闭，显式值与已有缓存优先。它同时启用 P2 实例 API、P3 激活器和 P4 帧调度器。执行器按构建验证，回退时重新加载场景。
 
 | 阶段 | 前置 | 主要交付 | 验收门槛 |
 | --- | --- | --- | --- |
@@ -486,7 +486,7 @@ P0–P7 验收组件生命周期。Director 的原生帧驱动、输入与事件
 | P4 C++ 帧调度 · Windows/V8 受控验收通过 | P3 | 排序队列、延迟登记、Director 适配 | 混合组件顺序、start 边界、暂停/reset 和异常行为通过 |
 | P5 销毁与首期验收 · Windows/V8 受控验收通过 | P4 | 销毁协调、GC 清理、同节点 Sprite 与普通脚本集成 | Sprite 直接绑定和普通脚本经 ScriptComponent 进入同一 C++ 生命周期，从创建到销毁验证通过 |
 | P6 从 Sprite 扩至 10 个组件 · Windows/V8 四批已验收，跨平台门禁待验 | P5 | 直接绑定清单扩展、Canvas 组合、UIRenderer 兼容、平台及性能报告 | 10 个目标组件全部通过，Web/编辑器回归通过 |
-| P7 默认启用与收尾 · Windows/V8 Release 双向回退通过，默认切换待签收 | P6 | 默认配置、迁移说明、旧路径清理 | 验收签收；发布回退可执行；无双重状态和调度 |
+| P7 默认启用与发布 · Windows MSVC x64/V8 单配置 Release 已签收 | P6 | 默认配置、迁移说明、发布回退与验收记录 | 已验证配置按签收范围默认开启；兼容路径保留到发布稳定期结束 |
 
 ### P0：基线和最小验证
 
@@ -651,7 +651,24 @@ node native/tests/2d-poc/run-component-release-rollback.cjs "<ON目录>/native-2
 
 **Windows 启停通知。** JSB 激活分派器用 `_activationEventProtocol = 1` 显式声明接受七个数字事件码，避免每次通知创建事件名字符串。未声明或不支持的版本继续走字符串协议，新薄壳也接受旧播放器的字符串。V8 同步调用接受栈上的借用参数数组，逐次调用独立存储，不共享重入可覆盖的参数。此优化不合并通知，不跳过 schedule、postActivate 或脚本钩子，也不修改 C++ 的激活遍历、调度和回调次序；Web 实现不变。
 
-**默认启用门禁仍开放。** 当前 CMake 默认值为 OFF。发布签收仍需补齐项目代表场景、目标平台、Web 和编辑器运行验证。兼容执行器保留到发布稳定期结束。[Windows 性能基线、复测与复跑方法](native-component-release-performance.md)
+**定时任务通知需求。** 支持 `_trackComponentTimers` 的播放器由 JSB 在 Scheduler.schedule 和 scheduleUpdate 首次接触组件目标时登记需求。Component 保存一个对象生命周期内有效的布尔标记，任务仍由 JS Scheduler 持有。C++ 激活器对尚未登记任务的目标略过空的 pauseTarget/resumeTarget 通知，仍执行原有脚本钩子、帧调度登记和节点通知。取消后标记继续保留，后续登记使用同一路径。登记发生在原 schedule 入口之前，覆盖 onEnable/onDisable 内首次登记、两种参数顺序及 Director 更换 Scheduler 前已经创建的任务。新旧播放器与薄壳通过显式能力声明选择完整通知或按需通知。
+
+**默认启用已签收。** `native/cmake/native-component-api.cmake` 对 Windows、64 位指针、MSVC x64 编译器目标、单配置 Release、V8 且关闭其余脚本后端、非 CC_EDITOR 的交集默认开启。其余配置默认关闭。已保存的 OFF 缓存继续关闭，显式传入 `-DCC_NATIVE_COMPONENT_API=OFF` 可生成回退播放器。测试覆盖 14 种配置，实际 Windows 导出工程删除该缓存键后配置得到 ON，并完成 Release 链接和 ON → OFF → ON 冷启动回退。[签收记录](acceptance/native-2d-20261126/component-default-release.json)
+
+**2026-11-26 用户签收。** 用户以“验收P7”确认当前 Windows MSVC x64/V8 单配置 Release 的默认启用与发布验收。签收包含已记录负载中纯脚本实际启停帧相对 OFF 约 28% 的回退，OFF 为 0.6625 ms、ON 为 0.8695 ms，配对变化为 27.5635%。自动回归包括 7 个套件的 41 项测试、TypeScript 检查和 HTML5 引擎构建。该性能签收适用于本次报告中的配置和负载。[Windows 性能基线、复测与复跑方法](native-component-release-performance.md)
+
+**后续推广验证。** 编辑器交互式保存重载、项目代表场景、其余目标平台及绑定后端继续保留为待验证项。各配置在取得对应证据后扩大默认启用范围。兼容执行器保留到已签收配置的发布稳定期结束。
+
+**配置与回退命令。** 从同一导出工程配置 Windows x64 Release 播放器，新构建使用首条命令选择默认路径。已有 OFF 缓存如要切换，显式传入 ON，或用 `-UCC_NATIVE_COMPONENT_API` 仅移除该键后重新配置。回退包使用第二条命令，再分别构建对应的应用目标。
+
+```text
+cmake -S <导出工程>/native/engine/win64 -B <ON构建目录> -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake -S <导出工程>/native/engine/win64 -B <OFF构建目录> -G Ninja -DCMAKE_BUILD_TYPE=Release -DCC_NATIVE_COMPONENT_API=OFF
+cmake --build <构建目录> --target <应用目标>
+cmake -P native/tests/2d-poc/test-component-defaults.cmake
+```
+
+发布包携带对应播放器、运行库及资源，核对验收记录中的哈希。切换版本前退出进程，保留应用存档，启动后重新加载场景。回退包保留到该配置发布稳定期结束。
 
 ## 12. 测试矩阵与完成标准
 
@@ -708,6 +725,6 @@ P2 的默认 OFF 构建沿用既有脚本继承行为。P7 发布时明确各配
 后续仍需取得以下证据：
 
 - P6 在其余平台的类型声明兼容、UIRenderer 的 TS 派生类型查询、编辑器保存以及其余配置的序列化往返。
-- P7 剩余的平台与后端覆盖、编辑器、项目代表场景的性能签收及对应配置的发布回退。Windows x64/V8 已完成发布回退和三类组件负载对照，整帧计划另行验证输入和稳态 JS 进入次数。
+- P7 后续推广的平台与后端覆盖、编辑器、项目代表场景的性能签收及对应配置的发布回退。Windows MSVC x64/V8 单配置 Release 已完成当前范围的 P7 签收，整帧计划继续验证原生 Director、输入和稳态 JS 进入次数。
 
 上述事项应产生可审查的验证结果；不能在未验证时将接口草图标记为已实现能力。
