@@ -1,0 +1,1715 @@
+{
+  "date": "2026-11-27",
+  "parent": "e89c5dd3f7",
+  "platform": "Windows MSVC x64 / V8 / Release",
+  "scope": "W2 native Widget direct binding and manager; W3 native operation intervals and platform resize ownership pending",
+  "architecture": {
+    "class": "Widget final : Component, one Node-owned component instance, script inheritance rejected",
+    "shell": "original declaration metadata adapted by widget.jsb.ts; serialization/deserialization stay in JSB",
+    "storage": "explicit references to independent atomic-counted lastPos/lastSize storage; retained views do not root Component",
+    "precision": "existing double Node script views are read/published by native alignment; normal Node setter timing unchanged",
+    "events": "native and script Widget observers share RuntimeEventTarget ordering/cancellation; targetOff includes native subscriptions",
+    "manager": "Cpp AFTER_UPDATE/AFTER_SCENE_LAUNCH listeners installed at original INIT position; JSB adapts view resize notifications",
+    "fallback": "component ON/Director OFF and OFF/OFF retain TS Widget; Web implementation unchanged; no new smart pointers or Cpp serialization",
+    "default": "CC_NATIVE_DIRECTOR remains OFF"
+  },
+  "sourceHashes": {
+    "cc.config.json": "d9fd0131ebce12cfafaab906516b138accd8a13eff4b83cfb3ab765057db358f",
+    "cocos/core/utils/component-class.jsb.ts": "61f97466c1093450467c3bc704c762d1cf0af71dd2c58d6ab3d8f0456aea63ab",
+    "cocos/scene-graph/node.jsb.ts": "f95af78156d02afa9bdd138672bc39dfc0276655ff5627820ac041bedf808097",
+    "cocos/scene-graph/node-event-processor.jsb.ts": "b76868e14b14ee704aae6932975a013904d9418e5a74a6c5e20b469e2e2faec8",
+    "cocos/ui/index.jsb.ts": "a2889f3dec3b67702d8e8d6fffa9f1336d50911cb4fc3b7a49545edcd866ece5",
+    "cocos/ui/widget.jsb.ts": "d567b03f176c458f14ecb47645b72aa104330e82bdafec10164a43629f06487e",
+    "cocos/ui/widget-manager.jsb.ts": "62c57118438ce55df0e06630b182ad82b57aca69a854c9e4c8ad9f50a353f956",
+    "native/tools/swig-config/2d.i": "9e46cc158f82ba40f2bd10d66fea594ecf4723b3478ebd9a3e9706cfc6108f44",
+    "native/tools/swig-config/scene.i": "1bf63d8dc5fc0a85ff8c7907f5cb8ca10ba539cc94178de8bc43c9e15348a399",
+    "native/cocos/core/scene-graph/Node.cpp": "d217c59dea385a85f0471f94c39a89557114e4ee11ad28d47e1fb6fbf715a5d8",
+    "native/cocos/core/scene-graph/Node.h": "3310c3af324dee90b97f33e51536522737f943edff62b128ffb1ca1ad9780027",
+    "native/cocos/2d/framework/Widget.h": "6aee67a330b09add09e03702ed8000e37263661a842ad5575e66a577ace8989e",
+    "native/cocos/2d/framework/Widget.cpp": "935179a210a44227ccdf6492a510f4bf8f2d31483e00e777ded61eb610ccc725",
+    "native/cocos/2d/framework/UITransform.cpp": "10f2fca2dec7dbefb6e68270e531b0dbfeabecce22e2f07adba700b4f341bf97",
+    "native/cocos/bindings/jswrapper/v8/HelperMacros.cpp": "c2e6e881696590113834e800d69efaf378d4278dfe8c84dbcf1d6e3dc6d3289a",
+    "native/cocos/bindings/manual/jsb_scene_manual.cpp": "fc83dca6b91ce199230bb8e9cd1b2f88d45c3f745b535fc3668dcf7cd6dfccdd",
+    "native/cocos/bindings/manual/jsb_node_events.cpp": "e428a98bac2bfb027e86403a4d4eb76d6d3cd5928326a411c0d355d3b38a351c",
+    "native/tests/2d-poc/native-widget-fixture.js": "4e764c03fc35c577f8beb18133c4519ee7b542c4174f62d13b2db539e730f3f2",
+    "native/tests/2d-poc/run-frame-baseline.cjs": "a4f4c37ce778e1501790a1e51dc197cb67d8ea21407bffe89633ec3bc3a5dd12",
+    "native/tests/2d-poc/test-widget-core.cpp": "7c33dcf6d791d890455ee35266ba2c1407e93c6b9321382a23ec507ca7dfb859",
+    "native/tests/2d-poc/compare-widget-core.cjs": "7c3213a123bb32992c6a3c4907631308e1b14e095a73d611f29e76b0f7a86c77",
+    "native/tests/2d-poc/verify-widget-binding.cjs": "743e1689df0e42aec6dc2bbd99ebb048ae25b2eda940e0619b56b8e9952af7a8"
+  },
+  "engineJS": "70c51af33cbf1b16317e43d0af6d4339a0a0357a98cdb7ef7cad77611a53c3b5",
+  "core": {
+    "schema": 1,
+    "scope": "C++ Widget object model and alignment, no VM; frontend verified separately",
+    "numericCases": 1152,
+    "maximumRelativeError": 0,
+    "comparison": "actual TS Widget class and align function, float32 native storage adapter",
+    "nativeUnit": {
+      "noVM": true,
+      "lifecycle": true,
+      "mutableIteration": true,
+      "typedEventMutation": true,
+      "managerHooksAndReentry": true,
+      "conversion": true,
+      "numericCases": 1152
+    },
+    "hashes": {
+      "widgetTS": "cfd33c20eb5ef28b93efc1a90019e81f3dc4425832263a9baf764492f0bcc7b6",
+      "widgetManagerTS": "e4f3e686a395f17171f1e371afcb388e2d69f8a54396b05e272a7485f1ce3ba7",
+      "nativeLog": "84dfef6b4ba4426a2821f085416ec009020a49ace1d6de562eff87aa8e0d9996",
+      "widgetCPP": "935179a210a44227ccdf6492a510f4bf8f2d31483e00e777ded61eb610ccc725",
+      "widgetManagerCPP": "5189e873e41de5dd571ed9053e67eebfbfaf80256ab827fcf89130c032d8cb09"
+    }
+  },
+  "widgets": {
+    "ON": {
+      "current": {
+        "native": true,
+        "identity": true,
+        "serializedFields": true,
+        "lifecycle": true,
+        "callbackPositions": [
+          [
+            -122.8765432109877,
+            -50,
+            7
+          ]
+        ],
+        "precise": -122.8765432109877,
+        "preciseTarget": [
+          -100.0300012609809,
+          342.90768471405806,
+          7
+        ],
+        "dirtyInCallback": [
+          [
+            "target-size",
+            false
+          ],
+          [
+            "target-size",
+            false
+          ],
+          [
+            "target-transform",
+            false
+          ],
+          [
+            "target-transform",
+            false
+          ],
+          [
+            "own-size",
+            false
+          ],
+          [
+            "own-size",
+            false
+          ],
+          [
+            "own-anchor",
+            false
+          ],
+          [
+            "own-anchor",
+            false
+          ]
+        ],
+        "failure": {
+          "reported": 1,
+          "threw": false,
+          "width": 300,
+          "x": 0
+        },
+        "explicitOrder": [
+          false,
+          false
+        ],
+        "reentry": [
+          1,
+          9,
+          9,
+          9
+        ],
+        "windowPositions": [
+          210,
+          218
+        ],
+        "retainedView": true,
+        "restarted": true,
+        "numericFile": "widget-numeric-1.json",
+        "numericCases": 1152,
+        "vmRuns": 2,
+        "player": "a03cc71f32a04656125dc56b497cd982798420ac21ac3556e17ad723c7dc527d",
+        "fixture": "4e764c03fc35c577f8beb18133c4519ee7b542c4174f62d13b2db539e730f3f2",
+        "engineJS": "70c51af33cbf1b16317e43d0af6d4339a0a0357a98cdb7ef7cad77611a53c3b5",
+        "numericSHA256": "e0630092e4677977d2f85a851b3b57cad3dbf8d56e323bb26cd1d4a4eaa9bfd7"
+      },
+      "reference": {
+        "native": false,
+        "identity": true,
+        "serializedFields": true,
+        "lifecycle": true,
+        "callbackPositions": [
+          [
+            -122.8765432109877,
+            -50,
+            7
+          ]
+        ],
+        "precise": -122.8765432109877,
+        "preciseTarget": [
+          -100.0300012609809,
+          342.90768471405806,
+          7
+        ],
+        "dirtyInCallback": [
+          [
+            "target-size",
+            false
+          ],
+          [
+            "target-size",
+            false
+          ],
+          [
+            "target-transform",
+            false
+          ],
+          [
+            "target-transform",
+            false
+          ],
+          [
+            "own-size",
+            false
+          ],
+          [
+            "own-size",
+            false
+          ],
+          [
+            "own-anchor",
+            false
+          ],
+          [
+            "own-anchor",
+            false
+          ]
+        ],
+        "failure": {
+          "reported": 1,
+          "threw": false,
+          "width": 300,
+          "x": 0
+        },
+        "explicitOrder": [
+          false,
+          false
+        ],
+        "reentry": [
+          1,
+          9,
+          9,
+          9
+        ],
+        "windowPositions": [
+          210,
+          218
+        ],
+        "retainedView": false,
+        "restarted": false,
+        "numericFile": "widget-numeric-0.json",
+        "numericCases": 1152,
+        "vmRuns": 1,
+        "player": "a4e5b6cb7222287b10012970795d9e44c06bd76494f70c5ba9c07b8285fb3289",
+        "fixture": "4e764c03fc35c577f8beb18133c4519ee7b542c4174f62d13b2db539e730f3f2",
+        "engineJS": "d6936d1ddffa01057902abcb93504e68a88223442b5e6617563ee72667313712",
+        "numericSHA256": "e0630092e4677977d2f85a851b3b57cad3dbf8d56e323bb26cd1d4a4eaa9bfd7"
+      },
+      "exactNumericParity": true
+    },
+    "OFF": {
+      "current": {
+        "native": false,
+        "identity": true,
+        "serializedFields": true,
+        "lifecycle": true,
+        "callbackPositions": [
+          [
+            -122.8765432109877,
+            -50,
+            7
+          ]
+        ],
+        "precise": -122.8765432109877,
+        "preciseTarget": [
+          -100.0300012609809,
+          342.90768471405806,
+          7
+        ],
+        "dirtyInCallback": [
+          [
+            "target-size",
+            false
+          ],
+          [
+            "target-size",
+            false
+          ],
+          [
+            "target-transform",
+            false
+          ],
+          [
+            "target-transform",
+            false
+          ],
+          [
+            "own-size",
+            false
+          ],
+          [
+            "own-size",
+            false
+          ],
+          [
+            "own-anchor",
+            false
+          ],
+          [
+            "own-anchor",
+            false
+          ]
+        ],
+        "failure": null,
+        "explicitOrder": [
+          false,
+          false
+        ],
+        "reentry": [
+          1,
+          9,
+          9,
+          9
+        ],
+        "windowPositions": [
+          210,
+          218
+        ],
+        "retainedView": false,
+        "restarted": false,
+        "numericFile": "widget-numeric-0.json",
+        "numericCases": 1152,
+        "vmRuns": 1,
+        "player": "d552f2174d77cf08315a0c50f85326faca5027c6ddf075e903702a173b5c4720",
+        "fixture": "4e764c03fc35c577f8beb18133c4519ee7b542c4174f62d13b2db539e730f3f2",
+        "engineJS": "70c51af33cbf1b16317e43d0af6d4339a0a0357a98cdb7ef7cad77611a53c3b5",
+        "numericSHA256": "e0630092e4677977d2f85a851b3b57cad3dbf8d56e323bb26cd1d4a4eaa9bfd7"
+      },
+      "reference": {
+        "native": false,
+        "identity": true,
+        "serializedFields": true,
+        "lifecycle": true,
+        "callbackPositions": [
+          [
+            -122.8765432109877,
+            -50,
+            7
+          ]
+        ],
+        "precise": -122.8765432109877,
+        "preciseTarget": [
+          -100.0300012609809,
+          342.90768471405806,
+          7
+        ],
+        "dirtyInCallback": [
+          [
+            "target-size",
+            false
+          ],
+          [
+            "target-size",
+            false
+          ],
+          [
+            "target-transform",
+            false
+          ],
+          [
+            "target-transform",
+            false
+          ],
+          [
+            "own-size",
+            false
+          ],
+          [
+            "own-size",
+            false
+          ],
+          [
+            "own-anchor",
+            false
+          ],
+          [
+            "own-anchor",
+            false
+          ]
+        ],
+        "failure": null,
+        "explicitOrder": [
+          false,
+          false
+        ],
+        "reentry": [
+          1,
+          9,
+          9,
+          9
+        ],
+        "windowPositions": [
+          210,
+          218
+        ],
+        "retainedView": false,
+        "restarted": false,
+        "numericFile": "widget-numeric-0.json",
+        "numericCases": 1152,
+        "vmRuns": 1,
+        "player": "5f526e3fb4bdf1870b225772360f14770a5d4987d3a5091080863ff81347ced4",
+        "fixture": "4e764c03fc35c577f8beb18133c4519ee7b542c4174f62d13b2db539e730f3f2",
+        "engineJS": "d6936d1ddffa01057902abcb93504e68a88223442b5e6617563ee72667313712",
+        "numericSHA256": "e0630092e4677977d2f85a851b3b57cad3dbf8d56e323bb26cd1d4a4eaa9bfd7"
+      },
+      "exactNumericParity": true
+    },
+    "components-only": {
+      "current": {
+        "native": false,
+        "identity": true,
+        "serializedFields": true,
+        "lifecycle": true,
+        "callbackPositions": [
+          [
+            -122.8765432109877,
+            -50,
+            7
+          ]
+        ],
+        "precise": -122.8765432109877,
+        "preciseTarget": [
+          -100.0300012609809,
+          342.90768471405806,
+          7
+        ],
+        "dirtyInCallback": [
+          [
+            "target-size",
+            false
+          ],
+          [
+            "target-size",
+            false
+          ],
+          [
+            "target-transform",
+            false
+          ],
+          [
+            "target-transform",
+            false
+          ],
+          [
+            "own-size",
+            false
+          ],
+          [
+            "own-size",
+            false
+          ],
+          [
+            "own-anchor",
+            false
+          ],
+          [
+            "own-anchor",
+            false
+          ]
+        ],
+        "failure": null,
+        "explicitOrder": [
+          false,
+          false
+        ],
+        "reentry": [
+          1,
+          9,
+          9,
+          9
+        ],
+        "windowPositions": [
+          210,
+          218
+        ],
+        "retainedView": false,
+        "restarted": false,
+        "numericFile": "widget-numeric-0.json",
+        "numericCases": 1152,
+        "vmRuns": 1,
+        "player": "e8dfff756be706c837549a1be65323a9a409cee64d6a58c75541770aa7489488",
+        "fixture": "4e764c03fc35c577f8beb18133c4519ee7b542c4174f62d13b2db539e730f3f2",
+        "engineJS": "70c51af33cbf1b16317e43d0af6d4339a0a0357a98cdb7ef7cad77611a53c3b5",
+        "numericSHA256": "e0630092e4677977d2f85a851b3b57cad3dbf8d56e323bb26cd1d4a4eaa9bfd7"
+      },
+      "reference": {
+        "native": false,
+        "identity": true,
+        "serializedFields": true,
+        "lifecycle": true,
+        "callbackPositions": [
+          [
+            -122.8765432109877,
+            -50,
+            7
+          ]
+        ],
+        "precise": -122.8765432109877,
+        "preciseTarget": [
+          -100.0300012609809,
+          342.90768471405806,
+          7
+        ],
+        "dirtyInCallback": [
+          [
+            "target-size",
+            false
+          ],
+          [
+            "target-size",
+            false
+          ],
+          [
+            "target-transform",
+            false
+          ],
+          [
+            "target-transform",
+            false
+          ],
+          [
+            "own-size",
+            false
+          ],
+          [
+            "own-size",
+            false
+          ],
+          [
+            "own-anchor",
+            false
+          ],
+          [
+            "own-anchor",
+            false
+          ]
+        ],
+        "failure": null,
+        "explicitOrder": [
+          false,
+          false
+        ],
+        "reentry": [
+          1,
+          9,
+          9,
+          9
+        ],
+        "windowPositions": [
+          210,
+          218
+        ],
+        "retainedView": false,
+        "restarted": false,
+        "numericFile": "widget-numeric-0.json",
+        "numericCases": 1152,
+        "vmRuns": 1,
+        "player": "c5cfa8ce6aba6c452ec767f87c7dabdd3086b99848cb0bb1cb7d76759e5d4eb8",
+        "fixture": "4e764c03fc35c577f8beb18133c4519ee7b542c4174f62d13b2db539e730f3f2",
+        "engineJS": "d6936d1ddffa01057902abcb93504e68a88223442b5e6617563ee72667313712",
+        "numericSHA256": "e0630092e4677977d2f85a851b3b57cad3dbf8d56e323bb26cd1d4a4eaa9bfd7"
+      },
+      "exactNumericParity": true
+    }
+  },
+  "cameras": {
+    "ON": {
+      "calls": [
+        "first",
+        "asset",
+        "child",
+        "last",
+        "later",
+        "collected"
+      ],
+      "before": [
+        64,
+        64
+      ],
+      "after": [
+        0,
+        64
+      ],
+      "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+      "restarted": true,
+      "ui": [
+        {
+          "full": [
+            128,
+            255
+          ],
+          "faded": [
+            128,
+            128
+          ],
+          "native": true,
+          "sorting": {
+            "stable": true,
+            "indicesAndViews": true,
+            "events": true,
+            "reentrant": true,
+            "exception": true,
+            "pendingGC": true,
+            "drainedGC": true
+          },
+          "layoutSignals": {
+            "direct": true,
+            "parameters": true,
+            "dedup": true,
+            "reentrant": true,
+            "destructionGC": true,
+            "counters": {
+              "empty": 0,
+              "once": 2,
+              "after": 0,
+              "invalid": 0
+            }
+          }
+        },
+        {
+          "full": [
+            128,
+            255
+          ],
+          "faded": [
+            128,
+            128
+          ],
+          "native": true,
+          "sorting": {
+            "stable": true,
+            "indicesAndViews": true,
+            "events": true,
+            "reentrant": true,
+            "exception": true,
+            "pendingGC": true,
+            "drainedGC": true
+          },
+          "layoutSignals": {
+            "direct": true,
+            "parameters": true,
+            "dedup": true,
+            "reentrant": true,
+            "destructionGC": true,
+            "counters": {
+              "empty": 0,
+              "once": 2,
+              "after": 0,
+              "invalid": 0
+            }
+          }
+        }
+      ],
+      "uiFixture": "43ca7fdc2b4a9e7153251a8beb933ef9c4fe8292c7a439ab1aecb2de75d5eb6f",
+      "renderers": [
+        {
+          "rect": 128,
+          "stroke": 32,
+          "fonts": {
+            "TTFFont": {
+              "width": 95.9765625,
+              "pixels": 602
+            },
+            "BitmapFont": {
+              "width": 40,
+              "pixels": 283
+            },
+            "LabelAtlas": {
+              "width": 64,
+              "pixels": 1600
+            }
+          },
+          "masked": 64,
+          "mixed": 217,
+          "base": {
+            "identity": true,
+            "metadata": true,
+            "serialization": true,
+            "childAlpha": 128,
+            "detachedColor": true
+          }
+        },
+        {
+          "rect": 128,
+          "stroke": 32,
+          "fonts": {
+            "TTFFont": {
+              "width": 95.9765625,
+              "pixels": 602
+            },
+            "BitmapFont": {
+              "width": 40,
+              "pixels": 283
+            },
+            "LabelAtlas": {
+              "width": 64,
+              "pixels": 1600
+            }
+          },
+          "masked": 64,
+          "mixed": 217,
+          "base": {
+            "identity": true,
+            "metadata": true,
+            "serialization": true,
+            "childAlpha": 128,
+            "detachedColor": true
+          }
+        }
+      ],
+      "rendererFixture": "093633ca011cd6d6cfd943d10bb65f56265f1a11275ed554e70f3d94d3cd5564",
+      "cameraCanvas": [
+        {
+          "screenHeight": 480,
+          "visibleHeight": 480,
+          "resized": [
+            36,
+            20
+          ],
+          "events": 2
+        },
+        {
+          "screenHeight": 480,
+          "visibleHeight": 480,
+          "resized": [
+            36,
+            20
+          ],
+          "events": 2
+        }
+      ],
+      "cameraFixture": "df070df79c942dac67a13d8d0443772d9b935e22ccbcf6ac02285ae0e858c300",
+      "composite": [
+        {
+          "inside": 64,
+          "outside": 960,
+          "nested": 32,
+          "spriteInk": 1024,
+          "mixed": 163,
+          "clicks": 2
+        },
+        {
+          "inside": 64,
+          "outside": 960,
+          "nested": 32,
+          "spriteInk": 1024,
+          "mixed": 163,
+          "clicks": 2
+        }
+      ],
+      "compositeFixture": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+      "fixture": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5",
+      "player": "a03cc71f32a04656125dc56b497cd982798420ac21ac3556e17ad723c7dc527d",
+      "engineJS": "70c51af33cbf1b16317e43d0af6d4339a0a0357a98cdb7ef7cad77611a53c3b5"
+    },
+    "OFF": {
+      "calls": [
+        "first",
+        "asset",
+        "child",
+        "last",
+        "later"
+      ],
+      "before": [
+        64,
+        64
+      ],
+      "after": [
+        0,
+        64
+      ],
+      "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+      "restarted": false,
+      "ui": [
+        {
+          "full": [
+            128,
+            255
+          ],
+          "faded": [
+            128,
+            128
+          ],
+          "native": false,
+          "sorting": {
+            "stable": true,
+            "indicesAndViews": true,
+            "events": true,
+            "reentrant": true,
+            "exception": true,
+            "pendingGC": true,
+            "drainedGC": true
+          },
+          "layoutSignals": {
+            "direct": false,
+            "parameters": true,
+            "dedup": true,
+            "reentrant": true,
+            "destructionGC": true,
+            "counters": {}
+          }
+        }
+      ],
+      "uiFixture": "43ca7fdc2b4a9e7153251a8beb933ef9c4fe8292c7a439ab1aecb2de75d5eb6f",
+      "renderers": [
+        {
+          "rect": 128,
+          "stroke": 32,
+          "fonts": {
+            "TTFFont": {
+              "width": 95.9765625,
+              "pixels": 602
+            },
+            "BitmapFont": {
+              "width": 40,
+              "pixels": 283
+            },
+            "LabelAtlas": {
+              "width": 64,
+              "pixels": 1600
+            }
+          },
+          "masked": 64,
+          "mixed": 217,
+          "base": {
+            "identity": true,
+            "metadata": true,
+            "serialization": true,
+            "childAlpha": 128,
+            "detachedColor": true
+          }
+        }
+      ],
+      "rendererFixture": "093633ca011cd6d6cfd943d10bb65f56265f1a11275ed554e70f3d94d3cd5564",
+      "cameraCanvas": [
+        {
+          "screenHeight": 480,
+          "visibleHeight": 480,
+          "resized": [
+            36,
+            20
+          ],
+          "events": 2
+        }
+      ],
+      "cameraFixture": "df070df79c942dac67a13d8d0443772d9b935e22ccbcf6ac02285ae0e858c300",
+      "composite": [
+        {
+          "inside": 64,
+          "outside": 960,
+          "nested": 32,
+          "spriteInk": 1024,
+          "mixed": 163,
+          "clicks": 2
+        }
+      ],
+      "compositeFixture": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+      "fixture": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5",
+      "player": "d552f2174d77cf08315a0c50f85326faca5027c6ddf075e903702a173b5c4720",
+      "engineJS": "70c51af33cbf1b16317e43d0af6d4339a0a0357a98cdb7ef7cad77611a53c3b5"
+    },
+    "components-only": {
+      "calls": [
+        "first",
+        "asset",
+        "child",
+        "last",
+        "later",
+        "collected"
+      ],
+      "before": [
+        64,
+        64
+      ],
+      "after": [
+        0,
+        64
+      ],
+      "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+      "restarted": true,
+      "ui": [
+        {
+          "full": [
+            128,
+            255
+          ],
+          "faded": [
+            128,
+            128
+          ],
+          "native": true,
+          "sorting": {
+            "stable": true,
+            "indicesAndViews": true,
+            "events": true,
+            "reentrant": true,
+            "exception": true,
+            "pendingGC": true,
+            "drainedGC": true
+          },
+          "layoutSignals": {
+            "direct": false,
+            "parameters": true,
+            "dedup": true,
+            "reentrant": true,
+            "destructionGC": true,
+            "counters": {
+              "empty": 2,
+              "once": 2,
+              "after": 2,
+              "invalid": 2
+            }
+          }
+        },
+        {
+          "full": [
+            128,
+            255
+          ],
+          "faded": [
+            128,
+            128
+          ],
+          "native": true,
+          "sorting": {
+            "stable": true,
+            "indicesAndViews": true,
+            "events": true,
+            "reentrant": true,
+            "exception": true,
+            "pendingGC": true,
+            "drainedGC": true
+          },
+          "layoutSignals": {
+            "direct": false,
+            "parameters": true,
+            "dedup": true,
+            "reentrant": true,
+            "destructionGC": true,
+            "counters": {
+              "empty": 2,
+              "once": 2,
+              "after": 2,
+              "invalid": 2
+            }
+          }
+        }
+      ],
+      "uiFixture": "43ca7fdc2b4a9e7153251a8beb933ef9c4fe8292c7a439ab1aecb2de75d5eb6f",
+      "renderers": [
+        {
+          "rect": 128,
+          "stroke": 32,
+          "fonts": {
+            "TTFFont": {
+              "width": 95.9765625,
+              "pixels": 602
+            },
+            "BitmapFont": {
+              "width": 40,
+              "pixels": 283
+            },
+            "LabelAtlas": {
+              "width": 64,
+              "pixels": 1600
+            }
+          },
+          "masked": 64,
+          "mixed": 217,
+          "base": {
+            "identity": true,
+            "metadata": true,
+            "serialization": true,
+            "childAlpha": 128,
+            "detachedColor": true
+          }
+        },
+        {
+          "rect": 128,
+          "stroke": 32,
+          "fonts": {
+            "TTFFont": {
+              "width": 95.9765625,
+              "pixels": 602
+            },
+            "BitmapFont": {
+              "width": 40,
+              "pixels": 283
+            },
+            "LabelAtlas": {
+              "width": 64,
+              "pixels": 1600
+            }
+          },
+          "masked": 64,
+          "mixed": 217,
+          "base": {
+            "identity": true,
+            "metadata": true,
+            "serialization": true,
+            "childAlpha": 128,
+            "detachedColor": true
+          }
+        }
+      ],
+      "rendererFixture": "093633ca011cd6d6cfd943d10bb65f56265f1a11275ed554e70f3d94d3cd5564",
+      "cameraCanvas": [
+        {
+          "screenHeight": 480,
+          "visibleHeight": 480,
+          "resized": [
+            36,
+            20
+          ],
+          "events": 2
+        },
+        {
+          "screenHeight": 480,
+          "visibleHeight": 480,
+          "resized": [
+            36,
+            20
+          ],
+          "events": 2
+        }
+      ],
+      "cameraFixture": "df070df79c942dac67a13d8d0443772d9b935e22ccbcf6ac02285ae0e858c300",
+      "composite": [
+        {
+          "inside": 64,
+          "outside": 960,
+          "nested": 32,
+          "spriteInk": 1024,
+          "mixed": 163,
+          "clicks": 2
+        },
+        {
+          "inside": 64,
+          "outside": 960,
+          "nested": 32,
+          "spriteInk": 1024,
+          "mixed": 163,
+          "clicks": 2
+        }
+      ],
+      "compositeFixture": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+      "fixture": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5",
+      "player": "e8dfff756be706c837549a1be65323a9a409cee64d6a58c75541770aa7489488",
+      "engineJS": "70c51af33cbf1b16317e43d0af6d4339a0a0357a98cdb7ef7cad77611a53c3b5"
+    }
+  },
+  "coverage": {
+    "ON": {
+      "player": "a03cc71f32a04656125dc56b497cd982798420ac21ac3556e17ad723c7dc527d",
+      "entries": {
+        "min": 1,
+        "max": 1
+      },
+      "execution": {
+        "observer": "V8 Inspector precise coverage, callCount + detailed blocks",
+        "diagnosticOnly": true,
+        "performanceComparable": false,
+        "functionInvocations": {
+          "min": 12,
+          "max": 12
+        },
+        "distinctFunctions": [
+          "src/cocos-js/cc.js:24386 invokeScriptEvent",
+          "src/cocos-js/cc.js:32333 clear",
+          "src/cocos-js/cc.js:32336 forEach",
+          "src/cocos-js/cc.js:32401 dispatchEventsInCache",
+          "src/cocos-js/cc.js:32590 clear",
+          "src/cocos-js/cc.js:32593 forEach",
+          "src/cocos-js/cc.js:32618 dispatchEventsInCache",
+          "src/cocos-js/cc.js:32900 _clearEvents",
+          "src/cocos-js/cc.js:32924 _frameDispatchEvents",
+          "src/cocos-js/cc.js:41265 invokeStage",
+          "src/cocos-js/cc.js:41278 "
+        ],
+        "calibration": [
+          "getter",
+          "Proxy get trap",
+          "Director listener",
+          "Promise reaction"
+        ]
+      },
+      "steady": [
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128
+      ],
+      "after": [
+        195,
+        196,
+        197,
+        198,
+        199,
+        200,
+        201,
+        202,
+        203,
+        204
+      ],
+      "gapExecution": 0
+    },
+    "OFF": {
+      "player": "d552f2174d77cf08315a0c50f85326faca5027c6ddf075e903702a173b5c4720",
+      "entries": {
+        "min": 1,
+        "max": 1
+      },
+      "execution": {
+        "observer": "V8 Inspector precise coverage, callCount + detailed blocks",
+        "diagnosticOnly": true,
+        "performanceComparable": false,
+        "functionInvocations": {
+          "min": 54,
+          "max": 54
+        },
+        "distinctFunctions": [
+          "jsb-adapter/web-adapter.js:undefined ",
+          "jsb-adapter/web-adapter.js:undefined m",
+          "jsb-adapter/web-adapter.js:undefined q",
+          "src/cocos-js/cc.js:743 update",
+          "src/cocos-js/cc.js:2695 _deferredDestroy",
+          "src/cocos-js/cc.js:2787 isCCObject",
+          "src/cocos-js/cc.js:2823 check",
+          "src/cocos-js/cc.js:2994 emit",
+          "src/cocos-js/cc.js:14790 update",
+          "src/cocos-js/cc.js:14791 postUpdate",
+          "src/cocos-js/cc.js:15043 update",
+          "src/cocos-js/cc.js:23956 invoke",
+          "src/cocos-js/cc.js:24001 invoke",
+          "src/cocos-js/cc.js:24018 ",
+          "src/cocos-js/cc.js:24121 startPhase",
+          "src/cocos-js/cc.js:24126 updatePhase",
+          "src/cocos-js/cc.js:24129 lateUpdatePhase",
+          "src/cocos-js/cc.js:24134 _startForNewComps",
+          "src/cocos-js/cc.js:32333 clear",
+          "src/cocos-js/cc.js:32336 forEach",
+          "src/cocos-js/cc.js:32401 dispatchEventsInCache",
+          "src/cocos-js/cc.js:32590 clear",
+          "src/cocos-js/cc.js:32593 forEach",
+          "src/cocos-js/cc.js:32618 dispatchEventsInCache",
+          "src/cocos-js/cc.js:32900 _clearEvents",
+          "src/cocos-js/cc.js:32924 _frameDispatchEvents",
+          "src/cocos-js/cc.js:35563 ",
+          "src/cocos-js/cc.js:35626 updateAllDirtyRenderers",
+          "src/cocos-js/cc.js:39290 getScene",
+          "src/cocos-js/cc.js:39302 getTotalFrames",
+          "src/cocos-js/cc.js:39347 tick",
+          "src/cocos-js/cc.js:39496 ",
+          "src/cocos-js/cc.js:40439 get instance",
+          "src/cocos-js/cc.js:40877 _calculateDT",
+          "src/cocos-js/cc.js:40891 _updateCallback",
+          "src/cocos-js/cc.js:41827 applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:55141 refreshScene",
+          ":undefined "
+        ],
+        "calibration": [
+          "getter",
+          "Proxy get trap",
+          "Director listener",
+          "Promise reaction"
+        ]
+      },
+      "steady": [
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129
+      ],
+      "after": [
+        194,
+        195,
+        196,
+        197,
+        198,
+        199,
+        200,
+        201,
+        202,
+        203
+      ],
+      "gapExecution": 0
+    }
+  },
+  "regressions": {
+    "events-ON": {
+      "native": true,
+      "propagation": [
+        "root-capture",
+        "parent-capture",
+        "target-capture",
+        "target-bubble",
+        "parent-bubble",
+        "root-bubble"
+      ],
+      "targetOff": true,
+      "emit": true,
+      "stop": true,
+      "immediateStop": true,
+      "reparent": true,
+      "onceReentry": true,
+      "exception": true,
+      "gcCycle": true,
+      "gcAfterPoolReuse": true,
+      "nativeOrigin": true,
+      "emptyEntries": 0,
+      "invalidReceiverEntries": 0,
+      "deletion": [
+        "capture",
+        "snapshot",
+        "old-parent-bubble"
+      ],
+      "mutable": [
+        "target",
+        "changed-target",
+        "changed-bubble"
+      ],
+      "signalEntries": {
+        "empty": 0,
+        "subscribed": 5,
+        "removed": 0,
+        "once": 4,
+        "complete": 0
+      },
+      "signalOrder": [
+        "parent-object",
+        "parent-null",
+        "mobility-changed",
+        "sibling-order-changed",
+        "light-probe-baking-changed"
+      ],
+      "player": "a03cc71f32a04656125dc56b497cd982798420ac21ac3556e17ad723c7dc527d",
+      "fixture": "e9622ce91f9e959cfe819256a3e7ff5816a59efc9deb688d22bc1e0438e60770",
+      "engineJS": "70c51af33cbf1b16317e43d0af6d4339a0a0357a98cdb7ef7cad77611a53c3b5"
+    },
+    "transforms-ON": {
+      "native": true,
+      "entries": {
+        "empty": 0,
+        "subscribed": 4,
+        "removed": 0,
+        "once": 1
+      },
+      "flags": [
+        1,
+        2,
+        4,
+        7
+      ],
+      "once": [
+        1
+      ],
+      "callbackPositions": [
+        [
+          7,
+          8,
+          9
+        ],
+        [
+          2,
+          3,
+          4
+        ],
+        [
+          2,
+          3,
+          4
+        ],
+        [
+          7,
+          8,
+          9
+        ]
+      ],
+      "cacheIdentity": true,
+      "precision": true,
+      "clone": true,
+      "retainedViews": true,
+      "collectedWrapper": true,
+      "values": {
+        "position": [
+          7,
+          8,
+          9
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          4,
+          5,
+          6
+        ]
+      },
+      "player": "a03cc71f32a04656125dc56b497cd982798420ac21ac3556e17ad723c7dc527d",
+      "fixture": "b26fd4888e012bc6065d366fd36be5dac8841543deaf9decc2bae375319edbeb",
+      "engineJS": "70c51af33cbf1b16317e43d0af6d4339a0a0357a98cdb7ef7cad77611a53c3b5"
+    },
+    "transforms-OFF": {
+      "native": false,
+      "entries": {
+        "empty": 4,
+        "subscribed": 8,
+        "removed": 4,
+        "once": 8
+      },
+      "flags": [
+        1,
+        2,
+        4,
+        7
+      ],
+      "once": [
+        1
+      ],
+      "callbackPositions": [
+        [
+          7,
+          8,
+          9
+        ],
+        [
+          2,
+          3,
+          4
+        ],
+        [
+          2,
+          3,
+          4
+        ],
+        [
+          7,
+          8,
+          9
+        ]
+      ],
+      "cacheIdentity": true,
+      "precision": true,
+      "clone": true,
+      "retainedViews": true,
+      "collectedWrapper": true,
+      "values": {
+        "position": [
+          7,
+          8,
+          9
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          4,
+          5,
+          6
+        ]
+      },
+      "player": "d552f2174d77cf08315a0c50f85326faca5027c6ddf075e903702a173b5c4720",
+      "fixture": "b26fd4888e012bc6065d366fd36be5dac8841543deaf9decc2bae375319edbeb",
+      "engineJS": "70c51af33cbf1b16317e43d0af6d4339a0a0357a98cdb7ef7cad77611a53c3b5"
+    },
+    "driver-ON": {
+      "native": true,
+      "automaticFrames": 3,
+      "javascriptTicks": 0,
+      "callbacks": [
+        [
+          "raf",
+          1
+        ],
+        [
+          "promise",
+          1
+        ]
+      ],
+      "timers": [
+        "interval",
+        "timeout"
+      ],
+      "paused": true,
+      "resumed": true,
+      "step": true,
+      "clock": true,
+      "player": "a03cc71f32a04656125dc56b497cd982798420ac21ac3556e17ad723c7dc527d",
+      "fixture": "c48465eb4f16113176b112add8b0a555081ae39d8dc901e59e2c7a8c00fd4daf",
+      "engineJS": "70c51af33cbf1b16317e43d0af6d4339a0a0357a98cdb7ef7cad77611a53c3b5"
+    }
+  },
+  "rollback": {
+    "platform": "Windows x64 / V8 Release",
+    "feature": "CC_NATIVE_COMPONENT_API",
+    "exportedDataSHA256": "44d3f9acc7147810f8c20603855c365c46891125b7aad79473be9589609bc84b",
+    "fixtures": {
+      "component-release-save-fixture.js": "c9ddfa0f0bc58802604798be31a16387b90c5d85ba8de60be617a6facd782058",
+      "component-camera-canvas-fixture.js": "df070df79c942dac67a13d8d0443772d9b935e22ccbcf6ac02285ae0e858c300",
+      "component-composite-fixture.js": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+      "component-renderer-fixture.js": "093633ca011cd6d6cfd943d10bb65f56265f1a11275ed554e70f3d94d3cd5564",
+      "component-ui-fixture.js": "43ca7fdc2b4a9e7153251a8beb933ef9c4fe8292c7a439ab1aecb2de75d5eb6f",
+      "component-destruction-fixture.js": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5"
+    },
+    "players": {
+      "ON": "03cb93b37b4f9269854986a77a4c564692135755af78ce018a826b68925697e0",
+      "OFF": "0a865d79bd7055dc7ba672c12ce1a15cef00b0d498a3f8ff55fe06276f28727b"
+    },
+    "launches": [
+      {
+        "option": "ON",
+        "vmRuns": 2,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later",
+          "collected"
+        ],
+        "checkpoint": {
+          "previous": null,
+          "restored": {
+            "opacity": 255,
+            "enabled": true
+          },
+          "saved": {
+            "opacity": 0,
+            "enabled": false
+          }
+        },
+        "layoutSignals": {
+          "direct": true,
+          "counters": {
+            "empty": 0,
+            "once": 2,
+            "after": 0,
+            "invalid": 0
+          }
+        }
+      },
+      {
+        "option": "OFF",
+        "vmRuns": 1,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later"
+        ],
+        "checkpoint": {
+          "previous": {
+            "opacity": 0,
+            "enabled": false
+          },
+          "restored": {
+            "opacity": 0,
+            "enabled": false
+          },
+          "saved": {
+            "opacity": 1,
+            "enabled": true
+          }
+        },
+        "layoutSignals": {
+          "direct": false,
+          "counters": {}
+        }
+      },
+      {
+        "option": "ON",
+        "vmRuns": 2,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later",
+          "collected"
+        ],
+        "checkpoint": {
+          "previous": {
+            "opacity": 1,
+            "enabled": true
+          },
+          "restored": {
+            "opacity": 1,
+            "enabled": true
+          },
+          "saved": {
+            "opacity": 2,
+            "enabled": false
+          }
+        },
+        "layoutSignals": {
+          "direct": true,
+          "counters": {
+            "empty": 0,
+            "once": 2,
+            "after": 0,
+            "invalid": 0
+          }
+        }
+      }
+    ],
+    "measurements": {
+      "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+      "before": [
+        64,
+        64
+      ],
+      "after": [
+        0,
+        64
+      ],
+      "ui": {
+        "full": [
+          128,
+          255
+        ],
+        "faded": [
+          128,
+          128
+        ],
+        "sorting": {
+          "stable": true,
+          "indicesAndViews": true,
+          "events": true,
+          "reentrant": true,
+          "exception": true,
+          "pendingGC": true,
+          "drainedGC": true
+        },
+        "layoutSignals": {
+          "parameters": true,
+          "dedup": true,
+          "reentrant": true,
+          "destructionGC": true
+        }
+      },
+      "renderers": {
+        "rect": 128,
+        "stroke": 32,
+        "fonts": {
+          "TTFFont": {
+            "width": 95.9765625,
+            "pixels": 602
+          },
+          "BitmapFont": {
+            "width": 40,
+            "pixels": 283
+          },
+          "LabelAtlas": {
+            "width": 64,
+            "pixels": 1600
+          }
+        },
+        "masked": 64,
+        "mixed": 217,
+        "base": {
+          "identity": true,
+          "metadata": true,
+          "serialization": true,
+          "childAlpha": 128,
+          "detachedColor": true
+        }
+      },
+      "composite": {
+        "inside": 64,
+        "outside": 960,
+        "nested": 32,
+        "spriteInk": 1024,
+        "mixed": 163,
+        "clicks": 2
+      },
+      "cameraCanvas": {
+        "screenHeight": 480,
+        "visibleHeight": 480,
+        "resized": [
+          36,
+          20
+        ],
+        "events": 2
+      }
+    }
+  },
+  "logs": {
+    "unit": {
+      "file": "widget-binding-unit.log",
+      "sha256": "f57663e6c85da9ffde28182085750d76aed55c7ef9b121a95a0c8a3b888e0f55"
+    },
+    "smoke": {
+      "file": "widget-binding-smoke.log",
+      "sha256": "140ae89f970efee5b9ba2973346dc323d3e27b0a25fed67c3f6bb9090e0c6368"
+    },
+    "tsc": {
+      "file": "widget-binding-final-tsc.log",
+      "sha256": "6992b69be6d2942599b7fd029e54f13bf5916e44070a10b9327b022de5172863"
+    },
+    "jest": {
+      "file": "widget-binding-jest.log",
+      "sha256": "23a3b2c460a6dbbfa1e96cce781d790030f3050f24e600526332673d04bf034d"
+    },
+    "web": {
+      "file": "widget-binding-web.log",
+      "sha256": "8d36e2e5ab16038148d3c938bc482429172a7165bc4c651fc08d404f7bc0d439"
+    }
+  },
+  "nextGates": [
+    "C++-origin Widget operation intervals with zero actual JS execution",
+    "real platform window/Canvas/Camera ordering",
+    "native input, remaining built-in controls and modules",
+    "whole-frame platform acceptance"
+  ]
+}

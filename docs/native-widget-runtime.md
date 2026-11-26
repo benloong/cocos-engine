@@ -1,14 +1,14 @@
 # Widget 原生运行时
 
-本项属于整帧计划的内置组件和逐帧 JS 入口迁移。第一批实现 C++ Widget 与 WidgetManager 对象模型，下一批接入 JSB。C++ 不实现 serialize/deserialize，不修改 Web Widget，也不新增智能指针。
+本项属于整帧计划的内置组件和逐帧 JS 入口迁移。W1 的 C++ 对象模型及 W2 的 JSB 实例、管理器切换已完成 Windows Release 验收；W3 的原生操作区间与平台尺寸服务仍待实施。C++ 不实现 serialize/deserialize，不修改 Web Widget，也不新增智能指针。
 
 ## C++ 职责与所有权
 
 `Widget final : Component` 使用类型 ID 12、执行顺序 110，直接存入 Node 的强引用组件数组。没有新增 NativeComponent 类。LOAD 确保 UITransform 依赖，ENABLE 登记管理器及原生通知，DISABLE 退出活动列表，销毁和脱离宿主释放通知登记。默认模式、ONCE 标记、启停时机和禁用期间的 ParentChanged 观察沿用 TS 行为。
 
-Director 拥有一个 WidgetManager。管理器在指定初始化位置安装 AFTER_UPDATE 和 AFTER_SCENE_LAUNCH 原生监听器；重复安装幂等，shutdown 解除监听和清空活动列表。它保留原有深度优先收集、按需重建和共享迭代游标。遍历中的组件拥有显式引用；移除当前元素修正游标。同步布局回调可以销毁当前 Widget 或重入对齐。当前阶段尚未从 JSB 调用 install，因此线上播放器仍执行原 TS 管理器。
+Director 拥有一个 WidgetManager。管理器在指定初始化位置安装 AFTER_UPDATE 和 AFTER_SCENE_LAUNCH 原生监听器；重复安装幂等，shutdown 解除监听和清空活动列表。它保留原有深度优先收集、按需重建和共享迭代游标。遍历中的组件拥有显式引用；移除当前元素修正游标。同步布局回调可以销毁当前 Widget 或重入对齐。W1 尚未接入前端；W2 已由 JSB 在原 INIT 回调位置安装原生监听，Native Director 配置不再登记 TS refreshScene。
 
-Widget 的显式 target 通过私有的零类型 Component 登记借用 Node 的生命周期通知，不保有 target Node，避免“祖先拥有子节点，子节点的 Widget 又拥有祖先”的引用环。Node 销毁自动解除该登记；布局组件替换时更新观察对象。管理器的活动数组只保有 Widget，Widget 不反向保有宿主 Node。跨同步回调所需的 Node、布局和组件临时保活使用成对 addRef/release。
+Widget 的显式 target 通过私有的零类型 Component 登记借用 Node 的生命周期通知，不保有 target Node，避免“祖先拥有子节点，子节点的 Widget 又拥有祖先”的引用环。Node 销毁自动解除该登记。W2 的属性监听绑定 Node 事件表，替换 UITransform 后继续接收同一节点的信号；保留只在登记时已有 UITransform 的目标上安装目标监听的规则。管理器的活动数组只保有 Widget，Widget 不反向保有宿主 Node。跨同步回调所需的 Node、布局和组件临时保活使用成对 addRef/release。
 
 Node 新增独立的原生变换监听计数。Widget 的原生监听无需依赖脚本事件掩码；脚本 on/off 不会关闭原生观察。没有原生消费者时继续使用既有条件。新增字段位于共享内存前缀之后。保留既有 C++ 变换通知和脚本缓存更新顺序；没有为 Widget 改动所有 Node setter 的回调可见值。
 
@@ -32,8 +32,8 @@ node native/tests/2d-poc/compare-widget-core.cjs <native-unit.log> <parity.json>
 
 | 批次 | 内容 | 门禁 |
 | --- | --- | --- |
-| W1 · C++ 对象模型 | 本批的 Component 派生类、管理器、对齐、原生通知和所有权修复 | 无 VM 测试与 1,152 组实际 TS 算法比对；Windows 三配置绘制、场景驱动、变换缓存和发布回退；不宣称已移除 TS Widget |
-| W2 · JSB 实例与管理器切换 | 具体 Widget 直接绑定；新增 Widget.jsb.ts，仅适配属性、元数据、序列化和原型；恢复字段使用原始存储入口，公开 setter 保持转换语义；管理器在原 init 插入点切换为 C++ | 脚本不可派生 Native Widget；构造/addComponent/恢复/克隆身份一致；高精度输入、脚本变换缓存、布局/变换回调时序、异常、重入、GC、两次 VM；默认组件 ON/Director OFF 及 OFF/OFF 保留原路径 |
+| W1 · C++ 对象模型，已验收 | Component 派生类、管理器、对齐、原生通知和所有权修复 | 无 VM 测试与 1,152 组实际 TS 算法比对；Windows 三配置绘制、场景驱动、变换缓存和发布回退；该批未移除 TS Widget |
+| W2 · JSB 实例与管理器切换，已验收 | 具体 Widget 直接绑定；新增 widget.jsb.ts，仅适配属性、元数据、序列化和原型；恢复字段使用原始存储入口，公开 setter 保持转换语义；管理器在原 init 插入点切换为 C++ | 脚本不可派生 Native Widget；构造/addComponent/恢复/克隆身份一致；高精度输入、脚本变换缓存、布局/变换回调时序、异常、重入、GC、两次 VM；默认组件 ON/Director OFF 及 OFF/OFF 保留原路径 |
 | W3 · 原生操作与整帧复测 | 原生夹具创建和连续修改 Widget，驱动启停、窗口参数、目标替换及销毁；删除对应 TS 自动帧监听 | 纯原生 Widget 操作区间实际 JS 执行为零；有用户监听器时只交付应有回调；同包像素/回退及稳态帧执行清单复测；未迁移的输入仍计入整帧 |
 
 窗口和设计分辨率职责不以直接调用 setVisibleRect/onResized 代替迁移。W2 可以在现有 JSB 窗口通知处适配，W3 及整帧输入阶段还须把真实平台尺寸变化接入原生服务，检查 Canvas、Camera、Widget 的先后关系。此前不得声明平台窗口路径零 JS。
@@ -46,4 +46,30 @@ W1 已通过上述核心测试，1,152 组位置、尺寸及未舍入结果的�
 
 ```powershell
 node native/tests/2d-poc/verify-widget-core.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261126/native-widget-core.json
+```
+
+## W2 的绑定与事件顺序
+
+`widget.jsb.ts` 在原 Widget 声明的装饰器位置消费一次适配器，将导出的类替换为 n2d.Widget，并把原型连接到公共 Component。原声明继续提供 AlignMode、序列化字段及 requireComponent 等元数据。薄壳不创建第二个 Component，不保留 TS 生命周期或对齐方法。V8 构造边界、addComponent 和类注册共同拒绝脚本派生；生成的原始属性方法保存在私有 backend，公开原型只保留组件 API。
+
+偏移、模式、对齐开关委托 C++。`_isAbs...` 和 `_target` 等恢复字段使用不执行单位转换/事件登记的原始入口；公开属性继续执行相应转换与登记。Prefab 在失活状态反序列化并克隆，激活后拉伸，取消拉伸恢复原宽度。`_lastPos` 和 `_lastSize` 保持 Vec3/Size 类型和引用身份，共享独立的双精度原生存储；存储以显式原子引用计数保活，视图不会反向保活 Widget。保留视图、回收独立组件及两次 VM 已验证。
+
+对齐读取已经存在的 Node 双精度脚本视图，包括祖先的位移和缩放；纯 C++ 节点继续读取原生值。对齐写回时先发布脚本视图，再以原 JS setter 的方式更新 float 变换及其事件。保留 float 近似去重与双精度视图之间的区别，普通 C++ Node setter 的既有回调缓存时序不变。真实播放器的 1,152 组结果、跨层高精度 target 和回调内读取值，与迁移前 Native Director 的 TS Widget 逐项一致。
+
+W1 的 LayoutChanged 提前观察不能用于最终绑定：先注册的用户尺寸回调可能禁用 Widget，从而取消它本次标脏；提前标脏会改变重新启用后的布局。W2 改用与脚本相同的 RuntimeEventTarget。Node 在 C++ 中按需、幂等安装变换及父变化信号路由，UITransform 向 C++ 节点表交付尺寸/锚点，再按旧配置决定是否调用旧薄壳；无 VM 的 Widget 也能接收这些信号。Widget 的登记、取消、重挂接后的重新登记及监听顺序均在同一表中完成。
+
+测试覆盖目标尺寸/变换、自身尺寸/锚点的先注册回调禁用 Widget、targetOff(widget)、显式 target 在 reparent 后的重新登记，以及脚本手工发射父变化事件时的 oldParent。JSB 在保留原脚本参数身份的同时，为 C++ 监听者适配基本类型和 Node 参数。targetOff 可同时移除 Widget 的脚本监听和原生订阅；旧 Native Director 包仍使用原三参数桥接约定。直接对齐期间的异常用例对照迁移前的 Native 节点事件配置，保留同一错误对象的报告方式；不把该结果扩展到使用不同异常边界的旧事件配置。
+
+`widget-manager.jsb.ts` 替换原对象的 init 与查询/操作入口。Native 的 UI 聚合模块仅改走这个管理器适配文件，公开导出清单保持相同。设计分辨率、canvas-resize 和 window-resize 目前仍由现有 View/screenAdapter 通知薄壳同步可见矩形；它们未被声明为原生平台服务。W3 继续验证原生操作及真实窗口链路。
+
+## W2 验收
+
+Windows Release 三配置与迁移前对应配置分别对照。Native Widget 两次 VM 的结果一致，OFF/OFF 和组件 ON/Director OFF 保持原 TS Widget 行为；原始恢复字段、精度、回调顺序、窗口设计分辨率、共享视图 GC 和像素回归通过。原生节点事件、变换缓存、帧驱动、无 VM 核心、2D 冒烟、TypeScript、11 套/54 项 Jest 及 HTML5 构建通过。普通 Release ON → OFF → ON 同包发布回退通过。Web Widget/管理器源码未改动。
+
+60 个稳态帧及后续 10 帧的 Native 采样均为 **1 次 API 进入、12 次实际 JS 调用**，gap 为零；执行清单没有 Widget/refreshScene。此前为 2 次进入、19 次调用。OFF 仍为 1 次进入、54 次调用。剩余 TS 输入必须继续迁移，此数据不构成整帧零 JS 或性能验收，也不替代 C++ 起源 Widget 操作区间的执行观测。
+
+详见 [W2 验收记录](acceptance/native-2d-20261127/native-widget-binding.json)。复现聚合校验：
+
+```powershell
+node native/tests/2d-poc/verify-widget-binding.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261127/native-widget-binding.json
 ```

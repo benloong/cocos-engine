@@ -3,6 +3,7 @@
 ****************************************************************************/
 #pragma once
 #include <array>
+#include <atomic>
 #include "2d/framework/UITransform.h"
 
 namespace cc {
@@ -14,6 +15,18 @@ public:
     enum AlignMode : int32_t { ONCE = 0, ALWAYS = 1, ON_WINDOW_RESIZE = 2 };
     Widget();
     ~Widget() override;
+    // The script may retain lastPos/lastSize after the component is collected.
+    // Only the external backing-store reference is released on a VM worker.
+    class AlignmentState final {
+    public:
+        double values[5]{};
+        void addRef() { _references.fetch_add(1, std::memory_order_relaxed); }
+        void release() { if (_references.fetch_sub(1, std::memory_order_acq_rel) == 1) delete this; }
+    private:
+        ~AlignmentState() = default;
+        std::atomic<unsigned> _references{1};
+    };
+    AlignmentState* getAlignmentState() const { return _last; }
     uint32_t getTypeId() const override { return TYPE_ID; }
     int32_t getExecutionOrder() const override { return 110; }
     uint8_t getLifecycleHooks() const override { return LOAD | ENABLE | DISABLE | DESTROY; }
@@ -67,11 +80,11 @@ public:
     double getOriginalHeight() const { return _originalHeight; }
     void setOriginalWidth(double value) { _originalWidth = value; }
     void setOriginalHeight(double value) { _originalHeight = value; }
-    double getLastX() const { return _last[0]; }
-    double getLastY() const { return _last[1]; }
-    double getLastZ() const { return _last[2]; }
-    double getLastWidth() const { return _last[3]; }
-    double getLastHeight() const { return _last[4]; }
+    double getLastX() const { return _last->values[0]; }
+    double getLastY() const { return _last->values[1]; }
+    double getLastZ() const { return _last->values[2]; }
+    double getLastWidth() const { return _last->values[3]; }
+    double getLastHeight() const { return _last->values[4]; }
     bool getDirty() const { return _dirty; }
     void setDirty() { _dirty = true; }
     void setDirtyValue(bool value) { _dirty = value; }
@@ -79,21 +92,13 @@ public:
     void setHadAlignOnce(bool value) { _hadAlignOnce = value; }
     void updateAlignment();
     void updateOffsetsToStayPut(uint32_t flags);
-    void onUITransformChanged() override;
     void onDetach() override;
 private:
     friend class WidgetManager;
-    struct LayoutWatch {
-        UITransform* value{nullptr};
-        UITransform::LayoutChanged::EventID changed;
-        UITransform::LayoutDestroyed::EventID destroyed;
-        void reset(UITransform* next, Widget* owner, bool self);
-    };
     struct TargetLink final : Component {
         explicit TargetLink(Widget* value) : owner(value) {}
         Widget* owner;
         void onDetach() override;
-        void onUITransformChanged() override;
     };
     void invokeOnLoad() override;
     void invokeOnEnable() override;
@@ -104,8 +109,9 @@ private:
     void stopParentEvent();
     void stopTargetEvents();
     void bindTarget(bool listen);
-    void bindTargetLayout();
-    void parentChanged();
+    uint64_t listen(Node* node, const char* event, unsigned operation);
+    void unlisten(Node* node, const char* event, uint64_t id);
+    void parentChanged(Node* oldParent);
     void dirtyByMode();
     void setAligned(uint32_t flag, bool value);
     void setAbsolute(uint32_t index, bool value);
@@ -114,17 +120,18 @@ private:
     int32_t _mode{ON_WINDOW_RESIZE};
     std::array<double, 6> _offsets{};
     std::array<bool, 6> _absolute{{true, true, true, true, true, true}};
-    std::array<double, 5> _last{};
-    double _originalWidth{0}, _originalHeight{0};
-    bool _dirty{true}, _hadAlignOnce{false}, _hasTarget{false};
-    bool _ownListening{false}, _targetListening{false};
+    AlignmentState* _last;
+    double _originalWidth{0};
+    double _originalHeight{0};
+    bool _dirty{true};
+    bool _hadAlignOnce{false};
+    bool _hasTarget{false};
     TargetLink _target;
-    LayoutWatch _ownLayout, _targetLayout;
-    Vec2 _ownAnchor;
     Node* _ownEventNode{nullptr};
     Node* _parentEventNode{nullptr};
     Node* _targetEventNode{nullptr};
-    Node::TransformChanged::EventID _ownTransform, _targetTransform;
-    Node::ParentChanged::EventID _parentChanged;
+    std::array<uint64_t, 3> _ownSignals{};
+    std::array<uint64_t, 3> _targetSignals{};
+    uint64_t _parentChanged{0};
 };
 } // namespace cc

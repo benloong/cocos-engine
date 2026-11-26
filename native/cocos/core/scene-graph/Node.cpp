@@ -113,6 +113,30 @@ NodeEventProcessor *Node::getRuntimeEventProcessor(bool create) {
     return _runtimeEventProcessor;
 }
 
+void Node::ensureRuntimeTransformSignals() {
+    if (_runtimeTransformSignals) return;
+    _runtimeTransformSignals = true;
+    on<TransformChanged>([](Node* node, TransformBit bits) {
+        if (auto* processor = node->getRuntimeEventProcessor(false)) {
+            RuntimeEventTarget::Event payload;
+            payload.arguments[0] = static_cast<double>(static_cast<uint32_t>(bits));
+            processor->emit("transform-changed", payload);
+        }
+    });
+}
+
+void Node::ensureRuntimeParentSignals() {
+    if (_runtimeParentSignals) return;
+    _runtimeParentSignals = true;
+    on<ParentChanged>([](Node* node, Node* previous) {
+        if (auto* processor = node->getRuntimeEventProcessor(false)) {
+            RuntimeEventTarget::Event payload;
+            payload.arguments[0] = static_cast<CCObject*>(previous);
+            processor->emit("parent-changed", payload);
+        }
+    });
+}
+
 NodeScriptTransformState *Node::getScriptTransformState() {
     if (!_scriptTransformState) {
         _scriptTransformState = new NodeScriptTransformState();

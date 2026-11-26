@@ -109,7 +109,7 @@ for (let targetKind = 0; targetKind < 3; ++targetKind) for (let flags = 0; flags
     ++index;
 }
 const digest = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-const report = { schema: 1, scope: 'C++ Widget object model and alignment, no VM; JSB/frontend integration pending',
+const report = { schema: 1, scope: 'C++ Widget object model and alignment, no VM; frontend verified separately',
     numericCases: index, maximumRelativeError, comparison: 'actual TS Widget class and align function, float32 native storage adapter',
     nativeUnit: JSON.parse(nativeLog.match(/WIDGET_CORE_OK (.+)/)[1]),
     hashes: { widgetTS: digest(widgetFile), widgetManagerTS: digest(managerFile), nativeLog: digest(logFile),

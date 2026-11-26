@@ -5,26 +5,38 @@
 #include <cmath>
 #include "core/Director.h"
 #include "core/scene-graph/Scene.h"
+#include "core/scene-graph/NodeScriptTransformState.h"
+#include "core/scene-graph/NodeEventProcessor.h"
 
 namespace cc {
 namespace {
 WidgetManager& manager() { return Director::getInstance()->getWidgets(); }
 constexpr uint32_t OFFSET_FLAGS[]{Widget::TOP, Widget::BOTTOM, Widget::LEFT, Widget::RIGHT, Widget::CENTER, Widget::MID};
+constexpr const char* SIGNALS[]{"transform-changed", "size-changed", "anchor-changed"};
 // The original alignment passes share their position and inverse-transform
 // scratch. Keep their observable order when a layout callback reenters align.
 double position[3]{};
 double inverseTranslate[2]{};
 double inverseScale[2]{1, 1};
+double positionOf(Node* node, unsigned axis) {
+    if (const auto* state = node->peekScriptTransformState()) return state->values[axis];
+    const auto& p = node->getPosition(); return axis == 0 ? p.x : axis == 1 ? p.y : p.z;
+}
+double scaleOf(Node* node, unsigned axis) {
+    if (!node) return 0;
+    if (const auto* state = node->peekScriptTransformState()) return state->values[7 + axis];
+    return axis == 0 ? node->getScale().x : node->getScale().y;
+}
 void inverseFor(Node* node, Node* target, double* translate, double* scale) {
     auto* parent = node->getParent();
-    double sx = parent ? parent->getScale().x : 0, sy = parent ? parent->getScale().y : 0;
+    double sx = scaleOf(parent, 0), sy = scaleOf(parent, 1);
     double x = 0, y = 0;
     for (auto* current = parent;;) {
         if (!current) { translate[0] = translate[1] = 0; scale[0] = scale[1] = 1; return; }
-        x += current->getPosition().x; y += current->getPosition().y;
+        x += positionOf(current, 0); y += positionOf(current, 1);
         current = current->getParent();
         if (current == target) break;
-        const auto cx = current ? current->getScale().x : 0, cy = current ? current->getScale().y : 0;
+        const auto cx = scaleOf(current, 0), cy = scaleOf(current, 1);
         x *= cx; y *= cy; sx *= cx; sy *= cy;
     }
     translate[0] = -x; translate[1] = -y;
@@ -37,47 +49,59 @@ double dimension(Node* node, bool width) {
 }
 } // namespace
 
-Widget::Widget() : _target(this) {}
-Widget::~Widget() { releaseResources(); }
+Widget::Widget() : _last(new AlignmentState()), _target(this) {}
+Widget::~Widget() { releaseResources(); _last->release(); }
 Node* Widget::getTarget() const { return _hasTarget ? _target.getNode() : nullptr; }
-void Widget::LayoutWatch::reset(UITransform* next, Widget* owner, bool self) {
-    if (value) { value->off(changed); value->off(destroyed); }
-    value = next;
-    if (!value) return;
-    if (self) owner->_ownAnchor = value->getAnchorPoint();
-    changed = value->on<UITransform::LayoutChanged>([this, owner, self](UITransform*) {
-        if (self && !value->getAnchorPoint().equals(owner->_ownAnchor)) {
-            owner->_ownAnchor = value->getAnchorPoint(); owner->setDirty();
-        } else owner->dirtyByMode();
-    });
-    destroyed = value->on<UITransform::LayoutDestroyed>([this](UITransform*) { value = nullptr; });
+uint64_t Widget::listen(Node* node, const char* event, unsigned operation) {
+    class Listener final : public RuntimeEventTarget::Listener {
+    public:
+        Widget* owner;
+        unsigned operation;
+        bool invoke(const RuntimeEventTarget::Event& event) override {
+            if (operation == 2) {
+                const auto* old = std::get_if<CCObject*>(&event.arguments[0]);
+                owner->parentChanged(old ? dynamic_cast<Node*>(*old) : nullptr);
+            }
+            else if (operation == 1) owner->setDirty();
+            else owner->dirtyByMode();
+            return true;
+        }
+    };
+    auto* listener = new Listener(); listener->addRef();
+    listener->owner = this; listener->operation = operation;
+    listener->callback = reinterpret_cast<uintptr_t>(listener); listener->target = reinterpret_cast<uintptr_t>(this);
+    const auto id = listener->callback;
+    node->getRuntimeEventProcessor()->listeners(false).on(event, listener); listener->release();
+    return id;
+}
+void Widget::unlisten(Node* node, const char* event, uint64_t id) {
+    if (auto* processor = node->getRuntimeEventProcessor(false)) processor->listeners(false).off(event, id, reinterpret_cast<uintptr_t>(this));
 }
 void Widget::TargetLink::onDetach() { owner->stopTargetEvents(); }
-void Widget::TargetLink::onUITransformChanged() { owner->bindTargetLayout(); }
 void Widget::dirtyByMode() { if (_mode == ALWAYS) setDirty(); }
 void Widget::stopTargetEvents() {
-    _targetLayout.reset(nullptr, this, false);
     if (_targetEventNode) {
         auto* node = _targetEventNode; _targetEventNode = nullptr;
-        node->off(_targetTransform); node->releaseNativeTransformEvents();
+        for (unsigned i = 0; i < 3; ++i) unlisten(node, SIGNALS[i], _targetSignals[i]);
+        node->releaseNativeTransformEvents();
     }
-    _targetListening = false;
 }
-void Widget::bindTargetLayout() {
-    if (_targetListening) _targetLayout.reset(_target.getNode() ? _target.getNode()->getComponent<UITransform>() : nullptr, this, false);
-}
-void Widget::bindTarget(bool listen) {
+void Widget::bindTarget(bool shouldListen) {
     auto* node = getTarget();
     if (!node && !_hasTarget) node = _node ? _node->getParent() : nullptr;
-    stopTargetEvents();
+    if (_targetEventNode != node) stopTargetEvents();
     _target.setNode(node);
     // Original target listeners are installed only if a UITransform exists
     // at registration time; replacing that layout keeps the subscription.
-    if (listen && node && node->getComponent<UITransform>()) {
-        _targetListening = true; _targetEventNode = node;
-        node->retainNativeTransformEvents();
-        _targetTransform = node->on<Node::TransformChanged>([this](Node*, TransformBit) { dirtyByMode(); });
-        bindTargetLayout();
+    if (shouldListen && node && node->getComponent<UITransform>()) {
+        const bool first = !_targetEventNode;
+        _targetEventNode = node;
+        if (first) { node->retainNativeTransformEvents(); node->ensureRuntimeTransformSignals(); }
+        auto& listeners = node->getRuntimeEventProcessor()->listeners(false);
+        for (unsigned i = 0; i < 3; ++i) {
+            if (!_targetSignals[i] || !listeners.has(SIGNALS[i], _targetSignals[i], reinterpret_cast<uintptr_t>(this)))
+                _targetSignals[i] = listen(node, SIGNALS[i], 0);
+        }
     }
 }
 void Widget::setTarget(Node* target) {
@@ -88,35 +112,40 @@ void Widget::setTarget(Node* target) {
 void Widget::setStoredTarget(Node* target) {
     stopTargetEvents(); _hasTarget = target != nullptr; _target.setNode(target); setDirty();
 }
-void Widget::parentChanged() { bindTarget(_node && _node->getParent()); dirtyByMode(); }
+void Widget::parentChanged(Node* oldParent) {
+    if (oldParent) stopTargetEvents();
+    if (_node && _node->getParent()) bindTarget(true);
+    dirtyByMode();
+}
 void Widget::invokeOnLoad() {
     if (_node && !_node->getComponent<UITransform>()) _node->addComponent<UITransform>();
 }
 void Widget::invokeOnEnable() {
     if (!_node) return;
-    const auto& p = _node->getPosition(); _last[0] = p.x; _last[1] = p.y; _last[2] = p.z;
-    if (auto* layout = _node->getComponent<UITransform>()) { _last[3] = layout->getWidth(); _last[4] = layout->getHeight(); }
+    for (unsigned axis = 0; axis < 3; ++axis) _last->values[axis] = positionOf(_node, axis);
+    if (auto* layout = _node->getComponent<UITransform>()) { _last->values[3] = layout->getWidth(); _last->values[4] = layout->getHeight(); }
     manager().add(this); _hadAlignOnce = false;
     if (!_ownEventNode) {
-        _ownListening = true; _ownEventNode = _node; _node->retainNativeTransformEvents();
-        _ownTransform = _node->on<Node::TransformChanged>([this](Node*, TransformBit) { dirtyByMode(); });
-        _ownLayout.reset(_node->getComponent<UITransform>(), this, true);
+        _ownEventNode = _node; _node->retainNativeTransformEvents(); _node->ensureRuntimeTransformSignals();
+        for (unsigned i = 0; i < 3; ++i) _ownSignals[i] = listen(_node, SIGNALS[i], i == 2 ? 1 : 0);
     }
-    if (!_parentEventNode) {
+    auto* parentProcessor = _parentEventNode ? _parentEventNode->getRuntimeEventProcessor(false) : nullptr;
+    if (!parentProcessor || !parentProcessor->listeners(false).has("parent-changed", _parentChanged, reinterpret_cast<uintptr_t>(this))) {
         _parentEventNode = _node;
-        _parentChanged = _node->on<Node::ParentChanged>([this](Node*, Node*) { parentChanged(); });
+        _node->ensureRuntimeParentSignals();
+        _parentChanged = listen(_node, "parent-changed", 2);
     }
     bindTarget(true);
 }
 void Widget::stopOwnEvents() {
-    _ownListening = false; _ownLayout.reset(nullptr, this, true);
     if (_ownEventNode) {
         auto* node = _ownEventNode; _ownEventNode = nullptr;
-        node->off(_ownTransform); node->releaseNativeTransformEvents();
+        for (unsigned i = 0; i < 3; ++i) unlisten(node, SIGNALS[i], _ownSignals[i]);
+        node->releaseNativeTransformEvents();
     }
 }
 void Widget::stopParentEvent() {
-    if (_parentEventNode) { _parentEventNode->off(_parentChanged); _parentEventNode = nullptr; }
+    if (_parentEventNode) { unlisten(_parentEventNode, "parent-changed", _parentChanged); _parentEventNode = nullptr; }
 }
 void Widget::invokeOnDisable() {
     manager().remove(this); stopOwnEvents(); stopTargetEvents();
@@ -128,9 +157,6 @@ void Widget::onDetach() {
     if (!_hasTarget) _target.setNode(nullptr);
 }
 void Widget::releaseResources() { onDetach(); _target.setNode(nullptr); _hasTarget = false; }
-void Widget::onUITransformChanged() {
-    if (_ownListening) _ownLayout.reset(_node ? _node->getComponent<UITransform>() : nullptr, this, true);
-}
 void Widget::setAbsolute(uint32_t index, bool value) {
     if (index >= _absolute.size() || _absolute[index] == value) return;
     _absolute[index] = value;
@@ -196,7 +222,7 @@ void Widget::align() {
     if (keepTarget) targetLayout->addRef();
     const auto run = [&] {
         if (explicitTarget) inverseFor(host, target, inverseTranslate, inverseScale);
-        const auto& p = host->getPosition(); position[0] = p.x; position[1] = p.y; position[2] = p.z;
+        for (unsigned axis = 0; axis < 3; ++axis) position[axis] = positionOf(host, axis);
         double x = position[0], y = position[1];
         for (unsigned axis = 0; axis < 2; ++axis) {
             const bool horizontal = axis == 0;
@@ -211,7 +237,7 @@ void Widget::align() {
             high -= _absolute[after] ? _offsets[after] : _offsets[after] * size;
             if (explicitTarget) { low = (low + inverseTranslate[axis]) * inverseScale[axis]; high = (high + inverseTranslate[axis]) * inverseScale[axis]; }
             double anchor = horizontal ? layout->getAnchorX() : layout->getAnchorY();
-            double scale = horizontal ? host->getScale().x : host->getScale().y;
+            double scale = scaleOf(host, axis);
             if (scale < 0) { anchor = 1 - anchor; scale = -scale; }
             double extent, aligned;
             if (horizontal ? getIsStretchWidth() : getIsStretchHeight()) {
@@ -231,10 +257,17 @@ void Widget::align() {
                 extent = std::abs(scale) <= 0.000001 ? (horizontal ? layout->getWidth() : layout->getHeight()) : extent / scale;
             }
             if (horizontal) x = aligned; else y = aligned;
-            _last[3 + axis] = extent;
+            _last->values[3 + axis] = extent;
         }
-        host->setPosition(static_cast<float>(x), static_cast<float>(y), static_cast<float>(position[2]));
-        _last[0] = x; _last[1] = y; _last[2] = position[2];
+        if (host->peekScriptTransformState()) {
+            // Match the old JSB Node.setPosition: publish the double script
+            // view before invalidation/events; native storage keeps its float
+            // approximation and may deduplicate the write independently.
+            auto* state = host->getScriptTransformState();
+            state->values[0] = x; state->values[1] = y; state->values[2] = position[2];
+            host->setPositionInternal(static_cast<float>(x), static_cast<float>(y), static_cast<float>(position[2]), true);
+        } else host->setPosition(static_cast<float>(x), static_cast<float>(y), static_cast<float>(position[2]));
+        _last->values[0] = x; _last->values[1] = y; _last->values[2] = position[2];
     };
     try { run(); }
     catch (...) {
@@ -254,7 +287,6 @@ void Widget::updateOffsetsToStayPut(uint32_t flags) {
     auto* layout = host->getComponent<UITransform>();
     auto* parentLayout = parent->getComponent<UITransform>();
     if (!layout) return;
-    const auto& p = host->getPosition(); const auto& s = host->getScale();
     for (const auto flag : {LEFT, RIGHT, TOP, BOTTOM}) {
         if (!(flags & flag)) continue;
         const bool horizontal = flag == LEFT || flag == RIGHT;
@@ -263,8 +295,8 @@ void Widget::updateOffsetsToStayPut(uint32_t flags) {
         const double size = dimension(parent, horizontal);
         const double parentAnchor = parentLayout ? (horizontal ? parentLayout->getAnchorX() : parentLayout->getAnchorY()) : 0;
         const double anchor = horizontal ? layout->getAnchorX() : layout->getAnchorY();
-        const double extent = (horizontal ? layout->getWidth() : layout->getHeight()) * std::abs(horizontal ? s.x : s.y);
-        const double pos = horizontal ? p.x : p.y;
+        const double extent = (horizontal ? layout->getWidth() : layout->getHeight()) * std::abs(scaleOf(host, axis));
+        const double pos = positionOf(host, axis);
         const bool low = flag == LEFT || flag == BOTTOM;
         const double edge = ((low ? -parentAnchor : 1 - parentAnchor) * size + translate[axis]) * scale[axis];
         double value = low ? pos - anchor * extent - edge : edge - (pos + (1 - anchor) * extent);

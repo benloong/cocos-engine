@@ -106,6 +106,7 @@ async function main() {
     const scheduler = ['--native-scheduler', '--native-scheduler-reference'].includes(scenario[0]);
     const systems = ['--native-systems', '--native-systems-reference'].includes(scenario[0]);
     const nodeTransforms = ['--node-transforms', '--node-transforms-reference'].includes(scenario[0]);
+    const widgets = ['--widgets', '--widgets-reference'].includes(scenario[0]);
     const driverScenario = ['--native-driver', '--native-driver-reference'].includes(scenario[0]);
     const directorScenario = driverScenario || ['--native-director', '--native-director-reference'].includes(scenario[0]);
     const cameraCanvas = ['--camera-canvas', '--camera-canvas-reference'].includes(scenario[0]);
@@ -118,7 +119,7 @@ async function main() {
     const activation = scenario[0] === '--component-activation' || scenario[0] === '--component-scheduler';
     const componentAPI = activation || scenario[0] === '--component-api';
     const lifecycle = frames || componentAPI || scenario[0] === '--component-lifecycle';
-    assert.ok(!scenario.length || ((lifecycle || destruction || directorScenario || nativeSample || nodeEvents || nodeTransforms || systems || scheduler || componentTimers) && scenario.length === 1), 'unexpected fixture option');
+    assert.ok(!scenario.length || ((lifecycle || destruction || directorScenario || nativeSample || nodeEvents || nodeTransforms || widgets || systems || scheduler || componentTimers) && scenario.length === 1), 'unexpected fixture option');
     const build = path.join(__dirname, 'build');
     fs.mkdirSync(build, { recursive: true });
     const run = fs.mkdtempSync(path.join(build, 'frame-baseline-'));
@@ -137,19 +138,19 @@ async function main() {
     const hook = 'return application.init(cc);';
     const original = fs.readFileSync(entry, 'utf8');
     assert.equal(original.split(hook).length, 2, 'expected one application.init hook');
-    const fixture = path.join(__dirname, componentTimers ? 'native-component-timers-fixture.js' : scheduler ? 'native-scheduler-fixture.js' : systems ? 'native-systems-fixture.js' : nodeTransforms ? 'native-node-transforms-fixture.js' : nodeEvents ? 'native-node-events-fixture.js' : nativeSample ? 'native-frame-sample-fixture.js' : driverScenario ? 'native-driver-fixture.js' : directorScenario ? 'native-director-fixture.js' : destruction ? 'component-destruction-fixture.js' : lifecycle ? 'component-lifecycle-fixture.js' : 'frame-baseline-fixture.js');
+    const fixture = path.join(__dirname, widgets ? 'native-widget-fixture.js' : componentTimers ? 'native-component-timers-fixture.js' : scheduler ? 'native-scheduler-fixture.js' : systems ? 'native-systems-fixture.js' : nodeTransforms ? 'native-node-transforms-fixture.js' : nodeEvents ? 'native-node-events-fixture.js' : nativeSample ? 'native-frame-sample-fixture.js' : driverScenario ? 'native-driver-fixture.js' : directorScenario ? 'native-director-fixture.js' : destruction ? 'component-destruction-fixture.js' : lifecycle ? 'component-lifecycle-fixture.js' : 'frame-baseline-fixture.js');
     const uiFixture = path.join(__dirname, 'component-ui-fixture.js');
     const rendererFixture = path.join(__dirname, 'component-renderer-fixture.js');
     const compositeFixture = path.join(__dirname, 'component-composite-fixture.js');
     const frameFixture = path.join(__dirname, 'component-frame-fixture.js');
     const cameraFixture = path.join(__dirname, 'component-camera-canvas-fixture.js');
-    const install = componentTimers ? 'installNativeComponentTimers' : scheduler ? 'installNativeScheduler' : systems ? 'installNativeSystems' : nodeTransforms ? 'installNativeNodeTransforms' : nodeEvents ? 'installNativeNodeEvents' : nativeSample ? 'installNativeFrameSample' : driverScenario ? 'installNativeDriver' : directorScenario ? 'installNativeDirector' : destruction ? 'installComponentDestruction' : lifecycle ? 'installComponentLifecycle' : 'installFrameBaseline';
+    const install = widgets ? 'installNativeWidgetsFixture' : componentTimers ? 'installNativeComponentTimers' : scheduler ? 'installNativeScheduler' : systems ? 'installNativeSystems' : nodeTransforms ? 'installNativeNodeTransforms' : nodeEvents ? 'installNativeNodeEvents' : nativeSample ? 'installNativeFrameSample' : driverScenario ? 'installNativeDriver' : directorScenario ? 'installNativeDirector' : destruction ? 'installComponentDestruction' : lifecycle ? 'installComponentLifecycle' : 'installFrameBaseline';
     const writable = path.join(run, 'writable');
     fs.mkdirSync(writable);
     fs.writeFileSync(entry, original.replace(hook, () =>
         (cameraCanvas ? fs.readFileSync(cameraFixture, 'utf8') + '\n' : '') +
         (composite ? fs.readFileSync(compositeFixture, 'utf8') + '\n' : '') + (renderers ? fs.readFileSync(rendererFixture, 'utf8') + '\n' : '') + (ui ? fs.readFileSync(uiFixture, 'utf8') + '\n' : '') + (frames ? fs.readFileSync(frameFixture, 'utf8') + '\n' : '') + fs.readFileSync(fixture, 'utf8') + '\njsb.fileUtils.setWritablePath(' +
-        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\n' + install + '(cc, ' + (componentAPI || nativeDestruction || ['--native-director', '--native-driver', '--native-frame-sample', '--node-events', '--node-transforms', '--native-systems', '--native-scheduler', '--component-timers'].includes(scenario[0])) + ', ' + (nativeSample ? coverage : activation) + ', ' + frames + ');\n' + hook));
+        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\n' + install + '(cc, ' + (componentAPI || nativeDestruction || ['--widgets', '--native-director', '--native-driver', '--native-frame-sample', '--node-events', '--node-transforms', '--native-systems', '--native-scheduler', '--component-timers'].includes(scenario[0])) + ', ' + (nativeSample ? coverage : activation) + ', ' + frames + ');\n' + hook));
     const logfile = path.join(run, 'player.log');
     const fd = fs.openSync(logfile, 'w');
     console.log('Raw trace:', logfile);
@@ -175,6 +176,27 @@ async function main() {
     const log = fs.readFileSync(logfile, 'utf8');
     if (coverage) assert.doesNotMatch(log, /FRAME_COVERAGE_ERROR/);
     else assert.doesNotMatch(log, /FRAME_COVERAGE /, 'execution observer unexpectedly enabled');
+    if (widgets) {
+        assert.doesNotMatch(log, /NATIVE_WIDGETS_FAILED|\[ERROR\]/);
+        const runs = [...log.matchAll(/NATIVE_WIDGETS (\{[^\r\n]+\})/g)].map(match => JSON.parse(match[1]));
+        assert.equal(runs.length, scenario[0] === '--widgets' ? 2 : 1, 'missing Widget VM result');
+        for (const run of runs) {
+            assert.match(run.numericFile, /^widget-numeric-[01]\.json$/);
+            run.numeric = JSON.parse(fs.readFileSync(path.join(writable, run.numericFile), 'utf8'));
+            assert.equal(run.numeric.length, run.numericCases);
+        }
+        const result = runs[runs.length - 1];
+        assert.equal(result.native, scenario[0] === '--widgets');
+        if (runs.length === 2) {
+            const strip = ({ restarted, numericFile, ...value }) => value;
+            assert.deepEqual(strip(runs[0]), strip(runs[1]), 'Widget changed across VM restart');
+        }
+        result.vmRuns = runs.length;
+        fs.writeFileSync(output, JSON.stringify({ ...result, player: hash(player), fixture: hash(fixture),
+            engineJS: hash(path.join(resources, 'src/cocos-js/cc.js')) }, null, 2) + '\n');
+        console.log('Verified widgets', output);
+        return;
+    }
     if (nodeEvents || nodeTransforms || systems || scheduler || componentTimers) {
         assert.doesNotMatch(log, /NATIVE_COMPONENT_TIMERS_FAILED|NATIVE_SCHEDULER_FAILED|NATIVE_SYSTEMS_FAILED|NATIVE_NODE_EVENTS_FAILED|NATIVE_NODE_TRANSFORMS_FAILED|\[ERROR\]/);
         const marker = componentTimers ? 'NATIVE_COMPONENT_TIMERS' : scheduler ? 'NATIVE_SCHEDULER' : systems ? 'NATIVE_SYSTEMS' : nodeTransforms ? 'NATIVE_NODE_TRANSFORMS' : 'NATIVE_NODE_EVENTS';

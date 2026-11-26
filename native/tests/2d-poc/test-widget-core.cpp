@@ -125,6 +125,14 @@ void typedEventMutation() {
     layout.emit<cc::UITransform::LayoutChanged>();
     check(caught && trace == "df", "throwing observer restores emission depth and drains removed storage");
 }
+void retainedAlignmentState() {
+    auto* widget = cc::Component::create<cc::Widget>();
+    auto* state = widget->getAlignmentState(); state->addRef();
+    state->values[0] = 41; state->values[3] = 37;
+    widget->release();
+    check(state->values[0] == 41 && state->values[3] == 37, "alignment storage outlives component without retaining it");
+    state->release();
+}
 void managerHooksAndReentry() {
     Arena a;
     auto* parent = a.node(a.scene, "hooks parent"); parent->addComponent<cc::UITransform>()->setContentSize(300, 200);
@@ -205,7 +213,7 @@ void numericMatrix() {
 } // namespace
 int main() {
     setvbuf(stdout, nullptr, _IONBF, 0);
-    lifecycle(); mutableIteration(); typedEventMutation(); managerHooksAndReentry(); flagsAndConversion(); numericMatrix();
+    lifecycle(); mutableIteration(); typedEventMutation(); retainedAlignmentState(); managerHooksAndReentry(); flagsAndConversion(); numericMatrix();
     cc::Director::getInstance()->shutdown();
     std::printf("WIDGET_CORE_OK {\"noVM\":true,\"lifecycle\":true,\"mutableIteration\":true,\"typedEventMutation\":true,\"managerHooksAndReentry\":true,\"conversion\":true,\"numericCases\":1152}\n");
 }

@@ -48,6 +48,7 @@
 #if defined(CC_NATIVE_DIRECTOR)
     #include "core/scene-graph/NodeEventProcessor.h"
     #include "core/scene-graph/NodeScriptTransformState.h"
+#include "2d/framework/Widget.h"
     #include "bindings/jswrapper/v8/Utils.h"
 #endif
 #include "scene/Model.h"
@@ -183,47 +184,34 @@ static bool js_root_registerListeners(se::State &s) // NOLINT(readability-identi
 SE_BIND_FUNC(js_root_registerListeners) // NOLINT(readability-identifier-naming)
 
 static void registerOnTransformChanged(cc::Node *node) {
+#if defined(CC_NATIVE_DIRECTOR)
+    node->ensureRuntimeTransformSignals();
+#else
     if (!node->registerScriptListener(TRANSFORM_CHANGED)) return;
-    node->on<cc::Node::TransformChanged>(
-        +[](cc::Node *emitter, cc::TransformBit transformBit) {
-            #if defined(CC_NATIVE_DIRECTOR)
-            if (auto *processor = emitter->getRuntimeEventProcessor(false)) {
-                cc::RuntimeEventTarget::Event payload;
-                payload.arguments[0] = static_cast<double>(static_cast<uint32_t>(transformBit));
-                processor->emit("transform-changed", payload);
-            }
-            #else
-            DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
-
-            se::AutoHandleScope hs;
-            se::Value arg0;
-            nativevalue_to_se(transformBit, arg0);
-            se::ScriptEngine::getInstance()->callFunction(jsObject, "_onTransformChanged", 1, &arg0);
-            #endif
-        });
+    node->on<cc::Node::TransformChanged>(+[](cc::Node* emitter, cc::TransformBit bits) {
+        DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
+        se::AutoHandleScope scope;
+        se::Value argument;
+        nativevalue_to_se(bits, argument);
+        se::ScriptEngine::getInstance()->callFunction(jsObject, "_onTransformChanged", 1, &argument);
+    });
+#endif
 }
 
 static void registerOnParentChanged(cc::Node *node) {
+#if defined(CC_NATIVE_DIRECTOR)
+    node->ensureRuntimeParentSignals();
+#else
     if (!node->registerScriptListener(PARENT_CHANGED)) return;
-    node->on<cc::Node::ParentChanged>(
-        +[](cc::Node *emitter, cc::Node *oldParent) {
-            #if defined(CC_NATIVE_DIRECTOR)
-            if (auto *processor = emitter->getRuntimeEventProcessor(false)) {
-                cc::RuntimeEventTarget::Event payload;
-                payload.arguments[0] = static_cast<cc::CCObject *>(oldParent);
-                processor->emit("parent-changed", payload);
-            }
-            #else
-            DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
-
-            se::AutoHandleScope hs;
-            se::Value arg0;
-            nativevalue_to_se(oldParent, arg0);
-            se::ScriptEngine::getInstance()->callFunction(jsObject, "_onParentChanged", 1, &arg0);
-            #endif
-        });
+    node->on<cc::Node::ParentChanged>(+[](cc::Node* emitter, cc::Node* oldParent) {
+        DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
+        se::AutoHandleScope scope;
+        se::Value argument;
+        nativevalue_to_se(oldParent, argument);
+        se::ScriptEngine::getInstance()->callFunction(jsObject, "_onParentChanged", 1, &argument);
+    });
+#endif
 }
-
 static void registerOnMobilityChanged(cc::Node *node) {
     if (!node->registerScriptListener(MOBILITY_CHANGED)) return;
     node->on<cc::Node::MobilityChanged>(
@@ -934,7 +922,8 @@ cc::Component *boundComponent(const se::Value &value) {
     if (cls != __jsb_cc_Component_class && cls != __jsb_cc_Sprite_class && cls != __jsb_cc_UITransform_class &&
         cls != __jsb_cc_UIOpacity_class && cls != __jsb_cc_Graphics_class && cls != __jsb_cc_Label_class &&
         cls != __jsb_cc_Mask_class && cls != __jsb_cc_RichText_class && cls != __jsb_cc_RenderRoot2D_class &&
-        cls != __jsb_cc_CameraComponent_class && cls != __jsb_cc_Canvas_class && cls != __jsb_cc_UIRenderer_class) return nullptr;
+        cls != __jsb_cc_CameraComponent_class && cls != __jsb_cc_Canvas_class && cls != __jsb_cc_UIRenderer_class &&
+        cls != __jsb_cc_Widget_class) return nullptr;
     return static_cast<cc::Component *>(obj->getPrivateData());
 }
 
@@ -990,6 +979,47 @@ bool installNativeUIQueue(se::State &) {
     return true;
 }
 SE_BIND_FUNC(installNativeUIQueue)
+
+bool installNativeWidgets(se::State &) {
+    cc::Director::getInstance()->getWidgets().install(cc::Director::getInstance()->getEvents());
+    return true;
+}
+SE_BIND_FUNC(installNativeWidgets)
+
+bool nativeWidgetManager(se::State &s) {
+    const auto& args = s.args();
+    if (args.empty() || !args[0].isString()) return false;
+    const auto operation = args[0].toString();
+    auto* director = cc::Director::getInstance();
+    auto& manager = director->getWidgets();
+    if (operation == "metrics" && args.size() == 5) {
+        for (unsigned i = 1; i < 5; ++i) if (!args[i].isNumber()) return false;
+        manager.setVisibleRect(args[1].toDouble(), args[2].toDouble(), args[3].toDouble(), args[4].toDouble());
+    } else if ((operation == "align" || operation == "resize") && args.size() == 2) {
+        cc::Node* node = nullptr;
+        if (!sevalue_to_native(args[1], &node, s.thisObject())) return false;
+        if (operation == "align") manager.updateAlignment(node); else manager.onResized(node);
+    } else if ((operation == "add" || operation == "remove" || operation == "offsets") && args.size() >= 2) {
+        auto* widget = dynamic_cast<cc::Widget*>(boundComponent(args[1]));
+        if (!widget) return false;
+        if (operation == "add") manager.add(widget);
+        else if (operation == "remove") manager.remove(widget);
+        else {
+            if (args.size() != 3 || !args[2].isNumber()) return false;
+            widget->updateOffsetsToStayPut(args[2].toUint32());
+        }
+    } else if (operation == "resize" && args.size() == 1) manager.onResized(director->getScene());
+    else if (operation == "refresh" && args.size() == 1) manager.refresh(director->getScene());
+    else if (operation == "aligning") {
+        if (args.size() == 2 && args[1].isBoolean()) manager.setAligning(args[1].toBoolean());
+        s.rval().setBoolean(manager.isAligning());
+    } else if (operation == "orderDirty") {
+        if (args.size() == 2 && args[1].isBoolean()) manager.setOrderDirty(args[1].toBoolean());
+        s.rval().setBoolean(manager.isOrderDirty());
+    } else return false;
+    return true;
+}
+SE_BIND_FUNC(nativeWidgetManager)
 bool dispatchUIRendererQueue(se::State &s) {
     if (s.args().empty() || !s.args()[0].isNumber()) return false;
     const auto operation = s.args()[0].toInt32();
@@ -1606,6 +1636,15 @@ bool componentBindingInfo(se::State &s) {
     if (!component || !component->isManagedComponent()) return true;
     se::HandleObject info(se::Object::createPlainObject());
     info->setProperty("id", se::Value(component->getComponentId()));
+    #if defined(CC_NATIVE_DIRECTOR)
+    if (auto* widget = dynamic_cast<cc::Widget*>(component)) {
+        auto* state = widget->getAlignmentState(); state->addRef();
+        auto* buffer = se::Object::createExternalArrayBufferObject(state->values, sizeof(state->values),
+            [](void*, size_t, void* data) { static_cast<cc::Widget::AlignmentState*>(data)->release(); }, state);
+        if (!buffer) { state->release(); return false; }
+        info->setProperty("alignment", se::Value(buffer)); buffer->decRef();
+    }
+    #endif
     if (auto *renderer = dynamic_cast<cc::UIRenderer *>(component)) {
         auto *mask = dynamic_cast<cc::Mask *>(renderer);
         if (auto *view = mask ? mask->getGraphicsEntity() : renderer->getRenderEntity()) {
@@ -1642,6 +1681,9 @@ bool createUIComponent(se::State &s) {
     if (s.args().size() != 1 || !s.args()[0].isString()) return false;
     const auto &name = s.args()[0].toString();
     if (name == "UITransform") return createBoundComponent<cc::UITransform>(s);
+    #if defined(CC_NATIVE_DIRECTOR)
+    if (name == "Widget") return createBoundComponent<cc::Widget>(s);
+    #endif
     if (name == "UIRenderer") return createBoundComponent<cc::UIRenderer>(s);
     if (name == "Label") return createBoundComponent<cc::Label>(s);
     if (name == "Mask") return createBoundComponent<cc::Mask>(s);
@@ -1783,6 +1825,8 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     jsbVal.toObject()->getProperty("Director", &directorVal);
     directorVal.toObject()->defineFunction("_installFrameStages", _SE(installDirectorStages));
     directorVal.toObject()->defineFunction("_installNativeUIQueue", _SE(installNativeUIQueue));
+    directorVal.toObject()->defineFunction("_installNativeWidgets", _SE(installNativeWidgets));
+    directorVal.toObject()->defineFunction("_widgetManager", _SE(nativeWidgetManager));
     directorVal.toObject()->defineFunction("_uiRendererQueue", _SE(dispatchUIRendererQueue));
     directorVal.toObject()->defineFunction("_installUISiblingOrder", _SE(installUISiblingOrder));
     directorVal.toObject()->defineFunction("_queueUISiblingOrder", _SE(queueUISiblingOrder));

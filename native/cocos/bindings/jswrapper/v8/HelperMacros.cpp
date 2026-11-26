@@ -42,6 +42,7 @@ extern se::Class *__jsb_cc_RichText_class;
 extern se::Class *__jsb_cc_RenderRoot2D_class;
 extern se::Class *__jsb_cc_CameraComponent_class;
 extern se::Class *__jsb_cc_Canvas_class;
+extern se::Class *__jsb_cc_Widget_class;
 #endif
 
 #if defined(RECORD_JSB_INVOKING)
@@ -135,7 +136,7 @@ SE_HOT void jsbConstructorWrapper(const v8::FunctionCallbackInfo<v8::Value> &v8a
                                  cls == __jsb_cc_Label_class || cls == __jsb_cc_Graphics_class || cls == __jsb_cc_Mask_class || cls == __jsb_cc_RichText_class ||
                                  cls == __jsb_cc_RenderRoot2D_class || cls == __jsb_cc_CameraComponent_class || cls == __jsb_cc_Canvas_class
     #if defined(CC_NATIVE_DIRECTOR)
-                                 || cls == __jsb_cc_UIRenderer_class
+                                 || cls == __jsb_cc_UIRenderer_class || cls == __jsb_cc_Widget_class
     #endif
                                  ;
     if ((cls == __jsb_cc_UITransform_class || cls == __jsb_cc_UIOpacity_class) && v8args.Length() != 0) {

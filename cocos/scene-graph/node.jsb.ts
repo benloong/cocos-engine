@@ -27,6 +27,7 @@ import { Component, nativeComponentAPI, nativeDestruction, clearRestoredNode, as
 import { directUIComponentName, registerNativeDeclaration } from '../core/utils/component-class.jsb';
 import { bindCamera } from '../misc/camera-component.jsb';
 import { bindCanvas } from '../2d/framework/canvas.jsb';
+import { bindWidget } from '../ui/widget.jsb';
 import { bindUIRenderer, excludedNativeRendererDeclaration } from '../2d/framework/ui-renderer.jsb';
 import { NodeEventType } from './node-event';
 import { installNodeTransformViews } from './node-local-transform.jsb';
@@ -130,6 +131,7 @@ if (jsb.Node._createUIComponent) {
     jsb.CameraComponent = n2d.CameraComponent;
     registerNativeDeclaration('cc.Camera', bindCamera);
     registerNativeDeclaration('cc.Canvas', bindCanvas);
+    if (typeof jsb.Director?._installNativeWidgets === 'function') registerNativeDeclaration('cc.Widget', bindWidget);
     if (typeof jsb.Director?._installNativeUIQueue === 'function') {
         registerNativeDeclaration('cc.UIRenderer', bindUIRenderer);
         for (const name of ['cc.UIStaticBatch', 'cc.UIMeshRenderer', 'cc.SpriteRenderer', 'cc.ModelRenderer']) {

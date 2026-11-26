@@ -10,6 +10,7 @@ declare const jsb: any;
 
 if (typeof jsb.Node._onEvent === 'function') {
     const native = jsb.Node;
+    const nativeTargets = typeof jsb.Director?._installNativeWidgets === 'function';
     native._installEventPrototype(Event.prototype);
     const proto = NodeEventProcessor.prototype as any;
     const adapters = new WeakMap<NodeEventProcessor, { capturing: any; bubbling: any }>();
@@ -47,7 +48,11 @@ if (typeof jsb.Node._onEvent === 'function') {
             clear (): void { native._clearEvents(owner, capture); removed(processor); },
             removeAll (typeOrTarget): void {
                 if (typeof typeOrTarget === 'string' || typeof typeOrTarget === 'number') adapter.off(typeOrTarget);
-                else if (typeOrTarget) { native._removeEventTarget(owner, eventIdentity(typeOrTarget), capture); removed(processor); }
+                else if (typeOrTarget) {
+                    if (nativeTargets) native._removeEventTarget(owner, eventIdentity(typeOrTarget), capture, typeOrTarget);
+                    else native._removeEventTarget(owner, eventIdentity(typeOrTarget), capture);
+                    removed(processor);
+                }
             },
         };
         return adapter;

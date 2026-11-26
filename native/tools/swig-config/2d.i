@@ -24,6 +24,7 @@
 #include "2d/framework/RenderRoot2D.h"
 #include "2d/framework/CameraComponent.h"
 #include "2d/framework/Canvas.h"
+#include "2d/framework/Widget.h"
 #include "core/assets/RenderTexture.h"
 #include "2d/assets/SpriteFrame.h"
 #include "2d/assets/SpriteAtlas.h"
@@ -378,6 +379,17 @@ public:
 %include "2d/framework/RenderRoot2D.h"
 %include "2d/framework/CameraComponent.h"
 %include "2d/framework/Canvas.h"
+%ignore cc::Widget::AlignmentState;
+%ignore cc::Widget::getAlignmentState;
+%ignore cc::Widget::getLifecycleHooks;
+%ignore cc::Widget::getExecutionOrder;
+%ignore cc::Widget::onUITransformChanged;
+%ignore cc::Widget::onDetach;
+%exception cc::Widget::Widget() {
+    if (constructManagedComponent<cc::Widget>(s)) return true;
+    $action
+}
+%include "2d/framework/Widget.h"
 %import "2d/assets/SpriteFrame.h"
 %import "2d/assets/SpriteAtlas.h"
 %import "2d/assets/Font.h"

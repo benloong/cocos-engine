@@ -127,7 +127,7 @@ bool UITransform::applySiblingOrder() {
 }
 
 void UITransform::notify(Change change) {
-    if (nativeLayoutSignals && (change == Change::SIZE || change == Change::ANCHOR)) {
+    if (change == Change::SIZE || change == Change::ANCHOR) {
         if (auto *processor = _node ? _node->getRuntimeEventProcessor(false) : nullptr) {
             if (change == Change::SIZE) processor->emit("size-changed");
             else {
@@ -137,7 +137,7 @@ void UITransform::notify(Change change) {
                 processor->emit("anchor-changed", payload);
             }
         }
-        return;
+        if (nativeLayoutSignals) return;
     }
     if (nativeSiblingOrder && (change == Change::ORDER || change == Change::PARENT)) {
         if (change == Change::ORDER || (_node && !_node->getUIComponent(RenderRoot2D::TYPE_ID))) {

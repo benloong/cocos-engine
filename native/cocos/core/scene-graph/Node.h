@@ -565,6 +565,9 @@ public:
 
     se::Object *_getSharedArrayBufferObject(); // NOLINT
     NodeScriptTransformState *getScriptTransformState();
+    const NodeScriptTransformState *peekScriptTransformState() const { return _scriptTransformState; }
+    void ensureRuntimeTransformSignals();
+    void ensureRuntimeParentSignals();
     // Native consumers must not depend on the script listener mask.
     void retainNativeTransformEvents() { ++_nativeTransformUsers; }
     void releaseNativeTransformEvents() { CC_ASSERT(_nativeTransformUsers); --_nativeTransformUsers; }
@@ -719,6 +722,8 @@ public:
 private:
     bool _eulerDirty{false};
     uint32_t _nativeTransformUsers{0};
+    bool _runtimeTransformSignals{false};
+    bool _runtimeParentSignals{false};
 
     friend class NodeActivator;
     friend class Scene;

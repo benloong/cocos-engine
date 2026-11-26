@@ -9,6 +9,7 @@
 #include "bindings/auto/jsb_scene_auto.h"
 #include "bindings/auto/jsb_2d_auto.h"
 #include "2d/framework/UITransform.h"
+#include "2d/framework/Widget.h"
 #include "bindings/manual/jsb_conversions.h"
 #include "bindings/jswrapper/v8/Utils.h"
 #include "core/scene-graph/Node.h"
@@ -274,8 +275,18 @@ bool clearNodeEvents(se::State &s) {
 SE_BIND_FUNC(clearNodeEvents)
 bool removeNodeEventTarget(se::State &s) {
     auto *node = nodeArgument(s);
-    if (!node || s.args().size() != 3 || !s.args()[1].isNumber()) return false;
-    if (auto *processor = node->getRuntimeEventProcessor(false)) processor->listeners(s.args()[2].toBoolean()).removeTarget(s.args()[1].toUint64());
+    if (!node || (s.args().size() != 3 && s.args().size() != 4) || !s.args()[1].isNumber()) return false;
+    if (auto *processor = node->getRuntimeEventProcessor(false)) {
+        auto& listeners = processor->listeners(s.args()[2].toBoolean());
+        listeners.removeTarget(s.args()[1].toUint64());
+        // Built-in listeners use the component's native identity. The optional
+        // API object lets targetOff remove these alongside its script listeners.
+        if (s.args().size() == 4 && s.args()[3].isObject()) {
+            auto* target = s.args()[3].toObject();
+            if (target->_getClass() == __jsb_cc_Widget_class && target->getPrivateData())
+                listeners.removeTarget(reinterpret_cast<uintptr_t>(target->getPrivateData()));
+        }
+    }
     return true;
 }
 SE_BIND_FUNC(removeNodeEventTarget)
@@ -285,7 +296,20 @@ bool emitNodeEvent(se::State &s) {
     if (auto *processor = node->getRuntimeEventProcessor(false)) {
         se::ValueArray args(5);
         for (size_t i = 2; i < s.args().size() && i < 7; ++i) args[i - 2] = s.args()[i];
-        processor->emit(s.args()[1].toString(), {nullptr, &args});
+        cc::RuntimeEventTarget::Event payload;
+        payload.scriptArguments = &args;
+        for (size_t i = 0; i < args.size(); ++i) {
+            const auto& value = args[i];
+            if (value.isNull()) payload.arguments[i] = nullptr;
+            else if (value.isBoolean()) payload.arguments[i] = value.toBoolean();
+            else if (value.isNumber()) payload.arguments[i] = value.toDouble();
+            else if (value.isString()) payload.arguments[i] = value.toString();
+            else if (value.isObject() && (value.toObject()->_getClass() == __jsb_cc_Node_class || value.toObject()->_getClass() == __jsb_cc_Scene_class)) {
+                auto* native = static_cast<cc::Node*>(value.toObject()->getPrivateData());
+                payload.arguments[i] = static_cast<cc::CCObject*>(native);
+            }
+        }
+        processor->emit(s.args()[1].toString(), payload);
     }
     return true;
 }
