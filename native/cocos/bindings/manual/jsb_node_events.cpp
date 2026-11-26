@@ -1,0 +1,275 @@
+/****************************************************************************
+ Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
+****************************************************************************/
+#include "bindings/manual/jsb_node_events.h"
+#include "bindings/jswrapper/config.h"
+
+#if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+#include <map>
+#include "bindings/auto/jsb_scene_auto.h"
+#include "bindings/manual/jsb_conversions.h"
+#include "bindings/jswrapper/v8/Utils.h"
+#include "core/scene-graph/Node.h"
+#include "core/scene-graph/NodeEventProcessor.h"
+
+namespace {
+uint64_t nextHandle{0};
+std::map<cc::Node *, size_t> scriptNodes;
+se::Value eventPrototype;
+
+se::Object *liveWrapper(cc::Node *node) {
+    auto *engine = se::ScriptEngine::getInstance();
+    if (!engine->isValid() || engine->isInCleanup() || engine->isGarbageCollecting() || !se::NativePtrToObjectMap::isValid()) return nullptr;
+    return se::NativePtrToObjectMap::findFirst(node);
+}
+
+v8::Local<v8::Object> callbackMap(se::Object *owner, bool create) {
+    auto *isolate = v8::Isolate::GetCurrent();
+    auto context = isolate->GetCurrentContext();
+    const auto key = v8::Private::ForApi(isolate, v8::String::NewFromUtf8Literal(isolate, "cc.node-event-callbacks"));
+    v8::Local<v8::Value> value;
+    if (owner->_getJSObject()->GetPrivate(context, key).ToLocal(&value) && value->IsObject()) return value.As<v8::Object>();
+    if (!create) return {};
+    // Own data properties avoid executing V8's Map builtins while validating or
+    // removing a listener in an otherwise native event dispatch.
+    auto map = v8::Object::New(isolate);
+    if (!map->SetPrototype(context, v8::Null(isolate)).FromMaybe(false)) return {};
+    if (!owner->_getJSObject()->SetPrivate(context, key, map).FromMaybe(false)) return {};
+    return map;
+}
+
+struct ScriptDispatch {
+    se::Value event;
+    se::Value captures;
+};
+bool retainPath(cc::NodeEvent &event, const std::vector<cc::Node *> &nodes) {
+    auto &script = *static_cast<ScriptDispatch *>(event.scriptData);
+    auto *array = se::Object::createArrayObject(nodes.size());
+    script.captures.setObject(array, true);
+    array->decRef();
+    uint32_t index = 0;
+    for (auto *node : nodes) {
+        se::Value value;
+        if (!nativevalue_to_se(node, value) || !array->setArrayElement(index++, value)) return false;
+    }
+    return true;
+}
+bool publishEvent(cc::NodeEvent &event, ScriptDispatch &script) {
+    auto *object = script.event.toObject();
+    se::Value target;
+    se::Value current;
+    return nativevalue_to_se(event.target, target) && nativevalue_to_se(event.currentTarget, current)
+        && object->setProperty("type", se::Value(event.type)) && object->setProperty("bubbles", se::Value(event.bubbles))
+        && object->setProperty("target", target) && object->setProperty("currentTarget", current)
+        && object->setProperty("eventPhase", se::Value(static_cast<uint32_t>(event.phase)))
+        && object->setProperty("propagationStopped", se::Value(event.propagationStopped))
+        && object->setProperty("propagationImmediateStopped", se::Value(event.propagationImmediateStopped));
+}
+bool readPropagation(cc::NodeEvent &event, const se::Value &value) {
+    se::Value stopped;
+    se::Value immediate;
+    se::Value bubbles;
+    se::Value type;
+    if (!value.toObject()->getProperty("propagationStopped", &stopped)
+        || !value.toObject()->getProperty("propagationImmediateStopped", &immediate)
+        || !value.toObject()->getProperty("bubbles", &bubbles)
+        || !value.toObject()->getProperty("type", &type) || !type.isString()) return false;
+    event.propagationStopped = stopped.isBoolean() && stopped.toBoolean();
+    event.propagationImmediateStopped = immediate.isBoolean() && immediate.toBoolean();
+    event.bubbles = bubbles.isBoolean() && bubbles.toBoolean();
+    event.type = type.toString();
+    return true;
+}
+
+bool createScriptEvent(cc::NodeEvent &event) {
+    if (!eventPrototype.isObject()) return false;
+    auto *object = se::Object::createPlainObject();
+    auto *isolate = v8::Isolate::GetCurrent();
+    const bool ok = object->_getJSObject()->SetPrototype(isolate->GetCurrentContext(), eventPrototype.toObject()->_getJSObject()).FromMaybe(false)
+        && object->setProperty("type", se::Value(event.type)) && object->setProperty("bubbles", se::Value(event.bubbles));
+    auto *script = new ScriptDispatch();
+    script->event.setObject(object, true);
+    object->decRef();
+    if (!ok) { delete script; return false; }
+    event.scriptData = script;
+    event.retainScriptPath = retainPath;
+    event.finishScript = [](cc::NodeEvent &value) {
+        auto *state = static_cast<ScriptDispatch *>(value.scriptData);
+        publishEvent(value, *state);
+        delete state;
+        value.scriptData = nullptr;
+        value.retainScriptPath = nullptr;
+        value.finishScript = nullptr;
+    };
+    return !event.path || retainPath(event, *event.path);
+}
+
+class ScriptNodeListener final : public cc::RuntimeEventTarget::Listener {
+public:
+    cc::Node *owner;
+    uint64_t handle;
+    ScriptNodeListener(cc::Node *node, uint64_t key) : owner(node), handle(key) { ++scriptNodes[owner]; }
+    ~ScriptNodeListener() override {
+        if (--scriptNodes[owner] == 0) scriptNodes.erase(owner);
+        if (auto *wrapper = liveWrapper(owner)) {
+            se::AutoHandleScope scope;
+            auto map = callbackMap(wrapper, false);
+            if (!map.IsEmpty()) map->Delete(v8::Isolate::GetCurrent()->GetCurrentContext(), v8::Number::New(v8::Isolate::GetCurrent(), static_cast<double>(handle))).FromMaybe(false);
+        }
+    }
+    bool isValid() const override {
+        se::AutoHandleScope scope;
+        auto *wrapper = liveWrapper(owner);
+        if (!wrapper) return false;
+        auto *isolate = v8::Isolate::GetCurrent();
+        auto context = isolate->GetCurrentContext();
+        auto map = callbackMap(wrapper, false);
+        v8::Local<v8::Value> value;
+        if (map.IsEmpty() || !map->Get(context, v8::Number::New(isolate, static_cast<double>(handle))).ToLocal(&value) || !value->IsArray()) return false;
+        v8::Local<v8::Value> target;
+        if (!value.As<v8::Array>()->Get(context, 1).ToLocal(&target)) return false;
+        if (!target->IsObject()) return true;
+        auto *object = se::internal::getPrivate(isolate, target);
+        return object && cc::isObjectValid(static_cast<cc::CCObject *>(object->getPrivateData()), true);
+    }
+    bool invoke(const cc::RuntimeEventTarget::Event &payload) override {
+        se::AutoHandleScope scope;
+        auto *wrapper = liveWrapper(owner);
+        if (!wrapper) return true;
+        auto map = callbackMap(wrapper, false);
+        auto *isolate = v8::Isolate::GetCurrent();
+        v8::Local<v8::Value> entry;
+        v8::Local<v8::Value> function;
+        auto context = isolate->GetCurrentContext();
+        if (map.IsEmpty() || !map->Get(context, v8::Number::New(isolate, static_cast<double>(handle))).ToLocal(&entry)
+            || !entry->IsArray() || !entry.As<v8::Array>()->Get(context, 0).ToLocal(&function) || !function->IsFunction()) return true;
+        se::Value callbackValue;
+        se::internal::jsToSeValue(isolate, function, &callbackValue);
+        se::ValueArray args(5);
+        if (payload.scriptArguments) args = *static_cast<const se::ValueArray *>(payload.scriptArguments);
+        else if (payload.nodeEvent) {
+            auto &event = *payload.nodeEvent;
+            if (!event.scriptData && !createScriptEvent(event)) return false;
+            auto &script = *static_cast<ScriptDispatch *>(event.scriptData);
+            if (!publishEvent(event, script)) return false;
+            args[0] = script.event;
+            if (event.capturingTargets) args[1] = script.captures;
+        } else if (payload.object && !nativevalue_to_se(payload.object, args[0])) return false;
+        se::Value result;
+        const bool ok = callbackValue.toObject()->call(args, nullptr, &result) && result.isBoolean() && result.toBoolean();
+        const bool stateOk = !payload.nodeEvent || readPropagation(*payload.nodeEvent, static_cast<ScriptDispatch *>(payload.nodeEvent->scriptData)->event);
+        return ok && stateOk;
+    }
+};
+
+cc::Node *nodeArgument(const se::State &state) {
+    cc::Node *node = nullptr;
+    if (!state.args().empty()) sevalue_to_native(state.args()[0], &node, nullptr);
+    return node;
+}
+bool onNodeEvent(se::State &s) {
+    const auto &a = s.args();
+    auto *node = nodeArgument(s);
+    if (!node || a.size() != 8 || !a[1].isString() || !a[2].isNumber() || !a[3].isNumber() || !a[4].isObject()) return false;
+    const auto handle = ++nextHandle;
+    auto map = callbackMap(a[0].toObject(), true);
+    auto *isolate = v8::Isolate::GetCurrent();
+    auto context = isolate->GetCurrentContext();
+    auto entry = v8::Array::New(isolate, 2);
+    if (!entry->Set(context, 0, a[4].toObject()->_getJSObject()).FromMaybe(false)) return false;
+    if (a[7].isObject() && a[7].toObject()->getPrivateData()
+        && !entry->Set(context, 1, a[7].toObject()->_getJSObject()).FromMaybe(false)) return false;
+    if (map.IsEmpty() || !map->Set(context, v8::Number::New(isolate, static_cast<double>(handle)), entry).FromMaybe(false)) return false;
+    auto *listener = new ScriptNodeListener(node, handle);
+    listener->addRef();
+    listener->callback = a[2].toUint64();
+    listener->target = a[3].toUint64();
+    listener->once = a[6].toBoolean();
+    node->getRuntimeEventProcessor()->listeners(a[5].toBoolean()).on(a[1].toString(), listener);
+    listener->release();
+    return true;
+}
+SE_BIND_FUNC(onNodeEvent)
+bool queryNodeEvents(se::State &s, bool remove) {
+    const auto &a = s.args();
+    auto *node = nodeArgument(s);
+    if (!node || a.size() != 5 || !a[1].isString() || !a[2].isNumber() || !a[3].isNumber()) return false;
+    auto *processor = node->getRuntimeEventProcessor(false);
+    if (remove) {
+        if (processor) processor->listeners(a[4].toBoolean()).off(a[1].toString(), a[2].toUint64(), a[3].toUint64());
+    } else s.rval().setBoolean(processor && processor->listeners(a[4].toBoolean()).has(a[1].toString(), a[2].toUint64(), a[3].toUint64()));
+    return true;
+}
+bool offNodeEvent(se::State &s) { return queryNodeEvents(s, true); }
+SE_BIND_FUNC(offNodeEvent)
+bool hasNodeEvent(se::State &s) { return queryNodeEvents(s, false); }
+SE_BIND_FUNC(hasNodeEvent)
+bool clearNodeEvents(se::State &s) {
+    auto *node = nodeArgument(s);
+    if (!node || s.args().size() != 2) return false;
+    if (auto *processor = node->getRuntimeEventProcessor(false)) processor->listeners(s.args()[1].toBoolean()).clear();
+    return true;
+}
+SE_BIND_FUNC(clearNodeEvents)
+bool removeNodeEventTarget(se::State &s) {
+    auto *node = nodeArgument(s);
+    if (!node || s.args().size() != 3 || !s.args()[1].isNumber()) return false;
+    if (auto *processor = node->getRuntimeEventProcessor(false)) processor->listeners(s.args()[2].toBoolean()).removeTarget(s.args()[1].toUint64());
+    return true;
+}
+SE_BIND_FUNC(removeNodeEventTarget)
+bool emitNodeEvent(se::State &s) {
+    auto *node = nodeArgument(s);
+    if (!node || s.args().size() < 2 || !s.args()[1].isString()) return false;
+    if (auto *processor = node->getRuntimeEventProcessor(false)) {
+        se::ValueArray args(5);
+        for (size_t i = 2; i < s.args().size() && i < 7; ++i) args[i - 2] = s.args()[i];
+        processor->emit(s.args()[1].toString(), {nullptr, &args});
+    }
+    return true;
+}
+SE_BIND_FUNC(emitNodeEvent)
+bool dispatchNodeEvent(se::State &s) {
+    auto *node = nodeArgument(s);
+    if (!node || s.args().size() != 2 || !s.args()[1].isObject()) return false;
+    ScriptDispatch script{s.args()[1], {}};
+    se::Value type;
+    se::Value bubbles;
+    if (!script.event.toObject()->getProperty("type", &type) || !type.isString() || !script.event.toObject()->getProperty("bubbles", &bubbles)) return false;
+    cc::NodeEvent event;
+    event.type = type.toString();
+    event.bubbles = bubbles.isBoolean() && bubbles.toBoolean();
+    event.scriptData = &script;
+    event.retainScriptPath = retainPath;
+    event.finishScript = [](cc::NodeEvent &value) { publishEvent(value, *static_cast<ScriptDispatch *>(value.scriptData)); };
+    if (!readPropagation(event, script.event)) return false;
+    node->getRuntimeEventProcessor()->dispatch(event);
+    return true;
+}
+SE_BIND_FUNC(dispatchNodeEvent)
+bool installEventPrototype(se::State &s) {
+    if (s.args().size() != 1 || !s.args()[0].isObject()) return false;
+    eventPrototype.setObject(s.args()[0].toObject(), true);
+    return true;
+}
+SE_BIND_FUNC(installEventPrototype)
+} // namespace
+
+bool register_node_events(se::Object *nodeClass) {
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
+        while (!scriptNodes.empty()) scriptNodes.begin()->first->getRuntimeEventProcessor(false)->clear();
+        nextHandle = 0;
+        eventPrototype.setUndefined();
+    });
+    return nodeClass->defineFunction("_installEventPrototype", _SE(installEventPrototype))
+        && nodeClass->defineFunction("_onEvent", _SE(onNodeEvent))
+        && nodeClass->defineFunction("_offEvent", _SE(offNodeEvent))
+        && nodeClass->defineFunction("_hasEvent", _SE(hasNodeEvent))
+        && nodeClass->defineFunction("_clearEvents", _SE(clearNodeEvents))
+        && nodeClass->defineFunction("_removeEventTarget", _SE(removeNodeEventTarget))
+        && nodeClass->defineFunction("_emitEvent", _SE(emitNodeEvent))
+        && nodeClass->defineFunction("_dispatchEvent", _SE(dispatchNodeEvent));
+}
+#else
+bool register_node_events(se::Object *) { return false; }
+#endif

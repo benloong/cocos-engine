@@ -1,0 +1,46 @@
+/****************************************************************************
+ Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
+****************************************************************************/
+#pragma once
+
+#include "core/event/RuntimeEventTarget.h"
+
+namespace cc {
+class Node;
+
+struct NodeEvent {
+    enum class Phase : uint8_t { NONE, CAPTURING, AT_TARGET, BUBBLING };
+    std::string type;
+    Node *target{nullptr};
+    Node *currentTarget{nullptr};
+    Phase phase{Phase::NONE};
+    bool bubbles{false};
+    bool propagationStopped{false};
+    bool propagationImmediateStopped{false};
+    const std::vector<Node *> *capturingTargets{nullptr};
+    const std::vector<Node *> *path{nullptr};
+    void *scriptData{nullptr}; // Borrowed only during synchronous dispatch.
+    bool (*retainScriptPath)(NodeEvent &, const std::vector<Node *> &){nullptr};
+    void (*finishScript)(NodeEvent &){nullptr};
+    void stopPropagation() { propagationStopped = true; }
+    void stopPropagationImmediate() {
+        propagationStopped = propagationImmediateStopped = true;
+    }
+};
+
+class NodeEventProcessor final {
+public:
+    explicit NodeEventProcessor(Node *owner) : _owner(owner) {}
+    RuntimeEventTarget &listeners(bool capture) { return capture ? _capturing : _bubbling; }
+    bool has(const std::string &event, uint64_t callback = 0, uint64_t target = 0) const;
+    bool emit(const std::string &event, const RuntimeEventTarget::Event &payload = {});
+    bool dispatch(NodeEvent &event);
+    void removeTarget(uint64_t target);
+    void clear();
+
+private:
+    Node *_owner;
+    RuntimeEventTarget _capturing;
+    RuntimeEventTarget _bubbling;
+};
+} // namespace cc

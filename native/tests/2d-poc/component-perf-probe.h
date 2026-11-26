@@ -2,6 +2,10 @@
 #pragma once
 #include "bindings/jswrapper/SeApi.h"
 #include "v8.h"
+#include "bindings/auto/jsb_scene_auto.h"
+#include "bindings/manual/jsb_conversions.h"
+#include "core/scene-graph/Node.h"
+#include "core/scene-graph/NodeEventProcessor.h"
 #include <windows.h>
 #include <psapi.h>
 #include <cstdint>
@@ -63,9 +67,21 @@ static bool endWindow(se::State &s) {
     return sample(s, isolate);
 }
 SE_BIND_FUNC(endWindow)
+// Exercise a genuinely native event origin without adding a product binding.
+static bool dispatchNativeNodeEvent(se::State &s) {
+    cc::Node *node = nullptr;
+    if (s.args().size() != 3 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isString()) return false;
+    cc::NodeEvent event;
+    event.type = s.args()[1].toString();
+    event.bubbles = s.args()[2].toBoolean();
+    s.rval().setBoolean(node->getRuntimeEventProcessor()->dispatch(event));
+    return true;
+}
+SE_BIND_FUNC(dispatchNativeNodeEvent)
 static bool registerProbe(se::Object *global) {
     return global->defineFunction("beginComponentPerf", _SE(beginWindow))
-        && global->defineFunction("endComponentPerf", _SE(endWindow));
+        && global->defineFunction("endComponentPerf", _SE(endWindow))
+        && global->defineFunction("dispatchNativeNodeEvent", _SE(dispatchNativeNodeEvent));
 }
 } // namespace component_perf
 static void installComponentPerfProbe() {

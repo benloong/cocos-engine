@@ -13,6 +13,7 @@ import assetManager from '../asset/asset-manager/asset-manager';
 import { Scene } from '../scene-graph/scene';
 import { NodeEventType } from '../scene-graph/node-event';
 import { warnID, assertID } from '../core/platform/debug';
+import { callNativeEvent as callNative, eventIdentity as identity, invokeScriptEvent as invoke } from '../core/event/native-event-bridge.jsb';
 
 export * from './director';
 
@@ -20,38 +21,6 @@ declare const jsb: any;
 
 if (typeof jsb.Director?._installFrameStages === 'function') {
     const native = jsb.Director.getInstance();
-    let caller: { error?: unknown } | undefined;
-    const invoke = (callback: () => void): boolean => {
-        try {
-            callback();
-            return true;
-        } catch (error) {
-            if (caller) caller.error = error;
-            else cclegacy._throw(error);
-            return false;
-        }
-    };
-    const callNative = (callback: () => void): void => {
-        const previous = caller;
-        const result: { error?: unknown } = {};
-        caller = result;
-        try {
-            callback();
-            if ('error' in result) throw result.error;
-        } finally {
-            caller = previous;
-        }
-    };
-    // Numeric identities are stable even when V8 creates a fresh se::Object wrapper.
-    const objects = new WeakMap<object, number>();
-    const primitives = new Map<unknown, number>();
-    let nextIdentity = 0;
-    const identity = (value: unknown): number => {
-        const table = value !== null && (typeof value === 'object' || typeof value === 'function') ? objects : primitives;
-        let id = table.get(value as object);
-        if (id === undefined) { id = ++nextIdentity; table.set(value as object, id); }
-        return id;
-    };
     const oldCallbacks = (director as any)._callbackTable;
     const clear = director.clear;
     director.on = function (type, callback, target?, once?): typeof callback {

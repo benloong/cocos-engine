@@ -6,6 +6,10 @@
 #include <functional>
 #include <string>
 #include "core/event/RuntimeEventTarget.h"
+#include "core/scene-graph/Node.h"
+#include "core/scene-graph/NodeEventProcessor.h"
+
+int cocos_main(int, const char **) { return 0; }
 
 namespace {
 void require(bool condition, const char *message) {
@@ -63,5 +67,63 @@ int main() {
     require(!events.emit("error"), "failure status");
     events.clear();
     require(Listener::alive == 0, "failure cleanup ownership");
+    auto *root = new cc::Node("root"); root->addRef();
+    auto *parent = new cc::Node("parent"); parent->addRef();
+    auto *child = new cc::Node("target"); child->addRef();
+    auto *other = new cc::Node("other root"); other->addRef();
+    root->addChild(parent); parent->addChild(child);
+    cc::NodeEvent event;
+    event.type = "input";
+    event.bubbles = true;
+    auto listen = [&](cc::Node *node, bool capture, uint64_t id, char letter, cc::NodeEvent::Phase phase) {
+        on(node->getRuntimeEventProcessor()->listeners(capture), "input", id, [&, node, letter, phase] {
+            require(event.target == child && event.currentTarget == node && event.phase == phase, "propagation target/phase");
+            if (phase == cc::NodeEvent::Phase::CAPTURING) require(event.capturingTargets && event.capturingTargets->size() == 2, "capture path payload");
+            trace += letter;
+            return true;
+        });
+    };
+    using Phase = cc::NodeEvent::Phase;
+    listen(root, true, 1, 'a', Phase::CAPTURING);
+    listen(parent, true, 2, 'b', Phase::CAPTURING);
+    listen(child, true, 3, 'c', Phase::AT_TARGET);
+    listen(child, false, 4, 'd', Phase::AT_TARGET);
+    listen(parent, false, 5, 'e', Phase::BUBBLING);
+    listen(root, false, 6, 'f', Phase::BUBBLING);
+    trace.clear();
+    require(child->getRuntimeEventProcessor()->dispatch(event) && trace == "abcdef", "capture/target/bubble order");
+    parent->getRuntimeEventProcessor()->listeners(true).clear();
+    root->getRuntimeEventProcessor()->listeners(true).clear();
+    child->getRuntimeEventProcessor()->listeners(true).clear();
+    on(child->getRuntimeEventProcessor()->listeners(true), "input", 7, [&] { trace += 'x'; event.stopPropagationImmediate(); return true; });
+    on(child->getRuntimeEventProcessor()->listeners(true), "input", 8, [&] { trace += 'y'; return true; });
+    event.propagationStopped = event.propagationImmediateStopped = false;
+    trace.clear();
+    require(child->getRuntimeEventProcessor()->dispatch(event) && trace == "xy", "immediate stop at target capture boundary");
+    child->getRuntimeEventProcessor()->listeners(true).clear();
+    on(child->getRuntimeEventProcessor()->listeners(true), "input", 9, [&] { child->setParent(other); return true; });
+    listen(other, false, 10, 'g', Phase::BUBBLING);
+    event.propagationStopped = event.propagationImmediateStopped = false;
+    trace.clear();
+    require(child->getRuntimeEventProcessor()->dispatch(event) && trace == "dg", "recompute bubble path after reparent");
+    child->getRuntimeEventProcessor()->clear();
+    on(child->getRuntimeEventProcessor()->listeners(false), "input", 11, [&] { child->removeFromParent(); return true; });
+    event.propagationStopped = event.propagationImmediateStopped = false;
+    require(child->getRuntimeEventProcessor()->dispatch(event), "target retained through dispatch removal");
+    child->release(); parent->release(); root->release(); other->release();
+    require(Listener::alive == 0, "node event listener ownership");
+    auto *singleOwner = new cc::Node("sole parent owner"); singleOwner->addRef();
+    auto *ephemeral = new cc::Node("removed in callback");
+    singleOwner->addChild(ephemeral);
+    on(ephemeral->getRuntimeEventProcessor()->listeners(false), "remove", 12, [ephemeral] {
+        ephemeral->removeFromParent();
+        require(ephemeral->getName() == "removed in callback", "native target lost during dispatch");
+        return true;
+    });
+    cc::NodeEvent removing;
+    removing.type = "remove";
+    require(ephemeral->getRuntimeEventProcessor()->dispatch(removing), "dispatch releases its sole retained target");
+    require(Listener::alive == 0, "dispatch target reference leaked");
+    singleOwner->release();
     std::puts("NATIVE_RUNTIME_EVENTS_OK");
 }

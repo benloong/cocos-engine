@@ -1,0 +1,1054 @@
+{
+  "date": "2026-11-26",
+  "platform": "Windows MSVC x64 / V8 / single-configuration Release",
+  "status": "first stage-4 node event delivery; platform input and whole-frame gates pending",
+  "configuration": {
+    "CC_NATIVE_DIRECTOR": "explicit ON; default OFF",
+    "CC_NATIVE_COMPONENT_API": "ON",
+    "OFF": "freshly rebuilt OFF/OFF"
+  },
+  "modules": [
+    "base",
+    "2d",
+    "rich-text",
+    "graphics",
+    "mask",
+    "ui",
+    "affine-transform",
+    "custom-pipeline",
+    "custom-pipeline-builtin-scripts"
+  ],
+  "nodeEvents": {
+    "ON": {
+      "native": true,
+      "propagation": [
+        "root-capture",
+        "parent-capture",
+        "target-capture",
+        "target-bubble",
+        "parent-bubble",
+        "root-bubble"
+      ],
+      "targetOff": true,
+      "emit": true,
+      "stop": true,
+      "immediateStop": true,
+      "reparent": true,
+      "onceReentry": true,
+      "exception": true,
+      "gcCycle": true,
+      "gcAfterPoolReuse": true,
+      "nativeOrigin": true,
+      "emptyEntries": 0,
+      "invalidReceiverEntries": 0,
+      "deletion": [
+        "capture",
+        "snapshot",
+        "old-parent-bubble"
+      ],
+      "mutable": [
+        "target",
+        "changed-target",
+        "changed-bubble"
+      ],
+      "player": "e58b20d5aad89d5f6701993d8c14d345b79baaf1819e6000a8ef25db4299bf05",
+      "fixture": "c441a3bf0dd248bac609bf4f2903cd2b3d13e8cc23e5d1cbb057f8ca8b4ab44b",
+      "engineJS": "10a159736c025d8311e4abeaf722a5dc0a1150f17161881becf0e1b7d746361b"
+    },
+    "OFF": {
+      "native": false,
+      "propagation": [
+        "root-capture",
+        "parent-capture",
+        "target-capture",
+        "target-bubble",
+        "parent-bubble",
+        "root-bubble"
+      ],
+      "targetOff": true,
+      "emit": true,
+      "stop": true,
+      "immediateStop": true,
+      "reparent": true,
+      "onceReentry": true,
+      "exception": true,
+      "gcCycle": false,
+      "gcAfterPoolReuse": true,
+      "nativeOrigin": false,
+      "emptyEntries": null,
+      "invalidReceiverEntries": null,
+      "deletion": [
+        "capture",
+        "snapshot",
+        "old-parent-bubble"
+      ],
+      "mutable": [
+        "target",
+        "changed-target",
+        "changed-bubble"
+      ],
+      "player": "497d142e6d4b71e66d034ec41c537f3b12b0c8a8e57e2c43352c7a10a0916923",
+      "fixture": "c441a3bf0dd248bac609bf4f2903cd2b3d13e8cc23e5d1cbb057f8ca8b4ab44b",
+      "engineJS": "10a159736c025d8311e4abeaf722a5dc0a1150f17161881becf0e1b7d746361b"
+    },
+    "observableOrderEquivalent": true,
+    "gcDifference": "Legacy CallbackList/CallbackInfo pools keep allocated slots until reuse. The reference cycle is released after 128 fresh listener lists; native custom-event cycles are released without this churn."
+  },
+  "regression": {
+    "cppWithoutVM": {
+      "marker": "NATIVE_RUNTIME_EVENTS_OK",
+      "covers": [
+        "Node construction without ScriptEngine",
+        "capture/target/bubble ordering",
+        "once and mutation",
+        "native removal of the target with only its parent owning it",
+        "raw reference release"
+      ],
+      "logSHA256": "cc8a7d019d1b257d3df3c01615d2a68b4841504d91774ded986452da6b820824"
+    },
+    "native2dSmoke": {
+      "marker": "native 2D PoC: PASS",
+      "logSHA256": "31f132348f5d95acb5f1b61ea253d8e72bef2a24de545d82051c1fe02c4603e7"
+    },
+    "typescript": {
+      "passed": true
+    },
+    "jest": {
+      "suites": 7,
+      "tests": 40,
+      "passed": true,
+      "logSHA256": "fa4c29870478ee23ca5703ca33ce8eadebbc29353c9d4ee880f70706d05f8e88"
+    },
+    "html5": {
+      "marker": "M6_GPU_ENGINE_READY",
+      "logSHA256": "fb2881dc27db767e69d1021b6f3a4607dafbbd34bcc5deedb0c047f499c88030"
+    },
+    "director": {
+      "native": true,
+      "trace": [
+        "director_begin_frame",
+        "director_before_update",
+        "start",
+        "update",
+        "system",
+        "late",
+        "director_after_update",
+        "post",
+        "director_before_draw",
+        "director_after_draw",
+        "director_end_frame"
+      ],
+      "pausedDraw": true,
+      "startOnce": true,
+      "stopped": true,
+      "sceneIdentity": true,
+      "listenerException": true,
+      "eventMutation": true,
+      "reset": true,
+      "sceneOrder": [
+        "disable",
+        "destroy",
+        "unloaded",
+        "before",
+        "enable",
+        "launched",
+        "after",
+        "disable",
+        "destroy"
+      ],
+      "persistentReplacement": true,
+      "persistentRetention": true,
+      "preparationFailure": true,
+      "beforeLaunchFailure": true,
+      "nestedScenes": [
+        "inner",
+        "outer"
+      ],
+      "endFrame": true,
+      "player": "e58b20d5aad89d5f6701993d8c14d345b79baaf1819e6000a8ef25db4299bf05",
+      "fixture": "0dad2d8cacd141f81a4052f94936b2d607843674f9ef89c516a6b508af1dc23c",
+      "engineJS": "10a159736c025d8311e4abeaf722a5dc0a1150f17161881becf0e1b7d746361b"
+    },
+    "frameDriver": {
+      "native": true,
+      "automaticFrames": 3,
+      "javascriptTicks": 0,
+      "callbacks": [
+        [
+          "raf",
+          1
+        ],
+        [
+          "promise",
+          1
+        ]
+      ],
+      "timers": [
+        "interval",
+        "timeout"
+      ],
+      "paused": true,
+      "resumed": true,
+      "step": true,
+      "clock": true,
+      "player": "e58b20d5aad89d5f6701993d8c14d345b79baaf1819e6000a8ef25db4299bf05",
+      "fixture": "c48465eb4f16113176b112add8b0a555081ae39d8dc901e59e2c7a8c00fd4daf",
+      "engineJS": "10a159736c025d8311e4abeaf722a5dc0a1150f17161881becf0e1b7d746361b"
+    }
+  },
+  "rollback": {
+    "platform": "Windows x64 / V8 Release",
+    "feature": "CC_NATIVE_COMPONENT_API",
+    "exportedDataSHA256": "47058e8bd8ab2acc5abc13d61b84dcebf1b60af7b7050d3c689b0f9b4f5fdf4d",
+    "fixtures": {
+      "component-release-save-fixture.js": "c9ddfa0f0bc58802604798be31a16387b90c5d85ba8de60be617a6facd782058",
+      "component-camera-canvas-fixture.js": "cc9a56f2aafb2d59f3f93cfec185465d3cd2bd5d467bc057f9091c30fc057d21",
+      "component-composite-fixture.js": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+      "component-renderer-fixture.js": "c4a4679752974bcde44a4b672308f91e93dd658f9e93e09dc1e8f654cbb76b16",
+      "component-ui-fixture.js": "c0648a3c97ba2ad3b15e9e18af15be117868f5b99ae20f67efc48ece44418011",
+      "component-destruction-fixture.js": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5"
+    },
+    "players": {
+      "ON": "589fdf577e4bc2df7b80bb04ac305a5a51f875ef282a8eb41d9167abc3b77dcd",
+      "OFF": "497d142e6d4b71e66d034ec41c537f3b12b0c8a8e57e2c43352c7a10a0916923"
+    },
+    "launches": [
+      {
+        "option": "ON",
+        "vmRuns": 2,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later",
+          "collected"
+        ],
+        "checkpoint": {
+          "previous": null,
+          "restored": {
+            "opacity": 255,
+            "enabled": true
+          },
+          "saved": {
+            "opacity": 0,
+            "enabled": false
+          }
+        }
+      },
+      {
+        "option": "OFF",
+        "vmRuns": 1,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later"
+        ],
+        "checkpoint": {
+          "previous": {
+            "opacity": 0,
+            "enabled": false
+          },
+          "restored": {
+            "opacity": 0,
+            "enabled": false
+          },
+          "saved": {
+            "opacity": 1,
+            "enabled": true
+          }
+        }
+      },
+      {
+        "option": "ON",
+        "vmRuns": 2,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later",
+          "collected"
+        ],
+        "checkpoint": {
+          "previous": {
+            "opacity": 1,
+            "enabled": true
+          },
+          "restored": {
+            "opacity": 1,
+            "enabled": true
+          },
+          "saved": {
+            "opacity": 2,
+            "enabled": false
+          }
+        }
+      }
+    ],
+    "measurements": {
+      "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+      "before": [
+        64,
+        64
+      ],
+      "after": [
+        0,
+        64
+      ],
+      "ui": {
+        "full": [
+          128,
+          255
+        ],
+        "faded": [
+          128,
+          128
+        ]
+      },
+      "renderers": {
+        "rect": 128,
+        "stroke": 32,
+        "fonts": {
+          "TTFFont": {
+            "width": 95.9765625,
+            "pixels": 602
+          },
+          "BitmapFont": {
+            "width": 40,
+            "pixels": 283
+          },
+          "LabelAtlas": {
+            "width": 64,
+            "pixels": 1600
+          }
+        },
+        "masked": 64,
+        "mixed": 217
+      },
+      "composite": {
+        "inside": 64,
+        "outside": 960,
+        "nested": 32,
+        "spriteInk": 1024,
+        "mixed": 163,
+        "clicks": 2
+      },
+      "cameraCanvas": {
+        "screenHeight": 480,
+        "visibleHeight": 480,
+        "resized": [
+          36,
+          20
+        ],
+        "events": 2
+      }
+    }
+  },
+  "fullFrame": {
+    "gatePassed": false,
+    "entries": {
+      "min": 7,
+      "max": 7
+    },
+    "targets": [
+      "src/cocos-js/cc.js:40135 ",
+      "src/cocos-js/cc.js:40135 ",
+      "src/cocos-js/cc.js:39997 director_after_update:applyUITransformSiblingOrder",
+      "src/cocos-js/cc.js:39997 director_after_update:refreshScene",
+      "src/cocos-js/cc.js:40135 ",
+      "src/cocos-js/cc.js:40135 ",
+      "src/cocos-js/cc.js:40135 "
+    ],
+    "stages": [
+      "input",
+      "systemsUpdate",
+      "systemsPostUpdate",
+      "prepareRender",
+      "frameCleanup"
+    ],
+    "player": "e58b20d5aad89d5f6701993d8c14d345b79baaf1819e6000a8ef25db4299bf05",
+    "engineJS": "10a159736c025d8311e4abeaf722a5dc0a1150f17161881becf0e1b7d746361b",
+    "fixture": "e6123ccf5d82150b10d68291b430eb2d98f989e1549f5b9bcfd409d71d52d97d",
+    "samples": [
+      {
+        "id": 103,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 104,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 105,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 106,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 107,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 108,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 109,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 110,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 111,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 112,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 113,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 114,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 115,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 116,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 117,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 118,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 119,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 120,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 121,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 122,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 123,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 124,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 125,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 126,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 127,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 128,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 129,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 130,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 131,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 132,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 133,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 134,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 135,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 136,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 137,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 138,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 139,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 140,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 141,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 142,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 143,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 144,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 145,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 146,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 147,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 148,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 149,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 150,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 151,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 152,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 153,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 154,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 155,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 156,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 157,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 158,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 159,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 160,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 161,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 162,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      }
+    ],
+    "calibration": {
+      "v8Entries": 11,
+      "promiseReactions": 1,
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      },
+      "callbacks": [
+        [
+          "listener",
+          0
+        ],
+        [
+          "promise",
+          1
+        ]
+      ]
+    },
+    "after": [
+      {
+        "id": 194,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 195,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 196,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 197,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 198,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 199,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 200,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 201,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 202,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 203,
+        "v8Entries": 7,
+        "promiseReactions": 0,
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      }
+    ]
+  },
+  "ownership": {
+    "nodeProcessor": "Node owns a lazily allocated C++ processor; event tables own listener references; dispatch holds raw references to the target and path nodes",
+    "scripts": "Callbacks and native-target metadata live in the owner wrapper private data properties. No per-listener global JS roots or native strong target references.",
+    "eventShell": "Prototype registered at JSB initialization; C++ creates the shell only for selected script callbacks; caller-supplied Event identity retained",
+    "sharedState": "Native Node creates its V8 shared buffer only when a script wrapper first requests it"
+  },
+  "remaining": [
+    "platform input acquisition, hit testing and pointer priority",
+    "built-in control behavior and native listener registration",
+    "native node base notifications and wrapper ownership during native hierarchy changes",
+    "input/system/renderer/container compatibility stages",
+    "full zero-JS dynamic-frame gate, performance and further platform/backend rollout"
+  ],
+  "constraints": {
+    "newSmartPointers": false,
+    "webImplementationChanged": false,
+    "serialization": "JSB/TS"
+  },
+  "commands": [
+    "node native/tests/2d-poc/run-frame-baseline.cjs <instrumented-ON-player> <data> <output> --node-events",
+    "node native/tests/2d-poc/run-frame-baseline.cjs <OFF-player> <data> <output> --node-events-reference",
+    "node native/tests/2d-poc/run-frame-baseline.cjs <instrumented-ON-player> <data> <output> --native-frame-sample",
+    "node native/tests/2d-poc/run-component-release-rollback.cjs <ordinary-ON-player> <ordinary-OFF-player> <data> <output>",
+    "cmake --build native/tests/2d-poc/native/out-release2 --target cc2d_runtime_events",
+    "cmake --build native/tests/2d-poc/native/out-release2 --target cc2d_native_poc"
+  ]
+}

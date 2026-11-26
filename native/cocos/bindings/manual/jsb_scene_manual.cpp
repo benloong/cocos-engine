@@ -23,6 +23,7 @@
 ****************************************************************************/
 
 #include "jsb_scene_manual.h"
+#include "jsb_node_events.h"
 #include "2d/components/RichText.h"
 #include "application/ApplicationManager.h"
 #include "bindings/auto/jsb_gfx_auto.h"
@@ -1571,6 +1572,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
 
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #if defined(CC_NATIVE_DIRECTOR)
+    if (!register_node_events(nodeVal.toObject())) return false;
     se::Value directorVal;
     jsbVal.toObject()->getProperty("Director", &directorVal);
     directorVal.toObject()->defineFunction("_installFrameStages", _SE(installDirectorStages));

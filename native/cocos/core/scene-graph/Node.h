@@ -49,6 +49,7 @@ enum class SkewType : uint8_t {
 
 class Scene;
 class ScriptComponent;
+class NodeEventProcessor;
 /**
  * Event types emitted by Node
  */
@@ -221,7 +222,7 @@ public:
 
     inline const ccstd::vector<IntrusivePtr<Node>> &getChildren() const { return _children; }
     inline Node *getParent() const { return _parent; }
-    // inline NodeEventProcessor *getEventProcessor() const { return _eventProcessor; }
+    NodeEventProcessor *getRuntimeEventProcessor(bool create = true);
 
     Node *getChildByUuid(const ccstd::string &uuid) const;
     Node *getChildByName(const ccstd::string &name) const;
@@ -559,7 +560,7 @@ public:
     //    uint32_t _getChildrenSize();
     void _setChildren(ccstd::vector<IntrusivePtr<Node>> &&children); // NOLINT
 
-    inline se::Object *_getSharedArrayBufferObject() const { return _sharedMemoryActor.getSharedArrayBufferObject(); } // NOLINT
+    se::Object *_getSharedArrayBufferObject(); // NOLINT
 
     bool registerScriptListener(uint8_t mask) {
         if (_scriptListenerMask & mask) return false;
@@ -648,6 +649,7 @@ public:
     Node *_parent{nullptr};
 
 private:
+    NodeEventProcessor *_runtimeEventProcessor{nullptr};
     Scene *_scene{nullptr};
     IntrusivePtr<UserData> _userData;
     ccstd::vector<Component *> _uiComponents;

@@ -11,6 +11,7 @@
 
 namespace cc {
 class CCObject;
+struct NodeEvent;
 // Runtime listeners share the same ordering for native and script subscribers.
 // The payload belongs to the caller and is valid only during synchronous dispatch.
 class RuntimeEventTarget final {
@@ -18,6 +19,7 @@ public:
     struct Event {
         CCObject *object{nullptr};
         const void *scriptArguments{nullptr};
+        NodeEvent *nodeEvent{nullptr};
     };
     class Listener : public RefCounted {
     public:

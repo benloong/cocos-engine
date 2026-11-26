@@ -23,6 +23,7 @@
 ****************************************************************************/
 
 #include "core/scene-graph/Node.h"
+#include "core/scene-graph/NodeEventProcessor.h"
 #include "2d/framework/UIComponentType.h"
 #include "2d/framework/Canvas.h"
 #include "2d/framework/RenderRoot2D.h"
@@ -54,6 +55,7 @@ namespace {
 const ccstd::string EMPTY_NODE_NAME;
 IDGenerator idGenerator("Node");
 int skewCompCount = 0;
+constexpr uint32_t NODE_SHARED_MEMORY_BYTE_LENGTH = 36;
 } // namespace
 
 Node::Node() : Node(EMPTY_NODE_NAME) {
@@ -65,7 +67,6 @@ Node::Node(const ccstd::string &name) {
     _isStatic = 0;
     _colorDirty = 1;
 
-#define NODE_SHARED_MEMORY_BYTE_LENGTH (36)
 #ifdef __clang__
     #pragma clang diagnostic push
     #pragma clang diagnostic ignored "-Winvalid-offsetof"
@@ -74,8 +75,6 @@ Node::Node(const ccstd::string &name) {
 #ifdef __clang__
     #pragma clang diagnostic pop
 #endif
-    _sharedMemoryActor.initialize(&_eventMask, NODE_SHARED_MEMORY_BYTE_LENGTH);
-#undef NODE_SHARED_MEMORY_BYTE_LENGTH
 
     _id = idGenerator.getNewId();
     if (name.empty()) {
@@ -94,6 +93,8 @@ Node::~Node() {
         _uiComponents.erase(_uiComponents.begin());
         component->onNodeDestroyed();
     }
+    delete _runtimeEventProcessor;
+    _runtimeEventProcessor = nullptr;
     if (!_children.empty()) {
         // Reset children's _parent to nullptr to avoid dangerous pointer
         for (const auto &child : _children) {
@@ -103,6 +104,18 @@ Node::~Node() {
             child->walk([](Node *node) { node->_scene = nullptr; });
         }
     }
+}
+
+NodeEventProcessor *Node::getRuntimeEventProcessor(bool create) {
+    if (!_runtimeEventProcessor && create) _runtimeEventProcessor = new NodeEventProcessor(this);
+    return _runtimeEventProcessor;
+}
+
+se::Object *Node::_getSharedArrayBufferObject() {
+    // Native-only nodes do not need a VM object. Expose the same memory only
+    // when a script wrapper first requests its shared state.
+    if (!_sharedMemoryActor.getSharedArrayBufferObject()) _sharedMemoryActor.initialize(&_eventMask, NODE_SHARED_MEMORY_BYTE_LENGTH);
+    return _sharedMemoryActor.getSharedArrayBufferObject();
 }
 
 Component *Node::getUIComponent(uint32_t typeId) const {

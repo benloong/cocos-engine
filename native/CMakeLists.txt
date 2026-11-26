@@ -2253,11 +2253,15 @@ cocos_source_files(
     cocos/core/Director.cpp
     cocos/core/event/RuntimeEventTarget.h
     cocos/core/event/RuntimeEventTarget.cpp
+    cocos/bindings/manual/jsb_node_events.h
+    cocos/bindings/manual/jsb_node_events.cpp
     cocos/bindings/manual/NativeFrameTasks.h
     cocos/bindings/manual/NativeFrameTasks.cpp
     cocos/core/component/ScriptComponent.h
     cocos/core/scene-graph/Node.cpp
     cocos/core/scene-graph/Node.h
+    cocos/core/scene-graph/NodeEventProcessor.cpp
+    cocos/core/scene-graph/NodeEventProcessor.h
     cocos/core/scene-graph/NodeEnum.h
     cocos/core/scene-graph/Scene.cpp
     cocos/core/scene-graph/Scene.h
@@ -3441,6 +3445,7 @@ if(CC_NATIVE_DIRECTOR AND (NOT USE_SE_V8 OR USE_SE_JSVM OR USE_SE_NAPI OR USE_SE
 endif()
 if(CC_NATIVE_DIRECTOR)
     set_property(SOURCE ${CWD}/cocos/bindings/manual/jsb_scene_manual.cpp
+                        ${CWD}/cocos/bindings/manual/jsb_node_events.cpp
                         ${CWD}/cocos/bindings/event/EventDispatcher.cpp
                         ${CWD}/cocos/bindings/manual/NativeFrameTasks.cpp
                         ${CWD}/cocos/application/BaseGame.cpp
