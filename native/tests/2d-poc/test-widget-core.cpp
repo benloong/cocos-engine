@@ -1,0 +1,211 @@
+/****************************************************************************
+ Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
+****************************************************************************/
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <stdexcept>
+#include "2d/framework/Widget.h"
+#include "core/Director.h"
+#include "core/component/NodeActivator.h"
+#include "core/component/ComponentScheduler.h"
+#include "core/scene-graph/Scene.h"
+#include "core/scene-graph/NodeScriptTransformState.h"
+
+int cocos_main(int, const char**) { return 0; }
+namespace {
+void check(bool condition, const char* message) {
+    if (!condition) { std::fprintf(stderr, "WIDGET_CORE_FAILED %s\n", message); std::abort(); }
+}
+bool near(double a, double b) { return std::abs(a - b) < 0.0002; }
+struct Arena {
+    cc::ComponentScheduler scheduler;
+    cc::NodeActivator runtime{{[](cc::Component*, bool) { return true; }, [](cc::Node*, bool) { return true; }}};
+    cc::Scene* scene{new cc::Scene("widget core")};
+    Arena() {
+        scene->addRef(); runtime.setFrameScheduler(&scheduler); cc::NodeActivator::setRuntime(&runtime);
+        cc::Director::getInstance()->setScene(scene);
+        manager().setVisibleRect(10, 20, 640, 480);
+    }
+    ~Arena() {
+        runtime.activateNode(scene, false);
+        manager().shutdown();
+        cc::Director::getInstance()->setScene(nullptr);
+        scene->destroyImmediate(); scene->release(); cc::NodeActivator::setRuntime(nullptr);
+    }
+    static cc::WidgetManager& manager() { return cc::Director::getInstance()->getWidgets(); }
+    cc::Node* node(cc::Node* parent, const char* name) {
+        auto* value = new cc::Node(name); value->addRef(); parent->addChild(value); value->release(); return value;
+    }
+    void activate() { scene->load(); check(runtime.activateNode(scene, true), "activate native widget scene"); }
+    void refresh() { manager().refresh(scene); }
+};
+void lifecycle() {
+    Arena a;
+    auto* parent = a.node(a.scene, "parent"); auto* parentLayout = parent->addComponent<cc::UITransform>();
+    parentLayout->setContentSize(300, 200);
+    auto* host = a.node(parent, "host"); auto* widget = host->addComponent<cc::Widget>();
+    widget->setAlignFlags(cc::Widget::LEFT | cc::Widget::BOTTOM); widget->setLeft(10); widget->setBottom(20);
+    a.activate();
+    auto* layout = host->getComponent<cc::UITransform>();
+    check(layout && widget->getExecutionOrder() == 110 && widget->getTypeId() == 12, "native dependency and stable type ID");
+    a.refresh();
+    check(near(host->getPosition().x, -90) && near(host->getPosition().y, -30) && !widget->getDirty(), "initial border alignment");
+    parentLayout->setWidth(400); check(!widget->getDirty(), "window mode ignores target layout changes");
+    Arena::manager().onResized(a.scene); check(widget->getDirty(), "window mode receives explicit resize"); a.refresh();
+    check(near(host->getPosition().x, -140), "resize applies latest target size");
+    widget->setAlignMode(cc::Widget::ALWAYS); a.refresh();
+    // The script event mask stays zero. Native transform observation is independent.
+    auto* mirror = host->getScriptTransformState();
+    unsigned observedChanges = 0;
+    const auto observed = host->on<cc::Node::TransformChanged>([&](cc::Node* node, cc::TransformBit) {
+        ++observedChanges;
+    });
+    host->setPosition(123, 456, 7); check(widget->getDirty(), "native own transform marks ALWAYS dirty");
+    check(mirror->values[0] == 123 && mirror->values[1] == 456, "native transform mirror published after native write");
+    a.refresh(); check(observedChanges == 2, "native own and alignment transform notifications"); host->off(observed);
+    check(near(host->getPosition().x, -140) && near(host->getPosition().y, -30), "ALWAYS re-aligns native position");
+    widget->setAlignMode(cc::Widget::ONCE); a.refresh(); check(widget->getHadAlignOnce(), "ONCE records first alignment");
+    host->setPosition(101, 102, 7); widget->setLeft(77); a.refresh();
+    check(near(host->getPosition().x, 101), "ONCE skips even explicit dirty until reenable");
+    widget->setEnabled(false); widget->setEnabled(true); widget->setDirty(); a.refresh();
+    check(near(host->getPosition().x, -73), "reenable resets ONCE marker");
+    widget->setAlignMode(cc::Widget::ALWAYS); a.refresh(); widget->setEnabled(false);
+    auto* replacement = a.node(a.scene, "new parent"); replacement->addComponent<cc::UITransform>()->setContentSize(500, 240);
+    a.runtime.activateNode(replacement, true);
+    host->setParent(replacement);
+    check(widget->getDirty(), "disabled widget still observes parent changes");
+    widget->setEnabled(true); a.refresh();
+    check(near(host->getPosition().x, -123), "new parent registration and alignment");
+    widget->setStoredTarget(parent); widget->setEnabled(false); widget->setEnabled(true);
+    const auto parentRefs = parent->getRefCount();
+    widget->setTarget(parent); check(parent->getRefCount() == parentRefs, "target does not create ancestor ownership cycle");
+    parent->destroyImmediate(); check(widget->getTarget() == nullptr, "destroyed target weak link cleared");
+    widget->setTarget(nullptr); a.refresh();
+    widget->destroyImmediate(); check(!host->getComponent<cc::Widget>() && Arena::manager().getActiveCount() == 0, "destruction removes native manager entry");
+}
+void mutableIteration() {
+    Arena a;
+    auto* parent = a.node(a.scene, "mutable parent"); parent->addComponent<cc::UITransform>()->setContentSize(300, 200);
+    auto* first = a.node(parent, "first"); auto* one = first->addComponent<cc::Widget>();
+    auto* second = a.node(parent, "second"); auto* two = second->addComponent<cc::Widget>();
+    one->setAlignFlags(cc::Widget::LEFT | cc::Widget::RIGHT); two->setAlignFlags(cc::Widget::LEFT);
+    a.activate();
+    std::string trace;
+    first->getComponent<cc::UITransform>()->on<cc::UITransform::LayoutChanged>([&](cc::UITransform*) {
+        if (trace.empty()) { trace += 'a'; one->destroyImmediate(); two->setLeft(31); }
+    });
+    a.refresh();
+    check(trace == "a" && !first->getComponent<cc::Widget>() && near(second->getPosition().x, -69), "remove current widget retains next cursor");
+    check(Arena::manager().getActiveCount() == 1, "no retained destroyed widget");
+}
+void typedEventMutation() {
+    cc::UITransform layout;
+    std::string trace;
+    cc::UITransform::LayoutChanged::EventID first, next;
+    first = layout.on<cc::UITransform::LayoutChanged>([&](cc::UITransform*) {
+        trace += 'a';
+        check(layout.off(first) && layout.off(next) && !layout.off(next), "remove current and next exactly once");
+        layout.emit<cc::UITransform::LayoutChanged>();
+    });
+    next = layout.on<cc::UITransform::LayoutChanged>([&](cc::UITransform*) { trace += 'b'; });
+    layout.on<cc::UITransform::LayoutChanged>([&](cc::UITransform*) { trace += 'c'; });
+    layout.emit<cc::UITransform::LayoutChanged>();
+    check(trace == "acc", "nested typed emission skips removed handlers and preserves outer cursor");
+    layout.offAll(); trace.clear();
+    layout.on<cc::UITransform::LayoutChanged>([&](cc::UITransform*) { trace += 'd'; layout.offAll(); layout.emit<cc::UITransform::LayoutChanged>(); });
+    layout.on<cc::UITransform::LayoutChanged>([&](cc::UITransform*) { trace += 'e'; });
+    layout.emit<cc::UITransform::LayoutChanged>();
+    check(trace == "d", "offAll during emission cancels nested and remaining handlers");
+    first = layout.on<cc::UITransform::LayoutChanged>([&](cc::UITransform*) { layout.off(first); throw std::runtime_error("expected observer failure"); });
+    bool caught = false;
+    try { layout.emit<cc::UITransform::LayoutChanged>(); } catch (const std::runtime_error&) { caught = true; }
+    layout.on<cc::UITransform::LayoutChanged>([&](cc::UITransform*) { trace += 'f'; });
+    layout.emit<cc::UITransform::LayoutChanged>();
+    check(caught && trace == "df", "throwing observer restores emission depth and drains removed storage");
+}
+void managerHooksAndReentry() {
+    Arena a;
+    auto* parent = a.node(a.scene, "hooks parent"); parent->addComponent<cc::UITransform>()->setContentSize(300, 200);
+    auto* first = a.node(parent, "reentrant first"); first->setPosition(0, 0, 3);
+    auto* one = first->addComponent<cc::Widget>(); one->setAlignMode(cc::Widget::ALWAYS);
+    one->setAlignFlags(cc::Widget::LEFT | cc::Widget::RIGHT);
+    auto* second = a.node(parent, "reentrant second"); second->setPosition(0, 0, 9);
+    auto* two = second->addComponent<cc::Widget>(); two->setAlignMode(cc::Widget::ALWAYS); two->setAlignFlags(cc::Widget::LEFT);
+    a.activate();
+    struct Trace final : cc::RuntimeEventTarget::Listener {
+        std::string* trace;
+        char value;
+        bool invoke(const cc::RuntimeEventTarget::Event&) override { *trace += value; return true; }
+    };
+    std::string trace;
+    auto& events = cc::Director::getInstance()->getEvents();
+    const auto listen = [&](char value) {
+        auto* listener = new Trace(); listener->addRef(); listener->trace = &trace; listener->value = value;
+        listener->callback = static_cast<uint64_t>(value);
+        events.on("director_after_update", listener); listener->release();
+    };
+    listen('b'); Arena::manager().install(events); Arena::manager().install(events); listen('e');
+    first->getComponent<cc::UITransform>()->on<cc::UITransform::LayoutChanged>([&](cc::UITransform*) {
+        trace += 'a'; a.refresh();
+    });
+    events.emit("director_after_update");
+    check(trace == "bae" && near(first->getPosition().z, 9) && near(second->getPosition().z, 9), "native hook order and original shared scratch on reentry");
+    check(!one->getDirty() && !two->getDirty() && !Arena::manager().isAligning(), "nested refresh completes original shared cursor");
+    two->setLeft(25); events.emit("director_after_scene_launch");
+    check(near(second->getPosition().x, -75), "scene launch native alignment hook");
+    Arena::manager().shutdown();
+    check(!events.has("director_after_scene_launch") && Arena::manager().getActiveCount() == 0, "manager shutdown releases hooks and entries");
+    events.removeAll("director_after_update");
+}
+void flagsAndConversion() {
+    Arena a;
+    auto* parent = a.node(a.scene, "flags parent"); parent->addComponent<cc::UITransform>()->setContentSize(300, 200);
+    auto* host = a.node(parent, "flags host"); auto* layout = host->addComponent<cc::UITransform>(); layout->setContentSize(60, 40);
+    auto* widget = host->addComponent<cc::Widget>(); a.activate();
+    widget->setIsAlignLeft(true); widget->setIsAlignRight(true); a.refresh();
+    check(widget->getOriginalWidth() == 60 && layout->getWidth() == 300, "stretch captures original width");
+    widget->setIsAlignRight(false); check(layout->getWidth() == 60, "cancel stretch restores width");
+    widget->setLeft(30); widget->setIsAbsoluteLeft(false); check(near(widget->getLeft(), 0.1), "relative conversion uses immediate parent size");
+    widget->setIsAbsoluteLeft(true); check(near(widget->getLeft(), 30), "absolute conversion");
+    widget->setIsAlignVerticalCenter(true); widget->setVerticalCenter(20);
+    widget->setIsAbsoluteVerticalCenter(false); check(widget->getVerticalCenter() == 20, "existing vertical-center relative quirk");
+    widget->setIsAbsoluteVerticalCenter(true); check(near(widget->getVerticalCenter(), 0.1), "existing vertical-center absolute quirk");
+    widget->setIsAlignHorizontalCenter(true); check(widget->getAlignFlags() == (cc::Widget::CENTER | cc::Widget::MID), "center excludes opposite edges");
+    widget->setAlignFlags(cc::Widget::LEFT | cc::Widget::BOTTOM); host->setPosition(13, 27, 0);
+    widget->updateOffsetsToStayPut(cc::Widget::LEFT | cc::Widget::BOTTOM);
+    check(near(widget->getLeft(), 133) && near(widget->getBottom(), 107), "offsets preserve current position");
+}
+void numericMatrix() {
+    constexpr float scales[]{1, 2, -1, -2, 0, 0.0000001F};
+    int index = 0;
+    for (int targetKind = 0; targetKind < 3; ++targetKind) for (int flags = 0; flags < 64; ++flags) for (float scale : scales) {
+        Arena a;
+        auto* target = a.node(a.scene, "matrix target"); auto* targetLayout = target->addComponent<cc::UITransform>();
+        targetLayout->setContentSize(480, 320); targetLayout->setAnchorPoint(0.25F, 0.75F);
+        auto* parent = target;
+        if (targetKind == 1) { parent = a.node(target, "matrix intermediate"); parent->setScale(-2, 0.5F, 1); parent->setPosition(14, -9, 0); }
+        if (targetKind == 2) parent = a.scene;
+        auto* host = a.node(parent, "matrix host"); host->setPosition(7, 11, 3); host->setScale(scale, scale, 1);
+        auto* layout = host->addComponent<cc::UITransform>(); layout->setContentSize(53, 37); layout->setAnchorPoint(0.25F, 0.75F);
+        auto* widget = host->addComponent<cc::Widget>(); widget->setAlignMode(cc::Widget::ALWAYS); widget->setAlignFlags(flags);
+        widget->setTop(13); widget->setBottom(0.125); widget->setLeft(0.25); widget->setRight(17); widget->setHorizontalCenter(0.125); widget->setVerticalCenter(9);
+        widget->setStoredAbsolute(1, false); widget->setStoredAbsolute(2, false); widget->setStoredAbsolute(4, false);
+        if (targetKind == 1) widget->setStoredTarget(target);
+        a.activate(); a.refresh();
+        const auto& p = host->getPosition();
+        std::printf("WIDGET_NUMERIC [%d,%.17g,%.17g,%.17g,%.17g,%.17g,%.17g,%.17g,%.17g,%.17g,%.17g]\n", index++,
+            static_cast<double>(p.x), static_cast<double>(p.y), static_cast<double>(p.z),
+            static_cast<double>(layout->getWidth()), static_cast<double>(layout->getHeight()), widget->getLastWidth(), widget->getLastHeight(),
+            widget->getLastX(), widget->getLastY(), widget->getLastZ());
+    }
+    check(index == 1152, "complete alignment matrix");
+}
+} // namespace
+int main() {
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    lifecycle(); mutableIteration(); typedEventMutation(); managerHooksAndReentry(); flagsAndConversion(); numericMatrix();
+    cc::Director::getInstance()->shutdown();
+    std::printf("WIDGET_CORE_OK {\"noVM\":true,\"lifecycle\":true,\"mutableIteration\":true,\"typedEventMutation\":true,\"managerHooksAndReentry\":true,\"conversion\":true,\"numericCases\":1152}\n");
+}

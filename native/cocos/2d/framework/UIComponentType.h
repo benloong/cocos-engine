@@ -22,5 +22,6 @@ enum class UIComponentTypeId : uint32_t {
     RenderRoot2D,
     Camera,
     Canvas,
+    Widget,
 };
 } // namespace cc

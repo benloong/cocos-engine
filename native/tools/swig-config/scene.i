@@ -162,6 +162,8 @@ using namespace cc;
 %ignore cc::Node::sortChildren;
 %ignore cc::Node::getRuntimeEventProcessor;
 %ignore cc::Node::getScriptTransformState;
+%ignore cc::Node::retainNativeTransformEvents;
+%ignore cc::Node::releaseNativeTransformEvents;
 %ignore cc::Node::_runtimeEventProcessor;
 %ignore cc::Node::rotateForJS;
 %ignore cc::Node::setScale;

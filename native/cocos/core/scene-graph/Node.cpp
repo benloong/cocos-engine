@@ -284,42 +284,58 @@ void Node::setParent(Node *parent, bool isKeepWorld /* = false */) {
 
     Node *oldParent = _parent;
     Node *newParent = parent;
-#if CC_DEBUG > 0
-    if (oldParent && (oldParent->_objFlags & Flags::DEACTIVATING) == Flags::DEACTIVATING) {
-        debug::errorID(3821);
+    // Container removal may release the last owner before insertion. Keep
+    // this node and both parents alive across synchronous hierarchy callbacks.
+    Node *lifetimes[]{this, oldParent, newParent};
+    bool retained[3]{};
+    for (unsigned i = 0; i < 3; ++i) {
+        retained[i] = lifetimes[i] && lifetimes[i]->getRefCount() != 0;
+        if (retained[i]) lifetimes[i]->addRef();
     }
-#endif
-    _parent = newParent;
-    _siblingIndex = 0;
-    onSetParent(oldParent, isKeepWorld);
-    emit<ParentChanged>(oldParent);
-    if (oldParent) {
-        if (!(oldParent->_objFlags & Flags::DESTROYING)) {
-            index_t removeAt = getIdxOfChild(oldParent->_children, this);
-            // TODO(): DEV
-            /*if (DEV && removeAt < 0) {
-                errorID(1633);
-                return;
-            }*/
-            if (removeAt < 0) {
-                return;
-            }
-            oldParent->_children.erase(oldParent->_children.begin() + removeAt);
-            oldParent->updateSiblingIndex();
-            oldParent->emit<ChildRemoved>(this);
-        }
-    }
-    if (newParent) {
+    const auto release = [&] {
+        for (int i = 2; i >= 0; --i) if (retained[i]) lifetimes[i]->release();
+    };
+    const auto apply = [&] {
 #if CC_DEBUG > 0
-        if ((newParent->_objFlags & Flags::DEACTIVATING) == Flags::DEACTIVATING) {
+        if (oldParent && (oldParent->_objFlags & Flags::DEACTIVATING) == Flags::DEACTIVATING) {
             debug::errorID(3821);
         }
 #endif
-        newParent->_children.emplace_back(this);
-        _siblingIndex = static_cast<index_t>(newParent->_children.size() - 1);
-        newParent->emit<ChildAdded>(this);
-    }
-    onHierarchyChanged(oldParent);
+        _parent = newParent;
+        _siblingIndex = 0;
+        onSetParent(oldParent, isKeepWorld);
+        emit<ParentChanged>(oldParent);
+        if (oldParent) {
+            if (!(oldParent->_objFlags & Flags::DESTROYING)) {
+                index_t removeAt = getIdxOfChild(oldParent->_children, this);
+                // TODO(): DEV
+                /*if (DEV && removeAt < 0) {
+                    errorID(1633);
+                    return;
+                }*/
+                if (removeAt < 0) {
+                    return;
+                }
+                oldParent->_children.erase(oldParent->_children.begin() + removeAt);
+                oldParent->updateSiblingIndex();
+                oldParent->emit<ChildRemoved>(this);
+            }
+        }
+        if (newParent) {
+#if CC_DEBUG > 0
+            if ((newParent->_objFlags & Flags::DEACTIVATING) == Flags::DEACTIVATING) {
+                debug::errorID(3821);
+            }
+#endif
+            newParent->_children.emplace_back(this);
+            _siblingIndex = static_cast<index_t>(newParent->_children.size() - 1);
+            newParent->emit<ChildAdded>(this);
+        }
+        onHierarchyChanged(oldParent);
+    };
+    try { apply(); }
+    catch (...) { release(); throw; }
+    release();
 }
 
 void Node::walk(const WalkCallback &preFunc) {
@@ -613,7 +629,7 @@ void Node::setPositionInternal(float x, float y, float z, bool calledFromJS) {
     _localPosition.set(x, y, z);
     invalidateChildren(TransformBit::POSITION);
 
-    if (_eventMask & TRANSFORM_ON) {
+    if ((_eventMask & TRANSFORM_ON) || _nativeTransformUsers) {
         emit<TransformChanged>(TransformBit::POSITION);
     }
 
@@ -632,7 +648,7 @@ void Node::setRotationInternal(float x, float y, float z, float w, bool calledFr
 
     invalidateChildren(TransformBit::ROTATION);
 
-    if (_eventMask & TRANSFORM_ON) {
+    if ((_eventMask & TRANSFORM_ON) || _nativeTransformUsers) {
         emit<TransformChanged>(TransformBit::ROTATION);
     }
 
@@ -646,7 +662,7 @@ void Node::setRotationFromEuler(float x, float y, float z) {
     Quaternion::fromEuler(x, y, z, &_localRotation);
     _eulerDirty = false;
     invalidateChildren(TransformBit::ROTATION);
-    if (_eventMask & TRANSFORM_ON) {
+    if ((_eventMask & TRANSFORM_ON) || _nativeTransformUsers) {
         emit<TransformChanged>(TransformBit::ROTATION);
     }
 
@@ -661,7 +677,7 @@ void Node::setScaleInternal(float x, float y, float z, bool calledFromJS) {
     _localScale.set(x, y, z);
 
     invalidateChildren(TransformBit::SCALE);
-    if (_eventMask & TRANSFORM_ON) {
+    if ((_eventMask & TRANSFORM_ON) || _nativeTransformUsers) {
         emit<TransformChanged>(TransformBit::SCALE);
     }
 
@@ -838,7 +854,7 @@ void Node::setWorldPosition(float x, float y, float z) {
 
     invalidateChildren(TransformBit::POSITION);
 
-    if (_eventMask & TRANSFORM_ON) {
+    if ((_eventMask & TRANSFORM_ON) || _nativeTransformUsers) {
         emit<TransformChanged>(TransformBit::POSITION);
     }
 }
@@ -870,7 +886,7 @@ void Node::setWorldRotation(float x, float y, float z, float w) {
 
     invalidateChildren(TransformBit::ROTATION);
 
-    if (_eventMask & TRANSFORM_ON) {
+    if ((_eventMask & TRANSFORM_ON) || _nativeTransformUsers) {
         emit<TransformChanged>(TransformBit::ROTATION);
     }
 }
@@ -953,7 +969,7 @@ void Node::setWorldScale(float x, float y, float z) {
     notifyLocalScaleUpdated();
 
     invalidateChildren(TransformBit::SCALE | rotationFlag);
-    if (_eventMask & TRANSFORM_ON) {
+    if ((_eventMask & TRANSFORM_ON) || _nativeTransformUsers) {
         emit<TransformChanged>(TransformBit::SCALE | rotationFlag);
     }
 }
@@ -980,7 +996,7 @@ void Node::setAngle(float val) {
     Quaternion::createFromAngleZ(val, &_localRotation);
     _eulerDirty = false;
     invalidateChildren(TransformBit::ROTATION);
-    if (_eventMask & TRANSFORM_ON) {
+    if ((_eventMask & TRANSFORM_ON) || _nativeTransformUsers) {
         emit<TransformChanged>(TransformBit::ROTATION);
     }
 
@@ -1088,7 +1104,7 @@ void Node::rotate(const Quaternion &rot, NodeSpace ns /* = NodeSpace::LOCAL*/, b
     }
     _eulerDirty = true;
     invalidateChildren(TransformBit::ROTATION);
-    if (_eventMask & TRANSFORM_ON) {
+    if ((_eventMask & TRANSFORM_ON) || _nativeTransformUsers) {
         emit<TransformChanged>(TransformBit::ROTATION);
     }
 
@@ -1127,7 +1143,7 @@ void Node::setMatrix(const Mat4 &val) {
 
     invalidateChildren(TransformBit::TRS);
     _eulerDirty = true;
-    if (_eventMask & TRANSFORM_ON) {
+    if ((_eventMask & TRANSFORM_ON) || _nativeTransformUsers) {
         emit<TransformChanged>(TransformBit::TRS);
     }
 }
@@ -1160,7 +1176,7 @@ void Node::setRTSInternal(Quaternion *rot, Vec3 *pos, Vec3 *scale, bool calledFr
 
     if (dirtyBit) {
         invalidateChildren(static_cast<TransformBit>(dirtyBit));
-        if (_eventMask & TRANSFORM_ON) {
+        if ((_eventMask & TRANSFORM_ON) || _nativeTransformUsers) {
             emit<TransformChanged>(static_cast<TransformBit>(dirtyBit));
         }
     }
@@ -1214,9 +1230,20 @@ void Node::translate(const Vec3 &trans, NodeSpace ns) {
     notifyLocalPositionUpdated();
 
     invalidateChildren(TransformBit::POSITION);
-    if (_eventMask & TRANSFORM_ON) {
+    if ((_eventMask & TRANSFORM_ON) || _nativeTransformUsers) {
         emit<TransformChanged>(TransformBit::POSITION);
     }
+}
+
+void Node::destroyImmediate() {
+    if (deferred::isCommitting(this) || !!(_objFlags & (Flags::DESTROYING | Flags::DESTROYED))) return;
+    // Removing the parent-owned entry can release the last reference. Keep
+    // the object alive until the base commits its final destruction flag.
+    const bool retained = getRefCount() != 0;
+    if (retained) addRef();
+    try { CCObject::destroyImmediate(); }
+    catch (...) { if (retained) release(); throw; }
+    if (retained) release();
 }
 
 bool Node::onPreDestroy() {

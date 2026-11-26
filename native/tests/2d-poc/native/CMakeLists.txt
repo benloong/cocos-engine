@@ -13,6 +13,8 @@ include(${CMAKE_CURRENT_LIST_DIR}/../../../CMakeLists.txt)
 
 add_executable(cc2d_native_poc main.cpp)
 add_executable(cc2d_runtime_events ../test-runtime-events.cpp)
+add_executable(cc2d_widget_core ../test-widget-core.cpp)
+target_link_libraries(cc2d_widget_core PRIVATE cocos_engine)
 target_link_libraries(cc2d_runtime_events PRIVATE cocos_engine)
 get_filename_component(CC2D_FONT_FIXTURE "${CMAKE_CURRENT_LIST_DIR}/../../../../tests/fixtures/Thonburi.ttf" ABSOLUTE)
 get_filename_component(CC2D_REPLACEMENT_FONT "${CMAKE_CURRENT_LIST_DIR}/../../../../editor/assets/default_fonts/builtin-freetype/OpenSans-Regular.ttf" ABSOLUTE)

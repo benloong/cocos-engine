@@ -146,6 +146,8 @@ public:
     virtual const char *getEventName() const { return nullptr; }
 
     bool isEnabled() const { return _enabled; }
+    bool isRemoved() const { return _removed; }
+    void remove() { _removed = true; _enabled = false; }
 
     void setOnce() { _state = RunState::PENDING_ONCE; }
 
@@ -158,6 +160,7 @@ public:
 
 protected:
     bool _enabled = true;
+    bool _removed = false;
     RunState _state{RunState::NORMAL};
     size_t _eventTypeID;
 };
@@ -335,24 +338,21 @@ public:
 
     template <typename TgtEvent>
     bool off(TargetEventID<TgtEvent> eventId) {
-        CC_ASSERT(!_emittingEvent[TgtEvent::TYPE_ID]);
 
         TargetEventListenerBase *&bubblingHandlers = _bubblingHandlers[TgtEvent::TYPE_ID];
 
         EVENT_LIST_LOOP_REV_BEGIN(handle, bubblingHandlers)
-        if (handle && handle->id == eventId.value()) {
+        if (handle && !handle->isRemoved() && handle->id == eventId.value()) {
             CC_ASSERT(handle->getEventTypeID() == TgtEvent::TYPE_ID);
-            intl::detachFromList(&bubblingHandlers, handle);
-            delete handle;
+            removeHandler(TgtEvent::TYPE_ID, bubblingHandlers, handle);
             return true;
         }
         EVENT_LIST_LOOP_REV_END(handle, bubblingHandlers)
         TargetEventListenerBase *&capturingHandlers = _capturingHandlers[TgtEvent::TYPE_ID];
         EVENT_LIST_LOOP_REV_BEGIN(handle, capturingHandlers)
-        if (handle && handle->id == eventId.value()) {
+        if (handle && !handle->isRemoved() && handle->id == eventId.value()) {
             CC_ASSERT(handle->getEventTypeID() == TgtEvent::TYPE_ID);
-            intl::detachFromList(&capturingHandlers, handle);
-            delete handle;
+            removeHandler(TgtEvent::TYPE_ID, capturingHandlers, handle);
             return true;
         }
         EVENT_LIST_LOOP_REV_END(handle, capturingHandlers)
@@ -360,35 +360,13 @@ public:
     }
 
     void offAll() {
-#if CC_DEBUG
-        for (auto &itr : _emittingEvent) {
-            CC_ASSERT(!itr);
-        }
-#endif
-        _bubblingHandlers.clear();
-        _capturingHandlers.clear();
+        for (size_t i = 0; i < EventCount; ++i) removeHandlers(i);
     }
 
     template <typename TgtEvent>
     void off() {
         static_assert(std::is_base_of_v<TgtEventTraitClass, TgtEvent>, "incorrect template argument");
-        CC_ASSERT(!_emittingEvent[TgtEvent::TYPE_ID]);
-        TargetEventListenerBase *&bubblingHandlers = _bubblingHandlers[TgtEvent::TYPE_ID];
-
-        EVENT_LIST_LOOP_REV_BEGIN(handle, bubblingHandlers)
-        if (handle) {
-            intl::detachFromList(&bubblingHandlers, handle);
-            delete handle;
-        }
-        EVENT_LIST_LOOP_REV_END(handle, bubblingHandlers)
-
-        TargetEventListenerBase *&capturingHandlers = _capturingHandlers[TgtEvent::TYPE_ID];
-        EVENT_LIST_LOOP_REV_BEGIN(handle, capturingHandlers)
-        if (handle) {
-            intl::detachFromList(&capturingHandlers, handle);
-            delete handle;
-        }
-        EVENT_LIST_LOOP_REV_END(handle, capturingHandlers)
+        removeHandlers(TgtEvent::TYPE_ID);
     }
 
     template <typename TgtEvent, typename... ARGS>
@@ -411,38 +389,43 @@ public:
         using _handler_function_type = TargetEventListener<TgtEvent>;
         static_assert(std::is_same_v<EventType, EvtObj>, "Event type mismatch");
         _emittingEvent[TgtEvent::TYPE_ID]++;
-        if constexpr (useCapture) {
-            TargetEventListenerBase *&handlers = _capturingHandlers[TgtEvent::TYPE_ID];
-            EVENT_LIST_LOOP_BEGIN(handle, handlers)
-            if (handle->isEnabled()) {
+        try {
+            if constexpr (useCapture) {
+                TargetEventListenerBase *&handlers = _capturingHandlers[TgtEvent::TYPE_ID];
+                EVENT_LIST_LOOP_BEGIN(handle, handlers)
+                if (handle->isEnabled()) {
 #if CC_DEBUG
-                bool sameAddr = handle->getEventName() == TgtEvent::EVENT_NAME;
-                if (!sameAddr && strcmp(handle->getEventName(), TgtEvent::EVENT_NAME)) {
-                    // different event should not shared a same typeid.
-                    CC_LOG_ERROR("Event '%s' and '%s' shared the same TypeID(), for event declaration of subclasses, please use DECLARE_TARGET_EVENT_BEGIN_OFFSET()", TgtEvent::EVENT_NAME, handle->getEventName());
-                    CC_ABORT();
-                }
+                    bool sameAddr = handle->getEventName() == TgtEvent::EVENT_NAME;
+                    if (!sameAddr && strcmp(handle->getEventName(), TgtEvent::EVENT_NAME)) {
+                        // different event should not shared a same typeid.
+                        CC_LOG_ERROR("Event '%s' and '%s' shared the same TypeID(), for event declaration of subclasses, please use DECLARE_TARGET_EVENT_BEGIN_OFFSET()", TgtEvent::EVENT_NAME, handle->getEventName());
+                        CC_ABORT();
+                    }
 #endif
-                static_cast<_handler_function_type *>(handle)->apply(self, eventObj);
-            }
-            EVENT_LIST_LOOP_END(handle, handlers);
-        } else {
-            TargetEventListenerBase *&handlers = _bubblingHandlers[TgtEvent::TYPE_ID];
-            EVENT_LIST_LOOP_BEGIN(handle, handlers)
-            if (handle->isEnabled()) {
+                    static_cast<_handler_function_type *>(handle)->apply(self, eventObj);
+                }
+                EVENT_LIST_LOOP_END(handle, handlers);
+            } else {
+                TargetEventListenerBase *&handlers = _bubblingHandlers[TgtEvent::TYPE_ID];
+                EVENT_LIST_LOOP_BEGIN(handle, handlers)
+                if (handle->isEnabled()) {
 #if CC_DEBUG
-                bool sameAddr = handle->getEventName() == TgtEvent::EVENT_NAME;
-                if (!sameAddr && strcmp(handle->getEventName(), TgtEvent::EVENT_NAME)) {
-                    // different event should not shared a same typeid.
-                    CC_LOG_ERROR("Event '%s' and '%s' shared the same TypeID(), for event declaration of subclasses, please use DECLARE_TARGET_EVENT_BEGIN_OFFSET()", TgtEvent::EVENT_NAME, handle->getEventName());
-                    CC_ABORT();
-                }
+                    bool sameAddr = handle->getEventName() == TgtEvent::EVENT_NAME;
+                    if (!sameAddr && strcmp(handle->getEventName(), TgtEvent::EVENT_NAME)) {
+                        // different event should not shared a same typeid.
+                        CC_LOG_ERROR("Event '%s' and '%s' shared the same TypeID(), for event declaration of subclasses, please use DECLARE_TARGET_EVENT_BEGIN_OFFSET()", TgtEvent::EVENT_NAME, handle->getEventName());
+                        CC_ABORT();
+                    }
 #endif
-                static_cast<_handler_function_type *>(handle)->apply(self, eventObj);
+                    static_cast<_handler_function_type *>(handle)->apply(self, eventObj);
+                }
+                EVENT_LIST_LOOP_END(handle, handlers);
             }
-            EVENT_LIST_LOOP_END(handle, handlers);
+        } catch (...) {
+            finishEmit(TgtEvent::TYPE_ID);
+            throw;
         }
-        _emittingEvent[TgtEvent::TYPE_ID]--;
+        finishEmit(TgtEvent::TYPE_ID);
     }
 
     template <typename TgtEvent, typename EvtType>
@@ -568,6 +551,32 @@ public:
     }
 
 protected:
+    void removeHandler(size_t type, TargetEventListenerBase *&list, TargetEventListenerBase *handler) {
+        // Keep links and the executing callback alive until the outermost
+        // emission returns. Nested emissions skip removed handlers immediately.
+        if (_emittingEvent[type]) handler->remove();
+        else { intl::detachFromList(&list, handler); delete handler; }
+    }
+
+    void removeHandlers(size_t type) {
+        for (auto *list : {&_bubblingHandlers[type], &_capturingHandlers[type]}) {
+            auto *&handlers = *list;
+            EVENT_LIST_LOOP_REV_BEGIN(handle, handlers)
+            removeHandler(type, *list, handle);
+            EVENT_LIST_LOOP_REV_END(handle, handlers)
+        }
+    }
+
+    void finishEmit(size_t type) {
+        if (--_emittingEvent[type]) return;
+        for (auto *list : {&_bubblingHandlers[type], &_capturingHandlers[type]}) {
+            auto *&handlers = *list;
+            EVENT_LIST_LOOP_REV_BEGIN(handle, handlers)
+            if (handle->isRemoved()) { intl::detachFromList(list, handle); delete handle; }
+            EVENT_LIST_LOOP_REV_END(handle, handlers)
+        }
+    }
+
     TargetListenerContainer<EventCount> _bubblingHandlers;
     TargetListenerContainer<EventCount> _capturingHandlers;
     TargetEventIdType _handlerId{1};

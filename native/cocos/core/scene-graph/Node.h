@@ -565,6 +565,9 @@ public:
 
     se::Object *_getSharedArrayBufferObject(); // NOLINT
     NodeScriptTransformState *getScriptTransformState();
+    // Native consumers must not depend on the script listener mask.
+    void retainNativeTransformEvents() { ++_nativeTransformUsers; }
+    void releaseNativeTransformEvents() { CC_ASSERT(_nativeTransformUsers); --_nativeTransformUsers; }
 
     bool registerScriptListener(uint8_t mask) {
         if (_scriptListenerMask & mask) return false;
@@ -581,6 +584,7 @@ public:
     inline bool _isColorDirty() const { return _colorDirty == 0 ? false : true; } // NOLINT
     inline void _setColorDirty(bool v) { _colorDirty = v ? 1 : 0; }               // NOLINT
 
+    void destroyImmediate() override;
     bool onPreDestroy() override;
     bool onPreDestroyBase();
 
@@ -714,6 +718,7 @@ public:
 
 private:
     bool _eulerDirty{false};
+    uint32_t _nativeTransformUsers{0};
 
     friend class NodeActivator;
     friend class Scene;

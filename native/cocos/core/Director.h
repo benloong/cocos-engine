@@ -6,6 +6,7 @@
 #include <cstdint>
 #include "core/event/RuntimeEventTarget.h"
 #include "core/SystemScheduler.h"
+#include "2d/framework/WidgetManager.h"
 
 namespace cc {
 namespace core { class Scheduler; }
@@ -62,6 +63,7 @@ public:
     void tick(double dt);
     RuntimeEventTarget &getEvents() { return _events; }
     SystemScheduler &getSystems() { return _systems; }
+    WidgetManager &getWidgets() { return _widgets; }
     core::Scheduler *getScheduler() const { return _scheduler; }
     void setScheduler(core::Scheduler *scheduler);
     void enableNativeSystems() { _nativeSystems = true; }
@@ -93,6 +95,7 @@ private:
     Scene *_scene{nullptr};
     RuntimeEventTarget _events;
     SystemScheduler _systems;
+    WidgetManager _widgets;
     core::Scheduler *_scheduler{nullptr};
     bool _nativeSystems{false};
     bool _nativeUIQueue{false};
