@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <cmath>
 #include <limits>
 #include <string>
 
@@ -11,6 +12,8 @@ namespace {
 using Input = cc::input::PointerInput;
 Input::Environment settings;
 std::function<bool(cc::PointerEvent&)> received;
+std::vector<std::pair<size_t, bool>> observed;
+void tableChanged(Input& source) { observed.emplace_back(source.touchCount(), source.inTouchBatch()); }
 bool environment(uint32_t id, Input::Environment& result) { result = settings; return id == 1 || id == 2; }
 bool deliver(cc::PointerEvent& event) { return received(event); }
 void check(bool result, const char* message) { if (!result) { std::fprintf(stderr, "%s\n", message); std::abort(); } }
@@ -26,6 +29,7 @@ int main() {
         check(lists.changedTouches()[0] == b && lists.allTouches()[0] == a && a->getRefCount() == 1 && b->getRefCount() == 1, "list replacement aliases and ownership");
     }
     Input input; input.configure(environment, deliver);
+    input.setTouchTableObserver(tableChanged);
     settings.height = 120; settings.pixelRatio = 2; settings.frameTime = 41; settings.now = 41;
     std::string trace;
     received = [&](auto& event) {
@@ -75,6 +79,8 @@ int main() {
     settings.frameTime = 52; input.enqueueTouch({Input::TouchType::MOVE, {{1, 15, 25}}, 1}); check(input.pumpTouch(), "touch update");
     received = [&](auto& event) { check(event.allTouches().empty() && input.touchCount() == 0, "end releases map before callbacks"); return true; };
     input.enqueueTouch({Input::TouchType::END, {{1, 15, 25}, {2, 30, 40}}, 1}); check(input.pumpTouch() && first->getRefCount() == 1, "event list release"); first->release();
+    check(observed.size() >= 3 && observed[observed.size() - 2] == std::make_pair(size_t(0), true)
+        && observed.back() == std::make_pair(size_t(0), false), "released peers must remain within the active batch until its final boundary");
     input.reset(); callbacks = 0;
     received = [&](auto& event) {
         ++callbacks; check(event.changedTouches().size() == 2 && event.changedTouches()[0] == event.changedTouches()[1]
@@ -94,6 +100,9 @@ int main() {
     auto* nanTouch = input.getOrCreateTouch(nan, 0, 0, settings);
     check(nanTouch && input.getOrCreateTouch(nan, 1, 2, settings) == nanTouch && input.touchCount() == 1, "Map SameValueZero NaN keys");
     input.releaseTouch(nan); check(input.touchCount() == 0, "NaN release key");
+    auto* numeric = input.getOrCreateTouch(11, nan, -0.0, settings);
+    check(numeric->point()->x == 0 && !std::signbit(numeric->point()->y), "numeric touch update normalizes NaN and signed zero");
+    input.reset();
     // Failed conversion/delivery keeps the original cache; successful cache
     // clear drops appended entries after the captured count, as PAL did.
     settings.now = 41; received = [](auto&) { return false; };

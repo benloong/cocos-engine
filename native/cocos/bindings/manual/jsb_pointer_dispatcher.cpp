@@ -7,6 +7,7 @@
 #include "bindings/manual/jsb_conversions.h"
 #include "bindings/manual/jsb_node_events.h"
 #include "bindings/manual/jsb_touch.h"
+#include "bindings/manual/jsb_touch_manager.h"
 #include "bindings/manual/jsb_pointer_touch_state.h"
 #include "bindings/jswrapper/v8/Utils.h"
 #include "core/Director.h"
@@ -597,6 +598,7 @@ bool clean_native_pointer_processor(cc::Node* node, se::Object* processor) {
 }
 bool register_pointer_dispatcher(se::Object* directorClass) {
     if (!register_native_touch(directorClass)) return false;
+    if (!register_native_touch_manager(directorClass)) return false;
     if (!register_pointer_touch_state(directorClass)) return false;
     cc::NodeEventProcessor::setPointerDelivery([](cc::Node* node, cc::PointerEvent& event) {
         se::AutoHandleScope scope; return deliverPointer(event, node);

@@ -14,6 +14,7 @@ void PointerInput::configure(ReadEnvironment environment, Deliver deliver, Selec
 void PointerInput::reset() {
     _mouse.clear(); _touch.clear();
     auto touches = std::move(_touches); _touches.clear();
+    changedTouches();
     for (const auto& entry : touches) entry.touch->release();
     _previousX = _previousY = 0; _pressed = _simulateMove = false;
 }
@@ -23,8 +24,15 @@ Touch* PointerInput::getTouch(double id) const {
 }
 void PointerInput::releaseTouch(double id) {
     for (auto iter = _touches.begin(); iter != _touches.end(); ++iter) if (sameId(iter->id, id)) {
-        auto* touch = iter->touch; _touches.erase(iter); touch->release(); return;
+        auto* touch = iter->touch; _touches.erase(iter); changedTouches(); touch->release(); return;
     }
+}
+void PointerInput::replaceTouches(const std::vector<TouchEntry>& entries) {
+    auto replacement = entries;
+    for (const auto& entry : replacement) entry.touch->addRef();
+    auto previous = std::move(_touches); _touches = std::move(replacement);
+    changedTouches();
+    for (const auto& entry : previous) entry.touch->release();
 }
 std::vector<Touch*> PointerInput::getAllTouches() const {
     std::vector<Touch*> result; result.reserve(_touches.size());
@@ -34,8 +42,8 @@ std::vector<Touch*> PointerInput::getAllTouches() const {
 Touch* PointerInput::getOrCreateTouch(double id, double x, double y, const Environment& environment) {
     auto* value = getTouch(id);
     if (!value) {
-        const size_t maximum = environment.multiTouch ? 8 : 1;
-        if (_touches.size() >= maximum) {
+        const double maximum = environment.multiTouch ? environment.maxTouches : 1;
+        if (!(_touches.size() < maximum)) {
             const auto entries = _touches;
             for (const auto& entry : entries) entry.touch->addRef();
             for (const auto& entry : entries) {
@@ -50,9 +58,10 @@ Touch* PointerInput::getOrCreateTouch(double id, double x, double y, const Envir
             if (maximum >= _touches.size()) return nullptr;
         }
         value = new Touch(x, y, id); value->addRef(); _touches.push_back({id, value});
+        changedTouches();
     }
     value->setPreviousPoint(normalized(value->point()->x), normalized(value->point()->y), environment.frameTime);
-    value->setPoint(x, y, environment.frameTime);
+    value->setPoint(normalized(x), normalized(y), environment.frameTime);
     return value;
 }
 bool PointerInput::batch(PointerEvent& event) {
@@ -61,11 +70,12 @@ bool PointerInput::batch(PointerEvent& event) {
         event.setTouch(event.changedTouches()[i]);
         if (_select && !_select(event, i)) return false;
         event.propagationStopped = event.propagationImmediateStopped = false;
-        if (!_deliver(event)) return false;
+        if (!_deliver || !_deliver(event)) return false;
     }
     return true;
 }
 bool PointerInput::simulate(PointerEvent& mouse, const Environment& environment) {
+    BatchScope scope(*this);
     auto* value = getOrCreateTouch(0, mouse.x, mouse.y, environment); if (!value) return true;
     PointerEvent event; event.device = PointerEvent::Device::TOUCH;
     event.type = mouse.type == "mouse-down" ? "touch-start" : mouse.type == "mouse-up" ? "touch-end" : "touch-move";
@@ -106,6 +116,7 @@ bool PointerInput::mouse(const MousePacket& packet) {
     return _deliver(event);
 }
 bool PointerInput::touch(const TouchPacket& packet) {
+    BatchScope scope(*this);
     Environment environment; if (!_environment(packet.windowId, environment)) return false;
     PointerEvent event; event.device = PointerEvent::Device::TOUCH; event.windowId = packet.windowId;
     event.type = packet.type == TouchType::START ? "touch-start" : packet.type == TouchType::MOVE ? "touch-move"

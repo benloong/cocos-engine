@@ -2260,6 +2260,8 @@ cocos_source_files(
     cocos/bindings/manual/jsb_frame_maintenance.cpp
     cocos/bindings/manual/jsb_input_frame.h
     cocos/bindings/manual/jsb_input_frame.cpp
+    cocos/bindings/manual/jsb_touch_manager.h
+    cocos/bindings/manual/jsb_touch_manager.cpp
     cocos/bindings/manual/jsb_pointer_dispatcher.h
     cocos/bindings/manual/jsb_pointer_dispatcher.cpp
     cocos/bindings/manual/jsb_touch.h
@@ -3490,6 +3492,7 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/jsb_input_frame.cpp
                         ${CWD}/cocos/bindings/manual/jsb_pointer_dispatcher.cpp
                         ${CWD}/cocos/bindings/manual/jsb_touch.cpp
+                        ${CWD}/cocos/bindings/manual/jsb_touch_manager.cpp
                         ${CWD}/cocos/bindings/manual/jsb_pointer_touch_state.cpp
                         ${CWD}/cocos/bindings/manual/jsb_native_batcher.cpp
                         ${CWD}/cocos/bindings/event/EventDispatcher.cpp

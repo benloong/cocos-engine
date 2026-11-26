@@ -18,7 +18,7 @@ public:
     struct Contact { double id, x, y; };
     struct TouchPacket { TouchType type; std::vector<Contact> contacts; uint32_t windowId; };
     struct Environment {
-        double height{0}, pixelRatio{1}, frameTime{0}, now{0}, touchTimeout{5000};
+        double height{0}, pixelRatio{1}, frameTime{0}, now{0}, touchTimeout{5000}, maxTouches{8};
         bool multiTouch{true}, simulateMouseTouch{false};
         double wheelFactorX{120}, wheelFactorY{120};
     };
@@ -26,6 +26,8 @@ public:
     using Deliver = bool (*)(PointerEvent&);
     // A binding can preserve live changed-touch array edits between iterations.
     using SelectTouch = bool (*)(PointerEvent&, size_t);
+    struct TouchEntry { double id; Touch* touch; };
+    using TouchTableObserver = void (*)(PointerInput&);
     ~PointerInput();
     PointerInput() = default;
     PointerInput(const PointerInput&) = delete;
@@ -38,20 +40,31 @@ public:
     Touch* getTouch(double id) const;
     Touch* getOrCreateTouch(double id, double x, double y, const Environment& environment);
     void releaseTouch(double id);
+    const std::vector<TouchEntry>& touchEntries() const { return _touches; }
+    void replaceTouches(const std::vector<TouchEntry>& entries);
+    void setTouchTableObserver(TouchTableObserver observer) { _tableObserver = observer; }
+    bool inTouchBatch() const { return _batchDepth != 0; }
     std::vector<Touch*> getAllTouches() const;
     size_t touchCount() const { return _touches.size(); }
     size_t mouseQueueSize() const { return _mouse.size(); }
     size_t touchQueueSize() const { return _touch.size(); }
     void reset();
 private:
-    struct Entry { double id; Touch* touch; };
+    struct BatchScope {
+        PointerInput& owner;
+        explicit BatchScope(PointerInput& input) : owner(input) { ++owner._batchDepth; }
+        ~BatchScope() { --owner._batchDepth; owner.changedTouches(); }
+    };
+    void changedTouches() { if (_tableObserver) _tableObserver(*this); }
     bool mouse(const MousePacket& packet);
     bool touch(const TouchPacket& packet);
     bool simulate(PointerEvent& mouse, const Environment& environment);
     bool batch(PointerEvent& event);
     std::vector<MousePacket> _mouse;
     std::vector<TouchPacket> _touch;
-    std::vector<Entry> _touches; // Insertion order matches the former Map.
+    std::vector<TouchEntry> _touches; // Insertion order matches the former Map.
+    TouchTableObserver _tableObserver{nullptr};
+    size_t _batchDepth{0};
     ReadEnvironment _environment{nullptr}; Deliver _deliver{nullptr}; SelectTouch _select{nullptr};
     double _previousX{0}, _previousY{0};
     bool _pressed{false}, _simulateMove{false};

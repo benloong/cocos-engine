@@ -15,6 +15,7 @@
 #include "bindings/manual/jsb_input_frame.h"
 #include "bindings/manual/jsb_node_shell.h"
 #include "bindings/manual/jsb_touch.h"
+#include "bindings/manual/jsb_touch_manager.h"
 #include "bindings/manual/jsb_node_events.h"
 #include "platform/interfaces/modules/Device.h"
 #include "platform/interfaces/modules/ISystemWindow.h"
@@ -330,10 +331,11 @@ static bool runNativeNodeTouch(se::State& s) {
 }
 SE_BIND_FUNC(runNativeNodeTouch)
 static bool pointerEnvironment(uint32_t windowId, cc::input::PointerInput::Environment& result) {
+    if (!prepare_native_touch_manager(&result)) return false;
     auto* window = CC_GET_PLATFORM_INTERFACE(cc::ISystemWindowManager)->getWindow(windowId); if (!window) return false;
     result.height = window->getViewSize().height; result.pixelRatio = cc::Device::getDevicePixelRatio();
     if (!result.pixelRatio) result.pixelRatio = 1;
-    result.frameTime = cc::Director::getInstance()->getFrameStartTime(); result.now = result.frameTime;
+    result.frameTime = cc::Director::getInstance()->getFrameStartTime();
     return true;
 }
 static bool pointerDeliver(cc::PointerEvent& event) {
