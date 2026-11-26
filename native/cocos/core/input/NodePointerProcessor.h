@@ -10,6 +10,7 @@ public:
     bool accepts(bool touch, bool& value) override;
     bool handle(PointerEvent& event, bool touch, bool& handled) override;
     bool cancel(PointerEvent&) override { return true; } // Touch handling is migrated separately.
+    bool claims(PointerEventDispatcher::Claim operation, double id, size_t& index, bool& value) override;
 private:
     bool deliver(PointerEvent& event, Node* target);
     PointerEventDispatcher& _dispatcher;

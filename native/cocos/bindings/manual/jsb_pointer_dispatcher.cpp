@@ -7,6 +7,7 @@
 #include "bindings/manual/jsb_conversions.h"
 #include "bindings/manual/jsb_node_events.h"
 #include "bindings/manual/jsb_touch.h"
+#include "bindings/manual/jsb_pointer_touch_state.h"
 #include "bindings/jswrapper/v8/Utils.h"
 #include "core/Director.h"
 #include "core/scene-graph/Node.h"
@@ -213,6 +214,9 @@ public:
     ~ScriptProcessor() override { processors.erase(node()); }
     bool accepts(bool touch, bool& value) override {
         se::AutoHandleScope scope;
+        if (touch && has_native_pointer_touch_fields(receiver.toObject())) {
+            value = node()->getRuntimeEventProcessor()->shouldHandleTouch(); return true;
+        }
         Value flag;
         if (!get(receiver.toObject()->_getJSObject(), touch ? "shouldHandleEventTouch" : "shouldHandleEventMouse", flag)) return false;
         value = flag->BooleanValue(v8::Isolate::GetCurrent()); return true;
@@ -281,6 +285,7 @@ public:
     }
     bool claims(Registry::Claim op, double id, size_t& index, bool& value) override {
         se::AutoHandleScope scope;
+        if (uses_native_touch_claims(receiver.toObject())) return NodePointerProcessor::claims(op, id, index, value);
         auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
         Value stored, count;
         if (!get(receiver.toObject()->_getJSObject(), "claimedTouchIdList", stored) || !stored->IsObject()) return false;
@@ -416,7 +421,11 @@ bool clean_native_mouse_processor(cc::Node* node, se::Object* processor) {
     }
     // Only the default data fields can be cleared without invoking user
     // accessors. Active touches keep their legacy cancellation adapter yet.
+    const bool touchState = has_native_pointer_touch_fields(processor);
+    auto* state = node->getRuntimeEventProcessor();
+    if (touchState && (state->shouldHandleTouch() || state->getDispatchingTouch() || has_legacy_dispatching_touch(node))) return false;
     for (const auto* name : {"shouldHandleEventTouch", "shouldHandleEventMouse", "_dispatchingTouch"}) {
+        if (touchState && std::string(name) != "shouldHandleEventMouse") continue;
         Value descriptor, value, writable;
         if (!receiver->GetOwnPropertyDescriptor(context, key(name)).ToLocal(&descriptor) || !descriptor->IsObject()
             || !get(descriptor.As<v8::Object>(), "writable", writable) || !writable->IsTrue()
@@ -426,10 +435,13 @@ bool clean_native_mouse_processor(cc::Node* node, se::Object* processor) {
     if (auto* events = node->getRuntimeEventProcessor(false)) events->clear();
     registry().removeNode(node);
     auto* isolate = v8::Isolate::GetCurrent();
-    return write(receiver, "shouldHandleEventMouse", v8::False(isolate)) && write(receiver, "shouldHandleEventTouch", v8::False(isolate));
+    if (!write(receiver, "shouldHandleEventMouse", v8::False(isolate))) return false;
+    if (touchState) { state->setShouldHandleTouch(false); return true; }
+    return write(receiver, "shouldHandleEventTouch", v8::False(isolate));
 }
 bool register_pointer_dispatcher(se::Object* directorClass) {
     if (!register_native_touch(directorClass)) return false;
+    if (!register_pointer_touch_state(directorClass)) return false;
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         registry().clear(); callbacks.setUndefined(); nodeMethods.setUndefined(); transformMethods.setUndefined();
         for (int i = 0; i < 2; ++i) {

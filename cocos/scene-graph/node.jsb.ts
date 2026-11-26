@@ -95,6 +95,7 @@ class NodeEventProcessor extends SharedNodeEventProcessor {
     constructor (node: Node) {
         super(node);
         jsb.Director?._bindPointerMouseState?.(this);
+        jsb.Director?._bindPointerTouchState?.(this);
         if (typeof jsb.Node._inputEnabled !== 'function') return;
         // Compatibility view only. Native UITransform hit testing queries the
         // live native ancestor chain and never reads this script snapshot.

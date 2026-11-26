@@ -1,9 +1,21 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "core/input/NodePointerProcessor.h"
 #include "core/scene-graph/Node.h"
+#include "core/input/TouchClaims.h"
 #include "2d/framework/UITransform.h"
 
 namespace cc {
+bool NodePointerProcessor::claims(PointerEventDispatcher::Claim operation, double id, size_t& index, bool& value) {
+    auto* state = node()->getRuntimeEventProcessor()->getTouchClaims(); value = false;
+    switch (operation) {
+        case PointerEventDispatcher::Claim::EMPTY: value = state->size() == 0; return true;
+        case PointerEventDispatcher::Claim::FIND: { uint32_t found = 0; value = state->find(id, found); if (value) index = found; return true; }
+        case PointerEventDispatcher::Claim::ADD: return state->add(id);
+        case PointerEventDispatcher::Claim::REMOVE: return index > UINT32_MAX || state->remove(static_cast<uint32_t>(index));
+        case PointerEventDispatcher::Claim::CLEAR: return state->resize(0);
+    }
+    return false;
+}
 bool NodePointerProcessor::accepts(bool touch, bool& value) {
     value = false;
     if (touch) return true;

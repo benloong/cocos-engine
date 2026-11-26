@@ -8,6 +8,7 @@
 namespace cc {
 class Node;
 class PointerEventDispatcher;
+namespace input { class Touch; class TouchClaims; }
 struct PointerEvent;
 
 struct NodeEvent {
@@ -42,6 +43,13 @@ public:
     void setMouseInside(bool value) { _mouseInside = value; }
     bool isMouseOutsideWindow() const { return _mouseOutsideWindow; }
     void setMouseOutsideWindow(bool value) { _mouseOutsideWindow = value; }
+    input::TouchClaims* getTouchClaims();
+    input::TouchClaims* peekTouchClaims() const { return _touchClaims; }
+    input::Touch* getDispatchingTouch() const { return _dispatchingTouch; }
+    void setDispatchingTouch(input::Touch* touch);
+    bool shouldHandleTouch() const { return _handleTouch; }
+    void setShouldHandleTouch(bool value) { _handleTouch = value; }
+    static void setTouchObserver(void (*callback)(Node*, input::Touch*), void (*destroyed)(Node*) = nullptr);
     RuntimeEventTarget &listeners(bool capture) { return capture ? _capturing : _bubbling; }
     bool has(const std::string &event, uint64_t callback = 0, uint64_t target = 0) const;
     bool emit(const std::string &event, const RuntimeEventTarget::Event &payload = {});
@@ -59,6 +67,9 @@ private:
     bool _enabled{false};
     bool _mouseInside{false};
     bool _mouseOutsideWindow{false};
+    bool _handleTouch{false};
+    input::TouchClaims* _touchClaims{nullptr};
+    input::Touch* _dispatchingTouch{nullptr};
     PointerEventDispatcher* _pointerDispatcher{nullptr}; // Registry clears this weak association before releasing owners.
     struct DispatchFrame;
     DispatchFrame* _dispatch{nullptr};

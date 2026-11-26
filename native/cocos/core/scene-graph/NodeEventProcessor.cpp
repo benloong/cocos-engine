@@ -4,11 +4,14 @@
 #include "core/scene-graph/NodeEventProcessor.h"
 #include "core/scene-graph/Node.h"
 #include "core/input/PointerEventDispatcher.h"
+#include "core/input/TouchClaims.h"
 #include <algorithm>
 
 namespace cc {
 namespace {
 uint64_t inputOrderRevision{0};
+void (*touchObserver)(Node*, input::Touch*){nullptr};
+void (*touchOwnerDestroyed)(Node*){nullptr};
 struct DispatchNodes {
     std::vector<Node *> nodes;
     ~DispatchNodes() { for (auto *node : nodes) node->release(); }
@@ -21,7 +24,25 @@ struct DispatchNodes {
 
 uint64_t NodeEventProcessor::getInputOrderRevision() { return inputOrderRevision; }
 void NodeEventProcessor::markInputOrderDirty() { ++inputOrderRevision; }
-NodeEventProcessor::~NodeEventProcessor() { destroyPointerProcessors(); }
+NodeEventProcessor::~NodeEventProcessor() {
+    destroyPointerProcessors(); setDispatchingTouch(nullptr);
+    if (touchOwnerDestroyed) touchOwnerDestroyed(_owner);
+    if (_touchClaims) _touchClaims->release();
+}
+input::TouchClaims* NodeEventProcessor::getTouchClaims() {
+    if (!_touchClaims) { _touchClaims = new input::TouchClaims(); _touchClaims->addRef(); }
+    return _touchClaims;
+}
+void NodeEventProcessor::setTouchObserver(void (*callback)(Node*, input::Touch*), void (*destroyed)(Node*)) {
+    touchObserver = callback; touchOwnerDestroyed = destroyed;
+}
+void NodeEventProcessor::setDispatchingTouch(input::Touch* touch) {
+    if (_dispatchingTouch == touch) return;
+    if (touch) touch->addRef();
+    auto* previous = _dispatchingTouch; _dispatchingTouch = touch;
+    if (touchObserver) touchObserver(_owner, touch);
+    if (previous) previous->release();
+}
 void NodeEventProcessor::destroyPointerProcessors() {
     if (_pointerDispatcher) _pointerDispatcher->removeNode(_owner);
 }

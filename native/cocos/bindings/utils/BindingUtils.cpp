@@ -24,8 +24,13 @@
 
 #include "bindings/utils/BindingUtils.h"
 #include "bindings/jswrapper/SeApi.h"
+#include <set>
 
 namespace cc::bindings {
+namespace {
+std::set<NativeMemorySharedToScriptActor*> sharedActors;
+bool sharedCleanupInstalled{false};
+}
 
 NativeMemorySharedToScriptActor::~NativeMemorySharedToScriptActor() {
     destroy();
@@ -37,10 +42,22 @@ void NativeMemorySharedToScriptActor::initialize(void* ptr, uint32_t byteLength)
     // the external array buffer just holds a reference to the memory.
     _sharedArrayBufferObject = se::Object::createExternalArrayBufferObject(ptr, byteLength, [](void* /*contents*/, size_t /*byteLength*/, void* /*userData*/) {});
     _sharedArrayBufferObject->root();
+    sharedActors.insert(this);
+    if (!sharedCleanupInstalled) {
+        sharedCleanupInstalled = true;
+        se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
+            // Native owners may survive this VM. Drop their VM handles while
+            // the old isolate is still valid; the next access initializes a
+            // new buffer view over the same native memory.
+            while (!sharedActors.empty()) (*sharedActors.begin())->destroy();
+            sharedCleanupInstalled = false;
+        });
+    }
 }
 
 void NativeMemorySharedToScriptActor::destroy() {
     if (_sharedArrayBufferObject != nullptr) {
+        sharedActors.erase(this);
         _sharedArrayBufferObject->unroot();
         _sharedArrayBufferObject->decRef();
         _sharedArrayBufferObject = nullptr;

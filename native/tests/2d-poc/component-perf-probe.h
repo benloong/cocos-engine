@@ -16,6 +16,7 @@
 #include "bindings/manual/jsb_node_shell.h"
 #include "bindings/manual/jsb_touch.h"
 #include "core/input/NodePointerProcessor.h"
+#include "core/input/TouchClaims.h"
 #include "scene/Camera.h"
 #include "2d/renderer/RenderEntity.h"
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
@@ -312,6 +313,50 @@ static bool runNativeTouchCore(se::State& s) {
     s.rval().setString(std::to_string(valid) + "," + std::to_string(mouseProbeEntries)); return true;
 }
 SE_BIND_FUNC(runNativeTouchCore)
+static bool runNativeNodeTouchState(se::State& s) {
+    cc::Node* node = nullptr;
+    if (s.args().size() != 2 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isNumber()) return false;
+    const auto action = s.args()[1].toUint32(); if (action > 3) return false;
+    auto* input = node->getRuntimeEventProcessor(); auto* claims = input->getTouchClaims();
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("node-touch-state-before");
+    #endif
+    auto* isolate = v8::Isolate::GetCurrent(); mouseProbeEntries = 0; isolate->AddBeforeCallEnteredCallback(countMouseProbe);
+    bool ok = true;
+    if (action == 0) ok = claims->resize(0) && claims->add(61) && claims->add(62) && claims->remove(0) && claims->add(63);
+    else if (action == 1) {
+        auto* touch = new cc::input::Touch(4, 5, 83); touch->addRef(); input->setDispatchingTouch(touch); touch->release();
+    } else if (action == 2) { input->setDispatchingTouch(nullptr); input->setShouldHandleTouch(false); }
+    isolate->RemoveBeforeCallEnteredCallback(countMouseProbe);
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("node-touch-state-after");
+    #endif
+    std::string result = std::to_string(ok) + "," + std::to_string(mouseProbeEntries) + "," + std::to_string(claims->size())
+        + "," + std::to_string(input->shouldHandleTouch()) + "," + std::to_string(input->getDispatchingTouch() ? input->getDispatchingTouch()->getID() : -1) + ";";
+    for (const auto& entry : claims->numbers()) result += std::to_string(entry.first) + ":" + std::to_string(entry.second) + "|";
+    s.rval().setString(result); return true;
+}
+SE_BIND_FUNC(runNativeNodeTouchState)
+static cc::Node* retainedTouchStateNode{nullptr};
+static bool retainNativeNodeTouchState(se::State& s) {
+    if (s.args().empty()) {
+        if (!retainedTouchStateNode) return false;
+        auto* input = retainedTouchStateNode->getRuntimeEventProcessor();
+        const bool clean = !input->getDispatchingTouch() && !input->shouldHandleTouch() && input->getTouchClaims()->size() == 0;
+        auto* buffer = retainedTouchStateNode->_getSharedArrayBufferObject();
+        s.rval().setBoolean(clean && buffer && buffer->isArrayBuffer());
+        retainedTouchStateNode->release(); retainedTouchStateNode = nullptr; return true;
+    }
+    cc::Node* node = nullptr;
+    if (s.args().size() != 1 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || retainedTouchStateNode) return false;
+    retainedTouchStateNode = node; node->addRef();
+    auto* input = node->getRuntimeEventProcessor();
+    if (!input->getTouchClaims()->set(0, 101)) return false;
+    input->setShouldHandleTouch(true);
+    auto* touch = new cc::input::Touch(4, 5, 104); touch->addRef(); input->setDispatchingTouch(touch); touch->release();
+    s.rval().setBoolean(true); return true;
+}
+SE_BIND_FUNC(retainNativeNodeTouchState)
 static bool runNativeBatcher(se::State &s) {
     if (s.args().empty() || !s.args()[0].isNumber()) return false;
     auto* root = cc::Root::getInstance();
@@ -361,6 +406,8 @@ static bool registerProbe(se::Object *global) {
         && global->defineFunction("runNativeNodeMouse", _SE(runNativeNodeMouse))
         && global->defineFunction("makeNativeTouch", _SE(makeNativeTouch))
         && global->defineFunction("runNativeTouchCore", _SE(runNativeTouchCore))
+        && global->defineFunction("runNativeNodeTouchState", _SE(runNativeNodeTouchState))
+        && global->defineFunction("retainNativeNodeTouchState", _SE(retainNativeNodeTouchState))
         && global->defineFunction("runNativeBatcher", _SE(runNativeBatcher))
 #if defined(CC_NATIVE_WIDGET_PROBE)
         && global->defineFunction("runNativeWidgetOperations", _SE(runNativeWidgetOperations))

@@ -137,3 +137,43 @@ node native/tests/2d-poc/verify-touch-state.cjs native/tests/2d-poc/build/native
 ```
 
 下一批继续把 Node 的进行中触点、认领数组和资格状态迁入原生，并实现默认触摸命中、移动、结束/取消及销毁取消。此后建立原生 EventTouch 载荷、接管平台转换/路由及内置控件。当前认领数组、默认触摸处理、取消、PAL 转换和平台前端仍是过渡路径；其余模块、窗口与资源生命周期门禁继续执行主计划。完整指针状态、完整输入、W3、整帧及 Native Director 默认开启门禁均未通过。
+
+## 第五批：Node 触摸状态与认领数组视图
+
+原生 Node 的事件处理器现在拥有按需建立的 `TouchClaims`、进行中的 Touch 强引用和触摸资格标志。`NodePointerProcessor` 的认领操作直接使用这份存储；它不会因最后一个脚本监听器注销、处理器重新登记而创建另一份认领数组。其他自定义 C++ Processor 仍可以拥有自己的认领策略。组件继承、Node 的 Component 强引用数组和序列化职责没有变化；Web 源实现不变，没有新增智能指针。
+
+### 单一存储与数组视图
+
+默认认领数据由 C++ 持有。稀疏索引和 length 分开保存，大幅扩展数组长度不会分配同样长度的向量；重复 ID、首个匹配、NaN 不自匹配、正负零匹配及稳定移除沿用既有语义。Node 和外部视图通过显式引用计数共享存储，视图可以在 Node 回收后继续读取数据。
+
+JSB 的 `claimedTouchIdList` 返回身份稳定、`Array.isArray` 为 true 的数组代理。数字下标写入、length、delete 和普通数组方法通过原生代理操作更新 C++；C++ 更新也同步已保留的视图。数组 target 是交付缓存，不向 C++ 回灌快照，也不是另一份独立权威存储。默认派发直接读写 C++，不为了查 length 或认领 ID 先取 JS 数组。
+
+替换整个数组、写入非数字、定义特殊描述符、冻结或更换原型属于显式脚本存储覆盖。这些情况使用既有适配读取真实对象，保留替换值身份、访问器异常和只读失败。恢复原默认视图时回到其原生存储；对视图本身做特殊描述符覆盖后不自动假设它又成为默认数值数组。此分支不与默认 C++ 认领存储同时驱动同一次分发。默认稀疏视图还检查继承下标，遇到用户原型数据/访问器时交回适配，避免跳过原有读取行为。
+
+原生视图控制器只引用 `TouchClaims`，不引用 Node。它由 V8 对象持有，原生登记集合及视图关联均不作为全局实例强根；回收或 VM 清理时撤销关联。普通构造字段才被替换为原生访问器，构造期间已有的非默认状态/原型 setter 保留旧适配。
+
+### 进行中触点与 VM 清理
+
+`_dispatchingTouch` 的默认视图读取原生强引用。脚本赋入普通原生 Touch 时保有其 C++ 数据，同时在所属 Node 的 V8 私有数据中保留已有包装对象，以保存用户附加的脚本状态和对象身份。由 C++ 新建的 Touch 直到脚本访问才建立包装对象；保留外部点视图不会反向保活 Node。非原生的显式值仍用原适配存储。
+
+`shouldHandleEventTouch` 的默认读写也直接对应 C++ 状态。自定义字段访问器继续走实际方法，资格和认领优化均先核对访问器身份。默认鼠标清理已适配这些新字段，不能因为字段成为原生 getter 而重新执行空的 TS 清理。
+
+VM 清理先撤销视图发布关联，再清空已绑定 Node 和进行中触点所属 Node 的触点、认领及资格状态；冷字段不会为清理新建认领对象。节点集合是弱登记，原生事件处理器的物理析构撤销登记，包含只访问过冷处理器的 Node。
+
+新增跨 VM 用例实际发现 `NativeMemorySharedToScriptActor` 在原生 Node 被 C++ 保留时仍持有旧 VM 的缓冲区包装句柄，导致后续释放失败。共享缓冲区对象现在以弱登记在旧 VM 尚有效时释放包装句柄；下次访问按现有惰性入口重建同一原生内存的视图。未改变原生内存的所有权，也未新增对原生所有者的强引用。本批验证保留 Node 的状态清空、新 VM 缓冲区重建及安全释放，不将它扩展为整个 Scene/RenderScene 的资源验收。
+
+### 验收与下一步
+
+无 VM 用例覆盖重复 ID、稀疏长度、下标删除/移位、截断、NaN/正负零、视图发布失败不提交数据，以及认领/点视图在 Node 之后存活和 Node 释放进行中 Touch。Windows/V8 Release 与提交 `e858a7c00e`、完整 OFF、组件 ON / Director OFF 对照数组身份/方法/下标、替换和恢复、描述符异常、冻结失败、Touch 包装对象身份与脚本状态保活、释放后 GC、孤立 Node 和冷处理器回收。
+
+两个 VM 各六个具名 C++ 状态操作区间均为 **0 次 V8 API 进入、实际 coverage 为空**，包括已建立的数组视图同步。这不是整个触摸处理区间，也不是 OS 输入或性能计时。重启用例由测试宿主跨 VM 保有一个原生 Node，验证旧 ID/触点/资格清空、新缓冲区可建立以及旧所有者可以释放。
+
+空场景 60+10 帧及帧间零执行、13 个 Widget 原生操作、鼠标五个具名区间、Touch 本体、指针登记/GC、输入队列、三配置绘制、节点事件/变换、自动帧、旧包兼容、1,152 组布局数值、无 VM 回归、54 项 Jest、TypeScript、HTML5 及普通 Release ON → OFF → ON 回退见[验收记录](acceptance/native-2d-20261127/native-node-touch-state.json)。完整旧 OFF 的 Node/UITransform GC 差异继续为 false。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-node-touch-state.cjs <diagnostic-player.exe> <exported-data> <state.json> ON
+node native/tests/2d-poc/verify-node-touch-state.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261127/native-node-touch-state.json
+```
+
+下一批接入 C++ 默认触摸命中、移动、结束和取消，保留 touch-end 的命中世界点和异常清理顺序，随后迁移销毁取消及原生 EventTouch 交付。当前这些处理及平台前端仍有 TS，鼠标资格及其余载荷也未全部迁移。本批不签收完整指针状态、完整输入、W3 或整帧；默认开启、真实窗口、内置控件和剩余资源/平台门禁保持原要求。
