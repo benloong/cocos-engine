@@ -138,3 +138,36 @@ W3 仍未签收。下一批接管 Node 包装、children/scene/父引用同步�
 node native/tests/2d-poc/run-widget-native-operations.cjs <diagnostic-player.exe> <exported-data> <operations.json>
 node native/tests/2d-poc/verify-node-input-state.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261127/native-node-input-state.json
 ```
+
+## W3 第三批：Node 原生薄壳与层级同步
+
+`jsb_node_shell` 在 Native Director 配置中接管原生创建的 Node/Scene 包装初始化。通用 native_ptr_to_seval 在已建立 native private data 和指针映射后调用该类专用初始化器，其他类型和配置继续原来的构造路径。原生节点仍只有一个 C++ Node；包装对象不创建第二个 TS Node。绑定初始化默认字段与层级镜像，不执行 TS `_ctor`，也不实现序列化或反序列化。
+
+C++ 先发布节点私有的真实 JS children 数组，再递归暴露已有 C++ 父子关系，避免首次暴露父子相互引用时重复包装。公开 children 与内部 `_children` 访问同一个数组；TS 恢复字段的赋值可替换该视图，原 `_setChildren` 仍在恢复提交点写入 C++。ChildAdded/Removed、Reattach、SceneUpdated 和兄弟顺序同步直接更新镜像，在更新后向原生节点事件表交付公开通知。没有用快照替代已被用户保留的实时数组，也没有改成 Proxy。
+
+镜像以 V8 私有字段和节点的父/场景引用形成可追踪的 JS 对象图，C++ 指针映射保持弱语义；没有新增全局节点强根或智能指针。销毁释放镜像自身引用，外部保留的旧数组仍保持原对象。无需为默认排序通知执行 TS；若用户覆盖了输入处理器的 onUpdatingSiblingIndex，仍按原位置交付该方法并保留异常身份。只读或被冻结的子数组更新失败时报告 TypeError，不使 C++ 运行时中止。
+
+原生创建的包装对象按需初始化数学值视图、共享 flags 缓冲区、NodeUIProperties 和脚本输入处理器，使用与脚本构造路径相同的 `initializeNodeRuntimeViews`。这些适配不参与默认 C++ 层级操作；脚本首次访问时仍取得实际原生变换值和原有 Vec3/Quat 类型。ScriptComponent 与 Native Component 的挂载数组、继承限制及生命周期职责不变，Web 产品文件未修改。
+
+同步激活监听可能移除节点的最后一个父所有者。Node.setActive 和 NodeActivator 在原有调用范围内显式配对引用计数，保护访问批次和后续层级通知；零引用的栈/内部节点继续由调用者负责。无 VM 用例验证最后一个父引用被回调移除后安全释放。
+
+同一个新 JS 包对照上一批 `a6f14afc81` 播放器，两个 VM 中均得到以下结果；计数区间只覆盖 C++ 操作体。
+
+| 原生操作 | API 进入：之前 → 本批 | 实际 JS：之前 → 本批 | 状态 |
+| --- | --- | --- | --- |
+| 创建节点树与 Widget | 13 → 0 | 128 → 0 | 区间通过 |
+| 重挂接节点 | 3 → 0 | 14 → 0 | 区间通过 |
+| 激活及其余九种已通过操作 | 各 0 → 0 | 各 0 → 0 | 区间通过 |
+| 销毁整树 | 9 → 8 | 94 → 184 | 未通过 |
+
+创建基线包含本批提取的公共视图初始化函数，不能与上一份旧 JS 包的 124 直接比较。销毁增加来自旧 TS 清理访问尚未初始化的惰性字段；必须迁移清理职责并消除这条初始化路径，不能只以 API 进入数下降签收。本批数据用于执行诊断，不代表性能计时。
+
+新增原生宿主用例在每个 VM 中创建并回收七个带析构计数的 C++ Node，验证 retained children 数组、子节点回调的参数身份及更新顺序、父链脚本属性保活、数学视图和克隆、冻结数组失败，以及无 ScriptComponent 的孤立 JS/Native 节点环可被回收。另暴露已经由 C++ load 的 Scene，验证 Node/Scene 类型、父/scene 引用、globals 身份和最终包装对象回收。该 Scene 用例没有宣称场景加载区间零 JS，也未证明 RenderScene 全部资源已销毁；孤立树用例不覆盖 ScriptComponent 的循环引用，后续须分别审计。
+
+三配置绘制、Widget 行为与 1,152 组对齐、节点事件/变换、帧驱动、原生无 VM、TypeScript、11 套/54 项 Jest、HTML5、两次 VM、上一批 JS 包兼容及普通 Release ON → OFF → ON 回退见[本批验收](acceptance/native-2d-20261127/native-node-shell.json)。空场景 60 个稳态帧和后续 10 帧仍为每帧 1 次 API 进入、12 次实际 JS，帧间零执行。
+
+W3 和整帧门禁仍未通过。下一批优先接管 Node/事件处理器销毁和包装清理，保留用户销毁回调与字段释放语义；随后推进指针注册、排序、输入状态和分发以及真实窗口通知。ScriptComponent 所有权环、完整 Scene/RenderScene 资源释放及其他平台/模块仍受主计划门禁约束。
+
+```powershell
+node native/tests/2d-poc/verify-node-shell.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261127/native-node-shell.json
+```

@@ -107,5 +107,35 @@ static bool runNativeWidgetOperations(se::State& state) {
     return true;
 }
 SE_BIND_FUNC(runNativeWidgetOperations)
+static uint32_t shellNodesCreated, shellNodesDestroyed;
+static cc::Scene* shellScenePeer; // Map key only, never dereferenced after creation.
+class ShellProbeNode final : public cc::Node {
+public:
+    explicit ShellProbeNode(const char* name) : cc::Node(name) { ++shellNodesCreated; }
+    ~ShellProbeNode() override { ++shellNodesDestroyed; }
+};
+static bool nativeNodeShellProbe(se::State& state) {
+    if (state.args().size() != 1) return false;
+    if (state.args()[0].isString() && state.args()[0].toString() == "scene") {
+        auto* scene = new cc::Scene("native shell scene"); scene->addRef(); shellScenePeer = scene;
+        scene->addChild(new ShellProbeNode("native scene child")); scene->load();
+        const bool ok = native_ptr_to_seval(static_cast<cc::Scene*>(scene), &state.rval());
+        scene->release(); return ok;
+    }
+    if (!state.args()[0].isBoolean()) return false;
+    if (!state.args()[0].toBoolean()) {
+        se::HandleObject result(se::Object::createPlainObject());
+        result->setProperty("created", se::Value(shellNodesCreated)); result->setProperty("destroyed", se::Value(shellNodesDestroyed));
+        result->setProperty("scenePeerAlive", se::Value(shellScenePeer && se::NativePtrToObjectMap::findFirst(shellScenePeer)));
+        state.rval().setObject(result); return true;
+    }
+    auto* root = new ShellProbeNode("native shell root"); root->addRef();
+    auto* middle = new ShellProbeNode("native shell middle"); root->addChild(middle);
+    auto* leaf = new ShellProbeNode("native shell leaf"); middle->addChild(leaf);
+    leaf->setPosition(14, 25, 6); leaf->setScale(-2, .5F, 3);
+    const bool ok = native_ptr_to_seval(static_cast<cc::Node*>(root), &state.rval());
+    root->release(); return ok;
+}
+SE_BIND_FUNC(nativeNodeShellProbe)
 } // namespace component_perf
 #endif

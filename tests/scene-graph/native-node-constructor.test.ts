@@ -11,12 +11,15 @@ test.each([
     const filename = resolve(__dirname, '../../cocos/scene-graph/node.jsb.ts');
     const source = ts.createSourceFile(filename, readFileSync(filename, 'utf8'), ts.ScriptTarget.Latest, true);
     let ctor: ts.FunctionExpression | undefined;
+    let views: ts.FunctionDeclaration | undefined;
     source.forEachChild(node => {
+        if (ts.isFunctionDeclaration(node) && node.name?.text === 'initializeNodeRuntimeViews') views = node;
         if (ts.isExpressionStatement(node) && ts.isBinaryExpression(node.expression)
             && node.expression.left.getText(source) === 'nodeProto._ctor' && ts.isFunctionExpression(node.expression.right)) ctor = node.expression.right;
     });
     expect(ctor).toBeDefined();
-    const javascript = ts.transpileModule(`exports.ctor = ${ctor!.getText(source)};`, {
+    expect(views).toBeDefined();
+    const javascript = ts.transpileModule(`${views!.getText(source)}\nexports.ctor = ${ctor!.getText(source)};`, {
         compilerOptions: { target: ts.ScriptTarget.ES2019, module: ts.ModuleKind.CommonJS },
     }).outputText;
     const exported: any = {};

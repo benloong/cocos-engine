@@ -218,6 +218,10 @@ bool NodeActivator::visit(Node *node, bool activating, Task *task) {
 }
 
 bool NodeActivator::activateNode(Node *node, bool activating) {
+    // A public activation listener may remove the last owning parent.
+    // Zero-reference stack/internal nodes remain owned by their caller.
+    Snapshot<Node> lifetime;
+    if (node->getRefCount() != 0) lifetime.append(node);
     if (!activating) {
         const bool ok = visit(node, false, nullptr);
         for (auto *task = _current; task; task = task->parent) {

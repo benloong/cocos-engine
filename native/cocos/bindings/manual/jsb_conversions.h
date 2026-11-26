@@ -40,6 +40,7 @@
 #include "bindings/jswrapper/HandleObject.h"
 #include "bindings/jswrapper/SeApi.h"
 #include "bindings/manual/jsb_classtype.h"
+#include "bindings/manual/jsb_node_shell.h"
 #include "core/component/Component.h"
 #include "core/data/JSBNativeDataHolder.h"
 #include "jsb_conversions_spec.h"
@@ -356,6 +357,11 @@ native_ptr_to_seval(T &v_ref, se::Value *ret, bool *isReturnCachedValue = nullpt
             ret->setObject(obj, true);
             cc_tmp_set_private_data(obj, v);
 
+            if (cc::bindings::initializeNativeNodeShell(obj)) {
+                if (isReturnCachedValue) *isReturnCachedValue = false;
+                return;
+            }
+
             se::Value property;
             bool foundCtor = false;
             if (!cls->_getCtor().has_value()) {
@@ -420,6 +426,11 @@ bool native_ptr_to_seval(T *vp, se::Class *cls, se::Value *ret, bool *isReturnCa
             auto *obj = se::Object::createObjectWithClass(cls);
             ret->setObject(obj, true);
             cc_tmp_set_private_data(obj, v);
+
+            if (cc::bindings::initializeNativeNodeShell(obj)) {
+                if (isReturnCachedValue) *isReturnCachedValue = false;
+                return;
+            }
 
             se::Value property;
             bool foundCtor = false;

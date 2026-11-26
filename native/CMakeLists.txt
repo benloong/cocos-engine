@@ -2264,6 +2264,8 @@ cocos_source_files(
     cocos/core/event/RuntimeEventTarget.cpp
     cocos/bindings/manual/jsb_node_events.h
     cocos/bindings/manual/jsb_node_events.cpp
+    cocos/bindings/manual/jsb_node_shell.h
+    cocos/bindings/manual/jsb_node_shell.cpp
     cocos/bindings/manual/jsb_systems.h
     cocos/bindings/manual/jsb_systems.cpp
     cocos/bindings/manual/jsb_scheduler.h
@@ -3462,6 +3464,7 @@ if(CC_NATIVE_DIRECTOR)
     set_property(SOURCE ${CWD}/cocos/bindings/manual/jsb_scene_manual.cpp
                         ${CWD}/cocos/bindings/jswrapper/v8/HelperMacros.cpp
                         ${CWD}/cocos/bindings/manual/jsb_node_events.cpp
+                        ${CWD}/cocos/bindings/manual/jsb_node_shell.cpp
                         ${CWD}/cocos/bindings/manual/jsb_systems.cpp
                         ${CWD}/cocos/bindings/manual/jsb_scheduler.cpp
                         ${CWD}/cocos/bindings/manual/jsb_frame_maintenance.cpp

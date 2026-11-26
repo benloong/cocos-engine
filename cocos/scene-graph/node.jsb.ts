@@ -46,6 +46,7 @@ import { patch_cc_Node } from '../native-binding/decorators';
 import type { Node as JsbNode } from './node';
 import { DispatcherEventType, NodeEventProcessor as SharedNodeEventProcessor } from './node-event-processor';
 import type { EventTouch, Touch } from '../input/types';
+import { invokeScriptEvent } from '../core/event/native-event-bridge.jsb';
 
 const reserveContentsForAllSyncablePrefabTag = Symbol('ReserveContentsForAllSyncablePrefab');
 
@@ -1856,16 +1857,9 @@ nodeProto._setFinalOpacity = function (v: number): void {
     this._sharedFloat32Arr[3] = v;
 }
 
-//
-nodeProto._ctor = function (name?: string) {
-    this.__nativeRefs = {};
-    this._parentRef = null;
-    this.__jsb_ref_id = undefined;
-    this._iN$t = null;
-    this.__editorExtras__ = { editorOnly: true };
-
-    if (!nativeComponentAPI || cclegacy.game?._isCloning) this._components = [];
+function initializeNodeRuntimeViews (this: any): void {
     this._eventProcessor = new NodeEventProcessor(this);
+    this._rememberShellProcessor?.(this._eventProcessor);
     this._uiProps = new NodeUIProperties(this);
     if (jsb.Node._createUIComponent) {
         Object.defineProperty(this._uiProps, 'uiTransformComp', { get: () => this.getComponent('cc.UITransform') });
@@ -1886,6 +1880,18 @@ nodeProto._ctor = function (name?: string) {
     this._sharedUint8Arr = new Uint8Array(sharedArrayBuffer, 16, 4);
     // Float32Array with 4 elements: skewX, skewY, localOpacity, finalOpacity
     this._sharedFloat32Arr = new Float32Array(sharedArrayBuffer, 20, 4);
+}
+
+//
+nodeProto._ctor = function (name?: string) {
+    this.__nativeRefs = {};
+    this._parentRef = null;
+    this.__jsb_ref_id = undefined;
+    this._iN$t = null;
+    this.__editorExtras__ = { editorOnly: true };
+
+    if (!nativeComponentAPI || cclegacy.game?._isCloning) this._components = [];
+    initializeNodeRuntimeViews.call(this);
 
     // Native Node initializes its default layer. Preserve an existing layer
     // when a native-created child gets its JS wrapper for the first time.
@@ -1911,3 +1917,30 @@ patch_cc_Node({
     MobilityMode,
     Layers
 });
+
+if (typeof jsb.Node._installNativeShell === 'function') {
+    Object.defineProperty(nodeProto, '_children', {
+        configurable: true, enumerable: true,
+        get () { return this._getChildrenView(); },
+        set (value) { this._setChildrenView(value); },
+    });
+    const runtimeFields = ['_eventProcessor', '_uiProps', '_lpos', '_lrot', '_lscale', '_euler',
+        '_sharedUint32Arr', '_sharedInt32Arr', '_sharedUint8Arr', '_sharedFloat32Arr'];
+    const getters: any = {
+        orderMethod: SharedNodeEventProcessor.prototype.onUpdatingSiblingIndex,
+        orderCallback: (processor) => invokeScriptEvent(() => processor.onUpdatingSiblingIndex()),
+        failureCallback: (error) => invokeScriptEvent(() => { throw error; }),
+    };
+    for (const field of runtimeFields) {
+        getters[field] = function () {
+            // Replace all lazy accessors before constructors can read another
+            // view of this same node. C++ already owns hierarchy and lifetime.
+            for (const name of runtimeFields) Object.defineProperty(this, name, {
+                configurable: true, enumerable: true, writable: true, value: null,
+            });
+            initializeNodeRuntimeViews.call(this);
+            return this[field];
+        };
+    }
+    jsb.Node._installNativeShell(getters);
+}

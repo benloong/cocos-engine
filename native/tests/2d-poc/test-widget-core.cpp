@@ -210,6 +210,29 @@ void nativeInputState() {
     child->setParent(parent); mask->destroyImmediate();
     check(transform->hitTestWorldXY(75, 0), "native hit testing drops destroyed Mask without dangling pointers");
 }
+void activationLastOwner() {
+    Arena a; a.activate();
+    bool destroyed = false;
+    struct Observed final : cc::Node {
+        bool* destroyed;
+        explicit Observed(bool* value) : cc::Node("activation last owner"), destroyed(value) {}
+        ~Observed() override { *destroyed = true; }
+    };
+    auto* node = new Observed(&destroyed); node->addRef(); node->setActive(false);
+    a.scene->addChild(node); node->release();
+    struct Detach final : cc::RuntimeEventTarget::Listener {
+        cc::Node* node;
+        bool invoke(const cc::RuntimeEventTarget::Event& event) override {
+            if (std::get<bool>(event.arguments[1])) node->removeFromParent();
+            return true;
+        }
+    };
+    auto* listener = new Detach(); listener->addRef(); listener->node = node;
+    listener->callback = reinterpret_cast<uintptr_t>(listener);
+    node->getRuntimeEventProcessor()->listeners(false).on("active-changed", listener); listener->release();
+    node->setActive(true);
+    check(destroyed, "activation detaches and releases the last parent owner safely");
+}
 void managerHooksAndReentry() {
     Arena a;
     auto* parent = a.node(a.scene, "hooks parent"); parent->addComponent<cc::UITransform>()->setContentSize(300, 200);
@@ -290,7 +313,7 @@ void numericMatrix() {
 } // namespace
 int main() {
     setvbuf(stdout, nullptr, _IONBF, 0);
-    lifecycle(); mutableIteration(); typedEventMutation(); retainedAlignmentState(); nativeActivationSignals(); nativeInputState(); managerHooksAndReentry(); flagsAndConversion(); numericMatrix();
+    lifecycle(); mutableIteration(); typedEventMutation(); retainedAlignmentState(); nativeActivationSignals(); nativeInputState(); activationLastOwner(); managerHooksAndReentry(); flagsAndConversion(); numericMatrix();
     cc::Director::getInstance()->shutdown();
     std::printf("WIDGET_CORE_OK {\"noVM\":true,\"lifecycle\":true,\"mutableIteration\":true,\"typedEventMutation\":true,\"managerHooksAndReentry\":true,\"conversion\":true,\"numericCases\":1152}\n");
 }

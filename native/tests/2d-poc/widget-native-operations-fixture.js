@@ -82,6 +82,74 @@ function installWidgetNativeOperations(cc) {
         parent._destroyImmediate();
         return { deliveries, masks };
     }
+    async function shellGraph() {
+        if (typeof nativeNodeShellProbe !== 'function') return null;
+        const tick = () => new Promise(resolve => setTimeout(resolve, 30));
+        const baseline = nativeNodeShellProbe(false);
+        let retained;
+        function keepLeaf() {
+            const root = nativeNodeShellProbe(true), array = root.children;
+            check(root instanceof cc.Node && Array.isArray(array) && array === root.children, 'native Node shell/array identity');
+            const middle = array[0], leaf = middle.children[0];
+            root.marker = { retained: true };
+            check(leaf.parent === middle && middle.parent === root && leaf._parentRef === middle && leaf.scene === null,
+                'native shell parent/scene references');
+            check(leaf.position instanceof cc.Vec3 && leaf.rotation instanceof cc.Quat && leaf.eulerAngles instanceof cc.Vec3,
+                'lazy native shell math types');
+            check([leaf.position.x, leaf.position.y, leaf.position.z, leaf.scale.x, leaf.scale.y, leaf.scale.z].join() === '14,25,6,-2,0.5,3',
+                'lazy native shell initializes actual native transform');
+            const clone = cc.instantiate(root);
+            check(clone !== root && clone.children[0].children[0].position.x === 14, 'native shell cloning');
+            clone._destroyImmediate(); retained = leaf;
+        }
+        keepLeaf(); await tick(); jsb.garbageCollect();
+        check(nativeNodeShellProbe(false).destroyed === baseline.destroyed && retained.parent.parent.marker.retained,
+            'leaf wrapper must keep native parent and script metadata alive');
+        retained = null;
+        for (let i = 0; i < 3; ++i) { await tick(); jsb.garbageCollect(); }
+        const collected = nativeNodeShellProbe(false);
+        check(collected.destroyed - baseline.destroyed === 3, 'rootless native/script hierarchy cycle leaked');
+        function hierarchyEvents() {
+            const root = nativeNodeShellProbe(true), middle = root.children[0], leaf = middle.children[0];
+            const first = middle.children, second = root.children, trace = [];
+            for (const [parent, type] of [[middle, cc.Node.EventType.CHILD_REMOVED], [root, cc.Node.EventType.CHILD_ADDED]]) {
+                parent.on(type, function (child) {
+                    check(arguments.length === 5 && child === leaf, 'native hierarchy callback parameters');
+                    check(parent.children === (parent === middle ? first : second), 'native hierarchy changed child array identity');
+                    check(parent.children.includes(leaf) === (parent === root), 'child array must update before public callback');
+                    trace.push(type);
+                });
+            }
+            leaf.parent = root;
+            check(first.length === 0 && second[1] === leaf && leaf._parentRef === root, 'live retained arrays after reparent');
+            leaf.setSiblingIndex(0); check(second[0] === leaf && second[1] === middle, 'native sibling synchronization');
+            root.off(cc.Node.EventType.CHILD_ADDED);
+            const errors = [], previous = globalThis.cc._throw;
+            Object.freeze(second);
+            globalThis.cc._throw = error => errors.push(error);
+            try { root.addChild(new cc.Node('frozen view child')); }
+            finally { globalThis.cc._throw = previous; }
+            check(errors.length === 1 && errors[0] instanceof TypeError, 'frozen child view must report instead of aborting native runtime');
+            root._destroyImmediate(); check(root.children === null && second.length === 2, 'released view versus retained external array');
+            return trace;
+        }
+        const events = hierarchyEvents();
+        function sceneShell() {
+            const scene = nativeNodeShellProbe('scene'), array = scene.children;
+            check(scene instanceof cc.Scene && scene instanceof cc.Node && scene.scene === scene && array.length === 1,
+                'native-created loaded Scene shell');
+            check(array[0].parent === scene && array[0].scene === scene && scene.globals === scene.globals,
+                'native Scene child ownership/global identity');
+            scene._destroyImmediate(); check(scene.children === null, 'native Scene release');
+        }
+        sceneShell();
+        for (let i = 0; i < 3; ++i) { await tick(); jsb.garbageCollect(); }
+        const finished = nativeNodeShellProbe(false);
+        check(finished.created - baseline.created === 7 && finished.destroyed - baseline.destroyed === 7
+            && !finished.scenePeerAlive,
+            'native Node/Scene shell graph disposal');
+        return { created: 7, destroyed: 7, scenePeerCollected: true, events };
+    }
     const load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load;
@@ -89,7 +157,7 @@ function installWidgetNativeOperations(cc) {
         setTimeout(run, 100);
         return true;
     };
-    function run() {
+    async function run() {
         try {
             director.pause();
             const samples = [];
@@ -109,7 +177,8 @@ function installWidgetNativeOperations(cc) {
             }
             const activation = activationSignals();
             const input = inputState();
-            console.log('WIDGET_NATIVE_OPERATIONS ' + JSON.stringify({ restarted, samples, activation, input }));
+            const shells = await shellGraph();
+            console.log('WIDGET_NATIVE_OPERATIONS ' + JSON.stringify({ restarted, samples, activation, input, shells }));
             director.resume();
             if (!restarted) {
                 check(jsb.fileUtils.writeStringToFile('1', mark), 'restart marker');

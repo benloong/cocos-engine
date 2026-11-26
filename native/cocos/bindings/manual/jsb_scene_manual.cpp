@@ -245,6 +245,9 @@ static void registerOnLayerChanged(cc::Node *node) {
 static void registerOnChildRemoved(cc::Node *node) {
     node->on<cc::Node::ChildRemoved>(
         +[](cc::Node *emitter, cc::Node *child) {
+#if defined(CC_NATIVE_DIRECTOR)
+            if (cc::bindings::hasNativeNodeShell()) { cc::bindings::nativeChildRemoved(emitter, child); return; }
+#endif
             DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
 
             se::AutoHandleScope hs;
@@ -257,6 +260,9 @@ static void registerOnChildRemoved(cc::Node *node) {
 static void registerOnChildAdded(cc::Node *node) {
     node->on<cc::Node::ChildAdded>(
         +[](cc::Node *emitter, cc::Node *child) {
+#if defined(CC_NATIVE_DIRECTOR)
+            if (cc::bindings::hasNativeNodeShell()) { cc::bindings::nativeChildAdded(emitter, child); return; }
+#endif
             DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
 
             se::AutoHandleScope hs;
@@ -401,10 +407,23 @@ static bool js_scene_Node_registerListeners(cc::Node *cobj) // NOLINT(readabilit
     registerOnChildAdded(cobj);
     registerOnChildRemoved(cobj);
 
+#if defined(CC_NATIVE_DIRECTOR)
+    cobj->on<cc::Node::Reattach>(+[](cc::Node* node) {
+        if (cc::bindings::hasNativeNodeShell()) cc::bindings::synchronizeNativeParent(node);
+        else {
+            DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(node)
+            se::ScriptEngine::getInstance()->callFunction(jsObject, "_onReAttach", 0, nullptr);
+        }
+    });
+#else
     NODE_DISPATCH_EVENT_TO_JS(cc::Node::Reattach, _onReAttach);
+#endif
     NODE_DISPATCH_EVENT_TO_JS(cc::Node::RemovePersistRootNode, _onRemovePersistRootNode);
 
     cobj->on<cc::Node::SiblingIndexChanged>(+[](cc::Node *emitter, index_t newIndex) {
+#if defined(CC_NATIVE_DIRECTOR)
+        if (cc::bindings::hasNativeNodeShell()) { cc::bindings::synchronizeNativeChildren(emitter->getParent()); return; }
+#endif
         DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
 
         se::AutoHandleScope hs;
@@ -415,6 +434,9 @@ static bool js_scene_Node_registerListeners(cc::Node *cobj) // NOLINT(readabilit
 
     cobj->on<cc::Node::SceneUpdated>(
         +[](cc::Node *emitter, cc::Scene *scene) {
+#if defined(CC_NATIVE_DIRECTOR)
+            if (cc::bindings::hasNativeNodeShell()) { cc::bindings::synchronizeNativeScene(emitter); return; }
+#endif
             DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
 
             se::AutoHandleScope hs;
@@ -1050,6 +1072,12 @@ bool installUISiblingOrder(se::State &s) {
     if (s.args().size() != 1 || !s.args()[0].isObject() || !s.args()[0].toObject()->isFunction()) return false;
     uiSiblingOrderCallback.setObject(s.args()[0].toObject(), true);
     cc::UITransform::installSiblingOrder(cc::Director::getInstance()->getEvents(), [](cc::Node *parent) {
+        if (cc::bindings::hasNativeNodeShell()) {
+            if (!cc::bindings::synchronizeNativeChildren(parent)) return false;
+            if (!cc::bindings::notifyNativeInputOrder(parent)) return false;
+            cc::NodeEventProcessor::markInputOrderDirty();
+            return true;
+        }
         auto *wrapper = findLiveNodeWrapper(parent);
         if (!wrapper) return true;
         se::AutoHandleScope scope;
@@ -1565,6 +1593,7 @@ const cc::deferred::Callbacks destruction{
     },
     [](cc::Node *node) {
         if (auto *wrapper = findLiveNodeWrapper(node)) notifyDestruction(se::Value(wrapper), "releaseNode");
+        cc::bindings::releaseNativeNodeShell(node);
         pendingNodes.erase(node);
     },
 };
@@ -1827,6 +1856,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #if defined(CC_NATIVE_DIRECTOR)
     if (!register_node_events(nodeVal.toObject())) return false;
+    if (!cc::bindings::registerNativeNodeShell(nodeVal.toObject(), [](cc::Node* node) { js_scene_Node_registerListeners(node); })) return false;
     se::Value directorVal;
     jsbVal.toObject()->getProperty("Director", &directorVal);
     directorVal.toObject()->defineFunction("_installFrameStages", _SE(installDirectorStages));

@@ -255,6 +255,7 @@ static bool registerProbe(se::Object *global) {
         && global->defineFunction("runNativeBatcher", _SE(runNativeBatcher))
 #if defined(CC_NATIVE_WIDGET_PROBE)
         && global->defineFunction("runNativeWidgetOperations", _SE(runNativeWidgetOperations))
+        && global->defineFunction("nativeNodeShellProbe", _SE(nativeNodeShellProbe))
 #endif
         ;
 }

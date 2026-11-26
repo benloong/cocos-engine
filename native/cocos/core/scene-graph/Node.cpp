@@ -284,18 +284,26 @@ void Node::onHierarchyChangedBase(Node *oldParent) { // NOLINT(misc-unused-param
 }
 
 void Node::setActive(bool isActive) {
-    uint8_t isActiveU8 = isActive ? 1 : 0;
-    if (_active != isActiveU8) {
-        _active = isActiveU8;
-        Node *parent = _parent;
-        if (parent) {
-            bool couldActiveInScene = parent->isActiveInHierarchy();
-            if (couldActiveInScene) {
-                if (auto *runtime = NodeActivator::getRuntime()) runtime->activateNode(this, isActive);
-                notifyActiveNode(isActive);
+    const bool retained = getRefCount() != 0;
+    if (retained) addRef();
+    try {
+        uint8_t isActiveU8 = isActive ? 1 : 0;
+        if (_active != isActiveU8) {
+            _active = isActiveU8;
+            Node *parent = _parent;
+            if (parent) {
+                bool couldActiveInScene = parent->isActiveInHierarchy();
+                if (couldActiveInScene) {
+                    if (auto *runtime = NodeActivator::getRuntime()) runtime->activateNode(this, isActive);
+                    notifyActiveNode(isActive);
+                }
             }
         }
+    } catch (...) {
+        if (retained) release();
+        throw;
     }
+    if (retained) release();
 }
 
 void Node::pauseSystemEvents(bool recursive) {
