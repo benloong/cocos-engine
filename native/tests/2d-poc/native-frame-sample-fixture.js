@@ -29,6 +29,6 @@ function installNativeFrameSample(cc, expectedNative) {
                     systems: director._systems.map(system => system.id) }));
                 cc.game.end();
             }, 350);
-        }, 1500);
+        }, 2500);
     }
 }

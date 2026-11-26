@@ -2255,6 +2255,8 @@ cocos_source_files(
     cocos/core/event/RuntimeEventTarget.cpp
     cocos/bindings/manual/jsb_node_events.h
     cocos/bindings/manual/jsb_node_events.cpp
+    cocos/bindings/manual/jsb_systems.h
+    cocos/bindings/manual/jsb_systems.cpp
     cocos/bindings/manual/NativeFrameTasks.h
     cocos/bindings/manual/NativeFrameTasks.cpp
     cocos/core/component/ScriptComponent.h
@@ -3446,6 +3448,7 @@ endif()
 if(CC_NATIVE_DIRECTOR)
     set_property(SOURCE ${CWD}/cocos/bindings/manual/jsb_scene_manual.cpp
                         ${CWD}/cocos/bindings/manual/jsb_node_events.cpp
+                        ${CWD}/cocos/bindings/manual/jsb_systems.cpp
                         ${CWD}/cocos/bindings/event/EventDispatcher.cpp
                         ${CWD}/cocos/bindings/manual/NativeFrameTasks.cpp
                         ${CWD}/cocos/application/BaseGame.cpp

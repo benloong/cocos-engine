@@ -155,6 +155,8 @@ void Director::initialize(ComponentScheduler *components, StageCallback callback
 void Director::shutdown() {
     setEngineDriven(false);
     _events.clear();
+    _systems.clear();
+    _nativeSystems = false;
     _stageCallback = nullptr;
     _purgeCallback = nullptr;
     _components = nullptr;
@@ -175,6 +177,10 @@ void Director::shutdown() {
 }
 
 bool Director::stage(Stage event, double dt) {
+    if (_nativeSystems) {
+        if (event == Stage::SYSTEMS_UPDATE) return _systems.run(core::System::Phase::UPDATE, dt);
+        if (event == Stage::SYSTEMS_POST_UPDATE) return _systems.run(core::System::Phase::POST_UPDATE, dt);
+    }
     static constexpr const char *EVENTS[]{
         "director_begin_frame", nullptr, "director_before_update", nullptr, "director_after_update",
         nullptr, "director_before_draw", nullptr, "director_after_draw", nullptr, "director_end_frame"

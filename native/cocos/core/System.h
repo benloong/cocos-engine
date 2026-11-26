@@ -24,6 +24,7 @@
 #pragma once
 
 #include "base/Macros.h"
+#include "base/RefCounted.h"
 #include "base/std/container/string.h"
 
 namespace cc {
@@ -42,11 +43,9 @@ enum struct Priority : uint32_t {
     SCHEDULER = UINT32_MAX,
 };
 
-class System : public ISchedulable {
-private:
-    /* data */
+class System : public RefCounted, public ISchedulable {
 protected:
-    Priority _priority{Priority::LOW};
+    double _priority{0};
     bool _executeInEditMode{false};
 
 public:
@@ -65,11 +64,12 @@ public:
     System() = default;
     virtual ~System() = default;
 
-    inline const ccstd::string &getId() { return id; }
-    inline void setId(ccstd::string &s) { id = s; }
+    inline const ccstd::string &getId() const { return id; }
+    inline void setId(const ccstd::string &s) { id = s; }
 
-    inline Priority getPriority() const { return _priority; }
-    inline void setPriority(Priority i) { _priority = i; }
+    inline double getPriority() const { return _priority; }
+    inline void setPriority(double priority) { _priority = priority; }
+    inline void setPriority(Priority priority) { _priority = static_cast<uint32_t>(priority); }
 
     inline bool getExecuteInEditMode() const { return _executeInEditMode; }
     inline void setExecuteInEditMode(bool b) { _executeInEditMode = b; }
@@ -78,21 +78,30 @@ public:
      * @en Init the system, will be invoked by [[Director]] when registered, should be implemented if needed.
      * @zh 系统初始化函数，会在注册时被 [[Director]] 调用，如果需要的话应该由子类实现
      */
-    virtual void init() = 0;
+    virtual void init() {}
 
     /**
      * @en Update function of the system, it will be invoked between all components update phase and late update phase.
      * @zh 系统的帧更新函数，它会在所有组件的 update 和 lateUpdate 之间被调用
      * @param dt Delta time after the last frame
      */
-    virtual void update(float dt) = 0;
+    virtual void update(float dt) {}
 
     /**
      * @en Post update function of the system, it will be invoked after all components late update phase and before the rendering process.
      * @zh 系统的帧后处理函数，它会在所有组件的 lateUpdate 之后以及渲染之前被调用
      * @param dt Delta time after the last frame
      */
-    virtual void postUpdate(float dt) = 0;
+    virtual void postUpdate(float dt) {}
+
+    enum class Phase { UPDATE, POST_UPDATE };
+    // Script adapters keep double dt and report a synchronous exception so the
+    // Director stops at the same stage. Native systems use the regular methods.
+    virtual bool invoke(Phase phase, double dt) {
+        if (phase == Phase::UPDATE) update(static_cast<float>(dt));
+        else postUpdate(static_cast<float>(dt));
+        return true;
+    }
 };
 
 } // namespace core

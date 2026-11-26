@@ -14,6 +14,7 @@ import { Scene } from '../scene-graph/scene';
 import { NodeEventType } from '../scene-graph/node-event';
 import { warnID, assertID } from '../core/platform/debug';
 import { callNativeEvent as callNative, eventIdentity as identity, invokeScriptEvent as invoke } from '../core/event/native-event-bridge.jsb';
+import { System } from '../core/system';
 
 export * from './director';
 
@@ -21,6 +22,19 @@ declare const jsb: any;
 
 if (typeof jsb.Director?._installFrameStages === 'function') {
     const native = jsb.Director.getInstance();
+    const registeredSystems = (director as any)._systems.slice();
+    jsb.Director._installSystems((system, method, dt: number, failed: boolean): boolean => invoke(() => {
+        if (failed) throw method;
+        Reflect.apply(method, system, [dt]);
+    }), System.prototype.update, System.prototype.postUpdate);
+    director.registerSystem = function (name, system, priority): void {
+        system.id = name;
+        system.priority = priority;
+        callNative(() => native._registerSystem(identity(system), name, priority, system));
+    };
+    director.unregisterSystem = function (system): void { callNative(() => native._unregisterSystem(identity(system))); };
+    Object.defineProperty(director, '_systems', { configurable: true, get: () => native._getSystems() });
+    for (const system of registeredSystems) director.registerSystem(system.id, system, system.priority);
     const oldCallbacks = (director as any)._callbackTable;
     const clear = director.clear;
     director.on = function (type, callback, target?, once?): typeof callback {
@@ -114,17 +128,10 @@ if (typeof jsb.Director?._installFrameStages === 'function') {
         },
         _totalFrames: { configurable: true, get: () => native.getTotalFrames(), set: value => native.setTotalFrames(value) },
     });
-    const runtime = director as unknown as { _systems: { update(dt: number): void; postUpdate(dt: number): void }[] };
     const invokeStage = (stage: number, dt: number): void => {
         // These measured compatibility stages are migrated individually after the frame driver.
         switch (stage) {
         case 1: input._frameDispatchEvents(); break;
-        case 3:
-            for (let i = 0; i < runtime._systems.length; ++i) runtime._systems[i].update(dt);
-            break;
-        case 5:
-            for (let i = 0; i < runtime._systems.length; ++i) runtime._systems[i].postUpdate(dt);
-            break;
         case 7: uiRendererManager.updateAllDirtyRenderers(); break;
         case 9: scalableContainerManager.update(dt); break;
         }

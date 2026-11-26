@@ -9,6 +9,7 @@
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeEventProcessor.h"
 #include "core/scene-graph/NodeScriptTransformState.h"
+#include "core/SystemScheduler.h"
 
 int cocos_main(int, const char **) { return 0; }
 
@@ -24,6 +25,14 @@ struct Listener final : cc::RuntimeEventTarget::Listener {
     static int alive;
 };
 int Listener::alive{0};
+struct TestSystem final : cc::core::System {
+    explicit TestSystem(std::function<bool(Phase, double)> callback) : callback(std::move(callback)) { ++alive; }
+    ~TestSystem() override { --alive; }
+    bool invoke(Phase phase, double dt) override { return callback(phase, dt); }
+    std::function<bool(Phase, double)> callback;
+    static int alive;
+};
+int TestSystem::alive{0};
 void on(cc::RuntimeEventTarget &events, const char *name, uint64_t id, std::function<bool()> callback, bool once = false, uint64_t target = 1) {
     auto *listener = new Listener(std::move(callback));
     listener->addRef();
@@ -35,6 +44,37 @@ void on(cc::RuntimeEventTarget &events, const char *name, uint64_t id, std::func
 }
 }
 int main() {
+    {
+        cc::SystemScheduler systems;
+        std::string calls;
+        using Phase = cc::core::System::Phase;
+        auto *a = new TestSystem([&](Phase phase, double dt) {
+            require(phase == Phase::UPDATE && dt == 1.0 / 61.0, "native system phase/dt");
+            calls += 'a'; return true;
+        });
+        auto *b = new TestSystem([&](Phase, double) { calls += 'b'; return true; });
+        auto *c = new TestSystem([&](Phase, double) { calls += 'c'; return true; });
+        a->setPriority(10.5); b->setPriority(10.5); c->setPriority(-1.5);
+        a->addRef(); b->addRef(); c->addRef();
+        systems.add(a); systems.add(b); systems.add(c);
+        require(systems.run(Phase::UPDATE, 1.0 / 61.0) && calls == "abc", "native system stable priority order");
+        a->callback = [&](Phase, double) { calls += 'a'; systems.remove(a); return true; };
+        b->setPriority(0); c->setPriority(0); systems.sort(); calls.clear();
+        require(systems.run(Phase::UPDATE, 0) && calls == "ab", "native system live removal order");
+        systems.clear(); calls.clear();
+        a->callback = [&](Phase, double) { calls += 'a'; systems.add(b); return true; };
+        systems.add(a);
+        require(systems.run(Phase::POST_UPDATE, 0) && calls == "ab", "native system live addition");
+        systems.clear();
+        a->callback = [&](Phase, double) { systems.clear(); require(TestSystem::alive == 3, "system lost during clear callback"); return false; };
+        systems.add(a); systems.add(c);
+        require(!systems.run(Phase::UPDATE, 0) && systems.getSystems().empty(), "failed system aborts phase and supports clear");
+        a->release(); b->release(); c->release();
+        require(TestSystem::alive == 0, "native system ownership leaked");
+        auto *sole = new TestSystem([&](Phase, double) { systems.clear(); require(TestSystem::alive == 1, "sole system lost during callback"); return true; });
+        systems.add(sole);
+        require(systems.run(Phase::UPDATE, 0) && TestSystem::alive == 0, "current system retained until callback returns");
+    }
     auto *transformed = new cc::Node("unwrapped native transform");
     transformed->addRef();
     transformed->setPosition(1, 2, 3);

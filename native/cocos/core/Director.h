@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include "core/event/RuntimeEventTarget.h"
+#include "core/SystemScheduler.h"
 
 namespace cc {
 class ComponentScheduler;
@@ -59,6 +60,8 @@ public:
     void end();
     void tick(double dt);
     RuntimeEventTarget &getEvents() { return _events; }
+    SystemScheduler &getSystems() { return _systems; }
+    void enableNativeSystems() { _nativeSystems = true; }
     bool isEngineDriven() const { return _engineDriven; }
     void setEngineDriven(bool driven);
     bool adoptFrameDriver(uint64_t handle);
@@ -83,6 +86,8 @@ private:
     bool stage(Stage event, double dt);
     Scene *_scene{nullptr};
     RuntimeEventTarget _events;
+    SystemScheduler _systems;
+    bool _nativeSystems{false};
     SceneOwnership _sceneOwnership{};
     struct PersistentNode {
         Node *node;

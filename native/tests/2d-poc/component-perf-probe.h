@@ -6,6 +6,7 @@
 #include "bindings/manual/jsb_conversions.h"
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeEventProcessor.h"
+#include "core/Director.h"
 #include <windows.h>
 #include <psapi.h>
 #include <cstdint>
@@ -104,12 +105,20 @@ static bool dispatchNativeNodeSignals(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(dispatchNativeNodeSignals)
+static bool runNativeSystems(se::State &s) {
+    if (s.args().size() != 2 || !s.args()[0].isBoolean() || !s.args()[1].isNumber()) return false;
+    const auto phase = s.args()[0].toBoolean() ? cc::core::System::Phase::POST_UPDATE : cc::core::System::Phase::UPDATE;
+    s.rval().setBoolean(cc::Director::getInstance()->getSystems().run(phase, s.args()[1].toDouble()));
+    return true;
+}
+SE_BIND_FUNC(runNativeSystems)
 static bool registerProbe(se::Object *global) {
     return global->defineFunction("beginComponentPerf", _SE(beginWindow))
         && global->defineFunction("endComponentPerf", _SE(endWindow))
         && global->defineFunction("dispatchNativeNodeEvent", _SE(dispatchNativeNodeEvent))
         && global->defineFunction("mutateNativeNodeTransform", _SE(mutateNativeNodeTransform))
-        && global->defineFunction("dispatchNativeNodeSignals", _SE(dispatchNativeNodeSignals));
+        && global->defineFunction("dispatchNativeNodeSignals", _SE(dispatchNativeNodeSignals))
+        && global->defineFunction("runNativeSystems", _SE(runNativeSystems));
 }
 } // namespace component_perf
 static void installComponentPerfProbe() {

@@ -15,6 +15,7 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 | 组件 P5 · Windows/V8 Release | C++ 统一提交组件、节点和其他 CCObject，验证脚本解绑、进程内 VM 重启和重载 Prefab 后共享图集的实际绘制。[P5 验收记录](acceptance/native-2d-20261126/component-destruction.json) | P6 扩展其余 9 个直接绑定组件。 |
 | 整帧阶段 3 首批 · Windows x64/V8 Release，显式 `CC_NATIVE_DIRECTOR=ON` | C++ Director 接管自动帧、场景选择、常驻节点交接、帧号、暂停恢复、单步、reset/purge；C++ 管理 RAF/全局定时器队列和 Director 监听表。原生 Root 的提交/渲染通知直接派发监听器。[本批记录](acceptance/native-2d-20261126/native-director-stage3.json) | 默认 OFF。输入、系统、TS UI 脏队列和可伸缩容器仍经具名阶段桥接；继续阶段 3 异常/重入扩展和阶段 4、5，不能视为整帧签收。 |
 | 整帧阶段 4 首批 · 节点事件核心与 JSB | Node 按需拥有 C++ NodeEventProcessor，统一保存捕获/冒泡监听器及传播路径。JSB 保留事件对象与回调身份适配；C++ 起点无监听器或只有失效接收者时，实测进入 JS 为 0。Native Node 的共享缓冲区延后到首次脚本访问才创建。[本批记录](acceptance/native-2d-20261126/native-node-events.json) | 平台输入、指针命中/排序、TS 输入缓存、节点基础通知与内置控件仍需迁移；本批不代表阶段 4 整体通过。 |
+| 整帧阶段 5 首批 · System 登记与调度 | C++ Director 保有 System 数组并在原系统阶段遍历；稳定优先级、重复登记、回调中增删和异常中止已验证。JSB 只交付选中的脚本系统方法，基础 System 的空方法不进入 JS。Windows Release 空场景稳态由 7 次降为 6 次。[本批记录](acceptance/native-2d-20261126/native-systems.json) | Scheduler 的运行体仍为 TS；继续迁移它的到期判断、输入、UI 脏队列、排序和帧末维护。本批不代表阶段 5 整体通过。 |
 
 ## 运行时职责
 
@@ -31,6 +32,10 @@ Native 组件的逐类 JSB 薄壳直接适配绑定类型，提供脚本访问�
 先交付已约定的 2D 配置，再逐个覆盖其余受支持的内置模块。每份报告列出启用的模块、平台、脚本后端和渲染管线。已废弃、兼容和实验性组件沿用已有排除规则，SpriteRenderer 和 ModelRenderer 暂缓。[2D 逐类范围](native-2d-implementation-matrix.md)
 
 ## 当前每帧仍进入 JS 的位置
+
+**2026-11-26 System 登记与调度后的最新复测。** 同一 JS 包与 Windows Release 开关对照，原生驱动连续 60 个空场景稳态帧均进入 V8 **6 次**，帧间为 0；旧驱动仍为 1 次 gameTick 嵌套执行全部工作。最新六项为：输入阶段、Scheduler.update、UITransform 排序、Widget.refreshScene、TS UI 脏队列及容器维护。原来的 systemsUpdate/systemsPostUpdate 整段 TS 遍历已移除，C++ 在原阶段逐系统调度；View、DynamicAtlasManager 继承的基础空方法不会执行 JS，其他实际运行逻辑仍须继续下沉，不能把它们的 ScriptSystem 适配视为 Native 实现。
+
+`core::System` 与 `SystemScheduler` 使用原始指针和配对引用计数。优先级支持正负及小数，同优先级保持登记顺序；移除沿用快速删除后稳定排序，遍历保留原来按实时数组下标推进的行为，当前接收者在回调中移除或清空时仍存活。脚本方法在调用前解析，保留运行时赋值、原型变更、getter、double dt、this、异常身份和暂停语义。JSB 的 `_systems` 是原生登记表的查询视图，原来的 TS 数组不再驱动帧更新。已登记系统保活脚本实例，最终解绑及 VM 清理后释放。通过 C++ 无 VM 单测、开关两侧行为对照、Director/自动帧/事件回归、Windows 发布回退、原生 2D、类型检查、7 套/40 项 Jest 和 HTML5 构建。[验收、完整逐帧数据与复现命令](acceptance/native-2d-20261126/native-systems.json)
 
 **2026-11-26 Node 属性信号交付。** ParentChanged、MobilityChanged、SiblingOrderChanged、LightProbeBakingChanged 已直接使用 C++ 监听表，移除四个 `_on...` TS 转发路径。原生信号测试覆盖父对象身份、null、无参数回调的五参数约定、事件顺序、targetOff 和 once；移除监听器后，五次信号的 V8 进入次数由 OFF 的 5 次降为 ON 的 0 次，once 完成后也恢复为 0。Windows Release ON → OFF → ON 及相机/Canvas、遮罩、字体、销毁、GC、VM 重启回归通过。该夹具直接发射 ParentChanged 信号，不等同于整个 reparent 操作零进入：ChildAdded/Removed、Reattach、SceneUpdated、SiblingIndexChanged 的层级/输入状态同步及 LayerChanged 渲染适配仍待迁移。[本批验收与复现命令](acceptance/native-2d-20261126/native-node-signals.json)
 
