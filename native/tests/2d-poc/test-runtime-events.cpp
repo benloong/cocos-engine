@@ -10,6 +10,7 @@
 #include "core/scene-graph/NodeEventProcessor.h"
 #include "core/scene-graph/NodeScriptTransformState.h"
 #include "core/SystemScheduler.h"
+#include "core/Scheduler.h"
 
 int cocos_main(int, const char **) { return 0; }
 
@@ -33,6 +34,14 @@ struct TestSystem final : cc::core::System {
     static int alive;
 };
 int TestSystem::alive{0};
+struct TimerCallback final : cc::core::Scheduler::Callback {
+    explicit TimerCallback(std::function<bool(double)> callback) : callback(std::move(callback)) { ++alive; }
+    ~TimerCallback() override { --alive; }
+    bool invoke(double elapsed) override { return callback(elapsed); }
+    std::function<bool(double)> callback;
+    static int alive;
+};
+int TimerCallback::alive{0};
 void on(cc::RuntimeEventTarget &events, const char *name, uint64_t id, std::function<bool()> callback, bool once = false, uint64_t target = 1) {
     auto *listener = new Listener(std::move(callback));
     listener->addRef();
@@ -44,6 +53,35 @@ void on(cc::RuntimeEventTarget &events, const char *name, uint64_t id, std::func
 }
 }
 int main() {
+    {
+        cc::core::Scheduler timers;
+        auto *target = new cc::core::Scheduler::Target("native clock"); target->addRef();
+        std::vector<double> elapsed;
+        auto *callback = new TimerCallback([&](double value) { elapsed.push_back(value); return true; }); callback->addRef(); callback->identity = 1;
+        timers.schedule(target, callback, 0.25, 1, 0.5, false);
+        require(timers.tick(0) && elapsed.empty(), "native timer initialization without VM");
+        require(timers.tick(0.6) && elapsed == std::vector<double>{0.6}, "native delay delivers elapsed double");
+        require(timers.tick(0.2) && elapsed == std::vector<double>({0.6, 0.3}) && !timers.isScheduled(target->key, 1), "native repeat/residual and cancellation");
+        timers.schedule(target, callback, 0, std::numeric_limits<double>::max(), 0, false);
+        timers.tick(0); timers.setPaused(target->key, true); timers.tick(10);
+        require(elapsed.size() == 2 && timers.isTargetPaused(target->key), "paused timer does not advance");
+        timers.setPaused(target->key, false); timers.setTimeScale(2); timers.tick(0.1);
+        require(elapsed.back() == 0.2, "native clock scale");
+        timers.unscheduleAllForTarget(target->key);
+        callback->callback = [&](double value) { timers.unscheduleAllForTarget(target->key); return false; };
+        timers.schedule(target, callback, 0, 0, 0, false);
+        timers.tick(0);
+        require(!timers.tick(0.1) && !timers.isScheduled(target->key, 1), "self cancellation through failed callback");
+        timers.clear(); callback->release(); target->release();
+        require(TimerCallback::alive == 0, "timer current/reference cleanup leaked");
+        auto *clearingTarget = new cc::core::Scheduler::Target("clear while firing");
+        auto *clearing = new TimerCallback([&](double) { timers.clear(); return true; }); clearing->identity = 2;
+        auto *removed = new TimerCallback([](double) { require(false, "clear left another timer runnable"); return true; }); removed->identity = 3;
+        timers.schedule(clearingTarget, clearing, 0, 0, 0, false);
+        timers.schedule(clearingTarget, removed, 0, 0, 0, false);
+        timers.tick(0);
+        require(timers.tick(0.1) && TimerCallback::alive == 0, "clear retains and then releases only the firing timer");
+    }
     {
         cc::SystemScheduler systems;
         std::string calls;

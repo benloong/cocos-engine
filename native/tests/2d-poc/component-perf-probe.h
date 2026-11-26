@@ -7,6 +7,7 @@
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeEventProcessor.h"
 #include "core/Director.h"
+#include "core/Scheduler.h"
 #include <windows.h>
 #include <psapi.h>
 #include <cstdint>
@@ -112,13 +113,23 @@ static bool runNativeSystems(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(runNativeSystems)
+static bool isNativeSchedulerSystem(se::State &s) {
+    bool found = false;
+    for (auto *system : cc::Director::getInstance()->getSystems().getSystems()) {
+        if (dynamic_cast<cc::core::Scheduler *>(system)) found = true;
+    }
+    s.rval().setBoolean(found);
+    return true;
+}
+SE_BIND_FUNC(isNativeSchedulerSystem)
 static bool registerProbe(se::Object *global) {
     return global->defineFunction("beginComponentPerf", _SE(beginWindow))
         && global->defineFunction("endComponentPerf", _SE(endWindow))
         && global->defineFunction("dispatchNativeNodeEvent", _SE(dispatchNativeNodeEvent))
         && global->defineFunction("mutateNativeNodeTransform", _SE(mutateNativeNodeTransform))
         && global->defineFunction("dispatchNativeNodeSignals", _SE(dispatchNativeNodeSignals))
-        && global->defineFunction("runNativeSystems", _SE(runNativeSystems));
+        && global->defineFunction("runNativeSystems", _SE(runNativeSystems))
+        && global->defineFunction("isNativeSchedulerSystem", _SE(isNativeSchedulerSystem));
 }
 } // namespace component_perf
 static void installComponentPerfProbe() {

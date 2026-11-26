@@ -31,7 +31,7 @@ import { legacyCC } from '../core/global-exports';
 import type { Node } from './node';
 import { CCObject } from '../core/data/object';
 import { getClassId } from '../core/utils/js-typed';
-import { Scheduler } from '../core/scheduler';
+import { Scheduler } from '../core/scheduler.jsb';
 
 declare const jsb: any;
 declare const n2d: any;

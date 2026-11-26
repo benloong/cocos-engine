@@ -25,6 +25,7 @@
 #include "jsb_scene_manual.h"
 #include "jsb_node_events.h"
 #include "jsb_systems.h"
+#include "jsb_scheduler.h"
 #include "2d/components/RichText.h"
 #include "application/ApplicationManager.h"
 #include "bindings/auto/jsb_gfx_auto.h"
@@ -1643,6 +1644,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     directorVal.toObject()->defineFunction("_installFrameStages", _SE(installDirectorStages));
     directorVal.toObject()->defineFunction("_installSceneAdapter", _SE(installDirectorSceneAdapter));
     if (!register_director_systems(directorVal.toObject())) return false;
+    if (!register_native_scheduler(jsbVal.toObject())) return false;
     __jsb_cc_Director_proto->defineFunction("_runSceneImmediate", _SE(runDirectorSceneImmediate));
     __jsb_cc_Director_proto->defineFunction("setScene", _SE(setDirectorScene));
     __jsb_cc_Director_proto->defineFunction("_on", _SE(onDirectorEvent));

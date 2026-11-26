@@ -15,6 +15,7 @@ import { NodeEventType } from '../scene-graph/node-event';
 import { warnID, assertID } from '../core/platform/debug';
 import { callNativeEvent as callNative, eventIdentity as identity, invokeScriptEvent as invoke } from '../core/event/native-event-bridge.jsb';
 import { System } from '../core/system';
+import { ensureNativeScheduler } from '../core/scheduler.jsb';
 
 export * from './director';
 
@@ -30,7 +31,11 @@ if (typeof jsb.Director?._installFrameStages === 'function') {
     director.registerSystem = function (name, system, priority): void {
         system.id = name;
         system.priority = priority;
-        callNative(() => native._registerSystem(identity(system), name, priority, system));
+        const controller = ensureNativeScheduler(system);
+        callNative(() => {
+            if (controller) native._registerSystem(identity(system), name, priority, system, controller);
+            else native._registerSystem(identity(system), name, priority, system);
+        });
     };
     director.unregisterSystem = function (system): void { callNative(() => native._unregisterSystem(identity(system))); };
     Object.defineProperty(director, '_systems', { configurable: true, get: () => native._getSystems() });
