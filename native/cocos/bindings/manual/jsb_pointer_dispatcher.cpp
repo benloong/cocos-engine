@@ -229,7 +229,12 @@ bool setTouchWorld(Registry::Event& event, se::Object* object) {
 bool beginTouchEnd(Registry::Event& event) {
     se::Value view, previous;
     if (eventView(event, view)) {
-        if (!view.toObject()->getProperty("_hitTestWorldPoint", &previous)) return false;
+        // This field is optional on script-created EventTouch instances.
+        // Object::getProperty reports a missing field as failure, whereas a
+        // script property read yields undefined and must still dispatch end.
+        Value value;
+        if (!get(view.toObject()->_getJSObject(), "_hitTestWorldPoint", value)) return false;
+        se::internal::jsToSeValue(v8::Isolate::GetCurrent(), value, &previous);
     }
     se::Value saved;
     if (previous.isObject()) saved.setObject(previous.toObject(), true); else saved = previous;
@@ -354,7 +359,13 @@ public:
         else if (event.scriptCache && !existing_pointer_event_view(event, script)) return false;
         if (touch) {
             if (nativeOrigin && !event.readTouchId) event.readTouchId = [](Registry::Event& event) {
-                auto* touch = event.getOriginalTouch(); if (!touch) return false;
+                auto* touch = event.getOriginalTouch();
+                if (!touch) {
+                    se::Value original, result;
+                    if (!pointer_original_touch_view(event, original) || !original.isObject()
+                        || !call(4, original.toObject()->_getJSObject(), {}, result) || !result.isNumber()) return false;
+                    event.touchId = result.toDouble(); return true;
+                }
                 auto* peer = se::NativePtrToObjectMap::findFirst(touch);
                 if (!peer || has_native_touch_id(peer)) { event.touchId = touch->getID(); return true; }
                 se::Value result;

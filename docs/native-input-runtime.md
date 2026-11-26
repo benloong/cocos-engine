@@ -211,3 +211,42 @@ node native/tests/2d-poc/verify-node-touch.cjs native/tests/2d-poc/build/native-
 ```
 
 下一批接入真实平台鼠标/触摸载荷、批次与窗口路由，补齐其余原生指针状态，再迁移内置控件。平台前端、完整 EventTouch 批次、内置控件和完整场景资源释放尚未签收；完整输入、W3、整帧和默认推广门禁保持未通过。
+
+## 第七批：原生指针包与批次状态模型
+
+### 数据与所有权
+
+Director 新增 `input::PointerInput`，以值复制鼠标包和触摸联系人列表，避免持有 OS 回调的临时地址。转换在消费包时读取目标窗口高度、DPR、时钟与配置。鼠标队列与触摸队列分别消费，保留原输入阶段先鼠标、后触摸的顺序；窗口 enter/leave 使用原有窗口 0 及默认字段。完整平台路由尚未启用，当前生产输入帧仍使用原来的缓存泵。
+
+原生模型保存鼠标按下状态、前次位置及模拟触摸移动标志。鼠标按下/移动/抬起先交付对应的模拟触摸，再交付鼠标；未按下的 move 使用缺失按钮值，wheel 使用前次位置差和平台系数。包中的鼠标字段表示复制后的完整快照；平台原始共享载荷的字段沿用及用户覆写仍须在入口接管时处理。
+
+触点表保持插入顺序，以 SameValueZero 比较存储 key。Touch 对象的实时 ID 可以与其存储 key 不同。新增/更新触点在原位置维护前次、当前、起始点及帧时间；end/cancel 在构造 allTouches 快照前释放映射。同批重复 ID 在开始/移动时引用同一个对象，所有联系人先更新再进入监听器。容量与超时准入结果保持旧 TouchManager 行为，超时清理按触点实时 ID 释放，避免改变用户 setTouchInfo 后的语义。
+
+队列消费捕获数量；本批内新增的尾部包仍按旧缓存成功 clear 的行为丢弃，失败保留缓存。重入 reset 后的后续索引受检查，不访问已清空的存储。事件持有 changed/all touches 的独立引用，替换列表先保留新引用再释放旧引用，支持列表相互别名。Director shutdown 释放触点表、队列及回调配置。不使用智能指针。
+
+### 原生事件视图
+
+原生 EventTouch 视图能够提供整个 changedTouches/allTouches 列表。同批复用同一个事件；每次选择下一个触点时重设 touch 和停止传播标志，保留前一回调对 type 等字段的修改。JSB 保留初次捕获的 changedTouches 数组，即使用户替换 `_touches` 属性，后续迭代仍使用原数组；数组自身的条目替换继续可见。显式替换成用户实现的触点时，认领 ID 从捕获的实际脚本对象读取，适配原有用户代码。
+
+这批只验证事件作用域内的列表保活和身份。跨平台包、只由原生触点表保有的 Touch 所附加脚本字段，以及公开 `Input.getTouch/getAllTouches/getTouchCount` 与旧 TouchManager 的统一，尚未签收。不能让两个触点表同时成为运行时权威值后再启用平台入口。
+
+新增的旧 PAL 对照还暴露并修复了上一批的边界：TS 构造的 EventTouch 允许完全不存在 `_hitTestWorldPoint`。原生结束适配原先使用的通用 getProperty 在属性不存在时返回失败，导致这类事件在进入结束监听器前中止；现在按普通脚本属性读取，得到 undefined 后照常派发并恢复。原 Native 播放器复现失败，完整 OFF 与修复后的 Native PAL 路径通过同一用例。Windows 未声明物理触摸能力时，参考夹具显式把 PAL 输出接到 Input；不把该注入测试声明为 Windows 触摸设备验证。
+
+### 验证与接入门禁
+
+无 VM 用例覆盖窗口/DPR、鼠标按钮/移动/滚轮、模拟触摸顺序、完整多触点列表、Touch 历史和帧时间、重复 ID、NaN key、容量及超时、实时 ID 与存储 key 不同、列表别名引用、失败重试和重入 reset。真实 Windows/V8 Release 播放器使用窗口和相机的实际坐标，由宿主注入复制后的包；与上一提交的 PAL 路径对照两触点开始/移动/结束、同事件身份、数组替换、用户触点条目和重复 ID。原生播放器重启 VM 后重复验证。
+
+无监听器的两触点开始/结束区间为零 V8 API 进入且实际 coverage 为空。普通批次区间禁止执行 TS 默认触摸处理与 EventTouch 构造；显式用户触点条目使用旧适配。验收同时复查上一批触摸、鼠标、状态、认领、空场景、Widget 操作、三配置绘制及普通 Release 回退，见[验收记录](acceptance/native-2d-20261127/native-pointer-packets.json)。这些是模型和宿主区间门禁，尚不覆盖真实 OS 输入。
+
+后续平台入口切换须一并完成：
+
+1. 输入服务与公开 Input 查询共用原生触点表，按需保留活跃 Touch 的脚本包装对象及用户字段，并在结束与 VM 清理时释放。
+2. 平台事件、显式注入和旧缓存覆写保持到达/批次顺序；保留可观察的 PAL 方法、原始回调及输入 dispatcher 覆写适配。
+3. 平台窗口消息直接复制到原生队列，原输入槽转换与派发，避免旧 EventDispatcher/PAL 重复转发；覆盖模拟触摸、全局监听顺序、异常恢复与多窗口。
+4. 用真实 Windows 消息以及原生事件总线验证无监听器零进入、选定用户回调、重复注入与 VM 重启。之后才能接管默认入口；内置控件及其他设备继续按后续清单迁移。
+
+```powershell
+cc2d_pointer_input.exe
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-pointer-input.cjs <diagnostic-player.exe> <exported-data> <packets.json> ON
+```

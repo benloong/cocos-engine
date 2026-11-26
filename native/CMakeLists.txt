@@ -2295,6 +2295,8 @@ cocos_source_files(
     cocos/core/input/TouchClaims.cpp
     cocos/core/input/NodePointerProcessor.h
     cocos/core/input/NodePointerProcessor.cpp
+    cocos/core/input/PointerInput.h
+    cocos/core/input/PointerInput.cpp
     cocos/core/scene-graph/NodeEventProcessor.h
     cocos/core/scene-graph/NodeEnum.h
     cocos/core/scene-graph/Scene.cpp

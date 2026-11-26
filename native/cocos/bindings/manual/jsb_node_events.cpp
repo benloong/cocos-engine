@@ -99,6 +99,7 @@ struct ScriptDispatch {
     se::Value event;
     se::Value captures;
     bool failed{false};
+    se::Value changedTouches, originalTouch;
 };
 bool retainPath(cc::NodeEvent &event, const std::vector<cc::Node *> &nodes) {
     auto &script = *static_cast<ScriptDispatch *>(event.scriptData);
@@ -151,6 +152,7 @@ bool createScriptEvent(cc::NodeEvent &event) {
         return !event.path || retainPath(event, *event.path);
     }
     auto *object = se::Object::createPlainObject();
+    se::Value touchArray;
     auto *isolate = v8::Isolate::GetCurrent();
     auto& prototype = event.pointer && event.pointer->device == cc::PointerEvent::Device::TOUCH && touchPrototype.isObject() ? touchPrototype
         : event.pointer && event.pointer->device == cc::PointerEvent::Device::MOUSE && mousePrototype.isObject() ? mousePrototype : eventPrototype;
@@ -169,15 +171,24 @@ bool createScriptEvent(cc::NodeEvent &event) {
         auto& pointer = *event.pointer; se::Value touch;
         se::HandleObject touches(se::Object::createArrayObject(0)), all(se::Object::createArrayObject(0));
         const auto& type = pointer.sourceType.empty() ? event.type : pointer.sourceType;
-        ok = ok && native_touch_to_se(pointer.getTouch(), touch) && touches->setArrayElement(0, touch)
+        ok = ok && native_touch_to_se(pointer.getTouch(), touch);
+        if (pointer.hasTouchLists()) {
+            uint32_t index = 0;
+            for (auto* item : pointer.changedTouches()) { se::Value value; ok = ok && native_touch_to_se(item, value) && touches->setArrayElement(index++, value); }
+            index = 0;
+            for (auto* item : pointer.allTouches()) { se::Value value; ok = ok && native_touch_to_se(item, value) && all->setArrayElement(index++, value); }
+        } else ok = ok && touches->setArrayElement(0, touch);
+        ok = ok
             && object->setProperty("touch", touch) && object->setProperty("_eventCode", se::Value(type))
             && object->setProperty("_touches", se::Value(touches)) && object->setProperty("_allTouches", se::Value(all))
             && object->setProperty("simulate", se::Value(pointer.simulate)) && object->setProperty("windowId", se::Value(pointer.windowId))
             && object->setProperty("preventSwallow", se::Value(pointer.preventSwallow));
         if (ok && pointer.overrideHitWorldPoint) ok = initialize_pointer_touch_view(pointer, object);
+        touchArray.setObject(touches, true);
         if (event.target) retain_pointer_touch_peer(event.target);
     }
     auto *script = new ScriptDispatch();
+    script->changedTouches = touchArray;
     script->event.setObject(object, true);
     object->decRef();
     if (!ok) { delete script; return false; }
@@ -481,6 +492,24 @@ bool existing_pointer_event_view(cc::PointerEvent& event, se::Value& value) {
     if (!event.scriptCache) return false;
     value = static_cast<ScriptDispatch*>(event.scriptCache)->event; return true;
 }
+bool select_pointer_input_touch(cc::PointerEvent& event, size_t index) {
+    if (!event.scriptCache) return true;
+    auto& script = *static_cast<ScriptDispatch*>(event.scriptCache);
+    se::Value touch;
+    if (!script.changedTouches.isObject() || index > UINT32_MAX
+        || !script.changedTouches.toObject()->getArrayElement(static_cast<uint32_t>(index), &touch)) return false;
+    // Keep the array captured before the first listener, even when a callback
+    // replaces event._touches. Entries within that captured array remain live.
+    if (touch.isObject()) script.originalTouch.setObject(touch.toObject(), true); else script.originalTouch = touch;
+    event.setTouch(touch.isObject() ? get_native_touch(touch.toObject()) : nullptr);
+    return script.event.toObject()->setProperty("touch", touch)
+        && script.event.toObject()->setProperty("propagationStopped", se::Value(false))
+        && script.event.toObject()->setProperty("propagationImmediateStopped", se::Value(false));
+}
+bool pointer_original_touch_view(cc::PointerEvent& event, se::Value& value) {
+    if (!event.scriptCache) return false;
+    value = static_cast<ScriptDispatch*>(event.scriptCache)->originalTouch; return true;
+}
 
 bool register_node_events(se::Object *nodeClass) {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
@@ -509,4 +538,6 @@ bool register_node_events(se::Object *) { return false; }
 bool dispatch_bound_node_event(cc::Node*, cc::NodeEvent&, const se::Value&, bool&) { return false; }
 bool ensure_pointer_event_view(cc::PointerEvent&, se::Value&) { return false; }
 bool existing_pointer_event_view(cc::PointerEvent&, se::Value&) { return false; }
+bool select_pointer_input_touch(cc::PointerEvent&, size_t) { return false; }
+bool pointer_original_touch_view(cc::PointerEvent&, se::Value&) { return false; }
 #endif

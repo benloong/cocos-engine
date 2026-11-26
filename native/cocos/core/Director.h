@@ -8,6 +8,7 @@
 #include "core/SystemScheduler.h"
 #include "2d/framework/WidgetManager.h"
 #include "core/input/PointerEventDispatcher.h"
+#include "core/input/PointerInput.h"
 
 namespace cc {
 namespace core { class Scheduler; }
@@ -66,6 +67,7 @@ public:
     SystemScheduler &getSystems() { return _systems; }
     WidgetManager &getWidgets() { return _widgets; }
     PointerEventDispatcher& getPointerEvents() { return _pointerEvents; }
+    input::PointerInput& getPointerInput() { return _pointerInput; }
     core::Scheduler *getScheduler() const { return _scheduler; }
     void setScheduler(core::Scheduler *scheduler);
     void enableNativeSystems() { _nativeSystems = true; }
@@ -100,6 +102,7 @@ private:
     SystemScheduler _systems;
     WidgetManager _widgets;
     PointerEventDispatcher _pointerEvents;
+    input::PointerInput _pointerInput;
     core::Scheduler *_scheduler{nullptr};
     bool _nativeSystems{false};
     bool _nativeUIQueue{false};

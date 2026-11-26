@@ -15,6 +15,12 @@
 #include "bindings/manual/jsb_input_frame.h"
 #include "bindings/manual/jsb_node_shell.h"
 #include "bindings/manual/jsb_touch.h"
+#include "bindings/manual/jsb_node_events.h"
+#include "platform/interfaces/modules/Device.h"
+#include "platform/interfaces/modules/ISystemWindow.h"
+#include "platform/interfaces/modules/ISystemWindowManager.h"
+#include "platform/BasePlatform.h"
+#include "application/ApplicationManager.h"
 #include "core/input/NodePointerProcessor.h"
 #include "core/input/TouchClaims.h"
 #include "scene/Camera.h"
@@ -323,6 +329,54 @@ static bool runNativeNodeTouch(se::State& s) {
     s.rval().setString(std::to_string(ok) + "," + std::to_string(next) + "," + std::to_string(mouseProbeEntries)); return true;
 }
 SE_BIND_FUNC(runNativeNodeTouch)
+static bool pointerEnvironment(uint32_t windowId, cc::input::PointerInput::Environment& result) {
+    auto* window = CC_GET_PLATFORM_INTERFACE(cc::ISystemWindowManager)->getWindow(windowId); if (!window) return false;
+    result.height = window->getViewSize().height; result.pixelRatio = cc::Device::getDevicePixelRatio();
+    if (!result.pixelRatio) result.pixelRatio = 1;
+    result.frameTime = cc::Director::getInstance()->getFrameStartTime(); result.now = result.frameTime;
+    return true;
+}
+static bool pointerDeliver(cc::PointerEvent& event) {
+    bool next = true; return cc::Director::getInstance()->getPointerEvents().dispatch(event, next);
+}
+static bool runNativePointerInput(se::State& s) {
+    cc::Node* node = nullptr;
+    if (s.args().size() != 3 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isString()
+        || !s.args()[2].isObject() || !s.args()[2].toObject()->isArray()) return false;
+    const auto type = s.args()[1].toString(); auto& source = cc::Director::getInstance()->getPointerInput();
+    auto* root = cc::Root::getInstance(); auto* batcher = root ? root->getBatcher2D() : nullptr;
+    auto* camera = batcher ? batcher->getFirstRenderCamera(node) : nullptr; if (!camera) return false;
+    cc::input::PointerInput::Environment environment; if (!pointerEnvironment(camera->getSystemWindowId(), environment)) return false;
+    source.configure(pointerEnvironment, pointerDeliver, select_pointer_input_touch);
+    cc::input::PointerInput::TouchPacket packet{cc::input::PointerInput::TouchType::START, {}, camera->getSystemWindowId()};
+    if (type == "touch-move") packet.type = cc::input::PointerInput::TouchType::MOVE;
+    else if (type == "touch-end") packet.type = cc::input::PointerInput::TouchType::END;
+    else if (type == "touch-cancel") packet.type = cc::input::PointerInput::TouchType::CANCEL;
+    uint32_t count = 0; if (!s.args()[2].toObject()->getArrayLength(&count)) return false;
+    for (uint32_t i = 0; i < count; ++i) {
+        se::Value value, id, x, y;
+        if (!s.args()[2].toObject()->getArrayElement(i, &value) || !value.isObject()
+            || !value.toObject()->getArrayElement(0, &id) || !id.isNumber()
+            || !value.toObject()->getArrayElement(1, &x) || !x.isNumber()
+            || !value.toObject()->getArrayElement(2, &y) || !y.isNumber()) return false;
+        const auto point = camera->worldToScreen(cc::Vec3(x.toFloat(), y.toFloat(), 0));
+        packet.contacts.push_back({id.toDouble(), point.x / environment.pixelRatio, (environment.height - point.y) / environment.pixelRatio});
+    }
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("pointer-input-before");
+    #endif
+    auto* isolate = v8::Isolate::GetCurrent(); mouseProbeEntries = 0; isolate->AddBeforeCallEnteredCallback(countMouseProbe);
+    bool ok = true;
+    if (type == "reset") source.reset();
+    else { source.enqueueTouch(packet); ok = source.pumpTouch(); }
+    isolate->RemoveBeforeCallEnteredCallback(countMouseProbe);
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("pointer-input-after");
+    #endif
+    if (!ok) { source.reset(); cc::Director::getInstance()->getPointerEvents().onThrowException(); }
+    s.rval().setString(std::to_string(ok) + "," + std::to_string(mouseProbeEntries) + "," + std::to_string(source.touchCount())); return true;
+}
+SE_BIND_FUNC(runNativePointerInput)
 static bool makeNativeTouch(se::State& s) {
     auto* touch = new cc::input::Touch(43.25, -44.5, 53); touch->addRef();
     const bool ok = native_touch_to_se(touch, s.rval()); touch->release(); return ok;
@@ -444,6 +498,7 @@ static bool registerProbe(se::Object *global) {
         && global->defineFunction("runNativeInputFrame", _SE(runNativeInputFrame))
         && global->defineFunction("runNativeNodeMouse", _SE(runNativeNodeMouse))
         && global->defineFunction("runNativeNodeTouch", _SE(runNativeNodeTouch))
+        && global->defineFunction("runNativePointerInput", _SE(runNativePointerInput))
         && global->defineFunction("makeNativeTouch", _SE(makeNativeTouch))
         && global->defineFunction("runNativeTouchCore", _SE(runNativeTouchCore))
         && global->defineFunction("runNativeNodeTouchState", _SE(runNativeNodeTouchState))

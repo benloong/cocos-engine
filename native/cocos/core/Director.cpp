@@ -165,6 +165,7 @@ void Director::initialize(ComponentScheduler *components, StageCallback callback
 }
 
 void Director::shutdown() {
+    _pointerInput.reset(); _pointerInput.configure(nullptr, nullptr);
     setEngineDriven(false);
     UITransform::shutdownSiblingOrder();
     UITransform::setNativeLayoutSignals(false);
