@@ -43,7 +43,7 @@ const nativeFrames = typeof jsb.Node._installComponentFrames === 'function';
 const enum FrameHook { Start = 1 << 3, Update = 1 << 4, LateUpdate = 1 << 5 }
 
 if (nativeFrames) {
-    jsb.Node._installComponentFrames((receiver: Component, hook: number, dt: number) => {
+    const dispatch = (receiver: Component, hook: number, dt: number): number => {
         try {
             switch (hook) {
             case 0:
@@ -58,7 +58,31 @@ if (nativeFrames) {
             legacyCC._throw(error);
         }
         return 0;
-    });
+    };
+    // C++ supplies one contiguous run. A queue mutation synchronously interrupts
+    // it before changing its cursor, including when a callback enters another phase.
+    let entered = 0;
+    dispatch.invokeBatch = function (hook: FrameHook, dt: number, receivers?: Component[]): number {
+        if (!receivers) {
+            const count = entered;
+            entered = 0;
+            return count;
+        }
+        for (let i = 0; i < receivers.length; ++i) {
+            entered = i + 1;
+            const receiver = receivers[i];
+            try {
+                if (hook === FrameHook.Update) receiver.internalUpdate!(dt);
+                else receiver.internalLateUpdate!(dt);
+            } catch (error) {
+                legacyCC._throw(error);
+            }
+            if (entered === 0) break;
+        }
+        entered = 0;
+        return 0;
+    };
+    jsb.Node._installComponentFrames(dispatch);
 
     // Only the Director's scheduler advances the native scene. A separately
     // constructed scheduler (including its constructor's reset) is independent.

@@ -116,5 +116,65 @@ function verifyComponentFrames(cc, requireNative) {
     director.tick(dt);
     checks.directorReset = purged && calls.join() === 's3,u3,l3';
     fresh.destroy();
+    if (requireNative) checks.scriptRunMutations = verifyScriptRunMutations(cc, scheduler, dt);
     console.log('COMPONENT_FRAMES ' + JSON.stringify(checks));
+}
+
+// Replay against both the scalar native scheduler and its batched transport.
+function verifyScriptRunMutations(cc, scheduler, dt) {
+    const calls = [];
+    class Member extends cc.Component {
+        update(elapsed) {
+            if (arguments.length !== 1 || elapsed !== dt) throw Error('update arguments');
+            calls.push('u' + this.tag);
+            this.duringUpdate?.();
+        }
+        lateUpdate(elapsed) {
+            if (arguments.length !== 1 || elapsed !== dt) throw Error('lateUpdate arguments');
+            calls.push('l' + this.tag);
+            this.duringLate?.();
+        }
+    }
+    cc._decorator.ccclass('ScriptRunMember')(Member);
+    scheduler.unscheduleAll();
+    const host = new cc.Node('Script run mutations');
+    cc.director.getScene().addChild(host);
+    const add = tag => {
+        const item = host.addComponent(Member);
+        item.tag = tag;
+        return item;
+    };
+    const [a, b, c, d, e] = ['A', 'B', 'C', 'D', 'E'].map(add);
+    a.duringUpdate = () => {
+        b.destroy();       // Swap E into B's slot.
+        a.enabled = false; // Swap D into the running slot and rewind the cursor.
+    };
+    d.duringUpdate = () => {
+        e.update = function () { calls.push('replaced' + this.tag); };
+        throw Error('intentional script batch exception');
+    };
+    d.duringLate = () => { e.enabled = false; };
+    const expect = order => {
+        if (calls.join() !== order) throw Error('script run: ' + calls + ' expected ' + order);
+        calls.length = 0;
+    };
+    cc.director.tick(dt);
+    expect('uA,uD,replacedE,uC,lD,lC');
+    d.duringUpdate = () => { scheduler.lateUpdatePhase(dt); };
+    cc.director.tick(dt);
+    expect('uD,lD,lC,uC,lD,lC');
+    d.duringUpdate = () => {};
+    d.duringLate = () => { scheduler.unscheduleAll(); };
+    cc.director.tick(dt);
+    expect('uD,uC,lD');
+    cc.director.tick(dt);
+    expect('');
+    const tail = Array.from({ length: 260 }, (_, i) => add(i));
+    tail[254].duringUpdate = () => { tail[256].enabled = false; };
+    cc.director.tick(dt);
+    const survivors = tail.slice(0, -1);
+    survivors[256] = tail[259];
+    expect([...survivors.map(item => 'u' + item.tag), ...survivors.map(item => 'l' + item.tag)].join());
+    host.destroy();
+    return true;
 }

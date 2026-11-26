@@ -25,6 +25,7 @@
 #include "core/component/Component.h"
 
 #include <cstdlib>
+#include "core/component/ComponentScheduler.h"
 #include "core/data/DeferredDestroy.h"
 #include "core/component/NodeActivator.h"
 #include "core/scene-graph/Node.h"
@@ -100,8 +101,9 @@ bool Component::isEnabledInHierarchy() const {
 
 bool Component::destroy() {
     if (!isManagedComponent() || !isObjectValid(this, true) || deferred::isCommitting(this) || !CCObject::destroy()) return false;
-    if (deferred::runtime() && _node && _node->isActiveInHierarchy() && _enabled) {
-        if (auto *activator = NodeActivator::getRuntime()) activator->setEffectiveEnabled(this, false);
+    if (auto *activator = NodeActivator::getRuntime()) {
+        if (auto *scheduler = activator->getFrameScheduler()) scheduler->interruptScriptRun();
+        if (deferred::runtime() && _node && _node->isActiveInHierarchy() && _enabled) activator->setEffectiveEnabled(this, false);
     }
     return true;
 }

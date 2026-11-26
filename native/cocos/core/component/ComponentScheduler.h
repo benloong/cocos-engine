@@ -21,6 +21,16 @@ public:
     void startPhase();
     void updatePhase(double dt);
     void lateUpdatePhase(double dt);
+    bool hasActiveScriptRun() const { return _runningGroup != nullptr; }
+    struct ScriptBatch {
+        bool (*invoke)(Component *const *, size_t, Component::Hook, double);
+        size_t (*interrupt)(); // Stop after the running callback and return the number entered.
+        void (*invalidateReceivers)(){nullptr};
+    };
+    void setScriptBatch(ScriptBatch callbacks) {
+        invalidateScriptRuns();
+        _scriptBatch = callbacks;
+    }
 
 private:
     // Entries each own one reference. next is the index after the item
@@ -47,7 +57,14 @@ private:
     void registerHooks(Component *component, uint64_t registration);
     void invoke(Groups &groups, Component::Hook hook, double dt);
     void startDeferred();
+    bool invokeScriptRun(Group &group, Component::Hook hook, double dt);
+    friend class Component; // A pending destroy can invalidate a queued target before its removal.
+    size_t interruptScriptRun();
+    void invalidateScriptRuns();
 
+    ScriptBatch _scriptBatch{};
+    Group *_runningGroup{nullptr};
+    size_t _runLength{0};
     Groups _start;
     Groups _update;
     Groups _lateUpdate;

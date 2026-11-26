@@ -647,7 +647,9 @@ node native/tests/2d-poc/run-component-release-rollback.cjs "<ON目录>/native-2
 
 **项目迁移与发布。** 按第 10 节的组件清单检查用户脚本的继承链，包括经项目基类间接继承的情况。例如，原本继承 `Sprite` 的脚本改为继承 `Component`，在同一节点挂载 `Sprite`，通过 `getComponent(Sprite)` 访问渲染属性。已有场景和 Prefab 中，将原脚本持有的 SpriteFrame、颜色、材质等渲染字段迁到 Sprite，保留自定义脚本字段，复核其他对象对原组件的引用。新建节点可用 `@requireComponent(Sprite)` 声明依赖。发布时保留同一版本的 OFF 构建及匹配的运行库；回退时退出进程、部署 OFF 播放器、保留资源与存档并重新启动。恢复 ON 使用相同步骤。
 
-**默认启用门禁仍开放。** 当前 CMake 默认值为 OFF。Windows x64/V8 Release 已对照纯内置、纯脚本和混合场景的稳态与子树启停开销。逐个分派脚本 update 和 lateUpdate 的回桥成本可在两类含脚本场景中复现。发布签收仍需处理这项回归，并补齐项目代表场景、目标平台、Web 和编辑器运行验证。兼容执行器保留到发布稳定期结束。[Windows 性能对照与复跑方法](native-component-release-performance.md)
+**Windows 脚本帧回调。** 性能基线 `8f36815758` 记录了逐个分派 update 和 lateUpdate 的开销。C++ 调度器现在从当前顺序组取连续的有效 ScriptComponent，每次最多传递 256 个接收者。原生回调、无效组件和顺序组都是批次边界。JSB 依次读取实例当时的生命周期方法并调用，start 仍按原路径执行。遇到队列变更、销毁或阶段重入，C++ 先中止当前批次并取得已经进入的回调数，再按既有游标规则修改队列。旧薄壳可继续使用逐个分派。
+
+**默认启用门禁仍开放。** 当前 CMake 默认值为 OFF。发布签收仍需补齐项目代表场景、目标平台、Web 和编辑器运行验证。兼容执行器保留到发布稳定期结束。[Windows 性能基线、复测与复跑方法](native-component-release-performance.md)
 
 ## 12. 测试矩阵与完成标准
 

@@ -1,0 +1,63 @@
+{
+  "platform": "Windows x64 / V8",
+  "baselineCommit": "8f36815758da10e04959960eb57b5c069aa2106b",
+  "runs": {
+    "batch": {
+      "player": "ac972855c2941b0ba411b7259b30287e1a6ab748c39c2bfa046faa69bb192eb3",
+      "engineJS": "5b97a0cc8c1bcfde75c8e02ae252d023ae7714cc75e7d89fa4034f14a46df1d0",
+      "lifecycleEntries": 47,
+      "frameChecks": 10
+    },
+    "previousPlayer": {
+      "player": "17b7b5c74c8f6af7a784fee1f4c084024d182899c1acd619c4e80b2f86dea3c1",
+      "engineJS": "5b97a0cc8c1bcfde75c8e02ae252d023ae7714cc75e7d89fa4034f14a46df1d0",
+      "lifecycleEntries": 47,
+      "frameChecks": 10
+    },
+    "previousShell": {
+      "player": "ac972855c2941b0ba411b7259b30287e1a6ab748c39c2bfa046faa69bb192eb3",
+      "engineJS": "5e49446c5540abfea821851b81fcab6a839eb8393a87c82334aaa197a67720e5",
+      "lifecycleEntries": 47,
+      "frameChecks": 10
+    },
+    "off": {
+      "player": "8dfbe2f868bbd55a1f113db5d286f07a5ccc745f38de784061c862caf0cbc69f",
+      "engineJS": "5b97a0cc8c1bcfde75c8e02ae252d023ae7714cc75e7d89fa4034f14a46df1d0",
+      "lifecycleEntries": 47,
+      "frameChecks": 9
+    }
+  },
+  "frameChecks": {
+    "paused": true,
+    "orderedPhases": true,
+    "deltaAndReceiver": true,
+    "replacedAndContinued": true,
+    "reset": true,
+    "startOnce": true,
+    "deferredStart": true,
+    "nextUpdate": true,
+    "directorReset": true,
+    "scriptRunMutations": true
+  },
+  "frameFixture": "ec4294591a69c81bb3ddf9b79e43af8bd79752ce23dcd4e6ab20628a9aff9e8a",
+  "canonicalTrace": "../native-2d-20261125/component-lifecycle-disk.json",
+  "nativeConsole": {
+    "player": "bf31ff4d4994c031fa1526c9b5c41dc828e85bb48c639c0116326ee30acbaca0",
+    "result": "native 2D PoC: PASS",
+    "mixedRunSequence": "[A]N[CD]AN[CD]"
+  },
+  "rollback": {
+    "sequence": [
+      "ON",
+      "OFF",
+      "ON"
+    ],
+    "players": {
+      "ON": "0c10a8ee3a853bc03b363e3edac3cb42484fc6e770de981328985e6ea1c88f9b",
+      "OFF": "bdb3cf1820aba9dbcffa6a141331730ef53f3caadaa0a6cff8bc63ca96d8fab9"
+    },
+    "matchesCheckpointsAndMeasurements": "component-release-rollback.json",
+    "frameReceiverWeakRefCheck": true,
+    "destructionFixture": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5"
+  }
+}

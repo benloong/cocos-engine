@@ -3036,6 +3036,55 @@ void testNativeFrameScheduler() {
     cc::ScriptComponent::setFrameCallbacks({});
 }
 
+void testMixedScriptFrameRuns() {
+    using Hook = cc::Component::Hook;
+    static std::string calls;
+    static cc::Component *pending = nullptr;
+    static size_t entered = 0;
+    calls.clear();
+    struct NativeMiddle final : cc::Component {
+        uint8_t getLifecycleHooks() const override { return UPDATE | LATE_UPDATE; }
+        void invokeUpdate(float) override { calls += 'N'; }
+        void invokeLateUpdate(float) override { calls += 'N'; }
+    };
+    cc::ComponentScheduler scheduler;
+    cc::NodeActivator runtime({[](cc::Component *, bool) { return true; }, [](cc::Node *, bool) { return true; }});
+    cc::Node host("native between script runs");
+    const auto hooks = Hook::UPDATE | Hook::LATE_UPDATE;
+    host.addScriptComponent("A", hooks, 0);
+    pending = host.addScriptComponent("B", hooks, 0);
+    host.addComponent<NativeMiddle>();
+    host.addScriptComponent("C", hooks, 0);
+    host.addScriptComponent("D", hooks, 0);
+    cc::ScriptComponent::setFrameCallbacks({nullptr, [](cc::ScriptComponent *c, Hook, double) { calls += c->getScriptClassId(); }});
+    scheduler.setScriptBatch({[](cc::Component *const *items, size_t count, Hook, double) {
+        calls += '[';
+        for (size_t i = 0; i < count; ++i) {
+            check(items[i]->getKind() == cc::Component::Kind::Script, "native callback entered script batch");
+            const auto &id = static_cast<cc::ScriptComponent *>(items[i])->getScriptClassId();
+            calls += id;
+            entered = i + 1;
+            // Without a destruction runtime this marks B invalid but leaves its queue entry in place.
+            if (id == "A") pending->destroy();
+            if (entered == 0) break;
+        }
+        calls += ']';
+        entered = 0;
+        return true;
+    }, [] { return std::exchange(entered, 0U); }});
+    runtime.setFrameScheduler(&scheduler);
+    cc::NodeActivator::setRuntime(&runtime);
+    runtime.activateNode(&host, true);
+    scheduler.startPhase();
+    scheduler.updatePhase(0.25);
+    scheduler.lateUpdatePhase(0.25);
+    check(calls == "[A]N[CD]AN[CD]", "native component separates script runs and a pending target is skipped");
+    cc::CCObject::deferredDestroy();
+    runtime.activateNode(&host, false);
+    cc::NodeActivator::setRuntime(nullptr);
+    cc::ScriptComponent::setFrameCallbacks({});
+}
+
 void testNativeDeferredDestroy() {
     const cc::deferred::Callbacks bridge{};
     cc::deferred::install(&bridge);
@@ -4219,6 +4268,7 @@ int main(int argc, char **argv) {
         testNativeActivation();
         testOwnedUIComponents();
         testNativeFrameScheduler();
+        testMixedScriptFrameRuns();
         testNativeDeferredDestroy();
         testComponentEnableDispatch();
         testUIOpacity();

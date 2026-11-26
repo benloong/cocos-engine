@@ -79,6 +79,20 @@ function installComponentDestruction(cc, native) {
             }
             check(!control.deref(), 'V8 weak reference control still live');
             check(!weak.deref(), 'unmounted script retained by runtime or component snapshot');
+            class FramePeer extends Component {
+                update() {}
+                lateUpdate() {}
+            }
+            cc._decorator.ccclass('FrameReceiverLifetime')(FramePeer);
+            const peers = [new WeakRef(host.addComponent(FramePeer)), new WeakRef(host.addComponent(FramePeer))];
+            await nextFrame();
+            await nextFrame(); // Exercise both phase caches before removing the entire run.
+            for (const peer of peers) peer.deref().destroy();
+            for (let i = 0; i < 5; ++i) {
+                await nextFrame();
+                jsb.garbageCollect();
+            }
+            check(peers.every(peer => !peer.deref()), 'frame receiver array retained a destroyed script');
         }
         const unloaded = new Node('Never active');
         unloaded.active = false;

@@ -865,6 +865,16 @@ cc::Component *boundComponent(const se::Value &value) {
 // Installed once per VM and released before the script engine shuts down.
 se::Value activationCallback;
 se::Value frameCallback;
+se::Value frameBatchCallback;
+struct ScriptRunReceivers {
+    std::vector<cc::Component *> order;
+    se::Value array;
+};
+// One argument array per contiguous run and phase. The scheduler owns membership.
+ccstd::unordered_map<cc::Component *, ScriptRunReceivers> frameReceivers[2];
+void clearFrameReceivers() {
+    for (auto &runs : frameReceivers) runs.clear();
+}
 cc::ComponentScheduler frameScheduler;
 
 bool notifyActivation(const se::Value &target, const char *event, bool value) {
@@ -960,10 +970,55 @@ void invokeScriptFrame(cc::ScriptComponent *component, cc::Component::Hook hook,
     frameCallback.toObject()->call({found->second, se::Value(static_cast<uint32_t>(hook)), se::Value(dt)}, nullptr);
 }
 
+bool invokeScriptBatch(cc::Component *const *components, size_t count, cc::Component::Hook hook, double dt) {
+    se::AutoHandleScope scope;
+    auto &runs = frameReceivers[hook == cc::Component::UPDATE ? 0 : 1];
+    auto found = runs.find(components[0]);
+    if (found == runs.end() || found->second.order.size() != count ||
+        !std::equal(found->second.order.begin(), found->second.order.end(), components)) {
+        std::vector<v8::Local<v8::Value>> receivers;
+        receivers.reserve(count);
+        for (size_t i = 0; i < count; ++i) {
+            const auto receiver = mountedReceivers.find(components[i]);
+            if (receiver == mountedReceivers.end()) return false;
+            receivers.push_back(receiver->second.toObject()->_getJSObject());
+        }
+        auto jsArray = v8::Array::New(v8::Isolate::GetCurrent(), receivers.data(), count);
+        auto *array = se::Object::_createJSObject(nullptr, jsArray);
+        if (!array) return false;
+        // V8 allocation can run finalizers. Reacquire the cache entry only if
+        // the original native queue is still current.
+        if (!frameScheduler.hasActiveScriptRun()) {
+            array->decRef();
+            return false;
+        }
+        found = runs.try_emplace(components[0]).first;
+        found->second.array.setObject(array, true);
+        array->decRef();
+        found->second.order.assign(components, components + count);
+    }
+    // The argument list holds the array across a reentrant invalidation.
+    return frameBatchCallback.toObject()->call({se::Value(static_cast<uint32_t>(hook)), se::Value(dt), found->second.array}, nullptr);
+}
+
+size_t interruptScriptBatch() {
+    se::AutoHandleScope scope;
+    se::Value entered;
+    if (!frameBatchCallback.toObject()->call({}, nullptr, &entered) || !entered.isNumber()) return 0;
+    return entered.toUint32();
+}
+
 bool installComponentFrames(se::State &s) {
     const auto &args = s.args();
     if (args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
     frameCallback.setObject(args[0].toObject(), true);
+    frameScheduler.setScriptBatch({});
+    frameBatchCallback.setUndefined();
+    se::Value batch;
+    if (args[0].toObject()->getProperty("invokeBatch", &batch) && batch.isObject() && batch.toObject()->isFunction()) {
+        frameBatchCallback.setObject(batch.toObject(), true);
+        frameScheduler.setScriptBatch({invokeScriptBatch, interruptScriptBatch, clearFrameReceivers});
+    }
     cc::ScriptComponent::setFrameCallbacks({scriptFrameHooks, invokeScriptFrame});
     activator.setFrameScheduler(&frameScheduler);
     return true;
@@ -1304,6 +1359,8 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         cc::NodeActivator::setRuntime(nullptr);
         activator.setFrameScheduler(nullptr);
         frameScheduler.reset();
+        frameScheduler.setScriptBatch({});
+        frameBatchCallback.setUndefined();
         cc::ScriptComponent::setFrameCallbacks({});
         frameCallback.setUndefined();
         cc::ScriptComponent::setActivationCallback(nullptr);

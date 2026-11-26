@@ -81,6 +81,7 @@ void ComponentScheduler::registerHooks(Component *component, uint64_t registrati
 }
 
 void ComponentScheduler::enable(Component *component) {
+    invalidateScriptRuns();
     const auto registration = ++component->_frameRegistration;
     if (_updating) {
         _deferred.entries.push_back({component, registration});
@@ -91,6 +92,7 @@ void ComponentScheduler::enable(Component *component) {
 }
 
 void ComponentScheduler::remove(Component *component) {
+    invalidateScriptRuns();
     const auto group = groupIndex(component->getExecutionOrder());
     ++component->_frameRegistration;
     auto &pending = _deferred.entries;
@@ -108,6 +110,7 @@ void ComponentScheduler::remove(Component *component) {
 }
 
 void ComponentScheduler::reset() {
+    invalidateScriptRuns();
     ++_generation;
     _updating = false;
     _deferred.clear();
@@ -116,7 +119,41 @@ void ComponentScheduler::reset() {
     }
 }
 
+void ComponentScheduler::invalidateScriptRuns() {
+    interruptScriptRun();
+    if (_scriptBatch.invalidateReceivers) _scriptBatch.invalidateReceivers();
+}
+
+size_t ComponentScheduler::interruptScriptRun() {
+    if (!_runningGroup) return 0;
+    auto *group = _runningGroup;
+    _runningGroup = nullptr;
+    const size_t entered = std::min(_runLength, _scriptBatch.interrupt());
+    group->next += entered;
+    return entered;
+}
+
+bool ComponentScheduler::invokeScriptRun(Group &group, Hook hook, double dt) {
+    // Do not carry a native callback, an invalid target or an order-group boundary into JS.
+    constexpr size_t maxArguments = 256;
+    const size_t limit = std::min(maxArguments, group.entries.size() - group.next);
+    size_t count = 0;
+    auto **first = group.entries.data() + group.next;
+    while (count < limit && first[count]->getKind() == Component::Kind::Script && isObjectValid(first[count], true)) ++count;
+    if (count < 2) return false;
+    _runningGroup = &group;
+    _runLength = count;
+    const bool completed = _scriptBatch.invoke(first, count, hook, dt);
+    // remove/reset or a reentrant phase already synchronized the live cursor.
+    if (!_runningGroup) return true;
+    if (!completed) return interruptScriptRun() != 0;
+    _runningGroup = nullptr;
+    group.next += count;
+    return true;
+}
+
 void ComponentScheduler::invoke(Groups &groups, Hook hook, double dt) {
+    interruptScriptRun();
     const auto generation = _generation;
     for (auto &group : groups) {
         if (hook == Hook::START && &group != &groups[1]) {
@@ -124,6 +161,10 @@ void ComponentScheduler::invoke(Groups &groups, Hook hook, double dt) {
         }
         group.next = 0;
         while (group.next < group.entries.size()) {
+            if (hook != Hook::START && _scriptBatch.invoke && invokeScriptRun(group, hook, dt)) {
+                if (generation != _generation) return;
+                continue;
+            }
             auto *component = group.entries[group.next++];
             if (!isObjectValid(component, true)) continue;
             if (hook == Hook::START && !!(component->_objFlags & Flags::IS_START_CALLED)) continue;
