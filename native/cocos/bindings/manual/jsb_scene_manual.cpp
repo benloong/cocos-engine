@@ -203,12 +203,20 @@ static void registerOnParentChanged(cc::Node *node) {
     if (!node->registerScriptListener(PARENT_CHANGED)) return;
     node->on<cc::Node::ParentChanged>(
         +[](cc::Node *emitter, cc::Node *oldParent) {
+            #if defined(CC_NATIVE_DIRECTOR)
+            if (auto *processor = emitter->getRuntimeEventProcessor(false)) {
+                cc::RuntimeEventTarget::Event payload;
+                payload.arguments[0] = static_cast<cc::CCObject *>(oldParent);
+                processor->emit("parent-changed", payload);
+            }
+            #else
             DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
 
             se::AutoHandleScope hs;
             se::Value arg0;
             nativevalue_to_se(oldParent, arg0);
             se::ScriptEngine::getInstance()->callFunction(jsObject, "_onParentChanged", 1, &arg0);
+            #endif
         });
 }
 
@@ -216,10 +224,16 @@ static void registerOnMobilityChanged(cc::Node *node) {
     if (!node->registerScriptListener(MOBILITY_CHANGED)) return;
     node->on<cc::Node::MobilityChanged>(
         +[](cc::Node *emitter) {
+            #if defined(CC_NATIVE_DIRECTOR)
+            if (auto *processor = emitter->getRuntimeEventProcessor(false)) {
+                processor->emit("mobility-changed");
+            }
+            #else
             DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
 
             se::AutoHandleScope hs;
             se::ScriptEngine::getInstance()->callFunction(jsObject, "_onMobilityChanged", 0, nullptr);
+            #endif
         });
 }
 
@@ -264,10 +278,16 @@ static void registerOnSiblingOrderChanged(cc::Node *node) {
     if (!node->registerScriptListener(SIBLING_ORDER_CHANGED)) return;
     node->on<cc::Node::SiblingOrderChanged>(
         +[](cc::Node *emitter) {
+            #if defined(CC_NATIVE_DIRECTOR)
+            if (auto *processor = emitter->getRuntimeEventProcessor(false)) {
+                processor->emit("sibling-order-changed");
+            }
+            #else
             DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
 
             se::AutoHandleScope scope;
             se::ScriptEngine::getInstance()->callFunction(jsObject, "_onSiblingOrderChanged", 0, nullptr);
+            #endif
         });
 }
 
@@ -357,9 +377,15 @@ static void registerOnLightProbeBakingChanged(cc::Node *node) {
     if (!node->registerScriptListener(LIGHT_PROBE_BAKING_CHANGED)) return;
     node->on<cc::Node::LightProbeBakingChanged>(
         +[](cc::Node *emitter) {
+            #if defined(CC_NATIVE_DIRECTOR)
+            if (auto *processor = emitter->getRuntimeEventProcessor(false)) {
+                processor->emit("light-probe-baking-changed");
+            }
+            #else
             DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
             se::AutoHandleScope hs;
             se::ScriptEngine::getInstance()->callFunction(jsObject, "_onLightProbeBakingChanged", 0, nullptr);
+            #endif
         });
 }
 

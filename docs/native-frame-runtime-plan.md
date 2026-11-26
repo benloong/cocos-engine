@@ -32,6 +32,8 @@ Native 组件的逐类 JSB 薄壳直接适配绑定类型，提供脚本访问�
 
 ## 当前每帧仍进入 JS 的位置
 
+**2026-11-26 Node 属性信号交付。** ParentChanged、MobilityChanged、SiblingOrderChanged、LightProbeBakingChanged 已直接使用 C++ 监听表，移除四个 `_on...` TS 转发路径。原生信号测试覆盖父对象身份、null、无参数回调的五参数约定、事件顺序、targetOff 和 once；移除监听器后，五次信号的 V8 进入次数由 OFF 的 5 次降为 ON 的 0 次，once 完成后也恢复为 0。Windows Release ON → OFF → ON 及相机/Canvas、遮罩、字体、销毁、GC、VM 重启回归通过。该夹具直接发射 ParentChanged 信号，不等同于整个 reparent 操作零进入：ChildAdded/Removed、Reattach、SceneUpdated、SiblingIndexChanged 的层级/输入状态同步及 LayerChanged 渲染适配仍待迁移。[本批验收与复现命令](acceptance/native-2d-20261126/native-node-signals.json)
+
 **2026-11-26 Node 变换通知交付。** 开启原生 Director 时，C++ 写入按需分配的双精度脚本缓存，JSB 以 Float64Array 适配既有 Vec3/Quat，保持 JS setter 的精度、原生变换失效和回调可见顺序。缓存与 C++ 权威变换分离，以显式引用计数管理 Node 和脚本缓冲区的生命周期；脚本保留变换视图不会保活 Node 包装对象，也不会在 Node 释放后悬空。C++ 不实现序列化，JSB 薄壳接收恢复和克隆时的缓存赋值。
 
 同一组 position、rotation、scale、RTS 原生变换在无监听器时，V8 进入次数从 OFF 的 4 次降为 ON 的 0 次；四个 transform-changed 回调从 8 次降为 4 次；移除监听器后从 4 次降为 0 次；once 从 8 次降为 1 次。原生更新不再调用 `_onLocalPositionUpdated` 等脚本转发器，transform-changed 由 C++ 监听表按需交付。普通 Release ON → OFF → ON、相机/Canvas、字体、遮罩、GC、VM 重启、原生无 VM 单测、HTML5 构建及 7 套/40 项 Jest 回归通过。节点层级与其他属性通知仍待迁移，整帧仍为 7 次，不据此签收整帧。[变换验收与复现命令](acceptance/native-2d-20261126/native-node-transforms.json)

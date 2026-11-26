@@ -1,0 +1,415 @@
+{
+  "date": "2026-11-26",
+  "platform": "Windows MSVC x64 / V8 / single-configuration Release",
+  "status": "native property signal delivery verified; hierarchy synchronization and input routing remain pending",
+  "configuration": {
+    "CC_NATIVE_DIRECTOR": "explicit ON; default OFF",
+    "CC_NATIVE_COMPONENT_API": "ON; reference OFF/OFF"
+  },
+  "signals": {
+    "ON": {
+      "native": true,
+      "propagation": [
+        "root-capture",
+        "parent-capture",
+        "target-capture",
+        "target-bubble",
+        "parent-bubble",
+        "root-bubble"
+      ],
+      "targetOff": true,
+      "emit": true,
+      "stop": true,
+      "immediateStop": true,
+      "reparent": true,
+      "onceReentry": true,
+      "exception": true,
+      "gcCycle": true,
+      "gcAfterPoolReuse": true,
+      "nativeOrigin": true,
+      "emptyEntries": 0,
+      "invalidReceiverEntries": 0,
+      "deletion": [
+        "capture",
+        "snapshot",
+        "old-parent-bubble"
+      ],
+      "mutable": [
+        "target",
+        "changed-target",
+        "changed-bubble"
+      ],
+      "signalEntries": {
+        "empty": 0,
+        "subscribed": 5,
+        "removed": 0,
+        "once": 4,
+        "complete": 0
+      },
+      "signalOrder": [
+        "parent-object",
+        "parent-null",
+        "mobility-changed",
+        "sibling-order-changed",
+        "light-probe-baking-changed"
+      ],
+      "player": "0eb890fab41866d1d58865df28c323de23ca6dcf2bac94d63fe19e522d76b01c",
+      "fixture": "e9622ce91f9e959cfe819256a3e7ff5816a59efc9deb688d22bc1e0438e60770",
+      "engineJS": "f8da5670b3b28d0463db4bf7d4e8abb1baef053cf1576520f257302a75df3abe"
+    },
+    "OFF": {
+      "native": false,
+      "propagation": [
+        "root-capture",
+        "parent-capture",
+        "target-capture",
+        "target-bubble",
+        "parent-bubble",
+        "root-bubble"
+      ],
+      "targetOff": true,
+      "emit": true,
+      "stop": true,
+      "immediateStop": true,
+      "reparent": true,
+      "onceReentry": true,
+      "exception": true,
+      "gcCycle": false,
+      "gcAfterPoolReuse": true,
+      "nativeOrigin": false,
+      "emptyEntries": null,
+      "invalidReceiverEntries": null,
+      "deletion": [
+        "capture",
+        "snapshot",
+        "old-parent-bubble"
+      ],
+      "mutable": [
+        "target",
+        "changed-target",
+        "changed-bubble"
+      ],
+      "signalEntries": {
+        "empty": 0,
+        "subscribed": 5,
+        "removed": 5,
+        "once": 5,
+        "complete": 5
+      },
+      "signalOrder": [
+        "parent-object",
+        "parent-null",
+        "mobility-changed",
+        "sibling-order-changed",
+        "light-probe-baking-changed"
+      ],
+      "player": "7adfc7b445c4f1a1612d8a2dd767c03b03bf98696dc9d499b4169f6ade3a822f",
+      "fixture": "e9622ce91f9e959cfe819256a3e7ff5816a59efc9deb688d22bc1e0438e60770",
+      "engineJS": "f8da5670b3b28d0463db4bf7d4e8abb1baef053cf1576520f257302a75df3abe"
+    }
+  },
+  "regressions": {
+    "director": {
+      "native": true,
+      "trace": [
+        "director_begin_frame",
+        "director_before_update",
+        "start",
+        "update",
+        "system",
+        "late",
+        "director_after_update",
+        "post",
+        "director_before_draw",
+        "director_after_draw",
+        "director_end_frame"
+      ],
+      "pausedDraw": true,
+      "startOnce": true,
+      "stopped": true,
+      "sceneIdentity": true,
+      "listenerException": true,
+      "eventMutation": true,
+      "reset": true,
+      "sceneOrder": [
+        "disable",
+        "destroy",
+        "unloaded",
+        "before",
+        "enable",
+        "launched",
+        "after",
+        "disable",
+        "destroy"
+      ],
+      "persistentReplacement": true,
+      "persistentRetention": true,
+      "preparationFailure": true,
+      "beforeLaunchFailure": true,
+      "nestedScenes": [
+        "inner",
+        "outer"
+      ],
+      "endFrame": true,
+      "player": "0eb890fab41866d1d58865df28c323de23ca6dcf2bac94d63fe19e522d76b01c",
+      "fixture": "0dad2d8cacd141f81a4052f94936b2d607843674f9ef89c516a6b508af1dc23c",
+      "engineJS": "f8da5670b3b28d0463db4bf7d4e8abb1baef053cf1576520f257302a75df3abe"
+    },
+    "automaticDriver": {
+      "native": true,
+      "automaticFrames": 3,
+      "javascriptTicks": 0,
+      "callbacks": [
+        [
+          "raf",
+          1
+        ],
+        [
+          "promise",
+          1
+        ]
+      ],
+      "timers": [
+        "interval",
+        "timeout"
+      ],
+      "paused": true,
+      "resumed": true,
+      "step": true,
+      "clock": true,
+      "player": "0eb890fab41866d1d58865df28c323de23ca6dcf2bac94d63fe19e522d76b01c",
+      "fixture": "c48465eb4f16113176b112add8b0a555081ae39d8dc901e59e2c7a8c00fd4daf",
+      "engineJS": "f8da5670b3b28d0463db4bf7d4e8abb1baef053cf1576520f257302a75df3abe"
+    },
+    "transforms": {
+      "native": true,
+      "entries": {
+        "empty": 0,
+        "subscribed": 4,
+        "removed": 0,
+        "once": 1
+      },
+      "flags": [
+        1,
+        2,
+        4,
+        7
+      ],
+      "once": [
+        1
+      ],
+      "callbackPositions": [
+        [
+          7,
+          8,
+          9
+        ],
+        [
+          2,
+          3,
+          4
+        ],
+        [
+          2,
+          3,
+          4
+        ],
+        [
+          7,
+          8,
+          9
+        ]
+      ],
+      "cacheIdentity": true,
+      "precision": true,
+      "clone": true,
+      "retainedViews": true,
+      "collectedWrapper": true,
+      "values": {
+        "position": [
+          7,
+          8,
+          9
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          4,
+          5,
+          6
+        ]
+      },
+      "player": "0eb890fab41866d1d58865df28c323de23ca6dcf2bac94d63fe19e522d76b01c",
+      "fixture": "b26fd4888e012bc6065d366fd36be5dac8841543deaf9decc2bae375319edbeb",
+      "engineJS": "f8da5670b3b28d0463db4bf7d4e8abb1baef053cf1576520f257302a75df3abe"
+    },
+    "releaseRollback": {
+      "platform": "Windows x64 / V8 Release",
+      "feature": "CC_NATIVE_COMPONENT_API",
+      "exportedDataSHA256": "64d14ed1fd8584ff9d08a494818d3fae9c008917037aaec361f2dfd61182eca9",
+      "fixtures": {
+        "component-release-save-fixture.js": "c9ddfa0f0bc58802604798be31a16387b90c5d85ba8de60be617a6facd782058",
+        "component-camera-canvas-fixture.js": "cc9a56f2aafb2d59f3f93cfec185465d3cd2bd5d467bc057f9091c30fc057d21",
+        "component-composite-fixture.js": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+        "component-renderer-fixture.js": "c4a4679752974bcde44a4b672308f91e93dd658f9e93e09dc1e8f654cbb76b16",
+        "component-ui-fixture.js": "c0648a3c97ba2ad3b15e9e18af15be117868f5b99ae20f67efc48ece44418011",
+        "component-destruction-fixture.js": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5"
+      },
+      "players": {
+        "ON": "609ef398cf00aa68bc54503e014bb3fffaa4c89e94ea5e0ca054d1a760391ddd",
+        "OFF": "30a7f97456d5c866790d1ee098be7c128885bf97fbc88e042c9767a1b7b9f702"
+      },
+      "launches": [
+        {
+          "option": "ON",
+          "vmRuns": 2,
+          "calls": [
+            "first",
+            "asset",
+            "child",
+            "last",
+            "later",
+            "collected"
+          ],
+          "checkpoint": {
+            "previous": null,
+            "restored": {
+              "opacity": 255,
+              "enabled": true
+            },
+            "saved": {
+              "opacity": 0,
+              "enabled": false
+            }
+          }
+        },
+        {
+          "option": "OFF",
+          "vmRuns": 1,
+          "calls": [
+            "first",
+            "asset",
+            "child",
+            "last",
+            "later"
+          ],
+          "checkpoint": {
+            "previous": {
+              "opacity": 0,
+              "enabled": false
+            },
+            "restored": {
+              "opacity": 0,
+              "enabled": false
+            },
+            "saved": {
+              "opacity": 1,
+              "enabled": true
+            }
+          }
+        },
+        {
+          "option": "ON",
+          "vmRuns": 2,
+          "calls": [
+            "first",
+            "asset",
+            "child",
+            "last",
+            "later",
+            "collected"
+          ],
+          "checkpoint": {
+            "previous": {
+              "opacity": 1,
+              "enabled": true
+            },
+            "restored": {
+              "opacity": 1,
+              "enabled": true
+            },
+            "saved": {
+              "opacity": 2,
+              "enabled": false
+            }
+          }
+        }
+      ],
+      "measurements": {
+        "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+        "before": [
+          64,
+          64
+        ],
+        "after": [
+          0,
+          64
+        ],
+        "ui": {
+          "full": [
+            128,
+            255
+          ],
+          "faded": [
+            128,
+            128
+          ]
+        },
+        "renderers": {
+          "rect": 128,
+          "stroke": 32,
+          "fonts": {
+            "TTFFont": {
+              "width": 95.9765625,
+              "pixels": 602
+            },
+            "BitmapFont": {
+              "width": 40,
+              "pixels": 283
+            },
+            "LabelAtlas": {
+              "width": 64,
+              "pixels": 1600
+            }
+          },
+          "masked": 64,
+          "mixed": 217
+        },
+        "composite": {
+          "inside": 64,
+          "outside": 960,
+          "nested": 32,
+          "spriteInk": 1024,
+          "mixed": 163,
+          "clicks": 2
+        },
+        "cameraCanvas": {
+          "screenHeight": 480,
+          "visibleHeight": 480,
+          "resized": [
+            36,
+            20
+          ],
+          "events": 2
+        }
+      }
+    }
+  },
+  "scope": "C++ ParentChanged, MobilityChanged, SiblingOrderChanged and LightProbeBakingChanged signals directly use the native listener table. The probe supplies existing/null parent payloads; it does not claim zero entries for complete hierarchy mutations.",
+  "remaining": [
+    "ChildAdded/Removed, Reattach, SceneUpdated and SiblingIndexChanged still maintain TS hierarchy/input state",
+    "LayerChanged still uses its renderer adapter",
+    "Whole-frame empty scene remains at seven V8 entries"
+  ],
+  "reproduce": [
+    "run-frame-baseline.cjs <trace-ON.exe> <data> <out.json> --node-events",
+    "run-frame-baseline.cjs <trace-OFF.exe> <data> <out.json> --node-events-reference",
+    "run-frame-baseline.cjs <trace-ON.exe> <data> <out.json> --native-director",
+    "run-frame-baseline.cjs <trace-ON.exe> <data> <out.json> --native-driver",
+    "run-component-release-rollback.cjs <ON.exe> <OFF.exe> <data> <out.json>"
+  ]
+}

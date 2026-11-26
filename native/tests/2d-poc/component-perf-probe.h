@@ -91,11 +91,25 @@ static bool mutateNativeNodeTransform(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(mutateNativeNodeTransform)
+static bool dispatchNativeNodeSignals(se::State &s) {
+    cc::Node *node = nullptr;
+    cc::Node *oldParent = nullptr;
+    if (s.args().size() != 2 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node
+        || !sevalue_to_native(s.args()[1], &oldParent, nullptr) || !oldParent) return false;
+    node->emit<cc::Node::ParentChanged>(oldParent);
+    node->emit<cc::Node::ParentChanged>(nullptr);
+    node->setMobility(node->getMobility() == cc::MobilityMode::Static ? cc::MobilityMode::Movable : cc::MobilityMode::Static);
+    node->updateSiblingIndex();
+    node->emit<cc::Node::LightProbeBakingChanged>();
+    return true;
+}
+SE_BIND_FUNC(dispatchNativeNodeSignals)
 static bool registerProbe(se::Object *global) {
     return global->defineFunction("beginComponentPerf", _SE(beginWindow))
         && global->defineFunction("endComponentPerf", _SE(endWindow))
         && global->defineFunction("dispatchNativeNodeEvent", _SE(dispatchNativeNodeEvent))
-        && global->defineFunction("mutateNativeNodeTransform", _SE(mutateNativeNodeTransform));
+        && global->defineFunction("mutateNativeNodeTransform", _SE(mutateNativeNodeTransform))
+        && global->defineFunction("dispatchNativeNodeSignals", _SE(dispatchNativeNodeSignals));
 }
 } // namespace component_perf
 static void installComponentPerfProbe() {

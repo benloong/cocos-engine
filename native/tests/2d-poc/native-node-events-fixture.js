@@ -12,6 +12,39 @@ function installNativeNodeEvents(cc, expectedNative) {
         return true;
     };
     async function run() {
+        const signals = new Node('native signals');
+        const previousParent = new Node('parent signal payload');
+        const signalTypes = [Node.EventType.PARENT_CHANGED, Node.EventType.MOBILITY_CHANGED,
+            Node.EventType.CHILDREN_ORDER_CHANGED, Node.EventType.LIGHT_PROBE_BAKING_CHANGED];
+        const signalTrace = [];
+        const signalSample = () => {
+            beginComponentPerf(true);
+            dispatchNativeNodeSignals(signals, previousParent);
+            return endComponentPerf().split(',').map(Number)[5];
+        };
+        const signalEmpty = signalSample();
+        const recordSignal = type => function (value) {
+            check(arguments.length === 5, 'native signal arity');
+            if (type !== signalTypes[0]) check(value === undefined, 'zero-argument native signal payload');
+            else check(value === previousParent || value === null, 'native parent identity/null payload');
+            signalTrace.push(type === signalTypes[0] ? (value ? 'parent-object' : 'parent-null') : type);
+        };
+        const signalOwner = {};
+        for (const type of signalTypes) signals.on(type, recordSignal(type), signalOwner);
+        const signalSubscribed = signalSample();
+        const signalOrder = ['parent-object', 'parent-null', ...signalTypes.slice(1)];
+        check(signalTrace.join() === signalOrder.join(), 'native signal delivery order ' + signalTrace);
+        signals.targetOff(signalOwner);
+        const signalRemoved = signalSample();
+        signalTrace.length = 0;
+        for (const type of signalTypes) signals.once(type, recordSignal(type));
+        const signalOnce = signalSample();
+        check(signalTrace.join() === ['parent-object', ...signalTypes.slice(1)].join(), 'native signal once order');
+        const signalComplete = signalSample();
+        if (native) check([signalEmpty, signalSubscribed, signalRemoved, signalOnce, signalComplete].join() === '0,5,0,4,0',
+            'extra native signal bridge entry ' + [signalEmpty, signalSubscribed, signalRemoved, signalOnce, signalComplete]);
+        const signalEntries = { empty: signalEmpty, subscribed: signalSubscribed, removed: signalRemoved, once: signalOnce, complete: signalComplete };
+        signals._destroyImmediate(); previousParent._destroyImmediate();
         const scene = director.getScene();
         const root = new Node('root'), parent = new Node('parent'), child = new Node('target'), other = new Node('other');
         scene.addChild(root); root.addChild(parent); parent.addChild(child); scene.addChild(other);
@@ -151,7 +184,7 @@ function installNativeNodeEvents(cc, expectedNative) {
         await nextFrame();
         console.log('NATIVE_NODE_EVENTS ' + JSON.stringify({ native, propagation, targetOff: true, emit: true,
             stop: true, immediateStop: true, reparent: true, onceReentry: true, exception: true, gcCycle, gcAfterPoolReuse: true,
-            nativeOrigin: native, emptyEntries, invalidReceiverEntries, deletion, mutable }));
+            nativeOrigin: native, emptyEntries, invalidReceiverEntries, deletion, mutable, signalEntries, signalOrder }));
         cc.game.end();
     }
 }
