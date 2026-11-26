@@ -1,0 +1,73 @@
+// Measurement bindings compiled only into the Windows benchmark application.
+#pragma once
+#include "bindings/jswrapper/SeApi.h"
+#include "v8.h"
+#include <windows.h>
+#include <psapi.h>
+#include <cstdint>
+#include <string>
+
+namespace component_perf {
+static int64_t reclaimedBytes;
+static size_t beforeGC;
+static unsigned gcDepth, gcCount, entries;
+static bool countEntries;
+
+static size_t usedHeap(v8::Isolate *isolate) {
+    v8::HeapStatistics stats;
+    isolate->GetHeapStatistics(&stats);
+    return stats.used_heap_size();
+}
+static void onBeforeGC(v8::Isolate *isolate, v8::GCType, v8::GCCallbackFlags, void *) {
+    if (gcDepth++ == 0) beforeGC = usedHeap(isolate);
+}
+static void onAfterGC(v8::Isolate *isolate, v8::GCType, v8::GCCallbackFlags, void *) {
+    if (--gcDepth == 0) {
+        ++gcCount;
+        reclaimedBytes += static_cast<int64_t>(beforeGC) - static_cast<int64_t>(usedHeap(isolate));
+    }
+}
+static void onEnter(v8::Isolate *) { ++entries; }
+static uint64_t ticks(FILETIME time) {
+    return (static_cast<uint64_t>(time.dwHighDateTime) << 32U) | time.dwLowDateTime;
+}
+// Return cumulative process CPU in 100 ns ticks, private committed bytes and V8 heap counters.
+static bool sample(se::State &s, v8::Isolate *isolate) {
+    PROCESS_MEMORY_COUNTERS_EX memory{};
+    FILETIME created, exited, kernel, user;
+    ULONG64 threadCycles;
+    if (!GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user) ||
+        !QueryThreadCycleTime(GetCurrentThread(), &threadCycles) ||
+        !GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS *>(&memory), sizeof(memory))) return false;
+    s.rval().setString(std::to_string(ticks(kernel) + ticks(user)) + "," + std::to_string(memory.PrivateUsage) +
+                       "," + std::to_string(usedHeap(isolate)) + "," + std::to_string(reclaimedBytes) + "," +
+                       std::to_string(gcCount) + "," + std::to_string(entries) + "," + std::to_string(threadCycles));
+    return true;
+}
+static bool beginWindow(se::State &s) {
+    auto *isolate = v8::Isolate::GetCurrent();
+    reclaimedBytes = 0;
+    gcDepth = gcCount = entries = 0;
+    countEntries = s.args()[0].toBoolean();
+    isolate->AddGCPrologueCallback(onBeforeGC);
+    isolate->AddGCEpilogueCallback(onAfterGC);
+    if (countEntries) isolate->AddBeforeCallEnteredCallback(onEnter);
+    return sample(s, isolate);
+}
+SE_BIND_FUNC(beginWindow)
+static bool endWindow(se::State &s) {
+    auto *isolate = v8::Isolate::GetCurrent();
+    isolate->RemoveGCPrologueCallback(onBeforeGC);
+    isolate->RemoveGCEpilogueCallback(onAfterGC);
+    if (countEntries) isolate->RemoveBeforeCallEnteredCallback(onEnter);
+    return sample(s, isolate);
+}
+SE_BIND_FUNC(endWindow)
+static bool registerProbe(se::Object *global) {
+    return global->defineFunction("beginComponentPerf", _SE(beginWindow))
+        && global->defineFunction("endComponentPerf", _SE(endWindow));
+}
+} // namespace component_perf
+static void installComponentPerfProbe() {
+    se::ScriptEngine::getInstance()->addPermanentRegisterCallback(component_perf::registerProbe);
+}

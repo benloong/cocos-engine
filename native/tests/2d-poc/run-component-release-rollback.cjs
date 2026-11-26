@@ -19,13 +19,13 @@ function treeHash(dir) {
     return digest(JSON.stringify(entries));
 }
 
-function playerFiles(executable, option) {
+function playerFiles(executable, option, trace = false) {
     const dir = path.dirname(executable);
     const cache = fs.readFileSync(path.join(dir, 'CMakeCache.txt'), 'utf8');
     assert.match(cache, /^CMAKE_BUILD_TYPE:STRING=Release\r?$/m);
     assert.match(cache, /^CC_DEBUG_FORCE:BOOL=OFF\r?$/m);
     assert.match(cache, new RegExp('^CC_NATIVE_COMPONENT_API:BOOL=' + option + '\\r?$', 'm'));
-    assert.doesNotMatch(cache, /^CMAKE_CXX_FLAGS(?:_RELEASE)?:STRING=.*RECORD_JSB_INVOKING/m);
+    assert.equal(/^CMAKE_CXX_FLAGS(?:_RELEASE)?:STRING=.*RECORD_JSB_INVOKING/m.test(cache), trace);
     return [executable, ...fs.readdirSync(dir).filter(name => name.toLowerCase().endsWith('.dll'))
         .map(name => path.join(dir, name))];
 }
@@ -122,4 +122,5 @@ function main() {
     console.log('Verified component release rollback:', output);
 }
 
-main();
+module.exports = { fileHash, treeHash, playerFiles };
+if (require.main === module) main();
