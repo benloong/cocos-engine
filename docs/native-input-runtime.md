@@ -72,3 +72,36 @@ GC 对照按配置分别记录。启用 Native Director 的前后播放器均验
 node native/tests/2d-poc/run-pointer-registry.cjs <diagnostic-player.exe> <exported-data> <registry.json> ON
 node native/tests/2d-poc/verify-pointer-registry.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261127/native-pointer-registry.json
 ```
+
+## 第三批：默认节点鼠标处理
+
+新增 C++ `PointerEvent` 载荷与 `NodePointerProcessor`。该处理器是输入服务接口的实现，不是 Component，也不改变组件继承关系。原始指针和显式引用计数保有登记、命中期间的 UITransform、悬停节点及跨节点离开通知的接收者；回调销毁组件、节点或抛出原生异常时配对释放。没有新增智能指针，Web 源实现与 C++ 序列化职责不变。
+
+### C++ 与薄壳职责
+
+- 默认鼠标按下、抬起、滚轮和移动直接调用 C++ UITransform 命中，使用实际相机窗口、可见性和实时 Mask 祖先链；排序时的默认相机优先级直接查询原生 Batcher2D。
+- Node 原生事件处理器保存 `previousMouseIn` 和窗口外状态，Director 的指针服务保存悬停 Node。JSB 对应字段和 `Node._hoveredNode` 是这份状态的视图；包装对象引用只保留原有脚本对象存活语义，不作为另一份悬停权威状态。
+- 命中后直接走 C++ Node 捕获/目标/冒泡传播。没有选中脚本回调时不创建 JS 事件对象。首次交付用户监听器或覆盖方法时才按登记的 EventMouse 原型建立视图，不执行 TS 构造函数。
+- 同一次鼠标输入的 leave/enter/move 共享一个事件对象；事件结束同步最终 type、bubbles 和停止标记，保留原始 `eventType`、窗口、按钮、坐标、前帧坐标、移动量和滚轮载荷。用户改写坐标或 `preventSwallow` 后，后续命中与吞噬在原位置读取当前值。
+- 普通处理器的外层鼠标方法、对应子处理方法、Node 的 UITransform 查询、UITransform 的 hitTest/相机 getter、事件 getLocation 以及 Node.dispatchEvent 都核对初始化时的方法身份。用户覆盖及缺少可匹配原生 UITransform 的已登记节点仍走原适配；不会把用户方法覆盖当成可以跳过的引擎空方法。触摸处理不参与这些鼠标身份检查。
+- 默认的鼠标监听器清理直接清空 C++ 表、注销输入登记和更新资格标志。清理前核对原监听器适配对象及 clear 方法身份；自定义 clear、字段访问器或进行中的触摸仍走原清理钩子。默认资格标志及触摸数据尚未整体迁入 C++。
+
+原异常桥继续保留用户错误对象，失败后的输入恢复位置不变。JSB 缓存的事件视图限于同步输入生命周期；VM 清理先撤销指针登记和悬停引用，再释放适配元数据。旧播放器只收到其支持的一参数事件原型登记；新播放器配旧 JS 包时仍可使用原节点适配。
+
+### 本批验收
+
+Windows/V8 Release 夹具使用真实 C++ 相机和 UITransform，没有替换 hitTest。对照前一提交 `eaedc51985`、完整 OFF 及组件 ON / Director OFF，验证命中/未命中、悬停顺序和事件对象身份、窗口进入/离开、按钮/滚轮载荷、Mask 启停、回调改坐标、用户覆盖、异常身份和恢复及清理覆盖。Native 配置在两个 VM 中复测。
+
+原生起源输入由测试宿主直接构造 `PointerEvent` 并交给 Director 指针服务；这不是 OS 窗口消息测试。`miss`、`masked`、`blocked`、`windowEnter`、`cleanup` 五个具名区间在两个 VM 中均为 **0 次 V8 API 进入、实际 coverage 为空**。有用户监听器或覆盖时仍有薄壳回调桥开销，未作指针性能计时或改善结论。正向纯 C++ 命中和传播由未启动 JS VM 的用例验证；另覆盖窗口过滤、Mask、坐标适配期间销毁 UITransform、悬停离开时的原生异常引用释放及节点自动注销。
+
+保留配置差异：完整旧 OFF 的 destroy 清空监听器后，其鼠标资格标志仍为 true；Native 路径与前一 Director ON 一致，标志为 false。完整旧 OFF 的脱离 Node/UITransform GC 门禁也继续为 false，所有权根因审计仍待完成，不能用 Native 配置通过代替它。
+
+空场景连续 60 帧和后续 10 帧、帧间区间继续为零 API 和零实际 JS。13 个原生 Widget 操作区间、三配置 Camera/Canvas/遮罩/字体绘制、输入帧队列、指针登记与 GC、节点事件/变换、自动帧、旧 JS 包兼容、1,152 组 Widget 数值对齐、原生 2D 冒烟、TypeScript、11 套/54 项 Jest、HTML5 构建及无执行诊断计数器的普通 Release ON → OFF → ON 回退见[验收记录](acceptance/native-2d-20261127/native-node-mouse.json)。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-node-mouse.cjs <diagnostic-player.exe> <exported-data> <mouse.json> ON
+node native/tests/2d-poc/verify-node-mouse.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261127/native-node-mouse.json
+```
+
+**本批只签收默认鼠标处理。** Touch 载荷、进行中的 Touch、认领数组、默认触摸处理和取消仍由旧适配实现；资格标志、PAL 转换、平台 EventDispatcher 与 TS 输入前端也没有整体移除。接下来先建立原生 Touch 状态及 JSB 视图，再接管默认触摸处理/取消，随后对接真实平台载荷和内置控件。真实窗口、已访问组件薄壳清理、Scene/RenderScene 释放、ScriptComponent 所有权环及其余模块/平台继续执行主计划门禁。完整输入、W3 和整帧目标尚未完成，Native Director 默认保持关闭。

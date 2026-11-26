@@ -13,6 +13,9 @@
 #include "2d/framework/UITransform.h"
 #include "bindings/manual/jsb_frame_maintenance.h"
 #include "bindings/manual/jsb_input_frame.h"
+#include "bindings/manual/jsb_node_shell.h"
+#include "core/input/NodePointerProcessor.h"
+#include "scene/Camera.h"
 #include "2d/renderer/RenderEntity.h"
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
 #include "bindings/jswrapper/v8/FrameTrace.h"
@@ -244,6 +247,41 @@ static bool runNativeInputFrame(se::State& s) {
     s.rval().setBoolean(ok); return true;
 }
 SE_BIND_FUNC(runNativeInputFrame)
+static unsigned mouseProbeEntries;
+static void countMouseProbe(v8::Isolate*) { ++mouseProbeEntries; }
+static bool runNativeNodeMouse(se::State& s) {
+    cc::Node* node = nullptr;
+    if (s.args().size() != 4 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isString()
+        || !s.args()[2].isNumber() || !s.args()[3].isNumber()) return false;
+    const auto type = s.args()[1].toString();
+    auto& input = cc::Director::getInstance()->getPointerEvents();
+    auto* root = cc::Root::getInstance(); auto* batcher = root ? root->getBatcher2D() : nullptr;
+    auto* camera = batcher ? batcher->getFirstRenderCamera(node) : nullptr;
+    if (!camera) return false;
+    cc::PointerEvent event; event.type = type; event.button = 0;
+    const auto point = camera->worldToScreen(cc::Vec3(s.args()[2].toFloat(), s.args()[3].toFloat(), 0));
+    event.x = point.x; event.y = point.y; event.windowId = camera->getSystemWindowId();
+    event.previousX = event.x - 2; event.previousY = event.y - 3; event.movementX = 2; event.movementY = 3;
+    event.scrollX = 120; event.scrollY = -240;
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("node-mouse-before");
+    #endif
+    auto* isolate = v8::Isolate::GetCurrent(); mouseProbeEntries = 0;
+    isolate->AddBeforeCallEnteredCallback(countMouseProbe);
+    bool next = true, ok = true;
+    if (type == "cleanup") cc::bindings::destroyNativeNodeInput(node);
+    else ok = input.dispatch(event, next);
+    // Flush the event-scoped script facade within the measured interval.
+    if (event.releaseScriptCache) { event.releaseScriptCache(event); event.releaseScriptCache = nullptr; }
+    isolate->RemoveBeforeCallEnteredCallback(countMouseProbe);
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("node-mouse-after");
+    #endif
+    if (!ok) input.onThrowException();
+    s.rval().setString(std::to_string(ok) + "," + std::to_string(next) + "," + std::to_string(mouseProbeEntries));
+    return true;
+}
+SE_BIND_FUNC(runNativeNodeMouse)
 static bool runNativeBatcher(se::State &s) {
     if (s.args().empty() || !s.args()[0].isNumber()) return false;
     auto* root = cc::Root::getInstance();
@@ -290,6 +328,7 @@ static bool registerProbe(se::Object *global) {
         && global->defineFunction("mutateNativeUILayout", _SE(mutateNativeUILayout))
         && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance))
         && global->defineFunction("runNativeInputFrame", _SE(runNativeInputFrame))
+        && global->defineFunction("runNativeNodeMouse", _SE(runNativeNodeMouse))
         && global->defineFunction("runNativeBatcher", _SE(runNativeBatcher))
 #if defined(CC_NATIVE_WIDGET_PROBE)
         && global->defineFunction("runNativeWidgetOperations", _SE(runNativeWidgetOperations))

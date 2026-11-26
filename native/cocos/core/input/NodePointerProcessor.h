@@ -1,0 +1,17 @@
+/* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
+#pragma once
+#include "core/input/PointerEventDispatcher.h"
+namespace cc {
+// Default native node handling. JSB overrides only the compatibility hooks;
+// hit testing, hover transitions and node propagation run without a VM.
+class NodePointerProcessor : public PointerEventDispatcher::Processor {
+public:
+    NodePointerProcessor(Node* node, PointerEventDispatcher& dispatcher) : Processor(node), _dispatcher(dispatcher) {}
+    bool accepts(bool touch, bool& value) override;
+    bool handle(PointerEvent& event, bool touch, bool& handled) override;
+    bool cancel(PointerEvent&) override { return true; } // Touch handling is migrated separately.
+private:
+    bool deliver(PointerEvent& event, Node* target);
+    PointerEventDispatcher& _dispatcher;
+};
+} // namespace cc

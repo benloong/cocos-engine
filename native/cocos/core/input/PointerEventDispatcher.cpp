@@ -79,16 +79,32 @@ void PointerEventDispatcher::remove(Processor* value) {
     erase(_add, value); detachIfUnused(value->node()); value->release();
 }
 void PointerEventDispatcher::detachIfUnused(Node* node) {
+    if (_hovered == node) return;
     for (const auto* list : {&_processors, &_add, &_remove}) for (auto* entry : *list) if (entry->node() == node) return;
     auto* input = node->getRuntimeEventProcessor(false);
     if (input && input->getPointerDispatcher() == this) input->setPointerDispatcher(nullptr);
 }
 void PointerEventDispatcher::removeNode(Node* node) {
+    if (_hovered == node) setHovered(nullptr);
     std::vector<Processor*> entries;
     for (const auto* list : {&_processors, &_add, &_remove}) for (auto* value : *list) {
         if (value->node() == node && !contains(entries, value)) { value->addRef(); entries.push_back(value); }
     }
     for (auto* value : entries) { remove(value); value->release(); }
+}
+void PointerEventDispatcher::setHovered(Node* node) {
+    if (_hovered == node) return;
+    auto* previous = _hovered; const bool retained = _hoverRetained;
+    _hovered = node; _hoverRetained = node && node->getRefCount() != 0;
+    if (_hoverRetained) node->addRef();
+    if (node) {
+        auto* input = node->getRuntimeEventProcessor();
+        CC_ASSERT(!input->getPointerDispatcher() || input->getPointerDispatcher() == this);
+        input->setPointerDispatcher(this);
+    }
+    if (_hoverObserver) _hoverObserver(node);
+    if (previous) detachIfUnused(previous);
+    if (retained) previous->release();
 }
 bool PointerEventDispatcher::dirty() const { return _dirty || _revision != NodeEventProcessor::getInputOrderRevision(); }
 const std::vector<PointerEventDispatcher::Processor*>& PointerEventDispatcher::list(unsigned which) const {
@@ -162,7 +178,10 @@ void PointerEventDispatcher::flush() {
     for (auto* value : removals) { remove(value); value->release(); }
 }
 bool PointerEventDispatcher::dispatch(Event& event, bool& next) {
-    if (event.type == "touch-start" || event.type == "touch-move" || event.type == "touch-end" || event.type == "touch-cancel") return touch(event, next);
+    if (event.sourceType.empty()) event.sourceType = event.type;
+    if (event.type == "touch-start" || event.type == "touch-move" || event.type == "touch-end" || event.type == "touch-cancel") {
+        event.device = Event::Device::TOUCH; return touch(event, next);
+    }
     if (event.type == "mouse-down" || event.type == "mouse-move" || event.type == "mouse-up" || event.type == "mouse-wheel"
         || event.type == "mouse-leave-window" || event.type == "mouse-enter-window") return mouse(event, next);
     next = true; return true;
@@ -250,6 +269,7 @@ bool PointerEventDispatcher::touch(Event& event, bool& next) {
     if (_depth == 0) flush(); return true;
 }
 void PointerEventDispatcher::clear() {
+    setHovered(nullptr);
     // Release only after all entries have been removed from authoritative state.
     auto current = std::move(_processors), additions = std::move(_add), removals = std::move(_remove);
     _processors.clear(); _add.clear(); _remove.clear(); _depth = 0; _dirty = false;

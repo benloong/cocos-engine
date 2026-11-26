@@ -29,6 +29,7 @@ if (typeof jsb.Director?._installPointerDispatcher === 'function') {
             }
             case 4: result = receiver.getID(); break;
             case 5: throw event;
+            case 6: receiver.dispatchEvent(event); break;
             }
         });
         return [ok, result];

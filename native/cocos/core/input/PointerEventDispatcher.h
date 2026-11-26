@@ -3,6 +3,7 @@
 ****************************************************************************/
 #pragma once
 #include "base/RefCounted.h"
+#include "core/input/PointerEvent.h"
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -13,16 +14,7 @@ class Node;
 // transitional JSB handlers. Event data is borrowed for synchronous dispatch.
 class PointerEventDispatcher final {
 public:
-    struct Event {
-        std::string type;
-        double touchId{0};
-        bool preventSwallow{false};
-        void* data{nullptr};
-        bool (*prepareTouch)(Event&){nullptr};
-        bool (*readTouchId)(Event&){nullptr};
-        bool (*readSwallow)(Event&){nullptr};
-        bool (*writeSwallow)(Event&){nullptr};
-    };
+    using Event = PointerEvent;
     enum class Claim { EMPTY, FIND, ADD, REMOVE, CLEAR };
     class Processor : public RefCounted {
     public:
@@ -59,6 +51,9 @@ public:
     void flush();
     void onThrowException() { _depth = 0; }
     void clear();
+    Node* hovered() const { return _hovered; }
+    void setHovered(Node* node);
+    void setHoverObserver(void (*callback)(Node*)) { _hoverObserver = callback; }
     int depth() const { return _depth; }
     bool dirty() const;
     const std::vector<Processor*>& list(unsigned which = 0) const;
@@ -74,5 +69,8 @@ private:
     int _depth{0};
     bool _dirty{false};
     uint64_t _revision{0};
+    Node* _hovered{nullptr};
+    bool _hoverRetained{false};
+    void (*_hoverObserver)(Node*){nullptr};
 };
 } // namespace cc

@@ -9,6 +9,8 @@
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeEventProcessor.h"
 #include "core/scene-graph/Scene.h"
+#include "core/Director.h"
+#include "bindings/manual/jsb_pointer_dispatcher.h"
 
 namespace cc::bindings {
 namespace {
@@ -125,12 +127,13 @@ bool shellState(se::State& state) {
 }
 SE_BIND_FUNC(shellState)
 bool hoveredNode(se::State& state) {
-    if (state.args().empty()) { state.rval() = hoveredPeer; return true; }
+    auto& input = Director::getInstance()->getPointerEvents();
+    if (state.args().empty()) { return nativevalue_to_se(input.hovered(), state.rval()); }
     if (state.args().size() != 1) return false;
     const auto& value = state.args()[0];
-    if (value.isNull()) hoveredPeer.setNull();
+    if (value.isNull()) input.setHovered(nullptr);
     else if (value.isObject() && (value.toObject()->_getClass() == __jsb_cc_Node_class || value.toObject()->_getClass() == __jsb_cc_Scene_class))
-        hoveredPeer.setObject(value.toObject(), true);
+        input.setHovered(static_cast<Node*>(value.toObject()->getPrivateData()));
     else return false;
     return true;
 }
@@ -254,12 +257,15 @@ bool resetFields(Node* node) {
 }
 void cleanProcessor(Node* node) {
     auto* peer = wrapper(node);
-    if (hoveredPeer.isObject() && hoveredPeer.toObject()->getPrivateData() == node) hoveredPeer.setNull();
+    auto& input = Director::getInstance()->getPointerEvents();
+    if (input.hovered() == node) input.setHovered(nullptr);
     if (peer) {
         auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext(); v8::TryCatch catcher(isolate);
         v8::Local<v8::Value> processor;
         if (!peer->_getJSObject()->GetPrivate(context, privateKey("cc.node-input-processor")).ToLocal(&processor)) { reportCaught(catcher); return; }
         if (processor->IsObject()) {
+            se::Value view; se::internal::jsToSeValue(isolate, processor, &view);
+            if (clean_native_mouse_processor(node, view.toObject())) return;
             for (auto* field : {"shouldHandleEventTouch", "shouldHandleEventMouse", "_dispatchingTouch"}) {
                 v8::Local<v8::Value> value;
                 if (!processor.As<v8::Object>()->Get(context, key(field)).ToLocal(&value)) { reportCaught(catcher); return; }
@@ -435,7 +441,14 @@ void nativeChildRemoved(Node* node, Node* child) {
 }
 bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
     installListeners = listeners;
+    Director::getInstance()->getPointerEvents().setHoverObserver([](Node* node) {
+        se::AutoHandleScope scope;
+        auto* peer = node ? wrapper(node) : nullptr;
+        if (peer) hoveredPeer.setObject(peer, true); else hoveredPeer.setNull();
+    });
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
+        Director::getInstance()->getPointerEvents().setHovered(nullptr);
+        Director::getInstance()->getPointerEvents().setHoverObserver(nullptr);
         runtimeGetters.clear(); defaultOrderMethod.setUndefined(); orderCallback.setUndefined(); failureCallback.setUndefined();
         nativeDestructMethod.setUndefined(); fieldDestructMethod.setUndefined(); processorDestructMethod.setUndefined();
         legacyProcessorDestruct.setUndefined(); hookCallback.setUndefined(); hoveredPeer.setUndefined(); nativeCleanup = false; installListeners = nullptr;

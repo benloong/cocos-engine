@@ -2284,6 +2284,9 @@ cocos_source_files(
     cocos/core/scene-graph/NodeEventProcessor.cpp
     cocos/core/input/PointerEventDispatcher.h
     cocos/core/input/PointerEventDispatcher.cpp
+    cocos/core/input/PointerEvent.h
+    cocos/core/input/NodePointerProcessor.h
+    cocos/core/input/NodePointerProcessor.cpp
     cocos/core/scene-graph/NodeEventProcessor.h
     cocos/core/scene-graph/NodeEnum.h
     cocos/core/scene-graph/Scene.cpp

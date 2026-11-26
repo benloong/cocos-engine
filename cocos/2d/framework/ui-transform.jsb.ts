@@ -375,3 +375,10 @@ if (directUIComponents) {
     };
 }
 export { PublicUITransform as UITransform };
+if (typeof jsb.Director?._installPointerTransformMethods === 'function') {
+    const proto = PublicUITransform.prototype as any;
+    let current = proto;
+    let camera: PropertyDescriptor | undefined;
+    while (current && !camera) { camera = Object.getOwnPropertyDescriptor(current, 'cameraPriority'); current = Object.getPrototypeOf(current); }
+    jsb.Director._installPointerTransformMethods({ hit: proto.hitTest, camera: camera?.get });
+}

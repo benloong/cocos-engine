@@ -8,6 +8,7 @@
 namespace cc {
 class Node;
 class PointerEventDispatcher;
+struct PointerEvent;
 
 struct NodeEvent {
     enum class Phase : uint8_t { NONE, CAPTURING, AT_TARGET, BUBBLING };
@@ -21,6 +22,7 @@ struct NodeEvent {
     const std::vector<Node *> *capturingTargets{nullptr};
     const std::vector<Node *> *path{nullptr};
     void *scriptData{nullptr}; // Borrowed only during synchronous dispatch.
+    PointerEvent* pointer{nullptr};
     bool (*retainScriptPath)(NodeEvent &, const std::vector<Node *> &){nullptr};
     void (*finishScript)(NodeEvent &){nullptr};
     void stopPropagation() { propagationStopped = true; }
@@ -36,6 +38,10 @@ public:
     PointerEventDispatcher* getPointerDispatcher() const { return _pointerDispatcher; }
     void setPointerDispatcher(PointerEventDispatcher* value) { _pointerDispatcher = value; }
     void destroyPointerProcessors();
+    bool isMouseInside() const { return _mouseInside; }
+    void setMouseInside(bool value) { _mouseInside = value; }
+    bool isMouseOutsideWindow() const { return _mouseOutsideWindow; }
+    void setMouseOutsideWindow(bool value) { _mouseOutsideWindow = value; }
     RuntimeEventTarget &listeners(bool capture) { return capture ? _capturing : _bubbling; }
     bool has(const std::string &event, uint64_t callback = 0, uint64_t target = 0) const;
     bool emit(const std::string &event, const RuntimeEventTarget::Event &payload = {});
@@ -51,6 +57,8 @@ public:
 private:
     Node *_owner;
     bool _enabled{false};
+    bool _mouseInside{false};
+    bool _mouseOutsideWindow{false};
     PointerEventDispatcher* _pointerDispatcher{nullptr}; // Registry clears this weak association before releasing owners.
     struct DispatchFrame;
     DispatchFrame* _dispatch{nullptr};
