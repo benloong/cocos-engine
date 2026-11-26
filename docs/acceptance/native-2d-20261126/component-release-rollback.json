@@ -1,0 +1,151 @@
+{
+  "platform": "Windows x64 / V8 Release",
+  "feature": "CC_NATIVE_COMPONENT_API",
+  "exportedDataSHA256": "b63e23e2f588b3b67dfea8679b62a0816be852830acee5ac19a2205b58e0e94f",
+  "fixtures": {
+    "component-release-save-fixture.js": "c9ddfa0f0bc58802604798be31a16387b90c5d85ba8de60be617a6facd782058",
+    "component-camera-canvas-fixture.js": "cc9a56f2aafb2d59f3f93cfec185465d3cd2bd5d467bc057f9091c30fc057d21",
+    "component-composite-fixture.js": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+    "component-renderer-fixture.js": "c4a4679752974bcde44a4b672308f91e93dd658f9e93e09dc1e8f654cbb76b16",
+    "component-ui-fixture.js": "c0648a3c97ba2ad3b15e9e18af15be117868f5b99ae20f67efc48ece44418011",
+    "component-destruction-fixture.js": "8708ce6599d6bb5f69fc313236fcfee54e57cef474957337838f9ec1cf6bb614"
+  },
+  "players": {
+    "ON": "2704c47668534c9c05c5e9a33022a6312f8c3c26d4e9eea583341845c16c82d5",
+    "OFF": "4becae26f7712571f60e9b369ccdef2360be9c3803a62e44bc305365a98b631a"
+  },
+  "launches": [
+    {
+      "option": "ON",
+      "vmRuns": 2,
+      "calls": [
+        "first",
+        "asset",
+        "child",
+        "last",
+        "later",
+        "collected"
+      ],
+      "checkpoint": {
+        "previous": null,
+        "restored": {
+          "opacity": 255,
+          "enabled": true
+        },
+        "saved": {
+          "opacity": 0,
+          "enabled": false
+        }
+      }
+    },
+    {
+      "option": "OFF",
+      "vmRuns": 1,
+      "calls": [
+        "first",
+        "asset",
+        "child",
+        "last",
+        "later"
+      ],
+      "checkpoint": {
+        "previous": {
+          "opacity": 0,
+          "enabled": false
+        },
+        "restored": {
+          "opacity": 0,
+          "enabled": false
+        },
+        "saved": {
+          "opacity": 1,
+          "enabled": true
+        }
+      }
+    },
+    {
+      "option": "ON",
+      "vmRuns": 2,
+      "calls": [
+        "first",
+        "asset",
+        "child",
+        "last",
+        "later",
+        "collected"
+      ],
+      "checkpoint": {
+        "previous": {
+          "opacity": 1,
+          "enabled": true
+        },
+        "restored": {
+          "opacity": 1,
+          "enabled": true
+        },
+        "saved": {
+          "opacity": 2,
+          "enabled": false
+        }
+      }
+    }
+  ],
+  "measurements": {
+    "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+    "before": [
+      64,
+      64
+    ],
+    "after": [
+      0,
+      64
+    ],
+    "ui": {
+      "full": [
+        128,
+        255
+      ],
+      "faded": [
+        128,
+        128
+      ]
+    },
+    "renderers": {
+      "rect": 128,
+      "stroke": 32,
+      "fonts": {
+        "TTFFont": {
+          "width": 95.9765625,
+          "pixels": 602
+        },
+        "BitmapFont": {
+          "width": 40,
+          "pixels": 283
+        },
+        "LabelAtlas": {
+          "width": 64,
+          "pixels": 1600
+        }
+      },
+      "masked": 64,
+      "mixed": 217
+    },
+    "composite": {
+      "inside": 64,
+      "outside": 960,
+      "nested": 32,
+      "spriteInk": 1024,
+      "mixed": 163,
+      "clicks": 2
+    },
+    "cameraCanvas": {
+      "screenHeight": 480,
+      "visibleHeight": 480,
+      "resized": [
+        36,
+        20
+      ],
+      "events": 2
+    }
+  }
+}

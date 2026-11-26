@@ -486,7 +486,7 @@ P0–P7 验收组件生命周期。Director 的原生帧驱动、输入与事件
 | P4 C++ 帧调度 · Windows/V8 受控验收通过 | P3 | 排序队列、延迟登记、Director 适配 | 混合组件顺序、start 边界、暂停/reset 和异常行为通过 |
 | P5 销毁与首期验收 · Windows/V8 受控验收通过 | P4 | 销毁协调、GC 清理、同节点 Sprite 与普通脚本集成 | Sprite 直接绑定和普通脚本经 ScriptComponent 进入同一 C++ 生命周期，从创建到销毁验证通过 |
 | P6 从 Sprite 扩至 10 个组件 · Windows/V8 四批已验收，跨平台门禁待验 | P5 | 直接绑定清单扩展、Canvas 组合、UIRenderer 兼容、平台及性能报告 | 10 个目标组件全部通过，Web/编辑器回归通过 |
-| P7 默认启用与收尾 · 待签收 | P6 | 默认配置、迁移说明、旧路径清理 | 验收签收；发布回退可执行；无双重状态和调度 |
+| P7 默认启用与收尾 · Windows/V8 Release 双向回退通过，默认切换待签收 | P6 | 默认配置、迁移说明、旧路径清理 | 验收签收；发布回退可执行；无双重状态和调度 |
 
 ### P0：基线和最小验证
 
@@ -634,6 +634,21 @@ CameraComponent 持有渲染相机，按 C++ 生命周期挂入和移出 RenderS
 
 达到门槛后默认开启，保留发布级构建回退，稳定后再移除过渡兼容代码。
 
+**Windows x64 / V8 发布回退已验证。** 基于 P6 提交 `ca445e78b1` 构建两个 Release 播放器，分别设置 `CC_NATIVE_COMPONENT_API=ON` 和 `OFF`，使用 `DEBUG=false` 的同一份引擎 JS。三次冷启动按 ON → OFF → ON 运行，只替换播放器及其 DLL。导出资源、注入的验收脚本和应用存档路径在三次运行中相同。两次 ON 运行分别额外重启一次 V8，覆盖组件与资源销毁。[发布回退验收记录](acceptance/native-2d-20261126/component-release-rollback.json)
+
+首轮 ON 通过 UIOpacity 的公开属性写入透明度 0、enabled=false 的应用存档。OFF 加载这两个值并保存透明度 1、enabled=true，最后一轮 ON 读回了更新。三次运行从资源包加载同一 Sprite Prefab，销毁左侧 Sprite 前、后的亮像素数均为 `[64,64] → [0,64]`。字体、遮罩、RichText、相机目标切换的观测值也逐项一致。这里验证的持久化边界是已有导出资源和应用 JSON 存档；编辑器保存与重载属于单独的门禁。
+
+**复跑方法。** 使用同一份 M6 graphics GPU 工程，在两个构建目录用 Ninja 配置 `CMAKE_BUILD_TYPE=Release`、`CC_DEBUG_FORCE=OFF`，分别传入 `-DCC_NATIVE_COMPONENT_API=ON` 和 `OFF`，构建目标 `native-2d-m6-gpu`。使用普通 Release 编译参数。保留每份 exe 同目录下的运行时 DLL 和对应的 `CMakeCache.txt`。将工程导出的 Windows `data` 复制到独立目录，然后在仓库根目录执行下列命令，将尖括号参数换成实际路径。
+
+```text
+node native/tests/2d-poc/build-graphics-gpu-engine.cjs WINDOWS graphics --release-out "<data副本>/src/cocos-js"
+node native/tests/2d-poc/run-component-release-rollback.cjs "<ON目录>/native-2d-m6-gpu.exe" "<OFF目录>/native-2d-m6-gpu.exe" "<data副本>" "<验收输出.json>"
+```
+
+**项目迁移与发布。** 按第 10 节的组件清单检查用户脚本的继承链，包括经项目基类间接继承的情况。例如，原本继承 `Sprite` 的脚本改为继承 `Component`，在同一节点挂载 `Sprite`，通过 `getComponent(Sprite)` 访问渲染属性。已有场景和 Prefab 中，将原脚本持有的 SpriteFrame、颜色、材质等渲染字段迁到 Sprite，保留自定义脚本字段，复核其他对象对原组件的引用。新建节点可用 `@requireComponent(Sprite)` 声明依赖。发布时保留同一版本的 OFF 构建及匹配的运行库；回退时退出进程、部署 OFF 播放器、保留资源与存档并重新启动。恢复 ON 使用相同步骤。
+
+**默认启用门禁仍开放。** 当前 CMake 默认值为 OFF。后续需补齐目标桌面与移动后端、Web 和编辑器运行回归，并在纯内置、纯脚本和混合场景对照 CPU、跨桥次数、分配及内存。逐配置签收后再调整默认值；兼容执行器保留到发布稳定期结束。
+
 ## 12. 测试矩阵与完成标准
 
 | 分类 | 必测案例 |
@@ -689,6 +704,6 @@ P2 的默认 OFF 构建沿用既有脚本继承行为。P7 发布时明确各配
 后续仍需取得以下证据：
 
 - P6 在其余平台的类型声明兼容、UIRenderer 的 TS 派生类型查询、编辑器保存以及其余配置的序列化往返。
-- P7 的平台与后端覆盖、性能对照及发布回退；整帧计划另行验证输入和稳态 JS 进入次数。
+- P7 剩余的平台与后端覆盖、编辑器、性能对照及对应配置的发布回退。Windows x64/V8 已完成发布回退，整帧计划另行验证输入和稳态 JS 进入次数。
 
 上述事项应产生可审查的验证结果；不能在未验证时将接口草图标记为已实现能力。
