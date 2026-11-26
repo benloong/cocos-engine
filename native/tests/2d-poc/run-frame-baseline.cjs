@@ -99,6 +99,7 @@ async function main() {
     const [player, data, output] = process.argv.slice(2, 5).map(p => path.resolve(p));
     assert.ok(player && data && output, 'expected player, exported data and output path');
     const scenario = process.argv.slice(5);
+    const coverage = process.env.CC_NATIVE_FRAME_COVERAGE === '1';
     const nativeSample = ['--native-frame-sample', '--native-frame-sample-reference'].includes(scenario[0]);
     const nodeEvents = ['--node-events', '--node-events-reference'].includes(scenario[0]);
     const componentTimers = ['--component-timers', '--component-timers-reference'].includes(scenario[0]);
@@ -148,7 +149,7 @@ async function main() {
     fs.writeFileSync(entry, original.replace(hook, () =>
         (cameraCanvas ? fs.readFileSync(cameraFixture, 'utf8') + '\n' : '') +
         (composite ? fs.readFileSync(compositeFixture, 'utf8') + '\n' : '') + (renderers ? fs.readFileSync(rendererFixture, 'utf8') + '\n' : '') + (ui ? fs.readFileSync(uiFixture, 'utf8') + '\n' : '') + (frames ? fs.readFileSync(frameFixture, 'utf8') + '\n' : '') + fs.readFileSync(fixture, 'utf8') + '\njsb.fileUtils.setWritablePath(' +
-        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\n' + install + '(cc, ' + (componentAPI || nativeDestruction || ['--native-director', '--native-driver', '--native-frame-sample', '--node-events', '--node-transforms', '--native-systems', '--native-scheduler', '--component-timers'].includes(scenario[0])) + ', ' + activation + ', ' + frames + ');\n' + hook));
+        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\n' + install + '(cc, ' + (componentAPI || nativeDestruction || ['--native-director', '--native-driver', '--native-frame-sample', '--node-events', '--node-transforms', '--native-systems', '--native-scheduler', '--component-timers'].includes(scenario[0])) + ', ' + (nativeSample ? coverage : activation) + ', ' + frames + ');\n' + hook));
     const logfile = path.join(run, 'player.log');
     const fd = fs.openSync(logfile, 'w');
     console.log('Raw trace:', logfile);
@@ -172,6 +173,8 @@ async function main() {
     }
     assert.equal(code, 0, 'player did not exit normally, see ' + logfile);
     const log = fs.readFileSync(logfile, 'utf8');
+    if (coverage) assert.doesNotMatch(log, /FRAME_COVERAGE_ERROR/);
+    else assert.doesNotMatch(log, /FRAME_COVERAGE /, 'execution observer unexpectedly enabled');
     if (nodeEvents || nodeTransforms || systems || scheduler || componentTimers) {
         assert.doesNotMatch(log, /NATIVE_COMPONENT_TIMERS_FAILED|NATIVE_SCHEDULER_FAILED|NATIVE_SYSTEMS_FAILED|NATIVE_NODE_EVENTS_FAILED|NATIVE_NODE_TRANSFORMS_FAILED|\[ERROR\]/);
         const marker = componentTimers ? 'NATIVE_COMPONENT_TIMERS' : scheduler ? 'NATIVE_SCHEDULER' : systems ? 'NATIVE_SYSTEMS' : nodeTransforms ? 'NATIVE_NODE_TRANSFORMS' : 'NATIVE_NODE_EVENTS';
@@ -186,6 +189,7 @@ async function main() {
     if (nativeSample) {
         assert.doesNotMatch(log, /\[ERROR\]/);
         const result = summarizeNativeSample(log);
+        if (coverage) require('./frame-execution-coverage.cjs')(log, result, data, fs.readFileSync(entry, 'utf8'));
         assert.equal(result.native, scenario[0] === '--native-frame-sample');
         fs.writeFileSync(output, JSON.stringify({ ...result, player: hash(player), fixture: hash(fixture),
             engineJS: hash(path.join(data, 'src/cocos-js/cc.js')) }, null, 2) + '\n');
@@ -259,6 +263,12 @@ async function main() {
         }
         const errors = [...log.matchAll(/\[ERROR\]: JS: ([^\r\n]+)/g)].map(match => match[1]);
         assert.deepEqual(errors, result.restarted ? Array(2).fill('Error: intentional P5 destroy exception') : []);
+        if (coverage) {
+            const sessions = [...log.matchAll(/^FRAME_COVERAGE \{"kind":"gap","frame":0,/gm)].length;
+            assert.equal(sessions, result.restarted ? 2 : 1, 'coverage session not rebuilt after VM restart');
+            assert.equal([...log.matchAll(/^FRAME_TRACE begin 1\r?$/gm)].length, sessions);
+            result.executionObserverSessions = sessions;
+        }
         fs.writeFileSync(output, JSON.stringify({ ...result, fixture: hash(fixture), player: hash(player),
             engineJS: hash(path.join(data, 'src/cocos-js/cc.js')) }, null, 2) + '\n');
         console.log('Verified destruction', output);

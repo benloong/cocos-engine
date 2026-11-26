@@ -122,6 +122,24 @@ static bool isNativeSchedulerSystem(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(isNativeSchedulerSystem)
+// Deliberately use a raw V8 property read: API-entry callbacks miss getter/trap
+// execution here. Precise coverage must still observe their function bodies.
+static unsigned propertyEntries;
+static void onPropertyEnter(v8::Isolate *) { ++propertyEntries; }
+static bool probeNativeProperty(se::State &s) {
+    if (s.args().size() != 1 || !s.args()[0].isObject()) return false;
+    auto *isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
+    propertyEntries = 0;
+    isolate->AddBeforeCallEnteredCallback(onPropertyEnter);
+    v8::Local<v8::Value> value;
+    const bool found = s.args()[0].toObject()->_getJSObject()->Get(context,
+        v8::String::NewFromUtf8Literal(isolate, "probe")).ToLocal(&value);
+    isolate->RemoveBeforeCallEnteredCallback(onPropertyEnter);
+    s.rval().setUint32(propertyEntries);
+    return found;
+}
+SE_BIND_FUNC(probeNativeProperty)
 static bool registerProbe(se::Object *global) {
     return global->defineFunction("beginComponentPerf", _SE(beginWindow))
         && global->defineFunction("endComponentPerf", _SE(endWindow))
@@ -129,7 +147,8 @@ static bool registerProbe(se::Object *global) {
         && global->defineFunction("mutateNativeNodeTransform", _SE(mutateNativeNodeTransform))
         && global->defineFunction("dispatchNativeNodeSignals", _SE(dispatchNativeNodeSignals))
         && global->defineFunction("runNativeSystems", _SE(runNativeSystems))
-        && global->defineFunction("isNativeSchedulerSystem", _SE(isNativeSchedulerSystem));
+        && global->defineFunction("isNativeSchedulerSystem", _SE(isNativeSchedulerSystem))
+        && global->defineFunction("probeNativeProperty", _SE(probeNativeProperty));
 }
 } // namespace component_perf
 static void installComponentPerfProbe() {

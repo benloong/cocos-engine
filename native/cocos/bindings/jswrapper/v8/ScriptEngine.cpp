@@ -43,6 +43,7 @@
         #include "FrameTrace.h"
         #include <cstdio>
         #include <cstdlib>
+        #include "FrameCoverage.h"
 
 namespace se::frameTrace {
 namespace {
@@ -51,8 +52,10 @@ unsigned frame = 0;
 unsigned entries = 0;
 unsigned reactions = 0;
 bool inFrame = false;
+FrameCoverage *coverage = nullptr;
 
 void endInterval(const char *kind) {
+    if (coverage) coverage->sample(kind, frame);
     std::printf("FRAME_TRACE %s %u %u %u\n", kind, frame, entries, reactions);
     entries = reactions = 0;
 }
@@ -70,6 +73,14 @@ void install(v8::Isolate *isolate) {
     observed = isolate;
     frame = entries = reactions = 0;
     inFrame = false;
+    const auto *coverageOption = std::getenv("CC_NATIVE_FRAME_COVERAGE");
+    if (coverageOption && std::strcmp(coverageOption, "1") == 0) {
+        #if SE_ENABLE_INSPECTOR
+        std::printf("FRAME_COVERAGE_ERROR use a diagnostic Release player with debugger disabled\n");
+        #else
+        coverage = new FrameCoverage(isolate);
+        #endif
+    }
     begin.bind([] {
         endInterval("gap");
         ++frame;
@@ -90,6 +101,8 @@ void install(v8::Isolate *isolate) {
         end.disable();
         isolate->RemoveBeforeCallEnteredCallback(beforeCall);
         isolate->SetPromiseHook(nullptr);
+        delete coverage;
+        coverage = nullptr;
         observed = nullptr;
     });
 }
