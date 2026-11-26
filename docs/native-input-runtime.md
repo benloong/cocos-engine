@@ -105,3 +105,35 @@ node native/tests/2d-poc/verify-node-mouse.cjs native/tests/2d-poc/build/native-
 ```
 
 **本批只签收默认鼠标处理。** Touch 载荷、进行中的 Touch、认领数组、默认触摸处理和取消仍由旧适配实现；资格标志、PAL 转换、平台 EventDispatcher 与 TS 输入前端也没有整体移除。接下来先建立原生 Touch 状态及 JSB 视图，再接管默认触摸处理/取消，随后对接真实平台载荷和内置控件。真实窗口、已访问组件薄壳清理、Scene/RenderScene 释放、ScriptComponent 所有权环及其余模块/平台继续执行主计划门禁。完整输入、W3 和整帧目标尚未完成，Native Director 默认保持关闭。
+
+## 第四批：Touch 数据模型与原触点持有
+
+这一批先交付触摸状态的基础对象，不将完整输入目标缩减为数据类。C++ `input::Touch` 和 `TouchPoint` 保存 ID、当前点、前次点、起始点、起始点捕获状态及修改时间。ID 和坐标使用 double，避免转为 float 后丢失脚本原有精度。核心不访问 VM、Director 或序列化；时间由调用方传入，JSB 绑定的变更方法使用 Director 已接管的帧开始时钟。
+
+`setTouchInfo` 将原当前点作为前次点保留，再创建新的当前点；起始点独立复制并仅捕获一次。保留的点引用不会随下一次更新失效。`setPoint` 修改当前点，`setPrevPoint` 替换前次点，均按原位置记录时间。数值参数的 NaN/负零归零、对象参数的赋值顺序及 Vec2 构造/输出转换沿用现有行为；克隆拥有独立的点。核心、事件及包装对象通过原始指针和配对 addRef/release 管理，没有新增智能指针。
+
+### JSB 与派发接入
+
+Native 构建只将 input types 的出口映射到 `index.jsb.ts`，由它导出 `touch.jsb.ts`。这样可以复用原 Touch 原型中的坐标及 View 查询方法，又不会把薄壳对原类的导入重新映射到自身。Web 原始文件与出口不变；未安装此能力的播放器及开关关闭配置直接导出原 TS Touch。
+
+启用能力后，公开 Touch 薄壳继承原生绑定对象并链接原查询原型。普通脚本构造仍按原顺序调用可覆盖的 `setTouchInfo`，支持用户的 Touch 派生类；ID 与变更方法直接绑定 C++，查询工具从原生点视图读取数据。C++ 创建的 Touch 可以直接建立同一公开原型的包装对象，不执行 TS 构造。点视图通过独立引用计数存活，不因外部保留点而保活整个 Touch。原生类包装对象的初始 se::Object 引用交由 GC 释放，临时转换只在交付期间加根；VM 清理释放原型及方法元数据，没有新增实例全局强根。
+
+`PointerEvent` 增加对派发开始时原 Touch 的强引用。JSB 在原有 prepareTouch 位置捕获它，而不是在每次认领时重新取得 `event.touch`。ID 本身不冻结：普通原生 getID 在原认领位置直接读取 C++，所以回调调用 `setTouchInfo` 仍会改变本次认领 ID。用户覆盖 getID 或 getter 时继续调用实际脚本方法并保留原错误对象。回调将 `event.touch` 替换为其他触点时，认领仍使用已捕获的原触点，保持旧派发器语义。
+
+公开的类型化 Touch API、普通绑定实例及 JS 派生类属于本批范围。原生方法对借用到其他对象或未适配的 Proxy 接收者做品牌检查并抛 TypeError；本批不签收 Proxy 透明性，也不保证私有字段替换或枚举形状兼容。公开查询与 UI 坐标工具仍可能执行薄壳 TS，节点触摸处理器也仍使用旧适配，不能由数据存储已迁移推导整条触摸链已原生化。
+
+### 验收与下一步
+
+无 VM 用例验证大数/小数精度、历史点身份、独立起始点、时间、克隆、数值归一化、外部点引用及事件保有原 Touch 的释放关系。Windows/V8 Release 对照提交 `226fa30b36`、完整 OFF、组件 ON / Director OFF 的同一 JS 包，覆盖公开查询、输出参数、UI 坐标、克隆独立性、坐标 getter 重入和部分写入、异常身份、派生类初始化、getID 覆盖/getter 异常及回调替换 `event.touch`。Native 配置重启 VM 复测，并验证 C++ 创建的 Touch 属于公开 Touch 类型、Touch 包装对象可实际回收且外部点视图继续有效。
+
+测试宿主单独围住 C++ Touch 变更、克隆及原触点持有/释放区间，两次 VM 都是 **0 次 V8 API 进入、实际 coverage 为空**。这是具名数据操作区间，不是完整触摸派发或 OS 输入测试，也没有触摸性能计时结论。
+
+鼠标五个具名零执行区间、13 个 Widget 原生操作、60+10 个空场景稳态/帧间零执行、三配置 Camera/Canvas/遮罩/字体绘制、输入帧队列、指针登记/GC、节点事件/变换、自动帧、旧 JS 包兼容、1,152 组布局数值、原生 2D 冒烟、类型检查、11 套/54 项 Jest、HTML5 和普通 Release ON → OFF → ON 回退见[验收记录](acceptance/native-2d-20261127/native-touch-state.json)。完整旧 OFF 的 Node/UITransform GC 差异保持记录为 false。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-touch-state.cjs <diagnostic-player.exe> <exported-data> <touch.json> ON
+node native/tests/2d-poc/verify-touch-state.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261127/native-touch-state.json
+```
+
+下一批继续把 Node 的进行中触点、认领数组和资格状态迁入原生，并实现默认触摸命中、移动、结束/取消及销毁取消。此后建立原生 EventTouch 载荷、接管平台转换/路由及内置控件。当前认领数组、默认触摸处理、取消、PAL 转换和平台前端仍是过渡路径；其余模块、窗口与资源生命周期门禁继续执行主计划。完整指针状态、完整输入、W3、整帧及 Native Director 默认开启门禁均未通过。

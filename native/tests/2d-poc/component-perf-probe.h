@@ -14,6 +14,7 @@
 #include "bindings/manual/jsb_frame_maintenance.h"
 #include "bindings/manual/jsb_input_frame.h"
 #include "bindings/manual/jsb_node_shell.h"
+#include "bindings/manual/jsb_touch.h"
 #include "core/input/NodePointerProcessor.h"
 #include "scene/Camera.h"
 #include "2d/renderer/RenderEntity.h"
@@ -282,6 +283,35 @@ static bool runNativeNodeMouse(se::State& s) {
     return true;
 }
 SE_BIND_FUNC(runNativeNodeMouse)
+static bool makeNativeTouch(se::State& s) {
+    auto* touch = new cc::input::Touch(43.25, -44.5, 53); touch->addRef();
+    const bool ok = native_touch_to_se(touch, s.rval()); touch->release(); return ok;
+}
+SE_BIND_FUNC(makeNativeTouch)
+static bool runNativeTouchCore(se::State& s) {
+    if (s.args().size() != 1 || !s.args()[0].isObject()) return false;
+    auto* touch = get_native_touch(s.args()[0].toObject()); if (!touch) return false;
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("touch-core-before");
+    #endif
+    auto* isolate = v8::Isolate::GetCurrent(); mouseProbeEntries = 0; isolate->AddBeforeCallEnteredCallback(countMouseProbe);
+    bool valid = false;
+    {
+        cc::PointerEvent event; event.setOriginalTouch(touch);
+        touch->setTouchInfo(97.5, 25.25, -26.5);
+        touch->setPoint(31.125, -32.25, cc::Director::getInstance()->getFrameStartTime());
+        touch->setPreviousPoint(21.25, -22.75, cc::Director::getInstance()->getFrameStartTime());
+        auto* clone = touch->clone(cc::Director::getInstance()->getFrameStartTime()); clone->addRef();
+        valid = event.getOriginalTouch()->getID() == 97.5 && clone->getID() == 97.5 && clone->point()->x == 31.125;
+        clone->release();
+    }
+    isolate->RemoveBeforeCallEnteredCallback(countMouseProbe);
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("touch-core-after");
+    #endif
+    s.rval().setString(std::to_string(valid) + "," + std::to_string(mouseProbeEntries)); return true;
+}
+SE_BIND_FUNC(runNativeTouchCore)
 static bool runNativeBatcher(se::State &s) {
     if (s.args().empty() || !s.args()[0].isNumber()) return false;
     auto* root = cc::Root::getInstance();
@@ -329,6 +359,8 @@ static bool registerProbe(se::Object *global) {
         && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance))
         && global->defineFunction("runNativeInputFrame", _SE(runNativeInputFrame))
         && global->defineFunction("runNativeNodeMouse", _SE(runNativeNodeMouse))
+        && global->defineFunction("makeNativeTouch", _SE(makeNativeTouch))
+        && global->defineFunction("runNativeTouchCore", _SE(runNativeTouchCore))
         && global->defineFunction("runNativeBatcher", _SE(runNativeBatcher))
 #if defined(CC_NATIVE_WIDGET_PROBE)
         && global->defineFunction("runNativeWidgetOperations", _SE(runNativeWidgetOperations))

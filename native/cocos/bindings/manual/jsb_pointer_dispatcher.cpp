@@ -6,6 +6,7 @@
 #include "bindings/auto/jsb_2d_auto.h"
 #include "bindings/manual/jsb_conversions.h"
 #include "bindings/manual/jsb_node_events.h"
+#include "bindings/manual/jsb_touch.h"
 #include "bindings/jswrapper/v8/Utils.h"
 #include "core/Director.h"
 #include "core/scene-graph/Node.h"
@@ -357,10 +358,15 @@ bool command(se::State& state) {
             if (!read(event)) return false;
             event.prepareTouch = [](Registry::Event& event) {
                 auto& script = *static_cast<ScriptEvent*>(event.data);
-                return script.value.toObject()->getProperty("touch", &script.touch);
+                if (!script.value.toObject()->getProperty("touch", &script.touch)) return false;
+                event.setOriginalTouch(script.touch.isObject() ? get_native_touch(script.touch.toObject()) : nullptr);
+                return true;
             };
             event.readTouchId = [](Registry::Event& event) {
                 auto& script = *static_cast<ScriptEvent*>(event.data); se::Value result;
+                if (script.touch.isObject() && has_native_touch_id(script.touch.toObject())) {
+                    event.touchId = event.getOriginalTouch()->getID(); return true;
+                }
                 if (!script.touch.isObject() || !call(4, script.touch.toObject()->_getJSObject(), {}, result) || !result.isNumber()) return false;
                 event.touchId = result.toDouble(); return true;
             };
@@ -423,6 +429,7 @@ bool clean_native_mouse_processor(cc::Node* node, se::Object* processor) {
     return write(receiver, "shouldHandleEventMouse", v8::False(isolate)) && write(receiver, "shouldHandleEventTouch", v8::False(isolate));
 }
 bool register_pointer_dispatcher(se::Object* directorClass) {
+    if (!register_native_touch(directorClass)) return false;
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         registry().clear(); callbacks.setUndefined(); nodeMethods.setUndefined(); transformMethods.setUndefined();
         for (int i = 0; i < 2; ++i) {

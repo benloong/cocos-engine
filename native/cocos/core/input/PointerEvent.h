@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #pragma once
 #include "core/scene-graph/NodeEventProcessor.h"
+#include "core/input/Touch.h"
 
 namespace cc {
 struct PointerEvent : NodeEvent {
@@ -24,8 +25,16 @@ struct PointerEvent : NodeEvent {
     void* scriptCache{nullptr}; // Optional binding-owned view, scoped to this event.
     void (*releaseScriptCache)(PointerEvent&){nullptr};
     PointerEvent() { pointer = this; }
-    ~PointerEvent() { if (releaseScriptCache) releaseScriptCache(*this); }
+    ~PointerEvent() { if (releaseScriptCache) releaseScriptCache(*this); if (_originalTouch) _originalTouch->release(); }
+    input::Touch* getOriginalTouch() const { return _originalTouch; }
+    void setOriginalTouch(input::Touch* value) {
+        if (value) value->addRef();
+        if (_originalTouch) _originalTouch->release();
+        _originalTouch = value;
+    }
     PointerEvent(const PointerEvent&) = delete;
     PointerEvent& operator=(const PointerEvent&) = delete;
+private:
+    input::Touch* _originalTouch{nullptr}; // Captured once; ID remains live across callbacks.
 };
 } // namespace cc
