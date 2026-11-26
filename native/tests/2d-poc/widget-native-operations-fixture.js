@@ -150,6 +150,86 @@ function installWidgetNativeOperations(cc) {
             'native Node/Scene shell graph disposal');
         return { created: 7, destroyed: 7, scenePeerCollected: true, events };
     }
+    function cleanupBehavior() {
+        const trace = [];
+        let reads = 0, writes = 0;
+        class CleanupNode extends cc.Node {
+            constructor() {
+                super('cleanup fields'); this.text = 'value'; this.payload = {}; this.action = () => {};
+                this.number = 7; this.flag = true; this[0] = {};
+                Object.defineProperty(this, '_id', { configurable: true, enumerable: true, writable: true, value: 'retained-id' });
+                Object.defineProperty(this, 'watch', { configurable: true, enumerable: true,
+                    get() { ++reads; trace.push('read'); return {}; },
+                    set(value) { check(value === null, 'cleanup accessor value'); ++writes; trace.push('write'); } });
+            }
+            destruct() { trace.push('destruct'); this.addedDuringDestruct = {}; super.destruct(); }
+            _destruct() { trace.push('fields'); super._destruct(); }
+        }
+        const first = new CleanupNode(), processor = first.eventProcessor, position = first.position;
+        first.setPosition(1, 2, 3);
+        first.on(cc.Node.EventType.NODE_DESTROYED, () => trace.push('node'));
+        const destroyProcessor = processor.destroy;
+        processor.destroy = function () { trace.push('processor'); destroyProcessor.call(this); };
+        first._destroyImmediate();
+        check(first.text === '' && first.payload === null && first.action === null && first[0] === null
+            && first.addedDuringDestruct === null && first.number === 7 && first.flag && first._id === 'retained-id', 'cleanup field categories');
+        check(first.position === position && [position.x, position.y, position.z].join() === '1,2,3', 'cleanup retains existing transform view');
+        const second = new CleanupNode(); second.text = 42; second._destroyImmediate();
+        check(second.text === '' && reads === 1 && writes === 2, 'cleanup constructor cache semantics');
+        check(trace.join() === 'node,processor,destruct,fields,read,write,destruct,fields,write', 'cleanup hook order ' + trace);
+        const sentinel = {}, errors = [], previous = globalThis.cc._throw;
+        class FailedCleanup extends cc.Node {
+            constructor() { super('cleanup exception'); Object.defineProperty(this, 'throwing', {
+                configurable: true, enumerable: true, get() { throw sentinel; } }); }
+        }
+        const failed = new FailedCleanup();
+        globalThis.cc._throw = error => errors.push(error);
+        try { failed._destroyImmediate(); } finally { globalThis.cc._throw = previous; }
+        check(errors.length === 1 && errors[0] === sentinel && !cc.isValid(failed), 'cleanup getter exception identity');
+        const parent = new cc.Node('touch cancellation parent'), child = new cc.Node('touch cancellation child');
+        director.getScene().addChild(parent); parent.addChild(child);
+        parent.addComponent(cc.UITransform); child.addComponent(cc.UITransform);
+        child._getUITransformComp = () => ({ cameraPriority: 0, hitTest: () => true });
+        const touchTrace = [], touch = new cc.Touch(5, 7, 91);
+        parent.on(cc.Node.EventType.TOUCH_CANCEL, event => {
+            check(event instanceof cc.EventTouch && event.touch === touch && event.target === child && event.currentTarget === parent,
+                'touch cancellation object and propagation'); touchTrace.push('cancel');
+        });
+        child.on(cc.Node.EventType.TOUCH_START, () => touchTrace.push('start'));
+        child.on(cc.Node.EventType.TOUCH_CANCEL, () => check(false, 'destroyed own touch listener survived clear'));
+        child.on(cc.Node.EventType.NODE_DESTROYED, () => touchTrace.push('node'));
+        class TouchCleanup extends cc.Component { onDestroy() { touchTrace.push('script'); } }
+        cc._decorator.ccclass('TouchCleanupProbe')(TouchCleanup); child.addComponent(TouchCleanup);
+        const event = new cc.EventTouch([touch], true, cc.Node.EventType.TOUCH_START); event.touch = touch;
+        cc.input._dispatchEventTouch(event);
+        child._destroyImmediate();
+        check(touchTrace.join() === 'start,node,cancel,script', 'touch cancellation/lifecycle order ' + touchTrace);
+        parent._destroyImmediate();
+        const hover = new cc.Node('hover cleanup'); director.getScene().addChild(hover);
+        hover.addComponent(cc.UITransform); hover._getUITransformComp = () => ({ hitTest: () => true });
+        const hoverTrace = [], owner = {};
+        hover.on(cc.Node.EventType.MOUSE_ENTER, () => hoverTrace.push('enter'), owner);
+        hover.on(cc.Node.EventType.MOUSE_MOVE, () => hoverTrace.push('move'), owner);
+        hover.eventProcessor._handleEventMouse(new cc.EventMouse(cc.Node.EventType.MOUSE_MOVE));
+        hover.targetOff(owner); hover._destroyImmediate();
+        check(hoverTrace.join() === 'enter,move' && (typeof jsb.Node._hoveredNode !== 'function' || jsb.Node._hoveredNode() == null), 'hover reference cleanup');
+        let explicit = 0;
+        class ExplicitCleanup extends cc.Node {}
+        ExplicitCleanup.__destruct__ = receiver => { ++explicit; receiver.marker = null; };
+        const explicitNode = new ExplicitCleanup('explicit class cleanup'); explicitNode.marker = {};
+        explicitNode._destroyImmediate();
+        check(explicit === 1 && explicitNode.marker === null, 'explicit constructor cleanup override');
+        return { trace, reads, writes, getterFailure: true, touchTrace, hoverTrace, explicit };
+    }
+    function siblingBehavior() {
+        const root = new cc.Node('sibling hook'), first = new cc.Node('first'), second = new cc.Node('second');
+        root.addChild(first); root.addChild(second); const array = root.children; let calls = 0;
+        first.eventProcessor.onUpdatingSiblingIndex = () => { ++calls; };
+        first.setSiblingIndex(1);
+        check(root.children === array && array[0] === second && array[1] === first, 'sibling view identity');
+        if (typeof first._destructShell === 'function') check(calls === 1, 'native sibling API dropped user order hook');
+        root._destroyImmediate(); return calls;
+    }
     const load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load;
@@ -178,7 +258,15 @@ function installWidgetNativeOperations(cc) {
             const activation = activationSignals();
             const input = inputState();
             const shells = await shellGraph();
-            console.log('WIDGET_NATIVE_OPERATIONS ' + JSON.stringify({ restarted, samples, activation, input, shells }));
+            const cleanup = cleanupBehavior();
+            const sibling = siblingBehavior();
+            if (typeof probeNativeObjectOps === 'function') {
+                const object = nativeNodeShellProbe(true);
+                console.log('NATIVE_OBJECT_OPS ' + JSON.stringify({ plain: probeNativeObjectOps({ x: {} }, 'x'),
+                    nativeData: probeNativeObjectOps(object, '_prefab'), nativeLazy: probeNativeObjectOps(object, '_eventProcessor') }));
+                object._destroyImmediate();
+            }
+            console.log('WIDGET_NATIVE_OPERATIONS ' + JSON.stringify({ restarted, samples, activation, input, shells, cleanup, sibling }));
             director.resume();
             if (!restarted) {
                 check(jsb.fileUtils.writeStringToFile('1', mark), 'restart marker');

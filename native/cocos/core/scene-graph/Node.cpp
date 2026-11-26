@@ -532,12 +532,9 @@ void Node::clearOwnedComponents() {
     }
     // Physical destruction may run during GC or VM shutdown.
     for (auto *component : components) {
-        if (deferred::runtime()) {
-            component->releaseResources();
-            component->_objFlags |= Flags::DESTROYED;
-        } else {
-            component->destroyImmediate();
-        }
+        component->cancelTimers();
+        component->releaseResources();
+        component->_objFlags |= Flags::DESTROYED;
     }
     for (auto *component : components) component->release();
 }
@@ -545,7 +542,6 @@ void Node::clearOwnedComponents() {
 bool Node::onPreDestroyBase() {
     Flags destroyingFlag = Flags::DESTROYING;
     _objFlags |= destroyingFlag;
-    if (!deferred::runtime()) clearOwnedComponents();
     bool destroyByParent = (!!_parent) && (!!(_parent->_objFlags & destroyingFlag));
 #if CC_EDITOR
     if (!destroyByParent) {
@@ -658,17 +654,31 @@ void Node::setSiblingIndex(index_t index) {
     index = index >= 0 ? index : 0;
     index_t oldIdx = getIdxOfChild(siblings, this);
     if (index != oldIdx) {
-        NodeEventProcessor::markInputOrderDirty();
-        if (oldIdx != CC_INVALID_INDEX) {
-            siblings.erase(siblings.begin() + oldIdx);
+        // Erasing the parent-owned entry must not delete this node before
+        // insertion. Public order callbacks can also detach the parent.
+        Node* lifetimes[]{this, _parent};
+        bool retained[2]{};
+        for (unsigned i = 0; i < 2; ++i) {
+            retained[i] = lifetimes[i]->getRefCount() != 0;
+            if (retained[i]) lifetimes[i]->addRef();
         }
-        if (index < siblings.size()) {
-            siblings.insert(siblings.begin() + index, this);
-        } else {
-            siblings.emplace_back(this);
-        }
-        _parent->updateSiblingIndex();
-        emit<SiblingIndexChanged>(index);
+        const auto release = [&] { for (int i = 1; i >= 0; --i) if (retained[i]) lifetimes[i]->release(); };
+        const auto apply = [&] {
+            NodeEventProcessor::markInputOrderDirty();
+            if (oldIdx != CC_INVALID_INDEX) {
+                siblings.erase(siblings.begin() + oldIdx);
+            }
+            if (index < siblings.size()) {
+                siblings.insert(siblings.begin() + index, this);
+            } else {
+                siblings.emplace_back(this);
+            }
+            _parent->updateSiblingIndex();
+            emit<SiblingIndexChanged>(index);
+        };
+        try { apply(); }
+        catch (...) { release(); throw; }
+        release();
     }
 }
 
@@ -1326,27 +1336,39 @@ bool Node::onPreDestroy() {
     if (deferred::isCommitting(this)) return false;
     deferred::CommitScope committing(this);
     bool result = onPreDestroyBase();
-    if (const auto *runtime = deferred::runtime()) {
-        if (runtime->nodeEvent) runtime->nodeEvent(this);
-        ccstd::vector<Node *> children;
-        for (const auto &child : _children) {
-            children.push_back(child.get());
-            child->addRef();
+    const auto* runtime = deferred::runtime();
+    // Bit 0 is the JSB base-listener registration. Without a native destroy
+    // runtime its peer still runs the legacy TS cascade after this base call.
+    if (!runtime && (_scriptListenerMask & 1U)) return result;
+    if (!runtime || !runtime->nativeNodeEvents || runtime->nativeNodeEvents()) {
+        if (auto* processor = getRuntimeEventProcessor(false)) {
+            RuntimeEventTarget::Event event; event.arguments[0] = static_cast<CCObject*>(this);
+            processor->emit("node-destroyed", event);
         }
-        for (auto *child : children) {
-            if (child->getParent() == this && isObjectValid(child) && !deferred::isCommitting(child)) {
-                child->destroyImmediate();
-            }
-            child->release();
-        }
-        const auto components = _components;
-        for (auto *component : components) component->addRef();
-        for (auto *component : components) {
-            if (component->getNode() == this) component->destroyImmediate();
-            component->release();
-        }
-        if (runtime->releaseNode) runtime->releaseNode(this);
     }
+    if (runtime && runtime->nodeEvent) runtime->nodeEvent(this);
+    if (!runtime) {
+        if (auto* processor = getRuntimeEventProcessor(false)) processor->clear();
+    }
+    ccstd::vector<Node *> children;
+    for (const auto &child : _children) {
+        children.push_back(child.get());
+        child->addRef();
+    }
+    for (auto *child : children) {
+        if (child->getParent() == this && isObjectValid(child) && !deferred::isCommitting(child)) {
+            child->destroyImmediate();
+        }
+        child->release();
+    }
+    const auto components = _components;
+    for (auto *component : components) component->addRef();
+    for (auto *component : components) {
+        if (component->getNode() == this) component->destroyImmediate();
+        component->release();
+    }
+    if (runtime && runtime->releaseNode) runtime->releaseNode(this);
+    else destruct();
     return result;
 }
 
@@ -1399,7 +1421,10 @@ bool Node::sortChildren(const std::function<bool(Node *, Node *)> &compare) {
 
 void Node::destruct() {
     CCObject::destruct();
+    if (_runtimeEventProcessor) _runtimeEventProcessor->preserveDispatchAncestry();
+    for (const auto& child : _children) if (child->_parent == this) child->_parent = nullptr;
     _children.clear();
+    _parent = nullptr;
     _scene = nullptr;
     _userData = nullptr;
 }

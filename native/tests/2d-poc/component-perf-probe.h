@@ -148,6 +148,29 @@ static bool probeNativeProperty(se::State &s) {
     return found;
 }
 SE_BIND_FUNC(probeNativeProperty)
+static bool probeNativeObjectOps(se::State& state) {
+    if (state.args().size() != 2 || !state.args()[0].isObject() || !state.args()[1].isString()) return false;
+    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
+    const auto object = state.args()[0].toObject()->_getJSObject();
+    const auto name = v8::String::NewFromUtf8(isolate, state.args()[1].toString().c_str()).ToLocalChecked();
+    std::string counts;
+    for (unsigned operation = 0; operation < 6; ++operation) {
+        propertyEntries = 0; isolate->AddBeforeCallEnteredCallback(onPropertyEnter);
+        v8::Local<v8::Value> value; v8::Local<v8::Array> names;
+        switch (operation) {
+            case 0: object->GetOwnPropertyNames(context).ToLocal(&names); break;
+            case 1: object->GetOwnPropertyDescriptor(context, name).ToLocal(&value); break;
+            case 2: object->Get(context, name).ToLocal(&value); break;
+            case 3: object->Set(context, name, v8::Null(isolate)).FromMaybe(false); break;
+            case 4: object->DefineOwnProperty(context, name, v8::Null(isolate)).FromMaybe(false); break;
+            case 5: object->CreateDataProperty(context, name, v8::Null(isolate)).FromMaybe(false); break;
+        }
+        isolate->RemoveBeforeCallEnteredCallback(onPropertyEnter);
+        if (operation) counts += ','; counts += std::to_string(propertyEntries);
+    }
+    state.rval().setString(counts); return true;
+}
+SE_BIND_FUNC(probeNativeObjectOps)
 static bool readNativeChildOrder(se::State &s) {
     cc::Node *parent = nullptr;
     if (s.args().size() != 1 || !sevalue_to_native(s.args()[0], &parent, nullptr) || !parent) return false;
@@ -247,6 +270,7 @@ static bool registerProbe(se::Object *global) {
         && global->defineFunction("runNativeSystems", _SE(runNativeSystems))
         && global->defineFunction("isNativeSchedulerSystem", _SE(isNativeSchedulerSystem))
         && global->defineFunction("probeNativeProperty", _SE(probeNativeProperty))
+        && global->defineFunction("probeNativeObjectOps", _SE(probeNativeObjectOps))
         && global->defineFunction("readNativeChildOrder", _SE(readNativeChildOrder))
         && global->defineFunction("setNativeUIOrder", _SE(setNativeUIOrder))
         && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState))

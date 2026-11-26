@@ -422,7 +422,11 @@ static bool js_scene_Node_registerListeners(cc::Node *cobj) // NOLINT(readabilit
 
     cobj->on<cc::Node::SiblingIndexChanged>(+[](cc::Node *emitter, index_t newIndex) {
 #if defined(CC_NATIVE_DIRECTOR)
-        if (cc::bindings::hasNativeNodeShell()) { cc::bindings::synchronizeNativeChildren(emitter->getParent()); return; }
+        if (cc::bindings::hasNativeNodeShell()) {
+            cc::bindings::synchronizeNativeChildren(emitter->getParent());
+            cc::bindings::notifyNativeInputOrder(emitter);
+            return;
+        }
 #endif
         DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
 
@@ -1589,13 +1593,18 @@ void finishComponent(cc::Component *component, cc::deferred::Cleanup stage, cc::
 const cc::deferred::Callbacks destruction{
     finishComponent,
     [](cc::Node *node) {
-        if (auto *wrapper = findLiveNodeWrapper(node)) notifyDestruction(se::Value(wrapper), "node");
+        if (cc::bindings::hasNativeNodeCleanup()) cc::bindings::destroyNativeNodeInput(node);
+        else if (auto *wrapper = findLiveNodeWrapper(node)) notifyDestruction(se::Value(wrapper), "node");
     },
     [](cc::Node *node) {
-        if (auto *wrapper = findLiveNodeWrapper(node)) notifyDestruction(se::Value(wrapper), "releaseNode");
-        cc::bindings::releaseNativeNodeShell(node);
+        if (cc::bindings::hasNativeNodeCleanup()) cc::bindings::destructNativeNodeShell(node);
+        else {
+            if (auto *wrapper = findLiveNodeWrapper(node)) notifyDestruction(se::Value(wrapper), "releaseNode");
+            cc::bindings::releaseNativeNodeShell(node);
+        }
         pendingNodes.erase(node);
     },
+    [] { return cc::bindings::hasNativeNodeCleanup(); },
 };
 
 bool installDestruction(se::State &s) {

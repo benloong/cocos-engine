@@ -467,5 +467,20 @@ int main() {
     require(emitting->getRuntimeEventProcessor()->emit("emit-remove"), "native emit retains its owner");
     require(Listener::alive == 0, "native emit target reference leaked");
     singleOwner->release();
+    auto* ancestor = new cc::Node("surviving ancestor"); ancestor->addRef();
+    auto* destroyedParent = new cc::Node("destroyed parent"); ancestor->addChild(destroyedParent);
+    auto* destroyedTarget = new cc::Node("destroyed target"); destroyedTarget->addRef(); destroyedParent->addChild(destroyedTarget);
+    std::string destructionTrace;
+    on(ancestor->getRuntimeEventProcessor()->listeners(true), "destroy-ancestor", 14, [&] {
+        destructionTrace += "capture;"; destroyedParent->destroyImmediate(); return true;
+    });
+    on(ancestor->getRuntimeEventProcessor()->listeners(false), "destroy-ancestor", 15, [&] {
+        destructionTrace += "bubble;"; return true;
+    });
+    cc::NodeEvent destroyedEvent; destroyedEvent.type = "destroy-ancestor"; destroyedEvent.bubbles = true;
+    require(destroyedTarget->getRuntimeEventProcessor()->dispatch(destroyedEvent), "destruction retains the active propagation ancestry");
+    require(destructionTrace == "capture;bubble;" && !destroyedTarget->getParent(), "destroyed ancestors preserve propagation without stale parent links");
+    destroyedTarget->release(); ancestor->release();
+    require(Listener::alive == 0, "active destruction ancestry leaked");
     std::puts("NATIVE_RUNTIME_EVENTS_OK");
 }

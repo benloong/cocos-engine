@@ -132,23 +132,25 @@ void Component::destroyImmediate() {
     release();
 }
 
-bool Component::onPreDestroy() {
+void Component::cancelTimers() {
     if (auto *timers = Director::getInstance()->getScheduler()) {
         // A native callback's destructor may replace the Director scheduler.
         timers->addRef();
         timers->unscheduleAllForTarget(getTimerTargetKey());
         timers->release();
     }
+}
+
+bool Component::onPreDestroy() {
+    cancelTimers();
     const auto *runtime = deferred::runtime();
-    if (runtime) {
-        if (runtime->component) runtime->component(this, deferred::Cleanup::TIMERS, _node);
-        if (auto *activator = NodeActivator::getRuntime()) activator->setEffectiveEnabled(this, false);
-        if (!!(_objFlags & Flags::IS_ON_LOAD_CALLED) && (getLifecycleHooks() & DESTROY)) {
-            try {
-                invokeActivation(DESTROY, false);
-            } catch (...) {
-                CC_LOG_ERROR("Component onDestroy threw during destruction");
-            }
+    if (runtime && runtime->component) runtime->component(this, deferred::Cleanup::TIMERS, _node);
+    if (auto *activator = NodeActivator::getRuntime()) activator->setEffectiveEnabled(this, false);
+    if (!!(_objFlags & Flags::IS_ON_LOAD_CALLED) && (getLifecycleHooks() & DESTROY)) {
+        try {
+            invokeActivation(DESTROY, false);
+        } catch (...) {
+            CC_LOG_ERROR("Component onDestroy threw during destruction");
         }
     }
     releaseResources();

@@ -34,6 +34,8 @@ assert.deepEqual(runs[0].samples, runs[1].samples, 'native operation results cha
 assert.deepEqual(runs[0].activation, runs[1].activation, 'activation callback order changed after VM restart');
 assert.deepEqual(runs[0].input, runs[1].input, 'input state changed after VM restart');
 assert.deepEqual(runs[0].shells, runs[1].shells, 'native shell graph changed after VM restart');
+assert.deepEqual(runs[0].cleanup, runs[1].cleanup, 'native cleanup changed after VM restart');
+assert.equal(runs[0].sibling, runs[1].sibling, 'sibling hook changed after VM restart');
 const records = []; let pending;
 for (const line of log.split(/\r?\n/)) {
     if (!line.startsWith('FRAME_COVERAGE ')) continue;
@@ -49,7 +51,9 @@ const report = { player: hash(player), engineJS: hash(path.join(resources, 'src/
     apiCounter: runs[0].samples.every(sample => Number.isInteger(sample.entries)) ? 'scoped inside native operation' : 'legacy observer window only; not runtime API counts',
     runner: hash(__filename), log: logfile, runs,
     observer: 'V8 precise coverage before/after C++ operations, outside result construction', diagnosticOnly: true,
-    performanceComparable: false, zeroJsGate: records.every(record => record.scripts.length === 0), records };
+    performanceComparable: false, zeroJsGate: records.every(record => record.scripts.length === 0),
+    zeroApiEntryGate: runs.every(run => run.samples.every(sample => sample.entries === 0)),
+    objectOps: [...log.matchAll(/NATIVE_OBJECT_OPS (\{[^\r\n]+\})/g)].map(match => JSON.parse(match[1])), records };
 fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n');
 console.log('WIDGET_NATIVE_OPERATIONS_RECORDED', JSON.stringify({ zeroJsGate: report.zeroJsGate,
     calls: runs[0].samples.map(value => [value.operation, value.entries]) }));

@@ -114,6 +114,7 @@ protected:
     virtual void invokeOnDisable() { onDisable(); }
     virtual void invokeOnDestroy() {}
     virtual void releaseResources() {}
+    void cancelTimers();
     bool onPreDestroy() final;
     Node *_node{nullptr};
     bool _enabled{true};

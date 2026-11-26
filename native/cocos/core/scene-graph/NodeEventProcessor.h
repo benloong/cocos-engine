@@ -41,10 +41,13 @@ public:
     void setEnabled(bool enabled, bool recursive = false);
     static uint64_t getInputOrderRevision();
     static void markInputOrderDirty();
+    void preserveDispatchAncestry();
 
 private:
     Node *_owner;
     bool _enabled{false};
+    struct DispatchFrame;
+    DispatchFrame* _dispatch{nullptr};
     RuntimeEventTarget _capturing;
     RuntimeEventTarget _bubbling;
 };

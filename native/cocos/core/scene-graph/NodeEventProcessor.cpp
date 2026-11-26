@@ -3,6 +3,7 @@
 ****************************************************************************/
 #include "core/scene-graph/NodeEventProcessor.h"
 #include "core/scene-graph/Node.h"
+#include <algorithm>
 
 namespace cc {
 namespace {
@@ -32,6 +33,30 @@ void NodeEventProcessor::setEnabled(bool enabled, bool recursive) {
     }
 }
 
+struct NodeEventProcessor::DispatchFrame {
+    DispatchFrame*& top;
+    DispatchFrame* previous;
+    bool saved{false};
+    std::vector<Node*> ancestry;
+    DispatchNodes retained;
+    explicit DispatchFrame(DispatchFrame*& stack) : top(stack), previous(stack) { top = this; }
+    ~DispatchFrame() { top = previous; }
+    Node* after(Node* node) const {
+        const auto found = std::find(ancestry.begin(), ancestry.end(), node);
+        return found != ancestry.end() && found + 1 != ancestry.end() ? *(found + 1) : nullptr;
+    }
+};
+
+void NodeEventProcessor::preserveDispatchAncestry() {
+    for (auto* frame = _dispatch; frame; frame = frame->previous) {
+        if (frame->saved) continue;
+        frame->saved = true;
+        for (auto* parent = _owner->getParent(); parent; parent = parent->getParent()) {
+            frame->ancestry.push_back(parent); frame->retained.retain(parent);
+        }
+    }
+}
+
 bool NodeEventProcessor::has(const std::string &event, uint64_t callback, uint64_t target) const {
     return _bubbling.has(event, callback, target) || _capturing.has(event, callback, target);
 }
@@ -44,6 +69,7 @@ bool NodeEventProcessor::emit(const std::string &event, const RuntimeEventTarget
 
 bool NodeEventProcessor::dispatch(NodeEvent &event) {
     DispatchNodes retained;
+    DispatchFrame frame(_dispatch);
     std::vector<Node *> capturing;
     std::vector<Node *> bubbling;
     struct DispatchView {
@@ -78,9 +104,14 @@ bool NodeEventProcessor::dispatch(NodeEvent &event) {
     if (!event.propagationStopped && event.bubbles) {
         // Capturing callbacks may have moved the target. The existing runtime
         // computes its bubbling path after target listeners, rather than reusing capture.
-        for (auto *parent = _owner->getParent(); parent; parent = parent->getParent()) {
+        auto* parent = _owner->getParent();
+        if (!parent && frame.saved && !frame.ancestry.empty()) parent = frame.ancestry.front();
+        for (; parent;) {
             auto *processor = parent->getRuntimeEventProcessor(false);
             if (processor && processor->listeners(false).has(event.type)) { retained.retain(parent); bubbling.push_back(parent); }
+            auto* next = parent->getParent();
+            if (!next && !!(parent->_objFlags & (CCObject::Flags::DESTROYING | CCObject::Flags::DESTROYED))) next = frame.after(parent);
+            parent = next;
         }
         event.phase = NodeEvent::Phase::BUBBLING;
         event.path = &bubbling;

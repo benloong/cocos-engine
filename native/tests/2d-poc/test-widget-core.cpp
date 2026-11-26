@@ -11,6 +11,7 @@
 #include "core/Director.h"
 #include "core/component/NodeActivator.h"
 #include "core/component/ComponentScheduler.h"
+#include "core/Scheduler.h"
 #include "core/scene-graph/Scene.h"
 #include "core/scene-graph/NodeScriptTransformState.h"
 #include "core/scene-graph/NodeEventProcessor.h"
@@ -232,6 +233,62 @@ void activationLastOwner() {
     node->getRuntimeEventProcessor()->listeners(false).on("active-changed", listener); listener->release();
     node->setActive(true);
     check(destroyed, "activation detaches and releases the last parent owner safely");
+    destroyed = false;
+    node = new Observed(&destroyed); node->addRef(); a.scene->addChild(node); node->release();
+    a.node(a.scene, "sibling after observed");
+    node->setSiblingIndex(1);
+    check(!destroyed && a.scene->getChildren()[1].get() == node && node->getRefCount() == 1,
+        "native sibling reordering preserves the sole parent owner");
+    node->removeFromParent(); check(destroyed, "sibling reordering releases temporary owners");
+}
+void nativeNodeDestruction() {
+    std::string trace;
+    Arena a;
+    auto* parent = a.node(a.scene, "parent"); parent->addRef();
+    auto* child = a.node(parent, "child"); child->addRef();
+    struct Destroyed final : cc::RuntimeEventTarget::Listener {
+        cc::Node* node; std::string* trace;
+        bool invoke(const cc::RuntimeEventTarget::Event& event) override {
+            check(std::get<cc::CCObject*>(event.arguments[0]) == node, "native destruction signal receiver");
+            *trace += node->getName() + ":event;"; return true;
+        }
+    };
+    struct Native final : cc::Component {
+        std::string* trace;
+        explicit Native(std::string* target) : trace(target) {}
+        uint32_t getTypeId() const override { return 99; }
+        uint8_t getLifecycleHooks() const override { return LOAD | DESTROY; }
+        void invokeOnDestroy() override {
+            check(getNode() && !getNode()->getRuntimeEventProcessor()->has("node-destroyed"), "native listeners clear before component destruction");
+            *trace += getNode()->getName() + ":component;";
+        }
+    };
+    for (auto* node : {parent, child}) {
+        auto* listener = new Destroyed(); listener->addRef(); listener->node = node; listener->trace = &trace;
+        listener->callback = reinterpret_cast<uintptr_t>(listener);
+        node->getRuntimeEventProcessor()->listeners(false).on("node-destroyed", listener); listener->release();
+        node->addComponent<Native>(&trace);
+    }
+    a.activate(); parent->destroyImmediate();
+    check(trace == "parent:event;child:event;child:component;parent:component;", "no-VM native node event and lifecycle order");
+    check(!parent->isValid() && !child->isValid() && parent->getChildren().empty() && !child->getParent(), "native node destruction clears strong children and weak parent");
+    parent->release(); child->release();
+    // Physical reference release is resource cleanup, rather than a lifecycle
+    // callback with a detached/null owner (including during VM collection).
+    auto* physical = new cc::Node("physical cleanup"); physical->addRef();
+    auto* retainedComponent = physical->addComponent<Native>(&trace); retainedComponent->addRef();
+    a.runtime.activateNode(physical, true);
+    auto* clocks = new cc::core::Scheduler(); clocks->addRef(); cc::Director::getInstance()->setScheduler(clocks);
+    auto* target = new cc::core::Scheduler::Target(retainedComponent->getTimerTargetKey()); target->addRef();
+    struct Timer final : cc::core::Scheduler::Callback { bool called{false}; bool invoke(double) override { called = true; return true; } };
+    auto* timer = new Timer(); timer->addRef(); timer->identity = 7;
+    clocks->schedule(target, timer, 0, 0, 0, false);
+    physical->release(); clocks->tick(1);
+    check(!clocks->isScheduled(target->key, timer->identity) && !timer->called, "physical cleanup cancels timers");
+    check(!retainedComponent->isValid() && !retainedComponent->getNode()
+        && trace == "parent:event;child:event;child:component;parent:component;", "physical cleanup skips user lifecycle hooks");
+    retainedComponent->release(); target->release(); timer->release();
+    cc::Director::getInstance()->setScheduler(nullptr); clocks->release();
 }
 void managerHooksAndReentry() {
     Arena a;
@@ -313,7 +370,7 @@ void numericMatrix() {
 } // namespace
 int main() {
     setvbuf(stdout, nullptr, _IONBF, 0);
-    lifecycle(); mutableIteration(); typedEventMutation(); retainedAlignmentState(); nativeActivationSignals(); nativeInputState(); activationLastOwner(); managerHooksAndReentry(); flagsAndConversion(); numericMatrix();
+    lifecycle(); mutableIteration(); typedEventMutation(); retainedAlignmentState(); nativeActivationSignals(); nativeInputState(); activationLastOwner(); nativeNodeDestruction(); managerHooksAndReentry(); flagsAndConversion(); numericMatrix();
     cc::Director::getInstance()->shutdown();
     std::printf("WIDGET_CORE_OK {\"noVM\":true,\"lifecycle\":true,\"mutableIteration\":true,\"typedEventMutation\":true,\"managerHooksAndReentry\":true,\"conversion\":true,\"numericCases\":1152}\n");
 }

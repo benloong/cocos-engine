@@ -47,6 +47,7 @@ import type { Node as JsbNode } from './node';
 import { DispatcherEventType, NodeEventProcessor as SharedNodeEventProcessor } from './node-event-processor';
 import type { EventTouch, Touch } from '../input/types';
 import { invokeScriptEvent } from '../core/event/native-event-bridge.jsb';
+import { installNativeHoverHandlers } from './node-hover.jsb';
 
 const reserveContentsForAllSyncablePrefabTag = Symbol('ReserveContentsForAllSyncablePrefab');
 
@@ -130,6 +131,10 @@ if (typeof jsb.Node._inputEnabled === 'function') {
 
 // SharedNodeEventProcessor dispatches to this private hook on the instance.
 Object.assign(NodeEventProcessor.prototype, { _handleTouchEnd: handleNativeTouchEnd });
+if (typeof jsb.Node.prototype._destroyShellProcessor === 'function') {
+    Object.assign(NodeEventProcessor.prototype, { destroy (): void { (this.node as any)._destroyShellProcessor(); } });
+    installNativeHoverHandlers(NodeEventProcessor.prototype);
+}
 
 const NodeCls: any = Node;
 
@@ -470,9 +475,17 @@ nodeProto.resumeSystemEvents = function resumeSystemEvents(recursive: boolean): 
     this._eventProcessor.setEnabled(true, recursive);
 };
 
-const pendingComponents = new WeakMap<Node, Component[]>();
+function nodeStateMap<T> (slot: number): { get (node: Node): T | undefined; set (node: Node, value: T): void; delete (node: Node): void } {
+    if (typeof jsb.Node.prototype._shellState !== 'function') return new WeakMap<Node, T>();
+    return {
+        get (node) { return (node as any)._shellState(slot); },
+        set (node, value) { (node as any)._shellState(slot, value); },
+        delete (node) { (node as any)._shellState(slot, undefined); },
+    };
+}
+const pendingComponents = nodeStateMap<Component[]>(0);
 type ComponentSnapshot = Component[] & { version: number };
-const componentSnapshots = new WeakMap<Node, ComponentSnapshot>();
+const componentSnapshots = nodeStateMap<ComponentSnapshot>(1);
 const publicComponentViews = new WeakMap<ComponentSnapshot, readonly Component[]>();
 let restoringNodes: Map<Node, Component[]> | undefined;
 let serializingNode: Node | undefined;
@@ -1857,6 +1870,13 @@ nodeProto._setFinalOpacity = function (v: number): void {
     this._sharedFloat32Arr[3] = v;
 }
 
+function initializeNodeMathViews (this: any): void {
+    this._lpos = new Vec3();
+    this._lrot = new Quat();
+    this._lscale = new Vec3(1, 1, 1);
+    if (typeof this._getLocalTransformBuffer === 'function') installNodeTransformViews(this);
+}
+
 function initializeNodeRuntimeViews (this: any): void {
     this._eventProcessor = new NodeEventProcessor(this);
     this._rememberShellProcessor?.(this._eventProcessor);
@@ -1864,12 +1884,8 @@ function initializeNodeRuntimeViews (this: any): void {
     if (jsb.Node._createUIComponent) {
         Object.defineProperty(this._uiProps, 'uiTransformComp', { get: () => this.getComponent('cc.UITransform') });
     }
-    this._lpos = new Vec3();
-    this._lrot = new Quat();
-    this._lscale = new Vec3(1, 1, 1);
+    initializeNodeMathViews.call(this);
     this._euler = new Vec3();
-
-    if (typeof this._getLocalTransformBuffer === 'function') installNodeTransformViews(this);
 
     const sharedArrayBuffer = this._initAndReturnSharedBuffer();
     // Uint32Array with 3 elements: eventMask, layer, dirtyFlags
@@ -1880,6 +1896,7 @@ function initializeNodeRuntimeViews (this: any): void {
     this._sharedUint8Arr = new Uint8Array(sharedArrayBuffer, 16, 4);
     // Float32Array with 4 elements: skewX, skewY, localOpacity, finalOpacity
     this._sharedFloat32Arr = new Float32Array(sharedArrayBuffer, 20, 4);
+    this._rememberShellViews?.();
 }
 
 //
@@ -1919,6 +1936,7 @@ patch_cc_Node({
 });
 
 if (typeof jsb.Node._installNativeShell === 'function') {
+    if (typeof nodeProto._destructShell === 'function') nodeProto._destruct = function (): void { this._destructShell(); };
     Object.defineProperty(nodeProto, '_children', {
         configurable: true, enumerable: true,
         get () { return this._getChildrenView(); },
@@ -1930,9 +1948,21 @@ if (typeof jsb.Node._installNativeShell === 'function') {
         orderMethod: SharedNodeEventProcessor.prototype.onUpdatingSiblingIndex,
         orderCallback: (processor) => invokeScriptEvent(() => processor.onUpdatingSiblingIndex()),
         failureCallback: (error) => invokeScriptEvent(() => { throw error; }),
+        nativeDestructMethod: nodeProto.destruct,
+        fieldDestructMethod: nodeProto._destruct,
+        processorDestructMethod: NodeEventProcessor.prototype.destroy,
+        legacyProcessorDestruct: SharedNodeEventProcessor.prototype.destroy,
+        hookCallback: (receiver, hook, argument) => invokeScriptEvent(() => { if (argument) hook(receiver); else hook.call(receiver); }),
     };
     for (const field of runtimeFields) {
         getters[field] = function () {
+            if (this._isShellReleased?.() && ['_lpos', '_lrot', '_lscale'].includes(field)) {
+                for (const name of ['_lpos', '_lrot', '_lscale']) Object.defineProperty(this, name, {
+                    configurable: true, enumerable: true, writable: true, value: null,
+                });
+                initializeNodeMathViews.call(this);
+                return this[field];
+            }
             // Replace all lazy accessors before constructors can read another
             // view of this same node. C++ already owns hierarchy and lifetime.
             for (const name of runtimeFields) Object.defineProperty(this, name, {
