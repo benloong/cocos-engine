@@ -121,14 +121,18 @@ function activate (target: Component | Node, enabled?: boolean, changeLocal = fa
     }
 }
 
+// Version 1 event codes are shared with jsb_scene_manual.cpp. Keep accepting
+// strings so this thin shell also works with native binaries predating the codes.
+const enum ActivationEvent { Preload = 0, Load = 1, Enable = 2, Disable = 3, Destroy = 4, Schedule = 5, PostActivate = 6 }
+
 if (nativeActivation) {
-    jsb.Node._installComponentActivation((receiver, event: string, value: boolean) => {
+    const dispatch = (receiver, event: string | ActivationEvent, value: boolean): boolean => {
         try {
-            if (event === 'postActivate') {
+            if (event === ActivationEvent.PostActivate || event === 'postActivate') {
                 receiver._onPostActivated(value);
-            } else if (event === 'onDestroy') {
+            } else if (event === ActivationEvent.Destroy || event === 'onDestroy') {
                 receiver.internalOnDestroy?.();
-            } else if (event === 'schedule') {
+            } else if (event === ActivationEvent.Schedule || event === 'schedule') {
                 if (nativeFrames) {
                     const timers = legacyCC.director.getScheduler();
                     if (value) timers.resumeTarget(receiver);
@@ -138,13 +142,24 @@ if (nativeActivation) {
                     if (value) scheduler._onEnabled(receiver);
                     else scheduler._onDisabled(receiver);
                 }
-            } else {
+            } else if (typeof event === 'string') {
                 receiver[event]();
+            } else {
+                // Read the method only when this receiver's callback is entered.
+                switch (event) {
+                case ActivationEvent.Preload: receiver.__preload(); break;
+                case ActivationEvent.Load: receiver.onLoad(); break;
+                case ActivationEvent.Enable: receiver.onEnable(); break;
+                case ActivationEvent.Disable: receiver.onDisable(); break;
+                default: return false;
+                }
             }
             return true;
         } catch (error) {
             // The old preload/load batch reports a failing item and continues.
-            if (event === 'onDestroy' || (value && (event === '__preload' || event === 'onLoad'))) {
+            if (event === ActivationEvent.Destroy || event === 'onDestroy'
+                || (value && (event === ActivationEvent.Preload || event === '__preload'
+                    || event === ActivationEvent.Load || event === 'onLoad'))) {
                 legacyCC._throw(error);
                 return true;
             }
@@ -152,7 +167,10 @@ if (nativeActivation) {
             else legacyCC._throw(error);
             return false;
         }
-    });
+    };
+    // Old native binaries ignore this property and continue sending strings.
+    dispatch._activationEventProtocol = 1;
+    jsb.Node._installComponentActivation(dispatch);
     NodeActivator.prototype.activateNode = function (node, active) {
         activate(node, active);
         node.emit(NodeEventType.ACTIVE_IN_HIERARCHY_CHANGED, node);

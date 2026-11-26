@@ -1,0 +1,116 @@
+{
+  "platform": "Windows x64 / V8 Release",
+  "baselineCommit": "e8e78f8521",
+  "runs": {
+    "numeric": {
+      "player": "4daa677472757af1064f642d8d01b9b933001c8b05bab066923ef33c4e151ec6",
+      "engineJS": "42d7e40020f6be3b08b9b521da64c52c37eda09f283a62b29f8a18ce0e19582f",
+      "fixture": "c7d8c091313485394c2ef8b02737b36e968b79dd3df78dfd285a79f219514bfd",
+      "frameFixture": "ec4294591a69c81bb3ddf9b79e43af8bd79752ce23dcd4e6ab20628a9aff9e8a",
+      "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba",
+      "lifecycleEntries": 47,
+      "frameChecks": {
+        "paused": true,
+        "orderedPhases": true,
+        "deltaAndReceiver": true,
+        "replacedAndContinued": true,
+        "reset": true,
+        "startOnce": true,
+        "deferredStart": true,
+        "nextUpdate": true,
+        "directorReset": true,
+        "scriptRunMutations": true
+      }
+    },
+    "old-player": {
+      "player": "ac972855c2941b0ba411b7259b30287e1a6ab748c39c2bfa046faa69bb192eb3",
+      "engineJS": "42d7e40020f6be3b08b9b521da64c52c37eda09f283a62b29f8a18ce0e19582f",
+      "fixture": "c7d8c091313485394c2ef8b02737b36e968b79dd3df78dfd285a79f219514bfd",
+      "frameFixture": "ec4294591a69c81bb3ddf9b79e43af8bd79752ce23dcd4e6ab20628a9aff9e8a",
+      "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba",
+      "lifecycleEntries": 47,
+      "frameChecks": {
+        "paused": true,
+        "orderedPhases": true,
+        "deltaAndReceiver": true,
+        "replacedAndContinued": true,
+        "reset": true,
+        "startOnce": true,
+        "deferredStart": true,
+        "nextUpdate": true,
+        "directorReset": true,
+        "scriptRunMutations": true
+      }
+    },
+    "old-shell": {
+      "player": "4daa677472757af1064f642d8d01b9b933001c8b05bab066923ef33c4e151ec6",
+      "engineJS": "5b97a0cc8c1bcfde75c8e02ae252d023ae7714cc75e7d89fa4034f14a46df1d0",
+      "fixture": "c7d8c091313485394c2ef8b02737b36e968b79dd3df78dfd285a79f219514bfd",
+      "frameFixture": "ec4294591a69c81bb3ddf9b79e43af8bd79752ce23dcd4e6ab20628a9aff9e8a",
+      "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba",
+      "lifecycleEntries": 47,
+      "frameChecks": {
+        "paused": true,
+        "orderedPhases": true,
+        "deltaAndReceiver": true,
+        "replacedAndContinued": true,
+        "reset": true,
+        "startOnce": true,
+        "deferredStart": true,
+        "nextUpdate": true,
+        "directorReset": true,
+        "scriptRunMutations": true
+      }
+    },
+    "off": {
+      "player": "c93452e68d24e95d373b55d43b5b617629ffe6d46337cd65418f614c06dadd62",
+      "engineJS": "42d7e40020f6be3b08b9b521da64c52c37eda09f283a62b29f8a18ce0e19582f",
+      "fixture": "c7d8c091313485394c2ef8b02737b36e968b79dd3df78dfd285a79f219514bfd",
+      "frameFixture": "ec4294591a69c81bb3ddf9b79e43af8bd79752ce23dcd4e6ab20628a9aff9e8a",
+      "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba",
+      "lifecycleEntries": 47,
+      "frameChecks": {
+        "paused": true,
+        "orderedPhases": true,
+        "deltaAndReceiver": true,
+        "replacedAndContinued": true,
+        "reset": true,
+        "startOnce": true,
+        "deferredStart": true,
+        "nextUpdate": true,
+        "directorReset": true
+      }
+    }
+  },
+  "nativeProtocol": {
+    "installs": 6,
+    "callbackEntries": 48,
+    "negotiationGetterOnce": true,
+    "downgrade": true,
+    "receiverIdentity": true,
+    "callbackOrder": true,
+    "exceptionRecovery": true,
+    "logSHA256": "80721c6b8f9ffbe4d3f151f98be1d4d7b16b8e792b5fb2f1fad453e3e036872a"
+  },
+  "shellContractChecks": 140,
+  "sources": {
+    "cocos/scene-graph/component.jsb.ts": "9719ea5bfc5a5dbdd31815c09a721a27bfa06031c5656042b1e3caf4e9c4434b",
+    "native/cocos/bindings/manual/jsb_scene_manual.cpp": "29a39871ba393dbb1cecb1570c8416012be9ede8093e4fc9059ea922f88d6480",
+    "native/cocos/bindings/jswrapper/v8/Object.h": "d268088122435cc4991cfd7765d2d968fa02b6c9c1b6bdcd18ddc925d3fce977",
+    "native/cocos/bindings/jswrapper/v8/Object.cpp": "c9498a7beb509b038cd905445dd39980d8ff077ac1cccd308f550a97007919fd",
+    "native/tests/2d-poc/component-activation-protocol-probe.js": "7af4bae64de9fc6db1d587f36bb123dd8dd20e9c60e42fafc2b6a995121a3d68",
+    "native/tests/2d-poc/test-component-activation-transport.cjs": "5df01e130dd23d7d344909e1a3ed1f98825c329001b92a414af01f70378e2840"
+  },
+  "rollback": {
+    "players": {
+      "ON": "aa07547ba63e83f408f4fa38f85923f6878cebe7966492f99001cbfe2735b65c",
+      "OFF": "76ac79e3ebe921a6e56b5bb3e875e32d54578a31112eede5e87b94d7afe133ff"
+    },
+    "sequence": [
+      "ON",
+      "OFF",
+      "ON"
+    ],
+    "matchesCheckpointsAndMeasurements": "component-release-rollback.json"
+  }
+}

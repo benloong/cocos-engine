@@ -864,6 +864,32 @@ cc::Component *boundComponent(const se::Value &value) {
 
 // Installed once per VM and released before the script engine shuts down.
 se::Value activationCallback;
+// Enabled only by an explicit version on the installed callback; old thin
+// shells keep receiving strings. Codes match ActivationEvent in component.jsb.ts.
+bool activationEventCodes{false};
+enum class ActivationEvent : uint32_t {
+    PRELOAD = 0,
+    LOAD = 1,
+    ENABLE = 2,
+    DISABLE = 3,
+    DESTROY = 4,
+    SCHEDULE = 5,
+    POST_ACTIVATE = 6,
+};
+
+const char *activationEventName(ActivationEvent event) {
+    switch (event) {
+        case ActivationEvent::PRELOAD: return "__preload";
+        case ActivationEvent::LOAD: return "onLoad";
+        case ActivationEvent::ENABLE: return "onEnable";
+        case ActivationEvent::DISABLE: return "onDisable";
+        case ActivationEvent::DESTROY: return "onDestroy";
+        case ActivationEvent::SCHEDULE: return "schedule";
+        case ActivationEvent::POST_ACTIVATE: return "postActivate";
+    }
+    return "";
+}
+
 se::Value frameCallback;
 se::Value frameBatchCallback;
 struct ScriptRunReceivers {
@@ -877,14 +903,17 @@ void clearFrameReceivers() {
 }
 cc::ComponentScheduler frameScheduler;
 
-bool notifyActivation(const se::Value &target, const char *event, bool value) {
+bool notifyActivation(const se::Value &target, ActivationEvent event, bool value) {
     se::Value result;
     se::AutoHandleScope scope;
-    return activationCallback.toObject()->call({target, se::Value(event), se::Value(value)}, nullptr, &result)
+    const se::Value args[]{target,
+                           activationEventCodes ? se::Value(static_cast<uint32_t>(event)) : se::Value(activationEventName(event)),
+                           se::Value(value)};
+    return activationCallback.toObject()->call(args, 3, nullptr, &result)
         && result.isBoolean() && result.toBoolean();
 }
 
-bool notifyComponent(cc::Component *component, const char *event, bool value) {
+bool notifyComponent(cc::Component *component, ActivationEvent event, bool value) {
     const auto found = mountedReceivers.find(component);
     if (found == mountedReceivers.end()) return true;
     return notifyActivation(found->second, event, value);
@@ -893,20 +922,20 @@ bool notifyComponent(cc::Component *component, const char *event, bool value) {
 bool invokeScriptActivation(cc::ScriptComponent *component, cc::Component::Hook hook, bool batch) {
     using Hook = cc::Component::Hook;
     switch (hook) {
-        case Hook::PRELOAD: return notifyComponent(component, "__preload", batch);
-        case Hook::LOAD: return notifyComponent(component, "onLoad", batch);
-        case Hook::ENABLE: return notifyComponent(component, "onEnable", batch);
-        case Hook::DISABLE: return notifyComponent(component, "onDisable", batch);
-        case Hook::DESTROY: return notifyComponent(component, "onDestroy", false);
+        case Hook::PRELOAD: return notifyComponent(component, ActivationEvent::PRELOAD, batch);
+        case Hook::LOAD: return notifyComponent(component, ActivationEvent::LOAD, batch);
+        case Hook::ENABLE: return notifyComponent(component, ActivationEvent::ENABLE, batch);
+        case Hook::DISABLE: return notifyComponent(component, ActivationEvent::DISABLE, batch);
+        case Hook::DESTROY: return notifyComponent(component, ActivationEvent::DESTROY, false);
         default: return false;
     }
 }
 
 cc::NodeActivator activator({
-    [](cc::Component *component, bool enabled) { return notifyComponent(component, "schedule", enabled); },
+    [](cc::Component *component, bool enabled) { return notifyComponent(component, ActivationEvent::SCHEDULE, enabled); },
     [](cc::Node *node, bool active) {
         auto *wrapper = findLiveNodeWrapper(node);
-        return !wrapper || notifyActivation(se::Value(wrapper), "postActivate", active);
+        return !wrapper || notifyActivation(se::Value(wrapper), ActivationEvent::POST_ACTIVATE, active);
     },
 });
 
@@ -924,6 +953,9 @@ bool installComponentActivation(se::State &s) {
     const auto &args = s.args();
     if (args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
     activationCallback.setObject(args[0].toObject(), true);
+    se::Value protocol;
+    activationEventCodes = args[0].toObject()->getProperty("_activationEventProtocol", &protocol)
+        && protocol.isNumber() && protocol.toDouble() == 1;
     cc::ScriptComponent::setActivationCallback(invokeScriptActivation);
     cc::NodeActivator::setRuntime(&activator);
     cc::UITransform::setChangeListener(notifyTransform);
@@ -1365,6 +1397,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         frameCallback.setUndefined();
         cc::ScriptComponent::setActivationCallback(nullptr);
         activationCallback.setUndefined();
+        activationEventCodes = false;
         mountedReceivers.clear();
     });
     nodeVal.toObject()->defineFunction("_installDestruction", _SE(installDestruction));

@@ -3253,9 +3253,37 @@ void testUIOpacity() {
     check(!opacity.getNode(), "destroying the host clears the surviving UIOpacity link");
 }
 
-void testJsBindings(se::ScriptEngine *scriptEngine) {
+void testJsBindings(se::ScriptEngine *scriptEngine, bool registrationOnly = false) {
     se::Object *globalObject = scriptEngine->getGlobalObject();
     check(globalObject != nullptr, "global object");
+#if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    // The borrowed-argument overload shares all conversion/call behavior with
+    // ValueArray, including the heap spill when V8's local argv is too small.
+    se::Value argumentFunction;
+    check(scriptEngine->evalString("(function () { return arguments.length ? this.base + Array.from(arguments).reduce((a, b) => a + b, 0) : 17; })",
+                                  0, &argumentFunction) && argumentFunction.isObject(), "borrowed arguments test function");
+    if (argumentFunction.isObject()) {
+        se::Value receiver(se::Object::createPlainObject(), true);
+        receiver.toObject()->decRef();
+        receiver.toObject()->setProperty("base", se::Value(7));
+        se::Value result;
+        auto *function = argumentFunction.toObject();
+        check(function->call(nullptr, 0, nullptr, &result) && result.toInt32() == 17, "borrowed zero arguments");
+        se::Value arguments[32];
+        se::ValueArray owned;
+        for (uint32_t i = 0; i < 32; ++i) {
+            arguments[i].setUint32(i);
+            owned.push_back(arguments[i]);
+        }
+        check(function->call(arguments, 3, receiver.toObject(), &result) && result.toInt32() == 10,
+              "borrowed stack arguments and receiver");
+        check(function->call(arguments, 32, receiver.toObject(), &result) && result.toInt32() == 503,
+              "borrowed arguments heap spill");
+        check(function->call(owned, receiver.toObject(), &result) && result.toInt32() == 503,
+              "owned arguments forward to borrowed implementation");
+        check(function->call(arguments, 3, receiver.toObject()), "borrowed arguments ignored result");
+    }
+#endif
     check(jsb_register_global_variables(globalObject), "jsb_register_global_variables");
     check(register_all_engine(globalObject), "register_all_engine");
     // Match production: scene MaterialInstance derives from assets Material.
@@ -3268,6 +3296,9 @@ void testJsBindings(se::ScriptEngine *scriptEngine) {
     globalObject->defineFunction("readRendererEntity", _SE(readRendererEntity));
     globalObject->defineFunction("readRichTextSegment", _SE(readRichTextSegment));
     check(register_platform_bindings(globalObject), "register_platform_bindings");
+    // The focused ON protocol probe must not run the legacy raw UI constructor
+    // fixture below, which deliberately uses the OFF ownership API.
+    if (registrationOnly) return;
 #if CC_PLATFORM == CC_PLATFORM_WINDOWS
     se::Value namespaceValue, loadValue, family;
     const bool loader = globalObject->getProperty("jsb", &namespaceValue) && namespaceValue.isObject()
@@ -4234,6 +4265,23 @@ int main(int argc, char **argv) {
     auto *scriptEngine = new se::ScriptEngine();
     auto *files = cc::createFileUtils();
     scriptEngine->start();
+    if (argc == 3 && std::string(argv[1]) == "--component-activation-protocol") {
+        {
+            se::AutoHandleScope scope;
+            testJsBindings(scriptEngine, true);
+            std::ifstream stream(argv[2]);
+            const std::string script((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
+            se::Value result;
+            const bool ok = !script.empty() && scriptEngine->evalString(script.c_str(), static_cast<uint32_t>(script.size()), &result);
+            check(ok && result.isString() && result.toString() == "OK", "activation protocol integration probe");
+        }
+        scriptEngine->cleanup();
+        delete scriptEngine;
+        delete root;
+        delete files;
+        std::printf("activation protocol integration: %s\n", gFailures == 0 ? "PASS" : "FAIL");
+        return gFailures == 0 ? 0 : 1;
+    }
     {
         se::AutoHandleScope scope;
         testSpriteAtlas();

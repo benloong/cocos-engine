@@ -1,0 +1,990 @@
+{
+  "platform": "Windows x64 / V8 Release",
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13700KF",
+  "osRelease": "10.0.26300",
+  "exportedDataSHA256": "2987611a6c1e96a38a5c764840c048bae4704b5cb269d0a4fed7bc74eeca689e",
+  "fixtureSHA256": "aa2d3747fcf253c8af729583aec1cba86d3078b6b35d5a4c115348271c08cc65",
+  "probeSHA256": "071fa7b960f94ed423fe02a03fed8c1df4d82d6f6888436c71091620581dd65b",
+  "players": {
+    "ON": "aa07547ba63e83f408f4fa38f85923f6878cebe7966492f99001cbfe2735b65c",
+    "OFF": "76ac79e3ebe921a6e56b5bb3e875e32d54578a31112eede5e87b94d7afe133ff",
+    "trace-ON": "4daa677472757af1064f642d8d01b9b933001c8b05bab066923ef33c4e151ec6",
+    "trace-OFF": "c93452e68d24e95d373b55d43b5b617629ffe6d46337cd65418f614c06dadd62"
+  },
+  "nodes": 256,
+  "frames": 96,
+  "warmup": 32,
+  "toggleEvery": 8,
+  "rounds": [
+    {
+      "trace": true,
+      "order": [
+        "builtins",
+        "scripts",
+        "mixed"
+      ],
+      "modes": [
+        "ON",
+        "OFF"
+      ],
+      "runs": {
+        "ON": {
+          "builtins/steady": {
+            "jsbPerFrame": 11.0104,
+            "v8EntriesPerFrame": 0.9896
+          },
+          "builtins/toggle": {
+            "jsbPerFrame": 43.3854,
+            "v8EntriesPerFrame": 129.4896
+          },
+          "scripts/steady": {
+            "jsbPerFrame": 11.0104,
+            "v8EntriesPerFrame": 2.9896
+          },
+          "scripts/toggle": {
+            "jsbPerFrame": 43.3854,
+            "v8EntriesPerFrame": 227.4896
+          },
+          "mixed/steady": {
+            "jsbPerFrame": 11.0104,
+            "v8EntriesPerFrame": 2.9896
+          },
+          "mixed/toggle": {
+            "jsbPerFrame": 43.3854,
+            "v8EntriesPerFrame": 179.4896
+          }
+        },
+        "OFF": {
+          "builtins/steady": {
+            "jsbPerFrame": 7.0104,
+            "v8EntriesPerFrame": 0.9896
+          },
+          "builtins/toggle": {
+            "jsbPerFrame": 536.0104,
+            "v8EntriesPerFrame": 1.2396
+          },
+          "scripts/steady": {
+            "jsbPerFrame": 7.0104,
+            "v8EntriesPerFrame": 0.9896
+          },
+          "scripts/toggle": {
+            "jsbPerFrame": 552.0104,
+            "v8EntriesPerFrame": 1.2396
+          },
+          "mixed/steady": {
+            "jsbPerFrame": 7.0104,
+            "v8EntriesPerFrame": 0.9896
+          },
+          "mixed/toggle": {
+            "jsbPerFrame": 544.0104,
+            "v8EntriesPerFrame": 1.2396
+          }
+        }
+      }
+    },
+    {
+      "trace": false,
+      "order": [
+        "builtins",
+        "scripts",
+        "mixed"
+      ],
+      "modes": [
+        "OFF",
+        "ON"
+      ],
+      "runs": {
+        "OFF": {
+          "builtins/steady": {
+            "frameP50Ms": 0.031,
+            "frameP95Ms": 0.055,
+            "cpuMsPerFrame": 1.3021,
+            "mainThreadKCyclesPerFrame": 3658.8479,
+            "privateMiB": 167.3711,
+            "usedV8MiB": 12.2284,
+            "estimatedV8BytesPerFrame": 950.8333,
+            "gcCount": 0
+          },
+          "builtins/toggle": {
+            "frameP50Ms": 0.024,
+            "frameP95Ms": 0.651,
+            "cpuMsPerFrame": 2.1159,
+            "mainThreadKCyclesPerFrame": 3888.324,
+            "privateMiB": 169.7578,
+            "usedV8MiB": 12.6543,
+            "estimatedV8BytesPerFrame": 4082.9583,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.528
+          },
+          "scripts/steady": {
+            "frameP50Ms": 0.028,
+            "frameP95Ms": 0.046,
+            "cpuMsPerFrame": 1.4648,
+            "mainThreadKCyclesPerFrame": 3715.1025,
+            "privateMiB": 162.9492,
+            "usedV8MiB": 12.2344,
+            "estimatedV8BytesPerFrame": 327.5833,
+            "gcCount": 0
+          },
+          "scripts/toggle": {
+            "frameP50Ms": 0.03,
+            "frameP95Ms": 0.469,
+            "cpuMsPerFrame": 1.1393,
+            "mainThreadKCyclesPerFrame": 3945.0093,
+            "privateMiB": 163.8711,
+            "usedV8MiB": 12.4631,
+            "estimatedV8BytesPerFrame": 2824.0417,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.39
+          },
+          "mixed/steady": {
+            "frameP50Ms": 0.027,
+            "frameP95Ms": 0.042,
+            "cpuMsPerFrame": 0.651,
+            "mainThreadKCyclesPerFrame": 3631.301,
+            "privateMiB": 162.5625,
+            "usedV8MiB": 12.2066,
+            "estimatedV8BytesPerFrame": 361.5833,
+            "gcCount": 0
+          },
+          "mixed/toggle": {
+            "frameP50Ms": 0.031,
+            "frameP95Ms": 0.511,
+            "cpuMsPerFrame": 1.9531,
+            "mainThreadKCyclesPerFrame": 3879.1203,
+            "privateMiB": 163.9727,
+            "usedV8MiB": 12.7557,
+            "estimatedV8BytesPerFrame": 3005,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.4835
+          }
+        },
+        "ON": {
+          "builtins/steady": {
+            "frameP50Ms": 0.031,
+            "frameP95Ms": 0.048,
+            "cpuMsPerFrame": 0.8138,
+            "mainThreadKCyclesPerFrame": 3947.2736,
+            "privateMiB": 170.4844,
+            "usedV8MiB": 12.6932,
+            "estimatedV8BytesPerFrame": 1897.5417,
+            "gcCount": 0
+          },
+          "builtins/toggle": {
+            "frameP50Ms": 0.027,
+            "frameP95Ms": 0.506,
+            "cpuMsPerFrame": 1.1393,
+            "mainThreadKCyclesPerFrame": 3781.8213,
+            "privateMiB": 168.7031,
+            "usedV8MiB": 12.9788,
+            "estimatedV8BytesPerFrame": 2396.4583,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.4785
+          },
+          "scripts/steady": {
+            "frameP50Ms": 0.061,
+            "frameP95Ms": 0.089,
+            "cpuMsPerFrame": 0.4883,
+            "mainThreadKCyclesPerFrame": 3932.1776,
+            "privateMiB": 169.2031,
+            "usedV8MiB": 12.5718,
+            "estimatedV8BytesPerFrame": 345.6667,
+            "gcCount": 0
+          },
+          "scripts/toggle": {
+            "frameP50Ms": 0.061,
+            "frameP95Ms": 0.576,
+            "cpuMsPerFrame": 1.1393,
+            "mainThreadKCyclesPerFrame": 3920.4923,
+            "privateMiB": 163.8242,
+            "usedV8MiB": 12.5294,
+            "estimatedV8BytesPerFrame": 1679.1667,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.5735
+          },
+          "mixed/steady": {
+            "frameP50Ms": 0.047,
+            "frameP95Ms": 0.067,
+            "cpuMsPerFrame": 0.9766,
+            "mainThreadKCyclesPerFrame": 3864.4086,
+            "privateMiB": 164.4297,
+            "usedV8MiB": 12.563,
+            "estimatedV8BytesPerFrame": 367.5833,
+            "gcCount": 0
+          },
+          "mixed/toggle": {
+            "frameP50Ms": 0.046,
+            "frameP95Ms": 0.558,
+            "cpuMsPerFrame": 1.4648,
+            "mainThreadKCyclesPerFrame": 4009.7163,
+            "privateMiB": 162.2656,
+            "usedV8MiB": 12.8117,
+            "estimatedV8BytesPerFrame": 1899.2083,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.514
+          }
+        }
+      }
+    },
+    {
+      "trace": false,
+      "order": [
+        "scripts",
+        "mixed",
+        "builtins"
+      ],
+      "modes": [
+        "ON",
+        "OFF"
+      ],
+      "runs": {
+        "ON": {
+          "scripts/steady": {
+            "frameP50Ms": 0.058,
+            "frameP95Ms": 0.096,
+            "cpuMsPerFrame": 1.6276,
+            "mainThreadKCyclesPerFrame": 3736.1695,
+            "privateMiB": 168.7773,
+            "usedV8MiB": 12.557,
+            "estimatedV8BytesPerFrame": 942.9583,
+            "gcCount": 0
+          },
+          "scripts/toggle": {
+            "frameP50Ms": 0.0515,
+            "frameP95Ms": 0.574,
+            "cpuMsPerFrame": 1.3021,
+            "mainThreadKCyclesPerFrame": 3663.3341,
+            "privateMiB": 168.4766,
+            "usedV8MiB": 12.7526,
+            "estimatedV8BytesPerFrame": 1636,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.5395
+          },
+          "mixed/steady": {
+            "frameP50Ms": 0.047,
+            "frameP95Ms": 0.069,
+            "cpuMsPerFrame": 1.4648,
+            "mainThreadKCyclesPerFrame": 3930.9386,
+            "privateMiB": 167.6133,
+            "usedV8MiB": 12.5544,
+            "estimatedV8BytesPerFrame": 345.6667,
+            "gcCount": 0
+          },
+          "mixed/toggle": {
+            "frameP50Ms": 0.05,
+            "frameP95Ms": 0.533,
+            "cpuMsPerFrame": 1.1393,
+            "mainThreadKCyclesPerFrame": 3784.6446,
+            "privateMiB": 160.5859,
+            "usedV8MiB": 12.6087,
+            "estimatedV8BytesPerFrame": 1504.1667,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.5235
+          },
+          "builtins/steady": {
+            "frameP50Ms": 0.024,
+            "frameP95Ms": 0.035,
+            "cpuMsPerFrame": 1.6276,
+            "mainThreadKCyclesPerFrame": 4002.8305,
+            "privateMiB": 162.0859,
+            "usedV8MiB": 12.7331,
+            "estimatedV8BytesPerFrame": 322.25,
+            "gcCount": 0
+          },
+          "builtins/toggle": {
+            "frameP50Ms": 0.024,
+            "frameP95Ms": 0.435,
+            "cpuMsPerFrame": 0.9766,
+            "mainThreadKCyclesPerFrame": 3846.9056,
+            "privateMiB": 161.9453,
+            "usedV8MiB": 12.6154,
+            "estimatedV8BytesPerFrame": 1818,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.4195
+          }
+        },
+        "OFF": {
+          "scripts/steady": {
+            "frameP50Ms": 0.031,
+            "frameP95Ms": 0.049,
+            "cpuMsPerFrame": 1.9531,
+            "mainThreadKCyclesPerFrame": 4133.7114,
+            "privateMiB": 169.3164,
+            "usedV8MiB": 12.2641,
+            "estimatedV8BytesPerFrame": 941.5833,
+            "gcCount": 0
+          },
+          "scripts/toggle": {
+            "frameP50Ms": 0.028,
+            "frameP95Ms": 0.51,
+            "cpuMsPerFrame": 1.6276,
+            "mainThreadKCyclesPerFrame": 3777.531,
+            "privateMiB": 168.9453,
+            "usedV8MiB": 12.5564,
+            "estimatedV8BytesPerFrame": 3119.75,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.4
+          },
+          "mixed/steady": {
+            "frameP50Ms": 0.026,
+            "frameP95Ms": 0.034,
+            "cpuMsPerFrame": 0.9766,
+            "mainThreadKCyclesPerFrame": 3854.849,
+            "privateMiB": 161.043,
+            "usedV8MiB": 12.1527,
+            "estimatedV8BytesPerFrame": 346.375,
+            "gcCount": 0
+          },
+          "mixed/toggle": {
+            "frameP50Ms": 0.027,
+            "frameP95Ms": 0.415,
+            "cpuMsPerFrame": 0.651,
+            "mainThreadKCyclesPerFrame": 3934.0148,
+            "privateMiB": 163,
+            "usedV8MiB": 12.7296,
+            "estimatedV8BytesPerFrame": 2932.375,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.4095
+          },
+          "builtins/steady": {
+            "frameP50Ms": 0.025,
+            "frameP95Ms": 0.032,
+            "cpuMsPerFrame": 1.4648,
+            "mainThreadKCyclesPerFrame": 4014.053,
+            "privateMiB": 162.4727,
+            "usedV8MiB": 12.2493,
+            "estimatedV8BytesPerFrame": 322.25,
+            "gcCount": 0
+          },
+          "builtins/toggle": {
+            "frameP50Ms": 0.026,
+            "frameP95Ms": 0.496,
+            "cpuMsPerFrame": 1.1393,
+            "mainThreadKCyclesPerFrame": 4096.3733,
+            "privateMiB": 161.6211,
+            "usedV8MiB": 12.9313,
+            "estimatedV8BytesPerFrame": 4782.2917,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.447
+          }
+        }
+      }
+    },
+    {
+      "trace": false,
+      "order": [
+        "mixed",
+        "builtins",
+        "scripts"
+      ],
+      "modes": [
+        "OFF",
+        "ON"
+      ],
+      "runs": {
+        "OFF": {
+          "mixed/steady": {
+            "frameP50Ms": 0.032,
+            "frameP95Ms": 0.045,
+            "cpuMsPerFrame": 0.9766,
+            "mainThreadKCyclesPerFrame": 3612.3275,
+            "privateMiB": 167.7813,
+            "usedV8MiB": 12.2988,
+            "estimatedV8BytesPerFrame": 926.5,
+            "gcCount": 0
+          },
+          "mixed/toggle": {
+            "frameP50Ms": 0.0285,
+            "frameP95Ms": 0.672,
+            "cpuMsPerFrame": 2.1159,
+            "mainThreadKCyclesPerFrame": 3933.2741,
+            "privateMiB": 170.5703,
+            "usedV8MiB": 12.5626,
+            "estimatedV8BytesPerFrame": 2865.9167,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.5955
+          },
+          "builtins/steady": {
+            "frameP50Ms": 0.024,
+            "frameP95Ms": 0.044,
+            "cpuMsPerFrame": 1.4648,
+            "mainThreadKCyclesPerFrame": 3931.5724,
+            "privateMiB": 163.7773,
+            "usedV8MiB": 12.2439,
+            "estimatedV8BytesPerFrame": 321.6667,
+            "gcCount": 0
+          },
+          "builtins/toggle": {
+            "frameP50Ms": 0.025,
+            "frameP95Ms": 0.519,
+            "cpuMsPerFrame": 0.9766,
+            "mainThreadKCyclesPerFrame": 3774.7893,
+            "privateMiB": 164.0469,
+            "usedV8MiB": 12.6274,
+            "estimatedV8BytesPerFrame": 3651.9167,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.5075
+          },
+          "scripts/steady": {
+            "frameP50Ms": 0.031,
+            "frameP95Ms": 0.065,
+            "cpuMsPerFrame": 1.3021,
+            "mainThreadKCyclesPerFrame": 3989.3544,
+            "privateMiB": 163.7266,
+            "usedV8MiB": 12.2082,
+            "estimatedV8BytesPerFrame": 354.0833,
+            "gcCount": 0
+          },
+          "scripts/toggle": {
+            "frameP50Ms": 0.037,
+            "frameP95Ms": 0.505,
+            "cpuMsPerFrame": 1.1393,
+            "mainThreadKCyclesPerFrame": 3858.502,
+            "privateMiB": 164.5469,
+            "usedV8MiB": 12.7232,
+            "estimatedV8BytesPerFrame": 2705.7083,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.4695
+          }
+        },
+        "ON": {
+          "mixed/steady": {
+            "frameP50Ms": 0.059,
+            "frameP95Ms": 0.137,
+            "cpuMsPerFrame": 1.7904,
+            "mainThreadKCyclesPerFrame": 3916.6149,
+            "privateMiB": 172.6055,
+            "usedV8MiB": 12.6745,
+            "estimatedV8BytesPerFrame": 2042.3333,
+            "gcCount": 0
+          },
+          "mixed/toggle": {
+            "frameP50Ms": 0.0465,
+            "frameP95Ms": 0.508,
+            "cpuMsPerFrame": 1.4648,
+            "mainThreadKCyclesPerFrame": 4069.5918,
+            "privateMiB": 172.0586,
+            "usedV8MiB": 12.8551,
+            "estimatedV8BytesPerFrame": 2796.7083,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.504
+          },
+          "builtins/steady": {
+            "frameP50Ms": 0.0315,
+            "frameP95Ms": 0.084,
+            "cpuMsPerFrame": 0.4883,
+            "mainThreadKCyclesPerFrame": 3704.0332,
+            "privateMiB": 172.0742,
+            "usedV8MiB": 12.6536,
+            "estimatedV8BytesPerFrame": 322.4167,
+            "gcCount": 0
+          },
+          "builtins/toggle": {
+            "frameP50Ms": 0.0265,
+            "frameP95Ms": 0.467,
+            "cpuMsPerFrame": 0.9766,
+            "mainThreadKCyclesPerFrame": 4095.209,
+            "privateMiB": 165.3867,
+            "usedV8MiB": 12.6513,
+            "estimatedV8BytesPerFrame": 1345.4167,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.4535
+          },
+          "scripts/steady": {
+            "frameP50Ms": 0.049,
+            "frameP95Ms": 0.074,
+            "cpuMsPerFrame": 0.8138,
+            "mainThreadKCyclesPerFrame": 3816.6599,
+            "privateMiB": 166.2695,
+            "usedV8MiB": 12.5787,
+            "estimatedV8BytesPerFrame": 347,
+            "gcCount": 0
+          },
+          "scripts/toggle": {
+            "frameP50Ms": 0.057,
+            "frameP95Ms": 0.57,
+            "cpuMsPerFrame": 0.8138,
+            "mainThreadKCyclesPerFrame": 3782.7753,
+            "privateMiB": 166.2539,
+            "usedV8MiB": 12.5693,
+            "estimatedV8BytesPerFrame": 1631.7083,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.549
+          }
+        }
+      }
+    },
+    {
+      "trace": false,
+      "order": [
+        "builtins",
+        "scripts",
+        "mixed"
+      ],
+      "modes": [
+        "ON",
+        "OFF"
+      ],
+      "runs": {
+        "ON": {
+          "builtins/steady": {
+            "frameP50Ms": 0.0295,
+            "frameP95Ms": 0.044,
+            "cpuMsPerFrame": 0.651,
+            "mainThreadKCyclesPerFrame": 3801.2041,
+            "privateMiB": 171.9531,
+            "usedV8MiB": 12.6221,
+            "estimatedV8BytesPerFrame": 1848.7083,
+            "gcCount": 0
+          },
+          "builtins/toggle": {
+            "frameP50Ms": 0.0295,
+            "frameP95Ms": 0.491,
+            "cpuMsPerFrame": 0.8138,
+            "mainThreadKCyclesPerFrame": 3604.1992,
+            "privateMiB": 170.3633,
+            "usedV8MiB": 12.9329,
+            "estimatedV8BytesPerFrame": 2402.4583,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.478
+          },
+          "scripts/steady": {
+            "frameP50Ms": 0.062,
+            "frameP95Ms": 0.086,
+            "cpuMsPerFrame": 0.4883,
+            "mainThreadKCyclesPerFrame": 4036.6721,
+            "privateMiB": 170.0703,
+            "usedV8MiB": 12.6092,
+            "estimatedV8BytesPerFrame": 345.6667,
+            "gcCount": 0
+          },
+          "scripts/toggle": {
+            "frameP50Ms": 0.064,
+            "frameP95Ms": 0.601,
+            "cpuMsPerFrame": 0.651,
+            "mainThreadKCyclesPerFrame": 3541.2866,
+            "privateMiB": 163.2539,
+            "usedV8MiB": 12.585,
+            "estimatedV8BytesPerFrame": 1876.375,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.5635
+          },
+          "mixed/steady": {
+            "frameP50Ms": 0.0535,
+            "frameP95Ms": 0.165,
+            "cpuMsPerFrame": 1.4648,
+            "mainThreadKCyclesPerFrame": 3767.7077,
+            "privateMiB": 164.8281,
+            "usedV8MiB": 12.5842,
+            "estimatedV8BytesPerFrame": 346.25,
+            "gcCount": 0
+          },
+          "mixed/toggle": {
+            "frameP50Ms": 0.0435,
+            "frameP95Ms": 0.512,
+            "cpuMsPerFrame": 0.9766,
+            "mainThreadKCyclesPerFrame": 4028.5082,
+            "privateMiB": 163.0391,
+            "usedV8MiB": 12.7731,
+            "estimatedV8BytesPerFrame": 2187.5,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.503
+          }
+        },
+        "OFF": {
+          "builtins/steady": {
+            "frameP50Ms": 0.03,
+            "frameP95Ms": 0.066,
+            "cpuMsPerFrame": 0.651,
+            "mainThreadKCyclesPerFrame": 3985.2349,
+            "privateMiB": 170.043,
+            "usedV8MiB": 12.3721,
+            "estimatedV8BytesPerFrame": 2314.5,
+            "gcCount": 0
+          },
+          "builtins/toggle": {
+            "frameP50Ms": 0.025,
+            "frameP95Ms": 0.645,
+            "cpuMsPerFrame": 2.2786,
+            "mainThreadKCyclesPerFrame": 4157.8084,
+            "privateMiB": 170.1523,
+            "usedV8MiB": 12.7995,
+            "estimatedV8BytesPerFrame": 4376.4167,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.562
+          },
+          "scripts/steady": {
+            "frameP50Ms": 0.051,
+            "frameP95Ms": 0.073,
+            "cpuMsPerFrame": 0.8138,
+            "mainThreadKCyclesPerFrame": 3835.4801,
+            "privateMiB": 163.7305,
+            "usedV8MiB": 12.2585,
+            "estimatedV8BytesPerFrame": 327.0833,
+            "gcCount": 0
+          },
+          "scripts/toggle": {
+            "frameP50Ms": 0.0315,
+            "frameP95Ms": 0.604,
+            "cpuMsPerFrame": 0.8138,
+            "mainThreadKCyclesPerFrame": 3919.2497,
+            "privateMiB": 165.1094,
+            "usedV8MiB": 12.4872,
+            "estimatedV8BytesPerFrame": 3188.9583,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.4985
+          },
+          "mixed/steady": {
+            "frameP50Ms": 0.0335,
+            "frameP95Ms": 0.078,
+            "cpuMsPerFrame": 0.9766,
+            "mainThreadKCyclesPerFrame": 3817.3469,
+            "privateMiB": 163.3047,
+            "usedV8MiB": 12.2107,
+            "estimatedV8BytesPerFrame": 322.25,
+            "gcCount": 0
+          },
+          "mixed/toggle": {
+            "frameP50Ms": 0.032,
+            "frameP95Ms": 1.134,
+            "cpuMsPerFrame": 1.9531,
+            "mainThreadKCyclesPerFrame": 4106.8017,
+            "privateMiB": 163.4727,
+            "usedV8MiB": 12.5611,
+            "estimatedV8BytesPerFrame": 3000.8333,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.834
+          }
+        }
+      }
+    }
+  ],
+  "comparison": {
+    "builtins/steady": {
+      "frameP50Ms": {
+        "OFF": 0.0275,
+        "ON": 0.0302,
+        "pairedDeltaPct": -0.8333
+      },
+      "frameP95Ms": {
+        "OFF": 0.0495,
+        "ON": 0.046,
+        "pairedDeltaPct": -1.6761
+      },
+      "cpuMsPerFrame": {
+        "OFF": 1.3835,
+        "ON": 0.7324,
+        "pairedDeltaPct": -18.7505
+      },
+      "mainThreadKCyclesPerFrame": {
+        "OFF": 3958.4037,
+        "ON": 3874.2388,
+        "pairedDeltaPct": -2.4487
+      },
+      "privateMiB": {
+        "OFF": 165.5742,
+        "ON": 171.2188,
+        "pairedDeltaPct": 1.4917
+      },
+      "usedV8MiB": {
+        "OFF": 12.2466,
+        "ON": 12.6734,
+        "pairedDeltaPct": 3.5736
+      },
+      "estimatedV8BytesPerFrame": {
+        "OFF": 636.5417,
+        "ON": 1085.5625,
+        "pairedDeltaPct": 0.1166
+      },
+      "gcCount": {
+        "OFF": 0,
+        "ON": 0
+      },
+      "jsbPerFrame": {
+        "OFF": 7.0104,
+        "ON": 11.0104,
+        "pairedDeltaPct": 57.0581
+      },
+      "v8EntriesPerFrame": {
+        "OFF": 0.9896,
+        "ON": 0.9896,
+        "pairedDeltaPct": 0
+      }
+    },
+    "builtins/toggle": {
+      "frameP50Ms": {
+        "OFF": 0.025,
+        "ON": 0.0267,
+        "pairedDeltaPct": 9.25
+      },
+      "frameP95Ms": {
+        "OFF": 0.582,
+        "ON": 0.479,
+        "pairedDeltaPct": -17.2859
+      },
+      "cpuMsPerFrame": {
+        "OFF": 1.6276,
+        "ON": 0.9766,
+        "pairedDeltaPct": -30.218
+      },
+      "mainThreadKCyclesPerFrame": {
+        "OFF": 3992.3486,
+        "ON": 3814.3634,
+        "pairedDeltaPct": -4.4145
+      },
+      "privateMiB": {
+        "OFF": 166.9024,
+        "ON": 167.0449,
+        "pairedDeltaPct": 0.1623
+      },
+      "usedV8MiB": {
+        "OFF": 12.7269,
+        "ON": 12.7921,
+        "pairedDeltaPct": 0.6157
+      },
+      "estimatedV8BytesPerFrame": {
+        "OFF": 4229.6875,
+        "ON": 2107.2292,
+        "pairedDeltaPct": -53.5446
+      },
+      "gcCount": {
+        "OFF": 0,
+        "ON": 0
+      },
+      "toggleFrameP50Ms": {
+        "OFF": 0.5177,
+        "ON": 0.4657,
+        "pairedDeltaPct": -10.0077
+      },
+      "jsbPerFrame": {
+        "OFF": 536.0104,
+        "ON": 43.3854,
+        "pairedDeltaPct": -91.9059
+      },
+      "v8EntriesPerFrame": {
+        "OFF": 1.2396,
+        "ON": 129.4896,
+        "pairedDeltaPct": 10346.0794
+      }
+    },
+    "scripts/steady": {
+      "frameP50Ms": {
+        "OFF": 0.031,
+        "ON": 0.0595,
+        "pairedDeltaPct": 72.5806
+      },
+      "frameP95Ms": {
+        "OFF": 0.057,
+        "ON": 0.0875,
+        "pairedDeltaPct": 55.6432
+      },
+      "cpuMsPerFrame": {
+        "OFF": 1.3835,
+        "ON": 0.6511,
+        "pairedDeltaPct": -38.7493
+      },
+      "mainThreadKCyclesPerFrame": {
+        "OFF": 3912.4173,
+        "ON": 3874.4187,
+        "pairedDeltaPct": 0.4583
+      },
+      "privateMiB": {
+        "OFF": 163.7285,
+        "ON": 168.9902,
+        "pairedDeltaPct": 2.6955
+      },
+      "usedV8MiB": {
+        "OFF": 12.2464,
+        "ON": 12.5753,
+        "pairedDeltaPct": 2.8093
+      },
+      "estimatedV8BytesPerFrame": {
+        "OFF": 340.8333,
+        "ON": 346.3333,
+        "pairedDeltaPct": 2.8331
+      },
+      "gcCount": {
+        "OFF": 0,
+        "ON": 0
+      },
+      "jsbPerFrame": {
+        "OFF": 7.0104,
+        "ON": 11.0104,
+        "pairedDeltaPct": 57.0581
+      },
+      "v8EntriesPerFrame": {
+        "OFF": 0.9896,
+        "ON": 2.9896,
+        "pairedDeltaPct": 202.1019
+      }
+    },
+    "scripts/toggle": {
+      "frameP50Ms": {
+        "OFF": 0.0307,
+        "ON": 0.059,
+        "pairedDeltaPct": 93.5516
+      },
+      "frameP95Ms": {
+        "OFF": 0.5075,
+        "ON": 0.575,
+        "pairedDeltaPct": 12.7102
+      },
+      "cpuMsPerFrame": {
+        "OFF": 1.1393,
+        "ON": 0.9766,
+        "pairedDeltaPct": -20.0018
+      },
+      "mainThreadKCyclesPerFrame": {
+        "OFF": 3888.8758,
+        "ON": 3723.0547,
+        "pairedDeltaPct": -2.4928
+      },
+      "privateMiB": {
+        "OFF": 164.8281,
+        "ON": 165.039,
+        "pairedDeltaPct": -0.153
+      },
+      "usedV8MiB": {
+        "OFF": 12.5218,
+        "ON": 12.5771,
+        "pairedDeltaPct": 0.6576
+      },
+      "estimatedV8BytesPerFrame": {
+        "OFF": 2971.8958,
+        "ON": 1657.5833,
+        "pairedDeltaPct": -40.8503
+      },
+      "gcCount": {
+        "OFF": 0,
+        "ON": 0
+      },
+      "toggleFrameP50Ms": {
+        "OFF": 0.4347,
+        "ON": 0.5563,
+        "pairedDeltaPct": 25.904
+      },
+      "jsbPerFrame": {
+        "OFF": 552.0104,
+        "ON": 43.3854,
+        "pairedDeltaPct": -92.1405
+      },
+      "v8EntriesPerFrame": {
+        "OFF": 1.2396,
+        "ON": 227.4896,
+        "pairedDeltaPct": 18251.8554
+      }
+    },
+    "mixed/steady": {
+      "frameP50Ms": {
+        "OFF": 0.0295,
+        "ON": 0.0503,
+        "pairedDeltaPct": 77.4217
+      },
+      "frameP95Ms": {
+        "OFF": 0.0435,
+        "ON": 0.103,
+        "pairedDeltaPct": 107.2398
+      },
+      "cpuMsPerFrame": {
+        "OFF": 0.9766,
+        "ON": 1.4648,
+        "pairedDeltaPct": 50.0026
+      },
+      "mainThreadKCyclesPerFrame": {
+        "OFF": 3724.3239,
+        "ON": 3890.5118,
+        "pairedDeltaPct": 4.1966
+      },
+      "privateMiB": {
+        "OFF": 162.9336,
+        "ON": 166.2207,
+        "pairedDeltaPct": 2.0119
+      },
+      "usedV8MiB": {
+        "OFF": 12.2086,
+        "ON": 12.5736,
+        "pairedDeltaPct": 3.0568
+      },
+      "estimatedV8BytesPerFrame": {
+        "OFF": 353.9792,
+        "ON": 356.9167,
+        "pairedDeltaPct": 4.5535
+      },
+      "gcCount": {
+        "OFF": 0,
+        "ON": 0
+      },
+      "jsbPerFrame": {
+        "OFF": 7.0104,
+        "ON": 11.0104,
+        "pairedDeltaPct": 57.0581
+      },
+      "v8EntriesPerFrame": {
+        "OFF": 0.9896,
+        "ON": 2.9896,
+        "pairedDeltaPct": 202.1019
+      }
+    },
+    "mixed/toggle": {
+      "frameP50Ms": {
+        "OFF": 0.0297,
+        "ON": 0.0462,
+        "pairedDeltaPct": 55.7725
+      },
+      "frameP95Ms": {
+        "OFF": 0.5915,
+        "ON": 0.5225,
+        "pairedDeltaPct": -7.6036
+      },
+      "cpuMsPerFrame": {
+        "OFF": 1.9531,
+        "ON": 1.302,
+        "pairedDeltaPct": -27.8865
+      },
+      "mainThreadKCyclesPerFrame": {
+        "OFF": 3933.6444,
+        "ON": 4019.1123,
+        "pairedDeltaPct": 0.7301
+      },
+      "privateMiB": {
+        "OFF": 163.7227,
+        "ON": 162.6524,
+        "pairedDeltaPct": -0.6532
+      },
+      "usedV8MiB": {
+        "OFF": 12.6461,
+        "ON": 12.7924,
+        "pairedDeltaPct": 1.0634
+      },
+      "estimatedV8BytesPerFrame": {
+        "OFF": 2966.6042,
+        "ON": 2043.3542,
+        "pairedDeltaPct": -31.951
+      },
+      "gcCount": {
+        "OFF": 0,
+        "ON": 0
+      },
+      "toggleFrameP50Ms": {
+        "OFF": 0.5395,
+        "ON": 0.509,
+        "pairedDeltaPct": -4.5285
+      },
+      "jsbPerFrame": {
+        "OFF": 544.0104,
+        "ON": 43.3854,
+        "pairedDeltaPct": -92.0249
+      },
+      "v8EntriesPerFrame": {
+        "OFF": 1.2396,
+        "ON": 179.4896,
+        "pairedDeltaPct": 14379.6386
+      }
+    }
+  },
+  "renderer": "PVRVFrame 10.8 - None (Host : NVIDIA GeForce RTX 4080/PCIe/SSE2) (SDK Build: 18.1@5086772)",
+  "rawSamples": {
+    "file": "component-activation-transport.samples.json.gz",
+    "sha256": "ccfbab6df96fd3614471feaa736b682e30e6b94bd140840c205d005640b5e2d6"
+  }
+}

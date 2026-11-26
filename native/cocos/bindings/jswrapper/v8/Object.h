@@ -275,6 +275,10 @@ public:
      */
     bool call(const ValueArray &args, Object *thisObject, Value *rval = nullptr);
 
+    // Synchronous borrowed arguments; nullptr is valid only when argc is zero.
+    // Stack-owned argument arrays avoid a temporary ValueArray on hot native callbacks.
+    bool call(const Value *args, size_t argc, Object *thisObject, Value *rval = nullptr);
+
     /**
      *  @brief Tests whether an object is a ES6 Map.
      *  @return true if object is a Map, otherwise false.

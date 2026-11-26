@@ -779,11 +779,15 @@ ObjectWrap &Object::_getWrap() { // NOLINT(readability-identifier-naming)
 }
 
 bool Object::call(const ValueArray &args, Object *thisObject, Value *rval /* = nullptr*/) {
+    return call(args.data(), args.size(), thisObject, rval);
+}
+
+bool Object::call(const Value *args, size_t argc, Object *thisObject, Value *rval /* = nullptr*/) {
     if (_obj.persistent().IsEmpty()) {
         SE_LOGD("Function object is released!\n");
         return false;
     }
-    size_t argc = args.size();
+    CC_ASSERT(args != nullptr || argc == 0);
 
     ccstd::array<v8::Local<v8::Value>, JSB_FUNC_DEFAULT_MAX_ARG_COUNT> argv;
     std::unique_ptr<ccstd::vector<v8::Local<v8::Value>>> vecArgs;
@@ -795,7 +799,9 @@ bool Object::call(const ValueArray &args, Object *thisObject, Value *rval /* = n
         pArgv = vecArgs->data();
     }
 
-    internal::seToJsArgs(__isolate, args, pArgv);
+    for (size_t i = 0; i < argc; ++i) {
+        internal::seToJsValue(__isolate, args[i], &pArgv[i]);
+    }
 
     v8::Local<v8::Object> thiz = v8::Local<v8::Object>::Cast(v8::Undefined(__isolate));
     if (thisObject != nullptr) {

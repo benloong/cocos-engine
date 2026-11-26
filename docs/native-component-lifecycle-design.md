@@ -649,6 +649,8 @@ node native/tests/2d-poc/run-component-release-rollback.cjs "<ON目录>/native-2
 
 **Windows 脚本帧回调。** 性能基线 `8f36815758` 记录了逐个分派 update 和 lateUpdate 的开销。C++ 调度器现在从当前顺序组取连续的有效 ScriptComponent，每次最多传递 256 个接收者。原生回调、无效组件和顺序组都是批次边界。JSB 依次读取实例当时的生命周期方法并调用，start 仍按原路径执行。遇到队列变更、销毁或阶段重入，C++ 先中止当前批次并取得已经进入的回调数，再按既有游标规则修改队列。旧薄壳可继续使用逐个分派。
 
+**Windows 启停通知。** JSB 激活分派器用 `_activationEventProtocol = 1` 显式声明接受七个数字事件码，避免每次通知创建事件名字符串。未声明或不支持的版本继续走字符串协议，新薄壳也接受旧播放器的字符串。V8 同步调用接受栈上的借用参数数组，逐次调用独立存储，不共享重入可覆盖的参数。此优化不合并通知，不跳过 schedule、postActivate 或脚本钩子，也不修改 C++ 的激活遍历、调度和回调次序；Web 实现不变。
+
 **默认启用门禁仍开放。** 当前 CMake 默认值为 OFF。发布签收仍需补齐项目代表场景、目标平台、Web 和编辑器运行验证。兼容执行器保留到发布稳定期结束。[Windows 性能基线、复测与复跑方法](native-component-release-performance.md)
 
 ## 12. 测试矩阵与完成标准
