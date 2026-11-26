@@ -1,0 +1,200 @@
+/****************************************************************************
+ Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
+****************************************************************************/
+#include "bindings/manual/jsb_input_frame.h"
+#include "bindings/jswrapper/config.h"
+
+#if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+#include "bindings/jswrapper/SeApi.h"
+#include "bindings/jswrapper/v8/Utils.h"
+#include <initializer_list>
+#include "core/Director.h"
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    #include "bindings/jswrapper/v8/FrameTrace.h"
+#endif
+
+namespace {
+using Object = v8::Local<v8::Object>;
+using Value = v8::Local<v8::Value>;
+// These are the singleton's script payloads, not native Node or component roots.
+se::Value input;
+se::Value defaults;
+se::Value callback;
+
+v8::Local<v8::String> key(const char* name) {
+    return v8::String::NewFromUtf8(v8::Isolate::GetCurrent(), name, v8::NewStringType::kInternalized).ToLocalChecked();
+}
+bool get(Object object, const char* name, Value& value) {
+    return object->Get(v8::Isolate::GetCurrent()->GetCurrentContext(), key(name)).ToLocal(&value);
+}
+bool fail(const char* message) {
+    v8::Isolate::GetCurrent()->ThrowException(v8::Exception::TypeError(key(message)));
+    return false;
+}
+bool object(Object owner, const char* name, Object& result) {
+    Value value;
+    if (!get(owner, name, value)) return false;
+    if (!value->IsObject()) return fail("Input queue storage is not an object");
+    result = value.As<v8::Object>(); return true;
+}
+bool length(Object owner, const char* name, double& result) {
+    Value value;
+    return get(owner, name, value) && value->NumberValue(v8::Isolate::GetCurrent()->GetCurrentContext()).To(&result);
+}
+bool same(Value method, const char* name) {
+    Value expected;
+    return get(defaults.toObject()->_getJSObject(), name, expected) && method->StrictEquals(expected);
+}
+bool invoke(Object receiver, Value method, std::initializer_list<Value> values = {}, bool failed = false) {
+    auto* isolate = v8::Isolate::GetCurrent();
+    se::Value args[4];
+    if (!receiver.IsEmpty()) se::internal::jsToSeValue(isolate, receiver, &args[0]);
+    se::internal::jsToSeValue(isolate, method, &args[1]);
+    const auto array = v8::Array::New(isolate, values.size());
+    uint32_t index = 0;
+    for (const auto& value : values) array->CreateDataProperty(isolate->GetCurrentContext(), index++, value).Check();
+    se::internal::jsToSeValue(isolate, array, &args[2]); args[3].setBoolean(failed);
+    se::Value result;
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::recordDispatch("input.callback");
+    #endif
+    return callback.toObject()->call(args, 4, nullptr, &result) && result.isBoolean() && result.toBoolean();
+}
+bool reset(Object storage, const char* name) {
+    const auto context = v8::Isolate::GetCurrent()->GetCurrentContext();
+    // Plain data writes avoid entering the V8 Set builtin on an empty frame.
+    // Preserve descriptor attributes; custom accessors retain their setter.
+    Value descriptor;
+    if (!storage->GetOwnPropertyDescriptor(context, key(name)).ToLocal(&descriptor)) return false;
+    Value writable;
+    if (descriptor->IsObject() && get(descriptor.As<v8::Object>(), "writable", writable) && writable->IsBoolean()) {
+        if (!writable->IsTrue()) return fail("Cannot clear readonly input queue");
+        Value enumerable, configurable;
+        if (!get(descriptor.As<v8::Object>(), "enumerable", enumerable) || !get(descriptor.As<v8::Object>(), "configurable", configurable)) return false;
+        const auto flags = static_cast<v8::PropertyAttribute>((enumerable->IsTrue() ? 0 : v8::DontEnum) | (configurable->IsTrue() ? 0 : v8::DontDelete));
+        return storage->DefineOwnProperty(context, key(name), v8::Integer::New(v8::Isolate::GetCurrent(), 0), flags).FromMaybe(false);
+    }
+    const auto result = storage->Set(context, key(name), v8::Integer::New(v8::Isolate::GetCurrent(), 0));
+    if (result.IsNothing()) return false;
+    return result.FromJust() || fail("Cannot clear input queue");
+}
+bool emit(Object owner, Value event) {
+    Value method;
+    return get(owner, "_emitEvent", method) && invoke(owner, method, {event});
+}
+bool dispatchList(Object owner, const char* name) {
+    Object list; double count;
+    if (!object(owner, name, list) || !length(list, "length", count)) return false;
+    // Each list snapshots its own length when its phase is reached. Entries and
+    // the emit method remain live under mutation, just as in Input.ts.
+    for (uint32_t index = 0; index < count; ++index) {
+        Value event;
+        if (!list->Get(v8::Isolate::GetCurrent()->GetCurrentContext(), index).ToLocal(&event) || !emit(owner, event)) return false;
+    }
+    return true;
+}
+bool clearEvents(Object owner) {
+    Value method;
+    if (!get(owner, "_clearEvents", method)) return false;
+    if (!same(method, "clear")) return invoke(owner, method);
+    // The legacy clear deliberately excludes the handheld list. Preserve this
+    // observable behavior during migration, including exception recovery.
+    for (const auto* name : {"_eventKeyboardList", "_eventAccelerationList", "_eventGamepadList", "_eventHandleList", "_eventHMDList"}) {
+        Object list;
+        if (!object(owner, name, list) || !reset(list, "length")) return false;
+    }
+    return true;
+}
+bool dispatchCache(Object owner, bool touch) {
+    Value method;
+    if (!get(owner, "dispatchEventsInCache", method)) return false;
+    if (!same(method, touch ? "touchDispatch" : "mouseDispatch")) return invoke(owner, method);
+    Object cache;
+    if (!object(owner, "_ccprivate$_cache", cache) || !get(cache, "forEach", method)) return false;
+    if (!same(method, touch ? "touchForEach" : "mouseForEach")) {
+        Value original;
+        if (!get(defaults.toObject()->_getJSObject(), touch ? "touchDispatch" : "mouseDispatch", original)) return false;
+        return invoke(owner, original);
+    }
+    double count;
+    if (!length(cache, "_ccprivate$_length", count)) return false;
+    for (uint32_t index = 0; index < count; ++index) {
+        Object events; Value value;
+        if (!object(cache, "_ccprivate$_events", events) || !events->Get(v8::Isolate::GetCurrent()->GetCurrentContext(), index).ToLocal(&value)) return false;
+        if (!value->IsObject()) return fail("Input cache entry is not an object");
+        const auto entry = value.As<v8::Object>();
+        Value type, payload;
+        if (touch) {
+            Value window;
+            if (!get(owner, "_ccprivate$_dispatchEvent", method) || !get(entry, "type", type)
+                || !get(entry, "changedTouches", payload) || !get(entry, "windowId", window)
+                || !invoke(owner, method, {type, payload, window})) return false;
+        } else {
+            if (!get(entry, "type", type)) return false;
+            const bool leave = type->StrictEquals(key("mouse-leave-window"));
+            const bool enter = type->StrictEquals(key("mouse-enter-window"));
+            const bool wheel = type->StrictEquals(key("mouse-wheel"));
+            const char* action = leave ? "_ccprivate$_dispatchWindowLeave"
+                : enter ? "_ccprivate$_dispatchWindowEnter"
+                : wheel ? "_ccprivate$_dispatchMouseWheel" : "_ccprivate$_dispatchEvent";
+            if (!get(owner, action, method)) return false;
+            if (leave || enter) { if (!invoke(owner, method)) return false; }
+            else {
+                if (!wheel && !get(entry, "type", type)) return false;
+                if (!get(entry, "mouseEvent", payload)) return false;
+                if (wheel) { if (!invoke(owner, method, {payload})) return false; }
+                else if (!invoke(owner, method, {type, payload})) return false;
+            }
+        }
+    }
+    if (!get(cache, "clear", method)) return false;
+    return same(method, touch ? "touchClear" : "mouseClear") ? reset(cache, "_ccprivate$_length") : invoke(cache, method);
+}
+bool pump() {
+    se::AutoHandleScope scope;
+    auto* isolate = v8::Isolate::GetCurrent(); v8::TryCatch catcher(isolate);
+    const auto owner = input.toObject()->_getJSObject();
+    const auto dispatch = [&] {
+        Value method;
+        if (!get(owner, "_frameDispatchEvents", method)) return false;
+        if (!same(method, "frame")) return invoke(owner, method);
+        if (!dispatchList(owner, "_eventHMDList") || !dispatchList(owner, "_eventHandheldList")) return false;
+        Object mouse, touch;
+        if (!object(owner, "_mouseInput", mouse) || !dispatchCache(mouse, false)
+            || !object(owner, "_touchInput", touch) || !dispatchCache(touch, true)) return false;
+        for (const auto* name : {"_eventKeyboardList", "_eventAccelerationList", "_eventGamepadList", "_eventHandleList"}) {
+            if (!dispatchList(owner, name)) return false;
+        }
+        return clearEvents(owner);
+    };
+    const bool result = dispatch();
+    if (!result && catcher.HasCaught()) {
+        const auto error = catcher.Exception(); catcher.Reset(); invoke({}, error, {}, true);
+    }
+    return result;
+}
+bool install(se::State& state) {
+    if (state.args().size() != 3 || !state.args()[0].isObject() || !state.args()[1].isObject()
+        || !state.args()[2].isObject() || !state.args()[2].toObject()->isFunction()) return false;
+    const auto table = state.args()[1].toObject();
+    for (const auto* name : {"frame", "clear", "mouseDispatch", "mouseForEach", "mouseClear", "touchDispatch", "touchForEach", "touchClear"}) {
+        se::Value method;
+        if (!table->getProperty(name, &method) || !method.isObject() || !method.toObject()->isFunction()) return false;
+    }
+    input.setObject(state.args()[0].toObject(), true); defaults.setObject(table, true); callback.setObject(state.args()[2].toObject(), true);
+    cc::Director::getInstance()->setInputFrame(pump); return true;
+}
+SE_BIND_FUNC(install)
+}
+bool register_input_frame(se::Object* directorClass) {
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
+        cc::Director::getInstance()->setInputFrame(nullptr);
+        input.setUndefined(); defaults.setUndefined(); callback.setUndefined();
+    });
+    return directorClass->defineFunction("_installInputFrame", _SE(install));
+}
+bool dispatch_input_frame() { return input.isObject() && pump(); }
+#else
+bool register_input_frame(se::Object*) { return false; }
+bool dispatch_input_frame() { return false; }
+#endif

@@ -176,6 +176,7 @@ void Director::shutdown() {
     _nativeUIQueue = false;
     _stageCallback = nullptr;
     _frameMaintenance = nullptr;
+    _inputFrame = nullptr;
     _purgeCallback = nullptr;
     _components = nullptr;
     setScene(nullptr);
@@ -195,6 +196,7 @@ void Director::shutdown() {
 }
 
 bool Director::stage(Stage event, double dt) {
+    if (_inputFrame && event == Stage::INPUT) return _inputFrame();
     if (_frameMaintenance && event == Stage::FRAME_CLEANUP) return _frameMaintenance(dt);
     if (_nativeUIQueue && event == Stage::PREPARE_RENDER) return true;
     if (_nativeSystems) {

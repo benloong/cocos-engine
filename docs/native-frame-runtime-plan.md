@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-27 输入帧队列处理下沉。** C++ Director 在原输入阶段直接处理各设备列表与鼠标/触摸缓存，保留批次快照、动态方法、嵌套处理和异常清理；没有事件时不再执行 TS 遍历及清理。同一 JS 包对照 `a03c411f2c`，连续 60 个空场景稳态帧和后续 10 帧由 1 次 API 进入、12 次实际 JS 降为两个计数均零，gap 同样为零，用户监听器/Promise/getter/Proxy 校准保留。带事件时仍执行 PAL 转换与 TS 输入分发，平台入口、命中、内置控件、真实窗口、已访问组件薄壳及 Scene 资源等门禁继续实施；本批仅签收空场景及输入队列处理，不签收完整输入、W3 或整帧，Native Director 默认开关不变。[本批职责、限制与验收](native-input-runtime.md)
+
 **2026-11-27 Node 默认销毁下沉。** C++ 在原定位置交付 node-destroyed、级联销毁子节点与组件，并清理薄壳字段及恢复/组件快照状态；不再为了清理冷节点而创建输入处理器和数学视图。两次 VM 的 13 种原生 Widget 操作区间均达到零 API 进入、零实际 JS；同包整树销毁从 188 次实际 JS 降为零。无 VM 验证了事件/组件销毁顺序、弱父引用释放及物理回收取消定时器；用户清理钩子、getter 异常、触摸取消、悬停和事件派发中销毁经过旧实现对照。实际注册的指针/触摸状态仍使用原输入适配，已经访问的其他 Native 组件薄壳清理也尚未迁移；空场景仍为 1 次进入、12 次调用。因此仅签收这 13 个操作区间，完整 W3、真实窗口与整帧目标继续实施，Native Director 默认仍关闭。[本批职责与限制](native-widget-runtime.md#w3-第四批node-默认销毁与字段释放)
 
 **2026-11-27 Node 原生薄壳与层级同步。** JSB 在 C++ 中初始化原生创建的 Node/Scene 薄壳，按需建立脚本运行时视图；children 数组、父/场景引用和公开子节点通知改由 C++ 同步，不再为此调用 TS `_ctor`、ChildAdded/Removed、Reattach 或 SceneUpdated 转发。同包两次 VM 的创建和重挂接均降为零 API 进入、零实际 JS，13 种 Widget 操作只剩整树销毁未通过。数组身份、父链脚本状态保活、无 ScriptComponent 的孤立树回收、克隆、原生 Scene 暴露及用户排序覆盖异常经过验证。销毁仍有 184 次实际 JS 调用，包含惰性视图在旧清理路径中的初始化；这是下一批必须消除的成本。稳态仍为 1 次进入、12 次调用。指针输入、真实平台窗口、ScriptComponent 循环引用和完整 Scene 资源销毁仍须后续门禁，Native Director 默认仍关闭。[职责、证据及限制](native-widget-runtime.md#w3-第三批node-原生薄壳与层级同步)
@@ -63,6 +65,8 @@ Native 组件的逐类 JSB 薄壳直接适配绑定类型，提供脚本访问�
 先交付已约定的 2D 配置，再逐个覆盖其余受支持的内置模块。每份报告列出启用的模块、平台、脚本后端和渲染管线。已废弃、兼容和实验性组件沿用已有排除规则，SpriteRenderer 和 ModelRenderer 暂缓。[2D 逐类范围](native-2d-implementation-matrix.md)
 
 ## 当前每帧仍进入 JS 的位置
+
+当前 Windows/V8 显式 Native Director 空场景已验证连续 60 帧和后续 10 帧零 API 进入、零实际 JS；以下为历史迁移记录。真实输入、窗口通知、内置组件和资源释放的条件路径仍须分别通过完整门禁，不能由空场景结果外推。[最新输入队列记录](native-input-runtime.md)
 
 **2026-11-26 组件定时器连接与能力查询。** C++ Director 以配对引用计数保有当前 Scheduler；JSB 在原有 setScheduler 的字段赋值处同步所有权，覆盖登记期间的重入。NodeActivator 直接暂停/恢复目标，Component 在 onPreDestroy 入口取消定时器和 scheduleUpdate，保持 destroy() 的即时 onDisable 与延迟 onDestroy 顺序，省去对应的 script schedule/timers 转发。反序列化的脚本 uuid 与 C++ 运行时 ID 不同时，登记任务会同步实际目标键；没有差异时不额外分配字符串。C++ 同时直接查询 start/update/lateUpdate，普通组件不再执行默认 TS internal getter；用户实例、子类和 Proxy 的 accessor 仍按原生路径的约定解析。无钩子组件的启停、目标键变化和更换 Scheduler 的 BeforeCall API 进入均为 0，onEnable/onDisable 的一轮真实回调为 2 次。计时与生命周期轨迹通过 ON/OFF 对照、无 VM C++ 单测和 Windows 发布回退，空场景仍为 5 次 API 进入。[本批验收与复现](acceptance/native-2d-20261126/native-component-timers.json)
 

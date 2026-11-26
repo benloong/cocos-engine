@@ -15,6 +15,7 @@
 #include "core/FrameMaintenance.h"
 #include "core/Root.h"
 #include "core/component/NodeActivator.h"
+#include "core/component/ComponentScheduler.h"
 #include "2d/framework/UITransform.h"
 #include "2d/framework/RenderRoot2D.h"
 #include "2d/framework/UIRenderer.h"
@@ -38,6 +39,7 @@ int Listener::alive{0};
 std::function<bool(cc::Node *)> sortBridge;
 int sortOwnership{0};
 std::function<bool()> maintenanceShrink;
+std::function<bool()> inputFrame;
 std::function<void(cc::Batcher2d*)> batcherDestroyed;
 struct TestSystem final : cc::core::System {
     explicit TestSystem(std::function<bool(Phase, double)> callback) : callback(std::move(callback)) { ++alive; }
@@ -482,5 +484,37 @@ int main() {
     require(destructionTrace == "capture;bubble;" && !destroyedTarget->getParent(), "destroyed ancestors preserve propagation without stale parent links");
     destroyedTarget->release(); ancestor->release();
     require(Listener::alive == 0, "active destruction ancestry leaked");
+    {
+        auto* director = cc::Director::getInstance(); director->shutdown();
+        cc::ComponentScheduler components;
+        int compatibilityInput = 0;
+        static int* compatibilityCalls;
+        compatibilityCalls = &compatibilityInput;
+        const auto fallback = +[](cc::Director::Stage stage, double) {
+            if (stage == cc::Director::Stage::INPUT) ++*compatibilityCalls;
+            return true;
+        };
+        director->initialize(&components, fallback);
+        std::string phases;
+        on(director->getEvents(), "director_begin_frame", 1, [&] { phases += 'b'; return true; });
+        on(director->getEvents(), "director_before_update", 2, [&] { phases += 'u'; return true; });
+        inputFrame = [&] { phases += 'i'; return true; };
+        director->setInputFrame([] { return inputFrame(); });
+        director->tick(0.25);
+        require(phases == "biu" && compatibilityInput == 0 && director->getTotalFrames() == 1, "native input occupies the original stage once");
+        phases.clear(); inputFrame = [&] { phases += 'i'; return false; };
+        director->tick(0.25);
+        require(phases == "bi" && director->getTotalFrames() == 1, "failed input aborts this frame before update");
+        phases.clear(); inputFrame = [&] { phases += 'i'; return true; }; director->pause();
+        director->tick(0.25);
+        require(phases == "bi" && director->getTotalFrames() == 2, "paused frames still process native input");
+        director->setInputFrame(nullptr); director->resume(); phases.clear();
+        director->tick(0.25);
+        require(phases == "bu" && compatibilityInput == 1, "input fallback remains available without the native adapter");
+        director->setInputFrame([] { require(false, "stale input callback survived shutdown"); return false; });
+        director->shutdown(); director->initialize(&components, fallback); director->tick(0.25);
+        require(compatibilityInput == 2, "VM reinitialization restores the compatibility stage");
+        director->shutdown(); inputFrame = {}; compatibilityCalls = nullptr;
+    }
     std::puts("NATIVE_RUNTIME_EVENTS_OK");
 }

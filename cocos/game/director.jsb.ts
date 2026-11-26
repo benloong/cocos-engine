@@ -26,6 +26,24 @@ declare const jsb: any;
 
 if (typeof jsb.Director?._installFrameStages === 'function') {
     const native = jsb.Director.getInstance();
+    if (typeof jsb.Director._installInputFrame === 'function') {
+        const source = input as any;
+        const mouse = source._mouseInput;
+        const touch = source._touchInput;
+        jsb.Director._installInputFrame(input, {
+            frame: input._frameDispatchEvents,
+            clear: input._clearEvents,
+            mouseDispatch: mouse.dispatchEventsInCache,
+            mouseForEach: mouse._ccprivate$_cache.forEach,
+            mouseClear: mouse._ccprivate$_cache.clear,
+            touchDispatch: touch.dispatchEventsInCache,
+            touchForEach: touch._ccprivate$_cache.forEach,
+            touchClear: touch._ccprivate$_cache.clear,
+        }, (receiver, method, args: unknown[], failed: boolean): boolean => invoke(() => {
+            if (failed) throw method;
+            Reflect.apply(method, receiver, args);
+        }));
+    }
     if (typeof jsb.Director._installFrameMaintenance === 'function') {
         const manager = scalableContainerManager as any;
         const elapsed = manager._lastShrinkPassed;

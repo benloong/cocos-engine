@@ -12,6 +12,7 @@
 #include "core/Scheduler.h"
 #include "2d/framework/UITransform.h"
 #include "bindings/manual/jsb_frame_maintenance.h"
+#include "bindings/manual/jsb_input_frame.h"
 #include "2d/renderer/RenderEntity.h"
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
 #include "bindings/jswrapper/v8/FrameTrace.h"
@@ -231,6 +232,18 @@ static bool runNativeFrameMaintenance(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(runNativeFrameMaintenance)
+static bool runNativeInputFrame(se::State& s) {
+    const bool observed = s.args().empty() || s.args()[0].toBoolean();
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    if (observed) se::frameTrace::executionCheckpoint("input-before");
+    #endif
+    const bool ok = dispatch_input_frame();
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    if (observed) se::frameTrace::executionCheckpoint("input-after");
+    #endif
+    s.rval().setBoolean(ok); return true;
+}
+SE_BIND_FUNC(runNativeInputFrame)
 static bool runNativeBatcher(se::State &s) {
     if (s.args().empty() || !s.args()[0].isNumber()) return false;
     auto* root = cc::Root::getInstance();
@@ -276,6 +289,7 @@ static bool registerProbe(se::Object *global) {
         && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState))
         && global->defineFunction("mutateNativeUILayout", _SE(mutateNativeUILayout))
         && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance))
+        && global->defineFunction("runNativeInputFrame", _SE(runNativeInputFrame))
         && global->defineFunction("runNativeBatcher", _SE(runNativeBatcher))
 #if defined(CC_NATIVE_WIDGET_PROBE)
         && global->defineFunction("runNativeWidgetOperations", _SE(runNativeWidgetOperations))
