@@ -1,0 +1,4154 @@
+{
+  "date": "2026-11-27",
+  "parent": "ff8783a9d0",
+  "platform": "Windows MSVC x64 / V8 / Release",
+  "status": "native registry and dispatch decisions verified; production node handlers and pointer payload state still use TS adapters",
+  "registryGate": true,
+  "nativeNodeUnregisterGate": true,
+  "emptySteadyGate": true,
+  "nativePointerGCGate": true,
+  "legacyOFFPointerGCGate": false,
+  "fullNativePointerHandlersGate": false,
+  "fullNativePointerStateGate": false,
+  "fullInputGate": false,
+  "fullW3Gate": false,
+  "wholeFrameGate": false,
+  "diagnosticOnly": true,
+  "performanceComparable": false,
+  "engineJS": "e7a868d618cf7b12d6f29ee1ddf5a1528251ad1c81c3cd6e0bceac590717fe72",
+  "sourceHashes": {
+    "cocos/2d/event/index.jsb.ts": "9ac089fc9a40f3871c350b00571dae9d48ab72a6d8a67d15ab73f6fe52aa7d94",
+    "native/CMakeLists.txt": "452bbc690b47f57bd1d1422d1bf582922243be168e8e2ee49609debc94e6fb67",
+    "native/cocos/core/Director.h": "550b91c9edf01a54a46f015c40a756c8583324e5b42ad814b0c3aee294744e16",
+    "native/cocos/core/Director.cpp": "e73e6c66ca4d96d465bfee9b9ac1462fa64f72a8c8d83a4ad9ef2958c93d5316",
+    "native/cocos/core/input/PointerEventDispatcher.h": "e864e1fb41844213b9274461bbd1bcb8b458b0e6c3a0660fea9d5c6fb658b787",
+    "native/cocos/core/input/PointerEventDispatcher.cpp": "eb5d177d14201294755cd2eeb8b20797b7e835b2c1d8eb29200226b846b4c5bd",
+    "native/cocos/core/scene-graph/Node.cpp": "81ea01f67697cc0da4ddee43de36b24f715d6fad8a3af131d6ea97c7d98ab5ea",
+    "native/cocos/core/scene-graph/NodeEventProcessor.h": "94f7c6260ba0467871da296c6d9f1257d26b04057328753081ed8e64f7f78d2c",
+    "native/cocos/core/scene-graph/NodeEventProcessor.cpp": "3a40faf2afee8437ebf6981bbff5e8804ebf60485d75e09a382cf17d1abc5238",
+    "native/cocos/bindings/manual/jsb_scene_manual.cpp": "d6ec04bc5f19255ca884537043291a93a13ae689652832141fdd7af43a5d60c1",
+    "native/cocos/bindings/manual/jsb_pointer_dispatcher.h": "b04086e80d95c26b8d13291e4a011d08fd0c85502c1879d24274dd51e403108e",
+    "native/cocos/bindings/manual/jsb_pointer_dispatcher.cpp": "2fea716f4bc89ca45c52911eb61e93788217658c162b8c7ce3e5e2413d5d43b0",
+    "native/tests/2d-poc/native/CMakeLists.txt": "68c6367fc4961bbe489063b3c3cc2ce86928d13d1ad2b8f01d851beb37a18a13",
+    "native/tests/2d-poc/test-pointer-dispatcher.cpp": "305f43e566f7e55a3d1bca5072900b77034c3d75907e5d95124edd6400219c9d",
+    "native/tests/2d-poc/pointer-registry-fixture.js": "2dcbf6d8a644bd5373124fdd338633e5f453cc629bd869cee138705bd9c35e2c",
+    "native/tests/2d-poc/run-pointer-registry.cjs": "3abbf593775da411fd036afd76035f27b92a06f2449f01873de70204557fd27e",
+    "native/tests/2d-poc/verify-pointer-registry.cjs": "a3228abe4d05dbf7fa6db283f2a6abd9f7e665aca675c5b4bd7d6ad8170d8b1d"
+  },
+  "functional": {
+    "ON": {
+      "samples": [
+        {
+          "native": true,
+          "cases": {
+            "mouse": [
+              "b",
+              "a:false"
+            ],
+            "reorder": [
+              "a",
+              "b"
+            ],
+            "cameraOrder": [
+              "b",
+              "a"
+            ],
+            "mutation": {
+              "trace": [
+                "c",
+                "a:false"
+              ],
+              "order": [
+                "c",
+                "a"
+              ],
+              "pendingAdd": 0,
+              "pendingRemove": 0
+            },
+            "claims": [
+              "upper-start",
+              "lower-start",
+              "upper-move",
+              "upper-end"
+            ],
+            "disabled": [
+              "start",
+              "cancel"
+            ],
+            "mutableID": true,
+            "exception": true,
+            "getter": true,
+            "malformed": true,
+            "reentry": [
+              1,
+              2,
+              1
+            ],
+            "released": true,
+            "inactive": [
+              "inactive0",
+              "inactive1",
+              "inactive2"
+            ],
+            "gc": true
+          }
+        },
+        {
+          "native": true,
+          "cases": {
+            "mouse": [
+              "b",
+              "a:false"
+            ],
+            "reorder": [
+              "a",
+              "b"
+            ],
+            "cameraOrder": [
+              "b",
+              "a"
+            ],
+            "mutation": {
+              "trace": [
+                "c",
+                "a:false"
+              ],
+              "order": [
+                "c",
+                "a"
+              ],
+              "pendingAdd": 0,
+              "pendingRemove": 0
+            },
+            "claims": [
+              "upper-start",
+              "lower-start",
+              "upper-move",
+              "upper-end"
+            ],
+            "disabled": [
+              "start",
+              "cancel"
+            ],
+            "mutableID": true,
+            "exception": true,
+            "getter": true,
+            "malformed": true,
+            "reentry": [
+              1,
+              2,
+              1
+            ],
+            "released": true,
+            "inactive": [
+              "inactive0",
+              "inactive1",
+              "inactive2"
+            ],
+            "gc": true
+          }
+        }
+      ],
+      "player": "22e8a2444808d6d0c7753182fa1b14e21b1dbc35b556cfa1da94a8b27be9569f",
+      "fixture": "2dcbf6d8a644bd5373124fdd338633e5f453cc629bd869cee138705bd9c35e2c",
+      "engineJS": "e7a868d618cf7b12d6f29ee1ddf5a1528251ad1c81c3cd6e0bceac590717fe72"
+    },
+    "OFF": {
+      "samples": [
+        {
+          "native": false,
+          "cases": {
+            "mouse": [
+              "b",
+              "a:false"
+            ],
+            "reorder": [
+              "a",
+              "b"
+            ],
+            "cameraOrder": [
+              "b",
+              "a"
+            ],
+            "mutation": {
+              "trace": [
+                "c",
+                "a:false"
+              ],
+              "order": [
+                "c",
+                "a"
+              ],
+              "pendingAdd": 0,
+              "pendingRemove": 0
+            },
+            "claims": [
+              "upper-start",
+              "lower-start",
+              "upper-move",
+              "upper-end"
+            ],
+            "disabled": [
+              "start",
+              "cancel"
+            ],
+            "mutableID": true,
+            "exception": true,
+            "getter": true,
+            "malformed": true,
+            "reentry": [
+              1,
+              2,
+              1
+            ],
+            "released": true,
+            "inactive": [
+              "inactive0",
+              "inactive1",
+              "inactive2"
+            ],
+            "gc": false
+          }
+        }
+      ],
+      "player": "ebd1242d09fbbdc850c7a5e7468a443a319d9e3fe9143f2f3dea2d77e12c36e5",
+      "fixture": "2dcbf6d8a644bd5373124fdd338633e5f453cc629bd869cee138705bd9c35e2c",
+      "engineJS": "e7a868d618cf7b12d6f29ee1ddf5a1528251ad1c81c3cd6e0bceac590717fe72"
+    },
+    "before": {
+      "samples": [
+        {
+          "native": false,
+          "cases": {
+            "mouse": [
+              "b",
+              "a:false"
+            ],
+            "reorder": [
+              "a",
+              "b"
+            ],
+            "cameraOrder": [
+              "b",
+              "a"
+            ],
+            "mutation": {
+              "trace": [
+                "c",
+                "a:false"
+              ],
+              "order": [
+                "c",
+                "a"
+              ],
+              "pendingAdd": 0,
+              "pendingRemove": 0
+            },
+            "claims": [
+              "upper-start",
+              "lower-start",
+              "upper-move",
+              "upper-end"
+            ],
+            "disabled": [
+              "start",
+              "cancel"
+            ],
+            "mutableID": true,
+            "exception": true,
+            "getter": true,
+            "malformed": true,
+            "reentry": [
+              1,
+              2,
+              1
+            ],
+            "released": true,
+            "inactive": [
+              "inactive0",
+              "inactive1",
+              "inactive2"
+            ],
+            "gc": true
+          }
+        }
+      ],
+      "player": "a59e37d9bad298f6509950955ed0bb164cb8d0f4e47dda07cc862c724bd16a71",
+      "fixture": "2dcbf6d8a644bd5373124fdd338633e5f453cc629bd869cee138705bd9c35e2c",
+      "engineJS": "e7a868d618cf7b12d6f29ee1ddf5a1528251ad1c81c3cd6e0bceac590717fe72"
+    },
+    "legacy-before": {
+      "samples": [
+        {
+          "native": false,
+          "cases": {
+            "mouse": [
+              "b",
+              "a:false"
+            ],
+            "reorder": [
+              "a",
+              "b"
+            ],
+            "cameraOrder": [
+              "b",
+              "a"
+            ],
+            "mutation": {
+              "trace": [
+                "c",
+                "a:false"
+              ],
+              "order": [
+                "c",
+                "a"
+              ],
+              "pendingAdd": 0,
+              "pendingRemove": 0
+            },
+            "claims": [
+              "upper-start",
+              "lower-start",
+              "upper-move",
+              "upper-end"
+            ],
+            "disabled": [
+              "start",
+              "cancel"
+            ],
+            "mutableID": true,
+            "exception": true,
+            "getter": true,
+            "malformed": true,
+            "reentry": [
+              1,
+              2,
+              1
+            ],
+            "released": true,
+            "inactive": [
+              "inactive0",
+              "inactive1",
+              "inactive2"
+            ],
+            "gc": false
+          }
+        }
+      ],
+      "player": "ca65e8946ab50e6476d1e0f0a0654357802b241c5cb911a4d811ee9a0525407e",
+      "fixture": "2dcbf6d8a644bd5373124fdd338633e5f453cc629bd869cee138705bd9c35e2c",
+      "engineJS": "e7a868d618cf7b12d6f29ee1ddf5a1528251ad1c81c3cd6e0bceac590717fe72"
+    }
+  },
+  "execution": {
+    "native": true,
+    "completedFrames": 158,
+    "callbacks": [
+      [
+        "listener",
+        0
+      ],
+      [
+        "promise",
+        1
+      ]
+    ],
+    "components": 0,
+    "systems": [
+      "scheduler",
+      "view",
+      "dynamicAtlasManager"
+    ],
+    "probes": [
+      "getter",
+      [
+        "getter-api-entries",
+        0
+      ],
+      "proxy",
+      [
+        "proxy-api-entries",
+        0
+      ]
+    ],
+    "entries": {
+      "min": 0,
+      "max": 0
+    },
+    "samples": [
+      {
+        "id": 75,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 76,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 77,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 78,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 79,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 80,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 81,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 82,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 83,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 84,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 85,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 86,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 87,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 88,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 89,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 90,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 91,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 92,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 93,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 94,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 95,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 96,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 97,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 98,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 99,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 100,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 101,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 102,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 103,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 104,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 105,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 106,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 107,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 108,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 109,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 110,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 111,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 112,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 113,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 114,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 115,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 116,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 117,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 118,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 119,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 120,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 121,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 122,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 123,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 124,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 125,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 126,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 127,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 128,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 129,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 130,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 131,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 132,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 133,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 134,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      }
+    ],
+    "calibration": {
+      "id": 232,
+      "targets": [
+        "main.js:43 ",
+        "src/cocos-js/cc.js:41336 director_before_update:coverageListener"
+      ],
+      "dispatch": [],
+      "gapTargets": [],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 4,
+        "promiseReactions": 1,
+        "executedFunctions": [
+          {
+            "scriptId": "5",
+            "url": "main.js",
+            "name": "",
+            "startOffset": 1531,
+            "line": 43,
+            "ranges": [
+              {
+                "startOffset": 1531,
+                "endOffset": 2970,
+                "count": 1
+              },
+              {
+                "startOffset": 2953,
+                "endOffset": 2958,
+                "count": 0
+              }
+            ],
+            "isBlockCoverage": true
+          },
+          {
+            "scriptId": "5",
+            "url": "main.js",
+            "name": "coverageListener",
+            "startOffset": 1707,
+            "line": 46,
+            "ranges": [
+              {
+                "startOffset": 1707,
+                "endOffset": 2568,
+                "count": 1
+              }
+            ],
+            "isBlockCoverage": true
+          },
+          {
+            "scriptId": "5",
+            "url": "main.js",
+            "name": "get probe",
+            "startOffset": 1969,
+            "line": 51,
+            "ranges": [
+              {
+                "startOffset": 1969,
+                "endOffset": 2015,
+                "count": 1
+              }
+            ],
+            "isBlockCoverage": true
+          },
+          {
+            "scriptId": "5",
+            "url": "main.js",
+            "name": "coverageNativeGetter",
+            "startOffset": 2039,
+            "line": 52,
+            "ranges": [
+              {
+                "startOffset": 2039,
+                "endOffset": 2107,
+                "count": 1
+              }
+            ],
+            "isBlockCoverage": true
+          },
+          {
+            "scriptId": "5",
+            "url": "main.js",
+            "name": "coverageProxyGet",
+            "startOffset": 2163,
+            "line": 53,
+            "ranges": [
+              {
+                "startOffset": 2163,
+                "endOffset": 2226,
+                "count": 1
+              }
+            ],
+            "isBlockCoverage": true
+          },
+          {
+            "scriptId": "5",
+            "url": "main.js",
+            "name": "coveragePromise",
+            "startOffset": 2458,
+            "line": 57,
+            "ranges": [
+              {
+                "startOffset": 2458,
+                "endOffset": 2552,
+                "count": 1
+              }
+            ],
+            "isBlockCoverage": true
+          },
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "name": "isCCObject",
+            "startOffset": 106088,
+            "line": 2787,
+            "ranges": [
+              {
+                "startOffset": 106088,
+                "endOffset": 106180,
+                "count": 2
+              }
+            ],
+            "isBlockCoverage": true
+          },
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "name": "once",
+            "startOffset": 116294,
+            "line": 3046,
+            "ranges": [
+              {
+                "startOffset": 116294,
+                "endOffset": 116406,
+                "count": 1
+              }
+            ],
+            "isBlockCoverage": true
+          },
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "name": "eventIdentity",
+            "startOffset": 995468,
+            "line": 24377,
+            "ranges": [
+              {
+                "startOffset": 995468,
+                "endOffset": 995837,
+                "count": 4
+              },
+              {
+                "startOffset": 995605,
+                "endOffset": 995614,
+                "count": 2
+              },
+              {
+                "startOffset": 995615,
+                "endOffset": 995627,
+                "count": 2
+              },
+              {
+                "startOffset": 995706,
+                "endOffset": 995798,
+                "count": 1
+              }
+            ],
+            "isBlockCoverage": true
+          },
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "name": "invokeScriptEvent",
+            "startOffset": 995850,
+            "line": 24386,
+            "ranges": [
+              {
+                "startOffset": 995850,
+                "endOffset": 996139,
+                "count": 1
+              },
+              {
+                "startOffset": 995982,
+                "endOffset": 996125,
+                "count": 0
+              }
+            ],
+            "isBlockCoverage": true
+          },
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "name": "getTotalFrames",
+            "startOffset": 1640974,
+            "line": 39473,
+            "ranges": [
+              {
+                "startOffset": 1640974,
+                "endOffset": 1641050,
+                "count": 3
+              }
+            ],
+            "isBlockCoverage": true
+          },
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "name": "",
+            "startOffset": 1725993,
+            "line": 41333,
+            "ranges": [
+              {
+                "startOffset": 1725993,
+                "endOffset": 1726863,
+                "count": 1
+              },
+              {
+                "startOffset": 1726074,
+                "endOffset": 1726144,
+                "count": 0
+              },
+              {
+                "startOffset": 1726212,
+                "endOffset": 1726228,
+                "count": 0
+              },
+              {
+                "startOffset": 1726670,
+                "endOffset": 1726684,
+                "count": 0
+              }
+            ],
+            "isBlockCoverage": true
+          },
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "name": "dispatch",
+            "startOffset": 1726262,
+            "line": 41336,
+            "ranges": [
+              {
+                "startOffset": 1726262,
+                "endOffset": 1726552,
+                "count": 1
+              }
+            ],
+            "isBlockCoverage": true
+          },
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "name": "",
+            "startOffset": 1726293,
+            "line": 41336,
+            "ranges": [
+              {
+                "startOffset": 1726293,
+                "endOffset": 1726551,
+                "count": 1
+              },
+              {
+                "startOffset": 1726342,
+                "endOffset": 1726367,
+                "count": 0
+              },
+              {
+                "startOffset": 1726369,
+                "endOffset": 1726472,
+                "count": 0
+              }
+            ],
+            "isBlockCoverage": true
+          },
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "name": "",
+            "startOffset": 1727095,
+            "line": 41352,
+            "ranges": [
+              {
+                "startOffset": 1727095,
+                "endOffset": 1727351,
+                "count": 1
+              },
+              {
+                "startOffset": 1727182,
+                "endOffset": 1727207,
+                "count": 0
+              },
+              {
+                "startOffset": 1727209,
+                "endOffset": 1727222,
+                "count": 0
+              },
+              {
+                "startOffset": 1727307,
+                "endOffset": 1727310,
+                "count": 0
+              }
+            ],
+            "isBlockCoverage": true
+          },
+          {
+            "scriptId": "9",
+            "url": "src/cocos-js/cc.js",
+            "name": "get",
+            "startOffset": 1731796,
+            "line": 41450,
+            "ranges": [
+              {
+                "startOffset": 1731796,
+                "endOffset": 1731825,
+                "count": 3
+              }
+            ],
+            "isBlockCoverage": true
+          }
+        ]
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0,
+        "executedFunctions": []
+      }
+    },
+    "after": [
+      {
+        "id": 233,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 234,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 235,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 236,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 237,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 238,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 239,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 240,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 241,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      },
+      {
+        "id": 242,
+        "targets": [],
+        "dispatch": [],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0,
+          "executedFunctions": []
+        }
+      }
+    ],
+    "executionCoverage": {
+      "observer": "V8 Inspector precise coverage, callCount + detailed blocks",
+      "diagnosticOnly": true,
+      "performanceComparable": false,
+      "functionInvocations": {
+        "min": 0,
+        "max": 0
+      },
+      "distinctFunctions": [],
+      "calibration": [
+        "getter",
+        "Proxy get trap",
+        "Director listener",
+        "Promise reaction"
+      ]
+    },
+    "player": "22e8a2444808d6d0c7753182fa1b14e21b1dbc35b556cfa1da94a8b27be9569f",
+    "fixture": "7bcdf1caf3333512a7f5a020610eb050bd58fd1462c63abe04400107f17059e0",
+    "engineJS": "e7a868d618cf7b12d6f29ee1ddf5a1528251ad1c81c3cd6e0bceac590717fe72"
+  },
+  "operations": {
+    "player": "22e8a2444808d6d0c7753182fa1b14e21b1dbc35b556cfa1da94a8b27be9569f",
+    "engineJS": "e7a868d618cf7b12d6f29ee1ddf5a1528251ad1c81c3cd6e0bceac590717fe72",
+    "fixture": "486b327af0a65dc641c53f65a5228bb75efd08f4a432105af03055f6fea86b0c",
+    "probe": "d8746fa0de5c5d9389a0b7a37701206297ee838a140397c9cac0e356076bbd95",
+    "apiCounter": "scoped inside native operation",
+    "runner": "08bbf2661cca92aed035e1a9d5a0789752958ca82cda75ff81e351713c4e1ef6",
+    "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\widget-native-operations-ZICLOr\\player.log",
+    "runs": [
+      {
+        "restarted": false,
+        "samples": [
+          {
+            "operation": "create",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 0,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "active": false,
+            "enabled": false,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "activate",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -90,
+            "y": -30,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "offset",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -82.75,
+            "y": -30,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "size",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -132.75,
+            "y": -50,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "scale-anchor",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -32.75,
+            "y": -62.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "disable",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 0,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": 21,
+            "y": 22,
+            "z": 0,
+            "active": true,
+            "enabled": false,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "enable",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -57.75,
+            "y": -62.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "reparent",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -82.75,
+            "y": -92.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "target",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -132.75,
+            "y": -142.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "resize",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -152.75,
+            "y": -122.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "once",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -71,
+            "y": -122.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "destroy-component",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 0,
+            "widget": false,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -71,
+            "y": -122.5,
+            "z": 0,
+            "active": true,
+            "enabled": false,
+            "components": 1,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "destroy-tree",
+            "entries": 0,
+            "sceneChildren": 0,
+            "managedWidgets": 0,
+            "widget": false,
+            "rootPeer": false,
+            "hostPeer": false,
+            "widgetPeer": false,
+            "observerWindowEntries": 8
+          }
+        ],
+        "activation": [
+          "signal-child:true",
+          "signal-parent:true",
+          "once",
+          "enable:signal-parent",
+          "enable:signal-child",
+          "hierarchy:true",
+          "disable:signal-parent",
+          "disable:signal-child",
+          "signal-child:false",
+          "signal-parent:false",
+          "hierarchy:false",
+          "signal-child:true",
+          "signal-parent:true",
+          "enable:signal-parent",
+          "enable:signal-child",
+          "hierarchy:true"
+        ],
+        "input": {
+          "deliveries": [
+            "input-b,input-a",
+            "",
+            "input-a",
+            "input-b,input-a",
+            "input-a,input-b",
+            "",
+            "",
+            "input-a,input-b",
+            "input-a,input-b"
+          ],
+          "masks": [
+            [
+              1
+            ]
+          ]
+        },
+        "shells": {
+          "created": 7,
+          "destroyed": 7,
+          "scenePeerCollected": true,
+          "events": [
+            "child-removed",
+            "child-added"
+          ]
+        },
+        "cleanup": {
+          "trace": [
+            "node",
+            "processor",
+            "destruct",
+            "fields",
+            "read",
+            "write",
+            "destruct",
+            "fields",
+            "write"
+          ],
+          "reads": 1,
+          "writes": 2,
+          "getterFailure": true,
+          "touchTrace": [
+            "start",
+            "node",
+            "cancel",
+            "script"
+          ],
+          "hoverTrace": [
+            "enter",
+            "move"
+          ],
+          "explicit": 1
+        },
+        "sibling": 1
+      },
+      {
+        "restarted": true,
+        "samples": [
+          {
+            "operation": "create",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 0,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "active": false,
+            "enabled": false,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "activate",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -90,
+            "y": -30,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "offset",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -82.75,
+            "y": -30,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "size",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -132.75,
+            "y": -50,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "scale-anchor",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -32.75,
+            "y": -62.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "disable",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 0,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": 21,
+            "y": 22,
+            "z": 0,
+            "active": true,
+            "enabled": false,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "enable",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -57.75,
+            "y": -62.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "A",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "reparent",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -82.75,
+            "y": -92.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "target",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -132.75,
+            "y": -142.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "resize",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -152.75,
+            "y": -122.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "once",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 1,
+            "widget": true,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -71,
+            "y": -122.5,
+            "z": 0,
+            "active": true,
+            "enabled": true,
+            "components": 2,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "destroy-component",
+            "entries": 0,
+            "sceneChildren": 1,
+            "managedWidgets": 0,
+            "widget": false,
+            "rootPeer": true,
+            "hostPeer": true,
+            "widgetPeer": false,
+            "x": -71,
+            "y": -122.5,
+            "z": 0,
+            "active": true,
+            "enabled": false,
+            "components": 1,
+            "parent": "B",
+            "observerWindowEntries": 15
+          },
+          {
+            "operation": "destroy-tree",
+            "entries": 0,
+            "sceneChildren": 0,
+            "managedWidgets": 0,
+            "widget": false,
+            "rootPeer": false,
+            "hostPeer": false,
+            "widgetPeer": false,
+            "observerWindowEntries": 8
+          }
+        ],
+        "activation": [
+          "signal-child:true",
+          "signal-parent:true",
+          "once",
+          "enable:signal-parent",
+          "enable:signal-child",
+          "hierarchy:true",
+          "disable:signal-parent",
+          "disable:signal-child",
+          "signal-child:false",
+          "signal-parent:false",
+          "hierarchy:false",
+          "signal-child:true",
+          "signal-parent:true",
+          "enable:signal-parent",
+          "enable:signal-child",
+          "hierarchy:true"
+        ],
+        "input": {
+          "deliveries": [
+            "input-b,input-a",
+            "",
+            "input-a",
+            "input-b,input-a",
+            "input-a,input-b",
+            "",
+            "",
+            "input-a,input-b",
+            "input-a,input-b"
+          ],
+          "masks": [
+            [
+              1
+            ]
+          ]
+        },
+        "shells": {
+          "created": 7,
+          "destroyed": 7,
+          "scenePeerCollected": true,
+          "events": [
+            "child-removed",
+            "child-added"
+          ]
+        },
+        "cleanup": {
+          "trace": [
+            "node",
+            "processor",
+            "destruct",
+            "fields",
+            "read",
+            "write",
+            "destruct",
+            "fields",
+            "write"
+          ],
+          "reads": 1,
+          "writes": 2,
+          "getterFailure": true,
+          "touchTrace": [
+            "start",
+            "node",
+            "cancel",
+            "script"
+          ],
+          "hoverTrace": [
+            "enter",
+            "move"
+          ],
+          "explicit": 1
+        },
+        "sibling": 1
+      }
+    ],
+    "observer": "V8 precise coverage before/after C++ operations, outside result construction",
+    "diagnosticOnly": true,
+    "performanceComparable": false,
+    "zeroJsGate": true,
+    "zeroApiEntryGate": true,
+    "objectOps": [
+      {
+        "plain": "0,0,0,1,0,0",
+        "nativeData": "0,0,0,1,0,0",
+        "nativeLazy": "0,0,0,1,0,0"
+      },
+      {
+        "plain": "0,0,0,1,0,0",
+        "nativeData": "0,0,0,1,0,0",
+        "nativeLazy": "0,0,0,1,0,0"
+      }
+    ],
+    "records": [
+      {
+        "operation": "create",
+        "frame": 58,
+        "scripts": []
+      },
+      {
+        "operation": "activate",
+        "frame": 58,
+        "scripts": []
+      },
+      {
+        "operation": "offset",
+        "frame": 58,
+        "scripts": []
+      },
+      {
+        "operation": "size",
+        "frame": 58,
+        "scripts": []
+      },
+      {
+        "operation": "scale-anchor",
+        "frame": 58,
+        "scripts": []
+      },
+      {
+        "operation": "disable",
+        "frame": 58,
+        "scripts": []
+      },
+      {
+        "operation": "enable",
+        "frame": 58,
+        "scripts": []
+      },
+      {
+        "operation": "reparent",
+        "frame": 58,
+        "scripts": []
+      },
+      {
+        "operation": "target",
+        "frame": 58,
+        "scripts": []
+      },
+      {
+        "operation": "resize",
+        "frame": 58,
+        "scripts": []
+      },
+      {
+        "operation": "once",
+        "frame": 58,
+        "scripts": []
+      },
+      {
+        "operation": "destroy-component",
+        "frame": 58,
+        "scripts": []
+      },
+      {
+        "operation": "destroy-tree",
+        "frame": 58,
+        "scripts": []
+      },
+      {
+        "operation": "create",
+        "frame": 63,
+        "scripts": []
+      },
+      {
+        "operation": "activate",
+        "frame": 63,
+        "scripts": []
+      },
+      {
+        "operation": "offset",
+        "frame": 63,
+        "scripts": []
+      },
+      {
+        "operation": "size",
+        "frame": 63,
+        "scripts": []
+      },
+      {
+        "operation": "scale-anchor",
+        "frame": 63,
+        "scripts": []
+      },
+      {
+        "operation": "disable",
+        "frame": 63,
+        "scripts": []
+      },
+      {
+        "operation": "enable",
+        "frame": 63,
+        "scripts": []
+      },
+      {
+        "operation": "reparent",
+        "frame": 63,
+        "scripts": []
+      },
+      {
+        "operation": "target",
+        "frame": 63,
+        "scripts": []
+      },
+      {
+        "operation": "resize",
+        "frame": 63,
+        "scripts": []
+      },
+      {
+        "operation": "once",
+        "frame": 63,
+        "scripts": []
+      },
+      {
+        "operation": "destroy-component",
+        "frame": 63,
+        "scripts": []
+      },
+      {
+        "operation": "destroy-tree",
+        "frame": 63,
+        "scripts": []
+      }
+    ]
+  },
+  "cameras": {
+    "ON": {
+      "calls": [
+        "first",
+        "asset",
+        "child",
+        "last",
+        "later",
+        "collected"
+      ],
+      "before": [
+        64,
+        64
+      ],
+      "after": [
+        0,
+        64
+      ],
+      "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+      "restarted": true,
+      "ui": [
+        {
+          "full": [
+            128,
+            255
+          ],
+          "faded": [
+            128,
+            128
+          ],
+          "native": true,
+          "sorting": {
+            "stable": true,
+            "indicesAndViews": true,
+            "events": true,
+            "reentrant": true,
+            "exception": true,
+            "pendingGC": true,
+            "drainedGC": true
+          },
+          "layoutSignals": {
+            "direct": true,
+            "parameters": true,
+            "dedup": true,
+            "reentrant": true,
+            "destructionGC": true,
+            "counters": {
+              "empty": 0,
+              "once": 2,
+              "after": 0,
+              "invalid": 0
+            }
+          }
+        },
+        {
+          "full": [
+            128,
+            255
+          ],
+          "faded": [
+            128,
+            128
+          ],
+          "native": true,
+          "sorting": {
+            "stable": true,
+            "indicesAndViews": true,
+            "events": true,
+            "reentrant": true,
+            "exception": true,
+            "pendingGC": true,
+            "drainedGC": true
+          },
+          "layoutSignals": {
+            "direct": true,
+            "parameters": true,
+            "dedup": true,
+            "reentrant": true,
+            "destructionGC": true,
+            "counters": {
+              "empty": 0,
+              "once": 2,
+              "after": 0,
+              "invalid": 0
+            }
+          }
+        }
+      ],
+      "uiFixture": "43ca7fdc2b4a9e7153251a8beb933ef9c4fe8292c7a439ab1aecb2de75d5eb6f",
+      "renderers": [
+        {
+          "rect": 128,
+          "stroke": 32,
+          "fonts": {
+            "TTFFont": {
+              "width": 95.9765625,
+              "pixels": 602
+            },
+            "BitmapFont": {
+              "width": 40,
+              "pixels": 283
+            },
+            "LabelAtlas": {
+              "width": 64,
+              "pixels": 1600
+            }
+          },
+          "masked": 64,
+          "mixed": 217,
+          "base": {
+            "identity": true,
+            "metadata": true,
+            "serialization": true,
+            "childAlpha": 128,
+            "detachedColor": true
+          }
+        },
+        {
+          "rect": 128,
+          "stroke": 32,
+          "fonts": {
+            "TTFFont": {
+              "width": 95.9765625,
+              "pixels": 602
+            },
+            "BitmapFont": {
+              "width": 40,
+              "pixels": 283
+            },
+            "LabelAtlas": {
+              "width": 64,
+              "pixels": 1600
+            }
+          },
+          "masked": 64,
+          "mixed": 217,
+          "base": {
+            "identity": true,
+            "metadata": true,
+            "serialization": true,
+            "childAlpha": 128,
+            "detachedColor": true
+          }
+        }
+      ],
+      "rendererFixture": "093633ca011cd6d6cfd943d10bb65f56265f1a11275ed554e70f3d94d3cd5564",
+      "cameraCanvas": [
+        {
+          "screenHeight": 480,
+          "visibleHeight": 480,
+          "resized": [
+            36,
+            20
+          ],
+          "events": 2
+        },
+        {
+          "screenHeight": 480,
+          "visibleHeight": 480,
+          "resized": [
+            36,
+            20
+          ],
+          "events": 2
+        }
+      ],
+      "cameraFixture": "df070df79c942dac67a13d8d0443772d9b935e22ccbcf6ac02285ae0e858c300",
+      "composite": [
+        {
+          "inside": 64,
+          "outside": 960,
+          "nested": 32,
+          "spriteInk": 1024,
+          "mixed": 163,
+          "clicks": 2
+        },
+        {
+          "inside": 64,
+          "outside": 960,
+          "nested": 32,
+          "spriteInk": 1024,
+          "mixed": 163,
+          "clicks": 2
+        }
+      ],
+      "compositeFixture": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+      "fixture": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5",
+      "player": "22e8a2444808d6d0c7753182fa1b14e21b1dbc35b556cfa1da94a8b27be9569f",
+      "engineJS": "e7a868d618cf7b12d6f29ee1ddf5a1528251ad1c81c3cd6e0bceac590717fe72"
+    },
+    "OFF": {
+      "calls": [
+        "first",
+        "asset",
+        "child",
+        "last",
+        "later"
+      ],
+      "before": [
+        64,
+        64
+      ],
+      "after": [
+        0,
+        64
+      ],
+      "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+      "restarted": false,
+      "ui": [
+        {
+          "full": [
+            128,
+            255
+          ],
+          "faded": [
+            128,
+            128
+          ],
+          "native": false,
+          "sorting": {
+            "stable": true,
+            "indicesAndViews": true,
+            "events": true,
+            "reentrant": true,
+            "exception": true,
+            "pendingGC": true,
+            "drainedGC": true
+          },
+          "layoutSignals": {
+            "direct": false,
+            "parameters": true,
+            "dedup": true,
+            "reentrant": true,
+            "destructionGC": true,
+            "counters": {}
+          }
+        }
+      ],
+      "uiFixture": "43ca7fdc2b4a9e7153251a8beb933ef9c4fe8292c7a439ab1aecb2de75d5eb6f",
+      "renderers": [
+        {
+          "rect": 128,
+          "stroke": 32,
+          "fonts": {
+            "TTFFont": {
+              "width": 95.9765625,
+              "pixels": 602
+            },
+            "BitmapFont": {
+              "width": 40,
+              "pixels": 283
+            },
+            "LabelAtlas": {
+              "width": 64,
+              "pixels": 1600
+            }
+          },
+          "masked": 64,
+          "mixed": 217,
+          "base": {
+            "identity": true,
+            "metadata": true,
+            "serialization": true,
+            "childAlpha": 128,
+            "detachedColor": true
+          }
+        }
+      ],
+      "rendererFixture": "093633ca011cd6d6cfd943d10bb65f56265f1a11275ed554e70f3d94d3cd5564",
+      "cameraCanvas": [
+        {
+          "screenHeight": 480,
+          "visibleHeight": 480,
+          "resized": [
+            36,
+            20
+          ],
+          "events": 2
+        }
+      ],
+      "cameraFixture": "df070df79c942dac67a13d8d0443772d9b935e22ccbcf6ac02285ae0e858c300",
+      "composite": [
+        {
+          "inside": 64,
+          "outside": 960,
+          "nested": 32,
+          "spriteInk": 1024,
+          "mixed": 163,
+          "clicks": 2
+        }
+      ],
+      "compositeFixture": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+      "fixture": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5",
+      "player": "ebd1242d09fbbdc850c7a5e7468a443a319d9e3fe9143f2f3dea2d77e12c36e5",
+      "engineJS": "e7a868d618cf7b12d6f29ee1ddf5a1528251ad1c81c3cd6e0bceac590717fe72"
+    },
+    "components-only": {
+      "calls": [
+        "first",
+        "asset",
+        "child",
+        "last",
+        "later",
+        "collected"
+      ],
+      "before": [
+        64,
+        64
+      ],
+      "after": [
+        0,
+        64
+      ],
+      "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+      "restarted": true,
+      "ui": [
+        {
+          "full": [
+            128,
+            255
+          ],
+          "faded": [
+            128,
+            128
+          ],
+          "native": true,
+          "sorting": {
+            "stable": true,
+            "indicesAndViews": true,
+            "events": true,
+            "reentrant": true,
+            "exception": true,
+            "pendingGC": true,
+            "drainedGC": true
+          },
+          "layoutSignals": {
+            "direct": false,
+            "parameters": true,
+            "dedup": true,
+            "reentrant": true,
+            "destructionGC": true,
+            "counters": {
+              "empty": 2,
+              "once": 2,
+              "after": 2,
+              "invalid": 2
+            }
+          }
+        },
+        {
+          "full": [
+            128,
+            255
+          ],
+          "faded": [
+            128,
+            128
+          ],
+          "native": true,
+          "sorting": {
+            "stable": true,
+            "indicesAndViews": true,
+            "events": true,
+            "reentrant": true,
+            "exception": true,
+            "pendingGC": true,
+            "drainedGC": true
+          },
+          "layoutSignals": {
+            "direct": false,
+            "parameters": true,
+            "dedup": true,
+            "reentrant": true,
+            "destructionGC": true,
+            "counters": {
+              "empty": 2,
+              "once": 2,
+              "after": 2,
+              "invalid": 2
+            }
+          }
+        }
+      ],
+      "uiFixture": "43ca7fdc2b4a9e7153251a8beb933ef9c4fe8292c7a439ab1aecb2de75d5eb6f",
+      "renderers": [
+        {
+          "rect": 128,
+          "stroke": 32,
+          "fonts": {
+            "TTFFont": {
+              "width": 95.9765625,
+              "pixels": 602
+            },
+            "BitmapFont": {
+              "width": 40,
+              "pixels": 283
+            },
+            "LabelAtlas": {
+              "width": 64,
+              "pixels": 1600
+            }
+          },
+          "masked": 64,
+          "mixed": 217,
+          "base": {
+            "identity": true,
+            "metadata": true,
+            "serialization": true,
+            "childAlpha": 128,
+            "detachedColor": true
+          }
+        },
+        {
+          "rect": 128,
+          "stroke": 32,
+          "fonts": {
+            "TTFFont": {
+              "width": 95.9765625,
+              "pixels": 602
+            },
+            "BitmapFont": {
+              "width": 40,
+              "pixels": 283
+            },
+            "LabelAtlas": {
+              "width": 64,
+              "pixels": 1600
+            }
+          },
+          "masked": 64,
+          "mixed": 217,
+          "base": {
+            "identity": true,
+            "metadata": true,
+            "serialization": true,
+            "childAlpha": 128,
+            "detachedColor": true
+          }
+        }
+      ],
+      "rendererFixture": "093633ca011cd6d6cfd943d10bb65f56265f1a11275ed554e70f3d94d3cd5564",
+      "cameraCanvas": [
+        {
+          "screenHeight": 480,
+          "visibleHeight": 480,
+          "resized": [
+            36,
+            20
+          ],
+          "events": 2
+        },
+        {
+          "screenHeight": 480,
+          "visibleHeight": 480,
+          "resized": [
+            36,
+            20
+          ],
+          "events": 2
+        }
+      ],
+      "cameraFixture": "df070df79c942dac67a13d8d0443772d9b935e22ccbcf6ac02285ae0e858c300",
+      "composite": [
+        {
+          "inside": 64,
+          "outside": 960,
+          "nested": 32,
+          "spriteInk": 1024,
+          "mixed": 163,
+          "clicks": 2
+        },
+        {
+          "inside": 64,
+          "outside": 960,
+          "nested": 32,
+          "spriteInk": 1024,
+          "mixed": 163,
+          "clicks": 2
+        }
+      ],
+      "compositeFixture": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+      "fixture": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5",
+      "player": "fe8fb61917a61bd76e24b03f93e4613fb0c30f1a8c2660512a3c52c1d6355535",
+      "engineJS": "e7a868d618cf7b12d6f29ee1ddf5a1528251ad1c81c3cd6e0bceac590717fe72"
+    }
+  },
+  "regressions": {
+    "widgets-ON": {
+      "native": true,
+      "identity": true,
+      "serializedFields": true,
+      "lifecycle": true,
+      "callbackPositions": [
+        [
+          -122.8765432109877,
+          -50,
+          7
+        ]
+      ],
+      "precise": -122.8765432109877,
+      "preciseTarget": [
+        -100.0300012609809,
+        342.90768471405806,
+        7
+      ],
+      "dirtyInCallback": [
+        [
+          "target-size",
+          false
+        ],
+        [
+          "target-size",
+          false
+        ],
+        [
+          "target-transform",
+          false
+        ],
+        [
+          "target-transform",
+          false
+        ],
+        [
+          "own-size",
+          false
+        ],
+        [
+          "own-size",
+          false
+        ],
+        [
+          "own-anchor",
+          false
+        ],
+        [
+          "own-anchor",
+          false
+        ]
+      ],
+      "failure": {
+        "reported": 1,
+        "threw": false,
+        "width": 300,
+        "x": 0
+      },
+      "explicitOrder": [
+        false,
+        false
+      ],
+      "reentry": [
+        1,
+        9,
+        9,
+        9
+      ],
+      "windowPositions": [
+        210,
+        218
+      ],
+      "retainedView": true,
+      "restarted": true,
+      "numericFile": "widget-numeric-1.json",
+      "numericCases": 1152,
+      "vmRuns": 2,
+      "player": "22e8a2444808d6d0c7753182fa1b14e21b1dbc35b556cfa1da94a8b27be9569f",
+      "fixture": "4e764c03fc35c577f8beb18133c4519ee7b542c4174f62d13b2db539e730f3f2",
+      "engineJS": "e7a868d618cf7b12d6f29ee1ddf5a1528251ad1c81c3cd6e0bceac590717fe72",
+      "numericSHA256": "e0630092e4677977d2f85a851b3b57cad3dbf8d56e323bb26cd1d4a4eaa9bfd7"
+    },
+    "driver": {
+      "native": true,
+      "automaticFrames": 3,
+      "javascriptTicks": 0,
+      "callbacks": [
+        [
+          "raf",
+          1
+        ],
+        [
+          "promise",
+          1
+        ]
+      ],
+      "timers": [
+        "interval",
+        "timeout"
+      ],
+      "paused": true,
+      "resumed": true,
+      "step": true,
+      "clock": true,
+      "player": "22e8a2444808d6d0c7753182fa1b14e21b1dbc35b556cfa1da94a8b27be9569f",
+      "fixture": "c48465eb4f16113176b112add8b0a555081ae39d8dc901e59e2c7a8c00fd4daf",
+      "engineJS": "e7a868d618cf7b12d6f29ee1ddf5a1528251ad1c81c3cd6e0bceac590717fe72"
+    },
+    "events": {
+      "native": true,
+      "propagation": [
+        "root-capture",
+        "parent-capture",
+        "target-capture",
+        "target-bubble",
+        "parent-bubble",
+        "root-bubble"
+      ],
+      "targetOff": true,
+      "emit": true,
+      "stop": true,
+      "immediateStop": true,
+      "reparent": true,
+      "onceReentry": true,
+      "exception": true,
+      "gcCycle": true,
+      "gcAfterPoolReuse": true,
+      "nativeOrigin": true,
+      "emptyEntries": 0,
+      "invalidReceiverEntries": 0,
+      "deletion": [
+        "capture",
+        "snapshot",
+        "old-parent-bubble"
+      ],
+      "mutable": [
+        "target",
+        "changed-target",
+        "changed-bubble"
+      ],
+      "signalEntries": {
+        "empty": 0,
+        "subscribed": 5,
+        "removed": 0,
+        "once": 4,
+        "complete": 0
+      },
+      "signalOrder": [
+        "parent-object",
+        "parent-null",
+        "mobility-changed",
+        "sibling-order-changed",
+        "light-probe-baking-changed"
+      ],
+      "player": "22e8a2444808d6d0c7753182fa1b14e21b1dbc35b556cfa1da94a8b27be9569f",
+      "fixture": "e9622ce91f9e959cfe819256a3e7ff5816a59efc9deb688d22bc1e0438e60770",
+      "engineJS": "e7a868d618cf7b12d6f29ee1ddf5a1528251ad1c81c3cd6e0bceac590717fe72"
+    },
+    "transforms": {
+      "native": true,
+      "entries": {
+        "empty": 0,
+        "subscribed": 4,
+        "removed": 0,
+        "once": 1
+      },
+      "flags": [
+        1,
+        2,
+        4,
+        7
+      ],
+      "once": [
+        1
+      ],
+      "callbackPositions": [
+        [
+          7,
+          8,
+          9
+        ],
+        [
+          2,
+          3,
+          4
+        ],
+        [
+          2,
+          3,
+          4
+        ],
+        [
+          7,
+          8,
+          9
+        ]
+      ],
+      "cacheIdentity": true,
+      "precision": true,
+      "clone": true,
+      "retainedViews": true,
+      "collectedWrapper": true,
+      "values": {
+        "position": [
+          7,
+          8,
+          9
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          4,
+          5,
+          6
+        ]
+      },
+      "player": "22e8a2444808d6d0c7753182fa1b14e21b1dbc35b556cfa1da94a8b27be9569f",
+      "fixture": "b26fd4888e012bc6065d366fd36be5dac8841543deaf9decc2bae375319edbeb",
+      "engineJS": "e7a868d618cf7b12d6f29ee1ddf5a1528251ad1c81c3cd6e0bceac590717fe72"
+    },
+    "input-frame": {
+      "samples": [
+        {
+          "native": true,
+          "counts": {
+            "empty": 0,
+            "ordered": 13,
+            "handheldRetained": 1,
+            "listMutation": 3,
+            "cacheMutation": 2,
+            "nestedOuter": 4,
+            "frameOverride": 1,
+            "cacheOverride": 1,
+            "exception": 1,
+            "getter": 0,
+            "getterFailure": 1,
+            "realPAL": 31,
+            "afterDrain": 0
+          },
+          "cases": {
+            "ordered": [
+              "_eventHMDList",
+              "_eventHandheldList",
+              "mouse-down:7",
+              "mouse-move:7",
+              "mouse-up:7",
+              "wheel:7",
+              "enter",
+              "leave",
+              "touch-start:3:1",
+              "_eventKeyboardList",
+              "_eventAccelerationList",
+              "_eventGamepadList",
+              "_eventHandleList"
+            ],
+            "listMutation": [
+              "hmd",
+              "key",
+              "later-phase"
+            ],
+            "cacheMutation": [
+              "mouse:1",
+              "touch-move:4:2"
+            ],
+            "reentry": [
+              "a",
+              "a",
+              "b",
+              "undefined"
+            ],
+            "overrides": 3,
+            "exception": true,
+            "getter": 1,
+            "getterFailure": true,
+            "pal": [
+              {
+                "type": "touch-start",
+                "window": 1,
+                "kind": "touch",
+                "id": 0,
+                "x": 13,
+                "y": 583
+              },
+              {
+                "type": "mouse-down",
+                "window": 1,
+                "kind": "mouse",
+                "x": 13,
+                "y": 583,
+                "button": 0
+              },
+              {
+                "type": "touch-move",
+                "window": 1,
+                "kind": "touch",
+                "id": 0,
+                "x": 19,
+                "y": 577
+              },
+              {
+                "type": "mouse-move",
+                "window": 1,
+                "kind": "mouse",
+                "x": 19,
+                "y": 577,
+                "button": 0
+              },
+              {
+                "type": "touch-end",
+                "window": 1,
+                "kind": "touch",
+                "id": 0,
+                "x": 19,
+                "y": 577
+              },
+              {
+                "type": "mouse-up",
+                "window": 1,
+                "kind": "mouse",
+                "x": 19,
+                "y": 577,
+                "button": 0
+              },
+              {
+                "type": "mouse-wheel",
+                "window": 1,
+                "kind": "mouse",
+                "x": 19,
+                "y": 577,
+                "button": 0
+              },
+              {
+                "type": "touch-start",
+                "window": 1,
+                "kind": "touch",
+                "id": 57,
+                "x": 31,
+                "y": 563
+              },
+              {
+                "type": "touch-move",
+                "window": 1,
+                "kind": "touch",
+                "id": 57,
+                "x": 41,
+                "y": 557
+              },
+              {
+                "type": "touch-end",
+                "window": 1,
+                "kind": "touch",
+                "id": 57,
+                "x": 47,
+                "y": 547
+              },
+              {
+                "type": "keydown",
+                "window": 1,
+                "kind": "keyboard",
+                "key": 65
+              },
+              {
+                "type": "keyup",
+                "window": 1,
+                "kind": "keyboard",
+                "key": 65
+              }
+            ]
+          }
+        },
+        {
+          "native": true,
+          "counts": {
+            "empty": 0,
+            "ordered": 13,
+            "handheldRetained": 1,
+            "listMutation": 3,
+            "cacheMutation": 2,
+            "nestedOuter": 4,
+            "frameOverride": 1,
+            "cacheOverride": 1,
+            "exception": 1,
+            "getter": 0,
+            "getterFailure": 1,
+            "realPAL": 31,
+            "afterDrain": 0
+          },
+          "cases": {
+            "ordered": [
+              "_eventHMDList",
+              "_eventHandheldList",
+              "mouse-down:7",
+              "mouse-move:7",
+              "mouse-up:7",
+              "wheel:7",
+              "enter",
+              "leave",
+              "touch-start:3:1",
+              "_eventKeyboardList",
+              "_eventAccelerationList",
+              "_eventGamepadList",
+              "_eventHandleList"
+            ],
+            "listMutation": [
+              "hmd",
+              "key",
+              "later-phase"
+            ],
+            "cacheMutation": [
+              "mouse:1",
+              "touch-move:4:2"
+            ],
+            "reentry": [
+              "a",
+              "a",
+              "b",
+              "undefined"
+            ],
+            "overrides": 3,
+            "exception": true,
+            "getter": 1,
+            "getterFailure": true,
+            "pal": [
+              {
+                "type": "touch-start",
+                "window": 1,
+                "kind": "touch",
+                "id": 0,
+                "x": 13,
+                "y": 583
+              },
+              {
+                "type": "mouse-down",
+                "window": 1,
+                "kind": "mouse",
+                "x": 13,
+                "y": 583,
+                "button": 0
+              },
+              {
+                "type": "touch-move",
+                "window": 1,
+                "kind": "touch",
+                "id": 0,
+                "x": 19,
+                "y": 577
+              },
+              {
+                "type": "mouse-move",
+                "window": 1,
+                "kind": "mouse",
+                "x": 19,
+                "y": 577,
+                "button": 0
+              },
+              {
+                "type": "touch-end",
+                "window": 1,
+                "kind": "touch",
+                "id": 0,
+                "x": 19,
+                "y": 577
+              },
+              {
+                "type": "mouse-up",
+                "window": 1,
+                "kind": "mouse",
+                "x": 19,
+                "y": 577,
+                "button": 0
+              },
+              {
+                "type": "mouse-wheel",
+                "window": 1,
+                "kind": "mouse",
+                "x": 19,
+                "y": 577,
+                "button": 0
+              },
+              {
+                "type": "touch-start",
+                "window": 1,
+                "kind": "touch",
+                "id": 57,
+                "x": 31,
+                "y": 563
+              },
+              {
+                "type": "touch-move",
+                "window": 1,
+                "kind": "touch",
+                "id": 57,
+                "x": 41,
+                "y": 557
+              },
+              {
+                "type": "touch-end",
+                "window": 1,
+                "kind": "touch",
+                "id": 57,
+                "x": 47,
+                "y": 547
+              },
+              {
+                "type": "keydown",
+                "window": 1,
+                "kind": "keyboard",
+                "key": 65
+              },
+              {
+                "type": "keyup",
+                "window": 1,
+                "kind": "keyboard",
+                "key": 65
+              }
+            ]
+          }
+        }
+      ],
+      "records": [],
+      "diagnosticOnly": true,
+      "performanceComparable": false,
+      "player": "22e8a2444808d6d0c7753182fa1b14e21b1dbc35b556cfa1da94a8b27be9569f",
+      "engineJS": "e7a868d618cf7b12d6f29ee1ddf5a1528251ad1c81c3cd6e0bceac590717fe72",
+      "fixture": "a9f8defd18410e70598b18a5baeb26f478c37fbeaf7a78aa8d95fa6f8d62a7a8",
+      "probe": "24d33a8fc1e337c49f4b59d7b84b12a4ca2ffe5cc5b8ec146511cf40e8e81493"
+    }
+  },
+  "previousBundle": {
+    "calls": [
+      "first",
+      "asset",
+      "child",
+      "last",
+      "later",
+      "collected"
+    ],
+    "before": [
+      64,
+      64
+    ],
+    "after": [
+      0,
+      64
+    ],
+    "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+    "restarted": true,
+    "ui": [
+      {
+        "full": [
+          128,
+          255
+        ],
+        "faded": [
+          128,
+          128
+        ],
+        "native": true,
+        "sorting": {
+          "stable": true,
+          "indicesAndViews": true,
+          "events": true,
+          "reentrant": true,
+          "exception": true,
+          "pendingGC": true,
+          "drainedGC": true
+        },
+        "layoutSignals": {
+          "direct": true,
+          "parameters": true,
+          "dedup": true,
+          "reentrant": true,
+          "destructionGC": true,
+          "counters": {
+            "empty": 0,
+            "once": 2,
+            "after": 0,
+            "invalid": 0
+          }
+        }
+      },
+      {
+        "full": [
+          128,
+          255
+        ],
+        "faded": [
+          128,
+          128
+        ],
+        "native": true,
+        "sorting": {
+          "stable": true,
+          "indicesAndViews": true,
+          "events": true,
+          "reentrant": true,
+          "exception": true,
+          "pendingGC": true,
+          "drainedGC": true
+        },
+        "layoutSignals": {
+          "direct": true,
+          "parameters": true,
+          "dedup": true,
+          "reentrant": true,
+          "destructionGC": true,
+          "counters": {
+            "empty": 0,
+            "once": 2,
+            "after": 0,
+            "invalid": 0
+          }
+        }
+      }
+    ],
+    "uiFixture": "43ca7fdc2b4a9e7153251a8beb933ef9c4fe8292c7a439ab1aecb2de75d5eb6f",
+    "renderers": [
+      {
+        "rect": 128,
+        "stroke": 32,
+        "fonts": {
+          "TTFFont": {
+            "width": 95.9765625,
+            "pixels": 602
+          },
+          "BitmapFont": {
+            "width": 40,
+            "pixels": 283
+          },
+          "LabelAtlas": {
+            "width": 64,
+            "pixels": 1600
+          }
+        },
+        "masked": 64,
+        "mixed": 217,
+        "base": {
+          "identity": true,
+          "metadata": true,
+          "serialization": true,
+          "childAlpha": 128,
+          "detachedColor": true
+        }
+      },
+      {
+        "rect": 128,
+        "stroke": 32,
+        "fonts": {
+          "TTFFont": {
+            "width": 95.9765625,
+            "pixels": 602
+          },
+          "BitmapFont": {
+            "width": 40,
+            "pixels": 283
+          },
+          "LabelAtlas": {
+            "width": 64,
+            "pixels": 1600
+          }
+        },
+        "masked": 64,
+        "mixed": 217,
+        "base": {
+          "identity": true,
+          "metadata": true,
+          "serialization": true,
+          "childAlpha": 128,
+          "detachedColor": true
+        }
+      }
+    ],
+    "rendererFixture": "093633ca011cd6d6cfd943d10bb65f56265f1a11275ed554e70f3d94d3cd5564",
+    "cameraCanvas": [
+      {
+        "screenHeight": 480,
+        "visibleHeight": 480,
+        "resized": [
+          36,
+          20
+        ],
+        "events": 2
+      },
+      {
+        "screenHeight": 480,
+        "visibleHeight": 480,
+        "resized": [
+          36,
+          20
+        ],
+        "events": 2
+      }
+    ],
+    "cameraFixture": "df070df79c942dac67a13d8d0443772d9b935e22ccbcf6ac02285ae0e858c300",
+    "composite": [
+      {
+        "inside": 64,
+        "outside": 960,
+        "nested": 32,
+        "spriteInk": 1024,
+        "mixed": 163,
+        "clicks": 2
+      },
+      {
+        "inside": 64,
+        "outside": 960,
+        "nested": 32,
+        "spriteInk": 1024,
+        "mixed": 163,
+        "clicks": 2
+      }
+    ],
+    "compositeFixture": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+    "fixture": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5",
+    "player": "22e8a2444808d6d0c7753182fa1b14e21b1dbc35b556cfa1da94a8b27be9569f",
+    "engineJS": "9b6879257e51d72b1b3d71501206ffde0baa8863735ecdd732c7af2903a10677"
+  },
+  "rollback": {
+    "platform": "Windows x64 / V8 Release",
+    "feature": "CC_NATIVE_COMPONENT_API",
+    "exportedDataSHA256": "43d0a136ee3c05d0785c927ecddb75b94d9df189d816508a797f75828371c105",
+    "fixtures": {
+      "component-release-save-fixture.js": "c9ddfa0f0bc58802604798be31a16387b90c5d85ba8de60be617a6facd782058",
+      "component-camera-canvas-fixture.js": "df070df79c942dac67a13d8d0443772d9b935e22ccbcf6ac02285ae0e858c300",
+      "component-composite-fixture.js": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+      "component-renderer-fixture.js": "093633ca011cd6d6cfd943d10bb65f56265f1a11275ed554e70f3d94d3cd5564",
+      "component-ui-fixture.js": "43ca7fdc2b4a9e7153251a8beb933ef9c4fe8292c7a439ab1aecb2de75d5eb6f",
+      "component-destruction-fixture.js": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5"
+    },
+    "players": {
+      "ON": "7ecc75080ee1d4e1c9f6a8e811283e69ec44dd5eb71fdae480005593faf535e9",
+      "OFF": "98acf7bd6d348d55eee310e93b6321b3ac4ec6ea742a2a5a987e3f491aa95cf0"
+    },
+    "launches": [
+      {
+        "option": "ON",
+        "vmRuns": 2,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later",
+          "collected"
+        ],
+        "checkpoint": {
+          "previous": null,
+          "restored": {
+            "opacity": 255,
+            "enabled": true
+          },
+          "saved": {
+            "opacity": 0,
+            "enabled": false
+          }
+        },
+        "layoutSignals": {
+          "direct": true,
+          "counters": {
+            "empty": 0,
+            "once": 2,
+            "after": 0,
+            "invalid": 0
+          }
+        }
+      },
+      {
+        "option": "OFF",
+        "vmRuns": 1,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later"
+        ],
+        "checkpoint": {
+          "previous": {
+            "opacity": 0,
+            "enabled": false
+          },
+          "restored": {
+            "opacity": 0,
+            "enabled": false
+          },
+          "saved": {
+            "opacity": 1,
+            "enabled": true
+          }
+        },
+        "layoutSignals": {
+          "direct": false,
+          "counters": {}
+        }
+      },
+      {
+        "option": "ON",
+        "vmRuns": 2,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later",
+          "collected"
+        ],
+        "checkpoint": {
+          "previous": {
+            "opacity": 1,
+            "enabled": true
+          },
+          "restored": {
+            "opacity": 1,
+            "enabled": true
+          },
+          "saved": {
+            "opacity": 2,
+            "enabled": false
+          }
+        },
+        "layoutSignals": {
+          "direct": true,
+          "counters": {
+            "empty": 0,
+            "once": 2,
+            "after": 0,
+            "invalid": 0
+          }
+        }
+      }
+    ],
+    "measurements": {
+      "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+      "before": [
+        64,
+        64
+      ],
+      "after": [
+        0,
+        64
+      ],
+      "ui": {
+        "full": [
+          128,
+          255
+        ],
+        "faded": [
+          128,
+          128
+        ],
+        "sorting": {
+          "stable": true,
+          "indicesAndViews": true,
+          "events": true,
+          "reentrant": true,
+          "exception": true,
+          "pendingGC": true,
+          "drainedGC": true
+        },
+        "layoutSignals": {
+          "parameters": true,
+          "dedup": true,
+          "reentrant": true,
+          "destructionGC": true
+        }
+      },
+      "renderers": {
+        "rect": 128,
+        "stroke": 32,
+        "fonts": {
+          "TTFFont": {
+            "width": 95.9765625,
+            "pixels": 602
+          },
+          "BitmapFont": {
+            "width": 40,
+            "pixels": 283
+          },
+          "LabelAtlas": {
+            "width": 64,
+            "pixels": 1600
+          }
+        },
+        "masked": 64,
+        "mixed": 217,
+        "base": {
+          "identity": true,
+          "metadata": true,
+          "serialization": true,
+          "childAlpha": 128,
+          "detachedColor": true
+        }
+      },
+      "composite": {
+        "inside": 64,
+        "outside": 960,
+        "nested": 32,
+        "spriteInk": 1024,
+        "mixed": 163,
+        "clicks": 2
+      },
+      "cameraCanvas": {
+        "screenHeight": 480,
+        "visibleHeight": 480,
+        "resized": [
+          36,
+          20
+        ],
+        "events": 2
+      }
+    }
+  },
+  "parity": {
+    "schema": 1,
+    "scope": "C++ Widget object model and alignment, no VM; frontend verified separately",
+    "numericCases": 1152,
+    "maximumRelativeError": 0,
+    "comparison": "actual TS Widget class and align function, float32 native storage adapter",
+    "nativeUnit": {
+      "noVM": true,
+      "lifecycle": true,
+      "mutableIteration": true,
+      "typedEventMutation": true,
+      "managerHooksAndReentry": true,
+      "conversion": true,
+      "numericCases": 1152
+    },
+    "hashes": {
+      "widgetTS": "cfd33c20eb5ef28b93efc1a90019e81f3dc4425832263a9baf764492f0bcc7b6",
+      "widgetManagerTS": "e4f3e686a395f17171f1e371afcb388e2d69f8a54396b05e272a7485f1ce3ba7",
+      "nativeLog": "9a21819a5bc6cbddfc0e5f31f03a5f8f14833628dc9c25eac8406b5b47db38ae",
+      "widgetCPP": "935179a210a44227ccdf6492a510f4bf8f2d31483e00e777ded61eb610ccc725",
+      "widgetManagerCPP": "5189e873e41de5dd571ed9053e67eebfbfaf80256ab827fcf89130c032d8cb09"
+    }
+  },
+  "logs": {
+    "pointer": {
+      "file": "pointer-registry-core.log",
+      "sha256": "d162ec61007def56e72fe5f97e1a98a1d5131a9d94245c6090d017e371836fb5"
+    },
+    "events": {
+      "file": "pointer-registry-unit.log",
+      "sha256": "f57663e6c85da9ffde28182085750d76aed55c7ef9b121a95a0c8a3b888e0f55"
+    },
+    "widget": {
+      "file": "pointer-registry-widget-core.log",
+      "sha256": "9a21819a5bc6cbddfc0e5f31f03a5f8f14833628dc9c25eac8406b5b47db38ae"
+    },
+    "smoke": {
+      "file": "pointer-registry-smoke.log",
+      "sha256": "dbbc507cfed1026591ea3b8f1c9d1d761efef68634df115186a4762744b4b1f3"
+    },
+    "tsc": {
+      "file": "pointer-registry-tsc.log",
+      "sha256": "6992b69be6d2942599b7fd029e54f13bf5916e44070a10b9327b022de5172863"
+    },
+    "jest": {
+      "file": "pointer-registry-jest.log",
+      "sha256": "3d0af8558bfade33c0e7a597e9dedc04c2490b69373ab8e27cc12a064dbc533d"
+    },
+    "web": {
+      "file": "pointer-registry-web.log",
+      "sha256": "6ebd61c6f555afe401f97a300a9936b9036f121cc4ff35e0631ebade50604807"
+    }
+  },
+  "limitations": [
+    "script adapter still invokes TS node mouse/touch handlers, camera priority query, cancellation and Touch.getID",
+    "full legacy OFF retains detached Node/UITransform after listener removal in both previous and current players; its GC gate is not passed",
+    "script eligibility flags, dispatching Touch and claimedTouchIdList remain in existing JS processor storage",
+    "registry fixture substitutes the hit-test hook; it does not prove the default hit-test path is native",
+    "native comparator defines separate valid root ordering and normalizes adapter NaN priority to zero; legacy cross-root comparator could fail to terminate",
+    "no pointer performance timing claim",
+    "platform input frontend, internal controls, window routing and remaining lifecycle/resource/platform gates pending"
+  ],
+  "next": "native default node pointer handler, native touch/hover/claim state with JSB views and user overrides, then native platform payloads and built-in controls"
+}

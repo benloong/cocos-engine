@@ -7,6 +7,7 @@
 #include "core/event/RuntimeEventTarget.h"
 #include "core/SystemScheduler.h"
 #include "2d/framework/WidgetManager.h"
+#include "core/input/PointerEventDispatcher.h"
 
 namespace cc {
 namespace core { class Scheduler; }
@@ -64,6 +65,7 @@ public:
     RuntimeEventTarget &getEvents() { return _events; }
     SystemScheduler &getSystems() { return _systems; }
     WidgetManager &getWidgets() { return _widgets; }
+    PointerEventDispatcher& getPointerEvents() { return _pointerEvents; }
     core::Scheduler *getScheduler() const { return _scheduler; }
     void setScheduler(core::Scheduler *scheduler);
     void enableNativeSystems() { _nativeSystems = true; }
@@ -97,6 +99,7 @@ private:
     RuntimeEventTarget _events;
     SystemScheduler _systems;
     WidgetManager _widgets;
+    PointerEventDispatcher _pointerEvents;
     core::Scheduler *_scheduler{nullptr};
     bool _nativeSystems{false};
     bool _nativeUIQueue{false};

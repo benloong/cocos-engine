@@ -169,6 +169,7 @@ void Director::shutdown() {
     UITransform::shutdownSiblingOrder();
     UITransform::setNativeLayoutSignals(false);
     _widgets.shutdown();
+    _pointerEvents.clear();
     _events.clear();
     _systems.clear();
     setScheduler(nullptr);

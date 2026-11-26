@@ -1,0 +1,78 @@
+/****************************************************************************
+ Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
+****************************************************************************/
+#pragma once
+#include "base/RefCounted.h"
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace cc {
+class Node;
+// Registry and dispatch order shared by native pointer handlers and the
+// transitional JSB handlers. Event data is borrowed for synchronous dispatch.
+class PointerEventDispatcher final {
+public:
+    struct Event {
+        std::string type;
+        double touchId{0};
+        bool preventSwallow{false};
+        void* data{nullptr};
+        bool (*prepareTouch)(Event&){nullptr};
+        bool (*readTouchId)(Event&){nullptr};
+        bool (*readSwallow)(Event&){nullptr};
+        bool (*writeSwallow)(Event&){nullptr};
+    };
+    enum class Claim { EMPTY, FIND, ADD, REMOVE, CLEAR };
+    class Processor : public RefCounted {
+    public:
+        explicit Processor(Node* node);
+        ~Processor() override;
+        Node* node() const { return _node; }
+        double cachedCameraPriority{0};
+        size_t cachedTreeOrder{0};
+        size_t cachedSortOrder{0};
+        virtual bool enabled() const;
+        virtual bool accepts(bool touch, bool& value) = 0;
+        virtual bool refreshPriority();
+        virtual bool handle(Event& event, bool touch, bool& handled) = 0;
+        virtual bool cancel(Event& event) = 0;
+        // Native processors use the owned vector. JSB can adapt the existing
+        // script array until the remaining touch payload/state migration.
+        virtual bool claims(Claim operation, double id, size_t& index, bool& value);
+    private:
+        Node* _node;
+        bool _retained;
+        std::vector<double> _claimed;
+    };
+    ~PointerEventDispatcher();
+    PointerEventDispatcher() = default;
+    PointerEventDispatcher(const PointerEventDispatcher&) = delete;
+    PointerEventDispatcher& operator=(const PointerEventDispatcher&) = delete;
+    void add(Processor* processor);
+    void remove(Processor* processor);
+    void removeNode(Node* node);
+    void markDirty() { _dirty = true; }
+    bool sort();
+    bool dispatch(Event& event, bool& nextDispatcher);
+    bool removeClaimed(size_t begin, double id);
+    void flush();
+    void onThrowException() { _depth = 0; }
+    void clear();
+    int depth() const { return _depth; }
+    bool dirty() const;
+    const std::vector<Processor*>& list(unsigned which = 0) const;
+private:
+    static bool contains(const std::vector<Processor*>& list, Processor* processor);
+    static void append(std::vector<Processor*>& list, Processor* processor);
+    static void erase(std::vector<Processor*>& list, Processor* processor);
+    static int compare(Processor* left, Processor* right);
+    void detachIfUnused(Node* node);
+    bool touch(Event& event, bool& nextDispatcher);
+    bool mouse(Event& event, bool& nextDispatcher);
+    std::vector<Processor*> _processors, _add, _remove;
+    int _depth{0};
+    bool _dirty{false};
+    uint64_t _revision{0};
+};
+} // namespace cc

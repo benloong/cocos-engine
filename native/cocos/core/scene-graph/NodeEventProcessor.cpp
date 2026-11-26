@@ -3,6 +3,7 @@
 ****************************************************************************/
 #include "core/scene-graph/NodeEventProcessor.h"
 #include "core/scene-graph/Node.h"
+#include "core/input/PointerEventDispatcher.h"
 #include <algorithm>
 
 namespace cc {
@@ -20,6 +21,10 @@ struct DispatchNodes {
 
 uint64_t NodeEventProcessor::getInputOrderRevision() { return inputOrderRevision; }
 void NodeEventProcessor::markInputOrderDirty() { ++inputOrderRevision; }
+NodeEventProcessor::~NodeEventProcessor() { destroyPointerProcessors(); }
+void NodeEventProcessor::destroyPointerProcessors() {
+    if (_pointerDispatcher) _pointerDispatcher->removeNode(_owner);
+}
 
 void NodeEventProcessor::setEnabled(bool enabled, bool recursive) {
     // Match pause/resumeSystemEvents: an unchanged parent stops recursion.

@@ -7,6 +7,7 @@
 
 namespace cc {
 class Node;
+class PointerEventDispatcher;
 
 struct NodeEvent {
     enum class Phase : uint8_t { NONE, CAPTURING, AT_TARGET, BUBBLING };
@@ -31,6 +32,10 @@ struct NodeEvent {
 class NodeEventProcessor final {
 public:
     explicit NodeEventProcessor(Node *owner) : _owner(owner) {}
+    ~NodeEventProcessor();
+    PointerEventDispatcher* getPointerDispatcher() const { return _pointerDispatcher; }
+    void setPointerDispatcher(PointerEventDispatcher* value) { _pointerDispatcher = value; }
+    void destroyPointerProcessors();
     RuntimeEventTarget &listeners(bool capture) { return capture ? _capturing : _bubbling; }
     bool has(const std::string &event, uint64_t callback = 0, uint64_t target = 0) const;
     bool emit(const std::string &event, const RuntimeEventTarget::Event &payload = {});
@@ -46,6 +51,7 @@ public:
 private:
     Node *_owner;
     bool _enabled{false};
+    PointerEventDispatcher* _pointerDispatcher{nullptr}; // Registry clears this weak association before releasing owners.
     struct DispatchFrame;
     DispatchFrame* _dispatch{nullptr};
     RuntimeEventTarget _capturing;
