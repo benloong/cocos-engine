@@ -225,6 +225,12 @@ bool PointerEventDispatcher::removeClaimed(size_t begin, double id) {
 bool PointerEventDispatcher::touch(Event& event, bool& next) {
     ++_depth; if (!sort()) return false;
     if (event.prepareTouch && !event.prepareTouch(event)) return false;
+    if (!event.prepareTouch) event.setOriginalTouch(event.getTouch());
+    const auto readId = [&] {
+        if (event.readTouchId) return event.readTouchId(event);
+        if (event.getOriginalTouch()) event.touchId = event.getOriginalTouch()->getID();
+        return true;
+    };
     next = true; const auto count = _processors.size();
     for (size_t i = 0; i < count && i < _processors.size(); ++i) {
         auto* processor = _processors[i]; bool stop = false;
@@ -237,7 +243,7 @@ bool PointerEventDispatcher::touch(Event& event, bool& next) {
                 if (!processor->handle(event, true, handled)) return false;
                 if (!handled) return true;
                 if (processor->enabled()) {
-                    if (event.readTouchId && !event.readTouchId(event)) return false;
+                    if (!readId()) return false;
                     if (!processor->claims(Claim::ADD, event.touchId, index, accepts)) return false;
                 }
                 else if (!processor->cancel(event) || !processor->claims(Claim::CLEAR, 0, index, accepts)) return false;
@@ -245,7 +251,7 @@ bool PointerEventDispatcher::touch(Event& event, bool& next) {
                 bool empty = false, found = false;
                 if (!processor->claims(Claim::EMPTY, 0, index, empty)) return false;
                 if (empty) return true;
-                if (event.readTouchId && !event.readTouchId(event)) return false;
+                if (!readId()) return false;
                 if (!processor->claims(Claim::FIND, event.touchId, index, found)) return false;
                 if (!found) return true;
                 if (!processor->handle(event, true, handled)) return false;
@@ -253,7 +259,7 @@ bool PointerEventDispatcher::touch(Event& event, bool& next) {
                     if (!processor->claims(Claim::REMOVE, 0, index, found)) return false;
                     if (event.readSwallow && !event.readSwallow(event)) return false;
                     if (!event.preventSwallow) {
-                        if (event.readTouchId && !event.readTouchId(event)) return false;
+                        if (!readId()) return false;
                         if (!removeClaimed(i + 1, event.touchId)) return false;
                     }
                 }

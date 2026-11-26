@@ -177,3 +177,37 @@ node native/tests/2d-poc/verify-node-touch-state.cjs native/tests/2d-poc/build/n
 ```
 
 下一批接入 C++ 默认触摸命中、移动、结束和取消，保留 touch-end 的命中世界点和异常清理顺序，随后迁移销毁取消及原生 EventTouch 交付。当前这些处理及平台前端仍有 TS，鼠标资格及其余载荷也未全部迁移。本批不签收完整指针状态、完整输入、W3 或整帧；默认开启、真实窗口、内置控件和剩余资源/平台门禁保持原要求。
+
+## 第六批：默认触摸处理与取消
+
+### 运行职责
+
+基于 `11eff7f695` 的触摸状态模型，默认 Native 节点处理器直接调用 C++ `NodePointerProcessor`。start 在真实 UITransform/Camera/祖先 Mask 命中后记录进行中 Touch；已认领的 move 不重新命中；end 根据命中结果交付 end 或 cancel；显式 cancel 在派发成功之后清空进行中 Touch。四种处理发生错误时，沿用旧 `_handleEventTouch` 的认领清理规则。
+
+touch-end 的世界命中点只在该次派发中生效。JSB 在派发前读取旧 `_hitTestWorldPoint`，按需设置带 Vec2 原型的值，结束时恢复原对象身份。恢复失败时，沿用原 finally 的顺序：保留进行中 Touch、清理认领并传播原异常。纯 C++ 处理只保存原生世界点，不创建脚本数学对象。
+
+Node 事件处理器新增原生输入清理入口：先移除自身捕获/冒泡监听器并注销指针登记，再为进行中 Touch 派发新的取消事件，成功后释放该触点。取消仍可到达祖先监听器。start 回调中停用节点引发的取消以及销毁取消直接使用处理器派发，保留绕过 Node.dispatchEvent 的语义；用户覆写处理器 dispatchEvent 时交付实际覆写。没有监听器适配器的冷处理器也使用这条原生清理路径。
+
+### JSB 视图与适配边界
+
+JSB 登记默认触摸处理函数、EventTouch/Vec2 原型和处理器派发方法的身份。原生派发只在选中脚本监听器或用户覆写时创建事件对象，原型与公开 EventTouch 相同，保留 source code、touch、changed/all touches、窗口和 simulate 等字段。原生取消使用单触点列表、空 allTouches、窗口 0、simulate=false；真实平台的完整多触点批次尚未接入。本批测试宿主注入的普通事件同样仅为单触点载荷。
+
+进行中原生 Touch 保留强引用；它首次交付脚本后保留同一个包装对象及用户字段，避免回调结束或 GC 后丢失身份。认领仍对派发开始时捕获的原始触点读取实时 ID；脚本替换 event.touch 或覆写 getID 不会把认领改成另一对象的 ID。零监听器路径不为了读 ID 或清理状态创建 Touch 包装对象。
+
+用户覆写 `_handleEventTouch`、具体触摸函数、getLocation、命中测试、派发方法或载荷访问器时，使用已有脚本适配。资格检查只读描述符，不提前执行用户 getter；move/cancel 不额外读取位置或窗口。显式替换的认领数组及自定义清理适配器仍沿用前一批边界。旧 JS 包未登记新触摸能力时，活跃触点清理与取消保留旧路径。Web 源实现和序列化职责保持在原处；未新增智能指针。
+
+### 门禁与复现
+
+无 VM 测试使用真实原生 Camera/UITransform/Mask，覆盖 start 命中/落空、认领 move、end 命中/取消、显式取消、动态 ID、失败清理及销毁先清监听器再通知祖先。Windows/V8 Release 对照完整 OFF、组件 ON／Director OFF 和上一提交；原生 ON 在两轮 VM 中检查 Touch/EventTouch 身份、GC 后脚本字段、数组与 source code、世界点恢复、回调内停用、派发覆写、位置覆写以及 start/end 异常身份。
+
+四个具名宿主区间分别为命中落空、纯 C++ start/move/end、无监听器活跃触点取消和空清理，要求 V8 API 进入为 0 且实际 coverage 为空。带脚本监听器的默认处理区间禁止执行 TS 默认触摸处理、TS EventTouch 构造和 TS hitTest；用户回调主动访问公开查询函数仍会执行对应 JSB/TS 工具。这些计数是诊断结果，不是性能计时，也不是实际 OS 消息或整帧签收。
+
+同包空场景 60+10 帧及 gap、13 项 Widget 原生操作、鼠标、Touch 模型、Node 触摸状态、指针登记、输入队列、三配置绘制、节点事件/变换、自动帧、旧包兼容、无 VM、54 项 Jest、TypeScript、HTML5 和普通 Release ON → OFF → ON 回退见[验收记录](acceptance/native-2d-20261127/native-node-touch-handlers.json)。完整旧 OFF 的脱离 Node/UITransform GC 差异仍为 false。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-node-touch.cjs <diagnostic-player.exe> <exported-data> <touch.json> ON
+node native/tests/2d-poc/verify-node-touch.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261127/native-node-touch-handlers.json
+```
+
+下一批接入真实平台鼠标/触摸载荷、批次与窗口路由，补齐其余原生指针状态，再迁移内置控件。平台前端、完整 EventTouch 批次、内置控件和完整场景资源释放尚未签收；完整输入、W3、整帧和默认推广门禁保持未通过。

@@ -265,7 +265,7 @@ void cleanProcessor(Node* node) {
         if (!peer->_getJSObject()->GetPrivate(context, privateKey("cc.node-input-processor")).ToLocal(&processor)) { reportCaught(catcher); return; }
         if (processor->IsObject()) {
             se::Value view; se::internal::jsToSeValue(isolate, processor, &view);
-            if (clean_native_mouse_processor(node, view.toObject())) return;
+            if (clean_native_pointer_processor(node, view.toObject())) { if (catcher.HasCaught()) reportCaught(catcher); return; }
             for (auto* field : {"shouldHandleEventTouch", "shouldHandleEventMouse", "_dispatchingTouch"}) {
                 v8::Local<v8::Value> value;
                 if (!processor.As<v8::Object>()->Get(context, key(field)).ToLocal(&value)) { reportCaught(catcher); return; }
@@ -273,7 +273,7 @@ void cleanProcessor(Node* node) {
             }
         }
     }
-    if (auto* processor = node->getRuntimeEventProcessor(false)) processor->clear();
+    if (auto* processor = node->getRuntimeEventProcessor(false)) processor->destroyInput();
     NodeEventProcessor::markInputOrderDirty();
 }
 bool destructFields(se::State& state) {

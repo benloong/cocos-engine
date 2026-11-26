@@ -7,6 +7,7 @@
 #include "renderer/GFXDeviceManager.h"
 #include "2d/framework/UITransform.h"
 #include "2d/components/Mask.h"
+#include "core/input/TouchClaims.h"
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
@@ -78,6 +79,47 @@ int main() {
         maskNode->setActiveInHierarchy(true); first->setParent(maskNode); trace.clear();
         check(send("mouse-down", .9) && trace.empty(), "native live ancestor Mask rejects hit");
         mask->setEnabled(false); check(!send("mouse-down", .9) && trace == "mouse-down;", "native Mask enable state is live");
+        // Real camera/hit testing, native listeners and ownership without a VM.
+        auto* touch = new cc::input::Touch(.5, .5, 17); touch->addRef();
+        auto* state = first->getRuntimeEventProcessor();
+        for (const auto* type : {"touch-start", "touch-move", "touch-end", "touch-cancel"}) {
+            on(first, type, [&, type](auto& event) {
+                check(event.getTouch() == touch && event.bubbles, "native touch payload/bubbles");
+                if (event.type == "touch-end") check(event.overrideHitWorldPoint && event.hasHitWorldPoint, "end world point missing");
+                trace += std::string(type) + ";"; return true;
+            });
+        }
+        const auto touchSend = [&](const char* type) {
+            cc::PointerEvent event; event.type = type; event.setTouch(touch); bool next = true;
+            check(input.dispatch(event, next), "native touch dispatch failed");
+            check(!event.overrideHitWorldPoint, "end world scope leaked"); return next;
+        };
+        trace.clear(); check(!touchSend("touch-start") && state->getDispatchingTouch() == touch && state->getTouchClaims()->size() == 1, "native touch start ownership/claims");
+        touch->setPoint(100, 100, 0);
+        check(!touchSend("touch-move") && !touchSend("touch-end") && trace == "touch-start;touch-move;touch-cancel;"
+            && !state->getDispatchingTouch() && !state->getTouchClaims()->size(), "claimed move and end miss cancellation");
+        trace.clear(); check(touchSend("touch-start") && trace.empty(), "start miss must not claim");
+        touch->setPoint(.5, .5, 0); touchSend("touch-start"); touchSend("touch-end");
+        check(trace == "touch-start;touch-end;" && !state->getDispatchingTouch(), "native end hit");
+        trace.clear(); touchSend("touch-start"); touchSend("touch-cancel");
+        check(trace == "touch-start;touch-cancel;" && !state->getDispatchingTouch(), "native cancel");
+        // ID is read from the captured touch after the callback, rather than a stale scalar.
+        on(first, "touch-start", [&](auto&) { touch->setTouchInfo(29, .5, .5); return true; });
+        touchSend("touch-start"); uint32_t found = 0;
+        check(state->getTouchClaims()->find(29, found), "live native touch ID"); touchSend("touch-end");
+        auto* touchFailure = new Listener([](auto&) { return false; }); touchFailure->addRef(); touchFailure->callback = 99;
+        state->listeners(false).on("touch-end", touchFailure); touchFailure->release();
+        touchSend("touch-start"); cc::PointerEvent failedEnd; failedEnd.type = "touch-end"; failedEnd.setTouch(touch); bool failedNext = true;
+        check(!input.dispatch(failedEnd, failedNext) && !state->getDispatchingTouch() && !state->getTouchClaims()->size()
+            && !failedEnd.overrideHitWorldPoint, "failed end must clear active touch and claims"); input.onThrowException();
+        state->listeners(false).off("touch-end", 99, 0);
+        touchSend("touch-start"); int destroyedCancel = 0;
+        on(maskNode, "touch-cancel", [&](auto& event) {
+            check(event.processorOnly && event.getTouch() == touch && !state->has("touch-start"), "destroy cleanup precedes ancestor cancellation");
+            ++destroyedCancel; return true;
+        });
+        check(state->destroyInput() && destroyedCancel == 1 && !state->getDispatchingTouch() && input.list().empty(), "native active touch destruction");
+        touch->release(); input.add(processor);
         // Accessor adaptation can destroy the sole node-owned transform.
         cc::PointerEvent mutate; mutate.type = "mouse-down";
         mutate.data = transform;

@@ -1987,5 +1987,7 @@ if (typeof jsb.Director?._installNodePointerMethods === 'function') {
         enter: proto._handleMouseEnter, leave: proto._handleMouseLeave,
         location: EventMouse.prototype.getLocation,
         mousePrototype: EventMouse.prototype,
+        touch: proto._handleEventTouch, tstart: proto._handleTouchStart, tmove: proto._handleTouchMove,
+        tend: proto._handleTouchEnd, tcancel: proto._handleTouchCancel,
     });
 }

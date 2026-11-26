@@ -12,6 +12,7 @@ namespace {
 uint64_t inputOrderRevision{0};
 void (*touchObserver)(Node*, input::Touch*){nullptr};
 void (*touchOwnerDestroyed)(Node*){nullptr};
+bool (*pointerDelivery)(Node*, PointerEvent&){nullptr};
 struct DispatchNodes {
     std::vector<Node *> nodes;
     ~DispatchNodes() { for (auto *node : nodes) node->release(); }
@@ -45,6 +46,16 @@ void NodeEventProcessor::setDispatchingTouch(input::Touch* touch) {
 }
 void NodeEventProcessor::destroyPointerProcessors() {
     if (_pointerDispatcher) _pointerDispatcher->removeNode(_owner);
+}
+void NodeEventProcessor::setPointerDelivery(bool (*callback)(Node*, PointerEvent&)) { pointerDelivery = callback; }
+bool NodeEventProcessor::dispatchPointer(PointerEvent& event) { return pointerDelivery ? pointerDelivery(_owner, event) : dispatch(event); }
+bool NodeEventProcessor::destroyInput() {
+    clear(); destroyPointerProcessors();
+    if (!_dispatchingTouch) return true;
+    PointerEvent cancel; cancel.type = "touch-cancel"; cancel.device = PointerEvent::Device::TOUCH;
+    cancel.processorOnly = true; cancel.bubbles = true; cancel.setTouch(_dispatchingTouch); cancel.setOriginalTouch(_dispatchingTouch);
+    if (!dispatchPointer(cancel)) return false;
+    setDispatchingTouch(nullptr); return true;
 }
 
 void NodeEventProcessor::setEnabled(bool enabled, bool recursive) {

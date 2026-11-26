@@ -11,6 +11,10 @@ struct PointerEvent : NodeEvent {
     std::string sourceType;
     double touchId{0};
     bool preventSwallow{false};
+    bool simulate{false};
+    bool processorOnly{false}; // Synthetic cancellation bypasses Node.dispatchEvent.
+    bool overrideHitWorldPoint{false}, hasHitWorldPoint{false};
+    double hitWorldX{0}, hitWorldY{0};
     double x{0}, y{0}, previousX{0}, previousY{0};
     double movementX{0}, movementY{0}, scrollX{0}, scrollY{0};
     int button{-1};
@@ -21,11 +25,24 @@ struct PointerEvent : NodeEvent {
     bool (*readSwallow)(PointerEvent&){nullptr};
     bool (*writeSwallow)(PointerEvent&){nullptr};
     bool (*readLocation)(PointerEvent&){nullptr};
+    bool (*readCurrentTouch)(PointerEvent&){nullptr};
+    bool (*beginTouchEnd)(PointerEvent&){nullptr};
+    bool (*finishTouchEnd)(PointerEvent&){nullptr};
     bool (*deliver)(PointerEvent&, Node*){nullptr};
     void* scriptCache{nullptr}; // Optional binding-owned view, scoped to this event.
     void (*releaseScriptCache)(PointerEvent&){nullptr};
     PointerEvent() { pointer = this; }
-    ~PointerEvent() { if (releaseScriptCache) releaseScriptCache(*this); if (_originalTouch) _originalTouch->release(); }
+    ~PointerEvent() {
+        if (releaseScriptCache) releaseScriptCache(*this);
+        if (_originalTouch) _originalTouch->release();
+        if (_touch) _touch->release();
+    }
+    input::Touch* getTouch() const { return _touch; }
+    void setTouch(input::Touch* value) {
+        if (value) value->addRef();
+        if (_touch) _touch->release();
+        _touch = value;
+    }
     input::Touch* getOriginalTouch() const { return _originalTouch; }
     void setOriginalTouch(input::Touch* value) {
         if (value) value->addRef();
@@ -36,5 +53,6 @@ struct PointerEvent : NodeEvent {
     PointerEvent& operator=(const PointerEvent&) = delete;
 private:
     input::Touch* _originalTouch{nullptr}; // Captured once; ID remains live across callbacks.
+    input::Touch* _touch{nullptr}; // Current touch can change during a callback.
 };
 } // namespace cc

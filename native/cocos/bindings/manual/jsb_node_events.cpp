@@ -16,12 +16,16 @@
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeEventProcessor.h"
 #include "core/input/PointerEvent.h"
+#include "bindings/manual/jsb_touch.h"
+#include "bindings/manual/jsb_pointer_touch_state.h"
+#include "bindings/manual/jsb_pointer_dispatcher.h"
 
 namespace {
 uint64_t nextHandle{0};
 std::map<cc::Node *, size_t> scriptNodes;
 se::Value eventPrototype;
 se::Value mousePrototype;
+se::Value touchPrototype;
 
 se::Object *liveWrapper(cc::Node *node) {
     auto *engine = se::ScriptEngine::getInstance();
@@ -148,7 +152,8 @@ bool createScriptEvent(cc::NodeEvent &event) {
     }
     auto *object = se::Object::createPlainObject();
     auto *isolate = v8::Isolate::GetCurrent();
-    auto& prototype = event.pointer && event.pointer->device == cc::PointerEvent::Device::MOUSE && mousePrototype.isObject() ? mousePrototype : eventPrototype;
+    auto& prototype = event.pointer && event.pointer->device == cc::PointerEvent::Device::TOUCH && touchPrototype.isObject() ? touchPrototype
+        : event.pointer && event.pointer->device == cc::PointerEvent::Device::MOUSE && mousePrototype.isObject() ? mousePrototype : eventPrototype;
     bool ok = object->_getJSObject()->SetPrototype(isolate->GetCurrentContext(), prototype.toObject()->_getJSObject()).FromMaybe(false)
         && object->setProperty("type", se::Value(event.type)) && object->setProperty("bubbles", se::Value(event.bubbles));
     if (event.pointer && event.pointer->device == cc::PointerEvent::Device::MOUSE) {
@@ -159,6 +164,18 @@ bool createScriptEvent(cc::NodeEvent &event) {
             && object->setProperty("_prevY", se::Value(pointer.previousY)) && object->setProperty("_scrollX", se::Value(pointer.scrollX))
             && object->setProperty("_scrollY", se::Value(pointer.scrollY)) && object->setProperty("movementX", se::Value(pointer.movementX))
             && object->setProperty("movementY", se::Value(pointer.movementY)) && object->setProperty("preventSwallow", se::Value(pointer.preventSwallow));
+    }
+    if (event.pointer && event.pointer->device == cc::PointerEvent::Device::TOUCH) {
+        auto& pointer = *event.pointer; se::Value touch;
+        se::HandleObject touches(se::Object::createArrayObject(0)), all(se::Object::createArrayObject(0));
+        const auto& type = pointer.sourceType.empty() ? event.type : pointer.sourceType;
+        ok = ok && native_touch_to_se(pointer.getTouch(), touch) && touches->setArrayElement(0, touch)
+            && object->setProperty("touch", touch) && object->setProperty("_eventCode", se::Value(type))
+            && object->setProperty("_touches", se::Value(touches)) && object->setProperty("_allTouches", se::Value(all))
+            && object->setProperty("simulate", se::Value(pointer.simulate)) && object->setProperty("windowId", se::Value(pointer.windowId))
+            && object->setProperty("preventSwallow", se::Value(pointer.preventSwallow));
+        if (ok && pointer.overrideHitWorldPoint) ok = initialize_pointer_touch_view(pointer, object);
+        if (event.target) retain_pointer_touch_peer(event.target);
     }
     auto *script = new ScriptDispatch();
     script->event.setObject(object, true);
@@ -176,7 +193,7 @@ bool createScriptEvent(cc::NodeEvent &event) {
     };
     if (event.pointer) {
         event.pointer->scriptCache = script;
-        if (!event.pointer->readLocation) event.pointer->readLocation = [](cc::PointerEvent& event) {
+        if (event.pointer->device == cc::PointerEvent::Device::MOUSE && !event.pointer->readLocation) event.pointer->readLocation = [](cc::PointerEvent& event) {
             auto* object = static_cast<ScriptDispatch*>(event.scriptCache)->event.toObject();
             se::Value x, y, window;
             if (!object->getProperty("_x", &x) || !x.isNumber() || !object->getProperty("_y", &y) || !y.isNumber()
@@ -386,9 +403,10 @@ bool dispatchNodeEvent(se::State &s) {
 }
 SE_BIND_FUNC(dispatchNodeEvent)
 bool installEventPrototype(se::State &s) {
-    if (s.args().empty() || s.args().size() > 2 || !s.args()[0].isObject()) return false;
+    if (s.args().empty() || s.args().size() > 3 || !s.args()[0].isObject()) return false;
     eventPrototype.setObject(s.args()[0].toObject(), true);
-    if (s.args().size() == 2 && s.args()[1].isObject()) mousePrototype.setObject(s.args()[1].toObject(), true);
+    if (s.args().size() >= 2 && s.args()[1].isObject()) mousePrototype.setObject(s.args()[1].toObject(), true);
+    if (s.args().size() == 3 && s.args()[2].isObject()) touchPrototype.setObject(s.args()[2].toObject(), true);
     return true;
 }
 SE_BIND_FUNC(installEventPrototype)
@@ -470,6 +488,7 @@ bool register_node_events(se::Object *nodeClass) {
         nextHandle = 0;
         eventPrototype.setUndefined();
         mousePrototype.setUndefined();
+        touchPrototype.setUndefined();
     });
     return nodeClass->defineFunction("_inputEnabled", _SE(nodeInputEnabled))
         && nodeClass->defineFunction("_setInputEnabled", _SE(setNodeInputEnabled))

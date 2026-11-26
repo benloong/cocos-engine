@@ -9,10 +9,11 @@ public:
     NodePointerProcessor(Node* node, PointerEventDispatcher& dispatcher) : Processor(node), _dispatcher(dispatcher) {}
     bool accepts(bool touch, bool& value) override;
     bool handle(PointerEvent& event, bool touch, bool& handled) override;
-    bool cancel(PointerEvent&) override { return true; } // Touch handling is migrated separately.
+    bool cancel(PointerEvent& event) override;
     bool claims(PointerEventDispatcher::Claim operation, double id, size_t& index, bool& value) override;
 private:
     bool deliver(PointerEvent& event, Node* target);
+    bool handleTouch(PointerEvent& event, bool& handled);
     PointerEventDispatcher& _dispatcher;
 };
 } // namespace cc

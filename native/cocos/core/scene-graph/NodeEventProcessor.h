@@ -54,6 +54,9 @@ public:
     bool has(const std::string &event, uint64_t callback = 0, uint64_t target = 0) const;
     bool emit(const std::string &event, const RuntimeEventTarget::Event &payload = {});
     bool dispatch(NodeEvent &event);
+    bool dispatchPointer(PointerEvent& event);
+    bool destroyInput();
+    static void setPointerDelivery(bool (*callback)(Node*, PointerEvent&));
     void removeTarget(uint64_t target);
     void clear();
     bool isEnabled() const { return _enabled; }

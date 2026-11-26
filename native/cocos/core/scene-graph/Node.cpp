@@ -1348,7 +1348,7 @@ bool Node::onPreDestroy() {
     }
     if (runtime && runtime->nodeEvent) runtime->nodeEvent(this);
     if (!runtime) {
-        if (auto* processor = getRuntimeEventProcessor(false)) processor->clear();
+        if (auto* processor = getRuntimeEventProcessor(false)) processor->destroyInput();
     }
     if (auto* processor = getRuntimeEventProcessor(false)) processor->destroyPointerProcessors();
     ccstd::vector<Node *> children;

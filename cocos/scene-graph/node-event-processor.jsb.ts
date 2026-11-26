@@ -6,13 +6,16 @@ import { isCCObject, isValid } from '../core/data/object';
 import { callNativeEvent, eventIdentity, invokeScriptEvent } from '../core/event/native-event-bridge.jsb';
 import { Event } from '../input/types/event/event';
 import { EventMouse } from '../input/types/event/event-mouse';
+import { EventTouch } from '../input/types/event/event-touch';
+import { Vec2 } from '../core/math/vec2';
 
 declare const jsb: any;
 
 if (typeof jsb.Node._onEvent === 'function') {
     const native = jsb.Node;
     const nativeTargets = typeof jsb.Director?._installNativeWidgets === 'function';
-    if (typeof jsb.Director?._installNodePointerMethods === 'function') native._installEventPrototype(Event.prototype, EventMouse.prototype);
+    if (typeof jsb.Director?._installPointerTouchMethods === 'function') native._installEventPrototype(Event.prototype, EventMouse.prototype, EventTouch.prototype);
+    else if (typeof jsb.Director?._installNodePointerMethods === 'function') native._installEventPrototype(Event.prototype, EventMouse.prototype);
     else native._installEventPrototype(Event.prototype);
     const proto = NodeEventProcessor.prototype as any;
     const adapters = new WeakMap<NodeEventProcessor, { capturing: any; bubbling: any }>();
@@ -100,6 +103,10 @@ if (typeof jsb.Node._onEvent === 'function') {
     proto.dispatchEvent = function (event): void {
         callNativeEvent(() => native._dispatchEvent(this.node, event));
     };
+    jsb.Director?._installPointerTouchMethods?.({
+        prototype: EventTouch.prototype, location: EventTouch.prototype.getLocation,
+        processorDispatch: proto.dispatchEvent, vec2Prototype: Vec2.prototype,
+    });
     proto.hasEventListener = function (type, callback?, target?): boolean {
         const pair = ensure(this);
         return pair.bubbling.hasEventListener(type, callback, target) || pair.capturing.hasEventListener(type, callback, target);

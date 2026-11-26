@@ -12,7 +12,7 @@
 namespace {
 se::Class* touchClass{nullptr};
 se::Class* pointClass{nullptr};
-se::Value touchPrototype, idMethod;
+se::Value touchPrototype, idMethod, locationMethod;
 using Touch = cc::input::Touch;
 using Point = cc::input::TouchPoint;
 template<class T> T* receiver(se::State& state, se::Class* expected) {
@@ -116,6 +116,9 @@ void setPrevious(const v8::FunctionCallbackInfo<v8::Value>& args) { writePoint(a
 bool install(se::State& state) {
     if (state.args().size() != 2 || !state.args()[0].isObject() || !state.args()[1].isObject()) return false;
     touchPrototype.setObject(state.args()[0].toObject(), true);
+    se::Value location;
+    if (!touchPrototype.toObject()->getProperty("getLocation", &location) || !location.isObject()) return false;
+    locationMethod.setObject(location.toObject(), true);
     auto* isolate = v8::Isolate::GetCurrent();
     return pointClass->getProto()->_getJSObject()->SetPrototype(isolate->GetCurrentContext(), state.args()[1].toObject()->_getJSObject()).FromMaybe(false);
 }
@@ -125,10 +128,10 @@ SE_BIND_FUNC(install)
 cc::input::Touch* get_native_touch(se::Object* object) {
     return object && object->_getClass() == touchClass ? static_cast<Touch*>(object->getPrivateData()) : nullptr;
 }
-bool has_native_touch_id(se::Object* object) {
-    if (!get_native_touch(object) || !idMethod.isObject()) return false;
+bool hasTouchMethod(se::Object* object, const char* name, const se::Value& expected) {
+    if (!get_native_touch(object) || !expected.isObject()) return false;
     auto receiver = object->_getJSObject(); auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
-    const auto key = v8::String::NewFromUtf8Literal(isolate, "getID");
+    const auto key = v8::String::NewFromUtf8(isolate, name).ToLocalChecked();
     while (!receiver.IsEmpty()) {
         if (receiver->IsProxy()) return false;
         v8::Local<v8::Value> descriptor;
@@ -136,12 +139,14 @@ bool has_native_touch_id(se::Object* object) {
         if (descriptor->IsObject()) {
             v8::Local<v8::Value> method;
             return descriptor.As<v8::Object>()->Get(context, v8::String::NewFromUtf8Literal(isolate, "value")).ToLocal(&method)
-                && method->StrictEquals(idMethod.toObject()->_getJSObject());
+                && method->StrictEquals(expected.toObject()->_getJSObject());
         }
         auto parent = receiver->GetPrototype(); receiver = parent->IsObject() ? parent.As<v8::Object>() : v8::Local<v8::Object>();
     }
     return false;
 }
+bool has_native_touch_id(se::Object* object) { return hasTouchMethod(object, "getID", idMethod); }
+bool has_native_touch_location(se::Object* object) { return hasTouchMethod(object, "getLocation", locationMethod); }
 bool native_touch_to_se(cc::input::Touch* touch, se::Value& value) {
     if (!touch) { value.setNull(); return true; }
     if (auto* peer = se::NativePtrToObjectMap::findFirst(touch)) { value.setObject(peer, true); return true; }
@@ -168,12 +173,13 @@ bool register_native_touch(se::Object* directorClass) {
     pointClass->defineFinalizeFunction(_SE(finalizePoint));
     pointClass->defineProperty("x", _SE(getX), _SE(setX)); pointClass->defineProperty("y", _SE(getY), _SE(setY));
     if (!pointClass->install() || !directorClass->defineFunction("_installNativeTouch", _SE(install))) return false;
-    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] { touchPrototype.setUndefined(); idMethod.setUndefined(); touchClass = pointClass = nullptr; });
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] { touchPrototype.setUndefined(); idMethod.setUndefined(); locationMethod.setUndefined(); touchClass = pointClass = nullptr; });
     return true;
 }
 #else
 bool register_native_touch(se::Object*) { return true; }
 cc::input::Touch* get_native_touch(se::Object*) { return nullptr; }
 bool has_native_touch_id(se::Object*) { return false; }
+bool has_native_touch_location(se::Object*) { return false; }
 bool native_touch_to_se(cc::input::Touch*, se::Value&) { return false; }
 #endif

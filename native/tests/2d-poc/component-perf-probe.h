@@ -284,6 +284,45 @@ static bool runNativeNodeMouse(se::State& s) {
     return true;
 }
 SE_BIND_FUNC(runNativeNodeMouse)
+static bool runNativeNodeTouch(se::State& s) {
+    cc::Node* node = nullptr;
+    if (s.args().size() != 5 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isString()
+        || !s.args()[2].isNumber() || !s.args()[3].isNumber() || !s.args()[4].isNumber()) return false;
+    auto& input = cc::Director::getInstance()->getPointerEvents();
+    auto* root = cc::Root::getInstance(); auto* batcher = root ? root->getBatcher2D() : nullptr;
+    auto* camera = batcher ? batcher->getFirstRenderCamera(node) : nullptr; if (!camera) return false;
+    const auto type = s.args()[1].toString();
+    const auto point = camera->worldToScreen(cc::Vec3(s.args()[2].toFloat(), s.args()[3].toFloat(), 0));
+    cc::PointerEvent event; event.type = type; event.device = cc::PointerEvent::Device::TOUCH;
+    auto* touch = new cc::input::Touch(point.x, point.y, s.args()[4].toDouble()); touch->addRef(); event.setTouch(touch); touch->release();
+    event.windowId = camera->getSystemWindowId();
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("node-touch-before");
+    #endif
+    auto* isolate = v8::Isolate::GetCurrent(); mouseProbeEntries = 0; isolate->AddBeforeCallEnteredCallback(countMouseProbe);
+    bool next = true, ok = true;
+    if (type == "cleanup") cc::bindings::destroyNativeNodeInput(node);
+    else if (type == "native-cancel") {
+        node->getRuntimeEventProcessor()->setDispatchingTouch(event.getTouch());
+        cc::bindings::destroyNativeNodeInput(node);
+        ok = !node->getRuntimeEventProcessor()->getDispatchingTouch();
+    }
+    else if (type == "native-only") {
+        // A fully native processor/listener table. No JS facade or touch peer.
+        cc::NodePointerProcessor processor(node, input); bool handled = false;
+        event.type = "touch-start"; ok = processor.handle(event, true, handled) && handled;
+        event.type = "touch-move"; ok = ok && processor.handle(event, true, handled) && handled;
+        event.type = "touch-end"; ok = ok && processor.handle(event, true, handled) && !node->getRuntimeEventProcessor()->getDispatchingTouch();
+    } else ok = input.dispatch(event, next);
+    if (event.releaseScriptCache) { event.releaseScriptCache(event); event.releaseScriptCache = nullptr; }
+    isolate->RemoveBeforeCallEnteredCallback(countMouseProbe);
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("node-touch-after");
+    #endif
+    if (!ok) input.onThrowException();
+    s.rval().setString(std::to_string(ok) + "," + std::to_string(next) + "," + std::to_string(mouseProbeEntries)); return true;
+}
+SE_BIND_FUNC(runNativeNodeTouch)
 static bool makeNativeTouch(se::State& s) {
     auto* touch = new cc::input::Touch(43.25, -44.5, 53); touch->addRef();
     const bool ok = native_touch_to_se(touch, s.rval()); touch->release(); return ok;
@@ -404,6 +443,7 @@ static bool registerProbe(se::Object *global) {
         && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance))
         && global->defineFunction("runNativeInputFrame", _SE(runNativeInputFrame))
         && global->defineFunction("runNativeNodeMouse", _SE(runNativeNodeMouse))
+        && global->defineFunction("runNativeNodeTouch", _SE(runNativeNodeTouch))
         && global->defineFunction("makeNativeTouch", _SE(makeNativeTouch))
         && global->defineFunction("runNativeTouchCore", _SE(runNativeTouchCore))
         && global->defineFunction("runNativeNodeTouchState", _SE(runNativeNodeTouchState))
