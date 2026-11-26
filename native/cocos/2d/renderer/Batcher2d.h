@@ -38,6 +38,7 @@
 
 namespace cc {
 class Root;
+namespace scene { class Camera; }
 using UIMeshBufferArray = ccstd::vector<UIMeshBuffer*>;
 using UIMeshBufferMap = ccstd::unordered_map<uint16_t, UIMeshBufferArray>;
 
@@ -64,7 +65,11 @@ public:
     void addRootNode(Node* node);
     void removeRootNode(Node* node);
     void sortRootNodes();
+    scene::Camera* getFirstRenderCamera(Node* node) const;
     void releaseDescriptorSetCache(gfx::Texture* texture, gfx::Sampler* sampler);
+    // Root owns this object. Bindings use this notification to invalidate
+    // borrowed wrappers before its native storage is reclaimed.
+    void setDestroyedCallback(void (*callback)(Batcher2d*)) { _destroyedCallback = callback; }
 
     UIMeshBuffer* getMeshBuffer(uint16_t accId, uint16_t bufferId);
     gfx::Device* getDevice();
@@ -89,6 +94,7 @@ private:
     void pruneAndSortRootNodes();
     bool hasRootNode(Node* node) const;
     bool _isInit = false;
+    void (*_destroyedCallback)(Batcher2d*){nullptr};
 
     void insertMaskBatch(RenderEntity* entity);
     void createClearModel();

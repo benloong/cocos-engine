@@ -100,6 +100,8 @@ static bool constructManagedComponent(se::State &s) {
 %ignore cc::Batcher2d::addVertDirtyRenderer;
 %ignore cc::Batcher2d::getMeshBuffer;
 %ignore cc::Batcher2d::getDevice;
+%ignore cc::Batcher2d::getFirstRenderCamera;
+%ignore cc::Batcher2d::setDestroyedCallback;
 %ignore cc::Batcher2d::updateDescriptorSet;
 %ignore cc::Batcher2d::fillBuffersAndMergeBatches;
 %ignore cc::Batcher2d::walk;

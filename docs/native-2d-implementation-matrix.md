@@ -106,7 +106,7 @@
 
 | 类或算法 | TS 实现 | C++ 对应或关联实现 | 当前 JSB | 实施动作 |
 | --- | --- | --- | --- | --- |
-| Batcher2D | [batcher-2d.ts](../cocos/2d/renderer/batcher-2d.ts) | [Batcher2d.h](../native/cocos/2d/renderer/Batcher2d.h) 后端 | 通过 [native-2d.jsb.ts](../cocos/2d/renderer/native-2d.jsb.ts) | 改造根登记与统一查询 |
+| Batcher2D | [batcher-2d.ts](../cocos/2d/renderer/batcher-2d.ts) | [Batcher2d.h](../native/cocos/2d/renderer/Batcher2d.h) 后端 | [native-2d.jsb.ts](../cocos/2d/renderer/native-2d.jsb.ts) 与 [Root 薄壳](../cocos/root.jsb.ts) | 新版 Native Director 配置直接使用 C++ 绑定，移除重复 TS 池；根排序、相机查询及包装对象失效已[验收](native-batcher-binding.md)，默认配置保留旧路径 |
 | UIRendererManager | [ui-renderer-manager.ts](../cocos/2d/framework/ui-renderer-manager.ts) | [UIRendererManager.h](../native/cocos/2d/framework/UIRendererManager.h) | 后端访问沿用 [native-2d.jsb.ts](../cocos/2d/renderer/native-2d.jsb.ts)，登记 API 由 [director.jsb.ts](../cocos/game/director.jsb.ts) 适配 | 新版 Native Director 已统一为 C++ 队列并移除自动帧 TS 刷新；旧配置不变。[验收](native-ui-renderer-base.md) |
 | RenderEntity | [render-entity.ts](../cocos/2d/renderer/render-entity.ts) | [RenderEntity.h](../native/cocos/2d/renderer/RenderEntity.h) 后端 | 通过 [native-2d.jsb.ts](../cocos/2d/renderer/native-2d.jsb.ts) | 复用并验证启停释放 |
 | RenderDrawInfo | [render-draw-info.ts](../cocos/2d/renderer/render-draw-info.ts) | [RenderDrawInfo.h](../native/cocos/2d/renderer/RenderDrawInfo.h) 后端 | 通过 [native-2d.jsb.ts](../cocos/2d/renderer/native-2d.jsb.ts) | 复用并验证启停释放 |

@@ -47,6 +47,7 @@
 #include "cocos/bindings/manual/jsb_pipeline_manual.h"
 #include "cocos/bindings/manual/jsb_platform.h"
 #include "cocos/bindings/manual/jsb_scene_manual.h"
+#include "cocos/bindings/manual/jsb_native_batcher.h"
 #include "cocos/bindings/manual/jsb_xmlhttprequest.h"
 #if CC_USE_BOX2D_JSB
     #include "cocos/bindings/auto/jsb_box2d_auto.h"
@@ -186,6 +187,7 @@ bool jsb_register_all_modules() {
     se->addRegisterCallback(register_all_scene_manual);
     se->addRegisterCallback(register_all_render);
     se->addRegisterCallback(register_all_native2d);
+    se->addRegisterCallback([](se::Object*) { return register_native_batcher(); });
 #if CC_USE_BOX2D_JSB
     se->addRegisterCallback(register_all_box2d);
     se->addRegisterCallback(register_all_box2d_manual);

@@ -73,7 +73,15 @@ async function verifyCameraCanvas(cc, native, nextFrame, check) {
     for (const bits of [-1, 0xffffffff, layers.UI_2D]) {
         camera.visibility = bits;
         check(camera.visibility === bits && (backend.visibility >>> 0) === (bits >>> 0), 'visibility mask round trip');
+        const expectedCamera = scene.renderScene.cameras.find(candidate => candidate.visibility & host.layer) || null;
+        check(cc.director.root.batcher2D.getFirstRenderCamera(host) === expectedCamera, 'batcher first camera selection');
+        if (typeof cc.director.root._getNativeBatcher2D === 'function') {
+            check(runNativeBatcher(0, host) === !!expectedCamera, 'native camera selection origin');
+        }
     }
+    const detachedCameraQuery = new Node('detached camera query');
+    check(cc.director.root.batcher2D.getFirstRenderCamera(detachedCameraQuery) === null, 'camera query of detached node');
+    detachedCameraQuery._destroyImmediate();
     camera.rect.width = 0.75;
     camera.rect = camera.rect;
     check(camera.rect.width === 0.75, 'mutable viewport round trip');

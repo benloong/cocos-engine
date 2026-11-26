@@ -7,6 +7,8 @@
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeEventProcessor.h"
 #include "core/Director.h"
+#include "core/Root.h"
+#include "2d/renderer/Batcher2d.h"
 #include "core/Scheduler.h"
 #include "2d/framework/UITransform.h"
 #include "bindings/manual/jsb_frame_maintenance.h"
@@ -206,6 +208,30 @@ static bool runNativeFrameMaintenance(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(runNativeFrameMaintenance)
+static bool runNativeBatcher(se::State &s) {
+    if (s.args().empty() || !s.args()[0].isNumber()) return false;
+    auto* root = cc::Root::getInstance();
+    auto* batcher = root ? root->getBatcher2D() : nullptr;
+    const auto action = s.args()[0].toInt32();
+    cc::Node* node = nullptr;
+    if (!batcher || action < 0 || action > 2 || (action == 0 && (s.args().size() != 2
+        || !sevalue_to_native(s.args()[1], &node, nullptr)))) return false;
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    const char* before[]{"batcher-query-before", "batcher-sort-before", "batcher-destroy-before"};
+    const char* after[]{"batcher-query-after", "batcher-sort-after", "batcher-destroy-after"};
+    se::frameTrace::executionCheckpoint(before[action]);
+    #endif
+    bool found = false;
+    if (action == 0) found = batcher->getFirstRenderCamera(node) != nullptr;
+    else if (action == 1) batcher->sortRootNodes();
+    else root->destroy();
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint(after[action]);
+    #endif
+    s.rval().setBoolean(action != 0 || found);
+    return true;
+}
+SE_BIND_FUNC(runNativeBatcher)
 static bool registerProbe(se::Object *global) {
     return global->defineFunction("beginComponentPerf", _SE(beginWindow))
         && global->defineFunction("endComponentPerf", _SE(endWindow))
@@ -219,7 +245,8 @@ static bool registerProbe(se::Object *global) {
         && global->defineFunction("setNativeUIOrder", _SE(setNativeUIOrder))
         && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState))
         && global->defineFunction("mutateNativeUILayout", _SE(mutateNativeUILayout))
-        && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance));
+        && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance))
+        && global->defineFunction("runNativeBatcher", _SE(runNativeBatcher));
 }
 } // namespace component_perf
 static void installComponentPerfProbe() {

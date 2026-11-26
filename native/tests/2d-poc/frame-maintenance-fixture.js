@@ -16,6 +16,8 @@ function installFrameMaintenanceFixture(cc, native) {
         const saved = { pools: manager._pools, elapsed: manager._lastShrinkPassed, interval: manager.shrinkTimeSpan,
             update: manager.update, shrink: manager.tryShrink, paused: director.isPaused() };
         const counts = {}, trace = [], cases = {};
+        const root = director.root;
+        const directBatcher = typeof root._getNativeBatcher2D === 'function';
         const marker = jsb.fileUtils.getWritablePath() + 'maintenance-restarted';
         const restarted = jsb.fileUtils.isFileExist(marker);
         const reset = () => { manager._pools = []; manager._lastShrinkPassed = 0; manager.shrinkTimeSpan = 5; };
@@ -28,6 +30,20 @@ function installFrameMaintenanceFixture(cc, native) {
             } else manager.update(dt);
         };
         try {
+            if (directBatcher) {
+                const value = root.batcher2D;
+                check(value instanceof n2d.Batcher2d && value === root.getBatcher2D()
+                    && value.nativeObj === value && value._nativeObj === value, 'native batcher identity');
+                check(value.device === root.device && value.getFirstRenderCamera(director.getScene()) === null, 'native batcher device/camera query');
+                check(runNativeBatcher(0, director.getScene()) === false && runNativeBatcher(1), 'native batcher query/sort origin');
+                for (const field of ['_drawBatchPool', '_batches', '_descriptorSetCache', '_emptyMaterial', '_bufferAccessors']) {
+                    check(!(field in value), 'duplicate TS batcher state: ' + field);
+                }
+                const registered = manager._pools.length;
+                root._createBatcher2D(); root._createBatcher2D();
+                check(root.batcher2D === value && manager._pools.length === registered, 'native batcher created duplicate pools');
+                check(saved.pools.every(pool => !pool._dtor), 'legacy renderer pool still registered');
+            }
             reset();
             sample('emptyDue', 6);
             check(manager._lastShrinkPassed === 1, 'empty clock remainder');
@@ -154,7 +170,7 @@ function installFrameMaintenanceFixture(cc, native) {
             }
             const registered = saved.pools.map(pool => ({ type: pool.constructor.name, destructor: typeof pool._dtor === 'function',
                 finalizer: typeof pool._dtor === 'function' ? String(pool._dtor) : null }));
-            console.log('FRAME_MAINTENANCE ' + JSON.stringify({ native, cases, counts, registered }));
+            console.log('FRAME_MAINTENANCE ' + JSON.stringify({ native, directBatcher, cases, counts, registered }));
         } catch (error) { console.error('FRAME_MAINTENANCE_FAILED ' + error.stack); cc.game.end(); return; }
         finally {
             manager._pools = saved.pools; manager._lastShrinkPassed = saved.elapsed; manager.shrinkTimeSpan = saved.interval;
@@ -165,6 +181,22 @@ function installFrameMaintenanceFixture(cc, native) {
         if (native && !restarted) {
             jsb.fileUtils.writeStringToFile('1', marker);
             director.once(E.END_FRAME, () => __restartVM());
-        } else cc.game.end();
+        } else {
+            if (directBatcher) {
+                director.stopAnimation();
+                const retained = root.batcher2D;
+                console.log('NATIVE_BATCHER_TEARDOWN begin');
+                check(runNativeBatcher(2), 'native root release origin');
+                console.log('NATIVE_BATCHER_TEARDOWN released');
+                check(root.batcher2D === null && root.getBatcher2D() === null && retained.nativeObj === null
+                    && retained._nativeObj === null && retained.device === null, 'batcher wrapper survived native storage release');
+                retained.sortScreens(); retained.update(); retained.uploadBuffers(); retained.reset();
+                console.log('NATIVE_BATCHER_TEARDOWN queried');
+                check(retained.getFirstRenderCamera(null) === null, 'destroyed batcher camera query');
+                jsb.garbageCollect();
+                console.log('NATIVE_BATCHER_LIFETIME ' + JSON.stringify({ invalidated: true, retainedWrapper: true, repeatedAccess: true, gc: true }));
+            }
+            cc.game.end();
+        }
     }
 }

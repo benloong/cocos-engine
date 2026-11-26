@@ -13,11 +13,13 @@
 #include "core/Scheduler.h"
 #include "core/Director.h"
 #include "core/FrameMaintenance.h"
+#include "core/Root.h"
 #include "core/component/NodeActivator.h"
 #include "2d/framework/UITransform.h"
 #include "2d/framework/RenderRoot2D.h"
 #include "2d/framework/UIRenderer.h"
 #include "2d/renderer/RenderEntity.h"
+#include "2d/renderer/Batcher2d.h"
 
 int cocos_main(int, const char **) { return 0; }
 
@@ -36,6 +38,7 @@ int Listener::alive{0};
 std::function<bool(cc::Node *)> sortBridge;
 int sortOwnership{0};
 std::function<bool()> maintenanceShrink;
+std::function<void(cc::Batcher2d*)> batcherDestroyed;
 struct TestSystem final : cc::core::System {
     explicit TestSystem(std::function<bool(Phase, double)> callback) : callback(std::move(callback)) { ++alive; }
     ~TestSystem() override { --alive; }
@@ -63,6 +66,22 @@ void on(cc::RuntimeEventTarget &events, const char *name, uint64_t id, std::func
 }
 }
 int main() {
+    {
+        cc::Root root(nullptr);
+        cc::Node detached("borrowed batcher root");
+        auto* value = new cc::Batcher2d(&root);
+        value->addRootNode(&detached);
+        int notifications = 0;
+        batcherDestroyed = [&](cc::Batcher2d* source) {
+            require(source == value && source->getDevice() == nullptr && detached.getUIComponent(0), "batcher lifetime notification precedes native release");
+            ++notifications;
+        };
+        value->setDestroyedCallback([](cc::Batcher2d* source) { batcherDestroyed(source); });
+        require(value->getFirstRenderCamera(nullptr) == nullptr && value->getFirstRenderCamera(&detached) == nullptr, "camera lookup without a scene is native and nullable");
+        delete value;
+        require(notifications == 1 && !detached.getUIComponent(0), "batcher releases registrations after wrapper invalidation");
+        batcherDestroyed = {};
+    }
     {
         cc::FrameMaintenance maintenance;
         int calls = 0;

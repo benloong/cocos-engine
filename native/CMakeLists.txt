@@ -2254,6 +2254,8 @@ cocos_source_files(
     cocos/core/FrameMaintenance.h
     cocos/bindings/manual/jsb_frame_maintenance.h
     cocos/bindings/manual/jsb_frame_maintenance.cpp
+    cocos/bindings/manual/jsb_native_batcher.h
+    cocos/bindings/manual/jsb_native_batcher.cpp
     cocos/core/event/RuntimeEventTarget.h
     cocos/core/event/RuntimeEventTarget.cpp
     cocos/bindings/manual/jsb_node_events.h
@@ -3459,6 +3461,7 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/jsb_systems.cpp
                         ${CWD}/cocos/bindings/manual/jsb_scheduler.cpp
                         ${CWD}/cocos/bindings/manual/jsb_frame_maintenance.cpp
+                        ${CWD}/cocos/bindings/manual/jsb_native_batcher.cpp
                         ${CWD}/cocos/bindings/event/EventDispatcher.cpp
                         ${CWD}/cocos/bindings/manual/NativeFrameTasks.cpp
                         ${CWD}/cocos/application/BaseGame.cpp

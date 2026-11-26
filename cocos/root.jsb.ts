@@ -64,6 +64,10 @@ interface NativeBatcher extends Pick<Batcher2D, 'initialize' | 'addScreen' | 'so
 }
 
 rootProto._createBatcher2D = function () {
+    if (typeof this._getNativeBatcher2D === 'function') {
+        this._batcher = this._getNativeBatcher2D();
+        return;
+    }
     if (!this._batcher && cclegacy.internal.Batcher2D) {
         const batcher: NativeBatcher = new cclegacy.internal.Batcher2D(this);
         this._batcher = batcher;
@@ -91,6 +95,7 @@ Object.defineProperty(rootProto, 'batcher2D', {
     configurable: true,
     enumerable: true,
     get() {
+        if (typeof this._getNativeBatcher2D === 'function') return this._getNativeBatcher2D();
         return this._batcher;
     },
 });

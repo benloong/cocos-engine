@@ -49,7 +49,15 @@ const samples = [...log.matchAll(/FRAME_MAINTENANCE (\{.*\})/g)].map(match => JS
 assert.equal(samples.length, native ? 2 : 1, 'missing maintenance result or VM restart');
 for (const sample of samples) assert.equal(sample.native, native);
 if (native) assert.deepEqual(samples[0], samples[1], 'maintenance state changed after VM restart');
+let batcherLifetime;
+if (samples[0].directBatcher) {
+    const matches = [...log.matchAll(/NATIVE_BATCHER_LIFETIME (\{.*\})/g)];
+    assert.equal(matches.length, 1, 'missing native batcher teardown evidence');
+    batcherLifetime = JSON.parse(matches[0][1]);
+    assert.deepEqual(batcherLifetime, { invalidated: true, retainedWrapper: true, repeatedAccess: true, gc: true });
+}
 let execution;
+let batcherExecution;
 if (coverage && native) {
     const records = [];
     let pending;
@@ -79,8 +87,27 @@ if (coverage && native) {
         }
     }
     execution = { diagnosticOnly: true, performanceComparable: false, observer: 'V8 precise coverage at native maintenance boundaries', records };
+    if (samples[0].directBatcher) {
+        const records = [];
+        let pending;
+        for (const line of log.split(/\r?\n/)) {
+            if (!line.startsWith('FRAME_COVERAGE ')) continue;
+            const value = JSON.parse(line.slice('FRAME_COVERAGE '.length));
+            const match = /^batcher-(query|sort|destroy)-(before|after)$/.exec(value.kind);
+            if (!match) continue;
+            if (match[2] === 'before') { assert.equal(pending, undefined); pending = [value.frame, match[1]]; }
+            else {
+                assert.deepEqual(pending, [value.frame, match[1]]);
+                assert.deepEqual(value.scripts, [], 'native batcher operation executed JS');
+                records.push({ frame: value.frame, operation: match[1], scripts: value.scripts }); pending = undefined;
+            }
+        }
+        assert.equal(pending, undefined);
+        assert.deepEqual(records.map(record => record.operation), ['query', 'sort', 'query', 'sort', 'destroy']);
+        batcherExecution = { diagnosticOnly: true, performanceComparable: false, records };
+    }
 }
-fs.writeFileSync(output, JSON.stringify({ platform: 'Windows x64 / V8 Release', samples, execution,
+fs.writeFileSync(output, JSON.stringify({ platform: 'Windows x64 / V8 Release', samples, execution, batcherLifetime, batcherExecution,
     player: hash(player), fixture: hash(fixture), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')),
     stagedEngineJS: hash(engine), testExposure: 'existing singleton, staged resources only',
     probe: hash(path.join(__dirname, 'component-perf-probe.h')) }, null, 2) + '\n');

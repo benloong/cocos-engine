@@ -42,6 +42,7 @@
 #include "editor-support/MiddlewareManager.h"
 #include "renderer/pipeline/Define.h"
 #include "scene/Pass.h"
+#include "scene/Camera.h"
 
 namespace cc {
 
@@ -141,6 +142,7 @@ Batcher2d::Batcher2d(Root* root)
 }
 
 Batcher2d::~Batcher2d() { // NOLINT
+    if (_destroyedCallback) _destroyedCallback(this);
     _drawBatchPool.destroy();
 
     for (auto iter : _descriptorSetCache) {
@@ -218,6 +220,17 @@ void Batcher2d::pruneAndSortRootNodes() {
 }
 
 void Batcher2d::sortRootNodes() { pruneAndSortRootNodes(); }
+
+scene::Camera* Batcher2d::getFirstRenderCamera(Node* node) const {
+    auto* scene = node ? node->getScene() : nullptr;
+    auto* renderScene = scene ? scene->getRenderScene() : nullptr;
+    if (renderScene) {
+        for (const auto& camera : renderScene->getCameras()) {
+            if (camera->getVisibility() & node->getLayer()) return camera.get();
+        }
+    }
+    return nullptr;
+}
 
 void Batcher2d::fillBuffersAndMergeBatches() {
     pruneAndSortRootNodes();
