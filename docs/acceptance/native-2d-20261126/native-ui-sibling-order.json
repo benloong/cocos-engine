@@ -1,0 +1,9059 @@
+{
+  "date": "2026-11-26",
+  "parent": "a855da0705",
+  "platform": "Windows MSVC x64 / V8 / Release",
+  "status": "native UI sibling queue, stable ordering and publication sequence verified; whole-frame zero-JS gate pending",
+  "architecture": {
+    "owner": "C++ UITransform queue retains raw Node pointers; Node owns and reorders its existing children array",
+    "phase": "native RuntimeEventTarget listeners at original AFTER_UPDATE / BEFORE_SCENE_LAUNCH registration positions",
+    "lifetime": "explicit addRef/release, paired roots for existing JS wrappers; active batches retain their ownership-release callback across shutdown",
+    "compatibility": "changed permutations still publish the existing JS child-array identity and pointer-input dirty marker through a JSB callback before index/order events",
+    "web": "Web source unchanged; legacy JSB sorter preserved when CC_NATIVE_DIRECTOR is OFF",
+    "serialization": "JSB only; no C++ serialize/deserialize",
+    "exports": "C++ sorting/ownership methods excluded from generated public bindings; private JSB adapter API only"
+  },
+  "sourceHashes": {
+    "native/cocos/2d/framework/UITransform.cpp": "10c57636bdff46f4dfec0c8d5cb1fc6ebcc58269067914152370e9ecfa2fc403",
+    "native/cocos/core/scene-graph/Node.cpp": "81bcf180e4880cacb835fd353f8e9a0fbe87cbfba1c89c0da29df25e82bbd7e6",
+    "native/cocos/bindings/manual/jsb_scene_manual.cpp": "99cfa35d8237e3a482e786322162e88f96f33c5bbbd3a0992e971a93394d55c5",
+    "cocos/2d/framework/ui-transform-sibling-order.jsb.ts": "be9f0c161dd0797926364dadb7db05a69c9742e38adf2573965505f27d2511f8",
+    "native/tests/2d-poc/component-ui-fixture.js": "711a72286af66f01b8075eb3f4575160e5b65babdc6c13ce4328a09cdf52835c",
+    "native/tests/2d-poc/test-runtime-events.cpp": "9b0ff92e2bcbeb236b1643a1c1349055bcb787e2b44f9d1df9fa630e1d71d26a"
+  },
+  "engineJS": "da2c9a0b4ada2fd8a00a718f4c5066cbd09b776844ccbd00b8544e7972034dcf",
+  "frameFixture": "7bcdf1caf3333512a7f5a020610eb050bd58fd1462c63abe04400107f17059e0",
+  "cases": {
+    "stable": true,
+    "indicesAndViews": true,
+    "events": true,
+    "reentrant": true,
+    "exception": true,
+    "pendingGC": true,
+    "drainedGC": true
+  },
+  "native": {
+    "calls": [
+      "first",
+      "asset",
+      "child",
+      "last",
+      "later",
+      "collected"
+    ],
+    "before": [
+      64,
+      64
+    ],
+    "after": [
+      0,
+      64
+    ],
+    "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+    "restarted": true,
+    "ui": [
+      {
+        "full": [
+          128,
+          255
+        ],
+        "faded": [
+          128,
+          128
+        ],
+        "native": true,
+        "sorting": {
+          "stable": true,
+          "indicesAndViews": true,
+          "events": true,
+          "reentrant": true,
+          "exception": true,
+          "pendingGC": true,
+          "drainedGC": true
+        }
+      },
+      {
+        "full": [
+          128,
+          255
+        ],
+        "faded": [
+          128,
+          128
+        ],
+        "native": true,
+        "sorting": {
+          "stable": true,
+          "indicesAndViews": true,
+          "events": true,
+          "reentrant": true,
+          "exception": true,
+          "pendingGC": true,
+          "drainedGC": true
+        }
+      }
+    ],
+    "uiFixture": "711a72286af66f01b8075eb3f4575160e5b65babdc6c13ce4328a09cdf52835c",
+    "renderers": [
+      {
+        "rect": 128,
+        "stroke": 32,
+        "fonts": {
+          "TTFFont": {
+            "width": 95.9765625,
+            "pixels": 602
+          },
+          "BitmapFont": {
+            "width": 40,
+            "pixels": 283
+          },
+          "LabelAtlas": {
+            "width": 64,
+            "pixels": 1600
+          }
+        },
+        "masked": 64,
+        "mixed": 217
+      },
+      {
+        "rect": 128,
+        "stroke": 32,
+        "fonts": {
+          "TTFFont": {
+            "width": 95.9765625,
+            "pixels": 602
+          },
+          "BitmapFont": {
+            "width": 40,
+            "pixels": 283
+          },
+          "LabelAtlas": {
+            "width": 64,
+            "pixels": 1600
+          }
+        },
+        "masked": 64,
+        "mixed": 217
+      }
+    ],
+    "rendererFixture": "c4a4679752974bcde44a4b672308f91e93dd658f9e93e09dc1e8f654cbb76b16",
+    "cameraCanvas": [
+      {
+        "screenHeight": 480,
+        "visibleHeight": 480,
+        "resized": [
+          36,
+          20
+        ],
+        "events": 2
+      },
+      {
+        "screenHeight": 480,
+        "visibleHeight": 480,
+        "resized": [
+          36,
+          20
+        ],
+        "events": 2
+      }
+    ],
+    "cameraFixture": "cc9a56f2aafb2d59f3f93cfec185465d3cd2bd5d467bc057f9091c30fc057d21",
+    "composite": [
+      {
+        "inside": 64,
+        "outside": 960,
+        "nested": 32,
+        "spriteInk": 1024,
+        "mixed": 163,
+        "clicks": 2
+      },
+      {
+        "inside": 64,
+        "outside": 960,
+        "nested": 32,
+        "spriteInk": 1024,
+        "mixed": 163,
+        "clicks": 2
+      }
+    ],
+    "compositeFixture": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+    "fixture": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5",
+    "player": "4cdd7f091c263ac9d4c34287633fcc2c429884d000148fad5d2680eacfbffa85",
+    "engineJS": "da2c9a0b4ada2fd8a00a718f4c5066cbd09b776844ccbd00b8544e7972034dcf"
+  },
+  "reference": {
+    "calls": [
+      "first",
+      "asset",
+      "child",
+      "last",
+      "later"
+    ],
+    "before": [
+      64,
+      64
+    ],
+    "after": [
+      0,
+      64
+    ],
+    "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+    "restarted": false,
+    "ui": [
+      {
+        "full": [
+          128,
+          255
+        ],
+        "faded": [
+          128,
+          128
+        ],
+        "native": false,
+        "sorting": {
+          "stable": true,
+          "indicesAndViews": true,
+          "events": true,
+          "reentrant": true,
+          "exception": true,
+          "pendingGC": true,
+          "drainedGC": true
+        }
+      }
+    ],
+    "uiFixture": "711a72286af66f01b8075eb3f4575160e5b65babdc6c13ce4328a09cdf52835c",
+    "renderers": [
+      {
+        "rect": 128,
+        "stroke": 32,
+        "fonts": {
+          "TTFFont": {
+            "width": 95.9765625,
+            "pixels": 602
+          },
+          "BitmapFont": {
+            "width": 40,
+            "pixels": 283
+          },
+          "LabelAtlas": {
+            "width": 64,
+            "pixels": 1600
+          }
+        },
+        "masked": 64,
+        "mixed": 217
+      }
+    ],
+    "rendererFixture": "c4a4679752974bcde44a4b672308f91e93dd658f9e93e09dc1e8f654cbb76b16",
+    "cameraCanvas": [
+      {
+        "screenHeight": 480,
+        "visibleHeight": 480,
+        "resized": [
+          36,
+          20
+        ],
+        "events": 2
+      }
+    ],
+    "cameraFixture": "cc9a56f2aafb2d59f3f93cfec185465d3cd2bd5d467bc057f9091c30fc057d21",
+    "composite": [
+      {
+        "inside": 64,
+        "outside": 960,
+        "nested": 32,
+        "spriteInk": 1024,
+        "mixed": 163,
+        "clicks": 2
+      }
+    ],
+    "compositeFixture": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+    "fixture": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5",
+    "player": "46de5e2b280e149e40708a6a4170585946e37da023505544b311b9f50ecf62ea",
+    "engineJS": "da2c9a0b4ada2fd8a00a718f4c5066cbd09b776844ccbd00b8544e7972034dcf"
+  },
+  "componentDefault": {
+    "calls": [
+      "first",
+      "asset",
+      "child",
+      "last",
+      "later",
+      "collected"
+    ],
+    "before": [
+      64,
+      64
+    ],
+    "after": [
+      0,
+      64
+    ],
+    "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+    "restarted": true,
+    "ui": [
+      {
+        "full": [
+          128,
+          255
+        ],
+        "faded": [
+          128,
+          128
+        ],
+        "native": true,
+        "sorting": {
+          "stable": true,
+          "indicesAndViews": true,
+          "events": true,
+          "reentrant": true,
+          "exception": true,
+          "pendingGC": true,
+          "drainedGC": true
+        }
+      },
+      {
+        "full": [
+          128,
+          255
+        ],
+        "faded": [
+          128,
+          128
+        ],
+        "native": true,
+        "sorting": {
+          "stable": true,
+          "indicesAndViews": true,
+          "events": true,
+          "reentrant": true,
+          "exception": true,
+          "pendingGC": true,
+          "drainedGC": true
+        }
+      }
+    ],
+    "uiFixture": "711a72286af66f01b8075eb3f4575160e5b65babdc6c13ce4328a09cdf52835c",
+    "renderers": [
+      {
+        "rect": 128,
+        "stroke": 32,
+        "fonts": {
+          "TTFFont": {
+            "width": 95.9765625,
+            "pixels": 602
+          },
+          "BitmapFont": {
+            "width": 40,
+            "pixels": 283
+          },
+          "LabelAtlas": {
+            "width": 64,
+            "pixels": 1600
+          }
+        },
+        "masked": 64,
+        "mixed": 217
+      },
+      {
+        "rect": 128,
+        "stroke": 32,
+        "fonts": {
+          "TTFFont": {
+            "width": 95.9765625,
+            "pixels": 602
+          },
+          "BitmapFont": {
+            "width": 40,
+            "pixels": 283
+          },
+          "LabelAtlas": {
+            "width": 64,
+            "pixels": 1600
+          }
+        },
+        "masked": 64,
+        "mixed": 217
+      }
+    ],
+    "rendererFixture": "c4a4679752974bcde44a4b672308f91e93dd658f9e93e09dc1e8f654cbb76b16",
+    "cameraCanvas": [
+      {
+        "screenHeight": 480,
+        "visibleHeight": 480,
+        "resized": [
+          36,
+          20
+        ],
+        "events": 2
+      },
+      {
+        "screenHeight": 480,
+        "visibleHeight": 480,
+        "resized": [
+          36,
+          20
+        ],
+        "events": 2
+      }
+    ],
+    "cameraFixture": "cc9a56f2aafb2d59f3f93cfec185465d3cd2bd5d467bc057f9091c30fc057d21",
+    "composite": [
+      {
+        "inside": 64,
+        "outside": 960,
+        "nested": 32,
+        "spriteInk": 1024,
+        "mixed": 163,
+        "clicks": 2
+      },
+      {
+        "inside": 64,
+        "outside": 960,
+        "nested": 32,
+        "spriteInk": 1024,
+        "mixed": 163,
+        "clicks": 2
+      }
+    ],
+    "compositeFixture": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+    "fixture": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5",
+    "player": "a2d3f00f3c3f419fd228790d03d8b5527f9096226b57c1c995756b39545aca7f",
+    "engineJS": "da2c9a0b4ada2fd8a00a718f4c5066cbd09b776844ccbd00b8544e7972034dcf"
+  },
+  "execution": {
+    "diagnosticOnly": true,
+    "performanceComparable": false,
+    "ON": {
+      "player": "4cdd7f091c263ac9d4c34287633fcc2c429884d000148fad5d2680eacfbffa85",
+      "apiEntries": {
+        "min": 4,
+        "max": 4
+      },
+      "executionCoverage": {
+        "observer": "V8 Inspector precise coverage, callCount + detailed blocks",
+        "diagnosticOnly": true,
+        "performanceComparable": false,
+        "functionInvocations": {
+          "min": 29,
+          "max": 29
+        },
+        "distinctFunctions": [
+          "src/cocos-js/cc.js:743 update",
+          "src/cocos-js/cc.js:2787 isCCObject",
+          "src/cocos-js/cc.js:24367 invokeScriptEvent",
+          "src/cocos-js/cc.js:31397 clear",
+          "src/cocos-js/cc.js:31400 forEach",
+          "src/cocos-js/cc.js:31465 dispatchEventsInCache",
+          "src/cocos-js/cc.js:31654 clear",
+          "src/cocos-js/cc.js:31657 forEach",
+          "src/cocos-js/cc.js:31682 dispatchEventsInCache",
+          "src/cocos-js/cc.js:31964 _clearEvents",
+          "src/cocos-js/cc.js:31988 _frameDispatchEvents",
+          "src/cocos-js/cc.js:34693 updateAllDirtyRenderers",
+          "src/cocos-js/cc.js:38357 getScene",
+          "src/cocos-js/cc.js:40177 dispatch",
+          "src/cocos-js/cc.js:40177 ",
+          "src/cocos-js/cc.js:40272 get",
+          "src/cocos-js/cc.js:40295 invokeStage",
+          "src/cocos-js/cc.js:40308 ",
+          "src/cocos-js/cc.js:54822 refreshScene"
+        ],
+        "calibration": [
+          "getter",
+          "Proxy get trap",
+          "Director listener",
+          "Promise reaction"
+        ]
+      },
+      "samples": [
+        {
+          "id": 71,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 72,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 73,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 74,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 75,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 76,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 77,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 78,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 79,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 80,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 81,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 82,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 83,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 84,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 85,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 86,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 87,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 88,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 89,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 90,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 91,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 92,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 93,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 94,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 95,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 96,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 97,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 98,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 99,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 100,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 101,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 102,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 103,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 104,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 105,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 106,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 107,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 108,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 109,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 110,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 111,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 112,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 113,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 114,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 115,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 116,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 117,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 118,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 119,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 120,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 121,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 122,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 123,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 124,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 125,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 126,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 127,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 128,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 129,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 130,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        }
+      ],
+      "calibration": {
+        "id": 209,
+        "end": {
+          "apiEntries": 8,
+          "promiseReactions": 1,
+          "functions": [
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            0,
+            26,
+            27,
+            28,
+            29,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            30,
+            31,
+            32,
+            33,
+            34,
+            15,
+            35,
+            16,
+            17,
+            18,
+            19
+          ]
+        },
+        "gap": {
+          "apiEntries": 0,
+          "promiseReactions": 0,
+          "functions": []
+        }
+      },
+      "after": [
+        {
+          "id": 210,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 211,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 212,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 213,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 214,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 215,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 216,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 217,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 218,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 219,
+          "end": {
+            "apiEntries": 4,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        }
+      ],
+      "dictionary": [
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "update",
+          "startOffset": 28051,
+          "line": 743,
+          "ranges": [
+            {
+              "startOffset": 28051,
+              "endOffset": 28312,
+              "count": 1
+            },
+            {
+              "startOffset": 28176,
+              "endOffset": 28296,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "isCCObject",
+          "startOffset": 106088,
+          "line": 2787,
+          "ranges": [
+            {
+              "startOffset": 106088,
+              "endOffset": 106180,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "invokeScriptEvent",
+          "startOffset": 994549,
+          "line": 24367,
+          "ranges": [
+            {
+              "startOffset": 994549,
+              "endOffset": 994838,
+              "count": 4
+            },
+            {
+              "startOffset": 994681,
+              "endOffset": 994824,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "clear",
+          "startOffset": 1294535,
+          "line": 31397,
+          "ranges": [
+            {
+              "startOffset": 1294535,
+              "endOffset": 1294605,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "forEach",
+          "startOffset": 1294620,
+          "line": 31400,
+          "ranges": [
+            {
+              "startOffset": 1294620,
+              "endOffset": 1294796,
+              "count": 1
+            },
+            {
+              "startOffset": 1294711,
+              "endOffset": 1294780,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "dispatchEventsInCache",
+          "startOffset": 1298200,
+          "line": 31465,
+          "ranges": [
+            {
+              "startOffset": 1298200,
+              "endOffset": 1298991,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "clear",
+          "startOffset": 1306613,
+          "line": 31654,
+          "ranges": [
+            {
+              "startOffset": 1306613,
+              "endOffset": 1306683,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "forEach",
+          "startOffset": 1306698,
+          "line": 31657,
+          "ranges": [
+            {
+              "startOffset": 1306698,
+              "endOffset": 1306874,
+              "count": 1
+            },
+            {
+              "startOffset": 1306789,
+              "endOffset": 1306858,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "dispatchEventsInCache",
+          "startOffset": 1307978,
+          "line": 31682,
+          "ranges": [
+            {
+              "startOffset": 1307978,
+              "endOffset": 1308249,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "_clearEvents",
+          "startOffset": 1321849,
+          "line": 31964,
+          "ranges": [
+            {
+              "startOffset": 1321849,
+              "endOffset": 1322137,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "_frameDispatchEvents",
+          "startOffset": 1322844,
+          "line": 31988,
+          "ranges": [
+            {
+              "startOffset": 1322844,
+              "endOffset": 1324711,
+              "count": 1
+            },
+            {
+              "startOffset": 1323005,
+              "endOffset": 1323121,
+              "count": 0
+            },
+            {
+              "startOffset": 1323273,
+              "endOffset": 1323404,
+              "count": 0
+            },
+            {
+              "startOffset": 1323672,
+              "endOffset": 1323803,
+              "count": 0
+            },
+            {
+              "startOffset": 1323967,
+              "endOffset": 1324110,
+              "count": 0
+            },
+            {
+              "startOffset": 1324259,
+              "endOffset": 1324387,
+              "count": 0
+            },
+            {
+              "startOffset": 1324533,
+              "endOffset": 1324658,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "updateAllDirtyRenderers",
+          "startOffset": 1444326,
+          "line": 34693,
+          "ranges": [
+            {
+              "startOffset": 1444326,
+              "endOffset": 1444661,
+              "count": 1
+            },
+            {
+              "startOffset": 1444485,
+              "endOffset": 1444558,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "getScene",
+          "startOffset": 1591833,
+          "line": 38357,
+          "ranges": [
+            {
+              "startOffset": 1591833,
+              "endOffset": 1591897,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "dispatch",
+          "startOffset": 1674228,
+          "line": 40177,
+          "ranges": [
+            {
+              "startOffset": 1674228,
+              "endOffset": 1674518,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "startOffset": 1674259,
+          "line": 40177,
+          "ranges": [
+            {
+              "startOffset": 1674259,
+              "endOffset": 1674517,
+              "count": 1
+            },
+            {
+              "startOffset": 1674308,
+              "endOffset": 1674333,
+              "count": 0
+            },
+            {
+              "startOffset": 1674335,
+              "endOffset": 1674438,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "get",
+          "startOffset": 1679044,
+          "line": 40272,
+          "ranges": [
+            {
+              "startOffset": 1679044,
+              "endOffset": 1679067,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "invokeStage",
+          "startOffset": 1679924,
+          "line": 40295,
+          "ranges": [
+            {
+              "startOffset": 1679924,
+              "endOffset": 1680338,
+              "count": 3
+            },
+            {
+              "startOffset": 1679992,
+              "endOffset": 1680076,
+              "count": 1
+            },
+            {
+              "startOffset": 1680095,
+              "endOffset": 1680194,
+              "count": 1
+            },
+            {
+              "startOffset": 1680213,
+              "endOffset": 1680304,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "startOffset": 1680387,
+          "line": 40308,
+          "ranges": [
+            {
+              "startOffset": 1680387,
+              "endOffset": 1680449,
+              "count": 3
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "startOffset": 1680420,
+          "line": 40308,
+          "ranges": [
+            {
+              "startOffset": 1680420,
+              "endOffset": 1680448,
+              "count": 3
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "refreshScene",
+          "startOffset": 2345934,
+          "line": 54822,
+          "ranges": [
+            {
+              "startOffset": 2345934,
+              "endOffset": 2346790,
+              "count": 1
+            },
+            {
+              "startOffset": 2346137,
+              "endOffset": 2346294,
+              "count": 0
+            },
+            {
+              "startOffset": 2346487,
+              "endOffset": 2346710,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "5",
+          "url": "main.js",
+          "name": "",
+          "startOffset": 1531,
+          "line": 43,
+          "ranges": [
+            {
+              "startOffset": 1531,
+              "endOffset": 2970,
+              "count": 1
+            },
+            {
+              "startOffset": 2953,
+              "endOffset": 2958,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "5",
+          "url": "main.js",
+          "name": "coverageListener",
+          "startOffset": 1707,
+          "line": 46,
+          "ranges": [
+            {
+              "startOffset": 1707,
+              "endOffset": 2568,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "5",
+          "url": "main.js",
+          "name": "get probe",
+          "startOffset": 1969,
+          "line": 51,
+          "ranges": [
+            {
+              "startOffset": 1969,
+              "endOffset": 2015,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "5",
+          "url": "main.js",
+          "name": "coverageNativeGetter",
+          "startOffset": 2039,
+          "line": 52,
+          "ranges": [
+            {
+              "startOffset": 2039,
+              "endOffset": 2107,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "5",
+          "url": "main.js",
+          "name": "coverageProxyGet",
+          "startOffset": 2163,
+          "line": 53,
+          "ranges": [
+            {
+              "startOffset": 2163,
+              "endOffset": 2226,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "5",
+          "url": "main.js",
+          "name": "coveragePromise",
+          "startOffset": 2458,
+          "line": 57,
+          "ranges": [
+            {
+              "startOffset": 2458,
+              "endOffset": 2552,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "isCCObject",
+          "startOffset": 106088,
+          "line": 2787,
+          "ranges": [
+            {
+              "startOffset": 106088,
+              "endOffset": 106180,
+              "count": 3
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "once",
+          "startOffset": 116294,
+          "line": 3046,
+          "ranges": [
+            {
+              "startOffset": 116294,
+              "endOffset": 116406,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "eventIdentity",
+          "startOffset": 994167,
+          "line": 24358,
+          "ranges": [
+            {
+              "startOffset": 994167,
+              "endOffset": 994536,
+              "count": 4
+            },
+            {
+              "startOffset": 994304,
+              "endOffset": 994313,
+              "count": 2
+            },
+            {
+              "startOffset": 994314,
+              "endOffset": 994326,
+              "count": 2
+            },
+            {
+              "startOffset": 994405,
+              "endOffset": 994497,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "invokeScriptEvent",
+          "startOffset": 994549,
+          "line": 24367,
+          "ranges": [
+            {
+              "startOffset": 994549,
+              "endOffset": 994838,
+              "count": 5
+            },
+            {
+              "startOffset": 994681,
+              "endOffset": 994824,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "getTotalFrames",
+          "startOffset": 1592204,
+          "line": 38369,
+          "ranges": [
+            {
+              "startOffset": 1592204,
+              "endOffset": 1592280,
+              "count": 3
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "startOffset": 1673959,
+          "line": 40174,
+          "ranges": [
+            {
+              "startOffset": 1673959,
+              "endOffset": 1674829,
+              "count": 1
+            },
+            {
+              "startOffset": 1674040,
+              "endOffset": 1674110,
+              "count": 0
+            },
+            {
+              "startOffset": 1674178,
+              "endOffset": 1674194,
+              "count": 0
+            },
+            {
+              "startOffset": 1674636,
+              "endOffset": 1674650,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "dispatch",
+          "startOffset": 1674228,
+          "line": 40177,
+          "ranges": [
+            {
+              "startOffset": 1674228,
+              "endOffset": 1674518,
+              "count": 2
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "startOffset": 1674259,
+          "line": 40177,
+          "ranges": [
+            {
+              "startOffset": 1674259,
+              "endOffset": 1674517,
+              "count": 2
+            },
+            {
+              "startOffset": 1674308,
+              "endOffset": 1674333,
+              "count": 0
+            },
+            {
+              "startOffset": 1674335,
+              "endOffset": 1674438,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "startOffset": 1675061,
+          "line": 40193,
+          "ranges": [
+            {
+              "startOffset": 1675061,
+              "endOffset": 1675317,
+              "count": 1
+            },
+            {
+              "startOffset": 1675148,
+              "endOffset": 1675173,
+              "count": 0
+            },
+            {
+              "startOffset": 1675175,
+              "endOffset": 1675188,
+              "count": 0
+            },
+            {
+              "startOffset": 1675273,
+              "endOffset": 1675276,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "get",
+          "startOffset": 1679762,
+          "line": 40291,
+          "ranges": [
+            {
+              "startOffset": 1679762,
+              "endOffset": 1679791,
+              "count": 3
+            }
+          ],
+          "isBlockCoverage": true
+        }
+      ]
+    },
+    "OFF": {
+      "player": "46de5e2b280e149e40708a6a4170585946e37da023505544b311b9f50ecf62ea",
+      "apiEntries": {
+        "min": 1,
+        "max": 1
+      },
+      "executionCoverage": {
+        "observer": "V8 Inspector precise coverage, callCount + detailed blocks",
+        "diagnosticOnly": true,
+        "performanceComparable": false,
+        "functionInvocations": {
+          "min": 54,
+          "max": 54
+        },
+        "distinctFunctions": [
+          "jsb-adapter/web-adapter.js:undefined ",
+          "jsb-adapter/web-adapter.js:undefined m",
+          "jsb-adapter/web-adapter.js:undefined q",
+          "src/cocos-js/cc.js:743 update",
+          "src/cocos-js/cc.js:2695 _deferredDestroy",
+          "src/cocos-js/cc.js:2787 isCCObject",
+          "src/cocos-js/cc.js:2823 check",
+          "src/cocos-js/cc.js:2994 emit",
+          "src/cocos-js/cc.js:14771 update",
+          "src/cocos-js/cc.js:14772 postUpdate",
+          "src/cocos-js/cc.js:15024 update",
+          "src/cocos-js/cc.js:23937 invoke",
+          "src/cocos-js/cc.js:23982 invoke",
+          "src/cocos-js/cc.js:23999 ",
+          "src/cocos-js/cc.js:24102 startPhase",
+          "src/cocos-js/cc.js:24107 updatePhase",
+          "src/cocos-js/cc.js:24110 lateUpdatePhase",
+          "src/cocos-js/cc.js:24115 _startForNewComps",
+          "src/cocos-js/cc.js:31397 clear",
+          "src/cocos-js/cc.js:31400 forEach",
+          "src/cocos-js/cc.js:31465 dispatchEventsInCache",
+          "src/cocos-js/cc.js:31654 clear",
+          "src/cocos-js/cc.js:31657 forEach",
+          "src/cocos-js/cc.js:31682 dispatchEventsInCache",
+          "src/cocos-js/cc.js:31964 _clearEvents",
+          "src/cocos-js/cc.js:31988 _frameDispatchEvents",
+          "src/cocos-js/cc.js:34630 ",
+          "src/cocos-js/cc.js:34693 updateAllDirtyRenderers",
+          "src/cocos-js/cc.js:38357 getScene",
+          "src/cocos-js/cc.js:38369 getTotalFrames",
+          "src/cocos-js/cc.js:38414 tick",
+          "src/cocos-js/cc.js:38563 ",
+          "src/cocos-js/cc.js:39506 get instance",
+          "src/cocos-js/cc.js:39944 _calculateDT",
+          "src/cocos-js/cc.js:39958 _updateCallback",
+          "src/cocos-js/cc.js:40857 applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:54822 refreshScene",
+          ":undefined "
+        ],
+        "calibration": [
+          "getter",
+          "Proxy get trap",
+          "Director listener",
+          "Promise reaction"
+        ]
+      },
+      "samples": [
+        {
+          "id": 73,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 74,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 75,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 76,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 77,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 78,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 79,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 80,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 81,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 82,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 83,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 84,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 85,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 86,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 87,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 88,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 89,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 90,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 91,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 92,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 93,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 94,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 95,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 96,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 97,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 98,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 99,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 100,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 101,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 102,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 103,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 104,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 105,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 106,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 107,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 108,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 109,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 110,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 111,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 112,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 113,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 114,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 115,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 116,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 117,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 118,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 119,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 120,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 121,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 122,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 123,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 124,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 125,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 126,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 127,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 128,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 129,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 130,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 131,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 132,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        }
+      ],
+      "calibration": {
+        "id": 201,
+        "end": {
+          "apiEntries": 3,
+          "promiseReactions": 1,
+          "functions": [
+            0,
+            1,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            3,
+            51,
+            52,
+            4,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            64,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39
+          ]
+        },
+        "gap": {
+          "apiEntries": 0,
+          "promiseReactions": 0,
+          "functions": []
+        }
+      },
+      "after": [
+        {
+          "id": 202,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              65,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 203,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              65,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 204,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              65,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 205,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              65,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 206,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              65,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 207,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              65,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 208,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              65,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 209,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              65,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 210,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              65,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        },
+        {
+          "id": 211,
+          "end": {
+            "apiEntries": 1,
+            "promiseReactions": 0,
+            "functions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              65,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39
+            ]
+          },
+          "gap": {
+            "apiEntries": 0,
+            "promiseReactions": 0,
+            "functions": []
+          }
+        }
+      ],
+      "dictionary": [
+        {
+          "scriptId": "4",
+          "url": "jsb-adapter/web-adapter.js",
+          "name": "",
+          "startOffset": 9242,
+          "ranges": [
+            {
+              "startOffset": 9242,
+              "endOffset": 9283,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "4",
+          "url": "jsb-adapter/web-adapter.js",
+          "name": "m",
+          "startOffset": 9336,
+          "ranges": [
+            {
+              "startOffset": 9336,
+              "endOffset": 9499,
+              "count": 1
+            },
+            {
+              "startOffset": 9355,
+              "endOffset": 9445,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "4",
+          "url": "jsb-adapter/web-adapter.js",
+          "name": "q",
+          "startOffset": 9683,
+          "ranges": [
+            {
+              "startOffset": 9683,
+              "endOffset": 9938,
+              "count": 1
+            },
+            {
+              "startOffset": 9771,
+              "endOffset": 9935,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "update",
+          "startOffset": 28051,
+          "line": 743,
+          "ranges": [
+            {
+              "startOffset": 28051,
+              "endOffset": 28312,
+              "count": 1
+            },
+            {
+              "startOffset": 28176,
+              "endOffset": 28296,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "_deferredDestroy",
+          "startOffset": 102852,
+          "line": 2695,
+          "ranges": [
+            {
+              "startOffset": 102852,
+              "endOffset": 103397,
+              "count": 1
+            },
+            {
+              "startOffset": 102988,
+              "endOffset": 103169,
+              "count": 0
+            },
+            {
+              "startOffset": 103297,
+              "endOffset": 103381,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "isCCObject",
+          "startOffset": 106088,
+          "line": 2787,
+          "ranges": [
+            {
+              "startOffset": 106088,
+              "endOffset": 106180,
+              "count": 2
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "check",
+          "startOffset": 107481,
+          "line": 2823,
+          "ranges": [
+            {
+              "startOffset": 107481,
+              "endOffset": 107690,
+              "count": 2
+            },
+            {
+              "startOffset": 107535,
+              "endOffset": 107565,
+              "count": 0
+            },
+            {
+              "startOffset": 107567,
+              "endOffset": 107618,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "emit",
+          "startOffset": 114231,
+          "line": 2994,
+          "ranges": [
+            {
+              "startOffset": 114231,
+              "endOffset": 115528,
+              "count": 6
+            },
+            {
+              "startOffset": 114377,
+              "endOffset": 115512,
+              "count": 1
+            },
+            {
+              "startOffset": 114597,
+              "endOffset": 115278,
+              "count": 2
+            },
+            {
+              "startOffset": 114815,
+              "endOffset": 114897,
+              "count": 0
+            },
+            {
+              "startOffset": 114939,
+              "endOffset": 115021,
+              "count": 0
+            },
+            {
+              "startOffset": 115039,
+              "endOffset": 115141,
+              "count": 0
+            },
+            {
+              "startOffset": 115407,
+              "endOffset": 115474,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "update",
+          "startOffset": 583648,
+          "line": 14771,
+          "ranges": [
+            {
+              "startOffset": 583648,
+              "endOffset": 583661,
+              "count": 2
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "postUpdate",
+          "startOffset": 583676,
+          "line": 14772,
+          "ranges": [
+            {
+              "startOffset": 583676,
+              "endOffset": 583693,
+              "count": 3
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "update",
+          "startOffset": 593855,
+          "line": 15024,
+          "ranges": [
+            {
+              "startOffset": 593855,
+              "endOffset": 597151,
+              "count": 1
+            },
+            {
+              "startOffset": 593958,
+              "endOffset": 594018,
+              "count": 0
+            },
+            {
+              "startOffset": 594210,
+              "endOffset": 594451,
+              "count": 0
+            },
+            {
+              "startOffset": 594540,
+              "endOffset": 594781,
+              "count": 0
+            },
+            {
+              "startOffset": 594872,
+              "endOffset": 595113,
+              "count": 0
+            },
+            {
+              "startOffset": 595238,
+              "endOffset": 596127,
+              "count": 0
+            },
+            {
+              "startOffset": 596203,
+              "endOffset": 596433,
+              "count": 0
+            },
+            {
+              "startOffset": 596507,
+              "endOffset": 596737,
+              "count": 0
+            },
+            {
+              "startOffset": 596813,
+              "endOffset": 597043,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "invoke",
+          "startOffset": 976694,
+          "line": 23937,
+          "ranges": [
+            {
+              "startOffset": 976694,
+              "endOffset": 977309,
+              "count": 1
+            },
+            {
+              "startOffset": 976796,
+              "endOffset": 976955,
+              "count": 0
+            },
+            {
+              "startOffset": 977134,
+              "endOffset": 977293,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "invoke",
+          "startOffset": 978413,
+          "line": 23982,
+          "ranges": [
+            {
+              "startOffset": 978413,
+              "endOffset": 978717,
+              "count": 2
+            },
+            {
+              "startOffset": 978474,
+              "endOffset": 978540,
+              "count": 0
+            },
+            {
+              "startOffset": 978635,
+              "endOffset": 978701,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "startOffset": 979254,
+          "line": 23999,
+          "ranges": [
+            {
+              "startOffset": 979254,
+              "endOffset": 980040,
+              "count": 3
+            },
+            {
+              "startOffset": 979356,
+              "endOffset": 980024,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "startPhase",
+          "startOffset": 983478,
+          "line": 24102,
+          "ranges": [
+            {
+              "startOffset": 983478,
+              "endOffset": 983633,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "updatePhase",
+          "startOffset": 983648,
+          "line": 24107,
+          "ranges": [
+            {
+              "startOffset": 983648,
+              "endOffset": 983728,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "lateUpdatePhase",
+          "startOffset": 983743,
+          "line": 24110,
+          "ranges": [
+            {
+              "startOffset": 983743,
+              "endOffset": 983913,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "_startForNewComps",
+          "startOffset": 983928,
+          "line": 24115,
+          "ranges": [
+            {
+              "startOffset": 983928,
+              "endOffset": 984127,
+              "count": 2
+            },
+            {
+              "startOffset": 984002,
+              "endOffset": 984111,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "clear",
+          "startOffset": 1294535,
+          "line": 31397,
+          "ranges": [
+            {
+              "startOffset": 1294535,
+              "endOffset": 1294605,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "forEach",
+          "startOffset": 1294620,
+          "line": 31400,
+          "ranges": [
+            {
+              "startOffset": 1294620,
+              "endOffset": 1294796,
+              "count": 1
+            },
+            {
+              "startOffset": 1294711,
+              "endOffset": 1294780,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "dispatchEventsInCache",
+          "startOffset": 1298200,
+          "line": 31465,
+          "ranges": [
+            {
+              "startOffset": 1298200,
+              "endOffset": 1298991,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "clear",
+          "startOffset": 1306613,
+          "line": 31654,
+          "ranges": [
+            {
+              "startOffset": 1306613,
+              "endOffset": 1306683,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "forEach",
+          "startOffset": 1306698,
+          "line": 31657,
+          "ranges": [
+            {
+              "startOffset": 1306698,
+              "endOffset": 1306874,
+              "count": 1
+            },
+            {
+              "startOffset": 1306789,
+              "endOffset": 1306858,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "dispatchEventsInCache",
+          "startOffset": 1307978,
+          "line": 31682,
+          "ranges": [
+            {
+              "startOffset": 1307978,
+              "endOffset": 1308249,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "_clearEvents",
+          "startOffset": 1321849,
+          "line": 31964,
+          "ranges": [
+            {
+              "startOffset": 1321849,
+              "endOffset": 1322137,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "_frameDispatchEvents",
+          "startOffset": 1322844,
+          "line": 31988,
+          "ranges": [
+            {
+              "startOffset": 1322844,
+              "endOffset": 1324711,
+              "count": 1
+            },
+            {
+              "startOffset": 1323005,
+              "endOffset": 1323121,
+              "count": 0
+            },
+            {
+              "startOffset": 1323273,
+              "endOffset": 1323404,
+              "count": 0
+            },
+            {
+              "startOffset": 1323672,
+              "endOffset": 1323803,
+              "count": 0
+            },
+            {
+              "startOffset": 1323967,
+              "endOffset": 1324110,
+              "count": 0
+            },
+            {
+              "startOffset": 1324259,
+              "endOffset": 1324387,
+              "count": 0
+            },
+            {
+              "startOffset": 1324533,
+              "endOffset": 1324658,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "startOffset": 1441274,
+          "line": 34630,
+          "ranges": [
+            {
+              "startOffset": 1441274,
+              "endOffset": 1441461,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "updateAllDirtyRenderers",
+          "startOffset": 1444326,
+          "line": 34693,
+          "ranges": [
+            {
+              "startOffset": 1444326,
+              "endOffset": 1444661,
+              "count": 1
+            },
+            {
+              "startOffset": 1444485,
+              "endOffset": 1444558,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "getScene",
+          "startOffset": 1591833,
+          "line": 38357,
+          "ranges": [
+            {
+              "startOffset": 1591833,
+              "endOffset": 1591897,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "getTotalFrames",
+          "startOffset": 1592204,
+          "line": 38369,
+          "ranges": [
+            {
+              "startOffset": 1592204,
+              "endOffset": 1592280,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "tick",
+          "startOffset": 1593780,
+          "line": 38414,
+          "ranges": [
+            {
+              "startOffset": 1593780,
+              "endOffset": 1595135,
+              "count": 1
+            },
+            {
+              "startOffset": 1594246,
+              "endOffset": 1594320,
+              "count": 3
+            },
+            {
+              "startOffset": 1594554,
+              "endOffset": 1594632,
+              "count": 3
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "startOffset": 1600596,
+          "line": 38563,
+          "ranges": [
+            {
+              "startOffset": 1600596,
+              "endOffset": 1600914,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "get instance",
+          "startOffset": 1645387,
+          "line": 39506,
+          "ranges": [
+            {
+              "startOffset": 1645387,
+              "endOffset": 1645461,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "_calculateDT",
+          "startOffset": 1663769,
+          "line": 39944,
+          "ranges": [
+            {
+              "startOffset": 1663769,
+              "endOffset": 1664403,
+              "count": 1
+            },
+            {
+              "startOffset": 1663903,
+              "endOffset": 1664025,
+              "count": 0
+            },
+            {
+              "startOffset": 1664162,
+              "endOffset": 1664165,
+              "count": 0
+            },
+            {
+              "startOffset": 1664230,
+              "endOffset": 1664308,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "_updateCallback",
+          "startOffset": 1664418,
+          "line": 39958,
+          "ranges": [
+            {
+              "startOffset": 1664418,
+              "endOffset": 1665740,
+              "count": 1
+            },
+            {
+              "startOffset": 1664473,
+              "endOffset": 1664480,
+              "count": 0
+            },
+            {
+              "startOffset": 1664523,
+              "endOffset": 1664559,
+              "count": 0
+            },
+            {
+              "startOffset": 1664561,
+              "endOffset": 1664654,
+              "count": 0
+            },
+            {
+              "startOffset": 1664693,
+              "endOffset": 1665640,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "applyUITransformSiblingOrder",
+          "startOffset": 1703192,
+          "line": 40857,
+          "ranges": [
+            {
+              "startOffset": 1703192,
+              "endOffset": 1704637,
+              "count": 1
+            },
+            {
+              "startOffset": 1703281,
+              "endOffset": 1704636,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "refreshScene",
+          "startOffset": 2345934,
+          "line": 54822,
+          "ranges": [
+            {
+              "startOffset": 2345934,
+              "endOffset": 2346790,
+              "count": 1
+            },
+            {
+              "startOffset": 2346137,
+              "endOffset": 2346294,
+              "count": 0
+            },
+            {
+              "startOffset": 2346487,
+              "endOffset": 2346710,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "10",
+          "url": "",
+          "name": "",
+          "startOffset": 1,
+          "ranges": [
+            {
+              "startOffset": 1,
+              "endOffset": 120,
+              "count": 1
+            },
+            {
+              "startOffset": 74,
+              "endOffset": 118,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "12",
+          "url": "",
+          "name": "",
+          "startOffset": 1,
+          "ranges": [
+            {
+              "startOffset": 1,
+              "endOffset": 107,
+              "count": 1
+            },
+            {
+              "startOffset": 77,
+              "endOffset": 105,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "14",
+          "url": "",
+          "name": "",
+          "startOffset": 1,
+          "ranges": [
+            {
+              "startOffset": 1,
+              "endOffset": 111,
+              "count": 1
+            },
+            {
+              "startOffset": 77,
+              "endOffset": 109,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "4",
+          "url": "jsb-adapter/web-adapter.js",
+          "name": "o",
+          "startOffset": 9517,
+          "ranges": [
+            {
+              "startOffset": 9517,
+              "endOffset": 9671,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "4",
+          "url": "jsb-adapter/web-adapter.js",
+          "name": "q",
+          "startOffset": 9683,
+          "ranges": [
+            {
+              "startOffset": 9683,
+              "endOffset": 9938,
+              "count": 1
+            },
+            {
+              "startOffset": 9785,
+              "endOffset": 9798,
+              "count": 0
+            },
+            {
+              "startOffset": 9840,
+              "endOffset": 9860,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "4",
+          "url": "jsb-adapter/web-adapter.js",
+          "name": "r",
+          "startOffset": 9938,
+          "ranges": [
+            {
+              "startOffset": 9938,
+              "endOffset": 10232,
+              "count": 1
+            },
+            {
+              "startOffset": 9975,
+              "endOffset": 10070,
+              "count": 0
+            },
+            {
+              "startOffset": 10100,
+              "endOffset": 10104,
+              "count": 0
+            },
+            {
+              "startOffset": 10126,
+              "endOffset": 10174,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "4",
+          "url": "jsb-adapter/web-adapter.js",
+          "name": "",
+          "startOffset": 10403,
+          "ranges": [
+            {
+              "startOffset": 10403,
+              "endOffset": 10440,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "5",
+          "url": "main.js",
+          "name": "",
+          "startOffset": 1531,
+          "line": 43,
+          "ranges": [
+            {
+              "startOffset": 1531,
+              "endOffset": 2970,
+              "count": 1
+            },
+            {
+              "startOffset": 2953,
+              "endOffset": 2958,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "5",
+          "url": "main.js",
+          "name": "coverageListener",
+          "startOffset": 1707,
+          "line": 46,
+          "ranges": [
+            {
+              "startOffset": 1707,
+              "endOffset": 2568,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "5",
+          "url": "main.js",
+          "name": "get probe",
+          "startOffset": 1969,
+          "line": 51,
+          "ranges": [
+            {
+              "startOffset": 1969,
+              "endOffset": 2015,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "5",
+          "url": "main.js",
+          "name": "coverageNativeGetter",
+          "startOffset": 2039,
+          "line": 52,
+          "ranges": [
+            {
+              "startOffset": 2039,
+              "endOffset": 2107,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "5",
+          "url": "main.js",
+          "name": "coverageProxyGet",
+          "startOffset": 2163,
+          "line": 53,
+          "ranges": [
+            {
+              "startOffset": 2163,
+              "endOffset": 2226,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "5",
+          "url": "main.js",
+          "name": "coveragePromise",
+          "startOffset": 2458,
+          "line": 57,
+          "ranges": [
+            {
+              "startOffset": 2458,
+              "endOffset": 2552,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "fastRemoveAt$2",
+          "startOffset": 23883,
+          "line": 626,
+          "ranges": [
+            {
+              "startOffset": 23883,
+              "endOffset": 24158,
+              "count": 1
+            },
+            {
+              "startOffset": 24014,
+              "endOffset": 24055,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "alloc",
+          "startOffset": 29090,
+          "line": 766,
+          "ranges": [
+            {
+              "startOffset": 29090,
+              "endOffset": 29507,
+              "count": 2
+            },
+            {
+              "startOffset": 29141,
+              "endOffset": 29433,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "free",
+          "startOffset": 29522,
+          "line": 776,
+          "ranges": [
+            {
+              "startOffset": 29522,
+              "endOffset": 29606,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "isCCObject",
+          "startOffset": 106088,
+          "line": 2787,
+          "ranges": [
+            {
+              "startOffset": 106088,
+              "endOffset": 106180,
+              "count": 3
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "startOffset": 107141,
+          "line": 2813,
+          "ranges": [
+            {
+              "startOffset": 107141,
+              "endOffset": 107311,
+              "count": 1
+            },
+            {
+              "startOffset": 107212,
+              "endOffset": 107220,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "reset",
+          "startOffset": 107326,
+          "line": 2818,
+          "ranges": [
+            {
+              "startOffset": 107326,
+              "endOffset": 107466,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "check",
+          "startOffset": 107481,
+          "line": 2823,
+          "ranges": [
+            {
+              "startOffset": 107481,
+              "endOffset": 107690,
+              "count": 3
+            },
+            {
+              "startOffset": 107535,
+              "endOffset": 107565,
+              "count": 0
+            },
+            {
+              "startOffset": 107567,
+              "endOffset": 107618,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "cancel",
+          "startOffset": 108881,
+          "line": 2860,
+          "ranges": [
+            {
+              "startOffset": 108881,
+              "endOffset": 109343,
+              "count": 1
+            },
+            {
+              "startOffset": 109127,
+              "endOffset": 109217,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "purgeCanceled",
+          "startOffset": 109772,
+          "line": 2884,
+          "ranges": [
+            {
+              "startOffset": 109772,
+              "endOffset": 110108,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "on",
+          "startOffset": 110645,
+          "line": 2907,
+          "ranges": [
+            {
+              "startOffset": 110645,
+              "endOffset": 111158,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "hasEventListener",
+          "startOffset": 111173,
+          "line": 2919,
+          "ranges": [
+            {
+              "startOffset": 111173,
+              "endOffset": 112138,
+              "count": 1
+            },
+            {
+              "startOffset": 111371,
+              "endOffset": 112137,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "off",
+          "startOffset": 113414,
+          "line": 2975,
+          "ranges": [
+            {
+              "startOffset": 113414,
+              "endOffset": 114216,
+              "count": 1
+            },
+            {
+              "startOffset": 114007,
+              "endOffset": 114075,
+              "count": 0
+            },
+            {
+              "startOffset": 114168,
+              "endOffset": 114199,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "emit",
+          "startOffset": 114231,
+          "line": 2994,
+          "ranges": [
+            {
+              "startOffset": 114231,
+              "endOffset": 115528,
+              "count": 6
+            },
+            {
+              "startOffset": 114377,
+              "endOffset": 115512,
+              "count": 2
+            },
+            {
+              "startOffset": 114597,
+              "endOffset": 115278,
+              "count": 3
+            },
+            {
+              "startOffset": 114815,
+              "endOffset": 114897,
+              "count": 1
+            },
+            {
+              "startOffset": 114939,
+              "endOffset": 115021,
+              "count": 0
+            },
+            {
+              "startOffset": 115039,
+              "endOffset": 115141,
+              "count": 0
+            },
+            {
+              "startOffset": 115407,
+              "endOffset": 115474,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "once",
+          "startOffset": 116294,
+          "line": 3046,
+          "ranges": [
+            {
+              "startOffset": 116294,
+              "endOffset": 116406,
+              "count": 1
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "getTotalFrames",
+          "startOffset": 1592204,
+          "line": 38369,
+          "ranges": [
+            {
+              "startOffset": 1592204,
+              "endOffset": 1592280,
+              "count": 4
+            }
+          ],
+          "isBlockCoverage": true
+        },
+        {
+          "scriptId": "9",
+          "url": "src/cocos-js/cc.js",
+          "name": "emit",
+          "startOffset": 114231,
+          "line": 2994,
+          "ranges": [
+            {
+              "startOffset": 114231,
+              "endOffset": 115528,
+              "count": 6
+            },
+            {
+              "startOffset": 114377,
+              "endOffset": 115512,
+              "count": 2
+            },
+            {
+              "startOffset": 114815,
+              "endOffset": 114897,
+              "count": 0
+            },
+            {
+              "startOffset": 114939,
+              "endOffset": 115021,
+              "count": 0
+            },
+            {
+              "startOffset": 115039,
+              "endOffset": 115141,
+              "count": 0
+            },
+            {
+              "startOffset": 115407,
+              "endOffset": 115474,
+              "count": 0
+            }
+          ],
+          "isBlockCoverage": true
+        }
+      ]
+    }
+  },
+  "ordinaryReleaseRollback": {
+    "platform": "Windows x64 / V8 Release",
+    "feature": "CC_NATIVE_COMPONENT_API",
+    "exportedDataSHA256": "6305318216691c87f21e6c8669239c5aaf3deefdcbf1273fc00d499a619d6f3f",
+    "fixtures": {
+      "component-release-save-fixture.js": "c9ddfa0f0bc58802604798be31a16387b90c5d85ba8de60be617a6facd782058",
+      "component-camera-canvas-fixture.js": "cc9a56f2aafb2d59f3f93cfec185465d3cd2bd5d467bc057f9091c30fc057d21",
+      "component-composite-fixture.js": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+      "component-renderer-fixture.js": "c4a4679752974bcde44a4b672308f91e93dd658f9e93e09dc1e8f654cbb76b16",
+      "component-ui-fixture.js": "711a72286af66f01b8075eb3f4575160e5b65babdc6c13ce4328a09cdf52835c",
+      "component-destruction-fixture.js": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5"
+    },
+    "players": {
+      "ON": "ba8c43a878796883541863bc8e7c903bfa0883bd2eebd79dc4cea740531c6633",
+      "OFF": "f613bc55c086c23c0e58cc10a1dc787cb342454555d64932c569226d1dba5b75"
+    },
+    "launches": [
+      {
+        "option": "ON",
+        "vmRuns": 2,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later",
+          "collected"
+        ],
+        "checkpoint": {
+          "previous": null,
+          "restored": {
+            "opacity": 255,
+            "enabled": true
+          },
+          "saved": {
+            "opacity": 0,
+            "enabled": false
+          }
+        }
+      },
+      {
+        "option": "OFF",
+        "vmRuns": 1,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later"
+        ],
+        "checkpoint": {
+          "previous": {
+            "opacity": 0,
+            "enabled": false
+          },
+          "restored": {
+            "opacity": 0,
+            "enabled": false
+          },
+          "saved": {
+            "opacity": 1,
+            "enabled": true
+          }
+        }
+      },
+      {
+        "option": "ON",
+        "vmRuns": 2,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later",
+          "collected"
+        ],
+        "checkpoint": {
+          "previous": {
+            "opacity": 1,
+            "enabled": true
+          },
+          "restored": {
+            "opacity": 1,
+            "enabled": true
+          },
+          "saved": {
+            "opacity": 2,
+            "enabled": false
+          }
+        }
+      }
+    ],
+    "measurements": {
+      "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+      "before": [
+        64,
+        64
+      ],
+      "after": [
+        0,
+        64
+      ],
+      "ui": {
+        "full": [
+          128,
+          255
+        ],
+        "faded": [
+          128,
+          128
+        ],
+        "sorting": {
+          "stable": true,
+          "indicesAndViews": true,
+          "events": true,
+          "reentrant": true,
+          "exception": true,
+          "pendingGC": true,
+          "drainedGC": true
+        }
+      },
+      "renderers": {
+        "rect": 128,
+        "stroke": 32,
+        "fonts": {
+          "TTFFont": {
+            "width": 95.9765625,
+            "pixels": 602
+          },
+          "BitmapFont": {
+            "width": 40,
+            "pixels": 283
+          },
+          "LabelAtlas": {
+            "width": 64,
+            "pixels": 1600
+          }
+        },
+        "masked": 64,
+        "mixed": 217
+      },
+      "composite": {
+        "inside": 64,
+        "outside": 960,
+        "nested": 32,
+        "spriteInk": 1024,
+        "mixed": 163,
+        "clicks": 2
+      },
+      "cameraCanvas": {
+        "screenHeight": 480,
+        "visibleHeight": 480,
+        "resized": [
+          36,
+          20
+        ],
+        "events": 2
+      }
+    }
+  },
+  "checks": {
+    "cppWithoutVM": "NATIVE_RUNTIME_EVENTS_OK",
+    "native2D": "native 2D PoC: PASS",
+    "HTML5": "M6_GPU_ENGINE_READY",
+    "typescript": "tsc --noEmit exit 0",
+    "jest": "7 suites / 40 tests passed"
+  },
+  "remaining": [
+    "Node JS array/input compatibility publication on real reordering",
+    "Widget.refreshScene",
+    "input dispatch",
+    "TS UIRenderer dirty queues",
+    "scalable-container maintenance",
+    "other planned whole-frame gates"
+  ]
+}

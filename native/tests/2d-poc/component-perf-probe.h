@@ -8,6 +8,7 @@
 #include "core/scene-graph/NodeEventProcessor.h"
 #include "core/Director.h"
 #include "core/Scheduler.h"
+#include "2d/framework/UITransform.h"
 #include <windows.h>
 #include <psapi.h>
 #include <cstdint>
@@ -140,6 +141,27 @@ static bool probeNativeProperty(se::State &s) {
     return found;
 }
 SE_BIND_FUNC(probeNativeProperty)
+static bool readNativeChildOrder(se::State &s) {
+    cc::Node *parent = nullptr;
+    if (s.args().size() != 1 || !sevalue_to_native(s.args()[0], &parent, nullptr) || !parent) return false;
+    std::string order;
+    for (const auto &child : parent->getChildren()) {
+        if (!order.empty()) order += ',';
+        order += child->getName() + "#" + std::to_string(child->getSiblingIndex());
+    }
+    s.rval().setString(order);
+    return true;
+}
+SE_BIND_FUNC(readNativeChildOrder)
+static bool setNativeUIOrder(se::State &s) {
+    cc::Node *node = nullptr;
+    if (s.args().size() != 2 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isNumber()) return false;
+    auto *transform = static_cast<cc::UITransform *>(node->getUIComponent(cc::UITransform::TYPE_ID));
+    if (!transform) return false;
+    transform->setPriority(s.args()[1].toInt32());
+    return true;
+}
+SE_BIND_FUNC(setNativeUIOrder)
 static bool registerProbe(se::Object *global) {
     return global->defineFunction("beginComponentPerf", _SE(beginWindow))
         && global->defineFunction("endComponentPerf", _SE(endWindow))
@@ -148,7 +170,9 @@ static bool registerProbe(se::Object *global) {
         && global->defineFunction("dispatchNativeNodeSignals", _SE(dispatchNativeNodeSignals))
         && global->defineFunction("runNativeSystems", _SE(runNativeSystems))
         && global->defineFunction("isNativeSchedulerSystem", _SE(isNativeSchedulerSystem))
-        && global->defineFunction("probeNativeProperty", _SE(probeNativeProperty));
+        && global->defineFunction("probeNativeProperty", _SE(probeNativeProperty))
+        && global->defineFunction("readNativeChildOrder", _SE(readNativeChildOrder))
+        && global->defineFunction("setNativeUIOrder", _SE(setNativeUIOrder));
 }
 } // namespace component_perf
 static void installComponentPerfProbe() {

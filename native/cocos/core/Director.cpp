@@ -10,6 +10,7 @@
 #include "core/data/DeferredDestroy.h"
 #include "core/scene-graph/Scene.h"
 #include "2d/framework/UIRendererManager.h"
+#include "2d/framework/UITransform.h"
 
 namespace cc {
 Director *Director::getInstance() {
@@ -165,6 +166,7 @@ void Director::initialize(ComponentScheduler *components, StageCallback callback
 
 void Director::shutdown() {
     setEngineDriven(false);
+    UITransform::shutdownSiblingOrder();
     _events.clear();
     _systems.clear();
     setScheduler(nullptr);

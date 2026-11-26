@@ -222,6 +222,8 @@ public:
     }
 
     inline const ccstd::vector<IntrusivePtr<Node>> &getChildren() const { return _children; }
+    // Reorder the owning list without publishing indices or notifications yet.
+    bool sortChildren(const std::function<bool(Node *, Node *)> &compare);
     inline Node *getParent() const { return _parent; }
     NodeEventProcessor *getRuntimeEventProcessor(bool create = true);
 

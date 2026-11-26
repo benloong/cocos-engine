@@ -159,6 +159,7 @@ using namespace cc;
 %ignore cc::Node::addScriptComponent;
 %ignore cc::Node::getScriptComponent;
 %ignore cc::Node::getChildren;
+%ignore cc::Node::sortChildren;
 %ignore cc::Node::getRuntimeEventProcessor;
 %ignore cc::Node::getScriptTransformState;
 %ignore cc::Node::_runtimeEventProcessor;

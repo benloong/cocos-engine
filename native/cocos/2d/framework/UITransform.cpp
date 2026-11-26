@@ -26,6 +26,9 @@
 
 #include "2d/framework/UITransformMath.h"
 #include "2d/components/Mask.h"
+#include "2d/framework/RenderRoot2D.h"
+#include "core/event/RuntimeEventTarget.h"
+#include "core/scene-graph/NodeEventProcessor.h"
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/Scene.h"
 #include "math/Mat4.h"
@@ -34,8 +37,103 @@
 #include "scene/RenderScene.h"
 #include "scene/RenderWindow.h"
 #include <limits>
+#include <unordered_set>
 
 namespace cc {
+namespace {
+bool nativeSiblingOrder = false;
+UITransform::SiblingOrderBridge siblingOrderBridge = nullptr;
+UITransform::SiblingOrderOwnership siblingOrderOwnership = nullptr;
+std::vector<Node *> pendingParents;
+std::unordered_set<Node *> pendingSet;
+
+struct SortParents {
+    std::vector<Node *> nodes;
+    UITransform::SiblingOrderOwnership ownership{siblingOrderOwnership};
+    ~SortParents() {
+        for (auto *node : nodes) {
+            if (ownership) ownership(node, false);
+            node->release();
+        }
+    }
+};
+class SiblingOrderListener final : public RuntimeEventTarget::Listener {
+public:
+    explicit SiblingOrderListener(bool clear) : _clear(clear) {}
+    bool invoke(const RuntimeEventTarget::Event &) override {
+        if (_clear) { UITransform::clearSiblingOrder(); return true; }
+        return UITransform::applySiblingOrder();
+    }
+private:
+    bool _clear;
+};
+} // namespace
+
+void UITransform::installSiblingOrder(RuntimeEventTarget &events, SiblingOrderBridge bridge, SiblingOrderOwnership ownership) {
+    if (nativeSiblingOrder) return;
+    nativeSiblingOrder = true;
+    siblingOrderBridge = bridge;
+    siblingOrderOwnership = ownership;
+    for (bool clear : {false, true}) {
+        auto *listener = new SiblingOrderListener(clear);
+        listener->addRef();
+        listener->callback = reinterpret_cast<uintptr_t>(listener);
+        events.on(clear ? "director_before_scene_launch" : "director_after_update", listener);
+        listener->release();
+    }
+}
+
+void UITransform::clearSiblingOrder() {
+    SortParents retained;
+    retained.nodes.swap(pendingParents);
+    pendingSet.clear();
+}
+
+void UITransform::shutdownSiblingOrder() {
+    nativeSiblingOrder = false;
+    clearSiblingOrder();
+    siblingOrderBridge = nullptr;
+    siblingOrderOwnership = nullptr;
+}
+
+void UITransform::queueSiblingOrder(Node *parent) {
+    if (!nativeSiblingOrder || !parent || !pendingSet.insert(parent).second) return;
+    parent->addRef();
+    pendingParents.push_back(parent);
+    if (siblingOrderOwnership) siblingOrderOwnership(parent, true);
+}
+
+bool UITransform::applySiblingOrder() {
+    SortParents retained;
+    retained.nodes.swap(pendingParents);
+    pendingSet.clear();
+    for (auto *parent : retained.nodes) {
+        if (!isObjectValid(parent, true)) continue;
+        const bool changed = parent->sortChildren([](Node *a, Node *b) {
+            const auto *first = static_cast<UITransform *>(a->getUIComponent(TYPE_ID));
+            const auto *second = static_cast<UITransform *>(b->getUIComponent(TYPE_ID));
+            const int64_t difference = static_cast<int64_t>(first ? first->getPriority() : 0) - (second ? second->getPriority() : 0);
+            return difference == 0 ? a->getSiblingIndex() < b->getSiblingIndex() : difference < 0;
+        });
+        if (changed && siblingOrderBridge && !siblingOrderBridge(parent)) return false;
+        parent->updateSiblingIndex();
+        // Keep the existing literal event in addition to SiblingOrderChanged.
+        if (auto *processor = parent->getRuntimeEventProcessor(false)) {
+            if (!processor->emit("childrenSiblingOrderChanged")) return false;
+        }
+    }
+    return true;
+}
+
+void UITransform::notify(Change change) {
+    if (nativeSiblingOrder && (change == Change::ORDER || change == Change::PARENT)) {
+        if (change == Change::ORDER || (_node && !_node->getUIComponent(RenderRoot2D::TYPE_ID))) {
+            queueSiblingOrder(_node ? _node->getParent() : nullptr);
+        }
+        return;
+    }
+    if (_listener) _listener(this, change);
+}
 
 UITransform::UITransform(Node *node) {
     setNode(node);

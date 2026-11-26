@@ -316,6 +316,13 @@ public:
 }
 %ignore cc::UITransform::Change;
 %ignore cc::UITransform::setChangeListener;
+%ignore cc::UITransform::SiblingOrderBridge;
+%ignore cc::UITransform::SiblingOrderOwnership;
+%ignore cc::UITransform::installSiblingOrder;
+%ignore cc::UITransform::shutdownSiblingOrder;
+%ignore cc::UITransform::queueSiblingOrder;
+%ignore cc::UITransform::clearSiblingOrder;
+%ignore cc::UITransform::applySiblingOrder;
 %exception cc::UITransform::UITransform() {
     if (constructManagedComponent<cc::UITransform>(s)) return true;
     $action

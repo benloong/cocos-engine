@@ -983,6 +983,61 @@ cc::ComponentScheduler frameScheduler;
 
 #if defined(CC_NATIVE_DIRECTOR)
 se::Value directorStageCallback;
+se::Value uiSiblingOrderCallback;
+struct QueuedParentReceiver {
+    se::Value receiver;
+    unsigned references{0};
+};
+std::unordered_map<cc::Node *, QueuedParentReceiver> uiQueuedParents;
+
+bool installUISiblingOrder(se::State &s) {
+    if (s.args().size() != 1 || !s.args()[0].isObject() || !s.args()[0].toObject()->isFunction()) return false;
+    uiSiblingOrderCallback.setObject(s.args()[0].toObject(), true);
+    cc::UITransform::installSiblingOrder(cc::Director::getInstance()->getEvents(), [](cc::Node *parent) {
+        auto *wrapper = findLiveNodeWrapper(parent);
+        if (!wrapper) return true;
+        se::AutoHandleScope scope;
+        struct Permutation {
+            std::vector<cc::Node *> nodes;
+            ~Permutation() { for (auto *node : nodes) node->release(); }
+        } permutation;
+        for (const auto &child : parent->getChildren()) {
+            child->addRef();
+            permutation.nodes.push_back(child.get());
+        }
+        se::Value args[]{se::Value(wrapper), se::Value()};
+        if (!std_vector_to_seval(permutation.nodes, &args[1])) return false;
+        se::Value result;
+        return uiSiblingOrderCallback.toObject()->call(args, 2, nullptr, &result)
+            && result.isBoolean() && result.toBoolean();
+    }, [](cc::Node *parent, bool retain) {
+        if (retain) {
+            auto &entry = uiQueuedParents[parent];
+            ++entry.references;
+            auto *wrapper = findLiveNodeWrapper(parent);
+            if (!wrapper) return;
+            if (entry.receiver.isUndefined()) entry.receiver.setObject(wrapper, true);
+        } else {
+            const auto found = uiQueuedParents.find(parent);
+            if (found != uiQueuedParents.end() && --found->second.references == 0) uiQueuedParents.erase(found);
+        }
+    });
+    return true;
+}
+SE_BIND_FUNC(installUISiblingOrder)
+
+bool queueUISiblingOrder(se::State &s) {
+    if (s.args().size() != 1) return false;
+    cc::Node *parent = nullptr;
+    if (!sevalue_to_native(s.args()[0], &parent, nullptr)) return false;
+    cc::UITransform::queueSiblingOrder(parent);
+    return true;
+}
+SE_BIND_FUNC(queueUISiblingOrder)
+bool clearUISiblingOrder(se::State &) { cc::UITransform::clearSiblingOrder(); return true; }
+SE_BIND_FUNC(clearUISiblingOrder)
+bool applyUISiblingOrder(se::State &) { return cc::UITransform::applySiblingOrder(); }
+SE_BIND_FUNC(applyUISiblingOrder)
 se::Value directorSceneReceiver;
 se::Value directorSceneAdapter;
 ccstd::unordered_map<cc::Node *, se::Value> persistentSceneReceivers;
@@ -1702,6 +1757,10 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     se::Value directorVal;
     jsbVal.toObject()->getProperty("Director", &directorVal);
     directorVal.toObject()->defineFunction("_installFrameStages", _SE(installDirectorStages));
+    directorVal.toObject()->defineFunction("_installUISiblingOrder", _SE(installUISiblingOrder));
+    directorVal.toObject()->defineFunction("_queueUISiblingOrder", _SE(queueUISiblingOrder));
+    directorVal.toObject()->defineFunction("_clearUISiblingOrder", _SE(clearUISiblingOrder));
+    directorVal.toObject()->defineFunction("_applyUISiblingOrder", _SE(applyUISiblingOrder));
     directorVal.toObject()->defineFunction("_installSceneAdapter", _SE(installDirectorSceneAdapter));
     if (!register_director_systems(directorVal.toObject())) return false;
     if (!register_native_scheduler(jsbVal.toObject())) return false;
@@ -1715,6 +1774,8 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     __jsb_cc_Director_proto->defineFunction("_emit", _SE(emitDirectorEvent));
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cc::Director::getInstance()->shutdown();
+        uiSiblingOrderCallback.setUndefined();
+        uiQueuedParents.clear();
         directorSceneReceiver.setUndefined();
         directorSceneAdapter.setUndefined();
         persistentSceneReceivers.clear();

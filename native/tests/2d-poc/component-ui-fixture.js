@@ -84,8 +84,73 @@ async function verifyUIComponents(cc, sprite, target, native, nextFrame, check) 
     siblingUI.priority = -1;
     await nextFrame();
     check(destination.children[0] === sibling && sibling.siblingIndex === 0, 'priority order after reparent');
+    const { director, DirectorEvent: E } = cc;
+    const nativeOrder = typeof jsb.Director?._installUISiblingOrder === 'function';
+    const array = destination.children;
+    const sameA = new Node('equalA'), sameB = new Node('equalB'), plain = new Node('plain');
+    sameA.addComponent(UITransform).priority = 2;
+    sameB.addComponent(UITransform).priority = 2;
+    destination.addChild(sameA); destination.addChild(sameB); destination.addChild(plain);
+    replacement.priority = -2;
+    if (nativeOrder && typeof setNativeUIOrder === 'function') setNativeUIOrder(sibling, 2);
+    else siblingUI.priority = 2;
+    const order = () => destination.children.map(child => child.name + '#' + child.siblingIndex).join();
+    const trace = [];
+    const record = type => () => {
+        check(destination.children === array, 'child array identity changed');
+        if (typeof readNativeChildOrder === 'function') check(readNativeChildOrder(destination) === order(), 'C++ and JS child permutations differ');
+        trace.push(type + ':' + order());
+    };
+    const indices = record('indices'), literal = record('literal');
+    destination.on(Node.EventType.CHILDREN_ORDER_CHANGED, indices);
+    destination.on('childrenSiblingOrderChanged', literal);
+    director.once(E.AFTER_UPDATE, record('after'));
+    await nextFrame();
+    const expected = [clone, plain, sibling, sameA, sameB].map((child, index) => child.name + '#' + index).join();
+    check(trace.join('|') === ['indices:', 'literal:', 'after:'].map(type => type + expected).join('|'), 'sorting/event order: ' + trace);
+    destination.once('childrenSiblingOrderChanged', () => { replacement.priority = 5; });
+    sameA.getComponent(UITransform).priority = -4;
+    await nextFrame();
+    check(destination.children[0] === sameA && destination.children[1] === clone, 'reentrant priority changed current batch');
+    await nextFrame();
+    check(destination.children[4] === clone, 'reentrant priority lost next batch');
+    destination.off(Node.EventType.CHILDREN_ORDER_CHANGED, indices);
+    destination.off('childrenSiblingOrderChanged', literal);
+    const processor = destination.eventProcessor;
+    const notifyOrder = processor.onUpdatingSiblingIndex;
+    const expectedError = new Error('intentional sibling-order view exception');
+    processor.onUpdatingSiblingIndex = () => { throw expectedError; };
+    sameB.getComponent(UITransform).priority = -9;
+    let orderError;
+    try { director.emit(E.AFTER_UPDATE); } catch (error) { orderError = error; }
+    finally { processor.onUpdatingSiblingIndex = notifyOrder; }
+    check(orderError === expectedError, 'sorting exception identity was lost');
+    sameB.getComponent(UITransform).priority = 2;
+    await nextFrame();
+
+    // Preserve pending-queue ownership of detached script metadata. Remove its
+    // component/child roots so only the pending parent queue keeps it alive.
+    director.pause();
+    const weakParent = (() => {
+        const parent = new Node('queued detached parent');
+        parent.sortMetadata = { value: 73 };
+        const child = new Node('queued detached child'); parent.addChild(child);
+        child.addComponent(UITransform).priority = 7;
+        child._destroyImmediate();
+        return new WeakRef(parent);
+    })();
+    for (let i = 0; i < 3; ++i) { await nextFrame(); jsb.garbageCollect(); }
+    check(weakParent.deref()?.sortMetadata.value === 73, 'pending parent metadata collected');
+    director.resume();
+    for (let i = 0; i < 5; ++i) { await nextFrame(); jsb.garbageCollect(); }
+    check(!weakParent.deref(), 'drained parent queue leaked script metadata');
+    if (nativeOrder) {
+        check(typeof n2d.UITransform.installSiblingOrder === 'undefined' && typeof n2d.UITransform.applySiblingOrder === 'undefined'
+            && typeof jsb.Node.prototype.sortChildren === 'undefined', 'runtime sorting internals exported publicly');
+    }
     clone.destroy();
     destination.destroy();
     prefab.data.destroy();
-    console.log('COMPONENT_UI ' + JSON.stringify({ full, faded, native }));
+    console.log('COMPONENT_UI ' + JSON.stringify({ full, faded, native,
+        sorting: { stable: true, indicesAndViews: true, events: true, reentrant: true, exception: true, pendingGC: true, drainedGC: true } }));
 }

@@ -13,6 +13,8 @@
 #include "core/Scheduler.h"
 #include "core/Director.h"
 #include "core/component/NodeActivator.h"
+#include "2d/framework/UITransform.h"
+#include "2d/framework/RenderRoot2D.h"
 
 int cocos_main(int, const char **) { return 0; }
 
@@ -28,6 +30,8 @@ struct Listener final : cc::RuntimeEventTarget::Listener {
     static int alive;
 };
 int Listener::alive{0};
+std::function<bool(cc::Node *)> sortBridge;
+int sortOwnership{0};
 struct TestSystem final : cc::core::System {
     explicit TestSystem(std::function<bool(Phase, double)> callback) : callback(std::move(callback)) { ++alive; }
     ~TestSystem() override { --alive; }
@@ -55,6 +59,98 @@ void on(cc::RuntimeEventTarget &events, const char *name, uint64_t id, std::func
 }
 }
 int main() {
+    {
+        cc::RuntimeEventTarget events;
+        cc::UITransform::installSiblingOrder(events, [](cc::Node *parent) { return sortBridge(parent); },
+            [](cc::Node *, bool retain) { sortOwnership += retain ? 1 : -1; });
+        auto *parent = new cc::Node("sort parent"); parent->addRef();
+        auto makeChild = [&](const char *name, int priority) {
+            auto *node = new cc::Node(name);
+            parent->addChild(node);
+            auto *ui = cc::Component::create<cc::UITransform>();
+            require(node->attachComponent(ui), "attach sorting UITransform");
+            ui->setPriority(priority);
+            ui->release();
+            return node;
+        };
+        auto *first = makeChild("first", 10);
+        auto *second = makeChild("second", -3);
+        auto *third = makeChild("third", -3);
+        auto *plain = new cc::Node("plain"); parent->addChild(plain);
+        std::string order;
+        sortBridge = [&](cc::Node *value) {
+            require(value == parent && value->getChildren().front() == second && second->getSiblingIndex() == 1,
+                "publish permutation before sibling indices");
+            order += 'v'; return true;
+        };
+        parent->on<cc::Node::SiblingOrderChanged>([&](cc::Node *) {
+            for (size_t i = 0; i < parent->getChildren().size(); ++i) require(parent->getChildren()[i]->getSiblingIndex() == i, "published indices");
+            order += 's';
+        });
+        on(parent->getRuntimeEventProcessor()->listeners(false), "childrenSiblingOrderChanged", 101, [&] { order += 'c'; return true; });
+        require(parent->getRefCount() == 2 && sortOwnership == 1, "queue dedup and parent ownership");
+        require(events.emit("director_after_update") && order == "vsc", "native sorting notification order");
+        require(parent->getChildren()[0] == second && parent->getChildren()[1] == third && parent->getChildren()[2] == plain
+            && parent->getChildren()[3] == first, "stable priorities and default priority");
+        require(parent->getRefCount() == 1 && sortOwnership == 0, "batch released queued parent");
+        order.clear(); cc::UITransform::queueSiblingOrder(parent);
+        require(events.emit("director_after_update") && order == "sc", "unchanged permutation skips compatibility bridge, preserves events");
+        order.clear();
+        bool reenter = true;
+        on(parent->getRuntimeEventProcessor()->listeners(false), "childrenSiblingOrderChanged", 102, [&] {
+            if (reenter) { reenter = false; cc::UITransform::queueSiblingOrder(parent); }
+            return true;
+        });
+        cc::UITransform::queueSiblingOrder(parent);
+        require(events.emit("director_after_update") && parent->getRefCount() == 2 && sortOwnership == 1, "reentrant queue retained next batch");
+        require(events.emit("director_after_update") && parent->getRefCount() == 1 && sortOwnership == 0, "reentrant batch drained");
+        cc::UITransform::queueSiblingOrder(parent);
+        require(events.emit("director_before_scene_launch") && parent->getRefCount() == 1 && sortOwnership == 0, "scene launch clears pending sort ownership");
+        auto *ui = static_cast<cc::UITransform *>(first->getUIComponent(cc::UITransform::TYPE_ID));
+        cc::NodeActivator sortingActivator({[](cc::Component *, bool) { return true; }, [](cc::Node *, bool) { return true; }});
+        cc::NodeActivator::setRuntime(&sortingActivator);
+        first->setActiveInHierarchy(true);
+        require(sortingActivator.activateComponent(ui), "activate native parent-change sorting listener");
+        cc::UITransform::clearSiblingOrder();
+        auto *rootMarker = cc::Component::create<cc::RenderRoot2D>();
+        require(first->attachComponent(rootMarker), "attach RenderRoot2D ordering boundary");
+        first->emit<cc::Node::ParentChanged>(nullptr);
+        require(sortOwnership == 0, "RenderRoot2D parent change must not enqueue parent sort");
+        first->removeComponent(rootMarker); rootMarker->release();
+        first->emit<cc::Node::ParentChanged>(nullptr);
+        require(sortOwnership == 1, "ordinary UITransform parent change queues native sort");
+        cc::UITransform::clearSiblingOrder();
+        sortingActivator.setEffectiveEnabled(ui, false);
+        first->setActiveInHierarchy(false);
+        cc::NodeActivator::setRuntime(nullptr);
+        ui->setPriority(-20);
+        auto *other = new cc::Node("unprocessed parent"); other->addRef(); cc::UITransform::queueSiblingOrder(other);
+        sortBridge = [](cc::Node *) { return false; };
+        require(!events.emit("director_after_update") && sortOwnership == 0 && parent->getRefCount() == 1 && other->getRefCount() == 1,
+            "failure releases entire batch without leaking later parents");
+        cc::UITransform::queueSiblingOrder(parent);
+        parent->destroyImmediate();
+        require(events.emit("director_after_update") && sortOwnership == 0, "destroyed parent skipped safely");
+        cc::UITransform::queueSiblingOrder(other);
+        cc::UITransform::shutdownSiblingOrder();
+        require(sortOwnership == 0 && other->getRefCount() == 1, "shutdown releases pending native parents");
+        events.clear(); sortBridge = {};
+        parent->release(); other->release();
+        require(Listener::alive == 0, "sorting listener ownership");
+    }
+    {
+        cc::RuntimeEventTarget events;
+        cc::UITransform::installSiblingOrder(events, [](cc::Node *) { cc::UITransform::shutdownSiblingOrder(); return true; },
+            [](cc::Node *, bool retain) { sortOwnership += retain ? 1 : -1; });
+        auto *parent = new cc::Node("shutdown during sort"); parent->addRef();
+        parent->addChild(new cc::Node("plain first"));
+        auto *child = new cc::Node("priority second"); parent->addChild(child);
+        auto *ui = cc::Component::create<cc::UITransform>();
+        child->attachComponent(ui); ui->setPriority(-1); ui->release();
+        require(events.emit("director_after_update") && sortOwnership == 0 && parent->getRefCount() == 1,
+            "shutdown during a batch lost its ownership-release callback");
+        events.clear(); parent->release();
+    }
     {
         auto *clock = new cc::core::Scheduler(); clock->addRef();
         auto *director = cc::Director::getInstance();

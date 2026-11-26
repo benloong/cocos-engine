@@ -36,6 +36,7 @@
 #include "math/Vec3.h"
 
 namespace cc {
+class RuntimeEventTarget;
 
 /** Node-owned UI layout, hit testing and coordinate conversion. */
 class UITransform final : public Component {
@@ -50,6 +51,15 @@ public:
     enum class Change { SIZE, ANCHOR, ORDER, PARENT };
     using ChangeListener = void (*)(UITransform *, Change);
     static void setChangeListener(ChangeListener listener) { _listener = listener; }
+    // Native owns the queue and permutation. The optional bridge publishes the
+    // existing script child-array/input view only when a permutation changes.
+    using SiblingOrderBridge = bool (*)(Node *);
+    using SiblingOrderOwnership = void (*)(Node *, bool retain);
+    static void installSiblingOrder(RuntimeEventTarget &events, SiblingOrderBridge bridge, SiblingOrderOwnership ownership = nullptr);
+    static void shutdownSiblingOrder();
+    static void queueSiblingOrder(Node *parent);
+    static void clearSiblingOrder();
+    static bool applySiblingOrder();
     UITransform() = default;
     ~UITransform() override { setNode(nullptr); emit<LayoutDestroyed>(); }
     explicit UITransform(Node *node);
@@ -132,7 +142,7 @@ private:
     void invokeOnLoad() override { notify(Change::ORDER); }
     void invokeOnEnable() override;
     void invokeOnDisable() override;
-    void notify(Change change) { if (_listener) _listener(this, change); }
+    void notify(Change change);
     inline static ChangeListener _listener{nullptr};
     Node::ParentChanged::EventID _parentChanged;
     bool tryHitTestXY(float screenX, float screenY, uint32_t windowId, Vec2 *worldPoint) const;

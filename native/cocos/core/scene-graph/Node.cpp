@@ -1286,6 +1286,14 @@ void Node::_setChildren(ccstd::vector<IntrusivePtr<Node>> &&children) {
     _children = std::move(children);
 }
 
+bool Node::sortChildren(const std::function<bool(Node *, Node *)> &compare) {
+    std::stable_sort(_children.begin(), _children.end(), [&](const auto &a, const auto &b) { return compare(a.get(), b.get()); });
+    for (index_t i = 0; i < _children.size(); ++i) {
+        if (_children[i]->getSiblingIndex() != i) return true;
+    }
+    return false;
+}
+
 void Node::destruct() {
     CCObject::destruct();
     _children.clear();

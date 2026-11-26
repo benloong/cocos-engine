@@ -29,7 +29,7 @@ import { registerUIComponent, directUIComponents } from './native-ui-component.j
 import { Rect, Size, Vec2, Vec3, geometry, Mat4, visibleRect, warnID } from '../../core';
 import { director } from '../../game/director';
 import { NodeEventType } from '../../scene-graph/node-event';
-import { queueUITransformParentChange, queueUITransformSiblingOrder } from './ui-transform-sibling-order';
+import { queueUITransformParentChange, queueUITransformSiblingOrder } from './ui-transform-sibling-order.jsb';
 
 declare const n2d: any;
 
