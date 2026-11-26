@@ -58,10 +58,48 @@ function summarize(log) {
     return { inventory, stageOrder: order, callbacks: result.callbacks, betweenFrameEvents, samples };
 }
 
+function summarizeNativeSample(log) {
+    const frames = new Map();
+    let current, start, stop, calibration, result;
+    for (const line of log.split(/\r?\n/)) {
+        let m;
+        if ((m = /^FRAME_TRACE begin (\d+)/.exec(line))) {
+            current = Number(m[1]);
+            frames.set(current, { id: current, targets: [], dispatch: [], gapTargets: [], gapDispatch: [] });
+        } else if ((m = /^FRAME_TRACE (end|gap) (\d+) (\d+) (\d+)/.exec(line))) {
+            const frame = frames.get(Number(m[2]));
+            if (frame) frame[m[1]] = { v8Entries: Number(m[3]), promiseReactions: Number(m[4]) };
+        } else if ((m = /^FRAME_TRACE (call|dispatch) (\d+) (frame|gap) (.*)/.exec(line))) {
+            const frame = frames.get(Number(m[2]));
+            if (frame) frame[m[1] === 'call' ? (m[3] === 'frame' ? 'targets' : 'gapTargets')
+                : (m[3] === 'frame' ? 'dispatch' : 'gapDispatch')].push(m[4]);
+        } else if (line.includes('FRAME_SAMPLE_ARMED')) start = current + 1;
+        else if (line.includes('FRAME_SAMPLE_STEADY_END')) stop = current;
+        else if (line.includes('FRAME_SAMPLE_CALIBRATION')) calibration = current;
+        else if ((m = /FRAME_SAMPLE_RESULT (\{.*\})/.exec(line))) result = JSON.parse(m[1]);
+    }
+    assert.ok(start && stop && calibration && result, 'missing automatic frame sample markers');
+    assert.equal(result.components, 0);
+    assert.ok(stop - start >= 60 && result.completedFrames >= 60, 'not enough completed steady frames');
+    assert.deepEqual(result.callbacks, [['listener', 0], ['promise', 1]]);
+    const samples = [...Array(60)].map((_, i) => frames.get(start + i));
+    const after = [...Array(10)].map((_, i) => frames.get(calibration + i + 1));
+    for (const frame of [...samples, frames.get(calibration), ...after]) {
+        assert.ok(frame?.end && frame.gap, 'incomplete frame or following gap');
+        assert.equal(frame.dispatch.filter(name => name === 'gameTick').length, result.native ? 0 : 1);
+    }
+    const calibrated = frames.get(calibration);
+    assert.ok(calibrated.end.promiseReactions + calibrated.gap.promiseReactions > 0, 'missing Promise calibration');
+    const entries = samples.map(frame => frame.end.v8Entries + frame.gap.v8Entries);
+    return { ...result, entries: { min: Math.min(...entries), max: Math.max(...entries) },
+        samples, calibration: calibrated, after };
+}
+
 async function main() {
     const [player, data, output] = process.argv.slice(2, 5).map(p => path.resolve(p));
     assert.ok(player && data && output, 'expected player, exported data and output path');
     const scenario = process.argv.slice(5);
+    const nativeSample = ['--native-frame-sample', '--native-frame-sample-reference'].includes(scenario[0]);
     const driverScenario = ['--native-driver', '--native-driver-reference'].includes(scenario[0]);
     const directorScenario = driverScenario || ['--native-director', '--native-director-reference'].includes(scenario[0]);
     const cameraCanvas = ['--camera-canvas', '--camera-canvas-reference'].includes(scenario[0]);
@@ -74,7 +112,7 @@ async function main() {
     const activation = scenario[0] === '--component-activation' || scenario[0] === '--component-scheduler';
     const componentAPI = activation || scenario[0] === '--component-api';
     const lifecycle = frames || componentAPI || scenario[0] === '--component-lifecycle';
-    assert.ok(!scenario.length || ((lifecycle || destruction || directorScenario) && scenario.length === 1), 'unexpected fixture option');
+    assert.ok(!scenario.length || ((lifecycle || destruction || directorScenario || nativeSample) && scenario.length === 1), 'unexpected fixture option');
     const build = path.join(__dirname, 'build');
     fs.mkdirSync(build, { recursive: true });
     const run = fs.mkdtempSync(path.join(build, 'frame-baseline-'));
@@ -93,19 +131,19 @@ async function main() {
     const hook = 'return application.init(cc);';
     const original = fs.readFileSync(entry, 'utf8');
     assert.equal(original.split(hook).length, 2, 'expected one application.init hook');
-    const fixture = path.join(__dirname, driverScenario ? 'native-driver-fixture.js' : directorScenario ? 'native-director-fixture.js' : destruction ? 'component-destruction-fixture.js' : lifecycle ? 'component-lifecycle-fixture.js' : 'frame-baseline-fixture.js');
+    const fixture = path.join(__dirname, nativeSample ? 'native-frame-sample-fixture.js' : driverScenario ? 'native-driver-fixture.js' : directorScenario ? 'native-director-fixture.js' : destruction ? 'component-destruction-fixture.js' : lifecycle ? 'component-lifecycle-fixture.js' : 'frame-baseline-fixture.js');
     const uiFixture = path.join(__dirname, 'component-ui-fixture.js');
     const rendererFixture = path.join(__dirname, 'component-renderer-fixture.js');
     const compositeFixture = path.join(__dirname, 'component-composite-fixture.js');
     const frameFixture = path.join(__dirname, 'component-frame-fixture.js');
     const cameraFixture = path.join(__dirname, 'component-camera-canvas-fixture.js');
-    const install = driverScenario ? 'installNativeDriver' : directorScenario ? 'installNativeDirector' : destruction ? 'installComponentDestruction' : lifecycle ? 'installComponentLifecycle' : 'installFrameBaseline';
+    const install = nativeSample ? 'installNativeFrameSample' : driverScenario ? 'installNativeDriver' : directorScenario ? 'installNativeDirector' : destruction ? 'installComponentDestruction' : lifecycle ? 'installComponentLifecycle' : 'installFrameBaseline';
     const writable = path.join(run, 'writable');
     fs.mkdirSync(writable);
     fs.writeFileSync(entry, original.replace(hook, () =>
         (cameraCanvas ? fs.readFileSync(cameraFixture, 'utf8') + '\n' : '') +
         (composite ? fs.readFileSync(compositeFixture, 'utf8') + '\n' : '') + (renderers ? fs.readFileSync(rendererFixture, 'utf8') + '\n' : '') + (ui ? fs.readFileSync(uiFixture, 'utf8') + '\n' : '') + (frames ? fs.readFileSync(frameFixture, 'utf8') + '\n' : '') + fs.readFileSync(fixture, 'utf8') + '\njsb.fileUtils.setWritablePath(' +
-        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\n' + install + '(cc, ' + (componentAPI || nativeDestruction || ['--native-director', '--native-driver'].includes(scenario[0])) + ', ' + activation + ', ' + frames + ');\n' + hook));
+        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\n' + install + '(cc, ' + (componentAPI || nativeDestruction || ['--native-director', '--native-driver', '--native-frame-sample'].includes(scenario[0])) + ', ' + activation + ', ' + frames + ');\n' + hook));
     const logfile = path.join(run, 'player.log');
     const fd = fs.openSync(logfile, 'w');
     console.log('Raw trace:', logfile);
@@ -129,6 +167,15 @@ async function main() {
     }
     assert.equal(code, 0, 'player did not exit normally, see ' + logfile);
     const log = fs.readFileSync(logfile, 'utf8');
+    if (nativeSample) {
+        assert.doesNotMatch(log, /\[ERROR\]/);
+        const result = summarizeNativeSample(log);
+        assert.equal(result.native, scenario[0] === '--native-frame-sample');
+        fs.writeFileSync(output, JSON.stringify({ ...result, player: hash(player), fixture: hash(fixture),
+            engineJS: hash(path.join(data, 'src/cocos-js/cc.js')) }, null, 2) + '\n');
+        console.log('Verified automatic frame sample', output);
+        return;
+    }
     if (directorScenario) {
         assert.doesNotMatch(log, /NATIVE_DIRECTOR_FAILED|NATIVE_DRIVER_FAILED|\[ERROR\]/);
         const match = (driverScenario ? /NATIVE_DRIVER (\{.*\})/ : /NATIVE_DIRECTOR (\{.*\})/).exec(log);

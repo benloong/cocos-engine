@@ -42,6 +42,9 @@
 #include "core/Director.h"
 #include "core/scene-graph/Node.h"
 #include "scene/Model.h"
+#if defined(CC_NATIVE_DIRECTOR) && defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    #include "bindings/jswrapper/v8/FrameTrace.h"
+#endif
 
 #ifndef JSB_ALLOC
     #define JSB_ALLOC(kls, ...) ccnew kls(__VA_ARGS__)
@@ -1064,6 +1067,11 @@ bool installDirectorStages(se::State &s) {
     directorStageCallback.setObject(s.args()[0].toObject(), true);
     cc::Director::getInstance()->initialize(&frameScheduler, [](cc::Director::Stage stage, double dt) {
         se::AutoHandleScope scope;
+        #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+        static constexpr const char *STAGES[]{"beginFrame", "input", "beforeUpdate", "systemsUpdate", "afterUpdate",
+                                             "systemsPostUpdate", "beforeDraw", "prepareRender", "afterDraw", "frameCleanup", "endFrame"};
+        se::frameTrace::recordDispatch(STAGES[static_cast<unsigned>(stage)]);
+        #endif
         const se::Value args[]{se::Value(static_cast<uint32_t>(stage)), se::Value(dt)};
         se::Value result;
         return directorStageCallback.toObject()->call(args, 2, nullptr, &result)

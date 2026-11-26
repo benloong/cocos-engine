@@ -57,10 +57,12 @@ if (typeof jsb.Director?._installFrameStages === 'function') {
     director.on = function (type, callback, target?, once?): typeof callback {
         if (this !== director) return Director.prototype.on.call(this, type, callback, target, once);
         if (this.hasEventListener(type, callback, target)) return callback;
-        native._on(String(type), identity(callback), identity(target), (...args: unknown[]): boolean => invoke(() => {
+        const dispatch = (...args: unknown[]): boolean => invoke(() => {
             if (isCCObject(target) && !isValid(target, true)) { this.off(type, callback, target); return; }
             callback.apply(target || undefined, args);
-        }), !!once);
+        });
+        Object.defineProperty(dispatch, 'name', { value: `${String(type)}:${callback.name || 'anonymous'}` });
+        native._on(String(type), identity(callback), identity(target), dispatch, !!once);
         return callback;
     };
     director.off = function (type, callback?, target?): void {

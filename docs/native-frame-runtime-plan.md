@@ -31,6 +31,8 @@ Native 组件的逐类 JSB 薄壳直接适配绑定类型，提供脚本访问�
 
 ## 当前每帧仍进入 JS 的位置
 
+**2026-11-26 阶段 3 首批后的复测。** 新驱动的 60 个连续空场景稳态帧均进入 V8 7 次，随后帧间为 0 次；同一 JS 包在旧驱动下仍为每帧 1 次。新驱动的 7 次为五个过渡阶段（输入、系统 update、系统 postUpdate、TS UI 脏队列、容器维护）及两个 AFTER_UPDATE 监听器（UITransform 排序、Widget 管理器）。旧驱动把这些内部工作嵌套在一次 gameTick 中。此数据是剩余调用清单，不能据此声明性能改善或整帧签收；零进入门禁仍未通过。采样没有安装逐帧 JS 观察器，另外验证了一次监听器与 Promise 校准、后续 10 帧，以及场景准备失败、启动前回调异常、嵌套启动和 end 帧边界。[完整逐帧记录](acceptance/native-2d-20261126/native-frame-stage3-inventory.json)
+
 **2026-11-25 Windows x64/V8 基线已实测。** 在没有组件、没有定时任务目标的空场景中，Debug 和 Release 的 60 个连续稳态帧均由 `EventDispatcher → gameTick` 进入 V8 一次。加入一次性 Director 监听器和 Promise 后，校准帧仍只有一次进入，监听器和 Promise 各执行一次。详见[采样口径、复现命令与逐帧数据](native-frame-baseline.md)。
 
 | 入口 | 现状 | 对迁移的约束 |

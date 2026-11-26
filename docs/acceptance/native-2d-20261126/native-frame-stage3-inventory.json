@@ -1,0 +1,3604 @@
+{
+  "date": "2026-11-26",
+  "platform": "Windows x64 / V8 / Release; RECORD_JSB_INVOKING diagnostic builds",
+  "status": "migration inventory; zero-JS gate not passed",
+  "sourceBaseline": "793a6a6083 plus named diagnostic callbacks",
+  "sampling": "60 consecutive steady frames, one listener/Promise calibration frame, then 10 frames; no per-frame script sampler",
+  "ON": {
+    "native": true,
+    "completedFrames": 64,
+    "callbacks": [
+      [
+        "listener",
+        0
+      ],
+      [
+        "promise",
+        1
+      ]
+    ],
+    "components": 0,
+    "systems": [
+      "scheduler",
+      "view",
+      "dynamicAtlasManager"
+    ],
+    "entries": {
+      "min": 7,
+      "max": 7
+    },
+    "samples": [
+      {
+        "id": 104,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 105,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 106,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 107,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 108,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 109,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 110,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 111,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 112,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 113,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 114,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 115,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 116,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 117,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 118,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 119,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 120,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 121,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 122,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 123,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 124,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 125,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 126,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 127,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 128,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 129,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 130,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 131,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 132,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 133,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 134,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 135,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 136,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 137,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 138,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 139,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 140,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 141,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 142,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 143,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 144,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 145,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 146,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 147,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 148,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 149,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 150,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 151,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 152,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 153,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 154,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 155,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 156,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 157,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 158,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 159,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 160,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 161,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 162,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 163,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      }
+    ],
+    "calibration": {
+      "id": 167,
+      "targets": [
+        "main.js:42 ",
+        "src/cocos-js/cc.js:40033 ",
+        "src/cocos-js/cc.js:39895 director_before_update:anonymous",
+        "src/cocos-js/cc.js:40033 ",
+        "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+        "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+        "src/cocos-js/cc.js:40033 ",
+        "src/cocos-js/cc.js:40033 ",
+        "src/cocos-js/cc.js:40033 "
+      ],
+      "dispatch": [
+        "input",
+        "systemsUpdate",
+        "systemsPostUpdate",
+        "prepareRender",
+        "frameCleanup"
+      ],
+      "gapTargets": [],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 11,
+        "promiseReactions": 1
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      }
+    },
+    "after": [
+      {
+        "id": 168,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 169,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 170,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 171,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 172,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 173,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 174,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 175,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 176,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 177,
+        "targets": [
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:39895 director_after_update:applyUITransformSiblingOrder",
+          "src/cocos-js/cc.js:39895 director_after_update:refreshScene",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 ",
+          "src/cocos-js/cc.js:40033 "
+        ],
+        "dispatch": [
+          "input",
+          "systemsUpdate",
+          "systemsPostUpdate",
+          "prepareRender",
+          "frameCleanup"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 7,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      }
+    ],
+    "player": "6c02a13d53461c1acd787c132c6fcbf33de6475846005c8dbd3923a95407ef37",
+    "fixture": "e6123ccf5d82150b10d68291b430eb2d98f989e1549f5b9bcfd409d71d52d97d",
+    "engineJS": "4e10187f703eedb2ced2c20a4c6ff79521564930e83c41531bb92cfd00200c8e"
+  },
+  "OFF": {
+    "native": false,
+    "completedFrames": 65,
+    "callbacks": [
+      [
+        "listener",
+        0
+      ],
+      [
+        "promise",
+        1
+      ]
+    ],
+    "components": 0,
+    "systems": [
+      "scheduler",
+      "view",
+      "dynamicAtlasManager"
+    ],
+    "entries": {
+      "min": 1,
+      "max": 1
+    },
+    "samples": [
+      {
+        "id": 103,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 104,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 105,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 106,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 107,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 108,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 109,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 110,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 111,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 112,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 113,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 114,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 115,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 116,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 117,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 118,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 119,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 120,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 121,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 122,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 123,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 124,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 125,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 126,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 127,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 128,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 129,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 130,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 131,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 132,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 133,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 134,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 135,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 136,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 137,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 138,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 139,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 140,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 141,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 142,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 143,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 144,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 145,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 146,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 147,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 148,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 149,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 150,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 151,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 152,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 153,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 154,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 155,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 156,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 157,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 158,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 159,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 160,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 161,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 162,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      }
+    ],
+    "calibration": {
+      "id": 167,
+      "targets": [
+        "jsb-adapter/web-adapter.js:1 m"
+      ],
+      "dispatch": [
+        "gameTick"
+      ],
+      "gapTargets": [],
+      "gapDispatch": [],
+      "end": {
+        "v8Entries": 3,
+        "promiseReactions": 1
+      },
+      "gap": {
+        "v8Entries": 0,
+        "promiseReactions": 0
+      }
+    },
+    "after": [
+      {
+        "id": 168,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 169,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 170,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 171,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 172,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 173,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 174,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 175,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 176,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      },
+      {
+        "id": 177,
+        "targets": [
+          "jsb-adapter/web-adapter.js:1 m"
+        ],
+        "dispatch": [
+          "gameTick"
+        ],
+        "gapTargets": [],
+        "gapDispatch": [],
+        "end": {
+          "v8Entries": 1,
+          "promiseReactions": 0
+        },
+        "gap": {
+          "v8Entries": 0,
+          "promiseReactions": 0
+        }
+      }
+    ],
+    "player": "2603db4d797f5870963af5b0116dcd0bc688987ee4e4f3c5ae716e26cdf50c61",
+    "fixture": "e6123ccf5d82150b10d68291b430eb2d98f989e1549f5b9bcfd409d71d52d97d",
+    "engineJS": "4e10187f703eedb2ced2c20a4c6ff79521564930e83c41531bb92cfd00200c8e"
+  },
+  "sceneFailureAndReentry": {
+    "ON": {
+      "native": true,
+      "trace": [
+        "director_begin_frame",
+        "director_before_update",
+        "start",
+        "update",
+        "system",
+        "late",
+        "director_after_update",
+        "post",
+        "director_before_draw",
+        "director_after_draw",
+        "director_end_frame"
+      ],
+      "pausedDraw": true,
+      "startOnce": true,
+      "stopped": true,
+      "sceneIdentity": true,
+      "listenerException": true,
+      "eventMutation": true,
+      "reset": true,
+      "sceneOrder": [
+        "disable",
+        "destroy",
+        "unloaded",
+        "before",
+        "enable",
+        "launched",
+        "after",
+        "disable",
+        "destroy"
+      ],
+      "persistentReplacement": true,
+      "persistentRetention": true,
+      "preparationFailure": true,
+      "beforeLaunchFailure": true,
+      "nestedScenes": [
+        "inner",
+        "outer"
+      ],
+      "endFrame": true,
+      "player": "6c02a13d53461c1acd787c132c6fcbf33de6475846005c8dbd3923a95407ef37",
+      "fixture": "0dad2d8cacd141f81a4052f94936b2d607843674f9ef89c516a6b508af1dc23c",
+      "engineJS": "4e10187f703eedb2ced2c20a4c6ff79521564930e83c41531bb92cfd00200c8e"
+    },
+    "OFF": {
+      "native": false,
+      "trace": [
+        "director_begin_frame",
+        "director_before_update",
+        "start",
+        "update",
+        "system",
+        "late",
+        "director_after_update",
+        "post",
+        "director_before_draw",
+        "director_after_draw",
+        "director_end_frame"
+      ],
+      "pausedDraw": true,
+      "startOnce": true,
+      "stopped": true,
+      "sceneIdentity": true,
+      "listenerException": true,
+      "eventMutation": true,
+      "reset": true,
+      "sceneOrder": [
+        "disable",
+        "destroy",
+        "unloaded",
+        "before",
+        "enable",
+        "launched",
+        "after",
+        "disable",
+        "destroy"
+      ],
+      "persistentReplacement": true,
+      "persistentRetention": true,
+      "preparationFailure": true,
+      "beforeLaunchFailure": true,
+      "nestedScenes": [
+        "inner",
+        "outer"
+      ],
+      "endFrame": true,
+      "player": "08aa9e2e69384de1ebbb6d4f86e8f5c0272a9318873b1909079268d17dfa49c0",
+      "fixture": "0dad2d8cacd141f81a4052f94936b2d607843674f9ef89c516a6b508af1dc23c",
+      "engineJS": "4e10187f703eedb2ced2c20a4c6ff79521564930e83c41531bb92cfd00200c8e"
+    }
+  },
+  "remainingEntries": [
+    {
+      "stage": "input",
+      "calls": 1
+    },
+    {
+      "stage": "systemsUpdate",
+      "calls": 1
+    },
+    {
+      "stage": "systemsPostUpdate",
+      "calls": 1
+    },
+    {
+      "stage": "director_after_update:applyUITransformSiblingOrder",
+      "calls": 1
+    },
+    {
+      "stage": "director_after_update:refreshScene (Widget manager)",
+      "calls": 1
+    },
+    {
+      "stage": "prepareRender",
+      "calls": 1
+    },
+    {
+      "stage": "frameCleanup",
+      "calls": 1
+    }
+  ],
+  "interpretation": "Legacy gameTick nests engine work under one V8 entry. The staged native Director exposes remaining bridges as seven separate entries. This is an intermediate inventory, not a performance improvement or whole-frame acceptance."
+}

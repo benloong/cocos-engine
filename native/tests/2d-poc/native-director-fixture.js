@@ -155,8 +155,38 @@ function installNativeDirector(cc, expectedNative) {
         check(!director.isPersistRootNode(persistent), 'persistent removal after reparent');
         director.reset();
         director.runSceneImmediate(new cc.Scene('After transition tests'));
+        const beforeFailure = director.getScene();
+        const failed = new cc.Scene('Failed scene preparation');
+        const loadFailure = Error('Scene preparation failed');
+        failed._load = () => { throw loadFailure; };
+        let preparationError;
+        try { director.runSceneImmediate(failed); } catch (error) { preparationError = error; }
+        check(preparationError === loadFailure && director.getScene() === beforeFailure, 'failed preparation preserves current scene');
+        failed.destroy();
+        const beforeLaunchFailure = Error('Before launch failed');
+        const aborted = new cc.Scene('Aborted launch');
+        let launchError;
+        try { director.runSceneImmediate(aborted, () => { throw beforeLaunchFailure; }); } catch (error) { launchError = error; }
+        check(launchError === beforeLaunchFailure && director.getScene() === null, 'before launch failure state');
+        aborted.destroy();
+        const inner = new cc.Scene('Nested launch');
+        const outer = new cc.Scene('Outer launch');
+        const nestedScenes = [];
+        director.runSceneImmediate(outer, () => {
+            director.runSceneImmediate(inner, undefined, () => nestedScenes.push('inner'));
+            check(director.getScene() === inner, 'nested launch authority');
+        }, () => nestedScenes.push('outer'));
+        check(nestedScenes.join() === 'inner,outer' && director.getScene() === outer, 'scene launch reentrancy');
+        inner.destroy();
+        director.end();
+        director.tick(dt);
+        check(director.getScene() === null && !cc.isValid(outer, true), 'end at frame boundary');
+        const endedFrames = director.getTotalFrames();
+        director.tick(dt);
+        check(director.getTotalFrames() === endedFrames, 'end stopped subsequent frames');
         console.log('NATIVE_DIRECTOR ' + JSON.stringify({ native, trace: expected, pausedDraw: true, startOnce: true,
             stopped: true, sceneIdentity: true, listenerException: true, eventMutation: true, reset: true,
-            sceneOrder, persistentReplacement: true, persistentRetention: true }));
+            sceneOrder, persistentReplacement: true, persistentRetention: true,
+            preparationFailure: true, beforeLaunchFailure: true, nestedScenes, endFrame: true }));
     }
 }
