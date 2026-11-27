@@ -1036,3 +1036,41 @@ node native/tests/2d-poc/run-screen-services.cjs <disabled-player.exe> <new-expo
 node native/tests/2d-poc/run-screen-services.cjs <new-diagnostic-player.exe> <old-exported-data> <screen-old.json> OLD
 node native/tests/2d-poc/verify-screen-services.cjs <result-directory> docs/acceptance/native-2d-20261127/native-screen-services.json
 ```
+
+## 第三十一批：公开 Screen 原型与初始化/Promise 回调
+
+### 公开边界与薄层职责
+
+既有 Screen 单例的 init、devicePixelRatio、windowSize get/set、resolution、supportsFullScreen、fullScreen、requestFullScreen、exitFullScreen、autoFullScreen、disableAutoFullScreen、on、once、off，共 14 个入口改由已有 NativeScreenAdapter 私有内核执行。渲染缩放回调、全屏成功/失败回调及自动全屏的失败回调也由 C++ 创建并执行。不新增 jsb.Screen 构造器、ScreenAdapter 类型、辅助工厂或绑定入口；公开模块的运行时入口仍是原来的单例。既有兼容全屏调用保留行为，本批没有新增废弃组件或接口。
+
+cc.config.json 只新增一条 NATIVE 的 screen.ts → screen.jsb.ts 覆盖；screen.legacy.ts 是原 screen.ts 的原样副本，保留构造及关闭/旧播放器的回退行为。新 JSB 薄层仅交接原型、描述符快照、PAL 单例、Settings、legacyCC 和诊断函数引用，不实现查询、回调、Promise 或窗口算法。原 Web 源码、导出和分支未改。沿用 _installPointerSources，协议长度为 6，增加 screen-facade 标签，并保留 screen 标签及旧协议；最终交接后继续删除该临时入口。安装前被替换的 getter、方法及不可配置描述符保持不变，身份检查不调用用户 getter 或继承的 descriptor.value。
+
+### 实际服务、求值顺序与回调所有权
+
+属性与事件 API 读取实际 PAL 单例及当前方法，不复制服务结果；getter 和 exitFullScreen 保留原始返回值，事件调用仍传三个参数并返回 undefined，windowSize setter 保留严格写入失败。init 依次执行实际 Settings.querySettings 的四次查询，保留 nullish 默认、原始方向/最大像素比、选项字段顺序与可选能力检查。能力不匹配时按原求值顺序构造实际 Error，诊断文本由实际 getError 提供。Settings 本身不在本批迁移范围内。
+
+渲染缩放回调先取 director.root 并检查可选 pipeline；缺失时调用实际 warnID。有效时第二次读取 root、pipeline，再读 PAL resolutionScale 并严格写入 shadingScale，不合并两次 getter。全屏流程依次选择实际 requestFullScreen、then、catch，返回实际链的原始结果；成功/失败闭包保留 nullish 跳过、错误先输出、选中用户 .call 后才读取全局 document 的顺序。autoFullScreen 保留两参数请求、nullish 短路和实际 catch；disableAutoFullScreen 保持空操作。服务及用户覆写在原位置执行，原始 Symbol、BigInt、异常与接收者不经过有损标量转换。
+
+短期回调用 VM 私有 Data 数组捕获用户函数，支持用户 then/catch 保存并稍后执行；不增加逐回调全局强根。方法及回调保持名称/参数长度、不可构造性和 void 返回值。捕获函数与用户对象形成循环后可以回收，VM 清理释放模块服务根。没有新增智能指针，也没有将序列化迁入 C++。
+
+### 验收与剩余门禁
+
+新增正常配置 41 个具名调用区间；getter 覆写配置跳过用户函数的不可构造断言，共 40 个区间。新配置、上一播放器、完整关闭、仅组件开启、旧包及 getter 六种组合对照共同结果；新配置/getter/旧包各运行两个 VM。覆盖实际服务选择、原始返回值、事件参数、四次 Settings 查询、能力校验、缩放回调重复 getter、then/catch 和 .call/document 顺序、原始异常、不可构造性、真实拒绝 Promise 以及循环 GC。
+
+正常配置的测量区间仅在明确的诊断路径执行 getError、error、warn、warnID 及格式化服务，验收匹配实际 bundle 的精确函数体；getter 配置有意调用用户保存的旧 TS getter。真实拒绝 Promise 的异步错误输出发生在宿主调用区间之后，不能据此声称完整异步链零引擎脚本。PAL 两种配置和三种源方法配置继续回归，35 个普通源转换区间没有引擎脚本执行。[验收、残留函数体及实现/播放器指纹](acceptance/native-2d-20261127/native-screen-facade.json)
+
+35 项运行时回归包含真实 Windows 鼠标、输入/源/节点触摸、监听存储、事件构造和方法、Scheduler/系统、节点事件、组件定时器、Widget 与帧末维护；空场景 60 帧及后续 10 帧的 frame/gap 保持零脚本进入。重新构建五个 Windows Release 播放器，三配置绘制结果一致，同一资源包普通 Release ON → OFF → ON 通过。类型检查、13 套/76 项 Jest 和 HTML5 构建重新执行；未改动的无 VM 核心继承上一批日志及指纹，明确标记未重跑。三个 C++ 文件通过 native/.clang-format 和 CI clang-format 12.0.1 严格检查，遵循 Cocos Native 原有格式，不夹带其他文件的格式整理。
+
+上一批保留的无日志 0xC0000008 诊断启动失败仍未归因，本批通过不代表该风险已关闭。测试为诊断验证，不声称 CPU、分配或 GC 性能提升。物理 Windows 触摸和其他平台不在本批签收范围。
+
+本批只签收公开 Screen 原型及上述回调方法体。View、window.resize、窗口监听与布局策略、Settings、诊断/时钟服务仍待迁移；Screen/PAL/源/缓存构造、初始临时向量及 Native Input 所有权也未完成。Eventify/CallbacksInvoker、其他设备和控件继续推进。完整屏幕、完整内部隐藏、完整输入、W3、整帧和默认推广门禁保持未通过，EventDispatcher 保留，Director 默认仍关闭。下一步接管实际 View/窗口链路，再处理服务依赖与私有构造所有权。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-screen-facade.cjs <new-diagnostic-player.exe> <new-exported-data> <facade-on.json> ON
+node native/tests/2d-poc/run-screen-facade.cjs <new-diagnostic-player.exe> <new-exported-data> <facade-getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-screen-facade.cjs <previous-diagnostic-player.exe> <new-exported-data> <facade-before.json> BEFORE
+node native/tests/2d-poc/run-screen-facade.cjs <disabled-player.exe> <new-exported-data> <facade-off.json> OFF
+node native/tests/2d-poc/run-screen-facade.cjs <new-diagnostic-player.exe> <old-exported-data> <facade-old.json> OLD
+node native/tests/2d-poc/verify-screen-facade.cjs <result-directory> docs/acceptance/native-2d-20261127/native-screen-facade.json
+```

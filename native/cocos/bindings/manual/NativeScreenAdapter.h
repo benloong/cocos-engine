@@ -6,5 +6,6 @@ bool register_native_screen_adapter_methods();
     #include <v8.h>
 // Existing PAL prototype identities only; no ScreenAdapter type is exported.
 bool install_native_screen_adapter_methods(v8::Local<v8::Object> metadata);
+bool install_native_screen_facade_methods(v8::Local<v8::Object> metadata);
 bool default_native_screen_pixel_ratio(v8::Local<v8::Object> screen);
 #endif

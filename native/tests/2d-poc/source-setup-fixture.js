@@ -3,7 +3,7 @@ function installSourceSetupObserver(mode) {
     const original = jsb.Director?._installPointerSources;
     if (typeof original !== 'function') return;
     const wrapped = function (...args) {
-        if (args.length === 2 && (typeof args[1] === 'boolean' || args[1] === 'screen')) return Reflect.apply(original, this, args);
+        if (args.length === 2 && (typeof args[1] === 'boolean' || args[1] === 'screen' || args[1] === 'screen-facade')) return Reflect.apply(original, this, args);
         ++state.calls; state.arity = args.length;
         const input = args.length === 3 ? args[0] : args[0].input;
         const caches = [input._mouseInput._ccprivate$_cache, input._touchInput._ccprivate$_cache];

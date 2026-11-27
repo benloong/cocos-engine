@@ -1,7 +1,7 @@
 function installSourceMethodsObserver(mode, override, getterOverride) {
     const setup = jsb.Director?._installPointerSources;
     const state = globalThis.__sourceMethodsState = { early: [], override: false, getterReads: 0 };
-    if (setup?.length !== 4 && setup?.length !== 5) return;
+    if (setup?.length !== 4 && setup?.length !== 5 && setup?.length !== 6) return;
     const wrapped = function (...args) {
         if (args.length === 2 && typeof args[1] === 'boolean') {
             state.early.push(args[1]);
