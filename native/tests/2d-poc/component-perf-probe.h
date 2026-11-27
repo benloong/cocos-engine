@@ -300,6 +300,11 @@ static bool runNativeInputDispatch(se::State& s) {
     cc::PointerEvent event; event.type = s.args()[1].toString(); event.button = 0;
     const auto point = camera->worldToScreen(cc::Vec3(s.args()[2].toFloat(), s.args()[3].toFloat(), 0));
     event.x = point.x; event.y = point.y; event.windowId = camera->getSystemWindowId();
+    if (event.type.compare(0, 6, "touch-") == 0) {
+        event.device = cc::PointerEvent::Device::TOUCH;
+        auto* touch = new cc::input::Touch(point.x, point.y, 71); touch->addRef();
+        event.setTouch(touch); event.setTouchLists({touch}, {touch}); touch->release();
+    }
     #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("input-dispatch-before");
     #endif

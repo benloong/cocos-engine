@@ -306,3 +306,25 @@ $env:CC_NATIVE_FRAME_COVERAGE = '1'
 node native/tests/2d-poc/run-input-dispatch.cjs <diagnostic-player.exe> <exported-data> <result.json> ON
 node native/tests/2d-poc/verify-input-dispatch.cjs <result-directory> docs/acceptance/native-2d-20261127/native-input-dispatch.json
 ```
+
+## 第十批：默认兼容输入空转发
+
+Native 构建用 `system-event.jsb.ts` 补充既有 SystemEvent API。构造时在 C++ Input 表的原位置登记十二项 Input → SystemEvent 转发，保留 mouse、touch、keyboard、devicemotion 映射及 key-pressing → keydown 行为；Director 关闭时仍登记原脚本转发。Web 源文件与 Web 模块选择不改动。
+
+C++ InputForward 在每次派发时读取实际 emit 方法。默认 emit 且普通回调存储没有对应监听器时跳过 TS；普通空列表在需要时直接完成默认 purge 的清理标志写入。只检查数据描述符，不为了选择路径提前执行用户的存储 getter 或 purge getter。自定义 emit、存储、列表或 purge 保留实际脚本适配。触摸转发保持原表达式的求值顺序：先取 emit，再取事件的 touch，即使无人监听也不能跳过已有脚本事件的 touch getter；尚未产生脚本视图的原生触摸不因此构造视图。
+
+转发接收者存储在 Input 包装对象的私有回调表中，C++ 只保存登记句柄；没有新增逐转发的全局脚本根或智能指针。input.off(type) 与 clear 会在原生表中注销相应转发并释放接收者。临时 SystemEvent 的自引用可以在清理登记后回收；VM 清理注销尚活跃的转发，下一次 VM 不重复或调用旧接收者。SystemEvent 公开导出及用户继承行为保持原有形式。
+
+### 验收范围
+
+相同测试包、前一节点与本批原生播放器的 `defaultAdapters` 鼠标区间分别为 **30 次**与 **0 次** API 进入；本批的实际 coverage 为空。此次没有预先移除默认兼容登记。新增夹具同时验证默认鼠标、默认原生触摸、移除/once 后及额外空 SystemEvent 实例的零 API/实际 JS；真实回调验证参数、接收者、顺序、共享触摸身份、重入和异常对象。脚本 touch getter、emit/存储 getter、purge 覆写、Input 注销以及接收者保活/循环回收保持 OFF 和前一节点对照。第一个 VM 故意留下带自引用和失败监听器的活跃转发，第二个 VM 的首次原生鼠标派发必须为零且不调用旧监听器。
+
+三配置功能/绘制、输入缓存/指针/触点表回归、空场景实际执行、TypeScript、54 项 Jest、HTML5 及普通 Release ON → OFF → ON 发布回退见[验收记录](acceptance/native-2d-20261127/native-input-forward.json)。这些是宿主注入区间的诊断计数，不是整帧输入或性能收益的证明。
+
+已选中兼容监听器时暂时仍调用原 EventTarget.emit，以保留其回调与显式覆写行为；通用源 EventTarget 的原生监听存储/回调适配继续在后续迁移。本批不签收完整兼容事件目标，更不签收 PAL 源 emitter、真实 OS 入口、模拟触摸整批微任务、多窗口、内置控件、完整输入、W3、整帧或默认推广。下一步接管源事件和原始载荷的默认路径，按到达顺序接入平台输入槽，再验证真实 Windows 消息。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-input-forward.cjs <diagnostic-player.exe> <exported-data> <result.json> ON
+node native/tests/2d-poc/verify-input-forward.cjs <result-directory> docs/acceptance/native-2d-20261127/native-input-forward.json
+```

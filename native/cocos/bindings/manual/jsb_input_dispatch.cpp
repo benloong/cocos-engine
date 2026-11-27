@@ -96,6 +96,107 @@ bool invoke(Object receiver, Value function, const se::ValueArray& args, se::Val
         && returned.isObject() && returned.toObject()->getArrayElement(0, &ok) && ok.isBoolean() && ok.toBoolean()
         && returned.toObject()->getArrayElement(1, &result);
 }
+// Inspect ordinary storage without invoking accessors. Unusual storage or an
+// overridden emit retains the actual script adapter at its original position.
+bool ordinaryBoolean(Object owner, const char* name, bool& value) {
+    const auto context = v8::Isolate::GetCurrent()->GetCurrentContext(); Value descriptor, data, writable, configurable, enumerable;
+    if (!owner->GetOwnPropertyDescriptor(context, key(name)).ToLocal(&descriptor) || !descriptor->IsObject()) return false;
+    const auto row = descriptor.As<v8::Object>();
+    if (!get(row, "value", data) || !data->IsBoolean() || !get(row, "writable", writable) || !writable->IsTrue()
+        || !get(row, "configurable", configurable) || !configurable->IsTrue() || !get(row, "enumerable", enumerable) || !enumerable->IsTrue()) return false;
+    value = data->IsTrue(); return true;
+}
+bool ordinaryMethod(Object owner, const char* name, Value expected) {
+    const auto context = v8::Isolate::GetCurrent()->GetCurrentContext(); Value descriptor, data;
+    for (Value current = owner; current->IsObject() && !current->IsProxy(); current = current.As<v8::Object>()->GetPrototype()) {
+        if (!current.As<v8::Object>()->GetOwnPropertyDescriptor(context, key(name)).ToLocal(&descriptor)) return false;
+        if (descriptor->IsUndefined()) continue;
+        return descriptor->IsObject() && get(descriptor.As<v8::Object>(), "value", data) && data->StrictEquals(expected);
+    }
+    return false;
+}
+bool emptyForwardTarget(Object owner, Value type, Object defaults) {
+    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
+    Value descriptor, table, row, infos;
+    if (!owner->GetOwnPropertyDescriptor(context, key("_callbackTable")).ToLocal(&descriptor) || !descriptor->IsObject()
+        || !get(descriptor.As<v8::Object>(), "value", table) || !table->IsObject() || table->IsProxy()
+        || !table.As<v8::Object>()->GetPrototype()->IsNull() || !type->IsString()
+        || !table.As<v8::Object>()->GetOwnPropertyDescriptor(context, type.As<v8::String>()).ToLocal(&descriptor)) return false;
+    if (descriptor->IsUndefined()) return true;
+    if (!descriptor->IsObject() || !get(descriptor.As<v8::Object>(), "value", row)) return false;
+    if (row->IsUndefined() || row->IsNull()) return true;
+    if (!row->IsObject() || row->IsProxy()
+        || !row.As<v8::Object>()->GetOwnPropertyDescriptor(context, key("callbackInfos")).ToLocal(&descriptor) || !descriptor->IsObject()
+        || !get(descriptor.As<v8::Object>(), "value", infos) || !infos->IsArray() || infos->IsProxy()) return false;
+    // Only skip an actually empty list. Sparse/accessor/replaced entries use
+    // the adapter rather than silently bypassing a private-storage override.
+    if (infos.As<v8::Array>()->Length() != 0) return false;
+    bool invoking, canceled;
+    if (!ordinaryBoolean(row.As<v8::Object>(), "isInvoking", invoking)) return false;
+    if (invoking) return true;
+    if (!ordinaryBoolean(row.As<v8::Object>(), "containCanceled", canceled)) return false;
+    if (!canceled) return true;
+    Value purge;
+    if (!get(defaults, "purgeCanceled", purge) || !ordinaryMethod(row.As<v8::Object>(), "purgeCanceled", purge)) return false;
+    // The default purge has no elements to visit, but its final flag write is
+    // observable when a listener is removed before the next emission.
+    return row.As<v8::Object>()->CreateDataProperty(context, key("containCanceled"), v8::False(isolate)).FromMaybe(false);
+}
+class InputForward final : public cc::RuntimeEventTarget::Listener {
+public:
+    uint64_t handle;
+    explicit InputForward(uint64_t value) : handle(value) {}
+    ~InputForward() override {
+        const auto table = callbacks(false);
+        if (!table.IsEmpty()) table->Delete(v8::Isolate::GetCurrent()->GetCurrentContext(), v8::Number::New(v8::Isolate::GetCurrent(), static_cast<double>(handle))).FromMaybe(false);
+    }
+    bool invoke(const cc::RuntimeEventTarget::Event& payload) override {
+        se::AutoHandleScope handles; auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
+        const auto table = callbacks(false); Value row, receiver, expected, type, touch, method;
+        if (table.IsEmpty() || !table->Get(context, v8::Number::New(isolate, static_cast<double>(handle))).ToLocal(&row) || !row->IsObject()) return false;
+        const auto entry = row.As<v8::Object>();
+        if (!entry->Get(context, 0).ToLocal(&receiver) || !receiver->IsObject() || !entry->Get(context, 1).ToLocal(&expected)
+            || !entry->Get(context, 2).ToLocal(&type) || !entry->Get(context, 3).ToLocal(&touch) || !get(receiver.As<v8::Object>(), "emit", method)) return false;
+        InputPayload event;
+        if (payload.scriptArguments) event.script = &(*static_cast<const se::ValueArray*>(payload.scriptArguments))[0];
+        else if (payload.nodeEvent) event.native = payload.nodeEvent->pointer;
+        se::Value value, contact;
+        const bool hasView = event.script || (event.native && existing_pointer_event_view(*event.native, value));
+        // e.touch is evaluated before entering emit, even with no listeners.
+        if (touch->IsTrue() && hasView) {
+            if (event.script) value = *event.script;
+            if (!value.isObject()) return fail("Touch input event is not an object");
+            Value point; if (!get(value.toObject()->_getJSObject(), "touch", point)) return false;
+            se::internal::jsToSeValue(isolate, point, &contact);
+        }
+        Value expectedEmit;
+        if (!expected->IsObject() || !get(expected.As<v8::Object>(), "emit", expectedEmit)) return false;
+        if (method->StrictEquals(expectedEmit) && emptyForwardTarget(receiver.As<v8::Object>(), type, expected.As<v8::Object>())) return true;
+        if (!event.view(value)) return false;
+        se::Value name, ignored; se::internal::jsToSeValue(isolate, type, &name);
+        if (!touch->IsTrue()) return ::invoke(receiver.As<v8::Object>(), method, {name, value}, ignored) && event.sync();
+        if (!hasView) {
+            Value point; if (!get(value.toObject()->_getJSObject(), "touch", point)) return false;
+            se::internal::jsToSeValue(isolate, point, &contact);
+        }
+        return ::invoke(receiver.As<v8::Object>(), method, {name, contact, value}, ignored) && event.sync();
+    }
+};
+bool installForward(se::State& state) {
+    const auto& args = state.args();
+    if (args.size() != 7 || !target.isObject() || !args[0].isString() || !args[3].isObject() || !args[4].isObject() || !args[5].isString()) return false;
+    if (events().has(args[0].toString(), args[1].toUint64(), args[2].toUint64())) return true;
+    const auto handle = ++nextHandle; const auto table = callbacks(true); if (table.IsEmpty()) return false;
+    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext(); const auto row = v8::Array::New(isolate, 4);
+    for (uint32_t i = 0; i < 4; ++i) {
+        Value value; se::internal::seToJsValue(isolate, args[i + 3], &value);
+        if (!row->CreateDataProperty(context, i, value).FromMaybe(false)) return false;
+    }
+    if (!table->CreateDataProperty(context, key(std::to_string(handle).c_str()), row).FromMaybe(false)) return false;
+    auto* listener = new InputForward(handle); listener->addRef(); listener->callback = args[1].toUint64(); listener->target = args[2].toUint64();
+    events().on(args[0].toString(), listener); listener->release(); return true;
+}
+SE_BIND_FUNC(installForward)
 bool emitGlobal(const std::string& type, const InputPayload& event) {
     se::ValueArray args(5); cc::RuntimeEventTarget::Event payload;
     if (event.script) { args[0] = *event.script; payload.scriptArguments = &args; }
@@ -267,7 +368,8 @@ bool register_input_dispatch(se::Object* directorClass) {
         for (auto* value : {&input, &target, &methods, &callback, &pointer, &pointerDispatch, &pointerThrow}) value->setUndefined();
     });
     return directorClass->defineFunction("_installInputDispatch", _SE(install)) && directorClass->defineFunction("_installInputPointerRoute", _SE(installPointer))
-        && directorClass->defineFunction("_inputTarget", _SE(targetCommand)) && directorClass->defineFunction("_dispatchInput", _SE(command));
+        && directorClass->defineFunction("_inputTarget", _SE(targetCommand)) && directorClass->defineFunction("_dispatchInput", _SE(command))
+        && directorClass->defineFunction("_inputForward", _SE(installForward));
 }
 #else
 bool register_input_dispatch(se::Object*) { return true; }
