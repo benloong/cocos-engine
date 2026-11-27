@@ -656,6 +656,11 @@ bool bootstrapCaches(Object mouse, Object touch) {
     return director->Delete(context, key("_installPointerCaches")).FromMaybe(false) && director->Delete(context, key("_installPointerSources")).FromMaybe(false);
 }
 bool install(se::State& state) {
+    if (state.args().size() == 2 && state.args()[0].isObject() && state.args()[1].isString() && state.args()[1].toString() == "view") {
+        const bool installed = install_native_view_methods(state.args()[0].toObject()->_getJSObject());
+        state.rval().setBoolean(installed);
+        return installed;
+    }
     if (state.args().size() == 2 && state.args()[0].isObject() && state.args()[1].isString() && state.args()[1].toString() == "screen-facade") {
         const bool installed = install_native_screen_facade_methods(state.args()[0].toObject()->_getJSObject());
         state.rval().setBoolean(installed);
@@ -895,7 +900,7 @@ bool register_native_pointer_source(se::Object* directorClass) {
         for (bool& field : legacyFields) field = false;
     });
     se::Value method;
-    return directorClass->defineFunction("_installPointerSources", _SE(install)) && directorClass->getProperty("_installPointerSources", &method) && method.isObject() && method.toObject()->_getJSObject()->DefineOwnProperty(v8::Isolate::GetCurrent()->GetCurrentContext(), key("length"), v8::Integer::New(v8::Isolate::GetCurrent(), 6), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
+    return directorClass->defineFunction("_installPointerSources", _SE(install)) && directorClass->getProperty("_installPointerSources", &method) && method.isObject() && method.toObject()->_getJSObject()->DefineOwnProperty(v8::Isolate::GetCurrent()->GetCurrentContext(), key("length"), v8::Integer::New(v8::Isolate::GetCurrent(), 7), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
 #else
 bool register_native_pointer_source(se::Object*) { return true; }

@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-27 View 初始化与窗口适配协调逻辑下沉。** 私有 C++ 接管 14 个初始化、分辨率策略选择/应用、窗口回调、尺寸/缩放读取与 UI 坐标转换入口。薄层仅交换描述符和实际服务引用，Web 保留原实现，未新增公开类型或内部绑定。55 个调用区间及六种组合验证原始值、严格写入、instanceof/策略常量、重复 getter、Root.resize 与回调顺序；真实设计分辨率和窗口适配路径仍分别执行 18/19 个已定位的引擎函数，主要来自策略、visibleRect、Eventify、Director.root 和 Widget 通知，完整窗口与整帧门禁保持未通过。下一步迁移这些实际下游服务及剩余 View 方法。[职责、验收与残留函数体](native-input-runtime.md#第三十二批view-初始化与窗口适配协调)
+
 **2026-11-27 公开 Screen 原型与初始化/Promise 回调方法体下沉。** 私有 C++ 接管公开单例的 14 个 get/set/方法入口，以及渲染缩放和全屏 Promise 回调；JSB 只交接原型描述符与实际服务引用，没有新增 Screen 构造器导出、内部类型或绑定入口。保留实际 PAL/Settings 方法、原始返回值、异常、严格赋值、then/catch 和 .call/document 求值顺序。六种组合、两次 VM、循环 GC、35 项运行时回归、三配置绘制、普通 Release 回退、类型/Jest/HTML5 与 Native 格式检查通过。View、window.resize 及窗口监听、Settings、诊断/时钟和构造所有权仍待迁移；完整屏幕、输入、整帧和默认推广门禁保持未通过，历史诊断启动风险继续保留。[职责、验收与剩余依赖](native-input-runtime.md#第三十一批公开-screen-原型与初始化promise-回调)
 
 **2026-11-27 PAL ScreenAdapter 原型与平台回调方法体下沉。** 像素比、尺寸/分辨率、安全区、方向、缩放、初始化、全屏拒绝及回调登记共 17 个 get/set/方法入口改由私有 C++ 执行，普通源转换的 35 个测量区间不再执行引擎脚本。保留严格赋值、原始值、Size 父构造器、实际 Math/Promise/Error、可观察 .call 和回调顺序；预安装 getter 会使输入快路径按实际 getter 交付。薄层只取原型描述符身份快照，沿用现有临时初始化入口，不导出内部屏幕类型或新绑定。公开 Screen、View、window.resize 后续链路与日志/时钟仍待迁移，构造及所有权也未完成；完整窗口、输入、整帧和默认推广门禁保持未通过。[职责、验收与后续依赖](native-input-runtime.md#第三十批pal-screenadapter-原型与平台回调)

@@ -1,7 +1,7 @@
 function installSourceDispatchObserver() {
     globalThis.__sourceDispatchMetadata = [];
     const setup = jsb.Director?._installPointerSources;
-    if (setup?.length !== 4 && setup?.length !== 5 && setup?.length !== 6) return;
+    if (setup?.length !== 4 && setup?.length !== 5 && setup?.length !== 6 && setup?.length !== 7) return;
     const wrapped = function (...args) {
         if (args.length === 2 && typeof args[1] === 'boolean') __sourceDispatchMetadata[Number(args[1])] = args[0];
         return Reflect.apply(setup, this, args);

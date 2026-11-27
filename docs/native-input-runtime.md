@@ -1074,3 +1074,43 @@ node native/tests/2d-poc/run-screen-facade.cjs <disabled-player.exe> <new-export
 node native/tests/2d-poc/run-screen-facade.cjs <new-diagnostic-player.exe> <old-exported-data> <facade-old.json> OLD
 node native/tests/2d-poc/verify-screen-facade.cjs <result-directory> docs/acceptance/native-2d-20261127/native-screen-facade.json
 ```
+
+## 第三十二批：View 初始化与窗口适配协调
+
+### 范围与薄层
+
+C++ 接管 View 的 init、resizeWithBrowserSize、setResizeCallback、_updateResolutionPolicy、setResolutionPolicy、setDesignResolutionSize、getDesignResolutionSize、setRealPixelResolution、getViewportRect、getScaleX、getScaleY、getDevicePixelRatio、_convertToUISpace、_updateAdaptResult，共 14 个方法体。实现复用绑定私有 Screen 内核的原始值、严格写入、实际方法调用及尺寸构造，不新增用户类型、内部 View/策略构造器、工厂或绑定入口，不引入智能指针。
+
+新增一条 NATIVE 的 view.ts → view.jsb.ts 覆盖。view.legacy.ts 原样保留 View、策略及单例构造，以支持关闭、旧播放器和未迁移方法；原 Web view.ts 与 visible-rect.ts 均未修改。view.jsb.ts 只交接原型描述符及 Screen/PAL、Settings、legacyCC、visibleRect、原 localWinSize、ResolutionPolicy、View 单例和诊断引用。没有在薄层添加适配算法。沿用 _installPointerSources，长度改为 7，增加 view 标签；屏幕、源及最终交接识别新协议，旧协议保持。完成最终交接后仍删除临时入口。预安装覆写和 getter 保留，描述符检查不触发用户 getter 或 Object.prototype.value。
+
+### 状态、服务及求值顺序
+
+初始化按原顺序写入设计尺寸、viewport 和 visible rect，再同步同一个 localWinSize 并调用实际 visibleRect.init。非编辑器配置调用实际 resizeWithBrowserSize、Settings.querySettings、全局 Number 和 setDesignResolutionSize；policy 的零/假值仍选择 FIXED_HEIGHT。两个 Screen 事件各自重新选择 on 与 _updateAdaptResult，不替换既有目标或事件顺序。
+
+策略选择保持实际 ResolutionPolicy instanceof，包括用户 Symbol.hasInstance；五个静态常量依次读取和独立比较，常量被覆写为相同值时仍执行所有匹配赋值。setResolutionPolicy 先更新接收者，再使用原词法 View 单例获取和应用尺寸，借用接收者不会改变这一单例关系。设计分辨率保持宽度先判定、无效宽度跳过高度转换、实际 preApply/apply/postApply、重复 scale/viewport getter、可见区域除法与最终通知。服务返回的原始值及异常保持，不将可观察读取合并为快照。
+
+窗口回调先调用实际 Root.resize，再读设计尺寸与检查输入，保留 undefined/数值零 windowId → 1，其余原值直接传递。有效尺寸先更新设计分辨率，再派发 canvas-resize，最后读取两次实际 _resizeCallback 并以 View 为接收者调用。UI 坐标转换保留原始 ToNumeric、任意精度 BigInt、混合数值错误及严格写入；Size 复用既有公开尺寸构造语义。本批尚未把实际策略、visibleRect 或事件服务替换为占位实现。
+
+### 验收、真实残留与下一步
+
+普通配置新增 55 个具名调用区间，getScaleX getter 覆写配置跳过该用户函数的不可构造断言，共 54 个区间。新配置、上一播放器、完整关闭、仅组件开启、旧包及 getter 六种组合对照共同结果；新配置/getter/旧包各运行两个 VM。覆盖原始字段/像素比、回调类型与冻结写入、五种策略、实际 instanceof、重复常量、词法单例、Size、BigInt 转换、策略/属性的完整 Proxy 轨迹、零值短路、实际 Settings/Number、窗口 ID 与 Root/回调顺序、原始异常和不可构造性。
+
+隔离协调方法的普通区间除无效尺寸的 error/errorID/格式化诊断外，没有引擎脚本执行；getter 配置有意执行用户保存的旧 TS getScaleX。真实单例的设计分辨率与窗口适配区间仍分别执行 18/19 个引擎函数：分辨率/容器/内容策略及 _setupCanvas/_buildResult、Rect/ValueType、visibleRect.init、Eventify 的有效性检查与 emit、Director.root getter，以及 Widget 的 dispatch/metrics/窗口通知适配。与上一播放器对照，这些函数的实际完整函数体和执行次数保持，两个 View 协调方法及策略选择方法已从相应路径消失。验收逐个保存剩余函数体，不以匿名函数白名单忽略未知执行。[验收、残留函数及播放器指纹](acceptance/native-2d-20261127/native-view-adapt.json)
+
+夹具只在复制出的 bundle 中插入两个实际服务引用；这些插入会改变其后 coverage 的字符偏移。运行器另外记录观测 bundle 的哈希，验收按包含两处插入的真实文本提取函数体，不使用未插入原包的偏移。原发布包指纹单独保留。
+
+继续执行 35 项运行时回归、三种源方法覆写、普通源转换、PAL Screen 与公开 Screen 的普通/getter 配置；支持的源转换区间继续没有引擎脚本执行。真实 Windows 鼠标、监听/输入/节点触摸、系统/Scheduler、定时器、Widget、帧末维护，以及空场景 60 帧和后续 10 帧的 frame/gap 回归通过。五个 Windows Release 播放器重新构建，三配置绘制一致，同一资源包普通 Release ON → OFF → ON 回退通过。类型检查、15 套/115 项 Jest（包含 Screen 和 View）及 HTML5 构建重新执行；未改动的无 VM 核心继承上一批日志/指纹并标记未重跑。三个 C++ 文件通过 native/.clang-format 和 clang-format 12.0.1 严格检查，遵循既有 Native 样式。
+
+历史无日志 0xC0000008 诊断启动风险继续保留，原因尚未确定；本批不能签收启动稳定性，不声称 CPU、分配或 GC 改善。物理 Windows 触摸和其他平台未签收。
+
+本批只签收 View 协调方法体。下一步先接管真实分辨率策略、Rect/visibleRect、Eventify 和 Widget 通知及 Director.root 访问，再完成其余 View API 与 window.resize/DOM 窗口服务；Settings、诊断/时钟、构造和 Native Input 所有权继续迁移。公开 View/内部源/缓存的构造和所有权尚未全部 Native 化。完整 View、完整屏幕、完整输入、完整内部隐藏、W3、整帧和默认推广门禁仍未通过；EventDispatcher 保留，Director 默认仍关闭。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-view-adapt.cjs <new-diagnostic-player.exe> <new-exported-data> <view-on.json> ON
+node native/tests/2d-poc/run-view-adapt.cjs <new-diagnostic-player.exe> <new-exported-data> <view-getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-view-adapt.cjs <previous-diagnostic-player.exe> <new-exported-data> <view-before.json> BEFORE
+node native/tests/2d-poc/run-view-adapt.cjs <disabled-player.exe> <new-exported-data> <view-off.json> OFF
+node native/tests/2d-poc/run-view-adapt.cjs <new-diagnostic-player.exe> <old-exported-data> <view-old.json> OLD
+node native/tests/2d-poc/verify-view-adapt.cjs <result-directory> docs/acceptance/native-2d-20261127/native-view-adapt.json
+```
