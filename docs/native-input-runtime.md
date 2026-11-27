@@ -1820,3 +1820,39 @@ node native/tests/2d-poc/run-sprite-init.cjs <diagnostic-player.exe> <exported-d
 node native/tests/2d-poc/run-sprite-init-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-sprite-init.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-sprite-init.json
 ```
+
+## 第五十批：UIRenderer 基类与材质槽维护
+
+### Native 状态与元数据边界
+
+C++ 接管 UIRenderer 基类首次包装，复用既有实体/颜色服务并按原顺序初始化字段、调用实际材质绑定函数。单独使用 baseRenderer 可选元数据，避免旧播放器把基类当成已支持的 Label/Graphics/Mask 通用初始化；旧播放器忽略新字段并调用原 JSB 初始化，旧包在新播放器也保留原实现。
+
+材质实际槽和实例仍由 C++ UIRenderer 持有；本批把 bindNativeMaterialSlots、syncNativeMaterialSlots、releaseNativeMaterialSlots 的兼容数组维护也移入 C++。原生模块通过既有长度 5 入口取得原 WeakMap 与函数引用，JSB 仅选择返回的内部函数。native-ui-materials.ts 虽未使用 jsb 后缀，但仅由四个 JSB 文件引用，不进入 Web 构建；其原函数体保留为旧播放器 fallback。
+
+真实材质实例同步需要读取 parent，因此也按原描述符把 MaterialInstance 的 parent/owner 访问器接入 C++。实际父对象仍从原 nativeParent getter 获取，并保留该函数实际 .call 的选择；owner 仍读取现有 _owner 字段。没有新增类型或绑定入口，没有 C++ serialize/deserialize，没有新增智能指针或组件身份判断。共享 TS/导出清单/C++ 核心均未改。
+
+### 材质同步与引用
+
+绑定先通过实际 slice 取得原数组快照，选择 setMaterial 后读取实际自定义材质；保留自定义首槽跳过、共享槽和实例槽的原调用顺序。同步按原顺序读数量、每次条件调用实际 Math.max、维护当前实例和回调索引、设置数组长度，再同步共享材质和实例 owner。原生数量接口按 Number 契约使用。
+
+同一实例在多个槽中时，保留原 callback slot；该槽被替换且不再有效时，先清除原 owner，再在剩余别名槽重新登记。外部 owner 不会被清除或接管。原生 null 槽与 JS 稀疏数组沿用 nullish 比较，保留原有空洞，不无条件写入 null。
+
+释放先清空原弱绑定和属于当前组件的实例 owner，再调用实际 resizeMaterials，最后按原赋值引用选择顺序清空两个数组。中途失败保留已发生的写入；实例遍历失败调用实际迭代器 return，并传递原始错误。全局只增加原弱表及类函数句柄，不加入具体组件、材质或实例的强引用表，VM 清理前释放。
+
+### 验收与尚未签收范围
+
+开启/getter 各两次 VM，每次 132 个区间全部只执行 main.js 的夹具或用户函数，无引擎或空 URL 生成脚本。范围包含 UIRenderer 首次包装、空/非空槽、实例别名迁移、外部 owner、稀疏数组、绑定顺序、Math.max、释放部分失败、迭代器关闭、空后端及长度引用选择；还通过真实原生材质/实例验证同步、parent/owner 和释放。材质/绑定/组件弱引用回收，以及未加载组件重启和退出也纳入检查。[行为、覆盖与指纹](acceptance/native-2d-20261128/native-material-slots.json)
+
+前一播放器比较 132 个区间，旧包缺少材质元数据时比较 116 个；关闭/仅组件配置比较 45/98 个区间。前批 Sprite、renderer、值和构造的 116/89/77/30 个区间全部无引擎脚本，首轮包装的已测残留清单归零。该结果只签收默认首次包装及指定维护函数，不能扩大为全部组件、资产构造或生命周期已原生化。
+
+完整运行时回归，前批普通/getter 配置，三组 Camera/Canvas 及普通 Release 同资源 ON → OFF → ON 纳入门禁。五个 Release 播放器按最终代码构建；类型检查、15 套/115 项 Jest、HTML5 相同产物指纹、native/.clang-format / clang-format 12.0.1 检查纳入验收。正式记录校验播放器/包/夹具/探针/runner 的指纹，避免混用旧构建。无 VM 核心未改，继承旧日志并注明未重跑。
+
+材质数组 Proxy/公开材质 API 包装仍可执行 TS，材质/实例构造和资产加载不属于本批同步采样范围。Widget、专有清理、排序开启、剩余数学/组件接口、ScriptComponent 适配以及内部接口隐藏继续迁移。完整组件初始化/清理、输入所有权、W3、整帧和默认推广仍未通过，EventDispatcher 保留。不签收通用零 API 进入或 CPU/分配/GC 收益；历史 0xC0000008 启动失败仍待归因，其他平台/后端和物理触摸未验证。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-material-slots.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-material-slots.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-material-slots-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-material-slots.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-material-slots.json
+```

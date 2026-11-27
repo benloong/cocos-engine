@@ -99,6 +99,11 @@ enum Method { FIELD,
               SPRITE_CENTER_RELEASE,
               SPRITE_CENTER_GET,
               SPRITE_CENTER_SET,
+              MATERIAL_BIND,
+              MATERIAL_SYNC,
+              MATERIAL_RELEASE,
+              MATERIAL_PARENT_GET,
+              MATERIAL_OWNER_GET,
               UI_VIEW_GET,
               UI_VIEW_SET,
               UI_SCALAR_GET,
@@ -135,6 +140,7 @@ se::Value colorBindings, colorWrites;
 se::Value maskFieldGet, maskFieldSet;
 se::Value renderEntityClass;
 se::Value spriteFrameGet, spriteFrameSet;
+se::Value materialViews;
 bool fieldCleanupJIT = true;
 bool nativeUILayoutSignals = false;
 bool nativeComponentCleanup = false;
@@ -698,6 +704,111 @@ bool initializeRichText(Value receiver) {
     }
     return colorValue(channels, color) && set(receiver, "_fontColor", color) && set(receiver, "_listening", v8::False(isolate()));
 }
+bool materialIndexBefore(double index, Value limit, bool& result) {
+    double number;
+    if (!limit->NumberValue(context()).To(&number)) return false;
+    result = index < number;
+    return true;
+}
+bool syncMaterials(Value owner) {
+    Value native, count, instanceCount, instances, shared, current, previous, value, other, method, ignored;
+    if (!get(owner, "_native", native) || !dynamic(native, "getSharedMaterialCount", {}, count) || !get(owner, "_native", native) || !dynamic(native, "getMaterialInstanceCount", {}, instanceCount)) return false;
+    for (double i = 0;; ++i) {
+        Value math, length, maximum;
+        bool before;
+        if (!get(context()->Global(), "Math", math) || !get(math, "max", method) || !get(owner, "_materialInstances", instances) || !get(instances, "length", length) || !call(method, math, {instanceCount, length}, maximum) || !materialIndexBefore(i, maximum, before)) return false;
+        if (!before) break;
+        const auto index = v8::Number::New(isolate(), i);
+        if (!materialIndexBefore(i, instanceCount, before)) return false;
+        if (before) {
+            if (!get(owner, "_native", native) || !dynamic(native, "getMaterialInstanceSlot", {index}, current)) return false;
+        } else
+            current = v8::Null(isolate());
+        if (!get(owner, "_materialInstances", instances) || !get(instances, index, previous)) return false;
+        if (truth(previous) && !previous->StrictEquals(current)) {
+            if (!get(previous, "_owner", value)) return false;
+            if (value->StrictEquals(owner)) {
+                if (!get(previous, "_subModelIdx", value)) return false;
+                if (value->StrictEquals(index) && !set(previous, "_owner", v8::Null(isolate()))) return false;
+            }
+        }
+        value = previous->IsNullOrUndefined() ? Value(v8::Null(isolate())) : previous;
+        if (!value->StrictEquals(current) && (!get(owner, "_materialInstances", instances) || !set(instances, index, current))) return false;
+    }
+    if (!get(owner, "_materialInstances", instances) || !set(instances, "length", instanceCount) || !get(owner, "_materials", shared) || !set(shared, "length", count)) return false;
+    for (double i = 0;; ++i) {
+        bool before;
+        if (!materialIndexBefore(i, count, before)) return false;
+        if (!before) break;
+        const auto index = v8::Number::New(isolate(), i);
+        if (!get(owner, "_native", native) || !dynamic(native, "getSharedMaterial", {index}, current) || !get(owner, "_materials", shared) || !get(shared, index, previous)) return false;
+        value = previous->IsNullOrUndefined() ? Value(v8::Null(isolate())) : previous;
+        if (!value->StrictEquals(current) && (!get(owner, "_materials", shared) || !set(shared, index, current))) return false;
+    }
+    for (double i = 0;; ++i) {
+        bool before;
+        if (!materialIndexBefore(i, instanceCount, before)) return false;
+        if (!before) break;
+        const auto index = v8::Number::New(isolate(), i);
+        if (!get(owner, "_materialInstances", instances) || !get(instances, index, current)) return false;
+        if (current->IsNullOrUndefined()) continue;
+        if (!get(current, "parent", value)) return false;
+        if (!truth(value)) continue;
+        if (!get(current, "_owner", value)) return false;
+        if (truth(value)) continue;
+        Value object;
+        if (!objectMethod("assign", object, method)) return false;
+        const auto fields = v8::Object::New(isolate());
+        fields->CreateDataProperty(context(), key("_owner"), owner).Check();
+        fields->CreateDataProperty(context(), key("_subModelIdx"), index).Check();
+        if (!call(method, object, {current, fields}, ignored)) return false;
+    }
+    return true;
+}
+bool bindMaterials(Value owner) {
+    Value value, shared, instances, native, material, ignored;
+    if (!get(owner, "_materials", value) || !dynamic(value, "slice", {}, shared) || !get(owner, "_materialInstances", value) || !dynamic(value, "slice", {}, instances) || !get(owner, "_native", native) || !get(native, "setMaterial", value) || !get(owner, "_customMaterial", material) || !call(value, native, {material}, ignored)) return false;
+    for (double i = 0;; ++i) {
+        bool before;
+        if (!get(shared, "length", value) || !materialIndexBefore(i, value, before)) return false;
+        if (!before) break;
+        if (i == 0) {
+            if (!get(owner, "_customMaterial", value)) return false;
+            if (truth(value)) continue;
+        }
+        const auto index = v8::Number::New(isolate(), i);
+        if (!get(owner, "_native", native) || !get(native, "setSharedMaterial", value) || !get(shared, index, material) || !call(value, native, {material, index}, ignored)) return false;
+    }
+    for (double i = 0;; ++i) {
+        bool before;
+        if (!get(instances, "length", value) || !materialIndexBefore(i, value, before)) return false;
+        if (!before) break;
+        const auto index = v8::Number::New(isolate(), i);
+        if (!get(instances, index, material)) return false;
+        if (!truth(material)) continue;
+        if (!get(owner, "_native", native) || !get(native, "writeMaterialSlot", value) || !get(instances, index, material) || !call(value, native, {v8::False(isolate()), index, material}, ignored)) return false;
+    }
+    return syncMaterials(owner);
+}
+bool releaseMaterials(Value owner) {
+    Value shared, instances, binding, value, native, ignored;
+    if (!get(owner, "_materials", shared) || !get(owner, "_materialInstances", instances)) return false;
+    const auto arrays = v8::Array::New(isolate(), 2);
+    arrays->CreateDataProperty(context(), 0, shared).Check();
+    arrays->CreateDataProperty(context(), 1, instances).Check();
+    if (!each(arrays, [&](Value slots) {
+            if (!dynamic(js(materialViews), "get", {slots}, binding)) return false;
+            return !truth(binding) || set(binding, "owner", v8::Null(isolate()));
+        }) ||
+        !get(owner, "_materialInstances", instances) || !each(instances, [&](Value instance) {
+            if (!truth(instance)) return true;
+            if (!get(instance, "_owner", value)) return false;
+            return !value->StrictEquals(owner) || set(instance, "_owner", v8::Null(isolate()));
+        }) ||
+        !get(owner, "_native", native)) return false;
+    if (!native->IsNullOrUndefined() && !dynamic(native, "resizeMaterials", {v8::Integer::New(isolate(), 0)}, ignored)) return false;
+    return get(owner, "_materials", shared) && get(owner, "_materialInstances", instances) && set(instances, "length", v8::Integer::New(isolate(), 0)) && set(shared, "length", v8::Integer::New(isolate(), 0));
+}
 bool cloneColor(const char* name, Value& result) {
     Value color;
     return get(js(componentColor), name, color) && dynamic(color, "clone", {}, result);
@@ -743,6 +854,14 @@ bool rendererEntity(Value info, Value metadata, Value& result) {
 bool initializeRenderer(Value receiver, Value info, Value type, Value metadata) {
     Value entity, color, value, method, ignored;
     if (!rendererEntity(info, metadata, entity) || !set(receiver, "_renderEntity", entity) || !set(receiver, "_materials", v8::Array::New(isolate())) || !set(receiver, "_materialInstances", v8::Array::New(isolate()))) return false;
+    if (type->StrictEquals(key("UIRenderer"))) {
+        for (const char* name : {"_postAssembler", "_assembler", "_renderData", "_customMaterial"})
+            if (!set(receiver, name, v8::Null(isolate()))) return false;
+        if (!cloneColor("WHITE", color) || !set(receiver, "_color", color)) return false;
+        for (const char* name : {"_instanceMaterialType", "_dirtyVersion", "_internalId"})
+            if (!set(receiver, name, v8::Integer::New(isolate(), -1))) return false;
+        return set(receiver, "_renderFlag", v8::True(isolate())) && get(metadata, "bind", method) && call(method, undefined(), {receiver}, ignored);
+    }
     for (const char* name : {"_lastParent", "_postAssembler", "_assembler", "_renderData", "_customMaterial"})
         if (!set(receiver, name, v8::Null(isolate()))) return false;
     if (!cloneColor("WHITE", color) || !set(receiver, "_color", color) || !get(metadata, "src", value) || !set(receiver, "_srcBlendFactorCache", value) || !set(receiver, "_srcBlendFactor", value) || !get(metadata, "dst", value) || !set(receiver, "_dstBlendFactorCache", value) || !set(receiver, "_dstBlendFactor", value) || !get(metadata, "disabled", value) || !set(receiver, "_stencilStage", value) || !get(metadata, "fill", value) || !set(receiver, "_fillColorType", value) || !set(receiver, "_renderFlag", v8::True(isolate()))) return false;
@@ -1283,6 +1402,14 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
+    if (kind == MATERIAL_BIND) return bindMaterials(arg(0));
+    if (kind == MATERIAL_SYNC) return syncMaterials(arg(0));
+    if (kind == MATERIAL_RELEASE) return releaseMaterials(arg(0));
+    if (kind == MATERIAL_OWNER_GET) return get(receiver, "_owner", result);
+    if (kind == MATERIAL_PARENT_GET) {
+        Value invoker;
+        return capture(1, method) && get(method, "call", invoker) && invokeCall(method, invoker, receiver, {}, result);
+    }
     if (kind == SPRITE_CTOR) return capture(1, value) && initializeSprite(receiver, value);
     if (kind == SPRITE_FRAME_GET || kind == SPRITE_FRAME_SET) {
         if (!get(receiver, "_native", value)) return false;
@@ -1511,6 +1638,8 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         }
         if (type->StrictEquals(key("UITransform"))) return initializeUITransform(receiver);
         Value renderer;
+        if (!get(setup, "baseRenderer", renderer)) return false;
+        if (renderer->IsObject()) return initializeRenderer(receiver, value, type, renderer);
         if (!get(setup, "renderer", renderer)) return false;
         if (renderer->IsObject()) return initializeRenderer(receiver, value, type, renderer);
         if (type->StrictEquals(key("Camera")) && componentColor.isObject() && componentRect.isObject()) return initializeCamera(receiver);
@@ -1748,7 +1877,7 @@ void initialize() {
         nativeMethods.clear();
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews}) value->setUndefined();
         fieldCleanupJIT = true;
         nativeUILayoutSignals = false;
         nativeComponentCleanup = false;
@@ -1845,6 +1974,24 @@ bool configure_native_node_runtime_accessors(Object metadata) {
 bool configure_native_node_views(Object metadata, Value& response) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
+    if (!get(metadata, "materialInstance", setup)) return false;
+    if (setup->IsObject()) {
+        Value parent;
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "parent", parent)) return false;
+        if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "parent", MATERIAL_PARENT_GET, 0, true, NO_SETTER, {parent}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "owner", MATERIAL_OWNER_GET, 0, true, NO_SETTER, {}, false, true)) return false;
+    }
+    if (!get(metadata, "materialSlots", setup)) return false;
+    if (setup->IsObject()) {
+        if (!get(setup, "views", value) || !value->IsObject()) return false;
+        root(value, materialViews);
+        const auto packet = v8::Object::New(isolate());
+        for (const auto& entry : {std::pair<const char*, Method>{"bind", MATERIAL_BIND}, {"sync", MATERIAL_SYNC}, {"release", MATERIAL_RELEASE}}) {
+            const char* name = entry.second == MATERIAL_BIND ? "bindNativeMaterialSlots" : entry.second == MATERIAL_SYNC ? "syncNativeMaterialSlots"
+                                                                                                                         : "releaseNativeMaterialSlots";
+            if (!make(entry.second, name, 1, {}, value, true) || !packet->CreateDataProperty(context(), key(entry.first), value).FromMaybe(false)) return false;
+        }
+        response = packet;
+    }
     if (!get(metadata, "sprite", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
@@ -1929,6 +2076,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!get(setup, "valueTypes", values) || !configureComponentValues(values)) return false;
         Value renderer;
         if (!get(setup, "renderer", renderer)) return false;
+        if (!renderer->IsObject() && !get(setup, "baseRenderer", renderer)) return false;
         if (renderer->IsObject()) {
             if (!renderEntityClass.isObject()) {
                 if (!get(renderer, "entity", type) || !type->IsFunction() || !get(type, "prototype", prototype) || !prototype->IsObject() || !get(renderer, "descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "initSharedBuffer", ENTITY_SHARED_BUFFER, 0, false, NO_SETTER, {}, true, true)) return false;

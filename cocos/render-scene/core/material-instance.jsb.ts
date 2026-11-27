@@ -77,3 +77,9 @@ materialInstanceProto._onRebuildPSO = function () {
         this._owner._onRebuildPSO(this._subModelIdx, this);
     }
 };
+
+if (jsb.Node._installNativeShell?.length === 5) {
+    jsb.Node._installNativeShell(undefined, { materialInstance: {
+        prototype: materialInstanceProto, descriptors: Object.getOwnPropertyDescriptors(materialInstanceProto), parent: nativeParent,
+    } });
+}

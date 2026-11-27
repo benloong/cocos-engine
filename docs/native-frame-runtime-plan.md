@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-28 UIRenderer 基类与材质槽维护下沉。** C++ 接管基类首次初始化，以及材质槽绑定/同步/释放和 MaterialInstance.parent/owner 访问器。JSB 仅交接弱表、原函数和描述符；基类使用独立 baseRenderer 可选字段，避免旧播放器误用既有子类协议。开启/getter 各两次 VM，每次 132 个区间全部无引擎脚本；前批 116/89/77/30 个首次包装与值/构造区间也全部无引擎脚本。材质数组代理、完整公开 API、资产构造/加载、Widget 和专有清理等仍待迁移，不能据此签收完整组件初始化或整帧。native-ui-materials.ts 仅由 JSB 引用，Web 产物指纹保持一致，C++ 按原有样式检查。[别名、失败与验收](native-input-runtime.md#第五十批uirenderer-基类与材质槽维护)
+
 **2026-11-28 Sprite 构造与 fillCenter 视图下沉。** C++ 接管独立 Sprite 构造、WeakSet 去重/失败状态、借用后端赋值、帧引用访问器、fillCenter 的绑定/缓存/释放快照，并复用已有实体、颜色和组件状态服务。JSB 仅扩展既有元数据包，无新增导出，Web 未改。开启/getter 各两次 VM，每次 116 个区间中 115 个无引擎脚本，首次包装只剩 UIRenderer 基类材质初始化。旧播放器/旧包保留原路径，存活未加载组件的重启/退出和缓存访问器回收纳入验收。后续继续材质视图、Widget、专有清理、排序开启及内部隐藏，整帧与默认推广仍未通过。C++ 遵循原有格式。[去重、缓存与验收](native-input-runtime.md#第四十九批sprite-构造与-fillcenter-视图)
 
 **2026-11-28 Label/Graphics/Mask 初始化与实体兼容视图下沉。** C++ 接管三个组件的通用/专有初始化、既有 RenderEntity 兼容视图与共享缓冲区初始化，并接管 UIRenderer 颜色访问器。没有给脚本新增内部类型；RenderEntity 只按既有原型建立兼容对象，运行实体仍属于 C++ 组件，JSB 仅交接元数据，Web 未改。开启/getter 各两次 VM，每次 89 个区间中 87 个无引擎脚本，残留缩至 UIRenderer 基类材质初始化和 Sprite 独立构造。当前签收构建关闭 USE_SORTING_2D，开启排序的实际 getDefaultPriority 路径未签收；实际 Reflect.construct 覆盖继续执行。下一批继续这两个初始化残留、Widget、材质视图和专有清理，整帧/内部隐藏/默认推广保持未通过。C++ 改动遵循原有格式。[实体、布局与验收](native-input-runtime.md#第四十八批渲染组件初始化与实体兼容视图)

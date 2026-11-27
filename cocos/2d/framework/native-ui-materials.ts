@@ -28,6 +28,8 @@ import type { Material } from '../../asset/assets/material';
 import type { MaterialInstance } from '../../render-scene/core/material-instance';
 import type { UIRenderer } from './ui-renderer';
 
+declare const jsb: any;
+
 // Component identity and serialized references stay in JS. All live material
 // slots and instances belong to native; arrays here are API compatibility views.
 type Owner = UIRenderer & {
@@ -234,4 +236,15 @@ export function patchNativeMaterialAPIs (Component: typeof UIRenderer, fallback?
             },
         },
     });
+}
+
+if (jsb.Node._installNativeShell?.length === 5) {
+    const native = jsb.Node._installNativeShell(undefined, { materialSlots: {
+        views: materialViews, functions: { bind: bindNativeMaterialSlots, sync: syncNativeMaterialSlots, release: releaseNativeMaterialSlots },
+    } });
+    if (native) {
+        bindNativeMaterialSlots = native.bind;
+        syncNativeMaterialSlots = native.sync;
+        releaseNativeMaterialSlots = native.release;
+    }
 }
