@@ -2,9 +2,14 @@
 #pragma once
 #include <cstddef>
 #include "bindings/jswrapper/Value.h"
-namespace se { class Object; class Value; }
+namespace se {
+class Object;
+class Value;
+} // namespace se
 bool register_native_pointer_cache(se::Object* directorClass);
-enum class PointerCacheMode { NONE, NATIVE, SCRIPT };
+enum class PointerCacheMode { NONE,
+                              NATIVE,
+                              SCRIPT };
 PointerCacheMode native_pointer_cache_mode(se::Object* cache, bool touch, double& length);
 bool native_pointer_cache_entry(se::Object* cache, bool touch, size_t index, se::Value& result);
 bool native_pointer_cache_clear(se::Object* cache, bool touch, bool& handled);
