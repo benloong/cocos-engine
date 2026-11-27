@@ -1,38 +1,40 @@
 // Measurement bindings compiled only into the Windows benchmark application.
 #pragma once
-#include "bindings/jswrapper/SeApi.h"
-#include "v8.h"
-#include "bindings/auto/jsb_scene_auto.h"
-#include "bindings/manual/jsb_conversions.h"
-#include "core/scene-graph/Node.h"
-#include "core/scene-graph/NodeEventProcessor.h"
-#include "core/Director.h"
-#include "core/Root.h"
-#include "2d/renderer/Batcher2d.h"
-#include "core/Scheduler.h"
 #include "2d/framework/UITransform.h"
-#include "bindings/manual/jsb_frame_maintenance.h"
-#include "bindings/manual/jsb_input_frame.h"
+#include "2d/renderer/Batcher2d.h"
+#include "2d/renderer/RenderEntity.h"
+#include "application/ApplicationManager.h"
+#include "bindings/auto/jsb_scene_auto.h"
 #include "bindings/event/EventDispatcher.h"
-#include "bindings/manual/jsb_pointer_cache.h"
+#include "bindings/jswrapper/SeApi.h"
+#include "bindings/manual/jsb_conversions.h"
+#include "bindings/manual/jsb_frame_maintenance.h"
 #include "bindings/manual/jsb_input_dispatch.h"
+#include "bindings/manual/jsb_input_frame.h"
+#include "bindings/manual/jsb_node_events.h"
 #include "bindings/manual/jsb_node_shell.h"
+#include "bindings/manual/jsb_pointer_cache.h"
 #include "bindings/manual/jsb_touch.h"
 #include "bindings/manual/jsb_touch_manager.h"
-#include "bindings/manual/jsb_node_events.h"
+#include "core/Director.h"
+#include "core/Root.h"
+#include "core/Scheduler.h"
+#include "core/input/NodePointerProcessor.h"
+#include "core/input/TouchClaims.h"
+#include "core/scene-graph/Node.h"
+#include "core/scene-graph/NodeEventProcessor.h"
+#include "platform/BasePlatform.h"
 #include "platform/interfaces/modules/Device.h"
 #include "platform/interfaces/modules/ISystemWindow.h"
 #include "platform/interfaces/modules/ISystemWindowManager.h"
-#include "platform/BasePlatform.h"
-#include "application/ApplicationManager.h"
-#include "core/input/NodePointerProcessor.h"
-#include "core/input/TouchClaims.h"
 #include "scene/Camera.h"
-#include "2d/renderer/RenderEntity.h"
+#include "v8.h"
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
-#include "bindings/jswrapper/v8/FrameTrace.h"
+    #include "bindings/jswrapper/v8/FrameTrace.h"
 #endif
 #include <windows.h>
+
+// psapi.h depends on Windows declarations; preserve this include block.
 #include <psapi.h>
 #include <cstdint>
 #include <string>
@@ -43,39 +45,39 @@ static size_t beforeGC;
 static unsigned gcDepth, gcCount, entries;
 static bool countEntries;
 
-static size_t usedHeap(v8::Isolate *isolate) {
+static size_t usedHeap(v8::Isolate* isolate) {
     v8::HeapStatistics stats;
     isolate->GetHeapStatistics(&stats);
     return stats.used_heap_size();
 }
-static void onBeforeGC(v8::Isolate *isolate, v8::GCType, v8::GCCallbackFlags, void *) {
+static void onBeforeGC(v8::Isolate* isolate, v8::GCType, v8::GCCallbackFlags, void*) {
     if (gcDepth++ == 0) beforeGC = usedHeap(isolate);
 }
-static void onAfterGC(v8::Isolate *isolate, v8::GCType, v8::GCCallbackFlags, void *) {
+static void onAfterGC(v8::Isolate* isolate, v8::GCType, v8::GCCallbackFlags, void*) {
     if (--gcDepth == 0) {
         ++gcCount;
         reclaimedBytes += static_cast<int64_t>(beforeGC) - static_cast<int64_t>(usedHeap(isolate));
     }
 }
-static void onEnter(v8::Isolate *) { ++entries; }
+static void onEnter(v8::Isolate*) { ++entries; }
 static uint64_t ticks(FILETIME time) {
     return (static_cast<uint64_t>(time.dwHighDateTime) << 32U) | time.dwLowDateTime;
 }
 // Return cumulative process CPU in 100 ns ticks, private committed bytes and V8 heap counters.
-static bool sample(se::State &s, v8::Isolate *isolate) {
+static bool sample(se::State& s, v8::Isolate* isolate) {
     PROCESS_MEMORY_COUNTERS_EX memory{};
     FILETIME created, exited, kernel, user;
     ULONG64 threadCycles;
     if (!GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user) ||
         !QueryThreadCycleTime(GetCurrentThread(), &threadCycles) ||
-        !GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS *>(&memory), sizeof(memory))) return false;
+        !GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&memory), sizeof(memory))) return false;
     s.rval().setString(std::to_string(ticks(kernel) + ticks(user)) + "," + std::to_string(memory.PrivateUsage) +
                        "," + std::to_string(usedHeap(isolate)) + "," + std::to_string(reclaimedBytes) + "," +
                        std::to_string(gcCount) + "," + std::to_string(entries) + "," + std::to_string(threadCycles));
     return true;
 }
-static bool beginWindow(se::State &s) {
-    auto *isolate = v8::Isolate::GetCurrent();
+static bool beginWindow(se::State& s) {
+    auto* isolate = v8::Isolate::GetCurrent();
     reclaimedBytes = 0;
     gcDepth = gcCount = entries = 0;
     countEntries = s.args()[0].toBoolean();
@@ -85,8 +87,8 @@ static bool beginWindow(se::State &s) {
     return sample(s, isolate);
 }
 SE_BIND_FUNC(beginWindow)
-static bool endWindow(se::State &s) {
-    auto *isolate = v8::Isolate::GetCurrent();
+static bool endWindow(se::State& s) {
+    auto* isolate = v8::Isolate::GetCurrent();
     isolate->RemoveGCPrologueCallback(onBeforeGC);
     isolate->RemoveGCEpilogueCallback(onAfterGC);
     if (countEntries) isolate->RemoveBeforeCallEnteredCallback(onEnter);
@@ -94,8 +96,8 @@ static bool endWindow(se::State &s) {
 }
 SE_BIND_FUNC(endWindow)
 // Exercise a genuinely native event origin without adding a product binding.
-static bool dispatchNativeNodeEvent(se::State &s) {
-    cc::Node *node = nullptr;
+static bool dispatchNativeNodeEvent(se::State& s) {
+    cc::Node* node = nullptr;
     if (s.args().size() != 3 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isString()) return false;
     cc::NodeEvent event;
     event.type = s.args()[1].toString();
@@ -104,8 +106,8 @@ static bool dispatchNativeNodeEvent(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(dispatchNativeNodeEvent)
-static bool mutateNativeNodeTransform(se::State &s) {
-    cc::Node *node = nullptr;
+static bool mutateNativeNodeTransform(se::State& s) {
+    cc::Node* node = nullptr;
     if (s.args().size() != 1 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node) return false;
     node->setPosition(2.F, 3.F, 4.F);
     node->setRotationFromEuler(0.F, 0.F, 90.F);
@@ -117,11 +119,10 @@ static bool mutateNativeNodeTransform(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(mutateNativeNodeTransform)
-static bool dispatchNativeNodeSignals(se::State &s) {
-    cc::Node *node = nullptr;
-    cc::Node *oldParent = nullptr;
-    if (s.args().size() != 2 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node
-        || !sevalue_to_native(s.args()[1], &oldParent, nullptr) || !oldParent) return false;
+static bool dispatchNativeNodeSignals(se::State& s) {
+    cc::Node* node = nullptr;
+    cc::Node* oldParent = nullptr;
+    if (s.args().size() != 2 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !sevalue_to_native(s.args()[1], &oldParent, nullptr) || !oldParent) return false;
     node->emit<cc::Node::ParentChanged>(oldParent);
     node->emit<cc::Node::ParentChanged>(nullptr);
     node->setMobility(node->getMobility() == cc::MobilityMode::Static ? cc::MobilityMode::Movable : cc::MobilityMode::Static);
@@ -130,17 +131,17 @@ static bool dispatchNativeNodeSignals(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(dispatchNativeNodeSignals)
-static bool runNativeSystems(se::State &s) {
+static bool runNativeSystems(se::State& s) {
     if (s.args().size() != 2 || !s.args()[0].isBoolean() || !s.args()[1].isNumber()) return false;
     const auto phase = s.args()[0].toBoolean() ? cc::core::System::Phase::POST_UPDATE : cc::core::System::Phase::UPDATE;
     s.rval().setBoolean(cc::Director::getInstance()->getSystems().run(phase, s.args()[1].toDouble()));
     return true;
 }
 SE_BIND_FUNC(runNativeSystems)
-static bool isNativeSchedulerSystem(se::State &s) {
+static bool isNativeSchedulerSystem(se::State& s) {
     bool found = false;
-    for (auto *system : cc::Director::getInstance()->getSystems().getSystems()) {
-        if (dynamic_cast<cc::core::Scheduler *>(system)) found = true;
+    for (auto* system : cc::Director::getInstance()->getSystems().getSystems()) {
+        if (dynamic_cast<cc::core::Scheduler*>(system)) found = true;
     }
     s.rval().setBoolean(found);
     return true;
@@ -149,16 +150,17 @@ SE_BIND_FUNC(isNativeSchedulerSystem)
 // Deliberately use a raw V8 property read: API-entry callbacks miss getter/trap
 // execution here. Precise coverage must still observe their function bodies.
 static unsigned propertyEntries;
-static void onPropertyEnter(v8::Isolate *) { ++propertyEntries; }
-static bool probeNativeProperty(se::State &s) {
+static void onPropertyEnter(v8::Isolate*) { ++propertyEntries; }
+static bool probeNativeProperty(se::State& s) {
     if (s.args().size() != 1 || !s.args()[0].isObject()) return false;
-    auto *isolate = v8::Isolate::GetCurrent();
+    auto* isolate = v8::Isolate::GetCurrent();
     const auto context = isolate->GetCurrentContext();
     propertyEntries = 0;
     isolate->AddBeforeCallEnteredCallback(onPropertyEnter);
     v8::Local<v8::Value> value;
     const bool found = s.args()[0].toObject()->_getJSObject()->Get(context,
-        v8::String::NewFromUtf8Literal(isolate, "probe")).ToLocal(&value);
+                                                                   v8::String::NewFromUtf8Literal(isolate, "probe"))
+                           .ToLocal(&value);
     isolate->RemoveBeforeCallEnteredCallback(onPropertyEnter);
     s.rval().setUint32(propertyEntries);
     return found;
@@ -166,13 +168,16 @@ static bool probeNativeProperty(se::State &s) {
 SE_BIND_FUNC(probeNativeProperty)
 static bool probeNativeObjectOps(se::State& state) {
     if (state.args().size() != 2 || !state.args()[0].isObject() || !state.args()[1].isString()) return false;
-    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
+    auto* isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
     const auto object = state.args()[0].toObject()->_getJSObject();
     const auto name = v8::String::NewFromUtf8(isolate, state.args()[1].toString().c_str()).ToLocalChecked();
     std::string counts;
     for (unsigned operation = 0; operation < 6; ++operation) {
-        propertyEntries = 0; isolate->AddBeforeCallEnteredCallback(onPropertyEnter);
-        v8::Local<v8::Value> value; v8::Local<v8::Array> names;
+        propertyEntries = 0;
+        isolate->AddBeforeCallEnteredCallback(onPropertyEnter);
+        v8::Local<v8::Value> value;
+        v8::Local<v8::Array> names;
         switch (operation) {
             case 0: object->GetOwnPropertyNames(context).ToLocal(&names); break;
             case 1: object->GetOwnPropertyDescriptor(context, name).ToLocal(&value); break;
@@ -182,16 +187,18 @@ static bool probeNativeObjectOps(se::State& state) {
             case 5: object->CreateDataProperty(context, name, v8::Null(isolate)).FromMaybe(false); break;
         }
         isolate->RemoveBeforeCallEnteredCallback(onPropertyEnter);
-        if (operation) counts += ','; counts += std::to_string(propertyEntries);
+        if (operation) counts += ',';
+        counts += std::to_string(propertyEntries);
     }
-    state.rval().setString(counts); return true;
+    state.rval().setString(counts);
+    return true;
 }
 SE_BIND_FUNC(probeNativeObjectOps)
-static bool readNativeChildOrder(se::State &s) {
-    cc::Node *parent = nullptr;
+static bool readNativeChildOrder(se::State& s) {
+    cc::Node* parent = nullptr;
     if (s.args().size() != 1 || !sevalue_to_native(s.args()[0], &parent, nullptr) || !parent) return false;
     std::string order;
-    for (const auto &child : parent->getChildren()) {
+    for (const auto& child : parent->getChildren()) {
         if (!order.empty()) order += ',';
         order += child->getName() + "#" + std::to_string(child->getSiblingIndex());
     }
@@ -199,64 +206,64 @@ static bool readNativeChildOrder(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(readNativeChildOrder)
-static bool setNativeUIOrder(se::State &s) {
-    cc::Node *node = nullptr;
+static bool setNativeUIOrder(se::State& s) {
+    cc::Node* node = nullptr;
     if (s.args().size() != 2 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isNumber()) return false;
-    auto *transform = static_cast<cc::UITransform *>(node->getUIComponent(cc::UITransform::TYPE_ID));
+    auto* transform = static_cast<cc::UITransform*>(node->getUIComponent(cc::UITransform::TYPE_ID));
     if (!transform) return false;
     transform->setPriority(s.args()[1].toInt32());
     return true;
 }
 SE_BIND_FUNC(setNativeUIOrder)
-static bool readNativeRenderState(se::State &s) {
-    cc::Node *node = nullptr;
+static bool readNativeRenderState(se::State& s) {
+    cc::Node* node = nullptr;
     if (s.args().size() != 1 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node) return false;
-    auto *entity = dynamic_cast<cc::RenderEntity *>(node->getUserData());
-    s.rval().setString(std::to_string(node->_getFinalOpacity()) + ":" + (entity ?
-        std::to_string(entity->getColorAlpha()) + ":" + std::to_string(entity->getOpacity()) + ":" + std::to_string(entity->isEnabled()) : "none"));
+    auto* entity = dynamic_cast<cc::RenderEntity*>(node->getUserData());
+    s.rval().setString(std::to_string(node->_getFinalOpacity()) + ":" + (entity ? std::to_string(entity->getColorAlpha()) + ":" + std::to_string(entity->getOpacity()) + ":" + std::to_string(entity->isEnabled()) : "none"));
     return true;
 }
 SE_BIND_FUNC(readNativeRenderState)
-static bool mutateNativeUILayout(se::State &s) {
-    cc::Node *node = nullptr;
+static bool mutateNativeUILayout(se::State& s) {
+    cc::Node* node = nullptr;
     if (s.args().size() != 2 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isNumber()) return false;
-    auto *layout = static_cast<cc::UITransform *>(node->getUIComponent(cc::UITransform::TYPE_ID));
+    auto* layout = static_cast<cc::UITransform*>(node->getUIComponent(cc::UITransform::TYPE_ID));
     if (!layout) return false;
     const auto step = s.args()[1].toInt32();
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("layout-before");
-    #endif
+#endif
     layout->setContentSize(30.F + step, 40.F + step);
     layout->setAnchorPoint((step % 5 + 1) / 10.F, (step % 3 + 1) / 10.F);
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("layout-after");
-    #endif
+#endif
     return true;
 }
 SE_BIND_FUNC(mutateNativeUILayout)
-static bool runNativeFrameMaintenance(se::State &s) {
+static bool runNativeFrameMaintenance(se::State& s) {
     if (s.args().size() != 1 || !s.args()[0].isNumber()) return false;
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("maintenance-before");
-    #endif
+#endif
     const bool ok = update_frame_maintenance(s.args()[0].toDouble());
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("maintenance-after");
-    #endif
+#endif
     s.rval().setBoolean(ok);
     return true;
 }
 SE_BIND_FUNC(runNativeFrameMaintenance)
 static bool runNativeInputFrame(se::State& s) {
     const bool observed = s.args().empty() || s.args()[0].toBoolean();
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     if (observed) se::frameTrace::executionCheckpoint("input-before");
-    #endif
+#endif
     const bool ok = dispatch_input_frame();
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     if (observed) se::frameTrace::executionCheckpoint("input-after");
-    #endif
-    s.rval().setBoolean(ok); return true;
+#endif
+    s.rval().setBoolean(ok);
+    return true;
 }
 SE_BIND_FUNC(runNativeInputFrame)
 // Test host only: separate native value production from calling cache.push.
@@ -264,77 +271,115 @@ SE_BIND_FUNC(runNativeInputFrame)
 static bool runNativePointerCache(se::State& s) {
     if (s.args().size() != 3 || !s.args()[0].isObject()) return false;
     const bool touch = s.args()[1].toBoolean(), direct = s.args()[2].toBoolean();
-    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    auto* isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("cache-before");
-    #endif
+#endif
     bool ok = false;
     if (direct) {
         auto& input = cc::Director::getInstance()->getPointerInput();
         if (!native_pointer_cache_has_view(touch)) {
-            if (touch) ok = input.enqueueTouch({cc::input::PointerInput::TouchType::START, {{81, 11, 13, 17, 19, true, true}}, 1});
-            else { cc::input::PointerInput::MousePacket packet; packet.type = cc::input::PointerInput::MouseType::DOWN;
-                packet.x = 11; packet.y = 13; packet.windowId = 1; ok = input.enqueueMouse(packet); }
+            if (touch)
+                ok = input.enqueueTouch({cc::input::PointerInput::TouchType::START, {{81, 11, 13, 17, 19, true, true}}, 1});
+            else {
+                cc::input::PointerInput::MousePacket packet;
+                packet.type = cc::input::PointerInput::MouseType::DOWN;
+                packet.x = 11;
+                packet.y = 13;
+                packet.windowId = 1;
+                ok = input.enqueueMouse(packet);
+            }
         }
     } else {
         const auto string = [isolate](const char* text) { return v8::String::NewFromUtf8(isolate, text).ToLocalChecked(); };
         const auto raw = v8::Object::New(isolate);
         const auto set = [&](const char* name, double value) { return raw->CreateDataProperty(context, string(name), v8::Number::New(isolate, value)).FromMaybe(false); };
-        set(touch ? "identifier" : "x", touch ? 81 : 11); set(touch ? "clientX" : "y", touch ? 11 : 13);
-        if (touch) { set("clientY", 13); set("pageX", 17); set("pageY", 19); } else set("windowId", 1);
-        const auto rows = v8::Array::New(isolate, 1); rows->CreateDataProperty(context, 0, raw).Check();
+        set(touch ? "identifier" : "x", touch ? 81 : 11);
+        set(touch ? "clientX" : "y", touch ? 11 : 13);
+        if (touch) {
+            set("clientY", 13);
+            set("pageX", 17);
+            set("pageY", 19);
+        } else
+            set("windowId", 1);
+        const auto rows = v8::Array::New(isolate, 1);
+        rows->CreateDataProperty(context, 0, raw).Check();
         v8::Local<v8::Value> args[]{string(touch ? "touch-start" : "mouse-down"), touch ? v8::Local<v8::Value>(rows) : v8::Local<v8::Value>(raw), v8::Integer::New(isolate, 1)};
-        const auto owner = s.args()[0].toObject()->_getJSObject(); v8::Local<v8::Value> push, result;
-        ok = owner->Get(context, string("push")).ToLocal(&push) && push->IsFunction()
-            && push.As<v8::Function>()->Call(context, owner, touch ? 3 : 2, args).ToLocal(&result);
+        const auto owner = s.args()[0].toObject()->_getJSObject();
+        v8::Local<v8::Value> push, result;
+        ok = owner->Get(context, string("push")).ToLocal(&push) && push->IsFunction() && push.As<v8::Function>()->Call(context, owner, touch ? 3 : 2, args).ToLocal(&result);
     }
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("cache-after");
-    #endif
-    s.rval().setBoolean(ok); return true;
+#endif
+    s.rval().setBoolean(ok);
+    return true;
 }
 SE_BIND_FUNC(runNativePointerCache)
 static bool runNativePointerIngress(se::State& s) {
     if (s.args().size() != 5) return false;
-    const bool touch = s.args()[0].toBoolean(); const auto type = s.args()[1].toUint32();
-    const float x = s.args()[2].toFloat(), y = s.args()[3].toFloat(); const auto window = s.args()[4].toUint32();
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    const bool touch = s.args()[0].toBoolean();
+    const auto type = s.args()[1].toUint32();
+    const float x = s.args()[2].toFloat(), y = s.args()[3].toFloat();
+    const auto window = s.args()[4].toUint32();
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("ingress-before");
-    #endif
+#endif
     if (touch) {
-        cc::TouchEvent event; event.type = static_cast<cc::TouchEvent::Type>(type); event.windowId = window;
-        event.touches.emplace_back(x, y, 81); cc::events::Touch::broadcast(event);
-    } else if (type == 4) cc::events::WindowEnter::broadcast();
-    else if (type == 5) cc::events::WindowLeave::broadcast();
+        cc::TouchEvent event;
+        event.type = static_cast<cc::TouchEvent::Type>(type);
+        event.windowId = window;
+        event.touches.emplace_back(x, y, 81);
+        cc::events::Touch::broadcast(event);
+    } else if (type == 4)
+        cc::events::WindowEnter::broadcast();
+    else if (type == 5)
+        cc::events::WindowLeave::broadcast();
     else {
-        cc::MouseEvent event; event.type = static_cast<cc::MouseEvent::Type>(type); event.x = x; event.y = y;
-        event.xDelta = 2; event.yDelta = 3; event.button = 2; event.windowId = window; cc::events::Mouse::broadcast(event);
+        cc::MouseEvent event;
+        event.type = static_cast<cc::MouseEvent::Type>(type);
+        event.x = x;
+        event.y = y;
+        event.xDelta = 2;
+        event.yDelta = 3;
+        event.button = 2;
+        event.windowId = window;
+        cc::events::Mouse::broadcast(event);
     }
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("ingress-after");
-    #endif
-    s.rval().setBoolean(true); return true;
+#endif
+    s.rval().setBoolean(true);
+    return true;
 }
 SE_BIND_FUNC(runNativePointerIngress)
 static bool runNativePointerCallback(se::State& s) {
     if (s.args().size() != 4 || !s.args()[0].isObject() || !s.args()[1].isString() || !s.args()[2].isObject() || !s.args()[2].toObject()->isArray()) return false;
-    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
-    const auto owner = s.args()[0].toObject()->_getJSObject(); const auto name = s.args()[1].toString();
+    auto* isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
+    const auto owner = s.args()[0].toObject()->_getJSObject();
+    const auto name = s.args()[1].toString();
     const auto key = v8::String::NewFromUtf8(isolate, name.c_str()).ToLocalChecked();
     const auto rows = s.args()[2].toObject()->_getJSObject().As<v8::Array>();
     std::vector<v8::Local<v8::Value>> arguments;
-    for (uint32_t index = 0; index < rows->Length(); ++index) { v8::Local<v8::Value> value; if (!rows->Get(context, index).ToLocal(&value)) return false; arguments.push_back(value); }
-    v8::Local<v8::Value> receiver; se::internal::seToJsValue(isolate, s.args()[3], &receiver);
+    for (uint32_t index = 0; index < rows->Length(); ++index) {
+        v8::Local<v8::Value> value;
+        if (!rows->Get(context, index).ToLocal(&value)) return false;
+        arguments.push_back(value);
+    }
+    v8::Local<v8::Value> receiver;
+    se::internal::seToJsValue(isolate, s.args()[3], &receiver);
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("callback-before");
 #endif
     v8::Local<v8::Value> method, result;
-    const bool ok = owner->Get(context, key).ToLocal(&method) && method->IsFunction()
-        && method.As<v8::Function>()->Call(context, receiver, static_cast<int>(arguments.size()), arguments.data()).ToLocal(&result);
+    const bool ok = owner->Get(context, key).ToLocal(&method) && method->IsFunction() && method.As<v8::Function>()->Call(context, receiver, static_cast<int>(arguments.size()), arguments.data()).ToLocal(&result);
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("callback-after");
 #endif
-    s.rval().setBoolean(ok); return true;
+    s.rval().setBoolean(ok);
+    return true;
 }
 SE_BIND_FUNC(runNativePointerCallback)
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
@@ -344,9 +389,12 @@ static void observeOSPointer(const cc::MouseEvent& event, bool before) {
     if (event.type != cc::MouseEvent::Type::MOVE || event.x != 217 || event.y != 223 || event.windowId != 1) return;
     auto* isolate = v8::Isolate::GetCurrent();
     if (before) {
-        se::frameTrace::executionCheckpoint("os-pointer-before"); osPointerEntries = 0; isolate->AddBeforeCallEnteredCallback(countOSPointerEntry);
+        se::frameTrace::executionCheckpoint("os-pointer-before");
+        osPointerEntries = 0;
+        isolate->AddBeforeCallEnteredCallback(countOSPointerEntry);
     } else {
-        isolate->RemoveBeforeCallEnteredCallback(countOSPointerEntry); ++osPointerObserved;
+        isolate->RemoveBeforeCallEnteredCallback(countOSPointerEntry);
+        ++osPointerObserved;
         se::frameTrace::executionCheckpoint("os-pointer-after");
         std::printf("NATIVE_OS_POINTER entries=%u observed=%u\n", osPointerEntries, osPointerObserved);
         cc::EventDispatcher::setMouseIngressProbe(nullptr);
@@ -355,11 +403,14 @@ static void observeOSPointer(const cc::MouseEvent& event, bool before) {
 static bool runNativePointerOS(se::State& s) {
     if (s.args().size() != 1) return false;
     if (s.args()[0].toBoolean()) {
-        auto* manager = cc::BasePlatform::getPlatform()->getInterface<cc::ISystemWindowManager>(); auto* window = manager ? manager->getWindow(1) : nullptr;
+        auto* manager = cc::BasePlatform::getPlatform()->getInterface<cc::ISystemWindowManager>();
+        auto* window = manager ? manager->getWindow(1) : nullptr;
         if (!window) return false;
-        osPointerObserved = 0; cc::EventDispatcher::setMouseIngressProbe(observeOSPointer);
+        osPointerObserved = 0;
+        cc::EventDispatcher::setMouseIngressProbe(observeOSPointer);
         s.rval().setBoolean(PostMessageW(reinterpret_cast<HWND>(window->getWindowHandle()), WM_MOUSEMOVE, 0, MAKELPARAM(217, 223)) != FALSE);
-    } else s.rval().setUint32(osPointerObserved);
+    } else
+        s.rval().setUint32(osPointerObserved);
     return true;
 }
 SE_BIND_FUNC(runNativePointerOS)
@@ -368,32 +419,46 @@ static unsigned mouseProbeEntries;
 static void countMouseProbe(v8::Isolate*) { ++mouseProbeEntries; }
 static bool runNativeNodeMouse(se::State& s) {
     cc::Node* node = nullptr;
-    if (s.args().size() != 4 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isString()
-        || !s.args()[2].isNumber() || !s.args()[3].isNumber()) return false;
+    if (s.args().size() != 4 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isString() || !s.args()[2].isNumber() || !s.args()[3].isNumber()) return false;
     const auto type = s.args()[1].toString();
     auto& input = cc::Director::getInstance()->getPointerEvents();
-    auto* root = cc::Root::getInstance(); auto* batcher = root ? root->getBatcher2D() : nullptr;
+    auto* root = cc::Root::getInstance();
+    auto* batcher = root ? root->getBatcher2D() : nullptr;
     auto* camera = batcher ? batcher->getFirstRenderCamera(node) : nullptr;
     if (!camera) return false;
-    cc::PointerEvent event; event.type = type; event.button = 0;
+    cc::PointerEvent event;
+    event.type = type;
+    event.button = 0;
     const auto point = camera->worldToScreen(cc::Vec3(s.args()[2].toFloat(), s.args()[3].toFloat(), 0));
-    event.x = point.x; event.y = point.y; event.windowId = camera->getSystemWindowId();
-    event.previousX = event.x - 2; event.previousY = event.y - 3; event.movementX = 2; event.movementY = 3;
-    event.scrollX = 120; event.scrollY = -240;
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    event.x = point.x;
+    event.y = point.y;
+    event.windowId = camera->getSystemWindowId();
+    event.previousX = event.x - 2;
+    event.previousY = event.y - 3;
+    event.movementX = 2;
+    event.movementY = 3;
+    event.scrollX = 120;
+    event.scrollY = -240;
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("node-mouse-before");
-    #endif
-    auto* isolate = v8::Isolate::GetCurrent(); mouseProbeEntries = 0;
+#endif
+    auto* isolate = v8::Isolate::GetCurrent();
+    mouseProbeEntries = 0;
     isolate->AddBeforeCallEnteredCallback(countMouseProbe);
     bool next = true, ok = true;
-    if (type == "cleanup") cc::bindings::destroyNativeNodeInput(node);
-    else ok = input.dispatch(event, next);
+    if (type == "cleanup")
+        cc::bindings::destroyNativeNodeInput(node);
+    else
+        ok = input.dispatch(event, next);
     // Flush the event-scoped script facade within the measured interval.
-    if (event.releaseScriptCache) { event.releaseScriptCache(event); event.releaseScriptCache = nullptr; }
+    if (event.releaseScriptCache) {
+        event.releaseScriptCache(event);
+        event.releaseScriptCache = nullptr;
+    }
     isolate->RemoveBeforeCallEnteredCallback(countMouseProbe);
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("node-mouse-after");
-    #endif
+#endif
     if (!ok) input.onThrowException();
     s.rval().setString(std::to_string(ok) + "," + std::to_string(next) + "," + std::to_string(mouseProbeEntries));
     return true;
@@ -402,168 +467,237 @@ SE_BIND_FUNC(runNativeNodeMouse)
 static bool runNativeInputDispatch(se::State& s) {
     cc::Node* node = nullptr;
     if (s.args().size() != 4 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node) return false;
-    auto* root = cc::Root::getInstance(); auto* batcher = root ? root->getBatcher2D() : nullptr;
-    auto* camera = batcher ? batcher->getFirstRenderCamera(node) : nullptr; if (!camera) return false;
-    cc::PointerEvent event; event.type = s.args()[1].toString(); event.button = 0;
+    auto* root = cc::Root::getInstance();
+    auto* batcher = root ? root->getBatcher2D() : nullptr;
+    auto* camera = batcher ? batcher->getFirstRenderCamera(node) : nullptr;
+    if (!camera) return false;
+    cc::PointerEvent event;
+    event.type = s.args()[1].toString();
+    event.button = 0;
     const auto point = camera->worldToScreen(cc::Vec3(s.args()[2].toFloat(), s.args()[3].toFloat(), 0));
-    event.x = point.x; event.y = point.y; event.windowId = camera->getSystemWindowId();
+    event.x = point.x;
+    event.y = point.y;
+    event.windowId = camera->getSystemWindowId();
     if (event.type.compare(0, 6, "touch-") == 0) {
         event.device = cc::PointerEvent::Device::TOUCH;
-        auto* touch = new cc::input::Touch(point.x, point.y, 71); touch->addRef();
-        event.setTouch(touch); event.setTouchLists({touch}, {touch}); touch->release();
+        auto* touch = new cc::input::Touch(point.x, point.y, 71);
+        touch->addRef();
+        event.setTouch(touch);
+        event.setTouchLists({touch}, {touch});
+        touch->release();
     }
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("input-dispatch-before");
-    #endif
-    auto* isolate = v8::Isolate::GetCurrent(); mouseProbeEntries = 0; isolate->AddBeforeCallEnteredCallback(countMouseProbe);
+#endif
+    auto* isolate = v8::Isolate::GetCurrent();
+    mouseProbeEntries = 0;
+    isolate->AddBeforeCallEnteredCallback(countMouseProbe);
     const bool ok = dispatch_native_input_event(event, true);
-    if (event.releaseScriptCache) { event.releaseScriptCache(event); event.releaseScriptCache = nullptr; }
+    if (event.releaseScriptCache) {
+        event.releaseScriptCache(event);
+        event.releaseScriptCache = nullptr;
+    }
     isolate->RemoveBeforeCallEnteredCallback(countMouseProbe);
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("input-dispatch-after");
-    #endif
-    s.rval().setString(std::to_string(ok) + "," + std::to_string(mouseProbeEntries)); return true;
+#endif
+    s.rval().setString(std::to_string(ok) + "," + std::to_string(mouseProbeEntries));
+    return true;
 }
 SE_BIND_FUNC(runNativeInputDispatch)
 static bool runNativeNodeTouch(se::State& s) {
     cc::Node* node = nullptr;
-    if (s.args().size() != 5 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isString()
-        || !s.args()[2].isNumber() || !s.args()[3].isNumber() || !s.args()[4].isNumber()) return false;
+    if (s.args().size() != 5 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isString() || !s.args()[2].isNumber() || !s.args()[3].isNumber() || !s.args()[4].isNumber()) return false;
     auto& input = cc::Director::getInstance()->getPointerEvents();
-    auto* root = cc::Root::getInstance(); auto* batcher = root ? root->getBatcher2D() : nullptr;
-    auto* camera = batcher ? batcher->getFirstRenderCamera(node) : nullptr; if (!camera) return false;
+    auto* root = cc::Root::getInstance();
+    auto* batcher = root ? root->getBatcher2D() : nullptr;
+    auto* camera = batcher ? batcher->getFirstRenderCamera(node) : nullptr;
+    if (!camera) return false;
     const auto type = s.args()[1].toString();
     const auto point = camera->worldToScreen(cc::Vec3(s.args()[2].toFloat(), s.args()[3].toFloat(), 0));
-    cc::PointerEvent event; event.type = type; event.device = cc::PointerEvent::Device::TOUCH;
-    auto* touch = new cc::input::Touch(point.x, point.y, s.args()[4].toDouble()); touch->addRef(); event.setTouch(touch); touch->release();
+    cc::PointerEvent event;
+    event.type = type;
+    event.device = cc::PointerEvent::Device::TOUCH;
+    auto* touch = new cc::input::Touch(point.x, point.y, s.args()[4].toDouble());
+    touch->addRef();
+    event.setTouch(touch);
+    touch->release();
     event.windowId = camera->getSystemWindowId();
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("node-touch-before");
-    #endif
-    auto* isolate = v8::Isolate::GetCurrent(); mouseProbeEntries = 0; isolate->AddBeforeCallEnteredCallback(countMouseProbe);
+#endif
+    auto* isolate = v8::Isolate::GetCurrent();
+    mouseProbeEntries = 0;
+    isolate->AddBeforeCallEnteredCallback(countMouseProbe);
     bool next = true, ok = true;
-    if (type == "cleanup") cc::bindings::destroyNativeNodeInput(node);
+    if (type == "cleanup")
+        cc::bindings::destroyNativeNodeInput(node);
     else if (type == "native-cancel") {
         node->getRuntimeEventProcessor()->setDispatchingTouch(event.getTouch());
         cc::bindings::destroyNativeNodeInput(node);
         ok = !node->getRuntimeEventProcessor()->getDispatchingTouch();
-    }
-    else if (type == "native-only") {
+    } else if (type == "native-only") {
         // A fully native processor/listener table. No JS facade or touch peer.
-        cc::NodePointerProcessor processor(node, input); bool handled = false;
-        event.type = "touch-start"; ok = processor.handle(event, true, handled) && handled;
-        event.type = "touch-move"; ok = ok && processor.handle(event, true, handled) && handled;
-        event.type = "touch-end"; ok = ok && processor.handle(event, true, handled) && !node->getRuntimeEventProcessor()->getDispatchingTouch();
-    } else ok = input.dispatch(event, next);
-    if (event.releaseScriptCache) { event.releaseScriptCache(event); event.releaseScriptCache = nullptr; }
+        cc::NodePointerProcessor processor(node, input);
+        bool handled = false;
+        event.type = "touch-start";
+        ok = processor.handle(event, true, handled) && handled;
+        event.type = "touch-move";
+        ok = ok && processor.handle(event, true, handled) && handled;
+        event.type = "touch-end";
+        ok = ok && processor.handle(event, true, handled) && !node->getRuntimeEventProcessor()->getDispatchingTouch();
+    } else
+        ok = input.dispatch(event, next);
+    if (event.releaseScriptCache) {
+        event.releaseScriptCache(event);
+        event.releaseScriptCache = nullptr;
+    }
     isolate->RemoveBeforeCallEnteredCallback(countMouseProbe);
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("node-touch-after");
-    #endif
+#endif
     if (!ok) input.onThrowException();
-    s.rval().setString(std::to_string(ok) + "," + std::to_string(next) + "," + std::to_string(mouseProbeEntries)); return true;
+    s.rval().setString(std::to_string(ok) + "," + std::to_string(next) + "," + std::to_string(mouseProbeEntries));
+    return true;
 }
 SE_BIND_FUNC(runNativeNodeTouch)
 static bool pointerEnvironment(uint32_t windowId, cc::input::PointerInput::Environment& result) {
     if (!prepare_native_touch_manager(&result)) return false;
-    auto* window = CC_GET_PLATFORM_INTERFACE(cc::ISystemWindowManager)->getWindow(windowId); if (!window) return false;
-    result.height = window->getViewSize().height; result.pixelRatio = cc::Device::getDevicePixelRatio();
+    auto* window = CC_GET_PLATFORM_INTERFACE(cc::ISystemWindowManager)->getWindow(windowId);
+    if (!window) return false;
+    result.height = window->getViewSize().height;
+    result.pixelRatio = cc::Device::getDevicePixelRatio();
     if (!result.pixelRatio) result.pixelRatio = 1;
     result.frameTime = cc::Director::getInstance()->getFrameStartTime();
     return true;
 }
 static bool pointerDeliver(cc::PointerEvent& event) {
-    bool next = true; return cc::Director::getInstance()->getPointerEvents().dispatch(event, next);
+    bool next = true;
+    return cc::Director::getInstance()->getPointerEvents().dispatch(event, next);
 }
 static bool runNativePointerInput(se::State& s) {
     cc::Node* node = nullptr;
-    if (s.args().size() != 3 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isString()
-        || !s.args()[2].isObject() || !s.args()[2].toObject()->isArray()) return false;
-    const auto type = s.args()[1].toString(); auto& source = cc::Director::getInstance()->getPointerInput();
-    auto* root = cc::Root::getInstance(); auto* batcher = root ? root->getBatcher2D() : nullptr;
-    auto* camera = batcher ? batcher->getFirstRenderCamera(node) : nullptr; if (!camera) return false;
-    cc::input::PointerInput::Environment environment; if (!pointerEnvironment(camera->getSystemWindowId(), environment)) return false;
+    if (s.args().size() != 3 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isString() || !s.args()[2].isObject() || !s.args()[2].toObject()->isArray()) return false;
+    const auto type = s.args()[1].toString();
+    auto& source = cc::Director::getInstance()->getPointerInput();
+    auto* root = cc::Root::getInstance();
+    auto* batcher = root ? root->getBatcher2D() : nullptr;
+    auto* camera = batcher ? batcher->getFirstRenderCamera(node) : nullptr;
+    if (!camera) return false;
+    cc::input::PointerInput::Environment environment;
+    if (!pointerEnvironment(camera->getSystemWindowId(), environment)) return false;
     source.configure(pointerEnvironment, pointerDeliver, select_pointer_input_touch);
     cc::input::PointerInput::TouchPacket packet{cc::input::PointerInput::TouchType::START, {}, camera->getSystemWindowId()};
-    if (type == "touch-move") packet.type = cc::input::PointerInput::TouchType::MOVE;
-    else if (type == "touch-end") packet.type = cc::input::PointerInput::TouchType::END;
-    else if (type == "touch-cancel") packet.type = cc::input::PointerInput::TouchType::CANCEL;
-    uint32_t count = 0; if (!s.args()[2].toObject()->getArrayLength(&count)) return false;
+    if (type == "touch-move")
+        packet.type = cc::input::PointerInput::TouchType::MOVE;
+    else if (type == "touch-end")
+        packet.type = cc::input::PointerInput::TouchType::END;
+    else if (type == "touch-cancel")
+        packet.type = cc::input::PointerInput::TouchType::CANCEL;
+    uint32_t count = 0;
+    if (!s.args()[2].toObject()->getArrayLength(&count)) return false;
     for (uint32_t i = 0; i < count; ++i) {
         se::Value value, id, x, y;
-        if (!s.args()[2].toObject()->getArrayElement(i, &value) || !value.isObject()
-            || !value.toObject()->getArrayElement(0, &id) || !id.isNumber()
-            || !value.toObject()->getArrayElement(1, &x) || !x.isNumber()
-            || !value.toObject()->getArrayElement(2, &y) || !y.isNumber()) return false;
+        if (!s.args()[2].toObject()->getArrayElement(i, &value) || !value.isObject() || !value.toObject()->getArrayElement(0, &id) || !id.isNumber() || !value.toObject()->getArrayElement(1, &x) || !x.isNumber() || !value.toObject()->getArrayElement(2, &y) || !y.isNumber()) return false;
         const auto point = camera->worldToScreen(cc::Vec3(x.toFloat(), y.toFloat(), 0));
         packet.contacts.push_back({id.toDouble(), point.x / environment.pixelRatio, (environment.height - point.y) / environment.pixelRatio});
     }
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("pointer-input-before");
-    #endif
-    auto* isolate = v8::Isolate::GetCurrent(); mouseProbeEntries = 0; isolate->AddBeforeCallEnteredCallback(countMouseProbe);
+#endif
+    auto* isolate = v8::Isolate::GetCurrent();
+    mouseProbeEntries = 0;
+    isolate->AddBeforeCallEnteredCallback(countMouseProbe);
     bool ok = true;
-    if (type == "reset") source.reset();
-    else { source.enqueueTouch(packet); ok = source.pumpTouch(); }
+    if (type == "reset")
+        source.reset();
+    else {
+        source.enqueueTouch(packet);
+        ok = source.pumpTouch();
+    }
     isolate->RemoveBeforeCallEnteredCallback(countMouseProbe);
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("pointer-input-after");
-    #endif
-    if (!ok) { source.reset(); cc::Director::getInstance()->getPointerEvents().onThrowException(); }
-    s.rval().setString(std::to_string(ok) + "," + std::to_string(mouseProbeEntries) + "," + std::to_string(source.touchCount())); return true;
+#endif
+    if (!ok) {
+        source.reset();
+        cc::Director::getInstance()->getPointerEvents().onThrowException();
+    }
+    s.rval().setString(std::to_string(ok) + "," + std::to_string(mouseProbeEntries) + "," + std::to_string(source.touchCount()));
+    return true;
 }
 SE_BIND_FUNC(runNativePointerInput)
 static bool makeNativeTouch(se::State& s) {
-    auto* touch = new cc::input::Touch(43.25, -44.5, 53); touch->addRef();
-    const bool ok = native_touch_to_se(touch, s.rval()); touch->release(); return ok;
+    auto* touch = new cc::input::Touch(43.25, -44.5, 53);
+    touch->addRef();
+    const bool ok = native_touch_to_se(touch, s.rval());
+    touch->release();
+    return ok;
 }
 SE_BIND_FUNC(makeNativeTouch)
 static bool runNativeTouchCore(se::State& s) {
     if (s.args().size() != 1 || !s.args()[0].isObject()) return false;
-    auto* touch = get_native_touch(s.args()[0].toObject()); if (!touch) return false;
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    auto* touch = get_native_touch(s.args()[0].toObject());
+    if (!touch) return false;
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("touch-core-before");
-    #endif
-    auto* isolate = v8::Isolate::GetCurrent(); mouseProbeEntries = 0; isolate->AddBeforeCallEnteredCallback(countMouseProbe);
+#endif
+    auto* isolate = v8::Isolate::GetCurrent();
+    mouseProbeEntries = 0;
+    isolate->AddBeforeCallEnteredCallback(countMouseProbe);
     bool valid = false;
     {
-        cc::PointerEvent event; event.setOriginalTouch(touch);
+        cc::PointerEvent event;
+        event.setOriginalTouch(touch);
         touch->setTouchInfo(97.5, 25.25, -26.5);
         touch->setPoint(31.125, -32.25, cc::Director::getInstance()->getFrameStartTime());
         touch->setPreviousPoint(21.25, -22.75, cc::Director::getInstance()->getFrameStartTime());
-        auto* clone = touch->clone(cc::Director::getInstance()->getFrameStartTime()); clone->addRef();
+        auto* clone = touch->clone(cc::Director::getInstance()->getFrameStartTime());
+        clone->addRef();
         valid = event.getOriginalTouch()->getID() == 97.5 && clone->getID() == 97.5 && clone->point()->x == 31.125;
         clone->release();
     }
     isolate->RemoveBeforeCallEnteredCallback(countMouseProbe);
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("touch-core-after");
-    #endif
-    s.rval().setString(std::to_string(valid) + "," + std::to_string(mouseProbeEntries)); return true;
+#endif
+    s.rval().setString(std::to_string(valid) + "," + std::to_string(mouseProbeEntries));
+    return true;
 }
 SE_BIND_FUNC(runNativeTouchCore)
 static bool runNativeNodeTouchState(se::State& s) {
     cc::Node* node = nullptr;
     if (s.args().size() != 2 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isNumber()) return false;
-    const auto action = s.args()[1].toUint32(); if (action > 3) return false;
-    auto* input = node->getRuntimeEventProcessor(); auto* claims = input->getTouchClaims();
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    const auto action = s.args()[1].toUint32();
+    if (action > 3) return false;
+    auto* input = node->getRuntimeEventProcessor();
+    auto* claims = input->getTouchClaims();
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("node-touch-state-before");
-    #endif
-    auto* isolate = v8::Isolate::GetCurrent(); mouseProbeEntries = 0; isolate->AddBeforeCallEnteredCallback(countMouseProbe);
+#endif
+    auto* isolate = v8::Isolate::GetCurrent();
+    mouseProbeEntries = 0;
+    isolate->AddBeforeCallEnteredCallback(countMouseProbe);
     bool ok = true;
-    if (action == 0) ok = claims->resize(0) && claims->add(61) && claims->add(62) && claims->remove(0) && claims->add(63);
+    if (action == 0)
+        ok = claims->resize(0) && claims->add(61) && claims->add(62) && claims->remove(0) && claims->add(63);
     else if (action == 1) {
-        auto* touch = new cc::input::Touch(4, 5, 83); touch->addRef(); input->setDispatchingTouch(touch); touch->release();
-    } else if (action == 2) { input->setDispatchingTouch(nullptr); input->setShouldHandleTouch(false); }
+        auto* touch = new cc::input::Touch(4, 5, 83);
+        touch->addRef();
+        input->setDispatchingTouch(touch);
+        touch->release();
+    } else if (action == 2) {
+        input->setDispatchingTouch(nullptr);
+        input->setShouldHandleTouch(false);
+    }
     isolate->RemoveBeforeCallEnteredCallback(countMouseProbe);
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint("node-touch-state-after");
-    #endif
-    std::string result = std::to_string(ok) + "," + std::to_string(mouseProbeEntries) + "," + std::to_string(claims->size())
-        + "," + std::to_string(input->shouldHandleTouch()) + "," + std::to_string(input->getDispatchingTouch() ? input->getDispatchingTouch()->getID() : -1) + ";";
+#endif
+    std::string result = std::to_string(ok) + "," + std::to_string(mouseProbeEntries) + "," + std::to_string(claims->size()) + "," + std::to_string(input->shouldHandleTouch()) + "," + std::to_string(input->getDispatchingTouch() ? input->getDispatchingTouch()->getID() : -1) + ";";
     for (const auto& entry : claims->numbers()) result += std::to_string(entry.first) + ":" + std::to_string(entry.second) + "|";
-    s.rval().setString(result); return true;
+    s.rval().setString(result);
+    return true;
 }
 SE_BIND_FUNC(runNativeNodeTouchState)
 static cc::Node* retainedTouchStateNode{nullptr};
@@ -574,38 +708,47 @@ static bool retainNativeNodeTouchState(se::State& s) {
         const bool clean = !input->getDispatchingTouch() && !input->shouldHandleTouch() && input->getTouchClaims()->size() == 0;
         auto* buffer = retainedTouchStateNode->_getSharedArrayBufferObject();
         s.rval().setBoolean(clean && buffer && buffer->isArrayBuffer());
-        retainedTouchStateNode->release(); retainedTouchStateNode = nullptr; return true;
+        retainedTouchStateNode->release();
+        retainedTouchStateNode = nullptr;
+        return true;
     }
     cc::Node* node = nullptr;
     if (s.args().size() != 1 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || retainedTouchStateNode) return false;
-    retainedTouchStateNode = node; node->addRef();
+    retainedTouchStateNode = node;
+    node->addRef();
     auto* input = node->getRuntimeEventProcessor();
     if (!input->getTouchClaims()->set(0, 101)) return false;
     input->setShouldHandleTouch(true);
-    auto* touch = new cc::input::Touch(4, 5, 104); touch->addRef(); input->setDispatchingTouch(touch); touch->release();
-    s.rval().setBoolean(true); return true;
+    auto* touch = new cc::input::Touch(4, 5, 104);
+    touch->addRef();
+    input->setDispatchingTouch(touch);
+    touch->release();
+    s.rval().setBoolean(true);
+    return true;
 }
 SE_BIND_FUNC(retainNativeNodeTouchState)
-static bool runNativeBatcher(se::State &s) {
+static bool runNativeBatcher(se::State& s) {
     if (s.args().empty() || !s.args()[0].isNumber()) return false;
     auto* root = cc::Root::getInstance();
     auto* batcher = root ? root->getBatcher2D() : nullptr;
     const auto action = s.args()[0].toInt32();
     cc::Node* node = nullptr;
-    if (!batcher || action < 0 || action > 2 || (action == 0 && (s.args().size() != 2
-        || !sevalue_to_native(s.args()[1], &node, nullptr)))) return false;
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    if (!batcher || action < 0 || action > 2 || (action == 0 && (s.args().size() != 2 || !sevalue_to_native(s.args()[1], &node, nullptr)))) return false;
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     const char* before[]{"batcher-query-before", "batcher-sort-before", "batcher-destroy-before"};
     const char* after[]{"batcher-query-after", "batcher-sort-after", "batcher-destroy-after"};
     se::frameTrace::executionCheckpoint(before[action]);
-    #endif
+#endif
     bool found = false;
-    if (action == 0) found = batcher->getFirstRenderCamera(node) != nullptr;
-    else if (action == 1) batcher->sortRootNodes();
-    else root->destroy();
-    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    if (action == 0)
+        found = batcher->getFirstRenderCamera(node) != nullptr;
+    else if (action == 1)
+        batcher->sortRootNodes();
+    else
+        root->destroy();
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::executionCheckpoint(after[action]);
-    #endif
+#endif
     s.rval().setBoolean(action != 0 || found);
     return true;
 }
@@ -613,43 +756,17 @@ SE_BIND_FUNC(runNativeBatcher)
 } // namespace component_perf
 #include "widget-native-probe.h"
 namespace component_perf {
-static bool registerProbe(se::Object *global) {
+static bool registerProbe(se::Object* global) {
 #if defined(CC_NATIVE_WIDGET_PROBE)
     se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseWidgetNativeProbe);
 #endif
-    return global->defineFunction("beginComponentPerf", _SE(beginWindow))
-        && global->defineFunction("endComponentPerf", _SE(endWindow))
-        && global->defineFunction("dispatchNativeNodeEvent", _SE(dispatchNativeNodeEvent))
-        && global->defineFunction("mutateNativeNodeTransform", _SE(mutateNativeNodeTransform))
-        && global->defineFunction("dispatchNativeNodeSignals", _SE(dispatchNativeNodeSignals))
-        && global->defineFunction("runNativeSystems", _SE(runNativeSystems))
-        && global->defineFunction("isNativeSchedulerSystem", _SE(isNativeSchedulerSystem))
-        && global->defineFunction("probeNativeProperty", _SE(probeNativeProperty))
-        && global->defineFunction("probeNativeObjectOps", _SE(probeNativeObjectOps))
-        && global->defineFunction("readNativeChildOrder", _SE(readNativeChildOrder))
-        && global->defineFunction("setNativeUIOrder", _SE(setNativeUIOrder))
-        && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState))
-        && global->defineFunction("mutateNativeUILayout", _SE(mutateNativeUILayout))
-        && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance))
-        && global->defineFunction("runNativeInputFrame", _SE(runNativeInputFrame))
-        && global->defineFunction("runNativePointerCache", _SE(runNativePointerCache))
-        && global->defineFunction("runNativePointerIngress", _SE(runNativePointerIngress))
-        && global->defineFunction("runNativePointerCallback", _SE(runNativePointerCallback))
+    return global->defineFunction("beginComponentPerf", _SE(beginWindow)) && global->defineFunction("endComponentPerf", _SE(endWindow)) && global->defineFunction("dispatchNativeNodeEvent", _SE(dispatchNativeNodeEvent)) && global->defineFunction("mutateNativeNodeTransform", _SE(mutateNativeNodeTransform)) && global->defineFunction("dispatchNativeNodeSignals", _SE(dispatchNativeNodeSignals)) && global->defineFunction("runNativeSystems", _SE(runNativeSystems)) && global->defineFunction("isNativeSchedulerSystem", _SE(isNativeSchedulerSystem)) && global->defineFunction("probeNativeProperty", _SE(probeNativeProperty)) && global->defineFunction("probeNativeObjectOps", _SE(probeNativeObjectOps)) && global->defineFunction("readNativeChildOrder", _SE(readNativeChildOrder)) && global->defineFunction("setNativeUIOrder", _SE(setNativeUIOrder)) && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState)) && global->defineFunction("mutateNativeUILayout", _SE(mutateNativeUILayout)) && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance)) && global->defineFunction("runNativeInputFrame", _SE(runNativeInputFrame)) && global->defineFunction("runNativePointerCache", _SE(runNativePointerCache)) && global->defineFunction("runNativePointerIngress", _SE(runNativePointerIngress)) && global->defineFunction("runNativePointerCallback", _SE(runNativePointerCallback))
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
-        && global->defineFunction("runNativePointerOS", _SE(runNativePointerOS))
+           && global->defineFunction("runNativePointerOS", _SE(runNativePointerOS))
 #endif
-        && global->defineFunction("runNativeNodeMouse", _SE(runNativeNodeMouse))
-        && global->defineFunction("runNativeInputDispatch", _SE(runNativeInputDispatch))
-        && global->defineFunction("runNativeNodeTouch", _SE(runNativeNodeTouch))
-        && global->defineFunction("runNativePointerInput", _SE(runNativePointerInput))
-        && global->defineFunction("makeNativeTouch", _SE(makeNativeTouch))
-        && global->defineFunction("runNativeTouchCore", _SE(runNativeTouchCore))
-        && global->defineFunction("runNativeNodeTouchState", _SE(runNativeNodeTouchState))
-        && global->defineFunction("retainNativeNodeTouchState", _SE(retainNativeNodeTouchState))
-        && global->defineFunction("runNativeBatcher", _SE(runNativeBatcher))
+           && global->defineFunction("runNativeNodeMouse", _SE(runNativeNodeMouse)) && global->defineFunction("runNativeInputDispatch", _SE(runNativeInputDispatch)) && global->defineFunction("runNativeNodeTouch", _SE(runNativeNodeTouch)) && global->defineFunction("runNativePointerInput", _SE(runNativePointerInput)) && global->defineFunction("makeNativeTouch", _SE(makeNativeTouch)) && global->defineFunction("runNativeTouchCore", _SE(runNativeTouchCore)) && global->defineFunction("runNativeNodeTouchState", _SE(runNativeNodeTouchState)) && global->defineFunction("retainNativeNodeTouchState", _SE(retainNativeNodeTouchState)) && global->defineFunction("runNativeBatcher", _SE(runNativeBatcher))
 #if defined(CC_NATIVE_WIDGET_PROBE)
-        && global->defineFunction("runNativeWidgetOperations", _SE(runNativeWidgetOperations))
-        && global->defineFunction("nativeNodeShellProbe", _SE(nativeNodeShellProbe))
+           && global->defineFunction("runNativeWidgetOperations", _SE(runNativeWidgetOperations)) && global->defineFunction("nativeNodeShellProbe", _SE(nativeNodeShellProbe))
 #endif
         ;
 }
