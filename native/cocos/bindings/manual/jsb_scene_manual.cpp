@@ -23,35 +23,35 @@
 ****************************************************************************/
 
 #include "jsb_scene_manual.h"
-#include "jsb_node_events.h"
-#include "jsb_systems.h"
-#include "jsb_scheduler.h"
-#include "jsb_frame_maintenance.h"
-#include "jsb_input_frame.h"
-#include "jsb_pointer_dispatcher.h"
 #include "2d/components/RichText.h"
 #include "application/ApplicationManager.h"
 #include "bindings/auto/jsb_gfx_auto.h"
 #include "bindings/auto/jsb_scene_auto.h"
+#include "jsb_frame_maintenance.h"
+#include "jsb_input_frame.h"
+#include "jsb_node_events.h"
+#include "jsb_pointer_dispatcher.h"
+#include "jsb_scheduler.h"
+#include "jsb_systems.h"
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    #include "bindings/auto/jsb_2d_auto.h"
     #include "2d/components/Graphics.h"
-    #include "2d/components/Mask.h"
     #include "2d/components/Label.h"
+    #include "2d/components/Mask.h"
     #include "2d/framework/UIOpacity.h"
-    #include "core/component/ScriptComponent.h"
-    #include "core/component/NodeActivator.h"
+    #include "bindings/auto/jsb_2d_auto.h"
     #include "core/component/ComponentScheduler.h"
+    #include "core/component/NodeActivator.h"
+    #include "core/component/ScriptComponent.h"
     #include "core/data/DeferredDestroy.h"
 #endif
-#include "core/Root.h"
 #include "core/Director.h"
+#include "core/Root.h"
 #include "core/scene-graph/Node.h"
 #if defined(CC_NATIVE_DIRECTOR)
+    #include "2d/framework/Widget.h"
+    #include "bindings/jswrapper/v8/Utils.h"
     #include "core/scene-graph/NodeEventProcessor.h"
     #include "core/scene-graph/NodeScriptTransformState.h"
-#include "2d/framework/Widget.h"
-    #include "bindings/jswrapper/v8/Utils.h"
 #endif
 #include "scene/Model.h"
 #if defined(CC_NATIVE_DIRECTOR) && defined(RECORD_JSB_INVOKING) && defined(_WIN32)
@@ -170,15 +170,15 @@ static bool js_root_registerListeners(se::State &s) // NOLINT(readability-identi
         postCode                                                                                                   \
     });
 
-    #if defined(CC_NATIVE_DIRECTOR)
+#if defined(CC_NATIVE_DIRECTOR)
     cobj->on<cc::Root::BeforeCommit>([](cc::Root *) { cc::Director::getInstance()->getEvents().emit("director_before_commit"); });
     cobj->on<cc::Root::BeforeRender>([](cc::Root *) { cc::Director::getInstance()->getEvents().emit("director_before_render"); });
     cobj->on<cc::Root::AfterRender>([](cc::Root *) { cc::Director::getInstance()->getEvents().emit("director_after_render"); });
-    #else
+#else
     DISPATCH_EVENT_TO_JS_ARGS_0(cc::Root::BeforeCommit, _onDirectorBeforeCommit, {});
     DISPATCH_EVENT_TO_JS_ARGS_0(cc::Root::BeforeRender, _onDirectorBeforeRender, {});
     DISPATCH_EVENT_TO_JS_ARGS_0(cc::Root::AfterRender, _onDirectorAfterRender, {});
-    #endif
+#endif
     DISPATCH_EVENT_TO_JS_ARGS_0(cc::Root::PipelineChanged, _onDirectorPipelineChanged, {});
 
     return true;
@@ -190,7 +190,7 @@ static void registerOnTransformChanged(cc::Node *node) {
     node->ensureRuntimeTransformSignals();
 #else
     if (!node->registerScriptListener(TRANSFORM_CHANGED)) return;
-    node->on<cc::Node::TransformChanged>(+[](cc::Node* emitter, cc::TransformBit bits) {
+    node->on<cc::Node::TransformChanged>(+[](cc::Node *emitter, cc::TransformBit bits) {
         DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
         se::AutoHandleScope scope;
         se::Value argument;
@@ -205,7 +205,7 @@ static void registerOnParentChanged(cc::Node *node) {
     node->ensureRuntimeParentSignals();
 #else
     if (!node->registerScriptListener(PARENT_CHANGED)) return;
-    node->on<cc::Node::ParentChanged>(+[](cc::Node* emitter, cc::Node* oldParent) {
+    node->on<cc::Node::ParentChanged>(+[](cc::Node *emitter, cc::Node *oldParent) {
         DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
         se::AutoHandleScope scope;
         se::Value argument;
@@ -218,16 +218,16 @@ static void registerOnMobilityChanged(cc::Node *node) {
     if (!node->registerScriptListener(MOBILITY_CHANGED)) return;
     node->on<cc::Node::MobilityChanged>(
         +[](cc::Node *emitter) {
-            #if defined(CC_NATIVE_DIRECTOR)
+#if defined(CC_NATIVE_DIRECTOR)
             if (auto *processor = emitter->getRuntimeEventProcessor(false)) {
                 processor->emit("mobility-changed");
             }
-            #else
+#else
             DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
 
             se::AutoHandleScope hs;
             se::ScriptEngine::getInstance()->callFunction(jsObject, "_onMobilityChanged", 0, nullptr);
-            #endif
+#endif
         });
 }
 
@@ -248,7 +248,10 @@ static void registerOnChildRemoved(cc::Node *node) {
     node->on<cc::Node::ChildRemoved>(
         +[](cc::Node *emitter, cc::Node *child) {
 #if defined(CC_NATIVE_DIRECTOR)
-            if (cc::bindings::hasNativeNodeShell()) { cc::bindings::nativeChildRemoved(emitter, child); return; }
+            if (cc::bindings::hasNativeNodeShell()) {
+                cc::bindings::nativeChildRemoved(emitter, child);
+                return;
+            }
 #endif
             DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
 
@@ -263,7 +266,10 @@ static void registerOnChildAdded(cc::Node *node) {
     node->on<cc::Node::ChildAdded>(
         +[](cc::Node *emitter, cc::Node *child) {
 #if defined(CC_NATIVE_DIRECTOR)
-            if (cc::bindings::hasNativeNodeShell()) { cc::bindings::nativeChildAdded(emitter, child); return; }
+            if (cc::bindings::hasNativeNodeShell()) {
+                cc::bindings::nativeChildAdded(emitter, child);
+                return;
+            }
 #endif
             DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
 
@@ -278,21 +284,21 @@ static void registerOnSiblingOrderChanged(cc::Node *node) {
     if (!node->registerScriptListener(SIBLING_ORDER_CHANGED)) return;
     node->on<cc::Node::SiblingOrderChanged>(
         +[](cc::Node *emitter) {
-            #if defined(CC_NATIVE_DIRECTOR)
+#if defined(CC_NATIVE_DIRECTOR)
             if (auto *processor = emitter->getRuntimeEventProcessor(false)) {
                 processor->emit("sibling-order-changed");
             }
-            #else
+#else
             DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
 
             se::AutoHandleScope scope;
             se::ScriptEngine::getInstance()->callFunction(jsObject, "_onSiblingOrderChanged", 0, nullptr);
-            #endif
+#endif
         });
 }
 
 static void registerOnActiveNode(cc::Node *node) {
-    #if !defined(CC_NATIVE_DIRECTOR)
+#if !defined(CC_NATIVE_DIRECTOR)
     node->on<cc::Node::ActiveNode>(
         +[](cc::Node *emitter, bool shouldActiveNow) {
             DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
@@ -302,7 +308,7 @@ static void registerOnActiveNode(cc::Node *node) {
             nativevalue_to_se(shouldActiveNow, arg0);
             se::ScriptEngine::getInstance()->callFunction(jsObject, "_onActiveNode", 1, &arg0);
         });
-    #endif
+#endif
 }
 
 static void registerOnBatchCreated(cc::Node *node) {
@@ -321,9 +327,16 @@ static void registerOnBatchCreated(cc::Node *node) {
 static void notifyScriptLocalRTS(se::Object *wrapper, const cc::Vec3 &position, const cc::Quaternion &rotation, const cc::Vec3 &scale) {
     se::AutoHandleScope scope;
     ccstd::array<se::Value, 10> args{
-        se::Value(position.x), se::Value(position.y), se::Value(position.z),
-        se::Value(rotation.x), se::Value(rotation.y), se::Value(rotation.z), se::Value(rotation.w),
-        se::Value(scale.x), se::Value(scale.y), se::Value(scale.z),
+        se::Value(position.x),
+        se::Value(position.y),
+        se::Value(position.z),
+        se::Value(rotation.x),
+        se::Value(rotation.y),
+        se::Value(rotation.z),
+        se::Value(rotation.w),
+        se::Value(scale.x),
+        se::Value(scale.y),
+        se::Value(scale.z),
     };
     se::ScriptEngine::getInstance()->callFunction(wrapper, "_onLocalPositionRotationScaleUpdated", static_cast<uint32_t>(args.size()), args.data());
 }
@@ -379,15 +392,15 @@ static void registerOnLightProbeBakingChanged(cc::Node *node) {
     if (!node->registerScriptListener(LIGHT_PROBE_BAKING_CHANGED)) return;
     node->on<cc::Node::LightProbeBakingChanged>(
         +[](cc::Node *emitter) {
-            #if defined(CC_NATIVE_DIRECTOR)
+#if defined(CC_NATIVE_DIRECTOR)
             if (auto *processor = emitter->getRuntimeEventProcessor(false)) {
                 processor->emit("light-probe-baking-changed");
             }
-            #else
+#else
             DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
             se::AutoHandleScope hs;
             se::ScriptEngine::getInstance()->callFunction(jsObject, "_onLightProbeBakingChanged", 0, nullptr);
-            #endif
+#endif
         });
 }
 
@@ -410,8 +423,9 @@ static bool js_scene_Node_registerListeners(cc::Node *cobj) // NOLINT(readabilit
     registerOnChildRemoved(cobj);
 
 #if defined(CC_NATIVE_DIRECTOR)
-    cobj->on<cc::Node::Reattach>(+[](cc::Node* node) {
-        if (cc::bindings::hasNativeNodeShell()) cc::bindings::synchronizeNativeParent(node);
+    cobj->on<cc::Node::Reattach>(+[](cc::Node *node) {
+        if (cc::bindings::hasNativeNodeShell())
+            cc::bindings::synchronizeNativeParent(node);
         else {
             DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(node)
             se::ScriptEngine::getInstance()->callFunction(jsObject, "_onReAttach", 0, nullptr);
@@ -441,7 +455,10 @@ static bool js_scene_Node_registerListeners(cc::Node *cobj) // NOLINT(readabilit
     cobj->on<cc::Node::SceneUpdated>(
         +[](cc::Node *emitter, cc::Scene *scene) {
 #if defined(CC_NATIVE_DIRECTOR)
-            if (cc::bindings::hasNativeNodeShell()) { cc::bindings::synchronizeNativeScene(emitter); return; }
+            if (cc::bindings::hasNativeNodeShell()) {
+                cc::bindings::synchronizeNativeScene(emitter);
+                return;
+            }
 #endif
             DEFINE_JS_OBJECT_IN_EVENT_CALLBACK(emitter)
 
@@ -491,7 +508,8 @@ static bool getNodeLocalTransformBuffer(se::State &s) {
     SE_PRECONDITION2(node, false, "Invalid Native Object");
     auto *state = node->getScriptTransformState();
     state->addRef();
-    auto *buffer = se::Object::createExternalArrayBufferObject(state->values, sizeof(state->values),
+    auto *buffer = se::Object::createExternalArrayBufferObject(
+        state->values, sizeof(state->values),
         [](void *, size_t, void *data) { static_cast<cc::NodeScriptTransformState *>(data)->release(); }, state);
     SE_PRECONDITION2(buffer, false, "Cannot create transform buffer");
     s.rval().setObject(buffer);
@@ -1001,7 +1019,7 @@ void clearFrameReceivers() {
 }
 cc::ComponentScheduler frameScheduler;
 
-#if defined(CC_NATIVE_DIRECTOR)
+    #if defined(CC_NATIVE_DIRECTOR)
 se::Value directorStageCallback;
 se::Value uiSiblingOrderCallback;
 bool installNativeUIQueue(se::State &) {
@@ -1017,36 +1035,45 @@ bool installNativeWidgets(se::State &) {
 SE_BIND_FUNC(installNativeWidgets)
 
 bool nativeWidgetManager(se::State &s) {
-    const auto& args = s.args();
+    const auto &args = s.args();
     if (args.empty() || !args[0].isString()) return false;
     const auto operation = args[0].toString();
-    auto* director = cc::Director::getInstance();
-    auto& manager = director->getWidgets();
+    auto *director = cc::Director::getInstance();
+    auto &manager = director->getWidgets();
     if (operation == "metrics" && args.size() == 5) {
-        for (unsigned i = 1; i < 5; ++i) if (!args[i].isNumber()) return false;
+        for (unsigned i = 1; i < 5; ++i)
+            if (!args[i].isNumber()) return false;
         manager.setVisibleRect(args[1].toDouble(), args[2].toDouble(), args[3].toDouble(), args[4].toDouble());
     } else if ((operation == "align" || operation == "resize") && args.size() == 2) {
-        cc::Node* node = nullptr;
+        cc::Node *node = nullptr;
         if (!sevalue_to_native(args[1], &node, s.thisObject())) return false;
-        if (operation == "align") manager.updateAlignment(node); else manager.onResized(node);
+        if (operation == "align")
+            manager.updateAlignment(node);
+        else
+            manager.onResized(node);
     } else if ((operation == "add" || operation == "remove" || operation == "offsets") && args.size() >= 2) {
-        auto* widget = dynamic_cast<cc::Widget*>(boundComponent(args[1]));
+        auto *widget = dynamic_cast<cc::Widget *>(boundComponent(args[1]));
         if (!widget) return false;
-        if (operation == "add") manager.add(widget);
-        else if (operation == "remove") manager.remove(widget);
+        if (operation == "add")
+            manager.add(widget);
+        else if (operation == "remove")
+            manager.remove(widget);
         else {
             if (args.size() != 3 || !args[2].isNumber()) return false;
             widget->updateOffsetsToStayPut(args[2].toUint32());
         }
-    } else if (operation == "resize" && args.size() == 1) manager.onResized(director->getScene());
-    else if (operation == "refresh" && args.size() == 1) manager.refresh(director->getScene());
+    } else if (operation == "resize" && args.size() == 1)
+        manager.onResized(director->getScene());
+    else if (operation == "refresh" && args.size() == 1)
+        manager.refresh(director->getScene());
     else if (operation == "aligning") {
         if (args.size() == 2 && args[1].isBoolean()) manager.setAligning(args[1].toBoolean());
         s.rval().setBoolean(manager.isAligning());
     } else if (operation == "orderDirty") {
         if (args.size() == 2 && args[1].isBoolean()) manager.setOrderDirty(args[1].toBoolean());
         s.rval().setBoolean(manager.isOrderDirty());
-    } else return false;
+    } else
+        return false;
     return true;
 }
 SE_BIND_FUNC(nativeWidgetManager)
@@ -1054,7 +1081,10 @@ bool dispatchUIRendererQueue(se::State &s) {
     if (s.args().empty() || !s.args()[0].isNumber()) return false;
     const auto operation = s.args()[0].toInt32();
     auto &queue = cc::UIRendererManager::getInstance();
-    if (operation == 3 && s.args().size() == 1) { queue.updateAllDirtyRenderers(); return true; }
+    if (operation == 3 && s.args().size() == 1) {
+        queue.updateAllDirtyRenderers();
+        return true;
+    }
     if (s.args().size() != 2) return false;
     auto *renderer = dynamic_cast<cc::UIRenderer *>(boundComponent(s.args()[1]));
     s.rval().setBoolean(renderer != nullptr);
@@ -1077,7 +1107,8 @@ std::unordered_map<cc::Node *, QueuedParentReceiver> uiQueuedParents;
 bool installUISiblingOrder(se::State &s) {
     if (s.args().size() != 1 || !s.args()[0].isObject() || !s.args()[0].toObject()->isFunction()) return false;
     uiSiblingOrderCallback.setObject(s.args()[0].toObject(), true);
-    cc::UITransform::installSiblingOrder(cc::Director::getInstance()->getEvents(), [](cc::Node *parent) {
+    cc::UITransform::installSiblingOrder(
+        cc::Director::getInstance()->getEvents(), [](cc::Node *parent) {
         if (cc::bindings::hasNativeNodeShell()) {
             if (!cc::bindings::synchronizeNativeChildren(parent)) return false;
             if (!cc::bindings::notifyNativeInputOrder(parent)) return false;
@@ -1099,8 +1130,7 @@ bool installUISiblingOrder(se::State &s) {
         if (!std_vector_to_seval(permutation.nodes, &args[1])) return false;
         se::Value result;
         return uiSiblingOrderCallback.toObject()->call(args, 2, nullptr, &result)
-            && result.isBoolean() && result.toBoolean();
-    }, [](cc::Node *parent, bool retain) {
+            && result.isBoolean() && result.toBoolean(); }, [](cc::Node *parent, bool retain) {
         if (retain) {
             auto &entry = uiQueuedParents[parent];
             ++entry.references;
@@ -1110,8 +1140,7 @@ bool installUISiblingOrder(se::State &s) {
         } else {
             const auto found = uiQueuedParents.find(parent);
             if (found != uiQueuedParents.end() && --found->second.references == 0) uiQueuedParents.erase(found);
-        }
-    });
+        } });
     return true;
 }
 SE_BIND_FUNC(installUISiblingOrder)
@@ -1124,7 +1153,10 @@ bool queueUISiblingOrder(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(queueUISiblingOrder)
-bool clearUISiblingOrder(se::State &) { cc::UITransform::clearSiblingOrder(); return true; }
+bool clearUISiblingOrder(se::State &) {
+    cc::UITransform::clearSiblingOrder();
+    return true;
+}
 SE_BIND_FUNC(clearUISiblingOrder)
 bool applyUISiblingOrder(se::State &) { return cc::UITransform::applySiblingOrder(); }
 SE_BIND_FUNC(applyUISiblingOrder)
@@ -1135,8 +1167,7 @@ bool adaptDirectorScene(uint32_t operation, const se::Value &first, const se::Va
     se::AutoHandleScope scope;
     const se::Value args[]{se::Value(operation), first, second};
     se::Value result;
-    return directorSceneAdapter.isObject() && directorSceneAdapter.toObject()->call(args, 3, nullptr, &result)
-        && result.isBoolean() && result.toBoolean();
+    return directorSceneAdapter.isObject() && directorSceneAdapter.toObject()->call(args, 3, nullptr, &result) && result.isBoolean() && result.toBoolean();
 }
 void retainDirectorScene(cc::Scene *scene) {
     se::AutoHandleScope scope;
@@ -1151,13 +1182,13 @@ bool installDirectorSceneAdapter(se::State &s) {
     if (s.args().size() != 1 || !s.args()[0].isObject() || !s.args()[0].toObject()->isFunction()) return false;
     directorSceneAdapter.setObject(s.args()[0].toObject(), true);
     cc::Director::getInstance()->setSceneOwnership({retainDirectorScene, [](cc::Node *node, bool added) {
-        se::AutoHandleScope scope;
-        se::Value value;
-        if (!nativevalue_to_se(node, value)) return;
-        if (added) persistentSceneReceivers[node].setObject(value.toObject(), true);
-        adaptDirectorScene(3, value, se::Value(added));
-        if (!added) persistentSceneReceivers.erase(node);
-    }});
+                                                        se::AutoHandleScope scope;
+                                                        se::Value value;
+                                                        if (!nativevalue_to_se(node, value)) return;
+                                                        if (added) persistentSceneReceivers[node].setObject(value.toObject(), true);
+                                                        adaptDirectorScene(3, value, se::Value(added));
+                                                        if (!added) persistentSceneReceivers.erase(node);
+                                                    }});
     cc::Director::getInstance()->setPurgeCallback([](bool releaseAssets) { return adaptDirectorScene(4, se::Value(releaseAssets)); });
     return true;
 }
@@ -1177,27 +1208,23 @@ bool runDirectorSceneImmediate(se::State &s) {
         bool persistentSceneChanged(cc::Node *node, cc::Scene *scene) override {
             se::Value nodeValue;
             se::Value sceneValue;
-            return nativevalue_to_se(node, nodeValue) && nativevalue_to_se(scene, sceneValue)
-                && adaptDirectorScene(1, nodeValue, sceneValue);
+            return nativevalue_to_se(node, nodeValue) && nativevalue_to_se(scene, sceneValue) && adaptDirectorScene(1, nodeValue, sceneValue);
         }
         bool releaseAssets(cc::Scene *previous, cc::Scene *next) override {
             se::Value oldValue;
             se::Value nextValue;
-            return nativevalue_to_se(previous, oldValue) && nativevalue_to_se(next, nextValue)
-                && adaptDirectorScene(2, oldValue, nextValue);
+            return nativevalue_to_se(previous, oldValue) && nativevalue_to_se(next, nextValue) && adaptDirectorScene(2, oldValue, nextValue);
         }
         bool beforeLoad() override {
             if (before.isNullOrUndefined()) return true;
             se::Value result;
-            return before.isObject() && before.toObject()->call(se::EmptyValueArray, nullptr, &result)
-                && result.isBoolean() && result.toBoolean();
+            return before.isObject() && before.toObject()->call(se::EmptyValueArray, nullptr, &result) && result.isBoolean() && result.toBoolean();
         }
         bool launched(cc::Scene *scene) override {
             if (after.isNullOrUndefined()) return true;
             se::Value value;
             se::Value result;
-            return nativevalue_to_se(scene, value) && after.isObject() && after.toObject()->call(&value, 1, nullptr, &result)
-                && result.isBoolean() && result.toBoolean();
+            return nativevalue_to_se(scene, value) && after.isObject() && after.toObject()->call(&value, 1, nullptr, &result) && result.isBoolean() && result.toBoolean();
         }
     } transition{s.args()[1], s.args()[2]};
     s.rval().setBoolean(cc::Director::getInstance()->runSceneImmediate(scene, transition));
@@ -1214,14 +1241,12 @@ public:
         se::ValueArray empty(5);
         if (payload.object && !nativevalue_to_se(payload.object, empty[0])) return false;
         se::Value result;
-        return function.toObject()->call(args ? *args : empty, nullptr, &result)
-            && result.isBoolean() && result.toBoolean();
+        return function.toObject()->call(args ? *args : empty, nullptr, &result) && result.isBoolean() && result.toBoolean();
     }
 };
 bool onDirectorEvent(se::State &s) {
     const auto &args = s.args();
-    if (args.size() != 5 || !args[0].isString() || !args[1].isNumber() || !args[2].isNumber()
-        || !args[3].isObject() || !args[3].toObject()->isFunction()) return false;
+    if (args.size() != 5 || !args[0].isString() || !args[1].isNumber() || !args[2].isNumber() || !args[3].isObject() || !args[3].toObject()->isFunction()) return false;
     auto *listener = new DirectorScriptListener();
     listener->addRef();
     listener->function.setObject(args[3].toObject(), true);
@@ -1281,18 +1306,17 @@ bool installDirectorStages(se::State &s) {
         se::AutoHandleScope scope;
         #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
         static constexpr const char *STAGES[]{"beginFrame", "input", "beforeUpdate", "systemsUpdate", "afterUpdate",
-                                             "systemsPostUpdate", "beforeDraw", "prepareRender", "afterDraw", "frameCleanup", "endFrame"};
+                                              "systemsPostUpdate", "beforeDraw", "prepareRender", "afterDraw", "frameCleanup", "endFrame"};
         se::frameTrace::recordDispatch(STAGES[static_cast<unsigned>(stage)]);
         #endif
         const se::Value args[]{se::Value(static_cast<uint32_t>(stage)), se::Value(dt)};
         se::Value result;
-        return directorStageCallback.toObject()->call(args, 2, nullptr, &result)
-            && result.isBoolean() && result.toBoolean();
+        return directorStageCallback.toObject()->call(args, 2, nullptr, &result) && result.isBoolean() && result.toBoolean();
     });
     return true;
 }
 SE_BIND_FUNC(installDirectorStages)
-#endif
+    #endif
 
 bool notifyActivation(const se::Value &target, ActivationEvent event, bool value) {
     se::Value result;
@@ -1300,8 +1324,7 @@ bool notifyActivation(const se::Value &target, ActivationEvent event, bool value
     const se::Value args[]{target,
                            activationEventCodes ? se::Value(static_cast<uint32_t>(event)) : se::Value(activationEventName(event)),
                            se::Value(value)};
-    return activationCallback.toObject()->call(args, 3, nullptr, &result)
-        && result.isBoolean() && result.toBoolean();
+    return activationCallback.toObject()->call(args, 3, nullptr, &result) && result.isBoolean() && result.toBoolean();
 }
 
 bool notifyComponent(cc::Component *component, ActivationEvent event, bool value) {
@@ -1328,12 +1351,12 @@ cc::NodeActivator activator({
         return notifyComponent(component, ActivationEvent::SCHEDULE, enabled);
     },
     [](cc::Node *node, bool active) {
-#if CC_NATIVE_DIRECTOR
+    #if CC_NATIVE_DIRECTOR
         return true;
-#else
+    #else
         auto *wrapper = findLiveNodeWrapper(node);
         return !wrapper || notifyActivation(se::Value(wrapper), ActivationEvent::POST_ACTIVATE, active);
-#endif
+    #endif
     },
 });
 
@@ -1352,11 +1375,9 @@ bool installComponentActivation(se::State &s) {
     if (args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
     activationCallback.setObject(args[0].toObject(), true);
     se::Value protocol;
-    activationEventCodes = args[0].toObject()->getProperty("_activationEventProtocol", &protocol)
-        && protocol.isNumber() && protocol.toDouble() == 1;
+    activationEventCodes = args[0].toObject()->getProperty("_activationEventProtocol", &protocol) && protocol.isNumber() && protocol.toDouble() == 1;
     se::Value tracking;
-    tracksComponentTimers = args[0].toObject()->getProperty("_tracksComponentTimers", &tracking)
-        && tracking.isBoolean() && tracking.toBoolean();
+    tracksComponentTimers = args[0].toObject()->getProperty("_tracksComponentTimers", &tracking) && tracking.isBoolean() && tracking.toBoolean();
     cc::ScriptComponent::setActivationCallback(invokeScriptActivation);
     cc::NodeActivator::setRuntime(&activator);
     cc::UITransform::setChangeListener(notifyTransform);
@@ -1383,9 +1404,9 @@ bool installComponentActivation(se::State &s) {
         se::Value enabled(listen);
         se::ScriptEngine::getInstance()->callFunction(receiver.toObject(), "_onNativeTouchListening", 1, &enabled);
     });
-#if defined(CC_NATIVE_DIRECTOR)
+    #if defined(CC_NATIVE_DIRECTOR)
     s.rval().setBoolean(true);
-#endif
+    #endif
     return true;
 }
 SE_BIND_FUNC(installComponentActivation)
@@ -1424,14 +1445,26 @@ uint8_t scriptFrameHooks(const cc::ScriptComponent *component) {
             for (auto cursor = receiver; !cursor->StrictEquals(base);) {
                 // A Proxy owns its lookup semantics. Resolve the accessor
                 // directly, without introducing own-property/prototype traps.
-                if (cursor->IsProxy()) { overridden = true; break; }
+                if (cursor->IsProxy()) {
+                    overridden = true;
+                    break;
+                }
                 // HasOwnProperty invokes a V8 builtin for ordinary objects;
                 // real-property lookup stays in C++.
                 const auto own = cursor->HasRealNamedProperty(context, internal);
-                if (own.IsNothing()) { ok = false; break; }
-                if (own.FromJust()) { overridden = true; break; }
+                if (own.IsNothing()) {
+                    ok = false;
+                    break;
+                }
+                if (own.FromJust()) {
+                    overridden = true;
+                    break;
+                }
                 auto parent = cursor->GetPrototype();
-                if (parent.IsEmpty()) { ok = false; break; }
+                if (parent.IsEmpty()) {
+                    ok = false;
+                    break;
+                }
                 if (!parent->IsObject()) break;
                 cursor = parent.As<v8::Object>();
             }
@@ -1506,8 +1539,7 @@ bool installComponentFrames(se::State &s) {
     frameCallback.setObject(args[0].toObject(), true);
     #if defined(CC_NATIVE_DIRECTOR)
     se::Value prototype, report;
-    if (args[0].toObject()->getProperty("componentPrototype", &prototype) && prototype.isObject()
-        && args[0].toObject()->getProperty("reportLookupError", &report) && report.isObject() && report.toObject()->isFunction()) {
+    if (args[0].toObject()->getProperty("componentPrototype", &prototype) && prototype.isObject() && args[0].toObject()->getProperty("reportLookupError", &report) && report.isObject() && report.toObject()->isFunction()) {
         frameComponentPrototype.setObject(prototype.toObject(), true);
         frameLookupError.setObject(report.toObject(), true);
     }
@@ -1534,8 +1566,10 @@ bool componentFramePhase(se::State &s) {
         case cc::Component::UPDATE:
         case cc::Component::LATE_UPDATE:
             if (args.size() != 2 || !args[1].isNumber()) return false;
-            if (args[0].toUint32() == cc::Component::UPDATE) frameScheduler.updatePhase(args[1].toDouble());
-            else frameScheduler.lateUpdatePhase(args[1].toDouble());
+            if (args[0].toUint32() == cc::Component::UPDATE)
+                frameScheduler.updatePhase(args[1].toDouble());
+            else
+                frameScheduler.lateUpdatePhase(args[1].toDouble());
             break;
         default: return false;
     }
@@ -1598,11 +1632,14 @@ void finishComponent(cc::Component *component, cc::deferred::Cleanup stage, cc::
 const cc::deferred::Callbacks destruction{
     finishComponent,
     [](cc::Node *node) {
-        if (cc::bindings::hasNativeNodeCleanup()) cc::bindings::destroyNativeNodeInput(node);
-        else if (auto *wrapper = findLiveNodeWrapper(node)) notifyDestruction(se::Value(wrapper), "node");
+        if (cc::bindings::hasNativeNodeCleanup())
+            cc::bindings::destroyNativeNodeInput(node);
+        else if (auto *wrapper = findLiveNodeWrapper(node))
+            notifyDestruction(se::Value(wrapper), "node");
     },
     [](cc::Node *node) {
-        if (cc::bindings::hasNativeNodeCleanup()) cc::bindings::destructNativeNodeShell(node);
+        if (cc::bindings::hasNativeNodeCleanup())
+            cc::bindings::destructNativeNodeShell(node);
         else {
             if (auto *wrapper = findLiveNodeWrapper(node)) notifyDestruction(se::Value(wrapper), "releaseNode");
             cc::bindings::releaseNativeNodeShell(node);
@@ -1630,8 +1667,10 @@ bool destroyNode(se::State &s) {
         return true;
     }
     if (pendingNodes.find(node) == pendingNodes.end()) pendingNodes.emplace(node, se::Value(s.thisObject(), true));
-    if (immediate) node->destroyImmediate();
-    else s.rval().setBoolean(node->destroy());
+    if (immediate)
+        node->destroyImmediate();
+    else
+        s.rval().setBoolean(node->destroy());
     return true;
 }
 SE_BIND_FUNC(destroyNode)
@@ -1650,8 +1689,10 @@ bool requestDestruction(se::State &s) {
             mountedReceivers.find(component) == mountedReceivers.end()) {
             mountedReceivers.emplace(component, se::Value(args[0].toObject(), true));
         }
-        if (args[1].toBoolean()) component->destroyImmediate();
-        else s.rval().setBoolean(component->destroy());
+        if (args[1].toBoolean())
+            component->destroyImmediate();
+        else
+            s.rval().setBoolean(component->destroy());
     } else {
         if (args[1].toBoolean()) return false;
         se::Value receiver(args[0].toObject(), true);
@@ -1661,7 +1702,7 @@ bool requestDestruction(se::State &s) {
 }
 SE_BIND_FUNC(requestDestruction)
 
-bool componentFlagsValue(cc::Component* component, const se::Value* value, se::Value& result) {
+bool componentFlagsValue(cc::Component *component, const se::Value *value, se::Value &result) {
     using Flags = cc::CCObject::Flags;
     auto owned = Flags::IS_PRELOAD_STARTED | Flags::IS_ON_LOAD_STARTED | Flags::IS_ON_LOAD_CALLED | Flags::IS_ON_ENABLE_CALLED;
     if (activator.getFrameScheduler()) owned |= Flags::IS_START_CALLED;
@@ -1673,33 +1714,36 @@ bool componentFlagsValue(cc::Component* component, const se::Value* value, se::V
     result.setUint32(static_cast<uint32_t>(component->_objFlags));
     return true;
 }
-#if defined(CC_NATIVE_DIRECTOR)
-bool componentFlagsGet(se::State& state) {
-    auto* component = boundComponent(se::Value(state.thisObject()));
+    #if defined(CC_NATIVE_DIRECTOR)
+bool componentFlagsGet(se::State &state) {
+    auto *component = boundComponent(se::Value(state.thisObject()));
     return component && componentFlagsValue(component, nullptr, state.rval());
 }
 SE_BIND_FUNC(componentFlagsGet)
-bool componentFlagsSet(se::State& state) {
-    auto* component = boundComponent(se::Value(state.thisObject()));
+bool componentFlagsSet(se::State &state) {
+    auto *component = boundComponent(se::Value(state.thisObject()));
     return component && !state.args().empty() && componentFlagsValue(component, &state.args()[0], state.rval());
 }
 SE_BIND_FUNC(componentFlagsSet)
-#endif
+    #endif
 bool componentFlags(se::State &s) {
     const auto &args = s.args();
     if (args.empty() || args.size() > 2) return false;
-    auto* component = boundComponent(args[0]); if (!component) return false;
-#if defined(CC_NATIVE_DIRECTOR)
+    auto *component = boundComponent(args[0]);
+    if (!component) return false;
+    #if defined(CC_NATIVE_DIRECTOR)
     if (args.size() == 2 && args[1].isString() && args[1].toString() == "accessors") {
-        auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
+        auto *isolate = v8::Isolate::GetCurrent();
+        const auto context = isolate->GetCurrentContext();
         const auto descriptor = v8::Object::New(isolate);
         const auto getter = v8::Function::New(context, _SE(componentFlagsGet), {}, 0, v8::ConstructorBehavior::kThrow).ToLocalChecked();
         const auto setter = v8::Function::New(context, _SE(componentFlagsSet), {}, 1, v8::ConstructorBehavior::kThrow).ToLocalChecked();
         descriptor->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "get"), getter).Check();
         descriptor->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "set"), setter).Check();
-        se::internal::jsToSeValue(isolate, descriptor, &s.rval()); return true;
+        se::internal::jsToSeValue(isolate, descriptor, &s.rval());
+        return true;
     }
-#endif
+    #endif
     return componentFlagsValue(component, args.size() == 2 ? &args[1] : nullptr, s.rval());
 }
 SE_BIND_FUNC(componentFlags)
@@ -1711,12 +1755,18 @@ bool componentBindingInfo(se::State &s) {
     se::HandleObject info(se::Object::createPlainObject());
     info->setProperty("id", se::Value(component->getComponentId()));
     #if defined(CC_NATIVE_DIRECTOR)
-    if (auto* widget = dynamic_cast<cc::Widget*>(component)) {
-        auto* state = widget->getAlignmentState(); state->addRef();
-        auto* buffer = se::Object::createExternalArrayBufferObject(state->values, sizeof(state->values),
-            [](void*, size_t, void* data) { static_cast<cc::Widget::AlignmentState*>(data)->release(); }, state);
-        if (!buffer) { state->release(); return false; }
-        info->setProperty("alignment", se::Value(buffer)); buffer->decRef();
+    if (auto *widget = dynamic_cast<cc::Widget *>(component)) {
+        auto *state = widget->getAlignmentState();
+        state->addRef();
+        auto *buffer = se::Object::createExternalArrayBufferObject(
+            state->values, sizeof(state->values),
+            [](void *, size_t, void *data) { static_cast<cc::Widget::AlignmentState *>(data)->release(); }, state);
+        if (!buffer) {
+            state->release();
+            return false;
+        }
+        info->setProperty("alignment", se::Value(buffer));
+        buffer->decRef();
     }
     #endif
     if (auto *renderer = dynamic_cast<cc::UIRenderer *>(component)) {
@@ -1895,7 +1945,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #if defined(CC_NATIVE_DIRECTOR)
     if (!register_node_events(nodeVal.toObject())) return false;
-    if (!cc::bindings::registerNativeNodeShell(nodeVal.toObject(), [](cc::Node* node) { js_scene_Node_registerListeners(node); })) return false;
+    if (!cc::bindings::registerNativeNodeShell(nodeVal.toObject(), [](cc::Node *node) { js_scene_Node_registerListeners(node); })) return false;
     se::Value directorVal;
     jsbVal.toObject()->getProperty("Director", &directorVal);
     directorVal.toObject()->defineFunction("_installFrameStages", _SE(installDirectorStages));

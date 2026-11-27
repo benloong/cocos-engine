@@ -3,19 +3,19 @@
 #include "bindings/jswrapper/config.h"
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-#include "bindings/auto/jsb_scene_auto.h"
-#include "bindings/manual/jsb_conversions.h"
-#include "bindings/jswrapper/v8/Utils.h"
-#include "core/scene-graph/Node.h"
-#include "core/scene-graph/NodeEventProcessor.h"
-#include "core/scene-graph/Scene.h"
-#include "core/Director.h"
-#include "bindings/manual/jsb_pointer_dispatcher.h"
+    #include "bindings/auto/jsb_scene_auto.h"
+    #include "bindings/jswrapper/v8/Utils.h"
+    #include "bindings/manual/jsb_conversions.h"
+    #include "bindings/manual/jsb_pointer_dispatcher.h"
+    #include "core/Director.h"
+    #include "core/scene-graph/Node.h"
+    #include "core/scene-graph/NodeEventProcessor.h"
+    #include "core/scene-graph/Scene.h"
 
 namespace cc::bindings {
 namespace {
 const char* const runtimeFields[]{"_eventProcessor", "_uiProps", "_lpos", "_lrot", "_lscale", "_euler",
-    "_sharedUint32Arr", "_sharedInt32Arr", "_sharedUint8Arr", "_sharedFloat32Arr"};
+                                  "_sharedUint32Arr", "_sharedInt32Arr", "_sharedUint8Arr", "_sharedFloat32Arr"};
 std::vector<se::Value> runtimeGetters;
 se::Value defaultOrderMethod;
 se::Value orderCallback;
@@ -31,11 +31,14 @@ v8::Local<v8::String> key(const char* name) {
 v8::Local<v8::Private> childrenKey() { return v8::Private::ForApi(v8::Isolate::GetCurrent(), key("cc.node-children")); }
 v8::Local<v8::Private> privateKey(const char* name) { return v8::Private::ForApi(v8::Isolate::GetCurrent(), key(name)); }
 v8::Local<v8::Value> jsValue(const se::Value& value) {
-    auto* isolate = v8::Isolate::GetCurrent(); v8::Local<v8::Value> result;
-    se::internal::seToJsValue(isolate, value, &result); return result;
+    auto* isolate = v8::Isolate::GetCurrent();
+    v8::Local<v8::Value> result;
+    se::internal::seToJsValue(isolate, value, &result);
+    return result;
 }
 bool reportReadOnlyView() {
-    auto* isolate = v8::Isolate::GetCurrent(); se::Value error;
+    auto* isolate = v8::Isolate::GetCurrent();
+    se::Value error;
     se::internal::jsToSeValue(isolate, v8::Exception::TypeError(key("Native Node hierarchy view is not writable")), &error);
     failureCallback.toObject()->call({error}, nullptr);
     return false;
@@ -43,10 +46,12 @@ bool reportReadOnlyView() {
 se::Object* wrapper(Node* node) {
     const auto* engine = se::ScriptEngine::getInstance();
     return node && se::NativePtrToObjectMap::isValid() && !engine->isInCleanup() && !engine->isGarbageCollecting()
-        ? se::NativePtrToObjectMap::findFirst(node) : nullptr;
+               ? se::NativePtrToObjectMap::findFirst(node)
+               : nullptr;
 }
 v8::Local<v8::Array> children(se::Object* owner, bool create) {
-    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
+    auto* isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
     v8::Local<v8::Value> value;
     const auto object = owner->_getJSObject();
     if (object->GetPrivate(context, childrenKey()).ToLocal(&value) && value->IsArray()) return value.As<v8::Array>();
@@ -63,16 +68,19 @@ void setNodeReference(se::Object* owner, const char* name, Node* node) {
 }
 void emitChild(Node* node, Node* child, const char* name) {
     if (auto* processor = node->getRuntimeEventProcessor(false)) {
-        RuntimeEventTarget::Event event; event.arguments[0] = static_cast<CCObject*>(child);
+        RuntimeEventTarget::Event event;
+        event.arguments[0] = static_cast<CCObject*>(child);
         processor->emit(name, event);
     }
 }
 bool getChildrenView(se::State& state) {
     auto* node = static_cast<Node*>(state.nativeThisObject());
     if (!node || !state.args().empty()) return false;
-    auto* isolate = v8::Isolate::GetCurrent(); v8::Local<v8::Value> cached;
+    auto* isolate = v8::Isolate::GetCurrent();
+    v8::Local<v8::Value> cached;
     if (state.thisObject()->_getJSObject()->GetPrivate(isolate->GetCurrentContext(), childrenKey()).ToLocal(&cached) && cached->IsNull()) {
-        state.rval().setNull(); return true;
+        state.rval().setNull();
+        return true;
     }
     const bool missing = children(state.thisObject(), false).IsEmpty();
     auto array = children(state.thisObject(), true);
@@ -82,23 +90,26 @@ bool getChildrenView(se::State& state) {
 }
 SE_BIND_FUNC(getChildrenView)
 bool setChildrenView(se::State& state) {
-    if (!state.nativeThisObject() || state.args().size() != 1 || (!state.args()[0].isNull()
-        && (!state.args()[0].isObject() || !state.args()[0].toObject()->isArray()))) return false;
+    if (!state.nativeThisObject() || state.args().size() != 1 || (!state.args()[0].isNull() && (!state.args()[0].isObject() || !state.args()[0].toObject()->isArray()))) return false;
     auto* isolate = v8::Isolate::GetCurrent();
     return state.thisObject()->_getJSObject()->SetPrivate(isolate->GetCurrentContext(), childrenKey(),
-        jsValue(state.args()[0])).FromMaybe(false);
+                                                          jsValue(state.args()[0]))
+        .FromMaybe(false);
 }
 SE_BIND_FUNC(setChildrenView)
 bool rememberProcessor(se::State& state) {
     if (state.args().size() != 1 || !state.args()[0].isObject()) return false;
     auto* isolate = v8::Isolate::GetCurrent();
     return state.thisObject()->_getJSObject()->SetPrivate(isolate->GetCurrentContext(),
-        v8::Private::ForApi(isolate, key("cc.node-input-processor")), state.args()[0].toObject()->_getJSObject()).FromMaybe(false);
+                                                          v8::Private::ForApi(isolate, key("cc.node-input-processor")), state.args()[0].toObject()->_getJSObject())
+        .FromMaybe(false);
 }
 SE_BIND_FUNC(rememberProcessor)
 bool rememberViews(se::State& state) {
-    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
-    const auto owner = state.thisObject()->_getJSObject(); auto table = v8::Object::New(isolate);
+    auto* isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
+    const auto owner = state.thisObject()->_getJSObject();
+    auto table = v8::Object::New(isolate);
     for (auto* name : runtimeFields) {
         v8::Local<v8::Value> descriptor;
         if (!owner->GetOwnPropertyDescriptor(context, key(name)).ToLocal(&descriptor)) return false;
@@ -111,15 +122,18 @@ bool rememberViews(se::State& state) {
 SE_BIND_FUNC(rememberViews)
 bool shellState(se::State& state) {
     if (state.args().empty() || !state.args()[0].isNumber() || state.args().size() > 2) return false;
-    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
-    const auto owner = state.thisObject()->_getJSObject(); v8::Local<v8::Value> stored;
+    auto* isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
+    const auto owner = state.thisObject()->_getJSObject();
+    v8::Local<v8::Value> stored;
     if (!owner->GetPrivate(context, privateKey("cc.node-shell-state")).ToLocal(&stored)) return false;
     const auto index = state.args()[0].toUint32();
     if (state.args().size() == 1) {
         if (!stored->IsObject()) return true;
         v8::Local<v8::Value> value;
         if (!stored.As<v8::Object>()->Get(context, index).ToLocal(&value)) return false;
-        se::internal::jsToSeValue(isolate, value, &state.rval()); return true;
+        se::internal::jsToSeValue(isolate, value, &state.rval());
+        return true;
     }
     auto table = stored->IsObject() ? stored.As<v8::Object>() : v8::Object::New(isolate);
     if (!stored->IsObject()) owner->SetPrivate(context, privateKey("cc.node-shell-state"), table).Check();
@@ -128,44 +142,53 @@ bool shellState(se::State& state) {
 SE_BIND_FUNC(shellState)
 bool hoveredNode(se::State& state) {
     auto& input = Director::getInstance()->getPointerEvents();
-    if (state.args().empty()) { return nativevalue_to_se(input.hovered(), state.rval()); }
+    if (state.args().empty()) {
+        return nativevalue_to_se(input.hovered(), state.rval());
+    }
     if (state.args().size() != 1) return false;
     const auto& value = state.args()[0];
-    if (value.isNull()) input.setHovered(nullptr);
+    if (value.isNull())
+        input.setHovered(nullptr);
     else if (value.isObject() && (value.toObject()->_getClass() == __jsb_cc_Node_class || value.toObject()->_getClass() == __jsb_cc_Scene_class))
         input.setHovered(static_cast<Node*>(value.toObject()->getPrivateData()));
-    else return false;
+    else
+        return false;
     return true;
 }
 SE_BIND_FUNC(hoveredNode)
 bool invokeHook(v8::Local<v8::Object> receiver, v8::Local<v8::Value> method, bool argument = false) {
-    se::Value target, callback, result; auto* isolate = v8::Isolate::GetCurrent();
-    se::internal::jsToSeValue(isolate, receiver, &target); se::internal::jsToSeValue(isolate, method, &callback);
-    return hookCallback.toObject()->call({target, callback, se::Value(argument)}, nullptr, &result)
-        && result.isBoolean() && result.toBoolean();
+    se::Value target, callback, result;
+    auto* isolate = v8::Isolate::GetCurrent();
+    se::internal::jsToSeValue(isolate, receiver, &target);
+    se::internal::jsToSeValue(isolate, method, &callback);
+    return hookCallback.toObject()->call({target, callback, se::Value(argument)}, nullptr, &result) && result.isBoolean() && result.toBoolean();
 }
 bool reportCaught(v8::TryCatch& catcher) {
     if (!catcher.HasCaught()) return reportReadOnlyView();
-    se::Value error; se::internal::jsToSeValue(v8::Isolate::GetCurrent(), catcher.Exception(), &error);
-    catcher.Reset(); failureCallback.toObject()->call({error}, nullptr); return false;
+    se::Value error;
+    se::internal::jsToSeValue(v8::Isolate::GetCurrent(), catcher.Exception(), &error);
+    catcher.Reset();
+    failureCallback.toObject()->call({error}, nullptr);
+    return false;
 }
 bool ownedRuntimeAccessor(v8::Local<v8::Object> owner, v8::Local<v8::String> name, v8::Local<v8::Object> descriptor) {
-    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
+    auto* isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
     v8::Local<v8::Value> getter, getterDescriptor;
-    if (!descriptor->GetOwnPropertyDescriptor(context, key("get")).ToLocal(&getterDescriptor) || !getterDescriptor->IsObject()
-        || !descriptor->Get(context, key("get")).ToLocal(&getter) || !getter->IsFunction()) return false;
+    if (!descriptor->GetOwnPropertyDescriptor(context, key("get")).ToLocal(&getterDescriptor) || !getterDescriptor->IsObject() || !descriptor->Get(context, key("get")).ToLocal(&getter) || !getter->IsFunction()) return false;
     for (size_t i = 0; i < runtimeGetters.size(); ++i) {
         if (name->StrictEquals(key(runtimeFields[i])) && getter->StrictEquals(runtimeGetters[i].toObject()->_getJSObject())) return true;
     }
     v8::Local<v8::Value> table, entry, original;
-    return owner->GetPrivate(context, privateKey("cc.node-runtime-views")).ToLocal(&table) && table->IsObject()
-        && table.As<v8::Object>()->Get(context, name).ToLocal(&entry) && entry->IsObject()
-        && entry.As<v8::Object>()->Get(context, key("get")).ToLocal(&original) && getter->StrictEquals(original);
+    return owner->GetPrivate(context, privateKey("cc.node-runtime-views")).ToLocal(&table) && table->IsObject() && table.As<v8::Object>()->Get(context, name).ToLocal(&entry) && entry->IsObject() && entry.As<v8::Object>()->Get(context, key("get")).ToLocal(&original) && getter->StrictEquals(original);
 }
 bool resetFields(Node* node) {
-    auto* peer = wrapper(node); if (!peer) return true;
-    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
-    v8::TryCatch catcher(isolate); const auto owner = peer->_getJSObject();
+    auto* peer = wrapper(node);
+    if (!peer) return true;
+    auto* isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
+    v8::TryCatch catcher(isolate);
+    const auto owner = peer->_getJSObject();
     v8::Local<v8::Value> ctorValue, cached;
     if (!owner->Get(context, key("constructor")).ToLocal(&ctorValue)) return reportCaught(catcher);
     if (!ctorValue->IsObject()) return reportReadOnlyView();
@@ -185,22 +208,27 @@ bool resetFields(Node* node) {
         for (uint32_t i = 0; i < names->Length(); ++i) {
             v8::Local<v8::Value> name, descriptor, value;
             if (!names->Get(context, i).ToLocal(&name)) return reportCaught(catcher);
-            if (!name->IsString()) { v8::Local<v8::String> text; if (!name->ToString(context).ToLocal(&text)) return reportCaught(catcher); name = text; }
+            if (!name->IsString()) {
+                v8::Local<v8::String> text;
+                if (!name->ToString(context).ToLocal(&text)) return reportCaught(catcher);
+                name = text;
+            }
             if (name->StrictEquals(key("_id"))) continue;
             if (!owner->GetOwnPropertyDescriptor(context, name.As<v8::String>()).ToLocal(&descriptor) || !descriptor->IsObject()) return reportCaught(catcher);
             int kind = 0;
             if (!ownedRuntimeAccessor(owner, name.As<v8::String>(), descriptor.As<v8::Object>())) {
                 if (!owner->Get(context, name).ToLocal(&value)) return reportCaught(catcher);
-                if (value->IsString()) kind = 1;
-                else if (!value->IsObject() && !value->IsNull()) continue;
+                if (value->IsString())
+                    kind = 1;
+                else if (!value->IsObject() && !value->IsNull())
+                    continue;
             }
             rules->CreateDataProperty(context, name.As<v8::String>(), v8::Integer::New(isolate, kind)).Check();
         }
         // Preserve explicit cleanup metadata without running the serializer.
         v8::Local<v8::Value> tag, props, attrs;
         if (!ctor->GetOwnPropertyDescriptor(context, key("__ctors__")).ToLocal(&tag)) return reportCaught(catcher);
-        if (tag->IsObject() && ctor->Get(context, key("__props__")).ToLocal(&props) && props->IsArray()
-            && ctor->Get(context, key("__attrs__")).ToLocal(&attrs) && attrs->IsObject()) {
+        if (tag->IsObject() && ctor->Get(context, key("__props__")).ToLocal(&props) && props->IsArray() && ctor->Get(context, key("__attrs__")).ToLocal(&attrs) && attrs->IsObject()) {
             for (uint32_t i = 0; i < props.As<v8::Array>()->Length(); ++i) {
                 v8::Local<v8::Value> name, value;
                 if (!props.As<v8::Array>()->Get(context, i).ToLocal(&name) || !name->IsString()) continue;
@@ -210,30 +238,40 @@ bool resetFields(Node* node) {
                 while (!current.IsEmpty()) {
                     v8::Local<v8::Value> descriptor;
                     if (!current->GetOwnPropertyDescriptor(context, name.As<v8::String>()).ToLocal(&descriptor)) return reportCaught(catcher);
-                    if (descriptor->IsObject()) { present = true; break; }
+                    if (descriptor->IsObject()) {
+                        present = true;
+                        break;
+                    }
                     const auto parent = current->GetPrototype();
                     if (parent.IsEmpty()) return reportCaught(catcher);
                     current = parent->IsObject() ? parent.As<v8::Object>() : v8::Local<v8::Object>();
                 }
                 if (!present) continue;
                 if (!attrs.As<v8::Object>()->Get(context, name).ToLocal(&value)) return reportCaught(catcher);
-                const int kind = value->IsString() ? 1 : value->IsUndefined() ? 2 : value->IsObject() || value->IsNull() ? 0 : -1;
+                const int kind = value->IsString() ? 1 : value->IsUndefined()               ? 2
+                                                     : value->IsObject() || value->IsNull() ? 0
+                                                                                            : -1;
                 if (kind >= 0) rules->CreateDataProperty(context, name.As<v8::String>(), v8::Integer::New(isolate, kind)).Check();
             }
         }
         if (catcher.HasCaught()) return reportCaught(catcher);
-        cached = rules; ctor->SetPrivate(context, privateKey("cc.node-destruct-rules"), rules).Check();
+        cached = rules;
+        ctor->SetPrivate(context, privateKey("cc.node-destruct-rules"), rules).Check();
     }
     v8::Local<v8::Array> names;
     if (!cached.As<v8::Object>()->GetOwnPropertyNames(context).ToLocal(&names)) return reportCaught(catcher);
     for (uint32_t i = 0; i < names->Length(); ++i) {
         v8::Local<v8::Value> name, kind, descriptor;
         if (!names->Get(context, i).ToLocal(&name)) return reportCaught(catcher);
-        if (!name->IsString()) { v8::Local<v8::String> text; if (!name->ToString(context).ToLocal(&text)) return reportCaught(catcher); name = text; }
-        if (!cached.As<v8::Object>()->Get(context, name).ToLocal(&kind)
-            || !owner->GetOwnPropertyDescriptor(context, name.As<v8::String>()).ToLocal(&descriptor)) return reportCaught(catcher);
-        const auto value = kind.As<v8::Int32>()->Value() == 1 ? v8::Local<v8::Value>(key(""))
-            : kind.As<v8::Int32>()->Value() == 2 ? v8::Local<v8::Value>(v8::Undefined(isolate)) : v8::Local<v8::Value>(v8::Null(isolate));
+        if (!name->IsString()) {
+            v8::Local<v8::String> text;
+            if (!name->ToString(context).ToLocal(&text)) return reportCaught(catcher);
+            name = text;
+        }
+        if (!cached.As<v8::Object>()->Get(context, name).ToLocal(&kind) || !owner->GetOwnPropertyDescriptor(context, name.As<v8::String>()).ToLocal(&descriptor)) return reportCaught(catcher);
+        const auto value = kind.As<v8::Int32>()->Value() == 1   ? v8::Local<v8::Value>(key(""))
+                           : kind.As<v8::Int32>()->Value() == 2 ? v8::Local<v8::Value>(v8::Undefined(isolate))
+                                                                : v8::Local<v8::Value>(v8::Null(isolate));
         if (descriptor->IsObject() && ownedRuntimeAccessor(owner, name.As<v8::String>(), descriptor.As<v8::Object>())) {
             // Existing transform-view setters ignore null. Cold views can stay
             // lazy without constructing an input processor merely to destroy it.
@@ -244,13 +282,12 @@ bool resetFields(Node* node) {
             if (descriptor->IsObject() && descriptor.As<v8::Object>()->Get(context, key("writable")).ToLocal(&writable) && writable->IsBoolean()) {
                 if (writable->IsTrue()) {
                     v8::Local<v8::Value> enumerable, configurable;
-                    if (!descriptor.As<v8::Object>()->Get(context, key("enumerable")).ToLocal(&enumerable)
-                        || !descriptor.As<v8::Object>()->Get(context, key("configurable")).ToLocal(&configurable)) return reportCaught(catcher);
-                    const auto attributes = static_cast<v8::PropertyAttribute>((enumerable->IsTrue() ? 0 : v8::DontEnum)
-                        | (configurable->IsTrue() ? 0 : v8::DontDelete));
+                    if (!descriptor.As<v8::Object>()->Get(context, key("enumerable")).ToLocal(&enumerable) || !descriptor.As<v8::Object>()->Get(context, key("configurable")).ToLocal(&configurable)) return reportCaught(catcher);
+                    const auto attributes = static_cast<v8::PropertyAttribute>((enumerable->IsTrue() ? 0 : v8::DontEnum) | (configurable->IsTrue() ? 0 : v8::DontDelete));
                     if (!owner->DefineOwnProperty(context, name.As<v8::String>(), value, attributes).FromMaybe(false) && catcher.HasCaught()) return reportCaught(catcher);
                 }
-            } else if (!owner->Set(context, name, value).FromMaybe(false) && catcher.HasCaught()) return reportCaught(catcher);
+            } else if (!owner->Set(context, name, value).FromMaybe(false) && catcher.HasCaught())
+                return reportCaught(catcher);
         }
     }
     return true;
@@ -260,16 +297,31 @@ void cleanProcessor(Node* node) {
     auto& input = Director::getInstance()->getPointerEvents();
     if (input.hovered() == node) input.setHovered(nullptr);
     if (peer) {
-        auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext(); v8::TryCatch catcher(isolate);
+        auto* isolate = v8::Isolate::GetCurrent();
+        const auto context = isolate->GetCurrentContext();
+        v8::TryCatch catcher(isolate);
         v8::Local<v8::Value> processor;
-        if (!peer->_getJSObject()->GetPrivate(context, privateKey("cc.node-input-processor")).ToLocal(&processor)) { reportCaught(catcher); return; }
+        if (!peer->_getJSObject()->GetPrivate(context, privateKey("cc.node-input-processor")).ToLocal(&processor)) {
+            reportCaught(catcher);
+            return;
+        }
         if (processor->IsObject()) {
-            se::Value view; se::internal::jsToSeValue(isolate, processor, &view);
-            if (clean_native_pointer_processor(node, view.toObject())) { if (catcher.HasCaught()) reportCaught(catcher); return; }
+            se::Value view;
+            se::internal::jsToSeValue(isolate, processor, &view);
+            if (clean_native_pointer_processor(node, view.toObject())) {
+                if (catcher.HasCaught()) reportCaught(catcher);
+                return;
+            }
             for (auto* field : {"shouldHandleEventTouch", "shouldHandleEventMouse", "_dispatchingTouch"}) {
                 v8::Local<v8::Value> value;
-                if (!processor.As<v8::Object>()->Get(context, key(field)).ToLocal(&value)) { reportCaught(catcher); return; }
-                if (value->BooleanValue(isolate)) { invokeHook(processor.As<v8::Object>(), legacyProcessorDestruct.toObject()->_getJSObject()); return; }
+                if (!processor.As<v8::Object>()->Get(context, key(field)).ToLocal(&value)) {
+                    reportCaught(catcher);
+                    return;
+                }
+                if (value->BooleanValue(isolate)) {
+                    invokeHook(processor.As<v8::Object>(), legacyProcessorDestruct.toObject()->_getJSObject());
+                    return;
+                }
             }
         }
     }
@@ -277,19 +329,26 @@ void cleanProcessor(Node* node) {
     NodeEventProcessor::markInputOrderDirty();
 }
 bool destructFields(se::State& state) {
-    auto* node = static_cast<Node*>(state.nativeThisObject()); if (!node) return false;
-    resetFields(node); releaseNativeNodeShell(node); return true;
+    auto* node = static_cast<Node*>(state.nativeThisObject());
+    if (!node) return false;
+    resetFields(node);
+    releaseNativeNodeShell(node);
+    return true;
 }
 SE_BIND_FUNC(destructFields)
 bool destroyProcessor(se::State& state) {
-    auto* node = static_cast<Node*>(state.nativeThisObject()); if (!node) return false;
-    cleanProcessor(node); return true;
+    auto* node = static_cast<Node*>(state.nativeThisObject());
+    if (!node) return false;
+    cleanProcessor(node);
+    return true;
 }
 SE_BIND_FUNC(destroyProcessor)
 bool shellReleased(se::State& state) {
-    auto* isolate = v8::Isolate::GetCurrent(); v8::Local<v8::Value> value;
+    auto* isolate = v8::Isolate::GetCurrent();
+    v8::Local<v8::Value> value;
     if (!state.thisObject()->_getJSObject()->GetPrivate(isolate->GetCurrentContext(), privateKey("cc.node-shell-released")).ToLocal(&value)) return false;
-    state.rval().setBoolean(value->IsTrue()); return true;
+    state.rval().setBoolean(value->IsTrue());
+    return true;
 }
 SE_BIND_FUNC(shellReleased)
 bool installShell(se::State& state) {
@@ -301,10 +360,9 @@ bool installShell(se::State& state) {
         getters.emplace_back(value.toObject(), true);
     }
     se::Value method, callback, failure;
-    if (!state.args()[0].toObject()->getProperty("orderMethod", &method) || !method.isObject() || !method.toObject()->isFunction()
-        || !state.args()[0].toObject()->getProperty("orderCallback", &callback) || !callback.isObject() || !callback.toObject()->isFunction()
-        || !state.args()[0].toObject()->getProperty("failureCallback", &failure) || !failure.isObject() || !failure.toObject()->isFunction()) return false;
-    defaultOrderMethod.setObject(method.toObject(), true); orderCallback.setObject(callback.toObject(), true);
+    if (!state.args()[0].toObject()->getProperty("orderMethod", &method) || !method.isObject() || !method.toObject()->isFunction() || !state.args()[0].toObject()->getProperty("orderCallback", &callback) || !callback.isObject() || !callback.toObject()->isFunction() || !state.args()[0].toObject()->getProperty("failureCallback", &failure) || !failure.isObject() || !failure.toObject()->isFunction()) return false;
+    defaultOrderMethod.setObject(method.toObject(), true);
+    orderCallback.setObject(callback.toObject(), true);
     failureCallback.setObject(failure.toObject(), true);
     const char* names[]{"nativeDestructMethod", "fieldDestructMethod", "processorDestructMethod", "legacyProcessorDestruct", "hookCallback"};
     se::Value* values[]{&nativeDestructMethod, &fieldDestructMethod, &processorDestructMethod, &legacyProcessorDestruct, &hookCallback};
@@ -331,7 +389,8 @@ bool hasNativeNodeCleanup() { return nativeCleanup; }
 bool initializeNativeNodeShell(se::Object* object) {
     if (!hasNativeNodeShell() || (object->_getClass() != __jsb_cc_Node_class && object->_getClass() != __jsb_cc_Scene_class)) return false;
     auto* node = static_cast<Node*>(object->getPrivateData());
-    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
+    auto* isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
     const auto target = object->_getJSObject();
     // Publish the owning array before recursively exposing parents or children.
     children(object, true);
@@ -342,14 +401,17 @@ bool initializeNativeNodeShell(se::Object* object) {
     set("__nativeRefs", v8::Object::New(isolate));
     set("__jsb_ref_id", v8::Undefined(isolate));
     set("_iN$t", v8::Null(isolate));
-    auto extras = v8::Object::New(isolate); extras->CreateDataProperty(context, key("editorOnly"), v8::True(isolate)).Check();
+    auto extras = v8::Object::New(isolate);
+    extras->CreateDataProperty(context, key("editorOnly"), v8::True(isolate)).Check();
     set("__editorExtras__", extras);
     set("_prefab", v8::Null(isolate));
     set("_originalSceneId", key(""));
     set("_registeredNodeEventTypeMask", v8::Integer::New(isolate, 0));
     if (object->_getClass() == __jsb_cc_Scene_class) {
-        set("_inited", v8::False(isolate)); set("_renderSceneInternal", v8::Null(isolate));
-        set("_globalRef", v8::Null(isolate)); set("_prefabSyncedInLiveReload", v8::False(isolate));
+        set("_inited", v8::False(isolate));
+        set("_renderSceneInternal", v8::Null(isolate));
+        set("_globalRef", v8::Null(isolate));
+        set("_prefabSyncedInLiveReload", v8::False(isolate));
     }
     installListeners(node);
     setNodeReference(object, "_parentRef", node->getParent());
@@ -359,43 +421,59 @@ bool initializeNativeNodeShell(se::Object* object) {
 }
 
 bool synchronizeNativeChildren(Node* node) {
-    auto* owner = wrapper(node); if (!owner) return true;
-    se::AutoHandleScope scope; se::Value retained(owner, true);
+    auto* owner = wrapper(node);
+    if (!owner) return true;
+    se::AutoHandleScope scope;
+    se::Value retained(owner, true);
     auto array = children(owner, true);
-    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
+    auto* isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
     uint32_t index = 0;
     for (const auto& child : node->getChildren()) {
-        se::Value value; native_ptr_to_seval(child.get(), &value);
+        se::Value value;
+        native_ptr_to_seval(child.get(), &value);
         if (!array->CreateDataProperty(context, index++, jsValue(value)).FromMaybe(false)) return reportReadOnlyView();
     }
     // The array's own length is data, never an inherited setter. Defining it
     // directly also avoids V8's generic Set builtin during native mutations.
     if (!array->DefineOwnProperty(context, key("length"), v8::Integer::NewFromUnsigned(isolate, index),
-        static_cast<v8::PropertyAttribute>(v8::DontEnum | v8::DontDelete)).FromMaybe(false)) return reportReadOnlyView();
+                                  static_cast<v8::PropertyAttribute>(v8::DontEnum | v8::DontDelete))
+             .FromMaybe(false)) return reportReadOnlyView();
     return true;
 }
 void synchronizeNativeParent(Node* node) {
-    if (auto* owner = wrapper(node)) { se::AutoHandleScope scope; setNodeReference(owner, "_parentRef", node->getParent()); }
+    if (auto* owner = wrapper(node)) {
+        se::AutoHandleScope scope;
+        setNodeReference(owner, "_parentRef", node->getParent());
+    }
 }
 void synchronizeNativeScene(Node* node) {
-    if (auto* owner = wrapper(node)) { se::AutoHandleScope scope; setNodeReference(owner, "_scene", node->getScene()); }
+    if (auto* owner = wrapper(node)) {
+        se::AutoHandleScope scope;
+        setNodeReference(owner, "_scene", node->getScene());
+    }
 }
 bool notifyNativeInputOrder(Node* node) {
-    auto* owner = wrapper(node); if (!owner) return true;
+    auto* owner = wrapper(node);
+    if (!owner) return true;
     se::AutoHandleScope scope;
-    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
+    auto* isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
     v8::Local<v8::Value> processor, method;
     if (!owner->_getJSObject()->GetPrivate(context, v8::Private::ForApi(isolate, key("cc.node-input-processor"))).ToLocal(&processor)) return false;
     if (!processor->IsObject()) return true;
     if (!processor.As<v8::Object>()->Get(context, key("onUpdatingSiblingIndex")).ToLocal(&method)) return false;
     if (method->StrictEquals(defaultOrderMethod.toObject()->_getJSObject())) return true;
-    se::Value value, result; se::internal::jsToSeValue(isolate, processor, &value);
+    se::Value value, result;
+    se::internal::jsToSeValue(isolate, processor, &value);
     return orderCallback.toObject()->call({value}, nullptr, &result) && result.isBoolean() && result.toBoolean();
 }
 void releaseNativeNodeShell(Node* node) {
-    auto* owner = wrapper(node); if (!owner || !hasNativeNodeShell()) return;
+    auto* owner = wrapper(node);
+    if (!owner || !hasNativeNodeShell()) return;
     se::AutoHandleScope scope;
-    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
+    auto* isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
     owner->_getJSObject()->SetPrivate(context, childrenKey(), v8::Null(isolate)).Check();
     owner->_getJSObject()->DeletePrivate(context, v8::Private::ForApi(isolate, key("cc.node-input-processor"))).Check();
     owner->_getJSObject()->DeletePrivate(context, privateKey("cc.node-shell-state")).Check();
@@ -404,32 +482,63 @@ void releaseNativeNodeShell(Node* node) {
 void destroyNativeNodeInput(Node* node) {
     auto* owner = wrapper(node);
     if (owner) {
-        se::AutoHandleScope scope; se::Value retained(owner, true);
-        auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext(); v8::TryCatch catcher(isolate);
+        se::AutoHandleScope scope;
+        se::Value retained(owner, true);
+        auto* isolate = v8::Isolate::GetCurrent();
+        const auto context = isolate->GetCurrentContext();
+        v8::TryCatch catcher(isolate);
         v8::Local<v8::Value> processor, method;
-        if (!owner->_getJSObject()->GetPrivate(context, privateKey("cc.node-input-processor")).ToLocal(&processor)) { reportCaught(catcher); return; }
+        if (!owner->_getJSObject()->GetPrivate(context, privateKey("cc.node-input-processor")).ToLocal(&processor)) {
+            reportCaught(catcher);
+            return;
+        }
         if (processor->IsObject()) {
-            if (!processor.As<v8::Object>()->Get(context, key("destroy")).ToLocal(&method)) { reportCaught(catcher); return; }
-            if (!method->StrictEquals(processorDestructMethod.toObject()->_getJSObject())) { invokeHook(processor.As<v8::Object>(), method); return; }
+            if (!processor.As<v8::Object>()->Get(context, key("destroy")).ToLocal(&method)) {
+                reportCaught(catcher);
+                return;
+            }
+            if (!method->StrictEquals(processorDestructMethod.toObject()->_getJSObject())) {
+                invokeHook(processor.As<v8::Object>(), method);
+                return;
+            }
         }
     }
     cleanProcessor(node);
 }
 void destructNativeNodeShell(Node* node) {
     auto* owner = wrapper(node);
-    if (!owner) { node->destruct(); return; }
-    se::AutoHandleScope scope; se::Value retained(owner, true);
-    struct Release { Node* node; ~Release() { releaseNativeNodeShell(node); } } release{node};
-    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext(); v8::TryCatch catcher(isolate);
+    if (!owner) {
+        node->destruct();
+        return;
+    }
+    se::AutoHandleScope scope;
+    se::Value retained(owner, true);
+    struct Release {
+        Node* node;
+        ~Release() { releaseNativeNodeShell(node); }
+    } release{node};
+    auto* isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
+    v8::TryCatch catcher(isolate);
     const auto target = owner->_getJSObject();
     target->DeletePrivate(context, privateKey("cc.node-shell-state")).Check();
     v8::Local<v8::Value> method;
-    if (!target->Get(context, key("destruct")).ToLocal(&method)) { reportCaught(catcher); return; }
-    if (method->StrictEquals(nativeDestructMethod.toObject()->_getJSObject())) node->destruct();
-    else if (!method->IsNullOrUndefined() && !invokeHook(target, method)) return;
-    if (!target->Get(context, key("_destruct")).ToLocal(&method)) { reportCaught(catcher); return; }
-    if (method->StrictEquals(fieldDestructMethod.toObject()->_getJSObject())) resetFields(node);
-    else invokeHook(target, method);
+    if (!target->Get(context, key("destruct")).ToLocal(&method)) {
+        reportCaught(catcher);
+        return;
+    }
+    if (method->StrictEquals(nativeDestructMethod.toObject()->_getJSObject()))
+        node->destruct();
+    else if (!method->IsNullOrUndefined() && !invokeHook(target, method))
+        return;
+    if (!target->Get(context, key("_destruct")).ToLocal(&method)) {
+        reportCaught(catcher);
+        return;
+    }
+    if (method->StrictEquals(fieldDestructMethod.toObject()->_getJSObject()))
+        resetFields(node);
+    else
+        invokeHook(target, method);
 }
 void nativeChildAdded(Node* node, Node* child) {
     if (!synchronizeNativeChildren(node)) return;
@@ -444,25 +553,28 @@ bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
     Director::getInstance()->getPointerEvents().setHoverObserver([](Node* node) {
         se::AutoHandleScope scope;
         auto* peer = node ? wrapper(node) : nullptr;
-        if (peer) hoveredPeer.setObject(peer, true); else hoveredPeer.setNull();
+        if (peer)
+            hoveredPeer.setObject(peer, true);
+        else
+            hoveredPeer.setNull();
     });
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         Director::getInstance()->getPointerEvents().setHovered(nullptr);
         Director::getInstance()->getPointerEvents().setHoverObserver(nullptr);
-        runtimeGetters.clear(); defaultOrderMethod.setUndefined(); orderCallback.setUndefined(); failureCallback.setUndefined();
-        nativeDestructMethod.setUndefined(); fieldDestructMethod.setUndefined(); processorDestructMethod.setUndefined();
-        legacyProcessorDestruct.setUndefined(); hookCallback.setUndefined(); hoveredPeer.setUndefined(); nativeCleanup = false; installListeners = nullptr;
+        runtimeGetters.clear();
+        defaultOrderMethod.setUndefined();
+        orderCallback.setUndefined();
+        failureCallback.setUndefined();
+        nativeDestructMethod.setUndefined();
+        fieldDestructMethod.setUndefined();
+        processorDestructMethod.setUndefined();
+        legacyProcessorDestruct.setUndefined();
+        hookCallback.setUndefined();
+        hoveredPeer.setUndefined();
+        nativeCleanup = false;
+        installListeners = nullptr;
     });
-    return nodeClass->defineFunction("_installNativeShell", _SE(installShell))
-        && nodeClass->defineFunction("_hoveredNode", _SE(hoveredNode))
-        && __jsb_cc_Node_proto->defineFunction("_getChildrenView", _SE(getChildrenView))
-        && __jsb_cc_Node_proto->defineFunction("_rememberShellProcessor", _SE(rememberProcessor))
-        && __jsb_cc_Node_proto->defineFunction("_rememberShellViews", _SE(rememberViews))
-        && __jsb_cc_Node_proto->defineFunction("_shellState", _SE(shellState))
-        && __jsb_cc_Node_proto->defineFunction("_destructShell", _SE(destructFields))
-        && __jsb_cc_Node_proto->defineFunction("_destroyShellProcessor", _SE(destroyProcessor))
-        && __jsb_cc_Node_proto->defineFunction("_isShellReleased", _SE(shellReleased))
-        && __jsb_cc_Node_proto->defineFunction("_setChildrenView", _SE(setChildrenView));
+    return nodeClass->defineFunction("_installNativeShell", _SE(installShell)) && nodeClass->defineFunction("_hoveredNode", _SE(hoveredNode)) && __jsb_cc_Node_proto->defineFunction("_getChildrenView", _SE(getChildrenView)) && __jsb_cc_Node_proto->defineFunction("_rememberShellProcessor", _SE(rememberProcessor)) && __jsb_cc_Node_proto->defineFunction("_rememberShellViews", _SE(rememberViews)) && __jsb_cc_Node_proto->defineFunction("_shellState", _SE(shellState)) && __jsb_cc_Node_proto->defineFunction("_destructShell", _SE(destructFields)) && __jsb_cc_Node_proto->defineFunction("_destroyShellProcessor", _SE(destroyProcessor)) && __jsb_cc_Node_proto->defineFunction("_isShellReleased", _SE(shellReleased)) && __jsb_cc_Node_proto->defineFunction("_setChildrenView", _SE(setChildrenView));
 }
 } // namespace cc::bindings
 #else
@@ -480,5 +592,5 @@ void destroyNativeNodeInput(Node*) {}
 void destructNativeNodeShell(Node*) {}
 void nativeChildAdded(Node*, Node*) {}
 void nativeChildRemoved(Node*, Node*) {}
-}
+} // namespace cc::bindings
 #endif
