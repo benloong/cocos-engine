@@ -791,6 +791,22 @@ bool configure_native_eventify(Object metadata) {
     invokerPrototype.setObject(value.toObject(), true);
     return true;
 }
+bool native_callback_target_state(Value target, bool& instance, bool& valid, bool checkValidity) {
+    Value constructor, value;
+    valid = true;
+    if (!config.isObject() || !get(config.toObject()->_getJSObject(), "ccObject", constructor) || !constructor->IsObject() || !ccInstance(target, constructor, instance)) return false;
+    if (!instance || !checkValidity) return true;
+    if (target->IsNullOrUndefined()) {
+        valid = false;
+        return true;
+    }
+    if (target->IsObject() && !target->IsFunction()) {
+        int32_t flags, mask;
+        if (!get(target, "_objFlags", value) || !value->Int32Value(context()).To(&flags) || !get(config.toObject()->_getJSObject(), "validityMask", value) || !value->Int32Value(context()).To(&mask)) return false;
+        valid = !(flags & mask);
+    }
+    return true;
+}
 bool create_native_callback_invoker(Object metadata, Value& result) {
     Value legacy, prototype, descriptors, expected, current, original, selected, writable, enumerable, configurable;
     if (!get(metadata, "constructor", legacy) || !legacy->IsFunction() || !get(metadata, "prototype", prototype) || !prototype->IsObject() || !get(metadata, "descriptors", descriptors) || !descriptors->IsObject() || !configure_native_eventify(metadata)) return false;

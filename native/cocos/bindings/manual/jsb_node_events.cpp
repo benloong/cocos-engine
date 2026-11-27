@@ -6,6 +6,8 @@
 #include "bindings/manual/NativePointerMethods.h"
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    #include <array>
+    #include <functional>
     #include <map>
     #include "2d/components/Mask.h"
     #include "2d/framework/UITransform.h"
@@ -13,6 +15,10 @@
     #include "bindings/auto/jsb_2d_auto.h"
     #include "bindings/auto/jsb_scene_auto.h"
     #include "bindings/jswrapper/v8/Utils.h"
+    #include "bindings/manual/NativeCallbackStorage.h"
+    #include "bindings/manual/NativeCallbackTarget.h"
+    #include "bindings/manual/NativeEventScope.h"
+    #include "bindings/manual/NativeScreenAdapter.h"
     #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_pointer_dispatcher.h"
     #include "bindings/manual/jsb_pointer_touch_state.h"
@@ -22,6 +28,13 @@
     #include "core/scene-graph/NodeEventProcessor.h"
 
 namespace {
+namespace processor_binding {
+bool install(v8::Local<v8::Object> metadata);
+void initialize(se::Object *nodeClass);
+void cleanup();
+bool captureAPIs();
+
+} // namespace processor_binding
 uint64_t nextHandle{0};
 std::map<cc::Node *, size_t> scriptNodes;
 se::Value eventPrototype;
@@ -309,8 +322,21 @@ public:
             }
             if (payload.object && !nativevalue_to_se(payload.object, args[0])) return false;
         }
-        se::Value result;
-        const bool ok = callbackValue.toObject()->call(args, nullptr, &result) && result.isBoolean() && result.toBoolean();
+        std::vector<v8::Local<v8::Value>> values(5);
+        if (payload.rawScriptArguments) {
+            const auto &raw = *static_cast<const std::array<v8::Local<v8::Value>, 5> *>(payload.rawScriptArguments);
+            values.assign(raw.begin(), raw.end());
+        } else
+            for (size_t i = 0; i < values.size(); ++i) se::internal::seToJsValue(isolate, args[i], &values[i]);
+        bool handled;
+        v8::Local<v8::Value> returned;
+        bool ok = invoke_native_node_processor_method(v8::Undefined(isolate), function, values, returned, handled);
+        if (ok && handled)
+            ok = returned->IsTrue();
+        else if (ok) {
+            se::Value result;
+            ok = callbackValue.toObject()->call(args, nullptr, &result) && result.isBoolean() && result.toBoolean();
+        }
         const bool stateOk = !payload.nodeEvent || readPropagation(*payload.nodeEvent, static_cast<ScriptDispatch *>(payload.nodeEvent->scriptData)->event);
         if (!ok && payload.nodeEvent) static_cast<ScriptDispatch *>(payload.nodeEvent->scriptData)->failed = true;
         return ok && stateOk;
@@ -430,13 +456,558 @@ bool dispatchNodeEvent(se::State &s) {
 }
 SE_BIND_FUNC(dispatchNodeEvent)
 bool installEventPrototype(se::State &s) {
-    if (s.args().empty() || s.args().size() > 3 || !s.args()[0].isObject()) return false;
+    if (s.args().empty() || s.args().size() > 4 || !s.args()[0].isObject()) return false;
     eventPrototype.setObject(s.args()[0].toObject(), true);
     if (s.args().size() >= 2 && s.args()[1].isObject()) mousePrototype.setObject(s.args()[1].toObject(), true);
-    if (s.args().size() == 3 && s.args()[2].isObject()) touchPrototype.setObject(s.args()[2].toObject(), true);
-    return install_native_pointer_events(eventPrototype.toObject(), mousePrototype.isObject() ? mousePrototype.toObject() : nullptr, touchPrototype.isObject() ? touchPrototype.toObject() : nullptr);
+    if (s.args().size() >= 3 && s.args()[2].isObject()) touchPrototype.setObject(s.args()[2].toObject(), true);
+    if (!install_native_pointer_events(eventPrototype.toObject(), mousePrototype.isObject() ? mousePrototype.toObject() : nullptr, touchPrototype.isObject() ? touchPrototype.toObject() : nullptr)) return false;
+    return s.args().size() != 4 || (s.args()[3].isObject() && processor_binding::install(s.args()[3].toObject()->_getJSObject()));
 }
 SE_BIND_FUNC(installEventPrototype)
+
+namespace processor_binding {
+using Value = v8::Local<v8::Value>;
+using Object = v8::Local<v8::Object>;
+using Arguments = std::vector<Value>;
+enum Method { ON,
+              ONCE,
+              OFF,
+              EMIT,
+              DISPATCH,
+              HAS,
+              TARGET_OFF,
+              IS_TOUCH,
+              IS_MOUSE,
+              HAS_TOUCH,
+              HAS_MOUSE,
+              HAS_POINTER,
+              TRY_ADD,
+              NODE,
+              ADAPTER_ON,
+              ADAPTER_OFF,
+              ADAPTER_HAS,
+              ADAPTER_CLEAR,
+              ADAPTER_REMOVE,
+              CALLBACK,
+              MIGRATE };
+se::Value nodeClass, processorClass, reflectGet, reflectSet, applyBuiltin, indexBuiltin, stringBuiltin, touchTypes, mouseTypes;
+std::array<se::Value, 7> apiMethods;
+v8::Global<v8::Private> methodKey, pairKey;
+const char *const apiNames[]{"_onEvent", "_offEvent", "_hasEvent", "_clearEvents", "_removeEventTarget", "_emitEvent", "_dispatchEvent"};
+auto *isolate() { return v8::Isolate::GetCurrent(); }
+auto context() { return isolate()->GetCurrentContext(); }
+auto key(const char *text) { return v8::String::NewFromUtf8(isolate(), text).ToLocalChecked(); }
+Value undefined() { return v8::Undefined(isolate()); }
+Value js(const se::Value &value) { return value.toObject()->_getJSObject(); }
+void root(Value value, se::Value &target) {
+    se::internal::jsToSeValue(isolate(), value, &target);
+    if (target.isObject()) target.setObject(target.toObject(), true);
+}
+bool truth(Value value) { return value->BooleanValue(isolate()); }
+bool fail(const char *text) {
+    isolate()->ThrowException(v8::Exception::TypeError(key(text)));
+    return false;
+}
+bool own(Object object, const char *name, Value &value) {
+    Value descriptor, data;
+    if (object->IsProxy() || !object->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&descriptor)) return false;
+    if (!descriptor->IsObject() || !descriptor.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("value")).ToLocal(&data) || !data->IsObject()) return false;
+    return descriptor.As<v8::Object>()->Get(context(), key("value")).ToLocal(&value);
+}
+cc::Node *touchOwner(Value receiver) {
+    if (!receiver->IsObject() || receiver->IsProxy()) return nullptr;
+    const auto object = receiver.As<v8::Object>();
+    Value node;
+    if (!own(object, "_node", node) || !node->IsObject()) return nullptr;
+    // Do not probe inherited descriptor fields when a user replaced a field.
+    for (const char *name : {"claimedTouchIdList", "_dispatchingTouch", "shouldHandleEventTouch"}) {
+        Value descriptor, getter, setter;
+        if (!object->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&descriptor) || !descriptor->IsObject() || !descriptor.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("get")).ToLocal(&getter) || !getter->IsObject() || !descriptor.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("set")).ToLocal(&setter) || !setter->IsObject()) return nullptr;
+    }
+    se::Value wrapped;
+    se::internal::jsToSeValue(isolate(), receiver, &wrapped);
+    if (!has_native_pointer_touch_fields(wrapped.toObject())) return nullptr;
+    auto *native = se::internal::getPrivate(isolate(), node);
+    return native && (native->_getClass() == __jsb_cc_Node_class || native->_getClass() == __jsb_cc_Scene_class) ? static_cast<cc::Node *>(native->getPrivateData()) : nullptr;
+}
+bool get(Value receiver, const char *name, Value &value) {
+    if (std::string(name) == "shouldHandleEventTouch")
+        if (auto *node = touchOwner(receiver)) {
+            value = v8::Boolean::New(isolate(), node->getRuntimeEventProcessor()->shouldHandleTouch());
+            return true;
+        }
+    Object boxed;
+    if (!receiver->ToObject(context()).ToLocal(&boxed)) return false;
+    if (receiver->IsObject()) return boxed->Get(context(), key(name)).ToLocal(&value);
+    Value arguments[]{boxed, key(name), receiver};
+    return js(reflectGet).As<v8::Function>()->Call(context(), undefined(), 3, arguments).ToLocal(&value);
+}
+bool set(Value receiver, const char *name, Value value) {
+    if (std::string(name) == "shouldHandleEventTouch")
+        if (auto *node = touchOwner(receiver)) {
+            node->getRuntimeEventProcessor()->setShouldHandleTouch(truth(value));
+            return true;
+        }
+    Object boxed;
+    if (!receiver->ToObject(context()).ToLocal(&boxed)) return false;
+    Value arguments[]{boxed, key(name), value, receiver}, written;
+    return js(reflectSet).As<v8::Function>()->Call(context(), undefined(), 4, arguments).ToLocal(&written) && (written->IsTrue() || fail("Readonly Node event field"));
+}
+bool run(Object data, Value receiver, const Arguments &arguments, Value &result);
+bool tagged(Value method, Value &data) {
+    data = undefined();
+    return !method->IsFunction() || method->IsProxy() || methodKey.IsEmpty() || method.As<v8::Object>()->GetPrivate(context(), methodKey.Get(isolate())).ToLocal(&data);
+}
+bool call(Value method, Value receiver, Arguments arguments, Value &result) {
+    Value data;
+    if (!tagged(method, data)) return false;
+    if (data->IsArray()) return run(data.As<v8::Object>(), receiver, arguments, result);
+    bool handled;
+    if (!invoke_native_pointer_dispatcher_method(receiver, method, arguments, result, handled)) return false;
+    if (handled) return true;
+    if (!invoke_native_callback_method(receiver, method, arguments, result, handled)) return false;
+    if (handled) return true;
+    if (!invoke_native_window_method(receiver, method, arguments, result, handled)) return false;
+    if (handled) return true;
+    if (!project_native_callback_storage(receiver)) return false;
+    for (auto argument : arguments)
+        if (!project_native_callback_storage(argument)) return false;
+    return method->IsFunction() ? method.As<v8::Function>()->Call(context(), receiver, static_cast<int>(arguments.size()), arguments.data()).ToLocal(&result) : fail("Node event method is not callable");
+}
+bool dynamic(Value receiver, const char *name, Arguments arguments, Value &result) {
+    Value method;
+    return get(receiver, name, method) && call(method, receiver, std::move(arguments), result);
+}
+bool text(Value value, Value &result) {
+    Value method;
+    if (!context()->Global()->Get(context(), key("String")).ToLocal(&method)) return false;
+    if (method->StrictEquals(js(stringBuiltin)) && !value->IsSymbol()) {
+        v8::Local<v8::String> string;
+        if (!value->ToString(context()).ToLocal(&string)) return false;
+        result = string;
+        return true;
+    }
+    return call(method, undefined(), {value}, result);
+}
+bool emitRaw(const Arguments &arguments, Value &result) {
+    se::ValueArray converted(arguments.size());
+    for (size_t i = 0; i < arguments.size(); ++i) se::internal::jsToSeValue(isolate(), arguments[i], &converted[i]);
+    se::State state(nullptr, converted);
+    auto *node = nodeArgument(state);
+    if (!node || arguments.size() < 2 || !arguments[1]->IsString()) return fail("Invalid native Node emit arguments");
+    if (auto *processor = node->getRuntimeEventProcessor(false)) {
+        std::array<Value, 5> values;
+        values.fill(undefined());
+        se::ValueArray scalar(5);
+        cc::RuntimeEventTarget::Event payload;
+        for (size_t i = 0; i < 5; ++i) {
+            if (i + 2 < arguments.size()) values[i] = arguments[i + 2];
+            se::internal::jsToSeValue(isolate(), values[i], &scalar[i]);
+            const auto &value = scalar[i];
+            if (value.isNull())
+                payload.arguments[i] = nullptr;
+            else if (value.isBoolean())
+                payload.arguments[i] = value.toBoolean();
+            else if (value.isNumber())
+                payload.arguments[i] = value.toDouble();
+            else if (value.isString())
+                payload.arguments[i] = value.toString();
+            else if (value.isObject() && (value.toObject()->_getClass() == __jsb_cc_Node_class || value.toObject()->_getClass() == __jsb_cc_Scene_class))
+                payload.arguments[i] = static_cast<cc::CCObject *>(static_cast<cc::Node *>(value.toObject()->getPrivateData()));
+        }
+        payload.scriptArguments = &scalar;
+        payload.rawScriptArguments = &values;
+        processor->emit(converted[1].toString(), payload);
+    }
+    result = undefined();
+    return true;
+}
+bool api(unsigned index, const Arguments &arguments, Value &result, Value method = {}) {
+    if (method.IsEmpty() && !get(js(nodeClass), apiNames[index], method)) return false;
+    if (!apiMethods[index].isObject() || !method->StrictEquals(js(apiMethods[index]))) return call(method, js(nodeClass), arguments, result);
+    if (index == 5) return emitRaw(arguments, result);
+    se::ValueArray converted(arguments.size());
+    for (size_t i = 0; i < arguments.size(); ++i) se::internal::jsToSeValue(isolate(), arguments[i], &converted[i]);
+    se::State state(nullptr, converted);
+    bool ok = index == 0 ? onNodeEvent(state) : index == 1 ? offNodeEvent(state)
+                                            : index == 2   ? hasNodeEvent(state)
+                                            : index == 3   ? clearNodeEvents(state)
+                                            : index == 4   ? removeNodeEventTarget(state)
+                                                           : dispatchNodeEvent(state);
+    if (!ok) return fail("Invalid native Node event arguments");
+    se::internal::seToJsValue(isolate(), state.rval(), &result);
+    return true;
+}
+bool removed(Value processor) {
+    Value flag, value, ignored, callbacks;
+    if (!get(processor, "shouldHandleEventTouch", flag)) return false;
+    if (truth(flag)) {
+        if (!dynamic(processor, "_hasTouchListeners", {}, value)) return false;
+        if (!truth(value) && !set(processor, "shouldHandleEventTouch", v8::False(isolate()))) return false;
+    }
+    if (!get(processor, "shouldHandleEventMouse", flag)) return false;
+    if (truth(flag)) {
+        if (!dynamic(processor, "_hasMouseListeners", {}, value)) return false;
+        if (!truth(value) && !set(processor, "shouldHandleEventMouse", v8::False(isolate()))) return false;
+    }
+    if (!dynamic(processor, "_hasPointerListeners", {}, value)) return false;
+    return truth(value) || (get(js(processorClass), "callbacksInvoker", callbacks) && dynamic(callbacks, "emit", {v8::Integer::New(isolate(), 1), processor}, ignored));
+}
+bool iterate(Value iterable, const std::function<bool(Value)> &body) {
+    Object boxed;
+    Value method, iterator, next;
+    if (!iterable->ToObject(context()).ToLocal(&boxed) || !boxed->Get(context(), v8::Symbol::GetIterator(isolate())).ToLocal(&method) || !call(method, iterable, {}, iterator)) return false;
+    if (!iterator->IsObject()) return fail("Node listener iterator is not an object");
+    if (!get(iterator, "next", next)) return false;
+    while (true) {
+        Value step, done, value, ignored;
+        if (!call(next, iterator, {}, step)) return false;
+        if (!step->IsObject()) return fail("Node listener iterator result is not an object");
+        if (!get(step, "done", done)) return false;
+        if (truth(done)) return true;
+        if (!get(step, "value", value)) return false;
+        v8::TryCatch catcher(isolate());
+        if (!body(value)) {
+            if (catcher.HasCaught()) {
+                const auto error = catcher.Exception();
+                catcher.Reset();
+                if (get(iterator, "return", method) && !method->IsNullOrUndefined()) call(method, iterator, {}, ignored);
+                catcher.Reset();
+                isolate()->ThrowException(error);
+                if (catcher.HasCaught()) catcher.ReThrow();
+            }
+            return false;
+        }
+    }
+}
+void callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
+    Arguments values;
+    for (int i = 0; i < args.Length(); ++i) values.push_back(args[i]);
+    Value result;
+    if (run(args.Data().As<v8::Object>(), args.This(), values, result)) args.GetReturnValue().Set(result);
+}
+bool make(Method kind, const char *name, int length, Object data, bool constructible, Value &result) {
+    v8::Local<v8::Function> function;
+    if (!data->CreateDataProperty(context(), 0, v8::Integer::New(isolate(), kind)).FromMaybe(false) || !v8::Function::New(context(), callback, data, length, constructible ? v8::ConstructorBehavior::kAllow : v8::ConstructorBehavior::kThrow).ToLocal(&function)) return false;
+    function->SetName(key(name));
+    if (!function->SetPrivate(context(), methodKey.Get(isolate()), data).FromMaybe(false)) return false;
+    result = function;
+    return true;
+}
+bool adapter(Value processor, bool capture, Value &result) {
+    Value owner;
+    if (!get(processor, "node", owner)) return false;
+    const auto object = v8::Object::New(isolate());
+    const char *names[]{"on", "off", "hasEventListener", "clear", "removeAll"};
+    const int lengths[]{4, 3, 3, 0, 1};
+    for (int i = 0; i < 5; ++i) {
+        const auto data = v8::Array::New(isolate(), 5);
+        Value method;
+        if (!data->CreateDataProperty(context(), 1, processor).FromMaybe(false) || !data->CreateDataProperty(context(), 2, owner).FromMaybe(false) || !data->CreateDataProperty(context(), 3, v8::Boolean::New(isolate(), capture)).FromMaybe(false) || !data->CreateDataProperty(context(), 4, object).FromMaybe(false) || !make(static_cast<Method>(ADAPTER_ON + i), names[i], lengths[i], data, false, method) || !object->CreateDataProperty(context(), key(names[i]), method).FromMaybe(false)) return false;
+    }
+    result = object;
+    return true;
+}
+bool ensure(Value processor, Value &pair) {
+    if (!processor->IsObject()) return fail("Node processor receiver is not an object");
+    const auto object = processor.As<v8::Object>();
+    if (!object->GetPrivate(context(), pairKey.Get(isolate())).ToLocal(&pair)) return false;
+    if (pair->IsObject()) return true;
+    Value capture, bubble, oldCapture, oldBubble;
+    if (!get(processor, "capturingTarget", oldCapture) || !get(processor, "bubblingTarget", oldBubble) || !adapter(processor, true, capture) || !adapter(processor, false, bubble)) return false;
+    const auto created = v8::Object::New(isolate());
+    pair = created;
+    if (!created->CreateDataProperty(context(), key("capturing"), capture).FromMaybe(false) || !created->CreateDataProperty(context(), key("bubbling"), bubble).FromMaybe(false) || !object->SetPrivate(context(), pairKey.Get(isolate()), pair).FromMaybe(false) || !set(processor, "capturingTarget", capture) || !set(processor, "bubblingTarget", bubble)) return false;
+    const auto old = v8::Array::New(isolate(), 2), data = v8::Array::New(isolate(), 2);
+    Value method, migration, ignored;
+    if (!old->CreateDataProperty(context(), 0, oldCapture).FromMaybe(false) || !old->CreateDataProperty(context(), 1, oldBubble).FromMaybe(false) || !data->CreateDataProperty(context(), 1, pair).FromMaybe(false) || !make(MIGRATE, "", 2, data, false, migration) || !get(old, "forEach", method) || !call(method, old, {migration}, ignored)) return false;
+    Value ns, director, bind;
+    if (!context()->Global()->Get(context(), key("jsb")).ToLocal(&ns) || !get(ns, "Director", director)) return false;
+    if (!director->IsNullOrUndefined()) {
+        if (!get(director, "_bindPointerMouseState", bind)) return false;
+        if (!bind->IsNullOrUndefined() && !call(bind, director, {processor, capture, bubble}, ignored)) return false;
+    }
+    return true;
+}
+bool run(Object data, Value receiver, const Arguments &arguments, Value &result) {
+    const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
+    Value stored;
+    if (!data->Get(context(), 0).ToLocal(&stored)) return false;
+    const auto kind = static_cast<Method>(stored.As<v8::Int32>()->Value());
+    result = undefined();
+    Value ignored, value, method, pair, owner, processor, capture, self;
+    if (kind == NODE) return get(receiver, "_node", result);
+    if (kind == IS_TOUCH || kind == IS_MOUSE) {
+        const auto types = js(kind == IS_TOUCH ? touchTypes : mouseTypes);
+        if (!get(types, "indexOf", method)) return false;
+        if (method->StrictEquals(js(indexBuiltin))) {
+            const auto array = types.As<v8::Array>();
+            bool found = false;
+            for (uint32_t i = 0; i < array->Length(); ++i) {
+                if (!array->Get(context(), i).ToLocal(&value)) return false;
+                if (value->StrictEquals(arg(0))) {
+                    found = true;
+                    break;
+                }
+            }
+            result = v8::Boolean::New(isolate(), found);
+            return true;
+        }
+        if (!call(method, types, {arg(0)}, value)) return false;
+        result = v8::Boolean::New(isolate(), !value->StrictEquals(v8::Integer::New(isolate(), -1)));
+        return true;
+    }
+    if (kind == HAS_TOUCH || kind == HAS_MOUSE) {
+        const auto types = js(kind == HAS_TOUCH ? touchTypes : mouseTypes).As<v8::Array>();
+        for (uint32_t i = 0; i < types->Length(); ++i) {
+            if (!types->Get(context(), i).ToLocal(&value) || !dynamic(receiver, "hasEventListener", {value}, result)) return false;
+            if (truth(result)) {
+                result = v8::True(isolate());
+                return true;
+            }
+        }
+        result = v8::False(isolate());
+        return true;
+    }
+    if (kind == HAS_POINTER) {
+        if (!dynamic(receiver, "_hasTouchListeners", {}, result)) return false;
+        if (truth(result)) {
+            result = v8::True(isolate());
+            return true;
+        }
+        return dynamic(receiver, "_hasMouseListeners", {}, result);
+    }
+    if (kind == TRY_ADD) {
+        Value touch, mouse;
+        if (!dynamic(receiver, "_isTouchEvent", {arg(0)}, touch) || !dynamic(receiver, "_isMouseEvent", {arg(0)}, mouse)) return false;
+        if (truth(touch)) {
+            if (!set(receiver, "shouldHandleEventTouch", v8::True(isolate()))) return false;
+        } else if (truth(mouse) && !set(receiver, "shouldHandleEventMouse", v8::True(isolate())))
+            return false;
+        if (truth(touch) || truth(mouse)) {
+            if (!dynamic(receiver, "_hasPointerListeners", {}, value)) return false;
+            if (!truth(value)) {
+                if (!get(js(processorClass), "callbacksInvoker", value) || !dynamic(value, "emit", {v8::Integer::New(isolate(), 0), receiver}, ignored)) return false;
+            }
+        }
+        return true;
+    }
+    if (kind == TARGET_OFF) {
+        for (const char *field : {"capturingTarget", "bubblingTarget"}) {
+            if (!get(receiver, field, value)) return false;
+            if (!value->IsNullOrUndefined() && !dynamic(value, "removeAll", {arg(0)}, ignored)) return false;
+        }
+        return removed(receiver);
+    }
+    if (kind == EMIT || kind == DISPATCH) {
+        NativeEventScope scope;
+        if (!get(js(nodeClass), apiNames[kind == EMIT ? 5 : 6], method)) return false;
+        if (!get(receiver, "node", owner)) return false;
+        if (kind == EMIT) {
+            if (!text(arg(0), value)) return false;
+            Arguments values{owner, value};
+            values.insert(values.end(), arguments.begin() + (arguments.empty() ? 0 : 1), arguments.end());
+            if (!api(5, values, ignored, method)) return false;
+        } else if (!api(6, {owner, arg(0)}, ignored, method))
+            return false;
+        if (scope.failed()) {
+            if (!scope.frame()->_getJSObject()->Get(context(), key("error")).ToLocal(&value)) return false;
+            scope.restore();
+            isolate()->ThrowException(value);
+            return false;
+        }
+        return true;
+    }
+    if (kind <= HAS) {
+        if (!ensure(receiver, pair)) return false;
+        if (kind == HAS) {
+            if (!get(pair, "bubbling", value) || !dynamic(value, "hasEventListener", {arg(0), arg(1), arg(2)}, result)) return false;
+            return truth(result) || (get(pair, "capturing", value) && dynamic(value, "hasEventListener", {arg(0), arg(1), arg(2)}, result));
+        }
+        if (!get(pair, truth(arg(3)) ? "capturing" : "bubbling", value)) return false;
+        if (kind == OFF) return dynamic(value, "off", {arg(0), arg(1), arg(2)}, ignored);
+        return dynamic(value, "on", kind == ONCE ? Arguments{arg(0), arg(1), arg(2), v8::True(isolate())} : Arguments{arg(0), arg(1), arg(2)}, result);
+    }
+    if (kind == MIGRATE) {
+        if (!truth(arg(0))) return true;
+        if (!data->Get(context(), 1).ToLocal(&pair) || !get(pair, arg(1)->StrictEquals(v8::Integer::New(isolate(), 0)) ? "capturing" : "bubbling", self)) return false;
+        Value object, keys, table;
+        if (!context()->Global()->Get(context(), key("Object")).ToLocal(&object) || !get(object, "keys", method) || !get(arg(0), "_callbackTable", table) || !call(method, object, {table}, keys)) return false;
+        if (!iterate(keys, [&](Value type) {
+                Value map, list, infos;
+                if (!get(arg(0), "_callbackTable", map)) return false;
+                Object boxed;
+                v8::Local<v8::Name> name;
+                if (!map->ToObject(context()).ToLocal(&boxed) || !native_pointer_property_key(type, name) || !boxed->Get(context(), name).ToLocal(&list) || !get(list, "callbackInfos", infos)) return false;
+                return iterate(infos, [&](Value info) { Value callback, target, once; return !truth(info) || (get(info, "callback", callback) && get(info, "target", target) && get(info, "once", once) && dynamic(self, "on", {type, callback, target, once}, ignored)); });
+            })) return false;
+        return dynamic(arg(0), "clear", {}, ignored);
+    }
+    if (!data->Get(context(), 1).ToLocal(&processor)) return false;
+    if (kind == CALLBACK) {
+        Value callback, target, once, adapter, type;
+        if (!data->Get(context(), 2).ToLocal(&callback) || !data->Get(context(), 3).ToLocal(&target) || !data->Get(context(), 4).ToLocal(&once) || !data->Get(context(), 5).ToLocal(&adapter) || !data->Get(context(), 6).ToLocal(&type)) return false;
+        v8::TryCatch catcher(isolate());
+        const auto invoke = [&] {
+            if (truth(once) && !removed(processor)) return false;
+            bool cc, valid;
+            if (!native_callback_target_state(target, cc, valid)) return false;
+            if (!valid) return dynamic(adapter, "off", {type, callback, target}, ignored);
+            if (!get(callback, "apply", method)) return false;
+            const auto actualReceiver = truth(target) ? target : undefined();
+            if (method->StrictEquals(js(applyBuiltin))) return call(callback, actualReceiver, arguments, ignored);
+            const auto array = v8::Array::New(isolate(), static_cast<int>(arguments.size()));
+            for (uint32_t i = 0; i < arguments.size(); ++i)
+                if (!array->CreateDataProperty(context(), i, arguments[i]).FromMaybe(false)) return false;
+            return call(method, callback, {actualReceiver, array}, ignored);
+        };
+        const bool ok = invoke();
+        if (!ok && catcher.HasCaught()) {
+            const auto error = catcher.Exception();
+            catcher.Reset();
+            se::HandleObject envelope(se::Object::createPlainObject());
+            envelope->_getJSObject()->CreateDataProperty(context(), key("error"), error).Check();
+            capture_native_event_error(envelope.get());
+            if (catcher.HasCaught()) {
+                catcher.ReThrow();
+                return false;
+            }
+        }
+        result = v8::Boolean::New(isolate(), ok);
+        return true;
+    }
+    if (!data->Get(context(), 2).ToLocal(&owner) || !data->Get(context(), 3).ToLocal(&capture) || !data->Get(context(), 4).ToLocal(&self)) return false;
+    if (kind == ADAPTER_ON) {
+        if (!dynamic(processor, "_tryEmittingAddEvent", {arg(0)}, ignored) || !dynamic(self, "hasEventListener", {arg(0), arg(1), arg(2)}, value)) return false;
+        result = arg(1);
+        if (truth(value)) return true;
+        Value type, callbackName, label;
+        const auto stored = v8::Array::New(isolate(), 7);
+        Value dispatch;
+        if (!stored->CreateDataProperty(context(), 1, processor).FromMaybe(false) || !stored->CreateDataProperty(context(), 2, arg(1)).FromMaybe(false) || !stored->CreateDataProperty(context(), 3, arg(2)).FromMaybe(false) || !stored->CreateDataProperty(context(), 4, arg(3)).FromMaybe(false) || !stored->CreateDataProperty(context(), 5, self).FromMaybe(false) || !stored->CreateDataProperty(context(), 6, arg(0)).FromMaybe(false) || !make(CALLBACK, "", 0, stored, false, dispatch)) return false;
+        Value object, define;
+        const auto descriptor = v8::Object::New(isolate());
+        if (!context()->Global()->Get(context(), key("Object")).ToLocal(&object) || !get(object, "defineProperty", define) || !text(arg(0), type) || !get(arg(1), "name", callbackName)) return false;
+        if (!truth(callbackName)) callbackName = key("anonymous");
+        v8::Local<v8::String> typeText, nameText;
+        if (!type->ToString(context()).ToLocal(&typeText) || !callbackName->ToString(context()).ToLocal(&nameText)) return false;
+        label = v8::String::Concat(isolate(), v8::String::Concat(isolate(), v8::String::Concat(isolate(), key("node:"), typeText), key(":")), nameText);
+        if (!descriptor->CreateDataProperty(context(), key("value"), label).FromMaybe(false) || !call(define, object, {dispatch, key("name"), descriptor}, ignored) || !get(js(nodeClass), apiNames[0], method) || !text(arg(0), type)) return false;
+        uint64_t callbackId, targetId;
+        bool cc, valid;
+        if (!native_event_identity(arg(1), callbackId) || !native_event_identity(arg(2), targetId) || !native_callback_target_state(arg(2), cc, valid, false)) return false;
+        return api(0, {owner, type, v8::Number::New(isolate(), static_cast<double>(callbackId)), v8::Number::New(isolate(), static_cast<double>(targetId)), dispatch, capture, v8::Boolean::New(isolate(), truth(arg(3))), cc ? arg(2) : undefined()}, ignored, method);
+    }
+    if (kind == ADAPTER_CLEAR) return api(3, {owner, capture}, ignored) && removed(processor);
+    if (kind == ADAPTER_REMOVE) {
+        if (arg(0)->IsString() || arg(0)->IsNumber()) return dynamic(self, "off", {arg(0)}, ignored);
+        if (!truth(arg(0))) return true;
+        uint64_t id;
+        if (!get(js(nodeClass), apiNames[4], method) || !native_event_identity(arg(0), id)) return false;
+        return api(4, {owner, v8::Number::New(isolate(), static_cast<double>(id)), capture, arg(0)}, ignored, method) && removed(processor);
+    }
+    if (kind == ADAPTER_HAS && truth(arg(1))) {
+        bool cc, valid;
+        if (!native_callback_target_state(arg(2), cc, valid)) return false;
+        if (!valid) {
+            result = v8::False(isolate());
+            return true;
+        }
+    }
+    Value type;
+    uint64_t callbackId = 0, targetId;
+    if (!get(js(nodeClass), apiNames[kind == ADAPTER_OFF ? 1 : 2], method) || !text(arg(0), type) || (truth(arg(1)) && !native_event_identity(arg(1), callbackId)) || !native_event_identity(arg(2), targetId) || !api(kind == ADAPTER_OFF ? 1 : 2, {owner, type, v8::Number::New(isolate(), static_cast<double>(callbackId)), v8::Number::New(isolate(), static_cast<double>(targetId)), capture}, result, method)) return false;
+    return kind != ADAPTER_OFF || (removed(processor) && (result = undefined(), true));
+}
+void initialize(se::Object *native) {
+    nodeClass.setObject(native, true);
+    methodKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.node.processor.method")));
+    pairKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.node.processor.adapters")));
+    const auto global = context()->Global();
+    Value object, prototype, method;
+    global->Get(context(), key("Reflect")).ToLocal(&object);
+    get(object, "get", method);
+    root(method, reflectGet);
+    get(object, "set", method);
+    root(method, reflectSet);
+    global->Get(context(), key("Function")).ToLocal(&object);
+    get(object, "prototype", prototype);
+    get(prototype, "apply", method);
+    root(method, applyBuiltin);
+    global->Get(context(), key("Array")).ToLocal(&object);
+    get(object, "prototype", prototype);
+    get(prototype, "indexOf", method);
+    root(method, indexBuiltin);
+    global->Get(context(), key("String")).ToLocal(&method);
+    root(method, stringBuiltin);
+}
+bool install(Object metadata) {
+    Value type, prototype, descriptors, expected, current, original, selected, flag;
+    if (!get(metadata, "processor", type) || !type->IsObject() || !get(type, "prototype", prototype) || !prototype->IsObject() || !get(metadata, "descriptors", descriptors) || !descriptors->IsObject()) return false;
+    root(type, processorClass);
+
+    const char *const touch[]{"touch-start", "touch-move", "touch-end", "touch-cancel"};
+    const char *const mouse[]{"mouse-down", "mouse-enter", "mouse-move", "mouse-leave", "mouse-up", "mouse-wheel"};
+    for (bool isTouch : {true, false}) {
+        const auto array = v8::Array::New(isolate(), isTouch ? 4 : 6);
+        for (uint32_t i = 0; i < (isTouch ? 4U : 6U); ++i)
+            if (!array->CreateDataProperty(context(), i, key(isTouch ? touch[i] : mouse[i])).FromMaybe(false)) return false;
+        root(array, isTouch ? touchTypes : mouseTypes);
+    }
+    const char *names[]{"on", "once", "off", "emit", "dispatchEvent", "hasEventListener", "targetOff", "_isTouchEvent", "_isMouseEvent", "_hasTouchListeners", "_hasMouseListeners", "_hasPointerListeners", "_tryEmittingAddEvent", "node"};
+    const int lengths[]{3, 3, 3, 1, 1, 3, 1, 1, 1, 0, 0, 0, 1, 0};
+    for (int i = 0; i <= NODE; ++i) {
+        const bool getter = i == NODE;
+        if (!get(descriptors, names[i], expected)) return false;
+        if (!expected->IsObject()) continue;
+        if (!expected.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(getter ? "get" : "value")).ToLocal(&original)) return false;
+        if (!original->IsObject() || !get(expected, getter ? "get" : "value", original) || !prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(names[i])).ToLocal(&current) || !current->IsObject() || !current.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(getter ? "get" : "value")).ToLocal(&selected)) continue;
+        if (!selected->IsObject() || !get(current, getter ? "get" : "value", selected) || !selected->StrictEquals(original) || !get(current, "configurable", flag) || !flag->IsTrue()) continue;
+        Value method, enumerable, writable;
+        if (!make(static_cast<Method>(i), getter ? "get node" : i <= HAS ? ""
+                                                                         : names[i],
+                  lengths[i], v8::Array::New(isolate(), 1), i <= HAS, method) ||
+            !get(current, "enumerable", enumerable)) return false;
+        if (getter) {
+            Value setter;
+            if (!get(current, "set", setter)) return false;
+            v8::PropertyDescriptor descriptor(method, setter);
+            descriptor.set_enumerable(truth(enumerable));
+            descriptor.set_configurable(true);
+            if (!prototype.As<v8::Object>()->DefineProperty(context(), key(names[i]), descriptor).FromMaybe(false)) return false;
+        } else {
+            if (!get(current, "writable", writable)) return false;
+            v8::PropertyDescriptor descriptor(method, truth(writable));
+            descriptor.set_enumerable(truth(enumerable));
+            descriptor.set_configurable(true);
+            if (!prototype.As<v8::Object>()->DefineProperty(context(), key(names[i]), descriptor).FromMaybe(false)) return false;
+        }
+    }
+    return true;
+}
+void cleanup() {
+    nodeClass.setUndefined();
+    processorClass.setUndefined();
+    reflectGet.setUndefined();
+    reflectSet.setUndefined();
+    applyBuiltin.setUndefined();
+    indexBuiltin.setUndefined();
+    stringBuiltin.setUndefined();
+    touchTypes.setUndefined();
+    mouseTypes.setUndefined();
+    for (auto &method : apiMethods) method.setUndefined();
+    methodKey.Reset();
+    pairKey.Reset();
+}
+bool captureAPIs() {
+    Value selected;
+    for (unsigned i = 0; i < apiMethods.size(); ++i) {
+        if (!get(js(nodeClass), apiNames[i], selected) || !selected->IsFunction()) return false;
+        root(selected, apiMethods[i]);
+    }
+    return true;
+}
+} // namespace processor_binding
 
 bool nodeInputEnabled(se::State &s) {
     auto *node = nodeArgument(s);
@@ -484,6 +1055,15 @@ bool nodeInputMasks(se::State &s) {
 }
 SE_BIND_FUNC(nodeInputMasks)
 } // namespace
+
+bool invoke_native_node_processor_method(v8::Local<v8::Value> receiver, v8::Local<v8::Value> method, const std::vector<v8::Local<v8::Value>> &arguments, v8::Local<v8::Value> &result, bool &handled) {
+    v8::Local<v8::Value> data;
+    handled = false;
+    if (!processor_binding::tagged(method, data)) return false;
+    if (!data->IsArray()) return true;
+    handled = true;
+    return processor_binding::run(data.As<v8::Object>(), receiver, arguments, result);
+}
 
 bool dispatch_bound_node_event(cc::Node *node, cc::NodeEvent &event, const se::Value &value, bool &scriptFailed) {
     ScriptDispatch script{value, {}};
@@ -551,14 +1131,19 @@ bool read_pointer_event_view(cc::PointerEvent &event, const se::Value &value) {
 }
 
 bool register_node_events(se::Object *nodeClass) {
+    processor_binding::initialize(nodeClass);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         while (!scriptNodes.empty()) scriptNodes.begin()->first->getRuntimeEventProcessor(false)->clear();
         nextHandle = 0;
         eventPrototype.setUndefined();
         mousePrototype.setUndefined();
         touchPrototype.setUndefined();
+        processor_binding::cleanup();
     });
-    return nodeClass->defineFunction("_inputEnabled", _SE(nodeInputEnabled)) && nodeClass->defineFunction("_setInputEnabled", _SE(setNodeInputEnabled)) && nodeClass->defineFunction("_inputOrderRevision", _SE(inputOrderRevision)) && nodeClass->defineFunction("_inputMasks", _SE(nodeInputMasks)) && nodeClass->defineFunction("_installEventPrototype", _SE(installEventPrototype)) && nodeClass->defineFunction("_installUITransformSignals", _SE(installUITransformSignals)) && nodeClass->defineFunction("_onEvent", _SE(onNodeEvent)) && nodeClass->defineFunction("_offEvent", _SE(offNodeEvent)) && nodeClass->defineFunction("_hasEvent", _SE(hasNodeEvent)) && nodeClass->defineFunction("_clearEvents", _SE(clearNodeEvents)) && nodeClass->defineFunction("_removeEventTarget", _SE(removeNodeEventTarget)) && nodeClass->defineFunction("_emitEvent", _SE(emitNodeEvent)) && nodeClass->defineFunction("_dispatchEvent", _SE(dispatchNodeEvent));
+    if (!nodeClass->defineFunction("_inputEnabled", _SE(nodeInputEnabled)) || !nodeClass->defineFunction("_setInputEnabled", _SE(setNodeInputEnabled)) || !nodeClass->defineFunction("_inputOrderRevision", _SE(inputOrderRevision)) || !nodeClass->defineFunction("_inputMasks", _SE(nodeInputMasks)) || !nodeClass->defineFunction("_installEventPrototype", _SE(installEventPrototype)) || !nodeClass->defineFunction("_installUITransformSignals", _SE(installUITransformSignals)) || !nodeClass->defineFunction("_onEvent", _SE(onNodeEvent)) || !nodeClass->defineFunction("_offEvent", _SE(offNodeEvent)) || !nodeClass->defineFunction("_hasEvent", _SE(hasNodeEvent)) || !nodeClass->defineFunction("_clearEvents", _SE(clearNodeEvents)) || !nodeClass->defineFunction("_removeEventTarget", _SE(removeNodeEventTarget)) || !nodeClass->defineFunction("_emitEvent", _SE(emitNodeEvent)) || !nodeClass->defineFunction("_dispatchEvent", _SE(dispatchNodeEvent))) return false;
+    se::Value setup;
+    auto *isolate = v8::Isolate::GetCurrent();
+    return processor_binding::captureAPIs() && nodeClass->getProperty("_installEventPrototype", &setup) && setup.isObject() && setup.toObject()->_getJSObject()->DefineOwnProperty(isolate->GetCurrentContext(), v8::String::NewFromUtf8Literal(isolate, "length"), v8::Integer::New(isolate, 4), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
 #else
 bool register_node_events(se::Object *) { return false; }

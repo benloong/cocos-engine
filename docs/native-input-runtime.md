@@ -1325,3 +1325,42 @@ node native/tests/2d-poc/run-pointer-facade.cjs <disabled-player.exe> <new-expor
 node native/tests/2d-poc/run-pointer-facade.cjs <new-diagnostic-player.exe> <old-exported-data> <pointer-facade-old.json> OLD
 node native/tests/2d-poc/verify-pointer-facade.cjs <result-directory> docs/acceptance/native-2d-20261128/native-pointer-facade.json
 ```
+
+## 第三十八批：NodeEventProcessor 监听与回调派发
+
+### 职责和薄壳边界
+
+C++ 接管监听相关的十四个原型入口：on、once、off、emit、dispatchEvent、hasEventListener、targetOff、node getter，以及触摸/鼠标类型判断、监听查询和登记通知辅助方法。捕获与冒泡各五个 adapter 方法、逐监听器 dispatch 函数、once 移除通知、目标有效性判断、早期监听迁移也由私有原生绑定执行。底层监听表、捕获/目标/冒泡和派发中增删仍使用已有 C++ NodeEventProcessor 核心。
+
+JSB 仅交接事件原型、内部 processor 和原型描述符，再登记触摸派发元数据。沿用 _installEventPrototype 初始化槽位，长度 4 标识新协议，旧的一至三个参数仍有效；旧播放器使用 legacy 文件中的原算法块，逐字核对正文。未导出 NodeEventProcessor 或新增玩家类型/内部绑定入口。未改 Web、C++ 核心、公开 Node 薄壳、导出清单或构建配置；没有新增智能指针或 C++ 序列化。
+
+原型替换保留属性标志、方法名字、参数长度及函数/类方法的可构造性。描述符改变或用户 getter 不被初始化探测，也不被强制覆盖。七个默认 Node 私有 API 的身份在原生注册结束时保存，调用时仍先选择真实 callee，再计算 node、String 和身份参数；初始化前替换这些 API 也会实际执行。读取真实 callback.apply 后，只有默认 apply 直接调用 C++ 或选中的用户回调，用户 getter/替换函数仍收到原接收者、五参数数组和原始异常。
+
+### 对象引用和参数交付
+
+每个 adapter、dispatch 函数携带 V8 私有数据，processor 私有字段持有捕获/冒泡 pair；没有按监听器保存的全局强根。所属 Node 既有监听引用表负责存活，脱离的 Node、callback、adapter 循环可共同回收；VM 清理释放单例元数据和私有 key。目标销毁后跳过调用并解除监听，once 仍在实际用户回调前移除，派发中重入、异常恢复和传播停止沿用既有核心与 NativeEventScope。
+
+emit 的五参数通过现有 rawScriptArguments 通道交给脚本监听器，避免先经 se::Value 标量转换丢失 Symbol 或大 BigInt。原生监听器仍保留原标量投影。新路径验证原值身份；上一播放器及旧包的有损转换作为旧行为单独记录，不能把该差异写成全值一致。原生 Director 关闭时使用原 TS 处理器，其通用事件路径也保留原值。
+
+C++ 文件遵循 native/.clang-format，使用 clang-format 12.0.1。前置纯格式提交 84f7a02b36 与运行时改动分开；本批四个功能改动文件再次格式检查。
+
+### 验收范围
+
+新路径、getter、上一播放器和旧包各比较 43 个具名调用区间；新路径/getter/旧包各运行两次 VM。新路径/getter 的全部具名区间均无引擎 JS 函数执行，用户脚本仍按需调用。覆盖登记、去重、once、移除、has、targetOff、五参数/raw 值、真实 apply、原始异常、失效目标、捕获/冒泡、两套 adapter 的词法接收者、callee 与 String 求值顺序、早期监听迁移、指针类型及循环回收。关闭/仅组件开启另跑通用事件子集，没有将无观测区间当成零脚本证明。[完整验收、残留函数体和源码指纹](acceptance/native-2d-20261128/native-node-processor.json)
+
+节点属性信号订阅阶段的 API 进入由 10 降到 5，四个 once 回调由 8 降到 4；布局两个 once 回调由 4 降到 2。空监听、移除后、完成后及失效目标保持零，回调顺序不变。这是 API 回桥计数，不代表 CPU、分配或 GC 暂停改善。
+
+35 项运行时回归、源方法三种覆写/源转换、指针服务/Invoker/Eventify 普通与 getter、窗口/策略/View/PAL/Screen 普通与 getter、三配置 Camera/Canvas/渲染、普通 Release 同资源 ON → OFF → ON、类型检查、15 套/115 项 Jest、HTML5 构建和 C++ 格式检查通过。空场景 60 帧及后续 10 帧的 frame/gap API 进入和实际 JS 均为零。五个 Release 播放器按最终代码构建。无 VM 核心未改，日志继承前批并明确未重跑。
+
+本批仅接管监听和回调适配。公开 Node 的事件 API 包装仍为 TS，processor 构造、其他共享方法和源/Input 所有权继续推进。池初始化、实际引擎基类、View/窗口/DOM、Widget INIT、Settings、时钟/诊断和其他设备/控件仍待迁移。历史无日志 0xC0000008 启动失败未归因，物理触摸、其他平台/脚本后端未验证。完整输入、内部隐藏、W3、整帧和默认推广门禁保持未通过，EventDispatcher 保留。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-node-processor.cjs <new-diagnostic-player.exe> <new-exported-data> <node-processor-on.json> ON
+node native/tests/2d-poc/run-node-processor.cjs <new-diagnostic-player.exe> <new-exported-data> <node-processor-getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-node-processor.cjs <previous-diagnostic-player.exe> <new-exported-data> <node-processor-before.json> BEFORE
+node native/tests/2d-poc/run-node-processor.cjs <disabled-player.exe> <new-exported-data> <node-processor-off.json> OFF
+node native/tests/2d-poc/run-node-processor.cjs <new-diagnostic-player.exe> <old-exported-data> <node-processor-old.json> OLD
+node native/tests/2d-poc/run-node-processor-regressions.cjs <result-directory>
+node native/tests/2d-poc/verify-node-processor.cjs <result-directory> docs/acceptance/native-2d-20261128/native-node-processor.json
+```

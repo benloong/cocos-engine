@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-28 NodeEventProcessor 监听与回调派发下沉。** C++ 接管十四个监听相关原型入口、捕获/冒泡 adapter、dispatch 回调、有效性/once 移除和早期监听迁移，JSB 仅交接元数据。沿用既有初始化槽位，不新增内部类导出；Web 未改。四组合各 43 个调用区间，新路径/getter 均无引擎 JS；emit 保留 Symbol/大 BigInt，旧路径损失单独校准。节点订阅 API 进入由 10 降至 5，once 由 8 降至 4，布局 once 由 4 降至 2；其余零进入边界和回调顺序保持。公开 Node 事件包装、processor 构造及其他方法和输入所有权仍待迁移，完整输入、整帧和默认推广门禁未通过。四个 C++ 文件按原生格式检查，纯格式提交 84f7a02b36。[职责、引用与验收](native-input-runtime.md#第三十八批nodeeventprocessor-监听与回调派发)
+
 **2026-11-28 指针派发器服务薄层下沉。** C++ 接管原 2D index.jsb 中的七个服务方法、五个状态 getter、回调适配与命令/错误恢复。默认通知回调在选择真实 .call 后直接操作原生登记表，节点 once 信号 API 进入从 16 降至 8，布局 once 从 8 降至 4；空监听与完成后保持零，回调顺序不变。沿用既有初始化槽位和兼容路径，不新增玩家类型、绑定入口或 Web 改动。52/50 个具名调用区间对比；OFF/仅组件开启比较八个通用区间。NodeEventProcessor 的 dispatch 闭包、启停/移除辅助逻辑和构造仍须继续接管，该节点不代表完整输入或整帧签收。纯格式整理独立提交 b22a322dcf。[职责、依赖与验收](native-input-runtime.md#第三十七批指针派发器服务薄层)
 
 **2026-11-28 内部 CallbacksInvoker 构造下沉。** C++ 接管实际 bundle 的两个字段初始化及默认私有存储，保留类原型、派生 newTarget 和用户 setter/Proxy。该类型标记为 engineInternal，沿用既有内部模块接口，不新增 jsb.CallbacksInvoker；构造器仅由长度 9 的现有初始化槽位交给模块，结束后槽位仍删除。六组合 23/22 个构造调用区间及 Eventify 47/46 个区间对照，默认构造和 Eventify 区间均不再执行引擎 TS；测试中刻意保存的旧构造器仍执行原 TS 并单独校准。模块池初始化、其他引擎基类、窗口与输入所有权继续迁移，整帧与默认推广门禁保持未通过。[职责、原型与字段顺序验收](native-input-runtime.md#第三十六批内部-callbacksinvoker-构造)
@@ -143,7 +145,7 @@ Native 组件的逐类 JSB 薄壳直接适配绑定类型，提供脚本访问�
 
 绑定内部函数与用户公开 API 分开审查。现存 `_install*` 等初始化入口是过渡绑定协议，不因名称带下划线就视为已经隐藏；它们不进入 `cc`/公开导出和用户类型声明，不为内部类增加脚本身份。后续能由 C++ 注册、初始化或调用的部分直接移到 Native，移除已无必要的入口。确需交换脚本原型、序列化元数据和用户对象的初始化步骤保持最小范围，不借此新增内部运行逻辑。
 
-C++ 代码遵守现有 [native/.clang-format](../native/.clang-format)，使用与 [Native 格式工作流](../.github/workflows/native-clang-format.yml) 一致的 clang-format 12 和 `--style=file`，提交前通过 `--dry-run --Werror`。保持现有配置与忽略规则，不另设个人样式；近期相关实现的纯格式整理与功能修改分开提交。
+C++ 代码遵守现有 [native/.clang-format](../native/.clang-format)，使用与 [Native 格式工作流](../.github/workflows/native-clang-format.yml) 一致的 clang-format 12.0.1 和 `--style=file`，提交前通过 `--dry-run --Werror`。命名、命名空间、头文件组织和对象管理写法沿用相邻 Cocos Native 代码。保持现有配置与忽略规则，不另设个人样式；近期相关实现的纯格式整理与功能修改分开提交。
 
 每个后续关键节点增加以下门禁，并随功能验收一起记录：
 

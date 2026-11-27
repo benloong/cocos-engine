@@ -3,6 +3,14 @@
 ****************************************************************************/
 #pragma once
 #include <cstddef>
+#include "bindings/jswrapper/config.h"
+#if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    #include <v8.h>
+    #include <vector>
+bool invoke_native_node_processor_method(v8::Local<v8::Value> receiver, v8::Local<v8::Value> method,
+                                         const std::vector<v8::Local<v8::Value>>& arguments,
+                                         v8::Local<v8::Value>& result, bool& handled);
+#endif
 namespace se {
 class Object;
 }
