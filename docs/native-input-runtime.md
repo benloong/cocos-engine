@@ -1752,3 +1752,37 @@ node native/tests/2d-poc/run-color-views.cjs <diagnostic-player.exe> <exported-d
 node native/tests/2d-poc/run-color-views-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-color-views.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-color-views.json
 ```
+
+## 第四十八批：渲染组件初始化与实体兼容视图
+
+### 实体与薄壳职责
+
+Label、Graphics、Mask 的通用初始化及专有字段改由 C++ 执行。通用部分建立原有 RenderEntity 兼容对象、材质数组和引用、颜色、混合参数、脏版本及优先级；专有部分建立 Label 的字体/颜色/阴影视图，Graphics 的描边/填充颜色和标志，以及 Mask 的实际原生类型访问器。Vec2(2, 2) 仅按原顺序写入一次 x/y，实际父构造及原型访问器仍执行。
+
+运行时 RenderEntity 已由 C++ 组件拥有，未新增实例类型导出或 RenderEntity.jsb 类。兼容对象复用既有内部原型和原生对象身份，通过只读、不可枚举、不可配置的 _nativeObj 原型属性引用已有对象。默认路径在 C++ 初始化原字段；Object.create 和 Reflect.construct 被覆盖时保留实际选择、参数、newTarget 与返回值。UIRenderer 基类和 Sprite 的独立构造尚未使用该默认工厂，它们仍是明确残留。共享 UIRenderer.renderEntity 已标注为自 3.7.0 起废弃的引擎私有接口；本批保留的兼容视图随内部接口隐藏门禁继续收敛，不新增该类型的公开支持。
+
+C++ 同时接管原 initSharedBuffer：通过实际原生对象取得缓冲区，依次调用实际 Uint32Array/Uint8Array 构造器，建立 offset/length 为 0/1、4/6、10/1 的三个视图并保存原字段。缓冲区身份和 C++ 实体所有权保持不变。UIRenderer 的 _color/color 访问器调用已验收的原生颜色视图服务，保留实际字段访问和方法覆盖，支持严格 receiver。Mask 的内部类型访问器复用固定类内核，不为每个实例建立全局强函数根。
+
+JSB 仅在既有长度 5 uiComponent 交接 renderer 类、描述符、枚举值和初始化元数据，并交接颜色访问器原描述符及服务函数。没有新增绑定入口、玩家类型或 C++ serialize/deserialize；Web、共享 TS RenderEntity/组件/数学实现、导出清单和 C++ 核心未改，没有新增智能指针或组件身份判断。旧播放器忽略新字段；旧包在新播放器保留原初始化。一个 C++ 文件按 native/.clang-format / clang-format 12.0.1 检查。
+
+### 专项与回退
+
+开启/getter 各两次 VM，每次 89 个区间中 87 个只执行 main.js 夹具/用户代码，没有引擎或空 URL 生成脚本。Label/Graphics/Mask 首次包装、共享缓冲区重新初始化、Mask 借用访问器、实际方法和数组构造器、Reflect 返回覆盖及定义失败属于该范围。旧播放器比较 89 个区间，旧包缺少 renderer 元数据时比较 85 个，关闭/仅组件配置比较 45/74 个区间。[初始化与源码指纹](acceptance/native-2d-20261128/native-renderer-init.json)
+
+专项核对原型/原生实体身份、缓冲区布局/共享身份、默认字段、独立颜色对象、字体/阴影参数、Mask fallback、getter/setter 和原始异常/部分初始化。getter 配置为 Vec2 原型添加实际 x 访问器，验证 Label 阴影值只写入 2，没有额外零写入。组件/实体视图经回收检查；未加载的 Label/Graphics/Mask 节点保留到 VM 重启及应用退出，验证清理过程。
+
+前批颜色代理 34 个区间继续全部无引擎脚本；77 个值区间中无引擎脚本的范围由 72 增至 75。仅剩 UIRenderer 基类材质初始化和 Sprite 独立构造两个首次包装残留，均保存实际函数体。完整运行时回归、前批构造/字段清理/状态/UITransform/节点/输入/窗口/View/PAL/Screen/回调容器普通及 getter、三组相机和普通 Release 同资源 ON → OFF → ON 纳入门禁。类型检查、15 套/115 项 Jest、HTML5 产物相同指纹及 C++ 格式检查也纳入验收；五个 Release 播放器按最终代码构建。无 VM 核心未改，继承旧日志并注明未重跑。
+
+### 剩余门禁
+
+本配置 USE_SORTING_2D 关闭；开启时继续选择实际 SortingLayers.getDefaultPriority，默认 TS 方法尚未下沉，不签收开启排序路径。用户覆盖 Reflect.construct 并委托原内部 TS 构造器时，仍可能执行该 TS 构造器，不把该路径归为默认零执行范围。
+
+UIRenderer/Sprite 残留、材质视图、Widget、专有清理、剩余数学/组件公开 API 和 ScriptComponent 适配继续迁移。完整组件初始化/清理、内部类型及入口隐藏、输入所有权、W3、整帧与默认推广均未通过，EventDispatcher 保留。Native V8 intrinsics 仍存在，不签收通用零 API 进入或 CPU/分配/GC 收益。既有安静定时器、订阅/once、布局及空场景 frame/gap 门禁保持；历史 0xC0000008 启动失败仍待归因，其他平台/后端和物理触摸未验证。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-renderer-init.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-renderer-init.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-renderer-init-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-renderer-init.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-renderer-init.json
+```

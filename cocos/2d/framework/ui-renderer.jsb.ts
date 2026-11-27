@@ -78,5 +78,10 @@ export function bindUIRenderer (declaration: any): any {
         }
     };
     proto._restoreNativeProperties = function () { bindNativeMaterialSlots(this); };
+    if (jsb.Node._installNativeShell?.length === 5) {
+        jsb.Node._installNativeShell(undefined, { colorOwner: {
+            prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto), create: nativeColorView, write: writeNativeColor,
+        } });
+    }
     return type;
 }

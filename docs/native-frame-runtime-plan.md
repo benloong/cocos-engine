@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-28 Label/Graphics/Mask 初始化与实体兼容视图下沉。** C++ 接管三个组件的通用/专有初始化、既有 RenderEntity 兼容视图与共享缓冲区初始化，并接管 UIRenderer 颜色访问器。没有给脚本新增内部类型；RenderEntity 只按既有原型建立兼容对象，运行实体仍属于 C++ 组件，JSB 仅交接元数据，Web 未改。开启/getter 各两次 VM，每次 89 个区间中 87 个无引擎脚本，残留缩至 UIRenderer 基类材质初始化和 Sprite 独立构造。当前签收构建关闭 USE_SORTING_2D，开启排序的实际 getDefaultPriority 路径未签收；实际 Reflect.construct 覆盖继续执行。下一批继续这两个初始化残留、Widget、材质视图和专有清理，整帧/内部隐藏/默认推广保持未通过。C++ 改动遵循原有格式。[实体、布局与验收](native-input-runtime.md#第四十八批渲染组件初始化与实体兼容视图)
+
 **2026-11-28 渲染器颜色视图与 Sprite 后端代理下沉。** C++ 接管颜色视图创建、弱绑定、同步/发布、TypedArray 代理与缓存方法、销毁快照及解绑；Sprite 的独立后端方法表接入既有原生转发器，真实组件颜色访问也不再经过 TS 包装。JSB 仅交接已有弱表、写方法集合、原函数与类型描述符，Web 未改。开启/getter 各两次 VM，每次 34 个区间全部无引擎脚本；存活 Sprite/颜色视图的重启和退出、断开后的缓存方法及引用回收纳入验收。五个渲染组件的专有构造、RenderEntity 与材质视图仍有 TS，下一批继续这些初始化和专有清理；整帧与默认推广保持未通过。一个 C++ 文件按原有样式检查。[职责、代理语义与验收](native-input-runtime.md#第四十七批渲染器颜色视图与-sprite-后端代理)
 
 **2026-11-28 Camera/RichText 首次包装与值操作下沉。** C++ 接管这两个组件的专有初始化及默认 Color/Rect 工厂，并接管 Color 通道、set/clone/fromUint32 和 Rect.clone；实际父构造、方法选择、字段访问器、异常及严格原始值/null receiver 保留。JSB 仅在已有元数据包补充类、基类和描述符，没有新增导出，Web 未改。开启/getter 各两次 VM，每次 77 个区间中 72 个无引擎脚本；五个渲染组件首次初始化仍有 TS。原用户 new Color/new Rect 构造、完整数学 API、渲染组件的颜色/材质视图与 RenderEntity/Widget 初始化继续迁移，不能据此签收全部值类型或组件初始化。一个 C++ 文件按原有样式检查，整帧与默认推广保持未通过。[职责、严格 receiver 与验收](native-input-runtime.md#第四十六批camerarichtext-首次包装与值操作)

@@ -85,6 +85,13 @@ enum Method { FIELD,
               COLOR_VIEW_GET,
               COLOR_VIEW_SET,
               COLOR_VIEW_METHOD,
+              COLOR_OWNER_GET,
+              COLOR_OWNER_SET,
+              COLOR_PUBLIC_GET,
+              COLOR_PUBLIC_SET,
+              ENTITY_SHARED_BUFFER,
+              MASK_FIELD_GET,
+              MASK_FIELD_SET,
               UI_VIEW_GET,
               UI_VIEW_SET,
               UI_SCALAR_GET,
@@ -118,6 +125,8 @@ se::Value fieldCleanup, originalClassTest, originalAttrsGet, originalInheritance
 se::Value reflectPrototype;
 se::Value componentColor, componentRect, componentValueType;
 se::Value colorBindings, colorWrites;
+se::Value maskFieldGet, maskFieldSet;
+se::Value renderEntityClass;
 bool fieldCleanupJIT = true;
 bool nativeUILayoutSignals = false;
 bool nativeComponentCleanup = false;
@@ -681,6 +690,81 @@ bool initializeRichText(Value receiver) {
     }
     return colorValue(channels, color) && set(receiver, "_fontColor", color) && set(receiver, "_listening", v8::False(isolate()));
 }
+bool cloneColor(const char* name, Value& result) {
+    Value color;
+    return get(js(componentColor), name, color) && dynamic(color, "clone", {}, result);
+}
+bool entitySharedBuffer(Value receiver) {
+    Value native, buffer, type, view;
+    if (!get(receiver, "_nativeObj", native) || !dynamic(native, "getEntitySharedBufferForJS", {}, buffer)) return false;
+    const struct {
+        const char* field;
+        const char* type;
+        int offset;
+        int length;
+    } views[]{
+        {"_uint32SharedBuffer", "Uint32Array", 0, 1},
+        {"_uint8SharedBuffer", "Uint8Array", 4, 6},
+        {"_boolSharedBuffer", "Uint8Array", 10, 1}};
+    for (const auto& entry : views) {
+        if (!get(context()->Global(), entry.type, type) || !construct(type, {buffer, v8::Integer::New(isolate(), entry.offset), v8::Integer::New(isolate(), entry.length)}, type, view) || !set(receiver, entry.field, view)) return false;
+    }
+    return true;
+}
+bool rendererEntity(Value info, Value metadata, Value& result) {
+    Value constructor, nativeConstructor, entityType, target, object, create, prototype, native, reflect, method, ignored;
+    if (!get(metadata, "entity", constructor) || !make(COMPONENT_PRE_DESTROY, "BoundRenderEntity", 0, {}, target, true) || !objectMethod("create", object, create) || !get(constructor, "prototype", prototype) || !get(info, "entity", native)) return false;
+    const auto properties = v8::Object::New(isolate()), property = v8::Object::New(isolate());
+    property->CreateDataProperty(context(), key("value"), native).Check();
+    properties->CreateDataProperty(context(), key("_nativeObj"), property).Check();
+    if (!call(create, object, {prototype, properties}, prototype) || !set(target, "prototype", prototype) || !get(context()->Global(), "Reflect", reflect) || !get(reflect, "construct", method) || !get(metadata, "type", entityType)) return false;
+    if (!method->StrictEquals(js(reflectConstruct))) {
+        const auto arguments = v8::Array::New(isolate(), 1);
+        arguments->CreateDataProperty(context(), 0, entityType).Check();
+        return call(method, reflect, {constructor, arguments, target}, result);
+    }
+    if (!allocate(target, result) || !set(result, "_renderEntityType", v8::Integer::New(isolate(), 0)) || !set(result, "_dynamicDrawInfoArr", v8::Array::New(isolate()))) return false;
+    for (const char* name : {"_node", "_renderTransform"})
+        if (!set(result, name, v8::Null(isolate()))) return false;
+    if (!set(result, "_stencilStage", v8::Integer::New(isolate(), 0)) || !set(result, "_colorDirty", v8::True(isolate())) || !set(result, "_enabled", v8::False(isolate())) || !set(result, "_useLocal", v8::False(isolate())) || !set(result, "_maskMode", v8::Integer::New(isolate(), 0)) || !cloneColor("WHITE", native) || !set(result, "_color", native) || !get(result, "_nativeObj", native)) return false;
+    if (!truth(native)) {
+        if (!get(metadata, "nativeEntity", nativeConstructor) || !construct(nativeConstructor, {entityType}, nativeConstructor, native) || !set(result, "_nativeObj", native)) return false;
+    }
+    return set(result, "_renderEntityType", entityType) && dynamic(result, "initSharedBuffer", {}, ignored);
+}
+bool initializeRenderer(Value receiver, Value info, Value type, Value metadata) {
+    Value entity, color, value, method, ignored;
+    if (!rendererEntity(info, metadata, entity) || !set(receiver, "_renderEntity", entity) || !set(receiver, "_materials", v8::Array::New(isolate())) || !set(receiver, "_materialInstances", v8::Array::New(isolate()))) return false;
+    for (const char* name : {"_lastParent", "_postAssembler", "_assembler", "_renderData", "_customMaterial"})
+        if (!set(receiver, name, v8::Null(isolate()))) return false;
+    if (!cloneColor("WHITE", color) || !set(receiver, "_color", color) || !get(metadata, "src", value) || !set(receiver, "_srcBlendFactorCache", value) || !set(receiver, "_srcBlendFactor", value) || !get(metadata, "dst", value) || !set(receiver, "_dstBlendFactorCache", value) || !set(receiver, "_dstBlendFactor", value) || !get(metadata, "disabled", value) || !set(receiver, "_stencilStage", value) || !get(metadata, "fill", value) || !set(receiver, "_fillColorType", value) || !set(receiver, "_renderFlag", v8::True(isolate()))) return false;
+    for (const char* name : {"_flagChangedVersion", "_internalId", "_dirtyVersion", "_instanceMaterialType"})
+        if (!set(receiver, name, v8::Integer::New(isolate(), -1))) return false;
+    if (!get(metadata, "sorting", value)) return false;
+    if (truth(value)) {
+        if (!get(metadata, "sortingLayers", value) || !dynamic(value, "getDefaultPriority", {}, value)) return false;
+    } else
+        value = v8::Integer::New(isolate(), 0);
+    if (!set(receiver, "_priority", value)) return false;
+    if (type->StrictEquals(key("Label"))) {
+        Value native, font, vector;
+        if (!get(receiver, "_native", native) || !dynamic(native, "getFontAsset", {}, font) || !set(receiver, "_font", font) || !get(receiver, "_font", font) || !set(receiver, "_isSystemFontUsed", v8::Boolean::New(isolate(), !truth(font)))) return false;
+        for (const char* name : {"_letterTexture", "_fontAtlas", "_userDefinedFont"})
+            if (!set(receiver, name, v8::Null(isolate()))) return false;
+        if (!set(receiver, "_cacheMode", v8::Integer::New(isolate(), 0)) || !set(receiver, "_contentWidth", v8::Integer::New(isolate(), 0)) || !set(receiver, "_actualFontSize", v8::Integer::New(isolate(), 0)) || !cloneColor("BLACK", color) || !set(receiver, "_outlineColor", color) || !cloneColor("BLACK", color) || !set(receiver, "_shadowColor", color) || !get(metadata, "vec2", vector) || !componentValue(vector, vector) || !set(vector, "x", v8::Integer::New(isolate(), 2)) || !set(vector, "y", v8::Integer::New(isolate(), 2))) return false;
+        return set(receiver, "_shadowOffset", vector);
+    }
+    if (type->StrictEquals(key("Graphics"))) return cloneColor("BLACK", color) && set(receiver, "_strokeColor", color) && cloneColor("WHITE", color) && set(receiver, "_fillColor", color) && set(receiver, "_mask", v8::Null(isolate())) && set(receiver, "_nativeDestroyed", v8::False(isolate()));
+    if (type->StrictEquals(key("Mask"))) {
+        Value object;
+        if (!set(receiver, "_nativeDestroyed", v8::False(isolate())) || !objectMethod("defineProperty", object, method)) return false;
+        const auto property = descriptor(true);
+        property->CreateDataProperty(context(), key("get"), js(maskFieldGet)).Check();
+        property->CreateDataProperty(context(), key("set"), js(maskFieldSet)).Check();
+        return call(method, object, {receiver, key("_type"), property}, ignored);
+    }
+    return get(metadata, "initialize", method) && call(method, undefined(), {receiver}, ignored);
+}
 bool initializeUITransform(Value receiver) {
     Value size, anchor, ignored;
     if (!uiMath(true, size) || !uiMath(false, anchor)) return false;
@@ -1172,6 +1256,27 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
+    if (kind == COLOR_OWNER_GET) return get(receiver, "_colorValue", result);
+    if (kind == COLOR_PUBLIC_GET) return get(receiver, "_color", result);
+    if (kind == COLOR_PUBLIC_SET) return set(receiver, "_color", arg(0));
+    if (kind == COLOR_OWNER_SET) {
+        if (!get(receiver, "_colorValue", value)) return false;
+        if (!truth(value)) {
+            if (!capture(1, method) || !call(method, undefined(), {receiver}, value) || !set(receiver, "_colorValue", value)) return false;
+        }
+        return capture(2, method) && get(receiver, "_colorValue", value) && call(method, undefined(), {value, arg(0)}, ignored);
+    }
+    if (kind == ENTITY_SHARED_BUFFER) return entitySharedBuffer(receiver);
+    if (kind == MASK_FIELD_GET || kind == MASK_FIELD_SET) {
+        if (!get(receiver, "_native", value)) return false;
+        if (value->IsNullOrUndefined()) {
+            if (kind == MASK_FIELD_GET) result = v8::Integer::New(isolate(), 0);
+            return true;
+        }
+        if (!dynamic(value, kind == MASK_FIELD_GET ? "getType" : "setType", kind == MASK_FIELD_GET ? Arguments{} : Arguments{arg(0)}, kind == MASK_FIELD_GET ? result : ignored)) return false;
+        if (kind == MASK_FIELD_GET && result->IsNullOrUndefined()) result = v8::Integer::New(isolate(), 0);
+        return true;
+    }
     if (kind == COLOR_VIEW_CREATE) {
         Value bytes, type, proxy;
         if (!colorValue({}, result) || !colorBytes(bytes)) return false;
@@ -1322,6 +1427,9 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
             if (!objectMethod("create", object, method) || !get(setup, "calls", calls) || !call(method, object, {calls}, facade) || !set(receiver, "_native", facade) || !get(receiver, "_native", facade) || !set(facade, "receiver", receiver)) return false;
         }
         if (type->StrictEquals(key("UITransform"))) return initializeUITransform(receiver);
+        Value renderer;
+        if (!get(setup, "renderer", renderer)) return false;
+        if (renderer->IsObject()) return initializeRenderer(receiver, value, type, renderer);
         if (type->StrictEquals(key("Camera")) && componentColor.isObject() && componentRect.isObject()) return initializeCamera(receiver);
         if (type->StrictEquals(key("RichText")) && componentColor.isObject()) return initializeRichText(receiver);
         if (type->StrictEquals(key("Canvas")) || type->StrictEquals(key("RenderRoot2D"))) return true;
@@ -1557,7 +1665,7 @@ void initialize() {
         nativeMethods.clear();
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &colorBindings, &colorWrites}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass}) value->setUndefined();
         fieldCleanupJIT = true;
         nativeUILayoutSignals = false;
         nativeComponentCleanup = false;
@@ -1654,6 +1762,12 @@ bool configure_native_node_runtime_accessors(Object metadata) {
 bool configure_native_node_views(Object metadata, Value& response) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
+    if (!get(metadata, "colorOwner", setup)) return false;
+    if (setup->IsObject()) {
+        Value create, write;
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "create", create) || !get(setup, "write", write)) return false;
+        if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_color", COLOR_OWNER_GET, 0, true, COLOR_OWNER_SET, {create, write}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "color", COLOR_PUBLIC_GET, 0, true, COLOR_PUBLIC_SET, {}, false, true)) return false;
+    }
     if (!get(metadata, "backendFacade", setup)) return false;
     if (setup->IsObject()) {
         Value calls, backend;
@@ -1713,6 +1827,20 @@ bool configure_native_node_views(Object metadata, Value& response) {
     if (setup->IsObject()) {
         Value values;
         if (!get(setup, "valueTypes", values) || !configureComponentValues(values)) return false;
+        Value renderer;
+        if (!get(setup, "renderer", renderer)) return false;
+        if (renderer->IsObject()) {
+            if (!renderEntityClass.isObject()) {
+                if (!get(renderer, "entity", type) || !type->IsFunction() || !get(type, "prototype", prototype) || !prototype->IsObject() || !get(renderer, "descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "initSharedBuffer", ENTITY_SHARED_BUFFER, 0, false, NO_SETTER, {}, true, true)) return false;
+                root(type, renderEntityClass);
+            }
+            if (!maskFieldGet.isObject()) {
+                if (!make(MASK_FIELD_GET, "get", 0, {}, value, false, true)) return false;
+                root(value, maskFieldGet);
+                if (!make(MASK_FIELD_SET, "set", 1, {}, value, false, true)) return false;
+                root(value, maskFieldSet);
+            }
+        }
         if (!get(setup, "name", value)) return false;
         Value calls, initialize, facade;
         if (!get(setup, "calls", calls) || !get(setup, "initialize", initialize) || !get(setup, "facade", facade)) return false;
