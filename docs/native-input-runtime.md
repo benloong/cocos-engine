@@ -8,6 +8,8 @@
 
 后续由 C++ 接管通用监听存储与源事件目标，保留回调中增删、once、失效 target、重入、用户覆写和原始异常语义，再统一既有兼容转发。C++ 绑定直接处理 VM 对象和选中的用户函数；JSB 只保留公开入口和必要元数据。既有废弃 SystemEvent 仅维持当前兼容合同，不扩大组件范围。验收同时核对用户导出变化、薄壳职责、真实执行与无 VM 核心行为，局部签收不代表整帧目标完成。
 
+第二十五批先接管 SystemEvent 的未暴露监听存储，并建立可收集循环的 VM 私有可达关系和按需兼容投影；指针源与通用 EventTarget 的存储仍在后续清单中。各批验收按具体操作和配置划定范围，不能将此局部进展扩展为所有监听器已经在独立 Native 模型中运行。
+
 ## 第一批：输入帧队列处理
 
 本批接入 Windows MSVC x64/V8 Release 的显式 `CC_NATIVE_DIRECTOR` 配置。C++ Director 在 BEGIN_FRAME 之后、BEFORE_UPDATE 之前直接执行输入队列处理，不再每帧调用 TS 的 `_frameDispatchEvents`。暂停帧仍处理输入；处理失败时中止当前帧的后续阶段，不增加帧号。关闭开关或旧 JS 包未安装新适配时，保留原输入阶段。Director shutdown 与 VM 清理分别清除入口与脚本句柄，重启后重新安装。
@@ -780,4 +782,38 @@ node native/tests/2d-poc/run-source-setup.cjs <previous-diagnostic-player.exe> <
 node native/tests/2d-poc/run-source-setup.cjs <disabled-player.exe> <new-exported-data> <setup-off.json> OFF
 node native/tests/2d-poc/run-source-setup.cjs <new-diagnostic-player.exe> <old-exported-data> <setup-old.json> OLD
 node native/tests/2d-poc/verify-source-setup.cjs <result-directory> docs/acceptance/native-2d-20261127/native-source-setup.json
+```
+
+## 第二十五批：SystemEvent 私有回调存储与兼容视图
+
+### C++ 状态与 VM 可达关系
+
+第十九批已将回调算法迁入 C++，但监听表、条目、数组槽位及派发标志仍由公开可变的 VM 字段推进。本批新增绑定私有的 NativeCallbackStorage，在既有 SystemEvent 构造转发中建立 C++ 规范存储；未访问的表、列表、条目和数组按 C++ 槽位读取、写入、枚举、取消和池化。没有新增生产绑定入口、用户公开类型、内部类薄壳或智能指针。TS/JSB/PAL/Web、公开声明及覆盖配置均未修改。
+
+VM 私有 Map 保存监听对象之间的可达边，C++ 对象句柄仅为弱引用；数值和布尔状态保留在 C++。这保证存活目标持有回调，同时允许目标/回调循环回收，不以全局强句柄替代对象所有权。Symbol 键及值通过 VM 私有盒子保持，C++ 弱持有盒子；私有根使用 Map，避免普通对象的属性转换缓存将 Symbol 间接留在全局空闲池对象的形状链中。新增 Symbol 键、Symbol 接收者及投影后监听表的 WeakMap 循环测试。V8 弱回调第一阶段只清空主句柄，第二阶段删除 C++ 存储；VM 清理统一释放注册表，第二个 VM 重新建立私有键。
+
+### 按需兼容及行为边界
+
+内部 `_callbackTable` 改为原生访问器。直接读取、未知 getter/用户方法访问或已暴露的池对象会将原来的占位对象就地填充为兼容表、条目和真实数组，随后继续使用 VM 规范字段；不换对象身份，不将已暴露对象重新藏回 C++。用户方法接收者和实参都先完成投影，Array.prototype.push 覆写可看到真实 CallbackInfo 字段。已捕获的列表/数组在 clear、池复用、重入派发及回调中修改时保持原行为。
+
+ToPropertyKey 保留 string hint、Symbol、原始异常和转换次数；转换期间发生投影后，实际操作使用已经转换的键，不再次调用用户转换。兼容数字键枚举顺序、实时回调替换、已捕获数组长度、原型索引访问器、整个表替换和恢复。默认 push 检测继承的索引描述符或 Proxy，遇到用户 setter、只读索引等情况后投影并执行实际 Set；启动前已经覆写的 push 也不能误识别为原生内建。访问器描述符临时替换时断开私有保活边，恢复原描述符后重新关联；冷路径检查不预先调用用户 getter。输入转发夹具保存实际监听表，继续断言 getter 恰好读取两次，不依赖旧数据描述符的 value 字段。
+
+### 验收与下一批
+
+同一 Release JS 包对照上一提交播放器、完整关闭、仅组件开启和新配置，另用旧 pointer-constructors-data 包验证新播放器。新配置及旧包各运行两个 VM。16 个具名区间覆盖登记/去重、原始五参数、Symbol/BigInt、移除、键转换期间投影、派发中投影及重入、未暴露列表复用、监听表替换、用户 push 覆写、继承的数组索引 setter 及跨 GC 回调保活；新配置和原生旧包的这些区间均不执行引擎 TS。另在引擎模块导入前覆写 Array.prototype.push，在两个 VM 中验证该用户方法实际收到完整条目。旧播放器的算法已在 C++，其校准是原 VM 存储、无新访问器及无新诊断入口，不声称新增消除了旧播放器的 TS 调用。
+
+公开回调/事件构造与方法、缓存特殊值、输入/来源/节点触摸、真实 Windows 鼠标、Scheduler/系统、节点事件、组件定时器、Widget、帧末维护、三配置绘制、普通 Release ON → OFF → ON，以及空场景连续 60 帧和后续 10 帧的 frame/gap 继续回归。未改变的无 VM 二进制重新运行；新增弱引用和投影语义在真实 V8 播放器内验证。TS/JSB/PAL/Web 未变，本批复用第二十四批签收的类型检查、11 套/54 项 Jest 和 HTML5 构建指纹，验收明确标为未重跑。[验收与实现/夹具/播放器指纹](acceptance/native-2d-20261127/native-callback-storage.json)
+
+全部 8 个修改的 C++ 文件通过 native/.clang-format 与 Native CI 相同的 clang-format 12.0.1 严格检查。既有输入转发和测量头文件的纯格式变化先独立提交为 `8aff271bf2`，保留 Windows 头文件的必要先后关系；功能改动单独提交。
+
+本批仅签收 SystemEvent 私有存储；指针源 EventTarget、通用 EventTarget 及其他设备的规范监听存储仍待迁移，已经暴露的兼容对象继续保有 VM 身份。PAL 源对象构造、特性服务、其他输入与控件、完整内部隐藏、完整输入、W3、整帧及默认推广门禁保持未通过，Director 默认仍关闭。不依据诊断结果声称 CPU、分配或 GC 性能改善。下一步接管指针源监听存储，再移除 PAL 源对象构造和通用 EventTarget 对内部脚本状态的依赖。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-callback-storage.cjs <new-diagnostic-player.exe> <exported-data> <storage-on.json> ON
+node native/tests/2d-poc/run-callback-storage.cjs <new-diagnostic-player.exe> <exported-data> <storage-preinit.json> ON --preinit-push
+node native/tests/2d-poc/run-callback-storage.cjs <previous-diagnostic-player.exe> <exported-data> <storage-before.json> BEFORE
+node native/tests/2d-poc/run-callback-storage.cjs <disabled-player.exe> <exported-data> <storage-off.json> OFF
+node native/tests/2d-poc/run-callback-storage.cjs <new-diagnostic-player.exe> <old-exported-data> <storage-old.json> OLD
+node native/tests/2d-poc/verify-callback-storage.cjs <result-directory> docs/acceptance/native-2d-20261127/native-callback-storage.json
 ```

@@ -58,8 +58,8 @@ function installInputForwardFixture(cc, native) {
         Object.defineProperty(extra, 'emit', { configurable: true, get() { ++emitReads; throw sentinel; } }); caught = undefined;
         try { input._emitEvent({ type }); } catch (error) { caught = error; }
         check(emitReads === 1 && caught === sentinel, 'emit getter error'); delete extra.emit; cases.emitGetter = emitReads;
-        const descriptor = Object.getOwnPropertyDescriptor(extra, '_callbackTable'); let storageReads = 0;
-        Object.defineProperty(extra, '_callbackTable', { configurable: true, get() { ++storageReads; return descriptor.value; } });
+        const descriptor = Object.getOwnPropertyDescriptor(extra, '_callbackTable'), storedTable = extra._callbackTable; let storageReads = 0;
+        Object.defineProperty(extra, '_callbackTable', { configurable: true, get() { ++storageReads; return storedTable; } });
         sample('storageGetter'); check(storageReads === 2, 'storage getter evaluation count: ' + storageReads); Object.defineProperty(extra, '_callbackTable', descriptor); cases.storageGetter = storageReads;
         const list = systemEvent._callbackTable[type], purge = list.purgeCanceled; let purges = 0;
         list.purgeCanceled = function () { ++purges; return purge.call(this); };

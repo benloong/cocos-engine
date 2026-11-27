@@ -2268,6 +2268,8 @@ cocos_source_files(
     cocos/bindings/manual/NativeEventScope.cpp
     cocos/bindings/manual/NativeCallbackTarget.h
     cocos/bindings/manual/NativeCallbackTarget.cpp
+    cocos/bindings/manual/NativeCallbackStorage.h
+    cocos/bindings/manual/NativeCallbackStorage.cpp
     cocos/bindings/manual/NativePointerMethods.h
     cocos/bindings/manual/NativePointerMethods.cpp
     cocos/bindings/manual/NativePointerConstructors.h
@@ -3509,6 +3511,7 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/jsb_pointer_cache.cpp
                         ${CWD}/cocos/bindings/manual/NativeEventScope.cpp
                         ${CWD}/cocos/bindings/manual/NativeCallbackTarget.cpp
+                        ${CWD}/cocos/bindings/manual/NativeCallbackStorage.cpp
                         ${CWD}/cocos/bindings/manual/NativePointerMethods.cpp
                         ${CWD}/cocos/bindings/manual/NativePointerConstructors.cpp
                         ${CWD}/cocos/bindings/manual/jsb_input_dispatch.cpp

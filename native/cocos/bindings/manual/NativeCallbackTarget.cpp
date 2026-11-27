@@ -1,5 +1,6 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/NativeCallbackTarget.h"
+#include "bindings/manual/NativeCallbackStorage.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <array>
     #include <vector>
@@ -45,11 +46,35 @@ bool fail(const char* message) {
     return false;
 }
 bool get(Value owner, Value name, Value& value) {
+    bool handled;
+    if (!native_callback_storage_get(owner, name, value, handled)) return false;
+    if (handled) return true;
     Object object;
-    return owner->ToObject(context()).ToLocal(&object) && object->Get(context(), name).ToLocal(&value);
+    if (!owner->ToObject(context()).ToLocal(&object)) return false;
+    if (has_private_native_callback_storage(owner)) {
+        // User getters/methods see a complete compatibility object. The
+        // default native methods operate on its unexposed C++ fields.
+        bool known = false;
+        Value descriptor, method;
+        for (Value current = object; current->IsObject() && !current->IsProxy(); current = current.As<v8::Object>()->GetPrototype()) {
+            if (!current.As<v8::Object>()->GetOwnPropertyDescriptor(context(), name.As<v8::Name>()).ToLocal(&descriptor)) return false;
+            if (descriptor->IsUndefined()) continue;
+            if (descriptor->IsObject() && descriptor.As<v8::Object>()->Get(context(), key("value")).ToLocal(&method)) {
+                known = is_native_callback_storage_push(method);
+                for (auto& function : functions)
+                    if (function.isObject() && method->StrictEquals(function.toObject()->_getJSObject())) known = true;
+            }
+            break;
+        }
+        if (!known && !project_native_callback_storage(owner)) return false;
+    }
+    return object->Get(context(), name).ToLocal(&value);
 }
 bool get(Value owner, const char* name, Value& value) { return get(owner, key(name), value); }
 bool set(Value owner, Value name, Value value) {
+    bool handled;
+    if (!native_callback_storage_set(owner, name, value, handled)) return false;
+    if (handled) return true;
     Object object;
     if (!owner->ToObject(context()).ToLocal(&object)) return false;
     // Preserve ordinary descriptors without entering the Set builtin. Proxies,
@@ -68,6 +93,9 @@ bool set(Value owner, Value name, Value value) {
 }
 bool set(Value owner, const char* name, Value value) { return set(owner, key(name), value); }
 bool erase(Value owner, Value name) {
+    bool handled;
+    if (!native_callback_storage_erase(owner, name, handled)) return false;
+    if (handled) return true;
     Object object;
     if (!owner->ToObject(context()).ToLocal(&object)) return false;
     const auto result = object->Delete(context(), name);
@@ -76,6 +104,12 @@ bool erase(Value owner, Value name) {
 Value function(Method method) { return functions[method].toObject()->_getJSObject(); }
 bool run(Method method, Value receiver, const std::vector<Value>& arguments, Value& result);
 bool call(Value method, Value receiver, std::vector<Value> arguments, Value& result) {
+    bool handled;
+    if (!native_callback_storage_push(method, receiver, arguments, result, handled)) return false;
+    if (handled) return true;
+    if (!project_native_callback_storage(receiver)) return false;
+    for (const auto argument : arguments)
+        if (!project_native_callback_storage(argument)) return false;
     if (!method->IsFunction()) return fail("Event method is not callable");
     return method.As<v8::Function>()->Call(context(), receiver, static_cast<int>(arguments.size()), arguments.data()).ToLocal(&result);
 }
@@ -112,15 +146,26 @@ bool poolFree(Value value, bool info) {
     (info ? freeInfos : freeLists).emplace_back(object.toObject(), true);
     return true;
 }
-bool poolAlloc(bool info, Value& value) {
+bool poolAlloc(bool info, Value& value, bool privateStorage = false) {
     auto& pool = info ? freeInfos : freeLists;
     if (!pool.empty()) {
         value = pool.back().toObject()->_getJSObject();
         pool.pop_back();
-        return true;
+        return privateStorage || project_native_callback_storage(value);
     }
     const auto object = v8::Object::New(isolate());
     if (!object->SetPrototype(context(), (info ? infoPrototype : listPrototype).toObject()->_getJSObject()).FromMaybe(false)) return false;
+    if (privateStorage) {
+        if (!create_private_native_callback_storage(object, info ? NativeCallbackStorageKind::INFO : NativeCallbackStorageKind::LIST)) return false;
+        if (info) {
+            if (!set(object, "callback", function(EMPTY)) || !set(object, "target", undefined()) || !set(object, "once", v8::False(isolate()))) return false;
+        } else {
+            const auto array = v8::Array::New(isolate());
+            if (!create_private_native_callback_storage(array, NativeCallbackStorageKind::ARRAY) || !set(object, "callbackInfos", array) || !set(object, "isInvoking", v8::False(isolate())) || !set(object, "containCanceled", v8::False(isolate()))) return false;
+        }
+        value = object;
+        return true;
+    }
     if (info) {
         if (!object->CreateDataProperty(context(), key("callback"), function(EMPTY)).FromMaybe(false) || !object->CreateDataProperty(context(), key("target"), undefined()).FromMaybe(false) || !object->CreateDataProperty(context(), key("once"), v8::False(isolate())).FromMaybe(false)) return false;
     } else {
@@ -173,6 +218,9 @@ bool keys(Value owner, v8::Local<v8::Array>& result) {
     Value table;
     Object object;
     if (!get(owner, "_callbackTable", table) || !table->ToObject(context()).ToLocal(&object)) return false;
+    bool handled;
+    if (!native_callback_storage_keys(table, result, handled)) return false;
+    if (handled) return true;
     return object->GetPropertyNames(context(), v8::KeyCollectionMode::kIncludePrototypes,
                                     static_cast<v8::PropertyFilter>(v8::ONLY_ENUMERABLE | v8::SKIP_SYMBOLS), v8::IndexFilter::kIncludeIndices, v8::KeyConversionMode::kConvertToString)
         .ToLocal(&result);
@@ -253,8 +301,8 @@ bool run(Method method, Value receiver, const std::vector<Value>& arguments, Val
         if (!dynamic(receiver, "hasEventListener", HAS, {event, callback, target}, value)) return false;
         if (!truth(value)) {
             if (!get(receiver, "_callbackTable", other) || !get(other, event, list)) return false;
-            if (!truth(list) && (!get(receiver, "_callbackTable", other) || !poolAlloc(false, list) || !set(other, event, list))) return false;
-            if (!poolAlloc(true, info) || !dynamic(info, "set", INFO_SET, {callback, target, arg(3)}, ignored) || !get(list, "callbackInfos", infos) || !get(infos, "push", value) || !call(value, infos, {info}, ignored)) return false;
+            if (!truth(list) && (!get(receiver, "_callbackTable", other) || !poolAlloc(false, list, uses_private_native_callback_storage(receiver)) || !set(other, event, list))) return false;
+            if (!poolAlloc(true, info, uses_private_native_callback_storage(receiver)) || !dynamic(info, "set", INFO_SET, {callback, target, arg(3)}, ignored) || !get(list, "callbackInfos", infos) || !get(infos, "push", value) || !call(value, infos, {info}, ignored)) return false;
         }
         result = callback;
         return true;
@@ -497,4 +545,34 @@ bool invoke_native_callback_target(Object owner, Value method, int count, Value*
 }
 Value native_callback_purge_method() { return function(PURGE); }
 Value native_callback_emit_method() { return function(EMIT); }
+bool empty_private_native_callback_target(Object owner, Value type, bool& handled, bool& empty) {
+    handled = uses_private_native_callback_storage(owner);
+    empty = false;
+    if (!handled) return true;
+    Value list, infos, count, invoking, canceled, ignored;
+    if (!guardedList(owner, type, list)) return false;
+    if (!truth(list)) {
+        empty = true;
+        return true;
+    }
+    if (!has_private_native_callback_storage(list)) {
+        handled = false;
+        return true;
+    }
+    if (!get(list, "callbackInfos", infos) || !has_private_native_callback_storage(infos)) {
+        handled = false;
+        return true;
+    }
+    if (!get(infos, "length", count)) return false;
+    if (!count->IsNumber() || count.As<v8::Number>()->Value() != 0) return true;
+    if (!get(list, "isInvoking", invoking)) return false;
+    if (truth(invoking)) {
+        empty = true;
+        return true;
+    }
+    if (!get(list, "containCanceled", canceled)) return false;
+    if (truth(canceled) && !dynamic(list, "purgeCanceled", PURGE, {}, ignored)) return false;
+    empty = true;
+    return true;
+}
 #endif

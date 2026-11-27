@@ -122,16 +122,16 @@ bool invoke(Value owner, const char* name, const std::vector<Value>& arguments, 
 
 // ECMAScript ToNumeric, including BigInt and user coercion order. Arithmetic
 // stays native rather than compiling an operator thunk in the VM.
-bool primitive(Value value, Value& result) {
+bool primitive(Value value, Value& result, bool stringHint = false) {
     result = value;
     if (!value->IsObject()) return true;
     Value method;
     if (!get(value, v8::Symbol::GetToPrimitive(isolate()), method)) return false;
     if (!method->IsNullOrUndefined()) {
-        if (!call(method, value, {key("number")}, result)) return false;
+        if (!call(method, value, {key(stringHint ? "string" : "number")}, result)) return false;
         return !result->IsObject() || fail("Cannot convert object to primitive value");
     }
-    for (const auto* name : {"valueOf", "toString"}) {
+    for (const auto* name : {stringHint ? "toString" : "valueOf", stringHint ? "valueOf" : "toString"}) {
         if (!get(value, name, method)) return false;
         if (method->IsFunction()) {
             if (!call(method, value, {}, result)) return false;
@@ -560,6 +560,18 @@ bool compare_native_pointer_values(Value first, Value second, int& order, bool& 
         if (sign) order = -order;
     }
     if (!firstBig) order = -order;
+    return true;
+}
+bool native_pointer_property_key(Value value, v8::Local<v8::Name>& result) {
+    Value converted;
+    if (!primitive(value, converted, true)) return false;
+    if (converted->IsSymbol()) {
+        result = converted.As<v8::Name>();
+        return true;
+    }
+    v8::Local<v8::String> string;
+    if (!converted->ToString(context()).ToLocal(&string)) return false;
+    result = string;
     return true;
 }
 bool increment_native_pointer_value(Value value, Value& result) {

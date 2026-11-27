@@ -4,6 +4,7 @@
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
+    #include "bindings/manual/NativeCallbackStorage.h"
     #include "bindings/manual/NativeCallbackTarget.h"
     #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/jsb_conversions.h"
@@ -264,10 +265,16 @@ bool ordinaryMethod(Object owner, const char* name, Value expected) {
     return false;
 }
 bool emptyForwardTarget(Object owner, Value type, Object defaults) {
+    bool handled, empty;
+    if (!empty_private_native_callback_target(owner, type, handled, empty)) return false;
+    if (handled) return empty;
     auto* isolate = v8::Isolate::GetCurrent();
     const auto context = isolate->GetCurrentContext();
     Value descriptor, table, row, infos;
-    if (!owner->GetOwnPropertyDescriptor(context, key("_callbackTable")).ToLocal(&descriptor) || !descriptor->IsObject() || !get(descriptor.As<v8::Object>(), "value", table) || !table->IsObject() || table->IsProxy() || !table.As<v8::Object>()->GetPrototype()->IsNull() || !type->IsString() || !table.As<v8::Object>()->GetOwnPropertyDescriptor(context, type.As<v8::String>()).ToLocal(&descriptor)) return false;
+    bool bound;
+    if (!native_callback_storage_get(owner, key("_callbackTable"), table, bound)) return false;
+    if (!bound && (!owner->GetOwnPropertyDescriptor(context, key("_callbackTable")).ToLocal(&descriptor) || !descriptor->IsObject() || !get(descriptor.As<v8::Object>(), "value", table))) return false;
+    if (!table->IsObject() || table->IsProxy() || has_private_native_callback_storage(table) || !table.As<v8::Object>()->GetPrototype()->IsNull() || !type->IsString() || !table.As<v8::Object>()->GetOwnPropertyDescriptor(context, type.As<v8::String>()).ToLocal(&descriptor)) return false;
     if (descriptor->IsUndefined()) return true;
     if (!descriptor->IsObject() || !get(descriptor.As<v8::Object>(), "value", row)) return false;
     if (row->IsUndefined() || row->IsNull()) return true;
@@ -349,6 +356,7 @@ bool installForward(se::State& state) {
         se::internal::jsToSeValue(v8::Isolate::GetCurrent(), prototype, &value);
         systemPrototype.setObject(value.toObject(), true);
     }
+    if (!install_private_native_callback_storage(args[3].toObject()->_getJSObject())) return false;
     if (events().has(args[0].toString(), args[1].toUint64(), args[2].toUint64())) return true;
     const auto handle = ++nextHandle;
     const auto table = callbacks(true);

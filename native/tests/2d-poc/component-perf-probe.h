@@ -7,6 +7,7 @@
 #include "bindings/auto/jsb_scene_auto.h"
 #include "bindings/event/EventDispatcher.h"
 #include "bindings/jswrapper/SeApi.h"
+#include "bindings/manual/NativeCallbackStorage.h"
 #include "bindings/manual/jsb_conversions.h"
 #include "bindings/manual/jsb_frame_maintenance.h"
 #include "bindings/manual/jsb_input_dispatch.h"
@@ -354,6 +355,20 @@ static bool runNativePointerIngress(se::State& s) {
     return true;
 }
 SE_BIND_FUNC(runNativePointerIngress)
+static bool inspectNativeCallbacks(se::State& s) {
+    if (s.args().size() != 1 || !s.args()[0].isObject()) return false;
+    size_t slots = 0, nodes = 0;
+    bool privateTable = false;
+    const bool owned = inspect_native_callback_storage(s.args()[0].toObject(), slots, nodes, privateTable);
+    se::HandleObject result(se::Object::createPlainObject());
+    result->setProperty("owned", se::Value(owned));
+    result->setProperty("privateTable", se::Value(privateTable));
+    result->setProperty("slots", se::Value(static_cast<double>(slots)));
+    result->setProperty("nodes", se::Value(static_cast<double>(nodes)));
+    s.rval().setObject(result.get());
+    return true;
+}
+SE_BIND_FUNC(inspectNativeCallbacks)
 static bool runNativePointerCallback(se::State& s) {
     if (s.args().size() != 4 || !s.args()[0].isObject() || !s.args()[1].isString() || !s.args()[2].isObject() || !s.args()[2].toObject()->isArray()) return false;
     auto* isolate = v8::Isolate::GetCurrent();
@@ -760,7 +775,7 @@ static bool registerProbe(se::Object* global) {
 #if defined(CC_NATIVE_WIDGET_PROBE)
     se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseWidgetNativeProbe);
 #endif
-    return global->defineFunction("beginComponentPerf", _SE(beginWindow)) && global->defineFunction("endComponentPerf", _SE(endWindow)) && global->defineFunction("dispatchNativeNodeEvent", _SE(dispatchNativeNodeEvent)) && global->defineFunction("mutateNativeNodeTransform", _SE(mutateNativeNodeTransform)) && global->defineFunction("dispatchNativeNodeSignals", _SE(dispatchNativeNodeSignals)) && global->defineFunction("runNativeSystems", _SE(runNativeSystems)) && global->defineFunction("isNativeSchedulerSystem", _SE(isNativeSchedulerSystem)) && global->defineFunction("probeNativeProperty", _SE(probeNativeProperty)) && global->defineFunction("probeNativeObjectOps", _SE(probeNativeObjectOps)) && global->defineFunction("readNativeChildOrder", _SE(readNativeChildOrder)) && global->defineFunction("setNativeUIOrder", _SE(setNativeUIOrder)) && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState)) && global->defineFunction("mutateNativeUILayout", _SE(mutateNativeUILayout)) && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance)) && global->defineFunction("runNativeInputFrame", _SE(runNativeInputFrame)) && global->defineFunction("runNativePointerCache", _SE(runNativePointerCache)) && global->defineFunction("runNativePointerIngress", _SE(runNativePointerIngress)) && global->defineFunction("runNativePointerCallback", _SE(runNativePointerCallback))
+    return global->defineFunction("beginComponentPerf", _SE(beginWindow)) && global->defineFunction("endComponentPerf", _SE(endWindow)) && global->defineFunction("dispatchNativeNodeEvent", _SE(dispatchNativeNodeEvent)) && global->defineFunction("mutateNativeNodeTransform", _SE(mutateNativeNodeTransform)) && global->defineFunction("dispatchNativeNodeSignals", _SE(dispatchNativeNodeSignals)) && global->defineFunction("runNativeSystems", _SE(runNativeSystems)) && global->defineFunction("isNativeSchedulerSystem", _SE(isNativeSchedulerSystem)) && global->defineFunction("probeNativeProperty", _SE(probeNativeProperty)) && global->defineFunction("probeNativeObjectOps", _SE(probeNativeObjectOps)) && global->defineFunction("readNativeChildOrder", _SE(readNativeChildOrder)) && global->defineFunction("setNativeUIOrder", _SE(setNativeUIOrder)) && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState)) && global->defineFunction("mutateNativeUILayout", _SE(mutateNativeUILayout)) && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance)) && global->defineFunction("runNativeInputFrame", _SE(runNativeInputFrame)) && global->defineFunction("runNativePointerCache", _SE(runNativePointerCache)) && global->defineFunction("runNativePointerIngress", _SE(runNativePointerIngress)) && global->defineFunction("runNativePointerCallback", _SE(runNativePointerCallback)) && global->defineFunction("inspectNativeCallbacks", _SE(inspectNativeCallbacks))
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
            && global->defineFunction("runNativePointerOS", _SE(runNativePointerOS))
 #endif

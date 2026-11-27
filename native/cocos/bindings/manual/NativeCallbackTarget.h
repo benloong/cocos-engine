@@ -18,4 +18,5 @@ bool invoke_native_callback_target(v8::Local<v8::Object> owner, v8::Local<v8::Va
                                    NativeCallbackOverride callbackOverride = nullptr);
 v8::Local<v8::Value> native_callback_purge_method();
 v8::Local<v8::Value> native_callback_emit_method();
+bool empty_private_native_callback_target(v8::Local<v8::Object> owner, v8::Local<v8::Value> type, bool& handled, bool& empty);
 #endif
