@@ -992,3 +992,47 @@ node native/tests/2d-poc/run-touch-services.cjs <disabled-player.exe> <new-expor
 node native/tests/2d-poc/run-touch-services.cjs <new-diagnostic-player.exe> <old-exported-data> <services-old.json> OLD
 node native/tests/2d-poc/verify-touch-services.cjs <result-directory> docs/acceptance/native-2d-20261127/native-touch-services.json
 ```
+
+## 第三十批：PAL ScreenAdapter 原型与平台回调
+
+### 内部服务与元数据
+
+新增绑定私有 NativeScreenAdapter 内核，接管 supportFullScreen、isFullScreen、devicePixelRatio、windowSize get/set、resolution、resolutionScale get/set、orientation get/set、safeAreaEdge、isProportionalToFrame get/set、init、requestFullScreen、exitFullScreen 和 _registerEvent，共 17 个入口及其平台回调方法体。不导出 ScreenAdapter、回调类型、工厂或新初始化入口，没有新增智能指针。
+
+沿用 Director._installPointerSources，协议长度标为 5。Native 专用 PAL 模块在原类体与单例构造之间交接原型、原型描述符快照、Size/ValueType、方向映射、警告函数与 EDITOR 常量引用，二参数形式为 metadata、screen 标签。getter/setter 身份不能通过普通属性读取取得，薄层只取一次描述符快照；检查、替换、严格接收者及全部运行时算法由 C++ 完成。当前描述符与快照不一致或不可配置时保留用户方法，读取自有描述符字段，避免 Object.prototype.value 的继承 getter。实例建立时已使用原生 _registerEvent，平台回调不再由旧 TS 方法创建。
+
+cc.config.json 只增加一条 NATIVE 的 PAL screen-adapter 物理路径覆盖。cocos/input/native/screen-adapter.js 保留上游方向映射和类体逐字不变，仅调整相对导入、插入引用元数据及初始化交接；生成的 pal 文件不改。鼠标、触摸和最终 JSB 交接只追加长度 5 的协议识别，保留 3/4 与旧协议。旧播放器跳过新屏幕交接；旧包在新播放器上使用其原来的兼容交接，不据此取得新屏幕方法。当前包完成既有最终交接后仍删除临时入口。Web 源码及分支保持原样。
+
+### 属性、运算与回调语义
+
+像素比 getter 调用实际 jsb.device.getDevicePixelRatio 并按原值 || 1 返回，不强制转换 Symbol、BigInt 或用户对象。尺寸获取保持像素比、两次 jsb/window 读取、宽高值、两次实际 Math.round 的顺序，再执行乘法及 Size 构造。分辨率与安全区也保留缓存变量和 x/z/y/w 求值顺序；乘除沿用 C++ ToNumeric 与任意精度 BigInt，混合数值和原始异常保持。正常 Size/空 ValueType 方法体在私有 C++ 中执行；用户替换 Size 父构造器时实际使用其 newTarget、返回对象与赋值行为，不强换为内部尺寸类型。
+
+缩放 setter 保留严格相等短路、NaN 每次变更、先写字段再读回调和 nullish 跳过。当前 Native 包将可选调用降为 callback.call(this)，C++ 保留该实际 .call 的 getter、接收者及参数。严格字段写入通过原生 Reflect.set 判定 [[Set]] 失败；只读或冻结对象仍抛 TypeError，不使用可能静默写入失败的非严格 V8 Object::Set。init、空比例 setter 和两个警告 setter 保留各自的 void/短路行为。
+
+全屏入口先取得实际 Promise.reject，再构造实际 Error，最后调用已选中的 reject，保留用户修改、原始返回值和真实拒绝 Promise。方向映射按原 ToPropertyKey 的 string hint 和原始 Symbol 处理，不把设备返回值提前转为整数或字符串。
+
+原生平台回调通过 VM 私有 Data 数组捕获 owner，不使用全局强根持有临时目标。resize 保留宽高零值短路、选中 window.resize 后才读取参数、分别取得两次像素比、调用 resize 后再选中 emit，以及后续的第三次宽高读取与原始 windowId。方向回调先选中 emit，再读取实际 orientation。两个回调保持一个参数、不可构造性和 undefined 返回值，目标/回调循环可以回收。
+
+输入普通包快路径还会确认实际屏幕 getter 和原生设备方法身份；预安装的用户 getter、全局 namespace/device 访问器或方法替换不能被 C++ Device 查询绕过。身份检查只检查描述符，不预先调用用户 getter；不满足条件时由已选中的 C++ 源方法按原位置读取实际服务。旧包继续沿用其既有兼容路径。
+
+### 验收与未完成项
+
+新增默认配置 48 个调用区间，getter 覆写配置保留用户构造性、跳过该用户函数的类方法不可构造断言，共 47 个区间；另验证其真实 Input 交付确实读取预安装 getter。新配置、上一播放器、完整关闭、仅组件开启、旧包及 getter 六种组合对照共同结果，新配置/getter/旧包各运行两个 VM。覆盖原始像素比、namespace/设备与 Math 选择顺序、超大 BigInt、Size 动态父构造、严格原始接收者、缩放 .call/NaN/nullish/冻结写入、方向键转换、安全区、初始化、Promise/Error 求值、登记、resize/方向回调、原始异常、警告、不可构造性及循环 GC。
+
+正常配置的这些区间只有两个警告入口执行已知 warn/warnID/格式化服务，验收匹配实际 bundle 中的函数体；getter 配置有意调用用户保存的旧 TS 像素比 getter，单独记入结果。上一批 35 个源转换区间重新对照两个播放器：当前包没有引擎脚本执行，上一播放器仍校准到 get devicePixelRatio。公开 Screen 的转发方法、初始化回调及 View 等下游没有包含在这一零执行声明中。[验收、边界及实现/播放器指纹](acceptance/native-2d-20261127/native-screen-services.json)
+
+继续执行 35 项运行时回归、三种源方法覆写和两种 TouchManager 方法配置；包含真实 Windows 鼠标、源/输入/节点触摸、监听存储、事件构造/方法、系统/Scheduler、组件定时器、Widget 和帧末维护。空场景 60 帧与后续 10 帧的 frame/gap，以及支持的真实鼠标冷路径保持零脚本进入。五个 Windows Release 播放器重新构建，三配置绘制和同一资源包的普通 Release ON → OFF → ON 继续验证。类型检查、13 套/76 项 Jest、HTML5 构建重新执行，HTML5 bundle 不包含新 Native PAL 元数据；未改动的无 VM 核心继承上一批日志，明确标记未重跑。
+
+五个 C++ 改动文件通过 native/.clang-format 和 clang-format 12.0.1 严格检查。本批不声称 CPU、分配或 GC 性能提升。上一批旧包诊断进程的无日志 0xC0000008 退出仍作为未归因的历史启动风险保留；本批通过不能解释该失败，也不能替代启动稳定性签收。
+
+本批只签收 PAL 原型与回调方法体。公开 Screen 门面、window.resize、View 和内部窗口监听回调仍待迁移，警告/日志与平台时钟服务也未全部下沉。ScreenAdapter、触点管理器、源/缓存构造、初始临时向量及 Native Input 所有权继续未完成。完整屏幕服务、完整内部隐藏、完整输入、W3、整帧和默认推广门禁保持未通过；物理 Windows 触摸未签收，EventDispatcher 保留，Director 默认仍关闭。下一步统一公开屏幕/窗口与 View 服务，再处理日志/时钟和私有源所有权，避免只隐藏入口而保留运行时脚本算法。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-screen-services.cjs <new-diagnostic-player.exe> <new-exported-data> <screen-on.json> ON
+node native/tests/2d-poc/run-screen-services.cjs <new-diagnostic-player.exe> <new-exported-data> <screen-getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-screen-services.cjs <previous-diagnostic-player.exe> <new-exported-data> <screen-before.json> BEFORE
+node native/tests/2d-poc/run-screen-services.cjs <disabled-player.exe> <new-exported-data> <screen-off.json> OFF
+node native/tests/2d-poc/run-screen-services.cjs <new-diagnostic-player.exe> <old-exported-data> <screen-old.json> OLD
+node native/tests/2d-poc/verify-screen-services.cjs <result-directory> docs/acceptance/native-2d-20261127/native-screen-services.json
+```

@@ -26,6 +26,6 @@ const nativeMouseSourceMetadata = {
         MouseInputSource.prototype._ccprivate$_dispatchMouseWheel, MouseInputSource.prototype._ccprivate$_dispatchWindowLeave,
         MouseInputSource.prototype._ccprivate$_dispatchWindowEnter],
 };
-if (nativeMouseSourceSetup?.length === 4) nativeMouseSourceSetup(nativeMouseSourceMetadata, false);
+if (nativeMouseSourceSetup?.length === 4 || nativeMouseSourceSetup?.length === 5) nativeMouseSourceSetup(nativeMouseSourceMetadata, false);
 
 export { MouseInputSource };

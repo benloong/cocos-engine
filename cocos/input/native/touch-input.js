@@ -16,6 +16,6 @@ const nativeTouchSourceMetadata = {
         TouchInputSource.prototype._ccprivate$_registerEvent, TouchInputSource.prototype.dispatchEventsInCache,
         TouchInputSource.prototype._ccprivate$_getLocation, TouchInputSource.prototype._ccprivate$_dispatchEvent],
 };
-if (nativeTouchSourceSetup?.length === 4) nativeTouchSourceSetup(nativeTouchSourceMetadata, true);
+if (nativeTouchSourceSetup?.length === 4 || nativeTouchSourceSetup?.length === 5) nativeTouchSourceSetup(nativeTouchSourceMetadata, true);
 
 export { TouchInputSource };

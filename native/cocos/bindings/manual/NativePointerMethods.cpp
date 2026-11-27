@@ -582,6 +582,9 @@ bool increment_native_pointer_value(Value value, Value& result) {
 bool subtract_native_pointer_values(Value a, Value b, Value& result) {
     return arithmetic(a, b, false, result);
 }
+bool divide_native_pointer_values(Value a, Value b, Value& result) {
+    return arithmetic(a, b, true, result);
+}
 bool multiply_native_pointer_values(Value first, Value second, Value& result) {
     Value a, b;
     double x = 0, y = 0;

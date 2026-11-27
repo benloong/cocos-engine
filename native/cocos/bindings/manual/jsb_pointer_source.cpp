@@ -13,6 +13,7 @@
     #include "bindings/manual/NativePointerConstructors.h"
     #include "bindings/manual/NativePointerMethods.h"
     #include "bindings/manual/NativePointerSourceMethods.h"
+    #include "bindings/manual/NativeScreenAdapter.h"
     #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_input_dispatch.h"
     #include "bindings/manual/jsb_node_events.h"
@@ -569,6 +570,7 @@ bool bootstrap(Object owner, Object metadata, se::Value& result, Object& mouse, 
     Object mouseClass, touchClass, mouseProto, touchProto, screen, system, ns, device, point, manager;
     if (!member(metadata, "EventMouse", mouseClass) || !member(metadata, "EventTouch", touchClass) || !member(mouseClass, "prototype", mouseProto) || !member(touchClass, "prototype", touchProto) || !member(metadata, "screenAdapter", screen) || !member(metadata, "systemInfo", system) || !member(context->Global(), "jsb", ns) || !member(ns, "device", device) || !member(owner, "_mouseInput", mouse) || !member(owner, "_touchInput", touch) || !member(mouse, "_ccprivate$_preMousePos", point) || !member(mouse, "_ccprivate$_windowManager", manager)) return false;
     const auto settings = v8::Object::New(isolate);
+    if (!put(settings, "screen", screen)) return false;
     Object mouseModel, touchModel;
     if (!snapshot(mouse, {"mouse-down", "mouse-move", "mouse-up", "mouse-wheel", "mouse-leave-window", "mouse-enter-window"}, mouseModel) || !snapshot(touch, {"touch-start", "touch-move", "touch-end", "touch-cancel"}, touchModel)) return false;
     const auto common = v8::Array::New(isolate), mouseChecks = v8::Array::New(isolate), touchChecks = v8::Array::New(isolate), chain = v8::Array::New(isolate);
@@ -654,6 +656,11 @@ bool bootstrapCaches(Object mouse, Object touch) {
     return director->Delete(context, key("_installPointerCaches")).FromMaybe(false) && director->Delete(context, key("_installPointerSources")).FromMaybe(false);
 }
 bool install(se::State& state) {
+    if (state.args().size() == 2 && state.args()[0].isObject() && state.args()[1].isString() && state.args()[1].toString() == "screen") {
+        const bool installed = install_native_screen_adapter_methods(state.args()[0].toObject()->_getJSObject());
+        state.rval().setBoolean(installed);
+        return installed;
+    }
     if (state.args().size() == 2 && state.args()[0].isObject() && state.args()[1].isBoolean()) {
         const bool installed = install_native_pointer_source_methods(state.args()[0].toObject()->_getJSObject(), state.args()[1].toBoolean());
         state.rval().setBoolean(installed);
@@ -771,6 +778,8 @@ static bool dispatchSource(se::Object* owner, const se::Value& method, const se:
     // The cache reads the callee before its arguments. A payload/type getter
     // can restore a default property after a custom callee was already saved.
     if (!get(settings, methodName, expected) || !actual->StrictEquals(expected)) return true;
+    Value screen;
+    if (data(settings, "screen", screen) && screen->IsObject() && !default_native_screen_pixel_ratio(screen.As<v8::Object>())) return true;
     if (!get(settings, touch ? "touch" : "mouse", list) || !list->IsObject() || !get(settings, "common", common) || !checks(common) || !get(settings, "chain", common) || !prototypeChain(common) || !get(settings, touch ? "touchChecks" : "mouseChecks", specific) || !checks(specific) || !get(settings, "state", common) || !checks(common)) return true;
     Scope scope;
     scope.settings = list.As<v8::Object>();
@@ -872,7 +881,7 @@ bool dispatch_native_pointer_cache_entry(se::Object* owner, bool touch, size_t i
     return dispatchSource(owner, method, se::Value(name), se::Value(), se::Value(), touch, handled, mouse, contacts);
 }
 bool register_native_pointer_source(se::Object* directorClass) {
-    if (!register_native_pointer_source_methods()) return false;
+    if (!register_native_pointer_source_methods() || !register_native_screen_adapter_methods()) return false;
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         active = nullptr;
         model.setUndefined();
@@ -881,7 +890,7 @@ bool register_native_pointer_source(se::Object* directorClass) {
         for (bool& field : legacyFields) field = false;
     });
     se::Value method;
-    return directorClass->defineFunction("_installPointerSources", _SE(install)) && directorClass->getProperty("_installPointerSources", &method) && method.isObject() && method.toObject()->_getJSObject()->DefineOwnProperty(v8::Isolate::GetCurrent()->GetCurrentContext(), key("length"), v8::Integer::New(v8::Isolate::GetCurrent(), 4), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
+    return directorClass->defineFunction("_installPointerSources", _SE(install)) && directorClass->getProperty("_installPointerSources", &method) && method.isObject() && method.toObject()->_getJSObject()->DefineOwnProperty(v8::Isolate::GetCurrent()->GetCurrentContext(), key("length"), v8::Integer::New(v8::Isolate::GetCurrent(), 5), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
 #else
 bool register_native_pointer_source(se::Object*) { return true; }
