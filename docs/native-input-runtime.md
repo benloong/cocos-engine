@@ -583,3 +583,33 @@ $env:CC_NATIVE_FRAME_COVERAGE = '1'
 node native/tests/2d-poc/run-input-invoke.cjs <diagnostic-player.exe> <exported-data> <input-invoke.json> ON
 node native/tests/2d-poc/verify-input-invoke.cjs <result-directory> docs/acceptance/native-2d-20261127/native-input-invoke.json
 ```
+
+## 第十九批：SystemEvent 与指针源监听目标的回调内核
+
+### 公开面与实现位置
+
+`NativeCallbackTarget.cpp` 是绑定私有实现，由既有安装入口在 C++ 中接入 SystemEvent 的原型和已登记的鼠标/触摸源目标。它没有脚本类、构造器、用户导出或声明，不新增 `.jsb.ts`，也不修改既有薄壳。公开方法仍为原有的 on、once、off、hasEventListener、emit 等；派发循环、检查、取消、列表整理和空闲条目复用在 C++ 完成。源目标已有监听项在安装时调整原型并更新原生快照中的默认方法身份，避免把新的默认实现误判为用户覆写。
+
+这一批落实公开 API 门禁：只有玩家需要访问的类型才绑定；回调列表和池不新增脚本身份，C++ 不实现 serialize/deserialize。生命周期、场景、组件及 Web 对象模型保持此前约定。
+
+**这还不是内部存储的最终实现。** 为保持现有私有字段、getter 和覆写行为，规范监听数据仍是 VM 中的 `_callbackTable`、列表与条目对象；这些对象的内部原型仍可经旧字段访问，不能把“没有新类导出”表述为“实现已经完全隐藏”。C++ 仅为已重置的空闲条目持有缓存根，活动条目由目标的数据表引用；新建目标及回调形成的循环在注销 Input 转发后可回收。安装前已有源条目在旧 TS 池中的所有权没有在本批移除，缓存也没有接入统一缩容，均属于后续存储迁移范围。
+
+### 顺序、异常与复用
+
+保持原 CallbackList 的实时数组及长度快照规则：登记去重、移除的快速交换、嵌套 emit、派发中追加/删除、once 在调用前移除、外层成功返回后整理取消项。先捕获 callback/target，再执行 once 的 off，最后检查当前条目；off 钩子可能重新分配该条目，不能提前缓存有效性判断。清空并立即登记新监听时也保留列表复用的可观察顺序。
+
+原始五参数、Symbol、超大 BigInt、undefined、负零及异常值直接由 V8 句柄传递。异常不会新增 finally 清理，保留旧路径异常后的 invoking/canceled 标志。实际 info.check、目标方法、用户 getter 和 purge 覆写仍按既有位置调用；用户显式委托旧 TS 方法时，该方法的执行不能计为零脚本。SystemEvent 子类覆写不会被安装覆盖。
+
+### 验收与剩余门禁
+
+新增夹具的 14 个具名区间在两个 VM 中均不执行引擎 TS，普通用户回调仍执行；关闭配置及上一提交播放器校准到旧 emit 算法。覆盖重复登记、once 重入、失效目标、off 钩子复用、清空重建、九类原始异常、私有检查覆写、table getter 次数、数字/符号键、子类以及 GC。夹具曾保留一个已归还池的条目，导致该条目复用后的目标不能回收；释放夹具自身引用后，两次 VM 均验证了新活动目标/回调循环的回收。旧播放器相同夹具中的活动池槽仍保留回调，结果单独归档。
+
+同一份 `input-invoke-data` Release JS 包复测三个原生配置，无 TS 生产代码变化；另用 `input-api-data` 旧包验证新播放器安装与两次 VM。Input 转发区间不再执行 TS 回调算法；其中 once 用户回调显式 `new EventMouse` 产生的旧 Event/EventMouse 构造执行仍完整记录，该区间不能宣称没有任何引擎 TS。指针源 emitter 已使用内核，但额外源监听器仍会触发旧 PAL 转换和内置回调。输入队列、分发、触点、缓存、真实单窗口 WM_MOUSEMOVE、Scheduler/系统、节点事件、组件定时器、Widget 和维护回归通过。空场景连续 60 帧及 gap 继续为零，三配置绘制一致，普通 Release ON → OFF → ON、未改变的无 VM 核心回归、类型检查、11 套/54 项 Jest 及 HTML5 构建通过。[完整验收与指纹](acceptance/native-2d-20261127/native-callback-target.json)
+
+采样使用诊断播放器，原生函数和 VM builtin 的 API 进入单独保留；本批没有建立 CPU、分配或 GC 性能改善结论。下一步继续源转换与内置回调、通用 EventTarget、构造初始化和私有原生存储，逐步移除过渡初始化接口及 VM 内部对象依赖。完整源服务、内部绑定隐藏、完整输入、W3、整帧和默认推广均未签收，Director 默认仍关闭。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-callback-target.cjs <diagnostic-player.exe> <exported-data> <callback-target.json> ON
+node native/tests/2d-poc/verify-callback-target.cjs <result-directory> docs/acceptance/native-2d-20261127/native-callback-target.json
+```

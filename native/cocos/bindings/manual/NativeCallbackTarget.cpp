@@ -1,0 +1,367 @@
+/* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
+#include "bindings/manual/NativeCallbackTarget.h"
+#if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+#include "bindings/jswrapper/SeApi.h"
+#include "bindings/jswrapper/v8/Utils.h"
+#include <vector>
+#include <array>
+namespace {
+using Value = v8::Local<v8::Value>;
+using Object = v8::Local<v8::Object>;
+enum Method { ON, ONCE, OFF, HAS, EMIT, REMOVE_ALL, TARGET_OFF, CLEAR, OFF_HOOK,
+              INFO_SET, INFO_RESET, INFO_CHECK, CANCEL, CANCEL_ALL, PURGE, LIST_CLEAR, REMOVE_CALLBACK, REMOVE_TARGET, EMPTY, COUNT };
+se::Value config, basePrototype, infoPrototype, listPrototype;
+std::array<se::Value, COUNT> functions;
+// Only free, reset entries are rooted here. Active listeners belong to their
+// target's VM table, so a standalone target/callback cycle can be collected.
+std::vector<se::Value> freeInfos, freeLists;
+bool cleaning{false};
+auto* isolate() { return v8::Isolate::GetCurrent(); }
+auto context() { return isolate()->GetCurrentContext(); }
+auto key(const char* name) { return v8::String::NewFromUtf8(isolate(), name).ToLocalChecked(); }
+Value undefined() { return v8::Undefined(isolate()); }
+bool truth(Value value) { return value->BooleanValue(isolate()); }
+bool fail(const char* message) { isolate()->ThrowException(v8::Exception::TypeError(key(message))); return false; }
+bool get(Value owner, Value name, Value& value) {
+    Object object; return owner->ToObject(context()).ToLocal(&object) && object->Get(context(), name).ToLocal(&value);
+}
+bool get(Value owner, const char* name, Value& value) { return get(owner, key(name), value); }
+bool set(Value owner, Value name, Value value) {
+    Object object; if (!owner->ToObject(context()).ToLocal(&object)) return false;
+    // Preserve ordinary descriptors without entering the Set builtin. Proxies,
+    // inherited setters and coercible keys take their actual operation once.
+    if (!object->IsProxy() && name->IsName()) {
+        Value descriptor, writable, enumerable, configurable;
+        if (!object->GetOwnPropertyDescriptor(context(), name.As<v8::Name>()).ToLocal(&descriptor)) return false;
+        if (descriptor->IsObject() && get(descriptor, "writable", writable) && writable->IsTrue()) {
+            if (!get(descriptor, "enumerable", enumerable) || !get(descriptor, "configurable", configurable)) return false;
+            const auto attributes = static_cast<v8::PropertyAttribute>((truth(enumerable) ? 0 : v8::DontEnum) | (truth(configurable) ? 0 : v8::DontDelete));
+            return object->DefineOwnProperty(context(), name.As<v8::Name>(), value, attributes).FromMaybe(false);
+        }
+    }
+    const auto result = object->Set(context(), name, value);
+    return result.IsJust() && (result.FromJust() || fail("Cannot assign event storage"));
+}
+bool set(Value owner, const char* name, Value value) { return set(owner, key(name), value); }
+bool erase(Value owner, Value name) {
+    Object object; if (!owner->ToObject(context()).ToLocal(&object)) return false;
+    const auto result = object->Delete(context(), name);
+    return result.IsJust() && (result.FromJust() || fail("Cannot delete event storage"));
+}
+Value function(Method method) { return functions[method].toObject()->_getJSObject(); }
+bool run(Method method, Value receiver, const std::vector<Value>& arguments, Value& result);
+bool call(Value method, Value receiver, std::vector<Value> arguments, Value& result) {
+    if (!method->IsFunction()) return fail("Event method is not callable");
+    return method.As<v8::Function>()->Call(context(), receiver, static_cast<int>(arguments.size()), arguments.data()).ToLocal(&result);
+}
+bool dynamic(Value receiver, const char* name, Method expected, const std::vector<Value>& arguments, Value& result) {
+    Value method; if (!get(receiver, name, method)) return false;
+    return method->StrictEquals(function(expected)) ? run(expected, receiver, arguments, result) : call(method, receiver, arguments, result);
+}
+bool guardedList(Value owner, Value event, Value& list) {
+    Value table; if (!get(owner, "_callbackTable", table)) return false;
+    if (!truth(table)) { list = table; return true; }
+    // Legacy short-circuit reads the table a second time.
+    return get(owner, "_callbackTable", table) && get(table, event, list);
+}
+bool length(Value array, double& count) { Value value; return get(array, "length", value) && value->NumberValue(context()).To(&count); }
+bool fastRemove(Value array, uint32_t index) {
+    double count; Value last;
+    if (!length(array, count)) return false;
+    if (index >= count) return true;
+    return get(array, v8::Number::New(isolate(), count - 1), last) && set(array, v8::Integer::NewFromUnsigned(isolate(), index), last)
+        && set(array, "length", v8::Number::New(isolate(), count - 1));
+}
+bool poolFree(Value value, bool info) {
+    if (!value->IsObject()) return fail("Invalid event pool entry");
+    se::Value object; se::internal::jsToSeValue(isolate(), value, &object);
+    (info ? freeInfos : freeLists).emplace_back(object.toObject(), true);
+    return true;
+}
+bool poolAlloc(bool info, Value& value) {
+    auto& pool = info ? freeInfos : freeLists;
+    if (!pool.empty()) { value = pool.back().toObject()->_getJSObject(); pool.pop_back(); return true; }
+    const auto object = v8::Object::New(isolate());
+    if (!object->SetPrototype(context(), (info ? infoPrototype : listPrototype).toObject()->_getJSObject()).FromMaybe(false)) return false;
+    if (info) {
+        if (!object->CreateDataProperty(context(), key("callback"), function(EMPTY)).FromMaybe(false)
+            || !object->CreateDataProperty(context(), key("target"), undefined()).FromMaybe(false)
+            || !object->CreateDataProperty(context(), key("once"), v8::False(isolate())).FromMaybe(false)) return false;
+    } else {
+        if (!object->CreateDataProperty(context(), key("callbackInfos"), v8::Array::New(isolate())).FromMaybe(false)
+            || !object->CreateDataProperty(context(), key("isInvoking"), v8::False(isolate())).FromMaybe(false)
+            || !object->CreateDataProperty(context(), key("containCanceled"), v8::False(isolate())).FromMaybe(false)) return false;
+    }
+    value = object; return true;
+}
+bool resetInfo(Value info) { Value ignored; return dynamic(info, "reset", INFO_RESET, {}, ignored); }
+bool ccInstance(Value value, Value constructor, bool& result) {
+    Value expected, descriptor, method, prototype;
+    if (!get(config.toObject()->_getJSObject(), "functionHasInstance", expected)) return false;
+    bool ordinary = false;
+    const auto symbol = v8::Symbol::GetHasInstance(isolate());
+    for (Value current = constructor; current->IsObject() && !current->IsProxy(); current = current.As<v8::Object>()->GetPrototype()) {
+        if (!current.As<v8::Object>()->GetOwnPropertyDescriptor(context(), symbol).ToLocal(&descriptor)) return false;
+        if (descriptor->IsUndefined()) continue;
+        ordinary = descriptor->IsObject() && get(descriptor, "value", method) && method->StrictEquals(expected); break;
+    }
+    if (ordinary && constructor.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("prototype")).ToLocal(&descriptor)
+        && descriptor->IsObject() && get(descriptor, "value", prototype) && prototype->IsObject()) {
+        if (!value->IsObject()) { result = false; return true; }
+        for (Value current = value; current->IsObject();) {
+            if (current->IsProxy()) break;
+            current = current.As<v8::Object>()->GetPrototype();
+            if (current->StrictEquals(prototype)) { result = true; return true; }
+            if (!current->IsObject()) { result = false; return true; }
+        }
+    }
+    return value->InstanceOf(context(), constructor.As<v8::Object>()).To(&result);
+}
+bool offHook(Value owner) {
+    Value hook, ignored; if (!get(owner, "_offCallback", hook)) return false;
+    return hook->IsNullOrUndefined() || call(hook, owner, {}, ignored);
+}
+bool keys(Value owner, v8::Local<v8::Array>& result) {
+    Value table; Object object;
+    if (!get(owner, "_callbackTable", table) || !table->ToObject(context()).ToLocal(&object)) return false;
+    return object->GetPropertyNames(context(), v8::KeyCollectionMode::kIncludePrototypes,
+        static_cast<v8::PropertyFilter>(v8::ONLY_ENUMERABLE | v8::SKIP_SYMBOLS), v8::IndexFilter::kIncludeIndices, v8::KeyConversionMode::kConvertToString).ToLocal(&result);
+}
+bool run(Method method, Value receiver, const std::vector<Value>& arguments, Value& result) {
+    const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
+    const auto event = arg(0), callback = arg(1), target = arg(2); result = undefined(); Value ignored, list, infos, info, value, other;
+    if (method == EMPTY) return true;
+    if (method == INFO_SET) return set(receiver, "callback", truth(event) ? event : function(EMPTY)) && set(receiver, "target", callback) && set(receiver, "once", v8::Boolean::New(isolate(), truth(target)));
+    if (method == INFO_RESET) return set(receiver, "target", undefined()) && set(receiver, "callback", function(EMPTY)) && set(receiver, "once", v8::False(isolate()));
+    if (method == INFO_CHECK) {
+        Value constructor, actual; bool cc;
+        if (!config.isObject() || !config.toObject()->_getJSObject()->Get(context(), key("ccObject")).ToLocal(&constructor)
+            || !constructor->IsObject() || !get(receiver, "target", value) || !ccInstance(value, constructor, cc)) return false;
+        bool valid = true;
+        if (cc) {
+            if (!get(receiver, "target", actual)) return false;
+            if (actual->IsNullOrUndefined()) valid = false;
+            else if (actual->IsObject() && !actual->IsFunction()) {
+                int32_t flags, mask;
+                if (!get(actual, "_objFlags", value) || !value->Int32Value(context()).To(&flags)
+                    || !get(config.toObject()->_getJSObject(), "validityMask", value) || !value->Int32Value(context()).To(&mask)) return false;
+                valid = !(flags & mask);
+            }
+        }
+        result = v8::Boolean::New(isolate(), valid); return true;
+    }
+    if (method == ONCE) return dynamic(receiver, "on", ON, {event, callback, target, v8::True(isolate())}, result);
+    if (method == TARGET_OFF) return dynamic(receiver, "removeAll", REMOVE_ALL, {event}, ignored);
+    if (method == OFF_HOOK) return set(receiver, "_offCallback", event);
+    if (method >= CANCEL && method <= REMOVE_TARGET) {
+        if (!get(receiver, "callbackInfos", infos)) return false;
+        if (method == CANCEL) {
+            uint32_t index; if (!event->Uint32Value(context()).To(&index) || !get(infos, event, info)) return false;
+            if (truth(info)) {
+                if (!resetInfo(info) || !get(receiver, "isInvoking", value) || !get(receiver, "callbackInfos", infos)) return false;
+                if (truth(value) ? !set(infos, event, v8::Null(isolate())) : !fastRemove(infos, index)) return false;
+                if (!poolFree(info, true)) return false;
+            }
+            return set(receiver, "containCanceled", v8::True(isolate()));
+        }
+        if (method == LIST_CLEAR) {
+            if (!dynamic(receiver, "cancelAll", CANCEL_ALL, {}, ignored) || !get(receiver, "callbackInfos", infos)
+                || !set(infos, "length", v8::Integer::New(isolate(), 0)) || !set(receiver, "isInvoking", v8::False(isolate()))) return false;
+            return set(receiver, "containCanceled", v8::False(isolate()));
+        }
+        if (method == PURGE) {
+            double count; if (!length(infos, count)) return false;
+            for (int64_t i = static_cast<int64_t>(count) - 1; i >= 0; --i) {
+                if (!get(receiver, "callbackInfos", infos) || !get(infos, v8::Number::New(isolate(), static_cast<double>(i)), info)) return false;
+                if (!truth(info) && (!get(receiver, "callbackInfos", infos) || !fastRemove(infos, static_cast<uint32_t>(i)))) return false;
+            }
+            return set(receiver, "containCanceled", v8::False(isolate()));
+        }
+        for (uint32_t i = 0;; ++i) {
+            double count; if (!get(receiver, "callbackInfos", infos) || !length(infos, count)) return false;
+            if (!(i < count)) break;
+            if (!get(receiver, "callbackInfos", infos) || !get(infos, v8::Integer::NewFromUnsigned(isolate(), i), info)) return false;
+            if (!truth(info)) continue;
+            if (method != CANCEL_ALL && (!get(info, method == REMOVE_CALLBACK ? "callback" : "target", value))) return false;
+            if (method != CANCEL_ALL && !value->StrictEquals(event)) continue;
+            if (!resetInfo(info) || !poolFree(info, true) || !get(receiver, "callbackInfos", infos)) return false;
+            if (method == CANCEL_ALL) { if (!set(infos, v8::Integer::NewFromUnsigned(isolate(), i), v8::Null(isolate()))) return false; }
+            else { if (!fastRemove(infos, i)) return false; --i; }
+        }
+        return method != CANCEL_ALL || set(receiver, "containCanceled", v8::True(isolate()));
+    }
+    if (method == ON) {
+        if (!dynamic(receiver, "hasEventListener", HAS, {event, callback, target}, value)) return false;
+        if (!truth(value)) {
+            if (!get(receiver, "_callbackTable", other) || !get(other, event, list)) return false;
+            if (!truth(list) && (!get(receiver, "_callbackTable", other) || !poolAlloc(false, list) || !set(other, event, list))) return false;
+            if (!poolAlloc(true, info) || !dynamic(info, "set", INFO_SET, {callback, target, arg(3)}, ignored)
+                || !get(list, "callbackInfos", infos) || !get(infos, "push", value) || !call(value, infos, {info}, ignored)) return false;
+        }
+        result = callback; return true;
+    }
+    if (method == HAS || method == OFF || method == EMIT) {
+        if (!guardedList(receiver, event, list)) return false;
+        if (method == OFF) {
+            if (truth(list)) {
+                if (!get(list, "callbackInfos", infos)) return false;
+                if (!truth(callback)) { if (!dynamic(receiver, "removeAll", REMOVE_ALL, {event}, ignored)) return false; }
+                else for (uint32_t i = 0;; ++i) {
+                    double count; if (!length(infos, count)) return false; if (!(i < count)) break;
+                    if (!get(infos, v8::Integer::NewFromUnsigned(isolate(), i), info)) return false;
+                    if (!truth(info) || !get(info, "callback", value)) { if (!truth(info)) continue; return false; }
+                    if (value->StrictEquals(callback)) {
+                        if (!get(info, "target", value)) return false;
+                        if (value->StrictEquals(target)) { if (!dynamic(list, "cancel", CANCEL, {v8::Integer::NewFromUnsigned(isolate(), i)}, ignored)) return false; break; }
+                    }
+                }
+            }
+            return offHook(receiver);
+        }
+        if (!truth(list)) { if (method == HAS) result = v8::False(isolate()); return true; }
+        if (method == HAS) {
+            if (!get(list, "callbackInfos", infos)) return false;
+            if (!truth(callback)) {
+                if (!get(list, "isInvoking", value)) return false;
+                if (!truth(value)) { double count; if (!length(infos, count)) return false; result = v8::Boolean::New(isolate(), count > 0); return true; }
+            }
+            for (uint32_t i = 0;; ++i) {
+                double count; if (!length(infos, count)) return false; if (!(i < count)) break;
+                if (!get(infos, v8::Integer::NewFromUnsigned(isolate(), i), info)) return false;
+                if (!truth(info)) continue;
+                if (!truth(callback)) { result = v8::True(isolate()); return true; }
+                if (!dynamic(info, "check", INFO_CHECK, {}, value)) return false;
+                if (!truth(value)) continue;
+                if (!get(info, "callback", value)) return false;
+                if (!value->StrictEquals(callback)) continue;
+                if (!get(info, "target", value)) return false;
+                if (value->StrictEquals(target)) { result = v8::True(isolate()); return true; }
+            }
+            result = v8::False(isolate()); return true;
+        }
+        Value invoking, savedLength;
+        if (!get(list, "isInvoking", invoking) || !set(list, "isInvoking", v8::True(isolate())) || !get(list, "callbackInfos", infos) || !get(infos, "length", savedLength)) return false;
+        for (uint32_t i = 0;; ++i) {
+            double count; if (!savedLength->NumberValue(context()).To(&count)) return false; if (!(i < count)) break;
+            if (!get(infos, v8::Integer::NewFromUnsigned(isolate(), i), info)) return false;
+            if (!truth(info)) continue;
+            Value captured, owner, once;
+            if (!get(info, "callback", captured) || !get(info, "target", owner) || !get(info, "once", once)) return false;
+            if (truth(once) && !dynamic(receiver, "off", OFF, {event, captured, owner}, ignored)) return false;
+            if (!dynamic(info, "check", INFO_CHECK, {}, value)) return false;
+            if (!truth(value)) { if (!dynamic(receiver, "off", OFF, {event, captured, owner}, ignored)) return false; }
+            else {
+                std::vector<Value> values{arg(1), arg(2), arg(3), arg(4), arg(5)};
+                if (truth(owner)) {
+                    Value method; if (!get(captured, "call", method)) return false;
+                    values.insert(values.begin(), owner); if (!call(method, captured, std::move(values), ignored)) return false;
+                } else if (!captured->StrictEquals(function(EMPTY)) && !call(captured, undefined(), std::move(values), ignored)) return false;
+            }
+        }
+        // Deliberately no finally: exceptions leave the legacy invocation flags.
+        if (!truth(invoking)) {
+            if (!set(list, "isInvoking", v8::False(isolate())) || !get(list, "containCanceled", value)) return false;
+            if (truth(value) && !dynamic(list, "purgeCanceled", PURGE, {}, ignored)) return false;
+        }
+        return true;
+    }
+    if (method == REMOVE_ALL || method == CLEAR) {
+        if (method == REMOVE_ALL && (event->IsString() || event->IsNumber())) {
+            if (!guardedList(receiver, event, list)) return false;
+            if (!truth(list)) return true;
+            if (!get(list, "isInvoking", value)) return false;
+            if (truth(value)) return dynamic(list, "cancelAll", CANCEL_ALL, {}, ignored);
+            return dynamic(list, "clear", LIST_CLEAR, {}, ignored) && poolFree(list, false) && get(receiver, "_callbackTable", other) && erase(other, event);
+        }
+        if (method == REMOVE_ALL && !truth(event)) return true;
+        v8::Local<v8::Array> names; if (!keys(receiver, names)) return false;
+        for (uint32_t i = 0; i < names->Length(); ++i) {
+            Value name; if (!names->Get(context(), i).ToLocal(&name) || !get(receiver, "_callbackTable", other) || !get(other, name, list)) return false;
+            if (method == CLEAR) {
+                if (truth(list) && (!dynamic(list, "clear", LIST_CLEAR, {}, ignored) || !poolFree(list, false) || !get(receiver, "_callbackTable", other) || !erase(other, name))) return false;
+            } else {
+                if (!get(list, "isInvoking", value)) return false;
+                if (!truth(value)) { if (!dynamic(list, "removeByTarget", REMOVE_TARGET, {event}, ignored)) return false; }
+                else {
+                    if (!get(list, "callbackInfos", infos)) return false;
+                    for (uint32_t j = 0;; ++j) {
+                        double count; if (!length(infos, count)) return false; if (!(j < count)) break;
+                        if (!get(infos, v8::Integer::NewFromUnsigned(isolate(), j), info)) return false;
+                        if (truth(info)) {
+                            if (!get(info, "target", value)) return false;
+                            if (value->StrictEquals(event) && !dynamic(list, "cancel", CANCEL, {v8::Integer::NewFromUnsigned(isolate(), j)}, ignored)) return false;
+                        }
+                    }
+                }
+            }
+        }
+        return true;
+    }
+    return false;
+}
+void methodCallback(const v8::FunctionCallbackInfo<v8::Value>& args) {
+    std::vector<Value> values; for (int i = 0; i < args.Length(); ++i) values.push_back(args[i]); Value result;
+    if (run(static_cast<Method>(args.Data().As<v8::Integer>()->Value()), args.This(), values, result)) args.GetReturnValue().Set(result);
+}
+bool setup() {
+    if (infoPrototype.isObject()) return true;
+    const auto info = v8::Object::New(isolate()), list = v8::Object::New(isolate());
+    se::Value value; se::internal::jsToSeValue(isolate(), info, &value); infoPrototype.setObject(value.toObject(), true);
+    se::internal::jsToSeValue(isolate(), list, &value); listPrototype.setObject(value.toObject(), true);
+    const struct { const char* name; int length; } descriptions[]{
+        {"on", 4}, {"once", 3}, {"off", 3}, {"hasEventListener", 3}, {"emit", 6}, {"removeAll", 1}, {"targetOff", 1}, {"clear", 0}, {"_registerOffCallback", 1},
+        {"set", 3}, {"reset", 0}, {"check", 0}, {"cancel", 1}, {"cancelAll", 0}, {"purgeCanceled", 0}, {"clear", 0}, {"removeByCallback", 1}, {"removeByTarget", 1}, {"empty", 0}};
+    for (int i = 0; i < COUNT; ++i) {
+        v8::Local<v8::Function> method;
+        if (!v8::Function::New(context(), methodCallback, v8::Integer::New(isolate(), i), descriptions[i].length, v8::ConstructorBehavior::kThrow).ToLocal(&method)) return false;
+        method->SetName(key(descriptions[i].name)); se::internal::jsToSeValue(isolate(), method, &value); functions[i].setObject(value.toObject(), true);
+        if (i >= INFO_SET && i < EMPTY && !(i <= INFO_CHECK ? info : list)->DefineOwnProperty(context(), key(descriptions[i].name), method, v8::DontEnum).FromMaybe(false)) return false;
+    }
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
+        cleaning = true; freeInfos.clear(); freeLists.clear();
+        for (auto& method : functions) method.setUndefined(); infoPrototype.setUndefined(); listPrototype.setUndefined(); config.setUndefined(); basePrototype.setUndefined(); cleaning = false;
+    });
+    return true;
+}
+} // namespace
+bool configure_native_callback_target(se::Object* defaults, Object prototype) {
+    config.setObject(defaults, true); se::Value value; se::internal::jsToSeValue(isolate(), prototype, &value); basePrototype.setObject(value.toObject(), true); return setup();
+}
+bool install_native_callback_target(Object owner) {
+    if (!config.isObject() || !setup()) return false;
+    const char* names[]{"on", "once", "off", "hasEventListener", "emit", "removeAll", "targetOff", "clear", "_registerOffCallback"};
+    for (int i = 0; i < INFO_SET; ++i) {
+        Value expected, descriptor, actual;
+        if (!get(basePrototype.toObject()->_getJSObject(), names[i], expected)) return false;
+        // Do not evaluate a user's getter, or overwrite a subclass method.
+        for (Value current = owner; current->IsObject() && !current->IsProxy(); current = current.As<v8::Object>()->GetPrototype()) {
+            if (!current.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(names[i])).ToLocal(&descriptor)) return false;
+            if (descriptor->IsUndefined()) continue;
+            if (get(descriptor, "value", actual) && (actual->StrictEquals(expected) || actual->StrictEquals(function(static_cast<Method>(i))))) {
+                if (!owner->DefineOwnProperty(context(), key(names[i]), function(static_cast<Method>(i)), v8::DontEnum).FromMaybe(false)) return false;
+            }
+            break;
+        }
+    }
+    Value table; if (!get(owner, "_callbackTable", table)) return false;
+    if (table->IsObject()) {
+        v8::Local<v8::Array> names; if (!table.As<v8::Object>()->GetOwnPropertyNames(context(), v8::ALL_PROPERTIES).ToLocal(&names)) return false;
+        for (uint32_t i = 0; i < names->Length(); ++i) {
+            Value name, list, infos; if (!names->Get(context(), i).ToLocal(&name) || !get(table, name, list)) return false;
+            if (!truth(list)) continue;
+            if (!list->IsObject() || !list.As<v8::Object>()->SetPrototype(context(), listPrototype.toObject()->_getJSObject()).FromMaybe(false) || !get(list, "callbackInfos", infos) || !infos->IsArray()) return false;
+            for (uint32_t j = 0; j < infos.As<v8::Array>()->Length(); ++j) {
+                Value info; if (!infos.As<v8::Array>()->Get(context(), j).ToLocal(&info)) return false;
+                if (truth(info) && (!info->IsObject() || !info.As<v8::Object>()->SetPrototype(context(), infoPrototype.toObject()->_getJSObject()).FromMaybe(false))) return false;
+            }
+        }
+    }
+    return true;
+}
+bool invoke_native_callback_target(Object owner, Value method, int count, Value* arguments, bool& handled) {
+    handled = false; if (cleaning || !functions[EMIT].isObject() || !method->StrictEquals(function(EMIT))) return true;
+    handled = true; Value ignored; return run(EMIT, owner, std::vector<Value>(arguments, arguments + count), ignored);
+}
+Value native_callback_purge_method() { return function(PURGE); }
+Value native_callback_emit_method() { return function(EMIT); }
+#endif

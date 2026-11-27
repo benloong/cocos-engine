@@ -9,6 +9,7 @@
 #include "bindings/manual/jsb_input_dispatch.h"
 #include "bindings/manual/jsb_node_events.h"
 #include "bindings/manual/NativeEventScope.h"
+#include "bindings/manual/NativeCallbackTarget.h"
 #include "core/Director.h"
 #include "application/ApplicationManager.h"
 #include "platform/BasePlatform.h"
@@ -261,6 +262,30 @@ bool install(se::State& state) {
     if (state.args().size() != 2 || !state.args()[0].isObject() || !state.args()[1].isObject()) return false;
     model.setObject(state.args()[0].toObject(), true);
     auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext(); const auto settings = model.toObject()->_getJSObject();
+    for (const auto* kind : {"mouse", "touch"}) {
+        Value snapshot, target, table, rows;
+        if (!get(settings, kind, snapshot) || !snapshot->IsObject() || !get(snapshot.As<v8::Object>(), "target", target) || !target->IsObject()
+            || !install_native_callback_target(target.As<v8::Object>()) || !get(snapshot.As<v8::Object>(), "table", table) || !table->IsObject()
+            || !get(snapshot.As<v8::Object>(), "rows", rows) || !rows->IsObject()) return false;
+        Value emit; if (!get(target.As<v8::Object>(), "emit", emit) || !snapshot.As<v8::Object>()->CreateDataProperty(context, key("emit"), emit).FromMaybe(false)) return false;
+        v8::Local<v8::Array> names;
+        if (!rows.As<v8::Object>()->GetOwnPropertyNames(context).ToLocal(&names)) return false;
+        for (uint32_t i = 0; i < names->Length(); ++i) {
+            Value name, saved, list, infos;
+            if (!names->Get(context, i).ToLocal(&name) || !rows.As<v8::Object>()->Get(context, name).ToLocal(&saved) || !saved->IsArray()
+                || !table.As<v8::Object>()->Get(context, name).ToLocal(&list)) return false;
+            if (!list->IsObject()) continue;
+            if (!get(list.As<v8::Object>(), "callbackInfos", infos) || !infos->IsArray()) return false;
+            for (uint32_t j = 0; j < saved.As<v8::Array>()->Length(); ++j) {
+                Value row, info, check;
+                if (!saved.As<v8::Array>()->Get(context, j).ToLocal(&row)) return false;
+                if (!row->IsArray()) continue;
+                if (!infos.As<v8::Array>()->Get(context, j).ToLocal(&info) || !info->IsObject() || !get(info.As<v8::Object>(), "check", check)
+                    || !row.As<v8::Object>()->CreateDataProperty(context, 3, check).FromMaybe(false)) return false;
+            }
+        }
+    }
+    if (!settings->CreateDataProperty(context, key("purge"), native_callback_purge_method()).FromMaybe(false)) return false;
     Value point, mouse, source, owner;
     if (!get(settings, "point", point) || !point->IsObject() || !get(settings, "input", owner) || !owner->IsObject()
         || !get(settings, "mouse", mouse) || !mouse->IsObject() || !get(mouse.As<v8::Object>(), "source", source) || !source->IsObject()) return false;

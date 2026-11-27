@@ -9,6 +9,7 @@
 #include "bindings/manual/jsb_node_events.h"
 #include "bindings/manual/jsb_pointer_dispatcher.h"
 #include "bindings/manual/NativeEventScope.h"
+#include "bindings/manual/NativeCallbackTarget.h"
 #include "core/Director.h"
 #include "core/data/Object.h"
 
@@ -17,6 +18,7 @@ using Object = v8::Local<v8::Object>;
 using Value = v8::Local<v8::Value>;
 using Arguments = std::array<Value, 5>;
 se::Value input, target, methods, pointer, pointerDispatch, pointerThrow;
+se::Value systemPrototype;
 uint64_t nextHandle{0};
 enum Operation { ON, ONCE, OFF, HAS, EMIT, CLEAR, REMOVE_ALL, TARGET_OFF, OFF_CALLBACK, INPUT_ON, INPUT_ONCE, INPUT_OFF, INPUT_EMIT, OPERATION_COUNT };
 std::array<se::Value, OPERATION_COUNT> apiFunctions;
@@ -269,18 +271,32 @@ public:
             se::internal::seToJsValue(isolate, value, &raw);
             if (touch->IsTrue() && (!raw->IsObject() || !get(raw.As<v8::Object>(), "touch", contact))) return false;
         }
-        Value arguments[]{type, touch->IsTrue() ? contact : raw, raw};
-        return call(method, receiver, touch->IsTrue() ? 3 : 2, arguments) && event.sync();
+        Value arguments[]{type, touch->IsTrue() ? contact : raw, raw}; bool handled;
+        if (!invoke_native_callback_target(receiver.As<v8::Object>(), method, touch->IsTrue() ? 3 : 2, arguments, handled)) return false;
+        return (handled || call(method, receiver, touch->IsTrue() ? 3 : 2, arguments)) && event.sync();
     }
 };
 bool installForward(se::State& state) {
     const auto& args = state.args();
     if (args.size() != 7 || !target.isObject() || !args[0].isString() || !args[3].isObject() || !args[4].isObject() || !args[5].isString()) return false;
+    // SystemEvent's first instance is constructed during module bootstrap.
+    // Put the methods on its public prototype so deleting an instance override
+    // restores the native method, while subclasses keep their own overrides.
+    if (!systemPrototype.isObject()) {
+        const auto prototype = args[3].toObject()->_getJSObject()->GetPrototype();
+        if (!prototype->IsObject() || !install_native_callback_target(prototype.As<v8::Object>())) return false;
+        se::Value value; se::internal::jsToSeValue(v8::Isolate::GetCurrent(), prototype, &value); systemPrototype.setObject(value.toObject(), true);
+    }
     if (events().has(args[0].toString(), args[1].toUint64(), args[2].toUint64())) return true;
     const auto handle = ++nextHandle; const auto table = callbacks(true); if (table.IsEmpty()) return false;
     auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext(); const auto row = v8::Array::New(isolate, 4);
     for (uint32_t i = 0; i < 4; ++i) {
         Value value; se::internal::seToJsValue(isolate, args[i + 3], &value);
+        if (i == 1) {
+            const auto defaults = v8::Object::New(isolate);
+            defaults->CreateDataProperty(context, key("emit"), native_callback_emit_method()).Check();
+            defaults->CreateDataProperty(context, key("purgeCanceled"), native_callback_purge_method()).Check(); value = defaults;
+        }
         if (!row->CreateDataProperty(context, i, value).FromMaybe(false)) return false;
     }
     if (!table->CreateDataProperty(context, key(std::to_string(handle).c_str()), row).FromMaybe(false)) return false;
@@ -628,6 +644,8 @@ bool install(se::State& state) {
     for (const auto& value : state.args()) if (!value.isObject()) return false;
     input.setObject(state.args()[0].toObject(), true); target.setObject(state.args()[1].toObject(), true);
     methods.setObject(state.args()[2].toObject(), true);
+    const auto prototype = target.toObject()->_getJSObject()->GetPrototype();
+    if (!prototype->IsObject() || !configure_native_callback_target(methods.toObject(), prototype.As<v8::Object>())) return false;
     Value original;
     if (!get(methods.toObject()->_getJSObject(), "original", original)) return false;
     if (original->IsObject()) {
@@ -666,7 +684,7 @@ bool register_input_dispatch(se::Object* directorClass) {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         events().clear(); nextHandle = 0;
         for (auto& value : apiFunctions) value.setUndefined();
-        for (auto* value : {&input, &target, &methods, &pointer, &pointerDispatch, &pointerThrow}) value->setUndefined();
+        for (auto* value : {&input, &target, &methods, &pointer, &pointerDispatch, &pointerThrow, &systemPrototype}) value->setUndefined();
     });
     return directorClass->defineFunction("_installInputDispatch", _SE(install)) && directorClass->defineFunction("_installInputPointerRoute", _SE(installPointer))
         && directorClass->defineFunction("_inputTarget", _SE(targetCommand)) && directorClass->defineFunction("_dispatchInput", _SE(command))
