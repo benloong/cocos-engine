@@ -7,14 +7,11 @@
 #include <vector>
 namespace {
 se::Value context;
+se::Value primitiveIdentities;
+uint64_t nextIdentity{0};
 std::vector<se::Value> frames;
 size_t depth{0};
 auto key(const char* value) { return v8::String::NewFromUtf8(v8::Isolate::GetCurrent(), value).ToLocalChecked(); }
-bool install(se::State& state) {
-    if (state.args().size() != 1 || !state.args()[0].isObject()) return false;
-    context.setObject(state.args()[0].toObject(), true); return true;
-}
-SE_BIND_FUNC(install)
 bool forward(v8::Local<v8::Value> error, v8::Local<v8::Value> caller) {
     auto* isolate = v8::Isolate::GetCurrent(); const auto current = isolate->GetCurrentContext();
     if (caller->IsObject()) return caller.As<v8::Object>()->CreateDataProperty(current, key("error"), error).FromMaybe(false);
@@ -26,6 +23,85 @@ bool forward(v8::Local<v8::Value> error, v8::Local<v8::Value> caller) {
     if (!method->IsFunction()) { isolate->ThrowException(v8::Exception::TypeError(key("Event error reporter is not callable"))); return false; }
     return method.As<v8::Function>()->Call(current, reporter, 1, &error).ToLocal(&ignored);
 }
+void identity(const v8::FunctionCallbackInfo<v8::Value>& args) {
+    auto* isolate = args.GetIsolate(); const auto current = isolate->GetCurrentContext();
+    const v8::Local<v8::Value> value = args.Length() ? args[0] : v8::Local<v8::Value>(v8::Undefined(isolate));
+    v8::Local<v8::Value> id;
+    if (value->IsObject()) {
+        // VM-private storage neither exposes an implementation object nor keeps
+        // a global strong reference to a listener/receiver. It also works on
+        // frozen objects and does not run Proxy traps or script accessors.
+        const auto property = v8::Private::ForApi(isolate, key("cc.event.identity"));
+        const auto object = value.As<v8::Object>();
+        if (!object->GetPrivate(current, property).ToLocal(&id)) return;
+        if (id->IsUndefined()) {
+            id = v8::Number::New(isolate, static_cast<double>(++nextIdentity));
+            if (!object->SetPrivate(current, property, id).FromMaybe(false)) return;
+        }
+    } else {
+        if (!primitiveIdentities.isObject()) {
+            se::Value map; se::internal::jsToSeValue(isolate, v8::Map::New(isolate), &map);
+            primitiveIdentities.setObject(map.toObject(), true);
+        }
+        const auto map = primitiveIdentities.toObject()->_getJSObject().As<v8::Map>();
+        if (!map->Get(current, value).ToLocal(&id)) return;
+        if (id->IsUndefined()) {
+            id = v8::Number::New(isolate, static_cast<double>(++nextIdentity));
+            if (map->Set(current, value, id).IsEmpty()) return;
+        }
+    }
+    args.GetReturnValue().Set(id);
+}
+bool callCallback(v8::Local<v8::Value> callback) {
+    auto* isolate = v8::Isolate::GetCurrent();
+    if (!callback->IsFunction()) { isolate->ThrowException(v8::Exception::TypeError(key("Event callback is not callable"))); return false; }
+    v8::Local<v8::Value> ignored;
+    return callback.As<v8::Function>()->Call(isolate->GetCurrentContext(), v8::Undefined(isolate), 0, nullptr).ToLocal(&ignored);
+}
+void invokeScript(const v8::FunctionCallbackInfo<v8::Value>& args) {
+    auto* isolate = args.GetIsolate(); v8::TryCatch catcher(isolate);
+    if (callCallback(args.Length() ? args[0] : v8::Local<v8::Value>(v8::Undefined(isolate)))) {
+        args.GetReturnValue().Set(true); return;
+    }
+    if (!catcher.HasCaught()) return;
+    const auto error = catcher.Exception(); catcher.Reset();
+    v8::Local<v8::Value> caller = v8::Undefined(isolate);
+    if (!context.isObject() || !context.toObject()->_getJSObject()->Get(isolate->GetCurrentContext(), key("caller")).ToLocal(&caller)
+        || !forward(error, caller)) {
+        if (catcher.HasCaught()) catcher.ReThrow(); return;
+    }
+    args.GetReturnValue().Set(false);
+}
+void callNative(const v8::FunctionCallbackInfo<v8::Value>& args) {
+    auto* isolate = args.GetIsolate(); NativeEventScope scope; v8::TryCatch catcher(isolate);
+    if (!callCallback(args.Length() ? args[0] : v8::Local<v8::Value>(v8::Undefined(isolate)))) {
+        if (catcher.HasCaught()) catcher.ReThrow(); return;
+    }
+    if (scope.failed()) {
+        v8::Local<v8::Value> error;
+        if (scope.frame()->_getJSObject()->Get(isolate->GetCurrentContext(), key("error")).ToLocal(&error)) {
+            scope.restore(); isolate->ThrowException(error);
+        }
+        if (catcher.HasCaught()) catcher.ReThrow();
+    }
+}
+bool install(se::State& state) {
+    if (state.args().size() != 1 || !state.args()[0].isObject()) return false;
+    context.setObject(state.args()[0].toObject(), true);
+    auto* isolate = v8::Isolate::GetCurrent(); const auto current = isolate->GetCurrentContext();
+    const auto bridge = v8::Object::New(isolate);
+    const struct { const char* name; v8::FunctionCallback callback; } functions[]{
+        {"eventIdentity", identity}, {"invokeScriptEvent", invokeScript}, {"callNativeEvent", callNative},
+    };
+    for (const auto& entry : functions) {
+        v8::Local<v8::Function> function;
+        if (!v8::Function::New(current, entry.callback, {}, 1, v8::ConstructorBehavior::kThrow).ToLocal(&function)) return false;
+        function->SetName(key(entry.name));
+        if (!bridge->CreateDataProperty(current, key(entry.name), function).FromMaybe(false)) return false;
+    }
+    se::internal::jsToSeValue(isolate, bridge, &state.rval()); return true;
+}
+SE_BIND_FUNC(install)
 }
 bool capture_native_event_error(se::Object* envelope) {
     auto* isolate = v8::Isolate::GetCurrent(); const auto current = isolate->GetCurrentContext();
@@ -83,7 +159,9 @@ NativeEventScope::~NativeEventScope() {
     --depth; delete _state;
 }
 bool register_native_event_scope(se::Object* directorClass) {
-    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] { frames.clear(); context.setUndefined(); depth = 0; });
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
+        frames.clear(); context.setUndefined(); primitiveIdentities.setUndefined(); nextIdentity = 0; depth = 0;
+    });
     return directorClass->defineFunction("_installNativeEventContext", _SE(install));
 }
 #else

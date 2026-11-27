@@ -4,7 +4,7 @@
 
 遵守[脚本公开面与 JSB 职责门禁](native-frame-runtime-plan.md#脚本公开面与-jsb-职责门禁2026-11-27-确认)。Input、EventTarget 及公开事件对象保留用户 API；PointerInput、指针处理器、监听条目/列表和缓存池属于 Native 实现，不新增脚本公开类型或逐类薄壳。复用监听语义不要求把 CallbackList 导出给用户，也不要求在 JSB 构造内部类并探测临时实例。
 
-当前输入适配仍有过渡实现：`input-dispatch.jsb.ts` 的注册/移除/显式 emit 包装、`native-event-bridge.jsb.ts` 的身份映射与错误作用域、`pointer-source.jsb.ts` 的初始化快照，以及已选中 SystemEvent 转发。已有部分不改写为完成状态；其中可由原生完成的逻辑继续下沉，不在下一批增加同类 TS 算法。初始化所需原型/默认函数身份和用户覆盖保持必要适配，核心不依赖这些脚本对象推进默认状态。
+确认时的输入适配仍有过渡实现：`input-dispatch.jsb.ts` 的注册/移除/显式 emit 包装、`native-event-bridge.jsb.ts` 的身份映射与错误作用域、`pointer-source.jsb.ts` 的初始化快照，以及已选中 SystemEvent 转发。第十六批接管了新配置中的身份映射与错误作用域，其余部分继续迁移。已有部分不改写为完成状态；其中可由原生完成的逻辑继续下沉，不在下一批增加同类 TS 算法。初始化所需原型/默认函数身份和用户覆盖保持必要适配，核心不依赖这些脚本对象推进默认状态。
 
 下一批先由 C++ 接管监听存储及 on/once/off/emit 等操作，保留回调中增删、once、失效 target、重入、用户覆写和原始异常语义，再接入源输入与既有兼容转发。C++ 绑定直接处理 VM 对象和选中的用户函数；JSB 只保留公开入口和必要元数据。既有废弃 SystemEvent 仅维持当前兼容合同，不扩大组件范围。验收同时核对用户导出变化、薄壳职责、真实执行与无 VM 核心行为，局部签收不代表整帧目标完成。
 
@@ -486,4 +486,41 @@ node native/tests/2d-poc/verify-pointer-callback.cjs <result-directory> docs/acc
 $env:CC_NATIVE_FRAME_COVERAGE = '1'
 node native/tests/2d-poc/run-input-callback.cjs <diagnostic-player.exe> <exported-data> <result.json> ON
 node native/tests/2d-poc/verify-input-callback.cjs <result-directory> docs/acceptance/native-2d-20261127/native-input-callback.json
+```
+
+## 第十六批：内部事件身份与调用作用域
+
+本批先接管 Input、Node、Director 和 Scheduler 共同使用的内部算法。既有 `_installNativeEventContext` 登记脚本报告器后，直接返回 C++ 实现的 `eventIdentity`、`invokeScriptEvent` 和 `callNativeEvent` 三个函数。没有新增 `cc` 导出、用户类型声明、脚本构造器或逐类薄壳。新配置的 `native-event-bridge.jsb.ts` 只选择这些函数并提供初始化对象，旧播放器继续使用原有实现；旧 JS 包忽略返回值，保持原路径。Web 不变，不新增智能指针。
+
+对象/函数身份放在 VM 私有属性中，不增加全局强根，也不出现于用户属性和枚举结果。冻结、密封、不可扩展对象、普通 Proxy 和已撤销 Proxy 都保持稳定独立的身份，不触发 Proxy trap；原型上的身份不被子对象继承。基本类型使用由 C++ 维护的 VM Map，保留 SameValueZero、Symbol 和超大 BigInt 的原值语义。VM 清理释放该表和作用域池并重置计数。
+
+`invokeScriptEvent` 直接调用所选函数并捕获原始异常，按当前作用域或实际报告器交付。`callNativeEvent` 使用 C++ 的嵌套作用域，在正常返回、直接抛出和延迟错误三种出口恢复外层；直接抛出优先于已记录的错误。实际报告器再抛错时保留该异常。私有函数不提供构造行为。脚本对象身份和作用域中临时错误对象都经过 GC 验证，重启 VM 后重复验证。
+
+### 执行与计数
+
+专项通过既有测试宿主观察三个原生函数；身份操作区间实际脚本为空，调用/错误区间只出现夹具提供的函数。关闭配置和上一播放器使用显式 JS 参考实现校准观测；实际兼容分支另由新包配上一播放器的 Input、组件和绘制回归验证。旧包配新播放器仍观察到原 TS 包装，未把返回能力误计为旧包已完成迁移。
+
+真实 Input 重入和 Node 错误区间对照 `abab9ea48f`，不再执行上述三个 TS 辅助函数；Input 的 on/off、节点 dispatch 及其他过渡适配仍在执行。原始 API 进入数与实际脚本执行继续分别记录，不能把新增原生函数调用说成零开销：
+
+| 所测 API 区间（Windows/V8 Release） | 上一播放器 | 本批 |
+| --- | --- | --- |
+| 显式 Scheduler.update：初始化/等待/到期/暂停/移除后 | 0/0/1/0/0 | 1/1/3/1/1 |
+| 原生 Node 信号：无监听/普通订阅/移除后/once/完成后 | 0/5/0/4/0 | 0/10/0/12/0 |
+| 两个组件用户启停钩子 | 2 | 4 |
+| 六个用户系统方法 | 6 | 12 |
+| 用户维护覆写调用所保存的原实现（每种覆写） | 1 | 3 |
+| 两个布局 once 回调 | 2 | 6 |
+
+各项回调的实际顺序、次数、接收者、状态与异常同前一播放器一致。回归夹具保留上述原始计数，并区分原生辅助调用与用户回调；维护覆写另外用精确 coverage 核验实际执行一次。纯原生无监听、失效目标、移除后和空帧仍执行原零进入门禁。没有 CPU、分配或 GC 性能收益结论。
+
+### 验收与继续实施
+
+三配置 Input 和 Camera/Canvas 绘制、上一播放器/旧包、输入队列/兼容转发/触点表/指针缓存/来源、程序投递的单窗口 WM_MOUSEMOVE、系统/Scheduler/节点事件/组件定时器、Widget、帧末维护、两次 VM、空场景逐帧及帧间、无 VM 核心、TypeScript、54 项 Jest、HTML5 和普通 Release ON → OFF → ON 见[验收记录](acceptance/native-2d-20261127/native-event-bridge.json)。
+
+仅签收这三个内部算法，不签收完整事件服务。既有 `jsb` 内部控制器和初始化成员还未全部隐藏，下划线不是隔离边界；下一批继续把 Input 注册和显式派发移到 C++，随后统一源事件目标、节点用户调用包装与已有兼容转发，并删除不再需要的内部绑定。其余设备、控件、平台/多窗口/前后台及跨平台门禁继续实施。完整输入、W3、整帧和默认推广保持未通过，Director 默认开关不变。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-event-bridge.cjs <diagnostic-player.exe> <exported-data> <bridge.json> ON
+node native/tests/2d-poc/verify-event-bridge.cjs <result-directory> docs/acceptance/native-2d-20261127/native-event-bridge.json
 ```

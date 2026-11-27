@@ -81,6 +81,12 @@ if (coverage && native) {
             assert.ok(record.scripts.flatMap(script => script.functions).some(fn => fn.functionName === 'managerUpdateGetter' && fn.ranges[0].count === 1),
                 'missing dynamic getter execution calibration');
         }
+        if (['updateOverride', 'shrinkOverride'].includes(record.operation)) {
+            const name = record.operation === 'updateOverride' ? 'customManagerUpdate' : 'customManagerShrink';
+            const selected = record.scripts.flatMap(script => script.functions).filter(fn => fn.functionName === name);
+            assert.equal(selected.length, 1, 'missing or duplicate override execution');
+            assert.equal(selected[0].ranges[0].count, 1, 'override must execute once');
+        }
         if (record.operation === 'poolDestructor') {
             assert.ok(record.scripts.flatMap(script => script.functions).some(fn => fn.functionName === 'poolDestructor' && fn.ranges[0].count === 4),
                 'missing destructor execution calibration');

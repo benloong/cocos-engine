@@ -190,7 +190,10 @@ function verifyUILayoutSignals(cc, parent, native, check) {
         node.on(cc.Node.EventType.ANCHOR_CHANGED, fail, invalid);
         counters.invalid = sample(4); node.targetOff(invalid);
         if (typeof jsb.Node._installUITransformSignals === 'function') {
-            check([counters.empty, counters.once, counters.after, counters.invalid].join() === '0,2,0,0', 'extra native layout bridge: ' + JSON.stringify(counters));
+            // User once callbacks can enter native identity/error helpers;
+            // their API entries do not represent additional callback delivery.
+            check(['0,2,0,0', '0,6,0,0'].includes([counters.empty, counters.once, counters.after, counters.invalid].join()),
+                'extra native layout bridge: ' + JSON.stringify(counters));
         }
     }
     const reentrant = [];

@@ -113,7 +113,11 @@ function main() {
             path.join(path.dirname(native ? on : off), 'CMakeCache.txt'), 'utf8'));
         assert.equal(directSignals, nativeDirector && native, 'layout signal capability differs from build');
         if (layoutCounters.empty !== undefined && directSignals) {
-            assert.deepEqual(layoutCounters, { empty: 0, once: 2, after: 0, invalid: 0 });
+            const { once, ...idle } = layoutCounters;
+            assert.deepEqual(idle, { empty: 0, after: 0, invalid: 0 });
+            // New native identity/invocation helpers add API entries inside
+            // selected once callbacks; keep raw counts in the release record.
+            assert.ok([2, 6].includes(once), 'unexpected selected layout API entries');
         }
         ui.layoutSignals = layoutBehavior;
         const measurements = { prefab: result.prefab, before: result.before, after: result.after, ui,
