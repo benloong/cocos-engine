@@ -10,6 +10,7 @@
 #include "bindings/manual/jsb_node_events.h"
 #include "bindings/manual/NativeEventScope.h"
 #include "bindings/manual/NativeCallbackTarget.h"
+#include "bindings/manual/NativePointerMethods.h"
 #include "core/Director.h"
 #include "application/ApplicationManager.h"
 #include "platform/BasePlatform.h"
@@ -139,8 +140,8 @@ bool invoke(Object receiver, Value method, const se::ValueArray& args = {}) {
 }
 bool writeFlag(Object owner, const char* name, bool value) {
     auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext(); Value descriptor, writable, enumerable, configurable;
-    if (!owner->GetOwnPropertyDescriptor(context, key(name)).ToLocal(&descriptor)) return false;
-    if (descriptor->IsObject() && get(descriptor.As<v8::Object>(), "writable", writable) && writable->IsTrue()
+    if (!owner->IsProxy() && !owner->GetOwnPropertyDescriptor(context, key(name)).ToLocal(&descriptor)) return false;
+    if (!owner->IsProxy() && descriptor->IsObject() && get(descriptor.As<v8::Object>(), "writable", writable) && writable->IsTrue()
         && get(descriptor.As<v8::Object>(), "enumerable", enumerable) && get(descriptor.As<v8::Object>(), "configurable", configurable)) {
         const auto flags = static_cast<v8::PropertyAttribute>((enumerable->IsTrue() ? 0 : v8::DontEnum) | (configurable->IsTrue() ? 0 : v8::DontDelete));
         return owner->DefineOwnProperty(context, key(name), v8::Boolean::New(isolate, value), flags).FromMaybe(false);
@@ -191,14 +192,16 @@ bool callRaw(Object owner, Value method, const std::vector<Value>& arguments, Va
     for (uint32_t i = 0; i < arguments.size(); ++i) if (!values->CreateDataProperty(context, i, arguments[i]).FromMaybe(false)) return false;
     return native_event_invoke(owner, method, values, result);
 }
-bool dispatchRoleInput(Object event) {
-    Value owner, method, ignored;
-    if (!get(model.toObject()->_getJSObject(), "input", owner) || !owner->IsObject() || !get(owner.As<v8::Object>(), "_emitEvent", method)) return false;
-    if (!method->StrictEquals(sourceEmit.toObject()->_getJSObject())) return callRaw(owner.As<v8::Object>(), method, {event}, ignored);
+bool dispatchRoleInput(Object event, Object receiver = Object()) {
+    Value singleton, method, ignored;
+    if (!get(model.toObject()->_getJSObject(), "input", singleton) || !singleton->IsObject()) return false;
+    const auto owner = receiver.IsEmpty() ? singleton.As<v8::Object>() : receiver;
+    if (!get(owner, "_emitEvent", method)) return false;
+    if (!owner->StrictEquals(singleton) || !method->StrictEquals(sourceEmit.toObject()->_getJSObject())) return callRaw(owner, method, {event}, ignored);
     se::Value value; se::internal::jsToSeValue(v8::Isolate::GetCurrent(), event, &value);
     return dispatch_script_input_event(value, true);
 }
-bool dispatchRoleTouches(Object event) {
+bool dispatchRoleTouches(Object event, Object receiver = Object()) {
     auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
     Value method, touches, length;
     if (!get(event, "getTouches", method)) return false;
@@ -213,7 +216,7 @@ bool dispatchRoleTouches(Object event) {
         if (assigned.IsNothing()) return false;
         if (!assigned.FromJust()) { isolate->ThrowException(v8::Exception::TypeError(key("Cannot assign event touch"))); return false; }
         // The chained JS assignment writes the immediate flag first.
-        if (!writeFlag(event, "propagationImmediateStopped", false) || !writeFlag(event, "propagationStopped", false) || !dispatchRoleInput(event)) return false;
+        if (!writeFlag(event, "propagationImmediateStopped", false) || !writeFlag(event, "propagationStopped", false) || !dispatchRoleInput(event, receiver)) return false;
     }
 }
 bool forwardRoleTouch(Object event) {
@@ -288,6 +291,34 @@ bool generalSource(Object source, Object settings, Context& scope) {
         || !sameField(target.As<v8::Object>(), "emit", expected) || !get(settings, "table", table) || !table->IsObject()
         || !sameField(target.As<v8::Object>(), "_callbackTable", table)) return false;
     scope.general = true; scope.forward = true; scope.list = Object(); scope.root = false; scope.target = target.As<v8::Object>(); return true;
+}
+void dispatchInputMethod(const v8::FunctionCallbackInfo<v8::Value>& args) {
+    if (args.Length() == 0 || !args[0]->IsObject()) { args.GetIsolate()->ThrowException(v8::Exception::TypeError(key("Input event must be an object"))); return; }
+    NativeEventScope scope;
+    const bool ok = args.Data()->IsTrue() ? dispatchRoleTouches(args[0].As<v8::Object>(), args.This()) : dispatchRoleInput(args[0].As<v8::Object>(), args.This());
+    if (scope.failed()) {
+        Value error;
+        if (!get(scope.frame()->_getJSObject(), "error", error)) return;
+        scope.restore(); args.GetIsolate()->ThrowException(error); return;
+    }
+    (void)ok; // An ordinary property/call failure keeps its pending VM exception.
+}
+bool installInputMethods(Object owner, Object settings) {
+    const auto context = v8::Isolate::GetCurrent()->GetCurrentContext(); Value common;
+    if (!get(settings, "common", common) || !common->IsArray()) return false;
+    for (uint32_t i = 0; i < 2; ++i) {
+        const auto* name = i == 0 ? "_dispatchEventMouse" : "_dispatchEventTouch";
+        v8::Local<v8::Function> method;
+        if (!v8::Function::New(context, dispatchInputMethod, v8::Boolean::New(v8::Isolate::GetCurrent(), i != 0), 1, v8::ConstructorBehavior::kThrow).ToLocal(&method)) return false;
+        method->SetName(key(name));
+        if (!owner->DefineOwnProperty(context, key(name), method, v8::DontEnum).FromMaybe(false)) return false;
+        Value row, actual;
+        if (!common.As<v8::Array>()->Get(context, i).ToLocal(&row) || !row->IsArray()
+            || !owner->GetOwnPropertyDescriptor(context, key(name)).ToLocal(&actual) || !row.As<v8::Object>()->CreateDataProperty(context, 2, actual).FromMaybe(false)) return false;
+        if (i == 0) { if (!settings->CreateDataProperty(context, key("dispatchMouse"), method).FromMaybe(false)) return false; }
+        else { se::Value value; se::internal::jsToSeValue(v8::Isolate::GetCurrent(), method, &value); touchDispatch.setUndefined(); touchDispatch.setObject(value.toObject(), true); }
+    }
+    return true;
 }
 bool finish(Context& state) {
     if (!state.started || !state.root) return true;
@@ -367,6 +398,7 @@ void fieldSet(const v8::FunctionCallbackInfo<v8::Value>& args) {
 }
 bool install(se::State& state) {
     if (state.args().size() != 2 || !state.args()[0].isObject() || !state.args()[1].isObject()) return false;
+    if (!configure_native_pointer_view()) return false;
     model.setObject(state.args()[0].toObject(), true);
     auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext(); const auto settings = model.toObject()->_getJSObject();
     Value owner, method, common, row, descriptor;
@@ -378,6 +410,7 @@ bool install(se::State& state) {
     if (!get(settings, "common", common) || !common->IsArray() || !common.As<v8::Array>()->Get(context, 4).ToLocal(&row) || !row->IsArray()
         || !row.As<v8::Array>()->Get(context, 2).ToLocal(&descriptor) || !descriptor->IsObject() || !get(descriptor.As<v8::Object>(), "value", method) || !method->IsObject()) return false;
     { se::Value value; se::internal::jsToSeValue(isolate, method, &value); touchesGetter.setUndefined(); touchesGetter.setObject(value.toObject(), true); }
+    if (!installInputMethods(owner.As<v8::Object>(), settings)) return false;
     for (const auto* kind : {"mouse", "touch"}) {
         Value snapshot, target, table, rows;
         if (!get(settings, kind, snapshot) || !snapshot->IsObject() || !get(snapshot.As<v8::Object>(), "target", target) || !target->IsObject()

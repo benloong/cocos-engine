@@ -4,7 +4,7 @@
 
 遵守[脚本公开面与 JSB 职责门禁](native-frame-runtime-plan.md#脚本公开面与-jsb-职责门禁2026-11-27-确认)。Input、EventTarget 及公开事件对象保留用户 API；PointerInput、指针处理器、监听条目/列表和缓存池属于 Native 实现，不新增脚本公开类型或逐类薄壳。复用监听语义不要求把 CallbackList 导出给用户，也不要求在 JSB 构造内部类并探测临时实例。
 
-确认时的输入适配仍有过渡实现：`input-dispatch.jsb.ts` 的注册/移除/显式 emit 包装、`native-event-bridge.jsb.ts` 的身份映射与错误作用域、`pointer-source.jsb.ts` 的初始化快照，以及已选中 SystemEvent 转发。第十六批接管了新配置中的身份映射与错误作用域；第十七批接管 Input 单例的注册与显式派发；第十八批统一输入方法的实际调用边界；第十九批接管已安装目标的回调算法；第二十批接管有额外源监听器时的普通转换及默认交付。其余部分继续迁移，既有过渡实现不因局部验收就改写为完成状态。可由原生完成的逻辑继续下沉，不在下一批增加同类 TS 算法。初始化所需原型/默认函数身份和用户覆盖保持必要适配，最终核心不应依赖内部脚本对象推进默认状态。
+确认时的输入适配仍有过渡实现：`input-dispatch.jsb.ts` 的注册/移除/显式 emit 包装、`native-event-bridge.jsb.ts` 的身份映射与错误作用域、`pointer-source.jsb.ts` 的初始化快照，以及已选中 SystemEvent 转发。第十六批接管了新配置中的身份映射与错误作用域；第十七批接管 Input 单例的注册与显式派发；第十八批统一输入方法的实际调用边界；第十九批接管已安装目标的回调算法；第二十批接管有额外源监听器时的普通转换及默认交付；第二十一批接管公开指针事件方法和 Input 默认交付方法。其余部分继续迁移，既有过渡实现不因局部验收就改写为完成状态。可由原生完成的逻辑继续下沉，不在下一批增加同类 TS 算法。初始化所需原型/默认函数身份和用户覆盖保持必要适配，最终核心不应依赖内部脚本对象推进默认状态。
 
 后续由 C++ 接管通用监听存储与源事件目标，保留回调中增删、once、失效 target、重入、用户覆写和原始异常语义，再统一既有兼容转发。C++ 绑定直接处理 VM 对象和选中的用户函数；JSB 只保留公开入口和必要元数据。既有废弃 SystemEvent 仅维持当前兼容合同，不扩大组件范围。验收同时核对用户导出变化、薄壳职责、真实执行与无 VM 核心行为，局部签收不代表整帧目标完成。
 
@@ -643,4 +643,38 @@ $env:CC_NATIVE_FRAME_COVERAGE = '1'
 node native/tests/2d-poc/run-source-role.cjs <diagnostic-player.exe> <exported-data> <source-role.json> ON
 node native/tests/2d-poc/run-source-role.cjs <diagnostic-player.exe> <exported-data> <source-role-touch.json> ON --touch-profile
 node native/tests/2d-poc/verify-source-role.cjs <result-directory> docs/acceptance/native-2d-20261127/native-source-role.json
+```
+
+## 第二十一批：公开指针事件方法与 Input 默认交付
+
+### 既有公共方法的 C++ 实现
+
+`NativePointerMethods.cpp` 只向既有公开原型安装方法，不注册脚本类或初始化入口。Event 的 unuse/reuse、状态与目标查询，EventMouse 的字段读写及各类坐标/向量查询，EventTouch 的触点列表、坐标委托和 setLocation，以及 Native Touch 的坐标/向量、lastModified 和 clone 均由 C++ 执行。原有构造器、实例身份和声明保留，Component/Node/Asset 的对象模型及序列化职责不变，没有新增智能指针。
+
+返回的向量仍符合公开 Vec2 的原型和字段合同；C++ 直接建立对象，不调用 TS Vec2/ValueType 构造函数。传入 out 时保持对象身份，无当前触点的 EventTouch 仍按旧实现返回新零向量。默认 Vec2.set/subtract/divide 及 View 的坐标转换由 C++ 执行，实际方法被改写时调用用户方法。这里使用现有 VM 数据视图以保持可修改字段和输出对象，不把它描述为新的独立 C++ 事件类或完整 View 服务。
+
+Touch.clone 在 C++ 中创建原生 Touch 和包装对象，按原顺序读取 ID、起始/当前/前次位置并调用实际修改方法。返回公共 Touch 身份，保持点引用独立、数值归一和修改时间。旧 NativeTouch 薄壳中的构造与兼容 clone 源码尚在；新播放器安装时替换 clone 方法，公开构造器迁移及薄壳清理仍为后续门禁。
+
+### 语义与内部调用位置
+
+字段返回值直接使用原始 VM 句柄，保留 Symbol、超大 BigInt、undefined、负零和对象身份。方法读取、实参 getter、写入及回调的先后顺序保留，例如 static Vec2.set 的 callee 先于坐标 getter，subtract 的 callee 先于前次点 getter，EventTouch.setLocation 保留三次 touch 读取及各自接收者。共享临时向量保持跨方法调用的身份，用户方法的返回值与 getter 异常不会经过标量 se::Value 转换。
+
+减法和除法在 C++ 完成 ToNumeric，包含 Symbol.toPrimitive、valueOf/toString 顺序、数值与 BigInt 的类型边界。BigInt 使用本地字运算实现带符号减法及向零截断的除法，不编译 JS 运算 thunk；与相同输入的 JS 运算符对照，覆盖跨字、进借位、符号、相等、较大除数、混合类型及零除。Number 保持 NaN、无穷和有符号零语义。
+
+Input 单例的 _dispatchEventMouse/_dispatchEventTouch 也安装为 C++ 方法。逐触点处理保存原始返回对象和 length 值，读取实时条目，依次写入 touch、immediate、stopped，再调用实际 _emitEvent；借用普通接收者继续委托其实际方法且返回 void。Proxy 直接执行原有 set 操作，不为优化写入额外执行 descriptor trap。内部 NativeEventScope 将捕获的原始错误恢复为调用者可 catch 的异常。
+
+公开 getLocation 被替换时，C++ 同步已经登记的指针默认方法身份；登记较晚的适配直接取得新方法。仅在原型及原默认函数匹配时更新元数据，不把任意用户覆写视为默认路径。该同步修复了初次回归中命中落空因旧身份退回 TS 的问题；保留原有零进入门禁。
+
+### 验收和后续范围
+
+新增夹具对照上一提交播放器、完整关闭、仅组件开启及旧 JS 包。两个 VM 的公开方法区间覆盖坐标、UI/View 转换、输出身份、空触点、克隆、原始字段/异常、getter 与 callee 顺序、96 次 BigInt 运算、8 组 Number 特殊值、动态委托，以及 Input 的借用/Proxy/回抛行为；新配置实际执行只有用户驱动函数或用户 getter，旧播放器校准到原 TS 方法。[验收及代码/播放器/夹具指纹](acceptance/native-2d-20261127/native-pointer-methods.json)
+
+同包复跑输入/来源/缓存、真实 Windows WM_MOUSEMOVE、Touch 状态和节点触摸、Scheduler/系统、节点事件、组件定时器、Widget、维护、空场景 frame/gap、三配置绘制及普通 Release ON → OFF → ON。无 VM 核心未改动，重新运行其既有测试；新增方法语义由真实 V8 播放器验证。类型检查、11 套/54 项 Jest 与 HTML5 构建继续覆盖 Web 回归。
+
+本批没有修改 TS/JSB、PAL/Web 或用户声明，也没有新增脚本类型、构造器或初始化入口。构造器、旧原型祖先、兼容/废弃包装、源 on、部分节点用户包装、完整 View、其他 Input 实例及私有存储仍须继续迁移；用户显式委托保存的旧方法时仍记录该 TS 执行。下一步完成公开构造与初始化、移除旧方法依赖及不必要的内部导出，再继续特殊转换、其他设备和控件。完整输入、W3、整帧和默认推广均未签收，不以本批诊断计数声称 CPU、分配或 GC 改善。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-pointer-methods.cjs <diagnostic-player.exe> <exported-data> <pointer-methods.json> ON
+node native/tests/2d-poc/verify-pointer-methods.cjs <result-directory> docs/acceptance/native-2d-20261127/native-pointer-methods.json
 ```

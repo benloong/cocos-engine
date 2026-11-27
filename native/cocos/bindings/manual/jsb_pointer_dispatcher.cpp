@@ -563,6 +563,18 @@ bool command(se::State& state) {
 }
 SE_BIND_FUNC(command)
 }
+bool refresh_native_pointer_location(Object prototype, Value previous, Value replacement) {
+    const auto context = v8::Isolate::GetCurrent()->GetCurrentContext();
+    for (auto* methods : {&nodeMethods, &touchMethods}) {
+        if (!methods->isObject()) continue;
+        Value registered, expected;
+        const auto table = methods->toObject()->_getJSObject();
+        if (!get(table, methods == &nodeMethods ? "mousePrototype" : "prototype", registered) || !get(table, "location", expected)) return false;
+        if (registered->StrictEquals(prototype) && expected->StrictEquals(previous)
+            && !table->CreateDataProperty(context, key("location"), replacement).FromMaybe(false)) return false;
+    }
+    return true;
+}
 bool dispatch_script_pointer_event(const se::Value& value, bool& next) {
     se::AutoHandleScope scope; auto* isolate = v8::Isolate::GetCurrent(); v8::TryCatch catcher(isolate); FailureScope failure;
     const bool ok = value.isObject() && dispatchScriptPointer(value, next);

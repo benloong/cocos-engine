@@ -2,6 +2,7 @@
  Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
 ****************************************************************************/
 #include "bindings/manual/jsb_node_events.h"
+#include "bindings/manual/NativePointerMethods.h"
 #include "bindings/jswrapper/config.h"
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
@@ -418,7 +419,7 @@ bool installEventPrototype(se::State &s) {
     eventPrototype.setObject(s.args()[0].toObject(), true);
     if (s.args().size() >= 2 && s.args()[1].isObject()) mousePrototype.setObject(s.args()[1].toObject(), true);
     if (s.args().size() == 3 && s.args()[2].isObject()) touchPrototype.setObject(s.args()[2].toObject(), true);
-    return true;
+    return install_native_pointer_events(eventPrototype.toObject(), mousePrototype.isObject() ? mousePrototype.toObject() : nullptr, touchPrototype.isObject() ? touchPrototype.toObject() : nullptr);
 }
 SE_BIND_FUNC(installEventPrototype)
 

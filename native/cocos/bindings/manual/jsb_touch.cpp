@@ -1,5 +1,6 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/jsb_touch.h"
+#include "bindings/manual/NativePointerMethods.h"
 #include "bindings/jswrapper/config.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
 #include "bindings/jswrapper/SeApi.h"
@@ -141,6 +142,7 @@ void setPrevious(const v8::FunctionCallbackInfo<v8::Value>& args) { writePoint(a
 bool install(se::State& state) {
     if (state.args().size() != 2 || !state.args()[0].isObject() || !state.args()[1].isObject()) return false;
     touchPrototype.setObject(state.args()[0].toObject(), true);
+    if (!configure_native_pointer_math(state.args()[0].toObject(), state.args()[1].toObject())) return false;
     se::Value location;
     if (!touchPrototype.toObject()->getProperty("getLocation", &location) || !location.isObject()) return false;
     locationMethod.setObject(location.toObject(), true);
