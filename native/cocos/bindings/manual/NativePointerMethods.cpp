@@ -11,6 +11,7 @@
 #include <array>
 #include <utility>
 #include <vector>
+#include <cmath>
 namespace {
 using Value = v8::Local<v8::Value>;
 using Object = v8::Local<v8::Object>;
@@ -281,6 +282,58 @@ bool configure_native_pointer_view() {
         if (!get(view, field.first, value) || !value->IsFunction()) return false; root(value, *field.second);
     }
     return true;
+}
+bool compare_native_pointer_values(Value first, Value second, int& order, bool& unordered) {
+    Value a, b; order = 0; unordered = false;
+    if (!primitive(first, a) || !primitive(second, b)) return false;
+    if (a->IsString() && b->IsString()) {
+        const v8::String::Value left(isolate(), a), right(isolate(), b);
+        const auto n = std::min(left.length(), right.length());
+        for (int i = 0; i < n; ++i) if ((*left)[i] != (*right)[i]) { order = (*left)[i] < (*right)[i] ? -1 : 1; return true; }
+        order = left.length() < right.length() ? -1 : left.length() > right.length() ? 1 : 0; return true;
+    }
+    if ((a->IsBigInt() && b->IsString()) || (b->IsBigInt() && a->IsString())) {
+        auto& text = a->IsString() ? a : b; v8::Local<v8::BigInt> parsed;
+        v8::TryCatch catcher(isolate());
+        if (!text->ToBigInt(context()).ToLocal(&parsed)) {
+            if (catcher.HasTerminated()) return false;
+            catcher.Reset(); unordered = true; return true;
+        }
+        text = parsed;
+    }
+    if (a->IsBigInt() && b->IsBigInt()) {
+        int sa, sb, na = a.As<v8::BigInt>()->WordCount(), nb = b.As<v8::BigInt>()->WordCount(); Words wa(na), wb(nb);
+        a.As<v8::BigInt>()->ToWordsArray(&sa, &na, wa.data()); b.As<v8::BigInt>()->ToWordsArray(&sb, &nb, wb.data());
+        order = sa != sb ? (sa ? -1 : 1) : (sa ? -compare(wa, wb) : compare(wa, wb)); return true;
+    }
+    if (!a->IsBigInt() && !b->IsBigInt()) {
+        double x, y; if (!a->NumberValue(context()).To(&x) || !b->NumberValue(context()).To(&y)) return false;
+        unordered = std::isnan(x) || std::isnan(y); order = x < y ? -1 : x > y ? 1 : 0; return true;
+    }
+    const bool firstBig = a->IsBigInt(); const auto big = (firstBig ? a : b).As<v8::BigInt>(); double number;
+    if (!(firstBig ? b : a)->NumberValue(context()).To(&number)) return false;
+    if (std::isnan(number)) { unordered = true; return true; }
+    int sign, n = big->WordCount(); Words words(n); big->ToWordsArray(&sign, &n, words.data());
+    if (std::isinf(number)) order = number > 0 ? -1 : 1;
+    else if (sign != (number < 0)) order = sign ? -1 : 1;
+    else {
+        const auto absolute = std::abs(number), integral = std::floor(absolute); int exponent;
+        const auto fraction = std::frexp(integral, &exponent); auto bits = static_cast<uint64_t>(std::ldexp(fraction, 53));
+        const int shift = exponent - 53; Words converted;
+        if (shift < 0) converted.push_back(bits >> -shift);
+        else {
+            converted.resize(shift / 64 + 2); converted[shift / 64] = bits << (shift % 64);
+            if (shift % 64) converted[shift / 64 + 1] = bits >> (64 - shift % 64);
+        }
+        trim(converted); order = compare(words, converted);
+        if (!order && integral != absolute) order = -1;
+        if (sign) order = -order;
+    }
+    if (!firstBig) order = -order; return true;
+}
+bool increment_native_pointer_value(Value value, Value& result) {
+    Value number; if (!primitive(value, number)) return false;
+    return arithmetic(number, number->IsBigInt() ? Value(v8::BigInt::New(isolate(), -1)) : Value(v8::Number::New(isolate(), -1)), false, result);
 }
 bool install_native_pointer_events(se::Object* event, se::Object* mouse, se::Object* touch) {
     setup(); Value constructor; if (!get(event->_getJSObject(), "constructor", constructor)) return false; root(constructor, eventClass);

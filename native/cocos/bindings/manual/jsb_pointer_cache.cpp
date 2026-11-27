@@ -4,6 +4,7 @@
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
 #include "bindings/jswrapper/SeApi.h"
 #include "bindings/jswrapper/v8/Utils.h"
+#include "bindings/manual/NativePointerMethods.h"
 #include "core/Director.h"
 #include <cmath>
 #include <cstring>
@@ -14,10 +15,11 @@ using Object = v8::Local<v8::Object>;
 using Value = v8::Local<v8::Value>;
 using Input = cc::input::PointerInput;
 struct Binding {
-    se::Value owner, source, data, push, each, clear, entryPrototype, arrayPush, objectConstructor, assign, nativePush, callbacks, reflectGet, getter[2], setter[2];
+    se::Value owner, source, data, entryPrototype, arrayPush, objectConstructor, assign, nativePush, callbacks, reflectGet, getter[2], setter[2];
     bool exposed{false}, opaqueLength{false};
 };
 Binding bindings[2];
+se::Value reflectSet;
 struct Route { const char* callback; const char* type; bool touch; };
 constexpr Route routes[]{
     {"onMouseDown", "mouse-down", false}, {"onMouseMove", "mouse-move", false}, {"onMouseUp", "mouse-up", false},
@@ -104,12 +106,80 @@ bool project(bool touch, Value& result) {
     if (!put(binding.data.toObject()->_getJSObject(), "events", rows)) return false;
     binding.exposed = true; result = rows; return true;
 }
-bool callOriginal(Binding& binding, uint32_t operation, Object receiver, const v8::FunctionCallbackInfo<v8::Value>& args) {
-    const auto& original = operation == 0 ? binding.push : operation == 1 ? binding.clear : binding.each;
-    std::vector<Value> values; values.reserve(args.Length()); for (int i = 0; i < args.Length(); ++i) values.push_back(args[i]);
-    Value result;
-    return original.isObject() && original.toObject()->_getJSObject().As<v8::Function>()->Call(args.GetIsolate()->GetCurrentContext(), receiver,
-        static_cast<int>(values.size()), values.data()).ToLocal(&result);
+bool read(Value owner, Value name, Value& value) {
+    Object target; const auto context = v8::Isolate::GetCurrent()->GetCurrentContext();
+    return owner->ToObject(context).ToLocal(&target) && target->Get(context, name).ToLocal(&value);
+}
+bool read(Value owner, const char* name, Value& value) { return read(owner, key(name), value); }
+bool invoke(Value method, Value receiver, std::vector<Value> arguments) {
+    if (!method->IsFunction()) return error("Pointer cache method is not callable");
+    Value result; return method.As<v8::Function>()->Call(v8::Isolate::GetCurrent()->GetCurrentContext(), receiver,
+        static_cast<int>(arguments.size()), arguments.data()).ToLocal(&result);
+}
+bool assign(Value owner, Value name, Value value) {
+    const auto context = v8::Isolate::GetCurrent()->GetCurrentContext(); Object target;
+    if (!owner->ToObject(context).ToLocal(&target)) return false;
+    if (owner->IsObject()) {
+        const auto written = target->Set(context, name, value);
+        return written.IsJust() && (written.FromJust() || error("Cannot assign pointer cache field"));
+    }
+    Value values[]{target, name, value, owner}, result;
+    if (!reflectSet.toObject()->_getJSObject().As<v8::Function>()->Call(context, v8::Undefined(v8::Isolate::GetCurrent()), 4, values).ToLocal(&result)) return false;
+    return result->IsTrue() || error("Cannot assign primitive cache field");
+}
+bool assign(Value owner, const char* name, Value value) { return assign(owner, key(name), value); }
+bool relation(Value left, Value right, bool greaterEqual, bool& result) {
+    int order; bool unordered;
+    if (!compare_native_pointer_values(left, right, order, unordered)) return false;
+    result = !unordered && (greaterEqual ? order >= 0 : order < 0); return true;
+}
+bool copy(Value target, Value source) {
+    Value constructor, method;
+    return read(v8::Isolate::GetCurrent()->GetCurrentContext()->Global(), "Object", constructor)
+        && read(constructor, "assign", method) && invoke(method, constructor, {target, source});
+}
+// Complete legacy cache operations on actual values. Only user methods and
+// native builtins are invoked; no saved TS cache/element constructor is called.
+bool generic(bool touch, uint32_t operation, Value receiver, const std::vector<Value>& arguments) {
+    auto* isolate = v8::Isolate::GetCurrent();
+    const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : Value(v8::Undefined(isolate)); };
+    if (operation == 1) return assign(receiver, "_ccprivate$_length", v8::Integer::New(isolate, 0));
+    Value events, count, value, entry, payload, method; bool test;
+    if (operation == 2) {
+        if (!read(receiver, "_ccprivate$_length", count)) return false;
+        for (double i = 0;; ++i) {
+            if (!relation(v8::Number::New(isolate, i), count, false, test)) return false;
+            if (!test) return true;
+            if (!read(receiver, "_ccprivate$_events", events) || !read(events, v8::Number::New(isolate, i), entry)
+                || !invoke(arg(0), v8::Undefined(isolate), {entry})) return false;
+        }
+    }
+    if (!read(receiver, "_ccprivate$_events", events) || !read(receiver, "_ccprivate$_length", count)
+        || !read(events, "length", value) || !relation(count, value, true, test)) return false;
+    if (test) {
+        Object created;
+        if (!read(events, "push", method) || !(touch ? touchEntry(Input::TouchPacket{}, created) : mouseEntry(Input::MousePacket{}, created))
+            || !put(created, "type", v8::Null(isolate)) || !invoke(method, events, {created})) return false;
+    }
+    if (!read(events, count, entry)) return false;
+    if (touch) {
+        if (!read(entry, "changedTouches", payload) || !assign(entry, "type", arg(0)) || !read(arg(1), "length", value)
+            || !assign(payload, "length", value) || !assign(entry, "windowId", arg(2)) || !read(arg(1), "length", count)) return false;
+        for (double i = 0;; ++i) {
+            if (!relation(v8::Number::New(isolate, i), count, false, test)) return false;
+            if (!test) break;
+            Value src, dst; const auto index = v8::Number::New(isolate, i);
+            if (!read(arg(1), index, src) || !read(payload, index, dst)) return false;
+            if (!dst->BooleanValue(isolate)) { dst = object(); if (!assign(payload, index, dst)) return false; }
+            if (!copy(dst, src)) return false;
+        }
+    } else {
+        if (!assign(entry, "type", arg(0)) || !read(entry, "mouseEvent", payload)) return false;
+        if (arg(1)->BooleanValue(isolate)) { if (!copy(payload, arg(1))) return false; }
+        else for (const auto* name : {"yDelta", "xDelta", "y", "x", "wheelDeltaY", "wheelDeltaX", "windowId", "button"})
+            if (!assign(payload, name, v8::Integer::New(isolate, 0))) return false;
+    }
+    return read(receiver, "_ccprivate$_length", count) && increment_native_pointer_value(count, value) && assign(receiver, "_ccprivate$_length", value);
 }
 // The default cache copies enumerable own values, and only the standard data
 // fields can be represented without keeping a script payload. Accessors,
@@ -317,36 +387,31 @@ void producer(const v8::FunctionCallbackInfo<v8::Value>& args) {
     if (!method.As<v8::Function>()->Call(args.GetIsolate()->GetCurrentContext(), args.This(), 1, &payload).ToLocal(&result)) return;
 }
 void method(const v8::FunctionCallbackInfo<v8::Value>& args) {
-    const int code = args.Data().As<v8::Int32>()->Value(); const bool touch = code / 3 != 0; const uint32_t operation = code % 3;
+    const int encoded = args.Data().As<v8::Int32>()->Value(); const bool apply = encoded >= 6;
+    const int code = apply ? encoded - 6 : encoded; const bool touch = code / 3 != 0; const uint32_t operation = code % 3;
+    const Value receiver = apply ? args[1] : Value(args.This()); std::vector<Value> arguments;
+    if (apply) {
+        const auto values = args[2].As<v8::Array>();
+        for (uint32_t i = 0; i < values->Length(); ++i) { Value value; if (!values->Get(args.GetIsolate()->GetCurrentContext(), i).ToLocal(&value)) return; arguments.push_back(value); }
+    } else for (int i = 0; i < args.Length(); ++i) arguments.push_back(args[i]);
     auto& binding = bindings[touch]; const auto context = args.GetIsolate()->GetCurrentContext();
     if (!binding.owner.isObject()) return;
-    if (!args.This()->StrictEquals(binding.owner.toObject()->_getJSObject())) { callOriginal(binding, operation, args.This(), args); return; }
+    if (!receiver->StrictEquals(binding.owner.toObject()->_getJSObject())) { generic(touch, operation, receiver, arguments); return; }
     if (operation == 0) {
-        const Value values[]{args.Length() ? args[0] : Value(v8::Undefined(args.GetIsolate())),
-            args.Length() > 1 ? args[1] : Value(v8::Undefined(args.GetIsolate())), args.Length() > 2 ? args[2] : Value(v8::Undefined(args.GetIsolate()))};
-        if (!pushNative(touch, values, args.Length())) {
+        const Value values[]{arguments.empty() ? Value(v8::Undefined(args.GetIsolate())) : arguments[0],
+            arguments.size() > 1 ? arguments[1] : Value(v8::Undefined(args.GetIsolate())), arguments.size() > 2 ? arguments[2] : Value(v8::Undefined(args.GetIsolate()))};
+        if (!pushNative(touch, values, static_cast<int>(arguments.size()))) {
             bool handled = false;
-            if (!projectedPush(touch, values, args.Length(), handled) || handled) return;
+            if (!projectedPush(touch, values, static_cast<int>(arguments.size()), handled) || handled) return;
             if (bound(binding, 0)) { Value ignored; if (!project(touch, ignored)) return; }
-            callOriginal(binding, operation, args.This(), args);
+            generic(touch, operation, receiver, arguments);
         }
     } else if (operation == 1) {
-        if (!bound(binding, 1)) { callOriginal(binding, operation, args.This(), args); return; }
+        if (!bound(binding, 1)) { generic(touch, operation, receiver, arguments); return; }
         setLength(touch, 0); binding.opaqueLength = false;
         put(binding.data.toObject()->_getJSObject(), "length", v8::Undefined(args.GetIsolate()));
     } else {
-        const Value callback = args.Length() ? args[0] : v8::Local<v8::Value>(v8::Undefined(args.GetIsolate()));
-        Value count;
-        if (!get(args.This(), "_ccprivate$_length", count)) return;
-        for (uint32_t i = 0;; ++i) {
-            double end; if (!count->NumberValue(context).To(&end) || !(i < end)) return;
-            Value events, entry, result;
-            if (!get(args.This(), "_ccprivate$_events", events) || events->IsNullOrUndefined()) { error("Input cache storage is not an object"); return; }
-            v8::Local<v8::Object> rows;
-            if (!events->ToObject(context).ToLocal(&rows) || !rows->Get(context, i).ToLocal(&entry)) return;
-            if (!callback->IsFunction()) { error("Input cache visitor is not callable"); return; }
-            if (!callback.As<v8::Function>()->Call(context, v8::Undefined(args.GetIsolate()), 1, &entry).ToLocal(&result)) return;
-        }
+        generic(touch, operation, receiver, arguments);
     }
 }
 void fieldGet(const v8::FunctionCallbackInfo<v8::Value>& args) {
@@ -375,6 +440,11 @@ bool bound(Binding& binding, uint32_t field) {
 bool install(se::State& state) {
     if (state.args().size() != 2) return false;
     auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
+    if (!reflectSet.isObject()) {
+        Value reflect, method;
+        if (!get(context->Global(), "Reflect", reflect) || !reflect->IsObject() || !get(reflect.As<v8::Object>(), "set", method) || !method->IsFunction()) return false;
+        se::Value value; se::internal::jsToSeValue(isolate, method, &value); reflectSet.setObject(value.toObject(), true);
+    }
     bool nativeCallbacks[2]{};
     for (uint32_t i = 0; i < 2; ++i) {
         if (!state.args()[i].isObject()) return false;
@@ -388,7 +458,6 @@ bool install(se::State& state) {
         if (!own(cache.toObject()->_getJSObject(), key("_ccprivate$_events"), events) || !events->IsArray() || events->IsProxy()
             || !own(cache.toObject()->_getJSObject(), key("_ccprivate$_length"), count) || !integer(count, 0, UINT32_MAX, initial)) return false;
         binding.owner.setObject(cache.toObject(), true); binding.source.setObject(source.toObject(), true);
-        binding.push.setObject(push.toObject(), true); binding.each.setObject(each.toObject(), true); binding.clear.setObject(clear.toObject(), true);
         binding.entryPrototype.setObject(prototype.toObject(), true); binding.arrayPush.setObject(arrayPush.toObject(), true);
         if (row->getProperty("callbacks", &callbacks) && callbacks.isObject()) binding.callbacks.setObject(callbacks.toObject(), true);
         if (row->getProperty("objectConstructor", &constructor) && constructor.isObject() && row->getProperty("assign", &assign) && assign.isObject()) {
@@ -412,9 +481,13 @@ bool install(se::State& state) {
         }
         uint32_t op = 0;
         for (const auto* name : {"push", "clear", "forEach"}) {
-            const auto function = v8::Function::New(context, method, v8::Integer::New(isolate, i * 3 + op), op == 0 ? (i ? 3 : 2) : op == 1 ? 0 : 1).ToLocalChecked();
-            function->SetName(key(name)); if (!put(cache.toObject()->_getJSObject(), name, function)) return false; ++op;
-            if (op == 1) { se::internal::jsToSeValue(isolate, function, &binding.nativePush); binding.nativePush = se::Value(binding.nativePush.toObject(), true); }
+            const auto function = v8::Function::New(context, method, v8::Integer::New(isolate, i * 3 + op), op == 0 ? (i ? 3 : 2) : op == 1 ? 0 : 1, v8::ConstructorBehavior::kThrow).ToLocalChecked();
+            function->SetName(key(name));
+            const auto handler = object(); v8::Local<v8::Function> apply; v8::Local<v8::Proxy> proxy;
+            if (!v8::Function::New(context, method, v8::Integer::New(isolate, i * 3 + op + 6), 3, v8::ConstructorBehavior::kThrow).ToLocal(&apply)
+                || !put(handler, "apply", apply) || !v8::Proxy::New(context, function, handler).ToLocal(&proxy) || !put(cache.toObject()->_getJSObject(), name, proxy)) return false;
+            ++op;
+            if (op == 1) { se::internal::jsToSeValue(isolate, proxy, &binding.nativePush); binding.nativePush = se::Value(binding.nativePush.toObject(), true); }
         }
     }
     if (nativeCallbacks[0] && nativeCallbacks[1]) {
@@ -506,6 +579,7 @@ bool native_pointer_cache_clear(se::Object* cache, bool touch, bool& handled) {
 }
 bool register_native_pointer_cache(se::Object* directorClass) {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
+        reflectSet.setUndefined();
         for (auto& binding : bindings) binding = Binding{};
     });
     return directorClass->defineFunction("_installPointerCaches", _SE(install));

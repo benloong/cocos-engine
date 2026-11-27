@@ -5,3 +5,10 @@ namespace se { class Object; }
 bool configure_native_pointer_math(se::Object* touch, se::Object* vec2);
 bool configure_native_pointer_view();
 bool install_native_pointer_events(se::Object* event, se::Object* mouse, se::Object* touch);
+#include "bindings/jswrapper/config.h"
+#if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+#include <v8.h>
+// Binding-private operators shared by event math and cache compatibility views.
+bool compare_native_pointer_values(v8::Local<v8::Value> a, v8::Local<v8::Value> b, int& order, bool& unordered);
+bool increment_native_pointer_value(v8::Local<v8::Value> value, v8::Local<v8::Value>& result);
+#endif

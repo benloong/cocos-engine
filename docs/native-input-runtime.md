@@ -4,7 +4,7 @@
 
 遵守[脚本公开面与 JSB 职责门禁](native-frame-runtime-plan.md#脚本公开面与-jsb-职责门禁2026-11-27-确认)。Input、EventTarget 及公开事件对象保留用户 API；PointerInput、指针处理器、监听条目/列表和缓存池属于 Native 实现，不新增脚本公开类型或逐类薄壳。复用监听语义不要求把 CallbackList 导出给用户，也不要求在 JSB 构造内部类并探测临时实例。
 
-确认时的输入适配仍有过渡实现：`input-dispatch.jsb.ts` 的注册/移除/显式 emit 包装、`native-event-bridge.jsb.ts` 的身份映射与错误作用域、`pointer-source.jsb.ts` 的初始化快照，以及已选中 SystemEvent 转发。第十六批接管了新配置中的身份映射与错误作用域；第十七批接管 Input 单例的注册与显式派发；第十八批统一输入方法的实际调用边界；第十九批接管已安装目标的回调算法；第二十批接管有额外源监听器时的普通转换及默认交付；第二十一批接管公开指针事件方法和 Input 默认交付方法；第二十二批接管四个既有公开构造器并隐藏触点辅助构造器。其余部分继续迁移，既有过渡实现不因局部验收就改写为完成状态。可由原生完成的逻辑继续下沉，不在下一批增加同类 TS 算法。初始化所需原型/默认函数身份和用户覆盖保持必要适配，最终核心不应依赖内部脚本对象推进默认状态。
+确认时的输入适配仍有过渡实现：`input-dispatch.jsb.ts` 的注册/移除/显式 emit 包装、`native-event-bridge.jsb.ts` 的身份映射与错误作用域、`pointer-source.jsb.ts` 的初始化快照，以及已选中 SystemEvent 转发。第十六批接管了新配置中的身份映射与错误作用域；第十七批接管 Input 单例的注册与显式派发；第十八批统一输入方法的实际调用边界；第十九批接管已安装目标的回调算法；第二十批接管有额外源监听器时的普通转换及默认交付；第二十一批接管公开指针事件方法和 Input 默认交付方法；第二十二批接管四个既有公开构造器并隐藏触点辅助构造器；第二十三批移除缓存通用方法对旧 TS 方法和元素构造器的调用。其余部分继续迁移，既有过渡实现不因局部验收就改写为完成状态。可由原生完成的逻辑继续下沉，不在下一批增加同类 TS 算法。初始化所需原型/默认函数身份和用户覆盖保持必要适配，最终核心不应依赖内部脚本对象推进默认状态。
 
 后续由 C++ 接管通用监听存储与源事件目标，保留回调中增删、once、失效 target、重入、用户覆写和原始异常语义，再统一既有兼容转发。C++ 绑定直接处理 VM 对象和选中的用户函数；JSB 只保留公开入口和必要元数据。既有废弃 SystemEvent 仅维持当前兼容合同，不扩大组件范围。验收同时核对用户导出变化、薄壳职责、真实执行与无 VM 核心行为，局部签收不代表整帧目标完成。
 
@@ -712,4 +712,39 @@ node native/tests/2d-poc/run-pointer-constructors.cjs <previous-diagnostic-playe
 node native/tests/2d-poc/run-pointer-constructors.cjs <disabled-player.exe> <new-exported-data> <constructors-off.json> OFF
 node native/tests/2d-poc/run-pointer-constructors.cjs <new-diagnostic-player.exe> <old-exported-data> <constructors-old.json> OLD
 node native/tests/2d-poc/verify-pointer-constructors.cjs <result-directory> docs/acceptance/native-2d-20261127/native-pointer-constructors.json
+```
+
+## 第二十三批：指针缓存通用方法与严格接收者
+
+### 移除运行期旧方法依赖
+
+原生缓存的紧凑包和普通投影视图已有 C++ 路径，但借用接收者、特殊字段、访问器、Object.assign 覆写、数组自定义方法及不透明长度仍通过 callOriginal 调用保存的 TS push/clear/forEach。移除脚本初始化探测和隐藏内部元素原型前，必须先接管这些元素分配与缓存操作，避免默认包装遇到特殊值后重新执行引擎 TS。
+
+本批由 jsb_pointer_cache.cpp 完成通用操作，不再保存 push/clear/forEach 的脚本句柄。增长时直接按原字段顺序构造元素及载荷，保持既有元素原型和默认字段，不调用旧 MouseEventElement/TouchEventElement 构造器。缓存数组、池化元素、载荷、触点及任意扩展属性仍保留实际 VM 身份；这不是新的无 VM 缓存数据模型。默认 Object.assign 调用原生内建，用户覆写时调用实际方法，保持 receiver、实参和原始异常。
+
+### 顺序、数值和严格接收者
+
+通用 push 保存原始 events/index，先比较 index 与实际 events.length，再读取 push 并分配新元素；随后重新按实际 key 读取目标槽位。鼠标保留 type 写入、mouseEvent 读取和 falsy 重置的链式赋值顺序。触摸保留 changedTouches 的读取、长度赋值、windowId 写入、再次取得源长度及逐项读取/复制的顺序。最后重新读取接收者长度并执行 ToNumeric 递增。forEach 捕获原始长度值，每轮重新执行比较，实时读取接收者的数组及当前条目；只有实际访问到条目时才调用所选 visitor。
+
+比较和递增复用绑定私有 C++ 数值操作。比较包含两侧 ToPrimitive 的顺序、UTF-16 字符串次序、StringToBigInt 的有效/无效输入、任意字长 BigInt，以及与 Number 分数、NaN、无穷、有符号零、极小/极大值的精确边界。递增保留 Number/BigInt 结果类型、原始 getter 错误和 number/string hint 次序，不编译 JS 运算 thunk。
+
+私有原生 apply trap 取得调用者传入的原始 receiver，避免 V8 普通原生函数入口先把 null/undefined 替换成全局对象或把原始值装箱。属性写入保持严格模式；原始值上的用户 setter 仍收到原始 receiver。缓存方法不可被 new 调用，与原来的类方法一致。trap/handler 和数值辅助器不导出为脚本类型，不增加 JSB 算法、绑定入口或智能指针。VM 清理释放捕获的原生 Reflect.set 句柄，第二个 VM 重新登记。
+
+### 验收、修正与后续
+
+新增夹具在同一 Release JS 包下对照上一提交播放器、完整关闭、仅组件开启及新配置，另以旧 input-invoke-data 包运行新播放器。51 个具名区间覆盖借用、默认元素、触摸 Proxy、Object.assign 覆写、赋值顺序、22 组比较、10 组递增、7 个原始异常、key/number 转换 hint、BigInt 长度及严格接收者；新配置与旧包各验证两个 VM，具名区间不执行引擎 TS。
+
+旧 Native 包装有三类已确认偏差：原生入口提前装箱 receiver，clear 可被构造调用，以及已暴露的 BigInt 长度在原生 forEach 中被错误地送入 NumberValue。本批分别记录旧播放器失败值，并与完整关闭/仅组件开启的 TS 行为对照；这些修正单列，不把旧 Native 结果描述为全量一致。其他缓存结果与顺序保持一致。[验收、修正列表及实现/播放器指纹](acceptance/native-2d-20261127/native-cache-methods.json)
+
+公开事件构造/方法、输入/来源/缓存、真实 Windows 鼠标、节点触摸、Scheduler/系统、节点事件、组件定时器、Widget、维护、三配置绘制、普通 Release ON → OFF → ON、空场景连续 60 帧和后续 10 帧的 frame/gap 继续回归；未改变的无 VM 核心重新运行既有测试。TS/JSB/PAL/Web、公开声明和构建覆盖配置均未改，本批复用第二十二批签收的类型检查、54 项 Jest 与 HTML5 构建指纹，并在验收中明确标记未重跑，不将其包装为本批新运行结果。
+
+源/缓存初始化仍使用既有 JSB 快照和首次元素原型探测，兼容视图仍能到达旧元素原型；本批不签收完整源初始化或完整内部隐藏。下一步将初始化登记和私有元素原型建立迁入 C++，再统一私有监听存储和其余设备/控件。完整输入、W3、整帧与默认推广均未签收，Director 默认仍关闭；诊断结果不代表 CPU、分配或 GC 性能改善。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-cache-methods.cjs <new-diagnostic-player.exe> <exported-data> <cache-methods-on.json> ON
+node native/tests/2d-poc/run-cache-methods.cjs <previous-diagnostic-player.exe> <exported-data> <cache-methods-before.json> BEFORE
+node native/tests/2d-poc/run-cache-methods.cjs <disabled-player.exe> <exported-data> <cache-methods-off.json> OFF
+node native/tests/2d-poc/run-cache-methods.cjs <new-diagnostic-player.exe> <old-exported-data> <cache-methods-old.json> OLD
+node native/tests/2d-poc/verify-cache-methods.cjs <result-directory> docs/acceptance/native-2d-20261127/native-cache-methods.json
 ```
