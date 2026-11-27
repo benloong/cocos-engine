@@ -864,3 +864,46 @@ node native/tests/2d-poc/run-event-target.cjs <disabled-player.exe> <new-exporte
 node native/tests/2d-poc/run-event-target.cjs <new-diagnostic-player.exe> <old-exported-data> <target-old.json> OLD
 node native/tests/2d-poc/verify-event-target.cjs <result-directory> docs/acceptance/native-2d-20261127/native-event-target.json
 ```
+
+## 第二十七批：指针源回调工厂、登记与缓存派发入口
+
+### 私有实现与初始化边界
+
+内部 MouseInputSource/TouchInputSource 不属于玩家公开类型，不为迁移构造而新增 jsb.Source、构造器或脚本工厂。最终由 Native Input 持有并构造这些私有源。本批先迁移构造所依赖的回调工厂与登记方法；源构造器本身、缓存构造、Vec2 初始化及剩余转换仍未完成，不能据此签收完整 PAL 源或 Native Input 所有权。
+
+新增绑定私有 NativePointerSourceMethods，接管两个源的 on、_createEventCacheCallback、_registerEvent、dispatchEventsInCache，以及鼠标 dispatchMouseDownEvent、dispatchMouseMoveEvent、dispatchMouseUpEvent、dispatchScrollEvent。实际打包的私有字段名沿用现有 PAL。私有原生 apply trap 保留借用调用的原始 this、方法名、length、属性描述符和不可构造性；不增加用户声明或脚本命名空间类型。
+
+沿用临时 Director._installPointerSources，将协议长度由 3 标为 4。PAL 模块在类定义前捕获入口，定义类后立即交接原型及原方法身份，调用形式为两个参数（元数据、是否触摸）。类实例建立前即安装 C++ 方法；既有三参数最终交接继续登记 Input/事件原型/特性元数据，并删除临时入口。旧播放器及关闭配置仍走兼容路径；旧包在新播放器上使用原来的两参数兼容交接，该旧包不会删除新版临时入口，此限制明确保留。
+
+由于 pal 是从依赖生成且被忽略的目录，本批将两个 Native 专用模块放在 cocos/input/native，并在 cc.config.json 增加仅 NATIVE 生效的物理路径覆盖。两个模块的上游类体保持不变，只调整相对导入并增加入口与原型身份元数据；原类体供关闭/旧播放器回退及尚未迁移的方法使用。验收逐一比较其类体和安装包，确认生成的 pal 文件已恢复原样。Web 源文件、路径和算法均未改变。JSB 不新增缓存、登记或派发算法。
+
+### 回调、求值顺序和对象生命周期
+
+回调闭包使用 VM 私有 Data 数组保存 owner、源种类和原始 type，回调词法捕获接收者；不通过全局 C++ 强句柄保活 owner。Symbol/BigInt 不经 se::Value 有损转换，原始异常直接传播，目标与回调形成的循环能够回收。鼠标回调长度为 1，触摸缓存回调为 2，均不可作为构造器调用。VM 清理时释放方法根和私有键，后续 VM 重新注册。
+
+平台登记按原顺序进行七次鼠标赋值或四次触摸赋值，每次重新取得实际 jsb namespace，保持 namespace getter、owner 字段及右侧回调求值的顺序。触摸使用实际选中的回调工厂；pointer-lock 回调原样写入值，不提前转为布尔。on 调用当前 eventTarget.on，保持三个参数和 void 返回值。
+
+缓存派发先保存 cache，取得实际 forEach 后建立私有 visitor，成功遍历后调用保存 cache 的实际 clear。visitor 先选取实际派发方法再读取参数 getter；鼠标默认分支按原顺序两次读取 type，滚轮和窗口分支维持各自参数。遍历入口和 visitor 始终返回 undefined，不泄露用户方法的返回值；异常时不执行 clear。普通包复用已有 C++ 源派发路径，尚不支持的原始包和特殊转换仍调用实际选中的兼容方法，不能视为所有派发体已经迁移。
+
+安装时只替换与导入时捕获身份一致、可配置的自有数据方法。用户替换、访问器和不可配置描述符保留；原 writable/enumerable 属性保持。检查描述符自有 value 后才读取，避免为判断访问器而触发 Object.prototype.value getter。未提前调用用户 getter，也不以保存的旧默认方法绕过用户覆写。
+
+### 验收与剩余门禁
+
+新夹具包含 35 个具名区间，覆盖回调创建与调用、严格接收者、null/原始值词法 owner、Symbol/BigInt、getter 与异常、平台登记顺序、pointer-lock、缓存遍历、callee/参数求值、窗口/滚轮分支、便捷入口和不可构造性。新配置、原型数据覆写、原型 getter、上一播放器、完整关闭、仅组件开启及旧包共七种组合对照；新配置、两种覆写及旧包分别运行两个 VM。所有组合行为一致并验证循环回收；新配置所测方法不执行引擎 TS，兼容配置的回调工厂区间校准实际 TS 执行。
+
+继续执行 35 项运行时回归，包括公开 EventTarget 的正常、触摸配置及安装前暴露对象三种组合，私有监听存储及启动前 push 覆写，输入/节点触摸、真实 Windows 鼠标消息、Scheduler/系统、组件定时器、节点事件、Widget 和帧末维护。空场景连续 60 帧及后续 10 帧的 frame/gap 保持零脚本进入，支持的真实鼠标冷路径保持零进入。三配置绘制结果一致；普通 Release 使用同一资源包执行 ON → OFF → ON。重新执行类型检查、13 套/76 项 Jest 和 HTML5 构建。未改动的无 VM 核心仅继承上一批日志及指纹，明确标记未重跑；新增闭包和初始化语义在实际 V8 播放器中验证。[验收与实现/资源/播放器指纹](acceptance/native-2d-20261127/native-source-methods.json)
+
+三个 C++ 文件通过仓库 native/.clang-format 和 CI 使用的 clang-format 12.0.1 严格检查。此次为增量功能修改；没有夹带无关格式改动，没有新增智能指针。诊断结果不用于声称 CPU、分配或 GC 性能收益。
+
+本批只签收上述方法和回调工厂。源构造、剩余派发/坐标转换体、Native Input 所有权、Eventify/CallbacksInvoker、特性/窗口服务、其他设备和控件继续迁移；触摸特性配置不代表物理触摸硬件验收。完整源方法、完整内部隐藏、完整输入、W3、整帧及默认推广门禁保持未通过，EventDispatcher 保留，Director 默认仍关闭。下一批先完成源剩余转换方法，再由 Native Input 统一拥有私有源，避免为中间实现新增内部类导出。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-source-methods.cjs <new-diagnostic-player.exe> <new-exported-data> <methods-on.json> ON
+node native/tests/2d-poc/run-source-methods.cjs <new-diagnostic-player.exe> <new-exported-data> <methods-override.json> ON --prototype-override
+node native/tests/2d-poc/run-source-methods.cjs <new-diagnostic-player.exe> <new-exported-data> <methods-getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-source-methods.cjs <previous-diagnostic-player.exe> <new-exported-data> <methods-before.json> BEFORE
+node native/tests/2d-poc/run-source-methods.cjs <disabled-player.exe> <new-exported-data> <methods-off.json> OFF
+node native/tests/2d-poc/run-source-methods.cjs <new-diagnostic-player.exe> <old-exported-data> <methods-old.json> OLD
+node native/tests/2d-poc/verify-source-methods.cjs <result-directory> docs/acceptance/native-2d-20261127/native-source-methods.json
+```

@@ -12,6 +12,7 @@
     #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/NativePointerConstructors.h"
     #include "bindings/manual/NativePointerMethods.h"
+    #include "bindings/manual/NativePointerSourceMethods.h"
     #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_input_dispatch.h"
     #include "bindings/manual/jsb_node_events.h"
@@ -653,6 +654,11 @@ bool bootstrapCaches(Object mouse, Object touch) {
     return director->Delete(context, key("_installPointerCaches")).FromMaybe(false) && director->Delete(context, key("_installPointerSources")).FromMaybe(false);
 }
 bool install(se::State& state) {
+    if (state.args().size() == 2 && state.args()[0].isObject() && state.args()[1].isBoolean()) {
+        const bool installed = install_native_pointer_source_methods(state.args()[0].toObject()->_getJSObject(), state.args()[1].toBoolean());
+        state.rval().setBoolean(installed);
+        return installed;
+    }
     const bool bootstrapNative = state.args().size() == 3;
     if ((!bootstrapNative && state.args().size() != 2) || !state.args()[0].isObject() || !state.args()[1].isObject()) return false;
     if (bootstrapNative && nativeSetup) {
@@ -866,6 +872,7 @@ bool dispatch_native_pointer_cache_entry(se::Object* owner, bool touch, size_t i
     return dispatchSource(owner, method, se::Value(name), se::Value(), se::Value(), touch, handled, mouse, contacts);
 }
 bool register_native_pointer_source(se::Object* directorClass) {
+    if (!register_native_pointer_source_methods()) return false;
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         active = nullptr;
         model.setUndefined();
@@ -874,7 +881,7 @@ bool register_native_pointer_source(se::Object* directorClass) {
         for (bool& field : legacyFields) field = false;
     });
     se::Value method;
-    return directorClass->defineFunction("_installPointerSources", _SE(install)) && directorClass->getProperty("_installPointerSources", &method) && method.isObject() && method.toObject()->_getJSObject()->DefineOwnProperty(v8::Isolate::GetCurrent()->GetCurrentContext(), key("length"), v8::Integer::New(v8::Isolate::GetCurrent(), 3), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
+    return directorClass->defineFunction("_installPointerSources", _SE(install)) && directorClass->getProperty("_installPointerSources", &method) && method.isObject() && method.toObject()->_getJSObject()->DefineOwnProperty(v8::Isolate::GetCurrent()->GetCurrentContext(), key("length"), v8::Integer::New(v8::Isolate::GetCurrent(), 4), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
 #else
 bool register_native_pointer_source(se::Object*) { return true; }
