@@ -67,8 +67,13 @@ export function installNativePointerSources (): void {
             const names = isTouch ? ['onTouchStart', 'onTouchMove', 'onTouchEnd', 'onTouchCancel']
                 : ['onMouseDown', 'onMouseMove', 'onMouseUp', 'onMouseWheel', 'onWindowEnter', 'onWindowLeave'];
             return { source: owner, cache, entryPrototype: Object.getPrototypeOf(probe._ccprivate$_events[0]), arrayPush: Array.prototype.push,
-                callbacks: Object.fromEntries(names.map(name => [name, jsb[name]])), objectConstructor: Object, assign: Object.assign };
+                callbacks: Object.fromEntries(names.map(name => [name, jsb[name]])), objectConstructor: Object, assign: Object.assign,
+                nativeCallbacks: true, reflectGet: Reflect.get };
         };
-        jsb.Director._installPointerCaches(cacheModel(mouse, false), cacheModel(touch, true));
+        const native = jsb.Director._installPointerCaches(cacheModel(mouse, false), cacheModel(touch, true));
+        if (native?.callbacks) {
+            Object.assign(jsb, native.callbacks);
+            Object.assign(mouse, native.mouse);
+        }
     }
 }

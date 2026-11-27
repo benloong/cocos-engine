@@ -421,3 +421,31 @@ $env:CC_NATIVE_FRAME_COVERAGE = '1'
 node native/tests/2d-poc/run-pointer-ingress.cjs <diagnostic-player.exe> <exported-data> <result.json> ON
 node native/tests/2d-poc/verify-pointer-ingress.cjs <result-directory> docs/acceptance/native-2d-20261127/native-pointer-ingress.json
 ```
+
+## 第十四批：显式 jsb 指针回调与鼠标便利方法
+
+在已签收的 Windows MSVC x64/V8 Release 配置中，十个默认 jsb 指针回调改为 C++ 创建的原生函数：Mouse Down/Move/Up/Wheel、Window Enter/Leave 和 Touch Start/Move/End/Cancel。鼠标源的六个对应处理函数引用同一批原生函数；四个 dispatchMouse*/dispatchScrollEvent 便利方法也改由 C++ 执行。仅在 Native JSB 初始化时安装，Web/PAL 源实现不变，没有新增用户公开接口或智能指针。
+
+原 jsb 回调由箭头函数固定捕获输入源，原生版本继续忽略调用者提供的 this。便利方法则继续读取实际接收对象的对应处理函数；getter 返回的 callee 在读取后固定，参数求值期间的属性变化不改换此次调用目标。初始化返回的函数保持既有 name、length 与不可构造属性。旧播放器不返回新能力对象时，薄壳继续使用原回调；旧 JS 包未请求这项能力时，新播放器保留原显式回调。
+
+普通载荷直接进入 C++ 包池；已物化的普通数组视图也直接复用 C++ 写入逻辑，无需再通过 V8 调用一次 cache.push。缓存、push、源处理函数被覆盖时，在原求值位置执行实际方法。源缓存 getter 与 push getter 各读取一次，并保留缓存对象作为调用接收者。原始参数保留为 V8 值直到实际调用，不经会丢失 Symbol/BigInt 的标量转换；原异常值直接传回脚本。原始缓存为基本类型时，使用初始化时捕获的 Reflect.get 处理装箱与原始接收者；专项验证了 Number 缓存 getter/方法的严格 this 行为。此处的异型缓存支持是兼容路径，不表示全部私有反射操作均已验收。
+
+### 验收与计数
+
+新 ON、全 OFF、组件 ON/Director OFF 对照相同用例，并以 `dfd51e55a0` 播放器验证升级前行为。覆盖回调形状、非构造性、脱离调用、外来对象接收者、缓存 getter 和 callee 捕获、Number 缓存接收者、触摸 Symbol 参数、Symbol 异常、无效缓存、复制隔离、嵌套生产与微任务。新 ON 在两次 VM 的结果一致。
+
+测试宿主调用默认显式回调、四个便利方法，以及暴露缓存视图后的普通回调，其实际 JS coverage 均为空；从宿主调用原生函数仍各有 **1 次 V8/native-function API 进入**，没有把该计数记为零。对应默认输入消费区间保持 **零 API、零实际 JS**。关闭配置校准原回调/便利方法的真实脚本执行；用户自定义处理函数提供选中回调的观测校准。字段扩展、访问器与特殊复制载荷仍可能执行既有复制适配，本批未签收这些适配的全原生实现。
+
+默认总线和真实 Windows 鼠标消息保持上一批行为：单窗口程序投递的 WM_MOUSEMOVE 入队为零 API/实际 JS，用户 Input 监听器按目标坐标接收一次。原始触摸及窗口进出/取消仍由总线注入验证，不作为硬件或完整 OS 验收。旧 JS 包保持已签收的原生总线入队，同时其显式回调仍执行原脚本，未静默要求重新导出。
+
+输入路由、源派发、缓存池、触点表、实际 Camera/UITransform 命中、三配置绘制、空场景逐帧/间隙、无 VM、TypeScript、54 项 Jest、HTML5，以及普通 Release ON → OFF → ON 回退见[验收报告](acceptance/native-2d-20261127/native-pointer-callback.json)。本批为执行边界验收，不据此宣称 CPU、GC 或分配收益。
+
+### 后续边界
+
+继续迁移源 EventTarget 的额外监听、已选中的 SystemEvent 兼容转发和非普通复制适配，随后接 PointerLock、键盘/其他设备与完整 OS/多窗口/前后台路径。内置控件仍须原生化并独立验证。EventDispatcher 保留其他平台职责。完整原始生产者、完整输入、W3、整帧与默认推广门禁保持未通过，原生 Director 默认仍关闭。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-pointer-callback.cjs <diagnostic-player.exe> <exported-data> <result.json> ON
+node native/tests/2d-poc/verify-pointer-callback.cjs <result-directory> docs/acceptance/native-2d-20261127/native-pointer-callback.json
+```

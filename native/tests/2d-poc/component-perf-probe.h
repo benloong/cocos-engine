@@ -316,6 +316,27 @@ static bool runNativePointerIngress(se::State& s) {
     s.rval().setBoolean(true); return true;
 }
 SE_BIND_FUNC(runNativePointerIngress)
+static bool runNativePointerCallback(se::State& s) {
+    if (s.args().size() != 4 || !s.args()[0].isObject() || !s.args()[1].isString() || !s.args()[2].isObject() || !s.args()[2].toObject()->isArray()) return false;
+    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
+    const auto owner = s.args()[0].toObject()->_getJSObject(); const auto name = s.args()[1].toString();
+    const auto key = v8::String::NewFromUtf8(isolate, name.c_str()).ToLocalChecked();
+    const auto rows = s.args()[2].toObject()->_getJSObject().As<v8::Array>();
+    std::vector<v8::Local<v8::Value>> arguments;
+    for (uint32_t index = 0; index < rows->Length(); ++index) { v8::Local<v8::Value> value; if (!rows->Get(context, index).ToLocal(&value)) return false; arguments.push_back(value); }
+    v8::Local<v8::Value> receiver; se::internal::seToJsValue(isolate, s.args()[3], &receiver);
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("callback-before");
+#endif
+    v8::Local<v8::Value> method, result;
+    const bool ok = owner->Get(context, key).ToLocal(&method) && method->IsFunction()
+        && method.As<v8::Function>()->Call(context, receiver, static_cast<int>(arguments.size()), arguments.data()).ToLocal(&result);
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("callback-after");
+#endif
+    s.rval().setBoolean(ok); return true;
+}
+SE_BIND_FUNC(runNativePointerCallback)
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
 static unsigned osPointerEntries, osPointerObserved;
 static void countOSPointerEntry(v8::Isolate*) { ++osPointerEntries; }
@@ -613,6 +634,7 @@ static bool registerProbe(se::Object *global) {
         && global->defineFunction("runNativeInputFrame", _SE(runNativeInputFrame))
         && global->defineFunction("runNativePointerCache", _SE(runNativePointerCache))
         && global->defineFunction("runNativePointerIngress", _SE(runNativePointerIngress))
+        && global->defineFunction("runNativePointerCallback", _SE(runNativePointerCallback))
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
         && global->defineFunction("runNativePointerOS", _SE(runNativePointerOS))
 #endif
