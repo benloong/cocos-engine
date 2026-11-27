@@ -284,8 +284,9 @@ bool install(se::State& state) {
 }
 SE_BIND_FUNC(install)
 } // namespace
-bool dispatch_native_pointer_source(se::Object* owner, const se::Value& method, const se::Value& eventType,
-    const se::Value& payload, const se::Value& eventWindow, bool touch, bool& handled) {
+static bool dispatchSource(se::Object* owner, const se::Value& method, const se::Value& eventType,
+    const se::Value& payload, const se::Value& eventWindow, bool touch, bool& handled,
+    const Input::MousePacket* cachedMouse = nullptr, const Input::TouchPacket* cachedTouch = nullptr) {
     handled = false; if (!model.isObject() || !eventType.isString()) return true;
     for (const bool value : legacyFields) if (value) return true;
     se::AutoHandleScope handles; const auto settings = model.toObject()->_getJSObject(); Value list, common, specific, expected, actual;
@@ -311,6 +312,8 @@ bool dispatch_native_pointer_source(se::Object* owner, const se::Value& method, 
         else if (type == "touch-end") touches.type = Input::TouchType::END;
         else if (type == "touch-cancel") touches.type = Input::TouchType::CANCEL;
         else return true;
+        if (cachedTouch) touches = *cachedTouch;
+        else {
         Value window; se::internal::seToJsValue(v8::Isolate::GetCurrent(), eventWindow, &window);
         if (!windowId(window, touches.windowId) || !payload.isObject() || !payload.toObject()->isArray()) return true;
         const auto contacts = payload.toObject()->_getJSObject(); if (contacts->IsProxy()) return true;
@@ -320,6 +323,7 @@ bool dispatch_native_pointer_source(se::Object* owner, const se::Value& method, 
             if (id->IsNull()) continue;
             if (!id->IsNumber() || !number(row.As<v8::Object>(), "clientX", contact.x) || !number(row.As<v8::Object>(), "clientY", contact.y)) return true;
             contact.id = id.As<v8::Number>()->Value(); touches.contacts.push_back(contact);
+        }
         }
         if (!environment(owner->_getJSObject(), touches.windowId, scope.environment)) return true;
         if (!touches.contacts.empty() && (!prepare_native_touch_manager(&scope.environment)
@@ -332,7 +336,9 @@ bool dispatch_native_pointer_source(se::Object* owner, const se::Value& method, 
         else if (type == "mouse-leave-window") mouse.type = Input::MouseType::LEAVE;
         else if (type == "mouse-enter-window") mouse.type = Input::MouseType::ENTER;
         else return true;
+        if (cachedMouse) mouse = *cachedMouse;
         if (mouse.type != Input::MouseType::LEAVE && mouse.type != Input::MouseType::ENTER) {
+            if (!cachedMouse) {
             if (!payload.isObject() || payload.toObject()->_getJSObject()->IsProxy()) return true;
             const auto raw = payload.toObject()->_getJSObject(); Value window; double button;
             if (!data(raw, "windowId", window) || !windowId(window, mouse.windowId) || !number(raw, "x", mouse.x) || !number(raw, "y", mouse.y)
@@ -340,6 +346,7 @@ bool dispatch_native_pointer_source(se::Object* owner, const se::Value& method, 
                 || !number(raw, "xDelta", mouse.deltaX, true) || !number(raw, "yDelta", mouse.deltaY, true)) return true;
             mouse.button = static_cast<int>(button);
             if (mouse.type == Input::MouseType::WHEEL && (!number(raw, "wheelDeltaX", mouse.wheelX) || !number(raw, "wheelDeltaY", mouse.wheelY))) return true;
+            }
             if (!environment(owner->_getJSObject(), mouse.windowId, scope.environment)) return true;
             const bool simulate = (mouse.type == Input::MouseType::DOWN || mouse.type == Input::MouseType::UP) ? scope.environment.simulateMouseTouch
                 : mouse.type == Input::MouseType::MOVE && input().mouseState().simulateMove;
@@ -349,6 +356,25 @@ bool dispatch_native_pointer_source(se::Object* owner, const se::Value& method, 
     handled = true; input().configure(readEnvironment, deliver, select_pointer_input_touch);
     const bool ok = touch ? input().dispatchTouch(touches) : input().dispatchMouse(mouse);
     return ok && finish(scope);
+}
+bool dispatch_native_pointer_source(se::Object* owner, const se::Value& method, const se::Value& type,
+    const se::Value& payload, const se::Value& window, bool touch, bool& handled) {
+    return dispatchSource(owner, method, type, payload, window, touch, handled);
+}
+bool dispatch_native_pointer_cache_entry(se::Object* owner, bool touch, size_t index, bool& handled) {
+    handled = false; if (!model.isObject()) return true;
+    const auto* mouse = touch ? nullptr : input().mouseCache().at(index);
+    const auto* contacts = touch ? input().touchCache().at(index) : nullptr;
+    if (!mouse && !contacts) return true;
+    const char* mouseNames[]{"mouse-down", "mouse-up", "mouse-move", "mouse-wheel", "mouse-leave-window", "mouse-enter-window"};
+    const char* touchNames[]{"touch-start", "touch-move", "touch-end", "touch-cancel"};
+    const auto* name = touch ? touchNames[static_cast<unsigned>(contacts->type)] : mouseNames[static_cast<unsigned>(mouse->type)];
+    const auto* methodName = touch ? "touchMethod" : mouse->type == Input::MouseType::WHEEL ? "wheelMethod" : mouse->type == Input::MouseType::LEAVE ? "leaveMethod"
+        : mouse->type == Input::MouseType::ENTER ? "enterMethod" : "mouseMethod";
+    Value function; se::Value method;
+    if (!get(model.toObject()->_getJSObject(), methodName, function)) return true;
+    se::internal::jsToSeValue(v8::Isolate::GetCurrent(), function, &method);
+    return dispatchSource(owner, method, se::Value(name), se::Value(), se::Value(), touch, handled, mouse, contacts);
 }
 bool register_native_pointer_source(se::Object* directorClass) {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
@@ -360,4 +386,5 @@ bool register_native_pointer_source(se::Object* directorClass) {
 #else
 bool register_native_pointer_source(se::Object*) { return true; }
 bool dispatch_native_pointer_source(se::Object*, const se::Value&, const se::Value&, const se::Value&, const se::Value&, bool, bool& handled) { handled = false; return true; }
+bool dispatch_native_pointer_cache_entry(se::Object*, bool, size_t, bool& handled) { handled = false; return true; }
 #endif

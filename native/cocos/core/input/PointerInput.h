@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #pragma once
 #include "core/input/PointerEvent.h"
+#include "core/input/PointerPacketCache.h"
 #include <vector>
 
 namespace cc::input {
@@ -15,8 +16,8 @@ public:
         double x{0}, y{0}, deltaX{0}, deltaY{0}, wheelX{0}, wheelY{0};
         int button{0}; uint32_t windowId{0};
     };
-    struct Contact { double id, x, y; };
-    struct TouchPacket { TouchType type; std::vector<Contact> contacts; uint32_t windowId; };
+    struct Contact { double id, x, y; double pageX{0}, pageY{0}; bool hasPageX{false}, hasPageY{false}; };
+    struct TouchPacket { TouchType type{TouchType::START}; std::vector<Contact> contacts; uint32_t windowId{0}; };
     struct Environment {
         double height{0}, pixelRatio{1}, frameTime{0}, now{0}, touchTimeout{5000}, maxTouches{8};
         bool multiTouch{true}, simulateMouseTouch{false};
@@ -34,8 +35,10 @@ public:
     PointerInput(const PointerInput&) = delete;
     PointerInput& operator=(const PointerInput&) = delete;
     void configure(ReadEnvironment environment, Deliver deliver, SelectTouch select = nullptr);
-    void enqueueMouse(const MousePacket& packet) { _mouse.push_back(packet); }
-    void enqueueTouch(const TouchPacket& packet) { _touch.push_back(packet); }
+    bool enqueueMouse(const MousePacket& packet) { return _mouse.push(packet); }
+    bool enqueueTouch(const TouchPacket& packet) { return _touch.push(packet); }
+    PointerPacketCache<MousePacket>& mouseCache() { return _mouse; }
+    PointerPacketCache<TouchPacket>& touchCache() { return _touch; }
     bool pumpMouse();
     bool pumpTouch();
     bool dispatchMouse(const MousePacket& packet) { return _environment && _deliver && mouse(packet); }
@@ -65,8 +68,8 @@ private:
     bool touch(const TouchPacket& packet);
     bool simulate(PointerEvent& mouse, const Environment& environment);
     bool batch(PointerEvent& event);
-    std::vector<MousePacket> _mouse;
-    std::vector<TouchPacket> _touch;
+    PointerPacketCache<MousePacket> _mouse;
+    PointerPacketCache<TouchPacket> _touch;
     std::vector<TouchEntry> _touches; // Insertion order matches the former Map.
     TouchTableObserver _tableObserver{nullptr};
     size_t _batchDepth{0};

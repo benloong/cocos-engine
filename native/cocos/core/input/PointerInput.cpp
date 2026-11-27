@@ -12,7 +12,7 @@ void PointerInput::configure(ReadEnvironment environment, Deliver deliver, Selec
     _environment = environment; _deliver = deliver; _select = select;
 }
 void PointerInput::reset() {
-    _mouse.clear(); _touch.clear();
+    _mouse.reset(); _touch.reset();
     auto touches = std::move(_touches); _touches.clear();
     changedTouches();
     for (const auto& entry : touches) entry.touch->release();
@@ -137,13 +137,13 @@ bool PointerInput::touch(const TouchPacket& packet) {
 bool PointerInput::pumpMouse() {
     if (!_environment || !_deliver) return false;
     const auto count = _mouse.size();
-    for (size_t i = 0; i < count; ++i) { if (i >= _mouse.size() || !_environment || !_deliver) return false; const auto packet = _mouse[i]; if (!mouse(packet)) return false; }
+    for (size_t i = 0; i < count; ++i) { const auto* stored = _mouse.at(i); if (!stored || !_environment || !_deliver) return false; const auto packet = *stored; if (!mouse(packet)) return false; }
     _mouse.clear(); return true;
 }
 bool PointerInput::pumpTouch() {
     if (!_environment || !_deliver) return false;
     const auto count = _touch.size();
-    for (size_t i = 0; i < count; ++i) { if (i >= _touch.size() || !_environment || !_deliver) return false; const auto packet = _touch[i]; if (!touch(packet)) return false; }
+    for (size_t i = 0; i < count; ++i) { const auto* stored = _touch.at(i); if (!stored || !_environment || !_deliver) return false; const auto packet = *stored; if (!touch(packet)) return false; }
     _touch.clear(); return true;
 }
 } // namespace cc::input

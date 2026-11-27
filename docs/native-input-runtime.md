@@ -363,3 +363,31 @@ node native/tests/2d-poc/run-pointer-source.cjs <diagnostic-player.exe> <exporte
 node native/tests/2d-poc/run-pointer-source.cjs <diagnostic-player.exe> <exported-data> <touch-result.json> ON --touch-profile
 node native/tests/2d-poc/verify-pointer-source.cjs <result-directory> docs/acceptance/native-2d-20261127/native-pointer-source.json
 ```
+
+## 第十二批：C++ 默认指针缓存池
+
+本批沿用 Windows MSVC x64/V8 Release、`CC_NATIVE_DIRECTOR=ON` 的诊断范围。Director 的 PointerInput 通过 `PointerPacketCache<MousePacket/TouchPacket>` 持有默认包、触点副本与有效长度。有效长度和保留槽位分开：成功清空只归零长度，下一批复用槽位；VM reset 清除包及触点数据。鼠标阶段仍早于触摸阶段。每个阶段保存长度快照、实时读取槽位，复制当前包后再进入回调，避免重入扩容失效；内层成功清空后外层仍可继续读取原槽位，异常批次继续保留。
+
+JSB 在初始化时替换既有 PAL 缓存实例的 push、forEach、clear，并把原私有存储/长度接为原生视图。普通数值载荷在 C++ 复制，鼠标部分字段更新和触点 pageX/pageY 的有无也保留原池化语义。默认消费直接从同一池取值，不先构造 JS 原始事件或调用缓存 getter。薄壳只登记实例、原方法、元素原型与覆盖适配，没有新增用户公开 API；序列化职责不变。Web/PAL 源实现不变，没有新增智能指针。
+
+脚本首次读取私有事件数组时，按保留槽位物化原型一致的真实数组。此后该实例使用这份实时兼容视图：普通 push、元素增长与复用仍由 C++ 完成，元素、载荷及触点对象身份保持稳定；触点列表缩短后再增长会创建新触点副本。脚本修改条目、换数组、设置长度、嵌套遍历与清空，均按本批已覆盖的原行为处理。扩展字段、Symbol、访问器、非普通存储/长度和显式方法覆写选择原实际适配，在原求值位置执行，不重复调用 getter 或重放部分写入。本批没有把私有对象的所有反射操作视为已穷尽验证的公开合同。
+
+### 测量与验收范围
+
+- 测试宿主把原生鼠标/触摸值直接写入未暴露视图的同一 C++ 池；写入及后续消费的具名区间均为 **零 API 进入、零实际 JS**。无 VM 用例另覆盖包复制隔离、嵌套清空、缺失槽位拒绝及 reset。
+- 宿主调用默认 cache.push，以及物化视图后的普通复用/增长，实际 coverage 均为空。它们仍各有 **1 次 V8 原生函数 API 进入**；没有把这一计数归零，也没有据此声明 CPU、GC 或分配收益。
+- ON、全 OFF、组件 ON/Director OFF 的缓存专项结果一致。覆盖复制隔离、元素原型、对象身份、部分更新、触点缩短/增长、Symbol 与 getter/setter、失败时部分写入及原异常身份、长度转换、外来接收对象、重入和两次真实 VM。
+- 两种来源测试配置均对照上一节点 `aa562f0d19` 和两个关闭配置；保留实际 Camera/UITransform、命中/吞噬、源覆盖、手动 tick、微任务和容量诊断回归。容量用例后的 32 次原生 Map::Delete API 维护仍单独记录，实际 JS 为空。
+- 输入帧、兼容转发、Input 路由、原生包和触点表回归通过；空场景连续帧与间隙保持零执行。三配置绘制、无 VM、TypeScript、11 套/54 项 Jest、HTML5 构建、旧 JS 包及普通 Release ON → OFF → ON 回退见[验收记录](acceptance/native-2d-20261127/native-pointer-cache.json)。
+
+### 下一批：真实平台入口
+
+**本批未签收原始生产者或 OS 输入。** EventDispatcher 与显式 jsb.onMouse*/onTouch* 仍先执行原缓存回调闭包，再进入本批原生 push。直接写入 C++ 值的是测试宿主；它在私有数组视图已暴露后明确拒绝该入口，避免把新包写到兼容视图之外。平台接入必须同时处理这类实时视图或选择实际适配，不能旁路脚本修改。
+
+下一批先迁移默认鼠标/触摸事件总线入口，保存共享原始鼠标对象的字段存在性、滚轮与指针位置的旧状态，按原生产顺序写入同一缓存。原回调、缓存或属性被覆盖时交付实际方法；不得预读用户 getter、重复转发或创建第二套独立输入队列。再验证真实窗口消息、多窗口、取消、前后台和重启。源 EventTarget、已选中的兼容监听、键盘/其他设备与内置控件仍需继续迁移。完整输入、W3、整帧、跨平台及默认推广门禁保持未通过，原生 Director 默认仍关闭。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-pointer-cache.cjs <diagnostic-player.exe> <exported-data> <result.json> ON
+node native/tests/2d-poc/verify-pointer-cache.cjs <result-directory> docs/acceptance/native-2d-20261127/native-pointer-cache.json
+```

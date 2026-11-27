@@ -11,6 +11,7 @@
 #include "core/Director.h"
 #include "bindings/manual/jsb_input_dispatch.h"
 #include "bindings/manual/jsb_pointer_source.h"
+#include "bindings/manual/jsb_pointer_cache.h"
 #include "bindings/manual/NativeEventScope.h"
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     #include "bindings/jswrapper/v8/FrameTrace.h"
@@ -134,10 +135,26 @@ bool dispatchCache(Object owner, bool touch) {
         return invoke(owner, original);
     }
     double count;
-    if (!length(cache, "_ccprivate$_length", count)) return false;
+    se::Value cacheValue, sourceValue;
+    se::internal::jsToSeValue(v8::Isolate::GetCurrent(), cache, &cacheValue); se::internal::jsToSeValue(v8::Isolate::GetCurrent(), owner, &sourceValue);
+    const auto mode = native_pointer_cache_mode(cacheValue.toObject(), touch, count);
+    if (mode == PointerCacheMode::SCRIPT) {
+        Value original; if (!get(defaults.toObject()->_getJSObject(), touch ? "touchDispatch" : "mouseDispatch", original)) return false;
+        return invoke(owner, original);
+    }
+    if (mode == PointerCacheMode::NONE && !length(cache, "_ccprivate$_length", count)) return false;
     for (uint32_t index = 0; index < count; ++index) {
         Object events; Value value;
-        if (!object(cache, "_ccprivate$_events", events) || !events->Get(v8::Isolate::GetCurrent()->GetCurrentContext(), index).ToLocal(&value)) return false;
+        if (mode == PointerCacheMode::NATIVE && !native_pointer_cache_has_view(touch)) {
+            bool handled = false;
+            if (!dispatch_native_pointer_cache_entry(sourceValue.toObject(), touch, index, handled)) return false;
+            if (handled) continue;
+        }
+        if (mode == PointerCacheMode::NATIVE) {
+            se::Value entry;
+            if (!native_pointer_cache_entry(cacheValue.toObject(), touch, index, entry)) return false;
+            se::internal::seToJsValue(v8::Isolate::GetCurrent(), entry, &value);
+        } else if (!object(cache, "_ccprivate$_events", events) || !events->Get(v8::Isolate::GetCurrent()->GetCurrentContext(), index).ToLocal(&value)) return false;
         if (!value->IsObject()) return fail("Input cache entry is not an object");
         const auto entry = value.As<v8::Object>();
         Value type, payload;
@@ -174,7 +191,9 @@ bool dispatchCache(Object owner, bool touch) {
         }
     }
     if (!get(cache, "clear", method)) return false;
-    return same(method, touch ? "touchClear" : "mouseClear") ? reset(cache, "_ccprivate$_length") : invoke(cache, method);
+    if (!same(method, touch ? "touchClear" : "mouseClear")) return invoke(cache, method);
+    bool handled = false;
+    return native_pointer_cache_clear(cacheValue.toObject(), touch, handled) && (handled || reset(cache, "_ccprivate$_length"));
 }
 bool pumpEvents() {
     se::AutoHandleScope scope;
@@ -225,7 +244,7 @@ bool install(se::State& state) {
 SE_BIND_FUNC(install)
 }
 bool register_input_frame(se::Object* directorClass) {
-    if (!register_input_dispatch(directorClass) || !register_native_pointer_source(directorClass)) return false;
+    if (!register_input_dispatch(directorClass) || !register_native_pointer_source(directorClass) || !register_native_pointer_cache(directorClass)) return false;
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cc::Director::getInstance()->setInputFrame(nullptr);
         input.setUndefined(); defaults.setUndefined(); callback.setUndefined();

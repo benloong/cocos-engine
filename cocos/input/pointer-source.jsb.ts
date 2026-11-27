@@ -58,4 +58,14 @@ export function installNativePointerSources (): void {
         wheelX: systemInfo.os === sys.OS.OPENHARMONY ? 1 : 120,
         wheelY: systemInfo.os === sys.OS.OPENHARMONY ? 5 : 120,
     }, (receiver, method, args: unknown[]): boolean => invokeScriptEvent(() => Reflect.apply(method, receiver, args)));
+    if (typeof jsb.Director._installPointerCaches === 'function') {
+        const cacheModel = (owner, isTouch) => {
+            const cache = owner._ccprivate$_cache;
+            const probe = { _ccprivate$_events: [], _ccprivate$_length: 0 };
+            if (isTouch) cache.push.call(probe, 'touch-start', [], 0);
+            else cache.push.call(probe, 'mouse-move', null);
+            return { source: owner, cache, entryPrototype: Object.getPrototypeOf(probe._ccprivate$_events[0]), arrayPush: Array.prototype.push };
+        };
+        jsb.Director._installPointerCaches(cacheModel(mouse, false), cacheModel(touch, true));
+    }
 }

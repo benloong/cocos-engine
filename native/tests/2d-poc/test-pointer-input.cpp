@@ -121,5 +121,27 @@ int main() {
     received = [&](auto&) { input.reset(); return true; };
     input.enqueueMouse(mouse(Input::MouseType::MOVE)); input.enqueueMouse(mouse(Input::MouseType::MOVE));
     check(!input.pumpMouse() && !input.mouseQueueSize(), "reentrant reset must not index cleared storage");
+    // PAL forEach captures the active count but reads retained slots live.
+    // An inner successful drain clears length without destroying the pool.
+    input.reset(); settings.simulateMouseTouch = false; size_t depth = 0; callbacks = 0;
+    received = [&](auto&) {
+        ++callbacks;
+        if (depth == 0) { ++depth; check(input.pumpMouse(), "nested pool drain"); --depth; depth = 2; }
+        return true;
+    };
+    input.enqueueMouse(mouse(Input::MouseType::DOWN)); input.enqueueMouse(mouse(Input::MouseType::UP));
+    check(input.pumpMouse() && callbacks == 4 && input.mouseQueueSize() == 0 && input.mouseCache().capacity() == 2,
+          "outer snapshot must survive successful nested cache clear");
+    auto replacement = mouse(Input::MouseType::MOVE); replacement.x = 71;
+    check(input.enqueueMouse(replacement) && input.mouseCache().at(0)->x == 71 && input.mouseCache().capacity() == 2,
+          "next producer must reuse the first retained slot");
+    input.reset(); Input::TouchPacket contact{Input::TouchType::START, {{81, 11, 13, 17, 19, true, true}}, 1};
+    check(input.enqueueTouch(contact), "native touch producer"); contact.contacts[0].x = 99;
+    check(input.touchCache().at(0)->contacts[0].x == 11 && input.touchCache().at(0)->contacts[0].pageY == 19,
+          "producer pool must own contact values independently of caller storage");
+    input.touchCache().clear(); input.touchCache().setLength(2);
+    check(!input.enqueueTouch(contact) && input.touchQueueSize() == 2 && input.touchCache().capacity() == 1,
+          "an opaque length gap must be rejected without filling a missing slot");
+    input.reset(); check(!input.touchCache().capacity() && !input.mouseCache().capacity(), "VM reset releases retained pools");
     std::puts("NATIVE_POINTER_INPUT_OK noVM=true");
 }

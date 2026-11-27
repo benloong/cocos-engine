@@ -2262,6 +2262,8 @@ cocos_source_files(
     cocos/bindings/manual/jsb_input_frame.cpp
     cocos/bindings/manual/jsb_pointer_source.h
     cocos/bindings/manual/jsb_pointer_source.cpp
+    cocos/bindings/manual/jsb_pointer_cache.h
+    cocos/bindings/manual/jsb_pointer_cache.cpp
     cocos/bindings/manual/NativeEventScope.h
     cocos/bindings/manual/NativeEventScope.cpp
     cocos/bindings/manual/jsb_input_dispatch.h
@@ -2304,6 +2306,7 @@ cocos_source_files(
     cocos/core/input/NodePointerProcessor.h
     cocos/core/input/NodePointerProcessor.cpp
     cocos/core/input/PointerInput.h
+    cocos/core/input/PointerPacketCache.h
     cocos/core/input/PointerInput.cpp
     cocos/core/scene-graph/NodeEventProcessor.h
     cocos/core/scene-graph/NodeEnum.h
@@ -3497,6 +3500,7 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/jsb_frame_maintenance.cpp
                         ${CWD}/cocos/bindings/manual/jsb_input_frame.cpp
                         ${CWD}/cocos/bindings/manual/jsb_pointer_source.cpp
+                        ${CWD}/cocos/bindings/manual/jsb_pointer_cache.cpp
                         ${CWD}/cocos/bindings/manual/NativeEventScope.cpp
                         ${CWD}/cocos/bindings/manual/jsb_input_dispatch.cpp
                         ${CWD}/cocos/bindings/manual/jsb_pointer_dispatcher.cpp

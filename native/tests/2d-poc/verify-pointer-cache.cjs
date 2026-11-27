@@ -1,0 +1,101 @@
+'use strict';
+const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
+const { execFileSync } = require('node:child_process');
+const [directory, output] = process.argv.slice(2); assert.ok(directory && output);
+const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const read = name => JSON.parse(fs.readFileSync(path.join(directory, 'pointer-cache-' + name + '.json'), 'utf8'));
+const snapshot = (name, release = false) => path.join(directory, 'pointer-cache-' + (release ? 'release-' : 'signed-') + name);
+const players = Object.fromEntries(['ON', 'OFF', 'components-only'].map(name => [name, hash(path.join(snapshot(name), 'native-2d-m6-gpu.exe'))]));
+const engineJS = hash(path.join(directory, 'pointer-cache-data/src/cocos-js/cc.js'));
+const checked = (name, mode = 'ON', fixture) => {
+    const value = read(name); assert.equal(value.player, players[mode], name); assert.equal(value.engineJS, engineJS, name);
+    if (fixture) assert.equal(value.fixture, hash('native/tests/2d-poc/' + fixture + '-fixture.js')); return value;
+};
+const caches = Object.fromEntries(['ON', 'OFF', 'components-only'].map(mode => [mode, checked(mode, mode, 'pointer-cache')]));
+for (const value of Object.values(caches)) {
+    assert.equal(value.probe, hash('native/tests/2d-poc/component-perf-probe.h'));
+    for (const sample of value.samples) assert.deepEqual(sample.cases, caches.ON.samples[0].cases);
+}
+assert.equal(caches.ON.samples.length, 2); assert.deepEqual(caches.ON.samples[0], caches.ON.samples[1]);
+const zeroApi = ['directMouse', 'directTouch', 'directPackets', 'copiedPackets', 'afterView', 'cleanupTouch'];
+const zeroActualJS = [...zeroApi, 'pushMouse', 'pushTouch', 'viewMousePush', 'viewTouchPush', 'viewMouseGrowth', 'viewTouchGrowth'];
+for (const sample of caches.ON.samples) {
+    for (const name of zeroApi) assert.equal(sample.counts[name], 0, name);
+    for (const name of ['pushMouse', 'pushTouch', 'viewMousePush', 'viewTouchPush', 'viewMouseGrowth', 'viewTouchGrowth']) assert.equal(sample.counts[name], 1, 'actual native V8 function call remains visible');
+}
+assert.equal(caches.ON.records.length, caches.ON.samples[0].observations.length * 2);
+for (const record of caches.ON.records) if (zeroActualJS.includes(record.name)) assert.deepEqual(record.scripts, [], record.name);
+for (const mode of ['OFF', 'components-only']) for (const name of ['pushMouse', 'pushTouch', 'viewMousePush', 'viewTouchPush', 'viewMouseGrowth', 'viewTouchGrowth'])
+    assert.ok(caches[mode].records.some(record => record.name === name && record.scripts.length), 'script cache calibration');
+const sources = {};
+for (const prefix of ['default', 'touch']) {
+    sources[prefix] = Object.fromEntries(['ON', 'OFF', 'components-only'].map(mode => [mode, checked(prefix + '-source-' + mode, mode, 'pointer-source')]));
+    const before = read(prefix + '-source-before'); assert.equal(before.player, hash(path.join(directory, 'pointer-source-signed-ON/native-2d-m6-gpu.exe')));
+    assert.equal(before.engineJS, engineJS); assert.equal(before.fixture, sources[prefix].ON.fixture); sources[prefix].before = before;
+    for (const value of Object.values(sources[prefix])) {
+        assert.equal(value.touchProfile, prefix === 'touch'); assert.equal(value.testBundle, sources[prefix].ON.testBundle);
+        for (const sample of value.samples) assert.deepEqual(sample.cases, sources[prefix].ON.samples[0].cases);
+    }
+    assert.equal(sources[prefix].ON.samples.length, 2);
+    for (const sample of sources[prefix].ON.samples) {
+        for (const name of ['coldMouse', 'idleMove', 'afterSourceOff', 'emptyTouch', 'afterOverride', 'afterEventPrototype', 'afterDrain']) assert.equal(sample.counts[name], 0, prefix + name);
+        assert.equal(sample.counts.afterCapacity, 32);
+    }
+    for (const record of sources[prefix].ON.records) if (['coldMouse', 'idleMove', 'afterSourceOff', 'emptyTouch', 'afterOverride', 'afterEventPrototype', 'afterDrain', 'afterCapacity'].includes(record.operation)) assert.deepEqual(record.scripts, []);
+}
+const regressions = Object.fromEntries(['frame', 'forward', 'routing', 'packets', 'manager'].map(name => [name,
+    checked(name, 'ON', ({ frame: 'input-frame', forward: 'input-forward', routing: 'input-dispatch', packets: 'pointer-input', manager: 'touch-manager' })[name])]));
+const execution = checked('execution'); assert.equal(execution.entries.max, 0);
+for (const frame of execution.samples) for (const phase of ['end', 'gap']) {
+    assert.equal(frame[phase].v8Entries, 0); assert.equal(frame[phase].promiseReactions, 0); assert.deepEqual(frame[phase].executedFunctions, []);
+}
+const cameras = {};
+for (const [name, component, director] of [['ON', 'ON', 'ON'], ['OFF', 'OFF', 'OFF'], ['components-only', 'ON', 'OFF']]) {
+    cameras[name] = checked('camera-' + name, name);
+    const cache = fs.readFileSync(path.join(snapshot(name), 'CMakeCache.txt'), 'utf8'); assert.match(cache, /^CMAKE_BUILD_TYPE:STRING=Release$/m);
+    assert.match(cache, new RegExp('^CC_NATIVE_COMPONENT_API:BOOL=' + component + '$', 'm')); assert.match(cache, new RegExp('^CC_NATIVE_DIRECTOR:BOOL=' + director + '$', 'm'));
+}
+for (const value of Object.values(cameras)) {
+    for (const sample of value.ui) for (const field of ['full', 'faded', 'sorting']) assert.deepEqual(sample[field], cameras.OFF.ui[0][field]);
+    for (const field of ['renderers', 'composite', 'cameraCanvas']) for (const sample of value[field]) assert.deepEqual(sample, cameras.OFF[field][0]);
+}
+const oldBundle = read('old-bundle'); assert.equal(oldBundle.player, players.ON); assert.equal(oldBundle.engineJS, hash(path.join(directory, 'pointer-source-data/src/cocos-js/cc.js')));
+const rollback = read('release-rollback'); assert.deepEqual(rollback.launches.map(value => value.option), ['ON', 'OFF', 'ON']);
+for (const name of ['ON', 'OFF']) {
+    assert.equal(rollback.players[name], hash(path.join(snapshot(name, true), 'native-2d-m6-gpu.exe')));
+    assert.doesNotMatch(fs.readFileSync(path.join(snapshot(name, true), 'CMakeCache.txt'), 'utf8').match(/^CMAKE_CXX_FLAGS_RELEASE:STRING=.*$/m)[0], /RECORD_JSB_INVOKING/);
+}
+const logs = {};
+for (const [name, markers] of Object.entries({ core: ['NATIVE_POINTER_INPUT_OK noVM=true', 'NATIVE_TOUCH_STATE_OK noVM=true', 'NATIVE_TOUCH_CLAIMS_OK noVM=true', 'NATIVE_POINTER_DISPATCHER_OK', 'NATIVE_RUNTIME_EVENTS_OK'],
+    'node-core': ['NATIVE_NODE_POINTER_OK noVM=true'], tsc: ['TSC_OK'], jest: ['54 passed'], web: ['M6_GPU_ENGINE_READY'] })) {
+    const file = path.join(directory, 'pointer-cache-' + name + '.log'), content = fs.readFileSync(file, 'utf8');
+    for (const marker of markers) assert.ok(content.includes(marker), name + ':' + marker); logs[name] = hash(file);
+}
+const changed = execFileSync('git', ['diff', '--name-only', 'aa562f0d19', '--', 'cocos', 'pal'], { encoding: 'utf8' }).trim().split(/\r?\n/).filter(Boolean);
+assert.deepEqual(changed, ['cocos/input/pointer-source.jsb.ts']);
+const sourceFiles = ['cocos/input/pointer-source.jsb.ts', 'native/CMakeLists.txt',
+    ...['PointerInput.h', 'PointerInput.cpp', 'PointerPacketCache.h'].map(file => 'native/cocos/core/input/' + file),
+    ...['jsb_pointer_cache.h', 'jsb_pointer_cache.cpp', 'jsb_pointer_source.h', 'jsb_pointer_source.cpp', 'jsb_input_frame.cpp'].map(file => 'native/cocos/bindings/manual/' + file),
+    ...['component-perf-probe.h', 'test-pointer-input.cpp', 'pointer-cache-fixture.js', 'run-pointer-cache.cjs', 'verify-pointer-cache.cjs'].map(file => 'native/tests/2d-poc/' + file)];
+const compact = value => ({ ...value, records: value.records?.map(record => ({ ...record, scripts: record.scripts.map(script => ({ url: script.url,
+    functions: script.functions.map(fn => ({ name: fn.functionName, count: fn.ranges[0].count })) })) })) });
+const report = { date: '2026-11-27', parent: 'aa562f0d19', platform: 'Windows MSVC x64 / V8 / Release',
+    status: 'default pointer cache pools and ordinary push run in C++; script access materializes a compatible live pooled view; OS ingress pending',
+    nativeCachePoolGate: true, ordinaryCachePushGate: true, nativeValueProducerDiagnosticGate: true,
+    testedLiveCacheViewGate: true, cacheSnapshotAndReentryGate: true, copyIsolationGate: true, vmRestartGate: true,
+    namedZeroActualJsGate: true, namedZeroApiGate: true, allNamedApiZeroGate: false,
+    rawProducerGate: false, exposedViewNativeIngressGate: false, sourceEventTargetGate: false, platformFrontendGate: false,
+    physicalWindowsTouchGate: false, fullInputGate: false, fullW3Gate: false, wholeFrameGate: false, defaultDirectorEnabled: false,
+    diagnosticOnly: true, performanceComparable: false, zeroApi, zeroActualJS, engineJS, players,
+    sourceHashes: Object.fromEntries(sourceFiles.map(file => [file, hash(file)])), caches: Object.fromEntries(Object.entries(caches).map(([mode, value]) => [mode, compact(value)])),
+    sources: Object.fromEntries(Object.entries(sources).map(([name, values]) => [name, Object.fromEntries(Object.entries(values).map(([mode, value]) => [mode, compact(value)]))])),
+    regressions: Object.fromEntries(Object.entries(regressions).map(([name, value]) => [name, compact(value)])), execution, cameras, oldBundle, rollback, logs,
+    limitations: ['platform EventDispatcher and explicit jsb pointer callbacks still execute the original raw producer closure; this gate does not include OS entry',
+        'direct native value production is a test-host diagnostic and is rejected after a script cache view is exposed; future OS ingress must handle live views or select the actual adapter',
+        'cache.push called from V8 still has one raw API/native-function entry; actual script coverage is empty; CPU/GC/allocation gains are not established',
+        'extension payloads, accessors and opaque storage/length select the existing actual adapter; ordinary materialized rows continue in C++',
+        'touch constructor profile changes exactly three startup anchors; it does not prove physical touch input',
+        'materialized touch Map maintenance retains 32 native Map::Delete API entries in afterCapacity, with no actual script functions',
+        'generic source/compatibility event targets, other devices, OS events, built-in controls and cross-platform promotion remain pending',
+        'full legacy OFF Node/UITransform GC remains outside the accepted scope'] };
+fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n'); console.log('NATIVE_POINTER_CACHE_VERIFIED', output);
