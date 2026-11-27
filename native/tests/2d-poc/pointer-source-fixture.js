@@ -1,7 +1,8 @@
 function installPointerSourceFixture(cc, native, touchProfile) {
     const { director, input } = cc;
     const check = (ok, message) => { if (!ok) throw Error(message); };
-    check(native === (typeof jsb.Director._installPointerSources === 'function'), 'pointer source capability');
+    const getter = Object.getOwnPropertyDescriptor(input._mouseInput._ccprivate$_preMousePos, 'x')?.get;
+    check(native === (typeof getter === 'function' && Function.prototype.toString.call(getter).includes('[native code]')), 'pointer source capability');
     const load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load; director.runSceneImmediate(new cc.Scene('Native pointer sources'), unloaded, launched);

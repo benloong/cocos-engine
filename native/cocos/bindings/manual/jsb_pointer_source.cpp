@@ -14,6 +14,7 @@
     #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_input_dispatch.h"
     #include "bindings/manual/jsb_node_events.h"
+    #include "bindings/manual/jsb_pointer_cache.h"
     #include "bindings/manual/jsb_touch_manager.h"
     #include "core/Director.h"
     #include "platform/BasePlatform.h"
@@ -27,6 +28,7 @@ using Value = v8::Local<v8::Value>;
 using Input = cc::input::PointerInput;
 se::Value model, touchDispatch, simulateDispatch, sourceEmit, touchesGetter;
 bool legacyFields[4]{};
+bool nativeSetup{false};
 auto& input() { return cc::Director::getInstance()->getPointerInput(); }
 auto key(const char* name) { return v8::String::NewFromUtf8(v8::Isolate::GetCurrent(), name).ToLocalChecked(); }
 bool get(Object owner, const char* name, Value& value) { return owner->Get(v8::Isolate::GetCurrent()->GetCurrentContext(), key(name)).ToLocal(&value); }
@@ -470,10 +472,170 @@ void fieldSet(const v8::FunctionCallbackInfo<v8::Value>& args) {
         state.simulateMove = args[0]->BooleanValue(args.GetIsolate());
     input().setMouseState(state);
 }
+bool put(Object owner, const char* name, Value value) { return owner->CreateDataProperty(v8::Isolate::GetCurrent()->GetCurrentContext(), key(name), value).FromMaybe(false); }
+bool capture(v8::Local<v8::Array> rows, Object owner, const char* name) {
+    auto* isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
+    Value saved;
+    if (!descriptor(owner, key(name), saved)) return false;
+    const auto row = v8::Array::New(isolate, 3);
+    return row->CreateDataProperty(context, 0, owner).FromMaybe(false) && row->CreateDataProperty(context, 1, key(name)).FromMaybe(false) && row->CreateDataProperty(context, 2, saved).FromMaybe(false) && rows->CreateDataProperty(context, rows->Length(), row).FromMaybe(false);
+}
+bool member(Object owner, const char* name, Object& result) {
+    Value value;
+    if (!get(owner, name, value) || !value->IsObject()) return false;
+    result = value.As<v8::Object>();
+    return true;
+}
+bool save(Object settings, const char* name, Object owner, const char* field) {
+    Value value;
+    return get(owner, field, value) && put(settings, name, value);
+}
+bool snapshot(Object source, const std::vector<const char*>& names, Object& result) {
+    auto* isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
+    Object target, table;
+    result = v8::Object::New(isolate);
+    const auto rows = v8::Object::New(isolate);
+    if (!member(source, "_ccprivate$_eventTarget", target) || !member(target, "_callbackTable", table) || !put(result, "source", source) || !put(result, "target", target) || !put(result, "table", table) || !save(result, "emit", target, "emit") || !put(result, "rows", rows)) return false;
+    for (const auto* name : names) {
+        Value list, infos;
+        const auto saved = v8::Array::New(isolate);
+        if (!get(table, name, list)) return false;
+        if (!list->IsNullOrUndefined()) {
+            if (!list->IsObject() || !get(list.As<v8::Object>(), "callbackInfos", infos)) return false;
+            if (infos->BooleanValue(isolate)) {
+                if (!infos->IsArray() || infos->IsProxy()) return false;
+                saved->Set(context, key("length"), v8::Integer::NewFromUnsigned(isolate, infos.As<v8::Array>()->Length())).Check();
+                for (uint32_t i = 0; i < infos.As<v8::Array>()->Length(); ++i) {
+                    const auto exists = infos.As<v8::Array>()->Has(context, i);
+                    Value info;
+                    if (exists.IsNothing()) return false;
+                    if (!exists.FromJust()) continue;
+                    if (!infos.As<v8::Array>()->Get(context, i).ToLocal(&info)) return false;
+                    if (info->BooleanValue(isolate)) {
+                        if (!info->IsObject()) return false;
+                        const auto row = v8::Array::New(isolate, 4);
+                        uint32_t index = 0;
+                        for (const auto* field : {"callback", "target", "once", "check"}) {
+                            Value value;
+                            if (!get(info.As<v8::Object>(), field, value) || !row->CreateDataProperty(context, index++, value).FromMaybe(false)) return false;
+                        }
+                        info = row;
+                    }
+                    if (!saved->CreateDataProperty(context, i, info).FromMaybe(false)) return false;
+                }
+            }
+        }
+        if (!put(rows, name, saved)) return false;
+    }
+    return true;
+}
+bool bootstrap(Object owner, Object metadata, se::Value& result, Object& mouse, Object& touch) {
+    auto* isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
+    Object mouseClass, touchClass, mouseProto, touchProto, screen, system, ns, device, point, manager;
+    if (!member(metadata, "EventMouse", mouseClass) || !member(metadata, "EventTouch", touchClass) || !member(mouseClass, "prototype", mouseProto) || !member(touchClass, "prototype", touchProto) || !member(metadata, "screenAdapter", screen) || !member(metadata, "systemInfo", system) || !member(context->Global(), "jsb", ns) || !member(ns, "device", device) || !member(owner, "_mouseInput", mouse) || !member(owner, "_touchInput", touch) || !member(mouse, "_ccprivate$_preMousePos", point) || !member(mouse, "_ccprivate$_windowManager", manager)) return false;
+    const auto settings = v8::Object::New(isolate);
+    Object mouseModel, touchModel;
+    if (!snapshot(mouse, {"mouse-down", "mouse-move", "mouse-up", "mouse-wheel", "mouse-leave-window", "mouse-enter-window"}, mouseModel) || !snapshot(touch, {"touch-start", "touch-move", "touch-end", "touch-cancel"}, touchModel)) return false;
+    const auto common = v8::Array::New(isolate), mouseChecks = v8::Array::New(isolate), touchChecks = v8::Array::New(isolate), chain = v8::Array::New(isolate);
+    for (const auto* name : {"_dispatchEventMouse", "_dispatchEventTouch", "_simulateEventTouch", "_emitEvent"})
+        if (!capture(common, owner, name)) return false;
+    if (!capture(common, touchProto, "getTouches")) return false;
+    for (const auto* name : {"getLocationX", "getLocationY"})
+        if (!capture(common, mouseProto, name)) return false;
+    if (!capture(common, screen, "devicePixelRatio") || !capture(common, device, "getDevicePixelRatio") || !capture(common, system, "os")) return false;
+    for (const auto* name : {"setLocation", "setButton", "setScrollData"})
+        if (!capture(common, mouseProto, name)) return false;
+    if (!capture(common, mouseClass, "BUTTON_MISSING")) return false;
+    for (const auto prototype : {mouseProto, touchProto}) {
+        for (const auto* name : {"type", "bubbles", "target", "currentTarget", "eventPhase", "propagationStopped", "propagationImmediateStopped"})
+            if (!capture(common, prototype, name)) return false;
+        const auto names = prototype == mouseProto ? std::vector<const char*>{"movementX", "movementY", "windowId", "preventSwallow", "_eventType", "_button", "_x", "_y", "_prevX", "_prevY", "_scrollX", "_scrollY"}
+                                                   : std::vector<const char*>{"touch", "simulate", "windowId", "preventSwallow", "_eventCode", "_touches", "_allTouches"};
+        for (const auto* name : names)
+            if (!capture(common, prototype, name)) return false;
+    }
+    for (const auto prototype : {mouseClass, touchClass, mouseProto, touchProto}) {
+        const auto row = v8::Array::New(isolate, 2);
+        const auto actual = native_pointer_constructor_target(prototype).As<v8::Object>();
+        if (!row->CreateDataProperty(context, 0, prototype).FromMaybe(false) || !row->CreateDataProperty(context, 1, actual->GetPrototype()).FromMaybe(false) || !chain->CreateDataProperty(context, chain->Length(), row).FromMaybe(false)) return false;
+    }
+    if (!capture(mouseChecks, mouse, "_ccprivate$_getLocation") || !capture(mouseChecks, point, "set")) return false;
+    for (const auto* name : {"_ccprivate$_dispatchEvent", "_ccprivate$_dispatchMouseWheel", "_ccprivate$_dispatchWindowEnter", "_ccprivate$_dispatchWindowLeave"})
+        if (!capture(mouseChecks, mouse, name)) return false;
+    for (const auto* name : {"_ccprivate$_getLocation", "_ccprivate$_dispatchEvent"})
+        if (!capture(touchChecks, touch, name)) return false;
+    Value getWindow, window, feature, os;
+    Value id[]{v8::Integer::New(isolate, 1)};
+    if (!get(manager, "getWindow", getWindow) || !getWindow->IsFunction() || !getWindow.As<v8::Function>()->Call(context, manager, 1, id).ToLocal(&window) || !get(metadata, "inputTouch", feature) || !get(system, "os", os)) return false;
+    if (window->IsObject() && !capture(common, window.As<v8::Object>()->GetPrototype().As<v8::Object>(), "getViewSize")) return false;
+    if (!put(settings, "input", owner) || !put(settings, "mouse", mouseModel) || !put(settings, "touch", touchModel) || !put(settings, "point", point) || !put(settings, "common", common) || !put(settings, "chain", chain) || !put(settings, "mouseChecks", mouseChecks) || !put(settings, "touchChecks", touchChecks) || !put(settings, "manager", manager) || !put(settings, "getWindow", getWindow) || !put(settings, "simulate", v8::Boolean::New(isolate, !feature->BooleanValue(isolate))) || !put(settings, "wheelX", v8::Integer::New(isolate, os->StrictEquals(key("OpenHarmony")) ? 1 : 120)) || !put(settings, "wheelY", v8::Integer::New(isolate, os->StrictEquals(key("OpenHarmony")) ? 5 : 120))) return false;
+    if (window->IsObject()) {
+        if (!save(settings, "getViewSize", window.As<v8::Object>(), "getViewSize")) return false;
+    } else if (!put(settings, "getViewSize", v8::Undefined(isolate)))
+        return false;
+    if (!save(settings, "dispatchMouse", owner, "_dispatchEventMouse") || !save(settings, "touchMethod", touch, "_ccprivate$_dispatchEvent") || !save(settings, "pointSet", point, "set")) return false;
+    const char* fields[]{"mouseMethod", "wheelMethod", "enterMethod", "leaveMethod"};
+    uint32_t index = 0;
+    for (const auto* name : {"_ccprivate$_dispatchEvent", "_ccprivate$_dispatchMouseWheel", "_ccprivate$_dispatchWindowEnter", "_ccprivate$_dispatchWindowLeave"})
+        if (!save(settings, fields[index++], mouse, name)) return false;
+    se::internal::jsToSeValue(isolate, settings, &result);
+    return true;
+}
+bool bootstrapCaches(Object mouse, Object touch) {
+    auto* isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
+    Object ns, array, arrayPrototype, constructor, reflect;
+    if (!member(context->Global(), "jsb", ns) || !member(context->Global(), "Array", array) || !member(array, "prototype", arrayPrototype) || !member(context->Global(), "Object", constructor) || !member(context->Global(), "Reflect", reflect)) return false;
+    se::ValueArray models;
+    for (const bool isTouch : {false, true}) {
+        const auto source = isTouch ? touch : mouse;
+        Object cache;
+        const auto row = v8::Object::New(isolate), callbacks = v8::Object::New(isolate);
+        const auto names = isTouch ? std::vector<const char*>{"onTouchStart", "onTouchMove", "onTouchEnd", "onTouchCancel"}
+                                   : std::vector<const char*>{"onMouseDown", "onMouseMove", "onMouseUp", "onMouseWheel", "onWindowEnter", "onWindowLeave"};
+        for (const auto* name : names)
+            if (!save(callbacks, name, ns, name)) return false;
+        if (!member(source, "_ccprivate$_cache", cache) || !put(row, "source", source) || !put(row, "cache", cache) || !put(row, "entryPrototype", v8::Object::New(isolate)) || !put(row, "privatePrototype", v8::True(isolate)) || !save(row, "arrayPush", arrayPrototype, "push") || !put(row, "callbacks", callbacks) || !put(row, "objectConstructor", constructor) || !save(row, "assign", constructor, "assign") || !put(row, "nativeCallbacks", v8::True(isolate)) || !save(row, "reflectGet", reflect, "get")) return false;
+        se::Value value;
+        se::internal::jsToSeValue(isolate, row, &value);
+        models.push_back(value);
+    }
+    se::Value installed;
+    if (!configure_native_pointer_caches(models, installed) || !installed.isObject()) return false;
+    for (const auto pair : {std::make_pair("callbacks", ns), std::make_pair("mouse", mouse)}) {
+        Object fields;
+        if (!member(installed.toObject()->_getJSObject(), pair.first, fields)) return false;
+        v8::Local<v8::Array> names;
+        if (!fields->GetOwnPropertyNames(context).ToLocal(&names)) return false;
+        for (uint32_t i = 0; i < names->Length(); ++i) {
+            Value name, value;
+            if (!names->Get(context, i).ToLocal(&name) || !fields->Get(context, name).ToLocal(&value)) return false;
+            const auto written = pair.second->Set(context, name, value);
+            if (written.IsNothing() || !written.FromJust()) return false;
+        }
+    }
+    Object director;
+    if (!member(ns, "Director", director)) return false;
+    return director->Delete(context, key("_installPointerCaches")).FromMaybe(false) && director->Delete(context, key("_installPointerSources")).FromMaybe(false);
+}
 bool install(se::State& state) {
-    if (state.args().size() != 2 || !state.args()[0].isObject() || !state.args()[1].isObject()) return false;
+    const bool bootstrapNative = state.args().size() == 3;
+    if ((!bootstrapNative && state.args().size() != 2) || !state.args()[0].isObject() || !state.args()[1].isObject()) return false;
+    if (bootstrapNative && nativeSetup) {
+        state.rval().setBoolean(true);
+        return true;
+    }
+    se::Value configuration;
+    Object mouseSource, touchSource;
+    if (bootstrapNative) {
+        if (!bootstrap(state.args()[0].toObject()->_getJSObject(), state.args()[1].toObject()->_getJSObject(), configuration, mouseSource, touchSource)) return false;
+    } else
+        configuration = state.args()[0];
     if (!configure_native_pointer_view()) return false;
-    model.setObject(state.args()[0].toObject(), true);
+    model.setObject(configuration.toObject(), true);
     auto* isolate = v8::Isolate::GetCurrent();
     const auto context = isolate->GetCurrentContext();
     const auto settings = model.toObject()->_getJSObject();
@@ -543,7 +705,13 @@ bool install(se::State& state) {
         row->CreateDataProperty(context, 2, saved).Check();
         rows->CreateDataProperty(context, i, row).Check();
     }
-    return settings->CreateDataProperty(context, key("state"), rows).FromMaybe(false);
+    if (!settings->CreateDataProperty(context, key("state"), rows).FromMaybe(false)) return false;
+    if (bootstrapNative) {
+        if (!bootstrapCaches(mouseSource, touchSource)) return false;
+        nativeSetup = true;
+        state.rval().setBoolean(true);
+    }
+    return true;
 }
 SE_BIND_FUNC(install)
 } // namespace
@@ -670,10 +838,12 @@ bool register_native_pointer_source(se::Object* directorClass) {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         active = nullptr;
         model.setUndefined();
+        nativeSetup = false;
         for (auto* value : {&touchDispatch, &simulateDispatch, &sourceEmit, &touchesGetter}) value->setUndefined();
         for (bool& field : legacyFields) field = false;
     });
-    return directorClass->defineFunction("_installPointerSources", _SE(install));
+    se::Value method;
+    return directorClass->defineFunction("_installPointerSources", _SE(install)) && directorClass->getProperty("_installPointerSources", &method) && method.isObject() && method.toObject()->_getJSObject()->DefineOwnProperty(v8::Isolate::GetCurrent()->GetCurrentContext(), key("length"), v8::Integer::New(v8::Isolate::GetCurrent(), 3), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
 #else
 bool register_native_pointer_source(se::Object*) { return true; }

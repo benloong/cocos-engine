@@ -1,7 +1,8 @@
 function installPointerCacheFixture(cc, native) {
     const { director, input } = cc;
     const check = (ok, message) => { if (!ok) throw Error(message); };
-    check(native === (typeof jsb.Director._installPointerCaches === 'function'), 'cache capability');
+    const push = Object.getOwnPropertyDescriptor(input._mouseInput._ccprivate$_cache, 'push')?.value;
+    check(native === (typeof push === 'function' && Function.prototype.toString.call(push).includes('[native code]')), 'cache capability');
     const load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load; director.runSceneImmediate(new cc.Scene('Native pointer caches'), unloaded, launched);

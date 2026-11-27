@@ -4,7 +4,7 @@
 
 遵守[脚本公开面与 JSB 职责门禁](native-frame-runtime-plan.md#脚本公开面与-jsb-职责门禁2026-11-27-确认)。Input、EventTarget 及公开事件对象保留用户 API；PointerInput、指针处理器、监听条目/列表和缓存池属于 Native 实现，不新增脚本公开类型或逐类薄壳。复用监听语义不要求把 CallbackList 导出给用户，也不要求在 JSB 构造内部类并探测临时实例。
 
-确认时的输入适配仍有过渡实现：`input-dispatch.jsb.ts` 的注册/移除/显式 emit 包装、`native-event-bridge.jsb.ts` 的身份映射与错误作用域、`pointer-source.jsb.ts` 的初始化快照，以及已选中 SystemEvent 转发。第十六批接管了新配置中的身份映射与错误作用域；第十七批接管 Input 单例的注册与显式派发；第十八批统一输入方法的实际调用边界；第十九批接管已安装目标的回调算法；第二十批接管有额外源监听器时的普通转换及默认交付；第二十一批接管公开指针事件方法和 Input 默认交付方法；第二十二批接管四个既有公开构造器并隐藏触点辅助构造器；第二十三批移除缓存通用方法对旧 TS 方法和元素构造器的调用。其余部分继续迁移，既有过渡实现不因局部验收就改写为完成状态。可由原生完成的逻辑继续下沉，不在下一批增加同类 TS 算法。初始化所需原型/默认函数身份和用户覆盖保持必要适配，最终核心不应依赖内部脚本对象推进默认状态。
+确认时的输入适配仍有过渡实现：`input-dispatch.jsb.ts` 的注册/移除/显式 emit 包装、`native-event-bridge.jsb.ts` 的身份映射与错误作用域、`pointer-source.jsb.ts` 的初始化快照，以及已选中 SystemEvent 转发。第十六批接管了新配置中的身份映射与错误作用域；第十七批接管 Input 单例的注册与显式派发；第十八批统一输入方法的实际调用边界；第十九批接管已安装目标的回调算法；第二十批接管有额外源监听器时的普通转换及默认交付；第二十一批接管公开指针事件方法和 Input 默认交付方法；第二十二批接管四个既有公开构造器并隐藏触点辅助构造器；第二十三批移除缓存通用方法对旧 TS 方法和元素构造器的调用；第二十四批接管源快照与缓存初始化登记，移除正常路径中的脚本探测和两个过渡入口。其余部分继续迁移，既有过渡实现不因局部验收就改写为完成状态。可由原生完成的逻辑继续下沉，不在下一批增加同类 TS 算法。初始化所需原型/默认函数身份和用户覆盖保持必要适配，最终核心不应依赖内部脚本对象推进默认状态。
 
 后续由 C++ 接管通用监听存储与源事件目标，保留回调中增删、once、失效 target、重入、用户覆写和原始异常语义，再统一既有兼容转发。C++ 绑定直接处理 VM 对象和选中的用户函数；JSB 只保留公开入口和必要元数据。既有废弃 SystemEvent 仅维持当前兼容合同，不扩大组件范围。验收同时核对用户导出变化、薄壳职责、真实执行与无 VM 核心行为，局部签收不代表整帧目标完成。
 
@@ -747,4 +747,37 @@ node native/tests/2d-poc/run-cache-methods.cjs <previous-diagnostic-player.exe> 
 node native/tests/2d-poc/run-cache-methods.cjs <disabled-player.exe> <exported-data> <cache-methods-off.json> OFF
 node native/tests/2d-poc/run-cache-methods.cjs <new-diagnostic-player.exe> <old-exported-data> <cache-methods-old.json> OLD
 node native/tests/2d-poc/verify-cache-methods.cjs <result-directory> docs/acceptance/native-2d-20261127/native-cache-methods.json
+```
+
+## 第二十四批：指针源初始化登记与私有缓存原型
+
+### C++ 负责初始化算法
+
+jsb_pointer_source.cpp 在新的三参数元数据交接中建立普通鼠标/触摸源的监听快照、默认方法身份、属性描述符、原型链、窗口方法、坐标状态及缓存登记。回调内核继续使用同一规范列表，默认回调身份、顺序、once、用户改写与异常行为不变。初始化直接调用绑定私有的缓存配置函数，再由 C++ 安装平台回调及鼠标入口，不通过脚本 Object.assign 回写。
+
+pointer-source.jsb.ts 只传递 Input、已有公开事件类型、屏幕/系统对象及触摸特性元数据，选择新旧协议。公开 sys.hasFeature 查询用于元数据交接，仍属于尚未迁移的特性服务；本批不宣称整段启动均无引擎脚本。描述符遍历、监听表快照、状态初始化、平台策略、临时缓存与回调登记算法均由 C++ 完成。旧实现原样保存在 Native 专用 pointer-source.legacy.ts，只供旧播放器；没有往薄壳增加同类算法，不改 Web/PAL 和用户声明。
+
+新协议不调用 cache.push 构造临时元素来探测原型。C++ 为兼容视图建立私有普通原型，默认缓存和元素的 constructor 解析为 Object，不新增 MouseEventCache、TouchEventCache 或元素类的脚本导出。交接前已排队的引擎默认元素保持数组、元素和载荷身份，仅迁移旧引擎元素原型；显式用户原型、Proxy 构造器原型和 null 原型保留。缓存的 C++ 算法与状态访问器已在上一批实现，新原型不需要继承旧 TS 缓存类来运行。
+
+成功交接后，C++ 删除 Director._installPointerSources 和 Director._installPointerCaches。它们原为初始化协议，后续帧不需要访问；旧包仍使用两参数协议并保留这两个入口以支持回退。其余内部入口继续列入隐藏清单，不将这两项删除外推为全部绑定隐藏。VM 清理释放源模型、缓存句柄和私有原型；新 VM 重新安装并再次完成交接。没有新增智能指针或 C++ 序列化逻辑。
+
+### 格式规范与验收
+
+按用户要求，相关 12 个 C++ 文件使用 native/.clang-format 和 Native 工作流一致的 clang-format 12.0.1 格式化，通过 --style=file --dry-run --Werror。9 个既有实现文件与原基线的差异逐一核对为格式器的精确输出，独立提交为 `5bedd46808`；剩余 3 个文件的原基线格式化结果也精确核对并独立提交为 `a7298d6fc0`，保留工作区中的新功能实现不变。初始化功能另行提交，避免混入全文件格式噪声。格式器版本、配置/工作流、工具及检查日志指纹写入验收记录，后续遵守同一规范。
+
+新增夹具在引擎模块导入前拦截实际交接，预置真实旧格式鼠标/触摸元素和自定义原型，再观测 C++ 初始化区间。新配置没有执行引擎 TS，缓存 push 探测为零；旧播放器和旧包分别校准出两个旧探测调用。验证已排队元素/载荷身份、自定义原型保留、默认私有构造器不可达、两个入口删除、随后实际输入交付，以及两个 VM 中相同的结果。完整关闭和仅组件开启保留 TS 输入行为。[验收与实现/播放器指纹](acceptance/native-2d-20261127/native-source-setup.json)
+
+原缓存/源夹具先前以初始化入口是否存在判断原生能力，删除入口后改为检查实际安装的原生缓存方法和原生状态访问器；零进入和回调顺序断言保持不变。触摸测试除旧包三个构造锚点外，为新交接设置同一触摸特性元数据，不将该测试配置称为 Windows 物理触摸硬件验收。
+
+公开事件构造/方法、缓存特殊值、输入/来源/节点触摸、真实 Windows 鼠标、Scheduler/系统、节点事件、组件定时器、Widget、维护、三配置绘制、普通 Release ON → OFF → ON，以及空场景连续 60 帧和后续 10 帧的 frame/gap 继续回归。未改动的无 VM 核心重新运行既有测试；类型检查、11 套/54 项 Jest 与 HTML5 构建本批重新运行。
+
+本批签收初始化登记，不签收完整 PAL 源对象构造：MouseInputSource、TouchInputSource 和初始缓存仍在交接前由现有脚本建立。公开特性查询、规范监听表/内部存储、其余源方法、特殊转换、其他设备和控件继续迁移。完整源服务、完整内部隐藏、完整输入、W3、整帧与默认推广保持未通过，Director 默认仍关闭；不依据初始化和诊断结果声称 CPU、分配或 GC 改善。下一步继续私有原生监听存储及 PAL 源对象构造，移除它们对脚本内部类和状态的依赖。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-source-setup.cjs <new-diagnostic-player.exe> <new-exported-data> <setup-on.json> ON
+node native/tests/2d-poc/run-source-setup.cjs <previous-diagnostic-player.exe> <new-exported-data> <setup-before.json> BEFORE
+node native/tests/2d-poc/run-source-setup.cjs <disabled-player.exe> <new-exported-data> <setup-off.json> OFF
+node native/tests/2d-poc/run-source-setup.cjs <new-diagnostic-player.exe> <old-exported-data> <setup-old.json> OLD
+node native/tests/2d-poc/verify-source-setup.cjs <result-directory> docs/acceptance/native-2d-20261127/native-source-setup.json
 ```

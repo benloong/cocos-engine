@@ -597,6 +597,22 @@ bool install(se::State& state) {
         binding.source.setObject(source.toObject(), true);
         binding.entryPrototype.setObject(prototype.toObject(), true);
         binding.arrayPush.setObject(arrayPush.toObject(), true);
+        se::Value privatePrototype;
+        if (row->getProperty("privatePrototype", &privatePrototype) && privatePrototype.isBoolean() && privatePrototype.toBoolean()) {
+            // Packets may already have been queued during module loading. Drop
+            // only the old engine element prototype, preserving payload identity
+            // and any explicitly supplied custom prototype.
+            for (uint32_t j = 0; j < events.As<v8::Array>()->Length(); ++j) {
+                Value entry, constructor, descriptor;
+                if (!events.As<v8::Array>()->Get(context, j).ToLocal(&entry)) return false;
+                if (!entry->IsObject() || entry->IsProxy()) continue;
+                const auto previous = entry.As<v8::Object>()->GetPrototype();
+                if (!previous->IsObject() || previous->IsProxy()) continue;
+                if (!previous.As<v8::Object>()->GetOwnPropertyDescriptor(context, key("constructor")).ToLocal(&descriptor)) return false;
+                if (!descriptor->IsObject() || !get(descriptor.As<v8::Object>(), "value", constructor) || !constructor->IsFunction() || constructor->IsProxy()) continue;
+                if (constructor.As<v8::Function>()->GetName()->StrictEquals(key(i ? "TouchEventElement" : "MouseEventElement")) && !entry.As<v8::Object>()->SetPrototype(context, prototype.toObject()->_getJSObject()).FromMaybe(false)) return false;
+            }
+        }
         if (row->getProperty("callbacks", &callbacks) && callbacks.isObject()) binding.callbacks.setObject(callbacks.toObject(), true);
         if (row->getProperty("objectConstructor", &constructor) && constructor.isObject() && row->getProperty("assign", &assign) && assign.isObject()) {
             binding.objectConstructor.setObject(constructor.toObject(), true);
@@ -642,6 +658,14 @@ bool install(se::State& state) {
                 binding.nativePush = se::Value(binding.nativePush.toObject(), true);
             }
         }
+        if (privatePrototype.isBoolean() && privatePrototype.toBoolean()) {
+            const auto previous = cache.toObject()->_getJSObject()->GetPrototype();
+            Value descriptor, constructor;
+            if (previous->IsObject() && !previous->IsProxy()) {
+                if (!previous.As<v8::Object>()->GetOwnPropertyDescriptor(context, key("constructor")).ToLocal(&descriptor)) return false;
+                if (descriptor->IsObject() && get(descriptor.As<v8::Object>(), "value", constructor) && constructor->IsFunction() && !constructor->IsProxy() && constructor.As<v8::Function>()->GetName()->StrictEquals(key(i ? "TouchEventCache" : "MouseEventCache")) && !cache.toObject()->_getJSObject()->SetPrototype(context, object()).FromMaybe(false)) return false;
+            }
+        }
     }
     if (nativeCallbacks[0] && nativeCallbacks[1]) {
         const auto callbacks = object(), mouse = object(), result = object();
@@ -673,6 +697,12 @@ bool install(se::State& state) {
 }
 SE_BIND_FUNC(install)
 } // namespace
+bool configure_native_pointer_caches(const se::ValueArray& models, se::Value& result) {
+    se::State state(nullptr, models);
+    if (!install(state)) return false;
+    result = state.rval();
+    return true;
+}
 PointerCacheMode native_pointer_cache_mode(se::Object* cache, bool touch, double& count) {
     auto& binding = bindings[touch];
     if (!binding.owner.isObject() || !cache->_getJSObject()->StrictEquals(binding.owner.toObject()->_getJSObject())) return PointerCacheMode::NONE;
@@ -755,6 +785,7 @@ bool register_native_pointer_cache(se::Object* directorClass) {
     return directorClass->defineFunction("_installPointerCaches", _SE(install));
 }
 #else
+bool configure_native_pointer_caches(const se::ValueArray&, se::Value&) { return false; }
 bool register_native_pointer_cache(se::Object*) { return true; }
 PointerCacheMode native_pointer_cache_mode(se::Object*, bool, double&) { return PointerCacheMode::NONE; }
 bool native_pointer_cache_entry(se::Object*, bool, size_t, se::Value&) { return false; }

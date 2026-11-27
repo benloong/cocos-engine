@@ -19,6 +19,8 @@ if (touchProfile) {
         ['const shouldSimulateTouch = !sys.hasFeature(sys.Feature.INPUT_TOUCH);', 'const shouldSimulateTouch = false;'],
         ['simulate: !sys.hasFeature(sys.Feature.INPUT_TOUCH)', 'simulate: false'],
     ]) { assert.equal(testBundle.split(from).length, 2); testBundle = testBundle.replace(from, to); }
+    const feature = 'inputTouch: sys.hasFeature(sys.Feature.INPUT_TOUCH)';
+    if (testBundle.includes(feature)) { assert.equal(testBundle.split(feature).length, 2); testBundle = testBundle.replace(feature, 'inputTouch: true'); }
     fs.writeFileSync(engineFile, testBundle);
 }
 for (const name of fs.readdirSync(path.dirname(player))) if (name.endsWith('.dll') || name === path.basename(player)) {
