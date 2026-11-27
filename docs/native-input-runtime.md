@@ -1597,3 +1597,54 @@ node native/tests/2d-poc/run-component-state.cjs <new-diagnostic-player.exe> <ol
 node native/tests/2d-poc/run-component-state-regressions.cjs <result-directory>
 node native/tests/2d-poc/verify-component-state.cjs <result-directory> docs/acceptance/native-2d-20261128/native-component-state.json
 ```
+
+## 第四十四批：Component 默认字段清理与规则缓存
+
+### 原生规则替代动态源码
+
+既有 NativeNodeRuntime 服务在 Component.prototype 安装默认 _destruct，接管原 CCObject 默认方法的构造器查询、缓存选择、规则生成、缓存安装和执行。Node 沿用原生 shell 的清理路径，Asset 和其他 CCObject 本批未切换；用户或组件专有 _destruct 覆写保持实际方法。只有安装时真实继承的方法仍匹配原描述符才替换，不探测 getter 或覆盖用户替换。
+
+字段规则按原分类处理：字符串清空，object/function/null 清为 null，数值、布尔、BigInt、Symbol 和普通 undefined 不改。Node/Component 保留 _id，普通借用对象按正常字段处理。类 __props__/__attrs__ 的类型规则在枚举规则后覆盖，包含属性 undefined；缺失属性表按实际继承链创建。规则读取元数据，不执行 serialize/deserialize。
+
+首次清理把规则存入构造器自身的 __destruct__ 原生函数，保持缓存属性 configurable/writable、不可枚举，函数名 anonymous、长度 1。后续实例沿用首次规则，新增实例字段不被缓存规则额外清理。用户提供的构造器缓存 getter/函数实际调用，this 保持 undefined；编译规则时 getter 抛错不安装缓存，执行 setter 抛错时已经安装的缓存与此前写入保持。未把旧包已有的 TS 生成缓存静默替换为新函数。
+
+原生规则列表替代 JIT 的源码拼接与 Function 构造，不调用 evalString/compileScript，也不为了规则生成进入 TS。清理赋值保持原生成函数的非严格模式：只读字段和无 setter 属性忽略写入，真实 setter/Proxy 及原始异常仍执行。非 JIT 原分支是严格赋值循环，代码中保留对应分支，但本批只签收 Windows/V8 的 SUPPORT_JIT 开启配置。
+
+### 属性枚举、元数据与薄壳
+
+枚举保留字符串键、原型链、非枚举遮蔽、删除的键及实际 hasOwnProperty 判断；Symbol/不可枚举字段不纳入普通枚举规则。规则对象沿用普通对象及 __proto__ setter 语义。属性名模板转换和规则键转换按原时机进行，用户 Symbol.toPrimitive 的 string hint 与次数经过对照。缓存计划不会保留被清理实例的全局强根。
+
+默认类判断、getClassAttrs/缺失属性创建、继承链和属性定义辅助逻辑由 C++ 完成；实际类判断、继承查询、用户缓存及属性定义器被替换时，执行实际函数。getter 配置在元数据交接后替换 _isCCClass，验证安装不探测 getter、运行时真正调用用户方法。Proxy 枚举/读写和 getter/setter 顺序与旧播放器比较。
+
+JSB 仅在既有长度 5 初始化入口补充原 _destruct 描述符、类和辅助函数元数据、SUPPORT_JIT 值，没有新增状态机/枚举算法、玩家导出、类型或初始化槽位。新包在旧播放器忽略新元数据时继续执行原路径；旧包在新播放器也保留原默认方法。Web、共享 CCObject/Component/类与属性源、C++ 核心、CMake 和公开导出均未改。没有新增智能指针、setBorrowedNode 或 isManagedComponent 判断。
+
+唯一修改的 C++ 文件按 native/.clang-format 和 clang-format 12.0.1，通过 --dry-run --Werror；沿用 Native 文件组织、命名和对象管理方式。
+
+### 首次清理与剩余门禁
+
+六组各 20 个具名区间，开启/getter/旧包各两次 VM，所有清理对象循环回收。开启/getter 全部区间只执行 main.js 中的夹具/用户函数，既没有 cc.js，也没有空 URL 的生成脚本执行。上一播放器和旧包仍执行原 _destruct/compileDestruct/属性辅助方法及生成函数，按真实函数体、脚本 URL 与源码指纹校准。[完整结果与指纹](acceptance/native-2d-20261128/native-component-fields.json)
+
+| 验证 | 范围 |
+| --- | --- |
+| 规则与缓存 | 首次/后续实例、类型分类、Symbol/隐藏字段、缓存描述符/函数签名、后续新字段、普通对象 _id 与 Component uuid。 |
+| 属性语义 | 只读字段、getter-only、getter/setter 次数、setter 失败前写入与已安装缓存、getter 失败无缓存、自定义缓存及实际 this。 |
+| 类元数据 | 属性类型覆盖/继承/undefined、对象属性名的两次转换、缺失表、父子属性表原型、自定义类判断。 |
+| 枚举与用户方法 | 原型字段过滤、非枚举遮蔽、实际 hasOwnProperty、无原型对象、删除键、__proto__ 规则和 Proxy keys/descriptor/get/set 顺序。 |
+| 真实组件释放 | C++ 请求销毁 Component、字段清理、保留 uuid、最终有效性、GC 与 VM 重启。 |
+
+前批 ComponentState 每次 VM 的 44 个区间现在全部无引擎脚本。保留冷启动 defaultFieldCleanup 测试，没有提前生成或暖好构造器缓存；保存的 Probe.__destruct__ 现在是原生函数。UITransform 的 39 个区间及 NodeViews 首次组件查询继续为零引擎脚本。重复 UI 组件诊断与可观察 Scene apply 仍是原两个残留。
+
+本批签收 Component 默认字段清理，不签收全部 CCObject/Asset 或非 JIT 配置；也不声称内部源码格式器覆写或任意污染规则对象原型后的代码字符串仍会被执行。组件专有清理/初始化、ScriptInstance 构造与 ID、ScriptComponent 回调适配、Node/UI/数学公开包装仍须迁移。完整组件包装清理、场景、输入所有权、内部隐藏、W3、整帧与默认推广保持未通过，EventDispatcher 保留。
+
+35 项运行时回归，ComponentState/UITransform/NodeViews/Node 构造视图/Node API/processor/Invoker/Eventify/指针服务普通及 getter，窗口/策略/View/PAL/Screen 普通及 getter，三种源覆写和源转换，三配置 Camera/Canvas/渲染，普通 Release 同资源 ON → OFF → ON，类型检查、15 套/115 项 Jest、HTML5 和单文件 C++ 格式检查通过。五个 Release 播放器按最终代码构建。原安静组件定时器启停保持零 API 进入；节点订阅 5、once 4，布局 once 2，其他零进入边界及空场景 60+10 帧的 frame/gap 计数保持。本批仍使用 Native V8 intrinsics，不签收通用零 API 进入或 CPU/分配/GC 改善。无 VM 核心未改，日志继承且未重跑；历史 0xC0000008 启动失败未归因，其他平台/脚本后端及物理触摸未验证。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-component-fields.cjs <new-diagnostic-player.exe> <new-exported-data> <component-fields-on.json> ON
+node native/tests/2d-poc/run-component-fields.cjs <new-diagnostic-player.exe> <new-exported-data> <component-fields-getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-component-fields.cjs <previous-diagnostic-player.exe> <new-exported-data> <component-fields-before.json> BEFORE
+node native/tests/2d-poc/run-component-fields.cjs <disabled-player.exe> <new-exported-data> <component-fields-off.json> OFF
+node native/tests/2d-poc/run-component-fields.cjs <new-diagnostic-player.exe> <old-exported-data> <component-fields-old.json> OLD
+node native/tests/2d-poc/run-component-fields-regressions.cjs <result-directory>
+node native/tests/2d-poc/verify-component-fields.cjs <result-directory> docs/acceptance/native-2d-20261128/native-component-fields.json
+```

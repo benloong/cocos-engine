@@ -1,0 +1,124 @@
+function installComponentFieldsObserver(override) {
+    const setup = jsb.Node._installNativeShell, state = globalThis.__componentFields = { reads: 0, probed: false };
+    if (setup?.length !== 5) return;
+    const wrapped = function (...args) {
+        if (args[1]?.fieldCleanup) {
+            state.metadata = args[1].fieldCleanup;
+            if (override) {
+                const classes = args[1].fieldCleanup.classes;
+                state.selected = function (ctor) { return ctor?.hasOwnProperty?.('__ctors__'); };
+                Object.defineProperty(classes, '_isCCClass', { configurable: true,
+                    get() { ++state.reads; return state.selected; },
+                    set(value) { Object.defineProperty(this, '_isCCClass', { configurable: true, writable: true, value }); },
+                });
+            }
+        }
+        const before = state.reads, result = Reflect.apply(setup, this, args);
+        state.probed ||= before !== state.reads;
+        return result;
+    };
+    Object.defineProperty(wrapped, 'length', { value: setup.length }); jsb.Node._installNativeShell = wrapped;
+}
+function installComponentFieldsFixture(cc, mode, override) {
+    const { director, DirectorEvent: E } = cc, native = mode === 'ON', restart = ['ON', 'OLD'].includes(mode), load = director.loadScene;
+    const check = (value, name) => { if (!value) throw Error(name); };
+    director.loadScene = function (_name, launched, unloaded) {
+        director.loadScene = load; director.runSceneImmediate(new cc.Scene('Component fields'), unloaded, launched);
+        setTimeout(() => run().catch(error => { console.error('COMPONENT_FIELDS_FAILED ' + error.stack); cc.game.end(); }), 250); return true;
+    };
+    async function run() {
+        director.pause();
+        const marker = jsb.fileUtils.getWritablePath() + 'component-fields-restarted', restarted = jsb.fileUtils.isFileExist(marker);
+        const observations = [], cases = {}, symbol = Symbol('key'), sentinel = Symbol('error'), large = (1n << 211n) + 19n;
+        const state = globalThis.__componentFields, define = Object.defineProperty, descriptor = Object.getOwnPropertyDescriptor;
+        const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { threw: true, error }; } } };
+        const attempt = (name, action) => { driver.action = action; observations.push(name); check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
+        const call = (name, action) => { const result = attempt(name, action); if (result.threw) throw result.error; return result.value; };
+        const selected = cc.Component.prototype._destruct;
+        check(Function.prototype.toString.call(selected).includes('[native code]') === native, 'native field method');
+        check(!state.probed, 'metadata getter not probed');
+        const destruct = value => Reflect.apply(selected, value, []);
+        const make = (name, fields = {}) => { const ctor = { [name]: function () {} }[name]; return Object.assign(Object.create(ctor.prototype), fields); };
+        const first = make('FieldKinds', { text: 'text', payload: {}, action() {}, nil: null, number: 7, flag: true, absent: undefined, wide: large, token: sentinel });
+        first[symbol] = {}; define(first, 'hidden', { value: {}, writable: true });
+        call('firstRules', () => destruct(first));
+        check(first.text === '' && first.payload === null && first.action === null && first.nil === null && first.number === 7 && first.flag === true && first.absent === undefined && first.wide === large && first.token === sentinel && first[symbol] !== null && first.hidden !== null, 'field categories');
+        const cached = Object.assign(Object.create(first.constructor.prototype), { text: 'again', payload: {}, action() {}, added: {} });
+        call('cachedRules', () => destruct(cached)); check(cached.text === '' && cached.payload === null && cached.action === null && cached.added !== null, 'constructor rule cache');
+        const cache = descriptor(first.constructor, '__destruct__');
+        check(cache.configurable && cache.writable && !cache.enumerable && cache.value.length === 1, 'cache descriptor');
+        cases.cacheNative = Function.prototype.toString.call(cache.value).includes('[native code]');
+        const readonly = make('ReadonlyFields');
+        define(readonly, 'fixed', { enumerable: true, value: 'keep' }); define(readonly, 'getter', { enumerable: true, get() { return symbol; } });
+        call('readonly', () => destruct(readonly)); check(readonly.fixed === 'keep' && readonly.getter === symbol, 'sloppy readonly writes');
+        const order = [], access = make('AccessorFields');
+        define(access, 'value', { enumerable: true, get() { order.push('get'); return {}; }, set(value) { check(value === null, 'accessor reset'); order.push('set'); } });
+        call('accessorFirst', () => destruct(access)); call('accessorCached', () => destruct(access)); check(order.join() === 'get,set,set', 'accessor/cache order'); cases.accessorOrder = order.splice(0);
+        const throwing = make('SetterFailure', { text: 'value' });
+        define(throwing, 'value', { enumerable: true, get() { return {}; }, set() { throw sentinel; } });
+        check(attempt('setterError', () => destruct(throwing)).error === sentinel && throwing.text === '' && Object.hasOwn(throwing.constructor, '__destruct__'), 'cached before setter error');
+        const failedCtor = function GetterFailure() {}, getFailure = Object.create(failedCtor.prototype);
+        define(getFailure, 'value', { enumerable: true, get() { throw sentinel; } });
+        check(attempt('getterError', () => destruct(getFailure)).error === sentinel && !Object.hasOwn(failedCtor, '__destruct__'), 'compile failure leaves no cache');
+        const custom = make('CustomCache', { text: 'keep' }), customCtor = custom.constructor;
+        let ownThis;
+        define(customCtor, '__destruct__', { configurable: true, get() { order.push('get'); return function (value) { 'use strict'; ownThis = this; check(value === custom, 'custom cache target'); order.push('call'); }; } });
+        call('customCache', () => destruct(custom)); check(ownThis === undefined && custom.text === 'keep' && order.join() === 'get,call', 'actual cache function and receiver'); order.length = 0;
+        const attrs = make('AttributeFields', { text: 7, payload: 'wrong', missing: 'wrong', number: 8, _id: 'plain-id' }), attrCtor = attrs.constructor;
+        attrCtor.__ctors__ = true; attrCtor.__props__ = ['text', 'payload', 'missing', 'number', '_id'];
+        attrCtor.__attrs__ = Object.assign(Object.create({ payload: null }), { text: '', missing: undefined, number: 0, _id: '' });
+        call('classAttributes', () => destruct(attrs)); check(attrs.text === '' && attrs.payload === null && attrs.missing === undefined && attrs.number === 8 && attrs._id === '', 'attribute rules and plain id');
+        const keyObject = { [Symbol.toPrimitive](hint) { order.push(hint); return 'value'; } }, keyCase = make('AttributeKey');
+        keyCase.constructor.__ctors__ = true; keyCase.constructor.__props__ = [keyObject]; keyCase.constructor.__attrs__ = { value: null };
+        call('attributeKey', () => destruct(keyCase)); check(keyCase.value === null && order.join() === 'string,string', 'attribute key conversions'); order.length = 0;
+        const missing = make('MissingAttributes', { text: 'value' }); missing.constructor.__ctors__ = true; missing.constructor.__props__ = [];
+        call('createAttributes', () => destruct(missing)); check(Object.hasOwn(missing.constructor, '__attrs__') && missing.text === '', 'missing attributes creation');
+        class AttributeParent {} class AttributeChild extends AttributeParent {}
+        AttributeChild.__ctors__ = true; AttributeChild.__props__ = [];
+        const derivedAttrs = Object.assign(Object.create(AttributeChild.prototype), { text: 'value' });
+        call('inheritedAttributes', () => destruct(derivedAttrs));
+        check(Object.hasOwn(AttributeParent, '__attrs__') && Object.getPrototypeOf(AttributeChild.__attrs__) === AttributeParent.__attrs__ && derivedAttrs.text === '', 'attribute inheritance creation');
+        const classTest = descriptor(globalThis.cc.Class, '_isCCClass'), alternate = make('CustomClassTest', { value: 7 });
+        alternate.constructor.__ctors__ = true; alternate.constructor.__props__ = ['value']; alternate.constructor.__attrs__ = { value: null };
+        try {
+            define(globalThis.cc.Class, '_isCCClass', { configurable: true, writable: true, value(ctor) { check(this === globalThis.cc.Class && ctor === alternate.constructor, 'actual class test'); order.push('class'); return false; } });
+            call('actualClassTest', () => destruct(alternate)); check(alternate.value === 7 && order.join() === 'class', 'class test override'); order.length = 0;
+        } finally { define(globalThis.cc.Class, '_isCCClass', classTest); }
+        const inherited = make('InheritedEnumeration', { own: {} }); inherited.constructor.prototype.inherited = {};
+        define(inherited, 'shadow', { value: {}, enumerable: false, writable: true }); inherited.constructor.prototype.shadow = {};
+        call('enumeration', () => destruct(inherited)); check(inherited.own === null && !Object.hasOwn(inherited, 'inherited') && inherited.shadow !== null, 'own filter and shadow');
+        const ownOverride = make('OwnOverride', { own: {} }); ownOverride.constructor.prototype.extra = {};
+        ownOverride.hasOwnProperty = function (name) { return name === 'extra' || Object.prototype.hasOwnProperty.call(this, name); };
+        call('actualOwnFilter', () => destruct(ownOverride)); check(ownOverride.own === null && Object.hasOwn(ownOverride, 'extra') && ownOverride.extra === null, 'actual own filter');
+        const emptyProtoCtor = function NullPrototype() {}, emptyProto = Object.assign(Object.create(null), { constructor: emptyProtoCtor, value: {} });
+        emptyProto.hasOwnProperty = function (name) { return Object.prototype.hasOwnProperty.call(this, name); };
+        call('nullPrototype', () => destruct(emptyProto)); check(emptyProto.value === null && emptyProto.constructor === null, 'null prototype cleanup');
+        const deletion = make('DeletedEnumeration', { first: {}, second: {} });
+        define(deletion, 'first', { enumerable: true, configurable: true, get() { delete this.second; return {}; }, set() {} });
+        call('deletedKey', () => destruct(deletion)); check(!Object.hasOwn(deletion, 'second'), 'deleted key skipped');
+        const protoName = make('ProtoRule', { text: 'value' }); define(protoName, '__proto__', { enumerable: true, writable: true, value: {} });
+        call('protoKey', () => destruct(protoName)); check(protoName.text === '' && protoName.__proto__ !== null, 'rule object proto setter semantics');
+        const base = {}, proxyTarget = make('ProxyFields', { value: {} }); Object.setPrototypeOf(proxyTarget.constructor.prototype, base);
+        const proxy = new Proxy(proxyTarget, {
+            ownKeys(target) { order.push('keys'); return Reflect.ownKeys(target); },
+            getOwnPropertyDescriptor(target, key) { if (key === 'value') order.push('descriptor'); return Reflect.getOwnPropertyDescriptor(target, key); },
+            get(target, key, receiver) { if (key === 'value') order.push('get'); return Reflect.get(target, key, receiver); },
+            set(target, key, value, receiver) { if (key === 'value') order.push('set'); return Reflect.set(target, key, value, receiver); },
+        });
+        call('proxyFields', () => destruct(proxy)); check(proxy.value === null, 'proxy fields'); cases.proxyOrder = order.splice(0);
+        class Probe extends cc.Component { constructor() { super(); this.text = 'value'; this.payload = {}; } }
+        cc._decorator.ccclass('NativeComponentFieldsProbe')(Probe);
+        const host = new cc.Node('Field owner'); host.active = false; const component = host.addComponent(Probe), id = component.uuid;
+        call('componentDestroy', () => component._destroyImmediate()); check(component.text === '' && component.payload === null && component.uuid === id && !cc.isValid(component), 'real component cleanup');
+        host._destroyImmediate(); driver.action = driver.result = null;
+        let weak;
+        (() => { const value = make('CleanupCycle', { payload: {} }); destruct(value); weak = new WeakRef(value); })();
+        for (let i = 0; i < 5; ++i) { await new Promise(resolve => director.once(E.END_FRAME, resolve)); jsb.garbageCollect(); }
+        const collected = !weak.deref(); check(collected, 'cleanup object collection');
+        if (override) check(state.reads > 0, 'actual field getter');
+        cases.fields = cases.attributes = cases.errors = true;
+        const idRun = restarted ? 1 : 0;
+        jsb.fileUtils.writeStringToFile(JSON.stringify({ mode, override, cases, collected, observations, getterNotProbed: !state.probed }), marker + '.' + idRun + '.json'); console.log('COMPONENT_FIELDS ' + JSON.stringify({ id: idRun }));
+        if (restart && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(E.END_FRAME, () => __restartVM()); } else cc.game.end();
+    }
+}
