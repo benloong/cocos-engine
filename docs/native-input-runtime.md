@@ -1114,3 +1114,45 @@ node native/tests/2d-poc/run-view-adapt.cjs <disabled-player.exe> <new-exported-
 node native/tests/2d-poc/run-view-adapt.cjs <new-diagnostic-player.exe> <old-exported-data> <view-old.json> OLD
 node native/tests/2d-poc/verify-view-adapt.cjs <result-directory> docs/acceptance/native-2d-20261127/native-view-adapt.json
 ```
+
+## 第三十三批：分辨率策略与可见区域更新
+
+### 私有实现与交接边界
+
+绑定私有 C++ 接管 ContainerStrategy 的 preApply/apply/postApply/_setupCanvas，ContentStrategy 的 strategy/preApply/apply/postApply/_buildResult，两个容器子策略的 apply，五个内容子策略的 apply，ResolutionPolicy 的 canvasSize/preApply/apply/postApply/setContainerStrategy/setContentStrategy/getContentStrategy，以及 visibleRect.init，共 24 个入口。策略默认构造 Rect 时也由私有 C++ 执行 Rect 和空 ValueType 的方法体，不增加辅助类导出、工厂、绑定入口或智能指针。
+
+View JSB 薄层只增加已有原型、描述符快照及公开 Rect 引用。实际方法检查、安装、布局、数值运算和可见区域写入均在 C++。沿用长度 7 的既有 view 交接，在 metadata 中增加可选的自有 policies 字段；旧播放器忽略该字段，旧包没有该字段时继续使用原有方法。C++ 只检查该自有字段，不读取 Object.prototype 上同名访问器。用户安装前替换、getter 和不可配置描述符仍保留，安装不触发继承的 descriptor.value 或用户 strategy getter。最终交接继续删除临时入口。
+
+Web 源码、配置分支、导出、View 兼容副本和 CMake 清单均未改。本批没有新增 ContainerStrategy/ContentStrategy 脚本类型；ResolutionPolicy 既有静态策略引用继续兼容。View 与策略的构造仍保留旧路径，公开 new Rect 的构造入口也未在本批替换，不将默认策略中的构造下沉扩大为完整数学模块签收。
+
+### 布局、构造和运算语义
+
+容器适配保留实际 PAL 比例 setter，再选择实际 _setupCanvas。Canvas 更新读取同一个实际 game.canvas 与 Screen.windowSize；先比较宽高，只有不等时才重新读取尺寸并严格赋值。空 Canvas 跳过屏幕读取。基础策略的空操作、基础内容结果的新对象/新数组、原始策略字段和 void 返回值保持不变。
+
+五个内容策略保留各自的尺寸读取与运算顺序：ExactFit 分别读取并计算宽高，ShowAll/NoBorder 先读完整设计尺寸再计算与选择，固定宽/高只读取所需的一维。最后选择实际 _buildResult 并传递六个原始结果。ResolutionPolicy 保留先容器后内容的调用及中途替换，pre/post 的原始参数、返回值取舍和严格 setter 均按原实现。
+
+_buildResult 在原位置选择实际 Math.abs/round，之后才计算其参数；保留两像素阈值、重复 callee 获取、原始异常与结果对象身份。Rect 构造使用真实原型与动态父构造器，用户父构造器的 newTarget、零参数、返回对象及 setter 保持可观察；object/null 重载、四个字段读取/写入顺序和 falsy 默认也保持。正常空 ValueType 不再执行 TS 构造；没有通过编译 JS 运算闭包实现布局。
+
+visibleRect.init 保留先写 width/height、缓存 x/y、一次计算上/右边界，再按原顺序写九个点。每次点属性写入都重新读取目标，中心坐标的除法与加法在目标选中之后计算，不将用户访问器和转换合并。新增私有加法操作遵循 default hint 的 ToPrimitive，先取得两侧原始值，再执行字符串拼接或数值加法；支持原始 Symbol 错误、正负任意精度 BigInt、零值、NaN 与混合数值错误。既有减法、乘除和关系比较仍使用原来的 number hint。
+
+### 验收与剩余依赖
+
+普通配置新增 91 个具名调用区间，strategy getter 覆写配置跳过该用户函数的不可构造断言，共 90 个区间。新配置、上一播放器、完整关闭、仅组件开启、旧包及 getter 六种组合对照共同结果；新配置/getter/旧包各运行两个 VM。覆盖空方法、原始字段/返回值、策略中途替换、严格 setter、空/相同/变化 Canvas、五个策略的两种宽高关系、BigInt、数值转换顺序、结果复用、阈值、动态 Rect 父构造与 object/null 分支、Math 选择、可见区域完整 Proxy 轨迹、转换 hint、17 组内置 JS 加法 oracle、冻结点和不可构造性。
+
+普通隔离区间没有引擎脚本执行；getter 配置有意调用用户保存的旧 TS strategy getter。真实设计分辨率和窗口适配分别保留 6/7 个已定位引擎函数：isCCObject、CallbackInfo.check、Eventify emit，Widget 的 dispatch/metrics/通知回调，以及窗口路径的 Director.root getter。验收先校准上一播放器在新包中的 18/19 个函数体和次数与上一批一致，再逐项核对去除本批方法后的剩余函数，不以匿名函数名白名单忽略未知执行。[完整验收、残留函数体与实现指纹](acceptance/native-2d-20261127/native-view-policy.json)
+
+继续执行两种 View 协调、PAL Screen 和公开 Screen 配置，三种源方法覆写及普通源转换，另有 35 项运行时回归。真实 Windows 鼠标、输入/源/节点触摸、监听/事件、Scheduler/系统、定时器、Widget 与帧末维护保持；空场景 60 帧及后续 10 帧的 frame/gap 继续零脚本进入。五个 Windows Release 播放器重新构建，三种开关配置绘制一致，同一资源包普通 Release ON → OFF → ON 回退通过。类型检查、15 套/115 项 Jest 和 HTML5 构建重新执行；未改动的无 VM 核心继承上一批日志与指纹并标记未重跑。三个 C++ 改动文件按 native/.clang-format 与 clang-format 12.0.1 严格检查。
+
+观测 bundle 仍只在测试副本中加入两个服务引用，偏移和观测哈希按实际插入后文本核对。历史无日志 0xC0000008 诊断启动失败继续未归因，不签收启动稳定性。诊断数据不用于声称 CPU、分配或 GC 提升；物理 Windows 触摸和其他平台未签收。
+
+下一步接管 Eventify、Director.root getter 和 Widget 窗口通知，再完成剩余 View 方法、window.resize/DOM 与其他平台窗口服务。Settings、诊断/时钟、View/策略/源/缓存构造、初始向量和 Native Input 所有权继续迁移。完整 View、公开 Rect 构造、完整屏幕、完整输入、完整内部隐藏、W3、整帧及默认推广门禁仍未通过，EventDispatcher 保留，Director 默认仍关闭。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-view-policy.cjs <new-diagnostic-player.exe> <new-exported-data> <policy-on.json> ON
+node native/tests/2d-poc/run-view-policy.cjs <new-diagnostic-player.exe> <new-exported-data> <policy-getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-view-policy.cjs <previous-diagnostic-player.exe> <new-exported-data> <policy-before.json> BEFORE
+node native/tests/2d-poc/run-view-policy.cjs <disabled-player.exe> <new-exported-data> <policy-off.json> OFF
+node native/tests/2d-poc/run-view-policy.cjs <new-diagnostic-player.exe> <old-exported-data> <policy-old.json> OLD
+node native/tests/2d-poc/verify-view-policy.cjs <result-directory> docs/acceptance/native-2d-20261127/native-view-policy.json
+```

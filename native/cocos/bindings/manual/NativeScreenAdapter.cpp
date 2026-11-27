@@ -75,6 +75,35 @@ enum ViewMethod {
 std::array<se::Value, V_COUNT> viewMethods;
 se::Value viewScreen, viewAdapter, viewSettings, viewLegacy, viewVisible, viewSize, viewPolicy, viewSingleton, viewError, viewAssert;
 bool viewEditor{false};
+enum PolicyMethod {
+    P_CONTAINER_PRE,
+    P_CONTAINER_APPLY,
+    P_CONTAINER_POST,
+    P_CANVAS,
+    P_STRATEGY,
+    P_CONTENT_PRE,
+    P_CONTENT_APPLY,
+    P_CONTENT_POST,
+    P_BUILD,
+    P_EQUAL,
+    P_PROPORTIONAL,
+    P_EXACT,
+    P_SHOW,
+    P_BORDER,
+    P_HEIGHT,
+    P_WIDTH,
+    P_CANVAS_SIZE,
+    P_PRE,
+    P_APPLY,
+    P_POST,
+    P_SET_CONTAINER,
+    P_SET_CONTENT,
+    P_GET_CONTENT,
+    P_VISIBLE,
+    P_COUNT
+};
+std::array<se::Value, P_COUNT> policyMethods;
+se::Value policyRect;
 se::Value sizeClass, valueType, orientations, warn, warnID, reflectGet, reflectSet, reflectConstruct;
 se::Value deviceRatio;
 bool editor{false}, installed{false};
@@ -111,6 +140,7 @@ bool set(Value owner, const char* name, Value value) {
 bool run(Method method, Value owner, const std::vector<Value>& args, Value& result);
 bool runFacade(Facade method, Value owner, const std::vector<Value>& args, Value& result);
 bool runView(ViewMethod method, Value owner, const std::vector<Value>& args, Value& result);
+bool runPolicy(PolicyMethod method, Value owner, const std::vector<Value>& args, Value& result);
 bool call(Value owner, Value method, const std::vector<Value>& args, Value& result) {
     for (unsigned i = 0; i < COUNT; ++i)
         if (methods[i].isObject() && method->StrictEquals(js(methods[i]))) return run(static_cast<Method>(i), owner, args, result);
@@ -118,6 +148,8 @@ bool call(Value owner, Value method, const std::vector<Value>& args, Value& resu
         if (facadeMethods[i].isObject() && method->StrictEquals(js(facadeMethods[i]))) return runFacade(static_cast<Facade>(i), owner, args, result);
     for (unsigned i = 0; i < V_COUNT; ++i)
         if (viewMethods[i].isObject() && method->StrictEquals(js(viewMethods[i]))) return runView(static_cast<ViewMethod>(i), owner, args, result);
+    for (unsigned i = 0; i < P_COUNT; ++i)
+        if (policyMethods[i].isObject() && method->StrictEquals(js(policyMethods[i]))) return runPolicy(static_cast<PolicyMethod>(i), owner, args, result);
     if (!method->IsFunction()) return fail("Screen method is not callable");
     return method.As<v8::Function>()->Call(context(), owner, static_cast<int>(args.size()), const_cast<Value*>(args.data())).ToLocal(&result);
 }
@@ -412,6 +444,122 @@ bool runView(ViewMethod method, Value owner, const std::vector<Value>& args, Val
     }
     return invoke(policy, "postApply", {owner}, ignored) && syncVisible(owner) && invoke(owner, "emit", {key("design-resolution-changed")}, ignored);
 }
+bool arrayPair(Value a, Value b, Value& result) {
+    const auto array = v8::Array::New(isolate(), 2);
+    if (!array->CreateDataProperty(context(), 0, a).FromMaybe(false) || !array->CreateDataProperty(context(), 1, b).FromMaybe(false)) return false;
+    result = array;
+    return true;
+}
+bool rectangle(Value x, Value y, Value width, Value height, Value& result) {
+    const auto constructor = js(policyRect);
+    const auto parent = constructor.As<v8::Object>()->GetPrototype();
+    if (parent->StrictEquals(js(valueType))) {
+        Value prototype;
+        if (!get(constructor, "prototype", prototype)) return false;
+        const auto object = v8::Object::New(isolate());
+        if (prototype->IsObject() && !object->SetPrototype(context(), prototype).FromMaybe(false)) return false;
+        result = object;
+    } else if (!construct(parent, {}, result, constructor))
+        return false;
+    const char* fields[]{"x", "y", "width", "height"};
+    Value values[]{x, y, width, height};
+    const bool object = (x->IsObject() && !x->IsFunction()) || x->IsNull();
+    for (unsigned i = 0; i < 4; ++i) {
+        Value value;
+        if (object) {
+            if (!get(x, fields[i], value)) return false;
+        } else
+            value = values[i]->BooleanValue(isolate()) ? values[i] : Value(v8::Integer::New(isolate(), 0));
+        if (!set(result, fields[i], value)) return false;
+    }
+    return true;
+}
+bool mathDifference(const char* name, Value a, Value b, bool half, Value& result) {
+    Value math, method, value;
+    return get(context()->Global(), "Math", math) && get(math, name, method) && subtract_native_pointer_values(a, b, value) && (!half || divide_native_pointer_values(value, v8::Integer::New(isolate(), 2), value)) && call(math, method, {value}, result);
+}
+bool runVisible(Value owner, Value rectangle) {
+    Value width, height, left, bottom, top, right;
+    if (!get(rectangle, "width", width) || !set(owner, "width", width) || !get(rectangle, "height", height) || !set(owner, "height", height) || !get(rectangle, "x", left) || !get(rectangle, "y", bottom) || !add_native_pointer_values(bottom, height, top) || !add_native_pointer_values(left, width, right)) return false;
+    struct Assignment {
+        const char* point;
+        const char* axis;
+        Value value;
+        bool center;
+    };
+    const Assignment assignments[]{
+        {"topLeft", "x", left, false}, {"topLeft", "y", top, false}, {"topRight", "x", right, false}, {"topRight", "y", top, false}, {"top", "x", left, true}, {"top", "y", top, false}, {"bottomLeft", "x", left, false}, {"bottomLeft", "y", bottom, false}, {"bottomRight", "x", right, false}, {"bottomRight", "y", bottom, false}, {"bottom", "x", left, true}, {"bottom", "y", bottom, false}, {"center", "x", left, true}, {"center", "y", bottom, true}, {"left", "x", left, false}, {"left", "y", bottom, true}, {"right", "x", right, false}, {"right", "y", bottom, true}};
+    for (const auto& assignment : assignments) {
+        Value target, value = assignment.value, half;
+        if (!get(owner, assignment.point, target)) return false;
+        if (assignment.center && (!divide_native_pointer_values(assignment.axis[0] == 'x' ? width : height, v8::Integer::New(isolate(), 2), half) || !add_native_pointer_values(value, half, value))) return false;
+        if (!set(target, assignment.axis, value)) return false;
+    }
+    return true;
+}
+bool runPolicy(PolicyMethod method, Value owner, const std::vector<Value>& args, Value& result) {
+    const auto arg = [&](size_t i) { return i < args.size() ? args[i] : undefined(); };
+    result = undefined();
+    Value value, width, height, contentWidth, contentHeight, designWidth, designHeight, scaleX, scaleY, scale, selected, viewport, ignored;
+    if (method == P_CONTAINER_PRE || method == P_CONTAINER_APPLY || method == P_CONTAINER_POST || method == P_CONTENT_PRE || method == P_CONTENT_POST) return true;
+    if (method == P_STRATEGY || method == P_GET_CONTENT) return get(owner, method == P_STRATEGY ? "_strategy" : "_contentStrategy", result);
+    if (method == P_SET_CONTAINER || method == P_SET_CONTENT) return set(owner, method == P_SET_CONTAINER ? "_containerStrategy" : "_contentStrategy", arg(0));
+    if (method == P_CANVAS_SIZE) return get(js(viewScreen), "windowSize", result);
+    if (method == P_PRE || method == P_POST) return get(owner, "_contentStrategy", value) && invoke(value, method == P_PRE ? "preApply" : "postApply", {arg(0)}, ignored);
+    if (method == P_APPLY) return get(owner, "_containerStrategy", value) && invoke(value, "apply", {arg(0), arg(1)}, ignored) && get(owner, "_contentStrategy", value) && invoke(value, "apply", {arg(0), arg(1)}, result);
+    if (method == P_EQUAL || method == P_PROPORTIONAL) return set(js(viewAdapter), "isProportionalToFrame", v8::Boolean::New(isolate(), method == P_PROPORTIONAL)) && invoke(owner, "_setupCanvas", {}, ignored);
+    if (method == P_CANVAS) {
+        if (!get(js(viewLegacy), "game", value) || !get(value, "canvas", value)) return false;
+        if (!value->BooleanValue(isolate())) return true;
+        if (!get(js(viewScreen), "windowSize", viewport)) return false;
+        for (const char* field : {"width", "height"}) {
+            if (!get(value, field, width) || !get(viewport, field, height)) return false;
+            if (!width->StrictEquals(height) && (!get(viewport, field, height) || !set(value, field, height))) return false;
+        }
+        return true;
+    }
+    if (method == P_VISIBLE) return runVisible(owner, arg(0));
+    if (method == P_CONTENT_APPLY) {
+        const auto object = v8::Object::New(isolate());
+        if (!arrayPair(v8::Integer::New(isolate(), 1), v8::Integer::New(isolate(), 1), value) || !object->CreateDataProperty(context(), key("scale"), value).FromMaybe(false)) return false;
+        result = object;
+        return true;
+    }
+    if (method == P_BUILD) {
+        width = arg(2);
+        height = arg(3);
+        for (unsigned i = 0; i < 2; ++i) {
+            int order;
+            bool unordered;
+            if (!mathDifference("abs", arg(i), i ? height : width, false, value) || !compare_native_pointer_values(value, v8::Integer::New(isolate(), 2), order, unordered)) return false;
+            if (!unordered && order < 0) (i ? height : width) = arg(i);
+        }
+        if (!mathDifference("round", arg(0), width, true, contentWidth) || !mathDifference("round", arg(1), height, true, contentHeight) || !rectangle(contentWidth, contentHeight, width, height, viewport) || !get(owner, "_result", result) || !arrayPair(arg(4), arg(5), value)) return false;
+        return set(result, "scale", value) && set(result, "viewport", viewport);
+    }
+    if (!get(js(viewScreen), "windowSize", value) || !get(value, "width", width) || !get(value, "height", height)) return false;
+    contentWidth = width;
+    contentHeight = height;
+    if (method == P_HEIGHT || method == P_WIDTH) {
+        if (!get(arg(1), method == P_HEIGHT ? "height" : "width", value) || !divide_native_pointer_values(method == P_HEIGHT ? height : width, value, scale)) return false;
+        scaleX = scaleY = scale;
+    } else if (method == P_EXACT) {
+        if (!get(arg(1), "width", value) || !divide_native_pointer_values(width, value, scaleX) || !get(arg(1), "height", value) || !divide_native_pointer_values(height, value, scaleY)) return false;
+    } else {
+        if (!get(arg(1), "width", designWidth) || !get(arg(1), "height", designHeight) || !divide_native_pointer_values(width, designWidth, scaleX) || !divide_native_pointer_values(height, designHeight, scaleY)) return false;
+        int order;
+        bool unordered;
+        if (!compare_native_pointer_values(scaleX, scaleY, order, unordered)) return false;
+        const bool horizontal = (!unordered && order < 0) == (method == P_SHOW);
+        scale = horizontal ? scaleX : scaleY;
+        if (horizontal) {
+            if (!multiply_native_pointer_values(designHeight, scale, contentHeight)) return false;
+        } else if (!multiply_native_pointer_values(designWidth, scale, contentWidth))
+            return false;
+        scaleX = scaleY = scale;
+    }
+    return invoke(owner, "_buildResult", {width, height, contentWidth, contentHeight, scaleX, scaleY}, result);
+}
 void methodCallback(const v8::FunctionCallbackInfo<v8::Value>& args) {
     const auto supplied = args[2].As<v8::Array>();
     std::vector<Value> values;
@@ -422,8 +570,9 @@ void methodCallback(const v8::FunctionCallbackInfo<v8::Value>& args) {
     }
     Value result;
     const int code = args.Data().As<v8::Integer>()->Value();
-    const bool ok = code < COUNT ? run(static_cast<Method>(code), args[1], values, result) : code < COUNT + F_COUNT ? runFacade(static_cast<Facade>(code - COUNT), args[1], values, result)
-                                                                                                                    : runView(static_cast<ViewMethod>(code - COUNT - F_COUNT), args[1], values, result);
+    const bool ok = code < COUNT ? run(static_cast<Method>(code), args[1], values, result) : code < COUNT + F_COUNT         ? runFacade(static_cast<Facade>(code - COUNT), args[1], values, result)
+                                                                                         : code < COUNT + F_COUNT + V_COUNT ? runView(static_cast<ViewMethod>(code - COUNT - F_COUNT), args[1], values, result)
+                                                                                                                            : runPolicy(static_cast<PolicyMethod>(code - COUNT - F_COUNT - V_COUNT), args[1], values, result);
     if (ok) args.GetReturnValue().Set(result);
 }
 struct Entry {
@@ -437,6 +586,8 @@ const Entry facadeEntries[]{
     {"init", "value", 0}, {"devicePixelRatio", "get", 0}, {"windowSize", "get", 0}, {"windowSize", "set", 1}, {"resolution", "get", 0}, {"supportsFullScreen", "get", 0}, {"fullScreen", "value", 0}, {"requestFullScreen", "value", 3}, {"exitFullScreen", "value", 0}, {"autoFullScreen", "value", 2}, {"disableAutoFullScreen", "value", 1}, {"on", "value", 3}, {"once", "value", 3}, {"off", "value", 3}};
 const Entry viewEntries[]{
     {"init", "value", 0}, {"resizeWithBrowserSize", "value", 1}, {"setResizeCallback", "value", 1}, {"_updateResolutionPolicy", "value", 1}, {"setResolutionPolicy", "value", 1}, {"setDesignResolutionSize", "value", 3}, {"getDesignResolutionSize", "value", 0}, {"setRealPixelResolution", "value", 3}, {"getViewportRect", "value", 0}, {"getScaleX", "value", 0}, {"getScaleY", "value", 0}, {"getDevicePixelRatio", "value", 0}, {"_convertToUISpace", "value", 1}, {"_updateAdaptResult", "value", 3}};
+const Entry policyEntries[]{
+    {"preApply", "value", 1}, {"apply", "value", 2}, {"postApply", "value", 1}, {"_setupCanvas", "value", 0}, {"strategy", "get", 0}, {"preApply", "value", 1}, {"apply", "value", 2}, {"postApply", "value", 1}, {"_buildResult", "value", 6}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"canvasSize", "get", 0}, {"preApply", "value", 1}, {"apply", "value", 2}, {"postApply", "value", 1}, {"setContainerStrategy", "value", 1}, {"setContentStrategy", "value", 1}, {"getContentStrategy", "value", 0}, {"init", "value", 1}};
 bool own(Object object, const char* name, Value& result) {
     Value descriptor;
     if (!object->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&descriptor)) return false;
@@ -454,8 +605,8 @@ bool data(Value owner, const char* name, Value& result, bool getter = false) {
     return false;
 }
 template <size_t N>
-bool installEntries(Value prototype, Value snapshot, const Entry (&entries)[N], const std::array<se::Value, N>& functions) {
-    for (unsigned i = 0; i < N; ++i) {
+bool installEntries(Value prototype, Value snapshot, const Entry (&entries)[N], const std::array<se::Value, N>& functions, size_t first = 0, size_t count = N) {
+    for (size_t i = first; i < first + count; ++i) {
         const auto& entry = entries[i];
         Value expected, current, original, selected, configurable, enumerable, writable;
         if (!get(snapshot, entry.name, expected) || !expected->IsObject() || !own(expected.As<v8::Object>(), entry.part, original) || !original->IsFunction() || !prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(entry.name)).ToLocal(&current)) return false;
@@ -488,9 +639,10 @@ bool register_native_screen_adapter_methods() {
     }
     Value ns, deviceClass;
     if (get(context()->Global(), "jsb", ns) && ns->IsObject() && get(ns, "Device", deviceClass) && deviceClass->IsObject() && get(deviceClass, "getDevicePixelRatio", value) && value->IsFunction()) root(value, deviceRatio);
-    for (unsigned i = 0; i < COUNT + F_COUNT + V_COUNT; ++i) {
-        const auto& entry = i < COUNT ? entries[i] : i < COUNT + F_COUNT ? facadeEntries[i - COUNT]
-                                                                         : viewEntries[i - COUNT - F_COUNT];
+    for (unsigned i = 0; i < COUNT + F_COUNT + V_COUNT + P_COUNT; ++i) {
+        const auto& entry = i < COUNT ? entries[i] : i < COUNT + F_COUNT         ? facadeEntries[i - COUNT]
+                                                 : i < COUNT + F_COUNT + V_COUNT ? viewEntries[i - COUNT - F_COUNT]
+                                                                                 : policyEntries[i - COUNT - F_COUNT - V_COUNT];
         v8::Local<v8::Function> target, apply;
         v8::Local<v8::Proxy> proxy;
         const auto handler = v8::Object::New(isolate());
@@ -501,13 +653,16 @@ bool register_native_screen_adapter_methods() {
         const std::string name = std::string(entry.part) == "value" ? entry.name : std::string(entry.part) + " " + entry.name;
         target->SetName(key(name.c_str()));
         if (!handler->CreateDataProperty(context(), key("apply"), apply).FromMaybe(false) || !v8::Proxy::New(context(), target, handler).ToLocal(&proxy)) return false;
-        root(proxy, i < COUNT ? methods[i] : i < COUNT + F_COUNT ? facadeMethods[i - COUNT]
-                                                                 : viewMethods[i - COUNT - F_COUNT]);
+        root(proxy, i < COUNT ? methods[i] : i < COUNT + F_COUNT         ? facadeMethods[i - COUNT]
+                                         : i < COUNT + F_COUNT + V_COUNT ? viewMethods[i - COUNT - F_COUNT]
+                                                                         : policyMethods[i - COUNT - F_COUNT - V_COUNT]);
     }
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         for (auto& method : methods) method.setUndefined();
         for (auto& method : facadeMethods) method.setUndefined();
         for (auto& method : viewMethods) method.setUndefined();
+        for (auto& method : policyMethods) method.setUndefined();
+        policyRect.setUndefined();
         for (auto* value : {&viewScreen, &viewAdapter, &viewSettings, &viewLegacy, &viewVisible, &viewSize, &viewPolicy, &viewSingleton, &viewError, &viewAssert}) value->setUndefined();
         viewEditor = false;
         for (auto* value : {&facadeAdapter, &facadeSettings, &facadeLegacy, &facadeError, &facadeWarn, &facadeWarnID, &facadeGetError}) value->setUndefined();
@@ -558,7 +713,22 @@ bool install_native_view_methods(Object metadata) {
     }
     if (!get(metadata, "EDITOR", value) || !value->IsBoolean()) return false;
     viewEditor = value->IsTrue();
-    return installEntries(prototype, snapshot, viewEntries, viewMethods);
+    if (!installEntries(prototype, snapshot, viewEntries, viewMethods) || !own(metadata, "policies", value)) return false;
+    if (value->IsUndefined()) return true;
+    if (!value->IsObject()) return false;
+    metadata = value.As<v8::Object>();
+    if (!get(metadata, "Rect", value) || !value->IsObject()) return false;
+    root(value, policyRect);
+    struct Group {
+        const char* name;
+        size_t first;
+        size_t count;
+    };
+    const Group groups[]{{"container", P_CONTAINER_PRE, 4}, {"content", P_STRATEGY, 5}, {"equal", P_EQUAL, 1}, {"proportional", P_PROPORTIONAL, 1}, {"exact", P_EXACT, 1}, {"show", P_SHOW, 1}, {"border", P_BORDER, 1}, {"height", P_HEIGHT, 1}, {"width", P_WIDTH, 1}, {"policy", P_CANVAS_SIZE, 7}, {"visible", P_VISIBLE, 1}};
+    for (const auto& group : groups) {
+        if (!get(metadata, group.name, value) || !get(value, "prototype", prototype) || !prototype->IsObject() || prototype->IsProxy() || !get(value, "descriptors", snapshot) || !snapshot->IsObject() || !installEntries(prototype, snapshot, policyEntries, policyMethods, group.first, group.count)) return false;
+    }
+    return true;
 }
 #else
 bool register_native_screen_adapter_methods() { return true; }

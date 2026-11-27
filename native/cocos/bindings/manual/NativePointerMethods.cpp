@@ -122,13 +122,15 @@ bool invoke(Value owner, const char* name, const std::vector<Value>& arguments, 
 
 // ECMAScript ToNumeric, including BigInt and user coercion order. Arithmetic
 // stays native rather than compiling an operator thunk in the VM.
-bool primitive(Value value, Value& result, bool stringHint = false) {
+bool primitive(Value value, Value& result, bool stringHint = false, bool defaultHint = false) {
     result = value;
     if (!value->IsObject()) return true;
     Value method;
     if (!get(value, v8::Symbol::GetToPrimitive(isolate()), method)) return false;
     if (!method->IsNullOrUndefined()) {
-        if (!call(method, value, {key(stringHint ? "string" : "number")}, result)) return false;
+        if (!call(method, value, {key(defaultHint ? "default" : stringHint ? "string"
+                                                                           : "number")},
+                  result)) return false;
         return !result->IsObject() || fail("Cannot convert object to primitive value");
     }
     for (const auto* name : {stringHint ? "toString" : "valueOf", stringHint ? "valueOf" : "toString"}) {
@@ -581,6 +583,29 @@ bool increment_native_pointer_value(Value value, Value& result) {
 }
 bool subtract_native_pointer_values(Value a, Value b, Value& result) {
     return arithmetic(a, b, false, result);
+}
+bool add_native_pointer_values(Value first, Value second, Value& result) {
+    Value a, b;
+    if (!primitive(first, a, false, true) || !primitive(second, b, false, true)) return false;
+    if (a->IsString() || b->IsString()) {
+        v8::Local<v8::String> left, right;
+        if (!a->ToString(context()).ToLocal(&left) || !b->ToString(context()).ToLocal(&right)) return false;
+        result = v8::String::Concat(isolate(), left, right);
+        return true;
+    }
+    if (a->IsBigInt() && b->IsBigInt()) {
+        int sign, count = b.As<v8::BigInt>()->WordCount();
+        Words words(count);
+        b.As<v8::BigInt>()->ToWordsArray(&sign, &count, words.data());
+        v8::Local<v8::BigInt> negative;
+        if (!v8::BigInt::NewFromWords(context(), words.empty() ? 0 : !sign, count, words.data()).ToLocal(&negative)) return false;
+        return arithmetic(a, negative, false, result);
+    }
+    double x = 0, y = 0;
+    if ((!a->IsBigInt() && !a->NumberValue(context()).To(&x)) || (!b->IsBigInt() && !b->NumberValue(context()).To(&y))) return false;
+    if (a->IsBigInt() || b->IsBigInt()) return fail("Cannot mix BigInt and other types, use explicit conversions");
+    result = v8::Number::New(isolate(), x + y);
+    return true;
 }
 bool divide_native_pointer_values(Value a, Value b, Value& result) {
     return arithmetic(a, b, true, result);
