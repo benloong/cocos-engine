@@ -17,9 +17,12 @@ const out = release ? path.resolve(process.argv[5])
     : path.join(__dirname,`build/${mode}-gpu-project/build/${isNative?'windows/data/src':'web-mobile'}/cocos-js`);
 const features=['base','2d','rich-text','graphics','mask','ui','affine-transform','custom-pipeline','custom-pipeline-builtin-scripts'];
 if(!isNative)features.splice(1,0,'gfx-webgl');
+// ccbuild may leave compiler workers alive after its build promise resolves.
+// This is a one-shot CLI: finish only after the build and marker write complete.
 buildEngine({
     engine:root,out,
     platform,mode:'BUILD',features,
     flags:{DEBUG:!release,NET_MODE:0,SERVER_MODE:false},moduleFormat:'system',compress:false,sourceMap:false,inlineEnum:true,
     nativeCodeBundleMode:'wasm',targets:'chrome 80',
-}).then(()=>console.log('M6_GPU_ENGINE_READY')).catch(error=>{console.error(error);process.exitCode=1;});
+}).then(()=>process.stdout.write('M6_GPU_ENGINE_READY\n',()=>process.exit(0)))
+    .catch(error=>process.stderr.write(String(error.stack||error)+'\n',()=>process.exit(1)));

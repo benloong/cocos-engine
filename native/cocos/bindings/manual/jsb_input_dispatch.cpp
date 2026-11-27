@@ -15,8 +15,11 @@
 namespace {
 using Object = v8::Local<v8::Object>;
 using Value = v8::Local<v8::Value>;
+using Arguments = std::array<Value, 5>;
 se::Value input, target, methods, callback, pointer, pointerDispatch, pointerThrow;
 uint64_t nextHandle{0};
+enum Operation { ON, ONCE, OFF, HAS, EMIT, CLEAR, REMOVE_ALL, TARGET_OFF, OFF_CALLBACK, INPUT_ON, INPUT_ONCE, INPUT_OFF, INPUT_EMIT, OPERATION_COUNT };
+std::array<se::Value, OPERATION_COUNT> apiFunctions;
 auto& events() { return cc::Director::getInstance()->getInputEvents(); }
 auto key(const char* text) { return v8::String::NewFromUtf8(v8::Isolate::GetCurrent(), text).ToLocalChecked(); }
 bool get(Object object, const char* name, Value& value) { return object->Get(v8::Isolate::GetCurrent()->GetCurrentContext(), key(name)).ToLocal(&value); }
@@ -81,7 +84,7 @@ bool instanceOf(Value value, Object constructor, bool& result) {
     }
     return value->InstanceOf(context, constructor).To(&result);
 }
-bool invokeRaw(Value metadata, uint64_t callbackId, uint64_t targetId, const se::ValueArray& args) {
+bool invokeRaw(Value metadata, uint64_t callbackId, uint64_t targetId, Arguments values) {
     auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
     Value function, receiver, type, once, ccObject, mask;
     const auto row = metadata.As<v8::Array>();
@@ -104,8 +107,6 @@ bool invokeRaw(Value metadata, uint64_t callbackId, uint64_t targetId, const se:
         }
     }
     const Value actual = receiver->BooleanValue(isolate) ? receiver : Value(v8::Undefined(isolate));
-    std::vector<Value> values(args.size());
-    for (size_t i = 0; i < args.size(); ++i) se::internal::seToJsValue(isolate, args[i], &values[i]);
     Value expected;
     if (!get(methods.toObject()->_getJSObject(), "functionApply", expected)) return false;
     if (function->IsFunction() && ordinaryMethod(function.As<v8::Object>(), "apply", expected)) return call(function, actual, static_cast<int>(values.size()), values.data());
@@ -154,9 +155,16 @@ public:
         }
         Value metadata;
         if (!row.As<v8::Object>()->Get(v8::Isolate::GetCurrent()->GetCurrentContext(), 2).ToLocal(&metadata)) return false;
-        if (!metadata->IsArray()) return callable.toObject()->call(args, nullptr, &result) && result.isBoolean() && result.toBoolean();
+        if (!metadata->IsArray()) {
+            if (!payload.rawScriptArguments) return callable.toObject()->call(args, nullptr, &result) && result.isBoolean() && result.toBoolean();
+            auto values = *static_cast<const Arguments*>(payload.rawScriptArguments); Value returned;
+            return function.As<v8::Function>()->Call(v8::Isolate::GetCurrent()->GetCurrentContext(), v8::Undefined(v8::Isolate::GetCurrent()), 5, values.data()).ToLocal(&returned) && returned->IsTrue();
+        }
         auto* isolate = v8::Isolate::GetCurrent(); v8::TryCatch catcher(isolate);
-        const bool ok = invokeRaw(metadata, callback, target, args);
+        Arguments values;
+        if (payload.rawScriptArguments) values = *static_cast<const Arguments*>(payload.rawScriptArguments);
+        else for (size_t i = 0; i < values.size(); ++i) se::internal::seToJsValue(isolate, args[i], &values[i]);
+        const bool ok = invokeRaw(metadata, callback, target, values);
         if (!ok && catcher.HasCaught()) {
             const auto value = catcher.Exception(); catcher.Reset();
             se::HandleObject envelope(se::Object::createPlainObject());
@@ -240,26 +248,28 @@ public:
         InputPayload event;
         if (payload.scriptArguments) event.script = &(*static_cast<const se::ValueArray*>(payload.scriptArguments))[0];
         else if (payload.nodeEvent) event.native = payload.nodeEvent->pointer;
-        se::Value value, contact;
-        const bool hasView = event.script || (event.native && existing_pointer_event_view(*event.native, value));
+        se::Value value; Value raw, contact = v8::Undefined(isolate);
+        const bool hasView = payload.rawScriptArguments || event.script || (event.native && existing_pointer_event_view(*event.native, value));
+        if (payload.rawScriptArguments) raw = (*static_cast<const Arguments*>(payload.rawScriptArguments))[0];
+        else if (hasView) {
+            if (event.script) value = *event.script;
+            se::internal::seToJsValue(isolate, value, &raw);
+        }
         // e.touch is evaluated before entering emit, even with no listeners.
         if (touch->IsTrue() && hasView) {
-            if (event.script) value = *event.script;
-            if (!value.isObject()) return fail("Touch input event is not an object");
-            Value point; if (!get(value.toObject()->_getJSObject(), "touch", point)) return false;
-            se::internal::jsToSeValue(isolate, point, &contact);
+            if (!raw->IsObject()) return fail("Touch input event is not an object");
+            if (!get(raw.As<v8::Object>(), "touch", contact)) return false;
         }
         Value expectedEmit;
         if (!expected->IsObject() || !get(expected.As<v8::Object>(), "emit", expectedEmit)) return false;
         if (method->StrictEquals(expectedEmit) && emptyForwardTarget(receiver.As<v8::Object>(), type, expected.As<v8::Object>())) return true;
-        if (!event.view(value)) return false;
-        se::Value name, ignored; se::internal::jsToSeValue(isolate, type, &name);
-        if (!touch->IsTrue()) return ::invoke(receiver.As<v8::Object>(), method, {name, value}, ignored) && event.sync();
         if (!hasView) {
-            Value point; if (!get(value.toObject()->_getJSObject(), "touch", point)) return false;
-            se::internal::jsToSeValue(isolate, point, &contact);
+            if (!event.view(value)) return false;
+            se::internal::seToJsValue(isolate, value, &raw);
+            if (touch->IsTrue() && (!raw->IsObject() || !get(raw.As<v8::Object>(), "touch", contact))) return false;
         }
-        return ::invoke(receiver.As<v8::Object>(), method, {name, contact, value}, ignored) && event.sync();
+        Value arguments[]{type, touch->IsTrue() ? contact : raw, raw};
+        return call(method, receiver, touch->IsTrue() ? 3 : 2, arguments) && event.sync();
     }
 };
 bool installForward(se::State& state) {
@@ -296,7 +306,7 @@ bool legacyEmpty(Value type) {
     auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext(); Value descriptor, table, expected, row;
     if (!target.toObject()->_getJSObject()->GetOwnPropertyDescriptor(context, key("_callbackTable")).ToLocal(&descriptor) || !descriptor->IsObject()
         || !get(descriptor.As<v8::Object>(), "value", table) || !get(methods.toObject()->_getJSObject(), "legacyTable", expected)
-        || !table->StrictEquals(expected) || !table->IsObject() || table->IsProxy()) return false;
+        || !table->StrictEquals(expected) || !table->IsObject() || table->IsProxy() || !table.As<v8::Object>()->GetPrototype()->IsNull()) return false;
     return table.As<v8::Object>()->GetOwnPropertyDescriptor(context, type.As<v8::String>()).ToLocal(&row) && row->IsUndefined();
 }
 bool route(const InputPayload& event, NativeEventScope& error) {
@@ -406,11 +416,224 @@ bool command(se::State& state) {
     dispatch_script_input_event(state.args()[0], true); return true;
 }
 SE_BIND_FUNC(command)
+bool callResult(Value function, Value receiver, std::vector<Value> arguments, Value& result) {
+    if (!function->IsFunction()) return fail("Input method is not callable");
+    return function.As<v8::Function>()->Call(v8::Isolate::GetCurrent()->GetCurrentContext(), receiver, static_cast<int>(arguments.size()), arguments.data()).ToLocal(&result);
+}
+bool originalMethod(const char* name, Value& value) {
+    Value original;
+    return get(methods.toObject()->_getJSObject(), "original", original) && original->IsObject() && get(original.As<v8::Object>(), name, value);
+}
+bool ordinaryOriginal(const char* name) {
+    Value function, builtin;
+    return originalMethod(name, function) && function->IsObject() && get(methods.toObject()->_getJSObject(), "functionCall", builtin)
+        && ordinaryMethod(function.As<v8::Object>(), "call", builtin);
+}
+bool originalCall(const char* name, Value receiver, std::vector<Value> arguments, Value& result) {
+    Value function, method, builtin;
+    if (!originalMethod(name, function) || !function->IsObject() || !get(methods.toObject()->_getJSObject(), "functionCall", builtin)) return false;
+    if (ordinaryMethod(function.As<v8::Object>(), "call", builtin)) return callResult(function, receiver, std::move(arguments), result);
+    if (!get(function.As<v8::Object>(), "call", method)) return false;
+    arguments.insert(arguments.begin(), receiver); return callResult(method, function, std::move(arguments), result);
+}
+bool emptyLegacyTable() {
+    if (!target.isObject()) return false;
+    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext(); Value descriptor, table, expected;
+    if (!target.toObject()->_getJSObject()->GetOwnPropertyDescriptor(context, key("_callbackTable")).ToLocal(&descriptor) || !descriptor->IsObject()
+        || !get(descriptor.As<v8::Object>(), "value", table) || !get(methods.toObject()->_getJSObject(), "legacyTable", expected)
+        || !table->StrictEquals(expected) || !table->IsObject() || table->IsProxy() || !table.As<v8::Object>()->GetPrototype()->IsNull()) return false;
+    v8::Local<v8::Array> names;
+    return table.As<v8::Object>()->GetOwnPropertyNames(context, static_cast<v8::PropertyFilter>(v8::ONLY_ENUMERABLE | v8::SKIP_SYMBOLS)).ToLocal(&names) && names->Length() == 0;
+}
+bool validReceiver(Value receiver, bool& cc, bool& valid, bool checkFlags = true) {
+    Value constructor, flags, mask; valid = true;
+    const auto context = v8::Isolate::GetCurrent()->GetCurrentContext(); int32_t bits, excluded;
+    if (!get(methods.toObject()->_getJSObject(), "ccObject", constructor) || !constructor->IsObject() || !instanceOf(receiver, constructor.As<v8::Object>(), cc)) return false;
+    if (checkFlags && cc && receiver->IsObject() && !receiver->IsFunction()) {
+        if (!get(receiver.As<v8::Object>(), "_objFlags", flags) || !flags->Int32Value(context).To(&bits)
+            || !get(methods.toObject()->_getJSObject(), "validityMask", mask) || !mask->Int32Value(context).To(&excluded)) return false;
+        valid = !(bits & excluded);
+    }
+    return true;
+}
+bool set(Object owner, const char* name, Value value) {
+    const auto result = owner->Set(v8::Isolate::GetCurrent()->GetCurrentContext(), key(name), value);
+    return result.IsJust() && (result.FromJust() || fail("Cannot assign Input property"));
+}
+bool runAPI(Operation operation, Value receiver, const std::vector<Value>& arguments, Value& result);
+bool dynamicCall(Value receiver, const char* name, Operation expected, std::vector<Value> arguments, Value& result) {
+    Value method;
+    if (!receiver->IsObject()) return fail("Input receiver is not an object");
+    if (!get(receiver.As<v8::Object>(), name, method)) return false;
+    if (matches(method, apiFunctions[expected])) return runAPI(expected, receiver, arguments, result);
+    return callResult(method, receiver, std::move(arguments), result);
+}
+bool rethrowScope(NativeEventScope& scope) {
+    if (!scope.failed()) return true;
+    Value error;
+    if (!scope.frame()->_getJSObject()->Get(v8::Isolate::GetCurrent()->GetCurrentContext(), key("error")).ToLocal(&error)) return false;
+    scope.restore(); v8::Isolate::GetCurrent()->ThrowException(error); return false;
+}
+bool runAPI(Operation operation, Value receiver, const std::vector<Value>& arguments, Value& result) {
+    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
+    const auto argument = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : Value(v8::Undefined(isolate)); };
+    const auto type = argument(0), function = argument(1), owner = argument(2); Value ignored; result = v8::Undefined(isolate);
+    if (operation >= INPUT_ON && operation <= INPUT_OFF) {
+        if (!receiver->IsObject()) return fail("Input receiver is not an object");
+        Value destination, ignored; if (!get(receiver.As<v8::Object>(), "_eventTarget", destination)) return false;
+        const auto name = operation == INPUT_ON ? "on" : operation == INPUT_ONCE ? "once" : "off";
+        const auto targetOperation = operation == INPUT_ON ? ON : operation == INPUT_ONCE ? ONCE : OFF;
+        if (!dynamicCall(destination, name, targetOperation, {type, function, owner}, ignored)) return false;
+        if (operation != INPUT_OFF) result = function;
+        return true;
+    }
+    if (operation == INPUT_EMIT) {
+        if (!matches(receiver, input)) return originalCall("inputEmit", receiver, {type}, ignored);
+        if (!type->IsObject()) return fail("Input event is not an object");
+        se::Value event; se::internal::jsToSeValue(isolate, type, &event);
+        NativeEventScope scope;
+        dispatch_script_input_event(event, true); return rethrowScope(scope);
+    }
+    if (operation == ONCE) return dynamicCall(receiver, "on", ON, {type, function, owner, v8::True(isolate)}, result);
+    if (operation == TARGET_OFF) return dynamicCall(receiver, "removeAll", REMOVE_ALL, {type}, ignored);
+    if (operation == OFF_CALLBACK) return receiver->IsObject() ? set(receiver.As<v8::Object>(), "_offCallback", type) : fail("Input target is not an object");
+    const bool supported = type->IsString() || type->IsNumber();
+    const char* name = operation == ON ? "on" : operation == OFF ? "off" : operation == HAS ? "hasEventListener"
+        : operation == EMIT ? "emit" : operation == CLEAR ? "clear" : "removeAll";
+    if (!matches(receiver, target) || ((operation == ON || operation == OFF || operation == HAS || operation == EMIT) && !supported)) {
+        if (operation == ON) return originalCall(name, receiver, {type, function, owner, argument(3)}, result);
+        if (operation == OFF || operation == HAS) return originalCall(name, receiver, {type, function, owner}, operation == HAS ? result : ignored);
+        if (operation == CLEAR) return originalCall(name, receiver, {}, ignored);
+        if (operation == REMOVE_ALL) return originalCall(name, receiver, {type}, ignored);
+        auto values = arguments; if (values.empty()) values.push_back(type);
+        return originalCall(name, receiver, std::move(values), ignored);
+    }
+    std::string event;
+    v8::Local<v8::String> eventKey;
+    if (supported) {
+        v8::Local<v8::String> text; if (!type->ToString(context).ToLocal(&text)) return false;
+        eventKey = text;
+        v8::String::Utf8Value utf8(isolate, text); if (!*utf8) return false; event.assign(*utf8, utf8.length());
+    }
+    if (operation == ON) {
+        result = function; if (!function->BooleanValue(isolate)) return true;
+        Value has; if (!dynamicCall(receiver, "hasEventListener", HAS, {type, function, owner}, has)) return false;
+        if (has->BooleanValue(isolate)) return true;
+        // The preceding JSB implementation read a non-function callback's name
+        // when constructing its adapter. Preserve observable getters/conversion.
+        if (!function->IsFunction()) {
+            const auto boxed = function->ToObject(context); Object object; Value label; v8::Local<v8::String> text;
+            if (!boxed.ToLocal(&object) || !get(object, "name", label) || (label->BooleanValue(isolate) && !label->ToString(context).ToLocal(&text))) return false;
+        }
+        uint64_t callbackId, receiverId; bool cc, valid;
+        if (!native_event_identity(function, callbackId) || !native_event_identity(owner, receiverId) || !validReceiver(owner, cc, valid, false)) return false;
+        if (events().has(event, callbackId, receiverId)) return true;
+        const auto handle = ++nextHandle; const auto row = v8::Array::New(isolate, 3), metadata = v8::Array::New(isolate, 4); const auto table = callbacks(true);
+        if (table.IsEmpty()) return false;
+        Value fields[]{function, owner, type, v8::Boolean::New(isolate, argument(3)->BooleanValue(isolate))};
+        for (uint32_t i = 0; i < 4; ++i) if (!metadata->CreateDataProperty(context, i, fields[i]).FromMaybe(false)) return false;
+        Value retained = v8::Undefined(isolate);
+        if (cc && owner->IsObject()) { auto* object = se::internal::getPrivate(isolate, owner); if (object && object->getPrivateData()) retained = owner; }
+        if (!row->CreateDataProperty(context, 0, apiFunctions[ON].toObject()->_getJSObject()).FromMaybe(false)
+            || !row->CreateDataProperty(context, 1, retained).FromMaybe(false) || !row->CreateDataProperty(context, 2, metadata).FromMaybe(false)
+            || !table->CreateDataProperty(context, key(std::to_string(handle).c_str()), row).FromMaybe(false)) return false;
+        auto* listener = new InputListener(handle); listener->addRef(); listener->callback = callbackId; listener->target = receiverId; listener->once = argument(3)->BooleanValue(isolate);
+        events().on(event, listener); listener->release(); return true;
+    }
+    if (operation == OFF || operation == HAS) {
+        if (operation == HAS && function->BooleanValue(isolate)) { bool cc, valid; if (!validReceiver(owner, cc, valid)) return false; if (!valid) { result = v8::False(isolate); return true; } }
+        uint64_t callbackId = 0, receiverId;
+        if ((function->BooleanValue(isolate) && !native_event_identity(function, callbackId)) || !native_event_identity(owner, receiverId)) return false;
+        if (operation == HAS) {
+            if (events().has(event, callbackId, receiverId)) { result = v8::True(isolate); return true; }
+            if (legacyEmpty(eventKey) && ordinaryOriginal(name)) { result = v8::False(isolate); return true; }
+        } else {
+            events().off(event, callbackId, receiverId);
+            if (legacyEmpty(eventKey) && ordinaryOriginal(name)) return offHook();
+        }
+        return originalCall(name, receiver, {type, function, owner}, operation == HAS ? result : ignored);
+    }
+    if (operation == CLEAR) {
+        events().clear();
+        return (emptyLegacyTable() && ordinaryOriginal(name)) || originalCall(name, receiver, {}, ignored);
+    }
+    if (operation == REMOVE_ALL) {
+        if (supported) return dynamicCall(receiver, "off", OFF, {type}, ignored);
+        if (!type->BooleanValue(isolate)) return true;
+        uint64_t identity; if (!native_event_identity(type, identity)) return false;
+        events().removeTarget(identity);
+        return (emptyLegacyTable() && ordinaryOriginal(name)) || originalCall(name, receiver, {type}, ignored);
+    }
+    if (operation == EMIT) {
+        Arguments values; for (size_t i = 0; i < 5; ++i) values[i] = argument(i + 1);
+        cc::RuntimeEventTarget::Event payload; payload.rawScriptArguments = &values;
+        NativeEventScope scope; const bool ok = events().emit(event, payload); if (!rethrowScope(scope) || !ok) return false;
+        scope.restore();
+        if (legacyEmpty(eventKey) && ordinaryOriginal(name)) return true;
+        auto legacyArguments = arguments; if (legacyArguments.empty()) legacyArguments.push_back(type);
+        return originalCall(name, receiver, std::move(legacyArguments), ignored);
+    }
+    return false;
+}
+void apiCallback(const v8::FunctionCallbackInfo<v8::Value>& args) {
+    std::vector<Value> arguments; arguments.reserve(args.Length());
+    for (int i = 0; i < args.Length(); ++i) arguments.push_back(args[i]);
+    Value result;
+    if (runAPI(static_cast<Operation>(args.Data().As<v8::Integer>()->Value()), args.This(), arguments, result)) args.GetReturnValue().Set(result);
+}
+bool installAPI() {
+    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext(); const auto model = methods.toObject()->_getJSObject();
+    const auto destination = target.toObject()->_getJSObject(), source = input.toObject()->_getJSObject(); Value old;
+    const auto prototype = source->GetPrototype();
+    if (!prototype->IsObject()) return fail("Input prototype is not an object");
+    if (!get(destination, "_callbackTable", old)) return false;
+    const auto table = v8::Object::New(isolate);
+    if (!table->SetPrototype(context, v8::Null(isolate)).FromMaybe(false) || !set(destination, "_callbackTable", table)
+        || !model->CreateDataProperty(context, key("legacyTable"), table).FromMaybe(false)) return false;
+    const struct { const char* name; int length; } definitions[]{{"on", 4}, {"once", 3}, {"off", 3}, {"hasEventListener", 3}, {"emit", 1}, {"clear", 0}, {"removeAll", 1}, {"targetOff", 1}, {"_registerOffCallback", 1}, {"on", 3}, {"once", 3}, {"off", 3}, {"_emitEvent", 1}};
+    for (unsigned i = 0; i < OPERATION_COUNT; ++i) {
+        v8::Local<v8::Function> function;
+        if (!v8::Function::New(context, apiCallback, v8::Integer::New(isolate, i), definitions[i].length, v8::ConstructorBehavior::kThrow).ToLocal(&function)) return false;
+        function->SetName(key(definitions[i].name)); se::Value value; se::internal::jsToSeValue(isolate, function, &value); apiFunctions[i].setObject(value.toObject(), true);
+        // Public class methods stay on the prototype with their existing
+        // descriptors; they must not become enumerable instance fields.
+        const auto owner = i >= INPUT_ON && i <= INPUT_OFF ? prototype.As<v8::Object>() : i == INPUT_EMIT ? source : destination;
+        if (!set(owner, definitions[i].name, function)) return false;
+    }
+    for (const auto& field : {std::make_pair("emit", INPUT_EMIT), std::make_pair("targetEmit", EMIT), std::make_pair("targetOff", OFF)}) {
+        if (!model->CreateDataProperty(context, key(field.first), apiFunctions[field.second].toObject()->_getJSObject()).FromMaybe(false)) return false;
+    }
+    if (old->IsObject()) {
+        Value reflect, keys;
+        if (!get(model, "reflectOwnKeys", reflect) || !callResult(reflect, v8::Undefined(isolate), {old}, keys) || !keys->IsArray()) return false;
+        for (uint32_t i = 0; i < keys.As<v8::Array>()->Length(); ++i) {
+            Value type, list, infos;
+            if (!keys.As<v8::Array>()->Get(context, i).ToLocal(&type) || !old.As<v8::Object>()->Get(context, type).ToLocal(&list) || !list->IsObject()
+                || !get(list.As<v8::Object>(), "callbackInfos", infos) || !infos->IsArray()) return false;
+            for (uint32_t j = 0; j < infos.As<v8::Array>()->Length(); ++j) {
+                Value info, function, receiver, once, ignored;
+                if (!infos.As<v8::Array>()->Get(context, j).ToLocal(&info)) return false;
+                if (!info->BooleanValue(isolate)) continue;
+                if (!info->IsObject() || !get(info.As<v8::Object>(), "callback", function) || !get(info.As<v8::Object>(), "target", receiver)
+                    || !get(info.As<v8::Object>(), "once", once) || !runAPI(ON, destination, {type, function, receiver, once}, ignored)) return false;
+            }
+            if (!old.As<v8::Object>()->Delete(context, type).FromMaybe(false)) return false;
+        }
+    }
+    return true;
+}
 bool install(se::State& state) {
     if (state.args().size() != 4) return false;
     for (const auto& value : state.args()) if (!value.isObject()) return false;
     input.setObject(state.args()[0].toObject(), true); target.setObject(state.args()[1].toObject(), true);
-    methods.setObject(state.args()[2].toObject(), true); callback.setObject(state.args()[3].toObject(), true); state.rval().setBoolean(true); return true;
+    methods.setObject(state.args()[2].toObject(), true); callback.setObject(state.args()[3].toObject(), true);
+    Value original;
+    if (!get(methods.toObject()->_getJSObject(), "original", original)) return false;
+    if (original->IsObject()) {
+        if (!installAPI()) return false;
+        se::HandleObject result(se::Object::createPlainObject()); result->setProperty("nativeAPI", se::Value(true)); state.rval().setObject(result.get());
+    } else state.rval().setBoolean(true);
+    return true;
 }
 SE_BIND_FUNC(install)
 bool installPointer(se::State& state) {
@@ -441,6 +664,7 @@ bool register_input_dispatch(se::Object* directorClass) {
     if (!register_native_event_scope(directorClass)) return false;
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         events().clear(); nextHandle = 0;
+        for (auto& value : apiFunctions) value.setUndefined();
         for (auto* value : {&input, &target, &methods, &callback, &pointer, &pointerDispatch, &pointerThrow}) value->setUndefined();
     });
     return directorClass->defineFunction("_installInputDispatch", _SE(install)) && directorClass->defineFunction("_installInputPointerRoute", _SE(installPointer))

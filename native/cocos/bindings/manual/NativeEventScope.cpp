@@ -23,20 +23,18 @@ bool forward(v8::Local<v8::Value> error, v8::Local<v8::Value> caller) {
     if (!method->IsFunction()) { isolate->ThrowException(v8::Exception::TypeError(key("Event error reporter is not callable"))); return false; }
     return method.As<v8::Function>()->Call(current, reporter, 1, &error).ToLocal(&ignored);
 }
-void identity(const v8::FunctionCallbackInfo<v8::Value>& args) {
-    auto* isolate = args.GetIsolate(); const auto current = isolate->GetCurrentContext();
-    const v8::Local<v8::Value> value = args.Length() ? args[0] : v8::Local<v8::Value>(v8::Undefined(isolate));
-    v8::Local<v8::Value> id;
+bool identityValue(v8::Local<v8::Value> value, v8::Local<v8::Value>& id) {
+    auto* isolate = v8::Isolate::GetCurrent(); const auto current = isolate->GetCurrentContext();
     if (value->IsObject()) {
         // VM-private storage neither exposes an implementation object nor keeps
         // a global strong reference to a listener/receiver. It also works on
         // frozen objects and does not run Proxy traps or script accessors.
         const auto property = v8::Private::ForApi(isolate, key("cc.event.identity"));
         const auto object = value.As<v8::Object>();
-        if (!object->GetPrivate(current, property).ToLocal(&id)) return;
+        if (!object->GetPrivate(current, property).ToLocal(&id)) return false;
         if (id->IsUndefined()) {
             id = v8::Number::New(isolate, static_cast<double>(++nextIdentity));
-            if (!object->SetPrivate(current, property, id).FromMaybe(false)) return;
+            if (!object->SetPrivate(current, property, id).FromMaybe(false)) return false;
         }
     } else {
         if (!primitiveIdentities.isObject()) {
@@ -44,13 +42,17 @@ void identity(const v8::FunctionCallbackInfo<v8::Value>& args) {
             primitiveIdentities.setObject(map.toObject(), true);
         }
         const auto map = primitiveIdentities.toObject()->_getJSObject().As<v8::Map>();
-        if (!map->Get(current, value).ToLocal(&id)) return;
+        if (!map->Get(current, value).ToLocal(&id)) return false;
         if (id->IsUndefined()) {
             id = v8::Number::New(isolate, static_cast<double>(++nextIdentity));
-            if (map->Set(current, value, id).IsEmpty()) return;
+            if (map->Set(current, value, id).IsEmpty()) return false;
         }
     }
-    args.GetReturnValue().Set(id);
+    return true;
+}
+void identity(const v8::FunctionCallbackInfo<v8::Value>& args) {
+    v8::Local<v8::Value> id;
+    if (identityValue(args.Length() ? args[0] : v8::Local<v8::Value>(v8::Undefined(args.GetIsolate())), id)) args.GetReturnValue().Set(id);
 }
 bool callCallback(v8::Local<v8::Value> callback) {
     auto* isolate = v8::Isolate::GetCurrent();
@@ -102,6 +104,11 @@ bool install(se::State& state) {
     se::internal::jsToSeValue(isolate, bridge, &state.rval()); return true;
 }
 SE_BIND_FUNC(install)
+}
+bool native_event_identity(v8::Local<v8::Value> value, uint64_t& result) {
+    v8::Local<v8::Value> id;
+    if (!identityValue(value, id)) return false;
+    result = static_cast<uint64_t>(id.As<v8::Number>()->Value()); return true;
 }
 bool capture_native_event_error(se::Object* envelope) {
     auto* isolate = v8::Isolate::GetCurrent(); const auto current = isolate->GetCurrentContext();

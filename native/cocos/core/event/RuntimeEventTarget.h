@@ -36,6 +36,8 @@ public:
         using Argument = std::variant<std::monostate, std::nullptr_t, bool, double, CCObject *, std::string, const Vec2View *>;
         CCObject *object{nullptr};
         const void *scriptArguments{nullptr};
+        // Optional binding-owned arguments, borrowed for this synchronous emit.
+        const void *rawScriptArguments{nullptr};
         NodeEvent *nodeEvent{nullptr};
         std::array<Argument, 5> arguments;
     };
