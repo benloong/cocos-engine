@@ -12,10 +12,13 @@ namespace {
 using Input = cc::input::PointerInput;
 Input::Environment settings;
 std::function<bool(cc::PointerEvent&)> received;
+std::function<bool(cc::PointerEvent&)> sourceReceived, simulatedBatch;
 std::vector<std::pair<size_t, bool>> observed;
 void tableChanged(Input& source) { observed.emplace_back(source.touchCount(), source.inTouchBatch()); }
 bool environment(uint32_t id, Input::Environment& result) { result = settings; return id == 1 || id == 2; }
 bool deliver(cc::PointerEvent& event) { return received(event); }
+bool sourceDeliver(cc::PointerEvent& event) { return sourceReceived(event); }
+bool batchDeliver(cc::PointerEvent& event) { return simulatedBatch(event); }
 void check(bool result, const char* message) { if (!result) { std::fprintf(stderr, "%s\n", message); std::abort(); } }
 Input::MousePacket mouse(Input::MouseType type) {
     Input::MousePacket result; result.type = type; result.windowId = 1; result.x = 12.5; result.y = 8.25;
@@ -143,5 +146,36 @@ int main() {
     check(!input.enqueueTouch(contact) && input.touchQueueSize() == 2 && input.touchCache().capacity() == 1,
           "an opaque length gap must be rejected without filling a missing slot");
     input.reset(); check(!input.touchCache().capacity() && !input.mouseCache().capacity(), "VM reset releases retained pools");
+    {
+        Input source; source.configure(environment, deliver, nullptr, sourceDeliver);
+        settings.simulateMouseTouch = true; size_t sourceCalls = 0, batches = 0;
+        received = [](auto&) { check(false, "source hook must select input delivery explicitly"); return false; };
+        simulatedBatch = [&](auto& event) {
+            ++batches; check(event.type == "touch-start" && event.changedTouches().size() == 1 && !event.getTouch()
+                && source.touchCount() == 1 && source.inTouchBatch(), "simulation arrives as one owned batch before per-touch selection"); return true;
+        };
+        sourceReceived = [&](auto& event) {
+            ++sourceCalls;
+            check(event.type == "mouse-down" && event.x == 25 && event.y == 103.5 && source.mouseState().pressed
+                && !source.mouseState().simulateMove, "source conversion precedes default mouse callback state");
+            return source.simulateTouch(event, settings, batchDeliver);
+        };
+        source.enqueueMouse(mouse(Input::MouseType::DOWN));
+        check(source.pumpMouse() && sourceCalls == 1 && batches == 1 && !source.mouseState().simulateMove, "source must not trigger duplicate automatic simulation");
+        source.reset(); settings.simulateMouseTouch = false;
+        sourceReceived = [&](auto& event) {
+            ++sourceCalls;
+            check(event.changedTouches().size() == 2 && !event.getTouch() && source.inTouchBatch(), "one source callback owns the complete touch batch");
+            check(source.touchCount() == (event.type == "touch-start" ? 2 : 0), "touch source sees admission/release before callbacks"); return true;
+        };
+        source.enqueueTouch({Input::TouchType::START, {{1, 1, 2}, {2, 3, 4}}, 1});
+        source.enqueueTouch({Input::TouchType::END, {{1, 5, 6}, {2, 7, 8}}, 1});
+        check(source.pumpTouch() && sourceCalls == 3 && !source.touchCount(), "source batching and release boundary");
+        source.enqueueTouch({Input::TouchType::START, {}, 1});
+        check(source.pumpTouch() && sourceCalls == 3, "empty touch packets do not emit a source event");
+        sourceReceived = [](auto&) { return false; };
+        source.enqueueMouse(mouse(Input::MouseType::MOVE));
+        check(!source.pumpMouse() && source.mouseQueueSize() == 1, "source failure keeps the producer queue");
+    }
     std::puts("NATIVE_POINTER_INPUT_OK noVM=true");
 }

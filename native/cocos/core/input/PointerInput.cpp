@@ -8,8 +8,8 @@ bool sameId(double first, double second) { return first == second || (std::isnan
 double normalized(double value) { return value == 0 || std::isnan(value) ? 0 : value; }
 }
 PointerInput::~PointerInput() { reset(); }
-void PointerInput::configure(ReadEnvironment environment, Deliver deliver, SelectTouch select) {
-    _environment = environment; _deliver = deliver; _select = select;
+void PointerInput::configure(ReadEnvironment environment, Deliver deliver, SelectTouch select, Deliver source) {
+    _environment = environment; _deliver = deliver; _select = select; _source = source;
 }
 void PointerInput::reset() {
     _mouse.reset(); _touch.reset();
@@ -74,7 +74,7 @@ bool PointerInput::batch(PointerEvent& event) {
     }
     return true;
 }
-bool PointerInput::simulate(PointerEvent& mouse, const Environment& environment) {
+bool PointerInput::simulate(PointerEvent& mouse, const Environment& environment, Deliver batchDeliver) {
     BatchScope scope(*this);
     auto* value = getOrCreateTouch(0, mouse.x, mouse.y, environment); if (!value) return true;
     PointerEvent event; event.device = PointerEvent::Device::TOUCH;
@@ -82,13 +82,13 @@ bool PointerInput::simulate(PointerEvent& mouse, const Environment& environment)
     event.sourceType = event.type; event.windowId = mouse.windowId;
     event.setTouchLists({value}, event.type == "touch-end" ? std::vector<Touch*>{} : std::vector<Touch*>{value});
     if (event.type == "touch-end") releaseTouch(0);
-    return batch(event);
+    return batchDeliver ? batchDeliver(event) : batch(event);
 }
 bool PointerInput::mouse(const MousePacket& packet) {
     PointerEvent event; event.device = PointerEvent::Device::MOUSE;
     if (packet.type == MouseType::LEAVE || packet.type == MouseType::ENTER) {
         event.type = packet.type == MouseType::LEAVE ? "mouse-leave-window" : "mouse-enter-window";
-        event.sourceType = event.type; return _deliver(event);
+        event.sourceType = event.type; return _source ? _source(event) : _deliver(event);
     }
     Environment environment; if (!_environment(packet.windowId, environment)) return false;
     event.type = packet.type == MouseType::DOWN ? "mouse-down" : packet.type == MouseType::UP ? "mouse-up"
@@ -106,6 +106,7 @@ bool PointerInput::mouse(const MousePacket& packet) {
         event.movementX = packet.deltaX * environment.pixelRatio; event.movementY = packet.deltaY * environment.pixelRatio;
     }
     _previousX = event.x; _previousY = event.y;
+    if (_source) return _source(event);
     if (packet.type == MouseType::DOWN && environment.simulateMouseTouch) {
         _simulateMove = true; if (!simulate(event, environment)) return false;
     } else if (packet.type == MouseType::MOVE && _simulateMove) {
@@ -132,7 +133,7 @@ bool PointerInput::touch(const TouchPacket& packet) {
     }
     event.setTouchLists(changed, getAllTouches());
     for (auto* value : changed) value->release();
-    return batch(event);
+    return _source ? (changed.empty() || _source(event)) : batch(event);
 }
 bool PointerInput::pumpMouse() {
     if (!_environment || !_deliver) return false;

@@ -4,11 +4,16 @@
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
 #include <v8.h>
 namespace se { class Object; }
+// Scoped binding-only interception of an engine-owned callback. The original
+// function stays in the live list, preserving callback identity and mutations.
+using NativeCallbackOverride = bool (*)(v8::Local<v8::Value> callback, v8::Local<v8::Value> receiver,
+                                        v8::Local<v8::Value> argument, bool& handled);
 // Binding-private kernel. No CallbackInfo/List class is exported to scripts.
 bool configure_native_callback_target(se::Object* defaults, v8::Local<v8::Object> prototype);
 bool install_native_callback_target(v8::Local<v8::Object> owner);
 bool invoke_native_callback_target(v8::Local<v8::Object> owner, v8::Local<v8::Value> method,
-                                   int count, v8::Local<v8::Value>* arguments, bool& handled);
+                                   int count, v8::Local<v8::Value>* arguments, bool& handled,
+                                   NativeCallbackOverride callbackOverride = nullptr);
 v8::Local<v8::Value> native_callback_purge_method();
 v8::Local<v8::Value> native_callback_emit_method();
 #endif

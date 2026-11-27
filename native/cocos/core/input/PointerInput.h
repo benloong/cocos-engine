@@ -34,7 +34,10 @@ public:
     PointerInput() = default;
     PointerInput(const PointerInput&) = delete;
     PointerInput& operator=(const PointerInput&) = delete;
-    void configure(ReadEnvironment environment, Deliver deliver, SelectTouch select = nullptr);
+    // A source layer can visit the converted packet before selecting its input
+    // callback; without one, the standalone native delivery path is unchanged.
+    void configure(ReadEnvironment environment, Deliver deliver, SelectTouch select = nullptr, Deliver source = nullptr);
+    bool simulateTouch(PointerEvent& mouse, const Environment& environment, Deliver batch = nullptr) { return simulate(mouse, environment, batch); }
     bool enqueueMouse(const MousePacket& packet) { return _mouse.push(packet); }
     bool enqueueTouch(const TouchPacket& packet) { return _touch.push(packet); }
     PointerPacketCache<MousePacket>& mouseCache() { return _mouse; }
@@ -66,14 +69,14 @@ private:
     void changedTouches() { if (_tableObserver) _tableObserver(*this); }
     bool mouse(const MousePacket& packet);
     bool touch(const TouchPacket& packet);
-    bool simulate(PointerEvent& mouse, const Environment& environment);
+    bool simulate(PointerEvent& mouse, const Environment& environment, Deliver batchDeliver = nullptr);
     bool batch(PointerEvent& event);
     PointerPacketCache<MousePacket> _mouse;
     PointerPacketCache<TouchPacket> _touch;
     std::vector<TouchEntry> _touches; // Insertion order matches the former Map.
     TouchTableObserver _tableObserver{nullptr};
     size_t _batchDepth{0};
-    ReadEnvironment _environment{nullptr}; Deliver _deliver{nullptr}; SelectTouch _select{nullptr};
+    ReadEnvironment _environment{nullptr}; Deliver _deliver{nullptr}; SelectTouch _select{nullptr}; Deliver _source{nullptr};
     double _previousX{0}, _previousY{0};
     bool _pressed{false}, _simulateMove{false};
 };

@@ -4,7 +4,7 @@
 
 遵守[脚本公开面与 JSB 职责门禁](native-frame-runtime-plan.md#脚本公开面与-jsb-职责门禁2026-11-27-确认)。Input、EventTarget 及公开事件对象保留用户 API；PointerInput、指针处理器、监听条目/列表和缓存池属于 Native 实现，不新增脚本公开类型或逐类薄壳。复用监听语义不要求把 CallbackList 导出给用户，也不要求在 JSB 构造内部类并探测临时实例。
 
-确认时的输入适配仍有过渡实现：`input-dispatch.jsb.ts` 的注册/移除/显式 emit 包装、`native-event-bridge.jsb.ts` 的身份映射与错误作用域、`pointer-source.jsb.ts` 的初始化快照，以及已选中 SystemEvent 转发。第十六批接管了新配置中的身份映射与错误作用域；第十七批接管 Input 单例的注册与显式派发；第十八批统一输入方法的实际调用边界，其余部分继续迁移。已有部分不改写为完成状态；其中可由原生完成的逻辑继续下沉，不在下一批增加同类 TS 算法。初始化所需原型/默认函数身份和用户覆盖保持必要适配，核心不依赖这些脚本对象推进默认状态。
+确认时的输入适配仍有过渡实现：`input-dispatch.jsb.ts` 的注册/移除/显式 emit 包装、`native-event-bridge.jsb.ts` 的身份映射与错误作用域、`pointer-source.jsb.ts` 的初始化快照，以及已选中 SystemEvent 转发。第十六批接管了新配置中的身份映射与错误作用域；第十七批接管 Input 单例的注册与显式派发；第十八批统一输入方法的实际调用边界；第十九批接管已安装目标的回调算法；第二十批接管有额外源监听器时的普通转换及默认交付。其余部分继续迁移，既有过渡实现不因局部验收就改写为完成状态。可由原生完成的逻辑继续下沉，不在下一批增加同类 TS 算法。初始化所需原型/默认函数身份和用户覆盖保持必要适配，最终核心不应依赖内部脚本对象推进默认状态。
 
 后续由 C++ 接管通用监听存储与源事件目标，保留回调中增删、once、失效 target、重入、用户覆写和原始异常语义，再统一既有兼容转发。C++ 绑定直接处理 VM 对象和选中的用户函数；JSB 只保留公开入口和必要元数据。既有废弃 SystemEvent 仅维持当前兼容合同，不扩大组件范围。验收同时核对用户导出变化、薄壳职责、真实执行与无 VM 核心行为，局部签收不代表整帧目标完成。
 
@@ -612,4 +612,35 @@ node native/tests/2d-poc/verify-input-invoke.cjs <result-directory> docs/accepta
 $env:CC_NATIVE_FRAME_COVERAGE = '1'
 node native/tests/2d-poc/run-callback-target.cjs <diagnostic-player.exe> <exported-data> <callback-target.json> ON
 node native/tests/2d-poc/verify-callback-target.cjs <result-directory> docs/acceptance/native-2d-20261127/native-callback-target.json
+```
+
+## 第二十批：普通指针源转换与默认源回调
+
+### C++ 转换和源交付边界
+
+PointerInput 新增内部源交付回调：普通鼠标包先更新坐标、按下与前次位置，再交付一个源事件；普通触摸包先完成触点创建/更新/退役，再交付整个 changed/all touches 批次。空触摸批次不产生源事件。源监听是否继续进入 Input，在原监听位置决定；删除默认回调后，额外源监听器仍收到事件，但不会自动执行模拟或 Input 派发。未配置源交付时，无 VM 核心沿用原来的直接交付路径。
+
+绑定为源列表使用上一批的 C++ 回调内核，并以嵌套作用域匹配原始默认回调及当前源事件参数。原函数仍保留在规范监听条目中，去重、查询、移除和回调身份不变，不新增脚本角色对象或控制接口。用户监听器继续由原内核选择；匹配的内部回调由 C++ 直接执行模拟和 Input 交付。原有单默认回调的冷路径继续保留，避免因为新增源交付而为无用户工作的普通包无条件创建事件视图。
+
+默认源回调在实时列表中的位置参与语义：前置监听器可以改写事件坐标、数组或方法；once 在回调前移除，派发期间追加的监听器遵循长度快照，取消及外层整理沿用原列表规则。Scope 退出时恢复外层回调匹配函数，嵌套 Input/SystemEvent 和嵌套源包不会互相覆盖匹配上下文。没有新增智能指针，事件及触点继续使用原始指针和配对引用计数。
+
+### 触摸批次和动态方法
+
+C++ 直接读取默认 getTouches 对应的字段，用户覆写时在原位置调用实际方法并保留原始返回值。保存返回对象和原始 length 值，比较时逐次执行数字转换；遍历读取捕获数组的实时条目。首个 Input 回调替换 event._touches 不会改变已捕获的数组，修改该数组条目则会影响后续交付。每次赋值 touch，再按原链式赋值顺序重置 immediate/stopped，最后读取当前 Input._emitEvent。
+
+_dispatchEventTouch、_dispatchEventMouse、_simulateEventTouch 和 _emitEvent 仍在正确的位置解析；用户覆写或 getter 按实际值交付。默认鼠标模拟复用 C++ Touch 管理和批次所有权。异常保持原始 undefined、Symbol、超大 BigInt 或对象，源列表异常后的 invoking/canceled 状态不增加 finally 清理，失败包继续保留在原缓存中，显式清理后可以恢复。嵌套 Input 监听器抛出 Symbol 的用例也保持原异常：恢复清空后续设备列表，失败的 PAL 源缓存继续保留，与上一播放器及关闭配置一致。
+
+### 验收及未完成项
+
+同一 Release JS 包对照上一提交播放器、完整关闭和仅组件开启配置，另用旧 `input-api-data` 包验证新播放器。鼠标配置和通过三个既有构造特性锚点启用的触摸配置均覆盖前置监听修改、Input getter、移除默认回调、once、派发中增删、批次数组替换、返回普通对象及 length.valueOf 的 getTouches 覆写、原始异常、恢复及两个 VM。新增正常区间不执行引擎 TS；上一播放器在同一源区间校准到旧转换及默认回调。该触摸配置不代表 Windows 物理触摸硬件或完整 OS 前端验收。
+
+重新编译的无 VM 核心验证完整源批次、转换先于默认状态、模拟只执行一次、退役对象在批次内存活、空触摸无交付及失败缓存保留。输入/指针/缓存/实际 Windows WM_MOUSEMOVE、Scheduler/系统、节点、组件定时器、Widget、维护、三配置绘制、普通 Release ON → OFF → ON、空场景逐帧及 gap、类型检查、11 套/54 项 Jest 和 HTML5 回归记录于[本批验收](acceptance/native-2d-20261127/native-source-role.json)。现有源夹具中，用户明确调用的公共事件数学方法和源 on 包装仍执行 TS；记录保留这些执行，单独断言源转换及默认交付函数消失，不把该旧夹具整个区间称为零引擎脚本。
+
+本批不改 TS/JSB、PAL/Web 或用户声明，不新增绑定入口和用户类型。监听表/内部原型及原默认函数仍为兼容 VM 数据，初始化仍来自既有源薄壳。目标有非默认 truthy 接收者、状态访问器被前置监听替换、位置方法被覆写、特殊数据、容量诊断及显式 PAL 覆写等路径仍可走实际旧方法；这些是尚需继续迁移的路径。下一步继续源构造/登记及特殊转换，统一私有原生存储和按需公共事件方法，再推进其余设备与控件。完整源服务、内部绑定隐藏、完整输入、W3、整帧和默认推广均保持未通过，不依据本批诊断计数声称 CPU、分配或 GC 性能改善。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-source-role.cjs <diagnostic-player.exe> <exported-data> <source-role.json> ON
+node native/tests/2d-poc/run-source-role.cjs <diagnostic-player.exe> <exported-data> <source-role-touch.json> ON --touch-profile
+node native/tests/2d-poc/verify-source-role.cjs <result-directory> docs/acceptance/native-2d-20261127/native-source-role.json
 ```

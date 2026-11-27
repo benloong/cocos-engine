@@ -16,6 +16,7 @@ std::array<se::Value, COUNT> functions;
 // target's VM table, so a standalone target/callback cycle can be collected.
 std::vector<se::Value> freeInfos, freeLists;
 bool cleaning{false};
+NativeCallbackOverride callbackOverride{nullptr};
 auto* isolate() { return v8::Isolate::GetCurrent(); }
 auto context() { return isolate()->GetCurrentContext(); }
 auto key(const char* name) { return v8::String::NewFromUtf8(isolate(), name).ToLocalChecked(); }
@@ -251,6 +252,9 @@ bool run(Method method, Value receiver, const std::vector<Value>& arguments, Val
             if (!dynamic(info, "check", INFO_CHECK, {}, value)) return false;
             if (!truth(value)) { if (!dynamic(receiver, "off", OFF, {event, captured, owner}, ignored)) return false; }
             else {
+                bool handled = false;
+                if (callbackOverride && !callbackOverride(captured, owner, arg(1), handled)) return false;
+                if (handled) continue;
                 std::vector<Value> values{arg(1), arg(2), arg(3), arg(4), arg(5)};
                 if (truth(owner)) {
                     Value method; if (!get(captured, "call", method)) return false;
@@ -318,7 +322,7 @@ bool setup() {
         if (i >= INFO_SET && i < EMPTY && !(i <= INFO_CHECK ? info : list)->DefineOwnProperty(context(), key(descriptions[i].name), method, v8::DontEnum).FromMaybe(false)) return false;
     }
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
-        cleaning = true; freeInfos.clear(); freeLists.clear();
+        cleaning = true; callbackOverride = nullptr; freeInfos.clear(); freeLists.clear();
         for (auto& method : functions) method.setUndefined(); infoPrototype.setUndefined(); listPrototype.setUndefined(); config.setUndefined(); basePrototype.setUndefined(); cleaning = false;
     });
     return true;
@@ -358,8 +362,13 @@ bool install_native_callback_target(Object owner) {
     }
     return true;
 }
-bool invoke_native_callback_target(Object owner, Value method, int count, Value* arguments, bool& handled) {
+bool invoke_native_callback_target(Object owner, Value method, int count, Value* arguments, bool& handled, NativeCallbackOverride overrideCallback) {
     handled = false; if (cleaning || !functions[EMIT].isObject() || !method->StrictEquals(function(EMIT))) return true;
+    struct Scope {
+        NativeCallbackOverride previous;
+        explicit Scope(NativeCallbackOverride current) : previous(callbackOverride) { callbackOverride = current; }
+        ~Scope() { callbackOverride = previous; }
+    } scope(overrideCallback);
     handled = true; Value ignored; return run(EMIT, owner, std::vector<Value>(arguments, arguments + count), ignored);
 }
 Value native_callback_purge_method() { return function(PURGE); }
