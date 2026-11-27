@@ -948,3 +948,47 @@ node native/tests/2d-poc/run-source-dispatch.cjs <disabled-player.exe> <new-expo
 node native/tests/2d-poc/run-source-dispatch.cjs <new-diagnostic-player.exe> <old-exported-data> <dispatch-old.json> OLD
 node native/tests/2d-poc/verify-source-dispatch.cjs <result-directory> docs/acceptance/native-2d-20261127/native-source-dispatch.json
 ```
+
+## 第二十九批：TouchManager 方法体与调用包装
+
+### 私有实现与薄层交接
+
+本批将 TouchManager 的 getTouch、getAllTouches、getTouchCount、releaseTouch、getOrCreateTouch、_createTouch、_updateTouch、_checkTouchMapSizeMoreThanMax 八个方法体迁入既有 C++ 绑定私有范围。当前包不再通过 director.jsb.ts 为五个入口建立脚本包装及参数/异常闭包。C++ 方法使用私有 apply trap 保留原始接收者、Symbol/大 BigInt、方法名、长度和类方法不可构造性；没有新增 TouchManager 公开类型、内部类薄壳、工厂或绑定入口，也没有使用智能指针。
+
+沿用 _installNativeTouchManager，协议长度标为 2。Native 专用 PAL 模块在类体定义后交接原型、原方法身份、macro、原 tempVec2、公开 Touch 类型及 logID 引用；单参数调用只安装方法，不重新分配临时向量或换掉已有对象身份。Director JSB 随后只交接实际单例及 macro 两个对象。C++ 建立既有私有表、能力快照和默认方法关系，正常配置移除 _touchManager 与 _installNativeTouchManager。安装前用户替换、访问器及不可配置方法保持；描述符检查只读自有 value，不触发 Object.prototype.value getter。
+
+cc.config.json 仅新增一条 NATIVE 的 pal/input/touch-manager.js 覆盖，目标为 cocos/input/native/touch-manager.js。上游临时向量、类体及单例构造逐字保持，生成的 pal 文件未修改；追加内容仅是入口及引用元数据。原 director.jsb.ts 包装算法移入 native-touch-manager.legacy.ts，保持原实现，供旧播放器使用。新播放器接受旧包的五参数协议，该兼容路径仍保留旧脚本包装和临时入口。Web 的配置分支及实现沿用原路径。
+
+### 表所有权、实际方法和异常
+
+正常数值触点继续由 C++ PointerInput 表持有，Native Touch 包装和用户字段按原私有可达关系保活。默认查询不提前投影兼容 Map，结束触点的冷路径仍为零 V8 进入；显式访问、替换表或脚本值继续使用同一个真实 Map。原始 Map 键和值不经过 se::Value 标量转换，返回 Symbol、超大 BigInt 或用户对象保持原值。当前包的 Input.getTouch(Symbol) 也不再丢失键；上一播放器和旧包的旧五方法包装仍有这一损失，验收单独校准。
+
+即使兼容表尚未暴露，C++ 也核对实际 Map 原型方法。用户覆盖 get/has/set/delete/forEach/size 时执行选中的方法，不将其当作默认内建。getAllTouches 的普通路径保持表私有；只有 push 为原内建且数组原型链没有索引属性或 Proxy 时才直接填充结果。检查包括不可枚举属性且不调用访问器。用户 push、继承的索引 setter 和其他复杂情况通过实际数组算法与实时 Map 视图处理，不能用 DefineOwnProperty 跳过用户 setter。
+
+通用方法保留重复读取表、callee/参数选择、has 的短路、getOrCreate 的实际 helper 以及 void 返回值。getAllTouches 的 visitor 捕获结果数组；过期 visitor 捕获 owner 与 now，二者用独立种类标记，实际 clock 返回 undefined 时也不会混为收集回调。VM 私有 Data 数组保存可达关系，不以全局强根持有临时 owner。回调可以被用户 forEach 保存并稍后调用，目标/回调循环可以回收。
+
+更新使用 PAL 原来的同一个 tempVec2，依次调用实际 getLocation、setPrevPoint、setPoint，保留中途替换和原始异常。容量检查保留 macro 读取、原始关系比较、performance.now、实时 forEach、lastModified 和两次 getID 的求值顺序；释放后仍按原 maxSize >= map.size 返回，未顺便修改其现有规则。C++ 外层在错误后同步已有兼容表并重新抛出原始 VM 异常，不再通过脚本包装转发。
+
+### 验收、支持范围与残留依赖
+
+新增 36 个调用区间，对照新配置、上一播放器、关闭、仅组件开启、旧包和安装前 getter 六种组合；新配置、getter 及旧包各运行两个 VM。对照使用原 TS 原型方法，避免把旧 Native 五方法包装的有损标量行为当作 TS 标准。覆盖 Symbol/BigInt 键和原始 size、真实单例读写/释放/公共查询、未暴露 Map 的原型覆写、实际 Array.push 与不可枚举索引 setter、严格原始接收者、callee 顺序、保留的 visitor、原始 helper 参数、临时向量身份、触点创建、字符串关系比较、过期/undefined clock/原始异常、不可构造性和循环 GC。所有共同的原型行为一致，公共原始键查询的旧路径损失单独记入结果。
+
+正常配置的这些区间仅在容量过期诊断中出现 log、logID 和日志格式化器三个既有引擎函数，验收匹配实际 bundle 的精确函数体。getter 配置有意调用用户保存的旧 TS update 方法，其执行单独归类。上一批源转换夹具也重新对照两个播放器：默认触点交付原先两个各执行三次的匿名包装函数已消失，35 个源转换区间只剩已知 devicePixelRatio getter；不能据此签收像素比服务。[验收、剩余函数体及实现/播放器指纹](acceptance/native-2d-20261127/native-touch-services.json)
+
+原生回调存储、公开事件、指针源、输入/节点触摸、真实 Windows 鼠标、Scheduler/系统、组件定时器、节点事件、Widget、帧末维护共 35 项运行时回归，以及三种源方法覆写配置继续执行。空场景连续 60 帧与后续 10 帧的 frame/gap 保持零脚本进入；默认触点结束前的查询没有提前暴露 Map，原有零进入门禁保留。五个 Windows Release 播放器重新构建；三配置绘制及同一资源包的普通 Release ON → OFF → ON 验证。类型检查、13 套/76 项 Jest 和 HTML5 构建重新执行；无 VM 核心未改，继承上一批日志及指纹并明确标记未重跑。
+
+一次旧包诊断进程以 0xC0000008 退出且日志为空；相同二进制及相同复制后 bundle 重跑两个 VM 通过。验收保留失败日志/播放器/资源指纹及重跑记录，原因尚未确定，不据此签收诊断启动稳定性，也不将失败算入成功样本。
+
+格式整理独立提交为 349f0992ca，仅有空白和 include 排序变化并核对词法内容；本批功能在其上增量修改。改动的 C++ 文件通过 native/.clang-format 和 clang-format 12.0.1 严格检查，不夹带无关格式改动。诊断结果不用于声称 CPU、分配或 GC 性能改善。
+
+本批只签收 TouchManager 方法体与当前包的调用包装移除。容量日志仍依赖现有 logID 格式化/输出服务，performance.now 保持实际平台或用户时钟；像素比 getter、TouchManager/源/缓存构造、初始临时向量和 Native Input 所有权继续迁移。公开 Native Touch 仍沿用既有数值参数支持，不签收任意原始值的 Touch 构造/修改语义。其他设备、控件、Eventify/CallbacksInvoker、完整内部隐藏、完整输入、W3、整帧及默认推广门禁保持未通过；物理 Windows 触摸未签收，EventDispatcher 保留，Director 默认仍关闭。下一步迁移像素比及日志/时钟服务，再统一私有源构造与所有权。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-touch-services.cjs <new-diagnostic-player.exe> <new-exported-data> <services-on.json> ON
+node native/tests/2d-poc/run-touch-services.cjs <new-diagnostic-player.exe> <new-exported-data> <services-getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-touch-services.cjs <previous-diagnostic-player.exe> <new-exported-data> <services-before.json> BEFORE
+node native/tests/2d-poc/run-touch-services.cjs <disabled-player.exe> <new-exported-data> <services-off.json> OFF
+node native/tests/2d-poc/run-touch-services.cjs <new-diagnostic-player.exe> <old-exported-data> <services-old.json> OLD
+node native/tests/2d-poc/verify-touch-services.cjs <result-directory> docs/acceptance/native-2d-20261127/native-touch-services.json
+```

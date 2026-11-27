@@ -23,6 +23,7 @@ import { System } from '../core/system';
 import { ensureNativeScheduler } from '../core/scheduler.jsb';
 import { touchManager } from '../../pal/input/touch-manager';
 import { macro } from '../core/platform/macro';
+import { installLegacyNativeTouchManager } from './native-touch-manager.legacy';
 
 export * from './director';
 
@@ -30,26 +31,9 @@ declare const jsb: any;
 
 if (typeof jsb.Director?._installFrameStages === 'function') {
     const native = jsb.Director.getInstance();
-    if (typeof jsb.Director._installNativeTouchManager === 'function') {
-        const manager = touchManager as any;
-        const names = ['getTouch', 'getAllTouches', 'getTouchCount', 'releaseTouch', 'getOrCreateTouch'];
-        const original = names.map((name) => manager[name]);
-        names.forEach((name, operation) => {
-            manager[name] = function (this: unknown, ...args: unknown[]): unknown {
-                let result: unknown;
-                callNative(() => { result = jsb.Director._touchManager(operation, this, ...args); });
-                return result;
-            };
-        });
-        jsb.Director._installNativeTouchManager(manager, macro, original, {
-            get: manager.getTouch, getOrCreate: manager.getOrCreateTouch, release: manager.releaseTouch, all: manager.getAllTouches,
-            create: manager._ccprivate$_createTouch, update: manager._ccprivate$_updateTouch, capacity: manager._ccprivate$_checkTouchMapSizeMoreThanMax,
-        }, (receiver, method, args: unknown[], failed: boolean): [boolean, unknown] => {
-            let result: unknown;
-            const ok = invoke(() => { if (failed) throw method; result = Reflect.apply(method, receiver, args); });
-            return [ok, result];
-        });
-    }
+    const setupTouchManager = jsb.Director._installNativeTouchManager;
+    if (setupTouchManager?.length === 2) setupTouchManager(touchManager, macro);
+    else if (typeof setupTouchManager === 'function') installLegacyNativeTouchManager();
     if (typeof jsb.Director._installInputFrame === 'function') {
         installNativePointerSources();
         const source = input as any;

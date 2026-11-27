@@ -2,7 +2,8 @@
 function installTouchManagerFixture(cc, native) {
     const { director, input, Node, UITransform, Camera, Touch, Vec3 } = cc;
     const check = (value, message) => { if (!value) throw Error(message); };
-    check(native === (typeof jsb.Director._installNativeTouchManager === 'function'), 'native touch manager capability');
+    const mapGetter = Object.getOwnPropertyDescriptor(globalThis.__touchManager, '_ccprivate$_touchMap')?.get;
+    check(native === (typeof mapGetter === 'function' && Function.prototype.toString.call(mapGetter).includes('[native code]')), 'native touch manager storage');
     const load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load; director.runSceneImmediate(new cc.Scene('Native touch manager'), unloaded, launched);
