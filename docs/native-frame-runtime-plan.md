@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-28 内置组件通用构造与后端代理下沉。** 既有私有 C++ 服务接管通用组件 `_ctor`、后端方法代理及 UIOpacity 状态视图，Canvas/RenderRoot2D 不再执行空初始化脚本。JSB 只在既有长度 5 的元数据包补充初始化函数和代理配置，无新增类型或绑定接口，Web 未改。专项覆盖首次包装、借用后端、真实方法 apply/定义器覆盖、异常、GC 和两次 VM；Camera、UIRenderer、Sprite、Label、Graphics、Mask、RichText 的首次包装仍有 TS 初始化，逐项保留残留记录。下一批迁移颜色/材质视图和渲染组件专有初始化，再迁移专有清理；不得据此签收全部组件构造或整帧。改动 C++ 文件遵循 native/.clang-format / clang-format 12.0.1。[职责、回退与验收](native-input-runtime.md#第四十五批内置组件通用构造与后端代理)
+
 **2026-11-28 Component 默认字段清理与规则缓存下沉。** C++ 在 Component.prototype 接管默认 _destruct，生成并缓存原生字段规则，保留字符串/引用/标量分类、类属性覆盖、缺失属性继承、用户缓存和原始错误；不再通过 Function 生成清理脚本。JSB 仅交接原描述符、类元数据和 JIT 能力，旧播放器/旧包兼容，Web 未改。六组各 20 个区间，开启/getter 的首次及缓存清理均无引擎或生成脚本；前批 44 个状态/清理区间也全部无引擎脚本。签收范围为 Windows/V8、SUPPORT_JIT 开启的 Component 默认路径，其他 CCObject/Asset 及非 JIT 路径、组件专有清理/初始化/公开 API 继续迁移。一个 C++ 文件按原有格式检查，整帧与默认推广仍未通过。[规则、缓存与验收](native-input-runtime.md#第四十四批component-默认字段清理与规则缓存)
 
 **2026-11-28 通用 Component 状态安装与销毁阶段分派下沉。** Native Director 配置的 ScriptComponent 和内置组件现在共用 C++ 状态安装/恢复引用清理函数；JSB 沿用长度 5 的入口，通过可选 requestInstallers 请求内部函数，旧播放器/旧包保留原路径。Component.destroy/_destroyImmediate、默认 preDestroy 空方法、preDestroy/release 分派及移除通知/finally 清理改由 C++ 执行。开启/getter 各两次 VM，每次 44 个区间中 43 个仅执行夹具/用户脚本；冷启动默认字段清理仍执行 CCObject._destruct/compileDestruct 和生成脚本，门禁未通过。默认启停保持此前零 API 进入，真实 getter/Proxy/原始错误保留；默认 Component 方法在 2D 绑定完成且脚本启动前登记固定身份。下一批接管默认字段清理，再迁移各内置组件专有清理、初始化与公开包装，继续 Scene/诊断和其余 Native 运行时。五个 C++ 文件按原有样式检查，纯格式提交 8c06125f61；CMake 仅补充注册文件的既有 Native 编译定义，Web 未改，无新增导出/初始化入口/智能指针。整帧与默认推广保持未通过。[职责、异常顺序与残留](native-input-runtime.md#第四十三批通用组件状态安装与销毁阶段分派)

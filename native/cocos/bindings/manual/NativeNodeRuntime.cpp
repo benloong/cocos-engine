@@ -70,6 +70,9 @@ enum Method { FIELD,
               COMPONENT_FLAGS_GET,
               COMPONENT_FLAGS_SET,
               UI_CTOR,
+              UI_BACKEND_CALL,
+              UI_OPACITY_VALUE_GET,
+              UI_OPACITY_VALUE_SET,
               UI_VIEW_GET,
               UI_VIEW_SET,
               UI_SCALAR_GET,
@@ -1048,11 +1051,36 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind == COMPONENT_FLAGS_GET) return input("_componentFlags", {receiver}, result);
     if (kind == COMPONENT_FLAGS_SET) return input("_componentFlags", {receiver, arg(0)}, ignored);
     if (kind == UI_CTOR) {
-        if (!uiSize.isObject() || !componentState.isObject()) return capture(2, method) && call(method, receiver, arguments, result);
+        Value setup, type;
+        if (!capture(3, setup) || !get(setup, "name", type)) return false;
+        if (!componentState.isObject() || (type->StrictEquals(key("UITransform")) && !uiSize.isObject())) return capture(2, method) && call(method, receiver, arguments, result);
         if (!input("_componentBindingInfo", {receiver}, value)) return false;
         if (!truth(value)) return capture(1, value) && defineAll(receiver, value.As<v8::Object>());
-        return get(value, "id", other) && set(receiver, "_id", other) && set(receiver, "_name", key("")) && set(receiver, "_sceneGetter", v8::Null(isolate())) && set(receiver, "__prefab", v8::Null(isolate())) && installComponentState(receiver) && initializeUITransform(receiver);
+        if (!get(value, "id", other) || !set(receiver, "_id", other) || !set(receiver, "_name", key("")) || !set(receiver, "_sceneGetter", v8::Null(isolate())) || !set(receiver, "__prefab", v8::Null(isolate())) || !installComponentState(receiver)) return false;
+        if (!get(setup, "facade", other)) return false;
+        if (truth(other)) {
+            Value object, calls, facade;
+            if (!objectMethod("create", object, method) || !get(setup, "calls", calls) || !call(method, object, {calls}, facade) || !set(receiver, "_native", facade) || !get(receiver, "_native", facade) || !set(facade, "receiver", receiver)) return false;
+        }
+        if (type->StrictEquals(key("UITransform"))) return initializeUITransform(receiver);
+        if (type->StrictEquals(key("Canvas")) || type->StrictEquals(key("RenderRoot2D"))) return true;
+        if (type->StrictEquals(key("UIOpacity"))) {
+            const auto properties = v8::Object::New(isolate());
+            Value object, property;
+            return objectMethod("defineProperty", object, method) && describeAccessor(properties, "_opacity", UI_OPACITY_VALUE_GET, UI_OPACITY_VALUE_SET, {}, true) && get(properties, "_opacity", property) && call(method, object, {receiver, key("_opacity"), property}, ignored);
+        }
+        return get(setup, "initialize", method) && call(method, undefined(), {receiver, value}, ignored);
     }
+    if (kind == UI_BACKEND_CALL) {
+        Value invoker, target;
+        // Evaluate method.apply before this.receiver, as the thin-shell facade does.
+        if (!capture(1, method) || !get(method, "apply", invoker) || !get(receiver, "receiver", target)) return false;
+        if (invoker->StrictEquals(js(applyBuiltin))) return call(method, target, arguments, result);
+        const auto args = v8::Array::New(isolate(), static_cast<int>(arguments.size()));
+        for (uint32_t i = 0; i < arguments.size(); ++i) args->CreateDataProperty(context(), i, arguments[i]).Check();
+        return call(invoker, method, {target, args}, result);
+    }
+    if (kind == UI_OPACITY_VALUE_GET || kind == UI_OPACITY_VALUE_SET) return get(receiver, kind == UI_OPACITY_VALUE_GET ? "getOpacity" : "setOpacity", method) && call(method, receiver, kind == UI_OPACITY_VALUE_GET ? Arguments{} : Arguments{arg(0)}, result);
     if (kind == UI_VIEW_GET) return capture(1, result);
     if (kind == UI_VIEW_SET) {
         if (!truth(arg(0))) return true;
@@ -1403,12 +1431,25 @@ bool configure_native_node_views(Object metadata, Value& response) {
     if (!get(metadata, "uiComponent", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "name", value)) return false;
-        if (value->StrictEquals(key("UITransform"))) {
+        Value calls, initialize, facade;
+        if (!get(setup, "calls", calls) || !get(setup, "initialize", initialize) || !get(setup, "facade", facade)) return false;
+        // Previous bundles describe only UITransform; their constructor remains supported.
+        if (value->StrictEquals(key("UITransform")) || (calls->IsObject() && initialize->IsFunction() && facade->IsBoolean())) {
             Value backend, expected, original;
             if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptor", expected) || !expected->IsObject() || !own(expected.As<v8::Object>(), "value", original) || !get(setup, "backend", backend) || !backend->IsObject()) return false;
             const auto snapshot = v8::Object::New(isolate());
             snapshot->CreateDataProperty(context(), key("_ctor"), expected).Check();
-            if (!installMember(prototype.As<v8::Object>(), snapshot, "_ctor", UI_CTOR, 0, false, NO_SETTER, {backend, original})) return false;
+            if (!installMember(prototype.As<v8::Object>(), snapshot, "_ctor", UI_CTOR, 0, false, NO_SETTER, {backend, original, setup})) return false;
+            if (calls->IsObject()) {
+                Value names;
+                if (!backend.As<v8::Object>()->GetOwnPropertyNames(context()).ToLocal(&names)) return false;
+                if (!each(names, [&](Value name) {
+                        Value property, method, replacement;
+                        if (!get(backend, name, property) || !get(property, "value", method)) return false;
+                        if (!method->IsFunction()) return true;
+                        return make(UI_BACKEND_CALL, "", 0, {method}, replacement, true) && set(calls, name, replacement);
+                    })) return false;
+            }
         }
     }
     if (!get(metadata, "uiTransform", setup)) return false;

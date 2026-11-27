@@ -85,6 +85,7 @@ export function registerUIComponent<T extends typeof Component> (
     if (jsb.Node._installNativeShell?.length === 5) {
         jsb.Node._installNativeShell(undefined, { uiComponent: {
             name, prototype: proto, descriptor: Object.getOwnPropertyDescriptor(proto, '_ctor'), backend,
+            calls, initialize, facade: !!(fields.length || options?.methods),
         } });
     }
     return binding;

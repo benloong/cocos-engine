@@ -1648,3 +1648,35 @@ node native/tests/2d-poc/run-component-fields.cjs <new-diagnostic-player.exe> <o
 node native/tests/2d-poc/run-component-fields-regressions.cjs <result-directory>
 node native/tests/2d-poc/verify-component-fields.cjs <result-directory> docs/acceptance/native-2d-20261128/native-component-fields.json
 ```
+
+## 第四十五批：内置组件通用构造与后端代理
+
+### Native 与 JSB 职责
+
+NativeNodeRuntime 接管 registerUIComponent 的通用 _ctor：取得 C++ 组件身份、设置序列化兼容字段、安装 Component 状态，以及按原条件建立后端 API 视图。视图上的方法直接由 C++ 转发至同一组件实例；它们只保存在既有内部代理对象上，不增加玩家可见类型或绑定入口。UIOpacity 的 _opacity 描述符由 C++ 安装，实际值仍属于 C++ 组件。Canvas 和 RenderRoot2D 的空初始化直接完成。UITransform 保留已验收的原生 Size/Vec2 初始化。
+
+JSB 仅在原 uiComponent 元数据包增加 calls、initialize 和 facade 配置，原兼容算法继续服务旧播放器。入口长度仍为 5，旧包缺少新增字段时只安装此前的 UITransform 路径，其他构造保留旧实现。Native Director 关闭或仅开启组件 API 时保持原路径。Web、共享 TS 组件、序列化、导出清单和 C++ 核心均未改，没有新增智能指针或组件身份判断。
+
+### 可观察行为与引用
+
+后端代理保留实际 method.apply 的选择时机，先读取 apply，再读取 this.receiver；默认 apply 直接转发，自定义函数则取得原 backend 方法作为 this、真实目标和参数数组。UIOpacity 的 getter/setter 使用调用时 this，允许借用，且保留 Object.defineProperty 的实际定义器覆盖。通用构造保留 Object.create 的实际调用和失败前状态；借用的 RichText 后端仍按原描述符恢复。原始 Symbol 异常、代理返回值、默认描述符和函数签名参与对照。
+
+代理的 C++ 闭包只捕获原生绑定方法；组件实例由其自身视图引用，不进入全局实例表。真实组件销毁、GC 和 VM 重启验证这些引用能释放。唯一修改的 C++ 文件使用 native/.clang-format / clang-format 12.0.1，执行 --dry-run --Werror。
+
+### 专项、残留与后续门禁
+
+开启和 getter 配置各两次 VM，每次 30 个区间；23 个区间只执行 main.js 的夹具或用户代码，没有引擎或空 URL 生成脚本。UIOpacity、Canvas、RenderRoot2D 首次包装与后端代理普通调用，和前一播放器执行原 TS 方法的记录对照。旧播放器/新包、旧包/新播放器均验证；仅组件配置为 19 个区间，完全关闭配置为 1 个通用区间。仅组件配置沿用旧元数据协议与原 TS UIRenderer 基类，不强行构造其未公开的原生基类。
+
+Camera、UIRenderer、Sprite、Label、Graphics、Mask、RichText 七个首次包装仍有引擎脚本，验收文件逐个记录真实函数体。Sprite 使用独立构造路径，本批没有迁移它；其他渲染组件虽然通用 _ctor 已下沉，专有初始化仍调用既有函数。Widget 的通用构造走同一服务，专有对齐视图也尚未签收。颜色/材质视图、RenderEntity 包装、相机数学视图、专有清理和 ScriptComponent 适配继续迁移，不能宣称所有内置组件包装均无 TS。
+
+最终验收以 [构造与代理记录](acceptance/native-2d-20261128/native-component-constructors.json) 为准：重跑前批默认字段清理、ComponentState、UITransform，以及已有输入/事件/节点/窗口/View/PAL/Screen 等回归；比较三配置相机和普通 Release 同资源 ON → OFF → ON。类型检查、15 套/115 项 Jest、HTML5 包与 C++ 格式检查纳入门禁。HTML5 产物必须与前批指纹一致。无 VM 核心未改，继承原日志并明确未重跑。
+
+完整组件初始化/清理、场景、输入所有权、内部接口隐藏、W3、整帧和 Native Director 默认推广仍未通过，EventDispatcher 保留。此批为执行覆盖诊断，不签收 CPU/分配/GC 性能收益；历史 0xC0000008 启动失败仍待归因，其他平台/后端、物理触摸未验证。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-component-constructors.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-component-constructors.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-component-constructors-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-component-constructors.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-component-constructors.json
+```
