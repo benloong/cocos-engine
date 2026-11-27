@@ -11,6 +11,7 @@
     #include "bindings/manual/NativePointerMethods.h"
     #include "bindings/manual/jsb_node_events.h"
     #include "bindings/manual/jsb_pointer_dispatcher.h"
+    #include "core/data/Object.h"
 
 namespace {
 using Value = v8::Local<v8::Value>;
@@ -73,19 +74,26 @@ enum Method { FIELD,
               UI_VIEW_SET,
               UI_SCALAR_GET,
               UI_SCALAR_SET,
-              UI_PRE_DESTROY };
+              UI_PRE_DESTROY,
+              COMPONENT_INSTALL,
+              COMPONENT_CLEAR,
+              COMPONENT_DESTROY,
+              COMPONENT_DESTROY_IMMEDIATE,
+              COMPONENT_PRE_DESTROY };
 struct NativeMethod {
     se::Value function;
     bool (*callback)(se::State&);
     bool instance;
+    bool (*receiverCheck)(se::Object*);
 };
 std::vector<NativeMethod> nativeMethods;
 std::array<se::Value, 10> runtimeGetters;
 se::Value sharedProcessor, processorConstructor, uiProperties, vec3, quat, valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, defineProperty, objectPrototype, arrayForEach, arrayIncludes;
 se::Value legacy, nodeCtorFunction, viewNodeClass, classRegistry, serializationState, uiWarning, applyBuiltin, sceneNodeClass, legacySceneCtor;
-se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin;
+se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin, booleanBuiltin;
 bool nativeUILayoutSignals = false;
+bool nativeComponentCleanup = false;
 v8::Global<v8::Private> methodKey;
 const char* const fields[]{"_eventProcessor", "_uiProps", "_lpos", "_lrot", "_lscale", "_euler", "_sharedUint32Arr", "_sharedInt32Arr", "_sharedUint8Arr", "_sharedFloat32Arr"};
 
@@ -169,7 +177,8 @@ bool call(Value method, Value receiver, const Arguments& arguments, Value& resul
         se::Value wrapped;
         if (native.instance) {
             auto* object = receiver->IsObject() && !receiver->IsProxy() ? se::internal::getPrivate(isolate(), receiver) : nullptr;
-            if (!object || !object->getPrivateData() || (object->_getClass() != __jsb_cc_Node_class && object->_getClass() != __jsb_cc_Scene_class)) break;
+            if (!object || !object->getPrivateData()) break;
+            if (native.receiverCheck ? !native.receiverCheck(object) : object->_getClass() != __jsb_cc_Node_class && object->_getClass() != __jsb_cc_Scene_class) break;
             se::internal::jsToSeValue(isolate(), receiver, &wrapped);
         }
         se::ValueArray values(arguments.size());
@@ -364,7 +373,12 @@ bool describeAccessor(Object descriptors, const char* name, Method getter, Metho
 }
 bool booleanValue(Value value, Value& result) {
     Value boolean;
-    return get(context()->Global(), "Boolean", boolean) && call(boolean, undefined(), {value}, result);
+    if (!get(context()->Global(), "Boolean", boolean)) return false;
+    if (boolean->StrictEquals(js(booleanBuiltin))) {
+        result = v8::Boolean::New(isolate(), truth(value));
+        return true;
+    }
+    return call(boolean, undefined(), {value}, result);
 }
 bool selectComponentCall(Value native, const char* name, Value& method, Value& invoker) {
     return get(native, name, method) && get(method, "call", invoker);
@@ -384,17 +398,43 @@ bool error(const char* message) {
     isolate()->ThrowException(result);
     return false;
 }
+bool setActivationCaller(Value state, Value value) {
+    if (state->IsObject() && !state->IsProxy()) {
+        Value property, writable, enumerable, configurable;
+        if (!state.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("caller")).ToLocal(&property)) return false;
+        if (property->IsObject() && own(property.As<v8::Object>(), "writable", writable) && writable->IsTrue()) {
+            if (!get(property, "enumerable", enumerable) || !get(property, "configurable", configurable)) return false;
+            const auto attributes = static_cast<v8::PropertyAttribute>((truth(enumerable) ? 0 : v8::DontEnum) | (truth(configurable) ? 0 : v8::DontDelete));
+            return state.As<v8::Object>()->DefineOwnProperty(context(), key("caller"), value, attributes).FromMaybe(false);
+        }
+    }
+    return set(state, "caller", value);
+}
+bool hasActivationError(Object envelope, bool& result) {
+    for (Value current = envelope; current->IsObject(); current = current.As<v8::Object>()->GetPrototype()) {
+        const auto object = current.As<v8::Object>();
+        if (object->IsProxy() || object->HasNamedLookupInterceptor()) return envelope->Has(context(), key("error")).To(&result);
+        bool own;
+        if (!object->HasRealNamedProperty(context(), key("error")).To(&own)) return false;
+        if (own) {
+            result = true;
+            return true;
+        }
+    }
+    result = false;
+    return true;
+}
 bool activateComponent(Value receiver, Value enabled) {
     Value state, previous, ignored;
     if (!get(js(componentState), "activationState", state) || !get(state, "caller", previous)) return false;
     const auto envelope = v8::Object::New(isolate());
-    if (!set(state, "caller", envelope)) return false;
+    if (!setActivationCaller(state, envelope)) return false;
     v8::TryCatch catcher(isolate());
     bool ok = input("_componentActivation", {receiver, enabled, v8::True(isolate())}, ignored);
     if (ok) {
-        const auto hasError = envelope->Has(context(), key("error"));
-        ok = hasError.IsJust();
-        if (ok && hasError.FromJust()) {
+        bool hasError;
+        ok = hasActivationError(envelope, hasError);
+        if (ok && hasError) {
             Value thrown;
             ok = get(envelope, "error", thrown);
             if (ok) isolate()->ThrowException(thrown);
@@ -408,7 +448,7 @@ bool activateComponent(Value receiver, Value enabled) {
         thrown = catcher.Exception();
         catcher.Reset();
     }
-    if (!set(state, "caller", previous)) {
+    if (!setActivationCaller(state, previous)) {
         if (catcher.HasCaught()) catcher.ReThrow();
         return false;
     }
@@ -453,6 +493,38 @@ bool installComponentState(Value receiver) {
         if (!objectMethod("defineProperty", object, method) || !describeAccessor(descriptions, "enabled", COMPONENT_EFFECTIVE_GET, COMPONENT_EFFECTIVE_SET, {}, false) || !get(descriptions, "enabled", property) || !call(method, object, {receiver, key("enabled"), property}, ignored)) return false;
     }
     return !enabled->IsFalse() || set(receiver, "_enabled", v8::False(isolate()));
+}
+bool clearRestoredComponent(Value receiver) {
+    Value map, ignored;
+    return get(js(componentState), "restoredNodes", map) && dynamic(map, "delete", {receiver}, ignored);
+}
+bool releaseComponent(Value receiver, Value owner) {
+    v8::TryCatch catcher(isolate());
+    Value ignored, flags;
+    bool ok = true;
+    if (truth(owner)) {
+        ok = dynamic(owner, "_shellState", {v8::Integer::New(isolate(), 1), undefined()}, ignored) && get(owner, "_objFlags", flags);
+        int32_t bits;
+        if (ok) ok = flags->Int32Value(context()).To(&bits);
+        if (ok && !(bits & static_cast<int32_t>(cc::CCObject::Flags::DESTROYING))) ok = dynamic(owner, "emit", {key("component-removed"), receiver}, ignored);
+    }
+    Value thrown;
+    const bool caught = catcher.HasCaught();
+    if (caught) {
+        thrown = catcher.Exception();
+        catcher.Reset();
+    }
+    // A failure in the finally block replaces the original error, exactly as
+    // the shell's release callback did. Field cleanup follows reference removal.
+    if (!clearRestoredComponent(receiver) || !dynamic(receiver, "_destruct", {}, ignored)) {
+        if (catcher.HasCaught()) catcher.ReThrow();
+        return false;
+    }
+    if (caught) {
+        isolate()->ThrowException(thrown);
+        catcher.ReThrow();
+    }
+    return ok;
 }
 bool uiMath(bool size, Value& result) {
     const auto constructor = js(size ? uiSize : uiVec2);
@@ -715,6 +787,10 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
+    if (kind == COMPONENT_INSTALL) return installComponentState(arg(0));
+    if (kind == COMPONENT_CLEAR) return clearRestoredComponent(arg(0));
+    if (kind == COMPONENT_DESTROY || kind == COMPONENT_DESTROY_IMMEDIATE) return input("_requestDestruction", {receiver, v8::Boolean::New(isolate(), kind == COMPONENT_DESTROY_IMMEDIATE)}, kind == COMPONENT_DESTROY ? result : ignored);
+    if (kind == COMPONENT_PRE_DESTROY) return true;
     if (kind == COMPONENT_NODE_GET || kind == COMPONENT_NODE_SET) {
         if (!capture(1, value) || !componentCall(value, "getNode", receiver, {}, other)) return false;
         if (kind == COMPONENT_NODE_GET) {
@@ -944,6 +1020,8 @@ void initialize() {
     root(method, applyBuiltin);
     get(prototype, "call", method);
     root(method, callBuiltin);
+    get(context()->Global(), "Boolean", method);
+    root(method, booleanBuiltin);
     get(context()->Global(), "Object", object);
     get(object, "prototype", prototype);
     root(prototype, objectPrototype);
@@ -958,18 +1036,19 @@ void initialize() {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         nativeMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin}) value->setUndefined();
         nativeUILayoutSignals = false;
+        nativeComponentCleanup = false;
         methodKey.Reset();
     });
 }
 } // namespace
 
-bool register_native_node_runtime_method(se::Object* owner, const char* name, bool (*function)(se::State&), bool instance) {
+bool register_native_node_runtime_method(se::Object* owner, const char* name, bool (*function)(se::State&), bool instance, bool (*receiverCheck)(se::Object*)) {
     initialize();
     se::Value method;
     if (!owner->getProperty(name, &method) || !method.isObject()) return false;
-    nativeMethods.push_back({se::Value(method.toObject(), true), function, instance});
+    nativeMethods.push_back({se::Value(method.toObject(), true), function, instance, receiverCheck});
     return true;
 }
 bool configure_native_node_runtime(Object metadata, Value& constructor) {
@@ -1050,10 +1129,27 @@ bool configure_native_node_runtime_accessors(Object metadata) {
     }
     return true;
 }
-bool configure_native_node_views(Object metadata) {
+bool configure_native_node_views(Object metadata, Value& response) {
+    response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
     if (!get(metadata, "componentState", setup)) return false;
-    if (setup->IsObject()) root(setup, componentState);
+    if (setup->IsObject()) {
+        root(setup, componentState);
+        if (!get(setup, "requestInstallers", value)) return false;
+        if (truth(value)) {
+            const auto packet = v8::Object::New(isolate());
+            if (!make(COMPONENT_INSTALL, "installBoundState", 1, {}, value, true) || !packet->CreateDataProperty(context(), key("installBoundState"), value).FromMaybe(false)) return false;
+            if (!make(COMPONENT_CLEAR, "clearRestoredNode", 1, {}, value, true) || !packet->CreateDataProperty(context(), key("clearRestoredNode"), value).FromMaybe(false)) return false;
+            response = packet;
+        }
+    }
+    if (!get(metadata, "componentCleanup", setup)) return false;
+    if (setup->IsObject()) {
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
+        const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
+        if (!installMember(proto, snapshot, "destroy", COMPONENT_DESTROY, 0, false, NO_SETTER, {}) || !installMember(proto, snapshot, "_destroyImmediate", COMPONENT_DESTROY_IMMEDIATE, 0, false, NO_SETTER, {}) || !installMember(proto, snapshot, "_onPreDestroy", COMPONENT_PRE_DESTROY, 0, false, NO_SETTER, {})) return false;
+        nativeComponentCleanup = true;
+    }
     if (!get(metadata, "uiComponent", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "name", value)) return false;
@@ -1147,6 +1243,22 @@ bool configure_native_node_views(Object metadata) {
         if (!installMember(proto, snapshot, "_ctor", SCENE_CTOR, 0, false, NO_SETTER, {}) || !installMember(proto, snapshot, "_globals", SCENE_GLOBAL_GET, 0, true, SCENE_GLOBAL_SET, {}) || !installMember(proto, snapshot, "globals", SCENE_GLOBAL_GET, 0, true, NO_SETTER, {}) || !installMember(proto, snapshot, "_renderScene", SCENE_RENDER_GET, 0, true, NO_SETTER, {}) || !installMember(proto, snapshot, "renderScene", SCENE_RENDER_GET, 0, true, NO_SETTER, {})) return false;
     }
     return true;
+}
+bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se::Object* owner, bool& handled) {
+    const std::string name(stage);
+    handled = nativeComponentCleanup && (name == "timers" || name == "preDestroy" || name == "release");
+    if (!handled) return true;
+    v8::TryCatch catcher(isolate());
+    Value ignored;
+    const auto target = receiver->_getJSObject();
+    const bool ok = name == "release" ? releaseComponent(target, owner ? Value(owner->_getJSObject()) : Value(v8::Null(isolate())))
+                                      : dynamic(target, name == "timers" ? "unscheduleAllCallbacks" : "_onPreDestroy", {}, ignored);
+    if (!ok && catcher.HasCaught()) {
+        const auto thrown = catcher.Exception();
+        catcher.Reset();
+        dynamic(js(legacy), "_throw", {thrown}, ignored);
+    }
+    return ok;
 }
 bool invoke_native_node_runtime_method(Value receiver, Value method, const Arguments& arguments, Value& result, bool& handled) {
     Value data;

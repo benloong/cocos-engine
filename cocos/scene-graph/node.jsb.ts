@@ -1780,6 +1780,7 @@ if (typeof jsb.Node._installNativeShell === 'function') {
         nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto),
             staticDescriptors: Object.getOwnPropertyDescriptors(NodeCls), classRegistry: _nameToClass, serialization: serializationState },
         ui: { prototype: NodeUIProperties.prototype, descriptors: Object.getOwnPropertyDescriptors(NodeUIProperties.prototype), warnID },
+        componentCleanup: { prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype) },
     });
     else jsb.Node._installNativeShell(getters);
 }

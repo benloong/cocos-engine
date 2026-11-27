@@ -369,8 +369,12 @@ bool installShell(se::State& state) {
                 return true;
             }
         }
-        if (!state.args()[1].isObject() || !install_native_node_event_apis(state.args()[1].toObject()->_getJSObject()) || !configure_native_node_runtime_accessors(state.args()[1].toObject()->_getJSObject()) || !configure_native_node_views(state.args()[1].toObject()->_getJSObject())) return false;
-        if (state.args()[0].isUndefined()) return true;
+        v8::Local<v8::Value> response;
+        if (!state.args()[1].isObject() || !install_native_node_event_apis(state.args()[1].toObject()->_getJSObject()) || !configure_native_node_runtime_accessors(state.args()[1].toObject()->_getJSObject()) || !configure_native_node_views(state.args()[1].toObject()->_getJSObject(), response)) return false;
+        if (state.args()[0].isUndefined()) {
+            se::internal::jsToSeValue(v8::Isolate::GetCurrent(), response, &state.rval());
+            return true;
+        }
     }
     if (state.args().empty() || state.args().size() > 2 || !state.args()[0].isObject()) return false;
     std::vector<se::Value> getters;

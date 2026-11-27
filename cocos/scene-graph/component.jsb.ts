@@ -249,11 +249,11 @@ if (nativeComponentAPI) {
 
 // References assigned by the deserializer remain accessible until Node commits its list.
 const restoredNodes = new WeakMap<Component, Component['node']>();
-if (jsb.Node._installNativeShell?.length === 5) {
-    jsb.Node._installNativeShell(undefined, { componentState: {
+const nativeComponentState = jsb.Node._installNativeShell?.length === 5
+    ? jsb.Node._installNativeShell(undefined, { componentState: {
         nativeNamespace: n2d, restoredNodes, activationState, nativeActivation, nativeFlagAccessors,
-    } });
-}
+        requestInstallers: true,
+    } }) : undefined;
 export function installBoundState (instance: Component): void {
     const enabled = instance._enabled;
     const native = n2d.Component.prototype;
@@ -297,6 +297,11 @@ export function installBoundState (instance: Component): void {
 
 export function clearRestoredNode (component: Component): void {
     restoredNodes.delete(component);
+}
+
+if (typeof nativeComponentState?.installBoundState === 'function') {
+    installBoundState = nativeComponentState.installBoundState;
+    clearRestoredNode = nativeComponentState.clearRestoredNode;
 }
 
 export { assertScriptComponentBase } from '../core/utils/component-class.jsb';

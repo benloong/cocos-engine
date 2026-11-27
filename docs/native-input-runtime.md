@@ -1548,3 +1548,52 @@ node native/tests/2d-poc/run-ui-transform-wrapper.cjs <new-diagnostic-player.exe
 node native/tests/2d-poc/run-ui-transform-wrapper-regressions.cjs <result-directory>
 node native/tests/2d-poc/verify-ui-transform-wrapper.cjs <result-directory> docs/acceptance/native-2d-20261128/native-ui-transform-wrapper.json
 ```
+
+## 第四十三批：通用组件状态安装与销毁阶段分派
+
+### 共用状态与兼容协议
+
+将前批 UITransform 的 C++ 状态安装器推广给所有现有 installBoundState 调用者，包括 ScriptInstance 和通用 Native UI 注册路径。node、_enabled、enabled 及标志位继续读写同一 C++ Component，恢复预赋 node 仍使用同一个 WeakMap。clearRestoredNode 也由 C++ 执行，不再为了删除该引用进入 TS。UITransform 的私有原生初始化沿用同一实现，没有新增 Component 子类或另一份状态。
+
+沿用长度 5 的 _installNativeShell：componentState 元数据可选 requestInstallers=true，Native 返回两个内部函数，JSB 只选择现有导出绑定。未增加初始化槽位、玩家类型、公开声明或内部类导出。新包在旧播放器收不到返回函数时继续使用原函数；旧包未请求返回函数时行为不变。原两个 TS 函数正文保留并逐字核对，初始化算法没有新增到薄壳。
+
+共享上下文只持有 namespace、恢复引用表和激活错误上下文，实例闭包仍关联在各对象上。调用时读取原生 namespace 的 Component.prototype，并按安装时原型建立访问器；真实方法、.call、Boolean、恢复引用及异常语义沿用前批。挂载数组、生命周期与所有权仍在 C++，serialize/deserialize 留在原 JSB/TS 边界。
+
+### 销毁入口、分派与 finally
+
+Component 的 destroy、_destroyImmediate 和默认 _onPreDestroy 空方法由 C++ 替换。Native deferred runtime 的 timers/preDestroy/release 通知在已配置时直接进入 C++ 分派，不再执行 JSB switch 包装；Node、通用 CCObject 的其他事件保持已有路径。实际组件的 _onPreDestroy、owner.emit 和 _destruct 每次在原位置选择，用户覆写仍执行。
+
+release 先删除 owner 的既有组件快照；owner 不在 Destroying 状态时交付 component-removed，最后清除恢复引用并执行字段清理。通知或 getter 抛错后仍执行 finally；finally 自己抛错时报告后一个原始错误，不执行其后的语句。错误通过既有 cclegacy._throw 报告，preDestroy 失败不阻止后续原生释放阶段。独立组件、重复 destroy、延迟请求和帧末 flush 保持原行为。沿用既有 _requestDestruction 方法的固定原生身份，不增加绑定函数。
+
+JSB 只补充 Component.prototype 和描述符元数据。默认 getNode/isEnabled/setEnabled 在原生 2D 绑定完成后、任何脚本启动前通过 C++ 回调登记固定身份，用户改写的函数或 .call 仍实际执行。Boolean 默认转换、私有 caller 的普通数据写入以及 error 存在性判断避免额外进入 V8；原型 Proxy/拦截器沿实际 Has 路径执行。真实继承 getter、Proxy has/get 顺序、原始异常和启动时用户方法替换均有对照，默认启停保持之前的零 API 进入基线。
+
+Web、共享 Component/CCObject 源、C++ 核心和导出清单未改；CMake 仅把模块注册文件纳入既有 CC_NATIVE_DIRECTOR 编译定义。没有新增智能指针、setBorrowedNode 或 isManagedComponent 判断。五个改动 C++ 文件按 native/.clang-format 和 clang-format 12.0.1，通过 --dry-run --Werror。模块注册文件的 include 顺序/引用空格先以 8c06125f61 独立提交，不把历史格式差异混入功能修改。
+
+### 状态与销毁验收
+
+开启/getter 各两次 VM、每次 44 个具名区间，43 个只执行 main.js 的夹具/用户函数；另一个冷启动默认字段清理区间明确记录所有非 main.js 脚本，包括 URL 为空的生成函数。上一播放器/旧包比较 42 个区间，仅组件开启比较 40 个区间，关闭比较两个已挂载 TS 组件启停区间。关闭配置保留原有先挂载再改 enabled 的前提，没有把 Native 独立组件能力强加给旧路径。六组独立组件循环均回收。[完整结果、生成清理函数与源码指纹](acceptance/native-2d-20261128/native-component-state.json)
+
+| 验证 | 范围 |
+| --- | --- |
+| 共享状态 | ScriptComponent 的恢复 node、启停、标志位、重复安装保留禁用状态、显式恢复引用清理；Sprite、Label、Graphics、Mask、RichText、UIOpacity、Camera、RenderRoot2D、Canvas、Widget 的状态形状与值。 |
+| 实际用户方法 | getter 配置保留用户 preDestroy getter 及派生类赋值，并使用标志位兼容访问器；安装不探测用户 getter。 |
+| 释放顺序 | preDestroy → component-removed → fields，原组件身份、独立释放、延迟/重复请求及 flush。 |
+| 原始错误 | preDestroy 抛错后的继续释放，owner.emit getter 抛错仍执行 fields，fields 再抛 BigInt 时覆盖前一个 Symbol；继承 error getter、Proxy has/get 与 caller 恢复。 |
+| 默认字段清理 | 使用未暖好的 Probe 默认 _destruct，核对字段归零、对象字段清空、保留 uuid 和最终有效性；在结果中保存真实 Probe.__destruct__ 源码。 |
+
+**默认字段清理尚未原生化。** 该区间仍执行 CCObject._destruct、compileDestruct、isCCClass/getClassAttrs、属性安装辅助方法及动态生成的清理脚本。记录空 URL，不能只检查 cc.js 就遗漏生成代码。自定义 _destruct 的零引擎脚本区间验证的是用户覆写路径，不能用于替代这个默认区间或签收完整内置组件销毁。下一批必须在 C++ 实现默认清理规则与缓存，保留属性类别、类元数据、用户缓存/方法覆写、只读字段、异常、GC 和旧包兼容。
+
+ScriptInstance 构造/ID 安装、ScriptComponent 生命周期回调适配、其他内置组件初始化和专有清理、UITransform 公开方法仍有既有 TS 包装。通用状态安装门禁通过，默认字段清理、完整组件包装清理、全部公开 API、W3、输入所有权、整帧和默认推广保持未通过。UI 诊断和 Scene 可观察 apply 仍是前批两个明确残留，EventDispatcher 保留。
+
+35 项运行时回归，UITransform 39 区间及 NodeViews/Node 构造视图/Node API/processor/Invoker/Eventify/指针服务普通及 getter，窗口/策略/View/PAL/Screen 普通及 getter，三种源覆写和源转换，三配置 Camera/Canvas/渲染，普通 Release 同资源 ON → OFF → ON，类型检查、15 套/115 项 Jest、HTML5 和五文件 C++ 格式检查通过。五个 Release 播放器按最终代码构建。节点信号仍为订阅 5、once 4，布局 once 为 2；空监听/移除/完成后及失效目标为零。空场景 60 帧和后续 10 帧的 frame/gap API 进入和实际 JS 仍为零。本批使用 Native V8 intrinsics，不签收零 API 进入或 CPU/分配/GC 改善。无 VM 核心未改，旧日志继承且未重跑；历史无日志 0xC0000008 启动失败未归因，物理触摸及其他平台/脚本后端未验证。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-component-state.cjs <new-diagnostic-player.exe> <new-exported-data> <component-state-on.json> ON
+node native/tests/2d-poc/run-component-state.cjs <new-diagnostic-player.exe> <new-exported-data> <component-state-getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-component-state.cjs <previous-diagnostic-player.exe> <new-exported-data> <component-state-before.json> BEFORE
+node native/tests/2d-poc/run-component-state.cjs <disabled-player.exe> <new-exported-data> <component-state-off.json> OFF
+node native/tests/2d-poc/run-component-state.cjs <new-diagnostic-player.exe> <old-exported-data> <component-state-old.json> OLD
+node native/tests/2d-poc/run-component-state-regressions.cjs <result-directory>
+node native/tests/2d-poc/verify-component-state.cjs <result-directory> docs/acceptance/native-2d-20261128/native-component-state.json
+```

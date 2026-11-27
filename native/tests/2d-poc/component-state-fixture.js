@@ -1,0 +1,152 @@
+function installComponentStateObserver(override) {
+    const setup = jsb.Node._installNativeShell, state = globalThis.__componentState = { probed: false, writes: 0, reads: 0 };
+    if (setup?.length !== 5) return;
+    const wrapped = function (...args) {
+        if (args[1]?.componentState) {
+            state.map = args[1].componentState.restoredNodes;
+            state.activation = args[1].componentState.activationState;
+            if (override) args[1].componentState.nativeFlagAccessors = false;
+            if (override) {
+                const proto = args[1].componentState.nativeNamespace.Component.prototype, selected = proto.isEnabled;
+                Object.defineProperty(proto, 'isEnabled', { configurable: true, writable: true, value: function (...values) {
+                    ++state.reads; return Reflect.apply(selected, this, values);
+                } });
+            }
+        }
+        if (override && args[1]?.componentCleanup) {
+            const proto = args[1].componentCleanup.prototype;
+            state.preDestroy = function () { ++state.writes; };
+            Object.defineProperty(proto, '_onPreDestroy', {
+                configurable: true, get() { ++state.writes; return state.preDestroy; },
+                set(value) { ++state.writes; Object.defineProperty(this, '_onPreDestroy', { configurable: true, enumerable: true, writable: true, value }); },
+            });
+        }
+        const writes = state.writes, result = Reflect.apply(setup, this, args);
+        if (result?.installBoundState) state.helpers = result;
+        state.probed ||= state.writes !== writes;
+        return result;
+    };
+    Object.defineProperty(wrapped, 'length', { value: setup.length }); jsb.Node._installNativeShell = wrapped;
+}
+function installComponentStateFixture(cc, mode, override) {
+    const { director, DirectorEvent: E } = cc, native = mode === 'ON', restart = ['ON', 'OLD'].includes(mode), load = director.loadScene;
+    const check = (value, name) => { if (!value) throw Error(name); };
+    director.loadScene = function (_name, launched, unloaded) {
+        director.loadScene = load; director.runSceneImmediate(new cc.Scene('Component state'), unloaded, launched);
+        setTimeout(() => run().catch(error => { console.error('COMPONENT_STATE_FAILED ' + error.stack); cc.game.end(); }), 250); return true;
+    };
+    async function run() {
+        director.pause();
+        const marker = jsb.fileUtils.getWritablePath() + 'component-state-restarted', restarted = jsb.fileUtils.isFileExist(marker);
+        const observations = [], cases = {}, nodes = [], symbol = Symbol('value'), sentinel = Symbol('error'), large = (1n << 211n) + 19n;
+        const state = globalThis.__componentState, descriptor = Object.getOwnPropertyDescriptor, define = Object.defineProperty;
+        const bound = typeof jsb.Node._createScriptComponent === 'function', helpers = !!state.helpers;
+        check(helpers === native, 'installer capability'); check(!state.probed, 'metadata not probed');
+        const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { threw: true, error }; } } };
+        const attempt = (name, action) => { driver.action = action; observations.push(name); check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
+        const call = (name, action) => { const result = attempt(name, action); if (result.threw) throw result.error; return result.value; };
+        const fresh = () => { const node = new cc.Node('state probe'); node.active = false; nodes.push(node); return node; };
+        class Probe extends cc.Component { constructor() { super(); this.text = 'value'; this.payload = {}; } }
+        cc._decorator.ccclass('ComponentStateProbe')(Probe);
+        const host = fresh(), standalone = bound ? new Probe() : host.addComponent(Probe);
+        if (bound) {
+            const types = ['Sprite', 'Label', 'Graphics', 'Mask', 'RichText', 'UIOpacity', 'Camera', 'RenderRoot2D', 'Canvas', 'Widget'];
+            cases.nativeTypes = [];
+            for (const name of types) {
+                const owner = fresh(), value = owner.addComponent(cc[name]);
+                const shape = ['node', '_enabled', 'enabled'].map(key => Function.prototype.toString.call(descriptor(value, key).get).includes('[native code]'));
+                check(shape.every(value => value === native), name + ' state shape');
+                check(call('node:' + name, () => value.node) === owner && call('enabled:' + name, () => value.enabled) === true, name + ' state values');
+                cases.nativeTypes.push(name);
+            }
+            check(call('unattachedNode', () => standalone.node) === null, 'unattached node');
+            call('restoreNode', () => { standalone.node = host; }); check(call('restoredNode', () => standalone.node) === host, 'staged node');
+            call('clearNode', () => { standalone.node = null; });
+            call('localDisable', () => { standalone._enabled = false; }); check(call('localRead', () => standalone._enabled) === false, 'local disable');
+            call('enable', () => { standalone.enabled = true; }); check(call('enabledRead', () => standalone.enabled) === true, 'effective enabled');
+            const flags = call('flags', () => standalone._objFlags); call('flagsSet', () => { standalone._objFlags = flags; });
+            const activation = jsb.Node._componentActivation;
+            try {
+                jsb.Node._componentActivation = function (target, enabled, local) { check(target === standalone && !enabled && local, 'activation args'); throw sentinel; };
+                check(attempt('activationError', () => { standalone.enabled = false; }).error === sentinel, 'raw activation error');
+            } finally { jsb.Node._componentActivation = activation; }
+            if (state.activation) {
+                const inherited = descriptor(Object.prototype, 'error'), order = [];
+                try {
+                    jsb.Node._componentActivation = () => true;
+                    define(Object.prototype, 'error', { configurable: true, get() { order.push('inherited'); return large; } });
+                    check(attempt('inheritedActivationError', () => { standalone.enabled = false; }).error === large, 'inherited activation error');
+                } finally {
+                    if (inherited) define(Object.prototype, 'error', inherited); else delete Object.prototype.error;
+                    jsb.Node._componentActivation = activation;
+                }
+                check(order.join() === 'inherited', 'inherited error getter timing'); order.length = 0;
+                try {
+                    jsb.Node._componentActivation = () => {
+                        Object.setPrototypeOf(state.activation.caller, new Proxy({}, {
+                            has(_target, key) { check(key === 'error', 'proxy has key'); order.push('has'); return true; },
+                            get(_target, key) { check(key === 'error', 'proxy get key'); order.push('get'); return sentinel; },
+                            getOwnPropertyDescriptor() { check(false, 'unexpected proxy descriptor'); },
+                            getPrototypeOf() { check(false, 'unexpected proxy prototype'); },
+                        })); return true;
+                    };
+                    check(attempt('proxyActivationError', () => { standalone.enabled = false; }).error === sentinel, 'proxy activation error');
+                } finally { jsb.Node._componentActivation = activation; }
+                check(order.join() === 'has,get', 'proxy error lookup order');
+            }
+            if (helpers) {
+                standalone._enabled = false;
+                call('installState', () => state.helpers.installBoundState(standalone)); check(!standalone._enabled, 'reinstall disabled state');
+                standalone.node = host; call('clearRestoredState', () => state.helpers.clearRestoredNode(standalone)); check(standalone.node === null, 'native clear helper');
+                standalone._enabled = true;
+            }
+            const trace = [], errors = [], report = globalThis.cc._throw;
+            const member = host.addComponent(Probe); member._onPreDestroy = () => trace.push('pre'); member._destruct = () => trace.push('fields');
+            host.on(cc.Node.EventType.COMPONENT_REMOVED, value => { check(value === member, 'component removed identity'); trace.push('removed'); });
+            call('customCleanup', () => member._destroyImmediate());
+            check(trace.join() === 'pre,removed,fields', 'cleanup order'); host.off(cc.Node.EventType.COMPONENT_REMOVED); cases.cleanupOrder = trace.splice(0);
+            const failed = host.addComponent(Probe); failed._onPreDestroy = () => { trace.push('pre'); throw sentinel; }; failed._destruct = () => trace.push('fields');
+            globalThis.cc._throw = error => errors.push(error);
+            try { call('preDestroyError', () => failed._destroyImmediate()); }
+            finally { globalThis.cc._throw = report; }
+            check(errors.length === 1 && errors.pop() === sentinel && trace.join() === 'pre,fields', 'preDestroy error continuation'); trace.length = 0;
+            const released = host.addComponent(Probe), emit = descriptor(host, 'emit');
+            released._onPreDestroy = () => {}; released._destruct = () => trace.push('fields');
+            define(host, 'emit', { configurable: true, get() { trace.push('emit'); throw sentinel; } });
+            globalThis.cc._throw = error => errors.push(error);
+            try { call('releaseError', () => released._destroyImmediate()); }
+            finally { if (emit) define(host, 'emit', emit); else delete host.emit; globalThis.cc._throw = report; }
+            check(errors.length === 1 && errors.pop() === sentinel && trace.join() === 'emit,fields', 'release finally'); trace.length = 0;
+            const both = host.addComponent(Probe); both._onPreDestroy = () => {};
+            define(both, '_destruct', { configurable: true, get() { trace.push('fields'); throw large; } });
+            define(host, 'emit', { configurable: true, get() { trace.push('emit'); throw sentinel; } });
+            globalThis.cc._throw = error => errors.push(error);
+            try { call('finallyError', () => both._destroyImmediate()); }
+            finally { if (emit) define(host, 'emit', emit); else delete host.emit; globalThis.cc._throw = report; }
+            check(errors.length === 1 && errors.pop() === large && trace.join() === 'emit,fields', 'finally error precedence');
+            const ordinary = host.addComponent(Probe), id = ordinary.uuid;
+            call('defaultFieldCleanup', () => ordinary._destroyImmediate());
+            check(ordinary.text === '' && ordinary.payload === null && ordinary.uuid === id && !cc.isValid(ordinary), 'default field cleanup');
+            cases.defaultCleanupSource = Function.prototype.toString.call(Probe.__destruct__);
+            const deferred = host.addComponent(Probe); deferred._onPreDestroy = deferred._destruct = () => {};
+            check(call('requestDestroy', () => deferred.destroy()) === true && call('requestDuplicate', () => deferred.destroy()) === false, 'destroy request');
+            call('flushDestroy', () => jsb.Node._requestDestruction()); check(!cc.isValid(deferred), 'deferred destruction');
+            standalone._onPreDestroy = standalone._destruct = () => {};
+            call('standaloneDestroy', () => standalone._destroyImmediate());
+            cases.state = cases.errors = cases.fields = true;
+        } else {
+            call('portableEnabled', () => { standalone.enabled = false; }); check(!call('portableRead', () => standalone.enabled), 'portable enabled');
+            standalone._destroyImmediate(); cases.state = true;
+        }
+        nodes.reverse().forEach(value => value._destroyImmediate()); nodes.length = 0;
+        driver.action = driver.result = null;
+        let weak;
+        (() => { const value = new Probe(); weak = new WeakRef(value); })();
+        for (let i = 0; i < 5; ++i) { await new Promise(resolve => director.once(E.END_FRAME, resolve)); jsb.garbageCollect(); }
+        const collected = !weak.deref(); check(collected, 'unmounted component collection');
+        if (override) check(state.writes > 0 && state.reads > 0, 'actual preDestroy getter and bootstrap native override');
+        const id = restarted ? 1 : 0;
+        jsb.fileUtils.writeStringToFile(JSON.stringify({ mode, override, bound, helpers, cases, collected, observations, getterNotProbed: !state.probed }), marker + '.' + id + '.json'); console.log('COMPONENT_STATE ' + JSON.stringify({ id }));
+        if (restart && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(E.END_FRAME, () => __restartVM()); } else cc.game.end();
+    }
+}

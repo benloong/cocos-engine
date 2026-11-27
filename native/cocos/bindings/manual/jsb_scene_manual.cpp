@@ -976,6 +976,27 @@ cc::Component *boundComponent(const se::Value &value) {
     return static_cast<cc::Component *>(obj->getPrivateData());
 }
 
+    #if defined(CC_NATIVE_DIRECTOR)
+bool componentReceiver(se::Object *object) {
+    return boundComponent(se::Value(object)) != nullptr;
+}
+bool runtimeComponentNode(se::State &state) {
+    if (!state.args().empty()) return false;
+    return nativevalue_to_se(boundComponent(se::Value(state.thisObject()))->getNode(), state.rval());
+}
+bool runtimeComponentEnabled(se::State &state) {
+    if (!state.args().empty()) return false;
+    state.rval().setBoolean(boundComponent(se::Value(state.thisObject()))->isEnabled());
+    return true;
+}
+bool runtimeSetComponentEnabled(se::State &state) {
+    bool value;
+    if (state.args().size() != 1 || !sevalue_to_native(state.args()[0], &value)) return false;
+    boundComponent(se::Value(state.thisObject()))->setEnabled(value);
+    return true;
+}
+    #endif
+
 // Installed once per VM and released before the script engine shuts down.
 se::Value activationCallback;
 // Enabled only by an explicit version on the installed callback; old thin
@@ -1610,6 +1631,11 @@ ccstd::unordered_map<cc::Node *, se::Value> pendingNodes;
 
 void notifyDestruction(const se::Value &receiver, const char *event, se::Object *owner = nullptr) {
     se::AutoHandleScope scope;
+    #if defined(CC_NATIVE_DIRECTOR)
+    bool handled;
+    finish_native_component_wrapper(receiver.toObject(), event, owner, handled);
+    if (handled) return;
+    #endif
     destructionCallback.toObject()->call({receiver, se::Value(event), owner ? se::Value(owner) : se::Value::Null}, nullptr);
 }
 
@@ -1882,6 +1908,11 @@ SE_BIND_FUNC(readComponents)
 } // namespace
 #endif
 
+#if defined(CC_NATIVE_DIRECTOR)
+bool register_native_component_state_methods() {
+    return __jsb_cc_Component_proto && register_native_node_runtime_method(__jsb_cc_Component_proto, "getNode", runtimeComponentNode, true, componentReceiver) && register_native_node_runtime_method(__jsb_cc_Component_proto, "isEnabled", runtimeComponentEnabled, true, componentReceiver) && register_native_node_runtime_method(__jsb_cc_Component_proto, "setEnabled", runtimeSetComponentEnabled, true, componentReceiver);
+}
+#endif
 bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier-naming)
 {
     cc::RichText::setSegmentDisposeCallback([](cc::Node *node, cc::UITransform *transform, cc::Label *label, cc::Sprite *sprite) {
@@ -2032,6 +2063,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     #if defined(CC_NATIVE_DIRECTOR)
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_readComponents", readComponents, true)) return false;
     if (!register_native_node_runtime_method(nodeVal.toObject(), "_componentBindingInfo", componentBindingInfo) || !register_native_node_runtime_method(nodeVal.toObject(), "_componentFlags", componentFlags) || !register_native_node_runtime_method(nodeVal.toObject(), "_componentActivation", componentActivation)) return false;
+    if (!register_native_node_runtime_method(nodeVal.toObject(), "_requestDestruction", requestDestruction)) return false;
     #endif
 #endif
     nodeVal.toObject()->defineFunction("_setTempFloatArray", _SE(js_scene_Node_setTempFloatArray));

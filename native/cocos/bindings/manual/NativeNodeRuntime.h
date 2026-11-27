@@ -10,10 +10,12 @@ class State;
 class Value;
 } // namespace se
 // Binding-private setup and dispatch. These functions are not script exports.
-bool register_native_node_runtime_method(se::Object* owner, const char* name, bool (*callback)(se::State&), bool instance = false);
+bool register_native_node_runtime_method(se::Object* owner, const char* name, bool (*callback)(se::State&), bool instance = false, bool (*receiverCheck)(se::Object*) = nullptr);
+bool register_native_component_state_methods();
 bool configure_native_node_runtime(v8::Local<v8::Object> metadata, v8::Local<v8::Value>& constructor);
 bool configure_native_node_runtime_accessors(v8::Local<v8::Object> metadata);
-bool configure_native_node_views(v8::Local<v8::Object> metadata);
+bool configure_native_node_views(v8::Local<v8::Object> metadata, v8::Local<v8::Value>& response);
+bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se::Object* owner, bool& handled);
 bool invoke_native_node_runtime_method(v8::Local<v8::Value> receiver, v8::Local<v8::Value> method,
                                        const std::vector<v8::Local<v8::Value>>& arguments, v8::Local<v8::Value>& result, bool& handled);
 bool get_native_node_runtime_field(v8::Local<v8::Value> receiver, const char* name, v8::Local<v8::Value>& result, bool& handled);
