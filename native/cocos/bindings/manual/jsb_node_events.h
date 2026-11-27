@@ -10,6 +10,7 @@
 bool invoke_native_node_processor_method(v8::Local<v8::Value> receiver, v8::Local<v8::Value> method,
                                          const std::vector<v8::Local<v8::Value>>& arguments,
                                          v8::Local<v8::Value>& result, bool& handled);
+bool install_native_node_event_apis(v8::Local<v8::Object> metadata);
 #endif
 namespace se {
 class Object;
@@ -24,7 +25,8 @@ struct NodeEvent;
 namespace cc {
 struct PointerEvent;
 }
-bool register_node_events(se::Object* nodeClass);
+using NativeNodeEventListener = void (*)(cc::Node*);
+bool register_node_events(se::Object* nodeClass, const NativeNodeEventListener* listeners = nullptr);
 bool dispatch_bound_node_event(cc::Node* node, cc::NodeEvent& event, const se::Value& value, bool& scriptFailed);
 bool ensure_pointer_event_view(cc::PointerEvent& event, se::Value& value);
 bool existing_pointer_event_view(cc::PointerEvent& event, se::Value& value);

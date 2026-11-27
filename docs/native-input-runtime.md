@@ -1364,3 +1364,40 @@ node native/tests/2d-poc/run-node-processor.cjs <new-diagnostic-player.exe> <old
 node native/tests/2d-poc/run-node-processor-regressions.cjs <result-directory>
 node native/tests/2d-poc/verify-node-processor.cjs <result-directory> docs/acceptance/native-2d-20261128/native-node-processor.json
 ```
+
+## 第三十九批：公开 Node 事件 API 与掩码维护
+
+### 原生职责与元数据交接
+
+on、off、once、emit、dispatchEvent、hasEventListener、targetOff 七个既有公开 API 的函数体迁至 C++。原 JSB 的 enableNativeNodeEvent、信号登记掩码、transform/active 掩码设置与清理也在原生绑定执行。_eventMask 的 get/set 由 C++ 适配现有共享 Uint32Array，沿用同一原生状态，不新增另一份事件掩码。
+
+JSB 在原事件 API 安装处仅选择新/旧路径和交接 Node 原型，后续通过既有 shell 初始化补充掩码描述符。_installNativeShell 的长度 2 标识可选元数据协议，原一参数调用仍有效。没有新增初始化槽位、玩家 API 或内部类型导出。legacy 文件只把原事件安装块放进函数，正文仅忽略原块空白行的行尾空格后逐字核对；Node 薄壳的其他运行逻辑和 Web 实现未改。
+
+原 scene 绑定通过 C++ 函数指针交接六个既有信号登记函数；默认路径选择真实方法后，身份相同且 Node 有效时直接调用，用户替换方法实际执行。没有在脚本层暴露登记器或监听器类型。掩码访问器仅在实际描述符仍与交接快照一致时替换；用户 getter 不被初始化探测或覆盖。默认掩码访问直接操作共享视图，其他属性/访问器按实际接收者调用。
+
+C++ 遵循 native/.clang-format 及相邻 Native 写法，使用 clang-format 12.0.1。shell 和 scene 两个文件的历史格式差异先独立提交 47132f163d，六个功能文件再次格式检查。未改 C++ 核心、序列化、公开导出和构建配置，没有新增智能指针。
+
+### 调用语义和计数边界
+
+on/off 的缺省 capture 为 false，once 保留 undefined。emit 固定转交 type 和五个参数并忽略额外参数；除 hasEventListener 返回实际查询值外，其他 API 保持 undefined。用户 processor getter/方法每次在原位置重新读取，off 在调用后重新取得 processor 并查询；targetOff 按 transform、active 顺序短路查询和清理。原始 Symbol、任意精度 BigInt、用户返回值及异常身份保留。
+
+信号登记先更新必要的事件掩码，再检查登记位、选择真实方法、调用方法，最后重新读取登记掩码执行复合赋值。用户登记函数同步修改该字段时，其修改不会被旧快照覆盖。Number 位运算保留 BigInt 混用抛 TypeError 的行为。
+
+专用夹具的六组合各 35 个具名区间；新路径/getter/旧包各两次 VM，覆盖九个方法/访问器的名字和长度、登记与去重、once/移除、捕获/冒泡、六种信号、掩码清理、实际 processor/getter/登记函数顺序、原始值/异常和脱离节点循环回收。新路径/getter 的全部区间均无引擎 JS。上一播放器的 on 执行 enableNativeNodeEvent 与包装各一次，emit/off 各一个包装函数；首次 transform 登记还执行 get/set，targetOff 区间仍执行掩码 get 四次、set 两次，新路径消除这些函数体。[完整验收、残留函数体和指纹](acceptance/native-2d-20261128/native-node-events-api.json)
+
+**先建立了现有懒加载视图，再测量本批方法。** 原生新建 Node 第一次访问 processor/UI/math 视图时仍可能执行 TS 初始化，本批不签收这条首次访问链路或 processor 构造。公开 API 函数体与掩码访问器门禁通过，完整公开事件 API 和懒加载视图门禁仍未通过。不得将具名区间零引擎 JS 写成所有 Node 事件操作已完整原生化。
+
+35 项运行时回归、processor/Invoker/Eventify/指针服务普通与 getter、窗口/策略/View/PAL/Screen 普通与 getter、源方法三种覆写及源转换、三配置 Camera/Canvas/渲染、普通 Release 同资源 ON → OFF → ON、类型检查、15 套/115 项 Jest、HTML5 构建和六文件 C++ 格式检查通过。五个 Release 播放器按最终代码构建。节点属性信号仍为订阅 5、once 4 次 API 进入，布局 once 仍为 2；空监听、移除/完成后及失效目标保持零。空场景 60 帧和后续 10 帧的 frame/gap 仍为零 API 进入、零实际 JS。无 VM 核心未改，日志继承前批且明确未重跑；没有据此签收 CPU、分配或 GC 性能改善。
+
+下一步接管 processor 构造和 Node 首次懒加载所需状态，再迁移剩余 processor 方法及源/Input 所有权。池初始化、实际引擎基类、View/窗口/DOM、Widget INIT、Settings、时钟/诊断和其他设备/控件继续实施。历史无日志 0xC0000008 启动失败未归因，物理触摸及其他平台/脚本后端未验证。完整输入、内部隐藏、W3、整帧和默认推广门禁保持未通过，EventDispatcher 保留。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-node-events-api.cjs <new-diagnostic-player.exe> <new-exported-data> <node-events-api-on.json> ON
+node native/tests/2d-poc/run-node-events-api.cjs <new-diagnostic-player.exe> <new-exported-data> <node-events-api-getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-node-events-api.cjs <previous-diagnostic-player.exe> <new-exported-data> <node-events-api-before.json> BEFORE
+node native/tests/2d-poc/run-node-events-api.cjs <disabled-player.exe> <new-exported-data> <node-events-api-off.json> OFF
+node native/tests/2d-poc/run-node-events-api.cjs <new-diagnostic-player.exe> <old-exported-data> <node-events-api-old.json> OLD
+node native/tests/2d-poc/run-node-events-api-regressions.cjs <result-directory>
+node native/tests/2d-poc/verify-node-events-api.cjs <result-directory> docs/acceptance/native-2d-20261128/native-node-events-api.json
+```

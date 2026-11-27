@@ -30,7 +30,7 @@
 namespace {
 namespace processor_binding {
 bool install(v8::Local<v8::Object> metadata);
-void initialize(se::Object *nodeClass);
+void initialize(se::Object *nodeClass, const NativeNodeEventListener *listeners);
 void cleanup();
 bool captureAPIs();
 
@@ -489,9 +489,22 @@ enum Method { ON,
               ADAPTER_CLEAR,
               ADAPTER_REMOVE,
               CALLBACK,
-              MIGRATE };
+              MIGRATE,
+              PUBLIC_ON,
+              PUBLIC_OFF,
+              PUBLIC_ONCE,
+              PUBLIC_EMIT,
+              PUBLIC_DISPATCH,
+              PUBLIC_HAS,
+              PUBLIC_TARGET_OFF,
+              MASK_GET,
+              MASK_SET };
 se::Value nodeClass, processorClass, reflectGet, reflectSet, applyBuiltin, indexBuiltin, stringBuiltin, touchTypes, mouseTypes;
 std::array<se::Value, 7> apiMethods;
+std::array<se::Value, 6> signalMethods;
+std::array<NativeNodeEventListener, 6> signalListeners{};
+se::Value maskGetter, maskSetter;
+const char *const signalNames[]{"_registerOnTransformChanged", "_registerOnParentChanged", "_registerOnMobilityChanged", "_registerOnLayerChanged", "_registerOnSiblingOrderChanged", "_registerOnLightProbeBakingChanged"};
 v8::Global<v8::Private> methodKey, pairKey;
 const char *const apiNames[]{"_onEvent", "_offEvent", "_hasEvent", "_clearEvents", "_removeEventTarget", "_emitEvent", "_dispatchEvent"};
 auto *isolate() { return v8::Isolate::GetCurrent(); }
@@ -530,7 +543,23 @@ cc::Node *touchOwner(Value receiver) {
     auto *native = se::internal::getPrivate(isolate(), node);
     return native && (native->_getClass() == __jsb_cc_Node_class || native->_getClass() == __jsb_cc_Scene_class) ? static_cast<cc::Node *>(native->getPrivateData()) : nullptr;
 }
+bool usesMaskAccessor(Value receiver, bool writing) {
+    if (!receiver->IsObject() || !(writing ? maskSetter : maskGetter).isObject()) return false;
+    Value current = receiver;
+    while (current->IsObject() && !current->IsProxy()) {
+        const auto object = current.As<v8::Object>();
+        Value descriptor, method;
+        if (!object->GetOwnPropertyDescriptor(context(), key("_eventMask")).ToLocal(&descriptor)) return false;
+        if (descriptor->IsObject()) return own(descriptor.As<v8::Object>(), writing ? "set" : "get", method) && method->StrictEquals(js(writing ? maskSetter : maskGetter));
+        current = object->GetPrototype();
+    }
+    return false;
+}
 bool get(Value receiver, const char *name, Value &value) {
+    if (std::string(name) == "_eventMask" && usesMaskAccessor(receiver, false)) {
+        Value view;
+        return get(receiver, "_sharedUint32Arr", view) && get(view, "0", value);
+    }
     if (std::string(name) == "shouldHandleEventTouch")
         if (auto *node = touchOwner(receiver)) {
             value = v8::Boolean::New(isolate(), node->getRuntimeEventProcessor()->shouldHandleTouch());
@@ -543,6 +572,18 @@ bool get(Value receiver, const char *name, Value &value) {
     return js(reflectGet).As<v8::Function>()->Call(context(), undefined(), 3, arguments).ToLocal(&value);
 }
 bool set(Value receiver, const char *name, Value value) {
+    if (std::string(name) == "_eventMask" && usesMaskAccessor(receiver, true)) {
+        Value view;
+        return get(receiver, "_sharedUint32Arr", view) && set(view, "0", value);
+    }
+    if ((std::string(name) == "0" && receiver->IsUint32Array()) || (std::string(name) == "_registeredNodeEventTypeMask" && receiver->IsObject() && !receiver->IsProxy())) {
+        const auto object = receiver.As<v8::Object>();
+        Value descriptor, writable;
+        if (receiver->IsUint32Array() || (object->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&descriptor) && descriptor->IsObject() && own(descriptor.As<v8::Object>(), "writable", writable) && writable->IsTrue())) {
+            const auto written = object->Set(context(), key(name), value);
+            return written.IsJust() && (written.FromJust() || fail("Readonly Node event field"));
+        }
+    }
     if (std::string(name) == "shouldHandleEventTouch")
         if (auto *node = touchOwner(receiver)) {
             node->getRuntimeEventProcessor()->setShouldHandleTouch(truth(value));
@@ -729,6 +770,32 @@ bool ensure(Value processor, Value &pair) {
     }
     return true;
 }
+bool updateMask(Value receiver, const char *field, int32_t bit, bool adding) {
+    Value value;
+    int32_t mask;
+    return get(receiver, field, value) && value->Int32Value(context()).To(&mask) && set(receiver, field, v8::Integer::New(isolate(), adding ? mask | bit : mask & ~bit));
+}
+bool enableEvent(Value receiver, Value type) {
+    const char *const types[]{"transform-changed", "parent-changed", "mobility-changed", "layer-changed", "sibling-order-changed", "light-probe-baking-changed"};
+    if (type->StrictEquals(key("active-changed"))) return updateMask(receiver, "_eventMask", 2, true);
+    for (unsigned i = 0; i < signalMethods.size(); ++i) {
+        if (!type->StrictEquals(key(types[i]))) continue;
+        if (i == 0 && !updateMask(receiver, "_eventMask", 1, true)) return false;
+        Value value, method, ignored;
+        int32_t mask;
+        if (!get(receiver, "_registeredNodeEventTypeMask", value) || !value->Int32Value(context()).To(&mask)) return false;
+        const auto bit = static_cast<int32_t>(1U << i);
+        if (mask & bit) return true;
+        if (!get(receiver, signalNames[i], method)) return false;
+        auto *native = receiver->IsObject() && !receiver->IsProxy() ? se::internal::getPrivate(isolate(), receiver) : nullptr;
+        if (signalListeners[i] && signalMethods[i].isObject() && method->StrictEquals(js(signalMethods[i])) && native && native->getPrivateData() && (native->_getClass() == __jsb_cc_Node_class || native->_getClass() == __jsb_cc_Scene_class)) {
+            signalListeners[i](static_cast<cc::Node *>(native->getPrivateData()));
+        } else if (!call(method, receiver, {}, ignored))
+            return false;
+        return updateMask(receiver, "_registeredNodeEventTypeMask", bit, true);
+    }
+    return true;
+}
 bool run(Object data, Value receiver, const Arguments &arguments, Value &result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
     Value stored;
@@ -736,6 +803,40 @@ bool run(Object data, Value receiver, const Arguments &arguments, Value &result)
     const auto kind = static_cast<Method>(stored.As<v8::Int32>()->Value());
     result = undefined();
     Value ignored, value, method, pair, owner, processor, capture, self;
+    if (kind == MASK_GET || kind == MASK_SET) {
+        if (!get(receiver, "_sharedUint32Arr", value)) return false;
+        return kind == MASK_GET ? get(value, "0", result) : set(value, "0", arg(0));
+    }
+    if (kind >= PUBLIC_ON && kind <= PUBLIC_TARGET_OFF) {
+        const auto forward = [&](const char *name, Arguments values, Value &returned) {
+            Value actual;
+            return get(receiver, "_eventProcessor", actual) && dynamic(actual, name, std::move(values), returned);
+        };
+        if (kind == PUBLIC_ON || kind == PUBLIC_ONCE) {
+            if (!enableEvent(receiver, arg(0))) return false;
+            const auto useCapture = kind == PUBLIC_ON && arg(3)->IsUndefined() ? v8::False(isolate()).As<v8::Value>() : arg(3);
+            return forward(kind == PUBLIC_ON ? "on" : "once", {arg(0), arg(1), arg(2), useCapture}, ignored);
+        }
+        if (kind == PUBLIC_EMIT) return forward("emit", {arg(0), arg(1), arg(2), arg(3), arg(4), arg(5)}, ignored);
+        if (kind == PUBLIC_DISPATCH) return forward("dispatchEvent", {arg(0)}, ignored);
+        if (kind == PUBLIC_HAS) return forward("hasEventListener", {arg(0), arg(1), arg(2)}, result);
+        if (kind == PUBLIC_OFF) {
+            if (!forward("off", {arg(0), arg(1), arg(2), arg(3)->IsUndefined() ? v8::False(isolate()).As<v8::Value>() : arg(3)}, ignored) || !forward("hasEventListener", {arg(0)}, value)) return false;
+            if (truth(value)) return true;
+            if (arg(0)->StrictEquals(key("transform-changed"))) return updateMask(receiver, "_eventMask", 1, false);
+            if (arg(0)->StrictEquals(key("active-changed"))) return updateMask(receiver, "_eventMask", 2, false);
+            return true;
+        }
+        if (!forward("targetOff", {arg(0)}, ignored)) return false;
+        for (const auto &event : {std::pair<const char *, int32_t>{"transform-changed", 1}, {"active-changed", 2}}) {
+            int32_t mask;
+            if (!get(receiver, "_eventMask", value) || !value->Int32Value(context()).To(&mask)) return false;
+            if (!(mask & event.second)) continue;
+            if (!forward("hasEventListener", {key(event.first)}, value)) return false;
+            if (!truth(value) && !updateMask(receiver, "_eventMask", event.second, false)) return false;
+        }
+        return true;
+    }
     if (kind == NODE) return get(receiver, "_node", result);
     if (kind == IS_TOUCH || kind == IS_MOUSE) {
         const auto types = js(kind == IS_TOUCH ? touchTypes : mouseTypes);
@@ -919,7 +1020,7 @@ bool run(Object data, Value receiver, const Arguments &arguments, Value &result)
     if (!get(js(nodeClass), apiNames[kind == ADAPTER_OFF ? 1 : 2], method) || !text(arg(0), type) || (truth(arg(1)) && !native_event_identity(arg(1), callbackId)) || !native_event_identity(arg(2), targetId) || !api(kind == ADAPTER_OFF ? 1 : 2, {owner, type, v8::Number::New(isolate(), static_cast<double>(callbackId)), v8::Number::New(isolate(), static_cast<double>(targetId)), capture}, result, method)) return false;
     return kind != ADAPTER_OFF || (removed(processor) && (result = undefined(), true));
 }
-void initialize(se::Object *native) {
+void initialize(se::Object *native, const NativeNodeEventListener *listeners) {
     nodeClass.setObject(native, true);
     methodKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.node.processor.method")));
     pairKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.node.processor.adapters")));
@@ -940,6 +1041,10 @@ void initialize(se::Object *native) {
     root(method, indexBuiltin);
     global->Get(context(), key("String")).ToLocal(&method);
     root(method, stringBuiltin);
+    for (unsigned i = 0; i < signalMethods.size(); ++i) {
+        if (get(__jsb_cc_Node_proto->_getJSObject(), signalNames[i], method)) root(method, signalMethods[i]);
+        signalListeners[i] = listeners ? listeners[i] : nullptr;
+    }
 }
 bool install(Object metadata) {
     Value type, prototype, descriptors, expected, current, original, selected, flag;
@@ -996,6 +1101,10 @@ void cleanup() {
     touchTypes.setUndefined();
     mouseTypes.setUndefined();
     for (auto &method : apiMethods) method.setUndefined();
+    for (auto &method : signalMethods) method.setUndefined();
+    signalListeners.fill(nullptr);
+    maskGetter.setUndefined();
+    maskSetter.setUndefined();
     methodKey.Reset();
     pairKey.Reset();
 }
@@ -1005,6 +1114,34 @@ bool captureAPIs() {
         if (!get(js(nodeClass), apiNames[i], selected) || !selected->IsFunction()) return false;
         root(selected, apiMethods[i]);
     }
+    return true;
+}
+bool installNodeAPIs(Object metadata) {
+    Value prototype, expected;
+    if (!get(metadata, "prototype", prototype)) return false;
+    if (!prototype->IsUndefined()) {
+        if (!prototype->IsObject()) return fail("Invalid Node event prototype");
+        const char *const names[]{"on", "off", "once", "emit", "dispatchEvent", "hasEventListener", "targetOff"};
+        const int lengths[]{3, 3, 4, 6, 1, 3, 1};
+        for (unsigned i = 0; i < 7; ++i) {
+            Value method;
+            if (!make(static_cast<Method>(PUBLIC_ON + i), "", lengths[i], v8::Array::New(isolate(), 1), true, method) || !set(prototype, names[i], method)) return false;
+        }
+    }
+    if (!get(metadata, "mask", expected)) return false;
+    if (expected->IsUndefined()) return true;
+    if (!expected->IsObject()) return fail("Invalid Node event mask descriptor");
+    Value current, originalGet, originalSet, actualGet, actualSet, configurable, enumerable, getter, setter;
+    const auto nodePrototype = __jsb_cc_Node_proto->_getJSObject();
+    if (!nodePrototype->GetOwnPropertyDescriptor(context(), key("_eventMask")).ToLocal(&current)) return false;
+    if (!current->IsObject() || !own(expected.As<v8::Object>(), "get", originalGet) || !own(expected.As<v8::Object>(), "set", originalSet) || !own(current.As<v8::Object>(), "get", actualGet) || !own(current.As<v8::Object>(), "set", actualSet) || !actualGet->StrictEquals(originalGet) || !actualSet->StrictEquals(originalSet) || !get(current, "configurable", configurable) || !configurable->IsTrue()) return true;
+    if (!make(MASK_GET, "get", 0, v8::Array::New(isolate(), 1), false, getter) || !make(MASK_SET, "set", 1, v8::Array::New(isolate(), 1), false, setter) || !get(current, "enumerable", enumerable)) return false;
+    v8::PropertyDescriptor descriptor(getter, setter);
+    descriptor.set_enumerable(truth(enumerable));
+    descriptor.set_configurable(true);
+    if (!nodePrototype->DefineProperty(context(), key("_eventMask"), descriptor).FromMaybe(false)) return false;
+    root(getter, maskGetter);
+    root(setter, maskSetter);
     return true;
 }
 } // namespace processor_binding
@@ -1063,6 +1200,9 @@ bool invoke_native_node_processor_method(v8::Local<v8::Value> receiver, v8::Loca
     if (!data->IsArray()) return true;
     handled = true;
     return processor_binding::run(data.As<v8::Object>(), receiver, arguments, result);
+}
+bool install_native_node_event_apis(v8::Local<v8::Object> metadata) {
+    return processor_binding::installNodeAPIs(metadata);
 }
 
 bool dispatch_bound_node_event(cc::Node *node, cc::NodeEvent &event, const se::Value &value, bool &scriptFailed) {
@@ -1130,8 +1270,8 @@ bool read_pointer_event_view(cc::PointerEvent &event, const se::Value &value) {
     return true;
 }
 
-bool register_node_events(se::Object *nodeClass) {
-    processor_binding::initialize(nodeClass);
+bool register_node_events(se::Object *nodeClass, const NativeNodeEventListener *listeners) {
+    processor_binding::initialize(nodeClass, listeners);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         while (!scriptNodes.empty()) scriptNodes.begin()->first->getRuntimeEventProcessor(false)->clear();
         nextHandle = 0;
@@ -1146,7 +1286,7 @@ bool register_node_events(se::Object *nodeClass) {
     return processor_binding::captureAPIs() && nodeClass->getProperty("_installEventPrototype", &setup) && setup.isObject() && setup.toObject()->_getJSObject()->DefineOwnProperty(isolate->GetCurrentContext(), v8::String::NewFromUtf8Literal(isolate, "length"), v8::Integer::New(isolate, 4), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
 #else
-bool register_node_events(se::Object *) { return false; }
+bool register_node_events(se::Object *, const NativeNodeEventListener *) { return false; }
 bool dispatch_bound_node_event(cc::Node *, cc::NodeEvent &, const se::Value &, bool &) { return false; }
 bool ensure_pointer_event_view(cc::PointerEvent &, se::Value &) { return false; }
 bool existing_pointer_event_view(cc::PointerEvent &, se::Value &) { return false; }

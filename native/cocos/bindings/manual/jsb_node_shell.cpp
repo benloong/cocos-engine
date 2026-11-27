@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/jsb_node_shell.h"
 #include "bindings/jswrapper/config.h"
+#include "bindings/manual/jsb_node_events.h"
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include "bindings/auto/jsb_scene_auto.h"
@@ -352,7 +353,11 @@ bool shellReleased(se::State& state) {
 }
 SE_BIND_FUNC(shellReleased)
 bool installShell(se::State& state) {
-    if (state.args().size() != 1 || !state.args()[0].isObject()) return false;
+    if (state.args().size() == 2) {
+        if (!state.args()[1].isObject() || !install_native_node_event_apis(state.args()[1].toObject()->_getJSObject())) return false;
+        if (state.args()[0].isUndefined()) return true;
+    }
+    if (state.args().empty() || state.args().size() > 2 || !state.args()[0].isObject()) return false;
     std::vector<se::Value> getters;
     for (auto* name : runtimeFields) {
         se::Value value;
@@ -574,7 +579,11 @@ bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
         nativeCleanup = false;
         installListeners = nullptr;
     });
-    return nodeClass->defineFunction("_installNativeShell", _SE(installShell)) && nodeClass->defineFunction("_hoveredNode", _SE(hoveredNode)) && __jsb_cc_Node_proto->defineFunction("_getChildrenView", _SE(getChildrenView)) && __jsb_cc_Node_proto->defineFunction("_rememberShellProcessor", _SE(rememberProcessor)) && __jsb_cc_Node_proto->defineFunction("_rememberShellViews", _SE(rememberViews)) && __jsb_cc_Node_proto->defineFunction("_shellState", _SE(shellState)) && __jsb_cc_Node_proto->defineFunction("_destructShell", _SE(destructFields)) && __jsb_cc_Node_proto->defineFunction("_destroyShellProcessor", _SE(destroyProcessor)) && __jsb_cc_Node_proto->defineFunction("_isShellReleased", _SE(shellReleased)) && __jsb_cc_Node_proto->defineFunction("_setChildrenView", _SE(setChildrenView));
+    const bool installed = nodeClass->defineFunction("_installNativeShell", _SE(installShell)) && nodeClass->defineFunction("_hoveredNode", _SE(hoveredNode)) && __jsb_cc_Node_proto->defineFunction("_getChildrenView", _SE(getChildrenView)) && __jsb_cc_Node_proto->defineFunction("_rememberShellProcessor", _SE(rememberProcessor)) && __jsb_cc_Node_proto->defineFunction("_rememberShellViews", _SE(rememberViews)) && __jsb_cc_Node_proto->defineFunction("_shellState", _SE(shellState)) && __jsb_cc_Node_proto->defineFunction("_destructShell", _SE(destructFields)) && __jsb_cc_Node_proto->defineFunction("_destroyShellProcessor", _SE(destroyProcessor)) && __jsb_cc_Node_proto->defineFunction("_isShellReleased", _SE(shellReleased)) && __jsb_cc_Node_proto->defineFunction("_setChildrenView", _SE(setChildrenView));
+    if (!installed) return false;
+    se::Value setup;
+    auto* isolate = v8::Isolate::GetCurrent();
+    return nodeClass->getProperty("_installNativeShell", &setup) && setup.isObject() && setup.toObject()->_getJSObject()->DefineOwnProperty(isolate->GetCurrentContext(), key("length"), v8::Integer::New(isolate, 2), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
 } // namespace cc::bindings
 #else

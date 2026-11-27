@@ -1944,7 +1944,9 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
 
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #if defined(CC_NATIVE_DIRECTOR)
-    if (!register_node_events(nodeVal.toObject())) return false;
+    const NativeNodeEventListener nodeListeners[]{registerOnTransformChanged, registerOnParentChanged, registerOnMobilityChanged,
+                                                  registerOnLayerChanged, registerOnSiblingOrderChanged, registerOnLightProbeBakingChanged};
+    if (!register_node_events(nodeVal.toObject(), nodeListeners)) return false;
     if (!cc::bindings::registerNativeNodeShell(nodeVal.toObject(), [](cc::Node *node) { js_scene_Node_registerListeners(node); })) return false;
     se::Value directorVal;
     jsbVal.toObject()->getProperty("Director", &directorVal);
