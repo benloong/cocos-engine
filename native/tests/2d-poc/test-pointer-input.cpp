@@ -48,6 +48,15 @@ int main() {
     check(input.pumpMouse() && input.mouseQueueSize() == 0 && trace == "mouse-down;mouse-move;mouse-up;mouse-wheel;mouse-leave-window;mouse-enter-window;", "native mouse batch order");
     received = [&](auto& event) { check(event.button == -1, "unpressed move missing button"); return true; };
     input.enqueueMouse(mouse(Input::MouseType::MOVE)); check(input.pumpMouse(), "unpressed move");
+    {
+        // The cache consumer dispatches an already copied packet directly;
+        // platform queue ownership and the shared mouse state stay intact.
+        size_t directCalls = 0;
+        received = [&](auto& event) { ++directCalls; check(event.button == (event.type == "mouse-up" ? 2 : -1), "direct and queued mouse state"); return true; };
+        input.enqueueMouse(mouse(Input::MouseType::MOVE));
+        check(input.dispatchMouse(mouse(Input::MouseType::UP)) && directCalls == 1 && input.mouseQueueSize() == 1, "direct mouse drained platform queue");
+        check(input.pumpMouse() && directCalls == 2 && input.mouseQueueSize() == 0, "queued mouse after direct packet");
+    }
     settings.simulateMouseTouch = true; trace.clear(); input.reset();
     received = [&](auto& event) {
         trace += event.type + ";";

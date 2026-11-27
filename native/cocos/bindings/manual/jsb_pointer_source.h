@@ -1,0 +1,7 @@
+/* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
+#pragma once
+namespace se { class Object; class Value; }
+bool register_native_pointer_source(se::Object* directorClass);
+// handled=false selects the existing source adapter before consuming a packet.
+bool dispatch_native_pointer_source(se::Object* owner, const se::Value& method, const se::Value& type,
+    const se::Value& payload, const se::Value& window, bool touch, bool& handled);

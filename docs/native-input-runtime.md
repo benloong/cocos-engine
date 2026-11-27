@@ -328,3 +328,38 @@ $env:CC_NATIVE_FRAME_COVERAGE = '1'
 node native/tests/2d-poc/run-input-forward.cjs <diagnostic-player.exe> <exported-data> <result.json> ON
 node native/tests/2d-poc/verify-input-forward.cjs <result-directory> docs/acceptance/native-2d-20261127/native-input-forward.json
 ```
+
+## 第十一批：默认指针缓存转换与鼠标状态
+
+### 原生转换与状态视图
+
+C++ 输入槽在原有鼠标/触摸阶段消费普通缓存载荷，直接使用 PointerInput 转换窗口坐标、DPR、前次位置、按钮/滚轮及模拟触摸，随后进入 C++ Input dispatcher 和节点事件处理器。转换不再调用默认 PAL 构造器、源回调和 Input 的默认触摸循环；只有选中用户监听器或显式覆写时才建立对应脚本视图。触点仍使用此前签收的唯一原生表、批次引用及退役包装对象保活规则。
+
+PointerInput 增加直接派发已复制包的入口，与其原生队列共用状态。直接派发不隐式排空队列；无 VM 用例验证直接 mouse-up 与随后排队 mouse-move 的状态和次数。普通 `_preMousePos.x/y`、`_isPressed` 和 `_needSimulateTouchMoveEvent` 通过原生访问器映射到同一 MouseState，旧适配对这些字段的正常读写也落到该状态。非数值/非布尔赋值保留原脚本值，选择实际适配而不提前强制转换；恢复普通值后可重新进入原生路径。C++ 没有增加序列化/反序列化或智能指针。
+
+JSB 初始化登记默认函数、源监听表和属性描述符。派发前只检查普通数据形状；额外源监听器、属性 getter、替换存储、管理器/坐标方法或容量诊断需要实际适配时，在修改本包状态之前选择原方法。按已保存的 callee 判定路径，保留“取方法 → 求参数”的顺序，避免参数 getter 恢复默认属性后跳过先前已捕获的自定义方法。回调期间还会读取实际 mouse 派发方法，因此模拟触摸回调中新设置的方法能处理紧接着的鼠标事件。
+
+事件原型的构造字段、公开设置方法、缺省按钮值及构造继承关系被覆写时，也保留原构造适配。恢复原定义后重新进入默认 C++ 路径，避免无人监听时跳过用户设置的构造属性钩子。
+
+原生路径维护源 CallbackList 的调用作用域和默认压缩顺序，回调中新增源监听器不会追加入本次快照，移除与重入保持对照。输入槽在全部输入阶段结束后处理微任务；脚本调用、手动 Director.tick 和重入不提前执行 Promise。该控制边界同时覆盖仍使用适配的输入项。
+
+### 验收范围与后续门禁
+
+相同包、相同宿主输入槽的普通鼠标批次，在上一节点为 **27 次 API 进入**，本批为 **0 次且实际 coverage 为空**。未预先移除默认源或兼容监听器。冷鼠标、未按下移动、源监听器注销后、触摸缓存、恢复默认覆写后及排空区间在两个 VM 中都为零。已选中回调的区间禁止执行默认 EventMouse/EventTouch 构造器、PAL 转换及 Input 触摸/模拟循环；用户主动调用的事件工具 API 和 JSB 回调适配仍保留。
+
+Windows 当前声明无物理触摸能力，所以普通触摸源按既有规则更新触点表而不转入 Input。另在复制的测试包中，仅以三个固定启动锚点启用原有触摸登记并关闭鼠标模拟，验证原生多触点分支：开始/结束、同批事件身份、实时 type、替换 `_touches` 后的原数组迭代、传播标志重置、查询时机和退役 Touch 身份。记录保留原包与测试变换后的哈希；这不是 Windows 物理触摸或其他平台的签收。
+
+真实 Camera/UITransform 用例从缓存载荷完成鼠标/触摸命中、吞噬、认领与释放。两种启动配置均对照完整 OFF、组件 ON/Director OFF 和上一节点，覆盖源监听增删、非普通状态、参数/getter 求值、回调中途覆写、缓存重入、手动 tick、Promise 和异常身份。输入缓存/兼容转发/指针登记/触点表回归、空场景实际执行、三配置绘制、无 VM、TypeScript、54 项 Jest、HTML5、旧包及普通 Release ON → OFF → ON 回退见[验收记录](acceptance/native-2d-20261127/native-pointer-source.json)。
+
+记录保留有回调区间的前后原始 API 计数；按需脚本视图和用户工具 API 仍会产生 VM 访问。本批是执行边界验证，没有签收 CPU、分配或整帧输入的性能收益。
+
+容量用例验证在本包尚未修改任何触点之前选择原诊断适配，随后仍可回到原生结束路径。诊断适配会物化此前按需保留的真实 Map；之后 32 个结束触点的区间有 **32 次 V8 原生 Map::Delete API 维护，实际 coverage 为空**。该原始计数单独保留，不归入零 API 区间。
+
+平台消息、显式 jsb 输入及缓存 push 目前仍由原入口生产，本批的零进入测量从复制完成后的原生输入槽开始。下一步必须把默认缓存池和原始包顺序接到 C++ 队列，保留脚本缓存视图与覆写适配，再切换真实 OS/事件总线入口，避免原生队列和旧缓存重复转发。剩余源 EventTarget、已选中的兼容适配、键盘/其他设备、容量诊断和内置控件继续迁移。平台前端、完整输入、W3、整帧及默认推广门禁保持未通过。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-pointer-source.cjs <diagnostic-player.exe> <exported-data> <result.json> ON
+node native/tests/2d-poc/run-pointer-source.cjs <diagnostic-player.exe> <exported-data> <touch-result.json> ON --touch-profile
+node native/tests/2d-poc/verify-pointer-source.cjs <result-directory> docs/acceptance/native-2d-20261127/native-pointer-source.json
+```

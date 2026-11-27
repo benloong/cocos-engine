@@ -28,6 +28,7 @@ public:
     using SelectTouch = bool (*)(PointerEvent&, size_t);
     struct TouchEntry { double id; Touch* touch; };
     using TouchTableObserver = void (*)(PointerInput&);
+    struct MouseState { double x{0}, y{0}; bool pressed{false}, simulateMove{false}; };
     ~PointerInput();
     PointerInput() = default;
     PointerInput(const PointerInput&) = delete;
@@ -37,6 +38,10 @@ public:
     void enqueueTouch(const TouchPacket& packet) { _touch.push_back(packet); }
     bool pumpMouse();
     bool pumpTouch();
+    bool dispatchMouse(const MousePacket& packet) { return _environment && _deliver && mouse(packet); }
+    bool dispatchTouch(const TouchPacket& packet) { return _environment && _deliver && touch(packet); }
+    MouseState mouseState() const { return {_previousX, _previousY, _pressed, _simulateMove}; }
+    void setMouseState(const MouseState& state) { _previousX = state.x; _previousY = state.y; _pressed = state.pressed; _simulateMove = state.simulateMove; }
     Touch* getTouch(double id) const;
     Touch* getOrCreateTouch(double id, double x, double y, const Environment& environment);
     void releaseTouch(double id);

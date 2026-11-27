@@ -17,6 +17,12 @@ bool install(se::State& state) {
 SE_BIND_FUNC(install)
 }
 struct NativeEventScope::State { size_t index; se::Value previous; bool restored{false}; };
+bool has_native_event_caller() {
+    se::AutoHandleScope handles;
+    if (!context.isObject()) return false;
+    v8::Local<v8::Value> caller;
+    return context.toObject()->_getJSObject()->Get(v8::Isolate::GetCurrent()->GetCurrentContext(), key("caller")).ToLocal(&caller) && caller->IsObject();
+}
 NativeEventScope::NativeEventScope() {
     if (!context.isObject()) return;
     _state = new State{depth++};
@@ -74,4 +80,5 @@ bool NativeEventScope::error(se::Value&) const { return false; }
 void NativeEventScope::capture(const se::Value&) {}
 void NativeEventScope::restore() {}
 bool register_native_event_scope(se::Object*) { return true; }
+bool has_native_event_caller() { return false; }
 #endif

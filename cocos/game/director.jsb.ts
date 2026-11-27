@@ -4,6 +4,7 @@
 import { Director, director } from './director';
 import { input } from '../input';
 import '../input/input-dispatch.jsb';
+import { installNativePointerSources } from '../input/pointer-source.jsb';
 import { uiRendererManager } from '../2d/framework/ui-renderer-manager';
 import { scalableContainerManager } from '../core/memop/scalable-container';
 import { Pool } from '../core/memop/pool';
@@ -50,6 +51,7 @@ if (typeof jsb.Director?._installFrameStages === 'function') {
         });
     }
     if (typeof jsb.Director._installInputFrame === 'function') {
+        installNativePointerSources();
         const source = input as any;
         const mouse = source._mouseInput;
         const touch = source._touchInput;

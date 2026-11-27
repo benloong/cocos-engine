@@ -2,6 +2,7 @@
 #pragma once
 namespace se { class Object; class Value; }
 bool register_native_event_scope(se::Object* directorClass);
+bool has_native_event_caller();
 // Keep the original error until input recovery has finished. The JS bridge
 // writes into this plain context without a control-flow callback into TS.
 class NativeEventScope final {

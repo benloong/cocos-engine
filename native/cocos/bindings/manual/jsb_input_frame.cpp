@@ -10,6 +10,8 @@
 #include <initializer_list>
 #include "core/Director.h"
 #include "bindings/manual/jsb_input_dispatch.h"
+#include "bindings/manual/jsb_pointer_source.h"
+#include "bindings/manual/NativeEventScope.h"
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     #include "bindings/jswrapper/v8/FrameTrace.h"
 #endif
@@ -22,6 +24,7 @@ se::Value input;
 se::Value defaults;
 se::Value callback;
 bool scriptFrame{false}; // The diagnostic entry can be nested in a JS call.
+unsigned frameDepth{0};
 
 v8::Local<v8::String> key(const char* name) {
     return v8::String::NewFromUtf8(v8::Isolate::GetCurrent(), name, v8::NewStringType::kInternalized).ToLocalChecked();
@@ -86,7 +89,7 @@ bool emit(Object owner, Value event) {
     se::Value function, value;
     se::internal::jsToSeValue(v8::Isolate::GetCurrent(), method, &function);
     if (is_default_input_emit(function)) {
-        se::internal::jsToSeValue(v8::Isolate::GetCurrent(), event, &value); return dispatch_script_input_event(value, scriptFrame);
+        se::internal::jsToSeValue(v8::Isolate::GetCurrent(), event, &value); return dispatch_script_input_event(value, true);
     }
     return invoke(owner, method, {event});
 }
@@ -113,6 +116,12 @@ bool clearEvents(Object owner) {
     }
     return true;
 }
+bool nativeSource(Object owner, Value method, Value type, Value payload, Value window, bool touch, bool& handled) {
+    se::Value receiver, function, name, event, id; auto* isolate = v8::Isolate::GetCurrent();
+    se::internal::jsToSeValue(isolate, owner, &receiver); se::internal::jsToSeValue(isolate, method, &function);
+    se::internal::jsToSeValue(isolate, type, &name); se::internal::jsToSeValue(isolate, payload, &event); se::internal::jsToSeValue(isolate, window, &id);
+    return dispatch_native_pointer_source(receiver.toObject(), function, name, event, id, touch, handled);
+}
 bool dispatchCache(Object owner, bool touch) {
     Value method;
     if (!get(owner, "dispatchEventsInCache", method)) return false;
@@ -135,8 +144,9 @@ bool dispatchCache(Object owner, bool touch) {
         if (touch) {
             Value window;
             if (!get(owner, "_ccprivate$_dispatchEvent", method) || !get(entry, "type", type)
-                || !get(entry, "changedTouches", payload) || !get(entry, "windowId", window)
-                || !invoke(owner, method, {type, payload, window})) return false;
+                || !get(entry, "changedTouches", payload) || !get(entry, "windowId", window)) return false;
+            bool handled = false;
+            if (!nativeSource(owner, method, type, payload, window, true, handled) || (!handled && !invoke(owner, method, {type, payload, window}))) return false;
         } else {
             if (!get(entry, "type", type)) return false;
             const bool leave = type->StrictEquals(key("mouse-leave-window"));
@@ -146,19 +156,27 @@ bool dispatchCache(Object owner, bool touch) {
                 : enter ? "_ccprivate$_dispatchWindowEnter"
                 : wheel ? "_ccprivate$_dispatchMouseWheel" : "_ccprivate$_dispatchEvent";
             if (!get(owner, action, method)) return false;
-            if (leave || enter) { if (!invoke(owner, method)) return false; }
+            if (leave || enter) {
+                bool handled = false;
+                if (!nativeSource(owner, method, type, v8::Undefined(v8::Isolate::GetCurrent()), v8::Undefined(v8::Isolate::GetCurrent()), false, handled)
+                    || (!handled && !invoke(owner, method))) return false;
+            }
             else {
                 if (!wheel && !get(entry, "type", type)) return false;
                 if (!get(entry, "mouseEvent", payload)) return false;
-                if (wheel) { if (!invoke(owner, method, {payload})) return false; }
-                else if (!invoke(owner, method, {type, payload})) return false;
+                bool handled = false;
+                if (!nativeSource(owner, method, type, payload, v8::Undefined(v8::Isolate::GetCurrent()), false, handled)) return false;
+                if (!handled) {
+                    if (wheel) { if (!invoke(owner, method, {payload})) return false; }
+                    else if (!invoke(owner, method, {type, payload})) return false;
+                }
             }
         }
     }
     if (!get(cache, "clear", method)) return false;
     return same(method, touch ? "touchClear" : "mouseClear") ? reset(cache, "_ccprivate$_length") : invoke(cache, method);
 }
-bool pump() {
+bool pumpEvents() {
     se::AutoHandleScope scope;
     auto* isolate = v8::Isolate::GetCurrent(); v8::TryCatch catcher(isolate);
     const auto owner = input.toObject()->_getJSObject();
@@ -181,6 +199,18 @@ bool pump() {
     }
     return result;
 }
+bool pump() {
+    auto* isolate = v8::Isolate::GetCurrent(); bool result;
+    const bool fromScript = scriptFrame || frameDepth != 0 || has_native_event_caller();
+    ++frameDepth;
+    {
+        v8::Isolate::SuppressMicrotaskExecutionScope microtasks(isolate);
+        result = pumpEvents();
+    }
+    --frameDepth;
+    if (!fromScript) isolate->PerformMicrotaskCheckpoint();
+    return result;
+}
 bool install(se::State& state) {
     if (state.args().size() != 3 || !state.args()[0].isObject() || !state.args()[1].isObject()
         || !state.args()[2].isObject() || !state.args()[2].toObject()->isFunction()) return false;
@@ -195,7 +225,7 @@ bool install(se::State& state) {
 SE_BIND_FUNC(install)
 }
 bool register_input_frame(se::Object* directorClass) {
-    if (!register_input_dispatch(directorClass)) return false;
+    if (!register_input_dispatch(directorClass) || !register_native_pointer_source(directorClass)) return false;
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cc::Director::getInstance()->setInputFrame(nullptr);
         input.setUndefined(); defaults.setUndefined(); callback.setUndefined();
