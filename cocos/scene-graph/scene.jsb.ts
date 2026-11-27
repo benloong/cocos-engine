@@ -142,3 +142,9 @@ sceneProto._instantiate = function(): void {};
 
 // handle meta data, it is generated automatically
 patch_cc_Scene({Scene, SceneGlobals});
+
+if (jsb.Node._installNativeShell?.length === 4) {
+    jsb.Node._installNativeShell(undefined, { scene: {
+        prototype: sceneProto, descriptors: Object.getOwnPropertyDescriptors(sceneProto), node: Node,
+    } });
+}

@@ -2029,6 +2029,9 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     __jsb_cc_Node_proto->defineFunction("_mountComponent", _SE(mountComponent));
     __jsb_cc_Node_proto->defineFunction("_unmountComponent", _SE(unmountComponent));
     __jsb_cc_Node_proto->defineFunction("_readComponents", _SE(readComponents));
+    #if defined(CC_NATIVE_DIRECTOR)
+    if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_readComponents", readComponents, true)) return false;
+    #endif
 #endif
     nodeVal.toObject()->defineFunction("_setTempFloatArray", _SE(js_scene_Node_setTempFloatArray));
 

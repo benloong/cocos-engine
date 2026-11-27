@@ -369,7 +369,7 @@ bool installShell(se::State& state) {
                 return true;
             }
         }
-        if (!state.args()[1].isObject() || !install_native_node_event_apis(state.args()[1].toObject()->_getJSObject()) || !configure_native_node_runtime_accessors(state.args()[1].toObject()->_getJSObject())) return false;
+        if (!state.args()[1].isObject() || !install_native_node_event_apis(state.args()[1].toObject()->_getJSObject()) || !configure_native_node_runtime_accessors(state.args()[1].toObject()->_getJSObject()) || !configure_native_node_views(state.args()[1].toObject()->_getJSObject())) return false;
         if (state.args()[0].isUndefined()) return true;
     }
     if (state.args().empty() || state.args().size() > 2 || !state.args()[0].isObject()) return false;
@@ -600,7 +600,8 @@ bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
     auto* isolate = v8::Isolate::GetCurrent();
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_rememberShellProcessor", rememberProcessor, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_rememberShellViews", rememberViews, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_isShellReleased", shellReleased, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_destroyShellProcessor", destroyProcessor, true)) return false;
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "getScene", runtimeScene, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_getChildrenView", getChildrenView, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_setChildrenView", setChildrenView, true)) return false;
-    return nodeClass->getProperty("_installNativeShell", &setup) && setup.isObject() && setup.toObject()->_getJSObject()->DefineOwnProperty(isolate->GetCurrentContext(), key("length"), v8::Integer::New(isolate, 3), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
+    if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_shellState", shellState, true)) return false;
+    return nodeClass->getProperty("_installNativeShell", &setup) && setup.isObject() && setup.toObject()->_getJSObject()->DefineOwnProperty(isolate->GetCurrentContext(), key("length"), v8::Integer::New(isolate, 4), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
 } // namespace cc::bindings
 #else

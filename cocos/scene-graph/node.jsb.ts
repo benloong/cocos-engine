@@ -22,7 +22,7 @@
 
 import { EDITOR, EDITOR_NOT_IN_PREVIEW } from 'internal:constants';
 import { cclegacy } from '../core/global-exports';
-import { errorID, getError } from '../core/platform/debug';
+import { errorID, getError, warnID } from '../core/platform/debug';
 import { Component, nativeComponentAPI, nativeDestruction, clearRestoredNode, assertScriptComponentBase } from './component.jsb';
 import { directUIComponentName, registerNativeDeclaration } from '../core/utils/component-class.jsb';
 import { bindCamera } from '../misc/camera-component.jsb';
@@ -40,7 +40,7 @@ import { IVec2Like, Mat4, Quat, Vec2, Vec3 } from '../core/math';
 import { Layers } from './layers';
 import { editorExtrasTag, SerializationContext, SerializationOutput, serializeTag } from '../core/data';
 import { _tempFloatArray, fillMat4WithTempFloatArray } from './utils.jsb';
-import { getClassByName, isChildClassOf } from '../core/utils/js-typed';
+import { getClassByName, isChildClassOf, _nameToClass } from '../core/utils/js-typed';
 import { syncNodeValues } from "../core/utils/jsb-utils";
 import { nodePolyfill } from './node-dev';
 import * as js from '../core/utils/js';
@@ -94,7 +94,7 @@ function handleNativeTouchEnd (this: TouchEndProcessor, event: EventTouch): void
 }
 
 const runtimeSetup = jsb.Node._installNativeShell;
-const nativeNodeRuntime = runtimeSetup?.length === 3;
+const nativeNodeRuntime = runtimeSetup?.length === 3 || runtimeSetup?.length === 4;
 const nodeRuntime = nativeNodeRuntime ? runtimeSetup(undefined, { runtime: {
     processor: SharedNodeEventProcessor, ui: NodeUIProperties, vec3: Vec3, quat: Quat, valueType: ValueType, legacy: cclegacy,
 } }) : createLegacyNodeRuntime();
@@ -357,7 +357,7 @@ type ComponentSnapshot = Component[] & { version: number };
 const componentSnapshots = nodeStateMap<ComponentSnapshot>(1);
 const publicComponentViews = new WeakMap<ComponentSnapshot, readonly Component[]>();
 let restoringNodes: Map<Node, Component[]> | undefined;
-let serializingNode: Node | undefined;
+const serializationState: { node: Node | undefined } = { node: undefined };
 
 if (nativeDestruction) {
     jsb.Node._installDestruction((receiver, event: string, owner) => {
@@ -499,7 +499,7 @@ if (nativeComponentAPI) {
             if (staged && (restoringNodes?.has(this) || cclegacy.game?._isCloning)) return staged;
             commitComponents(this);
             const components = readComponents(this);
-            if (this === serializingNode || cclegacy.game?._isCloning) {
+            if (this === serializationState.node || cclegacy.game?._isCloning) {
                 return components.filter(c => c.constructor !== n2d.RenderRoot2D || !(c as any)._native.isCanvasDependency());
             }
             return components;
@@ -1531,9 +1531,9 @@ nodeProto.insertChild = function (child: Node, siblingIndex: number) {
 };
 
 function writeNodeProperties (node: Node, output: SerializationOutput): void {
-    const previous = serializingNode;
-    serializingNode = node;
-    try { output.writeThis(); } finally { serializingNode = previous; }
+    const previous = serializationState.node;
+    serializationState.node = node;
+    try { output.writeThis(); } finally { serializationState.node = previous; }
 }
 
 nodeProto[serializeTag] = function (serializationOutput: SerializationOutput, context: SerializationContext) {
@@ -1777,6 +1777,9 @@ if (typeof jsb.Node._installNativeShell === 'function') {
         mask: Object.getOwnPropertyDescriptor(nodeProto, '_eventMask'),
         nodeCtor: Object.getOwnPropertyDescriptor(nodeProto, '_ctor'),
         children: Object.getOwnPropertyDescriptor(nodeProto, '_children'),
+        nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto),
+            staticDescriptors: Object.getOwnPropertyDescriptors(NodeCls), classRegistry: _nameToClass, serialization: serializationState },
+        ui: { prototype: NodeUIProperties.prototype, descriptors: Object.getOwnPropertyDescriptors(NodeUIProperties.prototype), warnID },
     });
     else jsb.Node._installNativeShell(getters);
 }

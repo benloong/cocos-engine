@@ -32,7 +32,34 @@ enum Method { FIELD,
               NODE_CTOR,
               CHILDREN_GET,
               CHILDREN_SET,
-              NO_SETTER };
+              NO_SETTER,
+              UI_TRANSFORM_GET,
+              UI_TRANSFORM_SET,
+              UI_COMPONENT_GET,
+              UI_COMPONENT_SET,
+              UI_OPACITY_SET,
+              UI_OPACITY_GET,
+              UI_LOCAL_GET,
+              UI_LOCAL_SET,
+              VIEW_GET,
+              VIEW_SET,
+              BUFFER_GET,
+              BUFFER_SET,
+              BIT_GET,
+              BIT_SET,
+              GET_COMPONENT,
+              GET_COMPONENTS,
+              GET_CHILD_COMPONENT,
+              GET_CHILD_COMPONENTS,
+              FIND_COMPONENT,
+              FIND_COMPONENTS,
+              FIND_CHILD_COMPONENT,
+              FIND_CHILD_COMPONENTS,
+              COMPONENT_SNAPSHOT,
+              SCENE_CTOR,
+              SCENE_GLOBAL_GET,
+              SCENE_GLOBAL_SET,
+              SCENE_RENDER_GET };
 struct NativeMethod {
     se::Value function;
     bool (*callback)(se::State&);
@@ -42,7 +69,7 @@ std::vector<NativeMethod> nativeMethods;
 std::array<se::Value, 10> runtimeGetters;
 se::Value sharedProcessor, processorConstructor, uiProperties, vec3, quat, valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, defineProperty, objectPrototype, arrayForEach, arrayIncludes;
-se::Value legacy, nodeCtorFunction;
+se::Value legacy, nodeCtorFunction, viewNodeClass, classRegistry, serializationState, uiWarning, applyBuiltin, sceneNodeClass, legacySceneCtor;
 v8::Global<v8::Private> methodKey;
 const char* const fields[]{"_eventProcessor", "_uiProps", "_lpos", "_lrot", "_lscale", "_euler", "_sharedUint32Arr", "_sharedInt32Arr", "_sharedUint8Arr", "_sharedFloat32Arr"};
 
@@ -414,6 +441,116 @@ bool runtimeViews(Value owner) {
         if (!typedArray(types[i], {buffer, v8::Integer::New(isolate(), offsets[i]), v8::Integer::New(isolate(), lengths[i])}, value) || !set(owner, fields[i + 6], value)) return false;
     return optional(owner, "_rememberShellViews", {}, ignored);
 }
+bool componentSnapshot(Value receiver, Value original, Value& result) {
+    Value pending, active, game, cached, version, fresh, ignored;
+    if (!dynamic(receiver, "_shellState", {v8::Integer::New(isolate(), 0)}, pending) || !get(js(serializationState), "node", active) || !get(js(legacy), "game", game)) return false;
+    bool cloning = false;
+    if (!game->IsNullOrUndefined()) {
+        if (!get(game, "_isCloning", fresh)) return false;
+        cloning = truth(fresh);
+    }
+    if (truth(pending) || receiver->StrictEquals(active) || cloning) return call(original, receiver, {}, result);
+    if (!dynamic(receiver, "_shellState", {v8::Integer::New(isolate(), 1)}, cached)) return false;
+    version = undefined();
+    if (!cached->IsNullOrUndefined() && !get(cached, "version", version)) return false;
+    if (!dynamic(receiver, "_readComponents", {version}, fresh)) return false;
+    if (!truth(fresh)) {
+        result = cached;
+        return true;
+    }
+    if (!dynamic(receiver, "_shellState", {v8::Integer::New(isolate(), 1), fresh}, ignored)) return false;
+    result = fresh;
+    return true;
+}
+bool loopLength(Value list, uint32_t index, bool& inside) {
+    Value length;
+    int order;
+    bool unordered;
+    if (!get(list, "length", length) || !compare_native_pointer_values(v8::Number::New(isolate(), index), length, order, unordered)) return false;
+    inside = !unordered && order < 0;
+    return true;
+}
+bool findComponents(Value node, Value type, Value output, bool many, Value& result) {
+    Value components, component, ignored;
+    if (!get(node, "_components", components)) return false;
+    result = many ? undefined() : Value(v8::Null(isolate()));
+    for (uint32_t index = 0;; ++index) {
+        bool inside;
+        if (!loopLength(components, index, inside)) return false;
+        if (!inside) return true;
+        if (!get(components, v8::Integer::NewFromUnsigned(isolate(), index), component)) return false;
+        if (!type->IsObject()) return fail("Invalid component constructor");
+        bool matches;
+        if (!component->InstanceOf(context(), type.As<v8::Object>()).To(&matches)) return false;
+        if (!matches) continue;
+        if (!many) {
+            result = component;
+            return true;
+        }
+        if (!dynamic(output, "push", {component}, ignored)) return false;
+    }
+}
+bool findChildComponents(Value children, Value type, Value output, bool many, Value& result) {
+    result = many ? undefined() : Value(v8::Null(isolate()));
+    for (uint32_t index = 0;; ++index) {
+        bool inside;
+        Value node, component, descendants, length, ignored;
+        if (!loopLength(children, index, inside)) return false;
+        if (!inside) return true;
+        if (!get(children, v8::Integer::NewFromUnsigned(isolate(), index), node) || !dynamic(js(viewNodeClass), many ? "_findComponents" : "_findComponent", many ? Arguments{node, type, output} : Arguments{node, type}, component)) return false;
+        if (!many && truth(component)) {
+            result = component;
+            return true;
+        }
+        if (!get(node, "children", descendants) || !get(descendants, "length", length)) return false;
+        int order;
+        bool unordered;
+        if (!compare_native_pointer_values(length, v8::Integer::New(isolate(), 0), order, unordered)) return false;
+        if (unordered || order <= 0) continue;
+        if (!dynamic(js(viewNodeClass), many ? "_findChildComponents" : "_findChildComponent", many ? Arguments{descendants, type, output} : Arguments{descendants, type}, component)) return false;
+        if (!many && truth(component)) {
+            result = component;
+            return true;
+        }
+    }
+}
+bool passive(Value receiver, const char* name, Value& value) {
+    for (Value current = receiver; current->IsObject() && !current->IsProxy(); current = current.As<v8::Object>()->GetPrototype()) {
+        Value descriptor;
+        if (!current.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&descriptor)) return false;
+        if (descriptor->IsUndefined()) continue;
+        return descriptor->IsObject() && own(descriptor.As<v8::Object>(), "value", value);
+    }
+    return false;
+}
+bool installMember(Object prototype, Object descriptors, const char* name, Method kind, int length,
+                   bool getter, Method setter, Arguments captures, bool classMember = false) {
+    Value expected, current, original, selected, configurable, enumerable, writable, replacement;
+    if (!get(descriptors, name, expected)) return false;
+    if (!expected->IsObject()) return true;
+    if (!prototype->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&current)) return false;
+    if (!current->IsObject() || !own(expected.As<v8::Object>(), getter ? "get" : "value", original) || !own(current.As<v8::Object>(), getter ? "get" : "value", selected) || !original->StrictEquals(selected) || !get(current, "configurable", configurable) || !configurable->IsTrue()) return true;
+    const std::string methodName = classMember ? (getter ? std::string("get ") + name : name) : getter ? "get"
+                                                                                                       : "";
+    if (!make(kind, methodName.c_str(), length, captures, replacement, !getter && !classMember) || !get(current, "enumerable", enumerable)) return false;
+    if (!getter) {
+        if (!get(current, "writable", writable)) return false;
+        v8::PropertyDescriptor descriptor(replacement, truth(writable));
+        descriptor.set_enumerable(truth(enumerable));
+        descriptor.set_configurable(true);
+        return prototype->DefineProperty(context(), key(name), descriptor).FromMaybe(false);
+    }
+    Value actualSetter, expectedSetter;
+    if (!get(current, "set", actualSetter)) return false;
+    if (setter != NO_SETTER && own(expected.As<v8::Object>(), "set", expectedSetter) && expectedSetter->StrictEquals(actualSetter)) {
+        const auto setterName = classMember ? std::string("set ") + name : "set";
+        if (!make(setter, setterName.c_str(), 1, captures, actualSetter)) return false;
+    }
+    v8::PropertyDescriptor descriptor(replacement, actualSetter);
+    descriptor.set_enumerable(truth(enumerable));
+    descriptor.set_configurable(true);
+    return prototype->DefineProperty(context(), key(name), descriptor).FromMaybe(false);
+}
 bool run(Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
     Value kindValue;
@@ -422,6 +559,80 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
+    if (kind == COMPONENT_SNAPSHOT) return capture(1, value) && componentSnapshot(receiver, value, result);
+    if (kind >= GET_COMPONENT && kind <= GET_CHILD_COMPONENTS) {
+        Value type = arg(0), output;
+        if (!truth(type))
+            type = v8::Null(isolate());
+        else if (type->IsString() && !get(js(classRegistry), type, type))
+            return false;
+        const bool many = kind == GET_COMPONENTS || kind == GET_CHILD_COMPONENTS;
+        if (many) output = v8::Array::New(isolate());
+        result = many ? output : Value(v8::Null(isolate()));
+        if (!truth(type)) return true;
+        if (kind == GET_COMPONENT || kind == GET_COMPONENTS || kind == GET_CHILD_COMPONENTS) {
+            if (!dynamic(js(viewNodeClass), many ? "_findComponents" : "_findComponent", many ? Arguments{receiver, type, output} : Arguments{receiver, type}, value)) return false;
+            if (!many) {
+                result = value;
+                return true;
+            }
+        }
+        if (kind == GET_CHILD_COMPONENT || kind == GET_CHILD_COMPONENTS) {
+            if (!get(js(viewNodeClass), many ? "_findChildComponents" : "_findChildComponent", method) || !get(receiver, many ? "children" : "_children", other) || !call(method, js(viewNodeClass), many ? Arguments{other, type, output} : Arguments{other, type}, value)) return false;
+            if (!many) result = value;
+        }
+        return true;
+    }
+    if (kind == FIND_COMPONENT || kind == FIND_COMPONENTS) return findComponents(arg(0), arg(1), arg(2), kind == FIND_COMPONENTS, result);
+    if (kind == FIND_CHILD_COMPONENT || kind == FIND_CHILD_COMPONENTS) return findChildComponents(arg(0), arg(1), arg(2), kind == FIND_CHILD_COMPONENTS, result);
+    if (kind == UI_TRANSFORM_GET) {
+        if (!get(receiver, "_uiTransformComp", value)) return false;
+        if (!truth(value)) {
+            if (!get(receiver, "_node", value) || !dynamic(value, "getComponent", {key("cc.UITransform")}, other) || !set(receiver, "_uiTransformComp", other)) return false;
+        }
+        return get(receiver, "_uiTransformComp", result);
+    }
+    if (kind == UI_TRANSFORM_SET) return set(receiver, "_uiTransformComp", arg(0));
+    if (kind == UI_COMPONENT_GET) return get(receiver, "_uiComp", result);
+    if (kind == UI_COMPONENT_SET) {
+        if (!get(receiver, "_uiComp", value)) return false;
+        if (truth(value) && truth(arg(0))) return call(js(uiWarning), undefined(), {v8::Integer::New(isolate(), 12002)}, ignored);
+        return set(receiver, "_uiComp", arg(0));
+    }
+    if (kind == UI_OPACITY_SET) return set(receiver, "_opacity", arg(0));
+    if (kind == UI_OPACITY_GET) return get(receiver, "_node", value) && dynamic(value, "_getFinalOpacity", {}, other) && set(receiver, "_opacity", other) && get(receiver, "_opacity", result);
+    if (kind == UI_LOCAL_GET) return get(receiver, "_localOpacity", result);
+    if (kind == UI_LOCAL_SET) return set(receiver, "_localOpacity", arg(0)) && set(receiver, "colorDirty", v8::True(isolate())) && get(receiver, "_node", value) && set(value, "_colorDirty", v8::True(isolate())) && dynamic(value, "_setLocalOpacity", {arg(0)}, ignored);
+    if (kind == VIEW_GET) return capture(1, name) && get(receiver, name, result);
+    if (kind == VIEW_SET) return capture(1, name) && set(receiver, name, arg(0));
+    if (kind == BUFFER_GET || kind == BUFFER_SET || kind == BIT_GET || kind == BIT_SET) {
+        Value index, bit;
+        if (!capture(1, name) || !capture(2, index) || !get(receiver, name, value)) return false;
+        if (kind == BUFFER_GET) return get(value, index, result);
+        if (kind == BUFFER_SET) return set(value, index, arg(0));
+        int32_t number, mask;
+        if (!capture(3, bit) || !get(value, index, other) || !other->Int32Value(context()).To(&number) || !bit->Int32Value(context()).To(&mask)) return false;
+        if (kind == BIT_GET) {
+            result = v8::Boolean::New(isolate(), (number & mask) != 0);
+            return true;
+        }
+        // A compound assignment retains its selected typed-array reference.
+        return set(value, index, v8::Integer::New(isolate(), truth(arg(0)) ? number | mask : number & ~mask));
+    }
+    if (kind == SCENE_CTOR) {
+        Value nodePrototype, ctor, apply;
+        if (!get(js(sceneNodeClass), "prototype", nodePrototype)) return false;
+        if (!passive(nodePrototype, "_ctor", ctor) || !passive(ctor, "apply", apply) || !apply->StrictEquals(js(applyBuiltin))) return call(js(legacySceneCtor), receiver, arguments, result);
+        if (!call(ctor, receiver, arguments, ignored)) return false;
+        return set(receiver, "_inited", v8::False(isolate())) && set(receiver, "_renderSceneInternal", v8::Null(isolate())) && set(receiver, "_globalRef", v8::Null(isolate())) && set(receiver, "_prefabSyncedInLiveReload", v8::False(isolate()));
+    }
+    if (kind == SCENE_GLOBAL_GET) return dynamic(receiver, "getSceneGlobals", {}, result);
+    if (kind == SCENE_GLOBAL_SET) return set(receiver, "_globalRef", arg(0)) && dynamic(receiver, "setSceneGlobals", {arg(0)}, ignored);
+    if (kind == SCENE_RENDER_GET) {
+        if (!get(receiver, "_renderSceneInternal", value)) return false;
+        if (!truth(value) && (!dynamic(receiver, "getRenderScene", {}, value) || !set(receiver, "_renderSceneInternal", value))) return false;
+        return get(receiver, "_renderSceneInternal", result);
+    }
     if (kind == NODE_CTOR) {
         const auto extras = v8::Object::New(isolate());
         extras->CreateDataProperty(context(), key("editorOnly"), v8::True(isolate())).Check();
@@ -511,6 +722,10 @@ void initialize() {
         get(object, entry.first, method);
         root(method, *entry.second);
     }
+    get(context()->Global(), "Function", object);
+    get(object, "prototype", prototype);
+    get(prototype, "apply", method);
+    root(method, applyBuiltin);
     get(context()->Global(), "Object", object);
     get(object, "prototype", prototype);
     root(prototype, objectPrototype);
@@ -525,7 +740,7 @@ void initialize() {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         nativeMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor}) value->setUndefined();
         methodKey.Reset();
     });
 }
@@ -613,6 +828,80 @@ bool configure_native_node_runtime_accessors(Object metadata) {
             descriptor.set_enumerable(truth(enumerable));
             if (!prototype->DefineProperty(context(), key(entry.second), descriptor).FromMaybe(false)) return false;
         }
+    }
+    return true;
+}
+bool configure_native_node_views(Object metadata) {
+    Value setup, prototype, descriptors, type, statics, value;
+    if (!get(metadata, "nodeViews", setup)) return false;
+    if (setup->IsObject()) {
+        if (!get(setup, "type", type) || !type->IsObject() || !get(type, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "staticDescriptors", statics) || !statics->IsObject()) return false;
+        root(type, viewNodeClass);
+        if (!get(setup, "classRegistry", value) || !value->IsObject()) return false;
+        root(value, classRegistry);
+        if (!get(setup, "serialization", value) || !value->IsObject()) return false;
+        root(value, serializationState);
+        const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
+        const struct {
+            const char* name;
+            Method kind;
+            int length;
+        } queries[]{
+            {"getComponent", GET_COMPONENT, 1}, {"getComponents", GET_COMPONENTS, 1}, {"getComponentInChildren", GET_CHILD_COMPONENT, 1}, {"getComponentsInChildren", GET_CHILD_COMPONENTS, 1}};
+        for (const auto& entry : queries)
+            if (!installMember(proto, snapshot, entry.name, entry.kind, entry.length, false, NO_SETTER, {})) return false;
+        const struct {
+            const char* name;
+            Method kind;
+            int length;
+        } helpers[]{
+            {"_findComponent", FIND_COMPONENT, 2}, {"_findComponents", FIND_COMPONENTS, 3}, {"_findChildComponent", FIND_CHILD_COMPONENT, 2}, {"_findChildComponents", FIND_CHILD_COMPONENTS, 3}};
+        for (const auto& entry : helpers)
+            if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), entry.name, entry.kind, entry.length, false, NO_SETTER, {})) return false;
+        Value componentDescriptor, componentGetter;
+        if (!get(snapshot, "_components", componentDescriptor) || !componentDescriptor->IsObject() || !own(componentDescriptor.As<v8::Object>(), "get", componentGetter) || !installMember(proto, snapshot, "_components", COMPONENT_SNAPSHOT, 0, true, NO_SETTER, {componentGetter})) return false;
+        const struct {
+            const char* name;
+            const char* field;
+            Method setter;
+        } views[]{
+            {"eventProcessor", "_eventProcessor", NO_SETTER}, {"children", "_children", VIEW_SET}, {"scene", "_scene", NO_SETTER}, {"name", "_name", VIEW_SET}};
+        for (const auto& entry : views)
+            if (!installMember(proto, snapshot, entry.name, VIEW_GET, 0, true, entry.setter, {key(entry.field)})) return false;
+        const struct {
+            const char* name;
+            int index;
+            bool setter;
+        } opacity[]{
+            {"_getLocalOpacity", 2, false}, {"_setLocalOpacity", 2, true}, {"_getFinalOpacity", 3, false}, {"_setFinalOpacity", 3, true}};
+        for (const auto& entry : opacity)
+            if (!installMember(proto, snapshot, entry.name, entry.setter ? BUFFER_SET : BUFFER_GET, entry.setter ? 1 : 0, false, NO_SETTER, {key("_sharedFloat32Arr"), v8::Integer::New(isolate(), entry.index)})) return false;
+        if (!installMember(proto, snapshot, "_colorDirty", BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 8)})) return false;
+    }
+    if (!get(metadata, "ui", setup)) return false;
+    if (setup->IsObject()) {
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "warnID", value) || !value->IsFunction()) return false;
+        root(value, uiWarning);
+        const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
+        const struct {
+            const char* name;
+            Method get;
+            Method set;
+        } entries[]{
+            {"uiTransformComp", UI_TRANSFORM_GET, UI_TRANSFORM_SET}, {"uiComp", UI_COMPONENT_GET, UI_COMPONENT_SET}, {"opacity", UI_OPACITY_GET, NO_SETTER}, {"localOpacity", UI_LOCAL_GET, UI_LOCAL_SET}};
+        for (const auto& entry : entries)
+            if (!installMember(proto, snapshot, entry.name, entry.get, 0, true, entry.set, {}, true)) return false;
+        if (!installMember(proto, snapshot, "setOpacity", UI_OPACITY_SET, 1, false, NO_SETTER, {}, true)) return false;
+    }
+    if (!get(metadata, "scene", setup)) return false;
+    if (setup->IsObject()) {
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "node", value) || !value->IsObject()) return false;
+        root(value, sceneNodeClass);
+        Value ctor;
+        if (!get(descriptors, "_ctor", ctor) || !ctor->IsObject() || !get(ctor, "value", value) || !value->IsFunction()) return false;
+        root(value, legacySceneCtor);
+        const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
+        if (!installMember(proto, snapshot, "_ctor", SCENE_CTOR, 0, false, NO_SETTER, {}) || !installMember(proto, snapshot, "_globals", SCENE_GLOBAL_GET, 0, true, SCENE_GLOBAL_SET, {}) || !installMember(proto, snapshot, "globals", SCENE_GLOBAL_GET, 0, true, NO_SETTER, {}) || !installMember(proto, snapshot, "_renderScene", SCENE_RENDER_GET, 0, true, NO_SETTER, {}) || !installMember(proto, snapshot, "renderScene", SCENE_RENDER_GET, 0, true, NO_SETTER, {})) return false;
     }
     return true;
 }

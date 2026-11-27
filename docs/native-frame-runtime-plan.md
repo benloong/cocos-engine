@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-28 Node 查询、UI 属性与 Scene 默认构造下沉。** 既有私有 C++ 服务接管四个 Component 查询、四个静态查找辅助方法、默认组件快照读取、Node 共享访问器、UI 属性行为和 Scene 默认构造/全局/渲染场景访问器。JSB 只补充描述符、原型和序列化状态元数据，沿用长度 4 的 shell 初始化入口；Web 和 C++ 核心未改。开启/getter 各两次 VM，每次 45 个区间，其中 42 个无引擎 JS；三个残留区间明确记录，完整 UI/Scene 门禁保持未通过。**下一批先迁移原生 UITransform 首次包装所需的通用 Component 状态安装及 Size/Vec2 视图**，保留原始属性/异常、序列化恢复、原生组件禁止继承及 GC/重启语义；随后处理 Scene 的可观察 apply 路径、诊断服务及剩余 Node/processor 方法。四个改动 C++ 文件通过 native/.clang-format / clang-format 12.0.1 检查。[职责、残留与验收](native-input-runtime.md#第四十一批node-查询ui-属性与-scene-默认构造)
+
 **2026-11-28 processor 构造与 Node 首次视图初始化下沉。** 新增私有 NativeNodeRuntime 服务，接管 processor 构造、Node _ctor、十个懒加载字段、UI/数学/变换/共享视图、children 包装及启停/销毁/mask 兼容视图。JSB 仅交接元数据，沿用长度 3 的既有 shell 初始化槽位，不新增脚本类型或绑定入口；Web 未改。36 个真实首次访问/构造区间，新路径/getter 无引擎 JS；关闭/仅组件开启保留普通 Vec3 并比较 19 个通用区间。六组循环回收通过，动态 super/newTarget、真实定义器/迭代器、原始异常和部分初始化保留。其余 Node/Scene/processor、UIProperties/数学方法和输入所有权继续迁移，整帧门禁未通过。八个 C++ 文件按原生格式检查，纯格式提交 5c391c6070。[职责、引用与首次访问验收](native-input-runtime.md#第四十批processor-构造与-node-首次视图初始化)
 
 **2026-11-28 公开 Node 事件 API 与掩码维护下沉。** C++ 接管七个公开事件 API 的函数体、enable/登记位与 transform/active 掩码清理，并以原共享视图实现掩码访问器；默认信号登记直接调用既有 C++ 函数。JSB 仅交接原型和描述符，沿用既有 shell 初始化槽位，未改 Web 或新增导出。六组合各 35 个区间，新路径/getter 无引擎 JS；旧路径的包装及掩码 get/set 单独校准。测试预先建立现有懒加载视图，processor 构造与首次视图初始化仍须迁移，完整公开事件 API、输入和整帧门禁未通过。纯格式整理独立提交 47132f163d，六个功能文件按原生规范校验。[职责、参数与计数边界](native-input-runtime.md#第三十九批公开-node-事件-api-与掩码维护)

@@ -1444,3 +1444,54 @@ node native/tests/2d-poc/run-node-runtime.cjs <new-diagnostic-player.exe> <old-e
 node native/tests/2d-poc/run-node-runtime-regressions.cjs <result-directory>
 node native/tests/2d-poc/verify-node-runtime.cjs <result-directory> docs/acceptance/native-2d-20261128/native-node-runtime.json
 ```
+
+## 第四十一批：Node 查询、UI 属性与 Scene 默认构造
+
+### 既有 Native 服务与薄壳职责
+
+沿用 NativeNodeRuntime 私有服务，接管 getComponent/getComponents/getComponentInChildren/getComponentsInChildren、四个静态查找辅助方法，以及正常运行时的 _components 快照读取。组件仍由 C++ Node 的 Component 指针数组按挂载顺序持有，查询视图沿用已有版本号、包装对象和私有 shell 状态；没有建立第二份组件所有权。Native 和 ScriptComponent 的混合查询保持公开类型、实例身份和挂载顺序。
+
+Node 的 eventProcessor、children、scene、name 访问器，局部/最终透明度共享浮点读写和 colorDirty 位操作由 C++ 执行。NodeUIProperties 的 uiTransformComp、uiComp、setOpacity、opacity、localOpacity 函数体及条件决策迁至 C++。保留相同公开数学/组件原型和共享缓冲视图，不新导出 NodeUIProperties、NativeNodeRuntime 或其他内部类型。废弃的 applyOpacity/markOpacityTree 不纳入本批签收。
+
+Scene 的默认 _ctor 直接调用真实 Node _ctor，再按原顺序写入四个 Scene 字段；globals/_globals 和 renderScene/_renderScene 访问器由 C++ 查询原生场景，保留 _globalRef 写入时机及渲染场景缓存。_load、激活、克隆和资源恢复等其余 Scene 包装继续迁移，本批不签收完整场景运行时。
+
+JSB 只交接现有 Node/Scene/UI 原型、描述符、类名注册表和序列化上下文状态。_installNativeShell 的长度 4 标识可选元数据协议，未增加新初始化槽位、公开 API、声明或内部类导出；一参数、长度 2/3 协议、旧播放器与旧包保留原路径。序列化上下文从局部变量变为同模块对象字段，以便 Native 判断是否处于已有 JSB 边界，不向 C++ 移动 serialize/deserialize。验收脚本逐字核对这两份 JSB 只发生约定的元数据变化。
+
+C++ 核心、Web、共享 Node/UIProperties 实现、构建配置和导出清单未改；没有新增智能指针、setBorrowedNode 或 isManagedComponent 判断。本批四个 C++ 文件遵守 native/.clang-format，使用 Native CI 同版 clang-format 12.0.1，通过 --dry-run --Werror；没有改变仓库样式和忽略规则。
+
+### 实际方法、查询与恢复语义
+
+查询每次使用当前类名注册表、真实静态查找方法、组件/子数组、instanceof 和输出 push。getComponentInChildren 排除自身，getComponentsInChildren 按自身在前的深度顺序收集。静态方法 getter 在取得 children getter 之前执行；用户 Symbol.hasInstance、原始 Symbol/大 BigInt 返回和异常身份保留，不用固定类型匹配覆盖用户语义。
+
+默认 _components 读取先判断挂起恢复、当前序列化节点和克隆状态。存在这些状态时调用原 getter，由原 JSB 完成恢复提交、回滚或 Canvas 隐式 RenderRoot2D 过滤；其余路径直接读取既有版本快照。_shellState 和 _readComponents 两个默认方法按注册时身份直接调用既有 C++ 函数，和前批十五个固定方法一起清理；用户替换函数/getter 时实际执行。C++ 不接管序列化与反序列化。
+
+UITransform 查询和透明度读写选择真实方法；opacity 写入 _opacity 后再次读取，localOpacity 先写本地值与脏标志，再写 Node 并调用共享缓冲 setter。BigInt 转换错误保留错误前已经发生的写入。描述符替换只针对仍与交接快照相同的条目；安装不执行用户 getter，也不覆盖中途更换的 getter。全局只保留固定方法和共享元数据，实例视图没有新增全局强根。
+
+### 首次暴露与明确保留的依赖
+
+六组合验证：开启、getter、上一播放器和旧包各 45 个具名区间；开启/getter/旧包各两次 VM；关闭和仅组件开启各比较 43 个通用区间。每个开启/getter VM 中 **42 个区间无引擎 JS，另外三个区间仍执行引擎函数**。测试没有修改引擎 bundle，实测与原始 bundle 指纹一致；上一播放器按真实函数体校准迁移前残留。[完整结果、逐函数残留和源码指纹](acceptance/native-2d-20261128/native-node-views.json)
+
+| 区间 | 当前执行的引擎函数 | 后续门禁 |
+| --- | --- | --- |
+| 重复 uiComp 赋值 | warn、消息格式器、warnID 各一次，保留原诊断 | 迁移 Native 诊断服务；不能把保留警告记作零引擎 JS。 |
+| 用户修改 Node _ctor.apply | 原 Scene _ctor 一次 | 普通 apply 直接由 C++ 执行；可观察的 apply/ctor 覆写暂回原包装，保留真实严格模式 Arguments 对象及求值/写入顺序。完整 Scene ctor 门禁未通过。 |
+| 原生新建 UITransform 的第一次脚本查询 | 通用组件 _ctor、installBoundState、UITransform 初始化各一次，Size/Vec2 各一次、ValueType 两次 | 下一批迁移通用 Component 包装状态安装与 UITransform Size/Vec2 视图；首次包装门禁未通过。 |
+
+首次组件测试先由 C++ 创建无组件包装对象的 Widget 节点，再在具名区间第一次 getComponent(UITransform)，随后比较 _uiProps.uiTransformComp 的对象身份。Node 层级视图可以提前建立，**被测组件包装没有提前暖好**。这些残留与旧播放器的相同函数体及计数核对，验收器只允许表中已知依赖，其他任何被测区间的引擎执行都会失败。
+
+这次仍使用 Native V8 intrinsics，不据此声称零 API 进入、CPU、分配、GC 或首次启动性能改善。六组脱离 Node/UI 循环均回收，VM 重启不重复安装或保留上一 VM 元数据。完整 Node 公开 API、UIProperties、Scene、数学/processor、输入所有权、内部隐藏、W3、整帧和默认推广门禁仍未通过，EventDispatcher 保留。
+
+35 项运行时回归，前批 Node 构造/视图、Node API/processor/Invoker/Eventify/指针服务普通及 getter，窗口/策略/View/PAL/Screen 普通及 getter，三种源覆写和源转换，三配置 Camera/Canvas/渲染，普通 Release 同资源 ON → OFF → ON，类型检查、15 套/115 项 Jest、HTML5 和四文件 C++ 格式检查通过。五个 Release 播放器按本批代码构建。节点信号仍为订阅 5、once 4，布局 once 为 2；空监听、移除/完成后与失效目标为零。空场景 60 帧和后续 10 帧的 frame/gap API 进入和实际 JS 仍为零。无 VM 核心未改，日志继承前批且明确未重跑；历史无日志 0xC0000008 启动失败未归因。
+
+下一批先处理 Native UITransform 首次包装，不把通用状态安装和属性闭包移回 JSB；验证序列化预赋 node、启停/标志位、Size/Vec2 身份及标量写入、销毁后保留视图、用户 getter/方法/原始异常和 GC/重启。随后接管 Scene 可观察 apply 路径、诊断服务、剩余 Node/processor/数学方法，再推进源/Input 所有权、池初始化、View/窗口/DOM、Widget INIT、Settings、时钟及其余设备/控件。物理触摸、其他平台/脚本后端尚未验证。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-node-views.cjs <new-diagnostic-player.exe> <new-exported-data> <node-views-on.json> ON
+node native/tests/2d-poc/run-node-views.cjs <new-diagnostic-player.exe> <new-exported-data> <node-views-getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-node-views.cjs <previous-diagnostic-player.exe> <new-exported-data> <node-views-before.json> BEFORE
+node native/tests/2d-poc/run-node-views.cjs <disabled-player.exe> <new-exported-data> <node-views-off.json> OFF
+node native/tests/2d-poc/run-node-views.cjs <new-diagnostic-player.exe> <old-exported-data> <node-views-old.json> OLD
+node native/tests/2d-poc/run-node-views-regressions.cjs <result-directory>
+node native/tests/2d-poc/verify-node-views.cjs <result-directory> docs/acceptance/native-2d-20261128/native-node-views.json
+```
