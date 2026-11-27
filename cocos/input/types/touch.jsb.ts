@@ -4,7 +4,10 @@ import { Vec2, cclegacy } from '../../core';
 
 declare const jsb: any;
 let PublicTouch: typeof ScriptTouch = ScriptTouch;
-if (typeof jsb.Director?._installNativeTouch === 'function') {
+if (typeof jsb.Touch === 'function' && typeof jsb.Director?._installNativeTouch === 'function') {
+    PublicTouch = jsb.Touch;
+    jsb.Director._installNativeTouch(PublicTouch.prototype, Vec2.prototype, true);
+} else if (typeof jsb.Director?._installNativeTouch === 'function') {
     const NativeBase = jsb.Director._Touch;
     Object.setPrototypeOf(NativeBase.prototype, ScriptTouch.prototype);
     class NativeTouch extends NativeBase {

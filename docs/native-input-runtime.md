@@ -4,7 +4,7 @@
 
 遵守[脚本公开面与 JSB 职责门禁](native-frame-runtime-plan.md#脚本公开面与-jsb-职责门禁2026-11-27-确认)。Input、EventTarget 及公开事件对象保留用户 API；PointerInput、指针处理器、监听条目/列表和缓存池属于 Native 实现，不新增脚本公开类型或逐类薄壳。复用监听语义不要求把 CallbackList 导出给用户，也不要求在 JSB 构造内部类并探测临时实例。
 
-确认时的输入适配仍有过渡实现：`input-dispatch.jsb.ts` 的注册/移除/显式 emit 包装、`native-event-bridge.jsb.ts` 的身份映射与错误作用域、`pointer-source.jsb.ts` 的初始化快照，以及已选中 SystemEvent 转发。第十六批接管了新配置中的身份映射与错误作用域；第十七批接管 Input 单例的注册与显式派发；第十八批统一输入方法的实际调用边界；第十九批接管已安装目标的回调算法；第二十批接管有额外源监听器时的普通转换及默认交付；第二十一批接管公开指针事件方法和 Input 默认交付方法。其余部分继续迁移，既有过渡实现不因局部验收就改写为完成状态。可由原生完成的逻辑继续下沉，不在下一批增加同类 TS 算法。初始化所需原型/默认函数身份和用户覆盖保持必要适配，最终核心不应依赖内部脚本对象推进默认状态。
+确认时的输入适配仍有过渡实现：`input-dispatch.jsb.ts` 的注册/移除/显式 emit 包装、`native-event-bridge.jsb.ts` 的身份映射与错误作用域、`pointer-source.jsb.ts` 的初始化快照，以及已选中 SystemEvent 转发。第十六批接管了新配置中的身份映射与错误作用域；第十七批接管 Input 单例的注册与显式派发；第十八批统一输入方法的实际调用边界；第十九批接管已安装目标的回调算法；第二十批接管有额外源监听器时的普通转换及默认交付；第二十一批接管公开指针事件方法和 Input 默认交付方法；第二十二批接管四个既有公开构造器并隐藏触点辅助构造器。其余部分继续迁移，既有过渡实现不因局部验收就改写为完成状态。可由原生完成的逻辑继续下沉，不在下一批增加同类 TS 算法。初始化所需原型/默认函数身份和用户覆盖保持必要适配，最终核心不应依赖内部脚本对象推进默认状态。
 
 后续由 C++ 接管通用监听存储与源事件目标，保留回调中增删、once、失效 target、重入、用户覆写和原始异常语义，再统一既有兼容转发。C++ 绑定直接处理 VM 对象和选中的用户函数；JSB 只保留公开入口和必要元数据。既有废弃 SystemEvent 仅维持当前兼容合同，不扩大组件范围。验收同时核对用户导出变化、薄壳职责、真实执行与无 VM 核心行为，局部签收不代表整帧目标完成。
 
@@ -677,4 +677,39 @@ Input 单例的 _dispatchEventMouse/_dispatchEventTouch 也安装为 C++ 方法�
 $env:CC_NATIVE_FRAME_COVERAGE = '1'
 node native/tests/2d-poc/run-pointer-methods.cjs <diagnostic-player.exe> <exported-data> <pointer-methods.json> ON
 node native/tests/2d-poc/verify-pointer-methods.cjs <result-directory> docs/acceptance/native-2d-20261127/native-pointer-methods.json
+```
+
+## 第二十二批：公开指针事件构造与内部构造器隐藏
+
+### 公开面与实现位置
+
+原有 Event、EventMouse、EventTouch、Touch 是玩家可用类型，继续保留同名导出、声明、公开方法、静态常量及引用身份。新播放器在显式 CC_NATIVE_DIRECTOR 配置中提供 jsb.Event、jsb.EventMouse、jsb.EventTouch、jsb.Touch；前三者由绑定私有的 NativePointerConstructors.cpp 实现，Touch 直接使用已有 C++ Touch 对象。没有新增用户类型。事件字段仍是可修改的 VM 数据视图，由 C++ 按原顺序初始化；本批不宣称建立了脱离 VM 的持久 Event 对象模型。
+
+新增 event.jsb.ts、event-mouse.jsb.ts、event-touch.jsb.ts 只选择公开构造器、补充 cclegacy/Event 别名和类型导出。touch.jsb.ts 在新配置中直接选择 jsb.Touch 并登记 Touch/Vec2 原型，不再定义新的脚本派生类来完成构造；旧 NativeTouch 分支的正文保持不变，仅用于旧播放器。字段初始化、向量创建、方法选择、数值处理和异常传播都由 C++ 执行；不在薄壳新增算法，也不增加绑定初始化入口。
+
+_TouchPoint 的构造器安装到 C++ 持有的私有命名空间，不再挂在 Director 上。点对象仍保留 C++ 配对引用计数及现有 x/y 访问语义，公开观察时沿用 Vec2 原型，constructor 解析为 Vec2。新包完成 Touch 元数据登记后删除 Director._Touch 别名；旧包继续通过该别名使用原有适配。没有为了内部点、构造处理器、监听条目或缓存池导出新类。VM 清理释放构造器、内建调用句柄、点命名空间和原型元数据，第二个 VM 重新安装；未新增智能指针。
+
+### 构造语义与冷路径
+
+C++ 使用原始 V8 参数和实际属性赋值，保持字段顺序、枚举结果、truthy/nullish/default 参数差异、Symbol、超大 BigInt、负零、数组身份、用户派生类的 setter/getter 以及原始抛出值。Touch 构造按原位置读取并调用实际 setTouchInfo，保留用户覆写、接收者和三个实参；构造器均要求 new。
+
+EventMouse/EventTouch 的私有原生 construct trap 保留派生构造语义：实际 super 决定何时分配接收者和读取 newTarget.prototype，父构造器返回指定对象时继续在该对象初始化。使用 VM 初始化时捕获的内建 Reflect.construct，不编译 JS thunk，不向用户暴露 trap 或 handler 类型。夹具对照普通派生类、普通 Reflect.construct、动态父构造器、带 prototype getter 的 newTarget，以及返回指定对象的 Proxy 父构造器，分别检查一次或零次原型读取。
+
+回归曾发现公开构造器使用私有 Proxy 后，旧元数据检查把它当成任意用户 Proxy，迫使普通源包退回 TS。修复由 C++ 根据自己保存的精确构造器身份取得私有目标，继续检查实际描述符和父原型；不对任意用户 Proxy 跳过 trap 或放宽原有回退条件。冷源包、命中落空、真实 Windows WM_MOUSEMOVE 等零进入断言保持不变。
+
+### 回退、验收与后续
+
+当前 JS ccbuild 的 module-overrides 在 load 阶段再次重定向被覆盖文件。薄壳直接导入同目录原模块会形成自引用，旧播放器启动时出现初始化错误。因此 Native 薄壳使用 event.legacy.ts、event-mouse.legacy.ts、event-touch.legacy.ts 三个独立兼容副本；验收逐字节校验其与对应 Web 原文件相同。它们只服务于 Native 关闭配置和旧播放器回退，不承接新的 Native 算法。Web 源文件、PAL 和公开声明不改。新播放器配旧包仍保留原构造适配，不把该组合标为新 C++ 公开构造路径。
+
+同一新 Release JS 包对照上一提交播放器、完整关闭、仅组件开启及新配置，另用旧 input-invoke-data 包对照新播放器。新配置和旧包各经过两个 VM；新增构造区间在新配置中只执行用户驱动/getter/父构造器，不执行引擎 TS，旧播放器校准到旧构造。公开方法、输入/来源/缓存、节点触摸、真实 Windows 鼠标、Scheduler/系统、节点事件、组件定时器、Widget、帧末维护、三配置绘制、普通 Release ON → OFF → ON，以及空场景连续 60 帧和后续 10 帧的 frame/gap 继续回归。未改动的无 VM 核心重新运行既有测试；新增构造语义在真实 V8 播放器内验证。类型检查、11 套/54 项 Jest 与 HTML5 构建通过。[验收与实现/夹具/播放器指纹](acceptance/native-2d-20261127/native-pointer-constructors.json)
+
+本批只签收四个公开构造器及上述指定内部构造器隐藏。其他内部绑定入口、规范监听存储、源构造与登记、特殊转换、完整 View、其他 Input 实例、其他设备及控件仍待迁移。废弃兼容包装、显式调用保存的旧方法及剩余源/节点包装仍可能执行引擎 TS。完整内部隐藏、完整输入、W3、整帧与默认推广均未签收，Director 默认仍关闭；不以诊断计数声称 CPU、分配或 GC 改善。下一步继续私有监听存储与源初始化，逐项移除其旧 VM 状态依赖及内部导出。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-pointer-constructors.cjs <new-diagnostic-player.exe> <new-exported-data> <constructors-on.json> ON
+node native/tests/2d-poc/run-pointer-constructors.cjs <previous-diagnostic-player.exe> <new-exported-data> <constructors-before.json> BEFORE
+node native/tests/2d-poc/run-pointer-constructors.cjs <disabled-player.exe> <new-exported-data> <constructors-off.json> OFF
+node native/tests/2d-poc/run-pointer-constructors.cjs <new-diagnostic-player.exe> <old-exported-data> <constructors-old.json> OLD
+node native/tests/2d-poc/verify-pointer-constructors.cjs <result-directory> docs/acceptance/native-2d-20261127/native-pointer-constructors.json
 ```

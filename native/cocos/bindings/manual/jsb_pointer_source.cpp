@@ -11,6 +11,7 @@
 #include "bindings/manual/NativeEventScope.h"
 #include "bindings/manual/NativeCallbackTarget.h"
 #include "bindings/manual/NativePointerMethods.h"
+#include "bindings/manual/NativePointerConstructors.h"
 #include "core/Director.h"
 #include "application/ApplicationManager.h"
 #include "platform/BasePlatform.h"
@@ -32,6 +33,7 @@ bool get(Object owner, const char* name, Value& value) { return owner->Get(v8::I
 bool data(Object owner, v8::Local<v8::String> name, Value& value) {
     auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext(); Value descriptor, stored;
     for (Value current = owner; current->IsObject(); current = current.As<v8::Object>()->GetPrototype()) {
+        current = native_pointer_constructor_target(current);
         if (current->IsProxy() || !current.As<v8::Object>()->GetOwnPropertyDescriptor(context, name).ToLocal(&descriptor)) return false;
         if (descriptor->IsUndefined()) continue;
         return descriptor->IsObject() && descriptor.As<v8::Object>()->GetOwnPropertyDescriptor(context, key("value")).ToLocal(&stored) && stored->IsObject()
@@ -44,6 +46,7 @@ bool sameField(Object owner, const char* name, Value expected) { Value value; re
 bool descriptor(Object owner, v8::Local<v8::String> name, Value& result) {
     const auto context = v8::Isolate::GetCurrent()->GetCurrentContext();
     for (Value current = owner; current->IsObject(); current = current.As<v8::Object>()->GetPrototype()) {
+        current = native_pointer_constructor_target(current);
         if (current->IsProxy() || !current.As<v8::Object>()->GetOwnPropertyDescriptor(context, name).ToLocal(&result)) return false;
         if (!result->IsUndefined()) return result->IsObject();
     }
@@ -78,7 +81,9 @@ bool prototypeChain(Value rows) {
     for (uint32_t i = 0; i < rows.As<v8::Array>()->Length(); ++i) {
         Value row, owner, expected;
         if (!rows.As<v8::Object>()->Get(context, i).ToLocal(&row) || !row->IsArray()
-            || !row.As<v8::Object>()->Get(context, 0).ToLocal(&owner) || !owner->IsObject() || owner->IsProxy()
+            || !row.As<v8::Object>()->Get(context, 0).ToLocal(&owner) || !owner->IsObject()) return false;
+        owner = native_pointer_constructor_target(owner);
+        if (owner->IsProxy()
             || !row.As<v8::Object>()->Get(context, 1).ToLocal(&expected) || !owner.As<v8::Object>()->GetPrototype()->StrictEquals(expected)) return false;
     }
     return true;

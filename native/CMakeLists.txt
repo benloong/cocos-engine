@@ -2270,6 +2270,8 @@ cocos_source_files(
     cocos/bindings/manual/NativeCallbackTarget.cpp
     cocos/bindings/manual/NativePointerMethods.h
     cocos/bindings/manual/NativePointerMethods.cpp
+    cocos/bindings/manual/NativePointerConstructors.h
+    cocos/bindings/manual/NativePointerConstructors.cpp
     cocos/bindings/manual/jsb_input_dispatch.h
     cocos/bindings/manual/jsb_input_dispatch.cpp
     cocos/bindings/manual/jsb_touch_manager.h
@@ -3508,6 +3510,7 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/NativeEventScope.cpp
                         ${CWD}/cocos/bindings/manual/NativeCallbackTarget.cpp
                         ${CWD}/cocos/bindings/manual/NativePointerMethods.cpp
+                        ${CWD}/cocos/bindings/manual/NativePointerConstructors.cpp
                         ${CWD}/cocos/bindings/manual/jsb_input_dispatch.cpp
                         ${CWD}/cocos/bindings/manual/jsb_pointer_dispatcher.cpp
                         ${CWD}/cocos/bindings/manual/jsb_touch.cpp
