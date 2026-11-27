@@ -39,6 +39,7 @@ declare const n2d: any;
 
 export const nativeComponentAPI = typeof jsb.Node._createScriptComponent === 'function';
 const nativeActivation = typeof jsb.Node._componentActivation === 'function';
+let nativeFlagAccessors = false;
 const nativeFrames = typeof jsb.Node._installComponentFrames === 'function';
 
 // Shares the hook bits recorded when Node mounts a ScriptComponent.
@@ -202,7 +203,7 @@ if (nativeActivation) {
     // Old native binaries ignore this property and continue sending strings.
     dispatch._activationEventProtocol = 1;
     dispatch._tracksComponentTimers = tracksComponentTimers;
-    jsb.Node._installComponentActivation(dispatch);
+    nativeFlagAccessors = jsb.Node._installComponentActivation(dispatch) === true;
     NodeActivator.prototype.activateNode = function (node, active) {
         activate(node, active);
         node.emit(NodeEventType.ACTIVE_IN_HIERARCHY_CHANGED, node);
@@ -269,7 +270,9 @@ export function installBoundState (instance: Component): void {
         },
     });
     if (nativeActivation) {
-        Object.defineProperty(instance, '_objFlags', {
+        Object.defineProperty(instance, '_objFlags', nativeFlagAccessors ? {
+            configurable: true, enumerable: true, ...jsb.Node._componentFlags(instance, 'accessors'),
+        } : {
             configurable: true, enumerable: true,
             get () { return jsb.Node._componentFlags(this); },
             set (value) { jsb.Node._componentFlags(this, value); },

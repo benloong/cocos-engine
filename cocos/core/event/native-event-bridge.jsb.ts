@@ -4,7 +4,7 @@
 import { cclegacy } from '../global-exports';
 
 declare const jsb: any;
-const context: { caller?: { error?: unknown } } = { caller: undefined };
+const context: { caller?: { error?: unknown }; reporter: typeof cclegacy } = { caller: undefined, reporter: cclegacy };
 if (typeof jsb.Director?._installNativeEventContext === 'function') jsb.Director._installNativeEventContext(context);
 const objects = new WeakMap<object, number>();
 const primitives = new Map<unknown, number>();

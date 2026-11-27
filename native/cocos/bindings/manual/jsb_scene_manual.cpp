@@ -1383,6 +1383,9 @@ bool installComponentActivation(se::State &s) {
         se::Value enabled(listen);
         se::ScriptEngine::getInstance()->callFunction(receiver.toObject(), "_onNativeTouchListening", 1, &enabled);
     });
+#if defined(CC_NATIVE_DIRECTOR)
+    s.rval().setBoolean(true);
+#endif
     return true;
 }
 SE_BIND_FUNC(installComponentActivation)
@@ -1658,21 +1661,46 @@ bool requestDestruction(se::State &s) {
 }
 SE_BIND_FUNC(requestDestruction)
 
-bool componentFlags(se::State &s) {
-    const auto &args = s.args();
-    if (args.empty() || args.size() > 2) return false;
-    auto *component = boundComponent(args[0]);
-    if (!component) return false;
+bool componentFlagsValue(cc::Component* component, const se::Value* value, se::Value& result) {
     using Flags = cc::CCObject::Flags;
     auto owned = Flags::IS_PRELOAD_STARTED | Flags::IS_ON_LOAD_STARTED | Flags::IS_ON_LOAD_CALLED | Flags::IS_ON_ENABLE_CALLED;
     if (activator.getFrameScheduler()) owned |= Flags::IS_START_CALLED;
     if (cc::deferred::runtime()) owned |= Flags::DESTROYED | Flags::TO_DESTROY | Flags::DESTROYING;
-    if (args.size() == 2) {
-        if (!args[1].isNumber()) return false;
-        component->_objFlags = (component->_objFlags & owned) | (static_cast<Flags>(args[1].toUint32()) & ~owned);
+    if (value) {
+        if (!value->isNumber()) return false;
+        component->_objFlags = (component->_objFlags & owned) | (static_cast<Flags>(value->toUint32()) & ~owned);
     }
-    s.rval().setUint32(static_cast<uint32_t>(component->_objFlags));
+    result.setUint32(static_cast<uint32_t>(component->_objFlags));
     return true;
+}
+#if defined(CC_NATIVE_DIRECTOR)
+bool componentFlagsGet(se::State& state) {
+    auto* component = boundComponent(se::Value(state.thisObject()));
+    return component && componentFlagsValue(component, nullptr, state.rval());
+}
+SE_BIND_FUNC(componentFlagsGet)
+bool componentFlagsSet(se::State& state) {
+    auto* component = boundComponent(se::Value(state.thisObject()));
+    return component && !state.args().empty() && componentFlagsValue(component, &state.args()[0], state.rval());
+}
+SE_BIND_FUNC(componentFlagsSet)
+#endif
+bool componentFlags(se::State &s) {
+    const auto &args = s.args();
+    if (args.empty() || args.size() > 2) return false;
+    auto* component = boundComponent(args[0]); if (!component) return false;
+#if defined(CC_NATIVE_DIRECTOR)
+    if (args.size() == 2 && args[1].isString() && args[1].toString() == "accessors") {
+        auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
+        const auto descriptor = v8::Object::New(isolate);
+        const auto getter = v8::Function::New(context, _SE(componentFlagsGet), {}, 0, v8::ConstructorBehavior::kThrow).ToLocalChecked();
+        const auto setter = v8::Function::New(context, _SE(componentFlagsSet), {}, 1, v8::ConstructorBehavior::kThrow).ToLocalChecked();
+        descriptor->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "get"), getter).Check();
+        descriptor->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "set"), setter).Check();
+        se::internal::jsToSeValue(isolate, descriptor, &s.rval()); return true;
+    }
+#endif
+    return componentFlagsValue(component, args.size() == 2 ? &args[1] : nullptr, s.rval());
 }
 SE_BIND_FUNC(componentFlags)
 

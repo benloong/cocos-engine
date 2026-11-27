@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 import { input } from './input';
-import { isCCObject, isValid } from '../core/data/object';
+import { CCObject, CCObjectFlags, isCCObject, isValid } from '../core/data/object';
 import { callNativeEvent, eventIdentity, invokeScriptEvent } from '../core/event/native-event-bridge.jsb';
 
 declare const jsb: any;
@@ -8,6 +8,7 @@ declare const jsb: any;
 if (typeof jsb.Director?._installInputDispatch === 'function') {
     const native = jsb.Director;
     const source = input as any;
+    let rawCallbacks = false;
     const target = source._eventTarget;
     const original: Record<string, (...args: any[]) => any> = {};
     for (const name of ['on', 'once', 'off', 'hasEventListener', 'emit', 'clear', 'removeAll', 'targetOff']) original[name] = target[name];
@@ -18,13 +19,16 @@ if (typeof jsb.Director?._installInputDispatch === 'function') {
     target.on = function (type, callback, receiver?, once?): typeof callback {
         if (this !== target || !supported(type)) return original.on.call(this, type, callback, receiver, once);
         if (!callback || this.hasEventListener(type, callback, receiver)) return callback;
-        const dispatch = (...args: unknown[]): boolean => invokeScriptEvent(() => {
+        const raw = rawCallbacks && typeof callback === 'function';
+        const dispatch = raw ? callback : (...args: unknown[]): boolean => invokeScriptEvent(() => {
             if (once) this._offCallback?.();
             if (isCCObject(receiver) && !isValid(receiver, true)) { this.off(type, callback, receiver); return; }
             callback.apply(receiver || undefined, args);
         });
-        Object.defineProperty(dispatch, 'name', { value: `input:${String(type)}:${callback.name || 'anonymous'}` });
-        native._inputTarget(0, String(type), eventIdentity(callback), eventIdentity(receiver), dispatch, !!once, isCCObject(receiver) ? receiver : undefined);
+        if (!raw) Object.defineProperty(dispatch, 'name', { value: `input:${String(type)}:${callback.name || 'anonymous'}` });
+        const args: unknown[] = [0, String(type), eventIdentity(callback), eventIdentity(receiver), dispatch, !!once, isCCObject(receiver) ? receiver : undefined];
+        if (raw) args.push([callback, receiver, type, !!once]);
+        native._inputTarget(...args);
         return callback;
     };
     target.once = function (type, callback, receiver?): typeof callback { return this.on(type, callback, receiver, true); };
@@ -60,14 +64,17 @@ if (typeof jsb.Director?._installInputDispatch === 'function') {
         callNativeEvent(() => native._dispatchInput(event));
     };
     const global = source._inputEventDispatcher;
-    native._installInputDispatch(source, target, {
+    rawCallbacks = native._installInputDispatch(source, target, {
         emit: source._emitEvent, targetEmit: target.emit, legacyTable,
+        targetOff: target.off, functionApply: Function.prototype.apply, ccObject: CCObject,
+        functionHasInstance: Function.prototype[Symbol.hasInstance],
+        validityMask: CCObjectFlags.Destroyed | CCObjectFlags.ToDestroy,
         global, globalDispatch: Object.getPrototypeOf(global).dispatchEvent, globalThrow: Object.getPrototypeOf(global).onThrowException,
     }, (receiver, method, args: unknown[], failed: boolean): [boolean, unknown] => {
         let result: unknown;
         const ok = invokeScriptEvent(() => { if (failed) throw method; result = Reflect.apply(method, receiver, args); });
         return [ok, result];
-    });
+    }) === true;
     for (const type of Reflect.ownKeys(oldTable)) {
         for (const info of oldTable[type].callbackInfos) if (info) target.on(type, info.callback, info.target, info.once);
     }

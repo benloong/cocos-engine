@@ -449,3 +449,33 @@ $env:CC_NATIVE_FRAME_COVERAGE = '1'
 node native/tests/2d-poc/run-pointer-callback.cjs <diagnostic-player.exe> <exported-data> <result.json> ON
 node native/tests/2d-poc/verify-pointer-callback.cjs <result-directory> docs/acceptance/native-2d-20261127/native-pointer-callback.json
 ```
+
+## 第十五批：Input 用户函数直接调用与原始异常
+
+源事件目标与兼容转发仍需复用统一的调用/异常边界。本批先移除已由 C++ RuntimeEventTarget 调度的 Input 用户函数包装：初始化通过既有安装入口返回能力标志，注册时用私有数组保留原 callback、receiver、type 和 once。C++ 直接执行选中的函数，保持五个参数、接收者、once 移除钩子、有效性检查、重入和恢复顺序。旧播放器继续生成原包装；旧 JS 包的七参数注册仍可使用新播放器。
+
+原生 Input 既有包装使用 callback.apply。C++ 默认直接调用函数；apply 或其 getter 被覆写时，在原位置调用实际方法，保留接收者和实参数组。基本类型、Symbol、超出 uint64 的 BigInt 接收者存放在数组中，避免标量传输改变原值。普通 CCObject 实例检查由 C++ 检查原型链，遇到 Proxy 或实例判定覆写则执行实际判定。Web/OFF 仍使用原 CallbacksInvoker 的 callback.call 约定；覆写用例分别校准两条已有路径，没有修改 Web 实现。
+
+专项发现 ScriptComponent 默认 `_objFlags` 访问器还会执行 JSB 内的 TS。显式原生 Director 配置现在为该属性提供 C++ getter/setter，继续使用同一标志写入实现，保留 C++ 拥有的生命周期与销毁位。访问器按实际 this 取组件，getter 忽略额外参数，用户覆写仍可观察；序列化字段与职责不变。旧播放器、组件 ON/Director OFF 继续原薄壳访问器。
+
+### 原始异常交付
+
+原 NativeEventScope 把异常经 se::Value 标量转换，Symbol 与超大 BigInt 会改变。现在异常始终留在帧上下文的原始 V8 数据属性中，完成输入清理/恢复后直接复制到外层上下文，或调用实际 cclegacy._throw。输入帧的 callee getter 异常使用同一路径。移除内部标量异常接口，避免再次误用；没有为异常增加 C++ 序列化。
+
+`bfa894a87b` 的原生播放器校准了 Symbol、超大 BigInt 和帧内 callee getter 的损失；新 ON、关闭配置及旧包搭配新播放器均验证原值交付。undefined、null、false、0、NaN、负零、对象异常、节点回调异常、apply getter 异常也逐项保留身份或数值。Node 用户监听仍使用其原脚本适配，本批修正其共享异常出口，不冒充节点调用包装已迁移。
+
+### 验收边界
+
+所测普通 Input 用户函数、Node/ScriptComponent 接收者、九组基本类型接收者、Proxy 接收者、once/移除钩子、apply 覆写及 Input 回调错误区间，没有执行 cc.js 内的包装代码，只按需执行用户函数/钩子/报告器。ScriptComponent 用户 flags getter 的有效/失效覆写仍执行一次，失效监听自动移除；原生标志写入保护单独验证。无监听器及移除/排空后的区间保持零 API/实际 JS。
+
+具名原始 API 计数仍完整保存。例如两个普通监听器的所测区间前后均为 **31 次**，其中包含原生事件视图与 VM API 工作；实际引擎 TS 包装已移除。这不是 CPU、分配或 GC 收益的证明，不能以原始 API 数单独代替脚本执行观测。
+
+三配置、上一提交与旧包的功能/异常/两次 VM 对照，指针入口/缓存/来源/触点表回归、真实单窗口 WM_MOUSEMOVE、三配置绘制、空场景逐帧/间隙、无 VM、TypeScript、54 项 Jest、HTML5 以及普通 Release ON → OFF → ON 回退见[验收记录](acceptance/native-2d-20261127/native-input-callback.json)。旧包继续执行原 Input 包装和 flags 薄壳，新的异常出口仍能原样传值。
+
+本批是后续派发迁移的共同调用基础。Input 注册/移除/显式 emit 薄壳、用户显式调用的部分事件工具方法、源 EventTarget、已选中的 SystemEvent 兼容转发和特殊复制适配仍有脚本代码。下一批继续接管这些入口与监听存储；其他设备、完整平台/多窗口/前后台、控件及跨平台门禁仍待完成。完整输入、W3、整帧与默认推广均未签收，Web 不变，不新增智能指针。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-input-callback.cjs <diagnostic-player.exe> <exported-data> <result.json> ON
+node native/tests/2d-poc/verify-input-callback.cjs <result-directory> docs/acceptance/native-2d-20261127/native-input-callback.json
+```

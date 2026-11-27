@@ -214,7 +214,10 @@ bool pumpEvents() {
     };
     const bool result = dispatch();
     if (!result && catcher.HasCaught()) {
-        const auto error = catcher.Exception(); catcher.Reset(); invoke({}, error, {}, true);
+        const auto error = catcher.Exception(); catcher.Reset();
+        se::HandleObject envelope(se::Object::createPlainObject());
+        envelope->_getJSObject()->CreateDataProperty(isolate->GetCurrentContext(), key("error"), error).Check();
+        capture_native_event_error(envelope.get());
     }
     return result;
 }
