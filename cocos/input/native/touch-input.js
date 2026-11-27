@@ -1,5 +1,6 @@
 import { screenAdapter } from 'pal/screen-adapter';
 import { Vec2 } from '@cocos/engine/cocos/core/math';
+import { ValueType } from '@cocos/engine/cocos/core/value-types';
 import { EventTarget } from '@cocos/engine/cocos/core/event';
 import { EventTouch } from '@cocos/engine/cocos/input/types';
 import { touchManager } from '../../../pal/input/touch-manager.js';
@@ -10,8 +11,10 @@ class TouchEventElement{type=null;changedTouches=[];windowId=0}class TouchEventC
 
 const nativeTouchSourceMetadata = {
     prototype: TouchInputSource.prototype,
+    screenAdapter, Vec2, ValueType, vectorSet: Vec2.prototype.set, eventClass: EventTouch, service: touchManager,
     methods: [TouchInputSource.prototype.on, TouchInputSource.prototype._ccprivate$_createEventCacheCallback,
-        TouchInputSource.prototype._ccprivate$_registerEvent, TouchInputSource.prototype.dispatchEventsInCache],
+        TouchInputSource.prototype._ccprivate$_registerEvent, TouchInputSource.prototype.dispatchEventsInCache,
+        TouchInputSource.prototype._ccprivate$_getLocation, TouchInputSource.prototype._ccprivate$_dispatchEvent],
 };
 if (nativeTouchSourceSetup?.length === 4) nativeTouchSourceSetup(nativeTouchSourceMetadata, true);
 

@@ -13,5 +13,7 @@ bool install_native_pointer_events(se::Object* event, se::Object* mouse, se::Obj
 // Binding-private operators shared by event math and cache compatibility views.
 bool compare_native_pointer_values(v8::Local<v8::Value> a, v8::Local<v8::Value> b, int& order, bool& unordered);
 bool increment_native_pointer_value(v8::Local<v8::Value> value, v8::Local<v8::Value>& result);
+bool subtract_native_pointer_values(v8::Local<v8::Value> a, v8::Local<v8::Value> b, v8::Local<v8::Value>& result);
+bool multiply_native_pointer_values(v8::Local<v8::Value> a, v8::Local<v8::Value> b, v8::Local<v8::Value>& result);
 bool native_pointer_property_key(v8::Local<v8::Value> value, v8::Local<v8::Name>& result);
 #endif

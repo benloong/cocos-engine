@@ -907,3 +907,44 @@ node native/tests/2d-poc/run-source-methods.cjs <disabled-player.exe> <new-expor
 node native/tests/2d-poc/run-source-methods.cjs <new-diagnostic-player.exe> <old-exported-data> <methods-old.json> OLD
 node native/tests/2d-poc/verify-source-methods.cjs <result-directory> docs/acceptance/native-2d-20261127/native-source-methods.json
 ```
+
+## 第二十八批：指针源位置转换与原始包派发
+
+### 源方法体与服务职责
+
+在第二十七批的私有方法内核上，继续迁移 _getLocation、_dispatchEvent，以及鼠标 _dispatchMouseWheel、_dispatchWindowLeave、_dispatchWindowEnter。当前 Native 包的默认源原型共 13 个鼠标方法、6 个触摸方法都由 C++ 实现；它们仍挂在原实例的共享原型上，用户替换、借用接收者、访问器和不可配置描述符继续按原规则处理。没有新增玩家类型、Source 导出或脚本工厂，没有新增智能指针。
+
+既有 length=4 的临时初始化协议不变。两个 Native 专用 PAL 模块仅追加方法身份和已经导入的 screenAdapter、Vec2、ValueType、事件类、systemInfo/touchManager 对象引用；不在脚本中增加求值、转换、遍历或状态算法。C++ 持有这些服务元数据并在 VM 清理时释放。旧包的 8/4 方法元数据仍可安装其支持的范围；旧播放器忽略追加的身份，继续执行原来的源方法。关闭及仅组件开启的配置沿用原类体。
+
+两个上游 PAL 类体保持逐字不变，供旧播放器、关闭配置及尚未迁移的构造使用；生成的 pal 文件保持与安装包相同。cc.config.json、CMake 和 Web 源码本批未改。增加 ValueType 引用是为了识别既有空父构造器，避免正常 Vec2 初始化再进入该 TS 构造器；用户动态替换 Vec2 父构造器时仍实际构造并使用其返回对象，保留 newTarget、原型、赋值 setter、Proxy 和原始异常。
+
+本批签收的是源原型方法体。显式调用位置转换仍实际访问 PAL 的 devicePixelRatio getter；显式通用触点交付仍调用 TouchManager 的既有脚本适配。两条依赖在测量中保留并明确列出，没有把完整源服务或完整输入判为原生完成。普通输入帧的已支持包继续复用已有 C++ 快路径及环境读取。
+
+### 原始值、求值顺序与批次
+
+位置转换保持窗口管理器/方法/windowId、窗口尺寸、像素比、x、height、y 的原求值顺序；height 的数值转换仍发生在 y 乘法之后。乘法和减法在私有 C++ 中执行 ToNumeric，保留 Symbol 错误、用户转换 hint/次序、Number/BigInt 混合错误与大 BigInt 精度。乘法使用 32 位数位和 64 位中间结果处理进位，避免 Windows 上依赖非标准的 128 位整数。Vec2 保留原 x || 0、y || 0 行为，包括零 BigInt、NaN 和负零。
+
+鼠标派发先调用实际位置方法、读取按钮，再按事件类型推进 pressed 状态；EventMouse 使用现有公开原生构造器。保留方法 callee 先于参数 getter、前一位置的实时多次读取、xDelta/yDelta 定义检查及第二次取值、两次像素比读取的位置，以及更新前一位置后才 emit 的顺序。滚轮分别保留 Windows 120 倍因子和 OpenHarmony 的 x 原值/y 五倍规则。窗口事件保留独立事件实例与 void 返回值。
+
+触摸派发先保存 changedTouches.length，再读取窗口尺寸；循环每次按实际原始长度执行关系比较，不提前强转或将数组式对象复制为固定数组。identifier === null 直接跳过，实际位置方法及 getOrCreateTouch 保持原参数与选中 callee。创建失败继续，结束/取消先 release 再 push；最后按实际 handleTouches.length 决定是否取得全量触点并构造 EventTouch。Array.prototype.push、TouchManager 方法、原始窗口 ID、事件类型、异常及批次变更均保持可观察性。两个派发入口均返回 undefined。
+
+### 验收、残留脚本与下一步
+
+新增 35 个具名调用区间，新配置和上一播放器对照完整用例；关闭、仅组件开启及旧包对照其共有的 32 个区间，新配置和旧包分别运行两个 VM。覆盖坐标求值、严格原始接收者、原始窗口/数值异常、Symbol、零/超大有符号 BigInt、30 组内置 JS 运算 oracle、Vec2 继承 setter/动态父构造器/Proxy、鼠标状态、特殊 delta、方法异常、滚轮双平台规则、窗口事件、空批次、实际默认 TouchManager、特殊触点方法、release/emit 顺序和不可构造性。
+
+测量不再出现源方法体、Vec2 或 ValueType 构造及默认 Vec2.set 的引擎脚本执行。位置与普通鼠标派发区间仍有准确匹配原函数体的 get devicePixelRatio；默认 TouchManager 区间有两个匿名调用适配函数，各执行三次，分别包裹 getOrCreateTouch、releaseTouch、getAllTouches。验收检查实际 bundle 中的函数范围和精确函数体，不以空函数名或任意脚本白名单掩盖其他执行。使用用户 TouchManager 方法的特殊批次区间没有引擎脚本执行。上一播放器和关闭/旧包明确校准到源 TS 方法体。[验收、残留函数体及实现/播放器指纹](acceptance/native-2d-20261127/native-source-dispatch.json)
+
+第二十七批回调工厂夹具的普通、用户数据覆写和 getter 三种配置继续回归；另运行 35 项运行时回归，包含原生监听存储、事件构造/方法、输入/源/节点触摸、真实 Windows 鼠标、Scheduler/系统、定时器、Widget、帧末维护，以及空场景连续 60 帧和后续 10 帧的 frame/gap 零脚本进入。三配置绘制及同一资源包的普通 Release ON → OFF → ON 继续验证。Native 包和五个播放器配置重新构建；三个 C++ 文件通过仓库配置与 clang-format 12.0.1 严格检查。
+
+本批只改既有 Native 专用 JS 元数据及 V8 条件内的 C++，没有改变 TS、Web、配置、Jest 实现或无 VM 核心。类型检查、13 套/76 项 Jest、HTML5 和无 VM 核心继承上一批的日志/指纹，明确标记未重跑，不声称本批再次执行。新增方法与运算以真实 Windows V8 播放器验证，诊断不能用于声称 CPU、分配或 GC 性能改善。
+
+下一步先移除像素比 getter 与 TouchManager 默认/特殊兼容路径，再由 Native Input 统一构造并持有私有源与缓存。当前源/缓存构造、初始 Vec2 分配、Native Input 所有权、Eventify/CallbacksInvoker、其他设备和控件继续未完成。完整源服务、完整监听存储、完整内部隐藏、完整输入、W3、整帧与默认推广门禁保持未通过；触摸特性配置不代表物理 Windows 触摸硬件验收，EventDispatcher 保留，Director 默认仍关闭。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-source-dispatch.cjs <new-diagnostic-player.exe> <new-exported-data> <dispatch-on.json> ON
+node native/tests/2d-poc/run-source-dispatch.cjs <previous-diagnostic-player.exe> <new-exported-data> <dispatch-before.json> BEFORE
+node native/tests/2d-poc/run-source-dispatch.cjs <disabled-player.exe> <new-exported-data> <dispatch-off.json> OFF
+node native/tests/2d-poc/run-source-dispatch.cjs <new-diagnostic-player.exe> <old-exported-data> <dispatch-old.json> OLD
+node native/tests/2d-poc/verify-source-dispatch.cjs <result-directory> docs/acceptance/native-2d-20261127/native-source-dispatch.json
+```

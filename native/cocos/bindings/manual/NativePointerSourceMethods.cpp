@@ -5,24 +5,40 @@
     #include <vector>
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
+    #include "bindings/manual/NativePointerMethods.h"
     #include "bindings/manual/jsb_pointer_source.h"
 namespace {
 using Value = v8::Local<v8::Value>;
 using Object = v8::Local<v8::Object>;
-enum Method { ON,
-              CREATE,
-              REGISTER,
-              DISPATCH,
-              DOWN,
-              MOVE,
-              UP,
-              SCROLL,
-              COUNT };
+enum Method {
+    ON,
+    CREATE,
+    REGISTER,
+    DISPATCH,
+    DOWN,
+    MOVE,
+    UP,
+    SCROLL,
+    LOCATION,
+    SOURCE_EVENT,
+    WHEEL,
+    LEAVE,
+    ENTER,
+    COUNT
+};
 enum Closure { CACHE,
                VISITOR,
                POINTER_LOCK };
 std::array<std::array<se::Value, COUNT>, 2> methods;
-se::Value reflectGet, reflectSet;
+enum Metadata { SCREEN,
+                VECTOR,
+                VECTOR_BASE,
+                VECTOR_SET,
+                EVENT_CLASS,
+                SERVICE,
+                METADATA_COUNT };
+std::array<std::array<se::Value, METADATA_COUNT>, 2> metadata;
+se::Value reflectGet, reflectSet, reflectConstruct;
 v8::Global<v8::Private> closureKey;
 auto* isolate() { return v8::Isolate::GetCurrent(); }
 auto context() { return isolate()->GetCurrentContext(); }
@@ -38,13 +54,14 @@ bool fail(const char* message) {
     isolate()->ThrowException(v8::Exception::TypeError(key(message)));
     return false;
 }
-bool get(Value owner, const char* name, Value& result) {
+bool get(Value owner, Value name, Value& result) {
     Object object;
     if (!owner->ToObject(context()).ToLocal(&object)) return false;
-    if (owner->IsObject()) return object->Get(context(), key(name)).ToLocal(&result);
-    Value args[]{object, key(name), owner};
+    if (owner->IsObject()) return object->Get(context(), name).ToLocal(&result);
+    Value args[]{object, name, owner};
     return js(reflectGet).As<v8::Function>()->Call(context(), undefined(), 3, args).ToLocal(&result);
 }
+bool get(Value owner, const char* name, Value& result) { return get(owner, key(name), result); }
 bool set(Value owner, const char* name, Value value) {
     Object object;
     if (!owner->ToObject(context()).ToLocal(&object)) return false;
@@ -61,6 +78,17 @@ bool call(Value owner, Value method, const std::vector<Value>& args, Value& resu
     for (unsigned touch = 0; touch < methods.size(); ++touch)
         for (unsigned code = 0; code < COUNT; ++code)
             if (methods[touch][code].isObject() && method->StrictEquals(js(methods[touch][code]))) return run(touch != 0, static_cast<Method>(code), owner, args, result);
+    for (const auto& family : metadata) {
+        if (!family[VECTOR_SET].isObject() || !method->StrictEquals(js(family[VECTOR_SET]))) continue;
+        Value x = args.empty() ? undefined() : args[0], y = args.size() > 1 ? args[1] : undefined();
+        if (x->IsNull()) return fail("Cannot read properties of null");
+        if (x->IsObject() && !x->IsFunction()) {
+            if (!get(x, "x", y) || !set(owner, "x", y) || !get(x, "y", y) || !set(owner, "y", y)) return false;
+        } else if (!set(owner, "x", x->BooleanValue(isolate()) ? x : Value(v8::Integer::New(isolate(), 0))) || !set(owner, "y", y->BooleanValue(isolate()) ? y : Value(v8::Integer::New(isolate(), 0))))
+            return false;
+        result = owner;
+        return true;
+    }
     if (!method->IsFunction()) return fail("Pointer source method is not callable");
     if (!method->IsProxy()) {
         Value data;
@@ -72,6 +100,95 @@ bool call(Value owner, Value method, const std::vector<Value>& args, Value& resu
 bool invoke(Value owner, const char* name, const std::vector<Value>& args, Value& result) {
     Value method;
     return get(owner, name, method) && call(owner, method, args, result);
+}
+bool construct(Value constructor, const std::vector<Value>& args, Value& result, Value newTarget = Value()) {
+    const auto values = v8::Array::New(isolate(), static_cast<int>(args.size()));
+    for (uint32_t i = 0; i < args.size(); ++i)
+        if (!values->CreateDataProperty(context(), i, args[i]).FromMaybe(false)) return false;
+    Value parameters[]{constructor, values, newTarget.IsEmpty() ? constructor : newTarget};
+    return js(reflectConstruct).As<v8::Function>()->Call(context(), undefined(), 3, parameters).ToLocal(&result);
+}
+bool vector(bool touch, Value x, Value y, Value& result) {
+    const auto& family = metadata[touch];
+    const auto constructor = js(family[VECTOR]);
+    const auto parent = constructor.As<v8::Object>()->GetPrototype();
+    if (parent->StrictEquals(js(family[VECTOR_BASE]))) {
+        Value prototype;
+        if (!get(constructor, "prototype", prototype)) return false;
+        const auto object = v8::Object::New(isolate());
+        if (prototype->IsObject() && !object->SetPrototype(context(), prototype).FromMaybe(false)) return false;
+        result = object;
+    } else if (!construct(parent, {}, result, constructor))
+        return false;
+    return set(result, "x", x->BooleanValue(isolate()) ? x : Value(v8::Integer::New(isolate(), 0))) && set(result, "y", y->BooleanValue(isolate()) ? y : Value(v8::Integer::New(isolate(), 0)));
+}
+bool location(bool touch, Value owner, Value event, Value size, Value& result) {
+    Value ratio, manager, method, id, window, x, y, height, raw;
+    if (!touch && (!get(owner, "_ccprivate$_windowManager", manager) || !get(manager, "getWindow", method) || !get(event, "windowId", id) || !call(manager, method, {id}, window) || !invoke(window, "getViewSize", {}, size))) return false;
+    return get(js(metadata[touch][SCREEN]), "devicePixelRatio", ratio) && get(event, touch ? "clientX" : "x", raw) && multiply_native_pointer_values(raw, ratio, x) && get(size, "height", height) && get(event, touch ? "clientY" : "y", raw) && multiply_native_pointer_values(raw, ratio, y) && subtract_native_pointer_values(height, y, y) && vector(touch, x, y, result);
+}
+bool emit(bool touch, Value owner, Value type, Value event) {
+    Value target, ignored;
+    return get(owner, "_ccprivate$_eventTarget", target) && invoke(target, "emit", {type, event}, ignored);
+}
+bool mouseEvent(Method kind, Value owner, Value type, Value packet) {
+    const auto eventClass = js(metadata[0][EVENT_CLASS]);
+    Value event, point, button, window, method, previous, ratio, x, y, value, ignored;
+    if (kind == LEAVE || kind == ENTER) return construct(eventClass, {type, v8::False(isolate())}, event) && emit(false, owner, type, event);
+    if (!invoke(owner, "_ccprivate$_getLocation", {packet}, point) || !get(packet, "button", button)) return false;
+    if (kind != WHEEL) {
+        if (type->StrictEquals(key("mouse-down"))) {
+            if (!set(owner, "_ccprivate$_isPressed", v8::True(isolate()))) return false;
+        } else if (type->StrictEquals(key("mouse-up"))) {
+            if (!set(owner, "_ccprivate$_isPressed", v8::False(isolate()))) return false;
+        } else if (type->StrictEquals(key("mouse-move"))) {
+            if (!get(owner, "_ccprivate$_isPressed", value)) return false;
+            if (!value->BooleanValue(isolate()) && !get(eventClass, "BUTTON_MISSING", button)) return false;
+        }
+    }
+    if (!get(owner, "_ccprivate$_preMousePos", previous) || !get(packet, "windowId", window) || !construct(eventClass, {type, v8::False(isolate()), previous, window}, event) || !get(event, "setLocation", method) || !get(point, "x", x) || !get(point, "y", y) || !call(event, method, {x, y}, ignored) || !invoke(event, "setButton", {button}, ignored)) return false;
+    if (kind == WHEEL) {
+        if (!get(point, "x", x) || !get(owner, "_ccprivate$_preMousePos", previous) || !get(previous, "x", y) || !subtract_native_pointer_values(x, y, value) || !set(event, "movementX", value) || !get(owner, "_ccprivate$_preMousePos", previous) || !get(previous, "y", x) || !get(point, "y", y) || !subtract_native_pointer_values(x, y, value) || !set(event, "movementY", value)) return false;
+        Value os;
+        if (!get(js(metadata[0][SERVICE]), "os", os) || !get(event, "setScrollData", method) || !get(packet, "wheelDeltaX", x)) return false;
+        const bool harmony = os->StrictEquals(key("OpenHarmony"));
+        if ((!harmony && !multiply_native_pointer_values(x, v8::Integer::New(isolate(), 120), x)) || !get(packet, "wheelDeltaY", y) || !multiply_native_pointer_values(y, v8::Integer::New(isolate(), harmony ? 5 : 120), y) || !call(event, method, {x, y}, ignored)) return false;
+    } else {
+        if (!get(js(metadata[0][SCREEN]), "devicePixelRatio", ratio)) return false;
+        for (const auto* name : {"xDelta", "yDelta"}) {
+            if (!get(packet, name, value)) return false;
+            if (value->IsUndefined())
+                value = v8::Integer::New(isolate(), 0);
+            else if (!get(packet, name, value) || !multiply_native_pointer_values(value, ratio, value))
+                return false;
+            if (!set(event, name[0] == 'x' ? "movementX" : "movementY", value)) return false;
+        }
+    }
+    return get(owner, "_ccprivate$_preMousePos", previous) && get(previous, "set", method) && get(point, "x", x) && get(point, "y", y) && call(previous, method, {x, y}, ignored) && emit(false, owner, type, event);
+}
+bool touchEvent(Value owner, Value type, Value changed, Value id) {
+    const auto handles = v8::Array::New(isolate());
+    const auto manager = js(metadata[1][SERVICE]);
+    Value length, windows, method, window, size, row, touchID, point, x, y, touch, ignored, all, event;
+    if (!get(changed, "length", length) || !get(owner, "_ccprivate$_windowManager", windows) || !get(windows, "getWindow", method) || !call(windows, method, {id}, window) || !invoke(window, "getViewSize", {}, size)) return false;
+    for (double i = 0;; ++i) {
+        int order;
+        bool unordered;
+        if (!compare_native_pointer_values(v8::Number::New(isolate(), i), length, order, unordered)) return false;
+        if (unordered || order >= 0) break;
+        v8::Local<v8::String> index;
+        if (!v8::Number::New(isolate(), i)->ToString(context()).ToLocal(&index) || !get(changed, index, row) || !get(row, "identifier", touchID)) return false;
+        if (touchID->IsNull()) continue;
+        if (!invoke(owner, "_ccprivate$_getLocation", {row, size}, point) || !get(manager, "getOrCreateTouch", method) || !get(point, "x", x) || !get(point, "y", y) || !call(manager, method, {touchID, x, y}, touch)) return false;
+        if (!touch->BooleanValue(isolate())) continue;
+        if ((type->StrictEquals(key("touch-end")) || type->StrictEquals(key("touch-cancel"))) && !invoke(manager, "releaseTouch", {touchID}, ignored)) return false;
+        if (!invoke(handles, "push", {touch}, ignored)) return false;
+    }
+    if (!get(handles, "length", length)) return false;
+    int order;
+    bool unordered;
+    if (!compare_native_pointer_values(length, v8::Integer::New(isolate(), 0), order, unordered)) return false;
+    return unordered || order <= 0 || (invoke(manager, "getAllTouches", {}, all) && construct(js(metadata[1][EVENT_CLASS]), {handles, v8::False(isolate()), type, all}, event) && set(event, "windowId", id) && emit(true, owner, type, event));
 }
 bool nativeDispatch(Value owner, Value method, Value type, Value payload, Value window, bool touch, bool& handled) {
     handled = false;
@@ -145,13 +262,18 @@ bool run(bool touch, Method method, Value owner, const std::vector<Value>& args,
     result = undefined();
     const auto arg = [&](size_t index) { return index < args.size() ? args[index] : undefined(); };
     Value value, ignored, callback, ns;
+    if (method == LOCATION) return location(touch, owner, arg(0), arg(1), result);
+    if (method == SOURCE_EVENT) return touch ? touchEvent(owner, arg(0), arg(1), arg(2)) : mouseEvent(method, owner, arg(0), arg(1));
+    if (method >= WHEEL) return mouseEvent(method, owner, key(method == WHEEL ? "mouse-wheel" : method == LEAVE ? "mouse-leave-window"
+                                                                                                                : "mouse-enter-window"),
+                                           arg(0));
     if (method == ON) return get(owner, "_ccprivate$_eventTarget", value) && invoke(value, "on", {arg(0), arg(1), arg(2)}, ignored);
     if (method == CREATE) return closure(touch, CACHE, owner, arg(0), result);
     if (method == DISPATCH) {
         Value visitor;
         return get(owner, "_ccprivate$_cache", value) && get(value, "forEach", callback) && closure(touch, VISITOR, owner, undefined(), visitor) && call(value, callback, {visitor}, ignored) && invoke(value, "clear", {}, ignored);
     }
-    if (method >= DOWN) {
+    if (method >= DOWN && method <= SCROLL) {
         const char* names[]{"_ccprivate$_handleMouseDown", "_ccprivate$_handleMouseMove", "_ccprivate$_handleMouseUp", "_ccprivate$_handleMouseWheel"};
         return invoke(owner, names[method - DOWN], {arg(0)}, ignored);
     }
@@ -189,16 +311,19 @@ bool register_native_pointer_source_methods() {
     root(value, reflectGet);
     if (!get(reflect, "set", value)) return false;
     root(value, reflectSet);
+    if (!get(reflect, "construct", value)) return false;
+    root(value, reflectConstruct);
     closureKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.pointer-source.closure")));
-    const char* names[]{"on", "_ccprivate$_createEventCacheCallback", "_ccprivate$_registerEvent", "dispatchEventsInCache", "dispatchMouseDownEvent", "dispatchMouseMoveEvent", "dispatchMouseUpEvent", "dispatchScrollEvent"};
-    const int lengths[]{3, 1, 0, 0, 1, 1, 1, 1};
+    const char* names[]{"on", "_ccprivate$_createEventCacheCallback", "_ccprivate$_registerEvent", "dispatchEventsInCache", "dispatchMouseDownEvent", "dispatchMouseMoveEvent", "dispatchMouseUpEvent", "dispatchScrollEvent", "_ccprivate$_getLocation", "_ccprivate$_dispatchEvent", "_ccprivate$_dispatchMouseWheel", "_ccprivate$_dispatchWindowLeave", "_ccprivate$_dispatchWindowEnter"};
+    const int lengths[]{3, 1, 0, 0, 1, 1, 1, 1, 1, 2, 1, 0, 0};
     for (unsigned touch = 0; touch < 2; ++touch)
-        for (unsigned code = 0; code < (touch ? 4U : COUNT); ++code) {
+        for (unsigned code = 0; code < COUNT; ++code) {
+            if (touch && code >= DOWN && code != LOCATION && code != SOURCE_EVENT) continue;
             v8::Local<v8::Function> target, apply;
             v8::Local<v8::Proxy> proxy;
             const auto handler = v8::Object::New(isolate());
             if (!v8::Function::New(
-                     context(), [](const v8::FunctionCallbackInfo<v8::Value>&) {}, Value(), lengths[code], v8::ConstructorBehavior::kThrow)
+                     context(), [](const v8::FunctionCallbackInfo<v8::Value>&) {}, Value(), lengths[code] + (touch && (code == LOCATION || code == SOURCE_EVENT) ? 1 : 0), v8::ConstructorBehavior::kThrow)
                      .ToLocal(&target) ||
                 !v8::Function::New(context(), methodCallback, v8::Integer::New(isolate(), touch * COUNT + code), 3, v8::ConstructorBehavior::kThrow).ToLocal(&apply)) return false;
             target->SetName(key(names[code]));
@@ -208,25 +333,40 @@ bool register_native_pointer_source_methods() {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         for (auto& family : methods)
             for (auto& method : family) method.setUndefined();
+        for (auto& family : metadata)
+            for (auto& value : family) value.setUndefined();
         reflectGet.setUndefined();
         reflectSet.setUndefined();
+        reflectConstruct.setUndefined();
         closureKey.Reset();
     });
     return true;
 }
-bool install_native_pointer_source_methods(Object metadata, bool touch) {
+bool install_native_pointer_source_methods(Object sourceMetadata, bool touch) {
     Value prototype, defaults;
-    if (!get(metadata, "prototype", prototype) || !prototype->IsObject() || prototype->IsProxy() || !get(metadata, "methods", defaults) || !defaults->IsArray()) return false;
-    const char* names[]{"on", "_ccprivate$_createEventCacheCallback", "_ccprivate$_registerEvent", "dispatchEventsInCache", "dispatchMouseDownEvent", "dispatchMouseMoveEvent", "dispatchMouseUpEvent", "dispatchScrollEvent"};
-    for (unsigned i = 0; i < (touch ? 4U : COUNT); ++i) {
+    if (!get(sourceMetadata, "prototype", prototype) || !prototype->IsObject() || prototype->IsProxy() || !get(sourceMetadata, "methods", defaults) || !defaults->IsArray()) return false;
+    const char* names[]{"on", "_ccprivate$_createEventCacheCallback", "_ccprivate$_registerEvent", "dispatchEventsInCache", "dispatchMouseDownEvent", "dispatchMouseMoveEvent", "dispatchMouseUpEvent", "dispatchScrollEvent", "_ccprivate$_getLocation", "_ccprivate$_dispatchEvent", "_ccprivate$_dispatchMouseWheel", "_ccprivate$_dispatchWindowLeave", "_ccprivate$_dispatchWindowEnter"};
+    const bool full = defaults.As<v8::Array>()->Length() == (touch ? 6U : COUNT);
+    if (full) {
+        const char* fields[]{"screenAdapter", "Vec2", "ValueType", "vectorSet", "eventClass", "service"};
+        for (unsigned i = 0; i < METADATA_COUNT; ++i) {
+            Value value;
+            if (!get(sourceMetadata, fields[i], value) || !value->IsObject()) return false;
+            root(value, metadata[touch][i]);
+        }
+    }
+    const unsigned count = full ? (touch ? 6U : COUNT) : touch ? 4U
+                                                               : 8U;
+    for (unsigned i = 0; i < count; ++i) {
+        const unsigned code = touch && i >= 4 ? i + LOCATION - 4 : i;
         Value descriptor, original, actual, configurable, writable, enumerable, ownValue;
-        if (!defaults.As<v8::Array>()->Get(context(), i).ToLocal(&original) || !prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(names[i])).ToLocal(&descriptor)) return false;
+        if (!defaults.As<v8::Array>()->Get(context(), i).ToLocal(&original) || !prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(names[code])).ToLocal(&descriptor)) return false;
         if (!descriptor->IsObject()) continue;
         if (!descriptor.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("value")).ToLocal(&ownValue)) return false;
         if (!ownValue->IsObject() || !get(descriptor, "value", actual) || !actual->StrictEquals(original) || !get(descriptor, "configurable", configurable) || !configurable->IsTrue()) continue;
         if (!get(descriptor, "writable", writable) || !get(descriptor, "enumerable", enumerable)) return false;
         const auto flags = static_cast<v8::PropertyAttribute>((writable->IsTrue() ? 0 : v8::ReadOnly) | (enumerable->IsTrue() ? 0 : v8::DontEnum));
-        if (!prototype.As<v8::Object>()->DefineOwnProperty(context(), key(names[i]), js(methods[touch][i]), flags).FromMaybe(false)) return false;
+        if (!prototype.As<v8::Object>()->DefineOwnProperty(context(), key(names[code]), js(methods[touch][code]), flags).FromMaybe(false)) return false;
     }
     return true;
 }

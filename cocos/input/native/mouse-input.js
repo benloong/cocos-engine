@@ -3,6 +3,7 @@ import { systemInfo } from 'pal/system-info';
 import { EventMouse } from '@cocos/engine/cocos/input/types';
 import { EventTarget } from '@cocos/engine/cocos/core/event';
 import { Vec2 } from '@cocos/engine/cocos/core/math';
+import { ValueType } from '@cocos/engine/cocos/core/value-types';
 import '../../../pal/system-info/enum-type/browser-type.js';
 import '../../../pal/system-info/enum-type/language.js';
 import '../../../pal/system-info/enum-type/network-type.js';
@@ -16,10 +17,14 @@ class MouseEventElement{type=null;mouseEvent={x:0,y:0,xDelta:0,yDelta:0,button:0
 
 const nativeMouseSourceMetadata = {
     prototype: MouseInputSource.prototype,
+    screenAdapter, Vec2, ValueType, vectorSet: Vec2.prototype.set, eventClass: EventMouse, service: systemInfo,
     methods: [MouseInputSource.prototype.on, MouseInputSource.prototype._ccprivate$_createEventCacheCallback,
         MouseInputSource.prototype._ccprivate$_registerEvent, MouseInputSource.prototype.dispatchEventsInCache,
         MouseInputSource.prototype.dispatchMouseDownEvent, MouseInputSource.prototype.dispatchMouseMoveEvent,
-        MouseInputSource.prototype.dispatchMouseUpEvent, MouseInputSource.prototype.dispatchScrollEvent],
+        MouseInputSource.prototype.dispatchMouseUpEvent, MouseInputSource.prototype.dispatchScrollEvent,
+        MouseInputSource.prototype._ccprivate$_getLocation, MouseInputSource.prototype._ccprivate$_dispatchEvent,
+        MouseInputSource.prototype._ccprivate$_dispatchMouseWheel, MouseInputSource.prototype._ccprivate$_dispatchWindowLeave,
+        MouseInputSource.prototype._ccprivate$_dispatchWindowEnter],
 };
 if (nativeMouseSourceSetup?.length === 4) nativeMouseSourceSetup(nativeMouseSourceMetadata, false);
 

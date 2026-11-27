@@ -579,6 +579,43 @@ bool increment_native_pointer_value(Value value, Value& result) {
     if (!primitive(value, number)) return false;
     return arithmetic(number, number->IsBigInt() ? Value(v8::BigInt::New(isolate(), -1)) : Value(v8::Number::New(isolate(), -1)), false, result);
 }
+bool subtract_native_pointer_values(Value a, Value b, Value& result) {
+    return arithmetic(a, b, false, result);
+}
+bool multiply_native_pointer_values(Value first, Value second, Value& result) {
+    Value a, b;
+    double x = 0, y = 0;
+    if (!primitive(first, a) || (!a->IsBigInt() && !a->NumberValue(context()).To(&x)) || !primitive(second, b) || (!b->IsBigInt() && !b->NumberValue(context()).To(&y))) return false;
+    if (!a->IsBigInt() && !b->IsBigInt()) {
+        result = v8::Number::New(isolate(), x * y);
+        return true;
+    }
+    if (!a->IsBigInt() || !b->IsBigInt()) return fail("Cannot mix BigInt and other types, use explicit conversions");
+    int leftSign, rightSign, leftCount = a.As<v8::BigInt>()->WordCount(), rightCount = b.As<v8::BigInt>()->WordCount();
+    Words left(leftCount), right(rightCount);
+    a.As<v8::BigInt>()->ToWordsArray(&leftSign, &leftCount, left.data());
+    b.As<v8::BigInt>()->ToWordsArray(&rightSign, &rightCount, right.data());
+    // Base 2^32 keeps each product plus the existing digit and carry in uint64_t.
+    std::vector<uint32_t> digits((left.size() + right.size()) * 2);
+    for (size_t i = 0; i < left.size() * 2; ++i) {
+        const auto digit = static_cast<uint32_t>(left[i / 2] >> ((i % 2) * 32));
+        uint64_t carry = 0;
+        for (size_t j = 0; j < right.size() * 2; ++j) {
+            const auto other = static_cast<uint32_t>(right[j / 2] >> ((j % 2) * 32));
+            const auto product = static_cast<uint64_t>(digit) * other + digits[i + j] + carry;
+            digits[i + j] = static_cast<uint32_t>(product);
+            carry = product >> 32;
+        }
+        digits[i + right.size() * 2] = static_cast<uint32_t>(carry);
+    }
+    Words product(left.size() + right.size());
+    for (size_t i = 0; i < product.size(); ++i) product[i] = digits[i * 2] | (static_cast<uint64_t>(digits[i * 2 + 1]) << 32);
+    trim(product);
+    v8::Local<v8::BigInt> value;
+    if (!v8::BigInt::NewFromWords(context(), product.empty() ? 0 : leftSign != rightSign, static_cast<int>(product.size()), product.data()).ToLocal(&value)) return false;
+    result = value;
+    return true;
+}
 bool install_native_pointer_events(se::Object* event, se::Object* mouse, se::Object* touch) {
     setup();
     Value constructor;
