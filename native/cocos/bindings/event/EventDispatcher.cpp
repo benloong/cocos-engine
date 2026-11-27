@@ -25,6 +25,7 @@
 #if defined(CC_NATIVE_DIRECTOR)
     #include "core/Director.h"
     #include "bindings/manual/NativeFrameTasks.h"
+    #include "bindings/manual/jsb_pointer_cache.h"
 #endif
 #include <cstdarg>
 #include "cocos/application/ApplicationManager.h"
@@ -51,6 +52,18 @@ se::Object *jsOrientationChangeObj = nullptr;
 bool inited = false;
 bool busListenerInited = false;
 bool dispatchedLoad = false;
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+void (*mouseIngressProbe)(const cc::MouseEvent&, bool) = nullptr;
+#endif
+
+// Default raw packets contain writable data fields. Preserve a retained user
+// object's accessors/prototype behavior through the original Set operation.
+void setPointerField(se::Object* owner, const char* field, const se::Value& value) {
+#if defined(CC_NATIVE_DIRECTOR)
+    if (set_native_pointer_raw_field(owner, field, value)) return;
+#endif
+    owner->setProperty(field, value);
+}
 
 // attach the argument object to the function
 void accessCacheArgObj(se::Object *func, se::Value *argObj, const char *cacheKey = "__reusedArgumentObject") {
@@ -87,6 +100,9 @@ uint32_t EventDispatcher::hashListenerId = 1;
 bool EventDispatcher::initialized() {
     return inited && se::ScriptEngine::getInstance()->isValid();
 }
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+void EventDispatcher::setMouseIngressProbe(void (*probe)(const MouseEvent&, bool)) { mouseIngressProbe = probe; }
+#endif
 
 void EventDispatcher::init() {
     inited = true;
@@ -176,7 +192,7 @@ void EventDispatcher::dispatchTouchEvent(const TouchEvent &touchEvent) {
         jsTouchObjArray->root();
     }
 
-    jsTouchObjArray->setProperty("length", se::Value(static_cast<uint32_t>(touchEvent.touches.size())));
+    setPointerField(jsTouchObjArray, "length", se::Value(static_cast<uint32_t>(touchEvent.touches.size())));
 
     while (jsTouchObjPool.size() < touchEvent.touches.size()) {
         se::Object *touchObj = se::Object::createPlainObject();
@@ -188,13 +204,13 @@ void EventDispatcher::dispatchTouchEvent(const TouchEvent &touchEvent) {
     int poolIndex = 0;
     for (const auto &touch : touchEvent.touches) {
         se::Object *jsTouch = jsTouchObjPool.at(poolIndex++);
-        jsTouch->setProperty("identifier", se::Value(touch.index));
-        jsTouch->setProperty("clientX", se::Value(touch.x));
-        jsTouch->setProperty("clientY", se::Value(touch.y));
-        jsTouch->setProperty("pageX", se::Value(touch.x));
-        jsTouch->setProperty("pageY", se::Value(touch.y));
+        setPointerField(jsTouch, "identifier", se::Value(touch.index));
+        setPointerField(jsTouch, "clientX", se::Value(touch.x));
+        setPointerField(jsTouch, "clientY", se::Value(touch.y));
+        setPointerField(jsTouch, "pageX", se::Value(touch.x));
+        setPointerField(jsTouch, "pageY", se::Value(touch.y));
 
-        jsTouchObjArray->setArrayElement(touchIndex, se::Value(jsTouch));
+        setPointerField(jsTouchObjArray, std::to_string(touchIndex).c_str(), se::Value(jsTouch));
         ++touchIndex;
     }
 
@@ -225,6 +241,10 @@ void EventDispatcher::dispatchTouchEvent(const TouchEvent &touchEvent) {
 
 void EventDispatcher::dispatchMouseEvent(const MouseEvent &mouseEvent) {
     se::AutoHandleScope scope;
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    if (mouseIngressProbe) mouseIngressProbe(mouseEvent, true);
+    struct ProbeEnd { const MouseEvent& event; ~ProbeEnd() { if (mouseIngressProbe) mouseIngressProbe(event, false); } } probeEnd{mouseEvent};
+#endif
     if (!jsMouseEventObj) {
         jsMouseEventObj = se::Object::createPlainObject();
         jsMouseEventObj->root();
@@ -235,23 +255,23 @@ void EventDispatcher::dispatchMouseEvent(const MouseEvent &mouseEvent) {
     const MouseEvent::Type type = mouseEvent.type;
 
     if (type == MouseEvent::Type::WHEEL) {
-        jsMouseEventObj->setProperty("wheelDeltaX", xVal);
-        jsMouseEventObj->setProperty("wheelDeltaY", yVal);
+        setPointerField(jsMouseEventObj, "wheelDeltaX", xVal);
+        setPointerField(jsMouseEventObj, "wheelDeltaY", yVal);
     } else {
         if (type == MouseEvent::Type::DOWN || type == MouseEvent::Type::UP) {
-            jsMouseEventObj->setProperty("button", se::Value(mouseEvent.button));
+            setPointerField(jsMouseEventObj, "button", se::Value(mouseEvent.button));
         }
-        jsMouseEventObj->setProperty("x", xVal);
-        jsMouseEventObj->setProperty("y", yVal);
+        setPointerField(jsMouseEventObj, "x", xVal);
+        setPointerField(jsMouseEventObj, "y", yVal);
         if (type == MouseEvent::Type::MOVE) {
             const auto &xDelta = se::Value(mouseEvent.xDelta);
             const auto &yDelta = se::Value(mouseEvent.yDelta);
-            jsMouseEventObj->setProperty("xDelta", xDelta);
-            jsMouseEventObj->setProperty("yDelta", yDelta);
+            setPointerField(jsMouseEventObj, "xDelta", xDelta);
+            setPointerField(jsMouseEventObj, "yDelta", yDelta);
         }
     }
 
-    jsMouseEventObj->setProperty("windowId", se::Value(mouseEvent.windowId));
+    setPointerField(jsMouseEventObj, "windowId", se::Value(mouseEvent.windowId));
 
     const char *eventName = nullptr;
     const char *jsFunctionName = nullptr;
@@ -507,6 +527,11 @@ void EventDispatcher::doDispatchJsEvent(const char *jsFunctionName, const std::v
 
     se::AutoHandleScope scope;
     CC_ASSERT(inited);
+
+#if defined(CC_NATIVE_DIRECTOR)
+    bool handled = false;
+    if (!enqueue_native_pointer_callback(__jsbObj, jsFunctionName, args, handled) || handled) return;
+#endif
 
     se::Value func;
     __jsbObj->getProperty(jsFunctionName, &func);

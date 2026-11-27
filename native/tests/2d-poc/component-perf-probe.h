@@ -13,6 +13,7 @@
 #include "2d/framework/UITransform.h"
 #include "bindings/manual/jsb_frame_maintenance.h"
 #include "bindings/manual/jsb_input_frame.h"
+#include "bindings/event/EventDispatcher.h"
 #include "bindings/manual/jsb_pointer_cache.h"
 #include "bindings/manual/jsb_input_dispatch.h"
 #include "bindings/manual/jsb_node_shell.h"
@@ -293,6 +294,55 @@ static bool runNativePointerCache(se::State& s) {
     s.rval().setBoolean(ok); return true;
 }
 SE_BIND_FUNC(runNativePointerCache)
+static bool runNativePointerIngress(se::State& s) {
+    if (s.args().size() != 5) return false;
+    const bool touch = s.args()[0].toBoolean(); const auto type = s.args()[1].toUint32();
+    const float x = s.args()[2].toFloat(), y = s.args()[3].toFloat(); const auto window = s.args()[4].toUint32();
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("ingress-before");
+    #endif
+    if (touch) {
+        cc::TouchEvent event; event.type = static_cast<cc::TouchEvent::Type>(type); event.windowId = window;
+        event.touches.emplace_back(x, y, 81); cc::events::Touch::broadcast(event);
+    } else if (type == 4) cc::events::WindowEnter::broadcast();
+    else if (type == 5) cc::events::WindowLeave::broadcast();
+    else {
+        cc::MouseEvent event; event.type = static_cast<cc::MouseEvent::Type>(type); event.x = x; event.y = y;
+        event.xDelta = 2; event.yDelta = 3; event.button = 2; event.windowId = window; cc::events::Mouse::broadcast(event);
+    }
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("ingress-after");
+    #endif
+    s.rval().setBoolean(true); return true;
+}
+SE_BIND_FUNC(runNativePointerIngress)
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+static unsigned osPointerEntries, osPointerObserved;
+static void countOSPointerEntry(v8::Isolate*) { ++osPointerEntries; }
+static void observeOSPointer(const cc::MouseEvent& event, bool before) {
+    if (event.type != cc::MouseEvent::Type::MOVE || event.x != 217 || event.y != 223 || event.windowId != 1) return;
+    auto* isolate = v8::Isolate::GetCurrent();
+    if (before) {
+        se::frameTrace::executionCheckpoint("os-pointer-before"); osPointerEntries = 0; isolate->AddBeforeCallEnteredCallback(countOSPointerEntry);
+    } else {
+        isolate->RemoveBeforeCallEnteredCallback(countOSPointerEntry); ++osPointerObserved;
+        se::frameTrace::executionCheckpoint("os-pointer-after");
+        std::printf("NATIVE_OS_POINTER entries=%u observed=%u\n", osPointerEntries, osPointerObserved);
+        cc::EventDispatcher::setMouseIngressProbe(nullptr);
+    }
+}
+static bool runNativePointerOS(se::State& s) {
+    if (s.args().size() != 1) return false;
+    if (s.args()[0].toBoolean()) {
+        auto* manager = cc::BasePlatform::getPlatform()->getInterface<cc::ISystemWindowManager>(); auto* window = manager ? manager->getWindow(1) : nullptr;
+        if (!window) return false;
+        osPointerObserved = 0; cc::EventDispatcher::setMouseIngressProbe(observeOSPointer);
+        s.rval().setBoolean(PostMessageW(reinterpret_cast<HWND>(window->getWindowHandle()), WM_MOUSEMOVE, 0, MAKELPARAM(217, 223)) != FALSE);
+    } else s.rval().setUint32(osPointerObserved);
+    return true;
+}
+SE_BIND_FUNC(runNativePointerOS)
+#endif
 static unsigned mouseProbeEntries;
 static void countMouseProbe(v8::Isolate*) { ++mouseProbeEntries; }
 static bool runNativeNodeMouse(se::State& s) {
@@ -562,6 +612,10 @@ static bool registerProbe(se::Object *global) {
         && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance))
         && global->defineFunction("runNativeInputFrame", _SE(runNativeInputFrame))
         && global->defineFunction("runNativePointerCache", _SE(runNativePointerCache))
+        && global->defineFunction("runNativePointerIngress", _SE(runNativePointerIngress))
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+        && global->defineFunction("runNativePointerOS", _SE(runNativePointerOS))
+#endif
         && global->defineFunction("runNativeNodeMouse", _SE(runNativeNodeMouse))
         && global->defineFunction("runNativeInputDispatch", _SE(runNativeInputDispatch))
         && global->defineFunction("runNativeNodeTouch", _SE(runNativeNodeTouch))

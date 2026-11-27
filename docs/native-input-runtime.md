@@ -391,3 +391,33 @@ $env:CC_NATIVE_FRAME_COVERAGE = '1'
 node native/tests/2d-poc/run-pointer-cache.cjs <diagnostic-player.exe> <exported-data> <result.json> ON
 node native/tests/2d-poc/verify-pointer-cache.cjs <result-directory> docs/acceptance/native-2d-20261127/native-pointer-cache.json
 ```
+
+## 第十三批：默认指针事件总线入队与 Windows 鼠标消息
+
+本批把 EventDispatcher 的默认 Mouse、Touch、WindowEnter 和 WindowLeave 入队接到既有 C++ 缓存池。JSB 初始化登记原回调身份；入口在原始对象更新后检查实际 jsb 回调、来源缓存及 push。均为默认数据属性时，C++ 直接入队，跳过 PAL 缓存回调闭包。任一回调、缓存或 getter 被覆盖时，在原调用位置选择实际适配，不预调用用户 getter，也不额外发送一份事件。旧 JS 包未登记新元数据时保持旧生产适配。
+
+共享原始鼠标对象和触点数组仍由 EventDispatcher 在 C++ 中维护，未在本批删除。鼠标滚轮沿用前次指针位置、按钮与移动量，只更新滚轮值；显式 jsb 输入使用自己的载荷，不改写这份平台共享状态。已被用户保留的原始对象、数组和触点继续随下一包更新。普通可写数据字段用原生数据定义保留属性标志，访问器、只读或特殊原型则继续原 Set 行为，保留用户 setter 与写入失败的现有效果。
+
+未暴露缓存视图的普通入队直接复制到 C++ 池，具名区间为零 API/实际 JS。私有数组已暴露时，入口调用同一原生 push，继续维护实时视图；普通包实际 JS 仍为零，但保留 **1 次原生函数 API 进入**。原始对象的扩展字段、Symbol、getter、Object.assign 覆写和新触点目标的继承 setter 使用原实际复制适配。纯数值复制前检查这些默认假设，避免跳过用户定义的行为。
+
+原默认顶层 V8 调用也是微任务边界。直接入队时，C++ 通过当前脚本栈区分脚本中重入与顶层平台调用，后者补充微任务检查点；保留脚本中生产、输入槽及手动 tick 的既有边界。更广泛的平台微任务、前后台和嵌套系统事件仍属于后续门禁。
+
+### Windows/V8 验收
+
+测试向播放器窗口 1 投递真实 `WM_MOUSEMOVE`，经 Windows 消息泵、SDL、事件总线和 EventDispatcher 到达缓存。原生入队区间在两次 VM 均为 **零 API 进入、零实际 JS**。指定用户 Input 监听器在输入阶段收到目标坐标且仅一次；测量边界不把该用户回调算作无脚本工作。全 OFF 与组件 ON/Director OFF 的同一消息提供旧脚本生产路径校准。此项是程序投递的窗口消息，不是鼠标硬件或完整窗口输入验收。
+
+同一测试包的 Windows 消息入队 API 计数由 **7 降为 0**；总线冷鼠标按下由 **6 降为 0**，单触点开始由 **9 降为 0**。已暴露数组后的普通鼠标移动由 **7 降为 1**，其实际 JS coverage 为空。这些均为具名区间的原始计数，不能外推为整帧性能数据。
+
+鼠标按下/移动/抬起/滚轮、窗口进出、触摸开始/移动/结束/取消另以原生事件总线注入；这部分没有冒充 OS 或触摸硬件验证。三配置对照共享原始对象身份、缓存顺序、显式 jsb 包穿插、保留对象更新、getter 时机、setter/只读字段、Symbol、Object.assign 与继承 setter。源派发、缓存池、触点表、Input 路由、Camera/UITransform 命中与两次 VM 回归继续保留。
+
+最终快照的三配置绘制、空场景逐帧/间隙、无 VM、TypeScript、54 项 Jest、HTML5、旧包及普通 Release ON → OFF → ON 记录见[验收报告](acceptance/native-2d-20261127/native-pointer-ingress.json)。本批仅签收这些具名行为与进入边界，没有签收 CPU、GC 或分配收益。原始 V8 对象仍会构造和更新，非普通适配以及真实 Map 维护的非零 API 计数如实保留。
+
+### 继续实施
+
+显式调用 jsb.onMouse*/onTouch* 及 PAL 便利方法仍会进入原闭包；源 EventTarget 与已选中的兼容转发仍有引擎 TS 适配。后续继续迁移这些默认入口，再覆盖键盘/其他设备、OS 按键与按钮/滚轮、真实窗口进出、多窗口、取消、前后台和 VM 生命周期。内置控件的原生输入行为也须独立验收。EventDispatcher 仍承担其他平台事件和任务，不能据此删除。完整原始生产者、平台前端、输入、W3、整帧及默认推广门禁保持未通过；Web 不变，不新增智能指针。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-pointer-ingress.cjs <diagnostic-player.exe> <exported-data> <result.json> ON
+node native/tests/2d-poc/verify-pointer-ingress.cjs <result-directory> docs/acceptance/native-2d-20261127/native-pointer-ingress.json
+```

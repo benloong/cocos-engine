@@ -39,6 +39,10 @@ public:
     static void init();
     static void destroy();
     static bool initialized();
+#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    // Diagnostic host only; never exported through JSB.
+    static void setMouseIngressProbe(void (*probe)(const MouseEvent&, bool));
+#endif
 
     static void doDispatchJsEvent(const char *jsFunctionName, const std::vector<se::Value> &args);
 
