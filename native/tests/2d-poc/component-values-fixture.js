@@ -1,0 +1,226 @@
+function installComponentValuesObserver(override) {
+    const setup = jsb.Node._installNativeShell;
+    const state = globalThis.__componentValues = { packets: {}, reads: 0, colorWrites: 0, probed: false };
+    if (setup?.length !== 5) return;
+    const wrapped = function (...args) {
+        const packet = args[1]?.uiComponent;
+        if (packet) {
+            state.packets[packet.name] = packet;
+            if (override && packet.valueTypes && !state.colorAdjusted) {
+                state.colorAdjusted = true;
+                const color = packet.valueTypes.color.prototype, desc = Object.getOwnPropertyDescriptor(color, 'r');
+                Object.defineProperty(color, 'r', { ...desc, set(value) { ++state.colorWrites; this._data[0] = value; } });
+            }
+            if (override && packet.backend.getAlignCanvasWithScreen) {
+                const method = packet.backend.getAlignCanvasWithScreen.value;
+                Object.defineProperty(method, 'apply', { configurable: true,
+                    get() { ++state.reads; return Function.prototype.apply; },
+                });
+            }
+        }
+        const before = state.reads, writes = state.colorWrites, result = Reflect.apply(setup, this, args);
+        state.probed ||= state.reads !== before || state.colorWrites !== writes;
+        return result;
+    };
+    Object.defineProperty(wrapped, 'length', { value: setup.length }); jsb.Node._installNativeShell = wrapped;
+}
+function installComponentValuesFixture(cc, mode, override) {
+    const { director, DirectorEvent: E } = cc, native = mode === 'ON', restart = ['ON', 'OLD'].includes(mode), load = director.loadScene;
+    const check = (value, name) => { if (!value) throw Error(name); };
+    director.loadScene = function (_name, launched, unloaded) {
+        director.loadScene = load; director.runSceneImmediate(new cc.Scene('Component constructors'), unloaded, launched);
+        setTimeout(() => run().catch(error => { console.error('COMPONENT_VALUES_FAILED ' + error.stack); cc.game.end(); }), 250); return true;
+    };
+    async function run() {
+        director.pause();
+        const marker = jsb.fileUtils.getWritablePath() + 'component-values-restarted', restarted = jsb.fileUtils.isFileExist(marker);
+        const observations = [], cases = {}, weak = [], direct = typeof jsb.Node._createUIComponent === 'function';
+        const state = globalThis.__componentValues, sentinel = Symbol('error'), descriptor = Object.getOwnPropertyDescriptor;
+        const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { threw: true, error }; } } };
+        const attempt = (name, action) => { driver.action = action; observations.push(name); check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
+        const call = (name, action) => { const result = attempt(name, action); if (result.threw) throw result.error; return result.value; };
+        const source = value => Function.prototype.toString.call(value).includes('[native code]');
+        if (direct) {
+            const names = ['UITransform', 'UIOpacity', 'RenderRoot2D', 'Canvas', 'Camera', 'UIRenderer', 'Sprite', 'Label', 'Graphics', 'Mask', 'RichText']
+                .filter(name => name !== 'UIRenderer' || cc.UIRenderer === n2d.UIRenderer);
+            cases.shapes = {};
+            for (const name of names) {
+                let value = call('factory:' + name, () => name === 'Sprite' ? new cc.Sprite() : jsb.Node._createUIComponent(name));
+                check(value instanceof cc[name], 'public type ' + name);
+                check(value instanceof cc.Component && value.node === null, 'component type/node ' + name);
+                check(value.enabled && typeof value.uuid === 'string', 'state ' + name);
+                cases.shapes[name] = source(cc[name].prototype._ctor);
+                check(cases.shapes[name] === (['ON', 'BEFORE', 'OLD'].includes(mode) && name !== 'Sprite'), 'native constructor ' + name);
+                if (value._native && value._native !== value) {
+                    check(value._native.receiver === value, 'facade receiver ' + name);
+                    const method = Object.getPrototypeOf(value._native).getEnabled;
+                    if (method) check(method.length === 0 && method.name === '' && source(method) === (['ON', 'BEFORE', 'OLD'].includes(mode) && name !== 'Sprite'), 'facade signature ' + name);
+                }
+                if (state.packets[name]) {
+                    const fake = {};
+                    call('borrowed:' + name, () => Reflect.apply(cc[name].prototype._ctor, fake, []));
+                    check(!Object.hasOwn(fake, '_id') && Object.keys(state.packets[name].backend).every(key => Object.hasOwn(fake, key)), 'borrowed backend ' + name);
+                }
+                value._destroyImmediate(); weak.push(new WeakRef(value)); value = null;
+            }
+            let opacity = jsb.Node._createUIComponent('UIOpacity');
+            const access = descriptor(opacity, '_opacity');
+            check(access.configurable && access.enumerable && access.get.length === 0 && access.set.length === 1 && source(access.get) === ['ON', 'BEFORE', 'OLD'].includes(mode), 'opacity descriptor');
+            call('opacityWrite', () => { opacity._opacity = 67; }); check(call('opacityRead', () => opacity._opacity) === 67, 'opacity state');
+            const values = [], fake = { getOpacity() { values.push('get'); return 43; }, setOpacity(value) { values.push(value); } };
+            check(call('opacityBorrowGet', () => Reflect.apply(access.get, fake, [])) === 43, 'borrow opacity get');
+            call('opacityBorrowSet', () => Reflect.apply(access.set, fake, [91])); check(values.join(',') === 'get,91', 'borrow opacity set');
+            const defineProperty = Object.defineProperty, defineCalls = [];
+            Object.defineProperty = function (target, name, property) {
+                if (target === opacity && name === '_opacity') { defineCalls.push(name); throw sentinel; }
+                return defineProperty(target, name, property);
+            };
+            const failedOpacity = attempt('opacityDefineError', () => Reflect.apply(cc.UIOpacity.prototype._ctor, opacity, []));
+            Object.defineProperty = defineProperty;
+            check(failedOpacity.threw && failedOpacity.error === sentinel && defineCalls.join(',') === '_opacity', 'actual opacity definition');
+            opacity._destroyImmediate(); weak.push(new WeakRef(opacity)); opacity = null;
+            let canvas = jsb.Node._createUIComponent('Canvas');
+            let facade = canvas._native;
+            const method = Object.getPrototypeOf(facade).getAlignCanvasWithScreen;
+            check(call('facadeCall', () => method.call(facade)) === canvas.alignCanvasWithScreen, 'facade result');
+            const backend = state.packets.Canvas?.backend.getAlignCanvasWithScreen.value || descriptor(cc.Canvas.prototype, 'alignCanvasWithScreen').get;
+            const previous = descriptor(backend, 'apply'), order = [];
+            Object.defineProperty(backend, 'apply', { configurable: true, get() { order.push('apply'); return function (target, args) {
+                order.push('invoke'); check(this === backend && target === canvas && Array.isArray(args) && args.join(',') === '3,5', 'apply override args'); return 113;
+            }; } });
+            const borrowed = { get receiver() { order.push('receiver'); return canvas; } };
+            check(call('facadeApplyOverride', () => method.call(borrowed, 3, 5)) === 113, 'apply override result');
+            check(order.join(',') === 'apply,receiver,invoke', 'apply evaluation order'); cases.applyOrder = order.splice(0);
+            Object.defineProperty(backend, 'apply', { configurable: true, get() { throw sentinel; } });
+            const failed = attempt('facadeApplyError', () => method.call(borrowed)); check(failed.threw && failed.error === sentinel && order.length === 0, 'raw apply error');
+            if (previous) Object.defineProperty(backend, 'apply', previous); else delete backend.apply;
+            const create = Object.create;
+            Object.create = function (proto) { if (proto === Object.getPrototypeOf(facade)) throw sentinel; return create(proto); };
+            const failedCtor = attempt('createError', () => Reflect.apply(cc.Canvas.prototype._ctor, canvas, []));
+            Object.create = create; check(failedCtor.threw && failedCtor.error === sentinel, 'actual Object.create error');
+            canvas._destroyImmediate(); weak.push(new WeakRef(canvas)); canvas = facade = null;
+            cases.opacity = true;
+        } else {
+            const node = new cc.Node('portable'); node.active = false;
+            const value = node.addComponent(cc.UIOpacity); value.opacity = 67; check(value.opacity === 67, 'portable opacity');
+            call('portableConstruct', () => { node.addComponent(cc.RenderRoot2D); }); node._destroyImmediate(); cases.opacity = true;
+        }
+        const rgba = value => [value.r, value.g, value.b, value.a];
+        const equal = (actual, expected, label) => check(JSON.stringify(actual) === JSON.stringify(expected), label);
+        cases.valueShapes = [cc.Color.prototype.set, cc.Color.prototype.clone, cc.Color.fromUint32, cc.Rect.prototype.clone,
+            descriptor(cc.Color.prototype, 'g').get, descriptor(cc.Color.prototype, 'g').set].map(source);
+        check(cases.valueShapes.every(value => value === native), 'value method implementations');
+        check(cc.Color.prototype.set.length === 4 && cc.Color.fromUint32.length === 2 && cc.Rect.prototype.clone.length === 0, 'method lengths');
+        let color = new cc.Color(1, 2, 3, 4);
+        check(call('colorSet', () => color.set(-0.5, 2.5, 3.5, Infinity)) === color, 'set result');
+        equal(rgba(color), [0, 2, 4, 255], 'clamp ties');
+        const cloned = call('colorClone', () => color.clone());
+        check(cloned !== color && cloned instanceof cc.Color && cloned._data !== color._data, 'clone identity'); equal(rgba(cloned), rgba(color), 'clone data');
+        call('colorChannels', () => { color.r = 19; color.g = 23; color.b = 29; color.a = 31; });
+        equal(call('colorRead', () => rgba(color)), [19, 23, 29, 31], 'channels');
+        call('colorObject', () => color.set({ r: null, g: 71, b: undefined, a: null })); equal(rgba(color), [0, 71, 0, 255], 'nullish defaults');
+        call('colorCopyData', () => color.set(cloned)); equal(rgba(color), [0, 2, 4, 255], 'data copy');
+        const callable = function () {}; callable.r = 211; callable[Symbol.toPrimitive] = () => 17;
+        call('colorCallable', () => color.set(callable)); equal(rgba(color), [17, 0, 0, 255], 'typeof callable');
+        let failed = attempt('colorNull', () => color.set(null)); check(failed.threw && failed.error instanceof TypeError, 'null color error');
+        failed = attempt('colorBigInt', () => color.set(1, 3n, 5, 7)); check(failed.threw && failed.error instanceof TypeError, 'bigint error'); equal(rgba(color), [1, 0, 0, 255], 'partial bigint write');
+        const order = [], payload = { get _data() { order.push('source:data'); return null; }, get r() { order.push('r'); return 5; }, get g() { order.push('g'); throw sentinel; } };
+        failed = attempt('colorRawError', () => color.set(payload)); check(failed.threw && failed.error === sentinel, 'raw channel error');
+        equal(order.splice(0), ['source:data', 'r', 'g'], 'object order');
+        const target = { get _data() { order.push('target:data'); return { get set() { order.push('set:get'); return function (value) { order.push('set:call'); check(value === cloned._data && this !== target, 'actual data method'); }; } }; } };
+        check(call('colorBorrowSet', () => Reflect.apply(cc.Color.prototype.set, target, [cloned])) === target, 'borrowed set result');
+        equal(order.splice(0), ['target:data', 'set:get', 'set:call'], 'borrowed data call');
+        const packed = { [Symbol.toPrimitive](hint) { check(hint === 'number', 'bits conversion hint'); order.push('bits'); return 0x817f3f1f; } };
+        const output = Object.fromEntries(['r', 'g', 'b', 'a'].map(name => [name, 0]));
+        for (const name of ['r', 'g', 'b', 'a']) Object.defineProperty(output, name, { set(value) { order.push(name + ':' + value); } });
+        check(call('colorFromBits', () => cc.Color.fromUint32(output, packed)) === output, 'from bits result');
+        equal(order.splice(0), ['bits', 'r:31', 'g:63', 'b:127', 'a:129'], 'single conversion before writes');
+        failed = attempt('bitsBigInt', () => cc.Color.fromUint32(output, 3n)); check(failed.threw && failed.error instanceof TypeError && order.length === 0, 'bigint bits before writes');
+        failed = attempt('bitsRawError', () => cc.Color.fromUint32(output, { [Symbol.toPrimitive]() { throw sentinel; } })); check(failed.threw && failed.error === sentinel && order.length === 0, 'raw bits error');
+        let rect = new cc.Rect(3, 5, 7, 11);
+        const rectCopy = call('rectClone', () => rect.clone());
+        check(rectCopy !== rect && rectCopy instanceof cc.Rect, 'rect clone identity'); equal([rectCopy.x, rectCopy.y, rectCopy.width, rectCopy.height], [3, 5, 7, 11], 'rect data');
+        const rectFalsy = call('rectFalsy', () => Reflect.apply(cc.Rect.prototype.clone, { x: NaN, y: -0, width: null, height: undefined }, []));
+        check([rectFalsy.x, rectFalsy.y, rectFalsy.width, rectFalsy.height].every(value => Object.is(value, 0)), 'rect truthy defaults');
+        const inner = { x: 13, y: 17, width: 19, height: 23 };
+        const rectObject = call('rectObject', () => Reflect.apply(cc.Rect.prototype.clone, { x: inner, y: 2, width: 3, height: 4 }, []));
+        equal([rectObject.x, rectObject.y, rectObject.width, rectObject.height], [13, 17, 19, 23], 'rect object constructor overload');
+        const rectCallable = call('rectCallable', () => Reflect.apply(cc.Rect.prototype.clone, { x: callable, y: 2, width: 3, height: 4 }, []));
+        check(rectCallable.x === callable && rectCallable.width === 3, 'rect callable scalar');
+        failed = attempt('rectRawError', () => Reflect.apply(cc.Rect.prototype.clone, { get x() { throw sentinel; } }, [])); check(failed.threw && failed.error === sentinel, 'rect raw getter');
+        const colorParent = Object.getPrototypeOf(cc.Color), rectParent = Object.getPrototypeOf(cc.Rect);
+        function ColorParent() { order.push(new.target === cc.Color ? 'color:target' : 'bad'); return Object.create(cc.Color.prototype); }
+        function RectParent() { order.push(new.target === cc.Rect ? 'rect:target' : 'bad'); return Object.create(cc.Rect.prototype); }
+        Object.setPrototypeOf(cc.Color, ColorParent); Object.setPrototypeOf(cc.Rect, RectParent);
+        const colorSuper = call('colorSuper', () => color.clone()), rectSuper = call('rectSuper', () => rect.clone());
+        Object.setPrototypeOf(cc.Color, colorParent); Object.setPrototypeOf(cc.Rect, rectParent);
+        equal(order.splice(0), ['color:target', 'rect:target'], 'actual new target'); check(colorSuper instanceof cc.Color && rectSuper instanceof cc.Rect, 'custom super shape');
+        const primitives = [7, 11n, Symbol('receiver'), true, 'receiver'];
+        const prototypes = [Number.prototype, BigInt.prototype, Symbol.prototype, Boolean.prototype, String.prototype];
+        for (let i = 0; i < primitives.length; ++i) {
+            const primitive = primitives[i], proto = prototypes[i], previous = descriptor(proto, '_data'), bytes = new Uint8ClampedArray(4);
+            Object.defineProperty(proto, '_data', { configurable: true, get() { 'use strict'; check(this === primitive, 'strict data getter receiver'); return bytes; } });
+            check(call('primitiveSet:' + typeof primitive, () => Reflect.apply(cc.Color.prototype.set, primitive, [13, 17, 19, 23])) === primitive, 'strict set return');
+            check(call('primitiveGet:' + typeof primitive, () => Reflect.apply(descriptor(cc.Color.prototype, 'g').get, primitive, [])) === 17, 'strict channel get');
+            call('primitiveChannel:' + typeof primitive, () => Reflect.apply(descriptor(cc.Color.prototype, 'g').set, primitive, [29]));
+            check(bytes[1] === 29, 'strict channel set');
+            if (previous) Object.defineProperty(proto, '_data', previous); else delete proto._data;
+        }
+        const globalData = descriptor(globalThis, '_data'), globalX = descriptor(globalThis, 'x');
+        Object.defineProperty(globalThis, '_data', { configurable: true, get() { throw sentinel; } });
+        Object.defineProperty(globalThis, 'x', { configurable: true, get() { throw sentinel; } });
+        for (const receiver of [null, undefined]) {
+            failed = attempt('nullSet:' + receiver, () => Reflect.apply(cc.Color.prototype.set, receiver, [])); check(failed.threw && failed.error instanceof TypeError, 'strict null set');
+            failed = attempt('nullGet:' + receiver, () => Reflect.apply(descriptor(cc.Color.prototype, 'g').get, receiver, [])); check(failed.threw && failed.error instanceof TypeError, 'strict null get');
+            failed = attempt('nullRect:' + receiver, () => Reflect.apply(cc.Rect.prototype.clone, receiver, [])); check(failed.threw && failed.error instanceof TypeError, 'strict null rect');
+        }
+        if (globalData) Object.defineProperty(globalThis, '_data', globalData); else delete globalThis._data;
+        if (globalX) Object.defineProperty(globalThis, 'x', globalX); else delete globalThis.x;
+        if (direct) {
+            let camera = jsb.Node._createUIComponent('Camera'), rich = jsb.Node._createUIComponent('RichText');
+            check(camera._colorValue instanceof cc.Color && camera._rectValue instanceof cc.Rect && camera._lastViewport instanceof cc.Rect && camera._rectValue !== camera._lastViewport, 'camera views');
+            check(rich._fontColor instanceof cc.Color && rich._isSystemFontUsed && !rich._listening, 'rich text views');
+            cases.cameraDefaults = [camera._lastColor, ...rgba(camera._colorValue), camera._rectValue.x, camera._rectValue.y, camera._rectValue.width, camera._rectValue.height];
+            cases.richDefaults = rgba(rich._fontColor);
+            const setDesc = descriptor(cc.Color.prototype, 'set'), fromDesc = descriptor(cc.Color, 'fromUint32');
+            const last = descriptor(camera, '_lastColor'); let bits;
+            Object.defineProperty(camera, '_lastColor', { configurable: true, get() { order.push('bits:get'); return bits; }, set(value) { order.push('bits:set'); bits = value; } });
+            Object.defineProperty(cc.Color, 'fromUint32', { configurable: true, get() { order.push('from:get'); return function (out, value) {
+                order.push('from:call'); check(this === cc.Color, 'static this'); return Reflect.apply(fromDesc.value, this, [out, value]);
+            }; } });
+            Object.defineProperty(cc.Color.prototype, 'set', { configurable: true, get() { order.push('set:get'); return function (...args) {
+                order.push('set:call'); check(args.length === 1 && args[0] === undefined && this instanceof cc.Color, 'constructor set args'); return Reflect.apply(setDesc.value, this, args);
+            }; } });
+            call('cameraSelections', () => Reflect.apply(cc.Camera.prototype._ctor, camera, []));
+            equal(order.splice(0), ['bits:set', 'from:get', 'set:get', 'set:call', 'bits:get', 'from:call'], 'camera evaluation order');
+            const previousColor = camera._colorValue;
+            Object.defineProperty(cc.Color.prototype, 'set', { configurable: true, get() { order.push('set:error'); throw sentinel; } });
+            failed = attempt('cameraSetError', () => Reflect.apply(cc.Camera.prototype._ctor, camera, []));
+            check(failed.threw && failed.error === sentinel && camera._colorValue === previousColor, 'partial camera construction');
+            equal(order.splice(0), ['bits:set', 'from:get', 'set:error'], 'camera failed selection');
+            Object.defineProperty(cc.Color.prototype, 'set', setDesc); Object.defineProperty(cc.Color, 'fromUint32', fromDesc); Object.defineProperty(camera, '_lastColor', last);
+            const arrayType = globalThis.Uint8ClampedArray;
+            globalThis.Uint8ClampedArray = function () { throw sentinel; };
+            failed = attempt('cameraArrayError', () => Reflect.apply(cc.Camera.prototype._ctor, camera, []));
+            globalThis.Uint8ClampedArray = arrayType; check(failed.threw && failed.error === sentinel, 'actual array constructor');
+            camera._destroyImmediate(); rich._destroyImmediate(); weak.push(new WeakRef(camera), new WeakRef(rich)); camera = rich = null;
+        }
+        cases.math = true;
+        color = rect = null;
+        (() => {
+            const color = new cc.Color(13, 17, 19, 23), rect = new cc.Rect(3, 5, 7, 11);
+            const colorCopy = call('colorCollection', () => color.clone()), rectCopy = call('rectCollection', () => rect.clone());
+            weak.push(new WeakRef(color), new WeakRef(rect), new WeakRef(colorCopy), new WeakRef(rectCopy));
+        })();
+        if (override && state.colorAdjusted) check(state.colorWrites > 0, 'actual channel setter');
+        driver.action = driver.result = null;
+        for (let i = 0; i < 5; ++i) { await new Promise(resolve => director.once(E.END_FRAME, resolve)); jsb.garbageCollect(); }
+        const collected = weak.every(value => !value.deref()); check(collected, 'wrapper collection'); check(!state.probed, 'metadata not probed');
+        if (override && direct) check(state.reads > 0, 'actual method.apply getter');
+        check(!Object.hasOwn(jsb, 'NativeNodeRuntime') && !Object.hasOwn(jsb, 'ScriptComponent'), 'private types');
+        const id = restarted ? 1 : 0;
+        jsb.fileUtils.writeStringToFile(JSON.stringify({ mode, override, direct, cases, collected, getterNotProbed: !state.probed, observations }), marker + '.' + id + '.json');
+        console.log('COMPONENT_VALUES ' + JSON.stringify({ id }));
+        if (restart && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(E.END_FRAME, () => __restartVM()); } else cc.game.end();
+    }
+}

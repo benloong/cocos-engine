@@ -73,6 +73,12 @@ enum Method { FIELD,
               UI_BACKEND_CALL,
               UI_OPACITY_VALUE_GET,
               UI_OPACITY_VALUE_SET,
+              COLOR_GET,
+              COLOR_SET,
+              COLOR_SET_VALUE,
+              COLOR_CLONE,
+              COLOR_FROM_BITS,
+              RECT_CLONE,
               UI_VIEW_GET,
               UI_VIEW_SET,
               UI_SCALAR_GET,
@@ -92,6 +98,11 @@ struct NativeMethod {
     bool (*receiverCheck)(se::Object*);
 };
 std::vector<NativeMethod> nativeMethods;
+struct StrictMethod {
+    se::Value function;
+    se::Value data;
+};
+std::vector<StrictMethod> strictMethods;
 std::array<se::Value, 10> runtimeGetters;
 se::Value sharedProcessor, processorConstructor, uiProperties, vec3, quat, valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, defineProperty, objectPrototype, arrayForEach, arrayIncludes;
@@ -99,6 +110,7 @@ se::Value legacy, nodeCtorFunction, viewNodeClass, classRegistry, serializationS
 se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin, booleanBuiltin;
 se::Value fieldCleanup, originalClassTest, originalAttrsGet, originalInheritance, originalValue;
 se::Value reflectPrototype;
+se::Value componentColor, componentRect, componentValueType;
 bool fieldCleanupJIT = true;
 bool nativeUILayoutSignals = false;
 bool nativeComponentCleanup = false;
@@ -177,6 +189,10 @@ bool set(Value receiver, Value name, Value value) {
 }
 bool set(Value receiver, const char* name, Value value) { return set(receiver, key(name), value); }
 bool call(Value method, Value receiver, const Arguments& arguments, Value& result) {
+    if (method->IsProxy()) {
+        for (const auto& entry : strictMethods)
+            if (method->StrictEquals(js(entry.function))) return run(js(entry.data).As<v8::Object>(), receiver, arguments, result);
+    }
     Value data;
     if (!tagged(method, data)) return false;
     if (data->IsArray()) return run(data.As<v8::Object>(), receiver, arguments, result);
@@ -301,7 +317,18 @@ void callback(const v8::FunctionCallbackInfo<v8::Value>& args) {
     Value result;
     if (run(args.Data().As<v8::Object>(), args.This(), arguments, result)) args.GetReturnValue().Set(result);
 }
-bool make(Method method, const char* name, int length, Arguments captures, Value& result, bool constructible = false) {
+void strictCallback(const v8::FunctionCallbackInfo<v8::Value>& args) {
+    const auto values = args[2].As<v8::Array>();
+    Arguments arguments;
+    for (uint32_t i = 0; i < values->Length(); ++i) {
+        Value value;
+        if (!values->Get(context(), i).ToLocal(&value)) return;
+        arguments.push_back(value);
+    }
+    Value result;
+    if (run(args.Data().As<v8::Object>(), args[1], arguments, result)) args.GetReturnValue().Set(result);
+}
+bool make(Method method, const char* name, int length, Arguments captures, Value& result, bool constructible = false, bool strictReceiver = false) {
     const auto data = v8::Array::New(isolate(), static_cast<int>(captures.size() + 1));
     data->CreateDataProperty(context(), 0, v8::Integer::New(isolate(), method)).Check();
     for (uint32_t i = 0; i < captures.size(); ++i) data->CreateDataProperty(context(), i + 1, captures[i]).Check();
@@ -310,6 +337,19 @@ bool make(Method method, const char* name, int length, Arguments captures, Value
     function->SetName(key(name));
     if (!function->SetPrivate(context(), methodKey.Get(isolate()), data).FromMaybe(false)) return false;
     result = function;
+    if (strictReceiver) {
+        // A native FunctionCallback boxes this. An apply trap retains the strict
+        // receiver, including null and primitive values, without executing JS.
+        const auto handler = v8::Object::New(isolate());
+        v8::Local<v8::Function> apply;
+        v8::Local<v8::Proxy> proxy;
+        if (!v8::Function::New(context(), strictCallback, data, 3, v8::ConstructorBehavior::kThrow).ToLocal(&apply) || !handler->CreateDataProperty(context(), key("apply"), apply).FromMaybe(false) || !v8::Proxy::New(context(), function, handler).ToLocal(&proxy)) return false;
+        result = proxy;
+        StrictMethod entry;
+        root(proxy, entry.function);
+        root(data, entry.data);
+        strictMethods.push_back(std::move(entry));
+    }
     return true;
 }
 bool accessor(Value owner, Value name, Method getter, Method setter, Arguments captures, bool configurable = true, bool enumerable = true) {
@@ -542,6 +582,57 @@ bool uiMath(bool size, Value& result) {
     } else if (!construct(parent, {}, constructor, result))
         return false;
     return set(result, size ? "width" : "x", v8::Integer::New(isolate(), 0)) && set(result, size ? "height" : "y", v8::Integer::New(isolate(), 0));
+}
+bool componentValue(Value constructor, Value& result) {
+    const auto parent = constructor.As<v8::Object>()->GetPrototype();
+    return parent->StrictEquals(js(componentValueType)) ? allocate(constructor, result) : construct(parent, {}, constructor, result);
+}
+bool colorValue(const Arguments& arguments, Value& result) {
+    Value arrayType, data, method, ignored;
+    if (!componentValue(js(componentColor), result) || !get(context()->Global(), "Uint8ClampedArray", arrayType) || !construct(arrayType, {v8::Integer::New(isolate(), 4)}, arrayType, data) || !set(result, "_data", data)) return false;
+    const auto first = arguments.empty() ? undefined() : arguments[0];
+    if (first->IsString()) return dynamic(result, "fromHEX", {first}, ignored);
+    const bool rgba = arguments.size() > 1 && !arguments[1]->IsUndefined();
+    return get(result, "set", method) && call(method, result, rgba ? arguments : Arguments{first}, ignored);
+}
+bool rectValue(const Arguments& arguments, Value& result) {
+    if (!componentValue(js(componentRect), result)) return false;
+    const auto first = arguments.empty() ? undefined() : arguments[0];
+    uint32_t index = 0;
+    for (const char* name : {"x", "y", "width", "height"}) {
+        Value value;
+        if ((first->IsObject() && !first.As<v8::Object>()->IsCallable()) || first->IsNull()) {
+            if (!get(first, name, value)) return false;
+        } else {
+            value = index < arguments.size() ? arguments[index] : undefined();
+            if (!truth(value)) value = v8::Integer::New(isolate(), 0);
+        }
+        if (!set(result, name, value)) return false;
+        ++index;
+    }
+    return true;
+}
+bool initializeCamera(Value receiver) {
+    Value native, bits, color, method, ignored, rect;
+    if (!get(receiver, "_native", native) || !dynamic(native, "getColor", {}, bits) || !set(receiver, "_lastColor", bits) || !get(js(componentColor), "fromUint32", method) || !colorValue({}, color) || !get(receiver, "_lastColor", bits) || !call(method, js(componentColor), {color, bits}, color) || !set(receiver, "_colorValue", color) || !get(receiver, "_native", native) || !dynamic(native, "getViewport", {}, rect)) return false;
+    Arguments coordinates;
+    for (const char* name : {"x", "y", "width", "height"}) {
+        Value value;
+        if (!get(rect, name, value)) return false;
+        coordinates.push_back(value);
+    }
+    return rectValue(coordinates, rect) && set(receiver, "_rectValue", rect) && get(receiver, "_rectValue", rect) && dynamic(rect, "clone", {}, rect) && set(receiver, "_lastViewport", rect) && set(receiver, "_signedVisibility", v8::True(isolate())) && set(receiver, "_postProcess", v8::Null(isolate())) && set(receiver, "_usePostProcess", v8::False(isolate()));
+}
+bool initializeRichText(Value receiver) {
+    Value native, font, color;
+    if (!get(receiver, "_native", native) || !dynamic(native, "getFontAsset", {}, font) || !set(receiver, "_font", font) || !set(receiver, "_userDefinedFont", v8::Null(isolate())) || !get(receiver, "_font", font) || !set(receiver, "_isSystemFontUsed", v8::Boolean::New(isolate(), !truth(font))) || !get(receiver, "_native", native) || !dynamic(native, "getFontColor", {}, color)) return false;
+    Arguments channels;
+    for (const char* name : {"r", "g", "b", "a"}) {
+        Value value;
+        if (!get(color, name, value)) return false;
+        channels.push_back(value);
+    }
+    return colorValue(channels, color) && set(receiver, "_fontColor", color) && set(receiver, "_listening", v8::False(isolate()));
 }
 bool initializeUITransform(Value receiver) {
     Value size, anchor, ignored;
@@ -965,7 +1056,7 @@ bool passive(Value receiver, const char* name, Value& value) {
     return false;
 }
 bool installMember(Object prototype, Object descriptors, const char* name, Method kind, int length,
-                   bool getter, Method setter, Arguments captures, bool classMember = false) {
+                   bool getter, Method setter, Arguments captures, bool classMember = false, bool strictReceiver = false) {
     Value expected, current, original, selected, configurable, enumerable, writable, replacement;
     if (!get(descriptors, name, expected)) return false;
     if (!expected->IsObject()) return true;
@@ -973,7 +1064,7 @@ bool installMember(Object prototype, Object descriptors, const char* name, Metho
     if (!current->IsObject() || !own(expected.As<v8::Object>(), getter ? "get" : "value", original) || !own(current.As<v8::Object>(), getter ? "get" : "value", selected) || !original->StrictEquals(selected) || !get(current, "configurable", configurable) || !configurable->IsTrue()) return true;
     const std::string methodName = classMember ? (getter ? std::string("get ") + name : name) : getter ? "get"
                                                                                                        : "";
-    if (!make(kind, methodName.c_str(), length, captures, replacement, !getter && !classMember) || !get(current, "enumerable", enumerable)) return false;
+    if (!make(kind, methodName.c_str(), length, captures, replacement, !getter && !classMember, strictReceiver) || !get(current, "enumerable", enumerable)) return false;
     if (!getter) {
         if (!get(current, "writable", writable)) return false;
         v8::PropertyDescriptor descriptor(replacement, truth(writable));
@@ -985,7 +1076,7 @@ bool installMember(Object prototype, Object descriptors, const char* name, Metho
     if (!get(current, "set", actualSetter)) return false;
     if (setter != NO_SETTER && own(expected.As<v8::Object>(), "set", expectedSetter) && expectedSetter->StrictEquals(actualSetter)) {
         const auto setterName = classMember ? std::string("set ") + name : "set";
-        if (!make(setter, setterName.c_str(), 1, captures, actualSetter)) return false;
+        if (!make(setter, setterName.c_str(), 1, captures, actualSetter, false, strictReceiver)) return false;
     }
     v8::PropertyDescriptor descriptor(replacement, actualSetter);
     descriptor.set_enumerable(truth(enumerable));
@@ -1000,6 +1091,49 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
+    if (kind == COLOR_GET || kind == COLOR_SET) {
+        return get(receiver, "_data", value) && capture(1, name) && (kind == COLOR_GET ? get(value, name, result) : set(value, name, arg(0)));
+    }
+    if (kind == COLOR_SET_VALUE) {
+        result = receiver;
+        if (!get(receiver, "_data", value)) return false;
+        const bool object = (arg(0)->IsObject() && !arg(0).As<v8::Object>()->IsCallable()) || arg(0)->IsNull();
+        if (object) {
+            if (!get(arg(0), "_data", other)) return false;
+            if (truth(other)) return dynamic(value, "set", {other}, ignored);
+        }
+        const char* const channels[]{"r", "g", "b", "a"};
+        for (uint32_t i = 0; i < 4; ++i) {
+            if (object) {
+                if (!get(arg(0), channels[i], other)) return false;
+            } else
+                other = arg(i);
+            if (other->IsNullOrUndefined()) other = v8::Integer::New(isolate(), i == 3 ? 255 : 0);
+            if (!set(value, std::to_string(i).c_str(), other)) return false;
+        }
+        return true;
+    }
+    if (kind == COLOR_CLONE) {
+        Value data;
+        return colorValue({}, result) && get(result, "_data", data) && get(data, "set", method) && get(receiver, "_data", value) && call(method, data, {value}, ignored);
+    }
+    if (kind == COLOR_FROM_BITS) {
+        uint32_t bits;
+        if (!arg(1)->Uint32Value(context()).To(&bits)) return false;
+        const char* const channels[]{"r", "g", "b", "a"};
+        for (uint32_t i = 0; i < 4; ++i)
+            if (!set(arg(0), channels[i], v8::Integer::NewFromUnsigned(isolate(), (bits >> (8 * i)) & 255))) return false;
+        result = arg(0);
+        return true;
+    }
+    if (kind == RECT_CLONE) {
+        Arguments coordinates;
+        for (const char* name : {"x", "y", "width", "height"}) {
+            if (!get(receiver, name, value)) return false;
+            coordinates.push_back(value);
+        }
+        return rectValue(coordinates, result);
+    }
     if (kind == COMPONENT_FIELD_DESTRUCT) {
         Value ctor, object, prototype, invoker, present;
         if (!get(receiver, "constructor", ctor) || !get(context()->Global(), "Object", object) || !get(object, "prototype", prototype) || !get(prototype, "hasOwnProperty", method) || !get(method, "call", invoker) || !invokeCall(method, invoker, ctor, {key("__destruct__")}, present)) return false;
@@ -1063,6 +1197,8 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
             if (!objectMethod("create", object, method) || !get(setup, "calls", calls) || !call(method, object, {calls}, facade) || !set(receiver, "_native", facade) || !get(receiver, "_native", facade) || !set(facade, "receiver", receiver)) return false;
         }
         if (type->StrictEquals(key("UITransform"))) return initializeUITransform(receiver);
+        if (type->StrictEquals(key("Camera")) && componentColor.isObject() && componentRect.isObject()) return initializeCamera(receiver);
+        if (type->StrictEquals(key("RichText")) && componentColor.isObject()) return initializeRichText(receiver);
         if (type->StrictEquals(key("Canvas")) || type->StrictEquals(key("RenderRoot2D"))) return true;
         if (type->StrictEquals(key("UIOpacity"))) {
             const auto properties = v8::Object::New(isolate());
@@ -1294,8 +1430,9 @@ void initialize() {
     root(method, arrayIncludes);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         nativeMethods.clear();
+        strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &componentColor, &componentRect, &componentValueType}) value->setUndefined();
         fieldCleanupJIT = true;
         nativeUILayoutSignals = false;
         nativeComponentCleanup = false;
@@ -1430,6 +1567,28 @@ bool configure_native_node_views(Object metadata, Value& response) {
     }
     if (!get(metadata, "uiComponent", setup)) return false;
     if (setup->IsObject()) {
+        Value values, constructor, base, snapshot;
+        if (!get(setup, "valueTypes", values)) return false;
+        if (values->IsObject()) {
+            if (!get(values, "base", base) || !base->IsFunction()) return false;
+            root(base, componentValueType);
+            if (!get(values, "color", constructor) || !constructor->IsFunction()) return false;
+            if (!componentColor.isObject()) {
+                root(constructor, componentColor);
+                if (!get(constructor, "prototype", prototype) || !prototype->IsObject() || !get(values, "colorDescriptors", snapshot) || !snapshot->IsObject()) return false;
+                const auto proto = prototype.As<v8::Object>(), descriptors = snapshot.As<v8::Object>();
+                uint32_t channel = 0;
+                for (const char* name : {"r", "g", "b", "a"}) {
+                    if (!installMember(proto, descriptors, name, COLOR_GET, 0, true, COLOR_SET, {key(std::to_string(channel++).c_str())}, true, true)) return false;
+                }
+                if (!installMember(proto, descriptors, "set", COLOR_SET_VALUE, 4, false, NO_SETTER, {}, true, true) || !installMember(proto, descriptors, "clone", COLOR_CLONE, 0, false, NO_SETTER, {}, true, true) || !get(values, "colorStatics", snapshot) || !snapshot->IsObject() || !installMember(constructor.As<v8::Object>(), snapshot.As<v8::Object>(), "fromUint32", COLOR_FROM_BITS, 2, false, NO_SETTER, {}, true, true)) return false;
+            }
+            if (!get(values, "rect", constructor)) return false;
+            if (constructor->IsFunction() && !componentRect.isObject()) {
+                root(constructor, componentRect);
+                if (!get(constructor, "prototype", prototype) || !prototype->IsObject() || !get(values, "rectDescriptors", snapshot) || !snapshot->IsObject() || !installMember(prototype.As<v8::Object>(), snapshot.As<v8::Object>(), "clone", RECT_CLONE, 0, false, NO_SETTER, {}, true, true)) return false;
+            }
+        }
         if (!get(setup, "name", value)) return false;
         Value calls, initialize, facade;
         if (!get(setup, "calls", calls) || !get(setup, "initialize", initialize) || !get(setup, "facade", facade)) return false;

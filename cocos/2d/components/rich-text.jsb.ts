@@ -35,6 +35,7 @@ import { SpriteAtlas } from '../assets/sprite-atlas';
 import { CacheMode, HorizontalTextAlignment, VerticalTextAlignment } from './label';
 
 import { registerUIComponent, directUIComponents } from '../framework/native-ui-component.jsb';
+import { ValueType } from '../../core/value-types/value-type';
 
 declare const n2d: any;
 
@@ -206,7 +207,10 @@ const PublicRichText = registerUIComponent('RichText', RichText, (instance) => {
     const color = instance._native.getFontColor();
     instance._fontColor = new Color(color.r, color.g, color.b, color.a);
     instance._listening = false;
-}, ['string', 'horizontalAlign', 'verticalAlign', 'fontSize', 'lineHeight', 'maxWidth', 'fontFamily', 'cacheMode', 'imageAtlas', 'handleTouchEvent']);
+}, ['string', 'horizontalAlign', 'verticalAlign', 'fontSize', 'lineHeight', 'maxWidth', 'fontFamily', 'cacheMode', 'imageAtlas', 'handleTouchEvent'], {
+    valueTypes: { color: Color, base: ValueType, colorDescriptors: Object.getOwnPropertyDescriptors(Color.prototype),
+        colorStatics: Object.getOwnPropertyDescriptors(Color) },
+});
 if (directUIComponents) {
     PublicRichText.HorizontalAlign = HorizontalTextAlignment;
     PublicRichText.VerticalAlign = VerticalTextAlignment;

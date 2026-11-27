@@ -15,7 +15,7 @@ export const directUIComponents = typeof jsb.Node._createUIComponent === 'functi
 /** Register the public class once, with the same serialized properties on both native configurations. */
 export function registerUIComponent<T extends typeof Component> (
     name: string, shell: T, initialize: (instance: any, info: any) => void, fields: readonly string[] = [],
-    options?: { binding?: any; parent?: typeof Component; methods?: readonly string[] },
+    options?: { binding?: any; parent?: typeof Component; methods?: readonly string[]; valueTypes?: unknown },
 ): T {
     if (!directUIComponents) {
         ccclass('cc.' + name)(shell);
@@ -86,6 +86,7 @@ export function registerUIComponent<T extends typeof Component> (
         jsb.Node._installNativeShell(undefined, { uiComponent: {
             name, prototype: proto, descriptor: Object.getOwnPropertyDescriptor(proto, '_ctor'), backend,
             calls, initialize, facade: !!(fields.length || options?.methods),
+            valueTypes: options?.valueTypes,
         } });
     }
     return binding;

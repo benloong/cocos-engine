@@ -3,6 +3,7 @@
 */
 import { Color } from '../core/math/color';
 import { Rect } from '../core/math/rect';
+import { ValueType } from '../core/value-types/value-type';
 import { registerUIComponent } from '../2d/framework/native-ui-component.jsb';
 
 declare const jsb: any;
@@ -24,7 +25,10 @@ export function bindCamera (declaration: any): any {
         self._signedVisibility = true;
         self._postProcess = null;
         self._usePostProcess = false;
-    }, fields, { binding, methods: ['screenPointToRay', 'screenToWorld', 'worldToScreen', 'convertToUINode', 'postProcess', 'usePostProcess'] });
+    }, fields, { binding, methods: ['screenPointToRay', 'screenToWorld', 'worldToScreen', 'convertToUINode', 'postProcess', 'usePostProcess'],
+        valueTypes: { color: Color, rect: Rect, base: ValueType, colorDescriptors: Object.getOwnPropertyDescriptors(Color.prototype),
+            colorStatics: Object.getOwnPropertyDescriptors(Color), rectDescriptors: Object.getOwnPropertyDescriptors(Rect.prototype) },
+    });
     const proto = type.prototype;
     const mask = Object.getOwnPropertyDescriptor(proto, 'visibility')!;
     // JS layer helpers return signed bit masks. Preserve the caller's numeric

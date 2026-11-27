@@ -1680,3 +1680,39 @@ node native/tests/2d-poc/run-component-constructors.cjs <diagnostic-player.exe> 
 node native/tests/2d-poc/run-component-constructors-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-component-constructors.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-component-constructors.json
 ```
+
+## 第四十六批：Camera/RichText 首次包装与值操作
+
+### 原生初始化与薄壳元数据
+
+Camera 的首次包装由 C++ 完成：读原生颜色位、建立 Color 视图、从原生 viewport 建立 Rect 及独立快照，再初始化可见性表示和后处理引用。RichText 的字体引用、系统字体标志、Color 值和监听标志也由 C++ 初始化。组件的实际状态仍属于 C++ Component；这些对象只服务现有公开 API 和序列化恢复。
+
+JSB 沿用长度 5 的 uiComponent 元数据入口，增加 valueTypes 字段，交接 Color/Rect/ValueType 和原方法描述符。没有新增导出类型、绑定接口或独立初始化槽位。原 TS 初始化仍服务旧播放器，旧包缺少该字段时继续原初始化路径；组件开关关闭和仅组件 API 开启也保留原路径。Web、共享 TS Color/Rect/组件源、序列化实现及 C++ 核心未改。
+
+C++ 默认值工厂复用既有原型，保留 instanceof 和字段顺序；当 Color/Rect 的实际父构造发生变化时，以原 newTarget 调用该父构造。Color 的 _data 仍由实际 Uint8ClampedArray 构造，初始化调用实际 this.set，Camera 先选择实际 Color.fromUint32，再构造 Color、读 _lastColor 并调用所选方法。Rect 快照也选择实际 clone。默认工厂不等于替换玩家 new Color/new Rect 的类构造函数，后者仍执行原 TS，门禁保持未通过。
+
+### 值方法、严格 receiver 与引用
+
+原生配置下，C++ 接管 Color 的 RGBA getter/setter、set、clone、fromUint32，以及 Rect.clone；只在当前描述符仍匹配交接快照时安装，保留实际用户覆盖。Color.set 保留 nullish 默认、对象 _data 拷贝、逐通道读取/写入、Uint8ClampedArray 的钳制与偶数舍入、部分写入和错误时机；函数按 typeof function 处理，不误判为普通对象。fromUint32 先进行一次无符号转换，再按 RGBA 顺序写入。Rect 保留对象重载和标量 truthy 默认，包括 NaN 与负零归零。
+
+这些类方法是严格方法，借用时必须保留原始值、null 和 undefined 的 this。V8 普通 FunctionCallback 会装箱 this，因此使用 C++ apply trap 接收原始 receiver；该 trap 没有 JS 函数体。C++ 内部调用按函数身份直接执行原生内核，避免为默认值操作重复进入 VM。函数长度、名称、属性描述符和不可作为构造器使用的属性沿用类方法约定。
+
+私有登记表只保留类函数和枚举参数，不捕获组件或值实例；VM 清理前释放这些句柄。专项覆盖独立 Color/Rect 及克隆对象、组件包装的回收，以及两次 VM 重启。原始 Symbol 错误、BigInt 转换失败、用户 getter/setter、实际方法调用与父构造均与前一播放器对照。
+
+### 验收与剩余范围
+
+开启/getter 各两次 VM，每次 77 个区间，其中 72 个只执行 main.js 的夹具或用户代码，不执行引擎或空 URL 生成脚本。Camera/RichText 首次包装、全部本批值方法和借用路径属于该范围。关闭配置比较 45 个区间，仅组件配置比较 66 个区间；旧包/新播放器及新包/旧播放器保留原方法行为。[初始化、方法与源码指纹](acceptance/native-2d-20261128/native-component-values.json)
+
+UIRenderer、Sprite、Label、Graphics、Mask 五个首次包装仍执行 TS，真实函数体记录为残留。颜色/材质兼容视图、RenderEntity 与 Widget 初始化、组件专有清理、ScriptComponent 适配、剩余公开数学和组件 API 继续迁移。本批没有新增 C++ serialize/deserialize；完整组件初始化/清理、全部数学构造、输入所有权、内部接口隐藏、W3、整帧与默认推广都不签收，EventDispatcher 保留。
+
+完整回归包含 35 项运行时用例，前批 Component 构造、默认字段清理、状态与 UITransform 普通/getter，节点/输入/窗口/View/PAL/Screen/回调容器等配置，以及三组相机/Canvas 和普通 Release 同资源 ON → OFF → ON。类型检查、15 套/115 项 Jest、HTML5 产物指纹与 native/.clang-format / clang-format 12.0.1 格式检查纳入门禁。五个 Release 播放器按最终代码构建；无 VM 核心未改，继承原日志并注明未重跑。
+
+继续区分执行覆盖与性能：Native V8 intrinsics 仍存在，不签收通用零 API 进入或 CPU/分配/GC 收益。既有安静定时器启停、节点订阅/once、布局 once、空场景 frame/gap 边界保持原门禁。历史 0xC0000008 启动失败仍待归因，其他平台/后端和物理触摸未验证。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-component-values.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-component-values.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-component-values-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-component-values.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-component-values.json
+```
