@@ -2,24 +2,24 @@
  Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
 ****************************************************************************/
 #include "bindings/manual/jsb_node_events.h"
-#include "bindings/manual/NativePointerMethods.h"
 #include "bindings/jswrapper/config.h"
+#include "bindings/manual/NativePointerMethods.h"
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-#include <map>
-#include "bindings/auto/jsb_scene_auto.h"
-#include "bindings/auto/jsb_2d_auto.h"
-#include "2d/framework/UITransform.h"
-#include "2d/framework/Widget.h"
-#include "2d/components/Mask.h"
-#include "bindings/manual/jsb_conversions.h"
-#include "bindings/jswrapper/v8/Utils.h"
-#include "core/scene-graph/Node.h"
-#include "core/scene-graph/NodeEventProcessor.h"
-#include "core/input/PointerEvent.h"
-#include "bindings/manual/jsb_touch.h"
-#include "bindings/manual/jsb_pointer_touch_state.h"
-#include "bindings/manual/jsb_pointer_dispatcher.h"
+    #include <map>
+    #include "2d/components/Mask.h"
+    #include "2d/framework/UITransform.h"
+    #include "2d/framework/Widget.h"
+    #include "bindings/auto/jsb_2d_auto.h"
+    #include "bindings/auto/jsb_scene_auto.h"
+    #include "bindings/jswrapper/v8/Utils.h"
+    #include "bindings/manual/jsb_conversions.h"
+    #include "bindings/manual/jsb_pointer_dispatcher.h"
+    #include "bindings/manual/jsb_pointer_touch_state.h"
+    #include "bindings/manual/jsb_touch.h"
+    #include "core/input/PointerEvent.h"
+    #include "core/scene-graph/Node.h"
+    #include "core/scene-graph/NodeEventProcessor.h"
 
 namespace {
 uint64_t nextHandle{0};
@@ -57,13 +57,15 @@ v8::Local<v8::Object> valueViews(se::Object *owner, bool create) {
     if (owner->_getJSObject()->GetPrivate(context, key).ToLocal(&value) && value->IsObject()) return value.As<v8::Object>();
     if (!create) return {};
     auto table = v8::Object::New(isolate);
-    if (!table->SetPrototype(context, v8::Null(isolate)).FromMaybe(false)
-        || !owner->_getJSObject()->SetPrivate(context, key, table).FromMaybe(false)) return {};
+    if (!table->SetPrototype(context, v8::Null(isolate)).FromMaybe(false) || !owner->_getJSObject()->SetPrivate(context, key, table).FromMaybe(false)) return {};
     return table;
 }
 
 bool resolveValueView(const cc::RuntimeEventTarget::Vec2View *view, se::Value &result) {
-    if (!view) { result.setNull(); return true; }
+    if (!view) {
+        result.setNull();
+        return true;
+    }
     if (!view->scriptValue) {
         se::Value value;
         if (se::NativePtrToObjectMap::isValid()) {
@@ -87,12 +89,15 @@ bool resolveValueView(const cc::RuntimeEventTarget::Vec2View *view, se::Value &r
 }
 
 bool installUITransformSignals(se::State &s) {
-    if (s.args().empty()) { cc::UITransform::setNativeLayoutSignals(true); return true; }
-    if (s.args().size() != 2 || !s.args()[0].isObject() || !s.args()[1].isObject()
-        || s.args()[0].toObject()->_getClass() != __jsb_cc_UITransform_class) return false;
+    if (s.args().empty()) {
+        cc::UITransform::setNativeLayoutSignals(true);
+        return true;
+    }
+    if (s.args().size() != 2 || !s.args()[0].isObject() || !s.args()[1].isObject() || s.args()[0].toObject()->_getClass() != __jsb_cc_UITransform_class) return false;
     const auto table = valueViews(s.args()[0].toObject(), true);
     return !table.IsEmpty() && table->Set(v8::Isolate::GetCurrent()->GetCurrentContext(), 0,
-        s.args()[1].toObject()->_getJSObject()).FromMaybe(false);
+                                          s.args()[1].toObject()->_getJSObject())
+                                   .FromMaybe(false);
 }
 SE_BIND_FUNC(installUITransformSignals)
 
@@ -118,22 +123,14 @@ bool publishEvent(cc::NodeEvent &event, ScriptDispatch &script) {
     auto *object = script.event.toObject();
     se::Value target;
     se::Value current;
-    return nativevalue_to_se(event.target, target) && nativevalue_to_se(event.currentTarget, current)
-        && object->setProperty("type", se::Value(event.type)) && object->setProperty("bubbles", se::Value(event.bubbles))
-        && object->setProperty("target", target) && object->setProperty("currentTarget", current)
-        && object->setProperty("eventPhase", se::Value(static_cast<uint32_t>(event.phase)))
-        && object->setProperty("propagationStopped", se::Value(event.propagationStopped))
-        && object->setProperty("propagationImmediateStopped", se::Value(event.propagationImmediateStopped));
+    return nativevalue_to_se(event.target, target) && nativevalue_to_se(event.currentTarget, current) && object->setProperty("type", se::Value(event.type)) && object->setProperty("bubbles", se::Value(event.bubbles)) && object->setProperty("target", target) && object->setProperty("currentTarget", current) && object->setProperty("eventPhase", se::Value(static_cast<uint32_t>(event.phase))) && object->setProperty("propagationStopped", se::Value(event.propagationStopped)) && object->setProperty("propagationImmediateStopped", se::Value(event.propagationImmediateStopped));
 }
 bool readPropagation(cc::NodeEvent &event, const se::Value &value) {
     se::Value stopped;
     se::Value immediate;
     se::Value bubbles;
     se::Value type;
-    if (!value.toObject()->getProperty("propagationStopped", &stopped)
-        || !value.toObject()->getProperty("propagationImmediateStopped", &immediate)
-        || !value.toObject()->getProperty("bubbles", &bubbles)
-        || !value.toObject()->getProperty("type", &type) || !type.isString()) return false;
+    if (!value.toObject()->getProperty("propagationStopped", &stopped) || !value.toObject()->getProperty("propagationImmediateStopped", &immediate) || !value.toObject()->getProperty("bubbles", &bubbles) || !value.toObject()->getProperty("type", &type) || !type.isString()) return false;
     event.propagationStopped = stopped.isBoolean() && stopped.toBoolean();
     event.propagationImmediateStopped = immediate.isBoolean() && immediate.toBoolean();
     event.bubbles = bubbles.isBoolean() && bubbles.toBoolean();
@@ -146,44 +143,45 @@ bool createScriptEvent(cc::NodeEvent &event) {
     if (event.pointer && event.pointer->scriptCache) {
         event.scriptData = event.pointer->scriptCache;
         event.retainScriptPath = retainPath;
-        event.finishScript = [](cc::NodeEvent& value) {
-            publishEvent(value, *static_cast<ScriptDispatch*>(value.scriptData)); value.scriptData = nullptr;
-            value.retainScriptPath = nullptr; value.finishScript = nullptr;
+        event.finishScript = [](cc::NodeEvent &value) {
+            publishEvent(value, *static_cast<ScriptDispatch *>(value.scriptData));
+            value.scriptData = nullptr;
+            value.retainScriptPath = nullptr;
+            value.finishScript = nullptr;
         };
         return !event.path || retainPath(event, *event.path);
     }
     auto *object = se::Object::createPlainObject();
     se::Value touchArray;
     auto *isolate = v8::Isolate::GetCurrent();
-    auto& prototype = event.pointer && event.pointer->device == cc::PointerEvent::Device::TOUCH && touchPrototype.isObject() ? touchPrototype
-        : event.pointer && event.pointer->device == cc::PointerEvent::Device::MOUSE && mousePrototype.isObject() ? mousePrototype : eventPrototype;
-    bool ok = object->_getJSObject()->SetPrototype(isolate->GetCurrentContext(), prototype.toObject()->_getJSObject()).FromMaybe(false)
-        && object->setProperty("type", se::Value(event.type)) && object->setProperty("bubbles", se::Value(event.bubbles));
+    auto &prototype = event.pointer && event.pointer->device == cc::PointerEvent::Device::TOUCH && touchPrototype.isObject()   ? touchPrototype
+                      : event.pointer && event.pointer->device == cc::PointerEvent::Device::MOUSE && mousePrototype.isObject() ? mousePrototype
+                                                                                                                               : eventPrototype;
+    bool ok = object->_getJSObject()->SetPrototype(isolate->GetCurrentContext(), prototype.toObject()->_getJSObject()).FromMaybe(false) && object->setProperty("type", se::Value(event.type)) && object->setProperty("bubbles", se::Value(event.bubbles));
     if (event.pointer && event.pointer->device == cc::PointerEvent::Device::MOUSE) {
-        const auto& pointer = *event.pointer;
-        ok = ok && object->setProperty("_eventType", se::Value(pointer.sourceType.empty() ? event.type : pointer.sourceType)) && object->setProperty("windowId", se::Value(pointer.windowId))
-            && object->setProperty("_button", se::Value(pointer.button)) && object->setProperty("_x", se::Value(pointer.x))
-            && object->setProperty("_y", se::Value(pointer.y)) && object->setProperty("_prevX", se::Value(pointer.previousX))
-            && object->setProperty("_prevY", se::Value(pointer.previousY)) && object->setProperty("_scrollX", se::Value(pointer.scrollX))
-            && object->setProperty("_scrollY", se::Value(pointer.scrollY)) && object->setProperty("movementX", se::Value(pointer.movementX))
-            && object->setProperty("movementY", se::Value(pointer.movementY)) && object->setProperty("preventSwallow", se::Value(pointer.preventSwallow));
+        const auto &pointer = *event.pointer;
+        ok = ok && object->setProperty("_eventType", se::Value(pointer.sourceType.empty() ? event.type : pointer.sourceType)) && object->setProperty("windowId", se::Value(pointer.windowId)) && object->setProperty("_button", se::Value(pointer.button)) && object->setProperty("_x", se::Value(pointer.x)) && object->setProperty("_y", se::Value(pointer.y)) && object->setProperty("_prevX", se::Value(pointer.previousX)) && object->setProperty("_prevY", se::Value(pointer.previousY)) && object->setProperty("_scrollX", se::Value(pointer.scrollX)) && object->setProperty("_scrollY", se::Value(pointer.scrollY)) && object->setProperty("movementX", se::Value(pointer.movementX)) && object->setProperty("movementY", se::Value(pointer.movementY)) && object->setProperty("preventSwallow", se::Value(pointer.preventSwallow));
     }
     if (event.pointer && event.pointer->device == cc::PointerEvent::Device::TOUCH) {
-        auto& pointer = *event.pointer; se::Value touch;
+        auto &pointer = *event.pointer;
+        se::Value touch;
         se::HandleObject touches(se::Object::createArrayObject(0)), all(se::Object::createArrayObject(0));
-        const auto& type = pointer.sourceType.empty() ? event.type : pointer.sourceType;
+        const auto &type = pointer.sourceType.empty() ? event.type : pointer.sourceType;
         ok = ok && native_touch_to_se(pointer.getTouch(), touch);
         if (pointer.hasTouchLists()) {
             uint32_t index = 0;
-            for (auto* item : pointer.changedTouches()) { se::Value value; ok = ok && native_touch_to_se(item, value) && touches->setArrayElement(index++, value); }
+            for (auto *item : pointer.changedTouches()) {
+                se::Value value;
+                ok = ok && native_touch_to_se(item, value) && touches->setArrayElement(index++, value);
+            }
             index = 0;
-            for (auto* item : pointer.allTouches()) { se::Value value; ok = ok && native_touch_to_se(item, value) && all->setArrayElement(index++, value); }
-        } else ok = ok && touches->setArrayElement(0, touch);
-        ok = ok
-            && object->setProperty("touch", touch) && object->setProperty("_eventCode", se::Value(type))
-            && object->setProperty("_touches", se::Value(touches)) && object->setProperty("_allTouches", se::Value(all))
-            && object->setProperty("simulate", se::Value(pointer.simulate)) && object->setProperty("windowId", se::Value(pointer.windowId))
-            && object->setProperty("preventSwallow", se::Value(pointer.preventSwallow));
+            for (auto *item : pointer.allTouches()) {
+                se::Value value;
+                ok = ok && native_touch_to_se(item, value) && all->setArrayElement(index++, value);
+            }
+        } else
+            ok = ok && touches->setArrayElement(0, touch);
+        ok = ok && object->setProperty("touch", touch) && object->setProperty("_eventCode", se::Value(type)) && object->setProperty("_touches", se::Value(touches)) && object->setProperty("_allTouches", se::Value(all)) && object->setProperty("simulate", se::Value(pointer.simulate)) && object->setProperty("windowId", se::Value(pointer.windowId)) && object->setProperty("preventSwallow", se::Value(pointer.preventSwallow));
         if (ok && pointer.overrideHitWorldPoint) ok = initialize_pointer_touch_view(pointer, object);
         touchArray.setObject(touches, true);
         if (event.target) retain_pointer_touch_peer(event.target);
@@ -192,7 +190,10 @@ bool createScriptEvent(cc::NodeEvent &event) {
     script->changedTouches = touchArray;
     script->event.setObject(object, true);
     object->decRef();
-    if (!ok) { delete script; return false; }
+    if (!ok) {
+        delete script;
+        return false;
+    }
     event.scriptData = script;
     event.retainScriptPath = retainPath;
     event.finishScript = [](cc::NodeEvent &value) {
@@ -205,31 +206,37 @@ bool createScriptEvent(cc::NodeEvent &event) {
     };
     if (event.pointer) {
         event.pointer->scriptCache = script;
-        if (event.pointer->device == cc::PointerEvent::Device::MOUSE && !event.pointer->readLocation) event.pointer->readLocation = [](cc::PointerEvent& event) {
-            auto* object = static_cast<ScriptDispatch*>(event.scriptCache)->event.toObject();
+        if (event.pointer->device == cc::PointerEvent::Device::MOUSE && !event.pointer->readLocation) event.pointer->readLocation = [](cc::PointerEvent &event) {
+            auto *object = static_cast<ScriptDispatch *>(event.scriptCache)->event.toObject();
             se::Value x, y, window;
-            if (!object->getProperty("_x", &x) || !x.isNumber() || !object->getProperty("_y", &y) || !y.isNumber()
-                || !object->getProperty("windowId", &window) || !window.isNumber()) return false;
-            event.x = x.toDouble(); event.y = y.toDouble(); event.windowId = window.toUint32(); return true;
+            if (!object->getProperty("_x", &x) || !x.isNumber() || !object->getProperty("_y", &y) || !y.isNumber() || !object->getProperty("windowId", &window) || !window.isNumber()) return false;
+            event.x = x.toDouble();
+            event.y = y.toDouble();
+            event.windowId = window.toUint32();
+            return true;
         };
-        if (!event.pointer->readSwallow) event.pointer->readSwallow = [](cc::PointerEvent& event) {
-            auto* state = static_cast<ScriptDispatch*>(event.scriptCache); se::Value value;
+        if (!event.pointer->readSwallow) event.pointer->readSwallow = [](cc::PointerEvent &event) {
+            auto *state = static_cast<ScriptDispatch *>(event.scriptCache);
+            se::Value value;
             if (!state->event.toObject()->getProperty("preventSwallow", &value)) return false;
-            event.preventSwallow = value.isBoolean() && value.toBoolean(); return true;
+            event.preventSwallow = value.isBoolean() && value.toBoolean();
+            return true;
         };
-        if (!event.pointer->writeSwallow) event.pointer->writeSwallow = [](cc::PointerEvent& event) {
-            return static_cast<ScriptDispatch*>(event.scriptCache)->event.toObject()->setProperty("preventSwallow", se::Value(event.preventSwallow));
+        if (!event.pointer->writeSwallow) event.pointer->writeSwallow = [](cc::PointerEvent &event) {
+            return static_cast<ScriptDispatch *>(event.scriptCache)->event.toObject()->setProperty("preventSwallow", se::Value(event.preventSwallow));
         };
-        event.pointer->releaseScriptCache = [](cc::PointerEvent& value) {
+        event.pointer->releaseScriptCache = [](cc::PointerEvent &value) {
             se::AutoHandleScope scope;
-            auto* state = static_cast<ScriptDispatch*>(value.scriptCache);
-            auto* object = state->event.toObject();
+            auto *state = static_cast<ScriptDispatch *>(value.scriptCache);
+            auto *object = state->event.toObject();
             // Targets were published while the propagation path was pinned.
             // Only handler changes after propagation need the final flush.
-            object->setProperty("type", se::Value(value.type)); object->setProperty("bubbles", se::Value(value.bubbles));
+            object->setProperty("type", se::Value(value.type));
+            object->setProperty("bubbles", se::Value(value.bubbles));
             object->setProperty("propagationStopped", se::Value(value.propagationStopped));
             object->setProperty("preventSwallow", se::Value(value.preventSwallow));
-            delete state; value.scriptCache = nullptr;
+            delete state;
+            value.scriptCache = nullptr;
         };
     }
     return !event.path || retainPath(event, *event.path);
@@ -272,12 +279,12 @@ public:
         v8::Local<v8::Value> entry;
         v8::Local<v8::Value> function;
         auto context = isolate->GetCurrentContext();
-        if (map.IsEmpty() || !map->Get(context, v8::Number::New(isolate, static_cast<double>(handle))).ToLocal(&entry)
-            || !entry->IsArray() || !entry.As<v8::Array>()->Get(context, 0).ToLocal(&function) || !function->IsFunction()) return true;
+        if (map.IsEmpty() || !map->Get(context, v8::Number::New(isolate, static_cast<double>(handle))).ToLocal(&entry) || !entry->IsArray() || !entry.As<v8::Array>()->Get(context, 0).ToLocal(&function) || !function->IsFunction()) return true;
         se::Value callbackValue;
         se::internal::jsToSeValue(isolate, function, &callbackValue);
         se::ValueArray args(5);
-        if (payload.scriptArguments) args = *static_cast<const se::ValueArray *>(payload.scriptArguments);
+        if (payload.scriptArguments)
+            args = *static_cast<const se::ValueArray *>(payload.scriptArguments);
         else if (payload.nodeEvent) {
             auto &event = *payload.nodeEvent;
             if (!event.scriptData && !createScriptEvent(event)) return false;
@@ -290,10 +297,14 @@ public:
                 bool converted = true;
                 std::visit([&](const auto &value) {
                     using T = std::decay_t<decltype(value)>;
-                    if constexpr (std::is_same_v<T, std::nullptr_t>) args[i].setNull();
-                    else if constexpr (std::is_same_v<T, const cc::RuntimeEventTarget::Vec2View *>) converted = resolveValueView(value, args[i]);
-                    else if constexpr (!std::is_same_v<T, std::monostate>) converted = nativevalue_to_se(value, args[i]);
-                }, payload.arguments[i]);
+                    if constexpr (std::is_same_v<T, std::nullptr_t>)
+                        args[i].setNull();
+                    else if constexpr (std::is_same_v<T, const cc::RuntimeEventTarget::Vec2View *>)
+                        converted = resolveValueView(value, args[i]);
+                    else if constexpr (!std::is_same_v<T, std::monostate>)
+                        converted = nativevalue_to_se(value, args[i]);
+                },
+                           payload.arguments[i]);
                 if (!converted) return false;
             }
             if (payload.object && !nativevalue_to_se(payload.object, args[0])) return false;
@@ -301,7 +312,7 @@ public:
         se::Value result;
         const bool ok = callbackValue.toObject()->call(args, nullptr, &result) && result.isBoolean() && result.toBoolean();
         const bool stateOk = !payload.nodeEvent || readPropagation(*payload.nodeEvent, static_cast<ScriptDispatch *>(payload.nodeEvent->scriptData)->event);
-        if (!ok && payload.nodeEvent) static_cast<ScriptDispatch*>(payload.nodeEvent->scriptData)->failed = true;
+        if (!ok && payload.nodeEvent) static_cast<ScriptDispatch *>(payload.nodeEvent->scriptData)->failed = true;
         return ok && stateOk;
     }
 };
@@ -321,8 +332,7 @@ bool onNodeEvent(se::State &s) {
     auto context = isolate->GetCurrentContext();
     auto entry = v8::Array::New(isolate, 2);
     if (!entry->Set(context, 0, a[4].toObject()->_getJSObject()).FromMaybe(false)) return false;
-    if (a[7].isObject() && a[7].toObject()->getPrivateData()
-        && !entry->Set(context, 1, a[7].toObject()->_getJSObject()).FromMaybe(false)) return false;
+    if (a[7].isObject() && a[7].toObject()->getPrivateData() && !entry->Set(context, 1, a[7].toObject()->_getJSObject()).FromMaybe(false)) return false;
     if (map.IsEmpty() || !map->Set(context, v8::Number::New(isolate, static_cast<double>(handle)), entry).FromMaybe(false)) return false;
     auto *listener = new ScriptNodeListener(node, handle);
     listener->addRef();
@@ -341,7 +351,8 @@ bool queryNodeEvents(se::State &s, bool remove) {
     auto *processor = node->getRuntimeEventProcessor(false);
     if (remove) {
         if (processor) processor->listeners(a[4].toBoolean()).off(a[1].toString(), a[2].toUint64(), a[3].toUint64());
-    } else s.rval().setBoolean(processor && processor->listeners(a[4].toBoolean()).has(a[1].toString(), a[2].toUint64(), a[3].toUint64()));
+    } else
+        s.rval().setBoolean(processor && processor->listeners(a[4].toBoolean()).has(a[1].toString(), a[2].toUint64(), a[3].toUint64()));
     return true;
 }
 bool offNodeEvent(se::State &s) { return queryNodeEvents(s, true); }
@@ -359,12 +370,12 @@ bool removeNodeEventTarget(se::State &s) {
     auto *node = nodeArgument(s);
     if (!node || (s.args().size() != 3 && s.args().size() != 4) || !s.args()[1].isNumber()) return false;
     if (auto *processor = node->getRuntimeEventProcessor(false)) {
-        auto& listeners = processor->listeners(s.args()[2].toBoolean());
+        auto &listeners = processor->listeners(s.args()[2].toBoolean());
         listeners.removeTarget(s.args()[1].toUint64());
         // Built-in listeners use the component's native identity. The optional
         // API object lets targetOff remove these alongside its script listeners.
         if (s.args().size() == 4 && s.args()[3].isObject()) {
-            auto* target = s.args()[3].toObject();
+            auto *target = s.args()[3].toObject();
             if (target->_getClass() == __jsb_cc_Widget_class && target->getPrivateData())
                 listeners.removeTarget(reinterpret_cast<uintptr_t>(target->getPrivateData()));
         }
@@ -381,14 +392,18 @@ bool emitNodeEvent(se::State &s) {
         cc::RuntimeEventTarget::Event payload;
         payload.scriptArguments = &args;
         for (size_t i = 0; i < args.size(); ++i) {
-            const auto& value = args[i];
-            if (value.isNull()) payload.arguments[i] = nullptr;
-            else if (value.isBoolean()) payload.arguments[i] = value.toBoolean();
-            else if (value.isNumber()) payload.arguments[i] = value.toDouble();
-            else if (value.isString()) payload.arguments[i] = value.toString();
+            const auto &value = args[i];
+            if (value.isNull())
+                payload.arguments[i] = nullptr;
+            else if (value.isBoolean())
+                payload.arguments[i] = value.toBoolean();
+            else if (value.isNumber())
+                payload.arguments[i] = value.toDouble();
+            else if (value.isString())
+                payload.arguments[i] = value.toString();
             else if (value.isObject() && (value.toObject()->_getClass() == __jsb_cc_Node_class || value.toObject()->_getClass() == __jsb_cc_Scene_class)) {
-                auto* native = static_cast<cc::Node*>(value.toObject()->getPrivateData());
-                payload.arguments[i] = static_cast<cc::CCObject*>(native);
+                auto *native = static_cast<cc::Node *>(value.toObject()->getPrivateData());
+                payload.arguments[i] = static_cast<cc::CCObject *>(native);
             }
         }
         processor->emit(s.args()[1].toString(), payload);
@@ -423,99 +438,116 @@ bool installEventPrototype(se::State &s) {
 }
 SE_BIND_FUNC(installEventPrototype)
 
-bool nodeInputEnabled(se::State& s) {
-    auto* node = nodeArgument(s);
+bool nodeInputEnabled(se::State &s) {
+    auto *node = nodeArgument(s);
     if (!node || s.args().size() != 1) return false;
-    const auto* processor = node->getRuntimeEventProcessor(false);
+    const auto *processor = node->getRuntimeEventProcessor(false);
     s.rval().setBoolean(processor && processor->isEnabled());
     return true;
 }
 SE_BIND_FUNC(nodeInputEnabled)
 
-bool setNodeInputEnabled(se::State& s) {
-    auto* node = nodeArgument(s);
+bool setNodeInputEnabled(se::State &s) {
+    auto *node = nodeArgument(s);
     if (!node || s.args().size() != 3 || !s.args()[1].isBoolean() || !s.args()[2].isBoolean()) return false;
     node->getRuntimeEventProcessor()->setEnabled(s.args()[1].toBoolean(), s.args()[2].toBoolean());
     return true;
 }
 SE_BIND_FUNC(setNodeInputEnabled)
 
-bool inputOrderRevision(se::State& s) {
+bool inputOrderRevision(se::State &s) {
     s.rval().setDouble(static_cast<double>(cc::NodeEventProcessor::getInputOrderRevision()));
     return true;
 }
 SE_BIND_FUNC(inputOrderRevision)
 
-bool nodeInputMasks(se::State& s) {
-    auto* node = nodeArgument(s);
+bool nodeInputMasks(se::State &s) {
+    auto *node = nodeArgument(s);
     if (!node || s.args().size() != 1) return false;
     se::HandleObject list(se::Object::createArrayObject(0));
     uint32_t index = 0, count = 0;
-    for (auto* current = node; current; current = current->getParent(), ++index) {
-        auto* mask = current->getUIComponent(cc::Mask::TYPE_ID);
+    for (auto *current = node; current; current = current->getParent(), ++index) {
+        auto *mask = current->getUIComponent(cc::Mask::TYPE_ID);
         if (!mask) continue;
         se::Value component;
-        if (!native_ptr_to_seval(static_cast<cc::Mask*>(mask), &component)) return false;
+        if (!native_ptr_to_seval(static_cast<cc::Mask *>(mask), &component)) return false;
         se::HandleObject item(se::Object::createPlainObject());
         item->setProperty("index", se::Value(index));
         item->setProperty("comp", component);
         list->setArrayElement(count++, se::Value(item));
     }
-    if (count) s.rval().setObject(list);
-    else s.rval().setNull();
+    if (count)
+        s.rval().setObject(list);
+    else
+        s.rval().setNull();
     return true;
 }
 SE_BIND_FUNC(nodeInputMasks)
 } // namespace
 
-bool dispatch_bound_node_event(cc::Node* node, cc::NodeEvent& event, const se::Value& value, bool& scriptFailed) {
+bool dispatch_bound_node_event(cc::Node *node, cc::NodeEvent &event, const se::Value &value, bool &scriptFailed) {
     ScriptDispatch script{value, {}};
     struct Restore {
-        cc::NodeEvent& event; void* data; decltype(event.retainScriptPath) retain; decltype(event.finishScript) finish;
-        ~Restore() { event.scriptData = data; event.retainScriptPath = retain; event.finishScript = finish; }
+        cc::NodeEvent &event;
+        void *data;
+        decltype(event.retainScriptPath) retain;
+        decltype(event.finishScript) finish;
+        ~Restore() {
+            event.scriptData = data;
+            event.retainScriptPath = retain;
+            event.finishScript = finish;
+        }
     } restore{event, event.scriptData, event.retainScriptPath, event.finishScript};
-    event.scriptData = &script; event.retainScriptPath = retainPath;
-    event.finishScript = [](cc::NodeEvent& event) { publishEvent(event, *static_cast<ScriptDispatch*>(event.scriptData)); };
+    event.scriptData = &script;
+    event.retainScriptPath = retainPath;
+    event.finishScript = [](cc::NodeEvent &event) { publishEvent(event, *static_cast<ScriptDispatch *>(event.scriptData)); };
     const bool ok = readPropagation(event, value) && node->getRuntimeEventProcessor()->dispatch(event);
     scriptFailed = script.failed;
     return ok;
 }
-bool ensure_pointer_event_view(cc::PointerEvent& event, se::Value& value) {
+bool ensure_pointer_event_view(cc::PointerEvent &event, se::Value &value) {
     if (!event.scriptCache) {
         if (!createScriptEvent(event)) return false;
-        event.scriptData = nullptr; event.retainScriptPath = nullptr; event.finishScript = nullptr;
+        event.scriptData = nullptr;
+        event.retainScriptPath = nullptr;
+        event.finishScript = nullptr;
     }
-    auto& script = *static_cast<ScriptDispatch*>(event.scriptCache);
+    auto &script = *static_cast<ScriptDispatch *>(event.scriptCache);
     if (!publishEvent(event, script)) return false;
-    value = script.event; return true;
+    value = script.event;
+    return true;
 }
-bool existing_pointer_event_view(cc::PointerEvent& event, se::Value& value) {
+bool existing_pointer_event_view(cc::PointerEvent &event, se::Value &value) {
     if (!event.scriptCache) return false;
-    value = static_cast<ScriptDispatch*>(event.scriptCache)->event; return true;
+    value = static_cast<ScriptDispatch *>(event.scriptCache)->event;
+    return true;
 }
-bool select_pointer_input_touch(cc::PointerEvent& event, size_t index) {
+bool select_pointer_input_touch(cc::PointerEvent &event, size_t index) {
     if (!event.scriptCache) return true;
-    auto& script = *static_cast<ScriptDispatch*>(event.scriptCache);
+    auto &script = *static_cast<ScriptDispatch *>(event.scriptCache);
     se::Value touch;
-    if (!script.changedTouches.isObject() || index > UINT32_MAX
-        || !script.changedTouches.toObject()->getArrayElement(static_cast<uint32_t>(index), &touch)) return false;
+    if (!script.changedTouches.isObject() || index > UINT32_MAX || !script.changedTouches.toObject()->getArrayElement(static_cast<uint32_t>(index), &touch)) return false;
     // Keep the array captured before the first listener, even when a callback
     // replaces event._touches. Entries within that captured array remain live.
-    if (touch.isObject()) script.originalTouch.setObject(touch.toObject(), true); else script.originalTouch = touch;
+    if (touch.isObject())
+        script.originalTouch.setObject(touch.toObject(), true);
+    else
+        script.originalTouch = touch;
     event.setTouch(touch.isObject() ? get_native_touch(touch.toObject()) : nullptr);
-    return script.event.toObject()->setProperty("touch", touch)
-        && script.event.toObject()->setProperty("propagationStopped", se::Value(false))
-        && script.event.toObject()->setProperty("propagationImmediateStopped", se::Value(false));
+    return script.event.toObject()->setProperty("touch", touch) && script.event.toObject()->setProperty("propagationStopped", se::Value(false)) && script.event.toObject()->setProperty("propagationImmediateStopped", se::Value(false));
 }
-bool pointer_original_touch_view(cc::PointerEvent& event, se::Value& value) {
+bool pointer_original_touch_view(cc::PointerEvent &event, se::Value &value) {
     if (!event.scriptCache) return false;
-    value = static_cast<ScriptDispatch*>(event.scriptCache)->originalTouch; return true;
+    value = static_cast<ScriptDispatch *>(event.scriptCache)->originalTouch;
+    return true;
 }
-bool read_pointer_event_view(cc::PointerEvent& event, const se::Value& value) {
+bool read_pointer_event_view(cc::PointerEvent &event, const se::Value &value) {
     v8::Local<v8::Value> swallow;
     if (!readPropagation(event, value) || !value.toObject()->_getJSObject()->Get(v8::Isolate::GetCurrent()->GetCurrentContext(),
-        v8::String::NewFromUtf8Literal(v8::Isolate::GetCurrent(), "preventSwallow")).ToLocal(&swallow)) return false;
-    event.preventSwallow = swallow->BooleanValue(v8::Isolate::GetCurrent()); return true;
+                                                                                 v8::String::NewFromUtf8Literal(v8::Isolate::GetCurrent(), "preventSwallow"))
+                                               .ToLocal(&swallow)) return false;
+    event.preventSwallow = swallow->BooleanValue(v8::Isolate::GetCurrent());
+    return true;
 }
 
 bool register_node_events(se::Object *nodeClass) {
@@ -526,26 +558,14 @@ bool register_node_events(se::Object *nodeClass) {
         mousePrototype.setUndefined();
         touchPrototype.setUndefined();
     });
-    return nodeClass->defineFunction("_inputEnabled", _SE(nodeInputEnabled))
-        && nodeClass->defineFunction("_setInputEnabled", _SE(setNodeInputEnabled))
-        && nodeClass->defineFunction("_inputOrderRevision", _SE(inputOrderRevision))
-        && nodeClass->defineFunction("_inputMasks", _SE(nodeInputMasks))
-        && nodeClass->defineFunction("_installEventPrototype", _SE(installEventPrototype))
-        && nodeClass->defineFunction("_installUITransformSignals", _SE(installUITransformSignals))
-        && nodeClass->defineFunction("_onEvent", _SE(onNodeEvent))
-        && nodeClass->defineFunction("_offEvent", _SE(offNodeEvent))
-        && nodeClass->defineFunction("_hasEvent", _SE(hasNodeEvent))
-        && nodeClass->defineFunction("_clearEvents", _SE(clearNodeEvents))
-        && nodeClass->defineFunction("_removeEventTarget", _SE(removeNodeEventTarget))
-        && nodeClass->defineFunction("_emitEvent", _SE(emitNodeEvent))
-        && nodeClass->defineFunction("_dispatchEvent", _SE(dispatchNodeEvent));
+    return nodeClass->defineFunction("_inputEnabled", _SE(nodeInputEnabled)) && nodeClass->defineFunction("_setInputEnabled", _SE(setNodeInputEnabled)) && nodeClass->defineFunction("_inputOrderRevision", _SE(inputOrderRevision)) && nodeClass->defineFunction("_inputMasks", _SE(nodeInputMasks)) && nodeClass->defineFunction("_installEventPrototype", _SE(installEventPrototype)) && nodeClass->defineFunction("_installUITransformSignals", _SE(installUITransformSignals)) && nodeClass->defineFunction("_onEvent", _SE(onNodeEvent)) && nodeClass->defineFunction("_offEvent", _SE(offNodeEvent)) && nodeClass->defineFunction("_hasEvent", _SE(hasNodeEvent)) && nodeClass->defineFunction("_clearEvents", _SE(clearNodeEvents)) && nodeClass->defineFunction("_removeEventTarget", _SE(removeNodeEventTarget)) && nodeClass->defineFunction("_emitEvent", _SE(emitNodeEvent)) && nodeClass->defineFunction("_dispatchEvent", _SE(dispatchNodeEvent));
 }
 #else
 bool register_node_events(se::Object *) { return false; }
-bool dispatch_bound_node_event(cc::Node*, cc::NodeEvent&, const se::Value&, bool&) { return false; }
-bool ensure_pointer_event_view(cc::PointerEvent&, se::Value&) { return false; }
-bool existing_pointer_event_view(cc::PointerEvent&, se::Value&) { return false; }
-bool select_pointer_input_touch(cc::PointerEvent&, size_t) { return false; }
-bool pointer_original_touch_view(cc::PointerEvent&, se::Value&) { return false; }
-bool read_pointer_event_view(cc::PointerEvent&, const se::Value&) { return false; }
+bool dispatch_bound_node_event(cc::Node *, cc::NodeEvent &, const se::Value &, bool &) { return false; }
+bool ensure_pointer_event_view(cc::PointerEvent &, se::Value &) { return false; }
+bool existing_pointer_event_view(cc::PointerEvent &, se::Value &) { return false; }
+bool select_pointer_input_touch(cc::PointerEvent &, size_t) { return false; }
+bool pointer_original_touch_view(cc::PointerEvent &, se::Value &) { return false; }
+bool read_pointer_event_view(cc::PointerEvent &, const se::Value &) { return false; }
 #endif
