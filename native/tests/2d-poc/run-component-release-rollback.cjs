@@ -117,7 +117,9 @@ function main() {
             assert.deepEqual(idle, { empty: 0, after: 0, invalid: 0 });
             // New native identity/invocation helpers add API entries inside
             // selected once callbacks; keep raw counts in the release record.
-            assert.ok([2, 6].includes(once), 'unexpected selected layout API entries');
+            // Native CallbacksInvoker.emit adds one call per removed signal
+            // from the existing JSB wrapper without adding user callbacks.
+            assert.ok([2, 6, 8].includes(once), 'unexpected selected layout API entries');
         }
         ui.layoutSignals = layoutBehavior;
         const measurements = { prefab: result.prefab, before: result.before, after: result.after, ui,

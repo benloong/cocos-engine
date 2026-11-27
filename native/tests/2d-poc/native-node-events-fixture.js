@@ -43,7 +43,9 @@ function installNativeNodeEvents(cc, expectedNative) {
         const signalComplete = signalSample();
         // Native invocation/identity functions remain visible as API entries;
         // the exact signalTrace assertions above verify callback delivery.
-        if (native) check(['0,5,0,4,0', '0,10,0,12,0'].includes([signalEmpty, signalSubscribed, signalRemoved, signalOnce, signalComplete].join()),
+        // Native CallbacksInvoker.emit adds four counted native calls from
+        // the existing JSB once-removal wrapper; it does not add callbacks.
+        if (native) check(['0,5,0,4,0', '0,10,0,12,0', '0,10,0,16,0'].includes([signalEmpty, signalSubscribed, signalRemoved, signalOnce, signalComplete].join()),
             'extra native signal bridge entry ' + [signalEmpty, signalSubscribed, signalRemoved, signalOnce, signalComplete]);
         const signalEntries = { empty: signalEmpty, subscribed: signalSubscribed, removed: signalRemoved, once: signalOnce, complete: signalComplete };
         signals._destroyImmediate(); previousParent._destroyImmediate();

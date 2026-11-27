@@ -16,6 +16,7 @@ enum class NativeCallbackStorageKind { TABLE,
                                        ARRAY,
                                        OWNER };
 bool install_private_native_callback_storage(v8::Local<v8::Object> owner);
+bool native_callback_table_assignment_is_passive(v8::Local<v8::Object> owner, bool& passive);
 bool create_private_native_callback_storage(v8::Local<v8::Object> object, NativeCallbackStorageKind kind);
 bool native_callback_storage_get(v8::Local<v8::Value> owner, v8::Local<v8::Value> name, v8::Local<v8::Value>& result, bool& handled);
 bool native_callback_storage_set(v8::Local<v8::Value> owner, v8::Local<v8::Value> name, v8::Local<v8::Value> value, bool& handled);

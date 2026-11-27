@@ -1,9 +1,9 @@
 function installWindowNotifyObserver(override){
-    const setup=jsb.Director?._installPointerSources,state=globalThis.__windowNotifyState={early:0,reads:0,probed:false};if(setup?.length!==7)return;
+    const setup=jsb.Director?._installPointerSources,state=globalThis.__windowNotifyState={early:0,reads:0,probed:false};if(setup?.length!==7&&setup?.length!==8)return;
     const wrapped=function(...args){
         if(args.length!==2||args[1]!=='view'||!args[0].policies?.eventified)return Reflect.apply(setup,this,args);
         ++state.early;const metadata=args[0].policies.eventified;
-        if(override){state.original=metadata.descriptors.emit.value;Object.defineProperty(metadata.prototype,'emit',{configurable:true,get(){++state.reads;return state.original;}});}
+        if(override){const original=metadata.descriptors.emit.value;state.original=function(...args){return Reflect.apply(original,this,args);};Object.defineProperty(state.original,'length',{value:6});Object.defineProperty(metadata.prototype,'emit',{configurable:true,get(){++state.reads;return state.original;}});}
         const reads=state.reads,saved=Object.getOwnPropertyDescriptor(Object.prototype,'value');
         try{if(override)Object.defineProperty(Object.prototype,'value',{configurable:true,get(){throw Error('inherited descriptor value');}});return Reflect.apply(setup,this,args);}
         finally{state.probed=reads!==state.reads;if(override){if(saved)Object.defineProperty(Object.prototype,'value',saved);else delete Object.prototype.value;}}
@@ -54,7 +54,7 @@ function installWindowNotifyFixture(cc,mode,override){
                 patch(native,'_widgetManager',{get(){throw sentinel;}});check(attempt('widgetOperationError',null,functions[1],[symbol]).error===sentinel,'operation raw error');
             }finally{restore();}
         }
-        for(const [i,fn]of functions.entries())if(typeof fn==='function'&&(widgets||i>=11))check(attempt('nonconstructible',null,function(){return Reflect.construct(fn,[]);}).error instanceof TypeError,'method construct');
+        for(const [i,fn]of functions.entries())if(typeof fn==='function'&&(widgets||i>=11)&&!(override&&i===15))check(attempt('nonconstructible',null,function(){return Reflect.construct(fn,[]);}).error instanceof TypeError,'method construct');
         let weakOwner,weakCallback;
         (function(){const temporary=make(),callback=()=>temporary;temporary.on('cycle',callback);weakOwner=new WeakRef(temporary);weakCallback=new WeakRef(callback);})();
         driver.owner=driver.args=driver.result=driver.method=null;

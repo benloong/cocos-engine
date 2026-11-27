@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-27 通用 Eventify 工厂与派生构造下沉。** 既有公开 Eventify 工厂绑定到 C++，类创建、实际反射混入、派生构造和默认回调表初始化由私有原生内核执行；每次工厂调用保留独立 once/targetOff，另外七个方法保持与 CallbacksInvoker 原型的共享身份。JSB 只选择兼容路径和交接描述符，Web 未改；未导出内部类或新增初始化入口。六种新旧/开关组合、47/46 个具名区间验证动态父类、newTarget、严格赋值、实际迭代器、Proxy/访问器和循环回收。直接 CallbacksInvoker 构造、选中的引擎基类构造和模块初始化仍须迁移，完整事件及整帧门禁保持未通过。C++ 按 native/.clang-format 和 CI 同版 clang-format 12.0.1 校验。[职责、边界与验收](native-input-runtime.md#第三十五批通用-eventify-工厂与派生构造)
+
 **2026-11-27 窗口适配事件与 Widget 通知下沉。** C++ 接管 View 专用 Eventify 的九个方法、Director.root getter，以及 Widget 薄壳的十一个方法/get/set。默认设计分辨率与窗口适配的实际引擎脚本函数由 6/7 个降为零；用户覆写的 callee、.call、bind、原始参数与异常仍生效。JSB 只交接元数据，旧播放器保留原薄壳算法，未新增用户类型或初始化入口。View 现有回调表身份保留；通用 Eventify 构造/私有存储、Widget 模块 INIT 监听、其余 View API、window.resize/DOM、服务与对象所有权继续迁移。该具名链路零脚本不代表完整窗口或整帧门禁通过。[职责、行为校准与验收](native-input-runtime.md#第三十四批窗口适配事件与-widget-通知)
 
 **2026-11-27 分辨率策略与可见区域更新下沉。** 私有 C++ 接管分辨率、容器与内容策略及 visibleRect.init 共 24 个入口，默认策略使用的 Rect/空 ValueType 构造也直接执行 C++，保留用户动态父构造器与原始字段语义。沿用长度 7 的 View 交接，仅增加可选的自有 policies 描述符元数据，不新增公开类型或内部绑定。91 个调用区间及六种组合验证策略、实际 Math、严格写入、动态构造和字符串/BigInt 加法；真实设计分辨率/窗口适配路径的引擎脚本函数从 18/19 个降到 6/7 个，剩余为 Eventify、Director.root 与 Widget 通知。其余 View API、构造和窗口服务继续推进，完整窗口、整帧及默认推广门禁仍未通过。[职责、残留与验收](native-input-runtime.md#第三十三批分辨率策略与可见区域更新)

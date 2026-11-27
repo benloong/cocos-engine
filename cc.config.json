@@ -377,6 +377,7 @@
                 "cocos/core/platform/screen.ts": "cocos/core/platform/screen.jsb.ts",
                 "cocos/ui/view.ts": "cocos/ui/view.jsb.ts",
                 "cocos/core/event/event-target.ts": "cocos/core/event/event-target.jsb.ts",
+                "cocos/core/event/eventify.ts": "cocos/core/event/eventify.jsb.ts",
                 "cocos/input/types/event/event.ts": "cocos/input/types/event/event.jsb.ts",
                 "cocos/input/types/event/event-mouse.ts": "cocos/input/types/event/event-mouse.jsb.ts",
                 "cocos/input/types/event/event-touch.ts": "cocos/input/types/event/event-touch.jsb.ts",

@@ -1198,3 +1198,48 @@ node native/tests/2d-poc/run-window-notify.cjs <disabled-player.exe> <new-export
 node native/tests/2d-poc/run-window-notify.cjs <new-diagnostic-player.exe> <old-exported-data> <window-old.json> OLD
 node native/tests/2d-poc/verify-window-notify.cjs <result-directory> docs/acceptance/native-2d-20261127/native-window-notify.json
 ```
+
+
+## 第三十五批：通用 Eventify 工厂与派生构造
+
+### 原生职责和公开边界
+
+Native 构建将既有玩家公开 Eventify 工厂绑定到 jsb.Eventify，类创建、混入与派生构造算法在 NativeCallbackTarget.cpp 执行，未导出 Eventified 实现类或回调存储类型。沿用 _installPointerSources 元数据槽位，长度升级为 8，接受 CallbacksInvoker.prototype 及描述符快照；其余 PAL、Screen、View 和输入薄壳只追加该协议版本。初始化结束仍删除原槽位，没有新建私有初始化入口。
+
+eventify.jsb.ts 只交接元数据、转出原类型并选择新旧工厂。eventify.legacy.ts 与原 eventify.ts 逐字核对，新包遇到旧播放器、旧包遇到新播放器及关闭配置继续执行原路径。cc.config.json 仅增加 Native 的 Eventify 覆盖；Web 和原 TS Eventify/CallbacksInvoker 实现保持不变。C++ 不增加智能指针，沿用原生文件组织及 native/.clang-format，以 CI 同版 clang-format 12.0.1 校验五个改动文件。
+
+### 类、方法与实际求值
+
+每次 Eventify 调用创建独立的 Eventified 类及 once、targetOff 方法，保留方法不可构造、类的 prototype/name/length 属性、静态与实例原型链。另外七个方法仍复制真实 CallbacksInvoker 原型描述符，保持方法共享身份；已有基类成员按原 in 判断跳过，符号与访问器继续按描述符复制。新方法仅在函数目标上持有 VM 私有标签，没有将每个新类/函数放入全局强根。
+
+工厂仍按实际顺序读取 Object.getOwnPropertyNames、返回值.concat、Object.getOwnPropertySymbols，循环每次重新读取 length，再进行关系比较、属性键转换、in、getOwnPropertyDescriptor/defineProperty。用户替换这些操作时执行其实际函数，保留原始接收者、Symbol/BigInt、异常和重复转换次数；原生实现不执行拼接脚本或 eval。
+
+派生构造读取动态 superclass，传递原 newTarget，并按实际 rest-array 迭代器展开参数。用户 getter 即使返回原生内建迭代器，也使用实时迭代，保留读取元素时缩短 length 的行为。类字段赋值采用严格赋值，用户继承 setter、父构造返回的 Proxy、冻结对象及原异常继续生效。createMap(true) 的实际 Object.create(null)、点/斜杠字段写入再删除在 C++ 执行；用户替换 Object.create 的返回对象及 Proxy trap 顺序不变。
+
+### 默认存储与回收
+
+默认内建 Object.create 且字段赋值无需用户 setter/Proxy 时，新表在赋值前标记为私有存储，再交给现有 owner 存储，不重复分配替代表。继承 Native EventTarget 时复用既有 owner cell 并切换到派生类新表。用户 setter、显式不可配置/不可枚举的自有字段、Proxy 接收者、自定义 create 返回值不接管，保留真实写入及表身份。夹具在首次访问兼容表之前直接观测 fresh 与 nativeSuper 的 privateTable；同时验证用户 setter/custom 路径 owned 为 false，避免通过先读取投影造成所有权假通过。
+
+新建类、独立 once 方法、实例和活动监听器组成的循环在 Native 配置可整体回收；同夹具旧包/旧播放器/OFF 仍保留该循环，作为单独校准。源码 Pool.alloc 的已分配槽位保留与此现象相符，此处是基于源码的解释；不声称分配、GC 暂停或 CPU 性能提升。
+
+### 验收和未完成门禁
+
+六种组合为 Native、getter、上一播放器、新播放器旧包、关闭与仅组件开启。普通配置 47 个具名区间、getter 配置 46 个；Native/getter/旧包各执行两个 VM。覆盖独立/共享方法身份、类及 null 基类、非法继承、动态父构造/接收者/newTarget、继承成员、符号/描述符、反射求值、严格字段、真实迭代器、事件原始值、表投影和循环回收。
+
+Native/getter 的具名区间中，除专门校准的直接 invokerConstruct 外没有引擎脚本执行；该残留精确核对为 CallbacksInvoker 构造及 createMap 各一次，与上一播放器的函数体一致。工厂、派生类构造和混入方法体已下沉，不代表实际选中的任意引擎基类构造也已下沉：System、View 等自身状态初始化、CallbacksInvoker 构造和模块池初始化须独立迁移。完整 Eventify 门禁保持未通过。[完整验收和指纹](acceptance/native-2d-20261127/native-eventify.json)
+
+窗口通知、策略/可见区域、View 协调、PAL Screen、公开 Screen 普通/getter 配置及三种源覆写回归。节点信号 once 移除仍经过原有 JSB 包装，其中四次 globalCallbacksInvoker.emit 现在是原生函数，计数器将它们计为四次 API 进入：该场景 once 计数从 12 变为 16，订阅时仍为 10，空监听/移除/完成后仍为 0，精确回调顺序不变。UI 布局的两个 once 信号同理从 6 变为 8，空监听/完成/无效目标仍为 0。该包装尚未迁移，不能声称此场景已消除引擎脚本或回桥开销。窗口 getter 现在通过用户函数转发到已原生化的 emit，保留实际用户覆写的执行；上一批有意保存旧 TS emit 的校准仍留在原记录，新批不再假定同名方法仍为 TS。35 项输入/事件/节点/Scheduler/系统/定时器/Widget/帧末与空场景 60 帧及后续 10 帧回归、三配置 Camera/Canvas/渲染像素对照、普通 Release ON → OFF → ON 同资源回退通过。Windows 五个 Release 播放器重新构建，类型检查、15 套/115 项 Jest、HTML5 构建和五个 C++ 文件格式检查通过。无 VM 核心未改，继承上一批日志并显式标记未重跑。
+
+测试仅在 bundle 副本插入两个服务引用，按实际观测文本核对哈希、偏移和残留函数体。历史无日志 0xC0000008 诊断启动失败仍未归因，不签收启动稳定性；物理 Windows 触摸及其他平台未验收。
+
+下一步迁移 CallbacksInvoker/事件模块初始化及实际引擎基类构造，再接剩余 View API、Widget 原模块 INIT 闭包、window.resize/DOM、Settings、诊断/时钟和输入源/缓存所有权。完整事件、窗口、输入、内部隐藏、W3、整帧与默认推广门禁保持未通过；EventDispatcher 保留，Director 默认仍关闭。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-eventify.cjs <new-diagnostic-player.exe> <new-exported-data> <eventify-on.json> ON
+node native/tests/2d-poc/run-eventify.cjs <new-diagnostic-player.exe> <new-exported-data> <eventify-getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-eventify.cjs <previous-diagnostic-player.exe> <new-exported-data> <eventify-before.json> BEFORE
+node native/tests/2d-poc/run-eventify.cjs <disabled-player.exe> <new-exported-data> <eventify-off.json> OFF
+node native/tests/2d-poc/run-eventify.cjs <new-diagnostic-player.exe> <old-exported-data> <eventify-old.json> OLD
+node native/tests/2d-poc/verify-eventify.cjs <result-directory> docs/acceptance/native-2d-20261127/native-eventify.json
+```

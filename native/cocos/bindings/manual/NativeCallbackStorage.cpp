@@ -234,8 +234,9 @@ bool install_private_native_callback_storage(Object owner) {
     v8::Local<v8::Array> keys;
     if (!previous.As<v8::Object>()->GetOwnPropertyNames(context(), v8::ALL_PROPERTIES).ToLocal(&keys)) return false;
     if (keys->Length()) return true; // Existing externally supplied storage keeps its exact identity.
-    const auto object = v8::Object::New(isolate()), cell = v8::Object::New(isolate());
-    if (!object->SetPrototype(context(), v8::Null(isolate())).FromMaybe(false) || !create_private_native_callback_storage(object, Kind::TABLE) || !create_private_native_callback_storage(cell, Kind::OWNER) || !store(find(cell), key("table"), object)) return false;
+    const bool reused = has_private_native_callback_storage(previous);
+    const auto object = reused ? previous.As<v8::Object>() : v8::Object::New(isolate()), cell = v8::Object::New(isolate());
+    if ((!reused && (!object->SetPrototype(context(), v8::Null(isolate())).FromMaybe(false) || !create_private_native_callback_storage(object, Kind::TABLE))) || !create_private_native_callback_storage(cell, Kind::OWNER) || !store(find(cell), key("table"), object)) return false;
     v8::Local<v8::Function> getter, setter;
     if (!v8::Function::New(context(), tableGet, cell, 0, v8::ConstructorBehavior::kThrow).ToLocal(&getter) || !v8::Function::New(context(), tableSet, cell, 1, v8::ConstructorBehavior::kThrow).ToLocal(&setter)) return false;
     auto* node = find(cell);
@@ -246,6 +247,30 @@ bool install_private_native_callback_storage(Object owner) {
     property.set_enumerable(true);
     property.set_configurable(true);
     return owner->SetPrivate(context(), ownerKey.Get(isolate()), cell).FromMaybe(false) && owner->DefineProperty(context(), key("_callbackTable"), property).FromMaybe(false);
+}
+bool native_callback_table_assignment_is_passive(Object owner, bool& passive) {
+    passive = false;
+    for (Value current = owner; current->IsObject(); current = current.As<v8::Object>()->GetPrototype()) {
+        if (current->IsProxy()) return true;
+        Value descriptor, data, writable, configurable, enumerable;
+        if (!current.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("_callbackTable")).ToLocal(&descriptor)) return false;
+        if (!descriptor->IsObject()) continue;
+        if (!descriptor.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("value")).ToLocal(&data)) return false;
+        if (data->IsObject()) {
+            if (!descriptor.As<v8::Object>()->Get(context(), key("writable")).ToLocal(&writable)) return false;
+            passive = writable->IsTrue();
+            if (current->StrictEquals(owner)) {
+                if (!descriptor.As<v8::Object>()->Get(context(), key("configurable")).ToLocal(&configurable) || !descriptor.As<v8::Object>()->Get(context(), key("enumerable")).ToLocal(&enumerable)) return false;
+                // Derived field assignment must retain a base constructor's
+                // explicit descriptor rather than replace it with our view.
+                passive = passive && configurable->IsTrue() && enumerable->IsTrue();
+            }
+        } else
+            passive = current->StrictEquals(owner) && ownerCell(owner, true);
+        return true;
+    }
+    passive = true;
+    return true;
 }
 bool native_callback_storage_get(Value owner, Value rawName, Value& result, bool& handled) {
     handled = false;

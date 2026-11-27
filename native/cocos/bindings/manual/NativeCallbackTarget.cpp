@@ -7,6 +7,7 @@
     #include <vector>
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
+    #include "bindings/manual/NativePointerMethods.h"
     #include "core/data/Object.h"
 namespace {
 using Value = v8::Local<v8::Value>;
@@ -32,6 +33,8 @@ enum Method { ON,
               EMPTY,
               COUNT };
 se::Value config, basePrototype, infoPrototype, listPrototype, eventConstructor, constructBuiltin, setBuiltin, getBuiltin, iteratorBuiltin;
+se::Value invokerPrototype, createBuiltin;
+v8::Global<v8::Private> methodKey;
 std::array<se::Value, COUNT> functions;
 // Only free, reset entries are rooted here. Active listeners belong to their
 // target's VM table, so a standalone target/callback cycle can be collected.
@@ -479,6 +482,7 @@ void methodCallback(const v8::FunctionCallbackInfo<v8::Value>& args) {
 }
 bool setup() {
     if (infoPrototype.isObject()) return true;
+    methodKey.Reset(isolate(), v8::Private::New(isolate(), key("native.eventified.method")));
     const auto info = v8::Object::New(isolate()), list = v8::Object::New(isolate());
     se::Value value;
     se::internal::jsToSeValue(isolate(), info, &value);
@@ -518,6 +522,9 @@ bool setup() {
         setBuiltin.setUndefined();
         getBuiltin.setUndefined();
         iteratorBuiltin.setUndefined();
+        invokerPrototype.setUndefined();
+        createBuiltin.setUndefined();
+        methodKey.Reset();
         cleaning = false;
     });
     return true;
@@ -526,6 +533,33 @@ void constructEmpty(const v8::FunctionCallbackInfo<v8::Value>& args) {
     if (!args.IsConstructCall()) fail("Class constructor Empty cannot be invoked without new");
 }
 void rejectConstructCall(const v8::FunctionCallbackInfo<v8::Value>&) { fail("Class constructor Eventified cannot be invoked without new"); }
+bool strictSet(Value owner, Value name, Value value) {
+    Object object;
+    if (!owner->ToObject(context()).ToLocal(&object)) return false;
+    Value args[]{object, name, value, owner}, written;
+    return setBuiltin.toObject()->_getJSObject().As<v8::Function>()->Call(context(), undefined(), 4, args).ToLocal(&written) && (written->IsTrue() || fail("Cannot assign Eventified field"));
+}
+bool newCallbackTable(Value& result, bool& native) {
+    Value object, method;
+    if (!get(context()->Global(), "Object", object) || !get(object, "create", method)) return false;
+    native = createBuiltin.isObject() && method->StrictEquals(createBuiltin.toObject()->_getJSObject());
+    if (native) {
+        const auto map = v8::Object::New(isolate());
+        if (!map->SetPrototype(context(), v8::Null(isolate())).FromMaybe(false)) return false;
+        result = map;
+    } else if (!call(method, object, {v8::Null(isolate())}, result))
+        return false;
+    for (const char* field : {".", "/"})
+        if (!strictSet(result, key(field), v8::Integer::New(isolate(), 1))) return false;
+    for (const char* field : {".", "/"}) {
+        Object target;
+        if (!result->ToObject(context()).ToLocal(&target)) return false;
+        const auto removed = target->Delete(context(), key(field));
+        if (removed.IsNothing()) return false;
+        if (!removed.FromJust()) return fail("Cannot delete Eventified map field");
+    }
+    return true;
+}
 void constructEventTarget(const v8::FunctionCallbackInfo<v8::Value>& args) {
     // Eventified is a derived class. The actual super constructor decides
     // when newTarget.prototype is read and may return a replacement object.
@@ -533,8 +567,20 @@ void constructEventTarget(const v8::FunctionCallbackInfo<v8::Value>& args) {
     const auto parent = args[0].As<v8::Object>()->GetPrototype();
     // Preserve the emitted constructor's super(...args), including a host's
     // replacement of the rest array's iterator and its original exceptions.
+    bool plainIterator = false;
+    for (Value current = supplied; current->IsObject() && !current->IsProxy(); current = current.As<v8::Object>()->GetPrototype()) {
+        Value descriptor, field;
+        if (!current.As<v8::Object>()->GetOwnPropertyDescriptor(context(), v8::Symbol::GetIterator(isolate())).ToLocal(&descriptor)) return;
+        if (!descriptor->IsObject()) continue;
+        if (!descriptor.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("value")).ToLocal(&field)) return;
+        if (field->IsObject()) {
+            if (!get(descriptor, "value", field)) return;
+            plainIterator = field->StrictEquals(iteratorBuiltin.toObject()->_getJSObject());
+        }
+        break;
+    }
     if (!get(supplied, v8::Symbol::GetIterator(isolate()), method)) return;
-    if (!method->StrictEquals(iteratorBuiltin.toObject()->_getJSObject())) {
+    if (!plainIterator || !method->StrictEquals(iteratorBuiltin.toObject()->_getJSObject())) {
         Value iterator, next;
         if (!call(method, supplied, {}, iterator)) return;
         if (!iterator->IsObject()) {
@@ -558,6 +604,16 @@ void constructEventTarget(const v8::FunctionCallbackInfo<v8::Value>& args) {
     }
     Value parameters[]{parent, supplied, args[2]};
     if (!constructBuiltin.toObject()->_getJSObject().As<v8::Function>()->Call(context(), undefined(), 3, parameters).ToLocal(&returned)) return;
+    if (!args.Data().IsEmpty() && args.Data()->IsTrue()) {
+        Value table;
+        bool native, passive;
+        if (!newCallbackTable(table, native) || !native_callback_table_assignment_is_passive(returned.As<v8::Object>(), passive)) return;
+        const bool owned = native && passive;
+        if (owned && !create_private_native_callback_storage(table.As<v8::Object>(), NativeCallbackStorageKind::TABLE)) return;
+        if (!strictSet(returned, key("_callbackTable"), table)) return;
+        if (!owned || install_private_native_callback_storage(returned.As<v8::Object>())) args.GetReturnValue().Set(returned);
+        return;
+    }
     const auto object = returned.As<v8::Object>(), table = v8::Object::New(isolate());
     if (!table->SetPrototype(context(), v8::Null(isolate())).FromMaybe(false)) return;
     const auto created = object->CreateDataProperty(context(), key("_callbackTable"), table);
@@ -567,6 +623,84 @@ void constructEventTarget(const v8::FunctionCallbackInfo<v8::Value>& args) {
         return;
     }
     if (install_private_native_callback_storage(object)) args.GetReturnValue().Set(object);
+}
+bool freshEventifiedMethod(Method kind, Value& result) {
+    v8::Local<v8::Function> target, apply;
+    v8::Local<v8::Proxy> proxy;
+    if (!v8::Function::New(
+             context(), [](const v8::FunctionCallbackInfo<v8::Value>&) {}, {}, kind == ONCE ? 3 : 1, v8::ConstructorBehavior::kThrow)
+             .ToLocal(&target)) return false;
+    target->SetName(key(kind == ONCE ? "once" : "targetOff"));
+    if (!target->SetPrivate(context(), methodKey.Get(isolate()), v8::Integer::New(isolate(), kind)).FromMaybe(false)) return false;
+    const auto handler = v8::Object::New(isolate());
+    if (!v8::Function::New(context(), methodCallback, v8::Integer::New(isolate(), kind), 3, v8::ConstructorBehavior::kThrow).ToLocal(&apply) || !handler->CreateDataProperty(context(), key("apply"), apply).FromMaybe(false) || !v8::Proxy::New(context(), target, handler).ToLocal(&proxy)) return false;
+    result = proxy;
+    return true;
+}
+bool taggedMethod(Value method, int& kind) {
+    kind = -1;
+    if (methodKey.IsEmpty() || !method->IsProxy()) return true;
+    const auto target = method.As<v8::Proxy>()->GetTarget();
+    if (!target->IsFunction() || target->IsProxy()) return true;
+    Value value;
+    if (!target.As<v8::Object>()->GetPrivate(context(), methodKey.Get(isolate())).ToLocal(&value)) return false;
+    if (value->IsInt32() && (value.As<v8::Int32>()->Value() == ONCE || value.As<v8::Int32>()->Value() == TARGET_OFF)) kind = value.As<v8::Int32>()->Value();
+    return true;
+}
+bool objectCall(const char* name, const std::vector<Value>& args, Value& result) {
+    Value object, method;
+    return get(context()->Global(), "Object", object) && get(object, name, method) && call(method, object, args, result);
+}
+void eventify(const v8::FunctionCallbackInfo<v8::Value>& args) {
+    const auto base = args.Length() ? args[0] : undefined();
+    if (!invokerPrototype.isObject()) {
+        fail("Eventify metadata is unavailable");
+        return;
+    }
+    Value parent = v8::Null(isolate());
+    if (!base->IsNull()) {
+        if (!base->IsObject() || !base.As<v8::Object>()->IsConstructor()) {
+            fail("Class extends value is not a constructor or null");
+            return;
+        }
+        if (!get(base, "prototype", parent)) return;
+        if (!parent->IsNull() && !parent->IsObject()) {
+            fail("Class extends value has an invalid prototype");
+            return;
+        }
+    }
+    v8::Local<v8::Function> target, trap;
+    if (!v8::Function::New(context(), rejectConstructCall, {}, 0).ToLocal(&target) || !v8::Function::New(context(), constructEventTarget, v8::True(isolate()), 3, v8::ConstructorBehavior::kThrow).ToLocal(&trap)) return;
+    target->SetName(key("Eventified"));
+    Value prototype;
+    if (!get(target, "prototype", prototype)) return;
+    const auto attributes = static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum | v8::DontDelete);
+    if (!target->DefineOwnProperty(context(), key("prototype"), prototype, attributes).FromMaybe(false) || (!base->IsNull() && !target->SetPrototype(context(), base).FromMaybe(false)) || !prototype.As<v8::Object>()->SetPrototype(context(), parent).FromMaybe(false)) return;
+    const auto handler = v8::Object::New(isolate());
+    v8::Local<v8::Proxy> constructor;
+    if (!handler->CreateDataProperty(context(), key("construct"), trap).FromMaybe(false) || !v8::Proxy::New(context(), target, handler).ToLocal(&constructor) || !prototype.As<v8::Object>()->DefineOwnProperty(context(), key("constructor"), constructor, v8::DontEnum).FromMaybe(false)) return;
+    for (const auto kind : {ONCE, TARGET_OFF}) {
+        Value method;
+        if (!freshEventifiedMethod(kind, method) || !prototype.As<v8::Object>()->DefineOwnProperty(context(), key(kind == ONCE ? "once" : "targetOff"), method, v8::DontEnum).FromMaybe(false)) return;
+    }
+    const auto invoker = invokerPrototype.toObject()->_getJSObject();
+    Value names, concat, symbols, keys;
+    if (!objectCall("getOwnPropertyNames", {invoker}, names) || !get(names, "concat", concat) || !objectCall("getOwnPropertySymbols", {invoker}, symbols) || !call(concat, names, {symbols}, keys)) return;
+    for (double index = 0;; ++index) {
+        Value length, name, descriptor, ignored;
+        int order;
+        bool unordered;
+        if (!get(keys, "length", length) || !compare_native_pointer_values(v8::Number::New(isolate(), index), length, order, unordered)) return;
+        if (unordered || order >= 0) break;
+        v8::Local<v8::Name> property;
+        if (!get(keys, v8::Number::New(isolate(), index), name) || !native_pointer_property_key(name, property)) return;
+        const auto inherited = prototype.As<v8::Object>()->Has(context(), property);
+        if (inherited.IsNothing()) return;
+        if (inherited.FromJust()) continue;
+        if (!objectCall("getOwnPropertyDescriptor", {invoker, name}, descriptor)) return;
+        if (truth(descriptor) && !objectCall("defineProperty", {prototype, name, descriptor}, ignored)) return;
+    }
+    args.GetReturnValue().Set(constructor);
 }
 } // namespace
 bool register_native_event_target(se::Object* publicNamespace) {
@@ -607,7 +741,23 @@ bool register_native_event_target(se::Object* publicNamespace) {
     basePrototype.setObject(value.toObject(), true);
     se::internal::jsToSeValue(isolate(), constructor, &value);
     eventConstructor.setObject(value.toObject(), true);
-    return scope->CreateDataProperty(context(), key("EventTarget"), constructor).FromMaybe(false);
+    v8::Local<v8::Function> factory;
+    if (!v8::Function::New(context(), eventify, {}, 1).ToLocal(&factory)) return false;
+    factory->SetName(key("Eventify"));
+    Value object, create;
+    if (!get(context()->Global(), "Object", object) || !get(object, "create", create)) return false;
+    se::internal::jsToSeValue(isolate(), create, &value);
+    createBuiltin.setObject(value.toObject(), true);
+    return scope->CreateDataProperty(context(), key("EventTarget"), constructor).FromMaybe(false) && scope->CreateDataProperty(context(), key("Eventify"), factory).FromMaybe(false);
+}
+bool configure_native_eventify(Object metadata) {
+    Value prototype, descriptors;
+    if (!get(metadata, "prototype", prototype) || !prototype->IsObject() || !get(metadata, "descriptors", descriptors) || !descriptors->IsObject()) return false;
+    if (!install_native_eventified_methods(prototype.As<v8::Object>(), descriptors.As<v8::Object>())) return false;
+    se::Value value;
+    se::internal::jsToSeValue(isolate(), prototype, &value);
+    invokerPrototype.setObject(value.toObject(), true);
+    return true;
 }
 bool configure_native_callback_target(se::Object* defaults, Object prototype) {
     config.setObject(defaults, true);
@@ -657,7 +807,12 @@ bool install_native_eventified_methods(Object prototype, Object descriptors) {
     const char* names[]{"on", "once", "off", "hasEventListener", "emit", "removeAll", "targetOff", "clear", "_registerOffCallback"};
     for (int i = 0; i < INFO_SET; ++i) {
         Value expected, current, original, selected, configurable, enumerable, writable;
-        if (!get(descriptors, names[i], expected) || !expected->IsObject() || !expected.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("value")).ToLocal(&original) || !original->IsObject() || !get(expected, "value", original) || !original->IsFunction() || !prototype->GetOwnPropertyDescriptor(context(), key(names[i])).ToLocal(&current)) return false;
+        if (!get(descriptors, names[i], expected)) return false;
+        if (expected->IsUndefined()) continue;
+        if (!expected->IsObject() || !expected.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("value")).ToLocal(&original) || !original->IsObject() || !get(expected, "value", original) || !original->IsFunction() || !prototype->GetOwnPropertyDescriptor(context(), key(names[i])).ToLocal(&current)) return false;
+        int kind;
+        if (!taggedMethod(original, kind)) return false;
+        if (kind == i) continue;
         if (!current->IsObject()) continue;
         const auto descriptor = current.As<v8::Object>();
         Value field;
@@ -678,6 +833,12 @@ bool invoke_native_callback_method(Value owner, Value method, const std::vector<
             handled = true;
             return run(static_cast<Method>(i), owner, arguments, result);
         }
+    }
+    int kind;
+    if (!taggedMethod(method, kind)) return false;
+    if (kind >= 0) {
+        handled = true;
+        return run(static_cast<Method>(kind), owner, arguments, result);
     }
     return true;
 }

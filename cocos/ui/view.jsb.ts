@@ -9,7 +9,7 @@ export * from './view.legacy';
 
 declare const jsb: any;
 const setup = jsb.Director?._installPointerSources;
-if (setup?.length === 7) {
+if ((setup?.length === 7 || setup?.length === 8)) {
     const container = ResolutionPolicy.ContainerStrategy.prototype;
     const content = ResolutionPolicy.ContentStrategy.prototype;
     const equal = Object.getPrototypeOf(ResolutionPolicy.ContainerStrategy.EQUAL_TO_FRAME);
