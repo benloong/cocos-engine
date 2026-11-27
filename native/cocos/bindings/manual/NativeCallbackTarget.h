@@ -2,8 +2,10 @@
 #pragma once
 #include "bindings/jswrapper/config.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-#include <v8.h>
-namespace se { class Object; }
+    #include <v8.h>
+namespace se {
+class Object;
+}
 // Scoped binding-only interception of an engine-owned callback. The original
 // function stays in the live list, preserving callback identity and mutations.
 using NativeCallbackOverride = bool (*)(v8::Local<v8::Value> callback, v8::Local<v8::Value> receiver,
