@@ -59,7 +59,21 @@ enum Method { FIELD,
               SCENE_CTOR,
               SCENE_GLOBAL_GET,
               SCENE_GLOBAL_SET,
-              SCENE_RENDER_GET };
+              SCENE_RENDER_GET,
+              COMPONENT_NODE_GET,
+              COMPONENT_NODE_SET,
+              COMPONENT_ENABLED_GET,
+              COMPONENT_ENABLED_SET,
+              COMPONENT_EFFECTIVE_GET,
+              COMPONENT_EFFECTIVE_SET,
+              COMPONENT_FLAGS_GET,
+              COMPONENT_FLAGS_SET,
+              UI_CTOR,
+              UI_VIEW_GET,
+              UI_VIEW_SET,
+              UI_SCALAR_GET,
+              UI_SCALAR_SET,
+              UI_PRE_DESTROY };
 struct NativeMethod {
     se::Value function;
     bool (*callback)(se::State&);
@@ -70,6 +84,8 @@ std::array<se::Value, 10> runtimeGetters;
 se::Value sharedProcessor, processorConstructor, uiProperties, vec3, quat, valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, defineProperty, objectPrototype, arrayForEach, arrayIncludes;
 se::Value legacy, nodeCtorFunction, viewNodeClass, classRegistry, serializationState, uiWarning, applyBuiltin, sceneNodeClass, legacySceneCtor;
+se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin;
+bool nativeUILayoutSignals = false;
 v8::Global<v8::Private> methodKey;
 const char* const fields[]{"_eventProcessor", "_uiProps", "_lpos", "_lrot", "_lscale", "_euler", "_sharedUint32Arr", "_sharedInt32Arr", "_sharedUint8Arr", "_sharedFloat32Arr"};
 
@@ -322,6 +338,146 @@ bool each(Value iterable, const std::function<bool(Value)>& body) {
         }
     }
 }
+bool objectMethod(const char* name, Value& object, Value& method) {
+    return get(context()->Global(), "Object", object) && get(object, name, method);
+}
+bool defineAll(Value owner, Object descriptors) {
+    Value object, method, ignored;
+    return objectMethod("defineProperties", object, method) && call(method, object, {owner, descriptors}, ignored);
+}
+Object descriptor(bool enumerable = false) {
+    const auto result = v8::Object::New(isolate());
+    result->CreateDataProperty(context(), key("configurable"), v8::True(isolate())).Check();
+    if (enumerable) result->CreateDataProperty(context(), key("enumerable"), v8::True(isolate())).Check();
+    return result;
+}
+bool describeAccessor(Object descriptors, const char* name, Method getter, Method setter, Arguments captures, bool enumerable) {
+    const auto property = descriptor(enumerable);
+    Value method;
+    if (!make(getter, "get", 0, captures, method)) return false;
+    property->CreateDataProperty(context(), key("get"), method).Check();
+    if (setter != NO_SETTER) {
+        if (!make(setter, "set", 1, captures, method)) return false;
+        property->CreateDataProperty(context(), key("set"), method).Check();
+    }
+    return descriptors->CreateDataProperty(context(), key(name), property).FromMaybe(false);
+}
+bool booleanValue(Value value, Value& result) {
+    Value boolean;
+    return get(context()->Global(), "Boolean", boolean) && call(boolean, undefined(), {value}, result);
+}
+bool selectComponentCall(Value native, const char* name, Value& method, Value& invoker) {
+    return get(native, name, method) && get(method, "call", invoker);
+}
+bool invokeCall(Value method, Value invoker, Value receiver, Arguments arguments, Value& result) {
+    if (invoker->StrictEquals(js(callBuiltin))) return call(method, receiver, arguments, result);
+    arguments.insert(arguments.begin(), receiver);
+    return call(invoker, method, arguments, result);
+}
+bool componentCall(Value native, const char* name, Value receiver, Arguments arguments, Value& result) {
+    Value method, invoker;
+    return selectComponentCall(native, name, method, invoker) && invokeCall(method, invoker, receiver, std::move(arguments), result);
+}
+bool error(const char* message) {
+    Value constructor, result;
+    if (!get(context()->Global(), "Error", constructor) || !construct(constructor, {key(message)}, constructor, result)) return false;
+    isolate()->ThrowException(result);
+    return false;
+}
+bool activateComponent(Value receiver, Value enabled) {
+    Value state, previous, ignored;
+    if (!get(js(componentState), "activationState", state) || !get(state, "caller", previous)) return false;
+    const auto envelope = v8::Object::New(isolate());
+    if (!set(state, "caller", envelope)) return false;
+    v8::TryCatch catcher(isolate());
+    bool ok = input("_componentActivation", {receiver, enabled, v8::True(isolate())}, ignored);
+    if (ok) {
+        const auto hasError = envelope->Has(context(), key("error"));
+        ok = hasError.IsJust();
+        if (ok && hasError.FromJust()) {
+            Value thrown;
+            ok = get(envelope, "error", thrown);
+            if (ok) isolate()->ThrowException(thrown);
+            ok = false;
+        } else if (ok && !truth(ignored))
+            ok = error("Native component activation failed");
+    }
+    Value thrown;
+    const bool caught = catcher.HasCaught();
+    if (caught) {
+        thrown = catcher.Exception();
+        catcher.Reset();
+    }
+    if (!set(state, "caller", previous)) {
+        if (catcher.HasCaught()) catcher.ReThrow();
+        return false;
+    }
+    if (caught) {
+        isolate()->ThrowException(thrown);
+        catcher.ReThrow();
+    }
+    return ok;
+}
+bool copyEnumerable(Value source, Object target) {
+    if (source->IsNullOrUndefined()) return true;
+    Object boxed;
+    v8::Local<v8::Array> keys;
+    if (!source->ToObject(context()).ToLocal(&boxed) || !boxed->GetOwnPropertyNames(context(), v8::ALL_PROPERTIES, v8::KeyConversionMode::kConvertToString).ToLocal(&keys)) return false;
+    for (uint32_t i = 0; i < keys->Length(); ++i) {
+        Value name, property, enumerable, value;
+        if (!keys->Get(context(), i).ToLocal(&name)) return false;
+        if (!boxed->GetOwnPropertyDescriptor(context(), name.As<v8::Name>()).ToLocal(&property)) return false;
+        if (property->IsUndefined()) continue;
+        if (!get(property, "enumerable", enumerable)) return false;
+        if (truth(enumerable) && (!get(source, name, value) || !target->CreateDataProperty(context(), name.As<v8::Name>(), value).FromMaybe(false))) return false;
+    }
+    return true;
+}
+bool installComponentState(Value receiver) {
+    Value enabled, activation, flags, ignored, object, method, property, native;
+    if (!get(receiver, "_enabled", enabled) || !get(js(componentState), "nativeNamespace", native) || !get(native, "Component", native) || !get(native, "prototype", native)) return false;
+    const auto properties = v8::Object::New(isolate());
+    if (!describeAccessor(properties, "node", COMPONENT_NODE_GET, COMPONENT_NODE_SET, {native}, true) || !describeAccessor(properties, "_enabled", COMPONENT_ENABLED_GET, COMPONENT_ENABLED_SET, {native}, true) || !defineAll(receiver, properties) || !get(js(componentState), "nativeActivation", activation)) return false;
+    if (truth(activation)) {
+        if (!objectMethod("defineProperty", object, method) || !get(js(componentState), "nativeFlagAccessors", flags)) return false;
+        auto flag = descriptor(true);
+        if (truth(flags)) {
+            if (!input("_componentFlags", {receiver, key("accessors")}, property) || !copyEnumerable(property, flag)) return false;
+        } else {
+            const auto descriptions = v8::Object::New(isolate());
+            if (!describeAccessor(descriptions, "_objFlags", COMPONENT_FLAGS_GET, COMPONENT_FLAGS_SET, {}, true) || !get(descriptions, "_objFlags", property)) return false;
+            flag = property.As<v8::Object>();
+        }
+        if (!call(method, object, {receiver, key("_objFlags"), flag}, ignored)) return false;
+        const auto descriptions = v8::Object::New(isolate());
+        if (!objectMethod("defineProperty", object, method) || !describeAccessor(descriptions, "enabled", COMPONENT_EFFECTIVE_GET, COMPONENT_EFFECTIVE_SET, {}, false) || !get(descriptions, "enabled", property) || !call(method, object, {receiver, key("enabled"), property}, ignored)) return false;
+    }
+    return !enabled->IsFalse() || set(receiver, "_enabled", v8::False(isolate()));
+}
+bool uiMath(bool size, Value& result) {
+    const auto constructor = js(size ? uiSize : uiVec2);
+    const auto parent = constructor.As<v8::Object>()->GetPrototype();
+    if (parent->StrictEquals(js(uiValueType))) {
+        if (!allocate(constructor, result)) return false;
+    } else if (!construct(parent, {}, constructor, result))
+        return false;
+    return set(result, size ? "width" : "x", v8::Integer::New(isolate(), 0)) && set(result, size ? "height" : "y", v8::Integer::New(isolate(), 0));
+}
+bool initializeUITransform(Value receiver) {
+    Value size, anchor, ignored;
+    if (!uiMath(true, size) || !uiMath(false, anchor)) return false;
+    auto properties = v8::Object::New(isolate());
+    if (!describeAccessor(properties, "width", UI_SCALAR_GET, UI_SCALAR_SET, {receiver, key("getWidth"), key("setWidth")}, true) || !describeAccessor(properties, "height", UI_SCALAR_GET, UI_SCALAR_SET, {receiver, key("getHeight"), key("setHeight")}, true) || !defineAll(size, properties)) return false;
+    properties = v8::Object::New(isolate());
+    if (!describeAccessor(properties, "x", UI_SCALAR_GET, UI_SCALAR_SET, {receiver, key("getAnchorX"), key("setAnchorX")}, true) || !describeAccessor(properties, "y", UI_SCALAR_GET, UI_SCALAR_SET, {receiver, key("getAnchorY"), key("setAnchorY")}, true) || !defineAll(anchor, properties)) return false;
+    properties = v8::Object::New(isolate());
+    const auto native = descriptor();
+    native->CreateDataProperty(context(), key("writable"), v8::True(isolate())).Check();
+    native->CreateDataProperty(context(), key("value"), receiver).Check();
+    properties->CreateDataProperty(context(), key("_native"), native).Check();
+    if (!describeAccessor(properties, "_contentSize", UI_VIEW_GET, UI_VIEW_SET, {size, receiver, key("setContentSizeXY"), key("width"), key("height")}, false) || !describeAccessor(properties, "_anchorPoint", UI_VIEW_GET, UI_VIEW_SET, {anchor, receiver, key("setAnchorPointXY"), key("x"), key("y")}, false) || !describeAccessor(properties, "_priority", UI_SCALAR_GET, UI_SCALAR_SET, {receiver, key("getPriority"), key("setPriority")}, false) || !defineAll(receiver, properties)) return false;
+    return !nativeUILayoutSignals || input("_installUITransformSignals", {receiver, anchor}, ignored);
+}
 bool coordinates(Value node, Value values) {
     const auto entries = v8::Array::New(isolate(), 3);
     for (int i = 0; i < 3; ++i) {
@@ -559,6 +715,66 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
+    if (kind == COMPONENT_NODE_GET || kind == COMPONENT_NODE_SET) {
+        if (!capture(1, value) || !componentCall(value, "getNode", receiver, {}, other)) return false;
+        if (kind == COMPONENT_NODE_GET) {
+            if (truth(other)) {
+                result = other;
+                return true;
+            }
+            if (!get(js(componentState), "restoredNodes", value) || !dynamic(value, "get", {receiver}, result)) return false;
+            if (!truth(result)) result = v8::Null(isolate());
+            return true;
+        }
+        if (truth(other) && !arg(0)->StrictEquals(other)) return error("Cannot reassign a mounted Component.node");
+        if (!get(js(componentState), "restoredNodes", value)) return false;
+        return dynamic(value, truth(arg(0)) ? "set" : "delete", truth(arg(0)) ? Arguments{receiver, arg(0)} : Arguments{receiver}, ignored);
+    }
+    if (kind == COMPONENT_ENABLED_GET) return capture(1, value) && componentCall(value, "isEnabled", receiver, {}, result);
+    if (kind == COMPONENT_ENABLED_SET) {
+        Value invoker;
+        return capture(1, value) && selectComponentCall(value, "setEnabled", method, invoker) && booleanValue(arg(0), other) && invokeCall(method, invoker, receiver, {other}, ignored);
+    }
+    if (kind == COMPONENT_EFFECTIVE_GET) return get(receiver, "_enabled", result);
+    if (kind == COMPONENT_EFFECTIVE_SET) {
+        if (!get(receiver, "_enabled", value)) return false;
+        return value->StrictEquals(arg(0)) || (booleanValue(arg(0), other) && activateComponent(receiver, other));
+    }
+    if (kind == COMPONENT_FLAGS_GET) return input("_componentFlags", {receiver}, result);
+    if (kind == COMPONENT_FLAGS_SET) return input("_componentFlags", {receiver, arg(0)}, ignored);
+    if (kind == UI_CTOR) {
+        if (!uiSize.isObject() || !componentState.isObject()) return capture(2, method) && call(method, receiver, arguments, result);
+        if (!input("_componentBindingInfo", {receiver}, value)) return false;
+        if (!truth(value)) return capture(1, value) && defineAll(receiver, value.As<v8::Object>());
+        return get(value, "id", other) && set(receiver, "_id", other) && set(receiver, "_name", key("")) && set(receiver, "_sceneGetter", v8::Null(isolate())) && set(receiver, "__prefab", v8::Null(isolate())) && installComponentState(receiver) && initializeUITransform(receiver);
+    }
+    if (kind == UI_VIEW_GET) return capture(1, result);
+    if (kind == UI_VIEW_SET) {
+        if (!truth(arg(0))) return true;
+        Value owner, first, second;
+        return capture(2, owner) && capture(3, name) && get(owner, name, method) && capture(4, name) && get(arg(0), name, first) && capture(5, name) && get(arg(0), name, second) && call(method, owner, {first, second}, ignored);
+    }
+    if (kind == UI_SCALAR_GET || kind == UI_SCALAR_SET) return capture(1, value) && capture(kind == UI_SCALAR_GET ? 2 : 3, name) && get(value, name, method) && call(method, value, kind == UI_SCALAR_GET ? Arguments{} : Arguments{arg(0)}, result);
+    if (kind == UI_PRE_DESTROY) {
+        Value first, second;
+        if (!get(receiver, "_contentSize", first) || !get(receiver, "_anchorPoint", second)) return false;
+        const auto views = v8::Array::New(isolate(), 2);
+        views->CreateDataProperty(context(), 0, first).Check();
+        views->CreateDataProperty(context(), 1, second).Check();
+        if (!each(views, [&](Value view) {
+                Value object, keysMethod, keys;
+                if (!objectMethod("keys", object, keysMethod) || !call(keysMethod, object, {view}, keys)) return false;
+                return each(keys, [&](Value name) {
+                    Value defineObject, defineMethod, scalar, ignored;
+                    if (!objectMethod("defineProperty", defineObject, defineMethod) || !get(view, name, scalar)) return false;
+                    const auto property = descriptor(true);
+                    property->CreateDataProperty(context(), key("writable"), v8::True(isolate())).Check();
+                    property->CreateDataProperty(context(), key("value"), scalar).Check();
+                    return call(defineMethod, defineObject, {view, name, property}, ignored);
+                });
+            })) return false;
+        return set(receiver, "_native", v8::Null(isolate()));
+    }
     if (kind == COMPONENT_SNAPSHOT) return capture(1, value) && componentSnapshot(receiver, value, result);
     if (kind >= GET_COMPONENT && kind <= GET_CHILD_COMPONENTS) {
         Value type = arg(0), output;
@@ -726,6 +942,8 @@ void initialize() {
     get(object, "prototype", prototype);
     get(prototype, "apply", method);
     root(method, applyBuiltin);
+    get(prototype, "call", method);
+    root(method, callBuiltin);
     get(context()->Global(), "Object", object);
     get(object, "prototype", prototype);
     root(prototype, objectPrototype);
@@ -740,7 +958,8 @@ void initialize() {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         nativeMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin}) value->setUndefined();
+        nativeUILayoutSignals = false;
         methodKey.Reset();
     });
 }
@@ -833,6 +1052,30 @@ bool configure_native_node_runtime_accessors(Object metadata) {
 }
 bool configure_native_node_views(Object metadata) {
     Value setup, prototype, descriptors, type, statics, value;
+    if (!get(metadata, "componentState", setup)) return false;
+    if (setup->IsObject()) root(setup, componentState);
+    if (!get(metadata, "uiComponent", setup)) return false;
+    if (setup->IsObject()) {
+        if (!get(setup, "name", value)) return false;
+        if (value->StrictEquals(key("UITransform"))) {
+            Value backend, expected, original;
+            if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptor", expected) || !expected->IsObject() || !own(expected.As<v8::Object>(), "value", original) || !get(setup, "backend", backend) || !backend->IsObject()) return false;
+            const auto snapshot = v8::Object::New(isolate());
+            snapshot->CreateDataProperty(context(), key("_ctor"), expected).Check();
+            if (!installMember(prototype.As<v8::Object>(), snapshot, "_ctor", UI_CTOR, 0, false, NO_SETTER, {backend, original})) return false;
+        }
+    }
+    if (!get(metadata, "uiTransform", setup)) return false;
+    if (setup->IsObject()) {
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
+        for (const auto& entry : {std::pair<const char*, se::Value*>{"size", &uiSize}, {"vec2", &uiVec2}, {"valueType", &uiValueType}}) {
+            if (!get(setup, entry.first, value) || !value->IsFunction()) return false;
+            root(value, *entry.second);
+        }
+        if (!get(setup, "nativeLayoutSignals", value)) return false;
+        nativeUILayoutSignals = truth(value);
+        if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onPreDestroy", UI_PRE_DESTROY, 0, false, NO_SETTER, {})) return false;
+    }
     if (!get(metadata, "nodeViews", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "type", type) || !type->IsObject() || !get(type, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "staticDescriptors", statics) || !statics->IsObject()) return false;

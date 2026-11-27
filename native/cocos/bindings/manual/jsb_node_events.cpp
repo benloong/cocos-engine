@@ -1290,6 +1290,7 @@ bool register_node_events(se::Object *nodeClass, const NativeNodeEventListener *
     se::Value setup;
     auto *isolate = v8::Isolate::GetCurrent();
     if (!register_native_node_runtime_method(nodeClass, "_inputEnabled", nodeInputEnabled) || !register_native_node_runtime_method(nodeClass, "_setInputEnabled", setNodeInputEnabled) || !register_native_node_runtime_method(nodeClass, "_inputOrderRevision", inputOrderRevision) || !register_native_node_runtime_method(nodeClass, "_inputMasks", nodeInputMasks)) return false;
+    if (!register_native_node_runtime_method(nodeClass, "_installUITransformSignals", installUITransformSignals)) return false;
     return processor_binding::captureAPIs() && nodeClass->getProperty("_installEventPrototype", &setup) && setup.isObject() && setup.toObject()->_getJSObject()->DefineOwnProperty(isolate->GetCurrentContext(), v8::String::NewFromUtf8Literal(isolate, "length"), v8::Integer::New(isolate, 4), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
 #else

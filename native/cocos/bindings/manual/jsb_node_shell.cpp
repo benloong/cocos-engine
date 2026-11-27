@@ -601,7 +601,7 @@ bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_rememberShellProcessor", rememberProcessor, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_rememberShellViews", rememberViews, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_isShellReleased", shellReleased, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_destroyShellProcessor", destroyProcessor, true)) return false;
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "getScene", runtimeScene, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_getChildrenView", getChildrenView, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_setChildrenView", setChildrenView, true)) return false;
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_shellState", shellState, true)) return false;
-    return nodeClass->getProperty("_installNativeShell", &setup) && setup.isObject() && setup.toObject()->_getJSObject()->DefineOwnProperty(isolate->GetCurrentContext(), key("length"), v8::Integer::New(isolate, 4), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
+    return nodeClass->getProperty("_installNativeShell", &setup) && setup.isObject() && setup.toObject()->_getJSObject()->DefineOwnProperty(isolate->GetCurrentContext(), key("length"), v8::Integer::New(isolate, 5), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
 } // namespace cc::bindings
 #else

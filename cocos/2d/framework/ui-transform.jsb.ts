@@ -26,7 +26,7 @@ import { help, executeInEditMode, executionOrder, menu, tooltip, displayOrder, s
 import { EDITOR } from 'internal:constants';
 import { Component } from '../../scene-graph/component';
 import { registerUIComponent, directUIComponents } from './native-ui-component.jsb';
-import { Rect, Size, Vec2, Vec3, geometry, Mat4, visibleRect, warnID } from '../../core';
+import { Rect, Size, Vec2, Vec3, geometry, Mat4, visibleRect, warnID, ValueType } from '../../core';
 import { director } from '../../game/director';
 import { NodeEventType } from '../../scene-graph/node-event';
 import { queueUITransformParentChange, queueUITransformSiblingOrder } from './ui-transform-sibling-order.jsb';
@@ -375,6 +375,12 @@ if (directUIComponents) {
     };
 }
 export { PublicUITransform as UITransform };
+if (directUIComponents && jsb.Node._installNativeShell?.length === 5) {
+    jsb.Node._installNativeShell(undefined, { uiTransform: {
+        prototype: PublicUITransform.prototype, descriptors: Object.getOwnPropertyDescriptors(PublicUITransform.prototype),
+        size: Size, vec2: Vec2, valueType: ValueType, nativeLayoutSignals,
+    } });
+}
 if (typeof jsb.Director?._installPointerTransformMethods === 'function') {
     const proto = PublicUITransform.prototype as any;
     let current = proto;

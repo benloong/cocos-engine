@@ -1495,3 +1495,56 @@ node native/tests/2d-poc/run-node-views.cjs <new-diagnostic-player.exe> <old-exp
 node native/tests/2d-poc/run-node-views-regressions.cjs <result-directory>
 node native/tests/2d-poc/verify-node-views.cjs <result-directory> docs/acceptance/native-2d-20261128/native-node-views.json
 ```
+
+## 第四十二批：UITransform 首次包装与组件状态适配
+
+### Native 初始化与所有权
+
+在既有 NativeNodeRuntime 私有服务内实现 UITransform 的 _ctor、该类使用的 Component 状态安装、Size/Vec2 视图访问器和 _onPreDestroy 快照函数体。C++ 工厂和原生新建组件第一次暴露给脚本时，不再执行通用 UI _ctor、installBoundState、UITransform 初始化以及 Size/Vec2/ValueType 的默认 TS 构造。没有新增 NativeComponent 类；UITransform 的 C++ 继承关系、Node 的 Component 指针数组和显式引用计数保持既有模型。
+
+node、_enabled、enabled 的访问器由 C++ 绑定执行，_objFlags 沿用已有原生标志位工厂，兼容分支也由 C++ 实现。恢复预赋的 node 仍使用同一 WeakMap；组件挂载后读取实际 C++ owner，禁止把已挂载组件的 node 改为其他值。生命周期位仍由原生激活器/调度器拥有，未建立另一份 enabled 或 flags 状态。
+
+Size/Vec2 保留原公开 prototype、枚举字段、稳定视图身份和标量写入语义；_contentSize/_anchorPoint/_priority/_native 的描述符保持原行为。字段闭包通过函数私有数据捕获组件，不把实例加入全局强根。已有布局信号绑定继续保存同一个 anchor 视图。组件与保留视图可在释放所有权后共同回收，VM 清理释放共享上下文/数学元数据/方法表，重启重新安装。
+
+通用 UI 注册仅向 Native 交接名字、原型、_ctor 描述符和既有 backend；**由 C++ 决定本批只替换 UITransform**。其他组件的原初始化继续作为尚未迁移的路径。无原生管理信息的借用对象仍按原 backend 描述符恢复，不强行为其安装受 Node 管理的状态。
+
+### JSB 元数据与求值语义
+
+沿用 _installNativeShell 的可选元数据协议，长度 5 标识本批能力，不增加初始化槽位或内部类导出。Component 薄壳交接 n2d namespace、恢复引用表、能力位及激活异常上下文；原私有 caller 变量改为该上下文的同名字段，其余 TS 激活逻辑逐字核对。UITransform 薄壳交接现有 Size/Vec2/ValueType、类描述符和信号能力。Node/Scene 仅扩展协议选择，保持旧播放器和旧包兼容。Web、共享 Component/数学源、C++ 核心、构建配置、公开导出清单均未改，C++ 不做 serialize/deserialize。
+
+状态访问器保留真实 getNode/isEnabled/setEnabled、函数 .call 和 Boolean 的选择与执行顺序。_enabled 写入先选择原生方法及其 .call，再转换 Boolean，最后调用；用户返回的原始 Symbol、getter 抛出的 Symbol 和激活异常不被替换。C++ 激活 helper 与原 ScriptComponent 分派共享异常上下文，嵌入调用后恢复前一个 caller；原用户 onEnable 错误保持同一对象。该 ScriptComponent 回调适配仍是既有 TS 路径，没有以 UITransform 状态迁移签收全部脚本分派。
+
+默认 Size/Vec2 的空 ValueType 父构造直接分配并写初始标量；用户替换父构造时按实际 super/newTarget 调用。标量视图捕获组件并在每次访问时选择真实方法，整视图赋值先选择 callee，再依次读取 width/height 或 x/y，falsy 值仍忽略。初始化中途抛错保留已完成的字段写入及尚未被替换的旧视图。
+
+快照函数先按实际迭代器遍历两个视图，再按真实 Object.keys/defineProperty 处理每个标量，成功后才清空 _native。defineProperty getter 在标量 getter 前求值；中途抛错保留原始异常、已发生的写入和未清空的 _native。完整组件销毁仍有现存分派/字段清理包装，不能把快照函数体原生化等同于整个销毁链路原生化。
+
+本批没有新增智能指针、setBorrowedNode 或 isManagedComponent 判断；四个改动 C++ 文件使用 native/.clang-format 和 Native CI 同版 clang-format 12.0.1，通过 --dry-run --Werror。现有 Native 命名、文件组织及样式保持，JSB 没有新增初始化/状态分派算法。
+
+### 首次包装与兼容验证
+
+开启、getter、上一播放器、旧包和仅组件开启各 39 个具名区间；开启/getter/旧包各两次 VM。关闭配置使用原 TS 数学数据字段，比较六个通用视图区间。六组组件/视图循环全部回收。开启/getter 所有被测区间只执行 main.js 中的夹具/用户函数，没有其他引擎脚本 URL 执行。getter 配置同时覆盖 Size 原型 setter 与标志位兼容访问器，安装期间不探测这些 getter/setter。[完整结果、残留校准及指纹](acceptance/native-2d-20261128/native-ui-transform-wrapper.json)
+
+| 验证 | 证据与范围 |
+| --- | --- |
+| 第一次工厂包装 | 真实 C++ 工厂创建组件；旧播放器执行 ValueType 两次、Size/Vec2/installBoundState/通用 ctor/初始化各一次，新路径无引擎脚本。 |
+| 第一次原生组件查询 | 保留前批原生 Widget 创建和首次 getComponent 测试，不提前建立被测组件包装；两次 VM 的 NodeViews 首次查询区间均无引擎 JS。 |
+| 状态与恢复 | 未挂载 node、恢复预赋/清除、提交到 C++ 数组、挂载后归属及非法重新赋值，local/effective enabled、标志位读写、借用 backend 和具体 Native 类禁止继承。 |
+| 用户语义 | 实际 .call/Boolean/方法 getter 顺序，原始值/异常，动态数学 super、新构造失败后的部分状态，快照求值顺序与原始异常。ScriptComponent.onEnable 错误另在零执行区间之外核对。 |
+| 视图与释放 | Size/Vec2/标量/priority 读写、falsy 整视图赋值、稳定身份、快照后数据字段、保留标量、组件/视图 GC 和 VM 重启。 |
+
+前批 NodeViews 每次 VM 的 45 个区间现有 43 个无引擎 JS，剩余仅为重复 UI 组件的 warn/warnID/格式器，以及可观察 Node _ctor.apply 的原 Scene 包装，按前批相同函数体与计数精确核对。本批仍使用 Native V8 intrinsics，不声称这些操作零 API 进入或 CPU/分配/GC 改善。
+
+35 项运行时回归，NodeViews/Node 构造视图/Node API/processor/Invoker/Eventify/指针服务普通及 getter，窗口/策略/View/PAL/Screen 普通及 getter，三种源覆写和源转换，三配置 Camera/Canvas/渲染，普通 Release 同资源 ON → OFF → ON，类型检查、15 套/115 项 Jest、HTML5 和四文件 C++ 格式检查通过。五个 Release 播放器按最终代码构建。节点信号仍为订阅 5、once 4，布局 once 为 2，空监听/移除/完成后及失效目标保持零。空场景 60 帧和后续 10 帧的 frame/gap API 进入和实际 JS 仍为零。无 VM 核心未改，旧日志继承且未重跑；历史无日志 0xC0000008 启动失败未归因。
+
+UITransform 公开属性/方法、通用 Component/ScriptComponent 状态安装、完整组件销毁分派仍未通过最终门禁。下一批先推广原生状态安装并迁移 UITransform 公开包装与销毁依赖，再继续 Scene 可观察 apply、诊断服务、其他 Node/processor/数学方法与输入所有权。池初始化、View/窗口/DOM、Widget INIT、Settings、时钟和其余设备/控件继续实施。完整输入、内部隐藏、W3、整帧与默认推广保持未通过；其他平台/脚本后端、物理触摸未验证，EventDispatcher 保留。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-ui-transform-wrapper.cjs <new-diagnostic-player.exe> <new-exported-data> <ui-transform-wrapper-on.json> ON
+node native/tests/2d-poc/run-ui-transform-wrapper.cjs <new-diagnostic-player.exe> <new-exported-data> <ui-transform-wrapper-getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-ui-transform-wrapper.cjs <previous-diagnostic-player.exe> <new-exported-data> <ui-transform-wrapper-before.json> BEFORE
+node native/tests/2d-poc/run-ui-transform-wrapper.cjs <disabled-player.exe> <new-exported-data> <ui-transform-wrapper-off.json> OFF
+node native/tests/2d-poc/run-ui-transform-wrapper.cjs <new-diagnostic-player.exe> <old-exported-data> <ui-transform-wrapper-old.json> OLD
+node native/tests/2d-poc/run-ui-transform-wrapper-regressions.cjs <result-directory>
+node native/tests/2d-poc/verify-ui-transform-wrapper.cjs <result-directory> docs/acceptance/native-2d-20261128/native-ui-transform-wrapper.json
+```

@@ -94,7 +94,7 @@ function handleNativeTouchEnd (this: TouchEndProcessor, event: EventTouch): void
 }
 
 const runtimeSetup = jsb.Node._installNativeShell;
-const nativeNodeRuntime = runtimeSetup?.length === 3 || runtimeSetup?.length === 4;
+const nativeNodeRuntime = runtimeSetup?.length === 3 || runtimeSetup?.length === 4 || runtimeSetup?.length === 5;
 const nodeRuntime = nativeNodeRuntime ? runtimeSetup(undefined, { runtime: {
     processor: SharedNodeEventProcessor, ui: NodeUIProperties, vec3: Vec3, quat: Quat, valueType: ValueType, legacy: cclegacy,
 } }) : createLegacyNodeRuntime();

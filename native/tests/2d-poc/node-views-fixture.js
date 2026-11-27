@@ -1,6 +1,6 @@
 function installNodeViewsObserver(override) {
     const setup = jsb.Node._installNativeShell, state = globalThis.__nodeViewsState = { reads: 0, probed: false };
-    if (!override || setup?.length !== 4) return;
+    if (!override || ![4, 5].includes(setup?.length)) return;
     const wrapped = function (...args) {
         if (args[1]?.ui) {
             const proto = args[1].ui.prototype;

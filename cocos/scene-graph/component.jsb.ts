@@ -114,17 +114,17 @@ if (nativeFrames) {
 }
 
 // Direct script activation errors have to cross the native call with their original identity.
-let caller: { error?: unknown } | undefined;
+const activationState: { caller: { error?: unknown } | undefined } = { caller: undefined };
 function activate (target: Component | Node, enabled?: boolean, changeLocal = false): void {
-    const previous = caller;
+    const previous = activationState.caller;
     const result: { error?: unknown } = {};
-    caller = result;
+    activationState.caller = result;
     try {
         const ok = jsb.Node._componentActivation(target, enabled, changeLocal);
         if ('error' in result) throw result.error;
         if (!ok) throw new Error('Native component activation failed');
     } finally {
-        caller = previous;
+        activationState.caller = previous;
     }
 }
 
@@ -195,7 +195,7 @@ if (nativeActivation) {
                 legacyCC._throw(error);
                 return true;
             }
-            if (caller) caller.error = error;
+            if (activationState.caller) activationState.caller.error = error;
             else legacyCC._throw(error);
             return false;
         }
@@ -249,6 +249,11 @@ if (nativeComponentAPI) {
 
 // References assigned by the deserializer remain accessible until Node commits its list.
 const restoredNodes = new WeakMap<Component, Component['node']>();
+if (jsb.Node._installNativeShell?.length === 5) {
+    jsb.Node._installNativeShell(undefined, { componentState: {
+        nativeNamespace: n2d, restoredNodes, activationState, nativeActivation, nativeFlagAccessors,
+    } });
+}
 export function installBoundState (instance: Component): void {
     const enabled = instance._enabled;
     const native = n2d.Component.prototype;

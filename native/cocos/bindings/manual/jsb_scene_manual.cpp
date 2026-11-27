@@ -2031,6 +2031,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     __jsb_cc_Node_proto->defineFunction("_readComponents", _SE(readComponents));
     #if defined(CC_NATIVE_DIRECTOR)
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_readComponents", readComponents, true)) return false;
+    if (!register_native_node_runtime_method(nodeVal.toObject(), "_componentBindingInfo", componentBindingInfo) || !register_native_node_runtime_method(nodeVal.toObject(), "_componentFlags", componentFlags) || !register_native_node_runtime_method(nodeVal.toObject(), "_componentActivation", componentActivation)) return false;
     #endif
 #endif
     nodeVal.toObject()->defineFunction("_setTempFloatArray", _SE(js_scene_Node_setTempFloatArray));
