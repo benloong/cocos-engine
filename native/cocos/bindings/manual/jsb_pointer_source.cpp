@@ -7,6 +7,7 @@
     #include "application/ApplicationManager.h"
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
+    #include "bindings/manual/NativeCallbackStorage.h"
     #include "bindings/manual/NativeCallbackTarget.h"
     #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/NativePointerConstructors.h"
@@ -31,10 +32,28 @@ bool legacyFields[4]{};
 bool nativeSetup{false};
 auto& input() { return cc::Director::getInstance()->getPointerInput(); }
 auto key(const char* name) { return v8::String::NewFromUtf8(v8::Isolate::GetCurrent(), name).ToLocalChecked(); }
-bool get(Object owner, const char* name, Value& value) { return owner->Get(v8::Isolate::GetCurrent()->GetCurrentContext(), key(name)).ToLocal(&value); }
+bool get(Object owner, v8::Local<v8::String> name, Value& value) {
+    bool handled;
+    return native_callback_storage_get(owner, name, value, handled) && (handled || owner->Get(v8::Isolate::GetCurrent()->GetCurrentContext(), name).ToLocal(&value));
+}
+bool get(Object owner, const char* name, Value& value) { return get(owner, key(name), value); }
+bool arrayLength(v8::Local<v8::Array> array, uint32_t& length) {
+    if (!has_private_native_callback_storage(array)) {
+        length = array->Length();
+        return true;
+    }
+    Value value;
+    if (!get(array, "length", value) || !value->IsUint32()) return false;
+    length = value.As<v8::Uint32>()->Value();
+    return true;
+}
+bool arrayGet(v8::Local<v8::Array> array, uint32_t index, Value& value) { return get(array, key(std::to_string(index).c_str()), value); }
 bool data(Object owner, v8::Local<v8::String> name, Value& value) {
     auto* isolate = v8::Isolate::GetCurrent();
     const auto context = isolate->GetCurrentContext();
+    bool handled;
+    if (!native_callback_storage_get(owner, name, value, handled)) return false;
+    if (handled) return true;
     Value descriptor, stored;
     for (Value current = owner; current->IsObject(); current = current.As<v8::Object>()->GetPrototype()) {
         current = native_pointer_constructor_target(current);
@@ -110,6 +129,11 @@ bool windowId(Value value, uint32_t& result) {
 bool writableBoolean(Object owner, const char* name, bool& value) {
     const auto context = v8::Isolate::GetCurrent()->GetCurrentContext();
     Value desc, result, writable;
+    if (has_private_native_callback_storage(owner)) {
+        if (!get(owner, name, result) || !result->IsBoolean()) return false;
+        value = result->IsTrue();
+        return true;
+    }
     if (!owner->GetOwnPropertyDescriptor(context, key(name)).ToLocal(&desc) || !desc->IsObject() || !data(desc.As<v8::Object>(), "value", result) || !result->IsBoolean() || !data(desc.As<v8::Object>(), "writable", writable) || !writable->IsTrue()) return false;
     value = result->IsTrue();
     return true;
@@ -123,7 +147,8 @@ bool sourceList(Object source, Object settings, v8::Local<v8::String> type, Obje
     forward = count == 1;
     root = false;
     if (!row->IsObject()) return row->IsUndefined() && count == 0;
-    if (row->IsProxy() || !data(row.As<v8::Object>(), "callbackInfos", infos) || !infos->IsArray() || infos->IsProxy() || infos.As<v8::Array>()->Length() != count) return false;
+    uint32_t size;
+    if (row->IsProxy() || !data(row.As<v8::Object>(), "callbackInfos", infos) || !infos->IsArray() || infos->IsProxy() || !arrayLength(infos.As<v8::Array>(), size) || size != count) return false;
     bool invoking;
     if (!writableBoolean(row.As<v8::Object>(), "isInvoking", invoking)) return false;
     root = !invoking;
@@ -155,6 +180,9 @@ bool invoke(Object receiver, Value method, const se::ValueArray& args = {}) {
 bool writeFlag(Object owner, const char* name, bool value) {
     auto* isolate = v8::Isolate::GetCurrent();
     const auto context = isolate->GetCurrentContext();
+    bool handled;
+    if (!native_callback_storage_set(owner, key(name), v8::Boolean::New(isolate, value), handled)) return false;
+    if (handled) return true;
     Value descriptor, writable, enumerable, configurable;
     if (!owner->IsProxy() && !owner->GetOwnPropertyDescriptor(context, key(name)).ToLocal(&descriptor)) return false;
     if (!owner->IsProxy() && descriptor->IsObject() && get(descriptor.As<v8::Object>(), "writable", writable) && writable->IsTrue() && get(descriptor.As<v8::Object>(), "enumerable", enumerable) && get(descriptor.As<v8::Object>(), "configurable", configurable)) {
@@ -380,6 +408,7 @@ bool finish(Context& state) {
     if (!writeFlag(state.list, "isInvoking", false) || !get(state.list, "containCanceled", canceled)) return false;
     if (!canceled->BooleanValue(isolate)) return true;
     if (!get(state.list, "purgeCanceled", purge) || !get(model.toObject()->_getJSObject(), "purge", expected)) return false;
+    if (has_private_native_callback_storage(state.list) && purge->StrictEquals(expected)) return purge_private_native_callback_list(state.list);
     if (!purge->StrictEquals(expected) || !data(state.list, "callbackInfos", infos) || !infos->IsArray() || infos->IsProxy()) return invoke(state.list, purge);
     const auto array = infos.As<v8::Array>();
     for (uint32_t i = array->Length(); i > 0; --i) {
@@ -506,13 +535,15 @@ bool snapshot(Object source, const std::vector<const char*>& names, Object& resu
             if (!list->IsObject() || !get(list.As<v8::Object>(), "callbackInfos", infos)) return false;
             if (infos->BooleanValue(isolate)) {
                 if (!infos->IsArray() || infos->IsProxy()) return false;
-                saved->Set(context, key("length"), v8::Integer::NewFromUnsigned(isolate, infos.As<v8::Array>()->Length())).Check();
-                for (uint32_t i = 0; i < infos.As<v8::Array>()->Length(); ++i) {
-                    const auto exists = infos.As<v8::Array>()->Has(context, i);
+                uint32_t count;
+                if (!arrayLength(infos.As<v8::Array>(), count)) return false;
+                if (!saved->Set(context, key("length"), v8::Integer::NewFromUnsigned(isolate, count)).FromMaybe(false)) return false;
+                for (uint32_t i = 0; i < count; ++i) {
+                    const auto exists = has_private_native_callback_storage(infos) ? v8::Just(true) : infos.As<v8::Array>()->Has(context, i);
                     Value info;
                     if (exists.IsNothing()) return false;
                     if (!exists.FromJust()) continue;
-                    if (!infos.As<v8::Array>()->Get(context, i).ToLocal(&info)) return false;
+                    if (!arrayGet(infos.As<v8::Array>(), i, info)) return false;
                     if (info->BooleanValue(isolate)) {
                         if (!info->IsObject()) return false;
                         const auto row = v8::Array::New(isolate, 4);
@@ -665,14 +696,14 @@ bool install(se::State& state) {
         if (!rows.As<v8::Object>()->GetOwnPropertyNames(context).ToLocal(&names)) return false;
         for (uint32_t i = 0; i < names->Length(); ++i) {
             Value name, saved, list, infos;
-            if (!names->Get(context, i).ToLocal(&name) || !rows.As<v8::Object>()->Get(context, name).ToLocal(&saved) || !saved->IsArray() || !table.As<v8::Object>()->Get(context, name).ToLocal(&list)) return false;
+            if (!names->Get(context, i).ToLocal(&name) || !rows.As<v8::Object>()->Get(context, name).ToLocal(&saved) || !saved->IsArray() || !get(table.As<v8::Object>(), name.As<v8::String>(), list)) return false;
             if (!list->IsObject()) continue;
             if (!get(list.As<v8::Object>(), "callbackInfos", infos) || !infos->IsArray()) return false;
             for (uint32_t j = 0; j < saved.As<v8::Array>()->Length(); ++j) {
                 Value row, info, check;
                 if (!saved.As<v8::Array>()->Get(context, j).ToLocal(&row)) return false;
                 if (!row->IsArray()) continue;
-                if (!infos.As<v8::Array>()->Get(context, j).ToLocal(&info) || !info->IsObject() || !get(info.As<v8::Object>(), "check", check) || !row.As<v8::Object>()->CreateDataProperty(context, 3, check).FromMaybe(false)) return false;
+                if (!arrayGet(infos.As<v8::Array>(), j, info) || !info->IsObject() || !get(info.As<v8::Object>(), "check", check) || !row.As<v8::Object>()->CreateDataProperty(context, 3, check).FromMaybe(false)) return false;
             }
         }
     }

@@ -370,6 +370,7 @@
                 "cocos/2d/event/index.ts": "cocos/2d/event/index.jsb.ts",
                 "cocos/input/types/index.ts": "cocos/input/types/index.jsb.ts",
                 "cocos/input/system-event.ts": "cocos/input/system-event.jsb.ts",
+                "cocos/core/event/event-target.ts": "cocos/core/event/event-target.jsb.ts",
                 "cocos/input/types/event/event.ts": "cocos/input/types/event/event.jsb.ts",
                 "cocos/input/types/event/event-mouse.ts": "cocos/input/types/event/event-mouse.jsb.ts",
                 "cocos/input/types/event/event-touch.ts": "cocos/input/types/event/event-touch.jsb.ts",

@@ -10,6 +10,8 @@
 
 第二十五批先接管 SystemEvent 的未暴露监听存储，并建立可收集循环的 VM 私有可达关系和按需兼容投影；指针源与通用 EventTarget 的存储仍在后续清单中。各批验收按具体操作和配置划定范围，不能将此局部进展扩展为所有监听器已经在独立 Native 模型中运行。
 
+第二十六批再将既有公开 EventTarget 的构造与方法接到 C++，让新指针源从创建时就使用私有监听存储。初始化前已经访问的表与数组保留其兼容身份；Eventify、CallbacksInvoker、旧构造器以及 PAL 源对象本身仍在后续清单中。
+
 ## 第一批：输入帧队列处理
 
 本批接入 Windows MSVC x64/V8 Release 的显式 `CC_NATIVE_DIRECTOR` 配置。C++ Director 在 BEGIN_FRAME 之后、BEFORE_UPDATE 之前直接执行输入队列处理，不再每帧调用 TS 的 `_frameDispatchEvents`。暂停帧仍处理输入；处理失败时中止当前帧的后续阶段，不增加帧号。关闭开关或旧 JS 包未安装新适配时，保留原输入阶段。Director shutdown 与 VM 清理分别清除入口与脚本句柄，重启后重新安装。
@@ -816,4 +818,49 @@ node native/tests/2d-poc/run-callback-storage.cjs <previous-diagnostic-player.ex
 node native/tests/2d-poc/run-callback-storage.cjs <disabled-player.exe> <exported-data> <storage-off.json> OFF
 node native/tests/2d-poc/run-callback-storage.cjs <new-diagnostic-player.exe> <old-exported-data> <storage-old.json> OLD
 node native/tests/2d-poc/verify-callback-storage.cjs <result-directory> docs/acceptance/native-2d-20261127/native-callback-storage.json
+```
+
+## 第二十六批：公开 EventTarget 与指针源私有监听存储
+
+### 先迁移构造，保持原引用
+
+指针源在安装原生适配前，已通过 TS EventTarget 登记默认监听器。直接在安装点换表或清空已有列表会破坏调用者此前可能保存的引用。本批将构造移到这些登记之前：C++ 为既有公开类型绑定 jsb.EventTarget，新 Native 包的 event-target.jsb.ts 只选择原生构造器、保留原类型声明并更新 legacyCC 别名。没有新增玩家类型，也没有导出 NativeCallbackTarget、CallbackInfo、CallbackList、私有构造 trap 或内部源类型。
+
+原 event-target.ts 和 Web 实现逐字节保持；Native 专用 event-target.legacy.ts 是原文件的精确副本，供旧播放器和关闭配置使用。cc.config.json 只增加一条 Native EventTarget 覆盖，HTML5 不走该模块。薄层不增加登记、遍历、状态维护或序列化算法。
+
+新对象在 C++ 构造期间建立私有表和访问器，随后默认 on/once/off/emit 等方法直接使用第二十五批的 C++ 槽位和 VM 私有可达关系。公开 EventTarget 仍允许用户继承；内部 Empty 父构造器和方法 apply/construct trap 在 C++ 私有范围内建立，不增加脚本命名空间入口。未改变组件继承限制、C++ 调度或回调顺序，没有增加智能指针。
+
+### 构造与方法语义
+
+C++ 保持原类名、构造长度、原型方法顺序和属性描述符。派生类实际调用当前 super，Reflect.construct 的 newTarget.prototype 在父构造位置读取；父构造可返回替代对象或抛出原始 Symbol 等值。保留打包后构造器 super(...args) 对 rest 数组迭代器的观察，用户覆写迭代器时由 C++ 逐步取得 next/done/value，并按原顺序调用用户函数。字段定义跳过继承的 setter，冻结对象失败仍抛 TypeError；父构造返回可观察 Proxy 时保留实际 VM 字段，仅发生原来的单次 defineProperty trap。
+
+原生方法使用私有 apply trap 保留调用方传入的原始 this。null/undefined、Number、String、Boolean、Symbol 和 BigInt 不再被普通 V8 原生入口预先装箱；原始值的继承 getter/setter 经原生 Reflect.get/set 得到实际原始 receiver。借用 clear/removeAll 时，对 null/undefined 监听表的 for-in 保持为空。后两项同时修正既有原生回调内核在严格接收者和空表枚举上的偏差，验收与关闭配置的 TS 结果对照，不把先前 Native 偏差视为兼容标准。
+
+### 指针源直接读取 C++ 存储
+
+jsb_pointer_source.cpp 的初始化快照、方法身份检查、列表长度、条目读取、派发标志和取消清理直接使用绑定私有存储接口，避免内部读取 `_callbackTable` 时触发公开兼容投影。普通鼠标的 6 个默认监听数组、触摸特性配置下的 4 个数组，在初始化与真实调用前均由诊断检查确认仍为 C++ 规范数组。
+
+显式读取表、用户 getter/方法或已经暴露的池对象仍就地投影到原占位对象。新增安装前暴露鼠标监听表的测试：安装完成后 target、table、list、callbackInfos、CallbackInfo 和 callback 引用全部相同；该鼠标表继续使用兼容 VM 字段，未暴露的触摸表保持私有。不会为得到私有存储而换掉已有引用。默认源回调在原实时监听位置由 C++ 交付，额外监听、once、移除、重入、异常及正在派发的标志沿用既有顺序。
+
+Input 单例的已支持事件仍由 C++ RuntimeEventTarget 管理；单独的 legacyTable 有意保留为兼容数据属性，供旧方法及未迁移的类型使用。此次没有把兼容表描述为第二套新的权威输入登记表。
+
+### 验收、回收差异和后续
+
+新增 43 个具名区间，覆盖直接构造、派生、newTarget、动态父构造、冻结/Proxy 返回、原始异常、用户迭代器、七类严格接收者、20 个空对象/空表借用操作、原始值访问器、Symbol 参数、once、兼容投影和源引用。新配置、触摸配置和安装前暴露配置分别经过两个 VM；同一新包还对照上一提交播放器、完整关闭和仅组件开启，旧包也在新播放器中经过两个 VM。新配置的这些区间不执行引擎 TS，旧路径的构造区间校准到实际 TS 执行。[验收、范围与实现/播放器指纹](acceptance/native-2d-20261127/native-event-target.json)
+
+普通 EventTarget 的目标/回调循环在新路径中可回收；同一用例在上一播放器的旧 VM 池路径中未回收，单独记入结果，不伪称所有 GC 结果相同。旧 Pool.alloc 分配后未清除 `_freePool` 中的占用槽；新原生空闲池只强持有已归还条目，活动条目由目标私有对象图保活。SystemEvent 的 Symbol/WeakMap、回调保活、数组索引 setter、启动前 push 覆写和投影重入继续回归。此结果不表示已测得 CPU、分配或 GC 性能改善。
+
+公开事件构造/方法、缓存特殊值、输入/来源/节点触摸、实际 Windows 鼠标消息、Scheduler/系统、节点事件、组件定时器、Widget、帧末维护、三配置绘制、普通 Release ON → OFF → ON，以及连续 60 个空帧和后续 10 帧的 frame/gap 继续回归。类型检查、原 54 项 Jest、额外 22 项 callbacks-invoker/eventify 测试和 HTML5 构建本批重新运行。未改动的无 VM 核心复用第二十五批的签收日志与指纹，明确标记未重跑；新增构造、弱引用和监听存储只以实际 V8 播放器验证。全部 8 个修改的 C++ 文件通过 Native 配置的 clang-format 12.0.1 严格检查。
+
+本批签收当前 Native 包的公开 EventTarget 类及默认指针源私有监听存储。Eventify 混入、CallbacksInvoker、保存的旧构造器及旧包仍有脚本路径；PAL 源对象构造、源剩余方法和特殊转换、特性服务、其他设备、控件及既有内部导出继续迁移。触摸配置不代表 Windows 物理触摸硬件验收。完整监听存储、完整输入、W3、整帧和默认推广门禁保持未通过，EventDispatcher 继续保留，Director 默认仍关闭。下一步迁移 PAL 源对象构造与剩余源方法，再统一 Eventify/CallbacksInvoker 和其余设备。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-event-target.cjs <new-diagnostic-player.exe> <new-exported-data> <target-on.json> ON
+node native/tests/2d-poc/run-event-target.cjs <new-diagnostic-player.exe> <new-exported-data> <target-touch.json> ON --touch-profile
+node native/tests/2d-poc/run-event-target.cjs <new-diagnostic-player.exe> <new-exported-data> <target-alias.json> ON --preexpose
+node native/tests/2d-poc/run-event-target.cjs <previous-diagnostic-player.exe> <new-exported-data> <target-before.json> BEFORE
+node native/tests/2d-poc/run-event-target.cjs <disabled-player.exe> <new-exported-data> <target-off.json> OFF
+node native/tests/2d-poc/run-event-target.cjs <new-diagnostic-player.exe> <old-exported-data> <target-old.json> OLD
+node native/tests/2d-poc/verify-event-target.cjs <result-directory> docs/acceptance/native-2d-20261127/native-event-target.json
 ```

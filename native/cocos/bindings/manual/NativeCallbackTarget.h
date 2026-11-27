@@ -1,6 +1,10 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #pragma once
 #include "bindings/jswrapper/config.h"
+namespace se {
+class Object;
+}
+bool register_native_event_target(se::Object* publicNamespace);
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <v8.h>
 namespace se {
@@ -19,4 +23,5 @@ bool invoke_native_callback_target(v8::Local<v8::Object> owner, v8::Local<v8::Va
 v8::Local<v8::Value> native_callback_purge_method();
 v8::Local<v8::Value> native_callback_emit_method();
 bool empty_private_native_callback_target(v8::Local<v8::Object> owner, v8::Local<v8::Value> type, bool& handled, bool& empty);
+bool purge_private_native_callback_list(v8::Local<v8::Object> list);
 #endif

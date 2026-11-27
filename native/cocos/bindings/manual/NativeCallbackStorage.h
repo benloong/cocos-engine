@@ -6,6 +6,7 @@ namespace se {
 class Object;
 }
 bool inspect_native_callback_storage(se::Object* owner, size_t& slots, size_t& liveNodes, bool& privateTable);
+size_t inspect_private_native_callback_arrays(se::Object* owner);
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <v8.h>
     #include <vector>

@@ -365,6 +365,7 @@ static bool inspectNativeCallbacks(se::State& s) {
     result->setProperty("privateTable", se::Value(privateTable));
     result->setProperty("slots", se::Value(static_cast<double>(slots)));
     result->setProperty("nodes", se::Value(static_cast<double>(nodes)));
+    result->setProperty("privateArrays", se::Value(static_cast<double>(inspect_private_native_callback_arrays(s.args()[0].toObject()))));
     s.rval().setObject(result.get());
     return true;
 }

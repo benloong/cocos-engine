@@ -224,6 +224,9 @@ bool create_private_native_callback_storage(Object object, Kind kind) {
     return true;
 }
 bool install_private_native_callback_storage(Object owner) {
+    // A super constructor may return an observable Proxy. Its field was
+    // already defined by the caller; preserve that single definition trap.
+    if (owner->IsProxy()) return true;
     if (!setup()) return false;
     if (ownerCell(owner, false)) return true;
     Value descriptor, previous;
@@ -445,7 +448,21 @@ bool inspect_native_callback_storage(Object owner, size_t& slots, size_t& liveNo
 bool inspect_native_callback_storage(se::Object* owner, size_t& slots, size_t& liveNodes, bool& privateTable) {
     return inspect_native_callback_storage(owner->_getJSObject(), slots, liveNodes, privateTable);
 }
+size_t inspect_private_native_callback_arrays(se::Object* owner) {
+    auto* cell = ownerCell(owner->_getJSObject(), true);
+    auto* node = cell ? find(table(cell)) : nullptr;
+    if (!node || node->projected) return 0;
+    size_t arrays = 0;
+    for (auto& entry : node->slots) {
+        auto* list = find(entry.value.get());
+        if (!list || list->projected || list->kind != Kind::LIST) continue;
+        auto* infos = slot(list, key("callbackInfos"));
+        if (infos && has_private_native_callback_storage(infos->value.get())) ++arrays;
+    }
+    return arrays;
+}
 #else
+size_t inspect_private_native_callback_arrays(se::Object*) { return 0; }
 bool inspect_native_callback_storage(se::Object*, size_t& slots, size_t& liveNodes, bool& privateTable) {
     slots = liveNodes = 0;
     privateTable = false;

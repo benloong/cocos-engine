@@ -6,6 +6,7 @@
     #include <vector>
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
+    #include "core/data/Object.h"
 namespace {
 using Value = v8::Local<v8::Value>;
 using Object = v8::Local<v8::Object>;
@@ -29,7 +30,7 @@ enum Method { ON,
               REMOVE_TARGET,
               EMPTY,
               COUNT };
-se::Value config, basePrototype, infoPrototype, listPrototype;
+se::Value config, basePrototype, infoPrototype, listPrototype, eventConstructor, constructBuiltin, setBuiltin, getBuiltin, iteratorBuiltin;
 std::array<se::Value, COUNT> functions;
 // Only free, reset entries are rooted here. Active listeners belong to their
 // target's VM table, so a standalone target/callback cycle can be collected.
@@ -51,6 +52,10 @@ bool get(Value owner, Value name, Value& value) {
     if (handled) return true;
     Object object;
     if (!owner->ToObject(context()).ToLocal(&object)) return false;
+    if (!owner->IsObject()) {
+        Value parameters[]{object, name, owner};
+        return getBuiltin.toObject()->_getJSObject().As<v8::Function>()->Call(context(), undefined(), 3, parameters).ToLocal(&value);
+    }
     if (has_private_native_callback_storage(owner)) {
         // User getters/methods see a complete compatibility object. The
         // default native methods operate on its unexposed C++ fields.
@@ -77,6 +82,11 @@ bool set(Value owner, Value name, Value value) {
     if (handled) return true;
     Object object;
     if (!owner->ToObject(context()).ToLocal(&object)) return false;
+    if (!owner->IsObject()) {
+        Value parameters[]{object, name, value, owner}, written;
+        if (!setBuiltin.toObject()->_getJSObject().As<v8::Function>()->Call(context(), undefined(), 4, parameters).ToLocal(&written)) return false;
+        return written->IsTrue() || fail("Cannot assign primitive event storage");
+    }
     // Preserve ordinary descriptors without entering the Set builtin. Proxies,
     // inherited setters and coercible keys take their actual operation once.
     if (!object->IsProxy() && name->IsName()) {
@@ -217,7 +227,13 @@ bool offHook(Value owner) {
 bool keys(Value owner, v8::Local<v8::Array>& result) {
     Value table;
     Object object;
-    if (!get(owner, "_callbackTable", table) || !table->ToObject(context()).ToLocal(&object)) return false;
+    if (!get(owner, "_callbackTable", table)) return false;
+    // for-in over null/undefined is empty, including borrowed clear/removeAll.
+    if (table->IsNullOrUndefined()) {
+        result = v8::Array::New(isolate());
+        return true;
+    }
+    if (!table->ToObject(context()).ToLocal(&object)) return false;
     bool handled;
     if (!native_callback_storage_keys(table, result, handled)) return false;
     if (handled) return true;
@@ -449,9 +465,14 @@ bool run(Method method, Value receiver, const std::vector<Value>& arguments, Val
 }
 void methodCallback(const v8::FunctionCallbackInfo<v8::Value>& args) {
     std::vector<Value> values;
-    for (int i = 0; i < args.Length(); ++i) values.push_back(args[i]);
+    const auto supplied = args[2].As<v8::Array>();
+    for (uint32_t i = 0; i < supplied->Length(); ++i) {
+        Value value;
+        if (!supplied->Get(context(), i).ToLocal(&value)) return;
+        values.push_back(value);
+    }
     Value result;
-    if (run(static_cast<Method>(args.Data().As<v8::Integer>()->Value()), args.This(), values, result)) args.GetReturnValue().Set(result);
+    if (run(static_cast<Method>(args.Data().As<v8::Integer>()->Value()), args[1], values, result)) args.GetReturnValue().Set(result);
 }
 bool setup() {
     if (infoPrototype.isObject()) return true;
@@ -468,11 +489,16 @@ bool setup() {
         {"on", 4}, {"once", 3}, {"off", 3}, {"hasEventListener", 3}, {"emit", 6}, {"removeAll", 1}, {"targetOff", 1}, {"clear", 0}, {"_registerOffCallback", 1}, {"set", 3}, {"reset", 0}, {"check", 0}, {"cancel", 1}, {"cancelAll", 0}, {"purgeCanceled", 0}, {"clear", 0}, {"removeByCallback", 1}, {"removeByTarget", 1}, {"empty", 0}};
     for (int i = 0; i < COUNT; ++i) {
         v8::Local<v8::Function> method;
-        if (!v8::Function::New(context(), methodCallback, v8::Integer::New(isolate(), i), descriptions[i].length, v8::ConstructorBehavior::kThrow).ToLocal(&method)) return false;
+        const auto unused = [](const v8::FunctionCallbackInfo<v8::Value>&) {};
+        if (!v8::Function::New(context(), unused, v8::Local<v8::Value>(), descriptions[i].length, v8::ConstructorBehavior::kThrow).ToLocal(&method)) return false;
         method->SetName(key(descriptions[i].name));
-        se::internal::jsToSeValue(isolate(), method, &value);
+        const auto handler = v8::Object::New(isolate());
+        v8::Local<v8::Function> apply;
+        v8::Local<v8::Proxy> proxy;
+        if (!v8::Function::New(context(), methodCallback, v8::Integer::New(isolate(), i), 3, v8::ConstructorBehavior::kThrow).ToLocal(&apply) || !handler->CreateDataProperty(context(), key("apply"), apply).FromMaybe(false) || !v8::Proxy::New(context(), method, handler).ToLocal(&proxy)) return false;
+        se::internal::jsToSeValue(isolate(), proxy, &value);
         functions[i].setObject(value.toObject(), true);
-        if (i >= INFO_SET && i < EMPTY && !(i <= INFO_CHECK ? info : list)->DefineOwnProperty(context(), key(descriptions[i].name), method, v8::DontEnum).FromMaybe(false)) return false;
+        if (i >= INFO_SET && i < EMPTY && !(i <= INFO_CHECK ? info : list)->DefineOwnProperty(context(), key(descriptions[i].name), proxy, v8::DontEnum).FromMaybe(false)) return false;
     }
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cleaning = true;
@@ -484,11 +510,102 @@ bool setup() {
         listPrototype.setUndefined();
         config.setUndefined();
         basePrototype.setUndefined();
+        eventConstructor.setUndefined();
+        constructBuiltin.setUndefined();
+        setBuiltin.setUndefined();
+        getBuiltin.setUndefined();
+        iteratorBuiltin.setUndefined();
         cleaning = false;
     });
     return true;
 }
+void constructEmpty(const v8::FunctionCallbackInfo<v8::Value>& args) {
+    if (!args.IsConstructCall()) fail("Class constructor Empty cannot be invoked without new");
+}
+void rejectConstructCall(const v8::FunctionCallbackInfo<v8::Value>&) { fail("Class constructor Eventified cannot be invoked without new"); }
+void constructEventTarget(const v8::FunctionCallbackInfo<v8::Value>& args) {
+    // Eventified is a derived class. The actual super constructor decides
+    // when newTarget.prototype is read and may return a replacement object.
+    Value supplied = args[1], method, returned;
+    const auto parent = args[0].As<v8::Object>()->GetPrototype();
+    // Preserve the emitted constructor's super(...args), including a host's
+    // replacement of the rest array's iterator and its original exceptions.
+    if (!get(supplied, v8::Symbol::GetIterator(isolate()), method)) return;
+    if (!method->StrictEquals(iteratorBuiltin.toObject()->_getJSObject())) {
+        Value iterator, next;
+        if (!call(method, supplied, {}, iterator)) return;
+        if (!iterator->IsObject()) {
+            fail("EventTarget argument iterator must be an object");
+            return;
+        }
+        if (!get(iterator, "next", next)) return;
+        const auto values = v8::Array::New(isolate());
+        for (uint32_t i = 0;; ++i) {
+            Value step, done, value;
+            if (!call(next, iterator, {}, step)) return;
+            if (!step->IsObject()) {
+                fail("EventTarget iterator result must be an object");
+                return;
+            }
+            if (!get(step, "done", done)) return;
+            if (truth(done)) break;
+            if (!get(step, "value", value) || !values->CreateDataProperty(context(), i, value).FromMaybe(false)) return;
+        }
+        supplied = values;
+    }
+    Value parameters[]{parent, supplied, args[2]};
+    if (!constructBuiltin.toObject()->_getJSObject().As<v8::Function>()->Call(context(), undefined(), 3, parameters).ToLocal(&returned)) return;
+    const auto object = returned.As<v8::Object>(), table = v8::Object::New(isolate());
+    if (!table->SetPrototype(context(), v8::Null(isolate())).FromMaybe(false)) return;
+    const auto created = object->CreateDataProperty(context(), key("_callbackTable"), table);
+    if (created.IsNothing()) return;
+    if (!created.FromJust()) {
+        fail("Cannot define EventTarget callback table");
+        return;
+    }
+    if (install_private_native_callback_storage(object)) args.GetReturnValue().Set(object);
+}
 } // namespace
+bool register_native_event_target(se::Object* publicNamespace) {
+    if (!setup()) return false;
+    const auto scope = publicNamespace->_getJSObject();
+    Value ccObject, functionClass, functionPrototype, hasInstance, reflect, construct, set, read, arrayClass, arrayPrototype, iterator;
+    if (!get(scope, "CCObject", ccObject) || !get(context()->Global(), "Function", functionClass) || !get(functionClass, "prototype", functionPrototype) || !get(functionPrototype, v8::Symbol::GetHasInstance(isolate()), hasInstance) || !get(context()->Global(), "Reflect", reflect) || !get(reflect, "construct", construct) || !get(reflect, "set", set) || !get(reflect, "get", read)) return false;
+    const auto defaults = v8::Object::New(isolate());
+    const auto mask = static_cast<int32_t>(cc::CCObject::Flags::DESTROYED) | static_cast<int32_t>(cc::CCObject::Flags::TO_DESTROY);
+    if (!defaults->CreateDataProperty(context(), key("ccObject"), ccObject).FromMaybe(false) || !defaults->CreateDataProperty(context(), key("functionHasInstance"), hasInstance).FromMaybe(false) || !defaults->CreateDataProperty(context(), key("validityMask"), v8::Integer::New(isolate(), mask)).FromMaybe(false)) return false;
+    se::Value value;
+    se::internal::jsToSeValue(isolate(), defaults, &value);
+    config.setObject(value.toObject(), true);
+    se::internal::jsToSeValue(isolate(), construct, &value);
+    constructBuiltin.setObject(value.toObject(), true);
+    se::internal::jsToSeValue(isolate(), set, &value);
+    setBuiltin.setObject(value.toObject(), true);
+    se::internal::jsToSeValue(isolate(), read, &value);
+    getBuiltin.setObject(value.toObject(), true);
+    if (!get(context()->Global(), "Array", arrayClass) || !get(arrayClass, "prototype", arrayPrototype) || !get(arrayPrototype, v8::Symbol::GetIterator(isolate()), iterator)) return false;
+    se::internal::jsToSeValue(isolate(), iterator, &value);
+    iteratorBuiltin.setObject(value.toObject(), true);
+    v8::Local<v8::Function> empty, target, trap;
+    if (!v8::Function::New(context(), constructEmpty, v8::Local<v8::Value>(), 0).ToLocal(&empty) || !v8::Function::New(context(), rejectConstructCall, v8::Local<v8::Value>(), 0).ToLocal(&target) || !v8::Function::New(context(), constructEventTarget, v8::Local<v8::Value>(), 3, v8::ConstructorBehavior::kThrow).ToLocal(&trap)) return false;
+    empty->SetName(key("Empty"));
+    target->SetName(key("Eventified"));
+    Value emptyPrototype, prototype;
+    if (!get(empty, "prototype", emptyPrototype) || !get(target, "prototype", prototype)) return false;
+    const auto classAttributes = static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum | v8::DontDelete);
+    if (!empty->DefineOwnProperty(context(), key("prototype"), emptyPrototype, classAttributes).FromMaybe(false) || !target->DefineOwnProperty(context(), key("prototype"), prototype, classAttributes).FromMaybe(false) || !target->SetPrototype(context(), empty).FromMaybe(false) || !prototype.As<v8::Object>()->SetPrototype(context(), emptyPrototype).FromMaybe(false)) return false;
+    const auto handler = v8::Object::New(isolate());
+    v8::Local<v8::Proxy> constructor;
+    if (!handler->CreateDataProperty(context(), key("construct"), trap).FromMaybe(false) || !v8::Proxy::New(context(), target, handler).ToLocal(&constructor) || !prototype.As<v8::Object>()->DefineOwnProperty(context(), key("constructor"), constructor, v8::DontEnum).FromMaybe(false)) return false;
+    const std::pair<const char*, Method> methods[]{{"once", ONCE}, {"targetOff", TARGET_OFF}, {"on", ON}, {"hasEventListener", HAS}, {"removeAll", REMOVE_ALL}, {"off", OFF}, {"emit", EMIT}, {"clear", CLEAR}, {"_registerOffCallback", OFF_HOOK}};
+    for (const auto& entry : methods)
+        if (!prototype.As<v8::Object>()->DefineOwnProperty(context(), key(entry.first), function(entry.second), v8::DontEnum).FromMaybe(false)) return false;
+    se::internal::jsToSeValue(isolate(), prototype, &value);
+    basePrototype.setObject(value.toObject(), true);
+    se::internal::jsToSeValue(isolate(), constructor, &value);
+    eventConstructor.setObject(value.toObject(), true);
+    return scope->CreateDataProperty(context(), key("EventTarget"), constructor).FromMaybe(false);
+}
 bool configure_native_callback_target(se::Object* defaults, Object prototype) {
     config.setObject(defaults, true);
     se::Value value;
@@ -514,6 +631,7 @@ bool install_native_callback_target(Object owner) {
     }
     Value table;
     if (!get(owner, "_callbackTable", table)) return false;
+    if (has_private_native_callback_storage(table)) return true;
     if (table->IsObject()) {
         v8::Local<v8::Array> names;
         if (!table.As<v8::Object>()->GetOwnPropertyNames(context(), v8::ALL_PROPERTIES).ToLocal(&names)) return false;
@@ -545,6 +663,10 @@ bool invoke_native_callback_target(Object owner, Value method, int count, Value*
 }
 Value native_callback_purge_method() { return function(PURGE); }
 Value native_callback_emit_method() { return function(EMIT); }
+bool purge_private_native_callback_list(Object list) {
+    Value ignored;
+    return run(PURGE, list, {}, ignored);
+}
 bool empty_private_native_callback_target(Object owner, Value type, bool& handled, bool& empty) {
     handled = uses_private_native_callback_storage(owner);
     empty = false;
@@ -575,4 +697,6 @@ bool empty_private_native_callback_target(Object owner, Value type, bool& handle
     empty = true;
     return true;
 }
+#else
+bool register_native_event_target(se::Object*) { return true; }
 #endif

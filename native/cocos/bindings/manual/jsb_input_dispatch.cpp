@@ -802,7 +802,9 @@ bool installAPI() {
     if (!prototype->IsObject()) return fail("Input prototype is not an object");
     if (!get(destination, "_callbackTable", old)) return false;
     const auto table = v8::Object::New(isolate);
-    if (!table->SetPrototype(context, v8::Null(isolate)).FromMaybe(false) || !set(destination, "_callbackTable", table) || !model->CreateDataProperty(context, key("legacyTable"), table).FromMaybe(false)) return false;
+    // Input's supported events use RuntimeEventTarget; this separate legacy
+    // table intentionally remains a compatibility data property.
+    if (!table->SetPrototype(context, v8::Null(isolate)).FromMaybe(false) || !destination->DefineOwnProperty(context, key("_callbackTable"), table, v8::None).FromMaybe(false) || !model->CreateDataProperty(context, key("legacyTable"), table).FromMaybe(false)) return false;
     const struct {
         const char* name;
         int length;

@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/jsb_touch.h"
 #include "bindings/jswrapper/config.h"
+#include "bindings/manual/NativeCallbackTarget.h"
 #include "bindings/manual/NativePointerConstructors.h"
 #include "bindings/manual/NativePointerMethods.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
@@ -300,7 +301,7 @@ bool native_touch_to_se(cc::input::Touch* touch, se::Value& value) {
 }
 bool register_native_touch(se::Object* directorClass) {
     se::Value ns;
-    if (!se::ScriptEngine::getInstance()->getGlobalObject()->getProperty("jsb", &ns) || !ns.isObject() || !register_native_pointer_constructors(ns.toObject())) return false;
+    if (!se::ScriptEngine::getInstance()->getGlobalObject()->getProperty("jsb", &ns) || !ns.isObject() || !register_native_pointer_constructors(ns.toObject()) || !register_native_event_target(ns.toObject())) return false;
     touchClass = se::Class::create("Touch", ns.toObject(), nullptr, _SE(constructTouch));
     touchClass->defineFinalizeFunction(_SE(finalizeTouch));
     touchClass->defineFunction("getID", _SE(getID));
