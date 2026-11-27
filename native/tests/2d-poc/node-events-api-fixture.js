@@ -1,7 +1,7 @@
 function installNodeEventsAPIObserver(override) {
     const setup = jsb.Node._installNativeShell;
     const state = globalThis.__nodeEventsAPIState = { early: 0, late: 0, reads: 0, probed: false };
-    if (setup?.length !== 2) return;
+    if (![2, 3].includes(setup?.length)) return;
     const wrapped = function (...args) {
         if (args.length === 2 && args[1].prototype) ++state.early;
         if (args.length === 2 && args[1].mask) {

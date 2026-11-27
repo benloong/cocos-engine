@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/NativeCallbackTarget.h"
 #include "bindings/manual/NativeCallbackStorage.h"
+#include "bindings/manual/NativeNodeRuntime.h"
 #include "bindings/manual/NativeScreenAdapter.h"
 #include "bindings/manual/jsb_node_events.h"
 #include "bindings/manual/jsb_pointer_dispatcher.h"
@@ -121,6 +122,8 @@ Value function(Method method) { return functions[method].toObject()->_getJSObjec
 bool run(Method method, Value receiver, const std::vector<Value>& arguments, Value& result);
 bool call(Value method, Value receiver, std::vector<Value> arguments, Value& result) {
     bool handled;
+    if (!invoke_native_node_runtime_method(receiver, method, arguments, result, handled)) return false;
+    if (handled) return true;
     if (!invoke_native_node_processor_method(receiver, method, arguments, result, handled)) return false;
     if (handled) return true;
     if (!invoke_native_pointer_dispatcher_method(receiver, method, arguments, result, handled)) return false;

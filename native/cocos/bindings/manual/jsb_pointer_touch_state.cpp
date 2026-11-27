@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/jsb_pointer_touch_state.h"
 #include "bindings/jswrapper/config.h"
+#include "bindings/manual/NativeNodeRuntime.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <set>
     #include "bindings/auto/jsb_scene_auto.h"
@@ -446,7 +447,7 @@ bool register_pointer_touch_state(se::Object* directorClass) {
         reflectSetMethod.setUndefined();
         viewClass = nullptr;
     });
-    return directorClass->defineFunction("_bindPointerTouchState", _SE(bind));
+    return directorClass->defineFunction("_bindPointerTouchState", _SE(bind)) && register_native_node_runtime_method(directorClass, "_bindPointerTouchState", bind);
 }
 #else
 bool register_pointer_touch_state(se::Object*) { return true; }

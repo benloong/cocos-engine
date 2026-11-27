@@ -2296,6 +2296,8 @@ cocos_source_files(
     cocos/bindings/manual/jsb_node_events.cpp
     cocos/bindings/manual/jsb_node_shell.h
     cocos/bindings/manual/jsb_node_shell.cpp
+    cocos/bindings/manual/NativeNodeRuntime.h
+    cocos/bindings/manual/NativeNodeRuntime.cpp
     cocos/bindings/manual/jsb_systems.h
     cocos/bindings/manual/jsb_systems.cpp
     cocos/bindings/manual/jsb_scheduler.h
@@ -3507,6 +3509,7 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/jswrapper/v8/HelperMacros.cpp
                         ${CWD}/cocos/bindings/manual/jsb_node_events.cpp
                         ${CWD}/cocos/bindings/manual/jsb_node_shell.cpp
+                        ${CWD}/cocos/bindings/manual/NativeNodeRuntime.cpp
                         ${CWD}/cocos/bindings/manual/jsb_systems.cpp
                         ${CWD}/cocos/bindings/manual/jsb_scheduler.cpp
                         ${CWD}/cocos/bindings/manual/jsb_frame_maintenance.cpp

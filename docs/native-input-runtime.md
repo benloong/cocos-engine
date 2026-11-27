@@ -1401,3 +1401,46 @@ node native/tests/2d-poc/run-node-events-api.cjs <new-diagnostic-player.exe> <ol
 node native/tests/2d-poc/run-node-events-api-regressions.cjs <result-directory>
 node native/tests/2d-poc/verify-node-events-api.cjs <result-directory> docs/acceptance/native-2d-20261128/native-node-events-api.json
 ```
+
+## 第四十批：processor 构造与 Node 首次视图初始化
+
+### Native 私有初始化服务
+
+新增 NativeNodeRuntime 私有绑定服务，接管 Native processor 构造、Node 的 _ctor、十个运行时懒加载字段、UI 属性数据、Vec3/Quat 构造、双精度变换坐标视图和四个共享缓冲视图。processor 的 isEnabled、setEnabled、reattach、destroy、maskList 访问器及 Node 的 children 视图包装也由 C++ 执行。原生 Node、事件处理器、共享内存和变换状态继续是既有 C++ 对象，没有新增第二份节点、组件或变换权威状态。
+
+脚本 new Node 原来立即执行 _ctor 并建立视图，本批保持这个时机；C++ 新建 Node 的脚本包装仍先装懒加载 getter，第一次访问再建立视图。首次访问先把十个字段换成普通 null 占位，再构造 processor、登记私有引用、建立 UI 和数学视图、共享视图，最后保存可销毁访问器的描述符。同步重入和中途抛错保留已经发生的写入，不把失败后的部分状态错误地视为尚未初始化。
+
+JSB 只传共享原型/构造器、ValueType、既有 namespace 和属性描述符，选择 Native 或 legacy 路径。_installNativeShell 的长度 3 标识本协议；沿用同一初始化入口，返回内部 processor、Node ctor 和 getter 元数据，原一/二参数协议及长度 2 播放器继续兼容。原 class、输入状态适配、两个初始化函数、_ctor 和 getter 循环移到 legacy 工厂，AST 核对正文，仅规范空白行尾空格。未为 NativeNodeRuntime、NodeEventProcessor 或 NodeUIProperties 新增脚本导出、公开声明或绑定入口。
+
+CMake 只增加私有服务源文件/头文件及与既有绑定相同的编译定义。Web、共享 NodeEventProcessor/NodeUIProperties/变换源、C++ 核心与公开导出清单未改。Cpp 不做序列化，没有新增智能指针。C++ 按 native/.clang-format 和 clang-format 12.0.1 校验八个文件；触摸绑定的历史格式差异独立提交 5c391c6070。
+
+### 构造、视图和引用语义
+
+内部 processor 仍沿共享 prototype 继承，拥有相同字段及顺序。C++ construct trap 保留动态 super、newTarget.prototype 的一次求值、类调用限制及原型字段 setter。默认共享构造和空 ValueType 构造直接初始化；用户替换父构造器时实际调用。Vec3/Quat 保留原实例原型，位置/旋转/缩放视图共享现有 Float64Array 缓冲区，写入保留 TypedArray 数值转换和对象身份。字段复制仍忽略 falsy 输入，按真实坐标迭代器逐项读写。
+
+mouse/touch 绑定、输入启停、mask 修订查询、shared/transform buffer、remember/release 和 children 方法先选择真实 callee。十五个固定 Native 默认方法按注册身份直接调用 C++，用户替换函数/getter 仍执行。maskList 仍是按输入顺序修订号缓存的兼容视图：先读取真实修订查询，再在修订变化时取得当前 mask 数组，setter 先保存值再刷新修订号；命中测试继续查询 C++ 活跃祖先链。
+
+Object.defineProperty、Array.forEach、Array 迭代器和坐标索引转换保持实际选择与求值顺序。默认占位、访问器和坐标定义由 C++ 完成；用户替换定义器/迭代器仍收到真实对象、参数和闭包。tuple 解构正常结束会关闭迭代器，body 异常保留原始异常优先级，next/done/return getter 或调用抛出的 Symbol 不被替换成绑定错误。forEach 提供的对象索引在每次坐标读取时按 default hint 重新转换。
+
+全局仅保留固定 Native 方法、共享元数据和单例 getter；每个 Node 的 mask/向量/坐标闭包通过 V8 私有数据关联，不增加按实例的全局强根。共享变换缓冲沿用现有显式引用计数，保留的 Vec3/Quat 可以在 Node 销毁后继续读取；脱离的 Node、processor 和视图循环可共同回收。VM 清理释放方法表、构造元数据和私有 key，重启后重新安装。
+
+### 首次访问验收与剩余门禁
+
+新路径、getter、上一播放器和旧包各 36 个具名区间，新路径/getter/旧包各两次 VM。实际测量脚本 new Node、原生 Node 包装及其第一次 processor 访问，随后检查 UI/数学/共享视图、启停、直接构造、用户父构造器、字段异常、实际定义器/forEach、IteratorClose、动态坐标索引、部分初始化和销毁/GC；没有预先暖好被测 Node 的视图。新路径/getter 全部区间均无引擎 JS 函数执行。上一播放器与旧包仍执行原 ctor、getter、初始化函数和 Vec3/Quat 构造，按真实函数体及 bundle 指纹校准。[完整验收、残留函数体和指纹](acceptance/native-2d-20261128/native-node-runtime.json)
+
+关闭和仅组件开启比较 19 个通用区间。它们沿用普通 Vec3 数据字段，本批未把原生变换访问器的稳定身份或 TypedArray 行为强加给关闭路径；两组同时验证实例/字段、缓冲布局、构造/父类、启停、保留值和循环回收。六组循环回收均通过。
+
+35 项运行时回归，Node API/processor/Invoker/Eventify/指针服务普通及 getter，窗口/策略/View/PAL/Screen 普通及 getter，三种源覆写和源转换，三配置 Camera/Canvas/渲染，普通 Release 同资源 ON → OFF → ON，类型检查、15 套/115 项 Jest、HTML5 和八文件 C++ 格式检查通过。原构造内存单测继续针对 legacy 分支核对 layer/flags/opacity 等共享字节；新 Native 路径另以真实播放器验证。五个 Release 播放器按最终代码构建。节点信号仍为订阅 5、once 4，布局 once 为 2；空监听/移除/完成后与失效目标为零。空场景 60 帧和后续 10 帧的 frame/gap API 进入和实际 JS 仍为零。无 VM 核心未改，原日志继承前批且明确未重跑。
+
+本批初始化中仍使用 Native V8 intrinsics，不据此声称首次初始化零 API 进入、CPU/分配/GC 或启动性能改善。公开 Node 的其他 API/属性包装、UIProperties 行为、通用 Vec3/Quat 方法、Scene ctor 和余下 processor 方法继续迁移；克隆/序列化恢复仍经过原 JSB/TS 边界，C++ 不承担序列化。完整公开事件 API、场景、输入、内部隐藏、W3、整帧和默认推广门禁保持未通过。池初始化、View/窗口/DOM、Widget INIT、Settings、时钟/诊断、源/Input 所有权与其他设备/控件继续实施。历史无日志 0xC0000008 启动失败未归因，物理触摸和其他平台/脚本后端未验证，EventDispatcher 保留。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-node-runtime.cjs <new-diagnostic-player.exe> <new-exported-data> <node-runtime-on.json> ON
+node native/tests/2d-poc/run-node-runtime.cjs <new-diagnostic-player.exe> <new-exported-data> <node-runtime-getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-node-runtime.cjs <previous-diagnostic-player.exe> <new-exported-data> <node-runtime-before.json> BEFORE
+node native/tests/2d-poc/run-node-runtime.cjs <disabled-player.exe> <new-exported-data> <node-runtime-off.json> OFF
+node native/tests/2d-poc/run-node-runtime.cjs <new-diagnostic-player.exe> <old-exported-data> <node-runtime-old.json> OLD
+node native/tests/2d-poc/run-node-runtime-regressions.cjs <result-directory>
+node native/tests/2d-poc/verify-node-runtime.cjs <result-directory> docs/acceptance/native-2d-20261128/native-node-runtime.json
+```

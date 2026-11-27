@@ -27,6 +27,7 @@
 #include "application/ApplicationManager.h"
 #include "bindings/auto/jsb_gfx_auto.h"
 #include "bindings/auto/jsb_scene_auto.h"
+#include "bindings/manual/NativeNodeRuntime.h"
 #include "jsb_frame_maintenance.h"
 #include "jsb_input_frame.h"
 #include "jsb_node_events.h"
@@ -1947,6 +1948,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     const NativeNodeEventListener nodeListeners[]{registerOnTransformChanged, registerOnParentChanged, registerOnMobilityChanged,
                                                   registerOnLayerChanged, registerOnSiblingOrderChanged, registerOnLightProbeBakingChanged};
     if (!register_node_events(nodeVal.toObject(), nodeListeners)) return false;
+    if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_initAndReturnSharedBuffer", js_cc_Node_initAndReturnSharedBuffer, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_getLocalTransformBuffer", getNodeLocalTransformBuffer, true)) return false;
     if (!cc::bindings::registerNativeNodeShell(nodeVal.toObject(), [](cc::Node *node) { js_scene_Node_registerListeners(node); })) return false;
     se::Value directorVal;
     jsbVal.toObject()->getProperty("Director", &directorVal);

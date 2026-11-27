@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-28 processor 构造与 Node 首次视图初始化下沉。** 新增私有 NativeNodeRuntime 服务，接管 processor 构造、Node _ctor、十个懒加载字段、UI/数学/变换/共享视图、children 包装及启停/销毁/mask 兼容视图。JSB 仅交接元数据，沿用长度 3 的既有 shell 初始化槽位，不新增脚本类型或绑定入口；Web 未改。36 个真实首次访问/构造区间，新路径/getter 无引擎 JS；关闭/仅组件开启保留普通 Vec3 并比较 19 个通用区间。六组循环回收通过，动态 super/newTarget、真实定义器/迭代器、原始异常和部分初始化保留。其余 Node/Scene/processor、UIProperties/数学方法和输入所有权继续迁移，整帧门禁未通过。八个 C++ 文件按原生格式检查，纯格式提交 5c391c6070。[职责、引用与首次访问验收](native-input-runtime.md#第四十批processor-构造与-node-首次视图初始化)
+
 **2026-11-28 公开 Node 事件 API 与掩码维护下沉。** C++ 接管七个公开事件 API 的函数体、enable/登记位与 transform/active 掩码清理，并以原共享视图实现掩码访问器；默认信号登记直接调用既有 C++ 函数。JSB 仅交接原型和描述符，沿用既有 shell 初始化槽位，未改 Web 或新增导出。六组合各 35 个区间，新路径/getter 无引擎 JS；旧路径的包装及掩码 get/set 单独校准。测试预先建立现有懒加载视图，processor 构造与首次视图初始化仍须迁移，完整公开事件 API、输入和整帧门禁未通过。纯格式整理独立提交 47132f163d，六个功能文件按原生规范校验。[职责、参数与计数边界](native-input-runtime.md#第三十九批公开-node-事件-api-与掩码维护)
 
 **2026-11-28 NodeEventProcessor 监听与回调派发下沉。** C++ 接管十四个监听相关原型入口、捕获/冒泡 adapter、dispatch 回调、有效性/once 移除和早期监听迁移，JSB 仅交接元数据。沿用既有初始化槽位，不新增内部类导出；Web 未改。四组合各 43 个调用区间，新路径/getter 均无引擎 JS；emit 保留 Symbol/大 BigInt，旧路径损失单独校准。节点订阅 API 进入由 10 降至 5，once 由 8 降至 4，布局 once 由 4 降至 2；其余零进入边界和回调顺序保持。公开 Node 事件包装、processor 构造及其他方法和输入所有权仍待迁移，完整输入、整帧和默认推广门禁未通过。四个 C++ 文件按原生格式检查，纯格式提交 84f7a02b36。[职责、引用与验收](native-input-runtime.md#第三十八批nodeeventprocessor-监听与回调派发)

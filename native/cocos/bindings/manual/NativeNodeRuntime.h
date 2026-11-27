@@ -1,0 +1,19 @@
+/* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
+#pragma once
+#include "bindings/jswrapper/config.h"
+#if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    #include <v8.h>
+    #include <vector>
+namespace se {
+class Object;
+class State;
+class Value;
+} // namespace se
+// Binding-private setup and dispatch. These functions are not script exports.
+bool register_native_node_runtime_method(se::Object* owner, const char* name, bool (*callback)(se::State&), bool instance = false);
+bool configure_native_node_runtime(v8::Local<v8::Object> metadata, v8::Local<v8::Value>& constructor);
+bool configure_native_node_runtime_accessors(v8::Local<v8::Object> metadata);
+bool invoke_native_node_runtime_method(v8::Local<v8::Value> receiver, v8::Local<v8::Value> method,
+                                       const std::vector<v8::Local<v8::Value>>& arguments, v8::Local<v8::Value>& result, bool& handled);
+bool get_native_node_runtime_field(v8::Local<v8::Value> receiver, const char* name, v8::Local<v8::Value>& result, bool& handled);
+#endif

@@ -3,6 +3,7 @@
 ****************************************************************************/
 #include "bindings/manual/jsb_node_events.h"
 #include "bindings/jswrapper/config.h"
+#include "bindings/manual/NativeNodeRuntime.h"
 #include "bindings/manual/NativePointerMethods.h"
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
@@ -556,6 +557,9 @@ bool usesMaskAccessor(Value receiver, bool writing) {
     return false;
 }
 bool get(Value receiver, const char *name, Value &value) {
+    bool runtime;
+    if (!get_native_node_runtime_field(receiver, name, value, runtime)) return false;
+    if (runtime) return true;
     if (std::string(name) == "_eventMask" && usesMaskAccessor(receiver, false)) {
         Value view;
         return get(receiver, "_sharedUint32Arr", view) && get(view, "0", value);
@@ -604,6 +608,8 @@ bool call(Value method, Value receiver, Arguments arguments, Value &result) {
     if (!tagged(method, data)) return false;
     if (data->IsArray()) return run(data.As<v8::Object>(), receiver, arguments, result);
     bool handled;
+    if (!invoke_native_node_runtime_method(receiver, method, arguments, result, handled)) return false;
+    if (handled) return true;
     if (!invoke_native_pointer_dispatcher_method(receiver, method, arguments, result, handled)) return false;
     if (handled) return true;
     if (!invoke_native_callback_method(receiver, method, arguments, result, handled)) return false;
@@ -1283,6 +1289,7 @@ bool register_node_events(se::Object *nodeClass, const NativeNodeEventListener *
     if (!nodeClass->defineFunction("_inputEnabled", _SE(nodeInputEnabled)) || !nodeClass->defineFunction("_setInputEnabled", _SE(setNodeInputEnabled)) || !nodeClass->defineFunction("_inputOrderRevision", _SE(inputOrderRevision)) || !nodeClass->defineFunction("_inputMasks", _SE(nodeInputMasks)) || !nodeClass->defineFunction("_installEventPrototype", _SE(installEventPrototype)) || !nodeClass->defineFunction("_installUITransformSignals", _SE(installUITransformSignals)) || !nodeClass->defineFunction("_onEvent", _SE(onNodeEvent)) || !nodeClass->defineFunction("_offEvent", _SE(offNodeEvent)) || !nodeClass->defineFunction("_hasEvent", _SE(hasNodeEvent)) || !nodeClass->defineFunction("_clearEvents", _SE(clearNodeEvents)) || !nodeClass->defineFunction("_removeEventTarget", _SE(removeNodeEventTarget)) || !nodeClass->defineFunction("_emitEvent", _SE(emitNodeEvent)) || !nodeClass->defineFunction("_dispatchEvent", _SE(dispatchNodeEvent))) return false;
     se::Value setup;
     auto *isolate = v8::Isolate::GetCurrent();
+    if (!register_native_node_runtime_method(nodeClass, "_inputEnabled", nodeInputEnabled) || !register_native_node_runtime_method(nodeClass, "_setInputEnabled", setNodeInputEnabled) || !register_native_node_runtime_method(nodeClass, "_inputOrderRevision", inputOrderRevision) || !register_native_node_runtime_method(nodeClass, "_inputMasks", nodeInputMasks)) return false;
     return processor_binding::captureAPIs() && nodeClass->getProperty("_installEventPrototype", &setup) && setup.isObject() && setup.toObject()->_getJSObject()->DefineOwnProperty(isolate->GetCurrentContext(), v8::String::NewFromUtf8Literal(isolate, "length"), v8::Integer::New(isolate, 4), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
 #else

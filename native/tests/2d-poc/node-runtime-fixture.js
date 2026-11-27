@@ -1,0 +1,156 @@
+function installNodeRuntimeObserver(override) {
+    globalThis.__nodeRuntimeState = { override };
+}
+function installNodeRuntimeFixture(cc, mode, override) {
+    const { director, DirectorEvent: E } = cc, native = mode === 'ON', restart = ['ON', 'OLD'].includes(mode), load = director.loadScene;
+    const check = (value, name) => { if (!value) throw Error(name); };
+    director.loadScene = function (_name, launched, unloaded) {
+        director.loadScene = load;
+        director.runSceneImmediate(new cc.Scene('Native Node first access'), unloaded, launched);
+        setTimeout(() => run().catch(error => { console.error('NODE_RUNTIME_FAILED ' + error.stack); cc.game.end(); }), 250);
+        return true;
+    };
+    async function run() {
+        director.pause();
+        const marker = jsb.fileUtils.getWritablePath() + 'node-runtime-restarted', restarted = jsb.fileUtils.isFileExist(marker);
+        const observations = [], cases = {}, nodes = [], descriptor = Object.getOwnPropertyDescriptor, define = Object.defineProperty;
+        const sentinel = Symbol('runtime error'), large = (1n << 219n) + 31n;
+        const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { threw: true, error }; } } };
+        const attempt = (name, action) => { driver.action = action; observations.push(name); check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
+        const call = (name, action) => { const result = attempt(name, action); if (result.threw) throw result.error; return result.value; };
+        const fresh = () => { const node = new cc.Node('fresh runtime'); nodes.push(node); return node; };
+        const warm = fresh(), ctor = warm._eventProcessor.constructor, shared = Object.getPrototypeOf(ctor);
+        check(Function.prototype.toString.call(ctor).includes('[native code]') === native, 'native internal constructor');
+        check(!Object.hasOwn(jsb, 'NodeEventProcessor') && ctor.name === 'NodeEventProcessor' && ctor.length === 1, 'private constructor shape');
+        const classDescriptor = descriptor(ctor, 'prototype'); check(!classDescriptor.writable && !classDescriptor.enumerable && !classDescriptor.configurable, 'class prototype flags');
+        const priority = descriptor(shared.prototype, 'cachedCameraPriority'); let writes = 0;
+        if (override) define(shared.prototype, 'cachedCameraPriority', { configurable: true, get() { return this.__priority; }, set(value) { ++writes; this.__priority = value; } });
+        call('newNode', fresh); const node = mode === 'OFF' ? fresh() : call('nativeNode', () => { const value = nativeNodeShellProbe(true); nodes.push(value); return value; }), lazy = descriptor(node, '_eventProcessor').get;
+        check(!!lazy === (mode !== 'OFF'), 'lazy shell profile');
+        const processor = call('firstProcessor', () => node._eventProcessor);
+        check(processor.node === node && processor instanceof ctor && processor.cachedCameraPriority === 0 && processor._isEnabled === false, 'initial processor state');
+        const proto = Object.getPrototypeOf(processor), shapes = ['isEnabled', 'setEnabled', 'reattach', 'destroy'].map(name => {
+            let current = proto, own; while (current && !(own = descriptor(current, name))) current = Object.getPrototypeOf(current); return Function.prototype.toString.call(own.get || own.value).includes('[native code]');
+        });
+        check(shapes.every(value => value === native), 'native processor adapters');
+        const pos = call('position', () => node._lpos), rot = call('rotation', () => node._lrot), scale = call('scale', () => node._lscale), euler = call('euler', () => node._euler);
+        check(pos instanceof cc.Vec3 && rot instanceof cc.Quat && scale instanceof cc.Vec3 && euler instanceof cc.Vec3, 'view prototypes');
+        check(pos.x === 0 && pos.y === 0 && pos.z === 0 && rot.w === 1 && scale.x === 1 && scale.y === 1 && scale.z === 1, 'initial values');
+        const ui = call('ui', () => node._uiProps); check(ui._node === node && ui._uiComp === null && ui._opacity === 1 && ui._localOpacity === 1 && ui.colorDirty, 'UI fields');
+        const buffers = call('buffers', () => [node._sharedUint32Arr, node._sharedInt32Arr, node._sharedUint8Arr, node._sharedFloat32Arr]);
+        check(buffers.map(array => array.byteOffset).join() === '0,12,16,20' && buffers.map(array => array.length).join() === '3,1,4,4' && buffers.every(array => array.buffer === buffers[0].buffer), 'shared view layout');
+        if (mode === 'OFF') call('vectorData', () => { pos.x = 1.25; pos.y = -2.5; pos.z = 9; });
+        else {
+        call('vectorCopy', () => { node._lpos = { x: 1.25, y: -2.5, z: 9 }; }); check(node._lpos === pos && pos.x === 1.25 && pos.y === -2.5 && pos.z === 9, 'stable vector identity');
+        call('nullVector', () => { node._lpos = null; }); check(node._lpos === pos && pos.x === 1.25, 'null vector copy');
+        }
+        if (mode !== 'OFF') check(attempt('bigCoordinate', () => { pos.x = large; }).error instanceof TypeError, 'typed numeric coordinate');
+        call('enable', () => processor.setEnabled(true)); check(processor.isEnabled === true, 'enable state'); call('disable', () => processor.setEnabled(false)); check(!processor.isEnabled, 'disable state'); call('reattach', () => processor.reattach());
+        const mask = descriptor(processor, 'maskList');
+        if (mode !== 'OFF') {
+            const originalRevision = descriptor(jsb.Node, '_inputOrderRevision'), originalMasks = descriptor(jsb.Node, '_inputMasks'), trace = [];
+            let revision = Symbol('revision'), currentMasks = Symbol('masks');
+            try {
+                define(jsb.Node, '_inputOrderRevision', { configurable: true, get() { trace.push('revision:callee'); return function () { check(this === jsb.Node && arguments.length === 0, 'revision receiver'); trace.push('revision'); return revision; }; } });
+                define(jsb.Node, '_inputMasks', { configurable: true, value(owner) { check(this === jsb.Node && owner === node, 'mask owner'); trace.push('masks'); return currentMasks; } });
+                check(call('maskGet', () => processor.maskList) === currentMasks, 'mask raw result');
+                check(call('maskCached', () => processor.maskList) === currentMasks, 'cached masks');
+                call('maskSet', () => { processor.maskList = large; }); check(call('maskSetRead', () => processor.maskList) === large, 'mask raw write');
+                cases.masks = trace.splice(0); revision = Symbol('next'); currentMasks = sentinel;
+                check(call('maskRefresh', () => processor.maskList) === sentinel, 'mask revision refresh');
+            } finally { define(jsb.Node, '_inputOrderRevision', originalRevision); define(jsb.Node, '_inputMasks', originalMasks); }
+        }
+        cases.fields = Object.keys(processor).filter(name => name !== '__priority' && name !== 'cachedCameraPriority').sort();
+        cases.views = true;
+        const direct = call('constructProcessor', () => new ctor(node)); check(direct.node === node && Object.getPrototypeOf(direct) === ctor.prototype, 'direct constructor');
+        check(attempt('constructorCall', () => ctor(node)).error instanceof TypeError, 'class call rejected');
+        function NewTarget() {}
+        NewTarget.prototype = Object.create(ctor.prototype);
+        let prototypeReads = 0;
+        const target = new Proxy(NewTarget, { get(value, name, receiver) { if (name === 'prototype') ++prototypeReads; return Reflect.get(value, name, receiver); } });
+        const derived = call('newTarget', () => Reflect.construct(ctor, [node, { [Symbol.iterator]() { throw sentinel; } }], target));
+        check(Object.getPrototypeOf(derived) === NewTarget.prototype && prototypeReads === 1 && derived.node === node, 'newTarget and ignored argument');
+        const oldClaim = descriptor(ctor.prototype, 'claimedTouchIdList');
+        try { define(ctor.prototype, 'claimedTouchIdList', { configurable: true, set() { throw sentinel; } }); check(attempt('fieldSetterError', () => new ctor(node)).error === sentinel, 'raw field setter error'); }
+        finally { if (oldClaim) define(ctor.prototype, 'claimedTouchIdList', oldClaim); else delete ctor.prototype.claimedTouchIdList; }
+        const parent = Object.getPrototypeOf(ctor);
+        const parentTrace = [];
+        function UserParent(owner) { check(owner === node && arguments.length === 1, 'super arguments'); parentTrace.push(new.target); this._node = owner; }
+        try { Object.setPrototypeOf(ctor, UserParent); const value = call('actualSuper', () => new ctor(node)); check(parentTrace[0] === ctor && value.node === node, 'actual super and newTarget'); }
+        finally { Object.setPrototypeOf(ctor, parent); }
+        cases.constructor = true;
+        const vectorParent = Object.getPrototypeOf(cc.Vec3); let vectorParents = 0;
+        function VectorParent() { ++vectorParents; check(new.target === cc.Vec3 && arguments.length === 0, 'math parent newTarget'); }
+        try { Object.setPrototypeOf(cc.Vec3, VectorParent); const custom = fresh(); call('mathSuper', () => custom._lpos); check(vectorParents === 3, 'actual Vec3 parent'); }
+        finally { Object.setPrototypeOf(cc.Vec3, vectorParent); }
+        if (mode !== 'OFF') {
+            const broken = nativeNodeShellProbe(true); nodes.push(broken); const remember = descriptor(cc.Node.prototype, '_rememberShellProcessor');
+            try { define(cc.Node.prototype, '_rememberShellProcessor', { configurable: true, get() { throw sentinel; } }); check(attempt('initializationError', () => broken._eventProcessor).error === sentinel, 'raw initialization error'); }
+            finally { define(cc.Node.prototype, '_rememberShellProcessor', remember); }
+            check(broken._eventProcessor && broken._uiProps === null && broken._lpos === null, 'partial initialization ordering');
+            const defined = Object.defineProperty, defineTrace = [];
+            try {
+                Object.defineProperty = function (target, name, desc) { defineTrace.push(name); return Reflect.apply(defined, this, [target, name, desc]); };
+                const value = nativeNodeShellProbe(true); nodes.push(value);
+                call('actualDefine', () => value._eventProcessor);
+                check(defineTrace.slice(0, 10).join() === '_eventProcessor,_uiProps,_lpos,_lrot,_lscale,_euler,_sharedUint32Arr,_sharedInt32Arr,_sharedUint8Arr,_sharedFloat32Arr' && defineTrace.includes('maskList') && defineTrace.includes('uiTransformComp'), 'actual descriptor callee/order');
+            } finally { Object.defineProperty = defined; }
+            const axis = descriptor(cc.Vec3.prototype, 'x');
+            try {
+                define(cc.Vec3.prototype, 'x', { configurable: true, set() { throw sentinel; } });
+                const value = nativeNodeShellProbe(true); nodes.push(value);
+                check(attempt('mathFieldError', () => value._lpos).error === sentinel, 'raw math setter exception');
+            } finally { if (axis) define(cc.Vec3.prototype, 'x', axis); else delete cc.Vec3.prototype.x; }
+            const iterate = Array.prototype[Symbol.iterator], iteratorTrace = [];
+            try {
+                Array.prototype[Symbol.iterator] = function () {
+                    if (this.length !== 3 || this[0] !== '_lpos' || !Array.isArray(this[1])) return Reflect.apply(iterate, this, []);
+                    const tuple = this; let index = 0;
+                    return { next() { return { done: index === 3, value: tuple[index++] }; }, return() { iteratorTrace.push('return'); throw sentinel; } };
+                };
+                const value = nativeNodeShellProbe(true); nodes.push(value);
+                check(attempt('tupleCloseError', () => value._lpos).error === sentinel && iteratorTrace.join() === 'return', 'raw tuple IteratorClose exception');
+            } finally { Array.prototype[Symbol.iterator] = iterate; }
+            for (const field of ['next', 'done']) {
+                try {
+                    Array.prototype[Symbol.iterator] = function () {
+                        if (this[0] !== '_eventProcessor') return Reflect.apply(iterate, this, []);
+                        if (field === 'next') return { get next() { throw sentinel; } };
+                        return { next() { return { get done() { throw sentinel; } }; } };
+                    };
+                    const value = nativeNodeShellProbe(true); nodes.push(value);
+                    check(attempt('iteratorGetter:' + field, () => value._eventProcessor).error === sentinel, 'raw iterator getter exception');
+                } finally { Array.prototype[Symbol.iterator] = iterate; }
+            }
+            const forEach = Array.prototype.forEach, indexTrace = []; let coordinate = 1;
+            const index = { [Symbol.toPrimitive](hint) { indexTrace.push(hint); return coordinate; } };
+            let indexed;
+            try {
+                Array.prototype.forEach = function (callback, receiver) {
+                    if (this.length !== 3 || this[0] !== 'x' || this[1] !== 'y' || this[2] !== 'z') return Reflect.apply(forEach, this, [callback, receiver]);
+                    callback(this[0], index); callback(this[1], 1); callback(this[2], 2);
+                };
+                indexed = nativeNodeShellProbe(true); nodes.push(indexed);
+                call('actualForEach', () => indexed._lpos);
+            } finally { Array.prototype.forEach = forEach; }
+            mutateNativeNodeTransform(indexed);
+            check(call('coordinateIndex', () => indexed._lpos.x) === 8, 'captured dynamic coordinate index');
+            coordinate = 2; check(call('coordinateIndexNext', () => indexed._lpos.x) === 9 && indexTrace.join() === 'default,default', 'coordinate addition hint/order');
+            cases.adapters = true;
+        }
+        call('destroyProcessor', () => processor.destroy());
+        nodes.forEach(value => value._destroyImmediate());
+        check(pos.x === 1.25 && rot.w === 1, 'retained transform storage');
+        driver.action = driver.result = null;
+        let weakNode, weakProcessor, weakView;
+        (() => { const value = new cc.Node('runtime cycle'), p = value._eventProcessor, view = value._lpos; weakNode = new WeakRef(value); weakProcessor = new WeakRef(p); weakView = new WeakRef(view); })();
+        for (let i = 0; i < 5; ++i) { await new Promise(resolve => director.once(E.END_FRAME, resolve)); jsb.garbageCollect(); }
+        const collected = !weakNode.deref() && !weakProcessor.deref() && !weakView.deref(); if (mode !== 'OFF') check(collected, 'runtime cycle collection');
+        if (override) check(writes > 0, 'prototype setter observed');
+        if (priority) define(shared.prototype, 'cachedCameraPriority', priority); else if (override) delete shared.prototype.cachedCameraPriority;
+        const id = restarted ? 1 : 0;
+        jsb.fileUtils.writeStringToFile(JSON.stringify({ mode, override, cases, constructorNative: native, shapes, collected, observations, lazy: !!lazy, portable: mode === 'OFF' }), marker + '.' + id + '.json');
+        console.log('NODE_RUNTIME ' + JSON.stringify({ id }));
+        if (restart && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(E.END_FRAME, () => __restartVM()); } else cc.game.end();
+    }
+}

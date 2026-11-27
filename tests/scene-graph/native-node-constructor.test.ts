@@ -7,22 +7,26 @@ test.each([
     { nativeComponentAPI: false, cloning: false },
     { nativeComponentAPI: true, cloning: false },
     { nativeComponentAPI: true, cloning: true },
-])('actual Node JSB constructor preserves native initialized shared memory ($nativeComponentAPI, $cloning)', ({ nativeComponentAPI, cloning }) => {
+])('legacy Node JSB constructor preserves native initialized shared memory ($nativeComponentAPI, $cloning)', ({ nativeComponentAPI, cloning }) => {
     const filename = resolve(__dirname, '../../cocos/scene-graph/node.jsb.ts');
     const source = ts.createSourceFile(filename, readFileSync(filename, 'utf8'), ts.ScriptTarget.Latest, true);
     let ctor: ts.FunctionExpression | undefined;
     let views: ts.FunctionDeclaration | undefined;
     let mathViews: ts.FunctionDeclaration | undefined;
-    source.forEachChild(node => {
+    const legacyFile = resolve(__dirname, '../../cocos/scene-graph/node-runtime.legacy.ts');
+    const legacy = ts.createSourceFile(legacyFile, readFileSync(legacyFile, 'utf8'), ts.ScriptTarget.Latest, true);
+    const visit = (node: ts.Node): void => {
         if (ts.isFunctionDeclaration(node) && node.name?.text === 'initializeNodeRuntimeViews') views = node;
         if (ts.isFunctionDeclaration(node) && node.name?.text === 'initializeNodeMathViews') mathViews = node;
         if (ts.isExpressionStatement(node) && ts.isBinaryExpression(node.expression)
-            && node.expression.left.getText(source) === 'nodeProto._ctor' && ts.isFunctionExpression(node.expression.right)) ctor = node.expression.right;
-    });
+            && node.expression.left.getText(legacy) === 'nodeProto._ctor' && ts.isFunctionExpression(node.expression.right)) ctor = node.expression.right;
+        node.forEachChild(visit);
+    };
+    legacy.forEachChild(visit);
     expect(ctor).toBeDefined();
     expect(views).toBeDefined();
     expect(mathViews).toBeDefined();
-    const javascript = ts.transpileModule(`${mathViews!.getText(source)}\n${views!.getText(source)}\nexports.ctor = ${ctor!.getText(source)};`, {
+    const javascript = ts.transpileModule(`${mathViews!.getText(legacy)}\n${views!.getText(legacy)}\nexports.ctor = ${ctor!.getText(legacy)};`, {
         compilerOptions: { target: ts.ScriptTarget.ES2019, module: ts.ModuleKind.CommonJS },
     }).outputText;
     const exported: any = {};
