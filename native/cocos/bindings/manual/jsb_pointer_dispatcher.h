@@ -3,6 +3,10 @@
 #include "bindings/jswrapper/config.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <v8.h>
+    #include <vector>
+bool invoke_native_pointer_dispatcher_method(v8::Local<v8::Value> receiver, v8::Local<v8::Value> method,
+                                             const std::vector<v8::Local<v8::Value>>& arguments,
+                                             v8::Local<v8::Value>& result, bool& handled);
 // Keep the registered native fast path synchronized when a default public
 // prototype method is replaced during binding bootstrap.
 bool refresh_native_pointer_location(v8::Local<v8::Object> prototype, v8::Local<v8::Value> previous, v8::Local<v8::Value> replacement);

@@ -119,7 +119,7 @@ function main() {
             // selected once callbacks; keep raw counts in the release record.
             // Native CallbacksInvoker.emit adds one call per removed signal
             // from the existing JSB wrapper without adding user callbacks.
-            assert.ok([2, 6, 8].includes(once), 'unexpected selected layout API entries');
+            assert.ok([2, 4, 6, 8].includes(once), 'unexpected selected layout API entries');
         }
         ui.layoutSignals = layoutBehavior;
         const measurements = { prefab: result.prefab, before: result.before, after: result.after, ui,

@@ -45,7 +45,9 @@ function installNativeNodeEvents(cc, expectedNative) {
         // the exact signalTrace assertions above verify callback delivery.
         // Native CallbacksInvoker.emit adds four counted native calls from
         // the existing JSB once-removal wrapper; it does not add callbacks.
-        if (native) check(['0,5,0,4,0', '0,10,0,12,0', '0,10,0,16,0'].includes([signalEmpty, signalSubscribed, signalRemoved, signalOnce, signalComplete].join()),
+        // Native pointer-service arrows now remove the .call and command bridge
+        // entries for once cleanup; the four user deliveries remain unchanged.
+        if (native) check(['0,5,0,4,0', '0,10,0,8,0', '0,10,0,12,0', '0,10,0,16,0'].includes([signalEmpty, signalSubscribed, signalRemoved, signalOnce, signalComplete].join()),
             'extra native signal bridge entry ' + [signalEmpty, signalSubscribed, signalRemoved, signalOnce, signalComplete]);
         const signalEntries = { empty: signalEmpty, subscribed: signalSubscribed, removed: signalRemoved, once: signalOnce, complete: signalComplete };
         signals._destroyImmediate(); previousParent._destroyImmediate();

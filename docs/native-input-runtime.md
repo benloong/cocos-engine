@@ -1284,3 +1284,44 @@ node native/tests/2d-poc/run-invoker.cjs <disabled-player.exe> <new-exported-dat
 node native/tests/2d-poc/run-invoker.cjs <new-diagnostic-player.exe> <old-exported-data> <invoker-old.json> OLD
 node native/tests/2d-poc/verify-invoker.cjs <result-directory> docs/acceptance/native-2d-20261128/native-invoker.json
 ```
+
+
+## 第三十七批：指针派发器服务薄层
+
+### 本批职责与 Node 派发的依赖
+
+Node once 回调的移除辅助函数最终会通知 NodeEventProcessor.callbacksInvoker，再调用 2D 指针派发器的登记/移除和错误恢复包装。这些包装原在 cocos/2d/event/index.jsb.ts 执行，阻碍 Node 回调链完整原生化。本批先接管该依赖：七个 add/remove/mark/recover/flush/sort/dispatch 方法、五个深度/脏标志/列表 getter，以及私有优先级、鼠标/触摸、自定义取消、ID 和节点派发适配方法体迁至 C++。
+
+薄层只交接 source、NodeEventProcessor、EventTouch 和取消类型。既有 _installPointerDispatcher 长度为 2 时接收元数据；旧的函数式安装继续有效，没有新增初始化槽位、内部派发器类导出或玩家 API。index.legacy.ts 仅把原块放入初始化函数，原算法体逐字核对。原 TS 指针派发器和 Web 未改。C++ 原生登记表、排序/深度/延迟增删仍为原核心实现；本批替换外围服务适配。Cpp 文件预先按 native/.clang-format 整理，纯格式提交 b22a322dcf；三个功能改动文件均用 clang-format 12.0.1 校验。
+
+### 实际调用与异常恢复
+
+箭头函数继续忽略接收者，只有 add/remove/dispatch 消费首参数，其他方法和 getter 忽略调用参数。void 方法保留 undefined，dispatch 和 getter 保留实际命令返回值，包括 Symbol/BigInt。每次操作仍在原调用位置读取全局 jsb、Director 和实际 _pointerDispatcher；用户 namespace、callee、访问器、Proxy 或替换函数继续实际执行。原始值 namespace/callee 的严格 getter 和函数接收者不被装箱替换。
+
+实际命令仍是默认原生入口时，C++ 直接执行登记表操作，避免再经 JSB 调用。通用回调内核在读取真实 callback.call 后识别原生服务函数：标准 call 直接执行 C++，用户 call getter/替换值保持实际调用与参数顺序。函数仅持 VM 私有操作标签，没有新增按函数保存的全局强根；移除 getter 后的函数/owner 循环可回收。
+
+命令在 NativeEventScope 中保持 caller 嵌套和错误恢复，原始异常在 VM 中转交，不经有损 se::Value 标量转换。初始化继续先复制旧列表、移除旧订阅、安装适配、绑定输入路由、定义 getter、重新订阅，再通过实际迭代器登记快照。for-of 的 body 失败执行 iterator.return；即使 return 再抛出错误，保留原始 body 异常。默认、getter、原始值接收者和关闭顺序已与旧路径及实际 JS for-of 校准。
+
+### 验收和计数边界
+
+Native/getter 各 52 个具名区间，上一播放器和新播放器旧包各 50 个；Native/getter/旧包各两次 VM。覆盖 12 个函数身份/名字/长度/不可构造性、真实全局/命令选择、参数与 void、原始返回值和异常、严格原始值接收者、caller 恢复、注册回调的 call 覆写、真实登记表身份/脏标志/列表/排序/恢复/空派发、初始化迭代器关闭及移除 getter 的循环回收。
+
+Native/getter 的所有具名区间均无引擎脚本执行。真实登记、列表、恢复、空派发和注册回调区间，上一播放器各仍执行原 command、内部 lambda 和箭头/getter 共三个函数体，均一次；新路径为零。观测偏移按测试副本插入 source 与 callbacks 两个引用后的文本校验。[完整验收、旧函数体与指纹](acceptance/native-2d-20261128/native-pointer-facade.json)
+
+关闭和仅组件开启保留原 TS 派发器，其内部字段为普通属性，不能用原生薄层的 getter/私有命令测试冒充同一接口。这两种配置另比较八个通用登记、移除、排序、恢复和空派发区间，结果一致；同时执行三配置绘制对照和普通 Release 同资源 ON → OFF → ON 回退。
+
+节点信号的订阅阶段 API 进入仍为 10，四个 once 回调由 16 降为 8；布局两个 once 回调由 8 降为 4，去掉了默认服务通知的 call/命令回桥。空监听、移除/完成后及无效目标仍为零，精确回调顺序保持。这是具名回桥计数结果，不是 CPU、分配或 GC 暂停的性能结论；Node dispatch 闭包自身仍执行 TS。
+
+35 项运行时回归、Invoker/Eventify 普通/getter、窗口/策略/View/PAL/Screen 普通/getter、三种源方法覆写和源转换、三配置 Camera/Canvas/渲染绘制、普通 Release 回退、类型检查、15 套/115 项 Jest、HTML5 构建及 C++ 格式检查通过。五个 Release 播放器按最终代码构建，空场景 60 帧及后续 10 帧的 frame/gap 仍为零 API 进入、零实际 JS。无 VM 核心未改，继承前批日志并标记未重跑。
+
+下一步把 NodeEventProcessor 的监听登记、adapter/dispatch 闭包、有效性/once 移除辅助函数与构造交给 C++，再继续源/Input 所有权。模块池初始化、实际引擎基类、View/窗口/DOM、Widget INIT、Settings、时钟/诊断及其他设备/控件仍待迁移。历史无日志 0xC0000008 启动失败未归因，不签收启动稳定性；物理 Windows 触摸及其他平台未验证。完整输入、内部隐藏、W3、整帧和默认推广门禁保持未通过，旧私有命令继续供兼容路径使用，EventDispatcher 保留。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-pointer-facade.cjs <new-diagnostic-player.exe> <new-exported-data> <pointer-facade-on.json> ON
+node native/tests/2d-poc/run-pointer-facade.cjs <new-diagnostic-player.exe> <new-exported-data> <pointer-facade-getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-pointer-facade.cjs <previous-diagnostic-player.exe> <new-exported-data> <pointer-facade-before.json> BEFORE
+node native/tests/2d-poc/run-pointer-facade.cjs <disabled-player.exe> <new-exported-data> <pointer-facade-off.json> OFF
+node native/tests/2d-poc/run-pointer-facade.cjs <new-diagnostic-player.exe> <old-exported-data> <pointer-facade-old.json> OLD
+node native/tests/2d-poc/verify-pointer-facade.cjs <result-directory> docs/acceptance/native-2d-20261128/native-pointer-facade.json
+```

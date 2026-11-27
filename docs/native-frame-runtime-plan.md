@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-28 指针派发器服务薄层下沉。** C++ 接管原 2D index.jsb 中的七个服务方法、五个状态 getter、回调适配与命令/错误恢复。默认通知回调在选择真实 .call 后直接操作原生登记表，节点 once 信号 API 进入从 16 降至 8，布局 once 从 8 降至 4；空监听与完成后保持零，回调顺序不变。沿用既有初始化槽位和兼容路径，不新增玩家类型、绑定入口或 Web 改动。52/50 个具名调用区间对比；OFF/仅组件开启比较八个通用区间。NodeEventProcessor 的 dispatch 闭包、启停/移除辅助逻辑和构造仍须继续接管，该节点不代表完整输入或整帧签收。纯格式整理独立提交 b22a322dcf。[职责、依赖与验收](native-input-runtime.md#第三十七批指针派发器服务薄层)
+
 **2026-11-28 内部 CallbacksInvoker 构造下沉。** C++ 接管实际 bundle 的两个字段初始化及默认私有存储，保留类原型、派生 newTarget 和用户 setter/Proxy。该类型标记为 engineInternal，沿用既有内部模块接口，不新增 jsb.CallbacksInvoker；构造器仅由长度 9 的现有初始化槽位交给模块，结束后槽位仍删除。六组合 23/22 个构造调用区间及 Eventify 47/46 个区间对照，默认构造和 Eventify 区间均不再执行引擎 TS；测试中刻意保存的旧构造器仍执行原 TS 并单独校准。模块池初始化、其他引擎基类、窗口与输入所有权继续迁移，整帧与默认推广门禁保持未通过。[职责、原型与字段顺序验收](native-input-runtime.md#第三十六批内部-callbacksinvoker-构造)
 
 **2026-11-27 通用 Eventify 工厂与派生构造下沉。** 既有公开 Eventify 工厂绑定到 C++，类创建、实际反射混入、派生构造和默认回调表初始化由私有原生内核执行；每次工厂调用保留独立 once/targetOff，另外七个方法保持与 CallbacksInvoker 原型的共享身份。JSB 只选择兼容路径和交接描述符，Web 未改；未导出内部类或新增初始化入口。六种新旧/开关组合、47/46 个具名区间验证动态父类、newTarget、严格赋值、实际迭代器、Proxy/访问器和循环回收。直接 CallbacksInvoker 构造、选中的引擎基类构造和模块初始化仍须迁移，完整事件及整帧门禁保持未通过。C++ 按 native/.clang-format 和 CI 同版 clang-format 12.0.1 校验。[职责、边界与验收](native-input-runtime.md#第三十五批通用-eventify-工厂与派生构造)

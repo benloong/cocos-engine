@@ -194,7 +194,8 @@ function verifyUILayoutSignals(cc, parent, native, check) {
             // their API entries do not represent additional callback delivery.
             // Native CallbacksInvoker.emit adds two counted API calls from
             // the existing JSB once-removal wrapper, one for each signal.
-            check(['0,2,0,0', '0,6,0,0', '0,8,0,0'].includes([counters.empty, counters.once, counters.after, counters.invalid].join()),
+            // Native pointer-service cleanup removes the two command bridges.
+            check(['0,2,0,0', '0,4,0,0', '0,6,0,0', '0,8,0,0'].includes([counters.empty, counters.once, counters.after, counters.invalid].join()),
                 'extra native layout bridge: ' + JSON.stringify(counters));
         }
     }
