@@ -1716,3 +1716,39 @@ node native/tests/2d-poc/run-component-values.cjs <diagnostic-player.exe> <expor
 node native/tests/2d-poc/run-component-values-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-component-values.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-component-values.json
 ```
+
+## 第四十七批：渲染器颜色视图与 Sprite 后端代理
+
+### Native 负责颜色视图
+
+C++ 接管 nativeColorView、writeNativeColor 和 detachNativeColor 的运行行为：建立 Color 与字节代理、登记原弱绑定、读取原生颜色位、按通道和批量修改发布、解绑并保存独立字节快照。原 Color/ValueType 描述符配置复用前批服务，保持用户方法、父构造、字段访问器和类型身份。实际 Uint8ClampedArray/Proxy/Object.defineProperty/Reflect/String/Set 方法仍在对应时机选择，用户覆盖和原始错误继续执行。
+
+JSB 在既有长度 5 入口交接 colorView 元数据，只包含原函数引用、原 WeakMap/Set、Color/ValueType 与描述符，并选择返回的三个内部函数。没有新增玩家类型、绑定入口或独立初始化槽位，也没有在薄壳增加代理/状态算法。旧播放器忽略新字段，继续原函数；旧包在新播放器也保留原颜色视图实现。Web、共享 TS Color/组件/渲染源、序列化和 C++ 核心未改。
+
+首次覆盖测量还发现 Sprite 独立构造创建的后端方法表仍执行 TS apply 包装。现在该方法表通过 backendFacade 元数据复用通用 C++ 转发器，保留实际 method.apply 的选择及 receiver 顺序；没有迁移 Sprite 专有构造，也没有改变借用的原生后端、继承限制或 Component 对象模型。原构造/值用例补充该配置的代理签名判断，旧包和旧播放器仍验证原签名。
+
+### 代理、快照与引用
+
+每次代理读取/写入和方法调用按原顺序同步。函数属性除 constructor 外返回新的方法包装，实际方法以真实字节数组为 this 调用；写方法 set/fill/copyWithin/reverse/sort 随后发布，返回字节数组自身的方法仍返回原代理。sort/map/iterator 的实际用户回调和结果类型保持原样。subarray 返回共享原始视图；直接修改该别名不会自动发布，下次代理读取按原生状态刷新，沿用原行为。
+
+解绑先同步、清空 owner，再选择定义器并读取 bytes，把 Color._data 改为字节快照，最后移除弱表项。保留的方法仍操作原字节数组，返回原代理，但不再访问或修改已释放组件。Cpp 回调只在各代理/方法的私有闭包中持有绑定和返回代理，不加入全局强函数表；全局只保留原弱表、写方法集合及类内核，VM 清理前释放。无新增智能指针、借用 Node 接口或组件身份判断。
+
+### 验收与未完成项
+
+开启/getter 各两次 VM，每次 34 个区间全部只执行 main.js 的夹具或用户函数，无引擎或空 URL 生成脚本。新包/旧播放器比较同样 34 个区间，记录原 TS 代理和包装；旧包比较 4 个真实组件字节区间，关闭/仅组件配置各比较 2 个普通 Color 区间。六组均验证销毁后的引用回收，并保留一个挂载的 Sprite 和颜色值直到 VM 重启或应用退出，验证存活对象清理。[原始行为、覆盖与指纹](acceptance/native-2d-20261128/native-color-views.json)
+
+专项包括钳制、通道/批量发布、数组方法 this/返回值、迭代/映射/排序、共享别名、方法身份、写前 getter、原始读/写错误及恢复、Reflect/String/Set 选择顺序、实际 Proxy 构造失败、解绑时定义器先于 bytes、重复解绑和未登记对象写入失败。原生与 fallback 的输出及调用顺序对照，元数据安装不探测实际弱表 getter。
+
+前批 77 个值区间仍有 72 个无引擎脚本；UIRenderer、Sprite、Label、Graphics、Mask 的首次包装继续记录真实 TS 残留，RenderEntity、材质数组兼容视图、组件专有构造和清理及 Widget 初始化尚未完成。玩家 new Color/new Rect 和其余数学/组件 API、ScriptComponent 适配继续迁移。C++ 不实现 serialize/deserialize，完整组件初始化/清理、内部隐藏、输入所有权、W3、整帧和默认推广均不签收，EventDispatcher 保留。
+
+35 项运行时回归，值/构造/字段清理/组件状态/UITransform 等普通与 getter，节点/输入/窗口/View/PAL/Screen/回调容器，三组相机及普通 Release 同资源 ON → OFF → ON 纳入验收。五个 Release 播放器按最终代码构建；类型检查、15 套/115 项 Jest、HTML5 产物相同指纹和 native/.clang-format / clang-format 12.0.1 检查均为门禁。无 VM 核心未改，继承原日志并明确未重跑。
+
+Native V8 intrinsics 仍存在，本批只验证执行覆盖和行为，不签收通用零 API 进入或 CPU/分配/GC 收益。保留已记录的安静定时器、订阅/once、布局和空场景 frame/gap 计数边界。历史 0xC0000008 启动失败仍待归因，其他平台/后端和物理触摸未验证。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-color-views.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-color-views.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-color-views-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-color-views.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-color-views.json
+```

@@ -79,6 +79,12 @@ enum Method { FIELD,
               COLOR_CLONE,
               COLOR_FROM_BITS,
               RECT_CLONE,
+              COLOR_VIEW_CREATE,
+              COLOR_VIEW_WRITE,
+              COLOR_VIEW_DETACH,
+              COLOR_VIEW_GET,
+              COLOR_VIEW_SET,
+              COLOR_VIEW_METHOD,
               UI_VIEW_GET,
               UI_VIEW_SET,
               UI_SCALAR_GET,
@@ -111,6 +117,7 @@ se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin, booleanBuilt
 se::Value fieldCleanup, originalClassTest, originalAttrsGet, originalInheritance, originalValue;
 se::Value reflectPrototype;
 se::Value componentColor, componentRect, componentValueType;
+se::Value colorBindings, colorWrites;
 bool fieldCleanupJIT = true;
 bool nativeUILayoutSignals = false;
 bool nativeComponentCleanup = false;
@@ -587,13 +594,53 @@ bool componentValue(Value constructor, Value& result) {
     const auto parent = constructor.As<v8::Object>()->GetPrototype();
     return parent->StrictEquals(js(componentValueType)) ? allocate(constructor, result) : construct(parent, {}, constructor, result);
 }
+bool colorBytes(Value& result) {
+    Value type;
+    return get(context()->Global(), "Uint8ClampedArray", type) && construct(type, {v8::Integer::New(isolate(), 4)}, type, result);
+}
 bool colorValue(const Arguments& arguments, Value& result) {
-    Value arrayType, data, method, ignored;
-    if (!componentValue(js(componentColor), result) || !get(context()->Global(), "Uint8ClampedArray", arrayType) || !construct(arrayType, {v8::Integer::New(isolate(), 4)}, arrayType, data) || !set(result, "_data", data)) return false;
+    Value data, method, ignored;
+    if (!componentValue(js(componentColor), result) || !colorBytes(data) || !set(result, "_data", data)) return false;
     const auto first = arguments.empty() ? undefined() : arguments[0];
     if (first->IsString()) return dynamic(result, "fromHEX", {first}, ignored);
     const bool rgba = arguments.size() > 1 && !arguments[1]->IsUndefined();
     return get(result, "set", method) && call(method, result, rgba ? arguments : Arguments{first}, ignored);
+}
+bool syncColorView(Value binding) {
+    Value owner, native, bits, bytes;
+    if (!get(binding, "owner", owner)) return false;
+    if (owner->IsNullOrUndefined()) return true;
+    if (!get(owner, "_native", native)) return false;
+    if (!truth(native)) return true;
+    if (!get(binding, "owner", owner) || !get(owner, "_native", native) || !dynamic(native, "getColorBits", {}, bits)) return false;
+    for (uint32_t i = 0; i < 4; ++i) {
+        uint32_t packed;
+        if (!get(binding, "bytes", bytes) || !bits->Uint32Value(context()).To(&packed) || !set(bytes, std::to_string(i).c_str(), v8::Integer::NewFromUnsigned(isolate(), (packed >> (8 * i)) & 255))) return false;
+    }
+    return true;
+}
+bool publishColorView(Value binding) {
+    Value bytes, owner, native, method, value, ignored;
+    if (!get(binding, "bytes", bytes) || !get(binding, "owner", owner)) return false;
+    if (owner->IsNullOrUndefined()) return true;
+    if (!get(owner, "_native", native)) return false;
+    if (native->IsNullOrUndefined()) return true;
+    if (!get(native, "setColorRGBA", method)) return false;
+    Arguments channels;
+    for (uint32_t i = 0; i < 4; ++i) {
+        if (!get(bytes, std::to_string(i).c_str(), value)) return false;
+        channels.push_back(value);
+    }
+    return call(method, native, channels, ignored);
+}
+bool colorData(Value view, Value bytes, bool binding = false) {
+    Value object, method, ignored;
+    if (!objectMethod("defineProperty", object, method)) return false;
+    if (binding && !get(bytes, "bytes", bytes)) return false;
+    const auto property = descriptor();
+    property->CreateDataProperty(context(), key("writable"), v8::True(isolate())).Check();
+    property->CreateDataProperty(context(), key("value"), bytes).Check();
+    return call(method, object, {view, key("_data"), property}, ignored);
 }
 bool rectValue(const Arguments& arguments, Value& result) {
     if (!componentValue(js(componentRect), result)) return false;
@@ -1083,6 +1130,40 @@ bool installMember(Object prototype, Object descriptors, const char* name, Metho
     descriptor.set_configurable(true);
     return prototype->DefineProperty(context(), key(name), descriptor).FromMaybe(false);
 }
+bool configureComponentValues(Value values) {
+    Value constructor, base, snapshot, prototype;
+    if (values->IsObject()) {
+        if (!get(values, "base", base) || !base->IsFunction()) return false;
+        root(base, componentValueType);
+        if (!get(values, "color", constructor) || !constructor->IsFunction()) return false;
+        if (!componentColor.isObject()) {
+            root(constructor, componentColor);
+            if (!get(constructor, "prototype", prototype) || !prototype->IsObject() || !get(values, "colorDescriptors", snapshot) || !snapshot->IsObject()) return false;
+            const auto proto = prototype.As<v8::Object>(), descriptors = snapshot.As<v8::Object>();
+            uint32_t channel = 0;
+            for (const char* name : {"r", "g", "b", "a"}) {
+                if (!installMember(proto, descriptors, name, COLOR_GET, 0, true, COLOR_SET, {key(std::to_string(channel++).c_str())}, true, true)) return false;
+            }
+            if (!installMember(proto, descriptors, "set", COLOR_SET_VALUE, 4, false, NO_SETTER, {}, true, true) || !installMember(proto, descriptors, "clone", COLOR_CLONE, 0, false, NO_SETTER, {}, true, true) || !get(values, "colorStatics", snapshot) || !snapshot->IsObject() || !installMember(constructor.As<v8::Object>(), snapshot.As<v8::Object>(), "fromUint32", COLOR_FROM_BITS, 2, false, NO_SETTER, {}, true, true)) return false;
+        }
+        if (!get(values, "rect", constructor)) return false;
+        if (constructor->IsFunction() && !componentRect.isObject()) {
+            root(constructor, componentRect);
+            if (!get(constructor, "prototype", prototype) || !prototype->IsObject() || !get(values, "rectDescriptors", snapshot) || !snapshot->IsObject() || !installMember(prototype.As<v8::Object>(), snapshot.As<v8::Object>(), "clone", RECT_CLONE, 0, false, NO_SETTER, {}, true, true)) return false;
+        }
+    }
+    return true;
+}
+bool configureBackendFacade(Value calls, Value backend) {
+    Value names;
+    if (!calls->IsObject() || !backend->IsObject() || !backend.As<v8::Object>()->GetOwnPropertyNames(context()).ToLocal(&names)) return false;
+    return each(names, [&](Value name) {
+        Value property, method, replacement;
+        if (!get(backend, name, property) || !get(property, "value", method)) return false;
+        if (!method->IsFunction() || !calls.As<v8::Object>()->HasOwnProperty(context(), name.As<v8::String>()).FromMaybe(false)) return true;
+        return make(UI_BACKEND_CALL, "", 0, {method}, replacement, true) && set(calls, name, replacement);
+    });
+}
 bool run(Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
     Value kindValue;
@@ -1091,6 +1172,50 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
+    if (kind == COLOR_VIEW_CREATE) {
+        Value bytes, type, proxy;
+        if (!colorValue({}, result) || !colorBytes(bytes)) return false;
+        const auto binding = v8::Object::New(isolate()), box = v8::Object::New(isolate());
+        binding->CreateDataProperty(context(), key("owner"), arg(0)).Check();
+        binding->CreateDataProperty(context(), key("bytes"), bytes).Check();
+        if (!get(context()->Global(), "Proxy", type) || !get(binding, "bytes", bytes)) return false;
+        const auto handler = v8::Object::New(isolate());
+        if (!make(COLOR_VIEW_GET, "get", 2, {binding, box}, method) || !handler->CreateDataProperty(context(), key("get"), method).FromMaybe(false) || !make(COLOR_VIEW_SET, "set", 3, {binding}, method) || !handler->CreateDataProperty(context(), key("set"), method).FromMaybe(false) || !construct(type, {bytes, handler}, type, proxy) || !box->CreateDataProperty(context(), key("proxy"), proxy).FromMaybe(false)) return false;
+        return colorData(result, proxy) && dynamic(js(colorBindings), "set", {result, binding}, ignored);
+    }
+    if (kind == COLOR_VIEW_GET || kind == COLOR_VIEW_SET) {
+        Value binding, reflect;
+        if (!capture(1, binding) || !syncColorView(binding) || !get(context()->Global(), "Reflect", reflect) || !get(reflect, kind == COLOR_VIEW_GET ? "get" : "set", method)) return false;
+        if (kind == COLOR_VIEW_SET) return call(method, reflect, {arg(0), arg(1), arg(2), arg(0)}, result) && (!truth(result) || publishColorView(binding));
+        if (!call(method, reflect, {arg(0), arg(1), arg(0)}, result)) return false;
+        if (!result->IsObject() || !result.As<v8::Object>()->IsCallable() || arg(1)->StrictEquals(key("constructor"))) return true;
+        Value box;
+        return capture(2, box) && make(COLOR_VIEW_METHOD, "", 0, {binding, arg(0), result, arg(1), box}, result);
+    }
+    if (kind == COLOR_VIEW_METHOD) {
+        Value binding, target, selected, property, box, reflect, has, stringType, converted, writes;
+        if (!capture(1, binding) || !capture(2, target) || !capture(3, selected) || !capture(4, property) || !capture(5, box) || !syncColorView(binding) || !get(context()->Global(), "Reflect", reflect) || !get(reflect, "apply", method)) return false;
+        const auto args = v8::Array::New(isolate(), static_cast<int>(arguments.size()));
+        for (uint32_t i = 0; i < arguments.size(); ++i) args->CreateDataProperty(context(), i, arguments[i]).Check();
+        if (!call(method, reflect, {selected, target, args}, result) || !get(js(colorWrites), "has", has) || !get(context()->Global(), "String", stringType) || !call(stringType, undefined(), {property}, converted) || !call(has, js(colorWrites), {converted}, writes) || (truth(writes) && !publishColorView(binding))) return false;
+        return !result->StrictEquals(target) || get(box, "proxy", result);
+    }
+    if (kind == COLOR_VIEW_WRITE) {
+        Value binding, bytes, channel;
+        if (!dynamic(js(colorBindings), "get", {arg(0)}, binding) || !get(binding, "bytes", bytes) || !get(bytes, "set", method)) return false;
+        const auto channels = v8::Array::New(isolate(), 4);
+        uint32_t i = 0;
+        for (const char* name : {"r", "g", "b", "a"}) {
+            if (!get(arg(1), name, channel) || !channels->CreateDataProperty(context(), i++, channel).FromMaybe(false)) return false;
+        }
+        return call(method, bytes, {channels}, ignored) && publishColorView(binding);
+    }
+    if (kind == COLOR_VIEW_DETACH) {
+        Value binding;
+        if (!dynamic(js(colorBindings), "get", {arg(0)}, binding)) return false;
+        if (!truth(binding)) return true;
+        return syncColorView(binding) && set(binding, "owner", v8::Null(isolate())) && colorData(arg(0), binding, true) && dynamic(js(colorBindings), "delete", {arg(0)}, ignored);
+    }
     if (kind == COLOR_GET || kind == COLOR_SET) {
         return get(receiver, "_data", value) && capture(1, name) && (kind == COLOR_GET ? get(value, name, result) : set(value, name, arg(0)));
     }
@@ -1432,7 +1557,7 @@ void initialize() {
         nativeMethods.clear();
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &componentColor, &componentRect, &componentValueType}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &colorBindings, &colorWrites}) value->setUndefined();
         fieldCleanupJIT = true;
         nativeUILayoutSignals = false;
         nativeComponentCleanup = false;
@@ -1529,6 +1654,25 @@ bool configure_native_node_runtime_accessors(Object metadata) {
 bool configure_native_node_views(Object metadata, Value& response) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
+    if (!get(metadata, "backendFacade", setup)) return false;
+    if (setup->IsObject()) {
+        Value calls, backend;
+        if (!get(setup, "calls", calls) || !get(setup, "backend", backend) || !configureBackendFacade(calls, backend)) return false;
+    }
+    if (!get(metadata, "colorView", setup)) return false;
+    if (setup->IsObject()) {
+        if (!get(setup, "valueTypes", value) || !configureComponentValues(value) || !get(setup, "bindings", value) || !value->IsObject()) return false;
+        root(value, colorBindings);
+        if (!get(setup, "writes", value) || !value->IsObject()) return false;
+        root(value, colorWrites);
+        const auto packet = v8::Object::New(isolate());
+        for (const auto& entry : {std::pair<const char*, Method>{"create", COLOR_VIEW_CREATE}, {"write", COLOR_VIEW_WRITE}, {"detach", COLOR_VIEW_DETACH}}) {
+            const char* name = entry.second == COLOR_VIEW_CREATE ? "nativeColorView" : entry.second == COLOR_VIEW_WRITE ? "writeNativeColor"
+                                                                                                                        : "detachNativeColor";
+            if (!make(entry.second, name, entry.second == COLOR_VIEW_WRITE ? 2 : 1, {}, value, true) || !packet->CreateDataProperty(context(), key(entry.first), value).FromMaybe(false)) return false;
+        }
+        response = packet;
+    }
     if (!get(metadata, "fieldCleanup", setup)) return false;
     if (setup->IsObject()) {
         root(setup, fieldCleanup);
@@ -1567,28 +1711,8 @@ bool configure_native_node_views(Object metadata, Value& response) {
     }
     if (!get(metadata, "uiComponent", setup)) return false;
     if (setup->IsObject()) {
-        Value values, constructor, base, snapshot;
-        if (!get(setup, "valueTypes", values)) return false;
-        if (values->IsObject()) {
-            if (!get(values, "base", base) || !base->IsFunction()) return false;
-            root(base, componentValueType);
-            if (!get(values, "color", constructor) || !constructor->IsFunction()) return false;
-            if (!componentColor.isObject()) {
-                root(constructor, componentColor);
-                if (!get(constructor, "prototype", prototype) || !prototype->IsObject() || !get(values, "colorDescriptors", snapshot) || !snapshot->IsObject()) return false;
-                const auto proto = prototype.As<v8::Object>(), descriptors = snapshot.As<v8::Object>();
-                uint32_t channel = 0;
-                for (const char* name : {"r", "g", "b", "a"}) {
-                    if (!installMember(proto, descriptors, name, COLOR_GET, 0, true, COLOR_SET, {key(std::to_string(channel++).c_str())}, true, true)) return false;
-                }
-                if (!installMember(proto, descriptors, "set", COLOR_SET_VALUE, 4, false, NO_SETTER, {}, true, true) || !installMember(proto, descriptors, "clone", COLOR_CLONE, 0, false, NO_SETTER, {}, true, true) || !get(values, "colorStatics", snapshot) || !snapshot->IsObject() || !installMember(constructor.As<v8::Object>(), snapshot.As<v8::Object>(), "fromUint32", COLOR_FROM_BITS, 2, false, NO_SETTER, {}, true, true)) return false;
-            }
-            if (!get(values, "rect", constructor)) return false;
-            if (constructor->IsFunction() && !componentRect.isObject()) {
-                root(constructor, componentRect);
-                if (!get(constructor, "prototype", prototype) || !prototype->IsObject() || !get(values, "rectDescriptors", snapshot) || !snapshot->IsObject() || !installMember(prototype.As<v8::Object>(), snapshot.As<v8::Object>(), "clone", RECT_CLONE, 0, false, NO_SETTER, {}, true, true)) return false;
-            }
-        }
+        Value values;
+        if (!get(setup, "valueTypes", values) || !configureComponentValues(values)) return false;
         if (!get(setup, "name", value)) return false;
         Value calls, initialize, facade;
         if (!get(setup, "calls", calls) || !get(setup, "initialize", initialize) || !get(setup, "facade", facade)) return false;
@@ -1599,16 +1723,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
             const auto snapshot = v8::Object::New(isolate());
             snapshot->CreateDataProperty(context(), key("_ctor"), expected).Check();
             if (!installMember(prototype.As<v8::Object>(), snapshot, "_ctor", UI_CTOR, 0, false, NO_SETTER, {backend, original, setup})) return false;
-            if (calls->IsObject()) {
-                Value names;
-                if (!backend.As<v8::Object>()->GetOwnPropertyNames(context()).ToLocal(&names)) return false;
-                if (!each(names, [&](Value name) {
-                        Value property, method, replacement;
-                        if (!get(backend, name, property) || !get(property, "value", method)) return false;
-                        if (!method->IsFunction()) return true;
-                        return make(UI_BACKEND_CALL, "", 0, {method}, replacement, true) && set(calls, name, replacement);
-                    })) return false;
-            }
+            if (calls->IsObject() && !configureBackendFacade(calls, backend)) return false;
         }
     }
     if (!get(metadata, "uiTransform", setup)) return false;

@@ -3,6 +3,7 @@ function installComponentValuesObserver(override) {
     const state = globalThis.__componentValues = { packets: {}, reads: 0, colorWrites: 0, probed: false };
     if (setup?.length !== 5) return;
     const wrapped = function (...args) {
+        if (args[1]?.backendFacade) state.spriteFacade = true;
         const packet = args[1]?.uiComponent;
         if (packet) {
             state.packets[packet.name] = packet;
@@ -54,7 +55,7 @@ function installComponentValuesFixture(cc, mode, override) {
                 if (value._native && value._native !== value) {
                     check(value._native.receiver === value, 'facade receiver ' + name);
                     const method = Object.getPrototypeOf(value._native).getEnabled;
-                    if (method) check(method.length === 0 && method.name === '' && source(method) === (['ON', 'BEFORE', 'OLD'].includes(mode) && name !== 'Sprite'), 'facade signature ' + name);
+                    if (method) check(method.length === 0 && method.name === '' && source(method) === (name === 'Sprite' ? native && !!state.spriteFacade : ['ON', 'BEFORE', 'OLD'].includes(mode)), 'facade signature ' + name);
                 }
                 if (state.packets[name]) {
                     const fake = {};

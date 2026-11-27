@@ -1,5 +1,8 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 import { Color } from '../../core/math/color';
+import { ValueType } from '../../core/value-types/value-type';
+
+declare const jsb: any;
 
 type Binding = { owner: any; bytes: Uint8ClampedArray };
 const bindings = new WeakMap<Color, Binding>();
@@ -57,4 +60,17 @@ export function detachNativeColor (view: Color): void {
     binding.owner = null;
     Object.defineProperty(view, '_data', { configurable: true, writable: true, value: binding.bytes });
     bindings.delete(view);
+}
+
+if (jsb.Node._installNativeShell?.length === 5) {
+    const native = jsb.Node._installNativeShell(undefined, { colorView: {
+        functions: { create: nativeColorView, write: writeNativeColor, detach: detachNativeColor },
+        bindings, writes, valueTypes: { color: Color, base: ValueType,
+            colorDescriptors: Object.getOwnPropertyDescriptors(Color.prototype), colorStatics: Object.getOwnPropertyDescriptors(Color) },
+    } });
+    if (native) {
+        nativeColorView = native.create;
+        writeNativeColor = native.write;
+        detachNativeColor = native.detach;
+    }
 }

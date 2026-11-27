@@ -410,6 +410,9 @@ function installBoundSprite (): typeof TSSprite {
         this._bindFillCenter();
         installBoundState(this);
     };
+    if (jsb.Node._installNativeShell?.length === 5) {
+        jsb.Node._installNativeShell(undefined, { backendFacade: { calls: nativeMethods, backend } });
+    }
     return binding;
 }
 
