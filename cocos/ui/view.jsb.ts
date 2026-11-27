@@ -4,6 +4,7 @@ import { screenAdapter } from 'pal/screen-adapter';
 import { View, view, ResolutionPolicy } from './view.legacy';
 import { visibleRect, cclegacy, errorID, screen, assert, Rect } from '../core';
 import { settings } from '../core/settings';
+import { Director } from '../game/director';
 export * from './view.legacy';
 
 declare const jsb: any;
@@ -18,6 +19,7 @@ if (setup?.length === 7) {
     const border = Object.getPrototypeOf(ResolutionPolicy.ContentStrategy.NO_BORDER);
     const height = Object.getPrototypeOf(ResolutionPolicy.ContentStrategy.FIXED_HEIGHT);
     const width = Object.getPrototypeOf(ResolutionPolicy.ContentStrategy.FIXED_WIDTH);
+    const eventified = Object.getPrototypeOf(View.prototype);
     setup({
         prototype: View.prototype, descriptors: Object.getOwnPropertyDescriptors(View.prototype),
         screen, adapter: screenAdapter, settings, legacyCC: cclegacy, visibleRect, localWinSize: cclegacy.winSize,
@@ -35,6 +37,8 @@ if (setup?.length === 7) {
             width: { prototype: width, descriptors: Object.getOwnPropertyDescriptors(width) },
             policy: { prototype: ResolutionPolicy.prototype, descriptors: Object.getOwnPropertyDescriptors(ResolutionPolicy.prototype) },
             visible: { prototype: visibleRect, descriptors: Object.getOwnPropertyDescriptors(visibleRect) },
+            director: { prototype: Director.prototype, descriptors: Object.getOwnPropertyDescriptors(Director.prototype) },
+            eventified: { prototype: eventified, descriptors: Object.getOwnPropertyDescriptors(eventified) },
         },
     }, 'view');
 }

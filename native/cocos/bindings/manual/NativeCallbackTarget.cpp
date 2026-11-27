@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/NativeCallbackTarget.h"
 #include "bindings/manual/NativeCallbackStorage.h"
+#include "bindings/manual/NativeScreenAdapter.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <array>
     #include <vector>
@@ -115,6 +116,8 @@ Value function(Method method) { return functions[method].toObject()->_getJSObjec
 bool run(Method method, Value receiver, const std::vector<Value>& arguments, Value& result);
 bool call(Value method, Value receiver, std::vector<Value> arguments, Value& result) {
     bool handled;
+    if (!invoke_native_window_method(receiver, method, arguments, result, handled)) return false;
+    if (handled) return true;
     if (!native_callback_storage_push(method, receiver, arguments, result, handled)) return false;
     if (handled) return true;
     if (!project_native_callback_storage(receiver)) return false;
@@ -645,6 +648,35 @@ bool install_native_callback_target(Object owner) {
                 if (!infos.As<v8::Array>()->Get(context(), j).ToLocal(&info)) return false;
                 if (truth(info) && (!info->IsObject() || !info.As<v8::Object>()->SetPrototype(context(), infoPrototype.toObject()->_getJSObject()).FromMaybe(false))) return false;
             }
+        }
+    }
+    return true;
+}
+bool install_native_eventified_methods(Object prototype, Object descriptors) {
+    if (prototype->IsProxy() || !setup()) return false;
+    const char* names[]{"on", "once", "off", "hasEventListener", "emit", "removeAll", "targetOff", "clear", "_registerOffCallback"};
+    for (int i = 0; i < INFO_SET; ++i) {
+        Value expected, current, original, selected, configurable, enumerable, writable;
+        if (!get(descriptors, names[i], expected) || !expected->IsObject() || !expected.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("value")).ToLocal(&original) || !original->IsObject() || !get(expected, "value", original) || !original->IsFunction() || !prototype->GetOwnPropertyDescriptor(context(), key(names[i])).ToLocal(&current)) return false;
+        if (!current->IsObject()) continue;
+        const auto descriptor = current.As<v8::Object>();
+        Value field;
+        if (!descriptor->GetOwnPropertyDescriptor(context(), key("value")).ToLocal(&field)) return false;
+        if (!field->IsObject()) continue;
+        if (!get(descriptor, "value", selected) || !selected->StrictEquals(original) || !get(descriptor, "configurable", configurable) || !configurable->IsTrue()) continue;
+        if (!get(descriptor, "enumerable", enumerable) || !get(descriptor, "writable", writable)) return false;
+        const auto flags = static_cast<v8::PropertyAttribute>((enumerable->IsTrue() ? 0 : v8::DontEnum) | (writable->IsTrue() ? 0 : v8::ReadOnly));
+        if (!prototype->DefineOwnProperty(context(), key(names[i]), function(static_cast<Method>(i)), flags).FromMaybe(false)) return false;
+    }
+    return true;
+}
+bool invoke_native_callback_method(Value owner, Value method, const std::vector<Value>& arguments, Value& result, bool& handled) {
+    handled = false;
+    if (cleaning) return true;
+    for (int i = 0; i < COUNT; ++i) {
+        if (functions[i].isObject() && method->StrictEquals(function(static_cast<Method>(i)))) {
+            handled = true;
+            return run(static_cast<Method>(i), owner, arguments, result);
         }
     }
     return true;

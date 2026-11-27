@@ -1156,3 +1156,45 @@ node native/tests/2d-poc/run-view-policy.cjs <disabled-player.exe> <new-exported
 node native/tests/2d-poc/run-view-policy.cjs <new-diagnostic-player.exe> <old-exported-data> <policy-old.json> OLD
 node native/tests/2d-poc/verify-view-policy.cjs <result-directory> docs/acceptance/native-2d-20261127/native-view-policy.json
 ```
+
+## 第三十四批：窗口适配事件与 Widget 通知
+
+### 方法、存储和导出边界
+
+C++ 复用既有回调内核，为 View 专用的 Eventify 原型安装 on、once、off、hasEventListener、emit、removeAll、targetOff、clear、_registerOffCallback 九个方法；Director.root getter 也改为私有原生函数。它们按描述符快照选择安装，保留用户替换、getter、不可配置属性及原来的可枚举/可写属性，安装不读取继承的 descriptor.value。View 原型及构造关系保持，现有回调表对象身份不替换；本批不签收通用 Eventify 构造、所有 Eventify 目标或 View 回调表的私有 C++ 存储所有权。
+
+Widget 薄壳的 init、add、remove、onResized、refreshWidgetOnResized、updateAlignment、updateOffsetsToStayPut、isAligning get/set、_nodesOrderDirty get/set，共十一个入口由 C++ 创建和执行。沿用既有 _installNativeWidgets 槽位，长度为 1 时接收 manager、visibleRect、View 和 PAL 引用；零参数仍执行原安装。旧播放器长度为 0，使用 widget-manager.legacy.ts 中保留的原算法；旧包在新播放器上继续使用原薄壳和零参数安装。不增加初始化入口、用户类型、内部类薄壳或智能指针，_widgetManager 的既有公开范围不扩大。
+
+widget-manager.jsb.ts 只选择新/旧路径并交接引用，算法从新路径移除。兼容文件只把原块内算法放入接收相同引用的初始化函数，函数体逐字核对，jsb 仍按原规则读取全局对象。View 薄层只增加 Director/Eventify 原型及描述符元数据，_installPointerSources 长度仍为 7。没有修改 Web、原 View/Widget/Director/Eventify 实现、配置分支、导出或 CMake 源清单。
+
+### 实际调用、通知与 Native 直达
+
+Widget 箭头函数保留词法服务引用、忽略调用接收者的规则、固定参数个数、flags || 0 和各自的 void/原始 getter 返回值。metrics 先按原顺序读取 visibleRect.left.x、bottom.y、width、height，之后才选择实际全局 jsb.Director._widgetManager。init 先同步 metrics、调用实际安装，再分别读取 View.instance/on、manager.onResized、其 bind，最后登记 View 和 PAL 监听；不缓存会影响重入的属性读取。
+
+实际 _widgetManager 身份仍为原生默认入口且参数属于支持的原生类型时，C++ 直接更新 WidgetManager/Widget/Node，避免再经原生函数的 VM 调用。用户 namespace、callee、访问器或不支持的私有 API 参数仍执行选中的入口。标志 setter 保留仅布尔值会改变原生状态的既有规则；脚本 getter 的原始返回值和异常不经过有损标量转换。
+
+事件内核在选中真实 callback.call 之后，识别原生 Widget 箭头函数并直接执行；用户 .call 覆写继续实际调用。onResized 的原生 bind 结果按 V8 的真实 bound target 识别，它忽略绑定的 this/参数，沿用箭头函数语义；用户替换 onResized 或 bind 时执行其实际结果。没有把监听器换成额外包装，保留回调身份、一次性监听、移除、重入和调用中列表变更。未知用户调用先投影已有私有回调存储，保持其读取兼容视图的语义。
+
+### 验收、GC 校准与剩余工作
+
+Native/上一播放器/旧包/getter 组合执行 52 个调用区间，关闭和仅组件开启执行可比的 28 个区间。后两者保留原 TS Widget manager，原生薄壳专用测试不用于声称它们拥有相同的原生私有接口；公开事件、Root 行为与三配置绘制继续对照。新配置/getter/旧包各运行两个 VM。覆盖 21 个函数身份/长度、原始 Root 接收者和异常、事件原始值、once/移除/列表变更/异常标志、实际 callee/bind/注册顺序、Widget void/get/set、原始 Symbol/BigInt、零标志、不可构造性及循环引用。
+
+普通配置所有具名区间没有引擎脚本执行。真实设计分辨率与窗口适配区间，上一播放器仍校准到上一批完全相同的 6/7 个函数体和执行次数，新播放器为零。getter 配置有意保留并执行用户保存的旧 TS emit，验收只允许该精确函数体，并按窗口适配执行两次、其他相应区间执行一次核对。[完整验收、指纹与校准记录](acceptance/native-2d-20261127/native-window-notify.json)
+
+Native 借用事件方法的脱离目标/活动回调循环可以回收；旧 TS、旧包和关闭配置在同一夹具中仍保留该循环，单独校准，不把它混入共同结果断言。源码中 Pool.alloc 返回 _freePool[_nextAvail--] 而不清除槽位，与旧活动条目被全局池保留相符；此处为基于源码与保留现象的解释。Web 未改，本批只证明功能上的可回收性，不声称 GC 暂停或分配性能改善。
+
+策略与可见区域、View 协调、PAL Screen 和公开 Screen 的普通/getter 配置、三种源方法覆写及普通源转换全部回归；另执行 35 项运行时回归，覆盖真实 Windows 鼠标、输入/节点触摸、监听/事件、Scheduler/系统、定时器、Widget、帧末维护及空场景 60 帧和后续 10 帧的 frame/gap。五个 Windows Release 播放器重新构建；三种开关配置绘制一致，同一资源包普通 Release ON → OFF → ON 回退通过。类型检查、15 套/115 项 Jest 与 HTML5 构建重新执行，四个 C++ 改动文件通过 native/.clang-format 与 clang-format 12.0.1。无 VM 核心未改，继承上一批日志和指纹并标记未重跑。
+
+测试观测文本仍为插入两个引用的实际 bundle，偏移和观测哈希分别核对。历史无日志 0xC0000008 诊断启动失败仍未归因，不签收启动稳定性；没有 CPU、分配或 GC 暂停性能结论，也未签收物理 Windows 触摸或其他平台。
+
+本批只签收具名的 View 事件/Root/Widget 通知方法体。原 Widget 模块的 Director INIT 监听闭包仍为 TS，通用 Eventify 构造/混入、View/策略构造与私有状态、其余 View API、window.resize/DOM 和其他平台窗口入口继续迁移。Settings、诊断/时钟、源/缓存构造、Native Input 所有权与其他设备/控件仍未完成。完整 Eventify、完整 View、完整窗口、完整输入、完整内部隐藏、W3、整帧及默认推广门禁保持未通过；EventDispatcher 保留，Director 默认仍关闭。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-window-notify.cjs <new-diagnostic-player.exe> <new-exported-data> <window-on.json> ON
+node native/tests/2d-poc/run-window-notify.cjs <new-diagnostic-player.exe> <new-exported-data> <window-getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-window-notify.cjs <previous-diagnostic-player.exe> <new-exported-data> <window-before.json> BEFORE
+node native/tests/2d-poc/run-window-notify.cjs <disabled-player.exe> <new-exported-data> <window-off.json> OFF
+node native/tests/2d-poc/run-window-notify.cjs <new-diagnostic-player.exe> <old-exported-data> <window-old.json> OLD
+node native/tests/2d-poc/verify-window-notify.cjs <result-directory> docs/acceptance/native-2d-20261127/native-window-notify.json
+```

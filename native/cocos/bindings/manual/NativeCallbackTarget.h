@@ -7,6 +7,7 @@ class Object;
 bool register_native_event_target(se::Object* publicNamespace);
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <v8.h>
+    #include <vector>
 namespace se {
 class Object;
 }
@@ -17,6 +18,10 @@ using NativeCallbackOverride = bool (*)(v8::Local<v8::Value> callback, v8::Local
 // Binding-private kernel. No CallbackInfo/List class is exported to scripts.
 bool configure_native_callback_target(se::Object* defaults, v8::Local<v8::Object> prototype);
 bool install_native_callback_target(v8::Local<v8::Object> owner);
+bool install_native_eventified_methods(v8::Local<v8::Object> prototype, v8::Local<v8::Object> descriptors);
+bool invoke_native_callback_method(v8::Local<v8::Value> owner, v8::Local<v8::Value> method,
+                                   const std::vector<v8::Local<v8::Value>>& arguments,
+                                   v8::Local<v8::Value>& result, bool& handled);
 bool invoke_native_callback_target(v8::Local<v8::Object> owner, v8::Local<v8::Value> method,
                                    int count, v8::Local<v8::Value>* arguments, bool& handled,
                                    NativeCallbackOverride callbackOverride = nullptr);
