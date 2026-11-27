@@ -1786,3 +1786,37 @@ node native/tests/2d-poc/run-renderer-init.cjs <diagnostic-player.exe> <exported
 node native/tests/2d-poc/run-renderer-init-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-renderer-init.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-renderer-init.json
 ```
+
+## 第四十九批：Sprite 构造与 fillCenter 视图
+
+### 原生构造与薄壳
+
+C++ 接管 Sprite 的独立 _ctor，保留原初始化顺序：先查现有 WeakSet，再取得绑定信息；借用后端按实际 Object.assign 恢复原方法，真实组件先登记去重再建立后端视图、身份/标志、材质/引用、帧访问器、颜色/混合参数、类型/大小模式、fillCenter、实体视图及 Component 状态。实际 Object.create/defineProperty、WeakSet 方法、字段访问器和 _bindFillCenter 仍在原时机选择。初始化中失败后保留已登记状态，后续 _ctor 继续原有跳过行为。
+
+JSB 仅在既有长度 5 元数据包交接原描述符、WeakSet、方法表、内部实体和值类及枚举参数，没有新增算法、玩家类型、绑定入口或初始化槽位。旧播放器忽略 sprite 字段；旧包在新播放器保留 TS 独立构造。Web、共享 TS 组件/值类型、C++ 核心和序列化未改，无新增智能指针、借用 Node 接口或组件身份判断。
+
+### fillCenter 与帧字段
+
+原生 _spriteFrame getter/setter 保留实际 _native、getFrame/setFrame 的选择和 nullish fallback；固定类内核服务已有访问器字段，不捕获具体 Sprite。fillCenter 的绑定/释放方法也在 C++ 执行：更换中心时先调用实际释放方法，读取原坐标并建立 arrow 语义访问器，保持绑定对象身份。读取在存在后端时取得原生值，缺少后端时返回闭包缓存。
+
+坐标写入先更新缓存，再选择实际 setFillCenter，随后读取另一个坐标并调用；方法失败不会撤销已写入缓存。释放先选择 Object.defineProperties，再按 x/y 顺序读取坐标，成功后改为可写数据快照并清空 _fillCenterView。重复绑定、替换、重复构造和用户覆盖继续原行为。
+
+每个视图的 arrow 回调只把 owner/center/缓存保存在自身闭包，不加入全局强函数表。用户保留原访问器时，仍可按原行为保留 owner；不承诺这些被保留的闭包提前释放组件。构造和帧字段使用固定类内核，原去重表仍为 WeakSet，VM 清理前释放类句柄。
+
+### 验收与后续
+
+开启/getter 各两次 VM，每次 116 个区间中 115 个只执行 main.js 夹具或用户代码，无引擎或空 URL 生成脚本。唯一初始化残留为 UIRenderer 基类材质设置。前一播放器比较 116 个区间，旧包缺少 Sprite 元数据时比较 113 个；关闭/仅组件配置比较 45/98 个区间。前批 89/77 个区间的无引擎脚本范围相应增至 88/76。[构造、视图与源码指纹](acceptance/native-2d-20261128/native-sprite-init.json)
+
+专项核对构造身份、去重早于绑定信息、失败前登记及不重试、实际 Object.assign 借用、帧 fallback/方法选择、原生中心坐标、arrow this、解绑快照、换中心、无后端缓存、原始 setter 错误及方法/对向坐标顺序、释放定义器选择时机。Sprite、中心及缓存 getter 经弱引用回收；未加载的 Sprite/Label/Graphics/Mask 挂载节点保留到 VM 重启与应用退出。实际 getter 配置验证安装不探测 WeakSet.has。
+
+完整运行时回归，前批渲染/颜色/值/构造/字段清理/组件状态/UITransform/节点/输入/窗口/View/PAL/Screen/回调容器普通及 getter，三组相机、普通 Release 同资源 ON → OFF → ON 纳入门禁。五个 Release 播放器按最终代码构建；类型检查、15 套/115 项 Jest、HTML5 相同产物指纹和 native/.clang-format / clang-format 12.0.1 格式检查纳入验收。无 VM 核心未改，继承原日志并注明未重跑。
+
+继续迁移 UIRenderer 基类初始化、材质数组兼容视图、Widget、专有清理、剩余数学/组件公开 API 和 ScriptComponent 适配。USE_SORTING_2D 开启路径、内部实体兼容视图/入口隐藏、完整组件初始化/清理、输入所有权、W3、整帧与默认推广仍未通过，EventDispatcher 保留。实际 Reflect.construct 覆盖继续原行为；不签收通用零 API 进入或 CPU/分配/GC 收益。历史 0xC0000008 启动失败仍待归因，其他平台/后端和物理触摸未验证。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-sprite-init.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-sprite-init.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-sprite-init-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-sprite-init.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-sprite-init.json
+```

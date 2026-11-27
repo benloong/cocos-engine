@@ -4,6 +4,7 @@ function installComponentConstructorsObserver(override) {
     if (setup?.length !== 5) return;
     const wrapped = function (...args) {
         if (args[1]?.backendFacade) state.spriteFacade = true;
+        if (args[1]?.sprite) state.spriteConstructor = true;
         const packet = args[1]?.uiComponent;
         if (packet) {
             state.packets[packet.name] = packet;
@@ -46,7 +47,7 @@ function installComponentConstructorsFixture(cc, mode, override) {
                 check(value instanceof cc.Component && value.node === null, 'component type/node ' + name);
                 check(value.enabled && typeof value.uuid === 'string', 'state ' + name);
                 cases.shapes[name] = source(cc[name].prototype._ctor);
-                check(cases.shapes[name] === (native && name !== 'Sprite' || name === 'UITransform' && ['BEFORE', 'OLD'].includes(mode)), 'native constructor ' + name);
+                check(cases.shapes[name] === (native && (name !== 'Sprite' || !!state.spriteConstructor) || name === 'UITransform' && ['BEFORE', 'OLD'].includes(mode)), 'native constructor ' + name);
                 if (value._native && value._native !== value) {
                     check(value._native.receiver === value, 'facade receiver ' + name);
                     const method = Object.getPrototypeOf(value._native).getEnabled;

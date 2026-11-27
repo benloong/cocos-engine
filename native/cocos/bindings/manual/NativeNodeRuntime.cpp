@@ -92,6 +92,13 @@ enum Method { FIELD,
               ENTITY_SHARED_BUFFER,
               MASK_FIELD_GET,
               MASK_FIELD_SET,
+              SPRITE_CTOR,
+              SPRITE_FRAME_GET,
+              SPRITE_FRAME_SET,
+              SPRITE_CENTER_BIND,
+              SPRITE_CENTER_RELEASE,
+              SPRITE_CENTER_GET,
+              SPRITE_CENTER_SET,
               UI_VIEW_GET,
               UI_VIEW_SET,
               UI_SCALAR_GET,
@@ -127,6 +134,7 @@ se::Value componentColor, componentRect, componentValueType;
 se::Value colorBindings, colorWrites;
 se::Value maskFieldGet, maskFieldSet;
 se::Value renderEntityClass;
+se::Value spriteFrameGet, spriteFrameSet;
 bool fieldCleanupJIT = true;
 bool nativeUILayoutSignals = false;
 bool nativeComponentCleanup = false;
@@ -765,6 +773,25 @@ bool initializeRenderer(Value receiver, Value info, Value type, Value metadata) 
     }
     return get(metadata, "initialize", method) && call(method, undefined(), {receiver}, ignored);
 }
+bool initializeSprite(Value receiver, Value metadata) {
+    Value initialized, info, object, method, facade, value, ignored;
+    if (!get(metadata, "initialized", initialized) || !dynamic(initialized, "has", {receiver}, value)) return false;
+    if (truth(value)) return true;
+    if (!input("_componentBindingInfo", {receiver}, info)) return false;
+    if (!truth(info)) return objectMethod("assign", object, method) && get(metadata, "calls", value) && call(method, object, {receiver, value}, ignored);
+    if (!dynamic(initialized, "add", {receiver}, ignored) || !objectMethod("create", object, method) || !get(metadata, "methods", value) || !call(method, object, {value}, facade) || !set(receiver, "_native", facade) || !get(receiver, "_native", facade) || !set(facade, "receiver", receiver) || !get(info, "id", value) || !set(receiver, "_id", value) || !set(receiver, "_objFlags", v8::Integer::New(isolate(), 0)) || !set(receiver, "_name", key("")) || !set(receiver, "_sceneGetter", v8::Null(isolate())) || !set(receiver, "__prefab", v8::Null(isolate())) || !set(receiver, "_materials", v8::Array::New(isolate())) || !set(receiver, "_materialInstances", v8::Array::New(isolate()))) return false;
+    for (const char* name : {"_mask", "_atlas", "_customMaterial"})
+        if (!set(receiver, name, v8::Null(isolate()))) return false;
+    if (!objectMethod("defineProperty", object, method)) return false;
+    const auto property = descriptor(true);
+    property->CreateDataProperty(context(), key("get"), js(spriteFrameGet)).Check();
+    property->CreateDataProperty(context(), key("set"), js(spriteFrameSet)).Check();
+    if (!call(method, object, {receiver, key("_spriteFrame"), property}, ignored) || !cloneColor("WHITE", value) || !set(receiver, "_color", value) || !get(metadata, "src", value) || !set(receiver, "_srcBlendFactor", value) || !get(metadata, "dst", value) || !set(receiver, "_dstBlendFactor", value)) return false;
+    for (const char* name : {"_fillRange", "_fillStart", "_fillType", "_type", "_priority"})
+        if (!set(receiver, name, v8::Integer::New(isolate(), 0))) return false;
+    if (!get(info, "sizeMode", value) || !set(receiver, "_sizeMode", value) || !set(receiver, "_isTrimmedMode", v8::True(isolate())) || !set(receiver, "_useGrayscale", v8::False(isolate())) || !get(metadata, "vec2", value) || !componentValue(value, value) || !set(value, "x", v8::Integer::New(isolate(), 0)) || !set(value, "y", v8::Integer::New(isolate(), 0)) || !set(receiver, "_fillCenter", value) || !set(receiver, "_fillCenterView", v8::Null(isolate())) || !rendererEntity(info, metadata, value) || !set(receiver, "_renderEntity", value) || !dynamic(receiver, "_bindFillCenter", {}, ignored)) return false;
+    return installComponentState(receiver);
+}
 bool initializeUITransform(Value receiver) {
     Value size, anchor, ignored;
     if (!uiMath(true, size) || !uiMath(false, anchor)) return false;
@@ -1256,6 +1283,62 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
+    if (kind == SPRITE_CTOR) return capture(1, value) && initializeSprite(receiver, value);
+    if (kind == SPRITE_FRAME_GET || kind == SPRITE_FRAME_SET) {
+        if (!get(receiver, "_native", value)) return false;
+        if (value->IsNullOrUndefined()) {
+            if (kind == SPRITE_FRAME_GET) result = v8::Null(isolate());
+            return true;
+        }
+        if (!dynamic(value, kind == SPRITE_FRAME_GET ? "getFrame" : "setFrame", kind == SPRITE_FRAME_GET ? Arguments{} : Arguments{arg(0)}, kind == SPRITE_FRAME_GET ? result : ignored)) return false;
+        if (kind == SPRITE_FRAME_GET && result->IsNullOrUndefined()) result = v8::Null(isolate());
+        return true;
+    }
+    if (kind == SPRITE_CENTER_BIND) {
+        if (!get(receiver, "_fillCenter", result) || !get(receiver, "_fillCenterView", value)) return false;
+        if (value->StrictEquals(result)) return true;
+        Value x, y;
+        if (!dynamic(receiver, "_releaseFillCenterView", {}, ignored) || !get(result, "x", x) || !get(result, "y", y)) return false;
+        const auto cache = v8::Object::New(isolate());
+        cache->CreateDataProperty(context(), key("x"), x).Check();
+        cache->CreateDataProperty(context(), key("y"), y).Check();
+        Value object;
+        if (!objectMethod("defineProperties", object, method)) return false;
+        const auto properties = v8::Object::New(isolate());
+        for (const char* name : {"x", "y"}) {
+            if (!describeAccessor(properties, name, SPRITE_CENTER_GET, SPRITE_CENTER_SET, {receiver, result, cache, key(name)}, true)) return false;
+        }
+        return call(method, object, {result, properties}, ignored) && set(receiver, "_fillCenterView", result);
+    }
+    if (kind == SPRITE_CENTER_RELEASE) {
+        if (!get(receiver, "_fillCenterView", value)) return false;
+        if (!truth(value)) return true;
+        Value object;
+        if (!objectMethod("defineProperties", object, method)) return false;
+        const auto properties = v8::Object::New(isolate());
+        for (const char* name : {"x", "y"}) {
+            Value scalar;
+            if (!get(value, name, scalar)) return false;
+            const auto property = v8::Object::New(isolate());
+            property->CreateDataProperty(context(), key("value"), scalar).Check();
+            property->CreateDataProperty(context(), key("writable"), v8::True(isolate())).Check();
+            properties->CreateDataProperty(context(), key(name), property).Check();
+        }
+        return call(method, object, {value, properties}, ignored) && set(receiver, "_fillCenterView", v8::Null(isolate()));
+    }
+    if (kind == SPRITE_CENTER_GET || kind == SPRITE_CENTER_SET) {
+        Value owner, center, cache, coordinate, native;
+        if (!capture(1, owner) || !capture(2, center) || !capture(3, cache) || !capture(4, coordinate)) return false;
+        const bool x = coordinate->StrictEquals(key("x"));
+        if (kind == SPRITE_CENTER_GET) {
+            if (!get(owner, "_native", native)) return false;
+            if (!truth(native)) return get(cache, coordinate, result);
+            return get(owner, "_native", native) && dynamic(native, x ? "getFillCenterX" : "getFillCenterY", {}, result);
+        }
+        if (!set(cache, coordinate, arg(0)) || !get(owner, "_native", native)) return false;
+        if (native->IsNullOrUndefined()) return true;
+        return get(native, "setFillCenter", method) && get(center, x ? "y" : "x", value) && call(method, native, x ? Arguments{arg(0), value} : Arguments{value, arg(0)}, ignored);
+    }
     if (kind == COLOR_OWNER_GET) return get(receiver, "_colorValue", result);
     if (kind == COLOR_PUBLIC_GET) return get(receiver, "_color", result);
     if (kind == COLOR_PUBLIC_SET) return set(receiver, "_color", arg(0));
@@ -1665,7 +1748,7 @@ void initialize() {
         nativeMethods.clear();
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet}) value->setUndefined();
         fieldCleanupJIT = true;
         nativeUILayoutSignals = false;
         nativeComponentCleanup = false;
@@ -1762,6 +1845,23 @@ bool configure_native_node_runtime_accessors(Object metadata) {
 bool configure_native_node_views(Object metadata, Value& response) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
+    if (!get(metadata, "sprite", setup)) return false;
+    if (setup->IsObject()) {
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
+        if (!renderEntityClass.isObject()) {
+            Value entityPrototype, entityDescriptors;
+            if (!get(setup, "entity", type) || !type->IsFunction() || !get(type, "prototype", entityPrototype) || !entityPrototype->IsObject() || !get(setup, "entityDescriptors", entityDescriptors) || !entityDescriptors->IsObject() || !installMember(entityPrototype.As<v8::Object>(), entityDescriptors.As<v8::Object>(), "initSharedBuffer", ENTITY_SHARED_BUFFER, 0, false, NO_SETTER, {}, true, true)) return false;
+            root(type, renderEntityClass);
+        }
+        if (!spriteFrameGet.isObject()) {
+            if (!make(SPRITE_FRAME_GET, "get", 0, {}, value, false, true)) return false;
+            root(value, spriteFrameGet);
+            if (!make(SPRITE_FRAME_SET, "set", 1, {}, value, false, true)) return false;
+            root(value, spriteFrameSet);
+        }
+        const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
+        if (!installMember(proto, snapshot, "_ctor", SPRITE_CTOR, 0, false, NO_SETTER, {setup}, false, true) || !installMember(proto, snapshot, "_bindFillCenter", SPRITE_CENTER_BIND, 0, false, NO_SETTER, {}, true, true) || !installMember(proto, snapshot, "_releaseFillCenterView", SPRITE_CENTER_RELEASE, 0, false, NO_SETTER, {}, true, true)) return false;
+    }
     if (!get(metadata, "colorOwner", setup)) return false;
     if (setup->IsObject()) {
         Value create, write;

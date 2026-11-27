@@ -29,6 +29,7 @@ import { SpriteAtlas } from '../assets/sprite-atlas';
 import { Material } from '../../asset/assets';
 import { BlendFactor } from '../../gfx';
 import { Color } from '../../core/math/color';
+import { NativeRenderEntity } from '../renderer/native-2d';
 import { assertScriptComponentBase, installBoundState, nativeComponentAPI, nativeDestruction } from '../../scene-graph/component.jsb';
 import { RenderEntity, RenderEntityType } from '../renderer/render-entity';
 import { CACHE_KEY } from '../../core/data/decorators/utils';
@@ -411,7 +412,12 @@ function installBoundSprite (): typeof TSSprite {
         installBoundState(this);
     };
     if (jsb.Node._installNativeShell?.length === 5) {
-        jsb.Node._installNativeShell(undefined, { backendFacade: { calls: nativeMethods, backend } });
+        jsb.Node._installNativeShell(undefined, { backendFacade: { calls: nativeMethods, backend }, sprite: {
+            prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto), initialized, calls, methods: nativeMethods,
+            entity: RenderEntity, nativeEntity: NativeRenderEntity, type: RenderEntityType.STATIC,
+            entityDescriptors: Object.getOwnPropertyDescriptors(RenderEntity.prototype), vec2: Vec2,
+            src: BlendFactor.SRC_ALPHA, dst: BlendFactor.ONE_MINUS_SRC_ALPHA,
+        } });
     }
     return binding;
 }
