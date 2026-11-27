@@ -3,6 +3,7 @@
 */
 import { Director, director } from './director';
 import { input } from '../input';
+import '../input/input-dispatch.jsb';
 import { uiRendererManager } from '../2d/framework/ui-renderer-manager';
 import { scalableContainerManager } from '../core/memop/scalable-container';
 import { Pool } from '../core/memop/pool';

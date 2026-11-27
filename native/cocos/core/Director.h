@@ -64,6 +64,7 @@ public:
     void end();
     void tick(double dt);
     RuntimeEventTarget &getEvents() { return _events; }
+    RuntimeEventTarget& getInputEvents() { return _inputEvents; }
     SystemScheduler &getSystems() { return _systems; }
     WidgetManager &getWidgets() { return _widgets; }
     PointerEventDispatcher& getPointerEvents() { return _pointerEvents; }
@@ -99,6 +100,7 @@ private:
     bool stage(Stage event, double dt);
     Scene *_scene{nullptr};
     RuntimeEventTarget _events;
+    RuntimeEventTarget _inputEvents;
     SystemScheduler _systems;
     WidgetManager _widgets;
     PointerEventDispatcher _pointerEvents;

@@ -487,6 +487,33 @@ bool install(se::State& state) {
     callbacks.setObject(state.args()[0].toObject(), true); return true;
 }
 SE_BIND_FUNC(install)
+bool dispatchScriptPointer(const se::Value& value, bool& next) {
+    ScriptEvent script{value}; Registry::Event event; event.data = &script; event.scriptOrigin = true;
+    if (!read(event)) return false;
+    event.prepareTouch = [](Registry::Event& event) {
+        auto& script = *static_cast<ScriptEvent*>(event.data);
+        if (!script.value.toObject()->getProperty("touch", &script.touch)) return false;
+        event.setOriginalTouch(script.touch.isObject() ? get_native_touch(script.touch.toObject()) : nullptr);
+        event.setTouch(event.getOriginalTouch());
+        return true;
+    };
+    event.readTouchId = [](Registry::Event& event) {
+        auto& script = *static_cast<ScriptEvent*>(event.data); se::Value result;
+        if (script.touch.isObject() && has_native_touch_id(script.touch.toObject())) {
+            event.touchId = event.getOriginalTouch()->getID(); return true;
+        }
+        if (!script.touch.isObject() || !call(4, script.touch.toObject()->_getJSObject(), {}, result) || !result.isNumber()) return false;
+        event.touchId = result.toDouble(); return true;
+    };
+    event.readSwallow = [](Registry::Event& event) {
+        Value value;
+        if (!get(static_cast<ScriptEvent*>(event.data)->value.toObject()->_getJSObject(), "preventSwallow", value)) return false;
+        event.preventSwallow = value->BooleanValue(v8::Isolate::GetCurrent()); return true;
+    };
+    event.writeSwallow = publish;
+    if (!registry().dispatch(event, next)) return false;
+    return true;
+}
 bool command(se::State& state) {
     if (state.args().empty() || !state.args()[0].isNumber()) return false;
     auto* isolate = v8::Isolate::GetCurrent(); v8::TryCatch catcher(isolate);
@@ -513,31 +540,8 @@ bool command(se::State& state) {
             state.rval().setObject(list); list->decRef();
         } else if (op == 11) {
             if (state.args().size() != 2 || !state.args()[1].isObject()) return false;
-            ScriptEvent script{state.args()[1]}; Registry::Event event; event.data = &script; event.scriptOrigin = true;
-            if (!read(event)) return false;
-            event.prepareTouch = [](Registry::Event& event) {
-                auto& script = *static_cast<ScriptEvent*>(event.data);
-                if (!script.value.toObject()->getProperty("touch", &script.touch)) return false;
-                event.setOriginalTouch(script.touch.isObject() ? get_native_touch(script.touch.toObject()) : nullptr);
-                event.setTouch(event.getOriginalTouch());
-                return true;
-            };
-            event.readTouchId = [](Registry::Event& event) {
-                auto& script = *static_cast<ScriptEvent*>(event.data); se::Value result;
-                if (script.touch.isObject() && has_native_touch_id(script.touch.toObject())) {
-                    event.touchId = event.getOriginalTouch()->getID(); return true;
-                }
-                if (!script.touch.isObject() || !call(4, script.touch.toObject()->_getJSObject(), {}, result) || !result.isNumber()) return false;
-                event.touchId = result.toDouble(); return true;
-            };
-            event.readSwallow = [](Registry::Event& event) {
-                Value value;
-                if (!get(static_cast<ScriptEvent*>(event.data)->value.toObject()->_getJSObject(), "preventSwallow", value)) return false;
-                event.preventSwallow = value->BooleanValue(v8::Isolate::GetCurrent()); return true;
-            };
-            event.writeSwallow = publish;
             bool next = true;
-            if (!registry().dispatch(event, next)) return false;
+            if (!dispatchScriptPointer(state.args()[1], next)) return false;
             state.rval().setBoolean(next);
         } else return false;
         return true;
@@ -558,6 +562,18 @@ bool command(se::State& state) {
     return true;
 }
 SE_BIND_FUNC(command)
+}
+bool dispatch_script_pointer_event(const se::Value& value, bool& next) {
+    se::AutoHandleScope scope; auto* isolate = v8::Isolate::GetCurrent(); v8::TryCatch catcher(isolate); FailureScope failure;
+    const bool ok = value.isObject() && dispatchScriptPointer(value, next);
+    if (!ok && catcher.HasCaught()) {
+        se::Value error, ignored; se::internal::jsToSeValue(isolate, catcher.Exception(), &error); catcher.Reset();
+        call(5, v8::Object::New(isolate), error, ignored);
+    } else if (!ok && !failure.reported) {
+        se::Value error, ignored; se::internal::jsToSeValue(isolate, v8::Exception::TypeError(key("Native pointer dispatch failed")), &error);
+        call(5, v8::Object::New(isolate), error, ignored);
+    }
+    return ok;
 }
 bool initialize_pointer_touch_view(cc::PointerEvent& event, se::Object* object) { return setTouchWorld(event, object); }
 bool clean_native_pointer_processor(cc::Node* node, se::Object* processor) {
@@ -623,4 +639,5 @@ bool register_pointer_dispatcher(se::Object* directorClass) {
 bool register_pointer_dispatcher(se::Object*) { return false; }
 bool clean_native_pointer_processor(cc::Node*, se::Object*) { return false; }
 bool initialize_pointer_touch_view(cc::PointerEvent&, se::Object*) { return false; }
+bool dispatch_script_pointer_event(const se::Value&, bool&) { return false; }
 #endif

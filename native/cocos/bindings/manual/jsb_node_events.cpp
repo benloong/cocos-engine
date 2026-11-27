@@ -510,6 +510,12 @@ bool pointer_original_touch_view(cc::PointerEvent& event, se::Value& value) {
     if (!event.scriptCache) return false;
     value = static_cast<ScriptDispatch*>(event.scriptCache)->originalTouch; return true;
 }
+bool read_pointer_event_view(cc::PointerEvent& event, const se::Value& value) {
+    v8::Local<v8::Value> swallow;
+    if (!readPropagation(event, value) || !value.toObject()->_getJSObject()->Get(v8::Isolate::GetCurrent()->GetCurrentContext(),
+        v8::String::NewFromUtf8Literal(v8::Isolate::GetCurrent(), "preventSwallow")).ToLocal(&swallow)) return false;
+    event.preventSwallow = swallow->BooleanValue(v8::Isolate::GetCurrent()); return true;
+}
 
 bool register_node_events(se::Object *nodeClass) {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
@@ -540,4 +546,5 @@ bool ensure_pointer_event_view(cc::PointerEvent&, se::Value&) { return false; }
 bool existing_pointer_event_view(cc::PointerEvent&, se::Value&) { return false; }
 bool select_pointer_input_touch(cc::PointerEvent&, size_t) { return false; }
 bool pointer_original_touch_view(cc::PointerEvent&, se::Value&) { return false; }
+bool read_pointer_event_view(cc::PointerEvent&, const se::Value&) { return false; }
 #endif

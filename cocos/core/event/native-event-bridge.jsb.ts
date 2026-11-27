@@ -3,7 +3,9 @@
 */
 import { cclegacy } from '../global-exports';
 
-let caller: { error?: unknown } | undefined;
+declare const jsb: any;
+const context: { caller?: { error?: unknown } } = { caller: undefined };
+if (typeof jsb.Director?._installNativeEventContext === 'function') jsb.Director._installNativeEventContext(context);
 const objects = new WeakMap<object, number>();
 const primitives = new Map<unknown, number>();
 let nextIdentity = 0;
@@ -20,20 +22,20 @@ export function invokeScriptEvent (callback: () => void): boolean {
         callback();
         return true;
     } catch (error) {
-        if (caller) caller.error = error;
+        if (context.caller) context.caller.error = error;
         else cclegacy._throw(error);
         return false;
     }
 }
 
 export function callNativeEvent (callback: () => void): void {
-    const previous = caller;
+    const previous = context.caller;
     const result: { error?: unknown } = {};
-    caller = result;
+    context.caller = result;
     try {
         callback();
         if ('error' in result) throw result.error;
     } finally {
-        caller = previous;
+        context.caller = previous;
     }
 }

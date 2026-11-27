@@ -46,6 +46,7 @@ if (typeof jsb.Director?._installPointerDispatcher === 'function') {
     source._updatePointerEventProcessorList = (): void => { command(6); };
     source._sortPointerEventProcessorList = (): void => { command(7); };
     source.dispatchEvent = (event): boolean => command(11, event) as boolean;
+    jsb.Director._installInputPointerRoute?.(source, source.dispatchEvent, source.onThrowException);
     for (const [name, op] of [['_inDispatchCount', 4], ['_isListDirty', 5], ['_pointerEventProcessorList', 8],
         ['_processorListToAdd', 9], ['_processorListToRemove', 10]] as const) {
         Object.defineProperty(source, name, { configurable: true, get: () => command(op) });

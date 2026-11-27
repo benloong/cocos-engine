@@ -13,6 +13,7 @@
 #include "2d/framework/UITransform.h"
 #include "bindings/manual/jsb_frame_maintenance.h"
 #include "bindings/manual/jsb_input_frame.h"
+#include "bindings/manual/jsb_input_dispatch.h"
 #include "bindings/manual/jsb_node_shell.h"
 #include "bindings/manual/jsb_touch.h"
 #include "bindings/manual/jsb_touch_manager.h"
@@ -291,6 +292,27 @@ static bool runNativeNodeMouse(se::State& s) {
     return true;
 }
 SE_BIND_FUNC(runNativeNodeMouse)
+static bool runNativeInputDispatch(se::State& s) {
+    cc::Node* node = nullptr;
+    if (s.args().size() != 4 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node) return false;
+    auto* root = cc::Root::getInstance(); auto* batcher = root ? root->getBatcher2D() : nullptr;
+    auto* camera = batcher ? batcher->getFirstRenderCamera(node) : nullptr; if (!camera) return false;
+    cc::PointerEvent event; event.type = s.args()[1].toString(); event.button = 0;
+    const auto point = camera->worldToScreen(cc::Vec3(s.args()[2].toFloat(), s.args()[3].toFloat(), 0));
+    event.x = point.x; event.y = point.y; event.windowId = camera->getSystemWindowId();
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("input-dispatch-before");
+    #endif
+    auto* isolate = v8::Isolate::GetCurrent(); mouseProbeEntries = 0; isolate->AddBeforeCallEnteredCallback(countMouseProbe);
+    const bool ok = dispatch_native_input_event(event, true);
+    if (event.releaseScriptCache) { event.releaseScriptCache(event); event.releaseScriptCache = nullptr; }
+    isolate->RemoveBeforeCallEnteredCallback(countMouseProbe);
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+    se::frameTrace::executionCheckpoint("input-dispatch-after");
+    #endif
+    s.rval().setString(std::to_string(ok) + "," + std::to_string(mouseProbeEntries)); return true;
+}
+SE_BIND_FUNC(runNativeInputDispatch)
 static bool runNativeNodeTouch(se::State& s) {
     cc::Node* node = nullptr;
     if (s.args().size() != 5 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isString()
@@ -499,6 +521,7 @@ static bool registerProbe(se::Object *global) {
         && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance))
         && global->defineFunction("runNativeInputFrame", _SE(runNativeInputFrame))
         && global->defineFunction("runNativeNodeMouse", _SE(runNativeNodeMouse))
+        && global->defineFunction("runNativeInputDispatch", _SE(runNativeInputDispatch))
         && global->defineFunction("runNativeNodeTouch", _SE(runNativeNodeTouch))
         && global->defineFunction("runNativePointerInput", _SE(runNativePointerInput))
         && global->defineFunction("makeNativeTouch", _SE(makeNativeTouch))

@@ -9,6 +9,7 @@
 #include "bindings/jswrapper/v8/Utils.h"
 #include <initializer_list>
 #include "core/Director.h"
+#include "bindings/manual/jsb_input_dispatch.h"
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     #include "bindings/jswrapper/v8/FrameTrace.h"
 #endif
@@ -20,6 +21,7 @@ using Value = v8::Local<v8::Value>;
 se::Value input;
 se::Value defaults;
 se::Value callback;
+bool scriptFrame{false}; // The diagnostic entry can be nested in a JS call.
 
 v8::Local<v8::String> key(const char* name) {
     return v8::String::NewFromUtf8(v8::Isolate::GetCurrent(), name, v8::NewStringType::kInternalized).ToLocalChecked();
@@ -80,7 +82,13 @@ bool reset(Object storage, const char* name) {
 }
 bool emit(Object owner, Value event) {
     Value method;
-    return get(owner, "_emitEvent", method) && invoke(owner, method, {event});
+    if (!get(owner, "_emitEvent", method)) return false;
+    se::Value function, value;
+    se::internal::jsToSeValue(v8::Isolate::GetCurrent(), method, &function);
+    if (is_default_input_emit(function)) {
+        se::internal::jsToSeValue(v8::Isolate::GetCurrent(), event, &value); return dispatch_script_input_event(value, scriptFrame);
+    }
+    return invoke(owner, method, {event});
 }
 bool dispatchList(Object owner, const char* name) {
     Object list; double count;
@@ -187,14 +195,20 @@ bool install(se::State& state) {
 SE_BIND_FUNC(install)
 }
 bool register_input_frame(se::Object* directorClass) {
+    if (!register_input_dispatch(directorClass)) return false;
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cc::Director::getInstance()->setInputFrame(nullptr);
         input.setUndefined(); defaults.setUndefined(); callback.setUndefined();
     });
     return directorClass->defineFunction("_installInputFrame", _SE(install));
 }
-bool dispatch_input_frame() { return input.isObject() && pump(); }
+bool dispatch_input_frame() {
+    const bool previous = scriptFrame; scriptFrame = true;
+    const bool result = input.isObject() && pump(); scriptFrame = previous; return result;
+}
+bool clear_input_frame_events() { return input.isObject() && clearEvents(input.toObject()->_getJSObject()); }
 #else
 bool register_input_frame(se::Object*) { return false; }
 bool dispatch_input_frame() { return false; }
+bool clear_input_frame_events() { return false; }
 #endif

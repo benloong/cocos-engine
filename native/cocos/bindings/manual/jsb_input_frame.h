@@ -5,3 +5,4 @@
 namespace se { class Object; }
 bool register_input_frame(se::Object* directorClass);
 bool dispatch_input_frame();
+bool clear_input_frame_events();

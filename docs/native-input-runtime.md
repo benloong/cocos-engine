@@ -280,3 +280,29 @@ Windows/V8 Release 在两次 VM 中验证：公开查询与原生包共享状态
 既有触摸/鼠标/认领/队列、空场景、Widget 原生操作、三配置绘制、旧包、无 VM、TypeScript、54 项 Jest、HTML5 和普通 Release ON → OFF → ON 回退见[验收记录](acceptance/native-2d-20261127/native-touch-manager.json)。完整旧 OFF 的 Node/UITransform GC 差异继续保持原状态，不因此扩大支持范围。
 
 下一步将平台原始载荷、显式注入和缓存顺序统一到原生队列，接入输入 dispatcher 与全局/源监听器，保留窗口坐标、模拟触摸、取消与异常顺序。容量诊断适配、真实 OS 消息、完整内置控件及资源释放继续按整帧计划验证。本批不切换平台入口，不签收完整输入、W3、整帧或默认推广。
+
+## 第九批：Input dispatcher 与全局监听表
+
+### C++ 职责与 JSB 边界
+
+Director 增加原生 Input 全局事件表，复用 RuntimeEventTarget 的显式引用计数、重复登记判定、once、回调期间增删和外层压缩顺序。脚本回调保存在 Input 目标包装对象的 V8 私有数据中，未增加逐监听器全局强根。原生 CCObject 目标失效时直接移除；显式脚本目标及 off 钩子继续通过脚本适配检查。VM 清理先清监听表，再释放包装对象句柄，重启不沿用旧登记。
+
+新增 `input-dispatch.jsb.ts` 接入现有 Input 单例，保留公开 on/once/off、序列化相关代码与原有 TS 输入实现。默认 `_emitEvent` 和 C++ 输入槽均进入原生 dispatcher 遍历；列表保存原始 length 值，每次比较执行原有数值转换，元素及列表替换保持实时可见。默认指针 dispatcher 直接调用原生登记表；默认全局 dispatcher 直接派发原生监听表。自定义 dispatcher、输入方法及全局 emit 仍交付实际脚本函数及接收者。原生事件仅在需要脚本回调/覆写时建立视图，同一事件跨自定义 dispatcher 和全局监听器保持身份。
+
+`preventSwallow` 仍只影响节点处理器之间的传播：命中过节点的事件不会因此继续进入全局 Input 监听器。本批保留原有规则，没有改变这一行为。
+
+NativeEventScope 在 C++ 建立可重入错误上下文，无须为建立 try/catch 控制流进入 TS。dispatcher 方法读取或执行失败后，依次清 Input 缓存、调用该 dispatcher 的恢复钩子，再交付原始异常；清理或恢复抛错会替换先前异常。列表元素读取位于该恢复边界之外。脚本起源调用把同一异常抛回调用者，原生起源交付现有脚本错误出口；undefined、null、0 和 false 也按实际抛出值交付。原生入口在完整事件边界处理微任务，脚本调用中的诊断入口不提前执行 Promise。
+
+### 验证与未通过门禁
+
+Windows MSVC x64/V8 Release 夹具覆盖原生起源事件与脚本起源事件、真实相机/UITransform 命中、节点吞噬、共享视图、全局目标及五参数回调、重复登记、失效目标、once 重入、派发期间增删、列表替换、返回值真值判定、长度 valueOf 次数、异常对象与清理顺序、getter 异常、off 钩子及 Promise 顺序。原生配置在两次 VM 中复测；完整 OFF、组件 ON/Director OFF 和上一提交的脚本入口使用相同夹具对照。既有鼠标/触摸/触点表/输入缓存、空场景实际执行、三配置绘制、无 VM、TypeScript、54 项 Jest、HTML5 及普通 Release 发布回退见[验收记录](acceptance/native-2d-20261127/native-input-dispatch.json)。
+
+具名 `empty`、`miss`、`afterOff`、`invalidTarget` 是**隔离当前事件类型的默认转发监听器之后**测量的 Input 表区间：API 进入为 0，实际 coverage 为空。隔离前的 `defaultAdapters` 仍有 **30 次 API 进入和实际 TS 执行**：兼容 SystemEvent 在初始化时注册匿名转发，即使无人使用也会执行。本记录保留其原始计数与函数名，不能宣称默认输入路径或整帧已经零进入。全局源事件转发、兼容转发、容量诊断及内置控件需要继续迁移。
+
+平台窗口消息和 PAL 原始载荷仍沿原有入口到达缓存，尚未接入默认原生包生产者；新增宿主原生事件测试不代替真实 OS 消息、模拟触摸整批微任务、多窗口和系统事件验证。本批不删除 EventDispatcher，不切换平台入口，不签收完整输入、W3、整帧或默认推广，也不改变 Web 实现。后续先去除默认源/兼容空转发，再统一原始队列与显式注入的到达顺序，最后按真实平台帧边界验收。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-input-dispatch.cjs <diagnostic-player.exe> <exported-data> <result.json> ON
+node native/tests/2d-poc/verify-input-dispatch.cjs <result-directory> docs/acceptance/native-2d-20261127/native-input-dispatch.json
+```

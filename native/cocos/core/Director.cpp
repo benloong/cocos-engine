@@ -172,6 +172,7 @@ void Director::shutdown() {
     _widgets.shutdown();
     _pointerEvents.clear();
     _events.clear();
+    _inputEvents.clear();
     _systems.clear();
     setScheduler(nullptr);
     _nativeSystems = false;
