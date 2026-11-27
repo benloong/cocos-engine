@@ -1856,3 +1856,33 @@ node native/tests/2d-poc/run-material-slots.cjs <diagnostic-player.exe> <exporte
 node native/tests/2d-poc/run-material-slots-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-material-slots.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-material-slots.json
 ```
+
+## 第五十一批：材质数组代理与公开材质 API
+
+C++ 继续接管 native-ui-materials 的数组视图工厂、defineProperty/deleteProperty 两个 trap、别名实例解绑、五个公开材质方法和 sharedMaterials/materials 的 get/set。Material._onPassesUpdated 的 pass 缓存刷新也在 C++ 完成，避免数组缩短销毁实例时再次进入脚本维护函数。实际槽位仍由原生 UIRenderer 持有，脚本数组只是已有 API 的兼容视图。
+
+JSB 通过原长度 5 初始化协议交接原型、描述符、WeakMap、fallback 父原型及 EDITOR/warnID 引用，并选择可选 view 返回函数。旧播放器没有 view 时继续使用原工厂，原有 bind/sync/release 不受影响。没有增加玩家类型或初始化入口；C++ 不实现序列化，没有新智能指针。共享 TS/Web 源码未改；native-ui-materials 仅由原生 JSB 模块引用。
+
+### 数组与调用语义
+
+视图保留原数组身份缓存、稀疏槽、描述符和 Proxy 不变量。非规范索引不发布原生槽，length 改动单独调用 resizeMaterialArray；已替换的旧数组或已释放 owner 的视图不再发布。实例原回调槽删除后迁移到剩余别名，全部移除后清 owner，外部 owner 不被接管。Object/Reflect/Number/String、slice/indexOf、迭代器和原生对象方法使用实际可观察调用，保留原错误与已发生的写入。
+
+公开方法保持原默认参数、返回值、父原型 fallback 的实际 .call、getSharedMaterial 的空洞行为，以及实例同步次序。共享数组赋值先替换后清尾，实例数组赋值先清尾后替换，再调整原生与兼容数组长度。编辑器复制分支和旧数字参数警告保留原路径，但本批不签收这两个分支。索引/数量继续遵循公开 Number 契约，不扩大为非法对象或 BigInt 参数的兼容承诺。
+
+每个视图的 trap 数据只由其闭包持有，不加入全局严格方法注册表；弱表保持原有可回收关系。全局登记只包含类方法及服务引用，VM 清理时释放。材质、实例、组件循环引用回收和保留未加载组件直至 VM 退出均纳入观测。
+
+### 验收与后续门禁
+
+普通/getter 各运行两次 VM，每次 165 个观测区间。仅 apiColdInstance 测得资产构造函数；其余区间无非 main.js 脚本，含数组增删、splice、非规范键、不可写/不可配置描述符、失效视图、真实材质 API 与 pass 缓存更新。旧播放器比较 165 个区间，旧包比较 160 个，关闭/仅组件比较 45/108 个。旧包没有公开材质元数据，故仍执行原包装。[覆盖、行为与构建指纹](acceptance/native-2d-20261128/native-material-api.json)
+
+继承的材质槽 132 区间及此前 Sprite、renderer、值、构造等普通/getter 测试重新执行；运行时回归、三配置 Camera/Canvas 绘制和普通 Release 同资源 ON → OFF → ON 回退纳入门禁。最终五个播放器分别留存构建指纹，类型检查、15 套/115 项 Jest、HTML5 产物与前批一致、clang-format 12.0.1 按 native/.clang-format 检查纳入正式记录。无 VM 核心未改，旧日志明确继承而非重跑。
+
+下一批优先拆解 apiColdInstance 的 Asset/Material/MaterialInstance 构造依赖，再处理排序开启、旧参数诊断和组件其余接口。资产加载、EDITOR、完整公开 API、完整组件清理、输入所有权、W3、整帧与默认推广尚未签收；EventDispatcher 仍保留。没有通用零 API 进入或性能收益结论，历史 0xC0000008 启动风险仍待归因，其他平台/后端与物理触摸未验证。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-material-api.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-material-api.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-material-api-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-material-api.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-material-api.json
+```

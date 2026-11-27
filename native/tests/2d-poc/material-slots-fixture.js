@@ -357,7 +357,7 @@ function installMaterialSlotsFixture(cc, mode, override) {
         }
         if (state.materialFunctions) {
             const functions = state.materialFunctions, views = state.material.views;
-            cases.materialNative = Object.values(functions).map(value => source(value));
+            cases.materialNative = [functions.bind, functions.sync, functions.release].map(value => source(value));
             check(cases.materialNative.every(value => value === (mode === 'ON')), 'material kernel signatures');
             check(functions.bind.name === 'bindNativeMaterialSlots' && functions.sync.length === 1 && functions.release.length === 1, 'material function names/lengths');
             const materialA = { id: 'a' }, materialB = { id: 'b' }, foreign = {};
