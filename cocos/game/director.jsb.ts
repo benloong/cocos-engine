@@ -18,7 +18,7 @@ import assetManager from '../asset/asset-manager/asset-manager';
 import { Scene } from '../scene-graph/scene';
 import { NodeEventType } from '../scene-graph/node-event';
 import { warnID, assertID } from '../core/platform/debug';
-import { callNativeEvent as callNative, eventIdentity as identity, invokeScriptEvent as invoke } from '../core/event/native-event-bridge.jsb';
+import { callNativeEvent as callNative, eventIdentity as identity, invokeScriptEvent as invoke, nativeEventCalls } from '../core/event/native-event-bridge.jsb';
 import { System } from '../core/system';
 import { ensureNativeScheduler } from '../core/scheduler.jsb';
 import { touchManager } from '../../pal/input/touch-manager';
@@ -64,7 +64,7 @@ if (typeof jsb.Director?._installFrameStages === 'function') {
             touchDispatch: touch.dispatchEventsInCache,
             touchForEach: touch._ccprivate$_cache.forEach,
             touchClear: touch._ccprivate$_cache.clear,
-        }, (receiver, method, args: unknown[], failed: boolean): boolean => invoke(() => {
+        }, nativeEventCalls ? Function.prototype : (receiver, method, args: unknown[], failed: boolean): boolean => invoke(() => {
             if (failed) throw method;
             Reflect.apply(method, receiver, args);
         }));

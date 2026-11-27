@@ -8,6 +8,7 @@
 #include "bindings/manual/jsb_touch_manager.h"
 #include "bindings/manual/jsb_input_dispatch.h"
 #include "bindings/manual/jsb_node_events.h"
+#include "bindings/manual/NativeEventScope.h"
 #include "core/Director.h"
 #include "application/ApplicationManager.h"
 #include "platform/BasePlatform.h"
@@ -21,7 +22,7 @@ namespace {
 using Object = v8::Local<v8::Object>;
 using Value = v8::Local<v8::Value>;
 using Input = cc::input::PointerInput;
-se::Value model, adapter;
+se::Value model;
 bool legacyFields[4]{};
 auto& input() { return cc::Director::getInstance()->getPointerInput(); }
 auto key(const char* name) { return v8::String::NewFromUtf8(v8::Isolate::GetCurrent(), name).ToLocalChecked(); }
@@ -127,11 +128,13 @@ bool sourceList(Object source, Object settings, v8::Local<v8::String> type, Obje
     return true;
 }
 bool invoke(Object receiver, Value method, const se::ValueArray& args = {}) {
-    se::Value owner, function, result; auto* isolate = v8::Isolate::GetCurrent();
-    se::internal::jsToSeValue(isolate, receiver, &owner); se::internal::jsToSeValue(isolate, method, &function);
-    se::HandleObject values(se::Object::createArrayObject(args.size()));
-    for (uint32_t i = 0; i < args.size(); ++i) values->setArrayElement(i, args[i]);
-    return adapter.toObject()->call({owner, function, se::Value(values)}, nullptr, &result) && result.isBoolean() && result.toBoolean();
+    auto* isolate = v8::Isolate::GetCurrent(); const auto current = isolate->GetCurrentContext();
+    const auto values = v8::Array::New(isolate, static_cast<int>(args.size())); Value result;
+    for (uint32_t i = 0; i < args.size(); ++i) {
+        Value value; se::internal::seToJsValue(isolate, args[i], &value);
+        if (!values->CreateDataProperty(current, i, value).FromMaybe(false)) return false;
+    }
+    return native_event_invoke(receiver, method, values, result);
 }
 bool writeFlag(Object owner, const char* name, bool value) {
     auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext(); Value descriptor, writable, enumerable, configurable;
@@ -256,7 +259,7 @@ void fieldSet(const v8::FunctionCallbackInfo<v8::Value>& args) {
 }
 bool install(se::State& state) {
     if (state.args().size() != 2 || !state.args()[0].isObject() || !state.args()[1].isObject()) return false;
-    model.setObject(state.args()[0].toObject(), true); adapter.setObject(state.args()[1].toObject(), true);
+    model.setObject(state.args()[0].toObject(), true);
     auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext(); const auto settings = model.toObject()->_getJSObject();
     Value point, mouse, source, owner;
     if (!get(settings, "point", point) || !point->IsObject() || !get(settings, "input", owner) || !owner->IsObject()
@@ -378,7 +381,7 @@ bool dispatch_native_pointer_cache_entry(se::Object* owner, bool touch, size_t i
 }
 bool register_native_pointer_source(se::Object* directorClass) {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
-        active = nullptr; model.setUndefined(); adapter.setUndefined();
+        active = nullptr; model.setUndefined();
         for (bool& field : legacyFields) field = false;
     });
     return directorClass->defineFunction("_installPointerSources", _SE(install));

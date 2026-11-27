@@ -1,7 +1,7 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 import { input } from './input';
 import { CCObject, CCObjectFlags, isCCObject, isValid } from '../core/data/object';
-import { callNativeEvent, eventIdentity, invokeScriptEvent } from '../core/event/native-event-bridge.jsb';
+import { callNativeEvent, eventIdentity, invokeScriptEvent, nativeEventCalls } from '../core/event/native-event-bridge.jsb';
 
 declare const jsb: any;
 
@@ -12,7 +12,7 @@ if (typeof jsb.Director?._installInputDispatch === 'function') {
     const original: Record<string, (...args: any[]) => any> = {};
     for (const name of ['on', 'once', 'off', 'hasEventListener', 'emit', 'clear', 'removeAll', 'targetOff']) original[name] = target[name];
     const global = source._inputEventDispatcher;
-    const adapter = (receiver, method, args: unknown[], failed: boolean): [boolean, unknown] => {
+    const adapter = nativeEventCalls ? Function.prototype : (receiver, method, args: unknown[], failed: boolean): [boolean, unknown] => {
         let result: unknown;
         const ok = invokeScriptEvent(() => { if (failed) throw method; result = Reflect.apply(method, receiver, args); });
         return [ok, result];

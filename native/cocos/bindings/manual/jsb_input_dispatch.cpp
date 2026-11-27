@@ -16,7 +16,7 @@ namespace {
 using Object = v8::Local<v8::Object>;
 using Value = v8::Local<v8::Value>;
 using Arguments = std::array<Value, 5>;
-se::Value input, target, methods, callback, pointer, pointerDispatch, pointerThrow;
+se::Value input, target, methods, pointer, pointerDispatch, pointerThrow;
 uint64_t nextHandle{0};
 enum Operation { ON, ONCE, OFF, HAS, EMIT, CLEAR, REMOVE_ALL, TARGET_OFF, OFF_CALLBACK, INPUT_ON, INPUT_ONCE, INPUT_OFF, INPUT_EMIT, OPERATION_COUNT };
 std::array<se::Value, OPERATION_COUNT> apiFunctions;
@@ -174,15 +174,16 @@ public:
         return ok;
     }
 };
-bool invoke(Object receiver, Value function, const se::ValueArray& args, se::Value& result, bool failed = false) {
-    se::Value owner, method, returned, ok;
-    if (!receiver.IsEmpty()) se::internal::jsToSeValue(v8::Isolate::GetCurrent(), receiver, &owner);
-    se::internal::jsToSeValue(v8::Isolate::GetCurrent(), function, &method);
-    se::HandleObject values(se::Object::createArrayObject(args.size()));
-    for (uint32_t i = 0; i < args.size(); ++i) values->setArrayElement(i, args[i]);
-    return callback.isObject() && callback.toObject()->call({owner, method, se::Value(values), se::Value(failed)}, nullptr, &returned)
-        && returned.isObject() && returned.toObject()->getArrayElement(0, &ok) && ok.isBoolean() && ok.toBoolean()
-        && returned.toObject()->getArrayElement(1, &result);
+bool invokeValues(Object receiver, Value function, const std::vector<Value>& args, Value& result) {
+    auto* isolate = v8::Isolate::GetCurrent(); const auto context = isolate->GetCurrentContext();
+    const auto values = v8::Array::New(isolate, static_cast<int>(args.size()));
+    for (uint32_t i = 0; i < args.size(); ++i) if (!values->CreateDataProperty(context, i, args[i]).FromMaybe(false)) return false;
+    return native_event_invoke(receiver.IsEmpty() ? Value(v8::Undefined(isolate)) : Value(receiver), function, values, result);
+}
+bool invoke(Object receiver, Value function, const se::ValueArray& args, Value& result) {
+    std::vector<Value> values(args.size());
+    for (size_t i = 0; i < args.size(); ++i) se::internal::seToJsValue(v8::Isolate::GetCurrent(), args[i], &values[i]);
+    return invokeValues(receiver, function, values, result);
 }
 // Inspect ordinary storage without invoking accessors. Unusual storage or an
 // overridden emit retains the actual script adapter at its original position.
@@ -299,7 +300,7 @@ bool recover(Object dispatcher, NativeEventScope& error) {
     if (!get(dispatcher, "onThrowException", method)) return false;
     if (matches(dispatcher, pointer) && matches(method, pointerThrow)) { cc::Director::getInstance()->getPointerEvents().onThrowException(); return true; }
     if (saved(dispatcher, "global") && saved(method, "globalThrow")) return true;
-    se::Value ignored; return invoke(dispatcher, method, {}, ignored);
+    Value ignored; return invoke(dispatcher, method, {}, ignored);
 }
 bool legacyEmpty(Value type) {
     if (!type->IsString() || !target.isObject()) return false;
@@ -348,14 +349,14 @@ bool route(const InputPayload& event, NativeEventScope& error) {
                 if (matches(receiver, target) && saved(emit, "targetEmit") && legacyEmpty(type)) {
                     se::Value name; se::internal::jsToSeValue(isolate, type, &name); return emitGlobal(name.toString(), event);
                 }
-                se::Value eventValue, typeValue, ignored;
+                se::Value eventValue; Value ignored, rawEvent;
                 if (!event.view(eventValue)) return false;
-                se::internal::jsToSeValue(isolate, type, &typeValue);
-                const bool ok = invoke(receiver.As<v8::Object>(), emit, {typeValue, eventValue}, ignored); return event.sync() && ok;
+                se::internal::seToJsValue(isolate, eventValue, &rawEvent);
+                const bool ok = invokeValues(receiver.As<v8::Object>(), emit, {type, rawEvent}, ignored); return event.sync() && ok;
             }
-            se::Value value, result;
+            se::Value value; Value result;
             if (!event.view(value) || !invoke(object, method, {value}, result)) return false;
-            Value returned; se::internal::seToJsValue(isolate, result, &returned); next = returned->BooleanValue(isolate);
+            next = result->BooleanValue(isolate);
             return event.sync();
         };
         const bool ok = dispatch();
@@ -626,7 +627,7 @@ bool install(se::State& state) {
     if (state.args().size() != 4) return false;
     for (const auto& value : state.args()) if (!value.isObject()) return false;
     input.setObject(state.args()[0].toObject(), true); target.setObject(state.args()[1].toObject(), true);
-    methods.setObject(state.args()[2].toObject(), true); callback.setObject(state.args()[3].toObject(), true);
+    methods.setObject(state.args()[2].toObject(), true);
     Value original;
     if (!get(methods.toObject()->_getJSObject(), "original", original)) return false;
     if (original->IsObject()) {
@@ -650,7 +651,7 @@ bool dispatch_native_input_event(cc::PointerEvent& event, bool fromScript) {
     se::AutoHandleScope handles; auto* isolate = v8::Isolate::GetCurrent(); bool ok;
     {
         v8::Isolate::SuppressMicrotaskExecutionScope microtasks(isolate);
-        NativeEventScope error; v8::TryCatch catcher(isolate); se::Value value, ignored; Value method;
+        NativeEventScope error; v8::TryCatch catcher(isolate); se::Value value; Value method, ignored;
         ok = get(input.toObject()->_getJSObject(), "_emitEvent", method);
         if (ok && saved(method, "emit")) ok = route({nullptr, &event}, error);
         else if (ok) ok = InputPayload{nullptr, &event}.view(value) && invoke(input.toObject()->_getJSObject(), method, {value}, ignored) && InputPayload{nullptr, &event}.sync();
@@ -665,7 +666,7 @@ bool register_input_dispatch(se::Object* directorClass) {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         events().clear(); nextHandle = 0;
         for (auto& value : apiFunctions) value.setUndefined();
-        for (auto* value : {&input, &target, &methods, &callback, &pointer, &pointerDispatch, &pointerThrow}) value->setUndefined();
+        for (auto* value : {&input, &target, &methods, &pointer, &pointerDispatch, &pointerThrow}) value->setUndefined();
     });
     return directorClass->defineFunction("_installInputDispatch", _SE(install)) && directorClass->defineFunction("_installInputPointerRoute", _SE(installPointer))
         && directorClass->defineFunction("_inputTarget", _SE(targetCommand)) && directorClass->defineFunction("_dispatchInput", _SE(command))

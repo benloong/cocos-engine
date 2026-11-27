@@ -5,7 +5,7 @@ import { CallbackList } from '../core/event/callbacks-invoker';
 import { screenAdapter } from 'pal/screen-adapter';
 import { systemInfo } from 'pal/system-info';
 import { sys } from '../core/platform/sys';
-import { invokeScriptEvent } from '../core/event/native-event-bridge.jsb';
+import { invokeScriptEvent, nativeEventCalls } from '../core/event/native-event-bridge.jsb';
 
 declare const jsb: any;
 export function installNativePointerSources (): void {
@@ -57,7 +57,7 @@ export function installNativePointerSources (): void {
         simulate: !sys.hasFeature(sys.Feature.INPUT_TOUCH),
         wheelX: systemInfo.os === sys.OS.OPENHARMONY ? 1 : 120,
         wheelY: systemInfo.os === sys.OS.OPENHARMONY ? 5 : 120,
-    }, (receiver, method, args: unknown[]): boolean => invokeScriptEvent(() => Reflect.apply(method, receiver, args)));
+    }, nativeEventCalls ? Function.prototype : (receiver, method, args: unknown[]): boolean => invokeScriptEvent(() => Reflect.apply(method, receiver, args)));
     if (typeof jsb.Director._installPointerCaches === 'function') {
         const cacheModel = (owner, isTouch) => {
             const cache = owner._ccprivate$_cache;

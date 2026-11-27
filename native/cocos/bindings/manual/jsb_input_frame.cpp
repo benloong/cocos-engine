@@ -23,7 +23,6 @@ using Value = v8::Local<v8::Value>;
 // These are the singleton's script payloads, not native Node or component roots.
 se::Value input;
 se::Value defaults;
-se::Value callback;
 bool scriptFrame{false}; // The diagnostic entry can be nested in a JS call.
 unsigned frameDepth{0};
 
@@ -51,20 +50,16 @@ bool same(Value method, const char* name) {
     Value expected;
     return get(defaults.toObject()->_getJSObject(), name, expected) && method->StrictEquals(expected);
 }
-bool invoke(Object receiver, Value method, std::initializer_list<Value> values = {}, bool failed = false) {
+bool invoke(Object receiver, Value method, std::initializer_list<Value> values = {}) {
     auto* isolate = v8::Isolate::GetCurrent();
-    se::Value args[4];
-    if (!receiver.IsEmpty()) se::internal::jsToSeValue(isolate, receiver, &args[0]);
-    se::internal::jsToSeValue(isolate, method, &args[1]);
     const auto array = v8::Array::New(isolate, values.size());
     uint32_t index = 0;
-    for (const auto& value : values) array->CreateDataProperty(isolate->GetCurrentContext(), index++, value).Check();
-    se::internal::jsToSeValue(isolate, array, &args[2]); args[3].setBoolean(failed);
-    se::Value result;
+    for (const auto& value : values) if (!array->CreateDataProperty(isolate->GetCurrentContext(), index++, value).FromMaybe(false)) return false;
+    Value result;
     #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::recordDispatch("input.callback");
     #endif
-    return callback.toObject()->call(args, 4, nullptr, &result) && result.isBoolean() && result.toBoolean();
+    return native_event_invoke(receiver.IsEmpty() ? Value(v8::Undefined(isolate)) : Value(receiver), method, array, result);
 }
 bool reset(Object storage, const char* name) {
     const auto context = v8::Isolate::GetCurrent()->GetCurrentContext();
@@ -241,7 +236,7 @@ bool install(se::State& state) {
         se::Value method;
         if (!table->getProperty(name, &method) || !method.isObject() || !method.toObject()->isFunction()) return false;
     }
-    input.setObject(state.args()[0].toObject(), true); defaults.setObject(table, true); callback.setObject(state.args()[2].toObject(), true);
+    input.setObject(state.args()[0].toObject(), true); defaults.setObject(table, true);
     cc::Director::getInstance()->setInputFrame(pump); return true;
 }
 SE_BIND_FUNC(install)
@@ -250,7 +245,7 @@ bool register_input_frame(se::Object* directorClass) {
     if (!register_input_dispatch(directorClass) || !register_native_pointer_source(directorClass) || !register_native_pointer_cache(directorClass)) return false;
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cc::Director::getInstance()->setInputFrame(nullptr);
-        input.setUndefined(); defaults.setUndefined(); callback.setUndefined();
+        input.setUndefined(); defaults.setUndefined();
     });
     return directorClass->defineFunction("_installInputFrame", _SE(install));
 }

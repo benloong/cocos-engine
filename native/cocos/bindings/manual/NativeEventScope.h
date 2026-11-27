@@ -6,6 +6,10 @@
 #include <v8.h>
 // Internal binding service: keep raw values out of scalar se::Value conversion.
 bool native_event_identity(v8::Local<v8::Value> value, uint64_t& identity);
+// Invoke the actual Reflect.apply at the old adapter position. Both the
+// arguments and result remain raw VM values, including Symbol/large BigInt.
+bool native_event_invoke(v8::Local<v8::Value> receiver, v8::Local<v8::Value> method,
+                         v8::Local<v8::Array> arguments, v8::Local<v8::Value>& result);
 #endif
 namespace se { class Object; }
 bool register_native_event_scope(se::Object* directorClass);

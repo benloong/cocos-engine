@@ -101,6 +101,7 @@ bool install(se::State& state) {
         function->SetName(key(entry.name));
         if (!bridge->CreateDataProperty(current, key(entry.name), function).FromMaybe(false)) return false;
     }
+    if (!bridge->CreateDataProperty(current, key("nativeCalls"), v8::True(isolate)).FromMaybe(false)) return false;
     se::internal::jsToSeValue(isolate, bridge, &state.rval()); return true;
 }
 SE_BIND_FUNC(install)
@@ -109,6 +110,31 @@ bool native_event_identity(v8::Local<v8::Value> value, uint64_t& result) {
     v8::Local<v8::Value> id;
     if (!identityValue(value, id)) return false;
     result = static_cast<uint64_t>(id.As<v8::Number>()->Value()); return true;
+}
+bool native_event_invoke(v8::Local<v8::Value> receiver, v8::Local<v8::Value> method,
+                         v8::Local<v8::Array> arguments, v8::Local<v8::Value>& result) {
+    auto* isolate = v8::Isolate::GetCurrent(); const auto current = isolate->GetCurrentContext();
+    v8::TryCatch catcher(isolate); v8::Local<v8::Value> reflect, apply;
+    bool ok = current->Global()->Get(current, key("Reflect")).ToLocal(&reflect);
+    if (ok) {
+        v8::Local<v8::Object> object;
+        ok = reflect->ToObject(current).ToLocal(&object) && object->Get(current, key("apply")).ToLocal(&apply);
+        if (ok) {
+            if (!apply->IsFunction()) { isolate->ThrowException(v8::Exception::TypeError(key("Reflect.apply is not callable"))); ok = false; }
+            else {
+                v8::Local<v8::Value> values[]{method, receiver, arguments};
+                ok = apply.As<v8::Function>()->Call(current, reflect, 3, values).ToLocal(&result);
+            }
+        }
+    }
+    if (!ok && catcher.HasCaught()) {
+        const auto error = catcher.Exception(); catcher.Reset();
+        se::HandleObject envelope(se::Object::createPlainObject());
+        envelope->_getJSObject()->CreateDataProperty(current, key("error"), error).Check();
+        capture_native_event_error(envelope.get());
+        if (catcher.HasCaught()) catcher.ReThrow();
+    }
+    return ok;
 }
 bool capture_native_event_error(se::Object* envelope) {
     auto* isolate = v8::Isolate::GetCurrent(); const auto current = isolate->GetCurrentContext();

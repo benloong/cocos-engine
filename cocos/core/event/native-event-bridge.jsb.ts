@@ -6,6 +6,8 @@ import { cclegacy } from '../global-exports';
 declare const jsb: any;
 const context: { caller?: { error?: unknown }; reporter: typeof cclegacy } = { caller: undefined, reporter: cclegacy };
 const native = typeof jsb.Director?._installNativeEventContext === 'function' ? jsb.Director._installNativeEventContext(context) : undefined;
+// Internal bootstrap capability, not re-exported through the public engine API.
+export const nativeEventCalls: boolean = native?.nativeCalls === true;
 // Old players retain the previous bridge. New players own these algorithms;
 // this module only selects their bindings and supplies the error reporter.
 const bridge = typeof native?.eventIdentity === 'function' ? native : legacyBridge();

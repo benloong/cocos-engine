@@ -4,9 +4,9 @@
 
 遵守[脚本公开面与 JSB 职责门禁](native-frame-runtime-plan.md#脚本公开面与-jsb-职责门禁2026-11-27-确认)。Input、EventTarget 及公开事件对象保留用户 API；PointerInput、指针处理器、监听条目/列表和缓存池属于 Native 实现，不新增脚本公开类型或逐类薄壳。复用监听语义不要求把 CallbackList 导出给用户，也不要求在 JSB 构造内部类并探测临时实例。
 
-确认时的输入适配仍有过渡实现：`input-dispatch.jsb.ts` 的注册/移除/显式 emit 包装、`native-event-bridge.jsb.ts` 的身份映射与错误作用域、`pointer-source.jsb.ts` 的初始化快照，以及已选中 SystemEvent 转发。第十六批接管了新配置中的身份映射与错误作用域；第十七批接管 Input 单例的注册与显式派发，其余部分继续迁移。已有部分不改写为完成状态；其中可由原生完成的逻辑继续下沉，不在下一批增加同类 TS 算法。初始化所需原型/默认函数身份和用户覆盖保持必要适配，核心不依赖这些脚本对象推进默认状态。
+确认时的输入适配仍有过渡实现：`input-dispatch.jsb.ts` 的注册/移除/显式 emit 包装、`native-event-bridge.jsb.ts` 的身份映射与错误作用域、`pointer-source.jsb.ts` 的初始化快照，以及已选中 SystemEvent 转发。第十六批接管了新配置中的身份映射与错误作用域；第十七批接管 Input 单例的注册与显式派发；第十八批统一输入方法的实际调用边界，其余部分继续迁移。已有部分不改写为完成状态；其中可由原生完成的逻辑继续下沉，不在下一批增加同类 TS 算法。初始化所需原型/默认函数身份和用户覆盖保持必要适配，核心不依赖这些脚本对象推进默认状态。
 
-下一批先由 C++ 接管监听存储及 on/once/off/emit 等操作，保留回调中增删、once、失效 target、重入、用户覆写和原始异常语义，再接入源输入与既有兼容转发。C++ 绑定直接处理 VM 对象和选中的用户函数；JSB 只保留公开入口和必要元数据。既有废弃 SystemEvent 仅维持当前兼容合同，不扩大组件范围。验收同时核对用户导出变化、薄壳职责、真实执行与无 VM 核心行为，局部签收不代表整帧目标完成。
+后续由 C++ 接管通用监听存储与源事件目标，保留回调中增删、once、失效 target、重入、用户覆写和原始异常语义，再统一既有兼容转发。C++ 绑定直接处理 VM 对象和选中的用户函数；JSB 只保留公开入口和必要元数据。既有废弃 SystemEvent 仅维持当前兼容合同，不扩大组件范围。验收同时核对用户导出变化、薄壳职责、真实执行与无 VM 核心行为，局部签收不代表整帧目标完成。
 
 ## 第一批：输入帧队列处理
 
@@ -556,4 +556,30 @@ InputForward 直接调用事先取得的实际 emit，touch getter 仍在进入 
 $env:CC_NATIVE_FRAME_COVERAGE = '1'
 node native/tests/2d-poc/run-input-api.cjs <diagnostic-player.exe> <exported-data> <input-api.json> ON
 node native/tests/2d-poc/verify-input-api.cjs <result-directory> docs/acceptance/native-2d-20261127/native-input-api.json
+```
+
+## 第十八批：输入方法调用边界
+
+原 Input dispatcher、输入帧和 PointerSource 的 C++ 适配仍调用 JSB 中的 Reflect.apply 包装。本批改为共用 C++ 绑定内部调用服务，删除这三处适配函数的持有和执行。初始化能力标志只在 Native 内部模块之间传递，不进入 cc 公开导出，不新增脚本类型、构造器或全局调用接口。新配置不创建这些 TS 包装；旧播放器继续原兼容分支，旧包搭配新播放器时，其原适配参数被接受但不再保有或调用。Web 源实现、序列化职责和对象模型不变，不新增智能指针。
+
+调用服务在原调用位置取得实际全局 Reflect 及 apply，并以原接收者和参数调用。默认 Reflect.apply 是原生 V8 builtin，用户的对象 getter、apply getter/覆写和错误仍被观察；没有把它们冻结为初始化时的默认函数。参数、返回值和异常都保持原始 VM 值。C++ 在 Input 的清理与恢复位置交付错误，按原输入槽边界处理微任务。
+
+### 返回值和覆写验收
+
+上一播放器 `259ee6111d` 把 dispatcher 或覆写的 Reflect.apply 返回值经标量桥转换：Symbol、值为 `1n << 64n` 的 BigInt 会变为假值，错误地停止后续 dispatcher；全局目标 emit 的 Symbol 类型也会损失。五项独立校准均在旧播放器复现。新播放器直接以原始值判断真值并转发类型，新包、旧包和完整 OFF 参考的适用用例均保留原值。另以零、false、true、对象、undefined、NaN、负零和 0n 验证停止/继续决策，九种异常值逐项保持身份或数值。
+
+专项在具名原生起源和显式脚本入口中验证：自定义 dispatcher、帧方法、清理方法、模拟触摸回调中替换的鼠标处理、源列表的自定义 purge，都只执行选中的用户函数。测试同时检查接收者、参数数量、原型恢复及 purge 时机；恢复默认后的源输入区间实际脚本为空。Reflect 对象与 apply 的 getter、两者抛错、apply 覆写、恢复方法、原始返回值和两次 VM 都有执行级记录。若用户明确委托一个未迁移的引擎方法，该方法仍计为引擎脚本，不能把这类区间签为零执行。
+
+原始 V8 API 计数完整记录。原生 builtin 调用仍可能产生 API 进入，实际脚本为空也不能说 API 数为零；没有 CPU、分配或 GC 收益结论。
+
+### 验收与剩余工作
+
+三配置、旧播放器和旧 JS 包、公共桥接、Input API/回调/队列/兼容转发、触点/缓存/指针来源及单窗口 WM_MOUSEMOVE、系统/Scheduler/节点事件/组件定时器/Widget/维护、真实绘制、空场景逐帧及间隙、无 VM 核心回归、TypeScript、54 项 Jest、HTML5 和普通 Release ON → OFF → ON 见[验收记录](acceptance/native-2d-20261127/native-input-invoke.json)。
+
+本批签收实际调用边界，源 EventTarget 的监听存储/遍历及 emitter 尚未统一，额外源监听器仍可进入旧 TS 转换和派发。通用 EventTarget、已选中 SystemEvent emitter、节点用户包装、Input 其余构造器/原型、其他设备、控件以及内部绑定隐藏继续迁移。下一批以 C++ 通用监听内核接入源事件目标，不在 JSB 新增 CallbackList 类或分发算法。完整输入、W3、整帧和默认推广保持未通过；Director 默认开关不变。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-input-invoke.cjs <diagnostic-player.exe> <exported-data> <input-invoke.json> ON
+node native/tests/2d-poc/verify-input-invoke.cjs <result-directory> docs/acceptance/native-2d-20261127/native-input-invoke.json
 ```
