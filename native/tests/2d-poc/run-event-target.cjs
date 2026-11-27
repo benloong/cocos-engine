@@ -24,7 +24,7 @@ if (preexpose) {
     main = main.replace(early, () => `
         const eventTargetSetup = jsb.Director._installPointerSources;
         jsb.Director._installPointerSources = function (...args) {
-            if (args.length === 2 && (typeof args[1] === 'boolean' || args[1] === 'screen' || args[1] === 'screen-facade' || args[1] === 'view' || args[1] === 'eventify')) return Reflect.apply(eventTargetSetup, this, args);
+            if (args.length === 2 && (typeof args[1] === 'boolean' || args[1] === 'screen' || args[1] === 'screen-facade' || args[1] === 'view' || args[1] === 'eventify' || args[1] === 'callbacks-invoker')) return Reflect.apply(eventTargetSetup, this, args);
             const target = args[0]._mouseInput._ccprivate$_eventTarget, table = target._callbackTable;
             const list = table['mouse-move'], infos = list.callbackInfos, info = infos[0];
             globalThis.__eventTargetAliases = { target, table, list, infos, info, callback: info.callback };

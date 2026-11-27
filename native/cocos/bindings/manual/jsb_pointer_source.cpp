@@ -656,6 +656,12 @@ bool bootstrapCaches(Object mouse, Object touch) {
     return director->Delete(context, key("_installPointerCaches")).FromMaybe(false) && director->Delete(context, key("_installPointerSources")).FromMaybe(false);
 }
 bool install(se::State& state) {
+    if (state.args().size() == 2 && state.args()[0].isObject() && state.args()[1].isString() && state.args()[1].toString() == "callbacks-invoker") {
+        Value constructor;
+        if (!create_native_callback_invoker(state.args()[0].toObject()->_getJSObject(), constructor)) return false;
+        se::internal::jsToSeValue(v8::Isolate::GetCurrent(), constructor, &state.rval());
+        return true;
+    }
     if (state.args().size() == 2 && state.args()[0].isObject() && state.args()[1].isString() && state.args()[1].toString() == "eventify") {
         const bool installed = configure_native_eventify(state.args()[0].toObject()->_getJSObject());
         state.rval().setBoolean(installed);
@@ -905,7 +911,7 @@ bool register_native_pointer_source(se::Object* directorClass) {
         for (bool& field : legacyFields) field = false;
     });
     se::Value method;
-    return directorClass->defineFunction("_installPointerSources", _SE(install)) && directorClass->getProperty("_installPointerSources", &method) && method.isObject() && method.toObject()->_getJSObject()->DefineOwnProperty(v8::Isolate::GetCurrent()->GetCurrentContext(), key("length"), v8::Integer::New(v8::Isolate::GetCurrent(), 8), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
+    return directorClass->defineFunction("_installPointerSources", _SE(install)) && directorClass->getProperty("_installPointerSources", &method) && method.isObject() && method.toObject()->_getJSObject()->DefineOwnProperty(v8::Isolate::GetCurrent()->GetCurrentContext(), key("length"), v8::Integer::New(v8::Isolate::GetCurrent(), 9), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
 #else
 bool register_native_pointer_source(se::Object*) { return true; }

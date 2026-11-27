@@ -1243,3 +1243,44 @@ node native/tests/2d-poc/run-eventify.cjs <disabled-player.exe> <new-exported-da
 node native/tests/2d-poc/run-eventify.cjs <new-diagnostic-player.exe> <old-exported-data> <eventify-old.json> OLD
 node native/tests/2d-poc/verify-eventify.cjs <result-directory> docs/acceptance/native-2d-20261127/native-eventify.json
 ```
+
+
+## 第三十六批：内部 CallbacksInvoker 构造
+
+### 模块接口和薄层边界
+
+CallbacksInvoker 源码标记为 engineInternal，经 core/internal-index.ts 转出。本批保留该既有内部模块接口，不新增 jsb.CallbacksInvoker、jsb.CallbackList、jsb.CallbackInfo 或任何玩家类/初始化入口。构造器由私有 C++ 回调内核创建，通过既有 _installPointerSources 的 callbacks-invoker 元数据交接返回给模块；协议长度为 9，最后仍删除初始化槽位。此前记录中对该直接构造的观测不表示把内部类型提升为玩家公开类型。
+
+callbacks-invoker.jsb.ts 只交换原构造器/原型/描述符、选择兼容路径并导出原模块类型。callbacks-invoker.legacy.ts 与原文件逐字核对，cc.config.json 只增加 Native 覆盖。CallbackList、ICallbackTable 和原内部索引保持原接口；旧播放器、旧包与关闭配置继续回退。Eventify、窗口和输入薄层只追加协议版本，Web、原 TS 文件和公开导出清单未改。C++ 新改动三个文件按 native/.clang-format 与 clang-format 12.0.1 校验，没有新增智能指针。
+
+### 构造、原型和字段初始化
+
+C++ 创建不允许普通调用的基类构造函数，保留 CallbacksInvoker 的 name、length、只读 prototype 与静态原型链。模块继续使用同一个原型对象；仅当 constructor 描述符仍为原构造器、可配置且为数据属性时替换其值，保留描述符属性。用户 constructor 访问器/替换值保持原样，安装不探测 getter，也不读取 Object.prototype 上的 descriptor.value。
+
+V8 按真实 newTarget 创建接收者，保留其 prototype getter 的时机、原异常和原型为原始值时的内建回退。CallbacksInvoker 是基类构造，不展开传入参数，不读取参数数组的迭代器。实际发布 bundle 先执行 _callbackTable = createMap(true)，再执行 _offCallback = undefined；C++ 按该编译产物顺序进行严格赋值，派生类实例保持 instanceof 与原型身份。
+
+默认两个字段均可直接赋值时，实例使用 C++ 私有回调存储。用户 callback-table setter、off-hook setter、Proxy 原型或自定义 Object.create 继续使用普通表并执行真实操作。特别是 _offCallback setter 可以读取 _callbackTable 的数据描述符、登记回调并保留该表；在它执行前不会把表换成私有访问器或隐藏已有数据。用户原始 Symbol/BigInt、Object.create 的实际返回对象、点/斜杠写入与删除、只读字段和 setter 异常保持。
+
+通过现有初始化槽位刻意保存的旧构造器保持可调用，其原型与新模块构造器共享，原 TS 方法体未改写。该逃逸别名用于兼容校准，不用于宣称所有历史函数引用都已变成原生。
+
+### 验收和剩余工作
+
+构造专用夹具比较 Native、getter、上一播放器、旧包、关闭及仅组件开启。Native/getter 各 23 个具名调用区间，其余各 22 个；Native/getter/旧包各两次 VM。覆盖字段形状、内部 namespace 未导出、同一原型与构造器属性、newTarget 求值与原型回退、派生类、两个字段的 setter/原异常、只读/Proxy 原型、自定义 create、忽略参数迭代器、事件原始值/once/off、Eventify 继承组合及循环回收。
+
+Native/getter 默认构造和调用区间均无引擎脚本执行，唯独专门调用保存的旧构造器时，精确观测到原 CallbacksInvoker 与 createMap 各一次，并与上一播放器相同 bundle 的构造函数体核对。上一播放器使用原 TS 构造而共享原生方法，默认表不属于私有存储，但活动循环仍可由原生方法释放；旧包/OFF 的原 TS 方法路径继续保留测试循环，单独校准。[完整验收、指纹与残留函数体](acceptance/native-2d-20261128/native-invoker.json)
+
+Eventify 六组合的 47/46 个区间复测，新配置/getter 的 invokerConstruct 残留也消除，所有具名区间均无引擎脚本执行。窗口通知、策略/可见区域、View 协调、PAL Screen 与公开 Screen 普通/getter、三种源方法覆写及源转换继续回归。35 项运行时回归、三配置 Camera/Canvas/渲染绘制、普通 Release ON → OFF → ON 同资源回退、类型检查、15 套/115 项 Jest、HTML5 构建和 C++ 格式检查通过，五个 Release 播放器按最终代码构建。节点/布局 once 移除包装仍为原 JSB，保留上一批已校准的 16/8 API 进入计数，不将方法原生化等同于完整包装已迁移。
+
+无 VM 核心未改，继承上一批日志并标记未重跑；观测 bundle 的两个引用插入仅用于测试副本，按实际文本校验偏移与哈希。历史无日志 0xC0000008 启动失败仍未归因；不签收启动稳定性、性能改善、物理 Windows 触摸或其他平台/脚本后端。
+
+CallbackInfo/CallbackList/Pool 的原模块初始化仍为 TS，其他实际引擎基类构造、View/策略自身状态、Widget 模块 INIT 闭包、其余 View/窗口 DOM、Settings、诊断/时钟和输入源/缓存/Input 所有权继续迁移。完整 Eventify/事件、窗口、输入、内部隐藏、W3、整帧与默认推广门禁保持未通过，EventDispatcher 保留，Director 默认仍关闭。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-invoker.cjs <new-diagnostic-player.exe> <new-exported-data> <invoker-on.json> ON
+node native/tests/2d-poc/run-invoker.cjs <new-diagnostic-player.exe> <new-exported-data> <invoker-getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-invoker.cjs <previous-diagnostic-player.exe> <new-exported-data> <invoker-before.json> BEFORE
+node native/tests/2d-poc/run-invoker.cjs <disabled-player.exe> <new-exported-data> <invoker-off.json> OFF
+node native/tests/2d-poc/run-invoker.cjs <new-diagnostic-player.exe> <old-exported-data> <invoker-old.json> OLD
+node native/tests/2d-poc/verify-invoker.cjs <result-directory> docs/acceptance/native-2d-20261128/native-invoker.json
+```

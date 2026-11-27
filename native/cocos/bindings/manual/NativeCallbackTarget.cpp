@@ -560,6 +560,41 @@ bool newCallbackTable(Value& result, bool& native) {
     }
     return true;
 }
+bool passiveOffCallback(Object object, bool& passive) {
+    passive = false;
+    for (Value current = object; current->IsObject(); current = current.As<v8::Object>()->GetPrototype()) {
+        if (current->IsProxy()) return true;
+        Value descriptor, data, writable;
+        if (!current.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("_offCallback")).ToLocal(&descriptor)) return false;
+        if (!descriptor->IsObject()) continue;
+        if (!descriptor.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("value")).ToLocal(&data)) return false;
+        if (data->IsObject()) {
+            if (!get(descriptor, "writable", writable)) return false;
+            passive = writable->IsTrue();
+        }
+        return true;
+    }
+    passive = true;
+    return true;
+}
+bool initializeCallbackTable(Object object, bool invoker = false) {
+    Value table;
+    bool native, passive, offPassive = true;
+    if (!newCallbackTable(table, native) || !native_callback_table_assignment_is_passive(object, passive)) return false;
+    if (invoker && !passiveOffCallback(object, offPassive)) return false;
+    const bool owned = native && passive && offPassive;
+    if (owned && !create_private_native_callback_storage(table.As<v8::Object>(), NativeCallbackStorageKind::TABLE)) return false;
+    // The emitted class initializes both fields, including its optional hook.
+    // A user hook setter must observe the original ordinary callback table.
+    return strictSet(object, key("_callbackTable"), table) && (!invoker || strictSet(object, key("_offCallback"), undefined())) && (!owned || install_private_native_callback_storage(object));
+}
+void constructCallbackInvoker(const v8::FunctionCallbackInfo<v8::Value>& args) {
+    if (!args.IsConstructCall()) {
+        fail("Class constructor CallbacksInvoker cannot be invoked without new");
+        return;
+    }
+    if (initializeCallbackTable(args.This(), true)) args.GetReturnValue().Set(args.This());
+}
 void constructEventTarget(const v8::FunctionCallbackInfo<v8::Value>& args) {
     // Eventified is a derived class. The actual super constructor decides
     // when newTarget.prototype is read and may return a replacement object.
@@ -605,13 +640,7 @@ void constructEventTarget(const v8::FunctionCallbackInfo<v8::Value>& args) {
     Value parameters[]{parent, supplied, args[2]};
     if (!constructBuiltin.toObject()->_getJSObject().As<v8::Function>()->Call(context(), undefined(), 3, parameters).ToLocal(&returned)) return;
     if (!args.Data().IsEmpty() && args.Data()->IsTrue()) {
-        Value table;
-        bool native, passive;
-        if (!newCallbackTable(table, native) || !native_callback_table_assignment_is_passive(returned.As<v8::Object>(), passive)) return;
-        const bool owned = native && passive;
-        if (owned && !create_private_native_callback_storage(table.As<v8::Object>(), NativeCallbackStorageKind::TABLE)) return;
-        if (!strictSet(returned, key("_callbackTable"), table)) return;
-        if (!owned || install_private_native_callback_storage(returned.As<v8::Object>())) args.GetReturnValue().Set(returned);
+        if (initializeCallbackTable(returned.As<v8::Object>())) args.GetReturnValue().Set(returned);
         return;
     }
     const auto object = returned.As<v8::Object>(), table = v8::Object::New(isolate());
@@ -757,6 +786,32 @@ bool configure_native_eventify(Object metadata) {
     se::Value value;
     se::internal::jsToSeValue(isolate(), prototype, &value);
     invokerPrototype.setObject(value.toObject(), true);
+    return true;
+}
+bool create_native_callback_invoker(Object metadata, Value& result) {
+    Value legacy, prototype, descriptors, expected, current, original, selected, writable, enumerable, configurable;
+    if (!get(metadata, "constructor", legacy) || !legacy->IsFunction() || !get(metadata, "prototype", prototype) || !prototype->IsObject() || !get(metadata, "descriptors", descriptors) || !descriptors->IsObject() || !configure_native_eventify(metadata)) return false;
+    v8::Local<v8::Function> constructor;
+    if (!v8::Function::New(context(), constructCallbackInvoker, {}, 0).ToLocal(&constructor)) return false;
+    constructor->SetName(key("CallbacksInvoker"));
+    const auto attributes = static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum | v8::DontDelete);
+    if (!constructor->DefineOwnProperty(context(), key("prototype"), prototype, attributes).FromMaybe(false) || !constructor->SetPrototype(context(), legacy.As<v8::Object>()->GetPrototype()).FromMaybe(false)) return false;
+    // Keep the internal module's original prototype and any user replacement
+    // of its constructor descriptor; only the unchanged class entry is adapted.
+    if (!get(descriptors, "constructor", expected) || !prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
+    if (expected->IsObject() && current->IsObject()) {
+        if (!expected.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("value")).ToLocal(&original) || !current.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("value")).ToLocal(&selected)) return false;
+        if (original->IsObject() && selected->IsObject()) {
+            if (!get(expected, "value", original) || !get(current, "value", selected) || !get(current, "writable", writable) || !get(current, "enumerable", enumerable) || !get(current, "configurable", configurable)) return false;
+            if (original->StrictEquals(legacy) && selected->StrictEquals(legacy) && configurable->IsTrue()) {
+                v8::PropertyDescriptor descriptor(constructor, truth(writable));
+                descriptor.set_enumerable(truth(enumerable));
+                descriptor.set_configurable(true);
+                if (!prototype.As<v8::Object>()->DefineProperty(context(), key("constructor"), descriptor).FromMaybe(false)) return false;
+            }
+        }
+    }
+    result = constructor;
     return true;
 }
 bool configure_native_callback_target(se::Object* defaults, Object prototype) {

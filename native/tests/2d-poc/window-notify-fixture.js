@@ -1,5 +1,5 @@
 function installWindowNotifyObserver(override){
-    const setup=jsb.Director?._installPointerSources,state=globalThis.__windowNotifyState={early:0,reads:0,probed:false};if(setup?.length!==7&&setup?.length!==8)return;
+    const setup=jsb.Director?._installPointerSources,state=globalThis.__windowNotifyState={early:0,reads:0,probed:false};if(setup?.length!==7&&setup?.length!==8&&setup?.length!==9)return;
     const wrapped=function(...args){
         if(args.length!==2||args[1]!=='view'||!args[0].policies?.eventified)return Reflect.apply(setup,this,args);
         ++state.early;const metadata=args[0].policies.eventified;

@@ -20,6 +20,7 @@ bool configure_native_callback_target(se::Object* defaults, v8::Local<v8::Object
 bool install_native_callback_target(v8::Local<v8::Object> owner);
 bool install_native_eventified_methods(v8::Local<v8::Object> prototype, v8::Local<v8::Object> descriptors);
 bool configure_native_eventify(v8::Local<v8::Object> metadata);
+bool create_native_callback_invoker(v8::Local<v8::Object> metadata, v8::Local<v8::Value>& result);
 bool invoke_native_callback_method(v8::Local<v8::Value> owner, v8::Local<v8::Value> method,
                                    const std::vector<v8::Local<v8::Value>>& arguments,
                                    v8::Local<v8::Value>& result, bool& handled);

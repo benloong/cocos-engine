@@ -9,7 +9,7 @@ import { installNativePointerSources as installLegacyPointerSources } from './po
 declare const jsb: any;
 export function installNativePointerSources (): void {
     const setup = jsb.Director?._installPointerSources;
-    if (setup?.length === 3 || setup?.length === 4 || setup?.length === 5 || setup?.length === 6 || setup?.length === 7 || setup?.length === 8) {
+    if (setup?.length === 3 || setup?.length === 4 || setup?.length === 5 || setup?.length === 6 || setup?.length === 7 || setup?.length === 8 || setup?.length === 9) {
         setup(input, { EventMouse, EventTouch, screenAdapter, systemInfo, inputTouch: sys.hasFeature(sys.Feature.INPUT_TOUCH) }, Function.prototype);
     } else {
         installLegacyPointerSources();

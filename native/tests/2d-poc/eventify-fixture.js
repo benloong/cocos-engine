@@ -1,5 +1,5 @@
 function installEventifyObserver(override){
-    const setup=jsb.Director?._installPointerSources,state=globalThis.__eventifyState={early:0,reads:0,probed:false};if(setup?.length!==8)return;
+    const setup=jsb.Director?._installPointerSources,state=globalThis.__eventifyState={early:0,reads:0,probed:false};if(setup?.length!==8&&setup?.length!==9)return;
     const wrapped=function(...args){if(args.length!==2||args[1]!=='eventify')return Reflect.apply(setup,this,args);++state.early;
         if(override){state.selected=function(cb){this._offCallback=cb;return cb;};Object.defineProperty(args[0].prototype,'_registerOffCallback',{configurable:true,get(){++state.reads;return state.selected;}});}
         const reads=state.reads,saved=Object.getOwnPropertyDescriptor(Object.prototype,'value');

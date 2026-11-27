@@ -26,6 +26,6 @@ const nativeMouseSourceMetadata = {
         MouseInputSource.prototype._ccprivate$_dispatchMouseWheel, MouseInputSource.prototype._ccprivate$_dispatchWindowLeave,
         MouseInputSource.prototype._ccprivate$_dispatchWindowEnter],
 };
-if (nativeMouseSourceSetup?.length === 4 || nativeMouseSourceSetup?.length === 5 || nativeMouseSourceSetup?.length === 6 || nativeMouseSourceSetup?.length === 7 || nativeMouseSourceSetup?.length === 8) nativeMouseSourceSetup(nativeMouseSourceMetadata, false);
+if (nativeMouseSourceSetup?.length === 4 || nativeMouseSourceSetup?.length === 5 || nativeMouseSourceSetup?.length === 6 || nativeMouseSourceSetup?.length === 7 || nativeMouseSourceSetup?.length === 8 || nativeMouseSourceSetup?.length === 9) nativeMouseSourceSetup(nativeMouseSourceMetadata, false);
 
 export { MouseInputSource };
