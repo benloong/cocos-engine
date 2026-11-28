@@ -360,6 +360,8 @@ const publicComponentViews = new WeakMap<ComponentSnapshot, readonly Component[]
 let restoringNodes: Map<Node, Component[]> | undefined;
 const serializationState: { node: Node | undefined } = { node: undefined };
 
+const legacyObjectDestroy = CCObject.prototype.destroy;
+
 if (nativeDestruction) {
     jsb.Node._installDestruction((receiver, event: string, owner) => {
         try {
@@ -1801,4 +1803,10 @@ if (typeof jsb.Director?._installNodePointerMethods === 'function') {
         touch: proto._handleEventTouch, tstart: proto._handleTouchStart, tmove: proto._handleTouchMove,
         tend: proto._handleTouchEnd, tcancel: proto._handleTouchCancel,
     });
+}
+
+if (nativeDestruction && jsb.Node._installNativeShell?.length === 5) {
+    jsb.Node._installNativeShell(undefined, { objectDestruction: {
+        prototype: CCObject.prototype, descriptors: Object.getOwnPropertyDescriptors(CCObject.prototype), legacy: legacyObjectDestroy, warn: warnID,
+    } });
 }

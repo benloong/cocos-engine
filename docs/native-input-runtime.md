@@ -1957,3 +1957,35 @@ node native/tests/2d-poc/run-asset-runtime.cjs <diagnostic-player.exe> <exported
 node native/tests/2d-poc/run-asset-runtime-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-asset-runtime.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-asset-runtime.json
 ```
+
+## 第五十四批：图像同步、纹理传输与资产销毁请求
+
+C++ 接管 ImageAsset 的 data/_nativeAsset/width/height、reset、_syncDataToNative、_setRawAsset 和 destroy 包装，以及 SimpleTexture.uploadData/_onAfterAssignImage、Texture2D.image/mipmaps/initDefault/onLoaded、TextureBase.destroy。实际图像字段、格式选择、尺寸提交、数据与 mipmap 上传、回调及调用顺序保留；真实内存图像和纹理引用/上传纳入测试。Canvas/Image 原型输入用受控对象验证适配，实际宿主实现及小游戏平台未签收。
+
+直接依赖同时下沉：sys/PAL 的 hasFeature、依赖 getDeps 和内部缓存 get/has、默认 fastRemoveAt，以及 Asset 的 refCount/addRef/decRef/toString、原始/缓存/空 nativeUrl。保持实际特性查询、用户覆写、instanceof、.call、ArrayBuffer.isView 和 TypedArray 底层 buffer；引用递增/递减保持 ToNumeric、BigInt 和精确 Number 边界。命名 URL 仍调用实际 getUrlWithUuid/path 转换，自动释放仍调用实际释放管理器，完整资源加载/释放管理未签收。
+
+Asset._nativeAsset 的描述符不可配置，不能在定义后替换。本批由既有 assetInitialization 返回可选 get/set，薄壳首次定义时选择原生访问器；旧播放器无返回值时保留原方法，原描述符和构造属性不变。其余 JSB 改动只交接原型、方法身份、服务引用和平台常量，不放入数据同步、循环、缓存或销毁算法。没有新增玩家类型/内部类导出或绑定入口，没有 C++ serialize/deserialize 或智能指针，共享 TS/Web 未改。
+
+### 销毁队列与兼容
+
+覆盖测试发现 TextureBase 保存的旧 CCObject.destroy 会进入旧脚本数组，而当前原生 deferred 提交不消费该数组。C++ 现在识别薄壳交接的两个默认 destroy 身份，将默认请求和内部保存的旧调用接入当前原生队列，保留 flags 读取、重复请求、旧入口的销毁告警、_destroy 调用顺序和实际 .call 覆写。只有内部 C++ 调用识别旧方法身份，不重写保存函数的代码。Root.batcher2D 的查询也在 C++，直接复用既有原生批处理释放接口；未引入会造成 Material 初始化循环的 Batcher2D 运行时导入。
+
+暂停 Director 按原行为不自动提交 deferred；夹具显式调用当前提交入口后再跨帧 GC。前一播放器仍保留已销毁纹理的旧队列引用，当前普通/getter 两次 VM 均回收已销毁图像和纹理，其他弱引用也回收。这是已修复行为的对照证据，前一播放器的 collected=false 单独记录，不能把它当作当前播放器通过。
+
+通用提交后的 _destroyImmediate/_destruct、类属性查询和生成字段清理仍执行脚本，assetDeferredFlush 明确记录残留。此批只签收请求、队列归属和适配包装，不能据此签收完整资产销毁、通用 CCObject 清理或整帧。自定义父 .apply 和命名 URL 转换继续保留原脚本，原错误和部分状态不回滚。
+
+### 验收与下一步
+
+普通/getter 各两次 VM，每次 269 个区间；只有 materialApplyOverride、textureApplyOverride、assetNamedURL、assetDeferredFlush 四个明确范围执行引擎脚本。真实图像创建/读取、纹理赋值/上传、真实销毁请求、原生文件访问器、内存/受控宿主同步、格式/特性、依赖移除、mipmap 顺序与部分失败、精确递减及 BigInt、释放通知顺序均有观测。前一播放器比较 269 个区间并保留旧队列失败证据，旧包比较 224 个，关闭/仅组件比较 45/108 个。[行为、残留与指纹](acceptance/native-2d-20261128/native-image-transfer.json)
+
+前批资产运行时、初始化、材质 API/槽、渲染器和完整运行时回归重跑；三配置 Camera/Canvas 及普通 Release 同资源 ON → OFF → ON 回退纳入门禁。五个最终播放器留存指纹，类型检查、15 套/115 项 Jest、HTML5 相同产物，以及三个 C++/头文件的 clang-format 12.0.1 检查纳入记录。早期初始化循环失败和两次重叠启动的试跑已弃用，最终播放器测试全部串行。无 VM 核心未改，旧日志明确继承而非重跑。
+
+下一批优先完成通用 CCObject 的销毁提交与字段清理，再推进命名资源 URL、自动释放管理、宿主图像和剩余资产视图。完整资产生命周期、组件剩余接口/清理、输入所有权、内部隐藏、W3、整帧和默认推广继续未通过，EventDispatcher 保留；无性能或启动可靠性结论，既有启动风险和其他平台/后端范围保留。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-image-transfer.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-image-transfer.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-image-transfer-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-image-transfer.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-image-transfer.json
+```

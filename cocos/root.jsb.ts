@@ -297,3 +297,9 @@ rootProto.removeBatch = function (batch) {
 rootProto.removeBatches = function () {
     console.error('The Draw Batch class is implemented differently in the native platform and does not support this interface.');
 }
+
+if (jsb.Node._installNativeShell?.length === 5) {
+    jsb.Node._installNativeShell(undefined, { rootAssetView: {
+        prototype: rootProto, descriptors: Object.getOwnPropertyDescriptors(rootProto),
+    } });
+}

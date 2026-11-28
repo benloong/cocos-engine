@@ -146,5 +146,6 @@ patch_cc_TextureBase({TextureBase, TextureFilter, WrapMode, PixelFormat});
 if (jsb.Node._installNativeShell?.length === 5) {
     jsb.Node._installNativeShell(undefined, { assetRuntime: {
         name: 'TextureBase', prototype: textureBaseProto, descriptors: Object.getOwnPropertyDescriptors(textureBaseProto), methods: { getGFXSampler: oldGetGFXSampler, getHash: oldGetHash, getSamplerInfo: oldGetSamplerInfo },
+        transfer: { destroyed: oldDestroy, legacy: cclegacy },
     } });
 }

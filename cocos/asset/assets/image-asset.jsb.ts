@@ -22,6 +22,7 @@
  THE SOFTWARE.
 */
 
+import { systemInfo } from 'pal/system-info';
 import { ALIPAY, XIAOMI, JSB, TEST, EDITOR, NODEJS } from 'internal:constants';
 import { Format, FormatFeatureBit, deviceManager } from '../../gfx';
 import { PixelFormat } from './asset-enum';
@@ -279,5 +280,8 @@ patch_cc_ImageAsset({ImageAsset});
 if (jsb.Node._installNativeShell?.length === 5) {
     jsb.Node._installNativeShell(undefined, { assetRuntime: {
         name: 'ImageAsset', prototype: imageAssetProto, descriptors: Object.getOwnPropertyDescriptors(imageAssetProto),
+        image: { window: jsbWindow, sys, platform: systemInfo, sysDescriptors: Object.getOwnPropertyDescriptors(sys),
+            platformPrototype: Object.getPrototypeOf(systemInfo), platformDescriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(systemInfo)),
+            alipay: ALIPAY, xiaomi: XIAOMI, native: JSB, destroyed: superDestroy },
     } });
 }

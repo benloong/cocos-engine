@@ -56,10 +56,11 @@ assetProto._ctor = function () {
     // _initializerDefineProperty(_this, "_native", _descriptor$1, _assertThisInitialized(_this));
 };
 
+let nativeAssetView: any;
 if (jsb.Node._installNativeShell?.length === 5) {
-    jsb.Node._installNativeShell(undefined, { assetInitialization: {
+    nativeAssetView = jsb.Node._installNativeShell(undefined, { assetInitialization: {
         prototype: assetProto, descriptors: Object.getOwnPropertyDescriptors(assetProto),
-        utilities: js, createMap,
+        utilities: js, createMap, nativeFile: true,
     } });
 }
 
@@ -69,7 +70,8 @@ Object.defineProperty (assetProto, '_nativeAsset', {
     },
     set (obj: any) {
         this._file = obj;
-    }
+    },
+    ...nativeAssetView,
 });
 
 Object.defineProperty (assetProto, 'nativeUrl', {
@@ -132,3 +134,9 @@ cclegacy.Asset = jsb.Asset;
 
 // handle meta data, it is generated automatically
 patch_cc_Asset({Asset});
+
+if (jsb.Node._installNativeShell?.length === 5) {
+    jsb.Node._installNativeShell(undefined, { assetServices: {
+        prototype: assetProto, descriptors: Object.getOwnPropertyDescriptors(assetProto), url: getUrlWithUuid, path, legacy: cclegacy,
+    } });
+}
