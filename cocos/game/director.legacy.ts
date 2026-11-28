@@ -952,4 +952,12 @@ cclegacy.DirectorEvent = DirectorEvent;
  * @en Director of the game, used to control game update loop and scene management
  * @zh 游戏的导演，用于控制游戏更新循环与场景管理。
  */
-export const director: Director = Director.instance = cclegacy.director = new Director();
+declare const jsb: any;
+const nativeDirector = typeof jsb !== 'undefined' && jsb.Node._installNativeShell?.length === 5
+    ? jsb.Node._installNativeShell(undefined, { directorBootstrap: {
+        type: Director, component: ComponentScheduler, activator: NodeActivator, scheduler: Scheduler, utilities: js,
+        componentReset: Object.getOwnPropertyDescriptor(ComponentScheduler.prototype, 'unscheduleAll'),
+        activatorReset: Object.getOwnPropertyDescriptor(NodeActivator.prototype, 'reset'),
+    } }) : undefined;
+const RuntimeDirector: typeof Director = nativeDirector?.director || Director;
+export const director: Director = Director.instance = cclegacy.director = new RuntimeDirector();

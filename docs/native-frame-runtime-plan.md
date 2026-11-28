@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-28 Director 单例与 IDGenerator.global 启动构造下沉。** Native 启动时直接选择 C++ 构造，组件调度器模块仅交接私有类型/函数身份，Director 不再先创建 TS 实例作为模板；公开构造器复用类型上的私有缓存，保持单例、静态成员和 constructor 身份。全局生成器沿用相同初始化函数及实例，不替换或回拨计数。普通/getter 各两次 VM 的两个实际模块构造区间均无引擎脚本，初始化容器已完整建立；旧播放器同包校准保留真实旧构造执行。只签收这两个构造区间，模块求值、类型/静态元数据与序列化仍属薄壳边界。119 组继承回归、三配置相机、Release 回退及格式/类型/Web 检查纳入验收；完整运行 API、状态权威、加载/渲染管线和整帧推广继续迁移。[职责与启动验收](native-input-runtime.md#第六十八批director-单例与全局生成器启动构造)
+
 **2026-11-28 Director 运行时构造与默认内部初始化下沉。** C++ 处理实际 super/newTarget、全部字段、组件调度器及 invoker/iterator 兼容状态、激活器和独立 Scheduler，构造完成时状态已就绪。普通/getter 各两次 VM、17 个区间中 16 个无引擎脚本；显式 Function.prototype.call 覆写保留原调用及五个已归因的 legacy 函数。修复了临时 invoker 父构造器通过 V8 initial_map 保留派生类的情况，保留堆路径负例并在最终播放器重查回收；诊断探针未提交。Native 导出选择保持公开类型、静态单例及五个命名空间类型，未新增内部类导出。原单例启动仍由 legacy 模块创建，非单例运行 API 和全部状态权威继续迁移；整帧与默认推广未通过。[构造、回收及验收](native-input-runtime.md#第六十七批director-运行时构造与内部初始化)
 
 **2026-11-28 System 与 IDGenerator 运行时构造下沉。** Native 专用导出选择 C++ 构造代理；System 三个默认字段以及 IDGenerator 的实际 Math.random、数值/Int32 转换和前缀写入由 C++ 执行。保留派生/newTarget、原型/静态身份、getter/setter、异常原值及部分写入。普通/getter 各两次 VM、38 个区间均无引擎脚本，旧包/旧播放器及两个关闭配置有独立对照。共享源码与 Web 不改，两个 legacy 文件保持原源码的字节相同快照，JSB 只交接类型和选择导出。IDGenerator.global 仍由 legacy 模块在启动时初始化，保留原实例及计数，不签收启动零脚本或完整状态权威。115 组继承回归、三配置相机、Release 回退及格式/类型/Web 校验纳入本批；后续继续原生启动初始化、Director 构造、加载/渲染管线和内部隐藏。[职责与验收](native-input-runtime.md#第六十六批system-与-idgenerator-运行时构造)

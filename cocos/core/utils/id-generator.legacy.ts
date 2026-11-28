@@ -26,6 +26,10 @@ import { EDITOR } from 'internal:constants';
 
 const NonUuidMark = '.';
 
+declare const jsb: any;
+const nativeGlobal = typeof jsb !== 'undefined' && jsb.Node._installNativeShell?.length === 5
+    ? jsb.Node._installNativeShell(undefined, { idGeneratorBootstrap: true })?.create : undefined;
+
 /**
  * @en
  * ID generator for runtime.
@@ -42,7 +46,7 @@ export class IDGenerator {
     * @zh
     * 全局的 id 生成器，如果游戏以 60 FPS 运行，每帧获取 4760273 个新 id, 则可能在 365 天后发生冲突。
     */
-    public static global = new IDGenerator('global');
+    public static global: IDGenerator = nativeGlobal ? nativeGlobal(IDGenerator, 'global') : new IDGenerator('global');
 
     /**
      * @en A number to record current id. It may increase when invoke `getNewId()`. Should use

@@ -2498,3 +2498,42 @@ node native/tests/2d-poc/run-director-constructors.cjs <diagnostic-player.exe> <
 node native/tests/2d-poc/run-director-constructors-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-director-constructors.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-director-constructors.json
 ```
+
+## 第六十八批：Director 单例与全局生成器启动构造
+
+本批以 `f514d3c3ba` 为基线，继续迁移上两批保留的启动构造。改动限于 Native-only legacy 模块、已有绑定的可选身份元数据及 C++ 实现，不改共享 Director、IDGenerator、组件调度器或 Web。没有新增内部类、用户导出、初始化绑定入口或智能指针。
+
+### 私有服务身份与单例构造
+
+Native 专用组件调度器快照仅在末尾交接已有 OneOff/LifeCycle/ReusableInvoker、iterator 和三个 invoke 函数的身份，不导出额外符号。C++ 只保存这些必要身份，不要求临时构造 ComponentScheduler 或 Director 来获取默认形状。实际调度、激活、invoker/iterator 初始状态仍由上一批 C++ 实现建立。
+
+Director 的 Native legacy 模块在原单例创建位置请求 C++ 构造器，然后只选择该构造器或旧实现。状态在该位置完整建立，之后才写 Director.instance 和 cclegacy.director。公开导出阶段复用同一构造代理，原型的 constructor、Director.instance、公开 Director 与 cclegacy.Director 保持一致；缓存挂在原类型的 V8 私有键上，VM 清理时释放键和服务身份，不新增面向用户的缓存接口。
+
+旧播放器忽略新的可选元数据时仍使用原构造器；新播放器加载旧包时仍从原模板路径建立运行时构造。两个方向继续可用，没有同时推进两个 Director 或帧驱动。
+
+### 全局生成器初始化
+
+IDGenerator 的 Native-only 快照在类声明前取得私有 C++ 初始化函数，静态 global 字段在原来的求值位置选择该函数或原构造器。C++ 按当前类原型分配实例，复用运行时构造的 Math.random、ToNumeric、Int32 与 prefix 写入实现。没有创建替代生成器、额外消耗随机数、重建已有实例或回拨计数。
+
+类定义和静态字段的绑定选择仍由模块求值完成；本批只移走构造函数体，不把整个应用启动或所有模块求值签收为零引擎脚本。C++ 仍不实现 serialize/deserialize。
+
+### 实际启动观测与验收
+
+观察器在 System.import('cc') 之前安装，在模块实际选择的构造器外包裹夹具代理，只记录其同步执行范围，未另行创建测试实例或延后初始化。普通/getter 各两次 VM 中，idGlobal → director 各构造一次，两个区间均无非 main.js 脚本；实际随机 getter 读取一次，组件 reset 与 activator reset getter 各读取一次，初始化元数据期间没有预读。
+
+构造返回时，Director 标志/场景字段、独立 Scheduler、系统和常驻数组、三个 invoker 的九个 iterator、deferred 数组与激活栈均已完整就绪。观察器保存的对象与最终公开单例严格相同；全局生成器验证初始种子范围、prefix、当前计数连续性和后续 getNewId。VM 重启后重新建立相同职责。
+
+前一播放器配新包保留两个真实 legacy 构造的正向校准。旧包、关闭与仅组件开启缺少这些启动观测点，只比较已有公开身份和运行行为，不把“没有记录区间”作为零脚本证据。[本批验收与归因](acceptance/native-2d-20261128/native-bootstrap.json)
+
+119 组继承回归、三配置 Camera/Canvas、60 帧及 gap、普通 Release ON → OFF → ON、TSC、15 套/115 项 Jest、Native/HTML5 构建和一个 C++ 文件的 native/.clang-format / clang-format 12.0.1 检查纳入验收。Web 产物哈希不变，无 VM 核心、历史堆负例和启动风险明确继承，不记作本轮重跑；当前 Director 构造专项重查派生类及实例回收。
+
+下一步继续非单例 Director 与私有服务运行 API、状态权威、默认加载/URL 和渲染管线，并清理不必要的内部接口。模块整体启动零脚本、所有内部隐藏、完整整帧和默认推广仍未通过。CPU/分配/GC 性能、Editor/非 JIT、其他平台/后端、物理触摸及历史 `0xC0000008` 风险继续保留。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-native-bootstrap.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-native-bootstrap.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-native-bootstrap.cjs <previous-player.exe> <exported-data> <before.json> BEFORE
+node native/tests/2d-poc/run-native-bootstrap-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-native-bootstrap.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-bootstrap.json
+```

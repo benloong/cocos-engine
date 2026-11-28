@@ -261,6 +261,7 @@ enum Method { FIELD,
               BASE_CONSTRUCTOR_CALL,
               DIRECTOR_CONSTRUCT,
               DIRECTOR_CONSTRUCTOR_CALL,
+              ID_BOOTSTRAP,
               SCHEDULER_MAP,
               NODE_PUBLIC_DESTROY,
               NODE_PUBLIC_IMMEDIATE,
@@ -302,7 +303,7 @@ se::Value reflectGet, reflectSet, reflectConstruct, defineProperty, objectProtot
 se::Value legacy, nodeCtorFunction, viewNodeClass, classRegistry, serializationState, uiWarning, applyBuiltin, sceneNodeClass, legacySceneCtor;
 se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin, booleanBuiltin;
 se::Value fieldCleanup, originalClassTest, originalAttrsGet, originalInheritance, originalValue;
-se::Value reflectPrototype, directorAllocator;
+se::Value reflectPrototype, directorAllocator, directorServices;
 se::Value componentColor, componentRect, componentValueType;
 se::Value colorBindings, colorWrites;
 se::Value maskFieldGet, maskFieldSet;
@@ -318,7 +319,7 @@ bool fieldCleanupJIT = true;
 bool nativeUILayoutSignals = false;
 bool nativeComponentCleanup = false;
 bool nativeObjectCleanup = false;
-v8::Global<v8::Private> methodKey;
+v8::Global<v8::Private> methodKey, directorConstructorKey;
 const char* const fields[]{"_eventProcessor", "_uiProps", "_lpos", "_lrot", "_lscale", "_euler", "_sharedUint32Arr", "_sharedInt32Arr", "_sharedUint8Arr", "_sharedFloat32Arr"};
 
 auto* isolate() { return v8::Isolate::GetCurrent(); }
@@ -336,6 +337,7 @@ bool fail(const char* message) {
 }
 bool truth(Value value) { return value->BooleanValue(isolate()); }
 bool run(Object data, Value receiver, const Arguments& arguments, Value& result);
+bool assetGlobal(const char* name, Value& result);
 bool tagged(Value method, Value& data) {
     data = undefined();
     return !method->IsFunction() || method->IsProxy() || methodKey.IsEmpty() || method.As<v8::Object>()->GetPrivate(context(), methodKey.Get(isolate())).ToLocal(&data);
@@ -539,6 +541,14 @@ bool directorActivator(Value setup, Value& result) {
     Value type, method, expected, ignored;
     if (!get(setup, "activator", type) || !allocate(type, result) || !get(result, "reset", method) || !get(setup, "reset", expected)) return false;
     return method->StrictEquals(expected) ? set(result, "_activatingStack", v8::Array::New(isolate())) : call(method, result, {}, ignored);
+}
+bool initializeID(Value receiver, Value category) {
+    Value math, random, product, prefix;
+    int32_t id;
+    if (!assetGlobal("Math", math) || !dynamic(math, "random", {}, random) || !multiply_native_pointer_values(random, v8::Integer::New(isolate(), 998), product) || !product->Int32Value(context()).To(&id) || !set(receiver, "id", v8::Integer::New(isolate(), id))) return false;
+    prefix = key("");
+    if (truth(category) && !add_native_pointer_values(category, key("."), prefix)) return false;
+    return set(receiver, "prefix", prefix);
 }
 bool math(bool rotation, bool scale, Value& result) {
     const auto constructor = js(rotation ? quat : vec3);
@@ -2482,15 +2492,12 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         Value generator;
         if (!capture(1, generator) || !allocate(arg(2), result)) return false;
         if (!truth(generator)) return set(result, "_id", key("")) && set(result, "_priority", v8::Integer::New(isolate(), 0)) && set(result, "_executeInEditMode", v8::False(isolate()));
-        Value math, random, product, category, prefix;
+        Value category;
         category = undefined();
         if (arg(1).As<v8::Array>()->Length() != 0 && !get(arg(1), v8::Integer::New(isolate(), 0), category)) return false;
-        int32_t id;
-        if (!assetGlobal("Math", math) || !dynamic(math, "random", {}, random) || !multiply_native_pointer_values(random, v8::Integer::New(isolate(), 998), product) || !product->Int32Value(context()).To(&id) || !set(result, "id", v8::Integer::New(isolate(), id))) return false;
-        prefix = key("");
-        if (truth(category) && !add_native_pointer_values(category, key("."), prefix)) return false;
-        return set(result, "prefix", prefix);
+        return initializeID(result, category);
     }
+    if (kind == ID_BOOTSTRAP) return allocate(arg(0), result) && initializeID(result, arg(1));
     if (kind == SCHEDULER_MAP) {
         Value object;
         if (!objectMethod("create", object, method) || !call(method, object, {v8::Null(isolate())}, result)) return false;
@@ -3816,6 +3823,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
 void initialize() {
     if (!methodKey.IsEmpty()) return;
     methodKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.node.runtime.method")));
+    directorConstructorKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.director.constructor")));
     Value object, method, prototype;
     context()->Global()->Get(context(), key("Reflect")).ToLocal(&object);
     for (const auto& entry : {std::pair<const char*, se::Value*>{"get", &reflectGet}, {"set", &reflectSet}, {"construct", &reflectConstruct}}) {
@@ -3857,6 +3865,8 @@ void initialize() {
         nativeUILayoutSignals = false;
         nativeComponentCleanup = false;
         nativeObjectCleanup = false;
+        directorServices.setUndefined();
+        directorConstructorKey.Reset();
         methodKey.Reset();
     });
 }
@@ -3950,38 +3960,74 @@ bool configure_native_node_runtime_accessors(Object metadata) {
 bool configure_native_node_views(Object metadata, Value& response) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
-    if (!get(metadata, "directorConstructor", setup)) return false;
+    if (!get(metadata, "directorServices", setup)) return false;
     if (setup->IsObject()) {
         initialize();
-        const auto construction = v8::Object::New(isolate());
-        for (const auto* name : {"component", "activator", "oneOff", "lifecycle", "iterator", "utilities", "scheduler"}) {
-            if (!get(setup, name, value) || !construction->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
+        const auto services = v8::Object::New(isolate());
+        for (const auto* name : {"oneOff", "lifecycle", "reusable", "iterator", "start", "update", "late"}) {
+            if (!get(setup, name, value) || !services->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
         }
-        Value owner, templateValue, invoker, method, current;
-        if (!get(setup, "componentReset", owner) || !owner->IsObject() || !own(owner.As<v8::Object>(), "value", method) || !construction->CreateDataProperty(context(), key("unschedule"), method).FromMaybe(false)) return false;
-        if (!get(setup, "activatorReset", owner) || !owner->IsObject() || !own(owner.As<v8::Object>(), "value", method) || !construction->CreateDataProperty(context(), key("reset"), method).FromMaybe(false) || !get(setup, "template", templateValue)) return false;
-        for (const auto& entry : {std::pair<const char*, const char*>{"startInvoker", "start"}, {"updateInvoker", "update"}, {"lateUpdateInvoker", "late"}}) {
-            if (!get(templateValue, entry.first, invoker) || !get(invoker, "_invoke", method) || !construction->CreateDataProperty(context(), key(entry.second), method).FromMaybe(false)) return false;
-            if (std::string(entry.second) == "update") {
-                if (!call(js(reflectPrototype), undefined(), {invoker}, owner) || !get(owner, "constructor", value) || !construction->CreateDataProperty(context(), key("reusable"), value).FromMaybe(false)) return false;
-            }
-        }
-        if (!get(setup, "type", type) || !type->IsFunction() || !get(type, "prototype", prototype) || !prototype->IsObject()) return false;
-        const auto handler = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
-        Value constructTrap, applyTrap;
-        v8::Local<v8::Proxy> proxy;
-        if (!make(DIRECTOR_CONSTRUCT, "construct", 3, {construction}, constructTrap) || !make(DIRECTOR_CONSTRUCTOR_CALL, "apply", 3, {}, applyTrap) || !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) || !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
-        if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
-        Value original, writable, enumerable, configurable;
-        if (current->IsObject() && own(current.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {
-            if (!get(current, "writable", writable) || !get(current, "enumerable", enumerable) || !get(current, "configurable", configurable)) return false;
-            v8::PropertyDescriptor descriptor(proxy, truth(writable));
-            descriptor.set_enumerable(truth(enumerable));
-            descriptor.set_configurable(truth(configurable));
-            if (!prototype.As<v8::Object>()->DefineProperty(context(), key("constructor"), descriptor).FromMaybe(false)) return false;
-        }
-        if (!packet->CreateDataProperty(context(), key("director"), proxy).FromMaybe(false)) return false;
+        root(services, directorServices);
+    }
+    if (!get(metadata, "idGeneratorBootstrap", value)) return false;
+    if (truth(value)) {
+        initialize();
+        const auto packet = v8::Object::New(isolate());
+        if (!make(ID_BOOTSTRAP, "createGlobal", 2, {}, value) || !packet->CreateDataProperty(context(), key("create"), value).FromMaybe(false)) return false;
         response = packet;
+    }
+    if (!get(metadata, "directorConstructor", setup)) return false;
+    if (!setup->IsObject() && !get(metadata, "directorBootstrap", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        Value cached;
+        if (!get(setup, "type", type) || !type->IsFunction() || !type.As<v8::Object>()->GetPrivate(context(), directorConstructorKey.Get(isolate())).ToLocal(&cached)) return false;
+        if (cached->IsProxy()) {
+            const auto packet = v8::Object::New(isolate());
+            if (!packet->CreateDataProperty(context(), key("director"), cached).FromMaybe(false)) return false;
+            response = packet;
+        } else {
+            const auto construction = v8::Object::New(isolate());
+            for (const auto* name : {"component", "activator", "utilities", "scheduler"}) {
+                if (!get(setup, name, value) || !construction->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
+            }
+            Value owner, templateValue, invoker, method, current;
+            if (!get(setup, "componentReset", owner) || !owner->IsObject() || !own(owner.As<v8::Object>(), "value", method) || !construction->CreateDataProperty(context(), key("unschedule"), method).FromMaybe(false)) return false;
+            if (!get(setup, "activatorReset", owner) || !owner->IsObject() || !own(owner.As<v8::Object>(), "value", method) || !construction->CreateDataProperty(context(), key("reset"), method).FromMaybe(false) || !get(setup, "template", templateValue)) return false;
+            if (templateValue->IsObject()) {
+                for (const auto* name : {"oneOff", "lifecycle", "iterator"}) {
+                    if (!get(setup, name, value) || !construction->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
+                }
+                for (const auto& entry : {std::pair<const char*, const char*>{"startInvoker", "start"}, {"updateInvoker", "update"}, {"lateUpdateInvoker", "late"}}) {
+                    if (!get(templateValue, entry.first, invoker) || !get(invoker, "_invoke", method) || !construction->CreateDataProperty(context(), key(entry.second), method).FromMaybe(false)) return false;
+                    if (std::string(entry.second) == "update") {
+                        if (!call(js(reflectPrototype), undefined(), {invoker}, owner) || !get(owner, "constructor", value) || !construction->CreateDataProperty(context(), key("reusable"), value).FromMaybe(false)) return false;
+                    }
+                }
+            } else {
+                if (!directorServices.isObject()) return fail("Director bootstrap services are unavailable");
+                for (const auto* name : {"oneOff", "lifecycle", "reusable", "iterator", "start", "update", "late"}) {
+                    if (!get(js(directorServices), name, value) || !construction->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
+                }
+            }
+            if (!get(setup, "type", type) || !type->IsFunction() || !get(type, "prototype", prototype) || !prototype->IsObject()) return false;
+            const auto handler = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
+            Value constructTrap, applyTrap;
+            v8::Local<v8::Proxy> proxy;
+            if (!make(DIRECTOR_CONSTRUCT, "construct", 3, {construction}, constructTrap) || !make(DIRECTOR_CONSTRUCTOR_CALL, "apply", 3, {}, applyTrap) || !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) || !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
+            if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
+            Value original, writable, enumerable, configurable;
+            if (current->IsObject() && own(current.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {
+                if (!get(current, "writable", writable) || !get(current, "enumerable", enumerable) || !get(current, "configurable", configurable)) return false;
+                v8::PropertyDescriptor descriptor(proxy, truth(writable));
+                descriptor.set_enumerable(truth(enumerable));
+                descriptor.set_configurable(truth(configurable));
+                if (!prototype.As<v8::Object>()->DefineProperty(context(), key("constructor"), descriptor).FromMaybe(false)) return false;
+            }
+            if (!packet->CreateDataProperty(context(), key("director"), proxy).FromMaybe(false)) return false;
+            if (!type.As<v8::Object>()->SetPrivate(context(), directorConstructorKey.Get(isolate()), proxy).FromMaybe(false)) return false;
+            response = packet;
+        }
     }
     if (!get(metadata, "baseConstructor", setup)) return false;
     if (setup->IsObject()) {

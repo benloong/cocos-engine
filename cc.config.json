@@ -378,6 +378,7 @@
                 "cocos/core/scheduler.ts": "cocos/core/scheduler.jsb.ts",
                 "cocos/core/system.ts": "cocos/core/system.jsb.ts",
                 "cocos/game/director.ts": "cocos/game/director-export.jsb.ts",
+                "cocos/scene-graph/component-scheduler.ts": "cocos/scene-graph/component-scheduler.legacy.ts",
                 "cocos/core/utils/id-generator.ts": "cocos/core/utils/id-generator.jsb.ts",
                 "cocos/rendering/custom/framework.ts": "cocos/rendering/custom/framework.jsb.ts",
                 "cocos/ui/view.ts": "cocos/ui/view.jsb.ts",
