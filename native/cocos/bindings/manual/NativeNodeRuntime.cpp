@@ -202,6 +202,14 @@ enum Method { FIELD,
               RELEASE_SCENE_COMPAT,
               RELEASE_ALL,
               RELEASE_ALL_ITEM,
+              SCHEDULER_ENSURE,
+              SCHEDULER_UNSCHEDULE_ALL,
+              SCHEDULER_UNSCHEDULE_PRIORITY,
+              DIRECTOR_SCHEDULER_GET,
+              DIRECTOR_SCHEDULER_SET,
+              DIRECTOR_SCHEDULER_VIEW,
+              RENDERER_PRE_DESTROY,
+              SPRITE_PRE_DESTROY,
               UI_VIEW_GET,
               UI_VIEW_SET,
               UI_SCALAR_GET,
@@ -240,6 +248,7 @@ se::Value renderEntityClass;
 se::Value spriteFrameGet, spriteFrameSet;
 se::Value materialViews;
 se::Value assetManagement, releaseTemps;
+se::Value schedulerRuntime, directorScheduler, nativeDirector;
 bool fieldCleanupJIT = true;
 bool nativeUILayoutSignals = false;
 bool nativeComponentCleanup = false;
@@ -1785,6 +1794,78 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
+    if (kind == DIRECTOR_SCHEDULER_GET) {
+        result = js(directorScheduler);
+        return true;
+    }
+    if (kind == DIRECTOR_SCHEDULER_VIEW) return get(receiver, "_scheduler", result);
+    if (kind == SCHEDULER_ENSURE) {
+        Value type, controllers, controller, space;
+        bool instance;
+        if (!get(js(schedulerRuntime), "type", type) || !arg(0)->InstanceOf(context(), type.As<v8::Object>()).To(&instance)) return false;
+        if (!instance) return true;
+        if (!get(js(schedulerRuntime), "controllers", controllers) || !dynamic(controllers, "get", {arg(0)}, controller)) return false;
+        if (!truth(controller)) {
+            if (!get(js(schedulerRuntime), "namespace", space) || !get(space, "_Scheduler", type) || !construct(type, {}, type, controller) || !dynamic(controllers, "set", {arg(0), controller}, ignored)) return false;
+        }
+        result = controller;
+        return true;
+    }
+    if (kind == DIRECTOR_SCHEDULER_SET) {
+        if (!get(js(schedulerRuntime), "ensure", method) || !call(method, undefined(), {arg(0)}, value) || !dynamic(js(nativeDirector), "_setScheduler", {value}, ignored)) return false;
+        root(arg(0), directorScheduler);
+        return true;
+    }
+    if (kind == SCHEDULER_UNSCHEDULE_ALL) return dynamic(receiver, "unscheduleAllWithMinPriority", {v8::Number::New(isolate(), 2147483648.0)}, ignored);
+    if (kind == SCHEDULER_UNSCHEDULE_PRIORITY) {
+        NativeEventScope scope;
+        v8::TryCatch catcher(isolate());
+        const bool ok = get(js(schedulerRuntime), "ensure", method) && call(method, undefined(), {receiver}, value) && dynamic(value, "_dispatch", {v8::Integer::New(isolate(), 5), arg(0)}, ignored);
+        if (!ok) {
+            if (catcher.HasCaught()) catcher.ReThrow();
+            return false;
+        }
+        if (!scope.failed()) return true;
+        if (!get(scope.frame()->_getJSObject(), "error", value)) return false;
+        scope.restore();
+        isolate()->ThrowException(value);
+        return false;
+    }
+    if (kind == RENDERER_PRE_DESTROY) {
+        Value setup, type, parent, view, detach, release, invoker;
+        if (!capture(1, setup) || !get(receiver, "_colorValue", view)) return false;
+        if (truth(view) && (!get(setup, "detach", detach) || !call(detach, undefined(), {view}, ignored))) return false;
+        if (!get(setup, "parent", parent) || !get(parent, "prototype", parent) || !get(parent, "_onPreDestroy", method) || !get(method, "call", invoker) || !invokeCall(method, invoker, receiver, {}, ignored) || !get(receiver, "constructor", type) || !get(setup, "type", parent)) return false;
+        return !type->StrictEquals(parent) || (get(setup, "release", release) && call(release, undefined(), {receiver}, ignored) && set(receiver, "_native", v8::Null(isolate())));
+    }
+    if (kind == SPRITE_PRE_DESTROY) {
+        Value setup, home, parent, original, invoker, release, enabled, failure;
+        if (!capture(1, setup) || !get(setup, "home", home)) return false;
+        v8::TryCatch catcher(isolate());
+        bool ok = call(js(reflectPrototype), undefined(), {home}, parent);
+        if (ok) {
+            Value args[]{parent, key("_onPreDestroy"), receiver};
+            ok = js(reflectGet).As<v8::Function>()->Call(context(), undefined(), 3, args).ToLocal(&original) && call(original, receiver, {}, ignored);
+        }
+        if (ok) {
+            ok = get(setup, "nativeDestruction", enabled);
+            if (ok && truth(enabled)) ok = get(setup, "release", release) && call(release, undefined(), {receiver}, ignored);
+        }
+        if (!ok && catcher.HasCaught()) {
+            failure = catcher.Exception();
+            catcher.Reset();
+        }
+        if (!dynamic(receiver, "_releaseFillCenterView", {}, ignored)) {
+            if (catcher.HasCaught()) catcher.ReThrow();
+            return false;
+        }
+        if (!ok) {
+            if (!failure.IsEmpty()) isolate()->ThrowException(failure);
+            if (catcher.HasCaught()) catcher.ReThrow();
+            return false;
+        }
+        return true;
+    }
     if (kind == RELEASE_SCENE_COMPAT) {
         Value original, invoker, release, settings, object, keys, assets;
         if (!capture(1, original) || !get(original, "call", invoker) || !get(js(assetManagement), "release", release) || !invokeCall(original, invoker, release, {arg(0), arg(1), arg(2)}, ignored) || !get(js(assetManagement), "loader", value) || !get(value, "_autoReleaseSetting", settings) || !objectMethod("keys", object, method) || !call(method, object, {settings}, keys) || !get(js(assetManagement), "assets", assets)) return false;
@@ -3054,7 +3135,7 @@ void initialize() {
         nativeMethods.clear();
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &directorScheduler, &nativeDirector}) value->setUndefined();
         fieldCleanupJIT = true;
         nativeUILayoutSignals = false;
         nativeComponentCleanup = false;
@@ -3152,6 +3233,26 @@ bool configure_native_node_runtime_accessors(Object metadata) {
 bool configure_native_node_views(Object metadata, Value& response) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
+    if (!get(metadata, "schedulerRuntime", setup)) return false;
+    if (setup->IsObject()) {
+        root(setup, schedulerRuntime);
+        if (!get(setup, "ensure", value) || !tagAssetMethod(value, SCHEDULER_ENSURE, {}) || !get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "unscheduleAll", SCHEDULER_UNSCHEDULE_ALL, 0, false, NO_SETTER, {}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "unscheduleAllWithMinPriority", SCHEDULER_UNSCHEDULE_PRIORITY, 1, false, NO_SETTER, {}, false, true)) return false;
+    }
+    if (!get(metadata, "directorScheduler", setup)) return false;
+    if (setup->IsObject() && schedulerRuntime.isObject()) {
+        Value owner, descriptor, snapshot;
+        if (!get(setup, "native", value)) return false;
+        root(value, nativeDirector);
+        if (!get(setup, "current", value)) return false;
+        root(value, directorScheduler);
+        if (!get(setup, "director", owner) || !owner->IsObject() || !get(setup, "descriptor", descriptor)) return false;
+        const auto fields = v8::Object::New(isolate());
+        if (!fields->CreateDataProperty(context(), key("_scheduler"), descriptor).FromMaybe(false) || !installMember(owner.As<v8::Object>(), fields, "_scheduler", DIRECTOR_SCHEDULER_GET, 0, true, DIRECTOR_SCHEDULER_SET, {}, false, true) || !get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "getScheduler", DIRECTOR_SCHEDULER_VIEW, 0, false, NO_SETTER, {}, true, true)) return false;
+    }
+    if (!get(metadata, "spriteCleanup", setup)) return false;
+    if (setup->IsObject()) {
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onPreDestroy", SPRITE_PRE_DESTROY, 0, false, NO_SETTER, {setup}, true, true)) return false;
+    }
     if (!get(metadata, "assetManagement", setup)) return false;
     if (setup->IsObject()) {
         root(setup, assetManagement);
@@ -3393,6 +3494,9 @@ bool configure_native_node_views(Object metadata, Value& response) {
         Value create, write;
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "create", create) || !get(setup, "write", write)) return false;
         if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_color", COLOR_OWNER_GET, 0, true, COLOR_OWNER_SET, {create, write}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "color", COLOR_PUBLIC_GET, 0, true, COLOR_PUBLIC_SET, {}, false, true)) return false;
+        Value cleanup;
+        if (!get(setup, "cleanup", cleanup)) return false;
+        if (cleanup->IsObject() && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onPreDestroy", RENDERER_PRE_DESTROY, 0, false, NO_SETTER, {cleanup}, false, true)) return false;
     }
     if (!get(metadata, "backendFacade", setup)) return false;
     if (setup->IsObject()) {
@@ -3566,7 +3670,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
 }
 bool adapt_native_director_assets(unsigned operation, const se::Value& first, const se::Value& second, bool& handled) {
     // Older bundles supply no asset service identities and keep their adapter.
-    handled = assetManagement.isObject() && (operation == 1 || operation == 2 || operation == 3 || (operation == 4 && first.isBoolean() && first.toBoolean()));
+    handled = assetManagement.isObject() && (operation == 1 || operation == 2 || operation == 3 || (operation == 4 && first.isBoolean() && (first.toBoolean() || (schedulerRuntime.isObject() && nativeDirector.isObject()))));
     if (!handled) return true;
     v8::TryCatch catcher(isolate());
     Value a, b, release, ignored;
@@ -3577,7 +3681,10 @@ bool adapt_native_director_assets(unsigned operation, const se::Value& first, co
             Value scene, method;
             return get(a, "emit", method) && get(b, "renderScene", scene) && call(method, a, {key("scene-changed-for-persists"), scene}, ignored);
         }
-        if (operation == 4) return get(js(assetManagement), "manager", release) && dynamic(release, "releaseAll", {}, ignored);
+        if (operation == 4) {
+            if (first.toBoolean()) return get(js(assetManagement), "manager", release) && dynamic(release, "releaseAll", {}, ignored);
+            return get(js(legacy), "director", release) && dynamic(release, "getScheduler", {}, release) && dynamic(release, "unscheduleAll", {}, ignored);
+        }
         if (!get(js(assetManagement), "release", release)) return false;
         auto* director = cc::Director::getInstance();
         if (operation == 3) {

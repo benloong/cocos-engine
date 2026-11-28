@@ -85,6 +85,7 @@ export function bindUIRenderer (declaration: any): any {
     if (jsb.Node._installNativeShell?.length === 5) {
         jsb.Node._installNativeShell(undefined, { colorOwner: {
             prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto), create: nativeColorView, write: writeNativeColor,
+            cleanup: { type, parent: Component, detach: detachNativeColor, release: releaseNativeMaterialSlots },
         } });
     }
     return type;

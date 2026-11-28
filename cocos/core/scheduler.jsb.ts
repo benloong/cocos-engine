@@ -81,4 +81,10 @@ if (enabled) {
         if (failed) throw method;
         Reflect.apply(method, target, [elapsed]);
     }));
+    if (jsb.Node._installNativeShell?.length === 5) {
+        jsb.Node._installNativeShell(undefined, { schedulerRuntime: {
+            type: Scheduler, prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto), controllers,
+            namespace: jsb, ensure: ensureNativeScheduler,
+        } });
+    }
 }

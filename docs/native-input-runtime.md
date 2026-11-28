@@ -2097,3 +2097,41 @@ node native/tests/2d-poc/run-scene-release.cjs <previous-player.exe> <exported-d
 node native/tests/2d-poc/run-scene-release-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-scene-release.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-scene-release.json
 ```
+
+## 第五十八批：purge 调度器与 UIRenderer/Sprite 预清理
+
+本批以 `f7f181ea94` 为基线。保留原有 core::Scheduler；C++ 接管的是当前公开调度器包装的身份及 Native 访问路径。Director._scheduler 的默认 getter/setter 和 Director.getScheduler 在 Native 安装原生方法。setter 仍先调用规范 ensureNativeScheduler、实际 native._setScheduler，再发布脚本身份；失败时不发布新身份。当前包装按 Director 的有效所有权保活，替换后释放旧包装，VM 清理时释放剩余引用。没有把旧 getter/setter 的闭包描述符留在全局元数据根中。
+
+内部规范 ensureNativeScheduler 使用原有 WeakMap，保留真实 get/set、instanceof、当前 jsb._Scheduler 构造器及异常；没有新增逐实例强引用注册表。Scheduler.unscheduleAll 保留实际 unscheduleAllWithMinPriority 查找和原常量，后者直接调用已有原生调度器 `_dispatch`，复用 NativeEventScope 保留嵌套错误。原生派发方法只登记到私有调用表，不增加脚本导出。公共 ensureNativeScheduler 原函数仍保留，完整 Scheduler 构造和所有 API 不属于本批签收范围。
+
+Director 场景适配操作 4 的调度器部分现直接在 C++ 查询当前公开 Scheduler 并调用实际 unscheduleAll，用户覆写继续执行；旧 JS 包没有新元数据时保留原适配器。共享 TS/Web 未改。四个 `.jsb.ts` 文件只补充原型/描述符、弱表、服务身份及当前包装引用，未添加缓存、调度或清理算法。
+
+### UIRenderer 与 Sprite
+
+UIRenderer._onPreDestroy 依次读取颜色视图并 detach、调用当前 Component.prototype._onPreDestroy.call，再仅对基类实例释放材质槽并清空后端。Sprite._onPreDestroy 按实际 home object 原型查询 super 方法，以当前 receiver 调用，再按原 nativeDestruction 条件释放材质；finally 始终调用当前 _releaseFillCenterView。保留父类错误、finally 继续执行、finally 错误覆盖原错误，以及实际方法/getter/.call 覆写。
+
+颜色、材质、fill-center 的底层服务此前已在 C++，本批直接复用，不新增第二套实现。保留颜色及 fill-center 视图后销毁 Sprite，视图恢复可写数据并且不会保活组件/节点；普通/getter 各两次 VM 验证旧调度器包装、原生组件及节点回收。未引入智能指针或 C++ serialize/deserialize。
+
+### 验收与下一步
+
+普通/getter 各两次 VM，每次 23 个区间中 21 个无非 main.js 脚本。覆盖实际控制器构造、冷/热弱表、公开身份替换与借用查询、原始 WeakMap/派发异常、父类/派生清理、finally 顺序及错误替换、真实 Sprite 视图和提交、原生 purge 与回收。[完整覆盖、对照和指纹](acceptance/native-2d-20261128/native-runtime-cleanup.json)
+
+旧播放器运行当前元数据和全部 23 个区间；旧包比较 11 个、关闭/仅组件配置各比较 9 个通用区间。前批 SceneRelease 的 directorPurge 和 sceneReleaseFlush 从有引擎脚本变为零；场景专项仅保留加载/通知及公开异常包装两类残留。重跑 99 组前批回归、三配置 Camera/Canvas、普通 Release 同资源 ON → OFF → ON；类型检查、15 套/115 项 Jest、HTML5 相同产物，以及两个 C++ 文件的 native/.clang-format / clang-format 12.0.1 检查纳入门禁。jsb_scheduler.cpp 的相邻代码同步由该格式器整理，没有改变其调度算法。无 VM 核心未改，旧日志明确继承，全部播放器串行。
+
+| 未通过门禁 | 证据与后续 |
+| --- | --- |
+| Scheduler 完整构造/API | schedulerActualConstructor 仍执行共享 System/Scheduler/createMap 构造，继续迁移构造与剩余公开包装。 |
+| Node 公共 destroy 与其他组件清理 | spriteRealDestroy 仍执行 Node 公共包装；本批只签收 UIRenderer/Sprite 预清理，其他类型逐项验证。 |
+| 完整场景切换 | 加载/Prefab/反序列化边界、节点 getter、窗口强制刷新与公开回调包装仍有脚本。 |
+| 资产所有权、URL 管线与整帧/默认推广 | 保持未通过；继续收敛兼容状态所有权和默认 Task/Pipeline，保留实际用户回调。EventDispatcher 保留。 |
+
+首次编译暴露重复声明了已有 fill-center 枚举，已删除重复实现并复用现有服务。夹具也修正了 Color.x 归一化别名与 OFF 原生驱动能力判断，最终重新执行全部新旧对照。历史 0xC0000008 启动风险、非 JIT、Editor、其他平台/后端及物理触摸等范围不变；不宣称启动或 CPU/分配/GC 性能收益，也不以选定区间替代整帧门禁。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-runtime-cleanup.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-runtime-cleanup.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-runtime-cleanup.cjs <previous-player.exe> <exported-data> <before.json> BEFORE
+node native/tests/2d-poc/run-runtime-cleanup-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-runtime-cleanup.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-runtime-cleanup.json
+```

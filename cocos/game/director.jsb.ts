@@ -239,6 +239,11 @@ if (typeof jsb.Director?._installFrameStages === 'function') {
 }
 
 if (jsb.Node._installNativeShell?.length === 5) {
+    jsb.Node._installNativeShell(undefined, { directorScheduler: {
+        director, native: jsb.Director.getInstance(), current: director.getScheduler(),
+        descriptor: Object.getOwnPropertyDescriptor(director, '_scheduler'),
+        prototype: Director.prototype, descriptors: Object.getOwnPropertyDescriptors(Director.prototype),
+    } });
     jsb.Node._installNativeShell(undefined, { assetManagement: {
         manager: assetManager, managerPrototype: Object.getPrototypeOf(assetManager), managerDescriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(assetManager)),
         release: releaseManager, prototype: Object.getPrototypeOf(releaseManager), descriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(releaseManager)),

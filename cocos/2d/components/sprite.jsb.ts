@@ -436,3 +436,10 @@ if (nativeComponentAPI) {
     });
 }
 cclegacy.Sprite = PublicSprite;
+
+if (jsb.Node._installNativeShell?.length === 5) {
+    jsb.Node._installNativeShell(undefined, { spriteCleanup: {
+        prototype: PublicSprite.prototype, descriptors: Object.getOwnPropertyDescriptors(PublicSprite.prototype),
+        home: Sprite.prototype, release: releaseNativeMaterialSlots, nativeDestruction,
+    } });
+}

@@ -4,12 +4,13 @@
 #include "bindings/manual/jsb_scheduler.h"
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-#include <set>
-#include "bindings/manual/jsb_conversions.h"
-#include "bindings/auto/jsb_scene_auto.h"
-#include "bindings/jswrapper/v8/Utils.h"
-#include "core/Scheduler.h"
-#include "core/Director.h"
+    #include <set>
+    #include "bindings/auto/jsb_scene_auto.h"
+    #include "bindings/jswrapper/v8/Utils.h"
+    #include "bindings/manual/NativeNodeRuntime.h"
+    #include "bindings/manual/jsb_conversions.h"
+    #include "core/Director.h"
+    #include "core/Scheduler.h"
 
 namespace {
 se::Class *controllerClass{nullptr};
@@ -111,7 +112,8 @@ bool finalizeController(se::State &s) {
 }
 SE_BIND_FINALIZE_FUNC(finalizeController)
 bool constructController(se::State &s) {
-    auto *scheduler = new cc::core::Scheduler(); scheduler->addRef();
+    auto *scheduler = new cc::core::Scheduler();
+    scheduler->addRef();
     s.thisObject()->setRawPrivateData(scheduler);
     controllers.insert(scheduler);
     return true;
@@ -125,19 +127,29 @@ bool dispatch(se::State &s) {
     const auto op = a[0].toInt32();
     if (op == 0 || op == 1) {
         if (a.size() != (op == 0 ? 9 : 5) || !a[1].isString() || !a[2].isObject()) return false;
-        auto *target = new ScriptTarget(a[1].toString(), scheduler, store(s.thisObject(), a[2])); target->addRef();
-        auto *callback = new ScriptCallback(scheduler, store(s.thisObject(), a[2], op == 0 ? a[4] : se::Value()), op == 1); callback->addRef();
+        auto *target = new ScriptTarget(a[1].toString(), scheduler, store(s.thisObject(), a[2]));
+        target->addRef();
+        auto *callback = new ScriptCallback(scheduler, store(s.thisObject(), a[2], op == 0 ? a[4] : se::Value()), op == 1);
+        callback->addRef();
         if (op == 0) {
             callback->identity = a[3].toUint64();
             const auto result = scheduler->schedule(target, callback, a[5].toDouble(), a[6].toDouble(), a[7].toDouble(), a[8].toBoolean());
             auto *array = se::Object::createArrayObject(3);
-            array->setArrayElement(0, se::Value(result.updated)); array->setArrayElement(1, se::Value(result.previous)); array->setArrayElement(2, se::Value(result.pauseMismatch));
-            s.rval().setObject(array); array->decRef();
-        } else s.rval().setBoolean(scheduler->scheduleUpdate(target, callback, a[3].toDouble(), a[4].toBoolean()));
-        callback->release(); target->release();
+            array->setArrayElement(0, se::Value(result.updated));
+            array->setArrayElement(1, se::Value(result.previous));
+            array->setArrayElement(2, se::Value(result.pauseMismatch));
+            s.rval().setObject(array);
+            array->decRef();
+        } else
+            s.rval().setBoolean(scheduler->scheduleUpdate(target, callback, a[3].toDouble(), a[4].toBoolean()));
+        callback->release();
+        target->release();
         return true;
     }
-    if (op == 5) { scheduler->unscheduleAllWithMinPriority(a[1].toDouble()); return true; }
+    if (op == 5) {
+        scheduler->unscheduleAllWithMinPriority(a[1].toDouble());
+        return true;
+    }
     if (op == 6) {
         const auto targets = scheduler->pauseAllTargetsWithMinPriority(a[1].toDouble());
         auto *array = se::Object::createArrayObject(targets.size());
@@ -149,11 +161,22 @@ bool dispatch(se::State &s) {
             if (!data.IsEmpty() && data->Get(v8::Isolate::GetCurrent()->GetCurrentContext(), 0).ToLocal(&receiver)) se::internal::jsToSeValue(v8::Isolate::GetCurrent(), receiver, &result);
             array->setArrayElement(i++, result);
         }
-        s.rval().setObject(array); array->decRef(); return true;
+        s.rval().setObject(array);
+        array->decRef();
+        return true;
     }
-    if (op == 10) { scheduler->setTimeScale(a[1].toDouble()); return true; }
-    if (op == 11) { s.rval().setDouble(scheduler->getTimeScale()); return true; }
-    if (op == 12) { s.rval().setBoolean(scheduler->tick(a[1].toDouble())); return true; }
+    if (op == 10) {
+        scheduler->setTimeScale(a[1].toDouble());
+        return true;
+    }
+    if (op == 11) {
+        s.rval().setDouble(scheduler->getTimeScale());
+        return true;
+    }
+    if (op == 12) {
+        s.rval().setBoolean(scheduler->tick(a[1].toDouble()));
+        return true;
+    }
     if (a.size() < 2 || !a[1].isString()) return false;
     const auto key = a[1].toString();
     switch (op) {
@@ -171,7 +194,8 @@ SE_BIND_FUNC(dispatch)
 
 bool install(se::State &s) {
     if (s.args().size() != 2) return false;
-    for (const auto &value : s.args()) if (!value.isObject() || !value.toObject()->isFunction()) return false;
+    for (const auto &value : s.args())
+        if (!value.isObject() || !value.toObject()->isFunction()) return false;
     schedulerUpdate.setObject(s.args()[0].toObject(), true);
     callbackBridge.setObject(s.args()[1].toObject(), true);
     return true;
@@ -185,17 +209,21 @@ bool setDirectorScheduler(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(setDirectorScheduler)
-}
+} // namespace
 bool register_native_scheduler(se::Object *jsb) {
     auto *cls = se::Class::create("_Scheduler", jsb, nullptr, _SE(constructController));
     cls->defineFinalizeFunction(_SE(finalizeController));
     cls->defineFunction("_dispatch", _SE(dispatch));
-    cls->install(); controllerClass = cls;
+    cls->install();
+    controllerClass = cls;
+    if (!register_native_node_runtime_method(cls->getProto(), "_dispatch", dispatch, true, [](se::Object *owner) { return get_native_scheduler(owner) != nullptr; })) return false;
     jsb->defineFunction("_installScheduler", _SE(install));
     __jsb_cc_Director_proto->defineFunction("_setScheduler", _SE(setDirectorScheduler));
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         for (auto *scheduler : controllers) scheduler->clear();
-        schedulerUpdate.setUndefined(); callbackBridge.setUndefined(); controllerClass = nullptr;
+        schedulerUpdate.setUndefined();
+        callbackBridge.setUndefined();
+        controllerClass = nullptr;
     });
     return true;
 }
