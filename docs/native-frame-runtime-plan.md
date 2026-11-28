@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-28 Asset/Material/MaterialInstance 默认初始化下沉。** 三个既有类型的默认 _ctor、Asset 回调表创建及材质/实例的字段和监听初始化改由私有 C++ 执行，冷 getMaterialInstance 不再执行这四段脚本。JSB 仅交接原型、描述符、工具身份和可选初始化标志，不新增公开类型或绑定入口，Web 未改。自定义父构造器 .apply/访问器继续保留原 Arguments 对象与异常语义，因此该特殊回退仍执行原构造函数，完整资产构造门禁不签收。普通/getter 各两次 VM 的 174 个区间及旧包/旧播放器、回收、部分失败和 Windows 回退纳入验收。[职责、验收与下一步](native-input-runtime.md#第五十二批assetmaterialmaterialinstance-默认初始化)
+
 **2026-11-28 材质数组代理、公开材质 API 与 pass 缓存下沉。** C++ 接管共享/实例数组视图、defineProperty/deleteProperty、实例别名所有权维护、五个公开材质方法及两个数组属性，并刷新 Material 的 pass 缓存。JSB 只交接原型描述符、原弱表及旧包兼容引用，沿用初始化协议，没有新增玩家类型或内部入口；Web 未改。默认路径的 165 个观测范围仅冷创建 MaterialInstance 留有资产构造脚本。数组生命周期、公开 API、旧包/旧播放器与回退按独立门禁验收；完整资产构造、旧参数警告、EDITOR、完整材质 API、整帧及默认推广继续保留未通过状态。[职责、验收与下一步](native-input-runtime.md#第五十一批材质数组代理与公开材质-api)
 
 **2026-11-28 UIRenderer 基类与材质槽维护下沉。** C++ 接管基类首次初始化，以及材质槽绑定/同步/释放和 MaterialInstance.parent/owner 访问器。JSB 仅交接弱表、原函数和描述符；基类使用独立 baseRenderer 可选字段，避免旧播放器误用既有子类协议。开启/getter 各两次 VM，每次 132 个区间全部无引擎脚本；前批 116/89/77/30 个首次包装与值/构造区间也全部无引擎脚本。材质数组代理、完整公开 API、资产构造/加载、Widget 和专有清理等仍待迁移，不能据此签收完整组件初始化或整帧。native-ui-materials.ts 仅由 JSB 引用，Web 产物指纹保持一致，C++ 按原有样式检查。[别名、失败与验收](native-input-runtime.md#第五十批uirenderer-基类与材质槽维护)

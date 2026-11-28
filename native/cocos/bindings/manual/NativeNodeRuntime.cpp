@@ -117,6 +117,9 @@ enum Method { FIELD,
               MATERIAL_INSTANCES_GET,
               MATERIAL_INSTANCES_SET,
               MATERIAL_PASSES_UPDATE,
+              ASSET_CTOR,
+              MATERIAL_CTOR,
+              MATERIAL_INSTANCE_CTOR,
               UI_VIEW_GET,
               UI_VIEW_SET,
               UI_SCALAR_GET,
@@ -1411,6 +1414,17 @@ bool passive(Value receiver, const char* name, Value& value) {
     }
     return false;
 }
+bool assetParentApply(Value constructor, Value& invoker) {
+    if (constructor->IsProxy()) {
+        for (const auto& entry : strictMethods) {
+            if (constructor->StrictEquals(js(entry.function))) {
+                constructor = constructor.As<v8::Proxy>()->GetTarget();
+                break;
+            }
+        }
+    }
+    return passive(constructor, "apply", invoker) && invoker->StrictEquals(js(applyBuiltin));
+}
 bool installMember(Object prototype, Object descriptors, const char* name, Method kind, int length,
                    bool getter, Method setter, Arguments captures, bool classMember = false, bool strictReceiver = false) {
     Value expected, current, original, selected, configurable, enumerable, writable, replacement;
@@ -1481,6 +1495,44 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
+    if (kind == ASSET_CTOR) {
+        Value utilities, expected, object, fields;
+        if (!set(receiver, "loaded", v8::True(isolate())) || !set(receiver, "_ref", v8::Integer::New(isolate(), 0)) || !set(receiver, "__nativeRefs", v8::Object::New(isolate())) || !set(receiver, "__jsb_ref_id", undefined()) || !set(receiver, "_iN$t", v8::Null(isolate()))) return false;
+        const auto extras = v8::Object::New(isolate());
+        extras->CreateDataProperty(context(), key("editorOnly"), v8::True(isolate())).Check();
+        if (!set(receiver, "__editorExtras__", extras) || !capture(1, utilities) || !capture(2, expected) || !get(utilities, "createMap", method)) return false;
+        if (expected->IsFunction() && method->StrictEquals(expected)) {
+            if (!objectMethod("create", object, method) || !call(method, object, {v8::Null(isolate())}, fields) || !set(fields, ".", v8::Integer::New(isolate(), 1)) || !set(fields, "/", v8::Integer::New(isolate(), 1))) return false;
+            Object target;
+            if (!fields->ToObject(context()).ToLocal(&target)) return false;
+            for (const char* property : {".", "/"}) {
+                const auto removed = target->Delete(context(), key(property));
+                if (removed.IsNothing() || (!removed.FromJust() && !fail("Cannot delete asset callback-table property"))) return false;
+            }
+        } else if (!call(method, utilities, {v8::True(isolate())}, fields))
+            return false;
+        return set(receiver, "_callbackTable", fields) && set(receiver, "_file", v8::Null(isolate()));
+    }
+    if (kind == MATERIAL_CTOR || kind == MATERIAL_INSTANCE_CTOR) {
+        Value original, binding, type, prototype, constructor, invoker;
+        if (!capture(1, original)) return false;
+        if (!passive(context()->Global(), "jsb", binding) || !passive(binding, kind == MATERIAL_CTOR ? "Asset" : "Material", type) || !passive(type, "prototype", prototype) || !passive(prototype, "_ctor", constructor) || !assetParentApply(constructor, invoker)) return call(original, receiver, arguments, result);
+        if (!call(constructor, receiver, arguments, ignored)) return false;
+        if (kind == MATERIAL_CTOR) return set(receiver, "_props", v8::Array::New(isolate())) && set(receiver, "_passes", v8::Array::New(isolate())) && dynamic(receiver, "_registerPassesUpdatedListener", {}, ignored) && set(receiver, "_isCtorCalled", v8::True(isolate()));
+        if (!dynamic(receiver, "_registerListeners", {}, ignored)) return false;
+        value = undefined();
+        if (!arg(0)->IsNullOrUndefined() && !get(arg(0), "parent", value)) return false;
+        if (value->IsNullOrUndefined()) {
+            if (!capture(2, method) || !get(method, "call", invoker) || !invokeCall(method, invoker, receiver, {}, value)) return false;
+        }
+        if (!set(receiver, "_parent", value)) return false;
+        value = undefined();
+        if (!arg(0)->IsNullOrUndefined() && !get(arg(0), "owner", value)) return false;
+        if (!set(receiver, "_owner", truth(value) ? value : Value(v8::Null(isolate())))) return false;
+        value = undefined();
+        if (!arg(0)->IsNullOrUndefined() && !get(arg(0), "subModelIdx", value)) return false;
+        return set(receiver, "_subModelIdx", truth(value) ? value : Value(v8::Integer::New(isolate(), 0))) && dynamic(receiver, "getPasses", {}, value) && set(receiver, "_passes", value);
+    }
     if (kind == MATERIAL_PASSES_UPDATE) return dynamic(receiver, "getPasses", {}, value) && set(receiver, "_passes", value);
     if (kind == MATERIAL_BIND) return bindMaterials(arg(0));
     if (kind == MATERIAL_SYNC) return syncMaterials(arg(0));
@@ -2227,6 +2279,16 @@ bool configure_native_node_runtime_accessors(Object metadata) {
 bool configure_native_node_views(Object metadata, Value& response) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
+    if (!get(metadata, "assetInitialization", setup)) return false;
+    if (setup->IsObject()) {
+        Value utilities, map;
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "utilities", utilities) || !get(setup, "createMap", map) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", ASSET_CTOR, 0, false, NO_SETTER, {utilities, map}, false, true)) return false;
+    }
+    if (!get(metadata, "materialInitialization", setup)) return false;
+    if (setup->IsObject()) {
+        Value descriptor, original;
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(descriptors, "_ctor", descriptor) || !get(descriptor, "value", original) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", MATERIAL_CTOR, 0, false, NO_SETTER, {original}, false, true)) return false;
+    }
     if (!get(metadata, "materialPassCache", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onPassesUpdated", MATERIAL_PASSES_UPDATE, 0, false, NO_SETTER, {}, false, true)) return false;
@@ -2251,6 +2313,11 @@ bool configure_native_node_views(Object metadata, Value& response) {
         Value parent;
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "parent", parent)) return false;
         if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "parent", MATERIAL_PARENT_GET, 0, true, NO_SETTER, {parent}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "owner", MATERIAL_OWNER_GET, 0, true, NO_SETTER, {}, false, true)) return false;
+        if (!get(setup, "initialize", value)) return false;
+        if (value->IsTrue()) {
+            Value descriptor, original;
+            if (!get(descriptors, "_ctor", descriptor) || !get(descriptor, "value", original) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", MATERIAL_INSTANCE_CTOR, 1, false, NO_SETTER, {original, parent}, false, true)) return false;
+        }
     }
     if (!get(metadata, "materialSlots", setup)) return false;
     if (setup->IsObject()) {

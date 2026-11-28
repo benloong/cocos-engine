@@ -1886,3 +1886,33 @@ node native/tests/2d-poc/run-material-api.cjs <diagnostic-player.exe> <exported-
 node native/tests/2d-poc/run-material-api-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-material-api.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-material-api.json
 ```
+
+## 第五十二批：Asset/Material/MaterialInstance 默认初始化
+
+上一批 apiColdInstance 的覆盖记录包含 createMap、Asset._ctor、Material._ctor 和 MaterialInstance._ctor 四段引擎脚本。本批沿用既有长度 5 初始化协议，把这三个类型的默认包装初始化移入绑定私有 C++。Asset 交接工具模块和 createMap 的原始函数身份，Material 交接构造描述符，MaterialInstance 通过可选 initialize 标志启用构造接管；旧播放器忽略这些可选字段。没有新增类型或绑定入口，也没有为夹具向 cc 新增 MaterialInstance 导出。
+
+Asset 按原顺序写入 loaded、引用计数、原生引用兼容对象、编辑器字段、回调表和文件字段；回调表仍为原有无原型字典。默认 createMap 的 Object.create、临时键写入和严格删除由 C++ 完成，实际 Object.create 的用户替换仍生效。导入的工具模块命名空间保持不可配置；薄壳只增加身份交接，没有新增表维护算法。
+
+Material 先调用实际 Asset 父初始化，再建立属性和 pass 数组、登记监听，最后设置构造完成标志。MaterialInstance 先调用实际 Material 初始化、登记实例监听，再按原顺序读取 info.parent/owner/subModelIdx 并取得 passes。父 getter 的实际 .call、默认/nullish 与 truthy 选择、严格写入和原始错误保持。C++ 没有实现 serialize/deserialize，没有智能指针或新的组件身份判断，共享 TS/Web 未改。
+
+### 父构造器覆写与引用
+
+默认父 _ctor 和原生 .apply 直接由 C++ 调用。仅对服务自己创建、只含 apply trap 的原生严格函数代理读取其目标的被动属性描述符，不解包用户 Proxy。自定义 .apply、父级访问器或用户 Proxy 继续通过原构造函数交付，从而保留真正的 Arguments 对象、参数身份、异常及单次访问顺序。该兼容区间明确保留引擎脚本，不记为完整构造已原生化。
+
+构造失败时不回滚原已写入字段：只读 _ref 之前的 loaded 写入保留，监听登记失败时 props/passes 已存在而构造完成标志尚未设置，回调表临时键删除失败时不写入 _callbackTable/_file。构造数据只持有类方法和服务引用，不把新资产或实例加入全局强引用表。夹具将临时资产限制在独立作用域，跨帧 GC 后检查 Asset、Material、MaterialInstance 及继承组件/视图的弱引用。
+
+### 验收与剩余工作
+
+普通/getter 各两次 VM，每次 174 个观测区间，仅 materialApplyOverride 这个显式特殊回退执行原 Material 构造脚本；冷实例、三个真实构造、带访问器的 info、只读字段、监听部分失败、Object.create 覆写及严格删除失败区间均无非 main.js 脚本。前一播放器比较 174 个区间，旧包比较 165 个，关闭/仅组件配置比较 45/108 个。[行为、覆盖与构建指纹](acceptance/native-2d-20261128/native-asset-init.json)
+
+前批材质 API 的 165 个区间重新执行后全部无非 main.js 脚本；此前材质槽、Sprite/renderer/值/构造、运行时回归、三配置 Camera/Canvas 及普通 Release 同资源 ON → OFF → ON 回退纳入验收。五个最终播放器独立留存指纹；类型检查、15 套/115 项 Jest、HTML5 与前批相同产物和 clang-format 12.0.1 按 native/.clang-format 校验纳入正式记录。无 VM 核心未改，旧日志明确继承而非重跑。
+
+下一批继续材质重建通知、懒 pass 访问与其余资产子类初始化，并审查是否仍有本可在原生完成的内部包装。自定义父构造 .apply 的完整原生实现、完整资产构造/加载、EDITOR、旧参数诊断、其余组件接口与清理、输入所有权、内部隐藏、W3、整帧和默认推广尚未签收，EventDispatcher 保留。没有通用零 API 进入、性能或启动可靠性结论，既有启动风险及其他平台/后端、物理触摸范围继续保留。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-asset-init.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-asset-init.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-asset-init-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-asset-init.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-asset-init.json
+```

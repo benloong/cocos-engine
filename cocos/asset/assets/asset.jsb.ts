@@ -23,6 +23,7 @@
 */
 
 import { cclegacy, js, _decorator, path, CallbacksInvoker, applyMixins } from '../../core';
+import { createMap } from '../../core/utils/js-typed';
 import { getUrlWithUuid } from '../asset-manager/helper';
 import { patch_cc_Asset } from '../../native-binding/decorators';
 import type { Asset as JsbAsset } from './asset';
@@ -54,6 +55,13 @@ assetProto._ctor = function () {
     // for deserialization
     // _initializerDefineProperty(_this, "_native", _descriptor$1, _assertThisInitialized(_this));
 };
+
+if (jsb.Node._installNativeShell?.length === 5) {
+    jsb.Node._installNativeShell(undefined, { assetInitialization: {
+        prototype: assetProto, descriptors: Object.getOwnPropertyDescriptors(assetProto),
+        utilities: js, createMap,
+    } });
+}
 
 Object.defineProperty (assetProto, '_nativeAsset', {
     get (): any {
