@@ -2835,4 +2835,6 @@ CameraUsage 来自已识别的只读核心命名空间 getter，在安装时取�
 
 完整验收正在运行。计划保存七种专项配置、138 组继承回归、三个 Camera/Canvas 配置、普通 Release ON → OFF → ON、TSC、15 套/115 项 Jest、Native/HTML5 构建及 Web 同指纹证据。修改的 C++ 文件使用 clang-format 12.0.1 / native/.clang-format 检查；Native-only debug 快照只追加 assert 身份字段，其余正文逐字还原旧版本。不新增智能指针或 JSB 算法。
 
+完整回归第一次到 Camera/Canvas 时发现 Windows 栈溢出。受影响的是正常的 Image reset → URL/bundle/config 查询嵌套链，新相机分支加入同一个大型分派函数后，MSVC 为每次调用分配了过大的栈帧。相机与 pass 处理已移入独立的 C++ 内部函数，未增加链接器栈大小或运行时深度限制，所有临时诊断已移除。相同 Release 参数编译并解析 x64 COFF 序言后，通用分派帧由失败版的 109,912 字节降至 25,896 字节，旧基线为 25,880 字节；相机处理函数单独使用 4,896 字节。`run-native-dispatch-stack.cjs` 将旧基线与失败版源码按当前对象的同一组参数编译，门禁限制通用分派帧不超过基线加 256 字节、相机帧小于 16 KiB。修复后的真实 Camera/Canvas 用例已通过，完整回归须用修复后的二进制重新运行，不能继承失败版的结果。
+
 下一批从实际 `_buildSimplePipeline` 及其 clear/viewport/UI 队列依赖开始，再迁移 Forward 和其内置 pass.setup。需要加载可用效果并保留真实渲染工作量的对照，禁止以材质提前返回、空相机列表或只调用夹具回调代替完整渲染门禁。

@@ -121,6 +121,10 @@ for (const file of shells.slice(0, 2)) assert.doesNotMatch(additions(file), /=>|
 assert.equal(fs.readFileSync(shells[2], 'utf8').replace('{ state: diagnosticState, debug, log, assert }', '{ state: diagnosticState, debug, log }').trim(), git('show', parent + ':' + shells[2]));
 const webFile = 'native/tests/2d-poc/build/richtext-gpu-project/build/web-mobile/cocos-js/cc.js'; assert.equal(hash(webFile), baseline.webEngineJS);
 const sourceFiles = [...new Set([...Object.keys(baseline.sourceHashes), ...cpp, ...shells, 'native/CMakeLists.txt', 'editor/assets/default_renderpipeline/builtin-pipeline.ts'])];
+const stack = read('stack'); assert.equal(stack.source, hash(cpp[0])); assert.equal(stack.runner, hash(path.join(__dirname, 'run-native-dispatch-stack.cjs')));
+assert.ok(stack.frames.current.bytes <= stack.frames.baseline.bytes + 256); assert.ok(stack.frames.camera.bytes < 16384);
+assert.equal(stack.compilation.before.commit, 'f064a288c1'); assert.equal(stack.compilation.baseline.commit, parent);
+for (const key of ['before', 'baseline']) assert.equal(stack.compilation[key].source, crypto.createHash('sha256').update(execFileSync('git', ['show', stack.compilation[key].commit + ':' + cpp[0]])).digest('hex'));
 const builtinSourceFile = path.join(directory, 'builtin-camera-data/src/chunks/bundle.js');
 assert.equal(hash(builtinSourceFile), hash(path.join(directory, 'builtin-control-data/src/chunks/bundle.js')), 'same actual builtin source');
 for (const [file, expected] of Object.entries(baseline.sourceHashes)) if (![...cpp, ...shells, 'native/CMakeLists.txt'].includes(file)) assert.equal(hash(file), expected, file);
@@ -130,6 +134,7 @@ const report = { date: '2026-11-29', phase: 77, parent, platform: baseline.platf
     bloomModuleIdentityNativeGate: true, unknownLoaderFallbackGate: true, unknownBuiltinFallbackGate: true,
     actualCameraConfigurationEngineJSZeroGate: true, actualWindowResourceRegistrationEngineJSZeroGate: true,
     knownTrueAssertionBackendNativeGate: true, assertionBackendAndSpreadSemanticsGate: true, allAssertionErrorsNativeGate: false,
+    nativeDispatcherStackWithinBaselineGate: true,
     vmRestartGate: true, oldPlayerGate: true, oldBundleGate: true, webUnchangedGate: true, nativeCPPFormatGate: true,
     noJSBAlgorithmAddedGate: true, noNewPlayerTypesGate: true, publicPlayerAPIDelta: [], bindingDelta: [],
     builtinPassSetupNativeGate: false, allBuiltinPipelineVersionsNativeGate: false, bytecodeBuiltinNativeGate: false,
@@ -138,7 +143,7 @@ const report = { date: '2026-11-29', phase: 77, parent, platform: baseline.platf
     players, previousPlayer, engineJS, oldEngineJS, probe, webEngineJS: hash(webFile), predecessor: { file: predecessorFile, sha256: hash(predecessorFile) },
     sourceHashes: Object.fromEntries(sourceFiles.map(file => [file, hash(file)])), testSourceHashes: testSources,
     builtinModule: { file: 'src/chunks/bundle.js', sha256: hash(builtinSourceFile), moduleBytes: 71991, fnv1a64: '77f5b694dde43128', selection: 'exact bytes, compiled script identity, module range and method bodies' },
-    direct, calibration, diagnosticFunctionAliases, inherited, reducedExecution, cameras, rollback, logs,
+    direct, calibration, diagnosticFunctionAliases, inherited, reducedExecution, cameras, rollback, stack, logs,
     inheritedCoreChecks: { rerun: false, reason: 'No no-VM component/event/codec implementation changed; V8 runtime additions are exercised in Release players', previous: baseline.inheritedCoreChecks },
     limitations: ['Normal configuration: 63 scopes in each of two VMs; 62 have no engine script, including actual native Camera/RenderWindow configuration and registration of seven resources in the actual native pipeline. The explicit false assertion error-formatting scope remains visible',
         'Known complete builtin module, script identities, method bodies/positions and actual constructor references guard method replacement. Bloom additionally uses the actual already-loaded enum namespace from the recognized loader. Unknown module/loader retain original implementations and have positive coverage calibration',

@@ -1,0 +1,53 @@
+'use strict';
+// MSVC x64 regression for stack growth in the native runtime dispatcher.
+const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
+const [directoryArg, buildArg, outputArg] = process.argv.slice(2); assert.ok(directoryArg && buildArg && outputArg);
+const directory = path.resolve(directoryArg), build = path.resolve(buildArg), output = path.resolve(outputArg);
+const hash = data => crypto.createHash('sha256').update(data).digest('hex');
+const fileHash = file => hash(fs.readFileSync(file));
+const source = 'native/cocos/bindings/manual/NativeNodeRuntime.cpp';
+const ninja = fs.readFileSync(path.join(build, 'build.ninja'), 'utf8'), position = ninja.indexOf('NativeNodeRuntime.cpp.obj:'); assert.ok(position >= 0);
+const header = ninja.slice(ninja.lastIndexOf('\nbuild ', position) + 7, position + 'NativeNodeRuntime.cpp.obj'.length);
+const currentObject = path.resolve(build, header.replaceAll('$:', ':').replaceAll('$ ', ' ')); assert.ok(fs.existsSync(currentObject));
+const block = ninja.slice(position, ninja.indexOf('\n\n', position));
+const flags = ['FLAGS', 'DEFINES', 'INCLUDES'].map(key => new RegExp('^  ' + key + ' = (.*)$', 'm').exec(block)?.[1] || '').join('\n');
+assert.match(flags, /CC_NATIVE_DIRECTOR=1/); assert.match(flags, /\/O2/); assert.match(flags, /\/DNDEBUG/);
+const cache = fs.readFileSync(path.join(build, 'CMakeCache.txt'), 'utf8');
+const compiler = /^CMAKE_CXX_COMPILER:FILEPATH=(.*)$/m.exec(cache)?.[1]; assert.ok(compiler);
+const vcIndex = compiler.replaceAll('\\', '/').indexOf('/VC/Tools/MSVC/'); assert.ok(vcIndex >= 0);
+const install = compiler.replaceAll('\\', '/').slice(0, vcIndex), vcvars = path.join(install, 'VC/Auxiliary/Build/vcvars64.bat');
+const dumpbin = path.join(path.dirname(compiler), 'dumpbin.exe'); assert.ok(fs.existsSync(dumpbin));
+const objects = {}, compilation = {};
+for (const [name, commit] of [['before', 'f064a288c1'], ['baseline', '33141cda50']]) {
+    const text = execFileSync('git', ['show', commit + ':' + source], { encoding: 'utf8' });
+    const cpp = path.join(directory, 'builtin-camera-stack-' + name + '.cpp'), obj = path.join(directory, 'builtin-camera-stack-' + name + '.obj'), rsp = path.join(directory, 'builtin-camera-stack-' + name + '.rsp');
+    const response = flags + '\n/nologo /c /Fo"' + obj + '"\n"' + cpp + '"\n';
+    const reusable = fs.existsSync(cpp) && fs.existsSync(rsp) && fs.existsSync(obj) && fs.readFileSync(cpp, 'utf8') === text && fs.readFileSync(rsp, 'utf8') === response
+        && fs.statSync(obj).mtimeMs >= fs.statSync(cpp).mtimeMs && fs.statSync(obj).mtimeMs >= fs.statSync(rsp).mtimeMs;
+    if (!reusable) {
+        fs.writeFileSync(cpp, text); fs.writeFileSync(rsp, response);
+        const log = execFileSync('cmd', ['/d', '/c', 'call "' + vcvars + '" >nul && cl @"' + rsp + '"'], { encoding: 'utf8', windowsHide: true, timeout: 180000 });
+        fs.writeFileSync(path.join(directory, 'builtin-camera-stack-' + name + '-compile.log'), log);
+    }
+    objects[name] = obj; compilation[name] = { commit, source: hash(text), object: fileHash(obj), response: fileHash(rsp), compiledNow: !reusable };
+}
+objects.current = currentObject;
+function allocation(file, name) {
+    const symbols = execFileSync(dumpbin, ['/symbols', file], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+    const symbol = symbols.split(/\r?\n/).find(line => line.includes('| ?' + name + '@')); assert.ok(symbol, name);
+    const section = parseInt(/SECT([0-9A-F]+)/.exec(symbol)[1], 16), bytes = fs.readFileSync(file);
+    const big = bytes.readUInt16LE(0) === 0 && bytes.readUInt16LE(2) === 0xffff;
+    assert.equal(bytes.readUInt16LE(big ? 6 : 0), 0x8664, 'x64 COFF');
+    const offset = bytes.readUInt32LE((big ? 56 : 20) + (section - 1) * 40 + 20), code = bytes.subarray(offset, offset + 96);
+    for (let i = 0; i < 70; ++i) if (code[i] === 0xb8 && code[i + 5] === 0xe8) return { bytes: code.readUInt32LE(i + 1), prologue: code.subarray(0, i + 13).toString('hex') };
+    throw Error('Unrecognized MSVC stack probe prologue: ' + name);
+}
+const frames = Object.fromEntries(Object.entries(objects).map(([name, file]) => [name, allocation(file, 'run')]));
+frames.camera = allocation(currentObject, 'builtinCameraCall');
+assert.ok(frames.before.bytes > frames.baseline.bytes * 2, 'original failing growth reproduced');
+assert.ok(frames.current.bytes <= frames.baseline.bytes + 256, 'dispatcher stayed within baseline ABI bookkeeping');
+assert.ok(frames.camera.bytes < 16384, 'camera handler stack bounded independently');
+const report = { platform: 'Windows MSVC x64 / Release', compiler, flags: hash(flags), runner: fileHash(__filename), source: fileHash(source), currentObject: fileHash(currentObject), frames, compilation,
+    limitations: 'COFF prologue allocations exclude caller/register frames; actual Camera/Canvas and full player regressions remain required. No linker stack increase or runtime depth cap.' };
+fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n'); console.log('NATIVE_DISPATCH_STACK_OK ' + JSON.stringify(Object.fromEntries(Object.entries(frames).map(([name, frame]) => [name, frame.bytes]))));
