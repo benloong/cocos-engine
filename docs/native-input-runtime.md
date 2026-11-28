@@ -2892,7 +2892,7 @@ node native/tests/2d-poc/verify-builtin-forward.cjs <evidence-directory> docs/ac
 
 ## 第八十批：光照裁剪几何依赖与颜色覆写修复
 
-本批继续阶段 5，当前处于完整回归验收中。先用上一批播放器重现已列出的 Color 原型覆写边界，再清除非空光照裁剪中的实际几何依赖。共享/Web、editor 管线、Native CMake 和玩家导出均不改；JSB 只追加一个几何能力字段，算法、内部临时矩阵及选择逻辑均在 C++，不新增智能指针、C++ 序列化或脚本实现细节类。
+本批继续阶段 5，已通过[完整验收](acceptance/native-2d-20261129/native-builtin-geometry.json)，实现提交为 `db814e66b0`。先用上一批播放器重现已列出的 Color 原型覆写边界，再清除非空光照裁剪中的实际几何依赖。共享/Web、editor 管线、Native CMake 和玩家导出均不改；JSB 只追加一个几何能力字段，算法、内部临时矩阵及选择逻辑均在 C++，不新增智能指针、C++ 序列化或脚本实现细节类。
 
 | 范围 | C++ 接管的行为 | 保留与验证 |
 | --- | --- | --- |
@@ -2911,9 +2911,9 @@ Math/数学属性只做被动数据属性读取，accessor 不在探测期求值
 
 真实默认 Simple/Forward 的效果就绪 Sprite 画面继续核对，像素仍为 256 → 0 → 256；当前真实 Forward 配置无局部光源且 HDR/MSAA 关闭。非空局部光照的隔离裁剪测试不能替代真正的局部光、阴影、反射 GPU 及内置组件生命周期验收。下一批继续这些实际路径、级联阴影/反射提交、ToneMapping/FXAA/FSR 绘制 helper 和 Bloom setup，并完成其他几何 API 与剩余状态/导出迁移。
 
-Cpp 使用 clang-format 12.0.1 / native/.clang-format 检查。MSVC Release 通用分派栈为 25,944 字节，Geometry 为 328 字节，Forward 为 5,472 字节；Camera 4,896、Render 888、Lighting 640 字节。通用分派仍不超过旧基线加 256 字节，独立处理函数小于 16 KiB；未提高链接器栈或加入深度限制。
+C++ 使用 clang-format 12.0.1 / native/.clang-format 检查。MSVC Release 通用分派栈为 25,944 字节，Geometry 为 328 字节，Forward 为 5,472 字节；Camera 4,896、Render 888、Lighting 640 字节。通用分派仍不超过旧基线加 256 字节，独立处理函数小于 16 KiB；未提高链接器栈或加入深度限制。
 
-类型检查、15 套/115 项 Jest、Native/HTML5 构建已通过。完整串行回归覆盖 10 种专项配置、144 组继承配置、三个 Camera/Canvas 配置、普通 Release ON → OFF → ON、Web 同指纹、格式及栈门禁；最终记录生成前保持“验收中”。无 VM 核心旧检查明确继承，不计重跑。完整几何 API、完整管线、整帧、内部隐藏和默认推广门禁保持未通过。
+类型检查、15 套/115 项 Jest、Native/HTML5 构建、10 种专项配置、144 组继承配置、三个 Camera/Canvas 配置、普通 Release ON → OFF → ON、Web 同指纹、格式及栈门禁均已通过。记录绑定实际播放器、SDK/资源包、源码、夹具、日志与编译对象指纹；无 VM 核心旧检查明确继承，不计重跑。完整几何 API、完整管线、整帧、内部隐藏和默认推广门禁保持未通过。
 
 ```powershell
 $env:CC_NATIVE_FRAME_COVERAGE = '1'
