@@ -2736,3 +2736,43 @@ node native/tests/2d-poc/run-pipeline-decode.cjs <diagnostic-player.exe> <export
 node native/tests/2d-poc/run-pipeline-decode-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-pipeline-decode.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-pipeline-decode.json
 ```
+
+## 第七十五批：管线构建控制、resize 与状态通知
+
+本批以 `f6a036f6b1` 为基线。C++ 接管 Director.buildRenderPipeline、Root.onGlobalPipelineStateChanged，以及框架的 forceResizeAllWindows/setEditorPipelineSettings/getEditorPipelineSettings/defaultWindowResize/dispatchResizeEvents。JSB 只补充已有函数、原始绑定、常量和命名空间 getter 的身份元数据与导出选择。保留旧 windowResizeFunction 工厂握手，使新包仍能取得旧播放器的原生 force 函数；原框架 legacy、共享框架、Director 和格式辅助实现保持不变，供关闭/旧播放器回退；Web 不改，没有新增玩家类型、绑定入口、智能指针或 C++ 序列化。
+
+### 管线顺序与通知
+
+Director 保留三次 `_root` 读取、pipeline/camera 快照和 beginSetup → builder 查询 → resize 派发 → builder.setup → endSetup 顺序。每次 namespace、方法和宏仍在原位置读取；任一步失败直接传播原错误，不额外调用 endSetup 或补 finally。Root 先读取并调用原绑定函数的实际 call，再查询 builder；非函数状态通知不调用，但 builder 为真时仍强制 resize，缺失 builder 时不强制。自定义 getter、原始 Symbol 返回/异常和实际接收者经过新旧播放器同一组断言。
+
+### resize 队列与私有状态
+
+每个框架服务工厂的私有 VM 数据保有 editor 值和待处理窗口数组，函数保活这些数据；没有追加全局队列根。真实模块通过既有 force 访问器对接 C++ 的强制标记。editor 值初始 null，set 先存储原值再设 force，get 原样返回。只保留读取函数跨帧 GC 时，值仍存活；释放读取函数后值和函数共同回收。
+
+派发先检查实际 builder.windowResize，再迭代 cameras。仅在窗口未标记 resize 时读取 force；依原顺序读取实际 Math.max/Math.floor、窗口和尺寸，并保留严格接收者、参数和原始结果。回调成功后才再次读取窗口并调用实际数组 push。随后迭代同一个待处理数组，逐个调用 handled，全部成功后清空数组，最后清 force。
+
+因此回调失败会关闭 camera iterator，保留已成功入队的窗口及 force；handled 失败同样保留队列。下次即使 cameras 为空，也能继续处理残留窗口。重入派发共享同一队列，内层处理/清空的结果对外层可见。专项覆盖 callback/reset 两种失败和恢复、IteratorClose、重入及 Math 覆写，不通过提前清标记或丢弃队列获得零脚本。
+
+### 默认窗口资源与常量
+
+默认资源调整继续建立 color/depth 和 shadow 目标，重复读取 shadow size 的 x/y，按原位置对窗口 ID 使用 string hint 转换并保留 Symbol 失败。读取 addRenderTarget 后才转换 ShadowMap 名称；ShadowDepth 再转换一次。
+
+实际 bundle 已将 Format、FormatFeatureBit 和 API 成员折叠为数值常量。Native 薄壳传递这些常量的快照，C++ 不重新读取可变的公开枚举对象。格式能力辅助函数由原生实现接管 C++ 调用路径，保留 getFormatFeatures、ToInt32、gfxAPI 短路及原始错误。专项包含数值回绕、NaN/Infinity、对象 number-hint 转换、BigInt/Symbol TypeError 和后端原始异常。资源包直接从脚本调用原共享辅助函数的情况仍记录为脚本残留。
+
+### 实际执行范围与后续
+
+普通/getter 各两个 VM，每个 VM 36 个区间，其中 35 个无非 main.js 脚本。真实 Root 状态通知已为零；实际 Director.buildRenderPipeline 返回行为保持一致，但仍执行 cc.js 的 Vec2.set、管线数据 getter/_data 和 supportsR32FloatTexture，以及 src/chunks/bundle.js 中 builtin-pipeline 的 setupPipelineConfigs/setup/_initMaterials。验收保存这些实际函数的准确范围、正文、次数和源码指纹，不把同名函数合并或忽略。[执行及状态/回收记录](acceptance/native-2d-20261128/native-pipeline-build.json)
+
+资源包明确包含 chunks:///_virtual/builtin-pipeline.js 等内置模块，对应仓库 editor/assets/default_renderpipeline/builtin-pipeline.ts 及其 types/settings 依赖；这些回调没有作为任意玩家脚本获得豁免。完整内置 builder、其管线数据视图和数学/格式依赖继续迁移。当前只签收管线控制流程和上述框架方法，不签收真实构建全过程零脚本。
+
+134 组继承回归、三个 Camera/Canvas 配置、60 帧稳态及 gap、普通 Release 同资源 ON → OFF → ON、TSC、15 套/115 项 Jest、Native/HTML5 构建和一个 C++ 文件的 clang-format 12.0.1 / native/.clang-format 纳入本轮验收。Web bundle 指纹相同，旧播放器/旧包和两个关闭配置保留；新版播放器配旧包可接管 Director 控制，Root/框架仍按旧包元数据选择原实现。无 VM 核心/压缩差分源未改，其旧检查明确继承，不计为重跑。
+
+下一步优先迁移资源包内置 builder 及其真实依赖，并继续清除压缩错误/覆写回退。完整管线、全部数学/Root/Director/私有服务 API 与状态权威、其他诊断模式、可选模块、内部隐藏、其他平台/后端及性能仍保留门禁；整帧与默认推广保持未通过。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-pipeline-build.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-pipeline-build.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-pipeline-build-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-pipeline-build.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-pipeline-build.json
+```

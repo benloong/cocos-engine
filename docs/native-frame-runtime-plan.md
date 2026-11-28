@@ -6,6 +6,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-28 管线构建控制、resize 与状态通知下沉。** C++ 接管 Director.buildRenderPipeline 的阶段组织、Root 管线状态通知、窗口 resize 派发/默认资源调整及 editor settings 私有状态。保留 getter/Math/迭代器、失败后的队列恢复、重入、真实 Function.call 与回调顺序；格式能力检查使用与打包器折叠结果一致的常量元数据。普通/getter 各两个 VM，每个 VM 36 个区间中 35 个无引擎脚本，含真实 Root 状态通知；真实 Director 构建仍可见资源包 builtin-pipeline 回调及 Vec2/管线视图/格式辅助函数，完整构建零脚本未签收。134 组继承回归、相机/Release 回退、Web/类型/Jest/原有 C++ 格式见[本批记录](acceptance/native-2d-20261128/native-pipeline-build.json)。下一步继续内置 builder 和实际依赖，不能将资源包内置代码当作用户脚本例外。[职责与剩余执行](native-input-runtime.md#第七十五批管线构建控制resize-与状态通知)
+
 **2026-11-28 当前压缩布局初始化下沉。** C++ 使用原生 zlib 解码，并复现旧解码器的逻辑长度、实际 backing buffer 容量和默认不校验 Adler 的行为。514 组无 VM 差分中，473 组输出字节、长度及容量一致；41 组非法输入保留原错误路径。普通/getter 各两个 VM，每个 VM 525 个区间中 476 个无引擎脚本，包含真实压缩管线 init；其余 49 个为非法输入及自定义环境回退，不签收这些路径。TS/JSB/Web 源码和 bundle 字节均不变；四个 C++/头文件按原有样式验收。132 组继承回归、相机与 Release 回退见[本批记录](acceptance/native-2d-20261128/native-pipeline-decode.json)。继续接管 Director builder、窗口 resize 与 Root 管线通知，并清除错误/覆写路径的引擎脚本；完整管线、整帧和默认推广门禁保持未通过。[解码职责与兼容边界](native-input-runtime.md#第七十四批压缩布局解码)
 
 **2026-11-28 管线服务入口与模块私有状态下沉。** C++ 接管 builder 注册/回退查询、init/destroy、pass/subpass/phase 查询及 phase 名称补全。渲染模块保存在各服务工厂的私有 VM 状态中，失败初始化不覆盖旧值，destroy 保留原有模块槽位语义；函数释放后状态一起回收。JSB 只补充身份、命名空间 getter 元数据和导出选择，保留原 TS 回退算法，Web 不改。当前专项覆盖普通/getter 各两次 VM、真实启动 init 和 24 个隔离区间；23 个隔离区间无非 main.js 脚本。真实启动和默认压缩区间仍进入旧解码器，完整管线与整帧门禁不签收。完整回归验收见[本批记录](acceptance/native-2d-20261128/native-pipeline-services.json)。下一批先移植压缩布局解码，再接管 Director 的 builder 驱动与窗口 resize 派发。[职责与顺序](native-input-runtime.md#第七十三批管线服务入口与模块私有状态)

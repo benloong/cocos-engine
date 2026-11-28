@@ -306,6 +306,6 @@ if (jsb.Node._installNativeShell?.length === 5) {
         devices: deviceManager, devicePrototype: Object.getPrototypeOf(deviceManager), deviceDescriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(deviceManager)),
         settings, settingsType: Settings, settingsPrototype: Settings.prototype, settingsDescriptors: Object.getOwnPropertyDescriptors(Settings.prototype),
         canvasType: globalThis.HTMLCanvasElement,
-        pipelineSetup: { native: oldSetPipeline, debug, log, macro },
+        pipelineSetup: { native: oldSetPipeline, stateChanged: oldOnGlobalPipelineStateChanged, debug, log, macro },
     } });
 }

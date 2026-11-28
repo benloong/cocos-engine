@@ -12,6 +12,10 @@ if (typeof jsb !== 'undefined' && jsb.Node._installNativeShell?.length === 5) {
         owner: rendering, descriptor: Object.getOwnPropertyDescriptor(rendering, 'forceResizeAllWindows'), forceResize: forceResizeAllWindows,
         pipelineDescriptor: Object.getOwnPropertyDescriptor(rendering, 'createCustomPipeline'), createPipeline: rendering.createCustomPipeline,
         services: {
+            setEditorPipelineSettings: { descriptor: Object.getOwnPropertyDescriptor(rendering, 'setEditorPipelineSettings'), value: rendering.setEditorPipelineSettings },
+            getEditorPipelineSettings: { descriptor: Object.getOwnPropertyDescriptor(rendering, 'getEditorPipelineSettings'), value: rendering.getEditorPipelineSettings },
+            defaultWindowResize: { descriptor: Object.getOwnPropertyDescriptor(rendering, 'defaultWindowResize'), value: rendering.defaultWindowResize },
+            dispatchResizeEvents: { descriptor: Object.getOwnPropertyDescriptor(rendering, 'dispatchResizeEvents'), value: rendering.dispatchResizeEvents },
             init: { descriptor: Object.getOwnPropertyDescriptor(rendering, 'init'), value: rendering.init },
             destroy: { descriptor: Object.getOwnPropertyDescriptor(rendering, 'destroy'), value: rendering.destroy },
             setCustomPipeline: { descriptor: Object.getOwnPropertyDescriptor(rendering, 'setCustomPipeline'), value: rendering.setCustomPipeline },

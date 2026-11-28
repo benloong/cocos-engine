@@ -281,6 +281,14 @@ enum Method { FIELD,
               WINDOW_RESIZE_GET,
               WINDOW_RESIZE_SET,
               WINDOW_RESIZE_MARK,
+              FRAMEWORK_FORCE,
+              FRAMEWORK_SET_EDITOR,
+              FRAMEWORK_GET_EDITOR,
+              FRAMEWORK_RESIZE,
+              FRAMEWORK_DEFAULT_RESIZE,
+              FRAMEWORK_FLOAT_SUPPORT,
+              DIRECTOR_BUILD_PIPELINE,
+              ROOT_PIPELINE_CHANGED,
               SCHEDULER_ASSERT,
               SCHEDULER_CONSTRUCT,
               SCHEDULER_CONSTRUCTOR_CALL,
@@ -2396,6 +2404,70 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         if (!truth(value)) return true;
         return get(receiver, "on", method) && get(setup, "events", value) && get(value, "BEFORE_SCENE_LAUNCH", value) && get(legacy, "rendering", rendering) && get(rendering, "forceResizeAllWindows", other) && get(legacy, "rendering", rendering) && call(method, receiver, {value, other, rendering}, ignored);
     }
+    if (kind == DIRECTOR_BUILD_PIPELINE) {
+        Value setup, root, pipeline, cameras, legacy, rendering, builder, macro;
+        if (!get(receiver, "_root", root)) return false;
+        if (!truth(root)) return true;
+        if (!get(receiver, "_root", root) || !get(root, "customPipeline", pipeline) || !get(receiver, "_root", root) || !get(root, "cameraList", cameras) || !dynamic(pipeline, "beginSetup", {}, ignored)) return false;
+        if (!capture(1, setup) || !get(setup, "legacy", legacy) || !get(legacy, "rendering", rendering) || !get(rendering, "getCustomPipeline", method) || !get(setup, "macro", macro) || !get(macro, "CUSTOM_PIPELINE_NAME", value) || !call(method, rendering, {value}, builder)) return false;
+        return get(legacy, "rendering", rendering) && dynamic(rendering, "dispatchResizeEvents", {cameras, builder, pipeline}, ignored) && dynamic(builder, "setup", {cameras, pipeline}, ignored) && dynamic(pipeline, "endSetup", {}, ignored);
+    }
+    if (kind == ROOT_PIPELINE_CHANGED) {
+        Value runtime, setup, legacy, rendering, builder;
+        if (!capture(1, runtime) || !get(runtime, "pipelineSetup", setup) || !get(setup, "stateChanged", value) || !dynamic(value, "call", {receiver}, ignored) || !get(runtime, "legacy", legacy) || !get(legacy, "rendering", rendering) || !get(rendering, "getCustomPipeline", method) || !get(setup, "macro", value) || !get(value, "CUSTOM_PIPELINE_NAME", value) || !call(method, rendering, {value}, builder)) return false;
+        if (!truth(builder)) return true;
+        if (!get(builder, "onGlobalPipelineStateChanged", value)) return false;
+        if (value->IsObject() && value.As<v8::Object>()->IsCallable() && !dynamic(builder, "onGlobalPipelineStateChanged", {}, ignored)) return false;
+        return get(legacy, "rendering", rendering) && dynamic(rendering, "forceResizeAllWindows", {}, ignored);
+    }
+    if (kind == FRAMEWORK_FORCE || kind == FRAMEWORK_SET_EDITOR || kind == FRAMEWORK_GET_EDITOR) {
+        Value setup, state, force;
+        if (!capture(1, setup) || !capture(2, state)) return false;
+        if (kind == FRAMEWORK_GET_EDITOR) return get(state, "editor", result);
+        if (kind == FRAMEWORK_SET_EDITOR && !set(state, "editor", arg(0))) return false;
+        return get(state, "force", force) && set(force, "force", v8::True(isolate()));
+    }
+    if (kind == FRAMEWORK_RESIZE) {
+        Value state, force, windows;
+        if (!get(arg(1), "windowResize", value)) return false;
+        if (!truth(value)) return true;
+        if (!capture(2, state) || !get(state, "force", force) || !get(state, "windows", windows)) return false;
+        if (!each(arg(0), [&](Value camera) {
+                Value window, resized, width, height, math, maximum, floor, dimension;
+                if (!get(camera, "window", window) || !dynamic(window, "isRenderWindowResized", {}, resized)) return false;
+                if (!truth(resized)) {
+                    if (!get(force, "force", value)) return false;
+                    if (!truth(value)) return true;
+                }
+                const auto size = [&](const char* name, Value& result) {
+                    Value owner;
+                    return get(context()->Global(), "Math", owner) && get(owner, "max", maximum) && get(context()->Global(), "Math", math) && get(math, "floor", floor) && get(camera, "window", window) && get(window, name, dimension) && call(floor, math, {dimension}, dimension) && call(maximum, owner, {dimension, v8::Integer::New(isolate(), 1)}, result);
+                };
+                if (!size("width", width) || !size("height", height) || !get(arg(1), "windowResize", method) || !get(camera, "window", window) || !call(method, arg(1), {arg(2), window, camera, width, height}, ignored) || !get(windows, "push", method) || !get(camera, "window", window)) return false;
+                return call(method, windows, {window}, ignored);
+            })) return false;
+        return each(windows, [&](Value window) { return dynamic(window, "setRenderWindowResizeHandled", {}, ignored); }) && set(windows, "length", v8::Integer::New(isolate(), 0)) && set(force, "force", v8::False(isolate()));
+    }
+    if (kind == FRAMEWORK_FLOAT_SUPPORT) {
+        Value setup, left, right, available;
+        int32_t target, sampled, flags;
+        if (!capture(1, setup) || !get(arg(0), "getFormatFeatures", method) || !get(setup, "format", value) || !call(method, arg(0), {value}, available) || !available->Int32Value(context()).To(&flags) || !get(setup, "target", left) || !left->Int32Value(context()).To(&target) || !get(setup, "sampled", right) || !right->Int32Value(context()).To(&sampled)) return false;
+        const auto mask = target | sampled;
+        result = v8::False(isolate());
+        if ((flags & mask) != mask) return true;
+        if (!get(arg(0), "gfxAPI", left) || !get(setup, "webgl", right)) return false;
+        result = v8::Boolean::New(isolate(), !left->StrictEquals(right));
+        return true;
+    }
+    if (kind == FRAMEWORK_DEFAULT_RESIZE) {
+        Value setup, formats, color, depth, id, format, size, x, y, device;
+        if (!capture(1, setup) || !get(setup, "format", formats) || !get(arg(0), "addRenderWindow", method) || !get(arg(1), "colorName", color) || !get(formats, "BGRA8", format) || !call(method, arg(0), {color, format, arg(2), arg(3), arg(1)}, ignored)) return false;
+        if (!get(arg(0), "addDepthStencil", method) || !get(arg(1), "depthStencilName", depth) || !get(formats, "DEPTH_STENCIL", format) || !call(method, arg(0), {depth, format, arg(2), arg(3)}, ignored) || !get(arg(1), "renderWindowId", id) || !get(setup, "support", method) || !get(arg(0), "device", device) || !call(method, undefined(), {device}, value) || !get(formats, truth(value) ? "R32F" : "RGBA8", format)) return false;
+        if (!get(arg(0), "pipelineSceneData", size) || !get(size, "shadows", size) || !get(size, "size", size) || !get(arg(0), "addRenderTarget", method)) return false;
+        v8::Local<v8::String> name;
+        if (!id->ToString(context()).ToLocal(&name) || !get(size, "x", x) || !get(size, "y", y) || !call(method, arg(0), {v8::String::Concat(isolate(), key("ShadowMap"), name), format, x, y}, ignored) || !get(arg(0), "addDepthStencil", method) || !id->ToString(context()).ToLocal(&name) || !get(formats, "DEPTH_STENCIL", format) || !get(size, "x", x) || !get(size, "y", y)) return false;
+        return call(method, arg(0), {v8::String::Concat(isolate(), key("ShadowDepth"), name), format, x, y}, ignored);
+    }
     if (kind == DIRECTOR_NATIVE_GET || kind == DIRECTOR_NATIVE_SET) {
         Value native, operation;
         if (!capture(1, native) || !capture(2, operation)) return false;
@@ -4349,13 +4421,36 @@ bool configure_native_node_views(Object metadata, Value& response) {
         Value state, mark;
         if (!get(setup, "state", state) || !state->IsObject() || !get(state, "force", value) || !get(setup, "mark", mark)) return false;
         nativeWindowResizeForced = truth(value);
-        if (!accessor(state, key("force"), WINDOW_RESIZE_GET, WINDOW_RESIZE_SET, {}) || !tagAssetMethod(mark, WINDOW_RESIZE_MARK, {})) return false;
+        if (!accessor(state, key("force"), WINDOW_RESIZE_GET, WINDOW_RESIZE_SET, {}) || !tagAssetMethod(mark, WINDOW_RESIZE_MARK, {state})) return false;
         nativeWindowResizeReady = true;
     }
     if (!get(metadata, "windowResizeFunction", value)) return false;
     if (truth(value) && nativeWindowResizeReady) {
         const auto packet = v8::Object::New(isolate());
         if (!make(WINDOW_RESIZE_MARK, "forceResizeAllWindows", 0, {}, value, true, true) || !packet->CreateDataProperty(context(), key("forceResize"), value).FromMaybe(false)) return false;
+        response = packet;
+    }
+    if (!get(metadata, "renderFramework", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        Value force, data, identity;
+        if (!get(setup, "state", force)) return false;
+        if (!force->IsObject()) {
+            if (!get(setup, "force", value) || !tagged(value, data)) return false;
+            if (!data->IsArray() || !get(data, v8::Integer::New(isolate(), 1), force) || !force->IsObject()) return true;
+        }
+        const auto state = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
+        if (!state->CreateDataProperty(context(), key("force"), force).FromMaybe(false) || !state->CreateDataProperty(context(), key("editor"), v8::Null(isolate())).FromMaybe(false) || !state->CreateDataProperty(context(), key("windows"), v8::Array::New(isolate())).FromMaybe(false)) return false;
+        const struct {
+            const char* field;
+            const char* name;
+            Method method;
+            int length;
+        } methods[] = {{"forceResize", "forceResizeAllWindows", FRAMEWORK_FORCE, 0}, {"setEditor", "setEditorPipelineSettings", FRAMEWORK_SET_EDITOR, 1}, {"getEditor", "getEditorPipelineSettings", FRAMEWORK_GET_EDITOR, 0}, {"defaultResize", "defaultWindowResize", FRAMEWORK_DEFAULT_RESIZE, 4}, {"dispatchResize", "dispatchResizeEvents", FRAMEWORK_RESIZE, 3}};
+        for (const auto& method : methods)
+            if (!make(method.method, method.name, method.length, {setup, state}, value, true) || !packet->CreateDataProperty(context(), key(method.field), value).FromMaybe(false)) return false;
+        if (!get(setup, "supportIdentity", identity)) return false;
+        if (identity->IsObject() && (!get(identity, "method", value) || !tagAssetMethod(value, FRAMEWORK_FLOAT_SUPPORT, {identity}))) return false;
         response = packet;
     }
     if (!get(metadata, "directorEvents", setup)) return false;
@@ -4461,7 +4556,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
         Value initialization;
         if (!get(setup, "initialization", initialization)) return false;
         if (initialization->IsObject()) {
-            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "init", DIRECTOR_INIT, 0, false, NO_SETTER, {initialization}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "setupRenderPipelineBuilder", DIRECTOR_SETUP_PIPELINE, 0, false, NO_SETTER, {initialization}, true, true)) return false;
+            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "init", DIRECTOR_INIT, 0, false, NO_SETTER, {initialization}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "setupRenderPipelineBuilder", DIRECTOR_SETUP_PIPELINE, 0, false, NO_SETTER, {initialization}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "buildRenderPipeline", DIRECTOR_BUILD_PIPELINE, 0, false, NO_SETTER, {initialization}, true, true)) return false;
         }
         Value runtime;
         if (!get(setup, "runtime", runtime)) return false;
@@ -4569,6 +4664,8 @@ bool configure_native_node_views(Object metadata, Value& response) {
             Value pipelineSetup;
             if (!get(setup, "pipelineSetup", pipelineSetup)) return false;
             if (pipelineSetup->IsObject() && (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "setRenderPipeline", ROOT_SET_PIPELINE, 1, false, NO_SETTER, {runtime}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_createBatcher2D", ROOT_CREATE_BATCHER, 0, false, NO_SETTER, {runtime}, false, true))) return false;
+            Value stateChanged;
+            if (pipelineSetup->IsObject() && (!get(pipelineSetup, "stateChanged", stateChanged) || (stateChanged->IsObject() && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "onGlobalPipelineStateChanged", ROOT_PIPELINE_CHANGED, 0, false, NO_SETTER, {runtime}, false, true)))) return false;
             for (const auto& entry : {std::pair<const char*, const char*>{"dataPoolManager", "_dataPoolMgr"}, {"pipelineEvent", "_pipelineEvent"}})
                 if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, SYSTEM_GET, 0, true, NO_SETTER, {key(entry.second)}, false, true)) return false;
             for (const auto& entry : {std::pair<const char*, const char*>{"gfxDevice", "_gfxDevice"}, {"swapchain", "_swapchain"}})
@@ -4641,8 +4738,10 @@ bool configure_native_node_views(Object metadata, Value& response) {
         Value services, service;
         if (!get(setup, "services", services)) return false;
         if (services->IsObject() && owner->IsObject() && !owner->IsProxy()) {
-            for (const auto* name : {"init", "destroy", "setCustomPipeline", "getCustomPipeline", "getPassID", "getSubpassID", "getPhaseID", "completePhaseName"}) {
-                if (!get(services, name, service) || !get(service, "descriptor", descriptor) || !get(service, "value", value)) return false;
+            for (const auto* name : {"init", "destroy", "setCustomPipeline", "getCustomPipeline", "getPassID", "getSubpassID", "getPhaseID", "completePhaseName", "setEditorPipelineSettings", "getEditorPipelineSettings", "defaultWindowResize", "dispatchResizeEvents"}) {
+                if (!get(services, name, service)) return false;
+                if (!service->IsObject()) continue;
+                if (!get(service, "descriptor", descriptor) || !get(service, "value", value)) return false;
                 if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "get", expected)) continue;
                 if (!owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&current)) return false;
                 if (current->IsObject() && own(current.As<v8::Object>(), "get", getter) && getter->StrictEquals(expected) && !tagAssetMethod(getter, CONSTANT_GET, {value})) return false;
