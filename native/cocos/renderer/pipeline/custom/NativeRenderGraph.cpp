@@ -953,6 +953,18 @@ SceneBuilder *NativeRenderQueueBuilder::addScene(
                 BlitType::DRAW_2D),
             *renderGraph,
             queueId);
+
+        if (!any(sceneFlags & SceneFlags::NON_BUILTIN)) {
+            auto &data = get(RenderGraph::DataTag{}, *renderGraph, sceneId);
+            setupLegacyUniforms(
+                *builder,
+                *pipelineRuntime,
+                *layoutGraph,
+                camera,
+                camera->getScene()->getMainLight(),
+                nullptr,
+                data);
+        }
     }
 
     if (any(sceneFlags & SceneFlags::PROFILER)) {
@@ -1072,6 +1084,16 @@ void NativeRenderQueueBuilder::addDraw2D(const scene::Camera *camera) {
             BlitType::DRAW_2D),
         *renderGraph,
         nodeID);
+
+    auto &data = get(RenderGraph::DataTag{}, *renderGraph, sceneId);
+    setupLegacyUniforms(
+        *this,
+        *pipelineRuntime,
+        *layoutGraph,
+        camera,
+        camera->getScene()->getMainLight(),
+        nullptr,
+        data);
 }
 
 void NativeRenderQueueBuilder::addProfiler(const scene::Camera *camera) {

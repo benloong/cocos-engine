@@ -331,6 +331,9 @@ enum Method { FIELD,
               BUILTIN_FORWARD_PROBES,
               BUILTIN_PROBES_GET,
               BUILTIN_POST_SETUP,
+              BUILTIN_POST_TONE,
+              BUILTIN_POST_FXAA,
+              BUILTIN_POST_FSR,
               GEOMETRY_SPHERE_SET,
               GEOMETRY_FIELD_GET,
               GEOMETRY_FIELD_SET,
@@ -435,6 +438,7 @@ bool fail(const char* message) {
 }
 bool truth(Value value) { return value->BooleanValue(isolate()); }
 bool run(Object data, Value receiver, const Arguments& arguments, Value& result);
+bool builtinPingPong(Value previous, Value prefix, Value id, Value& result);
 bool assetGlobal(const char* name, Value& result);
 bool tagged(Value method, Value& data) {
     data = undefined();
@@ -2267,6 +2271,33 @@ bool installGeometry(Object forwardRuntime) {
     }
     return true;
 }
+bool installBuiltinPostDraw(Value builder, Object runtime, int scriptId) {
+    // The SDK fingerprint also selects the imported clamp implementation.
+    if (geometryScripts.empty()) return true;
+    struct PostDrawMethod {
+        const char* field;
+        const char* name;
+        Method kind;
+        int length;
+        const char* source;
+    };
+    const PostDrawMethod methods[]{
+        {"_toneMappingPass", "_addCopyAndTonemapPass", BUILTIN_POST_TONE, 7, R"JS(_addCopyAndTonemapPass(ppl,pplConfigs,cameraConfigs,width,height,radianceName,colorName){letpass;constsettings=cameraConfigs.settings;if(cameraConfigs.enableColorGrading){assert(!!settings.colorGrading.material);assert(!!settings.colorGrading.colorGradingMap);constlutTex=settings.colorGrading.colorGradingMap;this._colorGradingTexSize.x=lutTex.width;this._colorGradingTexSize.y=lutTex.height;constisSquareMap=lutTex.width===lutTex.height;if(isSquareMap){pass=ppl.addRenderPass(width,height,'cc-color-grading-8x8');}else{pass=ppl.addRenderPass(width,height,'cc-color-grading-nx1');}pass.addRenderTarget(colorName,LoadOp.CLEAR,StoreOp.STORE,sClearColorTransparentBlack);pass.addTexture(radianceName,'sceneColorMap');pass.setVec2('lutTextureSize',this._colorGradingTexSize);pass.setFloat('contribute',settings.colorGrading.contribute);pass.addQueue(rendering.QueueHint.OPAQUE).addFullscreenQuad(settings.colorGrading.material,isSquareMap?1:0);}else{pass=ppl.addRenderPass(width,height,'cc-tone-mapping');pass.addRenderTarget(colorName,LoadOp.CLEAR,StoreOp.STORE,sClearColorTransparentBlack);pass.addTexture(radianceName,'inputTexture');if(settings.toneMapping.material){pass.addQueue(rendering.QueueHint.OPAQUE).addFullscreenQuad(settings.toneMapping.material,0);}else{assert(!!cameraConfigs.copyAndTonemapMaterial);pass.addQueue(rendering.QueueHint.OPAQUE).addFullscreenQuad(cameraConfigs.copyAndTonemapMaterial,0);}}returnpass;})JS"},
+        {"_fxaaPass", "_addFxaaPass", BUILTIN_POST_FXAA, 7, R"JS(_addFxaaPass(ppl,pplConfigs,fxaaMaterial,width,height,ldrColorName,colorName){this._fxaaParams.x=width;this._fxaaParams.y=height;this._fxaaParams.z=1/width;this._fxaaParams.w=1/height;constpass=ppl.addRenderPass(width,height,'cc-fxaa');pass.addRenderTarget(colorName,LoadOp.CLEAR,StoreOp.STORE,sClearColorTransparentBlack);pass.addTexture(ldrColorName,'sceneColorMap');pass.setVec4('texSize',this._fxaaParams);pass.addQueue(rendering.QueueHint.OPAQUE).addFullscreenQuad(fxaaMaterial,0);returnpass;})JS"},
+        {"_fsrPass", "_addFsrPass", BUILTIN_POST_FSR, 12, R"JS(_addFsrPass(ppl,pplConfigs,cameraConfigs,settings,fsrMaterial,id,width,height,inputColorName,nativeWidth,nativeHeight,outputColorName){this._fsrTexSize.x=width;this._fsrTexSize.y=height;this._fsrTexSize.z=nativeWidth;this._fsrTexSize.w=nativeHeight;this._fsrParams.x=clamp(1.0-settings.fsr.sharpness,0.02,0.98);constuiColorPrefix='UiColor';constfsrColorName=getPingPongRenderTarget(outputColorName,uiColorPrefix,id);consteasuPass=ppl.addRenderPass(nativeWidth,nativeHeight,'cc-fsr-easu');easuPass.addRenderTarget(fsrColorName,LoadOp.CLEAR,StoreOp.STORE,sClearColorTransparentBlack);easuPass.addTexture(inputColorName,'outputResultMap');easuPass.setVec4('fsrTexSize',this._fsrTexSize);easuPass.addQueue(rendering.QueueHint.OPAQUE).addFullscreenQuad(fsrMaterial,0);constrcasPass=ppl.addRenderPass(nativeWidth,nativeHeight,'cc-fsr-rcas');rcasPass.addRenderTarget(outputColorName,LoadOp.CLEAR,StoreOp.STORE,sClearColorTransparentBlack);rcasPass.addTexture(fsrColorName,'outputResultMap');rcasPass.setVec4('fsrTexSize',this._fsrTexSize);rcasPass.setVec4('fsrParams',this._fsrParams);rcasPass.addQueue(rendering.QueueHint.OPAQUE).addFullscreenQuad(fsrMaterial,1);returnrcasPass;})JS"},
+    };
+    for (const auto& entry : methods) {
+        Value instance, descriptor, original;
+        if (!passiveProperty(builder, key(entry.field), "value", instance) || !instance->IsObject() || instance->IsProxy()) continue;
+        const auto owner = instance.As<v8::Object>()->GetPrototype();
+        if (!owner->IsObject() || owner->IsProxy()) continue;
+        if (!owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(entry.name)).ToLocal(&descriptor)) return false;
+        if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original) || !builtinMethod(original, scriptId, entry.source)) continue;
+        const auto snapshot = v8::Object::New(isolate());
+        if (!snapshot->CreateDataProperty(context(), key(entry.name), descriptor).FromMaybe(false) || !installMember(owner.As<v8::Object>(), snapshot, entry.name, entry.kind, entry.length, false, NO_SETTER, {runtime}, true, true)) return false;
+    }
+    return true;
+}
 bool installBuiltinForward(Value builder, Object runtime, int scriptId) {
     Value enabled, value, pass;
     if (!get(js(builtinPipelineRuntime), "forward", enabled)) return false;
@@ -2368,7 +2399,7 @@ bool installBuiltinForward(Value builder, Object runtime, int scriptId) {
         const auto snapshot = v8::Object::New(isolate());
         if (!snapshot->CreateDataProperty(context(), key("setup"), descriptor).FromMaybe(false) || !installMember(owner.As<v8::Object>(), snapshot, "setup", BUILTIN_POST_SETUP, 6, false, NO_SETTER, {runtime, v8::Integer::New(isolate(), entry.operation)}, true, true)) return false;
     }
-    return true;
+    return installBuiltinPostDraw(builder, runtime, scriptId);
 }
 bool installBuiltinRender(Value builder, Object prototype, Object runtime, int scriptId) {
     Value enabled, rendering, value;
@@ -2718,6 +2749,86 @@ bool geometryCall(Method kind, Object data, Value receiver, const Arguments& arg
         return true;
     }
     return fail("Unknown geometry operation");
+}
+bool builtinPostDrawCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
+    Value runtime, types, load, store, clear, rendering, value, method, ignored, pass, settings;
+    if (!data->Get(context(), 1).ToLocal(&runtime) || !get(runtime, "types", types) || !get(types, "load", load) || !get(types, "store", store) || !get(runtime, "rendering", rendering)) return false;
+    const auto target = [&](Value selected, Value name) {
+        Value loadOp, storeOp;
+        return get(selected, "addRenderTarget", method) && get(load, "CLEAR", loadOp) && get(store, "STORE", storeOp) && get(runtime, "transparent", clear) && call(method, selected, {name, loadOp, storeOp, clear}, ignored);
+    };
+    const auto opaque = [&](Value selected, Value& queue) {
+        Value hints;
+        return get(selected, "addQueue", method) && get(rendering, "QueueHint", hints) && get(hints, "OPAQUE", value) && call(method, selected, {value}, queue);
+    };
+    const auto assertValue = [&](Value condition) { return get(runtime, "assert", method) && call(method, undefined(), {condition}, ignored); };
+    if (kind == BUILTIN_POST_TONE) {
+        if (!get(arg(2), "settings", settings) || !get(arg(2), "enableColorGrading", value)) return false;
+        if (truth(value)) {
+            Value texture, width, height, size, queue, material;
+            if (!get(settings, "colorGrading", value) || !get(value, "material", value) || !assertValue(v8::Boolean::New(isolate(), truth(value))) || !get(settings, "colorGrading", value) || !get(value, "colorGradingMap", value) || !assertValue(v8::Boolean::New(isolate(), truth(value))) || !get(settings, "colorGrading", value) || !get(value, "colorGradingMap", texture)) return false;
+            if (!get(receiver, "_colorGradingTexSize", size) || !get(texture, "width", width) || !set(size, "x", width) || !get(receiver, "_colorGradingTexSize", size) || !get(texture, "height", height) || !set(size, "y", height) || !get(texture, "width", width) || !get(texture, "height", height)) return false;
+            const bool square = width->StrictEquals(height);
+            if (!dynamic(arg(0), "addRenderPass", {arg(3), arg(4), key(square ? "cc-color-grading-8x8" : "cc-color-grading-nx1")}, pass) || !target(pass, arg(6)) || !dynamic(pass, "addTexture", {arg(5), key("sceneColorMap")}, ignored) || !get(pass, "setVec2", method) || !get(receiver, "_colorGradingTexSize", size) || !call(method, pass, {key("lutTextureSize"), size}, ignored) || !get(pass, "setFloat", method) || !get(settings, "colorGrading", value) || !get(value, "contribute", value) || !call(method, pass, {key("contribute"), value}, ignored) || !opaque(pass, queue) || !get(queue, "addFullscreenQuad", method) || !get(settings, "colorGrading", value) || !get(value, "material", material) || !call(method, queue, {material, v8::Integer::New(isolate(), square ? 1 : 0)}, ignored)) return false;
+        } else {
+            if (!dynamic(arg(0), "addRenderPass", {arg(3), arg(4), key("cc-tone-mapping")}, pass) || !target(pass, arg(6)) || !dynamic(pass, "addTexture", {arg(5), key("inputTexture")}, ignored) || !get(settings, "toneMapping", value) || !get(value, "material", value)) return false;
+            const bool custom = truth(value);
+            if (!custom && (!get(arg(2), "copyAndTonemapMaterial", value) || !assertValue(v8::Boolean::New(isolate(), truth(value))))) return false;
+            Value queue, material;
+            if (!opaque(pass, queue) || !get(queue, "addFullscreenQuad", method)) return false;
+            if (custom) {
+                if (!get(settings, "toneMapping", value) || !get(value, "material", material)) return false;
+            } else if (!get(arg(2), "copyAndTonemapMaterial", material))
+                return false;
+            if (!call(method, queue, {material, v8::Integer::New(isolate(), 0)}, ignored)) return false;
+        }
+        result = pass;
+        return true;
+    }
+    if (kind == BUILTIN_POST_FXAA) {
+        for (int i = 0; i < 4; ++i) {
+            Value params, component = arg(i % 2 + 3);
+            if (!get(receiver, "_fxaaParams", params)) return false;
+            if (i >= 2 && !divide_native_pointer_values(v8::Integer::New(isolate(), 1), component, component)) return false;
+            if (!set(params, i == 0 ? "x" : i == 1 ? "y"
+                                        : i == 2   ? "z"
+                                                   : "w",
+                     component)) return false;
+        }
+        Value params, queue;
+        if (!dynamic(arg(0), "addRenderPass", {arg(3), arg(4), key("cc-fxaa")}, pass) || !target(pass, arg(6)) || !dynamic(pass, "addTexture", {arg(5), key("sceneColorMap")}, ignored) || !get(pass, "setVec4", method) || !get(receiver, "_fxaaParams", params) || !call(method, pass, {key("texSize"), params}, ignored) || !opaque(pass, queue) || !dynamic(queue, "addFullscreenQuad", {arg(2), v8::Integer::New(isolate(), 0)}, ignored)) return false;
+        result = pass;
+        return true;
+    }
+    if (kind == BUILTIN_POST_FSR) {
+        Value params, color, queue;
+        for (int i = 0; i < 4; ++i)
+            if (!get(receiver, "_fsrTexSize", params) || !set(params, i == 0 ? "x" : i == 1 ? "y"
+                                                                                 : i == 2   ? "z"
+                                                                                            : "w",
+                                                              arg(i < 2 ? i + 6 : i + 7))) return false;
+        if (!get(receiver, "_fsrParams", params) || !get(arg(3), "fsr", value) || !get(value, "sharpness", value) || !subtract_native_pointer_values(v8::Integer::New(isolate(), 1), value, value)) return false;
+        int order;
+        bool unordered;
+        const auto minimum = v8::Number::New(isolate(), 0.02), maximum = v8::Number::New(isolate(), 0.98);
+        if (!compare_native_pointer_values(value, minimum, order, unordered)) return false;
+        if (!unordered && order < 0)
+            value = minimum;
+        else {
+            if (!compare_native_pointer_values(value, maximum, order, unordered)) return false;
+            if (!unordered && order > 0) value = maximum;
+        }
+        if (!set(params, "x", value) || !builtinPingPong(arg(11), key("UiColor"), arg(5), color)) return false;
+        for (int i = 0; i < 2; ++i) {
+            if (!dynamic(arg(0), "addRenderPass", {arg(9), arg(10), key(i == 0 ? "cc-fsr-easu" : "cc-fsr-rcas")}, pass) || !target(pass, i == 0 ? color : arg(11)) || !dynamic(pass, "addTexture", {i == 0 ? arg(8) : color, key("outputResultMap")}, ignored) || !get(pass, "setVec4", method) || !get(receiver, "_fsrTexSize", value) || !call(method, pass, {key("fsrTexSize"), value}, ignored)) return false;
+            if (i == 1 && (!get(pass, "setVec4", method) || !get(receiver, "_fsrParams", value) || !call(method, pass, {key("fsrParams"), value}, ignored))) return false;
+            if (!opaque(pass, queue) || !dynamic(queue, "addFullscreenQuad", {arg(4), v8::Integer::New(isolate(), i)}, ignored)) return false;
+        }
+        result = pass;
+        return true;
+    }
+    return fail("Unknown builtin post draw operation");
 }
 bool builtinCopyToScreen(Value runtime, Value pipeline, Value configs, Value input, Value& result) {
     Value method, value, ignored, pass, width, height, name, load, store, color, rendering, queue;
@@ -3509,6 +3620,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= BUILTIN_RENDER_SIMPLE && kind <= BUILTIN_RENDER_UI) return builtinRenderCall(kind, data, receiver, arguments, result);
     if (kind >= BUILTIN_FORWARD_SETUP && kind <= BUILTIN_POST_SETUP) return builtinForwardCall(kind, data, receiver, arguments, result);
     if (kind >= GEOMETRY_SPHERE_SET && kind <= GEOMETRY_FRUSTUM) return geometryCall(kind, data, receiver, arguments, result);
+    if (kind >= BUILTIN_POST_TONE && kind <= BUILTIN_POST_FSR) return builtinPostDrawCall(kind, data, receiver, arguments, result);
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
     if (kind == WINDOW_RESIZE_GET) {
