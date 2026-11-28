@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-28 System 与 IDGenerator 运行时构造下沉。** Native 专用导出选择 C++ 构造代理；System 三个默认字段以及 IDGenerator 的实际 Math.random、数值/Int32 转换和前缀写入由 C++ 执行。保留派生/newTarget、原型/静态身份、getter/setter、异常原值及部分写入。普通/getter 各两次 VM、38 个区间均无引擎脚本，旧包/旧播放器及两个关闭配置有独立对照。共享源码与 Web 不改，两个 legacy 文件保持原源码的字节相同快照，JSB 只交接类型和选择导出。IDGenerator.global 仍由 legacy 模块在启动时初始化，保留原实例及计数，不签收启动零脚本或完整状态权威。115 组继承回归、三配置相机、Release 回退及格式/类型/Web 校验纳入本批；后续继续原生启动初始化、Director 构造、加载/渲染管线和内部隐藏。[职责与验收](native-input-runtime.md#第六十六批system-与-idgenerator-运行时构造)
+
 **2026-11-28 Node active 的规范绑定直调。** C++ 以现有内部方法表登记 setActive，规范 Node/Scene 接收者直接调用 Node::setActive；实际方法/getter 覆写和借用接收者继续按原路径调用。没有新增绑定或 JSB 改动。触摸禁用的 BeforeCallEntered 在两个 VM 均由 123 降至 122，行为及脚本执行范围不变，未据此宣称 CPU/分配/GC 性能改善。普通/getter/前一播放器各两次 VM、关闭配置、14 组受影响回归（含三配置 Camera/Canvas）、普通 Release 回退和一个 C++ 文件格式检查通过；上一批完整基线明确继承。下一批继续公开构造与初始化、加载和渲染管线，整帧及默认推广仍未通过。[职责、计数与验收](native-input-runtime.md#第六十五批node-active-规范绑定直调)
 
 **2026-11-28 场景切换中的事件、激活与运行视图下沉。** C++ 接管 Director 单例事件接口及监听回调分派、ScriptComponent 激活/销毁分派、internalOnDestroy 默认视图、Node parent/prefab/sibling-index 视图，以及窗口强制刷新标志。用户生命周期和事件回调仍按原顺序、接收者、实际 getter/覆写及原始异常调用。普通/getter 各两次 VM 的专项覆盖 20 个区间；继承场景专项的 27 个区间中，18 个无引擎脚本，剩余九项仅有已归因的序列化准备或诊断。JSB 仅增加身份元数据与 Native 导出选择，框架快照保留原有窗口遍历/builder 算法；Web 不改，三个 C++ 文件按原有配置校验。完整渲染管线、公开构造、资产权威状态、内部隐藏和整帧/默认推广继续设门禁。[职责与验收](native-input-runtime.md#第六十四批场景事件激活分派与运行视图)

@@ -2425,3 +2425,40 @@ node native/tests/2d-poc/run-node-active.cjs <diagnostic-player.exe> <exported-d
 node native/tests/2d-poc/run-node-active-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-node-active.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-node-active.json
 ```
+
+## 第六十六批：System 与 IDGenerator 运行时构造
+
+本批以 `f439eeb69b` 为基线，在既有私有 shell 元数据包中交接两个已有公开类型的身份。C++ 返回构造代理，Native 专用薄壳只选择导出；没有新增公开类型、初始化入口或 JSB 算法。两个 Native-only legacy 文件保持对应共享源码的字节相同快照，供旧播放器及关闭配置使用。只有 NATIVE 构建添加模块替换，共享 System/IDGenerator、序列化和 Web 实现不改。
+
+### 构造与可观察顺序
+
+System 是基类构造器，C++ 先按实际 newTarget.prototype 创建对象，再依次写 `_id=''`、`_priority=0`、`_executeInEditMode=false`。写入沿用当前 Native 产物中的赋值语义，保留继承 setter、只读字段错误及之前已发生的写入。修改构造器的静态父链不会让基类构造器变成派生构造器，因此不额外调用替换后的父函数。
+
+IDGenerator 同样先按 newTarget 分配对象，再取得当前全局 Math 和实际 random，以 Math 为接收者进行零参数调用。乘以 998 使用现有原生 ToNumeric 运算服务，支持真实 Symbol.toPrimitive/valueOf，保留混合 BigInt/Symbol 的错误；之后按 Int32 转换写 id，最后以默认 hint 处理 category 与 `'.'` 的加法并写 prefix。用户随机函数、getter、数值转换或前缀转换抛出的原值直接传播。category 转换失败时，之前的 id 写入仍存在。
+
+构造代理保留原有类名、length、prototype、静态成员和全局实例身份；prototype.constructor 在原描述符仍匹配时指向公开代理。用户派生类的构造函数、字段和返回值继续按语言规则执行。两个公开类以普通函数方式调用仍抛 TypeError。newTarget.prototype 的 getter 只读取一次，非对象 prototype 使用当前 Realm 的 Object.prototype。
+
+构造 trap 的参数数组只在实有首参数时读取下标 0，避免无参数调用错误地触发 Array.prototype[0]。专项同时校准该边界、实际随机 getter、转换 hint/顺序、只读字段、错误后的部分对象以及派生类和实例回收。
+
+### 启动与状态边界
+
+本批签收运行时公开构造入口。legacy 类声明仍用于原型、静态成员和回退，IDGenerator.global 仍在该模块的启动初始化中构造；保留其已有身份与计数，没有替换成新的全局生成器或回拨计数。启动零脚本门禁保持未通过。System 默认方法和系统回调继续使用已有 Scheduler 元数据接入；全部字段状态权威、独立模块支持和原生启动初始化仍须后续收敛。
+
+这些边界不影响本批运行区间的实际执行验证，也不等同于完整 System/IDGenerator、Director 或整帧已经完成。C++ 没有实现 serialize/deserialize，没有新增智能指针。
+
+### 验收与后续
+
+普通/getter 各两次 VM、38 个具名区间均无非 main.js 引擎脚本。前一播放器配新包、当前播放器配旧包、关闭和仅组件开启各校准 38 个区间，保留真实旧构造函数的执行来源。新路径校验类名/静态/原型身份、派生与 newTarget、随机值及 category 的边界语料、原始 Symbol 异常、实际 getter/setter、部分写入和弱引用回收。[本批验收与指纹](acceptance/native-2d-20261128/native-base-constructors.json)
+
+115 组继承回归、三配置 Camera/Canvas、60 帧与 gap 的实际执行、普通 Release ON → OFF → ON、TSC、15 套/115 项 Jest、Native/HTML5 构建和一个改动 C++ 文件的 native/.clang-format / clang-format 12.0.1 检查纳入验收。Web 产物哈希不变；无 VM 核心与历史启动负例明确继承，未记为重跑。
+
+后续继续迁移启动全局初始化、Director 构造与初始化、默认加载/URL 和渲染管线，同时收敛原生状态和内部导出。整帧和默认推广保持未通过；历史 `0xC0000008` 启动风险、性能、Editor、非 JIT、其他平台/后端和物理触摸等范围继续保留。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-base-constructors.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-base-constructors.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-base-constructors.cjs <previous-player.exe> <exported-data> <before.json> BEFORE
+node native/tests/2d-poc/run-base-constructors-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-base-constructors.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-base-constructors.json
+```

@@ -376,6 +376,8 @@
                 "pal/screen-adapter/native/screen-adapter.js": "cocos/input/native/screen-adapter.js",
                 "cocos/core/platform/screen.ts": "cocos/core/platform/screen.jsb.ts",
                 "cocos/core/scheduler.ts": "cocos/core/scheduler.jsb.ts",
+                "cocos/core/system.ts": "cocos/core/system.jsb.ts",
+                "cocos/core/utils/id-generator.ts": "cocos/core/utils/id-generator.jsb.ts",
                 "cocos/rendering/custom/framework.ts": "cocos/rendering/custom/framework.jsb.ts",
                 "cocos/ui/view.ts": "cocos/ui/view.jsb.ts",
                 "cocos/core/event/event-target.ts": "cocos/core/event/event-target.jsb.ts",

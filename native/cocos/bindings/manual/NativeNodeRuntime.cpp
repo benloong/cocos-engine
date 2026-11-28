@@ -257,6 +257,8 @@ enum Method { FIELD,
               SCHEDULER_ASSERT,
               SCHEDULER_CONSTRUCT,
               SCHEDULER_CONSTRUCTOR_CALL,
+              BASE_CONSTRUCT,
+              BASE_CONSTRUCTOR_CALL,
               SCHEDULER_MAP,
               NODE_PUBLIC_DESTROY,
               NODE_PUBLIC_IMMEDIATE,
@@ -2425,6 +2427,24 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         }
     }
     if (kind == SCHEDULER_CONSTRUCTOR_CALL) return fail("Class constructor Scheduler cannot be invoked without 'new'");
+    if (kind == BASE_CONSTRUCTOR_CALL) {
+        if (!capture(1, value)) return false;
+        v8::String::Utf8Value name(isolate(), value);
+        return fail((std::string("Class constructor ") + *name + " cannot be invoked without 'new'").c_str());
+    }
+    if (kind == BASE_CONSTRUCT) {
+        Value generator;
+        if (!capture(1, generator) || !allocate(arg(2), result)) return false;
+        if (!truth(generator)) return set(result, "_id", key("")) && set(result, "_priority", v8::Integer::New(isolate(), 0)) && set(result, "_executeInEditMode", v8::False(isolate()));
+        Value math, random, product, category, prefix;
+        category = undefined();
+        if (arg(1).As<v8::Array>()->Length() != 0 && !get(arg(1), v8::Integer::New(isolate(), 0), category)) return false;
+        int32_t id;
+        if (!assetGlobal("Math", math) || !dynamic(math, "random", {}, random) || !multiply_native_pointer_values(random, v8::Integer::New(isolate(), 998), product) || !product->Int32Value(context()).To(&id) || !set(result, "id", v8::Integer::New(isolate(), id))) return false;
+        prefix = key("");
+        if (truth(category) && !add_native_pointer_values(category, key("."), prefix)) return false;
+        return set(result, "prefix", prefix);
+    }
     if (kind == SCHEDULER_MAP) {
         Value object;
         if (!objectMethod("create", object, method) || !call(method, object, {v8::Null(isolate())}, result)) return false;
@@ -3881,6 +3901,26 @@ bool configure_native_node_runtime_accessors(Object metadata) {
 bool configure_native_node_views(Object metadata, Value& response) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
+    if (!get(metadata, "baseConstructor", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        Value generator, constructTrap, applyTrap, current;
+        if (!get(setup, "type", type) || !type->IsFunction() || !get(type, "prototype", prototype) || !prototype->IsObject() || !get(setup, "idGenerator", generator)) return false;
+        const auto handler = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
+        v8::Local<v8::Proxy> proxy;
+        if (!make(BASE_CONSTRUCT, "construct", 3, {generator}, constructTrap) || !make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key(truth(generator) ? "IDGenerator" : "System")}, applyTrap) || !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) || !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
+        if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
+        Value original, writable, enumerable, configurable;
+        if (current->IsObject() && own(current.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {
+            if (!get(current, "writable", writable) || !get(current, "enumerable", enumerable) || !get(current, "configurable", configurable)) return false;
+            v8::PropertyDescriptor descriptor(proxy, truth(writable));
+            descriptor.set_enumerable(truth(enumerable));
+            descriptor.set_configurable(truth(configurable));
+            if (!prototype.As<v8::Object>()->DefineProperty(context(), key("constructor"), descriptor).FromMaybe(false)) return false;
+        }
+        if (!packet->CreateDataProperty(context(), key("type"), proxy).FromMaybe(false)) return false;
+        response = packet;
+    }
     if (!get(metadata, "windowResizeState", setup)) return false;
     if (setup->IsObject()) {
         initialize();
