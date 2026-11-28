@@ -68,7 +68,7 @@ function installBuiltinShadowFixture(cc, mode, profile) {
         const nextFrame = () => new Promise(resolve => director.once(cc.DirectorEvent.AFTER_DRAW, resolve));
         const nativeSource = value => Function.prototype.toString.call(value).includes('[native code]');
         const builder = cc.rendering.getCustomPipeline('Builtin'), pipeline = director.root.customPipeline;
-        const state = globalThis.__builtinShadow, known = !['sdk', 'unknown'].includes(profile), native = mode !== 'OFF' && known, raw = Symbol('geometry cache');
+        const state = globalThis.__builtinShadow, known = !['sdk', 'unknown'].includes(profile), native = mode !== 'OFF' && known, raw = Symbol('geometry cache'); state.legacy ||= globalThis.cc || jsb.window?.cc;
         state.original ||= Object.fromEntries(['Line', 'Plane', 'Ray', 'Triangle', 'Sphere', 'AABB', 'Capsule', 'Frustum'].map(name => [name, Object.getOwnPropertyDescriptors(ns[name].prototype)]));
         const selection = Object.fromEntries([['_toneMappingPass', '_addCopyAndTonemapPass'], ['_fxaaPass', '_addFxaaPass'], ['_fsrPass', '_addFsrPass']].map(([owner, name]) => [owner, nativeSource(builder[owner][name])]));
         check(Object.values(selection).every(value => value === (mode !== 'OFF' && known)), 'post helper selection: ' + JSON.stringify(selection));

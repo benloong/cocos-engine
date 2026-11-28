@@ -2990,3 +2990,5 @@ node native/tests/2d-poc/verify-builtin-bloom.cjs <evidence-directory> docs/acce
 实际反射揭示已有 Camera::calculateObliqueMat 对正交投影使用了透视矩阵的固定第四行，且没有同步派生缓存。修复使用齐次远角、实际第四行及后端 clipSpaceMinZ，更新 projection inverse、view-projection、其逆矩阵和 frustum。当前 Windows GL 的六组非退化正交/透视用例核对近平面、远角与缓存一致性；旧播放器六组均失败，实际镜面目标只剩背景，新播放器均通过。此处不声称其他图形后端已验收，也不将退化裁剪平面计入可逆矩阵门禁。
 
 普通配置两个 VM 各 200 个区间，除前批故意断言的三个格式化诊断外，其余无非 main.js 脚本。分派栈 25,944 字节，shadow/reflection 808 字节、reflection math 664 字节。C++ 格式、最终五种构建、完整继承及 Release 回退继续核验；完整探针组件/管理器生命周期、其他内部状态与隐藏、整帧和默认启用仍未签收。
+
+完整回归首次在 OFF 配置暴露夹具依赖 Native 元数据回调的错误；关闭路径现从现有全局 legacy 对象取得准备数据，未修改运行时 JSB。失败日志保留，最终五种构建完成后以修正夹具重新运行整批；十种专项已通过证据核验前半段，完整继承、相机及发布回退仍在运行。
