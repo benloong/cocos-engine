@@ -2537,3 +2537,26 @@ node native/tests/2d-poc/run-native-bootstrap.cjs <previous-player.exe> <exporte
 node native/tests/2d-poc/run-native-bootstrap-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-native-bootstrap.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-bootstrap.json
 ```
+
+## 第六十九批：Director 初始化与管线监听登记
+
+本批基于 `8c14c12514`，C++ 接管 `Director.init` 和 `setupRenderPipelineBuilder`。JSB 只导入 Root/deviceManager 并登记现有类型、设备服务、macro、cclegacy 和事件身份；没有增加脚本类型、绑定入口或薄壳算法。共享 Director、Root、System、Web 源码及模块映射不改。
+
+初始化依次重置帧数/暂停状态，以当前 Scheduler 和优先级 200 登记系统，创建 Root、写入接收者并以新建空 rootInfo 调用实际 initialize，然后调用实际管线设置方法。系统循环按每次读取的 `_systems.length` 和 `_systems[i]` 推进，初始化中追加的系统继续执行，getter、替换、异常及此前写入保留原语义。完成后以一个 INIT 参数调用实际 emit；各步骤的返回值不改变流程。管线登记保持宏名严格比较、缺失 rendering/root 的短路、两次 Root 读取和三次 rendering 读取，以及实际 on/forceResizeAllWindows 的访问顺序、参数和接收者。
+
+观察器在应用真实调用 init 时同步采样，普通/getter 各两个 VM。前一播放器配新包、当前播放器配旧包提供旧 init/setup 的正校准；两个关闭配置验证借用 API 行为，缺少实际启动观察时不记作启动零脚本。专项覆盖系统追加、空系统、rootInfo 独立性、实际方法 getter、异常身份和部分状态、无管线/无 rendering/无 Root 及监听器登记。借用 init 的 Root 分配仅由 main.js 的测试 Proxy 创建兼容对象，避免重复原生 Root 构造改写 `Root::instance`；应用实际 Root 仍完整构造。
+
+实际启动范围内仍执行 Root `_ctor`/initialize、设备 getter、PipelineEventProcessor、设置、动态图集 init/空 enabled setter、Widget 的 INIT 监听闭包和管线 getter；验收保留全部来源及引擎函数的产物偏移/源码指纹，没有以排除子调用或延后执行宣称启动零脚本。借用 init 在测试 Root 下仍执行真实 gfxDevice getter；五个管线/短路区间和登记前异常区间没有非 main.js 脚本，不能据此签收 Root 本身。[完整采样与验收](acceptance/native-2d-20261128/native-director-initialization.json)
+
+121 组继承回归、三配置 Camera/Canvas、60 帧及 gap、普通 Release ON → OFF → ON、TSC、15 套/115 项 Jest、Native/HTML5 构建纳入本批。C++ 修改按 `native/.clang-format` / clang-format 12.0.1 校验，保存一个文件的检查日志；Web 产物哈希与上一批相同。无 VM 核心和历史负例明确继承，不记作重跑。
+
+下一批继续 Root 构造、设备/设置访问、渲染初始化及管线，再补齐非单例和私有服务 API、状态权威与内部隐藏。实际启动零引擎脚本、完整管线、整帧和默认推广门禁保持未通过，其他平台/后端及历史启动风险不变。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-director-initialization.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-director-initialization.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-director-initialization.cjs <previous-player.exe> <exported-data> <before.json> BEFORE
+node native/tests/2d-poc/run-director-initialization-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-director-initialization.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-director-initialization.json
+```

@@ -36,6 +36,8 @@ import { System } from '../core/system';
 import { Scheduler, ensureNativeScheduler } from '../core/scheduler.jsb';
 import { touchManager } from '../../pal/input/touch-manager';
 import { macro } from '../core/platform/macro';
+import { Root } from '../root';
+import { deviceManager } from '../gfx';
 import { installLegacyNativeTouchManager } from './native-touch-manager.legacy';
 
 export * from './director';
@@ -255,6 +257,7 @@ if (jsb.Node._installNativeShell?.length === 5) {
             scheduler: Scheduler, warn: warnID, legacy: cclegacy },
         scenes: { asset: SceneAsset, scene: Scene, events: DirectorEvent, manager: assetManager,
             assert: assertID, warn: warnID, errorID, error },
+        initialization: { root: Root, devices: deviceManager, scheduler: Scheduler, macro, legacy: cclegacy, events: DirectorEvent },
     } });
     jsb.Node._installNativeShell(undefined, { assetManagement: {
         manager: assetManager, managerPrototype: Object.getPrototypeOf(assetManager), managerDescriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(assetManager)),

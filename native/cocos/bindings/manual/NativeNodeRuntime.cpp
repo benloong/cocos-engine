@@ -219,6 +219,8 @@ enum Method { FIELD,
               DIRECTOR_SYSTEM_FIND,
               DIRECTOR_SYSTEM_MATCH,
               DIRECTOR_SET_SCHEDULER,
+              DIRECTOR_INIT,
+              DIRECTOR_SETUP_PIPELINE,
               DIRECTOR_FLAG,
               DIRECTOR_NATIVE_GET,
               DIRECTOR_NATIVE_SET,
@@ -2262,6 +2264,33 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         if (!get(receiver, "unregisterSystem", method) || !get(receiver, "_scheduler", value) || !call(method, receiver, {value}, ignored) || !set(receiver, "_scheduler", arg(0)) || !get(receiver, "registerSystem", method) || !capture(1, value) || !get(value, "ID", value)) return false;
         return call(method, receiver, {value, arg(0), v8::Integer::New(isolate(), 200)}, ignored);
     }
+    if (kind == DIRECTOR_INIT) {
+        Value setup, scheduler, rootType, devices, device, root;
+        if (!capture(1, setup) || !set(receiver, "_totalFrames", v8::Integer::New(isolate(), 0)) || !set(receiver, "_paused", v8::False(isolate())) || !get(receiver, "registerSystem", method) || !get(setup, "scheduler", scheduler) || !get(scheduler, "ID", value) || !get(receiver, "_scheduler", scheduler) || !call(method, receiver, {value, scheduler, v8::Integer::New(isolate(), 200)}, ignored)) return false;
+        if (!get(setup, "root", rootType) || !get(setup, "devices", devices) || !get(devices, "gfxDevice", device) || !construct(rootType, {device}, rootType, root) || !set(receiver, "_root", root)) return false;
+        if (!get(receiver, "_root", root) || !dynamic(root, "initialize", {v8::Object::New(isolate())}, ignored) || !dynamic(receiver, "setupRenderPipelineBuilder", {}, ignored)) return false;
+        for (double i = 0;; ++i) {
+            Value systems, length, system;
+            int order;
+            bool unordered;
+            if (!get(receiver, "_systems", systems) || !get(systems, "length", length) || !compare_native_pointer_values(v8::Number::New(isolate(), i), length, order, unordered)) return false;
+            if (unordered || order >= 0) break;
+            if (!get(receiver, "_systems", systems) || !get(systems, v8::Number::New(isolate(), i), system) || !dynamic(system, "init", {}, ignored)) return false;
+        }
+        return get(receiver, "emit", method) && get(setup, "events", value) && get(value, "INIT", value) && call(method, receiver, {value}, ignored);
+    }
+    if (kind == DIRECTOR_SETUP_PIPELINE) {
+        Value setup, macro, legacy, rendering, root;
+        if (!capture(1, setup) || !get(setup, "macro", macro) || !get(macro, "CUSTOM_PIPELINE_NAME", value)) return false;
+        if (value->StrictEquals(key(""))) return true;
+        if (!get(setup, "legacy", legacy) || !get(legacy, "rendering", rendering)) return false;
+        if (!truth(rendering)) return true;
+        if (!get(receiver, "_root", root)) return false;
+        if (!truth(root)) return true;
+        if (!get(receiver, "_root", root) || !get(root, "usesCustomPipeline", value)) return false;
+        if (!truth(value)) return true;
+        return get(receiver, "on", method) && get(setup, "events", value) && get(value, "BEFORE_SCENE_LAUNCH", value) && get(legacy, "rendering", rendering) && get(rendering, "forceResizeAllWindows", other) && get(legacy, "rendering", rendering) && call(method, receiver, {value, other, rendering}, ignored);
+    }
     if (kind == DIRECTOR_NATIVE_GET || kind == DIRECTOR_NATIVE_SET) {
         Value native, operation;
         if (!capture(1, native) || !capture(2, operation)) return false;
@@ -4164,6 +4193,11 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!fields->CreateDataProperty(context(), key("_scheduler"), descriptor).FromMaybe(false) || !installMember(owner.As<v8::Object>(), fields, "_scheduler", DIRECTOR_SCHEDULER_GET, 0, true, DIRECTOR_SCHEDULER_SET, {}, false, true) || !get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "getScheduler", DIRECTOR_SCHEDULER_VIEW, 0, false, NO_SETTER, {}, true, true)) return false;
         if (!get(setup, "tick", value)) return false;
         if (value->IsFunction() && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "tick", DIRECTOR_TICK, 1, false, NO_SETTER, {owner, value, js(nativeDirector)}, false, true)) return false;
+        Value initialization;
+        if (!get(setup, "initialization", initialization)) return false;
+        if (initialization->IsObject()) {
+            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "init", DIRECTOR_INIT, 0, false, NO_SETTER, {initialization}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "setupRenderPipelineBuilder", DIRECTOR_SETUP_PIPELINE, 0, false, NO_SETTER, {initialization}, true, true)) return false;
+        }
         Value runtime;
         if (!get(setup, "runtime", runtime)) return false;
         if (runtime->IsObject()) {
