@@ -2,6 +2,7 @@
 #include "bindings/manual/NativeNodeRuntime.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <array>
+    #include <cstring>
     #include <functional>
     #include "bindings/auto/jsb_scene_auto.h"
     #include "bindings/jswrapper/SeApi.h"
@@ -9,6 +10,7 @@
     #include "bindings/manual/NativeCallbackStorage.h"
     #include "bindings/manual/NativeCallbackTarget.h"
     #include "bindings/manual/NativeEventScope.h"
+    #include "bindings/manual/NativePipelineInflater.h"
     #include "bindings/manual/NativePointerMethods.h"
     #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_node_events.h"
@@ -522,6 +524,84 @@ bool construct(Value constructor, Arguments arguments, Value newTarget, Value& r
     for (uint32_t i = 0; i < arguments.size(); ++i) values->CreateDataProperty(context(), i, arguments[i]).Check();
     Value args[]{constructor, values, newTarget};
     return js(reflectConstruct).As<v8::Function>()->Call(context(), undefined(), 3, args).ToLocal(&result);
+}
+// Inspect descriptors without running getters or Proxy traps. An unfamiliar
+// codec environment keeps its original constructor and decoding path.
+bool passiveProperty(Value object, Value name, const char* field, Value& result) {
+    while (object->IsObject()) {
+        if (object->IsProxy()) return false;
+        Value descriptor;
+        v8::Local<v8::Name> property;
+        if (!name->IsName()) return false;
+        property = name.As<v8::Name>();
+        if (!object.As<v8::Object>()->GetOwnPropertyDescriptor(context(), property).ToLocal(&descriptor)) return false;
+        if (descriptor->IsObject()) {
+            const auto data = descriptor.As<v8::Object>();
+            return data->HasOwnProperty(context(), key(field)).FromMaybe(false) && data->Get(context(), key(field)).ToLocal(&result);
+        }
+        object = object.As<v8::Object>()->GetPrototype();
+    }
+    return false;
+}
+bool functionSource(Value value, const char* expected, bool engine = false) {
+    if (!value->IsFunction() || value->IsProxy()) return false;
+    const auto function = value.As<v8::Function>();
+    if (engine) {
+        const auto origin = function->GetScriptOrigin().ResourceName();
+        if (origin.IsEmpty() || !origin->StrictEquals(key("src/cocos-js/cc.js"))) return false;
+    }
+    v8::Local<v8::String> source;
+    if (!function->ToString(context()).ToLocal(&source)) return false;
+    v8::String::Utf8Value bytes(isolate(), source);
+    std::string normalized;
+    for (int i = 0; i < bytes.length(); ++i)
+        if ((*bytes)[i] != ' ' && (*bytes)[i] != '\t' && (*bytes)[i] != '\r' && (*bytes)[i] != '\n') normalized += (*bytes)[i];
+    return normalized == expected;
+}
+bool standardLayoutArray(const char* name, Value& type) {
+    Value prototype, value, symbol, species;
+    const auto expected = std::string("function") + name + "(){[nativecode]}";
+    if (!passiveProperty(context()->Global(), key(name), "value", type) || !functionSource(type, expected.c_str()) || !passiveProperty(type, key("prototype"), "value", prototype) || !prototype->IsObject() || !passiveProperty(prototype, key("constructor"), "value", value) || !value->StrictEquals(type)) return false;
+    for (const auto* method : {"set", "subarray"}) {
+        const auto source = std::string("function") + method + "(){[nativecode]}";
+        if (!passiveProperty(prototype, key(method), "value", value) || !functionSource(value, source.c_str())) return false;
+    }
+    return passiveProperty(prototype, key("length"), "get", value) && functionSource(value, "functiongetlength(){[nativecode]}") && passiveProperty(context()->Global(), key("Symbol"), "value", symbol) && functionSource(symbol, "functionSymbol(){[nativecode]}") && passiveProperty(symbol, key("species"), "value", species) && species->IsSymbol() && passiveProperty(type, species, "get", value) && functionSource(value, "functionget[Symbol.species](){[nativecode]}");
+}
+bool layoutFieldsAbsent(Value prototype) {
+    while (prototype->IsObject()) {
+        if (prototype->IsProxy()) return false;
+        for (const auto* name : {"input", "a", "method", "n", "s", "index", "verify", "bufferSize", "bufferType", "resize", "g", "h", "j", "f", "d", "k", "e", "o", "b", "c", "l", "buffer"})
+            if (prototype.As<v8::Object>()->HasOwnProperty(context(), key(name)).FromMaybe(true)) return false;
+        prototype = prototype.As<v8::Object>()->GetPrototype();
+    }
+    return true;
+}
+bool decodeLayout(Value constructor, Value input, Value& result, bool& handled) {
+    handled = false;
+    // Complete source identities belong to the bundled codec version. They are
+    // inspected through V8, never through user Function.prototype.toString.
+    constexpr const char* CONSTRUCTOR = R"(functionva(a,c){vard,b;this.input=a;this.a=0;if(c||!(c={}))c.index&&(this.a=c.index),c.verify&&(this.s=c.verify);d=a[this.a++];b=a[this.a++];switch(d&15){casewa:this.method=wa;break;default:m(Error("unsupportedcompressionmethod"));}0!==((d<<8)+b)%31&&m(Error("invalidfcheckflag:"+((d<<8)+b)%31));b&32&&m(Error("fdictflagisnotsupported"));this.n=newba(a,{index:this.a,bufferSize:c.bufferSize,bufferType:c.bufferType,resize:c.resize});})";
+    constexpr const char* DECOMPRESS = R"(function(){vara=this.input,c,d;c=this.n.i();this.a=this.n.a;if(this.s){d=(a[this.a++]<<24|a[this.a++]<<16|a[this.a++]<<8|a[this.a++])>>>0;varb=c;if("string"===typeofb){vare=b.split(""),g,f;g=0;for(f=e.length;g<f;g++)e[g]=(e[g].charCodeAt(0)&255)>>>0;b=e;}for(varl=1,h=0,k=b.length,n,p=0;0<k;){n=1024<k?1024:k;k-=n;dol+=b[p++],h+=l;while(--n);l%=65521;h%=65521;}d!==(h<<16|l)>>>0&&m(Error("invalidadler-32checksum"));}returnc;})";
+    Value prototype, method, type, number;
+    if (!input->IsUint8Array() || input->IsProxy() || !functionSource(constructor, CONSTRUCTOR, true) || !passiveProperty(constructor, key("prototype"), "value", prototype) || !passiveProperty(prototype, key("decompress"), "value", method) || !functionSource(method, DECOMPRESS, true) || !layoutFieldsAbsent(prototype) || !layoutFieldsAbsent(js(objectPrototype))) return true;
+    for (const auto* name : {"Uint8Array", "Uint16Array", "Uint32Array"})
+        if (!standardLayoutArray(name, type)) return true;
+    if (!passiveProperty(context()->Global(), key("Number"), "value", number) || !functionSource(number, "functionNumber(){[nativecode]}")) return true;
+    const auto view = input.As<v8::Uint8Array>();
+    const auto buffer = view->Buffer();
+    if (buffer->IsSharedArrayBuffer() || buffer->WasDetached()) return true;
+    std::vector<uint8_t> source(view->ByteLength()), bytes;
+    if (view->CopyContents(source.data(), source.size()) != source.size()) return true;
+    size_t length;
+    if (!inflate_native_pipeline_layout(source.data(), source.size(), bytes, length)) return true;
+    const auto output = v8::ArrayBuffer::New(isolate(), bytes.size());
+    std::memcpy(output->Data(), bytes.data(), bytes.size());
+    const auto decoded = v8::Uint8Array::New(output, 0, length);
+    if (!decoded->GetPrototype()->StrictEquals(view->GetPrototype())) return true;
+    result = decoded;
+    handled = true;
+    return true;
 }
 bool allocate(Value constructor, Value& result) {
     Value prototype;
@@ -3039,7 +3119,9 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
             if (value->StrictEquals(v8::Integer::NewFromUnsigned(isolate(), 0xFFFFFFFF))) {
                 compressed = true;
                 Value inflater;
-                if (!get(setup, "zlib", value) || !get(value, "Inflate", inflater) || !get(context()->Global(), "Uint8Array", type) || !construct(type, {data, v8::Integer::New(isolate(), 8)}, type, value) || !construct(inflater, {value}, inflater, value) || !dynamic(value, "decompress", {}, decompressed)) return false;
+                bool decoded;
+                if (!get(setup, "zlib", value) || !get(value, "Inflate", inflater) || !get(context()->Global(), "Uint8Array", type) || !construct(type, {data, v8::Integer::New(isolate(), 8)}, type, value) || !decodeLayout(inflater, value, decompressed, decoded)) return false;
+                if (!decoded && (!construct(inflater, {value}, inflater, value) || !dynamic(value, "decompress", {}, decompressed))) return false;
             }
         }
         // Resolve the callee before evaluating the empty ArrayBuffer argument.

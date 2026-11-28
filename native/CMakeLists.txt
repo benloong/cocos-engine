@@ -2298,6 +2298,8 @@ cocos_source_files(
     cocos/bindings/manual/jsb_node_shell.cpp
     cocos/bindings/manual/NativeNodeRuntime.h
     cocos/bindings/manual/NativeNodeRuntime.cpp
+    cocos/bindings/manual/NativePipelineInflater.h
+    cocos/bindings/manual/NativePipelineInflater.cpp
     cocos/bindings/manual/jsb_systems.h
     cocos/bindings/manual/jsb_systems.cpp
     cocos/bindings/manual/jsb_scheduler.h

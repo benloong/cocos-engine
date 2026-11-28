@@ -2699,3 +2699,40 @@ node native/tests/2d-poc/run-pipeline-services.cjs <diagnostic-player.exe> <expo
 node native/tests/2d-poc/run-pipeline-services-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-pipeline-services.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-pipeline-services.json
 ```
+
+## 第七十四批：压缩布局解码
+
+本批以 `d9b9e3581f` 为基线。将上一批真实启动 init 中的默认压缩布局解码接入 C++。新增绑定私有的 NativePipelineInflater 实现和头文件，不导出脚本类型或入口；NativeNodeRuntime 使用原有安装协议和公开 init，JSB 薄壳没有新增算法或元数据。TS/JSB/Web/config 源码与上一版完全相同，Native bundle 字节也相同。没有新增智能指针或 C++ serialize/deserialize。
+
+### 解码与可观察的缓冲区
+
+原实现从布局第 8 字节构造 Uint8Array，再创建内部 zlib Inflate，解码后把返回视图的整个 buffer 交给 Factory.init。逻辑长度和 buffer 容量不同，不能将 Native 输出直接缩成逻辑长度。原生 zlib 负责 raw DEFLATE 解码与验证；另一个不解码字节的容量扫描器复现旧实现的 bit look-ahead、块边界和扩容点，按旧容量补零。这样保留 32768 起始容量、存储块翻倍，以及 Huffman 路径根据输入位置决定的扩容倍率。
+
+沿用旧默认模式：检查压缩方法、fcheck 和 fdict；跳过两字节包装头，以 raw inflate 解码，不增加默认 Adler 验证。正常、缺少 Adler 和 Adler 错误但内容完整的数据都和旧默认行为一致。原生不能处理或判为非法的流继续使用原构造/解码路径，以保持原错误类型、消息与时机；这些错误路径未签收 Native 化。
+
+实际顺序保持为：读取 Inflate 构造器 → 读取并构造 Uint8Array 参数 → 解码 → 读取 Factory 和 init → 读取解码视图的实际 buffer getter → 调用选定的 init。没有把 buffer getter 提前，也没有把解码失败移到 Factory 查询之后。原生结果使用当前 VM 的 Uint8Array 原型，原始输入来自另一原型环境时保留回退。
+
+### 环境检查与脚本覆写
+
+仅识别当前 bundle 中构造器和 decompress 的完整源码身份及引擎来源，使用 V8 的源码 API，不调用用户 toString。通过描述符及原型检查 Uint8/16/32Array、Number、TypedArray 方法、length、constructor、species 和继承的构造/选项字段；不调用 getter 或 Proxy trap 来探测环境。未知版本、Proxy 构造器、TypedArray 方法/访问器或选项被覆写时，继续调用原实现。没有扩大已签收的支持范围。
+
+专门测试实际 buffer getter、set/subarray/species、Number getter、decompress getter、继承 input setter/选项 getter、Proxy 构造器和不带引擎脚本来源的 Native 构造器。用户 getter/setter 仅在原路径应调用的位置执行。内部压缩库的 RawInflate 私有原型或词法状态经测试私有钩子被篡改，不属于当前签收的公开配置；不声明支持这些内部修改，也不以本批证明所有覆写路径零引擎脚本。
+
+### 验收与后续
+
+独立 C++ 测试不初始化 VM，使用同一原生实现与仓库 zlib 库。514 个确定性输入覆盖 fixed/dynamic/stored、压缩等级、随机/重复数据、容量边界、校验值缺失/错误、非法头和截断；473 个成功结果逐字节比较逻辑输出与整个 backing buffer，41 个回退输入全部对应旧解码器错误。无 VM 测试和播放器共享语料，播放器进一步对照完整容量、摘要及原错误消息。[完整证据](acceptance/native-2d-20261128/native-pipeline-decode.json)
+
+普通/getter 各两个 VM，每个 VM 525 个区间：真实启动、514 个语料和 10 个覆写区间。476 个区间无非 main.js 脚本，包括实际启动、473 个成功解码、buffer getter 顺序和 Native 构造器失败；49 个区间仍可见引擎脚本，为 41 个非法输入和 8 个自定义环境回退。上一版 Native 播放器配同一个 bundle 提供旧解码器正校准；新播放器配上一包验证同字节资源兼容。OFF/仅组件开启使用从原源码复制到 main.js 的服务及解码器作行为对照，不作为引擎执行归零的正校准。
+
+本轮重跑 132 组继承回归、三个 Camera/Canvas 配置、普通 Release 同资源 ON → OFF → ON，以及四个 C++/头文件的 clang-format 12.0.1 / native/.clang-format 检查。TS/Jest/Native bundle/HTML5 结果明确继承上一批，因为这些源码和产物字节均不变；无 VM 组件/事件历史检查也继承，新解码器无 VM 差分另行重跑。不签收 CPU、分配或 GC 性能。
+
+下一步继续 Director.buildRenderPipeline、窗口 resize 派发与 Root 管线状态通知。非法/未知压缩和覆写环境回退仍需消除其引擎脚本，完整管线、Root/Director/私有服务状态权威、其他诊断模式、可选模块、内部隐藏及其他平台/后端继续保留门禁；整帧与默认推广保持未通过。
+
+```powershell
+node native/tests/2d-poc/run-pipeline-inflater.cjs <inflater.json>
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-pipeline-decode.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-pipeline-decode.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-pipeline-decode-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-pipeline-decode.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-pipeline-decode.json
+```
