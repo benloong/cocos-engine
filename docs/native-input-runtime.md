@@ -2058,3 +2058,42 @@ node native/tests/2d-poc/run-release-runtime.cjs <previous-player.exe> <exported
 node native/tests/2d-poc/run-release-runtime-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-release-runtime.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-release-runtime.json
 ```
+
+## 第五十七批：常驻节点引用遍历与场景资产转移
+
+本批以 `e51dd41942` 为基线。C++ 接管 ReleaseManager._addPersistNodeRef/_removePersistNodeRef/_autoRelease 和 AssetManager.releaseAll。常驻节点遍历依次访问当前组件及子节点；组件仅检查 own 属性，跳过 node/__eventTargets，按原规则扫描数组、普通对象及直接 Asset，跳过没有 UUID 的运行时资源。保留重复 UUID、容器访问顺序、真实 getter/方法、实时节点数组长度及逐次字段读取；先完整收集，再增加引用并记录节点依赖。解除登记按旧记录递减引用，再移出常驻依赖表。
+
+场景释放先递减旧场景直接依赖及已转入的常驻依赖，保留原始 autoReleaseAssets 参数值；UUID 改变时移除旧 importer 记录。随后清空新场景已有 persistDeps，逐个常驻节点增加引用并追加其依赖。运行时创建场景缺少 importer 记录时，按既有行为补充 `{ deps: [], persistDeps: [] }`。同 UUID 切换、外层 for-in 的继承键、for-of 与 spread 分别调用实际迭代器，以及失败后已发生的引用变化均不回滚。
+
+### 直接接入 Director
+
+原生 Director 仍负责场景/常驻节点所有权及转换顺序。现有场景适配操作 1/2/3 和操作 4 的资产释放部分，优先进入私有 C++ 服务：直接发送常驻节点场景通知、构造当前常驻节点映射并转移资产引用、设置原始场景 ID 并收集/移除引用、调用实际 releaseAll。服务缺失时使用原场景适配器，兼容旧 JS 包。
+
+快照使用原始 Node 指针和配对 addRef/release，在 UUID getter、迭代器和用户回调期间保持有效；脚本包装对象由局部数组持有。异常使用既有 NativeEventScope 错误信封转交，保留 Symbol 等原始值。常驻登记后收集引用失败时，仍保留已经发生的登记，与旧路径相同；没有新增智能指针、公开实现类或绑定入口。
+
+当前默认发布包还会安装旧加载器的 `_autoRelease` 实例包装，并保存原类方法。仅替换原型会留下两段 TS 释放算法。本批通过既有 assetManagement 元数据增加实例描述符和既有 loader 身份，在 C++ 实现默认包装的调用与释放设置查询。保存的基类函数按私有身份识别为原生实现，真实 .call 覆写继续执行；releaseSettings 仅严格等于 true 时请求释放。没有新增兼容组件或扩大其支持范围，保留的是当前发布包已经执行的行为。JSB 不承载遍历、缓存、释放或异常算法，Web/共享 TS 和序列化保持原实现。
+
+### 验收与剩余门禁
+
+普通/getter 各运行两次 VM，每次 20 个区间，其中 16 个没有非 main.js 脚本。新增覆盖重复资产、own/继承/Symbol 属性、一层容器、生成资产跳过、子节点、未加载资源、同 UUID/运行时场景、原始释放策略、真实迭代器和释放设置、缺失记录异常、真实 ScriptComponent 与原生 Sprite 迁移、强制 releaseAll/purge，以及所有权错误的部分登记和 GC。[执行记录、对照与指纹](acceptance/native-2d-20261128/native-scene-release.json)
+
+前一播放器运行当前元数据和全部 20 个区间；关闭/仅组件配置与缺少 assetManagement 的前包各比较 14 个通用区间。重跑 97 组前批回归（包含上批普通/getter 的 45/46 个区间）、三配置 Camera/Canvas 绘制及普通 Release 同包 ON → OFF → ON。类型检查、15 套/115 项 Jest、HTML5 相同 SHA-256 及三个 C++/头文件的 native/.clang-format / clang-format 12.0.1 检查纳入门禁。无 VM 核心未改，原日志明确继承而非重跑；全部播放器串行运行。
+
+| 未通过门禁 | 当前证据与下一步 |
+| --- | --- |
+| 完整场景切换零引擎脚本 | directorTransition 的资产释放算法已消失，但加载/Prefab/反序列化准备、节点 getter 和窗口强制刷新通知仍有脚本；继续分离加载边界与其余运行时通知。 |
+| purge 调度器直接执行 | 资产释放部分已在 C++，操作 4 的 scheduler 查询/unscheduleAll 仍走原适配器；继续接入既有原生调度器及脚本包装身份。 |
+| 混合销毁完整 Native 化 | sceneReleaseFlush 仍执行 UIRenderer 的颜色/材质视图清理包装和 Sprite 的 fill-center 视图释放，继续迁移这些专有预清理；不能沿用通用提交门禁宣称全部销毁完成。 |
+| 资产管理器 Native 所有权及完整 URL 管线 | 仍使用既有兼容状态对象。继续收敛状态所有权，迁移 Task/RequestItem/Pipeline 默认行为并保留实际自定义管线。 |
+| 整帧、内部隐藏、默认 Director 推广与其他配置 | 保持未通过；EventDispatcher 保留，Editor/非 JIT/其他平台和后端等范围继续按原计划验证。 |
+
+GC 初测发现夹具恢复临时资产映射后留下已销毁的测试对象，已修正夹具清理，再完成最终新旧对照。既有 0xC0000008 启动风险保留，本批不宣称启动可靠性、CPU/分配/GC 性能或全部场景接口已经迁移。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-scene-release.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-scene-release.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-scene-release.cjs <previous-player.exe> <exported-data> <before.json> BEFORE
+node native/tests/2d-poc/run-scene-release-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-scene-release.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-scene-release.json
+```

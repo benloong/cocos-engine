@@ -8,10 +8,14 @@
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeCallbackStorage.h"
     #include "bindings/manual/NativeCallbackTarget.h"
+    #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/NativePointerMethods.h"
+    #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_node_events.h"
     #include "bindings/manual/jsb_pointer_dispatcher.h"
+    #include "core/Director.h"
     #include "core/data/Object.h"
+    #include "core/scene-graph/Node.h"
 
 namespace {
 using Value = v8::Local<v8::Value>;
@@ -192,6 +196,12 @@ enum Method { FIELD,
               RELEASE_NEXT_TICK_CALLBACK,
               RELEASE_TIMER,
               RELEASE_RAF_CALLBACK,
+              RELEASE_PERSIST_ADD,
+              RELEASE_PERSIST_REMOVE,
+              RELEASE_SCENE,
+              RELEASE_SCENE_COMPAT,
+              RELEASE_ALL,
+              RELEASE_ALL_ITEM,
               UI_VIEW_GET,
               UI_VIEW_SET,
               UI_SCALAR_GET,
@@ -1624,6 +1634,87 @@ bool circularAssetRefs(Value asset, Value& result) {
         })) return false;
     return set(js(releaseTemps), "length", v8::Integer::New(isolate(), 0)) && get(asset, "_uuid", uuid) && get(refs, uuid, result);
 }
+bool visitPersistAsset(Value asset, Value dependencies) {
+    Value uuid, method, ignored;
+    if (!get(asset, "_uuid", uuid)) return false;
+    return !truth(uuid) || (get(dependencies, "push", method) && get(asset, "_uuid", uuid) && call(method, dependencies, {uuid}, ignored));
+}
+bool visitPersistAssetValue(Value value, Value dependencies) {
+    Value type;
+    bool asset;
+    if (!get(js(assetManagement), "asset", type) || !type->IsObject() || !value->InstanceOf(context(), type.As<v8::Object>()).To(&asset)) return false;
+    return !asset || visitPersistAsset(value, dependencies);
+}
+bool visitPersistComponent(Value component, Value dependencies) {
+    Value object, method, properties;
+    if (!objectMethod("getOwnPropertyNames", object, method) || !call(method, object, {component}, properties)) return false;
+    for (double i = 0;; ++i) {
+        Value length, name, value, array, selected, entries;
+        bool before;
+        if (!get(properties, "length", length) || !materialIndexBefore(i, length, before)) return false;
+        if (!before) return true;
+        if (!get(properties, v8::Number::New(isolate(), i), name)) return false;
+        if (name->StrictEquals(key("node")) || name->StrictEquals(key("__eventTargets"))) continue;
+        if (!get(component, name, value)) return false;
+        if (!value->IsObject() || value.As<v8::Object>()->IsCallable()) continue;
+        if (!assetGlobal("Array", array) || !get(array, "isArray", method) || !call(method, array, {value}, selected)) return false;
+        if (truth(selected)) {
+            for (double j = 0;; ++j) {
+                if (!get(value, "length", length) || !materialIndexBefore(j, length, before)) return false;
+                if (!before) break;
+                if (!get(value, v8::Number::New(isolate(), j), selected) || !visitPersistAssetValue(selected, dependencies)) return false;
+            }
+        } else {
+            if (!get(value, "constructor", selected)) return false;
+            bool plain = !truth(selected);
+            if (!plain) {
+                if (!get(value, "constructor", selected) || !assetGlobal("Object", object)) return false;
+                plain = selected->StrictEquals(object);
+            }
+            if (plain) {
+                if (!objectMethod("getOwnPropertyNames", object, method) || !call(method, object, {value}, entries)) return false;
+                for (double j = 0;; ++j) {
+                    if (!get(entries, "length", length) || !materialIndexBefore(j, length, before)) return false;
+                    if (!before) break;
+                    if (!get(entries, v8::Number::New(isolate(), j), name) || !get(value, name, selected) || !visitPersistAssetValue(selected, dependencies)) return false;
+                }
+            } else if (!visitPersistAssetValue(value, dependencies))
+                return false;
+        }
+    }
+}
+bool visitPersistNode(Value node, Value dependencies) {
+    for (const auto& entry : {std::pair<const char*, bool>{"_components", true}, {"_children", false}}) {
+        for (double i = 0;; ++i) {
+            Value entries, length, value;
+            bool before;
+            if (!get(node, entry.first, entries) || !get(entries, "length", length) || !materialIndexBefore(i, length, before)) return false;
+            if (!before) break;
+            if (!get(node, entry.first, entries) || !get(entries, v8::Number::New(isolate(), i), value)) return false;
+            if (entry.second ? !visitPersistComponent(value, dependencies) : !visitPersistNode(value, dependencies)) return false;
+        }
+    }
+    return true;
+}
+bool updatePersistRefs(Value dependencies, bool add, Value scene = v8::Local<v8::Value>()) {
+    Value assets, method, length, value, asset, ignored;
+    if (!get(js(assetManagement), "assets", assets) || !get(dependencies, "length", length)) return false;
+    for (double i = 0;; ++i) {
+        bool before;
+        if (!materialIndexBefore(i, length, before)) return false;
+        if (!before) return true;
+        if (!get(assets, "get", method) || !get(dependencies, v8::Number::New(isolate(), i), value) || !call(method, assets, {value}, asset)) return false;
+        if (!truth(asset)) continue;
+        if (!get(asset, add ? "addRef" : "decRef", method)) return false;
+        Arguments args;
+        if (!scene.IsEmpty()) {
+            if (!get(js(assetManagement), "test", value)) return false;
+            if (!truth(value) && !get(scene, "autoReleaseAssets", value)) return false;
+            args.push_back(value);
+        }
+        if (!call(method, asset, args, ignored)) return false;
+    }
+}
 bool installMember(Object prototype, Object descriptors, const char* name, Method kind, int length,
                    bool getter, Method setter, Arguments captures, bool classMember = false, bool strictReceiver = false) {
     Value expected, current, original, selected, configurable, enumerable, writable, replacement;
@@ -1694,6 +1785,70 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
+    if (kind == RELEASE_SCENE_COMPAT) {
+        Value original, invoker, release, settings, object, keys, assets;
+        if (!capture(1, original) || !get(original, "call", invoker) || !get(js(assetManagement), "release", release) || !invokeCall(original, invoker, release, {arg(0), arg(1), arg(2)}, ignored) || !get(js(assetManagement), "loader", value) || !get(value, "_autoReleaseSetting", settings) || !objectMethod("keys", object, method) || !call(method, object, {settings}, keys) || !get(js(assetManagement), "assets", assets)) return false;
+        for (double i = 0;; ++i) {
+            Value length, property, value, asset;
+            bool before;
+            if (!get(keys, "length", length) || !materialIndexBefore(i, length, before)) return false;
+            if (!before) return true;
+            if (!get(keys, v8::Number::New(isolate(), i), property) || !get(settings, property, value)) return false;
+            if (value->IsTrue() && (!dynamic(assets, "get", {property}, asset) || (truth(asset) && !dynamic(release, "tryRelease", {asset}, ignored)))) return false;
+        }
+    }
+    if (kind == RELEASE_ALL_ITEM) return get(js(assetManagement), "release", value) && dynamic(value, "tryRelease", {arg(0), v8::True(isolate())}, ignored);
+    if (kind == RELEASE_ALL) {
+        Value assets, callback;
+        return get(js(assetManagement), "assets", assets) && get(assets, "forEach", method) && make(RELEASE_ALL_ITEM, "", 1, {}, callback) && call(method, assets, {callback}, ignored);
+    }
+    if (kind == RELEASE_PERSIST_ADD || kind == RELEASE_PERSIST_REMOVE) {
+        Value dependencies, cache, uuid;
+        const bool add = kind == RELEASE_PERSIST_ADD;
+        if (add) {
+            dependencies = v8::Array::New(isolate());
+            if (!visitPersistNode(arg(0), dependencies)) return false;
+        } else {
+            if (!get(receiver, "_persistNodeDeps", cache) || !get(cache, "has", method) || !get(arg(0), "uuid", uuid) || !call(method, cache, {uuid}, value)) return false;
+            if (!truth(value)) return true;
+            if (!get(receiver, "_persistNodeDeps", cache) || !get(cache, "get", method) || !get(arg(0), "uuid", uuid) || !call(method, cache, {uuid}, dependencies)) return false;
+        }
+        if (!updatePersistRefs(dependencies, add) || !get(receiver, "_persistNodeDeps", cache) || !get(cache, add ? "add" : "remove", method) || !get(arg(0), "uuid", uuid)) return false;
+        return call(method, cache, add ? Arguments{uuid, dependencies} : Arguments{uuid}, ignored);
+    }
+    if (kind == RELEASE_SCENE) {
+        Value depends, assets, cache, dependencies, sceneDeps, uuid, previous;
+        if (!get(js(assetManagement), "depends", depends) || !get(js(assetManagement), "assets", assets)) return false;
+        if (truth(arg(0))) {
+            if (!get(depends, "getDeps", method) || !get(arg(0), "uuid", uuid) || !call(method, depends, {uuid}, dependencies) || !updatePersistRefs(dependencies, false, arg(0))) return false;
+            if (!get(depends, "_depends", cache) || !get(cache, "get", method) || !get(arg(0), "uuid", uuid) || !call(method, cache, {uuid}, dependencies)) return false;
+            if (truth(dependencies)) {
+                if (!get(dependencies, "persistDeps", value)) return false;
+                if (truth(value) && (!get(dependencies, "persistDeps", value) || !updatePersistRefs(value, false, arg(0)))) return false;
+            }
+            if (!get(arg(0), "uuid", previous) || !get(arg(1), "uuid", uuid)) return false;
+            if (!previous->StrictEquals(uuid) && (!get(depends, "remove", method) || !get(arg(0), "uuid", uuid) || !call(method, depends, {uuid}, ignored))) return false;
+        }
+        if (!get(depends, "_depends", cache) || !get(cache, "get", method) || !get(arg(1), "uuid", uuid) || !call(method, cache, {uuid}, sceneDeps)) return false;
+        if (truth(sceneDeps) && !set(sceneDeps, "persistDeps", v8::Array::New(isolate()))) return false;
+        return forIn(arg(2), [&](Value property) {
+            Value node, deps, value, method, ignored;
+            if (!get(arg(2), property, node) || !get(receiver, "_persistNodeDeps", cache) || !get(cache, "get", method) || !get(node, "uuid", uuid) || !call(method, cache, {uuid}, deps) || !get(deps, "length", value)) return false;
+            if (!truth(value)) return true;
+            if (sceneDeps->IsNullOrUndefined()) {
+                if (!get(depends, "_depends", cache) || !get(cache, "add", method) || !get(arg(1), "uuid", uuid)) return false;
+                const auto record = v8::Object::New(isolate());
+                if (!record->CreateDataProperty(context(), key("deps"), v8::Array::New(isolate())).FromMaybe(false) || !record->CreateDataProperty(context(), key("persistDeps"), v8::Array::New(isolate())).FromMaybe(false) || !call(method, cache, {uuid, record}, sceneDeps)) return false;
+            }
+            if (!each(deps, [&](Value dependency) {
+                    Value asset;
+                    return dynamic(assets, "get", {dependency}, asset) && (!truth(asset) || dynamic(asset, "addRef", {}, ignored));
+                })) return false;
+            Value persist;
+            Arguments arguments;
+            return get(sceneDeps, "persistDeps", persist) && get(persist, "push", method) && each(deps, [&](Value value) { arguments.push_back(value); return true; }) && call(method, persist, arguments, ignored);
+        });
+    }
     if (kind == RELEASE_MANAGER_GET) return get(receiver, "_releaseManager", result);
     if (kind == BUNDLE_CONFIG) return get(receiver, "_config", result);
     if (kind == BUNDLE_NAME) return get(receiver, "_config", value) && get(value, "name", result);
@@ -3010,11 +3165,15 @@ bool configure_native_node_views(Object metadata, Value& response) {
             bool getter;
         } entries[]{
             {"managerPrototype", "managerDescriptors", "getReleaseManager", RELEASE_MANAGER_GET, 0, false},
+            {"managerPrototype", "managerDescriptors", "releaseAll", RELEASE_ALL, 0, false},
             {"prototype", "descriptors", "addIgnoredAsset", RELEASE_IGNORED_ADD, 1, false},
             {"prototype", "descriptors", "init", RELEASE_INIT, 0, false},
             {"prototype", "descriptors", "tryRelease", RELEASE_TRY, 1, false},
             {"prototype", "descriptors", "_freeAssets", RELEASE_PENDING, 0, false},
             {"prototype", "descriptors", "_free", RELEASE_FREE, 1, false},
+            {"prototype", "descriptors", "_addPersistNodeRef", RELEASE_PERSIST_ADD, 1, false},
+            {"prototype", "descriptors", "_removePersistNodeRef", RELEASE_PERSIST_REMOVE, 1, false},
+            {"prototype", "descriptors", "_autoRelease", RELEASE_SCENE, 3, false},
             {"cachePrototype", "cacheDescriptors", "add", ASSET_CACHE_ADD, 2, false},
             {"cachePrototype", "cacheDescriptors", "remove", ASSET_CACHE_REMOVE, 1, false},
             {"cachePrototype", "cacheDescriptors", "clear", ASSET_CACHE_CLEAR, 0, false},
@@ -3032,6 +3191,11 @@ bool configure_native_node_views(Object metadata, Value& response) {
                 if (truth(value)) continue;
             }
             if (!get(setup, entry.prototype, prototype) || !prototype->IsObject() || !get(setup, entry.descriptors, descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.name, entry.kind, entry.length, entry.getter, NO_SETTER, {}, true, true)) return false;
+        }
+        Value instance, snapshot, descriptor, original;
+        if (!get(setup, "instanceDescriptors", snapshot)) return false;
+        if (snapshot->IsObject()) {
+            if (!get(setup, "descriptors", descriptors) || !get(descriptors, "_autoRelease", descriptor) || !get(descriptor, "value", original) || !tagAssetMethod(original, RELEASE_SCENE, {}) || !get(setup, "release", instance) || !instance->IsObject() || !installMember(instance.As<v8::Object>(), snapshot.As<v8::Object>(), "_autoRelease", RELEASE_SCENE_COMPAT, 3, false, NO_SETTER, {original}, false, true)) return false;
         }
         for (const auto& entry : {std::pair<const char*, Method>{"valid", ASSET_VALID}, {"nextTick", RELEASE_NEXT_TICK}, {"timer", RELEASE_TIMER}, {"url", URL_WITH_UUID}})
             if (!get(setup, entry.first, value) || !tagAssetMethod(value, entry.second, {})) return false;
@@ -3399,6 +3563,60 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!installMember(proto, snapshot, "_ctor", SCENE_CTOR, 0, false, NO_SETTER, {}) || !installMember(proto, snapshot, "_globals", SCENE_GLOBAL_GET, 0, true, SCENE_GLOBAL_SET, {}) || !installMember(proto, snapshot, "globals", SCENE_GLOBAL_GET, 0, true, NO_SETTER, {}) || !installMember(proto, snapshot, "_renderScene", SCENE_RENDER_GET, 0, true, NO_SETTER, {}) || !installMember(proto, snapshot, "renderScene", SCENE_RENDER_GET, 0, true, NO_SETTER, {})) return false;
     }
     return true;
+}
+bool adapt_native_director_assets(unsigned operation, const se::Value& first, const se::Value& second, bool& handled) {
+    // Older bundles supply no asset service identities and keep their adapter.
+    handled = assetManagement.isObject() && (operation == 1 || operation == 2 || operation == 3 || (operation == 4 && first.isBoolean() && first.toBoolean()));
+    if (!handled) return true;
+    v8::TryCatch catcher(isolate());
+    Value a, b, release, ignored;
+    se::internal::seToJsValue(isolate(), first, &a);
+    se::internal::seToJsValue(isolate(), second, &b);
+    const bool ok = [&] {
+        if (operation == 1) {
+            Value scene, method;
+            return get(a, "emit", method) && get(b, "renderScene", scene) && call(method, a, {key("scene-changed-for-persists"), scene}, ignored);
+        }
+        if (operation == 4) return get(js(assetManagement), "manager", release) && dynamic(release, "releaseAll", {}, ignored);
+        if (!get(js(assetManagement), "release", release)) return false;
+        auto* director = cc::Director::getInstance();
+        if (operation == 3) {
+            cc::Node* node = nullptr;
+            if (!sevalue_to_native(first, &node) || !node) return false;
+            return set(a, "_originalSceneId", key(truth(b) ? director->getOriginalSceneId(node).c_str() : "")) && dynamic(release, truth(b) ? "_addPersistNodeRef" : "_removePersistNodeRef", {a}, ignored);
+        }
+        Value object, method, nodes;
+        if (!objectMethod("create", object, method) || !call(method, object, {v8::Null(isolate())}, nodes)) return false;
+        struct References {
+            std::vector<cc::Node*> nodes;
+            ~References() {
+                for (auto* node : nodes) node->release();
+            }
+        } references{director->getPersistRootNodes()};
+        for (auto* node : references.nodes) node->addRef();
+        const auto values = v8::Array::New(isolate(), static_cast<int>(references.nodes.size()));
+        for (uint32_t i = 0; i < references.nodes.size(); ++i) {
+            se::Value wrapper;
+            Value value;
+            if (!nativevalue_to_se(references.nodes[i], wrapper)) return false;
+            se::internal::seToJsValue(isolate(), wrapper, &value);
+            if (!values->CreateDataProperty(context(), i, value).FromMaybe(false)) return false;
+        }
+        return each(values, [&](Value node) {
+                   Value uuid;
+                   return get(node, "uuid", uuid) && set(nodes, uuid, node);
+               }) &&
+               dynamic(release, "_autoRelease", {a, b, nodes}, ignored);
+    }();
+    if (!ok && catcher.HasCaught()) {
+        const auto error = catcher.Exception();
+        catcher.Reset();
+        se::HandleObject envelope(se::Object::createPlainObject());
+        envelope->_getJSObject()->CreateDataProperty(context(), key("error"), error).Check();
+        capture_native_event_error(envelope.get());
+        if (catcher.HasCaught()) catcher.ReThrow();
+    }
+    return ok;
 }
 bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se::Object* owner, bool& handled) {
     const std::string name(stage);

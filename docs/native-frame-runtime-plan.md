@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-28 常驻节点引用遍历与场景资产转移下沉。** C++ 接管组件/子节点资产收集、重复引用平衡、场景依赖与常驻依赖转移，以及 AssetManager.releaseAll。Director 的常驻节点场景通知、资产转移、登记/解除登记和 purge 释放部分直接调用私有 C++ 服务；当前发布包默认安装的旧加载器释放设置包装也在 C++ 执行，保留真实覆写。普通/getter 各两次 VM、20 个区间中 16 个无非 main.js 脚本，真实 ScriptComponent/原生 Sprite 的场景迁移、异常部分登记及回收有对照证据。JSB 只补充实例描述符与既有服务身份，三个 C++/头文件通过原有格式检查，Web 未改。场景加载、purge 调度器包装、混合销毁、资产所有权和 URL 管线继续迁移，整帧/默认推广未通过。[职责、残留与验收](native-input-runtime.md#第五十七批常驻节点引用遍历与场景资产转移)
+
 **2026-11-28 资源释放队列、引用检查及查询依赖下沉。** C++ 接管 ReleaseManager 的默认排队/批量释放/递归释放和循环引用检查，Cache 的增删清理/枚举查找及 Bundle/Config 查询；内部规范 next-tick/RAF 回调也直接在 C++ 执行。普通/getter 各两次 VM、45/46 个区间，除四个命名 URL 管线范围外均无非 main.js 脚本，真实帧队列在 Director 暂停时完成释放，资源与回调可回收。JSB 仅交接已有服务、描述符和方法身份，未新增类型/入口/算法，Web 与序列化未改，C++ 使用 native/.clang-format / clang-format 12.0.1。完整 URL 管线、场景/常驻节点释放遍历、释放管理器原生所有权及 EDITOR 路径继续迁移；整帧和默认推广未通过。[职责、门禁与后续](native-input-runtime.md#第五十六批资源释放队列引用检查及查询依赖)
 
 **2026-11-28 通用 CCObject 提交与默认字段清理下沉。** C++ 接管 _destroyImmediate 的钩子/原生清理/字段清理/标志顺序，并复用已有类属性和每构造器规则缓存处理通用 _destruct；原生 deferred 的 immediate 回调也直接在 C++ 完成。真实资产提交发现的 SpriteFrame/SpriteAtlas 预清理和 BitmapFont 释放包装一并接管。普通/getter 各两次 VM、305 个区间，仅自定义父 .apply 与命名 URL 转换保留脚本；九类真实资产的基类销毁、回收、原始错误、重入及覆写纳入验收。JSB 只增加身份元数据，Web/序列化未改，C++ 按原有格式校验。EDITOR、非 JIT、诊断与完整资产生命周期仍未签收，整帧和默认推广继续未通过。[职责、验收与后续](native-input-runtime.md#第五十五批通用-ccobject-提交与默认字段清理)

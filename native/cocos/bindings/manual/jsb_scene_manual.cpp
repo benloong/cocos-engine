@@ -1187,6 +1187,11 @@ se::Value directorSceneAdapter;
 ccstd::unordered_map<cc::Node *, se::Value> persistentSceneReceivers;
 bool adaptDirectorScene(uint32_t operation, const se::Value &first, const se::Value &second = se::Value()) {
     se::AutoHandleScope scope;
+        #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    bool handled;
+    const bool ok = adapt_native_director_assets(operation, first, second, handled);
+    if (handled || !ok) return ok;
+        #endif
     const se::Value args[]{se::Value(operation), first, second};
     se::Value result;
     return directorSceneAdapter.isObject() && directorSceneAdapter.toObject()->call(args, 3, nullptr, &result) && result.isBoolean() && result.toBoolean();

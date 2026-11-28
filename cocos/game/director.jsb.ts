@@ -6,6 +6,7 @@ import Cache from '../asset/asset-manager/cache';
 import dependUtil from '../asset/asset-manager/depend-util';
 import Bundle from '../asset/asset-manager/bundle';
 import Config from '../asset/asset-manager/config';
+import { loader } from '../asset/asset-manager/deprecated';
 import { assets, bundles } from '../asset/asset-manager/shared';
 import { getUrlWithUuid, transform } from '../asset/asset-manager/helper';
 import * as misc from '../core/utils/misc';
@@ -241,6 +242,8 @@ if (jsb.Node._installNativeShell?.length === 5) {
     jsb.Node._installNativeShell(undefined, { assetManagement: {
         manager: assetManager, managerPrototype: Object.getPrototypeOf(assetManager), managerDescriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(assetManager)),
         release: releaseManager, prototype: Object.getPrototypeOf(releaseManager), descriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(releaseManager)),
+        instanceDescriptors: Object.getOwnPropertyDescriptors(releaseManager),
+        loader,
         cachePrototype: Cache.prototype, cacheDescriptors: Object.getOwnPropertyDescriptors(Cache.prototype),
         dependencyPrototype: Object.getPrototypeOf(dependUtil), dependencyDescriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(dependUtil)),
         bundlePrototype: Bundle.prototype, bundleDescriptors: Object.getOwnPropertyDescriptors(Bundle.prototype),
