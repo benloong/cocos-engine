@@ -2172,3 +2172,46 @@ node native/tests/2d-poc/run-scheduler-constructor.cjs <previous-player.exe> <ex
 node native/tests/2d-poc/run-scheduler-constructor-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-scheduler-constructor.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-scheduler-constructor.json
 ```
+
+## 第六十批：Scheduler 公开调度、组件定时器登记与回调派发
+
+本批以 `c3cd54b608` 为基线。复用原有 C++ Scheduler 的目标表、优先级排序、定时器和取消/启停算法；C++ 私有服务进一步接管公开实例接口的参数准备及结果处理，包括 schedule/scheduleUpdate、unschedule/unscheduleUpdate/unscheduleAllForTarget、pauseTarget/resumeTarget/isTargetPaused/isScheduled、pauseAllTargets/pauseAllTargetsWithMinPriority/resumeTargets，以及 setTimeScale/getTimeScale/update。此前已迁移的批量取消继续使用同一服务，不建立第二套调度状态。
+
+### 职责与兼容边界
+
+保留 schedule 的参数交换与 3–5 参数重载、repeat/delay 的 nullish 默认值、实际 Boolean/String、uuid/id getter 顺序、实际 macro.REPEAT_FOREVER、回调身份和诊断调用。pauseAllTargets 调用接收者当前的 pauseAllTargetsWithMinPriority；resumeTargets 按实时长度推进，并在读取数组项之前获取当前 resumeTarget。真实用户覆写、getter 及错误继续执行。
+
+Component 薄壳原有的 schedule/scheduleUpdate 包装也由 C++ 接管：先判断实际 Component 类型，再使用真实 uuid 和 String、原有弱表及 `_trackComponentTimers` 登记，最后调用保存方法的实际 apply/call。这样保留 Director.setScheduler 之前已经登记的组件目标，以及启停、销毁与定时器的连接。JSB 仅增加已有 `_installNativeShell` 入口的 schedulerTracking 元数据；旧播放器忽略它并保留旧包装。schedulerRuntime 只增加诊断函数身份和原生回调选择，没有新增公开类型、脚本入口或 JSB 算法。
+
+C++ 到期回调使用既有原生事件作用域，运行时读取目标的 update，保留 null/undefined 时跳过，并通过当前 Reflect.apply 交付 this、单个 double elapsed 参数与原始异常。回调取消或重建、同优先级顺序和异常后的 elapsed 继续由原 C++ Scheduler 决定。替换公开 update 后同步更新 SystemScheduler 保存的规范方法身份，避免原生帧误走脚本系统适配。VM 清理同时重置新选择；旧包没有选择元数据时仍走原有回调桥。
+
+本批发现局部 V8 捕获器吞掉重新抛出的回调异常，已在离开作用域前 ReThrow 并复测原始 Error/Symbol 身份；失败试跑不作为签收证据。未新增智能指针，不实现 C++ serialize/deserialize，不更改 Web 或共享 Scheduler/System。
+
+### 验收与计数口径
+
+普通/getter 配置各两次 VM、30 个观测区间均无非 main.js 脚本；用户夹具回调仍按预期执行。覆盖定时器初始化/等待/到期、时间缩放、查询/取消/启停、更新优先级、实时批量恢复、目标键转换、真实全局函数和宏 getter、公开方法覆写、Reflect.apply、原始回调及 getter 异常、非法接收者、组件连接和脱离回调环回收。getter 配置在初始化前给控制器弱表安装访问器，验证真实访问。
+
+前一播放器配新包、当前播放器配旧包各对照 30 个区间，所有区间都能观测到旧引擎脚本；OFF 和仅组件原生配置各覆盖 26 个适用区间。旧 TS Scheduler 的键转换、宏及回调调用约定与 Native-runtime 原有实现不同，因此不把四项 Native 专用约定强加给 OFF。
+
+重跑 103 组继承回归、三配置 Camera/Canvas 和普通 Release 同包 ON → OFF → ON。继承记录逐区间核对业务结果及引擎函数次数，允许既有脚本消失，不允许增加其他引擎函数执行；每项差异保留前后记录。Scheduler 的 trace、priority、mutation、delay/repeat、共享键、异常、GC、系统身份及固定随机语料与前批相同。原生调用 API 计数为 `2,2,3,2,2`，包含 public/ensure/controller 调用；它与实际脚本执行计数不同，不能据此作性能结论。空场景 60 帧及 gap 的既有零进入记录继续单独核对。
+
+组件定时器的首次继承试跑停在旧 API 计数断言：两个用户生命周期钩子中的原生查询使 userHooks 计数变为 10，纯原生启停各项仍为 0，实际钩子及定时器顺序不变。仅更新计数断言，保留此前 101 组成功记录，从 component-timers 续跑其余夹具、三配置绘制和发布回退。验收器验证成功前缀与续跑日志的准确拼接、106 个不重复 profile，并保存原失败和续跑日志指纹，不把失败试跑作为成功证据。
+
+类型检查、15 套/115 项 Jest、Native 与 HTML5 构建纳入验收，HTML5 SHA-256 与前批一致。三个 C++/头文件使用仓库 `native/.clang-format` 和 clang-format 12.0.1 校验。无 VM 核心未改，原单测日志明确继承；所有播放器串行执行。[本批逐区间、回退、源码与产物指纹](acceptance/native-2d-20261128/native-scheduler-api.json)
+
+| 未通过门禁 | 后续 |
+| --- | --- |
+| 完整 Scheduler API 与诊断 | 静态 enableForTarget 仍使用词法 IDGenerator；诊断格式化/输出仍调用原 TS，不抑制警告来满足零脚本计数。继续迁移并验证 ID 顺序、实际覆写及错误。 |
+| Scheduler 原生状态所有权 | 控制器按既有弱表按需分配，回调及兼容视图仍保存于 VM。不能把本批 API/回调算法完成等同于完整状态收敛。 |
+| 场景/组件其余运行时、资源与整帧 | 场景加载准备、其他组件清理、资产权威状态和 URL 管线继续迁移。内部绑定隐藏、完整输入、整帧签收与默认 Director 推广仍未通过。 |
+
+保留历史 `0xC0000008` 启动风险及 Editor、非 JIT、其他平台/后端、物理触摸等未验证范围；本批不宣称启动可靠性或 CPU/分配/GC 性能收益。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-scheduler-api.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-scheduler-api.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-scheduler-api.cjs <previous-player.exe> <exported-data> <before.json> BEFORE
+node native/tests/2d-poc/run-scheduler-api-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-scheduler-api.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-scheduler-api.json
+```

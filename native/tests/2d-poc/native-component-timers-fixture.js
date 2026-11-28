@@ -164,8 +164,10 @@ function installNativeComponentTimers(cc, expectedNative) {
                 check(counters[name] === 0, name + ' entered engine JS ' + counters[name]);
             }
             // The native invocation helper contributes one API entry per user
-            // hook. Pure native lifecycle operations above still require zero.
-            check(counters.userHooks === 2 || counters.userHooks === 4, 'extra lifecycle bridge entries ' + JSON.stringify(counters));
+            // hook; native public query/ensure/controller functions called by
+            // the hooks also contribute API entries, without executing TS.
+            // Pure native lifecycle operations above still require zero.
+            check([2, 4, 10].includes(counters.userHooks), 'extra lifecycle bridge entries ' + JSON.stringify(counters));
         }
         console.log('NATIVE_COMPONENT_TIMERS ' + JSON.stringify({ native, counters, trace, assignedCalls, getterCalls: getterOrder, metadataGetters,
             restoredKey: true, replacement: true, reentrantSwitch, reentrantLookup: native, internalAccessor: native, proxyAccessor: native, destroyed: true, callbackTiming: true,

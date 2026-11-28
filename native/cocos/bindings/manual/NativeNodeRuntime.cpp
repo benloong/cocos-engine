@@ -13,6 +13,7 @@
     #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_node_events.h"
     #include "bindings/manual/jsb_pointer_dispatcher.h"
+    #include "bindings/manual/jsb_scheduler.h"
     #include "core/Director.h"
     #include "core/data/Object.h"
     #include "core/scene-graph/Node.h"
@@ -203,6 +204,9 @@ enum Method { FIELD,
               RELEASE_ALL,
               RELEASE_ALL_ITEM,
               SCHEDULER_ENSURE,
+              SCHEDULER_PUBLIC,
+              SCHEDULER_TRACK,
+              SCHEDULER_ASSERT,
               SCHEDULER_CONSTRUCT,
               SCHEDULER_CONSTRUCTOR_CALL,
               SCHEDULER_MAP,
@@ -1730,6 +1734,36 @@ bool updatePersistRefs(Value dependencies, bool add, Value scene = v8::Local<v8:
         if (!call(method, asset, args, ignored)) return false;
     }
 }
+bool schedulerDiagnostic(const char* name, Arguments args) {
+    Value api, method, ignored;
+    return get(js(schedulerRuntime), "api", api) && get(api, name, method) && call(method, undefined(), args, ignored);
+}
+bool schedulerTargetKey(Value target, Value& result) {
+    Value value, method;
+    result = undefined();
+    if (!get(target, "uuid", value)) return false;
+    if (!truth(value) && !get(target, "id", value)) return false;
+    if (!truth(value)) return schedulerDiagnostic("error", {v8::Integer::New(isolate(), 1510)});
+    return assetGlobal("String", method) && call(method, undefined(), {value}, result);
+}
+bool schedulerDispatch(Value owner, int operation, Arguments arguments, Value& result) {
+    NativeEventScope scope;
+    v8::TryCatch catcher(isolate());
+    Value method, controller;
+    arguments.insert(arguments.begin(), v8::Integer::New(isolate(), operation));
+    const bool ok = get(js(schedulerRuntime), "ensure", method) && call(method, undefined(), {owner}, controller) && dynamic(controller, "_dispatch", arguments, result);
+    if (!ok) {
+        if (catcher.HasCaught()) catcher.ReThrow();
+        return false;
+    }
+    if (!scope.failed()) return true;
+    Value error;
+    if (!get(scope.frame()->_getJSObject(), "error", error)) return false;
+    scope.restore();
+    isolate()->ThrowException(error);
+    catcher.ReThrow();
+    return false;
+}
 bool installMember(Object prototype, Object descriptors, const char* name, Method kind, int length,
                    bool getter, Method setter, Arguments captures, bool classMember = false, bool strictReceiver = false) {
     Value expected, current, original, selected, configurable, enumerable, writable, replacement;
@@ -1800,6 +1834,112 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
+    if (kind == SCHEDULER_ASSERT) {
+        if (truth(arg(0))) return true;
+        if (!capture(1, method)) return false;
+        return method.As<v8::Function>()->Call(context(), undefined(), static_cast<int>(arguments.size()), const_cast<Value*>(arguments.data())).ToLocal(&ignored);
+    }
+    if (kind == SCHEDULER_PUBLIC) {
+        Value operation;
+        if (!capture(1, operation)) return false;
+        const auto op = operation.As<v8::Int32>()->Value();
+        if (op == 10 || op == 11 || op == 12) return schedulerDispatch(receiver, op, op == 11 ? Arguments{} : Arguments{arg(0)}, op == 11 ? result : ignored);
+        if (op == 6) return schedulerDispatch(receiver, 6, {arg(0)}, result);
+        if (op == 15) return dynamic(receiver, "pauseAllTargetsWithMinPriority", {v8::Number::New(isolate(), 2147483648.0)}, result);
+        if (op == 16) {
+            if (!truth(arg(0))) return true;
+            for (double i = 0;; ++i) {
+                bool before;
+                if (!get(arg(0), "length", value) || !materialIndexBefore(i, value, before)) return false;
+                if (!before) return true;
+                if (!get(receiver, "resumeTarget", method) || !get(arg(0), v8::Number::New(isolate(), i), value) || !call(method, receiver, {value}, ignored)) return false;
+            }
+        }
+        Value target, callback, id, interval, repeat, delay, paused;
+        uint64_t identity;
+        if (op == 0) {
+            callback = arg(0);
+            target = arg(1);
+            interval = arg(2);
+            repeat = arg(3);
+            delay = arg(4);
+            paused = arg(5);
+            if (!callback->IsObject() || !callback.As<v8::Object>()->IsCallable()) {
+                if (!schedulerDiagnostic("warn", {v8::Integer::New(isolate(), 1514)})) return false;
+                callback = arg(1);
+                target = arg(0);
+            }
+            if (arguments.size() >= 3 && arguments.size() <= 5) {
+                paused = v8::Boolean::New(isolate(), truth(repeat));
+                delay = v8::Integer::New(isolate(), 0);
+                Value api, legacy, macro;
+                if (!get(js(schedulerRuntime), "api", api) || !get(api, "legacy", legacy) || !get(legacy, "macro", macro) || !get(macro, "REPEAT_FOREVER", repeat)) return false;
+            }
+            if (!booleanValue(target, value) || !schedulerDiagnostic("assert", {value, v8::Integer::New(isolate(), 1502)}) || !schedulerTargetKey(target, id)) return false;
+            if (id->IsUndefined()) return true;
+            if (!native_event_identity(callback, identity) || !booleanValue(paused, paused)) return false;
+            if (repeat->IsNullOrUndefined()) repeat = v8::Integer::New(isolate(), 0);
+            if (delay->IsNullOrUndefined()) delay = v8::Integer::New(isolate(), 0);
+            if (!schedulerDispatch(receiver, 0, {id, target, v8::Number::New(isolate(), static_cast<double>(identity)), callback, interval, repeat, delay, paused}, value) || !get(value, "2", other)) return false;
+            if (truth(other) && !schedulerDiagnostic("warn", {v8::Integer::New(isolate(), 1511)})) return false;
+            if (!get(value, "0", other)) return false;
+            return !truth(other) || (get(value, "1", other) && schedulerDiagnostic("log", {v8::Integer::New(isolate(), 1507), other, interval}));
+        }
+        if (op == 9) {
+            callback = arg(0);
+            target = arg(1);
+            if (!booleanValue(callback, value) || !schedulerDiagnostic("assert", {value, v8::Integer::New(isolate(), 1508)}) || !booleanValue(target, value) || !schedulerDiagnostic("assert", {value, v8::Integer::New(isolate(), 1509)})) return false;
+        } else
+            target = op == 2 ? arg(1) : arg(0);
+        if (op == 2) {
+            if (!truth(target) || !truth(arg(0))) return true;
+            callback = arg(0);
+        }
+        if ((op == 3 || op == 4) && !truth(target)) return true;
+        if (op == 8 || op == 13 || op == 14) {
+            if (!booleanValue(target, value) || !schedulerDiagnostic("assert", {value, v8::Integer::New(isolate(), op == 13 ? 1503 : op == 14 ? 1504
+                                                                                                                                              : 1505)})) return false;
+        }
+        if (!schedulerTargetKey(target, id)) return false;
+        if (id->IsUndefined()) {
+            if (op == 8 || op == 9) result = v8::False(isolate());
+            return true;
+        }
+        if (op == 1) {
+            if (!booleanValue(arg(2), paused) || !schedulerDispatch(receiver, 1, {id, target, arg(1), paused}, value)) return false;
+            return !truth(value) || schedulerDiagnostic("log", {v8::Integer::New(isolate(), 1506)});
+        }
+        if (op == 2 || op == 9) return native_event_identity(callback, identity) && schedulerDispatch(receiver, op, {id, v8::Number::New(isolate(), static_cast<double>(identity))}, op == 9 ? result : ignored);
+        if (op == 13 || op == 14) return schedulerDispatch(receiver, 7, {id, v8::Boolean::New(isolate(), op == 13)}, ignored);
+        return schedulerDispatch(receiver, op, {id}, op == 8 ? result : ignored);
+    }
+    if (kind == SCHEDULER_TRACK) {
+        Value setup, operation, target, type, tracked, id, previous, native;
+        if (!capture(1, setup) || !capture(2, operation)) return false;
+        const bool update = operation->IsTrue();
+        target = update || !arg(0)->IsObject() || !arg(0).As<v8::Object>()->IsCallable() ? arg(0) : arg(1);
+        bool component;
+        if (!get(setup, "type", type) || !type->IsObject() || !target->InstanceOf(context(), type.As<v8::Object>()).To(&component)) return false;
+        if (component) {
+            if (!get(setup, "nativeTimers", native)) return false;
+            id = key("");
+            if (truth(native)) {
+                if (!get(target, "uuid", id)) return false;
+                if (!truth(id)) id = key("");
+                if (!assetGlobal("String", method) || !call(method, undefined(), {id}, id)) return false;
+            }
+            if (!get(setup, "tracked", tracked) || !dynamic(tracked, "get", {target}, previous)) return false;
+            if (!previous->StrictEquals(id)) {
+                if (!get(setup, "namespace", value) || !dynamic(value, "_trackComponentTimers", truth(native) ? Arguments{target, id} : Arguments{target}, ignored) || !dynamic(tracked, "set", {target, id}, ignored)) return false;
+            }
+        }
+        if (!get(setup, update ? "scheduleUpdate" : "schedule", value)) return false;
+        if (update) return dynamic(value, "call", {receiver, arg(0), arg(1), arg(2)}, result);
+        const auto args = v8::Array::New(isolate(), static_cast<int>(arguments.size()));
+        for (uint32_t i = 0; i < arguments.size(); ++i)
+            if (!args->CreateDataProperty(context(), i, arguments[i]).FromMaybe(false)) return false;
+        return dynamic(value, "apply", {receiver, args}, result);
+    }
     if (kind == NODE_PUBLIC_DESTROY || kind == NODE_PUBLIC_IMMEDIATE) {
         if (!dynamic(receiver, "_destroyNode", {v8::Boolean::New(isolate(), kind == NODE_PUBLIC_IMMEDIATE)}, value)) return false;
         if (kind == NODE_PUBLIC_DESTROY) result = value;
@@ -1866,18 +2006,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     }
     if (kind == SCHEDULER_UNSCHEDULE_ALL) return dynamic(receiver, "unscheduleAllWithMinPriority", {v8::Number::New(isolate(), 2147483648.0)}, ignored);
     if (kind == SCHEDULER_UNSCHEDULE_PRIORITY) {
-        NativeEventScope scope;
-        v8::TryCatch catcher(isolate());
-        const bool ok = get(js(schedulerRuntime), "ensure", method) && call(method, undefined(), {receiver}, value) && dynamic(value, "_dispatch", {v8::Integer::New(isolate(), 5), arg(0)}, ignored);
-        if (!ok) {
-            if (catcher.HasCaught()) catcher.ReThrow();
-            return false;
-        }
-        if (!scope.failed()) return true;
-        if (!get(scope.frame()->_getJSObject(), "error", value)) return false;
-        scope.restore();
-        isolate()->ThrowException(value);
-        return false;
+        return schedulerDispatch(receiver, 5, {arg(0)}, ignored);
     }
     if (kind == RENDERER_PRE_DESTROY) {
         Value setup, type, parent, view, detach, release, invoker;
@@ -3281,12 +3410,38 @@ bool configure_native_node_runtime_accessors(Object metadata) {
 bool configure_native_node_views(Object metadata, Value& response) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
+    if (!get(metadata, "schedulerTracking", setup)) return false;
+    if (setup->IsObject()) {
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
+        if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "schedule", SCHEDULER_TRACK, 0, false, NO_SETTER, {setup, v8::False(isolate())}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "scheduleUpdate", SCHEDULER_TRACK, 3, false, NO_SETTER, {setup, v8::True(isolate())}, false, true)) return false;
+    }
     if (!get(metadata, "schedulerRuntime", setup)) return false;
     if (setup->IsObject()) {
         root(setup, schedulerRuntime);
         if (!get(setup, "type", type)) return false;
         root(type, schedulerClass);
         if (!get(setup, "ensure", value) || !tagAssetMethod(value, SCHEDULER_ENSURE, {}) || !get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "unscheduleAll", SCHEDULER_UNSCHEDULE_ALL, 0, false, NO_SETTER, {}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "unscheduleAllWithMinPriority", SCHEDULER_UNSCHEDULE_PRIORITY, 1, false, NO_SETTER, {}, false, true)) return false;
+        Value api;
+        if (!get(setup, "api", api)) return false;
+        if (api->IsObject()) {
+            if (!get(api, "assert", value) || !tagAssetMethod(value, SCHEDULER_ASSERT, {value})) return false;
+            const struct {
+                const char* name;
+                int length;
+                int operation;
+                bool classMember;
+            } entries[]{
+                {"setTimeScale", 1, 10, false}, {"getTimeScale", 0, 11, false}, {"update", 1, 12, false}, {"schedule", 6, 0, false}, {"scheduleUpdate", 3, 1, false}, {"unschedule", 2, 2, false}, {"unscheduleUpdate", 1, 3, false}, {"unscheduleAllForTarget", 1, 4, false}, {"pauseAllTargetsWithMinPriority", 1, 6, false}, {"pauseTarget", 1, 13, false}, {"resumeTarget", 1, 14, false}, {"isTargetPaused", 1, 8, false}, {"isScheduled", 2, 9, false}, {"pauseAllTargets", 0, 15, true}, {"resumeTargets", 1, 16, true}};
+            for (const auto& entry : entries)
+                if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.name, SCHEDULER_PUBLIC, entry.length, false, NO_SETTER, {v8::Integer::New(isolate(), entry.operation)}, entry.classMember, true)) return false;
+        }
+        if (!get(setup, "nativeCallbacks", value)) return false;
+        if (truth(value)) {
+            if (!get(prototype, "update", value) || !value->IsFunction()) return false;
+            se::Value update;
+            se::internal::jsToSeValue(isolate(), value, &update);
+            configure_native_scheduler_callbacks(update.toObject());
+        }
         if (setup.As<v8::Object>()->HasOwnProperty(context(), key("constructor")).FromMaybe(false)) {
             Value construction, map, constructTrap, applyTrap, current;
             if (!get(setup, "constructor", construction) || !construction->IsObject() || !get(construction, "map", map) || !tagAssetMethod(map, SCHEDULER_MAP, {}) || !get(setup, "type", type) || !type->IsFunction()) return false;

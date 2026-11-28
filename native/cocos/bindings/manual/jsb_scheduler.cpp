@@ -7,6 +7,7 @@
     #include <set>
     #include "bindings/auto/jsb_scene_auto.h"
     #include "bindings/jswrapper/v8/Utils.h"
+    #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/NativeNodeRuntime.h"
     #include "bindings/manual/jsb_conversions.h"
     #include "core/Director.h"
@@ -16,6 +17,7 @@ namespace {
 se::Class *controllerClass{nullptr};
 se::Value schedulerUpdate;
 se::Value callbackBridge;
+bool nativeCallbacks{false};
 std::set<cc::core::Scheduler *> controllers;
 uint64_t nextHandle{0};
 
@@ -93,6 +95,23 @@ struct ScriptCallback final : cc::core::Scheduler::Callback {
                                      : data->Get(context, 1).ToLocal(&method);
         if (resolved && update && method->IsNullOrUndefined()) return true;
         if (!resolved && !catcher.HasCaught()) return false;
+        if (nativeCallbacks) {
+            if (!resolved) {
+                const auto error = catcher.Exception();
+                catcher.Reset();
+                se::HandleObject envelope(se::Object::createPlainObject());
+                envelope->_getJSObject()->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "error"), error).Check();
+                capture_native_event_error(envelope.get());
+                if (catcher.HasCaught()) catcher.ReThrow();
+                return false;
+            }
+            const auto args = v8::Array::New(isolate, 1);
+            args->CreateDataProperty(context, 0, v8::Number::New(isolate, elapsed)).Check();
+            v8::Local<v8::Value> result;
+            const bool ok = native_event_invoke(target, method, args, result);
+            if (!ok && catcher.HasCaught()) catcher.ReThrow();
+            return ok;
+        }
         se::Value receiver, function;
         se::internal::jsToSeValue(isolate, target, &receiver);
         se::internal::jsToSeValue(isolate, resolved ? method : catcher.Exception(), &function);
@@ -224,6 +243,7 @@ bool register_native_scheduler(se::Object *jsb) {
         schedulerUpdate.setUndefined();
         callbackBridge.setUndefined();
         controllerClass = nullptr;
+        nativeCallbacks = false;
     });
     return true;
 }
@@ -233,8 +253,13 @@ cc::core::Scheduler *get_native_scheduler(se::Object *object) {
 bool is_native_scheduler_update(se::Object *method) {
     return schedulerUpdate.isObject() && method && method->strictEquals(schedulerUpdate.toObject());
 }
+void configure_native_scheduler_callbacks(se::Object *update) {
+    schedulerUpdate.setObject(update, true);
+    nativeCallbacks = true;
+}
 #else
 bool register_native_scheduler(se::Object *) { return true; }
 cc::core::Scheduler *get_native_scheduler(se::Object *) { return nullptr; }
 bool is_native_scheduler_update(se::Object *) { return false; }
+void configure_native_scheduler_callbacks(se::Object *) {}
 #endif

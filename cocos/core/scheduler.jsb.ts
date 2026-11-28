@@ -92,6 +92,8 @@ if (enabled) {
             type: PublicScheduler, prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto), controllers,
             namespace: jsb, ensure: ensureNativeScheduler,
             constructor: { parent: System, map: createMap },
+            api: { assert: assertID, error: errorID, warn: warnID, log: logID, legacy: legacyCC },
+            nativeCallbacks: true,
         } });
         PublicScheduler = native?.scheduler || PublicScheduler;
         legacyCC.Scheduler = PublicScheduler;

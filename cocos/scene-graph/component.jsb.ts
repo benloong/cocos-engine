@@ -155,6 +155,12 @@ if (tracksComponentTimers) {
         track(target);
         return scheduleUpdate.call(this, target, priority, paused);
     };
+    if (jsb.Node._installNativeShell?.length === 5) {
+        jsb.Node._installNativeShell(undefined, { schedulerTracking: {
+            prototype: Scheduler.prototype, descriptors: Object.getOwnPropertyDescriptors(Scheduler.prototype),
+            schedule, scheduleUpdate, tracked, type: Component, nativeTimers, namespace: jsb.Node,
+        } });
+    }
 }
 
 if (nativeActivation) {
