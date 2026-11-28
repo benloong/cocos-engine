@@ -2311,3 +2311,52 @@ node native/tests/2d-poc/run-director-api.cjs <previous-player.exe> <exported-da
 node native/tests/2d-poc/run-director-api-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-director-api.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-director-api.json
 ```
+
+## 第六十三批：场景入口、加载回调与批量创建控制
+
+本批以 `058c4126a7` 为基线。原有 C++ Director 继续管理当前场景、常驻节点转移、旧场景销毁/释放、激活及事件顺序；本批进一步接管公开入口与回调编排。Director/Node/Scene 的 JSB 仅增加已有初始化入口的类、方法、事件和准备函数身份，没有增加绑定入口、公开类型或新 JSB 算法。共享 Director/Node/Scene、JSB 序列化工具及 Web 源码不改。
+
+### 切换与加载入口
+
+runSceneImmediate 在 C++ 按实际 SceneAsset 类型取出 scene，并使用原 assertID 校验实际 Scene 类型，然后在既有原生错误作用域调用当前 `_runSceneImmediate`。before/after 包装函数由 C++ 创建，分别直接调用用户函数的零参数及 `(null, scene)` 形式，保留 bool 状态、异常原值、忽略返回值和单例闭包接收者。原位置是直接调用，故没有额外引入 Reflect.apply。原生场景准备适配也直接解析当前 `_load`，不再经过 operation 0 的 TS 分支。
+
+runScene 保留 SceneAsset 展开和 Boolean/assert 校验，读取接收者当前的 once 与 END_FRAME，登记一个 C++ 回调。交付时再读取当前 runSceneImmediate；回调不会保存在全局 strict-method 根表，待交付场景只随监听器保活，完成或取消后可以回收。真实 END_FRAME 交付与单独取消均纳入测试，不只直接调用人工回调。
+
+loadScene 依次保留忙碌状态的重复读取、实际 bundles.find/getSceneInfo、BEFORE_SCENE_LOADING、`_loadingScene` 写入和 console.time，再调用实际 Bundle.loadScene。C++ 完成回调先执行当前 console.timeEnd，清空加载标记，再处理错误或解析当前 runSceneImmediate。同步回调、方法抛错前的部分状态、原始错误负载和接收者/参数不作重排。preloadScene 保留四个原参数 `(name, null, progress, loaded)`；缺失场景时仍构造当前 Error、调用实际完成函数并输出原诊断。
+
+本批没有把默认 Bundle.loadScene/preloadScene、请求/任务/URL 管线或诊断格式化改为 Native。人工 Bundle 用于隔离入口行为，真实场景切换另有独立记录；加载帧的原有诊断没有为计数而关闭。
+
+### 场景准备与序列化边界
+
+Scene._load 的 `_scene/_inited` 控制、批量创建时机和原 native load 调用移入 C++，保留真实 oldLoad.call。Prefab 展开、target override、updateChildrenForDeserialize 继续调用原 JSB 准备函数，C++ 不实现 serialize/deserialize。初始化成功后才写 `_inited=true`；准备或后续同步出错时保留原来的部分状态和重试行为。
+
+Node/Scene._onBatchCreated 的父节点/子列表读取、兄弟索引、固定长度遍历、事件、TRS 标志与调用顺序由 C++ 执行。Node 在存在待恢复组件时仍调用 JSB commitComponents；没有待恢复项时直接略过规范提交函数。Node 的位置、缩放、四元数和欧拉角同步也由 C++ 按原顺序读取向量、取得当前方法和坐标后调用，保留真实 getter、方法覆写及错误。遍历使用已有 JS 比较运算服务，不将任意长度强制简化为整数快照。
+
+这只是准备流程的控制和运行同步迁移。未声称 Prefab/反序列化代码已经 Native 化，也没有因 `_inited` 为真而省略旧实现仍要求执行的反序列化子树同步。
+
+### 验收、实际残留与下一步
+
+普通/getter 各两次 VM、27 个具名区间中，16 个独立入口/控制区间无非 main.js 脚本；其余十一项保留脚本源码片段、完整函数指纹和执行次数。前一播放器配同一新包、当前播放器配旧包各校准 27 个区间，两个关闭配置各覆盖 24 个。残留区间逐函数与前一播放器的同包结果比较，只允许既有函数执行减少，不能用匿名函数名掩盖新脚本来源。[区间、回退、归因与指纹](acceptance/native-2d-20261128/native-scene-runtime.json)
+
+| 已观测的脚本来源 | 后续职责 |
+| --- | --- |
+| Prefab 展开、target override、updateChildrenForDeserialize | 保持 JSB 序列化准备边界，加载/准备帧单独记录，不伪装为普通稳态帧。 |
+| Node 的 parent/prefab/sibling-index 视图 | 继续将普通运行视图改为 C++；真实用户 getter/覆写仍按需执行。 |
+| ScriptComponent 激活/销毁 dispatcher 与 internalOnDestroy | 将默认分派和属性适配迁入 C++，仅进入实际用户生命周期函数。 |
+| Director 实际 on/emit 登记与事件转发、isCCObject 和 forceResizeAllWindows | 清除真实场景切换中的默认事件/窗口转发，保留用户监听器与实际状态变更。 |
+| 诊断与默认 Bundle/加载管线 | 保留原行为并继续迁移；不能以人工 Bundle 的零脚本入口测试签收完整加载。 |
+
+真实场景验证 before → BEFORE_SCENE_LAUNCH → onLoad/onEnable → launched → AFTER_SCENE_LAUNCH，以及后续 onDisable/onDestroy、旧 Scene/Node/ScriptComponent 回收。延迟场景交付和取消后也能回收，批量创建覆盖固定子数量、索引、变换顺序和原始错误。控制台/Inspector 会保留被记录的 Error 及栈上下文，GC 夹具改用原始字符串错误负载；新旧播放器均验证此隔离，抛出 Symbol 的原始异常另行测试，不将观察器保活误作引擎释放失败。
+
+109 组继承 profile、三配置 Camera/Canvas 和普通 Release 同包 ON → OFF → ON 纳入验收。上一批启动 Scheduler 释放负例明确继承，当前 Director 专项在两个 VM 重查回收。类型检查、15 套/115 项 Jest、Native/HTML5 构建和一个 C++ 文件的 native/.clang-format / clang-format 12.0.1 校验纳入验收；Web 产物哈希保持一致。无 VM 核心未改，原日志继承而非重跑。
+
+完整场景零脚本、完整 Director/组件分派/加载管线、原生状态所有权、内部绑定隐藏、整帧签收和默认推广继续未通过。历史 `0xC0000008` 启动风险及性能、Editor、非 JIT、其他平台/后端、物理触摸等范围继续保留，没有新增智能指针或 C++ 序列化算法。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-scene-runtime.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-scene-runtime.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-scene-runtime.cjs <previous-player.exe> <exported-data> <before.json> BEFORE
+node native/tests/2d-poc/run-scene-runtime-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-scene-runtime.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-scene-runtime.json
+```

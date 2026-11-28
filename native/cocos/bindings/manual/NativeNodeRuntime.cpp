@@ -227,6 +227,19 @@ enum Method { FIELD,
               DIRECTOR_PERSIST_REMOVE,
               DIRECTOR_PERSIST_VIEW,
               DIRECTOR_PERSIST_QUERY,
+              DIRECTOR_SCENE_IMMEDIATE,
+              DIRECTOR_SCENE_DEFERRED,
+              DIRECTOR_SCENE_LATER,
+              DIRECTOR_SCENE_BEFORE,
+              DIRECTOR_SCENE_AFTER,
+              DIRECTOR_SCENE_LOAD,
+              DIRECTOR_SCENE_PRELOAD,
+              DIRECTOR_SCENE_BUNDLE,
+              DIRECTOR_SCENE_LOADED,
+              SCENE_LOAD,
+              SCENE_BATCH,
+              NODE_BATCH,
+              NODE_SYNC,
               SCHEDULER_ASSERT,
               SCHEDULER_CONSTRUCT,
               SCHEDULER_CONSTRUCTOR_CALL,
@@ -280,6 +293,7 @@ se::Value spriteFrameGet, spriteFrameSet;
 se::Value materialViews;
 se::Value assetManagement, releaseTemps;
 se::Value schedulerRuntime, schedulerClass, directorScheduler, nativeDirector;
+se::Value sceneLoading;
 bool fieldCleanupJIT = true;
 bool nativeUILayoutSignals = false;
 bool nativeComponentCleanup = false;
@@ -1774,6 +1788,34 @@ bool directorScope(const std::function<bool()>& action) {
     catcher.ReThrow();
     return false;
 }
+bool sceneCallback(const std::function<bool()>& action) {
+    v8::TryCatch catcher(isolate());
+    if (action()) return true;
+    if (catcher.HasCaught()) {
+        const auto error = catcher.Exception();
+        catcher.Reset();
+        se::HandleObject envelope(se::Object::createPlainObject());
+        envelope->_getJSObject()->CreateDataProperty(context(), key("error"), error).Check();
+        capture_native_event_error(envelope.get());
+        if (catcher.HasCaught()) catcher.ReThrow();
+    }
+    return false;
+}
+bool sceneType(Value setup, Value input, bool assertPresent, Value& result) {
+    Value type, method, ignored, condition;
+    bool instance;
+    result = input;
+    if (!get(setup, "asset", type) || !type->IsObject() || !result->InstanceOf(context(), type.As<v8::Object>()).To(&instance)) return false;
+    if (instance && !get(result, "scene", result)) return false;
+    if (!get(setup, "assert", method)) return false;
+    if (assertPresent && (!booleanValue(result, condition) || !call(method, undefined(), {condition, v8::Integer::New(isolate(), 1205)}, ignored))) return false;
+    return get(setup, "scene", type) && type->IsObject() && result->InstanceOf(context(), type.As<v8::Object>()).To(&instance) && call(method, undefined(), {v8::Boolean::New(isolate(), instance), v8::Integer::New(isolate(), 1216)}, ignored);
+}
+bool sceneTimer(const char* name, Value sceneName) {
+    Value console, method, ignored;
+    v8::Local<v8::String> label;
+    return get(context()->Global(), "console", console) && get(console, name, method) && sceneName->ToString(context()).ToLocal(&label) && call(method, console, {v8::String::Concat(isolate(), key("LoadScene "), label)}, ignored);
+}
 bool schedulerTargetKey(Value target, Value& result) {
     Value value, method;
     result = undefined();
@@ -1870,6 +1912,139 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
+    if (kind == DIRECTOR_SCENE_BEFORE || kind == DIRECTOR_SCENE_AFTER) {
+        if (!capture(1, method)) return false;
+        const bool ok = sceneCallback([&] { return call(method, undefined(), kind == DIRECTOR_SCENE_BEFORE ? Arguments{} : Arguments{v8::Null(isolate()), arg(0)}, ignored); });
+        result = v8::Boolean::New(isolate(), ok);
+        return true;
+    }
+    if (kind == DIRECTOR_SCENE_LATER) {
+        Value owner, scene, before, launched;
+        return capture(1, owner) && capture(2, scene) && capture(3, before) && capture(4, launched) && dynamic(owner, "runSceneImmediate", {scene, before, launched}, ignored);
+    }
+    if (kind == DIRECTOR_SCENE_IMMEDIATE || kind == DIRECTOR_SCENE_DEFERRED) {
+        Value setup, native, scene;
+        if (!capture(1, setup) || !capture(2, native) || !sceneType(setup, arg(0), kind == DIRECTOR_SCENE_DEFERRED, scene)) return false;
+        if (kind == DIRECTOR_SCENE_DEFERRED) {
+            Value event;
+            return get(receiver, "once", method) && get(setup, "events", event) && get(event, "END_FRAME", event) && make(DIRECTOR_SCENE_LATER, "", 0, {receiver, scene, arg(1), arg(2)}, value) && call(method, receiver, {event, value}, ignored);
+        }
+        return directorScope([&] {
+            Value before = undefined(), after = undefined();
+            if (!get(native, "_runSceneImmediate", method)) return false;
+            if (truth(arg(1)) && !make(DIRECTOR_SCENE_BEFORE, "", 0, {arg(1)}, before)) return false;
+            if (truth(arg(2)) && !make(DIRECTOR_SCENE_AFTER, "", 1, {arg(2)}, after)) return false;
+            return call(method, native, {scene, before, after}, ignored);
+        });
+    }
+    if (kind == DIRECTOR_SCENE_BUNDLE) {
+        if (!capture(1, value) || !dynamic(arg(0), "getSceneInfo", {value}, other)) return false;
+        result = v8::Boolean::New(isolate(), truth(other));
+        return true;
+    }
+    if (kind == DIRECTOR_SCENE_LOADED) {
+        Value setup, owner, sceneName, launched, unloaded;
+        if (!capture(1, setup) || !capture(2, owner) || !capture(3, sceneName) || !capture(4, launched) || !capture(5, unloaded) || !sceneTimer("timeEnd", sceneName) || !set(owner, "_loadingScene", key(""))) return false;
+        if (!truth(arg(0))) return dynamic(owner, "runSceneImmediate", {arg(1), unloaded, launched}, ignored);
+        if (!get(setup, "error", method) || !call(method, undefined(), {arg(0)}, ignored)) return false;
+        return !truth(launched) || call(launched, undefined(), {arg(0)}, ignored);
+    }
+    if (kind == DIRECTOR_SCENE_LOAD || kind == DIRECTOR_SCENE_PRELOAD) {
+        Value setup, manager, bundle;
+        if (!capture(1, setup)) return false;
+        if (kind == DIRECTOR_SCENE_LOAD) {
+            if (!get(receiver, "_loadingScene", value)) return false;
+            if (truth(value)) {
+                result = v8::False(isolate());
+                return get(setup, "warn", method) && get(receiver, "_loadingScene", value) && call(method, undefined(), {v8::Integer::New(isolate(), 1208), arg(0), value}, ignored);
+            }
+        }
+        if (!get(setup, "manager", manager) || !get(manager, "bundles", value) || !get(value, "find", method) || !make(DIRECTOR_SCENE_BUNDLE, "", 1, {arg(0)}, other) || !call(method, value, {other}, bundle)) return false;
+        if (truth(bundle)) {
+            if (kind == DIRECTOR_SCENE_PRELOAD) return dynamic(bundle, "preloadScene", {arg(0), v8::Null(isolate()), arg(1), arg(2)}, ignored);
+            Value event;
+            if (!get(receiver, "emit", method) || !get(setup, "events", event) || !get(event, "BEFORE_SCENE_LOADING", event) || !call(method, receiver, {event, arg(0)}, ignored) || !set(receiver, "_loadingScene", arg(0)) || !sceneTimer("time", arg(0)) || !get(bundle, "loadScene", method) || !make(DIRECTOR_SCENE_LOADED, "", 2, {setup, receiver, arg(0), arg(1), arg(2)}, value) || !call(method, bundle, {arg(0), value}, ignored)) return false;
+            result = v8::True(isolate());
+            return true;
+        }
+        if (kind == DIRECTOR_SCENE_LOAD) {
+            result = v8::False(isolate());
+            return get(setup, "errorID", method) && call(method, undefined(), {v8::Integer::New(isolate(), 1209), arg(0)}, ignored);
+        }
+        v8::Local<v8::String> sceneName;
+        if (!arg(0)->ToString(context()).ToLocal(&sceneName)) return false;
+        const auto message = v8::String::Concat(isolate(), v8::String::Concat(isolate(), key("Can not preload the scene \""), sceneName), key("\" because it is not in the build settings."));
+        if (truth(arg(2))) {
+            Value type, error;
+            if (!get(context()->Global(), "Error", type) || !construct(type, {message}, type, error) || !call(arg(2), undefined(), {error}, ignored)) return false;
+        }
+        return get(setup, "error", method) && call(method, undefined(), {v8::String::Concat(isolate(), key("preloadScene: "), message)}, ignored);
+    }
+    if (kind == SCENE_LOAD) {
+        Value setup, editor, test;
+        if (!capture(1, setup) || !set(receiver, "_scene", receiver) || !get(receiver, "_inited", value)) return false;
+        if (!truth(value)) {
+            if (!get(setup, "test", test) || !get(setup, "editor", editor)) return false;
+            if (truth(test) && (!get(setup, "assert", method) || !get(receiver, "_activeInHierarchy", value) || !call(method, undefined(), {v8::Boolean::New(isolate(), !truth(value)), key("Should deactivate ActionManager and EventManager by default")}, ignored))) return false;
+            if (!get(setup, "expand", method) || !call(method, undefined(), {receiver}, ignored) || !get(setup, "overrides", method) || !call(method, undefined(), {receiver}, ignored) || !get(receiver, "_onBatchCreated", method)) return false;
+            value = v8::False(isolate());
+            if (truth(editor) && !get(receiver, "_prefabSyncedInLiveReload", value)) return false;
+            if (!call(method, receiver, {value}, ignored) || !set(receiver, "_inited", v8::True(isolate()))) return false;
+        }
+        return get(setup, "children", method) && call(method, undefined(), {receiver}, ignored) && get(setup, "load", value) && dynamic(value, "call", {receiver}, ignored);
+    }
+    if (kind == SCENE_BATCH || kind == NODE_BATCH) {
+        Value setup;
+        if (!capture(1, setup)) return false;
+        if (kind == NODE_BATCH) {
+            if (!get(setup, "components", value)) return false;
+            if (truth(value)) {
+                if (!dynamic(receiver, "_shellState", {v8::Integer::New(isolate(), 0)}, value)) return false;
+                if (truth(value) && (!get(setup, "commit", method) || !call(method, undefined(), {receiver}, ignored))) return false;
+            }
+            Value mask;
+            int32_t bits, active;
+            if (!get(receiver, "_eventMask", mask) || !mask->Int32Value(context()).To(&bits) || !get(setup, "active", mask) || !mask->Int32Value(context()).To(&active)) return false;
+            if (bits & active) {
+                if (!get(receiver, "_activeInHierarchy", value)) return false;
+                if (!truth(value) && (!get(receiver, "emit", method) || !get(setup, "events", value) || !get(value, "ACTIVE_CHANGED", value) || !call(method, receiver, {value, receiver, v8::False(isolate())}, ignored))) return false;
+            }
+            if (!get(setup, "trs", value) || !set(receiver, "hasChangedFlags", value)) return false;
+        } else {
+            if (!get(receiver, "_parent", value)) return false;
+            if (truth(value) && (!get(receiver, "_parent", value) || !get(value, "children", value) || !dynamic(value, "indexOf", {receiver}, value) || !set(receiver, "_siblingIndex", value))) return false;
+        }
+        Value children, length;
+        if (!get(receiver, "_children", children) || !get(children, "length", length)) return false;
+        for (double i = 0;; ++i) {
+            int order;
+            bool unordered;
+            if (!compare_native_pointer_values(v8::Number::New(isolate(), i), length, order, unordered)) return false;
+            if (unordered || order >= 0) break;
+            Value child;
+            if (!get(children, v8::Number::New(isolate(), i), child) || !set(child, "_siblingIndex", v8::Number::New(isolate(), i)) || !dynamic(child, "_onBatchCreated", {arg(0)}, ignored)) return false;
+        }
+        return kind == SCENE_BATCH || (get(setup, "sync", method) && call(method, undefined(), {receiver}, ignored));
+    }
+    if (kind == NODE_SYNC) {
+        Value vector;
+        for (const auto& entry : {std::pair<const char*, const char*>{"_lpos", "setPositionForJS"}, {"_lscale", "setScaleForJS"}, {"_lrot", "setRotationForJS"}, {"_euler", "setRotationFromEulerForJS"}}) {
+            if (!get(arg(0), entry.first, vector) || !get(arg(0), entry.second, method)) return false;
+            Arguments values;
+            for (const auto* field : {"x", "y", "z"}) {
+                Value coordinate;
+                if (!get(vector, field, coordinate)) return false;
+                values.push_back(coordinate);
+            }
+            if (std::string(entry.first) == "_lrot") {
+                Value coordinate;
+                if (!get(vector, "w", coordinate)) return false;
+                values.push_back(coordinate);
+            }
+            if (!call(method, arg(0), values, ignored)) return false;
+        }
+        return true;
+    }
     if (kind == DIRECTOR_FLAG) {
         return capture(1, name) && capture(2, value) && set(receiver, name, value);
     }
@@ -3461,7 +3636,7 @@ void initialize() {
         nativeMethods.clear();
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &sceneLoading}) value->setUndefined();
         fieldCleanupJIT = true;
         nativeUILayoutSignals = false;
         nativeComponentCleanup = false;
@@ -3673,6 +3848,13 @@ bool configure_native_node_views(Object metadata, Value& response) {
             for (const auto* control : {"purgeDirector", "reset", "end"})
                 if (!installMember(owner.As<v8::Object>(), own, control, DIRECTOR_CONTROL, 0, false, NO_SETTER, {native, v8::Integer::New(isolate(), operation++)}, false, true, true)) return false;
             if (!installMember(owner.As<v8::Object>(), own, "addPersistRootNode", DIRECTOR_PERSIST_ADD, 1, false, NO_SETTER, {native, runtime}, false, true) || !installMember(owner.As<v8::Object>(), own, "removePersistRootNode", DIRECTOR_PERSIST_REMOVE, 1, false, NO_SETTER, {native, runtime}, false, true) || !installMember(owner.As<v8::Object>(), own, "_persistRootNodes", DIRECTOR_PERSIST_VIEW, 0, true, NO_SETTER, {native, runtime}, false, true) || !installMember(proto, snapshot, "isPersistRootNode", DIRECTOR_PERSIST_QUERY, 1, false, NO_SETTER, {}, true, true)) return false;
+            Value scenes;
+            if (!get(setup, "scenes", scenes)) return false;
+            if (scenes->IsObject()) {
+                if (!installMember(owner.As<v8::Object>(), own, "runSceneImmediate", DIRECTOR_SCENE_IMMEDIATE, 3, false, NO_SETTER, {scenes, native}, false, true)) return false;
+                for (const auto& entry : {std::pair<const char*, Method>{"runScene", DIRECTOR_SCENE_DEFERRED}, {"loadScene", DIRECTOR_SCENE_LOAD}, {"preloadScene", DIRECTOR_SCENE_PRELOAD}})
+                    if (!installMember(proto, snapshot, entry.first, entry.second, 3, false, NO_SETTER, {scenes, native}, true, true)) return false;
+            }
         }
     }
     if (!get(metadata, "spriteCleanup", setup)) return false;
@@ -4032,6 +4214,12 @@ bool configure_native_node_views(Object metadata, Value& response) {
         root(value, serializationState);
         const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
         if (!get(setup, "nativeDestruction", value)) return false;
+        Value batch;
+        if (!get(setup, "batch", batch)) return false;
+        if (batch->IsObject()) {
+            Value sync;
+            if (!get(batch, "sync", sync) || !tagAssetMethod(sync, NODE_SYNC, {}) || !installMember(proto, snapshot, "_onBatchCreated", NODE_BATCH, 1, false, NO_SETTER, {batch}, false, true)) return false;
+        }
         if (truth(value) && (!installMember(proto, snapshot, "destroy", NODE_PUBLIC_DESTROY, 0, false, NO_SETTER, {}, false, true) || !installMember(proto, snapshot, "_destroyImmediate", NODE_PUBLIC_IMMEDIATE, 0, false, NO_SETTER, {}, false, true) || !installMember(proto, snapshot, "destroyAllChildren", NODE_DESTROY_CHILDREN, 0, false, NO_SETTER, {}, true, true))) return false;
         const struct {
             const char* name;
@@ -4093,18 +4281,25 @@ bool configure_native_node_views(Object metadata, Value& response) {
         root(value, legacySceneCtor);
         const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
         if (!installMember(proto, snapshot, "_ctor", SCENE_CTOR, 0, false, NO_SETTER, {}) || !installMember(proto, snapshot, "_globals", SCENE_GLOBAL_GET, 0, true, SCENE_GLOBAL_SET, {}) || !installMember(proto, snapshot, "globals", SCENE_GLOBAL_GET, 0, true, NO_SETTER, {}) || !installMember(proto, snapshot, "_renderScene", SCENE_RENDER_GET, 0, true, NO_SETTER, {}) || !installMember(proto, snapshot, "renderScene", SCENE_RENDER_GET, 0, true, NO_SETTER, {})) return false;
+        Value loading;
+        if (!get(setup, "loading", loading)) return false;
+        if (loading->IsObject()) {
+            root(loading, sceneLoading);
+            if (!installMember(proto, snapshot, "_load", SCENE_LOAD, 0, false, NO_SETTER, {loading}, false, true) || !installMember(proto, snapshot, "_onBatchCreated", SCENE_BATCH, 1, false, NO_SETTER, {loading}, false, true)) return false;
+        }
     }
     return true;
 }
 bool adapt_native_director_assets(unsigned operation, const se::Value& first, const se::Value& second, bool& handled) {
     // Older bundles supply no asset service identities and keep their adapter.
-    handled = assetManagement.isObject() && (operation == 1 || operation == 2 || operation == 3 || (operation == 4 && first.isBoolean() && (first.toBoolean() || (schedulerRuntime.isObject() && nativeDirector.isObject()))));
+    handled = (operation == 0 && sceneLoading.isObject()) || (assetManagement.isObject() && (operation == 1 || operation == 2 || operation == 3 || (operation == 4 && first.isBoolean() && (first.toBoolean() || (schedulerRuntime.isObject() && nativeDirector.isObject())))));
     if (!handled) return true;
     v8::TryCatch catcher(isolate());
     Value a, b, release, ignored;
     se::internal::seToJsValue(isolate(), first, &a);
     se::internal::seToJsValue(isolate(), second, &b);
     const bool ok = [&] {
+        if (operation == 0) return dynamic(a, "_load", {}, ignored);
         if (operation == 1) {
             Value scene, method;
             return get(a, "emit", method) && get(b, "renderScene", scene) && call(method, a, {key("scene-changed-for-persists"), scene}, ignored);

@@ -146,5 +146,7 @@ patch_cc_Scene({Scene, SceneGlobals});
 if (jsb.Node._installNativeShell?.length === 4 || jsb.Node._installNativeShell?.length === 5) {
     jsb.Node._installNativeShell(undefined, { scene: {
         prototype: sceneProto, descriptors: Object.getOwnPropertyDescriptors(sceneProto), node: Node,
+        loading: { load: oldLoad, expand: expandNestedPrefabInstanceNode, overrides: applyTargetOverrides,
+            children: updateChildrenForDeserialize, editor: EDITOR, test: TEST, assert },
     } });
 }

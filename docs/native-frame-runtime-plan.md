@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-28 场景入口、加载回调与批量创建控制下沉。** C++ 接管即时/帧末切换、loadScene/preloadScene 的入口和完成回调编排，以及 Scene._load 的运行控制、Node/Scene 批量创建和变换同步。Prefab/反序列化准备、待恢复组件提交仍由现有 JSB 函数执行，未将序列化算法迁入 C++。普通/getter 各两次 VM、27 个区间中 16 个无非 main.js 脚本；其余十一项按源码指纹归因，真实切换覆盖用户组件生命周期、延迟交付/取消和回收。当前仍观测到组件激活/销毁转发、Director 事件包装、parent/prefab/sibling-index 视图及窗口强制刷新，不能签收完整场景零脚本。三个 JSB 文件仅增加身份元数据，Web 不改，一个 C++ 文件通过原有格式校验。下一批优先清除这些真实切换残留，再继续构造、加载管线和渲染初始化；整帧与默认推广保持未通过。[职责与实际残留](native-input-runtime.md#第六十三批场景入口加载回调与批量创建控制)
+
 **2026-11-28 Director 系统登记、运行控制与常驻节点公开接口下沉。** C++ 接管单例系统登记/解除登记、查询和调度器替换，状态访问器、暂停/恢复/启动/停止、purge/reset/end 以及常驻节点公开登记/查询也复用原生服务。保留实际方法/getter/find/迭代器、重复读取、部分写入与原始异常，默认控制箭头函数继续禁止构造。普通/getter 各两次 VM、36 个区间均无非 main.js 脚本；新旧包及两个关闭配置有行为对照。JSB 仅补充已有入口的描述符和身份元数据，Web 不改，一个 C++ 文件通过原有格式校验。Director 构造、场景加载/切换包装、渲染管线、诊断、状态所有权及内部隐藏继续迁移，整帧与默认推广保持未通过。[职责与后续门禁](native-input-runtime.md#第六十二批director-系统登记运行控制与常驻节点公开接口)
 
 **2026-11-28 System 默认接口、目标 ID 与系统回调下沉。** C++ 接管 System 的 id/priority、空方法和优先级比较，Scheduler.enableForTarget 继续使用同一个模块私有 IDGenerator，getNewId 的递增、转换及实际 toString 也由 C++ 执行。系统 update/postUpdate 直接使用现有原生事件作用域，显式单例 Director.tick 不再执行 JSB 调用包装，并修正旧原生桥对 getter 抛出 Symbol 的损失。普通/getter 各两次 VM、27 个区间均无非 main.js 脚本；新旧包及关闭配置有独立校准。Native-only legacy 模块仅追加私有身份登记元数据，未增加导出或改动原算法；Web 不改，三个 C++ 文件通过原有格式校验。公开 System/IDGenerator 构造、诊断、状态所有权、完整整帧与默认推广仍待完成。[职责、对照及后续](native-input-runtime.md#第六十一批system-默认接口目标-id-与系统回调)

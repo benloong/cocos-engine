@@ -14,7 +14,7 @@ import { callInNextTick } from '../core/utils/misc';
 import { createMap } from '../core/utils/js-typed';
 import * as assetUtilities from '../core/utils/js';
 import { setTimeoutRAF } from '../../pal/utils';
-import { Director, director } from './director';
+import { Director, director, DirectorEvent } from './director';
 import { input } from '../input';
 import '../input/input-dispatch.jsb';
 import { installNativePointerSources } from '../input/pointer-source.jsb';
@@ -30,7 +30,7 @@ import { SceneAsset } from '../asset/assets/scene-asset';
 import assetManager from '../asset/asset-manager/asset-manager';
 import { Scene } from '../scene-graph/scene';
 import { NodeEventType } from '../scene-graph/node-event';
-import { warnID, assertID } from '../core/platform/debug';
+import { warnID, assertID, errorID, error } from '../core/platform/debug';
 import { callNativeEvent as callNative, eventIdentity as identity, invokeScriptEvent as invoke, nativeEventCalls } from '../core/event/native-event-bridge.jsb';
 import { System } from '../core/system';
 import { Scheduler, ensureNativeScheduler } from '../core/scheduler.jsb';
@@ -248,6 +248,8 @@ if (jsb.Node._installNativeShell?.length === 5) {
         tick: nativeTickFallback,
         runtime: { descriptors: Object.getOwnPropertyDescriptors(director), ensure: ensureNativeScheduler,
             scheduler: Scheduler, warn: warnID, legacy: cclegacy },
+        scenes: { asset: SceneAsset, scene: Scene, events: DirectorEvent, manager: assetManager,
+            assert: assertID, warn: warnID, errorID, error },
     } });
     jsb.Node._installNativeShell(undefined, { assetManagement: {
         manager: assetManager, managerPrototype: Object.getPrototypeOf(assetManager), managerDescriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(assetManager)),
