@@ -2184,8 +2184,11 @@ bool builtinMethod(Value method, int scriptId, const char* source) {
 }
 bool builtinBloomType(Value& result) {
     result = undefined();
-    Value system, getter;
-    if (!passiveProperty(context()->Global(), key("System"), "value", system) || !system->IsObject() || system->IsProxy() || !passiveProperty(system, key("get"), "value", getter) || !functionSource(getter, "function(id){varload=this[REGISTRY][id];if(load&&load.e===null&&!load.E){if(load.er)returnnull;returnload.n;}}", true, "src/system.bundle.js")) return true;
+    Value system, getter, originalSystem;
+    if (!passiveProperty(context()->Global(), key("System"), "value", system) || !system->IsObject() || system->IsProxy()) return true;
+    const bool captured = builtinPipelineRuntime.isObject() && passiveProperty(js(builtinPipelineRuntime), key("loaderSystem"), "value", originalSystem) && originalSystem->StrictEquals(system) && passiveProperty(js(builtinPipelineRuntime), key("loaderGet"), "value", getter);
+    if (!captured && !passiveProperty(system, key("get"), "value", getter)) return true;
+    if (!functionSource(getter, "function(id){varload=this[REGISTRY][id];if(load&&load.e===null&&!load.E){if(load.er)returnnull;returnload.n;}}", true, "src/system.bundle.js")) return true;
     v8::Local<v8::Array> names;
     if (!system.As<v8::Object>()->GetPropertyNames(context(), v8::KeyCollectionMode::kOwnOnly, v8::ALL_PROPERTIES, v8::IndexFilter::kIncludeIndices, v8::KeyConversionMode::kKeepNumbers).ToLocal(&names)) return false;
     Value module;
@@ -6359,6 +6362,12 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!call(js(reflectExtensible), undefined(), {source}, value) || (!truth(value) && !call(js(reflectPreventExtensions), undefined(), {owner}, value))) return false;
         for (const auto* name : {"types", "events", "camera", "render", "forward", "geometry", "assert", "warn"})
             if (!get(setup, name, value) || !runtime->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
+        // Keep the verified loader closure with the private pipeline service.
+        // Later user overrides must not be called to discover internal enums.
+        Value loaderSystem, loaderGet;
+        if (passiveProperty(context()->Global(), key("System"), "value", loaderSystem) && loaderSystem->IsObject() && !loaderSystem->IsProxy() && passiveProperty(loaderSystem, key("get"), "value", loaderGet) && functionSource(loaderGet, "function(id){varload=this[REGISTRY][id];if(load&&load.e===null&&!load.E){if(load.er)returnnull;returnload.n;}}", true, "src/system.bundle.js")) {
+            if (!runtime->CreateDataProperty(context(), key("loaderSystem"), loaderSystem).FromMaybe(false) || !runtime->CreateDataProperty(context(), key("loaderGet"), loaderGet).FromMaybe(false)) return false;
+        }
         if (!runtime->CreateDataProperty(context(), key("pipeline"), owner).FromMaybe(false) || !packet->CreateDataProperty(context(), key("pipeline"), owner).FromMaybe(false)) return false;
         root(runtime, builtinPipelineRuntime);
         response = packet;

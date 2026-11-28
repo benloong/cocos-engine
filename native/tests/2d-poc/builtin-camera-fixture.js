@@ -110,7 +110,7 @@ function installBuiltinCameraFixture(cc, mode, variant) {
                 for (const config of [before, after]) { config.settings.msaa.enabled = enabled; config.settings.colorGrading = { enabled, material: {}, colorGradingMap: {} }; config.settings.fxaa = { enabled, material: {} }; config.settings.fsr = { enabled, material: {} }; }
                 original.configCamera.value.call(pass, camera, pipelineConfigs, before);
                 call(field + '-config-' + enabled, () => pass.configCamera(camera, pipelineConfigs, after)); equal(after, before, 'pass camera config');
-                check(isNative(pass.configCamera) === (native && (field !== '_bloomPass' || variant !== 'loader')), 'builtin config selection');
+                check(isNative(pass.configCamera) === native, 'builtin config selection');
             }
         }
         const bloom = builder._bloomPass, bloomMethods = state.passes?._bloomPass?.descriptors || Object.getOwnPropertyDescriptors(Object.getPrototypeOf(bloom));

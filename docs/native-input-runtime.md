@@ -2966,6 +2966,8 @@ node native/tests/2d-poc/verify-builtin-post-gpu.cjs <evidence-directory> docs/a
 
 58 组原方法对照覆盖 pass/队列和纹理顺序、默认/显式参数、尺寸与参数部分写入、getter/方法抛错、停用、未知类型、最后一项的复制到屏幕，以及对象迭代数的转换次数。Mipmap 原实现两次连续写入 _bloomParams.x 的次序保持不变；Kawase 的 i-- > 0 使用递减前已经转换的数值，不重复执行用户转换。共享 C++ 数值操作增加可选的原数值输出，其他调用保持原行为。
 
+loader 变体首次完整回归暴露旧枚举查询门禁的限制，运行已停止并保留失败日志。修复在原有私有管线服务初始化时保存已验证的 System/get 闭包，VM 清理仍随原服务释放；查询已执行的普通模块记录时不调用用户 loader。System 对象身份、原函数来源与正文、记录状态和返回 namespace 身份均继续核对。此初始化查询可执行已验证的 loader 函数，不宣称启动零脚本。相机夹具中原先 loader 导致 Bloom config/resize 回退的预期明确更新为 Native；行为结果及执行次数仍须与旧基线对照，不能放宽其余门禁。
+
 真实资源沿用第八十二批通过 CLI 导出的 Bloom Kawase/Mipmap 材质。已有原生 Model、Camera 和离屏窗口验证两类 Bloom 的 LDR/HDR 及 HDR+FXAA+FSR 链，同时保留四种前批绘制配置；白色、黑色与恢复画面逐字节核对。首轮十种配置与前批播放器完全一致。两个 VM 各 128 个区间，包含 58 组对照；除故意触发断言的 bloom-parity-2 保留原格式化诊断外，其余区间无非 main.js 脚本。该诊断不是用户脚本例外，最终报告须单独保留实际执行。
 
 三个 C++ 文件使用 Cocos Native 格式配置；当前 MSVC Release 通用分派栈为 25,944 字节，Bloom 独立处理函数为 888 字节。完整配置、继承、关闭/仅组件与普通 Release 回退仍待最终核验。实际局部光着色、阴影/反射、其他内部状态与导出隐藏、整帧和默认推广仍未通过。
