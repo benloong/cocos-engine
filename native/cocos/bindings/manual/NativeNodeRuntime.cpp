@@ -203,6 +203,12 @@ enum Method { FIELD,
               RELEASE_ALL,
               RELEASE_ALL_ITEM,
               SCHEDULER_ENSURE,
+              SCHEDULER_CONSTRUCT,
+              SCHEDULER_CONSTRUCTOR_CALL,
+              SCHEDULER_MAP,
+              NODE_PUBLIC_DESTROY,
+              NODE_PUBLIC_IMMEDIATE,
+              NODE_DESTROY_CHILDREN,
               SCHEDULER_UNSCHEDULE_ALL,
               SCHEDULER_UNSCHEDULE_PRIORITY,
               DIRECTOR_SCHEDULER_GET,
@@ -248,7 +254,7 @@ se::Value renderEntityClass;
 se::Value spriteFrameGet, spriteFrameSet;
 se::Value materialViews;
 se::Value assetManagement, releaseTemps;
-se::Value schedulerRuntime, directorScheduler, nativeDirector;
+se::Value schedulerRuntime, schedulerClass, directorScheduler, nativeDirector;
 bool fieldCleanupJIT = true;
 bool nativeUILayoutSignals = false;
 bool nativeComponentCleanup = false;
@@ -1794,6 +1800,47 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
+    if (kind == NODE_PUBLIC_DESTROY || kind == NODE_PUBLIC_IMMEDIATE) {
+        if (!dynamic(receiver, "_destroyNode", {v8::Boolean::New(isolate(), kind == NODE_PUBLIC_IMMEDIATE)}, value)) return false;
+        if (kind == NODE_PUBLIC_DESTROY) result = value;
+        return true;
+    }
+    if (kind == NODE_DESTROY_CHILDREN) {
+        Value children, child, length;
+        if (!get(receiver, "_children", children) || !get(children, "length", length)) return false;
+        for (double i = 0;; ++i) {
+            bool before;
+            if (!materialIndexBefore(i, length, before)) return false;
+            if (!before) return true;
+            if (!get(children, v8::Number::New(isolate(), i), child) || !dynamic(child, "destroy", {}, ignored)) return false;
+        }
+    }
+    if (kind == SCHEDULER_CONSTRUCTOR_CALL) return fail("Class constructor Scheduler cannot be invoked without 'new'");
+    if (kind == SCHEDULER_MAP) {
+        Value object;
+        if (!objectMethod("create", object, method) || !call(method, object, {v8::Null(isolate())}, result)) return false;
+        return !truth(arg(0)) || (set(result, ".", v8::Integer::New(isolate(), 1)) && set(result, "/", v8::Integer::New(isolate(), 1)) && assetDelete(result, key(".")) && assetDelete(result, key("/")));
+    }
+    if (kind == SCHEDULER_CONSTRUCT) {
+        Value setup, parent, expected, map;
+        if (!capture(1, setup) || !get(setup, "parent", expected)) return false;
+        const auto target = arg(0), newTarget = arg(2);
+        if (!call(js(reflectPrototype), undefined(), {target}, parent)) return false;
+        if (parent->StrictEquals(expected)) {
+            if (!allocate(newTarget, result) || !set(result, "_id", key("")) || !set(result, "_priority", v8::Integer::New(isolate(), 0)) || !set(result, "_executeInEditMode", v8::False(isolate()))) return false;
+        } else if (!construct(parent, {}, newTarget, result))
+            return false;
+        const char* const fields[]{"_timeScale", "_updatesNegList", "_updates0List", "_updatesPosList", "_hashForUpdates", "_hashForTimers", "_currentTarget", "_currentTargetSalvaged", "_updateHashLocked", "_arrayForTimers"};
+        for (const auto* field : fields)
+            if (!set(result, field, undefined())) return false;
+        if (!set(result, "_timeScale", v8::Integer::New(isolate(), 1))) return false;
+        for (const auto* field : {"_updatesNegList", "_updates0List", "_updatesPosList"})
+            if (!set(result, field, v8::Array::New(isolate()))) return false;
+        for (const auto* field : {"_hashForUpdates", "_hashForTimers"}) {
+            if (!get(setup, "map", map) || !call(map, undefined(), {v8::True(isolate())}, value) || !set(result, field, value)) return false;
+        }
+        return set(result, "_currentTarget", v8::Null(isolate())) && set(result, "_currentTargetSalvaged", v8::False(isolate())) && set(result, "_updateHashLocked", v8::False(isolate())) && set(result, "_arrayForTimers", v8::Array::New(isolate()));
+    }
     if (kind == DIRECTOR_SCHEDULER_GET) {
         result = js(directorScheduler);
         return true;
@@ -1802,7 +1849,8 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind == SCHEDULER_ENSURE) {
         Value type, controllers, controller, space;
         bool instance;
-        if (!get(js(schedulerRuntime), "type", type) || !arg(0)->InstanceOf(context(), type.As<v8::Object>()).To(&instance)) return false;
+        type = js(schedulerClass);
+        if (!arg(0)->InstanceOf(context(), type.As<v8::Object>()).To(&instance)) return false;
         if (!instance) return true;
         if (!get(js(schedulerRuntime), "controllers", controllers) || !dynamic(controllers, "get", {arg(0)}, controller)) return false;
         if (!truth(controller)) {
@@ -3135,7 +3183,7 @@ void initialize() {
         nativeMethods.clear();
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &directorScheduler, &nativeDirector}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector}) value->setUndefined();
         fieldCleanupJIT = true;
         nativeUILayoutSignals = false;
         nativeComponentCleanup = false;
@@ -3236,7 +3284,28 @@ bool configure_native_node_views(Object metadata, Value& response) {
     if (!get(metadata, "schedulerRuntime", setup)) return false;
     if (setup->IsObject()) {
         root(setup, schedulerRuntime);
+        if (!get(setup, "type", type)) return false;
+        root(type, schedulerClass);
         if (!get(setup, "ensure", value) || !tagAssetMethod(value, SCHEDULER_ENSURE, {}) || !get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "unscheduleAll", SCHEDULER_UNSCHEDULE_ALL, 0, false, NO_SETTER, {}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "unscheduleAllWithMinPriority", SCHEDULER_UNSCHEDULE_PRIORITY, 1, false, NO_SETTER, {}, false, true)) return false;
+        if (setup.As<v8::Object>()->HasOwnProperty(context(), key("constructor")).FromMaybe(false)) {
+            Value construction, map, constructTrap, applyTrap, current;
+            if (!get(setup, "constructor", construction) || !construction->IsObject() || !get(construction, "map", map) || !tagAssetMethod(map, SCHEDULER_MAP, {}) || !get(setup, "type", type) || !type->IsFunction()) return false;
+            const auto handler = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
+            v8::Local<v8::Proxy> proxy;
+            if (!make(SCHEDULER_CONSTRUCT, "construct", 3, {construction}, constructTrap) || !make(SCHEDULER_CONSTRUCTOR_CALL, "apply", 3, {}, applyTrap) || !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) || !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
+            if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
+            Value original, writable, enumerable, configurable;
+            if (current->IsObject() && own(current.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {
+                if (!get(current, "writable", writable) || !get(current, "enumerable", enumerable) || !get(current, "configurable", configurable)) return false;
+                v8::PropertyDescriptor descriptor(proxy, truth(writable));
+                descriptor.set_enumerable(truth(enumerable));
+                descriptor.set_configurable(truth(configurable));
+                if (!prototype.As<v8::Object>()->DefineProperty(context(), key("constructor"), descriptor).FromMaybe(false)) return false;
+            }
+            if (!packet->CreateDataProperty(context(), key("scheduler"), proxy).FromMaybe(false)) return false;
+            root(proxy, schedulerClass);
+            response = packet;
+        }
     }
     if (!get(metadata, "directorScheduler", setup)) return false;
     if (setup->IsObject() && schedulerRuntime.isObject()) {
@@ -3605,6 +3674,8 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!get(setup, "serialization", value) || !value->IsObject()) return false;
         root(value, serializationState);
         const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
+        if (!get(setup, "nativeDestruction", value)) return false;
+        if (truth(value) && (!installMember(proto, snapshot, "destroy", NODE_PUBLIC_DESTROY, 0, false, NO_SETTER, {}, false, true) || !installMember(proto, snapshot, "_destroyImmediate", NODE_PUBLIC_IMMEDIATE, 0, false, NO_SETTER, {}, false, true) || !installMember(proto, snapshot, "destroyAllChildren", NODE_DESTROY_CHILDREN, 0, false, NO_SETTER, {}, true, true))) return false;
         const struct {
             const char* name;
             Method kind;

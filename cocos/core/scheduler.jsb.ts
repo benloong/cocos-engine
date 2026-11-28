@@ -1,17 +1,23 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
-import { Scheduler, ISchedulable } from './scheduler';
+import { Scheduler as SharedScheduler, ISchedulable } from './scheduler.legacy';
+import { System } from './system';
+import { createMap } from './utils/js-typed';
 import { legacyCC } from './global-exports';
 import { assertID, errorID, logID, warnID } from './platform/debug';
 import { callNativeEvent, eventIdentity, invokeScriptEvent } from './event/native-event-bridge.jsb';
 
-export * from './scheduler';
+export * from './scheduler.legacy';
+type Scheduler = SharedScheduler;
+type PublicScheduler = SharedScheduler;
+let PublicScheduler: typeof SharedScheduler = SharedScheduler;
+export { PublicScheduler as Scheduler };
 declare const jsb: any;
 
 const enabled = typeof jsb._installScheduler === 'function';
 const controllers = new WeakMap<Scheduler, any>();
 
 export function ensureNativeScheduler (scheduler: unknown): any {
-    if (!enabled || !(scheduler instanceof Scheduler)) return undefined;
+    if (!enabled || !(scheduler instanceof PublicScheduler)) return undefined;
     let controller = controllers.get(scheduler);
     if (!controller) { controller = new jsb._Scheduler(); controllers.set(scheduler, controller); }
     return controller;
@@ -28,7 +34,7 @@ if (enabled) {
         if (!id) { errorID(1510); return undefined; }
         return String(id);
     };
-    const proto = Scheduler.prototype;
+    const proto = PublicScheduler.prototype;
     proto.setTimeScale = function (value): void { dispatch(this, 10, value); };
     proto.getTimeScale = function (): number { return dispatch(this, 11); };
     proto.update = function (dt): void { dispatch(this, 12, dt); };
@@ -82,9 +88,12 @@ if (enabled) {
         Reflect.apply(method, target, [elapsed]);
     }));
     if (jsb.Node._installNativeShell?.length === 5) {
-        jsb.Node._installNativeShell(undefined, { schedulerRuntime: {
-            type: Scheduler, prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto), controllers,
+        const native = jsb.Node._installNativeShell(undefined, { schedulerRuntime: {
+            type: PublicScheduler, prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto), controllers,
             namespace: jsb, ensure: ensureNativeScheduler,
+            constructor: { parent: System, map: createMap },
         } });
+        PublicScheduler = native?.scheduler || PublicScheduler;
+        legacyCC.Scheduler = PublicScheduler;
     }
 }

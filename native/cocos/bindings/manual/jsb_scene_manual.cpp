@@ -2069,6 +2069,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_readComponents", readComponents, true)) return false;
     if (!register_native_node_runtime_method(nodeVal.toObject(), "_componentBindingInfo", componentBindingInfo) || !register_native_node_runtime_method(nodeVal.toObject(), "_componentFlags", componentFlags) || !register_native_node_runtime_method(nodeVal.toObject(), "_componentActivation", componentActivation)) return false;
     if (!register_native_node_runtime_method(nodeVal.toObject(), "_requestDestruction", requestDestruction)) return false;
+    if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_destroyNode", destroyNode, true)) return false;
     #endif
 #endif
     nodeVal.toObject()->defineFunction("_setTempFloatArray", _SE(js_scene_Node_setTempFloatArray));

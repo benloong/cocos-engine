@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-28 Scheduler 默认构造与 Node 公共销毁下沉。** Native 专用 Scheduler 导出选择 C++ 构造代理，默认 System 字段、Scheduler 声明写入/初始化及字典创建不再执行 TS；保留派生/newTarget、动态父构造器、原始异常和部分状态。Node.destroy/_destroyImmediate/destroyAllChildren 直接调用原有 C++ 销毁服务，保持结果、重复请求、子节点数量快照及变更异常。普通/getter 各两次 VM、20 个区间均无非 main.js 脚本，前批清理专项 23 个区间也全部为零。JSB 只补充元数据与导出选择；Native-only 模块映射使用原共享 Scheduler 源码的精确 legacy 快照供旧播放器和关闭配置回退，Web 与共享源码未改。两个 C++ 文件通过原有格式检查；完整 Scheduler API、场景准备、其他组件清理、URL 管线、状态所有权及整帧/默认推广继续迁移。[构造、回退与验收](native-input-runtime.md#第五十九批scheduler-默认构造与-node-公共销毁)
+
 **2026-11-28 purge 调度器与 UIRenderer/Sprite 预清理下沉。** C++ 接管当前调度器包装身份、getScheduler/_scheduler 查询与赋值、规范 ensureNativeScheduler 的内部调用及 unscheduleAll/unscheduleAllWithMinPriority，purge 的调度器部分不再经过 TS 场景适配器。UIRenderer 的颜色/材质释放、Sprite 的父类/材质/finally 清理改由 C++ 执行，复用既有原生 fill-center 服务。普通/getter 各两次 VM、23 个区间中 21 个无非 main.js 脚本；上批 purge 与混合 Sprite 提交残留也已清除，旧包装与组件可回收。JSB 仅补充元数据，没有新增导出，Web 未改，两个 C++ 文件通过原有格式检查。Scheduler 构造、Node 公共 destroy 包装、场景加载、其他组件清理、URL 管线及 Native 状态所有权继续迁移，整帧/默认推广未通过。[职责、身份、异常与验收](native-input-runtime.md#第五十八批purge-调度器与-uirenderersprite-预清理)
 
 **2026-11-28 常驻节点引用遍历与场景资产转移下沉。** C++ 接管组件/子节点资产收集、重复引用平衡、场景依赖与常驻依赖转移，以及 AssetManager.releaseAll。Director 的常驻节点场景通知、资产转移、登记/解除登记和 purge 释放部分直接调用私有 C++ 服务；当前发布包默认安装的旧加载器释放设置包装也在 C++ 执行，保留真实覆写。普通/getter 各两次 VM、20 个区间中 16 个无非 main.js 脚本，真实 ScriptComponent/原生 Sprite 的场景迁移、异常部分登记及回收有对照证据。JSB 只补充实例描述符与既有服务身份，三个 C++/头文件通过原有格式检查，Web 未改。场景加载、purge 调度器包装、混合销毁、资产所有权和 URL 管线继续迁移，整帧/默认推广未通过。[职责、残留与验收](native-input-runtime.md#第五十七批常驻节点引用遍历与场景资产转移)

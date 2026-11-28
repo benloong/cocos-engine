@@ -2135,3 +2135,40 @@ node native/tests/2d-poc/run-runtime-cleanup.cjs <previous-player.exe> <exported
 node native/tests/2d-poc/run-runtime-cleanup-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-runtime-cleanup.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-runtime-cleanup.json
 ```
+
+## 第五十九批：Scheduler 默认构造与 Node 公共销毁
+
+本批以 `90e097a4ba` 为基线。C++ 构造代理包裹现有 Scheduler 声明，保持原 prototype、静态字段/继承及公开 constructor 身份，派生类和 Reflect.construct 使用实际 newTarget。默认父构造器为 System 时由 C++ 分配并初始化其字段；父构造器被更换时实际调用新父构造器，保留对象返回值和原始错误。随后按现有编译语义执行十个声明时的 undefined 写入，再依次初始化列表、两张字典和标志，保留继承 setter、只读属性失败及已经发生的部分状态。
+
+字典创建按内部规范 createMap 身份执行 C++，仍查询实际 Object.create，保持字典模式的临时键写入/删除和失败顺序。公开直接调用原 createMap 并未因此全部 Native 化。Scheduler 的公开类型、cclegacy.Scheduler、prototype.constructor 和实例/派生类型保持一致；自定义 Symbol.hasInstance 也以公开构造器作为 receiver。构造不提前改变原来按需创建控制器的行为，完整调度器状态所有权和全部 API 另设门禁。
+
+### Native 导出与旧配置回退
+
+之前 scheduler.jsb.ts 仅被 Director/Component 作为副作用模块导入，核心公开出口仍为共享 Scheduler。现在 cc.config.json 只在 NATIVE 规则增加 Scheduler 模块映射，薄壳接收已有初始化槽位返回的可选 scheduler 构造器；旧播放器或关闭配置不返回它时继续选择原实现。与已有 event-target/view 等模块的模式一致，scheduler.legacy.ts 是共享 scheduler.ts 的精确源码快照，避免 override 模块自导入循环，供旧配置回退及声明原型使用；没有在薄壳新写调度算法。验收脚本校验其内容与基线共享源码完全一致，并逐项校验配置仅增加这一条 Native 映射。共享 Scheduler/System 与 Web 实现未改，HTML5 产物保持原 SHA-256。
+
+### Node 公共销毁
+
+在已有 nodeViews 元数据补充 nativeDestruction 标志后，C++ 安装 destroy/_destroyImmediate/destroyAllChildren，并将原生 _destroyNode 登记到私有直接调用表。复用既有 Node 强引用、延迟销毁、生命周期及清理服务，没有第二套销毁队列或额外绑定入口。destroy 返回实际 _destroyNode(false) 结果；_destroyImmediate 忽略 _destroyNode(true) 返回值。destroyAllChildren 按原逻辑保留一次子数组和长度快照，逐次读取当前下标并调用实际 destroy；回调改变数组造成的空洞及错误不被吞掉。
+
+### 验收与剩余门禁
+
+普通/getter 各两次 VM、20 个观测区间均无非 main.js 脚本。覆盖默认/派生构造、原始/代理 newTarget、原型降级、禁止无 new 调用、动态父类及对象返回、字段写入顺序/只读错误、字典失败的部分状态、原型 getter 和 Symbol.hasInstance receiver。Node 覆盖借用模式/原返回值、固定子数量、列表变更错误、真实父子与 Sprite、重复/延迟/立即销毁、事件一次交付和包装对象回收。[逐区间记录、校准与指纹](acceptance/native-2d-20261128/native-scheduler-constructor.json)
+
+前一播放器配新包、当前播放器配旧包各比较 20 个区间；关闭比较 13 个，仅组件开启比较 19 个。前批 RuntimeCleanup 两次 VM 的 23 个区间现在全部无非 main.js 脚本，包括此前 schedulerActualConstructor 和 spriteRealDestroy 两个残留。重跑 101 组前批回归、三配置 Camera/Canvas 和普通 Release 同包 ON → OFF → ON；类型检查、15 套/115 项 Jest、HTML5 相同产物及两个 C++ 文件的 native/.clang-format / clang-format 12.0.1 检查纳入验收。无 VM 核心未改，原日志明确继承；播放器全部串行。
+
+| 未通过门禁 | 后续 |
+| --- | --- |
+| 完整 Scheduler 与 System API | 默认构造和前批清理路径已签收，继续逐项迁移剩余公开包装与系统默认方法；控制器仍按既有弱表按需分配。 |
+| 完整 Scene/Node 运行时与组件专有清理 | 继续拆分反序列化准备和纯运行时场景通知，迁移剩余 getter/API 与其他组件清理，不将公共 destroy 等同于全部节点生命周期完成。 |
+| 资产所有权、URL 转换及整帧/默认推广 | 保持未通过；继续资源状态收敛和 Task/RequestItem/Pipeline，保留实际用户回调。EventDispatcher 与内部隐藏门禁不变。 |
+
+最初导出仍指向共享类，加入 Native 映射后又暴露 override 自导入循环；均已修正并弃用试跑，最终以实际公开导出和覆盖记录验收。OFF 夹具按销毁能力区分借用接口，避免将不同配置的私有入口混作同一 API。没有新增智能指针、导出实现类或 C++ serialize/deserialize。历史 0xC0000008 启动风险及 Editor、非 JIT、其他平台/后端和物理触摸等范围继续保留，不宣称启动或 CPU/分配/GC 性能收益。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-scheduler-constructor.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-scheduler-constructor.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-scheduler-constructor.cjs <previous-player.exe> <exported-data> <before.json> BEFORE
+node native/tests/2d-poc/run-scheduler-constructor-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-scheduler-constructor.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-scheduler-constructor.json
+```

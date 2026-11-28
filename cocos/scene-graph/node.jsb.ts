@@ -1780,7 +1780,7 @@ if (typeof jsb.Node._installNativeShell === 'function') {
         mask: Object.getOwnPropertyDescriptor(nodeProto, '_eventMask'),
         nodeCtor: Object.getOwnPropertyDescriptor(nodeProto, '_ctor'),
         children: Object.getOwnPropertyDescriptor(nodeProto, '_children'),
-        nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto),
+        nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction,
             staticDescriptors: Object.getOwnPropertyDescriptors(NodeCls), classRegistry: _nameToClass, serialization: serializationState },
         ui: { prototype: NodeUIProperties.prototype, descriptors: Object.getOwnPropertyDescriptors(NodeUIProperties.prototype), warnID },
         componentCleanup: { prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype) },
