@@ -2923,13 +2923,13 @@ node native/tests/2d-poc/verify-builtin-geometry.cjs <evidence-directory> docs/a
 
 ## 第八十一批：后处理绘制与 UI Camera 常量
 
-本批继续阶段 5，目前验收中。C++ 接管 ToneMapping/颜色分级、FXAA、FSR EASU/RCAS 的 pass、纹理、常量、队列和全屏绘制编排。保持三类原方法的接收者、返回身份、重复属性读取、枚举 getter、动态方法、部分写入、原始异常及 FSR clamp 的 NaN/Infinity 行为。安装要求当前已识别 SDK、原模块脚本身份、普通方法描述符及正文匹配；不导出内部 pass builder，不改 JSB/Web，不添加智能指针或 C++ 序列化。
+本批继续阶段 5，已通过[完整验收](acceptance/native-2d-20261129/native-builtin-post-draw.json)，实现提交为 `159ab71905`。C++ 接管 ToneMapping/颜色分级、FXAA、FSR EASU/RCAS 的 pass、纹理、常量、队列和全屏绘制编排。保持三类原方法的接收者、返回身份、重复属性读取、枚举 getter、动态方法、部分写入、原始异常及 FSR clamp 的 NaN/Infinity 行为。安装要求当前已识别 SDK、原模块脚本身份、普通方法描述符及正文匹配；不导出内部 pass builder，不改 JSB/Web，不添加智能指针或 C++ 序列化。
 
 真实 HDR 验证揭示既存 Native 缺陷：addScene(UI) 将 UI 绘制节点置于独立的 default 队列，却只在原 Scene 节点设置 Camera 常量。原 Scene 与新 UI 节点是兄弟，Camera 常量不能沿祖先链传递；后处理 pass 中 UI 读取错误常量，原播放器将 64×64 目标填成红色。修复直接在 UI 绘制节点初始化原生 Camera/legacy 资源常量，并覆盖独立 addDraw2D 路径；尊重 NON_BUILTIN 分支。没有在 JSB 中补算法或修改 Web。
 
 当前已通过 54 组真实原方法精确对照：默认/自定义 ToneMapping、两类 LUT、FXAA、FSR ping-pong、NaN/Infinity/越界 sharpness、属性/方法 getter、写入顺序及原始抛错。真实默认 Simple/Forward、RGBA16F HDR 以及直接 addDraw2D 均检查 Sprite 白色 → 黑色 → 恢复白色的 256 → 0 → 256 像素；HDR 显式编译并核对 CC_USE_FLOAT_OUTPUT1 的真实着色器。旧播放器的 HDR 4096 → 0 → 4096 红色失败单独校准，不能作为新播放器像素门禁的替代。
 
-MSVC Release 当前通用分派栈 25,944 字节，独立 post draw 664 字节；未提高链接器栈。两份 C++ 改动使用 native/.clang-format 与 clang-format 12.0.1。发布 ON/OFF/ON、仅组件配置、未知 SDK/loader/数学覆写与继承回归待本批最终记录核验。TS/JSB/Web 源码及 SDK 不变，其已通过的构建、类型、Jest、HTML5 证据将在匹配源码和产物指纹后明确继承，C++ 播放器、栈、格式及实际运行重新验证。
+MSVC Release 当前通用分派栈 25,944 字节，独立 post draw 664 字节；未提高链接器栈。两份 C++ 改动通过 native/.clang-format 与 clang-format 12.0.1。10 种专项配置、146 组继承配置、三个 Camera/Canvas 组合与普通 Release ON → OFF → ON 均通过；普通和未知 loader 各两个 VM、每个 VM 的 150 个观测区间无非 main.js 脚本。TS/JSB/Web 源码及 SDK 不变，已通过的构建、类型、15 套/115 项 Jest 和 HTML5 检查按匹配源码、原日志和产物指纹明确继承，未将它们计为重跑；C++ 播放器、栈、格式及实际运行均重新验证。
 
 真实 FXAA/FSR GPU 资源、局部光照/阴影/反射、Bloom、其余几何与内部状态/导出仍未签收；本批不宣称完整管线、整帧或默认推广完成。
 

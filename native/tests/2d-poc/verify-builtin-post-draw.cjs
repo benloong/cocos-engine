@@ -2,7 +2,7 @@
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const [directory, output] = process.argv.slice(2); assert.ok(directory && output);
-const parent = '59ddfd1b4a', predecessorFile = 'docs/acceptance/native-2d-20261129/native-builtin-forward.json';
+const parent = '59ddfd1b4a', predecessorFile = 'docs/acceptance/native-2d-20261129/native-builtin-geometry.json';
 const baseline = JSON.parse(fs.readFileSync(predecessorFile, 'utf8'));
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
@@ -147,7 +147,7 @@ const sdkBytes = fs.readFileSync(engineFile); let sdkFNV = 14695981039346656037n
 for (const byte of sdkBytes) sdkFNV = BigInt.asUintN(64, (sdkFNV ^ BigInt(byte)) * 1099511628211n);
 assert.equal(sdkBytes.length, 2542977); assert.equal(sdkFNV.toString(16), '6d9f9024845785a0');
 const cppSource = fs.readFileSync(cpp[0], 'utf8'); assert.ok(cppSource.includes('length == 2542977')); assert.ok(cppSource.includes('0x6d9f9024845785a0')); assert.ok(cppSource.includes('FunctionProtoToString'));
-const report = { date: '2026-11-29', phase: 81, parent, platform: baseline.platform,
+const report = { date: '2026-11-29', phase: 81, parent, implementationCommit: '159ab71905', verifier: hash(__filename), platform: baseline.platform,
     measuredLightCullingGeometryDependenciesNativeGate: true, vectorArithmeticAndTransformsNativeGate: true, sphereAndAABBAssignmentNativeGate: true,
     sphereAABBPlaneAndFrustumNativeGate: true, exactNumbersNonfiniteAndBigIntGate: true, measuredGetterCoercionAndPartialWriteOrderGate: true,
     lexicalPlaneAliasAndPrivateScratchGate: true, shadowColorPrototypeSetterFixGate: true, defaultStoreParameterOrderGate: true,
@@ -163,7 +163,7 @@ const report = { date: '2026-11-29', phase: 81, parent, platform: baseline.platf
     players, previousPlayer, engineJS, oldEngineJS, probe, webEngineJS: hash(webFile), predecessor: { file: predecessorFile, sha256: hash(predecessorFile) },
     sourceHashes: Object.fromEntries(sourceFiles.map(file => [file, hash(file)])), testSourceHashes: testSources,
     builtinModule: { file: 'src/chunks/bundle.js', sha256: hash(builtinSourceFile), moduleBytes: 71991, fnv1a64: '77f5b694dde43128', selection: 'exact bytes, compiled script identity, module range and method bodies' },
-    direct, calibration, previousGeometryDependencies: baseline.geometryDependencies, diagnosticFunctionAliases, predecessorDiagnosticFunctionAliases: baseline.diagnosticFunctionAliases, inherited, reducedExecution, cameras, rollback, stack, logs,
+    direct, calibration, previousGeometryDependencies: baseline.previousGeometryDependencies, diagnosticFunctionAliases, predecessorDiagnosticFunctionAliases: baseline.predecessorDiagnosticFunctionAliases, inherited, reducedExecution, cameras, rollback, stack, logs,
     inheritedCoreChecks: { rerun: false, reason: 'No no-VM component/event/codec implementation changed; V8 runtime additions are exercised in Release players', previous: baseline.inheritedCoreChecks },
     geometrySDK: { bytes: sdkBytes.length, fnv1a64: sdkFNV.toString(16), sha256: engineJS, selection: 'whole compiled SDK bytes and script identity plus exact method/accessor bodies, ordinary descriptors and intrinsic math' },
     inheritedBuildChecks: { rerun: false, source: predecessorFile, logs: Object.fromEntries(['engine', 'tsc', 'jest', 'web'].map(name => { const file = path.join(directory, 'builtin-geometry-' + name + '.log'); assert.equal(hash(file), baseline.logs[name]); return [name, baseline.logs[name]]; })), reason: 'C++ only changes; all cocos/exports/pal/editor/CMake source diffs empty and SDK/Web artifacts identical. Native C++ configurations rebuilt, runtime/format/stack gates rerun.' },
