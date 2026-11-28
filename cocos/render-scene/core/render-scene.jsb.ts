@@ -54,3 +54,7 @@ Object.defineProperty(renderSceneProto, 'mainLight', {
 });
 export const RenderScene: typeof JsbRenderScene = jsb.RenderScene;
 export type RenderScene = JsbRenderScene;
+
+jsb.Node._installNativeShell?.length === 5 && jsb.Node._installNativeShell(undefined, {
+    renderSceneView: { prototype: renderSceneProto, descriptors: Object.getOwnPropertyDescriptors(renderSceneProto) },
+});

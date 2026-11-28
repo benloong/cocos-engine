@@ -292,6 +292,7 @@ enum Method { FIELD,
               DIRECTOR_BUILD_PIPELINE,
               ROOT_PIPELINE_CHANGED,
               ROOT_BUILD_CALLBACK,
+              RENDER_SCENE_MAIN_GET,
               MATH_DATA,
               MATH_FIELD_GET,
               MATH_FIELD_SET,
@@ -312,6 +313,22 @@ enum Method { FIELD,
               BUILTIN_RENDER_FORWARD,
               BUILTIN_RENDER_COMPARE,
               BUILTIN_RENDER_UI,
+              BUILTIN_FORWARD_SETUP,
+              BUILTIN_FORWARD_RADIANCE,
+              BUILTIN_FORWARD_SINGLE,
+              BUILTIN_FORWARD_MULTIPLE,
+              BUILTIN_FORWARD_MAIN,
+              BUILTIN_FORWARD_PLANAR,
+              BUILTIN_LIGHT_CULL,
+              BUILTIN_LIGHT_COMPARE,
+              BUILTIN_LIGHT_MULTIPLE,
+              BUILTIN_LIGHT_QUEUES,
+              BUILTIN_LIGHT_QUEUE_BASE,
+              BUILTIN_LIGHT_SPOT,
+              BUILTIN_LIGHT_PASSES,
+              BUILTIN_FORWARD_PROBES,
+              BUILTIN_PROBES_GET,
+              BUILTIN_POST_SETUP,
               SCHEDULER_ASSERT,
               SCHEDULER_CONSTRUCT,
               SCHEDULER_CONSTRUCTOR_CALL,
@@ -772,7 +789,7 @@ bool accessor(Value owner, Value name, Method getter, Method setter, Arguments c
     }
     return define(owner, name, descriptor);
 }
-bool each(Value iterable, const std::function<bool(Value)>& body) {
+bool each(Value iterable, const std::function<bool(Value)>& body, bool* stop = nullptr) {
     Object boxed;
     Value method, iterator, next;
     if (!iterable->ToObject(context()).ToLocal(&boxed) || !boxed->Get(context(), v8::Symbol::GetIterator(isolate())).ToLocal(&method)) return false;
@@ -797,6 +814,12 @@ bool each(Value iterable, const std::function<bool(Value)>& body) {
                 if (catcher.HasCaught()) catcher.ReThrow();
             }
             return false;
+        }
+        if (stop && *stop) {
+            if (!get(iterator, "return", method)) return false;
+            if (method->IsNullOrUndefined()) return true;
+            if (!call(method, iterator, {}, ignored)) return false;
+            return ignored->IsObject() || fail("Invalid Node runtime iterator return");
         }
     }
 }
@@ -2156,6 +2179,108 @@ bool builtinBloomType(Value& result) {
     if (!actual->StrictEquals(module)) return true;
     return passiveProperty(module, key("BloomType"), "value", result);
 }
+bool installBuiltinForward(Value builder, Object runtime, int scriptId) {
+    Value enabled, value, pass;
+    if (!get(js(builtinPipelineRuntime), "forward", enabled)) return false;
+    if (!truth(enabled)) return true;
+    if (!get(js(builtinPipelineRuntime), "warn", value) || !runtime->CreateDataProperty(context(), key("warn"), value).FromMaybe(false)) return false;
+    if (!passiveProperty(builder, key("_forwardPass"), "value", pass) || !pass->IsObject() || pass->IsProxy()) return true;
+    const auto prototype = pass.As<v8::Object>()->GetPrototype();
+    if (!prototype->IsObject() || prototype->IsProxy()) return true;
+    Value geometry, vector, color;
+    if (!passiveProperty(js(legacy), key("geometry"), "value", geometry) || !geometry->IsObject() || !passiveProperty(js(legacy), key("Vec3"), "value", vector)) return true;
+    for (const auto* name : {"Sphere", "AABB", "intersect"})
+        if (!get(geometry, name, value) || !runtime->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
+    if (!runtime->CreateDataProperty(context(), key("Vec3"), vector).FromMaybe(false) || !passiveProperty(pass, key("_clearColor"), "value", color) || !color->IsObject() || color->IsProxy()) return true;
+    const auto transparent = v8::Object::New(isolate());
+    if (!transparent->SetPrototype(context(), color.As<v8::Object>()->GetPrototype()).FromMaybe(false)) return false;
+    for (const auto* channel : {"x", "y", "z", "w"})
+        if (!transparent->CreateDataProperty(context(), key(channel), v8::Integer::New(isolate(), 0)).FromMaybe(false)) return false;
+    if (!runtime->CreateDataProperty(context(), key("transparent"), transparent).FromMaybe(false)) return false;
+    struct ForwardMethod {
+        const char* name;
+        Method kind;
+        int length;
+        const char* source;
+    };
+    const ForwardMethod methods[]{
+        {"_tryAddReflectionProbePasses", BUILTIN_FORWARD_PROBES, 6, R"JS(_tryAddReflectionProbePasses(ppl,cameraConfigs,id,mainLight,scene,sourceCamera){constreflectionProbeManager=cclegacy.internal.reflectionProbeManager;if(!reflectionProbeManager){return;}constResourceResidency=rendering.ResourceResidency;constprobes=reflectionProbeManager.getProbes();constmaxProbeCount=4;letprobeID=0;for(constprobeofprobes){if(!probe.needRender){continue;}constarea=probe.renderArea();constwidth=Math.max(Math.floor(area.x),1);constheight=Math.max(Math.floor(area.y),1);if(probe.probeType===renderer.scene.ProbeType.PLANAR){if(!cameraConfigs.enablePlanarReflectionProbe){continue;}letreflectionCamera=probe.camera;constwindow=probe.realtimePlanarTexture.window;constcolorName=`PlanarProbeRT${probeID}`;constdepthStencilName=`PlanarProbeDS${probeID}`;//ProbeResourceppl.addRenderWindow(colorName,cameraConfigs.radianceFormat,width,height,window);ppl.addDepthStencil(depthStencilName,gfx.Format.DEPTH_STENCIL,width,height,ResourceResidency.MEMORYLESS);//RenderingconstprobePass=ppl.addRenderPass(width,height,'default');probePass.name=`PlanarReflectionProbe${probeID}`;this._buildReflectionProbePass(probePass,cameraConfigs,id,reflectionCamera,probe,colorName,depthStencilName,mainLight);}++probeID;if(probeID===maxProbeCount){break;}}})JS"},
+        {"setup", BUILTIN_FORWARD_SETUP, 5, R"JS(setup(ppl,pplConfigs,cameraConfigs,camera,context){//Addglobalconstantsppl.setVec4('g_platform',pplConfigs.platform);constid=camera.window.renderWindowId;constscene=camera.scene;constmainLight=scene.mainLight;--cameraConfigs.remainingPasses;assert(cameraConfigs.remainingPasses>=0);//ForwardLighting(LightCulling)this.forwardLighting.cullLights(scene,camera.frustum);//MainDirectionallightCSMShadowMapif(cameraConfigs.enableMainLightShadowMap){assert(!!mainLight);this._addCascadedShadowMapPass(ppl,pplConfigs,id,mainLight,camera);}//Spotlightshadowmaps(MobileorMSAA)if(cameraConfigs.enableSingleForwardPass){//Currently,onlysupport1spotlightwithshadowmaponmobileplatform.//TODO(zhouzhenglong):Relexthislimitation.this.forwardLighting.addSpotlightShadowPasses(ppl,camera,pplConfigs.mobileMaxSpotLightShadowMaps);}this._tryAddReflectionProbePasses(ppl,cameraConfigs,id,mainLight,camera.scene,camera);if(cameraConfigs.remainingPasses>0||cameraConfigs.enableShadingScale){context.colorName=cameraConfigs.enableShadingScale?`ScaledRadiance0_${id}`:`Radiance0_${id}`;context.depthStencilName=cameraConfigs.enableShadingScale?`ScaledSceneDepth_${id}`:`SceneDepth_${id}`;}else{context.colorName=cameraConfigs.colorName;context.depthStencilName=cameraConfigs.depthStencilName;}constpass=this._addForwardRadiancePasses(ppl,pplConfigs,cameraConfigs,id,camera,cameraConfigs.width,cameraConfigs.height,mainLight,context.colorName,context.depthStencilName,!cameraConfigs.enableMSAA,cameraConfigs.enableStoreSceneDepth?StoreOp.STORE:StoreOp.DISCARD);if(!cameraConfigs.enableStoreSceneDepth){context.depthStencilName='';}if(cameraConfigs.remainingPasses===0&&cameraConfigs.enableShadingScale){returnaddCopyToScreenPass(ppl,pplConfigs,cameraConfigs,context.colorName);}else{returnpass;}})JS"},
+        {"_addForwardRadiancePasses", BUILTIN_FORWARD_RADIANCE, 10, R"JS(_addForwardRadiancePasses(ppl,pplConfigs,cameraConfigs,id,camera,width,height,mainLight,colorName,depthStencilName,disableMSAA=false,depthStencilStoreOp=StoreOp.DISCARD){constQueueHint=rendering.QueueHint;constSceneFlags=rendering.SceneFlags;//----------------------------------------------------------------//Dynamicstates//----------------------------------------------------------------//PreparecameraclearcolorconstclearColor=camera.clearColor;//ReduceC++/TSinteropthis._clearColor.x=clearColor.x;this._clearColor.y=clearColor.y;this._clearColor.z=clearColor.z;this._clearColor.w=clearColor.w;//Preparecameraviewportconstviewport=camera.viewport;//ReduceC++/TSinteropthis._viewport.left=Math.round(viewport.x*width);this._viewport.top=Math.round(viewport.y*height);//Herewemustusecamera.viewport.widthinsteadofcamera.viewport.z,which//isundefinedonnativeplatform.Thesameascamera.viewport.height.this._viewport.width=Math.max(Math.round(viewport.width*width),1);this._viewport.height=Math.max(Math.round(viewport.height*height),1);//MSAAconstenableMSAA=!disableMSAA&&cameraConfigs.enableMSAA;assert(!enableMSAA||cameraConfigs.enableSingleForwardPass);//----------------------------------------------------------------//ForwardLighting(MainDirectionalLight)//----------------------------------------------------------------constpass=cameraConfigs.enableSingleForwardPass?this._addForwardSingleRadiancePass(ppl,pplConfigs,cameraConfigs,id,camera,enableMSAA,width,height,mainLight,colorName,depthStencilName,depthStencilStoreOp):this._addForwardMultipleRadiancePasses(ppl,cameraConfigs,id,camera,width,height,mainLight,colorName,depthStencilName,depthStencilStoreOp);//PlanarShadowif(cameraConfigs.enableMainLightPlanarShadowMap){this._addPlanarShadowQueue(camera,mainLight,pass);}//----------------------------------------------------------------//ForwardLighting(Blend)//----------------------------------------------------------------//AddtransparentqueueconstsceneFlags=SceneFlags.BLEND|(camera.geometryRenderer?SceneFlags.GEOMETRY:SceneFlags.NONE);pass.addQueue(QueueHint.BLEND).addScene(camera,sceneFlags,mainLight||undefined);returnpass;})JS"},
+        {"_addForwardSingleRadiancePass", BUILTIN_FORWARD_SINGLE, 12, R"JS(_addForwardSingleRadiancePass(ppl,pplConfigs,cameraConfigs,id,camera,enableMSAA,width,height,mainLight,colorName,depthStencilName,depthStencilStoreOp){assert(cameraConfigs.enableSingleForwardPass);//----------------------------------------------------------------//ForwardLighting(MainDirectionalLight)//----------------------------------------------------------------letpass;if(enableMSAA){constmsaaRadianceName=`MsaaRadiance${id}`;constmsaaDepthStencilName=`MsaaDepthStencil${id}`;constsampleCount=cameraConfigs.settings.msaa.sampleCount;constmsPass=ppl.addMultisampleRenderPass(width,height,sampleCount,0,'default');msPass.name='MsaaForwardPass';//MSAAalwaysdiscardsdepthstencilthis._buildForwardMainLightPass(msPass,cameraConfigs,id,camera,msaaRadianceName,msaaDepthStencilName,StoreOp.DISCARD,mainLight);msPass.resolveRenderTarget(msaaRadianceName,colorName);pass=msPass;}else{pass=ppl.addRenderPass(width,height,'default');pass.name='ForwardPass';this._buildForwardMainLightPass(pass,cameraConfigs,id,camera,colorName,depthStencilName,depthStencilStoreOp,mainLight);}assert(pass!==undefined);//ForwardLighting(AdditiveLights)this.forwardLighting.addLightQueues(pass,camera,pplConfigs.mobileMaxSpotLightShadowMaps);returnpass;})JS"},
+        {"_addForwardMultipleRadiancePasses", BUILTIN_FORWARD_MULTIPLE, 10, R"JS(_addForwardMultipleRadiancePasses(ppl,cameraConfigs,id,camera,width,height,mainLight,colorName,depthStencilName,depthStencilStoreOp){assert(!cameraConfigs.enableSingleForwardPass);//ForwardLighting(MainDirectionalLight)letpass=ppl.addRenderPass(width,height,'default');pass.name='ForwardPass';constfirstStoreOp=this.forwardLighting.isMultipleLightPassesNeeded()?StoreOp.STORE:depthStencilStoreOp;this._buildForwardMainLightPass(pass,cameraConfigs,id,camera,colorName,depthStencilName,firstStoreOp,mainLight);//ForwardLighting(AdditiveLights)pass=this.forwardLighting.addLightPasses(colorName,depthStencilName,depthStencilStoreOp,id,width,height,camera,this._viewport,ppl,pass);returnpass;})JS"},
+        {"_buildForwardMainLightPass", BUILTIN_FORWARD_MAIN, 8, R"JS(_buildForwardMainLightPass(pass,cameraConfigs,id,camera,colorName,depthStencilName,depthStencilStoreOp,mainLight,scene=null){constQueueHint=rendering.QueueHint;constSceneFlags=rendering.SceneFlags;//setviewportpass.setViewport(this._viewport);constcolorStoreOp=cameraConfigs.enableMSAA?StoreOp.DISCARD:StoreOp.STORE;//bindoutputrendertargetif(forwardNeedClearColor(camera)){pass.addRenderTarget(colorName,LoadOp.CLEAR,colorStoreOp,this._clearColor);}else{pass.addRenderTarget(colorName,LoadOp.LOAD,colorStoreOp);}//binddepthstencilbuffer{if(colorName===cameraConfigs.colorName&&depthStencilName!==cameraConfigs.depthStencilName){warn('Defaultframebuffercannotusecustomdepthstencilbuffer');}}if(camera.clearFlag&ClearFlagBit.DEPTH_STENCIL){pass.addDepthStencil(depthStencilName,LoadOp.CLEAR,depthStencilStoreOp,camera.clearDepth,camera.clearStencil,camera.clearFlag&ClearFlagBit.DEPTH_STENCIL);}else{pass.addDepthStencil(depthStencilName,LoadOp.LOAD,depthStencilStoreOp);}//Setshadowmapifenabledif(cameraConfigs.enableMainLightShadowMap){pass.addTexture(`ShadowMap${id}`,'cc_shadowMap');}//TODO(zhouzhenglong):SeparateOPAQUEandMASKqueue//addopaqueandmaskqueuepass.addQueue(QueueHint.NONE)//CurrentlyweputOPAQUEandMASKintoonequeue,soQueueHintisNONE.addScene(camera,SceneFlags.OPAQUE|SceneFlags.MASK,mainLight||undefined,scene?scene:undefined);})JS"},
+        {"_addPlanarShadowQueue", BUILTIN_FORWARD_PLANAR, 3, R"JS(_addPlanarShadowQueue(camera,mainLight,pass){constQueueHint=rendering.QueueHint;constSceneFlags=rendering.SceneFlags;pass.addQueue(QueueHint.BLEND,'planar-shadow').addScene(camera,SceneFlags.SHADOW_CASTER|SceneFlags.PLANAR_SHADOW|SceneFlags.BLEND,mainLight||undefined);})JS"},
+    };
+    for (const auto& entry : methods) {
+        Value descriptor, original;
+        if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(entry.name)).ToLocal(&descriptor)) return false;
+        if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original) || !builtinMethod(original, scriptId, entry.source)) continue;
+        const auto snapshot = v8::Object::New(isolate());
+        if (!snapshot->CreateDataProperty(context(), key(entry.name), descriptor).FromMaybe(false) || !installMember(prototype.As<v8::Object>(), snapshot, entry.name, entry.kind, entry.length, false, NO_SETTER, {runtime}, true, true)) return false;
+    }
+    Value lighting, scene, getter, lightType;
+    if (!get(runtime, "renderer", value) || !passiveProperty(value, key("scene"), "value", scene)) return true;
+    if (!passiveProperty(scene, key("LightType"), "value", lightType)) {
+        if (!passiveProperty(scene, key("LightType"), "get", getter) || !functionSource(getter, "getLightType(){returnLightType$1;}", true)) return true;
+        if (!call(getter, scene, {}, lightType)) return false;
+    }
+    if (!runtime->CreateDataProperty(context(), key("lightType"), lightType).FromMaybe(false)) return false;
+    Value probeType;
+    if (passiveProperty(scene, key("ProbeType"), "get", getter) && functionSource(getter, "getProbeType(){returnProbeType;}", true)) {
+        if (!call(getter, scene, {}, probeType) || !tagAssetMethod(getter, CONSTANT_GET, {probeType})) return false;
+    }
+    if (passiveProperty(pass, key("forwardLighting"), "value", lighting) && lighting->IsObject() && !lighting->IsProxy()) {
+        const auto owner = lighting.As<v8::Object>()->GetPrototype();
+        if (owner->IsObject() && !owner->IsProxy()) {
+            const ForwardMethod lightMethods[]{
+                {"cullLights", BUILTIN_LIGHT_CULL, 3, R"JS(cullLights(scene,frustum,cameraPos){//TODO(zhouzhenglong):Makelightcullingnativethis.lights.length=0;this.shadowEnabledSpotLights.length=0;//spotlightsfor(constlightofscene.spotLights){if(light.baked){continue;}Sphere.set(this._sphere,light.position.x,light.position.y,light.position.z,light.range);if(intersect.sphereFrustum(this._sphere,frustum)){if(light.shadowEnabled){this.shadowEnabledSpotLights.push(light);}else{this.lights.push(light);}}}//spherelightsfor(constlightofscene.sphereLights){if(light.baked){continue;}Sphere.set(this._sphere,light.position.x,light.position.y,light.position.z,light.range);if(intersect.sphereFrustum(this._sphere,frustum)){this.lights.push(light);}}//pointlightsfor(constlightofscene.pointLights){if(light.baked){continue;}Sphere.set(this._sphere,light.position.x,light.position.y,light.position.z,light.range);if(intersect.sphereFrustum(this._sphere,frustum)){this.lights.push(light);}}//rangeddirlightsfor(constlightofscene.rangedDirLights){AABB.transform(this._boundingBox,this._rangedDirLightBoundingBox,light.node.getWorldMatrix());if(intersect.aabbFrustum(this._boundingBox,frustum)){this.lights.push(light);}}if(cameraPos){this.shadowEnabledSpotLights.sort((lhs,rhs)=>Vec3.squaredDistance(cameraPos,lhs.position)-Vec3.squaredDistance(cameraPos,rhs.position));}})JS"},
+                {"isMultipleLightPassesNeeded", BUILTIN_LIGHT_MULTIPLE, 0, R"JS(isMultipleLightPassesNeeded(){returnthis.shadowEnabledSpotLights.length>0;})JS"},
+                {"_addLightQueues", BUILTIN_LIGHT_QUEUE_BASE, 2, R"JS(_addLightQueues(camera,pass){for(constlightofthis.lights){constqueue=pass.addQueue(rendering.QueueHint.BLEND,'forward-add');switch(light.type){caseLightType.SPHERE:queue.name='sphere-light';break;caseLightType.SPOT:queue.name='spot-light';break;caseLightType.POINT:queue.name='point-light';break;caseLightType.RANGED_DIRECTIONAL:queue.name='ranged-directional-light';break;default:queue.name='unknown-light';}queue.addScene(camera,rendering.SceneFlags.BLEND,light);}})JS"},
+                {"addLightQueues", BUILTIN_LIGHT_QUEUES, 3, R"JS(addLightQueues(pass,camera,maxNumShadowMaps){this._addLightQueues(camera,pass);leti=0;for(constlightofthis.shadowEnabledSpotLights){//Addspot-lightpass//SavelastRenderPasstothe`pass`variable//TODO(zhouzhenglong):FixperqueueaddTexturepass.addTexture(`SpotShadowMap${i}`,'cc_spotShadowMap');constqueue=pass.addQueue(rendering.QueueHint.BLEND,'forward-add');queue.addScene(camera,rendering.SceneFlags.BLEND,light);++i;if(i>=maxNumShadowMaps){break;}}})JS"},
+                {"addSpotlightShadowPasses", BUILTIN_LIGHT_SPOT, 3, R"JS(addSpotlightShadowPasses(ppl,camera,maxNumShadowMaps){leti=0;for(constlightofthis.shadowEnabledSpotLights){constshadowMapSize=ppl.pipelineSceneData.shadows.size;constshadowPass=ppl.addRenderPass(shadowMapSize.x,shadowMapSize.y,'default');shadowPass.name=`SpotLightShadowPass${i}`;shadowPass.addRenderTarget(`SpotShadowMap${i}`,LoadOp.CLEAR,StoreOp.STORE,newColor(1,1,1,1));shadowPass.addDepthStencil(`SpotShadowDepth${i}`,LoadOp.CLEAR,StoreOp.DISCARD);shadowPass.addQueue(rendering.QueueHint.NONE,'shadow-caster').addScene(camera,rendering.SceneFlags.OPAQUE|rendering.SceneFlags.MASK|rendering.SceneFlags.SHADOW_CASTER).useLightFrustum(light);++i;if(i>=maxNumShadowMaps){break;}}})JS"},
+                {"addLightPasses", BUILTIN_LIGHT_PASSES, 10, R"JS(addLightPasses(colorName,depthStencilName,depthStencilStoreOp,id,//windowidwidth,height,camera,viewport,ppl,pass){this._addLightQueues(camera,pass);letcount=0;constshadowMapSize=ppl.pipelineSceneData.shadows.size;for(constlightofthis.shadowEnabledSpotLights){constshadowPass=ppl.addRenderPass(shadowMapSize.x,shadowMapSize.y,'default');shadowPass.name='SpotlightShadowPass';//ReusecsmshadowmapshadowPass.addRenderTarget(`ShadowMap${id}`,LoadOp.CLEAR,StoreOp.STORE,newColor(1,1,1,1));shadowPass.addDepthStencil(`ShadowDepth${id}`,LoadOp.CLEAR,StoreOp.DISCARD);shadowPass.addQueue(rendering.QueueHint.NONE,'shadow-caster').addScene(camera,rendering.SceneFlags.OPAQUE|rendering.SceneFlags.MASK|rendering.SceneFlags.SHADOW_CASTER).useLightFrustum(light);//Addspot-lightpass//SavelastRenderPasstothe`pass`variable++count;conststoreOp=count===this.shadowEnabledSpotLights.length?depthStencilStoreOp:StoreOp.STORE;pass=ppl.addRenderPass(width,height,'default');pass.name='SpotlightWithShadowMap';pass.setViewport(viewport);pass.addRenderTarget(colorName,LoadOp.LOAD);pass.addDepthStencil(depthStencilName,LoadOp.LOAD,storeOp);pass.addTexture(`ShadowMap${id}`,'cc_spotShadowMap');constqueue=pass.addQueue(rendering.QueueHint.BLEND,'forward-add');queue.addScene(camera,rendering.SceneFlags.BLEND,light);}returnpass;})JS"},
+            };
+            for (const auto& entry : lightMethods) {
+                Value descriptor, original;
+                if (!owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(entry.name)).ToLocal(&descriptor)) return false;
+                if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original) || !builtinMethod(original, scriptId, entry.source)) continue;
+                const auto snapshot = v8::Object::New(isolate());
+                if (!snapshot->CreateDataProperty(context(), key(entry.name), descriptor).FromMaybe(false) || !installMember(owner.As<v8::Object>(), snapshot, entry.name, entry.kind, entry.length, false, NO_SETTER, {runtime}, true, true)) return false;
+            }
+        }
+    }
+    Value internal, manager;
+    if (passiveProperty(js(legacy), key("internal"), "value", internal) && passiveProperty(internal, key("reflectionProbeManager"), "value", manager) && manager->IsObject() && !manager->IsProxy()) {
+        const auto owner = manager.As<v8::Object>()->GetPrototype();
+        Value descriptor, original;
+        if (owner->IsObject() && !owner->IsProxy() && owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("getProbes")).ToLocal(&descriptor) && descriptor->IsObject() && own(descriptor.As<v8::Object>(), "value", original) && functionSource(original, "getProbes(){returnthis._probes;}", true)) {
+            const auto snapshot = v8::Object::New(isolate());
+            if (!snapshot->CreateDataProperty(context(), key("getProbes"), descriptor).FromMaybe(false) || !installMember(owner.As<v8::Object>(), snapshot, "getProbes", BUILTIN_PROBES_GET, 0, false, NO_SETTER, {runtime}, true, true)) return false;
+        }
+    }
+    struct PostMethod {
+        const char* field;
+        int operation;
+        const char* source;
+    };
+    const PostMethod postMethods[]{
+        {"_toneMappingPass", 0, R"JS(setup(ppl,pplConfigs,cameraConfigs,camera,context,prevRenderPass){if(!cameraConfigs.enableToneMapping){returnprevRenderPass;}--cameraConfigs.remainingPasses;assert(cameraConfigs.remainingPasses>=0);if(cameraConfigs.remainingPasses===0){returnthis._addCopyAndTonemapPass(ppl,pplConfigs,cameraConfigs,cameraConfigs.width,cameraConfigs.height,context.colorName,cameraConfigs.colorName);}else{constid=cameraConfigs.renderWindowId;constldrColorPrefix=cameraConfigs.enableShadingScale?`ScaledLdrColor`:`LdrColor`;constldrColorName=getPingPongRenderTarget(context.colorName,ldrColorPrefix,id);constradianceName=context.colorName;context.colorName=ldrColorName;returnthis._addCopyAndTonemapPass(ppl,pplConfigs,cameraConfigs,cameraConfigs.width,cameraConfigs.height,radianceName,ldrColorName);}})JS"},
+        {"_fxaaPass", 1, R"JS(setup(ppl,pplConfigs,cameraConfigs,camera,context,prevRenderPass){if(!cameraConfigs.enableFXAA){returnprevRenderPass;}--cameraConfigs.remainingPasses;assert(cameraConfigs.remainingPasses>=0);constid=cameraConfigs.renderWindowId;constldrColorPrefix=cameraConfigs.enableShadingScale?`ScaledLdrColor`:`LdrColor`;constldrColorName=getPingPongRenderTarget(context.colorName,ldrColorPrefix,id);assert(!!cameraConfigs.settings.fxaa.material);if(cameraConfigs.remainingPasses===0){if(cameraConfigs.enableShadingScale){this._addFxaaPass(ppl,pplConfigs,cameraConfigs.settings.fxaa.material,cameraConfigs.width,cameraConfigs.height,context.colorName,ldrColorName);returnaddCopyToScreenPass(ppl,pplConfigs,cameraConfigs,ldrColorName);}else{assert(cameraConfigs.width===cameraConfigs.nativeWidth);assert(cameraConfigs.height===cameraConfigs.nativeHeight);returnthis._addFxaaPass(ppl,pplConfigs,cameraConfigs.settings.fxaa.material,cameraConfigs.width,cameraConfigs.height,context.colorName,cameraConfigs.colorName);}}else{constinputColorName=context.colorName;context.colorName=ldrColorName;constlastPass=this._addFxaaPass(ppl,pplConfigs,cameraConfigs.settings.fxaa.material,cameraConfigs.width,cameraConfigs.height,inputColorName,ldrColorName);returnlastPass;}})JS"},
+        {"_fsrPass", 2, R"JS(setup(ppl,pplConfigs,cameraConfigs,camera,context,prevRenderPass){if(!cameraConfigs.enableFSR){returnprevRenderPass;}--cameraConfigs.remainingPasses;constinputColorName=context.colorName;constoutputColorName=cameraConfigs.remainingPasses===0?cameraConfigs.colorName:getPingPongRenderTarget(context.colorName,'UiColor',cameraConfigs.renderWindowId);context.colorName=outputColorName;assert(!!cameraConfigs.settings.fsr.material);returnthis._addFsrPass(ppl,pplConfigs,cameraConfigs,cameraConfigs.settings,cameraConfigs.settings.fsr.material,cameraConfigs.renderWindowId,cameraConfigs.width,cameraConfigs.height,inputColorName,cameraConfigs.nativeWidth,cameraConfigs.nativeHeight,outputColorName);})JS"},
+    };
+    for (const auto& entry : postMethods) {
+        Value instance, descriptor, original;
+        if (!passiveProperty(builder, key(entry.field), "value", instance) || !instance->IsObject() || instance->IsProxy()) continue;
+        const auto owner = instance.As<v8::Object>()->GetPrototype();
+        if (!owner->IsObject() || owner->IsProxy()) continue;
+        if (!owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("setup")).ToLocal(&descriptor)) return false;
+        if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original) || !builtinMethod(original, scriptId, entry.source)) continue;
+        const auto snapshot = v8::Object::New(isolate());
+        if (!snapshot->CreateDataProperty(context(), key("setup"), descriptor).FromMaybe(false) || !installMember(owner.As<v8::Object>(), snapshot, "setup", BUILTIN_POST_SETUP, 6, false, NO_SETTER, {runtime, v8::Integer::New(isolate(), entry.operation)}, true, true)) return false;
+    }
+    return true;
+}
 bool installBuiltinRender(Value builder, Object prototype, Object runtime, int scriptId) {
     Value enabled, rendering, value;
     if (!get(js(builtinPipelineRuntime), "render", enabled)) return false;
@@ -2278,7 +2403,7 @@ bool installBuiltinCamera(Value builder, Object prototype, Object runtime, int s
         const auto snapshot = v8::Object::New(isolate());
         if (!snapshot->CreateDataProperty(context(), key(entry.name), descriptor).FromMaybe(false) || !installMember(owner.As<v8::Object>(), snapshot, entry.name, entry.kind, entry.length, false, NO_SETTER, {runtime, v8::Integer::New(isolate(), entry.operation), constructor}, true, true)) return false;
     }
-    return installBuiltinRender(builder, prototype, runtime, scriptId);
+    return installBuiltinRender(builder, prototype, runtime, scriptId) && installBuiltinForward(builder, runtime, scriptId);
 }
 bool installBuiltinPipeline(Value builder) {
     if (!builder->IsObject() || builder->IsProxy() || !builtinPipelineRuntime.isObject()) return true;
@@ -2346,6 +2471,363 @@ bool builtinRoundedSize(Value size, Value scale, bool divide, Value& result) {
     if (!get(context()->Global(), "Math", math) || !get(math, "max", maximum) || !get(context()->Global(), "Math", floorOwner) || !get(floorOwner, "floor", floor)) return false;
     if (!(divide ? divide_native_pointer_values(size, scale, result) : multiply_native_pointer_values(size, scale, result))) return false;
     return call(floor, floorOwner, {result}, result) && call(maximum, math, {result, v8::Integer::New(isolate(), 1)}, result);
+}
+bool builtinCopyToScreen(Value runtime, Value pipeline, Value configs, Value input, Value& result) {
+    Value method, value, ignored, pass, width, height, name, load, store, color, rendering, queue;
+    if (!get(runtime, "assert", method) || !get(configs, "copyAndTonemapMaterial", value) || !call(method, undefined(), {v8::Boolean::New(isolate(), truth(value))}, ignored) || !get(pipeline, "addRenderPass", method) || !get(configs, "nativeWidth", width) || !get(configs, "nativeHeight", height) || !call(method, pipeline, {width, height, key("cc-tone-mapping")}, pass) || !get(pass, "addRenderTarget", method) || !get(configs, "colorName", name) || !get(runtime, "types", value) || !get(value, "load", load) || !get(load, "CLEAR", load) || !get(value, "store", store) || !get(store, "STORE", store) || !get(runtime, "transparent", color) || !call(method, pass, {name, load, store, color}, ignored) || !dynamic(pass, "addTexture", {input, key("inputTexture")}, ignored) || !get(pass, "addQueue", method) || !get(runtime, "rendering", rendering) || !get(rendering, "QueueHint", value) || !get(value, "OPAQUE", value) || !call(method, pass, {value}, queue) || !get(queue, "addFullscreenQuad", method) || !get(configs, "copyAndTonemapMaterial", value) || !call(method, queue, {value, v8::Integer::New(isolate(), 1)}, ignored)) return false;
+    result = pass;
+    return true;
+}
+bool builtinPingPong(Value previous, Value prefix, Value id, Value& result) {
+    Value method, value, number, character, length, suffix;
+    if (!dynamic(previous, "startsWith", {prefix}, value)) return false;
+    if (truth(value)) {
+        if (!get(context()->Global(), "Number", number) || !get(previous, "charAt", method) || !get(prefix, "length", length) || !call(method, previous, {length}, character) || !call(number, undefined(), {character}, value) || !subtract_native_pointer_values(v8::Integer::New(isolate(), 1), value, value)) return false;
+    } else
+        value = v8::Integer::New(isolate(), 0);
+    v8::Local<v8::String> p, n, i;
+    if (!prefix->ToString(context()).ToLocal(&p) || !value->ToString(context()).ToLocal(&n) || !id->ToString(context()).ToLocal(&i)) return false;
+    result = v8::String::Concat(isolate(), v8::String::Concat(isolate(), v8::String::Concat(isolate(), p, n), key("_")), i);
+    return true;
+}
+bool builtinLightingCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
+    Value runtime, value, other, method, ignored;
+    if (!data->Get(context(), 1).ToLocal(&runtime)) return false;
+    if (kind == BUILTIN_LIGHT_COMPARE) {
+        Value position, vector, first, second;
+        return data->Get(context(), 2).ToLocal(&position) && get(runtime, "Vec3", vector) && get(vector, "squaredDistance", method) && get(arg(0), "position", value) && call(method, vector, {position, value}, first) && get(vector, "squaredDistance", method) && get(arg(1), "position", value) && call(method, vector, {position, value}, second) && subtract_native_pointer_values(first, second, result);
+    }
+    if (kind == BUILTIN_LIGHT_CULL) {
+        if (!get(receiver, "lights", value) || !set(value, "length", v8::Integer::New(isolate(), 0)) || !get(receiver, "shadowEnabledSpotLights", value) || !set(value, "length", v8::Integer::New(isolate(), 0))) return false;
+        for (const auto* field : {"spotLights", "sphereLights", "pointLights"}) {
+            Value lights;
+            if (!get(arg(0), field, lights) || !each(lights, [&](Value light) {
+                    Value sphere, sphereType, intersect, x, y, z, range;
+                    if (!get(light, "baked", value)) return false;
+                    if (truth(value)) return true;
+                    if (!get(runtime, "Sphere", sphereType) || !get(sphereType, "set", method) || !get(receiver, "_sphere", sphere) || !get(light, "position", value) || !get(value, "x", x) || !get(light, "position", value) || !get(value, "y", y) || !get(light, "position", value) || !get(value, "z", z) || !get(light, "range", range) || !call(method, sphereType, {sphere, x, y, z, range}, ignored)) return false;
+                    if (!get(runtime, "intersect", intersect) || !get(intersect, "sphereFrustum", method) || !get(receiver, "_sphere", sphere) || !call(method, intersect, {sphere, arg(1)}, value)) return false;
+                    if (!truth(value)) return true;
+                    const char* destination = "lights";
+                    if (std::strcmp(field, "spotLights") == 0) {
+                        if (!get(light, "shadowEnabled", value)) return false;
+                        if (truth(value)) destination = "shadowEnabledSpotLights";
+                    }
+                    return get(receiver, destination, value) && dynamic(value, "push", {light}, ignored);
+                })) return false;
+        }
+        Value lights;
+        if (!get(arg(0), "rangedDirLights", lights) || !each(lights, [&](Value light) {
+                Value aabb, bounds, source, node, matrix, intersect;
+                if (!get(runtime, "AABB", aabb) || !get(aabb, "transform", method) || !get(receiver, "_boundingBox", bounds) || !get(receiver, "_rangedDirLightBoundingBox", source) || !get(light, "node", node) || !dynamic(node, "getWorldMatrix", {}, matrix) || !call(method, aabb, {bounds, source, matrix}, ignored) || !get(runtime, "intersect", intersect) || !get(intersect, "aabbFrustum", method) || !get(receiver, "_boundingBox", bounds) || !call(method, intersect, {bounds, arg(1)}, value)) return false;
+                return !truth(value) || (get(receiver, "lights", value) && dynamic(value, "push", {light}, ignored));
+            })) return false;
+        if (!truth(arg(2))) return true;
+        Value compare;
+        return get(receiver, "shadowEnabledSpotLights", value) && get(value, "sort", method) && make(BUILTIN_LIGHT_COMPARE, "", 2, {runtime, arg(2)}, compare) && call(method, value, {compare}, ignored);
+    }
+    Value rendering, types, store, load, hints, flags;
+    if (!get(runtime, "rendering", rendering) || !get(runtime, "types", types) || !get(types, "store", store) || !get(types, "load", load)) return false;
+    if (kind == BUILTIN_LIGHT_QUEUE_BASE) {
+        Value lights;
+        if (!get(receiver, "lights", lights)) return false;
+        return each(lights, [&](Value light) {
+            Value queue, lightType, type;
+            if (!get(rendering, "QueueHint", hints) || !get(hints, "BLEND", value) || !dynamic(arg(1), "addQueue", {value, key("forward-add")}, queue) || !get(light, "type", type) || !get(runtime, "lightType", lightType)) return false;
+            const char* name = "unknown-light";
+            for (const auto& entry : {std::pair<const char*, const char*>{"SPHERE", "sphere-light"}, {"SPOT", "spot-light"}, {"POINT", "point-light"}, {"RANGED_DIRECTIONAL", "ranged-directional-light"}}) {
+                if (!get(lightType, entry.first, value)) return false;
+                if (type->StrictEquals(value)) {
+                    name = entry.second;
+                    break;
+                }
+            }
+            return set(queue, "name", key(name)) && get(queue, "addScene", method) && get(rendering, "SceneFlags", flags) && get(flags, "BLEND", value) && call(method, queue, {arg(0), value, light}, ignored);
+        });
+    }
+    Value lights, size, pass = arg(9);
+    if (kind == BUILTIN_LIGHT_QUEUES || kind == BUILTIN_LIGHT_PASSES) {
+        if (!dynamic(receiver, "_addLightQueues", {kind == BUILTIN_LIGHT_QUEUES ? arg(1) : arg(6), kind == BUILTIN_LIGHT_QUEUES ? arg(0) : pass}, ignored)) return false;
+        if (kind == BUILTIN_LIGHT_PASSES && (!get(arg(8), "pipelineSceneData", value) || !get(value, "shadows", value) || !get(value, "size", size))) return false;
+    }
+    if (!get(receiver, "shadowEnabledSpotLights", lights)) return false;
+    double index = 0;
+    bool stop = false;
+    if (!each(
+            lights, [&](Value light) {
+                Value queue, width, height, name, depth, color, clearOp, storeOp;
+                const auto current = v8::Number::New(isolate(), index);
+                if (kind == BUILTIN_LIGHT_QUEUES) {
+                    if (!templateSuffix("SpotShadowMap", current, name) || !dynamic(arg(0), "addTexture", {name, key("cc_spotShadowMap")}, ignored) || !get(rendering, "QueueHint", hints) || !get(hints, "BLEND", value) || !dynamic(arg(0), "addQueue", {value, key("forward-add")}, queue) || !get(queue, "addScene", method) || !get(rendering, "SceneFlags", flags) || !get(flags, "BLEND", value) || !call(method, queue, {arg(1), value, light}, ignored)) return false;
+                } else {
+                    const auto pipeline = kind == BUILTIN_LIGHT_SPOT ? arg(0) : arg(8), camera = kind == BUILTIN_LIGHT_SPOT ? arg(1) : arg(6);
+                    if (kind == BUILTIN_LIGHT_SPOT && (!get(pipeline, "pipelineSceneData", value) || !get(value, "shadows", value) || !get(value, "size", size))) return false;
+                    if (!get(size, "x", width) || !get(size, "y", height) || !dynamic(pipeline, "addRenderPass", {width, height, key("default")}, queue)) return false;
+                    if (kind == BUILTIN_LIGHT_SPOT) {
+                        if (!templateSuffix("SpotLightShadowPass", current, name) || !set(queue, "name", name) || !templateSuffix("SpotShadowMap", current, name) || !templateSuffix("SpotShadowDepth", current, depth)) return false;
+                    } else if (!set(queue, "name", key("SpotlightShadowPass")) || !templateSuffix("ShadowMap", arg(3), name) || !templateSuffix("ShadowDepth", arg(3), depth))
+                        return false;
+                    Value transparent;
+                    if (!get(queue, "addRenderTarget", method) || !get(load, "CLEAR", clearOp) || !get(store, "STORE", storeOp) || !get(runtime, "transparent", transparent)) return false;
+                    const auto white = v8::Object::New(isolate());
+                    if (!white->SetPrototype(context(), transparent.As<v8::Object>()->GetPrototype()).FromMaybe(false)) return false;
+                    for (const auto* channel : {"x", "y", "z", "w"})
+                        if (!white->CreateDataProperty(context(), key(channel), v8::Integer::New(isolate(), 1)).FromMaybe(false)) return false;
+                    if (!call(method, queue, {name, clearOp, storeOp, white}, ignored) || !get(store, "DISCARD", storeOp) || !dynamic(queue, "addDepthStencil", {depth, clearOp, storeOp}, ignored) || !get(queue, "addQueue", method) || !get(rendering, "QueueHint", hints) || !get(hints, "NONE", value) || !call(method, queue, {value, key("shadow-caster")}, queue) || !get(queue, "addScene", method) || !get(rendering, "SceneFlags", flags) || !get(flags, "OPAQUE", value) || !get(rendering, "SceneFlags", flags) || !get(flags, "MASK", other) || !bitwise_native_pointer_values(value, other, true, value) || !get(rendering, "SceneFlags", flags) || !get(flags, "SHADOW_CASTER", other) || !bitwise_native_pointer_values(value, other, true, value) || !call(method, queue, {camera, value}, queue) || !dynamic(queue, "useLightFrustum", {light}, ignored)) return false;
+                    if (kind == BUILTIN_LIGHT_PASSES) {
+                        ++index;
+                        if (!get(receiver, "shadowEnabledSpotLights", value) || !get(value, "length", value)) return false;
+                        if (v8::Number::New(isolate(), index)->StrictEquals(value))
+                            storeOp = arg(2);
+                        else if (!get(store, "STORE", storeOp))
+                            return false;
+                        if (!dynamic(pipeline, "addRenderPass", {arg(4), arg(5), key("default")}, pass) || !set(pass, "name", key("SpotlightWithShadowMap")) || !dynamic(pass, "setViewport", {arg(7)}, ignored) || !get(load, "LOAD", value) || !dynamic(pass, "addRenderTarget", {arg(0), value}, ignored) || !get(load, "LOAD", value) || !dynamic(pass, "addDepthStencil", {arg(1), value, storeOp}, ignored) || !templateSuffix("ShadowMap", arg(3), name) || !dynamic(pass, "addTexture", {name, key("cc_spotShadowMap")}, ignored) || !get(rendering, "QueueHint", hints) || !get(hints, "BLEND", value) || !dynamic(pass, "addQueue", {value, key("forward-add")}, queue) || !get(queue, "addScene", method) || !get(rendering, "SceneFlags", flags) || !get(flags, "BLEND", value) || !call(method, queue, {camera, value, light}, ignored)) return false;
+                    }
+                }
+                if (kind != BUILTIN_LIGHT_PASSES) {
+                    int order;
+                    bool unordered;
+                    if (!compare_native_pointer_values(v8::Number::New(isolate(), ++index), arg(2), order, unordered)) return false;
+                    stop = !unordered && order >= 0;
+                }
+                return true;
+            },
+            &stop)) return false;
+    if (kind == BUILTIN_LIGHT_PASSES) result = pass;
+    return true;
+}
+bool builtinForwardCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    if ((kind >= BUILTIN_LIGHT_CULL && kind <= BUILTIN_LIGHT_COMPARE) || (kind >= BUILTIN_LIGHT_QUEUES && kind <= BUILTIN_LIGHT_PASSES)) return builtinLightingCall(kind, data, receiver, arguments, result);
+    const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
+    Value runtime, value, other, method, ignored, rendering, types, store, load, clear, hints, flags;
+    if (!data->Get(context(), 1).ToLocal(&runtime)) return false;
+    if (kind == BUILTIN_PROBES_GET) return get(receiver, "_probes", result);
+    if (kind == BUILTIN_LIGHT_MULTIPLE) {
+        int order;
+        bool unordered;
+        return get(receiver, "shadowEnabledSpotLights", value) && get(value, "length", value) && compare_native_pointer_values(value, v8::Integer::New(isolate(), 0), order, unordered) && (result = v8::Boolean::New(isolate(), !unordered && order > 0), true);
+    }
+    if (!get(runtime, "rendering", rendering) || !get(runtime, "types", types) || !get(types, "store", store) || !get(types, "load", load) || !get(types, "clear", clear)) return false;
+    const auto assertValue = [&](Value condition) { return get(runtime, "assert", method) && call(method, undefined(), {condition}, ignored); };
+    const auto nonnegative = [&](Value configs) {
+        int order;
+        bool unordered;
+        return get(configs, "remainingPasses", value) && compare_native_pointer_values(value, v8::Integer::New(isolate(), 0), order, unordered) && assertValue(v8::Boolean::New(isolate(), !unordered && order >= 0));
+    };
+    if (kind == BUILTIN_FORWARD_PROBES) {
+        Value internal, manager, residency, probes;
+        if (!get(js(legacy), "internal", internal) || !get(internal, "reflectionProbeManager", manager)) return false;
+        if (!truth(manager)) return true;
+        if (!get(rendering, "ResourceResidency", residency) || !dynamic(manager, "getProbes", {}, probes)) return false;
+        int index = 0;
+        bool stop = false;
+        return each(
+            probes, [&](Value probe) {
+                if (!get(probe, "needRender", value)) return false;
+                if (!truth(value)) return true;
+                Value area, width, height, math, maximum, floorOwner, floor, renderer, scene, probeType;
+                if (!dynamic(probe, "renderArea", {}, area)) return false;
+                for (const auto& entry : {std::pair<const char*, Value*>{"x", &width}, {"y", &height}}) {
+                    if (!get(context()->Global(), "Math", math) || !get(math, "max", maximum) || !get(context()->Global(), "Math", floorOwner) || !get(floorOwner, "floor", floor) || !get(area, entry.first, value) || !call(floor, floorOwner, {value}, value) || !call(maximum, math, {value, v8::Integer::New(isolate(), 1)}, *entry.second)) return false;
+                }
+                if (!get(probe, "probeType", probeType) || !get(runtime, "renderer", renderer) || !get(renderer, "scene", scene) || !get(scene, "ProbeType", value) || !get(value, "PLANAR", value)) return false;
+                if (probeType->StrictEquals(value)) {
+                    if (!get(arg(1), "enablePlanarReflectionProbe", value)) return false;
+                    if (!truth(value)) return true;
+                    Value camera, window, colorName, depthName, format, pass;
+                    const auto current = v8::Integer::New(isolate(), index);
+                    if (!get(probe, "camera", camera) || !get(probe, "realtimePlanarTexture", value) || !get(value, "window", window) || !templateSuffix("PlanarProbeRT", current, colorName) || !templateSuffix("PlanarProbeDS", current, depthName) || !get(arg(0), "addRenderWindow", method) || !get(arg(1), "radianceFormat", format) || !call(method, arg(0), {colorName, format, width, height, window}, ignored) || !get(arg(0), "addDepthStencil", method) || !get(types, "format", format) || !get(format, "DEPTH_STENCIL", format) || !get(residency, "MEMORYLESS", value) || !call(method, arg(0), {depthName, format, width, height, value}, ignored) || !dynamic(arg(0), "addRenderPass", {width, height, key("default")}, pass) || !templateSuffix("PlanarReflectionProbe", current, value) || !set(pass, "name", value) || !dynamic(receiver, "_buildReflectionProbePass", {pass, arg(1), arg(2), camera, probe, colorName, depthName, arg(3)}, ignored)) return false;
+                }
+                stop = ++index == 4;
+                return true;
+            },
+            &stop);
+    }
+    if (kind == BUILTIN_POST_SETUP) {
+        Value operation;
+        if (!data->Get(context(), 2).ToLocal(&operation) || !operation->IsInt32()) return false;
+        const int index = operation.As<v8::Int32>()->Value();
+        const auto configs = arg(2), state = arg(4);
+        if (!get(configs, index == 0 ? "enableToneMapping" : index == 1 ? "enableFXAA"
+                                                                        : "enableFSR",
+                 value)) return false;
+        if (!truth(value)) {
+            result = arg(5);
+            return true;
+        }
+        if (!get(configs, "remainingPasses", value) || !decrement_native_pointer_value(value, value) || !set(configs, "remainingPasses", value)) return false;
+        if (index != 2 && !nonnegative(configs)) return false;
+        Value width, height, input, output, prefix, id, material, settings, nativeWidth, nativeHeight;
+        if (index == 0) {
+            if (!get(configs, "remainingPasses", value)) return false;
+            if (value->StrictEquals(v8::Integer::New(isolate(), 0))) {
+                return get(receiver, "_addCopyAndTonemapPass", method) && get(configs, "width", width) && get(configs, "height", height) && get(state, "colorName", input) && get(configs, "colorName", output) && call(method, receiver, {arg(0), arg(1), configs, width, height, input, output}, result);
+            }
+            if (!get(configs, "renderWindowId", id) || !get(configs, "enableShadingScale", value)) return false;
+            prefix = key(truth(value) ? "ScaledLdrColor" : "LdrColor");
+            if (!get(state, "colorName", input) || !builtinPingPong(input, prefix, id, output) || !get(state, "colorName", input) || !set(state, "colorName", output)) return false;
+            return get(receiver, "_addCopyAndTonemapPass", method) && get(configs, "width", width) && get(configs, "height", height) && call(method, receiver, {arg(0), arg(1), configs, width, height, input, output}, result);
+        }
+        if (index == 2) {
+            if (!get(state, "colorName", input) || !get(configs, "remainingPasses", value)) return false;
+            if (value->StrictEquals(v8::Integer::New(isolate(), 0))) {
+                if (!get(configs, "colorName", output)) return false;
+            } else if (!get(state, "colorName", value) || !get(configs, "renderWindowId", id) || !builtinPingPong(value, key("UiColor"), id, output))
+                return false;
+            if (!set(state, "colorName", output) || !get(configs, "settings", value) || !get(value, "fsr", value) || !get(value, "material", value) || !assertValue(v8::Boolean::New(isolate(), truth(value))) || !get(receiver, "_addFsrPass", method) || !get(configs, "settings", settings) || !get(configs, "settings", value) || !get(value, "fsr", value) || !get(value, "material", material) || !get(configs, "renderWindowId", id) || !get(configs, "width", width) || !get(configs, "height", height) || !get(configs, "nativeWidth", nativeWidth) || !get(configs, "nativeHeight", nativeHeight)) return false;
+            return call(method, receiver, {arg(0), arg(1), configs, settings, material, id, width, height, input, nativeWidth, nativeHeight, output}, result);
+        }
+        if (!get(configs, "renderWindowId", id) || !get(configs, "enableShadingScale", value)) return false;
+        prefix = key(truth(value) ? "ScaledLdrColor" : "LdrColor");
+        if (!get(state, "colorName", input) || !builtinPingPong(input, prefix, id, output) || !get(configs, "settings", value) || !get(value, "fxaa", value) || !get(value, "material", value) || !assertValue(v8::Boolean::New(isolate(), truth(value))) || !get(configs, "remainingPasses", value)) return false;
+        const bool last = value->StrictEquals(v8::Integer::New(isolate(), 0));
+        bool scaled = false;
+        if (last) {
+            if (!get(configs, "enableShadingScale", value)) return false;
+            scaled = truth(value);
+            if (!scaled) {
+                if (!get(configs, "width", width) || !get(configs, "nativeWidth", value) || !assertValue(v8::Boolean::New(isolate(), width->StrictEquals(value))) || !get(configs, "height", height) || !get(configs, "nativeHeight", value) || !assertValue(v8::Boolean::New(isolate(), height->StrictEquals(value)))) return false;
+            }
+        } else if (!get(state, "colorName", input) || !set(state, "colorName", output))
+            return false;
+        if (!get(receiver, "_addFxaaPass", method) || !get(configs, "settings", value) || !get(value, "fxaa", value) || !get(value, "material", material) || !get(configs, "width", width) || !get(configs, "height", height)) return false;
+        if (last) {
+            if (!get(state, "colorName", input)) return false;
+            if (!scaled && !get(configs, "colorName", output)) return false;
+        }
+        if (!call(method, receiver, {arg(0), arg(1), material, width, height, input, output}, result)) return false;
+        return !last || !scaled || builtinCopyToScreen(runtime, arg(0), configs, output, result);
+    }
+    if (kind == BUILTIN_FORWARD_SETUP) {
+        Value id, scene, light, lighting, pass, width, height, colorName, depthName, storeOp, disable;
+        const auto configs = arg(2), camera = arg(3), state = arg(4), pipeline = arg(0);
+        if (!get(pipeline, "setVec4", method) || !get(arg(1), "platform", value) || !call(method, pipeline, {key("g_platform"), value}, ignored) || !get(camera, "window", value) || !get(value, "renderWindowId", id) || !get(camera, "scene", scene) || !get(scene, "mainLight", light)) return false;
+        if (!get(configs, "remainingPasses", value) || !decrement_native_pointer_value(value, value) || !set(configs, "remainingPasses", value) || !nonnegative(configs)) return false;
+        if (!get(receiver, "forwardLighting", lighting) || !get(lighting, "cullLights", method) || !get(camera, "frustum", value) || !call(method, lighting, {scene, value}, ignored) || !get(configs, "enableMainLightShadowMap", value)) return false;
+        if (truth(value) && (!assertValue(v8::Boolean::New(isolate(), truth(light))) || !dynamic(receiver, "_addCascadedShadowMapPass", {pipeline, arg(1), id, light, camera}, ignored))) return false;
+        if (!get(configs, "enableSingleForwardPass", value)) return false;
+        if (truth(value) && (!get(receiver, "forwardLighting", lighting) || !get(lighting, "addSpotlightShadowPasses", method) || !get(arg(1), "mobileMaxSpotLightShadowMaps", value) || !call(method, lighting, {pipeline, camera, value}, ignored))) return false;
+        if (!get(receiver, "_tryAddReflectionProbePasses", method) || !get(camera, "scene", value) || !call(method, receiver, {pipeline, configs, id, light, value, camera}, ignored) || !get(configs, "remainingPasses", value)) return false;
+        int order;
+        bool unordered;
+        if (!compare_native_pointer_values(value, v8::Integer::New(isolate(), 0), order, unordered)) return false;
+        bool intermediate = !unordered && order > 0;
+        if (!intermediate) {
+            if (!get(configs, "enableShadingScale", value)) return false;
+            intermediate = truth(value);
+        }
+        for (const auto& entry : {std::pair<const char*, const char*>{"colorName", "Radiance0_"}, {"depthStencilName", "SceneDepth_"}}) {
+            if (intermediate) {
+                if (!get(configs, "enableShadingScale", value) || !templateSuffix((truth(value) ? std::string("Scaled") + entry.second : std::string(entry.second)).c_str(), id, value)) return false;
+            } else if (!get(configs, entry.first, value))
+                return false;
+            if (!set(state, entry.first, value)) return false;
+        }
+        if (!get(receiver, "_addForwardRadiancePasses", method) || !get(configs, "width", width) || !get(configs, "height", height) || !get(state, "colorName", colorName) || !get(state, "depthStencilName", depthName) || !get(configs, "enableMSAA", value)) return false;
+        disable = v8::Boolean::New(isolate(), !truth(value));
+        if (!get(configs, "enableStoreSceneDepth", value) || !get(store, truth(value) ? "STORE" : "DISCARD", storeOp) || !call(method, receiver, {pipeline, arg(1), configs, id, camera, width, height, light, colorName, depthName, disable, storeOp}, pass) || !get(configs, "enableStoreSceneDepth", value)) return false;
+        if (!truth(value) && !set(state, "depthStencilName", key(""))) return false;
+        if (!get(configs, "remainingPasses", value)) return false;
+        if (value->StrictEquals(v8::Integer::New(isolate(), 0))) {
+            if (!get(configs, "enableShadingScale", value)) return false;
+            if (truth(value)) {
+                return get(state, "colorName", value) && builtinCopyToScreen(runtime, pipeline, configs, value, result);
+            }
+        }
+        result = pass;
+        return true;
+    }
+    if (!get(rendering, "QueueHint", hints) || !get(rendering, "SceneFlags", flags)) return false;
+    if (kind == BUILTIN_FORWARD_PLANAR) {
+        Value queue, a, b;
+        return get(arg(2), "addQueue", method) && get(hints, "BLEND", value) && call(method, arg(2), {value, key("planar-shadow")}, queue) && get(queue, "addScene", method) && get(flags, "SHADOW_CASTER", value) && get(flags, "PLANAR_SHADOW", a) && bitwise_native_pointer_values(value, a, true, b) && get(flags, "BLEND", a) && bitwise_native_pointer_values(b, a, true, b) && call(method, queue, {arg(0), b, truth(arg(1)) ? arg(1) : undefined()}, ignored);
+    }
+    if (kind == BUILTIN_FORWARD_MAIN) {
+        const auto pass = arg(0), configs = arg(1), camera = arg(3);
+        Value colorStore, target, flag, mask, color, stencil;
+        int32_t stencilValue;
+        if (!get(pass, "setViewport", method) || !get(receiver, "_viewport", value) || !call(method, pass, {value}, ignored) || !get(configs, "enableMSAA", value) || !get(store, truth(value) ? "DISCARD" : "STORE", colorStore)) return false;
+        if (!get(camera, "clearFlag", flag) || !get(clear, "COLOR", color) || !get(clear, "STENCIL", stencil) || !stencil->Int32Value(context()).To(&stencilValue) || !bitwise_native_pointer_values(color, v8::Integer::New(isolate(), static_cast<int32_t>(static_cast<uint32_t>(stencilValue) << 1U)), true, mask) || !bitwise_native_pointer_values(flag, mask, false, value) || !get(pass, "addRenderTarget", method)) return false;
+        if (truth(value)) {
+            if (!get(load, "CLEAR", value) || !get(receiver, "_clearColor", target) || !call(method, pass, {arg(4), value, colorStore, target}, ignored)) return false;
+        } else if (!get(load, "LOAD", value) || !call(method, pass, {arg(4), value, colorStore}, ignored))
+            return false;
+        if (!get(configs, "colorName", value)) return false;
+        if (arg(4)->StrictEquals(value)) {
+            if (!get(configs, "depthStencilName", value)) return false;
+            if (!arg(5)->StrictEquals(value) && (!get(runtime, "warn", method) || !call(method, undefined(), {key("Default framebuffer cannot use custom depth stencil buffer")}, ignored))) return false;
+        }
+        if (!get(camera, "clearFlag", flag) || !get(clear, "DEPTH_STENCIL", mask) || !bitwise_native_pointer_values(flag, mask, false, value) || !get(pass, "addDepthStencil", method)) return false;
+        if (truth(value)) {
+            Value depth, stencil;
+            if (!get(load, "CLEAR", value) || !get(camera, "clearDepth", depth) || !get(camera, "clearStencil", stencil) || !get(camera, "clearFlag", flag) || !get(clear, "DEPTH_STENCIL", mask) || !bitwise_native_pointer_values(flag, mask, false, mask) || !call(method, pass, {arg(5), value, arg(6), depth, stencil, mask}, ignored)) return false;
+        } else if (!get(load, "LOAD", value) || !call(method, pass, {arg(5), value, arg(6)}, ignored))
+            return false;
+        if (!get(configs, "enableMainLightShadowMap", value)) return false;
+        if (truth(value) && (!templateSuffix("ShadowMap", arg(2), value) || !dynamic(pass, "addTexture", {value, key("cc_shadowMap")}, ignored))) return false;
+        Value queue, a, b;
+        return get(pass, "addQueue", method) && get(hints, "NONE", value) && call(method, pass, {value}, queue) && get(queue, "addScene", method) && get(flags, "OPAQUE", a) && get(flags, "MASK", b) && bitwise_native_pointer_values(a, b, true, value) && call(method, queue, {camera, value, truth(arg(7)) ? arg(7) : undefined(), truth(arg(8)) ? arg(8) : undefined()}, ignored);
+    }
+    if (kind == BUILTIN_FORWARD_MULTIPLE) {
+        Value pass, first, lighting, viewport;
+        if (!get(arg(1), "enableSingleForwardPass", value) || !assertValue(v8::Boolean::New(isolate(), !truth(value))) || !dynamic(arg(0), "addRenderPass", {arg(4), arg(5), key("default")}, pass) || !set(pass, "name", key("ForwardPass")) || !get(receiver, "forwardLighting", lighting) || !dynamic(lighting, "isMultipleLightPassesNeeded", {}, value)) return false;
+        if (truth(value)) {
+            if (!get(store, "STORE", first)) return false;
+        } else
+            first = arg(9);
+        if (!dynamic(receiver, "_buildForwardMainLightPass", {pass, arg(1), arg(2), arg(3), arg(7), arg(8), first, arg(6)}, ignored) || !get(receiver, "forwardLighting", lighting) || !get(lighting, "addLightPasses", method) || !get(receiver, "_viewport", viewport)) return false;
+        return call(method, lighting, {arg(7), arg(8), arg(9), arg(2), arg(4), arg(5), arg(3), viewport, arg(0), pass}, result);
+    }
+    if (kind == BUILTIN_FORWARD_SINGLE) {
+        Value pass, light, colorName, depthName, sample, storeOp;
+        if (!get(arg(2), "enableSingleForwardPass", value) || !assertValue(value)) return false;
+        if (truth(arg(5))) {
+            if (!templateSuffix("MsaaRadiance", arg(3), colorName) || !templateSuffix("MsaaDepthStencil", arg(3), depthName) || !get(arg(2), "settings", value) || !get(value, "msaa", value) || !get(value, "sampleCount", sample) || !dynamic(arg(0), "addMultisampleRenderPass", {arg(6), arg(7), sample, v8::Integer::New(isolate(), 0), key("default")}, pass) || !set(pass, "name", key("MsaaForwardPass")) || !get(store, "DISCARD", storeOp) || !dynamic(receiver, "_buildForwardMainLightPass", {pass, arg(2), arg(3), arg(4), colorName, depthName, storeOp, arg(8)}, ignored) || !dynamic(pass, "resolveRenderTarget", {colorName, arg(9)}, ignored)) return false;
+        } else if (!dynamic(arg(0), "addRenderPass", {arg(6), arg(7), key("default")}, pass) || !set(pass, "name", key("ForwardPass")) || !dynamic(receiver, "_buildForwardMainLightPass", {pass, arg(2), arg(3), arg(4), arg(9), arg(10), arg(11), arg(8)}, ignored))
+            return false;
+        if (!assertValue(v8::Boolean::New(isolate(), !pass->IsUndefined())) || !get(receiver, "forwardLighting", light) || !get(light, "addLightQueues", method) || !get(arg(1), "mobileMaxSpotLightShadowMaps", value) || !call(method, light, {pass, arg(4), value}, ignored)) return false;
+        result = pass;
+        return true;
+    }
+    if (kind == BUILTIN_FORWARD_RADIANCE) {
+        Value clearColor, viewport, pass, enabled, storeOp = arg(11);
+        if (storeOp->IsUndefined() && !get(store, "DISCARD", storeOp)) return false;
+        if (!get(arg(4), "clearColor", clearColor)) return false;
+        for (const auto* channel : {"x", "y", "z", "w"})
+            if (!get(receiver, "_clearColor", other) || !get(clearColor, channel, value) || !set(other, channel, value)) return false;
+        if (!get(arg(4), "viewport", viewport)) return false;
+        struct Coordinate {
+            const char* target;
+            const char* source;
+            Value scale;
+            bool clamp;
+        };
+        for (const auto& entry : {Coordinate{"left", "x", arg(5), false}, {"top", "y", arg(6), false}, {"width", "width", arg(5), true}, {"height", "height", arg(6), true}}) {
+            Value target, math, maximum, roundOwner, round;
+            if (!get(receiver, "_viewport", target)) return false;
+            if (entry.clamp && (!get(context()->Global(), "Math", math) || !get(math, "max", maximum))) return false;
+            if (!get(context()->Global(), "Math", roundOwner) || !get(roundOwner, "round", round) || !get(viewport, entry.source, value) || !multiply_native_pointer_values(value, entry.scale, value) || !call(round, roundOwner, {value}, value)) return false;
+            if (entry.clamp && !call(maximum, math, {value, v8::Integer::New(isolate(), 1)}, value)) return false;
+            if (!set(target, entry.target, value)) return false;
+        }
+        enabled = v8::False(isolate());
+        if (!truth(arg(10)) && !get(arg(2), "enableMSAA", enabled)) return false;
+        Value condition = v8::True(isolate());
+        if (truth(enabled) && !get(arg(2), "enableSingleForwardPass", condition)) return false;
+        if (!assertValue(condition) || !get(arg(2), "enableSingleForwardPass", value)) return false;
+        if (truth(value)) {
+            if (!dynamic(receiver, "_addForwardSingleRadiancePass", {arg(0), arg(1), arg(2), arg(3), arg(4), enabled, arg(5), arg(6), arg(7), arg(8), arg(9), storeOp}, pass)) return false;
+        } else if (!dynamic(receiver, "_addForwardMultipleRadiancePasses", {arg(0), arg(2), arg(3), arg(4), arg(5), arg(6), arg(7), arg(8), arg(9), storeOp}, pass))
+            return false;
+        if (!get(arg(2), "enableMainLightPlanarShadowMap", value)) return false;
+        if (truth(value) && !dynamic(receiver, "_addPlanarShadowQueue", {arg(4), arg(7), pass}, ignored)) return false;
+        Value queue, mask, blend;
+        if (!get(flags, "BLEND", blend) || !get(arg(4), "geometryRenderer", value) || !get(flags, truth(value) ? "GEOMETRY" : "NONE", mask) || !bitwise_native_pointer_values(blend, mask, true, mask) || !get(pass, "addQueue", method) || !get(hints, "BLEND", value) || !call(method, pass, {value}, queue) || !dynamic(queue, "addScene", {arg(4), mask, truth(arg(7)) ? arg(7) : undefined()}, ignored)) return false;
+        result = pass;
+        return true;
+    }
+    return fail("Unknown builtin forward operation");
 }
 bool builtinRenderCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
@@ -2777,6 +3259,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     if (kind >= BUILTIN_CAMERA_PREVIEW && kind <= BUILTIN_BLOOM_TEXTURE) return builtinCameraCall(kind, data, receiver, arguments, result);
     if (kind >= BUILTIN_RENDER_SIMPLE && kind <= BUILTIN_RENDER_UI) return builtinRenderCall(kind, data, receiver, arguments, result);
+    if (kind >= BUILTIN_FORWARD_SETUP && kind <= BUILTIN_POST_SETUP) return builtinForwardCall(kind, data, receiver, arguments, result);
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
     if (kind == WINDOW_RESIZE_GET) {
@@ -3110,6 +3593,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         Value legacy, director;
         return capture(1, legacy) && get(legacy, "director", director) && dynamic(director, "buildRenderPipeline", {}, ignored);
     }
+    if (kind == RENDER_SCENE_MAIN_GET) return dynamic(receiver, "getMainLight", {}, result);
     if (kind == FRAMEWORK_FORCE || kind == FRAMEWORK_SET_EDITOR || kind == FRAMEWORK_GET_EDITOR) {
         Value setup, state, force;
         if (!capture(1, setup) || !capture(2, state)) return false;
@@ -5139,6 +5623,13 @@ bool configure_native_node_runtime_accessors(Object metadata) {
 bool configure_native_node_views(Object metadata, Value& response) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
+    if (!get(metadata, "renderSceneView", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        Value descriptor, getter;
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(descriptors, "mainLight", descriptor) || !get(descriptor, "get", getter)) return false;
+        if (functionSource(getter, "get(){returnthis.getMainLight();}", true) && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "mainLight", RENDER_SCENE_MAIN_GET, 0, true, NO_SETTER, {}, true, true, false, "get")) return false;
+    }
     if (!get(metadata, "mathViews", setup)) return false;
     if (setup->IsObject()) {
         initialize();
@@ -5185,7 +5676,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
             }
         }
         if (!call(js(reflectExtensible), undefined(), {source}, value) || (!truth(value) && !call(js(reflectPreventExtensions), undefined(), {owner}, value))) return false;
-        for (const auto* name : {"types", "events", "camera", "render", "assert"})
+        for (const auto* name : {"types", "events", "camera", "render", "forward", "assert", "warn"})
             if (!get(setup, name, value) || !runtime->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
         if (!runtime->CreateDataProperty(context(), key("pipeline"), owner).FromMaybe(false) || !packet->CreateDataProperty(context(), key("pipeline"), owner).FromMaybe(false)) return false;
         root(runtime, builtinPipelineRuntime);

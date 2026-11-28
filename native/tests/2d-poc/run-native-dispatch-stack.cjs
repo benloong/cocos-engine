@@ -53,6 +53,11 @@ if (fs.readFileSync(source, 'utf8').includes('bool builtinRenderCall(')) {
     frames.render = allocation(currentObject, 'builtinRenderCall');
     assert.ok(frames.render.bytes < 16384, 'render handler stack bounded independently');
 }
+for (const [name, symbol] of [['forward', 'builtinForwardCall'], ['lighting', 'builtinLightingCall']]) {
+    if (!fs.readFileSync(source, 'utf8').includes('bool ' + symbol + '(')) continue;
+    frames[name] = allocation(currentObject, symbol);
+    assert.ok(frames[name].bytes < 16384, name + ' handler stack bounded independently');
+}
 assert.ok(frames.before.bytes > frames.baseline.bytes * 2, 'original failing growth reproduced');
 assert.ok(frames.current.bytes <= frames.baseline.bytes + 256, 'dispatcher stayed within baseline ABI bookkeeping');
 assert.ok(frames.camera.bytes < 16384, 'camera handler stack bounded independently');

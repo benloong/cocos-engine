@@ -2858,3 +2858,32 @@ $env:CC_NATIVE_FRAME_COVERAGE = '1'
 node native/tests/2d-poc/run-builtin-render-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-builtin-render.cjs <evidence-directory> docs/acceptance/native-2d-20261129/native-builtin-render.json
 ```
+
+## 第七十九批：Forward 提交、光照队列与后处理状态
+
+本批继续阶段 5，当前处于完整回归验收中。沿用已知内置模块字节指纹、实际编译脚本 ID、模块范围和原方法正文门禁，不改共享/Web 或 editor 管线源码，不新增玩家类型、binding、智能指针或 C++ 序列化。JSB 只追加 forward/warn 身份元数据与既有 RenderScene 原型/描述符，运行算法全部放在 C++。
+
+| 范围 | C++ 接管的职责 | 保留与验证 |
+| --- | --- | --- |
+| Forward setup | 全局常量、真实 camera/window/scene/mainLight、remainingPasses、裁剪/阴影/反射调用、context 目标选择与缩放后的复制 | 原始数值递减、重复 getter、动态方法、部分写入及原始异常；不能只替换 setup 入口而跳过工作 |
+| Radiance 与主通道 | clearColor、Rect viewport、单通道/MSAA/多通道选择、颜色/深度目标、主光源/透明/平面阴影队列 | 正确使用 Rect.width/height；Math 查找、MSAA resolve、深度 store、原始掩码转换和实际回调顺序 |
+| ForwardLighting | 四类光照遍历、baked 过滤、Sphere/AABB 调用、可见光照分组、聚光排序、逐光队列与聚光阴影通道 | 原数组身份、稳定排序、每次属性读取、动态几何函数、ShadowMap 资源/队列参数及数量上限 |
+| 平面反射编排 | manager/probes 查询、needRender、面积、目标资源、pass 创建和原 reflection helper 调用 | 实际 ProbeType 对象、最多四项、continue 的计数边界及 break/异常时 IteratorClose；真正的 reflection helper 尚未迁移 |
+| 后处理 setup | ToneMapping/FXAA/FSR 的 enable、计数、ping-pong 名称、context 和 helper 参数、缩放复制 | 未启用时返回原 prevRenderPass；不以空方法代替启用分支。实际绘制 helper 继续调用原方法并列为待迁移 |
+| RenderScene.mainLight | C++ 动态查找及调用原 getMainLight | JSB 只交接既有描述符；保留借用接收者、用户 getter/方法覆写、返回身份和原始异常 |
+
+实际默认 Builtin 的 Forward 分支已经用效果就绪的 Sprite/Prefab 运行；真实相机 visibility 为 DEFAULT|UI_2D，HDR=false、single=false、MSAA=false。先核对 enableFullPipeline，再观测 Director.tick，Sprite 颜色变化的离屏有效像素为 256 → 0 → 256，三个真实绘制区间均无引擎脚本。此前 Simple 的真实画面继续回归；没有替换效果、强制 initialized、空相机或材质提前返回。隔离的 MSAA、局部光源和反射对象验证完整调用参数与顺序，不能据此外推这些 GPU 配置已全部签收。
+
+普通与未知 loader 配置各两个 VM，每个 VM 77 个隔离区间，其中 75 个无非 main.js 脚本。两项非空光照裁剪保留 Sphere/AABB、intersect 与向量函数的真实引擎脚本；排序夹具含两个阴影聚光，确实执行 squaredDistance 比较器。验收器按源码范围、正文指纹与次数记录这些依赖，并与旧实现逐项比较，不将它们归为用户脚本。未知 loader 的用户 lookup 调用次数为 0。
+
+Native 只在已识别的核心命名空间 getter 上登记私有常量适配，保持实际 enum 对象和原属性描述符，未知 getter 保持实际调用。ReflectionProbeManager.getProbes 仅在原正文与 cc.js 来源符合时换为 C++ 字段读取，未增加内部类导出。迭代器辅助函数增加正常 break 的 return 调用，现有异常关闭语义保持；聚光上限及四项反射限制分别覆盖真实关闭行为。
+
+C++ 通过 clang-format 12.0.1 / native/.clang-format 检查。MSVC Release 栈帧为：通用分派 25,944 字节，Camera 4,896 字节，Render 888 字节，Forward 5,488 字节，Lighting 640 字节。通用分派继续不超过旧基线 25,880 字节加 256 字节，各独立处理函数小于 16 KiB；不增大链接器栈或设置运行时深度限制。
+
+七种专项配置已通过，完整回归继续覆盖 142 组继承配置、三个 Camera/Canvas 配置、普通 Release ON → OFF → ON、类型检查、15 套/115 项 Jest、Native/HTML5 构建、Web 同指纹与栈门禁。最终记录生成前保持“验收中”。无 VM 核心旧检查明确继承，不计为重跑。下一批优先清除非空裁剪中的几何依赖，再补齐级联阴影、反射实际提交、ToneMapping/FXAA/FSR 绘制 helper 与 Bloom setup；完整状态权威、内部隐藏、整帧和默认推广门禁保持未通过。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-builtin-forward-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-builtin-forward.cjs <evidence-directory> docs/acceptance/native-2d-20261129/native-builtin-forward.json
+```
