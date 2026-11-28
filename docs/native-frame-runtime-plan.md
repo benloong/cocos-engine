@@ -296,7 +296,7 @@ Native 的 `scheduler.jsb.ts` 保留原公共类身份和参数适配，并通�
 
 ## 分阶段交付
 
-**第八十三批正在验收。** Bloom setup、通用 pass 及 Kawase/Mipmap 编排已下沉 C++，真实两类 Bloom 与 HDR/FXAA/FSR 组合完成首轮像素对照。128 个区间中的故意断言诊断明确保留，不纳入零脚本结论。完整继承与回退门禁继续验证，未签收整帧或默认启用。[职责与当前证据](native-input-runtime.md#第八十三批bloom-编排与真实双滤波绘制)
+**第八十三批已验收。** Bloom setup、通用 pass 及 Kawase/Mipmap 编排已下沉 C++，真实两类 Bloom 与 HDR/FXAA/FSR 组合逐字节对照通过。私有管线服务保存已验证的 loader 闭包，避免调用用户 loader；未知 SDK/模块、用户方法覆写仍保留原路径。普通和 loader 各两个 VM、每个 VM 128 个区间，仅故意断言区间保留三个格式化函数，其余区间无引擎脚本。163 组配置、普通 Release 回退、三个 C++ 文件格式与栈门禁通过；普通 Release 只签收像素和行为，未变构建与资源证据明确继承。实际局部光着色、CSM/反射提交、完整状态和内部隐藏仍待完成，未签收整帧或默认启用。[本批验收](acceptance/native-2d-20261129/native-builtin-bloom.json) · [职责与验证范围](native-input-runtime.md#第八十三批bloom-编排与真实双滤波绘制)
 
 | 阶段 | 依赖 | 实施内容 | 通过条件 |
 | --- | --- | --- | --- |

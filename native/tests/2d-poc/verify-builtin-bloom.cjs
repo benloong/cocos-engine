@@ -67,6 +67,8 @@ for (const name of directNames) {
         assert.deepEqual(sample.assets.BloomKawase.programs, ['prefilter-fs', 'downsample-fs', 'upsample-fs', 'combine-fs'].map(name => 'pipeline/post-process/bloom-kawase-dual|bloom-vs|' + name));
         assert.deepEqual(sample.assets.BloomMipmap.programs, ['base-vs:vert|prefilter-fs:frag', 'downsample-vs:vert|downsample-fs:frag', 'upsample-vs:vert|upsample-fs:frag', 'base-vs:vert|combine-fs:frag'].map(name => 'pipeline/post-process/bloom-mipmap-blur|' + name));
         assert.deepEqual(Object.keys(sample.profiles), profiles);
+        for (const kind of ['kawase', 'mipmap']) assert.notDeepEqual(sample.profiles[kind].first.bytes, sample.profiles.forward.first.bytes, kind + ': actual pixel contribution');
+        for (const kind of ['kawase-hdr', 'mipmap-hdr']) assert.ok(sample.profiles[kind].first.count > sample.profiles.forward.first.count, kind + ': actual glow footprint');
         for (const [kind, image] of Object.entries(sample.profiles)) {
             const bloom = kind.startsWith('kawase') || kind.startsWith('mipmap'), mipmap = kind.startsWith('mipmap');
             const fxaa = kind === 'fxaa' || kind === 'combined-hdr' || kind.endsWith('-combined'), fsr = kind === 'fsr' || kind === 'combined-hdr' || kind.endsWith('-combined'), hdr = kind === 'combined-hdr' || kind.endsWith('-hdr') || kind.endsWith('-combined');
@@ -174,7 +176,7 @@ function compact(value) {
     }
     return result;
 }
-const report = { date: '2026-11-29', phase: 83, parent, implementationCommit: '3c9c8efdbf', verifier: hash(__filename), platform: baseline.platform,
+const report = { date: '2026-11-29', phase: 83, parent, implementationCommit: '3c9c8efdbf', loaderFixCommit: 'bcbd84d095', verifier: hash(__filename), platform: baseline.platform,
     realFXAAAndFSRGPUPathsAcceptedGate: true, actualForwardModelBeforePostGate: true, actualHDRCombinedPostChainGate: true,
     nativePointLightCullingAndQueueContextGate: true, actualPointLightShadingGate: false,
     nativeGeometryCacheAndScalarViewsGate: true, cacheAndUnderlyingBufferIdentityGate: true, scalarConversionAndRawExceptionOrderGate: true,
@@ -189,7 +191,8 @@ const report = { date: '2026-11-29', phase: 83, parent, implementationCommit: '3
     sourceHashes: Object.fromEntries(sourceFiles.map(file => [file, hash(file)])), testSourceHashes: testSources,
     direct: Object.fromEntries(Object.entries(direct).map(([name, value]) => [name, compact(value)])), calibration,
     inherited: Object.fromEntries(Object.entries(inherited).map(([name, value]) => [name, compact(value)])), reducedExecution, cameras, rollback, stack, logs, inheritedBuildChecks,
-    resourceExport: { project, manifestSHA256: hash(manifestFile), manifest, logSHA256: hash(exportLog), gpuDataSHA256: treeHash(gpuDirectory), inheritedDataSHA256: treeHash(path.join(directory, 'builtin-post-draw-data')), projectJS: hash(gpuProject), moduleBytes: moduleBytes.length, moduleSHA256: crypto.createHash('sha256').update(moduleBytes).digest('hex') },
+    resourceExport: { rerun: false, source: predecessorFile, project, manifestSHA256: hash(manifestFile), manifest, logSHA256: hash(exportLog), gpuDataSHA256: treeHash(gpuDirectory), inheritedDataSHA256: treeHash(path.join(directory, 'builtin-post-draw-data')), projectJS: hash(gpuProject), moduleBytes: moduleBytes.length, moduleSHA256: crypto.createHash('sha256').update(moduleBytes).digest('hex') },
+    inheritedGeometryFallbackChecks: { rerun: false, source: predecessorFile, cases: ['copied', 'override', 'metadata'], reason: 'Prior geometry accessor/metadata negative proofs inherited; current override profile checks Bloom override. Geometry parity and real draw paths rerun.' },
     evidenceStorage: 'All assertions use full original run outputs and pixel bytes. This report omits only main.js coverage and replaces verified pixel byte arrays with SHA256; engine coverage, operations and image statistics are retained.',
     inheritedCoreChecks: { rerun: false, previous: baseline.inheritedCoreChecks, reason: 'No no-VM component/event/codec implementation changed; binding code and source gating exercised by rebuilt players.' },
     limitations: ['Normal and loader each restart twice with 128 scopes per VM. Only the deliberate assertion case retains three diagnostic format functions; all other scopes, including ten real GPU configurations, have no engine script. Ordinary Release validates pixel output without execution coverage',
