@@ -2021,3 +2021,40 @@ node native/tests/2d-poc/run-object-commit.cjs <diagnostic-player.exe> <exported
 node native/tests/2d-poc/run-object-commit-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-object-commit.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-object-commit.json
 ```
+
+## 第五十六批：资源释放队列、引用检查及查询依赖
+
+本批以 `2f62d8afec` 为基线。AssetManager.getReleaseManager、ReleaseManager.addIgnoredAsset/init/tryRelease/_freeAssets 和运行时 _free 改由私有 C++ 服务执行。排队保持 Asset instanceof、重复 UUID 替换、TEST 分支及单次 next-tick 登记；释放保持先移出待删队列、检查有效性/忽略名单/引用、移出资产缓存、递减并递归处理依赖、请求销毁、最后移除依赖记录的顺序。强制释放、循环内部引用和外部持有引用与旧播放器对照。异常保留原对象与已经发生的部分状态；不会在失败后自行回滚。
+
+### JSB 与 Native 边界
+
+director.jsb.ts 仅通过已有长度 5 的初始化槽位交接服务引用、原型描述符、原方法身份和平台常量，未添加释放、调度、遍历或 URL 算法。Cache、ReleaseManager、Config 等实现细节类没有新增脚本导出或绑定入口。C++ 复用既有私有派发服务，不新增智能指针，不修改共享 TS/Web，不在 C++ 实现 serialize/deserialize。
+
+内部 C++ 调用识别规范 isValid、callInNextTick、setTimeoutRAF 与 getUrlWithUuid 身份并直接执行对应逻辑；真实覆写仍调用实际方法。公开直接调用原 misc/PAL 导出的方法仍执行原函数，不能据此签收所有工具 API 的 Native 化。循环引用临时数组和服务元数据仅按 VM 保活，VM 清理时释放；待执行函数只局部捕获其 owner、参数和重排状态，没有把实例登记到全局强引用表。
+
+Cache.add/remove/clear/forEach/find/count，以及依赖 remove、Bundle.getAssetInfo/config/name 和 Config.getAssetInfo 一并迁移。保留实际键转换、继承属性、Symbol 排除、查找命中后重读、删除失败后的 count 及真实回调。命名 URL 的默认 Bundle 查找、配置查询和 options 适配由 C++ 执行，随后仍调用真实 transform/Task/Pipeline。测试覆盖 Bundle base/nativeVer 变化及追加自定义管线，完整 URL 转换门禁继续为 false。
+
+### 验收与剩余门禁
+
+普通/getter 各运行两次 VM，每次 45/46 个观测区间；仅 releaseNamedURL、releaseBundleURL、releaseBundleVersion、releaseURLCustomPipeline 四个范围保留非 main.js 脚本，其余选定释放/缓存/查询范围均为零。前一播放器比较 45 个区间，关闭/仅组件比较各 25 个。除受控 RAF 的去重、重排、回退、缺失全局和覆写测试，也通过真实宿主帧队列验证 Director 暂停时按原语义释放。资源、释放 owner 和回调在执行完后可回收，VM 重启结果一致。[覆盖、对照与指纹](acceptance/native-2d-20261128/native-release-runtime.json)
+
+重跑前批普通/getter 各 305 个区间，前一播放器配新包、新播放器配前包也各跑两次 VM；其余完整运行时回归、三配置 Camera/Canvas、普通 Release 同资源 ON → OFF → ON、类型检查、15 套/115 项 Jest、HTML5 相同产物和 C++ 格式检查纳入本批记录。播放器全部串行运行。首次启动因 PAL 导入未解析而超时的试跑已弃用，修正相对导入后完成最终验证；GC 夹具也将检查移到独立作用域，避免测试自身持有局部变量。无 VM 核心未改，原日志明确继承而非重跑。
+
+| 门禁 | 本批状态与后续 |
+| --- | --- |
+| 默认释放队列、递归引用检查与调度 | Windows/V8 运行时选定路径通过；仅签收对应行为与执行区间。 |
+| 完整释放管理及所有权 | 未通过。构造、状态对象仍使用既有兼容对象；继续迁移场景 _autoRelease、常驻节点引用遍历，再收敛 Native 所有权。 |
+| 完整 URL 管线 | 未通过。继续迁移 Task/RequestItem/Pipeline 的默认解析、版本与重定向组合，保持自定义管线调用。 |
+| Editor、非 JIT、其他平台/后端 | 未通过。EDITOR 的 _free 保留原实现，不把运行时测试扩展为 Editor 结论。 |
+| 整帧、内部隐藏及默认 Director 推广 | 未通过。继续既有输入/场景/系统/诊断和其他资源接口迁移，EventDispatcher 保留。 |
+
+既有未解释的 0xC0000008 启动风险继续保留；本批不宣称启动可靠性、CPU/分配/GC 性能或全部公开 API 已迁移。一个 C++ 文件遵循 native/.clang-format，使用 clang-format 12.0.1 检查；后续各批也将此检查作为提交门禁。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-release-runtime.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-release-runtime.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-release-runtime.cjs <previous-player.exe> <exported-data> <before.json> BEFORE
+node native/tests/2d-poc/run-release-runtime-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-release-runtime.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-release-runtime.json
+```

@@ -1,6 +1,18 @@
 /*
  Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
 */
+import { EDITOR, TEST, NODEJS, USE_XR } from 'internal:constants';
+import Cache from '../asset/asset-manager/cache';
+import dependUtil from '../asset/asset-manager/depend-util';
+import Bundle from '../asset/asset-manager/bundle';
+import Config from '../asset/asset-manager/config';
+import { assets, bundles } from '../asset/asset-manager/shared';
+import { getUrlWithUuid, transform } from '../asset/asset-manager/helper';
+import * as misc from '../core/utils/misc';
+import { callInNextTick } from '../core/utils/misc';
+import { createMap } from '../core/utils/js-typed';
+import * as assetUtilities from '../core/utils/js';
+import { setTimeoutRAF } from '../../pal/utils';
 import { Director, director } from './director';
 import { input } from '../input';
 import '../input/input-dispatch.jsb';
@@ -223,4 +235,17 @@ if (typeof jsb.Director?._installFrameStages === 'function') {
         if (this !== director) return tick.call(this, dt);
         callNative(() => native.tick(dt));
     };
+}
+
+if (jsb.Node._installNativeShell?.length === 5) {
+    jsb.Node._installNativeShell(undefined, { assetManagement: {
+        manager: assetManager, managerPrototype: Object.getPrototypeOf(assetManager), managerDescriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(assetManager)),
+        release: releaseManager, prototype: Object.getPrototypeOf(releaseManager), descriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(releaseManager)),
+        cachePrototype: Cache.prototype, cacheDescriptors: Object.getOwnPropertyDescriptors(Cache.prototype),
+        dependencyPrototype: Object.getPrototypeOf(dependUtil), dependencyDescriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(dependUtil)),
+        bundlePrototype: Bundle.prototype, bundleDescriptors: Object.getOwnPropertyDescriptors(Bundle.prototype),
+        configPrototype: Config.prototype, configDescriptors: Object.getOwnPropertyDescriptors(Config.prototype),
+        depends: dependUtil, assets, bundles, asset: cclegacy.Asset, valid: isValid, misc, nextTick: callInNextTick, timer: setTimeoutRAF,
+        utilities: assetUtilities, map: createMap, url: getUrlWithUuid, transform, editor: EDITOR, test: TEST, nodejs: NODEJS, xr: USE_XR,
+    } });
 }
