@@ -2405,3 +2405,23 @@ node native/tests/2d-poc/run-transition-dispatch.cjs <previous-player.exe> <expo
 node native/tests/2d-poc/run-transition-dispatch-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-transition-dispatch.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-transition-dispatch.json
 ```
+
+## 第六十五批：Node active 规范绑定直调
+
+本批以 `c4b246ffef` 为基线，只改动一个绑定 C++ 文件。将原有 setActive 函数身份登记到既有 NativeNodeRuntime 私有方法表，在方法身份相同、接收者确属 Node/Scene 且原生对象仍存在时，直接使用 C++ Node::setActive。原生 Node 的引用保护、层级激活和通知顺序沿用同一个核心方法，没有引入第二套启停逻辑。
+
+active setter 仍先按原语义取得实际 setActive。getter 返回规范函数时可以直调，用户替换函数和借用接收者继续使用原调用路径；Boolean 转换、忽略返回值、用户异常和对象回收不变。新增的 C++ 回调只供绑定内部使用，不增加 defineFunction、公开类型、声明、初始化入口或 JSB 算法。Web、JSB、构建映射和核心对象模型全部不改。
+
+普通/getter/前一播放器各两次 VM 的 20 个专项区间均无引擎脚本；新观察器在启动前安装真实 Node.setActive getter，并验证它没有被绕过。关闭和仅组件开启各比较 13 个兼容区间。触摸禁用 BeforeCallEntered 在两个 VM 均由 123 降至 122，其他触摸计数、全部行为和脚本执行范围严格不变；这两个版本在该区间都没有引擎脚本。该结果只说明移除了一次规范函数的额外 V8 API 调用，没有签收 CPU/分配/GC 性能。[本批验收及指纹](acceptance/native-2d-20261128/native-node-active.json)
+
+本轮重跑 14 组受影响回归：前一播放器触摸校准，Component 状态、Node 运行和 Scene 控制的普通/getter，Native 自动驱动、60 帧稳态、组件定时器、Widget，以及三配置 Camera/Canvas；另有当前播放器触摸专项、新增 API 专项和普通 Release ON → OFF → ON 回退。60 帧的帧内/帧间实际脚本执行及无用户工作时的进入次数保持为零。一个改动 C++ 文件使用原有 native/.clang-format / clang-format 12.0.1 检查。
+
+上一批的 111 组完整基线、TSC/Jest/HTML5、无 VM 核心及历史启动负例明确标注继承而非本轮重跑，并验证相关源码、产物和日志指纹未变。下一批继续 System/IDGenerator/Director 等公开构造入口、默认加载和渲染管线、状态权威及内部导出清理。完整整帧、默认推广、其他平台/后端、Editor/非 JIT、物理触摸和历史启动风险继续保留；没有新增智能指针或 C++ 序列化。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-node-active.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-node-active.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-node-active-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-node-active.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-node-active.json
+```

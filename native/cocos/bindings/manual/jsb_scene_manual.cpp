@@ -995,6 +995,12 @@ bool runtimeSetComponentEnabled(se::State &state) {
     boundComponent(se::Value(state.thisObject()))->setEnabled(value);
     return true;
 }
+bool runtimeSetNodeActive(se::State &state) {
+    bool value;
+    if (state.args().size() != 1 || !sevalue_to_native(state.args()[0], &value)) return false;
+    static_cast<cc::Node *>(state.thisObject()->getPrivateData())->setActive(value);
+    return true;
+}
     #endif
 
 // Installed once per VM and released before the script engine shuts down.
@@ -2024,7 +2030,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     const NativeNodeEventListener nodeListeners[]{registerOnTransformChanged, registerOnParentChanged, registerOnMobilityChanged,
                                                   registerOnLayerChanged, registerOnSiblingOrderChanged, registerOnLightProbeBakingChanged};
     if (!register_node_events(nodeVal.toObject(), nodeListeners)) return false;
-    if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_initAndReturnSharedBuffer", js_cc_Node_initAndReturnSharedBuffer, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_getLocalTransformBuffer", getNodeLocalTransformBuffer, true)) return false;
+    if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_initAndReturnSharedBuffer", js_cc_Node_initAndReturnSharedBuffer, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_getLocalTransformBuffer", getNodeLocalTransformBuffer, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "setActive", runtimeSetNodeActive, true)) return false;
     if (!cc::bindings::registerNativeNodeShell(nodeVal.toObject(), [](cc::Node *node) { js_scene_Node_registerListeners(node); })) return false;
     se::Value directorVal;
     jsbVal.toObject()->getProperty("Director", &directorVal);
