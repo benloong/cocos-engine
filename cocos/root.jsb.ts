@@ -307,5 +307,6 @@ if (jsb.Node._installNativeShell?.length === 5) {
         settings, settingsType: Settings, settingsPrototype: Settings.prototype, settingsDescriptors: Object.getOwnPropertyDescriptors(Settings.prototype),
         canvasType: globalThis.HTMLCanvasElement,
         pipelineSetup: { native: oldSetPipeline, stateChanged: oldOnGlobalPipelineStateChanged, debug, log, macro },
+        pipelineBuildOwner: jsb, pipelineBuildDescriptor: Object.getOwnPropertyDescriptor(jsb, 'buildRenderPipeline'),
     } });
 }

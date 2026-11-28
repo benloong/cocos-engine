@@ -291,6 +291,7 @@ enum Method { FIELD,
               FRAMEWORK_FLOAT_SUPPORT,
               DIRECTOR_BUILD_PIPELINE,
               ROOT_PIPELINE_CHANGED,
+              ROOT_BUILD_CALLBACK,
               MATH_DATA,
               MATH_FIELD_GET,
               MATH_FIELD_SET,
@@ -307,6 +308,10 @@ enum Method { FIELD,
               BUILTIN_PASS_CONFIG,
               BUILTIN_PASS_RESIZE,
               BUILTIN_BLOOM_TEXTURE,
+              BUILTIN_RENDER_SIMPLE,
+              BUILTIN_RENDER_FORWARD,
+              BUILTIN_RENDER_COMPARE,
+              BUILTIN_RENDER_UI,
               SCHEDULER_ASSERT,
               SCHEDULER_CONSTRUCT,
               SCHEDULER_CONSTRUCTOR_CALL,
@@ -2151,6 +2156,41 @@ bool builtinBloomType(Value& result) {
     if (!actual->StrictEquals(module)) return true;
     return passiveProperty(module, key("BloomType"), "value", result);
 }
+bool installBuiltinRender(Value builder, Object prototype, Object runtime, int scriptId) {
+    Value enabled, rendering, value;
+    if (!get(js(builtinPipelineRuntime), "render", enabled)) return false;
+    if (!truth(enabled)) return true;
+    if (!get(runtime, "rendering", rendering)) return false;
+    for (const auto& entry : {std::pair<const char*, const char*>{"QueueHint", "queue"}, {"SceneFlags", "sceneFlags"}})
+        if (!get(rendering, entry.first, value) || !runtime->CreateDataProperty(context(), key(entry.second), value).FromMaybe(false)) return false;
+    struct RenderMethod {
+        const char* name;
+        Method kind;
+        int length;
+        const char* source;
+    };
+    const RenderMethod methods[]{
+        {"_buildSimplePipeline", BUILTIN_RENDER_SIMPLE, 2, R"JS(_buildSimplePipeline(ppl,camera){constwidth=Math.max(Math.floor(camera.window.width),1);constheight=Math.max(Math.floor(camera.window.height),1);constcolorName=this._cameraConfigs.colorName;constdepthStencilName=this._cameraConfigs.depthStencilName;constviewport=camera.viewport;//ReduceC++/TSinteropthis._viewport.left=Math.round(viewport.x*width);this._viewport.top=Math.round(viewport.y*height);//Herewemustusecamera.viewport.widthinsteadofcamera.viewport.z,which//isundefinedonnativeplatform.Thesameascamera.viewport.height.this._viewport.width=Math.max(Math.round(viewport.width*width),1);this._viewport.height=Math.max(Math.round(viewport.height*height),1);constclearColor=camera.clearColor;//ReduceC++/TSinteropthis._clearColor.x=clearColor.x;this._clearColor.y=clearColor.y;this._clearColor.z=clearColor.z;this._clearColor.w=clearColor.w;constpass=ppl.addRenderPass(width,height,'default');//bindoutputrendertargetif(forwardNeedClearColor(camera)){pass.addRenderTarget(colorName,LoadOp.CLEAR,StoreOp.STORE,this._clearColor);}else{pass.addRenderTarget(colorName,LoadOp.LOAD,StoreOp.STORE);}//binddepthstencilbufferif(camera.clearFlag&ClearFlagBit.DEPTH_STENCIL){pass.addDepthStencil(depthStencilName,LoadOp.CLEAR,StoreOp.DISCARD,camera.clearDepth,camera.clearStencil,camera.clearFlag&ClearFlagBit.DEPTH_STENCIL);}else{pass.addDepthStencil(depthStencilName,LoadOp.LOAD,StoreOp.DISCARD);}pass.setViewport(this._viewport);//TheopaquequeueisusedforReflectionprobepreviewpass.addQueue(QueueHint.OPAQUE).addScene(camera,SceneFlags.OPAQUE);//TheblendqueueisusedforUIandGizmosletflags=SceneFlags.BLEND|SceneFlags.UI;if(this._cameraConfigs.enableProfiler){flags|=SceneFlags.PROFILER;pass.showStatistics=true;}pass.addQueue(QueueHint.BLEND).addScene(camera,flags);})JS"},
+        {"_buildForwardPipeline", BUILTIN_RENDER_FORWARD, 4, R"JS(_buildForwardPipeline(ppl,camera,scene,passBuilders){sortPipelinePassBuildersByRenderOrder(passBuilders);constcontext={colorName:'',depthStencilName:''};letlastPass=undefined;for(constbuilderofpassBuilders){if(builder.setup){lastPass=builder.setup(ppl,this._configs,this._cameraConfigs,camera,context,lastPass);}}assert(this._cameraConfigs.remainingPasses===0);})JS"},
+    };
+    const auto descriptors = v8::Object::New(isolate());
+    for (const auto& entry : methods) {
+        Value descriptor, method;
+        if (!prototype->GetOwnPropertyDescriptor(context(), key(entry.name)).ToLocal(&descriptor)) return false;
+        if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", method) || !builtinMethod(method, scriptId, entry.source)) return true;
+        if (!descriptors->CreateDataProperty(context(), key(entry.name), descriptor).FromMaybe(false)) return false;
+    }
+    for (const auto& entry : methods)
+        if (!installMember(prototype, descriptors, entry.name, entry.kind, entry.length, false, NO_SETTER, {runtime}, true, true)) return false;
+    Value ui, descriptor, method;
+    if (!passiveProperty(builder, key("_uiPass"), "value", ui) || !ui->IsObject() || ui->IsProxy()) return true;
+    const auto owner = ui.As<v8::Object>()->GetPrototype();
+    if (!owner->IsObject() || owner->IsProxy() || !owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("setup")).ToLocal(&descriptor)) return true;
+    constexpr const char* UI = R"JS(setup(ppl,pplConfigs,cameraConfigs,camera,context,prevRenderPass){assert(!!prevRenderPass);letflags=rendering.SceneFlags.UI;if(cameraConfigs.enableProfiler){flags|=rendering.SceneFlags.PROFILER;prevRenderPass.showStatistics=true;}prevRenderPass.addQueue(rendering.QueueHint.BLEND,'default','default').addScene(camera,flags);returnprevRenderPass;})JS";
+    if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", method) || !builtinMethod(method, scriptId, UI)) return true;
+    const auto snapshot = v8::Object::New(isolate());
+    return snapshot->CreateDataProperty(context(), key("setup"), descriptor).FromMaybe(false) && installMember(owner.As<v8::Object>(), snapshot, "setup", BUILTIN_RENDER_UI, 6, false, NO_SETTER, {runtime}, true, true);
+}
 bool installBuiltinCamera(Value builder, Object prototype, Object runtime, int scriptId) {
     Value enabled, value, configs, settings;
     if (!get(js(builtinPipelineRuntime), "camera", enabled)) return false;
@@ -2238,7 +2278,7 @@ bool installBuiltinCamera(Value builder, Object prototype, Object runtime, int s
         const auto snapshot = v8::Object::New(isolate());
         if (!snapshot->CreateDataProperty(context(), key(entry.name), descriptor).FromMaybe(false) || !installMember(owner.As<v8::Object>(), snapshot, entry.name, entry.kind, entry.length, false, NO_SETTER, {runtime, v8::Integer::New(isolate(), entry.operation), constructor}, true, true)) return false;
     }
-    return true;
+    return installBuiltinRender(builder, prototype, runtime, scriptId);
 }
 bool installBuiltinPipeline(Value builder) {
     if (!builder->IsObject() || builder->IsProxy() || !builtinPipelineRuntime.isObject()) return true;
@@ -2306,6 +2346,80 @@ bool builtinRoundedSize(Value size, Value scale, bool divide, Value& result) {
     if (!get(context()->Global(), "Math", math) || !get(math, "max", maximum) || !get(context()->Global(), "Math", floorOwner) || !get(floorOwner, "floor", floor)) return false;
     if (!(divide ? divide_native_pointer_values(size, scale, result) : multiply_native_pointer_values(size, scale, result))) return false;
     return call(floor, floorOwner, {result}, result) && call(maximum, math, {result, v8::Integer::New(isolate(), 1)}, result);
+}
+bool builtinRenderCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
+    Value runtime, value, other, method, ignored;
+    if (kind == BUILTIN_RENDER_COMPARE) {
+        Value a, b;
+        return dynamic(arg(0), "getRenderOrder", {}, a) && dynamic(arg(1), "getRenderOrder", {}, b) && subtract_native_pointer_values(a, b, result);
+    }
+    if (!data->Get(context(), 1).ToLocal(&runtime)) return false;
+    if (kind == BUILTIN_RENDER_FORWARD) {
+        Value compare, configs, cameraConfigs, last = undefined();
+        if (!get(arg(3), "sort", method) || !make(BUILTIN_RENDER_COMPARE, "", 2, {}, compare) || !call(method, arg(3), {compare}, ignored)) return false;
+        const auto state = v8::Object::New(isolate());
+        if (!state->CreateDataProperty(context(), key("colorName"), key("")).FromMaybe(false) || !state->CreateDataProperty(context(), key("depthStencilName"), key("")).FromMaybe(false)) return false;
+        if (!each(arg(3), [&](Value pass) {
+                if (!get(pass, "setup", value)) return false;
+                return !truth(value) || (get(pass, "setup", method) && get(receiver, "_configs", configs) && get(receiver, "_cameraConfigs", cameraConfigs) && call(method, pass, {arg(0), configs, cameraConfigs, arg(1), state, last}, last));
+            })) return false;
+        return get(runtime, "assert", method) && get(receiver, "_cameraConfigs", cameraConfigs) && get(cameraConfigs, "remainingPasses", value) && call(method, undefined(), {v8::Boolean::New(isolate(), value->StrictEquals(v8::Integer::New(isolate(), 0)))}, ignored);
+    }
+    if (kind == BUILTIN_RENDER_UI) {
+        Value rendering, flags, sceneFlags, hints, queue;
+        if (!get(runtime, "assert", method) || !call(method, undefined(), {v8::Boolean::New(isolate(), truth(arg(5)))}, ignored) || !get(runtime, "rendering", rendering) || !get(rendering, "SceneFlags", sceneFlags) || !get(sceneFlags, "UI", flags) || !get(arg(2), "enableProfiler", value)) return false;
+        if (truth(value)) {
+            if (!get(rendering, "SceneFlags", sceneFlags) || !get(sceneFlags, "PROFILER", value) || !bitwise_native_pointer_values(flags, value, true, flags) || !set(arg(5), "showStatistics", v8::True(isolate()))) return false;
+        }
+        if (!get(arg(5), "addQueue", method) || !get(rendering, "QueueHint", hints) || !get(hints, "BLEND", value) || !call(method, arg(5), {value, key("default"), key("default")}, queue) || !dynamic(queue, "addScene", {arg(3), flags}, ignored)) return false;
+        result = arg(5);
+        return true;
+    }
+    Value camera = arg(1), pipeline = arg(0), width, height, colorName, depthName, viewport, clearColor, pass, types, clearFlags, load, store, hints, sceneFlags;
+    if (!get(runtime, "types", types) || !get(types, "clear", clearFlags) || !get(types, "load", load) || !get(types, "store", store) || !get(runtime, "queue", hints) || !get(runtime, "sceneFlags", sceneFlags)) return false;
+    for (const auto& entry : {std::pair<const char*, Value*>{"width", &width}, {"height", &height}}) {
+        Value math, maximum, floorOwner, floor, window;
+        if (!get(context()->Global(), "Math", math) || !get(math, "max", maximum) || !get(context()->Global(), "Math", floorOwner) || !get(floorOwner, "floor", floor) || !get(camera, "window", window) || !get(window, entry.first, value) || !call(floor, floorOwner, {value}, value) || !call(maximum, math, {value, v8::Integer::New(isolate(), 1)}, *entry.second)) return false;
+    }
+    if (!get(receiver, "_cameraConfigs", value) || !get(value, "colorName", colorName) || !get(receiver, "_cameraConfigs", value) || !get(value, "depthStencilName", depthName) || !get(camera, "viewport", viewport)) return false;
+    struct Coordinate {
+        const char* target;
+        const char* source;
+        Value scale;
+        bool clamp;
+    };
+    for (const auto& entry : {Coordinate{"left", "x", width, false}, {"top", "y", height, false}, {"width", "width", width, true}, {"height", "height", height, true}}) {
+        Value target, math, maximum, roundOwner, round;
+        if (!get(receiver, "_viewport", target)) return false;
+        if (entry.clamp) {
+            if (!get(context()->Global(), "Math", math) || !get(math, "max", maximum)) return false;
+        }
+        if (!get(context()->Global(), "Math", roundOwner) || !get(roundOwner, "round", round) || !get(viewport, entry.source, value) || !multiply_native_pointer_values(value, entry.scale, value) || !call(round, roundOwner, {value}, value)) return false;
+        if (entry.clamp && !call(maximum, math, {value, v8::Integer::New(isolate(), 1)}, value)) return false;
+        if (!set(target, entry.target, value)) return false;
+    }
+    if (!get(camera, "clearColor", clearColor)) return false;
+    for (const auto* channel : {"x", "y", "z", "w"})
+        if (!get(receiver, "_clearColor", other) || !get(clearColor, channel, value) || !set(other, channel, value)) return false;
+    if (!dynamic(pipeline, "addRenderPass", {width, height, key("default")}, pass)) return false;
+    Value flag, color, stencil, mask, loadValue, storeValue;
+    int32_t stencilValue;
+    if (!get(camera, "clearFlag", flag) || !get(clearFlags, "COLOR", color) || !get(clearFlags, "STENCIL", stencil) || !stencil->Int32Value(context()).To(&stencilValue) || !bitwise_native_pointer_values(color, v8::Integer::New(isolate(), static_cast<int32_t>(static_cast<uint32_t>(stencilValue) << 1U)), true, mask) || !bitwise_native_pointer_values(flag, mask, false, value) || !get(pass, "addRenderTarget", method)) return false;
+    if (truth(value)) {
+        if (!get(load, "CLEAR", loadValue) || !get(store, "STORE", storeValue) || !get(receiver, "_clearColor", value) || !call(method, pass, {colorName, loadValue, storeValue, value}, ignored)) return false;
+    } else if (!get(load, "LOAD", loadValue) || !get(store, "STORE", storeValue) || !call(method, pass, {colorName, loadValue, storeValue}, ignored))
+        return false;
+    if (!get(camera, "clearFlag", flag) || !get(clearFlags, "DEPTH_STENCIL", mask) || !bitwise_native_pointer_values(flag, mask, false, value) || !get(pass, "addDepthStencil", method)) return false;
+    if (truth(value)) {
+        Value depth, stencil;
+        if (!get(load, "CLEAR", loadValue) || !get(store, "DISCARD", storeValue) || !get(camera, "clearDepth", depth) || !get(camera, "clearStencil", stencil) || !get(camera, "clearFlag", flag) || !get(clearFlags, "DEPTH_STENCIL", mask) || !bitwise_native_pointer_values(flag, mask, false, mask) || !call(method, pass, {depthName, loadValue, storeValue, depth, stencil, mask}, ignored)) return false;
+    } else if (!get(load, "LOAD", loadValue) || !get(store, "DISCARD", storeValue) || !call(method, pass, {depthName, loadValue, storeValue}, ignored))
+        return false;
+    Value queue, flags;
+    if (!get(pass, "setViewport", method) || !get(receiver, "_viewport", value) || !call(method, pass, {value}, ignored) || !get(pass, "addQueue", method) || !get(hints, "OPAQUE", value) || !call(method, pass, {value}, queue) || !get(queue, "addScene", method) || !get(sceneFlags, "OPAQUE", value) || !call(method, queue, {camera, value}, ignored) || !get(sceneFlags, "BLEND", value) || !get(sceneFlags, "UI", other) || !bitwise_native_pointer_values(value, other, true, flags) || !get(receiver, "_cameraConfigs", value) || !get(value, "enableProfiler", value)) return false;
+    if (truth(value) && (!get(sceneFlags, "PROFILER", value) || !bitwise_native_pointer_values(flags, value, true, flags) || !set(pass, "showStatistics", v8::True(isolate())))) return false;
+    return get(pass, "addQueue", method) && get(hints, "BLEND", value) && call(method, pass, {value}, queue) && dynamic(queue, "addScene", {camera, flags}, ignored);
 }
 bool builtinCameraCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
@@ -2662,6 +2776,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     const auto kind = static_cast<Method>(kindValue.As<v8::Int32>()->Value());
     result = undefined();
     if (kind >= BUILTIN_CAMERA_PREVIEW && kind <= BUILTIN_BLOOM_TEXTURE) return builtinCameraCall(kind, data, receiver, arguments, result);
+    if (kind >= BUILTIN_RENDER_SIMPLE && kind <= BUILTIN_RENDER_UI) return builtinRenderCall(kind, data, receiver, arguments, result);
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
     if (kind == WINDOW_RESIZE_GET) {
@@ -2990,6 +3105,10 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         if (!get(builder, "onGlobalPipelineStateChanged", value)) return false;
         if (value->IsObject() && value.As<v8::Object>()->IsCallable() && !dynamic(builder, "onGlobalPipelineStateChanged", {}, ignored)) return false;
         return get(legacy, "rendering", rendering) && dynamic(rendering, "forceResizeAllWindows", {}, ignored);
+    }
+    if (kind == ROOT_BUILD_CALLBACK) {
+        Value legacy, director;
+        return capture(1, legacy) && get(legacy, "director", director) && dynamic(director, "buildRenderPipeline", {}, ignored);
     }
     if (kind == FRAMEWORK_FORCE || kind == FRAMEWORK_SET_EDITOR || kind == FRAMEWORK_GET_EDITOR) {
         Value setup, state, force;
@@ -5066,7 +5185,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
             }
         }
         if (!call(js(reflectExtensible), undefined(), {source}, value) || (!truth(value) && !call(js(reflectPreventExtensions), undefined(), {owner}, value))) return false;
-        for (const auto* name : {"types", "events", "camera", "assert"})
+        for (const auto* name : {"types", "events", "camera", "render", "assert"})
             if (!get(setup, name, value) || !runtime->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
         if (!runtime->CreateDataProperty(context(), key("pipeline"), owner).FromMaybe(false) || !packet->CreateDataProperty(context(), key("pipeline"), owner).FromMaybe(false)) return false;
         root(runtime, builtinPipelineRuntime);
@@ -5405,6 +5524,13 @@ bool configure_native_node_views(Object metadata, Value& response) {
             const auto runtime = v8::Object::New(isolate());
             for (const auto* name : {"legacy", "pipeline", "devices", "settings", "settingsType", "pipelineSetup"}) {
                 if (!get(setup, name, value) || !runtime->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
+            }
+            Value callbackOwner, callbackDescriptor, callback;
+            if (!get(setup, "pipelineBuildOwner", callbackOwner) || !get(setup, "pipelineBuildDescriptor", callbackDescriptor)) return false;
+            if (callbackOwner->IsObject() && !callbackOwner->IsProxy() && callbackDescriptor->IsObject() && own(callbackDescriptor.As<v8::Object>(), "value", callback) && functionSource(callback, "function(){constdirector=cclegacy.director;director.buildRenderPipeline();}", true)) {
+                const auto snapshot = v8::Object::New(isolate());
+                Value legacy;
+                if (!snapshot->CreateDataProperty(context(), key("buildRenderPipeline"), callbackDescriptor).FromMaybe(false) || !get(setup, "legacy", legacy) || !installMember(callbackOwner.As<v8::Object>(), snapshot, "buildRenderPipeline", ROOT_BUILD_CALLBACK, 0, false, NO_SETTER, {legacy}, false, true, false, "")) return false;
             }
             if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", ROOT_CTOR, 1, false, NO_SETTER, {runtime}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "initialize", ROOT_INIT, 1, false, NO_SETTER, {runtime}, false, true)) return false;
             Value pipelineSetup;

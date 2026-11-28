@@ -41,10 +41,18 @@ function allocation(file, name) {
     assert.equal(bytes.readUInt16LE(big ? 6 : 0), 0x8664, 'x64 COFF');
     const offset = bytes.readUInt32LE((big ? 56 : 20) + (section - 1) * 40 + 20), code = bytes.subarray(offset, offset + 96);
     for (let i = 0; i < 70; ++i) if (code[i] === 0xb8 && code[i + 5] === 0xe8) return { bytes: code.readUInt32LE(i + 1), prologue: code.subarray(0, i + 13).toString('hex') };
+    for (let i = 0; i < 70; ++i) {
+        if (code[i] === 0x48 && code[i + 1] === 0x81 && code[i + 2] === 0xec) return { bytes: code.readUInt32LE(i + 3), prologue: code.subarray(0, i + 7).toString('hex') };
+        if (code[i] === 0x48 && code[i + 1] === 0x83 && code[i + 2] === 0xec) return { bytes: code[i + 3], prologue: code.subarray(0, i + 4).toString('hex') };
+    }
     throw Error('Unrecognized MSVC stack probe prologue: ' + name);
 }
 const frames = Object.fromEntries(Object.entries(objects).map(([name, file]) => [name, allocation(file, 'run')]));
 frames.camera = allocation(currentObject, 'builtinCameraCall');
+if (fs.readFileSync(source, 'utf8').includes('bool builtinRenderCall(')) {
+    frames.render = allocation(currentObject, 'builtinRenderCall');
+    assert.ok(frames.render.bytes < 16384, 'render handler stack bounded independently');
+}
 assert.ok(frames.before.bytes > frames.baseline.bytes * 2, 'original failing growth reproduced');
 assert.ok(frames.current.bytes <= frames.baseline.bytes + 256, 'dispatcher stayed within baseline ABI bookkeeping');
 assert.ok(frames.camera.bytes < 16384, 'camera handler stack bounded independently');

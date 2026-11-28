@@ -2840,3 +2840,21 @@ CameraUsage 来自已识别的只读核心命名空间 getter，在安装时取�
 下一批从实际 `_buildSimplePipeline` 及其 clear/viewport/UI 队列依赖开始，再迁移 Forward 和其内置 pass.setup。需要加载可用效果并保留真实渲染工作量的对照，禁止以材质提前返回、空相机列表或只调用夹具回调代替完整渲染门禁。
 
 本轮核对也修正了验证器的新旧 bundle 归一化：日志包装函数正文和调用次数相同，但新增导出使其字节偏移发生变化。每个记录现按所属 bundle 使用各自已校验的函数范围及名称，记录两套指纹；脚本调用次数不增加及静默区间为零的比较条件未放宽。
+
+## 第七十八批：Simple 实际绘制与 Forward 提交流程
+
+本批继续阶段 5，当前处于完整回归验收中。C++ 接管已识别内置模块的 `_buildSimplePipeline`、`_buildForwardPipeline` 调用流程和 `BuiltinUiPassBuilder.setup`，以及原 `jsb.buildRenderPipeline` 的框架回调。JSB 只登记已有枚举、原属性描述符和能力元数据，没有新增脚本算法、玩家类型或 binding。共享/Web 和 editor 管线源码不变。
+
+Simple 在 C++ 创建真实 render pass、viewport、颜色及深度目标、OPAQUE/BLEND 队列和 scene 提交，保持 Rect.width/height、实际 Math 查找和调用顺序、clear mask 转换、重复 getter、统计开关、原始异常及部分写入。Forward 的稳定排序和迭代、每次 setup 方法读取、同一个 context、上一 pass 传递及 IteratorClose 由 C++ 处理；实际用户 pass 回调仍按顺序调用。UI pass 保持原断言、flags、profiler 和队列参数。
+
+专项加载真实 Sprite Prefab 和 tone-mapping effect，先用具名夹具 builder 隔离 Simple 提交，再恢复真实默认 Builtin builder，执行实际材质初始化和相机/通道构建。没有替换 effect、强制 initialized 或以材质未就绪返回代替绘制；默认管线下改变 Sprite 颜色，实际离屏有效像素为 256 → 0 → 256。普通配置两个 VM 各 24 个隔离区间，验证实际绘制与访问器、异常、排序、迭代关闭等行为，同时保留旧播放器/未知模块执行 TS 的正校准。
+
+C++ 使用 `native/.clang-format` 与 clang-format 12.0.1 检查。新增渲染处理放在独立内部函数，MSVC Release COFF 序言显示通用分派帧 25,928 字节、相机帧 4,896 字节、渲染帧 888 字节，继续满足旧基线加 256 字节及辅助函数小于 16 KiB 的门禁；不增加链接器栈或运行时深度限制。
+
+本批完整回归覆盖七种专项配置、140 组继承配置、三个 Camera/Canvas 配置及普通 Release ON → OFF → ON，并核对类型检查、15 套/115 项 Jest、Native/HTML5 构建和 Web 同指纹。完整记录生成前保持“验收中”。Forward 及后处理各 pass.setup、光照/反射依赖、全部状态权威与内部隐藏仍待实现；完整管线、整帧和默认启用不随本批推广。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-builtin-render-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-builtin-render.cjs <evidence-directory> docs/acceptance/native-2d-20261129/native-builtin-render.json
+```

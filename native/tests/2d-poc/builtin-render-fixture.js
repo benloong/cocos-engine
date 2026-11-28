@@ -1,0 +1,144 @@
+function installBuiltinRenderObserver(variant) {
+    const original = jsb.Node._installNativeShell, state = globalThis.__builtinRender = { lookupCalls: 0 };
+    if (original?.length !== 5) return;
+    const wrapped = function (...args) {
+        const result = Reflect.apply(original, this, args);
+        if (args[1]?.renderPipelineServices) {
+            const set = result.setBuilder;
+            result.setBuilder = new Proxy(set, { apply(target, receiver, values) {
+                if (values[0] === 'Builtin' && !state.done) {
+                    state.original = Object.getOwnPropertyDescriptors(Object.getPrototypeOf(values[1]));
+                    state.ui = Object.getOwnPropertyDescriptors(Object.getPrototypeOf(values[1]._uiPass));
+                }
+                if (values[0] !== 'Builtin' || variant !== 'loader') return Reflect.apply(target, receiver, values);
+                const descriptor = Object.getOwnPropertyDescriptor(System, 'get'), get = System.get;
+                try {
+                    Object.defineProperty(System, 'get', { configurable: true, value(...args) { ++state.lookupCalls; return Reflect.apply(get, this, args); } });
+                    return Reflect.apply(target, receiver, values);
+                } finally { if (descriptor) Object.defineProperty(System, 'get', descriptor); else delete System.get; }
+            } });
+        }
+        return result;
+    };
+    Object.defineProperty(wrapped, 'length', { value: original.length }); jsb.Node._installNativeShell = wrapped;
+}
+function installBuiltinRenderFixture(cc, mode, variant) {
+    'use strict';
+    const { director } = cc, load = director.loadScene;
+    director.loadScene = function (_name, launched, unloaded) {
+        director.loadScene = load; const scene = new cc.Scene('Builtin render'); director.runSceneImmediate(scene, unloaded, launched);
+        setTimeout(() => run(scene).catch(error => { console.error('BUILTIN_RENDER_FAILED ' + error.stack); cc.game.end(); }), 250); return true;
+    };
+    async function run(scene) {
+        const check = (value, message) => { if (!value) throw Error(message); }, equal = (a, b, message) => check(JSON.stringify(a) === JSON.stringify(b), message + ': ' + JSON.stringify(a));
+        const nativeSource = value => Function.prototype.toString.call(value).includes('[native code]');
+        const state = globalThis.__builtinRender; state.done = true;
+        const builder = cc.rendering.getCustomPipeline('Builtin'), proto = Object.getPrototypeOf(builder), original = state.original || Object.getOwnPropertyDescriptors(proto), ui = builder._uiPass, originalUi = state.ui || Object.getOwnPropertyDescriptors(Object.getPrototypeOf(ui));
+        const native = mode === 'ON' && variant !== 'unknown', cases = { simple: nativeSource(proto._buildSimplePipeline), forward: nativeSource(proto._buildForwardPipeline), ui: nativeSource(ui.setup), bridge: nativeSource(jsb.buildRenderPipeline) };
+        check(['simple', 'forward', 'ui'].every(name => cases[name] === native) && cases.bridge === (mode === 'ON'), 'render implementation selection');
+        check(state.lookupCalls === 0, 'unknown loader lookup executed');
+        const raw = Symbol('render'), observations = [], driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { error, threw: true }; } } };
+        const attempt = (name, action) => { observations.push(name); driver.action = action; check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
+        const call = (name, action) => { const result = attempt(name, action); if (result.threw) throw result.error; return result.value; };
+        const buildDescriptor = Object.getOwnPropertyDescriptor(director, 'buildRenderPipeline'), bridgeOrder = [];
+        try {
+            Object.defineProperty(director, 'buildRenderPipeline', { configurable: true, get() { bridgeOrder.push('get'); return function (...args) { check(this === director && args.length === 0, 'actual Director callback receiver/arguments'); bridgeOrder.push('call'); return raw; }; } });
+            check(call('bridge-override', () => jsb.buildRenderPipeline.call({})) === undefined, 'bridge ignores callback result'); equal(bridgeOrder, ['get', 'call'], 'actual callback lookup');
+            Object.defineProperty(director, 'buildRenderPipeline', { configurable: true, get() { throw raw; } });
+            const failed = attempt('bridge-failure', () => jsb.buildRenderPipeline()); check(failed.threw && failed.error === raw, 'bridge raw getter failure');
+        } finally { if (buildDescriptor) Object.defineProperty(director, 'buildRenderPipeline', buildDescriptor); else delete director.buildRenderPipeline; }
+        function simple(method, flag, profiler, instrumented, fail) {
+            const trace = [], reads = [], configs = { colorName: 'color', depthStencilName: 'depth', enableProfiler: profiler }, view = {}, color = {};
+            const camera = { window: { width: 100.9, height: 60.3 }, viewport: { x: -0.01, y: 0.25, width: 0.5, height: 0.75, get z() { throw raw; }, get w() { throw raw; } }, clearFlag: flag, clearDepth: 0.25, clearStencil: 3, clearColor: { x: 0.2, y: 0.3, z: 0.4, w: 1 } };
+            const receiver = { _cameraConfigs: configs, _viewport: view, _clearColor: color };
+            const normalized = arg => arg === camera ? 'camera' : arg === view ? { ...view } : arg === color ? { ...color } : arg;
+            const queue = { addScene(...args) { check(this === queue, 'scene receiver'); trace.push(['scene', ...args.map(normalized)]); return raw; } };
+            const pass = { addRenderTarget(...args) { check(this === pass, 'target receiver'); trace.push(['target', ...args.map(normalized)]); if (fail) throw raw; }, addDepthStencil(...args) { trace.push(['depth', ...args]); }, setViewport(value) { check(value === view, 'viewport identity'); trace.push(['viewport', { ...value }]); }, addQueue(...args) { trace.push(['queue', ...args]); return queue; } };
+            const pipeline = { addRenderPass(...args) { check(this === pipeline, 'pipeline receiver'); trace.push(['pass', ...args]); return pass; } };
+            const wrap = (value, prefix, seen = new WeakSet()) => {
+                if (!value || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype || seen.has(value)) return value;
+                seen.add(value);
+                for (const field of Reflect.ownKeys(value)) {
+                    const descriptor = Object.getOwnPropertyDescriptor(value, field); if (!('value' in descriptor)) continue;
+                    let current = descriptor.value; wrap(current, prefix + '.' + String(field), seen);
+                    Object.defineProperty(value, field, { configurable: descriptor.configurable, enumerable: descriptor.enumerable, get() { reads.push('get:' + prefix + '.' + String(field)); return current; }, set(next) { reads.push('set:' + prefix + '.' + String(field)); current = next; } });
+                }
+                return value;
+            };
+            let value, error;
+            try {
+                if (instrumented) {
+                    for (const name of ['left', 'top', 'width', 'height']) view[name] = undefined;
+                    for (const name of ['x', 'y', 'z', 'w']) color[name] = undefined;
+                    value = method.call(wrap(receiver, 'owner'), pipeline, wrap(camera, 'camera'));
+                } else value = method.call(receiver, pipeline, camera);
+            } catch (thrown) { error = thrown; }
+            return { trace, reads, view, color, statistics: pass.showStatistics, returned: value === undefined, error };
+        }
+        for (const [index, flag] of [0, 1, 2, 4, 7, 8, NaN, '7', 1n, raw].entries()) {
+            const before = simple(original._buildSimplePipeline.value, flag, true), after = call('simple-flags-' + index, () => simple(proto._buildSimplePipeline, flag, true));
+            check(Boolean(before.error) === Boolean(after.error), 'clear mask error parity');
+            if (before.error) check(before.error.constructor === after.error.constructor, 'clear mask error type');
+            equal({ ...after, error: undefined }, { ...before, error: undefined }, 'pass/queue/scene and clear flags');
+        }
+        const partialBefore = simple(original._buildSimplePipeline.value, 7, false, false, true), partialAfter = call('simple-partial-failure', () => simple(proto._buildSimplePipeline, 7, false, false, true));
+        check(partialAfter.error === raw && partialBefore.error === raw, 'raw render target error'); equal(partialAfter.trace, partialBefore.trace, 'failed target prevents later work');
+        const getterBefore = simple(original._buildSimplePipeline.value, 0, false, true), getterAfter = call('simple-getter-order', () => simple(proto._buildSimplePipeline, 0, false, true));
+        equal(getterAfter.reads, getterBefore.reads, 'actual receiver and camera getter order'); check(!getterAfter.error && !getterBefore.error, 'getter callbacks completed');
+        const mathDescriptors = Object.fromEntries(['max', 'floor', 'round'].map(name => [name, Object.getOwnPropertyDescriptor(Math, name)]));
+        function mathOrder(method) {
+            const trace = []; try { for (const name of ['max', 'floor', 'round']) Object.defineProperty(Math, name, { configurable: true, get() { trace.push(name); return function (...values) { trace.push(name + '-call'); return mathDescriptors[name].value(...values); }; } }); simple(method, 0, false); } finally { for (const name of Object.keys(mathDescriptors)) Object.defineProperty(Math, name, mathDescriptors[name]); } return trace;
+        }
+        equal(call('simple-math-order', () => mathOrder(proto._buildSimplePipeline)), mathOrder(original._buildSimplePipeline.value), 'Math receiver lookup/call order');
+        function forward(method, fail) {
+            const trace = [], contextValues = [], camera = {}, pipeline = {}, configs = {}, cameraConfigs = { remainingPasses: 0 }, receiver = { _configs: configs, _cameraConfigs: cameraConfigs };
+            const first = { getRenderOrder() { trace.push('first-order'); return 1; }, get setup() { trace.push('first-get'); return function (p, c, s, selected, context, previous) { check(this === first && p === pipeline && c === configs && s === cameraConfigs && selected === camera && previous === undefined, 'first setup arguments'); check(Reflect.ownKeys(context).join() === 'colorName,depthStencilName' && context.colorName === '' && context.depthStencilName === '', 'fresh pipeline context'); contextValues.push(context); context.colorName = 'rendered'; trace.push('first'); if (fail) throw raw; return raw; }; } };
+            const second = { getRenderOrder() { trace.push('second-order'); return 2; }, setup(p, c, s, selected, context, previous) { check(context === contextValues[0] && context.colorName === 'rendered' && previous === raw, 'context and previous pass identity'); trace.push('second'); return false; } };
+            let error, value; try { value = method.call(receiver, pipeline, camera, {}, [second, first]); } catch (thrown) { error = thrown; }
+            return { trace, returned: value === undefined, error };
+        }
+        for (const failed of [false, true]) {
+            const before = forward(original._buildForwardPipeline.value, failed), after = call('forward-' + failed, () => forward(proto._buildForwardPipeline, failed)); equal(after.trace, before.trace, 'forward stable order and setup getters'); check(after.error === before.error && after.returned, 'forward result/raw error');
+        }
+        const iteratorTrace = [], iterable = { sort(compare) { check(compare.length === 2 && compare.name === '' && !Object.hasOwn(compare, 'prototype'), 'render comparator shape'); let rejected = false; try { Reflect.construct(compare, []); } catch (error) { rejected = error instanceof TypeError; } check(rejected, 'render comparator not constructible'); }, *[Symbol.iterator]() { try { yield { setup() { throw raw; } }; } finally { iteratorTrace.push('close'); } } };
+        const failedIteration = attempt('forward-iterator-close', () => proto._buildForwardPipeline.call({ _configs: {}, _cameraConfigs: { remainingPasses: 0 } }, {}, {}, {}, iterable)); check(failedIteration.threw && failedIteration.error === raw && iteratorTrace.join() === 'close', 'render IteratorClose');
+        for (const enabled of [false, true]) {
+            function invoke(method) { const trace = [], camera = {}, queue = { addScene(selected, flags) { check(selected === camera, 'UI camera'); trace.push(['scene', flags]); } }, pass = { addQueue(...args) { check(this === pass, 'UI pass receiver'); trace.push(['queue', ...args]); return queue; } }; const returned = method.call(ui, {}, {}, { enableProfiler: enabled }, camera, {}, pass); check(returned === pass, 'UI previous pass return'); return { trace, statistics: pass.showStatistics }; }
+            equal(call('ui-' + enabled, () => invoke(ui.setup)), invoke(originalUi.setup.value), 'UI queues and statistics');
+        }
+        const nextFrame = () => new Promise(resolve => director.once(cc.DirectorEvent.END_FRAME, resolve));
+        const prefab = await new Promise((resolve, reject) => cc.resources.load('M6StaticAtlas/AtlasSprite', cc.Prefab, (error, value) => error ? reject(error) : resolve(value)));
+        const canvasNode = new cc.Node('Render canvas'); canvasNode.layer = cc.Layers.Enum.UI_2D; canvasNode.parent = scene; canvasNode.addComponent(cc.UITransform).setContentSize(64, 64);
+        const canvas = canvasNode.addComponent(cc.Canvas); canvas.alignCanvasWithScreen = false;
+        const cameraNode = new cc.Node('Render camera'); cameraNode.parent = scene; cameraNode.setPosition(0, 0, 1000); const camera = cameraNode.addComponent(cc.Camera);
+        camera.projection = cc.Camera.ProjectionType.ORTHO; camera.orthoHeight = 32; camera.near = 0.1; camera.far = 2000; camera.visibility = cc.Layers.Enum.UI_2D; camera.clearFlags = 7; camera.clearColor = new cc.Color(0, 0, 0, 255);
+        const target = new cc.RenderTexture(); target.reset({ width: 64, height: 64 }); camera.targetTexture = target; canvas.cameraComponent = camera;
+        const spriteNode = cc.instantiate(prefab); spriteNode.parent = canvasNode; spriteNode.layer = cc.Layers.Enum.UI_2D; spriteNode.setPosition(0, 0, 0); spriteNode.getComponent(cc.UITransform).setContentSize(16, 16);
+        const sprite = spriteNode.getComponent(cc.Sprite); check(sprite.spriteFrame && sprite.spriteFrame.texture, 'actual Sprite asset ready');
+        const previousName = cc.macro.CUSTOM_PIPELINE_NAME; let draws = 0;
+        const fixtureBuilder = { windowResize(...args) { return builder.windowResize(...args); }, setup(cameras, pipeline) { for (const selected of cameras) { if (!selected.scene || !selected.window) continue; builder._setupCameraConfigs(pipeline, selected, builder._configs, builder._cameraConfigs); builder._buildSimplePipeline(pipeline, selected); ++draws; } } };
+        cc.rendering.setCustomPipeline('NativeSimpleRenderFixture', fixtureBuilder); cc.macro.CUSTOM_PIPELINE_NAME = 'NativeSimpleRenderFixture';
+        let rendering;
+        try {
+            await nextFrame(); await nextFrame(); await nextFrame();
+            const material = sprite.getRenderMaterial(0); check(material?.effectAsset, 'actual Sprite effect ready');
+            const read = () => { const bytes = target.readPixels(); let ink = 0; for (let i = 0; i < bytes.length; i += 4) if (Math.max(bytes[i], bytes[i + 1], bytes[i + 2]) > 100) ++ink; return ink; };
+            const pixels = read(); check(pixels > 0 && draws > 0, 'actual Simple pass produced no pixels');
+            call('actual-simple-frame', () => director.tick(0.016)); const after = read(); check(after === pixels, 'actual rendered frame changed unexpectedly');
+            check(call('actual-default-material', () => builder._initMaterials(director.root.customPipeline)) === 0 && builder._initialized && builder._copyAndTonemapMaterial.effectAsset, 'actual default material did not become ready');
+            const materialName = builder._copyAndTonemapMaterial.effectAsset.name;
+            cc.macro.CUSTOM_PIPELINE_NAME = previousName; cc.rendering.forceResizeAllWindows();
+            await nextFrame(); await nextFrame();
+            check(read() === pixels, 'default Builtin Simple did not render ready assets');
+            sprite.color = new cc.Color(0, 0, 0, 255);
+            call('actual-default-black', () => director.tick(0.016)); const black = read(); check(black === 0, 'default Builtin Simple did not update black geometry');
+            sprite.color = new cc.Color(255, 255, 255, 255);
+            call('actual-default-white', () => director.tick(0.016)); const white = read(); check(white === pixels, 'default Builtin Simple did not submit changed Sprite geometry');
+            rendering = { pixels, after, black, white, draws: true, effectReady: true, materialName, customFixtureBuilder: true, actualDefaultBuiltinSimple: true, fullBuiltinSetupAccepted: false };
+        } finally { cc.macro.CUSTOM_PIPELINE_NAME = previousName; cc.rendering.setCustomPipeline('NativeSimpleRenderFixture', {}); canvasNode.destroy(); cameraNode.destroy(); await nextFrame(); target.destroy(); }
+        const result = { mode, variant, cases, observations, rendering, lookupCalls: state.lookupCalls, fullForwardPassesAccepted: false }; state.original = state.ui = null;
+        const marker = jsb.fileUtils.getWritablePath() + 'builtin-render-restarted', restarted = jsb.fileUtils.isFileExist(marker), id = restarted ? 1 : 0;
+        jsb.fileUtils.writeStringToFile(JSON.stringify(result), marker + '.' + id + '.json'); console.log('BUILTIN_RENDER ' + JSON.stringify({ id }));
+        if (mode === 'ON' && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(cc.DirectorEvent.END_FRAME, () => __restartVM()); } else cc.game.end();
+    }
+}

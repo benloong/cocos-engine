@@ -26,14 +26,14 @@ declare const nr: any;
 declare const jsb: any;
 
 import * as legacyPipeline from './define';
-import { API, Format, FormatFeatureBit, TextureType } from '../gfx/base/define';
+import { API, ClearFlagBit, Format, FormatFeatureBit, LoadOp, StoreOp, TextureType } from '../gfx/base/define';
 import { PipelineEventType } from './pipeline-event';
 import { Layers } from '../scene-graph/layers';
 import { assert } from '../core/platform/debug';
 
 const nativePipelineNamespace = jsb.Node._installNativeShell?.length === 5
     ? jsb.Node._installNativeShell(undefined, { renderPipelineNamespace: { source: legacyPipeline, events: PipelineEventType,
-        types: { format: Format, features: FormatFeatureBit, api: API, layers: Layers, texture: TextureType }, camera: true, assert,
+        types: { format: Format, features: FormatFeatureBit, api: API, layers: Layers, texture: TextureType, clear: ClearFlagBit, load: LoadOp, store: StoreOp }, camera: true, render: true, assert,
         support: { format: Format.R32F, target: FormatFeatureBit.RENDER_TARGET, sampled: FormatFeatureBit.SAMPLED_TEXTURE, webgl: API.WEBGL } } }) : undefined;
 const pipeline: typeof legacyPipeline = nativePipelineNamespace?.pipeline || legacyPipeline;
 import { 
