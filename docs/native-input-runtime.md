@@ -2861,7 +2861,7 @@ node native/tests/2d-poc/verify-builtin-render.cjs <evidence-directory> docs/acc
 
 ## 第七十九批：Forward 提交、光照队列与后处理状态
 
-本批继续阶段 5，当前处于完整回归验收中。沿用已知内置模块字节指纹、实际编译脚本 ID、模块范围和原方法正文门禁，不改共享/Web 或 editor 管线源码，不新增玩家类型、binding、智能指针或 C++ 序列化。JSB 只追加 forward/warn 身份元数据与既有 RenderScene 原型/描述符，运行算法全部放在 C++。
+本批继续阶段 5，已通过[完整验收](acceptance/native-2d-20261129/native-builtin-forward.json)，实现提交为 `df6fa492d0`。沿用已知内置模块字节指纹、实际编译脚本 ID、模块范围和原方法正文门禁，不改共享/Web 或 editor 管线源码，不新增玩家类型、binding、智能指针或 C++ 序列化。JSB 只追加 forward/warn 身份元数据与既有 RenderScene 原型/描述符，运行算法全部放在 C++。
 
 | 范围 | C++ 接管的职责 | 保留与验证 |
 | --- | --- | --- |
@@ -2880,7 +2880,9 @@ Native 只在已识别的核心命名空间 getter 上登记私有常量适配�
 
 C++ 通过 clang-format 12.0.1 / native/.clang-format 检查。MSVC Release 栈帧为：通用分派 25,944 字节，Camera 4,896 字节，Render 888 字节，Forward 5,488 字节，Lighting 640 字节。通用分派继续不超过旧基线 25,880 字节加 256 字节，各独立处理函数小于 16 KiB；不增大链接器栈或设置运行时深度限制。
 
-七种专项配置已通过，完整回归继续覆盖 142 组继承配置、三个 Camera/Canvas 配置、普通 Release ON → OFF → ON、类型检查、15 套/115 项 Jest、Native/HTML5 构建、Web 同指纹与栈门禁。最终记录生成前保持“验收中”。无 VM 核心旧检查明确继承，不计为重跑。下一批优先清除非空裁剪中的几何依赖，再补齐级联阴影、反射实际提交、ToneMapping/FXAA/FSR 绘制 helper 与 Bloom setup；完整状态权威、内部隐藏、整帧和默认推广门禁保持未通过。
+七种专项配置、142 组继承配置、三个 Camera/Canvas 配置、普通 Release ON → OFF → ON、类型检查、15 套/115 项 Jest、Native/HTML5 构建、Web 同指纹与栈门禁均已通过。记录绑定实际播放器、资源包、源码、夹具、日志与编译对象指纹；无 VM 核心旧检查明确继承，不计为重跑。下一批优先清除非空裁剪中的几何依赖，再补齐级联阴影、反射实际提交、ToneMapping/FXAA/FSR 绘制 helper 与 Bloom setup；完整状态权威、内部隐藏、整帧和默认推广门禁保持未通过。
+
+后续覆写对照还需覆盖默认参数中 StoreOp 枚举 getter 与函数体 getter 的先后，以及内部 Color 初始化受原型 setter 影响的行为。当前专项覆盖的是相机/config/context/Math/方法读取等已列出的顺序，不宣称所有枚举和原型覆写均已完成。
 
 ```powershell
 $env:CC_NATIVE_FRAME_COVERAGE = '1'
