@@ -174,6 +174,9 @@ enum Method { FIELD,
               ROOT_PIPELINE_ON,
               ROOT_PIPELINE_ONCE,
               SETTINGS_QUERY,
+              WIDGET_BOOTSTRAP,
+              DYNAMIC_ATLAS_INIT,
+              CONSTANT_GET,
               OBJECT_DESTROY_IMMEDIATE,
               FRAME_PRE_DESTROY,
               ATLAS_PRE_DESTROY,
@@ -2943,6 +2946,9 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         result = v8::Null(isolate());
         return true;
     }
+    if (kind == WIDGET_BOOTSTRAP) return capture(1, value) && dynamic(value, "init", {}, ignored);
+    if (kind == DYNAMIC_ATLAS_INIT) return capture(1, value) && get(value, "CLEANUP_IMAGE_CACHE", value) && set(receiver, "enabled", v8::Boolean::New(isolate(), !truth(value)));
+    if (kind == CONSTANT_GET) return capture(1, result);
     if (kind == ASSET_OBJECT_DESTROY || kind == ASSET_LEGACY_DESTROY) {
         int32_t flags;
         result = v8::False(isolate());
@@ -4352,6 +4358,64 @@ bool configure_native_node_views(Object metadata, Value& response) {
             for (const auto& entry : {std::pair<const char*, const char*>{"gfxDevice", "_gfxDevice"}, {"swapchain", "_swapchain"}})
                 if (!installMember(device.As<v8::Object>(), deviceDescriptors.As<v8::Object>(), entry.first, SYSTEM_GET, 0, true, NO_SETTER, {key(entry.second)}, true, true)) return false;
             if (!installMember(settings.As<v8::Object>(), settingsDescriptors.As<v8::Object>(), "querySettings", SETTINGS_QUERY, 2, false, NO_SETTER, {}, true, true) || !installMember(pipeline.As<v8::Object>(), pipelineDescriptors.As<v8::Object>(), "on", ROOT_PIPELINE_ON, 4, false, NO_SETTER, {}, true, true) || !installMember(pipeline.As<v8::Object>(), pipelineDescriptors.As<v8::Object>(), "once", ROOT_PIPELINE_ONCE, 3, false, NO_SETTER, {}, true, true)) return false;
+        }
+        Value canvasType, canvas;
+        if (!get(setup, "canvasType", canvasType)) return false;
+        bool builtinCanvas = false;
+        if (canvasType->IsFunction() && !canvasType->IsProxy()) {
+            const auto origin = canvasType.As<v8::Function>()->GetScriptOrigin().ResourceName();
+            builtinCanvas = !origin.IsEmpty() && origin->IsString() && origin->StrictEquals(key("jsb-adapter/web-adapter.js"));
+        }
+        if (builtinCanvas && !get(canvasType, "prototype", canvas)) return false;
+        if (builtinCanvas && canvas->IsObject() && !canvas->IsProxy()) {
+            const auto canvasDescriptors = v8::Object::New(isolate());
+            for (const auto* field : {"width", "height"}) {
+                Value descriptor, getter;
+                if (!canvas.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(field)).ToLocal(&descriptor)) return false;
+                if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "get", getter) || !getter->IsFunction() || getter->IsProxy()) continue;
+                const auto function = getter.As<v8::Function>();
+                const auto origin = function->GetScriptOrigin().ResourceName();
+                if (origin.IsEmpty() || !origin->IsString() || !origin->StrictEquals(key("jsb-adapter/web-adapter.js"))) continue;
+                v8::Local<v8::String> source;
+                if (!function->FunctionProtoToString(context()).ToLocal(&source)) return false;
+                const v8::String::Utf8Value bytes(isolate(), source);
+                if (!*bytes) continue;
+                std::string normalized;
+                for (int i = 0; i < bytes.length(); ++i)
+                    if ((*bytes)[i] != ' ' && (*bytes)[i] != '\t' && (*bytes)[i] != '\r' && (*bytes)[i] != '\n') normalized += (*bytes)[i];
+                const std::string name(field);
+                const auto plain = "get" + name + "(){returnthis._" + name + ";}";
+                const auto quoted = "get['" + name + "'](){returnthis['_" + name + "'];}";
+                const auto doubleQuoted = "get[\"" + name + "\"](){returnthis[\"_" + name + "\"];}";
+                // Unknown adapter versions and user overrides keep their actual
+                // getter. Inspect source through V8, never user toString hooks.
+                if (normalized != plain && normalized != quoted && normalized != doubleQuoted) continue;
+                if (!canvasDescriptors->CreateDataProperty(context(), key(field), descriptor).FromMaybe(false) || !installMember(canvas.As<v8::Object>(), canvasDescriptors, field, SYSTEM_GET, 0, true, NO_SETTER, {key(("_" + name).c_str())}, true, true)) return false;
+            }
+        }
+    }
+    if (!get(metadata, "widgetBootstrap", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        const auto packet = v8::Object::New(isolate());
+        Value listener;
+        if (!get(setup, "manager", value) || !make(WIDGET_BOOTSTRAP, "", 0, {value}, listener) || !packet->CreateDataProperty(context(), key("listener"), listener).FromMaybe(false)) return false;
+        response = packet;
+    }
+    if (!get(metadata, "dynamicAtlasStartup", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "macro", value)) return false;
+        if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "init", DYNAMIC_ATLAS_INIT, 0, false, NO_SETTER, {value}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "enabled", SYSTEM_GET, 0, true, SYSTEM_EMPTY, {key("_enabled")}, true, true)) return false;
+    }
+    if (!get(metadata, "renderingExports", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        Value owner, descriptor, current, expected, getter;
+        if (!get(setup, "owner", owner) || !get(setup, "descriptor", descriptor) || !get(setup, "forceResize", value)) return false;
+        if (owner->IsObject() && !owner->IsProxy() && descriptor->IsObject() && own(descriptor.As<v8::Object>(), "get", expected)) {
+            if (!owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("forceResizeAllWindows")).ToLocal(&current)) return false;
+            if (current->IsObject() && own(current.As<v8::Object>(), "get", getter) && getter->StrictEquals(expected) && !tagAssetMethod(getter, CONSTANT_GET, {value})) return false;
         }
     }
     if (!get(metadata, "objectDestruction", setup)) return false;

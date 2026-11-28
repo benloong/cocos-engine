@@ -305,5 +305,6 @@ if (jsb.Node._installNativeShell?.length === 5) {
         pipelinePrototype: PipelineEventProcessor.prototype, pipelineDescriptors: Object.getOwnPropertyDescriptors(PipelineEventProcessor.prototype),
         devices: deviceManager, devicePrototype: Object.getPrototypeOf(deviceManager), deviceDescriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(deviceManager)),
         settings, settingsType: Settings, settingsPrototype: Settings.prototype, settingsDescriptors: Object.getOwnPropertyDescriptors(Settings.prototype),
+        canvasType: globalThis.HTMLCanvasElement,
     } });
 }

@@ -2595,3 +2595,38 @@ node native/tests/2d-poc/run-root-initialization.cjs <previous-player.exe> <expo
 node native/tests/2d-poc/run-root-initialization-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-root-initialization.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-root-initialization.json
 ```
+
+## 第七十一批：Director 初始化启动残留
+
+本批基于 `52c6cf2b31`，迁移上批实际 Director.init 中剩余的四个引擎函数和两个适配层 getter。Widget INIT 入口、DynamicAtlasManager.init/原生 enabled 访问、只读 forceResizeAllWindows 导出 getter 的原生读取，以及已识别内置 HTMLCanvasElement 宽高 getter 均由 C++ 执行。没有新增脚本类型、绑定入口、智能指针或序列化算法；Web 和共享源文件不改。
+
+### 原生职责与薄壳边界
+
+Widget 模块的 Native-only 快照只在原登记位置选择 C++ 回调或原箭头函数，保留 INIT 监听器的插入顺序。C++ 回调动态读取 manager.init，以 manager 为接收者、零参数调用，忽略事件参数和方法返回值，保留 getter/方法异常；回调不能被 new。临时回调与 manager 由普通 VM 函数数据关联，不进入全局强根表，专项验证二者可以同时回收。
+
+动态图集 Native-only 快照保留原算法，只在末尾交接原型和 macro。C++ init 保留 CLEANUP_IMAGE_CACHE 的实际 getter 和布尔取反，再通过实际 enabled setter 写入；当前原生 setter 保持原本的空实现，不读取 this 或转换参数。enabled getter 保留 `_enabled` 原始值。本批未签收动态图集的完整构造、其他 API 或全部状态。
+
+Native 管线导出薄壳保留原来的 rendering 导出和 cclegacy 赋值，只增加只读 getter 身份和实际选中函数的交接。C++ 对原 getter 作私有标记，原生调用按相同身份读取选中值，不执行该薄壳 getter；原模块属性、只读描述符和脚本直接读取行为不变。没有跳过用户替换的其他 getter。
+
+Root 薄壳只交接画布类身份，来源识别、原型检查和 getter 适配全部在 C++。仅接受内置适配脚本来源及已识别的 `_width`/`_height` 直接读取形式；使用 V8 的内建 FunctionProtoToString，不调用用户 toString。保留 setter 身份、原始字段值、借用接收者和错误行为。用户 getter、类型代理及未知适配层实现保留实际调用，不对它们声明零引擎脚本。专项将适配 getter 改为等价的 Reflect.get 形式，验证它仍执行并出现在采样中，而非被错误地按旧 schema 代替。
+
+### 实际启动验收与管线清单
+
+普通/getter 各两个 VM 的完整实际 Director.init 区间无非 main.js 脚本；用户预先安装的画布 getter 仍调用，实际 Widget init 与 macro getter 次数和异常身份经过验证。11 个 API/失败区间覆盖 getter/setter、原始值、空 setter、不可构造回调、用户类型不探测与回收。另一个真实区间同步采样 Root.setRenderPipeline；该区间仍有五个引擎函数，保留全部调用与源码偏移，没有通过移出观察范围签收管线创建。[完整记录与指纹](acceptance/native-2d-20261128/native-director-startup.json)
+
+当前配置的管线残留为 createCustomPipeline、Root.setRenderPipeline 包装、`_createBatcher2D` 适配、debug 转发与空 ccDebug 后端，各一次。后续应同时处理真实工厂调用/状态保活、原生管线安装及 Batcher 接入，并保留诊断后端选择和用户覆写；不能为零脚本直接删去可观察工作。
+
+前一播放器配新包、当前播放器配旧包、关闭和仅组件开启分别校准实际选择。新版播放器配旧包仍可响应单独请求的私有工厂，这与旧包是否选择新实现分开记录。两个夹具问题（观察器保留临时 manager、把假 Root 元数据当真实 Root）已修正并留档，不归为产品回收缺陷。最终普通/getter/未知适配层和新旧包全部重跑。
+
+125 组继承回归、三配置 Camera/Canvas、60 稳态帧及 gap、普通 Release ON → OFF → ON、TSC、15 套/115 项 Jest、Native/HTML5 构建和一个 C++ 文件的 `native/.clang-format` / clang-format 12.0.1 检查纳入本批。两个 Native-only 快照按归一化还原共享源文件，Web 产物哈希保持一致；无 VM 核心和历史负例明确继承而非重跑。
+
+零脚本结论限定于当前 Windows/V8/richtext 配置的 Director.init。未知适配层变体有意保留引擎 getter，不能据此推广为零脚本配置。应用整体启动、完整渲染管线、Root/私有 API 和状态权威、可选骨骼模块、内部隐藏、其他平台/后端及整帧默认推广仍未通过；CPU/分配/GC 性能和历史启动风险未重新签收。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-director-startup.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-director-startup.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-director-startup.cjs <diagnostic-player.exe> <exported-data> <unknown.json> ON --unknown-canvas
+node native/tests/2d-poc/run-director-startup-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-director-startup.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-director-startup.json
+```
