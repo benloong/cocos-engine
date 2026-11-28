@@ -56,12 +56,12 @@ export { publicCreateCustomPipeline as createCustomPipeline };
 
 export const customPipelineBuilderMap = new Map<string, PipelineBuilder>();
 
-export function setCustomPipeline (name: string, builder: PipelineBuilder) {
+function setCustomPipeline (name: string, builder: PipelineBuilder) {
     customPipelineBuilderMap.set(name, builder);
     forceResizeAllWindows();
 }
 
-export function getCustomPipeline (name: string): PipelineBuilder {
+function getCustomPipeline (name: string): PipelineBuilder {
     let builder = customPipelineBuilderMap.get(name);
     if (!builder) {
         builder = customPipelineBuilderMap.get('Forward')!;
@@ -69,7 +69,7 @@ export function getCustomPipeline (name: string): PipelineBuilder {
     return builder;
 }
 
-export function init (device: Device, arrayBuffer: ArrayBuffer | null) {
+function init (device: Device, arrayBuffer: ArrayBuffer | null) {
     if (arrayBuffer && arrayBuffer.byteLength >= LAYOUT_HEADER_SIZE) {
         const header = new DataView(arrayBuffer, 0, LAYOUT_HEADER_SIZE);
         if (header.getUint32(0) === INVALID_ID) {
@@ -86,22 +86,22 @@ export function init (device: Device, arrayBuffer: ArrayBuffer | null) {
     }
 }
 
-export function destroy () {
+function destroy () {
     render.Factory.destroy(_renderModule);
 }
 
-export function getPassID (name: string | undefined): number {
+function getPassID (name: string | undefined): number {
     if (name === undefined) {
         return _renderModule.getPassID('default');
     }
     return _renderModule.getPassID(name);
 }
 
-export function getSubpassID (passID: number, name: string): number {
+function getSubpassID (passID: number, name: string): number {
     return _renderModule.getSubpassID(passID, name);
 }
 
-export function getPhaseID (passID: number, name: string | number | undefined): number {
+function getPhaseID (passID: number, name: string | number | undefined): number {
     if (name === undefined) {
         return _renderModule.getPhaseID(passID, 'default');
     }
@@ -111,7 +111,7 @@ export function getPhaseID (passID: number, name: string | number | undefined): 
     return _renderModule.getPhaseID(passID, name);
 }
 
-export function completePhaseName (name: string | number | undefined): string {
+function completePhaseName (name: string | number | undefined): string {
     if (typeof name === 'number') {
         return name.toString();
     } else if (typeof name === 'string') {
@@ -120,3 +120,16 @@ export function completePhaseName (name: string | number | undefined): string {
         return 'default';
     }
 }
+
+const nativePipelineServices = jsb.Node._installNativeShell?.length === 5
+    ? jsb.Node._installNativeShell(undefined, { renderPipelineServices: { namespace: render, zlib, builders: customPipelineBuilderMap, resize: forceResizeAllWindows } }) : undefined;
+const publicSetCustomPipeline: typeof setCustomPipeline = nativePipelineServices?.setBuilder || setCustomPipeline;
+const publicGetCustomPipeline: typeof getCustomPipeline = nativePipelineServices?.getBuilder || getCustomPipeline;
+const publicInit: typeof init = nativePipelineServices?.init || init;
+const publicDestroy: typeof destroy = nativePipelineServices?.destroy || destroy;
+const publicGetPassID: typeof getPassID = nativePipelineServices?.pass || getPassID;
+const publicGetSubpassID: typeof getSubpassID = nativePipelineServices?.subpass || getSubpassID;
+const publicGetPhaseID: typeof getPhaseID = nativePipelineServices?.phase || getPhaseID;
+const publicCompletePhaseName: typeof completePhaseName = nativePipelineServices?.complete || completePhaseName;
+export { publicSetCustomPipeline as setCustomPipeline, publicGetCustomPipeline as getCustomPipeline, publicInit as init, publicDestroy as destroy,
+    publicGetPassID as getPassID, publicGetSubpassID as getSubpassID, publicGetPhaseID as getPhaseID, publicCompletePhaseName as completePhaseName };

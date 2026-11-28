@@ -2669,3 +2669,33 @@ node native/tests/2d-poc/run-pipeline-setup.cjs <previous-player.exe> <exported-
 node native/tests/2d-poc/run-pipeline-setup-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-pipeline-setup.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-pipeline-setup.json
 ```
+
+## 第七十三批：管线服务入口与模块私有状态
+
+本批以 `58c4c1ef94` 为基线。C++ 接管 `setCustomPipeline/getCustomPipeline/init/destroy/getPassID/getSubpassID/getPhaseID/completePhaseName` 八个服务入口，沿用已有私有安装协议，不新增玩家类型、绑定入口、智能指针或序列化。Native JSB 仅登记 namespace、Map、已有 resize/codec 身份，选择原生导出并登记命名空间 getter；Web 和共享实现不改，原 Native TS 算法保留为回退。
+
+### 状态、调用顺序与回收
+
+每组服务函数共享一个不可从脚本接口取得的 V8 私有模块槽位。初值显式为 undefined，避免继承 Object.prototype 上的同名属性。Factory.init 成功返回后才替换；返回任意原始值也不转换。失败保留旧值。destroy 传递最后一个值并忽略后端返回值，不清空原槽位，保持原实现语义。状态随函数捕获数据保活，没有追加全局强根；测试只保留 init 时跨帧 GC 确认模块存活，随后释放函数，确认模块、函数和配置对象共同回收。
+
+builder 继续使用公开的同一个 Map。set 后再调用实际 resize；get 的结果为假值时再次动态读取 get，查询 Forward。保留覆写的 Map 方法、实际接收者、原始 key/value、返回值和异常。phase 的数字名称调用实际 Number.prototype.toString，保留严格原始 receiver 和任意返回值，先读取模块查询方法再转换参数。complete 不对非 string/number 强制转换，返回 default。
+
+init 保留 byteLength 的关系比较及其数值提示转换，按原位置构造实际 DataView，读取默认大端头。短/空布局先选取 Factory.init，再求值 new ArrayBuffer(0)。压缩布局先选 Inflate 构造器，再构造 Uint8Array 参数并解码；**随后先读取 Factory.init，再读取解码结果.buffer**。新旧实现的自定义构造器、getter、原始 Symbol 失败及动态调用顺序经过同一组断言，未把 buffer 读取提前。
+
+### 验收范围与残留
+
+普通/getter 各两个 VM，每个 VM 观测真实启动 init 加 24 个隔离区间；其中 23 个隔离区间没有非 main.js 脚本。真实启动使用压缩布局，和默认压缩专项一样仍执行原 JS zlib 解码器，记录保留完整实际函数，不能签收初始化零引擎脚本或完整管线。[执行、保活/回收与发布记录](acceptance/native-2d-20261128/native-pipeline-services.json)
+
+隔离测试使用假的 Factory，避免清空实际 Root 的渲染模块。关闭/旧播放器的隔离回退由原 Native TS 函数原样提取后编译到 main.js：它们用于行为对照，不能当作引擎执行归零的正校准；真实公开入口的原生选择另行断言。当前播放器/旧包可支持新私有协议，但旧包仍选择旧公开入口，这两个结论分别记录。
+
+本轮验收运行 130 组继承回归、三个 Camera/Canvas 配置、普通 Release 同资源 ON → OFF → ON、TSC、15 套/115 项 Jest、Native/HTML5 构建和一个 C++ 文件的 clang-format 12.0.1 / native/.clang-format。Web 产物指纹与旧基线相同，八个回退函数恢复 export 后逐字还原上一版文件。无 VM 核心实现未改，其历史检查明确继承、不计本轮重跑。
+
+下一批先迁移压缩布局解码，覆盖默认旧解码器的缓冲区容量、校验行为、错误及自定义覆盖，再接入 Director.buildRenderPipeline、窗口 resize 派发和 Root 管线状态通知。完整管线、Root/Director/私有服务状态权威、其他诊断模式、可选模块、内部接口隐藏、其他平台/后端以及性能均继续保留门禁；整帧和默认推广仍未通过。C++ 持续遵循相邻原有命名、声明及对象管理习惯，格式检查与功能门禁分别记录。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-pipeline-services.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-pipeline-services.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-pipeline-services-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-pipeline-services.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-pipeline-services.json
+```

@@ -182,6 +182,14 @@ enum Method { FIELD,
               ROOT_BATCH_ADD,
               ROOT_BATCH_SORT,
               PIPELINE_CREATE,
+              PIPELINE_INIT,
+              PIPELINE_DESTROY,
+              PIPELINE_PASS,
+              PIPELINE_SUBPASS,
+              PIPELINE_PHASE,
+              PIPELINE_COMPLETE,
+              PIPELINE_SET_BUILDER,
+              PIPELINE_GET_BUILDER,
               DIAGNOSTIC_CALL,
               DIAGNOSTIC_EMPTY,
               OBJECT_DESTROY_IMMEDIATE,
@@ -3003,6 +3011,64 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         Value state;
         return capture(1, value) && get(value, "Factory", value) && dynamic(value, "createPipeline", {}, result) && capture(2, state) && set(state, "pipeline", result);
     }
+    if (kind == PIPELINE_SET_BUILDER || kind == PIPELINE_GET_BUILDER) {
+        Value setup, builders;
+        if (!capture(1, setup) || !get(setup, "builders", builders)) return false;
+        if (kind == PIPELINE_SET_BUILDER) return dynamic(builders, "set", {arg(0), arg(1)}, ignored) && get(setup, "resize", method) && call(method, undefined(), {}, ignored);
+        if (!dynamic(builders, "get", {arg(0)}, result)) return false;
+        return truth(result) || dynamic(builders, "get", {key("Forward")}, result);
+    }
+    if (kind == PIPELINE_COMPLETE) {
+        if (arg(0)->IsNumber()) return dynamic(arg(0), "toString", {}, result);
+        result = arg(0)->IsString() ? arg(0) : Value(key("default"));
+        return true;
+    }
+    if (kind == PIPELINE_INIT) {
+        Value setup, state, ns, factory, data = arg(1), header, type, decompressed;
+        if (!capture(1, setup) || !capture(2, state)) return false;
+        bool hasLayout = false;
+        bool compressed = false;
+        if (truth(data)) {
+            int order;
+            bool unordered;
+            if (!get(data, "byteLength", value) || !compare_native_pointer_values(value, v8::Integer::New(isolate(), 8), order, unordered)) return false;
+            hasLayout = !unordered && order >= 0;
+        }
+        if (hasLayout) {
+            if (!get(context()->Global(), "DataView", type) || !construct(type, {data, v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 8)}, type, header) || !dynamic(header, "getUint32", {v8::Integer::New(isolate(), 0)}, value)) return false;
+            if (value->StrictEquals(v8::Integer::NewFromUnsigned(isolate(), 0xFFFFFFFF))) {
+                compressed = true;
+                Value inflater;
+                if (!get(setup, "zlib", value) || !get(value, "Inflate", inflater) || !get(context()->Global(), "Uint8Array", type) || !construct(type, {data, v8::Integer::New(isolate(), 8)}, type, value) || !construct(inflater, {value}, inflater, value) || !dynamic(value, "decompress", {}, decompressed)) return false;
+            }
+        }
+        // Resolve the callee before evaluating the empty ArrayBuffer argument.
+        // A failed factory call leaves the previous rendering module authoritative.
+        if (!get(setup, "namespace", ns) || !get(ns, "Factory", factory) || !get(factory, "init", method)) return false;
+        if (compressed && !get(decompressed, "buffer", data)) return false;
+        if (!hasLayout && (!get(context()->Global(), "ArrayBuffer", type) || !construct(type, {v8::Integer::New(isolate(), 0)}, type, data))) return false;
+        return call(method, factory, {arg(0), data}, value) && set(state, "module", value);
+    }
+    if (kind == PIPELINE_DESTROY) {
+        Value setup, state, factory;
+        if (!capture(1, setup) || !capture(2, state) || !get(setup, "namespace", value) || !get(value, "Factory", factory) || !get(factory, "destroy", method) || !get(state, "module", value)) return false;
+        return call(method, factory, {value}, ignored);
+    }
+    if (kind == PIPELINE_PASS || kind == PIPELINE_SUBPASS || kind == PIPELINE_PHASE) {
+        Value state, module;
+        const char* name = kind == PIPELINE_PASS ? "getPassID" : kind == PIPELINE_SUBPASS ? "getSubpassID"
+                                                                                          : "getPhaseID";
+        if (!capture(2, state) || !get(state, "module", module) || !get(module, name, method)) return false;
+        if (kind == PIPELINE_PASS) return call(method, module, {arg(0)->IsUndefined() ? Value(key("default")) : arg(0)}, result);
+        value = arg(1);
+        if (kind == PIPELINE_PHASE) {
+            if (value->IsUndefined())
+                value = key("default");
+            else if (value->IsNumber() && !dynamic(value, "toString", {}, value))
+                return false;
+        }
+        return call(method, module, {arg(0), value}, result);
+    }
     if (kind == DIAGNOSTIC_EMPTY) return make(SYSTEM_EMPTY, "", 0, {}, result);
     if (kind == DIAGNOSTIC_CALL) {
         Value state, field;
@@ -4490,12 +4556,46 @@ bool configure_native_node_views(Object metadata, Value& response) {
             if (!owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("createCustomPipeline")).ToLocal(&current)) return false;
             if (current->IsObject() && own(current.As<v8::Object>(), "get", getter) && getter->StrictEquals(expected) && !tagAssetMethod(getter, CONSTANT_GET, {value})) return false;
         }
+        Value services, service;
+        if (!get(setup, "services", services)) return false;
+        if (services->IsObject() && owner->IsObject() && !owner->IsProxy()) {
+            for (const auto* name : {"init", "destroy", "setCustomPipeline", "getCustomPipeline", "getPassID", "getSubpassID", "getPhaseID", "completePhaseName"}) {
+                if (!get(services, name, service) || !get(service, "descriptor", descriptor) || !get(service, "value", value)) return false;
+                if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "get", expected)) continue;
+                if (!owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&current)) return false;
+                if (current->IsObject() && own(current.As<v8::Object>(), "get", getter) && getter->StrictEquals(expected) && !tagAssetMethod(getter, CONSTANT_GET, {value})) return false;
+            }
+        }
     }
     if (!get(metadata, "renderPipelineFactory", setup)) return false;
     if (setup->IsObject()) {
         initialize();
         const auto packet = v8::Object::New(isolate()), state = v8::Object::New(isolate());
         if (!state->CreateDataProperty(context(), key("pipeline"), v8::Null(isolate())).FromMaybe(false) || !get(setup, "namespace", value) || !make(PIPELINE_CREATE, "createCustomPipeline", 0, {value, state}, value, true) || !packet->CreateDataProperty(context(), key("create"), value).FromMaybe(false)) return false;
+        response = packet;
+    }
+    if (!get(metadata, "renderPipelineServices", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        const auto packet = v8::Object::New(isolate()), state = v8::Object::New(isolate());
+        if (!state->CreateDataProperty(context(), key("module"), undefined()).FromMaybe(false)) return false;
+        const struct {
+            const char* field;
+            const char* name;
+            Method method;
+            int length;
+        } services[] = {
+            {"setBuilder", "setCustomPipeline", PIPELINE_SET_BUILDER, 2},
+            {"getBuilder", "getCustomPipeline", PIPELINE_GET_BUILDER, 1},
+            {"init", "init", PIPELINE_INIT, 2},
+            {"destroy", "destroy", PIPELINE_DESTROY, 0},
+            {"pass", "getPassID", PIPELINE_PASS, 1},
+            {"subpass", "getSubpassID", PIPELINE_SUBPASS, 2},
+            {"phase", "getPhaseID", PIPELINE_PHASE, 2},
+            {"complete", "completePhaseName", PIPELINE_COMPLETE, 1},
+        };
+        for (const auto& service : services)
+            if (!make(service.method, service.name, service.length, {setup, state}, value, true) || !packet->CreateDataProperty(context(), key(service.field), value).FromMaybe(false)) return false;
         response = packet;
     }
     if (!get(metadata, "diagnosticsState", setup)) return false;

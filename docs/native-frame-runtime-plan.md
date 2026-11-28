@@ -6,6 +6,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-28 管线服务入口与模块私有状态下沉。** C++ 接管 builder 注册/回退查询、init/destroy、pass/subpass/phase 查询及 phase 名称补全。渲染模块保存在各服务工厂的私有 VM 状态中，失败初始化不覆盖旧值，destroy 保留原有模块槽位语义；函数释放后状态一起回收。JSB 只补充身份、命名空间 getter 元数据和导出选择，保留原 TS 回退算法，Web 不改。当前专项覆盖普通/getter 各两次 VM、真实启动 init 和 24 个隔离区间；23 个隔离区间无非 main.js 脚本。真实启动和默认压缩区间仍进入旧解码器，完整管线与整帧门禁不签收。完整回归验收见[本批记录](acceptance/native-2d-20261128/native-pipeline-services.json)。下一批先移植压缩布局解码，再接管 Director 的 builder 驱动与窗口 resize 派发。[职责与顺序](native-input-runtime.md#第七十三批管线服务入口与模块私有状态)
+
 **2026-11-28 当前管线创建与安装区间零引擎脚本。** C++ 接管 Root.setRenderPipeline、自定义管线工厂、Batcher 取得/回退适配，以及 debug/log 的原生入口和无日志后端。当前 Windows/V8/richtext/DebugMode.NONE 配置中，真实 Director.init、真实 setRenderPipeline 和 18 个 API/错误区间在普通/getter 各两个 VM 均无引擎脚本。保留 Function.call、字符串转换、原始结果、动态后端和参数展开；工厂最后值保活、替换释放以及实例适配器循环回收经过实测。诊断模式选择与其他诊断 API 仍在精确还原共享源码的 Native-only 快照中，不签收全部模式。128 组继承回归、相机像素、Release 回退、格式/类型/Web 与日志测试见[本批验收](acceptance/native-2d-20261128/native-pipeline-setup.json)。后续继续管线 builder/init/destroy、诊断模式与完整 Root/状态权威，整帧默认推广仍未通过。[职责与边界](native-input-runtime.md#第七十二批管线创建安装与诊断入口)
 
 **2026-11-28 当前 Windows 2D 配置的完整 Director.init 零引擎脚本。** C++ 接管 Widget INIT 入口、动态图集启动及 enabled 访问、只读管线模块 getter 的原生读取和已识别内置适配层的画布宽高 getter。普通/getter 各两个 VM 中，完整实际 Director.init 无非 main.js 脚本；用户画布覆写仍执行，未知适配层 getter 变体保留原调用并产生正校准。JSB 只增加身份元数据与 Native-only 回退/导出选择，不改共享/Web 源码，无新增导出或智能指针，C++ 按原有格式检查。125 组继承回归、三配置相机、Release 回退和回收/兼容检查见[本批验收](acceptance/native-2d-20261128/native-director-startup.json)。实际 setRenderPipeline 同步采样仍执行五个已定位函数：自定义管线工厂、Root/Batcher 包装及 debug/空后端；下一批继续这条创建路径。该结果只签收当前配置的 Director 初始化阶段，完整启动、管线、内部隐藏和整帧默认推广仍未通过。[职责与门禁](native-input-runtime.md#第七十一批director-初始化启动残留)
