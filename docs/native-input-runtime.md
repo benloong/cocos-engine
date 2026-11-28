@@ -2941,7 +2941,7 @@ node native/tests/2d-poc/verify-builtin-post-draw.cjs <evidence-directory> docs/
 
 ## 第八十二批：真实后处理 GPU 与原生几何缓存
 
-本批继续阶段 5，目前验收中。测试项目通过已有 Cocos CLI、当前 v4 引擎和原始 effect 源码导出资源，使用对应内置管线 pass 的 fxaa-hq1/fsr1；没有手写替代着色器。SDK 与内置 builder 模块正文沿用前批指纹。已有 Native 场景 Model 在 Forward 阶段绘制网格，输出必须穿过实际后处理链；不新增、不使用 SpriteRenderer/ModelRenderer 组件。Forward、FXAA、半分辨率 FSR 和 HDR+FXAA+FSR 均验证 pass 名、黑色画面及恢复白色后的逐字节相等，当前 Windows 观测的白色像素分别为 256、256、277、244。
+本批继续阶段 5，已通过[完整验收](acceptance/native-2d-20261129/native-builtin-post-gpu.json)，实现提交为 `9b48e6ca49`。测试项目通过已有 Cocos CLI、当前 v4 引擎和原始 effect 源码导出资源，使用对应内置管线 pass 的 fxaa-hq1/fsr1；没有手写替代着色器。SDK 与内置 builder 模块正文沿用前批指纹。已有 Native 场景 Model 在 Forward 阶段绘制网格，输出必须穿过实际后处理链；不新增、不使用 SpriteRenderer/ModelRenderer 组件。Forward、FXAA、半分辨率 FSR 和 HDR+FXAA+FSR 均验证 pass 名、黑色画面及恢复白色后的逐字节相等，当前 Windows 观测的白色像素分别为 256、256、277、244。
 
 两个已有 Native PointLight 接入真实 Scene/Camera 后，裁剪数量为 2，并经过非空光源队列编排。当前真实配置在同一 Forward pass 内组织光源队列，未测量额外光照 pass 或局部光着色。真实路径揭示 Native Frustum.planes、Plane.n/d 的旧 TS 缓存适配仍运行。C++ 现接管已有 Line/Plane/Ray/Triangle/Sphere/AABB/Capsule/Frustum 上已识别的缓存 getter/setter、_arraybuffer、Float32Array/Int32Array 标量视图；保留对象和 buffer 身份、动态私有字段/构造器、字段 offset 访问、转换、部分写入及原始异常。
 
@@ -2949,4 +2949,13 @@ node native/tests/2d-poc/verify-builtin-post-draw.cjs <evidence-directory> docs/
 
 普通配置两个 VM 各 52 个区间无非 main.js 脚本；40 组缓存/buffer/标量对照覆盖身份、cold/warm 读取、Float32/Int32、-0、NaN/Infinity、整数溢出、BigInt/Symbol 与抛错顺序。复制 getter、用户 getter 和字段元数据替换均有两次 VM 校准，额外用户源码/元数据探测调用为 0；旧播放器保持全部 52 项的引擎脚本正校准。JSB/TS/Web 源码未改，CMake 仅将几何手工绑定文件接入现有 Director 条件编译定义。
 
-通用分派栈仍为 25,944 字节，独立几何缓存处理函数为 200 字节。格式、关闭/仅组件、普通 Release 和继承回归待本批最终证据核验。当前网格使用 unlit 材质，真实 PointLight 裁剪/队列并不等于已验收局部光着色；局部光着色、阴影/反射 GPU、Bloom、其余内部状态/类型隐藏和整帧默认启用继续保留未通过状态。
+通用分派栈仍为 25,944 字节，独立几何缓存处理函数为 200 字节。三个 C++/头文件均使用 clang-format 12.0.1 与 native/.clang-format 检查，保持 Cocos Native 原有样式。12 种专项、148 组继承配置、三个 Camera/Canvas 组合及普通 Release ON → OFF → ON 通过；共 163 种不同配置。普通 Release 未启用执行观测，只验收实际像素与行为，不据此声明零脚本。TS/JSB/Web 与 SDK 未变，前批类型、15 套/115 项 Jest、Native/HTML5 构建检查按源码、日志和产物指纹明确继承；本批重新导出真实后处理资源，并重新构建全部五种 C++ 播放器。
+
+最终核验发现专项 Release 与继承 release-runtime 使用同名输出，且覆盖率开关按同名前缀误选。已将专项名称改为 gpu-release-ON/OFF；单独重跑两个专项及两个继承配置，共四次补跑，原始串行日志及两份补跑日志均保留并校验。核验器要求所有继承执行记录数量和函数执行次数满足前批基线，不接受缺失覆盖率。完整原始结果用于像素逐字节和执行记录断言，提交的报告只去除 main.js 覆盖率并将已验证像素数组记录为 SHA256，保留引擎执行范围及图像统计。
+
+当前网格使用 unlit 材质，真实 PointLight 裁剪/队列并不等于已验收局部光着色；局部光着色、阴影/反射 GPU、Bloom、其余内部状态/类型隐藏和整帧默认启用继续保留未通过状态。
+
+```powershell
+node native/tests/2d-poc/run-builtin-post-gpu-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-builtin-post-gpu.cjs <evidence-directory> docs/acceptance/native-2d-20261129/native-builtin-post-gpu.json
+```

@@ -3,17 +3,19 @@
 const path = require('node:path'), assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const [directory, resume] = process.argv.slice(2); assert.ok(directory);
-assert.ok(resume === undefined || ['--from-component-timers', '--direct-only', '--from-release'].includes(resume)); let skipping = resume === '--from-component-timers' ? 'component-timers' : resume === '--from-release' ? 'release-ON' : null;
+assert.ok(resume === undefined || ['--from-component-timers', '--direct-only', '--from-release', '--release-only', '--runtime-release-only'].includes(resume)); let skipping = resume === '--runtime-release-only' ? 'release-ON' : resume === '--from-component-timers' ? 'component-timers' : ['--from-release', '--release-only'].includes(resume) ? 'gpu-release-ON' : null;
 const base = path.resolve(directory), data = path.join(base, 'builtin-post-draw-data');
 const gpuData = path.join(base, 'builtin-post-gpu-data');
+const outputNames = new Set();
 const player = (name, release = false) => path.join(base, 'builtin-post-gpu-' + (release ? 'release-' : 'signed-') + name, 'native-2d-m6-gpu.exe');
 function run(name, runner = name, args = ['ON'], configuration = 'ON', bundle = data, executable = player(configuration)) {
     if (skipping && name !== skipping) return;
     skipping = null;
+    assert.ok(!outputNames.has(name), 'duplicate regression output: ' + name); outputNames.add(name);
     console.log('BUILTIN_POST_GPU_REGRESSION', name);
     const result = spawnSync(process.execPath, [path.join(__dirname, 'run-' + runner + '.cjs'), executable, bundle,
         path.join(base, 'builtin-post-gpu-' + name + '.json'), ...args], {
-        stdio: 'inherit', windowsHide: true, env: { ...process.env, CC_NATIVE_FRAME_COVERAGE: name.startsWith('release-') ? '0' : '1' },
+        stdio: 'inherit', windowsHide: true, env: { ...process.env, CC_NATIVE_FRAME_COVERAGE: name.startsWith('gpu-release-') ? '0' : '1' },
     });
     if (result.error) throw result.error;
     assert.equal(result.status, 0, name);
@@ -22,7 +24,8 @@ for (const profile of ['normal', 'loader', 'copied', 'override', 'metadata', 'sd
 run('before', 'builtin-post-gpu', ['BEFORE'], 'ON', gpuData, path.join(base, 'builtin-post-draw-signed-ON/native-2d-m6-gpu.exe'));
 run('OFF', 'builtin-post-gpu', ['OFF'], 'OFF', gpuData);
 run('components-only', 'builtin-post-gpu', ['OFF'], 'components-only', gpuData);
-for (const name of ['ON', 'OFF']) run('release-' + name, 'builtin-post-gpu', [name], name, gpuData, player(name, true));
+for (const name of ['ON', 'OFF']) run('gpu-release-' + name, 'builtin-post-gpu', [name], name, gpuData, player(name, true));
+if (resume === '--release-only') { console.log('BUILTIN_POST_GPU_RELEASE_CORRECTION_OK'); process.exit(0); }
 if (resume === '--direct-only') { console.log('BUILTIN_POST_GPU_DIRECT_OK'); process.exit(0); }
 for (const name of ['ON', 'loader']) run('post-draw-' + name, 'builtin-post-draw', ['ON', ...(name === 'loader' ? ['--unknown-loader'] : [])]);
 for (const name of ['ON', 'loader']) run('geometry-' + name, 'builtin-geometry', ['ON', ...(name === 'loader' ? ['--unknown-loader'] : [])]);
@@ -87,6 +90,7 @@ run('scene-ON', 'scene-release');
 run('scene-getter', 'scene-release', ['ON', '--prototype-getter']);
 run('release-ON', 'release-runtime');
 run('release-getter', 'release-runtime', ['ON', '--prototype-getter']);
+if (resume === '--runtime-release-only') { console.log('BUILTIN_POST_GPU_RUNTIME_RELEASE_CORRECTION_OK'); process.exit(0); }
 run('transfer-ON', 'image-transfer');
 run('transfer-getter', 'image-transfer', ['ON', '--prototype-getter']);
 run('runtime-ON', 'asset-runtime');

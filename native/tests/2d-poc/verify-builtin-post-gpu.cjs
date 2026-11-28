@@ -40,12 +40,12 @@ function checked(name, binary = players.ON, bundle = engineJS) {
 }
 
 
-const direct = {}, calibration = {}, directNames = ['ON', 'loader', 'copied', 'override', 'metadata', 'sdk', 'unknown', 'before', 'OFF', 'components-only', 'release-ON', 'release-OFF'];
+const direct = {}, calibration = {}, directNames = ['ON', 'loader', 'copied', 'override', 'metadata', 'sdk', 'unknown', 'before', 'OFF', 'components-only', 'gpu-release-ON', 'gpu-release-OFF'];
 const gpuDirectory = path.join(directory, 'builtin-post-gpu-data'), gpuEngine = path.join(gpuDirectory, 'src/cocos-js/cc.js'), gpuProject = path.join(gpuDirectory, 'src/chunks/bundle.js');
 assert.equal(hash(gpuEngine), engineJS);
 for (const name of directNames) {
-    const release = name.startsWith('release-'), off = ['OFF', 'components-only', 'release-OFF'].includes(name), before = name === 'before';
-    const binary = before ? previousPlayer : release ? hash(player(name.slice('release-'.length), true)) : players[off ? name : 'ON'];
+    const release = name.startsWith('gpu-release-'), off = ['OFF', 'components-only', 'gpu-release-OFF'].includes(name), before = name === 'before';
+    const binary = before ? previousPlayer : release ? hash(player(name.slice('gpu-release-'.length), true)) : players[off ? name : 'ON'];
     const value = direct[name] = checked(name, binary), profile = ['loader', 'copied', 'override', 'metadata', 'sdk', 'unknown'].includes(name) ? name : 'normal';
     assert.equal(value.fixture, hash(path.join(__dirname, 'builtin-post-gpu-fixture.js'))); assert.equal(value.runner, hash(path.join(__dirname, 'run-builtin-post-gpu.cjs')));
     assert.equal(value.diagnosticOnly, true); assert.equal(value.performanceComparable, false);
@@ -126,7 +126,21 @@ for (const [name, markers] of Object.entries({ format: ['clang-format version 12
     const file = path.join(directory, 'builtin-post-gpu-' + name + '.log'), text = fs.readFileSync(file, 'utf8'); for (const marker of markers) assert.ok(text.includes(marker), name + ':' + marker); logs[name] = hash(file);
 }
 const regressionLog = fs.readFileSync(path.join(directory, 'builtin-post-gpu-regressions.log'), 'utf8'); assert.doesNotMatch(regressionLog, /FAILED|AssertionError|FRAME_COVERAGE_ERROR/);
-assert.deepEqual([...regressionLog.matchAll(/^BUILTIN_POST_GPU_REGRESSION ([^\r\n]+)/gm)].map(match => match[1]).sort(), [...Object.keys(inherited), ...Object.keys(direct), 'camera-ON', 'camera-OFF', 'camera-components-only'].sort());
+const regressionNames = [...regressionLog.matchAll(/^BUILTIN_POST_GPU_REGRESSION ([^\r\n]+)/gm)].map(match => match[1]);
+const releaseCorrection = !regressionNames.includes('gpu-release-ON');
+if (releaseCorrection) {
+    // The original run used colliding output names; retain that log and verify fresh unique outputs.
+    for (const name of ['ON', 'OFF']) { const index = regressionNames.indexOf('release-' + name); assert.ok(index >= 0); regressionNames[index] = 'gpu-release-' + name; }
+    const correctionFile = path.join(directory, 'builtin-post-gpu-release-correction.log'), correction = fs.readFileSync(correctionFile, 'utf8');
+    assert.match(correction, /BUILTIN_POST_GPU_RELEASE_CORRECTION_OK/); assert.doesNotMatch(correction, /FAILED|AssertionError/);
+    assert.deepEqual([...correction.matchAll(/^BUILTIN_POST_GPU_REGRESSION ([^\r\n]+)/gm)].map(match => match[1]), ['gpu-release-ON', 'gpu-release-OFF']);
+    logs.releaseCorrection = hash(correctionFile);
+    const runtimeFile = path.join(directory, 'builtin-post-gpu-runtime-release-correction.log'), runtimeCorrection = fs.readFileSync(runtimeFile, 'utf8');
+    assert.match(runtimeCorrection, /BUILTIN_POST_GPU_RUNTIME_RELEASE_CORRECTION_OK/); assert.doesNotMatch(runtimeCorrection, /FAILED|AssertionError/);
+    assert.deepEqual([...runtimeCorrection.matchAll(/^BUILTIN_POST_GPU_REGRESSION ([^\r\n]+)/gm)].map(match => match[1]), ['release-ON', 'release-getter']);
+    logs.runtimeReleaseCorrection = hash(runtimeFile);
+}
+assert.deepEqual(regressionNames.sort(), [...Object.keys(inherited), ...Object.keys(direct), 'camera-ON', 'camera-OFF', 'camera-components-only'].sort());
 
 const cpp = ['native/cocos/bindings/manual/NativeNodeRuntime.cpp', 'native/cocos/bindings/manual/NativeNodeRuntime.h', 'native/cocos/bindings/manual/jsb_geometry_manual.cpp'];
 assert.deepEqual(git('diff', '--name-only', parent, '--', 'native/cocos').split(/\r?\n/).filter(Boolean).sort(), cpp.slice().sort());
@@ -171,7 +185,7 @@ const report = { date: '2026-11-29', phase: 82, parent, implementationCommit: '9
     players, releasePlayers: Object.fromEntries(['ON', 'OFF'].map(name => [name, hash(player(name, true))])), previousPlayer, engineJS, oldEngineJS, probe, webEngineJS: hash(webFile),
     predecessor: { file: predecessorFile, sha256: hash(predecessorFile) }, diagnosticFunctionAliases, predecessorDiagnosticFunctionAliases: baseline.predecessorDiagnosticFunctionAliases,
     sourceHashes: Object.fromEntries(sourceFiles.map(file => [file, hash(file)])), testSourceHashes: testSources,
-    direct: Object.fromEntries(Object.entries(direct).map(([name, value]) => [name, compact(value)])), calibration,
+    direct: Object.fromEntries(Object.entries(direct).map(([name, value]) => [name, compact(value)])), calibration, releaseOutputCollisionCorrected: releaseCorrection,
     inherited: Object.fromEntries(Object.entries(inherited).map(([name, value]) => [name, compact(value)])), reducedExecution, cameras, rollback, stack, logs, inheritedBuildChecks,
     resourceExport: { project, manifestSHA256: hash(manifestFile), manifest, logSHA256: hash(exportLog), gpuDataSHA256: treeHash(gpuDirectory), inheritedDataSHA256: treeHash(path.join(directory, 'builtin-post-draw-data')), projectJS: hash(gpuProject), moduleBytes: moduleBytes.length, moduleSHA256: crypto.createHash('sha256').update(moduleBytes).digest('hex') },
     evidenceStorage: 'All assertions use full original run outputs and pixel bytes. This report omits only main.js coverage and replaces verified pixel byte arrays with SHA256; engine coverage, operations and image statistics are retained.',
@@ -180,6 +194,6 @@ const report = { date: '2026-11-29', phase: 82, parent, implementationCommit: '9
         'Previous player, OFF and components-only reproduce geometry adapter script. Copied/overridden getters and replaced metadata keep fallback behavior, with zero added user source/metadata/loader probes',
         'Known SDK accessors execute on an isolated CPP Proxy during installation to verify captured keys; this is not a zero-script startup or final private-state/hiding claim',
         'The mesh uses unlit material: two real PointLights exercise culling and queue/pass setup, not actual point-light shading. Local-light shading/shadows/reflections, Bloom, other geometry/state/export paths and whole-frame/default promotion remain incomplete',
-        '163 configurations and ordinary Release ON/OFF/ON rerun; unchanged TSC/Jest/SDK/HTML5 checks inherited with source and artifact hashes. No performance claim'],
+        '163 distinct configurations and ordinary Release ON/OFF/ON rerun. Four correction runs recover two colliding direct Release outputs and two inherited release-runtime coverage records; original and correction logs retained. Unchanged TSC/Jest/SDK/HTML5 checks inherited with source and artifact hashes. No performance claim'],
 };
 fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n'); console.log('BUILTIN_POST_GPU_ACCEPTED ' + output);
