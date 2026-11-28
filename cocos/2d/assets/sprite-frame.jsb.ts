@@ -318,3 +318,9 @@ spriteFrameProto._deserialize = function (data: any, handle: any): void {
 };
 
 patch_cc_SpriteFrame({ SpriteFrame });
+
+if (jsb.Node._installNativeShell?.length === 5) {
+    jsb.Node._installNativeShell(undefined, { assetRuntime: {
+        name: 'SpriteFrame', prototype: spriteFrameProto, descriptors: Object.getOwnPropertyDescriptors(spriteFrameProto),
+    } });
+}

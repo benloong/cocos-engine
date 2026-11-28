@@ -32,3 +32,9 @@ export const Font: typeof JsbFont = jsb.Font;
 cclegacy.Font = Font;
 (Font.prototype as any)._ctor = function () { jsb.Asset.prototype._ctor.apply(this, arguments); };
 patch_cc_Font({ Font });
+
+if (jsb.Node._installNativeShell?.length === 5) {
+    jsb.Node._installNativeShell(undefined, { assetRuntime: {
+        name: 'Font', prototype: Font.prototype, descriptors: Object.getOwnPropertyDescriptors(Font.prototype),
+    } });
+}

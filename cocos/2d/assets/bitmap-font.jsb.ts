@@ -121,3 +121,9 @@ for (const name of ['_destroy', 'clearNativeData']) {
         return result;
     };
 }
+
+if (jsb.Node._installNativeShell?.length === 5) {
+    jsb.Node._installNativeShell(undefined, { assetRuntime: {
+        name: 'BitmapFont', prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto),
+    } });
+}

@@ -276,3 +276,8 @@ cclegacy.ImageAsset = jsb.ImageAsset;
 // handle meta data, it is generated automatically
 patch_cc_ImageAsset({ImageAsset});
 
+if (jsb.Node._installNativeShell?.length === 5) {
+    jsb.Node._installNativeShell(undefined, { assetRuntime: {
+        name: 'ImageAsset', prototype: imageAssetProto, descriptors: Object.getOwnPropertyDescriptors(imageAssetProto),
+    } });
+}

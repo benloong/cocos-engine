@@ -120,6 +120,16 @@ enum Method { FIELD,
               ASSET_CTOR,
               MATERIAL_CTOR,
               MATERIAL_INSTANCE_CTOR,
+              ASSET_DERIVED_CTOR,
+              ASSET_CACHE_GET,
+              ASSET_CACHE_UPDATE,
+              ASSET_SCENE_GET,
+              ASSET_SCENE_SET,
+              MATERIAL_PASSES_GET,
+              MATERIAL_LOADED,
+              MATERIAL_REBUILD,
+              MATERIAL_INSTANCE_DESTROY,
+              ASSET_NOOP,
               UI_VIEW_GET,
               UI_VIEW_SET,
               UI_SCALAR_GET,
@@ -1495,6 +1505,68 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
+    if (kind == ASSET_NOOP) return true;
+    if (kind == MATERIAL_REBUILD) {
+        Value owner, index;
+        if (!get(receiver, "_owner", owner)) return false;
+        if (!truth(owner)) return true;
+        return get(receiver, "_owner", owner) && get(owner, "_onRebuildPSO", method) && get(receiver, "_subModelIdx", index) && call(method, owner, {index, receiver}, ignored);
+    }
+    if (kind == MATERIAL_INSTANCE_DESTROY) return dynamic(receiver, "_destroy", {}, result);
+    if (kind == MATERIAL_PASSES_GET) {
+        if (!get(receiver, "_isCtorCalled", value)) return false;
+        if (!truth(value) && (!dynamic(receiver, "_ctor", {}, ignored) || !dynamic(receiver, "getPasses", {}, value) || !set(receiver, "_passes", value))) return false;
+        return get(receiver, "_passes", result);
+    }
+    if (kind == MATERIAL_LOADED) {
+        Value invoker;
+        return get(receiver, "_props", value) && set(receiver, "_propsInternal", value) && capture(1, method) && get(method, "call", invoker) && invokeCall(method, invoker, receiver, {}, ignored);
+    }
+    if (kind == ASSET_CACHE_GET) {
+        Value field, zero, invoker;
+        if (!capture(1, field) || !capture(2, method) || !capture(3, zero) || !get(receiver, field, value)) return false;
+        const bool missing = truth(zero) ? value->StrictEquals(v8::Integer::New(isolate(), 0)) : !truth(value);
+        if (missing && (!get(method, "call", invoker) || !invokeCall(method, invoker, receiver, {}, value) || !set(receiver, field, value))) return false;
+        return get(receiver, field, result);
+    }
+    if (kind == ASSET_CACHE_UPDATE) {
+        if (!capture(1, name) || !set(receiver, name, arg(0)) || !capture(2, name)) return false;
+        return name->IsUndefined() || set(receiver, name, arg(1));
+    }
+    if (kind == ASSET_SCENE_GET) {
+        if (!get(receiver, "_scene", value)) return false;
+        if (!truth(value) && (!dynamic(receiver, "getScene", {}, value) || !set(receiver, "_scene", value))) return false;
+        return get(receiver, "_scene", result);
+    }
+    if (kind == ASSET_SCENE_SET) return set(receiver, "_scene", arg(0)) && dynamic(receiver, "setScene", {arg(0)}, ignored);
+    if (kind == ASSET_DERIVED_CTOR) {
+        Value original, type, parent, binding, prototype, constructor, invoker;
+        if (!capture(1, original) || !capture(2, type) || !capture(3, parent)) return false;
+        if (!parent->IsUndefined()) {
+            if (!passive(parent, "prototype", prototype) || !passive(prototype, "_ctor", constructor) || !assetParentApply(constructor, invoker)) return call(original, receiver, arguments, result);
+        } else {
+            const char* parentName = type->StrictEquals(key("SimpleTexture")) ? "TextureBase" : (type->StrictEquals(key("TTFFont")) || type->StrictEquals(key("BitmapFont"))) ? "Font"
+                                                                                                                                                                              : "Asset";
+            if (!passive(context()->Global(), "jsb", binding) || !passive(binding, parentName, parent) || !passive(parent, "prototype", prototype) || !passive(prototype, "_ctor", constructor) || !assetParentApply(constructor, invoker)) return call(original, receiver, arguments, result);
+        }
+        if (!call(constructor, receiver, arguments, ignored)) return false;
+        if (type->StrictEquals(key("TextureBase"))) return set(receiver, "_gfxSampler", v8::Null(isolate())) && set(receiver, "_samplerInfo", v8::Null(isolate())) && set(receiver, "_textureHash", v8::Integer::New(isolate(), 0)) && dynamic(receiver, "_registerGFXSamplerUpdatedListener", {}, ignored);
+        if (type->StrictEquals(key("SimpleTexture"))) return set(receiver, "_gfxTexture", v8::Null(isolate())) && dynamic(receiver, "_registerListeners", {}, ignored);
+        if (type->StrictEquals(key("Texture2D"))) return set(receiver, "_mipmaps", v8::Array::New(isolate()));
+        if (type->StrictEquals(key("SceneAsset"))) return set(receiver, "_scene", v8::Null(isolate()));
+        if (type->StrictEquals(key("EffectAsset"))) return set(receiver, "hideInEditor", v8::False(isolate()));
+        if (type->StrictEquals(key("SpriteFrame"))) return set(receiver, "vertices", v8::Null(isolate()));
+        if (type->StrictEquals(key("ImageAsset"))) {
+            if (!set(receiver, "_width", v8::Integer::New(isolate(), 0)) || !set(receiver, "_height", v8::Integer::New(isolate(), 0))) return false;
+            const auto source = v8::Object::New(isolate());
+            source->CreateDataProperty(context(), key("_data"), v8::Null(isolate())).Check();
+            for (const char* field : {"width", "height", "format"}) source->CreateDataProperty(context(), key(field), v8::Integer::New(isolate(), 0)).Check();
+            source->CreateDataProperty(context(), key("_compressed"), v8::False(isolate())).Check();
+            source->CreateDataProperty(context(), key("mipmapLevelDataSize"), v8::Array::New(isolate())).Check();
+            return set(receiver, "_nativeData", source) && (arg(0)->IsUndefined() || dynamic(receiver, "reset", {arg(0)}, ignored));
+        }
+        return true;
+    }
     if (kind == ASSET_CTOR) {
         Value utilities, expected, object, fields;
         if (!set(receiver, "loaded", v8::True(isolate())) || !set(receiver, "_ref", v8::Integer::New(isolate(), 0)) || !set(receiver, "__nativeRefs", v8::Object::New(isolate())) || !set(receiver, "__jsb_ref_id", undefined()) || !set(receiver, "_iN$t", v8::Null(isolate()))) return false;
@@ -2279,6 +2351,32 @@ bool configure_native_node_runtime_accessors(Object metadata) {
 bool configure_native_node_views(Object metadata, Value& response) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
+    if (!get(metadata, "materialRuntime", setup)) return false;
+    if (setup->IsObject()) {
+        Value loaded;
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "loaded", loaded) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "passes", MATERIAL_PASSES_GET, 0, true, NO_SETTER, {}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "onLoaded", MATERIAL_LOADED, 0, false, NO_SETTER, {loaded}, false, true)) return false;
+    }
+    if (!get(metadata, "assetRuntime", setup)) return false;
+    if (setup->IsObject()) {
+        Value name, parent, descriptor, original, methods;
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "name", name) || !get(setup, "parent", parent) || !get(descriptors, "_ctor", descriptor) || !get(descriptor, "value", original) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", ASSET_DERIVED_CTOR, name->StrictEquals(key("ImageAsset")) ? 1 : 0, false, NO_SETTER, {original, name, parent}, false, true)) return false;
+        if (name->StrictEquals(key("SceneAsset")) && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "scene", ASSET_SCENE_GET, 0, true, ASSET_SCENE_SET, {}, false, true)) return false;
+        if (name->StrictEquals(key("TextureBase")) || name->StrictEquals(key("SimpleTexture"))) {
+            if (!get(setup, "methods", methods)) return false;
+            const struct {
+                const char* name;
+                const char* field;
+                bool zero;
+            } entries[]{
+                {"getGFXSampler", "_gfxSampler", false}, {"getHash", "_textureHash", true}, {"getSamplerInfo", "_samplerInfo", false}, {"getGFXTexture", "_gfxTexture", false}};
+            for (const auto& entry : entries) {
+                if (!get(methods, entry.name, original)) return false;
+                if (!original->IsUndefined() && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.name, ASSET_CACHE_GET, 0, false, NO_SETTER, {key(entry.field), original, v8::Boolean::New(isolate(), entry.zero)}, false, true)) return false;
+            }
+            const bool sampler = name->StrictEquals(key("TextureBase"));
+            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), sampler ? "_onGFXSamplerUpdated" : "_onGFXTextureUpdated", ASSET_CACHE_UPDATE, sampler ? 2 : 1, false, NO_SETTER, {key(sampler ? "_gfxSampler" : "_gfxTexture"), sampler ? Value(key("_samplerInfo")) : undefined()}, false, true)) return false;
+        }
+    }
     if (!get(metadata, "assetInitialization", setup)) return false;
     if (setup->IsObject()) {
         Value utilities, map;
@@ -2317,6 +2415,11 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (value->IsTrue()) {
             Value descriptor, original;
             if (!get(descriptors, "_ctor", descriptor) || !get(descriptor, "value", original) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", MATERIAL_INSTANCE_CTOR, 1, false, NO_SETTER, {original, parent}, false, true)) return false;
+        }
+        if (!get(setup, "runtime", value)) return false;
+        if (value->IsTrue()) {
+            Value renderer, rendererPrototype, rendererDescriptors;
+            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onRebuildPSO", MATERIAL_REBUILD, 0, false, NO_SETTER, {}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "destroy", MATERIAL_INSTANCE_DESTROY, 0, false, NO_SETTER, {}, false, true) || !get(setup, "renderer", renderer) || !get(renderer, "prototype", rendererPrototype) || !rendererPrototype->IsObject() || !get(renderer, "descriptors", rendererDescriptors) || !rendererDescriptors->IsObject() || !installMember(rendererPrototype.As<v8::Object>(), rendererDescriptors.As<v8::Object>(), "_onRebuildPSO", ASSET_NOOP, 2, false, NO_SETTER, {}, true, true)) return false;
         }
     }
     if (!get(metadata, "materialSlots", setup)) return false;

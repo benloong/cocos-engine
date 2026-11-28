@@ -305,3 +305,9 @@ Object.defineProperty(materialProto, 'passes', {
 
 // handle meta data, it is generated automatically
 patch_cc_Material({ Material, EffectAsset});
+
+if (jsb.Node._installNativeShell?.length === 5) {
+    jsb.Node._installNativeShell(undefined, { materialRuntime: {
+        prototype: materialProto, descriptors: Object.getOwnPropertyDescriptors(materialProto), loaded: oldOnLoaded,
+    } });
+}

@@ -80,6 +80,7 @@ materialInstanceProto._onRebuildPSO = function () {
 
 if (jsb.Node._installNativeShell?.length === 5) {
     jsb.Node._installNativeShell(undefined, { materialInstance: {
-        prototype: materialInstanceProto, descriptors: Object.getOwnPropertyDescriptors(materialInstanceProto), parent: nativeParent, initialize: true,
+        prototype: materialInstanceProto, descriptors: Object.getOwnPropertyDescriptors(materialInstanceProto), parent: nativeParent, initialize: true, runtime: true,
+        renderer: { prototype: Renderer.prototype, descriptors: Object.getOwnPropertyDescriptors(Renderer.prototype) },
     } });
 }

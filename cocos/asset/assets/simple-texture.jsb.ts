@@ -89,3 +89,8 @@ patch_cc_SimpleTexture({SimpleTexture});
 
 cclegacy.SimpleTexture = jsb.SimpleTexture;
 
+if (jsb.Node._installNativeShell?.length === 5) {
+    jsb.Node._installNativeShell(undefined, { assetRuntime: {
+        name: 'SimpleTexture', prototype: simpleTextureProto, descriptors: Object.getOwnPropertyDescriptors(simpleTextureProto), methods: { getGFXTexture: oldGetGFXTexture },
+    } });
+}

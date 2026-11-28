@@ -1916,3 +1916,44 @@ node native/tests/2d-poc/run-asset-init.cjs <diagnostic-player.exe> <exported-da
 node native/tests/2d-poc/run-asset-init-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-asset-init.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-asset-init.json
 ```
+
+## 第五十三批：2D 资产构造链、缓存与材质通知
+
+本批把 2D 资产默认父构造链和若干帧内维护包装移入原有绑定私有 C++ 服务。JSB 通过 assetRuntime/materialRuntime、MaterialInstance.runtime 交接已有原型、描述符、父类型和原方法身份；字段、默认值、注册顺序、缓存条件和通知算法全部在 C++。旧播放器忽略新字段，原函数体保留兼容回退。没有新增玩家类型、内部类导出或绑定入口，共享 TS/Web 源文件未改，没有 C++ serialize/deserialize 或新智能指针。
+
+| 类型 | 本批 C++ 接管范围 | 仍需后续处理的典型路径 |
+| --- | --- | --- |
+| TextureBase | Asset 父构造、采样器/信息/hash 默认值；三个缓存 getter、采样器更新通知 | 销毁中的描述符缓存释放、格式/API 包装 |
+| SimpleTexture | TextureBase 父构造、纹理默认值与监听登记；纹理 getter/更新通知 | 上传、图像依赖清理 |
+| Texture2D | 实际导入的 SimpleTexture 父构造、mipmaps 初始化 | mipmaps/image 访问、加载/初始化同步 |
+| ImageAsset | Asset 父构造、尺寸和内存图像默认值、source 的实际 reset 调用顺序 | 真实 reset、图像识别与同步、销毁 |
+| SceneAsset | Asset 父构造、场景默认值、懒 get/set 与实际原生场景引用 | 资产加载及通用销毁/引用路径 |
+| EffectAsset | Asset 父构造、hideInEditor 默认值 | 其余资产接口与加载 |
+| Font、TTFFont、BitmapFont | 实际父构造链 | 字体加载、配置与兼容视图 |
+| SpriteFrame | Asset 父构造、vertices 默认值 | 值视图、网格与纹理适配 |
+| SpriteAtlas | Asset 父构造 | spriteFrames 代理与公开 API 包装 |
+| RenderTexture、LabelAtlas | 通过原有继承获得上述原生构造；真实对象已验证 | 各自其余运行时包装 |
+
+Material 的 passes 懒访问在未初始化时先调用实际 _ctor，再同步 getPasses，最后返回当前 _passes；onLoaded 先提交当前 _props 到 _propsInternal，再选择原生方法实际 .call。MaterialInstance 的 _onRebuildPSO 保留两次 owner 读取、方法选择、索引读取与回调顺序；destroy 直接返回实际 _destroy 的结果。原有内部 Renderer 默认空重建方法按原描述符接入 C++，用户覆写继续生效，不为它新增导出。
+
+### 语义、引用与回退
+
+构造按原父链选择：Texture2D 保留实际导入的 SimpleTexture，其他类保留实际 jsb 父类型查找。自定义父级 .apply/访问器继续通过保存的原构造函数交付真实 Arguments 对象，不误解包用户 Proxy。该特殊路径有引擎脚本，完整自定义构造原生门禁仍未通过。
+
+纹理、采样器和信息缓存按原 truthy 条件加载；hash 仅严格为 0 时加载，null 不触发重取。保留实际原方法 .call、缓存 getter/写入及返回字段的顺序。SceneAsset setter 先设置兼容字段再调用实际 setScene；真实 Scene 引用交给既有 C++ 实现持有，清空后释放。ImageAsset source 参数只签收调用顺序，未把真实图像 reset/同步记为已原生化。全局只登记类型、方法和服务数据，新资产、纹理、场景仍通过原有弱关系与原生引用管理。
+
+### 验收与下一步
+
+普通/getter 各运行两次 VM，每次 224 个观测区间，只有 materialApplyOverride、textureApplyOverride 两个明确的自定义构造回退执行原脚本。11 类借用构造、12 类真实对象、真实纹理缓存、真实场景引用和清空、冷/热缓存、hash 严格条件、材质冷/热 passes、加载方法实际 .call、重建回调和真实渲染器默认通知均无非 main.js 脚本。前一播放器比较 224 个区间，旧包比较 174 个，关闭/仅组件比较 45/108 个。[行为、覆盖与指纹](acceptance/native-2d-20261128/native-asset-runtime.json)
+
+前批默认资产初始化、材质 API、材质槽、Sprite/renderer/值/构造和运行时回归重新执行；三配置 Camera/Canvas、普通 Release 同资源 ON → OFF → ON 回退纳入门禁。五个最终播放器留存指纹，类型检查、15 套/115 项 Jest、HTML5 同产物及 native/.clang-format / clang-format 12.0.1 检查纳入正式记录。无 VM 核心未改，旧日志明确继承而非重跑。
+
+下一批继续图像数据同步、Texture2D 加载与图像适配、SimpleTexture 上传/依赖清理及资产销毁路径，再处理 SpriteFrame/SpriteAtlas 和字体视图。完整资产构造/加载/API、特殊构造回退、EDITOR、旧参数诊断、组件剩余接口/清理、输入所有权、内部隐藏、W3、整帧和默认推广均未签收，EventDispatcher 保留。本批不宣称通用零 API 进入、CPU/分配/GC 或启动可靠性收益；既有启动风险、其他平台/后端及物理触摸范围继续保留。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-asset-runtime.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-asset-runtime.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-asset-runtime-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-asset-runtime.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-asset-runtime.json
+```
