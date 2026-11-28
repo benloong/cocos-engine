@@ -2462,3 +2462,39 @@ node native/tests/2d-poc/run-base-constructors.cjs <previous-player.exe> <export
 node native/tests/2d-poc/run-base-constructors-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-base-constructors.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-base-constructors.json
 ```
+
+## 第六十七批：Director 运行时构造与内部初始化
+
+本批以 `a621957152` 为基线。NATIVE 构建将 Director 模块映射到导出选择薄壳，原模块的字节相同 legacy 快照保留原单例与回退；共享 Director、组件调度器、激活器、iterator 及 Web 源码不改。JSB 仅交接已有类型/原型/函数身份与选择公开 Director，保留 DirectorEvent、原单例、静态成员和五个命名空间类型。没有新增内部类、声明、脚本绑定入口或 JSB 运行算法。
+
+### 原生构造职责
+
+C++ 按 Director 的实际静态父链调用 super，以真实 newTarget 构造基对象；父函数返回对象、抛错以及原型 getter 的行为保持原顺序。然后依次建立组件调度器、激活器、标志/场景字段、独立 Scheduler、系统数组与常驻节点对象。赋值仍经过实际 setter，只读字段或中途异常保留已完成的写入。不会因是单例类型而把新实例替换成全局 director，也不会重置全局帧调度器。
+
+默认组件调度器的 deferred 数组、三个 invoker、九个 iterator 及回调身份在 C++ 构造时完成；激活器同时建立空激活栈。没有将初始化推迟到后续访问。现有内部原型只用于保持兼容对象的身份与方法合同，真实场景生命周期仍由既有 C++ 核心服务执行，不增加脚本内部构造器导出。实例和内部容器互不共享。
+
+C++ 保留实际 unscheduleAll/reset getter 和覆写、invoker 的动态父构造器，以及 iterator 字段 setter。规范方法身份在脚本修改 getter 之前以描述符交接，不在初始化中探测用户 getter；仅保存必要的类型、原型和函数，不保存原单例的调度器实例或完整描述符快照。
+
+原组件调度器的 JSB 帧适配通过实际 Function.call 调用 reset。该内建方法被显式覆写时继续走原调用路径，不能为零计数而跳过用户观察；此区间仍有 MutableForwardIterator、LifeCycleInvoker、ReusableInvoker、unscheduleAll 和旧适配闭包，按源码指纹与前一播放器同包结果比较，没有新增来源或增加执行次数。
+
+### 派生类回收负例与修复
+
+专项先临时替换 ReusableInvoker 的父构造器，再恢复并创建规范实例。原手工分配路径保持了字段行为，但 V8 的 `initial_map.constructor` 仍指向临时父函数，经其闭包保留测试上下文和 Derived 类。堆快照的强引用路径已定位，前一播放器同夹具能够回收，未把该问题归为观察器或直接放宽 GC 门禁。
+
+规范 invoker 分配改用未导出的原生空构造函数刷新 V8 派生映射，再由 C++ 写入完整状态；实际自定义父构造器仍按原路径调用。修复后普通/getter 各两次 VM 的派生类、实例、内部调度器及激活器均可回收。临时堆诊断探针已恢复为原文件，最终三个诊断播放器检查不包含该诊断入口；负例保留二进制、日志、堆摘要指纹及强引用路径，不进入产品绑定。
+
+### 验收与剩余边界
+
+普通/getter 各两次 VM、17 个区间中 16 个无非 main.js 脚本；显式 call 覆写区间单独保留上述五个来源。前一播放器配新包、当前播放器配旧包、关闭及仅组件开启各校准 17 个区间。关闭配置显式解除测试监听器，遵守旧回调池的保活行为；Native EventTarget 的自引用监听器不解除也可以随实例回收。[验收、负例与归因](acceptance/native-2d-20261128/native-director-constructors.json)
+
+117 组继承回归、三配置 Camera/Canvas、60 帧及 gap、普通 Release ON → OFF → ON、TSC、15 套/115 项 Jest、Native/HTML5 构建和一个改动 C++ 文件的 native/.clang-format / clang-format 12.0.1 检查纳入验收。Web 产物哈希一致，无 VM 核心和历史启动负例明确继承而非重跑。
+
+本批只签收运行时构造及默认内部初始化。单例仍在 legacy 模块中先完成启动，之后交接公开构造代理；非单例 Director 的运行 API、完整内部服务 API、通用 iterator API、原生状态权威和内部隐藏继续迁移。没有把兼容对象视为新的核心调度权威，也没有签收完整 Director 或整帧。下一批继续启动初始化、这些运行接口及加载/渲染管线；历史启动风险、性能、Editor/非 JIT、其他平台/后端和物理触摸范围保持未通过。没有新增智能指针或 C++ 序列化。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-director-constructors.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-director-constructors.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-director-constructors-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-director-constructors.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-director-constructors.json
+```

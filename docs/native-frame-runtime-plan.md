@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-28 Director 运行时构造与默认内部初始化下沉。** C++ 处理实际 super/newTarget、全部字段、组件调度器及 invoker/iterator 兼容状态、激活器和独立 Scheduler，构造完成时状态已就绪。普通/getter 各两次 VM、17 个区间中 16 个无引擎脚本；显式 Function.prototype.call 覆写保留原调用及五个已归因的 legacy 函数。修复了临时 invoker 父构造器通过 V8 initial_map 保留派生类的情况，保留堆路径负例并在最终播放器重查回收；诊断探针未提交。Native 导出选择保持公开类型、静态单例及五个命名空间类型，未新增内部类导出。原单例启动仍由 legacy 模块创建，非单例运行 API 和全部状态权威继续迁移；整帧与默认推广未通过。[构造、回收及验收](native-input-runtime.md#第六十七批director-运行时构造与内部初始化)
+
 **2026-11-28 System 与 IDGenerator 运行时构造下沉。** Native 专用导出选择 C++ 构造代理；System 三个默认字段以及 IDGenerator 的实际 Math.random、数值/Int32 转换和前缀写入由 C++ 执行。保留派生/newTarget、原型/静态身份、getter/setter、异常原值及部分写入。普通/getter 各两次 VM、38 个区间均无引擎脚本，旧包/旧播放器及两个关闭配置有独立对照。共享源码与 Web 不改，两个 legacy 文件保持原源码的字节相同快照，JSB 只交接类型和选择导出。IDGenerator.global 仍由 legacy 模块在启动时初始化，保留原实例及计数，不签收启动零脚本或完整状态权威。115 组继承回归、三配置相机、Release 回退及格式/类型/Web 校验纳入本批；后续继续原生启动初始化、Director 构造、加载/渲染管线和内部隐藏。[职责与验收](native-input-runtime.md#第六十六批system-与-idgenerator-运行时构造)
 
 **2026-11-28 Node active 的规范绑定直调。** C++ 以现有内部方法表登记 setActive，规范 Node/Scene 接收者直接调用 Node::setActive；实际方法/getter 覆写和借用接收者继续按原路径调用。没有新增绑定或 JSB 改动。触摸禁用的 BeforeCallEntered 在两个 VM 均由 123 降至 122，行为及脚本执行范围不变，未据此宣称 CPU/分配/GC 性能改善。普通/getter/前一播放器各两次 VM、关闭配置、14 组受影响回归（含三配置 Camera/Canvas）、普通 Release 回退和一个 C++ 文件格式检查通过；上一批完整基线明确继承。下一批继续公开构造与初始化、加载和渲染管线，整帧及默认推广仍未通过。[职责、计数与验收](native-input-runtime.md#第六十五批node-active-规范绑定直调)
