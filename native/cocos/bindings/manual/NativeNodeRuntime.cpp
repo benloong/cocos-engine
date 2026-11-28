@@ -169,6 +169,11 @@ enum Method { FIELD,
               ASSET_OBJECT_DESTROY,
               ASSET_LEGACY_DESTROY,
               ASSET_ROOT_BATCHER,
+              ROOT_CTOR,
+              ROOT_INIT,
+              ROOT_PIPELINE_ON,
+              ROOT_PIPELINE_ONCE,
+              SETTINGS_QUERY,
               OBJECT_DESTROY_IMMEDIATE,
               FRAME_PRE_DESTROY,
               ATLAS_PRE_DESTROY,
@@ -2897,6 +2902,47 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         if (value->IsObject() && value.As<v8::Object>()->IsCallable()) return dynamic(receiver, "_getNativeBatcher2D", {}, result);
         return get(receiver, "_batcher", result);
     }
+    if (kind == ROOT_CTOR) {
+        Value setup, legacy, internal, type, pool, parent, pipeline, prototype;
+        if (!capture(1, setup) || !set(receiver, "_device", arg(0)) || !get(setup, "legacy", legacy) || !get(legacy, "internal", internal) || !get(internal, "DataPoolManager", pool)) return false;
+        if (truth(pool) && (!get(legacy, "internal", internal) || !get(internal, "DataPoolManager", type) || !construct(type, {arg(0)}, type, pool))) return false;
+        if (!set(receiver, "_dataPoolMgr", pool)) return false;
+        for (const auto* field : {"_modelPools", "_lightPools"})
+            if (!assetGlobal("Map", type) || !construct(type, {}, type, value) || !set(receiver, field, value)) return false;
+        if (!set(receiver, "_batcher", v8::Null(isolate())) || !get(setup, "pipeline", type) || !call(js(reflectPrototype), undefined(), {type}, parent) || !construct(parent, {}, type, pipeline)) return false;
+        // The internal processor keeps its existing prototype and actual super
+        // constructor; no extra script class or intermediate instance is exposed.
+        for (const auto& entry : {std::pair<const char*, const char*>{"eventTargetOn", "on"}, {"eventTargetOnce", "once"}})
+            if (!get(type, "prototype", prototype) || !call(js(reflectPrototype), undefined(), {prototype}, prototype) || !call(js(reflectGet), undefined(), {prototype, key(entry.second), pipeline}, value) || !set(pipeline, entry.first, value)) return false;
+        return set(receiver, "_pipelineEvent", pipeline) && dynamic(receiver, "_registerListeners", {}, ignored);
+    }
+    if (kind == ROOT_INIT) {
+        Value setup, devices, settings, category, layouts, pool;
+        if (!capture(1, setup) || !get(receiver, "_initialize", method) || !get(setup, "devices", devices) || !get(devices, "swapchain", value) || !call(method, receiver, {value}, ignored)) return false;
+        if (!get(setup, "settings", settings) || !get(settings, "querySettings", method) || !get(setup, "settingsType", category) || !get(category, "Category", category) || !get(category, "ANIMATION", category) || !call(method, settings, {category, key("customJointTextureLayouts")}, layouts)) return false;
+        if (!truth(layouts)) layouts = v8::Array::New(isolate());
+        if (!get(receiver, "_dataPoolMgr", pool)) return false;
+        return pool->IsNullOrUndefined() || (get(pool, "jointTexturePool", pool) && dynamic(pool, "registerCustomTextureLayouts", {layouts}, ignored));
+    }
+    if (kind == ROOT_PIPELINE_ON || kind == ROOT_PIPELINE_ONCE) {
+        Arguments values{arg(0), arg(1), arg(2)};
+        if (kind == ROOT_PIPELINE_ON) values.push_back(arg(3));
+        return dynamic(receiver, kind == ROOT_PIPELINE_ON ? "eventTargetOn" : "eventTargetOnce", values, result);
+    }
+    if (kind == SETTINGS_QUERY) {
+        for (const auto* field : {"_override", "_settings"}) {
+            Value map, category;
+            bool present;
+            if (!get(receiver, field, map) || !assetHas(map, arg(0), present)) return false;
+            if (!present) continue;
+            if (!get(receiver, field, map) || !get(map, arg(0), category)) return false;
+            if (!truth(category)) continue;
+            if (!assetHas(category, arg(1), present)) return false;
+            if (present) return get(category, arg(1), result);
+        }
+        result = v8::Null(isolate());
+        return true;
+    }
     if (kind == ASSET_OBJECT_DESTROY || kind == ASSET_LEGACY_DESTROY) {
         int32_t flags;
         result = v8::False(isolate());
@@ -4291,6 +4337,22 @@ bool configure_native_node_views(Object metadata, Value& response) {
     if (!get(metadata, "rootAssetView", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "batcher2D", ASSET_ROOT_BATCHER, 0, true, NO_SETTER, {}, false, true)) return false;
+        Value pipeline, pipelineDescriptors, device, deviceDescriptors, settings, settingsDescriptors;
+        if (!get(setup, "pipelinePrototype", pipeline) || !get(setup, "pipelineDescriptors", pipelineDescriptors) || !get(setup, "devicePrototype", device) || !get(setup, "deviceDescriptors", deviceDescriptors) || !get(setup, "settingsPrototype", settings) || !get(setup, "settingsDescriptors", settingsDescriptors)) return false;
+        if (pipeline->IsObject() && pipelineDescriptors->IsObject() && device->IsObject() && deviceDescriptors->IsObject() && settings->IsObject() && settingsDescriptors->IsObject()) {
+            // Keep live identities only; descriptor snapshots may retain old
+            // closures or instances after the corresponding method is replaced.
+            const auto runtime = v8::Object::New(isolate());
+            for (const auto* name : {"legacy", "pipeline", "devices", "settings", "settingsType"}) {
+                if (!get(setup, name, value) || !runtime->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
+            }
+            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", ROOT_CTOR, 1, false, NO_SETTER, {runtime}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "initialize", ROOT_INIT, 1, false, NO_SETTER, {runtime}, false, true)) return false;
+            for (const auto& entry : {std::pair<const char*, const char*>{"dataPoolManager", "_dataPoolMgr"}, {"pipelineEvent", "_pipelineEvent"}})
+                if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, SYSTEM_GET, 0, true, NO_SETTER, {key(entry.second)}, false, true)) return false;
+            for (const auto& entry : {std::pair<const char*, const char*>{"gfxDevice", "_gfxDevice"}, {"swapchain", "_swapchain"}})
+                if (!installMember(device.As<v8::Object>(), deviceDescriptors.As<v8::Object>(), entry.first, SYSTEM_GET, 0, true, NO_SETTER, {key(entry.second)}, true, true)) return false;
+            if (!installMember(settings.As<v8::Object>(), settingsDescriptors.As<v8::Object>(), "querySettings", SETTINGS_QUERY, 2, false, NO_SETTER, {}, true, true) || !installMember(pipeline.As<v8::Object>(), pipelineDescriptors.As<v8::Object>(), "on", ROOT_PIPELINE_ON, 4, false, NO_SETTER, {}, true, true) || !installMember(pipeline.As<v8::Object>(), pipelineDescriptors.As<v8::Object>(), "once", ROOT_PIPELINE_ONCE, 3, false, NO_SETTER, {}, true, true)) return false;
+        }
     }
     if (!get(metadata, "objectDestruction", setup)) return false;
     if (setup->IsObject()) {

@@ -6,6 +6,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-28 Root 构造、初始化及查询依赖下沉。** C++ 接管 Root `_ctor`/initialize、dataPoolManager/pipelineEvent 视图、设备 getter、Settings.querySettings 及私有管线事件 on/once 适配。保留原 PipelineEventProcessor 原型、真实 super/newTarget、可选 DataPoolManager、动态 Map、字段写入和查询/异常顺序；没有新增内部类导出，JSB 只补充身份元数据，Web 不改。普通/getter 各两个 VM 的 31 个区间（含两个真实启动调用）无引擎脚本，getter、字段 setter 改变 lexical super 原型的负例及修复、临时父构造器和事件循环回收均纳入验收。123 组继承回归、三配置相机、Release 回退及格式/类型/Web 检查见[本批验收](acceptance/native-2d-20261128/native-root-initialization.json)。本次零脚本结论限定于当前 richtext 配置的 Root 区间；完整 Root API/状态、可选骨骼数据池、管线创建、动态图集/Widget 启动监听仍待迁移，整帧与默认推广保持未通过。[职责与边界](native-input-runtime.md#第七十批root-构造初始化与查询依赖)
+
 **2026-11-28 Director 初始化与管线监听登记下沉。** C++ 接管实际启动的 `Director.init` 编排和 `setupRenderPipelineBuilder`，保留重置、Scheduler 登记、Root 创建/初始化、实时系统数组遍历及 INIT 事件顺序。JSB 仅增加两个导入与身份元数据，Web 不改。普通/getter 各两个 VM、前一播放器配新包、当前播放器配旧包和两个关闭配置验证实际属性读取、短路、回调参数及异常前的部分状态。真实启动区间仍记录到 Root、设备、设置和管线引擎脚本，不据此签收启动零脚本。完整回归、发布回退与格式结果见[本批验收](acceptance/native-2d-20261128/native-director-initialization.json)；后续继续 Root 构造/初始化及渲染管线，整帧和默认推广门禁保持未通过。[职责与测试边界](native-input-runtime.md#第六十九批director-初始化与管线监听登记)
 
 **2026-11-28 Director 单例与 IDGenerator.global 启动构造下沉。** Native 启动时直接选择 C++ 构造，组件调度器模块仅交接私有类型/函数身份，Director 不再先创建 TS 实例作为模板；公开构造器复用类型上的私有缓存，保持单例、静态成员和 constructor 身份。全局生成器沿用相同初始化函数及实例，不替换或回拨计数。普通/getter 各两次 VM 的两个实际模块构造区间均无引擎脚本，初始化容器已完整建立；旧播放器同包校准保留真实旧构造执行。只签收这两个构造区间，模块求值、类型/静态元数据与序列化仍属薄壳边界。119 组继承回归、三配置相机、Release 回退及格式/类型/Web 检查纳入验收；完整运行 API、状态权威、加载/渲染管线和整帧推广继续迁移。[职责与启动验收](native-input-runtime.md#第六十八批director-单例与全局生成器启动构造)

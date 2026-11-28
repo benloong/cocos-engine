@@ -2560,3 +2560,38 @@ node native/tests/2d-poc/run-director-initialization.cjs <previous-player.exe> <
 node native/tests/2d-poc/run-director-initialization-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-director-initialization.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-director-initialization.json
 ```
+
+## 第七十批：Root 构造、初始化与查询依赖
+
+本批以 `90a1138b7b` 为基线。Root 已由 C++ 创建真实对象，本次将 `_ctor` 与 initialize 的运行流程迁入 C++，同时接管其 dataPoolManager/pipelineEvent 视图、DeviceManager 的两个 getter、Settings.querySettings 和私有 PipelineEventProcessor 的 on/once 包装。JSB 只向原有初始化入口增加现有类型、服务、原型和描述符身份，没有新算法、新脚本绑定或内部类导出；共享及 Web 实现和模块映射不改。
+
+### 构造、初始化和查询顺序
+
+C++ 先写设备，再按实际两次 DataPoolManager 读取决定构造，保留 `&&` 的原始 falsy 结果。两个 Map 在各自实际构造时读取全局类，随后写 batcher、构造完整管线事件对象并调用实际监听登记。管线事件保持原类型和原型，调用当前静态父构造器并传递原 newTarget，接收父构造器返回的替换对象；两个方法别名按各自 lexical super 原型及实际接收者读取，再经实际 setter 写入。不会先构造 TS PipelineEventProcessor 或创建额外的原生 Root。
+
+initialize 保留 `_initialize` 方法读取、swapchain getter、设置方法与 Category.ANIMATION、布局 fallback 和数据池访问的原顺序。传入的 info 与各步骤返回值不改变流程；falsy 布局每次生成独立空数组，optional chain 只跳过 null/undefined 数据池，其他无效值继续产生 TypeError。querySettings 保留 override 优先级、存在但为 undefined 的值、null 返回、继承属性、`in` 与后续 `get` 的重复字段读取、symbol/对象键转换、Proxy 和用户异常身份。设置加载及存储权威仍沿用既有模块，未把查询迁移等同于完整 Settings 迁移。
+
+### 复现的边界与回收
+
+专项让 eventTargetOn setter 改变 PipelineEventProcessor.prototype 的父原型，再检查 super.once。首版 C++ 仅缓存一次父原型，新用例在保存的播放器中失败；修复改为每次别名读取前重新取得 lexical home 原型，保留 setter 之后的可观察顺序。最终普通/getter 和旧实现校准均覆盖此边界，负例保留播放器、入口、日志及指纹，不放宽断言。
+
+另一个夹具负例来自在模块加载期间安装公共 EventTarget.on getter，阻断了其他引擎对象的方法赋值；该夹具改为只在同步 Root 调用内安装/恢复 getter，初始化元数据的提前读取用独立的 DataPoolManager getter 检查。此夹具修复不涉及产品代码；与上述真实 super 读取修复分开记录。
+
+每个 Root 的两个 Map 和管线事件状态在 `_ctor` 返回前完整建立。原生默认事件测试覆盖 on/off/once/emit、固定转发参数、原始返回值及自引用监听器循环；恢复真实父构造器后，临时父函数也必须回收。关闭配置显式移除旧监听器再回收，遵守旧回调池的约定。C++ 只保留必要的类型/服务身份，不保存整个描述符快照或临时 Root 实例；没有新增智能指针。
+
+### 验收和后续
+
+普通/getter 各两个 VM 的 31 个区间均无非 main.js 脚本，其中两个区间围绕应用真实 Root `_ctor` 与 initialize 同步采样，没有转移工作到观察范围之外。其他 API 用普通对象借用方法，避免改写 `Root::instance`。前一播放器配新包、当前播放器配旧包是旧 Root/设备/设置执行的正校准；两个关闭配置缺少真实启动观察，不据此签收启动零脚本。[完整区间、负例及指纹](acceptance/native-2d-20261128/native-root-initialization.json)
+
+123 组继承回归、三配置 Camera/Canvas、60 稳态帧及 gap、普通 Release ON → OFF → ON、TSC、15 套/115 项 Jest、Native/HTML5 构建和一个 C++ 文件的 clang-format 12.0.1 / `native/.clang-format` 检查纳入本批。Web 产物哈希不变，无 VM 核心和历史负例明确继承而非重跑。
+
+零脚本结论限定于当前 richtext 构建的两个 Root 启动区间。可选骨骼 DataPoolManager/纹理池方法没有签收；Root 的模型/灯光/池 API、全部状态权威和管线创建仍待处理。外层 Director.init 实测余下四个引擎函数为动态图集 init/空 enabled setter、Widget 的 INIT 闭包及 forceResizeAllWindows 导出 getter，另有适配层画布 width/height getter；验收分别保存两份脚本的指纹和函数偏移。下一批继续这些实际启动残留与渲染管线。整个 Director 启动零引擎脚本、完整 Root/管线、内部隐藏、整帧和默认推广仍未通过，其他平台/后端及历史启动风险保持开放。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-root-initialization.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-root-initialization.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-root-initialization.cjs <previous-player.exe> <exported-data> <before.json> BEFORE
+node native/tests/2d-poc/run-root-initialization-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-root-initialization.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-root-initialization.json
+```
