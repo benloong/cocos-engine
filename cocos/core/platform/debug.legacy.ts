@@ -389,5 +389,5 @@ export function setDisplayStats (displayStats: boolean): void {
 
 // Native-only diagnostic identities; backend selection remains in this snapshot.
 if (nativeDiagnostics) {
-    jsb.Node._installNativeShell(undefined, { diagnosticsRuntime: { state: diagnosticState, debug, log } });
+    jsb.Node._installNativeShell(undefined, { diagnosticsRuntime: { state: diagnosticState, debug, log, assert } });
 }

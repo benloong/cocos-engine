@@ -2812,3 +2812,27 @@ ScriptEngine.cpp 需在 CC_NATIVE_DIRECTOR 的逐文件编译定义清单中启�
 | 3 | `_setupBuiltinCameraConfigs`、`_setupCameraConfigs` 及各 pass.configCamera | 窗口/相机身份、visibility、profiler、HDR、缩放及 Math 查找顺序、原始逻辑运算结果、剩余 pass 数量和配置回调顺序 |
 | 4 | `windowResize`、RenderWindow/深度/颜色目标初始化 | 复用本批配置算法，保持目标命名、尺寸、格式与实际资源登记；覆盖缩放开关、主窗口、离屏相机和用户 windowResize，不以空相机列表验收 |
 | 5 | `_buildSimplePipeline` → `_buildForwardPipeline` → 内置 pass setup | 逐个接管实际 render pass/queue/scene 创建及提交；加载可用效果，比较真实画面、绘制工作与提交次数，再签收相应分支的零引擎脚本 |
+
+## 第七十七批：内置相机配置与窗口资源调整
+
+本批按第七十六批确定的依赖顺序接管实际相机配置和资源登记，不再只验证材质未就绪的提前返回。Native-only 接入沿用同一完整内置模块字节指纹、编译脚本 ID、函数范围和原方法正文门禁；JSB 只补充 Layers、TextureType、assert 等已有身份及导出选择。C++ 不增加面向玩家的实现细节类，不新增 binding 或序列化职责，Web/editor 源码不变。
+
+| 范围 | 已接入 C++ 的行为 | 验证与保留语义 |
+| --- | --- | --- |
+| `_setupPipelinePreview` | GAME/SCENE_VIEW/PREVIEW、editor settings、camera.pipelineSettings 与原默认 settings | 保持默认对象身份；第二次 getter 返回假值时仍赋该值，不误回退默认设置 |
+| `_preparePipelinePasses` 与排序 | 原 pass 数组清空/追加、用户 `_passes`、效果开关、稳定排序与内置顺序方法 | 调用真实 push/sort/比较器；比较器不可构造，保留长度/名称；Forward 顺序读取已识别的原构造器静态字段，拒绝被替换的 constructor |
+| `_setupBuiltinCameraConfigs` / `_setupCameraConfigs` | window/camera 字段、visibility、profiler、HDR、缩放与尺寸、原生 pass.configCamera | 保持 Math 取值及调用顺序、重复属性读取、原始逻辑运算值、剩余 pass 计数、用户 configCamera 回调及异常 |
+| 内置 pass.configCamera | Forward 的阴影/MSAA/单 pass、Bloom、ToneMapping/颜色分级、FXAA、FSR | 各自复用实际设置/枚举对象；按原顺序组合条件和增加 remainingPasses，保留自定义 pass 的原方法 |
+| 主 `windowResize` | RenderWindow、场景深度、Radiance/Ldr/UI 颜色目标及缩放分支 | 保持真实名称、格式、原始/缩放尺寸及回调参数，不跳过资源登记 |
+| pass.windowResize / Bloom.createTexture | MSAA 与主光/聚光阴影、Kawase/Mipmap Bloom、颜色分级材质绑定 | 验证 texture 参数、降采样/升采样数组和描述对象、实际资源调用及顺序 |
+| assert 实际依赖 | 公开 Native 入口、动态后端选择、condition/message 与 optionalParams 展开 | 无参数仍传两个 undefined；保留真实 rest-array 迭代器、后端接收者、原始返回与异常。已识别后端在真条件时无工作，由 C++ 处理；假条件的原错误格式化仍执行脚本并单独记录 |
+
+CameraUsage 来自已识别的只读核心命名空间 getter，在安装时取得原对象；该身份读取不放入逐帧逻辑。BloomType 使用已加载 builtin-pipeline-types 模块的实际枚举对象，保留后续枚举属性读取。Native 仅接受已识别的标准 loader.get 和一个已执行的普通模块记录，在安装期核对 loader 返回的命名空间身份，不导入或执行新模块。未知 loader、Proxy/getter 记录或不一致命名空间不主动执行用户 lookup，Bloom 对应方法保持原实现。这个适配是迁移期支持范围门禁，不是任意 loader 的兼容承诺或安全隔离机制；未知内置模块、重新生成/压缩版本及字节码继续回退。
+
+专项使用真实 C++ Camera 组件和 RenderWindow，实际调用 native custom pipeline 的 beginSetup/windowResize/endSetup，再以 containsResource 验证颜色、深度、Radiance 和 UI 共七项资源已登记。每个 VM 核对实际窗口身份及尺寸，不把跨 VM 递增的窗口 ID 误判为行为不一致。相机字段与 pass 配置还用原 TS 方法对照普通值、缩放、Math 覆写、重复 getter、稳定排序、用户回调和原始异常；Bloom 覆盖两类算法及 0/1/3 次迭代、描述数组和资源调用。
+
+正常配置两个 VM 各 63 个区间，62 个无非 main.js 脚本；剩余一项为显式的假断言错误格式化正校准。未知模块、未知 loader、旧播放器、新播放器配旧包，以及两个关闭配置另行验证；未知 loader 的用户 get 回调在 Native 身份探测中调用次数为 0。当前实际资源登记不等于完整 pass setup/绘制：`_buildSimplePipeline`、`_buildForwardPipeline` 和各 pass.setup 仍需下沉，并在效果可用时验证实际队列、场景、提交、像素与逐帧观测。完整管线、全部诊断错误/模式、内部隐藏、完整状态权威、整帧与默认推广门禁继续为 false。
+
+完整验收正在运行。计划保存七种专项配置、138 组继承回归、三个 Camera/Canvas 配置、普通 Release ON → OFF → ON、TSC、15 套/115 项 Jest、Native/HTML5 构建及 Web 同指纹证据。修改的 C++ 文件使用 clang-format 12.0.1 / native/.clang-format 检查；Native-only debug 快照只追加 assert 身份字段，其余正文逐字还原旧版本。不新增智能指针或 JSB 算法。
+
+下一批从实际 `_buildSimplePipeline` 及其 clear/viewport/UI 队列依赖开始，再迁移 Forward 和其内置 pass.setup。需要加载可用效果并保留真实渲染工作量的对照，禁止以材质提前返回、空相机列表或只调用夹具回调代替完整渲染门禁。

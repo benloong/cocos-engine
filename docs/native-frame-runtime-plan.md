@@ -6,6 +6,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-29 内置管线相机配置与窗口资源调整（验收中）。** C++ 接管 settings 选择、pass 列表/稳定排序、相机字段计算、各内置 pass 的 configCamera，以及窗口/MSAA/阴影/Bloom/颜色分级资源调整。保留真实枚举和构造器身份、动态 Math、重复 getter、原始逻辑运算结果、描述对象和用户 pass 回调。正常配置两个 VM 各 63 个区间中 62 个无引擎脚本，包含真实 Camera/RenderWindow 配置及实际 Native pipeline 的七项资源登记；明确保留的断言失败格式化区间继续作为正校准。未知内置模块或 loader 保留原调用，公开 assert 的 Native 入口保持动态后端及参数展开。完整回归正在运行，完整 pass setup/绘制、效果就绪画面、整帧、内部隐藏和默认推广均未签收。[职责与下一步](native-input-runtime.md#第七十七批内置相机配置与窗口资源调整)
+
 **2026-11-28 内置管线配置、材质初始化与数学视图下沉（本批已验收）。** C++ 接管已识别 Builtin builder 的 setup 控制、配置计算和材质初始化，以及实际依赖的 Vec2.set 和六种 Native 数学对象的缓冲区字段访问。保留原 Native 渲染入口的 InstancedBuffer/PipelineStateManager 绑定，JSB 仅补充身份、描述符和命名空间选择。当前真实 Director 构建区间已无引擎脚本，但该场景因 tone mapping effect 尚未就绪而提前返回；另用就绪夹具执行 forward/simple 两分支并核对顺序、异常和迭代器关闭，不能据此签收实际相机配置和完整渲染通道。已知模块以完整字节指纹、实际脚本 ID 和函数范围识别，未知版本、字节码和用户 builder 保留原调用。下一步迁移 `_setupCameraConfigs`、尺寸与相机配置依赖，再逐个迁移真正执行的 pass builder；整帧、内部隐藏和默认推广继续保持未通过。[本批验收](acceptance/native-2d-20261128/native-builtin-control.json) · [职责与验证范围](native-input-runtime.md#第七十六批内置管线初始化与数学视图)
 
 **2026-11-28 管线构建控制、resize 与状态通知下沉。** C++ 接管 Director.buildRenderPipeline 的阶段组织、Root 管线状态通知、窗口 resize 派发/默认资源调整及 editor settings 私有状态。保留 getter/Math/迭代器、失败后的队列恢复、重入、真实 Function.call 与回调顺序；格式能力检查使用与打包器折叠结果一致的常量元数据。普通/getter 各两个 VM，每个 VM 36 个区间中 35 个无引擎脚本，含真实 Root 状态通知；真实 Director 构建仍可见资源包 builtin-pipeline 回调及 Vec2/管线视图/格式辅助函数，完整构建零脚本未签收。134 组继承回归、相机/Release 回退、Web/类型/Jest/原有 C++ 格式见[本批记录](acceptance/native-2d-20261128/native-pipeline-build.json)。下一步继续内置 builder 和实际依赖，不能将资源包内置代码当作用户脚本例外。[职责与剩余执行](native-input-runtime.md#第七十五批管线构建控制resize-与状态通知)
