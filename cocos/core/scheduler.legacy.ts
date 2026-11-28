@@ -24,6 +24,7 @@
 */
 
 import { IDGenerator } from './utils/id-generator';
+import { EDITOR } from 'internal:constants';
 import { createMap } from './utils/js';
 import { System, SystemPriority } from './system';
 import { legacyCC } from './global-exports';
@@ -1219,3 +1220,13 @@ export class Scheduler extends System {
 }
 
 legacyCC.Scheduler = Scheduler;
+
+// Native-only fallback module: hand over the existing lexical generator.
+// No additional export or replacement counter is created.
+declare const jsb: any;
+if (typeof jsb !== 'undefined' && jsb.Node._installNativeShell?.length === 5) {
+    jsb.Node._installNativeShell(undefined, { schedulerIdentity: {
+        type: Scheduler, statics: Object.getOwnPropertyDescriptors(Scheduler), generator: idGenerator,
+        prototype: IDGenerator.prototype, descriptors: Object.getOwnPropertyDescriptors(IDGenerator.prototype), editor: EDITOR,
+    } });
+}

@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-28 System 默认接口、目标 ID 与系统回调下沉。** C++ 接管 System 的 id/priority、空方法和优先级比较，Scheduler.enableForTarget 继续使用同一个模块私有 IDGenerator，getNewId 的递增、转换及实际 toString 也由 C++ 执行。系统 update/postUpdate 直接使用现有原生事件作用域，显式单例 Director.tick 不再执行 JSB 调用包装，并修正旧原生桥对 getter 抛出 Symbol 的损失。普通/getter 各两次 VM、27 个区间均无非 main.js 脚本；新旧包及关闭配置有独立校准。Native-only legacy 模块仅追加私有身份登记元数据，未增加导出或改动原算法；Web 不改，三个 C++ 文件通过原有格式校验。公开 System/IDGenerator 构造、诊断、状态所有权、完整整帧与默认推广仍待完成。[职责、对照及后续](native-input-runtime.md#第六十一批system-默认接口目标-id-与系统回调)
+
 **2026-11-28 Scheduler 公开调度、组件定时器登记与回调派发下沉。** C++ 接管调度/取消、启停/查询、时间缩放和 update 包装，组件定时器登记也直接使用原生实现；到期后通过现有原生事件作用域调用实际用户方法，不再执行定时回调的 TS 包装。保留参数重载、真实 getter/全局函数/覆写、回调顺序、原始异常及 GC。普通/getter 各两次 VM、30 个区间均无非 main.js 脚本，新旧播放器/包和两个关闭配置有行为对照。JSB 只补充已有初始化入口的身份元数据；三个 C++ 文件通过 native/.clang-format / clang-format 12.0.1，Web 产物不变。诊断格式化、静态目标 ID 生成、完整状态所有权及其他场景/资源路径继续迁移，整帧与默认推广保持未通过。[职责、对照及剩余门禁](native-input-runtime.md#第六十批scheduler-公开调度组件定时器登记与回调派发)
 
 **2026-11-28 Scheduler 默认构造与 Node 公共销毁下沉。** Native 专用 Scheduler 导出选择 C++ 构造代理，默认 System 字段、Scheduler 声明写入/初始化及字典创建不再执行 TS；保留派生/newTarget、动态父构造器、原始异常和部分状态。Node.destroy/_destroyImmediate/destroyAllChildren 直接调用原有 C++ 销毁服务，保持结果、重复请求、子节点数量快照及变更异常。普通/getter 各两次 VM、20 个区间均无非 main.js 脚本，前批清理专项 23 个区间也全部为零。JSB 只补充元数据与导出选择；Native-only 模块映射使用原共享 Scheduler 源码的精确 legacy 快照供旧播放器和关闭配置回退，Web 与共享源码未改。两个 C++ 文件通过原有格式检查；完整 Scheduler API、场景准备、其他组件清理、URL 管线、状态所有权及整帧/默认推广继续迁移。[构造、回退与验收](native-input-runtime.md#第五十九批scheduler-默认构造与-node-公共销毁)

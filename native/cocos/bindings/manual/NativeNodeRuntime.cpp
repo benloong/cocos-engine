@@ -14,6 +14,7 @@
     #include "bindings/manual/jsb_node_events.h"
     #include "bindings/manual/jsb_pointer_dispatcher.h"
     #include "bindings/manual/jsb_scheduler.h"
+    #include "bindings/manual/jsb_systems.h"
     #include "core/Director.h"
     #include "core/data/Object.h"
     #include "core/scene-graph/Node.h"
@@ -206,6 +207,13 @@ enum Method { FIELD,
               SCHEDULER_ENSURE,
               SCHEDULER_PUBLIC,
               SCHEDULER_TRACK,
+              SCHEDULER_ENABLE_TARGET,
+              SCHEDULER_NEXT_ID,
+              SYSTEM_GET,
+              SYSTEM_SET,
+              SYSTEM_SORT,
+              SYSTEM_EMPTY,
+              DIRECTOR_TICK,
               SCHEDULER_ASSERT,
               SCHEDULER_CONSTRUCT,
               SCHEDULER_CONSTRUCTOR_CALL,
@@ -1834,6 +1842,55 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
+    if (kind == DIRECTOR_TICK) {
+        Value owner, fallback, native;
+        if (!capture(1, owner) || !capture(2, fallback) || !capture(3, native)) return false;
+        if (!receiver->StrictEquals(owner)) return dynamic(fallback, "call", {receiver, arg(0)}, result);
+        NativeEventScope scope;
+        v8::TryCatch catcher(isolate());
+        if (!dynamic(native, "tick", {arg(0)}, ignored)) {
+            if (catcher.HasCaught()) catcher.ReThrow();
+            return false;
+        }
+        if (!scope.failed()) return true;
+        Value error;
+        if (!get(scope.frame()->_getJSObject(), "error", error)) return false;
+        scope.restore();
+        isolate()->ThrowException(error);
+        catcher.ReThrow();
+        return false;
+    }
+    if (kind == SYSTEM_EMPTY) return true;
+    if (kind == SYSTEM_GET || kind == SYSTEM_SET) {
+        if (!capture(1, name)) return false;
+        return kind == SYSTEM_GET ? get(receiver, name, result) : set(receiver, name, arg(0));
+    }
+    if (kind == SYSTEM_SORT) {
+        Value a, b;
+        int order;
+        bool unordered;
+        if (!get(arg(0), "_priority", a) || !get(arg(1), "_priority", b) || !compare_native_pointer_values(a, b, order, unordered)) return false;
+        if (!unordered && order < 0) {
+            result = v8::Integer::New(isolate(), 1);
+            return true;
+        }
+        if (!get(arg(0), "_priority", a) || !get(arg(1), "priority", b) || !compare_native_pointer_values(a, b, order, unordered)) return false;
+        result = v8::Integer::New(isolate(), !unordered && order > 0 ? -1 : 0);
+        return true;
+    }
+    if (kind == SCHEDULER_ENABLE_TARGET) {
+        if (!get(arg(0), "uuid", value)) return false;
+        if (truth(value)) return true;
+        if (!get(arg(0), "id", value)) return false;
+        if (truth(value)) return true;
+        return capture(1, value) && dynamic(value, "getNewId", {}, value) && set(arg(0), "id", value);
+    }
+    if (kind == SCHEDULER_NEXT_ID) {
+        Value editor, original, prefix;
+        if (!capture(1, editor) || !capture(2, original)) return false;
+        if (truth(editor)) return original.As<v8::Function>()->Call(context(), receiver, static_cast<int>(arguments.size()), const_cast<Value*>(arguments.data())).ToLocal(&result);
+        return get(receiver, "prefix", prefix) && get(receiver, "id", value) && increment_native_pointer_value(value, value) && set(receiver, "id", value) && dynamic(value, "toString", {}, value) && add_native_pointer_values(prefix, value, result);
+    }
     if (kind == SCHEDULER_ASSERT) {
         if (truth(arg(0))) return true;
         if (!capture(1, method)) return false;
@@ -3410,6 +3467,13 @@ bool configure_native_node_runtime_accessors(Object metadata) {
 bool configure_native_node_views(Object metadata, Value& response) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
+    if (!get(metadata, "schedulerIdentity", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        Value generator, editor, original;
+        if (!get(setup, "type", type) || !type->IsObject() || !get(setup, "statics", statics) || !statics->IsObject() || !get(setup, "generator", generator) || !get(setup, "editor", editor) || !get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(prototype, "getNewId", original)) return false;
+        if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), "enableForTarget", SCHEDULER_ENABLE_TARGET, 1, false, NO_SETTER, {generator}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "getNewId", SCHEDULER_NEXT_ID, 0, false, NO_SETTER, {editor, original}, true, true)) return false;
+    }
     if (!get(metadata, "schedulerTracking", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
@@ -3420,6 +3484,20 @@ bool configure_native_node_views(Object metadata, Value& response) {
         root(setup, schedulerRuntime);
         if (!get(setup, "type", type)) return false;
         root(type, schedulerClass);
+        Value system;
+        if (!get(setup, "system", system)) return false;
+        if (system->IsObject()) {
+            Value systemType, systemPrototype, systemDescriptors, systemStatics;
+            if (!get(system, "type", systemType) || !systemType->IsObject() || !get(system, "prototype", systemPrototype) || !systemPrototype->IsObject() || !get(system, "descriptors", systemDescriptors) || !systemDescriptors->IsObject() || !get(system, "statics", systemStatics) || !systemStatics->IsObject()) return false;
+            for (const auto* field : {"priority", "id"}) {
+                const auto member = std::string("_") + field;
+                if (!installMember(systemPrototype.As<v8::Object>(), systemDescriptors.As<v8::Object>(), field, SYSTEM_GET, 0, true, SYSTEM_SET, {key(member.c_str())}, true, true)) return false;
+            }
+            for (const auto* member : {"init", "update", "postUpdate", "destroy"})
+                if (!installMember(systemPrototype.As<v8::Object>(), systemDescriptors.As<v8::Object>(), member, SYSTEM_EMPTY, std::string(member) == "update" || std::string(member) == "postUpdate" ? 1 : 0, false, NO_SETTER, {}, true, true)) return false;
+            if (!installMember(systemType.As<v8::Object>(), systemStatics.As<v8::Object>(), "sortByPriority", SYSTEM_SORT, 2, false, NO_SETTER, {}, true, true)) return false;
+            configure_native_system_callbacks();
+        }
         if (!get(setup, "ensure", value) || !tagAssetMethod(value, SCHEDULER_ENSURE, {}) || !get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "unscheduleAll", SCHEDULER_UNSCHEDULE_ALL, 0, false, NO_SETTER, {}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "unscheduleAllWithMinPriority", SCHEDULER_UNSCHEDULE_PRIORITY, 1, false, NO_SETTER, {}, false, true)) return false;
         Value api;
         if (!get(setup, "api", api)) return false;
@@ -3472,6 +3550,8 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!get(setup, "director", owner) || !owner->IsObject() || !get(setup, "descriptor", descriptor)) return false;
         const auto fields = v8::Object::New(isolate());
         if (!fields->CreateDataProperty(context(), key("_scheduler"), descriptor).FromMaybe(false) || !installMember(owner.As<v8::Object>(), fields, "_scheduler", DIRECTOR_SCHEDULER_GET, 0, true, DIRECTOR_SCHEDULER_SET, {}, false, true) || !get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "getScheduler", DIRECTOR_SCHEDULER_VIEW, 0, false, NO_SETTER, {}, true, true)) return false;
+        if (!get(setup, "tick", value)) return false;
+        if (value->IsFunction() && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "tick", DIRECTOR_TICK, 1, false, NO_SETTER, {owner, value, js(nativeDirector)}, false, true)) return false;
     }
     if (!get(metadata, "spriteCleanup", setup)) return false;
     if (setup->IsObject()) {

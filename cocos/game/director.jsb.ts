@@ -41,6 +41,7 @@ import { installLegacyNativeTouchManager } from './native-touch-manager.legacy';
 export * from './director';
 
 declare const jsb: any;
+let nativeTickFallback: typeof Director.prototype.tick | undefined;
 
 if (typeof jsb.Director?._installFrameStages === 'function') {
     const native = jsb.Director.getInstance();
@@ -232,6 +233,7 @@ if (typeof jsb.Director?._installFrameStages === 'function') {
     };
     jsb.Director._installFrameStages((stage: number, dt: number): boolean => invoke(() => invokeStage(stage, dt)));
     const tick = Director.prototype.tick;
+    nativeTickFallback = tick;
     Director.prototype.tick = function (dt: number): void {
         if (this !== director) return tick.call(this, dt);
         callNative(() => native.tick(dt));
@@ -243,6 +245,7 @@ if (jsb.Node._installNativeShell?.length === 5) {
         director, native: jsb.Director.getInstance(), current: director.getScheduler(),
         descriptor: Object.getOwnPropertyDescriptor(director, '_scheduler'),
         prototype: Director.prototype, descriptors: Object.getOwnPropertyDescriptors(Director.prototype),
+        tick: nativeTickFallback,
     } });
     jsb.Node._installNativeShell(undefined, { assetManagement: {
         manager: assetManager, managerPrototype: Object.getPrototypeOf(assetManager), managerDescriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(assetManager)),

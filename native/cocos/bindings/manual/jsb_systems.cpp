@@ -5,21 +5,23 @@
 #include "bindings/jswrapper/config.h"
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-#include <map>
-#include "bindings/auto/jsb_scene_auto.h"
-#include "bindings/manual/jsb_conversions.h"
-#include "bindings/jswrapper/v8/Utils.h"
-#include "core/Director.h"
-#include "core/Scheduler.h"
-#include "bindings/manual/jsb_scheduler.h"
-#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
-    #include "bindings/jswrapper/v8/FrameTrace.h"
-#endif
+    #include <map>
+    #include "bindings/auto/jsb_scene_auto.h"
+    #include "bindings/jswrapper/v8/Utils.h"
+    #include "bindings/manual/NativeEventScope.h"
+    #include "bindings/manual/jsb_conversions.h"
+    #include "bindings/manual/jsb_scheduler.h"
+    #include "core/Director.h"
+    #include "core/Scheduler.h"
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+        #include "bindings/jswrapper/v8/FrameTrace.h"
+    #endif
 
 namespace {
 se::Value systemCallback;
 se::Value emptyUpdate;
 se::Value emptyPostUpdate;
+bool nativeCallbacks{false};
 
 bool invokeReceiver(const se::Value &receiver, cc::core::System::Phase phase, double dt, bool nativeScheduler, bool &handled) {
     handled = true;
@@ -36,6 +38,34 @@ bool invokeReceiver(const se::Value &receiver, cc::core::System::Phase phase, do
     const auto &empty = post ? emptyPostUpdate : emptyUpdate;
     if (resolved && method->StrictEquals(empty.toObject()->_getJSObject())) return true;
     if (!resolved && !catcher.HasCaught()) return false;
+    if (nativeCallbacks) {
+        if (!resolved) {
+            const auto error = catcher.Exception();
+            catcher.Reset();
+            se::HandleObject envelope(se::Object::createPlainObject());
+            envelope->_getJSObject()->CreateDataProperty(isolate->GetCurrentContext(), v8::String::NewFromUtf8Literal(isolate, "error"), error).Check();
+            capture_native_event_error(envelope.get());
+            if (catcher.HasCaught()) catcher.ReThrow();
+            return false;
+        }
+        if (!post && nativeScheduler && method->IsFunction()) {
+            se::Value value;
+            se::internal::jsToSeValue(isolate, method, &value);
+            if (is_native_scheduler_update(value.toObject())) {
+                handled = false;
+                return true;
+            }
+        }
+        const auto args = v8::Array::New(isolate, 1);
+        args->CreateDataProperty(isolate->GetCurrentContext(), 0, v8::Number::New(isolate, dt)).Check();
+        v8::Local<v8::Value> result;
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+        se::frameTrace::recordDispatch(post ? "system.postUpdate" : "system.update");
+    #endif
+        const bool ok = native_event_invoke(receiver.toObject()->_getJSObject(), method, args, result);
+        if (!ok && catcher.HasCaught()) catcher.ReThrow();
+        return ok;
+    }
     se::Value value;
     se::internal::jsToSeValue(isolate, resolved ? method : catcher.Exception(), &value);
     catcher.Reset();
@@ -48,8 +78,7 @@ bool invokeReceiver(const se::Value &receiver, cc::core::System::Phase phase, do
     #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::recordDispatch(post ? "system.postUpdate" : "system.update");
     #endif
-    return systemCallback.toObject()->call(args, 4, nullptr, &result)
-        && result.isBoolean() && result.toBoolean();
+    return systemCallback.toObject()->call(args, 4, nullptr, &result) && result.isBoolean() && result.toBoolean();
 }
 class ScriptSystem final : public cc::core::System {
 public:
@@ -63,7 +92,8 @@ public:
 struct Registration {
     Registration(cc::core::System *system, const se::Value &value, cc::core::Scheduler *native)
     : system(system), native(native) {
-        system->addRef(); receiver.setObject(value.toObject(), true);
+        system->addRef();
+        receiver.setObject(value.toObject(), true);
     }
     ~Registration() {
         if (native) native->setScriptOverride(nullptr);
@@ -89,16 +119,23 @@ bool nativeSchedulerOverride(cc::core::Scheduler *system, cc::core::System::Phas
     return true;
 }
 bool refreshPriorities() {
-    struct Snapshot { cc::core::System *system; se::Value receiver; };
+    struct Snapshot {
+        cc::core::System *system;
+        se::Value receiver;
+    };
     std::vector<Snapshot> systems;
     for (const auto &entry : registrations) {
-        entry.second->system->addRef(); systems.push_back({entry.second->system, entry.second->receiver});
+        entry.second->system->addRef();
+        systems.push_back({entry.second->system, entry.second->receiver});
     }
     bool ok = true;
     for (const auto &value : systems) {
         se::Value priority;
         if (!value.receiver.toObject()->getProperty("_priority", &priority) || !priority.isNumber()) {
-            if (!value.receiver.toObject()->getProperty("priority", &priority) || !priority.isNumber()) { ok = false; break; }
+            if (!value.receiver.toObject()->getProperty("priority", &priority) || !priority.isNumber()) {
+                ok = false;
+                break;
+            }
         }
         value.system->setPriority(priority.toDouble());
     }
@@ -109,7 +146,8 @@ bool refreshPriorities() {
 bool installSystems(se::State &s) {
     const auto &args = s.args();
     if (args.size() != 3) return false;
-    for (const auto &arg : args) if (!arg.isObject() || !arg.toObject()->isFunction()) return false;
+    for (const auto &arg : args)
+        if (!arg.isObject() || !arg.toObject()->isFunction()) return false;
     systemCallback.setObject(args[0].toObject(), true);
     emptyUpdate.setObject(args[1].toObject(), true);
     emptyPostUpdate.setObject(args[2].toObject(), true);
@@ -150,7 +188,8 @@ bool unregisterSystem(se::State &s) {
             registrations.erase(found);
             delete registration;
         }
-    } else scheduler().sort();
+    } else
+        scheduler().sort();
     return true;
 }
 SE_BIND_FUNC(unregisterSystem)
@@ -161,7 +200,10 @@ bool getSystems(se::State &s) {
     for (auto *system : scheduler().getSystems()) {
         // Return the original script receiver or the native system's thin shell.
         for (const auto &entry : registrations) {
-            if (entry.second->system == system) { array->setArrayElement(i++, entry.second->receiver); break; }
+            if (entry.second->system == system) {
+                array->setArrayElement(i++, entry.second->receiver);
+                break;
+            }
         }
     }
     s.rval().setObject(array);
@@ -169,7 +211,7 @@ bool getSystems(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(getSystems)
-}
+} // namespace
 
 bool register_director_systems(se::Object *directorClass) {
     directorClass->defineFunction("_installSystems", _SE(installSystems));
@@ -184,9 +226,12 @@ bool register_director_systems(se::Object *directorClass) {
         systemCallback.setUndefined();
         emptyUpdate.setUndefined();
         emptyPostUpdate.setUndefined();
+        nativeCallbacks = false;
     });
     return true;
 }
+void configure_native_system_callbacks() { nativeCallbacks = true; }
 #else
 bool register_director_systems(se::Object *) { return true; }
+void configure_native_system_callbacks() {}
 #endif

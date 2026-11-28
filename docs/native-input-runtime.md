@@ -2215,3 +2215,48 @@ node native/tests/2d-poc/run-scheduler-api.cjs <previous-player.exe> <exported-d
 node native/tests/2d-poc/run-scheduler-api-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-scheduler-api.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-scheduler-api.json
 ```
+
+## 第六十一批：System 默认接口、目标 ID 与系统回调
+
+本批以 `6e4911b1e7` 为基线。C++ 接管 System 的 id/priority getter/setter、init/update/postUpdate/destroy 默认空方法及 sortByPriority；原生系统调度继续识别当前默认空方法并跳过 VM 交付。排序保留第一次读取双方 `_priority`，以及第一次比较未命中后重新读取左侧 `_priority` 和右侧公开 `priority` 的现有行为，不能把二者合并为一次缓存或简单相减。字符串、任意精度 BigInt、NaN、真实 getter/转换与原始错误使用已有私有运算服务处理。
+
+### 目标 ID 与私有实例
+
+Scheduler.enableForTarget 先读取 uuid，再按需要读取 id；两者均为假值时调用原模块私有 IDGenerator 的当前 getNewId，再写入目标 id。C++ 不建立替代计数器，不重新取随机种子，不在初始化时预读 ID。getNewId 按原顺序保存 prefix 的值、读取/转换并递增 id、执行 setter、调用递增结果的实际 toString，再执行加法。覆盖任意精度 BigInt、数字字符串、Symbol.toPrimitive/valueOf、前缀错误前的部分状态，以及 setter/方法覆写。
+
+私有实例原先只存在于 Native-only `scheduler.legacy.ts` 的词法作用域，无法从普通 JSB 导入得到。本批在该模块末尾追加一次已有 `_installNativeShell` 的 schedulerIdentity 元数据登记，并补充 EDITOR 常量身份；没有增加 export、挂到公开类型的额外属性或初始化探测。验收器移除这两项元数据后，要求整个模块与共享 scheduler.ts 及前批 legacy 源码完全一致。这个模块在本批之前是精确源码快照，本批之后是原快照加 Native 私有登记，旧调度算法仍未改写。旧播放器忽略新元数据，OFF 保留原方法。EDITOR 调用原 getNewId，不据此签收编辑器路径。
+
+System 描述符通过 schedulerRuntime 交接；IDGenerator 使用既有公开类和原型，没有新建绑定类型。IDGenerator 其他实例也使用同一原型实现，但公开 System 与 IDGenerator 的构造器仍为 TS，完整构造和状态所有权继续设门禁。C++ 无 serialize/deserialize，没有新增智能指针。
+
+### 系统回调和显式 tick
+
+系统 update/postUpdate 直接用现有 NativeEventScope/native_event_invoke 调用当前方法和当前 Reflect.apply，保留 this、单个 double dt、运行时赋值/原型/getter、回调中移除及原始异常。规范 Scheduler.update 仍交给原生 Scheduler，不误走用户系统适配；无方法覆写的默认空方法保持零进入。回调所属接收者的注册强引用、注销后的释放和 VM 清理策略沿用原实现，新回调选择在 VM 清理时重置，旧包继续使用原桥。
+
+旧原生桥先把 getter 异常转换为 se::Value，会损失抛出的 Symbol；本批直接传递原始 VM 值。专项记录中前一播放器/新包和当前播放器/旧包均复现损失，当前普通/getter 均保留原值。普通 Error 的既有回归也继续通过。
+
+专项发现显式 Director.tick 仍执行两段 TS 包装，因而一并迁移：单例接收者由 C++ 建立调用/错误作用域并调用实际 native.tick，错误原值交回调用者；借用到其他接收者时调用保存的旧方法的实际 `.call`，保留真实覆写和原始返回值。JSB 仅登记捕获的方法身份。其他 Director API、系统登记包装及公开构造器仍须继续迁移，不能以本项替代完整 Director 签收。
+
+### 验收与后续
+
+普通/getter 各两次 VM、27 个观测区间均无非 main.js 脚本，包含基本属性/空方法、排序、目标 ID、真实转换/覆写、借用 tick、系统回调和异常。前一播放器配新包校准 27 个区间，当前播放器配旧包校准 25 个；OFF 与仅组件原生各覆盖 21 个。后两种配置没有新增的私有实例元数据及原生系统回调入口，按各自适用范围比较。已登记系统的保活、注销回收及 VM 重启有直接证据。[逐区间、原始异常校准与指纹](acceptance/native-2d-20261128/native-system-runtime.json)
+
+105 组继承 profile、三配置 Camera/Canvas 和普通 Release 同包 ON → OFF → ON 纳入验收；逐区间比较业务样本及引擎脚本执行次数，只允许已有脚本减少，保留实际前后差异。System 默认空方法与注销后均为零 API 进入，六个用户方法交付为六次；这与实际函数执行记录分开保存，不作性能结论。原有 60 帧稳态及 gap 的零进入记录继续独立核对，不推广为其他场景的整帧签收。
+
+类型检查、15 套/115 项 Jest、Native/HTML5 构建及三个 C++ 文件的 native/.clang-format / clang-format 12.0.1 校验纳入验收。Web 产物哈希与前批相同，共享 Scheduler/System/IDGenerator 未改。Native-only legacy 保留既有 CRLF 换行，重新构建确认 Native 引擎包哈希相同；夹具始终使用原来同一份数据。无 VM 核心未改，相关日志明确继承。
+
+| 未通过门禁 | 下一步 |
+| --- | --- |
+| System/IDGenerator 的完整实现 | 迁移公开构造、登记/查询等调用包装和其余运行时依赖，保留实例与父类身份、字段顺序及原始错误；EDITOR 另行验证。 |
+| 完整 Scheduler | 诊断格式化/输出、兼容视图与原生状态所有权尚未收敛。目标 ID 算法完成不代表全部 Scheduler 门禁通过。 |
+| 整帧、内部隐藏与默认推广 | 场景加载/其余组件清理、资源权威状态、URL 管线等继续按计划推进，EventDispatcher 保留。Windows 以外平台/后端、非 JIT、物理触摸、启动可靠性和性能仍未签收。 |
+
+历史 `0xC0000008` 启动风险继续保留；没有将本批功能验收当作该风险已解决的证据。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-system-runtime.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-system-runtime.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-system-runtime.cjs <previous-player.exe> <exported-data> <before.json> BEFORE
+node native/tests/2d-poc/run-system-runtime-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-system-runtime.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-system-runtime.json
+```
