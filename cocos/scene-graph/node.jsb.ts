@@ -1813,3 +1813,18 @@ if (nativeDestruction && jsb.Node._installNativeShell?.length === 5) {
         commit: { editor: EDITOR_NOT_IN_PREVIEW, error: errorID },
     } });
 }
+
+// Native math identities; value operations and buffer access stay in C++.
+if (jsb.Node._installNativeShell?.length === 5 && jsb.Vec2 && jsb.Vec3 && jsb.Vec4 && jsb.Quat && jsb.Mat3 && jsb.Mat4) {
+    jsb.Node._installNativeShell(undefined, { mathViews: {
+        vec2: Vec2.prototype, vec2Descriptors: Object.getOwnPropertyDescriptors(Vec2.prototype),
+        types: [
+            { prototype: jsb.Vec2.prototype, descriptors: Object.getOwnPropertyDescriptors(jsb.Vec2.prototype), fields: ['x', 'y'] },
+            { prototype: jsb.Vec3.prototype, descriptors: Object.getOwnPropertyDescriptors(jsb.Vec3.prototype), fields: ['x', 'y', 'z'] },
+            { prototype: jsb.Vec4.prototype, descriptors: Object.getOwnPropertyDescriptors(jsb.Vec4.prototype), fields: ['x', 'y', 'z', 'w'] },
+            { prototype: jsb.Quat.prototype, descriptors: Object.getOwnPropertyDescriptors(jsb.Quat.prototype), fields: ['x', 'y', 'z', 'w'] },
+            { prototype: jsb.Mat3.prototype, descriptors: Object.getOwnPropertyDescriptors(jsb.Mat3.prototype), fields: ['m00', 'm01', 'm02', 'm03', 'm04', 'm05', 'm06', 'm07', 'm08'] },
+            { prototype: jsb.Mat4.prototype, descriptors: Object.getOwnPropertyDescriptors(jsb.Mat4.prototype), fields: ['m00', 'm01', 'm02', 'm03', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15'] },
+        ],
+    } });
+}

@@ -3512,6 +3512,7 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/jsb_node_events.cpp
                         ${CWD}/cocos/bindings/manual/jsb_node_shell.cpp
                         ${CWD}/cocos/bindings/manual/NativeNodeRuntime.cpp
+                        ${CWD}/cocos/bindings/jswrapper/v8/ScriptEngine.cpp
                         ${CWD}/cocos/bindings/manual/jsb_module_register.cpp
                         ${CWD}/cocos/bindings/manual/jsb_systems.cpp
                         ${CWD}/cocos/bindings/manual/jsb_scheduler.cpp

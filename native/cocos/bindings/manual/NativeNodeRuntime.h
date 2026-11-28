@@ -10,6 +10,7 @@ class State;
 class Value;
 } // namespace se
 // Binding-private setup and dispatch. These functions are not script exports.
+void observe_native_pipeline_script(int scriptId, const char* source, size_t length);
 bool register_native_node_runtime_method(se::Object* owner, const char* name, bool (*callback)(se::State&), bool instance = false, bool (*receiverCheck)(se::Object*) = nullptr);
 bool register_native_component_state_methods();
 bool configure_native_node_runtime(v8::Local<v8::Object> metadata, v8::Local<v8::Value>& constructor);

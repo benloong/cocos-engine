@@ -9,6 +9,7 @@
     #include <vector>
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
+    #include "bindings/manual/NativeNodeRuntime.h"
     #include "bindings/manual/jsb_pointer_dispatcher.h"
     #include "bindings/manual/jsb_touch.h"
     #include "core/input/Touch.h"
@@ -241,7 +242,11 @@ bool newVector(Value& result) {
 }
 bool vectorSet(Value method, Value owner, const std::vector<Value>& arguments, bool isStatic) {
     Value ignored;
-    if (!method->StrictEquals(js(isStatic ? staticSet : instanceSet))) return call(method, owner, arguments, ignored);
+    if (!method->StrictEquals(js(isStatic ? staticSet : instanceSet))) {
+        bool handled = false;
+        if (!invoke_native_node_runtime_method(owner, method, arguments, ignored, handled)) return false;
+        return handled || call(method, owner, arguments, ignored);
+    }
     const auto out = isStatic ? arguments[0] : owner;
     const auto x = arguments[isStatic ? 1 : 0];
     if (!isStatic && x->IsObject() && !x->IsFunction()) {
@@ -646,6 +651,42 @@ bool multiply_native_pointer_values(Value first, Value second, Value& result) {
     trim(product);
     v8::Local<v8::BigInt> value;
     if (!v8::BigInt::NewFromWords(context(), product.empty() ? 0 : leftSign != rightSign, static_cast<int>(product.size()), product.data()).ToLocal(&value)) return false;
+    result = value;
+    return true;
+}
+bool bitwise_native_pointer_values(Value first, Value second, bool disjunction, Value& result) {
+    Value a, b;
+    double x = 0, y = 0;
+    if (!primitive(first, a) || (!a->IsBigInt() && !a->NumberValue(context()).To(&x)) || !primitive(second, b) || (!b->IsBigInt() && !b->NumberValue(context()).To(&y))) return false;
+    if (!a->IsBigInt() && !b->IsBigInt()) {
+        int32_t left, right;
+        if (!v8::Number::New(isolate(), x)->Int32Value(context()).To(&left) || !v8::Number::New(isolate(), y)->Int32Value(context()).To(&right)) return false;
+        result = v8::Integer::New(isolate(), disjunction ? left | right : left & right);
+        return true;
+    }
+    if (!a->IsBigInt() || !b->IsBigInt()) return fail("Cannot mix BigInt and other types, use explicit conversions");
+    int leftSign = 0, rightSign = 0, leftCount = a.As<v8::BigInt>()->WordCount(), rightCount = b.As<v8::BigInt>()->WordCount();
+    Words left(leftCount), right(rightCount);
+    a.As<v8::BigInt>()->ToWordsArray(&leftSign, &leftCount, left.data());
+    b.As<v8::BigInt>()->ToWordsArray(&rightSign, &rightCount, right.data());
+    const auto count = std::max(left.size(), right.size()) + 1;
+    const auto complement = [](Words& words) {
+        uint64_t carry = 1;
+        for (auto& word : words) {
+            word = ~word + carry;
+            carry = carry && word == 0;
+        }
+    };
+    left.resize(count);
+    right.resize(count);
+    if (leftSign) complement(left);
+    if (rightSign) complement(right);
+    for (size_t i = 0; i < count; ++i) left[i] = disjunction ? left[i] | right[i] : left[i] & right[i];
+    const auto sign = static_cast<int>(left.back() >> 63);
+    if (sign) complement(left);
+    trim(left);
+    v8::Local<v8::BigInt> value;
+    if (!v8::BigInt::NewFromWords(context(), left.empty() ? 0 : sign, static_cast<int>(left.size()), left.data()).ToLocal(&value)) return false;
     result = value;
     return true;
 }

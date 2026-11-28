@@ -2776,3 +2776,29 @@ node native/tests/2d-poc/run-pipeline-build.cjs <diagnostic-player.exe> <exporte
 node native/tests/2d-poc/run-pipeline-build-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-pipeline-build.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-pipeline-build.json
 ```
+
+## 第七十六批：内置管线初始化与数学视图
+
+本批继续阶段 5 的真实 Director 构建链路。资源包中的 `builtin-pipeline` 属于引擎实现，不能归入用户脚本例外。Native 平台由 C++ 执行下列行为：
+
+| 范围 | C++ 职责 | JSB 职责与保留边界 |
+| --- | --- | --- |
+| Builtin setup | 材质就绪判断、相机迭代、无效相机过滤、相机配置调用、BEGIN/END 事件与 forward/simple 分支顺序 | 不新增脚本类或实现细节导出；实际相机配置和 pass builder 暂仍调用原方法 |
+| 配置与材质初始化 | 设备/API、HDR、阴影格式及尺寸、深度采样能力、平台符号配置、材质 UUID/initialize/效果就绪状态 | 使用原项目模块的类型和事件身份，保留动态属性读取、实际覆写与部分写入后的原始异常 |
+| Vec2.set | 对象与标量重载、假值默认值、逐字段赋值及返回原接收者 | Native-only 元数据登记原型和描述符，Web 实现不变 |
+| Native 数学视图 | Vec2/Vec3/Vec4/Quat/Mat3/Mat4 的 `_data`、字段 getter/setter、底层缓冲区缓存 | 沿用既有类型、字段及缓冲区所有权，不更改旧 view lease 语义，不宣称完整数学 API 已原生化 |
+| rendering 命名空间 | 创建保持键、原型、属性描述符及可扩展性的视图，替换实际格式能力辅助函数 | 保留原 index.jsb.ts 的 Native InstancedBuffer/PipelineStateManager 及其已有适配，不改为共享/Web 入口 |
+
+内置 builder 的识别在 V8 原有脚本编译后、执行前登记，不新增 eval、脚本执行或脚本侧详情 API。只有完整已知模块字节指纹、实际编译脚本 ID、函数源位置及原方法正文全部符合时，才替换其 prototype 上两个方法。仅匹配类名、函数名、sourceURL 或方法正文均不足够；同一 bundle 内位于内置模块范围以外、具有相同方法正文的用户组件/管线对象也保持原调用。未知版本、重新生成或压缩后的模块、字节码没有足够身份信息时保留脚本路径，继续列为未签收配置。指纹是迁移期版本选择机制，不作为处理恶意脚本的安全边界。
+
+ScriptEngine.cpp 需在 CC_NATIVE_DIRECTOR 的逐文件编译定义清单中启用该登记，否则条件代码不会进入播放器。观察记录随 VM 清理，重启后重新登记；命名空间元数据尚未安装的旧包不进行替换。C++ native 函数只捕获原有模块身份和私有状态，不以全局根保有 builder 实例。内部支持代码不新增面向玩家的类型或 binding。
+
+配置中的项目脚本 enum 对象仍按原访问顺序读取；它们与上一批 cc.js 内被打包器折叠的格式常量不同。C++ 位运算保持先左后右的 ToNumeric、Number 的 Int32 语义、任意精度有符号 BigInt 的 AND/OR 及混合类型错误。专项对照包含负数和 100 位掩码，不能将这些值统一收窄到固定宽度整数。
+
+真实 Director 构建与就绪相机测试分别记录。当前已导出的测试场景在 tone mapping effect 未就绪时返回；该实际路径零引擎脚本只证明配置/材质初始化链路下沉。就绪夹具明确执行 forward 和 simple 回调，并覆盖无效相机、错误原样传播及 IteratorClose；夹具中的回调用于验证控制职责，不能替代真实 `_setupCameraConfigs`、光照和渲染通道迁移。完整 builtin、完整数学 API、全部版本/字节码、整帧和默认启用门禁仍为 false。
+
+本批验收正在运行。计划保存六种新旧/关闭/未知模块配置、两次 VM 重启、86 个当前配置隔离区间、136 组继承回归、三个 Camera/Canvas 配置和普通 Release ON → OFF → ON 对照；类型检查、15 套/115 项 Jest、Native/HTML5 构建和 Web 产物指纹独立记录。五个修改的 C++/头文件使用 clang-format 12.0.1 与 `native/.clang-format` 检查，格式与功能结果分别记录。共享/Web 和 editor 内置管线源码不改，无新增智能指针、C++ 序列化或脚本实现细节导出。
+
+验收曾发现触摸兼容路径在替换 Vec2.set 后多一次 V8 调用：旧向量方法身份缓存失配，使已原生化的方法再次经 Function::Call 进入 VM。新旧播放器/包交叉校准证明 fakeEntry 多一次、duplicate 多两次，实际引擎脚本覆盖相同。指针向量适配现复用已有的内部 Native 方法识别，严格接收者的 Native Proxy 也可在 C++ 中直接调用；用户 Proxy 或其他覆写保持实际调用。修复后两个 VM 的计数逐项恢复旧基线，不以放宽计数门禁签收。
+
+下一批先迁移实际相机配置及尺寸/目标初始化，随后按 simple → forward → 各 pass builder 的真实依赖补齐 C++ 行为。每个分支都需证明实际创建/提交工作未被跳过，并保留有引擎脚本的正校准；资源/效果就绪的渲染、像素、关闭回退和不进 JS 的逐帧观测全部通过后，才扩大完整管线签收范围。

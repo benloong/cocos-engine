@@ -18,5 +18,6 @@ bool subtract_native_pointer_values(v8::Local<v8::Value> a, v8::Local<v8::Value>
 bool add_native_pointer_values(v8::Local<v8::Value> a, v8::Local<v8::Value> b, v8::Local<v8::Value>& result);
 bool divide_native_pointer_values(v8::Local<v8::Value> a, v8::Local<v8::Value> b, v8::Local<v8::Value>& result);
 bool multiply_native_pointer_values(v8::Local<v8::Value> a, v8::Local<v8::Value> b, v8::Local<v8::Value>& result);
+bool bitwise_native_pointer_values(v8::Local<v8::Value> a, v8::Local<v8::Value> b, bool disjunction, v8::Local<v8::Value>& result);
 bool native_pointer_property_key(v8::Local<v8::Value> value, v8::Local<v8::Name>& result);
 #endif

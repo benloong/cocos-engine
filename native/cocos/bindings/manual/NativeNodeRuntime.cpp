@@ -4,6 +4,7 @@
     #include <array>
     #include <cstring>
     #include <functional>
+    #include <string_view>
     #include "bindings/auto/jsb_scene_auto.h"
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
@@ -289,6 +290,12 @@ enum Method { FIELD,
               FRAMEWORK_FLOAT_SUPPORT,
               DIRECTOR_BUILD_PIPELINE,
               ROOT_PIPELINE_CHANGED,
+              MATH_DATA,
+              MATH_FIELD_GET,
+              MATH_FIELD_SET,
+              VEC2_SET_VALUE,
+              BUILTIN_PIPELINE_SETUP,
+              BUILTIN_PIPELINE_INIT,
               SCHEDULER_ASSERT,
               SCHEDULER_CONSTRUCT,
               SCHEDULER_CONSTRUCTOR_CALL,
@@ -334,7 +341,7 @@ struct StrictMethod {
 std::vector<StrictMethod> strictMethods;
 std::array<se::Value, 10> runtimeGetters;
 se::Value sharedProcessor, processorConstructor, uiProperties, vec3, quat, valueType;
-se::Value reflectGet, reflectSet, reflectConstruct, defineProperty, objectPrototype, arrayForEach, arrayIncludes;
+se::Value reflectGet, reflectSet, reflectConstruct, reflectExtensible, reflectPreventExtensions, defineProperty, objectPrototype, arrayForEach, arrayIncludes;
 se::Value legacy, nodeCtorFunction, viewNodeClass, classRegistry, serializationState, uiWarning, applyBuiltin, sceneNodeClass, legacySceneCtor;
 se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin, booleanBuiltin;
 se::Value fieldCleanup, originalClassTest, originalAttrsGet, originalInheritance, originalValue;
@@ -348,6 +355,16 @@ se::Value materialViews;
 se::Value assetManagement, releaseTemps;
 se::Value schedulerRuntime, schedulerClass, directorScheduler, nativeDirector;
 se::Value sceneLoading;
+se::Value builtinPipelineRuntime;
+struct BuiltinScriptRange {
+    int id;
+    int beginLine;
+    int beginColumn;
+    int endLine;
+    int endColumn;
+};
+std::vector<BuiltinScriptRange> builtinPipelineScripts;
+bool builtinPipelineObserverCleanup{false};
 bool nativeWindowResizeReady{false};
 bool nativeWindowResizeForced{false};
 bool fieldCleanupJIT = true;
@@ -551,12 +568,12 @@ bool passiveProperty(Value object, Value name, const char* field, Value& result)
     }
     return false;
 }
-bool functionSource(Value value, const char* expected, bool engine = false) {
+bool functionSource(Value value, const char* expected, bool engine = false, const char* resource = "src/cocos-js/cc.js") {
     if (!value->IsFunction() || value->IsProxy()) return false;
     const auto function = value.As<v8::Function>();
     if (engine) {
         const auto origin = function->GetScriptOrigin().ResourceName();
-        if (origin.IsEmpty() || !origin->StrictEquals(key("src/cocos-js/cc.js"))) return false;
+        if (origin.IsEmpty() || !origin->StrictEquals(key(resource))) return false;
     }
     v8::Local<v8::String> source;
     if (!function->ToString(context()).ToLocal(&source)) return false;
@@ -2024,14 +2041,15 @@ bool schedulerDispatch(Value owner, int operation, Arguments arguments, Value& r
     return false;
 }
 bool installMember(Object prototype, Object descriptors, const char* name, Method kind, int length,
-                   bool getter, Method setter, Arguments captures, bool classMember = false, bool strictReceiver = false, bool arrow = false) {
+                   bool getter, Method setter, Arguments captures, bool classMember = false, bool strictReceiver = false, bool arrow = false, const char* functionName = nullptr) {
     Value expected, current, original, selected, configurable, enumerable, writable, replacement;
     if (!get(descriptors, name, expected)) return false;
     if (!expected->IsObject()) return true;
     if (!prototype->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&current)) return false;
     if (!current->IsObject() || !own(expected.As<v8::Object>(), getter ? "get" : "value", original) || !own(current.As<v8::Object>(), getter ? "get" : "value", selected) || !original->StrictEquals(selected) || !get(current, "configurable", configurable) || !configurable->IsTrue()) return true;
-    const std::string methodName = classMember ? (getter ? std::string("get ") + name : name) : getter ? "get"
-                                                                                                       : "";
+    const std::string methodName = functionName ? functionName : classMember ? (getter ? std::string("get ") + name : name)
+                                                             : getter        ? "get"
+                                                                             : "";
     if (!make(kind, methodName.c_str(), length, captures, replacement, !getter && !classMember && !arrow, strictReceiver) || !get(current, "enumerable", enumerable)) return false;
     if (!getter) {
         if (!get(current, "writable", writable)) return false;
@@ -2084,6 +2102,60 @@ bool configureBackendFacade(Value calls, Value backend) {
         if (!method->IsFunction() || !calls.As<v8::Object>()->HasOwnProperty(context(), name.As<v8::String>()).FromMaybe(false)) return true;
         return make(UI_BACKEND_CALL, "", 0, {method}, replacement, true) && set(calls, name, replacement);
     });
+}
+bool installBuiltinPipeline(Value builder) {
+    if (!builder->IsObject() || builder->IsProxy() || !builtinPipelineRuntime.isObject()) return true;
+    const auto prototype = builder.As<v8::Object>()->GetPrototype();
+    if (!prototype->IsObject() || prototype->IsProxy()) return true;
+    const auto descriptors = v8::Object::New(isolate()), runtime = v8::Object::New(isolate());
+    int scriptId = -1;
+    constexpr const char* SETUP = R"JS(setup(cameras,ppl){//TODO(zhouzhenglong):Makedefaulteffectassetloadingearlierandremove_initMaterialsif(this._initMaterials(ppl)){return;}//Rendercameras//log(`====================OneFrame====================`);for(constcameraofcameras){//Skipinvalidcameraif(!camera.scene||!camera.window){continue;}//Setupcameraconfigsthis._setupCameraConfigs(ppl,camera,this._configs,this._cameraConfigs);//log(`Setupcamera:${camera.node!.name},window:${camera.window.renderWindowId},isFull:${this._cameraConfigs.enableFullPipeline},`//+`size:${camera.window.width}x${camera.window.height}`);this._pipelineEvent.emit(PipelineEventType.RENDER_CAMERA_BEGIN,camera);//Buildpipelineif(this._cameraConfigs.enableFullPipeline){this._buildForwardPipeline(ppl,camera,camera.scene,this._passBuilders);}else{this._buildSimplePipeline(ppl,camera);}this._pipelineEvent.emit(PipelineEventType.RENDER_CAMERA_END,camera);}})JS";
+    constexpr const char* INIT = R"JS(_initMaterials(ppl){if(this._initialized){return0;}setupPipelineConfigs(ppl,this._configs);//Whenaddneweffectasset,pleaseadditsuuidtothedependentAssetsincc.config.json.this._copyAndTonemapMaterial._uuid=`builtin-pipeline-tone-mapping-material`;this._copyAndTonemapMaterial.initialize({effectName:'pipeline/post-process/tone-mapping'});if(this._copyAndTonemapMaterial.effectAsset){this._initialized=true;}returnthis._initialized?0:1;})JS";
+    for (const auto* name : {"setup", "_initMaterials"}) {
+        Value descriptor, method;
+        if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&descriptor)) return false;
+        if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", method) || !method->IsFunction() || method->IsProxy()) return true;
+        const auto id = method.As<v8::Function>()->ScriptId();
+        const auto line = method.As<v8::Function>()->GetScriptLineNumber(), column = method.As<v8::Function>()->GetScriptColumnNumber();
+        bool trusted = false;
+        for (const auto& range : builtinPipelineScripts)
+            if (range.id == id && (line > range.beginLine || (line == range.beginLine && column >= range.beginColumn)) && (line < range.endLine || (line == range.endLine && column < range.endColumn))) trusted = true;
+        if (!trusted || (scriptId >= 0 && scriptId != id) || !functionSource(method, std::string(name) == "setup" ? SETUP : INIT)) return true;
+        scriptId = id;
+        if (!descriptors->CreateDataProperty(context(), key(name), descriptor).FromMaybe(false)) return false;
+    }
+    Value value;
+    for (const auto* name : {"sys", "renderer"}) {
+        if (!passiveProperty(js(legacy), key(name), "value", value)) return true;
+        if (!runtime->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
+    }
+    for (const auto* name : {"types", "pipeline", "events"})
+        if (!get(js(builtinPipelineRuntime), name, value) || !runtime->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
+    return installMember(prototype.As<v8::Object>(), descriptors, "setup", BUILTIN_PIPELINE_SETUP, 2, false, NO_SETTER, {runtime}, true, true) && installMember(prototype.As<v8::Object>(), descriptors, "_initMaterials", BUILTIN_PIPELINE_INIT, 1, false, NO_SETTER, {runtime}, true, true);
+}
+bool setupBuiltinPipeline(Value runtime, Value pipeline, Value configs) {
+    Value types, formats, features, api, sys, renderer, device, left, right, sample, value, other, method, ignored, shadows, output, supportNamespace;
+    if (!get(runtime, "types", types) || !get(types, "format", formats) || !get(types, "features", features) || !get(types, "api", api) || !get(runtime, "sys", sys) || !get(runtime, "renderer", renderer)) return false;
+    if (!get(features, "SAMPLED_TEXTURE", left) || !get(features, "LINEAR_FILTER", right) || !bitwise_native_pointer_values(left, right, true, sample) || !get(pipeline, "device", device)) return false;
+    if (!get(sys, "isNative", value) || !set(configs, "isWeb", v8::Boolean::New(isolate(), !truth(value)))) return false;
+    for (const auto& entry : {std::pair<const char*, const char*>{"isWebGL1", "WEBGL"}, {"isWebGL2", "WEBGL2"}, {"isWebGPU", "WEBGPU"}})
+        if (!get(device, "gfxAPI", left) || !get(api, entry.second, right) || !set(configs, entry.first, v8::Boolean::New(isolate(), left->StrictEquals(right)))) return false;
+    if (!get(sys, "isMobile", value) || !set(configs, "isMobile", value) || !get(pipeline, "pipelineSceneData", value) || !get(value, "isHDR", value) || !set(configs, "isHDR", value) || !dynamic(pipeline, "getMacroBool", {key("CC_USE_FLOAT_OUTPUT")}, value) || !set(configs, "useFloatOutput", value)) return false;
+    if (!get(pipeline, "pipelineSceneData", value) || !get(value, "postSettings", value) || !get(value, "toneMappingType", value) || !set(configs, "toneMappingType", value) || !get(pipeline, "pipelineSceneData", value) || !get(value, "shadows", shadows)) return false;
+    if (!get(shadows, "enabled", value) || !set(configs, "shadowEnabled", value) || !get(runtime, "pipeline", supportNamespace) || !get(supportNamespace, "supportsR32FloatTexture", method) || !get(pipeline, "device", value) || !call(method, supportNamespace, {value}, output)) return false;
+    if (!get(formats, truth(output) ? "R32F" : "RGBA8", value) || !set(configs, "shadowMapFormat", value) || !get(configs, "shadowMapSize", value) || !get(value, "set", method) || !get(shadows, "size", other) || !call(method, value, {other}, ignored) || !get(shadows, "enabled", value)) return false;
+    if (truth(value)) {
+        if (!get(shadows, "type", left) || !get(renderer, "scene", right) || !get(right, "ShadowType", right) || !get(right, "Planar", right)) return false;
+        value = v8::Boolean::New(isolate(), left->StrictEquals(right));
+    }
+    if (!set(configs, "usePlanarShadow", value) || !get(pipeline, "device", value) || !get(value, "capabilities", value) || !get(value, "screenSpaceSignY", value) || !set(configs, "screenSpaceSignY", value)) return false;
+    if (!get(pipeline, "device", value) || !get(value, "getFormatFeatures", method) || !get(formats, "DEPTH_STENCIL", other) || !call(method, value, {other}, value) || !bitwise_native_pointer_values(value, sample, false, value) || !set(configs, "supportDepthSample", v8::Boolean::New(isolate(), value->StrictEquals(sample)))) return false;
+    if (!get(device, "capabilities", value) || !get(value, "screenSpaceSignY", value) || !get(configs, "platform", other) || !get(configs, "isMobile", output) || !set(other, "x", v8::Number::New(isolate(), truth(output) ? 1.0 : 0.0))) return false;
+    Value platform;
+    int32_t high;
+    if (!get(configs, "platform", platform) || !multiply_native_pointer_values(value, v8::Number::New(isolate(), 0.5), value) || !add_native_pointer_values(value, v8::Number::New(isolate(), 0.5), value) || !value->Int32Value(context()).To(&high)) return false;
+    if (!get(device, "capabilities", value) || !get(value, "clipSpaceSignY", value) || !multiply_native_pointer_values(value, v8::Number::New(isolate(), 0.5), value) || !add_native_pointer_values(value, v8::Number::New(isolate(), 0.5), value) || !bitwise_native_pointer_values(v8::Integer::New(isolate(), static_cast<int32_t>(static_cast<uint32_t>(high) << 1U)), value, true, value)) return false;
+    return set(platform, "w", value);
 }
 bool run(Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
@@ -2426,6 +2498,60 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         if (kind == FRAMEWORK_GET_EDITOR) return get(state, "editor", result);
         if (kind == FRAMEWORK_SET_EDITOR && !set(state, "editor", arg(0))) return false;
         return get(state, "force", force) && set(force, "force", v8::True(isolate()));
+    }
+    if (kind == MATH_DATA) {
+        if (!get(receiver, "__data", value)) return false;
+        if (!truth(value)) {
+            Value type, buffer;
+            if (!get(context()->Global(), "Float32Array", type) || !dynamic(receiver, "underlyingData", {}, buffer) || !construct(type, {buffer}, type, value) || !set(receiver, "__data", value)) return false;
+        }
+        return get(receiver, "__data", result);
+    }
+    if (kind == MATH_FIELD_GET || kind == MATH_FIELD_SET) {
+        Value offset, data;
+        if (!capture(1, offset) || !dynamic(receiver, "_data", {}, data)) return false;
+        return kind == MATH_FIELD_GET ? get(data, offset, result) : set(data, offset, arg(0));
+    }
+    if (kind == VEC2_SET_VALUE) {
+        if (arg(0)->IsNull() || (arg(0)->IsObject() && !arg(0)->IsFunction())) {
+            if (!get(arg(0), "x", value) || !set(receiver, "x", value) || !get(arg(0), "y", value) || !set(receiver, "y", value)) return false;
+        } else if (!set(receiver, "x", truth(arg(0)) ? arg(0) : Value(v8::Integer::New(isolate(), 0))) || !set(receiver, "y", truth(arg(1)) ? arg(1) : Value(v8::Integer::New(isolate(), 0))))
+            return false;
+        result = receiver;
+        return true;
+    }
+    if (kind == BUILTIN_PIPELINE_INIT) {
+        Value runtime, configs, material;
+        if (!get(receiver, "_initialized", value)) return false;
+        result = v8::Integer::New(isolate(), 0);
+        if (truth(value)) return true;
+        if (!capture(1, runtime) || !get(receiver, "_configs", configs) || !setupBuiltinPipeline(runtime, arg(0), configs) || !get(receiver, "_copyAndTonemapMaterial", material) || !set(material, "_uuid", key("builtin-pipeline-tone-mapping-material"))) return false;
+        const auto info = v8::Object::New(isolate());
+        if (!info->CreateDataProperty(context(), key("effectName"), key("pipeline/post-process/tone-mapping")).FromMaybe(false) || !get(receiver, "_copyAndTonemapMaterial", material) || !dynamic(material, "initialize", {info}, ignored) || !get(receiver, "_copyAndTonemapMaterial", material) || !get(material, "effectAsset", value)) return false;
+        if (truth(value) && !set(receiver, "_initialized", v8::True(isolate()))) return false;
+        if (!get(receiver, "_initialized", value)) return false;
+        result = v8::Integer::New(isolate(), truth(value) ? 0 : 1);
+        return true;
+    }
+    if (kind == BUILTIN_PIPELINE_SETUP) {
+        Value runtime, events;
+        if (!dynamic(receiver, "_initMaterials", {arg(1)}, value)) return false;
+        if (truth(value)) return true;
+        if (!capture(1, runtime) || !get(runtime, "events", events)) return false;
+        return each(arg(0), [&](Value camera) {
+            Value scene, window, configs, cameraConfigs, emitter;
+            if (!get(camera, "scene", scene)) return false;
+            if (!truth(scene)) return true;
+            if (!get(camera, "window", window)) return false;
+            if (!truth(window)) return true;
+            if (!get(receiver, "_setupCameraConfigs", method) || !get(receiver, "_configs", configs) || !get(receiver, "_cameraConfigs", cameraConfigs) || !call(method, receiver, {arg(1), camera, configs, cameraConfigs}, ignored) || !get(receiver, "_pipelineEvent", emitter) || !get(emitter, "emit", method) || !get(events, "RENDER_CAMERA_BEGIN", value) || !call(method, emitter, {value, camera}, ignored) || !get(receiver, "_cameraConfigs", cameraConfigs) || !get(cameraConfigs, "enableFullPipeline", value)) return false;
+            if (truth(value)) {
+                Value passes;
+                if (!get(receiver, "_buildForwardPipeline", method) || !get(camera, "scene", scene) || !get(receiver, "_passBuilders", passes) || !call(method, receiver, {arg(1), camera, scene, passes}, ignored)) return false;
+            } else if (!dynamic(receiver, "_buildSimplePipeline", {arg(1), camera}, ignored))
+                return false;
+            return get(receiver, "_pipelineEvent", emitter) && get(emitter, "emit", method) && get(events, "RENDER_CAMERA_END", value) && call(method, emitter, {value, camera}, ignored);
+        });
     }
     if (kind == FRAMEWORK_RESIZE) {
         Value state, force, windows;
@@ -3166,7 +3292,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind == PIPELINE_SET_BUILDER || kind == PIPELINE_GET_BUILDER) {
         Value setup, builders;
         if (!capture(1, setup) || !get(setup, "builders", builders)) return false;
-        if (kind == PIPELINE_SET_BUILDER) return dynamic(builders, "set", {arg(0), arg(1)}, ignored) && get(setup, "resize", method) && call(method, undefined(), {}, ignored);
+        if (kind == PIPELINE_SET_BUILDER) return dynamic(builders, "set", {arg(0), arg(1)}, ignored) && (!arg(0)->StrictEquals(key("Builtin")) || installBuiltinPipeline(arg(1))) && get(setup, "resize", method) && call(method, undefined(), {}, ignored);
         if (!dynamic(builders, "get", {arg(0)}, result)) return false;
         return truth(result) || dynamic(builders, "get", {key("Forward")}, result);
     }
@@ -4192,7 +4318,7 @@ void initialize() {
     directorConstructorKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.director.constructor")));
     Value object, method, prototype;
     context()->Global()->Get(context(), key("Reflect")).ToLocal(&object);
-    for (const auto& entry : {std::pair<const char*, se::Value*>{"get", &reflectGet}, {"set", &reflectSet}, {"construct", &reflectConstruct}}) {
+    for (const auto& entry : {std::pair<const char*, se::Value*>{"get", &reflectGet}, {"set", &reflectSet}, {"construct", &reflectConstruct}, {"isExtensible", &reflectExtensible}, {"preventExtensions", &reflectPreventExtensions}}) {
         get(object, entry.first, method);
         root(method, *entry.second);
     }
@@ -4232,11 +4358,71 @@ void initialize() {
         nativeComponentCleanup = false;
         nativeObjectCleanup = false;
         directorServices.setUndefined();
+        reflectExtensible.setUndefined();
+        reflectPreventExtensions.setUndefined();
+        builtinPipelineRuntime.setUndefined();
         directorConstructorKey.Reset();
         methodKey.Reset();
     });
 }
 } // namespace
+
+void observe_native_pipeline_script(int scriptId, const char* source, size_t length) {
+    const std::string_view text(source, length);
+    const auto begin = text.find("System.register(\"chunks:///_virtual/builtin-pipeline.js\"");
+    if (begin == std::string_view::npos) return;
+    const auto next = text.find("\nSystem.register(", begin + 1);
+    const auto module = text.substr(begin, next == std::string_view::npos ? text.size() - begin : next - begin);
+    uint64_t hash = UINT64_C(14695981039346656037);
+    size_t count = 0;
+    for (const unsigned char byte : module) {
+        hash = (hash ^ byte) * UINT64_C(1099511628211);
+        ++count;
+    }
+    // This identifies the whole bundled implementation, including its free
+    // helpers. A familiar method name alone must not select native behavior.
+    if (count != 71991 || hash != UINT64_C(0x77f5b694dde43128)) return;
+    if (!builtinPipelineObserverCleanup) {
+        builtinPipelineObserverCleanup = true;
+        se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
+            builtinPipelineScripts.clear();
+            builtinPipelineObserverCleanup = false;
+        });
+    }
+    const auto position = [&](size_t end, int& line, int& column) {
+        line = column = 0;
+        for (size_t i = 0; i < end;) {
+            const auto byte = static_cast<unsigned char>(source[i]);
+            if (byte == '\r' || byte == '\n') {
+                if (byte == '\r' && i + 1 < end && source[i + 1] == '\n') ++i;
+                ++i;
+                ++line;
+                column = 0;
+                continue;
+            }
+            unsigned count = byte < 128 ? 1 : byte >= 194 && byte < 224 ? 2
+                                          : byte < 240 && byte >= 224   ? 3
+                                          : byte >= 240 && byte <= 244  ? 4
+                                                                        : 0;
+            if (!count || i + count > end) return false;
+            for (unsigned j = 1; j < count; ++j)
+                if ((static_cast<unsigned char>(source[i + j]) & 192U) != 128U) return false;
+            if (count >= 3) {
+                const auto second = static_cast<unsigned char>(source[i + 1]);
+                if ((byte == 224 && second < 160) || (byte == 237 && second >= 160) || (byte == 240 && second < 144) || (byte == 244 && second >= 144)) return false;
+            }
+            if (count == 3 && byte == 226 && static_cast<unsigned char>(source[i + 1]) == 128 && (static_cast<unsigned char>(source[i + 2]) == 168 || static_cast<unsigned char>(source[i + 2]) == 169)) {
+                ++line;
+                column = 0;
+            } else
+                column += count == 4 ? 2 : 1;
+            i += count;
+        }
+        return true;
+    };
+    BuiltinScriptRange range{scriptId};
+    if (position(begin, range.beginLine, range.beginColumn) && position(next == std::string_view::npos ? length : next, range.endLine, range.endColumn)) builtinPipelineScripts.push_back(range);
+}
 
 bool register_native_node_runtime_method(se::Object* owner, const char* name, bool (*function)(se::State&), bool instance, bool (*receiverCheck)(se::Object*)) {
     initialize();
@@ -4326,6 +4512,58 @@ bool configure_native_node_runtime_accessors(Object metadata) {
 bool configure_native_node_views(Object metadata, Value& response) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
+    if (!get(metadata, "mathViews", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        Value types;
+        if (!get(setup, "vec2", prototype) || !prototype->IsObject() || !get(setup, "vec2Descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "set", VEC2_SET_VALUE, 2, false, NO_SETTER, {}, true, true) || !get(setup, "types", types)) return false;
+        if (!each(types, [&](Value entry) {
+                Value owner, snapshot, fields;
+                if (!get(entry, "prototype", owner) || !owner->IsObject() || !get(entry, "descriptors", snapshot) || !snapshot->IsObject() || !get(entry, "fields", fields) || !installMember(owner.As<v8::Object>(), snapshot.As<v8::Object>(), "_data", MATH_DATA, 0, false, NO_SETTER, {}, false, true, false, "_data")) return false;
+                uint32_t index = 0;
+                return each(fields, [&](Value name) {
+                    if (!name->IsString()) return false;
+                    v8::String::Utf8Value field(isolate(), name);
+                    return installMember(owner.As<v8::Object>(), snapshot.As<v8::Object>(), *field, MATH_FIELD_GET, 0, true, MATH_FIELD_SET, {v8::Integer::NewFromUnsigned(isolate(), index++)}, false, true);
+                });
+            })) return false;
+    }
+    if (!get(metadata, "renderPipelineNamespace", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        Value source, support, nativeSupport;
+        if (!get(setup, "source", source) || !source->IsObject() || source->IsProxy() || !get(setup, "support", support) || !make(FRAMEWORK_FLOAT_SUPPORT, "supportsR32FloatTexture", 1, {support}, nativeSupport, true)) return false;
+        const auto owner = v8::Object::New(isolate()), packet = v8::Object::New(isolate()), runtime = v8::Object::New(isolate());
+        if (!owner->SetPrototype(context(), source.As<v8::Object>()->GetPrototype()).FromMaybe(false)) return false;
+        v8::Local<v8::Array> names;
+        if (!source.As<v8::Object>()->GetPropertyNames(context(), v8::KeyCollectionMode::kOwnOnly, v8::ALL_PROPERTIES, v8::IndexFilter::kIncludeIndices, v8::KeyConversionMode::kKeepNumbers).ToLocal(&names)) return false;
+        for (uint32_t i = 0; i < names->Length(); ++i) {
+            Value name, descriptor, data, writable, enumerable, configurable, getter, setter;
+            if (!names->Get(context(), i).ToLocal(&name) || !name->IsName() || !source.As<v8::Object>()->GetOwnPropertyDescriptor(context(), name.As<v8::Name>()).ToLocal(&descriptor) || !descriptor->IsObject() || !get(descriptor, "enumerable", enumerable) || !get(descriptor, "configurable", configurable)) return false;
+            const auto original = descriptor.As<v8::Object>();
+            const bool replaced = name->StrictEquals(key("supportsR32FloatTexture"));
+            if (own(original, "value", data)) {
+                if (!get(descriptor, "writable", writable)) return false;
+                v8::PropertyDescriptor property(replaced ? nativeSupport : data, truth(writable));
+                property.set_enumerable(truth(enumerable));
+                property.set_configurable(truth(configurable));
+                if (!owner->DefineProperty(context(), name.As<v8::Name>(), property).FromMaybe(false)) return false;
+            } else {
+                if (!get(descriptor, "get", getter) || !get(descriptor, "set", setter)) return false;
+                if (replaced && !make(CONSTANT_GET, "get supportsR32FloatTexture", 0, {nativeSupport}, getter)) return false;
+                v8::PropertyDescriptor property(getter, setter);
+                property.set_enumerable(truth(enumerable));
+                property.set_configurable(truth(configurable));
+                if (!owner->DefineProperty(context(), name.As<v8::Name>(), property).FromMaybe(false)) return false;
+            }
+        }
+        if (!call(js(reflectExtensible), undefined(), {source}, value) || (!truth(value) && !call(js(reflectPreventExtensions), undefined(), {owner}, value))) return false;
+        for (const auto* name : {"types", "events"})
+            if (!get(setup, name, value) || !runtime->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
+        if (!runtime->CreateDataProperty(context(), key("pipeline"), owner).FromMaybe(false) || !packet->CreateDataProperty(context(), key("pipeline"), owner).FromMaybe(false)) return false;
+        root(runtime, builtinPipelineRuntime);
+        response = packet;
+    }
     if (!get(metadata, "directorServices", setup)) return false;
     if (setup->IsObject()) {
         initialize();
@@ -5279,6 +5517,13 @@ bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se
 bool invoke_native_node_runtime_method(Value receiver, Value method, const Arguments& arguments, Value& result, bool& handled) {
     Value data;
     handled = false;
+    if (method->IsProxy()) {
+        for (const auto& entry : strictMethods) {
+            if (!method->StrictEquals(js(entry.function))) continue;
+            handled = true;
+            return run(js(entry.data).As<v8::Object>(), receiver, arguments, result);
+        }
+    }
     if (!tagged(method, data)) return false;
     if (!data->IsArray()) return true;
     handled = true;
