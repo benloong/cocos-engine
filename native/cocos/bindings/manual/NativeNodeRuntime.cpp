@@ -334,6 +334,11 @@ enum Method { FIELD,
               BUILTIN_POST_TONE,
               BUILTIN_POST_FXAA,
               BUILTIN_POST_FSR,
+              NATIVE_GEOMETRY_CACHE_GET,
+              NATIVE_GEOMETRY_CACHE_SET,
+              NATIVE_GEOMETRY_BUFFER,
+              NATIVE_GEOMETRY_SCALAR_GET,
+              NATIVE_GEOMETRY_SCALAR_SET,
               GEOMETRY_SPHERE_SET,
               GEOMETRY_FIELD_GET,
               GEOMETRY_FIELD_SET,
@@ -413,6 +418,13 @@ struct BuiltinScriptRange {
 };
 std::vector<BuiltinScriptRange> builtinPipelineScripts;
 std::vector<int> geometryScripts;
+struct NativeGeometryView {
+    se::Value prototype;
+    se::Value constructor;
+    se::Value source;
+    se::Value fields;
+};
+std::vector<NativeGeometryView> nativeGeometryViews;
 bool builtinPipelineObserverCleanup{false};
 bool nativeWindowResizeReady{false};
 bool nativeWindowResizeForced{false};
@@ -2199,10 +2211,79 @@ bool builtinBloomType(Value& result) {
 bool geometryMethod(Value method, const char* source) {
     return method->IsFunction() && !method->IsProxy() && std::find(geometryScripts.begin(), geometryScripts.end(), method.As<v8::Function>()->ScriptId()) != geometryScripts.end() && functionSource(method, source, true, "src/cocos-js/cc.js", true);
 }
+void geometryViewKeyTrap(const v8::FunctionCallbackInfo<v8::Value>& args) {
+    const auto state = args.Data().As<v8::Array>();
+    const auto names = state->Get(context(), 0).ToLocalChecked().As<v8::Array>();
+    names->CreateDataProperty(context(), names->Length(), args[1]).Check();
+    args.GetReturnValue().Set(args.Length() == 4 ? Value(v8::True(isolate())) : state->Get(context(), 1).ToLocalChecked());
+}
+bool geometryViewKey(Value method, const char* expected, bool setter, bool write) {
+    // Verified SDK accessors run only against this isolated native probe. The
+    // cached branch reveals captured keys without reading user objects or fields.
+    const auto names = v8::Array::New(isolate()), value = v8::Array::New(isolate(), 1), state = v8::Array::New(isolate(), 2);
+    if (!value->CreateDataProperty(context(), 0, v8::Integer::New(isolate(), 0)).FromMaybe(false) || !state->CreateDataProperty(context(), 0, names).FromMaybe(false) || !state->CreateDataProperty(context(), 1, value).FromMaybe(false)) return false;
+    const auto handler = v8::Object::New(isolate()), target = v8::Object::New(isolate());
+    v8::Local<v8::Function> trap;
+    v8::Local<v8::Proxy> probe;
+    if (!v8::Function::New(context(), geometryViewKeyTrap, state).ToLocal(&trap) || !handler->CreateDataProperty(context(), key(write ? "set" : "get"), trap).FromMaybe(false) || !target->SetPrototype(context(), v8::Null(isolate())).FromMaybe(false) || !v8::Proxy::New(context(), target, handler).ToLocal(&probe)) return false;
+    Value result;
+    v8::TryCatch catcher(isolate());
+    if (!call(method, probe, setter ? Arguments{v8::Integer::New(isolate(), 0)} : Arguments{}, result)) {
+        catcher.Reset();
+        return false;
+    }
+    if (names->Length() != (write ? 1U : 2U)) return false;
+    for (uint32_t i = 0; i < names->Length(); ++i)
+        if (!names->Get(context(), i).ToLocalChecked()->StrictEquals(key(expected))) return false;
+    return true;
+}
+bool installNativeGeometryViews() {
+    const char* const cachedGet = R"JS(get(){if(this[propCacheKey]===undefined){this[propCacheKey]=this[propRealKey];}returnthis[propCacheKey];})JS";
+    const char* const cachedSet = R"JS(set(value){this[propRealKey]=value;})JS";
+    for (const auto& view : nativeGeometryViews) {
+        const auto prototype = js(view.prototype).As<v8::Object>();
+        v8::Local<v8::Array> names;
+        if (!prototype->GetOwnPropertyNames(context()).ToLocal(&names)) return false;
+        for (uint32_t i = 0; i < names->Length(); ++i) {
+            Value name, descriptor, getter, setter;
+            if (!names->Get(context(), i).ToLocal(&name) || !name->IsString()) continue;
+            v8::String::Utf8Value text(isolate(), name);
+            if (!prototype->GetOwnPropertyDescriptor(context(), name.As<v8::Name>()).ToLocal(&descriptor) || !descriptor->IsObject()) continue;
+            const auto snapshot = v8::Object::New(isolate());
+            if (!snapshot->CreateDataProperty(context(), name.As<v8::Name>(), descriptor).FromMaybe(false)) return false;
+            if (std::strcmp(*text, "_arraybuffer") == 0) {
+                Value method;
+                if (!own(descriptor.As<v8::Object>(), "value", method) || !geometryMethod(method, R"JS(function(){if(!this.__data){this.__data=this.underlyingData();}returnthis.__data;})JS")) continue;
+                if (!installMember(prototype, snapshot, *text, NATIVE_GEOMETRY_BUFFER, 0, false, NO_SETTER, {}, false, true)) return false;
+                continue;
+            }
+            if (!own(descriptor.As<v8::Object>(), "get", getter) || !own(descriptor.As<v8::Object>(), "set", setter)) continue;
+            if (geometryMethod(getter, cachedGet) && geometryMethod(setter, cachedSet)) {
+                const auto cacheKey = std::string("_$cache_") + *text, realKey = std::string("_$_") + *text;
+                if (!geometryViewKey(getter, cacheKey.c_str(), false, false) || !geometryViewKey(setter, realKey.c_str(), true, true)) continue;
+                if (!installMember(prototype, snapshot, *text, NATIVE_GEOMETRY_CACHE_GET, 0, true, NATIVE_GEOMETRY_CACHE_SET, {key(cacheKey.c_str()), key(realKey.c_str())}, false, true)) return false;
+                continue;
+            }
+            if (!view.source.isObject()) continue;
+            Value fields, field, current, size;
+            if (!passiveProperty(js(view.constructor), key("__nativeFields__"), "value", fields) || !fields->StrictEquals(js(view.source)) || !passiveProperty(js(view.fields), name, "value", field) || !passiveProperty(fields, name, "value", current) || !field->StrictEquals(current)) continue;
+            if (!passiveProperty(field, key("fieldSize"), "value", size) || !size->IsNumber() || size.As<v8::Number>()->Value() != 4) continue;
+            for (const auto* type : {"Float32Array", "Int32Array"}) {
+                const std::string initialize = std::string("if(this[cacheKey]===undefined){this[cacheKey]=new") + type + "(this._arraybuffer(),desc.fieldOffset,1);}";
+                if (!geometryMethod(getter, (std::string("get(){") + initialize + "returnthis[cacheKey][0];}").c_str()) || !geometryMethod(setter, (std::string("set(v){") + initialize + "this[cacheKey][0]=v;}").c_str())) continue;
+                const auto cacheKey = std::string("_$_") + *text;
+                if (!geometryViewKey(getter, cacheKey.c_str(), false, false) || !geometryViewKey(setter, cacheKey.c_str(), true, false)) continue;
+                if (!installMember(prototype, snapshot, *text, NATIVE_GEOMETRY_SCALAR_GET, 0, true, NATIVE_GEOMETRY_SCALAR_SET, {key(cacheKey.c_str()), field, key(type)}, false, true)) return false;
+            }
+        }
+    }
+    return true;
+}
 bool installGeometry(Object forwardRuntime) {
     Value enabled, value, matrix, math, intrinsic;
     if (!get(js(builtinPipelineRuntime), "geometry", enabled)) return false;
     if (!truth(enabled) || geometryScripts.empty()) return true;
+    if (!installNativeGeometryViews()) return false;
     const auto runtime = v8::Object::New(isolate());
     for (const auto& entry : {std::pair<const char*, const char*>{"Sphere", "sphere"}, {"AABB", "box"}, {"Vec3", "vector"}, {"intersect", "intersect"}}) {
         if (!get(forwardRuntime, entry.first, value) || !runtime->CreateDataProperty(context(), key(entry.second), value).FromMaybe(false)) return false;
@@ -2749,6 +2830,28 @@ bool geometryCall(Method kind, Object data, Value receiver, const Arguments& arg
         return true;
     }
     return fail("Unknown geometry operation");
+}
+bool nativeGeometryViewCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    const auto value = arguments.empty() ? undefined() : arguments[0];
+    Value cacheKey, realKey, cached;
+    if (kind == NATIVE_GEOMETRY_BUFFER) {
+        if (!get(receiver, "__data", cached)) return false;
+        if (!truth(cached) && (!dynamic(receiver, "underlyingData", {}, cached) || !set(receiver, "__data", cached))) return false;
+        return get(receiver, "__data", result);
+    }
+    if (!data->Get(context(), 1).ToLocal(&cacheKey) || !data->Get(context(), 2).ToLocal(&realKey)) return false;
+    if (kind == NATIVE_GEOMETRY_CACHE_SET) return set(receiver, realKey, value);
+    if (!get(receiver, cacheKey, cached)) return false;
+    if (kind == NATIVE_GEOMETRY_CACHE_GET) {
+        if (cached->IsUndefined() && (!get(receiver, realKey, cached) || !set(receiver, cacheKey, cached))) return false;
+        return get(receiver, cacheKey, result);
+    }
+    if (cached->IsUndefined()) {
+        Value type, constructor, buffer, offset;
+        if (!data->Get(context(), 3).ToLocal(&type) || !get(context()->Global(), type, constructor) || !dynamic(receiver, "_arraybuffer", {}, buffer) || !get(realKey, "fieldOffset", offset) || !construct(constructor, {buffer, offset, v8::Integer::New(isolate(), 1)}, constructor, cached) || !set(receiver, cacheKey, cached)) return false;
+    }
+    if (!get(receiver, cacheKey, cached)) return false;
+    return kind == NATIVE_GEOMETRY_SCALAR_GET ? get(cached, key("0"), result) : set(cached, key("0"), value);
 }
 bool builtinPostDrawCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
@@ -3621,6 +3724,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= BUILTIN_FORWARD_SETUP && kind <= BUILTIN_POST_SETUP) return builtinForwardCall(kind, data, receiver, arguments, result);
     if (kind >= GEOMETRY_SPHERE_SET && kind <= GEOMETRY_FRUSTUM) return geometryCall(kind, data, receiver, arguments, result);
     if (kind >= BUILTIN_POST_TONE && kind <= BUILTIN_POST_FSR) return builtinPostDrawCall(kind, data, receiver, arguments, result);
+    if (kind >= NATIVE_GEOMETRY_CACHE_GET && kind <= NATIVE_GEOMETRY_SCALAR_SET) return nativeGeometryViewCall(kind, data, receiver, arguments, result);
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
     if (kind == WINDOW_RESIZE_GET) {
@@ -5839,6 +5943,26 @@ void initialize() {
 }
 } // namespace
 
+void remember_native_geometry_view(se::Object* prototype, se::Object* fields) {
+    if (nativeGeometryViews.empty()) se::ScriptEngine::getInstance()->addBeforeCleanupHook([] { nativeGeometryViews.clear(); });
+    NativeGeometryView view;
+    view.prototype.setObject(prototype, true);
+    if (fields) {
+        Value constructor;
+        if (!prototype->_getJSObject()->Get(context(), key("constructor")).ToLocal(&constructor)) return;
+        root(constructor, view.constructor);
+        view.source.setObject(fields, true);
+        const auto snapshot = v8::Object::New(isolate()), source = fields->_getJSObject();
+        v8::Local<v8::Array> names;
+        if (!source->GetOwnPropertyNames(context()).ToLocal(&names)) return;
+        for (uint32_t i = 0; i < names->Length(); ++i) {
+            Value name, value;
+            if (!names->Get(context(), i).ToLocal(&name) || !source->Get(context(), name).ToLocal(&value) || !snapshot->CreateDataProperty(context(), name.As<v8::Name>(), value).FromMaybe(false)) return;
+        }
+        root(snapshot, view.fields);
+    }
+    nativeGeometryViews.push_back(std::move(view));
+}
 void observe_native_pipeline_script(int scriptId, const char* source, size_t length) {
     const std::string_view text(source, length);
     const auto registerCleanup = [] {
