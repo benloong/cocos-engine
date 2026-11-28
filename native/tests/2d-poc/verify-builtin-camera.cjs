@@ -24,15 +24,17 @@ for (const match of engineSource.matchAll(/function (debug(?:\$\d+)?|log(?:\$\d+
     diagnosticFunctionAliases.push({ actual: match[1], canonical, start: match.index, sha256: crypto.createHash('sha256').update(match[0]).digest('hex') });
 }
 assert.equal(diagnosticFunctionAliases.length, 2);
-const functionName = (script, fn) => {
+const recordAliases = new WeakMap();
+const functionName = (script, fn, aliases) => {
     const name = fn.functionName ?? fn.name;
-    const alias = script.url === 'src/cocos-js/cc.js' && fn.ranges && diagnosticFunctionAliases.find(value => value.start === fn.ranges[0].startOffset && value.actual === name);
+    const alias = script.url === 'src/cocos-js/cc.js' && fn.ranges && aliases.find(value => value.start === fn.ranges[0].startOffset && value.actual === name);
     return alias ? alias.canonical : name;
 };
 const scripts = record => record.scripts.filter(script => script.url !== 'main.js').map(script => ({ url: script.url,
-    functions: script.functions.map(fn => ({ name: functionName(script, fn), count: fn.count ?? fn.ranges[0].count })) }));
+    functions: script.functions.map(fn => ({ name: functionName(script, fn, recordAliases.get(record) || diagnosticFunctionAliases), count: fn.count ?? fn.ranges[0].count })) }));
 function checked(name, binary = players.ON, bundle = engineJS) {
     const value = read(name); assert.equal(value.player, binary, name); assert.equal(value.engineJS, bundle, name);
+    for (const record of value.records || []) recordAliases.set(record, bundle === oldEngineJS ? baseline.diagnosticFunctionAliases : diagnosticFunctionAliases);
     for (const field of ['fixture', 'runner', 'probe']) if (value[field]) assert.ok(field === 'probe' ? value[field] === probe : Object.values(testSources).includes(value[field]), name + ':' + field);
     return value;
 }
@@ -66,6 +68,7 @@ for (const operation of ['actual-camera-config', 'actual-window-resize', 'camera
 for (const operation of ['_bloomPass-config-true', 'bloom-resize-1-3']) assert.ok(calibration.loader[operation].length > 0, 'unknown loader keeps Bloom implementation visible');
 const inherited = {}, reducedExecution = {};
 function compare(name, value, previous) {
+    for (const record of previous.records || []) recordAliases.set(record, baseline.diagnosticFunctionAliases);
     if (previous.samples) {
         if (name === 'native-frame-sample') {
             const relative = samples => samples.map(({ id, ...sample }, index) => { assert.equal(id, samples[0].id + index); return sample; });
@@ -143,7 +146,7 @@ const report = { date: '2026-11-29', phase: 77, parent, platform: baseline.platf
     players, previousPlayer, engineJS, oldEngineJS, probe, webEngineJS: hash(webFile), predecessor: { file: predecessorFile, sha256: hash(predecessorFile) },
     sourceHashes: Object.fromEntries(sourceFiles.map(file => [file, hash(file)])), testSourceHashes: testSources,
     builtinModule: { file: 'src/chunks/bundle.js', sha256: hash(builtinSourceFile), moduleBytes: 71991, fnv1a64: '77f5b694dde43128', selection: 'exact bytes, compiled script identity, module range and method bodies' },
-    direct, calibration, diagnosticFunctionAliases, inherited, reducedExecution, cameras, rollback, stack, logs,
+    direct, calibration, diagnosticFunctionAliases, predecessorDiagnosticFunctionAliases: baseline.diagnosticFunctionAliases, inherited, reducedExecution, cameras, rollback, stack, logs,
     inheritedCoreChecks: { rerun: false, reason: 'No no-VM component/event/codec implementation changed; V8 runtime additions are exercised in Release players', previous: baseline.inheritedCoreChecks },
     limitations: ['Normal configuration: 63 scopes in each of two VMs; 62 have no engine script, including actual native Camera/RenderWindow configuration and registration of seven resources in the actual native pipeline. The explicit false assertion error-formatting scope remains visible',
         'Known complete builtin module, script identities, method bodies/positions and actual constructor references guard method replacement. Bloom additionally uses the actual already-loaded enum namespace from the recognized loader. Unknown module/loader retain original implementations and have positive coverage calibration',

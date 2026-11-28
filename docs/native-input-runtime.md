@@ -2833,8 +2833,10 @@ CameraUsage 来自已识别的只读核心命名空间 getter，在安装时取�
 
 正常配置两个 VM 各 63 个区间，62 个无非 main.js 脚本；剩余一项为显式的假断言错误格式化正校准。未知模块、未知 loader、旧播放器、新播放器配旧包，以及两个关闭配置另行验证；未知 loader 的用户 get 回调在 Native 身份探测中调用次数为 0。当前实际资源登记不等于完整 pass setup/绘制：`_buildSimplePipeline`、`_buildForwardPipeline` 和各 pass.setup 仍需下沉，并在效果可用时验证实际队列、场景、提交、像素与逐帧观测。完整管线、全部诊断错误/模式、内部隐藏、完整状态权威、整帧与默认推广门禁继续为 false。
 
-完整验收正在运行。计划保存七种专项配置、138 组继承回归、三个 Camera/Canvas 配置、普通 Release ON → OFF → ON、TSC、15 套/115 项 Jest、Native/HTML5 构建及 Web 同指纹证据。修改的 C++ 文件使用 clang-format 12.0.1 / native/.clang-format 检查；Native-only debug 快照只追加 assert 身份字段，其余正文逐字还原旧版本。不新增智能指针或 JSB 算法。
+[本批完整验收记录](acceptance/native-2d-20261129/native-builtin-camera.json)已通过。七种专项配置、138 组继承回归、三个 Camera/Canvas 配置、普通 Release ON → OFF → ON、TSC、15 套/115 项 Jest、Native/HTML5 构建、Web 同指纹及 MSVC 栈大小门禁均已完成。修改的 C++ 文件使用 clang-format 12.0.1 / native/.clang-format 检查；Native-only debug 快照只追加 assert 身份字段，其余正文逐字还原旧版本。不新增智能指针或 JSB 算法。
 
-完整回归第一次到 Camera/Canvas 时发现 Windows 栈溢出。受影响的是正常的 Image reset → URL/bundle/config 查询嵌套链，新相机分支加入同一个大型分派函数后，MSVC 为每次调用分配了过大的栈帧。相机与 pass 处理已移入独立的 C++ 内部函数，未增加链接器栈大小或运行时深度限制，所有临时诊断已移除。相同 Release 参数编译并解析 x64 COFF 序言后，通用分派帧由失败版的 109,912 字节降至 25,896 字节，旧基线为 25,880 字节；相机处理函数单独使用 4,896 字节。`run-native-dispatch-stack.cjs` 将旧基线与失败版源码按当前对象的同一组参数编译，门禁限制通用分派帧不超过基线加 256 字节、相机帧小于 16 KiB。修复后的真实 Camera/Canvas 用例已通过，完整回归须用修复后的二进制重新运行，不能继承失败版的结果。
+完整回归第一次到 Camera/Canvas 时发现 Windows 栈溢出。受影响的是正常的 Image reset → URL/bundle/config 查询嵌套链，新相机分支加入同一个大型分派函数后，MSVC 为每次调用分配了过大的栈帧。相机与 pass 处理已移入独立的 C++ 内部函数，未增加链接器栈大小或运行时深度限制，所有临时诊断已移除。相同 Release 参数编译并解析 x64 COFF 序言后，通用分派帧由失败版的 109,912 字节降至 25,896 字节，旧基线为 25,880 字节；相机处理函数单独使用 4,896 字节。`run-native-dispatch-stack.cjs` 将旧基线与失败版源码按当前对象的同一组参数编译，门禁限制通用分派帧不超过基线加 256 字节、相机帧小于 16 KiB。修复后的真实 Camera/Canvas 用例及完整回归均已通过，所有记录绑定修复后的二进制，未继承失败版的结果。
 
 下一批从实际 `_buildSimplePipeline` 及其 clear/viewport/UI 队列依赖开始，再迁移 Forward 和其内置 pass.setup。需要加载可用效果并保留真实渲染工作量的对照，禁止以材质提前返回、空相机列表或只调用夹具回调代替完整渲染门禁。
+
+本轮核对也修正了验证器的新旧 bundle 归一化：日志包装函数正文和调用次数相同，但新增导出使其字节偏移发生变化。每个记录现按所属 bundle 使用各自已校验的函数范围及名称，记录两套指纹；脚本调用次数不增加及静默区间为零的比较条件未放宽。
