@@ -10,5 +10,6 @@ declare const jsb: any;
 if (typeof jsb !== 'undefined' && jsb.Node._installNativeShell?.length === 5) {
     jsb.Node._installNativeShell(undefined, { renderingExports: {
         owner: rendering, descriptor: Object.getOwnPropertyDescriptor(rendering, 'forceResizeAllWindows'), forceResize: forceResizeAllWindows,
+        pipelineDescriptor: Object.getOwnPropertyDescriptor(rendering, 'createCustomPipeline'), createPipeline: rendering.createCustomPipeline,
     } });
 }

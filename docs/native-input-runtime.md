@@ -2630,3 +2630,42 @@ node native/tests/2d-poc/run-director-startup.cjs <diagnostic-player.exe> <expor
 node native/tests/2d-poc/run-director-startup-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-director-startup.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-director-startup.json
 ```
+
+## 第七十二批：管线创建、安装与诊断入口
+
+本批基于 `39878bd472`，迁移上批真实 setRenderPipeline 中的五个引擎函数。C++ 实现 Root 的管线安装流程、自定义管线工厂、Batcher 适配，以及 debug/log 入口和原生空后端。原生 JSB 只增加身份元数据和导出选择；共享/Web 实现不改，没有新增脚本类型、绑定入口、智能指针或 C++ 序列化。
+
+### 安装、工厂与 Batcher
+
+自定义分支保留 rendering/factory 访问、实际 oldSetPipeline.call、宏名的 string-hint 转换、debug 与 Batcher 顺序。Symbol 宏名仍在原生管线调用之后、Batcher 之前抛 TypeError。旧管线分支保留 legacy_rendering 的两次读取、实际工厂和 init，init 的 false 返回值不改变流程；缺失旧管线仍输出原诊断并建立 Batcher。最终返回原生安装的原始值，保留所有实际 getter、接收者、参数和异常。
+
+工厂直接调用当前 render.Factory.createPipeline。每个模块工厂的私有 VM 数据保有最后一次原始返回值，与原 `_pipeline` 变量的保活期一致；替换后释放旧值，工厂本身回收时释放其私有状态。没有全局追加管线对象根或公开新资源类型。专项在只保留工厂时跨帧 GC 确认旧值仍活着，再替换并释放工厂，确认值和工厂都可回收。
+
+Batcher 优先路径保留 `_getNativeBatcher2D` 的两次读取和 `_batcher` 赋值。回退路径保留构造、先赋值再 initialize、失败后清空并 destroy、原生对象取得以及屏幕适配。addScreen 继续调用实际 includes，并通过原方法的实际 call 去重转发；sortScreens 先按实际比较器排序，再调用原生根排序，保留严格接收者和忽略返回值的行为。
+
+实例 add/sort 适配器使用不进入全局快速调用缓存的严格 Native Proxy；原方法可能捕获实例，不能为了 C++ 快速查找而让这些环变成全局强根。专项覆盖屏幕去重/排序、初始化失败、null 接收者，以及实例与两个适配函数共同回收。既有静态方法继续沿用原缓存方式。
+
+### 诊断状态与兼容边界
+
+Native-only debug 快照将五个原私有后端变量接入私有状态对象，保留原模式选择、格式化和错误处理算法；函数标识符调用经逗号表达式保持 undefined 接收者。Native 薄壳选择 C++ debug/log 入口，C++ 先读取实际后端，再展开新的 rest 数组，保留用户 Array iterator、原始参数、返回值、读取顺序与异常。
+
+原无日志 reset 分支选择新生成的 C++ 空函数，五个后端仍共享该次选择，下一次 reset 重新生成。未删掉 debug/log 工作或跳过参数展开：即使后端为空，用户 iterator 仍执行。模式选择函数、verbose/web-page 等脚本后端和其他诊断 API 继续保留，完整诊断模块及全部模式尚未签收。快照按字段/调用接线和空后端选择归一化后必须逐字还原共享 debug.ts。
+
+### 验收与下一步
+
+普通/getter 各两个 VM 的 20 个区间均无非 main.js 脚本，含完整真实 Director.init、完整真实 Root.setRenderPipeline，以及 18 个 API/顺序/失败区间。旧播放器配新包和当前播放器配旧包提供管线/Batcher 旧路径正校准；关闭和仅组件开启验证行为，新版私有工厂能力与旧包实际选择继续分别记录。自定义后端、参数 iterator 和宏 getter 仍能执行用户脚本，不会被空后端优化吞掉。[完整区间与保活/回收记录](acceptance/native-2d-20261128/native-pipeline-setup.json)
+
+128 组继承回归、三配置 Camera/Canvas、60 稳态帧及 gap、普通 Release ON → OFF → ON、TSC、15 套/115 项 Jest、既有 logging 测试、Native/HTML5 构建及一个 C++ 文件的 clang-format 12.0.1 / `native/.clang-format` 检查纳入验收。诊断和工厂接线按源码归一化校验，Web 产物哈希保持不变。核心无 VM 和历史负例明确继承，不计为本轮重跑。
+
+打包器将快照内的诊断包装函数改名为 log$1/debug$1。验收按准确的函数位置及完整正文识别这两个别名，接线归一化后必须与上一包函数正文一致；保留新旧源码指纹、实际名称和原始次数，再比较已执行范围。没有将未知同名函数或新增调用合并进该规则。
+
+零脚本结论限定于当前 Windows/V8/richtext/DebugMode.NONE 配置和上述两个真实启动阶段。管线 builder/init/destroy 等剩余 API、其他诊断模式、全部 Root/私有服务 API 与状态权威、可选骨骼模块、内部隐藏及其他平台/后端仍未完成；完整应用启动、整帧和默认推广门禁保持未通过。下一批继续实际管线服务和诊断模式选择，保留发布回退与原有 C++ 风格。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-pipeline-setup.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-pipeline-setup.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-pipeline-setup.cjs <previous-player.exe> <exported-data> <before.json> BEFORE
+node native/tests/2d-poc/run-pipeline-setup-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-pipeline-setup.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-pipeline-setup.json
+```

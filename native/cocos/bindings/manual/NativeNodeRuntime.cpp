@@ -177,6 +177,13 @@ enum Method { FIELD,
               WIDGET_BOOTSTRAP,
               DYNAMIC_ATLAS_INIT,
               CONSTANT_GET,
+              ROOT_SET_PIPELINE,
+              ROOT_CREATE_BATCHER,
+              ROOT_BATCH_ADD,
+              ROOT_BATCH_SORT,
+              PIPELINE_CREATE,
+              DIAGNOSTIC_CALL,
+              DIAGNOSTIC_EMPTY,
               OBJECT_DESTROY_IMMEDIATE,
               FRAME_PRE_DESTROY,
               ATLAS_PRE_DESTROY,
@@ -588,7 +595,7 @@ void strictCallback(const v8::FunctionCallbackInfo<v8::Value>& args) {
     Value result;
     if (run(args.Data().As<v8::Object>(), args[1], arguments, result)) args.GetReturnValue().Set(result);
 }
-bool make(Method method, const char* name, int length, Arguments captures, Value& result, bool constructible = false, bool strictReceiver = false) {
+bool make(Method method, const char* name, int length, Arguments captures, Value& result, bool constructible = false, bool strictReceiver = false, bool cacheStrict = true) {
     const auto data = v8::Array::New(isolate(), static_cast<int>(captures.size() + 1));
     data->CreateDataProperty(context(), 0, v8::Integer::New(isolate(), method)).Check();
     for (uint32_t i = 0; i < captures.size(); ++i) data->CreateDataProperty(context(), i + 1, captures[i]).Check();
@@ -605,10 +612,12 @@ bool make(Method method, const char* name, int length, Arguments captures, Value
         v8::Local<v8::Proxy> proxy;
         if (!v8::Function::New(context(), strictCallback, data, 3, v8::ConstructorBehavior::kThrow).ToLocal(&apply) || !handler->CreateDataProperty(context(), key("apply"), apply).FromMaybe(false) || !v8::Proxy::New(context(), function, handler).ToLocal(&proxy)) return false;
         result = proxy;
-        StrictMethod entry;
-        root(proxy, entry.function);
-        root(data, entry.data);
-        strictMethods.push_back(std::move(entry));
+        if (cacheStrict) {
+            StrictMethod entry;
+            root(proxy, entry.function);
+            root(data, entry.data);
+            strictMethods.push_back(std::move(entry));
+        }
     }
     return true;
 }
@@ -2949,6 +2958,62 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind == WIDGET_BOOTSTRAP) return capture(1, value) && dynamic(value, "init", {}, ignored);
     if (kind == DYNAMIC_ATLAS_INIT) return capture(1, value) && get(value, "CLEANUP_IMAGE_CACHE", value) && set(receiver, "enabled", v8::Boolean::New(isolate(), !truth(value)));
     if (kind == CONSTANT_GET) return capture(1, result);
+    if (kind == ROOT_SET_PIPELINE) {
+        Value runtime, setup, legacy, pipeline;
+        if (!capture(1, runtime) || !get(runtime, "pipelineSetup", setup) || !get(runtime, "legacy", legacy)) return false;
+        if (truth(arg(0))) {
+            if (!get(legacy, "rendering", value) || !dynamic(value, "createCustomPipeline", {}, ignored) || !get(setup, "native", method) || !dynamic(method, "call", {receiver, v8::Null(isolate())}, result) || !get(setup, "macro", value) || !get(value, "CUSTOM_PIPELINE_NAME", value)) return false;
+            v8::Local<v8::String> name;
+            if (!value->ToString(context()).ToLocal(&name) || !get(setup, "debug", method) || !call(method, undefined(), {v8::String::Concat(isolate(), key("Using custom pipeline: "), name)}, ignored)) return false;
+        } else {
+            if (!get(legacy, "legacy_rendering", value)) return false;
+            if (truth(value)) {
+                if (!get(legacy, "legacy_rendering", value) || !dynamic(value, "createDefaultPipeline", {}, pipeline) || !dynamic(pipeline, "init", {}, ignored) || !get(setup, "native", method) || !dynamic(method, "call", {receiver, pipeline}, result)) return false;
+            } else if (!get(setup, "log", method) || !call(method, undefined(), {key("No render pipeline: legacy-pipeline is not available")}, ignored))
+                return false;
+        }
+        return dynamic(receiver, "_createBatcher2D", {}, ignored);
+    }
+    if (kind == ROOT_CREATE_BATCHER) {
+        Value runtime, legacy, type, batcher, add;
+        if (!get(receiver, "_getNativeBatcher2D", value)) return false;
+        if (value->IsObject() && value.As<v8::Object>()->IsCallable()) return dynamic(receiver, "_getNativeBatcher2D", {}, value) && set(receiver, "_batcher", value);
+        if (!get(receiver, "_batcher", value)) return false;
+        if (truth(value)) return true;
+        if (!capture(1, runtime) || !get(runtime, "legacy", legacy) || !get(legacy, "internal", value) || !get(value, "Batcher2D", value)) return false;
+        if (!truth(value)) return true;
+        if (!get(legacy, "internal", value) || !get(value, "Batcher2D", type) || !construct(type, {receiver}, type, batcher) || !set(receiver, "_batcher", batcher) || !dynamic(batcher, "initialize", {}, value)) return false;
+        if (!truth(value)) return set(receiver, "_batcher", v8::Null(isolate())) && dynamic(receiver, "destroy", {}, ignored);
+        if (!dynamic(receiver, "getBatcher2D", {}, value) || !set(batcher, "_nativeObj", value) || !get(batcher, "addScreen", add)) return false;
+        // Instance adapters must not enter the global fast-call cache: their
+        // original methods can capture the batcher and form collectible cycles.
+        if (!make(ROOT_BATCH_ADD, "", 1, {add}, value, true, true, false) || !set(batcher, "addScreen", value) || !make(ROOT_BATCH_SORT, "", 0, {}, value, true, true, false) || !set(batcher, "sortScreens", value)) return false;
+        return true;
+    }
+    if (kind == ROOT_BATCH_ADD) {
+        if (!get(receiver, "_screens", value) || !dynamic(value, "includes", {arg(0)}, value)) return false;
+        return truth(value) || (capture(1, method) && dynamic(method, "call", {receiver, arg(0)}, ignored));
+    }
+    if (kind == ROOT_BATCH_SORT) {
+        Value screens;
+        if (!get(receiver, "_screens", screens) || !get(screens, "sort", method) || !get(receiver, "_screenSort", value) || !call(method, screens, {value}, ignored)) return false;
+        return get(receiver, "_nativeObj", value) && dynamic(value, "sortRootNodes", {}, ignored);
+    }
+    if (kind == PIPELINE_CREATE) {
+        Value state;
+        return capture(1, value) && get(value, "Factory", value) && dynamic(value, "createPipeline", {}, result) && capture(2, state) && set(state, "pipeline", result);
+    }
+    if (kind == DIAGNOSTIC_EMPTY) return make(SYSTEM_EMPTY, "", 0, {}, result);
+    if (kind == DIAGNOSTIC_CALL) {
+        Value state, field;
+        if (!capture(1, state) || !capture(2, field) || !get(state, field, method)) return false;
+        const auto data = v8::Array::New(isolate(), static_cast<int>(arguments.size()));
+        for (uint32_t i = 0; i < arguments.size(); ++i)
+            if (!data->CreateDataProperty(context(), i, arguments[i]).FromMaybe(false)) return false;
+        Arguments values;
+        if (!each(data, [&](Value value) { values.push_back(value); return true; })) return false;
+        return call(method, undefined(), values, result);
+    }
     if (kind == ASSET_OBJECT_DESTROY || kind == ASSET_LEGACY_DESTROY) {
         int32_t flags;
         result = v8::False(isolate());
@@ -4349,10 +4414,13 @@ bool configure_native_node_views(Object metadata, Value& response) {
             // Keep live identities only; descriptor snapshots may retain old
             // closures or instances after the corresponding method is replaced.
             const auto runtime = v8::Object::New(isolate());
-            for (const auto* name : {"legacy", "pipeline", "devices", "settings", "settingsType"}) {
+            for (const auto* name : {"legacy", "pipeline", "devices", "settings", "settingsType", "pipelineSetup"}) {
                 if (!get(setup, name, value) || !runtime->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
             }
             if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", ROOT_CTOR, 1, false, NO_SETTER, {runtime}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "initialize", ROOT_INIT, 1, false, NO_SETTER, {runtime}, false, true)) return false;
+            Value pipelineSetup;
+            if (!get(setup, "pipelineSetup", pipelineSetup)) return false;
+            if (pipelineSetup->IsObject() && (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "setRenderPipeline", ROOT_SET_PIPELINE, 1, false, NO_SETTER, {runtime}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_createBatcher2D", ROOT_CREATE_BATCHER, 0, false, NO_SETTER, {runtime}, false, true))) return false;
             for (const auto& entry : {std::pair<const char*, const char*>{"dataPoolManager", "_dataPoolMgr"}, {"pipelineEvent", "_pipelineEvent"}})
                 if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, SYSTEM_GET, 0, true, NO_SETTER, {key(entry.second)}, false, true)) return false;
             for (const auto& entry : {std::pair<const char*, const char*>{"gfxDevice", "_gfxDevice"}, {"swapchain", "_swapchain"}})
@@ -4417,6 +4485,43 @@ bool configure_native_node_views(Object metadata, Value& response) {
             if (!owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("forceResizeAllWindows")).ToLocal(&current)) return false;
             if (current->IsObject() && own(current.As<v8::Object>(), "get", getter) && getter->StrictEquals(expected) && !tagAssetMethod(getter, CONSTANT_GET, {value})) return false;
         }
+        if (!get(setup, "pipelineDescriptor", descriptor) || !get(setup, "createPipeline", value)) return false;
+        if (owner->IsObject() && !owner->IsProxy() && descriptor->IsObject() && own(descriptor.As<v8::Object>(), "get", expected)) {
+            if (!owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("createCustomPipeline")).ToLocal(&current)) return false;
+            if (current->IsObject() && own(current.As<v8::Object>(), "get", getter) && getter->StrictEquals(expected) && !tagAssetMethod(getter, CONSTANT_GET, {value})) return false;
+        }
+    }
+    if (!get(metadata, "renderPipelineFactory", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        const auto packet = v8::Object::New(isolate()), state = v8::Object::New(isolate());
+        if (!state->CreateDataProperty(context(), key("pipeline"), v8::Null(isolate())).FromMaybe(false) || !get(setup, "namespace", value) || !make(PIPELINE_CREATE, "createCustomPipeline", 0, {value, state}, value, true) || !packet->CreateDataProperty(context(), key("create"), value).FromMaybe(false)) return false;
+        response = packet;
+    }
+    if (!get(metadata, "diagnosticsState", setup)) return false;
+    if (truth(setup)) {
+        initialize();
+        const auto packet = v8::Object::New(isolate());
+        if (!packet->CreateDataProperty(context(), key("state"), v8::Object::New(isolate())).FromMaybe(false) || !accessor(packet, key("empty"), DIAGNOSTIC_EMPTY, NO_SETTER, {})) return false;
+        response = packet;
+    }
+    if (!get(metadata, "diagnosticsRuntime", setup)) return false;
+    if (setup->IsObject()) {
+        Value state;
+        if (!get(setup, "state", state)) return false;
+        for (const auto* name : {"debug", "log"})
+            if (!get(setup, name, value) || !tagAssetMethod(value, DIAGNOSTIC_CALL, {state, key(std::string(name) == "debug" ? "ccDebug" : "ccLog")})) return false;
+    }
+    if (!get(metadata, "diagnosticsExports", setup)) return false;
+    if (setup->IsObject()) {
+        const auto packet = v8::Object::New(isolate());
+        for (const auto* name : {"debug", "log"}) {
+            Value data, state, field;
+            if (!get(setup, name, value) || !tagged(value, data)) return false;
+            if (!data->IsArray() || !get(data, v8::Integer::New(isolate(), 1), state) || !get(data, v8::Integer::New(isolate(), 2), field)) continue;
+            if (!make(DIAGNOSTIC_CALL, name, 0, {state, field}, value, true) || !packet->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
+        }
+        response = packet;
     }
     if (!get(metadata, "objectDestruction", setup)) return false;
     if (setup->IsObject()) {
