@@ -2889,3 +2889,34 @@ $env:CC_NATIVE_FRAME_COVERAGE = '1'
 node native/tests/2d-poc/run-builtin-forward-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-builtin-forward.cjs <evidence-directory> docs/acceptance/native-2d-20261129/native-builtin-forward.json
 ```
+
+## 第八十批：光照裁剪几何依赖与颜色覆写修复
+
+本批继续阶段 5，当前处于完整回归验收中。先用上一批播放器重现已列出的 Color 原型覆写边界，再清除非空光照裁剪中的实际几何依赖。共享/Web、editor 管线、Native CMake 和玩家导出均不改；JSB 只追加一个几何能力字段，算法、内部临时矩阵及选择逻辑均在 C++，不新增智能指针、C++ 序列化或脚本实现细节类。
+
+| 范围 | C++ 接管的行为 | 保留与验证 |
+| --- | --- | --- |
+| Sphere | set、center/radius getter/setter | 逐字段和重复 center 查找、原输出身份、原型/借用接收者及动态私有字段访问 |
+| Vec3 | dot、squaredDistance、实例 length、静态 transformMat3/transformMat4 | 原算术/读取次序、Number/BigInt 转换、Double、非有限值、rhw 回退、输出别名和部分写入 |
+| AABB | 静态及实例 transform、绝对矩阵变换 extent | 原 Vec3 动态方法查找及参数，C++ 初始化的 Mat3 兼容临时对象由两种调用共用，不另调用 TS 构造器 |
+| intersect | spherePlane/aabbPlane、sphereFrustum/aabbFrustum | 原内部 plane/dot 函数身份、法线 length 动态调用、实时 planes.length、转换、提前返回及分类值 |
+| Shadow Color | 新颜色对象依序赋 x/y/z/w | C++ 原先 CreateDataProperty 绕过原型 setter；改为普通赋值，旧播放器明确复现差异，新播放器与原构造行为一致 |
+| 默认参数 | StoreOp.DISCARD 与函数体读取顺序 | 默认值在函数体前取得；当前 SDK 的 QueueHint 属性不可配置，实际可观察的 discard/camera getter 顺序单独对照，不虚构可覆写命名空间 |
+
+几何安装要求整个实际编译 SDK 的 UTF-8 字节数为 2,542,977，FNV-1a64 为 `6d9f9024845785a0`，且函数脚本 ID、原资源名、方法及 accessor 正文、普通描述符均匹配。它补足 AABB/intersect 私有自由函数的版本选择，不能只凭公开方法名或局部正文假定私有辅助函数相同。观察记录随 VM 清理；不同 SDK、压缩/字节码和未知数学环境保留原路径，明确列为未签收配置。这个指纹机制只用于迁移期支持范围选择，不是安全边界或最终绑定架构；完整状态权威仍需按总计划迁移。
+
+Math/数学属性只做被动数据属性读取，accessor 不在探测期求值；新几何选择以 V8 FunctionProtoToString 检查原始函数正文，避免执行用户自定义 toString。未知 SDK、自定义 sqrt、sqrt getter 及抛错的自定义 toString 分别校准，用户 lookup、getter 和 toString 的额外探测调用均为 0。原数学函数若被覆写，既有脚本路径保留其行为，本批不声明这类配置已为零脚本。
+
+普通及未知 loader 配置各重启两次，每个 VM 的 90 个隔离区间均无非 main.js 脚本，包括上一批真正执行 Sphere/AABB/frustum 与排序的非空裁剪。原 14/15 项函数正文、范围和次数保留在前一份证据中，本批验证残留消除，不将其改称用户代码。107 组向量输入包含随机有限值、-0、NaN/Infinity、极大/极小值、字符串、null/undefined 和 BigInt；使用 Object.is 与原方法进行精确对照。另覆盖四组矩阵 getter/ToPrimitive/部分写入、96 组 plane/frustum 分类、96 组 AABB 静态/实例变换、Sphere 赋值、私有 plane 别名以及实时 length 与提前返回。
+
+真实默认 Simple/Forward 的效果就绪 Sprite 画面继续核对，像素仍为 256 → 0 → 256；当前真实 Forward 配置无局部光源且 HDR/MSAA 关闭。非空局部光照的隔离裁剪测试不能替代真正的局部光、阴影、反射 GPU 及内置组件生命周期验收。下一批继续这些实际路径、级联阴影/反射提交、ToneMapping/FXAA/FSR 绘制 helper 和 Bloom setup，并完成其他几何 API 与剩余状态/导出迁移。
+
+Cpp 使用 clang-format 12.0.1 / native/.clang-format 检查。MSVC Release 通用分派栈为 25,944 字节，Geometry 为 328 字节，Forward 为 5,472 字节；Camera 4,896、Render 888、Lighting 640 字节。通用分派仍不超过旧基线加 256 字节，独立处理函数小于 16 KiB；未提高链接器栈或加入深度限制。
+
+类型检查、15 套/115 项 Jest、Native/HTML5 构建已通过。完整串行回归覆盖 10 种专项配置、144 组继承配置、三个 Camera/Canvas 配置、普通 Release ON → OFF → ON、Web 同指纹、格式及栈门禁；最终记录生成前保持“验收中”。无 VM 核心旧检查明确继承，不计重跑。完整几何 API、完整管线、整帧、内部隐藏和默认推广门禁保持未通过。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-builtin-geometry-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-builtin-geometry.cjs <evidence-directory> docs/acceptance/native-2d-20261129/native-builtin-geometry.json
+```

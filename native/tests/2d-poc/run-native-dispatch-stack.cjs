@@ -53,7 +53,7 @@ if (fs.readFileSync(source, 'utf8').includes('bool builtinRenderCall(')) {
     frames.render = allocation(currentObject, 'builtinRenderCall');
     assert.ok(frames.render.bytes < 16384, 'render handler stack bounded independently');
 }
-for (const [name, symbol] of [['forward', 'builtinForwardCall'], ['lighting', 'builtinLightingCall']]) {
+for (const [name, symbol] of [['forward', 'builtinForwardCall'], ['lighting', 'builtinLightingCall'], ['geometry', 'geometryCall']]) {
     if (!fs.readFileSync(source, 'utf8').includes('bool ' + symbol + '(')) continue;
     frames[name] = allocation(currentObject, symbol);
     assert.ok(frames[name].bytes < 16384, name + ' handler stack bounded independently');

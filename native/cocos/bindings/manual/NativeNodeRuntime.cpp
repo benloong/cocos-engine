@@ -1,7 +1,9 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/NativeNodeRuntime.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    #include <algorithm>
     #include <array>
+    #include <cmath>
     #include <cstring>
     #include <functional>
     #include <string_view>
@@ -329,6 +331,16 @@ enum Method { FIELD,
               BUILTIN_FORWARD_PROBES,
               BUILTIN_PROBES_GET,
               BUILTIN_POST_SETUP,
+              GEOMETRY_SPHERE_SET,
+              GEOMETRY_FIELD_GET,
+              GEOMETRY_FIELD_SET,
+              GEOMETRY_DOT,
+              GEOMETRY_LENGTH,
+              GEOMETRY_DISTANCE,
+              GEOMETRY_MATRIX,
+              GEOMETRY_AABB,
+              GEOMETRY_PLANE,
+              GEOMETRY_FRUSTUM,
               SCHEDULER_ASSERT,
               SCHEDULER_CONSTRUCT,
               SCHEDULER_CONSTRUCTOR_CALL,
@@ -397,6 +409,7 @@ struct BuiltinScriptRange {
     int endColumn;
 };
 std::vector<BuiltinScriptRange> builtinPipelineScripts;
+std::vector<int> geometryScripts;
 bool builtinPipelineObserverCleanup{false};
 bool nativeWindowResizeReady{false};
 bool nativeWindowResizeForced{false};
@@ -601,7 +614,7 @@ bool passiveProperty(Value object, Value name, const char* field, Value& result)
     }
     return false;
 }
-bool functionSource(Value value, const char* expected, bool engine = false, const char* resource = "src/cocos-js/cc.js") {
+bool functionSource(Value value, const char* expected, bool engine = false, const char* resource = "src/cocos-js/cc.js", bool passive = false) {
     if (!value->IsFunction() || value->IsProxy()) return false;
     const auto function = value.As<v8::Function>();
     if (engine) {
@@ -609,7 +622,7 @@ bool functionSource(Value value, const char* expected, bool engine = false, cons
         if (origin.IsEmpty() || !origin->StrictEquals(key(resource))) return false;
     }
     v8::Local<v8::String> source;
-    if (!function->ToString(context()).ToLocal(&source)) return false;
+    if (!(passive ? function->FunctionProtoToString(context()) : function->ToString(context())).ToLocal(&source)) return false;
     v8::String::Utf8Value bytes(isolate(), source);
     std::string normalized;
     for (int i = 0; i < bytes.length(); ++i)
@@ -2179,6 +2192,81 @@ bool builtinBloomType(Value& result) {
     if (!actual->StrictEquals(module)) return true;
     return passiveProperty(module, key("BloomType"), "value", result);
 }
+bool geometryMethod(Value method, const char* source) {
+    return method->IsFunction() && !method->IsProxy() && std::find(geometryScripts.begin(), geometryScripts.end(), method.As<v8::Function>()->ScriptId()) != geometryScripts.end() && functionSource(method, source, true, "src/cocos-js/cc.js", true);
+}
+bool installGeometry(Object forwardRuntime) {
+    Value enabled, value, matrix, math, intrinsic;
+    if (!get(js(builtinPipelineRuntime), "geometry", enabled)) return false;
+    if (!truth(enabled) || geometryScripts.empty()) return true;
+    const auto runtime = v8::Object::New(isolate());
+    for (const auto& entry : {std::pair<const char*, const char*>{"Sphere", "sphere"}, {"AABB", "box"}, {"Vec3", "vector"}, {"intersect", "intersect"}}) {
+        if (!get(forwardRuntime, entry.first, value) || !runtime->CreateDataProperty(context(), key(entry.second), value).FromMaybe(false)) return false;
+        if (std::strcmp(entry.first, "intersect") != 0) {
+            Value prototype;
+            if (!get(value, "prototype", prototype) || !runtime->CreateDataProperty(context(), key((std::string(entry.second) + "Prototype").c_str()), prototype).FromMaybe(false)) return false;
+        }
+    }
+    if (!passiveProperty(context()->Global(), key("Math"), "value", math)) return true;
+    for (const auto* name : {"abs", "sqrt"}) {
+        if (!passiveProperty(math, key(name), "value", intrinsic)) return true;
+        if (!functionSource(intrinsic, (std::string("function") + name + "(){[nativecode]}").c_str(), false, "src/cocos-js/cc.js", true)) return true;
+    }
+    if (!passiveProperty(js(legacy), key("Mat3"), "value", matrix) || !matrix->IsFunction() || matrix->IsProxy() || std::find(geometryScripts.begin(), geometryScripts.end(), matrix.As<v8::Function>()->ScriptId()) == geometryScripts.end() || !get(matrix, "prototype", value)) return true;
+    const auto scratch = v8::Object::New(isolate());
+    if (!scratch->SetPrototype(context(), value).FromMaybe(false)) return false;
+    for (int i = 0; i < 9; ++i)
+        if (!scratch->CreateDataProperty(context(), key((std::string("m0") + std::to_string(i)).c_str()), v8::Integer::New(isolate(), i % 4 == 0 ? 1 : 0)).FromMaybe(false)) return false;
+    if (!runtime->CreateDataProperty(context(), key("scratch"), scratch).FromMaybe(false)) return false;
+    struct GeometryMethod {
+        const char* owner;
+        const char* name;
+        Method kind;
+        int length;
+        int operation;
+        const char* field;
+        const char* source;
+        bool member;
+        const char* setter;
+    };
+    const GeometryMethod methods[]{
+        {"sphere", "set", GEOMETRY_SPHERE_SET, 5, 0, nullptr, R"JS(set(out,cx,cy,cz,r){out.center.x=cx;out.center.y=cy;out.center.z=cz;out.radius=r;returnout;})JS", true, nullptr},
+        {"spherePrototype", "center", GEOMETRY_FIELD_GET, 0, 0, "_center", R"JS(getcenter(){returnthis._center;})JS", true, R"JS(setcenter(val){this._center=val;})JS"},
+        {"spherePrototype", "radius", GEOMETRY_FIELD_GET, 0, 0, "_radius", R"JS(getradius(){returnthis._radius;})JS", true, R"JS(setradius(val){this._radius=val;})JS"},
+        {"vector", "dot", GEOMETRY_DOT, 2, 0, nullptr, R"JS(dot(a,b){returna.x*b.x+a.y*b.y+a.z*b.z;})JS", true, nullptr},
+        {"vector", "squaredDistance", GEOMETRY_DISTANCE, 2, 0, nullptr, R"JS(squaredDistance(a,b){constx=b.x-a.x;consty=b.y-a.y;constz=b.z-a.z;returnx*x+y*y+z*z;})JS", true, nullptr},
+        {"vector", "transformMat4", GEOMETRY_MATRIX, 3, 4, nullptr, R"JS(transformMat4(out,a,m){constx=a.x;consty=a.y;constz=a.z;letrhw=m.m03*x+m.m07*y+m.m11*z+m.m15;rhw=rhw?1/rhw:1;out.x=(m.m00*x+m.m04*y+m.m08*z+m.m12)*rhw;out.y=(m.m01*x+m.m05*y+m.m09*z+m.m13)*rhw;out.z=(m.m02*x+m.m06*y+m.m10*z+m.m14)*rhw;returnout;})JS", true, nullptr},
+        {"vector", "transformMat3", GEOMETRY_MATRIX, 3, 3, nullptr, R"JS(transformMat3(out,a,m){constx=a.x;consty=a.y;constz=a.z;out.x=x*m.m00+y*m.m03+z*m.m06;out.y=x*m.m01+y*m.m04+z*m.m07;out.z=x*m.m02+y*m.m05+z*m.m08;returnout;})JS", true, nullptr},
+        {"vectorPrototype", "length", GEOMETRY_LENGTH, 0, 0, nullptr, R"JS(length(){constself=this;returnsqrt$4(self.x*self.x+self.y*self.y+self.z*self.z);})JS", true, nullptr},
+        {"box", "transform", GEOMETRY_AABB, 3, 0, nullptr, R"JS(transform(out,a,matrix){Vec3.transformMat4(out.center,a.center,matrix);transform_extent_m4(out.halfExtents,a.halfExtents,matrix);returnout;})JS", true, nullptr},
+        {"boxPrototype", "transform", GEOMETRY_AABB, 5, 1, nullptr, R"JS(transform(m,pos,rot,scale,out){Vec3.transformMat4(out.center,this.center,m);transform_extent_m4(out.halfExtents,this.halfExtents,m);})JS", true, nullptr},
+        {"intersect", "aabbPlane", GEOMETRY_PLANE, 2, 0, nullptr, R"JS(function(aabb,plane){constaabbHalfExtents=aabb.halfExtents;constplaneN=plane.n;constr=aabbHalfExtents.x*mathAbs$2(planeN.x)+aabbHalfExtents.y*mathAbs$2(planeN.y)+aabbHalfExtents.z*mathAbs$2(planeN.z);constdot=vec3Dot(planeN,aabb.center);if(dot+r<plane.d){return-1;}elseif(dot-r>plane.d){return0;}return1;})JS", false, nullptr},
+        {"intersect", "spherePlane", GEOMETRY_PLANE, 2, 1, nullptr, R"JS(function(sphere,plane){constdot=vec3Dot(plane.n,sphere.center);constr=sphere.radius*plane.n.length();if(dot+r<plane.d){return-1;}elseif(dot-r>plane.d){return0;}return1;})JS", false, nullptr},
+        {"intersect", "aabbFrustum", GEOMETRY_FRUSTUM, 2, 0, nullptr, R"JS(function(aabb,frustum){constfrustumPlanes=frustum.planes;for(leti=0;i<frustumPlanes.length;i++){if(aabbPlane(aabb,frustumPlanes[i])===-1){return0;}}return1;})JS", false, nullptr},
+        {"intersect", "sphereFrustum", GEOMETRY_FRUSTUM, 2, 1, nullptr, R"JS(function(sphere,frustum){constfrustumPlanes=frustum.planes;for(leti=0;i<frustumPlanes.length;i++){if(spherePlane(sphere,frustumPlanes[i])===-1){return0;}}return1;})JS", false, nullptr},
+    };
+    std::vector<Object> snapshots;
+    for (const auto& entry : methods) {
+        Value owner, descriptor, original, setter;
+        if (!get(runtime, entry.owner, owner) || !owner->IsObject() || owner->IsProxy() || !owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(entry.name)).ToLocal(&descriptor)) return true;
+        if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), entry.field ? "get" : "value", original) || !geometryMethod(original, entry.source)) return true;
+        if (entry.setter && (!own(descriptor.As<v8::Object>(), "set", setter) || !geometryMethod(setter, entry.setter))) return true;
+        const auto snapshot = v8::Object::New(isolate());
+        if (!snapshot->CreateDataProperty(context(), key(entry.name), descriptor).FromMaybe(false)) return false;
+        snapshots.push_back(snapshot);
+        if (std::strcmp(entry.name, "dot") == 0 || std::strcmp(entry.name, "aabbPlane") == 0 || std::strcmp(entry.name, "spherePlane") == 0)
+            if (!runtime->CreateDataProperty(context(), key(entry.name), original).FromMaybe(false)) return false;
+    }
+    size_t index = 0;
+    for (const auto& entry : methods) {
+        Value owner, descriptor, original;
+        if (!get(runtime, entry.owner, owner) || !get(snapshots[index], entry.name, descriptor) || !get(descriptor, entry.field ? "get" : "value", original)) return false;
+        const Arguments captures{runtime, entry.field ? Value(key(entry.field)) : Value(v8::Integer::New(isolate(), entry.operation))};
+        if (!entry.field && !tagAssetMethod(original, entry.kind, captures)) return false;
+        if (!installMember(owner.As<v8::Object>(), snapshots[index++], entry.name, entry.kind, entry.length, entry.field != nullptr, entry.setter ? GEOMETRY_FIELD_SET : NO_SETTER, captures, entry.member, true, false, entry.member ? nullptr : entry.name)) return false;
+    }
+    return true;
+}
 bool installBuiltinForward(Value builder, Object runtime, int scriptId) {
     Value enabled, value, pass;
     if (!get(js(builtinPipelineRuntime), "forward", enabled)) return false;
@@ -2191,7 +2279,8 @@ bool installBuiltinForward(Value builder, Object runtime, int scriptId) {
     if (!passiveProperty(js(legacy), key("geometry"), "value", geometry) || !geometry->IsObject() || !passiveProperty(js(legacy), key("Vec3"), "value", vector)) return true;
     for (const auto* name : {"Sphere", "AABB", "intersect"})
         if (!get(geometry, name, value) || !runtime->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
-    if (!runtime->CreateDataProperty(context(), key("Vec3"), vector).FromMaybe(false) || !passiveProperty(pass, key("_clearColor"), "value", color) || !color->IsObject() || color->IsProxy()) return true;
+    if (!runtime->CreateDataProperty(context(), key("Vec3"), vector).FromMaybe(false) || !installGeometry(runtime)) return false;
+    if (!passiveProperty(pass, key("_clearColor"), "value", color) || !color->IsObject() || color->IsProxy()) return true;
     const auto transparent = v8::Object::New(isolate());
     if (!transparent->SetPrototype(context(), color.As<v8::Object>()->GetPrototype()).FromMaybe(false)) return false;
     for (const auto* channel : {"x", "y", "z", "w"})
@@ -2472,6 +2561,164 @@ bool builtinRoundedSize(Value size, Value scale, bool divide, Value& result) {
     if (!(divide ? divide_native_pointer_values(size, scale, result) : multiply_native_pointer_values(size, scale, result))) return false;
     return call(floor, floorOwner, {result}, result) && call(maximum, math, {result, v8::Integer::New(isolate(), 1)}, result);
 }
+bool geometryDot(Value a, Value b, Value& result) {
+    Value left, right, product;
+    bool first = true;
+    for (const auto* channel : {"x", "y", "z"}) {
+        if (!get(a, channel, left) || !get(b, channel, right) || !multiply_native_pointer_values(left, right, product)) return false;
+        if (first) {
+            result = product;
+            first = false;
+        } else if (!add_native_pointer_values(result, product, result))
+            return false;
+    }
+    return true;
+}
+bool geometryMatrix(Value output, Value input, Value matrix, bool four, Value& result) {
+    std::array<Value, 3> coordinates;
+    for (size_t i = 0; i < coordinates.size(); ++i)
+        if (!get(input, i == 0 ? "x" : i == 1 ? "y"
+                                              : "z",
+                 coordinates[i])) return false;
+    Value reciprocal = v8::Integer::New(isolate(), 1), value, product;
+    const auto row = [&](int index, Value& sum) {
+        for (size_t i = 0; i < coordinates.size(); ++i) {
+            const auto field = std::string("m") + (index + (four ? 4 : 3) * static_cast<int>(i) < 10 ? "0" : "") + std::to_string(index + (four ? 4 : 3) * static_cast<int>(i));
+            if (!get(matrix, field.c_str(), value) || !(four ? multiply_native_pointer_values(value, coordinates[i], product) : multiply_native_pointer_values(coordinates[i], value, product))) return false;
+            if (i == 0)
+                sum = product;
+            else if (!add_native_pointer_values(sum, product, sum))
+                return false;
+        }
+        if (four) {
+            const auto field = std::string("m") + std::to_string(index + 12);
+            if (!get(matrix, field.c_str(), value) || !add_native_pointer_values(sum, value, sum)) return false;
+        }
+        return true;
+    };
+    if (four) {
+        if (!row(3, reciprocal)) return false;
+        if (truth(reciprocal)) {
+            if (!divide_native_pointer_values(v8::Integer::New(isolate(), 1), reciprocal, reciprocal)) return false;
+        } else
+            reciprocal = v8::Integer::New(isolate(), 1);
+    }
+    for (int i = 0; i < 3; ++i) {
+        Value sum;
+        if (!row(i, sum) || (four && !multiply_native_pointer_values(sum, reciprocal, sum)) || !set(output, i == 0 ? "x" : i == 1 ? "y"
+                                                                                                                                  : "z",
+                                                                                                    sum)) return false;
+    }
+    result = output;
+    return true;
+}
+bool geometryExtent(Value runtime, Value output, Value extent, Value matrix) {
+    Value scratch, vector, method, value, ignored;
+    if (!get(runtime, "scratch", scratch)) return false;
+    const char* const fields[]{"m00", "m01", "m02", "m04", "m05", "m06", "m08", "m09", "m10"};
+    for (size_t i = 0; i < 9; ++i) {
+        double number;
+        if (!get(matrix, fields[i], value) || !value->NumberValue(context()).To(&number) || !set(scratch, (std::string("m0") + std::to_string(i)).c_str(), v8::Number::New(isolate(), std::abs(number)))) return false;
+    }
+    return get(runtime, "vector", vector) && dynamic(vector, "transformMat3", {output, extent, scratch}, ignored);
+}
+bool geometryCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
+    Value runtime, operation, value, other, method, ignored;
+    if (!data->Get(context(), 1).ToLocal(&runtime) || !data->Get(context(), 2).ToLocal(&operation)) return false;
+    if (kind == GEOMETRY_FIELD_GET || kind == GEOMETRY_FIELD_SET) {
+        return kind == GEOMETRY_FIELD_GET ? get(receiver, operation, result) : set(receiver, operation, arg(0));
+    }
+    if (kind == GEOMETRY_SPHERE_SET) {
+        for (size_t i = 0; i < 3; ++i)
+            if (!get(arg(0), "center", value) || !set(value, i == 0 ? "x" : i == 1 ? "y"
+                                                                                   : "z",
+                                                      arg(i + 1))) return false;
+        if (!set(arg(0), "radius", arg(4))) return false;
+        result = arg(0);
+        return true;
+    }
+    if (kind == GEOMETRY_DOT) return geometryDot(arg(0), arg(1), result);
+    if (kind == GEOMETRY_LENGTH) {
+        double number;
+        if (!geometryDot(receiver, receiver, value) || !value->NumberValue(context()).To(&number)) return false;
+        result = v8::Number::New(isolate(), std::sqrt(number));
+        return true;
+    }
+    if (kind == GEOMETRY_DISTANCE) {
+        std::array<Value, 3> coordinates;
+        for (size_t i = 0; i < coordinates.size(); ++i) {
+            const auto* channel = i == 0 ? "x" : i == 1 ? "y"
+                                                        : "z";
+            if (!get(arg(1), channel, value) || !get(arg(0), channel, other) || !subtract_native_pointer_values(value, other, coordinates[i])) return false;
+        }
+        for (size_t i = 0; i < coordinates.size(); ++i) {
+            if (!multiply_native_pointer_values(coordinates[i], coordinates[i], value)) return false;
+            if (i == 0)
+                result = value;
+            else if (!add_native_pointer_values(result, value, result))
+                return false;
+        }
+        return true;
+    }
+    if (!operation->IsInt32()) return fail("Invalid geometry operation");
+    const int index = operation.As<v8::Int32>()->Value();
+    if (kind == GEOMETRY_MATRIX) return geometryMatrix(arg(0), arg(1), arg(2), index == 4, result);
+    if (kind == GEOMETRY_AABB) {
+        const auto output = index == 0 ? arg(0) : arg(4), input = index == 0 ? arg(1) : receiver, matrix = index == 0 ? arg(2) : arg(0);
+        Value vector, target, source;
+        if (!get(runtime, "vector", vector) || !get(vector, "transformMat4", method) || !get(output, "center", target) || !get(input, "center", source) || !call(method, vector, {target, source, matrix}, ignored) || !get(output, "halfExtents", target) || !get(input, "halfExtents", source) || !geometryExtent(runtime, target, source, matrix)) return false;
+        if (index == 0) result = output;
+        return true;
+    }
+    if (kind == GEOMETRY_PLANE) {
+        Value radius, dot, normal, half;
+        if (index == 0) {
+            if (!get(arg(0), "halfExtents", half) || !get(arg(1), "n", normal)) return false;
+            bool first = true;
+            for (const auto* channel : {"x", "y", "z"}) {
+                double number;
+                if (!get(half, channel, value) || !get(normal, channel, other) || !other->NumberValue(context()).To(&number) || !multiply_native_pointer_values(value, v8::Number::New(isolate(), std::abs(number)), value)) return false;
+                if (first) {
+                    radius = value;
+                    first = false;
+                } else if (!add_native_pointer_values(radius, value, radius))
+                    return false;
+            }
+            if (!get(runtime, "dot", method) || !get(arg(0), "center", value) || !call(method, undefined(), {normal, value}, dot)) return false;
+        } else {
+            if (!get(runtime, "dot", method) || !get(arg(1), "n", normal) || !get(arg(0), "center", value) || !call(method, undefined(), {normal, value}, dot) || !get(arg(0), "radius", value) || !get(arg(1), "n", normal) || !dynamic(normal, "length", {}, other) || !multiply_native_pointer_values(value, other, radius)) return false;
+        }
+        int order;
+        bool unordered;
+        if (!add_native_pointer_values(dot, radius, value) || !get(arg(1), "d", other) || !compare_native_pointer_values(value, other, order, unordered)) return false;
+        if (!unordered && order < 0) {
+            result = v8::Integer::New(isolate(), -1);
+            return true;
+        }
+        if (!subtract_native_pointer_values(dot, radius, value) || !get(arg(1), "d", other) || !compare_native_pointer_values(value, other, order, unordered)) return false;
+        result = v8::Integer::New(isolate(), !unordered && order > 0 ? 0 : 1);
+        return true;
+    }
+    if (kind == GEOMETRY_FRUSTUM) {
+        Value planes, length, plane;
+        if (!get(arg(1), "planes", planes)) return false;
+        for (double i = 0;; ++i) {
+            int order;
+            bool unordered;
+            if (!get(planes, "length", length) || !compare_native_pointer_values(v8::Number::New(isolate(), i), length, order, unordered)) return false;
+            if (unordered || order >= 0) break;
+            if (!get(runtime, index == 0 ? "aabbPlane" : "spherePlane", method) || !get(planes, v8::Number::New(isolate(), i), plane) || !call(method, undefined(), {arg(0), plane}, value)) return false;
+            if (value->StrictEquals(v8::Integer::New(isolate(), -1))) {
+                result = v8::Integer::New(isolate(), 0);
+                return true;
+            }
+        }
+        result = v8::Integer::New(isolate(), 1);
+        return true;
+    }
+    return fail("Unknown geometry operation");
+}
 bool builtinCopyToScreen(Value runtime, Value pipeline, Value configs, Value input, Value& result) {
     Value method, value, ignored, pass, width, height, name, load, store, color, rendering, queue;
     if (!get(runtime, "assert", method) || !get(configs, "copyAndTonemapMaterial", value) || !call(method, undefined(), {v8::Boolean::New(isolate(), truth(value))}, ignored) || !get(pipeline, "addRenderPass", method) || !get(configs, "nativeWidth", width) || !get(configs, "nativeHeight", height) || !call(method, pipeline, {width, height, key("cc-tone-mapping")}, pass) || !get(pass, "addRenderTarget", method) || !get(configs, "colorName", name) || !get(runtime, "types", value) || !get(value, "load", load) || !get(load, "CLEAR", load) || !get(value, "store", store) || !get(store, "STORE", store) || !get(runtime, "transparent", color) || !call(method, pass, {name, load, store, color}, ignored) || !dynamic(pass, "addTexture", {input, key("inputTexture")}, ignored) || !get(pass, "addQueue", method) || !get(runtime, "rendering", rendering) || !get(rendering, "QueueHint", value) || !get(value, "OPAQUE", value) || !call(method, pass, {value}, queue) || !get(queue, "addFullscreenQuad", method) || !get(configs, "copyAndTonemapMaterial", value) || !call(method, queue, {value, v8::Integer::New(isolate(), 1)}, ignored)) return false;
@@ -2573,7 +2820,7 @@ bool builtinLightingCall(Method kind, Object data, Value receiver, const Argumen
                     const auto white = v8::Object::New(isolate());
                     if (!white->SetPrototype(context(), transparent.As<v8::Object>()->GetPrototype()).FromMaybe(false)) return false;
                     for (const auto* channel : {"x", "y", "z", "w"})
-                        if (!white->CreateDataProperty(context(), key(channel), v8::Integer::New(isolate(), 1)).FromMaybe(false)) return false;
+                        if (!set(white, channel, v8::Integer::New(isolate(), 1))) return false;
                     if (!call(method, queue, {name, clearOp, storeOp, white}, ignored) || !get(store, "DISCARD", storeOp) || !dynamic(queue, "addDepthStencil", {depth, clearOp, storeOp}, ignored) || !get(queue, "addQueue", method) || !get(rendering, "QueueHint", hints) || !get(hints, "NONE", value) || !call(method, queue, {value, key("shadow-caster")}, queue) || !get(queue, "addScene", method) || !get(rendering, "SceneFlags", flags) || !get(flags, "OPAQUE", value) || !get(rendering, "SceneFlags", flags) || !get(flags, "MASK", other) || !bitwise_native_pointer_values(value, other, true, value) || !get(rendering, "SceneFlags", flags) || !get(flags, "SHADOW_CASTER", other) || !bitwise_native_pointer_values(value, other, true, value) || !call(method, queue, {camera, value}, queue) || !dynamic(queue, "useLightFrustum", {light}, ignored)) return false;
                     if (kind == BUILTIN_LIGHT_PASSES) {
                         ++index;
@@ -2738,6 +2985,8 @@ bool builtinForwardCall(Method kind, Object data, Value receiver, const Argument
         result = pass;
         return true;
     }
+    Value radianceStore = arg(11);
+    if (kind == BUILTIN_FORWARD_RADIANCE && radianceStore->IsUndefined() && !get(store, "DISCARD", radianceStore)) return false;
     if (!get(rendering, "QueueHint", hints) || !get(rendering, "SceneFlags", flags)) return false;
     if (kind == BUILTIN_FORWARD_PLANAR) {
         Value queue, a, b;
@@ -2791,8 +3040,7 @@ bool builtinForwardCall(Method kind, Object data, Value receiver, const Argument
         return true;
     }
     if (kind == BUILTIN_FORWARD_RADIANCE) {
-        Value clearColor, viewport, pass, enabled, storeOp = arg(11);
-        if (storeOp->IsUndefined() && !get(store, "DISCARD", storeOp)) return false;
+        Value clearColor, viewport, pass, enabled, storeOp = radianceStore;
         if (!get(arg(4), "clearColor", clearColor)) return false;
         for (const auto* channel : {"x", "y", "z", "w"})
             if (!get(receiver, "_clearColor", other) || !get(clearColor, channel, value) || !set(other, channel, value)) return false;
@@ -3260,6 +3508,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= BUILTIN_CAMERA_PREVIEW && kind <= BUILTIN_BLOOM_TEXTURE) return builtinCameraCall(kind, data, receiver, arguments, result);
     if (kind >= BUILTIN_RENDER_SIMPLE && kind <= BUILTIN_RENDER_UI) return builtinRenderCall(kind, data, receiver, arguments, result);
     if (kind >= BUILTIN_FORWARD_SETUP && kind <= BUILTIN_POST_SETUP) return builtinForwardCall(kind, data, receiver, arguments, result);
+    if (kind >= GEOMETRY_SPHERE_SET && kind <= GEOMETRY_FRUSTUM) return geometryCall(kind, data, receiver, arguments, result);
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
     if (kind == WINDOW_RESIZE_GET) {
@@ -5480,6 +5729,23 @@ void initialize() {
 
 void observe_native_pipeline_script(int scriptId, const char* source, size_t length) {
     const std::string_view text(source, length);
+    const auto registerCleanup = [] {
+        if (builtinPipelineObserverCleanup) return;
+        builtinPipelineObserverCleanup = true;
+        se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
+            builtinPipelineScripts.clear();
+            geometryScripts.clear();
+            builtinPipelineObserverCleanup = false;
+        });
+    };
+    if (length == 2542977) {
+        uint64_t sdkHash = UINT64_C(14695981039346656037);
+        for (const unsigned char byte : text) sdkHash = (sdkHash ^ byte) * UINT64_C(1099511628211);
+        if (sdkHash == UINT64_C(0x6d9f9024845785a0)) {
+            registerCleanup();
+            geometryScripts.push_back(scriptId);
+        }
+    }
     const auto begin = text.find("System.register(\"chunks:///_virtual/builtin-pipeline.js\"");
     if (begin == std::string_view::npos) return;
     const auto next = text.find("\nSystem.register(", begin + 1);
@@ -5493,13 +5759,7 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
     // This identifies the whole bundled implementation, including its free
     // helpers. A familiar method name alone must not select native behavior.
     if (count != 71991 || hash != UINT64_C(0x77f5b694dde43128)) return;
-    if (!builtinPipelineObserverCleanup) {
-        builtinPipelineObserverCleanup = true;
-        se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
-            builtinPipelineScripts.clear();
-            builtinPipelineObserverCleanup = false;
-        });
-    }
+    registerCleanup();
     const auto position = [&](size_t end, int& line, int& column) {
         line = column = 0;
         for (size_t i = 0; i < end;) {
@@ -5676,7 +5936,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
             }
         }
         if (!call(js(reflectExtensible), undefined(), {source}, value) || (!truth(value) && !call(js(reflectPreventExtensions), undefined(), {owner}, value))) return false;
-        for (const auto* name : {"types", "events", "camera", "render", "forward", "assert", "warn"})
+        for (const auto* name : {"types", "events", "camera", "render", "forward", "geometry", "assert", "warn"})
             if (!get(setup, name, value) || !runtime->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
         if (!runtime->CreateDataProperty(context(), key("pipeline"), owner).FromMaybe(false) || !packet->CreateDataProperty(context(), key("pipeline"), owner).FromMaybe(false)) return false;
         root(runtime, builtinPipelineRuntime);

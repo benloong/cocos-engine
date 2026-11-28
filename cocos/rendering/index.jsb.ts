@@ -33,7 +33,7 @@ import { assert, warn } from '../core/platform/debug';
 
 const nativePipelineNamespace = jsb.Node._installNativeShell?.length === 5
     ? jsb.Node._installNativeShell(undefined, { renderPipelineNamespace: { source: legacyPipeline, events: PipelineEventType,
-        types: { format: Format, features: FormatFeatureBit, api: API, layers: Layers, texture: TextureType, clear: ClearFlagBit, load: LoadOp, store: StoreOp }, camera: true, render: true, forward: true, assert, warn,
+        types: { format: Format, features: FormatFeatureBit, api: API, layers: Layers, texture: TextureType, clear: ClearFlagBit, load: LoadOp, store: StoreOp }, camera: true, render: true, forward: true, geometry: true, assert, warn,
         support: { format: Format.R32F, target: FormatFeatureBit.RENDER_TARGET, sampled: FormatFeatureBit.SAMPLED_TEXTURE, webgl: API.WEBGL } } }) : undefined;
 const pipeline: typeof legacyPipeline = nativePipelineNamespace?.pipeline || legacyPipeline;
 import { 
