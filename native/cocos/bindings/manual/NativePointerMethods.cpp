@@ -586,9 +586,17 @@ bool increment_native_pointer_value(Value value, Value& result) {
     if (!primitive(value, number)) return false;
     return arithmetic(number, number->IsBigInt() ? Value(v8::BigInt::New(isolate(), -1)) : Value(v8::Number::New(isolate(), -1)), false, result);
 }
-bool decrement_native_pointer_value(Value value, Value& result) {
+bool decrement_native_pointer_value(Value value, Value& result, Value* previous) {
     Value number;
     if (!primitive(value, number)) return false;
+    if (previous) {
+        if (!number->IsBigInt()) {
+            v8::Local<v8::Number> converted;
+            if (!number->ToNumber(context()).ToLocal(&converted)) return false;
+            number = converted;
+        }
+        *previous = number;
+    }
     return arithmetic(number, number->IsBigInt() ? Value(v8::BigInt::New(isolate(), 1)) : Value(v8::Number::New(isolate(), 1)), false, result);
 }
 bool subtract_native_pointer_values(Value a, Value b, Value& result) {

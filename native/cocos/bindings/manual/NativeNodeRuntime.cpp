@@ -334,6 +334,10 @@ enum Method { FIELD,
               BUILTIN_POST_TONE,
               BUILTIN_POST_FXAA,
               BUILTIN_POST_FSR,
+              BUILTIN_BLOOM_SETUP,
+              BUILTIN_BLOOM_PASS,
+              BUILTIN_BLOOM_KAWASE,
+              BUILTIN_BLOOM_MIPMAP,
               NATIVE_GEOMETRY_CACHE_GET,
               NATIVE_GEOMETRY_CACHE_SET,
               NATIVE_GEOMETRY_BUFFER,
@@ -2379,6 +2383,35 @@ bool installBuiltinPostDraw(Value builder, Object runtime, int scriptId) {
     }
     return true;
 }
+bool installBuiltinBloom(Value builder, Object runtime, int scriptId) {
+    // Select the SDK that initializes the module's captured clear color.
+    if (geometryScripts.empty()) return true;
+    Value pass, bloomType;
+    if (!get(runtime, "bloomType", bloomType)) return false;
+    if (!bloomType->IsObject() || !passiveProperty(builder, key("_bloomPass"), "value", pass) || !pass->IsObject() || pass->IsProxy()) return true;
+    const auto owner = pass.As<v8::Object>()->GetPrototype();
+    if (!owner->IsObject() || owner->IsProxy()) return true;
+    struct BloomMethod {
+        const char* name;
+        Method kind;
+        int length;
+        const char* source;
+    };
+    const BloomMethod methods[]{
+        {"setup", BUILTIN_BLOOM_SETUP, 6, R"JS(setup(ppl,pplConfigs,cameraConfigs,camera,context,prevRenderPass){if(!cameraConfigs.enableBloom){returnprevRenderPass;}--cameraConfigs.remainingPasses;assert(cameraConfigs.remainingPasses>=0);constbloom=cameraConfigs.settings.bloom;constid=camera.window.renderWindowId;switch(bloom.type){caseBloomType.KawaseDualFilter:{constmaterial=bloom.kawaseFilterMaterial;assert(!!material);returnthis._addKawaseDualFilterBloomPasses(ppl,pplConfigs,cameraConfigs,cameraConfigs.settings,material,id,cameraConfigs.width,cameraConfigs.height,context.colorName);}caseBloomType.MipmapFilter:{constmaterial=bloom.mipmapFilterMaterial;assert(!!material);returnthis._addMipmapFilterBloomPasses(ppl,pplConfigs,cameraConfigs,cameraConfigs.settings,material,id,cameraConfigs.width,cameraConfigs.height,context.colorName);}default:returnprevRenderPass;}})JS"},
+        {"_addPass", BUILTIN_BLOOM_PASS, 7, R"JS(_addPass(ppl,width,height,layout,colorName,material,passIndex,loadOp=LoadOp.CLEAR,clearColor=sClearColorTransparentBlack,queueHint=rendering.QueueHint.OPAQUE){constpass=ppl.addRenderPass(width,height,layout);pass.addRenderTarget(colorName,loadOp,StoreOp.STORE,clearColor);pass.addQueue(queueHint).addFullscreenQuad(material,passIndex);returnpass;})JS"},
+        {"_addKawaseDualFilterBloomPasses", BUILTIN_BLOOM_KAWASE, 9, R"JS(_addKawaseDualFilterBloomPasses(ppl,pplConfigs,cameraConfigs,settings,bloomMaterial,id,width,height,radianceName){constQueueHint=rendering.QueueHint;//BasedonKawaseDualFilterBlur.Savesbandwidthonmobiledevices.//eslint-disable-next-linemax-len//https://community.arm.com/cfs-file/__key/communityserver-blogs-components-weblogfiles/00-00-00-20-66/siggraph2015_2D00_mmg_2D00_marius_2D00_slides.pdf//Size:[prefilter(1/2),downsample(1/4),downsample(1/8),downsample(1/16),...]constiterations=settings.bloom.iterations;constsizeCount=iterations+1;this._bloomWidths.length=sizeCount;this._bloomHeights.length=sizeCount;this._bloomWidths[0]=Math.max(Math.floor(width/2),1);this._bloomHeights[0]=Math.max(Math.floor(height/2),1);for(leti=1;i!==sizeCount;++i){this._bloomWidths[i]=Math.max(Math.floor(this._bloomWidths[i-1]/2),1);this._bloomHeights[i]=Math.max(Math.floor(this._bloomHeights[i-1]/2),1);}//Bloomtexturenamesthis._bloomTexNames.length=sizeCount;for(leti=0;i!==sizeCount;++i){this._bloomTexNames[i]=`BloomTex${id}_${i}`;}//Setupbloomparametersthis._bloomParams.x=pplConfigs.useFloatOutput?1:0;this._bloomParams.y=0;//unusedthis._bloomParams.z=settings.bloom.threshold;this._bloomParams.w=settings.bloom.enableAlphaMask?1:0;//PrefilterpassconstprefilterPass=ppl.addRenderPass(this._bloomWidths[0],this._bloomHeights[0],'cc-bloom-prefilter');prefilterPass.addRenderTarget(this._bloomTexNames[0],LoadOp.CLEAR,StoreOp.STORE,this._clearColorTransparentBlack);prefilterPass.addTexture(radianceName,'inputTexture');prefilterPass.setVec4('bloomParams',this._bloomParams);prefilterPass.addQueue(QueueHint.OPAQUE).addFullscreenQuad(bloomMaterial,0);//Downsamplepassesfor(leti=1;i!==sizeCount;++i){constdownPass=ppl.addRenderPass(this._bloomWidths[i],this._bloomHeights[i],'cc-bloom-downsample');downPass.addRenderTarget(this._bloomTexNames[i],LoadOp.CLEAR,StoreOp.STORE,this._clearColorTransparentBlack);downPass.addTexture(this._bloomTexNames[i-1],'bloomTexture');this._bloomTexSize.x=this._bloomWidths[i-1];this._bloomTexSize.y=this._bloomHeights[i-1];downPass.setVec4('bloomTexSize',this._bloomTexSize);downPass.addQueue(QueueHint.OPAQUE).addFullscreenQuad(bloomMaterial,1);}//Upsamplepassesfor(leti=iterations;i-->0;){constupPass=ppl.addRenderPass(this._bloomWidths[i],this._bloomHeights[i],'cc-bloom-upsample');upPass.addRenderTarget(this._bloomTexNames[i],LoadOp.CLEAR,StoreOp.STORE,this._clearColorTransparentBlack);upPass.addTexture(this._bloomTexNames[i+1],'bloomTexture');this._bloomTexSize.x=this._bloomWidths[i+1];this._bloomTexSize.y=this._bloomHeights[i+1];upPass.setVec4('bloomTexSize',this._bloomTexSize);upPass.addQueue(QueueHint.OPAQUE).addFullscreenQuad(bloomMaterial,2);}//Combinepassthis._bloomParams.w=settings.bloom.intensity;constcombinePass=ppl.addRenderPass(width,height,'cc-bloom-combine');combinePass.addRenderTarget(radianceName,LoadOp.LOAD,StoreOp.STORE);combinePass.addTexture(this._bloomTexNames[0],'bloomTexture');combinePass.setVec4('bloomParams',this._bloomParams);combinePass.addQueue(QueueHint.BLEND).addFullscreenQuad(bloomMaterial,3);if(cameraConfigs.remainingPasses===0){returnaddCopyToScreenPass(ppl,pplConfigs,cameraConfigs,radianceName);}else{returncombinePass;}})JS"},
+        {"_addMipmapFilterBloomPasses", BUILTIN_BLOOM_MIPMAP, 9, R"JS(_addMipmapFilterBloomPasses(ppl,pplConfigs,cameraConfigs,settings,bloomMaterial,id,width,height,radianceName){//Setupbloomparametersthis._bloomParams.x=pplConfigs.useFloatOutput?1:0;this._bloomParams.x=0;//unusedthis._bloomParams.z=settings.bloom.threshold;this._bloomParams.w=settings.bloom.intensity;constprefilterInfo=this._prefilterTexDesc;//PrefilterpassletcurrSamplePass=this._addPass(ppl,prefilterInfo.width,prefilterInfo.height,'cc-bloom-mipmap-prefilter',prefilterInfo.name,bloomMaterial,0);currSamplePass.addTexture(radianceName,'mainTexture');currSamplePass.setVec4('bloomParams',this._bloomParams);constdownSampleInfos=this._bloomDownSampleTexDescs;//Downsamplepassesfor(leti=0;i<downSampleInfos.length;++i){constcurrInfo=downSampleInfos[i];constsamplerSrc=i===0?prefilterInfo:downSampleInfos[i-1];constsamplerSrcName=samplerSrc.name;this._bloomTexSize.x=1/samplerSrc.width;this._bloomTexSize.y=1/samplerSrc.height;currSamplePass=this._addPass(ppl,currInfo.width,currInfo.height,'cc-bloom-mipmap-downsample',currInfo.name,bloomMaterial,1);currSamplePass.addTexture(samplerSrcName,'mainTexture');currSamplePass.setVec4('bloomParams',this._bloomTexSize);}constlastIndex=downSampleInfos.length-1;constupSampleInfos=this._bloomUpSampleTexDescs;//Upsamplepassesfor(leti=0;i<upSampleInfos.length;i++){constcurrInfo=upSampleInfos[i];constsampleSrc=i===0?downSampleInfos[lastIndex]:upSampleInfos[i-1];constsampleSrcName=sampleSrc.name;this._bloomTexSize.x=1/sampleSrc.width;this._bloomTexSize.y=1/sampleSrc.height;currSamplePass=this._addPass(ppl,currInfo.width,currInfo.height,'cc-bloom-mipmap-upsample',currInfo.name,bloomMaterial,2);currSamplePass.addTexture(sampleSrcName,'mainTexture');currSamplePass.addTexture(downSampleInfos[lastIndex-1-i].name,'downsampleTexture');currSamplePass.setVec4('bloomParams',this._bloomTexSize);}//CombinepassconstcombinePass=this._addPass(ppl,width,height,'cc-bloom-mipmap-combine',radianceName,bloomMaterial,3,LoadOp.LOAD);combinePass.addTexture(upSampleInfos[upSampleInfos.length-1].name,'bloomTexture');combinePass.setVec4('bloomParams',this._bloomParams);if(cameraConfigs.remainingPasses===0){returnaddCopyToScreenPass(ppl,pplConfigs,cameraConfigs,radianceName);}else{returncombinePass;}})JS"},
+    };
+    for (const auto& entry : methods) {
+        Value descriptor, original;
+        if (!owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(entry.name)).ToLocal(&descriptor)) return false;
+        if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original) || !builtinMethod(original, scriptId, entry.source)) continue;
+        const auto snapshot = v8::Object::New(isolate());
+        if (!snapshot->CreateDataProperty(context(), key(entry.name), descriptor).FromMaybe(false) || !installMember(owner.As<v8::Object>(), snapshot, entry.name, entry.kind, entry.length, false, NO_SETTER, {runtime}, true, true)) return false;
+    }
+    return true;
+}
 bool installBuiltinForward(Value builder, Object runtime, int scriptId) {
     Value enabled, value, pass;
     if (!get(js(builtinPipelineRuntime), "forward", enabled)) return false;
@@ -2480,7 +2513,7 @@ bool installBuiltinForward(Value builder, Object runtime, int scriptId) {
         const auto snapshot = v8::Object::New(isolate());
         if (!snapshot->CreateDataProperty(context(), key("setup"), descriptor).FromMaybe(false) || !installMember(owner.As<v8::Object>(), snapshot, "setup", BUILTIN_POST_SETUP, 6, false, NO_SETTER, {runtime, v8::Integer::New(isolate(), entry.operation)}, true, true)) return false;
     }
-    return installBuiltinPostDraw(builder, runtime, scriptId);
+    return installBuiltinPostDraw(builder, runtime, scriptId) && installBuiltinBloom(builder, runtime, scriptId);
 }
 bool installBuiltinRender(Value builder, Object prototype, Object runtime, int scriptId) {
     Value enabled, rendering, value;
@@ -2938,6 +2971,157 @@ bool builtinCopyToScreen(Value runtime, Value pipeline, Value configs, Value inp
     if (!get(runtime, "assert", method) || !get(configs, "copyAndTonemapMaterial", value) || !call(method, undefined(), {v8::Boolean::New(isolate(), truth(value))}, ignored) || !get(pipeline, "addRenderPass", method) || !get(configs, "nativeWidth", width) || !get(configs, "nativeHeight", height) || !call(method, pipeline, {width, height, key("cc-tone-mapping")}, pass) || !get(pass, "addRenderTarget", method) || !get(configs, "colorName", name) || !get(runtime, "types", value) || !get(value, "load", load) || !get(load, "CLEAR", load) || !get(value, "store", store) || !get(store, "STORE", store) || !get(runtime, "transparent", color) || !call(method, pass, {name, load, store, color}, ignored) || !dynamic(pass, "addTexture", {input, key("inputTexture")}, ignored) || !get(pass, "addQueue", method) || !get(runtime, "rendering", rendering) || !get(rendering, "QueueHint", value) || !get(value, "OPAQUE", value) || !call(method, pass, {value}, queue) || !get(queue, "addFullscreenQuad", method) || !get(configs, "copyAndTonemapMaterial", value) || !call(method, queue, {value, v8::Integer::New(isolate(), 1)}, ignored)) return false;
     result = pass;
     return true;
+}
+bool builtinBloomCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
+    const auto number = [&](double value) -> Value { return v8::Number::New(isolate(), value); };
+    Value runtime, types, load, store, rendering, value, method, ignored;
+    if (!data->Get(context(), 1).ToLocal(&runtime) || !get(runtime, "types", types) || !get(types, "load", load) || !get(types, "store", store) || !get(runtime, "rendering", rendering)) return false;
+    if (kind == BUILTIN_BLOOM_SETUP) {
+        result = arg(5);
+        if (!get(arg(2), "enableBloom", value)) return false;
+        if (!truth(value)) return true;
+        int order;
+        bool unordered;
+        if (!get(arg(2), "remainingPasses", value) || !decrement_native_pointer_value(value, value) || !set(arg(2), "remainingPasses", value) || !get(runtime, "assert", method) || !get(arg(2), "remainingPasses", value) || !compare_native_pointer_values(value, number(0), order, unordered) || !call(method, undefined(), {v8::Boolean::New(isolate(), !unordered && order >= 0)}, ignored)) return false;
+        Value bloom, id, actual, bloomType, expected;
+        if (!get(arg(2), "settings", value) || !get(value, "bloom", bloom) || !get(arg(3), "window", value) || !get(value, "renderWindowId", id) || !get(bloom, "type", actual) || !get(runtime, "bloomType", bloomType)) return false;
+        for (const auto& entry : {std::pair<const char*, const char*>{"KawaseDualFilter", "kawaseFilterMaterial"}, {"MipmapFilter", "mipmapFilterMaterial"}}) {
+            if (!get(bloomType, entry.first, expected)) return false;
+            if (!actual->StrictEquals(expected)) continue;
+            Value material, settings, width, height, input;
+            if (!get(bloom, entry.second, material) || !get(runtime, "assert", method) || !call(method, undefined(), {v8::Boolean::New(isolate(), truth(material))}, ignored) || !get(receiver, entry.first[0] == 'K' ? "_addKawaseDualFilterBloomPasses" : "_addMipmapFilterBloomPasses", method) || !get(arg(2), "settings", settings) || !get(arg(2), "width", width) || !get(arg(2), "height", height) || !get(arg(4), "colorName", input)) return false;
+            return call(method, receiver, {arg(0), arg(1), arg(2), settings, material, id, width, height, input}, result);
+        }
+        return true;
+    }
+    if (kind == BUILTIN_BLOOM_PASS) {
+        Value loadOp = arg(7), clear = arg(8), hint = arg(9), pass, storeOp, queue;
+        if (loadOp->IsUndefined() && !get(load, "CLEAR", loadOp)) return false;
+        if (clear->IsUndefined() && !get(runtime, "transparent", clear)) return false;
+        if (hint->IsUndefined() && (!get(rendering, "QueueHint", value) || !get(value, "OPAQUE", hint))) return false;
+        if (!dynamic(arg(0), "addRenderPass", {arg(1), arg(2), arg(3)}, pass) || !get(pass, "addRenderTarget", method) || !get(store, "STORE", storeOp) || !call(method, pass, {arg(4), loadOp, storeOp, clear}, ignored) || !dynamic(pass, "addQueue", {hint}, queue) || !dynamic(queue, "addFullscreenQuad", {arg(5), arg(6)}, ignored)) return false;
+        result = pass;
+        return true;
+    }
+    Value hints;
+    if (kind == BUILTIN_BLOOM_KAWASE && !get(rendering, "QueueHint", hints)) return false;
+    const auto indexed = [&](const char* field, Value index, Value& output) {
+        Value array;
+        return get(receiver, field, array) && get(array, index, output);
+    };
+    const auto parameter = [&](const char* field, const char* component, const auto& read) {
+        Value destination, selected;
+        return get(receiver, field, destination) && read(selected) && set(destination, component, selected);
+    };
+    const auto setting = [&](const char* name, Value& output) {
+        Value bloom;
+        return get(arg(3), "bloom", bloom) && get(bloom, name, output);
+    };
+    const auto finish = [&](Value pass) {
+        if (!get(arg(2), "remainingPasses", value)) return false;
+        result = pass;
+        return !value->StrictEquals(number(0)) || builtinCopyToScreen(runtime, arg(0), arg(2), arg(8), result);
+    };
+    if (kind == BUILTIN_BLOOM_KAWASE) {
+        Value iterations, count, array;
+        if (!setting("iterations", iterations) || !add_native_pointer_values(iterations, number(1), count) || !get(receiver, "_bloomWidths", array) || !set(array, "length", count) || !get(receiver, "_bloomHeights", array) || !set(array, "length", count)) return false;
+        const auto halve = [&](const char* field, double index, Value initial) {
+            Value destination, math, maximum, floorOwner, floor, size;
+            if (!get(receiver, field, destination) || !get(context()->Global(), "Math", math) || !get(math, "max", maximum) || !get(context()->Global(), "Math", floorOwner) || !get(floorOwner, "floor", floor)) return false;
+            if (index == 0)
+                size = initial;
+            else if (!indexed(field, number(index - 1), size))
+                return false;
+            return divide_native_pointer_values(size, number(2), size) && call(floor, floorOwner, {size}, size) && call(maximum, math, {size, number(1)}, size) && set(destination, number(index), size);
+        };
+        if (!halve("_bloomWidths", 0, arg(6)) || !halve("_bloomHeights", 0, arg(7))) return false;
+        for (double index = 1; !number(index)->StrictEquals(count); ++index)
+            if (!halve("_bloomWidths", index, undefined()) || !halve("_bloomHeights", index, undefined())) return false;
+        if (!get(receiver, "_bloomTexNames", array) || !set(array, "length", count)) return false;
+        for (double index = 0; !number(index)->StrictEquals(count); ++index) {
+            Value name;
+            if (!get(receiver, "_bloomTexNames", array) || !templateSuffix("BloomTex", arg(5), name) || !add_native_pointer_values(name, key("_"), name) || !add_native_pointer_values(name, number(index), name) || !set(array, number(index), name)) return false;
+        }
+        if (!parameter("_bloomParams", "x", [&](Value& output) { if (!get(arg(1), "useFloatOutput", output)) return false; output = number(truth(output) ? 1 : 0); return true; }) || !parameter("_bloomParams", "y", [&](Value& output) { output = number(0); return true; }) || !parameter("_bloomParams", "z", [&](Value& output) { return setting("threshold", output); }) || !parameter("_bloomParams", "w", [&](Value& output) { if (!setting("enableAlphaMask", output)) return false; output = number(truth(output) ? 1 : 0); return true; })) return false;
+        const auto create = [&](double index, const char* layout, Value& pass) {
+            Value width, height;
+            return get(arg(0), "addRenderPass", method) && indexed("_bloomWidths", number(index), width) && indexed("_bloomHeights", number(index), height) && call(method, arg(0), {width, height, key(layout)}, pass);
+        };
+        const auto target = [&](Value pass, double index) {
+            Value name, loadOp, storeOp, clear;
+            return get(pass, "addRenderTarget", method) && indexed("_bloomTexNames", number(index), name) && get(load, "CLEAR", loadOp) && get(store, "STORE", storeOp) && get(receiver, "_clearColorTransparentBlack", clear) && call(method, pass, {name, loadOp, storeOp, clear}, ignored);
+        };
+        const auto vector = [&](Value pass, const char* uniform, const char* field) {
+            return get(pass, "setVec4", method) && get(receiver, field, value) && call(method, pass, {key(uniform), value}, ignored);
+        };
+        const auto draw = [&](Value pass, const char* hint, int materialPass) {
+            Value queue;
+            return get(pass, "addQueue", method) && get(hints, hint, value) && call(method, pass, {value}, queue) && dynamic(queue, "addFullscreenQuad", {arg(4), number(materialPass)}, ignored);
+        };
+        Value pass;
+        if (!create(0, "cc-bloom-prefilter", pass) || !target(pass, 0) || !dynamic(pass, "addTexture", {arg(8), key("inputTexture")}, ignored) || !vector(pass, "bloomParams", "_bloomParams") || !draw(pass, "OPAQUE", 0)) return false;
+        const auto sample = [&](double index, double source, const char* layout, int materialPass) {
+            Value name;
+            return create(index, layout, pass) && target(pass, index) && get(pass, "addTexture", method) && indexed("_bloomTexNames", number(source), name) && call(method, pass, {name, key("bloomTexture")}, ignored) && parameter("_bloomTexSize", "x", [&](Value& output) { return indexed("_bloomWidths", number(source), output); }) && parameter("_bloomTexSize", "y", [&](Value& output) { return indexed("_bloomHeights", number(source), output); }) && vector(pass, "bloomTexSize", "_bloomTexSize") && draw(pass, "OPAQUE", materialPass);
+        };
+        for (double index = 1; !number(index)->StrictEquals(count); ++index)
+            if (!sample(index, index - 1, "cc-bloom-downsample", 1)) return false;
+        Value index = iterations;
+        for (;;) {
+            Value previous;
+            int order;
+            bool unordered;
+            if (!decrement_native_pointer_value(index, index, &previous) || !compare_native_pointer_values(previous, number(0), order, unordered)) return false;
+            if (unordered || order <= 0) break;
+            double current;
+            if (!index->NumberValue(context()).To(&current) || !sample(current, current + 1, "cc-bloom-upsample", 2)) return false;
+        }
+        Value loadOp, storeOp, name;
+        if (!parameter("_bloomParams", "w", [&](Value& output) { return setting("intensity", output); }) || !dynamic(arg(0), "addRenderPass", {arg(6), arg(7), key("cc-bloom-combine")}, pass) || !get(pass, "addRenderTarget", method) || !get(load, "LOAD", loadOp) || !get(store, "STORE", storeOp) || !call(method, pass, {arg(8), loadOp, storeOp}, ignored) || !get(pass, "addTexture", method) || !indexed("_bloomTexNames", number(0), name) || !call(method, pass, {name, key("bloomTexture")}, ignored) || !vector(pass, "bloomParams", "_bloomParams") || !draw(pass, "BLEND", 3)) return false;
+        return finish(pass);
+    }
+    if (kind == BUILTIN_BLOOM_MIPMAP) {
+        if (!parameter("_bloomParams", "x", [&](Value& output) { if (!get(arg(1), "useFloatOutput", output)) return false; output = number(truth(output) ? 1 : 0); return true; }) || !parameter("_bloomParams", "x", [&](Value& output) { output = number(0); return true; }) || !parameter("_bloomParams", "z", [&](Value& output) { return setting("threshold", output); }) || !parameter("_bloomParams", "w", [&](Value& output) { return setting("intensity", output); })) return false;
+        Value prefilter, pass, down, up, last;
+        const auto addPass = [&](Value info, const char* layout, int materialPass) {
+            Value width, height, name;
+            return get(receiver, "_addPass", method) && get(info, "width", width) && get(info, "height", height) && get(info, "name", name) && call(method, receiver, {arg(0), width, height, key(layout), name, arg(4), number(materialPass)}, pass);
+        };
+        const auto vector = [&](const char* uniform, const char* field) {
+            return get(pass, "setVec4", method) && get(receiver, field, value) && call(method, pass, {key(uniform), value}, ignored);
+        };
+        if (!get(receiver, "_prefilterTexDesc", prefilter) || !addPass(prefilter, "cc-bloom-mipmap-prefilter", 0) || !dynamic(pass, "addTexture", {arg(8), key("mainTexture")}, ignored) || !vector("bloomParams", "_bloomParams") || !get(receiver, "_bloomDownSampleTexDescs", down)) return false;
+        const auto sample = [&](Value infos, bool upsample) {
+            for (double index = 0;; ++index) {
+                Value length, info, source, sourceName;
+                int order;
+                bool unordered;
+                if (!get(infos, "length", length) || !compare_native_pointer_values(number(index), length, order, unordered)) return false;
+                if (unordered || order >= 0) break;
+                if (!get(infos, number(index), info)) return false;
+                if (index == 0) {
+                    if (upsample) {
+                        if (!get(down, last, source)) return false;
+                    } else
+                        source = prefilter;
+                } else if (!get(infos, number(index - 1), source))
+                    return false;
+                if (!get(source, "name", sourceName) || !parameter("_bloomTexSize", "x", [&](Value& output) { return get(source, "width", output) && divide_native_pointer_values(number(1), output, output); }) || !parameter("_bloomTexSize", "y", [&](Value& output) { return get(source, "height", output) && divide_native_pointer_values(number(1), output, output); }) || !addPass(info, upsample ? "cc-bloom-mipmap-upsample" : "cc-bloom-mipmap-downsample", upsample ? 2 : 1) || !dynamic(pass, "addTexture", {sourceName, key("mainTexture")}, ignored)) return false;
+                if (upsample) {
+                    Value offset, name;
+                    if (!get(pass, "addTexture", method) || !subtract_native_pointer_values(last, number(1), offset) || !subtract_native_pointer_values(offset, number(index), offset) || !get(down, offset, value) || !get(value, "name", name) || !call(method, pass, {name, key("downsampleTexture")}, ignored)) return false;
+                }
+                if (!vector("bloomParams", "_bloomTexSize")) return false;
+            }
+            return true;
+        };
+        if (!sample(down, false) || !get(down, "length", last) || !subtract_native_pointer_values(last, number(1), last) || !get(receiver, "_bloomUpSampleTexDescs", up) || !sample(up, true)) return false;
+        Value loadOp, name, offset;
+        if (!get(receiver, "_addPass", method) || !get(load, "LOAD", loadOp) || !call(method, receiver, {arg(0), arg(6), arg(7), key("cc-bloom-mipmap-combine"), arg(8), arg(4), number(3), loadOp}, pass) || !get(pass, "addTexture", method) || !get(up, "length", offset) || !subtract_native_pointer_values(offset, number(1), offset) || !get(up, offset, value) || !get(value, "name", name) || !call(method, pass, {name, key("bloomTexture")}, ignored) || !vector("bloomParams", "_bloomParams")) return false;
+        return finish(pass);
+    }
+    return fail("Unknown builtin bloom operation");
 }
 bool builtinPingPong(Value previous, Value prefix, Value id, Value& result) {
     Value method, value, number, character, length, suffix;
@@ -3724,6 +3908,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= BUILTIN_FORWARD_SETUP && kind <= BUILTIN_POST_SETUP) return builtinForwardCall(kind, data, receiver, arguments, result);
     if (kind >= GEOMETRY_SPHERE_SET && kind <= GEOMETRY_FRUSTUM) return geometryCall(kind, data, receiver, arguments, result);
     if (kind >= BUILTIN_POST_TONE && kind <= BUILTIN_POST_FSR) return builtinPostDrawCall(kind, data, receiver, arguments, result);
+    if (kind >= BUILTIN_BLOOM_SETUP && kind <= BUILTIN_BLOOM_MIPMAP) return builtinBloomCall(kind, data, receiver, arguments, result);
     if (kind >= NATIVE_GEOMETRY_CACHE_GET && kind <= NATIVE_GEOMETRY_SCALAR_SET) return nativeGeometryViewCall(kind, data, receiver, arguments, result);
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
