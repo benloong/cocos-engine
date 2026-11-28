@@ -2797,8 +2797,18 @@ ScriptEngine.cpp 需在 CC_NATIVE_DIRECTOR 的逐文件编译定义清单中启�
 
 真实 Director 构建与就绪相机测试分别记录。当前已导出的测试场景在 tone mapping effect 未就绪时返回；该实际路径零引擎脚本只证明配置/材质初始化链路下沉。就绪夹具明确执行 forward 和 simple 回调，并覆盖无效相机、错误原样传播及 IteratorClose；夹具中的回调用于验证控制职责，不能替代真实 `_setupCameraConfigs`、光照和渲染通道迁移。完整 builtin、完整数学 API、全部版本/字节码、整帧和默认启用门禁仍为 false。
 
-本批验收正在运行。计划保存六种新旧/关闭/未知模块配置、两次 VM 重启、86 个当前配置隔离区间、136 组继承回归、三个 Camera/Canvas 配置和普通 Release ON → OFF → ON 对照；类型检查、15 套/115 项 Jest、Native/HTML5 构建和 Web 产物指纹独立记录。五个修改的 C++/头文件使用 clang-format 12.0.1 与 `native/.clang-format` 检查，格式与功能结果分别记录。共享/Web 和 editor 内置管线源码不改，无新增智能指针、C++ 序列化或脚本实现细节导出。
+[本批验收记录](acceptance/native-2d-20261128/native-builtin-control.json)已通过。六种新旧/关闭/未知模块配置、两个 VM、86 个当前配置隔离区间、136 组继承回归、三个 Camera/Canvas 配置和普通 Release ON → OFF → ON 对照全部完成；类型检查、15 套/115 项 Jest、Native/HTML5 构建通过，Web 产物指纹相同。普通/getter 的上一批完整构建测试各两个 VM、每个 VM 36 个区间也全部无非 main.js 脚本。五个修改的 C++/头文件使用 clang-format 12.0.1 与 `native/.clang-format` 检查，格式与功能结果分别记录。共享/Web 和 editor 内置管线源码不改，无新增智能指针、C++ 序列化或脚本实现细节导出。
 
 验收曾发现触摸兼容路径在替换 Vec2.set 后多一次 V8 调用：旧向量方法身份缓存失配，使已原生化的方法再次经 Function::Call 进入 VM。新旧播放器/包交叉校准证明 fakeEntry 多一次、duplicate 多两次，实际引擎脚本覆盖相同。指针向量适配现复用已有的内部 Native 方法识别，严格接收者的 Native Proxy 也可在 C++ 中直接调用；用户 Proxy 或其他覆写保持实际调用。修复后两个 VM 的计数逐项恢复旧基线，不以放宽计数门禁签收。
 
 下一批先迁移实际相机配置及尺寸/目标初始化，随后按 simple → forward → 各 pass builder 的真实依赖补齐 C++ 行为。每个分支都需证明实际创建/提交工作未被跳过，并保留有引擎脚本的正校准；资源/效果就绪的渲染、像素、关闭回退和不进 JS 的逐帧观测全部通过后，才扩大完整管线签收范围。
+
+下一批的依赖顺序与门禁进一步明确如下，全部复用现有 Native-only 接入，不修改 editor/Web 源码：
+
+| 顺序 | 实际调用及依赖 | 必须保留与验证的行为 |
+| --- | --- | --- |
+| 1 | `_setupPipelinePreview`、默认 settings、编辑器 settings、camera.pipelineSettings | GAME/SCENE_VIEW/PREVIEW 分支、假值回退、重复 getter 和原对象身份；默认设置不另建不一致副本 |
+| 2 | `_preparePipelinePasses`、配置顺序排序及内置 getConfigOrder | 原数组清空/追加、可选效果和自定义 `_passes`、稳定排序、实际 push/sort/比较器及异常；用户 pass 的比较与配置回调按需交付 |
+| 3 | `_setupBuiltinCameraConfigs`、`_setupCameraConfigs` 及各 pass.configCamera | 窗口/相机身份、visibility、profiler、HDR、缩放及 Math 查找顺序、原始逻辑运算结果、剩余 pass 数量和配置回调顺序 |
+| 4 | `windowResize`、RenderWindow/深度/颜色目标初始化 | 复用本批配置算法，保持目标命名、尺寸、格式与实际资源登记；覆盖缩放开关、主窗口、离屏相机和用户 windowResize，不以空相机列表验收 |
+| 5 | `_buildSimplePipeline` → `_buildForwardPipeline` → 内置 pass setup | 逐个接管实际 render pass/queue/scene 创建及提交；加载可用效果，比较真实画面、绘制工作与提交次数，再签收相应分支的零引擎脚本 |

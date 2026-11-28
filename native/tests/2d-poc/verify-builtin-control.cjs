@@ -122,6 +122,7 @@ const report = { date: '2026-11-28', phase: 76, parent, platform: baseline.platf
     vec2SetNativeGate: true, nativeMathBufferFieldsGate: true, pipelineNamespaceIdentityGate: true,
     actualDirectorBuildCurrentConfigurationEngineJSZeroGate: true, readyCameraBranchOrderGate: true,
     unknownBuiltinFallbackGate: true, sameScriptUserBuilderIdentityGate: true, dynamicBigIntFeaturesGate: true,
+    nativeVectorDirectDispatchGate: true, pointerInputEntryCountUnchangedGate: true,
     vmRestartGate: true, oldPlayerGate: true, oldBundleGate: true, webUnchangedGate: true, nativeCPPFormatGate: true,
     noJSBAlgorithmAddedGate: true, noNewPlayerTypesGate: true, publicPlayerAPIDelta: [], bindingDelta: [],
     builtinCameraConfigurationNativeGate: false, builtinPassBuildersNativeGate: false, allBuiltinPipelineVersionsNativeGate: false,
