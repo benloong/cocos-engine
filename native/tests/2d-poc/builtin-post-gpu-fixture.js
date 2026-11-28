@@ -1,5 +1,5 @@
 function installBuiltinPostGPUObserver(profile) {
-    const install = jsb.Node._installNativeShell, state = globalThis.__postGPU = { profile, sourceProbeCalls: 0, userReads: 0 };
+    const install = jsb.Node._installNativeShell, state = globalThis.__postGPU = { profile, sourceProbeCalls: 0, userReads: 0, loaderCalls: 0 };
     if (install?.length !== 5) return;
     function wrapped(...args) {
         const result = Reflect.apply(install, this, args);
@@ -26,6 +26,11 @@ function installBuiltinPostGPUObserver(profile) {
                     ns.Plane.__nativeFields__.d = changed;
                     restore = () => { ns.Plane.__nativeFields__.d = original; };
                 }
+                if (profile === 'loader') {
+                    const original = Object.getOwnPropertyDescriptor(System, 'get'), get = System.get;
+                    Object.defineProperty(System, 'get', { configurable: true, value(...args) { ++state.loaderCalls; return Reflect.apply(get, this, args); } });
+                    restore = () => { if (original) Object.defineProperty(System, 'get', original); else delete System.get; };
+                }
                 try { return Reflect.apply(set, this, values); } finally { restore?.(); }
             };
         }
@@ -45,9 +50,10 @@ function installBuiltinPostGPUFixture(cc, mode, profile) {
         const nextFrame = () => new Promise(resolve => director.once(cc.DirectorEvent.AFTER_DRAW, resolve));
         const nativeSource = value => Function.prototype.toString.call(value).includes('[native code]');
         const builder = cc.rendering.getCustomPipeline('Builtin'), pipeline = director.root.customPipeline;
-        const state = globalThis.__postGPU, native = mode === 'ON', raw = Symbol('geometry cache');
+        const state = globalThis.__postGPU, known = !['sdk', 'unknown'].includes(profile), native = mode === 'ON' && known, raw = Symbol('geometry cache');
+        state.original ||= Object.fromEntries(['Line', 'Plane', 'Ray', 'Triangle', 'Sphere', 'AABB', 'Capsule', 'Frustum'].map(name => [name, Object.getOwnPropertyDescriptors(ns[name].prototype)]));
         const selection = Object.fromEntries([['_toneMappingPass', '_addCopyAndTonemapPass'], ['_fxaaPass', '_addFxaaPass'], ['_fsrPass', '_addFsrPass']].map(([owner, name]) => [owner, nativeSource(builder[owner][name])]));
-        check(Object.values(selection).every(value => value === (mode !== 'OFF')), 'post helper selection: ' + JSON.stringify(selection));
+        check(Object.values(selection).every(value => value === (mode !== 'OFF' && known)), 'post helper selection: ' + JSON.stringify(selection));
         check(profile !== 'copied' || state.copiedPreserved, 'copied getter overwritten'); check(profile !== 'override' || state.overridePreserved, 'user getter overwritten');
         const viewSelection = {};
         for (const [type, name] of [['Plane', 'n'], ['Plane', 'd'], ['Plane', '_arraybuffer'], ['Frustum', 'planes'], ['Capsule', 'radius'], ['Capsule', 'axis']]) {
@@ -147,7 +153,8 @@ function installBuiltinPostGPUFixture(cc, mode, profile) {
             for (const light of lights) { scene.renderScene.removePointLight(light); light.destroy(); } for (const lightNode of lightNodes) lightNode.destroy();
         }
         check(state.sourceProbeCalls === 0, 'unexpected user source/metadata probe');
-        const result = { mode, profile, selection, viewSelection, assets, observations, profiles, sourceProbeCalls: state.sourceProbeCalls, copiedPreserved: state.copiedPreserved === true, overridePreserved: state.overridePreserved === true, userGetterObserved: state.userReads > 0, usesRawNativeModel: true, addsRendererComponents: false };
+        check(state.loaderCalls === 0, 'unexpected loader lookup');
+        const result = { mode, profile, selection, viewSelection, assets, observations, profiles, sourceProbeCalls: state.sourceProbeCalls, loaderCalls: state.loaderCalls, copiedPreserved: state.copiedPreserved === true, overridePreserved: state.overridePreserved === true, userGetterObserved: state.userReads > 0, usesRawNativeModel: true, addsRendererComponents: false };
         const marker = jsb.fileUtils.getWritablePath() + 'builtin-post-gpu-restarted', restarted = jsb.fileUtils.isFileExist(marker), id = restarted ? 1 : 0;
         jsb.fileUtils.writeStringToFile(JSON.stringify(result), marker + '.' + id + '.json'); console.log('BUILTIN_POST_GPU ' + JSON.stringify({ id }));
         if (mode === 'ON' && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(cc.DirectorEvent.END_FRAME, () => __restartVM()); } else cc.game.end();

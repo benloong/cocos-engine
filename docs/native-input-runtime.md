@@ -2943,7 +2943,7 @@ node native/tests/2d-poc/verify-builtin-post-draw.cjs <evidence-directory> docs/
 
 本批继续阶段 5，目前验收中。测试项目通过已有 Cocos CLI、当前 v4 引擎和原始 effect 源码导出资源，使用对应内置管线 pass 的 fxaa-hq1/fsr1；没有手写替代着色器。SDK 与内置 builder 模块正文沿用前批指纹。已有 Native 场景 Model 在 Forward 阶段绘制网格，输出必须穿过实际后处理链；不新增、不使用 SpriteRenderer/ModelRenderer 组件。Forward、FXAA、半分辨率 FSR 和 HDR+FXAA+FSR 均验证 pass 名、黑色画面及恢复白色后的逐字节相等，当前 Windows 观测的白色像素分别为 256、256、277、244。
 
-两个已有 Native PointLight 接入真实 Scene/Camera 后，裁剪数量为 2，并经过多光源队列/通道编排。真实路径揭示 Native Frustum.planes、Plane.n/d 的旧 TS 缓存适配仍运行。C++ 现接管已有 Line/Plane/Ray/Triangle/Sphere/AABB/Capsule/Frustum 上已识别的缓存 getter/setter、_arraybuffer、Float32Array/Int32Array 标量视图；保留对象和 buffer 身份、动态私有字段/构造器、字段 offset 访问、转换、部分写入及原始异常。
+两个已有 Native PointLight 接入真实 Scene/Camera 后，裁剪数量为 2，并经过非空光源队列编排。当前真实配置在同一 Forward pass 内组织光源队列，未测量额外光照 pass 或局部光着色。真实路径揭示 Native Frustum.planes、Plane.n/d 的旧 TS 缓存适配仍运行。C++ 现接管已有 Line/Plane/Ray/Triangle/Sphere/AABB/Capsule/Frustum 上已识别的缓存 getter/setter、_arraybuffer、Float32Array/Int32Array 标量视图；保留对象和 buffer 身份、动态私有字段/构造器、字段 offset 访问、转换、部分写入及原始异常。
 
 字段描述符由绑定私有 C++ 登记保存，随 VM 清理，不经脚本导出。安装要求原 SDK、脚本 ID、正文、描述符及字段来源相符。为校验 accessor 的闭包键，启动安装阶段将已验证的旧 SDK 函数用于 C++ 创建的隔离 Proxy；其缓存分支只触发原生 trap，不访问用户对象、构造器或字段 getter。复制到其他属性的 getter、用户覆写或被替换的字段记录保留原路径。该选择仍是迁移期协议，不宣称启动零脚本或最终内部状态隐藏完成。
 

@@ -1,0 +1,185 @@
+'use strict';
+const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
+const { execFileSync } = require('node:child_process');
+const [directory, output] = process.argv.slice(2); assert.ok(directory && output);
+const parent = '122ffd99aa', predecessorFile = 'docs/acceptance/native-2d-20261129/native-builtin-post-draw.json';
+const baseline = JSON.parse(fs.readFileSync(predecessorFile, 'utf8'));
+const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+const read = name => JSON.parse(fs.readFileSync(path.join(directory, 'builtin-post-gpu-' + name + '.json'), 'utf8'));
+const player = (name, release = false) => path.join(directory, 'builtin-post-gpu-' + (release ? 'release-' : 'signed-') + name, 'native-2d-m6-gpu.exe');
+const players = Object.fromEntries(['ON', 'OFF', 'components-only'].map(name => [name, hash(player(name))]));
+const previousPlayer = hash(path.join(directory, 'builtin-post-draw-signed-ON/native-2d-m6-gpu.exe'));
+const engineFile = path.join(directory, 'builtin-post-draw-data/src/cocos-js/cc.js'), engineJS = hash(engineFile), oldEngineJS = hash(path.join(directory, 'builtin-forward-data/src/cocos-js/cc.js'));
+const probeFile = 'native/tests/2d-poc/component-perf-probe.h', probe = hash(probeFile);
+assert.equal(previousPlayer, baseline.players.ON); assert.equal(oldEngineJS, baseline.oldEngineJS); assert.equal(engineJS, baseline.engineJS);
+assert.equal(engineJS, hash(path.join(directory, 'builtin-geometry-engine/cc.js'))); assert.equal(probe, baseline.probe);
+const testSources = Object.fromEntries(fs.readdirSync(__dirname).filter(file => /(?:-fixture\.js$|^run-.*\.cjs$)/.test(file)).map(file => ['native/tests/2d-poc/' + file, hash(path.join(__dirname, file))]));
+const engineSource = fs.readFileSync(engineFile, 'utf8'), previousEngineSource = fs.readFileSync(path.join(directory, 'builtin-forward-data/src/cocos-js/cc.js'), 'utf8');
+const diagnosticFunctionAliases = [];
+for (const match of engineSource.matchAll(/function (debug(?:\$\d+)?|log(?:\$\d+)?)\(\.\.\.data\) \{\s*return \(0, diagnosticState\.(ccDebug|ccLog)\)\(\.\.\.data\);\s*\}/g)) {
+    const canonical = match[2] === 'ccDebug' ? 'debug' : 'log';
+    const previous = [...previousEngineSource.matchAll(/function (debug(?:\$\d+)?|log(?:\$\d+)?)\(\.\.\.data\) \{\s*return \(0, diagnosticState\.(ccDebug|ccLog)\)\(\.\.\.data\);\s*\}/g)].find(value => value[2] === match[2]);
+    assert.ok(previous); assert.equal(match[0].replace(match[1], canonical), previous[0].replace(previous[1], canonical));
+    diagnosticFunctionAliases.push({ actual: match[1], canonical, start: match.index, sha256: crypto.createHash('sha256').update(match[0]).digest('hex') });
+}
+assert.equal(diagnosticFunctionAliases.length, 2);
+const recordAliases = new WeakMap();
+const functionName = (script, fn, aliases) => {
+    const name = fn.functionName ?? fn.name;
+    const alias = script.url === 'src/cocos-js/cc.js' && fn.ranges && aliases.find(value => value.start === fn.ranges[0].startOffset && value.actual === name);
+    return alias ? alias.canonical : name;
+};
+const scripts = record => record.scripts.filter(script => script.url !== 'main.js').map(script => ({ url: script.url,
+    functions: script.functions.map(fn => ({ name: functionName(script, fn, recordAliases.get(record) || diagnosticFunctionAliases), count: fn.count ?? fn.ranges[0].count })) }));
+function checked(name, binary = players.ON, bundle = engineJS) {
+    const value = read(name); assert.equal(value.player, binary, name); assert.equal(value.engineJS, bundle, name);
+    for (const record of value.records || []) recordAliases.set(record, bundle === oldEngineJS ? baseline.predecessorDiagnosticFunctionAliases : diagnosticFunctionAliases);
+    for (const field of ['fixture', 'runner', 'probe']) if (value[field]) assert.ok(field === 'probe' ? value[field] === probe : Object.values(testSources).includes(value[field]), name + ':' + field);
+    return value;
+}
+
+
+const direct = {}, calibration = {}, directNames = ['ON', 'loader', 'copied', 'override', 'metadata', 'sdk', 'unknown', 'before', 'OFF', 'components-only', 'release-ON', 'release-OFF'];
+const gpuDirectory = path.join(directory, 'builtin-post-gpu-data'), gpuEngine = path.join(gpuDirectory, 'src/cocos-js/cc.js'), gpuProject = path.join(gpuDirectory, 'src/chunks/bundle.js');
+assert.equal(hash(gpuEngine), engineJS);
+for (const name of directNames) {
+    const release = name.startsWith('release-'), off = ['OFF', 'components-only', 'release-OFF'].includes(name), before = name === 'before';
+    const binary = before ? previousPlayer : release ? hash(player(name.slice('release-'.length), true)) : players[off ? name : 'ON'];
+    const value = direct[name] = checked(name, binary), profile = ['loader', 'copied', 'override', 'metadata', 'sdk', 'unknown'].includes(name) ? name : 'normal';
+    assert.equal(value.fixture, hash(path.join(__dirname, 'builtin-post-gpu-fixture.js'))); assert.equal(value.runner, hash(path.join(__dirname, 'run-builtin-post-gpu.cjs')));
+    assert.equal(value.diagnosticOnly, true); assert.equal(value.performanceComparable, false);
+    assert.equal(value.observedEngineJS, profile === 'sdk' ? crypto.createHash('sha256').update(engineSource + '\n// native geometry view SDK calibration\n').digest('hex') : engineJS);
+    const projectSource = fs.readFileSync(gpuProject, 'utf8');
+    assert.equal(value.observedProjectJS, profile === 'unknown' ? crypto.createHash('sha256').update(projectSource.replace('// Setup camera configs', '// Setup camera configs changed module')).digest('hex') : hash(gpuProject));
+    assert.equal(value.samples.length, off || before ? 1 : 2);
+    const known = !['sdk', 'unknown'].includes(profile), native = !off && !before && known;
+    for (const sample of value.samples) {
+        assert.equal(sample.mode, off ? 'OFF' : before ? 'BEFORE' : 'ON'); assert.equal(sample.profile, profile); assert.equal(sample.observations.length, 52);
+        assert.equal(sample.sourceProbeCalls, 0); assert.equal(sample.loaderCalls, 0); assert.equal(sample.copiedPreserved, profile === 'copied'); assert.equal(sample.overridePreserved, profile === 'override'); assert.equal(sample.userGetterObserved, profile === 'override');
+        assert.equal(sample.usesRawNativeModel, true); assert.equal(sample.addsRendererComponents, false);
+        assert.deepEqual(sample.selection, Object.fromEntries(['_toneMappingPass', '_fxaaPass', '_fsrPass'].map(key => [key, !off && known])));
+        assert.deepEqual(sample.viewSelection, Object.fromEntries(['Plane.n', 'Plane.d', 'Plane._arraybuffer', 'Frustum.planes', 'Capsule.radius', 'Capsule.axis'].map(key => [key, native && !(key === 'Frustum.planes' && profile === 'copied') && !(key === 'Plane.d' && ['override', 'metadata'].includes(profile))])));
+        assert.equal(sample.assets.FXAA.effect, 'pipeline/post-process/fxaa-hq1'); assert.equal(sample.assets.FSR.effect, 'pipeline/post-process/fsr1');
+        assert.deepEqual(sample.assets.FXAA.programs, ['pipeline/post-process/fxaa-hq1|fxaa-vs|fxaa-edge-fs:frag']); assert.deepEqual(sample.assets.FSR.programs, ['pipeline/post-process/fsr1|vs|fs-easu', 'pipeline/post-process/fsr1|vs|fs-rcas']);
+        assert.deepEqual(Object.keys(sample.profiles), ['forward', 'fxaa', 'fsr', 'combined-hdr']);
+        for (const [kind, image] of Object.entries(sample.profiles)) {
+            const fxaa = ['fxaa', 'combined-hdr'].includes(kind), fsr = ['fsr', 'combined-hdr'].includes(kind), hdr = kind === 'combined-hdr';
+            assert.equal(image.fxaa, fxaa); assert.equal(image.fsr, fsr); assert.equal(image.hdr, hdr); assert.equal(image.lightCount, 2);
+            assert.deepEqual(image.passes, ['default', ...(hdr ? ['cc-tone-mapping'] : []), ...(fxaa ? ['cc-fxaa'] : []), ...(fsr ? ['cc-fsr-easu', 'cc-fsr-rcas'] : [])]);
+            assert.ok(image.first.count >= 128 && image.first.count <= 512); assert.equal(image.black, 0); assert.equal(image.restored, image.first.count); assert.equal(image.first.bytes.length, 64 * 64 * 4); assert.deepEqual(image.first.corner, [0, 0, 0, 255]);
+            const bytes = image.first.bytes; let count = 0; for (let i = 0; i < bytes.length; i += 4) if (Math.max(bytes[i], bytes[i + 1], bytes[i + 2]) > 100) ++count; assert.equal(count, image.first.count);
+        }
+    }
+    assert.equal(value.records.length, release ? 0 : value.samples.length * 52);
+    for (const [index, record] of value.records.entries()) assert.equal(record.operation, value.samples[0].observations[index % 52]);
+    if (value.samples.length === 2) assert.deepEqual(value.samples[0], value.samples[1]);
+    if (['ON', 'loader'].includes(name)) for (const record of value.records) assert.deepEqual(scripts(record), [], name + ':' + record.operation);
+    calibration[name] = Object.fromEntries(value.records.map(record => [record.operation, scripts(record)]));
+}
+for (const name of directNames) for (const sample of direct[name].samples) assert.deepEqual(sample.profiles, direct.before.samples[0].profiles, name + ': full GPU pixel bytes agree with previous player');
+for (const name of ['copied', 'override', 'metadata', 'sdk', 'unknown', 'before', 'OFF', 'components-only']) for (const kind of ['forward', 'fxaa', 'fsr', 'combined-hdr']) assert.ok(calibration[name][kind + '-white'].length > 0, name + ': actual GPU fallback calibration');
+const inherited = {}, reducedExecution = {};
+function compare(name, value, previous) {
+    for (const record of previous.records || []) recordAliases.set(record, previous.engineJS === oldEngineJS ? baseline.predecessorDiagnosticFunctionAliases : baseline.diagnosticFunctionAliases);
+    if (previous.samples) {
+        if (name === 'native-frame-sample') {
+            const relative = samples => samples.map(({ id, ...sample }, index) => { assert.equal(id, samples[0].id + index); return sample; });
+            assert.equal(value.samples.length, 60); assert.deepEqual(relative(value.samples), relative(previous.samples), name);
+        } else assert.deepEqual(value.samples, previous.samples, name);
+    }
+    if (previous.records) {
+        assert.equal(value.records.length, previous.records.length, name);
+        const counts = record => { const map = new Map(); for (const script of scripts(record)) for (const fn of script.functions) { const key = script.url + ':' + fn.name; map.set(key, (map.get(key) || 0) + fn.count); } return map; };
+        for (const [index, record] of value.records.entries()) {
+            const prior = previous.records[index]; assert.equal(record.operation, prior.operation, name); const before = counts(prior);
+            for (const [key, count] of counts(record)) assert.ok(before.has(key) && count <= before.get(key), name + ':' + record.operation + ':' + key + ':' + count);
+            if (JSON.stringify(scripts(record)) !== JSON.stringify(scripts(prior))) (reducedExecution[name] ||= []).push({ operation: record.operation, before: scripts(prior), after: scripts(record) });
+        }
+    }
+}
+
+for (const [name, prior] of Object.entries(baseline.inherited)) {
+    const portable = ['parent-OFF', 'parent-components-only'].includes(name), value = inherited[name] = checked(name,
+        name === 'parent-before' ? previousPlayer : players[portable ? name.slice('parent-'.length) : 'ON'], name === 'parent-old' ? oldEngineJS : engineJS);
+    compare(name, value, ['parent-before', 'parent-old'].includes(name) ? baseline.inherited['parent-ON'] : prior);
+}
+for (const name of ['ON', 'loader']) { const value = inherited['post-draw-' + name] = checked('post-draw-' + name); compare('post-draw-' + name, value, baseline.direct[name]); }
+assert.equal(Object.keys(inherited).length, 148);
+for (const sample of inherited['native-frame-sample'].samples) for (const phase of ['end', 'gap']) { assert.equal(sample[phase].v8Entries, 0); assert.equal(sample[phase].promiseReactions, 0); assert.deepEqual(sample[phase].executedFunctions, []); }
+assert.equal(inherited['native-frame-sample'].entries.max, 0);
+for (const count of inherited['pointer-ingress'].osCounts) { assert.equal(count.entries, 0); assert.equal(count.observed, 1); }
+for (const record of inherited['pointer-ingress'].osRecords) assert.deepEqual(record, []);
+for (const name of ['ON', 'getter']) for (const record of inherited['build-' + name].records) assert.deepEqual(scripts(record), [], 'actual build and all prior control scopes:' + name + ':' + record.operation);
+const cameras = {};
+for (const [name, component, director] of [['ON', 'ON', 'ON'], ['OFF', 'OFF', 'OFF'], ['components-only', 'ON', 'OFF']]) {
+    const value = cameras[name] = checked('camera-' + name, players[name]), cache = fs.readFileSync(path.join(path.dirname(player(name)), 'CMakeCache.txt'), 'utf8');
+    assert.match(cache, /^CMAKE_BUILD_TYPE:STRING=Release$/m); assert.match(cache, new RegExp('^CC_NATIVE_COMPONENT_API:BOOL=' + component + '$', 'm')); assert.match(cache, new RegExp('^CC_NATIVE_DIRECTOR:BOOL=' + director + '$', 'm'));
+    for (const field of ['ui', 'renderers', 'composite', 'cameraCanvas']) assert.deepEqual(value[field], baseline.cameras[name][field], name + ':' + field);
+}
+function treeHash(directory) { const entries = fs.readdirSync(directory, { withFileTypes: true }).map(entry => [entry.name, entry.isDirectory() ? treeHash(path.join(directory, entry.name)) : hash(path.join(directory, entry.name))]).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0); return crypto.createHash('sha256').update(JSON.stringify(entries)).digest('hex'); }
+const rollback = read('release-rollback'); assert.deepEqual(rollback.launches.map(value => value.option), ['ON', 'OFF', 'ON']); assert.equal(rollback.exportedDataSHA256, treeHash(path.join(directory, 'builtin-post-draw-data')));
+for (const [index, launch] of rollback.launches.entries()) assert.deepEqual(launch, baseline.rollback.launches[index]);
+for (const name of ['ON', 'OFF']) { assert.equal(rollback.players[name], hash(player(name, true))); assert.doesNotMatch(fs.readFileSync(path.join(path.dirname(player(name, true)), 'CMakeCache.txt'), 'utf8').match(/^CMAKE_CXX_FLAGS_RELEASE:STRING=.*$/m)[0], /RECORD_JSB_INVOKING/); }
+const logs = {};
+for (const [name, markers] of Object.entries({ format: ['clang-format version 12.0.1', 'NATIVE_FORMAT_OK files=3'], regressions: ['BUILTIN_POST_GPU_REGRESSIONS_OK'] })) {
+    const file = path.join(directory, 'builtin-post-gpu-' + name + '.log'), text = fs.readFileSync(file, 'utf8'); for (const marker of markers) assert.ok(text.includes(marker), name + ':' + marker); logs[name] = hash(file);
+}
+const regressionLog = fs.readFileSync(path.join(directory, 'builtin-post-gpu-regressions.log'), 'utf8'); assert.doesNotMatch(regressionLog, /FAILED|AssertionError|FRAME_COVERAGE_ERROR/);
+assert.deepEqual([...regressionLog.matchAll(/^BUILTIN_POST_GPU_REGRESSION ([^\r\n]+)/gm)].map(match => match[1]).sort(), [...Object.keys(inherited), ...Object.keys(direct), 'camera-ON', 'camera-OFF', 'camera-components-only'].sort());
+
+const cpp = ['native/cocos/bindings/manual/NativeNodeRuntime.cpp', 'native/cocos/bindings/manual/NativeNodeRuntime.h', 'native/cocos/bindings/manual/jsb_geometry_manual.cpp'];
+assert.deepEqual(git('diff', '--name-only', parent, '--', 'native/cocos').split(/\r?\n/).filter(Boolean).sort(), cpp.slice().sort());
+assert.deepEqual(git('diff', '--name-only', parent, '--', 'cocos', 'exports', 'pal', 'cc.config.json', 'editor').split(/\r?\n/).filter(Boolean), []);
+const additions = file => git('diff', '--unified=0', parent, '--', file).split(/\r?\n/).filter(line => line.startsWith('+') && !line.startsWith('+++')).join('\n');
+for (const file of cpp) assert.doesNotMatch(additions(file), /defineFunction\(|se::Class::create|unique_ptr|shared_ptr|evalString\(|compileScript|setBorrowedNode|isManagedComponent/);
+assert.equal(additions('native/CMakeLists.txt').trim(), '+                        ${CWD}/cocos/bindings/manual/jsb_geometry_manual.cpp');
+const webFile = 'native/tests/2d-poc/build/richtext-gpu-project/build/web-mobile/cocos-js/cc.js'; assert.equal(hash(webFile), baseline.webEngineJS);
+const sourceFiles = [...new Set([...Object.keys(baseline.sourceHashes), ...cpp, 'native/CMakeLists.txt'])];
+for (const [file, expected] of Object.entries(baseline.sourceHashes)) if (![...cpp, 'native/CMakeLists.txt'].includes(file)) assert.equal(hash(file), expected, file);
+const stack = read('stack'); assert.equal(stack.source, hash(cpp[0])); assert.equal(stack.runner, hash(path.join(__dirname, 'run-native-dispatch-stack.cjs')));
+assert.ok(stack.frames.current.bytes <= stack.frames.baseline.bytes + 256);
+for (const key of ['camera', 'render', 'forward', 'lighting', 'geometry', 'postDraw', 'nativeGeometryViews']) assert.ok(stack.frames[key].bytes < 16384, key);
+for (const key of ['before', 'baseline']) assert.equal(stack.compilation[key].source, crypto.createHash('sha256').update(execFileSync('git', ['show', stack.compilation[key].commit + ':' + cpp[0]])).digest('hex'));
+const gpuSource = fs.readFileSync(gpuProject, 'utf8'), moduleStart = gpuSource.indexOf('System.register("chunks:///_virtual/builtin-pipeline.js"'), moduleEnd = gpuSource.indexOf('\nSystem.register(', moduleStart + 1);
+assert.ok(moduleStart >= 0); const moduleBytes = Buffer.from(gpuSource.slice(moduleStart, moduleEnd < 0 ? undefined : moduleEnd));
+assert.equal(moduleBytes.length, 71991); assert.equal(crypto.createHash('sha256').update(moduleBytes).digest('hex'), '2911e32fd420a028b98c4b4bb816dad73d4cfffc016d19477b978d13270ba4f2');
+const project = path.resolve('native/tests/2d-poc/build/post-process-gpu-project'), manifestFile = path.join(project, 'native-post-assets.json'), manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+for (const effect of manifest.effects) assert.equal(hash(effect.effect), effect.effectSHA256, effect.name + ': original effect source');
+const exportLog = path.join(directory, 'post-process-project-export-2.log'), exportText = fs.readFileSync(exportLog, 'utf8'); assert.match(exportText, /Build completed successfully for windows/);
+const inheritedBuildChecks = { rerun: false, source: predecessorFile, logs: baseline.inheritedBuildChecks.logs,
+    reason: 'TS/JSB/Web sources and SDK/Web artifacts unchanged; prior TSC/Jest/SDK/HTML5 evidence inherited. New resource project exported, all C++ configurations and runtime/format/stack gates rerun.' };
+for (const [name, expected] of Object.entries(inheritedBuildChecks.logs)) assert.equal(hash(path.join(directory, 'builtin-geometry-' + name + '.log')), expected, name);
+function compact(value) {
+    const result = JSON.parse(JSON.stringify(value));
+    for (const record of result.records || []) record.scripts = record.scripts.filter(script => script.url !== 'main.js');
+    for (const sample of result.samples || []) for (const image of Object.values(sample.profiles || {})) {
+        image.first.pixelSHA256 = crypto.createHash('sha256').update(Buffer.from(image.first.bytes)).digest('hex'); delete image.first.bytes;
+    }
+    return result;
+}
+const report = { date: '2026-11-29', phase: 82, parent, implementationCommit: '9b48e6ca49', verifier: hash(__filename), platform: baseline.platform,
+    realFXAAAndFSRGPUPathsAcceptedGate: true, actualForwardModelBeforePostGate: true, actualHDRCombinedPostChainGate: true,
+    nativePointLightCullingAndQueueContextGate: true, actualPointLightShadingGate: false,
+    nativeGeometryCacheAndScalarViewsGate: true, cacheAndUnderlyingBufferIdentityGate: true, scalarConversionAndRawExceptionOrderGate: true,
+    copiedGetterAndMetadataFallbackGate: true, noUserSourceMetadataOrLoaderProbesGate: true, fieldMetadataCapturedInCPPBindingGate: true,
+    cppNativeStyleGate: true, nativeDispatcherStackWithinBaselineGate: true, vmRestartGate: true, oldPlayerGate: true, offAndComponentsOnlyGate: true, ordinaryReleasePostRenderingGate: true,
+    webUnchangedGate: true, jsbUnchangedGate: true, noNewPlayerTypesGate: true, publicPlayerAPIDelta: [], bindingDelta: [],
+    allGeometryAPIsNativeGate: false, actualLocalLightShadingAndShadowGPUPathsAcceptedGate: false, cascadedShadowAndReflectionSubmissionNativeGate: false,
+    bloomSetupNativeGate: false, fullBuiltinSetupAcceptedGate: false, fullPipelineNativeGate: false, fullRootNativeStateGate: false, fullDirectorNativeStateGate: false,
+    allInternalBindingsHiddenGate: false, wholeFrameGate: false, defaultDirectorEnabled: false, diagnosticOnly: true, performanceComparable: false,
+    players, releasePlayers: Object.fromEntries(['ON', 'OFF'].map(name => [name, hash(player(name, true))])), previousPlayer, engineJS, oldEngineJS, probe, webEngineJS: hash(webFile),
+    predecessor: { file: predecessorFile, sha256: hash(predecessorFile) }, diagnosticFunctionAliases, predecessorDiagnosticFunctionAliases: baseline.predecessorDiagnosticFunctionAliases,
+    sourceHashes: Object.fromEntries(sourceFiles.map(file => [file, hash(file)])), testSourceHashes: testSources,
+    direct: Object.fromEntries(Object.entries(direct).map(([name, value]) => [name, compact(value)])), calibration,
+    inherited: Object.fromEntries(Object.entries(inherited).map(([name, value]) => [name, compact(value)])), reducedExecution, cameras, rollback, stack, logs, inheritedBuildChecks,
+    resourceExport: { project, manifestSHA256: hash(manifestFile), manifest, logSHA256: hash(exportLog), gpuDataSHA256: treeHash(gpuDirectory), inheritedDataSHA256: treeHash(path.join(directory, 'builtin-post-draw-data')), projectJS: hash(gpuProject), moduleBytes: moduleBytes.length, moduleSHA256: crypto.createHash('sha256').update(moduleBytes).digest('hex') },
+    evidenceStorage: 'All assertions use full original run outputs and pixel bytes. This report omits only main.js coverage and replaces verified pixel byte arrays with SHA256; engine coverage, operations and image statistics are retained.',
+    inheritedCoreChecks: { rerun: false, previous: baseline.inheritedCoreChecks, reason: 'No no-VM component/event/codec implementation changed; binding code and source gating exercised by rebuilt players.' },
+    limitations: ['Normal and loader each restart twice with 52 scopes per VM and zero engine script. Ordinary Release ON/OFF validate real pixel output without coverage instrumentation; no zero-script claim is made for unmeasured binaries. Forty cache/buffer/scalar parity cases and four real Forward/post profiles use actual assets and native Scene/Camera/Model/PointLight objects; no renderer components added',
+        'Previous player, OFF and components-only reproduce geometry adapter script. Copied/overridden getters and replaced metadata keep fallback behavior, with zero added user source/metadata/loader probes',
+        'Known SDK accessors execute on an isolated CPP Proxy during installation to verify captured keys; this is not a zero-script startup or final private-state/hiding claim',
+        'The mesh uses unlit material: two real PointLights exercise culling and queue/pass setup, not actual point-light shading. Local-light shading/shadows/reflections, Bloom, other geometry/state/export paths and whole-frame/default promotion remain incomplete',
+        '163 configurations and ordinary Release ON/OFF/ON rerun; unchanged TSC/Jest/SDK/HTML5 checks inherited with source and artifact hashes. No performance claim'],
+};
+fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n'); console.log('BUILTIN_POST_GPU_ACCEPTED ' + output);

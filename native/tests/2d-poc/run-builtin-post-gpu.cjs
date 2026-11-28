@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
-const [playerArg, dataArg, outputArg, mode, profile = 'normal'] = process.argv.slice(2); assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF', 'BEFORE'].includes(mode)); assert.ok(['normal', 'copied', 'override', 'metadata'].includes(profile));
+const [playerArg, dataArg, outputArg, mode, profile = 'normal'] = process.argv.slice(2); assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF', 'BEFORE'].includes(mode)); assert.ok(['normal', 'copied', 'override', 'metadata', 'loader', 'sdk', 'unknown'].includes(profile));
 const player = path.resolve(playerArg), data = path.resolve(dataArg), output = path.resolve(outputArg), hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const run = fs.mkdtempSync(path.join(__dirname, 'build/builtin-post-gpu-')), resources = path.join(run, 'Resources'); fs.cpSync(data, resources, { recursive: true });
 for (const name of fs.readdirSync(path.dirname(player))) if (name.endsWith('.dll') || name === path.basename(player)) fs.copyFileSync(path.join(path.dirname(player), name), path.join(run, name));
@@ -10,6 +10,9 @@ const early = "return System.import('cc').then((cc) => {"; assert.equal(source.s
 source = source.replace(early, () => [fs.readFileSync(fixture, 'utf8'), 'installBuiltinPostGPUObserver(' + JSON.stringify(profile) + ');', early].join('\n'));
 assert.equal(source.split(hook).length, 2);
 fs.writeFileSync(entry, source.replace(hook, () => [fs.readFileSync(fixture, 'utf8'), 'jsb.fileUtils.setWritablePath(' + JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');', 'application.showFPS = false;', 'installBuiltinPostGPUFixture(cc, ' + JSON.stringify(mode) + ', ' + JSON.stringify(profile) + ');', hook].join('\n')));
+const bundle = path.join(resources, 'src/cocos-js/cc.js');
+if (profile === 'sdk') fs.appendFileSync(bundle, '\n// native geometry view SDK calibration\n');
+if (profile === 'unknown') { const file = path.join(resources, 'src/chunks/bundle.js'), original = fs.readFileSync(file, 'utf8'); assert.ok(original.includes('// Setup camera configs')); fs.writeFileSync(file, original.replace('// Setup camera configs', '// Setup camera configs changed module')); }
 const logFile = path.join(run, 'player.log'); console.log('Post GPU logs:', logFile); const fd = fs.openSync(logFile, 'w'); let result;
 try { result = spawnSync(path.join(run, path.basename(player)), [], { cwd: run, stdio: ['ignore', fd, fd], windowsHide: true, timeout: 120000, env: { ...process.env, CC_NATIVE_FRAME_BASELINE: '1' } }); } finally { fs.closeSync(fd); }
 if (result.error) throw result.error; assert.equal(result.status, 0, logFile);
@@ -26,5 +29,5 @@ if (process.env.CC_NATIVE_FRAME_COVERAGE === '1') {
     assert.equal(pending, false); assert.equal(records.length, samples[0].observations.length * samples.length);
     for (const [index, record] of records.entries()) record.operation = samples[0].observations[index % samples[0].observations.length];
 }
-fs.writeFileSync(output, JSON.stringify({ samples, records, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), fixture: hash(fixture), runner: hash(__filename), log: hash(logFile), probe: hash(path.join(__dirname, 'component-perf-probe.h')), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
+fs.writeFileSync(output, JSON.stringify({ samples, records, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), observedEngineJS: hash(bundle), observedProjectJS: hash(path.join(resources, 'src/chunks/bundle.js')), fixture: hash(fixture), runner: hash(__filename), log: hash(logFile), probe: hash(path.join(__dirname, 'component-perf-probe.h')), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
 console.log('POST_GPU_VERIFIED', output);
