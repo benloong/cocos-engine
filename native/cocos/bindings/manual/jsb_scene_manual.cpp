@@ -1184,6 +1184,7 @@ bool applyUISiblingOrder(se::State &) { return cc::UITransform::applySiblingOrde
 SE_BIND_FUNC(applyUISiblingOrder)
 se::Value directorSceneReceiver;
 se::Value directorSceneAdapter;
+se::Value directorRawEmit;
 ccstd::unordered_map<cc::Node *, se::Value> persistentSceneReceivers;
 bool adaptDirectorScene(uint32_t operation, const se::Value &first, const se::Value &second = se::Value()) {
     se::AutoHandleScope scope;
@@ -1263,6 +1264,18 @@ public:
     se::Value function;
     bool invoke(const cc::RuntimeEventTarget::Event &payload) override {
         se::AutoHandleScope scope;
+        #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+        if (payload.rawScriptArguments) {
+            const auto args = *static_cast<const v8::Local<v8::Array> *>(payload.rawScriptArguments);
+            auto *isolate = v8::Isolate::GetCurrent();
+            const auto context = isolate->GetCurrentContext();
+            std::array<v8::Local<v8::Value>, 5> values;
+            for (uint32_t i = 0; i < values.size(); ++i)
+                if (!args->Get(context, i).ToLocal(&values[i])) return false;
+            v8::Local<v8::Value> result;
+            return function.toObject()->_getJSObject().As<v8::Function>()->Call(context, v8::Undefined(isolate), static_cast<int>(values.size()), values.data()).ToLocal(&result) && result->IsTrue();
+        }
+        #endif
         const auto *args = static_cast<const se::ValueArray *>(payload.scriptArguments);
         // EventTarget.emit has five optional arguments, including undefined values.
         se::ValueArray empty(5);
@@ -1351,6 +1364,14 @@ bool notifyActivation(const se::Value &target, ActivationEvent event, bool value
     const se::Value args[]{target,
                            activationEventCodes ? se::Value(static_cast<uint32_t>(event)) : se::Value(activationEventName(event)),
                            se::Value(value)};
+    #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    std::vector<v8::Local<v8::Value>> raw(3);
+    for (size_t i = 0; i < raw.size(); ++i) se::internal::seToJsValue(v8::Isolate::GetCurrent(), args[i], &raw[i]);
+    v8::Local<v8::Value> rawResult;
+    bool handled;
+    const bool ok = invoke_native_node_runtime_method(v8::Undefined(v8::Isolate::GetCurrent()), activationCallback.toObject()->_getJSObject(), raw, rawResult, handled);
+    if (handled || !ok) return ok && rawResult->IsTrue();
+    #endif
     return activationCallback.toObject()->call(args, 3, nullptr, &result) && result.isBoolean() && result.toBoolean();
 }
 
@@ -1911,6 +1932,25 @@ bool readComponents(se::State &s) {
 }
 SE_BIND_FUNC(readComponents)
 } // namespace
+
+    #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+bool emit_native_director_event(v8::Local<v8::Value> method, v8::Local<v8::Value> type,
+                                v8::Local<v8::Array> arguments, bool &handled) {
+    handled = directorRawEmit.isObject() && method->StrictEquals(directorRawEmit.toObject()->_getJSObject()) && type->IsString();
+    if (!handled) return true;
+    se::Value event;
+    se::internal::jsToSeValue(v8::Isolate::GetCurrent(), type, &event);
+    cc::RuntimeEventTarget::Event payload;
+    payload.rawScriptArguments = &arguments;
+    v8::TryCatch catcher(v8::Isolate::GetCurrent());
+    cc::Director::getInstance()->getEvents().emit(event.toString(), payload);
+    if (catcher.HasCaught()) {
+        catcher.ReThrow();
+        return false;
+    }
+    return true;
+}
+    #endif
 #endif
 
 #if defined(CC_NATIVE_DIRECTOR)
@@ -2012,12 +2052,16 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     __jsb_cc_Director_proto->defineFunction("_removeTarget", _SE(removeDirectorTarget));
     __jsb_cc_Director_proto->defineFunction("_clear", _SE(clearDirectorEvents));
     __jsb_cc_Director_proto->defineFunction("_emit", _SE(emitDirectorEvent));
+        #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    __jsb_cc_Director_proto->getProperty("_emit", &directorRawEmit);
+        #endif
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cc::Director::getInstance()->shutdown();
         uiSiblingOrderCallback.setUndefined();
         uiQueuedParents.clear();
         directorSceneReceiver.setUndefined();
         directorSceneAdapter.setUndefined();
+        directorRawEmit.setUndefined();
         persistentSceneReceivers.clear();
         directorStageCallback.setUndefined();
     });

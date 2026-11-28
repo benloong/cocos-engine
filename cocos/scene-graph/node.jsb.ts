@@ -1781,6 +1781,7 @@ if (typeof jsb.Node._installNativeShell === 'function') {
         nodeCtor: Object.getOwnPropertyDescriptor(nodeProto, '_ctor'),
         children: Object.getOwnPropertyDescriptor(nodeProto, '_children'),
         nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction,
+            runtimeViews: true,
             batch: { components: nativeComponentAPI, commit: commitComponents, sync: syncNodeValues, active: ACTIVE_ON, trs: TRANSFORMBIT_TRS, events: NodeEventType },
             staticDescriptors: Object.getOwnPropertyDescriptors(NodeCls), classRegistry: _nameToClass, serialization: serializationState },
         ui: { prototype: NodeUIProperties.prototype, descriptors: Object.getOwnPropertyDescriptors(NodeUIProperties.prototype), warnID },

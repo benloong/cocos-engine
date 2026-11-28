@@ -2360,3 +2360,48 @@ node native/tests/2d-poc/run-scene-runtime.cjs <previous-player.exe> <exported-d
 node native/tests/2d-poc/run-scene-runtime-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-scene-runtime.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-scene-runtime.json
 ```
+
+## 第六十四批：场景事件、激活分派与运行视图
+
+本批以 `a081a1663f` 为基线，清除第六十三批真实场景切换中的默认运行转发。使用已有私有 shell 元数据协议，没有新增玩家类型、绑定入口或 JSB 运行算法。C++ 改动遵循 `native/.clang-format` / clang-format 12.0.1；共享 Web 源码和 C++ 核心对象模型不改，不新增智能指针。
+
+### Director 事件与原始参数
+
+C++ 安装单例的 on/off/hasEventListener/removeAll/clear/emit，安装发生在早期监听迁移之前，避免初始化监听器继续保留旧 TS 分派闭包。借用 on 时仍调用当前 Director.prototype.on；重复登记、String(type) 求值顺序、实际 callback.name、Object.defineProperty、身份分配和 once 保持原位置。监听器包装只随原生监听记录保活，不加入全局 strict-method 根。
+
+交付时执行原有 CCObject 严格有效性检查，失效 target 使用当前 off 解除；有效监听器仍调用实际 callback.apply，以 target 或 undefined 为 this。显式 emit 保留实际 String、rest 数组迭代器和当前 `_emit` 覆写。规范入口在 C++ 同步分派原始 V8 值，传递固定五个参数并截断多余参数；Symbol、大 BigInt 和对象身份不经过 se::Value 参数转换。该原始数组只在本次同步调用栈有效，没有异步悬空指针；嵌套派发各自持有自己的栈对象。错误沿原有原生错误作用域返回。
+
+### 用户生命周期与 Node 视图
+
+原生激活通知识别已登记的 dispatcher 身份，直接在 C++ 处理 preload/load/enable/disable、postActivate、destroy、schedule 及旧字符串协议。只在对应阶段解析实际用户方法，不预先读取用户 getter。schedule 继续取得当前 Scheduler 并调用 resume/pause，关闭帧调度时沿用既有组件调度器兼容路径。
+
+批量 preload/load 与销毁错误仍交给实际 `_throw` 报告；其他错误写入当前激活调用上下文或交给报告器，保留 bool 状态、错误原值和报告器抛错行为。默认 internalOnDestroy getter 在 C++ 返回当前 onDestroy，用户实例覆盖仍生效。Component 状态元数据只复制必要身份，不保留描述符快照及其旧闭包。
+
+Node active 保持共享 bit 的 Boolean 视图，setter 直接取得实际 setActive 并传入 Boolean 值，忽略返回值；默认路径不再执行 TS setter，用户覆写仍保留。Node `_parent` 按原顺序读取 `_parentInternal`、写 `_parentRef` 并重读；setter 保持内部赋值先于引用赋值。prefab 仍是序列化元数据的运行查询视图，兄弟索引仍使用原共享缓冲区，不建立第二套状态，也没有把 serialize/deserialize 迁入 C++。
+
+### 窗口标志与薄壳边界
+
+Native 专用 framework 模块选择 C++ forceResizeAllWindows，并把模块私有 forceResize 标志交给 C++ 持有。legacy 快照仅将该私有变量替换为可交接的私有属性，并追加身份元数据；去除这些变换后必须与原 framework.ts 完全一致。dispatchResizeEvents、窗口遍历和 builder 调用继续使用原算法，读取/重置 C++ 标志。只有 NATIVE 构建映射到新薄壳，Web 继续使用原模块及相同产物。
+
+因此本批只签收强制刷新标志及入口，不签收完整渲染管线。现有内部入口也没有因本批复用而视为已经隐藏。
+
+### 验收与后续门禁
+
+普通/getter 各两次 VM 的 20 个专项区间无非 main.js 引擎脚本；前一播放器/旧包及两个关闭配置覆盖 13 个兼容区间。覆盖重复/once/重入、增删、失效 target、借用方法、实际 apply/迭代器/native 方法覆写、固定五参数、原始事件负载和异常，以及真实 ScriptComponent 加载/启停/销毁、批量错误报告、实际销毁 getter 和包装对象回收。[验收记录、源码与播放器指纹](acceptance/native-2d-20261128/native-transition-dispatch.json)
+
+继承场景专项的 27 个区间中，18 个无引擎脚本；真实即时/延迟切换和释放仅剩 updateChildrenForDeserialize、Prefab 展开及 target override。其余加载错误/缺失/忙碌区间仍保留原诊断。报告按函数源码指纹保留归因，不签收包含序列化准备的切换帧为零脚本。
+
+111 组继承 profile、三配置 Camera/Canvas 和普通 Release 同包 ON → OFF → ON 纳入回归。TSC、15 套/115 项 Jest、Native/HTML5 构建、三个 C++ 文件格式检查及 Web 产物哈希一致性纳入验收。无 VM 核心和历史启动 Scheduler 负例明确继承而非重跑。
+
+触摸回调禁用 Node 的 BeforeCallEntered 计数在两个 VM 均由 122 增至 123。该探针也统计 V8 API 对原生函数的调用：本批 C++ active setter 通过该 API 调用实际 setActive，旧 TS setter 的一次执行则已消失，区间中没有引擎脚本。报告只允许这一个已定位的计数差异，并严格比较其余行为、脚本执行和计数。没有据此宣称回桥或性能改善；规范原生绑定直调仍可继续优化。
+
+下一批先优化规范 setActive 的绑定直调，再继续公开构造与初始化、默认 Bundle/URL 加载、诊断及渲染管线；同时收敛状态权威并清理不必要的内部导出。完整 Director/System/Scheduler/资产状态、其他模块与后端、整帧和默认推广仍未通过。历史 `0xC0000008` 启动风险、CPU/分配/GC 性能、Editor、非 JIT、其他平台和物理触摸继续保留。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-transition-dispatch.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-transition-dispatch.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-transition-dispatch.cjs <previous-player.exe> <exported-data> <before.json> BEFORE
+node native/tests/2d-poc/run-transition-dispatch-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-transition-dispatch.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-transition-dispatch.json
+```

@@ -20,4 +20,6 @@ bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se
 bool invoke_native_node_runtime_method(v8::Local<v8::Value> receiver, v8::Local<v8::Value> method,
                                        const std::vector<v8::Local<v8::Value>>& arguments, v8::Local<v8::Value>& result, bool& handled);
 bool get_native_node_runtime_field(v8::Local<v8::Value> receiver, const char* name, v8::Local<v8::Value>& result, bool& handled);
+bool emit_native_director_event(v8::Local<v8::Value> method, v8::Local<v8::Value> type,
+                                v8::Local<v8::Array> arguments, bool& handled);
 #endif

@@ -240,6 +240,20 @@ enum Method { FIELD,
               SCENE_BATCH,
               NODE_BATCH,
               NODE_SYNC,
+              DIRECTOR_EVENT_ON,
+              DIRECTOR_EVENT_OFF,
+              DIRECTOR_EVENT_HAS,
+              DIRECTOR_EVENT_REMOVE,
+              DIRECTOR_EVENT_CLEAR,
+              DIRECTOR_EVENT_EMIT,
+              DIRECTOR_EVENT_CALLBACK,
+              COMPONENT_ACTIVATION_DISPATCH,
+              NODE_PARENT_GET,
+              NODE_PARENT_SET,
+              NODE_ACTIVE_SET,
+              WINDOW_RESIZE_GET,
+              WINDOW_RESIZE_SET,
+              WINDOW_RESIZE_MARK,
               SCHEDULER_ASSERT,
               SCHEDULER_CONSTRUCT,
               SCHEDULER_CONSTRUCTOR_CALL,
@@ -294,6 +308,8 @@ se::Value materialViews;
 se::Value assetManagement, releaseTemps;
 se::Value schedulerRuntime, schedulerClass, directorScheduler, nativeDirector;
 se::Value sceneLoading;
+bool nativeWindowResizeReady{false};
+bool nativeWindowResizeForced{false};
 bool fieldCleanupJIT = true;
 bool nativeUILayoutSignals = false;
 bool nativeComponentCleanup = false;
@@ -1912,6 +1928,135 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
+    if (kind == WINDOW_RESIZE_GET) {
+        result = v8::Boolean::New(isolate(), nativeWindowResizeForced);
+        return true;
+    }
+    if (kind == WINDOW_RESIZE_SET || kind == WINDOW_RESIZE_MARK) {
+        nativeWindowResizeForced = kind == WINDOW_RESIZE_MARK || truth(arg(0));
+        return true;
+    }
+    if (kind == NODE_PARENT_GET) return get(receiver, "_parentInternal", value) && set(receiver, "_parentRef", value) && get(receiver, "_parentRef", result);
+    if (kind == NODE_PARENT_SET) return set(receiver, "_parentInternal", arg(0)) && set(receiver, "_parentRef", arg(0));
+    if (kind == NODE_ACTIVE_SET) return dynamic(receiver, "setActive", {v8::Boolean::New(isolate(), truth(arg(0)))}, ignored);
+    if (kind == COMPONENT_ACTIVATION_DISPATCH) {
+        const auto event = arg(1);
+        const auto isEvent = [&](int code, const char* label) { return event->StrictEquals(v8::Integer::New(isolate(), code)) || event->StrictEquals(key(label)); };
+        const bool destroyed = isEvent(4, "onDestroy");
+        v8::TryCatch catcher(isolate());
+        const bool ok = [&] {
+            if (isEvent(6, "postActivate")) return dynamic(arg(0), "_onPostActivated", {arg(2)}, ignored);
+            if (destroyed) return get(arg(0), "internalOnDestroy", method) && (method->IsNullOrUndefined() || call(method, arg(0), {}, ignored));
+            if (isEvent(5, "schedule")) {
+                Value frames, runtime;
+                if (!get(js(componentState), "frames", frames) || !get(js(componentState), "legacy", runtime) || !get(runtime, "director", runtime)) return false;
+                if (truth(frames)) return dynamic(runtime, "getScheduler", {}, runtime) && dynamic(runtime, truth(arg(2)) ? "resumeTarget" : "pauseTarget", {arg(0)}, ignored);
+                return get(runtime, "_compScheduler", runtime) && dynamic(runtime, truth(arg(2)) ? "_onEnabled" : "_onDisabled", {arg(0)}, ignored);
+            }
+            if (event->IsString()) return get(arg(0), event, method) && call(method, arg(0), {}, ignored);
+            const char* hooks[]{"__preload", "onLoad", "onEnable", "onDisable"};
+            for (int i = 0; i < 4; ++i)
+                if (event->StrictEquals(v8::Integer::New(isolate(), i))) return dynamic(arg(0), hooks[i], {}, ignored);
+            return false;
+        }();
+        if (ok || !catcher.HasCaught()) {
+            result = v8::Boolean::New(isolate(), ok);
+            return true;
+        }
+        const auto error = catcher.Exception();
+        catcher.Reset();
+        const bool report = destroyed || (truth(arg(2)) && (isEvent(0, "__preload") || isEvent(1, "onLoad")));
+        Value runtime, state, caller;
+        bool forwarded = get(js(componentState), "legacy", runtime);
+        if (forwarded && !report) {
+            forwarded = get(js(componentState), "activationState", state) && get(state, "caller", caller);
+            if (forwarded && truth(caller))
+                forwarded = get(state, "caller", caller) && set(caller, "error", error);
+            else if (forwarded)
+                forwarded = dynamic(runtime, "_throw", {error}, ignored);
+        } else if (forwarded)
+            forwarded = dynamic(runtime, "_throw", {error}, ignored);
+        if (!forwarded) {
+            if (catcher.HasCaught()) catcher.ReThrow();
+            return false;
+        }
+        result = v8::Boolean::New(isolate(), report);
+        return true;
+    }
+    if (kind == DIRECTOR_EVENT_CALLBACK) {
+        Value owner, type, callback, target;
+        if (!capture(1, owner) || !capture(2, type) || !capture(3, callback) || !capture(4, target)) return false;
+        const bool ok = sceneCallback([&] {
+            bool instance, valid;
+            if (!native_callback_target_state(target, instance, valid)) return false;
+            if (instance && !valid) return dynamic(owner, "off", {type, callback, target}, ignored);
+            const auto args = v8::Array::New(isolate(), static_cast<int>(arguments.size()));
+            for (uint32_t i = 0; i < arguments.size(); ++i)
+                if (!args->CreateDataProperty(context(), i, arguments[i]).FromMaybe(false)) return false;
+            return dynamic(callback, "apply", {truth(target) ? target : undefined(), args}, ignored);
+        });
+        result = v8::Boolean::New(isolate(), ok);
+        return true;
+    }
+    if (kind == DIRECTOR_EVENT_ON || kind == DIRECTOR_EVENT_OFF || kind == DIRECTOR_EVENT_HAS || kind == DIRECTOR_EVENT_REMOVE || kind == DIRECTOR_EVENT_CLEAR || kind == DIRECTOR_EVENT_EMIT) {
+        Value owner, native, type;
+        if (!capture(1, owner) || !capture(2, native) || !capture(3, type)) return false;
+        if (kind == DIRECTOR_EVENT_CLEAR) return dynamic(native, "_clear", {}, ignored);
+        if (kind == DIRECTOR_EVENT_REMOVE) {
+            if (arg(0)->IsString() || arg(0)->IsNumber()) return dynamic(receiver, "off", {arg(0)}, ignored);
+            if (!truth(arg(0))) return true;
+            uint64_t identity;
+            if (!get(native, "_removeTarget", method) || !native_event_identity(arg(0), identity)) return false;
+            return call(method, native, {v8::Number::New(isolate(), static_cast<double>(identity))}, ignored);
+        }
+        if (kind == DIRECTOR_EVENT_ON) {
+            if (!receiver->StrictEquals(owner)) return get(type, "prototype", value) && get(value, "on", value) && dynamic(value, "call", {receiver, arg(0), arg(1), arg(2), arg(3)}, result);
+            if (!dynamic(receiver, "hasEventListener", {arg(0), arg(1), arg(2)}, value)) return false;
+            if (truth(value)) {
+                result = arg(1);
+                return true;
+            }
+            Value dispatch, object, define, stringType, callbackName;
+            v8::Local<v8::String> eventName, functionName;
+            if (!make(DIRECTOR_EVENT_CALLBACK, "", 0, {receiver, arg(0), arg(1), arg(2)}, dispatch) || !objectMethod("defineProperty", object, define) || !assetGlobal("String", method) || !call(method, undefined(), {arg(0)}, stringType) || !stringType->ToString(context()).ToLocal(&eventName) || !get(arg(1), "name", callbackName)) return false;
+            if (!truth(callbackName)) callbackName = key("anonymous");
+            if (!callbackName->ToString(context()).ToLocal(&functionName)) return false;
+            const auto descriptor = v8::Object::New(isolate());
+            if (!descriptor->CreateDataProperty(context(), key("value"), v8::String::Concat(isolate(), v8::String::Concat(isolate(), eventName, key(":")), functionName)).FromMaybe(false) || !call(define, object, {dispatch, key("name"), descriptor}, ignored) || !get(native, "_on", value) || !assetGlobal("String", method) || !call(method, undefined(), {arg(0)}, stringType)) return false;
+            uint64_t callbackID, targetID;
+            if (!native_event_identity(arg(1), callbackID) || !native_event_identity(arg(2), targetID) || !call(value, native, {stringType, v8::Number::New(isolate(), static_cast<double>(callbackID)), v8::Number::New(isolate(), static_cast<double>(targetID)), dispatch, v8::Boolean::New(isolate(), truth(arg(3)))}, ignored)) return false;
+            result = arg(1);
+            return true;
+        }
+        if (kind == DIRECTOR_EVENT_EMIT) return directorScope([&] {
+            Value stringType;
+            if (!get(native, "_emit", value) || !assetGlobal("String", method) || !call(method, undefined(), {arg(0)}, stringType)) return false;
+            const auto rest = v8::Array::New(isolate(), static_cast<int>(arguments.size() > 0 ? arguments.size() - 1 : 0));
+            for (uint32_t i = 1; i < arguments.size(); ++i)
+                if (!rest->CreateDataProperty(context(), i - 1, arguments[i]).FromMaybe(false)) return false;
+            Arguments values{stringType};
+            if (!each(rest, [&](Value argument) { values.push_back(argument); return true; })) return false;
+            const auto raw = v8::Array::New(isolate(), 5);
+            for (uint32_t i = 0; i < 5; ++i)
+                if (!raw->CreateDataProperty(context(), i, i + 1 < values.size() ? values[i + 1] : undefined()).FromMaybe(false)) return false;
+            bool handled;
+            const bool ok = emit_native_director_event(value, stringType, raw, handled);
+            return handled ? ok : call(value, native, values, ignored);
+        });
+        if (kind == DIRECTOR_EVENT_HAS && truth(arg(1))) {
+            bool instance, valid;
+            if (!native_callback_target_state(arg(2), instance, valid)) return false;
+            if (instance && !valid) {
+                result = v8::False(isolate());
+                return true;
+            }
+        }
+        Value stringType;
+        if (!get(native, kind == DIRECTOR_EVENT_HAS ? "_has" : "_off", value) || !assetGlobal("String", method) || !call(method, undefined(), {arg(0)}, stringType)) return false;
+        uint64_t callbackID = 0, targetID;
+        if ((truth(arg(1)) && !native_event_identity(arg(1), callbackID)) || !native_event_identity(arg(2), targetID)) return false;
+        return call(value, native, {stringType, v8::Number::New(isolate(), static_cast<double>(callbackID)), v8::Number::New(isolate(), static_cast<double>(targetID))}, kind == DIRECTOR_EVENT_HAS ? result : ignored);
+    }
     if (kind == DIRECTOR_SCENE_BEFORE || kind == DIRECTOR_SCENE_AFTER) {
         if (!capture(1, method)) return false;
         const bool ok = sceneCallback([&] { return call(method, undefined(), kind == DIRECTOR_SCENE_BEFORE ? Arguments{} : Arguments{v8::Null(isolate()), arg(0)}, ignored); });
@@ -3638,6 +3783,8 @@ void initialize() {
         for (auto& value : runtimeGetters) value.setUndefined();
         for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &sceneLoading}) value->setUndefined();
         fieldCleanupJIT = true;
+        nativeWindowResizeReady = false;
+        nativeWindowResizeForced = false;
         nativeUILayoutSignals = false;
         nativeComponentCleanup = false;
         nativeObjectCleanup = false;
@@ -3734,6 +3881,36 @@ bool configure_native_node_runtime_accessors(Object metadata) {
 bool configure_native_node_views(Object metadata, Value& response) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
+    if (!get(metadata, "windowResizeState", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        Value state, mark;
+        if (!get(setup, "state", state) || !state->IsObject() || !get(state, "force", value) || !get(setup, "mark", mark)) return false;
+        nativeWindowResizeForced = truth(value);
+        if (!accessor(state, key("force"), WINDOW_RESIZE_GET, WINDOW_RESIZE_SET, {}) || !tagAssetMethod(mark, WINDOW_RESIZE_MARK, {})) return false;
+        nativeWindowResizeReady = true;
+    }
+    if (!get(metadata, "windowResizeFunction", value)) return false;
+    if (truth(value) && nativeWindowResizeReady) {
+        const auto packet = v8::Object::New(isolate());
+        if (!make(WINDOW_RESIZE_MARK, "forceResizeAllWindows", 0, {}, value, true, true) || !packet->CreateDataProperty(context(), key("forceResize"), value).FromMaybe(false)) return false;
+        response = packet;
+    }
+    if (!get(metadata, "directorEvents", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        Value owner, native;
+        if (!get(setup, "director", owner) || !owner->IsObject() || !get(setup, "native", native) || !get(setup, "type", type) || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
+        const struct {
+            const char* name;
+            Method method;
+            int length;
+            bool arrow;
+        } events[]{
+            {"on", DIRECTOR_EVENT_ON, 4, false}, {"off", DIRECTOR_EVENT_OFF, 3, false}, {"hasEventListener", DIRECTOR_EVENT_HAS, 3, false}, {"removeAll", DIRECTOR_EVENT_REMOVE, 1, false}, {"clear", DIRECTOR_EVENT_CLEAR, 0, true}, {"emit", DIRECTOR_EVENT_EMIT, 1, false}};
+        for (const auto& entry : events)
+            if (!installMember(owner.As<v8::Object>(), descriptors.As<v8::Object>(), entry.name, entry.method, entry.length, false, NO_SETTER, {owner, native, type}, false, true, entry.arrow)) return false;
+    }
     if (!get(metadata, "schedulerIdentity", setup)) return false;
     if (setup->IsObject()) {
         initialize();
@@ -4145,7 +4322,17 @@ bool configure_native_node_views(Object metadata, Value& response) {
     }
     if (!get(metadata, "componentState", setup)) return false;
     if (setup->IsObject()) {
-        root(setup, componentState);
+        const auto state = v8::Object::New(isolate());
+        for (const auto* name : {"nativeNamespace", "restoredNodes", "activationState", "nativeActivation", "nativeFlagAccessors", "frames", "legacy"}) {
+            if (!get(setup, name, value) || !state->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
+        }
+        root(state, componentState);
+        if (!get(setup, "dispatch", value)) return false;
+        if (value->IsFunction() && !tagAssetMethod(value, COMPONENT_ACTIVATION_DISPATCH, {})) return false;
+        if (!get(setup, "prototype", prototype)) return false;
+        if (prototype->IsObject()) {
+            if (!get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "internalOnDestroy", SYSTEM_GET, 0, true, NO_SETTER, {key("onDestroy")}, true, true)) return false;
+        }
         if (!get(setup, "requestInstallers", value)) return false;
         if (truth(value)) {
             const auto packet = v8::Object::New(isolate());
@@ -4214,6 +4401,9 @@ bool configure_native_node_views(Object metadata, Value& response) {
         root(value, serializationState);
         const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
         if (!get(setup, "nativeDestruction", value)) return false;
+        Value runtimeViews;
+        if (!get(setup, "runtimeViews", runtimeViews)) return false;
+        if (truth(runtimeViews) && (!installMember(proto, snapshot, "active", BIT_GET, 0, true, NODE_ACTIVE_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 2)}, false, true) || !installMember(proto, snapshot, "_parent", NODE_PARENT_GET, 0, true, NODE_PARENT_SET, {}, false, true) || !installMember(proto, snapshot, "prefab", SYSTEM_GET, 0, true, NO_SETTER, {key("_prefab")}, false, true) || !installMember(proto, snapshot, "_siblingIndex", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedInt32Arr"), v8::Integer::New(isolate(), 0)}, false, true))) return false;
         Value batch;
         if (!get(setup, "batch", batch)) return false;
         if (batch->IsObject()) {

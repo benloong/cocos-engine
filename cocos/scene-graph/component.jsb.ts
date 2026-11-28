@@ -115,6 +115,7 @@ if (nativeFrames) {
 
 // Direct script activation errors have to cross the native call with their original identity.
 const activationState: { caller: { error?: unknown } | undefined } = { caller: undefined };
+let activationDispatch: unknown;
 function activate (target: Component | Node, enabled?: boolean, changeLocal = false): void {
     const previous = activationState.caller;
     const result: { error?: unknown } = {};
@@ -209,6 +210,7 @@ if (nativeActivation) {
     // Old native binaries ignore this property and continue sending strings.
     dispatch._activationEventProtocol = 1;
     dispatch._tracksComponentTimers = tracksComponentTimers;
+    activationDispatch = dispatch;
     nativeFlagAccessors = jsb.Node._installComponentActivation(dispatch) === true;
     NodeActivator.prototype.activateNode = function (node, active) {
         activate(node, active);
@@ -259,6 +261,8 @@ const nativeComponentState = jsb.Node._installNativeShell?.length === 5
     ? jsb.Node._installNativeShell(undefined, { componentState: {
         nativeNamespace: n2d, restoredNodes, activationState, nativeActivation, nativeFlagAccessors,
         requestInstallers: true,
+        dispatch: activationDispatch, frames: nativeFrames, legacy: legacyCC,
+        prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype),
     } }) : undefined;
 export function installBoundState (instance: Component): void {
     const enabled = instance._enabled;

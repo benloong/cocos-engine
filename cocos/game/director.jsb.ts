@@ -156,6 +156,11 @@ if (typeof jsb.Director?._installFrameStages === 'function') {
     };
     director.clear = function (): void { native._clear(); };
     director.emit = function (type, ...args): void { callNative(() => native._emit(String(type), ...args)); };
+    if (jsb.Node._installNativeShell?.length === 5) {
+        jsb.Node._installNativeShell(undefined, { directorEvents: {
+            director, native, type: Director, descriptors: Object.getOwnPropertyDescriptors(director),
+        } });
+    }
     for (const type of Object.keys(oldCallbacks)) {
         for (const info of oldCallbacks[type].callbackInfos) {
             if (info) director.on(type, info.callback, info.target, info.once);
