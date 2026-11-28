@@ -1808,5 +1808,6 @@ if (typeof jsb.Director?._installNodePointerMethods === 'function') {
 if (nativeDestruction && jsb.Node._installNativeShell?.length === 5) {
     jsb.Node._installNativeShell(undefined, { objectDestruction: {
         prototype: CCObject.prototype, descriptors: Object.getOwnPropertyDescriptors(CCObject.prototype), legacy: legacyObjectDestroy, warn: warnID,
+        commit: { editor: EDITOR_NOT_IN_PREVIEW, error: errorID },
     } });
 }

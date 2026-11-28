@@ -163,6 +163,10 @@ enum Method { FIELD,
               ASSET_OBJECT_DESTROY,
               ASSET_LEGACY_DESTROY,
               ASSET_ROOT_BATCHER,
+              OBJECT_DESTROY_IMMEDIATE,
+              FRAME_PRE_DESTROY,
+              ATLAS_PRE_DESTROY,
+              BITMAP_CLEAR,
               UI_VIEW_GET,
               UI_VIEW_SET,
               UI_SCALAR_GET,
@@ -203,6 +207,7 @@ se::Value materialViews;
 bool fieldCleanupJIT = true;
 bool nativeUILayoutSignals = false;
 bool nativeComponentCleanup = false;
+bool nativeObjectCleanup = false;
 v8::Global<v8::Private> methodKey;
 const char* const fields[]{"_eventProcessor", "_uiProps", "_lpos", "_lrot", "_lscale", "_euler", "_sharedUint32Arr", "_sharedInt32Arr", "_sharedUint8Arr", "_sharedFloat32Arr"};
 
@@ -1594,6 +1599,45 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
+    if (kind == FRAME_PRE_DESTROY || kind == ATLAS_PRE_DESTROY) {
+        Value setup, invoker;
+        if (!capture(1, setup)) return false;
+        if (kind == FRAME_PRE_DESTROY) {
+            if (!dynamic(receiver, "clearTextureReferences", {}, ignored) || !get(receiver, "_mesh", value)) return false;
+            if (!value->IsNullOrUndefined() && !dynamic(value, "destroy", {}, ignored)) return false;
+            if (!set(receiver, "_mesh", v8::Null(isolate()))) return false;
+        } else if (!get(setup, "clear", method) || !get(method, "call", invoker) || !invokeCall(method, invoker, receiver, {}, ignored) || !set(receiver, "_spriteFrames", undefined()))
+            return false;
+        if (!get(setup, "before", method)) return false;
+        return method->IsNullOrUndefined() || (get(method, "call", invoker) && invokeCall(method, invoker, receiver, {}, ignored));
+    }
+    if (kind == BITMAP_CLEAR) {
+        Value invoker;
+        if (!capture(1, method) || !get(method, "apply", invoker)) return false;
+        if (invoker->StrictEquals(js(applyBuiltin))) {
+            if (!call(method, receiver, arguments, result)) return false;
+        } else {
+            const auto args = v8::Array::New(isolate(), static_cast<int>(arguments.size()));
+            for (uint32_t i = 0; i < arguments.size(); ++i) args->CreateDataProperty(context(), i, arguments[i]).Check();
+            if (!call(invoker, method, {receiver, args}, result)) return false;
+        }
+        return set(receiver, "_atlasView", undefined()) && set(receiver, "_configRevision", undefined()) && set(receiver, "_configView", undefined());
+    }
+    if (kind == OBJECT_DESTROY_IMMEDIATE) {
+        Value setup;
+        int32_t flags;
+        if (!capture(1, setup) || !get(receiver, "_objFlags", value) || !value->Int32Value(context()).To(&flags)) return false;
+        if (flags & 1) return get(setup, "error", method) && call(method, undefined(), {v8::Integer::New(isolate(), 5000)}, ignored);
+        if (!get(receiver, "_onPreDestroy", method)) return false;
+        if (!method->IsNullOrUndefined() && !call(method, receiver, {}, ignored)) return false;
+        if (!get(setup, "editor", value)) return false;
+        if (!truth(value)) {
+            if (!get(receiver, "destruct", value)) return false;
+            if (truth(value) && !dynamic(receiver, "destruct", {}, ignored)) return false;
+            if (!dynamic(receiver, "_destruct", {}, ignored)) return false;
+        }
+        return get(receiver, "_objFlags", value) && value->Int32Value(context()).To(&flags) && set(receiver, "_objFlags", v8::Integer::New(isolate(), flags | 1));
+    }
     if (kind == ASSET_ROOT_BATCHER) {
         if (!get(receiver, "_getNativeBatcher2D", value)) return false;
         if (value->IsObject() && value.As<v8::Object>()->IsCallable()) return dynamic(receiver, "_getNativeBatcher2D", {}, result);
@@ -2589,6 +2633,7 @@ void initialize() {
         fieldCleanupJIT = true;
         nativeUILayoutSignals = false;
         nativeComponentCleanup = false;
+        nativeObjectCleanup = false;
         methodKey.Reset();
     });
 }
@@ -2698,6 +2743,11 @@ bool configure_native_node_views(Object metadata, Value& response) {
             if (!entry.first.As<v8::Object>()->SetPrivate(context(), methodKey.Get(isolate()), data).FromMaybe(false)) return false;
         }
         if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "destroy", ASSET_OBJECT_DESTROY, 0, false, NO_SETTER, {}, false, true)) return false;
+        if (!get(setup, "commit", value)) return false;
+        if (value->IsObject()) {
+            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_destroyImmediate", OBJECT_DESTROY_IMMEDIATE, 0, false, NO_SETTER, {value}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_destruct", COMPONENT_FIELD_DESTRUCT, 0, false, NO_SETTER, {}, true, true)) return false;
+            nativeObjectCleanup = true;
+        }
     }
     if (!get(metadata, "assetServices", setup)) return false;
     if (setup->IsObject()) {
@@ -2739,6 +2789,15 @@ bool configure_native_node_views(Object metadata, Value& response) {
             if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), sampler ? "_onGFXSamplerUpdated" : "_onGFXTextureUpdated", ASSET_CACHE_UPDATE, sampler ? 2 : 1, false, NO_SETTER, {key(sampler ? "_gfxSampler" : "_gfxTexture"), sampler ? Value(key("_samplerInfo")) : undefined()}, false, true)) return false;
         }
         Value services;
+        if (!get(setup, "cleanup", services)) return false;
+        if (services->IsObject()) {
+            if (name->StrictEquals(key("SpriteFrame")) || name->StrictEquals(key("SpriteAtlas"))) {
+                if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onPreDestroy", name->StrictEquals(key("SpriteFrame")) ? FRAME_PRE_DESTROY : ATLAS_PRE_DESTROY, 0, false, NO_SETTER, {services}, false, true)) return false;
+            } else if (name->StrictEquals(key("BitmapFont"))) {
+                Value destroyed, cleared;
+                if (!get(services, "destroyed", destroyed) || !get(services, "cleared", cleared) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_destroy", BITMAP_CLEAR, 0, false, NO_SETTER, {destroyed}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "clearNativeData", BITMAP_CLEAR, 0, false, NO_SETTER, {cleared}, false, true)) return false;
+            }
+        }
         if (!get(setup, "image", services)) return false;
         if (services->IsObject()) {
             Value sys, sysDescriptors, platform, platformPrototype, platformDescriptors;
@@ -3034,13 +3093,21 @@ bool configure_native_node_views(Object metadata, Value& response) {
 }
 bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se::Object* owner, bool& handled) {
     const std::string name(stage);
-    handled = nativeComponentCleanup && (name == "timers" || name == "preDestroy" || name == "release");
+    handled = (nativeObjectCleanup && name == "immediate") || (nativeComponentCleanup && (name == "timers" || name == "preDestroy" || name == "release"));
     if (!handled) return true;
     v8::TryCatch catcher(isolate());
     Value ignored;
     const auto target = receiver->_getJSObject();
-    const bool ok = name == "release" ? releaseComponent(target, owner ? Value(owner->_getJSObject()) : Value(v8::Null(isolate())))
-                                      : dynamic(target, name == "timers" ? "unscheduleAllCallbacks" : "_onPreDestroy", {}, ignored);
+    bool ok;
+    if (name == "immediate") {
+        Value flags;
+        int32_t bits;
+        ok = get(target, "_objFlags", flags) && flags->Int32Value(context()).To(&bits);
+        if (ok && !(bits & 1)) ok = dynamic(target, "_destroyImmediate", {}, ignored);
+    } else {
+        ok = name == "release" ? releaseComponent(target, owner ? Value(owner->_getJSObject()) : Value(v8::Null(isolate())))
+                               : dynamic(target, name == "timers" ? "unscheduleAllCallbacks" : "_onPreDestroy", {}, ignored);
+    }
     if (!ok && catcher.HasCaught()) {
         const auto thrown = catcher.Exception();
         catcher.Reset();

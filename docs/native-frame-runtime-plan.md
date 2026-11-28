@@ -4,6 +4,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-28 通用 CCObject 提交与默认字段清理下沉。** C++ 接管 _destroyImmediate 的钩子/原生清理/字段清理/标志顺序，并复用已有类属性和每构造器规则缓存处理通用 _destruct；原生 deferred 的 immediate 回调也直接在 C++ 完成。真实资产提交发现的 SpriteFrame/SpriteAtlas 预清理和 BitmapFont 释放包装一并接管。普通/getter 各两次 VM、305 个区间，仅自定义父 .apply 与命名 URL 转换保留脚本；九类真实资产的基类销毁、回收、原始错误、重入及覆写纳入验收。JSB 只增加身份元数据，Web/序列化未改，C++ 按原有格式校验。EDITOR、非 JIT、诊断与完整资产生命周期仍未签收，整帧和默认推广继续未通过。[职责、验收与后续](native-input-runtime.md#第五十五批通用-ccobject-提交与默认字段清理)
+
 **2026-11-28 图像同步、纹理传输与资产销毁请求下沉。** C++ 接管 ImageAsset 数据识别/读写/尺寸/reset/同步/销毁包装、纹理上传与 mipmap 加载适配、依赖查询/移除及 Asset 原始 URL/引用计数包装。不可配置的 _nativeAsset 在薄壳首次定义时选择 C++ 访问器，描述符不变。通用默认 destroy 请求和旧 TextureBase 保存的默认调用接入当前原生队列，Root.batcher2D 也使用 C++，修复旧纹理脚本队列保留引用的问题。269 个观测区间保留自定义 .apply、命名 URL 转换和通用字段清理的残留证据；前一播放器明确复现旧纹理保留，当前播放器提交后可回收。JSB 只交接身份与选择访问器，Web/序列化未改，三个 C++/头文件按原有格式校验。完整资产销毁提交、加载、自动释放管理、整帧和默认推广仍未通过。[职责、对照与后续](native-input-runtime.md#第五十四批图像同步纹理传输与资产销毁请求)
 
 **2026-11-28 2D 资产构造链、纹理缓存与材质通知下沉。** C++ 接管 11 类资产的默认父构造链、纹理/采样器/hash 缓存及通知、SceneAsset 场景缓存、Material 的懒 passes/onLoaded 和 MaterialInstance 的重建/销毁转发；Renderer 默认空重建方法也在 C++。RenderTexture、LabelAtlas 等继承路径通过真实对象验证。JSB 只扩展已有元数据协议，没有新增类型或入口，序列化与 Web 保持原实现。普通/getter 各两次 VM、224 个区间仅两个显式自定义 .apply 回退有引擎脚本；旧包/旧播放器、回收、三配置绘制及普通 Release 回退纳入验收。图像同步、资产其他 API、加载与销毁、内部隐藏、整帧和默认推广继续未通过。[逐类范围、验收与后续](native-input-runtime.md#第五十三批2d-资产构造链缓存与材质通知)

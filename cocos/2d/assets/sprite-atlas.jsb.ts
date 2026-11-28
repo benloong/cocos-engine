@@ -162,6 +162,6 @@ patch_cc_SpriteAtlas({ SpriteAtlas });
 
 if (jsb.Node._installNativeShell?.length === 5) {
     jsb.Node._installNativeShell(undefined, { assetRuntime: {
-        name: 'SpriteAtlas', prototype: spriteAtlasProto, descriptors: Object.getOwnPropertyDescriptors(spriteAtlasProto),
+        name: 'SpriteAtlas', prototype: spriteAtlasProto, descriptors: Object.getOwnPropertyDescriptors(spriteAtlasProto), cleanup: { clear: nativeClear, before: onPreDestroy },
     } });
 }

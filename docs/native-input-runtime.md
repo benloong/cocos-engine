@@ -1989,3 +1989,35 @@ node native/tests/2d-poc/run-image-transfer.cjs <diagnostic-player.exe> <exporte
 node native/tests/2d-poc/run-image-transfer-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-image-transfer.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-image-transfer.json
 ```
+
+## 第五十五批：通用 CCObject 提交与默认字段清理
+
+上一批 assetDeferredFlush 的记录仍包含通用 _destroyImmediate、_destruct、类属性查询、compileDestruct 和生成函数。本批通过已有 objectDestruction.commit 元数据接管共享 CCObject 原型的这两个运行时方法，并让原生 immediate 提交通知直接交给 C++。JSB 只交接 EDITOR_NOT_IN_PREVIEW 和实际 errorID 身份；没有修改共享 object.ts，没有新类型或绑定导出，没有 C++ 序列化或智能指针。
+
+_destroyImmediate 先检查 Destroyed，再选择实际可选 _onPreDestroy；非编辑器路径读取并调用实际 destruct，随后调用实际 _destruct，最后写回 Destroyed。空钩子跳过，非空但不可调用的钩子仍抛 TypeError；任意阶段失败保留已发生的状态，后续阶段不执行。重复销毁的诊断仍使用实际服务，诊断完整下沉未签收。同步重入保留原调用顺序，不增加新的 Destroying 防护改变行为。
+
+通用 _destruct 复用已有 C++ 字段规则：普通对象清理 _id，Node/Component 仍跳过；字符串置空，对象/函数置 null，数值/布尔/BigInt/Symbol 保持；不清除非枚举或 Symbol 键。类属性、继承、访问器求值、每构造器 __destruct__ 缓存与原描述符保持。JIT 默认清理继续采用原来的非严格写入规则，只读写入不升级为异常，用户 setter 抛出的原始错误仍传递。没有在 C++ 执行 serialize/deserialize。
+
+### 提交与专有包装
+
+原生队列的 immediate 阶段检查当前 flags，再调用当前 _destroyImmediate，保留用户覆写；异常由实际 cclegacy._throw 报告，沿用既有异常处理。组件的 timers/preDestroy/release 路径保持原有调度。本批没有扩大为完整队列、所有对象生命周期或编辑器/非 JIT 支持完成。
+
+真实资产清理还暴露三处包装，现一并移入 C++：SpriteFrame 先清纹理引用、释放可选网格，再清 _mesh 并调用可选父钩子；SpriteAtlas 调用实际 nativeClear，清兼容视图，再调用可选父钩子；BitmapFont 的 _destroy/clearNativeData 保持实际 .apply 和 rest 数组、原返回值，再依次释放三个缓存视图。网格/父类/方法覆写仍实际执行，完整 SpriteFrame 网格和字体视图 API 不属于本批签收范围。
+
+### 验收与下一步
+
+普通/getter 各两次 VM，每次 305 个观测区间，仅 materialApplyOverride、textureApplyOverride、assetNamedURL 三个已知范围保留引擎脚本。此前 assetDeferredFlush 已无非 main.js 脚本。新增范围覆盖钩子顺序、可选/不可调用钩子、三阶段原始错误与部分状态、同步重入、普通对象 ID/字段类别、冷/热缓存、只读与访问器顺序、九类真实资产基类请求/提交、延迟覆写和异常报告，以及三个专有清理包装。[行为、覆盖与构建指纹](acceptance/native-2d-20261128/native-object-commit.json)
+
+前一播放器比较 305 个区间，旧包比较 269 个，关闭/仅组件比较 45/108 个。已跟踪对象在显式提交和跨帧 GC 后均回收；前一播放器也包含上批队列修复，因此本批不再把它记为保留旧纹理。普通测试对象显式定义 _objFlags，避免未绑定对象误用原生 flags 访问器；真实资产保持原生接口。
+
+前批图像传输、资产运行时/初始化、材质、渲染器及完整运行时回归重跑；三配置 Camera/Canvas 和普通 Release 同资源 ON → OFF → ON 回退纳入门禁。五个最终播放器留存指纹，类型检查、15 套/115 项 Jest、HTML5 相同产物及 clang-format 12.0.1 检查纳入记录。无 VM 核心未改，旧日志明确继承而非重跑。
+
+下一批继续命名 URL 转换与自动释放管理，以及剩余资产视图和其他帧内服务。完整资产生命周期、EDITOR、非 JIT、诊断、全部组件接口/清理、输入所有权、内部隐藏、W3、整帧和默认推广仍未签收，EventDispatcher 保留；无性能或启动可靠性结论，既有启动风险及其他平台/后端范围保留。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-object-commit.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-object-commit.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-object-commit-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-object-commit.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-object-commit.json
+```

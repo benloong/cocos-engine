@@ -110,6 +110,8 @@ proto.onLoaded = function () {
 };
 patch_cc_BitmapFont({ BitmapFont, SpriteFrame });
 
+const nativeBitmapCleanup = { destroyed: proto._destroy, cleared: proto.clearNativeData };
+
 // Drop compatibility views on explicit release as well as native storage.
 for (const name of ['_destroy', 'clearNativeData']) {
     const nativeMethod = proto[name];
@@ -124,6 +126,6 @@ for (const name of ['_destroy', 'clearNativeData']) {
 
 if (jsb.Node._installNativeShell?.length === 5) {
     jsb.Node._installNativeShell(undefined, { assetRuntime: {
-        name: 'BitmapFont', prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto),
+        name: 'BitmapFont', prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto), cleanup: nativeBitmapCleanup,
     } });
 }
