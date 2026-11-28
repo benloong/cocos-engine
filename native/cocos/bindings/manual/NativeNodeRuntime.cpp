@@ -214,6 +214,19 @@ enum Method { FIELD,
               SYSTEM_SORT,
               SYSTEM_EMPTY,
               DIRECTOR_TICK,
+              DIRECTOR_REGISTER,
+              DIRECTOR_UNREGISTER,
+              DIRECTOR_SYSTEM_FIND,
+              DIRECTOR_SYSTEM_MATCH,
+              DIRECTOR_SET_SCHEDULER,
+              DIRECTOR_FLAG,
+              DIRECTOR_NATIVE_GET,
+              DIRECTOR_NATIVE_SET,
+              DIRECTOR_CONTROL,
+              DIRECTOR_PERSIST_ADD,
+              DIRECTOR_PERSIST_REMOVE,
+              DIRECTOR_PERSIST_VIEW,
+              DIRECTOR_PERSIST_QUERY,
               SCHEDULER_ASSERT,
               SCHEDULER_CONSTRUCT,
               SCHEDULER_CONSTRUCTOR_CALL,
@@ -1746,6 +1759,21 @@ bool schedulerDiagnostic(const char* name, Arguments args) {
     Value api, method, ignored;
     return get(js(schedulerRuntime), "api", api) && get(api, name, method) && call(method, undefined(), args, ignored);
 }
+bool directorScope(const std::function<bool()>& action) {
+    NativeEventScope scope;
+    v8::TryCatch catcher(isolate());
+    if (!action()) {
+        if (catcher.HasCaught()) catcher.ReThrow();
+        return false;
+    }
+    if (!scope.failed()) return true;
+    Value error;
+    if (!get(scope.frame()->_getJSObject(), "error", error)) return false;
+    scope.restore();
+    isolate()->ThrowException(error);
+    catcher.ReThrow();
+    return false;
+}
 bool schedulerTargetKey(Value target, Value& result) {
     Value value, method;
     result = undefined();
@@ -1773,7 +1801,7 @@ bool schedulerDispatch(Value owner, int operation, Arguments arguments, Value& r
     return false;
 }
 bool installMember(Object prototype, Object descriptors, const char* name, Method kind, int length,
-                   bool getter, Method setter, Arguments captures, bool classMember = false, bool strictReceiver = false) {
+                   bool getter, Method setter, Arguments captures, bool classMember = false, bool strictReceiver = false, bool arrow = false) {
     Value expected, current, original, selected, configurable, enumerable, writable, replacement;
     if (!get(descriptors, name, expected)) return false;
     if (!expected->IsObject()) return true;
@@ -1781,7 +1809,7 @@ bool installMember(Object prototype, Object descriptors, const char* name, Metho
     if (!current->IsObject() || !own(expected.As<v8::Object>(), getter ? "get" : "value", original) || !own(current.As<v8::Object>(), getter ? "get" : "value", selected) || !original->StrictEquals(selected) || !get(current, "configurable", configurable) || !configurable->IsTrue()) return true;
     const std::string methodName = classMember ? (getter ? std::string("get ") + name : name) : getter ? "get"
                                                                                                        : "";
-    if (!make(kind, methodName.c_str(), length, captures, replacement, !getter && !classMember, strictReceiver) || !get(current, "enumerable", enumerable)) return false;
+    if (!make(kind, methodName.c_str(), length, captures, replacement, !getter && !classMember && !arrow, strictReceiver) || !get(current, "enumerable", enumerable)) return false;
     if (!getter) {
         if (!get(current, "writable", writable)) return false;
         v8::PropertyDescriptor descriptor(replacement, truth(writable));
@@ -1842,23 +1870,87 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     result = undefined();
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
+    if (kind == DIRECTOR_FLAG) {
+        return capture(1, name) && capture(2, value) && set(receiver, name, value);
+    }
+    if (kind == DIRECTOR_PERSIST_QUERY) {
+        if (!get(arg(0), "_persistNode", value)) return false;
+        result = v8::Boolean::New(isolate(), truth(value));
+        return true;
+    }
+    if (kind == DIRECTOR_SYSTEM_MATCH) {
+        if (!capture(1, value) || !get(arg(0), "id", other)) return false;
+        result = v8::Boolean::New(isolate(), value->StrictEquals(other));
+        return true;
+    }
+    if (kind == DIRECTOR_SYSTEM_FIND) {
+        return get(receiver, "_systems", value) && make(DIRECTOR_SYSTEM_MATCH, "", 1, {arg(0)}, other) && dynamic(value, "find", {other}, result);
+    }
+    if (kind == DIRECTOR_SET_SCHEDULER) {
+        if (!get(receiver, "_scheduler", value)) return false;
+        if (value->StrictEquals(arg(0))) return true;
+        if (!get(receiver, "unregisterSystem", method) || !get(receiver, "_scheduler", value) || !call(method, receiver, {value}, ignored) || !set(receiver, "_scheduler", arg(0)) || !get(receiver, "registerSystem", method) || !capture(1, value) || !get(value, "ID", value)) return false;
+        return call(method, receiver, {value, arg(0), v8::Integer::New(isolate(), 200)}, ignored);
+    }
+    if (kind == DIRECTOR_NATIVE_GET || kind == DIRECTOR_NATIVE_SET) {
+        Value native, operation;
+        if (!capture(1, native) || !capture(2, operation)) return false;
+        const auto op = operation.As<v8::Int32>()->Value();
+        if (kind == DIRECTOR_NATIVE_GET) {
+            const char* methods[]{"getScene", "isPaused", "isStopped", "getTotalFrames", "_getSystems"};
+            return dynamic(native, methods[op], {}, result);
+        }
+        if (op == 0 || op == 3) return dynamic(native, op == 0 ? "setScene" : "setTotalFrames", {arg(0)}, result);
+        return dynamic(native, op == 1 ? (truth(arg(0)) ? "pause" : "resume") : (truth(arg(0)) ? "stopAnimation" : "startAnimation"), {}, ignored);
+    }
+    if (kind == DIRECTOR_REGISTER || kind == DIRECTOR_UNREGISTER) {
+        Value native, runtime, controller, target = kind == DIRECTOR_REGISTER ? arg(1) : arg(0);
+        if (!capture(1, native) || !capture(2, runtime)) return false;
+        if (kind == DIRECTOR_REGISTER && (!set(target, "id", arg(0)) || !set(target, "priority", arg(2)) || !get(runtime, "ensure", method) || !call(method, undefined(), {target}, controller))) return false;
+        return directorScope([&] {
+            uint64_t identity;
+            if (!get(native, kind == DIRECTOR_REGISTER ? "_registerSystem" : "_unregisterSystem", method) || !native_event_identity(target, identity)) return false;
+            Arguments args{v8::Number::New(isolate(), static_cast<double>(identity))};
+            if (kind == DIRECTOR_REGISTER) {
+                args.insert(args.end(), {arg(0), arg(2), target});
+                if (truth(controller)) args.push_back(controller);
+            }
+            return call(method, native, args, ignored);
+        });
+    }
+    if (kind == DIRECTOR_CONTROL) {
+        Value native, operation;
+        if (!capture(1, native) || !capture(2, operation)) return false;
+        const auto op = operation.As<v8::Int32>()->Value();
+        const char* methods[]{"purgeDirector", "reset", "end"};
+        const auto action = [&] { return dynamic(native, methods[op], {}, ignored); };
+        return op == 2 ? action() : directorScope(action);
+    }
+    if (kind == DIRECTOR_PERSIST_ADD || kind == DIRECTOR_PERSIST_REMOVE || kind == DIRECTOR_PERSIST_VIEW) {
+        Value native, runtime;
+        if (!capture(1, native) || !capture(2, runtime)) return false;
+        if (kind == DIRECTOR_PERSIST_VIEW) {
+            Value object, method, nodes;
+            if (!objectMethod("create", object, method) || !call(method, object, {v8::Null(isolate())}, nodes) || !dynamic(native, "getPersistRootNodes", {}, value)) return false;
+            if (!each(value, [&](Value node) { Value uuid; return get(node, "uuid", uuid) && set(nodes, uuid, node); })) return false;
+            result = nodes;
+            return true;
+        }
+        if (kind == DIRECTOR_PERSIST_ADD) {
+            bool node;
+            if (!get(runtime, "legacy", value) || !get(value, "Node", value) || !value->IsObject() || !arg(0)->InstanceOf(context(), value.As<v8::Object>()).To(&node)) return false;
+            if (!node) return get(runtime, "warn", method) && call(method, undefined(), {v8::Integer::New(isolate(), 3800)}, ignored);
+        }
+        return directorScope([&] {
+            if (!dynamic(native, kind == DIRECTOR_PERSIST_ADD ? "addPersistRootNode" : "removePersistRootNode", {arg(0)}, value)) return false;
+            return kind != DIRECTOR_PERSIST_ADD || !truth(value) || (get(runtime, "warn", method) && call(method, undefined(), {value}, ignored));
+        });
+    }
     if (kind == DIRECTOR_TICK) {
         Value owner, fallback, native;
         if (!capture(1, owner) || !capture(2, fallback) || !capture(3, native)) return false;
         if (!receiver->StrictEquals(owner)) return dynamic(fallback, "call", {receiver, arg(0)}, result);
-        NativeEventScope scope;
-        v8::TryCatch catcher(isolate());
-        if (!dynamic(native, "tick", {arg(0)}, ignored)) {
-            if (catcher.HasCaught()) catcher.ReThrow();
-            return false;
-        }
-        if (!scope.failed()) return true;
-        Value error;
-        if (!get(scope.frame()->_getJSObject(), "error", error)) return false;
-        scope.restore();
-        isolate()->ThrowException(error);
-        catcher.ReThrow();
-        return false;
+        return directorScope([&] { return dynamic(native, "tick", {arg(0)}, ignored); });
     }
     if (kind == SYSTEM_EMPTY) return true;
     if (kind == SYSTEM_GET || kind == SYSTEM_SET) {
@@ -3552,6 +3644,36 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!fields->CreateDataProperty(context(), key("_scheduler"), descriptor).FromMaybe(false) || !installMember(owner.As<v8::Object>(), fields, "_scheduler", DIRECTOR_SCHEDULER_GET, 0, true, DIRECTOR_SCHEDULER_SET, {}, false, true) || !get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "getScheduler", DIRECTOR_SCHEDULER_VIEW, 0, false, NO_SETTER, {}, true, true)) return false;
         if (!get(setup, "tick", value)) return false;
         if (value->IsFunction() && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "tick", DIRECTOR_TICK, 1, false, NO_SETTER, {owner, value, js(nativeDirector)}, false, true)) return false;
+        Value runtime;
+        if (!get(setup, "runtime", runtime)) return false;
+        if (runtime->IsObject()) {
+            Value ownDescriptors, scheduler;
+            if (!get(runtime, "descriptors", ownDescriptors) || !ownDescriptors->IsObject() || !get(runtime, "scheduler", scheduler)) return false;
+            // Descriptor snapshots contain obsolete closures (notably the
+            // bootstrap Scheduler getter). Retain only runtime identities.
+            const auto calls = v8::Object::New(isolate());
+            for (const auto* name : {"ensure", "warn", "legacy"}) {
+                Value method;
+                if (!get(runtime, name, method) || !calls->CreateDataProperty(context(), key(name), method).FromMaybe(false)) return false;
+            }
+            runtime = calls;
+            const auto own = ownDescriptors.As<v8::Object>(), proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
+            const auto native = js(nativeDirector);
+            if (!installMember(owner.As<v8::Object>(), own, "registerSystem", DIRECTOR_REGISTER, 3, false, NO_SETTER, {native, runtime}, false, true) || !installMember(owner.As<v8::Object>(), own, "unregisterSystem", DIRECTOR_UNREGISTER, 1, false, NO_SETTER, {native, runtime}, false, true) || !installMember(proto, snapshot, "getSystem", DIRECTOR_SYSTEM_FIND, 1, false, NO_SETTER, {}, true, true) || !installMember(proto, snapshot, "setScheduler", DIRECTOR_SET_SCHEDULER, 1, false, NO_SETTER, {scheduler}, true, true)) return false;
+            for (const auto& entry : {std::pair<const char*, const char*>{"getScene", "_scene"}, {"getTotalFrames", "_totalFrames"}, {"isPaused", "_paused"}, {"root", "_root"}})
+                if (!installMember(proto, snapshot, entry.first, SYSTEM_GET, 0, std::string(entry.first) == "root", NO_SETTER, {key(entry.second)}, true, true)) return false;
+            for (const auto& entry : {std::pair<const char*, bool>{"pause", true}, {"resume", false}, {"startAnimation", false}, {"stopAnimation", true}})
+                if (!installMember(proto, snapshot, entry.first, DIRECTOR_FLAG, 0, false, NO_SETTER, {key(std::string(entry.first) == "pause" || std::string(entry.first) == "resume" ? "_paused" : "_invalid"), v8::Boolean::New(isolate(), entry.second)}, true, true)) return false;
+            int operation = 0;
+            for (const auto* field : {"_scene", "_paused", "_invalid", "_totalFrames", "_systems"}) {
+                const auto op = v8::Integer::New(isolate(), operation++);
+                if (!installMember(owner.As<v8::Object>(), own, field, DIRECTOR_NATIVE_GET, 0, true, std::string(field) == "_systems" ? NO_SETTER : DIRECTOR_NATIVE_SET, {native, op}, false, true)) return false;
+            }
+            operation = 0;
+            for (const auto* control : {"purgeDirector", "reset", "end"})
+                if (!installMember(owner.As<v8::Object>(), own, control, DIRECTOR_CONTROL, 0, false, NO_SETTER, {native, v8::Integer::New(isolate(), operation++)}, false, true, true)) return false;
+            if (!installMember(owner.As<v8::Object>(), own, "addPersistRootNode", DIRECTOR_PERSIST_ADD, 1, false, NO_SETTER, {native, runtime}, false, true) || !installMember(owner.As<v8::Object>(), own, "removePersistRootNode", DIRECTOR_PERSIST_REMOVE, 1, false, NO_SETTER, {native, runtime}, false, true) || !installMember(owner.As<v8::Object>(), own, "_persistRootNodes", DIRECTOR_PERSIST_VIEW, 0, true, NO_SETTER, {native, runtime}, false, true) || !installMember(proto, snapshot, "isPersistRootNode", DIRECTOR_PERSIST_QUERY, 1, false, NO_SETTER, {}, true, true)) return false;
+        }
     }
     if (!get(metadata, "spriteCleanup", setup)) return false;
     if (setup->IsObject()) {

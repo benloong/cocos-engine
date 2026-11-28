@@ -33,7 +33,7 @@ import { NodeEventType } from '../scene-graph/node-event';
 import { warnID, assertID } from '../core/platform/debug';
 import { callNativeEvent as callNative, eventIdentity as identity, invokeScriptEvent as invoke, nativeEventCalls } from '../core/event/native-event-bridge.jsb';
 import { System } from '../core/system';
-import { ensureNativeScheduler } from '../core/scheduler.jsb';
+import { Scheduler, ensureNativeScheduler } from '../core/scheduler.jsb';
 import { touchManager } from '../../pal/input/touch-manager';
 import { macro } from '../core/platform/macro';
 import { installLegacyNativeTouchManager } from './native-touch-manager.legacy';
@@ -246,6 +246,8 @@ if (jsb.Node._installNativeShell?.length === 5) {
         descriptor: Object.getOwnPropertyDescriptor(director, '_scheduler'),
         prototype: Director.prototype, descriptors: Object.getOwnPropertyDescriptors(Director.prototype),
         tick: nativeTickFallback,
+        runtime: { descriptors: Object.getOwnPropertyDescriptors(director), ensure: ensureNativeScheduler,
+            scheduler: Scheduler, warn: warnID, legacy: cclegacy },
     } });
     jsb.Node._installNativeShell(undefined, { assetManagement: {
         manager: assetManager, managerPrototype: Object.getPrototypeOf(assetManager), managerDescriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(assetManager)),

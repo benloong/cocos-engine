@@ -2260,3 +2260,54 @@ node native/tests/2d-poc/run-system-runtime.cjs <previous-player.exe> <exported-
 node native/tests/2d-poc/run-system-runtime-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-system-runtime.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-system-runtime.json
 ```
+
+## 第六十二批：Director 系统登记、运行控制与常驻节点公开接口
+
+本批以 `f8290f1d8b` 为基线。继续使用 C++ SystemScheduler 的唯一登记表与排序/遍历、原生 Director 的状态和现有场景/资源服务。新增逻辑均位于原有 Native 私有运行服务；JSB 只在 directorScheduler 元数据增加单例描述符、规范 ensure/Scheduler、诊断和命名空间身份，没有新增用户公开类型、绑定入口或 TS 算法。共享 Director、System、Scheduler 与 Web 未改。
+
+### 系统登记、查询与调度器替换
+
+C++ registerSystem 依次写入目标 id、priority，再按原时机取得原生 Scheduler 控制器，最后在原生错误作用域中调用当前 `_registerSystem`。目标身份在读取实际原生方法之后产生；只有控制器为真值时才追加第五个参数。unregisterSystem 也使用原有身份和错误作用域。已登记接收者保活、重复登记、注销、优先级刷新和回调中增删仍由原有 C++ 服务处理，不复制数组或改写排序规则。
+
+`_systems` getter 返回原生表的查询视图，修改返回数组不改变登记表。getSystem 仍读取接收者当前的 `_systems` 和实际 `.find`，C++ 谓词读取每个目标当前的 id，并严格比较原始值；不改为使用可能过期的字符串缓存，也不绕过用户 find/getter 覆写。
+
+setScheduler 保留原来的两次 `_scheduler` 读取：第一次作身份判断，第二次在解析实际 unregisterSystem 后取得调用参数。随后赋值，再解析当前 registerSystem 和实际 Scheduler.ID，最后按优先级 200 登记。原生所有权继续在 `_scheduler` 赋值处发布。借用接收者、同步重入和出错前已经完成的解除登记/赋值保持原有顺序，不做自动回滚来掩盖部分状态。
+
+### 运行状态与控制
+
+`_scene/_paused/_invalid/_totalFrames/_systems` 访问器调用当前原生方法；公开 getScene/getTotalFrames/isPaused/root 及 pause/resume/startAnimation/stopAnimation 按接收者实际字段读写，保留借用调用、实际 getter/setter 和原始值。场景和帧数访问器的 setter 显式调用返回值也予以保留；条件控制 setter 仍忽略方法返回值。
+
+单例 purgeDirector/reset/end 继续使用闭包捕获的原生实例，借用 `this` 不改变接收者。purge/reset 使用与显式 tick 相同的原生事件错误作用域，end 保留直接调用；三者忽略实际原生方法的返回值。默认箭头方法仍禁止 Reflect.construct，没有为迁移改变公开构造能力。原有 tick 复用抽出的同一作用域服务，先传播调用本身的错误，再交付原生回调留下的原始错误并恢复上层作用域。
+
+### 常驻节点公开入口
+
+addPersistRootNode 按实际 cclegacy.Node 类型进行判断，合法目标进入已有原生场景/资源登记；removePersistRootNode 使用相同原生服务，isPersistRootNode 读取目标的实际 `_persistNode`。类型/原生告警仍调用原来的 warnID，未抑制诊断或声称诊断已经 Native 化。
+
+`_persistRootNodes` 查询保留当前 Object.create(null)、实际 getPersistRootNodes 返回的迭代器和逐项 uuid 属性转换。C++ 复用已有可迭代遍历服务，支持 Symbol/`__proto__` 键、用户覆写、getter 错误，以及关闭迭代器时原始错误优先于 return 错误的现有规则。真实节点的登记、查询、解除登记、销毁和回收另行验证，不以人工字典代替真实场景路径。
+
+### 验收与后续
+
+普通/getter 各两次 VM、36 个具名区间均无非 main.js 脚本，用户夹具方法仍按预期执行。覆盖系统实例/优先级、原生登记表视图、实际 find、调度器替换/重复请求、重复读取与部分写入、状态访问器的实际原生方法、借用调用、控制闭包/返回值/禁止构造、常驻节点迭代器关闭、真实对象身份和 GC。getter 配置在安装前给原生系统/常驻节点查询方法装访问器，确认实际访问且初始化没有预先探测。
+
+提交前的释放审计补充验证了启动时 Scheduler 被替换后的回收，发现完整描述符快照会保留原 `_scheduler` getter 闭包。C++ 改为仅提取 ensure/warn/legacy 等所需身份，不保留快照；测试观察器也只保留原生单例，排除观察本身的保活干扰。未修复播放器在同一包/夹具中明确留下第 3 号弱引用（启动 Scheduler），最终播放器的四个弱引用在两次 VM 中全部回收。负例播放器、日志和夹具/包指纹保留在验收记录；释放修复后的全部配置和完整回归重新执行，先前试跑不作为最终签收产物。
+
+前一播放器配新包、当前播放器配旧包各对照 36 个区间；两个关闭配置各覆盖 24 个适用区间。禁止构造的 TypeError 不执行旧函数体，单独校验其行为，不将其包装成旧引擎脚本校准。[逐区间记录、对照与指纹](acceptance/native-2d-20261128/native-director-api.json)
+
+107 组继承 profile、三配置 Camera/Canvas 和普通 Release 同包 ON → OFF → ON 纳入验收；业务样本与前批比较，逐区间引擎函数执行只允许已有脚本减少，保留前后差异。60 帧稳态、帧间 gap、系统回调、组件定时器和之前的原始异常门禁继续独立检查。类型检查、15 套/115 项 Jest、Native/HTML5 构建以及一个 C++ 文件的 native/.clang-format / clang-format 12.0.1 校验纳入验收。HTML5 产物哈希不变；无 VM 核心未改，原日志明确继承而非重跑。
+
+| 未通过门禁 | 继续实施 |
+| --- | --- |
+| 完整 Director | 公开构造、场景准备/切换与加载包装、渲染管线初始化等依赖继续下沉；序列化/反序列化仍由 JSB 负责。 |
+| 完整 System/Scheduler 与状态收敛 | 公开构造、诊断、兼容视图和原生状态所有权继续设门禁。本批没有把登记包装迁移等同于所有状态已经收敛。 |
+| 整帧、内部隐藏与发布 | EventDispatcher 与现有内部入口仍保留。其他组件、资源权威状态、URL 管线、平台/后端及场景覆盖继续按整帧计划推进，默认 Director 不切换。 |
+
+历史 `0xC0000008` 启动风险、Editor、非 JIT、其他平台/后端、物理触摸及性能仍未签收。没有新增智能指针或 C++ serialize/deserialize。
+
+```powershell
+$env:CC_NATIVE_FRAME_COVERAGE = '1'
+node native/tests/2d-poc/run-director-api.cjs <diagnostic-player.exe> <exported-data> <on.json> ON
+node native/tests/2d-poc/run-director-api.cjs <diagnostic-player.exe> <exported-data> <getter.json> ON --prototype-getter
+node native/tests/2d-poc/run-director-api.cjs <previous-player.exe> <exported-data> <before.json> BEFORE
+node native/tests/2d-poc/run-director-api-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-director-api.cjs <evidence-directory> docs/acceptance/native-2d-20261128/native-director-api.json
+```
