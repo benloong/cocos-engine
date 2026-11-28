@@ -400,21 +400,27 @@ Mat4 Camera::worldMatrixToScreen(const Mat4 &worldMatrix, uint32_t width, uint32
 * @param clipPlane clip plane in camera space
 */
 void Camera::calculateObliqueMat(const Vec4 &viewSpacePlane) {
-    float clipSpaceMinZ = _device->getCapabilities().clipSpaceMinZ;
-    Vec4 far{math::sgn(viewSpacePlane.x), math::sgn(viewSpacePlane.y), 1.F, 0.F};
+    // Preserve the far clip corner and use the actual fourth row for both
+    // perspective and orthographic projections.
+    const float clipSpaceMinZ = _device->getCapabilities().clipSpaceMinZ;
+    Vec4 far{math::sgn(viewSpacePlane.x), math::sgn(viewSpacePlane.y), 1.F, 1.F};
 
     _matProjInv.transformVector(&far);
 
-    const Vec4 m4 = {_matProj.m[3], _matProj.m[7], clipSpaceMinZ, _matProj.m[15]};
-    const float scale = 2.F / Vec4::dot(viewSpacePlane, far);
+    const Vec4 m4 = {_matProj.m[3], _matProj.m[7], _matProj.m[11], _matProj.m[15]};
+    const float scale = (1.F - clipSpaceMinZ) / Vec4::dot(viewSpacePlane, far);
     const Vec4 newViewSpaceNearPlane = viewSpacePlane * scale;
 
-    const Vec4 m3 = newViewSpaceNearPlane - m4;
+    const Vec4 m3 = newViewSpaceNearPlane + m4 * clipSpaceMinZ;
 
     _matProj.m[2] = m3.x;
     _matProj.m[6] = m3.y;
     _matProj.m[10] = m3.z;
     _matProj.m[14] = m3.w;
+    _matProjInv = _matProj.getInversed();
+    Mat4::multiply(_matProj, _matView, &_matViewProj);
+    _matViewProjInv = _matViewProj.getInversed();
+    _frustum->update(_matViewProj, _matViewProjInv);
 }
 
 float Camera::getClipSpaceMinz() const {

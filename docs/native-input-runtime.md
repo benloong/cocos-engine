@@ -2978,3 +2978,15 @@ loader 变体首次完整回归暴露旧枚举查询门禁的限制，运行已�
 node native/tests/2d-poc/run-builtin-bloom-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-builtin-bloom.cjs <evidence-directory> docs/acceptance/native-2d-20261129/native-builtin-bloom.json
 ```
+
+## 第八十四批：CSM、反射提交与斜近平面投影
+
+本批继续阶段 5，目前验收中。C++ 接管已有 CSM pass、级联 viewport 计算及反射 pass，连同 RGBE、所需 Vec3 操作和 LightInfo 构造一起执行。不新增脚本导出类、JSB 算法、智能指针或 C++ 序列化，Web 不变。保持实际 Math/getter、向量关系比较、部分写入及用户覆写；源码选择仍受已识别 SDK/内置模块约束。当前 2D SDK 未装载 TS ReflectionProbeManager 时，原生管线直接读取已有 C++ ReflectionProbeManager 登记表，不要求创建脚本管理器。
+
+54 组 CSM/反射精确对照覆盖级联数、固定范围、屏幕 Y 符号、WebGPU 分支、浮点尺寸、清屏/深度/MSAA、阴影纹理、RGBE 边界、getter/Math 顺序和原始异常。夹具准备与观测分开，参考调用暂时恢复原 Vec3.toString，避免新辅助方法掩盖参考差异。真实 builtin-standard 材质通过原 CLI 导出，SDK 和内置 builder 正文沿用前批指纹；未使用 SpriteRenderer/ModelRenderer 或实验组件。
+
+真实点光由零照度的 RGB 总和 0 变为 174,348；关闭及恢复均逐字节一致。真实四级 CSM 使用 512×512 阴影图，在同一个遮挡物保持可见时切换 castShadow，当前产生 69 个不同字节，移除与恢复一致。原生平面探针使用实际镜面相机和离屏纹理，C++ 登记表可在无脚本管理器时提交；材质颜色变化影响纹理，恢复结果一致。旧播放器缺少此登记表入口，夹具明确提供仅用于旧/回退路径校准的最小 getProbes 适配，不将其计入新路径实现。
+
+实际反射揭示已有 Camera::calculateObliqueMat 对正交投影使用了透视矩阵的固定第四行，且没有同步派生缓存。修复使用齐次远角、实际第四行及后端 clipSpaceMinZ，更新 projection inverse、view-projection、其逆矩阵和 frustum。当前 Windows GL 的六组非退化正交/透视用例核对近平面、远角与缓存一致性；旧播放器六组均失败，实际镜面目标只剩背景，新播放器均通过。此处不声称其他图形后端已验收，也不将退化裁剪平面计入可逆矩阵门禁。
+
+普通配置两个 VM 各 200 个区间，除前批故意断言的三个格式化诊断外，其余无非 main.js 脚本。分派栈 25,944 字节，shadow/reflection 808 字节、reflection math 664 字节。C++ 格式、最终五种构建、完整继承及 Release 回退继续核验；完整探针组件/管理器生命周期、其他内部状态与隐藏、整帧和默认启用仍未签收。

@@ -23,6 +23,8 @@
     #include "core/Director.h"
     #include "core/data/Object.h"
     #include "core/scene-graph/Node.h"
+    #include "scene/ReflectionProbe.h"
+    #include "scene/ReflectionProbeManager.h"
 
 namespace {
 using Value = v8::Local<v8::Value>;
@@ -338,6 +340,14 @@ enum Method { FIELD,
               BUILTIN_BLOOM_PASS,
               BUILTIN_BLOOM_KAWASE,
               BUILTIN_BLOOM_MIPMAP,
+              BUILTIN_FORWARD_CSM,
+              BUILTIN_FORWARD_REFLECTION,
+              SDK_VECTOR_CLONE,
+              SDK_VECTOR_STRING,
+              SDK_VECTOR_SCALE,
+              SDK_VECTOR_ADD,
+              SDK_VECTOR_SUBTRACT,
+              SDK_RGBE_PACK,
               NATIVE_GEOMETRY_CACHE_GET,
               NATIVE_GEOMETRY_CACHE_SET,
               NATIVE_GEOMETRY_BUFFER,
@@ -2386,6 +2396,47 @@ bool installBuiltinPostDraw(Value builder, Object runtime, int scriptId) {
     }
     return true;
 }
+bool installReflectionMath(Object runtime) {
+    if (geometryScripts.empty()) return true;
+    Value vector, fourth, prototype, rendering, method, power, math;
+    if (!passiveProperty(js(legacy), key("Vec3"), "value", vector) || !passiveProperty(js(legacy), key("Vec4"), "value", fourth)) return true;
+    for (const auto& type : {vector, fourth})
+        if (!type->IsFunction() || type->IsProxy() || std::find(geometryScripts.begin(), geometryScripts.end(), type.As<v8::Function>()->ScriptId()) == geometryScripts.end()) return true;
+    if (!passiveProperty(vector, key("prototype"), "value", prototype) || !prototype->IsObject() || prototype->IsProxy() || !get(runtime, "rendering", rendering)) return true;
+    if (!passiveProperty(context()->Global(), key("Math"), "value", math) || !passiveProperty(math, key("pow"), "value", power) || !functionSource(power, "functionpow(){[nativecode]}", false, "src/cocos-js/cc.js", true)) return true;
+    for (const auto& entry : {std::pair<const char*, Value>{"vector", vector}, {"fourth", fourth}, {"power", power}})
+        if (!runtime->CreateDataProperty(context(), key(entry.first), entry.second).FromMaybe(false)) return false;
+    struct VectorMethod {
+        const char* name;
+        Method kind;
+        int length;
+        const char* source;
+    };
+    const VectorMethod methods[]{
+        {"clone", SDK_VECTOR_CLONE, 0, R"JS(clone(){returnnewVec3(this.x,this.y,this.z);})JS"},
+        {"toString", SDK_VECTOR_STRING, 0, R"JS(toString(){return`(${this.x},${this.y},${this.z})`;})JS"},
+        {"multiplyScalar", SDK_VECTOR_SCALE, 1, R"JS(multiplyScalar(scalar){if(typeofscalar==='object'){warnID(16357);}this.x*=scalar;this.y*=scalar;this.z*=scalar;returnthis;})JS"},
+        {"add", SDK_VECTOR_ADD, 1, R"JS(add(other){this.x+=other.x;this.y+=other.y;this.z+=other.z;returnthis;})JS"},
+        {"subtract", SDK_VECTOR_SUBTRACT, 1, R"JS(subtract(other){this.x-=other.x;this.y-=other.y;this.z-=other.z;returnthis;})JS"},
+    };
+    for (const auto& entry : methods) {
+        Value descriptor, original;
+        if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(entry.name)).ToLocal(&descriptor)) return false;
+        if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original) || !geometryMethod(original, entry.source)) continue;
+        if (!tagAssetMethod(original, entry.kind, {runtime, original})) return false;
+        if (entry.kind == SDK_VECTOR_STRING) {
+            const auto snapshot = v8::Object::New(isolate());
+            if (!snapshot->CreateDataProperty(context(), key(entry.name), descriptor).FromMaybe(false) || !installMember(prototype.As<v8::Object>(), snapshot, entry.name, entry.kind, entry.length, false, NO_SETTER, {runtime, original}, true, true)) return false;
+        }
+    }
+    constexpr const char* PACK = R"JS(functionpackRGBE(rgb){constmaxComp=Math.max(Math.max(rgb.x,rgb.y),rgb.z);lete=128.0;if(maxComp>0.0001){e=Math.log(maxComp)/Math.log(1.1);e=Math.ceil(e);e=clamp(e+128.0,0.0,255.0);}constsc=1.0/1.1**(e-128.0);constencode=clampVec3(rgb.multiplyScalar(sc),newVec3(0.0,0.0,0.0),newVec3(1.0,1.0,1.0));encode.multiplyScalar(255.0);constencode_rounded=floorVec3(encode).add(stepVec3(encode.subtract(floorVec3(encode)),newVec3(0.5,0.5,0.5)));returnnewVec4(encode_rounded.x/255.0,encode_rounded.y/255.0,encode_rounded.z/255.0,e/255.0);})JS";
+    if (passiveProperty(rendering, key("packRGBE"), "value", method) && geometryMethod(method, PACK) && !tagAssetMethod(method, SDK_RGBE_PACK, {runtime})) return false;
+    Value lightInfo;
+    if (passiveProperty(rendering, key("LightInfo"), "value", lightInfo) && lightInfo->IsFunction() && !lightInfo->IsProxy() && std::find(geometryScripts.begin(), geometryScripts.end(), lightInfo.As<v8::Function>()->ScriptId()) != geometryScripts.end() && lightInfo.As<v8::Function>()->GetName()->StrictEquals(key("LightInfo"))) {
+        if (!runtime->CreateDataProperty(context(), key("lightInfo"), lightInfo).FromMaybe(false)) return false;
+    }
+    return true;
+}
 bool installBuiltinBloom(Value builder, Object runtime, int scriptId) {
     // Select the SDK that initializes the module's captured clear color.
     if (geometryScripts.empty()) return true;
@@ -2434,6 +2485,13 @@ bool installBuiltinForward(Value builder, Object runtime, int scriptId) {
     for (const auto* channel : {"x", "y", "z", "w"})
         if (!transparent->CreateDataProperty(context(), key(channel), v8::Integer::New(isolate(), 0)).FromMaybe(false)) return false;
     if (!runtime->CreateDataProperty(context(), key("transparent"), transparent).FromMaybe(false)) return false;
+    Value csmScene, csmLevel = undefined(), csmGetter;
+    if (get(runtime, "renderer", value) && passiveProperty(value, key("scene"), "value", csmScene)) {
+        if (!passiveProperty(csmScene, key("CSMLevel"), "value", csmLevel) && passiveProperty(csmScene, key("CSMLevel"), "get", csmGetter) && functionSource(csmGetter, "getCSMLevel(){returnCSMLevel;}", true)) {
+            if (!call(csmGetter, csmScene, {}, csmLevel)) return false;
+        }
+    }
+    if (!runtime->CreateDataProperty(context(), key("csmLevel"), csmLevel).FromMaybe(false)) return false;
     struct ForwardMethod {
         const char* name;
         Method kind;
@@ -2441,6 +2499,8 @@ bool installBuiltinForward(Value builder, Object runtime, int scriptId) {
         const char* source;
     };
     const ForwardMethod methods[]{
+        {"_addCascadedShadowMapPass", BUILTIN_FORWARD_CSM, 5, R"JS(_addCascadedShadowMapPass(ppl,pplConfigs,id,light,camera){constQueueHint=rendering.QueueHint;constSceneFlags=rendering.SceneFlags;//----------------------------------------------------------------//Dynamicstates//----------------------------------------------------------------constshadowSize=ppl.pipelineSceneData.shadows.size;constwidth=shadowSize.x;constheight=shadowSize.y;constviewport=this._viewport;viewport.left=viewport.top=0;viewport.width=width;viewport.height=height;//----------------------------------------------------------------//CSMShadowMap//----------------------------------------------------------------constpass=ppl.addRenderPass(width,height,'default');pass.name='CascadedShadowMap';pass.addRenderTarget(`ShadowMap${id}`,LoadOp.CLEAR,StoreOp.STORE,newColor(1,1,1,1));pass.addDepthStencil(`ShadowDepth${id}`,LoadOp.CLEAR,StoreOp.DISCARD);constcsmLevel=ppl.pipelineSceneData.csmSupported?light.csmLevel:1;//Addshadowmapviewportsfor(letlevel=0;level!==csmLevel;++level){getCsmMainLightViewport(light,width,height,level,this._viewport,pplConfigs.screenSpaceSignY);constqueue=pass.addQueue(QueueHint.NONE,'shadow-caster');if(!pplConfigs.isWebGPU){//TemporaryworkaroundforWebGPUqueue.setViewport(this._viewport);}queue.addScene(camera,SceneFlags.OPAQUE|SceneFlags.MASK|SceneFlags.SHADOW_CASTER).useLightFrustum(light,level);}})JS"},
+        {"_buildReflectionProbePass", BUILTIN_FORWARD_REFLECTION, 8, R"JS(_buildReflectionProbePass(pass,cameraConfigs,id,camera,probe,colorName,depthStencilName,mainLight){constQueueHint=rendering.QueueHint;constSceneFlags=rendering.SceneFlags;//setviewportconstcolorStoreOp=cameraConfigs.enableMSAA?StoreOp.DISCARD:StoreOp.STORE;//bindoutputrendertargetif(forwardNeedClearColor(camera)){this._reflectionProbeClearColor.x=camera.clearColor.x;this._reflectionProbeClearColor.y=camera.clearColor.y;this._reflectionProbeClearColor.z=camera.clearColor.z;constclearColor=rendering.packRGBE(this._reflectionProbeClearColor);this._clearColor.x=clearColor.x;this._clearColor.y=clearColor.y;this._clearColor.z=clearColor.z;this._clearColor.w=clearColor.w;pass.addRenderTarget(colorName,LoadOp.CLEAR,colorStoreOp,this._clearColor);}else{pass.addRenderTarget(colorName,LoadOp.LOAD,colorStoreOp);}//binddepthstencilbufferif(camera.clearFlag&ClearFlagBit.DEPTH_STENCIL){pass.addDepthStencil(depthStencilName,LoadOp.CLEAR,StoreOp.DISCARD,camera.clearDepth,camera.clearStencil,camera.clearFlag&ClearFlagBit.DEPTH_STENCIL);}else{pass.addDepthStencil(depthStencilName,LoadOp.LOAD,StoreOp.DISCARD);}//Setshadowmapifenabledif(cameraConfigs.enableMainLightShadowMap){pass.addTexture(`ShadowMap${id}`,'cc_shadowMap');}//TODO(zhouzhenglong):SeparateOPAQUEandMASKqueue//addopaqueandmaskqueueconstlightInfo=newrendering.LightInfo(mainLight||null,0,false,probe);pass.addQueue(QueueHint.NONE,'reflect-map')//CurrentlyweputOPAQUEandMASKintoonequeue,soQueueHintisNONE.addSceneOfCamera(camera,lightInfo,SceneFlags.OPAQUE|SceneFlags.MASK|SceneFlags.REFLECTION_PROBE);})JS"},
         {"_tryAddReflectionProbePasses", BUILTIN_FORWARD_PROBES, 6, R"JS(_tryAddReflectionProbePasses(ppl,cameraConfigs,id,mainLight,scene,sourceCamera){constreflectionProbeManager=cclegacy.internal.reflectionProbeManager;if(!reflectionProbeManager){return;}constResourceResidency=rendering.ResourceResidency;constprobes=reflectionProbeManager.getProbes();constmaxProbeCount=4;letprobeID=0;for(constprobeofprobes){if(!probe.needRender){continue;}constarea=probe.renderArea();constwidth=Math.max(Math.floor(area.x),1);constheight=Math.max(Math.floor(area.y),1);if(probe.probeType===renderer.scene.ProbeType.PLANAR){if(!cameraConfigs.enablePlanarReflectionProbe){continue;}letreflectionCamera=probe.camera;constwindow=probe.realtimePlanarTexture.window;constcolorName=`PlanarProbeRT${probeID}`;constdepthStencilName=`PlanarProbeDS${probeID}`;//ProbeResourceppl.addRenderWindow(colorName,cameraConfigs.radianceFormat,width,height,window);ppl.addDepthStencil(depthStencilName,gfx.Format.DEPTH_STENCIL,width,height,ResourceResidency.MEMORYLESS);//RenderingconstprobePass=ppl.addRenderPass(width,height,'default');probePass.name=`PlanarReflectionProbe${probeID}`;this._buildReflectionProbePass(probePass,cameraConfigs,id,reflectionCamera,probe,colorName,depthStencilName,mainLight);}++probeID;if(probeID===maxProbeCount){break;}}})JS"},
         {"setup", BUILTIN_FORWARD_SETUP, 5, R"JS(setup(ppl,pplConfigs,cameraConfigs,camera,context){//Addglobalconstantsppl.setVec4('g_platform',pplConfigs.platform);constid=camera.window.renderWindowId;constscene=camera.scene;constmainLight=scene.mainLight;--cameraConfigs.remainingPasses;assert(cameraConfigs.remainingPasses>=0);//ForwardLighting(LightCulling)this.forwardLighting.cullLights(scene,camera.frustum);//MainDirectionallightCSMShadowMapif(cameraConfigs.enableMainLightShadowMap){assert(!!mainLight);this._addCascadedShadowMapPass(ppl,pplConfigs,id,mainLight,camera);}//Spotlightshadowmaps(MobileorMSAA)if(cameraConfigs.enableSingleForwardPass){//Currently,onlysupport1spotlightwithshadowmaponmobileplatform.//TODO(zhouzhenglong):Relexthislimitation.this.forwardLighting.addSpotlightShadowPasses(ppl,camera,pplConfigs.mobileMaxSpotLightShadowMaps);}this._tryAddReflectionProbePasses(ppl,cameraConfigs,id,mainLight,camera.scene,camera);if(cameraConfigs.remainingPasses>0||cameraConfigs.enableShadingScale){context.colorName=cameraConfigs.enableShadingScale?`ScaledRadiance0_${id}`:`Radiance0_${id}`;context.depthStencilName=cameraConfigs.enableShadingScale?`ScaledSceneDepth_${id}`:`SceneDepth_${id}`;}else{context.colorName=cameraConfigs.colorName;context.depthStencilName=cameraConfigs.depthStencilName;}constpass=this._addForwardRadiancePasses(ppl,pplConfigs,cameraConfigs,id,camera,cameraConfigs.width,cameraConfigs.height,mainLight,context.colorName,context.depthStencilName,!cameraConfigs.enableMSAA,cameraConfigs.enableStoreSceneDepth?StoreOp.STORE:StoreOp.DISCARD);if(!cameraConfigs.enableStoreSceneDepth){context.depthStencilName='';}if(cameraConfigs.remainingPasses===0&&cameraConfigs.enableShadingScale){returnaddCopyToScreenPass(ppl,pplConfigs,cameraConfigs,context.colorName);}else{returnpass;}})JS"},
         {"_addForwardRadiancePasses", BUILTIN_FORWARD_RADIANCE, 10, R"JS(_addForwardRadiancePasses(ppl,pplConfigs,cameraConfigs,id,camera,width,height,mainLight,colorName,depthStencilName,disableMSAA=false,depthStencilStoreOp=StoreOp.DISCARD){constQueueHint=rendering.QueueHint;constSceneFlags=rendering.SceneFlags;//----------------------------------------------------------------//Dynamicstates//----------------------------------------------------------------//PreparecameraclearcolorconstclearColor=camera.clearColor;//ReduceC++/TSinteropthis._clearColor.x=clearColor.x;this._clearColor.y=clearColor.y;this._clearColor.z=clearColor.z;this._clearColor.w=clearColor.w;//Preparecameraviewportconstviewport=camera.viewport;//ReduceC++/TSinteropthis._viewport.left=Math.round(viewport.x*width);this._viewport.top=Math.round(viewport.y*height);//Herewemustusecamera.viewport.widthinsteadofcamera.viewport.z,which//isundefinedonnativeplatform.Thesameascamera.viewport.height.this._viewport.width=Math.max(Math.round(viewport.width*width),1);this._viewport.height=Math.max(Math.round(viewport.height*height),1);//MSAAconstenableMSAA=!disableMSAA&&cameraConfigs.enableMSAA;assert(!enableMSAA||cameraConfigs.enableSingleForwardPass);//----------------------------------------------------------------//ForwardLighting(MainDirectionalLight)//----------------------------------------------------------------constpass=cameraConfigs.enableSingleForwardPass?this._addForwardSingleRadiancePass(ppl,pplConfigs,cameraConfigs,id,camera,enableMSAA,width,height,mainLight,colorName,depthStencilName,depthStencilStoreOp):this._addForwardMultipleRadiancePasses(ppl,cameraConfigs,id,camera,width,height,mainLight,colorName,depthStencilName,depthStencilStoreOp);//PlanarShadowif(cameraConfigs.enableMainLightPlanarShadowMap){this._addPlanarShadowQueue(camera,mainLight,pass);}//----------------------------------------------------------------//ForwardLighting(Blend)//----------------------------------------------------------------//AddtransparentqueueconstsceneFlags=SceneFlags.BLEND|(camera.geometryRenderer?SceneFlags.GEOMETRY:SceneFlags.NONE);pass.addQueue(QueueHint.BLEND).addScene(camera,sceneFlags,mainLight||undefined);returnpass;})JS"},
@@ -2450,6 +2510,8 @@ bool installBuiltinForward(Value builder, Object runtime, int scriptId) {
         {"_addPlanarShadowQueue", BUILTIN_FORWARD_PLANAR, 3, R"JS(_addPlanarShadowQueue(camera,mainLight,pass){constQueueHint=rendering.QueueHint;constSceneFlags=rendering.SceneFlags;pass.addQueue(QueueHint.BLEND,'planar-shadow').addScene(camera,SceneFlags.SHADOW_CASTER|SceneFlags.PLANAR_SHADOW|SceneFlags.BLEND,mainLight||undefined);})JS"},
     };
     for (const auto& entry : methods) {
+        if ((entry.kind == BUILTIN_FORWARD_CSM || entry.kind == BUILTIN_FORWARD_REFLECTION) && geometryScripts.empty()) continue;
+        if (entry.kind == BUILTIN_FORWARD_CSM && !csmLevel->IsObject()) continue;
         Value descriptor, original;
         if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(entry.name)).ToLocal(&descriptor)) return false;
         if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original) || !builtinMethod(original, scriptId, entry.source)) continue;
@@ -2516,7 +2578,7 @@ bool installBuiltinForward(Value builder, Object runtime, int scriptId) {
         const auto snapshot = v8::Object::New(isolate());
         if (!snapshot->CreateDataProperty(context(), key("setup"), descriptor).FromMaybe(false) || !installMember(owner.As<v8::Object>(), snapshot, "setup", BUILTIN_POST_SETUP, 6, false, NO_SETTER, {runtime, v8::Integer::New(isolate(), entry.operation)}, true, true)) return false;
     }
-    return installBuiltinPostDraw(builder, runtime, scriptId) && installBuiltinBloom(builder, runtime, scriptId);
+    return installBuiltinPostDraw(builder, runtime, scriptId) && installBuiltinBloom(builder, runtime, scriptId) && installReflectionMath(runtime);
 }
 bool installBuiltinRender(Value builder, Object prototype, Object runtime, int scriptId) {
     Value enabled, rendering, value;
@@ -3126,6 +3188,206 @@ bool builtinBloomCall(Method kind, Object data, Value receiver, const Arguments&
     }
     return fail("Unknown builtin bloom operation");
 }
+bool reflectionVector(Value runtime, bool fourth, const Arguments& arguments, Value& result) {
+    Value constructor;
+    if (!get(runtime, fourth ? "fourth" : "vector", constructor) || !componentValue(constructor, result)) return false;
+    const auto first = arguments.empty() ? undefined() : arguments[0];
+    const char* fields[]{"x", "y", "z", "w"};
+    for (size_t index = 0; index < (fourth ? 4 : 3); ++index) {
+        Value value;
+        if ((first->IsObject() && !first->IsFunction()) || first->IsNull()) {
+            if (!get(first, fields[index], value)) return false;
+        } else {
+            value = index < arguments.size() ? arguments[index] : undefined();
+            if (!truth(value)) value = v8::Integer::New(isolate(), 0);
+        }
+        if (!set(result, fields[index], value)) return false;
+    }
+    return true;
+}
+bool reflectionMathCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
+    const auto number = [&](double value) -> Value { return v8::Number::New(isolate(), value); };
+    Value runtime, value, other, method;
+    if (!data->Get(context(), 1).ToLocal(&runtime)) return false;
+    if (kind == SDK_VECTOR_CLONE) {
+        Value x, y, z;
+        return get(receiver, "x", x) && get(receiver, "y", y) && get(receiver, "z", z) && reflectionVector(runtime, false, {x, y, z}, result);
+    }
+    if (kind == SDK_VECTOR_STRING) {
+        v8::Local<v8::String> output = key("("), text;
+        for (const auto* field : {"x", "y", "z"}) {
+            if (!get(receiver, field, value) || !value->ToString(context()).ToLocal(&text)) return false;
+            output = v8::String::Concat(isolate(), output, text);
+            output = v8::String::Concat(isolate(), output, key(field[0] == 'z' ? ")" : ", "));
+        }
+        result = output;
+        return true;
+    }
+    if (kind >= SDK_VECTOR_SCALE && kind <= SDK_VECTOR_SUBTRACT) {
+        if (kind == SDK_VECTOR_SCALE && (arg(0)->IsObject() || arg(0)->IsNull())) {
+            // Preserve the original diagnostic branch for non-scalar input.
+            if (!data->Get(context(), 2).ToLocal(&method)) return false;
+            Value input[]{arg(0)};
+            return method.As<v8::Function>()->Call(context(), receiver, 1, input).ToLocal(&result);
+        }
+        for (const auto* field : {"x", "y", "z"}) {
+            if (!get(receiver, field, value)) return false;
+            if (kind == SDK_VECTOR_SCALE)
+                other = arg(0);
+            else if (!get(arg(0), field, other))
+                return false;
+            if (!(kind == SDK_VECTOR_SCALE ? multiply_native_pointer_values(value, other, value) : kind == SDK_VECTOR_ADD ? add_native_pointer_values(value, other, value)
+                                                                                                                          : subtract_native_pointer_values(value, other, value)) ||
+                !set(receiver, field, value)) return false;
+        }
+        result = receiver;
+        return true;
+    }
+    if (kind != SDK_RGBE_PACK) return fail("Unknown reflection math operation");
+    Value rgb = arg(0), math, maximum, nestedOwner, nested, x, y, z, exponent = number(128);
+    if (!get(context()->Global(), "Math", math) || !get(math, "max", maximum) || !get(context()->Global(), "Math", nestedOwner) || !get(nestedOwner, "max", nested) || !get(rgb, "x", x) || !get(rgb, "y", y) || !call(nested, nestedOwner, {x, y}, value) || !get(rgb, "z", z) || !call(maximum, math, {value, z}, value)) return false;
+    int order;
+    bool unordered;
+    if (!compare_native_pointer_values(value, number(0.0001), order, unordered)) return false;
+    if (!unordered && order > 0) {
+        Value left, right;
+        if (!get(context()->Global(), "Math", math) || !get(math, "log", method) || !call(method, math, {value}, left) || !get(context()->Global(), "Math", math) || !get(math, "log", method) || !call(method, math, {number(1.1)}, right) || !divide_native_pointer_values(left, right, exponent) || !get(context()->Global(), "Math", math) || !get(math, "ceil", method) || !call(method, math, {exponent}, exponent) || !add_native_pointer_values(exponent, number(128), exponent)) return false;
+        if (!compare_native_pointer_values(exponent, number(0), order, unordered)) return false;
+        if (!unordered && order < 0)
+            exponent = number(0);
+        else {
+            if (!compare_native_pointer_values(exponent, number(255), order, unordered)) return false;
+            if (!unordered && order > 0) exponent = number(255);
+        }
+    }
+    Value scale, encoded, minimum, maximumVector;
+    if (!subtract_native_pointer_values(exponent, number(128), value) || !get(runtime, "power", method) || !call(method, undefined(), {number(1.1), value}, scale) || !divide_native_pointer_values(number(1), scale, scale) || !dynamic(rgb, "multiplyScalar", {scale}, encoded) || !reflectionVector(runtime, false, {number(0), number(0), number(0)}, minimum) || !reflectionVector(runtime, false, {number(1), number(1), number(1)}, maximumVector)) return false;
+    // The original helpers compare vector objects through JavaScript's
+    // relational conversion; component-wise clamping changes the result.
+    if (!compare_native_pointer_values(minimum, maximumVector, order, unordered)) return false;
+    if (!unordered && order > 0) std::swap(minimum, maximumVector);
+    if (!compare_native_pointer_values(encoded, minimum, order, unordered)) return false;
+    if (!unordered && order < 0)
+        encoded = minimum;
+    else {
+        if (!compare_native_pointer_values(encoded, maximumVector, order, unordered)) return false;
+        if (!unordered && order > 0) encoded = maximumVector;
+    }
+    Value ignored;
+    if (!dynamic(encoded, "multiplyScalar", {number(255)}, ignored)) return false;
+    const auto floorVector = [&](Value input, Value& output) {
+        if (!dynamic(input, "clone", {}, output)) return false;
+        for (const auto* field : {"x", "y", "z"})
+            if (!get(context()->Global(), "Math", math) || !get(math, "floor", method) || !get(input, field, value) || !call(method, math, {value}, value) || !set(output, field, value)) return false;
+        return true;
+    };
+    Value firstFloor, add, subtract, secondFloor, remainder, threshold, rounded;
+    if (!floorVector(encoded, firstFloor) || !get(firstFloor, "add", add) || !get(encoded, "subtract", subtract) || !floorVector(encoded, secondFloor) || !call(subtract, encoded, {secondFloor}, remainder) || !reflectionVector(runtime, false, {number(0.5), number(0.5), number(0.5)}, threshold) || !compare_native_pointer_values(remainder, threshold, order, unordered) || !call(add, firstFloor, {!unordered && order < 0 ? threshold : remainder}, rounded)) return false;
+    Value output[4];
+    for (int index = 0; index < 4; ++index) {
+        if (index == 3)
+            value = exponent;
+        else if (!get(rounded, index == 0 ? "x" : index == 1 ? "y"
+                                                             : "z",
+                      value))
+            return false;
+        if (!divide_native_pointer_values(value, number(255), output[index])) return false;
+    }
+    return reflectionVector(runtime, true, {output[0], output[1], output[2], output[3]}, result);
+}
+bool builtinCsmViewport(Value runtime, Value light, Value width, Value height, Value level, Value viewport, Value sign) {
+    const auto number = [&](double value) -> Value { return v8::Number::New(isolate(), value); };
+    Value value, method, math, owner, nested, temporary, levels;
+    if (!get(light, "shadowFixedArea", value)) return false;
+    bool fixed = truth(value);
+    if (!fixed) {
+        if (!get(light, "csmLevel", value) || !get(runtime, "csmLevel", levels) || !get(levels, "LEVEL_1", temporary)) return false;
+        fixed = value->StrictEquals(temporary);
+    }
+    const auto trunc = [&](const char* field, const auto& evaluate) {
+        return get(context()->Global(), "Math", math) && get(math, "trunc", method) && evaluate(value) && call(method, math, {value}, value) && set(viewport, field, value);
+    };
+    if (fixed) {
+        if (!set(viewport, "left", number(0)) || !set(viewport, "top", number(0)) || !trunc("width", [&](Value& output) { output = width; return true; }) || !trunc("height", [&](Value& output) { output = height; return true; })) return false;
+    } else {
+        // The loop index is a Number; imported Math functions stay dynamic.
+        const auto index = level.As<v8::Number>()->Value();
+        if (!trunc("left", [&](Value& output) { return multiply_native_pointer_values(number(std::fmod(index, 2) * 0.5), width, output); })) return false;
+        int order;
+        bool unordered;
+        if (!compare_native_pointer_values(sign, number(0), order, unordered)) return false;
+        const bool positive = !unordered && order > 0;
+        if (!trunc("top", [&](Value& output) {
+                if (!get(context()->Global(), "Math", owner) || !get(owner, "floor", nested) || !call(nested, owner, {number(index / 2)}, output)) return false;
+                if (positive && !subtract_native_pointer_values(number(1), output, output)) return false;
+                return multiply_native_pointer_values(output, number(0.5), output) && multiply_native_pointer_values(output, height, output);
+            }) ||
+            !trunc("width", [&](Value& output) { return multiply_native_pointer_values(number(0.5), width, output); }) || !trunc("height", [&](Value& output) { return multiply_native_pointer_values(number(0.5), height, output); })) return false;
+    }
+    for (const auto& entry : {std::pair<const char*, int>{"left", 0}, {"top", 0}, {"width", 1}, {"height", 1}}) {
+        if (!get(context()->Global(), "Math", math) || !get(math, "max", method) || !get(viewport, entry.first, value) || !call(method, math, {number(entry.second), value}, value) || !set(viewport, entry.first, value)) return false;
+    }
+    return true;
+}
+bool builtinShadowReflectionCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
+    const auto number = [&](double value) -> Value { return v8::Number::New(isolate(), value); };
+    Value runtime, rendering, hints, flags, types, load, store, value, other, method, ignored;
+    if (!data->Get(context(), 1).ToLocal(&runtime) || !get(runtime, "rendering", rendering) || !get(rendering, "QueueHint", hints) || !get(rendering, "SceneFlags", flags) || !get(runtime, "types", types) || !get(types, "load", load) || !get(types, "store", store)) return false;
+    if (kind == BUILTIN_FORWARD_CSM) {
+        Value size, width, height, viewport, pass, name, loadOp, storeOp, clear, count;
+        if (!get(arg(0), "pipelineSceneData", value) || !get(value, "shadows", value) || !get(value, "size", size) || !get(size, "x", width) || !get(size, "y", height) || !get(receiver, "_viewport", viewport) || !set(viewport, "top", number(0)) || !set(viewport, "left", number(0)) || !set(viewport, "width", width) || !set(viewport, "height", height) || !dynamic(arg(0), "addRenderPass", {width, height, key("default")}, pass) || !set(pass, "name", key("CascadedShadowMap")) || !get(pass, "addRenderTarget", method) || !templateSuffix("ShadowMap", arg(2), name) || !get(load, "CLEAR", loadOp) || !get(store, "STORE", storeOp) || !get(runtime, "transparent", clear)) return false;
+        const auto white = v8::Object::New(isolate());
+        if (!white->SetPrototype(context(), clear.As<v8::Object>()->GetPrototype()).FromMaybe(false)) return false;
+        for (const auto* field : {"x", "y", "z", "w"})
+            if (!set(white, field, number(1))) return false;
+        if (!call(method, pass, {name, loadOp, storeOp, white}, ignored) || !get(pass, "addDepthStencil", method) || !templateSuffix("ShadowDepth", arg(2), name) || !get(load, "CLEAR", loadOp) || !get(store, "DISCARD", storeOp) || !call(method, pass, {name, loadOp, storeOp}, ignored) || !get(arg(0), "pipelineSceneData", value) || !get(value, "csmSupported", value)) return false;
+        count = number(1);
+        if (truth(value) && !get(arg(3), "csmLevel", count)) return false;
+        for (double level = 0; !number(level)->StrictEquals(count); ++level) {
+            Value sign, queue, mask, selected;
+            if (!get(receiver, "_viewport", viewport) || !get(arg(1), "screenSpaceSignY", sign) || !builtinCsmViewport(runtime, arg(3), width, height, number(level), viewport, sign) || !get(pass, "addQueue", method) || !get(hints, "NONE", value) || !call(method, pass, {value, key("shadow-caster")}, queue) || !get(arg(1), "isWebGPU", value)) return false;
+            if (!truth(value) && (!get(queue, "setViewport", method) || !get(receiver, "_viewport", viewport) || !call(method, queue, {viewport}, ignored))) return false;
+            if (!get(queue, "addScene", method) || !get(flags, "OPAQUE", mask) || !get(flags, "MASK", selected) || !bitwise_native_pointer_values(mask, selected, true, mask) || !get(flags, "SHADOW_CASTER", selected) || !bitwise_native_pointer_values(mask, selected, true, mask) || !call(method, queue, {arg(4), mask}, queue) || !dynamic(queue, "useLightFrustum", {arg(3), number(level)}, ignored)) return false;
+        }
+        return true;
+    }
+    if (kind == BUILTIN_FORWARD_REFLECTION) {
+        Value clearFlags, colorStore, clearType, stencil, mask;
+        int32_t stencilBits;
+        if (!get(arg(1), "enableMSAA", value) || !get(store, truth(value) ? "DISCARD" : "STORE", colorStore) || !get(arg(3), "clearFlag", clearFlags) || !get(types, "clear", clearType) || !get(clearType, "COLOR", value) || !get(clearType, "STENCIL", stencil) || !stencil->Int32Value(context()).To(&stencilBits) || !bitwise_native_pointer_values(value, v8::Integer::New(isolate(), static_cast<int32_t>(static_cast<uint32_t>(stencilBits) << 1U)), true, mask) || !bitwise_native_pointer_values(clearFlags, mask, false, value)) return false;
+        if (truth(value)) {
+            Value temporary, packed, color;
+            for (const auto* field : {"x", "y", "z"})
+                if (!get(receiver, "_reflectionProbeClearColor", temporary) || !get(arg(3), "clearColor", color) || !get(color, field, value) || !set(temporary, field, value)) return false;
+            if (!get(rendering, "packRGBE", method) || !get(receiver, "_reflectionProbeClearColor", temporary) || !call(method, rendering, {temporary}, packed)) return false;
+            for (const auto* field : {"x", "y", "z", "w"})
+                if (!get(receiver, "_clearColor", color) || !get(packed, field, value) || !set(color, field, value)) return false;
+            if (!get(arg(0), "addRenderTarget", method) || !get(load, "CLEAR", value) || !get(receiver, "_clearColor", color) || !call(method, arg(0), {arg(5), value, colorStore, color}, ignored)) return false;
+        } else if (!get(arg(0), "addRenderTarget", method) || !get(load, "LOAD", value) || !call(method, arg(0), {arg(5), value, colorStore}, ignored))
+            return false;
+        if (!get(arg(3), "clearFlag", clearFlags) || !get(clearType, "DEPTH_STENCIL", mask) || !bitwise_native_pointer_values(clearFlags, mask, false, value) || !get(arg(0), "addDepthStencil", method)) return false;
+        Value loadOp, storeOp;
+        if (truth(value)) {
+            Value depth, stencilValue;
+            if (!get(load, "CLEAR", loadOp) || !get(store, "DISCARD", storeOp) || !get(arg(3), "clearDepth", depth) || !get(arg(3), "clearStencil", stencilValue) || !get(arg(3), "clearFlag", clearFlags) || !get(clearType, "DEPTH_STENCIL", mask) || !bitwise_native_pointer_values(clearFlags, mask, false, mask) || !call(method, arg(0), {arg(6), loadOp, storeOp, depth, stencilValue, mask}, ignored)) return false;
+        } else if (!get(load, "LOAD", loadOp) || !get(store, "DISCARD", storeOp) || !call(method, arg(0), {arg(6), loadOp, storeOp}, ignored))
+            return false;
+        if (!get(arg(1), "enableMainLightShadowMap", value)) return false;
+        if (truth(value) && (!get(arg(0), "addTexture", method) || !templateSuffix("ShadowMap", arg(2), value) || !call(method, arg(0), {value, key("cc_shadowMap")}, ignored))) return false;
+        Value constructor, expected, lightInfo, queue, selected;
+        if (!get(rendering, "LightInfo", constructor) || !get(runtime, "lightInfo", expected)) return false;
+        const auto light = truth(arg(7)) ? arg(7) : Value(v8::Null(isolate()));
+        if (constructor->StrictEquals(expected)) {
+            if (!allocate(constructor, lightInfo) || !set(lightInfo, "light", light) || !set(lightInfo, "probe", arg(4)) || !set(lightInfo, "level", number(0)) || !set(lightInfo, "culledByLight", v8::False(isolate()))) return false;
+        } else if (!construct(constructor, {light, number(0), v8::False(isolate()), arg(4)}, constructor, lightInfo))
+            return false;
+        if (!get(arg(0), "addQueue", method) || !get(hints, "NONE", value) || !call(method, arg(0), {value, key("reflect-map")}, queue) || !get(queue, "addSceneOfCamera", method) || !get(flags, "OPAQUE", mask) || !get(flags, "MASK", selected) || !bitwise_native_pointer_values(mask, selected, true, mask) || !get(flags, "REFLECTION_PROBE", selected) || !bitwise_native_pointer_values(mask, selected, true, mask) || !call(method, queue, {arg(3), lightInfo, mask}, ignored)) return false;
+        return true;
+    }
+    return fail("Unknown shadow/reflection operation");
+}
 bool builtinPingPong(Value previous, Value prefix, Value id, Value& result) {
     Value method, value, number, character, length, suffix;
     if (!dynamic(previous, "startsWith", {prefix}, value)) return false;
@@ -3266,8 +3528,21 @@ bool builtinForwardCall(Method kind, Object data, Value receiver, const Argument
     if (kind == BUILTIN_FORWARD_PROBES) {
         Value internal, manager, residency, probes;
         if (!get(js(legacy), "internal", internal) || !get(internal, "reflectionProbeManager", manager)) return false;
-        if (!truth(manager)) return true;
-        if (!get(rendering, "ResourceResidency", residency) || !dynamic(manager, "getProbes", {}, probes)) return false;
+        if (truth(manager)) {
+            if (!get(rendering, "ResourceResidency", residency) || !dynamic(manager, "getProbes", {}, probes)) return false;
+        } else {
+            const auto nativeProbes = cc::scene::ReflectionProbeManager::getInstance()->getAllProbes();
+            if (nativeProbes.empty()) return true;
+            if (!get(rendering, "ResourceResidency", residency)) return false;
+            const auto snapshot = v8::Array::New(isolate(), static_cast<int>(nativeProbes.size()));
+            for (uint32_t index = 0; index < nativeProbes.size(); ++index) {
+                se::Value wrapper;
+                if (!nativevalue_to_se(nativeProbes[index], wrapper)) return false;
+                se::internal::seToJsValue(isolate(), wrapper, &value);
+                if (!snapshot->CreateDataProperty(context(), index, value).FromMaybe(false)) return false;
+            }
+            probes = snapshot;
+        }
         int index = 0;
         bool stop = false;
         return each(
@@ -3912,6 +4187,8 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= GEOMETRY_SPHERE_SET && kind <= GEOMETRY_FRUSTUM) return geometryCall(kind, data, receiver, arguments, result);
     if (kind >= BUILTIN_POST_TONE && kind <= BUILTIN_POST_FSR) return builtinPostDrawCall(kind, data, receiver, arguments, result);
     if (kind >= BUILTIN_BLOOM_SETUP && kind <= BUILTIN_BLOOM_MIPMAP) return builtinBloomCall(kind, data, receiver, arguments, result);
+    if (kind >= BUILTIN_FORWARD_CSM && kind <= BUILTIN_FORWARD_REFLECTION) return builtinShadowReflectionCall(kind, data, receiver, arguments, result);
+    if (kind >= SDK_VECTOR_CLONE && kind <= SDK_RGBE_PACK) return reflectionMathCall(kind, data, receiver, arguments, result);
     if (kind >= NATIVE_GEOMETRY_CACHE_GET && kind <= NATIVE_GEOMETRY_SCALAR_SET) return nativeGeometryViewCall(kind, data, receiver, arguments, result);
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
