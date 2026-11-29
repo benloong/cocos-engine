@@ -3406,6 +3406,28 @@ node native/tests/2d-poc/run-public-class-queries.cjs <player.exe> <data目录> 
 node native/tests/2d-poc/verify-public-class-queries.cjs native/tests/2d-poc/build/native-director-stage3/public-class-queries docs/acceptance/native-2d-20261129/native-public-class-query-checkpoint.json
 ```
 
+### Native EventHandler 构造检查点
+
+上一检查点的两个 static-live-list 残留来自回调内 new EventHandler 和五个字段初始化器。只改 Component.EventHandler 的静态别名会使其他 UI 模块仍持有另一份导入，影响静态方法 this、instanceof 和类型注册。本轮使用 Native-only 模块映射，使所有 EventHandler 导入经过同一薄壳；原 Web 声明不改，Native 回退声明与原文件逐字节相同，并加入同步检查测试。回退声明同时提供原型、装饰器及序列化元数据，OFF、仅组件开启和旧播放器继续选择该声明。
+
+C++ 构造代理沿用原类的函数属性与原型，按 target、component、_componentId、handler、customEventData 顺序严格写入默认值。保持 newTarget、派生类、继承 setter、Reflect.construct 的原型与回退、原始异常，以及只读字段失败前的部分状态。EventHandler 是没有 extends 的普通基类，因此改变构造函数的静态父对象也不调用 super；没有把它当作 Native Component，也没有新增脚本继承限制或智能指针。
+
+类注册表和 prototype.constructor 同步到公开代理，schema 与序列化仍由 TS/JSB 负责。事件派发方法在 EventHandler 薄壳交接时安装，复用同一 C++ 解析器；Button 等后续登记同一类型时保留已经安装的函数，避免覆盖用户修改。静态方法、所有 Native 导入、Component.EventHandler、cc.EventHandler 和 cc.ClickEvent 的注册身份保持一致，不暴露构造实现类或另一个玩家 API。
+
+Windows MSVC x64 instrumented Release ON、OFF、仅组件开启，十二项构造/相关操作的结果、字段描述符和访问轨迹相同。覆盖默认/多余参数、无 new 拒绝、派生类、继承 setter、无 super 语义、Reflect newTarget、非对象 prototype、原始 Symbol、只读部分写入、静态 instanceof，以及序列化/克隆类型身份；独立实例在 GC 后释放，Native 双 VM 重启通过。原解析夹具23 项操作在三配置一致，Native 两个 VM 的46 个区间全部无引擎脚本。旧 ON 配合同一新 SDK 仍在 static-live-list 的两个区间执行 EventHandler 及初始化器，保留正校准。
+
+新增构造专项的24 个区间中22 个无引擎脚本；另两个是刻意新增测量的 cc.instantiate(EventHandler)，记录到通用 doInstantiate、enumerateCCClass、enumerateObject、分类和后处理 TS。这两个区间没有 EventHandler 构造函数执行，说明构造已下沉，但通用运行时对象图克隆尚未下沉。报告分别关闭构造/原解析门禁，保持通用克隆及全部观测零脚本门禁失败，不将新失败移出测量或增加 EventHandler 专用捷径。序列化互操作本身按职责在构造区间之外检查，C++ 不实现 serialize/deserialize。
+
+其他公开查询86 个、Color 122 个、控件 API 40 个、指针38 个区间仍全部无引擎脚本；与本批构造/解析合计354 个通过区间，不能代替两个新克隆失败区间。旧 SDK 绑定40 个区间、Widget 双 VM/1152 数值用例、Camera/Canvas、UI/复合渲染、GC/VM 重启、七套/39 项 Jest、TypeScript、仓库 clang-format 12.0.1 通过。HTML5 实际重建 SHA-256 保持 `44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db`。[核验记录](acceptance/native-2d-20261129/native-event-handler-constructor-checkpoint.json)
+
+下一步按通用 CCClass 对象图克隆处理引用共享/循环、属性读取、构造器、Native 对象引用和既有后处理，继续保持序列化职责在薄壳。注册表写入/别名、内部 lexical 引用、其他数学/控件与 UI、OS/像素、普通 Release 回退、当前源码完整 Windows 队列、Root 其他服务、内部隐藏和 DEBUG/其他平台最终门禁继续开放。
+
+```powershell
+node native/tests/2d-poc/run-event-handler-constructor.cjs <player.exe> <data目录> <输出.json> ON
+# OFF 与仅组件开启使用 OFF 参数，仍执行十二项共同操作及 GC。
+node native/tests/2d-poc/verify-event-handler-constructor.cjs native/tests/2d-poc/build/native-director-stage3/event-handler-constructor docs/acceptance/native-2d-20261129/native-event-handler-constructor-checkpoint.json
+```
+
 ### PoC build 重复运行时清理
 
 用户要求腾出构建空间后，检查发现旧临时运行目录的 DLL 副本约占 629 GiB。本次按保留快照逐文件核对名称、大小和 SHA-256，仅删除旧临时运行目录中的重复普通 DLL；跳过链接、活动播放器、当前控件测试目录、CMake 缓存及正式基线目录。共删除 47,776 个文件，释放 74.39 GiB，结束时可用 80.01 GiB。逐个删除路径复核不存在，41 个保留参照文件哈希不变，SDK、资源、可执行文件及日志均保留。

@@ -1,0 +1,114 @@
+{
+  "date": "2026-11-29",
+  "batch": 88,
+  "status": "Native EventHandler construction and complete measured resolver checkpoint; newly measured general CCClass instantiation remains in TS",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "predecessor": "f2212f6ee3",
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-public-class-query-checkpoint.json",
+    "sha256": "a515140f40a73d63d49972e2ab379bda66ad838697165f11251ef8943fc89080"
+  },
+  "scope": "Windows MSVC x64 instrumented Release ON/OFF/components-only, Native two VMs; matching public/static/imported type and serialization identity",
+  "gates": {
+    "eventHandlerConstructorNative": true,
+    "measuredResolverNative": true,
+    "defaultFieldOrder": true,
+    "inheritedSetters": true,
+    "derivedNewTarget": true,
+    "reflectNewTarget": true,
+    "baseClassParentSemantics": true,
+    "rawExceptionIdentity": true,
+    "readonlyPartialInitialization": true,
+    "staticInstanceofIdentity": true,
+    "serializationInterop": true,
+    "collectedInstances": true,
+    "fallbackSourceParity": true,
+    "priorSDKBaseline": true,
+    "webUnchanged": true,
+    "nativeFormat": true,
+    "noNewPublicTypes": true,
+    "noNewSmartPointers": true,
+    "generalCCClassCloneNative": false,
+    "allMeasuredIntervalsNative": false,
+    "completeControlAPI": false,
+    "ordinaryReleaseRollback": false,
+    "fullWindowsCohort": false,
+    "fullFrame": false
+  },
+  "configurations": {
+    "ON": {
+      "player": "2b881b9bcd9d5013d1078797ea68637ae0bbc78ab61324eb32fa6cc6cae82845",
+      "api": "ON",
+      "director": "ON",
+      "constructor": "f705d253f3adf71f0c2e209ab8bb229f0b501b5a6f5e4d4407890d540e5191e6",
+      "resolver": "de710c3da8f50689131a9eed46cad7ea9a70a5e1fd721da8e87693108570ac76",
+      "constructorEngineIntervals": 2
+    },
+    "OFF": {
+      "player": "c89abe4c005d5e64ca9cf3864efda897d3b5d1fc98764ddb319af836debc2f7f",
+      "api": "OFF",
+      "director": "OFF",
+      "constructor": "139f9a178b2709cbb8d4d51f48beecb91c631a8d1d8f3405e65177312f05f70c",
+      "resolver": "7b9ccb1c3aeb7edd1a401032eca3992fb20ad66c69b28afe11b82b2fa082ad89",
+      "constructorEngineIntervals": 11
+    },
+    "components-only": {
+      "player": "8cdd81cc3feda29f03f2388825786bf104fdb233985675bf2f72651268f4bc66",
+      "api": "ON",
+      "director": "OFF",
+      "constructor": "333a2fdd17006a10e57faef03bd703042e93785b2d0be27b5cb42e0ddc4ac59e",
+      "resolver": "3d51ac87ca1606808a2a760b00b3937f20591f509e44377a3ec7799fb9dc7f23",
+      "constructorEngineIntervals": 11
+    }
+  },
+  "engineJS": "31bc7e1d617daaea01ecb50c35eb2239fb286608e03bc570d73d0a5d6b29a498",
+  "web": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db",
+  "observations": {
+    "constructorAndCloneIntervals": 24,
+    "nativeConstructorIntervals": 22,
+    "resolverZeroEngine": 46,
+    "priorConstructorResiduals": 2,
+    "currentConstructorResiduals": 0,
+    "newlyMeasuredGeneralCloneResiduals": 2,
+    "otherRegressionZeroEngine": 286,
+    "zeroEngineTotal": 354,
+    "fallbackConstructorEngineIntervalsEach": 11
+  },
+  "calibration": {
+    "oldPlayer": "89b0dc0589514a45cbb6631e24b521fcc98c0540bd78112c9f0d671501fc121a",
+    "sameNewSDK": true,
+    "report": "ad54e051e37512738efdd6e99b6f00f6684fcf3f5f0c76e626797658ceaa9c49",
+    "constructorEngineIntervals": 2
+  },
+  "regression": {
+    "queries": "f05cf34208117e402305c43a62491f7a3806721eb67fa624a2412a0c9e401f4f",
+    "color": "c90e022a5b085f1f5fba0654225a242e970f7114d1f2f43a8fa9ac11f08182e2",
+    "bindings": "c7201a6e96d426badd987babace31f11a28a49b73b4d1ad7a9d3a91364d254b6",
+    "pointer": "8a457d3570746b4b85acddc5b4299aacc052eae0d320e5575777442499f7f5eb",
+    "oldSDK": "59091f90c12d9a26726e08a588459a2196a1f4944de6c795686f7a5abaed05e9",
+    "widgets.json": "dc54c0cbf0300a3d0996828941f3dde05d19f15440ec742d2923baa7108322b2",
+    "camera-canvas.json": "c98b6bcd15653ce2ec4ca7575b4e9176fa88bfe4a51e9627a56e783911958578",
+    "tsc.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jest.log": "8472a1b48b2374b3e97a7f5c1f49a9c00039904e6d2744186614fcaced0893d1",
+    "format.log": "8669b837c18f9905e9e6ed0dd05d162614c21020c116598b90b422e34841a120",
+    "web-build.log": "c19586b95e2fd17ffc11205d2722fff5a9c6fb282a4cb48139d48bb48f3b7ee1"
+  },
+  "sourceHashes": {
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "757b154d713ffff473bc92851a2db8bc48c3b2f31c6b13d10ac7aad4929f7dd9",
+    "cc.config.json": "9230ec44edb3fe8808a6bd0abe811690e35bbbf5b858ca3ef2a62016af3a0448",
+    "cocos/scene-graph/component-event-handler.jsb.ts": "0674faf5b1ffa4cc3b36a179ac59fd297c722bc1e9e0d7cdcfd54012fe82a072",
+    "cocos/scene-graph/component-event-handler.legacy.ts": "99cd51e48899138a64f0dc4e65f32fad4972f81b7d364809ba168e5329aee397",
+    "tests/scene-graph/native-event-handler-source.test.ts": "6cd06cd5433711b18345d3f5410600a74ff838280266a407e66717f6b0e08c1e",
+    "native/tests/2d-poc/event-handler-constructor-fixture.js": "f5d9b378ce459e7e54b3fe7f3b1ac5e29ee09646d30db9bf3bfde33a24ea3178",
+    "native/tests/2d-poc/run-event-handler-constructor.cjs": "7bbfdde7883f4ffd831505d3865c183e20377c3515990279b6a7ad1ee0f93810",
+    "native/tests/2d-poc/verify-event-handler-constructor.cjs": "d765f670f171d403af2aed59278075d4b32e03c02fe6fcb6463d100bf6e0644f"
+  },
+  "pending": [
+    "General runtime CCClass object-graph cloning: doInstantiate/enumerateCCClass/enumerateObject and dependent classification/postprocessing helpers",
+    "Remaining registry writes/aliases, lexical references, math/control APIs and UI components",
+    "OS/control pixels, ordinary Release rollback and current-source full Windows cohort",
+    "Root services, internal export hiding, actual DEBUG/other platforms/backends and whole-frame gates"
+  ],
+  "limitations": "All Native imports select the same EventHandler thin-shell constructor; the byte-identical legacy declaration supplies metadata and OFF/old-player fallback. Serialization remains in TS and its interop assertions are outside constructor intervals. cc.instantiate is deliberately measured separately and still executes generic TS cloning; no EventHandler-specific clone shortcut is added and that failure is not waived."
+}

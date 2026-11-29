@@ -107,6 +107,7 @@ enum Method { FIELD,
               PUBLIC_VALIDITY,
               PUBLIC_UTILITY_APPLY,
               PUBLIC_UTILITY_CONSTRUCT,
+              EVENT_HANDLER_CONSTRUCT,
               UI_BACKEND_CALL,
               UI_OPACITY_VALUE_GET,
               UI_OPACITY_VALUE_SET,
@@ -2606,11 +2607,13 @@ bool defineControlMethod(Object prototype, const char* name, Method kind, int le
     property.set_configurable(true);
     return prototype->DefineProperty(context(), key(name), property).FromMaybe(false);
 }
-bool configureControl(Value setup, Object prototype, Value backend) {
-    Value control, handler, snapshot, statics, handlerPrototype;
-    if (!get(setup, "control", control)) return false;
-    if (!control->IsObject()) return true;
+bool configureControlEvents(Value control) {
+    Value handler, snapshot, statics, handlerPrototype, previous;
     if (!get(control, "handler", handler)) return false;
+    if (controlMetadata.isObject()) {
+        if (!get(js(controlMetadata), "handler", previous)) return false;
+        if (previous->StrictEquals(handler)) return true;
+    }
     if (handler->IsFunction()) {
         root(control, controlMetadata);
         if (!get(handler, "prototype", handlerPrototype) || !handlerPrototype->IsObject() || !get(control, "descriptors", snapshot) || !snapshot->IsObject() || !get(control, "statics", statics) || !statics->IsObject() || !installMember(handlerPrototype.As<v8::Object>(), snapshot.As<v8::Object>(), "emit", CONTROL_HANDLER_EMIT, 1, false, NO_SETTER, {}, true, true) || !installMember(handler.As<v8::Object>(), statics.As<v8::Object>(), "emitEvents", CONTROL_HANDLERS_EMIT, 1, false, NO_SETTER, {}, true, true)) return false;
@@ -2626,6 +2629,13 @@ bool configureControl(Value setup, Object prototype, Value backend) {
         if (!get(handler, "emitEvents", emit) || !emit->IsFunction()) return false;
         root(emit, controlEmitEvents);
     }
+    return true;
+}
+bool configureControl(Value setup, Object prototype, Value backend) {
+    Value control;
+    if (!get(setup, "control", control)) return false;
+    if (!control->IsObject()) return true;
+    if (!configureControlEvents(control)) return false;
     const auto properties = v8::Object::New(isolate());
     uint32_t index = 0;
     Value name;
@@ -7308,6 +7318,12 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         if (name->StrictEquals(key("activeToggles")) || name->StrictEquals(key("anyTogglesChecked")) || name->StrictEquals(key("toggleItems"))) result = value;
         return true;
     }
+    if (kind == EVENT_HANDLER_CONSTRUCT) {
+        if (!allocate(arg(2), result)) return false;
+        for (const char* field : {"target", "component", "_componentId", "handler", "customEventData"})
+            if (!set(result, field, std::string_view(field) == "target" ? Value(v8::Null(isolate())) : Value(key("")))) return false;
+        return true;
+    }
     if (kind == PUBLIC_UTILITY_APPLY || kind == PUBLIC_UTILITY_CONSTRUCT) {
         Value body, target;
         if (!capture(1, body)) return false;
@@ -7659,10 +7675,10 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
             builtinPipelineObserverCleanup = false;
         });
     };
-    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731) {
+    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823) {
         uint64_t sdkHash = UINT64_C(14695981039346656037);
         for (const unsigned char byte : text) sdkHash = (sdkHash ^ byte) * UINT64_C(1099511628211);
-        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f)) {
+        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b)) {
             registerCleanup();
             geometryScripts.push_back(scriptId);
         }
@@ -8039,6 +8055,29 @@ bool configure_native_node_views(Object metadata, Value& response) {
             if (!managerView.isObject() || !shrinkView.isObject() || !install_native_pool_lifecycle(managerView.toObject(), shrinkView.toObject(), nullptr, nullptr) || !packet->CreateDataProperty(context(), key("type"), proxy).FromMaybe(false)) return false;
             response = packet;
         }
+    }
+    if (!get(metadata, "eventHandlerConstructor", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        Value constructTrap, applyTrap, current, original, writable, enumerable, configurable, registry;
+        if (!get(setup, "handler", type) || !type->IsFunction() || !get(type, "prototype", prototype) || !prototype->IsObject()) return false;
+        const auto handler = v8::Object::New(isolate());
+        v8::Local<v8::Proxy> proxy;
+        if (!make(EVENT_HANDLER_CONSTRUCT, "construct", 3, {}, constructTrap) || !make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key("EventHandler")}, applyTrap) || !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) || !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
+        if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
+        if (current->IsObject() && own(current.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {
+            if (!get(current, "writable", writable) || !get(current, "enumerable", enumerable) || !get(current, "configurable", configurable)) return false;
+            v8::PropertyDescriptor descriptor(proxy, truth(writable));
+            descriptor.set_enumerable(truth(enumerable));
+            descriptor.set_configurable(truth(configurable));
+            if (!prototype.As<v8::Object>()->DefineProperty(context(), key("constructor"), descriptor).FromMaybe(false)) return false;
+        }
+        for (const char* name : {"ids", "names"}) {
+            if (!get(setup, name, registry) || !get(registry, "cc.ClickEvent", current)) return false;
+            if (current->StrictEquals(type) && !set(registry, "cc.ClickEvent", proxy)) return false;
+        }
+        if (!set(setup, "handler", proxy) || !configureControlEvents(setup)) return false;
+        response = proxy;
     }
     if (!get(metadata, "classQueryExports", setup)) return false;
     if (setup->IsObject()) {
