@@ -3107,3 +3107,17 @@ node native/tests/2d-poc/verify-root-factory-mutation-checkpoint.cjs native/test
 ```powershell
 node native/tests/2d-poc/verify-root-pool-rollback-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261129/native-root-pool-rollback-checkpoint.json
 ```
+
+### Root 场景移除顺序检查点
+
+继续核对 VM 池回退前，实际发现 Native `destroyLight` 额外读取了 constructor，并把池存在性作为快路径条件；原 API 直接移除光源并销毁，不依赖构造器和池。现在 C++ 对有效 Native Light 直接执行该流程，包含未进入 Root 池的光源。用户在 constructor 上设置抛异常 getter 时，destroyLight 也不读取它。
+
+Model 销毁和 Light 销毁/回收在判断 scene 后，会在实际移除处再次读取 scene；Light 在第二次读取前先读取 type。此前 C++ 保存第一次 scene 并直接调用，导致用户 getter 的次数和接收者不同。现保持原求值顺序，使用第二次 getter 返回的实际对象作为移除回调的 this，保留第一次 scene、type 或第二次 scene 抛出的原始 Symbol，并在失败处停止，不调用后续 destroy。未知光源类型和无场景路径不会额外读取 scene/type。
+
+专项覆盖五类光源的移除入口、无场景、非池内光源、未知类型、三个 getter 失败点、Model 销毁及 Light 回收，共 13 个操作。原 TS 基线通过；修复前 Native 播放器由同一夹具检出 `destroyLight unexpectedly read constructor`；当前两个 VM 的 26 个区间与 TS 操作结果一致且无引擎 TS。默认工厂、用户工厂、混合缩容、普通池生命周期和构造器变更的 216 个区间复测通过且无引擎 TS；用户工厂循环回收、Camera/Canvas 和光照 GPU 像素对照通过。一个改动的 C++ 文件通过 clang-format 12.0.1 检查，JSB、Web、脚本导出和对象引用方式未改。
+
+本轮只签收该求值与回调顺序；Native Root 初始化仍创建两张空 VM 回退表，未将它们误称为已删除。剩余归还/告警契约需要先原生化，再移除这些表。完整配置、发布切换、非法工厂和销毁重入等仍保持门禁。[核验记录](acceptance/native-2d-20261129/native-root-detach-checkpoint.json)
+
+```powershell
+node native/tests/2d-poc/verify-root-detach-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261129/native-root-detach-checkpoint.json
+```

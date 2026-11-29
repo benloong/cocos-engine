@@ -2594,21 +2594,24 @@ bool rootFactoryCall(Method kind, Value receiver, const Arguments& arguments, Va
     auto* object = argument->IsObject() && !argument->IsProxy() ? se::internal::getPrivate(isolate(), argument) : nullptr;
     if (!object || !object->getPrivateData()) return call(fallback, receiver, arguments, result);
     const bool model = kind == ROOT_MODEL_DESTROY;
-    Value actualConstructor;
-    if (!get(argument, "constructor", actualConstructor)) return false;
-    uint64_t factoryID;
-    if (!native_event_identity(actualConstructor, factoryID)) return false;
-    const bool scriptPool = model ? owner->hasScriptModelPool(factoryID) : owner->hasScriptLightPool(factoryID);
-    if (scriptPool && !rootScriptObjectType(object, model)) return fail("Root pool return requires the corresponding native Model or Light");
-    bool known = false;
-    Value constructor;
-    constructor = actualConstructor;
-    for (size_t index = model ? 0 : 1; index < (model ? 1 : rootFactoryTypes.size()); ++index)
-        if (object->_getClass() == rootFactoryTypes[index].type && constructor->StrictEquals(js(rootFactoryTypes[index].constructor))) known = true;
-    if (!known && !scriptPool) return call(fallback, receiver, arguments, result);
+    uint64_t factoryID = 0;
+    bool scriptPool = false;
+    if (kind == ROOT_LIGHT_DESTROY) {
+        // Destruction does not return a light to a pool or read its constructor.
+        if (!rootScriptObjectType(object, false)) return call(fallback, receiver, arguments, result);
+    } else {
+        Value constructor;
+        if (!get(argument, "constructor", constructor) || !native_event_identity(constructor, factoryID)) return false;
+        scriptPool = model ? owner->hasScriptModelPool(factoryID) : owner->hasScriptLightPool(factoryID);
+        if (scriptPool && !rootScriptObjectType(object, model)) return fail("Root pool return requires the corresponding native Model or Light");
+        bool known = false;
+        for (size_t index = model ? 0 : 1; index < (model ? 1 : rootFactoryTypes.size()); ++index)
+            if (object->_getClass() == rootFactoryTypes[index].type && constructor->StrictEquals(js(rootFactoryTypes[index].constructor))) known = true;
+        if (!known && !scriptPool) return call(fallback, receiver, arguments, result);
+    }
     auto* nativeModel = model ? static_cast<cc::scene::Model*>(object->getPrivateData()) : nullptr;
     auto* nativeLight = model ? nullptr : static_cast<cc::scene::Light*>(object->getPrivateData());
-    if (!scriptPool && (model ? !owner->hasModelPool(nativeModel) : !owner->hasLightPool(nativeLight))) return call(fallback, receiver, arguments, result);
+    if (kind != ROOT_LIGHT_DESTROY && !scriptPool && (model ? !owner->hasModelPool(nativeModel) : !owner->hasLightPool(nativeLight))) return call(fallback, receiver, arguments, result);
     if (model) {
         if (scriptPool)
             owner->returnScriptModel(factoryID, nativeModel);
@@ -2640,7 +2643,7 @@ bool rootFactoryCall(Method kind, Value receiver, const Arguments& arguments, Va
             else
                 method = nullptr;
         }
-        if (method && !dynamic(scene, method, {argument}, ignored)) return false;
+        if (method && (!get(argument, "scene", scene) || !dynamic(scene, method, {argument}, ignored))) return false;
     }
     return kind == ROOT_LIGHT_RECYCLE || dynamic(argument, "destroy", {}, ignored);
 }

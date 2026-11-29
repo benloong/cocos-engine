@@ -1,0 +1,187 @@
+{
+  "date": "2026-11-29",
+  "phase": 87,
+  "status": "Root detach semantics checkpoint; full phase and full-frame goal remain unaccepted",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-root-pool-rollback-checkpoint.json",
+    "sha256": "31f1c5ee9e7783dd2b6bfc578d00458c7a972365620d1ce14028fc7a7b0996cf"
+  },
+  "player": "dc96d2dcacbbdb981b2fbb6a31c0bda012060ae4c4931138323795da5a72c626",
+  "scope": "C++ Root.destroyLight skips constructor and pool lookup, including unpooled native lights. Model/light removal rereads the actual scene after the type dispatch, preserving getter order, receiver and raw exceptions.",
+  "observations": [
+    "destroy-light-0",
+    "destroy-light-1",
+    "destroy-light-2",
+    "destroy-light-3",
+    "destroy-light-4",
+    "destroy-light-without-scene",
+    "destroy-unpooled-light",
+    "destroy-light-unknown-type",
+    "destroy-light-fail-1",
+    "destroy-light-fail-type",
+    "destroy-light-fail-2",
+    "destroy-model-scene-getters",
+    "recycle-light-scene-getters"
+  ],
+  "behavior": [
+    [
+      "scene1",
+      "type",
+      "scene2",
+      "removeDirectionalLight",
+      "destroy"
+    ],
+    [
+      "scene1",
+      "type",
+      "scene2",
+      "removeSphereLight",
+      "destroy"
+    ],
+    [
+      "scene1",
+      "type",
+      "scene2",
+      "removeSpotLight",
+      "destroy"
+    ],
+    [
+      "scene1",
+      "type",
+      "scene2",
+      "removePointLight",
+      "destroy"
+    ],
+    [
+      "scene1",
+      "type",
+      "scene2",
+      "removeRangedDirLight",
+      "destroy"
+    ],
+    [
+      "scene",
+      "destroy"
+    ],
+    [
+      "scene1",
+      "type",
+      "scene2",
+      "removePointLight",
+      "destroy"
+    ],
+    [
+      "scene1",
+      "type",
+      "destroy"
+    ],
+    [
+      "scene1"
+    ],
+    [
+      "scene1",
+      "type"
+    ],
+    [
+      "scene1",
+      "type",
+      "scene2"
+    ],
+    [
+      "scene1",
+      "scene2",
+      "removeModel",
+      "destroy"
+    ],
+    [
+      "scene1",
+      "type",
+      "scene2",
+      "removePointLight"
+    ]
+  ],
+  "intervals": {
+    "detach": 26,
+    "defaults": 76,
+    "users": 34,
+    "shrink": 8,
+    "lifecycle": 20,
+    "mutation": 78
+  },
+  "engineScriptIntervals": 0,
+  "negativeCalibration": {
+    "artifact": "root-detach-negative.log",
+    "sha256": "0ddab1bea0cc3086c81506b90114f5ee20d4d96292f9b03346e3ac730f83a445",
+    "player": "48967fed56eb6d1b23686029465785f2428583e403fddea4648cecb18858b6d5",
+    "failure": "destroyLight unexpectedly read constructor"
+  },
+  "format": {
+    "artifact": "root-detach-format.log",
+    "sha256": "01a49f87771041805b159c46345545796292dc24915108f2014af92b14cc3fe8",
+    "cppFiles": 1
+  },
+  "fixtureScope": "Temporary Root light initialization is overridden; actual initialization and lighting pixels are separately covered by the default factory and GPU fixtures.",
+  "cameraPixelParity": true,
+  "lightingPixelParity": true,
+  "userFactoryCycleCollected": true,
+  "noNewScriptExports": true,
+  "webChanged": false,
+  "jsbChanged": false,
+  "newSmartPointers": false,
+  "evidence": {
+    "root-detach-ON": {
+      "artifact": "root-detach-ON.json",
+      "sha256": "3651426da3ba247d6b0f768e8f123f8c4411138b1d333bcb4698d93ea90dfa36"
+    },
+    "root-detach-before": {
+      "artifact": "root-detach-before.json",
+      "sha256": "42a5743665639c01c5f751dfecafb09e512a9545118097afd22a742cdd317ac9"
+    },
+    "root-detach-defaults-ON": {
+      "artifact": "root-detach-defaults-ON.json",
+      "sha256": "701cda45c85847f807df2173d82220509d7b8da089549e63dca99e276bfc7c6d"
+    },
+    "root-detach-users-ON": {
+      "artifact": "root-detach-users-ON.json",
+      "sha256": "cb2a932bcd22d4ed6d16d5fb0977c8c89592cc77eae72e279a60058a0c870547"
+    },
+    "root-detach-shrink-ON": {
+      "artifact": "root-detach-shrink-ON.json",
+      "sha256": "2603ddcc253d0be7dc08da128f64d857426b6d2d06b0dd9f536c635a01f93caf"
+    },
+    "root-detach-lifecycle-ON": {
+      "artifact": "root-detach-lifecycle-ON.json",
+      "sha256": "42d6528a16417c6ed9eebfdf074d22f17b1e961729caecc82091a180bd16cb18"
+    },
+    "root-detach-mutation-ON": {
+      "artifact": "root-detach-mutation-ON.json",
+      "sha256": "9b47b2e818b6ada874ea88d9b2067a73c950a410bb4448b350d0fa139ab570d2"
+    },
+    "root-detach-camera-ON": {
+      "artifact": "root-detach-camera-ON.json",
+      "sha256": "a28537638573c7721b876a462d56c59387bd356b9a5bb96a47e09b78f6b846d1"
+    },
+    "root-detach-lighting-ON": {
+      "artifact": "root-detach-lighting-ON.json",
+      "sha256": "2c81d85c8e7f20596cbda3a857be85becf2902f720e8e3d44d1e23da64c3d5a2"
+    }
+  },
+  "diagnosticOnly": true,
+  "performanceComparable": false,
+  "pending": [
+    "Root initialization still allocates VM fallback maps; remove them after remaining return/warning contracts are native",
+    "Invalid factories, mixed allocation and complete VM destruction reentry",
+    "Other generic pool operations and deprecated diagnostics",
+    "Current-source full Windows configurations and release-switch gates after this native change",
+    "Remaining runtime authority, private exports and full-frame default promotion"
+  ],
+  "sources": {
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "920ec643bf56774dbb9e61869370735b4f17cdc7a3e4cffcf1ed9bb4dd84d7e6",
+    "native/tests/2d-poc/root-detach-fixture.js": "4c46cc210da08880420e4ef3635d963d3c7353a470e1013819a4dd752dc578fd",
+    "native/tests/2d-poc/run-root-detach.cjs": "b8959a324f8d53709db03e535781fc45509538178eac836091185e67397ccc87",
+    "native/tests/2d-poc/verify-root-detach-checkpoint.cjs": "fb2d930294730fd4f403adefba0e0e5e2f3d04771d78bc282ab2547567212503",
+    "native/.clang-format": "ba5bead2ec72abb5d5db9e841a96b1182af08adb6336083cf40118035c495a46"
+  }
+}
