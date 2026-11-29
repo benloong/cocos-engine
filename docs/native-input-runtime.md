@@ -3091,3 +3091,19 @@ C++ 默认工厂现在采用绑定实际缓存的 `_ctor`，首次直接原生�
 ```powershell
 node native/tests/2d-poc/verify-root-factory-mutation-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261129/native-root-factory-mutation-checkpoint.json
 ```
+
+### Root 池关闭配置与发布检查点
+
+测试工具在关闭配置中不再创建不存在的 `_installFrameMaintenance` 或 `_installNativeShell`，避免改变 SDK 原有能力选择。普通池和缩容夹具只在 OFF 的临时资源中暴露已有管理器；正常 ON 仍通过实际安装入口观察，SDK 字节保持不变，产物同时记录原 SDK、实际暂存 SDK 和工具指纹。OFF 缩容通过原 TS 管理器 update 执行，并在对应回调边界采样；ON 继续采样 C++ 帧末维护。Root 原生维护视图的 GC 专项明确只接受原生池配置。
+
+当前源码的五组 API 专项分别在诊断 ON、诊断 OFF、组件单独开启、普通 Release ON/OFF 运行，共 25 组配置通过。专项包含默认工厂、用户工厂、混合缩容、普通池生命周期和默认构造器变化；操作结果和回调顺序对齐。诊断 ON 的 216 个区间无引擎 TS，两个诊断回退配置各 108 个区间保留实际 TS 执行作为正校准；普通 Release 不作零脚本声明。原 TS 工厂基线另复测缩容、普通池生命周期和构造器变化。
+
+循环回收不纳入无差别的跨配置相等判断：原生用户池在诊断 ON、普通 Release ON 的两个 VM 中均回收 Root/工厂/实例循环；OFF 和组件单独开启保持原 TS 工厂的不可回收循环，与保留的迁移前专项校准一致。该差异独立保留，不能宣称回退配置满足最终原生所有权目标。
+
+普通 Release OFF 复制第四组场景 DLL 时空间耗尽，前三组已完成且未重跑；核对进程、路径和保留播放器哈希后，只清理已结束临时目录中相同的 v8.dll，保留源码、基线、资源和日志，再续跑余下两组。两份独立清单为构建目录下的 `root-pools-rollback-duplicate-cleanup.json` 和 `root-pools-rollback-duplicate-cleanup-2.json`，各清理 40 份副本。
+
+本轮没有 C++、JSB 或 Web 实现改动；C++ 格式证据沿用构造器缓存与池别名检查点。本轮仅签收上述 API 配置，完整继承 Windows 配置、当前渲染和发布切换门禁、剩余池状态及整帧目标仍未通过。[核验记录](acceptance/native-2d-20261129/native-root-pool-rollback-checkpoint.json)
+
+```powershell
+node native/tests/2d-poc/verify-root-pool-rollback-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261129/native-root-pool-rollback-checkpoint.json
+```

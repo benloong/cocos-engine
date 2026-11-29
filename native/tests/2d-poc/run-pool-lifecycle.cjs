@@ -11,13 +11,7 @@ for (const name of fs.readdirSync(path.dirname(player))) if (name.endsWith('.dll
 const fixture = path.join(__dirname, 'pool-lifecycle-fixture.js'), entry = path.join(resources, 'main.js'), hook = 'return application.init(cc);', writable = path.join(run, 'writable'); fs.mkdirSync(writable);
 let source = fs.readFileSync(entry, 'utf8'); assert.equal(source.split(hook).length, 2);
 const early = "return System.import('cc').then((cc) => {"; assert.equal(source.split(early).length, 2);
-source = source.replace(early, () => `const installMaintenance = jsb.Director._installFrameMaintenance;
-jsb.Director._installFrameMaintenance = function (...args) {
-    globalThis.__poolLifecycleManager = args[0];
-    jsb.Director._installFrameMaintenance = installMaintenance;
-    return Reflect.apply(installMaintenance, this, args);
-};
-` + early);
+source = source.replace(early, () => require('./stage-root-pool-manager.cjs')(resources, mode, '__poolLifecycleManager') + early);
 fs.writeFileSync(entry, source.replace(hook, () => [fs.readFileSync(fixture, 'utf8'), 'application.showFPS = false;',
     'jsb.fileUtils.setWritablePath(' + JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');', 'installPoolLifecycleFixture(cc, ' + JSON.stringify(mode) + ');', hook].join('\n')));
 const logFile = path.join(run, 'player.log'); console.log('Pool lifecycle log:', logFile); const fd = fs.openSync(logFile, 'w'); let result;
@@ -37,5 +31,5 @@ if (process.env.CC_NATIVE_FRAME_COVERAGE === '1') {
     assert.equal(pending, false); assert.equal(records.length, samples[0].observations.length * samples.length);
     for (const [index, record] of records.entries()) record.operation = samples[0].observations[index % samples[0].observations.length];
 }
-fs.writeFileSync(output, JSON.stringify({ samples, records, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), fixture: hash(fixture), runner: hash(__filename), log: hash(logFile), probe: hash(path.join(__dirname, 'component-perf-probe.h')), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
+fs.writeFileSync(output, JSON.stringify({ samples, records, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), stagedEngineJS: hash(path.join(resources, 'src/cocos-js/cc.js')), managerExposure: mode === 'OFF' ? 'staged singleton only' : 'existing native hook', managerStaging: hash(path.join(__dirname, 'stage-root-pool-manager.cjs')), fixture: hash(fixture), runner: hash(__filename), log: hash(logFile), probe: hash(path.join(__dirname, 'component-perf-probe.h')), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
 console.log('POOL_LIFECYCLE_VERIFIED', output);

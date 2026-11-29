@@ -1,0 +1,376 @@
+{
+  "date": "2026-11-29",
+  "phase": 87,
+  "status": "Root pool rollback checkpoint; full phase and full-frame goal remain unaccepted",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-root-factory-mutation-checkpoint.json",
+    "sha256": "abcd15059b919b08cd30a10da8ce03e8bf9f8020a56ce2f8f5f911b33201d3e5"
+  },
+  "scope": "Five Root/pool API fixtures on current-source diagnostic ON/OFF/components-only and ordinary Release ON/OFF, plus original TS factory calibration. OFF fixtures preserve absent native hooks and invoke the actual TS maintenance entry.",
+  "configurations": 25,
+  "checks": [
+    {
+      "variant": "ON",
+      "case": "defaults",
+      "samples": 2,
+      "intervals": 76,
+      "engineIntervals": 0,
+      "behaviorParity": true
+    },
+    {
+      "variant": "ON",
+      "case": "users",
+      "samples": 2,
+      "intervals": 34,
+      "engineIntervals": 0,
+      "behaviorParity": true,
+      "cycleCollected": true
+    },
+    {
+      "variant": "ON",
+      "case": "shrink",
+      "samples": 2,
+      "intervals": 8,
+      "engineIntervals": 0,
+      "behaviorParity": true
+    },
+    {
+      "variant": "ON",
+      "case": "lifecycle",
+      "samples": 2,
+      "intervals": 20,
+      "engineIntervals": 0,
+      "behaviorParity": true
+    },
+    {
+      "variant": "ON",
+      "case": "mutation",
+      "samples": 2,
+      "intervals": 78,
+      "engineIntervals": 0,
+      "behaviorParity": true
+    },
+    {
+      "variant": "OFF",
+      "case": "defaults",
+      "samples": 1,
+      "intervals": 38,
+      "engineIntervals": 38,
+      "behaviorParity": true
+    },
+    {
+      "variant": "OFF",
+      "case": "users",
+      "samples": 1,
+      "intervals": 17,
+      "engineIntervals": 17,
+      "behaviorParity": true,
+      "cycleCollected": false
+    },
+    {
+      "variant": "OFF",
+      "case": "shrink",
+      "samples": 1,
+      "intervals": 4,
+      "engineIntervals": 4,
+      "behaviorParity": true
+    },
+    {
+      "variant": "OFF",
+      "case": "lifecycle",
+      "samples": 1,
+      "intervals": 10,
+      "engineIntervals": 10,
+      "behaviorParity": true
+    },
+    {
+      "variant": "OFF",
+      "case": "mutation",
+      "samples": 1,
+      "intervals": 39,
+      "engineIntervals": 39,
+      "behaviorParity": true
+    },
+    {
+      "variant": "components-only",
+      "case": "defaults",
+      "samples": 1,
+      "intervals": 38,
+      "engineIntervals": 38,
+      "behaviorParity": true
+    },
+    {
+      "variant": "components-only",
+      "case": "users",
+      "samples": 1,
+      "intervals": 17,
+      "engineIntervals": 17,
+      "behaviorParity": true,
+      "cycleCollected": false
+    },
+    {
+      "variant": "components-only",
+      "case": "shrink",
+      "samples": 1,
+      "intervals": 4,
+      "engineIntervals": 4,
+      "behaviorParity": true
+    },
+    {
+      "variant": "components-only",
+      "case": "lifecycle",
+      "samples": 1,
+      "intervals": 10,
+      "engineIntervals": 10,
+      "behaviorParity": true
+    },
+    {
+      "variant": "components-only",
+      "case": "mutation",
+      "samples": 1,
+      "intervals": 39,
+      "engineIntervals": 39,
+      "behaviorParity": true
+    },
+    {
+      "variant": "release-ON",
+      "case": "defaults",
+      "samples": 2,
+      "intervals": 0,
+      "engineIntervals": null,
+      "behaviorParity": true
+    },
+    {
+      "variant": "release-ON",
+      "case": "users",
+      "samples": 2,
+      "intervals": 0,
+      "engineIntervals": null,
+      "behaviorParity": true,
+      "cycleCollected": true
+    },
+    {
+      "variant": "release-ON",
+      "case": "shrink",
+      "samples": 2,
+      "intervals": 0,
+      "engineIntervals": null,
+      "behaviorParity": true
+    },
+    {
+      "variant": "release-ON",
+      "case": "lifecycle",
+      "samples": 2,
+      "intervals": 0,
+      "engineIntervals": null,
+      "behaviorParity": true
+    },
+    {
+      "variant": "release-ON",
+      "case": "mutation",
+      "samples": 2,
+      "intervals": 0,
+      "engineIntervals": null,
+      "behaviorParity": true
+    },
+    {
+      "variant": "release-OFF",
+      "case": "defaults",
+      "samples": 1,
+      "intervals": 0,
+      "engineIntervals": null,
+      "behaviorParity": true
+    },
+    {
+      "variant": "release-OFF",
+      "case": "users",
+      "samples": 1,
+      "intervals": 0,
+      "engineIntervals": null,
+      "behaviorParity": true,
+      "cycleCollected": false
+    },
+    {
+      "variant": "release-OFF",
+      "case": "shrink",
+      "samples": 1,
+      "intervals": 0,
+      "engineIntervals": null,
+      "behaviorParity": true
+    },
+    {
+      "variant": "release-OFF",
+      "case": "lifecycle",
+      "samples": 1,
+      "intervals": 0,
+      "engineIntervals": null,
+      "behaviorParity": true
+    },
+    {
+      "variant": "release-OFF",
+      "case": "mutation",
+      "samples": 1,
+      "intervals": 0,
+      "engineIntervals": null,
+      "behaviorParity": true
+    }
+  ],
+  "evidence": {
+    "root-user-factory-before": {
+      "artifact": "root-user-factory-before.json",
+      "sha256": "07f74ac755ea2ea1849274a2a80c65afc078e1eb2110a7025ded82ba643129f8"
+    },
+    "root-factory-mutation-defaults-ON": {
+      "artifact": "root-factory-mutation-defaults-ON.json",
+      "sha256": "cd7c2c3af0349e417459a6da99aa2e04f8f39c65fd4a683f3fc3ca2961c876bd"
+    },
+    "root-factory-mutation-users-ON": {
+      "artifact": "root-factory-mutation-users-ON.json",
+      "sha256": "302395e366f158c31aafc18a84f8893cc3a5a07eab089e22d15151900354819a"
+    },
+    "root-pools-rollback-shrink-ON": {
+      "artifact": "root-pools-rollback-shrink-ON.json",
+      "sha256": "4ac43c62d90325a2e1457c3fed87c7be635a53fe85843edf8d27c9b41a98da1e"
+    },
+    "root-pools-rollback-lifecycle-ON": {
+      "artifact": "root-pools-rollback-lifecycle-ON.json",
+      "sha256": "161c4cc41dd00088cc9b5254a6101636cd9bb08a372320a1a6fcadab0629c1bb"
+    },
+    "root-pools-rollback-mutation-ON": {
+      "artifact": "root-pools-rollback-mutation-ON.json",
+      "sha256": "103151d157ca2e94fe792ec53821cf735491f27300363351954d73e73e702578"
+    },
+    "root-pools-rollback-defaults-OFF": {
+      "artifact": "root-pools-rollback-defaults-OFF.json",
+      "sha256": "830dabfb14855422c30c2de9e816c256868e3e461bad084afa211c6e977700ce"
+    },
+    "root-pools-rollback-users-OFF": {
+      "artifact": "root-pools-rollback-users-OFF.json",
+      "sha256": "0ef1fabbcd8f0e73cd8b6d1f8f8178ad1ce3cb7d9f8f94fa40399b45bd8c8a68"
+    },
+    "root-pools-rollback-shrink-OFF": {
+      "artifact": "root-pools-rollback-shrink-OFF.json",
+      "sha256": "e46c08f82000a81a4d2a26bba2267cbd4d2b103de1fb891eee78dd829f022282"
+    },
+    "root-pools-rollback-lifecycle-OFF": {
+      "artifact": "root-pools-rollback-lifecycle-OFF.json",
+      "sha256": "bc64893c16558a2742958c842f9e19ebd9de944b99c8cbed12df6ec07ef13eba"
+    },
+    "root-pools-rollback-mutation-OFF": {
+      "artifact": "root-pools-rollback-mutation-OFF.json",
+      "sha256": "b38164f34df56b667cdf4724470155c94df906fdbb189dee1ad5377d15d41523"
+    },
+    "root-pools-rollback-defaults-components-only": {
+      "artifact": "root-pools-rollback-defaults-components-only.json",
+      "sha256": "76279c1ac93d45703098bc5deb861865e37d75af4cb83251d187922f64e23584"
+    },
+    "root-pools-rollback-users-components-only": {
+      "artifact": "root-pools-rollback-users-components-only.json",
+      "sha256": "65ad0d4ae35c5270747c163e8eca2867306583287bb3c79ea0a98f984cb228c1"
+    },
+    "root-pools-rollback-shrink-components-only": {
+      "artifact": "root-pools-rollback-shrink-components-only.json",
+      "sha256": "6638c89a80e54221d7ad1b62ed646d2e7ab760e4713534eacc2802b34b098a5d"
+    },
+    "root-pools-rollback-lifecycle-components-only": {
+      "artifact": "root-pools-rollback-lifecycle-components-only.json",
+      "sha256": "5cc44be145978c820baf144f839b897ee971cdda39b45f05f922ae5a9e2e637d"
+    },
+    "root-pools-rollback-mutation-components-only": {
+      "artifact": "root-pools-rollback-mutation-components-only.json",
+      "sha256": "b3960e4eea244e2c51c554ae062d79dec3e534f0b1e7accab3ed9cfab6162327"
+    },
+    "root-pools-rollback-defaults-release-ON": {
+      "artifact": "root-pools-rollback-defaults-release-ON.json",
+      "sha256": "dbd1d828c8086d9da667fbb38a40621064bc832581cd9b27f3aadda2e1af1da2"
+    },
+    "root-pools-rollback-users-release-ON": {
+      "artifact": "root-pools-rollback-users-release-ON.json",
+      "sha256": "3472e3643107c74c78893a7f0663c9f7ff9e929473b9a068bacc6f2ef26140f4"
+    },
+    "root-pools-rollback-shrink-release-ON": {
+      "artifact": "root-pools-rollback-shrink-release-ON.json",
+      "sha256": "8a9077718ee0a74f7758485d27a3cf99e25208ea6bfabd1ddc8ad01ef61f8277"
+    },
+    "root-pools-rollback-lifecycle-release-ON": {
+      "artifact": "root-pools-rollback-lifecycle-release-ON.json",
+      "sha256": "6635ca6487a3926d76700d68f7db4d1c5974245ea1562aa89fa4dd9b08147ad5"
+    },
+    "root-pools-rollback-mutation-release-ON": {
+      "artifact": "root-pools-rollback-mutation-release-ON.json",
+      "sha256": "817c1ea1c582bf42f4b229bc409b3fcf2e4c1b7eea6cfbfc44f9e9c6c31ea5a1"
+    },
+    "root-pools-rollback-defaults-release-OFF": {
+      "artifact": "root-pools-rollback-defaults-release-OFF.json",
+      "sha256": "0b6087abad6d4d7e3a74e7bf1a51f35c035ace0471f3d8dad512c1f2cae9b3db"
+    },
+    "root-pools-rollback-users-release-OFF": {
+      "artifact": "root-pools-rollback-users-release-OFF.json",
+      "sha256": "4cd0bcd332ddcf3108b7eab03fa01be30e4094bd4549f5c8189c7b9e93a8818e"
+    },
+    "root-pools-rollback-shrink-release-OFF": {
+      "artifact": "root-pools-rollback-shrink-release-OFF.json",
+      "sha256": "56391fc8fcc3c1973d003ac710745c1ef5679e8a33eb065bb2d2a59bda7fd146"
+    },
+    "root-pools-rollback-lifecycle-release-OFF": {
+      "artifact": "root-pools-rollback-lifecycle-release-OFF.json",
+      "sha256": "0e2ae8ea20ac3bc901213f7d35a6ac39a83fc170389b15d1f6698bde9a5dd322"
+    },
+    "root-pools-rollback-mutation-release-OFF": {
+      "artifact": "root-pools-rollback-mutation-release-OFF.json",
+      "sha256": "1e6e5b9d9b4c876caea3a34a0806a035f4683bb36c3fe384a158ac42ae7aea9d"
+    },
+    "root-pools-rollback-shrink-before": {
+      "artifact": "root-pools-rollback-shrink-before.json",
+      "sha256": "540ad6753fa087bc264ac2478724c2dc2b2a1df1447391bc4ce9850e27af9958"
+    },
+    "root-pools-rollback-lifecycle-before": {
+      "artifact": "root-pools-rollback-lifecycle-before.json",
+      "sha256": "d9a54d88adaad458c29e1d5c3d7d361342edc27d0282f5849ba552b07b434189"
+    },
+    "root-pools-rollback-mutation-before": {
+      "artifact": "root-pools-rollback-mutation-before.json",
+      "sha256": "ef2adbebf9bbb0bd48683a37dcc45c7cd02b5653bcbc641cec5b7b1876f42d38"
+    }
+  },
+  "noNewScriptExports": true,
+  "webChanged": false,
+  "jsbChanged": false,
+  "cppChangedInThisCheckpoint": false,
+  "diagnosticOnly": true,
+  "performanceComparable": false,
+  "temporaryDuplicateDLLCleanup": [
+    {
+      "artifact": "root-pools-rollback-duplicate-cleanup.json",
+      "sha256": "3254f55d8a0969f0d39ea1f57cc8f61946576563bdef8186248eb3baf142248a",
+      "files": 40,
+      "bytes": 1149521920
+    },
+    {
+      "artifact": "root-pools-rollback-duplicate-cleanup-2.json",
+      "sha256": "f9f4ae6dd8c35685c3a2328676e33a4d52b1707b74ecae916e1fddc07f6025e5",
+      "files": 40,
+      "bytes": 1149521920
+    }
+  ],
+  "interruptedRun": "Release OFF completed lifecycle/shrink/mutation, then failed staging the default fixture v8.dll with ENOSPC before launch. After duplicate-only cleanup, only defaults and users were resumed.",
+  "cycleScope": "C++ user-factory pools collect Root/factory/view cycles in both ON configurations. OFF/components-only retain the original TS factory cycle, matching the preserved pre-migration calibration; this is recorded separately from API trace parity.",
+  "pending": [
+    "Complete inherited Windows configurations, current-source rendering and ON/OFF/ON release-switch gates",
+    "Root remaining VM fallback maps and generic pool operations",
+    "Invalid factory contracts, mixed native/script allocation and complete VM destruction reentry",
+    "Remaining Native runtime authority, private export removal and full-frame default promotion"
+  ],
+  "sources": {
+    "native/tests/2d-poc/stage-root-pool-manager.cjs": "705704bcf096e21cde35ade11017e18b1fc47303b30f8e8a99074a49ec348b19",
+    "native/tests/2d-poc/run-root-shrink.cjs": "511489bac5895a5edb6e5db386c6fed46a7b04c96ae62ca1ef4565a513c7107f",
+    "native/tests/2d-poc/root-shrink-fixture.js": "6bb1f89661b2add430bfab69f6dc241f148dbb5d126b685ea00bbce169458c13",
+    "native/tests/2d-poc/run-pool-lifecycle.cjs": "edaee718f9c82cf37786c2ea926798da5e4b8e9a152bfcfd829142cfb2df9f64",
+    "native/tests/2d-poc/run-root-pool-gc.cjs": "ea4207e8e2f8ff32e942387ae8f7c67b1348f4c9fedb6855ebe93c09ba2433b1",
+    "native/tests/2d-poc/run-root-factory-mutation.cjs": "f05c9bd1e638f41eba4b4d1c67ca984470f5705f402cb45241def15b2b846fe1",
+    "native/tests/2d-poc/root-factory-mutation-fixture.js": "1ff9d92989aba6e584187a6e49f5956d9b2f8224e9c244a6701a1b193e249f60",
+    "native/tests/2d-poc/verify-root-pool-rollback-checkpoint.cjs": "b46d3030db3c48c6683dbe39db8f3c4b442f7cdfb60722fe4e73aa8621826ee1"
+  }
+}

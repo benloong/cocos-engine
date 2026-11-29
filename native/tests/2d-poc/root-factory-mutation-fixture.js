@@ -1,5 +1,5 @@
 function installRootFactoryMutationFixture(cc, mode) {
-    const devices = globalThis.__rootFactoryMutationDevices;
+    const devices = mode === 'OFF' ? cc.gfx.deviceManager : globalThis.__rootFactoryMutationDevices;
     delete globalThis.__rootFactoryMutationDevices;
     const { director, DirectorEvent: E } = cc, load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {

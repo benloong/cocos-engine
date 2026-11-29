@@ -11,13 +11,7 @@ for (const name of fs.readdirSync(path.dirname(player))) if (name.endsWith('.dll
 const fixture = path.join(__dirname, 'root-shrink-fixture.js'), entry = path.join(resources, 'main.js'), hook = 'return application.init(cc);', writable = path.join(run, 'writable'); fs.mkdirSync(writable);
 let source = fs.readFileSync(entry, 'utf8'); assert.equal(source.split(hook).length, 2);
 const early = "return System.import('cc').then((cc) => {"; assert.equal(source.split(early).length, 2);
-source = source.replace(early, () => `const installMaintenance = jsb.Director._installFrameMaintenance;
-jsb.Director._installFrameMaintenance = function (...args) {
-    globalThis.__rootShrinkManager = args[0];
-    jsb.Director._installFrameMaintenance = installMaintenance;
-    return Reflect.apply(installMaintenance, this, args);
-};
-` + early);
+source = source.replace(early, () => require('./stage-root-pool-manager.cjs')(resources, mode, '__rootShrinkManager') + early);
 fs.writeFileSync(entry, source.replace(hook, () => [fs.readFileSync(fixture, 'utf8'), 'application.showFPS = false;',
     'jsb.fileUtils.setWritablePath(' + JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');', 'installRootShrinkFixture(cc, ' + JSON.stringify(mode) + ');', hook].join('\n')));
 const logFile = path.join(run, 'player.log'); console.log('Root shrink log:', logFile); const fd = fs.openSync(logFile, 'w'); let result;
@@ -31,11 +25,11 @@ const records = []; let pending = false;
 if (process.env.CC_NATIVE_FRAME_COVERAGE === '1') {
     for (const line of log.split(/\r?\n/)) {
         if (!line.startsWith('FRAME_COVERAGE ')) continue; const value = JSON.parse(line.slice('FRAME_COVERAGE '.length));
-        if (value.kind === 'maintenance-before') { assert.equal(pending, false); pending = true; }
-        if (value.kind === 'maintenance-after') { assert.equal(pending, true); records.push({ scripts: value.scripts }); pending = false; }
+        if (value.kind === (mode === 'OFF' ? 'callback-before' : 'maintenance-before')) { assert.equal(pending, false); pending = true; }
+        if (value.kind === (mode === 'OFF' ? 'callback-after' : 'maintenance-after')) { assert.equal(pending, true); records.push({ scripts: value.scripts }); pending = false; }
     }
     assert.equal(pending, false); assert.equal(records.length, samples[0].operations.length * samples.length);
     for (const [index, record] of records.entries()) record.operation = samples[0].operations[index % samples[0].operations.length];
 }
-fs.writeFileSync(output, JSON.stringify({ samples, records, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), fixture: hash(fixture), runner: hash(__filename), log: hash(logFile), probe: hash(path.join(__dirname, 'component-perf-probe.h')), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
+fs.writeFileSync(output, JSON.stringify({ samples, records, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), stagedEngineJS: hash(path.join(resources, 'src/cocos-js/cc.js')), managerExposure: mode === 'OFF' ? 'staged singleton only' : 'existing native hook', managerStaging: hash(path.join(__dirname, 'stage-root-pool-manager.cjs')), fixture: hash(fixture), runner: hash(__filename), log: hash(logFile), probe: hash(path.join(__dirname, 'component-perf-probe.h')), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
 console.log('ROOT_SHRINK_VERIFIED', output);

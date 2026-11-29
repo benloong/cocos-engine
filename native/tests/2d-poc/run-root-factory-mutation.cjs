@@ -11,12 +11,13 @@ for (const name of fs.readdirSync(path.dirname(player))) if (name.endsWith('.dll
 const fixture = path.join(__dirname, 'root-factory-mutation-fixture.js'), entry = path.join(resources, 'main.js'), hook = 'return application.init(cc);', writable = path.join(run, 'writable'); fs.mkdirSync(writable);
 let source = fs.readFileSync(entry, 'utf8');
 const early = "return System.import('cc').then((cc) => {"; assert.equal(source.split(early).length, 2);
-source = source.replace(early, () => `const originalShell = jsb.Node._installNativeShell;
+source = source.replace(early, () => (mode === 'OFF' ? '' : `const originalShell = jsb.Node._installNativeShell;
+if (typeof originalShell !== 'function' || originalShell.length !== 5) throw Error('Native shell hook required');
 jsb.Node._installNativeShell = function (a, b, c, d, e) {
     if (b?.rootAssetView) { globalThis.__rootFactoryMutationDevices = b.rootAssetView.devices; jsb.Node._installNativeShell = originalShell; }
     return Reflect.apply(originalShell, this, arguments);
 };
-` + early); assert.equal(source.split(hook).length, 2);
+`) + early); assert.equal(source.split(hook).length, 2);
 fs.writeFileSync(entry, source.replace(hook, () => [fs.readFileSync(fixture, 'utf8'), 'application.showFPS = false;',
     'jsb.fileUtils.setWritablePath(' + JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');', 'installRootFactoryMutationFixture(cc, ' + JSON.stringify(mode) + ');', hook].join('\n')));
 const logFile = path.join(run, 'player.log'); console.log('Root factory mutation log:', logFile); const fd = fs.openSync(logFile, 'w'); let result;

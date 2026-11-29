@@ -2,7 +2,7 @@
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const [playerArg, dataArg, outputArg, mode] = process.argv.slice(2);
-assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF', 'BEFORE'].includes(mode));
+assert.ok(playerArg && dataArg && outputArg && ['ON', 'BEFORE'].includes(mode), 'GC view fixture requires a native Root pool');
 const player = path.resolve(playerArg), data = path.resolve(dataArg), output = path.resolve(outputArg);
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const run = fs.mkdtempSync(path.join(__dirname, 'build/root-pool-gc-')), resources = path.join(run, 'Resources');

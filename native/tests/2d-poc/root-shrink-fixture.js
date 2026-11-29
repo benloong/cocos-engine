@@ -46,7 +46,10 @@ function installRootShrinkFixture(cc, mode) {
                 light.destroy = function lightPoolDestroy() { trace.push('L' + this.__poolId); return Reflect.apply(destroy, this, []); };
             }
         };
-        const tick = (operation, dt = 6) => { operations.push(operation); return runNativeFrameMaintenance(dt); };
+        const tick = (operation, dt = 6) => {
+            operations.push(operation);
+            return mode === 'OFF' ? runNativePointerCallback(manager, 'update', [dt], manager) : runNativeFrameMaintenance(dt);
+        };
         const cleanup = () => {
             for (const object of [...models, ...lights]) delete object.destroy;
             for (const pool of plain) pool.destroy();
