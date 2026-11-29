@@ -1,0 +1,26 @@
+{
+  "date": "2026-11-29",
+  "status": "Verified exact duplicate runtime DLL cleanup in old temporary PoC run folders",
+  "deletedFiles": 47776,
+  "freedBytes": 79871116198,
+  "freedGiB": 74.38577357493341,
+  "freeBefore": 6678749184,
+  "freeAfter": 85911724032,
+  "freeAfterGiB": 80.01152801513672,
+  "checkedFolders": 1167,
+  "protectedReferenceFiles": 41,
+  "allDeletedPathsChecked": true,
+  "referenceHashesUnchanged": true,
+  "preserved": [
+    "CMake build caches",
+    "staged players and baseline snapshots",
+    "Resources, SDKs, executables and acceptance logs",
+    "current Button and Toggle run directories"
+  ],
+  "script": "d7baafa34906750a31c1eddce4ad891d02207d86ac15b52907e12e10e2e7bb56",
+  "rawReport": "d6430787b3662309383340ae22a0cddafe638fab29886eed84298500cb696623",
+  "journal": "fe06908a931f2e165359a02adc54cca32fd66e6c22ed71f8e400a4211ae70176",
+  "journalFile": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261129-084143-9532.jsonl",
+  "scope": "Only regular DLL files with matching name, size and SHA-256; no recursive deletion, CMake cache, staged baseline, SDK, Resources, executable or log removal",
+  "limitation": "Old temporary run executables require DLLs copied back from a staged snapshot for direct relaunch; normal runners create fresh runs from preserved snapshots."
+}
