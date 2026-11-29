@@ -1,0 +1,169 @@
+function installRendererRestorationFixture(cc, mode) {
+    const { director, DirectorEvent: E } = cc, load = director.loadScene;
+    director.loadScene = function (_name, launched, unloaded) {
+        director.loadScene = load;
+        director.runSceneImmediate(new cc.Scene('Renderer restoration'), unloaded, launched);
+        setTimeout(() => run().catch(error => { console.error('RENDERER_RESTORE_FAILED ' + error.stack); cc.game.end(); }), 250);
+        return true;
+    };
+    async function run() {
+        const check = (value, message) => { if (!value) throw Error(message); };
+        const native = mode === 'ON', observations = [], results = [], trace = [], nodes = [], assets = [];
+        const marker = jsb.fileUtils.getWritablePath() + 'renderer-restore-restarted', restarted = jsb.fileUtils.isFileExist(marker);
+        director.pause();
+        const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { error, threw: true }; } } };
+        const attempt = (name, action) => {
+            observations.push(name); driver.action = action;
+            check(runNativePointerCallback(driver, 'invoke', [], driver), name);
+            return driver.result;
+        };
+        const call = (name, action) => { const result = attempt(name, action); if (result.threw) throw result.error; return result.value; };
+        const normalize = value => typeof value === 'bigint' ? String(value) + 'n' : typeof value === 'symbol' ? String(value) : value;
+        const save = name => results.push({ name, trace: trace.splice(0) });
+        const fields = { _materials: [], _materialInstances: [], _customMaterial: null, priority: 7,
+            _color: { r: 1, g: 2, b: 3, a: 4 }, _fillColor: { r: 8 }, _strokeColor: { r: 9 },
+            _fillCenter: { x: 0.2, y: 0.8 }, _isTrimmedMode: true, _useGrayscale: false, _type: 1,
+            _fillType: 2, _fillStart: 0.1, _fillRange: 0.7, _sizeMode: 0, _srcBlendFactor: 2, _dstBlendFactor: 3,
+            _spriteFrame: null, _font: null, _fontFamily: '', _isSystemFontUsed: false,
+            _fontSize: 22, _contentWidth: 91, _actualFontSize: 21, _outlineColor: { r: 5 }, _shadowColor: { r: 6 },
+            _shadowOffset: { x: 3, y: 4 }, _cacheMode: 0, _letterTexture: null, _fontColor: { r: 11, g: 12, b: 13, a: 14 }, _imageAtlas: null };
+        const make = Type => {
+            const backend = new Proxy({}, { get(_target, name) {
+                trace.push('select:' + String(name));
+                return function (...args) {
+                    trace.push([String(name), args.map(normalize)]);
+                    if (name === 'getSharedMaterialCount' || name === 'getMaterialInstanceCount') return 0;
+                    if (name === 'getLetterTexture') return null;
+                    return Symbol('ignored backend result');
+                };
+            } });
+            // A plain receiver deliberately exercises borrowed methods and observable reads.
+            const value = { ...fields, _materials: [], _materialInstances: [], _native: backend };
+            for (const name of ['_updateColor', '_syncFrame', '_syncFont', '_acquireLetterTexture', '_releaseLetterTexture'])
+                if (typeof Type.prototype[name] === 'function') value[name] = Type.prototype[name];
+            value._bindFillCenter = function () { trace.push('bind-center'); };
+            return value;
+        };
+        for (const name of ['Sprite', 'Label', 'Graphics', 'RichText', 'UIRenderer', 'Mask']) {
+            const Type = cc[name], value = make(Type), restore = Type.prototype._restoreNativeProperties;
+            if (typeof restore !== 'function' && (name === 'UIRenderer' || name === 'Mask')) { results.push({ name, available: false }); continue; }
+            check(typeof restore === 'function', name + ' restore exists');
+            check(call(name + '-borrowed-restore', () => restore.call(value)) === undefined, name + ' ignores backend return');
+            save(name);
+            const raw = Symbol(name + ' getter failure');
+            const key = name === 'Sprite' ? '_fillCenter' : name === 'Label' ? '_font' : name === 'RichText' ? '_fontColor' : name === 'Graphics' ? 'priority' : '_materials';
+            Object.defineProperty(value, key, { configurable: true, get() { trace.push('throw:' + key); throw raw; } });
+            check(attempt(name + '-raw-getter-error', () => restore.call(value)).error === raw, name + ' raw error');
+            save(name + '-error');
+        }
+        for (const args of [[], [null, null], [undefined, 0.5], [0.25, undefined]]) {
+            const value = make(cc.Sprite);
+            Object.defineProperty(value, '_fillCenter', { get() { trace.push('center'); return { get x() { trace.push('x'); return 0.3; }, get y() { trace.push('y'); return 0.6; } }; } });
+            call('sprite-default-' + results.length, () => cc.Sprite.prototype._restoreNativeProperties.apply(value, args));
+            save('sprite-defaults');
+        }
+        for (const [name, hook] of [['Sprite', '_updateColor'], ['Sprite', '_bindFillCenter'], ['Sprite', '_syncFrame'], ['Label', '_updateColor'], ['Label', '_acquireLetterTexture'], ['RichText', '_syncFont']]) {
+            const value = make(cc[name]), sentinel = Symbol('selected override');
+            Object.defineProperty(value, hook, { get() { trace.push('select-override:' + hook); return function () { check(this === value, 'override receiver'); throw sentinel; }; } });
+            check(attempt(name + '-override-' + hook, () => cc[name].prototype._restoreNativeProperties.call(value)).error === sentinel, 'selected override raw error');
+            save(name + '-override');
+        }
+        for (const name of ['Sprite', 'Label']) {
+            for (const backend of [null, undefined, false, 0]) {
+                const value = make(cc[name]); value._native = backend;
+                const result = attempt(name + '-color-nullish-' + String(backend), () => value._updateColor());
+                results.push({ name: 'color-nullish', type: name, backend: String(backend), threw: !!result.threw, error: result.error?.name });
+                trace.length = 0;
+            }
+        }
+        for (const name of ['Label', 'RichText']) {
+            for (const input of [16, 9007199254740993n, Symbol('font-size'), { toString() { trace.push('size-string'); return '17'; } }]) {
+                const value = make(cc[name]); value._fontSize = input;
+                value._fontFamily = { toString() { trace.push('family-string'); return 'serif'; } };
+                const result = attempt(name + '-font-coercion-' + results.length, () => value._syncFont());
+                results.push({ name: name + '-font-coercion', threw: !!result.threw, error: result.error?.name });
+                save('font-coercion-trace');
+            }
+            const value = make(cc[name]); value._native = null;
+            Object.defineProperty(value, '_fontSize', { get() { throw Error('optional arguments must be skipped'); } });
+            call(name + '-font-optional', () => value._syncFont()); save('font-optional');
+        }
+        for (const refCount of [0, 1, '0', 0n]) {
+            const value = make(cc.Label);
+            value._letterTexture = { decRef(arg) { check(value._letterTexture === null, 'clear before decRef'); trace.push(['decRef', arg]); },
+                get refCount() { trace.push('refCount'); return refCount; }, destroy() { trace.push('destroy'); } };
+            call('letter-release-' + String(refCount) + '-' + typeof refCount, () => value._releaseLetterTexture());
+            save('release');
+        }
+        const raw = Symbol('decRef failure'), release = make(cc.Label);
+        release._letterTexture = { decRef() { throw raw; } };
+        check(attempt('letter-release-error', () => release._releaseLetterTexture()).error === raw && release._letterTexture === null, 'release partial write');
+        const acquire = make(cc.Label); acquire._cacheMode = cc.Label.CacheMode.CHAR;
+        acquire._native = { getLetterTexture() { trace.push('getLetterTexture'); return { addRef() { trace.push('addRef'); } }; } };
+        call('letter-acquire-existing', () => acquire._acquireLetterTexture());
+        check(acquire._letterTexture && trace.includes('addRef'), 'acquire existing'); save('acquire-existing');
+        acquire._letterTexture = null; acquire._font = new cc.BitmapFont(); assets.push(acquire._font);
+        call('letter-acquire-bitmap-skip', () => acquire._acquireLetterTexture()); check(acquire._letterTexture === null, 'bitmap skip'); save('bitmap-skip');
+        for (const name of ['Sprite', 'Label', 'Graphics']) {
+            const descriptor = Object.getOwnPropertyDescriptor(cc[name].prototype, 'priority');
+            const parent = Object.getPrototypeOf(cc[name].prototype), previous = Object.getOwnPropertyDescriptor(parent, 'priority');
+            try {
+                Object.defineProperty(parent, 'priority', { configurable: true, get() { trace.push('super-get'); return 23; },
+                    set(value) { trace.push(['super-set', normalize(value)]); } });
+                const value = make(cc[name]); delete value.priority;
+                check(call(name + '-priority-super-get', () => descriptor.get.call(value)) === 23, 'dynamic super getter');
+                call(name + '-priority-super-set', () => descriptor.set.call(value, 13)); save(name + '-priority');
+                Object.defineProperty(parent, 'priority', { configurable: true, get() { throw raw; }, set() { throw raw; } });
+                check(attempt(name + '-priority-super-get-error', () => descriptor.get.call(value)).error === raw, 'super getter raw error');
+                check(attempt(name + '-priority-super-set-error', () => descriptor.set.call(value, 13)).error === raw, 'super setter raw error');
+                Object.defineProperty(parent, 'priority', { configurable: true, writable: false, value: 1 });
+                check(attempt(name + '-priority-super-readonly', () => descriptor.set.call(value, 13)).error instanceof TypeError, 'readonly super write');
+            } finally { if (previous) Object.defineProperty(parent, 'priority', previous); else delete parent.priority; }
+        }
+        // Real components exercise native field publication, material bindings and texture creation.
+        for (const name of typeof cc.Node._withComponentRestore === 'function' ? ['Sprite', 'Label', 'Graphics', 'RichText', 'Mask'] : []) {
+            const node = new cc.Node('restore-' + name); node.active = false; nodes.push(node);
+            const component = new cc[name]();
+            if (typeof component._restoreNativeProperties !== 'function') { check(name === 'Mask', 'legacy restore availability'); component._destroyImmediate(); continue; }
+            if (name === 'Label') { component._fontFamily = 'Arial'; component._cacheMode = cc.Label.CacheMode.CHAR; }
+            call(name + '-real-restore', () => component._restoreNativeProperties());
+            if (name === 'Label') {
+                check(component._letterTexture, 'CHAR texture created');
+                call('letter-real-release', () => component._releaseLetterTexture());
+                check(component._letterTexture === null, 'CHAR texture released');
+                call('letter-real-reacquire', () => component._acquireLetterTexture());
+            }
+            if (typeof cc.Node._withComponentRestore !== 'function') { component._destroyImmediate(); continue; }
+            if (name === 'Label' || name === 'RichText') {
+                for (const input of [null, undefined, 77, Symbol('text'), { toString() { trace.push('string-convert'); return 'restored'; } }]) {
+                    call(name + '-string-' + typeof input, () => { component.string = input; });
+                    check(typeof component.string === 'string', 'public string normalization');
+                    save(name + '-string');
+                }
+                const bad = { toString() { throw raw; } };
+                check(attempt(name + '-string-error', () => { component._string = bad; }).error === raw, 'string conversion raw error');
+                const original = Object.getOwnPropertyDescriptor(globalThis, 'String');
+                try {
+                    Object.defineProperty(globalThis, 'String', { configurable: true, get() { trace.push('String'); return function (value) { trace.push(['String-input', typeof value]); return 'selected String'; }; } });
+                    call(name + '-string-global-override', () => { component.string = 19; });
+                    check(component.string === 'selected String', 'dynamic String selection'); save(name + '-String-global');
+                } finally { Object.defineProperty(globalThis, 'String', original); }
+            }
+            call(name + '-real-mount', () => cc.Node._withComponentRestore(() => { node._components = [component]; }));
+            check(component.node === node, name + ' mounted');
+            const clone = call(name + '-real-clone', () => cc.instantiate(node)); nodes.push(clone);
+            check(clone !== node && clone.getComponent(cc[name]), name + ' clone component');
+            results.push({ name: name + '-real', mounted: true, clone: true });
+        }
+        for (const node of nodes.reverse()) if (cc.isValid(node)) node._destroyImmediate();
+        for (const asset of assets) asset.destroy();
+        driver.action = driver.result = null;
+        for (let i = 0; i < 3; ++i) { await new Promise(resolve => director.once(E.END_FRAME, resolve)); jsb.garbageCollect(); }
+        director.resume();
+        const sampleFile = jsb.fileUtils.getWritablePath() + (restarted ? 'sample-2.json' : 'sample-1.json');
+        jsb.fileUtils.writeStringToFile(JSON.stringify({ native, restarted, observations, results }), sampleFile);
+        console.log('RENDERER_RESTORE ' + JSON.stringify({ sampleFile }));
+        if (native && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(E.END_FRAME, () => __restartVM()); }
+        else cc.game.end();
+    }
+}

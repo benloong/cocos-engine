@@ -108,6 +108,16 @@ enum Method { FIELD,
               UI_SPACE_CONVERT,
               RENDER_CAMERA_COORDINATE,
               COORDINATE_VECTOR_SET,
+              RENDERER_RESTORE,
+              RENDERER_RESTORE_COLOR,
+              SPRITE_RESTORE_FRAME,
+              LABEL_RESTORE_FONT,
+              LABEL_RESTORE_ACQUIRE,
+              LABEL_RESTORE_RELEASE,
+              RICH_RESTORE_FONT,
+              RENDERER_PRIORITY_GET,
+              RENDERER_PRIORITY_SET,
+              RENDERER_STRING_SET,
               SCENE_CTOR,
               SCENE_GLOBAL_GET,
               SCENE_GLOBAL_SET,
@@ -6048,6 +6058,183 @@ bool coordinateCall(Method kind, Object data, Value receiver, const Arguments& a
     result = out;
     return true;
 }
+bool rendererRestoreCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    Value type, dependencies, native, value, method, ignored;
+    if (!data->Get(context(), 1).ToLocal(&type) || !data->Get(context(), 2).ToLocal(&dependencies)) return false;
+    result = undefined();
+    if (kind == RENDERER_STRING_SET) {
+        if (!data->Get(context(), 3).ToLocal(&value) || !get(value, "call", method)) return false;
+        Value input = arguments.empty() ? undefined() : arguments[0];
+        if (input->IsNullOrUndefined())
+            input = key("");
+        else {
+            Value string;
+            if (!assetGlobal("String", string) || !call(string, undefined(), {input}, input)) return false;
+        }
+        return call(method, value, {receiver, input}, ignored);
+    }
+    if (kind == RENDERER_PRIORITY_GET || kind == RENDERER_PRIORITY_SET) {
+        Value home, parent;
+        if (!data->Get(context(), 3).ToLocal(&home) || !call(js(reflectPrototype), undefined(), {home}, parent)) return false;
+        if (kind == RENDERER_PRIORITY_GET) return call(js(reflectGet), undefined(), {parent, key("priority"), receiver}, result);
+        const auto input = arguments.empty() ? undefined() : arguments[0];
+        if (!call(js(reflectSet), undefined(), {parent, key("priority"), input, receiver}, value)) return false;
+        if (!truth(value)) return fail("Readonly renderer priority");
+        if (!get(receiver, "_native", native)) return false;
+        return native->IsNullOrUndefined() || dynamic(native, "setPriority", {input}, ignored);
+    }
+    const auto backend = [&](const char* name, const std::function<bool(Arguments&)>& inputs, bool optional = false) {
+        if (!get(receiver, "_native", native)) return false;
+        if (optional && native->IsNullOrUndefined()) return true;
+        if (!get(native, name, method)) return false;
+        Arguments values;
+        return inputs(values) && call(method, native, values, ignored);
+    };
+    const auto field = [&](const char* name, const char* property, bool optional = false) {
+        return backend(
+            name, [&](Arguments& values) { if (!get(receiver, property, value)) return false; values.push_back(value); return true; }, optional);
+    };
+    const auto color = [&](const char* name, const char* property, bool optional = false) {
+        return backend(
+            name, [&](Arguments& values) {
+                for (const char* channel : {"r", "g", "b", "a"}) {
+                    Value owner;
+                    if (!get(receiver, property, owner) || !get(owner, channel, value)) return false;
+                    values.push_back(value);
+                }
+                return true;
+            },
+            optional);
+    };
+    const auto fontAsset = [&] {
+        return backend(
+            "setFontAsset", [&](Arguments& values) {
+                if (!get(receiver, "_isSystemFontUsed", value)) return false;
+                if (truth(value))
+                    value = v8::Null(isolate());
+                else if (!get(receiver, "_font", value))
+                    return false;
+                values.push_back(value);
+                return true;
+            },
+            true);
+    };
+    if (kind == RENDERER_RESTORE_COLOR) {
+        if (type->StrictEquals(key("Sprite"))) {
+            if (!get(receiver, "_native", value)) return false;
+            if (!truth(value)) return true;
+        }
+        return color("setColorRGBA", "_color", !type->StrictEquals(key("Sprite")));
+    }
+    if (kind == SPRITE_RESTORE_FRAME) {
+        Value frame;
+        if (!get(receiver, "_native", value)) return false;
+        if (!truth(value)) return true;
+        if (!get(receiver, "_spriteFrame", frame) || !get(receiver, "_native", native)) return false;
+        return dynamic(native, truth(frame) ? "setFrame" : "clearFrame", truth(frame) ? Arguments{frame} : Arguments{}, ignored);
+    }
+    if (kind == LABEL_RESTORE_FONT || kind == RICH_RESTORE_FONT) {
+        if (!fontAsset()) return false;
+        if (kind == RICH_RESTORE_FONT) return true;
+        if (!backend(
+                "setFont", [&](Arguments& values) {
+                    v8::Local<v8::String> size, family;
+                    if (!get(receiver, "_fontSize", value) || !value->ToString(context()).ToLocal(&size) || !get(receiver, "_fontFamily", value) || !value->ToString(context()).ToLocal(&family)) return false;
+                    values.push_back(v8::String::Concat(isolate(), v8::String::Concat(isolate(), size, key("px ")), family));
+                    return true;
+                },
+                true)) return false;
+        return field("setFontSize", "_fontSize", true);
+    }
+    if (kind == LABEL_RESTORE_RELEASE) {
+        Value texture;
+        if (!get(receiver, "_letterTexture", texture)) return false;
+        if (!truth(texture)) return true;
+        if (!set(receiver, "_letterTexture", v8::Null(isolate())) || !dynamic(texture, "decRef", {v8::False(isolate())}, ignored) || !get(texture, "refCount", value)) return false;
+        return !value->StrictEquals(v8::Integer::New(isolate(), 0)) || dynamic(texture, "destroy", {}, ignored);
+    }
+    if (kind == LABEL_RESTORE_ACQUIRE) {
+        Value texture, cacheMode, expected, font, bitmap;
+        if (!get(receiver, "_native", value)) return false;
+        if (!truth(value)) return true;
+        if (!get(receiver, "_letterTexture", texture)) return false;
+        if (truth(texture)) return true;
+        if (!get(receiver, "_cacheMode", cacheMode) || !get(dependencies, "char", expected)) return false;
+        if (!cacheMode->StrictEquals(expected)) return true;
+        bool bitmapFont;
+        if (!get(receiver, "_font", font) || !get(dependencies, "bitmapFont", bitmap) || !bitmap->IsObject() || !font->InstanceOf(context(), bitmap.As<v8::Object>()).To(&bitmapFont)) return false;
+        if (bitmapFont) return true;
+        if (!get(receiver, "_native", native) || !dynamic(native, "getLetterTexture", {}, texture)) return false;
+        if (!truth(texture)) {
+            Value constructor, parent;
+            if (!get(dependencies, "letterTexture", constructor) || !call(js(reflectPrototype), undefined(), {constructor}, parent) || !construct(parent, {}, constructor, texture) || !get(receiver, "_native", native) || !dynamic(native, "setLetterTexture", {texture}, ignored)) return false;
+        }
+        return dynamic(texture, "addRef", {}, ignored) && set(receiver, "_letterTexture", texture);
+    }
+    if (type->StrictEquals(key("UIRenderer"))) return bindMaterials(receiver);
+    if (type->StrictEquals(key("RichText"))) return dynamic(receiver, "_syncFont", {}, ignored) && color("setFontColorRGBA", "_fontColor");
+    if (type->StrictEquals(key("Graphics"))) return field("setPriority", "priority") && field("setFillColor", "_fillColor") && field("setStrokeColor", "_strokeColor") && color("setColorRGBA", "_color") && bindMaterials(receiver);
+    if (type->StrictEquals(key("Sprite"))) {
+        Value x = arguments.empty() ? undefined() : arguments[0], y = arguments.size() < 2 ? undefined() : arguments[1], center;
+        if (x->IsUndefined() && (!get(receiver, "_fillCenter", center) || !get(center, "x", x))) return false;
+        if (y->IsUndefined() && (!get(receiver, "_fillCenter", center) || !get(center, "y", y))) return false;
+        if (!dynamic(receiver, "_updateColor", {}, ignored) || !bindMaterials(receiver)) return false;
+        for (const auto& entry : {std::pair<const char*, const char*>{"setTrim", "_isTrimmedMode"}, {"setGrayscale", "_useGrayscale"}, {"setType", "_type"}, {"setFillType", "_fillType"}, {"setFillStart", "_fillStart"}, {"setFillRange", "_fillRange"}})
+            if (!field(entry.first, entry.second)) return false;
+        if (!get(receiver, "_native", native) || !dynamic(native, "setFillCenter", {x, y}, ignored) || !dynamic(receiver, "_bindFillCenter", {}, ignored)) return false;
+        for (const auto& entry : {std::pair<const char*, const char*>{"setSizeMode", "_sizeMode"}, {"setSrcBlendFactor", "_srcBlendFactor"}, {"setDstBlendFactor", "_dstBlendFactor"}, {"setPriority", "priority"}})
+            if (!field(entry.first, entry.second)) return false;
+        return dynamic(receiver, "_syncFrame", {}, ignored);
+    }
+    if (type->StrictEquals(key("Label"))) {
+        if (!get(receiver, "_font", value)) return false;
+        if (!truth(value) && !set(receiver, "_isSystemFontUsed", v8::True(isolate()))) return false;
+        if (!get(receiver, "_isSystemFontUsed", value)) return false;
+        if (truth(value)) {
+            if (!get(receiver, "_fontFamily", value)) return false;
+            if (!truth(value) && !set(receiver, "_fontFamily", key("Arial"))) return false;
+        }
+        if (!field("setTTFContentWidth", "_contentWidth") || !field("setPriority", "priority") || !bindMaterials(receiver)) return false;
+        if (!backend("setFontAsset", [&](Arguments& values) {
+                if (!get(receiver, "_isSystemFontUsed", value)) return false;
+                if (truth(value))
+                    value = v8::Null(isolate());
+                else if (!get(receiver, "_font", value))
+                    return false;
+                values.push_back(value);
+                return true;
+            }) ||
+            !field("setActualFontSize", "_actualFontSize") || !dynamic(receiver, "_updateColor", {}, ignored) || !field("setOutlineColor", "_outlineColor") || !field("setShadowColor", "_shadowColor")) return false;
+        if (!backend("setShadowOffset", [&](Arguments& values) {
+                Value offset;
+                for (const char* coordinate : {"x", "y"}) {
+                    if (!get(receiver, "_shadowOffset", offset) || !get(offset, coordinate, value)) return false;
+                    values.push_back(value);
+                }
+                return true;
+            }) ||
+            !field("setCacheMode", "_cacheMode")) return false;
+        return dynamic(receiver, "_acquireLetterTexture", {}, ignored);
+    }
+    return false;
+}
+bool installRendererRestoration(Value prototype, Value descriptors, Value type, Value dependencies, Value home) {
+    if (!prototype->IsObject() || !descriptors->IsObject()) return false;
+    if (!type->StrictEquals(key("Sprite")) && !type->StrictEquals(key("Label")) && !type->StrictEquals(key("Graphics")) && !type->StrictEquals(key("RichText")) && !type->StrictEquals(key("UIRenderer"))) return true;
+    const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
+    const Arguments captures{type, dependencies};
+    if (home->IsObject() && (type->StrictEquals(key("Sprite")) || type->StrictEquals(key("Label")) || type->StrictEquals(key("Graphics"))))
+        if (!installMember(proto, snapshot, "priority", RENDERER_PRIORITY_GET, 0, true, RENDERER_PRIORITY_SET, {type, dependencies, home}, true, true)) return false;
+    if (!installMember(proto, snapshot, "_restoreNativeProperties", RENDERER_RESTORE, 0, false, NO_SETTER, captures, !type->StrictEquals(key("UIRenderer")), true)) return false;
+    if (type->StrictEquals(key("Sprite")) || type->StrictEquals(key("Label")))
+        if (!installMember(proto, snapshot, "_updateColor", RENDERER_RESTORE_COLOR, 0, false, NO_SETTER, captures, true, true)) return false;
+    if (type->StrictEquals(key("Sprite")) && !installMember(proto, snapshot, "_syncFrame", SPRITE_RESTORE_FRAME, 0, false, NO_SETTER, captures, true, true)) return false;
+    if (type->StrictEquals(key("Label"))) {
+        for (const auto& entry : {std::pair<const char*, Method>{"_syncFont", LABEL_RESTORE_FONT}, {"_acquireLetterTexture", LABEL_RESTORE_ACQUIRE}, {"_releaseLetterTexture", LABEL_RESTORE_RELEASE}})
+            if (!installMember(proto, snapshot, entry.first, entry.second, 0, false, NO_SETTER, captures, true, true)) return false;
+    }
+    return !type->StrictEquals(key("RichText")) || installMember(proto, snapshot, "_syncFont", RICH_RESTORE_FONT, 0, false, NO_SETTER, captures, true, true);
+}
 bool cameraShellCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
@@ -8697,6 +8884,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= COMPONENT_RESTORE_SET && kind <= VALUE_TYPE_SET) return componentRestoreCall(kind, data, receiver, arguments, result);
     if (kind >= CAMERA_VIEW_GET && kind <= RECT_FACTORY) return cameraShellCall(kind, data, receiver, arguments, result);
     if (kind >= CAMERA_COORDINATE && kind <= COORDINATE_VECTOR_SET) return coordinateCall(kind, data, receiver, arguments, result);
+    if (kind >= RENDERER_RESTORE && kind <= RENDERER_STRING_SET) return rendererRestoreCall(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_SNAPSHOT && componentRestore.isObject()) return restoreSnapshot(receiver, result);
     return runBody(data, receiver, arguments, result);
 }
@@ -8799,10 +8987,10 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
             builtinPipelineObserverCleanup = false;
         });
     };
-    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837 || length == 2553517 || length == 2555237 || length == 2556709) {
+    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837 || length == 2553517 || length == 2555237 || length == 2556709 || length == 2557185) {
         uint64_t sdkHash = UINT64_C(14695981039346656037);
         for (const unsigned char byte : text) sdkHash = (sdkHash ^ byte) * UINT64_C(1099511628211);
-        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85) || sdkHash == UINT64_C(0x164e39d397a702bb) || sdkHash == UINT64_C(0xc6aa283b47fca24d) || sdkHash == UINT64_C(0xfbdeec044c6414f9)) {
+        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85) || sdkHash == UINT64_C(0x164e39d397a702bb) || sdkHash == UINT64_C(0xc6aa283b47fca24d) || sdkHash == UINT64_C(0xfbdeec044c6414f9) || sdkHash == UINT64_C(0xf8919e245d23cd6f)) {
             registerCleanup();
             geometryScripts.push_back(scriptId);
         }
@@ -10020,12 +10208,15 @@ bool configure_native_node_views(Object metadata, Value& response) {
         }
         const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
         if (!installMember(proto, snapshot, "_ctor", SPRITE_CTOR, 0, false, NO_SETTER, {setup}, false, true) || !installMember(proto, snapshot, "_bindFillCenter", SPRITE_CENTER_BIND, 0, false, NO_SETTER, {}, true, true) || !installMember(proto, snapshot, "_releaseFillCenterView", SPRITE_CENTER_RELEASE, 0, false, NO_SETTER, {}, true, true)) return false;
+        Value home;
+        if (!get(setup, "home", home) || !installRendererRestoration(prototype, descriptors, key("Sprite"), undefined(), home)) return false;
     }
     if (!get(metadata, "colorOwner", setup)) return false;
     if (setup->IsObject()) {
         Value create, write;
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "create", create) || !get(setup, "write", write)) return false;
         if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_color", COLOR_OWNER_GET, 0, true, COLOR_OWNER_SET, {create, write}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "color", COLOR_PUBLIC_GET, 0, true, COLOR_PUBLIC_SET, {}, false, true)) return false;
+        if (!installRendererRestoration(prototype, descriptors, key("UIRenderer"), undefined(), undefined())) return false;
         Value cleanup;
         if (!get(setup, "cleanup", cleanup)) return false;
         if (cleanup->IsObject() && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onPreDestroy", RENDERER_PRE_DESTROY, 0, false, NO_SETTER, {cleanup}, false, true)) return false;
@@ -10097,6 +10288,33 @@ bool configure_native_node_views(Object metadata, Value& response) {
     }
     if (!get(metadata, "uiComponent", setup)) return false;
     if (setup->IsObject()) {
+        Value restoration;
+        if (!get(setup, "restoration", restoration)) return false;
+        if (restoration->IsObject()) {
+            Value name, dependencies, home;
+            if (!get(setup, "prototype", prototype) || !get(restoration, "descriptors", descriptors) || !get(restoration, "dependencies", dependencies) || !get(restoration, "home", home) || !get(setup, "name", name) || !installRendererRestoration(prototype, descriptors, name, dependencies, home)) return false;
+            Value descriptor, write;
+            if (!get(descriptors, "string", descriptor)) return false;
+            if (descriptor->IsObject()) {
+                Value backend;
+                if (!get(setup, "backend", backend) || !get(backend, "setString", write) || !get(write, "value", write)) return false;
+                Value replacement, getter, setter;
+                if (!get(descriptor, "get", getter) || !get(descriptor, "set", setter)) return false;
+                for (const char* field : {"string", "_string"}) {
+                    Value current, selectedGet, selectedSet, configurable, enumerable;
+                    if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(field)).ToLocal(&current)) return false;
+                    if (!current->IsObject()) continue;
+                    if (!get(current, "get", selectedGet) || !get(current, "set", selectedSet) || !get(current, "configurable", configurable)) return false;
+                    if (!getter->StrictEquals(selectedGet) || !setter->StrictEquals(selectedSet) || !configurable->IsTrue()) continue;
+                    if (replacement.IsEmpty() && !make(RENDERER_STRING_SET, "set", 1, {name, dependencies, write}, replacement, true, true)) return false;
+                    if (!get(current, "enumerable", enumerable)) return false;
+                    v8::PropertyDescriptor property(getter, replacement);
+                    property.set_configurable(true);
+                    property.set_enumerable(truth(enumerable));
+                    if (!prototype.As<v8::Object>()->DefineProperty(context(), key(field), property).FromMaybe(false)) return false;
+                }
+            }
+        }
         Value values;
         if (!get(setup, "valueTypes", values) || !configureComponentValues(values)) return false;
         Value renderer;

@@ -3592,3 +3592,45 @@ node native/tests/2d-poc/run-legacy-query-identity.cjs <player.exe> <data目录>
 # 队列执行结束后校准当前/旧播放器与其SDK；所有播放器串行。
 node native/tests/2d-poc/verify-frame-runtime-cohort.cjs native/tests/2d-poc/build/native-director-stage3/frame-runtime-cohort-after-color docs/acceptance/native-2d-20261129/native-frame-runtime-cohort-checkpoint.json
 ```
+
+## 2D 组件恢复、挂载与字符串字段
+
+2026-11-30 检查点继续消除真实组件恢复中的引擎脚本，职责仍遵循整帧计划：C++ 执行运行时算法，JSB 提供原声明、原型、描述符及序列化元数据，用户覆写按需进入脚本。没有增加用户公开类型或安装入口，不修改 Web，不新增智能指针，也不在 C++ 实现 serialize/deserialize。
+
+`NativeNodeRuntime.cpp` 的独立 `rendererRestoreCall` 分派器接管以下函数。安装沿用既有描述符核对，保留函数名、长度、访问器和普通函数的构造属性；字符串字段安装还逐项检查当前 get/set 身份及 configurable，避免覆盖已替换的属性。
+
+| 类型 | 本批 C++ 职责 |
+| --- | --- |
+| Sprite | 恢复颜色、材质、trim/grayscale、填充参数、中心视图、尺寸模式、混合因子、优先级及 SpriteFrame；接管 `_updateColor` 和 `_syncFrame`。中心默认参数按原顺序分别读取 x/y，显式 null 保留。 |
+| Label | 恢复系统字体缺省值、内容宽度、优先级、材质、字体资源、实际字号、颜色、描边/阴影与缓存模式；接管 `_syncFont`、`_updateColor`、字符纹理获取/释放。 |
+| Graphics | 恢复优先级、填充色、描边色、RGBA 和材质。 |
+| RichText | 恢复字体资源和字体颜色；接管 `_syncFont`。仅组件及 OFF 保留各自旧路径，OFF 继续设置 imageAtlas。 |
+| UIRenderer / Mask | UIRenderer 的恢复在 C++ 绑定材质；Mask 没有新增独立恢复流程，直接恢复调用沿用继承方法，挂载仍按已有原生字段处理。 |
+| Sprite / Label / Graphics | 优先级 get/set 从原声明的 home prototype 动态读取 super，保留父访问器覆写及错误，再按原顺序调用可选 native.setPriority。 |
+| Label / RichText | `string`、`_string` setter 在 C++ 执行原来的 `value == null ? '' : String(value)`，保留全局 String 的动态读取及已选 write.call 的接收者、参数和返回忽略行为。 |
+
+Label 的 BitmapFont 判定、CHAR 模式和 LetterRenderTexture 声明通过私有初始化元数据交接。获取纹理先遵守 `_native`、既有纹理、缓存模式和字体的短路顺序；已有后端纹理复用，否则直接构造 LetterRenderTexture 的父构造器并保持原 newTarget，再登记后端纹理和 addRef。该类没有显式 TS 构造函数，因此无需执行空的默认派生构造体。释放先清空 `_letterTexture`，再 `decRef(false)`，只有严格数值零才 destroy。LetterRenderTexture 的其他资产 API 尚不在本批迁移范围内。
+
+恢复的可观察行为仍来自实际接收者。后端方法在参数属性之前选中，颜色/阴影坐标按原有次数读取；覆盖 `_updateColor`、`_syncFrame`、`_syncFont`、`_bindFillCenter` 或纹理辅助方法时，C++ 调用实际选中的用户函数。保留 Symbol/BigInt、转换错误、原始 getter/回调错误及已发生的部分写入，不把用户覆写排除在计数之外。材质恢复复用已有 C++ 材质服务。
+
+Windows MSVC x64 / V8 Release 的最终证据保存在 `native/tests/2d-poc/build/native-director-stage3/renderer-restoration`，并由 [检查点核验器](../native/tests/2d-poc/verify-renderer-restoration.cjs) 校验播放器、缓存、SDK、日志和源码指纹：
+
+- 93 项操作、两次 VM，共186 个区间，覆盖借用方法、默认参数、属性/方法覆写、super、原始异常、字体转换、字符纹理、真实恢复/挂载/克隆。全部无引擎脚本执行；同一 SDK/夹具配合产品源码 `60cd699861` 的旧播放器，有182 个区间执行引擎脚本，结果与轨迹完全一致。
+- 仅组件配置172 个区间和 OFF 配置58 个区间验证共享行为。UIRenderer/Mask 的部分旧恢复接口不存在，OFF RichText 仍应用 imageAtlas，均按旧路径记录；这些配置不声称零引擎脚本。
+- 十二项相关 API/原生操作夹具共846 个区间全部无引擎脚本。Widget 每次 VM 的1,152 项数值用例，以及 UI、渲染、组合和 Camera/Canvas 回归通过。
+- 对象提交普通/getter 两组各610 个区间通过，仍各有六个历史残留：两次 VM 的 `materialApplyOverride`、`textureApplyOverride`、`assetNamedURL`。本批未新增豁免。
+- 普通 Release 包不含 RECORD_JSB_INVOKING 覆盖率探针，显式使用 `--no-coverage` 验证同包 ON → OFF → ON 的行为一致性；它不提供逐函数零执行证据。带探针的 ON 包负责零执行门禁。
+- 恢复分派器 COFF 栈分配816 字节，主分派器72 字节；clang-format 12.0.1、类型检查和8 套／40 项 Jest 通过。HTML5 重建 SHA-256 仍为 `44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db`。
+
+新 Native SDK 为2,557,185 字节，FNV-1a `f8919e245d23cd6f`，SHA-256 `f19f4f40fbc0f97858140308e766f83e28b3353c5925ab5c6c7b417f397a2ecb`；继续使用精确签名登记，不放宽未知 SDK 的门禁。专项结果写入 writable JSON，避免平台单行日志长度截断完整轨迹；原始失败和成功运行目录均保留。
+
+复现专项及已生成证据核验时，播放器必须先构建完成，全部 GL 播放器串行执行：
+
+```powershell
+node native/tests/2d-poc/run-renderer-restoration.cjs <带探针ON播放器.exe> <本批data目录> <ON.json> ON
+node native/tests/2d-poc/run-renderer-restoration.cjs <旧ON播放器.exe> <同一data目录> <before.json> ON
+node native/tests/2d-poc/run-renderer-restoration.cjs <普通Release播放器.exe> <同一data目录> <输出.json> ON --no-coverage
+node native/tests/2d-poc/verify-renderer-restoration.cjs native/tests/2d-poc/build/native-director-stage3/renderer-restoration docs/acceptance/native-2d-20261130/native-renderer-restoration-checkpoint.json
+```
+
+这是恢复路径的检查点。完整177 配置队列的既有签收仍只对应产品源码 `60cd699861`；本批源码须后续重新建立整队列基线。其余组件 API、Prefab/ScriptComponent 构造、UI/Root/登记表状态权威、内部类型隐藏、Editor/DEBUG、真实 OS 输入与像素及其他平台继续实施，整帧最终目标和默认推广没有据此签收。

@@ -15,7 +15,7 @@ import type { Component } from '../../scene-graph/component';
 
 /** Initialize JS API views around the entity already owned by the bound renderer. */
 export function registerUIRenderer<T extends typeof Component> (
-    name: string, shell: T, entityType: RenderEntityType, fields: readonly string[], initialize: (instance: any) => void,
+    name: string, shell: T, entityType: RenderEntityType, fields: readonly string[], initialize: (instance: any) => void, restore?: unknown,
 ): T {
     return registerUIComponent(name, shell, (instance, info) => {
         function BoundRenderEntity () {}
@@ -33,7 +33,7 @@ export function registerUIRenderer<T extends typeof Component> (
         instance._instanceMaterialType = instance._dirtyVersion = instance._internalId = instance._flagChangedVersion = -1;
         instance._priority = USE_SORTING_2D ? SortingLayers.getDefaultPriority() : 0;
         initialize(instance);
-    }, fields, { renderer: {
+    }, fields, { restore, renderer: {
         entity: RenderEntity, nativeEntity: NativeRenderEntity, descriptors: Object.getOwnPropertyDescriptors(RenderEntity.prototype), type: entityType,
         vec2: Vec2, initialize, sorting: USE_SORTING_2D, sortingLayers: SortingLayers,
         src: BlendFactor.SRC_ALPHA, dst: BlendFactor.ONE_MINUS_SRC_ALPHA, disabled: Stage.DISABLED, fill: RenderEntityFillColorType.COLOR,

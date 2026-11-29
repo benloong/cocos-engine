@@ -1,0 +1,141 @@
+{
+  "date": "2026-11-30",
+  "status": "Windows Release renderer restoration checkpoint accepted",
+  "goalComplete": false,
+  "allGatesAccepted": false,
+  "parent": "aa538ed85d",
+  "sdk": "f19f4f40fbc0f97858140308e766f83e28b3353c5925ab5c6c7b417f397a2ecb",
+  "web": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db",
+  "players": {
+    "signed-ON": {
+      "player": "74643ff35b2914038af74f377ec229f653493ab52ddca2ba2752d21cef31b6a7",
+      "cache": "c8ceafef3748f36c8e27af40d917073628dc44d1fa2be82e089b6d973b8889c5",
+      "build": "7431ede5c37609be3de292337ff89a83be788435310c02b1158f54afc6dfdad9"
+    },
+    "signed-OFF": {
+      "player": "7466f052101d808b70baf11a97ee58a67240346b85dd5a05dfaf65258988e267",
+      "cache": "205a77a71be7867b1395fae3c899eaf55fe0488bfeec98c55e6c39ea7155cfa3",
+      "build": "2ea1bcde408da9bd3a9fa6cf95a236f605aebd98b4da4e1ac9a205fa4467dd4b"
+    },
+    "components-only": {
+      "player": "53b65e5ef78d6a479f9e361b75c70ce7e94e3c573d2574a9e9a64fea73dfd2b3",
+      "cache": "7e880845308af72745d148dda47788689b013d5d7182259f09410b6aeec35cb0",
+      "build": "5ca2965a4af9f0b394262894ed7304440adc3464a0c58f09c298f261c2c9d8fc"
+    },
+    "release-ON": {
+      "player": "e893120e1e692dda8a8bd66b05d706c7a1c7b6c8b4b2184e026db35e8086a80b",
+      "cache": "c0d86c9cb31137f8f74e0eb8993bceabac433415dee6648f8f3777da211d495d",
+      "build": "3272585b4f6ae6d152294cbfbf682380e171032a46200db2021c84f044177a2b"
+    },
+    "release-OFF": {
+      "player": "4469e7043fcf833f4735d9cb6c27449daee599e2da329502116ec44e783385da",
+      "cache": "f5d931cf6084400af3f26b065e54dc587b0de470bd3073ef2862715bfb77663e",
+      "build": "b584e60aab4515205c8178bffdb1e7398425cf19f7c4d80ce75207cbfb55e05e"
+    }
+  },
+  "calibration": {
+    "nativeSourceCommit": "60cd699861",
+    "player": "110df283fbb6d84e2db941b8eecd8fc402877aeb94930ce48220e211ea01bcc8",
+    "sameSDKAndFixture": true
+  },
+  "gates": {
+    "restorationIntervals": 186,
+    "restorationEngineExecution": 0,
+    "positiveCalibration": 182,
+    "regressionIntervalsWithoutEngineExecution": 846,
+    "widgetNumericCasesPerVM": 1152,
+    "ordinaryReleaseOnOffOn": true,
+    "stack": 816,
+    "componentOnlyAndOffBehavior": true,
+    "webUnchanged": true,
+    "typeCheck": true,
+    "jestSuites": 8,
+    "jestTests": 40,
+    "nativeFormat": "12.0.1"
+  },
+  "regression": {
+    "node-component-restore": 76,
+    "object-graph-clone": 48,
+    "node-shell-errors": 58,
+    "color-constructor": 122,
+    "camera-coordinate": 124,
+    "camera-special-views": 110,
+    "control-event-resolver": 46,
+    "public-class-queries": 86,
+    "component-constructors": 60,
+    "pointer-constructors": 50,
+    "button-bindings": 40,
+    "widget-operations": 26,
+    "reg-object-commit": {
+      "intervals": 610,
+      "historicalResidual": [
+        "materialApplyOverride",
+        "textureApplyOverride",
+        "assetNamedURL",
+        "materialApplyOverride",
+        "textureApplyOverride",
+        "assetNamedURL"
+      ]
+    },
+    "reg-object-commit-getter": {
+      "intervals": 610,
+      "historicalResidual": [
+        "materialApplyOverride",
+        "textureApplyOverride",
+        "assetNamedURL",
+        "materialApplyOverride",
+        "textureApplyOverride",
+        "assetNamedURL"
+      ]
+    }
+  },
+  "evidence": {
+    "ON": "e3c911cfa17716e055c80266678daa9300f6823d8cb3fd4f1ce54c7226558a20",
+    "before": "ff41cc516ebd792de4aca5146177146fefcd3f0b8eb653878d6a129c05fc4a31",
+    "components-only": "b46fbc482e4c263ed14b5f756c0b9b7744ffb5fe27728b7fce539109d183387e",
+    "OFF": "8f70b066f0dfccf25c867b5c301c89e3cbee626e75e357bc4e5a20f67deb2389",
+    "release-ON-first": "13d06475e2da8a04aa14d20863209bbc23a26356201288ed319bc441ce7e7798",
+    "release-OFF-middle": "06346ddb7738b51bcee25465ca4bda74dc34d2bf0248aac2b707d5a1cd3829ac",
+    "release-ON-restored": "1e702dd8ace78e6b478966ef3fd74ad656c26027fed4ea519b70342360e94024",
+    "reg-node-component-restore": "7a2a8146f70ec401fc02bea3e1136f7473382d59c2c0eec9be6783ab41e527b7",
+    "reg-object-graph-clone": "c0a1ba47af020bd5d0f9209d805d2b94142f6337eb939d2045294fae6402fe76",
+    "reg-node-shell-errors": "40c8c993e1f86d756b6315a3237dabbf7416b1f43c5534580963c82c67095a75",
+    "reg-color-constructor": "085de4be5a520bb389c51f20afb95795424ea07aba0c3eaf9e5fc06481beaf88",
+    "reg-camera-coordinate": "0c3a232886828c2f5608e3cd713ffa868fd15a4c1387f7af24233ce46041f5dd",
+    "reg-camera-special-views": "05090d6469a040e44a660db5b83db8ff025d8d9b836d15e12ef2f2f731a8972b",
+    "reg-control-event-resolver": "13ce8a0c9ba01a5571bb6b0acd4347836e5b721623f94fabb7f4f0bfc810524f",
+    "reg-public-class-queries": "645385de05317f3bc0123164d2d3b45e12db137d5487532d67e7dd7c99e386b5",
+    "reg-component-constructors": "81b2b3885c2ce18bc97c23fc043fe84c2e61f639c230faf6e204a7c71d804abb",
+    "reg-pointer-constructors": "0f6de88533b656b216ec4fa9ccb868e2d11e1a8c4f4ec6575ea244743dfeda12",
+    "reg-button-bindings": "a78b20f0ec2ea6054e17f3f582fc514ac9cd6e05fe9652286ec82dc13e255529",
+    "reg-widget-operations": "339069eced4266ce7af969ef6dd14a52ad21e2cf97cf46faa8f04b69d8918236",
+    "reg-object-commit": "3a5c4eda25c7a4ca7f8a11809804c2bd09c508ae25de581aeff8b8e16cf05781",
+    "reg-object-commit-getter": "99bd8306d0a5b3ff7e609de23d09a07204c9acca11914b2fffd7fa93bb00d162",
+    "reg--widgets": "c0e4d074de74ff79deb812d3e150fa62227555be1f75f1f6665833c8bb8c9c8c",
+    "reg--camera-canvas": "6ce5bc06521f1fa8eca7643d3693e276d2e9c1cc42ca26bf32045f101122e5a9",
+    "stack": "3bbe97b5597f7d681de9e6c26f897ab96bdff41e2c5b8bbaf37bf5e5b679ea7d",
+    "format": "bf9875a052d5a8dd7c2932f2d8e21e88ec9470e496e4d95e069527a62bebc0b4",
+    "jest": "8438ed90ab5ab1e30af68e8daea5ff2508a361c5632edfc597f0ed22524810e9",
+    "nativeSDKBuild": "c7d1771dcc68511947e3f230753f9dad010bc91632906b49aa22b26738289f64",
+    "html5Build": "13d215308ca8252209bab314f40e31e67c7d89ffe034ef9ea2ae9bcc27443208",
+    "typeCheck": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "sources": {
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "3f69d892a33c6c0ef809b5490fb43bb389f793eca7e0797ca4404af794911ad6",
+    "cocos/2d/components/label.jsb.ts": "8a6c8f830300fc3b2877338409ffa4c19fded9165b19c35d77d43107c1533304",
+    "cocos/2d/components/sprite.jsb.ts": "3a282340955b0f8862970c5c1e9ca914fbc8de35d80df32f8484f03ec5302eb8",
+    "cocos/2d/framework/native-ui-component.jsb.ts": "c3f15c47b38ede3036fb28af84ac4b0c32a631cd1c7da53a236fb896ea528f4c",
+    "cocos/2d/framework/native-ui-renderer.jsb.ts": "2386543ea45ccef50a2fd6681562f65458e7c3840c7c771eb73684cd35fdfb2d",
+    "native/tests/2d-poc/renderer-restoration-fixture.js": "3604dee89691d0724f69a902f7df88d27684672e908dc034c4b6d76317826f96",
+    "native/tests/2d-poc/run-renderer-restoration.cjs": "f95b4713ea9c354adb8b80165af3f35c3af052c2561d1b50a6d7b4fb657ce5fb",
+    "native/tests/2d-poc/run-native-dispatch-stack.cjs": "a8f4a42d069aa9dd476cbad0dcc48f387049ceaeebd807f0e4472d34472d2a46",
+    "native/tests/2d-poc/verify-renderer-restoration.cjs": "81d3c45f3181c81c5e04d20aad233d41b80a7f3b69eeeaba6eddbcd31b269c95"
+  },
+  "limitations": [
+    "A scoped Windows checkpoint; the full 177-configuration cohort remains accepted only for product source 60cd699861.",
+    "Ordinary Release checks behavior and ON/OFF/ON package selection; it contains no RECORD_JSB_INVOKING coverage probe and proves no engine execution count.",
+    "OFF and components-only retain their existing scripted runtime and API availability; RichText OFF still applies its image atlas.",
+    "Two object-commit profiles retain their six historical engine intervals; no exemption was added for restoration.",
+    "Remaining component APIs, Prefab and ScriptComponent construction, state authority, implementation hiding, Editor/DEBUG, real OS/pixels and other platforms remain open."
+  ]
+}
