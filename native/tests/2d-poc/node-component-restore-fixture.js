@@ -1,0 +1,194 @@
+function observeNodeComponentRestore() {
+    const setup = jsb.Node._installNativeShell;
+    globalThis.__nodeRestoreClasses = null;
+    if (setup?.length !== 5) return;
+    const wrapped = function (...args) {
+        const result = Reflect.apply(setup, this, args);
+        if (args[1]?.componentClasses) globalThis.__nodeRestoreClasses = result || args[1].componentClasses;
+        return result;
+    };
+    Object.defineProperty(wrapped, 'length', { value: setup.length }); jsb.Node._installNativeShell = wrapped;
+}
+function installNodeComponentRestoreFixture(cc, mode) {
+    const { director, DirectorEvent: E } = cc, load = director.loadScene;
+    director.loadScene = function (_name, launched, unloaded) {
+        director.loadScene = load; director.runSceneImmediate(new cc.Scene('Node component restore'), unloaded, launched);
+        setTimeout(() => run().catch(error => { console.error('NODE_RESTORE_FAILED ' + error.stack); cc.game.end(); }), 250); return true;
+    };
+    async function run() {
+        const check = (value, message) => { if (!value) throw Error(message); };
+        const equal = (actual, expected, message) => check(JSON.stringify(actual) === JSON.stringify(expected), message + ': ' + JSON.stringify(actual));
+        const native = mode === 'ON', observations = [], results = [], trace = [], nodes = [], spare = [];
+        const marker = jsb.fileUtils.getWritablePath() + 'node-restore-restarted', restarted = jsb.fileUtils.isFileExist(marker);
+        director.pause(); const game = cc.cclegacy.game;
+        const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { error, threw: true }; } } };
+        const attempt = (name, action) => { observations.push(name); driver.action = action; check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
+        const call = (name, action) => { const value = attempt(name, action); if (value.threw) throw value.error; return value.value; };
+        const node = name => { const value = new cc.Node(name); value.active = false; nodes.push(value); return value; };
+        const component = Type => { const value = new Type(); spare.push(value); return value; };
+        const scope = cc.Node._withComponentRestore;
+        check(typeof scope === 'function', 'native component API required');
+        const host = node('restore'), a = host.addComponent(cc.UITransform), b = component(cc.UIOpacity);
+        check(call('snapshot', () => host._components === host._components), 'snapshot cache identity');
+        call('stage', () => { host._components = [a, b]; });
+        game._isCloning = true;
+        const staged = call('staged-view', () => host._components);
+        check(staged[0] === a && staged[1] === b && b.node === null, 'cloning observes staged list');
+        game._isCloning = false;
+        const mounted = call('commit', () => host._components);
+        check(mounted[1] === b && b.node === host, 'mount restored component');
+        results.push({ order: mounted.map(value => value.constructor.name), stable: mounted === host._components });
+        call('reorder', () => { host._components = [b, a]; return host._components; });
+        check(host._components[0] === b && a.node === host && b.node === host, 'reorder mounted receivers');
+        call('remove', () => { host._components = [a]; return host._components; });
+        check(b.node === null && a.node === host, 'removed owner');
+        const duplicate = attempt('duplicate', () => { host._components = [a, a]; return host._components; });
+        check(duplicate.error?.message === 'Invalid restored components on restore' && host._components[0] === a, 'duplicate reject/recover');
+        const foreign = node('foreign'), foreignComponent = foreign.addComponent(cc.UIOpacity);
+        const foreignError = attempt('foreign-owner', () => { host._components = [foreignComponent]; return host._components; });
+        check(foreignError.error?.message === duplicate.error.message && foreignComponent.node === foreign && a.node === host, 'foreign owner rejection');
+        const invalid = attempt('invalid-type', () => { host._components = [1]; return host._components; });
+        check(invalid.error?.message === duplicate.error.message, 'invalid component rejection');
+        results.push({ duplicate: duplicate.error.message, foreign: foreignError.error.message, invalid: invalid.error.message });
+        const sentinel = Symbol('restore failure');
+        const list = [a]; Object.defineProperty(list, 'some', { configurable: true, get() { trace.push('some'); throw sentinel; } });
+        const someError = attempt('some-error', () => { host._components = list; return host._components; });
+        check(someError.error === sentinel, 'raw some error');
+        host._components = [a]; call('recover-validation', () => host._components);
+        results.push({ trace: trace.splice(0), pendingCleared: host._components[0] === a });
+        class Script extends cc.Component {}
+        const script = component(Script);
+        Object.defineProperty(script, 'onLoad', { configurable: true, get() { trace.push('onLoad'); throw sentinel; } });
+        const mountError = attempt('mount-hook-error', () => { host._components = [b, script]; return host._components; });
+        check(mountError.error === sentinel && host._components.length === 1 && host._components[0] === a && b.node === null, 'mount rollback');
+        results.push({ trace: trace.splice(0), previousOwner: a.node === host, newOwner: b.node === null });
+        delete script.onLoad;
+        const nativeMount = host._mountComponent;
+        host._mountComponent = function (value, hooks) { trace.push([value === b ? 'new' : 'old', hooks]); return value === b ? false : nativeMount.call(this, value, hooks); };
+        const falseError = attempt('mount-false', () => { host._components = [b]; return host._components; });
+        delete host._mountComponent;
+        check(falseError.error?.message === 'Cannot mount component on restore' && a.node === host, 'false mount rollback');
+        results.push({ message: falseError.error.message, trace: trace.splice(0) });
+        const replacement = Symbol('rollback failure');
+        Object.defineProperty(script, 'onLoad', { configurable: true, get() { throw sentinel; } });
+        host._mountComponent = function (value, hooks) { if (hooks === -1) throw replacement; return nativeMount.call(this, value, hooks); };
+        const rollbackError = attempt('rollback-error-replaces-original', () => { host._components = [script]; return host._components; });
+        delete host._mountComponent; delete script.onLoad;
+        check(rollbackError.error === replacement && a.node === null, 'rollback error precedence');
+        nativeMount.call(host, a, -1);
+        results.push({ replacementIdentity: true, restored: a.node === host });
+        const hooks = ['__preload', 'onLoad', 'onEnable', 'start', 'update', 'lateUpdate', 'onDisable', 'onDestroy'];
+        for (const name of hooks) Object.defineProperty(script, name, { configurable: true, get() { trace.push(name); return function () {}; } });
+        call('script-hooks', () => scope(() => { host._components = [a, script]; check(host._components[1] === script, 'scope staged identity'); }));
+        check(script.node === host, 'script mounted'); results.push({ trace: trace.splice(0), mounted: true });
+        for (const name of hooks) delete script[name];
+        const before = host._components.slice();
+        const callbackError = attempt('scope-callback-error', () => scope(() => { host._components = [b]; game._isCloning = true; throw sentinel; }));
+        check(callbackError.error === sentinel && game._isCloning === false && host._components.every((value, index) => value === before[index]), 'scope callback rollback/finally');
+        const other = node('second'), c = other.addComponent(cc.UITransform), d = component(cc.UIOpacity);
+        const scopeError = attempt('scope-commit-error', () => scope(() => { host._components = [a, b]; other._components = [c, c]; }));
+        check(scopeError.error?.message === 'Invalid restored components on second' && host._components.every((value, index) => value === before[index]) && c.node === other && b.node === null, 'multi-node rollback');
+        call('nested-scopes', () => scope(() => {
+            host._components = [a, b];
+            scope(() => { other._components = [c, d]; });
+            check(d.node === other && b.node === null, 'nested commit independently');
+        }));
+        check(b.node === host && d.node === other, 'outer scope committed');
+        results.push({ callbackIdentity: callbackError.error === sentinel, commitError: scopeError.error.message, cloning: game._isCloning, nested: true });
+        const writable = call('writable-view', () => host.getWritableComponents());
+        const descriptors = ['push', 'splice'].map(name => { const value = Object.getOwnPropertyDescriptor(writable, name); return [value.enumerable, value.writable, value.configurable, value.value.length, value.value.name]; });
+        check(call('writable-remove', () => writable.splice(1, 1))[0] === b && b.node === null && writable.length === 1, 'writable splice');
+        check(call('writable-push', () => writable.push(b)) === 2 && b.node === host && writable[1] === b, 'writable push');
+        results.push({ descriptors, length: writable.length });
+        const savedNode = Object.getOwnPropertyDescriptor(d, 'node');
+        let nodeReads = 0;
+        Object.defineProperty(d, 'node', { configurable: true, get() { trace.push(++nodeReads); return nodeReads === 1 ? host : null; } });
+        const ownerError = attempt('owner-getter-order', () => { host._components = [d]; return host._components; });
+        Object.defineProperty(d, 'node', savedNode);
+        check(ownerError.error?.message === duplicate.error.message && nodeReads === 2, 'owner getter evaluated twice');
+        results.push({ reads: trace.splice(0), error: ownerError.error.message });
+        const MapType = globalThis.Map;
+        class RestoreMap extends MapType {
+            [Symbol.iterator]() {
+                const entries = super[Symbol.iterator]();
+                return { next() {
+                    const step = entries.next(); if (step.done) return step;
+                    const values = step.value;
+                    return { done: false, value: { [Symbol.iterator]() {
+                        let index = 0;
+                        return { next() { trace.push(['entry', index]); return { done: false, value: values[index++] }; }, return() { trace.push(['entry-close']); return {}; } };
+                    } } };
+                } };
+            }
+        }
+        globalThis.Map = RestoreMap;
+        const mapError = attempt('scope-entry-iterator', () => scope(() => { host._components = [a]; throw sentinel; }));
+        globalThis.Map = MapType;
+        check(mapError.error === sentinel && host._components[1] === b, 'scope entry iterator rollback');
+        results.push({ trace: trace.splice(0) });
+        const root = node('clone-root'), child = node('clone-child'); root.addChild(child); root.addComponent(cc.UITransform);
+        const cloned = call('node-clone', () => cc.instantiate(root)); nodes.push(cloned);
+        check(cloned !== root && cloned.children.length === 1 && cloned.getComponent(cc.UITransform), 'actual Native node clone');
+        const deepRoot = node('deep-root');
+        let deepest = deepRoot;
+        for (let depth = 0; depth < 12; ++depth) { const next = node('deep-' + depth); deepest.addChild(next); next.addComponent(cc.UITransform); deepest = next; }
+        const deepClone = call('nested-node-clone', () => cc.instantiate(deepRoot)); nodes.push(deepClone);
+        let depth = 0, cursor = deepClone;
+        while (cursor.children.length) { cursor = cursor.children[0]; check(cursor.getComponent(cc.UITransform), 'nested cloned component'); ++depth; }
+        check(depth === 12, 'nested cloned hierarchy'); results.push({ depth });
+        const cameraRoot = node('canvas-clone');
+        cameraRoot.addComponent(cc.Camera); cameraRoot.addComponent(cc.Canvas);
+        const cameraClone = call('canvas-camera-clone', () => cc.instantiate(cameraRoot)); nodes.push(cameraClone);
+        check(cameraClone.getComponent(cc.Camera) && cameraClone.getComponent(cc.Canvas), 'Canvas and Camera clone');
+        results.push({ canvas: cameraClone.getComponent(cc.Canvas) instanceof cc.Canvas, camera: cameraClone.getComponent(cc.Camera) instanceof cc.Camera,
+            roots: cameraClone.getComponents(cc.RenderRoot2D).length });
+        const values = [new cc.Vec3(), new cc.Quat(), new cc.Size()];
+        for (const [index, value] of values.entries()) {
+            const fields = index === 2 ? ['width', 'height'] : index === 1 ? ['x', 'y', 'z', 'w'] : ['x', 'y', 'z'];
+            results.push({ set: { keys: Reflect.ownKeys(value.set).map(String), name: value.set.name, length: value.set.length,
+                nameDescriptor: Object.getOwnPropertyDescriptor(value.set, 'name'), lengthDescriptor: Object.getOwnPropertyDescriptor(value.set, 'length') } });
+            const input = {}; for (const [coordinate, name] of fields.entries()) Object.defineProperty(input, name, { get() { trace.push(name); return coordinate + 3; } });
+            check(call('value-set-object-' + index, () => value.set(input)) === value, 'value set return');
+            results.push({ fields: fields.map(name => value[name]), trace: trace.splice(0) });
+            call('value-set-scalar-' + index, () => value.set(-0, NaN, undefined, null));
+            results.push({ fields: fields.map(name => value[name]), negativeZero: fields.map(name => Object.is(value[name], -0)) });
+        }
+        const raw = Symbol('value getter');
+        const input = { get x() { throw raw; } };
+        check(attempt('value-set-error', () => values[0].set(input)).error === raw, 'value getter identity');
+        driver.action = driver.result = null;
+        for (const value of nodes.reverse()) if (cc.isValid(value)) value._destroyImmediate();
+        for (const value of spare) if (cc.isValid(value) && !value.node) value._destroyImmediate();
+        const classResults = [];
+        const classes = globalThis.__nodeRestoreClasses;
+        if (classes) {
+            const names = ['Sprite', 'UITransform', 'UIOpacity', 'Label', 'Graphics', 'Mask', 'RichText', 'RenderRoot2D', 'Camera', 'Canvas', 'UIRenderer', 'Widget', 'Button', 'Toggle', 'ToggleContainer'];
+            call('direct-class-names', () => { for (const name of names) { classes.assert(cc[name]); classResults.push([name, classes.direct(cc[name]) ?? null]); } });
+            class Derived extends cc.UITransform {}
+            const inherited = attempt('native-base-guard', () => classes.assert(Derived));
+            check(inherited.error instanceof TypeError && inherited.error.message.includes('cannot extend native cc.UITransform'), 'native base guard');
+            const descriptor = Object.getOwnPropertyDescriptor(Derived, 'name');
+            Object.defineProperty(Derived, 'name', { configurable: true, get() { throw raw; } });
+            check(attempt('native-base-name-error', () => classes.assert(Derived)).error === raw, 'guard name getter');
+            Object.defineProperty(Derived, 'name', descriptor);
+            const widgets = Object.getOwnPropertyDescriptor(jsb.Director, '_installNativeWidgets');
+            Object.defineProperty(jsb.Director, '_installNativeWidgets', { configurable: true, get() { trace.push('widgets'); return widgets.value; } });
+            try { call('class-capability-getter', () => classes.direct(function Unknown() {})); }
+            finally { Object.defineProperty(jsb.Director, '_installNativeWidgets', widgets); }
+            classResults.push({ error: inherited.error.message, trace: trace.splice(0) });
+        }
+        let weak;
+        call('scope-releases-node', () => {
+            let temporary = new cc.Node('temporary-restore'); temporary.active = false;
+            scope(() => { temporary._components = [new cc.UIOpacity()]; });
+            temporary._destroyImmediate(); weak = new WeakRef(temporary); temporary = null;
+        });
+        driver.action = driver.result = null;
+        for (let i = 0; i < 5; ++i) { await new Promise(resolve => director.once(E.END_FRAME, resolve)); jsb.garbageCollect(); }
+        check(!weak.deref(), 'restore scope releases receiver'); results.push({ scopeCollected: true });
+        director.resume();
+        console.log('NODE_RESTORE ' + JSON.stringify({ native, restarted, observations, results, classResults }));
+        if (native && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(E.END_FRAME, () => __restartVM()); }
+        else cc.game.end();
+    }
+}

@@ -364,8 +364,8 @@ bool installShell(se::State& state) {
         }
         v8::Local<v8::Value> response;
         if (!state.args()[1].isObject() || !install_native_node_event_apis(state.args()[1].toObject()->_getJSObject()) || !configure_native_node_runtime_accessors(state.args()[1].toObject()->_getJSObject()) || !configure_native_node_views(state.args()[1].toObject()->_getJSObject(), response)) return false;
+        se::internal::jsToSeValue(v8::Isolate::GetCurrent(), response, &state.rval());
         if (state.args()[0].isUndefined()) {
-            se::internal::jsToSeValue(v8::Isolate::GetCurrent(), response, &state.rval());
             return true;
         }
     }

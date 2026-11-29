@@ -3448,6 +3448,32 @@ node native/tests/2d-poc/run-object-graph-clone.cjs <player.exe> <data目录> <�
 node native/tests/2d-poc/verify-object-graph-clone.cjs native/tests/2d-poc/build/native-director-stage3/object-graph-clone docs/acceptance/native-2d-20261129/native-object-graph-clone-checkpoint.json
 ```
 
+### Native Node 组件恢复与挂载检查点
+
+上一检查点实际 Node 克隆中的 readComponents、mountComponent、commitComponents 等残留，本轮由 C++ 接管。仍由 Node 的 C++ Component 数组持有组件，JS 可见数组是暂存或快照视图；不另建权威组件数组。快照版本、暂存读写、共同前缀、校验与重排、Native 属性恢复的调用位置、ScriptComponent 钩子位登记、Canvas 依赖补齐和失败回滚均保持既有顺序。回滚使用原捕获钩子重新挂载，不重复执行用户 getter；回滚自身异常仍替代原异常。
+
+`_withComponentRestore` 只管理运行时挂载事务，不解析序列化数据。每次调用有独立恢复表，嵌套调用保留外层表；回调或提交失败时按原顺序撤销，finally 恢复外层上下文和 `_isCloning`。Set/Map、some/every、数组迭代器、条目解构和原始异常继续使用实际对象的行为，不把用户覆写替换为另一套逻辑。C++ 在 VM 清理时释放本批元数据和恢复状态；专项验证已销毁的临时节点可被 GC 收集。
+
+JSB 仅登记原函数、类型/排除表和声明身份，选择 C++ 返回的方法。私有 `_installNativeShell` 同时登记壳层 getter 时也返回配置结果，使本地 read/mount/commit 引用同步切换；旧播放器忽略新元数据后继续原实现。Native 类型名称查询与禁止脚本继承的边界也由 C++ 执行，包含动态能力 getter、原始名称异常及15 个既有类型，不新增玩家类型或接口。没有新增 NativeComponent、智能指针或借用 Node 接口，也不修改 Web 源实现。
+
+默认 Node._instantiate、Node `_layer`/`_active` 和 Vec3/Quat/Size.set 的剩余执行一并接入 C++。保持 ValueType 对象读取与写入顺序、标量默认值、返回身份及函数元数据，Size 对象重载先写 height 再写 width。首次完整控件回归在 Button/Toggle Prefab 克隆中出现 Windows `0xC00000FD`；将新增恢复/数值分派从原大型分派函数独立后，原夹具恢复通过。失败播放器及同一 SDK 的失败运行日志保留，正式二进制重新验收，临时诊断代码已移除，没有增加线程栈或改变克隆结果来绕过此问题。
+
+Windows MSVC x64 instrumented Release 的共同34 项恢复操作，以及 Native 追加的4 项类型边界操作通过；Native 与上一播放器均重启 VM，结果/访问轨迹相同，关闭 Director 的组件配置执行原 TS 校准。覆盖快照/暂存身份、重排/移除、重复/外部所有者/非法条目、some 与 owner getter、脚本钩子扫描、挂载失败及回滚异常优先级、多节点和嵌套事务、条目迭代器关闭、可写 push/splice、函数描述符、原始异常、GC、实际 Node 和12 层 Node 克隆。
+
+Native 恢复专项76 个区间中74 个无引擎脚本；新增 Camera/Canvas 克隆的两个区间仍执行 Camera 特殊访问器/属性恢复、Rect.set/equals 和 Color.toUint32，没有 readComponents/mountComponent/commitComponents 或通用克隆函数残留。原对象图48 个区间现在全部无引擎脚本，先前两个 Node 失败区间关闭。构造/解析/查询/Color/控件/指针既有356 个区间仍通过，合计478 个通过区间，不代替两个 Camera 失败区间。Button/Toggle 夹具的 Prefab 克隆在 API 测量区间之外，因此本轮只签收其行为与栈安全，不宣称该 Prefab 路径零脚本。[核验记录](acceptance/native-2d-20261129/native-node-component-restore-checkpoint.json)
+
+ON、OFF、仅组件开启的对象图结果一致；旧 SDK 绑定40 个区间、Widget 数值夹具双 VM/1152 用例、Camera/Canvas 与复合渲染、八套/40 项 Jest、TypeScript 和两个 C++ 文件的 clang-format 12.0.1 通过。HTML5 实际重建 SHA-256 仍为 `44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db`。
+
+额外旧壳层检查：`run-widget-native-operations.cjs` 与上述 `run-frame-baseline.cjs --widgets` 是不同夹具。前者冻结 Native 子节点视图后，addChild 抛出 `Native Node hierarchy view is not writable`，未满足其“仅报告错误”断言；当前播放器、新 SDK 配旧播放器、旧 SDK 配旧播放器均复现。记录三组二进制/SDK/日志身份，保留 `legacyShellFrozenView=false`；需确认公开调用与帧内维护的错误交付合同并修复实现或过时断言，不能据数值夹具通过签收完整壳层队列。
+
+下一步按依赖迁移 Camera 特殊访问器与恢复方法、Rect/Color 运算，再覆盖其他默认渲染器恢复、Prefab 钩子与 ScriptComponent 构造。实际 DEBUG/Editor、普通 Release 回退、当前源码完整 Windows 队列、其余 UI/Root、注册表与内部引用、实现类隐藏及其他平台门禁继续开放，整帧目标仍未完成。
+
+```powershell
+node native/tests/2d-poc/run-node-component-restore.cjs <player.exe> <data目录> <输出.json> ON
+# 仅组件开启使用 OFF 参数；关闭所有组件 API 的配置使用原对象图夹具验证回退。
+node native/tests/2d-poc/verify-node-component-restore.cjs native/tests/2d-poc/build/native-director-stage3/node-component-restore docs/acceptance/native-2d-20261129/native-node-component-restore-checkpoint.json
+```
+
 ### PoC build 重复运行时清理
 
 用户要求腾出构建空间后，检查发现旧临时运行目录的 DLL 副本约占 629 GiB。本次按保留快照逐文件核对名称、大小和 SHA-256，仅删除旧临时运行目录中的重复普通 DLL；跳过链接、活动播放器、当前控件测试目录、CMake 缓存及正式基线目录。共删除 47,776 个文件，释放 74.39 GiB，结束时可用 80.01 GiB。逐个删除路径复核不存在，41 个保留参照文件哈希不变，SDK、资源、可执行文件及日志均保留。

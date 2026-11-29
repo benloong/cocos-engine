@@ -91,3 +91,14 @@ export function assertScriptComponentBase (ctor: Function): void {
         }
     }
 }
+
+if (jsb.Node._installNativeShell?.length === 5) {
+    const native = jsb.Node._installNativeShell(undefined, { componentClasses: {
+        namespace: n2d, binding: jsb, excluded: excludedDeclarations,
+        direct: directUIComponentName, assert: assertScriptComponentBase,
+    } });
+    if (native) {
+        directUIComponentName = native.direct;
+        assertScriptComponentBase = native.assert;
+    }
+}

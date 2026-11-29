@@ -39,7 +39,7 @@ import { installLegacyNativeNodeEvents } from './node-events.legacy';
 import { CCObject, CCObjectFlags } from '../core/data/object';
 import { NodeUIProperties } from './node-ui-properties';
 import { MobilityMode, NodeSpace, TransformBit } from './node-enum';
-import { IVec2Like, Mat4, Quat, Vec2, Vec3 } from '../core/math';
+import { IVec2Like, Mat4, Quat, Size, Vec2, Vec3 } from '../core/math';
 import { Layers } from './layers';
 import { editorExtrasTag, SerializationContext, SerializationOutput, serializeTag } from '../core/data';
 import { _tempFloatArray, fillMat4WithTempFloatArray } from './utils.jsb';
@@ -1790,21 +1790,30 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
     };
     if (nativeNodeRuntime) Object.assign(getters, nodeRuntime.getters);
     else nodeRuntime.installGetters(getters, runtimeFields);
-    if (nativeNodeEvents) jsb.Node._installNativeShell(getters, {
-        mask: Object.getOwnPropertyDescriptor(nodeProto, '_eventMask'),
-        nodeCtor: Object.getOwnPropertyDescriptor(nodeProto, '_ctor'),
-        children: Object.getOwnPropertyDescriptor(nodeProto, '_children'),
-        nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction,
-            runtimeViews: true,
-            batch: { components: nativeComponentAPI, commit: commitComponents, sync: syncNodeValues, active: ACTIVE_ON, trs: TRANSFORMBIT_TRS, events: NodeEventType },
-            staticDescriptors: Object.getOwnPropertyDescriptors(NodeCls), classRegistry: _nameToClass, serialization: serializationState },
-        ui: { prototype: NodeUIProperties.prototype, descriptors: Object.getOwnPropertyDescriptors(NodeUIProperties.prototype), warnID },
-        componentCleanup: { prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype) },
-        fieldCleanup: { prototype: Component.prototype, descriptor: Object.getOwnPropertyDescriptor(CCObject.prototype, '_destruct'),
-            classes: CCClass, classTest: CCClass._isCCClass, inheritance: CCClass.getInheritanceChain,
-            attrs: cclegacy.Class.Attr, getAttrs: cclegacy.Class.Attr.getClassAttrs, helpers: js, value: js.value, jit: SUPPORT_JIT },
-    });
-    else jsb.Node._installNativeShell(getters);
+    if (nativeNodeEvents) {
+        const native = jsb.Node._installNativeShell(getters, {
+            mask: Object.getOwnPropertyDescriptor(nodeProto, '_eventMask'),
+            nodeCtor: Object.getOwnPropertyDescriptor(nodeProto, '_ctor'),
+            children: Object.getOwnPropertyDescriptor(nodeProto, '_children'),
+            nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction,
+                runtimeViews: true,
+                restore: { component: Component, namespace: n2d, binding: jsb, legacy: cclegacy,
+                    read: readComponents, mount: mountComponent, commit: commitComponents, direct: directUIComponentName, assert: assertScriptComponentBase,
+                    editor: EDITOR, editorAPI: EDITOR ? EditorExtends : undefined },
+                batch: { components: nativeComponentAPI, commit: commitComponents, sync: syncNodeValues, active: ACTIVE_ON, trs: TRANSFORMBIT_TRS, events: NodeEventType },
+                staticDescriptors: Object.getOwnPropertyDescriptors(NodeCls), classRegistry: _nameToClass, serialization: serializationState },
+            ui: { prototype: NodeUIProperties.prototype, descriptors: Object.getOwnPropertyDescriptors(NodeUIProperties.prototype), warnID },
+            componentCleanup: { prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype) },
+            fieldCleanup: { prototype: Component.prototype, descriptor: Object.getOwnPropertyDescriptor(CCObject.prototype, '_destruct'),
+                classes: CCClass, classTest: CCClass._isCCClass, inheritance: CCClass.getInheritanceChain,
+                attrs: cclegacy.Class.Attr, getAttrs: cclegacy.Class.Attr.getClassAttrs, helpers: js, value: js.value, jit: SUPPORT_JIT },
+        });
+        if (native?.restore) {
+            readComponents = native.restore.read;
+            mountComponent = native.restore.mount;
+            commitComponents = native.restore.commit;
+        }
+    } else jsb.Node._installNativeShell(getters);
 }
 
 if (typeof jsb.Director?._installNodePointerMethods === 'function') {
@@ -1832,6 +1841,7 @@ if (nativeDestruction && jsb.Node._installNativeShell?.length === 5) {
 if (jsb.Node._installNativeShell?.length === 5 && jsb.Vec2 && jsb.Vec3 && jsb.Vec4 && jsb.Quat && jsb.Mat3 && jsb.Mat4) {
     jsb.Node._installNativeShell(undefined, { mathViews: {
         vec2: Vec2.prototype, vec2Descriptors: Object.getOwnPropertyDescriptors(Vec2.prototype),
+        setValues: [Vec3, Quat, Size],
         types: [
             { prototype: jsb.Vec2.prototype, descriptors: Object.getOwnPropertyDescriptors(jsb.Vec2.prototype), fields: ['x', 'y'] },
             { prototype: jsb.Vec3.prototype, descriptors: Object.getOwnPropertyDescriptors(jsb.Vec3.prototype), fields: ['x', 'y', 'z'] },

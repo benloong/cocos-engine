@@ -78,6 +78,19 @@ enum Method { FIELD,
               FIND_CHILD_COMPONENT,
               FIND_CHILD_COMPONENTS,
               COMPONENT_SNAPSHOT,
+              COMPONENT_RESTORE_SET,
+              COMPONENT_RESTORE_READ,
+              COMPONENT_RESTORE_MOUNT,
+              COMPONENT_RESTORE_COMMIT,
+              COMPONENT_RESTORE_SCOPE,
+              COMPONENT_RESTORE_VALID,
+              COMPONENT_RESTORE_FILTER,
+              COMPONENT_WRITABLE,
+              COMPONENT_WRITABLE_EDIT,
+              COMPONENT_CLASS_DIRECT,
+              COMPONENT_CLASS_ASSERT,
+              NODE_INSTANTIATE,
+              VALUE_TYPE_SET,
               SCENE_CTOR,
               SCENE_GLOBAL_GET,
               SCENE_GLOBAL_SET,
@@ -473,6 +486,7 @@ se::Value reflectPrototype, directorAllocator, directorServices;
 se::Value componentColor, componentRect, componentValueType;
 se::Value controlMetadata, controlEmitEvents;
 se::Value cloneRuntime, cloneCleanup, cloneValueDescriptor, cloneNestedCallback, cloneChildrenCallback;
+se::Value componentClasses, componentRestore, componentRestoreScope;
 se::Value colorBindings, colorWrites;
 se::Value maskFieldGet, maskFieldSet;
 se::Value renderEntityClass;
@@ -1625,7 +1639,292 @@ bool runtimeViews(Value owner) {
         if (!typedArray(types[i], {buffer, v8::Integer::New(isolate(), offsets[i]), v8::Integer::New(isolate(), lengths[i])}, value) || !set(owner, fields[i + 6], value)) return false;
     return optional(owner, "_rememberShellViews", {}, ignored);
 }
+bool loopLength(Value list, uint32_t index, bool& inside);
+bool restoreRead(Value node, Value& result) {
+    Value cached, version, fresh, ignored;
+    if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 1)}, cached)) return false;
+    version = undefined();
+    if (!cached->IsNullOrUndefined() && !get(cached, "version", version)) return false;
+    if (!dynamic(node, "_readComponents", {version}, fresh)) return false;
+    if (!truth(fresh)) {
+        result = cached;
+        return true;
+    }
+    if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 1), fresh}, ignored)) return false;
+    result = fresh;
+    return true;
+}
+const char* const directComponentTypes[]{"Sprite", "UITransform", "UIOpacity", "Label", "Graphics", "Mask", "RichText", "RenderRoot2D", "Camera", "Canvas", "UIRenderer", "Widget", "Button", "Toggle", "ToggleContainer"};
+bool directComponentType(const char* name, Value& result) {
+    Value owner;
+    return get(js(componentClasses), std::string(name) == "Camera" ? "binding" : "namespace", owner) && get(owner, std::string(name) == "Camera" ? "CameraComponent" : name, result);
+}
+bool directComponentName(Value type, Value& result) {
+    Value binding, node, create, director, capability, candidate;
+    result = undefined();
+    if (!get(js(componentClasses), "binding", binding) || !get(binding, "Node", node) || !get(node, "_createUIComponent", create)) return false;
+    if (!truth(create)) return true;
+    for (const char* name : {"Camera", "Canvas", "RenderRoot2D", "UITransform"}) {
+        if (!directComponentType(name, candidate)) return false;
+        if (type->StrictEquals(candidate)) {
+            result = key(name);
+            return true;
+        }
+    }
+    for (const char* name : {"UIRenderer", "Widget"}) {
+        if (!directComponentType(name, candidate)) return false;
+        if (type->StrictEquals(candidate)) {
+            if (!get(binding, "Director", director)) return false;
+            capability = undefined();
+            if (!director->IsNullOrUndefined() && !get(director, std::string(name) == "UIRenderer" ? "_installNativeUIQueue" : "_installNativeWidgets", capability)) return false;
+            if (capability->IsFunction()) {
+                result = key(name);
+                return true;
+            }
+        }
+    }
+    if (!get(binding, "Director", director)) return false;
+    capability = undefined();
+    if (!director->IsNullOrUndefined() && !get(director, "_installNativeWidgets", capability)) return false;
+    if (capability->IsFunction()) {
+        for (const char* name : {"Button", "Toggle", "ToggleContainer"}) {
+            if (!directComponentType(name, candidate)) return false;
+            if (type->StrictEquals(candidate)) {
+                result = key(name);
+                return true;
+            }
+        }
+    }
+    for (const char* name : {"Label", "Mask", "RichText", "Graphics", "UIOpacity"}) {
+        if (!directComponentType(name, candidate)) return false;
+        if (type->StrictEquals(candidate)) {
+            result = key(name);
+            return true;
+        }
+    }
+    return true;
+}
+bool assertComponentBase(Value type) {
+    Value binding, node, create, excluded, value, candidate, prototype, message, constructor, thrown;
+    if (!get(js(componentClasses), "binding", binding) || !get(binding, "Node", node) || !get(node, "_createScriptComponent", create)) return false;
+    if (!truth(create) || !type->IsFunction()) return true;
+    if (!get(js(componentClasses), "excluded", excluded) || !dynamic(excluded, "has", {type}, value)) return false;
+    if (truth(value)) return true;
+    for (const char* name : directComponentTypes) {
+        if (!directComponentType(name, candidate)) return false;
+        if (type->StrictEquals(candidate)) return true;
+    }
+    for (const char* name : directComponentTypes) {
+        if (std::string(name) != "Sprite") {
+            if (!get(node, "_createUIComponent", create)) return false;
+            if (!truth(create)) continue;
+        }
+        if (!directComponentType(name, candidate)) return false;
+        if (!truth(candidate)) continue;
+        bool matches;
+        if (!get(type, "prototype", prototype)) return false;
+        if (!candidate->IsObject()) return fail("Right-hand side of instanceof is not an object");
+        if (!prototype->InstanceOf(context(), candidate.As<v8::Object>()).To(&matches)) return false;
+        if (!matches) continue;
+        const std::string suffix = std::string(" cannot extend native cc.") + name + ". Use composition with node.getComponent(" + name + ").";
+        if (!get(type, "name", value) || !add_native_pointer_values(value, key(suffix.c_str()), message) || !get(context()->Global(), "TypeError", constructor) || !construct(constructor, {message}, constructor, thrown)) return false;
+        isolate()->ThrowException(thrown);
+        return false;
+    }
+    return true;
+}
+bool restoreMount(Value node, Value component) {
+    Value type, method, ignored, candidate, direct;
+    if (!get(component, "constructor", type) || !get(js(componentRestore), "assert", method) || !call(method, undefined(), {type}, ignored) || !get(component, "constructor", type)) return false;
+    bool restore = false;
+    for (const char* name : {"Sprite", "Label", "Graphics", "RichText", "Camera", "UIRenderer"}) {
+        if (!directComponentType(name, candidate)) return false;
+        if (!type->StrictEquals(candidate)) continue;
+        if (std::string(name) == "UIRenderer") {
+            if (!get(js(componentRestore), "direct", method) || !call(method, undefined(), {type}, direct)) return false;
+            restore = truth(direct);
+        } else
+            restore = true;
+        break;
+    }
+    int hooks = 0;
+    if (restore) {
+        Value prototype, invoker;
+        if (!get(type, "prototype", prototype) || !get(prototype, "_restoreNativeProperties", method) || !get(method, "call", invoker) || !invokeCall(method, invoker, component, {}, ignored)) return false;
+    } else {
+        if (!get(component, "constructor", candidate) || !get(js(componentRestore), "direct", method) || !call(method, undefined(), {candidate}, direct)) return false;
+        if (!truth(direct)) {
+            const char* const names[]{"__preload", "onLoad", "onEnable", "start", "update", "lateUpdate", "onDisable", "onDestroy"};
+            for (int i = 0; i < 8; ++i) {
+                if (!get(component, names[i], method)) return false;
+                if (method->IsFunction()) hooks |= 1 << i;
+            }
+        }
+    }
+    if (!dynamic(node, "_mountComponent", {component, v8::Integer::New(isolate(), hooks)}, ignored)) return false;
+    if (!truth(ignored)) {
+        Value name, message, constructor, thrown;
+        if (!get(node, "name", name) || !add_native_pointer_values(key("Cannot mount component on "), name, message) || !get(context()->Global(), "Error", constructor) || !construct(constructor, {message}, constructor, thrown)) return false;
+        isolate()->ThrowException(thrown);
+        return false;
+    }
+    return clearRestoredComponent(component);
+}
+bool restoreInvalid(Value node) {
+    Value ignored, name, message, constructor, thrown;
+    if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0), undefined()}, ignored) || !get(node, "name", name) || !add_native_pointer_values(key("Invalid restored components on "), name, message) || !get(context()->Global(), "Error", constructor) || !construct(constructor, {message}, constructor, thrown)) return false;
+    isolate()->ThrowException(thrown);
+    return false;
+}
+bool restoreCommit(Value node) {
+    Value staged, previous, unique, size, length, method, invalid, ignored;
+    if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0)}, staged)) return false;
+    if (!truth(staged)) return true;
+    if (!dynamic(node, "_readComponents", {}, previous) || !get(context()->Global(), "Set", method) || !construct(method, {staged}, method, unique) || !get(unique, "size", size) || !get(staged, "length", length)) return false;
+    if (!size->StrictEquals(length)) return restoreInvalid(node);
+    if (!make(COMPONENT_RESTORE_VALID, "", 1, {node}, method) || !dynamic(staged, "some", {method}, invalid)) return false;
+    if (truth(invalid)) return restoreInvalid(node);
+    if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0), undefined()}, ignored)) return false;
+    uint32_t prefix = 0;
+    for (;; ++prefix) {
+        bool inside;
+        Value old, next;
+        if (!loopLength(previous, prefix, inside)) return false;
+        if (!inside) break;
+        const auto index = v8::Integer::NewFromUnsigned(isolate(), prefix);
+        if (!get(previous, index, old) || !get(staged, index, next)) return false;
+        if (!old->StrictEquals(next)) break;
+    }
+    Value suffix;
+    if (!dynamic(previous, "slice", {v8::Integer::NewFromUnsigned(isolate(), prefix)}, suffix) || !each(suffix, [&](Value item) { return dynamic(node, "_unmountComponent", {item}, ignored); })) return false;
+    uint32_t index = prefix;
+    v8::TryCatch catcher(isolate());
+    bool ok = [&]() {
+        for (;; ++index) {
+            bool inside;
+            Value component;
+            if (!loopLength(staged, index, inside)) return false;
+            if (!inside) break;
+            if (!get(staged, v8::Integer::NewFromUnsigned(isolate(), index), component) || !restoreMount(node, component)) return false;
+        }
+        return each(staged, [&](Value component) {
+            Value type, canvas, native;
+            if (!get(component, "constructor", type) || !get(js(componentRestore), "namespace", canvas) || !get(canvas, "Canvas", canvas)) return false;
+            return !type->StrictEquals(canvas) || (get(component, "_native", native) && dynamic(native, "ensureRenderRoot", {}, ignored));
+        });
+    }();
+    if (ok) return true;
+    Value thrown;
+    if (catcher.HasCaught()) {
+        thrown = catcher.Exception();
+        catcher.Reset();
+    }
+    while (index > prefix) {
+        Value component;
+        if (!get(staged, v8::Integer::NewFromUnsigned(isolate(), --index), component) || !dynamic(node, "_unmountComponent", {component}, ignored)) {
+            if (catcher.HasCaught()) catcher.ReThrow();
+            return false;
+        }
+    }
+    if (!dynamic(previous, "slice", {v8::Integer::NewFromUnsigned(isolate(), prefix)}, suffix) || !each(suffix, [&](Value component) { return dynamic(node, "_mountComponent", {component, v8::Integer::New(isolate(), -1)}, ignored); })) {
+        if (catcher.HasCaught()) catcher.ReThrow();
+        return false;
+    }
+    if (!thrown.IsEmpty()) isolate()->ThrowException(thrown);
+    if (catcher.HasCaught()) catcher.ReThrow();
+    return false;
+}
+Value restoreScope() { return componentRestoreScope.isObject() ? js(componentRestoreScope) : undefined(); }
+bool restoreSet(Value node, Value components) {
+    Value ignored, has, previous;
+    if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0), components}, ignored)) return false;
+    const auto scope = restoreScope();
+    if (!truth(scope)) return true;
+    if (!dynamic(scope, "has", {node}, has)) return false;
+    return truth(has) || (dynamic(node, "_readComponents", {}, previous) && dynamic(scope, "set", {node, previous}, ignored));
+}
+bool restoreSnapshot(Value node, Value& result) {
+    Value staged, has, game, cloning, active, method;
+    if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0)}, staged)) return false;
+    if (truth(staged)) {
+        const auto scope = restoreScope();
+        if (truth(scope) && !dynamic(scope, "has", {node}, has)) return false;
+        if (truth(scope) && truth(has)) {
+            result = staged;
+            return true;
+        }
+        if (!get(js(legacy), "game", game)) return false;
+        cloning = undefined();
+        if (!game->IsNullOrUndefined() && !get(game, "_isCloning", cloning)) return false;
+        if (truth(cloning)) {
+            result = staged;
+            return true;
+        }
+    }
+    if (!restoreCommit(node) || !restoreRead(node, result) || !get(js(serializationState), "node", active)) return false;
+    if (!node->StrictEquals(active)) {
+        if (!get(js(legacy), "game", game)) return false;
+        cloning = undefined();
+        if (!game->IsNullOrUndefined() && !get(game, "_isCloning", cloning)) return false;
+        if (!truth(cloning)) return true;
+    }
+    return make(COMPONENT_RESTORE_FILTER, "", 1, {}, method) && dynamic(result, "filter", {method}, result);
+}
+bool restoreTransaction(Value restore, Value& result) {
+    const auto outer = restoreScope();
+    Value scope, constructor, game, wasCloning, ignored;
+    if (!get(context()->Global(), "Map", constructor) || !construct(constructor, {}, constructor, scope) || !get(js(legacy), "game", game) || !get(game, "_isCloning", wasCloning)) return false;
+    root(scope, componentRestoreScope);
+    v8::TryCatch catcher(isolate());
+    bool ok = [&]() {
+        Value keys;
+        if (!call(restore, undefined(), {}, result) || !dynamic(scope, "keys", {}, keys)) return false;
+        return each(keys, [&](Value node) { return restoreCommit(node); });
+    }();
+    Value thrown;
+    if (!ok && catcher.HasCaught()) {
+        thrown = catcher.Exception();
+        catcher.Reset();
+    }
+    if (!ok) {
+        ok = each(scope, [&](Value entry) {
+            Value node, previous, current, length, count, callback, equal;
+            // Map entries use ordinary two-element arrays in the default path.
+            // Destructuring still observes an overridden entry iterator.
+            int index = 0;
+            bool stop = false;
+            if (!each(
+                    entry, [&](Value value) { if (index++ == 0) node = value; else previous = value; stop = index == 2; return true; }, &stop)) return false;
+            if (node.IsEmpty()) node = undefined();
+            if (previous.IsEmpty()) previous = undefined();
+            if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0), undefined()}, ignored) || !dynamic(node, "_readComponents", {}, current) || !get(current, "length", length) || !get(previous, "length", count)) return false;
+            bool same = length->StrictEquals(count);
+            if (same) {
+                if (!make(COMPONENT_RESTORE_VALID, "", 2, {previous, v8::True(isolate())}, callback) || !dynamic(current, "every", {callback}, equal)) return false;
+                same = truth(equal);
+            }
+            return same || (each(current, [&](Value component) { return dynamic(node, "_unmountComponent", {component}, ignored); }) && each(previous, [&](Value component) { return dynamic(node, "_mountComponent", {component, v8::Integer::New(isolate(), -1)}, ignored); }));
+        });
+        if (!ok && catcher.HasCaught()) {
+            thrown = catcher.Exception();
+            catcher.Reset();
+        }
+        ok = false;
+    }
+    if (outer->IsUndefined())
+        componentRestoreScope.setUndefined();
+    else
+        root(outer, componentRestoreScope);
+    if (!get(js(legacy), "game", game) || !set(game, "_isCloning", wasCloning)) {
+        if (catcher.HasCaught()) catcher.ReThrow();
+        return false;
+    }
+    if (!thrown.IsEmpty()) isolate()->ThrowException(thrown);
+    if (catcher.HasCaught()) catcher.ReThrow();
+    return ok;
+}
 bool componentSnapshot(Value receiver, Value original, Value& result) {
+    if (componentRestore.isObject()) return restoreSnapshot(receiver, result);
     Value pending, active, game, cached, version, fresh, ignored;
     if (!dynamic(receiver, "_shellState", {v8::Integer::New(isolate(), 0)}, pending) || !get(js(serializationState), "node", active) || !get(js(legacy), "game", game)) return false;
     bool cloning = false;
@@ -5567,7 +5866,117 @@ bool builtinCameraCall(Method kind, Object data, Value receiver, const Arguments
     }
     return false;
 }
-bool run(Object data, Value receiver, const Arguments& arguments, Value& result) {
+bool componentRestoreCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
+    const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
+    Value value, other, name, method, ignored;
+    result = undefined();
+    if (kind == COMPONENT_CLASS_DIRECT) return directComponentName(arg(0), result);
+    if (kind == COMPONENT_CLASS_ASSERT) return assertComponentBase(arg(0));
+    if (kind == VALUE_TYPE_SET) {
+        Value mode;
+        if (!capture(1, mode)) return false;
+        const auto kind = mode.As<v8::Int32>()->Value();
+        const bool object = (arg(0)->IsObject() && !arg(0)->IsFunction()) || arg(0)->IsNull();
+        const char* const vectorFields[]{"x", "y", "z", "w"};
+        const char* const sizeFields[]{"width", "height"};
+        const int count = kind == 2 ? 2 : kind == 1 ? 4
+                                                    : 3;
+        for (int index = 0; index < count; ++index) {
+            const int coordinate = object && kind == 2 ? 1 - index : index;
+            const auto* field = kind == 2 ? sizeFields[coordinate] : vectorFields[coordinate];
+            if (object) {
+                if (!get(arg(0), field, value)) return false;
+            } else {
+                value = arg(index);
+                if (kind == 1 && index == 3) {
+                    if (value->IsNullOrUndefined()) value = v8::Integer::New(isolate(), 1);
+                } else if (!truth(value))
+                    value = v8::Integer::New(isolate(), 0);
+            }
+            if (!set(receiver, field, value)) return false;
+        }
+        result = receiver;
+        return true;
+    }
+    if (kind == COMPONENT_RESTORE_READ) return restoreRead(arg(0), result);
+    if (kind == COMPONENT_RESTORE_MOUNT) return restoreMount(arg(0), arg(1));
+    if (kind == COMPONENT_RESTORE_COMMIT) return restoreCommit(arg(0));
+    if (kind == COMPONENT_RESTORE_SET) return restoreSet(receiver, arg(0));
+    if (kind == COMPONENT_RESTORE_SCOPE) return restoreTransaction(arg(0), result);
+    if (kind == COMPONENT_RESTORE_VALID) {
+        Value owner;
+        if (!capture(1, owner)) return false;
+        if (data.As<v8::Array>()->Length() > 2) {
+            if (!get(owner, arg(1), value)) return false;
+            result = v8::Boolean::New(isolate(), arg(0)->StrictEquals(value));
+            return true;
+        }
+        bool component;
+        if (!get(js(componentRestore), "component", value) || !value->IsObject() || !arg(0)->InstanceOf(context(), value.As<v8::Object>()).To(&component)) return false;
+        if (!component) {
+            result = v8::True(isolate());
+            return true;
+        }
+        if (!get(arg(0), "node", value)) return false;
+        const bool attached = truth(value);
+        if (attached && !get(arg(0), "node", value)) return false;
+        result = v8::Boolean::New(isolate(), attached && !value->StrictEquals(owner));
+        return true;
+    }
+    if (kind == COMPONENT_RESTORE_FILTER) {
+        if (!get(arg(0), "constructor", value) || !get(js(componentRestore), "namespace", other) || !get(other, "RenderRoot2D", other)) return false;
+        if (!value->StrictEquals(other)) {
+            result = v8::True(isolate());
+            return true;
+        }
+        if (!get(arg(0), "_native", value) || !dynamic(value, "isCanvasDependency", {}, other)) return false;
+        result = v8::Boolean::New(isolate(), !truth(other));
+        return true;
+    }
+    if (kind == COMPONENT_WRITABLE) {
+        if (!dynamic(receiver, "_shellState", {v8::Integer::New(isolate(), 0)}, result)) return false;
+        if (truth(result)) return true;
+        if (!dynamic(receiver, "_readComponents", {}, result)) return false;
+        for (const char* edit : {"push", "splice"}) {
+            Value object, defineMethod;
+            const auto property = v8::Object::New(isolate());
+            if (!make(COMPONENT_WRITABLE_EDIT, "value", 0, {receiver, result, key(edit)}, method) || !property->CreateDataProperty(context(), key("value"), method).FromMaybe(false) || !objectMethod("defineProperty", object, defineMethod) || !call(defineMethod, object, {result, key(edit), property}, ignored)) return false;
+        }
+        return true;
+    }
+    if (kind == COMPONENT_WRITABLE_EDIT) {
+        Value node, view, edit, next, array, prototype, reflect, apply, args, splice, invoker, length;
+        if (!capture(1, node) || !capture(2, view) || !capture(3, edit) || !dynamic(node, "_readComponents", {}, next) || !get(context()->Global(), "Reflect", reflect) || !get(reflect, "apply", apply) || !get(context()->Global(), "Array", array) || !get(array, "prototype", prototype) || !get(prototype, edit, method)) return false;
+        const auto supplied = v8::Array::New(isolate(), static_cast<int>(arguments.size()));
+        for (uint32_t i = 0; i < arguments.size(); ++i)
+            if (!supplied->CreateDataProperty(context(), i, arguments[i]).FromMaybe(false)) return false;
+        if (!call(apply, reflect, {method, next, supplied}, result) || !dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0), next}, ignored) || !restoreCommit(node) || !get(context()->Global(), "Array", array) || !get(array, "prototype", prototype) || !get(prototype, "splice", splice) || !get(splice, "call", invoker) || !get(view, "length", length)) return false;
+        Arguments copied{v8::Integer::New(isolate(), 0), length};
+        if (!each(next, [&](Value component) { copied.push_back(component); return true; })) return false;
+        return invokeCall(splice, invoker, view, std::move(copied), ignored);
+    }
+    if (kind == NODE_INSTANTIATE) {
+        Value clone = arg(0), prefab, editor, api;
+        if (!truth(clone)) {
+            if (!get(js(legacy), "instantiate", value) || !dynamic(value, "_clone", {receiver, receiver}, clone)) return false;
+        }
+        if (!get(clone, "_prefab", prefab) || !get(js(componentRestore), "editor", editor)) return false;
+        if (truth(editor) && truth(prefab)) {
+            if (!get(prefab, "root", value)) return false;
+            if (clone->StrictEquals(value)) {
+                if (!get(js(componentRestore), "editorAPI", api) || !get(api, "PrefabUtils", api) || !get(api, "addPrefabInstance", method)) return false;
+                if (!method->IsNullOrUndefined() && !call(method, api, {clone}, ignored)) return false;
+            }
+        }
+        if (!set(clone, "_parent", v8::Null(isolate()))) return false;
+        if (!dynamic(clone, "_onBatchCreated", {arg(1)}, ignored)) return false;
+        result = clone;
+        return true;
+    }
+    return fail("Invalid component restoration operation");
+}
+bool runBody(Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
     Value kindValue;
     if (!data->Get(context(), 0).ToLocal(&kindValue)) return false;
@@ -5859,7 +6268,12 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
             if (!get(setup, "components", value)) return false;
             if (truth(value)) {
                 if (!dynamic(receiver, "_shellState", {v8::Integer::New(isolate(), 0)}, value)) return false;
-                if (truth(value) && (!get(setup, "commit", method) || !call(method, undefined(), {receiver}, ignored))) return false;
+                if (truth(value)) {
+                    if (componentRestore.isObject()) {
+                        if (!restoreCommit(receiver)) return false;
+                    } else if (!get(setup, "commit", method) || !call(method, undefined(), {receiver}, ignored))
+                        return false;
+                }
             }
             Value mask;
             int32_t bits, active;
@@ -7950,6 +8364,14 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind == SET_ENABLED) return input("_setInputEnabled", {value, arg(0), arg(1)->IsUndefined() ? Value(v8::False(isolate())) : arg(1)}, ignored);
     return dynamic(value, "_destroyShellProcessor", {}, ignored);
 }
+bool run(Object data, Value receiver, const Arguments& arguments, Value& result) {
+    Value value;
+    if (!data->Get(context(), 0).ToLocal(&value)) return false;
+    const auto kind = static_cast<Method>(value.As<v8::Int32>()->Value());
+    if (kind >= COMPONENT_RESTORE_SET && kind <= VALUE_TYPE_SET) return componentRestoreCall(kind, data, receiver, arguments, result);
+    if (kind == COMPONENT_SNAPSHOT && componentRestore.isObject()) return restoreSnapshot(receiver, result);
+    return runBody(data, receiver, arguments, result);
+}
 void initialize() {
     if (!methodKey.IsEmpty()) return;
     methodKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.node.runtime.method")));
@@ -7991,6 +8413,7 @@ void initialize() {
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
         for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &cloneChildrenCallback, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
+        for (auto* value : {&componentClasses, &componentRestore, &componentRestoreScope}) value->setUndefined();
         fieldCleanupJIT = true;
         nativeWindowResizeReady = false;
         nativeWindowResizeForced = false;
@@ -8048,10 +8471,10 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
             builtinPipelineObserverCleanup = false;
         });
     };
-    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837) {
+    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837 || length == 2553517) {
         uint64_t sdkHash = UINT64_C(14695981039346656037);
         for (const unsigned char byte : text) sdkHash = (sdkHash ^ byte) * UINT64_C(1099511628211);
-        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85)) {
+        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85) || sdkHash == UINT64_C(0x164e39d397a702bb)) {
             registerCleanup();
             geometryScripts.push_back(scriptId);
         }
@@ -8267,6 +8690,17 @@ bool configure_native_node_runtime_accessors(Object metadata) {
 bool configure_native_node_views(Object metadata, Value& response) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
+    if (!get(metadata, "componentClasses", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        root(setup, componentClasses);
+        const auto packet = v8::Object::New(isolate());
+        for (const auto& entry : {std::pair<const char*, Method>{"direct", COMPONENT_CLASS_DIRECT}, {"assert", COMPONENT_CLASS_ASSERT}}) {
+            Value original, body, proxy;
+            if (!get(setup, entry.first, original) || !make(entry.second, "", 1, {}, body, true) || !publicUtilityProxy(original, body, proxy) || !tagAssetMethod(original, entry.second, {}) || !packet->CreateDataProperty(context(), key(entry.first), proxy).FromMaybe(false)) return false;
+        }
+        response = packet;
+    }
     if (!get(metadata, "renderSceneView", setup)) return false;
     if (setup->IsObject()) {
         initialize();
@@ -8279,6 +8713,18 @@ bool configure_native_node_views(Object metadata, Value& response) {
         initialize();
         Value types;
         if (!get(setup, "vec2", prototype) || !prototype->IsObject() || !get(setup, "vec2Descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "set", VEC2_SET_VALUE, 2, false, NO_SETTER, {}, true, true) || !get(setup, "types", types)) return false;
+        Value values;
+        if (!get(setup, "setValues", values)) return false;
+        if (values->IsObject()) {
+            int index = 0;
+            if (!each(values, [&](Value type) {
+                    Value owner, object, method, snapshot;
+                    if (!get(type, "prototype", owner) || !owner->IsObject() || !objectMethod("getOwnPropertyDescriptors", object, method) || !call(method, object, {owner}, snapshot) || !snapshot->IsObject()) return false;
+                    const int length = index == 2 ? 2 : index == 1 ? 4
+                                                                   : 3;
+                    return installMember(owner.As<v8::Object>(), snapshot.As<v8::Object>(), "set", VALUE_TYPE_SET, length, false, NO_SETTER, {v8::Integer::New(isolate(), index++)}, true, true);
+                })) return false;
+        }
         if (!each(types, [&](Value entry) {
                 Value owner, snapshot, fields;
                 if (!get(entry, "prototype", owner) || !owner->IsObject() || !get(entry, "descriptors", snapshot) || !snapshot->IsObject() || !get(entry, "fields", fields) || !installMember(owner.As<v8::Object>(), snapshot.As<v8::Object>(), "_data", MATH_DATA, 0, false, NO_SETTER, {}, false, true, false, "_data")) return false;
@@ -9284,6 +9730,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!get(setup, "runtimeViews", runtimeViews)) return false;
         if (truth(runtimeViews) && (!installMember(proto, snapshot, "active", BIT_GET, 0, true, NODE_ACTIVE_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 2)}, false, true) || !installMember(proto, snapshot, "_parent", NODE_PARENT_GET, 0, true, NODE_PARENT_SET, {}, false, true) || !installMember(proto, snapshot, "prefab", SYSTEM_GET, 0, true, NO_SETTER, {key("_prefab")}, false, true) || !installMember(proto, snapshot, "_siblingIndex", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedInt32Arr"), v8::Integer::New(isolate(), 0)}, false, true))) return false;
         if (truth(runtimeViews)) {
+            if (!installMember(proto, snapshot, "_layer", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedUint32Arr"), v8::Integer::New(isolate(), 1)}) || !installMember(proto, snapshot, "_active", BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 2)})) return false;
             if (!installMember(proto, snapshot, "parent", NODE_PUBLIC_PARENT_GET, 0, true, NODE_PUBLIC_PARENT_SET, {}, false, true) || !installMember(proto, snapshot, "addChild", NODE_ADD_CHILD, 1, false, NO_SETTER, {}, false, true)) return false;
             for (const char* name : {"setParent", "removeChild", "removeAllChildren", "removeFromParent"}) {
                 Value expected, original;
@@ -9315,8 +9762,20 @@ bool configure_native_node_views(Object metadata, Value& response) {
             {"_findComponent", FIND_COMPONENT, 2}, {"_findComponents", FIND_COMPONENTS, 3}, {"_findChildComponent", FIND_CHILD_COMPONENT, 2}, {"_findChildComponents", FIND_CHILD_COMPONENTS, 3}};
         for (const auto& entry : helpers)
             if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), entry.name, entry.kind, entry.length, false, NO_SETTER, {})) return false;
+        Value restore;
+        if (!get(setup, "restore", restore)) return false;
+        if (restore->IsObject()) {
+            root(restore, componentRestore);
+            const auto methods = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
+            for (const auto& entry : {std::pair<const char*, Method>{"read", COMPONENT_RESTORE_READ}, {"mount", COMPONENT_RESTORE_MOUNT}, {"commit", COMPONENT_RESTORE_COMMIT}}) {
+                Value original, body, proxy;
+                if (!get(restore, entry.first, original) || !make(entry.second, "", entry.second == COMPONENT_RESTORE_MOUNT ? 2 : 1, {}, body, true) || !publicUtilityProxy(original, body, proxy) || !tagAssetMethod(original, entry.second, {}) || !methods->CreateDataProperty(context(), key(entry.first), proxy).FromMaybe(false)) return false;
+            }
+            if (!packet->CreateDataProperty(context(), key("restore"), methods).FromMaybe(false) || !installMember(type.As<v8::Object>(), statics.As<v8::Object>(), "_withComponentRestore", COMPONENT_RESTORE_SCOPE, 1, false, NO_SETTER, {}, false, true) || !installMember(proto, snapshot, "getWritableComponents", COMPONENT_WRITABLE, 0, false, NO_SETTER, {}, false, true) || !installMember(proto, snapshot, "_instantiate", NODE_INSTANTIATE, 2, false, NO_SETTER, {}, false, true)) return false;
+            response = packet;
+        }
         Value componentDescriptor, componentGetter;
-        if (!get(snapshot, "_components", componentDescriptor) || !componentDescriptor->IsObject() || !own(componentDescriptor.As<v8::Object>(), "get", componentGetter) || !installMember(proto, snapshot, "_components", COMPONENT_SNAPSHOT, 0, true, NO_SETTER, {componentGetter})) return false;
+        if (!get(snapshot, "_components", componentDescriptor) || !componentDescriptor->IsObject() || !own(componentDescriptor.As<v8::Object>(), "get", componentGetter) || !installMember(proto, snapshot, "_components", COMPONENT_SNAPSHOT, 0, true, componentRestore.isObject() ? COMPONENT_RESTORE_SET : NO_SETTER, {componentGetter})) return false;
         const struct {
             const char* name;
             const char* field;
