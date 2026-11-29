@@ -1,0 +1,317 @@
+{
+  "date": "2026-11-29",
+  "batch": 88,
+  "status": "Ordered native child events and actual JSB pointer handoff checkpoint; remaining control and fallback gates are open",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "predecessor": "d8f90e1ee9",
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-button-bindings-checkpoint.json",
+    "sha256": "53dd541a3fac567a65a973344115e9aa9d76be7dcc9d14729f4f8fc0001febac"
+  },
+  "scope": "Windows MSVC x64 instrumented Release, ON/OFF/component-only; Native paths checked in two VMs",
+  "gates": {
+    "orderedChildListeners": true,
+    "targetOff": true,
+    "reenableOrdering": true,
+    "childViewBeforeCallbacks": true,
+    "rawChildException": true,
+    "interruptedOrder": true,
+    "actualJSBInputHandoff": true,
+    "mouseOnlyAdapterTouch": true,
+    "disabledButtonScriptRoute": true,
+    "nativeFallbackRestoration": true,
+    "pointerCancel": true,
+    "staticHandlerOverride": true,
+    "emptyHandlersZeroVMEntries": true,
+    "childAndPointerZeroEngine": true,
+    "nativeTeardown": true,
+    "legacyRendererReference": true,
+    "webUnchanged": true,
+    "noNewSmartPointers": true,
+    "noNewScriptInterfaces": true,
+    "nativeFormat": true,
+    "fallbackSpriteFirstTeardown": false,
+    "completePublicAPI": false,
+    "colorConstructorNative": false,
+    "actualOSIngress": false,
+    "fullWindowsCohort": false,
+    "ordinaryReleaseRollback": false,
+    "fullFrame": false
+  },
+  "configurations": {
+    "ON": {
+      "executable": "8e0cdb6184cc993ba35cef38c817ad0f874ba7671c155cb1c35e2975b4b9a73a",
+      "cache": "c8ceafef3748f36c8e27af40d917073628dc44d1fa2be82e089b6d973b8889c5",
+      "build": "2baa5ee9b024ea45a5da8aa716ff391a5c1b13b96070f4343c578d13d45a3cba",
+      "childIntervals": 14,
+      "pointerIntervals": 38,
+      "bindingIntervals": 40,
+      "teardown": {
+        "threw": false
+      },
+      "childReport": "c831359a4b997f069e5c1ea539b8244972798453c834e6bc5852b2d02836a039",
+      "pointerReport": "cb50d57d1bfb3480618d699b808ee893bfa8913116a4885762fc570389fc1743",
+      "bindingReport": "d6bda319851026a3bed6b84a35851e61bc763a0e2e798065a5b74dc8f76d213b"
+    },
+    "OFF": {
+      "executable": "3f6a154f7cf1825f247c93cdab971948d540f0b5915cafad9ac544ccd451deb2",
+      "cache": "205a77a71be7867b1395fae3c899eaf55fe0488bfeec98c55e6c39ea7155cfa3",
+      "build": "5b00de8924728568b5a13d12d881d4fb3a5d04b5620195e76a2eac847732d450",
+      "childIntervals": 7,
+      "pointerIntervals": 0,
+      "bindingIntervals": 20,
+      "teardown": {
+        "threw": true,
+        "name": "TypeError"
+      },
+      "childReport": "eef993a74e5c7c6d16698c1fc60decbb89d8f43842fc33601b95a2cc5780c676",
+      "pointerReport": "305c772a39750de15ed95ba7e03b7ea87dc1ae9666f55a3ce077628f80ca5ae9",
+      "bindingReport": "e21eaa5a34afbe2b955b08582460ad3c381a74065543896cebdd3c2bd83690d7"
+    },
+    "components-only": {
+      "executable": "4b206470b5213160a3f8ff2bceb067e3877f99b06f82b78f1e1eea424c03c619",
+      "cache": "7e880845308af72745d148dda47788689b013d5d7182259f09410b6aeec35cb0",
+      "build": "e56ffbb8f96eaa9b5474bc873551f2e83ccb3554aaf40a4babebf4bd6f59c4ab",
+      "childIntervals": 7,
+      "pointerIntervals": 0,
+      "bindingIntervals": 20,
+      "teardown": {
+        "threw": false
+      },
+      "childReport": "e70b39eb67991eb8da9744d9b8f9412892c88804e73757299ac7bd614662a277",
+      "pointerReport": "24965d65206409123f4d289729861e5fde764c531f60543e6b93e670ac699865",
+      "bindingReport": "368c4a6532c97746f765be8b4769721459eab54313bbf06bc6b7ccf4b9e065db"
+    }
+  },
+  "engineJS": "3f154e4f89adf5a0f8ccf6829fca3f019d1cd39372e738410dc65a8da6d45233",
+  "childResult": {
+    "add": [
+      "before:a=false",
+      "group:a=true",
+      "toggle:a:true",
+      "group:a=true",
+      "after:a=true"
+    ],
+    "remove": [
+      "before:b=false",
+      "group:b=true",
+      "toggle:b:true",
+      "group:b=true",
+      "after:b=true"
+    ],
+    "targetOff": {
+      "trace": [
+        "before:c=false",
+        "after:c=false"
+      ],
+      "checked": false
+    },
+    "reenable": [
+      "before:d=false",
+      "after:d=false",
+      "group:d=true",
+      "toggle:d:true",
+      "group:d=true"
+    ],
+    "failure": {
+      "trace": [
+        "throw"
+      ],
+      "checked": false,
+      "included": true,
+      "threw": true,
+      "errorIdentity": true,
+      "errorType": "symbol"
+    },
+    "recovery": [
+      "group:f=true",
+      "toggle:f:true",
+      "group:f=true",
+      "after:f=true"
+    ]
+  },
+  "pointerStates": [
+    [
+      81,
+      82,
+      83
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      81,
+      82,
+      83
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      81,
+      82,
+      83
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      81,
+      82,
+      83
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      81,
+      82,
+      83
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      81,
+      82,
+      83
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      81,
+      82,
+      83
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      81,
+      82,
+      83
+    ],
+    [
+      11,
+      12,
+      13
+    ]
+  ],
+  "observations": {
+    "nativeChildIntervals": 14,
+    "nativePointerIntervals": 38,
+    "nativeChildAndPointerZeroEngine": 52,
+    "bindingIntervals": 80,
+    "nativeBindingZeroEngine": 38,
+    "explicitTSColorConstructorIntervals": 2
+  },
+  "calibration": {
+    "oldNativeReport": "3112a1376e21ffacb0c36a3817dc7950660dd71aff6b14750a68d84927b971b9",
+    "oldReferenceReport": "23cedc1b33f4041b11aa4198c30d03e7d699cfb8eda7f9608ef53ef64148e4d5",
+    "oldNativeInputFailure": "Initial real pointer test lost the user touch-end callback after disabling Button; raw failure log is retained locally",
+    "fallbackTeardown": "OFF Sprite-first node destruction still raises TypeError while Button resets a destroyed renderer; input/color behavior matches, teardown is not signed off"
+  },
+  "regression": {
+    "cores": {
+      "cc2d_toggle_core": {
+        "log": "dd4c026a858e3a93a5bf0abe45d13ba29c9b42ccf70359724f8ccd1aa7d54fb3",
+        "executable": "afc523d237aff4e3ae3b28905d604bbeb2be6a1ad785ce4f2dc867bb14fb21f3"
+      },
+      "cc2d_button_core": {
+        "log": "7d4b4aa9c8aa76894ff09fdf3cef95d0eebe66ca0313d769bc87c06bab03d32f",
+        "executable": "2bd2385e92b9625dfc1c321ef222744083ccab5a92c4eb89170e34931aec0837"
+      },
+      "cc2d_button_input": {
+        "log": "1b6c03206f490b8eeb81a33d6d6c29f6030cfb92a9d049df51ea80e355bbfb6a",
+        "executable": "5d4a8b1ad4d8d4565576e3fc8ef4bb3cbe4320345b829fc6be31b4029d2e584e"
+      },
+      "cc2d_runtime_events": {
+        "log": "f57663e6c85da9ffde28182085750d76aed55c7ef9b121a95a0c8a3b888e0f55",
+        "executable": "1c48975833338a55db42e283e0949a83797c79a03348dce58b55c57269d221d8"
+      },
+      "cc2d_node_pointer": {
+        "log": "6e29ffa0ebb384dbf2ec2df00c1759372d803037aa544703834c6ff523479c42",
+        "executable": "43ef37747e9a682ab647df1e71fefba9f0986e1fe0a6dfa0187916490641b021"
+      },
+      "cc2d_pointer_dispatcher": {
+        "log": "d162ec61007def56e72fe5f97e1a98a1d5131a9d94245c6090d017e371836fb5",
+        "executable": "8f4e72d7d30470aae7e7745cad6dfa2cbf537c02829f26818fac8ad286285888"
+      }
+    },
+    "widgets": "3df98a28010d1e75f5e207ff680e913eedbb25dfe6d91108241e9dd3f2041e2f",
+    "cameraCanvas": "5ecbd33d01a11b9825fd91c6a49095cf1c05971cc3f99a409415226d6d98a35d",
+    "web": {
+      "before": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db",
+      "after": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db",
+      "unchanged": true
+    },
+    "format": "829c6ed35aec44e17f10d38fd0249dff891219a60f517da1ff0794a0f87e47b4",
+    "typecheck": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jest": "3e62473b60fd561a70a8082936bd00ddb70a2cedbf4ed608b85130ca56291c86"
+  },
+  "sourceHashes": {
+    "native/tests/2d-poc/verify-toggle-child-pointer.cjs": "739de93bc71fb9260036d7b2ee011a90a332f63a49fb7e6bfd61f97293cc7cf4",
+    "cocos/2d/components/sprite.jsb.ts": "87773e916929aa7d4d59cfca22b68de7c4a7b2935538ccd2256118c97df0e27b",
+    "cocos/scene-graph/node-runtime.legacy.ts": "d6379b964920d2277ed56edb3e43639aba19b9889038ed8939dd46ae7bae13a3",
+    "native/.clang-format": "ba5bead2ec72abb5d5db9e841a96b1182af08adb6336083cf40118035c495a46",
+    "native/cocos/2d/framework/ToggleContainer.cpp": "ee6dc814830f424a69761b92f502b79e0ef4e921920e53f1e2761b719aca3329",
+    "native/cocos/2d/framework/ToggleContainer.h": "c3595d0f5c46a405251679a737baab96a78f0abfdf2e13dcaa2028ab93dc7b5d",
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "36204fa4202d7e93d9ca008dc4ddac0732e2ca2f391d22e8de96501ff7cfe339",
+    "native/cocos/bindings/manual/jsb_node_events.cpp": "6413c0565b91ac9cd5038284106573727be1b89ac9962c24f93941d40d76f490",
+    "native/cocos/bindings/manual/jsb_node_shell.cpp": "1c597a040cb96e55bae4377753aa1bc671beda927ff725e123ac3448a855395d",
+    "native/cocos/bindings/manual/jsb_node_shell.h": "74642c3711d736d64ff6875c4d0551d4407dfc443ac3bd3b5b02a00954dc3f95",
+    "native/cocos/bindings/manual/jsb_pointer_dispatcher.cpp": "fd83a4670426200bc2695d55c87bf6de6d6e3b44711bd0663f27c21614c5073d",
+    "native/cocos/bindings/manual/jsb_pointer_dispatcher.h": "736ef7eabac2bdff77a23d8190435276bd024fdff186f9381de593697bed56e0",
+    "native/cocos/bindings/manual/jsb_scene_manual.cpp": "ac2f091fff1a70f98c9a35e89a7d8a7eeed4e89f7c95fbb6fc9bd429dd92fc9d",
+    "native/cocos/core/event/RuntimeEventTarget.cpp": "b7ec0dc23849d55ca496c12e0307bdd2f54efb65b3edd54829a0fdf0199d9b0a",
+    "native/cocos/core/event/RuntimeEventTarget.h": "f88e5a5a42d1c59a096c1b933ffbb32ef005bd3dee829f781b25d0af6fd2c073",
+    "native/cocos/core/scene-graph/Node.cpp": "0f67b14a7e218137a93f06216e3a6c213058321eb9216feb00812652148228b5",
+    "native/cocos/core/scene-graph/Node.h": "ffad1559f4c299968eebd8f691482bbdc4250538e963b96c8b2b0c50d2a9c524",
+    "native/cocos/core/scene-graph/NodeEventProcessor.h": "3aacbb47b9a88c0140cafaf89da67693862e853e01f718d14e512cb8dea86192",
+    "native/tests/2d-poc/button-pointer-fixture.js": "7a863e04b0ae191becdbebbe52bc4f2f5ecba00df889f8ea9ddbe57413ca6baf",
+    "native/tests/2d-poc/run-button-pointer.cjs": "3b15d42472360658606fe0866e9bb6c1028e682e9e7da231945353f09693f912",
+    "native/tests/2d-poc/run-toggle-child-events.cjs": "fcdff28839696ccf295a31970a983a254cae4329605752d727528872ae01cebb",
+    "native/tests/2d-poc/test-runtime-events.cpp": "acfae6cb3a30ef547b480f03bc28ef403c2b804d19c80e04ee4bb7c380db8aa7",
+    "native/tests/2d-poc/toggle-child-events-fixture.js": "cf3258ab85324d758b142c5f9cd8cb823bc84645b2922dead90c4b8150583f9e",
+    "native/tools/swig-config/scene.i": "56696653723acc5418c739a4c42424a0300c77da25ea302eac5bff1d50552863"
+  },
+  "pending": [
+    "Fix OFF Sprite-first teardown and complete destruction/reentry parity",
+    "Complete serialized resolver/getter overrides and remaining control APIs",
+    "Migrate observed TS Color construction",
+    "Actual OS input, control GPU pixel parity, ordinary Release rollback and full current-source Windows cohort",
+    "Remaining UI components, Root services, internal export hiding, other platforms/backends and final whole-frame gates"
+  ],
+  "limitations": "Native touch packets enter the real C++ dispatcher and actual ScriptProcessor, not an OS frontend. Renderer RGB values and callbacks are compared; no new control pixel gate is claimed. OFF pointer behavior is checked through the legacy TS route without equivalent execution intervals. Its Sprite-first teardown failure is reported rather than waived. The unchanged Web bundle and Native-only legacy import establish that no Web implementation was edited."
+}

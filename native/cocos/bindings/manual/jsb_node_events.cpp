@@ -21,6 +21,7 @@
     #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/NativeScreenAdapter.h"
     #include "bindings/manual/jsb_conversions.h"
+    #include "bindings/manual/jsb_node_shell.h"
     #include "bindings/manual/jsb_pointer_dispatcher.h"
     #include "bindings/manual/jsb_pointer_touch_state.h"
     #include "bindings/manual/jsb_touch.h"
@@ -369,6 +370,7 @@ bool onNodeEvent(se::State &s) {
     const auto &a = s.args();
     auto *node = nodeArgument(s);
     if (!node || a.size() != 8 || !a[1].isString() || !a[2].isNumber() || !a[3].isNumber() || !a[4].isObject()) return false;
+    if (cc::bindings::hasNativeNodeShell() && (a[1].toString() == "child-added" || a[1].toString() == "child-removed")) node->ensureRuntimeChildSignals();
     const auto handle = ++nextHandle;
     auto map = callbackMap(a[0].toObject(), true);
     auto *isolate = v8::Isolate::GetCurrent();
@@ -910,7 +912,7 @@ bool run(Object data, Value receiver, const Arguments &arguments, Value &result)
             return false;
         if (truth(touch) || truth(mouse)) {
             if (!dynamic(receiver, "_hasPointerListeners", {}, value)) return false;
-            if (!truth(value)) {
+            if (!truth(value) || native_pointer_needs_script_route(touchOwner(receiver))) {
                 if (!get(js(processorClass), "callbacksInvoker", value) || !dynamic(value, "emit", {v8::Integer::New(isolate(), 0), receiver}, ignored)) return false;
             }
         }

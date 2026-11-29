@@ -36,8 +36,7 @@ protected:
 private:
     bool _allowSwitchOff{false};
     Node *_eventNode{nullptr};
-    Node::ChildAdded::EventID _added;
-    Node::ChildRemoved::EventID _removed;
+    uint64_t _childrenChanged{0};
     RuntimeEventTarget _checkHandlers;
 };
 } // namespace cc

@@ -4,6 +4,7 @@
 #include "2d/framework/ToggleContainer.h"
 #include <algorithm>
 #include "2d/framework/Toggle.h"
+#include "core/scene-graph/NodeEventProcessor.h"
 
 namespace cc {
 namespace {
@@ -81,18 +82,35 @@ bool ToggleContainer::ensureValidState() {
     });
 }
 void ToggleContainer::invokeOnEnable() {
-    ensureValidState();
+    if (!ensureValidState()) return;
     if (!_node || _eventNode) return;
     _eventNode = _node;
-    _added = _node->on<Node::ChildAdded>([this](Node *, Node *) { ensureValidState(); });
-    _removed = _node->on<Node::ChildRemoved>([this](Node *, Node *) { ensureValidState(); });
+    _node->ensureRuntimeChildSignals();
+    class Listener final : public RuntimeEventTarget::Listener {
+    public:
+        ToggleContainer *owner;
+        bool invoke(const RuntimeEventTarget::Event &) override { return owner->ensureValidState(); }
+    };
+    auto *listener = new Listener();
+    listener->addRef();
+    listener->owner = this;
+    listener->callback = reinterpret_cast<uintptr_t>(listener);
+    listener->target = reinterpret_cast<uintptr_t>(this);
+    _childrenChanged = listener->callback;
+    auto &events = _node->getRuntimeEventProcessor()->listeners(false);
+    events.on("child-added", listener);
+    events.on("child-removed", listener);
+    listener->release();
 }
 void ToggleContainer::onDetach() {
     auto *node = _eventNode;
     _eventNode = nullptr;
     if (node) {
-        node->off(_added);
-        node->off(_removed);
+        if (auto *processor = node->getRuntimeEventProcessor(false)) {
+            auto &events = processor->listeners(false);
+            events.off("child-added", _childrenChanged, reinterpret_cast<uintptr_t>(this));
+            events.off("child-removed", _childrenChanged, reinterpret_cast<uintptr_t>(this));
+        }
     }
 }
 void ToggleContainer::invokeOnDisable() { onDetach(); }

@@ -68,13 +68,6 @@ void setNodeReference(se::Object* owner, const char* name, Node* node) {
     auto* isolate = v8::Isolate::GetCurrent();
     if (!owner->_getJSObject()->CreateDataProperty(isolate->GetCurrentContext(), key(name), jsValue(value)).FromMaybe(false)) reportReadOnlyView();
 }
-void emitChild(Node* node, Node* child, const char* name) {
-    if (auto* processor = node->getRuntimeEventProcessor(false)) {
-        RuntimeEventTarget::Event event;
-        event.arguments[0] = static_cast<CCObject*>(child);
-        processor->emit(name, event);
-    }
-}
 bool getChildrenView(se::State& state) {
     auto* node = static_cast<Node*>(state.nativeThisObject());
     if (!node || !state.args().empty()) return false;
@@ -413,6 +406,7 @@ bool hasNativeNodeCleanup() { return nativeCleanup; }
 bool initializeNativeNodeShell(se::Object* object) {
     if (!hasNativeNodeShell() || (object->_getClass() != __jsb_cc_Node_class && object->_getClass() != __jsb_cc_Scene_class)) return false;
     auto* node = static_cast<Node*>(object->getPrivateData());
+    node->ensureRuntimeChildSignals();
     auto* isolate = v8::Isolate::GetCurrent();
     const auto context = isolate->GetCurrentContext();
     const auto target = object->_getJSObject();
@@ -564,16 +558,9 @@ void destructNativeNodeShell(Node* node) {
     else
         invokeHook(target, method);
 }
-void nativeChildAdded(Node* node, Node* child) {
-    if (!synchronizeNativeChildren(node)) return;
-    emitChild(node, child, "child-added");
-}
-void nativeChildRemoved(Node* node, Node* child) {
-    if (!synchronizeNativeChildren(node)) return;
-    emitChild(node, child, "child-removed");
-}
 bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
     installListeners = listeners;
+    Node::setChildrenViewObserver(synchronizeNativeChildren);
     Director::getInstance()->getPointerEvents().setHoverObserver([](Node* node) {
         se::AutoHandleScope scope;
         auto* peer = node ? wrapper(node) : nullptr;
@@ -583,6 +570,7 @@ bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
             hoveredPeer.setNull();
     });
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
+        Node::setChildrenViewObserver(nullptr);
         Director::getInstance()->getPointerEvents().setHovered(nullptr);
         Director::getInstance()->getPointerEvents().setHoverObserver(nullptr);
         runtimeGetters.clear();
@@ -621,7 +609,5 @@ bool notifyNativeInputOrder(Node*) { return true; }
 void releaseNativeNodeShell(Node*) {}
 void destroyNativeNodeInput(Node*) {}
 void destructNativeNodeShell(Node*) {}
-void nativeChildAdded(Node*, Node*) {}
-void nativeChildRemoved(Node*, Node*) {}
 } // namespace cc::bindings
 #endif

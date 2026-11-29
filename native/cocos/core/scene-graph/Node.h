@@ -568,10 +568,16 @@ public:
     const NodeScriptTransformState *peekScriptTransformState() const { return _scriptTransformState; }
     void ensureRuntimeTransformSignals();
     void ensureRuntimeParentSignals();
+    void ensureRuntimeChildSignals() { _runtimeChildSignals = true; }
+    using ChildrenViewObserver = bool (*)(Node *);
+    static void setChildrenViewObserver(ChildrenViewObserver observer);
     bool notifyPostActivated(bool active);
     // Native consumers must not depend on the script listener mask.
     void retainNativeTransformEvents() { ++_nativeTransformUsers; }
-    void releaseNativeTransformEvents() { CC_ASSERT(_nativeTransformUsers); --_nativeTransformUsers; }
+    void releaseNativeTransformEvents() {
+        CC_ASSERT(_nativeTransformUsers);
+        --_nativeTransformUsers;
+    }
 
     bool registerScriptListener(uint8_t mask) {
         if (_scriptListenerMask & mask) return false;
@@ -668,6 +674,7 @@ private:
     NodeEventProcessor *_runtimeEventProcessor{nullptr};
     NodeScriptTransformState *_scriptTransformState{nullptr};
     void syncScriptTransformState(TransformBit bits);
+    bool notifyChildChanged(Node *child, bool added);
     Scene *_scene{nullptr};
     IntrusivePtr<UserData> _userData;
     ccstd::vector<Component *> _uiComponents;
@@ -726,6 +733,7 @@ private:
     uint32_t _nativeTransformUsers{0};
     bool _runtimeTransformSignals{false};
     bool _runtimeParentSignals{false};
+    bool _runtimeChildSignals{false};
 
     friend class NodeActivator;
     friend class Scene;

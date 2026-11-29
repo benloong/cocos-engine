@@ -6,6 +6,10 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-29 原生子节点顺序与实际 JSB 输入交接检查点。** C++ Node 统一发布子节点视图后，按同一原生列表派发容器与脚本监听器；修复 targetOff、重新启用顺序、原始异常传播及抛错后的取消占位顺序。默认 Native Node 构造路径也启用此通知，MaskGraphics 的原生创建和脚本视图回归通过。真实 JSB ScriptProcessor 与 Native 默认路由完成鼠标订阅下的触摸交接、Button 启停、脚本事件保留、恢复、越界与取消；空序列化列表不再构造事件参数，用户覆写静态 emitEvents 仍可执行。三个配置状态一致，Native 双 VM 共 52 个子节点/指针区间无引擎脚本；纯内置输入的 VM API 进入也为零。修复旧回退的渲染器引用适配，Web 包字节未变。OFF 的 Sprite 先于 Button 销毁仍发生 TypeError，完整销毁、普通 Release 回退、OS/像素和完整 Windows 队列继续开放，本批及整帧目标未签收。[核验记录](acceptance/native-2d-20261129/native-toggle-child-pointer-checkpoint.json) · [职责与后续](native-input-runtime.md#原生子节点顺序与实际-jsb-指针交接检查点)
+
+**PoC 构建空间清理。** 按用户要求清理旧临时运行目录中与保留快照同名、同大小且 SHA-256 相同的 DLL，删除 47,776 个重复文件，释放 74.39 GiB，清理结束时可用 80.01 GiB。保留 CMake 缓存、正式快照、SDK、资源、可执行文件及日志，逐路径和保留文件哈希复核通过。[清理记录](acceptance/native-2d-20261129/native-poc-build-cleanup.json)
+
 **2026-11-29 Button / Toggle / ToggleContainer 直接绑定检查点。** 三个公开类型在 Native Director 开启时直接选择 C++ 对象；C++ 统一构造边界拒绝脚本继承，三份 JSB 薄壳只适配声明、原型和序列化元数据。颜色视图、Node API 转发与序列化用户事件派发由 C++ 完成，不导出颜色存储或回调实现类，也不增加 `_native` 门面。Windows Release 的 ON、OFF、仅组件开启共 80 个 API 区间、Prefab 反序列化/克隆、异常身份/恢复和 Native 双 VM/GC 均通过，行为一致；Native 的 40 个区间中 38 个无引擎脚本，另两个保留实际 `new Color` 的 TS 构造，不予豁免。Widget 1152 项、Camera/Canvas、三个无 VM 核心、类型检查、两组 UI Jest 和五文件 C++ 格式检查通过。真实指针路由交接、混合子节点监听顺序、完整事件解析覆写、控件像素、完整配置和整帧目标仍未签收。[核验记录](acceptance/native-2d-20261129/native-button-bindings-checkpoint.json) · [职责与后续](native-input-runtime.md#native-buttontoggle-直接绑定检查点)
 
 **2026-11-29 Native Toggle 依赖与 Button 颜色存储检查点。** C++ Toggle 继承 Button，ToggleContainer 继承 Component，完成原生单选约束、标记节点激活、启停与子节点变化处理。实际 TS Toggle/ToggleContainer 源码的五组状态与事件顺序对照通过；Button 使用独立引用计数颜色存储，过渡持续读取当前目标颜色，并验证存储在组件销毁后仍可由持有者安全访问。三个 Release 核心测试及九个 C++ 文件的仓库格式检查通过；Web 与脚本导出未改。下一步同时接入三个类型的直接绑定与薄壳，保持脚本不可继承 Native 组件；真实序列化回调、脚本子节点监听器顺序、当前完整 Windows 配置与整帧目标仍未签收。[核验记录](acceptance/native-2d-20261129/native-toggle-core-checkpoint.json) · [职责与后续](native-input-runtime.md#native-toggle-依赖与-button-颜色存储检查点)

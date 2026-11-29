@@ -3,6 +3,7 @@
 #include "bindings/jswrapper/config.h"
 #include "bindings/manual/NativeNodeRuntime.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    #include <algorithm>
     #include <cmath>
     #include <map>
     #include "2d/framework/UITransform.h"
@@ -963,6 +964,16 @@ bool clean_native_pointer_processor(cc::Node* node, se::Object* processor) {
     }
     return write(receiver, "shouldHandleEventTouch", v8::False(isolate));
 }
+bool native_pointer_needs_script_route(cc::Node* node) {
+    if (!node || !registry().hasNativeNode(node)) return false;
+    const auto found = processors.find(node);
+    if (found == processors.end()) return true;
+    const auto contains = [&](unsigned list) {
+        const auto& values = registry().list(list);
+        return std::find(values.begin(), values.end(), found->second) != values.end();
+    };
+    return contains(2) || (!contains(0) && !contains(1));
+}
 bool register_pointer_dispatcher(se::Object* directorClass) {
     auto* isolate = v8::Isolate::GetCurrent();
     const auto context = isolate->GetCurrentContext();
@@ -1007,6 +1018,7 @@ bool register_pointer_dispatcher(se::Object* directorClass) {
     return directorClass->getProperty("_pointerDispatcher", &commandBuiltin) && directorClass->getProperty("_installPointerDispatcher", &setup) && setup.isObject() && setup.toObject()->_getJSObject()->DefineOwnProperty(context, key("length"), v8::Integer::New(isolate, 2), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
 #else
+bool native_pointer_needs_script_route(cc::Node*) { return false; }
 bool register_pointer_dispatcher(se::Object*) { return false; }
 bool clean_native_pointer_processor(cc::Node*, se::Object*) { return false; }
 bool initialize_pointer_touch_view(cc::PointerEvent&, se::Object*) { return false; }

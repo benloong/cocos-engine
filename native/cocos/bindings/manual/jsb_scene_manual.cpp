@@ -253,7 +253,6 @@ static void registerOnChildRemoved(cc::Node *node) {
         +[](cc::Node *emitter, cc::Node *child) {
 #if defined(CC_NATIVE_DIRECTOR)
             if (cc::bindings::hasNativeNodeShell()) {
-                cc::bindings::nativeChildRemoved(emitter, child);
                 return;
             }
 #endif
@@ -271,7 +270,6 @@ static void registerOnChildAdded(cc::Node *node) {
         +[](cc::Node *emitter, cc::Node *child) {
 #if defined(CC_NATIVE_DIRECTOR)
             if (cc::bindings::hasNativeNodeShell()) {
-                cc::bindings::nativeChildAdded(emitter, child);
                 return;
             }
 #endif

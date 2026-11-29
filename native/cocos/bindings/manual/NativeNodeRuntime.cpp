@@ -318,6 +318,10 @@ enum Method { FIELD,
               COMPONENT_ACTIVATION_DISPATCH,
               NODE_PARENT_GET,
               NODE_PARENT_SET,
+              NODE_PUBLIC_PARENT_GET,
+              NODE_PUBLIC_PARENT_SET,
+              NODE_ADD_CHILD,
+              NODE_HIERARCHY_METHOD,
               NODE_ACTIVE_SET,
               WINDOW_RESIZE_GET,
               WINDOW_RESIZE_SET,
@@ -449,7 +453,7 @@ se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin, booleanBuilt
 se::Value fieldCleanup, originalClassTest, originalAttrsGet, originalInheritance, originalValue;
 se::Value reflectPrototype, directorAllocator, directorServices;
 se::Value componentColor, componentRect, componentValueType;
-se::Value controlMetadata;
+se::Value controlMetadata, controlEmitEvents;
 se::Value colorBindings, colorWrites;
 se::Value maskFieldGet, maskFieldSet;
 se::Value renderEntityClass;
@@ -2360,9 +2364,17 @@ public:
         if (!wrapper) return true;
         se::AutoHandleScope scope;
         return sceneCallback([&] {
-            Value events;
-            if (!get(wrapper->_getJSObject(), field, events)) return false;
-            if (!truth(events)) return true;
+            Value events, handler, emit, ignored;
+            const bool click = std::string_view(field) == "clickEvents";
+            if (!click) {
+                if (!get(wrapper->_getJSObject(), field, events)) return false;
+                if (!truth(events)) return true;
+            }
+            if (!get(js(controlMetadata), "handler", handler) || !get(handler, "emitEvents", emit) || !get(wrapper->_getJSObject(), field, events)) return false;
+            const bool standard = controlEmitEvents.isObject() && emit->StrictEquals(js(controlEmitEvents));
+            // Empty ordinary arrays have an immutable data length. Avoid
+            // creating event/argument views when no user handler can run.
+            if (standard && events->IsArray() && !events->IsProxy() && events.As<v8::Array>()->Length() == 0) return true;
             // Match EventHandler.emitEvents: one shared argument array for the list.
             const auto params = v8::Array::New(isolate());
             std::vector<std::pair<cc::NodeEvent*, se::Value>> views;
@@ -2389,7 +2401,18 @@ public:
                 se::internal::seToJsValue(isolate(), value, &raw);
                 if (!params->CreateDataProperty(context(), index++, raw).FromMaybe(false)) return false;
             }
-            const bool ok = emitControlHandlers(events, params);
+            bool ok;
+            if (standard)
+                ok = emitControlHandlers(events, params);
+            else {
+                Arguments arguments{events};
+                for (uint32_t i = 0; i < params->Length(); ++i) {
+                    Value value;
+                    if (!params->Get(context(), i).ToLocal(&value)) return false;
+                    arguments.push_back(value);
+                }
+                ok = call(emit, handler, arguments, ignored);
+            }
             bool synchronized = true;
             for (auto& view : views)
                 if (!read_bound_node_event_view(*view.first, view.second)) synchronized = false;
@@ -2448,6 +2471,9 @@ bool configureControl(Value setup, Object prototype, Value backend) {
     if (handler->IsFunction()) {
         root(control, controlMetadata);
         if (!get(handler, "prototype", handlerPrototype) || !handlerPrototype->IsObject() || !get(control, "descriptors", snapshot) || !snapshot->IsObject() || !get(control, "statics", statics) || !statics->IsObject() || !installMember(handlerPrototype.As<v8::Object>(), snapshot.As<v8::Object>(), "emit", CONTROL_HANDLER_EMIT, 1, false, NO_SETTER, {}, true, true) || !installMember(handler.As<v8::Object>(), statics.As<v8::Object>(), "emitEvents", CONTROL_HANDLERS_EMIT, 1, false, NO_SETTER, {}, true, true)) return false;
+        Value emit;
+        if (!get(handler, "emitEvents", emit) || !emit->IsFunction()) return false;
+        root(emit, controlEmitEvents);
     }
     const auto properties = v8::Object::New(isolate());
     uint32_t index = 0;
@@ -5038,6 +5064,13 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     }
     if (kind == NODE_PARENT_GET) return get(receiver, "_parentInternal", value) && set(receiver, "_parentRef", value) && get(receiver, "_parentRef", result);
     if (kind == NODE_PARENT_SET) return set(receiver, "_parentInternal", arg(0)) && set(receiver, "_parentRef", arg(0));
+    if (kind == NODE_PUBLIC_PARENT_GET) return dynamic(receiver, "getParent", {}, value) && set(receiver, "_parentRef", value) && get(receiver, "_parentRef", result);
+    if (kind == NODE_PUBLIC_PARENT_SET) return set(receiver, "_parentRef", arg(0)) && dynamic(receiver, "setParent", {arg(0)}, ignored);
+    if (kind == NODE_ADD_CHILD) return dynamic(arg(0), "setParent", {receiver}, ignored);
+    if (kind == NODE_HIERARCHY_METHOD) {
+        if (!capture(1, method)) return false;
+        return directorScope([&] { return call(method, receiver, arguments, result); });
+    }
     if (kind == NODE_ACTIVE_SET) return dynamic(receiver, "setActive", {v8::Boolean::New(isolate(), truth(arg(0)))}, ignored);
     if (kind == COMPONENT_ACTIVATION_DISPATCH) {
         const auto event = arg(1);
@@ -7174,6 +7207,10 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         return get(receiver, "_renderSceneInternal", result);
     }
     if (kind == NODE_CTOR) {
+        if (auto* native = se::internal::getPrivate(isolate(), receiver)) {
+            if ((native->_getClass() == __jsb_cc_Node_class || native->_getClass() == __jsb_cc_Scene_class) && native->getPrivateData())
+                static_cast<cc::Node*>(native->getPrivateData())->ensureRuntimeChildSignals();
+        }
         const auto extras = v8::Object::New(isolate());
         extras->CreateDataProperty(context(), key("editorOnly"), v8::True(isolate())).Check();
         if (!set(receiver, "__nativeRefs", v8::Object::New(isolate())) || !set(receiver, "_parentRef", v8::Null(isolate())) || !set(receiver, "__jsb_ref_id", undefined()) || !set(receiver, "_iN$t", v8::Null(isolate())) || !set(receiver, "__editorExtras__", extras)) return false;
@@ -7293,7 +7330,7 @@ void initialize() {
         nativeMethods.clear();
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
         fieldCleanupJIT = true;
         nativeWindowResizeReady = false;
         nativeWindowResizeForced = false;
@@ -7351,10 +7388,10 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
             builtinPipelineObserverCleanup = false;
         });
     };
-    if (length == 2542977 || length == 2543689 || length == 2546495) {
+    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988) {
         uint64_t sdkHash = UINT64_C(14695981039346656037);
         for (const unsigned char byte : text) sdkHash = (sdkHash ^ byte) * UINT64_C(1099511628211);
-        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77)) {
+        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3)) {
             registerCleanup();
             geometryScripts.push_back(scriptId);
         }
@@ -8491,6 +8528,15 @@ bool configure_native_node_views(Object metadata, Value& response) {
         Value runtimeViews;
         if (!get(setup, "runtimeViews", runtimeViews)) return false;
         if (truth(runtimeViews) && (!installMember(proto, snapshot, "active", BIT_GET, 0, true, NODE_ACTIVE_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 2)}, false, true) || !installMember(proto, snapshot, "_parent", NODE_PARENT_GET, 0, true, NODE_PARENT_SET, {}, false, true) || !installMember(proto, snapshot, "prefab", SYSTEM_GET, 0, true, NO_SETTER, {key("_prefab")}, false, true) || !installMember(proto, snapshot, "_siblingIndex", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedInt32Arr"), v8::Integer::New(isolate(), 0)}, false, true))) return false;
+        if (truth(runtimeViews)) {
+            if (!installMember(proto, snapshot, "parent", NODE_PUBLIC_PARENT_GET, 0, true, NODE_PUBLIC_PARENT_SET, {}, false, true) || !installMember(proto, snapshot, "addChild", NODE_ADD_CHILD, 1, false, NO_SETTER, {}, false, true)) return false;
+            for (const char* name : {"setParent", "removeChild", "removeAllChildren", "removeFromParent"}) {
+                Value expected, original;
+                if (!get(snapshot, name, expected)) return false;
+                if (!expected->IsObject()) continue;
+                if (!get(expected, "value", original) || !original->IsFunction() || !installMember(proto, snapshot, name, NODE_HIERARCHY_METHOD, 0, false, NO_SETTER, {original}, true, true)) return false;
+            }
+        }
         Value batch;
         if (!get(setup, "batch", batch)) return false;
         if (batch->IsObject()) {

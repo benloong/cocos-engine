@@ -218,6 +218,7 @@ class Sprite extends UIRenderer {
 
     public __preload (): void {
         // Native lifecycle owns the render entity; avoid the JS assembler path.
+        if (!nativeComponentAPI) this.node._uiProps.uiComp = this;
     }
 
     public onLoad (): void {
@@ -269,6 +270,7 @@ class Sprite extends UIRenderer {
     }
 
     public onDestroy (): void {
+        if (!nativeComponentAPI && this.node._uiProps.uiComp === this) this.node._uiProps.uiComp = null;
         this._mask = null;
         releaseNativeMaterialSlots(this);
         this._releaseFillCenterView();

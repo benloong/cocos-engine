@@ -63,6 +63,11 @@ function initializeNodeRuntimeViews (this: any): void {
     this._uiProps = new NodeUIProperties(this);
     if (jsb.Node._createUIComponent) {
         Object.defineProperty(this._uiProps, 'uiTransformComp', { get: () => this.getComponent('cc.UITransform') });
+        let renderer = null;
+        Object.defineProperty(this._uiProps, 'uiComp', {
+            get: () => this.getComponent('cc.UIRenderer') || renderer,
+            set: (value) => { renderer = value; },
+        });
     }
     initializeNodeMathViews.call(this);
     this._euler = new Vec3();

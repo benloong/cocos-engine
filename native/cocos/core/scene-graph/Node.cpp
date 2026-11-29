@@ -23,23 +23,23 @@
 ****************************************************************************/
 
 #include "core/scene-graph/Node.h"
-#include "core/scene-graph/NodeEventProcessor.h"
-#include "core/scene-graph/NodeScriptTransformState.h"
-#include "2d/framework/UIComponentType.h"
+#include <algorithm>
 #include "2d/framework/Canvas.h"
 #include "2d/framework/RenderRoot2D.h"
+#include "2d/framework/UIComponentType.h"
 #include "2d/framework/UIRenderer.h"
-#include <algorithm>
 #include "base/StringUtil.h"
 #include "core/component/Component.h"
-#include "core/component/ScriptComponent.h"
-#include "core/component/NodeActivator.h"
 #include "core/component/ComponentScheduler.h"
+#include "core/component/NodeActivator.h"
+#include "core/component/ScriptComponent.h"
 #include "core/data/DeferredDestroy.h"
 #include "core/data/Object.h"
 #include "core/memop/CachedArray.h"
 #include "core/platform/Debug.h"
 #include "core/scene-graph/NodeEnum.h"
+#include "core/scene-graph/NodeEventProcessor.h"
+#include "core/scene-graph/NodeScriptTransformState.h"
 #include "core/scene-graph/Scene.h"
 #include "core/utils/IDGenerator.h"
 #include "math/Utils.h"
@@ -58,6 +58,7 @@ const ccstd::string EMPTY_NODE_NAME;
 IDGenerator idGenerator("Node");
 int skewCompCount = 0;
 constexpr uint32_t NODE_SHARED_MEMORY_BYTE_LENGTH = 36;
+Node::ChildrenViewObserver childrenViewObserver{nullptr};
 } // namespace
 
 Node::Node() : Node(EMPTY_NODE_NAME) {
@@ -117,8 +118,8 @@ NodeEventProcessor *Node::getRuntimeEventProcessor(bool create) {
 void Node::ensureRuntimeTransformSignals() {
     if (_runtimeTransformSignals) return;
     _runtimeTransformSignals = true;
-    on<TransformChanged>([](Node* node, TransformBit bits) {
-        if (auto* processor = node->getRuntimeEventProcessor(false)) {
+    on<TransformChanged>([](Node *node, TransformBit bits) {
+        if (auto *processor = node->getRuntimeEventProcessor(false)) {
             RuntimeEventTarget::Event payload;
             payload.arguments[0] = static_cast<double>(static_cast<uint32_t>(bits));
             processor->emit("transform-changed", payload);
@@ -129,13 +130,34 @@ void Node::ensureRuntimeTransformSignals() {
 void Node::ensureRuntimeParentSignals() {
     if (_runtimeParentSignals) return;
     _runtimeParentSignals = true;
-    on<ParentChanged>([](Node* node, Node* previous) {
-        if (auto* processor = node->getRuntimeEventProcessor(false)) {
+    on<ParentChanged>([](Node *node, Node *previous) {
+        if (auto *processor = node->getRuntimeEventProcessor(false)) {
             RuntimeEventTarget::Event payload;
-            payload.arguments[0] = static_cast<CCObject*>(previous);
+            payload.arguments[0] = static_cast<CCObject *>(previous);
             processor->emit("parent-changed", payload);
         }
     });
+}
+
+void Node::setChildrenViewObserver(ChildrenViewObserver observer) {
+    childrenViewObserver = observer;
+}
+
+bool Node::notifyChildChanged(Node *child, bool added) {
+    if (added)
+        emit<ChildAdded>(child);
+    else
+        emit<ChildRemoved>(child);
+    if (!_runtimeChildSignals) return true;
+    // Publish an existing script view before any ordered runtime listener.
+    // Pure native nodes have no view and need no script projection.
+    if (childrenViewObserver && !childrenViewObserver(this)) return false;
+    if (auto *processor = getRuntimeEventProcessor(false)) {
+        RuntimeEventTarget::Event payload;
+        payload.arguments[0] = static_cast<CCObject *>(child);
+        return processor->emit(added ? "child-added" : "child-removed", payload);
+    }
+    return true;
 }
 
 NodeScriptTransformState *Node::getScriptTransformState() {
@@ -150,13 +172,20 @@ void Node::syncScriptTransformState(TransformBit bits) {
     if (!_scriptTransformState) return;
     auto *values = _scriptTransformState->values;
     if ((bits & TransformBit::POSITION) != TransformBit::NONE) {
-        values[0] = _localPosition.x; values[1] = _localPosition.y; values[2] = _localPosition.z;
+        values[0] = _localPosition.x;
+        values[1] = _localPosition.y;
+        values[2] = _localPosition.z;
     }
     if ((bits & TransformBit::ROTATION) != TransformBit::NONE) {
-        values[3] = _localRotation.x; values[4] = _localRotation.y; values[5] = _localRotation.z; values[6] = _localRotation.w;
+        values[3] = _localRotation.x;
+        values[4] = _localRotation.y;
+        values[5] = _localRotation.z;
+        values[6] = _localRotation.w;
     }
     if ((bits & TransformBit::SCALE) != TransformBit::NONE) {
-        values[7] = _localScale.x; values[8] = _localScale.y; values[9] = _localScale.z;
+        values[7] = _localScale.x;
+        values[8] = _localScale.y;
+        values[9] = _localScale.z;
     }
 }
 
@@ -315,21 +344,21 @@ void Node::resumeSystemEvents(bool recursive) {
 }
 
 bool Node::notifyPostActivated(bool active) {
-    if (auto* processor = getRuntimeEventProcessor(false)) {
+    if (auto *processor = getRuntimeEventProcessor(false)) {
         RuntimeEventTarget::Event event;
-        event.arguments[0] = static_cast<CCObject*>(this);
+        event.arguments[0] = static_cast<CCObject *>(this);
         event.arguments[1] = active;
         if (!processor->emit("active-changed", event)) return false;
     }
     // Public activation listeners run first, including recursive pause/resume.
     // Always invalidate ordering, even if they already selected this state.
-    auto* processor = getRuntimeEventProcessor();
+    auto *processor = getRuntimeEventProcessor();
     if (processor->isEnabled() == active) NodeEventProcessor::markInputOrderDirty();
     processor->setEnabled(active);
     if (active) {
         invalidateChildren(TransformBit::TRS);
-        for (auto* component : _components) {
-            if (auto* renderer = dynamic_cast<UIRenderer*>(component)) renderer->markForUpdateRenderData();
+        for (auto *component : _components) {
+            if (auto *renderer = dynamic_cast<UIRenderer *>(component)) renderer->markForUpdateRenderData();
         }
     }
     return true;
@@ -337,9 +366,9 @@ bool Node::notifyPostActivated(bool active) {
 
 void Node::notifyActiveNode(bool active) {
     emit<ActiveNode>(active);
-    if (auto* processor = getRuntimeEventProcessor(false)) {
+    if (auto *processor = getRuntimeEventProcessor(false)) {
         RuntimeEventTarget::Event event;
-        event.arguments[0] = static_cast<CCObject*>(this);
+        event.arguments[0] = static_cast<CCObject *>(this);
         processor->emit("active-in-hierarchy-changed", event);
     }
 }
@@ -365,7 +394,8 @@ void Node::setParent(Node *parent, bool isKeepWorld /* = false */) {
         if (retained[i]) lifetimes[i]->addRef();
     }
     const auto release = [&] {
-        for (int i = 2; i >= 0; --i) if (retained[i]) lifetimes[i]->release();
+        for (int i = 2; i >= 0; --i)
+            if (retained[i]) lifetimes[i]->release();
     };
     const auto apply = [&] {
 #if CC_DEBUG > 0
@@ -390,7 +420,7 @@ void Node::setParent(Node *parent, bool isKeepWorld /* = false */) {
                 }
                 oldParent->_children.erase(oldParent->_children.begin() + removeAt);
                 oldParent->updateSiblingIndex();
-                oldParent->emit<ChildRemoved>(this);
+                if (!oldParent->notifyChildChanged(this, false)) return;
             }
         }
         if (newParent) {
@@ -401,12 +431,16 @@ void Node::setParent(Node *parent, bool isKeepWorld /* = false */) {
 #endif
             newParent->_children.emplace_back(this);
             _siblingIndex = static_cast<index_t>(newParent->_children.size() - 1);
-            newParent->emit<ChildAdded>(this);
+            if (!newParent->notifyChildChanged(this, true)) return;
         }
         onHierarchyChanged(oldParent);
     };
-    try { apply(); }
-    catch (...) { release(); throw; }
+    try {
+        apply();
+    } catch (...) {
+        release();
+        throw;
+    }
     release();
 }
 
@@ -560,7 +594,7 @@ bool Node::onPreDestroyBase() {
             }
             _siblingIndex = 0;
             _parent->updateSiblingIndex();
-            _parent->emit<ChildRemoved>(this);
+            _parent->notifyChildChanged(this, false);
         }
     }
 
@@ -656,7 +690,7 @@ void Node::setSiblingIndex(index_t index) {
     if (index != oldIdx) {
         // Erasing the parent-owned entry must not delete this node before
         // insertion. Public order callbacks can also detach the parent.
-        Node* lifetimes[]{this, _parent};
+        Node *lifetimes[]{this, _parent};
         bool retained[2]{};
         for (unsigned i = 0; i < 2; ++i) {
             retained[i] = lifetimes[i]->getRefCount() != 0;
@@ -676,8 +710,12 @@ void Node::setSiblingIndex(index_t index) {
             _parent->updateSiblingIndex();
             emit<SiblingIndexChanged>(index);
         };
-        try { apply(); }
-        catch (...) { release(); throw; }
+        try {
+            apply();
+        } catch (...) {
+            release();
+            throw;
+        }
         release();
     }
 }
@@ -1327,8 +1365,12 @@ void Node::destroyImmediate() {
     // the object alive until the base commits its final destruction flag.
     const bool retained = getRefCount() != 0;
     if (retained) addRef();
-    try { CCObject::destroyImmediate(); }
-    catch (...) { if (retained) release(); throw; }
+    try {
+        CCObject::destroyImmediate();
+    } catch (...) {
+        if (retained) release();
+        throw;
+    }
     if (retained) release();
 }
 
@@ -1336,21 +1378,22 @@ bool Node::onPreDestroy() {
     if (deferred::isCommitting(this)) return false;
     deferred::CommitScope committing(this);
     bool result = onPreDestroyBase();
-    const auto* runtime = deferred::runtime();
+    const auto *runtime = deferred::runtime();
     // Bit 0 is the JSB base-listener registration. Without a native destroy
     // runtime its peer still runs the legacy TS cascade after this base call.
     if (!runtime && (_scriptListenerMask & 1U)) return result;
     if (!runtime || !runtime->nativeNodeEvents || runtime->nativeNodeEvents()) {
-        if (auto* processor = getRuntimeEventProcessor(false)) {
-            RuntimeEventTarget::Event event; event.arguments[0] = static_cast<CCObject*>(this);
+        if (auto *processor = getRuntimeEventProcessor(false)) {
+            RuntimeEventTarget::Event event;
+            event.arguments[0] = static_cast<CCObject *>(this);
             processor->emit("node-destroyed", event);
         }
     }
     if (runtime && runtime->nodeEvent) runtime->nodeEvent(this);
     if (!runtime) {
-        if (auto* processor = getRuntimeEventProcessor(false)) processor->destroyInput();
+        if (auto *processor = getRuntimeEventProcessor(false)) processor->destroyInput();
     }
-    if (auto* processor = getRuntimeEventProcessor(false)) processor->destroyPointerProcessors();
+    if (auto *processor = getRuntimeEventProcessor(false)) processor->destroyPointerProcessors();
     ccstd::vector<Node *> children;
     for (const auto &child : _children) {
         children.push_back(child.get());
@@ -1368,8 +1411,10 @@ bool Node::onPreDestroy() {
         if (component->getNode() == this) component->destroyImmediate();
         component->release();
     }
-    if (runtime && runtime->releaseNode) runtime->releaseNode(this);
-    else destruct();
+    if (runtime && runtime->releaseNode)
+        runtime->releaseNode(this);
+    else
+        destruct();
     return result;
 }
 
@@ -1423,7 +1468,8 @@ bool Node::sortChildren(const std::function<bool(Node *, Node *)> &compare) {
 void Node::destruct() {
     CCObject::destruct();
     if (_runtimeEventProcessor) _runtimeEventProcessor->preserveDispatchAncestry();
-    for (const auto& child : _children) if (child->_parent == this) child->_parent = nullptr;
+    for (const auto &child : _children)
+        if (child->_parent == this) child->_parent = nullptr;
     _children.clear();
     _parent = nullptr;
     _scene = nullptr;

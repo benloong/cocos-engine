@@ -9,7 +9,7 @@ RuntimeEventTarget::~RuntimeEventTarget() { clear(); }
 void RuntimeEventTarget::cancel(List &list, size_t index) {
     auto *listener = list.listeners[index];
     if (!listener) return;
-    if (list.depth)
+    if (list.depth || list.interrupted)
         list.listeners[index] = nullptr;
     else {
         list.listeners[index] = list.listeners.back();
@@ -83,13 +83,20 @@ void RuntimeEventTarget::removeTarget(uint64_t target) {
 }
 
 void RuntimeEventTarget::clear() {
-    for (auto &entry : _listeners) removeAll(entry.first);
+    for (auto &entry : _listeners) {
+        removeAll(entry.first);
+        if (!entry.second.depth) {
+            entry.second.interrupted = false;
+            compact(entry.second);
+        }
+    }
 }
 
 bool RuntimeEventTarget::emit(const std::string &event, const Event &payload) {
     auto found = _listeners.find(event);
     if (found == _listeners.end()) return true;
     auto &list = found->second;
+    const bool rootInvoker = !list.depth && !list.interrupted;
     ++list.depth;
     bool ok = true;
     const auto count = list.listeners.size();
@@ -102,13 +109,22 @@ bool RuntimeEventTarget::emit(const std::string &event, const Event &payload) {
             if (listener->isValid()) ok = listener->invoke(payload);
         } catch (...) {
             listener->release();
-            if (--list.depth == 0) compact(list);
+            if (_preserveInterruptedOrder) list.interrupted = true;
+            if (--list.depth == 0 && !list.interrupted) compact(list);
             throw;
         }
         listener->release();
-        if (!ok) break;
+        if (!ok) {
+            // CallbacksInvoker leaves isInvoking set when a callback throws.
+            // Node listeners preserve its later tombstone/removal ordering.
+            if (_preserveInterruptedOrder) list.interrupted = true;
+            break;
+        }
     }
-    if (--list.depth == 0) compact(list);
+    if (--list.depth == 0) {
+        if (rootInvoker && ok) list.interrupted = false;
+        if (!list.interrupted) compact(list);
+    }
     return ok;
 }
 } // namespace cc

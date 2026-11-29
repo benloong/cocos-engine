@@ -53,6 +53,7 @@ public:
     };
 
     RuntimeEventTarget() = default;
+    explicit RuntimeEventTarget(bool preserveInterruptedOrder) : _preserveInterruptedOrder(preserveInterruptedOrder) {}
     ~RuntimeEventTarget();
     RuntimeEventTarget(const RuntimeEventTarget &) = delete;
     RuntimeEventTarget &operator=(const RuntimeEventTarget &) = delete;
@@ -69,9 +70,11 @@ private:
     struct List {
         std::vector<Listener *> listeners;
         unsigned depth{0};
+        bool interrupted{false};
     };
     static void cancel(List &list, size_t index);
     static void compact(List &list);
     std::map<std::string, List> _listeners;
+    bool _preserveInterruptedOrder{false};
 };
 } // namespace cc

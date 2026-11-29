@@ -3238,13 +3238,13 @@ Windows Release 无 VM 核心测试通过：Native preload/启停/update、Sprit
 
 | 组件 | 主要前置依赖 | 当前 Native 迁移状态 |
 | --- | --- | --- |
-| Button | UITransform、Sprite/UIRenderer、Node 输入与事件 | C++ 核心、共享输入登记及直接绑定/薄壳检查点已完成；实际 JSB 路由、像素和完整配置待验收 |
+| Button | UITransform、Sprite/UIRenderer、Node 输入与事件 | C++ 核心、绑定、实际 JSB 路由交接与启停检查点已完成；OFF 销毁异常、OS、像素和完整配置待验收 |
 | BlockInputEvents | Node 捕获/冒泡、输入传播标志 | TS；接入共享原生输入后迁移 |
 | SafeArea | Widget、窗口安全区与分辨率通知 | TS；需各平台安全区事件门禁 |
 | Layout | UITransform、子节点顺序、尺寸与激活通知 | TS；先完成布局算法与变更登记 |
 | ProgressBar | Sprite、UITransform、填充/尺寸修改 | TS；可与布局迁移并行 |
 | Slider | Button、UITransform、节点输入与用户事件 | TS；复用手柄和共享指针登记 |
-| Toggle / ToggleContainer | Native Button、子节点组件查询与激活 | C++ 与直接绑定检查点已完成；Toggle 继承 C++ Button，薄壳只适配元数据；混合子节点事件顺序及完整验收待完成 |
+| Toggle / ToggleContainer | Native Button、子节点组件查询与激活 | C++、绑定及混合子节点顺序检查点已完成；Toggle 继承 C++ Button，薄壳只适配元数据；完整销毁/重入与配置验收待完成 |
 | ScrollBar | Sprite、UIOpacity、UITransform、ScrollView 通知 | TS；与 ScrollView 按数据契约一起接入 |
 | ScrollView | 布局、节点输入、滚动边界、惯性/弹性及用户事件 | TS；C++ 管理状态、update 与触摸声明 |
 | PageView | Native ScrollView、页面布局 | TS；在 C++ 继承 ScrollView |
@@ -3306,4 +3306,33 @@ Windows MSVC x64 instrumented Release 的 Native ON、OFF、仅组件开启分�
 node native/tests/2d-poc/run-button-bindings.cjs <player.exe> <data目录> <新SDK目录> <输出.json> ON
 node native/tests/2d-poc/run-button-bindings.cjs <player.exe> <data目录> <新SDK目录> <输出.json> OFF
 node native/tests/2d-poc/verify-button-bindings-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3/button-bindings docs/acceptance/native-2d-20261129/native-button-bindings-checkpoint.json
+```
+
+### 原生子节点顺序与实际 JSB 指针交接检查点
+
+实际 ON/OFF 对照发现，ToggleContainer 原来订阅 C++ 类型事件，脚本订阅原生运行时列表，两者无法按登记顺序交错，targetOff(group) 也未移除容器监听。现在 Node 在 C++ 子节点变更后先完成已有脚本视图投影，再向同一 RuntimeEventTarget 列表发布 child-added/removed；容器与脚本共享该列表。投影观察者只交接已有视图，在 VM 清理时注销，不导出脚本接口。纯 Native 节点无需脚本包装对象。默认 Native Node 构造入口和容器均启用这一路径，避免仅有控件测试监听器时才生效；自定义 MaskGraphics 子节点挂载已通过既有复合组件回归。
+
+层级 API 使用原生事件错误作用域，保留原始 Symbol 异常，监听失败后停止当前子节点派发。parent 属性与 addChild 的原有简单转发也由 C++ 接管。对照进一步发现 TS CallbacksInvoker 抛错后保留 isInvoking，因此后续 off 留下取消占位；Node 事件表显式采用这种顺序策略，实际派发深度与引用计数仍正常归还，完整 clear 会复位。普通 C++ 事件表保留原策略。添加、移除、targetOff、重新启用、失败及恢复轨迹，在 ON/OFF/仅组件开启三个配置逐项一致。
+
+真实 JSB 输入测试还发现：Native Button 已提供触摸/鼠标监听时，脚本端“已有监听器”的判断会跳过适配处理器登记；Button 禁用后默认 Native 路由移除，用户脚本触摸事件随之丢失。现在 C++ 根据实际已登记、排队添加和排队移除的 ScriptProcessor 状态决定是否交接。测试用真实 Camera 命中和 C++ 指针派发，覆盖纯 Native、仅脚本鼠标订阅、混合触摸订阅、禁用后保留脚本路由、重新启用后的回调顺序、移除脚本订阅后恢复默认路由、越界和取消。空 clickEvents/checkEvents 数组不再创建事件与参数视图；公开静态 emitEvents 被用户覆写时仍实际调用用户方法，即使数组为空。
+
+Native 双 VM 共 14 个子节点事件区间和 38 个指针区间，无引擎脚本执行；无用户回调的指针操作 BeforeCall API 计数也为零。既有公开绑定专项三配置共 80 个区间继续通过，Native 仍保留两个实际 ValueType/Color 构造区间，不予豁免。旧 Node 回退视图增加 Native 渲染器引用映射，完全关闭组件 API 时 Sprite 薄壳补充、清除其兼容对象引用，颜色状态在三个配置一致；这些是 Native 专用回退文件，Web 不改，HTML5 实际重建前后 SHA-256 相同。三个 UI/Node 构造 Jest 套件十项、TypeScript、六个无 VM 核心、Widget 1152 项、Camera/Canvas/复合渲染器，以及十五个 C++/头文件的仓库 clang-format 12.0.1 检查通过。既有紧凑排版随改动按仓库格式展开。
+
+本检查点仍未签收整个第八十八批。OFF 测试已记录：同节点 Sprite 先于 Button 销毁时，Button 重置颜色会访问已销毁的渲染器并抛出 TypeError；报告显式标记此项失败，没有把输入颜色一致当作完整销毁通过。Native ON 与仅组件开启的相同顺序未出现该异常，下一步先修复 OFF 的销毁路径并补充回调重入。序列化解析器/getter 的完整覆写语义、Color 构造、真实 OS 输入、控件像素、普通 Release 发布回退、当前源码完整 Windows 队列、其余 UI 与整帧平台门禁继续开放。[本批核验](acceptance/native-2d-20261129/native-toggle-child-pointer-checkpoint.json)
+
+```powershell
+node native/tests/2d-poc/run-toggle-child-events.cjs <player.exe> <data目录> <输出.json> ON
+node native/tests/2d-poc/run-button-pointer.cjs <player.exe> <data目录> <输出.json> ON
+node native/tests/2d-poc/verify-toggle-child-pointer.cjs native/tests/2d-poc/build/native-director-stage3/toggle-child-events docs/acceptance/native-2d-20261129/native-toggle-child-pointer-checkpoint.json
+```
+
+### PoC build 重复运行时清理
+
+用户要求腾出构建空间后，检查发现旧临时运行目录的 DLL 副本约占 629 GiB。本次按保留快照逐文件核对名称、大小和 SHA-256，仅删除旧临时运行目录中的重复普通 DLL；跳过链接、活动播放器、当前控件测试目录、CMake 缓存及正式基线目录。共删除 47,776 个文件，释放 74.39 GiB，结束时可用 80.01 GiB。逐个删除路径复核不存在，41 个保留参照文件哈希不变，SDK、资源、可执行文件及日志均保留。
+
+清理工具提供 DryRun 并保存逐文件日志。旧临时执行目录如需直接重启，须从对应保留快照恢复 DLL；正常测试命令仍从完整快照建立新运行目录，不受影响。不要清空整个 build，也不要删除基线、SDK 或验收日志。[核验记录](acceptance/native-2d-20261129/native-poc-build-cleanup.json)
+
+```powershell
+& native/tests/2d-poc/cleanup-duplicate-runtime-dlls.ps1 -ReferenceDirectory native/tests/2d-poc/build/native-director-stage3/button-bindings/signed-ON -TargetFreeGiB 80 -DryRun
+# 确认清单后，去掉 -DryRun 执行同样的重复文件清理。
 ```
