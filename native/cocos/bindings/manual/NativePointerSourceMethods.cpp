@@ -5,6 +5,7 @@
     #include <vector>
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
+    #include "bindings/manual/NativeNodeRuntime.h"
     #include "bindings/manual/NativePointerMethods.h"
     #include "bindings/manual/jsb_pointer_source.h"
 namespace {
@@ -111,15 +112,18 @@ bool construct(Value constructor, const std::vector<Value>& args, Value& result,
 bool vector(bool touch, Value x, Value y, Value& result) {
     const auto& family = metadata[touch];
     const auto constructor = js(family[VECTOR]);
-    const auto parent = constructor.As<v8::Object>()->GetPrototype();
+    Value parent, target;
+    if (!get_native_vec2_constructor_target(constructor, target)) return false;
+    if (target->IsProxy()) return construct(constructor, {x, y}, result);
+    parent = target.As<v8::Object>()->GetPrototype();
     if (parent->StrictEquals(js(family[VECTOR_BASE]))) {
         Value prototype;
         if (!get(constructor, "prototype", prototype)) return false;
         const auto object = v8::Object::New(isolate());
         if (prototype->IsObject() && !object->SetPrototype(context(), prototype).FromMaybe(false)) return false;
         result = object;
-    } else if (!construct(parent, {}, result, constructor))
-        return false;
+    } else
+        return construct(constructor, {x, y}, result);
     return set(result, "x", x->BooleanValue(isolate()) ? x : Value(v8::Integer::New(isolate(), 0))) && set(result, "y", y->BooleanValue(isolate()) ? y : Value(v8::Integer::New(isolate(), 0)));
 }
 bool location(bool touch, Value owner, Value event, Value size, Value& result) {

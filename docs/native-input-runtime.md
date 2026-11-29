@@ -3783,3 +3783,23 @@ node native/tests/2d-poc/verify-graphics-public-api.cjs native/tests/2d-poc/buil
 ```
 
 [检查点](acceptance/native-2d-20261130/native-graphics-public-api-checkpoint.json) 关闭这一已测公开 API 清单的零执行门禁。完整 Windows 队列仍签收于产品源码 `9357765e80`，须按当前源码重建完整队列再推进签收。更广的 Asset/数学/组件接口、Prefab/ScriptComponent 构造、UI/Root/注册表状态权威、实现隐藏、DEBUG/Editor、真实 OS/像素和其他平台仍开放，整帧最终目标未完成。
+
+## 指针输入回退与 Vec2 构造代理
+
+2026-11-30，产品源码 `15b1511f16` 和 SDK `d478c325…149e08` 的完整 Windows 队列完成前43 项后，在 pointer-source 的 opaqueState 路径失败。该用例把先前鼠标 x 写为字符串，迫使输入服务进入已有的完整语义适配路径；回退中的原生向量工厂直接对公开 Vec2 代理调用 V8 GetPrototype，取得 null，随后构造失败。原始队列、播放器、日志及错误已保留在 `build/native-director-stage3/frame-runtime-cohort-after-graphics`。旧 `9357765e80` 播放器配新 SDK、新播放器配旧 SDK 均通过，证明回归与新构造代理的配合有关，未修改原夹具断言。
+
+C++ 在自身 Vec2 构造代理的 handler 上保存私有标记，绑定内部的 `get_native_vec2_constructor_target` 只识别该标记，向指针输入服务提供实际声明类。默认父构造直接读取原声明的原型并分配数值视图，不执行额外的 Reflect 调用，保留原输入 API 进入次数。未知代理直接调用实际构造陷阱；父构造被用户替换时也调用实际 Vec2 构造，保留 newTarget、原始异常及冻结返回对象的严格字段写入。内部 helper 没有导出到脚本，不新增类、JSB 算法、智能指针或序列化职责。
+
+[向量专项](../native/tests/2d-poc/pointer-source-vector-fixture.js) 在两个 VM 中覆盖鼠标/触摸默认坐标、父构造覆写、冻结返回值、原始错误、继承的代理陷阱、未知构造代理和恢复，共28 个区间无引擎脚本。仅组件24 个区间、OFF 12 个区间验证共享行为；这两种配置没有 Native 源元数据，显式省去未知代理重配置用例。旧原始 Vec2 声明 SDK 与新代理 SDK 的完整结果一致，仅对当前 SDK 声明零执行。普通 Release 同包 ON → OFF → ON 行为回退通过。
+
+已有 pointer-source 和 touch-source 两组输入夹具的完整行为、API 进入次数、操作顺序与实际函数执行形状均和 `9357765e80` 的已验收队列一致；旧 SDK 输入同样通过。最初直接使用 Reflect 读取父类型能恢复行为，但增加了 Native API 进入，最终实现以私有代理识别避免这项变化，没有放宽原计数门禁。新增向量用例还验证了父构造返回冻结对象时必须抛 TypeError，不能静默忽略字段写入。Vec2 构造140 个区间和公开渲染 API 清单170 个区间继续无引擎脚本。
+
+三个 C++/头文件通过 clang-format 12.0.1，当前 Release 主分派器栈仍为72 字节，8 套／40 项 Jest 通过。JSB/Web 产品源未改，Native SDK 与上批 Graphics 的哈希相同；TS 类型和 HTML5 构建证据按未变的产品源及产物哈希继承。此前43 项来自失败源码，不用于宣称修复后完整队列已通过。
+
+```powershell
+node native/tests/2d-poc/run-pointer-source-vector.cjs <带探针播放器.exe> <本批data目录> <输出.json> ON
+node native/tests/2d-poc/run-pointer-source-vector.cjs <普通Release播放器.exe> <同一data目录> <输出.json> ON --no-coverage
+node native/tests/2d-poc/verify-pointer-source-proxy.cjs native/tests/2d-poc/build/native-director-stage3/pointer-source-proxy docs/acceptance/native-2d-20261130/native-pointer-source-proxy-checkpoint.json
+```
+
+[修复检查点](acceptance/native-2d-20261130/native-pointer-source-proxy-checkpoint.json) 只签收该回归修复及相关用例。完整 Windows 队列须使用修复后五种播放器从头重跑177 配置、普通 Release 回退和12 项无 VM 核心测试，并复核三组查询身份；随后继续 Prefab/ScriptComponent 构造、状态权威、内部隐藏及平台门禁。整帧最终目标尚未完成。

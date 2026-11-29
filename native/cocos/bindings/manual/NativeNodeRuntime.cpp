@@ -9968,6 +9968,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
         const auto handler = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
         v8::Local<v8::Proxy> proxy;
         if (!make(VEC2_CONSTRUCT, "construct", 3, {base}, constructTrap) || !make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key("Vec2")}, applyTrap) || !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) || !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
+        if (!tagAssetMethod(handler, VEC2_CONSTRUCT, {})) return false;
         if (!installMember(proto, snapshot, "clone", VEC2_CLONE, 0, false, NO_SETTER, {proxy}, true, true) || !installMember(proto, snapshot, "set", VEC2_SET_VALUE, 2, false, NO_SETTER, {}, true, true)) return false;
         if (!proto->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
         Value original, writable, enumerable, configurable;
@@ -11055,6 +11056,21 @@ bool invoke_native_node_runtime_method(Value receiver, Value method, const Argum
     if (!data->IsArray()) return true;
     handled = true;
     return run(data.As<v8::Object>(), receiver, arguments, result);
+}
+bool get_native_vec2_constructor_target(Value constructor, Value& target) {
+    target = constructor;
+    if (!constructor->IsProxy() || methodKey.IsEmpty()) return true;
+    const auto proxy = constructor.As<v8::Proxy>();
+    Value handler = proxy->GetHandler(), data, kind;
+    if (!handler->IsObject()) return true;
+    if (!handler.As<v8::Object>()->GetPrivate(context(), methodKey.Get(isolate())).ToLocal(&data)) return false;
+    if (!data->IsArray()) return true;
+    if (!data.As<v8::Array>()->Get(context(), 0).ToLocal(&kind)) return false;
+    if (!kind->StrictEquals(v8::Integer::New(isolate(), VEC2_CONSTRUCT))) return true;
+    // This proxy only adapts apply/construct. Its construct trap reads the
+    // original class's parent, preserving the declared super semantics.
+    target = proxy->GetTarget();
+    return true;
 }
 bool get_native_node_runtime_field(Value receiver, const char* name, Value& result, bool& handled) {
     handled = false;

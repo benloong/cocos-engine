@@ -1,0 +1,93 @@
+{
+  "date": "2026-11-30",
+  "status": "Pointer source Vec2 proxy parent regression fixed and verified",
+  "parent": "15b1511f16",
+  "goalComplete": false,
+  "allGatesAccepted": false,
+  "sdk": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+  "inheritedWeb": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db",
+  "inheritedGraphicsCheckpoint": "472840f7a0289499a631d142bef17046efe083a0c449088a45dc77e47ac80b3f",
+  "players": {
+    "signed-ON": {
+      "executable": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "cache": "c8ceafef3748f36c8e27af40d917073628dc44d1fa2be82e089b6d973b8889c5",
+      "build": "1a5c4c876cc9c4f9703e191c086eefaebf64a6275b248914972ed376f789ae79"
+    },
+    "signed-OFF": {
+      "executable": "5d255791c68dfe8f2ab8082415dd7e6e0631dee04d8938e9a8ef86455fbbbec6",
+      "cache": "205a77a71be7867b1395fae3c899eaf55fe0488bfeec98c55e6c39ea7155cfa3",
+      "build": "dd8bf2a1752816fa7ce367a0bdfe2413b750813961c48cf7b84b3b9b8dd80980"
+    },
+    "components-only": {
+      "executable": "a1eddc2266e459285c796aeac23398d2dcb93fca472d986453685398c5b4ee53",
+      "cache": "7e880845308af72745d148dda47788689b013d5d7182259f09410b6aeec35cb0",
+      "build": "44d230932ddcc3bf907fc2c5ccae439e41ad4beb0d30abbc4be26a1e59407389"
+    },
+    "release-ON": {
+      "executable": "31429e9d8554f7d94f12a38314d037cb4ce61a72003911fef87feb696a6b379e",
+      "cache": "c0d86c9cb31137f8f74e0eb8993bceabac433415dee6648f8f3777da211d495d",
+      "build": "d016147e2934b583f1cc494cbf1dc8e1d93ddf7c60f845d7deeccdad6593b8aa"
+    },
+    "release-OFF": {
+      "executable": "88eea0b32f9489903fa306ae02a8e1c19e2c5b7c18163e14b8d9f03ea46399ea",
+      "cache": "f5d931cf6084400af3f26b065e54dc587b0de470bd3073ef2862715bfb77663e",
+      "build": "6e95460a73e73d775ba6f4c81d349c371927ff405771cd6ae7028d736ed03d54"
+    },
+    "release-ON-return": {
+      "executable": "915168ab9c5808e6620ceb3130710bc858ca66606e6d6027453e7cb7249cc335",
+      "cache": "c0d86c9cb31137f8f74e0eb8993bceabac433415dee6648f8f3777da211d495d",
+      "build": "990fd7034a45f0df367d46ac9eedea2ac91f0d4e87c91d4abf91e840adb3f1cd"
+    }
+  },
+  "evidence": {
+    "vector-ON": "6c927597dbc02bd6a563c933e93f017f65b1db0322a5ca4febfbf6f52cd8cf0a",
+    "vector-components-only": "e88723f841b450ff849da85fe8e71d0b875346a5e32513b6eedc81f5e0cda5cf",
+    "vector-OFF": "cba791659f66ee8ab7abf29fd9b522b8ab645baa902f88247e795ddffa891814",
+    "vector-release-ON": "928d3ac8a81f1d09746e0406f10e0f58939c8906c4651eafd77fffdf5912c2f0",
+    "vector-release-OFF": "2ce2090fe7ea2305a22914fafef5abddd278eaf38aaa29345a7590a55c3648b2",
+    "vector-release-ON-return": "57efa2b4f16692f2f488129a1555687d3f41432f8083be7ceec8395af3c762fb",
+    "source-ON": "4f3f01f67d7e49b2d9fb25dea88d110f5705010889c8421466cbbd7c989ee699",
+    "source-touch": "ffe2798e0690818c6fcb3c6e3ac89a4caf02482b2fe0a5d1ccc35972f5858cc8",
+    "source-compat": "b4bde2bf7e1667b647f23822a8afba520993c6ab19a931f54e61c6f66025c743",
+    "vector-old-SDK": "f55d8d59aa32c0ad2ee243910b384e10a2d3e2b290cc5f223644fe0d0c790b0d",
+    "vec2": "a653d98f7b700b42e99e1d6478712282919f41b72308dbc93d6ff308d73c9e22",
+    "public-ON": "60cfeab1a6ebe5c0f2d3e7e24d1665a3b1b50917ca0ec44760a837c789515e6b",
+    "pointer-source-old-newSDK": "1d7551af830edc81ea70ab7c06d062a00707d33a90940bdb72a80f33d7ef86e5",
+    "pointer-source-current-oldSDK": "005f6f4850765e0f664155e6582d11510fa38590418d20a8924702e688b3abe6",
+    "format.log": "2ce78a2b6f6ed1cbd25b3df19862a501bf75d91b9f78770dc4b93cca341dd158",
+    "jest.log": "04af4979f6874d47f2c8e2f3d7bd956b3a62007d4b2233dc43116cc4196eb6e6",
+    "stack": "66ade1178737552f8f036796fa2f34c475a37c55e01e8492bd680984429afd2b"
+  },
+  "failedCohort": {
+    "source": "15b1511f16",
+    "completed": 43,
+    "task": "pointer-source",
+    "report": "f29aa9ef904f9c1a9cb7e302224e58cd96da1e65fb372a09790b2ba32d4bd858",
+    "transcript": "e8238554536fd28bc2b25da7ae882b6a427eaf7f28f46ab96265ca29abb31843",
+    "rawLog": "1c7c3baff57bf33b9d05e46f358c84fb43de4524e005d3f0236af39b877e8fdf"
+  },
+  "gates": {
+    "sourceVectorIntervals": 28,
+    "engineExecution": 0,
+    "additionalVec2AndSelectedAPIIntervals": 310,
+    "sourceBehaviorAndAPICountsUnchanged": true,
+    "ordinaryReleaseRollback": true,
+    "format": "12.0.1",
+    "fullWindowsCohort": false,
+    "fullFrame": false
+  },
+  "sources": {
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "2b709ad4d0a78b9bb9bb2585fed0027bde992acf13348eea391c88ff1d48978f",
+    "native/cocos/bindings/manual/NativeNodeRuntime.h": "7815d519722ddbe67ad42de6cae13514bfbfd25992e4d2e520b952ccfb7dc4e8",
+    "native/cocos/bindings/manual/NativePointerSourceMethods.cpp": "4828e737f7e4b53856cad99274ade8039a009555090d6122567b3b95b8d0dd7f",
+    "native/tests/2d-poc/pointer-source-vector-fixture.js": "693bb9607c7170bf4fb8f3e23c57490a5b1e4837ab2b5c5d99a6cf5b8e53313f",
+    "native/tests/2d-poc/run-pointer-source-vector.cjs": "c7337e8cdcbae7c4f89945f1dde0d5fd7cd4a7f0c87e81b97388e7f3c51d4eae",
+    "native/tests/2d-poc/verify-pointer-source-proxy.cjs": "f1db310d81badba6158349bfcee3af3fa19ee6942b92abc05f439dea3075b7d4"
+  },
+  "limitations": [
+    "Failed Windows cohort remains preserved. All 177 configurations and current-source core tests must be rerun before promoting the Windows checkpoint.",
+    "The two source profiles retain their existing intentional user work and error-reporting intervals, with exact prior behavior/API counts and executed-function shape.",
+    "Unknown constructor proxies invoke their actual construct trap. Existing raw-class SDK compatibility is behavioral; no blanket zero-execution claim for legacy constructors.",
+    "No JSB/Web product code or serialization logic changed. Internal native helper is not a script export. Broader API, state authority, implementation hiding and platform gates remain open."
+  ]
+}
