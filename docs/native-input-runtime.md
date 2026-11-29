@@ -2981,7 +2981,7 @@ node native/tests/2d-poc/verify-builtin-bloom.cjs <evidence-directory> docs/acce
 
 ## 第八十四批：CSM、反射提交与斜近平面投影
 
-本批继续阶段 5，目前验收中。C++ 接管已有 CSM pass、级联 viewport 计算及反射 pass，连同 RGBE、所需 Vec3 操作和 LightInfo 构造一起执行。不新增脚本导出类、JSB 算法、智能指针或 C++ 序列化，Web 不变。保持实际 Math/getter、向量关系比较、部分写入及用户覆写；源码选择仍受已识别 SDK/内置模块约束。当前 2D SDK 未装载 TS ReflectionProbeManager 时，原生管线直接读取已有 C++ ReflectionProbeManager 登记表，不要求创建脚本管理器。
+本批继续阶段 5，已通过[完整验收](acceptance/native-2d-20261129/native-builtin-shadow.json)，实现提交为 `b06a49fdd2`。C++ 接管已有 CSM pass、级联 viewport 计算及反射 pass，连同 RGBE、所需 Vec3 操作和 LightInfo 构造一起执行。不新增脚本导出类、JSB 算法、智能指针或 C++ 序列化，Web 不变。保持实际 Math/getter、向量关系比较、部分写入及用户覆写；源码选择仍受已识别 SDK/内置模块约束。当前 2D SDK 未装载 TS ReflectionProbeManager 时，原生管线直接读取已有 C++ ReflectionProbeManager 登记表，不要求创建脚本管理器。
 
 54 组 CSM/反射精确对照覆盖级联数、固定范围、屏幕 Y 符号、WebGPU 分支、浮点尺寸、清屏/深度/MSAA、阴影纹理、RGBE 边界、getter/Math 顺序和原始异常。夹具准备与观测分开，参考调用暂时恢复原 Vec3.toString，避免新辅助方法掩盖参考差异。真实 builtin-standard 材质通过原 CLI 导出，SDK 和内置 builder 正文沿用前批指纹；未使用 SpriteRenderer/ModelRenderer 或实验组件。
 
@@ -2989,6 +2989,13 @@ node native/tests/2d-poc/verify-builtin-bloom.cjs <evidence-directory> docs/acce
 
 实际反射揭示已有 Camera::calculateObliqueMat 对正交投影使用了透视矩阵的固定第四行，且没有同步派生缓存。修复使用齐次远角、实际第四行及后端 clipSpaceMinZ，更新 projection inverse、view-projection、其逆矩阵和 frustum。当前 Windows GL 的六组非退化正交/透视用例核对近平面、远角与缓存一致性；旧播放器六组均失败，实际镜面目标只剩背景，新播放器均通过。此处不声称其他图形后端已验收，也不将退化裁剪平面计入可逆矩阵门禁。
 
-普通配置两个 VM 各 200 个区间，除前批故意断言的三个格式化诊断外，其余无非 main.js 脚本。分派栈 25,944 字节，shadow/reflection 808 字节、reflection math 664 字节。C++ 格式、最终五种构建、完整继承及 Release 回退继续核验；完整探针组件/管理器生命周期、其他内部状态与隐藏、整帧和默认启用仍未签收。
+普通与 loader 配置各重启两个 VM，每个 VM 的 200 个区间中，除前批故意断言的 formatString、匿名函数、formatStr 各一次外，其余 199 个区间无非 main.js 脚本。通用分派栈 25,944 字节，shadow/reflection 808 字节、reflection math 664 字节；两个 C++ 文件通过 clang-format 12.0.1 / native/.clang-format 检查。10 种专项、152 组继承配置、三个 Camera/Canvas 组合共 165 组配置及普通 Release ON → OFF → ON 均通过，五种最终播放器均重新构建。普通 Release 只验收像素和行为，不声明未观测的零脚本。类型、Jest、SDK、HTML5、Web 与未变的无 VM 核心检查按源码和原日志指纹明确继承，真实光照资源本批重新导出；完整原始像素用于断言，提交报告以 SHA256 保留图像结果。
 
-完整回归首次在 OFF 配置暴露夹具依赖 Native 元数据回调的错误；关闭路径现从现有全局 legacy 对象取得准备数据，未修改运行时 JSB。失败日志保留，最终五种构建完成后以修正夹具重新运行整批；十种专项已通过证据核验前半段，完整继承、相机及发布回退仍在运行。
+完整回归首次在 OFF 配置暴露夹具依赖 Native 元数据回调的错误；关闭路径现从现有全局 legacy 对象取得准备数据，未修改运行时 JSB。失败日志保留，最终五种构建完成后以修正夹具重新运行整批并通过核验，专项和核验器提交为 `92b4883c66`。
+
+本批仅签收已测的实际点光着色、四级 CSM、原生登记表与平面反射提交，以及 Windows GL 非退化斜近平面投影。完整探针组件/管理器生命周期、其他内部状态与隐藏、整帧和默认启用仍未签收；下一步继续 Native 状态权威与实现细节隐藏，不能将函数体下沉等同于完整 C++ 对象模型。
+
+```powershell
+node native/tests/2d-poc/run-builtin-shadow-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-builtin-shadow.cjs <evidence-directory> docs/acceptance/native-2d-20261129/native-builtin-shadow.json
+```

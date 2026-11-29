@@ -156,6 +156,7 @@ for (const [name, markers] of Object.entries({ format: ['clang-format version 12
 }
 
 const regressionLog = fs.readFileSync(path.join(directory, 'builtin-shadow-regressions.log'), 'utf8'); assert.doesNotMatch(regressionLog, /FAILED|AssertionError|FRAME_COVERAGE_ERROR/);
+logs.fixtureBeforeFix = hash(path.join(directory, 'builtin-shadow-fixture-off-failed.log'));
 const regressionNames = [...regressionLog.matchAll(/^BUILTIN_SHADOW_REGRESSION ([^\r\n]+)/gm)].map(match => match[1]);
 assert.deepEqual(regressionNames.sort(), [...Object.keys(inherited), ...Object.keys(direct), 'camera-ON', 'camera-OFF', 'camera-components-only'].sort());
 
