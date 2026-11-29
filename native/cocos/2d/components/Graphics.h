@@ -3,14 +3,14 @@
  http://www.cocos.com
 ****************************************************************************/
 #pragma once
-#include <memory>
 #include "2d/framework/UIComponentType.h"
 #include "2d/framework/UIRenderer.h"
 #include "2d/geometry/GraphicsGeometry.h"
-#include "2d/renderer/RenderEntity.h"
+#include "2d/renderer/GraphicsMesh.h"
 
 namespace cc {
 class UITransform;
+class Mask;
 
 // Native path/mesh owner. Local vertices use the graphics shader and Node UBO.
 class Graphics final : public UIRenderer {
@@ -59,7 +59,7 @@ public:
     void setMiterLimit(double value) { _geometry.miterLimit = value; }
     void setFillColor(const Color &color);
     void setStrokeColor(const Color &color);
-    RenderEntity *getRenderEntity() const override { return _entity.get(); }
+    RenderEntity *getRenderEntity() const override { return _mesh.getEntity(); }
     // Stencil consumers use the source material and can also borrow its geometry.
     void setGeometrySource(Graphics *source);
     void setUseGeometrySource(bool useSource);
@@ -77,19 +77,13 @@ private:
     void onDisable() override;
     friend class Mask;
     void updateRenderer() override;
-    struct Chunk {
-        std::vector<float> vertices;
-        std::vector<uint16_t> indices;
-        RenderDrawInfo draw;
-    };
-    void rebuildChunks();
     void geometryChanged();
     void onMaterialChanged() override;
     GraphicsGeometry _geometry;
     Graphics *_source{nullptr};         // borrowed; registered in source->_consumers
     std::vector<Graphics *> _consumers; // borrowed observers; never deleted here
+    std::vector<Mask *> _stencils;      // borrowed; removed before either component retires
     bool _useSource{false};
-    IntrusivePtr<RenderEntity> _entity; // owning reference; Node::UserData also retains it while attached
-    std::vector<std::unique_ptr<Chunk>> _chunks;
+    GraphicsMesh _mesh;
 };
 } // namespace cc

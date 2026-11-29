@@ -2101,6 +2101,8 @@ cocos_source_files(
     cocos/2d/renderer/StencilManager.cpp
     cocos/2d/renderer/SpriteGeometry.h
     cocos/2d/renderer/SpriteGeometry.cpp
+    cocos/2d/renderer/GraphicsMesh.h
+    cocos/2d/renderer/GraphicsMesh.cpp
     cocos/2d/renderer/RichTextParser.h
     cocos/2d/renderer/RichTextParser.cpp
     cocos/2d/renderer/RichTextLayout.h

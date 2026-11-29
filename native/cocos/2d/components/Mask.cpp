@@ -28,7 +28,7 @@ Sprite *Mask::getStencilSprite() const {
     return _node ? static_cast<Sprite *>(_node->getUIComponent(Sprite::TYPE_ID)) : nullptr;
 }
 RenderEntity *Mask::getRenderEntity() const {
-    if (_type != 3) return _graphics.getRenderEntity();
+    if (_type != 3) return _mesh.getEntity();
     auto *sprite = getStencilSprite();
     return sprite ? sprite->getRenderEntity() : nullptr;
 }
@@ -43,7 +43,8 @@ void Mask::clearSpriteStencil() {
 }
 void Mask::attach() {
     if (!_attached) return;
-    _graphics.setNode(nullptr);
+    _mesh.getEntity()->setNode(nullptr);
+    _mesh.getEntity()->setRenderTransform(nullptr);
     const auto maskMode = _inverted ? MaskMode::MASK_INVERTED : MaskMode::MASK;
     if (_type == 3) {
         if (auto *sprite = getStencilSprite(); sprite && _stencilActive && _enabled) {
@@ -57,8 +58,9 @@ void Mask::attach() {
         }
         return;
     }
-    _graphics.setNode(_node);
-    auto *entity = _graphics.getRenderEntity();
+    _mesh.getEntity()->setNode(_node);
+    _mesh.getEntity()->setRenderTransform(_node);
+    auto *entity = _mesh.getEntity();
     entity->setMaskMode(maskMode);
     entity->setPriority(_priority);
     entity->setEnabled(_stencilActive && _enabled);
@@ -84,7 +86,8 @@ void Mask::onDetach() {
     clearSpriteStencil();
     if (isObjectValid(_graphicsNode, true)) _graphicsNode->removeFromParent();
     UIRenderer::onDetach();
-    _graphics.setNode(nullptr);
+    _mesh.getEntity()->setNode(nullptr);
+    _mesh.getEntity()->setRenderTransform(nullptr);
     setUITransform(nullptr);
     _shapeDirty = true;
     markRenderDirty();
@@ -101,13 +104,13 @@ void Mask::setUITransform(UITransform *transform) {
         _layoutDestroyed = transform->on<UITransform::LayoutDestroyed>([this](UITransform *) {
             _transform = nullptr;
             _shapeDirty = true;
-            if (_type != 2) _graphics.clear();
+            if (_type != 2) clearGeometry();
             markRenderDirty();
         });
     }
     _shapeDirty = true;
     markRenderDirty();
-    if(!transform && _type!=2) _graphics.clear();
+    if (!transform && _type != 2) clearGeometry();
 }
 void Mask::setType(int32_t type) {
     if (!isObjectValid(this, true)) return;
@@ -123,13 +126,14 @@ void Mask::setType(int32_t type) {
     _type = type;
     _shapeDirty = true;
     markRenderDirty();
-    _graphics.clear();
-    _graphics.setUseGeometrySource(_type == 2);
+    clearGeometry();
     attach();
     if (previous) previous->destroyImmediate();
     if (!!(_objFlags & Flags::IS_ON_LOAD_CALLED)) {
-        if (_type == 3) ensureStencilSprite();
-        else if (_type == 2) ensureGraphicsSource();
+        if (_type == 3)
+            ensureStencilSprite();
+        else if (_type == 2)
+            ensureGraphicsSource();
     }
 }
 void Mask::invokeOnLoad() {
@@ -149,7 +153,7 @@ void Mask::invokeOnEnable() {
         if (auto *sprite = ensureStencilSprite()) sprite->setEnabled(true);
     }
     attach();
-    _graphics.setEnabled(true);
+    _mesh.getEntity()->setEnabled(true);
     onEnable();
 }
 void Mask::invokeOnDisable() {
@@ -158,7 +162,7 @@ void Mask::invokeOnDisable() {
     if (_type == 3 && _node && _node->isActiveInHierarchy()) {
         if (auto *sprite = _node->getComponent<Sprite>()) sprite->setEnabled(false);
     }
-    _graphics.setEnabled(false);
+    _mesh.getEntity()->setEnabled(false);
     onDisable();
 }
 Sprite *Mask::ensureStencilSprite() {
@@ -233,17 +237,24 @@ void Mask::releaseResources() {
     CC_SAFE_RELEASE_NULL(_pendingFrame);
     _hasPendingFrame = false;
     onDetach();
-    _graphics.clear();
-    _graphics.resizeMaterials(0);
+    clearGeometry();
+    resizeMaterials(0);
 }
 void Mask::setGraphics(Graphics *graphics) {
-    _graphics.setGeometrySource(graphics);
+    if (_sourceGraphics == graphics) return;
+    if (_sourceGraphics) {
+        auto &list = _sourceGraphics->_stencils;
+        list.erase(std::remove(list.begin(), list.end(), this), list.end());
+    }
+    _sourceGraphics = graphics;
+    if (graphics) graphics->_stencils.push_back(this);
+    _mesh.clear();
+    markRenderDirty();
 }
 void Mask::invalidateStencil() {
     if (_type == 3) {
         if (auto *sprite = getStencilSprite()) sprite->setDirty();
     } else {
-        _graphics.markRenderDirty();
         markRenderDirty();
     }
 }
@@ -308,14 +319,15 @@ void Mask::setEnabled(bool value) {
     const bool enableSpriteStencil = _type == 3 && !_enabled && value;
     Component::setEnabled(value);
     if (enableSpriteStencil) attach();
-    _graphics.setEnabled(_stencilActive && value);
+    _mesh.getEntity()->setEnabled(_stencilActive && value);
 }
 void Mask::setPriority(int32_t value) {
     _priority = value;
-    _graphics.setPriority(value);
+    _mesh.getEntity()->setPriority(value);
 }
 void Mask::updateRenderer() {
     if (!renderDirtyFlags()) return;
+    bool geometryChanged = (renderDirtyFlags() & GEOMETRY) != 0;
     clearRenderDirty();
     // Reacquire the non-owning slot before dereferencing, including after a
     // UITransform is replaced/destroyed or added later.
@@ -330,27 +342,34 @@ void Mask::updateRenderer() {
             _height = size.y;
             _anchorX = anchor.x;
             _anchorY = anchor.y;
-            _graphics.clear();
+            clearGeometry();
             const float x = -_width * _anchorX, y = -_height * _anchorY;
             if (_type == 1) {
                 for (uint32_t i = 0; i < _segments; ++i) {
                     const double a = i * 6.283185307179586 / _segments;
                     const double px = x + _width * .5 + std::cos(a) * _width * .5, py = y + _height * .5 + std::sin(a) * _height * .5;
                     if (i == 0)
-                        _graphics.moveTo(px, py);
+                        _geometry.moveTo(px, py);
                     else
-                        _graphics.lineTo(px, py);
+                        _geometry.lineTo(px, py);
                 }
-                _graphics.close();
+                _geometry.close();
             } else {
                 const float radius = std::min({_radius, _width * .5F, _height * .5F});
-                if (radius > 0) _graphics.roundRect(x, y, _width, _height, radius);
-                else _graphics.rect(x, y, _width, _height);
+                if (radius > 0)
+                    _geometry.roundRect(x, y, _width, _height, radius);
+                else
+                    _geometry.rect(x, y, _width, _height);
             }
-            _graphics.fill();
+            _geometry.fill();
             _shapeDirty = false;
+            geometryChanged = true;
         }
     }
-    _graphics.updateRenderer();
+    static const GraphicsGeometry empty;
+    if (geometryChanged) _mesh.rebuild(_type == 2 ? (_sourceGraphics ? _sourceGraphics->_geometry : empty) : _geometry);
+    auto *resources = BuiltinResMgr::getInstance();
+    auto *material = _sourceGraphics ? _sourceGraphics->getRenderMaterial() : (resources ? resources->get<Material>("ui-graphics-material") : nullptr);
+    _mesh.submit(material);
 }
 } // namespace cc

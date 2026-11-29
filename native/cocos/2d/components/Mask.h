@@ -3,9 +3,9 @@
  http://www.cocos.com
 ****************************************************************************/
 #pragma once
+#include "2d/components/Graphics.h"
 #include "2d/framework/UIComponentType.h"
 #include "2d/framework/UITransform.h"
-#include "2d/components/Graphics.h"
 namespace cc {
 class Sprite;
 class SpriteFrame;
@@ -28,7 +28,7 @@ public:
     SpriteFrame *getStencilFrame() const;
     void setStencilFrame(SpriteFrame *frame);
     Graphics *ensureGraphicsSource();
-    RenderEntity *getGraphicsEntity() const { return _graphics.getRenderEntity(); }
+    RenderEntity *getGraphicsEntity() const { return _mesh.getEntity(); }
     void setGraphics(Graphics *graphics);
     void invalidateStencil();
     void setSegments(int32_t segments);
@@ -41,6 +41,18 @@ public:
     RenderEntity *getRenderEntity() const override;
 
 private:
+    friend class Graphics;
+    void sourceGeometryChanged() {
+        if (_type == 2) invalidateStencil();
+    }
+    void sourceMaterialChanged() {
+        _mesh.submit(nullptr);
+        markRenderDirty(COLOR);
+    }
+    void clearGeometry() {
+        _geometry.clear();
+        _mesh.clear();
+    }
     int32_t getExecutionOrder() const override { return 110; }
     uint8_t getLifecycleHooks() const override { return LOAD | ENABLE | DISABLE; }
     void invokeOnLoad() override;
@@ -48,7 +60,7 @@ private:
     void invokeOnDisable() override;
     void releaseResources() override;
     void releaseGraphicsSource();
-    Node *_graphicsNode{nullptr}; // One reference while the public path helper belongs to this Mask.
+    Node *_graphicsNode{nullptr};        // One reference while the public path helper belongs to this Mask.
     SpriteFrame *_pendingFrame{nullptr}; // Retained until the stencil Sprite is available.
     bool _hasPendingFrame{false};
     ccstd::string _publicSpriteId; // Identify the selected sibling without retaining it past removal.
@@ -60,7 +72,9 @@ private:
     void attach();
     Sprite *getStencilSprite() const;
     void clearSpriteStencil();
-    Graphics _graphics;
+    GraphicsGeometry _geometry;
+    GraphicsMesh _mesh;
+    Graphics *_sourceGraphics{nullptr}; // borrowed, registered in source->_stencils
     UITransform *_transform{nullptr};
     UITransform::LayoutChanged::EventID _layoutChanged;
     UITransform::LayoutDestroyed::EventID _layoutDestroyed;
