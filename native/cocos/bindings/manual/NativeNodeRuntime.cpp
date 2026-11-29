@@ -108,6 +108,10 @@ enum Method { FIELD,
               PUBLIC_UTILITY_APPLY,
               PUBLIC_UTILITY_CONSTRUCT,
               EVENT_HANDLER_CONSTRUCT,
+              CLONE_INSTANTIATE,
+              CLONE_DO_INSTANTIATE,
+              CLONE_NESTED,
+              CLONE_CHILDREN,
               UI_BACKEND_CALL,
               UI_OPACITY_VALUE_GET,
               UI_OPACITY_VALUE_SET,
@@ -468,6 +472,7 @@ se::Value fieldCleanup, originalClassTest, originalAttrsGet, originalInheritance
 se::Value reflectPrototype, directorAllocator, directorServices;
 se::Value componentColor, componentRect, componentValueType;
 se::Value controlMetadata, controlEmitEvents;
+se::Value cloneRuntime, cloneCleanup, cloneValueDescriptor, cloneNestedCallback, cloneChildrenCallback;
 se::Value colorBindings, colorWrites;
 se::Value maskFieldGet, maskFieldSet;
 se::Value renderEntityClass;
@@ -2410,6 +2415,370 @@ bool publicUtilityProxy(Value original, Value body, Value& result) {
     strictMethods.push_back(std::move(entry));
     result = proxy;
     return true;
+}
+bool cloneObjectValue(Value value) {
+    return value->IsObject() && !value.As<v8::Object>()->IsCallable();
+}
+bool cloneInstance(Value value, const char* field, bool& instance, bool dynamicType = false) {
+    Value owner = js(cloneRuntime), type;
+    if (dynamicType && !get(owner, "legacy", owner)) return false;
+    if (!get(owner, field, type)) return false;
+    if (!type->IsObject()) return fail("Invalid clone instance type");
+    return value->InstanceOf(context(), type.As<v8::Object>()).To(&instance);
+}
+bool cloneClass(Value constructor, bool& supported) {
+    Value value;
+    if (!classOwn(constructor, "__values__", value, true)) return false;
+    supported = truth(value);
+    return true;
+}
+bool cloneError(int code) {
+    Value debug, text, map, version;
+    if (!get(js(cloneRuntime), "debug", debug)) return false;
+    if (truth(debug)) {
+        if (!get(js(cloneRuntime), "debugInfos", map) || !get(map, v8::Integer::New(isolate(), code), text)) return false;
+        if (!truth(text)) text = key("unknown id");
+    } else {
+        v8::Local<v8::String> label;
+        if (!get(js(cloneRuntime), "version", version) || !version->ToString(context()).ToLocal(&label)) return false;
+        const auto id = std::to_string(code);
+        text = v8::String::Concat(isolate(), key(("Error " + id + ", please go to https://github.com/cocos/cocos-engine/blob/").c_str()), label);
+        text = v8::String::Concat(isolate(), text.As<v8::String>(), key(("/EngineErrorMap.md#" + id + " to see details.").c_str()));
+    }
+    v8::Local<v8::String> message;
+    if (!text->ToString(context()).ToLocal(&message)) return false;
+    isolate()->ThrowException(v8::Exception::TypeError(message));
+    return false;
+}
+bool cloneArrayTest(Value value, bool view, bool& matches) {
+    Value type, result;
+    if (!get(context()->Global(), view ? "ArrayBuffer" : "Array", type) || !dynamic(type, view ? "isView" : "isArray", {value}, result)) return false;
+    matches = truth(result);
+    return true;
+}
+bool cloneDomNode(Value value, bool& dom) {
+    Value window, node, property;
+    dom = false;
+    if (!get(context()->Global(), "window", window)) return false;
+    if ((cloneObjectValue(window) || window->IsNull()) && !get(context()->Global(), "Node", node)) return false;
+    if (!node.IsEmpty() && node->IsFunction()) {
+        if (!get(context()->Global(), "Node", node)) return false;
+        return value->InstanceOf(context(), node.As<v8::Object>()).To(&dom);
+    }
+    if (!cloneObjectValue(value) || !truth(value)) return true;
+    if (!get(value, "nodeType", property)) return false;
+    if (!property->IsNumber()) return true;
+    if (!get(value, "nodeName", property)) return false;
+    dom = property->IsString();
+    return true;
+}
+bool cloneMark(Value source, Value target, bool define) {
+    Value ignored;
+    if (!define) {
+        if (!set(source, "_iN$t", target)) return false;
+    } else {
+        Value helpers, method, expected;
+        if (!get(js(cloneRuntime), "helpers", helpers) || !get(helpers, "value", method) || !get(js(cloneRuntime), "value", expected)) return false;
+        if (!method->StrictEquals(expected)) {
+            if (!call(method, helpers, {source, key("_iN$t"), target, v8::True(isolate())}, ignored)) return false;
+        } else {
+            Value object, defineMethod;
+            const auto property = js(cloneValueDescriptor);
+            if (!set(property, "value", target) || !set(property, "writable", v8::True(isolate())) || !set(property, "enumerable", undefined()) || !objectMethod("defineProperty", object, defineMethod) || !call(defineMethod, object, {source, key("_iN$t"), property}, ignored) || !set(property, "value", undefined())) return false;
+        }
+    }
+    return dynamic(js(cloneCleanup), "push", {source}, ignored);
+}
+bool cloneNested(Value source, Value parent, Value& result);
+bool cloneRecurse(Value source, Value parent, Value& result) {
+    Value arguments[]{source, parent};
+    return js(cloneNestedCallback).As<v8::Function>()->Call(context(), undefined(), 2, arguments).ToLocal(&result);
+}
+bool cloneReference(Value value, Value parent, Value& result) {
+    if (!get(value, "_iN$t", result)) return false;
+    return truth(result) || cloneRecurse(value, parent, result);
+}
+bool cloneForIn(Value source, const std::function<bool(Value)>& body) {
+    Object object;
+    if (!source->ToObject(context()).ToLocal(&object)) return false;
+    Arguments keys, visited;
+    auto current = object;
+    while (!current.IsEmpty()) {
+        v8::Local<v8::Array> names;
+        if (!current->GetOwnPropertyNames(context(), static_cast<v8::PropertyFilter>(v8::ALL_PROPERTIES | v8::SKIP_SYMBOLS), v8::KeyConversionMode::kConvertToString).ToLocal(&names)) return false;
+        for (uint32_t i = 0; i < names->Length(); ++i) {
+            Value name, property, enumerable;
+            if (!names->Get(context(), i).ToLocal(&name)) return false;
+            bool duplicate = false;
+            for (auto previous : visited)
+                if (previous->StrictEquals(name)) duplicate = true;
+            if (duplicate) continue;
+            visited.push_back(name);
+            if (current->IsProxy())
+                keys.push_back(name);
+            else {
+                if (!current->GetOwnPropertyDescriptor(context(), name.As<v8::Name>()).ToLocal(&property)) return false;
+                if (property->IsObject()) {
+                    if (!get(property, "enumerable", enumerable)) return false;
+                    if (truth(enumerable)) keys.push_back(name);
+                }
+            }
+        }
+        Value parent;
+        if (!call(js(reflectPrototype), undefined(), {current}, parent)) return false;
+        current = parent->IsObject() ? parent.As<v8::Object>() : Object();
+    }
+    for (auto name : keys) {
+        current = object;
+        while (!current.IsEmpty()) {
+            Value property, enumerable, parent;
+            if (!current->GetOwnPropertyDescriptor(context(), name.As<v8::Name>()).ToLocal(&property)) return false;
+            if (property->IsObject()) {
+                if (!get(property, "enumerable", enumerable)) return false;
+                if ((!object->IsProxy() || truth(enumerable)) && !body(name)) return false;
+                break;
+            }
+            if (!call(js(reflectPrototype), undefined(), {current}, parent)) return false;
+            current = parent->IsObject() ? parent.As<v8::Object>() : Object();
+        }
+    }
+    return true;
+}
+bool cloneEnumerate(Value source, Value target, Value parent) {
+    if (!cloneMark(source, target, true)) return false;
+    Value constructor;
+    bool supported;
+    if (!get(source, "constructor", constructor) || !cloneClass(constructor, supported)) return false;
+    if (supported) {
+        Value props;
+        if (!get(constructor, "__values__", props)) return false;
+        for (uint32_t i = 0;; ++i) {
+            bool inside, valueType;
+            Value name, value, initial, first, second, ignored;
+            if (!loopLength(props, i, inside)) return false;
+            if (!inside) break;
+            if (!get(props, v8::Integer::NewFromUnsigned(isolate(), i), name) || !get(source, name, value)) return false;
+            if (cloneObjectValue(value)) {
+                if (!get(target, name, initial) || !cloneInstance(initial, "valueType", valueType)) return false;
+                if (valueType) {
+                    if (!get(initial, "constructor", first) || !get(value, "constructor", second)) return false;
+                    if (first->StrictEquals(second)) {
+                        if (!dynamic(initial, "set", {value}, ignored)) return false;
+                        continue;
+                    }
+                }
+                if (!cloneReference(value, parent, value)) return false;
+            }
+            if (!set(target, name, value)) return false;
+        }
+    } else if (!cloneForIn(source, [&](Value name) {
+                   Value own, value, character, second;
+                   if (!dynamic(source, "hasOwnProperty", {name}, own)) return false;
+                   if (!truth(own)) return true;
+                   if (!dynamic(name, "charCodeAt", {v8::Integer::New(isolate(), 0)}, character)) return false;
+                   if (character->StrictEquals(v8::Integer::New(isolate(), 95))) {
+                       if (!dynamic(name, "charCodeAt", {v8::Integer::New(isolate(), 1)}, second)) return false;
+                       if (second->StrictEquals(v8::Integer::New(isolate(), 95)) && !name->StrictEquals(key("__type__")) && !name->StrictEquals(key("__prefab"))) return true;
+                   }
+                   if (!get(source, name, value)) return false;
+                   if (cloneObjectValue(value)) {
+                       if (value->StrictEquals(target)) return true;
+                       if (!cloneReference(value, parent, value)) return false;
+                   }
+                   return set(target, name, value);
+               }))
+        return false;
+    bool ccObject;
+    if (!cloneInstance(source, "object", ccObject)) return false;
+    if (ccObject) {
+        Value flags, mask;
+        if (!get(target, "_objFlags", flags) || !get(js(cloneRuntime), "persistentMask", mask) || !bitwise_native_pointer_values(flags, mask, false, flags) || !set(target, "_objFlags", flags)) return false;
+    }
+    return true;
+}
+bool cloneMounted(Value source, bool& mounted) {
+    Value tag, extras, root;
+    mounted = false;
+    if (!get(js(cloneRuntime), "editorExtrasTag", tag) || !get(source, tag, extras)) return false;
+    if (cloneObjectValue(extras) || extras->IsNull()) {
+        if (!get(extras, "mountedRoot", root)) return false;
+        mounted = truth(root);
+    }
+    return true;
+}
+bool cloneNested(Value source, Value parent, Value& result) {
+    bool matches;
+    Value ignored, length, constructor, flags;
+    if (!cloneInstance(source, "valueType", matches)) return false;
+    if (matches) return dynamic(source, "clone", {}, result);
+    if (!cloneInstance(source, "Asset", matches, true)) return false;
+    if (matches) {
+        result = source;
+        return true;
+    }
+    bool view, array;
+    if (!cloneArrayTest(source, true, view)) return false;
+    array = false;
+    if (!view && !cloneArrayTest(source, false, array)) return false;
+    if (view || array) {
+        if (!get(source, "length", length)) return false;
+        if (!(view ? get(source, "constructor", constructor) : get(context()->Global(), "Array", constructor)) || !construct(constructor, {length}, constructor, result) || !cloneMark(source, result, false)) return false;
+        for (uint32_t i = 0;; ++i) {
+            int order;
+            bool unordered;
+            Value index = v8::Integer::NewFromUnsigned(isolate(), i), value;
+            if (!compare_native_pointer_values(index, length, order, unordered)) return false;
+            if (unordered || order >= 0) break;
+            if (!get(source, index, value)) return false;
+            if (array && cloneObjectValue(value) && !cloneReference(value, parent, value)) return false;
+            if (!set(result, index, value)) return false;
+        }
+        return true;
+    }
+    if (!get(source, "_objFlags", flags) || !bitwise_native_pointer_values(flags, v8::Integer::New(isolate(), 1), false, flags)) return false;
+    if (truth(flags)) {
+        result = v8::Null(isolate());
+        return true;
+    }
+    bool supported;
+    if (!get(source, "constructor", constructor) || !cloneClass(constructor, supported)) return false;
+    if (supported) {
+        if (truth(parent)) {
+            if (!cloneInstance(parent, "component", matches)) return false;
+            if (matches) {
+                if (!cloneInstance(source, "node", matches)) return false;
+                if (!matches && !cloneInstance(source, "component", matches)) return false;
+                if (matches) {
+                    result = source;
+                    return true;
+                }
+            } else {
+                if (!cloneInstance(parent, "node", matches)) return false;
+                if (matches) {
+                    if (!cloneInstance(source, "node", matches)) return false;
+                    if (matches) {
+                        Value child;
+                        if (!dynamic(source, "isChildOf", {parent}, child)) return false;
+                        bool mounted = false;
+                        if (!truth(child) && !cloneMounted(source, mounted)) return false;
+                        if (!truth(child) && !mounted) {
+                            result = source;
+                            return true;
+                        }
+                    } else {
+                        if (!cloneInstance(source, "component", matches)) return false;
+                        if (matches) {
+                            Value node, child;
+                            if (!get(source, "node", node)) return false;
+                            if (truth(node)) {
+                                if (!get(source, "node", node) || !dynamic(node, "isChildOf", {parent}, child)) return false;
+                                if (!truth(child)) {
+                                    result = source;
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (!construct(constructor, {}, constructor, result)) return false;
+    } else {
+        Value object;
+        if (!get(context()->Global(), "Object", object)) return false;
+        if (constructor->StrictEquals(object))
+            result = v8::Object::New(isolate());
+        else if (!truth(constructor)) {
+            if (!dynamic(object, "create", {v8::Null(isolate())}, result)) return false;
+        } else {
+            result = source;
+            return true;
+        }
+    }
+    return cloneEnumerate(source, result, parent);
+}
+bool cloneDoInstantiate(Value source, Value parent, Value& result) {
+    Value dev, value, constructor;
+    if (!get(js(cloneRuntime), "dev", dev)) return false;
+    if (truth(dev)) {
+        bool array, dom;
+        if (!cloneArrayTest(source, false, array)) return false;
+        if (array) return cloneError(6904);
+        if (!cloneDomNode(source, dom)) return false;
+        if (dom) return cloneError(6905);
+    }
+    if (!get(source, "_iN$t", value)) return false;
+    if (truth(value)) {
+        if (!get(source, "_iN$t", result)) return false;
+    } else {
+        if (!get(source, "constructor", constructor)) return false;
+        if (truth(constructor)) {
+            if (!get(source, "constructor", constructor) || !construct(constructor, {}, constructor, result)) return false;
+        } else {
+            Value object;
+            if (!get(context()->Global(), "Object", object) || !dynamic(object, "create", {v8::Null(isolate())}, result)) return false;
+        }
+    }
+    if (!cloneEnumerate(source, result, parent)) return false;
+    Value length;
+    if (!get(js(cloneCleanup), "length", length)) return false;
+    for (uint32_t i = 0;; ++i) {
+        int order;
+        bool unordered;
+        if (!compare_native_pointer_values(v8::Integer::NewFromUnsigned(isolate(), i), length, order, unordered)) return false;
+        if (unordered || order >= 0) break;
+        if (!get(js(cloneCleanup), v8::Integer::NewFromUnsigned(isolate(), i), value) || !set(value, "_iN$t", v8::Null(isolate()))) return false;
+    }
+    return set(js(cloneCleanup), "length", v8::Integer::New(isolate(), 0));
+}
+bool cloneUpdateChildren(Value value) {
+    if (!truth(value)) return true;
+    Value children, length, ignored;
+    if (!get(value, "children", children)) return false;
+    if (!truth(children)) return true;
+    if (!get(children, "length", length)) return false;
+    if (!truth(length)) return true;
+    if (!dynamic(value, "_setChildren", {children}, ignored)) return false;
+    for (uint32_t i = 0;; ++i) {
+        int order;
+        bool unordered;
+        Value child;
+        if (!compare_native_pointer_values(v8::Integer::NewFromUnsigned(isolate(), i), length, order, unordered)) return false;
+        if (unordered || order >= 0) break;
+        if (!get(children, v8::Integer::NewFromUnsigned(isolate(), i), child) || !js(cloneChildrenCallback).As<v8::Function>()->Call(context(), undefined(), 1, &child).ToLocal(&ignored)) return false;
+    }
+    return true;
+}
+bool cloneInstantiate(Value source, Value force, Value& result) {
+    Value dev, runtime, game, method, ignored;
+    bool ccObject;
+    if (!get(js(cloneRuntime), "dev", dev) || !get(js(cloneRuntime), "legacy", runtime)) return false;
+    if (!truth(force) && truth(dev)) {
+        bool array, component;
+        if (!cloneObjectValue(source) && !source->IsNull()) return cloneError(6900);
+        if (!cloneArrayTest(source, false, array)) return false;
+        if (array) return cloneError(6900);
+        if (!truth(source)) return cloneError(6901);
+        Value valid;
+        if (!dynamic(runtime, "isValid", {source}, valid)) return false;
+        if (!truth(valid)) return cloneError(6901);
+        if (!cloneInstance(source, "component", component)) return false;
+        if (component) {
+            if (!get(js(cloneRuntime), "warn", method) || !call(method, undefined(), {key("Should not instantiate a single cc.Component directly, you must instantiate the entire node.")}, ignored)) return false;
+        }
+    }
+    if (!cloneInstance(source, "object", ccObject)) return false;
+    if (ccObject) {
+        if (!get(source, "_instantiate", method)) return false;
+        if (method->IsFunction()) {
+            if (!get(runtime, "game", game) || !set(game, "_isCloning", v8::True(isolate())) || !dynamic(source, "_instantiate", {v8::Null(isolate()), v8::True(isolate())}, result) || !get(runtime, "game", game) || !set(game, "_isCloning", v8::False(isolate()))) return false;
+            return cloneUpdateChildren(result);
+        }
+        bool asset;
+        if (!cloneInstance(source, "Asset", asset, true)) return false;
+        if (asset) return cloneError(6903);
+    }
+    return get(runtime, "game", game) && set(game, "_isCloning", v8::True(isolate())) && cloneDoInstantiate(source, undefined(), result) && get(runtime, "game", game) && set(game, "_isCloning", v8::False(isolate())) && cloneUpdateChildren(result);
 }
 bool controlRegistryCall(const char* name, Value argument, Value& result) {
     Value runtime, registry, method, originals, expected, table;
@@ -7318,6 +7687,10 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         if (name->StrictEquals(key("activeToggles")) || name->StrictEquals(key("anyTogglesChecked")) || name->StrictEquals(key("toggleItems"))) result = value;
         return true;
     }
+    if (kind == CLONE_INSTANTIATE) return cloneInstantiate(arg(0), arg(1), result);
+    if (kind == CLONE_DO_INSTANTIATE) return cloneDoInstantiate(arg(0), arg(1), result);
+    if (kind == CLONE_NESTED) return cloneNested(arg(0), arg(1), result);
+    if (kind == CLONE_CHILDREN) return cloneUpdateChildren(arg(0));
     if (kind == EVENT_HANDLER_CONSTRUCT) {
         if (!allocate(arg(2), result)) return false;
         for (const char* field : {"target", "component", "_componentId", "handler", "customEventData"})
@@ -7617,7 +7990,7 @@ void initialize() {
         nativeMethods.clear();
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &cloneChildrenCallback, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
         fieldCleanupJIT = true;
         nativeWindowResizeReady = false;
         nativeWindowResizeForced = false;
@@ -7675,10 +8048,10 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
             builtinPipelineObserverCleanup = false;
         });
     };
-    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823) {
+    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837) {
         uint64_t sdkHash = UINT64_C(14695981039346656037);
         for (const unsigned char byte : text) sdkHash = (sdkHash ^ byte) * UINT64_C(1099511628211);
-        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b)) {
+        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85)) {
             registerCleanup();
             geometryScripts.push_back(scriptId);
         }
@@ -8055,6 +8428,27 @@ bool configure_native_node_views(Object metadata, Value& response) {
             if (!managerView.isObject() || !shrinkView.isObject() || !install_native_pool_lifecycle(managerView.toObject(), shrinkView.toObject(), nullptr, nullptr) || !packet->CreateDataProperty(context(), key("type"), proxy).FromMaybe(false)) return false;
             response = packet;
         }
+    }
+    if (!get(metadata, "instantiateRuntime", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        root(setup, cloneRuntime);
+        root(v8::Array::New(isolate()), cloneCleanup);
+        const auto property = v8::Object::New(isolate());
+        property->CreateDataProperty(context(), key("value"), undefined()).Check();
+        property->CreateDataProperty(context(), key("enumerable"), v8::False(isolate())).Check();
+        property->CreateDataProperty(context(), key("writable"), v8::False(isolate())).Check();
+        property->CreateDataProperty(context(), key("configurable"), v8::True(isolate())).Check();
+        root(property, cloneValueDescriptor);
+        Value original, originalClone, body, proxy, cloned, owner, current;
+        if (!make(CLONE_NESTED, "nativeNestedClone", 2, {}, value)) return false;
+        root(value, cloneNestedCallback);
+        if (!make(CLONE_CHILDREN, "nativeCloneChildren", 1, {}, value)) return false;
+        root(value, cloneChildrenCallback);
+        if (!get(setup, "original", original) || !get(original, "_clone", originalClone) || !make(CLONE_INSTANTIATE, "instantiate", 2, {}, body, true) || !publicUtilityProxy(original, body, proxy) || !make(CLONE_DO_INSTANTIATE, "doInstantiate", 2, {}, body, true) || !publicUtilityProxy(originalClone, body, cloned) || !set(original, "_clone", cloned)) return false;
+        if (!get(setup, "legacy", owner) || !get(owner, "instantiate", current)) return false;
+        if (current->StrictEquals(original) && !set(owner, "instantiate", proxy)) return false;
+        response = proxy;
     }
     if (!get(metadata, "eventHandlerConstructor", setup)) return false;
     if (setup->IsObject()) {

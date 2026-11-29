@@ -1,0 +1,125 @@
+{
+  "date": "2026-11-29",
+  "batch": 88,
+  "status": "Native generic runtime object-graph clone checkpoint; Node component restoration still executes thin-shell bridge code",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "predecessor": "0766cef7ed",
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-event-handler-constructor-checkpoint.json",
+    "sha256": "e8fdb84fd6c7b0f5a124653219e503eec4ca3da94ecef782bd7eb323fe5ceca2"
+  },
+  "scope": "Windows MSVC x64 instrumented Release ON/OFF/components-only; Native two VMs; ordinary/CCClass graph and actual Node cloning with explicit residuals",
+  "gates": {
+    "eventHandlerCloneNative": true,
+    "sharedReferencesAndCycles": true,
+    "liveCCClassProperties": true,
+    "valueTypeReuse": true,
+    "sparseArrays": true,
+    "typedArrays": true,
+    "assetsAndUnknownTypes": true,
+    "destroyedReferences": true,
+    "suppliedTarget": true,
+    "getterAndProxyOrder": true,
+    "enumerabilityMutation": true,
+    "rawExceptionIdentity": true,
+    "exceptionStateAndRecovery": true,
+    "sharedNonReentrantCleanup": true,
+    "rootAssetError": true,
+    "customRootHook": true,
+    "childProjection": true,
+    "externalNodeParentFilter": true,
+    "fallbackSourceParity": true,
+    "priorSDKBaseline": true,
+    "webUnchanged": true,
+    "nativeFormat": true,
+    "noNewPublicTypes": true,
+    "noNewSmartPointers": true,
+    "nativeNodeCloneZeroEngine": false,
+    "completeCloneAPI": false,
+    "actualDebugSDK": false,
+    "ordinaryReleaseRollback": false,
+    "fullWindowsCohort": false,
+    "fullFrame": false
+  },
+  "configurations": {
+    "ON": {
+      "player": "81d4b5b3513e345e10fc82fdac7a783260ec77ad350186610181ab272ed940b3",
+      "api": "ON",
+      "director": "ON",
+      "clone": "04974afbb2e7007bfbd0f37a31fe4bac94dc22a4043fb28c16617ed2c06e21c8",
+      "constructor": "250988520944c372cb57f3ddc8a924f59dfd169d6fe7623a0aea8650423b28fc",
+      "graphEngineIntervals": 2,
+      "constructorEngineIntervals": 0
+    },
+    "OFF": {
+      "player": "b7783a5d0c260e7bc525a31193df884ccef12c59cd35f71e719c14ce66f489c0",
+      "api": "OFF",
+      "director": "OFF",
+      "clone": "e63fbf6fb1e5260af5f110da95b77be7e52ca0764a00e3b770291a31a59d6d1d",
+      "constructor": "b596e2f092bae5982a35694d3c5d441cc104d03f6f60c45094ed7131e523120a",
+      "graphEngineIntervals": 24,
+      "constructorEngineIntervals": 11
+    },
+    "components-only": {
+      "player": "db850d37833ce8823f6a5c02db3470cd3d69b8928f929cccc734baa7d4e27d03",
+      "api": "ON",
+      "director": "OFF",
+      "clone": "659627947774c727f548e18fff14ae7ca6090105e750a5d8dfbd056129513826",
+      "constructor": "cc6d5e6fa6a2039a916ca894ae6a5788eda4d629fc5080a4a74abf34b272575d",
+      "graphEngineIntervals": 24,
+      "constructorEngineIntervals": 11
+    }
+  },
+  "engineJS": "ba034ba955e4be951516d9d5dc14e9974732e4c9b85b2606ed737659e7f81563",
+  "web": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db",
+  "observations": {
+    "nativeGraphIntervals": 48,
+    "nativeGraphZeroEngine": 46,
+    "explicitNodeBridgeIntervals": 2,
+    "eventHandlerConstructorAndCloneZeroEngine": 24,
+    "priorEventHandlerCloneResiduals": 2,
+    "currentEventHandlerCloneResiduals": 0,
+    "otherRegressionZeroEngine": 332,
+    "zeroEngineTotal": 402,
+    "fallbackGraphEngineIntervalsEach": 24
+  },
+  "calibration": {
+    "oldPlayer": "2b881b9bcd9d5013d1078797ea68637ae0bbc78ab61324eb32fa6cc6cae82845",
+    "sameNewSDK": true,
+    "report": "2b1fc06e06ea3ba53e9f3b6421378a56970e9a7aee2b91f615f3d1b54261d6d3",
+    "genericCloneEngineIntervals": 2
+  },
+  "regression": {
+    "resolver": "41510d78f424159b4de99a068c33619a6462284d0f2c846436b67805f7ef2f43",
+    "queries": "b9ac26515c0844e8d85e39350d0c705d243597018e20c55f13993b801b6a4260",
+    "color": "ceb5e5f126fd2f84af68a5b87f13597e478fd99b1b1a06fbb9d0d88b0e6564e0",
+    "bindings": "ca9c573d397e03c15f8ef587fce60dab1da2d986f66b66663cbae3c5af1f7625",
+    "pointer": "5caede707b21c799607bab8c5aeffabef7cde9540dd0ef205b8521abf18560a2",
+    "oldSDK": "b3a05a33005d9379f731bd6649ad44d2c5a223af7700f347c4c1258598072440",
+    "widgets.json": "f1c63aaa8afc531b630da04e04e2b8b6b75f42e6b21c913459027aa975f87f47",
+    "camera-canvas.json": "f2489a2530a03785246e26e83d274d15bc388ceb98e7ac950979b035117f3497",
+    "tsc.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jest.log": "7b1af51166b29723057fb69e8ff319e29d08645e2e283c1181373664054e79d7",
+    "format.log": "460c8613d38dd8fe06e98842d37a05689dfdd05f6acc3671138d1586b1b2ed47",
+    "web-build.log": "9a7bd1ff75e6201d90b969c52888f84dc39159a91eda4f163c394f3ac8595332"
+  },
+  "sourceHashes": {
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "d0418ebd359634d134e117672efa5ce69b2748f42c21cd50eb105afd85ce4bf7",
+    "cc.config.json": "1b92164a6f086ab8a5035a6a01a63f1ef4f795dffee9bc7370585b37783e913e",
+    "cocos/serialization/instantiate.jsb.ts": "f81cf3f7c96de0e57da4525277ab051f5b2a1be3d2e0f3ae4a7d49b86effa137",
+    "cocos/serialization/instantiate.legacy.ts": "292ae1b1b56671694176f3fad4c1a65b1fdf318f1fe644fc7ca6389a01fa92c0",
+    "tests/serialization/native-instantiate-source.test.ts": "4528cf4b58955b7e855b9eb94b4d9b2cd80fdc1f4aaf1912615aee33180a5ab6",
+    "native/tests/2d-poc/object-graph-clone-fixture.js": "5a9786848e729c034c24b4063d8f4ede9df96d5610f41961dfed4f70e696f331",
+    "native/tests/2d-poc/run-object-graph-clone.cjs": "32f3af655efd6b10e0bc979950e7b1500dbc4d305f849fde4a01a1dc55973c56",
+    "native/tests/2d-poc/verify-object-graph-clone.cjs": "7560d08417717164e13c84562ded7bc169d2bf04960e9d094942b5e1e16c6348"
+  },
+  "pending": [
+    "Native Node clone component restoration: readComponents/mountComponent/commitComponents and default bridge accessors",
+    "Complete Node/Prefab/default engine hook coverage and actual DEBUG/Editor cloning",
+    "Remaining registry/lexical/math/control APIs and UI components",
+    "OS/control pixels, ordinary Release rollback and current-source full Windows cohort",
+    "Root services, internal export hiding, other platforms/backends and whole-frame gates"
+  ],
+  "limitations": "Runtime graph copying is implemented in C++, not serialize/deserialize. Shared TS cloning remains for OFF and old players. Native preserves the original shared temporary list and exception/non-reentrant behavior. Proxy enumeration is compared with actual V8 TS execution. The two remaining measured Node clone intervals still run component restoration bridge functions and are not signed off; user constructors and custom hooks are allowed only as actual user code."
+}

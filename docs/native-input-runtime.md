@@ -3428,6 +3428,26 @@ node native/tests/2d-poc/run-event-handler-constructor.cjs <player.exe> <data目
 node native/tests/2d-poc/verify-event-handler-constructor.cjs native/tests/2d-poc/build/native-director-stage3/event-handler-constructor docs/acceptance/native-2d-20261129/native-event-handler-constructor-checkpoint.json
 ```
 
+### Native 通用运行时对象图克隆检查点
+
+上一检查点测量 cc.instantiate(EventHandler) 时发现通用 CCClass 克隆仍执行 TS。本轮迁移通用内核，不增加 EventHandler 专用捷径。Native 模块映射选择 instantiate.jsb.ts，薄壳只提供原函数、类型、属性表和构建策略；instantiate.legacy.ts 与未改动的共享 instantiate.ts 逐字节相同，关闭配置和旧播放器继续使用原声明。C++ 沿用原函数代理、函数描述符和公开/legacy 身份，不新增玩家类型或智能指针。
+
+C++ 接管根对象校验、普通对象/CCClass 枚举、构造、ValueType 初始值复用、循环与共享引用、稀疏数组及类型化数组、Asset/未知类型保留、已销毁引用、外部 Node/Component 筛选和已有子节点投影。这是运行时对象图复制，不解析序列化数据，也不实现 serialize/deserialize；用户构造器、覆写和自定义根钩子仍按实际调用位置执行。
+
+保持原实现的 `_iN$t` 标记、严格写入、共享清理表和 `_isCloning` 状态，包括异常后保留临时状态及嵌套克隆导致的非重入结果。成功后按原顺序清理，不增加 finally。普通对象与 Proxy 在 V8 for-in 中对枚举性动态变化的行为不同，使用专用 C++ 枚举路径逐项对照真实回退轨迹，不改变其他功能使用的枚举实现。递归经过私有 Native 回调保留 VM 栈检查，不进入引擎脚本。
+
+Windows MSVC x64 instrumented Release ON、OFF、仅组件开启，24 项操作的结果和访问轨迹一致，覆盖动态 CCClass 属性表、引用共享/循环、ValueType、数组空洞、BigInt 类型化数组、调用方目标、构造器 getter、Proxy、枚举性变化、原始 Symbol、异常恢复、共享清理表重入、根 Asset 错误、自定义根钩子、子节点投影及外部节点筛选。Native 双 VM 共48 个区间，46 个无引擎脚本；另外两个真实 Node 克隆仍执行 readComponents、mountComponent、commitComponents 和相关默认桥接访问器，但不再执行 doInstantiate、enumerateCCClass 或 enumerateObject。Node 克隆零引擎脚本及完整克隆 API 门禁保持失败。
+
+EventHandler 构造专项24 个区间现在全部无引擎脚本，其中包含上一批失败的两个通用克隆区间。旧播放器配合同一新 SDK 仍记录这两个通用克隆残留。解析46 个、查询86 个、Color 122 个、控件 API 40 个、指针38 个既有区间全部通过，与对象图/构造共402 个通过区间，不代替两个 Node 桥接失败区间。旧 SDK 绑定、双 VM/GC、Widget 1152 用例、Camera/Canvas 与复合渲染、八套/40 项 Jest、TypeScript 和仓库 clang-format 12.0.1 通过。实际 HTML5 重建 SHA-256 保持 `44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db`。[核验记录](acceptance/native-2d-20261129/native-object-graph-clone-checkpoint.json)
+
+下一步接管 Node 组件恢复、挂载和提交桥接，保持 Native 对象所有权与用户脚本组件身份，再验证默认 Node/Prefab 钩子。实际 DEBUG/Editor、普通 Release 回退、完整 Windows 队列、其余 UI/Root、注册表和内部 lexical 引用、实现类隐藏及其他平台最终门禁继续开放，整帧目标未完成。
+
+```powershell
+node native/tests/2d-poc/run-object-graph-clone.cjs <player.exe> <data目录> <输出.json> ON
+# OFF 与仅组件开启使用 OFF 参数，执行同样的24 项操作。
+node native/tests/2d-poc/verify-object-graph-clone.cjs native/tests/2d-poc/build/native-director-stage3/object-graph-clone docs/acceptance/native-2d-20261129/native-object-graph-clone-checkpoint.json
+```
+
 ### PoC build 重复运行时清理
 
 用户要求腾出构建空间后，检查发现旧临时运行目录的 DLL 副本约占 629 GiB。本次按保留快照逐文件核对名称、大小和 SHA-256，仅删除旧临时运行目录中的重复普通 DLL；跳过链接、活动播放器、当前控件测试目录、CMake 缓存及正式基线目录。共删除 47,776 个文件，释放 74.39 GiB，结束时可用 80.01 GiB。逐个删除路径复核不存在，41 个保留参照文件哈希不变，SDK、资源、可执行文件及日志均保留。

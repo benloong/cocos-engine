@@ -411,6 +411,7 @@
                 "cocos/core/utils/index.ts": "cocos/core/utils/index.jsb.ts",
                 "cocos/core/internal-index.ts": "cocos/core/internal-index.jsb.ts",
                 "cocos/serialization/index.ts": "cocos/serialization/index.jsb.ts",
+                "cocos/serialization/instantiate.ts": "cocos/serialization/instantiate.jsb.ts",
                 "cocos/scene-graph/node.ts": "cocos/scene-graph/node.jsb.ts",
                 "cocos/ui/index.ts": "cocos/ui/index.jsb.ts",
                 "cocos/scene-graph/scene.ts": "cocos/scene-graph/scene.jsb.ts",
