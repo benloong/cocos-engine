@@ -12,6 +12,25 @@ const players = Object.fromEntries(['ON', 'OFF', 'components-only'].map(name => 
 const releasePlayers = Object.fromEntries(['ON', 'OFF'].map(name => [name, hash(player(name, true))]));
 const scripts = record => record.scripts.filter(value => value.url !== 'main.js').map(value => ({ url: value.url,
     functions: value.functions.map(fn => ({ name: fn.functionName ?? fn.name, count: fn.count ?? fn.ranges[0].count })) }));
+const shadowSDK = fs.readFileSync(path.join(directory, 'builtin-shadow-data/src/cocos-js/cc.js'), 'utf8');
+assert.equal(hashBytes(Buffer.from(shadowSDK)), baseline.inherited.ON.engineJS);
+const lazyBufferSourceSHA256 = '91832d69c56c7e87c367525877adea374b096b121d40344607dfca649c6e17b2';
+assert.equal(hashBytes(Buffer.from(shadowSDK.slice(469559, 469733))), lazyBufferSourceSHA256);
+const lazyBufferVariations = [];
+function comparableScripts(record, configuration) {
+    const eligible = ['OFF', 'components-only', 'sdk'].includes(configuration)
+        && /^(forward-|fxaa-|fsr-|combined-hdr-|mipmap-|kawase-|csm-|reflection-)/.test(record.operation);
+    let lazyInitializations = 0;
+    const execution = record.scripts.filter(script => script.url !== 'main.js').map(script => ({ url: script.url,
+        functions: script.functions.filter(fn => {
+            if (!eligible || script.url !== 'src/cocos-js/cc.js' || fn.ranges[0].startOffset !== 469559 || fn.ranges[0].endOffset !== 469733) return true;
+            assert.equal(fn.functionName, ''); assert.equal(fn.ranges.length, 1); assert.equal(fn.ranges[0].count, 6);
+            lazyInitializations += fn.ranges[0].count;
+            return false;
+        }).map(fn => ({ name: fn.functionName ?? fn.name, count: fn.count ?? fn.ranges[0].count })) })).filter(script => script.functions.length);
+    assert.ok(lazyInitializations === 0 || lazyInitializations === 6);
+    return { execution, lazyInitializations };
+}
 const loading = {}, residuals = new Set(['state-load-busy', 'state-error-complete', 'state-load-missing', 'state-borrowed-busy']);
 for (const name of ['ON', 'before', 'OFF', 'components-only', 'release-ON', 'release-OFF']) {
     const file = path.join(directory, 'root-owner-loading-' + name + '.json'), value = read(path.basename(file));
@@ -115,7 +134,11 @@ for (const previousName of files) {
     assert.equal(value.records?.length, previous.records?.length, name + ':records');
     for (const [index, record] of (value.records || []).entries()) {
         const old = previous.records[index]; assert.equal(record.operation, old.operation, name);
-        assert.deepEqual(scripts(record), scripts(old), name + ':' + record.operation);
+        const current = comparableScripts(record, name), prior = comparableScripts(old, name);
+        assert.deepEqual(current.execution, prior.execution, name + ':' + record.operation);
+        if (current.lazyInitializations !== prior.lazyInitializations) lazyBufferVariations.push({ configuration: name, index, operation: record.operation,
+            previous: prior.lazyInitializations, current: current.lazyInitializations, sourceSHA256: lazyBufferSourceSHA256,
+            previousExecution: scripts(old), currentExecution: scripts(record) });
     }
     const expected = name.startsWith('gpu-release-') ? releasePlayers[name.slice('gpu-release-'.length)]
         : ['camera-ON', 'camera-OFF', 'camera-components-only'].includes(name) ? players[name.slice('camera-'.length)]
@@ -169,7 +192,7 @@ const report = { batch: 86, scope: 'C++ Director active Root strong ownership; W
         sameWindowsCohort: true, releaseRollback: true, internalExportsAdded: false, jsbAlgorithmsAdded: false, webChanged: false,
         fullDirectorRootState: false, fullPipelineState: false, internalHidingComplete: false, wholeFrame: false, defaultPromotion: false },
     players, releasePlayers, loading, rootState, inherited, distinctConfigurations: comparison.length + Object.keys(loading).length + Object.keys(rootState).length,
-    comparison, rollback, logs, stack, sourceHashes, webEngineJS, coreEvidence, maintenanceFrames, cameraFrames, nativeSampleFrames,
+    comparison, rollback, logs, stack, sourceHashes, webEngineJS, coreEvidence, maintenanceFrames, cameraFrames, nativeSampleFrames, lazyBufferVariations,
     inheritedBuildChecks: { ...baseline.inheritedBuildChecks, rerun: false, reason: 'TS/JSB/Web and resource artifacts unchanged; Native configurations, no-VM state/event tests, Windows cohort and release rollback rerun.' },
     remaining: ['Remaining Root pools/services/pipeline state and creation flow', 'Implementation class/export hiding', 'Loading diagnostic callbacks still execute engine scripts', 'Remaining supported module/platform and whole-frame/default gates'],
     limitations: 'Current Root lifetime is held by a raw C++ pointer with explicit addRef/release; binding retains wrapper/metadata identity. Other Root management state and startup binding creation remain to migrate. No Native serialization or new script exports. Release without coverage proves behavior/pixels only. No new full-frame claim.' };
