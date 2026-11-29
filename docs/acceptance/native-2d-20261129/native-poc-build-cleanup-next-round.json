@@ -1,0 +1,61 @@
+{
+  "date": "2026-11-29",
+  "status": "Verified PoC duplicate DLL and historical object cleanup",
+  "deletedDLLs": 16031,
+  "deletedObjects": 44042,
+  "freedBytes": 76834381107,
+  "freedGiB": 71.55759363155812,
+  "freeAfterGiB": 144.19671249389648,
+  "allDeletedPathsVerified": 60073,
+  "allCurrentBaselineHashesUnchanged": true,
+  "protectedFiles": [
+    {
+      "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\camera-special-views\\signed-ON\\native-2d-m6-gpu.exe",
+      "sha256": "03c80e14867e2c538ac569fb71b4a97862c29985befc3659069929ef8317393b"
+    },
+    {
+      "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\camera-special-views\\signed-OFF\\native-2d-m6-gpu.exe",
+      "sha256": "78e721510bae196349c61fa687864ffb88a6459797f04a37e141d70174256123"
+    },
+    {
+      "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\camera-special-views\\components-only\\native-2d-m6-gpu.exe",
+      "sha256": "a9b4608f3f0288addcddae254a602b00040023a08a63113d02b3b274fad4da53"
+    },
+    {
+      "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\camera-special-views\\engine\\cc.js",
+      "sha256": "2008786c16c8196812da69b51946ccc1a3b6c072c43acb04050afb754f53ac5f"
+    },
+    {
+      "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\camera-special-views\\data\\src\\cocos-js\\cc.js",
+      "sha256": "2008786c16c8196812da69b51946ccc1a3b6c072c43acb04050afb754f53ac5f"
+    },
+    {
+      "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\graphics-gpu-project\\build\\web-mobile\\cocos-js\\cc.js",
+      "sha256": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db"
+    }
+  ],
+  "objectCutoff": "2026-11-25T00:00:00.0000000",
+  "reconciledAtInterruption": 0,
+  "evidence": [
+    {
+      "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261129-132523-7453.jsonl",
+      "sha256": "14850f9aecb4fbb1155849ef73a9481791656fc66663ca4c2c4d79051b28f67f"
+    },
+    {
+      "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261129-old-objects-deleted.jsonl",
+      "sha256": "df6e92bdca6daa3d733deb6571b166f1b45c90420f9d098b70b6d9e172c7ea81"
+    },
+    {
+      "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261129-old-objects-candidates.json",
+      "sha256": "4402ad025a5ec4fd7a9e85c966e2131283a323be30a244a76240cd5e9fbb21ab"
+    }
+  ],
+  "preserved": [
+    "Current build caches and generated sources",
+    "SDKs, Resources and executables",
+    "Baselines and acceptance logs",
+    "PDBs and libraries"
+  ],
+  "limitation": "Old run executables need runtime DLLs restored from preserved references. Historical CMake builds regenerate removed object files when rebuilt.",
+  "goalComplete": false
+}

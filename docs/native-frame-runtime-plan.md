@@ -26,7 +26,9 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 **PoC 构建空间清理。** 按用户要求清理旧临时运行目录中与保留快照同名、同大小且 SHA-256 相同的 DLL，删除 47,776 个重复文件，释放 74.39 GiB，清理结束时可用 80.01 GiB。保留 CMake 缓存、正式快照、SDK、资源、可执行文件及日志，逐路径和保留文件哈希复核通过。[清理记录](acceptance/native-2d-20261129/native-poc-build-cleanup.json)
 
-**PoC 空间复查。** 后续构建开始前检查磁盘空间；低于40 GiB 时，优先使用同一重复 DLL 清理工具恢复至80 GiB。2026-11-29 本轮额外删除7,667 个重复 DLL，释放12.22 GiB，结束时可用80.04 GiB；全部删除路径及41 个保留参照文件哈希复核通过，累计释放86.61 GiB。[后续清理记录](acceptance/native-2d-20261129/native-poc-build-cleanup-followup.json)
+**PoC 空间复查。** 2026-11-29 本轮额外删除7,667 个重复 DLL，释放12.22 GiB，结束时可用80.04 GiB；全部删除路径及41 个保留参照文件哈希复核通过，累计释放86.61 GiB。[后续清理记录](acceptance/native-2d-20261129/native-poc-build-cleanup-followup.json)
+
+**下一轮构建前清理（2026-11-29）。** 按用户要求先完成空间清理，再继续 Native 实现与复测。本次删除16,031 个与保留参照哈希相同的旧运行 DLL，以及44,042 个历史 `.obj` 文件，共释放71.56 GiB，结束时可用144.20 GiB。历史对象仅来自 CMake 缓存及对象写入时间均早于11月25日的构建目录；当前构建缓存、生成源码、SDK、资源、可执行文件、库、PDB 和验收日志保留。60,073 个删除路径已逐项复核，当前三配置播放器与 Native/Web SDK 基线哈希保持一致。旧运行目录再次启动前需恢复 DLL；历史构建重新使用时会重编译已清理的对象。后续每轮构建先检查空间，低于80 GiB 时先清理，优先恢复至150 GiB；只清理确认可重建的历史产物和重复运行副本，保留基线与当前构建所需文件。[本轮清理记录](acceptance/native-2d-20261129/native-poc-build-cleanup-next-round.json)
 
 **2026-11-29 Button / Toggle / ToggleContainer 直接绑定检查点。** 三个公开类型在 Native Director 开启时直接选择 C++ 对象；C++ 统一构造边界拒绝脚本继承，三份 JSB 薄壳只适配声明、原型和序列化元数据。颜色视图、Node API 转发与序列化用户事件派发由 C++ 完成，不导出颜色存储或回调实现类，也不增加 `_native` 门面。Windows Release 的 ON、OFF、仅组件开启共 80 个 API 区间、Prefab 反序列化/克隆、异常身份/恢复和 Native 双 VM/GC 均通过，行为一致；Native 的 40 个区间中 38 个无引擎脚本，另两个保留实际 `new Color` 的 TS 构造，不予豁免。Widget 1152 项、Camera/Canvas、三个无 VM 核心、类型检查、两组 UI Jest 和五文件 C++ 格式检查通过。真实指针路由交接、混合子节点监听顺序、完整事件解析覆写、控件像素、完整配置和整帧目标仍未签收。[核验记录](acceptance/native-2d-20261129/native-button-bindings-checkpoint.json) · [职责与后续](native-input-runtime.md#native-buttontoggle-直接绑定检查点)
 
