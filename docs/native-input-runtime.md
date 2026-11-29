@@ -3153,3 +3153,21 @@ MSVC 栈门禁初次发现主分发函数为 26,472 字节，超过 25,880 + 256
 ```powershell
 node native/tests/2d-poc/verify-pool-operations-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261129/native-pool-operations-checkpoint.json
 ```
+
+### Pool 公开缩容、显式析构与维护适配检查点
+
+公开 Pool.tryShrink 已接到 C++。它保留实际端点/阈值读取、带符号右移、实际 Math.floor 的 getter/调用顺序和逐次读取的析构器；缩容析构器的 this 仍为 Pool。回调修改端点时按新端点结束遍历，最终从实时端点扣减原缩容数；参数转换、槽位读取、回调或数组长度失败时保留已发生的状态和原始异常。
+
+显式传入真值析构器的 Pool.destroy 不再调用 TS 回退。C++ 复用私有诊断状态，格式化当前 Release SDK 的 14100 告警，再调用无绑定 this 的显式析构器；真值参数不会读取缓存 _dtor，假值参数不告警并保留原缓存路径。告警后端抛异常时不继续读取池字段，非可调用参数只有实际遍历调用时才报错，空池仍可完成清理。Root 的 1300 告警也复用该 Release 格式化器，DEBUG/其他 SDK 格式仍需单列门禁。
+
+维护遍历能识别原生方法并直接进入 C++ 缩容，不通过脚本调用桥。实际异常/重试测试进一步检出 manager.update 的两层 JSB 箭头适配仍在执行，现将已识别的 update/tryShrink 适配接到既有 C++ NativeEventScope，并交接新的默认方法身份，使普通帧继续直接推进 C++ 时钟与维护。适配保持词法管理器语义、实际 jsb.Director._frameMaintenance getter、原始参数和异常；原调用会丢弃 FFI 返回值，C++ 也保持这一行为。额外用例验证默认帧不会因 FFI 被用户覆盖而绕回适配入口。
+
+25 项新操作与旧播放器对照，覆盖半缩容、阈值/舍入、实时 getter、Math.floor 覆盖、原始 Symbol、重试、动态 FFI 和显式析构。两个 VM 的 50 个 API 区间及 4 个真实维护区间无引擎 TS；既有 Pool/Root 和初始化专项复测后，共 490 个 API 区间无引擎 TS。用户工厂循环回收、维护、Camera/Canvas 和光照像素回归通过。主分发栈 25,704 字节；缩容、析构、Release 告警、维护适配函数分别为 208、280、224、112 字节，原有栈门禁未放宽。三个 C++ 文件通过仓库 clang-format 12.0.1 检查。
+
+编排时间戳发现首次维护回归尚未结束，新基线已开始；只将这两份报告标为 `*-unaccepted-overlap.json` 并保留。确认所有运行句柄终态后，两项按序重跑，最终核验只读取重跑产物；GPU 使用另行串行完成的一组报告。
+
+本轮没有新增脚本导出、JSB 算法或 Web 修改。公开普通 Pool 的构造函数和 VM 存储仍保留；不能据方法下沉宣称该工具类已具备完整 C++ 对象模型。完整配置、发布切换、混合创建与 VM 销毁重入、其他 Root 服务及整帧目标继续保留门禁。[核验记录](acceptance/native-2d-20261129/native-pool-shrink-checkpoint.json)
+
+```powershell
+node native/tests/2d-poc/verify-pool-shrink-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261129/native-pool-shrink-checkpoint.json
+```

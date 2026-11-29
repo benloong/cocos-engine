@@ -218,8 +218,12 @@ bool shrinkContainers() {
             if (!shrinkArray(pool, true)) return false;
         } else if (same(method, 4)) {
             if (!shrinkArray(pool, false)) return false;
-        } else if (!invoke(pool, method))
-            return false;
+        } else {
+            bool handled = false;
+            Value ignored;
+            if (!invoke_native_node_runtime_method(pool, method, {}, ignored, handled)) return false;
+            if (!handled && !invoke(pool, method)) return false;
+        }
     }
 }
 bool shrinkRegistered() {
@@ -248,7 +252,7 @@ bool install(se::State &s) {
     for (unsigned index = 0; index < 5; ++index) methods[index].setObject(args[index + 1].toObject(), true);
     callbackBridge.setObject(args[6].toObject(), true);
     nativeCallbacks = is_native_frame_callback_bridge(args[6].toObject());
-    if (!install_native_pool_lifecycle(args[0].toObject(), args[3].toObject())) return false;
+    if (!install_native_pool_lifecycle(args[0].toObject(), args[3].toObject(), &methods[0], &methods[1])) return false;
     maintenanceClock.initialize(args[7].toDouble(), args[8].toDouble(), shrinkRegistered);
     cc::Director::getInstance()->setFrameMaintenance(updateFromFrame);
     return true;

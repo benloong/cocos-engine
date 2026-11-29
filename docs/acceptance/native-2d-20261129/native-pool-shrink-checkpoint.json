@@ -1,0 +1,339 @@
+{
+  "date": "2026-11-29",
+  "phase": 87,
+  "status": "Public Pool shrink/destruction and maintenance adapter checkpoint; full goal remains unaccepted",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-pool-operations-checkpoint.json",
+    "sha256": "5a6fed7be9281961740c5f29b4761240541ee6b94ffa77aae46b0240f3bea523"
+  },
+  "player": "922f23aa17cca1198a596bc0915ca211abe2e96f2862f1928890d743a4d29fa9",
+  "scope": "C++ public Pool.tryShrink preserves live getter/coercion/rounding/destructor order. Explicit Pool.destroy callbacks use native Release warnings and unbound destructors. Known SDK maintenance adapter arrows use the existing C++ event scope; default identities are updated so ordinary frames remain direct C++ calls.",
+  "behavior": [
+    {
+      "half": [
+        2,
+        3,
+        4,
+        5,
+        0,
+        1
+      ],
+      "end": 1
+    },
+    {
+      "threshold": "3",
+      "trace": [
+        "index",
+        "threshold",
+        "threshold",
+        "threshold",
+        "dtor",
+        "index",
+        "index",
+        "dtor",
+        "destroy:4",
+        "index",
+        "index",
+        "write:3",
+        "index"
+      ],
+      "end": 3,
+      "storage": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "threshold": "1",
+      "trace": [
+        "index",
+        "threshold",
+        "threshold",
+        "dtor",
+        "index",
+        "index",
+        "dtor",
+        "destroy:3",
+        "index",
+        "dtor",
+        "destroy:4",
+        "index",
+        "index",
+        "write:2",
+        "index"
+      ],
+      "end": 2,
+      "storage": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "threshold": "3",
+      "trace": [
+        "index",
+        "threshold",
+        "threshold",
+        "threshold",
+        "dtor",
+        "index",
+        "index",
+        "dtor",
+        "destroy:4",
+        "index",
+        "index",
+        "write:3",
+        "index"
+      ],
+      "end": 3,
+      "storage": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "endpoint": [
+        4
+      ],
+      "end": 0
+    },
+    {
+      "rawShrink": true
+    },
+    [
+      "floor-get",
+      "floor-call"
+    ],
+    {
+      "typeError": "bigint"
+    },
+    {
+      "typeError": "symbol"
+    },
+    {
+      "typeError": "bad-destructor"
+    },
+    {
+      "maintenance": [
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "maintenanceRawIdentity": true
+    },
+    [
+      "get",
+      "call:0:2",
+      "get",
+      "call:1:1"
+    ],
+    {
+      "profile": "success",
+      "trace": [
+        "warn",
+        "destroy:0",
+        "destroy:1"
+      ],
+      "cachedReads": 0
+    },
+    {
+      "profile": "warning-failure",
+      "trace": [
+        "warn"
+      ],
+      "cachedReads": 0
+    },
+    {
+      "profile": "destructor-failure",
+      "trace": [
+        "warn",
+        "destroy:0"
+      ],
+      "cachedReads": 0
+    },
+    {
+      "profile": "noncallable",
+      "trace": [
+        "warn"
+      ],
+      "cachedReads": 0
+    },
+    {
+      "profile": "empty-noncallable",
+      "trace": [
+        "warn"
+      ],
+      "cachedReads": 0
+    },
+    {
+      "profile": "falsy",
+      "trace": [],
+      "cachedReads": 1
+    },
+    {
+      "userGetter": 1
+    }
+  ],
+  "observations": [
+    "shrink-half",
+    "shrink-half-again",
+    "shrink-at-threshold",
+    "shrink-live-threshold-number-3",
+    "shrink-live-threshold-number-1",
+    "shrink-live-threshold-string-3",
+    "shrink-endpoint-mutation",
+    "shrink-raw-destructor",
+    "shrink-retry",
+    "shrink-custom-floor",
+    "shrink-floor-getter-failure",
+    "shrink-invalid-bigint",
+    "shrink-invalid-symbol",
+    "shrink-invalid-bad-destructor",
+    "shrink-maintenance-raw-failure",
+    "shrink-maintenance-retry",
+    "maintenance-user-ffi",
+    "maintenance-user-ffi-failure",
+    "destroy-explicit-success",
+    "destroy-explicit-warning-failure",
+    "destroy-explicit-destructor-failure",
+    "destroy-explicit-noncallable",
+    "destroy-explicit-empty-noncallable",
+    "destroy-explicit-falsy",
+    "shrink-user-getter"
+  ],
+  "intervals": {
+    "shrinkAndDestroy": 50,
+    "operations": 48,
+    "root-state": 26,
+    "defaults": 76,
+    "users": 34,
+    "shrink": 8,
+    "lifecycle": 20,
+    "mutation": 78,
+    "detach": 26,
+    "initialization": 62,
+    "initialization-getter": 62
+  },
+  "engineScriptIntervals": 0,
+  "nativeMaintenanceIntervals": 4,
+  "defaultFrameFFIReentry": 0,
+  "warningScope": "Release SDK warning 1300/14100 text only; DEBUG and other SDK formatting remain separate gates",
+  "storageScope": "Public generic Pool retains its current VM storage and TS constructor; this checkpoint does not claim those have become native objects.",
+  "stack": {
+    "baseline": 25880,
+    "current": 25704,
+    "poolShrink": 208,
+    "poolDestroy": 280,
+    "releaseWarning": 224,
+    "frameMaintenance": 112
+  },
+  "format": {
+    "artifact": "pool-shrink-final-format.log",
+    "sha256": "754dbdc52f0376817acb12f8ee1a05b9a486bb4ea60d538cb2a9d673ba4ee8fe",
+    "cppFiles": 3
+  },
+  "discardedOverlap": "The first final maintenance report overlapped staging/execution of the new baseline fixture. Both reports are retained as *-unaccepted-overlap.json; after all live handles were confirmed terminal, only the baseline and maintenance cases were rerun serially. GPU reports used here are from the separate confirmed-serial group.",
+  "cameraPixelParity": true,
+  "lightingPixelParity": true,
+  "userFactoryCycleCollected": true,
+  "maintenancePassed": true,
+  "noNewScriptExports": true,
+  "webChanged": false,
+  "jsbChanged": false,
+  "newSmartPointers": false,
+  "evidence": {
+    "pool-shrink-final-ON": {
+      "artifact": "pool-shrink-final-ON.json",
+      "sha256": "0a2e9f6f95bf7abf116d74cba65ffbb89843bfc65c6759b06d6a6e9b6a4799d3"
+    },
+    "pool-shrink-before": {
+      "artifact": "pool-shrink-before.json",
+      "sha256": "31b3a628c8c6b6269014e6d31e90aa08ae05590e77b065f1f0bb725112c9b1f9"
+    },
+    "pool-shrink-final-operations-ON": {
+      "artifact": "pool-shrink-final-operations-ON.json",
+      "sha256": "82f6d7da32cec54f57600ca3eb4c088d26ddf25cf6c30901d0cfa410f3905652"
+    },
+    "pool-shrink-final-root-state-ON": {
+      "artifact": "pool-shrink-final-root-state-ON.json",
+      "sha256": "3e3dd417d084d7c7e125bf07e3ac7118eec1a86b4234682ed80be40c1b878576"
+    },
+    "pool-shrink-final-defaults-ON": {
+      "artifact": "pool-shrink-final-defaults-ON.json",
+      "sha256": "4cd454f022365a6cf60166f369f51796de08c2d3ceab4b64a17382c0ad9442cc"
+    },
+    "pool-shrink-final-users-ON": {
+      "artifact": "pool-shrink-final-users-ON.json",
+      "sha256": "9afb3baedc4281ba227337b7e37c08a2b41943aa4f26edfd843bb1831911da4b"
+    },
+    "pool-shrink-final-shrink-ON": {
+      "artifact": "pool-shrink-final-shrink-ON.json",
+      "sha256": "4cf33bd766b849d3609eef2a7fdb10b496b9488525a619fe5814fd6e25b7da9c"
+    },
+    "pool-shrink-final-lifecycle-ON": {
+      "artifact": "pool-shrink-final-lifecycle-ON.json",
+      "sha256": "7ea120e76307ee6ce86c691befcfd23ca6bbcaf27bfbc55e0adbc9764b4e127c"
+    },
+    "pool-shrink-final-mutation-ON": {
+      "artifact": "pool-shrink-final-mutation-ON.json",
+      "sha256": "a27732c753a25a7468b2651e651f402e62b0c138e8382dbb673590f577c859fa"
+    },
+    "pool-shrink-final-detach-ON": {
+      "artifact": "pool-shrink-final-detach-ON.json",
+      "sha256": "53b618a43b70081874bae73ef109d7ef6729bf7edb64592e5ae7bbd03a505cf8"
+    },
+    "pool-shrink-final-initialization-ON": {
+      "artifact": "pool-shrink-final-initialization-ON.json",
+      "sha256": "1a4e53a97a2df09370512e7ccc3401a16bf39a7415a33222ac24465043b4ac22"
+    },
+    "pool-shrink-final-initialization-getter-ON": {
+      "artifact": "pool-shrink-final-initialization-getter-ON.json",
+      "sha256": "9d6327f4fee18d330225e9f984eaeaca57f1a2cb607ac2a3c9bd58c087186e42"
+    },
+    "pool-shrink-final-maintenance-ON": {
+      "artifact": "pool-shrink-final-maintenance-ON.json",
+      "sha256": "3301336798c1981332aa2b45e65a9ca03e8fcca4adefc60092f06db3fb9e4ee8"
+    },
+    "pool-shrink-final-camera-ON": {
+      "artifact": "pool-shrink-final-camera-ON.json",
+      "sha256": "2860685d15ff2a941e83ca985eb8dde84c2b6acec80806b06e85d5a82a9b7596"
+    },
+    "pool-shrink-final-lighting-ON": {
+      "artifact": "pool-shrink-final-lighting-ON.json",
+      "sha256": "52a01cff80a36d93d2e6a93a1f708d765e1d7e584ffa20def3cbadc62933b728"
+    },
+    "pool-shrink-final-stack": {
+      "artifact": "pool-shrink-final-stack.json",
+      "sha256": "711acba3ab5a03699a06d259b55654a6d82ea43033697eaf06d35ec2d282178e"
+    }
+  },
+  "diagnosticOnly": true,
+  "performanceComparable": false,
+  "pending": [
+    "Generic Pool constructor and remaining utility object/storage authority",
+    "DEBUG/other SDK diagnostics and complete invalid-input contracts",
+    "Mixed native/script allocation and complete VM destruction reentry",
+    "Current-source full Windows configurations and release-switch gates",
+    "Remaining Root services, runtime authority, private exports and full-frame default promotion"
+  ],
+  "sources": {
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "4fff31a06c0eaa27fe9c91658631c28854faf5b465b334dd2281271e38ee552f",
+    "native/cocos/bindings/manual/NativeNodeRuntime.h": "d499fe589c79c6942f04c0dd7d821e7b3e803731c12f04e6a08361bb661f7f2b",
+    "native/cocos/bindings/manual/jsb_frame_maintenance.cpp": "ba897a176798b450a1487d3890b045250049c22e9ee6354101bc8150ac7fbf3d",
+    "native/tests/2d-poc/pool-shrink-fixture.js": "87056a214068920879370c817a7841745ad83917b08fb54e2de7321297339087",
+    "native/tests/2d-poc/run-pool-shrink.cjs": "09e6ac982ea08a2cc66a7b0c7a1475af1577d0848b7761a9959a057f78cb01bc",
+    "native/tests/2d-poc/verify-pool-shrink-checkpoint.cjs": "2d7234cf446447711a49496e3564e3692a45d7f0c800466dc323fbb58756a9e6",
+    "native/tests/2d-poc/run-native-dispatch-stack.cjs": "98c73744b2d516b9f2190d0784f1a62ff6b63b58316bcef7d1a6a4f12e3c8c04",
+    "native/.clang-format": "ba5bead2ec72abb5d5db9e841a96b1182af08adb6336083cf40118035c495a46"
+  }
+}

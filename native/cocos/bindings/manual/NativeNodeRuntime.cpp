@@ -290,6 +290,9 @@ enum Method { FIELD,
               POOL_ALLOC,
               POOL_FREE,
               POOL_FREE_ARRAY,
+              POOL_SHRINK,
+              FRAME_MAINTENANCE_UPDATE,
+              FRAME_MAINTENANCE_SHRINK,
               SCENE_LOAD,
               SCENE_BATCH,
               NODE_BATCH,
@@ -444,6 +447,7 @@ se::Value assetManagement, releaseTemps;
 se::Value schedulerRuntime, schedulerClass, directorScheduler, nativeDirector, directorRootView;
 se::Value sceneLoading;
 se::Value diagnosticState;
+v8::Global<v8::String> diagnosticErrorMapURL;
 se::Value builtinPipelineRuntime;
 struct BuiltinScriptRange {
     int id;
@@ -2325,6 +2329,24 @@ bool builtinBloomType(Value& result) {
 bool geometryMethod(Value method, const char* source) {
     return method->IsFunction() && !method->IsProxy() && std::find(geometryScripts.begin(), geometryScripts.end(), method.As<v8::Function>()->ScriptId()) != geometryScripts.end() && functionSource(method, source, true, "src/cocos-js/cc.js", true);
 }
+bool nativeReleaseWarning(unsigned id, const Arguments& arguments) {
+    if (diagnosticErrorMapURL.IsEmpty() || !diagnosticState.isObject()) return fail("Native warning metadata is unavailable");
+    const auto number = std::to_string(id);
+    auto message = v8::String::Concat(isolate(), key(("Warning " + number + ", please go to ").c_str()), diagnosticErrorMapURL.Get(isolate()));
+    message = v8::String::Concat(isolate(), message, key(("#" + number + " to see details.").c_str()));
+    Value method, ignored;
+    if (!arguments.empty()) {
+        const auto parameters = v8::Array::New(isolate(), static_cast<int>(arguments.size()));
+        for (uint32_t index = 0; index < arguments.size(); ++index)
+            if (!parameters->CreateDataProperty(context(), index, arguments[index]).FromMaybe(false)) return false;
+        Value joined;
+        v8::Local<v8::String> text;
+        if (!dynamic(parameters, "join", {key(", ")}, joined) || !joined->ToString(context()).ToLocal(&text)) return false;
+        message = v8::String::Concat(isolate(), message, key(" Arguments: "));
+        message = v8::String::Concat(isolate(), message, text);
+    }
+    return get(js(diagnosticState), "ccWarn", method) && call(method, undefined(), {message}, ignored);
+}
 bool installPoolDestroy(Value manager, Value instance, Value shrink) {
     if (!instance->IsObject() || instance->IsProxy()) return true;
     Value method;
@@ -2344,6 +2366,7 @@ bool installPoolDestroy(Value manager, Value instance, Value shrink) {
                 {"alloc", POOL_ALLOC, 0, "alloc(){if(this._nextAvail<0){this._freePool.length=this._elementsPerBatch;for(leti=0;i<this._elementsPerBatch;i++){this._freePool[i]=this._ctor();}this._nextAvail=this._elementsPerBatch-1;}returnthis._freePool[this._nextAvail--];}"},
                 {"free", POOL_FREE, 1, "free(obj){this._freePool[++this._nextAvail]=obj;}"},
                 {"freeArray", POOL_FREE_ARRAY, 1, "freeArray(objs){this._freePool.length=this._nextAvail+1;Array.prototype.push.apply(this._freePool,objs);this._nextAvail+=objs.length;}"},
+                {"tryShrink", POOL_SHRINK, 0, "tryShrink(){constfreeObjectNumber=this._nextAvail+1;if(freeObjectNumber<=this._shrinkThreshold){return;}letobjectNumberToShrink=0;if(freeObjectNumber>>1>=this._shrinkThreshold){objectNumberToShrink=freeObjectNumber>>1;}else{objectNumberToShrink=Math.floor((freeObjectNumber-this._shrinkThreshold+1)/2);}if(this._dtor){for(leti=this._nextAvail-objectNumberToShrink+1;i<=this._nextAvail;++i){this._dtor(this._freePool[i]);}}this._nextAvail-=objectNumberToShrink;this._freePool.length=this._nextAvail+1;}"},
             };
             for (const auto& operation : operations) {
                 if (!owner->GetOwnPropertyDescriptor(context(), key(operation.name)).ToLocal(&descriptor)) return false;
@@ -2354,7 +2377,7 @@ bool installPoolDestroy(Value manager, Value instance, Value shrink) {
             if (!owner->GetOwnPropertyDescriptor(context(), key("destroy")).ToLocal(&descriptor)) return false;
             if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original) || !geometryMethod(original, "destroy(){constdtor=arguments.length>0?arguments[0]:null;if(dtor){warnID(14100);}constreadDtor=dtor||this._dtor;if(readDtor){for(leti=0;i<=this._nextAvail;i++){readDtor(this._freePool[i]);}}this._freePool.length=0;this._nextAvail=-1;super.destroy();}")) return true;
             const auto snapshot = v8::Object::New(isolate());
-            if (!snapshot->CreateDataProperty(context(), key("destroy"), descriptor).FromMaybe(false) || !installMember(owner, snapshot, "destroy", POOL_DESTROY, 0, false, NO_SETTER, {original, owner}, true, true)) return false;
+            if (!snapshot->CreateDataProperty(context(), key("destroy"), descriptor).FromMaybe(false) || !installMember(owner, snapshot, "destroy", POOL_DESTROY, 0, false, NO_SETTER, {owner}, true, true)) return false;
             Value parent = owner->GetPrototype();
             if (!parent->IsObject() || parent->IsProxy()) return true;
             const auto base = parent.As<v8::Object>();
@@ -2368,6 +2391,69 @@ bool installPoolDestroy(Value manager, Value instance, Value shrink) {
     return true;
 }
 bool configureRootPoolViews(cc::Root* owner);
+bool frameMaintenanceCall(Method kind, const Arguments& arguments) {
+    return directorScope([&] {
+        Value jsb, director, ignored;
+        Arguments values{v8::Integer::New(isolate(), kind == FRAME_MAINTENANCE_UPDATE ? 0 : 1)};
+        if (kind == FRAME_MAINTENANCE_UPDATE) values.push_back(arguments.empty() ? undefined() : arguments[0]);
+        return get(context()->Global(), "jsb", jsb) && get(jsb, "Director", director) && dynamic(director, "_frameMaintenance", values, ignored);
+    });
+}
+bool poolShrinkCall(Value receiver) {
+    Value endpoint, threshold, free, half, count, difference, index, method, storage, item, ignored;
+    const auto one = v8::Integer::New(isolate(), 1);
+    int order;
+    bool unordered;
+    if (!get(receiver, "_nextAvail", endpoint) || !add_native_pointer_values(endpoint, one, free) || !get(receiver, "_shrinkThreshold", threshold) || !compare_native_pointer_values(free, threshold, order, unordered)) return false;
+    if (!unordered && order <= 0) return true;
+    const auto shift = [&]() {
+        int32_t integer;
+        if (free->IsBigInt()) return fail("Cannot mix BigInt and other types, use explicit conversions");
+        if (!free->Int32Value(context()).To(&integer)) return false;
+        half = v8::Integer::New(isolate(), integer >> 1);
+        return true;
+    };
+    if (!shift() || !get(receiver, "_shrinkThreshold", threshold) || !compare_native_pointer_values(half, threshold, order, unordered)) return false;
+    if (!unordered && order >= 0) {
+        if (!shift()) return false;
+        count = half;
+    } else {
+        Value math, floor;
+        if (!assetGlobal("Math", math) || !get(math, "floor", floor) || !get(receiver, "_shrinkThreshold", threshold) || !subtract_native_pointer_values(free, threshold, difference) || !add_native_pointer_values(difference, one, difference) || !divide_native_pointer_values(difference, v8::Integer::New(isolate(), 2), difference) || !call(floor, math, {difference}, count)) return false;
+    }
+    if (!get(receiver, "_dtor", method)) return false;
+    if (truth(method)) {
+        if (!get(receiver, "_nextAvail", endpoint) || !subtract_native_pointer_values(endpoint, count, index) || !add_native_pointer_values(index, one, index)) return false;
+        for (;;) {
+            if (!get(receiver, "_nextAvail", endpoint) || !compare_native_pointer_values(index, endpoint, order, unordered)) return false;
+            if (unordered || order > 0) break;
+            if (!get(receiver, "_dtor", method) || !get(receiver, "_freePool", storage) || !get(storage, index, item) || !call(method, receiver, {item}, ignored) || !increment_native_pointer_value(index, index)) return false;
+        }
+    }
+    if (!get(receiver, "_nextAvail", endpoint) || !subtract_native_pointer_values(endpoint, count, endpoint) || !set(receiver, "_nextAvail", endpoint) || !get(receiver, "_freePool", storage) || !get(receiver, "_nextAvail", endpoint) || !add_native_pointer_values(endpoint, one, endpoint)) return false;
+    return set(storage, "length", endpoint);
+}
+bool poolDestroyCall(Object data, Value receiver, const Arguments& arguments) {
+    Value prototype, destructor, endpoint, storage, item, parent, method, ignored;
+    if (!data->Get(context(), 1).ToLocal(&prototype)) return false;
+    const auto explicitDestructor = arguments.empty() ? undefined() : arguments[0];
+    if (truth(explicitDestructor)) {
+        if (!nativeReleaseWarning(14100, {})) return false;
+        destructor = explicitDestructor;
+    } else if (!get(receiver, "_dtor", destructor))
+        return false;
+    if (truth(destructor)) {
+        for (double index = 0;; ++index) {
+            int order;
+            bool unordered;
+            if (!get(receiver, "_nextAvail", endpoint) || !compare_native_pointer_values(v8::Number::New(isolate(), index), endpoint, order, unordered)) return false;
+            if (unordered || order > 0) break;
+            if (!get(receiver, "_freePool", storage) || !get(storage, v8::Number::New(isolate(), index), item) || !call(destructor, undefined(), {item}, ignored)) return false;
+        }
+    }
+    if (!get(receiver, "_freePool", storage) || !set(storage, "length", v8::Integer::New(isolate(), 0)) || !set(receiver, "_nextAvail", v8::Integer::New(isolate(), -1)) || !call(js(reflectPrototype), undefined(), {prototype}, parent) || !call(js(reflectGet), undefined(), {parent, key("destroy"), receiver}, method)) return false;
+    return call(method, receiver, {}, ignored);
+}
 bool rootInitializationCall(Method kind, Object data, Value receiver, const Arguments& arguments) {
     const auto arg = [&](size_t index) { return index < arguments.size() ? arguments[index] : undefined(); };
     const auto capture = [&](int index, Value& value) { return get(data, v8::Integer::New(isolate(), index), value); };
@@ -2490,16 +2576,9 @@ bool shrinkRootPoolView(T* object) {
 bool configureRootPoolViews(cc::Root* owner) {
     return owner->setPoolViews(updateRootPoolView<cc::scene::Model>, updateRootPoolView<cc::scene::Light>, shrinkRootPoolView<cc::scene::Model>, shrinkRootPoolView<cc::scene::Light>, register_root_pool_maintenance, unregister_root_pool_maintenance);
 }
-bool warnRootModel(Value object, Value runtime) {
-    Value constructor, name, prefix, joined, method, ignored;
-    if (!get(object, "constructor", constructor) || !get(constructor, "name", name) || !get(runtime, "modelPoolWarning", prefix)) return false;
-    const auto parameters = v8::Array::New(isolate(), 1);
-    if (!parameters->CreateDataProperty(context(), 0, name).FromMaybe(false) || !dynamic(parameters, "join", {key(", ")}, joined)) return false;
-    v8::Local<v8::String> text;
-    if (!joined->ToString(context()).ToLocal(&text)) return false;
-    if (!prefix->IsString() || !diagnosticState.isObject()) return fail("Native Root warning metadata is unavailable");
-    const auto message = v8::String::Concat(isolate(), prefix.As<v8::String>(), text);
-    return get(js(diagnosticState), "ccWarn", method) && call(method, undefined(), {message}, ignored);
+bool warnRootModel(Value object) {
+    Value constructor, name;
+    return get(object, "constructor", constructor) && get(constructor, "name", name) && nativeReleaseWarning(1300, {name});
 }
 bool rootFactoryViews(Value receiver, v8::Local<v8::Map>& views) {
     Value value;
@@ -2698,7 +2777,7 @@ bool rootFactoryCall(Method kind, Value receiver, const Arguments& arguments, Va
         if (!scriptPool && !nativePool) {
             if (!model) return true;
             Value ignored;
-            return warnRootModel(argument, runtime) && dynamic(argument, "destroy", {}, ignored);
+            return warnRootModel(argument) && dynamic(argument, "destroy", {}, ignored);
         }
     }
     auto* nativeModel = model ? static_cast<cc::scene::Model*>(object->getPrivateData()) : nullptr;
@@ -4888,25 +4967,9 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     }
     if (kind == SCALABLE_DESTROY) return capture(1, value) && dynamic(value, "removeContainer", {receiver}, ignored);
     if (kind == POOL_ALLOC || kind == POOL_FREE || kind == POOL_FREE_ARRAY) return poolOperationCall(kind, receiver, arguments, result);
-    if (kind == POOL_DESTROY) {
-        Value original, prototype, destructor, endpoint, storage, item, parent;
-        if (!capture(1, original) || !capture(2, prototype)) return false;
-        // Preserve the deprecated explicit-destructor overload and its actual
-        // diagnostic until that path is migrated separately.
-        if (!arguments.empty() && truth(arg(0))) return call(original, receiver, arguments, result);
-        if (!get(receiver, "_dtor", destructor)) return false;
-        if (truth(destructor)) {
-            for (double index = 0;; ++index) {
-                int order;
-                bool unordered;
-                if (!get(receiver, "_nextAvail", endpoint) || !compare_native_pointer_values(v8::Number::New(isolate(), index), endpoint, order, unordered)) return false;
-                if (unordered || order > 0) break;
-                if (!get(receiver, "_freePool", storage) || !get(storage, v8::Number::New(isolate(), index), item) || !call(destructor, undefined(), {item}, ignored)) return false;
-            }
-        }
-        if (!get(receiver, "_freePool", storage) || !set(storage, "length", v8::Integer::New(isolate(), 0)) || !set(receiver, "_nextAvail", v8::Integer::New(isolate(), -1)) || !call(js(reflectPrototype), undefined(), {prototype}, parent) || !call(js(reflectGet), undefined(), {parent, key("destroy"), receiver}, method)) return false;
-        return call(method, receiver, {}, ignored);
-    }
+    if (kind == FRAME_MAINTENANCE_UPDATE || kind == FRAME_MAINTENANCE_SHRINK) return frameMaintenanceCall(kind, arguments);
+    if (kind == POOL_SHRINK) return poolShrinkCall(receiver);
+    if (kind == POOL_DESTROY) return poolDestroyCall(data, receiver, arguments);
     if (kind == DIRECTOR_LOADING_GET || kind == DIRECTOR_LOADING_SET) {
         auto* director = cc::Director::getInstance();
         if (kind == DIRECTOR_LOADING_GET) {
@@ -6960,6 +7023,7 @@ void initialize() {
         reflectPreventExtensions.setUndefined();
         builtinPipelineRuntime.setUndefined();
         diagnosticState.setUndefined();
+        diagnosticErrorMapURL.Reset();
         directorConstructorKey.Reset();
         rootPoolViewKey.Reset();
         rootFactoryViewKey.Reset();
@@ -7090,7 +7154,7 @@ bool adapt_native_model_constructor(se::Object* receiver, se::Object* method, bo
     handled = true;
     return run(data.As<v8::Object>(), receiver->_getJSObject(), {}, ignored);
 }
-bool install_native_pool_lifecycle(se::Object* manager, se::Object* shrink) {
+bool install_native_pool_lifecycle(se::Object* manager, se::Object* shrink, se::Value* update, se::Value* shrinkManager) {
     initialize();
     const auto instance = manager->_getJSObject();
     const auto prototype = instance->GetPrototype();
@@ -7109,6 +7173,23 @@ bool install_native_pool_lifecycle(se::Object* manager, se::Object* shrink) {
         if (!owner->GetOwnPropertyDescriptor(context(), key(entry.name)).ToLocal(&descriptor)) return false;
         if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original) || !geometryMethod(original, entry.source)) continue;
         if (!snapshot->CreateDataProperty(context(), key(entry.name), descriptor).FromMaybe(false) || !installMember(owner, snapshot, entry.name, entry.kind, 1, false, NO_SETTER, {instance, shrink->_getJSObject()}, true, true)) return false;
+    }
+    const struct {
+        const char* name;
+        Method kind;
+        int length;
+        const char* source;
+        se::Value* selected;
+    } adapters[]{
+        {"update", FRAME_MAINTENANCE_UPDATE, 1, "dt=>callNativeEvent(()=>jsb.Director._frameMaintenance(0,dt))", update},
+        {"tryShrink", FRAME_MAINTENANCE_SHRINK, 0, "()=>callNativeEvent(()=>jsb.Director._frameMaintenance(1))", shrinkManager},
+    };
+    for (const auto& adapter : adapters) {
+        Value descriptor, original, selected;
+        if (!instance->GetOwnPropertyDescriptor(context(), key(adapter.name)).ToLocal(&descriptor)) return false;
+        if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original) || !geometryMethod(original, adapter.source)) continue;
+        if (!snapshot->CreateDataProperty(context(), key(adapter.name), descriptor).FromMaybe(false) || !installMember(instance, snapshot, adapter.name, adapter.kind, adapter.length, false, NO_SETTER, {}, false, false, true)) return false;
+        if (adapter.selected && adapter.selected->isObject() && original->StrictEquals(js(*adapter.selected)) && passiveProperty(instance, key(adapter.name), "value", selected) && !selected->StrictEquals(original)) root(selected, *adapter.selected);
     }
     Value pools;
     if (!passiveProperty(instance, key("_pools"), "value", pools) || !pools->IsArray()) return true;
@@ -7610,9 +7691,9 @@ bool configure_native_node_views(Object metadata, Value& response) {
             Value rootLegacy, version;
             if (!get(runtime, "legacy", rootLegacy)) return false;
             if (passiveProperty(rootLegacy, key("ENGINE_VERSION"), "value", version) && version->IsString()) {
-                auto warning = v8::String::Concat(isolate(), key("Warning 1300, please go to https://github.com/cocos/cocos-engine/blob/"), version.As<v8::String>());
-                warning = v8::String::Concat(isolate(), warning, key("/EngineErrorMap.md#1300 to see details. Arguments: "));
-                if (!runtime->CreateDataProperty(context(), key("modelPoolWarning"), warning).FromMaybe(false)) return false;
+                auto url = v8::String::Concat(isolate(), key("https://github.com/cocos/cocos-engine/blob/"), version.As<v8::String>());
+                url = v8::String::Concat(isolate(), url, key("/EngineErrorMap.md"));
+                diagnosticErrorMapURL.Reset(isolate(), url);
             }
             if (rootFactoryTypes[0].type) {
                 Value ctor;
