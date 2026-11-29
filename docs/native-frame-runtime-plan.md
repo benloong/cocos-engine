@@ -220,6 +220,17 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 运行时职责
 
+### Root 后续池与创建流程的实施顺序
+
+第八十六批仅迁移当前 Root 的强引用和实例视图。源码核对确认，`root.jsb.ts` 中的 `createModel/createLight/destroyModel/destroyLight/recycleLight` 仍执行 TS 池逻辑；C++ `Root::createModel<T>/createLight<T>` 目前直接分配。下一批按以下依赖顺序继续，不能将当前对象保活等同于 Root 全部管理状态已原生化：
+
+1. 建立内置模型/光源的 C++ 工厂和 Root 所有的原生池，以裸指针及手工引用管理对象；内置类型直接调用 C++ 构造，不借 JSB 构造内部对象。绑定只保存既有公开构造器的身份、必要原型元数据和用户工厂回调，不导出池或实现类。
+2. 将公开 Root 创建、销毁与回收入口接到原生池。保持模型每批 10 个、光源每批 4 个的预分配、LIFO 复用、初始化，以及各销毁/回收入口的原始顺序。用户工厂、原型覆写、异常及重入单独验证，不能将引擎默认构造器的 TS 执行当作用户工作。
+3. 接入原生帧末维护和池释放。现有 C++ `memop::Pool` 有批次分配及销毁，但没有 TS `Pool.tryShrink` 的阈值/缩容行为，不能直接替换后跳过维护。对齐现有维护时钟和回调顺序，覆盖槽位引用、checked-out 对象、扩容/缩容、部分构造失败、GC、Root 销毁和 VM 重启。
+4. 移除正常 Native Root 的 VM 池状态；JSB 保留公开实例视图、元数据与用户回调适配，Web 及序列化职责不变。`Model` 当前薄壳构造仅补充 `_device`，这类实例适配在 C++ 绑定处理，不让原生工厂依赖执行该 TS 构造函数。
+
+验收必须同时包含无 VM 的池/所有权验证、真实公开 API 的零引擎脚本区间、内置与用户工厂对照、实际点光/CSM/反射及后处理像素、完整 Windows 继承配置和发布回退。当前 Root 使用公开绑定启动创建、其他服务与管线状态、内部接口隐藏及整帧默认推广仍保留各自门禁。
+
 C++ Node 用原始 `Component *` 数组按挂载顺序保有组件，挂载与移除配对引用计数。组件反向指向 Node。内置组件沿各自的 C++ 继承链实现生命周期；Sprite、Label、Mask、Graphics 经 UIRenderer 继承 Component。ScriptComponent 直接继承 Component，C++ 执行器在对应阶段按回调能力位调用用户实例，保持脚本的 `this` 和执行顺序。
 
 Native 组件的逐类 JSB 薄壳直接适配绑定类型，提供脚本访问、类注册和 TS 序列化。脚本可继承公共 Component，具体 Native 组件只允许访问。面向用户的声明保留组件查询、属性和事件订阅等公开 API。工厂挂载、保活、激活批次和帧阶段推进属于绑定内部接口。平台接入采用 Native 专用 C++、JSB 和构建替换入口，Web 源实现沿用原路径。[组件设计](native-component-lifecycle-design.md) · [逐类清单与资源依赖](native-2d-implementation-matrix.md)
