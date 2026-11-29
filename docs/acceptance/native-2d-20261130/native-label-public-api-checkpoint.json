@@ -1,0 +1,350 @@
+{
+  "date": "2026-11-30",
+  "status": "Native Label public APIs and BitmapFont frame/size accessors checkpoint verified",
+  "goalComplete": false,
+  "allGatesAccepted": false,
+  "parent": "ba23569ef8",
+  "sdk": "1cc0a5cedb4418a4828dc1ae792d9e2c1a9a2629f5273016b523fc960dbe3bca",
+  "web": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db",
+  "players": {
+    "signed-ON": {
+      "executable": "5609a5a5928e945f3c2bc4557c7347eb6efec3d95db7ac91fd02c6415c538149",
+      "cache": "c8ceafef3748f36c8e27af40d917073628dc44d1fa2be82e089b6d973b8889c5",
+      "build": "c1e2d3908cafbf14e8fe95a06b427db8497a085b4e5b800bdfeee85900816908"
+    },
+    "signed-OFF": {
+      "executable": "53af5ca4cfd92f9f861dab92f528e959c0df6bfdb1b494b8615f678b72667fdf",
+      "cache": "205a77a71be7867b1395fae3c899eaf55fe0488bfeec98c55e6c39ea7155cfa3",
+      "build": "93f8e742e0ed1bc39349a42ca13716dbe50c0d3211cff848db32a51b71b4178c"
+    },
+    "components-only": {
+      "executable": "f0ba5764430c9ff2acb90a8a715e3883d05391dff4f14552dd598681eba72068",
+      "cache": "7e880845308af72745d148dda47788689b013d5d7182259f09410b6aeec35cb0",
+      "build": "f05cfc024cfa8d11897d3ac6f7a211095ea770a82b83b352582def5d06c6d5fb"
+    },
+    "release-ON": {
+      "executable": "8235b30d98112d5391a876d1c378c28fa9611d0f2b1838178fac48ebd74de54c",
+      "cache": "c0d86c9cb31137f8f74e0eb8993bceabac433415dee6648f8f3777da211d495d",
+      "build": "d2bc33c355b235045090e31cf20d9e877f8dd1e412c31011249a7fe7aceb7ba1"
+    },
+    "release-OFF": {
+      "executable": "7d34272861a5245bca17d31911c03ade3a1f4a16f877547a8c93fc06568c9831",
+      "cache": "f5d931cf6084400af3f26b065e54dc587b0de470bd3073ef2862715bfb77663e",
+      "build": "bdc9292601078004b7d81c647beb92935ebe9d37c82fcb8992264c94879c690a"
+    },
+    "release-ON-return": {
+      "executable": "4b4102ea7e7ba8bf04405aa774fbab8040741a584a1c66346d8aceaac8a8b354",
+      "cache": "c0d86c9cb31137f8f74e0eb8993bceabac433415dee6648f8f3777da211d495d",
+      "build": "a4c729a3b40a6ea0b0dd0edceddd4a42f4fbafeb37a979c679649344f48628be"
+    }
+  },
+  "gates": {
+    "labelIntervals": 398,
+    "labelEngineExecution": 0,
+    "positiveCalibrationEngineIntervals": 396,
+    "regressionIntervalsWithoutEngineExecution": 1296,
+    "ordinaryReleaseRollback": true,
+    "widgetNumericCasesPerVM": 1152,
+    "publicAPIEngineIntervalsBefore": 102,
+    "publicAPIEngineIntervalsNow": 32,
+    "publicAPIZeroGate": false,
+    "newWindowsFullCohort": false,
+    "inheritedWindowsProductSource": "9357765e80",
+    "nativeFormat": "12.0.1",
+    "stack": 304
+  },
+  "residual": [
+    {
+      "operation": "graphics-clear-53",
+      "functions": [
+        {
+          "name": "clear",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-moveTo-54",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "moveTo",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-lineTo-55",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "lineTo",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-lineTo-56",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "lineTo",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-close-57",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "close",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-rect-58",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "rect",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-fillRect-59",
+      "functions": [
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "fillRect",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-circle-60",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "circle",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-ellipse-61",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "ellipse",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-roundRect-62",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "roundRect",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-arc-63",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "arc",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-bezierCurveTo-64",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "bezierCurveTo",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-quadraticCurveTo-65",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "quadraticCurveTo",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-stroke-66",
+      "functions": [
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "stroke",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-fill-67",
+      "functions": [
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "fill",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-clear-68",
+      "functions": [
+        {
+          "name": "clear",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "evidence": {
+    "ON": "60bf5abca46c0bffc6fd3bde8a3be62299ebfbe538b97ac15a3f4a5f3f4a8854",
+    "before": "b645223d9579c64c2bc785dda196b0f2bc8ae7916d38facab9df38c3accfdcd9",
+    "components-only": "0ddc4dedbbb203da4e95664791aae0c9819a3930dccb9a5b0c04e9b82c6b1f02",
+    "signed-OFF": "eb32197669e3191180faa4f02cdda5ae999459cce2a7cc20c2caa7223798e358",
+    "release-ON": "fc96516be3bc2880637c2f8974a666da9c8bc22fc1173bc03ca43dc0947b72e7",
+    "release-OFF": "6a960a9070a8c1f3a5fba3a7afa7dc299782a33dece12cdc6bc27d2691ef915c",
+    "release-ON-return": "c10bb6d080e7ea9f4f1f164fc3614e57bb9e1215583b5045b1962333aa1d2709",
+    "public-ON": "0a16f8b2eef0b32823085c1a45dea810f947ce4511f16494656527c936c2e659",
+    "old-SDK": "153c4b45e23a8fead165df5544c4deefed01e6f6edebb3451e02494ee6365183",
+    "regression-sprite-public-api": "31285f0ed0eff1263b66f9718c2bfa46414743ba2001c2f8af5fcb886904fbf8",
+    "regression-vec2-constructor": "8602f399136752bd72588baf1a7274a8342ae1077d5ed70ea609fc0ed6e67242",
+    "regression-renderer-restoration": "ef96e324563110e428571c43fa3e63cee07d1c08285ecd029dc095359d1a2cd9",
+    "regression-node-component-restore": "c383b25e7ea0ba1ac70efed3d02cc797be3bc52b971802d9a37413b80976b0ed",
+    "regression-object-graph-clone": "bc3cb91796e4fc5085f61b36c7bef50945055c7ebfa4dca412439b9debabd90a",
+    "regression-node-shell-errors": "f6749252b6565c0fea9e00f4c2e618ca49afb20b29decc0e7c71860ccf6a7b85",
+    "regression-camera-coordinate": "c1a8e9bfd9c8d19cd7295e7645010a623044da6a0a52fed54af239f3aaf224ea",
+    "regression-camera-special-views": "24d0ecf1c06b6c19ac5f2fd98efbfb08dd9a9711fe50fa5844c79b1a6541bf11",
+    "regression-color-constructor": "b73e55f4739503ed5998f2f84a79ee5b36a86c6d2e459ef73dd64c32a286a6ac",
+    "regression-public-class-queries": "37aa21d1c63094d5662243ff95c928a4a9cdcb7c5f348e5e6e55bf61543e589b",
+    "regression-widget-native-operations": "3f11ef6d77c568d013eb7d9ca3930b4050395119f6ab8b8e3289eaa708502efe",
+    "regression-object-commit": "481c7fca69831de30149851662321b822f0fa9e11caeb530e74292df04b850ba",
+    "regression-object-commit-getter": "14c04fda66a939f133c7a41d87e6a74e7c9075dd83bf54bf1315459fc1239a0d",
+    "widgets": "36e8a9aca725d864f44ef21333ddf52a2ddc69a629998c9b3c5671302c141fa6",
+    "camera-canvas": "a81bf3f672044c8cdb9b7ac0ff8ed1220a3ea3b3884f49deb83e580da04f0de6",
+    "stack": "71eca54e08e2de21606c1f29e88a4f593d2b8582cb461ac0658c286e0111e738",
+    "format": "bf9875a052d5a8dd7c2932f2d8e21e88ec9470e496e4d95e069527a62bebc0b4",
+    "jest": "a842757c8708d69491e584860af26ced33e126a5a26f276c508d1ebe34a61662",
+    "html5Build": "1641eb31bd1149174b715fbc361101218512984c9f85a8bf82df67aa0721d73a",
+    "nativeSDKBuild": "d472cebf0309735e9b8a8fbaf4e09272aad2476a55e48892c9e66fd5e146f557",
+    "typeCheck": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "sources": {
+    "cocos/2d/components/label.jsb.ts": "a6f92d848c95923862c971829c2c611630d43d744fb53cf7249d6cb6dd7deab7",
+    "cocos/2d/assets/bitmap-font.jsb.ts": "cfc47aca4f0f99d1c6c427d888c0dd7aa9fa5c97b3b65fffd65b49a01ae20eb2",
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "c4140b850285d5ec853fe61b610cf8d3533e7ab02adf060e94d82a9c6d6e0758",
+    "native/tests/2d-poc/label-public-api-fixture.js": "c88193d9e1e92c9dfc49d80e26227ec1c736ddf719f2e6cea0bfea62adfb7eae",
+    "native/tests/2d-poc/run-label-public-api.cjs": "e78a54c5fa1060d049f4d2d115229c36dccda23c574fdc50f2dfc2664df86f5e",
+    "native/tests/2d-poc/verify-label-public-api.cjs": "e014cbf190949ab85d0bcf25fa64970625fda020f6db8e04d20d62e6a0baf2de",
+    "native/tests/2d-poc/run-native-dispatch-stack.cjs": "f75c9f0bd819460f21dea5d3a9b360143a52871369f058fbba9b197e8acec3a1"
+  },
+  "limitations": [
+    "Release Label entry points and selected real font/material operations are verified. Editor font restoration remains separately gated.",
+    "OFF inactive Labels do not have a native backend or acquire CHAR texture; the fixture checks this existing fallback behavior explicitly.",
+    "BitmapFont spriteFrame/fontSize accessors are included because real Label queries call them; other asset APIs remain separately gated.",
+    "Prototype inventory is diagnostic only. Implementation hiding, UI/Root/registry state authority, Prefab/ScriptComponent construction, DEBUG/Editor and platform gates remain open.",
+    "Two object-commit profiles retain six historical engine intervals each. Full Windows cohort remains accepted for product source 9357765e80; this checkpoint does not promote the whole-frame gate."
+  ]
+}

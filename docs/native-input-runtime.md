@@ -3733,3 +3733,28 @@ node native/tests/2d-poc/verify-sprite-public-api.cjs native/tests/2d-poc/build/
 ```
 
 [检查点](acceptance/native-2d-20261130/native-sprite-public-api-checkpoint.json) 只签收本批 Release 访问器与方法及相关回归。完整177 配置与发布回退仍签收于产品源码 `9357765e80`；下一批继续 Label/Graphics，随后推进更广的 API、状态权威、内部隐藏、Editor/DEBUG 和其他平台。整帧最终目标没有完成。
+
+## Label 公开 API 与 BitmapFont 查询依赖
+
+2026-11-30，C++ `labelPublicCall` 接管 Label 的 fontAtlas、assemblerData、ttfSpriteFrame、spriteFrame、contentWidth、actualFontSize、text、font、useSystemFont、cacheMode、customMaterial、outlineColor、shadowColor、shadowOffset，以及 updateRenderData、原有 setEntityColor 和字体尺寸兼容查询。普通标量属性继续使用已有直接绑定。JSB 仅增加 EDITOR 常量元数据；没有增加公开类型或安装接口，没有修改 Web、序列化职责和对象所有权，也没有新增智能指针。
+
+- text 继续委托实际 string setter，沿用原生平台既有的字符串归一化与用户覆写。后端尺寸、字体帧查询保留可选调用和 nullish 回退，false、0、NaN 等非空返回值原样保留。
+- 字体切换按原顺序比较引用、写入字体、清空 atlas、更新系统字体标志，再动态调用字体同步、渲染数据更新和字符纹理获取。缓存切换先释放旧纹理，再写缓存模式、调用实际后端方法、更新和获取。异常保留原始值和已经发生的部分写入。
+- 颜色和阴影视图保留严格相等短路、私有字段二次读取、实际 set 覆写及后端方法选择；shadowOffset 在选择后端方法后按 x/y 顺序求值。实体颜色在后端存在时才按 r/g/b/a 顺序读取参数。customMaterial 保留真值判断、后端重读和材质槽同步。
+- spriteFrame 与字体尺寸查询保留实际 `instanceof BitmapFont`、字体字段重读，以及字符缓存或 TTF 的动态属性选择。真实 BitmapFont 查询最初仍进入 Asset 脚本访问器，故同时由 C++ 接管 BitmapFont 的 spriteFrame/fontSize 两组访问器，动态调用原 get/set 方法并保留用户覆写、忽略的 setter 返回值及原始错误。其他 Asset 接口未据此视为完成。
+
+[专项夹具](../native/tests/2d-poc/label-public-api-fixture.js) 每次 VM 执行199 项操作，两次 VM 共398 个区间，全部无引擎脚本。包括借用接收者、nullish/真值差异、getter/方法覆写、字段与参数重读、原始 Symbol 异常、部分状态，以及真实 Label、Material、BitmapFont/SpriteFrame、TTF Font 和系统字体切换。产品源码 `5a430cb660` 的旧播放器配合同一新 SDK 有396 个区间执行引擎脚本，完整结果和轨迹相同；仅组件398 个区间、OFF 199 个区间验证相同行为。OFF 未激活 Label 没有后端，不获取 CHAR 纹理，夹具显式按后端可用性检查这一既有差异，不宣称回退配置零脚本。
+
+普通 Release 使用同一 SDK 完成 ON → OFF → ON 回退，完整样本与带探针配置一致。它不含逐函数覆盖率探针，仅作为行为回退证据。原公开 API 清单的170 个区间中，Label 的14 个残留已消除，总残留从46 降到32，全部属于 Graphics。Label 当前原型清单中的脚本成员为零，仅作诊断，不能据此签收实现隐藏或未调用的接口。
+
+相关1,296 个 API/原生操作区间无引擎脚本；Widget 每 VM 的1,152 项、Camera/Canvas/渲染/组合组件通过。对象提交普通/getter 两组各610 个区间仍各有六个既有残留。旧 SDK `05412aae…c68de5` 的公开 API 样本、顺序和原型清单与上一检查点一致。Label 分派器栈分配304 字节，主分派器72 字节；clang-format 12.0.1、类型检查和8 套／40 项 Jest 通过，HTML5 重建 SHA-256 保持 `44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db`。
+
+Native SDK 为2,558,311 字节，FNV-1a `7e6a755571a92aaa`，SHA-256 `1cc0a5cedb4418a4828dc1ae792d9e2c1a9a2629f5273016b523fc960dbe3bca`，继续按精确签名登记。未增加未知 SDK 的匹配豁免。
+
+```powershell
+node native/tests/2d-poc/run-label-public-api.cjs <带探针播放器.exe> <本批data目录> <输出.json> ON
+node native/tests/2d-poc/run-label-public-api.cjs <普通Release播放器.exe> <同一data目录> <输出.json> ON --no-coverage
+node native/tests/2d-poc/verify-label-public-api.cjs native/tests/2d-poc/build/native-director-stage3/label-public-api docs/acceptance/native-2d-20261130/native-label-public-api-checkpoint.json
+```
+
+[检查点](acceptance/native-2d-20261130/native-label-public-api-checkpoint.json) 只签收本批 Release API 及依赖。Editor 的用户字体恢复、其他 Asset/数学 API、Prefab/ScriptComponent 构造、UI/Root/注册表状态权威、实现隐藏、真实 OS/像素及其他平台仍开放。完整 Windows 队列仍签收于产品源码 `9357765e80`。下一批接管 Graphics 路径与 impl 获取，随后重新审计完整门禁；整帧最终目标尚未完成。

@@ -131,6 +131,21 @@ enum Method { FIELD,
               SPRITE_PUBLIC_MATERIAL_SET,
               SPRITE_PUBLIC_MATERIAL_SYNC,
               SPRITE_PUBLIC_REFRESH,
+              LABEL_PUBLIC_GET,
+              LABEL_PUBLIC_FIELD_SET,
+              LABEL_PUBLIC_BACKEND_GET,
+              LABEL_PUBLIC_BACKEND_SET,
+              LABEL_PUBLIC_TEXT_SET,
+              LABEL_PUBLIC_FONT_SET,
+              LABEL_PUBLIC_SYSTEM_SET,
+              LABEL_PUBLIC_CACHE_SET,
+              LABEL_PUBLIC_VALUE_SET,
+              LABEL_PUBLIC_FRAME_GET,
+              LABEL_PUBLIC_BMFONT_SIZE,
+              LABEL_PUBLIC_UPDATE,
+              LABEL_PUBLIC_ENTITY_COLOR,
+              LABEL_PUBLIC_MATERIAL_SET,
+              LABEL_PUBLIC_EMPTY_GET,
               SCENE_CTOR,
               SCENE_GLOBAL_GET,
               SCENE_GLOBAL_SET,
@@ -223,6 +238,8 @@ enum Method { FIELD,
               ASSET_CACHE_UPDATE,
               ASSET_SCENE_GET,
               ASSET_SCENE_SET,
+              ASSET_METHOD_GET,
+              ASSET_METHOD_SET,
               MATERIAL_PASSES_GET,
               MATERIAL_LOADED,
               MATERIAL_REBUILD,
@@ -6344,6 +6361,143 @@ bool installSpritePublic(Object prototype, Object descriptors, Value setup) {
         if (!installMember(prototype, descriptors, entry.first, entry.second, entry.second == SPRITE_PUBLIC_ATLAS ? 1 : 0, false, NO_SETTER, {setup, undefined(), undefined()}, true, true)) return false;
     return true;
 }
+bool labelPublicCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    Value setup, field, backend, value, native, method, ignored;
+    if (!data->Get(context(), 1).ToLocal(&setup) || !data->Get(context(), 2).ToLocal(&field) || !data->Get(context(), 3).ToLocal(&backend)) return false;
+    const Value input = arguments.empty() ? undefined() : arguments[0];
+    result = undefined();
+    if (kind == LABEL_PUBLIC_EMPTY_GET) {
+        result = v8::Null(isolate());
+        return true;
+    }
+    if (kind == LABEL_PUBLIC_GET) return get(receiver, field, result);
+    if (kind == LABEL_PUBLIC_TEXT_SET) return set(receiver, "string", input);
+    if (kind == LABEL_PUBLIC_FIELD_SET) return set(receiver, field, input);
+    if (kind == LABEL_PUBLIC_BACKEND_GET) {
+        if (!get(receiver, "_native", native)) return false;
+        if (native->IsNullOrUndefined())
+            value = undefined();
+        else if (!get(native, backend, method) || !call(method, native, {}, value))
+            return false;
+        if (!value->IsNullOrUndefined()) {
+            result = value;
+            return true;
+        }
+        if (!field->StrictEquals(key(""))) return get(receiver, field, result);
+        result = v8::Null(isolate());
+        return true;
+    }
+    if (kind == LABEL_PUBLIC_FRAME_GET || kind == LABEL_PUBLIC_BMFONT_SIZE) {
+        Value bitmap;
+        bool isBitmap;
+        if (!get(receiver, "_font", value) || !get(setup, "bitmapFont", bitmap) || !bitmap->IsObject() || !value->InstanceOf(context(), bitmap.As<v8::Object>()).To(&isBitmap)) return false;
+        if (isBitmap) return get(receiver, "_font", value) && get(value, kind == LABEL_PUBLIC_FRAME_GET ? "spriteFrame" : "fontSize", result);
+        if (kind == LABEL_PUBLIC_BMFONT_SIZE) {
+            result = v8::Integer::New(isolate(), -1);
+            return true;
+        }
+        Value expected;
+        if (!get(receiver, "_cacheMode", value) || !get(setup, "char", expected)) return false;
+        return get(receiver, value->StrictEquals(expected) ? "_letterTexture" : "ttfSpriteFrame", result);
+    }
+    if (kind == LABEL_PUBLIC_FONT_SET) {
+        Value api;
+        if (!get(receiver, "_font", value)) return false;
+        if (value->StrictEquals(input)) return true;
+        if (!set(receiver, "_font", input) || !set(receiver, "_fontAtlas", v8::Null(isolate())) || !set(receiver, "_isSystemFontUsed", v8::Boolean::New(isolate(), !truth(input))) || !get(setup, "api", api) || !get(api, "editor", value)) return false;
+        if (truth(value) && !set(receiver, "_userDefinedFont", input)) return false;
+        return dynamic(receiver, "_syncFont", {}, ignored) && dynamic(receiver, "updateRenderData", {v8::True(isolate())}, ignored) && dynamic(receiver, "_acquireLetterTexture", {}, ignored);
+    }
+    if (kind == LABEL_PUBLIC_SYSTEM_SET) {
+        Value api;
+        if (!get(receiver, "_isSystemFontUsed", value)) return false;
+        if (value->StrictEquals(input)) return true;
+        if (!get(setup, "api", api) || !get(api, "editor", value)) return false;
+        if (truth(value) && !truth(input)) {
+            if (!get(receiver, "_isSystemFontUsed", value)) return false;
+            if (truth(value)) {
+                if (!get(receiver, "_userDefinedFont", value)) return false;
+                if (truth(value)) return get(receiver, "_userDefinedFont", value) && set(receiver, "font", value);
+            }
+        }
+        if (!set(receiver, "_isSystemFontUsed", v8::Boolean::New(isolate(), truth(input)))) return false;
+        if (truth(input)) {
+            if (!get(receiver, "_font", value)) return false;
+            if (truth(value)) return set(receiver, "font", v8::Null(isolate()));
+        }
+        return dynamic(receiver, "_syncFont", {}, ignored);
+    }
+    if (kind == LABEL_PUBLIC_CACHE_SET) {
+        if (!get(receiver, "_cacheMode", value)) return false;
+        if (value->StrictEquals(input)) return true;
+        if (!dynamic(receiver, "_releaseLetterTexture", {}, ignored) || !set(receiver, "_cacheMode", input) || !get(receiver, "_native", native)) return false;
+        if (!native->IsNullOrUndefined() && !dynamic(native, "setCacheMode", {input}, ignored)) return false;
+        return dynamic(receiver, "updateRenderData", {v8::True(isolate())}, ignored) && dynamic(receiver, "_acquireLetterTexture", {}, ignored);
+    }
+    if (kind == LABEL_PUBLIC_VALUE_SET) {
+        if (!get(receiver, field, value)) return false;
+        if (value->StrictEquals(input)) return true;
+        if (!get(receiver, field, value) || !dynamic(value, "set", {input}, ignored) || !get(receiver, "_native", native)) return false;
+        if (native->IsNullOrUndefined()) return true;
+        if (!get(native, backend, method)) return false;
+        if (field->StrictEquals(key("_shadowOffset"))) {
+            Value x, y;
+            return get(input, "x", x) && get(input, "y", y) && call(method, native, {x, y}, ignored);
+        }
+        return call(method, native, {input}, ignored);
+    }
+    if (kind == LABEL_PUBLIC_ENTITY_COLOR) {
+        if (!get(receiver, "_native", native)) return false;
+        if (native->IsNullOrUndefined()) return true;
+        if (!get(native, "setEntityColorRGBA", method)) return false;
+        Arguments values;
+        for (const char* channel : {"r", "g", "b", "a"}) {
+            if (!get(input, channel, value)) return false;
+            values.push_back(value);
+        }
+        return call(method, native, values, ignored);
+    }
+    if (kind == LABEL_PUBLIC_UPDATE) {
+        if (!get(receiver, "_native", native)) return false;
+        return native->IsNullOrUndefined() || dynamic(native, "updateRenderData", {input->IsUndefined() ? Value(v8::False(isolate())) : input}, ignored);
+    }
+    if (!set(receiver, field, input) || !get(receiver, "_native", native)) return false;
+    if (kind == LABEL_PUBLIC_MATERIAL_SET) {
+        if (!truth(native)) return true;
+        return get(receiver, "_native", native) && dynamic(native, "setMaterial", {input}, ignored) && syncMaterials(receiver);
+    }
+    if (!data->Get(context(), 4).ToLocal(&backend)) return false;
+    return native->IsNullOrUndefined() || (get(native, backend, method) && call(method, native, {input}, ignored));
+}
+bool installLabelPublic(Object prototype, Object descriptors, Value setup) {
+    const struct {
+        const char* name;
+        const char* field;
+        const char* backend;
+        Method getter;
+        Method setter;
+    } fields[]{
+        {"fontAtlas", "_fontAtlas", "", LABEL_PUBLIC_GET, LABEL_PUBLIC_FIELD_SET},
+        {"assemblerData", "", "", LABEL_PUBLIC_EMPTY_GET, NO_SETTER},
+        {"ttfSpriteFrame", "", "getTTFSpriteFrame", LABEL_PUBLIC_BACKEND_GET, NO_SETTER},
+        {"spriteFrame", "", "", LABEL_PUBLIC_FRAME_GET, NO_SETTER},
+        {"contentWidth", "_contentWidth", "getTTFContentWidth", LABEL_PUBLIC_BACKEND_GET, LABEL_PUBLIC_BACKEND_SET},
+        {"actualFontSize", "_actualFontSize", "getActualFontSize", LABEL_PUBLIC_BACKEND_GET, LABEL_PUBLIC_BACKEND_SET},
+        {"text", "_string", "", LABEL_PUBLIC_GET, LABEL_PUBLIC_TEXT_SET},
+        {"font", "_font", "", LABEL_PUBLIC_GET, LABEL_PUBLIC_FONT_SET},
+        {"_bmFontOriginalSize", "", "", LABEL_PUBLIC_BMFONT_SIZE, NO_SETTER},
+        {"useSystemFont", "_isSystemFontUsed", "", LABEL_PUBLIC_GET, LABEL_PUBLIC_SYSTEM_SET},
+        {"cacheMode", "_cacheMode", "", LABEL_PUBLIC_GET, LABEL_PUBLIC_CACHE_SET},
+        {"customMaterial", "_customMaterial", "", LABEL_PUBLIC_GET, LABEL_PUBLIC_MATERIAL_SET},
+        {"outlineColor", "_outlineColor", "setOutlineColor", LABEL_PUBLIC_GET, LABEL_PUBLIC_VALUE_SET},
+        {"shadowColor", "_shadowColor", "setShadowColor", LABEL_PUBLIC_GET, LABEL_PUBLIC_VALUE_SET},
+        {"shadowOffset", "_shadowOffset", "setShadowOffset", LABEL_PUBLIC_GET, LABEL_PUBLIC_VALUE_SET}};
+    for (const auto& entry : fields) {
+        const auto setter = std::string(entry.name) == "contentWidth" ? "setTTFContentWidth" : "setActualFontSize";
+        if (!installMember(prototype, descriptors, entry.name, entry.getter, 0, true, entry.setter, {setup, key(entry.field), key(entry.backend), key(setter)}, true, true)) return false;
+    }
+    return installMember(prototype, descriptors, "updateRenderData", LABEL_PUBLIC_UPDATE, 0, false, NO_SETTER, {setup, undefined(), undefined()}, true, true) && installMember(prototype, descriptors, "setEntityColor", LABEL_PUBLIC_ENTITY_COLOR, 1, false, NO_SETTER, {setup, undefined(), undefined()}, true, true);
+}
 bool vec2ConstructorCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
     Value type, parent, x, y;
@@ -7895,6 +8049,10 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     }
     if (kind == ASSET_FILE_GET || kind == ASSET_REF_GET) return get(receiver, kind == ASSET_FILE_GET ? "_file" : "_ref", result);
     if (kind == ASSET_FILE_SET) return set(receiver, "_file", arg(0));
+    if (kind == ASSET_METHOD_GET || kind == ASSET_METHOD_SET) {
+        if (!capture(kind == ASSET_METHOD_GET ? 1 : 2, value) || !get(receiver, value, method)) return false;
+        return kind == ASSET_METHOD_GET ? call(method, receiver, {}, result) : call(method, receiver, {arg(0)}, ignored);
+    }
     if (kind == ASSET_TO_STRING) return get(receiver, "nativeUrl", result);
     if (kind == ASSET_URL_GET) {
         Value setup, path, url;
@@ -9009,6 +9167,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= RENDERER_RESTORE && kind <= RENDERER_STRING_SET) return rendererRestoreCall(kind, data, receiver, arguments, result);
     if (kind >= VEC2_CONSTRUCT && kind <= VEC2_CLONE) return vec2ConstructorCall(kind, data, receiver, arguments, result);
     if (kind >= SPRITE_PUBLIC_GET && kind <= SPRITE_PUBLIC_REFRESH) return spritePublicCall(kind, data, receiver, arguments, result);
+    if (kind >= LABEL_PUBLIC_GET && kind <= LABEL_PUBLIC_EMPTY_GET) return labelPublicCall(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_SNAPSHOT && componentRestore.isObject()) return restoreSnapshot(receiver, result);
     return runBody(data, receiver, arguments, result);
 }
@@ -9111,10 +9270,10 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
             builtinPipelineObserverCleanup = false;
         });
     };
-    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837 || length == 2553517 || length == 2555237 || length == 2556709 || length == 2557185 || length == 2558036 || length == 2558242) {
+    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837 || length == 2553517 || length == 2555237 || length == 2556709 || length == 2557185 || length == 2558036 || length == 2558242 || length == 2558311) {
         uint64_t sdkHash = UINT64_C(14695981039346656037);
         for (const unsigned char byte : text) sdkHash = (sdkHash ^ byte) * UINT64_C(1099511628211);
-        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85) || sdkHash == UINT64_C(0x164e39d397a702bb) || sdkHash == UINT64_C(0xc6aa283b47fca24d) || sdkHash == UINT64_C(0xfbdeec044c6414f9) || sdkHash == UINT64_C(0xf8919e245d23cd6f) || sdkHash == UINT64_C(0xf1d21fa1ad2d70e1) || sdkHash == UINT64_C(0x5f506ddb40ca623e)) {
+        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85) || sdkHash == UINT64_C(0x164e39d397a702bb) || sdkHash == UINT64_C(0xc6aa283b47fca24d) || sdkHash == UINT64_C(0xfbdeec044c6414f9) || sdkHash == UINT64_C(0xf8919e245d23cd6f) || sdkHash == UINT64_C(0xf1d21fa1ad2d70e1) || sdkHash == UINT64_C(0x5f506ddb40ca623e) || sdkHash == UINT64_C(0x7e6a755571a92aaa)) {
             registerCleanup();
             geometryScripts.push_back(scriptId);
         }
@@ -10217,6 +10376,12 @@ bool configure_native_node_views(Object metadata, Value& response) {
         Value name, parent, descriptor, original, methods;
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "name", name) || !get(setup, "parent", parent) || !get(descriptors, "_ctor", descriptor) || !get(descriptor, "value", original) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", ASSET_DERIVED_CTOR, name->StrictEquals(key("ImageAsset")) ? 1 : 0, false, NO_SETTER, {original, name, parent}, false, true)) return false;
         if (name->StrictEquals(key("SceneAsset")) && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "scene", ASSET_SCENE_GET, 0, true, ASSET_SCENE_SET, {}, false, true)) return false;
+        if (name->StrictEquals(key("BitmapFont"))) {
+            for (const auto& entry : {std::pair<const char*, const char*>{"spriteFrame", "SpriteFrame"}, {"fontSize", "FontSize"}}) {
+                const std::string suffix(entry.second);
+                if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, ASSET_METHOD_GET, 0, true, ASSET_METHOD_SET, {key(("get" + suffix).c_str()), key(("set" + suffix).c_str())}, false, true)) return false;
+            }
+        }
         if (name->StrictEquals(key("TextureBase")) || name->StrictEquals(key("SimpleTexture"))) {
             if (!get(setup, "methods", methods)) return false;
             const struct {
@@ -10469,6 +10634,14 @@ bool configure_native_node_views(Object metadata, Value& response) {
             }
         }
         Value values;
+        if (restoration->IsObject()) {
+            Value name, dependencies, api;
+            if (!get(setup, "name", name)) return false;
+            if (name->StrictEquals(key("Label"))) {
+                if (!get(restoration, "dependencies", dependencies) || !get(dependencies, "api", api)) return false;
+                if (api->IsObject() && !installLabelPublic(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), dependencies)) return false;
+            }
+        }
         if (!get(setup, "valueTypes", values) || !configureComponentValues(values)) return false;
         Value renderer;
         if (!get(setup, "renderer", renderer)) return false;
