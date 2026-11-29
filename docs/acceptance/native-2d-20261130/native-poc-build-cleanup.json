@@ -1,0 +1,62 @@
+{
+  "date": "2026-11-30",
+  "status": "Verified PoC duplicate DLL cleanup before next Native build",
+  "deletedFilesVerified": 17917,
+  "referenceDLLHashesVerified": 41,
+  "checkedFolders": 2585,
+  "freedBytes": 30672950466,
+  "freedGiB": 28.56641119904816,
+  "freeBeforeGiB": 123.44618606567383,
+  "freeAfterGiB": 150.02780532836914,
+  "targetFreeGiB": 150,
+  "reachedTarget": true,
+  "cutoffUtc": "2026-11-29T17:41:00.8376419Z",
+  "preserved": [
+    "CMake build caches",
+    "staged players and baseline snapshots",
+    "Resources, SDKs, executables and acceptance logs",
+    "current Button and Toggle run directories"
+  ],
+  "protectedArtifacts": [
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\frame-runtime-cohort-after-renderer\\frame-runtime-signed-ON\\native-2d-m6-gpu.exe",
+      "sha256": "74643ff35b2914038af74f377ec229f653493ab52ddca2ba2752d21cef31b6a7"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\frame-runtime-cohort-after-renderer\\frame-runtime-signed-OFF\\native-2d-m6-gpu.exe",
+      "sha256": "7466f052101d808b70baf11a97ee58a67240346b85dd5a05dfaf65258988e267"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\sprite-public-api\\signed-ON\\native-2d-m6-gpu.exe",
+      "sha256": "c148937e67bc5b2a9df59af41422ee500ef980ed58f617b7bf2eca49bb36ef8f"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\label-public-api\\signed-ON\\native-2d-m6-gpu.exe",
+      "sha256": "f6a6bbd50107de9ab97d8d6e0e5ee9e2f71b794278926bba3b4c200b80981525"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\label-public-api\\engine\\cc.js",
+      "sha256": "1cc0a5cedb4418a4828dc1ae792d9e2c1a9a2629f5273016b523fc960dbe3bca"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\label-public-api\\data\\src\\cocos-js\\cc.js",
+      "sha256": "1cc0a5cedb4418a4828dc1ae792d9e2c1a9a2629f5273016b523fc960dbe3bca"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261129-174657-7299.json",
+      "sha256": "6e8b7cf97b9dea01a52951972ad04b825085f455b01879c1b2a7ff92337769bd"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261129-174657-7299.jsonl",
+      "sha256": "86d5364973435e29daf7cfca0cb6e721999377c180fe9870c497ed3564c4d445"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\verify-20261130-cleanup.cjs",
+      "sha256": "797d604b9f00fafe39fdb1a51e738411ae14acc8ba60704a84b73250342a54ab"
+    }
+  ],
+  "limitation": "Old temporary players need runtime DLLs restored from the preserved reference before rerunning. No build caches or object files were removed in this cleanup.",
+  "goalComplete": false
+}
