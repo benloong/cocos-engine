@@ -1,0 +1,125 @@
+{
+  "date": "2026-11-29",
+  "batch": 88,
+  "status": "Native public class query and validity checkpoint; EventHandler constructor remains an explicit engine-script residual",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "predecessor": "49ed71aa3c",
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-control-event-resolver-checkpoint.json",
+    "sha256": "1443b8766bb4523f4a3c13475a758332cc8a96f7788359aba139be69bc6ca5b6"
+  },
+  "scope": "Windows MSVC x64 instrumented Release ON/OFF/components-only; Native two VMs; public function properties/construct behavior compared with actual TS fallback",
+  "gates": {
+    "publicClassQueriesNative": true,
+    "publicValidityNative": true,
+    "strictValidity": true,
+    "classQueryGetterOrder": true,
+    "callableProxy": true,
+    "constructorChain": true,
+    "regexFallback": true,
+    "rawExceptionIdentity": true,
+    "functionDescriptors": true,
+    "functionSignature": true,
+    "functionConstructibility": true,
+    "publicLegacyIdentity": true,
+    "syntheticTempIdPolicy": true,
+    "priorSDKBaseline": true,
+    "publicExportParity": true,
+    "webUnchanged": true,
+    "nativeFormat": true,
+    "noNewPublicTypes": true,
+    "noNewSmartPointers": true,
+    "eventHandlerConstructorNative": false,
+    "allResolverIntervalsNative": false,
+    "completeRegistryAPI": false,
+    "actualDebugSDK": false,
+    "ordinaryReleaseRollback": false,
+    "fullWindowsCohort": false,
+    "fullFrame": false
+  },
+  "configurations": {
+    "ON": {
+      "player": "89b0dc0589514a45cbb6631e24b521fcc98c0540bd78112c9f0d671501fc121a",
+      "api": "ON",
+      "director": "ON",
+      "queries": "68f99a791f16a35973764e4926222a99049156209b53f65ca253c4cb3dc36f96",
+      "resolver": "ec9d862d492a9236f54954e13260c051bba136ceac4328c1f657d0dda425a89a",
+      "queryIntervals": 86,
+      "queryEngineIntervals": 0,
+      "resolverEngineIntervals": 2
+    },
+    "OFF": {
+      "player": "8f1335fe9159e81753749b7838327f67774c540ab0d027d119d76ed23771f553",
+      "api": "OFF",
+      "director": "OFF",
+      "queries": "b834100095238e5eceec4f4993ff115c20773d86d0b619aed5369f1c45feff04",
+      "resolver": "a2d2009e8edac4df02da4771efd913b27bd95e236f1d44489427c2451196303f",
+      "queryIntervals": 40,
+      "queryEngineIntervals": 40,
+      "resolverEngineIntervals": 23
+    },
+    "components-only": {
+      "player": "f47e9d58359876d8a045bc393c027f4518c97404a7f02cb6b0e39b220f0faaea",
+      "api": "ON",
+      "director": "OFF",
+      "queries": "d3ebed6df3170b4c33019196ac2a7899d7c5054b5f84475fe5ff7b5d1de93451",
+      "resolver": "d570c7f5d7d2609da77511d80a0ecca6b8906c8e981bdc4e1a642c038f778082",
+      "queryIntervals": 40,
+      "queryEngineIntervals": 40,
+      "resolverEngineIntervals": 23
+    }
+  },
+  "engineJS": "351b7329e1d83df9d38bd5276f7366bea9c00468e219acbea3fe1a600ab0095d",
+  "web": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db",
+  "observations": {
+    "nativeQueryIntervals": 86,
+    "nativeQueryZeroEngine": 86,
+    "nativeResolverIntervals": 46,
+    "nativeResolverZeroEngine": 44,
+    "explicitConstructorResiduals": 2,
+    "priorResolverResiduals": 10,
+    "regressionZeroEngine": 200,
+    "zeroEngineTotal": 330,
+    "fallbackQueryEngineIntervalsEach": 40,
+    "fallbackResolverEngineIntervalsEach": 23,
+    "syntheticPolicyCasesPerVM": 3
+  },
+  "calibration": {
+    "oldPlayer": "7bd451c17bedeeda8be48e84d394b3a4f4aaa01dd9a92dd1fbb23d55410dcb16",
+    "sameNewSDK": true,
+    "report": "c76f1b8b5bd8440eeeb6edbd2ca8546ca088ac6e74bdd347bbfd127af3a7cb00",
+    "engineIntervals": 10
+  },
+  "regression": {
+    "color": "e609c5083fa2a74583469054ce24cc4be6c3ebb1be931fbaaf58cf4356a718de",
+    "bindings": "6811dd2be39e719585a7f26a7a535977f338bc91187ba33bccabe2ab9e3da8c7",
+    "pointer": "3e8d8d948c32de71bf89ef540416b9cd8d96da34840258a253ad62e5fce2b0f2",
+    "oldSDK": "db981a22ef7d0a4e7b74f92b5ea6d6d22d1efc71ccf102d3e44bf9bb561aa7d5",
+    "widgets.json": "73fc1e528960b67e0e3286290cd8625aa1f48c71c55c178d82361d8ecb482872",
+    "camera-canvas.json": "b365ebf707df22959a50e52c5ac5c2e37362a3c6076e0cf25802cb05f01361a3",
+    "tsc.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jest.log": "c198a7a542012e8177fa7eee1ee812091bce94b61495ca0691e5c19b1e3b2e72",
+    "format.log": "27a5c654c06b36d52bff191953525b63c81ddbb702a07fcb2d59b0d2bde83035",
+    "web-build.log": "96d9fbf963796c98eb059da6a7a4e2e1c0de07faa372ebb530d115ea13c29475"
+  },
+  "sourceHashes": {
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "51b3b6d87e6b47d7f25a69af28c1624b35318041d75d3cdbd14dd5a6c63536a4",
+    "cc.config.json": "3f40b16c8d1ca6228dae11cb7aa2c4bb00b3b327e2db42dfd40bc2824e8eafe1",
+    "cocos/core/utils/index.jsb.ts": "603bf42877aee8eace21114dcbee86d55e43fb3c012c912458c61f432b6f819b",
+    "cocos/core/internal-index.jsb.ts": "9ad5021434e75a65f968b32a321c7c988d84215c0b066bb3e6790c10b6407c11",
+    "cocos/core/data/object-validity.jsb.ts": "4506a760dc9710e4c70f77b4af5121a04eef2bb6a171ac104ccb97c824fc1b33",
+    "tests/core/math/native-math-exports.test.ts": "610d8a40f088b851bef7bf8c766373b1aa48316304fb3c750ff407bfddbebcd2",
+    "native/tests/2d-poc/public-class-queries-fixture.js": "74fae214316f9441991de0417f36307a5b8874c215b6e75bae4bb2fa23f5def2",
+    "native/tests/2d-poc/run-public-class-queries.cjs": "6d07974993ca1b03bdc0407ee89081bca3b0ce5d2b844e74a36b1cf7cc7cb9e7",
+    "native/tests/2d-poc/verify-public-class-queries.cjs": "0b307cc05ce6651da23635cb156f4c1e85546ff4b267e27de749b316cb310199"
+  },
+  "pending": [
+    "Native EventHandler public construction inside list callbacks",
+    "Remaining registry writers/aliases and internal lexical function references",
+    "Actual DEBUG/Editor configurations and other Color/math/control APIs",
+    "OS/control pixels, ordinary Release rollback and current-source full Windows cohort",
+    "Remaining UI/Root services, internal export hiding, other platforms/backends and whole-frame gates"
+  ],
+  "limitations": "C++ apply/construct proxies preserve the original function objects' descriptors and public prototypes while replacing execution. Shared utility/object implementations remain for fallback and direct internal lexical references. The temporary-id filter is verified with a binding-private forced policy, not an actual DEBUG SDK. The remaining two EventHandler constructor intervals are not waived."
+}

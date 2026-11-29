@@ -3384,6 +3384,28 @@ node native/tests/2d-poc/run-control-event-resolver.cjs <player.exe> <data目录
 node native/tests/2d-poc/verify-control-event-resolver.cjs native/tests/2d-poc/build/native-director-stage3/control-event-resolver docs/acceptance/native-2d-20261129/native-control-event-resolver-checkpoint.json
 ```
 
+### Native 公开查询与有效性检查点
+
+前一检查点的八个解析残留来自用户覆写主动调用公开 isValid、getClassById/getClassByName/getClassId/getClassName。这些调用仍属于引擎工作，不能因为处于用户回调内部而豁免。本轮沿用既有 Native utils 出口交接四个查询函数，并增加 Native 专用 internal-index 和有效性声明薄壳；原 object.ts、js.ts、js-typed.ts、internal-index.ts 和 Web 不改，现有公开导出集合通过测试对齐。
+
+C++ 接管普通/严格有效性、类表查询、类 ID 与类名称、动态属性/方法和正则回退。默认严格模式同时检查 Destroyed 与 ToDestroy；函数、原始值、null/undefined 按原 typeof 分支处理。查询继续访问同一注册表对象，不建立另一份类索引。JSB 只交接表、声明函数、描述符和 DEV/EDITOR 策略，不加入查询算法或新公开类型。
+
+最初直接创建 V8 Native 函数的方案在实际属性比较中暴露出额外的 caller/arguments 自有属性。最终以原声明函数为代理目标，由 C++ apply/construct 处理器接管执行，保留原 name、length、自有属性描述符、prototype 及构造返回对象/原始值的规则，并同步 prototype.constructor 和公开/legacy 身份。C++ 内部调用复用既有稳定方法缓存，避免默认解析再绕行代理回桥；缓存仅持有每 VM 的公开函数，沿现有清理流程释放，不增加逐组件根或智能指针。
+
+Windows MSVC x64 instrumented Release ON、OFF、仅组件开启，40 项共同查询/有效性操作的结果、函数描述符和 getter 轨迹相同。覆盖所有原始值、对象标记、严格模式、原始 Symbol 异常、BigInt 标记失败、真实 Node 销毁请求/完成、注册与缺失查询、键转换、可调用 Proxy、构造器 getter 链、匿名类名/正则及 exec 覆写、函数签名/构造、公共身份。Native 另有每 VM 三项强制临时 ID 策略检查，验证过滤临时字符串、保留稳定 ID 和排除非字符串；该检查通过私有测试元数据启用，实际 DEBUG/Editor SDK 仍列为未验收。
+
+Native 两个 VM 共86 个查询区间无引擎脚本；OFF 与仅组件开启各40 个区间均实际执行 TS，保留观察器校准。原解析夹具仍有23 项操作，三个配置状态/访问轨迹一致；Native 的46 个区间中44 个无引擎脚本，剩余两个均为 static-live-list 回调内 new EventHandler 及其初始化器。旧 ON 播放器配合同一新 SDK 仍记录先前10 个残留，证明已消除的八项没有被移出测量。
+
+Color 122 个、控件 API 40 个和指针38 个既有区间继续全部通过；与本批查询/解析共330 个通过区间，仍不代替两个构造失败区间。旧 SDK 常规绑定40 个区间、Widget 双 VM/1152 数值用例、Camera/Canvas、UI/复合渲染、GC/VM 重启、六套/38 项 Jest、TypeScript 和仓库 clang-format 12.0.1 通过。HTML5 实际重建 SHA-256 保持 `44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db`。[核验记录](acceptance/native-2d-20261129/native-public-class-query-checkpoint.json)
+
+下一步接管 EventHandler 公开构造并保持所有 Native 导入的类型身份与静态调用语义。注册表写入/兼容别名、共享模块内部 lexical 函数引用、其余数学/控件、实际 DEBUG、OS/控件像素、普通 Release 回退、当前源码完整 Windows 队列、其余 UI/Root、内部隐藏和最终平台门禁继续开放。该批只签收公开查询和有效性路径，不将整个注册表或整帧目标标为完成。
+
+```powershell
+node native/tests/2d-poc/run-public-class-queries.cjs <player.exe> <data目录> <输出.json> ON
+# OFF 和仅组件开启使用 OFF 参数，执行同样的40 项共同操作。
+node native/tests/2d-poc/verify-public-class-queries.cjs native/tests/2d-poc/build/native-director-stage3/public-class-queries docs/acceptance/native-2d-20261129/native-public-class-query-checkpoint.json
+```
+
 ### PoC build 重复运行时清理
 
 用户要求腾出构建空间后，检查发现旧临时运行目录的 DLL 副本约占 629 GiB。本次按保留快照逐文件核对名称、大小和 SHA-256，仅删除旧临时运行目录中的重复普通 DLL；跳过链接、活动播放器、当前控件测试目录、CMake 缓存及正式基线目录。共删除 47,776 个文件，释放 74.39 GiB，结束时可用 80.01 GiB。逐个删除路径复核不存在，41 个保留参照文件哈希不变，SDK、资源、可执行文件及日志均保留。

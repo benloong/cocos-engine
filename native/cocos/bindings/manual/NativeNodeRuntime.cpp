@@ -103,6 +103,10 @@ enum Method { FIELD,
               CONTROL_HANDLER_NAME_ID,
               CONTROL_HANDLER_ID_NAME,
               CONTROL_CLASS_NAME,
+              PUBLIC_CLASS_QUERY,
+              PUBLIC_VALIDITY,
+              PUBLIC_UTILITY_APPLY,
+              PUBLIC_UTILITY_CONSTRUCT,
               UI_BACKEND_CALL,
               UI_OPACITY_VALUE_GET,
               UI_OPACITY_VALUE_SET,
@@ -2312,7 +2316,7 @@ cc::Component* nativeControl(Value receiver) {
                ? static_cast<cc::Component*>(object->getPrivateData())
                : nullptr;
 }
-bool controlValid(Value value, bool& valid) {
+bool controlValid(Value value, bool& valid, bool strict = false) {
     valid = !value->IsUndefined();
     if (value->IsNull())
         valid = false;
@@ -2320,16 +2324,20 @@ bool controlValid(Value value, bool& valid) {
         Value flags;
         int32_t bits;
         if (!get(value, "_objFlags", flags) || !flags->Int32Value(context()).To(&bits)) return false;
-        valid = !(bits & 1);
+        valid = !(bits & (strict ? 5 : 1));
     }
     return true;
 }
-bool controlClassId(Value value, Value& result) {
+bool controlClassId(Value value, Value& result, bool* found = nullptr) {
     Value prototype, ownId, constructor;
     result = key("");
+    if (found) *found = false;
     if (value->IsFunction()) {
         if (!get(value, "prototype", prototype) || !dynamic(prototype, "hasOwnProperty", {key("__cid__")}, ownId)) return false;
-        if (truth(ownId)) return get(value, "prototype", prototype) && get(prototype, "__cid__", result);
+        if (truth(ownId)) {
+            if (found) *found = true;
+            return get(value, "prototype", prototype) && get(prototype, "__cid__", result);
+        }
     }
     if (!truth(value)) return true;
     if (!get(value, "constructor", constructor)) return false;
@@ -2337,7 +2345,9 @@ bool controlClassId(Value value, Value& result) {
     if (!get(value, "constructor", constructor) || !get(constructor, "prototype", prototype)) return false;
     if (!truth(prototype)) return true;
     if (!dynamic(prototype, "hasOwnProperty", {key("__cid__")}, ownId)) return false;
-    return !truth(ownId) || get(value, "__cid__", result);
+    if (!truth(ownId)) return true;
+    if (found) *found = true;
+    return get(value, "__cid__", result);
 }
 bool controlClassName(Value value, Value& result) {
     Value prototype, present, name, method, text, first, match, length;
@@ -2372,6 +2382,32 @@ bool controlClassName(Value value, Value& result) {
         }
     }
     if (result->StrictEquals(key("Object"))) result = key("");
+    return true;
+}
+bool publicUtilityProxy(Value original, Value body, Value& result) {
+    if (!original->IsFunction()) return fail("Invalid public utility declaration");
+    const auto handler = v8::Object::New(isolate());
+    Value apply, construct, prototype, current, constructor, writable, enumerable, configurable;
+    v8::Local<v8::Proxy> proxy;
+    if (!make(PUBLIC_UTILITY_APPLY, "apply", 3, {body}, apply) || !make(PUBLIC_UTILITY_CONSTRUCT, "construct", 3, {body}, construct) || !handler->CreateDataProperty(context(), key("apply"), apply).FromMaybe(false) || !handler->CreateDataProperty(context(), key("construct"), construct).FromMaybe(false) || !v8::Proxy::New(context(), original.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
+    if (!get(original, "prototype", prototype)) return false;
+    if (prototype->IsObject()) {
+        if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
+        if (current->IsObject() && own(current.As<v8::Object>(), "value", constructor) && constructor->StrictEquals(original)) {
+            if (!get(current, "writable", writable) || !get(current, "enumerable", enumerable) || !get(current, "configurable", configurable)) return false;
+            v8::PropertyDescriptor descriptor(proxy, truth(writable));
+            descriptor.set_enumerable(truth(enumerable));
+            descriptor.set_configurable(truth(configurable));
+            if (!prototype.As<v8::Object>()->DefineProperty(context(), key("constructor"), descriptor).FromMaybe(false)) return false;
+        }
+    }
+    Value data;
+    if (!tagged(body, data) || !data->IsArray()) return false;
+    StrictMethod entry;
+    root(proxy, entry.function);
+    root(data, entry.data);
+    strictMethods.push_back(std::move(entry));
+    result = proxy;
     return true;
 }
 bool controlRegistryCall(const char* name, Value argument, Value& result) {
@@ -7272,6 +7308,43 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         if (name->StrictEquals(key("activeToggles")) || name->StrictEquals(key("anyTogglesChecked")) || name->StrictEquals(key("toggleItems"))) result = value;
         return true;
     }
+    if (kind == PUBLIC_UTILITY_APPLY || kind == PUBLIC_UTILITY_CONSTRUCT) {
+        Value body, target;
+        if (!capture(1, body)) return false;
+        if (kind == PUBLIC_UTILITY_CONSTRUCT && !allocate(arg(2), target)) return false;
+        const auto array = arg(kind == PUBLIC_UTILITY_APPLY ? 2 : 1).As<v8::Array>();
+        Arguments passed;
+        for (uint32_t i = 0; i < array->Length(); ++i) {
+            if (!array->Get(context(), i).ToLocal(&value)) return false;
+            passed.push_back(value);
+        }
+        if (!call(body, kind == PUBLIC_UTILITY_APPLY ? arg(1) : target, passed, result)) return false;
+        if (kind == PUBLIC_UTILITY_CONSTRUCT && !result->IsObject()) result = target;
+        return true;
+    }
+    if (kind == PUBLIC_VALIDITY) {
+        bool valid;
+        if (!controlValid(arg(0), valid, truth(arg(1)))) return false;
+        result = v8::Boolean::New(isolate(), valid);
+        return true;
+    }
+    if (kind == PUBLIC_CLASS_QUERY) {
+        if (!capture(1, name)) return false;
+        if (name->StrictEquals(key("getClassById")) || name->StrictEquals(key("getClassByName")))
+            return capture(name->StrictEquals(key("getClassById")) ? 2 : 3, value) && get(value, arg(0), result);
+        if (name->StrictEquals(key("getClassName"))) return controlClassName(arg(0), result);
+        bool found;
+        if (!controlClassId(arg(0), result, &found) || !capture(4, value)) return false;
+        if (found && truth(value) && !arg(1)->IsUndefined() && !truth(arg(1))) {
+            if (!result->IsString())
+                result = key("");
+            else {
+                if (!dynamic(result, "startsWith", {key("TmpCId..")}, value)) return false;
+                if (truth(value)) result = key("");
+            }
+        }
+        return true;
+    }
     if (kind == CONTROL_CLASS_NAME) return controlClassName(arg(0), result);
     if (kind == CONTROL_HANDLER_GENERATE) {
         if (!get(receiver, "_componentId", value)) return false;
@@ -7586,10 +7659,10 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
             builtinPipelineObserverCleanup = false;
         });
     };
-    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540) {
+    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731) {
         uint64_t sdkHash = UINT64_C(14695981039346656037);
         for (const unsigned char byte : text) sdkHash = (sdkHash ^ byte) * UINT64_C(1099511628211);
-        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a)) {
+        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f)) {
             registerCleanup();
             geometryScripts.push_back(scriptId);
         }
@@ -7966,6 +8039,33 @@ bool configure_native_node_views(Object metadata, Value& response) {
             if (!managerView.isObject() || !shrinkView.isObject() || !install_native_pool_lifecycle(managerView.toObject(), shrinkView.toObject(), nullptr, nullptr) || !packet->CreateDataProperty(context(), key("type"), proxy).FromMaybe(false)) return false;
             response = packet;
         }
+    }
+    if (!get(metadata, "classQueryExports", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        Value ids, names, filter, functions, original;
+        if (!get(setup, "ids", ids) || !ids->IsObject() || !get(setup, "names", names) || !names->IsObject() || !get(setup, "filterTemp", filter) || !get(setup, "functions", functions)) return false;
+        const auto packet = v8::Object::New(isolate());
+        for (const char* name : {"getClassById", "getClassByName", "getClassId", "getClassName"}) {
+            if (!make(PUBLIC_CLASS_QUERY, name, std::string_view(name) == "getClassId" ? 2 : 1, {key(name), ids, names, filter}, value, true)) return false;
+            if (functions->IsObject() && (!get(functions, name, original) || !publicUtilityProxy(original, value, value))) return false;
+            if (!packet->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
+        }
+        response = packet;
+    }
+    if (!get(metadata, "validityExport", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        Value owner, expected, descriptor, current, actual, writable, enumerable, configurable;
+        if (!get(setup, "legacy", owner) || !owner->IsObject() || !get(setup, "method", expected) || !get(setup, "descriptor", descriptor) || !descriptor->IsObject() || !owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("isValid")).ToLocal(&current) || !make(PUBLIC_VALIDITY, "isValid", 2, {}, value, true) || !publicUtilityProxy(expected, value, value)) return false;
+        if (current->IsObject() && own(current.As<v8::Object>(), "value", actual) && actual->StrictEquals(expected)) {
+            if (!get(descriptor, "writable", writable) || !get(descriptor, "enumerable", enumerable) || !get(descriptor, "configurable", configurable)) return false;
+            v8::PropertyDescriptor property(value, truth(writable));
+            property.set_enumerable(truth(enumerable));
+            property.set_configurable(truth(configurable));
+            if (!owner.As<v8::Object>()->DefineProperty(context(), key("isValid"), property).FromMaybe(false)) return false;
+        }
+        response = value;
     }
     if (!get(metadata, "colorConstructor", setup)) return false;
     if (setup->IsObject()) {
