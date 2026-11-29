@@ -7388,10 +7388,10 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
             builtinPipelineObserverCleanup = false;
         });
     };
-    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988) {
+    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411) {
         uint64_t sdkHash = UINT64_C(14695981039346656037);
         for (const unsigned char byte : text) sdkHash = (sdkHash ^ byte) * UINT64_C(1099511628211);
-        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3)) {
+        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74)) {
             registerCleanup();
             geometryScripts.push_back(scriptId);
         }

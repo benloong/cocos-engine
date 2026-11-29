@@ -2304,6 +2304,8 @@ cocos_source_files(
     cocos/bindings/manual/jsb_node_shell.cpp
     cocos/bindings/manual/NativeNodeRuntime.h
     cocos/bindings/manual/NativeNodeRuntime.cpp
+    cocos/bindings/manual/NativeLegacyNodeQueries.h
+    cocos/bindings/manual/NativeLegacyNodeQueries.cpp
     cocos/bindings/manual/NativePipelineInflater.h
     cocos/bindings/manual/NativePipelineInflater.cpp
     cocos/bindings/manual/jsb_systems.h

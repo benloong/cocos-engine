@@ -74,9 +74,55 @@ function installButtonPointerFixture(cc, native) {
         } finally { handlers.emitEvents = originalEmit; }
         let teardown = { threw: false };
         try { node._destroyImmediate(); } catch (error) { teardown = { threw: true, name: error.name }; }
-        check(!native || !teardown.threw, 'Native Sprite-first node teardown failed');
+        check(!teardown.threw, 'Sprite-first node teardown failed');
+        const destruction = [];
+        for (const spriteFirst of [true, false]) {
+            const subject = new cc.Node('destruction order'); subject.active = false; scene.addChild(subject);
+            const callbacks = [];
+            class Observer extends cc.Component {
+                onDisable() { callbacks.push('disable'); }
+                onDestroy() {
+                    callbacks.push('destroy');
+                    check(subject.getComponent(cc.Sprite) === null, 'destroyed Sprite returned during onDestroy');
+                    equal(subject.getComponents(cc.Sprite), [], 'destroyed Sprite returned by getComponents');
+                }
+            }
+            cc._decorator.ccclass('ButtonPointerDestruction' + Number(spriteFirst))(Observer);
+            if (!spriteFirst) subject.addComponent(cc.Button);
+            subject.addComponent(cc.Sprite);
+            subject.addComponent(Observer);
+            if (spriteFirst) subject.addComponent(cc.Button);
+            subject.active = true; subject._destroyImmediate();
+            equal(callbacks, ['disable', 'destroy'], 'script destruction callback order');
+            destruction.push({ spriteFirst, callbacks });
+        }
+        const queries = [];
+        if (!native && jsb.Node._installNativeShell?.length === 0) {
+            class QueryComponent extends cc.Component {}
+            class DerivedQueryComponent extends QueryComponent {}
+            cc._decorator.ccclass('ButtonPointerQuery')(QueryComponent);
+            cc._decorator.ccclass('ButtonPointerDerivedQuery')(DerivedQueryComponent);
+            const make = (type, flags) => Object.create(type.prototype, { _objFlags: { value: flags, configurable: true } });
+            const dead = make(QueryComponent, 1), live = make(QueryComponent, 0), derived = make(DerivedQueryComponent, 0);
+            const owner = { _components: [dead, live, derived] };
+            check(cc.Node._findComponent(owner, QueryComponent) === live, 'first live match'); queries.push('first');
+            const output = []; cc.Node._findComponents(owner, QueryComponent, output);
+            check(output.length === 2 && output[0] === live && output[1] === derived, 'live matches retain order'); queries.push('all');
+            if (!jsb.Node._createUIComponent) {
+                QueryComponent._sealed = true;
+                const exact = []; cc.Node._findComponents(owner, QueryComponent, exact);
+                check(exact.length === 1 && exact[0] === live, 'sealed query preserves exact constructor matching'); queries.push('sealed');
+                QueryComponent._sealed = false;
+            }
+            const failure = Symbol('push failure'); let caught;
+            try { cc.Node._findComponents(owner, QueryComponent, { push() { throw failure; } }); } catch (error) { caught = error; }
+            check(caught === failure, 'query output raw exception identity'); queries.push('raw-push');
+            Object.defineProperty(dead, '_objFlags', { get() { throw failure; } }); caught = undefined;
+            try { cc.Node._findComponent(owner, QueryComponent); } catch (error) { caught = error; }
+            check(caught === failure, 'query flags raw exception identity'); queries.push('raw-flags');
+        }
         cameraNode._destroyImmediate(); director.resume();
-        console.log('BUTTON_POINTER ' + JSON.stringify({ native, restarted, operations, counts, states, teardown }));
+        console.log('BUTTON_POINTER ' + JSON.stringify({ native, restarted, operations, counts, states, teardown, destruction, queries }));
         if (native && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(E.END_FRAME, () => __restartVM()); }
         else cc.game.end();
     }

@@ -3326,6 +3326,24 @@ node native/tests/2d-poc/run-button-pointer.cjs <player.exe> <data目录> <输�
 node native/tests/2d-poc/verify-toggle-child-pointer.cjs native/tests/2d-poc/build/native-director-stage3/toggle-child-events docs/acceptance/native-2d-20261129/native-toggle-child-pointer-checkpoint.json
 ```
 
+### Native 回退组件查询与销毁检查点
+
+前一检查点的 OFF 销毁失败已定位：Node 在销毁期间保留 TS 组件数组，Sprite 先完成销毁并清空字段，随后 Button.onDisable 重置颜色仍从该数组查询到已销毁的 Sprite。Native-only 回退的 first/all 组件查询现由 C++ 内核执行，在构造器匹配后跳过 DESTROYED 项；其余匹配顺序、sealed 的精确构造器语义、输出 push 调用和原始异常保持。没有先批量禁用组件，也不延长已销毁渲染器字段的寿命来规避问题。
+
+新内核仅在未启用 Native Director 的 V8 配置注册，复用原有私有 shell 元数据入口，入口的 length 为 0，不能误选完整 Node 事件或 children-view 路径。Node JSB 交接原声明描述符、配置及类型，并按实际 children-view 能力选择既有投影分支，不增加查询循环、公开类或用户接口。Native Director 配置沿用原有 C++ Node 唯一组件数组与查询，不经过此回退内核。C++ 不增加智能指针或序列化实现，Web 源码不改。
+
+Windows MSVC x64 instrumented Release ON、OFF、仅组件开启三配置均通过 Sprite/Button 两种挂载顺序，用户 onDisable → onDestroy 次序保持，onDestroy 内 first/all 查询不返回已销毁的 Sprite。回退专项验证首项和全部项结果、继承匹配、sealed 精确匹配，以及输出 push 和 flags getter 抛出的原始 Symbol。旧 OFF 可执行文件使用同一新 SDK 和最终夹具仍在 Sprite-first 销毁断言失败；保留该校准日志，避免仅把不再执行场景误判为修复。
+
+原有三配置子节点事件、19 项指针操作和公开绑定全部复测。ON 两个 VM 的 14 个子节点及 38 个指针区间无引擎脚本，无用户回调的指针操作 VM API 进入仍为零；两个 Color 构造区间仍执行 TS，不豁免。Widget 两 VM/1152 数值用例、Camera/Canvas、UI、复合渲染、GC/VM 重启回归通过。TypeScript、3 套/10 项 Jest、4 个 C++/头文件 clang-format 12.0.1 通过；HTML5 重建 SHA-256 仍为 `44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db`。
+
+该检查点关闭具体的 OFF Sprite-first 销毁失败。销毁专项目前是行为及用户重入验证，不声称整个销毁过程零引擎执行。完整公开解析器/getter 覆写、Native Color 构造、真实 OS 输入、控件像素、普通 Release ON/OFF 回退、当前源码完整 Windows 队列、其余 UI、Root 服务、内部隐藏和最终平台门禁继续开放。[核验记录](acceptance/native-2d-20261129/native-legacy-component-query-checkpoint.json)
+
+```powershell
+node native/tests/2d-poc/run-button-pointer.cjs <player.exe> <data目录> <输出.json> ON
+# OFF 与仅组件开启使用 OFF 参数，均执行销毁和查询断言。
+node native/tests/2d-poc/verify-legacy-component-queries.cjs native/tests/2d-poc/build/native-director-stage3/legacy-component-queries docs/acceptance/native-2d-20261129/native-legacy-component-query-checkpoint.json
+```
+
 ### PoC build 重复运行时清理
 
 用户要求腾出构建空间后，检查发现旧临时运行目录的 DLL 副本约占 629 GiB。本次按保留快照逐文件核对名称、大小和 SHA-256，仅删除旧临时运行目录中的重复普通 DLL；跳过链接、活动播放器、当前控件测试目录、CMake 缓存及正式基线目录。共删除 47,776 个文件，释放 74.39 GiB，结束时可用 80.01 GiB。逐个删除路径复核不存在，41 个保留参照文件哈希不变，SDK、资源、可执行文件及日志均保留。

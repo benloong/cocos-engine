@@ -27,6 +27,7 @@
 #include "application/ApplicationManager.h"
 #include "bindings/auto/jsb_gfx_auto.h"
 #include "bindings/auto/jsb_scene_auto.h"
+#include "bindings/manual/NativeLegacyNodeQueries.h"
 #include "bindings/manual/NativeNodeRuntime.h"
 #include "jsb_frame_maintenance.h"
 #include "jsb_input_frame.h"
@@ -2043,6 +2044,9 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     obj->getProperty("jsb", &jsbVal);
     se::Value nodeVal;
     jsbVal.toObject()->getProperty("Node", &nodeVal);
+#if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8 && !defined(CC_NATIVE_DIRECTOR)
+    if (!register_legacy_node_queries(nodeVal.toObject())) return false;
+#endif
 
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #if defined(CC_NATIVE_DIRECTOR)

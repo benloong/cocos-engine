@@ -1,0 +1,216 @@
+{
+  "date": "2026-11-29",
+  "batch": 88,
+  "status": "Native-only fallback query and ordered component destruction checkpoint; complete frame gates remain open",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "predecessor": "6e5363fb46",
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-toggle-child-pointer-checkpoint.json",
+    "sha256": "f0a69917ac3374b8032139ad091c0f4516c1e997795ff0b099758e6528820392"
+  },
+  "scope": "Windows MSVC x64 instrumented Release ON/OFF/components-only, ON two VM runs; synthetic packets through actual native pointer dispatcher",
+  "gates": {
+    "fallbackSpriteFirstTeardown": true,
+    "bothComponentOrders": true,
+    "liveQueryDuringDestruction": true,
+    "callbackOrder": true,
+    "liveQueryOrder": true,
+    "sealedQuery": true,
+    "rawQueryException": true,
+    "noNewPublicTypes": true,
+    "noNewSmartPointers": true,
+    "nativeFormat": true,
+    "webUnchanged": true,
+    "nativeChildPointerZeroEngine": true,
+    "fullPublicAPI": false,
+    "colorConstructorNative": false,
+    "actualOSIngress": false,
+    "ordinaryReleaseRollback": false,
+    "fullWindowsCohort": false,
+    "fullFrame": false
+  },
+  "configurations": {
+    "ON": {
+      "player": "bed16f7c69568abcefa69c03d1fc7acd50bf0fc455e5a06659118b04e21611e8",
+      "api": "ON",
+      "director": "ON",
+      "reports": {
+        "pointer": "bd0871670038ce457aa3ead377d8a28b65858db9c121ad42a630f0caba1ba547",
+        "children": "5d0e4a04ab5bf1fa9f2d4f1ccbfeaa376fe6033da86ec0a0e88f70bcb16137fe",
+        "bindings": "e117fbf60d5193d1b1bd9ad30165fbebe98855a01a4374c98a402b9192b711de"
+      }
+    },
+    "OFF": {
+      "player": "d26593a01b5bdb6e0a51bbd95cea687ab68afe6b1922471fb7d2d4dc7811ddfc",
+      "api": "OFF",
+      "director": "OFF",
+      "reports": {
+        "pointer": "bc349a26e0a4077aab4abb057350d449552ff1c77c44ba8a577162499eb68f9f",
+        "children": "af90d9b6c386dd678dd8a58f34392d75988ad0be2ac14e78ba077d2a54bc1a01",
+        "bindings": "3ad63f1e06a19b6de15fc050a5872c20d1ebd595a6f6ee7c5ae3b734fa2996ae"
+      }
+    },
+    "components-only": {
+      "player": "c6e6e8b057c64c141411330be91fd72de6c1555a06f2a88f867d39d364bdda09",
+      "api": "ON",
+      "director": "OFF",
+      "reports": {
+        "pointer": "73a0f926f8efa900d8d86fe93ebdc4bc07f9989a47e5c6c801743b73e6107266",
+        "children": "e0983302caa6e14b00d630a16dc128811a7298444b2604e16e625e9186c0c93a",
+        "bindings": "37c5de92cbf7cfa540ce42207bd6c86541716315f1d786e2c11fde8eb18cb83e"
+      }
+    }
+  },
+  "engineJS": "e33d9a340aa80b9672062b483d473850db3ba613876fe52f52b53f1419e7ec97",
+  "web": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db",
+  "pointerStates": [
+    [
+      81,
+      82,
+      83
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      81,
+      82,
+      83
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      81,
+      82,
+      83
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      81,
+      82,
+      83
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      81,
+      82,
+      83
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      81,
+      82,
+      83
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      81,
+      82,
+      83
+    ],
+    [
+      11,
+      12,
+      13
+    ],
+    [
+      81,
+      82,
+      83
+    ],
+    [
+      11,
+      12,
+      13
+    ]
+  ],
+  "destruction": [
+    {
+      "spriteFirst": true,
+      "callbacks": [
+        "disable",
+        "destroy"
+      ]
+    },
+    {
+      "spriteFirst": false,
+      "callbacks": [
+        "disable",
+        "destroy"
+      ]
+    }
+  ],
+  "observations": {
+    "nativeChildIntervals": 14,
+    "nativePointerIntervals": 38,
+    "publicBindingIntervals": 80,
+    "nativeBindingColorConstructorResiduals": 2
+  },
+  "calibration": {
+    "oldOFFPlayer": "3f6a154f7cf1825f247c93cdab971948d540f0b5915cafad9ac544ccd451deb2",
+    "oldOFFRunnerLog": "c4dd8a8be6c76070f99d2b06bbbe8a0ee4301ec130a4e182e606a17b28a72deb",
+    "result": "Prior OFF executable fails Sprite-first teardown with this SDK and fixture"
+  },
+  "regression": {
+    "widgets.json": "dece9fcdb4fa8a7ed3ff26c4f55d1a673ae1a0b26301005a346fac27a784235c",
+    "camera-canvas.json": "c3efe4eace83dd4a058174af55242de41a36c05cbbeed45a523ab94f8b3607dd",
+    "tsc.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jest.log": "3281bc15cc7f416fe030f47f2d592d9571cc177e925bc823b93839e30e567b34",
+    "format.log": "b301b53e0ca82867f6ca7e4f9ec34f6f0303f4c4c99b07c78688bcf8f9a576ee",
+    "web-build.log": "622b4a7a9992607505b3adcb51c8ec13d26fba2f65a5a9b11cf984747a41afc2"
+  },
+  "sourceHashes": {
+    "native/CMakeLists.txt": "accd1db5ee1e2be07234f36da61583d0604feda88a4d807c2f27c8e87832c1f4",
+    "native/cocos/bindings/manual/NativeLegacyNodeQueries.cpp": "953a33494b4cc335bd0183aab28341680c9c176ed5eda23bf64879779e89e98e",
+    "native/cocos/bindings/manual/NativeLegacyNodeQueries.h": "541d2425ea2af24dd7b04f3ef26b8a9643f29138bb009dd5e55b924dbb7781bd",
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "badc0a1c862be1bc791c9e594b0dec59b922aca84a8071cc57bea0742a20d67d",
+    "native/cocos/bindings/manual/jsb_scene_manual.cpp": "5fcc9ae08f80270e392e60dcb0c3ea35e6984d7a0bb2419f0853f51e72103fc9",
+    "cocos/scene-graph/node.jsb.ts": "1ca2aaafdd314c6a3c2c400cd1965e467ff350aeb9ab91226dbacc37b2fa80e3",
+    "native/tests/2d-poc/button-pointer-fixture.js": "b0667f0fa3cd74bd8d43e6926340d759961f37256ae22f6e9c72061f19c981ff",
+    "native/tests/2d-poc/run-button-pointer.cjs": "3b15d42472360658606fe0866e9bb6c1028e682e9e7da231945353f09693f912",
+    "native/tests/2d-poc/verify-legacy-component-queries.cjs": "37c2fdc02e4c55cf688138715c10821719f7bc9441a62b89f050fe9d4a0dd289"
+  },
+  "pending": [
+    "Complete serialized resolver/getter overrides, public control APIs and native Color construction",
+    "Real OS input and control GPU pixels; ordinary Release rollback and current-source full Windows cohort",
+    "Remaining UI, Root services, internal export hiding, other platforms/backends and whole-frame gates"
+  ],
+  "limitations": "Only the native fallback first/all component query kernels are replaced; metadata stays in node.jsb.ts. C++ skips DESTROYED matches without reordering lifecycle callbacks. OFF input still executes its reference TS route. Destruction assertions and user hooks are behavioral checks, not proof of zero engine execution for complete destruction."
+}

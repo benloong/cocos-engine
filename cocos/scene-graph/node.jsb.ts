@@ -784,6 +784,12 @@ NodeCls._findComponents = function (node, constructor, components) {
     }
 };
 
+if (!nativeNodeEvents && runtimeSetup?.length === 0) {
+    runtimeSetup(undefined, { legacyNodeQueries: {
+        type: NodeCls, descriptors: Object.getOwnPropertyDescriptors(NodeCls), nativeComponentAPI,
+    } });
+}
+
 NodeCls._findChildComponent = function (children, constructor) {
     for (let i = 0; i < children.length; ++i) {
         const node = children[i];
@@ -1763,7 +1769,7 @@ patch_cc_Node({
     Layers
 });
 
-if (typeof jsb.Node._installNativeShell === 'function') {
+if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getChildrenView === 'function') {
     if (typeof nodeProto._destructShell === 'function') nodeProto._destruct = function (): void { this._destructShell(); };
     Object.defineProperty(nodeProto, '_children', {
         configurable: true, enumerable: true,
