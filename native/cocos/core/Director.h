@@ -16,6 +16,7 @@ namespace core {
 class Scheduler;
 }
 class ComponentScheduler;
+class Root;
 class Scene;
 class Node;
 
@@ -55,6 +56,9 @@ public:
     Director &operator=(const Director &) = delete;
     Scene *getScene() const { return _scene; }
     void setScene(Scene *scene);
+    Root *getRoot() const { return _root; }
+    void setRoot(Root *root);
+    void setRootOwnership(void (*ownership)(Root *)) { _rootOwnership = ownership; }
     const std::u16string &getLoadingScene() const { return _loadingScene; }
     void setLoadingScene(const std::u16string &scene) { _loadingScene = scene; }
     void setSceneOwnership(SceneOwnership ownership) { _sceneOwnership = ownership; }
@@ -112,6 +116,8 @@ private:
     ~Director();
     bool stage(Stage event, double dt);
     Scene *_scene{nullptr};
+    Root *_root{nullptr};
+    void (*_rootOwnership)(Root *){nullptr};
     // Keep the public scene identifier lossless across the script boundary.
     std::u16string _loadingScene;
     RuntimeEventTarget _events;

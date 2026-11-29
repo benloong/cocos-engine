@@ -26,6 +26,7 @@
 #include "2d/renderer/Batcher2d.h"
 #include "application/ApplicationManager.h"
 #include "bindings/event/EventDispatcher.h"
+#include "core/Director.h"
 #include "pipeline/custom/RenderingModule.h"
 #include "platform/interfaces/modules/IScreen.h"
 #include "platform/interfaces/modules/ISystemWindow.h"
@@ -72,7 +73,10 @@ Root::Root(gfx::Device *device)
 
 Root::~Root() {
     destroy();
-    instance = nullptr;
+    if (instance == this) {
+        auto *root = Director::getInstance()->getRoot();
+        instance = root == this ? nullptr : root;
+    }
 }
 
 void Root::initialize(gfx::Swapchain * /*swapchain*/) {

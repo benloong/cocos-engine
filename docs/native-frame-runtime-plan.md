@@ -6,6 +6,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-29 Root 原生强引用（第八十六批，实施中）。** `Root` 采用现有原生引用计数对象模型，Director 以裸指针及显式 `addRef/release` 持有当前 Root；重复赋值、替换和 `shutdown` 在 C++ 中完成。正常单例的 `_root` 改为私有 Native 视图，绑定仅保留脚本实例身份及元数据，不新增脚本导出或 JSB 算法。Root 销毁时不再清除其他存活实例的当前指针；临时实例销毁后恢复 Director 持有的 Root。无 VM 引用/清理与事件核心测试、新旧播放器对照、正常播放器两个 VM 的 GC/重启专项、五项初始化/构建/场景/相机对照及六个 C++ 文件格式检查通过。开关、完整继承回归及发布回退待验证；Root 的其他管理状态和完整创建链路仍需迁移，整帧目标未签收。
+
 **2026-11-29 Director 加载状态权威（第八十五批，已验收）。** 正常 Native 单例的 `_loadingScene` 从脚本数据字段迁到 `cc::Director` 的 UTF-16 字符串，原字段仅提供私有 Native 访问视图，不新增脚本导出或 JSB 算法。场景名包含空字符、代理码元时仍无损；非字符串的内部写入拒绝且保持旧值。加载事件、成功/失败/同步异常的既有顺序不变，`shutdown` 清空状态。无 VM 状态/清理与既有事件核心测试、六种状态专项和 165 种继承配置、相机像素、发布 ON → OFF → ON 回退、四个 C++ 文件格式及栈门禁均通过。只归一化可变的绝对启动帧号，保留逐 VM 分组、GC 帧间隔和完整函数记录；普通 Release 不声明未观测的零脚本。四类加载诊断区间仍执行引擎日志脚本；Root 生命周期、管线状态与内部隐藏继续推进，整帧目标和默认推广未签收。[本批验收](acceptance/native-2d-20261129/native-director-state.json) · [职责与验证范围](native-input-runtime.md#第八十五批director-加载状态权威)
 
 **2026-11-29 真实 FXAA/FSR GPU 与原生几何缓存（第八十二批，已验收）。** 用当前引擎 CLI 导出 fxaa-hq1/fsr1 真实资源，原生场景 Model 在 Forward 阶段绘制网格，验证 Forward、FXAA、半分辨率 FSR 和 HDR+FXAA+FSR 链；未使用或实现 SpriteRenderer/ModelRenderer 组件。两个实际 PointLight 的裁剪/队列路径揭示 Frustum/Plane 的缓存 getter 残留，现已由 C++ 接管缓存、底层 buffer 及 float/int 视图。普通和未知 loader 各两个 VM、每个 VM 52 个区间无引擎脚本，缓存/转换/异常及复制访问器、用户覆写、字段元数据替换均有对照。12 种专项、148 组继承配置、三个相机组合、普通 Release ON → OFF → ON、三个 C++ 文件格式及栈门禁通过；普通 Release 只签收像素与行为，不声明未观测的零脚本。专项输出命名冲突及两个继承配置漏观测均已修复、补跑并保留原日志。C++ 私有登记在绑定时保存原字段描述符，不增加脚本导出、JSB 算法或智能指针，Web 不变。实际局部光着色、阴影/反射、Bloom、状态权威与内部隐藏仍待完成。[本批验收](acceptance/native-2d-20261129/native-builtin-post-gpu.json) · [职责与验证范围](native-input-runtime.md#第八十二批真实后处理-gpu-与原生几何缓存)

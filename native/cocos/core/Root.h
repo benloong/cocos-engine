@@ -24,6 +24,7 @@
 #pragma once
 
 #include <cstdint>
+#include "base/RefCounted.h"
 //#include "3d/skeletal-animation/DataPoolManager.h"
 #include "bindings/event/EventDispatcher.h"
 #include "core/event/Event.h"
@@ -58,7 +59,7 @@ class Batcher2d;
 struct ISystemWindowInfo;
 class ISystemWindow;
 
-class Root final {
+class Root final : public RefCounted {
     IMPL_EVENT_TARGET(Root)
     DECLARE_TARGET_EVENT_BEGIN(Root)
     TARGET_EVENT_ARG0(BeforeCommit)
@@ -70,7 +71,7 @@ class Root final {
 public:
     static Root *getInstance(); // cjh todo: put Root Managerment to Director class.
     explicit Root(gfx::Device *device);
-    ~Root();
+    ~Root() override;
 
     // @minggo IRootInfo seems is not use, and how to return Promise?
     void initialize(gfx::Swapchain *swapchain);

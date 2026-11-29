@@ -18,7 +18,19 @@ Director *Director::getInstance() {
     return &instance;
 }
 
-Director::~Director() { setScheduler(nullptr); }
+Director::~Director() {
+    setScheduler(nullptr);
+    setRoot(nullptr);
+}
+
+void Director::setRoot(Root *root) {
+    if (_root == root) return;
+    if (root) root->addRef();
+    auto *previous = _root;
+    _root = root;
+    if (_rootOwnership) _rootOwnership(root);
+    if (previous) previous->release();
+}
 
 void Director::setScheduler(core::Scheduler *scheduler) {
     if (_scheduler == scheduler) return;
@@ -130,7 +142,7 @@ bool Director::runSceneImmediate(Scene *scene, SceneCallbacks &callbacks) {
         if (!activator->activateNode(scene, true)) return false;
     }
     scene->activate();
-    if (auto *root = Root::getInstance()) root->resetCumulativeTime();
+    if (auto *root = _root ? _root : Root::getInstance()) root->resetCumulativeTime();
     startAnimation();
     return callbacks.launched(scene) && _events.emit("director_after_scene_launch", {scene, nullptr});
 }
@@ -202,6 +214,8 @@ void Director::shutdown() {
         entry.node->release();
     }
     _persistent.clear();
+    setRoot(nullptr);
+    _rootOwnership = nullptr;
     _sceneOwnership = {};
     _loadingScene.clear();
     _totalFrames = 0;
@@ -271,7 +285,7 @@ void Director::tick(double dt) {
     }
     if (!stage(Stage::BEFORE_DRAW, dt) || !stage(Stage::PREPARE_RENDER, dt)) return;
     UIRendererManager::getInstance().updateAllDirtyRenderers();
-    if (auto *root = Root::getInstance()) root->frameMove(static_cast<float>(dt), static_cast<int32_t>(_totalFrames));
+    if (auto *root = _root ? _root : Root::getInstance()) root->frameMove(static_cast<float>(dt), static_cast<int32_t>(_totalFrames));
     if (!stage(Stage::AFTER_DRAW, dt)) return;
     Node::resetChangedFlags();
     Node::clearNodeArray();

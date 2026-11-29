@@ -21,6 +21,7 @@
     #include "bindings/manual/jsb_scheduler.h"
     #include "bindings/manual/jsb_systems.h"
     #include "core/Director.h"
+    #include "core/Root.h"
     #include "core/data/Object.h"
     #include "core/scene-graph/Node.h"
     #include "scene/ReflectionProbe.h"
@@ -271,6 +272,8 @@ enum Method { FIELD,
               DIRECTOR_SCENE_LOADED,
               DIRECTOR_LOADING_GET,
               DIRECTOR_LOADING_SET,
+              DIRECTOR_ROOT_GET,
+              DIRECTOR_ROOT_SET,
               SCENE_LOAD,
               SCENE_BATCH,
               NODE_BATCH,
@@ -422,7 +425,7 @@ se::Value renderEntityClass;
 se::Value spriteFrameGet, spriteFrameSet;
 se::Value materialViews;
 se::Value assetManagement, releaseTemps;
-se::Value schedulerRuntime, schedulerClass, directorScheduler, nativeDirector;
+se::Value schedulerRuntime, schedulerClass, directorScheduler, nativeDirector, directorRootView;
 se::Value sceneLoading;
 se::Value builtinPipelineRuntime;
 struct BuiltinScriptRange {
@@ -2152,6 +2155,54 @@ bool installMember(Object prototype, Object descriptors, const char* name, Metho
     descriptor.set_enumerable(truth(enumerable));
     descriptor.set_configurable(true);
     return prototype->DefineProperty(context(), key(name), descriptor).FromMaybe(false);
+}
+void retainDirectorRootView(cc::Root* root) {
+    se::AutoHandleScope scope;
+    se::Value wrapper;
+    if (root) {
+        if (!nativevalue_to_se(root, wrapper)) return;
+        wrapper.setObject(wrapper.toObject(), true);
+    }
+    directorRootView = std::move(wrapper);
+}
+bool directorRootCall(Method kind, const Arguments& arguments, Value& result) {
+    auto* director = cc::Director::getInstance();
+    if (kind == DIRECTOR_ROOT_GET) {
+        auto* root = director->getRoot();
+        if (!root) {
+            result = v8::Null(isolate());
+            return true;
+        }
+        if (!directorRootView.isObject()) retainDirectorRootView(root);
+        if (!directorRootView.isObject()) return false;
+        result = js(directorRootView);
+        return true;
+    }
+    const auto value = arguments.empty() ? undefined() : arguments[0];
+    cc::Root* root = nullptr;
+    if (!value->IsNull()) {
+        auto* wrapper = value->IsObject() && !value->IsProxy() ? se::internal::getPrivate(isolate(), value) : nullptr;
+        if (!wrapper || wrapper->_getClass() != __jsb_cc_Root_class || !wrapper->getPrivateData()) return fail("Director root must be a native Root or null");
+        root = static_cast<cc::Root*>(wrapper->getPrivateData());
+    }
+    director->setRoot(root);
+    return true;
+}
+bool installDirectorRootState(Object owner, Object descriptors) {
+    Value expected, current, previous, value, configurable, enumerable, writable;
+    if (!get(descriptors, "_root", expected) || !owner->GetOwnPropertyDescriptor(context(), key("_root")).ToLocal(&current)) return false;
+    if (!expected->IsObject() || !current->IsObject() || !own(expected.As<v8::Object>(), "value", previous) || !own(current.As<v8::Object>(), "value", value) || !previous->StrictEquals(value) || !value->IsNull()) return true;
+    if (!get(current, "configurable", configurable) || !get(current, "enumerable", enumerable) || !get(current, "writable", writable)) return false;
+    if (!configurable->IsTrue() || !writable->IsTrue()) return true;
+    Value getter, setter;
+    if (!make(DIRECTOR_ROOT_GET, "get", 0, {}, getter, false, true) || !make(DIRECTOR_ROOT_SET, "set", 1, {}, setter, false, true)) return false;
+    auto* director = cc::Director::getInstance();
+    director->setRootOwnership(retainDirectorRootView);
+    retainDirectorRootView(director->getRoot());
+    v8::PropertyDescriptor descriptor(getter, setter);
+    descriptor.set_enumerable(truth(enumerable));
+    descriptor.set_configurable(true);
+    return owner->DefineProperty(context(), key("_root"), descriptor).FromMaybe(false);
 }
 bool installDirectorLoadingState(Object owner, Object descriptors) {
     Value expected, current, previous, value, configurable, enumerable, writable;
@@ -4371,6 +4422,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         result = v8::Boolean::New(isolate(), truth(other));
         return true;
     }
+    if (kind == DIRECTOR_ROOT_GET || kind == DIRECTOR_ROOT_SET) return directorRootCall(kind, arguments, result);
     if (kind == DIRECTOR_LOADING_GET || kind == DIRECTOR_LOADING_SET) {
         auto* director = cc::Director::getInstance();
         if (kind == DIRECTOR_LOADING_GET) {
@@ -6431,7 +6483,7 @@ void initialize() {
         nativeMethods.clear();
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &sceneLoading}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
         fieldCleanupJIT = true;
         nativeWindowResizeReady = false;
         nativeWindowResizeForced = false;
@@ -6936,7 +6988,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
             runtime = calls;
             const auto own = ownDescriptors.As<v8::Object>(), proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
             const auto native = js(nativeDirector);
-            if (!installDirectorLoadingState(owner.As<v8::Object>(), own)) return false;
+            if (!installDirectorLoadingState(owner.As<v8::Object>(), own) || !installDirectorRootState(owner.As<v8::Object>(), own)) return false;
             if (!installMember(owner.As<v8::Object>(), own, "registerSystem", DIRECTOR_REGISTER, 3, false, NO_SETTER, {native, runtime}, false, true) || !installMember(owner.As<v8::Object>(), own, "unregisterSystem", DIRECTOR_UNREGISTER, 1, false, NO_SETTER, {native, runtime}, false, true) || !installMember(proto, snapshot, "getSystem", DIRECTOR_SYSTEM_FIND, 1, false, NO_SETTER, {}, true, true) || !installMember(proto, snapshot, "setScheduler", DIRECTOR_SET_SCHEDULER, 1, false, NO_SETTER, {scheduler}, true, true)) return false;
             for (const auto& entry : {std::pair<const char*, const char*>{"getScene", "_scene"}, {"getTotalFrames", "_totalFrames"}, {"isPaused", "_paused"}, {"root", "_root"}})
                 if (!installMember(proto, snapshot, entry.first, SYSTEM_GET, 0, std::string(entry.first) == "root", NO_SETTER, {key(entry.second)}, true, true)) return false;
