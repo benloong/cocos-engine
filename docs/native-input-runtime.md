@@ -3254,3 +3254,19 @@ Windows Release 无 VM 核心测试通过：Native preload/启停/update、Sprit
 ```powershell
 node native/tests/2d-poc/verify-button-core-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3/button-core docs/acceptance/native-2d-20261129/native-button-core-checkpoint.json
 ```
+
+### Native Button 共享指针登记检查点
+
+Button 的 Native enable/disable/detach 现在直接登记和释放所属 Node 的原生输入需求。PointerEventDispatcher 为同一 Node 合并原生控件登记，并以现有 NodePointerProcessor 提供默认路由；适配处理器接入时只保留它作为节点路由，移除后恢复默认路由，触摸声明和悬停状态继续由 Node 持有。独立的 C++ 输入处理器保留其原有登记，不会错误替代节点事件路由。登记、派发中的排队增删、整节点移除及服务清理均由 C++ 管理，不新增脚本接口或 JSB 算法。
+
+组件复用 Node 已有的输入服务；释放时读取当前弱关联，不保留可能已析构的服务指针。默认处理器使用裸指针与配对引用计数，即使暂时由适配处理器接管，也保留恢复路由所需的原生对象。ScriptProcessor 的接受判断包含 Native 控件的事件需求，避免只有脚本鼠标订阅时丢失 Native 触摸响应；该改动已编译，真实 VM 中的交接仍设独立门禁。
+
+Windows Release 无 VM 测试使用真实 Camera 和现有 GLES 设备进行命中测试。验证自动登记、先 Native 后适配、先适配后 Native、手势中途及派发中交接、排队添加后立即移除、多原生使用者、暂停恢复、鼠标悬停、越界与显式取消、重置后重新启用、节点销毁和已有输入服务清理。Cpp PointerInput 的鼠标模拟触摸和触摸包队列共同完成九次点击；最终 Node、Touch 和自定义服务引用计数恢复到唯一测试持有者。适配处理器是 C++ 测试替身，不据此签收实际 JSB 处理器。
+
+Button 核心、通用指针派发、节点指针和原生事件四项既有核心回归继续通过；五个 C++/头文件通过仓库 clang-format 12.0.1 检查。PointerEventDispatcher 文件中的既有紧凑排版随本次改动统一到仓库格式。公开 Native Button/薄壳、VM 原始事件身份及异常、序列化用户回调、实际 OS 前端、GPU 像素和当前源码完整 Windows 配置仍未签收。[输入核验记录](acceptance/native-2d-20261129/native-button-input-checkpoint.json)
+
+后续直接绑定复用现有 `registerNativeDeclaration` 的元数据适配入口，与 Widget 一样在 Native Node 初始化时登记；不修改 Web Button 声明。需要同时加入 C++ 工厂/类型识别和绑定配置，确保其 Native 选择依赖已启用的原生输入服务；关闭配置沿用原路径。薄壳不再单独建立继承 Component 的实现类，C++ 完成生命周期与运行算法，JSB 只补公开属性、类型、序列化与脚本身份。
+
+```powershell
+node native/tests/2d-poc/verify-button-input-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3/button-input docs/acceptance/native-2d-20261129/native-button-input-checkpoint.json
+```

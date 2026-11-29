@@ -5,6 +5,7 @@
 #include <cmath>
 #include "2d/components/Sprite.h"
 #include "2d/framework/UITransform.h"
+#include "core/Director.h"
 #include "core/input/PointerEvent.h"
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeEventProcessor.h"
@@ -147,8 +148,11 @@ void Button::stopTargetEvents() {
 void Button::stopNodeEvents() {
     auto *node = _eventNode;
     _eventNode = nullptr;
-    if (node)
+    if (node) {
         for (size_t i = 0; i < _signals.size(); ++i) unlisten(node, SIGNALS[i], _signals[i]);
+        if (auto *input = node->getRuntimeEventProcessor(false))
+            if (auto *service = input->getPointerDispatcher()) service->releaseNativeNode(node);
+    }
 }
 void Button::invokePreload() {
     if (_node && !_node->getComponent<UITransform>()) _node->addComponent<UITransform>();
@@ -160,6 +164,8 @@ void Button::invokeOnEnable() {
     _eventNode = _node;
     const size_t count = CC_USE_XR ? _signals.size() : 6;
     for (size_t i = 0; i < count; ++i) _signals[i] = listen(_node, SIGNALS[i], static_cast<unsigned>(i));
+    auto *service = _node->getRuntimeEventProcessor()->getPointerDispatcher();
+    (service ? *service : Director::getInstance()->getPointerEvents()).retainNativeNode(_node);
 }
 void Button::invokeOnDisable() {
     resetState();

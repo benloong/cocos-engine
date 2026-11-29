@@ -400,13 +400,15 @@ public:
     ~ScriptProcessor() override { processors.erase(node()); }
     bool accepts(bool touch, bool& value) override {
         se::AutoHandleScope scope;
+        bool native = false;
+        if (registry().hasNativeNode(node()) && !NodePointerProcessor::accepts(touch, native)) return false;
         if (touch && has_native_pointer_touch_fields(receiver.toObject())) {
-            value = node()->getRuntimeEventProcessor()->shouldHandleTouch();
+            value = node()->getRuntimeEventProcessor()->shouldHandleTouch() || native;
             return true;
         }
         Value flag;
         if (!get(receiver.toObject()->_getJSObject(), touch ? "shouldHandleEventTouch" : "shouldHandleEventMouse", flag)) return false;
-        value = flag->BooleanValue(v8::Isolate::GetCurrent());
+        value = flag->BooleanValue(v8::Isolate::GetCurrent()) || native;
         return true;
     }
     bool refreshPriority() override {

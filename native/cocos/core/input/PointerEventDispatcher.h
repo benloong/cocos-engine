@@ -2,11 +2,12 @@
  Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
 ****************************************************************************/
 #pragma once
-#include "base/RefCounted.h"
-#include "core/input/PointerEvent.h"
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
+#include "base/RefCounted.h"
+#include "core/input/PointerEvent.h"
 
 namespace cc {
 class Node;
@@ -15,7 +16,11 @@ class Node;
 class PointerEventDispatcher final {
 public:
     using Event = PointerEvent;
-    enum class Claim { EMPTY, FIND, ADD, REMOVE, CLEAR };
+    enum class Claim { EMPTY,
+                       FIND,
+                       ADD,
+                       REMOVE,
+                       CLEAR };
     class Processor : public RefCounted {
     public:
         explicit Processor(Node* node);
@@ -32,6 +37,7 @@ public:
         // Native processors use the owned vector. JSB can adapt the existing
         // script array until the remaining touch payload/state migration.
         virtual bool claims(Claim operation, double id, size_t& index, bool& value);
+
     private:
         Node* _node;
         bool _retained;
@@ -44,6 +50,11 @@ public:
     void add(Processor* processor);
     void remove(Processor* processor);
     void removeNode(Node* node);
+    // Native controls share one fallback route. An existing adapted processor
+    // takes over delivery while the node retains its touch/hover state.
+    void retainNativeNode(Node* node);
+    void releaseNativeNode(Node* node);
+    bool hasNativeNode(Node* node) const;
     void markDirty() { _dirty = true; }
     bool sort();
     bool dispatch(Event& event, bool& nextDispatcher);
@@ -57,15 +68,24 @@ public:
     int depth() const { return _depth; }
     bool dirty() const;
     const std::vector<Processor*>& list(unsigned which = 0) const;
+
 private:
     static bool contains(const std::vector<Processor*>& list, Processor* processor);
     static void append(std::vector<Processor*>& list, Processor* processor);
     static void erase(std::vector<Processor*>& list, Processor* processor);
     static int compare(Processor* left, Processor* right);
     void detachIfUnused(Node* node);
+    void syncNativeNode(Node* node);
     bool touch(Event& event, bool& nextDispatcher);
     bool mouse(Event& event, bool& nextDispatcher);
     std::vector<Processor*> _processors, _add, _remove;
+    struct NativeNode {
+        size_t registrations{0};
+        // One owned reference, including while an adapted route is active.
+        Processor* processor{nullptr};
+    };
+    std::map<Node*, NativeNode> _nativeNodes;
+    bool _syncingNative{false};
     int _depth{0};
     bool _dirty{false};
     uint64_t _revision{0};
