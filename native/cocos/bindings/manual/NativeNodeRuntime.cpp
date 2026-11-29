@@ -282,6 +282,10 @@ enum Method { FIELD,
               ROOT_MODEL_DESTROY,
               ROOT_LIGHT_DESTROY,
               ROOT_LIGHT_RECYCLE,
+              CONTAINER_ADD,
+              CONTAINER_REMOVE,
+              SCALABLE_DESTROY,
+              POOL_DESTROY,
               SCENE_LOAD,
               SCENE_BATCH,
               NODE_BATCH,
@@ -2314,6 +2318,32 @@ bool builtinBloomType(Value& result) {
 }
 bool geometryMethod(Value method, const char* source) {
     return method->IsFunction() && !method->IsProxy() && std::find(geometryScripts.begin(), geometryScripts.end(), method.As<v8::Function>()->ScriptId()) != geometryScripts.end() && functionSource(method, source, true, "src/cocos-js/cc.js", true);
+}
+bool installPoolDestroy(Value manager, Value instance, Value shrink) {
+    if (!instance->IsObject() || instance->IsProxy()) return true;
+    Value method;
+    if (!passiveProperty(instance, key("tryShrink"), "value", method) || !method->StrictEquals(shrink)) return true;
+    Value prototype = instance.As<v8::Object>()->GetPrototype();
+    while (prototype->IsObject() && !prototype->IsProxy()) {
+        Value descriptor, original;
+        const auto owner = prototype.As<v8::Object>();
+        if (!owner->GetOwnPropertyDescriptor(context(), key("tryShrink")).ToLocal(&descriptor)) return false;
+        if (descriptor->IsObject() && own(descriptor.As<v8::Object>(), "value", method) && method->StrictEquals(shrink)) {
+            if (!owner->GetOwnPropertyDescriptor(context(), key("destroy")).ToLocal(&descriptor)) return false;
+            if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original) || !geometryMethod(original, "destroy(){constdtor=arguments.length>0?arguments[0]:null;if(dtor){warnID(14100);}constreadDtor=dtor||this._dtor;if(readDtor){for(leti=0;i<=this._nextAvail;i++){readDtor(this._freePool[i]);}}this._freePool.length=0;this._nextAvail=-1;super.destroy();}")) return true;
+            const auto snapshot = v8::Object::New(isolate());
+            if (!snapshot->CreateDataProperty(context(), key("destroy"), descriptor).FromMaybe(false) || !installMember(owner, snapshot, "destroy", POOL_DESTROY, 0, false, NO_SETTER, {original, owner}, true, true)) return false;
+            Value parent = owner->GetPrototype();
+            if (!parent->IsObject() || parent->IsProxy()) return true;
+            const auto base = parent.As<v8::Object>();
+            if (!base->GetOwnPropertyDescriptor(context(), key("destroy")).ToLocal(&descriptor)) return false;
+            if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original) || !geometryMethod(original, "destroy(){scalableContainerManager.removeContainer(this);}")) return true;
+            const auto baseSnapshot = v8::Object::New(isolate());
+            return baseSnapshot->CreateDataProperty(context(), key("destroy"), descriptor).FromMaybe(false) && installMember(base, baseSnapshot, "destroy", SCALABLE_DESTROY, 0, false, NO_SETTER, {manager}, true, true);
+        }
+        prototype = owner->GetPrototype();
+    }
+    return true;
 }
 template <class T>
 void updateRootPoolView(cc::Root* owner, T* object) {
@@ -4611,6 +4641,42 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         Value fallback, runtime;
         return capture(1, fallback) && capture(2, runtime) && rootFactoryCall(kind, receiver, arguments, fallback, runtime, result);
     }
+    if (kind == CONTAINER_ADD || kind == CONTAINER_REMOVE) {
+        Value manager, shrink, pools, length, handle, last;
+        if (!capture(1, manager) || !capture(2, shrink)) return false;
+        if (kind == CONTAINER_ADD && !installPoolDestroy(manager, arg(0), shrink)) return false;
+        if (!get(arg(0), "_poolHandle", handle)) return false;
+        const bool absent = handle->StrictEquals(v8::Integer::New(isolate(), -1));
+        if ((kind == CONTAINER_ADD && !absent) || (kind == CONTAINER_REMOVE && absent)) return true;
+        if (kind == CONTAINER_ADD) {
+            if (!get(receiver, "_pools", pools) || !get(pools, "length", length) || !set(arg(0), "_poolHandle", length) || !get(receiver, "_pools", pools)) return false;
+            return dynamic(pools, "push", {arg(0)}, ignored);
+        }
+        // Keep the two reads of _pools, the live handle and the imported fast
+        // removal order; setters may change the list before the next step.
+        if (!get(receiver, "_pools", pools) || !get(receiver, "_pools", value) || !get(value, "length", length) || !subtract_native_pointer_values(length, v8::Integer::New(isolate(), 1), last) || !get(pools, last, value) || !get(arg(0), "_poolHandle", handle) || !set(value, "_poolHandle", handle) || !get(receiver, "_pools", pools) || !get(arg(0), "_poolHandle", handle) || !removeImageDependency(pools, handle)) return false;
+        return set(arg(0), "_poolHandle", v8::Integer::New(isolate(), -1));
+    }
+    if (kind == SCALABLE_DESTROY) return capture(1, value) && dynamic(value, "removeContainer", {receiver}, ignored);
+    if (kind == POOL_DESTROY) {
+        Value original, prototype, destructor, endpoint, storage, item, parent;
+        if (!capture(1, original) || !capture(2, prototype)) return false;
+        // Preserve the deprecated explicit-destructor overload and its actual
+        // diagnostic until that path is migrated separately.
+        if (!arguments.empty() && truth(arg(0))) return call(original, receiver, arguments, result);
+        if (!get(receiver, "_dtor", destructor)) return false;
+        if (truth(destructor)) {
+            for (double index = 0;; ++index) {
+                int order;
+                bool unordered;
+                if (!get(receiver, "_nextAvail", endpoint) || !compare_native_pointer_values(v8::Number::New(isolate(), index), endpoint, order, unordered)) return false;
+                if (unordered || order > 0) break;
+                if (!get(receiver, "_freePool", storage) || !get(storage, v8::Number::New(isolate(), index), item) || !call(destructor, undefined(), {item}, ignored)) return false;
+            }
+        }
+        if (!get(receiver, "_freePool", storage) || !set(storage, "length", v8::Integer::New(isolate(), 0)) || !set(receiver, "_nextAvail", v8::Integer::New(isolate(), -1)) || !call(js(reflectPrototype), undefined(), {prototype}, parent) || !call(js(reflectGet), undefined(), {parent, key("destroy"), receiver}, method)) return false;
+        return call(method, receiver, {}, ignored);
+    }
     if (kind == DIRECTOR_LOADING_GET || kind == DIRECTOR_LOADING_SET) {
         auto* director = cc::Director::getInstance();
         if (kind == DIRECTOR_LOADING_GET) {
@@ -6805,6 +6871,35 @@ bool remember_native_root_factories() {
 }
 bool is_native_frame_callback_bridge(se::Object* callback) {
     return callback && geometryMethod(callback->_getJSObject(), "(receiver,method,argument,hasArgument,failed)=>invokeScriptEvent(()=>{if(failed)throwmethod;Reflect.apply(method,receiver,hasArgument?[argument]:[]);})");
+}
+bool install_native_pool_lifecycle(se::Object* manager, se::Object* shrink) {
+    initialize();
+    const auto instance = manager->_getJSObject();
+    const auto prototype = instance->GetPrototype();
+    if (!prototype->IsObject() || prototype->IsProxy()) return true;
+    const auto owner = prototype.As<v8::Object>(), snapshot = v8::Object::New(isolate());
+    const struct {
+        const char* name;
+        Method kind;
+        const char* source;
+    } entries[]{
+        {"addContainer", CONTAINER_ADD, "addContainer(pool){if(pool._poolHandle!==-1)return;pool._poolHandle=this._pools.length;this._pools.push(pool);}"},
+        {"removeContainer", CONTAINER_REMOVE, "removeContainer(pool){if(pool._poolHandle===-1)return;this._pools[this._pools.length-1]._poolHandle=pool._poolHandle;fastRemoveAt$2(this._pools,pool._poolHandle);pool._poolHandle=-1;}"},
+    };
+    for (const auto& entry : entries) {
+        Value descriptor, original;
+        if (!owner->GetOwnPropertyDescriptor(context(), key(entry.name)).ToLocal(&descriptor)) return false;
+        if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original) || !geometryMethod(original, entry.source)) continue;
+        if (!snapshot->CreateDataProperty(context(), key(entry.name), descriptor).FromMaybe(false) || !installMember(owner, snapshot, entry.name, entry.kind, 1, false, NO_SETTER, {instance, shrink->_getJSObject()}, true, true)) return false;
+    }
+    Value pools;
+    if (!passiveProperty(instance, key("_pools"), "value", pools) || !pools->IsArray()) return true;
+    const auto list = pools.As<v8::Array>();
+    for (uint32_t index = 0; index < list->Length(); ++index) {
+        Value pool;
+        if (!list->Get(context(), index).ToLocal(&pool) || !installPoolDestroy(instance, pool, shrink->_getJSObject())) return false;
+    }
+    return true;
 }
 bool register_native_node_runtime_method(se::Object* owner, const char* name, bool (*function)(se::State&), bool instance, bool (*receiverCheck)(se::Object*)) {
     initialize();

@@ -1,0 +1,155 @@
+{
+  "date": "2026-11-29",
+  "phase": 87,
+  "status": "Implementation checkpoint; full phase and full-frame goal remain unaccepted",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "platform": "Windows MSVC x64 / V8 / diagnostic Release ON",
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-root-shrink-checkpoint.json",
+    "sha256": "6b1dc8f56ee1fa007d11141f51b1b07fa136ae99436d7d486f07dd742ec7b237"
+  },
+  "scope": "Default Pool.destroy, ScalableContainer.destroy and manager add/remove execute in C++; methods are selected from unchanged SDK prototypes and keep descriptors, dynamic super, callback receiver, live endpoints, raw exceptions and fast removal order.",
+  "lifecycleIntervals": 20,
+  "lifecycleEngineScriptIntervals": 0,
+  "behavior": {
+    "mode": "ON",
+    "native": true,
+    "behavior": true,
+    "observations": [
+      "destroy-basic",
+      "destroy-repeat",
+      "destroy-live-endpoint",
+      "destroy-raw-failure",
+      "destroy-retry",
+      "destroy-super-override",
+      "borrow-add",
+      "borrow-add-repeat",
+      "borrow-remove",
+      "remove-live-list"
+    ],
+    "results": [
+      {
+        "basic": 3
+      },
+      {
+        "liveEndpoint": [
+          "end",
+          "storage",
+          "d0",
+          "end",
+          "storage",
+          "clear"
+        ]
+      },
+      {
+        "rawIdentity": true
+      },
+      {
+        "superOverride": true
+      },
+      {
+        "managerReads": 3
+      }
+    ]
+  },
+  "shrinkIntervals": 8,
+  "shrinkEngineScriptIntervals": 0,
+  "defaultFactoryIntervals": 76,
+  "gc": {
+    "sample": {
+      "native": true,
+      "afterGC": 2,
+      "afterMaintenance": 3,
+      "trace": [
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "collected": true,
+      "retired": true
+    },
+    "previousInferenceCorrected": true,
+    "explanation": "Current Root SWIG finalize callback is empty. jsbFinalizeWrapper restores the GC flag before Object destruction releases the RefCounted private object; default Windows/V8 Root collection already removes its maintenance view. Previous stale-view inference was not a reproduced defect.",
+    "directViewAndRawExceptionChecks": true
+  },
+  "noNewScriptExports": true,
+  "webChanged": false,
+  "jsbProtocolChanged": false,
+  "newSmartPointers": false,
+  "cameraPixelParity": true,
+  "lightingPixelParity": true,
+  "maintenancePassed": true,
+  "format": "754dbdc52f0376817acb12f8ee1a05b9a486bb4ea60d538cb2a9d673ba4ee8fe",
+  "evidence": {
+    "pool-lifecycle-ON": {
+      "artifact": "pool-lifecycle-ON.json",
+      "sha256": "dea266977299894ce8124adf32837e390e24f524252ddbcada2ac761f2597e56"
+    },
+    "pool-lifecycle-before": {
+      "artifact": "pool-lifecycle-before.json",
+      "sha256": "b99bad9ab0794fe6079035019ca9a0213ff132a0a5a39886102645e29b07cdcb"
+    },
+    "pool-lifecycle-shrink-ON": {
+      "artifact": "pool-lifecycle-shrink-ON.json",
+      "sha256": "7319f4ab5c9b4e1c5b5b2219fb7a32558b8dc31e51d9345a4240a1393cf4a13b"
+    },
+    "root-pool-gc-ON": {
+      "artifact": "root-pool-gc-ON.json",
+      "sha256": "2f7190c869f7b146022e614769759c2dbf6378cbe0cadd22dff131778e4782ad"
+    },
+    "root-pool-gc-before": {
+      "artifact": "root-pool-gc-before.json",
+      "sha256": "b4d2adc50abde2dbb96583ae6cb4f45a65a90ae93a4d89ebf8237e6c12dede0c"
+    },
+    "pool-lifecycle-factories-ON": {
+      "artifact": "pool-lifecycle-factories-ON.json",
+      "sha256": "760b2d5cfe8d2708417f6c46e5b2e829714af291e585058fac0b1d7920596ae0"
+    },
+    "pool-lifecycle-maintenance-ON": {
+      "artifact": "pool-lifecycle-maintenance-ON.json",
+      "sha256": "c5ea40d43373bba04075604989fcd9a703a96a3a2ac4e768998ce5338335217d"
+    },
+    "pool-lifecycle-camera-ON": {
+      "artifact": "pool-lifecycle-camera-ON.json",
+      "sha256": "d862f4234800df098aa38bffd1ed6700beaa6b44a7a54604bf0920ce2ef3a13d"
+    },
+    "pool-lifecycle-lighting-ON": {
+      "artifact": "pool-lifecycle-lighting-ON.json",
+      "sha256": "29709ebe6cc77024750e8155182b9775b19d0e554c8c6a9dc56157ec6fe1b8bf"
+    },
+    "pool-lifecycle-duplicate-cleanup": {
+      "artifact": "pool-lifecycle-duplicate-cleanup.json",
+      "sha256": "4f67513535d18c636aae1363d46e7a669b9322554005780f2a78aa9dd12c7d36"
+    }
+  },
+  "pending": [
+    "User Root factories, prototype changes after pool creation, and removal of VM fallback pools",
+    "Deprecated explicit destructor overload still uses its original diagnostic path; remaining generic pool operations need their own migration",
+    "VM-level Root destruction reentry contract and full fault/configuration coverage",
+    "Current-source OFF/components-only, ordinary Release rollback and complete Windows inherited gates",
+    "Remaining Root creation/services/pipeline authority, internal exports and full-frame support/default promotion"
+  ],
+  "sources": {
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "56331ca4eaea98406dfaffe24af3f323a294a9f70b526c98912782be40e1924f",
+    "native/cocos/bindings/manual/NativeNodeRuntime.h": "efd0b9ee543370591b2bd6691a0b866b6ec0e4ecbb360fc0f865e248c86382e3",
+    "native/cocos/bindings/manual/jsb_frame_maintenance.cpp": "4c7633d8425c9edb4076be693998c4894f554dd0771662a45d1288d8569b8dbe",
+    "native/tests/2d-poc/pool-lifecycle-fixture.js": "8824e9ffaaf366cf453cf2bd78e511cb4d5d652c639ff334592ac0c1cd965e2f",
+    "native/tests/2d-poc/run-pool-lifecycle.cjs": "4dd7686f41998bdbc74d19b8809e8894a980aa930308301a28d13f7b98705d9d",
+    "native/tests/2d-poc/root-pool-gc-fixture.js": "309df6ed1e780d58607c6d90770520a912a8269ab74b7563c2339f9e0261a0f1",
+    "native/tests/2d-poc/run-root-pool-gc.cjs": "c1e19b7b99eae945d5a8386a12945b23d35f1392ee861f835843babd13ec7e29",
+    "native/tests/2d-poc/verify-pool-lifecycle-checkpoint.cjs": "b418136f4b964757732fd174246556e5939acc2178146b15d176f7ef297dfc8f",
+    "native/.clang-format": "ba5bead2ec72abb5d5db9e841a96b1182af08adb6336083cf40118035c495a46",
+    "native/cocos/bindings/jswrapper/v8/HelperMacros.cpp": "c2e6e881696590113834e800d69efaf378d4278dfe8c84dbcf1d6e3dc6d3289a",
+    "native/cocos/bindings/jswrapper/v8/Object.cpp": "c9498a7beb509b038cd905445dd39980d8ff077ac1cccd308f550a97007919fd"
+  }
+}

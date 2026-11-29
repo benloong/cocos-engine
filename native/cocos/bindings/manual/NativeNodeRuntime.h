@@ -16,6 +16,7 @@ bool register_native_node_runtime_method(se::Object* owner, const char* name, bo
 bool register_native_component_state_methods();
 bool remember_native_root_factories();
 bool is_native_frame_callback_bridge(se::Object* callback);
+bool install_native_pool_lifecycle(se::Object* manager, se::Object* shrink);
 bool configure_native_node_runtime(v8::Local<v8::Object> metadata, v8::Local<v8::Value>& constructor);
 bool configure_native_node_runtime_accessors(v8::Local<v8::Object> metadata);
 bool configure_native_node_views(v8::Local<v8::Object> metadata, v8::Local<v8::Value>& response);

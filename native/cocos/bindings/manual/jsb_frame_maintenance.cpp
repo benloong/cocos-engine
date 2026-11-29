@@ -129,11 +129,10 @@ bool shrinkNativePool(cc::RootObjectPoolBase *pool) {
     }
     return result == cc::RootObjectPoolBase::ShrinkResult::COMPLETE;
 }
-bool shrinkNativePoolView(se::State &s) {
-    checked([&] { return shrinkNativePool(nativePool(s.thisObject()->_getJSObject())); });
-    return true;
+void shrinkNativePoolView(const v8::FunctionCallbackInfo<v8::Value> &args) {
+    v8::TryCatch catcher(args.GetIsolate());
+    if (!shrinkNativePool(nativePool(args.This())) && catcher.HasCaught()) catcher.ReThrow();
 }
-SE_BIND_FUNC(shrinkNativePoolView)
 // Equivalent to the JS signed >> operators for array lengths/counts.
 double shift(double value, unsigned bits) {
     const auto number = v8::Number::New(v8::Isolate::GetCurrent(), value);
@@ -249,6 +248,7 @@ bool install(se::State &s) {
     for (unsigned index = 0; index < 5; ++index) methods[index].setObject(args[index + 1].toObject(), true);
     callbackBridge.setObject(args[6].toObject(), true);
     nativeCallbacks = is_native_frame_callback_bridge(args[6].toObject());
+    if (!install_native_pool_lifecycle(args[0].toObject(), args[3].toObject())) return false;
     maintenanceClock.initialize(args[7].toDouble(), args[8].toDouble(), shrinkRegistered);
     cc::Director::getInstance()->setFrameMaintenance(updateFromFrame);
     return true;
@@ -292,7 +292,7 @@ bool register_root_pool_maintenance(cc::RootObjectPoolBase *pool) {
     NativePoolView entry;
     entry.view.setObject(se::Object::createPlainObject(), true);
     auto *view = entry.view.toObject();
-    if (!view->defineFunction("tryShrink", _SE(shrinkNativePoolView)) || !view->getProperty("tryShrink", &entry.shrink)) return false;
+    if (!view->defineFunction("tryShrink", shrinkNativePoolView) || !view->getProperty("tryShrink", &entry.shrink)) return false;
     entry.shrink.setObject(entry.shrink.toObject(), true);
     if (!view->_getJSObject()->SetPrivate(context, nativePoolKey.Get(isolate), v8::External::New(isolate, pool)).FromMaybe(false) || !setNumber(view->_getJSObject(), "_poolHandle", length)) return false;
     const auto inserted = nativePools.emplace(pool, std::move(entry));
