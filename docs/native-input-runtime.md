@@ -3851,3 +3851,34 @@ node native/tests/2d-poc/verify-prefab-script-construction-baseline.cjs native/t
 ```
 
 [基线核验器](../native/tests/2d-poc/verify-prefab-script-construction-baseline.cjs) 成功仅代表失败基线完整，`constructionZeroEngineExecution` 明确为 false。后续按[对象模型审计](native-component-object-model-audit.md)推进内部组件所有权、原生复制和构造边界，保留 JSB 的序列化职责，不改 Web，不通过扩大执行豁免或固化私有脚本字段缩小目标。完整 Windows 已签收的范围不变，整帧最终目标仍未完成。
+
+## RichText 原生输入与销毁
+
+产品提交 `d567457a17`。RichText 的监听登记、原生输入路由引用、点击命中和组件遍历在 C++ 执行。启用、停用、handleTouchEvent 变更、卸载和销毁负责同步监听，旧 Director 配置保留原有脚本监听服务，避免两套路由重复注册。点击元数据在用户回调前复制，组件快照使用原始指针及成对引用；布局重建、GC、停用或销毁不会继续读取已回收的段索引。
+
+`NativeRichTextInput` 是私有 C++ 参数/用户回调适配器，不向脚本导出实现服务。它保留先读取处理器、再读取 enabledInHierarchy 的顺序，支持用户 getter、原型代理、动态 handler.call、Unicode 名称与参数、原始异常及事件对象身份；已有包装对象在派发期间临时保活。原生事件直到实际用户回调才建立脚本事件视图。Native 默认组件不因缺少点击方法而无条件建立包装对象。
+
+本批还将 RichText/Label 的销毁 finally、Component.enabledInHierarchy、Node 的层级激活视图及 UITransform 的两个包围盒包装方法移至 C++。JSB 序列化职责不变；没有 TS 产品修改、新脚本导出或智能指针。测试中的 super/清理异常四种组合同时检查顺序、原始异常身份和部分写入，防止用未执行清理的空操作满足零脚本判据。
+
+| 验证范围 | 结果 |
+| --- | --- |
+| 两次 VM 输入夹具 | 64 区间无引擎脚本；旧播放器同包夹具有62 区间执行引擎脚本，可观察结果一致 |
+| 原生触摸包 | 8 区间无引擎脚本；每次 VM 前三包不执行任何脚本，第四包执行用户处理器；命中、EventTouch/Touch、停止传播、身份和 GC 通过 |
+| RichText 所有权夹具 | 32 区间无引擎脚本，原8 区间残留已清零 |
+| 相关公开 API | 1,350 区间无引擎脚本 |
+| 原生核心 | 14 项通过；新输入核心在 ON/OFF 两种组件配置均不启动 VM；所有权核心50 轮通过 |
+| 压力与回退 | 两种核心配置各100 轮、12,800 个 Node/布局包装对象、10 次 GC；完整旧路径 PoC、仅组件输入行为、旧 SDK、普通 Release ON → OFF → ON 通过 |
+| 其他检查 | 47 项 Jest、clang-format 12.0.1、分发器72 字节栈、HTML5 SDK 哈希不变 |
+
+V8 的 BeforeCallEntered 计数也包含 C++ 原生函数，本夹具无处理器的 touch-end 仍记录4 次这类进入，但精确覆盖率没有任何脚本函数执行，不将它误称为零 VM 进入或用户回调。纯 C++ 无 VM 核心测试独立证明输入算法不依赖脚本。触摸包通过测试宿主注入，不能替代真实 Windows 触摸消息或其他平台验收。普通 Release 只证明行为回退，脚本执行证明来自带探针播放器。通用 JSB 字符串转换仍在 NUL 处截断；新旧播放器一致，本批没有宣称支持嵌入 NUL。
+
+```powershell
+node native/tests/2d-poc/run-richtext-native-input.cjs <NativeDirector播放器.exe> <data目录> <输出.json> ON
+node native/tests/2d-poc/run-richtext-native-input.cjs <仅组件播放器.exe> <data目录> <输出.json> ON --legacy-input
+node native/tests/2d-poc/run-richtext-native-input.cjs <普通Release播放器.exe> <data目录> <输出.json> ON --no-coverage
+node native/tests/2d-poc/verify-richtext-native-input.cjs
+```
+
+核验器逐项复核播放器、编译配置、SDK、夹具/运行器、原始日志、覆盖区间、核心二进制及当前源码哈希。原始产物在 `native/tests/2d-poc/build/native-director-stage3/richtext-native-input`，沿用未改动的 `ad0a66f2…45f` SDK，另测 `d478c325…49e08` 旧 SDK。[检查点](acceptance/native-2d-20261130/native-richtext-input-checkpoint.json)
+
+此检查点不签收整帧最终目标。下一步继续 Label 内嵌 Sprite 所有权和 managed-component 清理，再推进原生复制、Prefab、ScriptComponent 引擎构造、状态权威及实现隐藏；完整当前源码 Windows 队列、Debug/Editor、真实输入/像素及其他支持平台仍须分别验收。

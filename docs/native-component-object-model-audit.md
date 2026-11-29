@@ -44,3 +44,13 @@ Native ON 与仅组件 Native 配置各完成两次 VM、32 个专项区间，�
 本专项的 Native ON 仍有8/32 个区间执行引擎脚本，来源为 `_onNativeTouchListening`、监听增删和 `_onPreDestroy`；未将它们豁免为零执行。下一步迁移 RichText 触摸监听和销毁薄壳，并继续 Label 后端、序列化缓存状态权威及实现隐藏。完整 Windows 队列仍只签收在 `1a53408485`，当前产品版本必须重跑。Prefab、原生复制、ScriptComponent 引擎基类构造及其他平台门禁继续开放。
 
 复验命令：`node native/tests/2d-poc/verify-richtext-component-ownership.cjs`。原始播放器、配置、SDK、失败日志和逐区间结果保存在 `native/tests/2d-poc/build/native-director-stage3/richtext-component-ownership`。
+
+## RichText 原生输入与销毁检查点
+
+产品提交 `d567457a17`。RichText 在 C++ 注册/注销节点触摸监听，复用原生 PointerEventDispatcher、命中和事件传播。C++ 在用户回调前复制点击元数据及 Node 的组件数组，以成对引用保有重入期间的组件；私有绑定仅按需交付用户处理器、用户 getter/代理和原始异常，派发结束释放已暴露包装对象的临时根。没有新增面向脚本的内部类型或接口，未修改 TS 产品文件及 Web，实现中未增加智能指针。
+
+RichText/Label 的 `_onPreDestroy` 适配和 finally 清理迁至 C++，同时接管实际调用链上的 Component/Node 层级激活 getter、UITransform 包围盒包装方法。异常测试覆盖 super 失败、清理失败、异常优先级和部分写入；新增测试曾发现枚举误入旧分发区间导致清理被跳过，修复后重新构建并复测，未以零脚本覆盖代替行为验收。
+
+本批两次 VM 的输入64 个区间、所有权32 个区间和相关 API 1,350 个区间均无引擎脚本执行；旧播放器同输入夹具有62/64 个残留。8 个原生触摸包区间中，无处理器路径不执行脚本，有处理器时仅执行夹具用户函数。无 VM 输入核心在组件开关 ON/OFF 两种核心配置通过；14 项原生核心测试、50 轮所有权测试、两种配置各100 轮／12,800 个包装对象压力测试、完整旧路径 PoC、旧 SDK、普通 Release ON → OFF → ON、47 项 Jest、格式与栈检查通过。[验收记录](acceptance/native-2d-20261130/native-richtext-input-checkpoint.json) · [复验及限制](native-input-runtime.md#richtext-原生输入与销毁)
+
+前节8/32 的结果保留为 `b7195e6caf` 的历史基线，本批对应区间已清零。仅组件 Native 配置仍保留 TS 输入路径，未宣称其整帧零脚本。完整 Windows 队列仍只签收于 `1a53408485`；Label 内嵌 Sprite、isManagedComponent、原生复制/Prefab、ScriptComponent 引擎基类构造、状态权威、实现隐藏和其他平台门禁继续开放。
