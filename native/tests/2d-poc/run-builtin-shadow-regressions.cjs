@@ -2,19 +2,20 @@
 // Run players serially: independent GL hosts can interfere with pixel baselines.
 const path = require('node:path'), assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
-const [directory, resume] = process.argv.slice(2); assert.ok(directory);
-assert.ok(resume === undefined || ['--direct-only', '--from-inherited'].includes(resume)); let skipping = resume === '--from-inherited' ? 'bloom-ON' : null;
+const [directory, resume, artifactPrefix = 'builtin-shadow'] = process.argv.slice(2); assert.ok(directory);
+assert.match(artifactPrefix, /^[a-z][a-z0-9-]*$/);
+assert.ok(resume === undefined || ['--all', '--direct-only', '--from-inherited'].includes(resume)); let skipping = resume === '--from-inherited' ? 'bloom-ON' : null;
 const base = path.resolve(directory), data = path.join(base, 'builtin-post-draw-data');
 const gpuData = path.join(base, 'builtin-shadow-data'), previousGPU = path.join(base, 'builtin-post-gpu-data');
 const outputNames = new Set();
-const player = (name, release = false) => path.join(base, 'builtin-shadow-' + (release ? 'release-' : 'signed-') + name, 'native-2d-m6-gpu.exe');
+const player = (name, release = false) => path.join(base, artifactPrefix + '-' + (release ? 'release-' : 'signed-') + name, 'native-2d-m6-gpu.exe');
 function run(name, runner = name, args = ['ON'], configuration = 'ON', bundle = data, executable = player(configuration)) {
     if (skipping && name !== skipping) return;
     skipping = null;
     assert.ok(!outputNames.has(name), 'duplicate regression output: ' + name); outputNames.add(name);
     console.log('BUILTIN_SHADOW_REGRESSION', name);
     const result = spawnSync(process.execPath, [path.join(__dirname, 'run-' + runner + '.cjs'), executable, bundle,
-        path.join(base, 'builtin-shadow-' + name + '.json'), ...args], {
+        path.join(base, artifactPrefix + '-' + name + '.json'), ...args], {
         stdio: 'inherit', windowsHide: true, env: { ...process.env, CC_NATIVE_FRAME_COVERAGE: name.startsWith('gpu-release-') ? '0' : '1' },
     });
     if (result.error) throw result.error;
@@ -125,7 +126,7 @@ for (const [name, flag] of [['native-frame-sample', '--native-frame-sample'], ['
     ['node-events', '--node-events'], ['component-timers', '--component-timers'], ['widgets', '--widgets']]) run(name, 'frame-baseline', [flag]);
 for (const name of ['ON', 'OFF', 'components-only']) run('camera-' + name, 'frame-baseline', [name === 'OFF' ? '--camera-canvas-reference' : '--camera-canvas'], name);
 const rollback = spawnSync(process.execPath, [path.join(__dirname, 'run-component-release-rollback.cjs'), player('ON', true), player('OFF', true), data,
-    path.join(base, 'builtin-shadow-release-rollback.json')], { stdio: 'inherit', windowsHide: true });
+    path.join(base, artifactPrefix + '-release-rollback.json')], { stdio: 'inherit', windowsHide: true });
 if (rollback.error) throw rollback.error;
 assert.equal(rollback.status, 0, 'Release rollback');
 console.log('BUILTIN_SHADOW_REGRESSIONS_OK');

@@ -2999,3 +2999,22 @@ node native/tests/2d-poc/verify-builtin-bloom.cjs <evidence-directory> docs/acce
 node native/tests/2d-poc/run-builtin-shadow-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/verify-builtin-shadow.cjs <evidence-directory> docs/acceptance/native-2d-20261129/native-builtin-shadow.json
 ```
+
+## 第八十五批：Director 加载状态权威
+
+本批实现提交为 `b1b9996952`，Windows 完整回归正在验收。`cc::Director` 直接持有正在加载的场景标识，正常 Native 单例的 `_loadingScene` 仅保留原生访问器，不再保留 VM 数据字段。C++ 存储使用 `std::u16string`，无损保留空字符、非 BMP 字符及单独的代理码元；这是运行时状态，不承担序列化职责。
+
+私有绑定只在初始化元数据与当前对象描述符一致、原字段是可写且可配置的字符串数据字段时接管。检查不执行字段 getter。已有用户访问器或不同薄壳保留原边界行为，不作为完整 Native 状态模型已完成的依据。未新增 `jsb.Director.getLoadingScene`、`setLoadingScene` 或其他脚本导出；`.jsb.ts`、Web 及资源包均未修改。
+
+场景加载仍保留既有顺序：先检查忙状态，查找资源包，派发加载前事件，再记录场景名并调用资源包加载；完成回调先结束计时、清空状态，再切换场景或交付失败。资源包同步抛出异常时保留原有部分状态，不在此次迁移中新增取消或重试策略。正常公开 API 的字符串场景名行为不变；直接向私有字段写入非字符串会抛出 `TypeError`，且不改变 C++ 状态。借用原型方法的普通对象继续使用自身状态。
+
+`Director::shutdown` 在 VM 清理时清空场景名。无 VM 测试覆盖完整 UTF-16 内容、清理及重新初始化；实际播放器覆盖空值/Unicode/长字符串往返、无效内部写入、忙状态、成功、异步失败、同步异常、缺失场景以及两个 VM。加载诊断的四类区间仍执行既有引擎日志脚本，验收会保留实际函数记录，不能因此宣称加载链路完全零脚本。
+
+验证沿用上一批 165 种 Windows 配置，增加六种状态专项配置；播放器串行运行。既有回归脚本增加可选产物前缀，避免覆盖历史证据。普通 Release 只核验行为和像素，不作未观测的零脚本声明。栈检查使用当前发布对象，MSVC 主分发栈为 26056 字节，基线为 25880 字节，仍在既定增量上限内；同时修复测试工具重新编译历史对象时的 Windows 命令行引号问题。四个改动的 C++/头文件按 `native/.clang-format` 与 clang-format 12.0.1 检查。
+
+Root 的创建/销毁所有权、管线状态及内部接口隐藏仍需继续迁移。本批只使加载状态的实际所有者进入 C++，不签收完整 Director/Root 对象模型、整帧或默认推广。
+
+```powershell
+node native/tests/2d-poc/run-director-state-regressions.cjs <evidence-directory>
+node native/tests/2d-poc/verify-director-state.cjs <evidence-directory> docs/acceptance/native-2d-20261129/native-director-state.json
+```

@@ -27,7 +27,7 @@ for (const [name, commit] of [['before', 'f064a288c1'], ['baseline', '33141cda50
         && fs.statSync(obj).mtimeMs >= fs.statSync(cpp).mtimeMs && fs.statSync(obj).mtimeMs >= fs.statSync(rsp).mtimeMs;
     if (!reusable) {
         fs.writeFileSync(cpp, text); fs.writeFileSync(rsp, response);
-        const log = execFileSync('cmd', ['/d', '/c', 'call "' + vcvars + '" >nul && cl @"' + rsp + '"'], { encoding: 'utf8', windowsHide: true, timeout: 180000 });
+        const log = execFileSync('cmd', ['/d', '/c', 'call "' + vcvars + '" >nul && cl @"' + rsp + '"'], { encoding: 'utf8', windowsHide: true, windowsVerbatimArguments: true, timeout: 180000 });
         fs.writeFileSync(path.join(directory, 'builtin-camera-stack-' + name + '-compile.log'), log);
     }
     objects[name] = obj; compilation[name] = { commit, source: hash(text), object: fileHash(obj), response: fileHash(rsp), compiledNow: !reusable };
