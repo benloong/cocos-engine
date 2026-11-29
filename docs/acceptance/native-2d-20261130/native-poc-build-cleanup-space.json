@@ -1,0 +1,127 @@
+{
+  "date": "2026-11-30",
+  "status": "Verified PoC build cleanup to 200 GiB free space",
+  "sourceCommit": "ef3006b663979b58f827675164d4833a3740a239",
+  "deletedDLLs": 21204,
+  "deletedDuplicatePlayers": 3655,
+  "deletedStoppedBrowserProfiles": 536,
+  "deletedFilePathsVerified": 24859,
+  "preservedReferenceHashesVerified": 529,
+  "deletedLogicalBytes": 86306497238,
+  "deletedLogicalGiB": 80.37918921373785,
+  "freeBeforeGiB": 120.50862503051758,
+  "freeAfterGiB": 200.0230598449707,
+  "targetFreeGiB": 200,
+  "reachedTarget": true,
+  "skippedUnexpectedBrowserProfiles": [
+    "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\gpu-browser-27324",
+    "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\atlas-web-profile-30604",
+    "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\atlas-web-profile-42820",
+    "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\gpu-browser-11020",
+    "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\gpu-browser-26424",
+    "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\gpu-browser-29020",
+    "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\gpu-browser-37332",
+    "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\gpu-browser-37904",
+    "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\gpu-browser-39524",
+    "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\ttf-raster-browser-7408"
+  ],
+  "allProtectedHashesUnchanged": true,
+  "protectedFiles": [
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\pointer-source-proxy\\signed-ON\\native-2d-m6-gpu.exe",
+      "sha256": "A5E338F164E69F95D83AD3464A9565C0450437BA8B13A9E24644C53A99E79464"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\pointer-source-proxy\\signed-OFF\\native-2d-m6-gpu.exe",
+      "sha256": "5D255791C68DFE8F2AB8082415DD7E6E0631DEE04D8938E9A8EF86455FBBBEC6"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\pointer-source-proxy\\components-only\\native-2d-m6-gpu.exe",
+      "sha256": "A1EDDC2266E459285C796AEAC23398D2DCB93FCA472D986453685398C5B4EE53"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\pointer-source-proxy\\data\\src\\cocos-js\\cc.js",
+      "sha256": "D478C3252C6D9D40EC5382D59C5D994902D53AFC72235E8D59C672AEB5149E08"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\graphics-gpu-project\\build\\web-mobile\\cocos-js\\cc.js",
+      "sha256": "44A29B4929165BC92E8616C07053375812B2334CF2BE8C05DEB141D08FEA72DB"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\CMakeCache.txt",
+      "sha256": "205A77A71BE7867B1395FAE3C899EAF55FE0488BFEEC98C55E6C39EA7155CFA3"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-enable-release\\CMakeCache.txt",
+      "sha256": "625DA47EFA32EEE3CB026DEF137EF733D47265DA0C3325839D322F0BFEC2D441"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\gpu-win-release\\CMakeCache.txt",
+      "sha256": "C0D86C9CB31137F8F74E0EB8993BCEABAC433415DEE6648F8F3777DA211D495D"
+    }
+  ],
+  "preserved": [
+    "All current CMake build directories, generated sources, objects, libraries and PDBs",
+    "All unique player versions and native-director-stage3 baseline snapshots",
+    "All SDKs, Resources, screenshots, performance baselines and acceptance logs",
+    "Personal browser profiles",
+    "The running component-enable-release build"
+  ],
+  "evidence": [
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261129-193555-2212.json",
+      "sha256": "97b7857605c978beb72a5c9bb3532a14f27a2304d5245b780efd4877807f4cea"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261129-193555-2212.jsonl",
+      "sha256": "344a752e60054631617d60174dc50880b0aab787d0e4b04b749e97a4d4606419"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-duplicate-players-report.json",
+      "sha256": "1c2cf13f7d494e9ac1f2ae75f6acf8882f0776a1ae810deca45e77cd1494ecbb"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-duplicate-players-deleted.jsonl",
+      "sha256": "f8e7e584a282a02f698d45ef93c98f8ca9a3991eddc5b3a08d91428b36c6b0cb"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-duplicate-players-candidates.json",
+      "sha256": "60d33531bcc135c4fd8bbb5335892de83261fcf8ab5a75b43d61604982419f84"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-browser-profiles-report.json",
+      "sha256": "4a5302e6b60a750dffdf62caa833f2da273a9ba2afd86c548c6b9a7b30e8446e"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-browser-profiles-deleted.jsonl",
+      "sha256": "ce0f818a69f80e08b133ca95b24e77e8ad2ecb97df24de3aa8ee223c31016c5f"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-browser-process-check.json",
+      "sha256": "94856525efe52c444a8b677c2e9a90a076ef976f5f97365eb5b28e7d41b472da"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-player-process-check.json",
+      "sha256": "1b4dff3d029fb6417015dd9e4cf5d9250009fb905a47b41dce61dabee8af3b1f"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-space-protected.json",
+      "sha256": "8ea8323a4664243352779f483e2844c4069602592f113baa19513b0818a55f89"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\cleanup-browser-profiles-20261130.ps1",
+      "sha256": "a71782a0ac3504c9531d78516335dab6f4ca92471e2613cdf5cedf6161e7ec3d"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\cleanup-duplicate-players-20261130.ps1",
+      "sha256": "adda11d8cf80bcc6da936a3df0a5c0ff4489e79f1d21985f957960466d636ec5"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\verify-space-cleanup-20261130.cjs",
+      "sha256": "6d6e714a0756b4a101152df9360bff8be1de52597868f3de1d345526acbc53f0"
+    }
+  ],
+  "limitation": "Rerunning an affected old temporary run requires restoring its player and runtime DLLs from the hash-identical preserved references recorded in the deletion journals. Logical deleted bytes differ from net free-space change while other builds are running.",
+  "productCodeChanged": false,
+  "goalComplete": false
+}
