@@ -146,6 +146,22 @@ enum Method { FIELD,
               LABEL_PUBLIC_ENTITY_COLOR,
               LABEL_PUBLIC_MATERIAL_SET,
               LABEL_PUBLIC_EMPTY_GET,
+              GRAPHICS_PUBLIC_GET,
+              GRAPHICS_PUBLIC_IMPL_GET,
+              GRAPHICS_PUBLIC_IMPL_SET,
+              GRAPHICS_PUBLIC_ENSURE,
+              GRAPHICS_PUBLIC_STYLES,
+              GRAPHICS_PUBLIC_PATH,
+              GRAPHICS_PUBLIC_CLEAR,
+              GRAPHICS_PUBLIC_FILL_RECT,
+              GRAPHICS_PUBLIC_DRAW,
+              GRAPHICS_PUBLIC_VALUE_SET,
+              GRAPHICS_PUBLIC_COLOR_SET,
+              GRAPHICS_PUBLIC_MATERIAL_SET,
+              GRAPHICS_PUBLIC_MATERIAL_UPDATE,
+              GRAPHICS_PUBLIC_RESTORE,
+              GRAPHICS_PUBLIC_FLUSH,
+              GRAPHICS_PUBLIC_WARN,
               SCENE_CTOR,
               SCENE_GLOBAL_GET,
               SCENE_GLOBAL_SET,
@@ -6498,6 +6514,137 @@ bool installLabelPublic(Object prototype, Object descriptors, Value setup) {
     }
     return installMember(prototype, descriptors, "updateRenderData", LABEL_PUBLIC_UPDATE, 0, false, NO_SETTER, {setup, undefined(), undefined()}, true, true) && installMember(prototype, descriptors, "setEntityColor", LABEL_PUBLIC_ENTITY_COLOR, 1, false, NO_SETTER, {setup, undefined(), undefined()}, true, true);
 }
+bool graphicsPublicCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
+    Value setup, field, count, value, native, method, ignored;
+    if (!data->Get(context(), 1).ToLocal(&setup) || !data->Get(context(), 2).ToLocal(&field) || !data->Get(context(), 3).ToLocal(&count)) return false;
+    result = undefined();
+    if (kind == GRAPHICS_PUBLIC_GET) return get(receiver, field, result);
+    if (kind == GRAPHICS_PUBLIC_IMPL_GET) {
+        if (!get(receiver, "_pathOverride", value)) return false;
+        return value->IsUndefined() ? dynamic(receiver, "_ensureNative", {}, result) : get(receiver, "_pathOverride", result);
+    }
+    if (kind == GRAPHICS_PUBLIC_IMPL_SET) {
+        if (!get(receiver, "_nativeDestroyed", value)) return false;
+        if (truth(value)) return true;
+        value = arg(0);
+        if (truth(value)) {
+            if (!get(receiver, "_native", native)) return false;
+            if (value->StrictEquals(native)) value = undefined();
+        }
+        return set(receiver, "_pathOverride", value);
+    }
+    if (kind == GRAPHICS_PUBLIC_ENSURE) {
+        if (!get(receiver, "_nativeDestroyed", value)) return false;
+        if (truth(value)) {
+            result = v8::Null(isolate());
+            return true;
+        }
+        if (!get(receiver, "isValid", value)) return false;
+        if (!truth(value)) {
+            result = v8::Null(isolate());
+            return true;
+        }
+        if (!get(receiver, "_native", native)) return false;
+        if (!truth(native)) {
+            Value type;
+            if (!get(setup, "native", type) || !get(type, "Graphics", type) || !construct(type, {}, type, value) || !set(receiver, "_native", value) || !get(receiver, "_native", native) || !dynamic(native, "setEnabled", {v8::False(isolate())}, ignored) || !dynamic(receiver, "_syncNativeStyles", {}, ignored) || !bindMaterials(receiver) || !get(receiver, "_mask", native)) return false;
+            if (!native->IsNullOrUndefined() && (!get(native, "setGraphics", method) || !get(receiver, "_native", value) || !call(method, native, {value}, ignored))) return false;
+        }
+        return get(receiver, "_native", result);
+    }
+    if (kind == GRAPHICS_PUBLIC_STYLES) {
+        for (const auto& entry : {std::pair<const char*, const char*>{"setLineWidth", "_lineWidth"}, {"setFillColor", "_fillColor"}, {"setStrokeColor", "_strokeColor"}, {"setLineJoin", "_lineJoin"}, {"setLineCap", "_lineCap"}, {"setMiterLimit", "_miterLimit"}})
+            if (!get(receiver, "_native", native) || !get(native, entry.first, method) || !get(receiver, entry.second, value) || !call(method, native, {value}, ignored)) return false;
+        if (!get(receiver, "_native", native) || !get(native, "setColorRGBA", method)) return false;
+        Arguments channels;
+        for (const char* channel : {"r", "g", "b", "a"}) {
+            if (!get(receiver, "color", value) || !get(value, channel, value)) return false;
+            channels.push_back(value);
+        }
+        return call(method, native, channels, ignored);
+    }
+    if (kind == GRAPHICS_PUBLIC_MATERIAL_SET) return set(receiver, "_customMaterial", arg(0)) && dynamic(receiver, "updateMaterial", {}, ignored);
+    if (kind == GRAPHICS_PUBLIC_MATERIAL_UPDATE) {
+        if (!get(receiver, "_native", native)) return false;
+        if (!truth(native)) return true;
+        return get(receiver, "_native", native) && get(native, "setMaterial", method) && get(receiver, "_customMaterial", value) && call(method, native, {value}, ignored) && syncMaterials(receiver);
+    }
+    if (kind == GRAPHICS_PUBLIC_RESTORE) {
+        if (!get(receiver, "_native", native)) return false;
+        return !truth(native) || dynamic(receiver, "_syncNativeStyles", {}, ignored);
+    }
+    if (kind == GRAPHICS_PUBLIC_FLUSH) {
+        if (!get(receiver, "_native", native)) return false;
+        return native->IsNullOrUndefined() || dynamic(native, "flushRenderData", {}, ignored);
+    }
+    if (kind == GRAPHICS_PUBLIC_WARN) {
+        if (!get(setup, "debug", value)) return false;
+        const bool debug = truth(value);
+        if (debug && !get(setup, "warn", method)) return false;
+        if (!get(receiver, "node", native)) return false;
+        value = undefined();
+        if (!native->IsNullOrUndefined() && !get(native, "name", value)) return false;
+        if (value->IsNullOrUndefined()) value = key("");
+        return debug ? call(method, undefined(), {v8::Integer::New(isolate(), 4500), value}, ignored) : nativeReleaseWarning(4500, {value});
+    }
+    if (kind == GRAPHICS_PUBLIC_VALUE_SET || kind == GRAPHICS_PUBLIC_COLOR_SET) {
+        if (!get(receiver, field, value) || !dynamic(value, "set", {arg(0)}, ignored) || !get(receiver, "_native", native)) return false;
+        if (native->IsNullOrUndefined()) return true;
+        if (!data->Get(context(), 4).ToLocal(&value) || !get(native, value, method)) return false;
+        if (kind == GRAPHICS_PUBLIC_VALUE_SET) return call(method, native, {arg(0)}, ignored);
+        Arguments channels;
+        for (const char* channel : {"r", "g", "b", "a"}) {
+            if (!get(arg(0), channel, value)) return false;
+            channels.push_back(value);
+        }
+        return call(method, native, channels, ignored);
+    }
+    if (kind == GRAPHICS_PUBLIC_CLEAR) {
+        if (!get(receiver, "_pathOverride", value) || !get(receiver, value->IsUndefined() ? "_native" : "_pathOverride", native)) return false;
+    } else if (kind == GRAPHICS_PUBLIC_DRAW) {
+        if (!get(receiver, "_pathOverride", value)) return false;
+        if (value->IsNull()) return true;
+        if (!dynamic(receiver, "_ensureNative", {}, native)) return false;
+    } else if (kind == GRAPHICS_PUBLIC_FILL_RECT) {
+        if (!get(receiver, "_pathOverride", value)) return false;
+        if (!value->IsUndefined()) return dynamic(receiver, "rect", {arg(0), arg(1), arg(2), arg(3)}, ignored) && dynamic(receiver, "fill", {}, ignored);
+        if (!dynamic(receiver, "_ensureNative", {}, native)) return false;
+    } else if (!get(receiver, "impl", native))
+        return false;
+    if (native->IsNullOrUndefined()) return true;
+    if (!get(native, field, method)) return false;
+    Arguments values;
+    for (int index = 0; index < count.As<v8::Int32>()->Value(); ++index) {
+        value = arg(static_cast<size_t>(index));
+        if (field->StrictEquals(key("arc")) && value->IsUndefined() && index >= 3)
+            value = index == 3 ? Value(v8::Integer::New(isolate(), 0)) : index == 4 ? Value(v8::Number::New(isolate(), 6.283185307))
+                                                                                    : Value(v8::False(isolate()));
+        values.push_back(value);
+    }
+    return call(method, native, values, ignored);
+}
+bool installGraphicsPublic(Object prototype, Object descriptors, Value setup) {
+    for (const auto& entry : {std::pair<const char*, const char*>{"customMaterial", "_customMaterial"}, {"color", "_color"}, {"fillColor", "_fillColor"}, {"strokeColor", "_strokeColor"}}) {
+        const std::string name(entry.first);
+        const Method setter = name == "customMaterial" ? GRAPHICS_PUBLIC_MATERIAL_SET : name == "color" ? GRAPHICS_PUBLIC_COLOR_SET
+                                                                                                        : GRAPHICS_PUBLIC_VALUE_SET;
+        const auto backend = name == "color" ? "setColorRGBA" : name == "fillColor" ? "setFillColor"
+                                                                                    : "setStrokeColor";
+        if (!installMember(prototype, descriptors, entry.first, GRAPHICS_PUBLIC_GET, 0, true, setter, {setup, key(entry.second), v8::Integer::New(isolate(), 0), key(backend)}, true, true)) return false;
+    }
+    if (!installMember(prototype, descriptors, "impl", GRAPHICS_PUBLIC_IMPL_GET, 0, true, GRAPHICS_PUBLIC_IMPL_SET, {setup, undefined(), v8::Integer::New(isolate(), 0)}, true, true)) return false;
+    const struct {
+        const char* name;
+        Method kind;
+        int length;
+        int count;
+    } methods[]{
+        {"_ensureNative", GRAPHICS_PUBLIC_ENSURE, 0, 0}, {"_syncNativeStyles", GRAPHICS_PUBLIC_STYLES, 0, 0}, {"onRestore", GRAPHICS_PUBLIC_RESTORE, 0, 0}, {"updateRenderer", GRAPHICS_PUBLIC_FLUSH, 0, 0}, {"activeSubModel", GRAPHICS_PUBLIC_WARN, 1, 0}, {"updateMaterial", GRAPHICS_PUBLIC_MATERIAL_UPDATE, 0, 0}, {"clear", GRAPHICS_PUBLIC_CLEAR, 0, 0}, {"moveTo", GRAPHICS_PUBLIC_PATH, 2, 2}, {"lineTo", GRAPHICS_PUBLIC_PATH, 2, 2}, {"close", GRAPHICS_PUBLIC_PATH, 0, 0}, {"rect", GRAPHICS_PUBLIC_PATH, 4, 4}, {"fillRect", GRAPHICS_PUBLIC_FILL_RECT, 4, 4}, {"roundRect", GRAPHICS_PUBLIC_PATH, 5, 5}, {"circle", GRAPHICS_PUBLIC_PATH, 3, 3}, {"ellipse", GRAPHICS_PUBLIC_PATH, 4, 4}, {"arc", GRAPHICS_PUBLIC_PATH, 3, 6}, {"bezierCurveTo", GRAPHICS_PUBLIC_PATH, 6, 6}, {"quadraticCurveTo", GRAPHICS_PUBLIC_PATH, 4, 4}, {"fill", GRAPHICS_PUBLIC_DRAW, 0, 0}, {"stroke", GRAPHICS_PUBLIC_DRAW, 0, 0}};
+    for (const auto& entry : methods)
+        if (!installMember(prototype, descriptors, entry.name, entry.kind, entry.length, false, NO_SETTER, {setup, key(entry.name), v8::Integer::New(isolate(), entry.count)}, true, true)) return false;
+    return true;
+}
 bool vec2ConstructorCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
     Value type, parent, x, y;
@@ -9168,6 +9315,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= VEC2_CONSTRUCT && kind <= VEC2_CLONE) return vec2ConstructorCall(kind, data, receiver, arguments, result);
     if (kind >= SPRITE_PUBLIC_GET && kind <= SPRITE_PUBLIC_REFRESH) return spritePublicCall(kind, data, receiver, arguments, result);
     if (kind >= LABEL_PUBLIC_GET && kind <= LABEL_PUBLIC_EMPTY_GET) return labelPublicCall(kind, data, receiver, arguments, result);
+    if (kind >= GRAPHICS_PUBLIC_GET && kind <= GRAPHICS_PUBLIC_WARN) return graphicsPublicCall(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_SNAPSHOT && componentRestore.isObject()) return restoreSnapshot(receiver, result);
     return runBody(data, receiver, arguments, result);
 }
@@ -9270,10 +9418,10 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
             builtinPipelineObserverCleanup = false;
         });
     };
-    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837 || length == 2553517 || length == 2555237 || length == 2556709 || length == 2557185 || length == 2558036 || length == 2558242 || length == 2558311) {
+    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837 || length == 2553517 || length == 2555237 || length == 2556709 || length == 2557185 || length == 2558036 || length == 2558242 || length == 2558311 || length == 2558453) {
         uint64_t sdkHash = UINT64_C(14695981039346656037);
         for (const unsigned char byte : text) sdkHash = (sdkHash ^ byte) * UINT64_C(1099511628211);
-        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85) || sdkHash == UINT64_C(0x164e39d397a702bb) || sdkHash == UINT64_C(0xc6aa283b47fca24d) || sdkHash == UINT64_C(0xfbdeec044c6414f9) || sdkHash == UINT64_C(0xf8919e245d23cd6f) || sdkHash == UINT64_C(0xf1d21fa1ad2d70e1) || sdkHash == UINT64_C(0x5f506ddb40ca623e) || sdkHash == UINT64_C(0x7e6a755571a92aaa)) {
+        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85) || sdkHash == UINT64_C(0x164e39d397a702bb) || sdkHash == UINT64_C(0xc6aa283b47fca24d) || sdkHash == UINT64_C(0xfbdeec044c6414f9) || sdkHash == UINT64_C(0xf8919e245d23cd6f) || sdkHash == UINT64_C(0xf1d21fa1ad2d70e1) || sdkHash == UINT64_C(0x5f506ddb40ca623e) || sdkHash == UINT64_C(0x7e6a755571a92aaa) || sdkHash == UINT64_C(0xba36312a95a9ca36)) {
             registerCleanup();
             geometryScripts.push_back(scriptId);
         }
@@ -10640,6 +10788,12 @@ bool configure_native_node_views(Object metadata, Value& response) {
             if (name->StrictEquals(key("Label"))) {
                 if (!get(restoration, "dependencies", dependencies) || !get(dependencies, "api", api)) return false;
                 if (api->IsObject() && !installLabelPublic(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), dependencies)) return false;
+            } else if (name->StrictEquals(key("Graphics"))) {
+                if (!get(restoration, "dependencies", dependencies)) return false;
+                if (dependencies->IsObject()) {
+                    if (!get(dependencies, "api", api)) return false;
+                    if (api->IsObject() && !installGraphicsPublic(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), api)) return false;
+                }
             }
         }
         if (!get(setup, "valueTypes", values) || !configureComponentValues(values)) return false;

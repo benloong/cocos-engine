@@ -1,0 +1,105 @@
+{
+  "date": "2026-11-30",
+  "status": "Native Graphics public API and path dependencies checkpoint verified",
+  "goalComplete": false,
+  "allGatesAccepted": false,
+  "parent": "70011f85ae",
+  "sdk": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+  "web": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db",
+  "players": {
+    "signed-ON": {
+      "executable": "e9d6e22210d94f8a40689feb4b17cbacb595566c47befd0336427fccc0f5bcc3",
+      "cache": "c8ceafef3748f36c8e27af40d917073628dc44d1fa2be82e089b6d973b8889c5",
+      "build": "17765dab7e3cd4c795a2139e6385e183c22411562d861c25efc1a717b630eba5"
+    },
+    "signed-OFF": {
+      "executable": "4e95e435254b422be1f11dd43622a7630f624395841eb8d86b4ba54d58dbb975",
+      "cache": "205a77a71be7867b1395fae3c899eaf55fe0488bfeec98c55e6c39ea7155cfa3",
+      "build": "9757ddf078d00c7a963a06abd503b72b361f41559964d9f15cdd3413f82e2de6"
+    },
+    "components-only": {
+      "executable": "743aaf86ed7f51625c62d5f1b1b325994bfb180f685156ac1a2c5b180fc9eafb",
+      "cache": "7e880845308af72745d148dda47788689b013d5d7182259f09410b6aeec35cb0",
+      "build": "d91a99cb5373a4f01d28d894b206a4e7a709786a124bb5386e953389267c7788"
+    },
+    "release-ON": {
+      "executable": "b7867df482298cdb6baca17f7a9aaf436e9cc3d8c96b40f90ab9d588fe96aa5d",
+      "cache": "c0d86c9cb31137f8f74e0eb8993bceabac433415dee6648f8f3777da211d495d",
+      "build": "30c235cd3dab002f66432cb0e2cfd542e4b29b5368e231636a42d7375b100afb"
+    },
+    "release-OFF": {
+      "executable": "28c55dc913061a8853d21636c51029861f3d1d42efa59a299ed174e552a96f77",
+      "cache": "f5d931cf6084400af3f26b065e54dc587b0de470bd3073ef2862715bfb77663e",
+      "build": "c31d872e6e31c7e785bda5c288a5cac903988bba18a1d427c2b10a3bf810a016"
+    },
+    "release-ON-return": {
+      "executable": "1fb8236826b7299779b7ef81519124128cb244ca90e0f7802a175ab70d9485d6",
+      "cache": "c0d86c9cb31137f8f74e0eb8993bceabac433415dee6648f8f3777da211d495d",
+      "build": "f44137cf0d9fec00755273b662afc56f398d51762dd9522debf8714fef4a4e32"
+    }
+  },
+  "gates": {
+    "graphicsIntervals": 320,
+    "graphicsEngineExecution": 0,
+    "positiveCalibrationEngineIntervals": 298,
+    "regressionIntervalsWithoutEngineExecution": 1694,
+    "ordinaryReleaseRollback": true,
+    "widgetNumericCasesPerVM": 1152,
+    "selectedPublicAPIIntervals": 170,
+    "selectedPublicAPIEngineIntervalsBefore": 102,
+    "selectedPublicAPIEngineIntervalsNow": 0,
+    "selectedPublicAPIZeroGate": true,
+    "completePublicAPIGate": false,
+    "newWindowsFullCohort": false,
+    "inheritedWindowsProductSource": "9357765e80",
+    "nativeFormat": "12.0.1",
+    "stack": 472
+  },
+  "evidence": {
+    "ON": "b5449f64f32da64c7f00b14986a533dfe7b66931917fd02b90b0315bd1a60c84",
+    "before": "256941567c8bf1a8f84b52853d956b2acdf7d6dad4b4f9d4f86a44cfc10f950b",
+    "components-only": "ac21c5dbdda8164747bf5ebdb4eb23b50c24eb2c590ea4caaa302a0853c6533c",
+    "signed-OFF": "c933be7c3748ae357f79506c4d25cf30f94c982d5531368d638a9e43cc7bb743",
+    "release-ON": "852481bf4b589c694c53d3cb157b22aec77f5720b9e178ddec8cd90cbd535c00",
+    "release-OFF": "64ee8e1febaeeaf00d3044de25da8288cd9c65df01a624b1d75c59497320d90e",
+    "release-ON-return": "ae0695cafc17ac5e5f769e109b46b8a7da34fd4fba0df4d5ada4a1d75933d798",
+    "public-ON": "1f92a4d32209ef6dddedea72ae8a8ca104c164bf93ff7145df610851ef23777c",
+    "old-SDK": "380b2e64542a31f3ab7c779cd270af08e3602fdb9a93eaa81b78ab870ac32bce",
+    "regression-label-public-api": "f58e7eec656783892dcb5eda3a53877bb312c71a1f3ff269091a93072ef607c7",
+    "regression-sprite-public-api": "7d358b58772b2e455fbabe808ccfadf157ff3c27e05becb099ec6dd445790c16",
+    "regression-vec2-constructor": "bbd8f13350216e2d8e9287ff0864205e141410d72d98a13232fd14e20b2932c7",
+    "regression-renderer-restoration": "6a650a3a06d5544e9e7aafa16df241c70ee522ada47850091cbbc3f1e6e264aa",
+    "regression-node-component-restore": "b8ad7ad077afb04f4cbba03e64e3387559e242e1b9c2573324dc45a7137bdd8a",
+    "regression-object-graph-clone": "1d8de3453c42057ee8f3091f3fe40fa7d5e56d7137a75b7f82b6ecd496c8fdd7",
+    "regression-node-shell-errors": "c295f3a370ea111595c8276554bd139706effa63df1d39d3ac601d5b727ae282",
+    "regression-camera-coordinate": "4c4d032e6faf0a9624743d260c93df52b6e88eaa262bdaa3edcab0b105178e0f",
+    "regression-camera-special-views": "b399e8ad43f03333be657293b6f6a2ed2948545a62ba43eb271e7f9ea9e5707d",
+    "regression-color-constructor": "1ded1a82a5f7a16174ccedc07d212edfb20159342f13f79e3016cc6e135ece1f",
+    "regression-public-class-queries": "47c490d6b57625c7c1bb5096d2f47aa090a73a323ceece265b6d757ef604cf6c",
+    "regression-widget-native-operations": "1c1d778fccd21832e850034e5f21b8de292e4bbde5adda6a249b7c3217bfd2f8",
+    "regression-object-commit": "a50cdc84218db2d3ed472f103ea3f7f785d7bc806fe42bcfa488bfad08e4ec42",
+    "regression-object-commit-getter": "b68f29482721216ae6f21613be99fdacf7d272c9f92ce08c6d252f25fab133a8",
+    "widgets": "403609bce78224f9407b461817b10a0424f5aec56857ba62a3c3430360df7099",
+    "camera-canvas": "5ccd2fa6974de7a034ccf222e12fa6ffda6bf4f51dc33c3bafc3548d1140de85",
+    "stack": "393a627c26ba195a46a84aa6217caf4eb715c19d2ec8eee581f7eaba1108ef78",
+    "format": "bf9875a052d5a8dd7c2932f2d8e21e88ec9470e496e4d95e069527a62bebc0b4",
+    "jest": "c55b1f1244e91cb53d13ed9786d01dd8a91559a38d8e7038f313af40aaa6996f",
+    "html5Build": "13d519291b6f01f0a1ca4851f0bf31f86c7cee67123a4ca8e690d4be33676834",
+    "nativeSDKBuild": "988b93da74a801ba126f90effda1e6d5b708ca0b2f28c039e490817cd6c62af3",
+    "typeCheck": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "sources": {
+    "cocos/2d/components/graphics.jsb.ts": "d46c978a3c97eb320edb03aad598f5ee26a2a0fccf381c8b98aeb93537b0cc17",
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "d650e670475d960ae1eeda125ba3ab87768209ba9e400462450bda1534432bee",
+    "native/tests/2d-poc/graphics-public-api-fixture.js": "827a68059aeb96e4952c0e9e10bd08b26e807fbe40b91ebf5e92e8a9155a50b8",
+    "native/tests/2d-poc/run-graphics-public-api.cjs": "5fed40d337e31d727f39107259737684f8e483df484190cc325519eecfd4f9f9",
+    "native/tests/2d-poc/verify-graphics-public-api.cjs": "c132353ec53c90009cd4a9ae8d4663c4cacd681584b4d76728151f7b180b228f",
+    "native/tests/2d-poc/run-native-dispatch-stack.cjs": "ac18f214c2b0b7edb1ce6cbbf62a20fb5db054148897f2d32f9c0cdeed5594ce"
+  },
+  "limitations": [
+    "Release Graphics accessors, path/draw methods, style/material dependencies and selected actual geometry operations are verified; DEBUG warning behavior remains separately gated.",
+    "Components-only and OFF lack the captured Native diagnostics state. Three warning operations are omitted explicitly; shared results and operation order must match.",
+    "Prototype inventory is diagnostic only. Implementation hiding, UI/Root/registry state authority, Prefab/ScriptComponent construction, DEBUG/Editor and platform gates remain open.",
+    "Two object-commit profiles retain six historical engine intervals each. Full Windows cohort remains accepted for product source 9357765e80; selected API zero execution does not promote the whole-frame gate."
+  ]
+}

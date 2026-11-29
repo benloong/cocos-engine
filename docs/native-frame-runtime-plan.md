@@ -6,6 +6,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-30 Graphics 公开 API 与路径依赖检查点。** C++ 接管 Graphics 路径/绘制方法、impl 访问器、延迟后端创建、样式/材质同步、颜色视图、恢复和既有刷新/诊断入口；JSB 只交接原生类型命名空间、DEBUG 常量和诊断引用，Web 不改。保留可选调用、字段重读、fillRect 对公开方法的动态覆写、构造/样式错误及部分状态。双 VM 的320 个专项区间无引擎脚本，同包旧播放器有298 个残留且结果/轨迹一致；相关1,694 个回归区间、Widget 每 VM 1,152 项、Camera/Canvas、旧 SDK 和普通 Release ON → OFF → ON 回退通过。原渲染 API 清单的170 个区间全部无引擎脚本，关闭这一已测清单的零执行门禁；完整公开面和整帧门禁继续开放。格式/栈、类型、40 项 Jest 与 HTML5 哈希通过。下一步重建当前源码的完整 Windows 队列，再推进 Prefab/ScriptComponent 构造、状态权威与实现隐藏。[检查点](acceptance/native-2d-20261130/native-graphics-public-api-checkpoint.json) · [职责与复现](native-input-runtime.md#graphics-公开-api-与路径依赖)
+
 **2026-11-30 Label 公开 API 与 BitmapFont 查询依赖检查点。** C++ 接管 Label 的字体、缓存、颜色/阴影视图、帧/尺寸和材质等入口；JSB 只增加 EDITOR 常量元数据，Web 不改。真实字体查询还需要的 BitmapFont spriteFrame/fontSize 访问器同时下沉。保留动态覆写、nullish/真值差异、字段重读、原始异常和部分写入。两次 VM 的398 个专项区间无引擎脚本，同包旧播放器有396 个残留且结果/轨迹一致；相关1,296 个回归区间、Widget 每 VM 1,152 项、Camera/Canvas、旧 SDK 和普通 Release ON → OFF → ON 回退通过。原170 区间清单的残留由46 降至32，全部属于 Graphics；原型清单零脚本成员只作诊断，不签收实现隐藏。格式/栈、类型、40 项 Jest 与 HTML5 哈希通过。完整 Windows 队列仍签收于 `9357765e80`，下一批推进 Graphics，整帧门禁继续开放。[检查点](acceptance/native-2d-20261130/native-label-public-api-checkpoint.json) · [职责与复现](native-input-runtime.md#label-公开-api-与-bitmapfont-查询依赖)
 
 **2026-11-30 下一轮构建前的 PoC 空间清理。** 在2,585 个旧运行目录中按保留副本的文件名、大小与 SHA-256 校验，删除17,917 个重复 DLL，释放28.57 GiB，可用空间恢复到150.03 GiB。逐项复核删除日志、41 个 DLL 参考副本及选定的播放器和 SDK 哈希；构建缓存、资源、基线快照和验收日志保留。旧临时播放器再次运行前需要从保留参考目录恢复 DLL。本次维护不改变整帧验收状态，后续大批构建前继续检查空间。[清理记录](acceptance/native-2d-20261130/native-poc-build-cleanup.json)

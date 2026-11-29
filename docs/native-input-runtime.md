@@ -3758,3 +3758,28 @@ node native/tests/2d-poc/verify-label-public-api.cjs native/tests/2d-poc/build/n
 ```
 
 [检查点](acceptance/native-2d-20261130/native-label-public-api-checkpoint.json) 只签收本批 Release API 及依赖。Editor 的用户字体恢复、其他 Asset/数学 API、Prefab/ScriptComponent 构造、UI/Root/注册表状态权威、实现隐藏、真实 OS/像素及其他平台仍开放。完整 Windows 队列仍签收于产品源码 `9357765e80`。下一批接管 Graphics 路径与 impl 获取，随后重新审计完整门禁；整帧最终目标尚未完成。
+
+## Graphics 公开 API 与路径依赖
+
+2026-11-30，C++ `graphicsPublicCall` 接管 Graphics 的 impl、color、fillColor、strokeColor、customMaterial 访问器，路径与绘制方法、样式/材质同步、延迟后端创建、onRestore 和既有刷新/诊断入口。JSB 仅在既有注册元数据中交接 n2d 命名空间、DEBUG 常量和 warnID 引用；原字段直接绑定及几何内核继续复用。没有新增公开类、绑定接口、智能指针或 C++ 序列化逻辑，Web 不改。
+
+- impl getter 对非 undefined 的覆盖值重读字段，默认路径动态调用 `_ensureNative`；setter 保留销毁状态短路和将当前后端引用归一化为 undefined。默认后端创建依次检查销毁/有效状态、动态选择原生 Graphics 构造、发布后端、关闭渲染、同步样式与材质、连接 Mask，并重读最终后端引用；构造失败不写引用，样式失败保留已创建后端。
+- 路径调用读取实际 impl，按原签名传递参数，忽略多余参数及后端返回值。arc 保留缺省起点、终点和方向，显式 null 不被默认值覆盖。可选调用只跳过 null/undefined，false/0 仍产生原来的错误。
+- clear 在默认路径直接使用已有后端，不创建新后端；覆盖路径重读实际覆盖值。fill/stroke 仅在覆盖值严格为 null 时禁用，其他状态调用实际 `_ensureNative`。fillRect 默认路径使用后端方法；覆盖路径依次动态调用公开 rect 与 fill，保留 rect 抛错短路以及重入时对 fill 的替换。
+- 样式同步保持后端方法选择、字段读取和每个颜色通道的 color 重读。颜色视图先调用实际 set，再选择后端方法与读取输入通道。材质 setter 先写字段，再调用实际 updateMaterial；默认同步保留后端二次读取和材质槽刷新。Release 诊断复用 C++ 日志服务，验证默认日志、用户 ccWarn 覆写和原始错误；DEBUG 仍使用原 warnID，另行验收。
+
+[专项夹具](../native/tests/2d-poc/graphics-public-api-fixture.js) 每次 VM 执行160 项操作，共320 个区间，全部无引擎脚本。覆盖借用接收者、方法签名、原始错误、字段/方法重读、后端构造与部分状态、公开方法重入、颜色/材质，以及真实 Graphics 路径、描边、填充和 Material 操作。产品源码 `70011f85ae` 的旧播放器配同一新 SDK 有298 个区间执行引擎脚本，完整结果和轨迹相同。仅组件314 个区间、OFF 157 个区间的共享结果与顺序一致；这两种配置没有夹具捕获的 Native 诊断状态，明确省去三项日志诊断操作，不宣称它们零脚本。真实操作标签独立编号，避免诊断分支造成的标签偏移；完整夹具已按固定标签重跑。
+
+普通 Release 使用同一 SDK 完成 ON → OFF → ON 行为回退，无逐函数覆盖率探针。原公开渲染 API 清单的170 个区间现已全部无引擎脚本，结果与原失败基线一致。Graphics 原型清单中的脚本成员为零，仅作诊断；未调用的接口、内部实现隐藏和其他运行路径不能据此视为完成。
+
+相关1,694 个 API/原生操作区间无引擎脚本；Widget 每 VM 的1,152 项、Camera/Canvas/渲染/组合组件通过。对象提交普通/getter 两组各610 个区间仍各保留六个历史残留。旧 SDK `1cc0a5ce…be3bca` 的公开 API 行为、顺序和原型清单与上一检查点一致。Graphics 分派器栈分配472 字节，主分派器72 字节；clang-format 12.0.1、类型检查、8 套／40 项 Jest 及 HTML5 重建哈希通过。
+
+Native SDK 为2,558,453 字节，FNV-1a `ba36312a95a9ca36`，SHA-256 `d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08`，按精确签名登记；HTML5 SHA-256 保持 `44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db`。
+
+```powershell
+node native/tests/2d-poc/run-graphics-public-api.cjs <带探针播放器.exe> <本批data目录> <输出.json> ON
+node native/tests/2d-poc/run-graphics-public-api.cjs <普通Release播放器.exe> <同一data目录> <输出.json> ON --no-coverage
+node native/tests/2d-poc/verify-graphics-public-api.cjs native/tests/2d-poc/build/native-director-stage3/graphics-public-api docs/acceptance/native-2d-20261130/native-graphics-public-api-checkpoint.json
+```
+
+[检查点](acceptance/native-2d-20261130/native-graphics-public-api-checkpoint.json) 关闭这一已测公开 API 清单的零执行门禁。完整 Windows 队列仍签收于产品源码 `9357765e80`，须按当前源码重建完整队列再推进签收。更广的 Asset/数学/组件接口、Prefab/ScriptComponent 构造、UI/Root/注册表状态权威、实现隐藏、DEBUG/Editor、真实 OS/像素和其他平台仍开放，整帧最终目标未完成。

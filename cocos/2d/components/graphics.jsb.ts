@@ -23,6 +23,7 @@
 */
 
 import { executeInEditMode, executionOrder, help, menu, serializable } from 'cc.decorator';
+import { DEBUG } from 'internal:constants';
 import { Color, warnID } from '../../core';
 import type { Material } from '../../asset/assets';
 import { UIRenderer } from '../framework/ui-renderer';
@@ -297,7 +298,7 @@ const PublicGraphics = registerUIRenderer('Graphics', Graphics, RenderEntityType
     instance._fillColor = Color.WHITE.clone();
     instance._mask = null;
     instance._nativeDestroyed = false;
-});
+}, { api: { native: n2d, debug: DEBUG, warn: warnID } });
 if (directUIComponents) {
     PublicGraphics.LineCap = Graphics.LineCap;
     PublicGraphics.LineJoin = Graphics.LineJoin;
