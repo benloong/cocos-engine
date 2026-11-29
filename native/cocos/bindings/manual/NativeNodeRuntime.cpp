@@ -121,6 +121,16 @@ enum Method { FIELD,
               VEC2_CONSTRUCT,
               VEC2_FACTORY,
               VEC2_CLONE,
+              SPRITE_PUBLIC_GET,
+              SPRITE_PUBLIC_SET,
+              SPRITE_PUBLIC_CLAMP_SET,
+              SPRITE_PUBLIC_FRAME_SET,
+              SPRITE_PUBLIC_CENTER_GET,
+              SPRITE_PUBLIC_CENTER_SET,
+              SPRITE_PUBLIC_ATLAS,
+              SPRITE_PUBLIC_MATERIAL_SET,
+              SPRITE_PUBLIC_MATERIAL_SYNC,
+              SPRITE_PUBLIC_REFRESH,
               SCENE_CTOR,
               SCENE_GLOBAL_GET,
               SCENE_GLOBAL_SET,
@@ -6248,6 +6258,92 @@ bool installRendererRestoration(Value prototype, Value descriptors, Value type, 
     }
     return !type->StrictEquals(key("RichText")) || installMember(proto, snapshot, "_syncFont", RICH_RESTORE_FONT, 0, false, NO_SETTER, captures, true, true);
 }
+bool spritePublicCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    Value setup, field, backend, value, native, method, ignored;
+    if (!data->Get(context(), 1).ToLocal(&setup) || !data->Get(context(), 2).ToLocal(&field) || !data->Get(context(), 3).ToLocal(&backend)) return false;
+    const Value input = arguments.empty() ? undefined() : arguments[0];
+    result = undefined();
+    if (kind == SPRITE_PUBLIC_GET) return get(receiver, field, result);
+    if (kind == SPRITE_PUBLIC_CENTER_GET) return dynamic(receiver, "_bindFillCenter", {}, result);
+    if (kind == SPRITE_PUBLIC_CENTER_SET) {
+        if (!get(receiver, "_native", native)) return false;
+        if (!truth(native)) return get(receiver, "_fillCenter", value) && dynamic(value, "set", {input}, ignored);
+        Value x, y;
+        return get(receiver, "_native", native) && get(native, "setFillCenter", method) && get(input, "x", x) && get(input, "y", y) && call(method, native, {x, y}, ignored);
+    }
+    if (kind == SPRITE_PUBLIC_FRAME_SET) {
+        if (!get(receiver, "_spriteFrame", value)) return false;
+        if (value->StrictEquals(input)) return true;
+        if (!set(receiver, "_spriteFrame", input) || !get(setup, "editor", value)) return false;
+        if (!truth(value)) return true;
+        return get(receiver, "node", native) && get(native, "emit", method) && get(setup, "events", value) && get(value, "SPRITE_FRAME_CHANGED", value) && call(method, native, {value, receiver}, ignored);
+    }
+    if (kind == SPRITE_PUBLIC_ATLAS) {
+        if (!get(receiver, "_atlas", value)) return false;
+        if (!truth(value)) {
+            if (!get(setup, "debug", value)) return false;
+            if (!truth(value)) return nativeReleaseWarning(16377, {});
+            return get(setup, "warn", method) && call(method, undefined(), {v8::Integer::New(isolate(), 16377)}, ignored);
+        }
+        return get(receiver, "_atlas", native) && dynamic(native, "getSpriteFrame", {input}, value) && set(receiver, "spriteFrame", value);
+    }
+    if (kind == SPRITE_PUBLIC_MATERIAL_SET) return set(receiver, "_customMaterial", input) && dynamic(receiver, "_syncMaterial", {}, ignored);
+    if (kind == SPRITE_PUBLIC_MATERIAL_SYNC) {
+        if (!get(receiver, "_native", native)) return false;
+        if (!truth(native)) return true;
+        if (!get(receiver, "_native", native) || !get(native, "setMaterial", method) || !get(receiver, "_customMaterial", value) || !call(method, native, {value}, ignored) || !get(receiver, "_customMaterial", value)) return false;
+        if (!truth(value)) {
+            if (!get(receiver, "_mask", value)) return false;
+            if (!value->IsNullOrUndefined() && !dynamic(value, "setType", {v8::Integer::New(isolate(), 3)}, ignored)) return false;
+        }
+        return syncMaterials(receiver);
+    }
+    if (kind == SPRITE_PUBLIC_REFRESH) {
+        if (!get(receiver, "_native", native)) return false;
+        return native->IsNullOrUndefined() || dynamic(native, "refreshMaterial", {}, ignored);
+    }
+    value = input;
+    if (kind == SPRITE_PUBLIC_CLAMP_SET) {
+        Value outer, inner, min, max, lower;
+        if (!assetGlobal("Math", outer) || !get(outer, "min", min) || !assetGlobal("Math", inner) || !get(inner, "max", max) || !data->Get(context(), 4).ToLocal(&lower) || !call(max, inner, {lower, input}, value) || !call(min, outer, {v8::Integer::New(isolate(), 1), value}, value)) return false;
+    }
+    if (!set(receiver, field, value)) return false;
+    if (backend->StrictEquals(key(""))) return true;
+    if (!get(receiver, "_native", native)) return false;
+    if (native->IsNullOrUndefined()) return true;
+    if (!get(native, backend, method)) return false;
+    if (kind == SPRITE_PUBLIC_CLAMP_SET && !get(receiver, field, value)) return false;
+    return call(method, native, {value}, ignored);
+}
+bool installSpritePublic(Object prototype, Object descriptors, Value setup) {
+    const struct {
+        const char* name;
+        const char* field;
+        const char* backend;
+        Method setter;
+    } fields[]{
+        {"spriteAtlas", "_atlas", "", SPRITE_PUBLIC_SET},
+        {"trim", "_isTrimmedMode", "setTrim", SPRITE_PUBLIC_SET},
+        {"grayscale", "_useGrayscale", "setGrayscale", SPRITE_PUBLIC_SET},
+        {"type", "_type", "setType", SPRITE_PUBLIC_SET},
+        {"fillType", "_fillType", "setFillType", SPRITE_PUBLIC_SET},
+        {"fillStart", "_fillStart", "setFillStart", SPRITE_PUBLIC_CLAMP_SET},
+        {"fillRange", "_fillRange", "setFillRange", SPRITE_PUBLIC_CLAMP_SET},
+        {"sizeMode", "_sizeMode", "setSizeMode", SPRITE_PUBLIC_SET},
+        {"srcBlendFactor", "_srcBlendFactor", "setSrcBlendFactor", SPRITE_PUBLIC_SET},
+        {"dstBlendFactor", "_dstBlendFactor", "setDstBlendFactor", SPRITE_PUBLIC_SET},
+        {"spriteFrame", "_spriteFrame", "", SPRITE_PUBLIC_FRAME_SET},
+        {"fillCenter", "", "", SPRITE_PUBLIC_CENTER_SET},
+        {"customMaterial", "_customMaterial", "", SPRITE_PUBLIC_MATERIAL_SET}};
+    for (const auto& entry : fields) {
+        const auto getter = entry.setter == SPRITE_PUBLIC_CENTER_SET ? SPRITE_PUBLIC_CENTER_GET : SPRITE_PUBLIC_GET;
+        const auto lower = v8::Integer::New(isolate(), std::string(entry.name) == "fillRange" ? -1 : 0);
+        if (!installMember(prototype, descriptors, entry.name, getter, 0, true, entry.setter, {setup, key(entry.field), key(entry.backend), lower}, true, true)) return false;
+    }
+    for (const auto& entry : {std::pair<const char*, Method>{"changeSpriteFrameFromAtlas", SPRITE_PUBLIC_ATLAS}, {"_syncMaterial", SPRITE_PUBLIC_MATERIAL_SYNC}, {"changeMaterialForDefine", SPRITE_PUBLIC_REFRESH}})
+        if (!installMember(prototype, descriptors, entry.first, entry.second, entry.second == SPRITE_PUBLIC_ATLAS ? 1 : 0, false, NO_SETTER, {setup, undefined(), undefined()}, true, true)) return false;
+    return true;
+}
 bool vec2ConstructorCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
     Value type, parent, x, y;
@@ -8912,6 +9008,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= CAMERA_COORDINATE && kind <= COORDINATE_VECTOR_SET) return coordinateCall(kind, data, receiver, arguments, result);
     if (kind >= RENDERER_RESTORE && kind <= RENDERER_STRING_SET) return rendererRestoreCall(kind, data, receiver, arguments, result);
     if (kind >= VEC2_CONSTRUCT && kind <= VEC2_CLONE) return vec2ConstructorCall(kind, data, receiver, arguments, result);
+    if (kind >= SPRITE_PUBLIC_GET && kind <= SPRITE_PUBLIC_REFRESH) return spritePublicCall(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_SNAPSHOT && componentRestore.isObject()) return restoreSnapshot(receiver, result);
     return runBody(data, receiver, arguments, result);
 }
@@ -9014,10 +9111,10 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
             builtinPipelineObserverCleanup = false;
         });
     };
-    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837 || length == 2553517 || length == 2555237 || length == 2556709 || length == 2557185 || length == 2558036) {
+    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837 || length == 2553517 || length == 2555237 || length == 2556709 || length == 2557185 || length == 2558036 || length == 2558242) {
         uint64_t sdkHash = UINT64_C(14695981039346656037);
         for (const unsigned char byte : text) sdkHash = (sdkHash ^ byte) * UINT64_C(1099511628211);
-        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85) || sdkHash == UINT64_C(0x164e39d397a702bb) || sdkHash == UINT64_C(0xc6aa283b47fca24d) || sdkHash == UINT64_C(0xfbdeec044c6414f9) || sdkHash == UINT64_C(0xf8919e245d23cd6f) || sdkHash == UINT64_C(0xf1d21fa1ad2d70e1)) {
+        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85) || sdkHash == UINT64_C(0x164e39d397a702bb) || sdkHash == UINT64_C(0xc6aa283b47fca24d) || sdkHash == UINT64_C(0xfbdeec044c6414f9) || sdkHash == UINT64_C(0xf8919e245d23cd6f) || sdkHash == UINT64_C(0xf1d21fa1ad2d70e1) || sdkHash == UINT64_C(0x5f506ddb40ca623e)) {
             registerCleanup();
             geometryScripts.push_back(scriptId);
         }
@@ -10263,6 +10360,9 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!installMember(proto, snapshot, "_ctor", SPRITE_CTOR, 0, false, NO_SETTER, {setup}, false, true) || !installMember(proto, snapshot, "_bindFillCenter", SPRITE_CENTER_BIND, 0, false, NO_SETTER, {}, true, true) || !installMember(proto, snapshot, "_releaseFillCenterView", SPRITE_CENTER_RELEASE, 0, false, NO_SETTER, {}, true, true)) return false;
         Value home;
         if (!get(setup, "home", home) || !installRendererRestoration(prototype, descriptors, key("Sprite"), undefined(), home)) return false;
+        Value api;
+        if (!get(setup, "api", api)) return false;
+        if (api->IsObject() && !installSpritePublic(proto, snapshot, api)) return false;
     }
     if (!get(metadata, "colorOwner", setup)) return false;
     if (setup->IsObject()) {

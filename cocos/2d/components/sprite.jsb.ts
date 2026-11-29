@@ -23,7 +23,7 @@
 */
 
 import { ccclass, displayOrder, executionOrder, help, menu, serializable, type } from 'cc.decorator';
-import { EDITOR } from 'internal:constants';
+import { DEBUG, EDITOR } from 'internal:constants';
 import { ccenum, cclegacy, warnID } from '../../core';
 import { SpriteAtlas } from '../assets/sprite-atlas';
 import { Material } from '../../asset/assets';
@@ -419,6 +419,7 @@ function installBoundSprite (): typeof TSSprite {
             entity: RenderEntity, nativeEntity: NativeRenderEntity, type: RenderEntityType.STATIC,
             entityDescriptors: Object.getOwnPropertyDescriptors(RenderEntity.prototype), vec2: Vec2,
             src: BlendFactor.SRC_ALPHA, dst: BlendFactor.ONE_MINUS_SRC_ALPHA,
+            api: { editor: EDITOR, debug: DEBUG, events: SpriteEventType, warn: warnID },
         } });
     }
     return binding;

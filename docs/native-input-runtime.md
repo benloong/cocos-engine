@@ -3704,3 +3704,32 @@ node native/tests/2d-poc/verify-vec2-constructor.cjs native/tests/2d-poc/build/n
 ```
 
 [检查点](acceptance/native-2d-20261130/native-vec2-constructor-checkpoint.json) 只签收这一构造依赖及相关回归。完整177 配置与发布回退仍签收于产品源码 `9357765e80`；下一批继续 Sprite、Label、Graphics 的实际 API，再推进其他数学 API、Prefab/ScriptComponent 构造、状态权威、内部隐藏及平台门禁。整帧最终目标没有完成。
+
+## Sprite 公开访问器与图集材质
+
+2026-11-30，C++ `spritePublicCall` 接管 Sprite 的 spriteAtlas、trim、grayscale、type、fillType、fillStart、fillRange、sizeMode、srcBlendFactor、dstBlendFactor、spriteFrame、fillCenter、customMaterial 共13 组访问器，以及图集选帧、材质同步和原有刷新入口。安装核对原型描述符，沿用既有名字、长度、可构造性及属性标志。没有增加公开类型或安装接口，没有修改 Web、serialize/deserialize 职责或对象所有权模型，也没有引入智能指针。
+
+JSB 仅在原初始化元数据中增加 EDITOR/DEBUG 常量、SpriteEventType 枚举对象和既有 warnID 引用。没有新添运行算法。缺少该元数据的旧 SDK 保持原公开 API；仅组件和 OFF 继续各自的旧路径。
+
+- 普通 setter 先写私有字段，再按 null/undefined 的可选调用语义读取后端，保留 false/0 后端的错误及已发生的部分写入。spriteAtlas 只保存引用，不额外访问后端。
+- fillStart/fillRange 保留 `Math.min(1, Math.max(lower, value))` 的两次全局 Math 读取、min/max 方法选择、接收者和求值顺序。后端方法选中后再读取私有字段，所以后端 getter 的重入修改仍能改变传入值；钳制失败不写字段。
+- spriteFrame 先比较严格相等，改变时写原字段。Native 组件路径按原逻辑跳过旧 `_syncFrame`；OFF 保留该分支。EDITOR 分支保留节点 emit 与动态事件枚举读取，但本批不据此签收 Editor 配置。
+- fillCenter getter 调用实际 `_bindFillCenter`；setter 保留真值判断、后端二次读取、x/y 读取顺序以及无后端时的实际 `center.set(value)`。所有原来忽略的返回值仍忽略。
+- 图集选择保留两次 `_atlas` 读取、实际 getSpriteFrame 调用以及最终 spriteFrame 赋值。空图集的 Release 警告复用 C++ 诊断服务，读取当前 ccWarn，验证了默认日志后端、用户日志覆写及原始抛错。DEBUG 继续使用原 warnID 行为，尚未视为零脚本完成。
+- customMaterial 先写字段，再调用实际 `_syncMaterial`。默认 C++ 同步按原顺序设置后端材质、重读当前引用、可选设置 mask 类型3，再刷新材质槽；保留用户覆写和 mask 错误。真实 Material 构造、Sprite 设置/读取/清除和刷新也在测量区间内验证。
+
+[专项夹具](../native/tests/2d-poc/sprite-public-api-fixture.js) 在两次 VM 中执行160 项操作，共320 个区间，全部无引擎脚本；同一 SDK 配合产品源码 `1f12a9c572` 的旧播放器，有302 个区间执行引擎脚本，完整结果和轨迹相同。仅组件314 个区间、OFF 157 个区间验证共享行为；这两种配置没有供诊断夹具捕获的 Native 日志状态，OFF 还执行原来的 frame-sync 分支，核验器逐项记录这些明确差异，不宣称它们零脚本。普通 Release 无覆盖率探针，仅验证同一行为样本。
+
+原公开 API 清单170 个区间中，Sprite 的56 个残留已消除，总残留由102 降到46，仍为 Label 的14 个和 Graphics 的32 个区间。Sprite 原型的四个剩余脚本成员是 onLoad、onEnable、onDisable、onDestroy；实际 Native 生命周期由 C++ 执行，但这些旧接口仍可见，实现隐藏门禁继续开放。其他原型函数的 native 标志只作诊断，不替代实际调用证据。
+
+相关976 个 API/原生操作区间无引擎脚本；Widget 每 VM 的1,152 项、Camera/Canvas/渲染/组合组件通过。对象提交普通/getter 两组各610 个区间仍各有原来的六个残留。使用旧 SDK `7ca7b74f…6b7776e` 时，公开 API 行为、顺序和原型清单与既有基线一致。Sprite 分派器栈分配272 字节，主分派器72 字节；clang-format 12.0.1、类型检查、8 套／40 项 Jest 及 HTML5 重建哈希通过。
+
+当前 Native SDK 为2,558,242 字节，FNV-1a `5f506ddb40ca623e`，SHA-256 `05412aaefffd0327a4149f4e1797a3359013a5697825de6b7899dd0ad5c68de5`，继续按精确签名登记，不放宽未知 SDK。
+
+```powershell
+node native/tests/2d-poc/run-sprite-public-api.cjs <带探针播放器.exe> <本批data目录> <输出.json> ON
+node native/tests/2d-poc/run-sprite-public-api.cjs <普通Release播放器.exe> <同一data目录> <输出.json> ON --no-coverage
+node native/tests/2d-poc/verify-sprite-public-api.cjs native/tests/2d-poc/build/native-director-stage3/sprite-public-api docs/acceptance/native-2d-20261130/native-sprite-public-api-checkpoint.json
+```
+
+[检查点](acceptance/native-2d-20261130/native-sprite-public-api-checkpoint.json) 只签收本批 Release 访问器与方法及相关回归。完整177 配置与发布回退仍签收于产品源码 `9357765e80`；下一批继续 Label/Graphics，随后推进更广的 API、状态权威、内部隐藏、Editor/DEBUG 和其他平台。整帧最终目标没有完成。

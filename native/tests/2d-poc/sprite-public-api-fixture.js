@@ -1,0 +1,149 @@
+function observeSpritePublicAPI() {
+    const install = jsb.Node._installNativeShell;
+    globalThis.__spriteDiagnosticState = null;
+    if (install?.length !== 5) return;
+    const wrapped = function (...args) {
+        const result = Reflect.apply(install, this, args);
+        if (args[1]?.diagnosticsState && result?.state) globalThis.__spriteDiagnosticState = result.state;
+        return result;
+    };
+    Object.defineProperty(wrapped, 'length', { value: install.length }); jsb.Node._installNativeShell = wrapped;
+}
+function installSpritePublicAPIFixture(cc, mode) {
+    const { director, DirectorEvent: E } = cc, load = director.loadScene;
+    director.loadScene = function (_name, launched, unloaded) {
+        director.loadScene = load; director.runSceneImmediate(new cc.Scene('Sprite public API'), unloaded, launched);
+        setTimeout(() => run().catch(error => { console.error('SPRITE_PUBLIC_FAILED ' + error.stack); cc.game.end(); }), 250); return true;
+    };
+    async function run() {
+        const check = (value, message) => { if (!value) throw Error(message); };
+        const native = mode === 'ON', observations = [], results = [], trace = [];
+        const marker = jsb.fileUtils.getWritablePath() + 'sprite-public-restarted', restarted = jsb.fileUtils.isFileExist(marker);
+        const raw = Symbol('sprite API failure'), token = { tag: 'token' }, proto = cc.Sprite.prototype;
+        director.pause();
+        const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { error, threw: true }; } } };
+        const attempt = (name, action) => { observations.push(name); driver.action = action; check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
+        const call = (name, action) => { const value = attempt(name, action); if (value.threw) throw value.error; return value.value; };
+        const scalar = value => value === token ? 'token' : typeof value === 'number' && Number.isNaN(value) ? 'NaN'
+            : typeof value === 'symbol' || typeof value === 'bigint' ? String(value) : value;
+        const save = name => results.push({ name, trace: trace.splice(0) });
+        const backend = new Proxy({}, { get(_owner, key) {
+            trace.push('select:' + String(key));
+            return function (...args) { trace.push(['call:' + String(key), this === backend, args.map(scalar)]); return String(key).endsWith('Count') ? 0 : token; };
+        } });
+        const make = () => ({ _native: backend, _customMaterial: null, _materials: [], _materialInstances: [], _mask: null, _syncMaterial: proto._syncMaterial });
+        const fields = [['spriteAtlas', '_atlas', 'setAtlas'], ['trim', '_isTrimmedMode', 'setTrim'], ['grayscale', '_useGrayscale', 'setGrayscale'],
+            ['type', '_type', 'setType'], ['fillType', '_fillType', 'setFillType'], ['sizeMode', '_sizeMode', 'setSizeMode'],
+            ['srcBlendFactor', '_srcBlendFactor', 'setSrcBlendFactor'], ['dstBlendFactor', '_dstBlendFactor', 'setDstBlendFactor']];
+        for (const [name, field] of fields) {
+            const descriptor = Object.getOwnPropertyDescriptor(proto, name);
+            check(descriptor.get.name === 'get ' + name && descriptor.set.name === 'set ' + name && descriptor.get.length === 0 && descriptor.set.length === 1, name + ' accessor identity');
+            check(attempt(name + '-nonconstructible', () => new descriptor.set(token)).error instanceof TypeError, 'accessor nonconstructible');
+            for (const state of [null, undefined, false, 0, backend]) {
+                const value = make(); value._native = state;
+                const result = attempt(name + '-set-' + String(state === backend ? 'backend' : state), () => descriptor.set.call(value, token));
+                check(value[field] === token, 'write before optional backend');
+                check(!!result.threw === (name !== 'spriteAtlas' && (state === false || state === 0)), 'nullish behavior');
+                check(call(name + '-get-' + results.length, () => descriptor.get.call(value)) === token, 'borrowed getter');
+                results.push({ name, threw: !!result.threw, error: result.error?.name }); save(name + '-trace');
+            }
+            const value = make(); Object.defineProperty(value, field, { set() { throw raw; } });
+            check(attempt(name + '-write-error', () => descriptor.set.call(value, token)).error === raw, 'raw private write'); save(name + '-write-error');
+            const readFailure = make(); Object.defineProperty(readFailure, field, { get() { throw raw; } });
+            check(attempt(name + '-read-error', () => descriptor.get.call(readFailure)).error === raw, 'raw private read');
+            const nativeFailure = make(); Object.defineProperty(nativeFailure, '_native', { get() { throw raw; } });
+            const selected = attempt(name + '-native-read-error', () => descriptor.set.call(nativeFailure, token));
+            check(nativeFailure[field] === token && (name === 'spriteAtlas' ? !selected.threw : selected.error === raw), 'partial write before native read');
+        }
+        for (const name of ['fillStart', 'fillRange']) {
+            const descriptor = Object.getOwnPropertyDescriptor(proto, name);
+            for (const input of [-Infinity, Infinity, NaN, -0, 0n, 1n, Symbol('clamp'), { valueOf() { trace.push('valueOf'); return 0.25; } }]) {
+                const value = make(); value['_' + name] = 'before';
+                const result = attempt(name + '-clamp-' + results.length, () => descriptor.set.call(value, input));
+                results.push({ name, value: scalar(value['_' + name]), negativeZero: Object.is(value['_' + name], -0), threw: !!result.threw, error: result.error?.name }); save('clamp-trace');
+            }
+            const originalMath = Object.getOwnPropertyDescriptor(globalThis, 'Math'), value = make();
+            let reads = 0, stored = 'before';
+            Object.defineProperty(value, '_' + name, { get() { trace.push('field-read'); return stored; }, set(input) { trace.push(['field-write', scalar(input)]); stored = input; } });
+            value._native = new Proxy({}, { get(_owner, key) { trace.push('native-select:' + key); stored = token; return function (input) { trace.push(['native-call', input === token]); }; } });
+            const outer = { get min() { trace.push('min'); return function (...args) { trace.push(['min-call', this === outer, args]); return 0.8; }; } };
+            const inner = { get max() { trace.push('max'); return function (...args) { trace.push(['max-call', this === inner, args]); return 0.4; }; } };
+            try {
+                Object.defineProperty(globalThis, 'Math', { configurable: true, get() { trace.push('Math'); return ++reads === 1 ? outer : inner; } });
+                call(name + '-dynamic-Math', () => descriptor.set.call(value, 0.2));
+            } finally { Object.defineProperty(globalThis, 'Math', originalMath); }
+            check(reads === 2 && stored === token, 'dynamic Math and field reread'); save(name + '-dynamic-Math');
+            const failing = make(), actualMath = globalThis.Math;
+            failing['_' + name] = 'before';
+            try {
+                globalThis.Math = { get min() { trace.push('min'); return null; }, get max() { trace.push('max'); return function () { trace.push('max-call'); return 0.5; }; } };
+                check(attempt(name + '-noncallable-min', () => descriptor.set.call(failing, 0.2)).error instanceof TypeError, 'noncallable min');
+                check(failing['_' + name] === 'before', 'no write after clamp failure');
+            } finally { globalThis.Math = actualMath; }
+            save(name + '-clamp-failure');
+        }
+        const frame = Object.getOwnPropertyDescriptor(proto, 'spriteFrame'), frameOwner = { _spriteFrame: token,
+            _syncFrame() { trace.push('frame-sync'); }, get node() { throw Error('Release must not emit editor event'); } };
+        call('frame-same', () => frame.set.call(frameOwner, token));
+        call('frame-changed', () => frame.set.call(frameOwner, null)); check(frameOwner._spriteFrame === null, 'frame update');
+        check(call('frame-get', () => frame.get.call(frameOwner)) === null, 'frame getter');
+        check(trace.length === (typeof jsb.Node._createScriptComponent === 'function' ? 0 : 1), 'legacy frame sync branch'); save('frame-path');
+        const center = Object.getOwnPropertyDescriptor(proto, 'fillCenter');
+        const centerOwner = { _bindFillCenter() { trace.push('bind'); return token; } };
+        check(call('center-get', () => center.get.call(centerOwner)) === token, 'center selected bind'); save('center-get');
+        for (const state of [null, undefined, false, 0, backend]) {
+            let reads = 0;
+            const value = { get _native() { trace.push('native'); ++reads; return state; }, _fillCenter: { set(input) { trace.push(['fallback-set', input === token]); return raw; } } };
+            const input = state === backend ? { get x() { trace.push('x'); return 1; }, get y() { trace.push('y'); return 2; } } : token;
+            check(call('center-set-' + String(state === backend ? 'backend' : state), () => center.set.call(value, input)) === undefined, 'center ignores return');
+            check(reads === (state === backend ? 2 : 1), 'native truthy gate reread'); save('center-set');
+        }
+        const badCenter = { get x() { trace.push('x'); return 1; }, get y() { trace.push('y'); throw raw; } };
+        check(attempt('center-y-error', () => center.set.call({ _native: backend }, badCenter)).error === raw, 'center raw getter error'); save('center-y-error');
+        const atlasOwner = { get _atlas() { trace.push('atlas'); return { get getSpriteFrame() { trace.push('select-frame'); return function (name) { trace.push(['frame-call', name]); return token; }; } }; },
+            set spriteFrame(value) { trace.push(['frame-write', value === token]); } };
+        call('atlas-selected', () => proto.changeSpriteFrameFromAtlas.call(atlasOwner, 'selected')); save('atlas-selected');
+        Object.defineProperty(atlasOwner, 'spriteFrame', { set() { throw raw; } });
+        check(attempt('atlas-write-error', () => proto.changeSpriteFrameFromAtlas.call(atlasOwner, 'selected')).error === raw, 'atlas raw setter error'); save('atlas-error');
+        const state = globalThis.__spriteDiagnosticState;
+        if (state) {
+            call('atlas-default-warning', () => proto.changeSpriteFrameFromAtlas.call({ _atlas: null }, 'unused'));
+            const previous = state.ccWarn;
+            try {
+                state.ccWarn = function (message) { trace.push(message); };
+                call('atlas-missing-warning', () => proto.changeSpriteFrameFromAtlas.call({ _atlas: null }, 'unused')); save('atlas-warning');
+                state.ccWarn = function () { throw raw; };
+                check(attempt('atlas-warning-error', () => proto.changeSpriteFrameFromAtlas.call({ _atlas: null }, 'unused')).error === raw, 'warning raw error');
+            } finally { state.ccWarn = previous; }
+        }
+        const material = Object.getOwnPropertyDescriptor(proto, 'customMaterial');
+        for (const input of [null, token]) {
+            const value = make(); value._mask = { setType(type) { trace.push(['mask-type', type]); } };
+            call('material-set-' + String(input === token), () => material.set.call(value, input));
+            check(call('material-get-' + String(input === token), () => material.get.call(value)) === input, 'material identity'); save('material');
+        }
+        const materialOwner = make(); materialOwner._syncMaterial = function () { throw raw; };
+        check(attempt('material-override-error', () => material.set.call(materialOwner, token)).error === raw && materialOwner._customMaterial === token, 'selected override after write');
+        const maskFailure = make(); maskFailure._mask = { setType() { throw raw; } };
+        check(attempt('material-mask-error', () => proto._syncMaterial.call(maskFailure)).error === raw, 'mask raw error'); save('mask-error');
+        const changed = make();
+        changed._native = { ...Object.fromEntries(['getSharedMaterialCount', 'getMaterialInstanceCount'].map(key => [key, function () { return 0; }])),
+            setMaterial(input) { trace.push(['material-input', input === token]); changed._customMaterial = null; } };
+        changed._customMaterial = token; changed._mask = { setType(value) { trace.push(['changed-mask', value]); } };
+        call('material-reread-after-backend', () => proto._syncMaterial.call(changed)); save('material-reread');
+        check(call('material-refresh', () => proto.changeMaterialForDefine.call(make())) === undefined, 'deprecated retained API return'); save('refresh');
+        const host = new cc.Node('real-sprite-material'); host.active = false;
+        const sprite = host.addComponent(cc.Sprite), actualMaterial = call('real-material-new', () => new cc.Material());
+        call('real-material-set', () => { sprite.customMaterial = actualMaterial; });
+        check(call('real-material-get', () => sprite.customMaterial) === actualMaterial, 'real material identity');
+        call('real-material-clear', () => { sprite.customMaterial = null; }); check(sprite.customMaterial === null, 'real material clear');
+        call('real-material-refresh', () => sprite.changeMaterialForDefine());
+        host._destroyImmediate(); actualMaterial.destroy();
+        driver.action = driver.result = null; director.resume();
+        const sampleFile = jsb.fileUtils.getWritablePath() + (restarted ? 'sample-2.json' : 'sample-1.json');
+        jsb.fileUtils.writeStringToFile(JSON.stringify({ native, restarted, observations, results, diagnostics: !!state }), sampleFile);
+        console.log('SPRITE_PUBLIC ' + JSON.stringify({ sampleFile }));
+        if (native && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(E.END_FRAME, () => __restartVM()); }
+        else cc.game.end();
+    }
+}

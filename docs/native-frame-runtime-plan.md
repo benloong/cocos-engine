@@ -6,6 +6,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-30 Sprite 公开访问器与图集/材质检查点。** C++ 接管 Sprite 的13 组属性访问器、图集选帧、材质同步及保留的刷新入口；JSB 只交接编译常量、事件枚举和诊断引用，Web 不改。保留 Math 方法选择、钳制、后端参数重读、nullish/真值差异、用户覆写、原始异常与部分写入。两次 VM 的320 个专项区间无引擎脚本，同包旧播放器有302 个残留且结果/轨迹一致；相关976 个回归区间、Widget 每 VM 1,152 项、Camera/Canvas、普通 Release 行为及旧 SDK 兼容通过。原170 区间清单中 Sprite 残留清零，总残留从102 降至46，仍属于 Label/Graphics；四个旧生命周期方法仍可在 Sprite 原型上看到，未据此关闭实现隐藏。完整 Windows 队列仍签收于 `9357765e80`，下一批推进 Label 与 Graphics。[检查点](acceptance/native-2d-20261130/native-sprite-public-api-checkpoint.json) · [职责与复现](native-input-runtime.md#sprite-公开访问器与图集材质)
+
 **2026-11-30 公开 Vec2 构造依赖检查点。** C++ 接管公开 Vec2/v2 构造、clone 和既有 set 初始化，跳过默认空 ValueType 构造并保留动态父构造、派生/newTarget、字段求值和原始错误；JSB 只交接声明、描述符和注册表，Web 不改。修复 UI 数学视图对公开构造代理的父类型读取。两次 VM 的140 个专项区间及836 个相关回归区间无引擎脚本；同包旧播放器有136 个专项残留，四配置结果与顺序一致。Widget 每 VM 1,152 项、Camera/Canvas、普通 Release 行为、格式/栈、类型、40 项 Jest 与 HTML5 哈希通过。原公开 API 的102/170 个残留区间仍存在，但其中实际 Vec2/ValueType 构造函数已消除；下一步接管 Sprite 访问器、填充与图集操作。完整 Windows 队列签收仍对应 `9357765e80`，其余数学 API、组件 API 和整帧门禁继续开放。[检查点](acceptance/native-2d-20261130/native-vec2-constructor-checkpoint.json) · [职责与复现](native-input-runtime.md#公开-vec2-构造依赖)
 
 **2026-11-30 公开渲染组件 API 的失败基线已建立。** 使用已验收产品源码 `9357765e80` 和同一 SDK，实际调用 Sprite、Label、Graphics、RichText、Mask 的85 项操作；两次 VM 的170 个区间中102 个仍执行引擎脚本，公开 API 零执行门禁明确失败。旧播放器106/170、仅组件110/170、OFF 85/85 个区间执行引擎脚本，四组操作结果和顺序一致。入口原型检查仅作诊断，不作为执行证明。下一批依次接管调用中实际构造的 Vec2/ValueType、Sprite 访问器与图集选择、Label 字体/缓存/阴影辅助方法、Graphics 路径与 impl 获取；保持用户覆写、原始异常和参数顺序，并继续扩展真实 API 覆盖。[失败基线](acceptance/native-2d-20261130/native-renderer-public-api-baseline.json)

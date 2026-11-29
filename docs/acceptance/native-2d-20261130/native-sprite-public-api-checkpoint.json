@@ -1,0 +1,403 @@
+{
+  "date": "2026-11-30",
+  "status": "Native Sprite public accessors and atlas/material operations checkpoint verified",
+  "goalComplete": false,
+  "allGatesAccepted": false,
+  "parent": "1f12a9c572",
+  "sdk": "05412aaefffd0327a4149f4e1797a3359013a5697825de6b7899dd0ad5c68de5",
+  "web": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db",
+  "players": {
+    "signed-ON": {
+      "executable": "c148937e67bc5b2a9df59af41422ee500ef980ed58f617b7bf2eca49bb36ef8f",
+      "cache": "c8ceafef3748f36c8e27af40d917073628dc44d1fa2be82e089b6d973b8889c5",
+      "build": "3ec3e4c3d0aed7bb50f8b24a3fba37b6f0acd85ada0495317ad9b05966933a9d"
+    },
+    "signed-OFF": {
+      "executable": "905202f037b13658edd9dcbe265d1b389899332b7a96908b78671fcfbdb6be2d",
+      "cache": "205a77a71be7867b1395fae3c899eaf55fe0488bfeec98c55e6c39ea7155cfa3",
+      "build": "bc5110a063226c2c503d9a0e44eb3e8ee09013e9bb9a5f9c499ee660c644dcd4"
+    },
+    "components-only": {
+      "executable": "6bb6ea4b0ba76ea28ff1dd51886ff51292dee5f05acbf43979d022e7ceeca4a2",
+      "cache": "7e880845308af72745d148dda47788689b013d5d7182259f09410b6aeec35cb0",
+      "build": "cb98b655c19750e1c92110646850a5edf55b400fc5134e45c7c0f6f7bfa93388"
+    },
+    "release-ON": {
+      "executable": "a30b98a384c5ce94c7e4d3849ea1f97375b12cfad8b70196e886cdfb772952bf",
+      "cache": "c0d86c9cb31137f8f74e0eb8993bceabac433415dee6648f8f3777da211d495d",
+      "build": "c04228b98f950d01bc267a5d43f45501ed0f34d8b216d698c59ce0048baabe3a"
+    }
+  },
+  "gates": {
+    "spriteIntervals": 320,
+    "spriteEngineExecution": 0,
+    "positiveCalibrationEngineIntervals": 302,
+    "regressionIntervalsWithoutEngineExecution": 976,
+    "ordinaryReleaseBehavior": true,
+    "widgetNumericCasesPerVM": 1152,
+    "publicAPIEngineIntervalsBefore": 102,
+    "publicAPIEngineIntervalsNow": 46,
+    "publicAPIZeroGate": false,
+    "newWindowsFullCohort": false,
+    "inheritedWindowsProductSource": "9357765e80",
+    "nativeFormat": "12.0.1",
+    "stack": 272
+  },
+  "residual": [
+    {
+      "operation": "label-systemFont-set",
+      "functions": [
+        {
+          "name": "set useSystemFont",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "label-systemFont-get",
+      "functions": [
+        {
+          "name": "get useSystemFont",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "label-cacheMode-set",
+      "functions": [
+        {
+          "name": "updateRenderData",
+          "count": 1
+        },
+        {
+          "name": "set cacheMode",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "label-cacheMode-get",
+      "functions": [
+        {
+          "name": "get cacheMode",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "label-shadowOffset-get",
+      "functions": [
+        {
+          "name": "get shadowOffset",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "label-shadowOffset-set",
+      "functions": [
+        {
+          "name": "set shadowOffset",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "label-updateRenderData",
+      "functions": [
+        {
+          "name": "updateRenderData",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-clear-53",
+      "functions": [
+        {
+          "name": "clear",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-moveTo-54",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "moveTo",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-lineTo-55",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "lineTo",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-lineTo-56",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "lineTo",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-close-57",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "close",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-rect-58",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "rect",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-fillRect-59",
+      "functions": [
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "fillRect",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-circle-60",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "circle",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-ellipse-61",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "ellipse",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-roundRect-62",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "roundRect",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-arc-63",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "arc",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-bezierCurveTo-64",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "bezierCurveTo",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-quadraticCurveTo-65",
+      "functions": [
+        {
+          "name": "get impl",
+          "count": 1
+        },
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "quadraticCurveTo",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-stroke-66",
+      "functions": [
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "stroke",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-fill-67",
+      "functions": [
+        {
+          "name": "_ensureNative",
+          "count": 1
+        },
+        {
+          "name": "fill",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "graphics-clear-68",
+      "functions": [
+        {
+          "name": "clear",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "evidence": {
+    "ON": "d72ec8ba2977895997eca90aad9fe9d65d3f8018457a2fdb6ace9b045168f955",
+    "before": "1839ea986d95b9e1aec4c59115fcef3e6159416d3826cefb6ab42a29b456ee40",
+    "components-only": "77526b454ca3c6503559216a1b49c386a66a2bd9ad636d5f6f376bf31dcb0c12",
+    "signed-OFF": "f7f2e535d3eecb692fb013b5a7ecb7d9be48f4aceed6d3f9375d9007ac6cdb03",
+    "release-ON": "906cf53358fe92dae0b6d9deaafb012acd6a6d1395a8e5a7bc384f3838cf4058",
+    "public-ON": "a42ca5a55c1315fa4e07437cb7f197c543cab30046ad2d5639846bfeae033a54",
+    "old-SDK": "323a43f7956aa98b41a96c41258b78233347dd63430292fe685b2fc25b670e8f",
+    "reg-vec2-constructor": "e16f3d8e24439040de8eb3d4acf392adcf9b5ea7ec61e64f96e3b45bcf54cd8e",
+    "reg-renderer-restoration": "e731a7d76d8aa99649e215c7db74277c76a261f47aa0d641b92fc61ec5284521",
+    "reg-node-component-restore": "f0c843923215d7ad213c7cc985d7a112a51c2c05ebd1fe2d4881af9d4a05c4c1",
+    "reg-object-graph-clone": "94e2676c38a35f8f272ea6d44a7c4efcb102065fca3c6a58580b75f93165c190",
+    "reg-node-shell-errors": "40ddb9cc95a2366f483ef0f79f236107ade19ce5b547a53ce1e733627863625f",
+    "reg-camera-coordinate": "5c8c672ab7daa890a9e01611273337530ec3d4f4ca822e8739e10b8d981bfa1e",
+    "reg-camera-special-views": "091c5d649a4c5978cd362d582daa353ad925204b6be7aea6d6e9fd706949ea6d",
+    "reg-color-constructor": "bb321e0efb5eec3f4785bf5fd130d0e2cb9a19f1b75347767646ce22f49ec6cf",
+    "reg-public-class-queries": "b6b19eb81ffb3bb38a284f9dbd2915dd311bf2039be67bfcffd141ec3268585b",
+    "reg-widget-operations": "bcc9ee877cec031151a5533db8f64cdfa58a4c32cc2a1d555fcc074b024a94ff",
+    "reg-object-commit": "18c07dad3df4f799e0b075b6950c57ac3e4eab2697e3ca9817d9c66b4d855fbb",
+    "reg-object-commit-getter": "d08abf85d211cc296feca5d3afc97f4df3b292c2830fa5fddfb17239f326eef1",
+    "reg--widgets": "98ee03e2098488e88bfef7b8012aa2cfb02cd9b0de6d3648e6e6f6545ed13f6a",
+    "reg--camera-canvas": "5c41e02bb959a0eb908df060175bbb636c0d7249c3f7c5bf5edb0942328c0881",
+    "stack": "e937c6f8842277246ec07c6f5e7dccd25932ca26f1fedb5b26ce470ea53aeb3f",
+    "format": "bf9875a052d5a8dd7c2932f2d8e21e88ec9470e496e4d95e069527a62bebc0b4",
+    "jest": "629ab6e0d2af49f28be45c2ed7715a361b72380bdcbfbe46808b76eca01022bf",
+    "nativeSDKBuild": "3ad111095d814697520fa7c3304fa4e810f27ac57d716ce7d4e8eaf9e08f2950",
+    "html5Build": "d0be693f6e6dc66cf2b6788999953fc9f9b11ef37c3e65f46bd09c76cf4dea0f",
+    "typeCheck": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "sources": {
+    "cocos/2d/components/sprite.jsb.ts": "0c70f9417617295fe7e48c69fe7ff803b9c3ca085370f7985a201420ff168d5f",
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "8a79c6b9515d1f88b98a007e6a5d12ee8555f184e27db26c46edc84eee7b36cf",
+    "native/tests/2d-poc/sprite-public-api-fixture.js": "a36ac05388211602a006e81d07329a3139156ca31b52251b1572fc31e2a1b384",
+    "native/tests/2d-poc/run-sprite-public-api.cjs": "8c8175023d179724fadf0a190bb5738746137ae66611c66d270a59425d8aeada",
+    "native/tests/2d-poc/verify-sprite-public-api.cjs": "a317af1cfee85447c22955bbc2eb29cb175516e94933218265db3f2391b81c45",
+    "native/tests/2d-poc/run-native-dispatch-stack.cjs": "3eb14f33f5fe1a205a66221488f875865a0bfeaa61b9dcf610e62372cc03c3c1"
+  },
+  "limitations": [
+    "Release Sprite accessors and selected methods are verified; Editor/DEBUG warnings and frame-change behavior remain separately gated.",
+    "The four old lifecycle methods remain visible on the Sprite prototype; lifecycle execution and implementation hiding are distinct gates.",
+    "Components-only and OFF retain legacy scripting and warning-state availability; OFF invokes its existing frame-sync branch.",
+    "Two object-commit profiles retain six historical engine intervals. The complete API and whole-frame objectives remain open.",
+    "Full Windows cohort remains accepted for product source 9357765e80; broader APIs, state authority, implementation hiding and platform gates remain open."
+  ]
+}
