@@ -282,6 +282,7 @@ enum Method { FIELD,
               ROOT_MODEL_DESTROY,
               ROOT_LIGHT_DESTROY,
               ROOT_LIGHT_RECYCLE,
+              MODEL_VIEW_CTOR,
               CONTAINER_ADD,
               CONTAINER_REMOVE,
               SCALABLE_DESTROY,
@@ -465,6 +466,7 @@ bool nativeComponentCleanup = false;
 bool nativeObjectCleanup = false;
 v8::Global<v8::Private> methodKey, directorConstructorKey;
 v8::Global<v8::Private> rootPoolViewKey;
+v8::Global<v8::Private> rootFactoryViewKey;
 struct RootFactoryType {
     se::Class* type{nullptr};
     se::Value constructor;
@@ -2409,6 +2411,82 @@ bool shrinkRootPoolView(T* object) {
 bool configureRootPoolViews(cc::Root* owner) {
     return owner->setPoolViews(updateRootPoolView<cc::scene::Model>, updateRootPoolView<cc::scene::Light>, shrinkRootPoolView<cc::scene::Model>, shrinkRootPoolView<cc::scene::Light>, register_root_pool_maintenance, unregister_root_pool_maintenance);
 }
+bool rootFactoryViews(Value receiver, v8::Local<v8::Map>& views) {
+    Value value;
+    const auto owner = receiver.As<v8::Object>();
+    if (!owner->GetPrivate(context(), rootFactoryViewKey.Get(isolate())).ToLocal(&value)) return false;
+    if (!value->IsMap()) {
+        value = v8::Map::New(isolate());
+        if (!owner->SetPrivate(context(), rootFactoryViewKey.Get(isolate()), value).FromMaybe(false)) return false;
+    }
+    views = value.As<v8::Map>();
+    return true;
+}
+bool rootScriptObjectType(se::Object* object, bool model) {
+    if (!object || !object->getPrivateData()) return false;
+    if (model) {
+        for (auto* type : {__jsb_cc_scene_Model_class, __jsb_cc_MorphModel_class, __jsb_cc_SkinningModel_class, __jsb_cc_BakedSkinningModel_class})
+            if (object->_getClass() == type) return true;
+    } else {
+        if (object->_getClass() == __jsb_cc_scene_Light_class) return true;
+        for (size_t index = 1; index < rootFactoryTypes.size(); ++index)
+            if (object->_getClass() == rootFactoryTypes[index].type) return true;
+    }
+    return false;
+}
+template <class T>
+T* constructRootScriptObject(cc::Root* owner, uint64_t id) {
+    if (!owner->arePoolViewsReady()) return nullptr;
+    auto* view = se::NativePtrToObjectMap::findFirst(owner);
+    if (!view) {
+        fail("Root factory view is unavailable");
+        return nullptr;
+    }
+    v8::Local<v8::Map> factories;
+    Value constructor, object;
+    if (!rootFactoryViews(view->_getJSObject(), factories) || !factories->Get(context(), v8::BigInt::NewFromUnsigned(isolate(), id)).ToLocal(&constructor) || !construct(constructor, {}, constructor, object)) return nullptr;
+    auto* wrapper = object->IsObject() && !object->IsProxy() ? se::internal::getPrivate(isolate(), object) : nullptr;
+    if (!rootScriptObjectType(wrapper, std::is_same_v<T, cc::scene::Model>)) {
+        fail("Root factory must construct the corresponding native Model or Light");
+        return nullptr;
+    }
+    auto* native = static_cast<T*>(wrapper->getPrivateData());
+    Value retained;
+    if (!rootPoolResult(owner, native, wrapper->_getClass(), view->_getJSObject(), retained)) return nullptr;
+    return native;
+}
+bool rootScriptFactory(cc::Root* owner, bool model, Value receiver, Value constructor, Value runtime, Value& result) {
+    if (model && rootFactoryTypes[0].type) {
+        const auto prepare = [&](Value ctor) {
+            if (!geometryMethod(ctor, "function(){this._device=deviceManager.gfxDevice;}")) return true;
+            Value data, kind;
+            if (!tagged(ctor, data)) return false;
+            if (data->IsArray() && data.As<v8::Array>()->Get(context(), 0).ToLocal(&kind) && kind->StrictEquals(v8::Integer::New(isolate(), MODEL_VIEW_CTOR))) return true;
+            return tagAssetMethod(ctor, MODEL_VIEW_CTOR, {runtime});
+        };
+        Value ctor;
+        auto* type = rootFactoryTypes[0].type;
+        if (passiveProperty(type->getProto()->_getJSObject(), key("_ctor"), "value", ctor) && !prepare(ctor)) return false;
+        if (type->_getCtor().has_value() && type->_getCtor().value() && !prepare(type->_getCtor().value()->_getJSObject())) return false;
+    }
+    uint64_t id;
+    if (!native_event_identity(constructor, id)) return false;
+    v8::Local<v8::Map> views, updated;
+    if (!rootFactoryViews(receiver, views) || !views->Set(context(), v8::BigInt::NewFromUnsigned(isolate(), id), constructor).ToLocal(&updated)) return false;
+    if (model) {
+        auto* object = owner->createScriptModel(id, [owner, id] { return constructRootScriptObject<cc::scene::Model>(owner, id); });
+        if (!object) return false;
+        auto* view = se::NativePtrToObjectMap::findFirst(object);
+        if (!view || !rootPoolResult(owner, object, view->_getClass(), receiver, result)) return false;
+    } else {
+        auto* object = owner->createScriptLight(id, [owner, id] { return constructRootScriptObject<cc::scene::Light>(owner, id); });
+        if (!object) return false;
+        auto* view = se::NativePtrToObjectMap::findFirst(object);
+        if (!view || !rootPoolResult(owner, object, view->_getClass(), receiver, result)) return false;
+    }
+    Value ignored;
+    return dynamic(result, "initialize", {}, ignored);
+}
 bool rootFactoryCall(Method kind, Value receiver, const Arguments& arguments, Value fallback, Value runtime, Value& result) {
     auto* wrapper = receiver->IsObject() && !receiver->IsProxy() ? se::internal::getPrivate(isolate(), receiver) : nullptr;
     auto* owner = wrapper && wrapper->_getClass() == __jsb_cc_Root_class ? static_cast<cc::Root*>(wrapper->getPrivateData()) : nullptr;
@@ -2423,7 +2501,7 @@ bool rootFactoryCall(Method kind, Value receiver, const Arguments& arguments, Va
                 break;
             }
         }
-        if (index == rootFactoryTypes.size()) return call(fallback, receiver, arguments, result);
+        if (index == rootFactoryTypes.size()) return rootScriptFactory(owner, kind == ROOT_MODEL_CREATE, receiver, argument, runtime, result);
         Value prototype, constructor;
         auto& entry = rootFactoryTypes[index];
         if (!passiveProperty(argument, key("prototype"), "value", prototype) || !prototype->StrictEquals(entry.type->getProto()->_getJSObject()) || !passiveProperty(prototype, key("constructor"), "value", constructor) || !constructor->StrictEquals(argument)) return call(fallback, receiver, arguments, result);
@@ -2476,19 +2554,32 @@ bool rootFactoryCall(Method kind, Value receiver, const Arguments& arguments, Va
     auto* object = argument->IsObject() && !argument->IsProxy() ? se::internal::getPrivate(isolate(), argument) : nullptr;
     if (!object || !object->getPrivateData()) return call(fallback, receiver, arguments, result);
     const bool model = kind == ROOT_MODEL_DESTROY;
+    Value actualConstructor;
+    if (!get(argument, "constructor", actualConstructor)) return false;
+    uint64_t factoryID;
+    if (!native_event_identity(actualConstructor, factoryID)) return false;
+    const bool scriptPool = model ? owner->hasScriptModelPool(factoryID) : owner->hasScriptLightPool(factoryID);
+    if (scriptPool && !rootScriptObjectType(object, model)) return fail("Root pool return requires the corresponding native Model or Light");
     bool known = false;
     Value constructor;
-    if (!passiveProperty(argument, key("constructor"), "value", constructor)) return call(fallback, receiver, arguments, result);
+    constructor = actualConstructor;
     for (size_t index = model ? 0 : 1; index < (model ? 1 : rootFactoryTypes.size()); ++index)
         if (object->_getClass() == rootFactoryTypes[index].type && constructor->StrictEquals(js(rootFactoryTypes[index].constructor))) known = true;
-    if (!known) return call(fallback, receiver, arguments, result);
+    if (!known && !scriptPool) return call(fallback, receiver, arguments, result);
     auto* nativeModel = model ? static_cast<cc::scene::Model*>(object->getPrivateData()) : nullptr;
     auto* nativeLight = model ? nullptr : static_cast<cc::scene::Light*>(object->getPrivateData());
-    if (model ? !owner->hasModelPool(nativeModel) : !owner->hasLightPool(nativeLight)) return call(fallback, receiver, arguments, result);
-    if (model)
-        owner->returnModelToPool(nativeModel);
-    else if (kind == ROOT_LIGHT_RECYCLE)
-        owner->returnLightToPool(nativeLight);
+    if (!scriptPool && (model ? !owner->hasModelPool(nativeModel) : !owner->hasLightPool(nativeLight))) return call(fallback, receiver, arguments, result);
+    if (model) {
+        if (scriptPool)
+            owner->returnScriptModel(factoryID, nativeModel);
+        else
+            owner->returnModelToPool(nativeModel);
+    } else if (kind == ROOT_LIGHT_RECYCLE) {
+        if (scriptPool)
+            owner->returnScriptLight(factoryID, nativeLight);
+        else
+            owner->returnLightToPool(nativeLight);
+    }
     Value scene, ignored;
     if (!get(argument, "scene", scene)) return false;
     if (truth(scene)) {
@@ -4641,6 +4732,10 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         Value fallback, runtime;
         return capture(1, fallback) && capture(2, runtime) && rootFactoryCall(kind, receiver, arguments, fallback, runtime, result);
     }
+    if (kind == MODEL_VIEW_CTOR) {
+        Value runtime, devices;
+        return capture(1, runtime) && get(runtime, "devices", devices) && get(devices, "gfxDevice", value) && set(receiver, "_device", value);
+    }
     if (kind == CONTAINER_ADD || kind == CONTAINER_REMOVE) {
         Value manager, shrink, pools, length, handle, last;
         if (!capture(1, manager) || !capture(2, shrink)) return false;
@@ -6706,6 +6801,7 @@ void initialize() {
     methodKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.node.runtime.method")));
     directorConstructorKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.director.constructor")));
     rootPoolViewKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.root.pool.views")));
+    rootFactoryViewKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.root.factory.views")));
     Value object, method, prototype;
     context()->Global()->Get(context(), key("Reflect")).ToLocal(&object);
     for (const auto& entry : {std::pair<const char*, se::Value*>{"get", &reflectGet}, {"set", &reflectSet}, {"construct", &reflectConstruct}, {"isExtensible", &reflectExtensible}, {"preventExtensions", &reflectPreventExtensions}}) {
@@ -6753,6 +6849,7 @@ void initialize() {
         builtinPipelineRuntime.setUndefined();
         directorConstructorKey.Reset();
         rootPoolViewKey.Reset();
+        rootFactoryViewKey.Reset();
         for (auto& entry : rootFactoryTypes) {
             entry.constructor.setUndefined();
             entry.initialize.setUndefined();
@@ -6871,6 +6968,14 @@ bool remember_native_root_factories() {
 }
 bool is_native_frame_callback_bridge(se::Object* callback) {
     return callback && geometryMethod(callback->_getJSObject(), "(receiver,method,argument,hasArgument,failed)=>invokeScriptEvent(()=>{if(failed)throwmethod;Reflect.apply(method,receiver,hasArgument?[argument]:[]);})");
+}
+bool adapt_native_model_constructor(se::Object* receiver, se::Object* method, bool& handled) {
+    handled = false;
+    Value data, kind, ignored;
+    if (!receiver || !method || !tagged(method->_getJSObject(), data)) return true;
+    if (!data->IsArray() || !data.As<v8::Array>()->Get(context(), 0).ToLocal(&kind) || !kind->StrictEquals(v8::Integer::New(isolate(), MODEL_VIEW_CTOR))) return true;
+    handled = true;
+    return run(data.As<v8::Object>(), receiver->_getJSObject(), {}, ignored);
 }
 bool install_native_pool_lifecycle(se::Object* manager, se::Object* shrink) {
     initialize();
@@ -7388,6 +7493,12 @@ bool configure_native_node_views(Object metadata, Value& response) {
             const auto runtime = v8::Object::New(isolate());
             for (const auto* name : {"legacy", "pipeline", "devices", "settings", "settingsType", "pipelineSetup"}) {
                 if (!get(setup, name, value) || !runtime->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
+            }
+            if (rootFactoryTypes[0].type) {
+                Value ctor;
+                if (passiveProperty(rootFactoryTypes[0].type->getProto()->_getJSObject(), key("_ctor"), "value", ctor) && geometryMethod(ctor, "function(){this._device=deviceManager.gfxDevice;}")) {
+                    if (!tagAssetMethod(ctor, MODEL_VIEW_CTOR, {runtime})) return false;
+                }
             }
             Value callbackOwner, callbackDescriptor, callback;
             if (!get(setup, "pipelineBuildOwner", callbackOwner) || !get(setup, "pipelineBuildDescriptor", callbackDescriptor)) return false;

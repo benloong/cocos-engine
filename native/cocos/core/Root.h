@@ -233,6 +233,12 @@ public:
     bool arePoolViewsReady() const { return !_poolViewsPending; }
     bool returnModelToPool(scene::Model *model);
     bool returnLightToPool(scene::Light *light);
+    scene::Model *createScriptModel(uint64_t key, std::function<scene::Model *()> factory);
+    scene::Light *createScriptLight(uint64_t key, std::function<scene::Light *()> factory);
+    bool returnScriptModel(uint64_t key, scene::Model *model);
+    bool returnScriptLight(uint64_t key, scene::Light *light);
+    bool hasScriptModelPool(uint64_t key) const;
+    bool hasScriptLightPool(uint64_t key) const;
 #endif
 
     scene::Camera *createCamera() const;
@@ -374,6 +380,8 @@ private:
 
     std::unordered_map<std::type_index, RootObjectPool<scene::Model> *> _modelPools;
     std::unordered_map<std::type_index, RootObjectPool<scene::Light> *> _lightPools;
+    std::unordered_map<uint64_t, RootObjectPool<scene::Model> *> _scriptModelPools;
+    std::unordered_map<uint64_t, RootObjectPool<scene::Light> *> _scriptLightPools;
     PoolViews _poolViews{};
     std::vector<RootObjectPoolBase *> _pools;
     bool _poolViewsPending{false};

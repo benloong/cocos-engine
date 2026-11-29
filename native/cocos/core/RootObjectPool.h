@@ -17,6 +17,7 @@ public:
                               INVALID_SIZE };
     virtual ShrinkResult tryShrink() = 0;
     virtual void destroy() = 0;
+    virtual bool contains(const RefCounted *object) const = 0;
 };
 
 // Root-private storage. Each backing slot owns a reference, including slots
@@ -29,10 +30,10 @@ public:
     using Changed = std::function<void(T *)>;
     using BeforeShrink = std::function<bool(T *)>;
 
-    RootObjectPool(Factory factory, Destroy destroy, size_t batch, Changed changed = {}, BeforeShrink beforeShrink = {})
+    RootObjectPool(Factory factory, Destroy destroy, size_t batch, Changed changed = {}, BeforeShrink beforeShrink = {}, bool eager = true)
     : _factory(std::move(factory)), _destroy(std::move(destroy)), _batch(std::max<size_t>(batch, 1)), _changed(std::move(changed)), _beforeShrink(std::move(beforeShrink)) {
         try {
-            refill();
+            if (eager) initialize();
         } catch (...) {
             clearSlots();
             throw;
@@ -44,8 +45,13 @@ public:
     RootObjectPool &operator=(const RootObjectPool &) = delete;
 
     T *alloc() {
-        if (_free == 0) refill();
+        if (_free == 0 && !refill()) return nullptr;
         return _slots[--_free];
+    }
+
+    bool initialize() {
+        _free = _batch;
+        return fill();
     }
 
     void free(T *object) {
@@ -53,14 +59,15 @@ public:
         ++_free;
     }
 
-    bool contains(const T *object) const { return std::find(_slots.begin(), _slots.end(), object) != _slots.end(); }
+    bool contains(const RefCounted *object) const override { return object && std::find(_slots.begin(), _slots.end(), object) != _slots.end(); }
 
     ShrinkResult tryShrink() override {
         if (_free <= _batch) return ShrinkResult::COMPLETE;
         const size_t count = _free / 2 >= _batch ? _free / 2 : (_free - _batch + 1) / 2;
         const size_t first = _free - count;
         for (size_t index = first; index < _free; ++index) {
-            auto *object = _slots[index];
+            auto *object = index < _slots.size() ? _slots[index] : nullptr;
+            if (!object) return ShrinkResult::CALLBACK_FAILED;
             object->addRef();
             bool ok = true;
             try {
@@ -84,7 +91,8 @@ public:
     }
 
     void destroy() override {
-        for (size_t index = 0; index < _free; ++index) _destroy(_slots[index]);
+        for (size_t index = 0; index < _free && index < _slots.size(); ++index)
+            if (_slots[index]) _destroy(_slots[index]);
         _free = 0;
         clearSlots();
     }
@@ -119,10 +127,20 @@ private:
         _slots.resize(size, nullptr);
     }
 
-    void refill() {
+    bool fill() {
         resizeSlots(_batch);
-        for (size_t index = 0; index < _batch; ++index) setSlot(index, _factory());
+        for (size_t index = 0; index < _batch; ++index) {
+            auto *object = _factory();
+            if (!object) return false;
+            setSlot(index, object);
+        }
+        return true;
+    }
+
+    bool refill() {
+        if (!fill()) return false;
         _free = _batch;
+        return true;
     }
 
     void clearSlots() { resizeSlots(0); }

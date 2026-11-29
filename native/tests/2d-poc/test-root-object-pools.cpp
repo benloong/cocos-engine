@@ -178,5 +178,31 @@ int main() {
     require(root.setPoolViews(nullptr, nullptr, nullptr, nullptr, registerPoolView, nullptr) && root.arePoolViewsReady());
     root.destroy();
     require(Model::alive == alive);
+    std::vector<Model *> createdA, createdB;
+    auto factoryA = [&] { auto *model = new Model(); createdA.push_back(model); return model; };
+    auto *scriptA = root.createScriptModel(11, factoryA);
+    auto *scriptB = root.createScriptModel(22, [&] { auto *model = new Model(); createdB.push_back(model); return model; });
+    require(createdA.size() == 10 && createdB.size() == 10 && scriptA == createdA.back() && scriptB == createdB.back());
+    require(root.returnScriptModel(11, scriptA));
+    require(root.createScriptModel(11, []() -> cc::scene::Model * { std::abort(); }) == scriptA);
+    int partial = 0;
+    require(root.createScriptModel(33, [&]() -> cc::scene::Model * { if (++partial == 3) return nullptr; return new Model(); }) == nullptr);
+    require(!root.hasScriptModelPool(33) && Model::alive == alive + 22);
+    require(root.createScriptModel(33, [] { return new Model(); }) != nullptr && root.hasScriptModelPool(33));
+    int outer = 0, inner = 0;
+    require(root.createScriptModel(44, [&] {
+        if (++outer == 1) require(root.createScriptModel(44, [&] { ++inner; return new Model(); }) != nullptr);
+        return new Model();
+    }) != nullptr);
+    require(outer == 10 && inner == 10);
+    int firstLight = 0, secondLight = 0;
+    auto *scriptLight = root.createScriptLight(11, [&] { ++firstLight; return new Light(); });
+    require(root.createScriptLight(22, [&] { ++secondLight; return new Light(); }) != scriptLight && firstLight == 4 && secondLight == 4);
+    require(root.returnScriptLight(11, scriptLight) && root.createScriptLight(11, []() -> cc::scene::Light * { std::abort(); }) == scriptLight);
+    root.destroy();
+    require(Model::alive == alive && Light::alive == 0);
+    int destroying = 0;
+    require(root.createScriptModel(55, [&] { if (++destroying == 1) root.destroy(); return new Model(); }) == nullptr);
+    require(destroying == 10 && !root.hasScriptModelPool(55) && Model::alive == alive);
     std::puts("NATIVE_ROOT_OBJECT_POOLS_OK");
 }

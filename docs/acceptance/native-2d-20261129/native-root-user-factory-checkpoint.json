@@ -1,0 +1,121 @@
+{
+  "date": "2026-11-29",
+  "phase": 87,
+  "status": "Implementation checkpoint; full phase and full-frame goal remain unaccepted",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "platform": "Windows MSVC x64 / V8 / diagnostic Release ON",
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-pool-lifecycle-checkpoint.json",
+    "sha256": "0012918f7bf2ccc58ec2d368b804710c3205225c9d813f92a6a721d1c9fcf701"
+  },
+  "scope": "C++ Root owns constructor-keyed Model/Light script-factory pools, including partially constructed/orphan pools. JS constructor identities and instance views live in Root-private VM maps; C++ callbacks retain only Root pointers and numeric keys. Valid native Model/Light subclasses, Proxy constructors, raw exceptions, reentry and cycles are verified.",
+  "behavior": {
+    "mode": "ON",
+    "behavior": true,
+    "observations": [
+      "user-model-a",
+      "user-model-b",
+      "user-model-return",
+      "user-model-reuse",
+      "user-model-return-again",
+      "user-light",
+      "user-light-recycle",
+      "user-light-reuse",
+      "user-light-return",
+      "user-constructor-fails",
+      "user-constructor-retry",
+      "user-constructor-reentry",
+      "user-model-checkout",
+      "user-constructor-getter",
+      "user-proxy-constructor",
+      "user-proxy-return",
+      "user-proxy-reuse"
+    ],
+    "results": [
+      {
+        "proxyConstructs": 10,
+        "proxyPrototypes": 10
+      },
+      {
+        "counts": {
+          "a": 10,
+          "b": 10,
+          "light": 4,
+          "initialize": 3,
+          "destroy": 3,
+          "partial": 13,
+          "outer": 10,
+          "inner": 10
+        },
+        "constructorReads": 1,
+        "metadata": true,
+        "rawIdentity": true,
+        "constructorDescriptor": true
+      }
+    ],
+    "cycleCollected": true
+  },
+  "baselineCycleCollected": false,
+  "userFactoryIntervals": 34,
+  "engineScriptIntervals": 0,
+  "defaultFactoryIntervals": 76,
+  "noNewScriptExports": true,
+  "webChanged": false,
+  "jsbProtocolChanged": false,
+  "newSmartPointers": false,
+  "cameraPixelParity": true,
+  "lightingPixelParity": true,
+  "maintenancePassed": true,
+  "logs": {
+    "root-user-factory-core": "14602eba402d97684398d55737d4618ac6e547667502630360925aa3d89fd0f8",
+    "root-user-factory-format": "9bf8a6664b43e51900e4431ca8f030c840235260547b432dcd2ee3e8b2f75553"
+  },
+  "evidence": {
+    "root-user-factory-ON": {
+      "artifact": "root-user-factory-ON.json",
+      "sha256": "32ba72305c90abaf08f9ec68bf7149a5f9ed12b75b926eee9a5c60ef4aba4a4b"
+    },
+    "root-user-factory-before": {
+      "artifact": "root-user-factory-before.json",
+      "sha256": "07f74ac755ea2ea1849274a2a80c65afc078e1eb2110a7025ded82ba643129f8"
+    },
+    "root-user-factory-defaults-ON": {
+      "artifact": "root-user-factory-defaults-ON.json",
+      "sha256": "e4e3d8fd635600962757ff13a9b89584ca0d7ca5599dcd5012f587dd113c8158"
+    },
+    "root-user-factory-maintenance-ON": {
+      "artifact": "root-user-factory-maintenance-ON.json",
+      "sha256": "cd77956ba2349334a611c7a13d67e97dabbce714966f42cd63a437dda6e1d7f0"
+    },
+    "root-user-factory-camera-ON": {
+      "artifact": "root-user-factory-camera-ON.json",
+      "sha256": "91d4692af71ebe43a0bdc12d212f69882756d2c4929cdb4be449554c959c9ea1"
+    },
+    "root-user-factory-lighting-ON": {
+      "artifact": "root-user-factory-lighting-ON.json",
+      "sha256": "316fee806e0f9bc312019ccbec6dcf36566231c8beb7a4004edbcb0d48c7b126"
+    }
+  },
+  "pending": [
+    "Known native constructors with changed prototype/_ctor or cached constructor behavior still have TS fallback branches; finish aliasing and refill semantics before phase acceptance",
+    "Factory results must be native Model/Light instances; invalid untyped factories are rejected, and full invalid-input/prototype mutation compatibility needs explicit verification",
+    "Typed native pools and constructor-keyed pools, destroy/return aliasing, complete VM Root destruction reentry and fault cases",
+    "Removal of remaining Root VM fallback maps, other generic pool operations and deprecated diagnostic overloads",
+    "Current-source ON/OFF/components-only and ordinary Release rollback plus all inherited Windows gates",
+    "Remaining Root services/pipeline/creation authority, internal exports and full-frame support/default promotion"
+  ],
+  "sources": {
+    "native/cocos/core/Root.cpp": "da014cba83509035a31896ea128c03a8781a8043ae083b193625871e0fadf958",
+    "native/cocos/core/Root.h": "e044c8866a44551943d8ae1f0609f0ece55b54ce68b476e2f0e532d294f72d73",
+    "native/cocos/core/RootObjectPool.h": "fa3281fa40fee36c7a46f892dcedc6e2812fb3a307f7343d14cc7f0d388e36dc",
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "f4f63565df14aefa6b01cfe5aca3018912d17fc987445bede5b3748d2bdbdd61",
+    "native/cocos/bindings/manual/NativeNodeRuntime.h": "0d77cc039a28276f8ea9e83ddf304eab0835d9160e15fd407aa7c0f077bb45d8",
+    "native/cocos/bindings/jswrapper/v8/HelperMacros.cpp": "c8661cbb37a3ba0eeb2c4ff88fa8e130bd6efc7e50e7d2c9188662757e541be2",
+    "native/tests/2d-poc/test-root-object-pools.cpp": "893b6c4340966f67d4edca6c31886f4e276c7d31a80e03dd670652dcbb1ef4a8",
+    "native/tests/2d-poc/root-user-factory-fixture.js": "aa40a9e69c8843734c9fe240bc6c4ab7a766c1d0118b38efb6a1ce7f7870f11f",
+    "native/tests/2d-poc/run-root-user-factory.cjs": "52b0e757091445d05ce14e0bf3b34d72040c6cea7a6c0f0ff4b06155e6897e38",
+    "native/tests/2d-poc/verify-root-user-factory-checkpoint.cjs": "997fe8bf942675ad5cb2a47a34f59794b3c1a1d58113bcaebcd55b933b3eff8b",
+    "native/.clang-format": "ba5bead2ec72abb5d5db9e841a96b1182af08adb6336083cf40118035c495a46"
+  }
+}

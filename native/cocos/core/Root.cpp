@@ -614,14 +614,14 @@ bool Root::setPoolViews(void (*model)(Root *, scene::Model *), void (*light)(Roo
 }
 
 bool Root::hasPooledModel(const scene::Model *model) const {
-    for (const auto &entry : _modelPools)
-        if (entry.second->contains(model)) return true;
+    for (auto *pool : _pools)
+        if (pool->contains(model)) return true;
     return false;
 }
 
 bool Root::hasPooledLight(const scene::Light *light) const {
-    for (const auto &entry : _lightPools)
-        if (entry.second->contains(light)) return true;
+    for (auto *pool : _pools)
+        if (pool->contains(light)) return true;
     return false;
 }
 
@@ -644,6 +644,102 @@ bool Root::returnLightToPool(scene::Light *light) {
     pool->second->free(light);
     return true;
 }
+scene::Model *Root::createScriptModel(uint64_t key, std::function<scene::Model *()> factory) {
+    auto found = _scriptModelPools.find(key);
+    if (found == _scriptModelPools.end()) {
+        auto *pool = ccnew RootObjectPool<scene::Model>(
+            std::move(factory), [](scene::Model *model) { model->destroy(); }, 10,
+            [this](scene::Model *model) { if (_poolViews.model) _poolViews.model(this, model); },
+            [this](scene::Model *model) { if (_poolViews.shrinkModel) return _poolViews.shrinkModel(model); model->destroy(); return true; }, false);
+        pool->addRef(); // Root's ordered pool list owns this reference.
+        try {
+            registerPool(pool);
+        } catch (...) {
+            pool->release();
+            throw;
+        }
+        pool->addRef(); // A constructor callback can destroy the Root.
+        try {
+            if (!pool->initialize() || std::find(_pools.begin(), _pools.end(), pool) == _pools.end()) {
+                pool->release();
+                return nullptr;
+            }
+            _scriptModelPools[key] = pool;
+        } catch (...) {
+            pool->release();
+            throw;
+        }
+        pool->release();
+        found = _scriptModelPools.find(key);
+    }
+    auto *pool = found->second;
+    pool->addRef();
+    scene::Model *model;
+    try {
+        model = pool->alloc();
+    } catch (...) {
+        pool->release();
+        throw;
+    }
+    if (std::find(_pools.begin(), _pools.end(), pool) == _pools.end()) model = nullptr;
+    pool->release();
+    return model;
+}
+scene::Light *Root::createScriptLight(uint64_t key, std::function<scene::Light *()> factory) {
+    auto found = _scriptLightPools.find(key);
+    if (found == _scriptLightPools.end()) {
+        auto *pool = ccnew RootObjectPool<scene::Light>(
+            std::move(factory), [](scene::Light *light) { light->destroy(); }, 4,
+            [this](scene::Light *light) { if (_poolViews.light) _poolViews.light(this, light); },
+            [this](scene::Light *light) { if (_poolViews.shrinkLight) return _poolViews.shrinkLight(light); light->destroy(); return true; }, false);
+        pool->addRef();
+        try {
+            registerPool(pool);
+        } catch (...) {
+            pool->release();
+            throw;
+        }
+        pool->addRef();
+        try {
+            if (!pool->initialize() || std::find(_pools.begin(), _pools.end(), pool) == _pools.end()) {
+                pool->release();
+                return nullptr;
+            }
+            _scriptLightPools[key] = pool;
+        } catch (...) {
+            pool->release();
+            throw;
+        }
+        pool->release();
+        found = _scriptLightPools.find(key);
+    }
+    auto *pool = found->second;
+    pool->addRef();
+    scene::Light *light;
+    try {
+        light = pool->alloc();
+    } catch (...) {
+        pool->release();
+        throw;
+    }
+    if (std::find(_pools.begin(), _pools.end(), pool) == _pools.end()) light = nullptr;
+    pool->release();
+    return light;
+}
+bool Root::hasScriptModelPool(uint64_t key) const { return _scriptModelPools.find(key) != _scriptModelPools.end(); }
+bool Root::hasScriptLightPool(uint64_t key) const { return _scriptLightPools.find(key) != _scriptLightPools.end(); }
+bool Root::returnScriptModel(uint64_t key, scene::Model *model) {
+    const auto found = _scriptModelPools.find(key);
+    if (found == _scriptModelPools.end() || !model) return false;
+    found->second->free(model);
+    return true;
+}
+bool Root::returnScriptLight(uint64_t key, scene::Light *light) {
+    const auto found = _scriptLightPools.find(key);
+    if (found == _scriptLightPools.end() || !light) return false;
+    found->second->free(light);
+    return true;
+}
 
 void Root::destroyPools() {
     while (!_pools.empty()) {
@@ -657,6 +753,16 @@ void Root::destroyPools() {
         for (auto entry = _lightPools.begin(); entry != _lightPools.end(); ++entry)
             if (entry->second == pool) {
                 _lightPools.erase(entry);
+                break;
+            }
+        for (auto entry = _scriptModelPools.begin(); entry != _scriptModelPools.end(); ++entry)
+            if (entry->second == pool) {
+                _scriptModelPools.erase(entry);
+                break;
+            }
+        for (auto entry = _scriptLightPools.begin(); entry != _scriptLightPools.end(); ++entry)
+            if (entry->second == pool) {
+                _scriptLightPools.erase(entry);
                 break;
             }
         if (_poolViews.removed) _poolViews.removed(pool);

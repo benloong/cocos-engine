@@ -29,6 +29,9 @@
 #include "Object.h"
 #include "ScriptEngine.h"
 #include "Utils.h"
+#if defined(CC_NATIVE_DIRECTOR)
+    #include "bindings/manual/NativeNodeRuntime.h"
+#endif
 
 #if defined(CC_NATIVE_COMPONENT_API)
 extern se::Class *__jsb_cc_Sprite_class;
@@ -138,7 +141,7 @@ SE_HOT void jsbConstructorWrapper(const v8::FunctionCallbackInfo<v8::Value> &v8a
     #if defined(CC_NATIVE_DIRECTOR)
                                  || cls == __jsb_cc_UIRenderer_class || cls == __jsb_cc_Widget_class
     #endif
-                                 ;
+        ;
     if ((cls == __jsb_cc_UITransform_class || cls == __jsb_cc_UIOpacity_class) && v8args.Length() != 0) {
         isolate->ThrowException(v8::Exception::TypeError(v8::String::NewFromUtf8Literal(isolate, "Use node.addComponent to mount a UI component")));
         return;
@@ -183,6 +186,14 @@ SE_HOT void jsbConstructorWrapper(const v8::FunctionCallbackInfo<v8::Value> &v8a
     }
 
     if (foundCtor) {
+#if defined(CC_NATIVE_DIRECTOR)
+        bool handled = false;
+        const bool adapted = adapt_native_model_constructor(thisObject, property.toObject(), handled);
+        if (handled) {
+            if (!adapted) SE_LOGE("[ERROR] Failed to invoke native Model constructor\n");
+            return;
+        }
+#endif
         property.toObject()->call(args, thisObject);
     }
 }
