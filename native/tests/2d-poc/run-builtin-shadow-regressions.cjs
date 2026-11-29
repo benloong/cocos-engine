@@ -2,12 +2,13 @@
 // Run players serially: independent GL hosts can interfere with pixel baselines.
 const path = require('node:path'), assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
-const [directory, resume, artifactPrefix = 'builtin-shadow'] = process.argv.slice(2); assert.ok(directory);
+const [directory, resume, artifactPrefix = 'builtin-shadow', baselineDirectory = directory] = process.argv.slice(2); assert.ok(directory);
 assert.match(artifactPrefix, /^[a-z][a-z0-9-]*$/);
 assert.ok(resume === undefined || ['--all', '--direct-only', '--from-inherited', '--from-camera-components-only'].includes(resume));
 let skipping = resume === '--from-inherited' ? 'bloom-ON' : resume === '--from-camera-components-only' ? 'camera-components-only' : null;
 const base = path.resolve(directory), data = path.join(base, 'builtin-post-draw-data');
 const gpuData = path.join(base, 'builtin-shadow-data'), previousGPU = path.join(base, 'builtin-post-gpu-data');
+const baselineData = path.resolve(baselineDirectory);
 const outputNames = new Set();
 const player = (name, release = false) => path.join(base, artifactPrefix + '-' + (release ? 'release-' : 'signed-') + name, 'native-2d-m6-gpu.exe');
 function run(name, runner = name, args = ['ON'], configuration = 'ON', bundle = data, executable = player(configuration)) {
@@ -23,7 +24,7 @@ function run(name, runner = name, args = ['ON'], configuration = 'ON', bundle = 
     assert.equal(result.status, 0, name);
 }
 for (const profile of ['normal', 'loader', 'shadow-override', 'sdk', 'unknown']) run(profile === 'normal' ? 'ON' : profile === 'shadow-override' ? 'override' : profile, 'builtin-shadow', ['ON', profile], 'ON', gpuData);
-run('before', 'builtin-shadow', ['BEFORE'], 'ON', gpuData, path.join(base, 'builtin-bloom-signed-ON/native-2d-m6-gpu.exe'));
+run('before', 'builtin-shadow', ['BEFORE'], 'ON', path.join(baselineData, 'builtin-shadow-data'), path.join(base, 'builtin-bloom-signed-ON/native-2d-m6-gpu.exe'));
 run('OFF', 'builtin-shadow', ['OFF'], 'OFF', gpuData);
 run('components-only', 'builtin-shadow', ['OFF'], 'components-only', gpuData);
 for (const name of ['ON', 'OFF']) run('gpu-release-' + name, 'builtin-shadow', [name], name, gpuData, player(name, true));
@@ -34,7 +35,7 @@ for (const name of ['ON', 'loader']) run('post-draw-' + name, 'builtin-post-draw
 for (const name of ['ON', 'loader']) run('geometry-' + name, 'builtin-geometry', ['ON', ...(name === 'loader' ? ['--unknown-loader'] : [])]);
 run('parent-ON', 'object-commit');
 run('parent-getter', 'object-commit', ['ON', '--prototype-getter']);
-run('parent-before', 'object-commit', ['ON'], 'ON', data, path.join(base, 'builtin-post-draw-signed-ON/native-2d-m6-gpu.exe'));
+run('parent-before', 'object-commit', ['ON'], 'ON', path.join(baselineData, 'builtin-post-draw-data'), path.join(base, 'builtin-post-draw-signed-ON/native-2d-m6-gpu.exe'));
 run('parent-old', 'object-commit', ['ON'], 'ON', path.join(base, 'builtin-forward-data'));
 run('parent-OFF', 'object-commit', ['OFF'], 'OFF');
 run('parent-components-only', 'object-commit', ['OFF'], 'components-only');

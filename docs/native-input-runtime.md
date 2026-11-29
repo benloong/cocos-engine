@@ -3189,3 +3189,20 @@ C++ 构造代理保留 Pool 名称、四参数长度、原型 constructor 描述
 ```powershell
 node native/tests/2d-poc/verify-pool-constructor-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261129/native-pool-constructor-checkpoint.json
 ```
+
+### 当前源码与新 SDK 的 Windows 回归检查点
+
+以 `75c5572e21` 的 Native 源码和 Pool 薄壳生成的同一份新 SDK，重新构建并核对五种 Windows MSVC x64/V8 Release 播放器：观测 ON、OFF、仅组件开启，以及不带观测代码的普通 Release ON/OFF。六种 Root 所有权配置、六种 Director 加载状态配置及原有 165 种配置均通过，共 177 种；普通 Release ON → OFF → ON 的行为、像素和同包回退通过。保留原始报告和播放器，新结果写入独立目录，不覆盖第八十六批证据。该结果只签收当前 Windows Release 检查点，不签收第八十七批或整帧目标。
+
+首次整组执行在历史播放器对照处失败：旧播放器与新 SDK 搭配时，精确 SDK 守卫正确保留旧路径，无法满足该历史配置要求的原生 helper 选择。失败日志保留。验收脚本为历史播放器单独指定原 SDK/资源包，当前五种播放器继续使用新 SDK；修正配套关系后从头串行重跑，完整通过。资源树逐文件核对表明三个当前资源包仅替换 SDK，旧 SDK 校准包及历史资源保持原样；发布回退的资源树指纹与当前测试包一致。
+
+逐项对照第八十六批行为、像素、操作顺序和执行记录。正常 Native 零引擎脚本要求不变；关闭、未知 SDK/模块绘制校准中的同一缓存函数允许既有的首次初始化 0/6 次差异，逐项保留原值并校验函数源码 SHA256，新增涉及 point-restored 和未知模块配置的记录单列保存。维护与相机覆盖率的 SDK 位置随薄壳更新而偏移时，按真实测试包重建注入代码，核对每个函数/区间的源码指纹、相对范围和次数，不直接忽略脚本记录。帧号只按既有同步区间与相对交付顺序归一化。
+
+维护登记表比第八十六批多一个 Native Root 池的私有 Object 视图，与 Pool 构造入口检查点的完整样本一致；其余样本字段及原五项登记顺序一致，不新增公开类型。无 VM 的池、Root 所有权、Director 状态和事件核心检查通过。全部十个本阶段改动的 C++/头文件按 `native/.clang-format` 和 clang-format 12.0.1 严格检查，并保存各文件指纹；Web 源码、仅限 Native 的配置差异、未新增智能指针和 Native 序列化分别由核验器检查。
+
+Root 其他服务与管线状态、混合创建及完整 VM 销毁重入、非法工厂返回值、当前源码的完整池 API 多配置矩阵、DEBUG/其他 SDK 与其他平台、内部导出隐藏及整帧默认推广仍保留门禁。[核验记录](acceptance/native-2d-20261129/native-root-runtime-cohort-checkpoint.json)
+
+```powershell
+node native/tests/2d-poc/run-root-runtime-regressions.cjs native/tests/2d-poc/build/native-director-stage3/pool-runtime-cohort
+node native/tests/2d-poc/verify-root-runtime-cohort.cjs native/tests/2d-poc/build/native-director-stage3/pool-runtime-cohort docs/acceptance/native-2d-20261129/native-root-runtime-cohort-checkpoint.json
+```
