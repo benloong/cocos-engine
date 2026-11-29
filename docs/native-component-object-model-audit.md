@@ -7,7 +7,7 @@
 | 对象或入口 | 当前状态 | 尚未满足的最终要求 |
 | --- | --- | --- |
 | [Component](../native/cocos/core/component/Component.h) 与[实现](../native/cocos/core/component/Component.cpp) | Node 已持有组件强引用数组，但 Component 仍用组件 ID 是否为空区分两种路径；setNode、setEnabled、销毁和节点销毁仍判断 isManagedComponent。 | Native 默认路径不依赖这一判断，不保留一套游离于 Node 组件数组之外的组件生命周期。 |
-| [RichText::Segment](../native/cocos/2d/components/RichText.cpp) | Segment 持有 Node，以及独立的 UITransform、Label 或 Sprite；这些组件以 unique_ptr 构造后直接 setNode。测量字体还持有一个独立 Label。 | 内置组件遵循统一组件模型；实现辅助对象留在 C++，不成为额外的脚本类型。修改这一范围时使用裸指针和显式引用管理。 |
+| [RichText::Segment](../native/cocos/2d/components/RichText.cpp) | `b7195e6caf` 已将段 UITransform、Label/Sprite 和私有测量 Label 纳入各自 Node 的组件数组，全部使用裸指针和成对引用。Segment 额外保有重入期间的物理生命周期引用，Node 负责挂载、激活和逻辑销毁。 | 此子项已验收。Label 内嵌 Sprite 后端仍须收口，Component/绑定中的 isManagedComponent 判断尚未移除；完整对象模型仍未签收。 |
 | [Node::instantiate/onBatchCreated](../native/cocos/core/scene-graph/Node.cpp) | C++ 核心入口仍含 CC_ABORT 和未实现注释；当前脚本公开入口使用绑定中的 Native 克隆与恢复算法。 | 建立不经 JSB 构造内部对象的原生节点/内置组件复制能力，并以无 VM 测试证明；不能仅将绑定层零脚本当作核心入口已完成。 |
 | [Prefab](../cocos/scene-graph/prefab/prefab.ts) | 仍是共享 TS Asset 子类，持有 data、策略、创建函数与次数；没有 Native 专用 Prefab 薄壳及原生 Prefab 类。 | 原生平台使用 C++ Prefab 对象与运行时实例化；JSB 保留公开类型、类元数据和序列化接入，Web 不改。 |
 | [Component JSB](../cocos/scene-graph/component.jsb.ts) | 用户组件的 super 仍经过 TS ScriptInstance 和 Component 字段初始化。 | C++ 处理引擎基类构造、身份和状态安装；仅用户构造体、字段初始化及实际用户回调执行脚本。内部 ScriptComponent 不新增公开脚本构造器。 |
@@ -20,15 +20,27 @@
 
 1. 先完成当前源码的完整 Windows 队列、普通 Release 回退、12 项无 VM 核心测试和查询身份验证。队列期间不改产品源码，保留失败队列和原始证据。
 2. 建立 ScriptComponent/Prefab 实际构造基线：注册及匿名用户类、派生类、用户构造异常、Node 克隆、三种公开优化策略、引用重定向和 createNode 回调。私有缓存与计数只作诊断，不将它们固化为脚本公开接口。加载和反序列化单列，不能借此跳过运行时实例化的脚本执行。
-3. 收口内部组件创建与所有权。RichText 的段节点使用 Node 所有的真实组件；测量服务等实现对象留在 C++，按职责复用渲染内核。逐项核对构造、挂载、启停、重建、释放和重入，消除默认 Native 组件对 isManagedComponent 的依赖。不能通过换一个同义状态位、添加 NativeComponent 或 setBorrowedNode 绕过要求。OFF 回退与历史后端仍须独立验证。
+3. 收口内部组件创建与所有权。RichText 的段节点及测量 Label 已使用 Node 所有的真实组件，见下节。继续收口 Label 内嵌渲染后端，逐项核对构造、挂载、启停、重建、释放和重入，消除默认 Native 组件对 isManagedComponent 的依赖。不能通过换一个同义状态位、添加 NativeComponent 或 setBorrowedNode 绕过要求。OFF 回退与历史后端仍须独立验证。
 4. 完成原生节点/组件复制核心，再接入 C++ Prefab。复制原生运行时状态、子节点和组件引用，保持挂载顺序、资产引用及未激活状态；ScriptComponent 的用户构造与用户字段通过私有绑定回调接入。复制不实现 C++ serialize/deserialize，也不将引擎默认组件的构造交给 JSB。
 5. C++ Prefab 继承 Asset，以裸指针及成对引用管理模板 Node；缓存和实例化计划为 Native 私有实现。公开 data、策略、persistent、validate、createNode、compileCreateFunction 等入口按现有语义验证；序列化字段由 Prefab.jsb.ts 接入。原生缓存不通过新增脚本类、构造器、字段或管理服务导出。
 6. C++ 接管用户组件的引擎基类构造。保留公开 Component 的注册身份、用户继承、newTarget、字段初始化顺序和原始异常；内置 Native 组件仍只能访问，不能从脚本继承。随后再次核对 UI/Root/注册表的状态权威和内部导出清单。
 
 ## 必须提供的证据
 
-- 无 VM 的组件数组唯一所有权、引用释放、克隆和 Prefab 实例化验证；内置组件复制不依赖脚本类型工厂。
+- 无 VM 的组件数组生命周期权威、外部引用不延迟逻辑销毁、引用释放、克隆和 Prefab 实例化验证；内置组件复制不依赖脚本类型工厂。
 - 真实 Native 播放器中的构造、克隆、重建、启停和销毁区间；用户构造体保持可观测，默认引擎构造与辅助函数没有脚本执行。
 - 真实 RichText 文本/图片布局、字体和共享图集、点击、层级变更、重入与销毁，以及现有数值/像素回归。所有权调整不能仅以没有崩溃作为验收。
 - 公开类及实例身份、序列化往返、GC 与 VM 重启，三配置及普通 Release 回退。Native 接口清单不得新增实现类或内部管理服务。
 - 按当前源码重新验证完整 Windows 队列；DEBUG/Editor、真实平台输入与像素、其他平台保留各自门禁。全部通过前不签收整帧最终目标。
+
+## RichText 内部组件所有权检查点
+
+产品提交 `b7195e6caf`。段节点先设为未激活，再通过 Node::addComponent 创建 UITransform 与 Label/Sprite；首次挂载和启停复用 NodeActivator。私有未激活节点持有测量 Label，不新增脚本类型。原始指针批次在重入退出时清理尚未发布的段；外部包装对象保留后，组件仍按 Node 生命周期立即退休。旧 Director 路径保留所需的脚本节点清理；Node 的旧级联入口也明确销毁 C++ 组件数组，避免其只处理脚本数组。[验收记录](acceptance/native-2d-20261130/native-richtext-component-ownership-checkpoint.json)
+
+JSB 仅建立 Native 颜色视图，并读取 C++ 绑定信息初始化缓存模式、Sprite 类型和渲染管理字段。初始化不再把 Native 已配置的颜色覆盖成白色。C++ 初始化 getter 位于 SWIG 排除区，未增加脚本导出。四个 JSB 文件有调整，Web/shared TS 产品实现未改；HTML5 SDK 哈希仍为 `44a29b49…72db`。
+
+Native ON 与仅组件 Native 配置各完成两次 VM、32 个专项区间，覆盖首次查询身份、真实 Node 组件数组、文字样式、字体缓存、图片段类型、启停、池复用和退休。旧播放器配新 SDK 在标签身份检查失败，作为新增能力的正向对照；新播放器配旧 SDK 通过。两种核心配置各完成50 轮无 VM 的真实文本/图片绘制数据提交与引用释放；100 轮压力测试各保留12,800 个 Node/布局包装对象，含10 次 GC。12 项现有核心测试、完整旧路径 PoC、1,350 个零引擎脚本 API 回归区间、普通 Release ON → OFF → ON、47 项 Jest 和格式/栈检查均通过。
+
+本专项的 Native ON 仍有8/32 个区间执行引擎脚本，来源为 `_onNativeTouchListening`、监听增删和 `_onPreDestroy`；未将它们豁免为零执行。下一步迁移 RichText 触摸监听和销毁薄壳，并继续 Label 后端、序列化缓存状态权威及实现隐藏。完整 Windows 队列仍只签收在 `1a53408485`，当前产品版本必须重跑。Prefab、原生复制、ScriptComponent 引擎基类构造及其他平台门禁继续开放。
+
+复验命令：`node native/tests/2d-poc/verify-richtext-component-ownership.cjs`。原始播放器、配置、SDK、失败日志和逐区间结果保存在 `native/tests/2d-poc/build/native-director-stage3/richtext-component-ownership`。

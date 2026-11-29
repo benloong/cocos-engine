@@ -6,6 +6,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-30 RichText 内部组件所有权子项已验收。** `b7195e6caf` 将段 UITransform、Label/Sprite 和私有测量 Label 纳入 Node 组件数组，使用裸指针与成对引用，统一 C++ 激活和逻辑销毁；修复首次 JSB 访问覆盖 Native 颜色及旧路径组件数组清理问题。Native ON/仅组件 Native 各32 个专项区间、两种核心配置各50 轮无 VM、100 轮保留包装对象压力测试、12 项核心测试、完整旧路径 PoC、1,350 个零引擎脚本 API 回归区间、普通 Release 回退和47 项 Jest 通过，Web 哈希不变。专项仍有8/32 个区间执行触摸监听/销毁薄壳，零执行门禁未通过；Label 后端、Component 所有权判断、缓存状态权威和完整 Windows 队列仍待推进。[检查点](acceptance/native-2d-20261130/native-richtext-component-ownership-checkpoint.json) · [职责与剩余工作](native-component-object-model-audit.md#richtext-内部组件所有权检查点)
+
 **2026-11-30 Prefab/用户组件构造失败基线已建立。** 在已验收的 `1a53408485` 播放器和同一 SDK 上测量25 项实际操作：注册/匿名/派生用户类、构造错误、Node 克隆、三种 Prefab 策略及 createNode。Native ON 两次 VM 的50 个区间全部仍有引擎脚本，构造零执行门禁明确失败；仅组件50、OFF 25 个区间和普通 Release 的完整行为及用户轨迹一致。残留包括 Component/ScriptInstance、添加脚本组件的类型检查、PrefabInfo、Prefab 包装与 JIT 首次编译及缓存函数。私有缓存只作诊断，每种策略使用新的公开 Prefab，不要求将实现字段保留为脚本 API。下一步按对象模型审计迁移依赖，不能只替换外层函数或排除生成代码。[失败基线](acceptance/native-2d-20261130/native-prefab-script-construction-baseline.json) · [实测范围](native-input-runtime.md#prefab用户组件构造失败基线)
 
 **2026-11-30 公开构造与组件 API 迁移后的完整 Windows 队列已验收。** 使用修复后的产品源码 `1a53408485`、SDK `d478c325…149e08` 和五种当前源码播放器，从第一项完成177 配置、额外普通 Release ON → OFF → ON 回退及12 项无 VM 核心测试。原始日志、播放器/缓存、资源、夹具来源及观察用 SDK 均复核通过，最终行为差异和未解释引擎执行差异为零。沿用既有精确正文、具名兼容配置的0/6惰性缓存规则，本轮记录29 项变化；三组实际查询探针重新证明 OFF 的一次旧脚本查询已由原生 helper 替代，未增加 Native 零脚本豁免。此前43 项后的失败队列仍保留。当前 Windows 队列签收推进到本批源码；接下来按[对象模型审计](native-component-object-model-audit.md)建立构造基线并收口内部组件、原生复制、Prefab/ScriptComponent 构造、状态权威和实现隐藏，整帧最终目标仍未签收。[完整检查点](acceptance/native-2d-20261130/native-frame-runtime-after-source-proxy-checkpoint.json) · [范围与复现](native-input-runtime.md#公开构造与组件-api-迁移后的完整-windows-队列)
