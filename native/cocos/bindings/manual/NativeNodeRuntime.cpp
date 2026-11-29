@@ -97,6 +97,12 @@ enum Method { FIELD,
               CONTROL_METHOD,
               CONTROL_HANDLER_EMIT,
               CONTROL_HANDLERS_EMIT,
+              CONTROL_HANDLER_GENERATE,
+              CONTROL_HANDLER_NAME_GET,
+              CONTROL_HANDLER_NAME_SET,
+              CONTROL_HANDLER_NAME_ID,
+              CONTROL_HANDLER_ID_NAME,
+              CONTROL_CLASS_NAME,
               UI_BACKEND_CALL,
               UI_OPACITY_VALUE_GET,
               UI_OPACITY_VALUE_SET,
@@ -2318,7 +2324,74 @@ bool controlValid(Value value, bool& valid) {
     }
     return true;
 }
-bool emitControlHandler(Value receiver, Value params) {
+bool controlClassId(Value value, Value& result) {
+    Value prototype, ownId, constructor;
+    result = key("");
+    if (value->IsFunction()) {
+        if (!get(value, "prototype", prototype) || !dynamic(prototype, "hasOwnProperty", {key("__cid__")}, ownId)) return false;
+        if (truth(ownId)) return get(value, "prototype", prototype) && get(prototype, "__cid__", result);
+    }
+    if (!truth(value)) return true;
+    if (!get(value, "constructor", constructor)) return false;
+    if (!truth(constructor)) return true;
+    if (!get(value, "constructor", constructor) || !get(constructor, "prototype", prototype)) return false;
+    if (!truth(prototype)) return true;
+    if (!dynamic(prototype, "hasOwnProperty", {key("__cid__")}, ownId)) return false;
+    return !truth(ownId) || get(value, "__cid__", result);
+}
+bool controlClassName(Value value, Value& result) {
+    Value prototype, present, name, method, text, first, match, length;
+    result = key("");
+    if (!value->IsFunction()) {
+        if (!truth(value) || !get(value, "constructor", name)) return !truth(value);
+        if (!truth(name)) return true;
+        // Keep recursion at the VM call boundary, including its stack checks.
+        return make(CONTROL_CLASS_NAME, "getClassName", 1, {}, method) && get(value, "constructor", name) && method.As<v8::Function>()->Call(context(), undefined(), 1, &name).ToLocal(&result);
+    }
+    if (!get(value, "prototype", prototype)) return false;
+    if (truth(prototype)) {
+        if (!dynamic(prototype, "hasOwnProperty", {key("__classname__")}, present)) return false;
+        if (truth(present)) {
+            if (!get(prototype, "__classname__", name)) return false;
+            if (truth(name)) return get(prototype, "__classname__", result);
+        }
+    }
+    if (!get(value, "name", name)) return false;
+    if (truth(name)) {
+        if (!get(value, "name", result)) return false;
+    } else {
+        if (!get(value, "toString", method)) return false;
+        if (truth(method)) {
+            if (!dynamic(value, "toString", {}, text) || !dynamic(text, "charAt", {v8::Integer::New(isolate(), 0)}, first)) return false;
+            v8::Local<v8::RegExp> pattern;
+            if (!v8::RegExp::New(context(), key(first->StrictEquals(key("[")) ? R"(\[\w+\s*(\w+)\])" : R"(^function\s*(\w+))"), v8::RegExp::kNone).ToLocal(&pattern) || !dynamic(pattern, "exec", {text}, match)) return false;
+            if (truth(match)) {
+                if (!get(match, "length", length)) return false;
+                if (length->StrictEquals(v8::Integer::New(isolate(), 2)) && !get(match, "1", result)) return false;
+            }
+        }
+    }
+    if (result->StrictEquals(key("Object"))) result = key("");
+    return true;
+}
+bool controlRegistryCall(const char* name, Value argument, Value& result) {
+    Value runtime, registry, method, originals, expected, table;
+    if (!get(js(controlMetadata), "legacy", runtime) || !get(runtime, "js", registry) || !get(registry, name, method) || !get(js(controlMetadata), "registry", originals) || !get(originals, name, expected)) return false;
+    if (!method->StrictEquals(expected)) return call(method, registry, {argument}, result);
+    const std::string_view operation(name);
+    if (operation == "getClassById" || operation == "getClassByName")
+        return get(js(controlMetadata), operation == "getClassById" ? "ids" : "names", table) && get(table, argument, result);
+    return operation == "getClassId" ? controlClassId(argument, result) : controlClassName(argument, result);
+}
+bool controlIsValid(Value value, bool& valid) {
+    Value runtime, method, expected, result;
+    if (!get(js(controlMetadata), "legacy", runtime) || !get(runtime, "isValid", method) || !get(js(controlMetadata), "validity", expected)) return false;
+    if (method->StrictEquals(expected)) return controlValid(value, valid);
+    if (!call(method, runtime, {value}, result)) return false;
+    valid = truth(result);
+    return true;
+}
+bool emitLegacyControlHandler(Value receiver, Value params) {
     Value target, value, type, component, method, custom, ignored;
     bool valid;
     if (!get(receiver, "target", target) || !controlValid(target, valid)) return false;
@@ -2336,6 +2409,34 @@ bool emitControlHandler(Value receiver, Value params) {
     }
     Value ids;
     if (!get(js(controlMetadata), "ids", ids) || !get(ids, value, type) || !dynamic(target, "getComponent", {type}, component) || !controlValid(component, valid)) return false;
+    if (!valid) return true;
+    if (!get(receiver, "handler", value) || !get(component, value, method)) return false;
+    if (!method->IsFunction()) return true;
+    if (!get(receiver, "customEventData", custom)) return false;
+    if (!custom->IsNullOrUndefined()) {
+        if (!get(receiver, "customEventData", custom)) return false;
+        if (!custom->StrictEquals(key("")) && (!dynamic(params, "slice", {}, params) || !get(receiver, "customEventData", custom) || !dynamic(params, "push", {custom}, ignored))) return false;
+    }
+    return dynamic(method, "apply", {component, params}, ignored);
+}
+bool emitControlHandler(Value receiver, Value params) {
+    Value target, value, type, component, method, custom, ignored;
+    Value metadataRegistry;
+    if (!get(js(controlMetadata), "registry", metadataRegistry)) return false;
+    if (!metadataRegistry->IsObject()) return emitLegacyControlHandler(receiver, params);
+    bool valid;
+    if (!get(receiver, "target", target) || !controlIsValid(target, valid)) return false;
+    if (!valid) return true;
+    Value runtime, registry;
+    if (!dynamic(receiver, "_genCompIdIfNeeded", {}, ignored) || !get(js(controlMetadata), "legacy", runtime) || !get(runtime, "js", registry) || !get(registry, "getClassById", method) || !get(receiver, "_componentId", value)) return false;
+    Value originals, expected;
+    if (!get(js(controlMetadata), "registry", originals) || !get(originals, "getClassById", expected)) return false;
+    if (method->StrictEquals(expected)) {
+        Value ids;
+        if (!get(js(controlMetadata), "ids", ids) || !get(ids, value, type)) return false;
+    } else if (!call(method, registry, {value}, type))
+        return false;
+    if (!dynamic(target, "getComponent", {type}, component) || !controlIsValid(component, valid)) return false;
     if (!valid) return true;
     if (!get(receiver, "handler", value) || !get(component, value, method)) return false;
     if (!method->IsFunction()) return true;
@@ -2477,6 +2578,14 @@ bool configureControl(Value setup, Object prototype, Value backend) {
     if (handler->IsFunction()) {
         root(control, controlMetadata);
         if (!get(handler, "prototype", handlerPrototype) || !handlerPrototype->IsObject() || !get(control, "descriptors", snapshot) || !snapshot->IsObject() || !get(control, "statics", statics) || !statics->IsObject() || !installMember(handlerPrototype.As<v8::Object>(), snapshot.As<v8::Object>(), "emit", CONTROL_HANDLER_EMIT, 1, false, NO_SETTER, {}, true, true) || !installMember(handler.As<v8::Object>(), statics.As<v8::Object>(), "emitEvents", CONTROL_HANDLERS_EMIT, 1, false, NO_SETTER, {}, true, true)) return false;
+        Value registry;
+        if (!get(control, "registry", registry)) return false;
+        // Older metadata retains its existing resolver path until paired with
+        // the full dynamic registry identities from the thin shell.
+        if (registry->IsObject()) {
+            const auto proto = handlerPrototype.As<v8::Object>(), descriptors = snapshot.As<v8::Object>();
+            if (!installMember(proto, descriptors, "_genCompIdIfNeeded", CONTROL_HANDLER_GENERATE, 0, false, NO_SETTER, {}, true, true) || !installMember(proto, descriptors, "_componentName", CONTROL_HANDLER_NAME_GET, 0, true, CONTROL_HANDLER_NAME_SET, {}, true, true) || !installMember(proto, descriptors, "_compName2Id", CONTROL_HANDLER_NAME_ID, 1, false, NO_SETTER, {}, true, true) || !installMember(proto, descriptors, "_compId2Name", CONTROL_HANDLER_ID_NAME, 1, false, NO_SETTER, {}, true, true)) return false;
+        }
         Value emit;
         if (!get(handler, "emitEvents", emit) || !emit->IsFunction()) return false;
         root(emit, controlEmitEvents);
@@ -7163,6 +7272,20 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         if (name->StrictEquals(key("activeToggles")) || name->StrictEquals(key("anyTogglesChecked")) || name->StrictEquals(key("toggleItems"))) result = value;
         return true;
     }
+    if (kind == CONTROL_CLASS_NAME) return controlClassName(arg(0), result);
+    if (kind == CONTROL_HANDLER_GENERATE) {
+        if (!get(receiver, "_componentId", value)) return false;
+        return truth(value) || (get(receiver, "component", value) && set(receiver, "_componentName", value) && set(receiver, "component", key("")));
+    }
+    if (kind == CONTROL_HANDLER_NAME_GET) {
+        return dynamic(receiver, "_genCompIdIfNeeded", {}, ignored) && get(receiver, "_compId2Name", method) && get(receiver, "_componentId", value) && call(method, receiver, {value}, result);
+    }
+    if (kind == CONTROL_HANDLER_NAME_SET) {
+        return dynamic(receiver, "_compName2Id", {arg(0)}, value) && set(receiver, "_componentId", value);
+    }
+    if (kind == CONTROL_HANDLER_NAME_ID || kind == CONTROL_HANDLER_ID_NAME) {
+        return controlRegistryCall(kind == CONTROL_HANDLER_NAME_ID ? "getClassByName" : "getClassById", arg(0), value) && controlRegistryCall(kind == CONTROL_HANDLER_NAME_ID ? "getClassId" : "getClassName", value, result);
+    }
     if (kind == CONTROL_HANDLER_EMIT) return emitControlHandler(receiver, arg(0));
     if (kind == CONTROL_HANDLERS_EMIT) {
         const auto params = v8::Array::New(isolate(), arguments.empty() ? 0 : static_cast<int>(arguments.size() - 1));
@@ -7463,10 +7586,10 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
             builtinPipelineObserverCleanup = false;
         });
     };
-    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281) {
+    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540) {
         uint64_t sdkHash = UINT64_C(14695981039346656037);
         for (const unsigned char byte : text) sdkHash = (sdkHash ^ byte) * UINT64_C(1099511628211);
-        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d)) {
+        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a)) {
             registerCleanup();
             geometryScripts.push_back(scriptId);
         }

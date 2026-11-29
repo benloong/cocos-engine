@@ -1,0 +1,116 @@
+{
+  "date": "2026-11-29",
+  "batch": 88,
+  "status": "Native EventHandler dynamic resolver semantics checkpoint; public utility and constructor script residuals remain explicit",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "predecessor": "63569f4169",
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-color-constructor-checkpoint.json",
+    "sha256": "fbbeddbbe69a0815fb261d188a12209fafac724e5f9f7d11b7104f0582841f7d"
+  },
+  "scope": "Windows MSVC x64 instrumented Release ON/OFF/components-only; ON two VMs, actual Button dispatch, unchanged Web and prior-SDK baseline",
+  "gates": {
+    "dynamicGenerator": true,
+    "nameIdOverrides": true,
+    "privateAccessorOrder": true,
+    "dynamicValidity": true,
+    "dynamicRegistry": true,
+    "getterOrdering": true,
+    "customDataReadCount": true,
+    "handlerApplyOverride": true,
+    "rawExceptionIdentity": true,
+    "staticListMutation": true,
+    "instanceNameRecursion": true,
+    "callableProxyClassId": true,
+    "actualButtonDispatch": true,
+    "priorSDKBaseline": true,
+    "webUnchanged": true,
+    "nativeFormat": true,
+    "noNewPublicTypes": true,
+    "noNewSmartPointers": true,
+    "allResolverIntervalsNative": false,
+    "publicRegistryUtilitiesNative": false,
+    "publicValidityNative": false,
+    "eventHandlerConstructorNative": false,
+    "completeControlAPI": false,
+    "ordinaryReleaseRollback": false,
+    "fullWindowsCohort": false,
+    "fullFrame": false
+  },
+  "configurations": {
+    "ON": {
+      "player": "7bd451c17bedeeda8be48e84d394b3a4f4aaa01dd9a92dd1fbb23d55410dcb16",
+      "api": "ON",
+      "director": "ON",
+      "resolverReport": "3c12b72e57a9640b0551929f8314eba58f7329bae6dad3322bbe623ccf7b0a38",
+      "intervals": 46,
+      "engineIntervals": 10
+    },
+    "OFF": {
+      "player": "b1c5775b44bae95834073666b21977f6ca3f5232e39b20ce99addbaafbe9512f",
+      "api": "OFF",
+      "director": "OFF",
+      "resolverReport": "f4fe503b1a46a981b8648d7e33baa2fd150ad4cbeda52b5445e813aa81720720",
+      "intervals": 23,
+      "engineIntervals": 23
+    },
+    "components-only": {
+      "player": "bb5f4bfc066eefec17678206c0d2d671faf0198a80ebd13fda52be2aa994f955",
+      "api": "ON",
+      "director": "OFF",
+      "resolverReport": "2cf257268e4e72fe09d0d6d5754331f52ee5e03dee42a743365605cbcc545ddc",
+      "intervals": 23,
+      "engineIntervals": 23
+    }
+  },
+  "engineJS": "2fe4b2a4c3de74d05a6719649c64d3f19122e4f231c6c2fba151a02f5de72f18",
+  "web": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db",
+  "observations": {
+    "nativeResolverIntervals": 46,
+    "nativeResolverZeroEngine": 36,
+    "explicitEngineResiduals": 10,
+    "residualOperations": [
+      "validity-override",
+      "registry-override",
+      "registry-before-id",
+      "name-getter",
+      "static-live-list"
+    ],
+    "regressionZeroEngineIntervals": 200,
+    "zeroEngineTotal": 236,
+    "fallbackEngineIntervalsEach": 23
+  },
+  "calibration": {
+    "oldPlayer": "f8a2614847d921f7a638548bdae3a1a4895954d726d3b79b0d6d7af3b6555c73",
+    "runnerLog": "a77c7a7c8adacabaf8e8ae7f69d78831a72942abebed7af20187b9cdcb0d6b21",
+    "result": "Prior ON executable bypasses the overridden generator with the same new SDK"
+  },
+  "regression": {
+    "color": "e01838cdc61879d77f418d17906f4a846c0db437e8e118b5e668eb2133c0200a",
+    "bindings": "61705e526207ceb4f189aa1709502fda0fd6d6985eb9cebb3c569539bbc87b9b",
+    "pointer": "5fe62ba12b63c8e4e1d9561d32ee1683c42014467ee67f2613d8dec32cd27c0c",
+    "oldSDK": "1964fd0b357055c02e7ef4b23b47922846997add350958290c7c7d034ff53478",
+    "widgets.json": "3053facb54d7b1d453247fd1e0c509bde50434f42777e0f258fb06bc63e09181",
+    "camera-canvas.json": "1abd3bba1c29226c2534b406ca51ad772b6ac40e208342d2f781e04febcb84ab",
+    "tsc.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jest.log": "bea2a8e3475f3ea46f34b7835bdc350ab1e922a25c91a2f8650fd5b0bb1493af",
+    "format.log": "ccfb2cba098c2c61951a05f05fd387d9a55897d1fa288f1a3fa57b1a0cdacad3",
+    "web-build.log": "c31ca3f002c6b4f10a300037ce7622bede4f5c2b66943f3e6384a6242241615c"
+  },
+  "sourceHashes": {
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "d43fca09895bee7536cabc71c5cce28f752be79f21785b31049d5175fa9ef219",
+    "cocos/ui/button.jsb.ts": "a3546a975b4c0d4c12beff07c8ae16fa1cbe27b4f54f52baa55aa99633730a10",
+    "native/tests/2d-poc/control-event-resolver-fixture.js": "72b0109914590395d2c094ea89d79f223f3bc41dbdb3eda3c3cd8d86526341eb",
+    "native/tests/2d-poc/run-control-event-resolver.cjs": "90102fcd49749029138ff8f95adde47a353305e5c268eee58f5583c0bf68c17f",
+    "native/tests/2d-poc/verify-control-event-resolver.cjs": "4a68e887ad2da5a2bfa73a9e5c352b392ed1106a93e6f9f3b881fbc3217ab31b"
+  },
+  "pending": [
+    "Native public isValid and class query utilities invoked explicitly by user overrides",
+    "Native public EventHandler construction inside list callbacks",
+    "Remaining control APIs, Color/math methods and lexical constructors",
+    "Real OS/control pixels, ordinary Release rollback and current-source full Windows cohort",
+    "Remaining UI/Root services, internal export hiding, other platforms/backends and whole-frame gates"
+  ],
+  "limitations": "Default resolver helpers execute in C++, while user overrides can still call original public engine utilities; the resulting ten script intervals are failures of the complete zero-engine gate, not user-code exemptions. EventHandler construction inside one measured callback is retained and reported. Prior SDK metadata keeps its previous resolver path; its ordinary binding baseline passes, but new override semantics require the matching thin-shell identities."
+}

@@ -3364,6 +3364,26 @@ node native/tests/2d-poc/run-color-constructor.cjs <player.exe> <data目录> <�
 node native/tests/2d-poc/verify-color-constructor.cjs native/tests/2d-poc/build/native-director-stage3/color-constructor docs/acceptance/native-2d-20261129/native-color-constructor-checkpoint.json
 ```
 
+### Native 控件事件动态解析检查点
+
+原 C++ EventHandler.emit 直接从注册表求类 ID，并读取 target/组件的标记，绕过了 TS 实际调用的 `_genCompIdIfNeeded`、`_componentName` setter、`_compName2Id`、动态 legacyCC.isValid 和 legacyCC.js 方法。默认事件能调用用户脚本并不证明覆写语义正确。本轮在 C++ 接管这些现有辅助方法和属性，恢复同样的调用边界；薄壳只交接原函数身份、声明描述符、注册表及既有命名空间，不新增运行算法或公开实现类型。
+
+默认生成器仍通过当前 `_componentName` setter 写入，再清空 component；名称转换分别重新读取当前 legacyCC.js 和方法。emit 先查目标有效性，再调用当前生成器，随后在读取 `_componentId` 之前求取 getClassById 方法，保留 getter 的求值顺序。组件查询、组件有效性、handler 属性、customEventData 的三次可观察读取、slice/push 和 handler.apply 均保留动态覆写及原始异常。默认注册表查询、类 ID/名称算法在 C++ 执行；对象名称的递归通过私有 V8 Native 回调保留 VM 栈检查，不执行原 getClassName 脚本。旧 SDK 缺少完整身份元数据时保留先前解析路径，其常规绑定基线单独验收，不据此声明新覆写语义已向旧 SDK 推广。
+
+Windows MSVC x64 instrumented Release ON、OFF、仅组件开启，23 项操作的状态和访问轨迹完全相同。覆盖生成器、名称/ID 方法与 setter、isValid getter/短路、动态注册表/方法、方法查找与 ID getter 先后、参数 getter/复制/追加、handler.apply、原始 Symbol、失效目标、静态列表长度和回调修改列表、实例类名、构造器 getter 链、可调用 Proxy 的 prototype/ID 读取，以及实际 Button 点击。ON 两个 VM 的46 个解析区间中36 个无引擎脚本。旧 ON 可执行文件配合同一新 SDK 和夹具，在生成器覆写被绕过的断言失败，保留反例校准。
+
+其余10 个区间属于五种操作在两个 VM 重复出现：用户覆写主动调用原 isValid、getClassByName/getClassId/getClassById/getClassName，以及静态列表回调中 new EventHandler。它们确实执行引擎脚本，报告把完整解析零脚本、公开工具 Native 化及 EventHandler 构造门禁保持为 false，不以“来自用户回调”豁免。这些原公开方法和构造器是紧随其后的迁移依赖。
+
+既有 Color 122 个、控件 API 40 个、指针38 个区间继续全部无引擎脚本，合计200 个；加上本批解析36 个，共236 个通过区间，不能代替剩余10 个失败区间。旧 SDK 常规绑定40 个区间通过，Widget 双 VM/1152 数值用例、Camera/Canvas、UI/复合渲染、GC/VM 重启、六套/37 项 Jest、TypeScript 和仓库 clang-format 12.0.1 通过。HTML5 实际重建 SHA-256 仍为 `44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db`。C++ 不新增智能指针或序列化，Web 源码不改。[核验记录](acceptance/native-2d-20261129/native-control-event-resolver-checkpoint.json)
+
+下一步按依赖迁移公开有效性与类查询工具，再接入 EventHandler 原生构造及匹配薄壳，继续用同一夹具复测五种残留操作。完整控件 API、其他数学/内部 lexical 构造、OS/控件像素、普通 Release 回退、当前源码完整 Windows 队列、其余 UI/Root、内部隐藏和最终平台门禁继续开放。
+
+```powershell
+node native/tests/2d-poc/run-control-event-resolver.cjs <player.exe> <data目录> <输出.json> ON
+# OFF 与仅组件开启使用 OFF 参数，保留实际脚本回退轨迹。
+node native/tests/2d-poc/verify-control-event-resolver.cjs native/tests/2d-poc/build/native-director-stage3/control-event-resolver docs/acceptance/native-2d-20261129/native-control-event-resolver-checkpoint.json
+```
+
 ### PoC build 重复运行时清理
 
 用户要求腾出构建空间后，检查发现旧临时运行目录的 DLL 副本约占 629 GiB。本次按保留快照逐文件核对名称、大小和 SHA-256，仅删除旧临时运行目录中的重复普通 DLL；跳过链接、活动播放器、当前控件测试目录、CMake 缓存及正式基线目录。共删除 47,776 个文件，释放 74.39 GiB，结束时可用 80.01 GiB。逐个删除路径复核不存在，41 个保留参照文件哈希不变，SDK、资源、可执行文件及日志均保留。
