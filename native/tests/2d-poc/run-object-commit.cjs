@@ -32,5 +32,5 @@ if (process.env.CC_NATIVE_FRAME_COVERAGE === '1') {
     for (const [index, record] of records.entries()) record.operation = names[index % names.length];
 }
 fs.writeFileSync(output, JSON.stringify({ samples, records, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), observedEngineJS: hash(bundle), fixture: hash(fixture),
-    runner: hash(__filename), getterOverride, probe: hash(path.join(__dirname, 'component-perf-probe.h')), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
+    runner: hash(__filename), getterOverride, logFile, log: hash(logFile), probe: hash(path.join(__dirname, 'component-perf-probe.h')), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
 console.log('Verified ObjectCommit', output);

@@ -1,0 +1,74 @@
+{
+  "date": "2026-11-29",
+  "batch": 88,
+  "status": "Color clone public constructor identity regression fixed",
+  "goalComplete": false,
+  "allGatesAccepted": false,
+  "predecessor": "6fbf35011f",
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-node-shell-errors-checkpoint.json",
+    "sha256": "932464b4cb10bf2e013076d5dcbdb47b7e5c6b49734349a07711579e143a21de"
+  },
+  "player": "110df283fbb6d84e2db941b8eecd8fc402877aeb94930ce48220e211ea01bcc8",
+  "engineJS": "a4122a114e59be0229c4f59691e105220515c44d1cf4ccd56b947fab432b7cd3",
+  "implementation": "Retain the public Color constructor proxy for native default Color construction, matching the public newTarget identity used by clone and the existing Rect implementation.",
+  "gates": {
+    "colorCloneDynamicParent": true,
+    "rectCloneDynamicParent": true,
+    "constructorAndCloneIdentity": true,
+    "objectCommitAndGetter": true,
+    "webAndJSBUnchanged": true,
+    "nativeFormat": true,
+    "fullWindowsCohort": false,
+    "ordinaryReleaseRollback": false,
+    "fullFrame": false
+  },
+  "evidence": {
+    "object-ON": {
+      "sha256": "875cbdf09ffd077f0a2344426df92cdf49acc996eb4de560b2b0f220a4ee608e",
+      "records": 610,
+      "engineIntervals": 6
+    },
+    "object-getter": {
+      "sha256": "6325ede0125c349ab7c59ea69cb6f067f106cdaa33dcb2e2082d58f5e3355beb",
+      "records": 610,
+      "engineIntervals": 6
+    },
+    "color-ON": {
+      "sha256": "0d339f6162e6520a813d881d2cc757ca2bdceade350bda1eb494c0bad182feae",
+      "records": 122,
+      "engineIntervals": 0
+    },
+    "camera-ON": {
+      "sha256": "8bdc2ce544ef70ce241d73ea2318fbef128d2472b13b2eed53cf22aacb23888c",
+      "records": 110,
+      "engineIntervals": 0
+    },
+    "restore-ON": {
+      "sha256": "00ad78e3725cbedca10bc931db6e53cba4d24df7bde8c70354394606331439b1",
+      "records": 76,
+      "engineIntervals": 0
+    }
+  },
+  "initialCohort": {
+    "completedConfigurations": 30,
+    "totalConfigurations": 177,
+    "behaviorDifferences": 0,
+    "stoppedAt": "parent-ON",
+    "reason": "actual new target",
+    "originalPlayer": "0ea76292587dee92fb3b73b8ee6c6832b39358387a633852cd25e8ea52bcb387",
+    "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\object-commit-9Q8Ka7\\player.log",
+    "sha256": "07b5f6753f1fe916cccbff72212d533035594c6f4e3b953e252fddd9f3bdf881",
+    "suiteLog": "437db47abd1522028a137410741b9f1407131cf6a0a91123faf81841d604af6b",
+    "audit": "58081defa0022a6328a2a01498a1d7f15d558893d6661de206ec6e8d2b28d972"
+  },
+  "sourceHashes": {
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "5a45c77574f50c8b532074d3696717172099208332ed5247ab158b3da89a3600"
+  },
+  "format": "7d3e87a47935515323116df3c96a0cb19064075bf95ec2647a48632c3cb96a74",
+  "pending": [
+    "Rebuild the five current players and restart the complete Windows cohort after this product source change",
+    "Ordinary Release ON/OFF/ON rollback and whole-frame acceptance"
+  ],
+  "limitations": "The two object-commit profiles each retain six engine intervals in the same three known override/asset URL operations as the accepted baseline. This checkpoint does not accept those paths as native-only. The full cohort stopped at configuration 31 and must be rerun with rebuilt players."
+}

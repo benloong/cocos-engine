@@ -9376,6 +9376,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
         const auto handler = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
         v8::Local<v8::Proxy> proxy;
         if (!make(COLOR_CONSTRUCT, "construct", 3, {base}, constructTrap) || !make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key("Color")}, applyTrap) || !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) || !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
+        root(proxy, componentColor);
         if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
         Value original, writable, enumerable, configurable;
         if (current->IsObject() && own(current.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {

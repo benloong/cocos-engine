@@ -3549,3 +3549,25 @@ node native/tests/2d-poc/run-node-shell-errors.cjs <旧player.exe> <同一data�
 node native/tests/2d-poc/run-widget-native-operations.cjs <player.exe> <data目录> <输出.json> [该player对应的widget-native-probe.h]
 node native/tests/2d-poc/verify-node-shell-errors.cjs native/tests/2d-poc/build/native-director-stage3/node-shell-errors docs/acceptance/native-2d-20261129/native-node-shell-errors-checkpoint.json
 ```
+
+### 完整 Windows 队列恢复与 Color 克隆构造身份
+
+新增独立 staging 和队列入口，复用原阴影队列的完整配置列表，以受限 dry-run 收集原命令参数，再串行执行12项 Root/加载配置、165项继承配置和普通 Release 回退任务。保存任务清单、五种播放器/缓存指纹、资源逐文件哈希，并支持从具名失败项续跑；审核工具只报告差异，不自动批准门禁。当前资源包只替换 SDK，历史 GPU 校准、前一 Root/加载校准和旧 forward SDK 保持各自原配对。
+
+初次以 `6fbf35011f` 建立五种播放器，12 个无 VM 核心测试通过。前30个队列配置通过，包含三种功能配置、普通 Release 的 Root/加载入口及阴影/Bloom/后处理/几何配置；语义样本与上一177配置基线一致。第31项 `parent-ON` 在对象提交夹具的 `actual new target` 断言失败，原始日志与初次 staging 保留。此时没有运行完整队列后的 ON/OFF/ON 回退，不能签收完整 Windows。
+
+公开 Color 已通过 Native 构造代理导出，但 C++ 默认颜色创建仍缓存旧声明构造器。修改公开 Color 的父构造后，Color.clone 用旧声明作为 newTarget；公开类型身份和 Rect.clone 的行为不一致。现仅将持有引用更新为公开 Color 代理，既有反射构造与对象初始化逻辑不变，没有向 JSB 添加运行时算法，也未改 Web。
+
+修复后以同一 SDK 串行复测普通与属性覆写对象提交，两组各610个区间、两个 VM，样本与之前成功的基线完全一致，Color/Rect 动态父构造均无引擎脚本。每组610个区间中仍保留 materialApplyOverride、textureApplyOverride、assetNamedURL 三种操作各两个引擎脚本区间；它们不是本批零脚本签收项。Color122、Camera110、组件恢复76 个区间全部无引擎脚本，C++ 格式检查通过。对象提交报告补充原始日志路径和 SHA-256，便于直接核验。[核验记录](acceptance/native-2d-20261129/native-color-clone-target-checkpoint.json)
+
+产品源码已发生修复，初次队列结果仍属于修复前版本；需重建五种播放器、使用新目录重新跑完整队列与普通 Release ON/OFF/ON 回退。修复验证不代替完整 Windows、其他平台或整帧门禁。
+
+```powershell
+node native/tests/2d-poc/stage-frame-runtime-cohort.cjs <新队列目录> <当前ON/OFF快照所在目录名>
+# 将其余三种已终止成功的构建产物放入 frame-runtime-signed-components-only、frame-runtime-release-ON/OFF。
+node native/tests/2d-poc/run-frame-runtime-cohort.cjs <新队列目录>
+# 仅在先前成功项仍属于相同源码/播放器/SDK时续跑：
+node native/tests/2d-poc/run-frame-runtime-cohort.cjs <新队列目录> --from=parent-ON
+node native/tests/2d-poc/audit-frame-runtime-cohort.cjs <新队列目录>
+node native/tests/2d-poc/verify-color-clone-target.cjs native/tests/2d-poc/build/native-director-stage3/color-clone-target docs/acceptance/native-2d-20261129/native-color-clone-target-checkpoint.json
+```
