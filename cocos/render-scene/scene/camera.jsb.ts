@@ -286,3 +286,13 @@ cameraProto.worldMatrixToScreen = function worldMatrixToScreen (out: Mat4, world
     return out;
 };
 
+if (jsb.Node._installNativeShell?.length === 5) {
+    jsb.Node._installNativeShell(undefined, { cameraCoordinates: {
+        prototype: cameraProto, descriptors: Object.getOwnPropertyDescriptors(cameraProto), buffer: _tempFloatArray,
+        vector: Vec3, vectorDescriptors: Object.getOwnPropertyDescriptors(Vec3),
+        matrix: Mat4, matrixDescriptors: Object.getOwnPropertyDescriptors(Mat4),
+        methods: { screenPointToRay: oldScreenPointToRay, screenToWorld: oldScreenToWorld,
+            worldToScreen: oldWorldToScreen, worldMatrixToScreen: oldWorldMatrixToScreen },
+    } });
+}
+

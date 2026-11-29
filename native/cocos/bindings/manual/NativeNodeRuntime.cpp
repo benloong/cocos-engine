@@ -101,6 +101,13 @@ enum Method { FIELD,
               RECT_EQUALS,
               RECT_CONSTRUCT,
               RECT_FACTORY,
+              CAMERA_COORDINATE,
+              CAMERA_RAY_CREATE,
+              CAMERA_RAY_TYPE,
+              NODE_WORLD_POSITION,
+              UI_SPACE_CONVERT,
+              RENDER_CAMERA_COORDINATE,
+              COORDINATE_VECTOR_SET,
               SCENE_CTOR,
               SCENE_GLOBAL_GET,
               SCENE_GLOBAL_SET,
@@ -5882,6 +5889,165 @@ bool builtinCameraCall(Method kind, Object data, Value receiver, const Arguments
     }
     return false;
 }
+bool coordinateVector(Value type, const Arguments& arguments, Value& result) {
+    if (!componentValue(type, result)) return false;
+    const auto first = arguments.empty() ? undefined() : arguments[0];
+    const bool object = (first->IsObject() && !first.As<v8::Object>()->IsCallable()) || first->IsNull();
+    uint32_t index = 0;
+    for (const char* field : {"x", "y", "z"}) {
+        Value value;
+        if (object) {
+            if (!get(first, field, value)) return false;
+        } else {
+            value = index < arguments.size() ? arguments[index] : undefined();
+            if (!truth(value)) value = v8::Integer::New(isolate(), 0);
+        }
+        if (!set(result, field, value)) return false;
+        ++index;
+    }
+    return true;
+}
+bool coordinateCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
+    const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
+    Value setup, name, type, value, method, ignored;
+    result = undefined();
+    if (kind == CAMERA_RAY_TYPE) return get(receiver, "_type", result);
+    if (kind == COORDINATE_VECTOR_SET) {
+        Value count;
+        if (!capture(1, count)) return false;
+        const bool matrix = count->StrictEquals(v8::Integer::New(isolate(), 16));
+        for (uint32_t i = 0; i < (matrix ? 16U : 3U); ++i) {
+            const auto field = matrix ? std::string("m") + (i < 10 ? "0" : "") + std::to_string(i) : std::string(i == 0 ? "x" : i == 1 ? "y"
+                                                                                                                                       : "z");
+            if (!set(arg(0), field.c_str(), arg(i + 1))) return false;
+        }
+        result = arg(0);
+        return true;
+    }
+    if (!capture(1, setup) || !get(setup, "vector", type)) return false;
+    if (kind == RENDER_CAMERA_COORDINATE) {
+        Value buffer, backend, out = arg(0);
+        if (!capture(2, name) || !capture(3, backend) || !get(setup, "buffer", buffer)) return false;
+        const bool ray = name->StrictEquals(key("screenPointToRay")), matrix = name->StrictEquals(key("worldMatrixToScreen"));
+        const uint32_t count = ray ? 2 : matrix ? 18
+                                                : 3;
+        for (uint32_t i = 0; i < count; ++i) {
+            if (ray || (matrix && i >= 16))
+                value = arg(ray ? i + 1 : i - 14);
+            else {
+                const auto field = matrix ? std::string("m") + (i < 10 ? "0" : "") + std::to_string(i) : std::string(i == 0 ? "x" : i == 1 ? "y"
+                                                                                                                                           : "z");
+                if (!get(arg(1), field.c_str(), value)) return false;
+            }
+            if (!set(buffer, v8::Integer::NewFromUnsigned(isolate(), i), value)) return false;
+        }
+        if (!call(backend, receiver, {}, ignored)) return false;
+        if (ray) {
+            for (uint32_t i = 0; i < 6; ++i) {
+                Value target;
+                if (!get(out, i < 3 ? "o" : "d", target)) return false;
+                if (!get(buffer, v8::Integer::NewFromUnsigned(isolate(), i), value)) return false;
+                if (!set(target, i % 3 == 0 ? "x" : i % 3 == 1 ? "y"
+                                                               : "z",
+                         value)) return false;
+            }
+        } else {
+            if (matrix && !get(setup, "matrix", type)) return false;
+            if (!get(type, "set", method)) return false;
+            Arguments values{out};
+            for (uint32_t i = 0; i < (matrix ? 16U : 3U); ++i) {
+                if (!get(buffer, v8::Integer::NewFromUnsigned(isolate(), i), value)) return false;
+                values.push_back(value);
+            }
+            if (!call(method, type, values, ignored)) return false;
+        }
+        result = out;
+        return true;
+    }
+    if (kind == CAMERA_RAY_CREATE) {
+        Value ray, vector;
+        if (!capture(2, ray) || !allocate(ray, result) || !get(setup, "rayType", value) || !set(result, "_type", value)) return false;
+        for (uint32_t i = 0; i < 2; ++i) {
+            Arguments coordinates;
+            for (uint32_t j = 0; j < 3; ++j) {
+                value = arg(i * 3 + j);
+                if (value->IsUndefined()) value = v8::Integer::New(isolate(), i == 1 && j == 2 ? 1 : 0);
+                coordinates.push_back(value);
+            }
+            if (!coordinateVector(type, coordinates, vector) || !set(result, i == 0 ? "o" : "d", vector)) return false;
+        }
+        return true;
+    }
+    if (kind == NODE_WORLD_POSITION) {
+        Value out = arg(0), buffer;
+        if (!dynamic(receiver, "_getWorldPosition", {}, ignored)) return false;
+        if (!truth(out) && !coordinateVector(type, {}, out)) return false;
+        if (!get(out, "set", method) || !get(setup, "buffer", buffer)) return false;
+        Arguments coordinates;
+        for (uint32_t i = 0; i < 3; ++i) {
+            if (!get(buffer, v8::Integer::NewFromUnsigned(isolate(), i), value)) return false;
+            coordinates.push_back(value);
+        }
+        return call(method, out, coordinates, result);
+    }
+    if (!capture(2, name)) return false;
+    if (kind == UI_SPACE_CONVERT) {
+        Value out = arg(1), native, point;
+        if (!truth(out) && !coordinateVector(type, {}, out)) return false;
+        if (!get(receiver, "_native", native)) return false;
+        if (truth(native)) {
+            if (!get(receiver, "_native", native) || !get(native, name, method)) return false;
+            Arguments coordinates;
+            for (const char* field : {"x", "y", "z"}) {
+                if (!get(arg(0), field, value)) return false;
+                coordinates.push_back(value);
+            }
+            if (!call(method, native, coordinates, point) || !get(out, "set", method)) return false;
+            coordinates.clear();
+            for (const char* field : {"x", "y", "z"}) {
+                if (!get(point, field, value)) return false;
+                coordinates.push_back(value);
+            }
+            if (!call(method, out, coordinates, ignored)) return false;
+        } else if (!dynamic(out, "set", {arg(0)}, ignored))
+            return false;
+        result = out;
+        return true;
+    }
+    const bool ray = name->StrictEquals(key("screenPointToRay")), ui = name->StrictEquals(key("convertToUINode")), world = name->StrictEquals(key("worldToScreen"));
+    Value out = arg(ray || ui ? 2 : 1), camera;
+    if (!truth(out)) {
+        if (ray) {
+            Value geometry;
+            if (!get(setup, "geometry", geometry) || !get(geometry, "Ray", value) || !dynamic(value, "create", {}, out)) return false;
+        } else if (world || ui) {
+            if (!coordinateVector(type, {}, out)) return false;
+        } else {
+            if (!get(receiver, "node", value) || !dynamic(value, "getWorldPosition", {}, out)) return false;
+        }
+    }
+    if (!get(receiver, "_camera", camera)) return false;
+    if (!truth(camera)) {
+        result = out;
+        return true;
+    }
+    if (!ui) {
+        if (!get(receiver, "_camera", camera) || !get(camera, name, method) || !call(method, camera, ray ? Arguments{out, arg(0), arg(1)} : Arguments{out, arg(0)}, ignored)) return false;
+        result = out;
+        return true;
+    }
+    Value temporary, component, runtime, view, size, x, y, dimension, offset;
+    if (!capture(3, temporary) || !dynamic(receiver, "worldToScreen", {arg(0), temporary}, ignored) || !dynamic(arg(1), "getComponent", {key("cc.UITransform")}, component) || !get(setup, "legacy", runtime) || !get(runtime, "view", view) || !dynamic(view, "getVisibleSize", {}, size)) return false;
+    const auto half = v8::Number::New(isolate(), 0.5);
+    if (!get(temporary, "x", value) || !get(receiver, "_camera", camera) || !get(camera, "width", dimension) || !multiply_native_pointer_values(dimension, half, dimension) || !subtract_native_pointer_values(value, dimension, x)) return false;
+    if (!get(temporary, "y", value) || !get(receiver, "_camera", camera) || !get(camera, "height", dimension) || !multiply_native_pointer_values(dimension, half, dimension) || !subtract_native_pointer_values(value, dimension, y)) return false;
+    if (!dynamic(view, "getScaleX", {}, value) || !divide_native_pointer_values(x, value, offset) || !get(size, "width", dimension) || !multiply_native_pointer_values(dimension, half, dimension) || !add_native_pointer_values(offset, dimension, value) || !set(temporary, "x", value)) return false;
+    if (!dynamic(view, "getScaleY", {}, value) || !divide_native_pointer_values(y, value, offset) || !get(size, "height", dimension) || !multiply_native_pointer_values(dimension, half, dimension) || !add_native_pointer_values(offset, dimension, value) || !set(temporary, "y", value)) return false;
+    if (truth(component) && !dynamic(component, "convertToNodeSpaceAR", {temporary, out}, ignored)) return false;
+    result = out;
+    return true;
+}
 bool cameraShellCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
@@ -8530,6 +8696,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     const auto kind = static_cast<Method>(value.As<v8::Int32>()->Value());
     if (kind >= COMPONENT_RESTORE_SET && kind <= VALUE_TYPE_SET) return componentRestoreCall(kind, data, receiver, arguments, result);
     if (kind >= CAMERA_VIEW_GET && kind <= RECT_FACTORY) return cameraShellCall(kind, data, receiver, arguments, result);
+    if (kind >= CAMERA_COORDINATE && kind <= COORDINATE_VECTOR_SET) return coordinateCall(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_SNAPSHOT && componentRestore.isObject()) return restoreSnapshot(receiver, result);
     return runBody(data, receiver, arguments, result);
 }
@@ -8632,10 +8799,10 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
             builtinPipelineObserverCleanup = false;
         });
     };
-    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837 || length == 2553517 || length == 2555237) {
+    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837 || length == 2553517 || length == 2555237 || length == 2556709) {
         uint64_t sdkHash = UINT64_C(14695981039346656037);
         for (const unsigned char byte : text) sdkHash = (sdkHash ^ byte) * UINT64_C(1099511628211);
-        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85) || sdkHash == UINT64_C(0x164e39d397a702bb) || sdkHash == UINT64_C(0xc6aa283b47fca24d)) {
+        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85) || sdkHash == UINT64_C(0x164e39d397a702bb) || sdkHash == UINT64_C(0xc6aa283b47fca24d) || sdkHash == UINT64_C(0xfbdeec044c6414f9)) {
             registerCleanup();
             geometryScripts.push_back(scriptId);
         }
@@ -8879,6 +9046,21 @@ bool configure_native_node_views(Object metadata, Value& response) {
         }
         response = packet;
     }
+    if (!get(metadata, "cameraCoordinates", setup)) return false;
+    if (setup->IsObject()) {
+        Value vector, vectorDescriptors, matrix, matrixDescriptors, methods;
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "methods", methods) || !get(setup, "vector", vector) || !vector->IsObject() || !get(setup, "vectorDescriptors", vectorDescriptors) || !vectorDescriptors->IsObject()) return false;
+        if (!get(setup, "matrix", matrix)) return false;
+        for (const char* name : {"screenPointToRay", "screenToWorld", "worldToScreen", "worldMatrixToScreen"}) {
+            if (std::strcmp(name, "worldMatrixToScreen") == 0 && !matrix->IsObject()) continue;
+            Value backend;
+            if (!get(methods, name, backend) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), name, RENDER_CAMERA_COORDINATE, std::strcmp(name, "screenPointToRay") == 0 ? 3 : std::strcmp(name, "worldMatrixToScreen") == 0 ? 4
+                                                                                                                                                                                                                                                        : 2,
+                                                               false, NO_SETTER, {setup, key(name), backend}, false, true, false, name)) return false;
+        }
+        if (!installMember(vector.As<v8::Object>(), vectorDescriptors.As<v8::Object>(), "set", COORDINATE_VECTOR_SET, 4, false, NO_SETTER, {}, true, true)) return false;
+        if (matrix->IsObject() && (!get(setup, "matrixDescriptors", matrixDescriptors) || !matrixDescriptors->IsObject() || !installMember(matrix.As<v8::Object>(), matrixDescriptors.As<v8::Object>(), "set", COORDINATE_VECTOR_SET, 17, false, NO_SETTER, {v8::Integer::New(isolate(), 16)}, true, true))) return false;
+    }
     if (!get(metadata, "cameraMethods", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
@@ -8888,6 +9070,18 @@ bool configure_native_node_views(Object metadata, Value& response) {
         for (const char* name : {"postProcess", "usePostProcess"}) {
             const auto field = std::string("_") + name;
             if (!installMember(proto, snapshot, name, CAMERA_POST_GET, 0, true, CAMERA_POST_SET, {key(name), key(field.c_str())}, true, true)) return false;
+        }
+        Value vector;
+        if (!get(setup, "vector", vector)) return false;
+        if (vector->IsFunction()) {
+            Value temporary, geometry, ray, rayDescriptors, rayPrototype, rayPrototypeDescriptors;
+            if (!coordinateVector(vector, {}, temporary)) return false;
+            for (const char* name : {"screenPointToRay", "worldToScreen", "screenToWorld", "convertToUINode"}) {
+                const int length = std::strcmp(name, "screenPointToRay") == 0 || std::strcmp(name, "convertToUINode") == 0 ? 3 : 2;
+                if (!installMember(proto, snapshot, name, CAMERA_COORDINATE, length, false, NO_SETTER, {setup, key(name), temporary}, true, true)) return false;
+            }
+            if (!get(setup, "geometry", geometry) || !get(geometry, "Ray", ray) || !ray->IsObject() || !get(setup, "rayDescriptors", rayDescriptors) || !rayDescriptors->IsObject() || !get(ray, "prototype", rayPrototype) || !rayPrototype->IsObject() || !get(setup, "rayPrototypeDescriptors", rayPrototypeDescriptors) || !rayPrototypeDescriptors->IsObject()) return false;
+            if (!installMember(ray.As<v8::Object>(), rayDescriptors.As<v8::Object>(), "create", CAMERA_RAY_CREATE, 0, false, NO_SETTER, {setup, ray}, true, true) || !installMember(rayPrototype.As<v8::Object>(), rayPrototypeDescriptors.As<v8::Object>(), "type", CAMERA_RAY_TYPE, 0, true, NO_SETTER, {}, true, true)) return false;
         }
     }
     if (!get(metadata, "componentClasses", setup)) return false;
@@ -9943,6 +10137,14 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!get(setup, "nativeLayoutSignals", value)) return false;
         nativeUILayoutSignals = truth(value);
         if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onPreDestroy", UI_PRE_DESTROY, 0, false, NO_SETTER, {})) return false;
+        Value vector;
+        if (!get(setup, "vector", vector)) return false;
+        if (vector->IsFunction()) {
+            for (const char* name : {"convertToNodeSpaceAR", "convertToWorldSpaceAR"}) {
+                const auto backend = std::string(name) + "XYZ";
+                if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), name, UI_SPACE_CONVERT, 2, false, NO_SETTER, {setup, key(backend.c_str())}, true, true)) return false;
+            }
+        }
     }
     if (!get(metadata, "nodeViews", setup)) return false;
     if (setup->IsObject()) {
@@ -9967,6 +10169,9 @@ bool configure_native_node_views(Object metadata, Value& response) {
                 if (!get(expected, "value", original) || !original->IsFunction() || !installMember(proto, snapshot, name, NODE_HIERARCHY_METHOD, 0, false, NO_SETTER, {original}, true, true)) return false;
             }
         }
+        Value worldPosition;
+        if (!get(setup, "worldPosition", worldPosition)) return false;
+        if (worldPosition->IsObject() && !installMember(proto, snapshot, "getWorldPosition", NODE_WORLD_POSITION, 1, false, NO_SETTER, {worldPosition}, false, true, false, "getWorldPosition")) return false;
         Value batch;
         if (!get(setup, "batch", batch)) return false;
         if (batch->IsObject()) {

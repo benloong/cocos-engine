@@ -3502,9 +3502,30 @@ node native/tests/2d-poc/verify-camera-special-views.cjs native/tests/2d-poc/bui
 
 清理工具提供 DryRun 并保存逐文件日志。旧临时执行目录如需直接重启，须从对应保留快照恢复 DLL；正常测试命令仍从完整快照建立新运行目录，不受影响。不要清空整个 build，也不要删除基线、SDK 或验收日志。[核验记录](acceptance/native-2d-20261129/native-poc-build-cleanup.json)
 
-用户再次提醒空间不足后，本轮以 object-graph-clone/signed-ON 为完整参照，额外删除7,667 个重复 DLL，释放12.22 GiB，结束时可用80.04 GiB。删除清单逐路径检查通过，41 个参照文件哈希未变；两轮累计释放86.61 GiB。后续构建前检查可用空间，低于40 GiB 时使用同一规则清理至80 GiB，继续保留正式快照、缓存、SDK、资源、可执行文件和日志。[后续清理记录](acceptance/native-2d-20261129/native-poc-build-cleanup-followup.json)
+用户再次提醒空间不足后，本轮以 object-graph-clone/signed-ON 为完整参照，额外删除7,667 个重复 DLL，释放12.22 GiB，结束时可用80.04 GiB。删除清单逐路径检查通过，41 个参照文件哈希未变；两轮累计释放86.61 GiB。[后续清理记录](acceptance/native-2d-20261129/native-poc-build-cleanup-followup.json) 后续再按要求清理16,031 个重复 DLL 和44,042 个历史对象，共71.56 GiB，结束时可用144.20 GiB；当前构建缓存、基线及资源保留。构建前空间检查规则更新为低于80 GiB 先清理，优先恢复至150 GiB，详见[下一轮清理记录](acceptance/native-2d-20261129/native-poc-build-cleanup-next-round.json)与[迁移计划](native-frame-runtime-plan.md)。
 
 ```powershell
 & native/tests/2d-poc/cleanup-duplicate-runtime-dlls.ps1 -ReferenceDirectory native/tests/2d-poc/build/native-director-stage3/button-bindings/signed-ON -TargetFreeGiB 80 -DryRun
 # 确认清单后，去掉 -DryRun 执行同样的重复文件清理。
+```
+
+### Native Camera 坐标转换检查点
+
+本批继续第八十八批，接管 Camera 的 `screenPointToRay`、`screenToWorld`、`worldToScreen`、`convertToUINode`。C++ 保留源实现的默认输出选择和动态方法查找；例如 `screenToWorld` 无输出参数时先调用节点的 `getWorldPosition`，之后才读取相机，后端转换的返回值不替换输出对象。UI 转换仍按相机宽高、可见设计尺寸及缩放计算位置，所有实例共享一个临时向量，嵌套调用保持原有共享状态和顺序。
+
+实际转换链的依赖一并下沉：Node 世界坐标读取、UITransform 的局部/世界空间转换、渲染相机的三个向量/射线入口及 `worldMatrixToScreen`、Ray 的默认工厂和 type getter、Vec3/Mat4 的静态 set。底层投影计算继续调用现有原生相机接口；C++ 完成共享缓冲区读写。默认 Ray 工厂方向为正 Z，保留原实现与公开 Ray 构造默认负 Z 的区别；公开 `new Ray` 本身不属于本批范围。Vec3/Mat4 静态 set 及实例输出 set 的动态覆写仍可观察，分别保留原调用点对返回值的处理。
+
+真实 Camera → UI 测量发现 `View.getVisibleSize` 仍进入 TS，并构造 Size；本批将此入口接入现有 Native 屏幕适配服务，同时补齐 Size 对象重载，保持两次 `_visibleRect` 查找、字段写入及动态父构造顺序。JSB 只补充原声明、描述符、原始后端方法和共享缓冲区引用，不增加运行时计算或公开实现类型。未改共享 TS/Web 实现，不新增智能指针或 C++ 序列化职责；关闭功能或旧播放器继续使用原 fallback 正文。
+
+Windows MSVC x64 instrumented Release 的 ON、OFF、仅组件开启配置各执行62 项操作，结果与上一版播放器运行同一新 SDK 完全一致。覆盖真实正交/透视相机、默认射线与世界坐标、真实 UITransform/Camera → UI、矩阵变换、函数元数据、动态 getter/方法/工厂/数学静态方法、部分写入、原始异常与 BigInt，以及共享向量重入。真实 UI 节点通过正常场景激活完成 onLoad，使三个配置均具有已初始化的 Native UI 后端；夹具还单独覆盖无后端的原有回退行为。
+
+Native 重启 VM 后共124 个新区间无引擎脚本，旧播放器配同一 SDK 的124 个区间均观察到引擎脚本，保留正校准；关闭与仅组件开启配置各62 个区间保留原路径。原 Camera110、Node 恢复76、对象图48 及构造/解析/查询/Color/控件/指针356 个区间继续全部无引擎脚本，合计714 个。旧 SDK 另有40 个绑定区间通过。Widget 双 VM/1152 用例、Camera/Canvas 与复合渲染、八套/40 项 Jest、TypeScript、两个 C++ 文件的 clang-format 12.0.1 与 MSVC 分派器/独立转换处理函数栈检查通过。HTML5 实际重建 SHA-256 仍为 `44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db`。[核验记录](acceptance/native-2d-20261129/native-camera-coordinate-checkpoint.json)
+
+本批验证限定为 API 区间和既有渲染夹具。剩余 Camera/数学 API、内部 lexical 构造、其他默认渲染器恢复、Prefab 钩子、ScriptComponent 构造、UI/Root/注册表、实现隐藏、旧壳层冻结子节点视图、当前源码完整 Windows 队列、普通 Release 回退、OS/像素及实际 DEBUG/Editor/其他平台继续开放；整帧目标未签收。
+
+```powershell
+node native/tests/2d-poc/run-camera-coordinate.cjs <player.exe> <data目录> <输出.json> ON
+# 仅组件开启与全部关闭配置使用 OFF 参数，结果仍按同一62项清单比较。
+node native/tests/2d-poc/run-native-dispatch-stack.cjs native/tests/2d-poc/build/native-director-stage3/camera-coordinate native/tests/2d-poc/build/component-lifecycle-player-release native/tests/2d-poc/build/native-director-stage3/camera-coordinate/stack.json
+node native/tests/2d-poc/verify-camera-coordinate.cjs native/tests/2d-poc/build/native-director-stage3/camera-coordinate docs/acceptance/native-2d-20261129/native-camera-coordinate-checkpoint.json
 ```

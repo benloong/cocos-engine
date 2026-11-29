@@ -378,7 +378,7 @@ export { PublicUITransform as UITransform };
 if (directUIComponents && jsb.Node._installNativeShell?.length === 5) {
     jsb.Node._installNativeShell(undefined, { uiTransform: {
         prototype: PublicUITransform.prototype, descriptors: Object.getOwnPropertyDescriptors(PublicUITransform.prototype),
-        size: Size, vec2: Vec2, valueType: ValueType, nativeLayoutSignals,
+        size: Size, vec2: Vec2, vector: Vec3, valueType: ValueType, nativeLayoutSignals,
     } });
 }
 if (typeof jsb.Director?._installPointerTransformMethods === 'function') {

@@ -77,6 +77,7 @@ enum ViewMethod {
     V_RATIO,
     V_UI,
     V_ADAPT,
+    V_GET_VISIBLE,
     V_COUNT
 };
 std::array<se::Value, V_COUNT> viewMethods;
@@ -212,6 +213,10 @@ bool size(Value width, Value height, Value& result) {
         result = object;
     } else if (!construct(parent, {}, result, constructor))
         return false;
+    if ((width->IsObject() && !width.As<v8::Object>()->IsCallable()) || width->IsNull()) {
+        Value value;
+        return get(width, "width", value) && set(result, "width", value) && get(width, "height", value) && set(result, "height", value);
+    }
     return set(result, "width", width->BooleanValue(isolate()) ? width : Value(v8::Integer::New(isolate(), 0))) && set(result, "height", height->BooleanValue(isolate()) ? height : Value(v8::Integer::New(isolate(), 0)));
 }
 bool device(const char* name, Value& result) {
@@ -405,6 +410,7 @@ bool runView(ViewMethod method, Value owner, const std::vector<Value>& args, Val
     if (method == V_RATIO) return get(js(viewAdapter), "devicePixelRatio", result);
     if (method == V_REAL) return invoke(owner, "setDesignResolutionSize", {arg(0), arg(1), arg(2)}, ignored);
     if (method == V_GET_DESIGN) return get(owner, "_designResolutionSize", rectangle) && get(rectangle, "width", width) && get(owner, "_designResolutionSize", rectangle) && get(rectangle, "height", height) && size(width, height, result);
+    if (method == V_GET_VISIBLE) return get(owner, "_visibleRect", rectangle) && get(rectangle, "width", width) && get(owner, "_visibleRect", rectangle) && get(rectangle, "height", height) && size(width, height, result);
     if (method == V_UI) {
         if (!get(owner, "_viewportRect", viewport)) return false;
         for (const char* field : {"x", "y"})
@@ -745,7 +751,7 @@ const Entry entries[]{
 const Entry facadeEntries[]{
     {"init", "value", 0}, {"devicePixelRatio", "get", 0}, {"windowSize", "get", 0}, {"windowSize", "set", 1}, {"resolution", "get", 0}, {"supportsFullScreen", "get", 0}, {"fullScreen", "value", 0}, {"requestFullScreen", "value", 3}, {"exitFullScreen", "value", 0}, {"autoFullScreen", "value", 2}, {"disableAutoFullScreen", "value", 1}, {"on", "value", 3}, {"once", "value", 3}, {"off", "value", 3}};
 const Entry viewEntries[]{
-    {"init", "value", 0}, {"resizeWithBrowserSize", "value", 1}, {"setResizeCallback", "value", 1}, {"_updateResolutionPolicy", "value", 1}, {"setResolutionPolicy", "value", 1}, {"setDesignResolutionSize", "value", 3}, {"getDesignResolutionSize", "value", 0}, {"setRealPixelResolution", "value", 3}, {"getViewportRect", "value", 0}, {"getScaleX", "value", 0}, {"getScaleY", "value", 0}, {"getDevicePixelRatio", "value", 0}, {"_convertToUISpace", "value", 1}, {"_updateAdaptResult", "value", 3}};
+    {"init", "value", 0}, {"resizeWithBrowserSize", "value", 1}, {"setResizeCallback", "value", 1}, {"_updateResolutionPolicy", "value", 1}, {"setResolutionPolicy", "value", 1}, {"setDesignResolutionSize", "value", 3}, {"getDesignResolutionSize", "value", 0}, {"setRealPixelResolution", "value", 3}, {"getViewportRect", "value", 0}, {"getScaleX", "value", 0}, {"getScaleY", "value", 0}, {"getDevicePixelRatio", "value", 0}, {"_convertToUISpace", "value", 1}, {"_updateAdaptResult", "value", 3}, {"getVisibleSize", "value", 0}};
 const Entry policyEntries[]{
     {"preApply", "value", 1}, {"apply", "value", 2}, {"postApply", "value", 1}, {"_setupCanvas", "value", 0}, {"strategy", "get", 0}, {"preApply", "value", 1}, {"apply", "value", 2}, {"postApply", "value", 1}, {"_buildResult", "value", 6}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"canvasSize", "get", 0}, {"preApply", "value", 1}, {"apply", "value", 2}, {"postApply", "value", 1}, {"setContainerStrategy", "value", 1}, {"setContentStrategy", "value", 1}, {"getContentStrategy", "value", 0}, {"init", "value", 1}, {"root", "get", 0}};
 const Entry widgetEntries[]{{"", "value", 0}, {"", "value", 1}, {"", "value", 1}, {"", "value", 0}, {"", "value", 1}, {"", "value", 1}, {"", "value", 2}, {"get", "value", 0}, {"set", "value", 1}, {"get", "value", 0}, {"set", "value", 1}, {"_installNativeWidgets", "value", 1}};

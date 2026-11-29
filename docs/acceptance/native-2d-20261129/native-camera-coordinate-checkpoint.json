@@ -1,0 +1,130 @@
+{
+  "date": "2026-11-29",
+  "batch": 88,
+  "predecessor": "6e728b27e2",
+  "status": "Native Camera coordinate conversion and dependency checkpoint",
+  "goalComplete": false,
+  "allGatesAccepted": false,
+  "scope": "Windows MSVC x64 instrumented Release ON/OFF/components-only; Native two VMs; API and existing render fixtures",
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-camera-special-views-checkpoint.json",
+    "sha256": "486292ee27f6c1e603a695a6833b9d5bef08d2e30231d7fb968bf8f8016826f8"
+  },
+  "configurations": {
+    "ON": {
+      "player": "8a261119970a1836c2be2400b25ba1f1bff377ceacdc78b42b3f7555a1513bbb",
+      "api": "ON",
+      "director": "ON",
+      "report": "ca82739a9d33cb07f07dacf8c9df40a5508a6bbb9681299bd479c0b9c426ca13",
+      "engineIntervals": 0
+    },
+    "OFF": {
+      "player": "401a9d44f49a8a2f74d6bc9dde0c35eb3a12e2fc4bfe734b38840c2d47ee4063",
+      "api": "OFF",
+      "director": "OFF",
+      "report": "bf2e266dea75b5dace0fd6ca717ee5f26d3b707887fa93d1e482b51f1243e7a0",
+      "engineIntervals": 62
+    },
+    "components-only": {
+      "player": "e6443f5429035c99c9be7979d26fc003161605e0da9aae355da5ef0f9d94c3bd",
+      "api": "ON",
+      "director": "OFF",
+      "report": "4aa915580615abf3dd8b8cf3fc82c77f97ff2f298ef18d4a0b1e9e177636a128",
+      "engineIntervals": 62
+    }
+  },
+  "calibration": {
+    "ON": {
+      "player": "03c80e14867e2c538ac569fb71b4a97862c29985befc3659069929ef8317393b",
+      "engineIntervals": 124,
+      "sameNewSDK": true,
+      "report": "f755f954cb790930be2b9339e627fa18af440123f99a86166a4b7a594987a923"
+    },
+    "OFF": {
+      "player": "78e721510bae196349c61fa687864ffb88a6459797f04a37e141d70174256123",
+      "engineIntervals": 62,
+      "sameNewSDK": true,
+      "report": "7fed142c8ed1e0fc00f285f378afaeb4c37aef9bf5016ce140d3623a08e0c6fa"
+    }
+  },
+  "engineJS": "a4122a114e59be0229c4f59691e105220515c44d1cf4ccd56b947fab432b7cd3",
+  "web": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db",
+  "gates": {
+    "cameraCoordinateMethods": true,
+    "renderCameraCoordinateBuffers": true,
+    "worldMatrixToScreen": true,
+    "defaultRayFactoryAndType": true,
+    "vectorAndMatrixStaticSet": true,
+    "nodeWorldPosition": true,
+    "uiTransformSpaceConversions": true,
+    "viewVisibleSize": true,
+    "sizeObjectOverloadAndDynamicParent": true,
+    "dynamicMethodsAndGetters": true,
+    "outputIdentityAndPartialWrites": true,
+    "rawExceptionsAndBigInt": true,
+    "sharedTemporaryAndReentry": true,
+    "actualCameraProjections": true,
+    "twoVMs": true,
+    "previousSDK": true,
+    "webUnchanged": true,
+    "nativeFormat": true,
+    "nativeStack": true,
+    "noNewPublicTypes": true,
+    "noNewSmartPointers": true,
+    "completeCameraAPI": false,
+    "completeMathAPI": false,
+    "legacyShellFrozenView": false,
+    "actualDebugSDK": false,
+    "ordinaryReleaseRollback": false,
+    "fullWindowsCohort": false,
+    "fullFrame": false
+  },
+  "observations": {
+    "nativeCoordinateIntervals": 124,
+    "nativeCoordinateZeroEngine": 124,
+    "priorPlayerSameSDKEngineIntervals": 124,
+    "regressionZeroEngine": 590,
+    "zeroEngineTotal": 714,
+    "oldSDKZeroEngine": 40,
+    "allOffIntervals": 62,
+    "componentsOnlyIntervals": 62
+  },
+  "regression": {
+    "camera-ON": "944bcd1c3ef16c05c781be6e2c749cefd5c67fe4154a1beb1f70693dc163494d",
+    "restore-ON": "ccd92ad9d01b40d17add982f720d4e137aca7960395b471c249505d6815a704c",
+    "clone-ON": "8c6d98258ce8d5ecebfc5f70c14af2d7f450811af4911a0ffc938fc90e2aba97",
+    "constructor-ON": "93d9a19f1951679afb373f0b08d73be33798da6bb54a659129c10445c2f499ab",
+    "resolver-ON": "748d76a804710fd511f5c9c0780343c157137b1285f3b7796d851c42c2bf438f",
+    "queries-ON": "3ce5e88af9837843bef4c578cd3369dbfa1a88c09eb5c9384d199dc39ee374ec",
+    "color-ON": "0e6385456571ae3d5f18b7395f2cd729c968ca5d2005ffcd74d4bec70df88843",
+    "bindings": "2a4adf39d60fd24a4497f1a67af1f2c2733b21cafa3de21966d438aae13e90a6",
+    "pointer": "b75bbca46201fba3f4d5f6cf2f4e520878094b27fc2ed2241dc33b3c8e6cba81",
+    "old-SDK-bindings.json": "0aded484e781b56032131960c7c5fbb6366cf0cfa7944fca2c3570a73f87f31c",
+    "widgets.json": "740d53b756cf21c0603e73c238042a6d06ee42f58b1c681ebad041d141a84dfb",
+    "camera-canvas.json": "3033d468d9c7f90bf9b3f4c457b01d8d050d60a7b5d55fe0412e8d6e4413e259",
+    "tsc.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jest.log": "f9356a3530b4f63cd4cfba300affcbaa48bb110419e83efe53be7ee367055da3",
+    "format.log": "38b3ceec5f2b2185d72eb33531a99dc0c0d95b112edb025e99720b8ba7b91f56",
+    "web-build.log": "7dc47cd336318c84af35b7cb95373b4795df33267fd858d9a2e27224b0ee7214",
+    "stack.json": "9fac5349122f270b0156dc29520ddcb1ecb6c18f6576be889f7cf2753a3ad68b"
+  },
+  "sourceHashes": {
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "1624d0e26d2bd4afdb36de4524bbc2e72f939947f4a0889339c1271034989b40",
+    "native/cocos/bindings/manual/NativeScreenAdapter.cpp": "15373680d4dd7c6553f80ccde0f014e80b00523196488d4499835668c8d4173b",
+    "cocos/2d/framework/ui-transform.jsb.ts": "bb0eb1d23b3991cec591b7a52c82b6bf8c24ebe6d893cc3c1951fb44e3e77b24",
+    "cocos/misc/camera-component.jsb.ts": "7817c4533ee08a00cd9dc5d52702eb664b0f40dcc3d60788f352d09b85dd63e9",
+    "cocos/render-scene/scene/camera.jsb.ts": "5de70b5c365cefdea84f765cb29066bfc8d167a2228a8e6095a24ef6117de9fb",
+    "cocos/scene-graph/node.jsb.ts": "3154b49f58e49fa30f7c4630beff568eabb8de2689b33b0fd9a30521144ec01f",
+    "native/tests/2d-poc/camera-coordinate-fixture.js": "30b41cdcaab38481bab7e6d56f2f202ef8db58362974e33373b6bead9594d10b",
+    "native/tests/2d-poc/run-camera-coordinate.cjs": "b89ac8a20c0225c7cf702d2560c197a7b646f0e4667916665e593b39aaa96921",
+    "native/tests/2d-poc/run-native-dispatch-stack.cjs": "d99045b3962a2a94bf964c19a9f4d45fff7facce6205dbed8a235d7949152598",
+    "native/tests/2d-poc/verify-camera-coordinate.cjs": "8d857203bc3b211a9ca1e99650b69351634e38b34231750377325764aad1f268"
+  },
+  "pending": [
+    "Other default renderer restoration, Prefab hooks and ScriptComponent construction",
+    "Remaining Camera/math APIs, internal lexical constructors and UI/Root/registry services",
+    "Prior legacy shell frozen-child-view gate and current-source full Windows cohort",
+    "OS/pixels, ordinary Release rollback, actual DEBUG/Editor, other platforms and implementation hiding"
+  ],
+  "limitations": "C++ does not serialize/deserialize. JSB only supplies declarations, descriptors and private references for these new routes. Original fallback bodies remain for disabled/old configurations. Public Ray construction and all other math APIs are not covered by this checkpoint. API intervals and existing render fixtures do not prove whole-frame execution or complete platform release acceptance."
+}

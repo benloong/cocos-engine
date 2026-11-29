@@ -5,6 +5,10 @@ import { Color } from '../core/math/color';
 import { Rect } from '../core/math/rect';
 import { ValueType } from '../core/value-types/value-type';
 import { registerUIComponent } from '../2d/framework/native-ui-component.jsb';
+import { Vec3 } from '../core/math/vec3';
+import * as geometry from '../core/geometry';
+import { ShapeType } from '../core/geometry/enums';
+import { cclegacy } from '../core/global-exports';
 
 declare const jsb: any;
 
@@ -105,6 +109,8 @@ export function bindCamera (declaration: any): any {
     if (jsb.Node._installNativeShell?.length === 5) {
         jsb.Node._installNativeShell(undefined, { cameraMethods: {
             prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto), declaration, color: Color,
+            vector: Vec3, geometry, rayType: ShapeType.SHAPE_RAY, legacy: cclegacy,
+            rayDescriptors: Object.getOwnPropertyDescriptors(geometry.Ray), rayPrototypeDescriptors: Object.getOwnPropertyDescriptors(geometry.Ray.prototype),
         } });
     }
     return type;
