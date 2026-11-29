@@ -7,6 +7,7 @@
     #include <cstring>
     #include <functional>
     #include <string_view>
+    #include "2d/components/RichText.h"
     #include "2d/framework/Button.h"
     #include "2d/framework/Toggle.h"
     #include "2d/framework/ToggleContainer.h"
@@ -106,6 +107,7 @@ enum Method { FIELD,
               CAMERA_RAY_TYPE,
               NODE_WORLD_POSITION,
               UI_SPACE_CONVERT,
+              UI_BOUNDS,
               RENDER_CAMERA_COORDINATE,
               COORDINATE_VECTOR_SET,
               RENDERER_RESTORE,
@@ -170,6 +172,12 @@ enum Method { FIELD,
               COMPONENT_NODE_SET,
               COMPONENT_ENABLED_GET,
               COMPONENT_ENABLED_SET,
+              COMPONENT_HIERARCHY_GET,
+              RICH_PRE_DESTROY,
+              LABEL_PRE_DESTROY,
+              RICH_LISTEN_ADD,
+              RICH_LISTEN_REMOVE,
+              RICH_LISTEN_CHANGE,
               COMPONENT_EFFECTIVE_GET,
               COMPONENT_EFFECTIVE_SET,
               COMPONENT_FLAGS_GET,
@@ -6069,6 +6077,23 @@ bool coordinateCall(Method kind, Object data, Value receiver, const Arguments& a
         return call(method, out, coordinates, result);
     }
     if (!capture(2, name)) return false;
+    if (kind == UI_BOUNDS) {
+        Value prefix, native;
+        if (!capture(1, prefix) || !get(receiver, "_native", native)) return false;
+        Arguments bounds;
+        if (truth(native)) {
+            v8::String::Utf8Value text(isolate(), prefix);
+            if (!*text) return false;
+            for (const char* suffix : {"X", "Y", "Width", "Height"}) {
+                Value coordinate;
+                const std::string method = std::string(*text, text.length()) + suffix;
+                if (!get(receiver, "_native", native) || !dynamic(native, method.c_str(), {}, coordinate)) return false;
+                bounds.push_back(coordinate);
+            }
+        } else
+            bounds.assign(4, v8::Integer::New(isolate(), 0));
+        return rectValue(bounds, result);
+    }
     if (kind == UI_SPACE_CONVERT) {
         Value out = arg(1), native, point;
         if (!truth(out) && !coordinateVector(type, {}, out)) return false;
@@ -6297,10 +6322,17 @@ bool installRendererRestoration(Value prototype, Value descriptors, Value type, 
         if (!installMember(proto, snapshot, "_updateColor", RENDERER_RESTORE_COLOR, 0, false, NO_SETTER, captures, true, true)) return false;
     if (type->StrictEquals(key("Sprite")) && !installMember(proto, snapshot, "_syncFrame", SPRITE_RESTORE_FRAME, 0, false, NO_SETTER, captures, true, true)) return false;
     if (type->StrictEquals(key("Label"))) {
+        if (!installMember(proto, snapshot, "_onPreDestroy", LABEL_PRE_DESTROY, 0, false, NO_SETTER, {home}, true, true)) return false;
         for (const auto& entry : {std::pair<const char*, Method>{"_syncFont", LABEL_RESTORE_FONT}, {"_acquireLetterTexture", LABEL_RESTORE_ACQUIRE}, {"_releaseLetterTexture", LABEL_RESTORE_RELEASE}})
             if (!installMember(proto, snapshot, entry.first, entry.second, 0, false, NO_SETTER, captures, true, true)) return false;
     }
-    return !type->StrictEquals(key("RichText")) || installMember(proto, snapshot, "_syncFont", RICH_RESTORE_FONT, 0, false, NO_SETTER, captures, true, true);
+    if (type->StrictEquals(key("RichText"))) {
+        if (!installMember(proto, snapshot, "_syncFont", RICH_RESTORE_FONT, 0, false, NO_SETTER, captures, true, true) ||
+            !installMember(proto, snapshot, "_onPreDestroy", RICH_PRE_DESTROY, 0, false, NO_SETTER, {home}, true, true)) return false;
+        for (const auto& entry : {std::pair<const char*, Method>{"_addEventListeners", RICH_LISTEN_ADD}, {"_removeEventListeners", RICH_LISTEN_REMOVE}, {"_onNativeTouchListening", RICH_LISTEN_CHANGE}})
+            if (!installMember(proto, snapshot, entry.first, entry.second, 0, false, NO_SETTER, {}, true, true)) return false;
+    }
+    return true;
 }
 bool spritePublicCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     Value setup, field, backend, value, native, method, ignored;
@@ -7725,6 +7757,47 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     if (kind == SCHEDULER_UNSCHEDULE_PRIORITY) {
         return schedulerDispatch(receiver, 5, {arg(0)}, ignored);
     }
+    if (kind == RICH_LISTEN_CHANGE) return dynamic(receiver, truth(arg(0)) ? "_addEventListeners" : "_removeEventListeners", {}, ignored);
+    if (kind == RICH_LISTEN_ADD || kind == RICH_LISTEN_REMOVE) {
+        auto* wrapper = receiver->IsObject() && !receiver->IsProxy() ? se::internal::getPrivate(isolate(), receiver) : nullptr;
+        if (wrapper && wrapper->_getClass() == __jsb_cc_RichText_class) {
+            auto* rich = static_cast<cc::RichText*>(wrapper->getPrivateData());
+            if (rich) rich->setTouchListening(kind == RICH_LISTEN_ADD);
+            return set(receiver, "_listening", v8::Boolean::New(isolate(), kind == RICH_LISTEN_ADD));
+        }
+        if (!get(receiver, "_listening", value)) return false;
+        const bool enable = kind == RICH_LISTEN_ADD;
+        if (truth(value) == enable) return true;
+        Value node, method, callback;
+        return get(receiver, "node", node) && get(node, enable ? "on" : "off", method) && get(receiver, "_onTouchEnded", callback) &&
+               call(method, node, {key("touch-end"), callback, receiver}, ignored) && set(receiver, "_listening", v8::Boolean::New(isolate(), enable));
+    }
+    if (kind == RICH_PRE_DESTROY || kind == LABEL_PRE_DESTROY) {
+        Value home, parent, original, failure;
+        if (!capture(1, home)) return false;
+        v8::TryCatch catcher(isolate());
+        bool ok = call(js(reflectPrototype), undefined(), {home}, parent);
+        if (ok) {
+            Value values[]{parent, key("_onPreDestroy"), receiver};
+            ok = js(reflectGet).As<v8::Function>()->Call(context(), undefined(), 3, values).ToLocal(&original) && call(original, receiver, {}, ignored);
+        }
+        if (!ok && catcher.HasCaught()) {
+            failure = catcher.Exception();
+            catcher.Reset();
+        }
+        const bool cleaned = kind == LABEL_PRE_DESTROY ? dynamic(receiver, "_releaseLetterTexture", {}, ignored) && releaseMaterials(receiver)
+                                                       : dynamic(receiver, "_removeEventListeners", {}, ignored);
+        if (!cleaned || !set(receiver, "_native", v8::Null(isolate()))) {
+            if (catcher.HasCaught()) catcher.ReThrow();
+            return false;
+        }
+        if (!ok) {
+            if (!failure.IsEmpty()) isolate()->ThrowException(failure);
+            if (catcher.HasCaught()) catcher.ReThrow();
+            return false;
+        }
+        return true;
+    }
     if (kind == RENDERER_PRE_DESTROY) {
         Value setup, type, parent, view, detach, release, invoker;
         if (!capture(1, setup) || !get(receiver, "_colorValue", view)) return false;
@@ -8986,6 +9059,13 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return dynamic(value, truth(arg(0)) ? "set" : "delete", truth(arg(0)) ? Arguments{receiver, arg(0)} : Arguments{receiver}, ignored);
     }
     if (kind == COMPONENT_ENABLED_GET) return capture(1, value) && componentCall(value, "isEnabled", receiver, {}, result);
+    if (kind == COMPONENT_HIERARCHY_GET) {
+        if (!get(receiver, "_enabled", result)) return false;
+        if (!truth(result)) return true;
+        if (!get(receiver, "node", result)) return false;
+        if (!truth(result)) return true;
+        return get(receiver, "node", value) && get(value, "activeInHierarchy", result);
+    }
     if (kind == COMPONENT_ENABLED_SET) {
         Value invoker;
         return capture(1, value) && selectComponentCall(value, "setEnabled", method, invoker) && booleanValue(arg(0), other) && invokeCall(method, invoker, receiver, {other}, ignored);
@@ -10747,7 +10827,9 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (value->IsFunction() && !tagAssetMethod(value, COMPONENT_ACTIVATION_DISPATCH, {})) return false;
         if (!get(setup, "prototype", prototype)) return false;
         if (prototype->IsObject()) {
-            if (!get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "internalOnDestroy", SYSTEM_GET, 0, true, NO_SETTER, {key("onDestroy")}, true, true)) return false;
+            if (!get(setup, "descriptors", descriptors) || !descriptors->IsObject() ||
+                !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "enabledInHierarchy", COMPONENT_HIERARCHY_GET, 0, true, NO_SETTER, {}, true, true) ||
+                !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "internalOnDestroy", SYSTEM_GET, 0, true, NO_SETTER, {key("onDestroy")}, true, true)) return false;
         }
         if (!get(setup, "requestInstallers", value)) return false;
         if (truth(value)) {
@@ -10848,6 +10930,8 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!get(setup, "nativeLayoutSignals", value)) return false;
         nativeUILayoutSignals = truth(value);
         if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onPreDestroy", UI_PRE_DESTROY, 0, false, NO_SETTER, {})) return false;
+        for (const char* name : {"getBoundingBox", "getBoundingBoxToWorld"})
+            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), name, UI_BOUNDS, 0, false, NO_SETTER, {key(name)}, true, true)) return false;
         Value vector;
         if (!get(setup, "vector", vector)) return false;
         if (vector->IsFunction()) {
@@ -10871,6 +10955,8 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!get(setup, "runtimeViews", runtimeViews)) return false;
         if (truth(runtimeViews) && (!installMember(proto, snapshot, "active", BIT_GET, 0, true, NODE_ACTIVE_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 2)}, false, true) || !installMember(proto, snapshot, "_parent", NODE_PARENT_GET, 0, true, NODE_PARENT_SET, {}, false, true) || !installMember(proto, snapshot, "prefab", SYSTEM_GET, 0, true, NO_SETTER, {key("_prefab")}, false, true) || !installMember(proto, snapshot, "_siblingIndex", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedInt32Arr"), v8::Integer::New(isolate(), 0)}, false, true))) return false;
         if (truth(runtimeViews)) {
+            for (const char* name : {"activeInHierarchy", "_activeInHierarchy"})
+                if (!installMember(proto, snapshot, name, BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 1)}, false, true)) return false;
             if (!installMember(proto, snapshot, "_layer", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedUint32Arr"), v8::Integer::New(isolate(), 1)}) || !installMember(proto, snapshot, "_active", BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 2)})) return false;
             if (!installMember(proto, snapshot, "parent", NODE_PUBLIC_PARENT_GET, 0, true, NODE_PUBLIC_PARENT_SET, {}, false, true) || !installMember(proto, snapshot, "addChild", NODE_ADD_CHILD, 1, false, NO_SETTER, {}, false, true)) return false;
             for (const char* name : {"setParent", "removeChild", "removeAllChildren", "removeFromParent"}) {
@@ -11090,5 +11176,18 @@ bool get_native_node_runtime_field(Value receiver, const char* name, Value& resu
     if (!receiver.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&descriptor)) return false;
     if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "get", getter)) return true;
     return invoke_native_node_runtime_method(receiver, getter, {}, result, handled);
+}
+bool is_native_component_hierarchy_getter(Value method) {
+    Value data, kind;
+    if (method->IsProxy()) {
+        for (const auto& entry : strictMethods)
+            if (method->StrictEquals(js(entry.function))) {
+                data = js(entry.data);
+                break;
+            }
+        if (data.IsEmpty()) return false;
+    } else if (!tagged(method, data))
+        return false;
+    return data->IsArray() && data.As<v8::Array>()->Get(context(), 0).ToLocal(&kind) && kind->StrictEquals(v8::Integer::New(isolate(), COMPONENT_HIERARCHY_GET));
 }
 #endif

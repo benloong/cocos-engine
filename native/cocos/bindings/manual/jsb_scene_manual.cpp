@@ -29,6 +29,7 @@
 #include "bindings/auto/jsb_scene_auto.h"
 #include "bindings/manual/NativeLegacyNodeQueries.h"
 #include "bindings/manual/NativeNodeRuntime.h"
+#include "bindings/manual/NativeRichTextInput.h"
 #include "jsb_frame_maintenance.h"
 #include "jsb_input_frame.h"
 #include "jsb_node_events.h"
@@ -1453,6 +1454,18 @@ bool installComponentActivation(se::State &s) {
         const char *method = event == cc::CameraComponent::Event::CREATED ? "_onCameraCreated" : "_onTargetTextureChanged";
         se::ScriptEngine::getInstance()->callFunction(receiver.toObject(), method, 0, nullptr);
     });
+    #if defined(CC_NATIVE_DIRECTOR)
+    install_native_richtext_input([](cc::Component *component, se::Value &value, bool create) {
+        const auto found = mountedReceivers.find(component);
+        if (found != mountedReceivers.end())
+            value = found->second;
+        else if (auto *wrapper = se::NativePtrToObjectMap::findFirst(component))
+            value.setObject(wrapper);
+        else if (create)
+            return native_ptr_to_seval(component, &value);
+        return true;
+    });
+    #else
     cc::RichText::setTouchListenerChange([](cc::RichText *rich, bool listen) {
         if (!rich->getNode() || !se::NativePtrToObjectMap::isValid()) return;
         se::AutoHandleScope scope;
@@ -1461,6 +1474,7 @@ bool installComponentActivation(se::State &s) {
         se::Value enabled(listen);
         se::ScriptEngine::getInstance()->callFunction(receiver.toObject(), "_onNativeTouchListening", 1, &enabled);
     });
+    #endif
     #if defined(CC_NATIVE_DIRECTOR)
     s.rval().setBoolean(true);
     #endif
@@ -1994,6 +2008,11 @@ bool register_native_component_state_methods() {
 #endif
 bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier-naming)
 {
+#if !defined(CC_NATIVE_DIRECTOR)
+    // This build retains the script input service. Standalone C++ hosts use
+    // native RichText input by default, without a VM or this legacy adapter.
+    cc::RichText::setTouchListenerChange([](cc::RichText *, bool) {});
+#endif
     cc::RichText::setSegmentDisposeCallback([](cc::Node *node) {
         if (!se::NativePtrToObjectMap::isValid()) return;
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
@@ -2111,6 +2130,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         cc::Canvas::setViewBridge(nullptr);
         cc::CameraComponent::setEventListener(nullptr);
         cc::RichText::setTouchListenerChange(nullptr);
+        cc::RichText::setTouchCallbacks({});
         cc::NodeActivator::setRuntime(nullptr);
         activator.setFrameScheduler(nullptr);
         frameScheduler.reset();

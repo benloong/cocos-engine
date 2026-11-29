@@ -29,6 +29,7 @@
 #include "2d/framework/UIRenderer.h"
 #include "2d/framework/UITransform.h"
 #include "2d/renderer/RichTextLayout.h"
+#include "core/event/RuntimeEventTarget.h"
 #include "core/scene-graph/Node.h"
 #include "math/Color.h"
 
@@ -68,6 +69,16 @@ public:
 #ifndef SWIG
     using TouchListenerChange = void (*)(RichText *, bool);
     static void setTouchListenerChange(TouchListenerChange callback);
+    struct TouchCallbacks {
+        bool (*location)(const RuntimeEventTarget::Event &, double &, double &);
+        bool (*stopPropagation)(const RuntimeEventTarget::Event &);
+        void *(*snapshot)(const std::vector<Component *> &);
+        void (*release)(void *);
+        bool (*invoke)(void *, Component *, const std::string &, const RuntimeEventTarget::Event &, const std::string &);
+    };
+    static void setTouchCallbacks(TouchCallbacks callbacks);
+    void setTouchListening(bool enabled) { syncTouchListener(enabled); }
+    bool handleTouch(const RuntimeEventTarget::Event &event);
 #endif
     void setUITransform(UITransform *transform);
     void setString(const std::string &value);
@@ -97,6 +108,8 @@ private:
     void syncTouchListener(bool enabled);
     bool _handleTouchEvent{true};
     bool _listening{false};
+    Node *_touchNode{nullptr};
+    uint64_t _touchSignal{0};
     bool _renderActive{false};
     struct Segment;
     struct SegmentBatch;

@@ -30,7 +30,10 @@
 #include "2d/components/Label.h"
 #include "2d/components/Sprite.h"
 #include "2d/framework/UITransform.h"
+#include "core/Director.h"
 #include "core/component/NodeActivator.h"
+#include "core/input/PointerEvent.h"
+#include "core/input/PointerEventDispatcher.h"
 #include "core/scene-graph/Node.h"
 
 namespace cc {
@@ -175,6 +178,7 @@ void RichText::onAttach() {
     if (_updating) markRenderDirty();
 }
 void RichText::onDetach() {
+    if (_touchNode) syncTouchListener(false);
     _renderActive = false;
     ++_attachmentVersion;
     UIRenderer::onDetach();
@@ -185,12 +189,95 @@ void RichText::onDetach() {
 }
 namespace {
 RichText::TouchListenerChange touchListenerChange{nullptr};
-}
+RichText::TouchCallbacks touchCallbacks{};
+} // namespace
 void RichText::setTouchListenerChange(TouchListenerChange callback) { touchListenerChange = callback; }
+void RichText::setTouchCallbacks(TouchCallbacks callbacks) { touchCallbacks = callbacks; }
 void RichText::syncTouchListener(bool enabled) {
     if (_listening == enabled) return;
     _listening = enabled;
-    if (touchListenerChange) touchListenerChange(this, enabled);
+    if (touchListenerChange) {
+        touchListenerChange(this, enabled);
+        return;
+    }
+    if (auto *node = _touchNode) {
+        _touchNode = nullptr;
+        if (auto *input = node->getRuntimeEventProcessor(false)) {
+            input->listeners(false).off("touch-end", _touchSignal, reinterpret_cast<uintptr_t>(this));
+            if (auto *service = input->getPointerDispatcher()) service->releaseNativeNode(node);
+        }
+    }
+    if (!enabled || !_node) return;
+    class Listener final : public RuntimeEventTarget::Listener {
+    public:
+        RichText *owner;
+        bool invoke(const RuntimeEventTarget::Event &event) override {
+            auto *rich = owner;
+            const bool retained = rich->getRefCount() != 0;
+            if (retained) rich->addRef();
+            try {
+                const bool result = rich->handleTouch(event);
+                if (retained) rich->release();
+                return result;
+            } catch (...) {
+                if (retained) rich->release();
+                throw;
+            }
+        }
+    };
+    auto *listener = new Listener();
+    listener->addRef();
+    listener->owner = this;
+    listener->callback = reinterpret_cast<uintptr_t>(listener);
+    listener->target = reinterpret_cast<uintptr_t>(this);
+    _touchNode = _node;
+    _touchSignal = listener->callback;
+    auto *input = _node->getRuntimeEventProcessor();
+    input->listeners(false).on("touch-end", listener);
+    listener->release();
+    auto *service = input->getPointerDispatcher();
+    (service ? *service : Director::getInstance()->getPointerEvents()).retainNativeNode(_touchNode);
+}
+bool RichText::handleTouch(const RuntimeEventTarget::Event &payload) {
+    if (!_listening || !_handleTouchEvent || !_node) return true;
+    auto *event = payload.nodeEvent;
+    if (!event) {
+        if (auto *value = std::get_if<NodeEvent *>(&payload.arguments[0])) event = *value;
+    }
+    auto *pointer = event ? event->pointer : nullptr;
+    double x, y;
+    if (pointer && pointer->hasHitWorldPoint && !pointer->scriptCache && !event->scriptData) {
+        x = pointer->hitWorldX;
+        y = pointer->hitWorldY;
+    } else if (!touchCallbacks.location || !touchCallbacks.location(payload, x, y)) {
+        return !touchCallbacks.location;
+    }
+    std::vector<std::pair<std::string, std::string>> hits;
+    for (auto index : getHitSegments(static_cast<float>(x), static_cast<float>(y))) {
+        hits.emplace_back(getSegmentClickHandler(index), getSegmentClickParam(index));
+    }
+    if (!_node || !_listening || !_handleTouchEvent) return true;
+    struct Components {
+        std::vector<Component *> entries;
+        void *script{nullptr};
+        TouchCallbacks callbacks;
+        ~Components() {
+            if (callbacks.release) callbacks.release(script);
+            for (auto *component : entries) component->release();
+        }
+    } components{{}, nullptr, touchCallbacks};
+    components.entries = _node->getComponents();
+    for (auto *component : components.entries) component->addRef();
+    if (!hits.empty() && components.callbacks.snapshot) components.script = components.callbacks.snapshot(components.entries);
+    for (const auto &hit : hits) {
+        if (event) event->stopPropagation();
+        if (components.callbacks.stopPropagation && !components.callbacks.stopPropagation(payload)) return false;
+        for (auto *component : components.entries) {
+            if (!_listening || !_handleTouchEvent || !_node) return true;
+            if (components.callbacks.invoke && !components.callbacks.invoke(components.script, component, hit.first, payload, hit.second)) return false;
+        }
+    }
+    return true;
 }
 void RichText::setHandleTouchEvent(bool value) {
     _handleTouchEvent = value;
@@ -221,8 +308,10 @@ void RichText::onEnable() {
     UIRenderer::onEnable();
     setSegmentsActive(true);
     updateLayout();
+    if (!touchListenerChange) syncTouchListener(_handleTouchEvent && isEnabledInHierarchy());
 }
 void RichText::onDisable() {
+    if (!touchListenerChange) syncTouchListener(false);
     _renderActive = false;
     UIRenderer::onDisable();
     setSegmentsActive(false);
