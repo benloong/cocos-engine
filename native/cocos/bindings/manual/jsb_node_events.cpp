@@ -297,6 +297,7 @@ public:
         se::Value callbackValue;
         se::internal::jsToSeValue(isolate, function, &callbackValue);
         se::ValueArray args(5);
+        std::vector<cc::NodeEvent *> argumentEvents;
         if (payload.scriptArguments)
             args = *static_cast<const se::ValueArray *>(payload.scriptArguments);
         else if (payload.nodeEvent) {
@@ -315,7 +316,17 @@ public:
                         args[i].setNull();
                     else if constexpr (std::is_same_v<T, const cc::RuntimeEventTarget::Vec2View *>)
                         converted = resolveValueView(value, args[i]);
-                    else if constexpr (!std::is_same_v<T, std::monostate>)
+                    else if constexpr (std::is_same_v<T, cc::NodeEvent *>) {
+                        if (value) {
+                            converted = value->scriptData || createScriptEvent(*value);
+                            if (converted) {
+                                auto &script = *static_cast<ScriptDispatch *>(value->scriptData);
+                                converted = publishEvent(*value, script);
+                                args[i] = script.event;
+                                argumentEvents.push_back(value);
+                            }
+                        }
+                    } else if constexpr (!std::is_same_v<T, std::monostate>)
                         converted = nativevalue_to_se(value, args[i]);
                 },
                            payload.arguments[i]);
@@ -338,7 +349,12 @@ public:
             se::Value result;
             ok = callbackValue.toObject()->call(args, nullptr, &result) && result.isBoolean() && result.toBoolean();
         }
-        const bool stateOk = !payload.nodeEvent || readPropagation(*payload.nodeEvent, static_cast<ScriptDispatch *>(payload.nodeEvent->scriptData)->event);
+        bool stateOk = !payload.nodeEvent || readPropagation(*payload.nodeEvent, static_cast<ScriptDispatch *>(payload.nodeEvent->scriptData)->event);
+        for (auto *event : argumentEvents) {
+            auto &script = *static_cast<ScriptDispatch *>(event->scriptData);
+            if (!readPropagation(*event, script.event)) stateOk = false;
+            if (!ok) script.failed = true;
+        }
         if (!ok && payload.nodeEvent) static_cast<ScriptDispatch *>(payload.nodeEvent->scriptData)->failed = true;
         return ok && stateOk;
     }

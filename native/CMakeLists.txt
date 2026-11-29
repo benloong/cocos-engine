@@ -2117,6 +2117,8 @@ cocos_source_files(
     cocos/2d/framework/UITransform.cpp
     cocos/2d/framework/Widget.h
     cocos/2d/framework/Widget.cpp
+    cocos/2d/framework/Button.h
+    cocos/2d/framework/Button.cpp
     cocos/2d/framework/WidgetManager.h
     cocos/2d/framework/WidgetManager.cpp
     cocos/2d/framework/UIOpacity.h

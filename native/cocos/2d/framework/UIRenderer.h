@@ -61,10 +61,9 @@ public:
 
     uint32_t getTypeId() const override { return TYPE_ID; }
 
-    void setColor(const Color &color);
+    virtual void setColor(const Color &color);
     void setColorRGBA(float red, float green, float blue, float alpha);
-    uint32_t getColorBits() const { return static_cast<uint32_t>(_color.r) | (static_cast<uint32_t>(_color.g) << 8U)
-        | (static_cast<uint32_t>(_color.b) << 16U) | (static_cast<uint32_t>(_color.a) << 24U); }
+    uint32_t getColorBits() const { return static_cast<uint32_t>(_color.r) | (static_cast<uint32_t>(_color.g) << 8U) | (static_cast<uint32_t>(_color.b) << 16U) | (static_cast<uint32_t>(_color.a) << 24U); }
 
     void setMaterial(Material *material);
     Material *getMaterial() const { return _material.get(); }
@@ -89,7 +88,9 @@ public:
     void setDstBlendFactor(uint32_t factor) { _dstBlendFactor = factor; }
     uint32_t getSrcBlendFactor() const { return _srcBlendFactor; }
     uint32_t getDstBlendFactor() const { return _dstBlendFactor; }
-    void markForUpdateRenderData(bool enabled = true) { if (enabled) markRenderDirty(); }
+    void markForUpdateRenderData(bool enabled = true) {
+        if (enabled) markRenderDirty();
+    }
     void updateRendererForScript() { updateRenderer(); }
 
     virtual RenderEntity *getRenderEntity() const;
@@ -98,7 +99,8 @@ protected:
     void invokeOnLoad() override { onAttach(); }
     void releaseResources() override;
     virtual void updateRenderer();
-    enum DirtyFlag : uint32_t { GEOMETRY = 1, COLOR = 2 };
+    enum DirtyFlag : uint32_t { GEOMETRY = 1,
+                                COLOR = 2 };
     void markRenderDirty(uint32_t flags = GEOMETRY) {
         _pendingFlags |= flags;
         auto &manager = UIRendererManager::getInstance();

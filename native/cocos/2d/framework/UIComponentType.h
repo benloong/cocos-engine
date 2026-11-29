@@ -23,5 +23,6 @@ enum class UIComponentTypeId : uint32_t {
     Camera,
     Canvas,
     Widget,
+    Button,
 };
 } // namespace cc

@@ -3,12 +3,12 @@
 ****************************************************************************/
 #pragma once
 
-#include <cstdint>
 #include <array>
+#include <cstdint>
 #include <map>
 #include <string>
-#include <vector>
 #include <variant>
+#include <vector>
 #include "base/RefCounted.h"
 
 namespace cc {
@@ -28,12 +28,14 @@ public:
         mutable void *scriptValue{nullptr};
         mutable void (*releaseScriptValue)(void *){nullptr};
         Vec2View(CCObject *source, uint32_t index, double xx, double yy) : owner(source), slot(index), x(xx), y(yy) {}
-        ~Vec2View() { if (releaseScriptValue) releaseScriptValue(scriptValue); }
+        ~Vec2View() {
+            if (releaseScriptValue) releaseScriptValue(scriptValue);
+        }
         Vec2View(const Vec2View &) = delete;
         Vec2View &operator=(const Vec2View &) = delete;
     };
     struct Event {
-        using Argument = std::variant<std::monostate, std::nullptr_t, bool, double, CCObject *, std::string, const Vec2View *>;
+        using Argument = std::variant<std::monostate, std::nullptr_t, bool, double, CCObject *, std::string, const Vec2View *, NodeEvent *>;
         CCObject *object{nullptr};
         const void *scriptArguments{nullptr};
         // Optional binding-owned arguments, borrowed for this synchronous emit.

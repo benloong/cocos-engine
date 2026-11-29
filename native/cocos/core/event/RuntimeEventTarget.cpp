@@ -9,7 +9,8 @@ RuntimeEventTarget::~RuntimeEventTarget() { clear(); }
 void RuntimeEventTarget::cancel(List &list, size_t index) {
     auto *listener = list.listeners[index];
     if (!listener) return;
-    if (list.depth) list.listeners[index] = nullptr;
+    if (list.depth)
+        list.listeners[index] = nullptr;
     else {
         list.listeners[index] = list.listeners.back();
         list.listeners.pop_back();
@@ -45,7 +46,10 @@ bool RuntimeEventTarget::has(const std::string &event, uint64_t callback, uint64
 void RuntimeEventTarget::off(const std::string &event, uint64_t callback, uint64_t target) {
     auto found = _listeners.find(event);
     if (found == _listeners.end()) return;
-    if (!callback) { removeAll(event); return; }
+    if (!callback) {
+        removeAll(event);
+        return;
+    }
     auto &list = found->second;
     for (size_t i = 0; i < list.listeners.size(); ++i) {
         auto *listener = list.listeners[i];
@@ -93,8 +97,14 @@ bool RuntimeEventTarget::emit(const std::string &event, const Event &payload) {
         auto *listener = list.listeners[i];
         if (!listener) continue;
         listener->addRef(); // once/off/clear may release the current registration.
-        if (listener->once || !listener->isValid()) cancel(list, i);
-        if (listener->isValid()) ok = listener->invoke(payload);
+        try {
+            if (listener->once || !listener->isValid()) cancel(list, i);
+            if (listener->isValid()) ok = listener->invoke(payload);
+        } catch (...) {
+            listener->release();
+            if (--list.depth == 0) compact(list);
+            throw;
+        }
         listener->release();
         if (!ok) break;
     }

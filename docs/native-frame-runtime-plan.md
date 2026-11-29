@@ -6,6 +6,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-29 Native Button 核心（第八十八批，实施中）。** UI 控件中仍存在 TS 生命周期和输入响应，已开始迁移这一阶段 2/4/5 缺口。新增 C++ Button 对象、状态/过渡、节点事件响应及点击顺序，复用原生组件数组与调度；无 VM 核心、事件、Widget 数值和 Root 池回归及十一个 C++/头文件格式检查通过。尚未选择公开 Native Button，平台指针登记、JSB 薄壳/序列化、实际脚本回调、完整 API/像素与当前 Windows 配置仍待完成。其余现行 UI 控件及依赖顺序已重新列出，不以当前窄场景代替全部 UI 验收。第八十七批剩余 Root/VM 等门禁及整帧目标继续保持未通过。[核心核验](acceptance/native-2d-20261129/native-button-core-checkpoint.json) · [UI 依赖与后续](native-input-runtime.md#第八十八批native-button-对象状态与节点事件核心实施中)
+
 **2026-11-29 Pool/Root API 五配置检查点。** 同一新 SDK 和上述当前源码五种播放器完成十个 API 专项，共 50 种配置。Native ON 的两个 VM 共 408 个 API 区间及四个维护区间无引擎 TS；OFF 与仅组件开启各 202 个区间校准真实 TS 回退，普通 Release 验证行为。Native 专属 FFI 两项操作仍完整验收；关闭配置仅在测试资源副本暴露原对象，不添加正式接口。当前源码池 API 矩阵已补齐；Root 其他服务、混合创建/VM 销毁、DEBUG/其他平台与内部隐藏仍待完成。Button 等尚为 TS 的 UI 控件继续列入阶段 2/4/5，不能据当前回归签收整帧目标。[核验记录](acceptance/native-2d-20261129/native-pool-runtime-matrix-checkpoint.json) · [职责与复现](native-input-runtime.md#当前源码的-poolroot-api-五配置矩阵)
 
 **2026-11-29 当前源码与新 SDK 的 Windows 回归检查点。** 第八十七批 Native 源码 `75c5572e21` 的五种 Release 播放器与新 SDK 完成原有 177 种配置、普通 Release ON → OFF → ON 回退、四项原生核心检查及十个 C++/头文件格式门禁。历史播放器使用各自配套的原 SDK，三个当前资源包仅替换 SDK；行为、像素和脚本执行记录逐项核对，保留已知缓存首次初始化与 SDK 位置偏移的严格校准。此项补齐当前源码的继承 Windows 配置和同包回退证据；完整池 API 多配置矩阵、Root 其他服务、混合创建及 VM 销毁、DEBUG/其他平台、内部隐藏和整帧默认推广仍待完成，第八十七批与整帧目标保持未通过。[核验记录](acceptance/native-2d-20261129/native-root-runtime-cohort-checkpoint.json) · [职责与复现](native-input-runtime.md#当前源码与新-sdk-的-windows-回归检查点)

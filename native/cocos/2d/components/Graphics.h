@@ -3,8 +3,8 @@
  http://www.cocos.com
 ****************************************************************************/
 #pragma once
-#include "2d/framework/UIComponentType.h"
 #include <memory>
+#include "2d/framework/UIComponentType.h"
 #include "2d/framework/UIRenderer.h"
 #include "2d/geometry/GraphicsGeometry.h"
 #include "2d/renderer/RenderEntity.h"
@@ -23,7 +23,7 @@ public:
     void onDetach() override;
     void setPriority(int32_t priority);
     void setEnabled(bool enabled) override;
-    void setColor(const Color &color);
+    void setColor(const Color &color) override;
     void setColorRGBA(float r, float g, float b, float a);
     void flushRenderData() { updateRenderer(); }
     void clear();
@@ -31,7 +31,10 @@ public:
     void lineTo(double x, double y) { _geometry.lineTo(x, y); }
     void close() { _geometry.close(); }
     void rect(double x, double y, double w, double h) { _geometry.rect(x, y, w, h); }
-    void fillRect(double x, double y, double w, double h) { rect(x,y,w,h);fill(); }
+    void fillRect(double x, double y, double w, double h) {
+        rect(x, y, w, h);
+        fill();
+    }
     void circle(double x, double y, double r) { _geometry.circle(x, y, r); }
     void ellipse(double x, double y, double rx, double ry) { _geometry.ellipse(x, y, rx, ry); }
     void arc(double x, double y, double r, double start, double end, bool ccw) { _geometry.arc(x, y, r, start, end, ccw); }

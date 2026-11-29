@@ -1,0 +1,87 @@
+{
+  "date": "2026-11-29",
+  "batch": 88,
+  "status": "Native Button core foundation; public native selection remains pending",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "predecessor": "0055951f31",
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-pool-runtime-matrix-checkpoint.json",
+    "sha256": "177f1e795a34224b55f150a840bb69c0e1b5720fc853e7b795639b39778af4b1"
+  },
+  "scope": "Windows MSVC x64 Release; C++ Component object, native lifecycle/update, node event response, transitions and raw-reference cleanup without an initialized VM",
+  "gates": {
+    "nativeButtonObject": true,
+    "noVMCore": true,
+    "componentScheduler": true,
+    "colorSpriteScale": true,
+    "clampedColorRounding": true,
+    "enableDisable": true,
+    "nativeClickOrder": true,
+    "targetAndFrameCleanup": true,
+    "cppExceptionCleanup": true,
+    "nativeFormat": true,
+    "webChanged": false,
+    "newSmartPointers": false,
+    "nativeSerialization": false,
+    "publicNativeSelection": false,
+    "platformPointerRegistration": false,
+    "jsbShell": false,
+    "scriptClickArguments": false,
+    "serializedHandlers": false,
+    "gpuPixelParity": false,
+    "currentWindowsCohort": false,
+    "xrRuntimeVerified": false,
+    "fullFrame": false
+  },
+  "implementation": [
+    "Button directly inherits Component; Node ownership and native activation/update scheduling are reused",
+    "Native state, target links, four retained frames and transition interpolation",
+    "UIRenderer color mutation dispatches virtually to renderer implementations",
+    "Native click handler registry precedes node click listeners; original events remain borrowed for synchronous delivery",
+    "NodeEvent can be carried as a native argument; JS adaptation is deferred until a listener is selected",
+    "RuntimeEventTarget releases listener references and restores nesting depth when C++ callbacks throw"
+  ],
+  "coreEvidence": {
+    "executables": {
+      "cc2d_button_core": "aefeea1ff626f4e3f77a51194e35553dd170002bc827c62e55195f138061fab7",
+      "cc2d_runtime_events": "8ed514046d2fb2cd5b5ffb897352a94a86f74b4311c9da9f488c6c3ec2a56ed3",
+      "cc2d_widget_core": "3a9a3af306988569d81148c3f5ad31a8144565b8797e7c3a22791dad92e9b0ef",
+      "cc2d_root_object_pools": "f4cd67eb048d29c8e2c2ea08e028b1e73a8f84b5f41c16a7177dd2f317f97c85"
+    },
+    "cache": "625da47efa32eee3cb026def137ef733d47265da0c3325839d322f0bfec2d441",
+    "logs": {
+      "cc2d_button_core": "7d4b4aa9c8aa76894ff09fdf3cef95d0eebe66ca0313d769bc87c06bab03d32f",
+      "cc2d_runtime_events": "f57663e6c85da9ffde28182085750d76aed55c7ef9b121a95a0c8a3b888e0f55",
+      "cc2d_widget_core": "9a21819a5bc6cbddfc0e5f31f03a5f8f14833628dc9c25eac8406b5b47db38ae",
+      "cc2d_root_object_pools": "6a3ee867240b153e27f441f2723098afffc5c37894be6c1dfa598ad9d2aece99",
+      "format": "6dd5facf19ec8796939a9a26e5ae3477b9ebb81039117f4691c9be1fc7dad132",
+      "build": "7da9c65684a9cb48a6bf126e625cf2845d9d50b82df6e008874bc2a165aaa0fc"
+    }
+  },
+  "sourceHashes": {
+    "native/cocos/2d/framework/Button.h": "a6bc0acc6ad78ee5a067af6ad1075856f43d6e63534beb4e7b8ffc3c3786ef0d",
+    "native/cocos/2d/framework/Button.cpp": "9e01d83c9cabd6ac3982fff2cfff24367aaad34f2c883139557f93e9fa18c455",
+    "native/cocos/2d/framework/UIComponentType.h": "b587e6c405a61447cc804c260f2167a3d407c3ec0df0be582c6cca4ad3cbcf24",
+    "native/cocos/2d/framework/UIRenderer.h": "ea0c1f796793eddc9edc75e96d5e22c75a2f1edfa5ccf11ce357a5366e4b1fd9",
+    "native/cocos/2d/components/Sprite.h": "668a337b652f0325d7f0bb0e0c85888678279127fedd64fb75e05fb5fa7d9d58",
+    "native/cocos/2d/components/Label.h": "b795b9cf03a8fc0431a43be06ad4c675ffea2663b6958c3bc8d1581ad4d6b152",
+    "native/cocos/2d/components/Graphics.h": "37f03f38e3ccbcd18a678078ece6bbd246aea0ae2dfa0d2c0c0bf97a95be1a43",
+    "native/cocos/core/event/RuntimeEventTarget.h": "37cfb676d9f41b21131d3d11886e9bc6b5b9aeadcc8e93f9e3a20e0f7b9a6785",
+    "native/cocos/core/event/RuntimeEventTarget.cpp": "855775854ae928cbd7a261c6c66fbc1274be7a0e80a632ef581b792f2dc2a2ff",
+    "native/cocos/bindings/manual/jsb_node_events.cpp": "d26b65c8d34adfa479d3baa022a645d7ac2b4e8539922b8e29d8922da6063caf",
+    "native/tests/2d-poc/test-button-core.cpp": "618344f8c74efdf593f70838793c2fbfbab821ce7ebea1561c47ab831daf8424",
+    "native/CMakeLists.txt": "c31060c767c0961b75bac76b7f602cb39fabd51cd2b71f910fae175838b8da85",
+    "native/tests/2d-poc/native/CMakeLists.txt": "b8814d61c7255f4f314f0cc50fbeee4246b98d525403729dfc189046b6612eb2",
+    "native/tests/2d-poc/verify-button-core-checkpoint.cjs": "5d14b10a89468269d9db6cc758d38eeab9dc5cf27228e878c8e2169712bf4c0a",
+    "native/.clang-format": "ba5bead2ec72abb5d5db9e841a96b1182af08adb6336083cf40118035c495a46"
+  },
+  "pending": [
+    "Shared platform pointer registration and script/native processor coexistence",
+    "Public Button direct binding, thin metadata shell and native-only export selection",
+    "Serialized clickEvents to actual ScriptComponent callbacks; native event argument identity/errors under a VM",
+    "Full TS/native API and rendering parity, target type-query behavior and transform/event edge cases",
+    "Remaining nondeprecated UI components, Root services/pipeline authority, internal hiding and platform/full-frame gates"
+  ],
+  "limitations": "No shipping JSB export selects Button yet. Core tests dispatch node events directly and validate native Sprite targets; platform hit testing, GPU output, VM callbacks, XR and full public API compatibility are not signed off. Earlier 177/50 configuration evidence belongs to its pinned earlier Native source and is not reused as proof for this changed source."
+}

@@ -29,13 +29,13 @@
 #include <vector>
 
 #include "2d/assets/SpriteFrame.h"
-#include "2d/framework/UITransform.h"
 #include "2d/framework/UIRenderer.h"
+#include "2d/framework/UITransform.h"
 #include "2d/renderer/RenderEntity.h"
 #include "base/Ptr.h"
 #include "math/Geometry.h"
-#include "math/Vec2.h"
 #include "math/Mat4.h"
+#include "math/Vec2.h"
 
 namespace cc {
 
@@ -75,7 +75,7 @@ public:
     void setFrame(SpriteFrame *frame);
     void clearFrame();
 
-    void setColor(const Color &color);
+    void setColor(const Color &color) override;
     void setColorRGBA(float red, float green, float blue, float alpha);
     void setMaterial(Material *material);
     void setPriority(int32_t priority);
@@ -138,7 +138,10 @@ private:
     bool _hasLabelQuads{false};
     std::vector<SpriteQuad> _labelQuads;
     std::vector<LabelMeshChunk> _labelChunks;
-    void invalidateBuiltinMaterial() { if (!_material) _materialInstance = nullptr; markRenderDirty(); }
+    void invalidateBuiltinMaterial() {
+        if (!_material) _materialInstance = nullptr;
+        markRenderDirty();
+    }
     Material *getBuiltinMaterial() const override;
     void updateVertexColors(float opacity, bool indicesChanged);
     void applySizeMode();

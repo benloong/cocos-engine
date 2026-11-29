@@ -3221,3 +3221,36 @@ node native/tests/2d-poc/verify-root-runtime-cohort.cjs native/tests/2d-poc/buil
 node native/tests/2d-poc/run-pool-runtime-matrix.cjs native/tests/2d-poc/build/native-director-stage3/pool-runtime-cohort
 node native/tests/2d-poc/verify-pool-runtime-matrix.cjs native/tests/2d-poc/build/native-director-stage3/pool-runtime-cohort docs/acceptance/native-2d-20261129/native-pool-runtime-matrix-checkpoint.json
 ```
+
+## 第八十八批：Native Button 对象、状态与节点事件核心（实施中）
+
+重新核对 UI 组件后，Button、Layout 等仍是 TS 组件，不能用当前仅包含已迁移组件的帧样本代表完整 UI 构建。本批转向阶段 2/4/5 中这一实际缺口。首个检查点增加 `cc::Button : Component`，复用 Node 的组件数组、Native 激活和 update 调度；没有接入公开 JSB 构造器或改变正式脚本导出，Web 仍使用原 Button。C++ Button 保留 Native 派生能力供 Toggle 使用；脚本层不能继承 Native 组件的约束仍由后续直接绑定执行。
+
+状态、可交互开关、四种过渡、目标变换监听、节点触摸/鼠标响应和点击顺序进入 C++。SpriteFrame 使用裸指针及配对引用计数，目标节点复用现有弱关联辅助组件，销毁时清理监听和资源。颜色插值按 Uint8ClampedArray 的夹取及 ties-to-even 规则计算；UIRenderer 的颜色入口改为虚函数，使 Sprite、Label、Graphics 各自更新其实际渲染数据。点击先调用 Native 处理器登记表，再派发 Node 的 click，原始事件只在同步调用期间借用。
+
+RuntimeEventTarget 增加原始 NodeEvent 参数类型；绑定只有选中实际脚本监听器后才创建/复用事件视图，并回写传播状态。此参数适配已编译，VM 内的身份、异常、参数及销毁重入尚未签收。新增核心异常测试同时检查监听器最终全部释放，修复了 RuntimeEventTarget 中 C++ 监听器抛异常时漏释放当前引用、未恢复派发深度的问题，保持 bool 失败和正常调用顺序。
+
+Windows Release 无 VM 核心测试通过：Native preload/启停/update、Sprite 颜色与精灵状态、缩放及 Z 保留、点击处理器先于 Node 点击、禁用/取消、目标销毁、资源引用、回调抛异常和回调中销毁组件。测试前后都断言 ScriptEngine 未初始化。现有事件、Root 池和 Widget 核心回归通过，Widget 的 1,152 项数值样本继续通过；十一个 C++/头文件按仓库 clang-format 12.0.1 检查。既有 177/50 配置绑定其原 Native 源码，不能继承为本次改动后的完整 Windows 或像素证明。
+
+本检查点直接派发 Node 事件，**不签收平台输入登记**。下一步需要复用唯一节点指针处理器，并验证纯 Native 先创建、随后脚本订阅时不会重复派发，取消/触摸声明和移除语义保持一致。随后实现 Button 的公开直接绑定与薄壳、序列化 clickEvents 到实际 ScriptComponent 回调、完整 TS/Native 行为和像素对照。目标类型查询、变换精度及事件边界、XR 和各平台仍保留门禁。[核心核验记录](acceptance/native-2d-20261129/native-button-core-checkpoint.json)
+
+下表是当前 UI 组件迁移依赖，不替代其他模块与平台清单。仅淘汰旧接口不意味着整个现行组件废弃；继续排除整类已废弃/兼容/实验组件及用户明确排除的 SpriteRenderer、ModelRenderer。
+
+| 组件 | 主要前置依赖 | 当前 Native 迁移状态 |
+| --- | --- | --- |
+| Button | UITransform、Sprite/UIRenderer、Node 输入与事件 | C++ 核心检查点；平台登记、公开绑定、薄壳和完整验收待完成 |
+| BlockInputEvents | Node 捕获/冒泡、输入传播标志 | TS；接入共享原生输入后迁移 |
+| SafeArea | Widget、窗口安全区与分辨率通知 | TS；需各平台安全区事件门禁 |
+| Layout | UITransform、子节点顺序、尺寸与激活通知 | TS；先完成布局算法与变更登记 |
+| ProgressBar | Sprite、UITransform、填充/尺寸修改 | TS；可与布局迁移并行 |
+| Slider | Button、UITransform、节点输入与用户事件 | TS；复用手柄和共享指针登记 |
+| Toggle / ToggleContainer | Native Button、子节点组件查询与激活 | TS；Toggle 在 C++ 继承 Button，薄壳只适配元数据 |
+| ScrollBar | Sprite、UIOpacity、UITransform、ScrollView 通知 | TS；与 ScrollView 按数据契约一起接入 |
+| ScrollView | 布局、节点输入、滚动边界、惯性/弹性及用户事件 | TS；C++ 管理状态、update 与触摸声明 |
+| PageView | Native ScrollView、页面布局 | TS；在 C++ 继承 ScrollView |
+| PageViewIndicator | Layout、Sprite、PageView | TS；Native 创建和维护指示节点 |
+| EditBox | Label/Sprite、平台文本输入、焦点和键盘通知 | TS 组件，已有 Native 平台文本后端；需组件与平台入口直连 |
+
+```powershell
+node native/tests/2d-poc/verify-button-core-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3/button-core docs/acceptance/native-2d-20261129/native-button-core-checkpoint.json
+```

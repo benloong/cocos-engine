@@ -28,8 +28,8 @@
 
 #include <string>
 
-#include "2d/components/Sprite.h"
 #include "2d/assets/BitmapFont.h"
+#include "2d/components/Sprite.h"
 #include "2d/framework/UIRenderer.h"
 #include "2d/renderer/RenderEntity.h"
 #include "base/Ptr.h"
@@ -88,10 +88,32 @@ public:
     void setFontSize(float size);
     double getActualFontSize() const { return _actualFontSize; }
     void setActualFontSize(double size) { _actualFontSize = size; }
-    void setUnderlineHeight(float height) { if (_underlineHeight != height) { _underlineHeight = height; markRenderDirty(); } }
-    void setIsBold(bool bold) { if (_isBold != bold) { _isBold = bold; updateFont(); markRenderDirty(); } }
-    void setIsItalic(bool italic) { if (_isItalic != italic) { _isItalic = italic; updateFont(); markRenderDirty(); } }
-    void setIsUnderline(bool underline) { if (_isUnderline != underline) { _isUnderline = underline; markRenderDirty(); } }
+    void setUnderlineHeight(float height) {
+        if (_underlineHeight != height) {
+            _underlineHeight = height;
+            markRenderDirty();
+        }
+    }
+    void setIsBold(bool bold) {
+        if (_isBold != bold) {
+            _isBold = bold;
+            updateFont();
+            markRenderDirty();
+        }
+    }
+    void setIsItalic(bool italic) {
+        if (_isItalic != italic) {
+            _isItalic = italic;
+            updateFont();
+            markRenderDirty();
+        }
+    }
+    void setIsUnderline(bool underline) {
+        if (_isUnderline != underline) {
+            _isUnderline = underline;
+            markRenderDirty();
+        }
+    }
     void setLineHeight(float height);
     void setEnableWrapText(bool wrap);
     void setOverflow(int32_t overflow);
@@ -120,13 +142,12 @@ public:
     float getContentHeight() const { return _lastContentHeight; }
     RenderEntity *getRenderEntity() const override { return _renderer.getRenderEntity(); } // borrowed while this Label is alive
 
-    void setColor(const Color &color);
+    void setColor(const Color &color) override;
     void setColorRGBA(float r, float g, float b, float a);
     void setEntityColorRGBA(float r, float g, float b, float a);
     void setMaterial(Material *material);
     void setPriority(int32_t priority);
     void setEnabled(bool enabled) override;
-
 
 private:
     int32_t getExecutionOrder() const override { return 110; }
