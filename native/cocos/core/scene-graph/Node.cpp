@@ -1381,7 +1381,12 @@ bool Node::onPreDestroy() {
     const auto *runtime = deferred::runtime();
     // Bit 0 is the JSB base-listener registration. Without a native destroy
     // runtime its peer still runs the legacy TS cascade after this base call.
-    if (!runtime && (_scriptListenerMask & 1U)) return result;
+    if (!runtime && (_scriptListenerMask & 1U)) {
+        // The legacy TS cascade only sees its own script array. Native-created
+        // child nodes can still own real components that must retire here.
+        destroyOwnedComponents();
+        return result;
+    }
     if (!runtime || !runtime->nativeNodeEvents || runtime->nativeNodeEvents()) {
         if (auto *processor = getRuntimeEventProcessor(false)) {
             RuntimeEventTarget::Event event;
@@ -1405,17 +1410,21 @@ bool Node::onPreDestroy() {
         }
         child->release();
     }
+    destroyOwnedComponents();
+    if (runtime && runtime->releaseNode)
+        runtime->releaseNode(this);
+    else
+        destruct();
+    return result;
+}
+
+void Node::destroyOwnedComponents() {
     const auto components = _components;
     for (auto *component : components) component->addRef();
     for (auto *component : components) {
         if (component->getNode() == this) component->destroyImmediate();
         component->release();
     }
-    if (runtime && runtime->releaseNode)
-        runtime->releaseNode(this);
-    else
-        destruct();
-    return result;
 }
 
 void Node::onHierarchyChanged(Node *oldParent) {

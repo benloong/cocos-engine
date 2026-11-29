@@ -1496,6 +1496,12 @@ bool cloneColor(const char* name, Value& result) {
     Value color;
     return get(js(componentColor), name, color) && dynamic(color, "clone", {}, result);
 }
+bool rendererColorView(Value receiver) {
+    Value create, color;
+    // A wrapper can first be exposed after C++ configured the component.
+    // Attach a native view without publishing constructor defaults to it.
+    return make(COLOR_VIEW_CREATE, "nativeColorView", 1, {}, create) && call(create, undefined(), {receiver}, color) && set(receiver, "_colorValue", color);
+}
 bool entitySharedBuffer(Value receiver) {
     Value native, buffer, type, view;
     if (!get(receiver, "_nativeObj", native) || !dynamic(native, "getEntitySharedBufferForJS", {}, buffer)) return false;
@@ -1540,14 +1546,14 @@ bool initializeRenderer(Value receiver, Value info, Value type, Value metadata) 
     if (type->StrictEquals(key("UIRenderer"))) {
         for (const char* name : {"_postAssembler", "_assembler", "_renderData", "_customMaterial"})
             if (!set(receiver, name, v8::Null(isolate()))) return false;
-        if (!cloneColor("WHITE", color) || !set(receiver, "_color", color)) return false;
+        if (!rendererColorView(receiver)) return false;
         for (const char* name : {"_instanceMaterialType", "_dirtyVersion", "_internalId"})
             if (!set(receiver, name, v8::Integer::New(isolate(), -1))) return false;
         return set(receiver, "_renderFlag", v8::True(isolate())) && get(metadata, "bind", method) && call(method, undefined(), {receiver}, ignored);
     }
     for (const char* name : {"_lastParent", "_postAssembler", "_assembler", "_renderData", "_customMaterial"})
         if (!set(receiver, name, v8::Null(isolate()))) return false;
-    if (!cloneColor("WHITE", color) || !set(receiver, "_color", color) || !get(metadata, "src", value) || !set(receiver, "_srcBlendFactorCache", value) || !set(receiver, "_srcBlendFactor", value) || !get(metadata, "dst", value) || !set(receiver, "_dstBlendFactorCache", value) || !set(receiver, "_dstBlendFactor", value) || !get(metadata, "disabled", value) || !set(receiver, "_stencilStage", value) || !get(metadata, "fill", value) || !set(receiver, "_fillColorType", value) || !set(receiver, "_renderFlag", v8::True(isolate()))) return false;
+    if (!rendererColorView(receiver) || !get(metadata, "src", value) || !set(receiver, "_srcBlendFactorCache", value) || !set(receiver, "_srcBlendFactor", value) || !get(metadata, "dst", value) || !set(receiver, "_dstBlendFactorCache", value) || !set(receiver, "_dstBlendFactor", value) || !get(metadata, "disabled", value) || !set(receiver, "_stencilStage", value) || !get(metadata, "fill", value) || !set(receiver, "_fillColorType", value) || !set(receiver, "_renderFlag", v8::True(isolate()))) return false;
     for (const char* name : {"_flagChangedVersion", "_internalId", "_dirtyVersion", "_instanceMaterialType"})
         if (!set(receiver, name, v8::Integer::New(isolate(), -1))) return false;
     if (!get(metadata, "sorting", value)) return false;
@@ -1561,7 +1567,7 @@ bool initializeRenderer(Value receiver, Value info, Value type, Value metadata) 
         if (!get(receiver, "_native", native) || !dynamic(native, "getFontAsset", {}, font) || !set(receiver, "_font", font) || !get(receiver, "_font", font) || !set(receiver, "_isSystemFontUsed", v8::Boolean::New(isolate(), !truth(font)))) return false;
         for (const char* name : {"_letterTexture", "_fontAtlas", "_userDefinedFont"})
             if (!set(receiver, name, v8::Null(isolate()))) return false;
-        if (!set(receiver, "_cacheMode", v8::Integer::New(isolate(), 0)) || !set(receiver, "_contentWidth", v8::Integer::New(isolate(), 0)) || !set(receiver, "_actualFontSize", v8::Integer::New(isolate(), 0)) || !cloneColor("BLACK", color) || !set(receiver, "_outlineColor", color) || !cloneColor("BLACK", color) || !set(receiver, "_shadowColor", color) || !get(metadata, "vec2", vector) || !componentValue(vector, vector) || !set(vector, "x", v8::Integer::New(isolate(), 2)) || !set(vector, "y", v8::Integer::New(isolate(), 2))) return false;
+        if (!get(info, "cacheMode", value) || !set(receiver, "_cacheMode", value) || !set(receiver, "_contentWidth", v8::Integer::New(isolate(), 0)) || !set(receiver, "_actualFontSize", v8::Integer::New(isolate(), 0)) || !cloneColor("BLACK", color) || !set(receiver, "_outlineColor", color) || !cloneColor("BLACK", color) || !set(receiver, "_shadowColor", color) || !get(metadata, "vec2", vector) || !componentValue(vector, vector) || !set(vector, "x", v8::Integer::New(isolate(), 2)) || !set(vector, "y", v8::Integer::New(isolate(), 2))) return false;
         return set(receiver, "_shadowOffset", vector);
     }
     if (type->StrictEquals(key("Graphics"))) return cloneColor("BLACK", color) && set(receiver, "_strokeColor", color) && cloneColor("WHITE", color) && set(receiver, "_fillColor", color) && set(receiver, "_mask", v8::Null(isolate())) && set(receiver, "_nativeDestroyed", v8::False(isolate()));
@@ -1588,9 +1594,14 @@ bool initializeSprite(Value receiver, Value metadata) {
     const auto property = descriptor(true);
     property->CreateDataProperty(context(), key("get"), js(spriteFrameGet)).Check();
     property->CreateDataProperty(context(), key("set"), js(spriteFrameSet)).Check();
-    if (!call(method, object, {receiver, key("_spriteFrame"), property}, ignored) || !cloneColor("WHITE", value) || !set(receiver, "_color", value) || !get(metadata, "src", value) || !set(receiver, "_srcBlendFactor", value) || !get(metadata, "dst", value) || !set(receiver, "_dstBlendFactor", value)) return false;
-    for (const char* name : {"_fillRange", "_fillStart", "_fillType", "_type", "_priority"})
-        if (!set(receiver, name, v8::Integer::New(isolate(), 0))) return false;
+    if (!call(method, object, {receiver, key("_spriteFrame"), property}, ignored) || !rendererColorView(receiver) || !get(metadata, "src", value) || !set(receiver, "_srcBlendFactor", value) || !get(metadata, "dst", value) || !set(receiver, "_dstBlendFactor", value)) return false;
+    for (const char* name : {"_internalId", "_dirtyVersion", "_instanceMaterialType", "_flagChangedVersion"})
+        if (!set(receiver, name, v8::Integer::New(isolate(), -1))) return false;
+    for (const char* name : {"_renderData", "_assembler", "_postAssembler", "_lastParent"})
+        if (!set(receiver, name, v8::Null(isolate()))) return false;
+    if (!set(receiver, "_renderFlag", v8::True(isolate()))) return false;
+    for (const auto& field : {std::pair<const char*, const char*>{"_fillRange", "fillRange"}, {"_fillStart", "fillStart"}, {"_fillType", "fillType"}, {"_type", "type"}, {"_priority", "priority"}})
+        if (!get(info, field.second, value) || !set(receiver, field.first, value)) return false;
     if (!get(info, "sizeMode", value) || !set(receiver, "_sizeMode", value) || !set(receiver, "_isTrimmedMode", v8::True(isolate())) || !set(receiver, "_useGrayscale", v8::False(isolate())) || !get(metadata, "vec2", value) || !componentValue(value, value) || !set(value, "x", v8::Integer::New(isolate(), 0)) || !set(value, "y", v8::Integer::New(isolate(), 0)) || !set(receiver, "_fillCenter", value) || !set(receiver, "_fillCenterView", v8::Null(isolate())) || !rendererEntity(info, metadata, value) || !set(receiver, "_renderEntity", value) || !dynamic(receiver, "_bindFillCenter", {}, ignored)) return false;
     return installComponentState(receiver);
 }
@@ -9418,10 +9429,10 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
             builtinPipelineObserverCleanup = false;
         });
     };
-    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837 || length == 2553517 || length == 2555237 || length == 2556709 || length == 2557185 || length == 2558036 || length == 2558242 || length == 2558311 || length == 2558453) {
+    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837 || length == 2553517 || length == 2555237 || length == 2556709 || length == 2557185 || length == 2558036 || length == 2558242 || length == 2558311 || length == 2558453 || length == 2558862) {
         uint64_t sdkHash = UINT64_C(14695981039346656037);
         for (const unsigned char byte : text) sdkHash = (sdkHash ^ byte) * UINT64_C(1099511628211);
-        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85) || sdkHash == UINT64_C(0x164e39d397a702bb) || sdkHash == UINT64_C(0xc6aa283b47fca24d) || sdkHash == UINT64_C(0xfbdeec044c6414f9) || sdkHash == UINT64_C(0xf8919e245d23cd6f) || sdkHash == UINT64_C(0xf1d21fa1ad2d70e1) || sdkHash == UINT64_C(0x5f506ddb40ca623e) || sdkHash == UINT64_C(0x7e6a755571a92aaa) || sdkHash == UINT64_C(0xba36312a95a9ca36)) {
+        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85) || sdkHash == UINT64_C(0x164e39d397a702bb) || sdkHash == UINT64_C(0xc6aa283b47fca24d) || sdkHash == UINT64_C(0xfbdeec044c6414f9) || sdkHash == UINT64_C(0xf8919e245d23cd6f) || sdkHash == UINT64_C(0xf1d21fa1ad2d70e1) || sdkHash == UINT64_C(0x5f506ddb40ca623e) || sdkHash == UINT64_C(0x7e6a755571a92aaa) || sdkHash == UINT64_C(0xba36312a95a9ca36) || sdkHash == UINT64_C(0xb0105fa8b1067e22)) {
             registerCleanup();
             geometryScripts.push_back(scriptId);
         }

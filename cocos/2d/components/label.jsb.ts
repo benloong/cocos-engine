@@ -577,11 +577,11 @@ type PublicLabel = Label;
 const PublicLabel = registerUIRenderer('Label', Label, RenderEntityType.STATIC, [
     'string', 'fontFamily', 'fontSize', 'lineHeight', 'enableWrapText', 'horizontalAlign', 'verticalAlign', 'overflow',
     'isBold', 'isItalic', 'isUnderline', 'underlineHeight', 'spacingX', 'enableOutline', 'outlineWidth', 'enableShadow', 'shadowBlur',
-], (instance) => {
+], (instance, info) => {
     instance._font = instance._native.getFontAsset();
     instance._isSystemFontUsed = !instance._font;
     instance._userDefinedFont = instance._fontAtlas = instance._letterTexture = null;
-    instance._cacheMode = CacheMode.NONE;
+    instance._cacheMode = info.cacheMode;
     instance._actualFontSize = instance._contentWidth = 0;
     instance._outlineColor = Color.BLACK.clone();
     instance._shadowColor = Color.BLACK.clone();

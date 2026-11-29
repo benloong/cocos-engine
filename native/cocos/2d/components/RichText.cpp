@@ -23,47 +23,67 @@
 ****************************************************************************/
 
 #include "2d/components/RichText.h"
-#include "2d/components/Label.h"
-#include "2d/components/Sprite.h"
-#include "2d/framework/UITransform.h"
-#include "2d/assets/SpriteFrame.h"
-#include "core/scene-graph/Node.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include "2d/assets/SpriteFrame.h"
+#include "2d/components/Label.h"
+#include "2d/components/Sprite.h"
+#include "2d/framework/UITransform.h"
+#include "core/component/NodeActivator.h"
+#include "core/scene-graph/Node.h"
 
 namespace cc {
 namespace {
-void (*segmentDisposeCallback)(Node *, UITransform *, Label *, Sprite *) = nullptr;
+void (*segmentDisposeCallback)(Node *) = nullptr;
+void setSegmentActive(Node *node, bool active) {
+    node->setActive(active);
+    // The legacy renderer host and standalone native tests do not install a
+    // scene runtime. Reuse the same lifecycle implementation in that host.
+    if (!NodeActivator::getRuntime() && isObjectValid(node, true) && node->isActive() == active) {
+        static NodeActivator standalone({[](Component *, bool) { return true; },
+                                         [](Node *, bool) { return true; }});
+        standalone.activateNode(node, active);
+    }
+}
 Color literalColor(std::string value) {
-    for (auto &ch : value) if (ch >= 'a' && ch <= 'z') ch -= 'a' - 'A';
+    for (auto &ch : value)
+        if (ch >= 'a' && ch <= 'z') ch -= 'a' - 'A';
     static const std::map<std::string, Color> names = {
-        {"WHITE", Color(255,255,255,255)}, {"GRAY", Color(127,127,127,255)}, {"BLACK", Color(0,0,0,255)},
-        {"TRANSPARENT", Color(0,0,0,0)}, {"RED", Color(255,0,0,255)}, {"GREEN", Color(0,255,0,255)},
-        {"BLUE", Color(0,0,255,255)}, {"CYAN", Color(0,255,255,255)}, {"MAGENTA", Color(255,0,255,255)}, {"YELLOW", Color(255,255,0,255)}
-    };
-    const auto named = names.find(value); if (named != names.end()) return named->second;
+        {"WHITE", Color(255, 255, 255, 255)}, {"GRAY", Color(127, 127, 127, 255)}, {"BLACK", Color(0, 0, 0, 255)}, {"TRANSPARENT", Color(0, 0, 0, 0)}, {"RED", Color(255, 0, 0, 255)}, {"GREEN", Color(0, 255, 0, 255)}, {"BLUE", Color(0, 0, 255, 255)}, {"CYAN", Color(0, 255, 255, 255)}, {"MAGENTA", Color(255, 0, 255, 255)}, {"YELLOW", Color(255, 255, 0, 255)}};
+    const auto named = names.find(value);
+    if (named != names.end()) return named->second;
     if (!value.empty() && value[0] == '#') value.erase(0, 1);
     if (value.size() == 3 || value.size() == 4) {
-        std::string expanded; for (char ch : value) { expanded += ch; expanded += ch; } value = expanded;
+        std::string expanded;
+        for (char ch : value) {
+            expanded += ch;
+            expanded += ch;
+        }
+        value = expanded;
     }
     if (value.size() == 6) value += "FF";
-    if (value.find_first_not_of("0123456789ABCDEF") != std::string::npos) return Color(0,0,0,0);
-    char *end = nullptr; const auto parsed = std::strtoull(value.c_str(), &end, 16);
+    if (value.find_first_not_of("0123456789ABCDEF") != std::string::npos) return Color(0, 0, 0, 0);
+    char *end = nullptr;
+    const auto parsed = std::strtoull(value.c_str(), &end, 16);
     const auto rgba = end == value.c_str() || *end ? 0U : static_cast<uint32_t>(parsed);
     return Color(static_cast<uint8_t>(rgba >> 24U), static_cast<uint8_t>(rgba >> 16U), static_cast<uint8_t>(rgba >> 8U), static_cast<uint8_t>(rgba));
 }
-}
+} // namespace
 struct RichText::Segment {
-    IntrusivePtr<Node> node;
-    std::unique_ptr<UITransform> transform;
-    std::unique_ptr<Label> label;
-    std::unique_ptr<Sprite> sprite;
-    IntrusivePtr<SpriteFrame> frame;
+    Node *node{nullptr};
+    UITransform *transform{nullptr};
+    Label *label{nullptr};
+    Sprite *sprite{nullptr};
+    SpriteFrame *frame{nullptr};
     SpriteFrame::FrameChanged::EventID frameChanged;
     void bindFrame(SpriteFrame *value, RichText *owner) {
         if (value == frame) return;
-        if (frame) frame->off(frameChanged);
+        if (value) value->addRef();
+        if (frame) {
+            frame->off(frameChanged);
+            frame->release();
+        }
         frame = value;
         if (value) frameChanged = value->on<SpriteFrame::FrameChanged>([owner](SpriteFrame *) { owner->markRenderDirty(); });
     }
@@ -72,32 +92,63 @@ struct RichText::Segment {
     std::string param;
     explicit Segment(bool image) {
         node = new Node(image ? "RICHTEXT_Image_CHILD" : "RICHTEXT_CHILD");
+        node->addRef();
+        node->setActive(false);
         node->setHideFlags(CCObject::Flags::DONT_SAVE | CCObject::Flags::HIDE_IN_HIERARCHY);
-        transform = std::make_unique<UITransform>(node);
+        transform = node->addComponent<UITransform>();
+        transform->addRef();
         transform->setAnchorPoint(0.F, 0.F);
         if (image) {
-            sprite = std::make_unique<Sprite>(); sprite->setNode(node); sprite->setUITransform(transform.get());
-            sprite->setSizeMode(0); sprite->setType(1);
+            sprite = node->addComponent<Sprite>();
+            sprite->addRef();
+            sprite->setUITransform(transform);
+            sprite->setSizeMode(0);
+            sprite->setType(1);
         } else {
-            label = std::make_unique<Label>(); label->setNode(node); label->setUITransform(transform.get());
-            label->setHorizontalAlign(0); label->setOverflow(0); label->setEnableWrapText(false);
+            label = node->addComponent<Label>();
+            label->addRef();
+            label->setUITransform(transform);
+            label->setHorizontalAlign(0);
+            label->setOverflow(0);
+            label->setEnableWrapText(false);
         }
+    }
+    bool isValid() const {
+        auto *renderer = label ? static_cast<Component *>(label) : static_cast<Component *>(sprite);
+        return isObjectValid(node, true) && isObjectValid(transform, true) && isObjectValid(renderer, true) && transform->getNode() == node && renderer->getNode() == node;
     }
     ~Segment() {
         bindFrame(nullptr, nullptr);
         node->removeFromParent();
-        if (isObjectValid(node, true)) node->setActive(false);
+        if (isObjectValid(node, true)) setSegmentActive(node, false);
         if (segmentDisposeCallback) {
-            segmentDisposeCallback(node, transform.get(), label.get(), sprite.get());
+            segmentDisposeCallback(node);
         }
-        if (isObjectValid(node, true)) node->destroyImmediate();
+        if (isObjectValid(node)) node->destroyImmediate();
+        if (sprite) sprite->release();
+        if (label) label->release();
+        transform->release();
+        node->release();
     }
 };
-void RichText::setSegmentDisposeCallback(void (*callback)(Node *, UITransform *, Label *, Sprite *)) {
+// A raw-pointer batch also retires unpublished segments on reentrant exits.
+// Node owns component lifecycle; these explicit references protect callbacks.
+struct RichText::SegmentBatch {
+    std::vector<Segment *> entries;
+    ~SegmentBatch() {
+        for (auto *segment : entries) delete segment;
+    }
+};
+void RichText::setSegmentDisposeCallback(void (*callback)(Node *)) {
     segmentDisposeCallback = callback;
 }
 RichText::RichText() {
-    _measureLabel = std::make_unique<Label>();
+    _measureNode = new Node("RICHTEXT_Measure");
+    _measureNode->addRef();
+    _measureNode->setActive(false);
+    _measureNode->setHideFlags(CCObject::Flags::DONT_SAVE | CCObject::Flags::HIDE_IN_HIERARCHY);
+    _measureNode->addComponent<UITransform>();
+    _measureLabel = _measureNode->addComponent<Label>();
 }
 RichText::~RichText() {
     observeTransform(nullptr);
@@ -105,6 +156,16 @@ RichText::~RichText() {
     if (_atlas) _atlas->off(_atlasChanged);
     Component::setNode(nullptr);
     clearSegments();
+    if (_font) {
+        _font->release();
+        _font = nullptr;
+    }
+    if (_atlas) {
+        _atlas->release();
+        _atlas = nullptr;
+    }
+    _measureNode->destroyImmediate();
+    _measureNode->release();
 }
 void RichText::onAttach() {
     _dirty = true;
@@ -114,6 +175,7 @@ void RichText::onAttach() {
     if (_updating) markRenderDirty();
 }
 void RichText::onDetach() {
+    _renderActive = false;
     ++_attachmentVersion;
     UIRenderer::onDetach();
     if (_observedNode) _observedNode->off(_layerChanged);
@@ -169,17 +231,24 @@ void RichText::setSegmentsActive(bool active) {
     const auto attachment = _attachmentVersion;
     for (size_t i = 0; i < _segments.size(); ++i) {
         // Node activation can run listeners that rebuild or detach the segment list.
-        const auto node = _segments[i]->node;
-        node->setActive(active);
-        if (_attachmentVersion != attachment || _renderActive != active) return;
-        if (node->getParent() == _node && node->isActive() == active) {
-            node->setActiveInHierarchy(active);
+        auto *node = _segments[i]->node;
+        node->addRef();
+        try {
+            setSegmentActive(node, active);
+        } catch (...) {
+            node->release();
+            throw;
         }
+        node->release();
+        if (_attachmentVersion != attachment || _renderActive != active) return;
     }
 }
 void RichText::observeTransform(UITransform *transform) {
     if (transform == _transform) return;
-    if (_transform) { _transform->off(_layoutChanged); _transform->off(_layoutDestroyed); }
+    if (_transform) {
+        _transform->off(_layoutChanged);
+        _transform->off(_layoutDestroyed);
+    }
     _transform = transform;
     if (!transform) return;
     _layoutChanged = transform->on<UITransform::LayoutChanged>([this](UITransform *layout) {
@@ -190,31 +259,87 @@ void RichText::observeTransform(UITransform *transform) {
     });
     _layoutDestroyed = transform->on<UITransform::LayoutDestroyed>([this](UITransform *) { _transform = nullptr; _dirty = true; markRenderDirty(); });
 }
-void RichText::setUITransform(UITransform *transform) { observeTransform(transform); dirty(); }
-void RichText::dirty() { _dirty = true; if (_node && _transform && _renderActive && _enabled && !_updating) updateLayout(); }
-void RichText::setString(const std::string &value) { if (_string != value) { _string = value; dirty(); } }
-void RichText::setFontSize(float value) { if (_options.fontSize != value) { _options.fontSize = value; dirty(); } }
-void RichText::setLineHeight(float value) { if (_options.lineHeight != value) { _options.lineHeight = value; dirty(); } }
-void RichText::setMaxWidth(float value) { if (_options.maxWidth != value) { _options.maxWidth = value; dirty(); } }
-void RichText::setHorizontalAlign(int32_t value) { if (_options.horizontalAlign != value) { _options.horizontalAlign = value; dirty(); } }
-void RichText::setVerticalAlign(int32_t value) { if (_verticalAlign != value) { _verticalAlign = value; dirty(); } }
-void RichText::setFontFamily(const std::string &value) { if (_family != value) { _family = value; dirty(); } }
+void RichText::setUITransform(UITransform *transform) {
+    observeTransform(transform);
+    dirty();
+}
+void RichText::dirty() {
+    _dirty = true;
+    if (_node && _transform && _renderActive && _enabled && !_updating) updateLayout();
+}
+void RichText::setString(const std::string &value) {
+    if (_string != value) {
+        _string = value;
+        dirty();
+    }
+}
+void RichText::setFontSize(float value) {
+    if (_options.fontSize != value) {
+        _options.fontSize = value;
+        dirty();
+    }
+}
+void RichText::setLineHeight(float value) {
+    if (_options.lineHeight != value) {
+        _options.lineHeight = value;
+        dirty();
+    }
+}
+void RichText::setMaxWidth(float value) {
+    if (_options.maxWidth != value) {
+        _options.maxWidth = value;
+        dirty();
+    }
+}
+void RichText::setHorizontalAlign(int32_t value) {
+    if (_options.horizontalAlign != value) {
+        _options.horizontalAlign = value;
+        dirty();
+    }
+}
+void RichText::setVerticalAlign(int32_t value) {
+    if (_verticalAlign != value) {
+        _verticalAlign = value;
+        dirty();
+    }
+}
+void RichText::setFontFamily(const std::string &value) {
+    if (_family != value) {
+        _family = value;
+        dirty();
+    }
+}
 void RichText::setFontAsset(FontAsset *font) {
     if (_font == font) return;
-    if (_font) _font->off(_fontChanged);
+    if (font) font->addRef();
+    if (_font) {
+        _font->off(_fontChanged);
+        _font->release();
+    }
     if (font) _fontChanged = font->on<FontAsset::FontChanged>([this](FontAsset *) { markRenderDirty(); });
-    _font = font; _measureLabel->setFontAsset(font);
-    for (auto &segment : _segments) if (segment->label) segment->label->setFontAsset(font);
+    _font = font;
+    _measureLabel->setFontAsset(font);
+    for (auto &segment : _segments)
+        if (segment->label) segment->label->setFontAsset(font);
     dirty();
 }
 void RichText::setImageAtlas(SpriteAtlas *atlas) {
     if (_atlas == atlas) return;
-    if (_atlas) _atlas->off(_atlasChanged);
+    if (atlas) atlas->addRef();
+    if (_atlas) {
+        _atlas->off(_atlasChanged);
+        _atlas->release();
+    }
     _atlas = atlas;
     if (atlas) _atlasChanged = atlas->on<SpriteAtlas::AtlasChanged>([this](SpriteAtlas *) { markRenderDirty(); });
     dirty();
 }
-void RichText::setCacheMode(int32_t value) { if (_cacheMode != value) { _cacheMode = value; dirty(); } }
+void RichText::setCacheMode(int32_t value) {
+    if (_cacheMode != value) {
+        _cacheMode = value;
+        dirty();
+    }
+}
 void RichText::setFontColorRGBA(float r, float g, float b, float a) {
     _fontColor = Color(static_cast<uint8_t>(r), static_cast<uint8_t>(g), static_cast<uint8_t>(b), static_cast<uint8_t>(a));
     for (size_t i = 0; i < _segments.size(); ++i) {
@@ -226,55 +351,85 @@ void RichText::configureLabel(Label &label, size_t spanIndex) {
     const auto &style = _spans[spanIndex].style;
     const float fontSize = style && style->size && *style->size != 0 && std::isfinite(*style->size) ? static_cast<float>(*style->size) : static_cast<float>(_options.fontSize);
     label.setFont(std::to_string(static_cast<int>(fontSize)) + "px " + _family);
-    label.setFontAsset(_font); label.setFontSize(fontSize); label.setLineHeight(static_cast<float>(_options.lineHeight));
-    label.setIsBold(style && style->bold); label.setIsItalic(style && style->italic); label.setIsUnderline(style && style->underline);
-    label.setUnderlineHeight(2.F); label.setVerticalAlign(_verticalAlign); label.setCacheMode(_cacheMode);
+    label.setFontAsset(_font);
+    label.setFontSize(fontSize);
+    label.setLineHeight(static_cast<float>(_options.lineHeight));
+    label.setIsBold(style && style->bold);
+    label.setIsItalic(style && style->italic);
+    label.setIsUnderline(style && style->underline);
+    label.setUnderlineHeight(2.F);
+    label.setVerticalAlign(_verticalAlign);
+    label.setCacheMode(_cacheMode);
     label.setColor(style && style->color && !style->color->empty() ? literalColor(*style->color) : _fontColor);
     label.setEnableOutline(style && style->outline.has_value());
     label.setOutlineWidth(style && style->outline ? static_cast<float>(style->outline->width) : 0.F);
     if (style && style->outline) label.setOutlineColor(literalColor(style->outline->color));
 }
-std::unique_ptr<RichText::Segment> RichText::acquire(bool image) {
+RichText::Segment *RichText::acquire(bool image) {
     auto &pool = image ? _imagePool : _labelPool;
     while (!pool.empty()) {
-        auto segment = std::move(pool.back());
+        auto *segment = pool.back();
         pool.pop_back();
-        if (isObjectValid(segment->node, true) && !segment->node->getParent()) return segment;
+        if (segment->isValid() && !segment->node->getParent()) return segment;
+        delete segment;
     }
-    return std::make_unique<Segment>(image);
+    return new Segment(image);
 }
-void RichText::recycle(std::unique_ptr<Segment> segment) {
+void RichText::recycle(Segment *segment) {
+    SegmentBatch retired{{segment}};
     const auto attachment = _attachmentVersion;
     segment->node->removeFromParent();
-    if (_attachmentVersion != attachment || !isObjectValid(segment->node, true) || segment->node->getParent()) return;
-    segment->node->setActive(false);
-    if (_attachmentVersion != attachment || !isObjectValid(segment->node, true) || segment->node->getParent()) return;
+    if (_attachmentVersion != attachment || !segment->isValid() || segment->node->getParent()) return;
+    setSegmentActive(segment->node, false);
+    if (_attachmentVersion != attachment || !segment->isValid() || segment->node->getParent()) return;
     if (segment->label) {
-        segment->label->setString(""); segment->label->setFontAsset(nullptr); segment->label->setCacheMode(0); segment->label->updateRenderData();
-    } else segment->sprite->clearFrame();
-    segment->bindFrame(nullptr, this); segment->handler.clear(); segment->param.clear();
+        segment->label->setString("");
+        segment->label->setFontAsset(nullptr);
+        segment->label->setCacheMode(0);
+        segment->label->updateRenderData();
+    } else
+        segment->sprite->clearFrame();
+    segment->bindFrame(nullptr, this);
+    segment->handler.clear();
+    segment->param.clear();
     auto &pool = segment->sprite ? _imagePool : _labelPool;
-    if (pool.size() < (segment->sprite ? 10U : 20U)) pool.push_back(std::move(segment));
+    if (pool.size() < (segment->sprite ? 10U : 20U)) {
+        pool.push_back(segment);
+        retired.entries.clear();
+    }
 }
 void RichText::clearSegments() {
     // Node removal can invoke listeners. Publish the empty state first.
-    decltype(_segments) segments;
-    segments.swap(_segments);
-    _labelPool.clear(); _imagePool.clear();
-    _layout = {}; _spans.clear(); _dirty = true;
+    SegmentBatch retired;
+    retired.entries.swap(_segments);
+    retired.entries.insert(retired.entries.end(), _labelPool.begin(), _labelPool.end());
+    retired.entries.insert(retired.entries.end(), _imagePool.begin(), _imagePool.end());
+    _labelPool.clear();
+    _imagePool.clear();
+    _layout = {};
+    _spans.clear();
+    _dirty = true;
 }
 void RichText::synchronizeDependencies() {
     if ((_font && _fontRevision != _font->getRevision()) || (_atlas && _atlasRevision != _atlas->getRevision())) _dirty = true;
     if (_transform && (_options.anchorX != _transform->getAnchorX() || _options.anchorY != _transform->getAnchorY())) _dirty = true;
     if (_node && _layer != _node->getLayer()) _dirty = true;
-    for (const auto &segment : _segments) if (segment->frame && segment->frameRevision != segment->frame->getRevision()) _dirty = true;
+    for (const auto &segment : _segments)
+        if (segment->frame && segment->frameRevision != segment->frame->getRevision()) _dirty = true;
 }
 void RichText::updateLayout() {
     if (!_node || !_renderActive || !_enabled || _updating) return;
     auto *attached = static_cast<UITransform *>(_node->getUIComponent(UITransform::TYPE_ID));
-    if (attached != _transform) { observeTransform(attached); _dirty = true; }
-    if (!_transform) { if (!_segments.empty()) clearSegments(); return; }
-    synchronizeDependencies(); if (!_dirty) return;
+    if (attached != _transform) {
+        observeTransform(attached);
+        _dirty = true;
+    }
+    if (!_transform) {
+        if (!_segments.empty()) clearSegments();
+        return;
+    }
+    synchronizeDependencies();
+    if (!_dirty) return;
     _updating = true;
     do {
         // Parenting a segment can notify user code, which can invalidate this layout.
@@ -291,32 +446,41 @@ void RichText::updateLayout() {
 void RichText::rebuildLayout() {
     const auto attachment = _attachmentVersion;
     _spans = RichTextParser::parse(_string);
-    _options.anchorX = _transform->getAnchorX(); _options.anchorY = _transform->getAnchorY();
+    _options.anchorX = _transform->getAnchorX();
+    _options.anchorY = _transform->getAnchorY();
     _layer = _node->getLayer();
-    _layout = RichTextLayout::build(_spans, _options, [this](size_t index, const std::string &text) {
+    _layout = RichTextLayout::build(
+        _spans, _options, [this](size_t index, const std::string &text) {
         configureLabel(*_measureLabel, index);
         const auto size = _measureLabel->measureUnwrappedTextPrecise(text);
-        return RichTextExtent{size[0], size[1]};
-    }, [this](const std::string &name) -> std::optional<RichTextExtent> {
+        return RichTextExtent{size[0], size[1]}; }, [this](const std::string &name) -> std::optional<RichTextExtent> {
         auto *frame = _atlas ? _atlas->getSpriteFrame(name) : nullptr;
-        return frame ? std::make_optional(RichTextExtent{frame->getRectWidth(), frame->getRectHeight()}) : std::nullopt;
-    });
-    auto previous = std::move(_segments);
+        return frame ? std::make_optional(RichTextExtent{frame->getRectWidth(), frame->getRectHeight()}) : std::nullopt; });
+    SegmentBatch previous;
+    previous.entries.swap(_segments);
+    const auto previousCount = previous.entries.size();
     for (size_t i = 0; i < _layout.placements.size(); ++i) {
         const auto &placement = _layout.placements[i];
-        std::unique_ptr<Segment> segment;
-        if (i < previous.size() && bool(previous[i]->sprite) == placement.image
-            && isObjectValid(previous[i]->node, true) && previous[i]->node->getParent() == _node) segment = std::move(previous[i]);
-        else segment = acquire(placement.image);
+        Segment *segment;
+        size_t slot = i;
+        if (i < previousCount && bool(previous.entries[i]->sprite) == placement.image && previous.entries[i]->isValid() && previous.entries[i]->node->getParent() == _node)
+            segment = previous.entries[i];
+        else {
+            segment = acquire(placement.image);
+            slot = previous.entries.size();
+            previous.entries.push_back(segment);
+        }
         const auto &style = _spans[placement.spanIndex].style;
-        segment->handler.clear(); segment->param.clear();
+        segment->handler.clear();
+        segment->param.clear();
         if (style && style->event) {
             const auto handler = style->event->find("click"), param = style->event->find("param");
             if (handler != style->event->end()) segment->handler = handler->second;
             if (param != style->event->end()) segment->param = param->second;
         }
         if (segment->label) {
-            configureLabel(*segment->label, placement.spanIndex); segment->label->setString(placement.text);
+            configureLabel(*segment->label, placement.spanIndex);
+            segment->label->setString(placement.text);
         } else {
             segment->bindFrame(_atlas && style && style->src ? _atlas->getSpriteFrame(*style->src) : nullptr, this);
             segment->frameRevision = segment->frame ? segment->frame->getRevision() : 0;
@@ -327,22 +491,36 @@ void RichText::rebuildLayout() {
         const float anchor = static_cast<float>(placement.anchorY);
         segment->transform->setContentSize(static_cast<float>(placement.width), static_cast<float>(placement.height));
         if (_attachmentVersion != attachment) return;
+        if (!segment->isValid()) {
+            _dirty = true;
+            return;
+        }
         segment->transform->setAnchorPoint(0.F, anchor);
         segment->node->setLayer(_layer);
         if (_attachmentVersion != attachment) return;
         segment->node->setParent(_node);
         if (_attachmentVersion != attachment) return;
+        if (!segment->isValid() || segment->node->getParent() != _node) {
+            _dirty = true;
+            return;
+        }
         segment->node->setSiblingIndex(static_cast<int>(i));
         // Parenting creates a JS wrapper through ChildAdded when needed. Apply
         // position afterwards so its native transform callback updates JS caches.
         segment->node->setPosition(x, y, 0.F);
-        segment->node->setActive(_renderActive && _enabled);
-        segment->node->setActiveInHierarchy(_renderActive && _enabled);
+        setSegmentActive(segment->node, _renderActive && _enabled);
         if (_attachmentVersion != attachment) return;
-        _segments.push_back(std::move(segment));
+        if (!segment->isValid() || segment->node->getParent() != _node) {
+            _dirty = true;
+            return;
+        }
+        _segments.push_back(segment);
+        previous.entries[slot] = nullptr;
     }
-    for (auto &segment : previous) {
-        if (segment) recycle(std::move(segment));
+    for (auto &segment : previous.entries) {
+        auto *retired = segment;
+        segment = nullptr;
+        if (retired) recycle(retired);
         if (_attachmentVersion != attachment) return;
     }
     _fontRevision = _font ? _font->getRevision() : 0;

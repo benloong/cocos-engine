@@ -682,6 +682,7 @@ private:
     bool attachCreatedComponent(Component *component);
     void notifyUITransformChanged();
     void clearOwnedComponents();
+    void destroyOwnedComponents();
     ccstd::vector<Component *> _components;
     uint64_t _componentVersion{0};
 

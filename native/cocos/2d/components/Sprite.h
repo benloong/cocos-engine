@@ -100,6 +100,10 @@ public:
     float getFillCenterY() const { return _fillCenter.y; }
 
     int32_t getSizeMode() const { return _sizeMode; }
+#ifndef SWIG
+    int32_t getType() const { return _type; }
+    int32_t getFillType() const { return _fillType; }
+#endif
     void setSizeMode(int32_t sizeMode);
     RenderEntity *getRenderEntity() const override { return _entity.get(); }
 

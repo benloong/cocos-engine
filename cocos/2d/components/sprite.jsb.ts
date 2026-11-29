@@ -28,7 +28,6 @@ import { ccenum, cclegacy, warnID } from '../../core';
 import { SpriteAtlas } from '../assets/sprite-atlas';
 import { Material } from '../../asset/assets';
 import { BlendFactor } from '../../gfx';
-import { Color } from '../../core/math/color';
 import { NativeRenderEntity } from '../renderer/native-2d';
 import { assertScriptComponentBase, installBoundState, nativeComponentAPI, nativeDestruction } from '../../scene-graph/component.jsb';
 import { RenderEntity, RenderEntityType } from '../renderer/render-entity';
@@ -38,6 +37,7 @@ import { Vec2 } from '../../core/math/vec2';
 import { SpriteFrame } from '../assets/sprite-frame';
 import { UIRenderer } from '../framework/ui-renderer';
 import { nativeBindingDescriptors } from '../framework/native-component-backend.jsb';
+import { nativeColorView } from '../framework/native-ui-color.jsb';
 import { bindNativeMaterialSlots, patchNativeMaterialAPIs, releaseNativeMaterialSlots, syncNativeMaterialSlots } from '../framework/native-ui-materials';
 
 declare const n2d: any;
@@ -392,15 +392,22 @@ function installBoundSprite (): typeof TSSprite {
         this._materials = [];
         this._materialInstances = [];
         this._customMaterial = this._atlas = this._mask = null;
+        this._internalId = this._dirtyVersion = this._instanceMaterialType = this._flagChangedVersion = -1;
+        this._renderData = this._assembler = this._postAssembler = this._lastParent = null;
+        this._renderFlag = true;
         Object.defineProperty(this, '_spriteFrame', {
             configurable: true, enumerable: true,
             get () { return this._native?.getFrame() ?? null; },
             set (frame: SpriteFrame | null) { this._native?.setFrame(frame); },
         });
-        this._color = Color.WHITE.clone();
+        this._color = nativeColorView(this);
         this._srcBlendFactor = BlendFactor.SRC_ALPHA;
         this._dstBlendFactor = BlendFactor.ONE_MINUS_SRC_ALPHA;
-        this._priority = this._type = this._fillType = this._fillStart = this._fillRange = 0;
+        this._priority = info.priority;
+        this._type = info.type;
+        this._fillType = info.fillType;
+        this._fillStart = info.fillStart;
+        this._fillRange = info.fillRange;
         this._sizeMode = info.sizeMode;
         this._isTrimmedMode = true;
         this._useGrayscale = false;

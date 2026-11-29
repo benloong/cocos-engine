@@ -45,7 +45,7 @@ export function bindUIRenderer (declaration: any): any {
         self._materials = [];
         self._materialInstances = [];
         self._customMaterial = self._renderData = self._assembler = self._postAssembler = null;
-        self._color = Color.WHITE.clone();
+        self._color = nativeColorView(self);
         self._internalId = self._dirtyVersion = self._instanceMaterialType = -1;
         self._renderFlag = true;
         bindNativeMaterialSlots(self);

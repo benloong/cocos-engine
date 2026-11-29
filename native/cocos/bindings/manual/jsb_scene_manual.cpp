@@ -1852,7 +1852,15 @@ bool componentBindingInfo(se::State &s) {
             native_ptr_to_seval(view, &entity);
             info->setProperty("entity", entity);
         }
-        if (auto *sprite = dynamic_cast<cc::Sprite *>(renderer)) info->setProperty("sizeMode", se::Value(sprite->getSizeMode()));
+        if (auto *sprite = dynamic_cast<cc::Sprite *>(renderer)) {
+            info->setProperty("sizeMode", se::Value(sprite->getSizeMode()));
+            info->setProperty("type", se::Value(sprite->getType()));
+            info->setProperty("fillType", se::Value(sprite->getFillType()));
+            info->setProperty("fillStart", se::Value(sprite->getFillStart()));
+            info->setProperty("fillRange", se::Value(sprite->getFillRange()));
+            info->setProperty("priority", se::Value(sprite->getPriority()));
+        }
+        if (auto *label = dynamic_cast<cc::Label *>(renderer)) info->setProperty("cacheMode", se::Value(label->getCacheMode()));
     }
     s.rval().setObject(info);
     return true;
@@ -1986,15 +1994,11 @@ bool register_native_component_state_methods() {
 #endif
 bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier-naming)
 {
-    cc::RichText::setSegmentDisposeCallback([](cc::Node *node, cc::UITransform *transform, cc::Label *label, cc::Sprite *sprite) {
+    cc::RichText::setSegmentDisposeCallback([](cc::Node *node) {
         if (!se::NativePtrToObjectMap::isValid()) return;
-        for (void *component : {static_cast<void *>(transform), static_cast<void *>(label), static_cast<void *>(sprite)}) {
-            if (!component) continue;
-            se::NativePtrToObjectMap::forEach(component, [](se::Object *wrapper) {
-                wrapper->invalidateBorrowedObject();
-            });
-            se::NativePtrToObjectMap::erase(component);
-        }
+#if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+        if (cc::deferred::runtime()) return;
+#endif
         if (auto *wrapper = findLiveNodeWrapper(node); wrapper && cc::isObjectValid(node, true)) {
             se::AutoHandleScope scope;
             // A destroy accessor can run script while the weak Node wrapper is being looked up.

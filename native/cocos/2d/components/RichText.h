@@ -23,15 +23,14 @@
 ****************************************************************************/
 
 #pragma once
+#include "2d/assets/Font.h"
+#include "2d/assets/SpriteAtlas.h"
 #include "2d/framework/UIComponentType.h"
 #include "2d/framework/UIRenderer.h"
 #include "2d/framework/UITransform.h"
-#include "core/scene-graph/Node.h"
 #include "2d/renderer/RichTextLayout.h"
-#include "2d/assets/Font.h"
-#include "2d/assets/SpriteAtlas.h"
+#include "core/scene-graph/Node.h"
 #include "math/Color.h"
-#include <memory>
 
 namespace cc {
 class Label;
@@ -45,8 +44,8 @@ public:
     RichText();
     ~RichText() override;
 #ifndef SWIG
-    // Called for components owned exclusively by a segment, just before their destruction.
-    static void setSegmentDisposeCallback(void (*callback)(Node *, UITransform *, Label *, Sprite *));
+    // Legacy script-driven Node cleanup; components use normal Node ownership.
+    static void setSegmentDisposeCallback(void (*callback)(Node *));
 #endif
     uint32_t getTypeId() const override { return TYPE_ID; }
     void onAttach() override;
@@ -62,8 +61,8 @@ public:
     int32_t getCacheMode() const { return _cacheMode; }
     const std::string &getFontFamily() const { return _family; }
     const Color &getFontColor() const { return _fontColor; }
-    SpriteAtlas *getImageAtlas() const { return _atlas.get(); }
-    FontAsset *getFontAsset() const { return _font.get(); }
+    SpriteAtlas *getImageAtlas() const { return _atlas; }
+    FontAsset *getFontAsset() const { return _font; }
     bool getHandleTouchEvent() const { return _handleTouchEvent; }
     void setHandleTouchEvent(bool value);
 #ifndef SWIG
@@ -87,6 +86,7 @@ public:
     std::string getSegmentClickParam(uint32_t index) const;
     std::vector<uint32_t> getHitSegments(float worldX, float worldY);
     const RichTextLayoutResult &getLayout() const { return _layout; }
+
 private:
     int32_t getExecutionOrder() const override { return 110; }
     uint8_t getLifecycleHooks() const override { return LOAD | ENABLE | DISABLE; }
@@ -99,9 +99,13 @@ private:
     bool _listening{false};
     bool _renderActive{false};
     struct Segment;
+    struct SegmentBatch;
     void dirty();
     void rebuildLayout();
-    void updateRenderer() override { clearRenderDirty(); updateLayout(); }
+    void updateRenderer() override {
+        clearRenderDirty();
+        updateLayout();
+    }
     void onUITransformChanged() override { markRenderDirty(); }
     void observeTransform(UITransform *transform);
     UITransform::LayoutChanged::EventID _layoutChanged;
@@ -114,15 +118,16 @@ private:
     void setSegmentsActive(bool active);
     void configureLabel(Label &label, size_t spanIndex);
     void synchronizeDependencies();
-    std::unique_ptr<Segment> acquire(bool image);
-    void recycle(std::unique_ptr<Segment> segment);
+    Segment *acquire(bool image);
+    void recycle(Segment *segment);
     UITransform *_transform{nullptr};
-    IntrusivePtr<FontAsset> _font;
-    IntrusivePtr<SpriteAtlas> _atlas;
-    std::unique_ptr<Label> _measureLabel;
-    std::vector<std::unique_ptr<Segment>> _segments;
-    std::vector<std::unique_ptr<Segment>> _labelPool;
-    std::vector<std::unique_ptr<Segment>> _imagePool;
+    FontAsset *_font{nullptr};
+    SpriteAtlas *_atlas{nullptr};
+    Node *_measureNode{nullptr};
+    Label *_measureLabel{nullptr};
+    std::vector<Segment *> _segments;
+    std::vector<Segment *> _labelPool;
+    std::vector<Segment *> _imagePool;
     std::vector<RichTextSpan> _spans;
     RichTextLayoutResult _layout;
     RichTextLayoutOptions _options;

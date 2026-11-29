@@ -1795,7 +1795,11 @@ void testRichTextRuntime() {
     check(node.getChildren().empty(), "RichText detach releases active and pooled native children");
     check(!cc::isObjectValid(retiredNode.get()) && !retiredNode->getParent() && !retiredNode->isActive(),
           "RichText retires a segment Node even while an external owner keeps it alive");
-    if (hasWrapper) check(!imageLayout.toObject()->getPrivateData(), "detaching RichText invalidates the borrowed layout wrapper");
+    if (hasWrapper) {
+        auto *retired = static_cast<cc::UITransform *>(imageLayout.toObject()->getPrivateData());
+        check(retired && !cc::isObjectValid(retired) && !retired->getNode(),
+              "detaching RichText retires a retained Node-owned layout without invalidating its wrapper");
+    }
     cc::Node lateNode("rich-text-late-transform"); cc::RichText late;
     late.setString("late"); late.setNode(&lateNode);
     check(lateNode.getChildren().empty(), "RichText tolerates pending required transform");
@@ -1878,7 +1882,7 @@ void testRichTextRetainedWrappers(se::ScriptEngine *scriptEngine) {
             const bool wrapped = nativevalue_to_se(segment.node.get(), segment.nodeWrapper, nullptr)
                               && nativevalue_to_se(layout, segment.layoutWrapper, nullptr);
             check(wrapped && segment.nodeWrapper.isObject() && segment.layoutWrapper.isObject(),
-                  "RichText stress creates real Node and borrowed layout wrappers");
+                  "RichText stress creates real Node and Node-owned layout wrappers");
             if (!wrapped || !segment.nodeWrapper.isObject() || !segment.layoutWrapper.isObject()) continue;
             segment.nodeWrapper.setObject(segment.nodeWrapper.toObject(), true);
             segment.layoutWrapper.setObject(segment.layoutWrapper.toObject(), true);
@@ -1893,8 +1897,9 @@ void testRichTextRetainedWrappers(se::ScriptEngine *scriptEngine) {
                   "RichText retained Node is retired without parent or renderer");
             check(segment.nodeWrapper.toObject()->getPrivateData() == segment.node.get(),
                   "RichText retained Node wrapper still addresses its retired native Node");
-            check(!segment.layoutWrapper.toObject()->getPrivateData(),
-                  "RichText disposed layout wrapper cannot resurrect after allocation reuse");
+            auto *layout = static_cast<cc::UITransform *>(segment.layoutWrapper.toObject()->getPrivateData());
+            check(layout && !cc::isObjectValid(layout) && !layout->getNode(),
+                  "RichText retained layout stays destroyed and detached across allocation reuse");
         }
     };
     const int failuresBefore = gFailures;
@@ -1912,7 +1917,8 @@ void testRichTextRetainedWrappers(se::ScriptEngine *scriptEngine) {
             check(first.getChildren().empty(), "RichText stress clearing text detaches every segment");
             size_t pooled = 0;
             for (size_t i = begin; i < retained.size(); ++i) {
-                if (retained[i].layoutWrapper.toObject()->getPrivateData()) ++pooled;
+                auto *layout = static_cast<cc::UITransform *>(retained[i].layoutWrapper.toObject()->getPrivateData());
+                if (layout && cc::isObjectValid(layout)) ++pooled;
             }
             check(pooled == 30, "RichText stress bounds recycled layouts to 20 labels and 10 images");
             check(frame->getRefCount() == frameRefs, "RichText stress pooled images release frame references");
@@ -2939,6 +2945,15 @@ void testOwnedUIComponents() {
     runtime.activateNode(&textHost, true);
     check(textHost.getChildren().size() == 2 && textHost.getComponents().size() == 2,
           "native RichText creates layout without mounting its segment renderers on the host");
+    for (const auto &child : textHost.getChildren()) {
+        auto *layout = child->getComponent<cc::UITransform>();
+        auto *label = child->getComponent<cc::Label>();
+        check(child->getComponents().size() == 2 && layout && label &&
+                  layout->getNode() == child.get() && label->getNode() == child.get() &&
+                  !!(label->_objFlags & cc::CCObject::Flags::IS_ON_LOAD_CALLED) &&
+                  !!(label->_objFlags & cc::CCObject::Flags::IS_ON_ENABLE_CALLED),
+              "RichText segment components belong to the child Node array and run native load and enable");
+    }
     runtime.activateNode(&textHost, false);
     rich->setString("C");
     rich->updateLayout();
@@ -2948,6 +2963,29 @@ void testOwnedUIComponents() {
     check(textHost.getChildren().size() == 1, "native RichText resumes the pending layout");
     rich->destroyImmediate();
     check(textHost.getChildren().empty(), "destroying native RichText releases attached and pooled segments");
+    cc::Node reentrantTextHost("native text segment destruction");
+    auto *reentrantText = reentrantTextHost.addComponent<cc::RichText>();
+    reentrantText->setString("");
+    runtime.activateNode(&reentrantTextHost, true);
+    cc::Label *retiredLabel = nullptr;
+    const auto childAdded = reentrantTextHost.on<cc::Node::ChildAdded>([&](cc::Node *, cc::Node *child) {
+        if (retiredLabel) return;
+        retiredLabel = child->getComponent<cc::Label>();
+        check(retiredLabel && child->getComponents().size() == 2,
+              "child-added observes the authoritative segment component array before activation");
+        if (retiredLabel) {
+            retiredLabel->addRef();
+            retiredLabel->destroyImmediate();
+        }
+    });
+    reentrantText->setString("rebuilt after removal");
+    reentrantTextHost.off(childAdded);
+    check(retiredLabel && !cc::isObjectValid(retiredLabel) && !retiredLabel->getNode() &&
+              reentrantTextHost.getChildren().size() == 1 &&
+              reentrantTextHost.getChildren().front()->getComponent<cc::Label>() != retiredLabel,
+          "RichText safely rebuilds a segment whose owned renderer was destroyed from child-added");
+    if (retiredLabel) retiredLabel->release();
+    reentrantText->destroyImmediate();
     host.removeComponent(alpha);
     check(host._getLocalOpacity() == 1.F, "removing active opacity restores the node");
     runtime.activateNode(&host, false);
@@ -4265,6 +4303,22 @@ int main(int argc, char **argv) {
     auto *scriptEngine = new se::ScriptEngine();
     auto *files = cc::createFileUtils();
     scriptEngine->start();
+    if (argc == 2 && std::string(argv[1]) == "--richtext-component-ownership") {
+        {
+            se::AutoHandleScope scope;
+            testJsBindings(scriptEngine, true);
+            testLayoutAndMaterials();
+            testOwnedUIComponents();
+            testRichTextRuntime();
+            testRichTextRetainedWrappers(scriptEngine);
+        }
+        scriptEngine->cleanup();
+        delete scriptEngine;
+        delete root;
+        delete files;
+        std::printf("rich text component ownership: %s\n", gFailures == 0 ? "PASS" : "FAIL");
+        return gFailures == 0 ? 0 : 1;
+    }
     if (argc == 3 && std::string(argv[1]) == "--component-activation-protocol") {
         {
             se::AutoHandleScope scope;
