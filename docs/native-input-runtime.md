@@ -3912,3 +3912,29 @@ node native/tests/2d-poc/verify-label-render-ownership.cjs
 [核验器](../native/tests/2d-poc/verify-label-render-ownership.cjs) 复核播放器/配置、SDK、原始日志、覆盖记录、前批 API 样本、核心二进制和源码哈希；原始产物位于 `native/tests/2d-poc/build/native-director-stage3/label-render-ownership`。[检查点](acceptance/native-2d-20261130/native-label-render-ownership-checkpoint.json)
 
 后续先继续默认 Component 构造/挂载与旧绑定回退接入，删除 isManagedComponent 区分；不新增同义状态位、NativeComponent 或 setBorrowedNode。随后推进原生复制/Prefab、ScriptComponent 引擎基类构造、状态权威及实现隐藏，并复验完整当前源码 Windows 队列。整帧最终目标和其他支持平台门禁继续开放。
+
+## Mask 自持模板数据与私有网格提交
+
+产品提交 `34263590d0`。Mask 不再内嵌 Graphics 组件，其矩形、椭圆和圆角直接写入 GraphicsGeometry。Graphics 与 Mask 各自持有私有 GraphicsMesh，复用分块和提交算法；该数据类用原始指针明确持有 RenderEntity 和稳定地址的网格块，替换或释放存储前先移除动态 DrawInfo。数据类没有 Component 身份、Node 组件登记、独立生命周期或材质槽，生成的2D 绑定中没有 GraphicsMesh。
+
+自定义路径源仍是独立 Node 持有的公开 Graphics。Mask 直接观察其几何/材质变化；源逻辑销毁时解除关系并清空消费者网格，旧材质引用随之释放。材质刷新保留几何缓冲区，重新提交所选材质。图片模板仍使用 Mask 所在 Node 持有的 Sprite，切换形状模式时销毁所选模板 Sprite。JSB 薄壳、序列化接入及 Web 实现未改。
+
+| 验证范围 | 结果 |
+| --- | --- |
+| 新增无 VM Mask 核心 | ON/OFF 各50 轮；无隐藏 Graphics，模板实体/局部变换、矩形/椭圆、反转、启停、自定义路径、材质和源清空/重建、跨16 位顶点限制分块、源逻辑销毁、图片/形状切换及保留实体退役通过 |
+| 原生与旧路径 | 16 项核心通过；Label/RichText 所有权核心 ON/OFF 各50 轮、100 轮／12,800 包装对象压力测试和完整旧路径 PoC 通过 |
+| Native 执行覆盖 | 1,350 API 区间、96 个 RichText 输入/所有权区间、8 个原生触摸包区间继续无引擎脚本；API 样本与 Label 检查点一致 |
+| 播放器与回退 | 旧 SDK、仅组件输入、普通 Release ON → OFF → ON、组合绘制、Camera/Canvas 和每 VM 1,152 项 Widget 数值用例通过 |
+| 其他检查 | 47 项 Jest、clang-format 12.0.1、最终 ON 分发器72 字节栈、HTML5 SDK 哈希不变 |
+
+首次栈检查与构建开关切换交叉，读到了 OFF 对象，未纳入验收；恢复 ON 构建并确认完成后重新执行，最终记录引用复验产物。无 VM 核心的图片模式只验证模板组件关系与实体切换；实际模板绘制由播放器组合场景验证。本批不声明新的性能基线，不替代完整当前源码 Windows 队列或真实平台验收。
+
+```powershell
+cmake --build native/tests/2d-poc/build/component-enable-release --target cc2d_mask_component_core
+# 在已暂存 GLES DLL 的目录运行 cc2d_mask_component_core.exe；按记录分别构建/运行 ON 和 OFF。
+node native/tests/2d-poc/verify-mask-render-ownership.cjs
+```
+
+[核验器](../native/tests/2d-poc/verify-mask-render-ownership.cjs) 校验播放器、开关、SDK、原始覆盖/绘制日志、前批 API 样本、核心二进制、源码和无额外脚本绑定。产物在 `native/tests/2d-poc/build/native-director-stage3/mask-render-ownership`。[检查点](acceptance/native-2d-20261130/native-mask-render-ownership-checkpoint.json)
+
+后续先替换 Batcher2d::RootNodeEntry、Widget::TargetLink 和 Button::TargetLink 的 Component 借用职责，验证节点失效、目标退订、根节点排序和重入；再统一默认组件构造/挂载并移除 isManagedComponent。原生复制/Prefab、ScriptComponent 引擎基类构造、状态权威、实现隐藏与其他整帧门禁继续开放。

@@ -9,6 +9,8 @@
 | [Component](../native/cocos/core/component/Component.h) 与[实现](../native/cocos/core/component/Component.cpp) | Node 已持有组件强引用数组，但 Component 仍用组件 ID 是否为空区分两种路径；setNode、setEnabled、销毁和节点销毁仍判断 isManagedComponent。 | Native 默认路径不依赖这一判断，不保留一套游离于 Node 组件数组之外的组件生命周期。 |
 | [RichText::Segment](../native/cocos/2d/components/RichText.cpp) | `b7195e6caf` 已将段 UITransform、Label/Sprite 和私有测量 Label 纳入各自 Node 的组件数组，全部使用裸指针和成对引用。Segment 额外保有重入期间的物理生命周期引用，Node 负责挂载、激活和逻辑销毁。 | 此子项已验收；触摸与销毁适配已由 `d567457a17` 下沉。Component/绑定中的 isManagedComponent 判断尚未移除，完整对象模型仍未签收。 |
 | [Label](../native/cocos/2d/components/Label.h) | `0419088271` 移除内嵌 Sprite，直接持有 RenderEntity、字形四边形和提交缓冲区；不再挂载隐藏 Sprite 或复制一套组件材质状态。 | Label 子项已验收；默认组件的统一构造、挂载与旧绑定回退边界仍须继续收口。 |
+| [Mask](../native/cocos/2d/components/Mask.h) 与 [Graphics](../native/cocos/2d/components/Graphics.h) | `34263590d0` 移除 Mask 内嵌 Graphics，改为自持模板几何和私有 GraphicsMesh 提交存储；路径源仍是其自身 Node 持有的公开 Graphics 组件。 | 此渲染所有权子项已验收；GraphicsMesh 不继承 Component，也不生成脚本绑定。 |
+| [Batcher2d::RootNodeEntry](../native/cocos/2d/renderer/Batcher2D.cpp)、[Widget::TargetLink](../native/cocos/2d/framework/Widget.h) 和 [Button::TargetLink](../native/cocos/2d/framework/Button.h) | 三种私有数据辅助对象仍继承 Component，通过借用式 setNode 接收节点释放通知；它们没有玩家组件身份或生命周期职责。 | 改为私有 C++ 节点生命周期观察关系，保留根节点排序、目标失效与事件退订，不进入 Node 组件数组或新增脚本导出。移除这项依赖后再统一 Component 构造/挂载。 |
 | [Node::instantiate/onBatchCreated](../native/cocos/core/scene-graph/Node.cpp) | C++ 核心入口仍含 CC_ABORT 和未实现注释；当前脚本公开入口使用绑定中的 Native 克隆与恢复算法。 | 建立不经 JSB 构造内部对象的原生节点/内置组件复制能力，并以无 VM 测试证明；不能仅将绑定层零脚本当作核心入口已完成。 |
 | [Prefab](../cocos/scene-graph/prefab/prefab.ts) | 仍是共享 TS Asset 子类，持有 data、策略、创建函数与次数；没有 Native 专用 Prefab 薄壳及原生 Prefab 类。 | 原生平台使用 C++ Prefab 对象与运行时实例化；JSB 保留公开类型、类元数据和序列化接入，Web 不改。 |
 | [Component JSB](../cocos/scene-graph/component.jsb.ts) | 用户组件的 super 仍经过 TS ScriptInstance 和 Component 字段初始化。 | C++ 处理引擎基类构造、身份和状态安装；仅用户构造体、字段初始化及实际用户回调执行脚本。内部 ScriptComponent 不新增公开脚本构造器。 |
@@ -21,7 +23,7 @@
 
 1. 先完成当前源码的完整 Windows 队列、普通 Release 回退、12 项无 VM 核心测试和查询身份验证。队列期间不改产品源码，保留失败队列和原始证据。
 2. 建立 ScriptComponent/Prefab 实际构造基线：注册及匿名用户类、派生类、用户构造异常、Node 克隆、三种公开优化策略、引用重定向和 createNode 回调。私有缓存与计数只作诊断，不将它们固化为脚本公开接口。加载和反序列化单列，不能借此跳过运行时实例化的脚本执行。
-3. 收口内部组件创建与所有权。RichText 的段节点及测量 Label 已使用 Node 所有的真实组件，Label 内嵌 Sprite 已移除，见下节检查点。下一批盘点旧 JSB setNode/attach/detach 与 C++ 独立后端调用，验证回退接入，再统一默认 Component 的构造身份、挂载、启停与销毁，消除对 isManagedComponent 的依赖。不能通过换一个同义状态位、添加 NativeComponent 或 setBorrowedNode 绕过要求。OFF 回退与历史后端仍须独立验证。
+3. 收口内部组件创建与所有权。RichText 的段节点及测量 Label 已使用 Node 所有的真实组件，Label 内嵌 Sprite、Mask 内嵌 Graphics 已移除，见下节检查点。下一批先迁移 Batcher 根条目及 Widget/Button TargetLink 的节点生命周期观察职责，验证失效、重入和退订；再盘点旧 JSB setNode/attach/detach 与 C++ 独立后端调用，验证回退接入，统一默认 Component 的构造身份、挂载、启停与销毁，消除对 isManagedComponent 的依赖。不能通过换一个同义状态位、添加 NativeComponent 或 setBorrowedNode 绕过要求。OFF 回退与历史后端仍须独立验证。
 4. 完成原生节点/组件复制核心，再接入 C++ Prefab。复制原生运行时状态、子节点和组件引用，保持挂载顺序、资产引用及未激活状态；ScriptComponent 的用户构造与用户字段通过私有绑定回调接入。复制不实现 C++ serialize/deserialize，也不将引擎默认组件的构造交给 JSB。
 5. C++ Prefab 继承 Asset，以裸指针及成对引用管理模板 Node；缓存和实例化计划为 Native 私有实现。公开 data、策略、persistent、validate、createNode、compileCreateFunction 等入口按现有语义验证；序列化字段由 Prefab.jsb.ts 接入。原生缓存不通过新增脚本类、构造器、字段或管理服务导出。
 6. C++ 接管用户组件的引擎基类构造。保留公开 Component 的注册身份、用户继承、newTarget、字段初始化顺序和原始异常；内置 Native 组件仍只能访问，不能从脚本继承。随后再次核对 UI/Root/注册表的状态权威和内部导出清单。
@@ -65,3 +67,13 @@ RichText/Label 的 `_onPreDestroy` 适配和 finally 清理迁至 C++，同时�
 新增无 VM 核心在 ON/OFF 两种组件配置各完成50 轮，验证无隐藏 Sprite、真实提交、稳定后的世界变换、锚点、继承透明度、三种缓存切换、17,000 字形分块、着色、启停、实体保留后的销毁与资产引用释放。15 项原生核心、两种配置各50 轮 RichText 所有权、100 轮／12,800 包装对象压力测试及完整旧路径 PoC 通过；公开 API 1,350 区间和 RichText 输入/所有权96 区间继续保持零引擎脚本。旧 SDK、仅组件输入、Camera/Canvas、Widget、组合组件绘制、普通 Release 回退、47 项 Jest、格式与栈检查通过。[验收记录](acceptance/native-2d-20261130/native-label-render-ownership-checkpoint.json) · [复验与验证范围](native-input-runtime.md#label-自持渲染数据与-node-变换通知)
 
 前节有关 Label 后端的待办保留为历史记录，本批已完成此子项。isManagedComponent、默认对象构造与挂载、原生复制/Prefab、ScriptComponent 引擎基类构造、状态权威和实现隐藏仍未签收。完整当前源码 Windows 队列、Debug/Editor、真实平台输入/像素和其他平台继续保留独立门禁。
+
+## Mask 自持模板数据检查点
+
+继续盘点 Component 借用路径时发现 Mask 仍内嵌 Graphics；此前的 Label 子项验收没有覆盖这项依赖。本批产品提交 `34263590d0` 移除该内嵌组件，以纯 C++ GraphicsMesh 存储网格、DrawInfo 和 RenderEntity。Graphics 和 Mask 共享提交算法，数据类不具备组件身份、生命周期、材质槽或 Node 组件登记，也不生成脚本绑定。
+
+Mask 自己构建矩形、椭圆和圆角几何；自定义路径观察公开 Graphics 的几何与材质变化。观察关系在源组件逻辑销毁时立即解除，消费者释放旧提交材质和缓冲区。图片模板继续使用同一 Node 持有的 Sprite，公共路径源继续使用其独立 Node 持有的 Graphics。没有新增 TS 产品代码、智能指针或 C++ 序列化。
+
+新核心在 ON/OFF 两种组件配置各50 轮无 VM 验证无隐藏 Graphics、真实形状提交、反转、启停、自定义路径与材质、跨16 位顶点限制的分块、源销毁和模式切换；16 项核心及完整旧路径 PoC 通过。原有1,446 个专项/API 区间及8 个原生触摸包区间继续无引擎脚本，前批 API 样本保持一致。旧 SDK、仅组件输入、普通 Release 回退、组合绘制、Camera/Canvas、Widget、47 项 Jest、格式和最终 ON 栈复验通过。[验收记录](acceptance/native-2d-20261130/native-mask-render-ownership-checkpoint.json) · [复验与范围](native-input-runtime.md#mask-自持模板数据与私有网格提交)
+
+本批还确认了上表三种 Component 派生的生命周期辅助对象。下一批先将它们迁为纯 C++ 观察关系，再统一构造/挂载并移除 isManagedComponent。完整 Windows 队列仍只签收于 `1a53408485`，其他整帧门禁继续开放。
