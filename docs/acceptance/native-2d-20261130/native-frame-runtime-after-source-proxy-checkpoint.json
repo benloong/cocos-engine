@@ -1,0 +1,2359 @@
+{
+  "date": "2026-11-30",
+  "phase": 88,
+  "status": "Current-source Windows cohort and ordinary Release rollback verified",
+  "goalComplete": false,
+  "allGatesAccepted": false,
+  "nativeSourceCommit": "1a534084857874c663ca5e1a8fb55c97c2ff9d50",
+  "baseline": {
+    "file": "docs/acceptance/native-2d-20261129/native-root-runtime-cohort-checkpoint.json",
+    "sha256": "4011ed0829955e2c6feefdd8a5ec1a2ee6c35fb32a8af15b7c906916f5da7d7d"
+  },
+  "playersManifest": {
+    "nativeSourceCommit": "1a534084857874c663ca5e1a8fb55c97c2ff9d50",
+    "players": {
+      "signed-ON": {
+        "executable": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+        "cache": "c8ceafef3748f36c8e27af40d917073628dc44d1fa2be82e089b6d973b8889c5",
+        "component": "ON",
+        "director": "ON",
+        "diagnostic": true
+      },
+      "signed-OFF": {
+        "executable": "5d255791c68dfe8f2ab8082415dd7e6e0631dee04d8938e9a8ef86455fbbbec6",
+        "cache": "205a77a71be7867b1395fae3c899eaf55fe0488bfeec98c55e6c39ea7155cfa3",
+        "component": "OFF",
+        "director": "OFF",
+        "diagnostic": true
+      },
+      "signed-components-only": {
+        "executable": "a1eddc2266e459285c796aeac23398d2dcb93fca472d986453685398c5b4ee53",
+        "cache": "7e880845308af72745d148dda47788689b013d5d7182259f09410b6aeec35cb0",
+        "component": "ON",
+        "director": "OFF",
+        "diagnostic": true
+      },
+      "release-ON": {
+        "executable": "31429e9d8554f7d94f12a38314d037cb4ce61a72003911fef87feb696a6b379e",
+        "cache": "c0d86c9cb31137f8f74e0eb8993bceabac433415dee6648f8f3777da211d495d",
+        "component": "ON",
+        "director": "ON",
+        "diagnostic": false
+      },
+      "release-OFF": {
+        "executable": "88eea0b32f9489903fa306ae02a8e1c19e2c5b7c18163e14b8d9f03ea46399ea",
+        "cache": "f5d931cf6084400af3f26b065e54dc587b0de470bd3073ef2862715bfb77663e",
+        "component": "OFF",
+        "director": "OFF",
+        "diagnostic": false
+      }
+    }
+  },
+  "packaging": {
+    "builtin-post-draw-data": {
+      "files": 52,
+      "sdk": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08"
+    },
+    "builtin-shadow-data": {
+      "files": 54,
+      "sdk": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08"
+    },
+    "builtin-post-gpu-data": {
+      "files": 53,
+      "sdk": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08"
+    },
+    "builtin-forward-data": {
+      "files": 52,
+      "sdk": "3cefa85cbddc629a4b209a1503eaecb8e5ec0aee32827fd7647dfaf72f0e2284"
+    }
+  },
+  "configurationsCompleted": 177,
+  "expectedConfigurations": 177,
+  "gates": {
+    "fullWindowsCohort": true,
+    "ordinaryReleaseRollback": true,
+    "fullFrame": false,
+    "otherPlatforms": false,
+    "implementationHiding": false
+  },
+  "evidence": {
+    "state-ON": {
+      "sha256": "3796df056211240c583016a7918d311a0d4d00c1d5059ffb02317c9e5a94bfa4",
+      "previousSHA256": "03e508f9025f75af3635faacba70ce5a0f5698f4899dd138b49aed1856952ed7",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 20,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\root-owner-bGh59Y\\player.log",
+        "sha256": "a0bef64c9c16eef449abf75317f23673816ed5dd89806e8b23bbfdd82395afe1"
+      }
+    },
+    "state-before": {
+      "sha256": "de4588e7f83735557c6eccf3cc56c36dfce0a5427a973ac1f98e026842912200",
+      "previousSHA256": "b326899805d8002e72f9c6888ab922fdb08d5cf96ce1c5948727ff765a2980c9",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "059499ed3d9cf9400fb7ea9f13139c98a150f8dd12463c7d163612e0ab521e80",
+      "records": 2,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\root-owner-lD0Odt\\player.log",
+        "sha256": "6faf7bfb44c2e770ccbf260a9863db632ce88c15316e7b2813ca2d76fdef8e56"
+      }
+    },
+    "state-OFF": {
+      "sha256": "dd7c2175b83243b7dff5fbf483be190d7b4f375e16e1d6155ec9fdd0eec41148",
+      "previousSHA256": "94f5f434ba4b866727100de203c15b500a3835ed7c85a14cdef6ecfcae7f6c08",
+      "player": "5d255791c68dfe8f2ab8082415dd7e6e0631dee04d8938e9a8ef86455fbbbec6",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 2,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\root-owner-cc7AQl\\player.log",
+        "sha256": "bf5e174b57f70ec9ca8a9024dcc261ce4a17f115bfcef12d86b4d62d05a4de92"
+      }
+    },
+    "state-components-only": {
+      "sha256": "67a3a988f3f34be02fe3223bdc9566d74a831cf17c28aefa5c0e0a65ffa0555d",
+      "previousSHA256": "4487c265a90b717bc185a1cc44946ef611fdf963c3f757f43f7d2bc64da95f6c",
+      "player": "a1eddc2266e459285c796aeac23398d2dcb93fca472d986453685398c5b4ee53",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 2,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\root-owner-ZCgW0a\\player.log",
+        "sha256": "3d887f5166ef242ed4af3d8dd90b0b79214d495612e01b8b9e0a2d765fb9ab64"
+      }
+    },
+    "state-release-ON": {
+      "sha256": "c12c310b7058ea4844068fdf00be80314217c62854ea0ffdee99ad27d9252fcc",
+      "previousSHA256": "d8dc3c3747b7fb505cdd2286a0ea2dccbd19d61a5a6b33ef1026aa487df34ac5",
+      "player": "31429e9d8554f7d94f12a38314d037cb4ce61a72003911fef87feb696a6b379e",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 0,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\root-owner-N7P09J\\player.log",
+        "sha256": "ff5790e6be98fafdd1fa0792133a7b055393ae9692f53c2fd3700f58dedcf572"
+      }
+    },
+    "state-release-OFF": {
+      "sha256": "1d98607879ac45673932a56cf8ae2979ad75b3c9f953667813d2ebcc1b8d4a31",
+      "previousSHA256": "d67580decf2b370f9d38db8804fbef79ce10f50a34a6f35275f64896d2db9bda",
+      "player": "88eea0b32f9489903fa306ae02a8e1c19e2c5b7c18163e14b8d9f03ea46399ea",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 0,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\root-owner-OMKVgq\\player.log",
+        "sha256": "dcc927b8ccecbbf7d16efd7790aaa6d21410f5daa1445cfcac7ae638f43f768a"
+      }
+    },
+    "loading-ON": {
+      "sha256": "22780e0a5d7ce5ba7fae67fbc736993ba638eef279ab2968d479624c5b469fe7",
+      "previousSHA256": "baab2e2f8f724ac89c675ac380751fb986986db724717635601f16104a0d0c61",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 42,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\director-state-pnSuv1\\player.log",
+        "sha256": "5019241781fd64f82a16ab199511aab3125e0e013c403d0fc5776e0a039b24d8"
+      }
+    },
+    "loading-before": {
+      "sha256": "217ed3312bb08cdcf5884eb0c00960579786d191e8341058e215966834dcfaea",
+      "previousSHA256": "0b4476f86e9ab2fa6b6f36f6659f4abd143dc12bc79d17fb1becec417c72eab1",
+      "player": "5f5f2ca0dbfdb10c933756cabb60c77ae658a68f67def9eb1b2586261a0d98a5",
+      "engineJS": "059499ed3d9cf9400fb7ea9f13139c98a150f8dd12463c7d163612e0ab521e80",
+      "records": 16,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\director-state-O0xniP\\player.log",
+        "sha256": "ebfed13342ebbeb28c934a3270165159f6cdc6a5e8406c15b6f11017677f7621"
+      }
+    },
+    "loading-OFF": {
+      "sha256": "f438539d7c6951beb0b70b766b415d3202758e68d9fdb65dcede0acbd851c55f",
+      "previousSHA256": "2877ec9cf9851c219862cc37b3bfded6fea3103ccffd02cd786d1107b60b60bc",
+      "player": "5d255791c68dfe8f2ab8082415dd7e6e0631dee04d8938e9a8ef86455fbbbec6",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 16,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\director-state-8w7Z7a\\player.log",
+        "sha256": "1520022ea3c5fa4b9577f2ec85e378bde92bd5f9f2586bc8b753c26562c501f6"
+      }
+    },
+    "loading-components-only": {
+      "sha256": "fc47db98ceff7eadb2a9631e20920659cce2503113415a1d297840bfb857304a",
+      "previousSHA256": "cbc05e5597f8e51d62a9b282c32541006c597d2d355535b7fc846c8df7b209b4",
+      "player": "a1eddc2266e459285c796aeac23398d2dcb93fca472d986453685398c5b4ee53",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 16,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\director-state-l5ocGT\\player.log",
+        "sha256": "e72d85595fd53e0036e36a1e60e030532478cd231006d6b519abc22814c37963"
+      }
+    },
+    "loading-release-ON": {
+      "sha256": "f2d4c067c2075b4d5597d017b567b4c3204e798e950559f77f150e8e904857e7",
+      "previousSHA256": "ff684a4a326b60894a530cde6fe47f83fa34787cd60fb822c27a4acbe365d658",
+      "player": "31429e9d8554f7d94f12a38314d037cb4ce61a72003911fef87feb696a6b379e",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 0,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\director-state-nmFBUn\\player.log",
+        "sha256": "fc8db47c1ceb6130381c40325a41916246f1e4ac5f39bae5a5494f2ee89f0810"
+      }
+    },
+    "loading-release-OFF": {
+      "sha256": "06b892f6e412d7ac3d0d5787f0b97368dab896c106d367ff7e54408bd78625c6",
+      "previousSHA256": "c5060988e6cb5aae879b4d20d6fae6fda61b9e18adf5c60b81cf98a613b76ce3",
+      "player": "88eea0b32f9489903fa306ae02a8e1c19e2c5b7c18163e14b8d9f03ea46399ea",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 0,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\director-state-8fCCmk\\player.log",
+        "sha256": "3f48d23b91a7c68e30a299c3d256a8dae0a1496ede440dcd018e15514ed89a6a"
+      }
+    },
+    "ON": {
+      "sha256": "5c0334a30d6665e8d7d19c683b134a814f36edb52ec853ae798efc6a26243dea",
+      "previousSHA256": "bc51c7712fafdeb44b4ba71328f7cd7f890dd815672c0526d045de757a1c5eff",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 400,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-shadow-RQhMuh\\player.log",
+        "sha256": "bc4cb9759a603e344edba074681bb9d9324f09e4cc1c63ac3a1bfb1c29a1c631"
+      }
+    },
+    "loader": {
+      "sha256": "b9f1d33d75875026d9986775d61c36a37fb0aaa948d85773c7371f8c18e38f33",
+      "previousSHA256": "88ecc8adb273a908bd5440458d7692563d480583142dd966eb5500e58f293fc3",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 400,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-shadow-4cK2yS\\player.log",
+        "sha256": "4532ad197cb170c43002d3ce051a68b25bee7f7c5446dc9d2f1ed7cf3134582f"
+      }
+    },
+    "override": {
+      "sha256": "f92cf6d30b41cd4286d7538b7e4be3dd37ac4a5a4e1161c50084cd7233ffa00d",
+      "previousSHA256": "d852d25f4e8fb72d9d0bffaa41ed15e59c4e20c23f324b9cd34b556e90569b10",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 400,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-shadow-RPMBJz\\player.log",
+        "sha256": "5e6945349308f02baece927476c037afb231db28a19baec5159514e76d611061"
+      }
+    },
+    "sdk": {
+      "sha256": "c25fbfa1fc37f853f612834ef3646e91769c8a20986e314d388d858ca2b9e344",
+      "previousSHA256": "9ac8f40401c544d5c15dd7e7ae3b69d6a341bf956fe441e601c18e15cac92fc8",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 400,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-shadow-2MT046\\player.log",
+        "sha256": "af0a8e6631a2e147ec790ed467fd5a45b6fb97b3edb81eb36af478e93254fe94"
+      }
+    },
+    "unknown": {
+      "sha256": "3047a98c29bb8da573323d5c27b79b92455b821f5d2a2faf8299a1ccba7b7044",
+      "previousSHA256": "9efd3b32b0de5f415c533b8e502725a37eaccd9746853e5f6bb9a9371a8e8cd7",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 400,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-shadow-st5LQO\\player.log",
+        "sha256": "669817afa4131f5bb5974118785d67c9df17fc83e31f52a5dd9360037bdbe283"
+      }
+    },
+    "before": {
+      "sha256": "d6e629e0111fcb502d83eb803ef84b4af4fd41caffdccb82efbaa277e5750c28",
+      "previousSHA256": "56be68dfab40f52f93497f4be30569d53560172c77b4dd87720161b101b0ba38",
+      "player": "bf1f3ecaf505bb7dec37bd8be959758c46556f36d22864e2675c582a24b2102c",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "records": 200,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-shadow-Ao2cE6\\player.log",
+        "sha256": "5f182fdd67dc449958301f0572a7a3fd897d986543ffa991cc9a59e2656906a9"
+      }
+    },
+    "OFF": {
+      "sha256": "4c8ac57077fc0ce2d8ddb339221f07bc9731e8a73a800cf716c20c14bc70c052",
+      "previousSHA256": "bfeff2e9f19544a31d1399c98eb222651be46c03917874cf6b1ae79eae42d115",
+      "player": "5d255791c68dfe8f2ab8082415dd7e6e0631dee04d8938e9a8ef86455fbbbec6",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 200,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-shadow-WLlrfS\\player.log",
+        "sha256": "68eac984e1528779bd9cc34cc209140adc4a0c862844a0530f85bc82d2c3dca9"
+      }
+    },
+    "components-only": {
+      "sha256": "e9da281ef6e8b7f4e443dc382d9780b7452dfb1b8b46956935022ced0f2de257",
+      "previousSHA256": "332eecf7ca8a17f8eabf53fda7b9a63a41d1a747d60339f7e52c145dc588c5a5",
+      "player": "a1eddc2266e459285c796aeac23398d2dcb93fca472d986453685398c5b4ee53",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 200,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-shadow-ekCT3D\\player.log",
+        "sha256": "b1b67a4f41199ad18b0f9e69deb4d9264cc7220c063caebc825be2d466c1f435"
+      }
+    },
+    "gpu-release-ON": {
+      "sha256": "ea1f41be3f7c2df4b4220d10c2a08a3e2d5ef0008e73fe7cdce75ddb6db0f637",
+      "previousSHA256": "c037e947602c5c77817133dbb1080d621654673abeba1db4de8de789c471a291",
+      "player": "31429e9d8554f7d94f12a38314d037cb4ce61a72003911fef87feb696a6b379e",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 0,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-shadow-NsaoPf\\player.log",
+        "sha256": "5422ab6f9173b7fcf2d542bb1d0a9fa0497d1e76f94aae5ad103cb587aa65a30"
+      }
+    },
+    "gpu-release-OFF": {
+      "sha256": "c5a6076175f485bc71e240d13878bbd5d1653929dd666df9e58e8e10ce96bdbe",
+      "previousSHA256": "b04b13306be97c48038c09f0f6783f8be43f8263751e85aa21641dc0dd5a9923",
+      "player": "88eea0b32f9489903fa306ae02a8e1c19e2c5b7c18163e14b8d9f03ea46399ea",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 0,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-shadow-vYpd6p\\player.log",
+        "sha256": "e34b5ddc93858a9b8f2f1a4cc85934170cabaa4850ced566ab7f66ea24b62c07"
+      }
+    },
+    "bloom-ON": {
+      "sha256": "13928847ac62cd1cbc4d629145fb1029695780091da5ac98ca92877ea95f3f62",
+      "previousSHA256": "a874aae35a76ca352eee68e8cdc8fd1be0daca00150d9303c3180435bb22a971",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 256,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-bloom-DVeRwI\\player.log",
+        "sha256": "6127111a91c67124c31936ac58ee8357dbc44ddc407f8d4236abe5455dc845bd"
+      }
+    },
+    "bloom-loader": {
+      "sha256": "b5d350c0bed3bfc0f033698bde2153f210f653c825023d7621c5b4008ec1fc9c",
+      "previousSHA256": "10b3b428c622c0639bc0cd2fd673faf7b3213fcfb82d5b5a3030be9698e37c14",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 256,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-bloom-2HRzK7\\player.log",
+        "sha256": "d5ac2efc4dc2b9ccaa0ff298118fa559c4f51a7293974e57c6f0511e5a567586"
+      }
+    },
+    "post-gpu-ON": {
+      "sha256": "9710d65ca4282d9ea0b8a8525efb49e7d11317cb96cbeb4b616e9d617523360e",
+      "previousSHA256": "3f8b6f2412139852cf49e9d02fa3d77ce7deb5558a2c758ede33c62eb095d1ba",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 104,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-post-gpu-AHLvQ7\\player.log",
+        "sha256": "afc1a8c5e1f66430ecba04f8fac8f14036433644489a780b2554d2eaa51ba668"
+      }
+    },
+    "post-gpu-loader": {
+      "sha256": "94bd04c7be26e578a95a6f871d1b4a8e6c85c3b2428eb0aebae8652597b57320",
+      "previousSHA256": "b3e4066389a2450bf8aad407203d90f231173e3f37fa6ff206816e6029d23b96",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 104,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-post-gpu-saAYe4\\player.log",
+        "sha256": "35ca9fff7c098c51bd6d333b97f1716008d28a75afac9529e06e2a09a19362f7"
+      }
+    },
+    "post-draw-ON": {
+      "sha256": "1a1e3e2d87bacb5a6c774679f0730acfc54d1b3fe55e57a32f6f8db643b467e2",
+      "previousSHA256": "a793258825c5d1646bce39e274f998cb51f6198abfa45cd20d5815c1676d6c47",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 300,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-post-draw-cStAuo\\player.log",
+        "sha256": "25c34f8adbab2b09e32923b1704cbf212d0bedb9ae028acb1ab2bb662f1c0553"
+      }
+    },
+    "post-draw-loader": {
+      "sha256": "2dfeb34c60fe1e5068abad88d2e13b436e1c44052273b2a1dcce64b027d5cec9",
+      "previousSHA256": "1337774b15af420b60d892db9a65939243f31b03590e896cd2544a08cbb3c0a2",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 300,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-post-draw-0Ho0Mu\\player.log",
+        "sha256": "ab4bace0dfd7793b6fc68e8e7c8dd3b1ac0b62e12eed973be7cab0ef46c474cd"
+      }
+    },
+    "geometry-ON": {
+      "sha256": "f1c5e38532d6fd4d37bcc3314f9abad210f309757d7367b166a562f0f74a8be7",
+      "previousSHA256": "4bac8b941e19f86f314f63bc5494211d8a6bbb2520ebdab63885331c25b872f0",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 180,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-geometry-jOEaSi\\player.log",
+        "sha256": "304cdb7d55ca07875dd0689bd9d50fc4eefc7bd580ef0d4f92b87985eb1859ff"
+      }
+    },
+    "geometry-loader": {
+      "sha256": "a9d6407c680ec5f92ef9a6101c09b31248095009d810932592022238f00bc3db",
+      "previousSHA256": "eaa766ba4e103baccd43283cb3c0924ff7e08f06141eaed4c1f2b177706a5082",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 180,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-geometry-Wo5PVk\\player.log",
+        "sha256": "869898cb6f8f7e35279ec0c95f50e177bd2e2100da04bf6139b7b7e70a6cb472"
+      }
+    },
+    "parent-ON": {
+      "sha256": "aae36bb1229088f20841b484ea6d0db12369a7d95ff094cd018fa7e9d7bceb0d",
+      "previousSHA256": "749310d40f7ef8d96177a3913781809bf92a0c1e4b6e36ffad9805f77f3fc8ff",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 610,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\object-commit-S3zxQQ\\player.log",
+        "sha256": "5ba39fb0b5e8ab988c91201f575c330e9c624a3a276ddefa5e204f336d557c78"
+      }
+    },
+    "parent-getter": {
+      "sha256": "309e82543cc08a4dd9cc764a904c7ce1888682f939a98deb670d0283b071a4f6",
+      "previousSHA256": "7746f4f93350a6f1d155efc13e6b8db939ab72289dbc02b0c3ff81518cc78233",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 610,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\object-commit-YpLE4N\\player.log",
+        "sha256": "c7235524d3464edb9542224597771aa868b228d095715b4bf90a0390f6f0f983"
+      }
+    },
+    "parent-before": {
+      "sha256": "43963d786f8370b46c66951cf2b2e5cc2bb6c3c171dac32f47220f9086a363f1",
+      "previousSHA256": "357ccfece1a37935e5a16eed4c8300b302e6d0297fb82f7770bef3c521cc55b5",
+      "player": "ff164529944b73306a4c9805fd766ae57cbfe741c94ef2679fbcdd9ba395f7f1",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "records": 610,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\object-commit-mMSC4I\\player.log",
+        "sha256": "609fae36ffcc4355d1d979ebc7b8f2a925e1af5cf3a141d032f426695cfc92fd"
+      }
+    },
+    "parent-old": {
+      "sha256": "adbefd80ff77fa8a10aa2dc41cecaa969fd6db16351d70f07941042e7d7cf9c2",
+      "previousSHA256": "fcb1a8004ebd8943c622f4e08f231e11a11d0521b50378d0ea1ae843322aee3e",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "3cefa85cbddc629a4b209a1503eaecb8e5ec0aee32827fd7647dfaf72f0e2284",
+      "records": 610,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\object-commit-yNj5sh\\player.log",
+        "sha256": "68d650ba0d28aeb0675e040fcd4fa7f7ef0193ee87f31366574b256240f9b2f9"
+      }
+    },
+    "parent-OFF": {
+      "sha256": "15bd1085d6c14ebacf9f8d769344797e30ace31ab1606e0717b9de55e7fa25eb",
+      "previousSHA256": "b116e9ebc0cd0d9db15b8d3679dc9abf5936755fd7900c25ba751ab8b3710eb3",
+      "player": "5d255791c68dfe8f2ab8082415dd7e6e0631dee04d8938e9a8ef86455fbbbec6",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 45,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\object-commit-13Iado\\player.log",
+        "sha256": "29385cf43e70da401d2398006f6b7e982525e508a8bf6100547629b3a2d1e703"
+      }
+    },
+    "parent-components-only": {
+      "sha256": "9a5b1108750d9e7732670aface629fc457a6c393e56520373721e694b369ce65",
+      "previousSHA256": "91d9b78ebd2d9415fafd6df785e444b25af943f330e270aadee884e6f7772661",
+      "player": "a1eddc2266e459285c796aeac23398d2dcb93fca472d986453685398c5b4ee53",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 108,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\object-commit-D7SPEw\\player.log",
+        "sha256": "74c81525ff5f892ce566113779bc71b4ab57ff1b4f64b61e542d3c80b923e490"
+      }
+    },
+    "callback-storage": {
+      "sha256": "dcbbb38bae6b84674daea8e3980a658fe1574abfc5303129647057d7a192f4ce",
+      "previousSHA256": "0eec2b1536bc6aa63c5b637d29b21246fa56157b4a62dd8d8cdf222d68e292ca",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 32,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\callback-storage-c44sTS\\player.log",
+        "sha256": "73461e90d1d3030c44dde9d60263fd8232975044df1fd036131d34bda9a3afa6"
+      }
+    },
+    "callback-target": {
+      "sha256": "f6d8b624994241d4634d29edc2eda24c7796687e3e46bd9c5a5f8325f20037c2",
+      "previousSHA256": "09bc1666fdb7b920616553887da874c8e367dea4b614aa60e66d22c0245371b4",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 28,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\callback-target-iugPc1\\player.log",
+        "sha256": "3bd9c1b3585fd7c8fc2be373419ce78a111b0dfb098c2317052534e006f65367"
+      }
+    },
+    "cache-methods": {
+      "sha256": "6160d6735cec4b8936d262563e1c3fcb6b1569ea7c0fda409b73ca20b3b2fff8",
+      "previousSHA256": "bd9a7f87c3485de9099f674d8fd1d054f0c7997b2ad3d3de81fc71c7fe742905",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 102,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cache-methods-XHrU1C\\player.log",
+        "sha256": "c5bad104b8877adb6a0a487e33c472d47fff659e839a4328cacc41d7c61d895e"
+      }
+    },
+    "pointer-constructors": {
+      "sha256": "f9073f8ddf92d38d83b8e5ef04fec9c12ee7942166b3fbd725a88fcf6cd3ad6a",
+      "previousSHA256": "1622b352702c6137f50939c457fbdf2a5b0bd7be287e44d5bcebd2f0d0bfcf26",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 50,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\pointer-constructors-RAPBSQ\\player.log",
+        "sha256": "fe9c4b7474bee76bafcba3b62a8f03ed65e78c7972dd240000ebe7e3d96c3563"
+      }
+    },
+    "pointer-methods": {
+      "sha256": "74d8854bef71fe191abdc11f1528a97e2ea2c39c7b3adfa7b10713fcc0191495",
+      "previousSHA256": "6472f9a9a2062526eabb3c5e0b318e20a47e93064918f7714b914b0b5822f2e4",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 428,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\pointer-methods-AdmIsn\\player.log",
+        "sha256": "1e38cfb68e25a4729ca69c5f0fb082513050b5817299f54b4ec31b8ef4f60ef5"
+      }
+    },
+    "source-setup": {
+      "sha256": "ea90da237af6b1627a5fa23add738b1fcd27ccbc7208bb74ffe8e6807b77b5a6",
+      "previousSHA256": "ddd0654daf4a7df91f0733da7e96d488ff0731c4d9c2580faf61ee6cf20ae8e8",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 2,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\source-setup-os2hFd\\player.log",
+        "sha256": "a380cad95ca34c59624753391db0b78b9e7d3982efa465cd5ac9ffbdc806dfdc"
+      }
+    },
+    "input-forward": {
+      "sha256": "846c5bd3f3a955ff324973aff37255efa7d6d385149ce42e290464102ce275a0",
+      "previousSHA256": "00fed957b18e7f905af7b31bffad911fae3319c1ca6bed7423fef7f0ce8a3fea",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 28,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\input-forward-dYGQ9E\\player.log",
+        "sha256": "58d3255f1430f5828d560d4d1ae197771feeec73cecd033826f6c7580f184283"
+      }
+    },
+    "pointer-source": {
+      "sha256": "2665d25ad445e55a56106f661a08b773553eea450e0543d79037637900b52b68",
+      "previousSHA256": "8c25bde38f8a4c96ce1262559cec4dffd633ba31334901f14a6e425905cf3ed1",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 48,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\pointer-source-NWPxaW\\player.log",
+        "sha256": "733eee47cabbb5b2a3dfcb825b116e2a485d7f0fe1b8e1eeafaba14d5af050b6"
+      }
+    },
+    "input-dispatch": {
+      "sha256": "ba1a100fdbf48ce2e1594b8df67e37de3a45163bab8b2a9bbe7d655582c9bff8",
+      "previousSHA256": "20a664344b39c7ecdd294e17f5679d0a32f13dbc3935407fd5d44412e3d51433",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 24,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\input-dispatch-aTZEtl\\player.log",
+        "sha256": "d7d8b125a35594c644f5e1c2f720e2b530955d9aa926aecd43765ebe355d4634"
+      }
+    },
+    "input-api": {
+      "sha256": "ffa0be574c8fccaf07b6f9426827461db9112b0514b7ed9805d1705cf18dbb93",
+      "previousSHA256": "97aa237de72e177b4f5092ae7d75b5dbbf8e326af65f6668ca96b74ba3f46d8d",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 36,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\input-api-82al39\\player.log",
+        "sha256": "3a7d13a7cac54a583eb6e4740040365d2a209c182fe4fc48b4fdae2c627cdc5a"
+      }
+    },
+    "input-invoke": {
+      "sha256": "4318846ae423c3111cfccac26e4c487e39781d2604116db15914ee3a38e655e4",
+      "previousSHA256": "88497124dd43fd3fb71b99f3f6b62e4f926ad9f955b9480d9adefd1753af7ca4",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 44,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\input-invoke-E7MS2C\\player.log",
+        "sha256": "7084b0d2336ff7299d5bc2bd2e26074cc3089e0bde3a268c1247e591c53f51c4"
+      }
+    },
+    "input-callback": {
+      "sha256": "eaaedc976ee909d111573135f5671df5a232756e8592ec8a6a89cd710b13d9da",
+      "previousSHA256": "4996f942135e1deffbe7433048cfbb7045f37443ad6db395a0584581f83adb15",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 74,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\input-callback-VBAB0a\\player.log",
+        "sha256": "9a225ef925364202d0f03edbbaf88526d0e02f6a258af46ab039f5d0a78c8a03"
+      }
+    },
+    "pointer-cache": {
+      "sha256": "a2f29508e7d737dc9ead2768067c0219811449332c03fe1f31835f4109c271ce",
+      "previousSHA256": "87a3d73efd57d78c10e23b6b3fad30444b517ab66b0aae429f26e4fbcfa70a5c",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 28,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\pointer-cache-19JUJy\\player.log",
+        "sha256": "d6779aa43e9f3f27df028eda7b1e0d4b1ef30fab0bf373b258f44b5b2ccbb0fd"
+      }
+    },
+    "pointer-callback": {
+      "sha256": "ab6f12ca93d769913bb29d3e431e8cde5056062d0099b37c6620c01968b179d3",
+      "previousSHA256": "8e8122801d57e356a82ca22f1098b55cd16009c151681adb32db01a9f69fa701",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 78,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\pointer-callback-IJ721i\\player.log",
+        "sha256": "6ef9a31e5061ec4a08be8a2eaa3b4157904330c196607cc2faa7bf190510512d"
+      }
+    },
+    "pointer-ingress": {
+      "sha256": "8f587e25f8deebfa38e80bf8d2a762e1efd93d8bba4ef894c974ced3fc79a788",
+      "previousSHA256": "d768b6cc44f8b809147dbe366264df13b18b543646da8a72cba3381a1a2103be",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 96,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\pointer-ingress-ASkC3w\\player.log",
+        "sha256": "68e098ee84c02bfa87a08a4122ed82724f8bb6dd879483b26be29bdffb265d8d"
+      }
+    },
+    "input-frame": {
+      "sha256": "b69fe49b79e76c0bfb98572dce753b2c6465ea950ebb0ff98d7bb8fdcb437d11",
+      "previousSHA256": "148bea8ed7ed85a84340c6564d980fbccbd9a530e0ff1aab5cb239b153793318",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 26,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\input-frame-N5WWlU\\player.log",
+        "sha256": "66fde2b2b1fa1f9c6e9024457e8451449f2c6ab41e3863b47df3fc16f055d17d"
+      }
+    },
+    "pointer-input": {
+      "sha256": "314a24b01652152302366847e5dcde4d3e4bcc43f54e9661b71e02056d8cb2ab",
+      "previousSHA256": "db47d0b036fb3da298f0c3022280881f9b76f8358dc20a1fc6638ace77f82f6b",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 22,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\pointer-input-Tz5lR2\\player.log",
+        "sha256": "292421dcb43891283938631bc2a98f42b2018e191992f02135044ea4a99d959a"
+      }
+    },
+    "touch-manager": {
+      "sha256": "6df9580fd6c730a563d0926c82d1ebb566024b616639cff63f9c8de34d293c69",
+      "previousSHA256": "7b2c762d5c0a808cdb9574f5ae943b27ded78e4ad66bbf5c28e3ee405f37a287",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 22,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\touch-manager-d1d88N\\player.log",
+        "sha256": "17aa1fb7ed0f23abf21767331e4b4336d83cf69bde9c331935d951d36f56bd98"
+      }
+    },
+    "touch-state": {
+      "sha256": "e8869d6028eb450b510daa940c14f24b9e2b61e4cbedb1252465ff02244c63fd",
+      "previousSHA256": "71a1ef55ea4d0c02e7aec860329dbe0cb4f8c77104e46dcc5746143f85caeda0",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 2,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\touch-state-BmS3CT\\player.log",
+        "sha256": "92208eb07c86448f5c590a478069afb43ce9c0c0c6373ef71058a8579f58bb69"
+      }
+    },
+    "node-touch": {
+      "sha256": "ca4aa4e85dafb8803555addf2885e95a1c0564576a1ec253689aa93eaa54c9e5",
+      "previousSHA256": "838acaa8ffc6275c6949fea557cdfaf7ee61cc43ff4eb10411035b3077e66851",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 46,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\node-touch-zUufDD\\player.log",
+        "sha256": "4face216a9cb4e9a6e270866365e77447dc361b142fa4670bd1ed85a4646457e"
+      }
+    },
+    "node-touch-state": {
+      "sha256": "81375f12884b1c2f75411d81e39a27436b80791a12b0b10ebb8f46f93ae54c53",
+      "previousSHA256": "67103eb8afacdc29842a611b2ffccaaf6ac06ac9ffce4ed2d67257bac5cbbbd7",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 12,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\node-touch-state-xqEHRJ\\player.log",
+        "sha256": "00c7e9d4303ffabf2d20976a0f4f9fd739b2996eb6a5b555902f108377685dfe"
+      }
+    },
+    "frame-maintenance": {
+      "sha256": "50426a33e7f0a902b4d25f5c095304157218c75d0ef263b8eae853731082b2e2",
+      "previousSHA256": "de5ef526bbf6f8127045ef6dec4c4255861bb56f66fbde0addb79e8a57482b47",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": null,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\frame-maintenance-xGoNg7\\player.log",
+        "sha256": "e43915db1a14bc5a917c013e4a85b141bcbcc698bf74de0b4dacc9702ce06a7c"
+      }
+    },
+    "methods-normal": {
+      "sha256": "70f86548b551dcf261b5cccbbeac13ad31099c6abfdc8110f39009593323c893",
+      "previousSHA256": "e47a39b4ee7e802f7fd4b46c4f61bebcae2f15ce4713c240ab414893adcf8110",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 70,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\source-methods-I6H4AE\\player.log",
+        "sha256": "47f4b52c96c52ff7f2c4d70ec60eb749d74df444eeef4dd975b52b19f94d4da0"
+      }
+    },
+    "methods-override": {
+      "sha256": "a0ad1a054ff5fa1ab394ab59d8c9d8d478490210a8bdb7da7a01da06796517a1",
+      "previousSHA256": "7ca36cbdd33b43767e7a7b3e7c756f330bc61e8ad911a5c7c846052ba86b295e",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 70,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\source-methods-K2MQox\\player.log",
+        "sha256": "71c6a5207e479a868dde792cf0d348f8c7c0a7df23539e1fed9d66cad31b22ff"
+      }
+    },
+    "methods-getter": {
+      "sha256": "b4fbd1efc9559d14a31890f53c093268334f54e820d5d45b41ffe915154bc875",
+      "previousSHA256": "4b0e71255d518165a62b763b149799d61f6f7ba940ed42fb572ab312d466dab0",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 70,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\source-methods-2uc29g\\player.log",
+        "sha256": "485d1ee51a977efcbfc0de518afc9bad1b97107ad0ffc7d70f933d4a57cdb4d0"
+      }
+    },
+    "source-dispatch": {
+      "sha256": "1b0c9e9a4fcaec866d6e9bb2b762c266812b60f5f0ea79d42c5299c1ff70e1c0",
+      "previousSHA256": "6e3f0f14e96d66d4afa14f45c775bd783cd938ce13ea9096a4dbbcc122472cba",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 70,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\source-dispatch-pTfS0q\\player.log",
+        "sha256": "fb06003f7f74b6a9ecb0e3bdffd2143fd8b6d1e321477e5f6543781747d44989"
+      }
+    },
+    "bootstrap-ON": {
+      "sha256": "95c9768a6d377ff19cd8b6a4312da27092b7f07b63aa8534374b7fd8bcbfb897",
+      "previousSHA256": "654e2a8c6e17cfb10893aa629a32e75ba3caab2fc7aaa651e6647780e02edfd1",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 4,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-bootstrap-SsNuVw\\player.log",
+        "sha256": "90ea349e9c61bee5c41158dcf0e9561ee786423b05b3f8d1779ffa751c54ba2b"
+      }
+    },
+    "bootstrap-getter": {
+      "sha256": "7076af0769a50337014a720152890778961bf79ab8ef43cb2e3c4f9dd9049c51",
+      "previousSHA256": "ecc3df68efa146ccc76495748721cd1d74f00fc4457c3bb2907760f5b23405a2",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 4,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-bootstrap-a2u03N\\player.log",
+        "sha256": "5a2f7b5a7ed357619a996a4c37c1259b75f1f0a28e4981495cc39f4825b79db7"
+      }
+    },
+    "director-init-ON": {
+      "sha256": "bf7966d633264fe534fc843b9e1d3619773774c971e2ba8c5f3cf79006fdeab5",
+      "previousSHA256": "4521006921fedc3b277ed240d6cc5c4677d16fea735455e26b8570b54f1418d1",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 20,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\director-initialization-VvcQuj\\player.log",
+        "sha256": "755bfe9a3d0b81d7ef28aa0af83c6992809164ac550817e4ed58740e2bee228a"
+      }
+    },
+    "director-init-getter": {
+      "sha256": "de6ee917f746a73042757b20311d8fd122666d86d72e32bf7f97beef7beb5ec2",
+      "previousSHA256": "a06ce75ad2afd07e58dda09450d05fc741ca998b8a6a65690358f5611c5e5b6f",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 20,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\director-initialization-qhu71N\\player.log",
+        "sha256": "c2174f4dab4bb7f97ba5b13bda9b7d1c9fc84e12dfb4aa9557640fdf1cc081b2"
+      }
+    },
+    "root-init-ON": {
+      "sha256": "1a5fc71ff1781f388b44429947e69954e35a7096f3c1e2091de88e3daef51e44",
+      "previousSHA256": "aab6659f5bdedaeb02fedb93c5623fc1dc20b5f0cc5ccd6fa3c5999f1aa69505",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 62,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\root-initialization-iIl4lh\\player.log",
+        "sha256": "f0e721c58a0775aa15f897c2b86b9a0f7cab18a8fba4fc3e6e45ad49a28d7a85"
+      }
+    },
+    "root-init-getter": {
+      "sha256": "3a2a019396714be9c4bf9eb75f54a87b964bece1373f3a54f7741ec5d24b4801",
+      "previousSHA256": "d591ff0463e13a48ce42da60a2c3729f2cdcf283fb812372d9a492adc4b0436f",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 62,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\root-initialization-8uQcBY\\player.log",
+        "sha256": "414cc1ebc19215ef4a2d056ddee3db587f90517a2dff6a6a984f20e80f39a330"
+      }
+    },
+    "decode-ON": {
+      "sha256": "75e1dd4c084808330eab67997b6a5595fe424ee9328fe7dc698208e82bb8a843",
+      "previousSHA256": "6cb2d0f026a06678cf6b9b76968e974d73fa9637506cf62e1fcdf5a9fca80e8d",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 1050,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\pipeline-decode-SDC6DC\\player.log",
+        "sha256": "c7ee895c059e10e9b0c753d8caf684fa104968d5b70808af989ef8ac4c30302f"
+      }
+    },
+    "decode-getter": {
+      "sha256": "0dc44b76ba2c0ac12ff5723277546de584fc3d6be5d871687df61ab14f1ba946",
+      "previousSHA256": "ccc009404993d489f4c0737e965f964560293de726da8aa03665ad6fbe9e36e8",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 1050,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\pipeline-decode-tWUAfu\\player.log",
+        "sha256": "abeab16b66f3ecb79154d929a54862008fbe9f89d80824705f439ed7691d044c"
+      }
+    },
+    "forward-ON": {
+      "sha256": "cd1e4e808a1db047f776856825805582fa18d42a14cfe7b7164df1c7013d2fd4",
+      "previousSHA256": "4baa0df7c8904a400711ef2e2861f7800778f94e27ef54a3d6bc49e3f4ea2283",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 154,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-forward-xNKb1d\\player.log",
+        "sha256": "16b397834a2a2fae80c30ec10fae6b8142835496f79038442eb85eacdabcd1eb"
+      }
+    },
+    "forward-loader": {
+      "sha256": "77139d5e020fc907276c6031fa003176fc9af76062766169e36aa94f8e7b5755",
+      "previousSHA256": "4c2dc0896890a2489a6e18f7afedcb2586becfe4b49f21ee0ba5bcb6891247ef",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 154,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-forward-JFCkcC\\player.log",
+        "sha256": "2e8f3d23c9eab2661017589bd870ba89fcd7af9b2382a2da3a358ca3ac5f729f"
+      }
+    },
+    "render-ON": {
+      "sha256": "bb05befccd37f0593e27d50789c7d4921084cc081620bc8bd96f1f66a3db5858",
+      "previousSHA256": "daa108d6146d0b18ab33889fd44901ae5e9bf253ca1321f364d84a2c2940660f",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 48,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-render-wnhIi9\\player.log",
+        "sha256": "88f63bf47ce65b7729b4528e84eb6a83cc4bb110d6046983836cc8e88a503687"
+      }
+    },
+    "render-loader": {
+      "sha256": "e8247c7e167a58982493bd3318b0f67a1931ce8aa44b2ce844910c4a94ce57f6",
+      "previousSHA256": "bf96fee179313e824a4b281d138e8c6c80b8b612067d84afac23c4afa3a035a7",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 48,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-render-6hfC02\\player.log",
+        "sha256": "bbabdb98d350e6c3d941c6018991db3006f37918954bd7a51d31c08264c92acb"
+      }
+    },
+    "camera-config-ON": {
+      "sha256": "2f55da2dfd7e3243544e40bdf9001d2dfb2900fb24da25daf50e4fc1296826cb",
+      "previousSHA256": "f7a9aff673833213e36f3ea90424e5b9396da26b1fb4146122673a5840cc1376",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 126,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-camera-Oe7FoL\\player.log",
+        "sha256": "9022ecae457249feeb7519db0c5a83bb2eed4ed2e10474de6a7637ca424cdf99"
+      }
+    },
+    "camera-config-loader": {
+      "sha256": "e986776adf9e6a016f42cedb199e16f8ac104113835034f9fa1ff5fb1209093d",
+      "previousSHA256": "f897650b300dd063bf148c9b5d301970c8c4accfba762fe45cb502a5237c44c9",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 126,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-camera-P6tVZm\\player.log",
+        "sha256": "a74ca43d73b30895318f1aee4aa5343625a11d7735443e155dcaa5e407733a04"
+      }
+    },
+    "control-ON": {
+      "sha256": "6d3b2083987d63eb094e4fea9be26ad2d62e6d72798ac8866e8f5f97eb9e6458",
+      "previousSHA256": "2181f6c8da66c751793c4e9c994e2c1c81d1e4eb9d9b3b33ef4b7ea96c8cb3f1",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 172,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-control-LNj8Mx\\player.log",
+        "sha256": "51a96848ba078f62c3f45c5aabe5b4f492d4a1466a8364b804b87b7398bf85d5"
+      }
+    },
+    "control-unknown": {
+      "sha256": "4a50516e854b8e5eb7c55d48ab690c0cc509a6a8fc450ff673add514136903bc",
+      "previousSHA256": "169fd15668fb4c69f9f9205cc0ab89e4c5bd45955b0e04ddad78bef1c9f85fe0",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 172,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\builtin-control-PzZwau\\player.log",
+        "sha256": "83c8c2ed07e640bbce5a17e5fe6216f53f026369a0d39b16bba333aca7f23cb1"
+      }
+    },
+    "build-ON": {
+      "sha256": "b9e1e94cdb4b39b5247eed2fb3a09e9d0b0d6716570a9b58903585b7b92e8ebc",
+      "previousSHA256": "0e8fc0448265b7e0841913a593d8bfb9019370ba13eefc7aaafdfb8dfbc4b220",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 72,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\pipeline-build-5ySmBJ\\player.log",
+        "sha256": "fb93945e3caa07cf9154fb8d06ee8dd74a3ddd6eda598b6b233f58fd8e5fbf06"
+      }
+    },
+    "build-getter": {
+      "sha256": "08a017bb948ccb6a4960834c2f63b61c5dcd148e5493659463e735b56d988905",
+      "previousSHA256": "aa449d0bc6acf2c68d84a076a8d8c3ca9b381e8e464dc50e9197cbd8ec6b0e67",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 72,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\pipeline-build-jNO7UA\\player.log",
+        "sha256": "18408931f2efc7a5075be81ffa7e8937e17dc6900dbc4c5f4adc1f54850ad044"
+      }
+    },
+    "services-ON": {
+      "sha256": "ce7eff1a5b2305623266978108d61dcc0399bdf16fc246558fe643d68081dc2b",
+      "previousSHA256": "7e03d7069514225162d71588c5b00cbfafa73ee7e085a939bbbaa1a196972756",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 50,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\pipeline-services-8KAsOI\\player.log",
+        "sha256": "4497a215e383c087c116b54af4acdc7f2c0d5c9a5e33a4d8b39425476ca890e5"
+      }
+    },
+    "services-getter": {
+      "sha256": "419a7dd794f7f7482741983f4a87919148deba3169a15e3c8c6a8eb5745b5ab1",
+      "previousSHA256": "30d601f2d848a2ae79fa65f297656536087a875d11960fb87416d6e443c03ea6",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 50,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\pipeline-services-VxyWGX\\player.log",
+        "sha256": "b4aeee542647d867ab80259ce7ad103f55423f3a2af793318623b00ca774869e"
+      }
+    },
+    "setup-ON": {
+      "sha256": "4e51c0df1a64ca7ebfb17623108c32d6e8d3f69e00a9bc0c99323c367aac6116",
+      "previousSHA256": "d09f1f20db70b6d90417766ad383c74d3358bd651a2a2b267e733e4915c30e88",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 40,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\pipeline-setup-x6YmRk\\player.log",
+        "sha256": "4de8fbca20b3c6cc0d44da30d3104a89b5570a506f39fac69e586fd10ae46ef8"
+      }
+    },
+    "setup-getter": {
+      "sha256": "818b32d1f63b7fc520f7ce0aee6f068858b2a392c4d3dcf08cec4624b4f249ec",
+      "previousSHA256": "586b91ad1829f9c13362eeb4449159a0ff2b9f7c7656b05f2de1761f139b2cfa",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 40,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\pipeline-setup-4qO7Rs\\player.log",
+        "sha256": "f9c2346e9530ca265f22c027d089ad8d1705faedb4c174a740fb3cafa0c83d1b"
+      }
+    },
+    "startup-ON": {
+      "sha256": "0e526eedc1ecfa92c6090d3a2ef8dc9e5e56aa37153462314651347e01e18aae",
+      "previousSHA256": "ef6e7145f8966f4980768a691a2e6bf8d77638fb17aca17377b4fb6bcb8d392f",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 26,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\director-startup-0r2cX4\\player.log",
+        "sha256": "9e8d720a240109f716ab4091a03228b93ffad976fab17954572aa43e640c4f5e"
+      }
+    },
+    "startup-getter": {
+      "sha256": "4fc2ffad3ae030086ae5299ef9cb1982e12a1277d3441b49b373b8c6b7bcfe3d",
+      "previousSHA256": "791d5e72f9c71bbcc130f2d20b1b793971243e13605faebbae2cf1be9fed346f",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 26,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\director-startup-ovZTtC\\player.log",
+        "sha256": "57972ee51f911b1a28e80021c90a0c9362075ca390d13998b298d077b5d48681"
+      }
+    },
+    "startup-unknown": {
+      "sha256": "299c16e0a618ea3bdb160aa867f36d182485fbc31c6499e936b6ebd32d7f6ddf",
+      "previousSHA256": "7e92bd36dfdaa9cedf2b21dae7aa5e3e1c5454c0cecd912d742397ca90b5d459",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 26,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\director-startup-q2ksbI\\player.log",
+        "sha256": "cf7c1ac847c311f781060f72af34bf256128374ba6ea419a26a424aa8df452fd"
+      }
+    },
+    "construction-ON": {
+      "sha256": "2374b59fcbfe7f94354c70fa539848a88d11a7a8bddabadbcefd7ba02d339ac5",
+      "previousSHA256": "f2b16d529b511df33d2bca31eaae1afff63569ff65104894a13fb1392714696f",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 34,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\director-constructors-fyfOWZ\\player.log",
+        "sha256": "e76e955dcb229fb46523ca472496940020dccff5aa9f45c38b39567ff63d71d0"
+      }
+    },
+    "construction-getter": {
+      "sha256": "23b2ecfd89da2d8cfcd5a3e0cd6c26d004be1c91fef9afbc7963f3dbaa281a28",
+      "previousSHA256": "d3573c16f6b89f69d905b5129c9ba9cd01bd79950a01c5fcb22647a34a330598",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 34,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\director-constructors-jLhbZL\\player.log",
+        "sha256": "740fb7c5e1c4d2410aaeeebc506c3c15ffd2eac8447f766d94661117ffe57c32"
+      }
+    },
+    "base-ON": {
+      "sha256": "8ac60554db21fa91d958dfced5d026a74d3c92cd2bd6532de789ed1c69082b2e",
+      "previousSHA256": "8fd78d7e0e33c3b409ddf92d3c3d371e75faa87f3292285868bfbe95744ccf02",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 76,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\base-constructors-BUwfBI\\player.log",
+        "sha256": "8f2e4c42dc228fbf7bf761db839670a39ab0f82f405bd8107f95b97bed9a4559"
+      }
+    },
+    "base-getter": {
+      "sha256": "669e5460cdefecff24689f1f6c5a417eb474ef3b5c663d06bfe7eb759c07ae6c",
+      "previousSHA256": "1d240d131d4d3bb603376aa88e65f28d8b7b62d5723910acbcb9da5d05e24a35",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 76,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\base-constructors-MxzDoQ\\player.log",
+        "sha256": "9d41e5786ca6a37dd5170cfb1ff99e706bd0cf12ec1027a341ac51f8e2ebe6c1"
+      }
+    },
+    "transition-ON": {
+      "sha256": "e7ab1966c9da5c4950f7b8cffcd4488ca92165210bff37f80f4741f7385b1887",
+      "previousSHA256": "01173b4e57f00357868345cf6b2339938737e68b87bbdd717ec39b0d4b953905",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 40,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\transition-dispatch-N0UnXu\\player.log",
+        "sha256": "14dfe31429ac320a472d6dd2711c1a53ce7570d9988eb8040857ea806c491d1f"
+      }
+    },
+    "transition-getter": {
+      "sha256": "0593b3ec9092b35875a602045164cceefc61f74bccd06d5e0f318fc7eda0ca37",
+      "previousSHA256": "54ad0e3c78e872c3d149a159d98b421dc6e66569ba63f0a343965515fa278eda",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 40,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\transition-dispatch-9QbrB4\\player.log",
+        "sha256": "7e24c5e29eecac119e7050ecb66caf8e9733c4b485da1d404b66548c5626853b"
+      }
+    },
+    "active-ON": {
+      "sha256": "8fa889b745f1ca5490cd0eaff1ca21f2e5e8f56795496b09ff52254823c0eb5e",
+      "previousSHA256": "f348b92557cb6e854476addc7ff5197a564d4035ae246683cd0a90d324e01ea6",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 40,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\node-active-etGaxu\\player.log",
+        "sha256": "da4baabd97ec16fadf78364a198f8f5648cc4a693c8d82e41be7918d7ef76323"
+      }
+    },
+    "active-getter": {
+      "sha256": "469a6aa418716941e198770abb62ffc60da10ce3ba5c4d2019c30f3c2ce580c6",
+      "previousSHA256": "d92a808791d87feab4b3e34e85746740c569926a3bffd970f8ad03b0dc28d3c6",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 40,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\node-active-suc1T5\\player.log",
+        "sha256": "26e728287ceb818608c2b29e06ec10094e7117a7e408e5dc5efb024934bd2bbf"
+      }
+    },
+    "entry-ON": {
+      "sha256": "3801dbb07934952891ab633be08d1cae4de546b45ec2582146d132c949bee707",
+      "previousSHA256": "c802efe19725bfc16c0d91ab1513c80a696af8513f36e9320e78a5abd9018578",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 54,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\scene-runtime-7NUExy\\player.log",
+        "sha256": "7e0eee05062b3f4f38a4ee80f768a60cbea3b9a60e5b8e2b65ca4ede1ad78867"
+      }
+    },
+    "entry-getter": {
+      "sha256": "625977ad657094bd6ab01da4765d14ed2a990c26fff3f478afaa3e1c035c4d86",
+      "previousSHA256": "101e77ac610e8c71787cefc2bcd2e0c38dccee545dd3c423c12398c7a54eb83e",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 54,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\scene-runtime-ytb6Qh\\player.log",
+        "sha256": "27984cb0a3a7ebe5254dadbccc174bae2ef48956b4ac8b58cf4d5198086f79de"
+      }
+    },
+    "director-ON": {
+      "sha256": "91a716016163808cde728d734755bb1a8d9144c8d42ddc58c9e47eec43c3adc1",
+      "previousSHA256": "92300001267261875c99f24ddddccb046bf53dc8a2dcb6069af3ba0b85f2e97d",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 72,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\director-api-buY5ug\\player.log",
+        "sha256": "69e02b393eb008ab79a64679b3ff491bf0645104ca504a317f11d54287d30799"
+      }
+    },
+    "director-getter": {
+      "sha256": "973e1d3b4af40dc86fe173dbf9f0d8e4943acebce17e355dc7af3d208e486eac",
+      "previousSHA256": "7dc9be71c6002797aae8c3ff5c4d67c10b581046ca7520aea8918ccca19b33d8",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 72,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\director-api-LvXkmj\\player.log",
+        "sha256": "ea2ff251210f402e34b3afbeaa184ead5572c8653f5f21527088572bf3dc3285"
+      }
+    },
+    "system-ON": {
+      "sha256": "47cc05931bd9dcd4c4ca80f104cd327297b370c78f803125dad3afc9eafa468e",
+      "previousSHA256": "db8950f4ba41d8afc615b7a733613b2f191c4ebd1edd7da72403f6fb1a3ffd60",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 54,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\system-runtime-YuY1oo\\player.log",
+        "sha256": "7b867af1c994dad9070651659bed1d70702726b84056fe48f1add55b6ff96e86"
+      }
+    },
+    "system-getter": {
+      "sha256": "f7cf6dd93e06c78258ed6ae18976d8762ebec11566b3a860f59834be7ab738b0",
+      "previousSHA256": "c2df94c4bed1ec00cab11ca27d77d7c8fd30243a9d153b8fc67dc265f11da41c",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 54,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\system-runtime-iYbHEs\\player.log",
+        "sha256": "bbab998798c8fe7afa3bf3b4ae6751da395c0a4bd646627c2f20ab8ef945bb35"
+      }
+    },
+    "scheduler-ON": {
+      "sha256": "9f2922715029884f088f859e3bdb7f03c2dbf1ac826ff9bba19c9eefd9162dd9",
+      "previousSHA256": "51bd160d4b257881b0a1c2e1f3abc30b5f7c8bcb7f66e614886fe948047eab6b",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 60,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\scheduler-api-F5XdjW\\player.log",
+        "sha256": "12a46d86cdaa6a53b84ade875c45b1f0ffea37f3badc91be5a78b75a4133d417"
+      }
+    },
+    "scheduler-getter": {
+      "sha256": "883eaf0f06fb6a01abc2129cfc6bbba42728924fca754381889f24d5860aac6a",
+      "previousSHA256": "bd750d245b502c953c80ae560339f99a21bdc1b031dd1598f1723a506e6c2d64",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 60,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\scheduler-api-AaYvYz\\player.log",
+        "sha256": "a7d7c43be43fb34cba462578eb8329c8606d36f22ebe3c6e19f93081e0dd1010"
+      }
+    },
+    "constructors-ON": {
+      "sha256": "703acb132f9681e1f790a097cac5487119540ab1dc8287a942563fae5b14ebe1",
+      "previousSHA256": "dca599c9e58980eb0e914eae468034ff3dd8204a1be33cbb43cd243e2b5d4d37",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 40,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\scheduler-constructor-U8PraT\\player.log",
+        "sha256": "30f1a383883eebfabcea9bc6a86da12d5ac72fda51d7bf98b964b8d20eaa1c63"
+      }
+    },
+    "constructors-getter": {
+      "sha256": "7a16f9ddb023172b96eb2c2ceaaf01fcde386c93a65cb7d8d3415f66cb7b9ce1",
+      "previousSHA256": "3fe48798f324c2564c7ec67a39a7049dfd40a65c61bf5df7dc1fb2bba0081700",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 40,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\scheduler-constructor-MB1kCN\\player.log",
+        "sha256": "0ab77bbc08500cc59ad6ea7914b276e8d959cf164ae39dd68345af4378ef822a"
+      }
+    },
+    "cleanup-ON": {
+      "sha256": "c77be7b9b8c993c6899b2dde0b965886bc341a532b302f6060a7405624ab7cc6",
+      "previousSHA256": "e2755286ba2b88655764923066fca2dc7905c82f4fc92f4b299bd8d5bcadb1e9",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 46,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\runtime-cleanup-KnTM5U\\player.log",
+        "sha256": "64f1f31ee4f48bb5fa901ac6733d8464f03ed0cf87e61795019ebf951c460850"
+      }
+    },
+    "cleanup-getter": {
+      "sha256": "4b9ba471d35965b17acbdc3e0aaa393bf9b8d471b8c761724a30690ee2a42759",
+      "previousSHA256": "198e88e18b33262aec4f22fc762a570c92c58b7f8b16f5428261cc928883d87e",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 46,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\runtime-cleanup-zstATv\\player.log",
+        "sha256": "14c5092f53a91b9b17c676fe194b5cf39a9e20f8bafa2770b4517dbbd19f4bb0"
+      }
+    },
+    "scene-ON": {
+      "sha256": "85be890473ef08bde90ce924dd1d48045ff9a5ba0209141f2faf964d8914919a",
+      "previousSHA256": "1b6df69d4aa5f2cf8f6e822b0bdb36687ad735e1d36134eeb801c195933563e1",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 40,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\scene-release-iPHpN9\\player.log",
+        "sha256": "354440e6dbe9b9c6adeefdd58dc65e8b5400d4c0f90d0d6e57fbe761272cfdec"
+      }
+    },
+    "scene-getter": {
+      "sha256": "5cccc3fe0507c399b8cf6e8a5ee8023a16c28ee25f62c4fdaf6947cda53b2643",
+      "previousSHA256": "b5e48308a8f3c75b55c6e4be2215faa59556693a39cb42117fb84ee51ab52cd6",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 40,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\scene-release-Xon8zO\\player.log",
+        "sha256": "2716bdff4d915b6dbdc6c833299cc9859de515154506e9c19c3c0faca52588ae"
+      }
+    },
+    "release-ON": {
+      "sha256": "7367a0ad9e874165cffd058a51f86afd1c49fe0522b99d3edb32c41100b4b594",
+      "previousSHA256": "61906da409f95f7911f0c702b97d6428ed161973b3b037f280553e3434e0bc13",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 90,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\release-runtime-oOiWAW\\player.log",
+        "sha256": "dea0d81708b139389a54318154ddf4e28fa31c3ebd63bccf2886dbf55ace68c2"
+      }
+    },
+    "release-getter": {
+      "sha256": "07d7f130fb6e895e2a9b706416f5c33f02466b7b6895b049ec6b3752a52c8b6b",
+      "previousSHA256": "02acf0d738bf79bc8abc9627f110db1089bddd1338d0c9926adac5ddc08e6018",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 92,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\release-runtime-jmPmrU\\player.log",
+        "sha256": "ee7d247aa96fe35a9a651f7133ec59bb2177d45284be97367a4089205490a6ce"
+      }
+    },
+    "transfer-ON": {
+      "sha256": "d5dedbc5523bac98dd4c2f97c50acd0ab5a621f00eb24729e72950f92e2e2736",
+      "previousSHA256": "6afcbcb39e9844bbda5e821955d3c0a2278a947b075feb2a66761912c215e4c2",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 538,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\image-transfer-UsTNng\\player.log",
+        "sha256": "4b9e16b2ba390690f4b668528a18b5bd18bcbe5aa00a0617f8c855ae7514cc3b"
+      }
+    },
+    "transfer-getter": {
+      "sha256": "3ab5dbbe5c6f0eb09c70fa94917d2888ee3eb63f9424d842d10dbb097bd834dc",
+      "previousSHA256": "0eef7284b87ba16c88fe38a856522f9103679f83e418d8c850b0bbdafaf1373b",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 538,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\image-transfer-H8USil\\player.log",
+        "sha256": "9a9626a17b936e8d5fef91f96a50012b65fd13870ad924b8fb61a5b7bdf1bed1"
+      }
+    },
+    "runtime-ON": {
+      "sha256": "b0ef69c9fc0e1f5097bed677ca4c5fe306944b90f668a0c6de9f1989ca58bf37",
+      "previousSHA256": "2f64b3c4fa85ce4fbf27f7cefc2da4f74923ffc12943844e164879a737bf6c0a",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 448,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\asset-runtime-QZayri\\player.log",
+        "sha256": "ee0f859804911bb0fc9a7ae9eaa67c73fc95f020ff590b51da7dca6491e2c8f9"
+      }
+    },
+    "runtime-getter": {
+      "sha256": "5aa4721600d494ec71cd4cf36ee6731522719f0aabada4eba999ae1f099f7dcf",
+      "previousSHA256": "dcd6e82395cb182d7b16bf80afbe03e8db4a415368ca022132ea3ea7f7f9d8e5",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 448,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\asset-runtime-hGVeWr\\player.log",
+        "sha256": "59a50dee342c9841425b95880b8a9e7af7860c3e4ba65c6f50a60b359674d74e"
+      }
+    },
+    "init-ON": {
+      "sha256": "4b70c1bdab26b05fd92366713961b029b8a306cdea5ea0aa9edc55df5b261755",
+      "previousSHA256": "c88ec27dd593afef876624a46da2106caaacd1f094a0589d4761c6a9276d111b",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 348,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\asset-init-aqnJTq\\player.log",
+        "sha256": "621da973a9814b397805cd49569fecfbc9545a69c3f989793bb9b5d37bf84baf"
+      }
+    },
+    "init-getter": {
+      "sha256": "8857c687f3f6847f121c24aa1cf5771b0eeb557b6831903537afe90068056a32",
+      "previousSHA256": "0a5e421ba789e75403563e40da48a816bb5a5a7a6cd72ccf60fd55a5b4654719",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 348,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\asset-init-2arr4G\\player.log",
+        "sha256": "2d53b93f2d5a550f6b5178e7d7834eff6f4f3f3c67908b83b19439df238f3e5c"
+      }
+    },
+    "api-ON": {
+      "sha256": "6b86175cc252b227ee54d64764cbd17e513bc6d59ab5204b4209559a31a59996",
+      "previousSHA256": "97c5929b4d89a2a21e32088b49c09056d48e4dcbb66a4d076a7547e7ed6adf91",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 330,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\material-api-iyIYaR\\player.log",
+        "sha256": "75d77b7e933e39802794cd0d8e0fdba059f1107ae5568e1723f5989f1abcaa57"
+      }
+    },
+    "api-getter": {
+      "sha256": "bf07139188ed3bfa0390aa9435955b6b3acf51044346eaacff361a647337e4d6",
+      "previousSHA256": "47ac624ad2d7585e4e2d0e370085233c3027cf7c5e635dea40106b7b66170737",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 330,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\material-api-XPtQ4k\\player.log",
+        "sha256": "af314ee753ac2831a2ed21b6232f47f3ed15f98193ae31e796a04ae8aa5a3b05"
+      }
+    },
+    "slots-ON": {
+      "sha256": "addf8249a5a0ed157979ba1f824119a46675a7bca1cd77d8fe05841b414559c1",
+      "previousSHA256": "3fb9893acf086345ae76d9ad0d35a4aa398af46b075c1bcfff1e051882d99987",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 264,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\material-slots-TTiehJ\\player.log",
+        "sha256": "d3da572a29059e9b201a00201f94346a6aa73bb6598e982f0ad4a2d041e5130b"
+      }
+    },
+    "slots-getter": {
+      "sha256": "0697fd31b0fefab3ff0ae54667cfa829af6a2c00779db2674d5b398121715aff",
+      "previousSHA256": "fcc0269838f8eff6c8a119885d2f246b8f01ca7f90711a4224fe7b919116c5ae",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 264,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\material-slots-oxAaXR\\player.log",
+        "sha256": "75fd94a01fe4b1bf0d24b6450625a1e7f0987181b57ff387274eec28c81592a5"
+      }
+    },
+    "sprite-ON": {
+      "sha256": "be9db3148602cfce19f1b093a0eb80a5fa9a026803d0a901cee3ca882ab46591",
+      "previousSHA256": "8f7ee167d54dd8ade0f234e50ce843d1a692d76ce14bcb3889536f54eecfc40b",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 232,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\sprite-init-BXGj8n\\player.log",
+        "sha256": "cc85f9186a6067ee315025198fb4e61d36139397b84ed7b42b51e1e6237d5283"
+      }
+    },
+    "sprite-getter": {
+      "sha256": "46b1286ecf464a1a43fee77bb02743f0cf3a80ac6fa155f8d0196808c55149d8",
+      "previousSHA256": "0a72d27b738619b0399e47b33c2a9ce39edc22976e66307f1b436450cd0d826f",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 232,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\sprite-init-IjszBM\\player.log",
+        "sha256": "9572b7caf75604e2305a1787dc5ffd005107fc8413b0c5b2cdf3f4c74256394b"
+      }
+    },
+    "renderer-ON": {
+      "sha256": "8c6fa20afe9a9e81fe043936f88ee9a69551c7ead65beb160ceb4cf24986bcef",
+      "previousSHA256": "84467de1816971aa71ba8026fe9617796fd22f4d4d88214724235d20d1367a69",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 178,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\renderer-init-ievvP1\\player.log",
+        "sha256": "3634087e96ba1aa477e91aa6aeca46e98e706749d600696d482be9461922d7bf"
+      }
+    },
+    "renderer-getter": {
+      "sha256": "b9f9ff9a216c55a3dd8108276474bea2cd3740c10541f63d6383cbadf41fc5a7",
+      "previousSHA256": "e4ccff3ab811b2f80d4958f937e8d612d17ce969d26c70f903810dfad5b7d6b0",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 178,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\renderer-init-UveWyJ\\player.log",
+        "sha256": "18828ad9fe7c799bca812f5983af46cdf0f67ad58e31a8176deddca199c86e5a"
+      }
+    },
+    "color-ON": {
+      "sha256": "e995c0dd1cb318c0869cebd9f85971fd2090dad475e236b79221d2d476ac785d",
+      "previousSHA256": "f311fa21fbb505ab314b83bc3d3c331dbef6c94836097a1597830430ac15a747",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 68,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\color-views-B1tnE4\\player.log",
+        "sha256": "3da03ebfa98d05dbb4dd6e27a165b09b49994676764a56740078aa486cb32239"
+      }
+    },
+    "color-getter": {
+      "sha256": "34f0f2786eaeb94c50ec7ebd735fc5495d84c53edef7b07a92e7a9fe2baafb98",
+      "previousSHA256": "6bb25c015fc3fb464fa05da2ea646bbf0ad70f27a06681e50ef649d852a6e74c",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 68,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\color-views-KiWMdR\\player.log",
+        "sha256": "07586faa92c23e44f1855affd6bc9199791bf5846b4b1f225b6cb9c14d70ba31"
+      }
+    },
+    "values-ON": {
+      "sha256": "f580f8465b52c535ce01c38a4e4bc997b731a3fdf14c98a9ab9dc68f8bfefc92",
+      "previousSHA256": "abd1f5cc496ce49ff4f8d24d013745351a251bf122879b2ebba1011b480b34b2",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 154,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-values-WR4DS0\\player.log",
+        "sha256": "bf3dcd1558fc44fb0f0f7ec7dc358b3d10c3e33f8a0f94b09af4652b1981944f"
+      }
+    },
+    "values-getter": {
+      "sha256": "6c5470f7db893cd1b7fb3185f16b9aaa45812d31fb965187e47e78b5017d1e0a",
+      "previousSHA256": "7319775b0459f99623af72c614e1b2463d5b70f0d705f5b97fe0050da9bac4d6",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 154,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-values-hji5VB\\player.log",
+        "sha256": "5fec7583a77455824c472bd5cb3a9262c696287dd11d30bc1c88ffb242fe95fc"
+      }
+    },
+    "component-constructors-ON": {
+      "sha256": "4dc929ff310be7a754d143452f6c5b3233ef9e690e504669edd8ee239f370722",
+      "previousSHA256": "ee794f2596f973c14b91246df867b24338e61a9d463331afa1a9247854192f07",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 60,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-constructors-YVWJZt\\player.log",
+        "sha256": "2c3555b9b2d1a89e6b16e06e8b4a6b0a7094fb6ed8309e076361079ebf105c79"
+      }
+    },
+    "component-constructors-getter": {
+      "sha256": "3f6ee15d789ecfbc06b416944decf055f01992b863977fd13da724853483f9b4",
+      "previousSHA256": "6332bc1a9d84a81351bc500b684c3c34205ca54851679cd6d9a9157931f4e6d2",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 60,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-constructors-5TUSnW\\player.log",
+        "sha256": "a2143e201e670761b778bad47b0491c0c0291572ac99df85257417d43df35e3c"
+      }
+    },
+    "component-fields-ON": {
+      "sha256": "5cf01afcded000bf6b045044fedb48bd5f63b66f4990d8980d2fd763909beab2",
+      "previousSHA256": "ed2bdfc647d7cb84e3923470a468c6bc01eb9af9ec4798ad3212c674678d3066",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 40,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-fields-7uqNhH\\player.log",
+        "sha256": "c67f8f5048da87d820a93fbc022cabd0b2c0c2a4eef005bc5bc27a8cb8fc4be0"
+      }
+    },
+    "component-fields-getter": {
+      "sha256": "d211b2b38bb01f0eb1a6acdad300fddfe1d5ea71c9e3b41cddd54713d4065756",
+      "previousSHA256": "1daf68ab265364ba67ce54eb4c486d95893e8a4e3c20bdb6096ee4863238e92c",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 40,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-fields-N8Iqjb\\player.log",
+        "sha256": "e6d8b158435935c4e8af8a6b9b1da5f8bff797a141f1e975e4fc364ef0679be2"
+      }
+    },
+    "component-state-ON": {
+      "sha256": "8b2b50a6fe2795902a9a14fe0653fc03791934834b81181de6507c8ad4e92755",
+      "previousSHA256": "d04370ab47cc68229316048280cc5c608a289dc5c3105a94f2cb3e8bdbf9ca35",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 88,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-state-VGyehQ\\player.log",
+        "sha256": "4817b13142eca95c745e3e31ecb23aebb84f6b57e682999a5fde681c28794ea7"
+      }
+    },
+    "component-state-getter": {
+      "sha256": "b5b81c28ee7dd630a3be8e67fe031f8481844102c1a3e699519ddf96ee52a96b",
+      "previousSHA256": "e1f2476f53b8c6ccac4b0fc47a72ff9a2195c342c573a407fec6bf17cdea017b",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 88,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-state-dLVmHd\\player.log",
+        "sha256": "52711d6517fc3bbd576c58dcd1d222dead17027e61fadab8f69850a3d53eb922"
+      }
+    },
+    "ui-transform-wrapper-ON": {
+      "sha256": "d8b91d7bc2ad27469af92dd80b1a2a8f224fa280f7f932e379e12f2394b83849",
+      "previousSHA256": "97f73beee756d19b30372d57791e943b86ae878580e8ee44cf50c3d4934707a6",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 78,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\ui-transform-wrapper-ppjDeJ\\player.log",
+        "sha256": "225e68f5f728fc073be05269384b43a6eaa21777f93fff5966388da82dc0b27f"
+      }
+    },
+    "ui-transform-wrapper-getter": {
+      "sha256": "e9e3a8355526ab77960e8cfc808f6a109a74d9e56875e8fbda9f9c599761fac0",
+      "previousSHA256": "050a5d67941d87c1682da7548e5320e2d4d6f00a1a30c23b090323324ab1d18e",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 78,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\ui-transform-wrapper-U9tJTg\\player.log",
+        "sha256": "ad67e6c677b02e0ac3cd242c25bfbf246aa58e93fcfa387714b97c44361e6080"
+      }
+    },
+    "node-views-ON": {
+      "sha256": "d209600f5ddbf37cb235fdc8b4acc77ac7b3217862758e3d2f9ae5828a5cb902",
+      "previousSHA256": "a35292b7870bb572ff845ae9f370fc654081f3be59ca20659f2abb3732e03b4c",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 90,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\node-views-UPXo63\\player.log",
+        "sha256": "5b5575f9edab188e70f20f8f6c388f778763acc72563ed3f073fed6f98c652a5"
+      }
+    },
+    "node-views-getter": {
+      "sha256": "275c6c8d2ffe3e99ac622849da1ae2b4a3e2c3993f20a6f2b0ce8e89df07c20e",
+      "previousSHA256": "a51f3837735aea182beb94a19ce13a34aff16028fc10c7d896b03a010ee18414",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 90,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\node-views-kAZdxn\\player.log",
+        "sha256": "611a5de4f82667215429c79f3c26cebe7d2c5d30cefd3a4d8248fc701bdfbd35"
+      }
+    },
+    "node-runtime-ON": {
+      "sha256": "bc1e1cf93c4ebf1b11fce477e684be56be05d30570e7ceb0a9a3a642b03b9369",
+      "previousSHA256": "4bf2fd2053c09931beb9585b5fbe334d7fdc67546ee3e91043a03baa7caa4a96",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 72,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\node-runtime-3gZM8f\\player.log",
+        "sha256": "8fa9413a62cb6d4b01ac6bd89f0334332cdd91707054c5473adb72234029dd16"
+      }
+    },
+    "node-runtime-getter": {
+      "sha256": "04336e8442b359e2976ee6ad0eb281c73d4bfac9433d5ab100739d5c990dd71c",
+      "previousSHA256": "f8b9268bd85bb9ee374ebe11c6d6742f298201ef492ffe9a8184cd558d09bcc5",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 72,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\node-runtime-7vElvV\\player.log",
+        "sha256": "e8886cbe98d8d3889ca6f20366e3146964eff93e6c92d83387151473b7a9a81f"
+      }
+    },
+    "node-events-api-ON": {
+      "sha256": "6ca506a13047d557de7099af674abb285362ccd033d2cdb450b0a1dfa7a95fb1",
+      "previousSHA256": "f3c26bd287205a75c4756d63e669e6ddcce39d931073c1c23a0fcb0364665fe1",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 70,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\node-events-api-zNN27J\\player.log",
+        "sha256": "271415203a9adb1e32cd14a5a742cdc2021d3a4dae1fa794deedf08eb9a514d9"
+      }
+    },
+    "node-events-api-getter": {
+      "sha256": "54517dc7cac20b7fd9c0fbb1abf8090f11fe07b62e38ba15580f24270d38b221",
+      "previousSHA256": "441dfa9a3e6a1dd9acd47d721f6a2e3faf5f9d7c89485ccdc743f3d8676d1b66",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 70,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\node-events-api-VrN25K\\player.log",
+        "sha256": "4b6d26faf7ccce5d219fe0a8a246fb2757db4b0c24749612cf84033868a30e5f"
+      }
+    },
+    "node-processor-ON": {
+      "sha256": "4f64607a8c3c682bd5e90511737de3bfe8da9862bc0bd83b1b03a8a9a072bbde",
+      "previousSHA256": "c499e4b9a8d8a2b985de8a28dfd60d873516393209cee1cb20bed3b8ba7ce331",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 86,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\node-processor-9tPPbR\\player.log",
+        "sha256": "05dd6fabcfbd5b7a3b4e327e306408175c564279a192cd69f51b7df532e2630b"
+      }
+    },
+    "node-processor-getter": {
+      "sha256": "c9d7df6757363d0d5f6b2868d1849336e01d101e25f676d2e1fac941a1b594da",
+      "previousSHA256": "e05cbaa1dce8cf1598dacc35a4585452eae9642d6a77a32c149491eed39147fc",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 86,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\node-processor-7yEyzC\\player.log",
+        "sha256": "b64886274830e549dbebc40760b89aa017e685f7bf29eeca35a41afc6323c42f"
+      }
+    },
+    "window": {
+      "sha256": "1799ecbded0dabcf7137adfc39e32b042ea9afa4b11e37b2857f1ba0eb2e9a82",
+      "previousSHA256": "49a6b7ad854a27715b161e75fbd0de86096fc86eab82f938c4e393b71d9bfa52",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 104,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\window-notify-m3Nnn7\\player.log",
+        "sha256": "d738648e14c3f21ecda93cd3a0e0cf4cbedeaa686c5acd882c0c4f18d5945d47"
+      }
+    },
+    "window-getter": {
+      "sha256": "03ff2f74820d06006d2ff19c82b29d91917bffca7da5698192e94f3965ad2b29",
+      "previousSHA256": "195af7848d00505e8d51a71e819a33f2d15968312283d75fb279143d2e8ce7dd",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 102,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\window-notify-tRbE44\\player.log",
+        "sha256": "7b6313355deeb13b2f912ad2cea9c594f370ff14e46e6f234d71e515c34061ed"
+      }
+    },
+    "policy": {
+      "sha256": "28d6da21174933b5e7842e11f46978b52fe017dc0047c44dd834a441fbd82b4a",
+      "previousSHA256": "d851a3f5ac7a8d796761bb019f2b4c11e385e5e2ed55d5fbbaf48ade0bb114b3",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 182,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\view-policy-lOOdRQ\\player.log",
+        "sha256": "2485a0ddf766d7b9c52477bf6279b513e9b56b683be228e43805009dbdf9be6f"
+      }
+    },
+    "policy-getter": {
+      "sha256": "abb31384e826cc0e9b7a929265b89abfc4cda203f355cee6b10d871edcf80ad4",
+      "previousSHA256": "38adc91b316eb379d2e5c162d5c69fc877d5356929acfcd581704ec2e23fe5e7",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 180,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\view-policy-41pYPf\\player.log",
+        "sha256": "4c92121fe5c55734c28394a082465a9195240efa4caa5e4a5fbcea2a4006d00a"
+      }
+    },
+    "coordination": {
+      "sha256": "6e2f9325abdc95a1822aae55e27715cfdbad5ca8368795b5cc7479e4f1a7092d",
+      "previousSHA256": "b2a14b032e611c5f2b244d86a598d5e38c0fde1e384e2eb2b5c7fc007e973267",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 110,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\view-adapt-fDcKSW\\player.log",
+        "sha256": "7990991c66810366cba9a0772dc53908c8b65af89c979a3417e1366130bcf62a"
+      }
+    },
+    "coordination-getter": {
+      "sha256": "bfe2b4bf5942cf7c88a13a9ec9b979f1d8fd771f4038a552ee04d51dedafe568",
+      "previousSHA256": "a19db4b92d097340bf087da388a28bf917e32472c3b5bcb462ba17f64c5b2562",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 108,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\view-adapt-BKnhRn\\player.log",
+        "sha256": "85c6729aba10498a891800c13c45514b710ac7bf2b6498444521a7bef0aa4bdd"
+      }
+    },
+    "pal": {
+      "sha256": "5a0cf4f646c5384afd7f4b0f0396a3381db9aefbe936058ee4d3d7cb8db0fd86",
+      "previousSHA256": "8bafe5973e09cebd0e7a1fd649dad4ec85da4b886f9542656547b9c9ab7ebaf0",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 96,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\screen-services-zYyA8B\\player.log",
+        "sha256": "fca321414868356e47c09a7b4f44002f30ee9c671c24f8a812383465405fdbc5"
+      }
+    },
+    "pal-getter": {
+      "sha256": "f93653642c13539d10eba71535f990113454733ff207656e55d50b96e9a00822",
+      "previousSHA256": "cd5c5732fd57114fdb09b4664ade0fe7b19700d5267ef560c82b76121ae30f10",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 94,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\screen-services-nuAvHh\\player.log",
+        "sha256": "93f9dc1e98bcdbbd9e3400138de5adca0c925d117a17c18caf86bbe9d891511d"
+      }
+    },
+    "facade": {
+      "sha256": "70adc2951be987856e10d4d1e551366df2edd8ce38a0379d3d6c3fbe943ab895",
+      "previousSHA256": "a1993bade83b401037a957c42ee1990c154deed3901ea263e3491def4e2b4728",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 82,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\screen-facade-fIL2s9\\player.log",
+        "sha256": "b94407d270fd96361c65b10eadc4aa3fdddd78d2592ee0427aac7dacffdcddc4"
+      }
+    },
+    "facade-getter": {
+      "sha256": "d07435da62622f715d59f136a0829fa8a671178e62c75459600d1c9f3108a254",
+      "previousSHA256": "be81494c61de0e66fc4660ab4823e6570a0fa2da5d3be0265c5306f9c60dd1c7",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 80,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\screen-facade-1piUg0\\player.log",
+        "sha256": "a42093f8cd60b2d2770b4353924d7a5897bedd0d2d983be804a81b15158bc978"
+      }
+    },
+    "invoker-ON": {
+      "sha256": "52444b0ce2a983a606a621c4949a7d9e4b42305a571f23b42e6c657cd5752da4",
+      "previousSHA256": "b5b06cb57ae80d66a9a418cd52614aa85365274a4430e56a78adad6d9ff8edf2",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 46,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\invoker-lYKo0E\\player.log",
+        "sha256": "1b442dc3ea006f438fdffb20b810c9e9d0824de88d03df40b01c164fcdddccf8"
+      }
+    },
+    "invoker-getter": {
+      "sha256": "bb03644d9d17903832f44a1fb6e56850d7c6d3fdcc0ba25949c8863837a2b706",
+      "previousSHA256": "a2a25831e225facc41970edc8620dcd92b64ca197d4bf22ff6613d366235c4d7",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 46,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\invoker-uZarTE\\player.log",
+        "sha256": "9f2136b0530a7141523a202f791a260c679f0afae57840fa85f5ef4a5300dab5"
+      }
+    },
+    "eventify-ON": {
+      "sha256": "1e9b31be46a4a2ed515c84f0625ae3d6fbfa2899175f1e3ca08672dd21d7c63f",
+      "previousSHA256": "3c3292c9ef873400c6e5b1b328d007bbd1caf9f840729d5257704ae89decc26d",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 94,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\eventify-a0f76f\\player.log",
+        "sha256": "4434113992850b12ee7b945aba43325a9980c2d3ec38fb7fb28c3069e8297af6"
+      }
+    },
+    "eventify-getter": {
+      "sha256": "ec38a6c6c578ecdb5c3886adf01536fbc21eb48153733a51424fddde683a86b8",
+      "previousSHA256": "445ef741d5ac848e40a6e2a2c66e2b67c3e34e0740b8c4cddf3f6807985cc0c2",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 92,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\eventify-NyhVAs\\player.log",
+        "sha256": "9b6dc0330a5c23b44f79ac296bd46f8e7ecad59e71f3a68335e56cf6304546d0"
+      }
+    },
+    "pointer-facade-ON": {
+      "sha256": "6f0726ae6cae79410810b20d1f179c0827d30af54305d687b92f0e1a75bd707f",
+      "previousSHA256": "b2345e4d1f4d477d870b2c25502b1c2cb469c60b1964dd6954f217c438773e25",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 104,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\pointer-facade-L7sRcV\\player.log",
+        "sha256": "75ce0160b8da3fe16e6bc1a2335690dd696c59a99dc5a2fb94cd0adefb3aea89"
+      }
+    },
+    "pointer-facade-getter": {
+      "sha256": "b2e500c70b6912979073f7519ca35fec24e4b3a05c9eaa18e3698bfe71ae6eb1",
+      "previousSHA256": "bfcbf63b2e6341ce5ff8d576bef6495b58053a69ea89023292c3e61f50c9ec0f",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 104,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\pointer-facade-kXd5Gc\\player.log",
+        "sha256": "9a11a179e8ff050bfb11240b61a4488c617de7753891efb13248c94b9790ad73"
+      }
+    },
+    "event-target": {
+      "sha256": "205f31adc5bf9099759070fedd0ea71ebeb460fc99ce9962fd06035b0b2a9d70",
+      "previousSHA256": "ba67a5aabf27c3c0e1eb293a7cfc275070ef3f7114cc446f0293646d05effbee",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 86,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\event-target-px7IQc\\player.log",
+        "sha256": "7d261e728fbaeb4635868ceca0c4e03ae78e58aebb15466ef516e0cdcd6641a6"
+      }
+    },
+    "target-touch": {
+      "sha256": "91081290d428fa606fd97c814a68ef6100f9ee61fdefedb4225910ab079c8f73",
+      "previousSHA256": "54d07b3119e1c8d8aeb87de6a034bdc38c4473c6cb43cdb3541d1338ff205fc6",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 86,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\event-target-aRwfbB\\player.log",
+        "sha256": "55fca8771a61fcd5537873ab9add0314981f7665de0105aa0acd25dc8ca04c4b"
+      }
+    },
+    "target-alias": {
+      "sha256": "2106cb2d9d0d2d5e205ab6ccc124a297e818e7693c436fc18181edfe7ae74b65",
+      "previousSHA256": "6605f09ff2062efaec7c6f2582b08d83f206a9626aa1dab9aa643c7992291ffc",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 86,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\event-target-U3VgON\\player.log",
+        "sha256": "936eb1c63809ae60d48c09b3ca33b03627b43b6ce0e9d34eb7b28c78519996e7"
+      }
+    },
+    "storage-preinit": {
+      "sha256": "ae9ef279fd8b07f6645bb7e310f76b982e0204be8a70ddcdd30cb10842f3b0d1",
+      "previousSHA256": "d70a624701e9d3089751dba80b227ff98a8bb1ed7771e76c01007c04a123c153",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 32,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\callback-storage-J3BKyG\\player.log",
+        "sha256": "e96e49ff683003d708c69fa6c1c81a744c951924c66e3a45e2df49cc7752f26d"
+      }
+    },
+    "touch-source": {
+      "sha256": "25b4d441671abc3b5bdabb493d3c46ef95c16d9867cab9c0fefa0be710b54acf",
+      "previousSHA256": "003d1613d27a8819261df23372c15b4b7fc6a66a542419ccda6f94a6deff59a3",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 50,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\pointer-source-p8pgc5\\player.log",
+        "sha256": "e06f382a25cde43ca1da284d047786362e79a5abd1847f04f535b9379eef9a57"
+      }
+    },
+    "mouse-role": {
+      "sha256": "3438ba61acb1fca8b9dbf25270dd62ffdbce85b9a54b11c186d244d91b5cfd6b",
+      "previousSHA256": "212b4f79bf5fcec83e6597595b5a901611f9607af25a77f5c6d8b9524f26af15",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 36,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\source-role-uOieFn\\player.log",
+        "sha256": "9e8a80fd86eab25f781e6db95b5516895020d6d4b4394ac7bb7ff42aaba3dc26"
+      }
+    },
+    "touch-role": {
+      "sha256": "6e78458fb15643d66f08ad3538ce8212e3dcdcafd2fcc54a786a0208ef6276d1",
+      "previousSHA256": "728942cd1e9e56ac292061d6aa370158c29bf7da57a32338654dc8039a5f3f57",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": 40,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\source-role-cJsnrX\\player.log",
+        "sha256": "567ceb1aaf103b27e7ba65b05407ee5272f54ae4f901c10234fb42997ab2afbe"
+      }
+    },
+    "native-frame-sample": {
+      "sha256": "cabe8b2dc7b9a7cc0764acf644936c6774e950d80696daf052ef7ea80b7329c4",
+      "previousSHA256": "ed322bad2492e7241b6592f71326799a31b9e565d09b4eed9ba7887a984cac94",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": null,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\frame-baseline-AhCofC\\player.log",
+        "sha256": "fa8638bd307efcae797bdbf0dacc10a72c7859b13903be4ecf2b8f4bb99b54d4"
+      }
+    },
+    "native-scheduler": {
+      "sha256": "851b4f89e7df08059f43734a7b0087161d4898e190b15fa2c7f3400c85c07d14",
+      "previousSHA256": "4adca1675b43d096892798b312062541818e085df88fda459589abf7ceb21ff3",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": null,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\frame-baseline-CpEFY6\\player.log",
+        "sha256": "abc03aa48f9f756be5ca4805e3e97fea83a0c74ea0392d488f3b3795d6982903"
+      }
+    },
+    "native-systems": {
+      "sha256": "cd8e9b82ad8a7d6fd6074d26d82096ab2f4af98334efc315ae3196ef76214fb5",
+      "previousSHA256": "e57c7c261408e12d88ab364150d22a5fe9c6240adeab7160e9d1346e680f0c7e",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": null,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\frame-baseline-ElVVLp\\player.log",
+        "sha256": "bec4fbb6a68b39049d2aa8d873eb8a995897c0f7a183bd2b0b6bbae0d082f27c"
+      }
+    },
+    "node-events": {
+      "sha256": "81f75e822de88f262ea647ad60a3bb8abbd4d39813ec85aa693365e2bbbe5481",
+      "previousSHA256": "43e8d016748b6ae8cea8a25df7b0a85195b2289c144e269a7c153765483dd410",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": null,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\frame-baseline-HNwEGx\\player.log",
+        "sha256": "8bcc74e3bb2e053d6d24cdff9f3b260c52a6e329020fd43c520ea1a50002564a"
+      }
+    },
+    "component-timers": {
+      "sha256": "a7689cd29e794bb8b56b4f13452bd98d1b329fa04db10346309e640b3b1719b3",
+      "previousSHA256": "63e3b26800a58824e8a3aec1513f359f9cc0f0949f8f3b31c21e29fd1e25afe6",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": null,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\frame-baseline-OeOFGq\\player.log",
+        "sha256": "0b6e04be2a5e6dfe085d026f3e1c585fc79a156ec0ee0761f0ab06880df2378f"
+      }
+    },
+    "widgets": {
+      "sha256": "06ef4eb94ec47041da346fd318ff599fe7b49f29a1e1b347a4cb2333e92baba8",
+      "previousSHA256": "8535c4fea384006d9e78134e68ce415081fa5768fad0db1b0e8b84c5b41b5a36",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": null,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\frame-baseline-pLaaKo\\player.log",
+        "sha256": "8605fb5fc20a2dfd43f014bb9ea15dd79db6d95cbd95f181ffd71a8cb884c1bf"
+      }
+    },
+    "camera-ON": {
+      "sha256": "80ee25744318cf4a521b5f47135d0c98b3d768ddc7c7fc4db6d7ac9c8723c4da",
+      "previousSHA256": "5e25f49e938dccbbc6699fa3c1516ae85d984f12494741321638e92cae32eab3",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": null,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\frame-baseline-LqQfB4\\player.log",
+        "sha256": "48a4ff4c3f5fb6f5e19b4fb288388255fa0c752cdaf89c94a7d4a92c03751a58"
+      }
+    },
+    "camera-OFF": {
+      "sha256": "5814afc2aa4ed4fc002bf0bf08d5aa07687667306c5a1fdb33163967fe672d36",
+      "previousSHA256": "20058f2a3e414d58e313b7185023a056a9be49e64e1c60e494369c0c11f192dc",
+      "player": "5d255791c68dfe8f2ab8082415dd7e6e0631dee04d8938e9a8ef86455fbbbec6",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": null,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\frame-baseline-Zjz3aa\\player.log",
+        "sha256": "749e44d13048747fbb2f8d9134879cf3863926cdbf7d7f7f2787ed20564792d9"
+      }
+    },
+    "camera-components-only": {
+      "sha256": "b13fd432dbb8272f5a88c1ab06b473ecdd80789ee7d70b67b507c9b7a05abdda",
+      "previousSHA256": "ca3b944fb28734bba068039e5cc86c930109826114efd9622ac4ee49fce8099a",
+      "player": "a1eddc2266e459285c796aeac23398d2dcb93fca472d986453685398c5b4ee53",
+      "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+      "records": null,
+      "rawLog": {
+        "file": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\frame-baseline-8GhscZ\\player.log",
+        "sha256": "bfbd0f0d76d767561f0fc46d6849b3754bedefb2e85fd92eb71020b8d21f46b9"
+      }
+    },
+    "release-rollback": {
+      "sha256": "303627eb9bdbf66b0fc833f5cd34069d51a94187bbd9db660c3ff853d15016d6",
+      "ordinaryRelease": true
+    }
+  },
+  "core": {
+    "tests": [
+      {
+        "name": "root_object_pools",
+        "player": "5c0768a749d2c1986370a6ca1db0096cf703cee51efdba67073213c7ee34dba2",
+        "status": 0
+      },
+      {
+        "name": "director_state",
+        "player": "4a9eb3592a7cf5e3e6b8167350bcffb098c9133ea1fa525086be8e12329a4062",
+        "status": 0
+      },
+      {
+        "name": "runtime_events",
+        "player": "d9ba06fac7701752a4ae39c6efdef047a8fec64aa121e6c380e3ba2e04d3e888",
+        "status": 0
+      },
+      {
+        "name": "pointer_dispatcher",
+        "player": "a41981d692b5c5d3a2e7fcefda6459c26bd19cd961e514614405d4165fe9ba2b",
+        "status": 0
+      },
+      {
+        "name": "node_pointer",
+        "player": "5f90f97239f375adb82ab0bc57908ae0c9a09a9955edfefa8590d826b6632341",
+        "status": 0
+      },
+      {
+        "name": "touch",
+        "player": "d07a1ac535e6f03f31bd36fd2bcca39661279f83c77d7b8e5b8cd975bbcea529",
+        "status": 0
+      },
+      {
+        "name": "touch_claims",
+        "player": "422171f2f0038577d863c136e1652c1d6c296932010f451594e2ba1b2d077b4d",
+        "status": 0
+      },
+      {
+        "name": "pointer_input",
+        "player": "11b7c0bb9a867bd4f3b25d8b9dc592cf0590c20342c7d87d59e5ee09625383a1",
+        "status": 0
+      },
+      {
+        "name": "widget_core",
+        "player": "ab11a8a968db8b1046593c6935ad280a1dc23418b0039da09283437c30021a7c",
+        "status": 0
+      },
+      {
+        "name": "button_core",
+        "player": "74b70e3457fb73653b8f09ff6eb5cd8582a107a592ac7f3a42d6be2e346ba8be",
+        "status": 0
+      },
+      {
+        "name": "button_input",
+        "player": "f6e86519b74f88cc0e43fc6c63f488cd99fd845ff1ca8d5493a6d261abbd690b",
+        "status": 0
+      },
+      {
+        "name": "toggle_core",
+        "player": "84585e4f922e9edf084997ebcf339ceb70317dfd04d0393757e49dd0512add8d",
+        "status": 0
+      }
+    ],
+    "results": "cf3bc7155cf273691b8d969aa8221e26b388b57f99d13b332dcd207b17f270ad",
+    "log": "805c2c0865d6f1f1423b12fee46bf82f3d827d45d3b263849fae8be4be3b48e5",
+    "cache": "625da47efa32eee3cb026def137ef733d47265da0c3325839d322f0bfec2d441",
+    "buildLog": "5812edc0b80e61530514878fec6c9b64bbc11611045e2390d252e79d9590885f"
+  },
+  "audit": {
+    "sha256": "16ecd1a3fb297da530a4b880858ef3c56a01fb95a4ec67c7a27755a6fc1abf01",
+    "behaviorDifferences": [],
+    "engineDifferences": [],
+    "lazyVariations": [
+      {
+        "name": "sdk",
+        "index": 156,
+        "operation": "fxaa-black",
+        "previous": 0,
+        "current": 6
+      },
+      {
+        "name": "sdk",
+        "index": 157,
+        "operation": "fxaa-restored",
+        "previous": 6,
+        "current": 0
+      },
+      {
+        "name": "sdk",
+        "index": 166,
+        "operation": "kawase-restored",
+        "previous": 0,
+        "current": 6
+      },
+      {
+        "name": "sdk",
+        "index": 177,
+        "operation": "kawase-combined-black",
+        "previous": 6,
+        "current": 0
+      },
+      {
+        "name": "sdk",
+        "index": 187,
+        "operation": "csm-caster",
+        "previous": 6,
+        "current": 0
+      },
+      {
+        "name": "sdk",
+        "index": 356,
+        "operation": "fxaa-black",
+        "previous": 0,
+        "current": 6
+      },
+      {
+        "name": "sdk",
+        "index": 357,
+        "operation": "fxaa-restored",
+        "previous": 6,
+        "current": 0
+      },
+      {
+        "name": "sdk",
+        "index": 366,
+        "operation": "kawase-restored",
+        "previous": 0,
+        "current": 6
+      },
+      {
+        "name": "sdk",
+        "index": 377,
+        "operation": "kawase-combined-black",
+        "previous": 6,
+        "current": 0
+      },
+      {
+        "name": "sdk",
+        "index": 387,
+        "operation": "csm-caster",
+        "previous": 6,
+        "current": 0
+      },
+      {
+        "name": "unknown",
+        "index": 153,
+        "operation": "forward-black",
+        "previous": 6,
+        "current": 0
+      },
+      {
+        "name": "unknown",
+        "index": 156,
+        "operation": "fxaa-black",
+        "previous": 0,
+        "current": 6
+      },
+      {
+        "name": "unknown",
+        "index": 169,
+        "operation": "mipmap-restored",
+        "previous": 6,
+        "current": 0
+      },
+      {
+        "name": "unknown",
+        "index": 178,
+        "operation": "kawase-combined-restored",
+        "previous": 0,
+        "current": 6
+      },
+      {
+        "name": "unknown",
+        "index": 189,
+        "operation": "csm-restored",
+        "previous": 0,
+        "current": 6
+      },
+      {
+        "name": "unknown",
+        "index": 196,
+        "operation": "reflection-native-registry",
+        "previous": 6,
+        "current": 0
+      },
+      {
+        "name": "unknown",
+        "index": 356,
+        "operation": "fxaa-black",
+        "previous": 0,
+        "current": 6
+      },
+      {
+        "name": "unknown",
+        "index": 369,
+        "operation": "mipmap-restored",
+        "previous": 6,
+        "current": 0
+      },
+      {
+        "name": "unknown",
+        "index": 378,
+        "operation": "kawase-combined-restored",
+        "previous": 0,
+        "current": 6
+      },
+      {
+        "name": "unknown",
+        "index": 389,
+        "operation": "csm-restored",
+        "previous": 0,
+        "current": 6
+      },
+      {
+        "name": "unknown",
+        "index": 396,
+        "operation": "reflection-native-registry",
+        "previous": 6,
+        "current": 0
+      },
+      {
+        "name": "OFF",
+        "index": 167,
+        "operation": "mipmap-white",
+        "previous": 0,
+        "current": 6
+      },
+      {
+        "name": "OFF",
+        "index": 173,
+        "operation": "mipmap-hdr-white",
+        "previous": 6,
+        "current": 0
+      },
+      {
+        "name": "OFF",
+        "index": 185,
+        "operation": "point-restored",
+        "previous": 6,
+        "current": 0
+      },
+      {
+        "name": "OFF",
+        "index": 196,
+        "operation": "reflection-native-registry",
+        "previous": 0,
+        "current": 6
+      },
+      {
+        "name": "components-only",
+        "index": 161,
+        "operation": "combined-hdr-white",
+        "previous": 0,
+        "current": 6
+      },
+      {
+        "name": "components-only",
+        "index": 162,
+        "operation": "combined-hdr-black",
+        "previous": 6,
+        "current": 0
+      },
+      {
+        "name": "components-only",
+        "index": 184,
+        "operation": "point-removed",
+        "previous": 0,
+        "current": 6
+      },
+      {
+        "name": "components-only",
+        "index": 196,
+        "operation": "reflection-native-registry",
+        "previous": 6,
+        "current": 0
+      }
+    ],
+    "nativeQueryReductions": [
+      {
+        "name": "parent-OFF",
+        "index": 0,
+        "operation": "portableConstruct",
+        "previous": 1,
+        "current": 0,
+        "sourceSHA256": "5aaf730d5907a8584004b3e29c1e541c61f022d71c22990118318ee3b622307d"
+      }
+    ],
+    "queryProof": {
+      "current": {
+        "sha256": "359ba0bbb132410c6a2303a30e346a2dfbb9812a041f922c28bbee4adf04f91a",
+        "player": "5d255791c68dfe8f2ab8082415dd7e6e0631dee04d8938e9a8ef86455fbbbec6",
+        "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+        "native": true,
+        "rawLog": "60e1abaa4af1b0e7bc228fd24025c8ac0f7593eed7c3e28ca8f0955a6af7bdbd"
+      },
+      "old": {
+        "sha256": "2f25c6c123eaa845a364a5f7cde97930c8febb3bc5e7cc758f74444e6866b2fb",
+        "player": "31234b5b1b078a8975a5a5f4b16fe66f2e899831f3787f9ecb2a92eba7295e6c",
+        "engineJS": "059499ed3d9cf9400fb7ea9f13139c98a150f8dd12463c7d163612e0ab521e80",
+        "native": false,
+        "rawLog": "783b90f5d844908a5da06cfae6d3c33f141243b66031ee0e42328c28a20a5612"
+      },
+      "old-newSDK": {
+        "sha256": "65b19f18c71e00221569774f18a85ab2abc580bf1a18c9a1a9417d6e4078dc8a",
+        "player": "31234b5b1b078a8975a5a5f4b16fe66f2e899831f3787f9ecb2a92eba7295e6c",
+        "engineJS": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+        "native": false,
+        "rawLog": "f8d5920d37f5fed1bbc7fd3e00f32ba9e4c26615c58d5b3a8191363a3b4b2ffc"
+      }
+    }
+  },
+  "missing": [],
+  "transcript": "fea4fd4c91114ca1d2e5457b5b3b4b659824503d8871a6454d3f251086942b35",
+  "limitations": [
+    "This checkpoint covers the existing directed Windows configurations, not every engine API or the whole-frame objective.",
+    "Raw V8 coverage offsets remain in artifacts; comparisons use operation order and executed function names/counts, plus explicit nested frame invariants.",
+    "Only the existing exact-source lazy math getter is normalized by bounded 0/6 counts in explicit fallback configurations. Native ON is not exempted.",
+    "One former script query in OFF portableConstruct is absent because NativeLegacyNodeQueries now supplies that helper; exact old source and three runtime identity/dependency probes verify the reduction.",
+    "Fixture/probe fields identify current test declarations; historical binary attribution is preserved by immutable player/SDK snapshots."
+  ],
+  "sources": {
+    "stage-frame-runtime-cohort.cjs": "99d19883a27b3b0117f0fcda73d873de275d957a7e40173d6ed5f33497108158",
+    "run-frame-runtime-cohort.cjs": "cc97bd42e1bb49c63b2c1cc0d1db4c25df849c0c3554588ec5b60a8d20710b33",
+    "run-frame-runtime-core.cjs": "bef7eaf2c7fe2b7f85f7937424ece2b004da708084aafc577e0418b91aa26535",
+    "audit-frame-runtime-cohort.cjs": "a0639dcfd1b07b32b5a34ebb998bd44d3141eb13e0589ef212dc89a60ad82c61",
+    "verify-frame-runtime-cohort.cjs": "916ac8b29a175f2e4cafb5362bdac91e4e9438482977c7f1583774b5e9804ec7"
+  }
+}

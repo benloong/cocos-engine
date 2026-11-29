@@ -6,6 +6,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-30 公开构造与组件 API 迁移后的完整 Windows 队列已验收。** 使用修复后的产品源码 `1a53408485`、SDK `d478c325…149e08` 和五种当前源码播放器，从第一项完成177 配置、额外普通 Release ON → OFF → ON 回退及12 项无 VM 核心测试。原始日志、播放器/缓存、资源、夹具来源及观察用 SDK 均复核通过，最终行为差异和未解释引擎执行差异为零。沿用既有精确正文、具名兼容配置的0/6惰性缓存规则，本轮记录29 项变化；三组实际查询探针重新证明 OFF 的一次旧脚本查询已由原生 helper 替代，未增加 Native 零脚本豁免。此前43 项后的失败队列仍保留。当前 Windows 队列签收推进到本批源码；接下来按[对象模型审计](native-component-object-model-audit.md)建立构造基线并收口内部组件、原生复制、Prefab/ScriptComponent 构造、状态权威和实现隐藏，整帧最终目标仍未签收。[完整检查点](acceptance/native-2d-20261130/native-frame-runtime-after-source-proxy-checkpoint.json) · [范围与复现](native-input-runtime.md#公开构造与组件-api-迁移后的完整-windows-队列)
+
 **2026-11-30 完整 Windows 队列发现并修复指针输入 Vec2 代理回归。** 保留 `15b1511f16` 的失败队列：前43 项完成，第44 项 pointer-source 在 opaqueState 路径尝试构造 null。旧播放器配新 SDK、新播放器配旧 SDK 均通过，定位到输入回退直接对公开 Vec2 代理调用 V8 GetPrototype。C++ 以私有标记识别自身构造代理，读取声明类的实际父构造；未知代理和父构造覆写交给实际构造，保留冻结返回值的严格写入及原始异常。新增双 VM 的28 个区间无引擎脚本，310 个相关区间继续为零；鼠标、触摸与旧 SDK 输入的行为、API 进入次数和执行形状与既有基线完全一致，无新增计数豁免。普通 Release 回退、三个 C++/头文件格式、栈和40 项 Jest 通过；JSB/Web 产品代码与 SDK 不改。下一步以修复后的五种播放器重新执行177 配置、12 项核心测试和三组查询身份验证，完整 Windows 与整帧总门禁尚未推进。[修复检查点](acceptance/native-2d-20261130/native-pointer-source-proxy-checkpoint.json) · [职责与复现](native-input-runtime.md#指针输入回退与-vec2-构造代理)
 
 **2026-11-30 Graphics 公开 API 与路径依赖检查点。** C++ 接管 Graphics 路径/绘制方法、impl 访问器、延迟后端创建、样式/材质同步、颜色视图、恢复和既有刷新/诊断入口；JSB 只交接原生类型命名空间、DEBUG 常量和诊断引用，Web 不改。保留可选调用、字段重读、fillRect 对公开方法的动态覆写、构造/样式错误及部分状态。双 VM 的320 个专项区间无引擎脚本，同包旧播放器有298 个残留且结果/轨迹一致；相关1,694 个回归区间、Widget 每 VM 1,152 项、Camera/Canvas、旧 SDK 和普通 Release ON → OFF → ON 回退通过。原渲染 API 清单的170 个区间全部无引擎脚本，关闭这一已测清单的零执行门禁；完整公开面和整帧门禁继续开放。格式/栈、类型、40 项 Jest 与 HTML5 哈希通过。下一步重建当前源码的完整 Windows 队列，再推进 Prefab/ScriptComponent 构造、状态权威与实现隐藏。[检查点](acceptance/native-2d-20261130/native-graphics-public-api-checkpoint.json) · [职责与复现](native-input-runtime.md#graphics-公开-api-与路径依赖)
@@ -302,6 +304,8 @@ C++ Node 用原始 `Component *` 数组按挂载顺序保有组件，挂载与�
 Native 组件的逐类 JSB 薄壳直接适配绑定类型，提供脚本访问、类注册和 TS 序列化。脚本可继承公共 Component，具体 Native 组件只允许访问。面向用户的声明保留组件查询、属性和事件订阅等公开 API。工厂挂载、保活、激活批次和帧阶段推进属于绑定内部接口。平台接入采用 Native 专用 C++、JSB 和构建替换入口，Web 源实现沿用原路径。[组件设计](native-component-lifecycle-design.md) · [逐类清单与资源依赖](native-2d-implementation-matrix.md)
 
 ### 脚本公开面与 JSB 职责门禁（2026-11-27 确认）
+
+2026-11-30 的[对象模型收口审计](native-component-object-model-audit.md)另列了当前源码仍保留的 Component managed/借用分支、RichText 独立组件所有权、Node 核心复制入口及 Prefab/用户组件基类构造。完整 Windows 队列后按其中的依赖推进；已测路径零脚本不能替代这些门禁，Native 默认组件仍须消除 isManagedComponent 判断，内部实现对象不得扩展脚本公开面。
 
 只有用户脚本 API 需要使用的类型才导出到脚本层。C++ 类型是否参与帧循环、是否被公开类型持有，都不能作为导出理由。逐类 `.jsb.ts` 薄壳仍按既定 Asset、Node、Component 及其公开子类范围建设；其余既有公开 API 按需绑定，不为所有原生类型生成薄壳。
 

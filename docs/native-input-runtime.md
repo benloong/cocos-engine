@@ -3803,3 +3803,22 @@ node native/tests/2d-poc/verify-pointer-source-proxy.cjs native/tests/2d-poc/bui
 ```
 
 [修复检查点](acceptance/native-2d-20261130/native-pointer-source-proxy-checkpoint.json) 只签收该回归修复及相关用例。完整 Windows 队列须使用修复后五种播放器从头重跑177 配置、普通 Release 回退和12 项无 VM 核心测试，并复核三组查询身份；随后继续 Prefab/ScriptComponent 构造、状态权威、内部隐藏及平台门禁。整帧最终目标尚未完成。
+
+## 公开构造与组件 API 迁移后的完整 Windows 队列
+
+2026-11-30，以产品源码 `1a534084857874c663ca5e1a8fb55c97c2ff9d50` 和 Native SDK `d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08`，在独立目录 `build/native-director-stage3/frame-runtime-cohort-after-source-proxy` 从头执行完整 Windows 队列。使用修复后重建的带探针 ON/OFF、仅组件开启、普通 Release ON/OFF 五种播放器；普通 Release 未启用逐函数计数探针。此前 `15b1511f16` 的失败队列和原始错误继续保留，未用其前43 项抵作新源码结果。
+
+177 项配置及额外的普通 Release ON → OFF → ON 回退均通过，队列进程正常退出后才开始核心测试与查询探针。12 项当前源码无 VM 测试覆盖 Root 对象池、Director、运行时事件、指针处理、Node 输入、触点/认领、Widget、Button 与 Toggle，全部正常退出。GLES 测试与播放器测试保持串行。
+
+完整核验器逐项检查播放器、编译缓存、SDK/项目资源、夹具/探针来源和原始日志；最终行为差异、未解释的引擎执行差异和缺失输出均为零。原有精确正文 SHA-256 `91832d69…e17b2` 的惰性数学 getter，在原有具名兼容配置中本轮出现29 项0/6变化；没有扩大适用工况，也没有将该规则用于正常 Native 零执行区间。
+
+OFF portableConstruct 缺少一次旧脚本查询的差异，仍以三个真实运行验证：当前 OFF 的 Node._findComponent 为 Native；旧播放器分别配旧、新 SDK 均为原脚本函数，且旧函数的精确源码指纹与此前记录一致。三组均按相同依赖生成 UIOpacity、UITransform、RenderRoot2D。该差异由实际原生实现替代解释，未作为未知执行差异忽略。
+
+```powershell
+node native/tests/2d-poc/run-frame-runtime-cohort.cjs native/tests/2d-poc/build/native-director-stage3/frame-runtime-cohort-after-source-proxy
+node native/tests/2d-poc/run-frame-runtime-core.cjs native/tests/2d-poc/build/native-director-stage3/frame-runtime-cohort-after-source-proxy
+node native/tests/2d-poc/run-legacy-query-identity.cjs <对应播放器.exe> <对应资源目录> <legacy-query输出.json>
+node native/tests/2d-poc/verify-frame-runtime-cohort.cjs native/tests/2d-poc/build/native-director-stage3/frame-runtime-cohort-after-source-proxy docs/acceptance/native-2d-20261130/native-frame-runtime-after-source-proxy-checkpoint.json
+```
+
+[检查点](acceptance/native-2d-20261130/native-frame-runtime-after-source-proxy-checkpoint.json) 只推进本批源码的 Windows 既有配置和普通 Release 回退签收。组件执行清单零脚本与完整对象模型是不同要求：[对象模型审计](native-component-object-model-audit.md) 已记录当前 Component 的 managed/借用分支、RichText 内部组件所有权、Node 核心复制入口和 Prefab/用户组件基类构造。下一批依次建立实际构造基线、收口组件所有权和原生复制能力，再继续 UI/Root/注册表状态权威与内部导出。更广的 API、DEBUG/Editor、真实平台输入/像素和其他平台保持各自门禁，整帧最终目标没有完成。
