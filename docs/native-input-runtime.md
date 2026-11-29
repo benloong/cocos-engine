@@ -3344,6 +3344,26 @@ node native/tests/2d-poc/run-button-pointer.cjs <player.exe> <data目录> <输�
 node native/tests/2d-poc/verify-legacy-component-queries.cjs native/tests/2d-poc/build/native-director-stage3/legacy-component-queries docs/acceptance/native-2d-20261129/native-legacy-component-query-checkpoint.json
 ```
 
+### 公开 Native Color 构造检查点
+
+控件公开 API 上原先两个 `color-write` 残留来自用户回调内的 `new cc.Color(...)`，实际执行了 ValueType 与 Color 构造函数。只更换组件颜色视图或 set 方法不能消除此调用。本轮增加 Native 专用数学出口，选择 C++ 安装的 Color 构造代理与 color 工厂；共享 `color.ts`、`index.ts` 和 `value-type.ts` 不改。OFF、仅组件开启和旧播放器保留原构造声明，Native 选择仍由已有完整运行时能力决定，不新增独立脚本接口。
+
+两份薄壳只声明同等数学公开出口，并交接 Color、ValueType、原型/静态描述符、类注册表及既有 legacy 命名空间。原生构造代理复用原共享类的原型、静态属性和声明元数据，更新原型 constructor 和原有 cc.Color 注册身份；不导出构造处理器或颜色存储实现类型。C++ 完成分配、可变 super/newTarget、四通道缓冲区初始化、重载分支与工厂构造，拒绝无 new 的类调用，保留原 color 函数可被 new 调用的行为。用户改变父构造器、覆写 set/fromHEX 或返回冻结对象时，按原顺序调用并保留原始异常。
+
+HEX 默认方法迁入 C++，保留短字符串展开、Number 与 substring 的动态覆写、数值对象的重复转换和通道写入次序。专项还发现既有 Native Color.set 对 `_data` 只读取一次，而原 TS 的条件测试和复制调用各读一次；已恢复两次读取，验证 getter 每次返回不同缓冲区时采用第二个结果。C++ 没有新增智能指针、序列化实现或脚本公开实现类。
+
+Windows MSVC x64 instrumented Release ON、OFF、仅组件开启的 61 项操作结果逐项相同。覆盖缺省/通道/对象/缓冲区/字符串重载、截断钳位、无效输入、HEX、派生类、额外实参、动态 super、冻结对象、方法覆写、原始 Symbol、getter 次数、Number/substring 覆写、类注册、GC 和 VM 重启。Native 两个 VM 的 122 个 Color 区间无引擎脚本；原有 40 个控件 API 和38 个指针区间也全部无引擎脚本。旧 ON 可执行文件使用同一新 SDK 仍有两个 ValueType/Color 构造区间，构成未关闭观察器的正校准。OFF 和仅组件开启的每次 61 个区间中各有60 个实际执行引擎脚本，保留真实回退证据。
+
+Widget 双 VM/1152 数值用例、Camera/Canvas、UI/复合渲染、GC/VM 重启回归通过。原有五套 Color/UI/Node Jest 共36 项通过，新增数学公开出口对齐检查一项通过；TypeScript、仓库 clang-format 12.0.1 通过。Native 模块替换仅在 NATIVE 条件下生效，HTML5 实际重建 SHA-256 保持 `44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db`。
+
+本检查点关闭已观测的公开构造残留，不代表整个数学模块已迁移：内部直接 import 共享 Color 的代码仍持有原 lexical 构造引用，其他 Color/数学方法也待迁移；已下沉的默认 Native 组件值创建继续使用 C++ 分配路径。完整事件解析器/getter 覆写、其他控件 API、普通 Release 回退、当前源码完整 Windows 队列、OS 输入与控件像素、其余 UI/Root、内部隐藏和最终平台门禁保持开放。[核验记录](acceptance/native-2d-20261129/native-color-constructor-checkpoint.json)
+
+```powershell
+node native/tests/2d-poc/run-color-constructor.cjs <player.exe> <data目录> <输出.json> ON
+# OFF 和仅组件开启使用 OFF 参数，仍执行同一行为矩阵。
+node native/tests/2d-poc/verify-color-constructor.cjs native/tests/2d-poc/build/native-director-stage3/color-constructor docs/acceptance/native-2d-20261129/native-color-constructor-checkpoint.json
+```
+
 ### PoC build 重复运行时清理
 
 用户要求腾出构建空间后，检查发现旧临时运行目录的 DLL 副本约占 629 GiB。本次按保留快照逐文件核对名称、大小和 SHA-256，仅删除旧临时运行目录中的重复普通 DLL；跳过链接、活动播放器、当前控件测试目录、CMake 缓存及正式基线目录。共删除 47,776 个文件，释放 74.39 GiB，结束时可用 80.01 GiB。逐个删除路径复核不存在，41 个保留参照文件哈希不变，SDK、资源、可执行文件及日志均保留。

@@ -377,6 +377,7 @@
                 "cocos/core/platform/screen.ts": "cocos/core/platform/screen.jsb.ts",
                 "cocos/core/scheduler.ts": "cocos/core/scheduler.jsb.ts",
                 "cocos/core/system.ts": "cocos/core/system.jsb.ts",
+                "cocos/core/math/index.ts": "cocos/core/math/index.jsb.ts",
                 "cocos/core/memop/pool.ts": "cocos/core/memop/pool.jsb.ts",
                 "cocos/core/platform/debug.ts": "cocos/core/platform/debug.jsb.ts",
                 "cocos/game/director.ts": "cocos/game/director-export.jsb.ts",

@@ -1,0 +1,117 @@
+{
+  "date": "2026-11-29",
+  "batch": 88,
+  "status": "Native public Color constructor, factory and HEX checkpoint; remaining math/control/frame gates are open",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "predecessor": "e5ea6580e1",
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-legacy-component-query-checkpoint.json",
+    "sha256": "527c8d3cd77e5467441e09f96ea3fc4f7cfd0e03c761c6f383b7bdf068b7ef05"
+  },
+  "scope": "Windows MSVC x64 instrumented Release ON/OFF/components-only; ON two VM runs, public math export parity and unchanged actual Web package",
+  "gates": {
+    "publicColorConstructorNative": true,
+    "colorFactoryNative": true,
+    "colorHEXNative": true,
+    "overloadParity": true,
+    "liveNewTarget": true,
+    "temporarySuper": true,
+    "strictFieldWrite": true,
+    "userOverrides": true,
+    "rawExceptionIdentity": true,
+    "repeatedDataGetter": true,
+    "classRegistryIdentity": true,
+    "publicExportParity": true,
+    "webUnchanged": true,
+    "nativeFormat": true,
+    "noNewPublicImplementationTypes": true,
+    "noNewSmartPointers": true,
+    "bindingColorConstructorResidualRemoved": true,
+    "completeMathAPI": false,
+    "completeControlAPI": false,
+    "ordinaryReleaseRollback": false,
+    "fullWindowsCohort": false,
+    "actualOSIngress": false,
+    "fullFrame": false
+  },
+  "configurations": {
+    "ON": {
+      "player": "f8a2614847d921f7a638548bdae3a1a4895954d726d3b79b0d6d7af3b6555c73",
+      "api": "ON",
+      "director": "ON",
+      "reports": {
+        "color": "f009b1efc6c2fa443d1bd7d2dc30363f6899a3caf327b64d2d73c84b46e53c38",
+        "bindings": "f6cf89a53dc65129ff8baa732010ffe1e608f20303a1a0053e79df9351b63bda",
+        "pointer": "c73e0c48638c6cddf86dc7dcce3d339b964d2067ba8e701052fc36d044faaf80"
+      }
+    },
+    "OFF": {
+      "player": "c709d7cd49fb18d5fa44c2c0d33e72b041695114dc93fdbf236b2f0ea47da282",
+      "api": "OFF",
+      "director": "OFF",
+      "reports": {
+        "color": "1fbb6b3b0b6e8e1d38555de5108db1d859a2300b1ba0ee94eddce62859aff60b",
+        "bindings": "d0ac7a5bc23a19cfdc53b545b98bad6fd62686475420c0c47956e1a2c5f87517",
+        "pointer": "d6402dfbadf32226afa4e4673f7a8b2860237b5379dfc94a05179651d883bfd4"
+      }
+    },
+    "components-only": {
+      "player": "30015cdff621873a21403711801c028db19953137b6266c0a82a87f9102e0609",
+      "api": "ON",
+      "director": "OFF",
+      "reports": {
+        "color": "184972e3031723afa10391bf435b0e9757952494fd254c567e7ee7d53ee18e0f",
+        "bindings": "f7059c3916071c56af12e16f6526cc2c1bb820731755b6996d7dc115fca1621e",
+        "pointer": "dfe9f24e4d101f55161ebc9941c6ad1a545774cf7508e25508d85027a4d9cbee"
+      }
+    }
+  },
+  "engineJS": "0b77552d19e4b0b07f0dcc81559f032388a13de99ee81f3cb22309b850bdf4dd",
+  "web": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db",
+  "observations": {
+    "nativeColorIntervals": 122,
+    "nativePublicControlIntervals": 40,
+    "nativePointerIntervals": 38,
+    "nativeZeroEngineTotal": 200,
+    "fallbackColorIntervalsEach": 61,
+    "fallbackEngineIntervalsEach": 60,
+    "oldColorConstructorResiduals": 2,
+    "currentColorConstructorResiduals": 0
+  },
+  "calibration": {
+    "oldPlayer": "bed16f7c69568abcefa69c03d1fc7acd50bf0fc455e5a06659118b04e21611e8",
+    "sameNewSDK": true,
+    "report": "581bc46475211dec6402e0c4a4110ccd54db80de4dc5ff3aa6fe8c29d192a915",
+    "residualFunctions": [
+      "ValueType",
+      "Color"
+    ]
+  },
+  "regression": {
+    "widgets.json": "3726ae29cc8b2a1281e0a454dbd51effb2e8466a9d9ba84714fbc56a25e3e0e1",
+    "camera-canvas.json": "ecd6b0ddd954f77d064915103da40422bd831c0cc76725c23e99006a0ce3492a",
+    "tsc.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jest.log": "5be562d1667f626c3e2c5d5721e1d3ba1883b68d2c04fc5be75eef9d5d80939a",
+    "export-test.log": "d1a8e86a780788a90827c6a78386d1366ab3845ee0e0bae6bd9be7734b93d13a",
+    "format.log": "f788d653e694372fafdf90dcfa17ccc18793b27f4375af7c2cec9a8298f3ffba",
+    "web-build.log": "c9bd2374cffbd1703b6edfb45e512ae58e6384790810b4839269d122672b8f06"
+  },
+  "sourceHashes": {
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "6b4e7d1716f7d94da1575818868b459b73b1837fababa422bc83af3a975bb841",
+    "cc.config.json": "d6880607224b66736bc0cc0e4461e73e0e9b70c5dedeaa5eb59e498093d8ecd0",
+    "cocos/core/math/index.jsb.ts": "b9cc56f532806758078d52fcbd79d8cceead250b379c06938acd2a21e3634861",
+    "cocos/core/math/color.jsb.ts": "6b68133a37f633aedcf7141cfa66e61c1ba51d502d6cfdb82abda29ff49cefb3",
+    "tests/core/math/native-math-exports.test.ts": "033edb87aae7ac5bcd0a6f7581eca5250be30857c0e60d5e0a6fdbdc030ab71f",
+    "native/tests/2d-poc/color-constructor-fixture.js": "3453a36e7719f8710f5f4c712e7f92877b44bc0de7c0d922a4feb63c1984db8b",
+    "native/tests/2d-poc/run-color-constructor.cjs": "1960b1293f306dcd78656b330c3712979e8e25db87018078482f2d97bda44cf6",
+    "native/tests/2d-poc/verify-color-constructor.cjs": "c02996889ade828a34af784b8dc148704d6b3f76f9e025f1ad3aaaa67f107566"
+  },
+  "pending": [
+    "Other Color/math methods and remaining engine lexical constructors",
+    "Complete serialized event resolver/getter overrides and control APIs",
+    "Real OS input/control pixels, ordinary Release rollback and current-source full Windows cohort",
+    "Remaining UI/Root services, internal export hiding, other platforms/backends and final whole-frame gates"
+  ],
+  "limitations": "Native math barrel selects the public Color proxy and color factory. Shared Color and ValueType source files are unchanged; direct internal imports retain their original lexical constructor. C++ preserves the shared prototype/metadata and handles observed native component value allocation. This checkpoint does not claim complete math migration or whole-frame zero-engine execution."
+}

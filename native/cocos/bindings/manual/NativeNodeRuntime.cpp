@@ -105,6 +105,9 @@ enum Method { FIELD,
               COLOR_SET_VALUE,
               COLOR_CLONE,
               COLOR_FROM_BITS,
+              COLOR_CONSTRUCT,
+              COLOR_FACTORY,
+              COLOR_FROM_HEX,
               RECT_CLONE,
               COLOR_VIEW_CREATE,
               COLOR_VIEW_WRITE,
@@ -1113,13 +1116,16 @@ bool colorBytes(Value& result) {
     Value type;
     return get(context()->Global(), "Uint8ClampedArray", type) && construct(type, {v8::Integer::New(isolate(), 4)}, type, result);
 }
-bool colorValue(const Arguments& arguments, Value& result) {
+bool initializeColor(Value receiver, const Arguments& arguments) {
     Value data, method, ignored;
-    if (!componentValue(js(componentColor), result) || !colorBytes(data) || !set(result, "_data", data)) return false;
+    if (!colorBytes(data) || !set(receiver, "_data", data)) return false;
     const auto first = arguments.empty() ? undefined() : arguments[0];
-    if (first->IsString()) return dynamic(result, "fromHEX", {first}, ignored);
+    if (first->IsString()) return dynamic(receiver, "fromHEX", {first}, ignored);
     const bool rgba = arguments.size() > 1 && !arguments[1]->IsUndefined();
-    return get(result, "set", method) && call(method, result, rgba ? arguments : Arguments{first}, ignored);
+    return get(receiver, "set", method) && call(method, receiver, rgba ? arguments : Arguments{first}, ignored);
+}
+bool colorValue(const Arguments& arguments, Value& result) {
+    return componentValue(js(componentColor), result) && initializeColor(result, arguments);
 }
 bool syncColorView(Value binding) {
     Value owner, native, bits, bytes;
@@ -2282,7 +2288,7 @@ bool configureComponentValues(Value values) {
             for (const char* name : {"r", "g", "b", "a"}) {
                 if (!installMember(proto, descriptors, name, COLOR_GET, 0, true, COLOR_SET, {key(std::to_string(channel++).c_str())}, true, true)) return false;
             }
-            if (!installMember(proto, descriptors, "set", COLOR_SET_VALUE, 4, false, NO_SETTER, {}, true, true) || !installMember(proto, descriptors, "clone", COLOR_CLONE, 0, false, NO_SETTER, {}, true, true) || !get(values, "colorStatics", snapshot) || !snapshot->IsObject() || !installMember(constructor.As<v8::Object>(), snapshot.As<v8::Object>(), "fromUint32", COLOR_FROM_BITS, 2, false, NO_SETTER, {}, true, true)) return false;
+            if (!installMember(proto, descriptors, "set", COLOR_SET_VALUE, 4, false, NO_SETTER, {}, true, true) || !installMember(proto, descriptors, "clone", COLOR_CLONE, 0, false, NO_SETTER, {}, true, true) || !installMember(proto, descriptors, "fromHEX", COLOR_FROM_HEX, 1, false, NO_SETTER, {}, true, true) || !get(values, "colorStatics", snapshot) || !snapshot->IsObject() || !installMember(constructor.As<v8::Object>(), snapshot.As<v8::Object>(), "fromUint32", COLOR_FROM_BITS, 2, false, NO_SETTER, {}, true, true)) return false;
         }
         if (!get(values, "rect", constructor)) return false;
         if (constructor->IsFunction() && !componentRect.isObject()) {
@@ -6940,6 +6946,75 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         if (!truth(binding)) return true;
         return syncColorView(binding) && set(binding, "owner", v8::Null(isolate())) && colorData(arg(0), binding, true) && dynamic(js(colorBindings), "delete", {arg(0)}, ignored);
     }
+    if (kind == COLOR_CONSTRUCT) {
+        Value base, parent;
+        if (!capture(1, base) || !call(js(reflectPrototype), undefined(), {arg(0)}, parent)) return false;
+        if (parent->StrictEquals(base)) {
+            if (!allocate(arg(2), result)) return false;
+        } else if (!construct(parent, {}, arg(2), result))
+            return false;
+        Arguments channels;
+        for (uint32_t i = 0; i < 4; ++i) {
+            if (!get(arg(1), v8::Integer::NewFromUnsigned(isolate(), i), value)) return false;
+            channels.push_back(value);
+        }
+        return initializeColor(result, channels);
+    }
+    if (kind == COLOR_FACTORY) {
+        if (!capture(1, value)) return false;
+        return construct(value, {arg(0), arg(1), arg(2), arg(3)}, value, result);
+    }
+    if (kind == COLOR_FROM_HEX) {
+        Value hex = arg(0), length;
+        if (hex->IsString()) {
+            if (!get(hex, "0", value)) return false;
+            if (value->StrictEquals(key("#")) && !dynamic(hex, "substring", {v8::Integer::New(isolate(), 1)}, hex)) return false;
+            if (!get(hex, "length", length)) return false;
+            if (length->StrictEquals(v8::Integer::New(isolate(), 6))) {
+                if (!add_native_pointer_values(hex, key("FF"), hex)) return false;
+            } else {
+                if (!get(hex, "length", length)) return false;
+                uint32_t count = 0;
+                if (length->StrictEquals(v8::Integer::New(isolate(), 3)))
+                    count = 6;
+                else {
+                    if (!get(hex, "length", length)) return false;
+                    if (length->StrictEquals(v8::Integer::New(isolate(), 4))) count = 8;
+                }
+                if (count != 0) {
+                    Value expanded;
+                    if (!get(hex, "0", expanded)) return false;
+                    for (uint32_t i = 1; i < count; ++i) {
+                        if (!get(hex, v8::Integer::NewFromUnsigned(isolate(), i / 2), value) || !add_native_pointer_values(expanded, value, expanded)) return false;
+                    }
+                    if (count == 6) {
+                        v8::Local<v8::String> text;
+                        if (!expanded->ToString(context()).ToLocal(&text)) return false;
+                        expanded = v8::String::Concat(isolate(), text, key("FF"));
+                    }
+                    hex = expanded;
+                }
+            }
+            v8::Local<v8::String> text;
+            if (!hex->ToString(context()).ToLocal(&text) || !get(context()->Global(), "Number", method) || !call(method, undefined(), {v8::String::Concat(isolate(), key("0x"), text)}, hex)) return false;
+        } else {
+            int order;
+            bool unordered;
+            if (!compare_native_pointer_values(hex, v8::Integer::New(isolate(), 0x1000000), order, unordered)) return false;
+            if (!unordered && order < 0) {
+                int32_t bits;
+                if (!hex->Int32Value(context()).To(&bits)) return false;
+                hex = v8::Number::New(isolate(), static_cast<int32_t>(static_cast<uint32_t>(bits) << 8U) + 255.0);
+            }
+        }
+        const char* const channels[]{"r", "g", "b", "a"};
+        for (uint32_t i = 0; i < 4; ++i) {
+            uint32_t bits;
+            if (!hex->Uint32Value(context()).To(&bits) || !set(receiver, channels[i], v8::Integer::NewFromUnsigned(isolate(), (bits >> (24U - 8U * i)) & 255U))) return false;
+        }
+        result = receiver;
+        return true;
+    }
     if (kind == COLOR_GET || kind == COLOR_SET) {
         return get(receiver, "_data", value) && capture(1, name) && (kind == COLOR_GET ? get(value, name, result) : set(value, name, arg(0)));
     }
@@ -6949,7 +7024,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         const bool object = (arg(0)->IsObject() && !arg(0).As<v8::Object>()->IsCallable()) || arg(0)->IsNull();
         if (object) {
             if (!get(arg(0), "_data", other)) return false;
-            if (truth(other)) return dynamic(value, "set", {other}, ignored);
+            if (truth(other)) return get(arg(0), "_data", other) && dynamic(value, "set", {other}, ignored);
         }
         const char* const channels[]{"r", "g", "b", "a"};
         for (uint32_t i = 0; i < 4; ++i) {
@@ -7388,10 +7463,10 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
             builtinPipelineObserverCleanup = false;
         });
     };
-    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411) {
+    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281) {
         uint64_t sdkHash = UINT64_C(14695981039346656037);
         for (const unsigned char byte : text) sdkHash = (sdkHash ^ byte) * UINT64_C(1099511628211);
-        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74)) {
+        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d)) {
             registerCleanup();
             geometryScripts.push_back(scriptId);
         }
@@ -7768,6 +7843,30 @@ bool configure_native_node_views(Object metadata, Value& response) {
             if (!managerView.isObject() || !shrinkView.isObject() || !install_native_pool_lifecycle(managerView.toObject(), shrinkView.toObject(), nullptr, nullptr) || !packet->CreateDataProperty(context(), key("type"), proxy).FromMaybe(false)) return false;
             response = packet;
         }
+    }
+    if (!get(metadata, "colorConstructor", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        Value values, base, constructTrap, applyTrap, current, registry, legacyObject;
+        if (!get(setup, "values", values) || !configureComponentValues(values) || !get(values, "color", type) || !get(values, "base", base) || !get(type, "prototype", prototype)) return false;
+        const auto handler = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
+        v8::Local<v8::Proxy> proxy;
+        if (!make(COLOR_CONSTRUCT, "construct", 3, {base}, constructTrap) || !make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key("Color")}, applyTrap) || !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) || !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
+        if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
+        Value original, writable, enumerable, configurable;
+        if (current->IsObject() && own(current.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {
+            if (!get(current, "writable", writable) || !get(current, "enumerable", enumerable) || !get(current, "configurable", configurable)) return false;
+            v8::PropertyDescriptor descriptor(proxy, truth(writable));
+            descriptor.set_enumerable(truth(enumerable));
+            descriptor.set_configurable(truth(configurable));
+            if (!prototype.As<v8::Object>()->DefineProperty(context(), key("constructor"), descriptor).FromMaybe(false)) return false;
+        }
+        if (!make(COLOR_FACTORY, "color", 4, {proxy}, value, true) || !packet->CreateDataProperty(context(), key("type"), proxy).FromMaybe(false) || !packet->CreateDataProperty(context(), key("factory"), value).FromMaybe(false) || !get(setup, "legacy", legacyObject) || !set(legacyObject, "Color", proxy) || !set(legacyObject, "color", value)) return false;
+        for (const auto* name : {"ids", "names"}) {
+            if (!get(setup, name, registry) || !get(registry, "cc.Color", current)) return false;
+            if (current->StrictEquals(type) && !set(registry, "cc.Color", proxy)) return false;
+        }
+        response = packet;
     }
     if (!get(metadata, "baseConstructor", setup)) return false;
     if (setup->IsObject()) {
