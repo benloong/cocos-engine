@@ -4,7 +4,7 @@ import './deprecated';
 import './math-native-ext';
 
 export { bits };
-export { Vec2, v2 } from './vec2';
+export { Vec2, v2 } from './vec2.jsb';
 export { Vec3, v3 } from './vec3';
 export { Vec4, v4 } from './vec4';
 export { Quat, quat } from './quat';

@@ -118,6 +118,9 @@ enum Method { FIELD,
               RENDERER_PRIORITY_GET,
               RENDERER_PRIORITY_SET,
               RENDERER_STRING_SET,
+              VEC2_CONSTRUCT,
+              VEC2_FACTORY,
+              VEC2_CLONE,
               SCENE_CTOR,
               SCENE_GLOBAL_GET,
               SCENE_GLOBAL_SET,
@@ -1158,7 +1161,11 @@ bool releaseComponent(Value receiver, Value owner) {
 }
 bool uiMath(bool size, Value& result) {
     const auto constructor = js(size ? uiSize : uiVec2);
-    const auto parent = constructor.As<v8::Object>()->GetPrototype();
+    Value parent;
+    if (constructor->IsProxy()) {
+        if (!call(js(reflectPrototype), undefined(), {constructor}, parent)) return false;
+    } else
+        parent = constructor.As<v8::Object>()->GetPrototype();
     if (parent->StrictEquals(js(uiValueType))) {
         if (!allocate(constructor, result)) return false;
     } else if (!construct(parent, {}, constructor, result))
@@ -1172,6 +1179,12 @@ bool componentValue(Value constructor, Value& result) {
     } else
         parent = constructor.As<v8::Object>()->GetPrototype();
     return parent->StrictEquals(js(componentValueType)) ? allocate(constructor, result) : construct(parent, {}, constructor, result);
+}
+bool initializeVec2(Value owner, Value x, Value y) {
+    Value value;
+    if (x->IsNull() || (x->IsObject() && !x->IsFunction()))
+        return get(x, "x", value) && set(owner, "x", value) && get(x, "y", value) && set(owner, "y", value);
+    return set(owner, "x", truth(x) ? x : Value(v8::Integer::New(isolate(), 0))) && set(owner, "y", truth(y) ? y : Value(v8::Integer::New(isolate(), 0)));
 }
 bool colorBytes(Value& result) {
     Value type;
@@ -6235,6 +6248,22 @@ bool installRendererRestoration(Value prototype, Value descriptors, Value type, 
     }
     return !type->StrictEquals(key("RichText")) || installMember(proto, snapshot, "_syncFont", RICH_RESTORE_FONT, 0, false, NO_SETTER, captures, true, true);
 }
+bool vec2ConstructorCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
+    Value type, parent, x, y;
+    if (!data->Get(context(), 1).ToLocal(&type)) return false;
+    if (kind == VEC2_FACTORY) return construct(type, {arg(0), arg(1)}, type, result);
+    if (kind == VEC2_CLONE) return get(receiver, "x", x) && get(receiver, "y", y) && construct(type, {x, y}, type, result);
+    if (!call(js(reflectPrototype), undefined(), {arg(0)}, parent)) return false;
+    if (parent->StrictEquals(type)) {
+        if (!allocate(arg(2), result)) return false;
+    } else if (!construct(parent, {}, arg(2), result))
+        return false;
+    const auto inputs = arg(1).As<v8::Array>();
+    x = y = undefined();
+    if ((inputs->Length() > 0 && !get(inputs, v8::Integer::New(isolate(), 0), x)) || (inputs->Length() > 1 && !get(inputs, v8::Integer::New(isolate(), 1), y))) return false;
+    return initializeVec2(result, x, y);
+}
 bool cameraShellCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
@@ -6922,10 +6951,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return kind == MATH_FIELD_GET ? get(data, offset, result) : set(data, offset, arg(0));
     }
     if (kind == VEC2_SET_VALUE) {
-        if (arg(0)->IsNull() || (arg(0)->IsObject() && !arg(0)->IsFunction())) {
-            if (!get(arg(0), "x", value) || !set(receiver, "x", value) || !get(arg(0), "y", value) || !set(receiver, "y", value)) return false;
-        } else if (!set(receiver, "x", truth(arg(0)) ? arg(0) : Value(v8::Integer::New(isolate(), 0))) || !set(receiver, "y", truth(arg(1)) ? arg(1) : Value(v8::Integer::New(isolate(), 0))))
-            return false;
+        if (!initializeVec2(receiver, arg(0), arg(1))) return false;
         result = receiver;
         return true;
     }
@@ -8885,6 +8911,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= CAMERA_VIEW_GET && kind <= RECT_FACTORY) return cameraShellCall(kind, data, receiver, arguments, result);
     if (kind >= CAMERA_COORDINATE && kind <= COORDINATE_VECTOR_SET) return coordinateCall(kind, data, receiver, arguments, result);
     if (kind >= RENDERER_RESTORE && kind <= RENDERER_STRING_SET) return rendererRestoreCall(kind, data, receiver, arguments, result);
+    if (kind >= VEC2_CONSTRUCT && kind <= VEC2_CLONE) return vec2ConstructorCall(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_SNAPSHOT && componentRestore.isObject()) return restoreSnapshot(receiver, result);
     return runBody(data, receiver, arguments, result);
 }
@@ -8987,10 +9014,10 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
             builtinPipelineObserverCleanup = false;
         });
     };
-    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837 || length == 2553517 || length == 2555237 || length == 2556709 || length == 2557185) {
+    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837 || length == 2553517 || length == 2555237 || length == 2556709 || length == 2557185 || length == 2558036) {
         uint64_t sdkHash = UINT64_C(14695981039346656037);
         for (const unsigned char byte : text) sdkHash = (sdkHash ^ byte) * UINT64_C(1099511628211);
-        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85) || sdkHash == UINT64_C(0x164e39d397a702bb) || sdkHash == UINT64_C(0xc6aa283b47fca24d) || sdkHash == UINT64_C(0xfbdeec044c6414f9) || sdkHash == UINT64_C(0xf8919e245d23cd6f)) {
+        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85) || sdkHash == UINT64_C(0x164e39d397a702bb) || sdkHash == UINT64_C(0xc6aa283b47fca24d) || sdkHash == UINT64_C(0xfbdeec044c6414f9) || sdkHash == UINT64_C(0xf8919e245d23cd6f) || sdkHash == UINT64_C(0xf1d21fa1ad2d70e1)) {
             registerCleanup();
             geometryScripts.push_back(scriptId);
         }
@@ -9527,6 +9554,32 @@ bool configure_native_node_views(Object metadata, Value& response) {
             if (!owner.As<v8::Object>()->DefineProperty(context(), key("isValid"), property).FromMaybe(false)) return false;
         }
         response = value;
+    }
+    if (!get(metadata, "vec2Constructor", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        Value base, constructTrap, applyTrap, current, registry, legacyObject, factory, body;
+        if (!get(setup, "type", type) || !get(setup, "base", base) || !get(type, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
+        const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
+        const auto handler = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
+        v8::Local<v8::Proxy> proxy;
+        if (!make(VEC2_CONSTRUCT, "construct", 3, {base}, constructTrap) || !make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key("Vec2")}, applyTrap) || !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) || !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
+        if (!installMember(proto, snapshot, "clone", VEC2_CLONE, 0, false, NO_SETTER, {proxy}, true, true) || !installMember(proto, snapshot, "set", VEC2_SET_VALUE, 2, false, NO_SETTER, {}, true, true)) return false;
+        if (!proto->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
+        Value original, writable, enumerable, configurable;
+        if (current->IsObject() && own(current.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {
+            if (!get(current, "writable", writable) || !get(current, "enumerable", enumerable) || !get(current, "configurable", configurable)) return false;
+            v8::PropertyDescriptor descriptor(proxy, truth(writable));
+            descriptor.set_enumerable(truth(enumerable));
+            descriptor.set_configurable(truth(configurable));
+            if (!proto->DefineProperty(context(), key("constructor"), descriptor).FromMaybe(false)) return false;
+        }
+        if (!get(setup, "factory", factory) || !make(VEC2_FACTORY, "v2", 2, {proxy}, body, true) || !publicUtilityProxy(factory, body, value) || !packet->CreateDataProperty(context(), key("type"), proxy).FromMaybe(false) || !packet->CreateDataProperty(context(), key("factory"), value).FromMaybe(false) || !get(setup, "legacy", legacyObject) || !set(legacyObject, "Vec2", proxy) || !set(legacyObject, "v2", value)) return false;
+        for (const auto* name : {"ids", "names"}) {
+            if (!get(setup, name, registry) || !get(registry, "cc.Vec2", current)) return false;
+            if (current->StrictEquals(type) && !set(registry, "cc.Vec2", proxy)) return false;
+        }
+        response = packet;
     }
     if (!get(metadata, "rectConstructor", setup)) return false;
     if (setup->IsObject()) {

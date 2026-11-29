@@ -6,6 +6,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-30 公开 Vec2 构造依赖检查点。** C++ 接管公开 Vec2/v2 构造、clone 和既有 set 初始化，跳过默认空 ValueType 构造并保留动态父构造、派生/newTarget、字段求值和原始错误；JSB 只交接声明、描述符和注册表，Web 不改。修复 UI 数学视图对公开构造代理的父类型读取。两次 VM 的140 个专项区间及836 个相关回归区间无引擎脚本；同包旧播放器有136 个专项残留，四配置结果与顺序一致。Widget 每 VM 1,152 项、Camera/Canvas、普通 Release 行为、格式/栈、类型、40 项 Jest 与 HTML5 哈希通过。原公开 API 的102/170 个残留区间仍存在，但其中实际 Vec2/ValueType 构造函数已消除；下一步接管 Sprite 访问器、填充与图集操作。完整 Windows 队列签收仍对应 `9357765e80`，其余数学 API、组件 API 和整帧门禁继续开放。[检查点](acceptance/native-2d-20261130/native-vec2-constructor-checkpoint.json) · [职责与复现](native-input-runtime.md#公开-vec2-构造依赖)
+
 **2026-11-30 公开渲染组件 API 的失败基线已建立。** 使用已验收产品源码 `9357765e80` 和同一 SDK，实际调用 Sprite、Label、Graphics、RichText、Mask 的85 项操作；两次 VM 的170 个区间中102 个仍执行引擎脚本，公开 API 零执行门禁明确失败。旧播放器106/170、仅组件110/170、OFF 85/85 个区间执行引擎脚本，四组操作结果和顺序一致。入口原型检查仅作诊断，不作为执行证明。下一批依次接管调用中实际构造的 Vec2/ValueType、Sprite 访问器与图集选择、Label 字体/缓存/阴影辅助方法、Graphics 路径与 impl 获取；保持用户覆写、原始异常和参数顺序，并继续扩展真实 API 覆盖。[失败基线](acceptance/native-2d-20261130/native-renderer-public-api-baseline.json)
 
 **2026-11-30 2D 恢复后的完整 Windows 队列与普通 Release 回退已验收。** 产品源码 `9357765e80`、新 Native SDK `f19f4f40…97a2ecb` 在独立目录完成177 配置、额外普通 Release ON → OFF → ON 回退，以及12 项当前源码无 VM 核心测试。逐项复核播放器、编译缓存、SDK/项目资源、原始日志及测试来源；最终行为差异与未解释的引擎执行差异均为零。沿用原有26 项精确正文冷缓存0/6 变化记录，并以三组实际运行重新证明 OFF 查询辅助函数由 C++ 替代一次旧脚本查询，未增加 Native 零脚本豁免。Windows 队列签收推进到本批源码；整帧最终目标仍未签收，下一步接管剩余组件公开 API，再继续 Prefab/ScriptComponent 构造、状态权威、内部隐藏及平台门禁。[完整核验](acceptance/native-2d-20261130/native-frame-runtime-cohort-checkpoint.json) · [范围与复现](native-input-runtime.md#2d-恢复后的完整-windows-队列)

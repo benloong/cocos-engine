@@ -3680,3 +3680,27 @@ node native/tests/2d-poc/verify-frame-runtime-cohort.cjs native/tests/2d-poc/bui
 node native/tests/2d-poc/run-renderer-public-api.cjs <带探针播放器.exe> <同一data目录> <输出.json> ON
 node native/tests/2d-poc/verify-renderer-public-api-baseline.cjs native/tests/2d-poc/build/native-director-stage3/renderer-public-api docs/acceptance/native-2d-20261130/native-renderer-public-api-baseline.json
 ```
+
+## 公开 Vec2 构造依赖
+
+2026-11-30，`math/index.jsb.ts` 通过新的 `vec2.jsb.ts` 元数据适配公开 Vec2/v2，沿用 Color/Rect 的构造代理方式。共享 `vec2.ts` 和 ValueType 声明不改。C++ `vec2ConstructorCall` 分别处理构造、工厂和 clone；通用 `initializeVec2` 复用构造与既有 set 的字段初始化规则，不新增用户类型、导出名称、绑定安装入口或智能指针。
+
+默认父构造为原声明 ValueType 时，由 C++ 分配带实际 newTarget.prototype 的 V8 值对象，跳过空的 ValueType 构造体；父构造被替换时，通过实际父构造执行空参数 super，并保持 newTarget。随后按 `typeof x === 'object'` 的原规则处理 null/对象与标量：对象顺序读取并写入 x/y，标量保留 `x || 0`、`y || 0` 的类型和值语义，包含 Symbol、BigInt、NaN 和负零。缺省形式参数不读取新建参数数组原型上的不存在索引。字段写入保持严格模式失败与部分状态。
+
+clone 先按原顺序读取接收者 x/y，再用公开 Vec2 构造引用创建声明类型，保留动态父构造和构造归一化，派生实例的 clone 仍返回 Vec2。工厂保留可调用、可构造及原声明属性；原型 constructor、legacyCC 和类名/类 ID 注册表只在仍匹配原声明时更新。公开 ValueType 类型没有替换；内部直接引用共享 Vec2 声明的构造与其余数学 API 均未据此视为全部迁移。
+
+实际组件创建最初暴露了 UI 数学视图使用 V8 GetPrototype 直接读取代理父类型的问题，表现为 `null is not a constructor`。C++ `uiMath` 现在对代理使用已保存的 Reflect.getPrototypeOf，对普通声明沿用既有路径；真实 Sprite/Label/Graphics/RichText/Mask 创建、挂载、克隆和 Widget 回归已验证修复。重建期间一次过早复制测试资源被文件锁中止，没有启动播放器；后续测试均在构建句柄确认正常退出后重跑。失败运行目录保留。
+
+[专项夹具](../native/tests/2d-poc/vec2-constructor-fixture.js) 在两次 VM 中执行70 项操作，共140 个区间，涵盖构造/工厂重载、构造身份与注册表、派生/替代 newTarget、getter/写入顺序、原始异常、动态父构造、冻结返回值、clone、Array 原型干扰和 GC 后值保持。所有区间无引擎脚本；旧播放器配同一 SDK 有136 个区间执行引擎脚本。旧、当前、仅组件和 OFF 的结果与操作顺序一致；普通 Release 无覆盖率探针，只比较完整行为样本。
+
+相关836 个 API/原生操作区间无引擎脚本，包含恢复、对象图、Camera、Color、Node 错误/查询和 Widget 原生操作。Widget 每 VM 的1,152 项数值用例、Camera/Canvas/渲染/组合组件通过。对象提交普通/getter 两组各610 个区间仍各有原来的六个残留。Vec2 分派器栈分配144 字节，主分派器72 字节；clang-format 12.0.1、类型检查和8 套／40 项 Jest 通过，HTML5 SHA-256 仍为 `44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db`。
+
+Native SDK 为2,558,036 字节，FNV-1a `f1d21fa1ad2d70e1`，SHA-256 `7ca7b74f42195686ca5a95bd3a49372e80ed63e6f54dee9b020ee4ac76b7776e`，按精确签名登记。原公开渲染 API 的170 个区间仍有102 个残留；四个真实 setter 区间中的 ValueType/Vec2 构造函数已消失，剩余实际函数分别为 `set fillCenter` 和 `set shadowOffset`，不将区间仍有脚本包装的情况报告成零执行。
+
+```powershell
+node native/tests/2d-poc/run-vec2-constructor.cjs <带探针播放器.exe> <本批data目录> <输出.json> ON
+node native/tests/2d-poc/run-vec2-constructor.cjs <普通Release播放器.exe> <同一data目录> <输出.json> ON --no-coverage
+node native/tests/2d-poc/verify-vec2-constructor.cjs native/tests/2d-poc/build/native-director-stage3/vec2-constructor docs/acceptance/native-2d-20261130/native-vec2-constructor-checkpoint.json
+```
+
+[检查点](acceptance/native-2d-20261130/native-vec2-constructor-checkpoint.json) 只签收这一构造依赖及相关回归。完整177 配置与发布回退仍签收于产品源码 `9357765e80`；下一批继续 Sprite、Label、Graphics 的实际 API，再推进其他数学 API、Prefab/ScriptComponent 构造、状态权威、内部隐藏及平台门禁。整帧最终目标没有完成。

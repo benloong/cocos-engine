@@ -1,0 +1,101 @@
+{
+  "date": "2026-11-30",
+  "status": "Native public Vec2 construction checkpoint verified",
+  "goalComplete": false,
+  "allGatesAccepted": false,
+  "parent": "ecb820cc00",
+  "sdk": "7ca7b74f42195686ca5a95bd3a49372e80ed63e6f54dee9b020ee4ac76b7776e",
+  "web": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db",
+  "players": {
+    "signed-ON": {
+      "executable": "0a2edba6286fd6ce979b87acdcf7dca883ee04956a76682901aa5fb4e642ac5a",
+      "cache": "c8ceafef3748f36c8e27af40d917073628dc44d1fa2be82e089b6d973b8889c5",
+      "build": "ceb54c58286c3bcb1ea53b9ab880f8d18c242ae2d6a5fa61ecbdc850dd713b3e"
+    },
+    "signed-OFF": {
+      "executable": "1f02d5d7243cef70b233f413375ad353bb71a495e9cdf4770428c7cbf6909e6c",
+      "cache": "205a77a71be7867b1395fae3c899eaf55fe0488bfeec98c55e6c39ea7155cfa3",
+      "build": "ab9aaa6bc58d79833548ebee556975e2b1dacea2e0939b376d8ad99b72ea4c9a"
+    },
+    "components-only": {
+      "executable": "7d9169201994d95b86a08ca6445c6ff7973e61cb9f04eab3c46ea6f3d0452279",
+      "cache": "7e880845308af72745d148dda47788689b013d5d7182259f09410b6aeec35cb0",
+      "build": "48b6b7c2de69d252890385575fb5bd3e43e4cba2a8b76b40e0a66a1ebd55ac5e"
+    },
+    "release-ON": {
+      "executable": "a4fe85ac4cea64dbfcd10cd59df85e1c4276e2774ae702e0712cfc98cd80163e",
+      "cache": "c0d86c9cb31137f8f74e0eb8993bceabac433415dee6648f8f3777da211d495d",
+      "build": "85780f69eb7bb80b818241c41e3eb82d27e3ac1461fc3b4c239ea1ccbc9ef4cb"
+    }
+  },
+  "calibration": {
+    "before": {
+      "intervals": 140,
+      "engineIntervals": 136
+    },
+    "components-only": {
+      "intervals": 140,
+      "engineIntervals": 138
+    },
+    "signed-OFF": {
+      "intervals": 70,
+      "engineIntervals": 69
+    }
+  },
+  "gates": {
+    "constructorIntervals": 140,
+    "constructorEngineExecution": 0,
+    "regressionIntervalsWithoutEngineExecution": 836,
+    "ordinaryReleaseBehavior": true,
+    "widgetNumericCasesPerVM": 1152,
+    "remainingPublicAPIEngineIntervals": 102,
+    "remainingPublicAPIZeroGate": false,
+    "newWindowsFullCohort": false,
+    "inheritedWindowsProductSource": "9357765e80",
+    "nativeFormat": "12.0.1",
+    "stack": 144
+  },
+  "evidence": {
+    "ON": "cc0dc20f9be7a85bbeb5457119db94878e4e58a56b66ac30cfd22deea695d1f2",
+    "before": "2ee84d8651d02dfff0411ac5331ed12782a43b049c53f5d82f3983f4df9dd7af",
+    "components-only": "a052f92f6b2a1bc12ba16b845fddffae14d17a77b6eea2c3d35adcbbcecfde34",
+    "signed-OFF": "6a61f281bdb4de8bf3767069bae14e07266e0c6e5dfe2c6c30bb701a8088b721",
+    "release-ON": "1c357b2fbc2a507c1a736a2a832810373e17931a2112047a0dfd03fa0b2a51a3",
+    "reg-renderer-restoration": "be7cdca2a2eee9235c9d793f6af0cf37f9475eb421bb4c7ecb89c5159b3ab612",
+    "reg-node-component-restore": "04a52b78e5f3dfe40d6a65160e689b2531f171e1e9b7dfd0520306f24320e1dd",
+    "reg-object-graph-clone": "097fd74566567d42e6df75b55b540b3f662fbc1fea61932875fe22ea61532124",
+    "reg-camera-coordinate": "99efcc652d413957ad5a7819394d00c57d9c4a99187b800f557b3c85a1e537d0",
+    "reg-camera-special-views": "c40fc2157cbb0248749fef275c4a1d507dd33524d3d08bcbd1c0b0b3c0376660",
+    "reg-color-constructor": "cf9eb70301c10043dc3a7d0ea9e06cc40bc0f56cebe38cac2bc294dab7a832a3",
+    "reg-node-shell-errors": "87d5bd1435c0e472bbe81d39ddca7948a36fd6b356034632477b782d18272428",
+    "reg-public-class-queries": "ca2e209af87dc999bb33ce487a2aa2c6c801750661b2b5377484524b4dddc983",
+    "reg-widget-operations": "7f5cf0c7596c81fba1931fd3221ed3ad3c927fcd6e3c57a3889a155a3ae77174",
+    "reg-object-commit": "7af805903830505633f15d7f5e301a176ed5309c66d88535630bf413b523e413",
+    "reg-object-commit-getter": "af5346cb19b45945490d4eb85049966893aaeab4495de8a940b970285ef83ee4",
+    "reg--widgets": "8db97a25cdda940ce1a0fc2be16b54556f3dbd52d0df6e6d53deabd6419bdaec",
+    "reg--camera-canvas": "95769e38d585ca049c474d317ff2a472f7a35679f32054494eb57358dc4757d7",
+    "public-ON": "575722b8ac6f51adcc8cd1a046cd8650cab2f0e6e391c08b33dd19e5419e445f",
+    "stack": "18ef55c36804dd69b01fd383ca3e6de66248e65dfa72080e882bd1c426bd859a",
+    "format": "bf9875a052d5a8dd7c2932f2d8e21e88ec9470e496e4d95e069527a62bebc0b4",
+    "jest": "8982fef05e3059a65b7fa8019876617f7be6162a260c2ce685c67d903315eaad",
+    "nativeSDKBuild": "63c822a853bcd28074a0d4f97bc1cc2df021792e09ded81c380bd367318661a5",
+    "html5Build": "5084fd56ea78d40f2789c0c0ca49a46d696dff3dccdc438776a00570d3c92956",
+    "typeCheck": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "sources": {
+    "cocos/core/math/index.jsb.ts": "49b8f71adc0b4c51b28db097d0e681dc3c46ec762b5c70bb13bacf451510d6c3",
+    "cocos/core/math/vec2.jsb.ts": "b9d56221d7a12cdd210f2a9736091920efd810c2a3a00014244c1f998b19e171",
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "087c83a126a264dd30a9ed6ca3a98f21f4b609a2e11d8819c9b047cca287f556",
+    "native/tests/2d-poc/vec2-constructor-fixture.js": "44fac3d6ebce04d8f471f288d8769bd854c85bf38190f07bfed05abffa50ab97",
+    "native/tests/2d-poc/run-vec2-constructor.cjs": "16c9eb90d391c8ce66061361bee9fc3acea16e375f2968c45e08a071e5d536e3",
+    "native/tests/2d-poc/verify-vec2-constructor.cjs": "bcf1e013eb53d23eca94762afdc7e14c41046010ee2451126ce7ce80eaba213a",
+    "native/tests/2d-poc/run-native-dispatch-stack.cjs": "273fc33222ceea98a257c4277a549326d3752d05f61f4f7ad0f23553f12e0f50"
+  },
+  "limitations": [
+    "Only public Vec2/v2 construction, clone and existing set initialization are migrated; shared Web declarations are untouched.",
+    "Default empty ValueType construction is skipped when allocating Vec2; the public ValueType class and other math APIs are not claimed migrated.",
+    "Public API intervals still execute Sprite/Label/Graphics wrappers. The Vec2/ValueType constructor functions disappeared from four real setter intervals.",
+    "Ordinary Release verifies behavior without a coverage probe. Two object-commit profiles retain their six historical script intervals.",
+    "Full Windows cohort remains accepted for product source 9357765e80; broader APIs, state authority, implementation hiding and platform gates remain open."
+  ]
+}
