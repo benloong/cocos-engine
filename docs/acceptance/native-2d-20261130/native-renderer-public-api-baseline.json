@@ -1,0 +1,4460 @@
+{
+  "date": "2026-11-30",
+  "status": "Public renderer API baseline recorded; execution gate fails",
+  "goalComplete": false,
+  "allGatesAccepted": false,
+  "nativeSourceCommit": "9357765e80",
+  "fullWindowsCohortCommit": "c8074eb079",
+  "zeroEngineExecutionGate": false,
+  "roles": {
+    "ON": {
+      "sha256": "be663522c9d39cd02b2a36c3495a7f28ccbb6056140cdfd46948f756fc82b45c",
+      "player": "74643ff35b2914038af74f377ec229f653493ab52ddca2ba2752d21cef31b6a7",
+      "engineJS": "f19f4f40fbc0f97858140308e766f83e28b3353c5925ab5c6c7b417f397a2ecb",
+      "rawLog": "72d3624810467f6455e3e356eb4ce43a1b7041ebd435e42fa16c5f00090ad7b4",
+      "intervals": 170,
+      "intervalsWithEngineExecution": 102,
+      "firstVMResidual": [
+        {
+          "operation": "sprite-trim-set",
+          "functions": [
+            {
+              "name": "set trim",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-trim-get",
+          "functions": [
+            {
+              "name": "get trim",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-grayscale-set",
+          "functions": [
+            {
+              "name": "set grayscale",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-grayscale-get",
+          "functions": [
+            {
+              "name": "get grayscale",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-type-set",
+          "functions": [
+            {
+              "name": "set type",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-type-get",
+          "functions": [
+            {
+              "name": "get type",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillType-set",
+          "functions": [
+            {
+              "name": "set fillType",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillType-get",
+          "functions": [
+            {
+              "name": "get fillType",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillStart-clamp-set",
+          "functions": [
+            {
+              "name": "set fillStart",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillStart-clamp-get",
+          "functions": [
+            {
+              "name": "get fillStart",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillRange-clamp-set",
+          "functions": [
+            {
+              "name": "set fillRange",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillRange-clamp-get",
+          "functions": [
+            {
+              "name": "get fillRange",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-sizeMode-set",
+          "functions": [
+            {
+              "name": "set sizeMode",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-sizeMode-get",
+          "functions": [
+            {
+              "name": "get sizeMode",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-srcBlendFactor-set",
+          "functions": [
+            {
+              "name": "set srcBlendFactor",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-srcBlendFactor-get",
+          "functions": [
+            {
+              "name": "get srcBlendFactor",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-dstBlendFactor-set",
+          "functions": [
+            {
+              "name": "set dstBlendFactor",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-dstBlendFactor-get",
+          "functions": [
+            {
+              "name": "get dstBlendFactor",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillCenter-get",
+          "functions": [
+            {
+              "name": "get fillCenter",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillCenter-set",
+          "functions": [
+            {
+              "name": "ValueType",
+              "count": 1
+            },
+            {
+              "name": "Vec2",
+              "count": 1
+            },
+            {
+              "name": "set fillCenter",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-frame-set",
+          "functions": [
+            {
+              "name": "set spriteFrame",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-frame-get",
+          "functions": [
+            {
+              "name": "get spriteFrame",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-frame-same-set",
+          "functions": [
+            {
+              "name": "set spriteFrame",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-frame-same-get",
+          "functions": [
+            {
+              "name": "get spriteFrame",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-atlas-set",
+          "functions": [
+            {
+              "name": "set spriteAtlas",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-atlas-get",
+          "functions": [
+            {
+              "name": "get spriteAtlas",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-atlas-selected",
+          "functions": [
+            {
+              "name": "changeSpriteFrameFromAtlas",
+              "count": 1
+            },
+            {
+              "name": "set spriteFrame",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-atlas-error",
+          "functions": [
+            {
+              "name": "changeSpriteFrameFromAtlas",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-systemFont-set",
+          "functions": [
+            {
+              "name": "set useSystemFont",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-systemFont-get",
+          "functions": [
+            {
+              "name": "get useSystemFont",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-cacheMode-set",
+          "functions": [
+            {
+              "name": "updateRenderData",
+              "count": 1
+            },
+            {
+              "name": "set cacheMode",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-cacheMode-get",
+          "functions": [
+            {
+              "name": "get cacheMode",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-shadowOffset-get",
+          "functions": [
+            {
+              "name": "get shadowOffset",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-shadowOffset-set",
+          "functions": [
+            {
+              "name": "ValueType",
+              "count": 1
+            },
+            {
+              "name": "Vec2",
+              "count": 1
+            },
+            {
+              "name": "set shadowOffset",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-updateRenderData",
+          "functions": [
+            {
+              "name": "updateRenderData",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-clear-53",
+          "functions": [
+            {
+              "name": "clear",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-moveTo-54",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "moveTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-lineTo-55",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "lineTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-lineTo-56",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "lineTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-close-57",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "close",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-rect-58",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "rect",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-fillRect-59",
+          "functions": [
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "fillRect",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-circle-60",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "circle",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-ellipse-61",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "ellipse",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-roundRect-62",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "roundRect",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-arc-63",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "arc",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-bezierCurveTo-64",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "bezierCurveTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-quadraticCurveTo-65",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "quadraticCurveTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-stroke-66",
+          "functions": [
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "stroke",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-fill-67",
+          "functions": [
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "fill",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-clear-68",
+          "functions": [
+            {
+              "name": "clear",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    "before": {
+      "sha256": "3e69111c17a4cd9d6f698ec1f3bb31a168af9a00d8a3c849b146f3f3ed0e0d36",
+      "player": "110df283fbb6d84e2db941b8eecd8fc402877aeb94930ce48220e211ea01bcc8",
+      "engineJS": "f19f4f40fbc0f97858140308e766f83e28b3353c5925ab5c6c7b417f397a2ecb",
+      "rawLog": "1c29e5aa07750383f2668508882169806981beb332e630277a4bf15ab166e998",
+      "intervals": 170,
+      "intervalsWithEngineExecution": 106,
+      "firstVMResidual": [
+        {
+          "operation": "sprite-trim-set",
+          "functions": [
+            {
+              "name": "set trim",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-trim-get",
+          "functions": [
+            {
+              "name": "get trim",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-grayscale-set",
+          "functions": [
+            {
+              "name": "set grayscale",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-grayscale-get",
+          "functions": [
+            {
+              "name": "get grayscale",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-type-set",
+          "functions": [
+            {
+              "name": "set type",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-type-get",
+          "functions": [
+            {
+              "name": "get type",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillType-set",
+          "functions": [
+            {
+              "name": "set fillType",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillType-get",
+          "functions": [
+            {
+              "name": "get fillType",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillStart-clamp-set",
+          "functions": [
+            {
+              "name": "set fillStart",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillStart-clamp-get",
+          "functions": [
+            {
+              "name": "get fillStart",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillRange-clamp-set",
+          "functions": [
+            {
+              "name": "set fillRange",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillRange-clamp-get",
+          "functions": [
+            {
+              "name": "get fillRange",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-sizeMode-set",
+          "functions": [
+            {
+              "name": "set sizeMode",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-sizeMode-get",
+          "functions": [
+            {
+              "name": "get sizeMode",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-srcBlendFactor-set",
+          "functions": [
+            {
+              "name": "set srcBlendFactor",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-srcBlendFactor-get",
+          "functions": [
+            {
+              "name": "get srcBlendFactor",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-dstBlendFactor-set",
+          "functions": [
+            {
+              "name": "set dstBlendFactor",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-dstBlendFactor-get",
+          "functions": [
+            {
+              "name": "get dstBlendFactor",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillCenter-get",
+          "functions": [
+            {
+              "name": "get fillCenter",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillCenter-set",
+          "functions": [
+            {
+              "name": "ValueType",
+              "count": 1
+            },
+            {
+              "name": "Vec2",
+              "count": 1
+            },
+            {
+              "name": "set fillCenter",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-frame-set",
+          "functions": [
+            {
+              "name": "set spriteFrame",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-frame-get",
+          "functions": [
+            {
+              "name": "get spriteFrame",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-frame-same-set",
+          "functions": [
+            {
+              "name": "set spriteFrame",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-frame-same-get",
+          "functions": [
+            {
+              "name": "get spriteFrame",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-atlas-set",
+          "functions": [
+            {
+              "name": "set spriteAtlas",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-atlas-get",
+          "functions": [
+            {
+              "name": "get spriteAtlas",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-atlas-selected",
+          "functions": [
+            {
+              "name": "changeSpriteFrameFromAtlas",
+              "count": 1
+            },
+            {
+              "name": "set spriteFrame",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-atlas-error",
+          "functions": [
+            {
+              "name": "changeSpriteFrameFromAtlas",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-string-set",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-systemFont-set",
+          "functions": [
+            {
+              "name": "set useSystemFont",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-systemFont-get",
+          "functions": [
+            {
+              "name": "get useSystemFont",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-cacheMode-set",
+          "functions": [
+            {
+              "name": "_acquireLetterTexture",
+              "count": 1
+            },
+            {
+              "name": "_releaseLetterTexture",
+              "count": 1
+            },
+            {
+              "name": "updateRenderData",
+              "count": 1
+            },
+            {
+              "name": "set cacheMode",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-cacheMode-get",
+          "functions": [
+            {
+              "name": "get cacheMode",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-shadowOffset-get",
+          "functions": [
+            {
+              "name": "get shadowOffset",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-shadowOffset-set",
+          "functions": [
+            {
+              "name": "ValueType",
+              "count": 1
+            },
+            {
+              "name": "Vec2",
+              "count": 1
+            },
+            {
+              "name": "set shadowOffset",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-updateRenderData",
+          "functions": [
+            {
+              "name": "updateRenderData",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-clear-53",
+          "functions": [
+            {
+              "name": "clear",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-moveTo-54",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "moveTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-lineTo-55",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "lineTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-lineTo-56",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "lineTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-close-57",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "close",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-rect-58",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "rect",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-fillRect-59",
+          "functions": [
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "fillRect",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-circle-60",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "circle",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-ellipse-61",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "ellipse",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-roundRect-62",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "roundRect",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-arc-63",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "arc",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-bezierCurveTo-64",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "bezierCurveTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-quadraticCurveTo-65",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "quadraticCurveTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-stroke-66",
+          "functions": [
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "stroke",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-fill-67",
+          "functions": [
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "fill",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-clear-68",
+          "functions": [
+            {
+              "name": "clear",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "rich-string-set",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    "components-only": {
+      "sha256": "1cc916b353e334a602260b108cf98d22f783d2999d0a36dee3e3bbb837f48a57",
+      "player": "53b65e5ef78d6a479f9e361b75c70ce7e94e3c573d2574a9e9a64fea73dfd2b3",
+      "engineJS": "f19f4f40fbc0f97858140308e766f83e28b3353c5925ab5c6c7b417f397a2ecb",
+      "rawLog": "ada083317142e321eedfe1bbbaa17f8dcee62aa5eeef4ec0d07c83296c90111e",
+      "intervals": 170,
+      "intervalsWithEngineExecution": 110,
+      "firstVMResidual": [
+        {
+          "operation": "sprite-trim-set",
+          "functions": [
+            {
+              "name": "set trim",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-trim-get",
+          "functions": [
+            {
+              "name": "get trim",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-grayscale-set",
+          "functions": [
+            {
+              "name": "set grayscale",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-grayscale-get",
+          "functions": [
+            {
+              "name": "get grayscale",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-type-set",
+          "functions": [
+            {
+              "name": "set type",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-type-get",
+          "functions": [
+            {
+              "name": "get type",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillType-set",
+          "functions": [
+            {
+              "name": "set fillType",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillType-get",
+          "functions": [
+            {
+              "name": "get fillType",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillStart-clamp-set",
+          "functions": [
+            {
+              "name": "set fillStart",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillStart-clamp-get",
+          "functions": [
+            {
+              "name": "get fillStart",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillRange-clamp-set",
+          "functions": [
+            {
+              "name": "set fillRange",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillRange-clamp-get",
+          "functions": [
+            {
+              "name": "get fillRange",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-sizeMode-set",
+          "functions": [
+            {
+              "name": "set sizeMode",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-sizeMode-get",
+          "functions": [
+            {
+              "name": "get sizeMode",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-srcBlendFactor-set",
+          "functions": [
+            {
+              "name": "set srcBlendFactor",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-srcBlendFactor-get",
+          "functions": [
+            {
+              "name": "get srcBlendFactor",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-dstBlendFactor-set",
+          "functions": [
+            {
+              "name": "set dstBlendFactor",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-dstBlendFactor-get",
+          "functions": [
+            {
+              "name": "get dstBlendFactor",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillCenter-get",
+          "functions": [
+            {
+              "name": "get fillCenter",
+              "count": 1
+            },
+            {
+              "name": "_bindFillCenter",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillCenter-set",
+          "functions": [
+            {
+              "name": "ValueType",
+              "count": 1
+            },
+            {
+              "name": "Vec2",
+              "count": 1
+            },
+            {
+              "name": "set fillCenter",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "asset-spriteFrame-new",
+          "functions": [
+            {
+              "name": "createMap",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-frame-set",
+          "functions": [
+            {
+              "name": "set spriteFrame",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 2
+            },
+            {
+              "name": "get",
+              "count": 1
+            },
+            {
+              "name": "set",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-frame-get",
+          "functions": [
+            {
+              "name": "get spriteFrame",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "get",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-frame-same-set",
+          "functions": [
+            {
+              "name": "set spriteFrame",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "get",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-frame-same-get",
+          "functions": [
+            {
+              "name": "get spriteFrame",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "get",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "asset-spriteAtlas-new",
+          "functions": [
+            {
+              "name": "createMap",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-atlas-set",
+          "functions": [
+            {
+              "name": "set spriteAtlas",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-atlas-get",
+          "functions": [
+            {
+              "name": "get spriteAtlas",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-atlas-selected",
+          "functions": [
+            {
+              "name": "changeSpriteFrameFromAtlas",
+              "count": 1
+            },
+            {
+              "name": "set spriteFrame",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "get",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-atlas-error",
+          "functions": [
+            {
+              "name": "changeSpriteFrameFromAtlas",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-string-set",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-systemFont-set",
+          "functions": [
+            {
+              "name": "set useSystemFont",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-systemFont-get",
+          "functions": [
+            {
+              "name": "get useSystemFont",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-cacheMode-set",
+          "functions": [
+            {
+              "name": "createMap",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 4
+            },
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "_acquireLetterTexture",
+              "count": 1
+            },
+            {
+              "name": "_releaseLetterTexture",
+              "count": 1
+            },
+            {
+              "name": "updateRenderData",
+              "count": 1
+            },
+            {
+              "name": "set cacheMode",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-cacheMode-get",
+          "functions": [
+            {
+              "name": "get cacheMode",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-shadowOffset-get",
+          "functions": [
+            {
+              "name": "get shadowOffset",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-shadowOffset-set",
+          "functions": [
+            {
+              "name": "ValueType",
+              "count": 1
+            },
+            {
+              "name": "Vec2",
+              "count": 1
+            },
+            {
+              "name": "set",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "set shadowOffset",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-updateRenderData",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "updateRenderData",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-clear-53",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "clear",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-moveTo-54",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "moveTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-lineTo-55",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "lineTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-lineTo-56",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "lineTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-close-57",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "close",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-rect-58",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "rect",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-fillRect-59",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "fillRect",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-circle-60",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "circle",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-ellipse-61",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "ellipse",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-roundRect-62",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "roundRect",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-arc-63",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "arc",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-bezierCurveTo-64",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "bezierCurveTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-quadraticCurveTo-65",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "quadraticCurveTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-stroke-66",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "stroke",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-fill-67",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "fill",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-clear-68",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "clear",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "rich-string-set",
+          "functions": [
+            {
+              "name": "",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    "OFF": {
+      "sha256": "6ca68bc97c65caa2772200ff1a250a02aaee9ee46dee23a6d9da08d4587dcddf",
+      "player": "7466f052101d808b70baf11a97ee58a67240346b85dd5a05dfaf65258988e267",
+      "engineJS": "f19f4f40fbc0f97858140308e766f83e28b3353c5925ab5c6c7b417f397a2ecb",
+      "rawLog": "dbc021432f68643281b53f0d1c3e8b36282dc5b3eba4521f317e5abd7ce99bbb",
+      "intervals": 85,
+      "intervalsWithEngineExecution": 85,
+      "firstVMResidual": [
+        {
+          "operation": "sprite-trim-set",
+          "functions": [
+            {
+              "name": "set trim",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-trim-get",
+          "functions": [
+            {
+              "name": "get trim",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-grayscale-set",
+          "functions": [
+            {
+              "name": "set grayscale",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-grayscale-get",
+          "functions": [
+            {
+              "name": "get grayscale",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-type-set",
+          "functions": [
+            {
+              "name": "set type",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-type-get",
+          "functions": [
+            {
+              "name": "get type",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillType-set",
+          "functions": [
+            {
+              "name": "set fillType",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillType-get",
+          "functions": [
+            {
+              "name": "get fillType",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillStart-clamp-set",
+          "functions": [
+            {
+              "name": "set fillStart",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillStart-clamp-get",
+          "functions": [
+            {
+              "name": "get fillStart",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillRange-clamp-set",
+          "functions": [
+            {
+              "name": "set fillRange",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillRange-clamp-get",
+          "functions": [
+            {
+              "name": "get fillRange",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-sizeMode-set",
+          "functions": [
+            {
+              "name": "set sizeMode",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-sizeMode-get",
+          "functions": [
+            {
+              "name": "get sizeMode",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-srcBlendFactor-set",
+          "functions": [
+            {
+              "name": "set srcBlendFactor",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-srcBlendFactor-get",
+          "functions": [
+            {
+              "name": "get srcBlendFactor",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-dstBlendFactor-set",
+          "functions": [
+            {
+              "name": "set dstBlendFactor",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-dstBlendFactor-get",
+          "functions": [
+            {
+              "name": "get dstBlendFactor",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillCenter-get",
+          "functions": [
+            {
+              "name": "get fillCenter",
+              "count": 1
+            },
+            {
+              "name": "_releaseFillCenterView",
+              "count": 1
+            },
+            {
+              "name": "_bindFillCenter",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-fillCenter-set",
+          "functions": [
+            {
+              "name": "ValueType",
+              "count": 1
+            },
+            {
+              "name": "Vec2",
+              "count": 1
+            },
+            {
+              "name": "set",
+              "count": 1
+            },
+            {
+              "name": "set fillCenter",
+              "count": 1
+            },
+            {
+              "name": "set",
+              "count": 1
+            },
+            {
+              "name": "set",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "asset-spriteFrame-new",
+          "functions": [
+            {
+              "name": "createMap",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-frame-set",
+          "functions": [
+            {
+              "name": "set spriteFrame",
+              "count": 1
+            },
+            {
+              "name": "_syncFrame",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-frame-get",
+          "functions": [
+            {
+              "name": "get spriteFrame",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-frame-same-set",
+          "functions": [
+            {
+              "name": "set spriteFrame",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-frame-same-get",
+          "functions": [
+            {
+              "name": "get spriteFrame",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "asset-spriteAtlas-new",
+          "functions": [
+            {
+              "name": "createMap",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            },
+            {
+              "name": "",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-atlas-set",
+          "functions": [
+            {
+              "name": "set spriteAtlas",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-atlas-get",
+          "functions": [
+            {
+              "name": "get spriteAtlas",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-atlas-selected",
+          "functions": [
+            {
+              "name": "changeSpriteFrameFromAtlas",
+              "count": 1
+            },
+            {
+              "name": "set spriteFrame",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "sprite-atlas-error",
+          "functions": [
+            {
+              "name": "changeSpriteFrameFromAtlas",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-string-set",
+          "functions": [
+            {
+              "name": "set string",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-string-get",
+          "functions": [
+            {
+              "name": "get string",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-fontSize-set",
+          "functions": [
+            {
+              "name": "set fontSize",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-fontSize-get",
+          "functions": [
+            {
+              "name": "get fontSize",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-lineHeight-set",
+          "functions": [
+            {
+              "name": "set lineHeight",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-lineHeight-get",
+          "functions": [
+            {
+              "name": "get lineHeight",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-fontFamily-set",
+          "functions": [
+            {
+              "name": "set fontFamily",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-fontFamily-get",
+          "functions": [
+            {
+              "name": "get fontFamily",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-systemFont-set",
+          "functions": [
+            {
+              "name": "set useSystemFont",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-systemFont-get",
+          "functions": [
+            {
+              "name": "get useSystemFont",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-cacheMode-set",
+          "functions": [
+            {
+              "name": "_acquireLetterTexture",
+              "count": 1
+            },
+            {
+              "name": "_releaseLetterTexture",
+              "count": 1
+            },
+            {
+              "name": "updateRenderData",
+              "count": 1
+            },
+            {
+              "name": "set cacheMode",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-cacheMode-get",
+          "functions": [
+            {
+              "name": "get cacheMode",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-shadowOffset-get",
+          "functions": [
+            {
+              "name": "get shadowOffset",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-shadowOffset-set",
+          "functions": [
+            {
+              "name": "ValueType",
+              "count": 1
+            },
+            {
+              "name": "Vec2",
+              "count": 1
+            },
+            {
+              "name": "set",
+              "count": 1
+            },
+            {
+              "name": "set shadowOffset",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "label-updateRenderData",
+          "functions": [
+            {
+              "name": "updateRenderData",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-lineWidth-set",
+          "functions": [
+            {
+              "name": "set lineWidth",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-lineWidth-get",
+          "functions": [
+            {
+              "name": "get lineWidth",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-lineJoin-set",
+          "functions": [
+            {
+              "name": "set lineJoin",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-lineJoin-get",
+          "functions": [
+            {
+              "name": "get lineJoin",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-lineCap-set",
+          "functions": [
+            {
+              "name": "set lineCap",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-lineCap-get",
+          "functions": [
+            {
+              "name": "get lineCap",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-miterLimit-set",
+          "functions": [
+            {
+              "name": "set miterLimit",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-miterLimit-get",
+          "functions": [
+            {
+              "name": "get miterLimit",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-clear-53",
+          "functions": [
+            {
+              "name": "clear",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-moveTo-54",
+          "functions": [
+            {
+              "name": "get r",
+              "count": 3
+            },
+            {
+              "name": "get g",
+              "count": 3
+            },
+            {
+              "name": "get b",
+              "count": 3
+            },
+            {
+              "name": "get a",
+              "count": 3
+            },
+            {
+              "name": "syncNativeMaterialSlots",
+              "count": 1
+            },
+            {
+              "name": "bindNativeMaterialSlots",
+              "count": 1
+            },
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "_syncNativeStyles",
+              "count": 1
+            },
+            {
+              "name": "get color",
+              "count": 4
+            },
+            {
+              "name": "moveTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-lineTo-55",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "lineTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-lineTo-56",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "lineTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-close-57",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "close",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-rect-58",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "rect",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-fillRect-59",
+          "functions": [
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "fillRect",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-circle-60",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "circle",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-ellipse-61",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "ellipse",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-roundRect-62",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "roundRect",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-arc-63",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "arc",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-bezierCurveTo-64",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "bezierCurveTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-quadraticCurveTo-65",
+          "functions": [
+            {
+              "name": "get impl",
+              "count": 1
+            },
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "quadraticCurveTo",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-stroke-66",
+          "functions": [
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "stroke",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-fill-67",
+          "functions": [
+            {
+              "name": "_ensureNative",
+              "count": 1
+            },
+            {
+              "name": "fill",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "graphics-clear-68",
+          "functions": [
+            {
+              "name": "clear",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "rich-string-set",
+          "functions": [
+            {
+              "name": "set string",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "rich-string-get",
+          "functions": [
+            {
+              "name": "get string",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "rich-fontSize-set",
+          "functions": [
+            {
+              "name": "set fontSize",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "rich-fontSize-get",
+          "functions": [
+            {
+              "name": "get fontSize",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "rich-lineHeight-set",
+          "functions": [
+            {
+              "name": "set lineHeight",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "rich-lineHeight-get",
+          "functions": [
+            {
+              "name": "get lineHeight",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "rich-maxWidth-set",
+          "functions": [
+            {
+              "name": "set maxWidth",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "rich-maxWidth-get",
+          "functions": [
+            {
+              "name": "get maxWidth",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "rich-fontFamily-set",
+          "functions": [
+            {
+              "name": "set fontFamily",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "rich-fontFamily-get",
+          "functions": [
+            {
+              "name": "get fontFamily",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "rich-handleTouchEvent-set",
+          "functions": [
+            {
+              "name": "set handleTouchEvent",
+              "count": 1
+            },
+            {
+              "name": "_removeEventListeners",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "rich-handleTouchEvent-get",
+          "functions": [
+            {
+              "name": "get handleTouchEvent",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "mask-inverted-set",
+          "functions": [
+            {
+              "name": "set inverted",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "mask-inverted-get",
+          "functions": [
+            {
+              "name": "get inverted",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "mask-alphaThreshold-set",
+          "functions": [
+            {
+              "name": "set alphaThreshold",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "operation": "mask-alphaThreshold-get",
+          "functions": [
+            {
+              "name": "get alphaThreshold",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "sources": {
+    "renderer-public-api-fixture.js": "1d6b15f9f3d51ac13cf8a32f5708837b57662f970ebb894a66770dab6a622370",
+    "run-renderer-public-api.cjs": "59554a1ac9d9e70b893003595a6e622da4f973fa6b84de91ab3b1280fcb88fce",
+    "verify-renderer-public-api-baseline.cjs": "02b97f3fa40e31e5d9100da0a41064c130f72bc6f6adbb89bd9581df117218b2"
+  },
+  "inventory": {
+    "Sprite": [
+      {
+        "key": "getFrame",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setFrame",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "clearFrame",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setColorRGBA",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setMaterial",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setPriority",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setSharedMaterial",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setMaterialInstance",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setGrayscale",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "refreshMaterial",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setTrim",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setType",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setFillType",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setFillStart",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setFillRange",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setFillCenter",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "getFillCenterX",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "getFillCenterY",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setSizeMode",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setDirty",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "priority",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "priority",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "spriteAtlas",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "spriteAtlas",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "trim",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "trim",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "grayscale",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "grayscale",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "changeSpriteFrameFromAtlas",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "changeMaterialForDefine",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "spriteFrame",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "spriteFrame",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "type",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "type",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "fillType",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "fillType",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "fillStart",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "fillStart",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "fillRange",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "fillRange",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "sizeMode",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "sizeMode",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "srcBlendFactor",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "srcBlendFactor",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "dstBlendFactor",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "dstBlendFactor",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "fillCenter",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "fillCenter",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "customMaterial",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "customMaterial",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "onLoad",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "onEnable",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "onDisable",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "onDestroy",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "getSharedMaterial",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "getMaterialInstance",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "getRenderMaterial",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "sharedMaterials",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "sharedMaterials",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "materials",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "materials",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "getNode",
+        "slot": "value",
+        "native": true
+      }
+    ],
+    "Label": [
+      {
+        "key": "fontAtlas",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "fontAtlas",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "assemblerData",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "ttfSpriteFrame",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "spriteFrame",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "priority",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "priority",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "contentWidth",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "contentWidth",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "updateRenderData",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "string",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "string",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "text",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "text",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "fontSize",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "fontSize",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "actualFontSize",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "actualFontSize",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "underlineHeight",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "underlineHeight",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "isBold",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "isBold",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "isItalic",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "isItalic",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "isUnderline",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "isUnderline",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "lineHeight",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "lineHeight",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "fontFamily",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "fontFamily",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "font",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "font",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "useSystemFont",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "useSystemFont",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "overflow",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "overflow",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "enableWrapText",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "enableWrapText",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "horizontalAlign",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "horizontalAlign",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "verticalAlign",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "verticalAlign",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "spacingX",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "spacingX",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "cacheMode",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "cacheMode",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "setEntityColor",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "customMaterial",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "customMaterial",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "enableOutline",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "enableOutline",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "outlineColor",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "outlineColor",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "outlineWidth",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "outlineWidth",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "enableShadow",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "enableShadow",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "shadowColor",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "shadowColor",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "shadowBlur",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "shadowBlur",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "shadowOffset",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "shadowOffset",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "getSharedMaterial",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setSharedMaterial",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "getMaterialInstance",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setMaterialInstance",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "getRenderMaterial",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "sharedMaterials",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "sharedMaterials",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "materials",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "materials",
+        "slot": "set",
+        "native": true
+      }
+    ],
+    "Graphics": [
+      {
+        "key": "impl",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "impl",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "priority",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "priority",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "onRestore",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "updateRenderer",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "activeSubModel",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "lineJoin",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "lineJoin",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "lineCap",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "lineCap",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "miterLimit",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "miterLimit",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "customMaterial",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "customMaterial",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "updateMaterial",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "color",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "color",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "lineWidth",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "lineWidth",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "fillColor",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "fillColor",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "strokeColor",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "strokeColor",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "clear",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "moveTo",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "lineTo",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "close",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "rect",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "fillRect",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "roundRect",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "circle",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "ellipse",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "arc",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "bezierCurveTo",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "quadraticCurveTo",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "fill",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "stroke",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "getSharedMaterial",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setSharedMaterial",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "getMaterialInstance",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setMaterialInstance",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "getRenderMaterial",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "sharedMaterials",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "sharedMaterials",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "materials",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "materials",
+        "slot": "set",
+        "native": true
+      }
+    ],
+    "RichText": [
+      {
+        "key": "string",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "string",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "horizontalAlign",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "horizontalAlign",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "verticalAlign",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "verticalAlign",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "fontSize",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "fontSize",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "fontColor",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "fontColor",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "fontFamily",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "fontFamily",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "font",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "font",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "useSystemFont",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "useSystemFont",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "cacheMode",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "cacheMode",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "maxWidth",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "maxWidth",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "lineHeight",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "lineHeight",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "imageAtlas",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "imageAtlas",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "handleTouchEvent",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "handleTouchEvent",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "onRestore",
+        "slot": "value",
+        "native": false
+      }
+    ],
+    "Mask": [
+      {
+        "key": "onRestore",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "type",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "type",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "inverted",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "inverted",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "segments",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "segments",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "graphics",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "graphics",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "subComp",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "spriteFrame",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "spriteFrame",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "radius",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "radius",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "isHit",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "alphaThreshold",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "alphaThreshold",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "renderEntity",
+        "slot": "get",
+        "native": false
+      }
+    ],
+    "UIRenderer": [
+      {
+        "key": "sharedMaterials",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "sharedMaterials",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "customMaterial",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "customMaterial",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "color",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "color",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "renderData",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "setRenderData",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "stencilStage",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "stencilStage",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "srcBlendFactor",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "srcBlendFactor",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "priority",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "priority",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "batcher",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "renderEntity",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "getFillColorType",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "setFillColorType",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "useVertexOpacity",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "onRestore",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "markForUpdateRenderData",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "requestRenderData",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "destroyRenderData",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "updateRenderer",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "fillBuffers",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "postUpdateAssembler",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "updateMaterial",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "setEntityColorDirty",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "setEntityColor",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "setEntityOpacity",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "setEntityEnabled",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "setNodeDirty",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "setTextureDirty",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "createRenderEntity",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "sharedMaterial",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "material",
+        "slot": "get",
+        "native": false
+      },
+      {
+        "key": "material",
+        "slot": "set",
+        "native": false
+      },
+      {
+        "key": "materials",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "materials",
+        "slot": "set",
+        "native": true
+      },
+      {
+        "key": "getMaterial",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "setMaterial",
+        "slot": "value",
+        "native": false
+      },
+      {
+        "key": "getSharedMaterial",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setSharedMaterial",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "getMaterialInstance",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "setMaterialInstance",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "getRenderMaterial",
+        "slot": "value",
+        "native": true
+      },
+      {
+        "key": "dstBlendFactor",
+        "slot": "get",
+        "native": true
+      },
+      {
+        "key": "dstBlendFactor",
+        "slot": "set",
+        "native": true
+      }
+    ]
+  },
+  "next": [
+    "Public Vec2/ValueType construction used inside measured Sprite and Label calls",
+    "Sprite accessors, clamp semantics and atlas selection",
+    "Label font/cache/shadow and updateRenderData helpers",
+    "Graphics path and impl acquisition helpers",
+    "Broaden real API coverage before accepting the whole public surface"
+  ],
+  "limitations": [
+    "85 selected operations per VM; this is not the complete API surface.",
+    "Prototype native-looking function inventory is diagnostic only; actual calls establish execution counts.",
+    "User atlas overrides and raw exceptions remain inside measured calls. No engine function was exempted."
+  ]
+}

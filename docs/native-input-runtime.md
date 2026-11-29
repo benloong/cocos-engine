@@ -3658,3 +3658,25 @@ node native/tests/2d-poc/verify-frame-runtime-cohort.cjs native/tests/2d-poc/bui
 ```
 
 此次仅推进当前源码的 Windows 既有配置和普通 Release 回退签收。其余组件公开 API、Prefab/ScriptComponent 构造、状态权威、实现隐藏、Editor/DEBUG、真实 OS/像素和其他平台仍保持开放，整帧最终目标没有完成。
+
+## 公开渲染组件 API 失败基线
+
+2026-11-30，完整 Windows 队列提交 `c8074eb079` 后，使用同一产品源码 `9357765e80` 的播放器与 SDK，运行 [实际 API 夹具](../native/tests/2d-poc/renderer-public-api-fixture.js)。85 项操作包括 Sprite 填充/帧/图集、Label 字体/缓存/阴影、Graphics 路径、RichText 与 Mask 字段，并把 SpriteFrame/SpriteAtlas 构造、实际 Vec2 构造和用户 atlas 覆写保持在测量区间内。借用原有 Native 指针回调宿主观察实际引擎脚本执行，三个开启配置各执行两次 VM，OFF 一次。结果与顺序在四组之间一致。
+
+| 配置 | 区间 | 执行引擎脚本的区间 |
+| --- | --- | --- |
+| 当前 Native ON | 170 | 102 |
+| 旧 ON 播放器配同一新 SDK | 170 | 106 |
+| 仅组件开启 | 170 | 110 |
+| OFF | 85 | 85 |
+
+当前 ON 每次 VM 的残留为28 个 Sprite、7 个 Label、16 个 Graphics 区间。除其访问器、方法和辅助函数外，真实 Sprite.fillCenter/Label.shadowOffset 调用中的 `new Vec2` 还执行 ValueType 和 Vec2 构造；必须迁移这一依赖，不能把构造移出测量来获得零计数。用户 atlas 回调及抛出的原始 Symbol 已在区间内验证。
+
+原型上函数的 `[native code]` 标志仅作清单诊断：它不能证明调用链不执行引擎脚本，也不能把尚未实际调用的成员当作已验收。现有用例中的部分 RichText/Mask 字段已走 Native 入口，但完整公开面、生命周期辅助面与实现隐藏仍须分别审查。下一步按 Vec2/ValueType → Sprite → Label → Graphics 的依赖顺序迁移并扩充覆写、异常及真实几何/渲染验证；Web 不改，JSB 仅交接必要元数据。
+
+[基线核验器](../native/tests/2d-poc/verify-renderer-public-api-baseline.cjs) 核对四种播放器、SDK、实际日志、夹具、结果与顺序，并将 `zeroEngineExecutionGate` 明确记录为 false；其成功退出仅表示失败基线已完整记录，不表示 API 门禁通过。
+
+```powershell
+node native/tests/2d-poc/run-renderer-public-api.cjs <带探针播放器.exe> <同一data目录> <输出.json> ON
+node native/tests/2d-poc/verify-renderer-public-api-baseline.cjs native/tests/2d-poc/build/native-director-stage3/renderer-public-api docs/acceptance/native-2d-20261130/native-renderer-public-api-baseline.json
+```
