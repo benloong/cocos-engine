@@ -60,7 +60,7 @@ function installRootUserFactoryFixture(cc, mode) {
         check(call('user-proxy-reuse', () => root.createModel(ProxyCtor)) === proxied && proxyConstructs === 10, 'proxy constructor identity and reuse');
         results.push({ proxyConstructs, proxyPrototypes });
         results.push({ counts: { ...counts }, constructorReads: reads, metadata: true, rawIdentity: true, constructorDescriptor: Boolean(getter) });
-        if (mode === 'ON') check(root._modelPools.size === 0 && root._lightPools.size === 0, 'no user VM pools');
+        if (mode === 'ON') check(!Object.hasOwn(root, '_modelPools') && !Object.hasOwn(root, '_lightPools'), 'no user VM pool tables');
         driver.action = driver.result = null;
         function createCycle() {
             let temporary = new cc.Root(root.device);

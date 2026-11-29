@@ -26,7 +26,7 @@ function installRootShrinkFixture(cc, mode) {
         const makeModels = () => {
             for (let i = 0; i < 11; ++i) { const model = root.createModel(jsb.Model); model.__poolId = i; models.push(model); }
             for (const model of models) root.destroyModel(model);
-            if (native) check(root._modelPools.size === 0, 'models use the native pool');
+            if (native) check(!Object.hasOwn(root, '_modelPools'), 'models have no VM pool table');
             for (const model of models) {
                 const destroy = model.destroy;
                 model.destroy = function modelPoolDestroy() { trace.push('M' + this.__poolId); return Reflect.apply(destroy, this, []); };
@@ -40,7 +40,7 @@ function installRootShrinkFixture(cc, mode) {
             try { for (let i = 0; i < 5; ++i) { const light = root.createLight(jsb.PointLight); light.__poolId = i; lights.push(light); } }
             finally { if (initialize) Object.defineProperty(prototype, 'initialize', initialize); else delete prototype.initialize; }
             for (const light of lights) root.recycleLight(light);
-            if (native) check(root._lightPools.size === 0, 'lights use the native pool');
+            if (native) check(!Object.hasOwn(root, '_lightPools'), 'lights have no VM pool table');
             for (const light of lights) {
                 const destroy = light.destroy;
                 light.destroy = function lightPoolDestroy() { trace.push('L' + this.__poolId); return Reflect.apply(destroy, this, []); };

@@ -1,0 +1,188 @@
+{
+  "date": "2026-11-29",
+  "phase": 87,
+  "status": "Native Root VM pool table removal checkpoint; full phase and full-frame goal remain unaccepted",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-root-detach-checkpoint.json",
+    "sha256": "27c6aac366498269c2130d8f59ce414f545624803a0d4b6ed600a2a80159291b"
+  },
+  "player": "64e32a85abe91bbb4263fc164ec48ff3a8afa4d34e90ed4a3510786db46d5a94",
+  "scope": "Native Root constructors omit _modelPools/_lightPools. Valid native Model/Light creation and return use C++ pools; missing light pools stop before scene access, missing model pools warn then destroy with original getter/conversion/backend failure order. Borrowed ordinary Root constructor receivers retain legacy fields.",
+  "tablesAbsent": true,
+  "poisonedLegacyTableAccesses": 0,
+  "behavior": [
+    {
+      "profile": "success",
+      "trace": [
+        "constructor1",
+        "constructor2",
+        "name",
+        "convert",
+        "warn",
+        "destroy"
+      ]
+    },
+    {
+      "profile": "first-constructor",
+      "trace": [
+        "constructor1"
+      ]
+    },
+    {
+      "profile": "second-constructor",
+      "trace": [
+        "constructor1",
+        "constructor2"
+      ]
+    },
+    {
+      "profile": "name-getter",
+      "trace": [
+        "constructor1",
+        "constructor2",
+        "name"
+      ]
+    },
+    {
+      "profile": "name-conversion",
+      "trace": [
+        "constructor1",
+        "constructor2",
+        "name",
+        "convert"
+      ]
+    },
+    {
+      "profile": "backend",
+      "trace": [
+        "constructor1",
+        "constructor2",
+        "name",
+        "convert",
+        "warn"
+      ]
+    },
+    {
+      "profile": "symbol-name",
+      "trace": [
+        "constructor1",
+        "constructor2",
+        "name"
+      ]
+    },
+    {
+      "recycle": [
+        "constructor"
+      ]
+    },
+    {
+      "recycle": [
+        "constructor"
+      ]
+    },
+    {
+      "recycle": [
+        "constructor"
+      ]
+    }
+  ],
+  "intervals": {
+    "state": 26,
+    "defaults": 76,
+    "users": 34,
+    "shrink": 8,
+    "lifecycle": 20,
+    "mutation": 78,
+    "detach": 26,
+    "initialization": 62,
+    "initialization-getter": 62
+  },
+  "engineScriptIntervals": 0,
+  "warningScope": "Windows Release SDK warning 1300 formatting is adapted in C++; the existing private diagnostic backend preserves disabled output, user overrides and exceptions. DEBUG/other-SDK formatting requires its own support verification.",
+  "objectContract": "Native Root destroy/return APIs require the corresponding native Model/Light instance; plain objects and Proxy wrappers are rejected as TypeError. Full invalid-input compatibility remains an explicit gate.",
+  "format": {
+    "artifact": "root-pool-state-format.log",
+    "sha256": "01a49f87771041805b159c46345545796292dc24915108f2014af92b14cc3fe8",
+    "cppFiles": 1
+  },
+  "discardedGPUObservation": "The first camera/lighting group was started before the initialization getter session was confirmed terminal. Its reports are retained as *-unaccepted-overlap.json and excluded. Both sessions were confirmed terminal before camera/lighting were rerun serially.",
+  "cameraPixelParity": true,
+  "lightingPixelParity": true,
+  "userFactoryCycleCollected": true,
+  "noNewScriptExports": true,
+  "webChanged": false,
+  "jsbChanged": false,
+  "newSmartPointers": false,
+  "evidence": {
+    "root-pool-state-ON": {
+      "artifact": "root-pool-state-ON.json",
+      "sha256": "d6079bb845c45bb1f5c7f6efae73cd6d8ecc14deeb66ed1c0fd82d39bdb0fd00"
+    },
+    "root-pool-state-before": {
+      "artifact": "root-pool-state-before.json",
+      "sha256": "9b431fd5c64c627e48efdc9379868bb2c0c9fdc7dccbbc9a4bc3bf50fcac32cd"
+    },
+    "root-pool-state-defaults-ON": {
+      "artifact": "root-pool-state-defaults-ON.json",
+      "sha256": "2080d0b80f8a18726bd2c240e86f046ec5405d707f578228a73941d0aa9d7f9d"
+    },
+    "root-pool-state-users-ON": {
+      "artifact": "root-pool-state-users-ON.json",
+      "sha256": "7db4b96a5d61c86e83b0c703557989fa132bec5dfb81f115a473f89a4f8dea8e"
+    },
+    "root-pool-state-shrink-ON": {
+      "artifact": "root-pool-state-shrink-ON.json",
+      "sha256": "b378ca4796b2d0c906eea4e173b575f78e4a0503d2f4dc8b71a8024c71f997d4"
+    },
+    "root-pool-state-lifecycle-ON": {
+      "artifact": "root-pool-state-lifecycle-ON.json",
+      "sha256": "2d3fa799a957c722ee191e0b8b1f99acd31e99537504700ebe18a5f3092cad97"
+    },
+    "root-pool-state-mutation-ON": {
+      "artifact": "root-pool-state-mutation-ON.json",
+      "sha256": "ebbdc9cf86adee84ca86a5ab62cb349e48ad924de5f2fc7e614bc51159d165bd"
+    },
+    "root-pool-state-detach-ON": {
+      "artifact": "root-pool-state-detach-ON.json",
+      "sha256": "47bb6c5e3e9aed746ee2236403b1171827192d87ac9139214dcc42526d5a7229"
+    },
+    "root-pool-state-initialization-ON": {
+      "artifact": "root-pool-state-initialization-ON.json",
+      "sha256": "eff7ecf97704e304ddc8d53ee81a6c2524afe1b80e40b44a00d19eb2d428b5a2"
+    },
+    "root-pool-state-initialization-getter-ON": {
+      "artifact": "root-pool-state-initialization-getter-ON.json",
+      "sha256": "dcce7a92c23cde579897925f98cb1adaf394454fc8cc076aacea5fae620a2aaf"
+    },
+    "root-pool-state-camera-ON": {
+      "artifact": "root-pool-state-camera-ON.json",
+      "sha256": "8812475540dca480c6e83eef047bc92fccc0553ce611953d8221ea093776b437"
+    },
+    "root-pool-state-lighting-ON": {
+      "artifact": "root-pool-state-lighting-ON.json",
+      "sha256": "6391fd294f73326afdd9bc8ff585bb9f924b86b00dbf9dd5d9524562f2a5a1de"
+    }
+  },
+  "diagnosticOnly": true,
+  "performanceComparable": false,
+  "pending": [
+    "DEBUG and other SDK warning formatting and invalid-input contracts",
+    "Mixed allocation/return support and complete VM destruction reentry",
+    "Other generic pool operations and deprecated diagnostics",
+    "Current-source full Windows configurations and release-switch gates after this native change",
+    "Remaining Root services, runtime authority, private exports and full-frame default promotion"
+  ],
+  "sources": {
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "cc823476e16c4a62a0de685200aa4030844df62f97fccef109cf7f7e2b232fcc",
+    "native/tests/2d-poc/root-pool-state-fixture.js": "eed487196b410b32ea2c6c20f0eee9e00f99e7e36f0d8232b6a30233de43b416",
+    "native/tests/2d-poc/run-root-pool-state.cjs": "959f56e2edf9ff8d581d365fe97c258eb7dc3ac064d69f19a49cf9e3b0eb90c9",
+    "native/tests/2d-poc/verify-root-pool-state-checkpoint.cjs": "e0c594ea1b36bc9764a1941036d23ca2fe1b8ff0205dc62f6314ff5b60519ffb",
+    "native/tests/2d-poc/root-factory-fixture.js": "93079be6b04d7bffc006b29760e2f380e67a2d2d4dd57a9a7ba6745f8cc6ce7f",
+    "native/tests/2d-poc/root-user-factory-fixture.js": "6f14fc3276ee6d1adf600831c915e8b00283263d294eaada9fb60600628b47ca",
+    "native/tests/2d-poc/root-shrink-fixture.js": "04ed22d2560a333fe7478c2844a24346f4d416ca9f6ecc82795b8e58d2336f07",
+    "native/tests/2d-poc/root-factory-mutation-fixture.js": "d2b4e347ad4098e5543b3cdd70d97ef005e992bb53c5e831c2e4fa4e019f7457",
+    "native/.clang-format": "ba5bead2ec72abb5d5db9e841a96b1182af08adb6336083cf40118035c495a46"
+  }
+}

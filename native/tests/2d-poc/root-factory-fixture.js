@@ -56,7 +56,7 @@ function installRootFactoryFixture(cc, mode) {
             check(JSON.stringify(calls) === JSON.stringify(['initialize', 'destroy']), 'user callback order and count');
         } finally { delete model.initialize; delete model.destroy; }
         call('model-return-after-throw', () => root.destroyModel(model));
-        if (native) check(root._modelPools.size === 0 && root._lightPools.size === 0, 'builtins do not allocate VM pools');
+        if (native) check(!Object.hasOwn(root, '_modelPools') && !Object.hasOwn(root, '_lightPools'), 'builtins have no VM pool tables');
         driver.action = driver.result = null;
         const marker = jsb.fileUtils.getWritablePath() + 'root-factory-restarted', restarted = jsb.fileUtils.isFileExist(marker), id = restarted ? 1 : 0;
         jsb.fileUtils.writeStringToFile(JSON.stringify({ mode, native, behavior: true, observations }), marker + '.' + id + '.json');

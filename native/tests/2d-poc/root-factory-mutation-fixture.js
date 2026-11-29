@@ -46,7 +46,7 @@ function installRootFactoryMutationFixture(cc, mode) {
             for (const model of models) root.destroyModel(model);
             models = [];
             check(call('device-restored-reuse', () => root.createModel(jsb.Model)) instanceof jsb.Model, 'restored getter retains constructor pool');
-            if (mode === 'ON') check(root._modelPools.size === 0, 'no VM pool on mutation path');
+            if (mode === 'ON') check(!Object.hasOwn(root, '_modelPools'), 'no VM pool table on mutation path');
         } finally {
             Object.defineProperty(deviceProto, 'gfxDevice', deviceDescriptor);
             root.destroy(); root = null; models = []; driver.action = driver.result = null; jsb.garbageCollect();
@@ -82,7 +82,7 @@ function installRootFactoryMutationFixture(cc, mode) {
             if (spotCtor) Object.defineProperty(spotProto, '_ctor', spotCtor); else delete spotProto._ctor;
             root = new cc.Root(director.root.device);
             check(call('cached-custom-light-after-restore', () => root.createLight(jsb.SpotLight)).customMarker && customCalls === 8, 'actual custom constructor cache survives prototype restore');
-            if (mode === 'ON') check(root._lightPools.size === 0, 'no VM pool for cached custom constructor');
+            if (mode === 'ON') check(!Object.hasOwn(root, '_lightPools'), 'no VM pool table for cached custom constructor');
         } finally {
             if (spotCtor) Object.defineProperty(spotProto, '_ctor', spotCtor); else delete spotProto._ctor;
             if (spotInit) Object.defineProperty(spotProto, 'initialize', spotInit); else delete spotProto.initialize;

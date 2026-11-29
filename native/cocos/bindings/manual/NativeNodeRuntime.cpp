@@ -440,6 +440,7 @@ se::Value materialViews;
 se::Value assetManagement, releaseTemps;
 se::Value schedulerRuntime, schedulerClass, directorScheduler, nativeDirector, directorRootView;
 se::Value sceneLoading;
+se::Value diagnosticState;
 se::Value builtinPipelineRuntime;
 struct BuiltinScriptRange {
     int id;
@@ -2411,6 +2412,17 @@ bool shrinkRootPoolView(T* object) {
 bool configureRootPoolViews(cc::Root* owner) {
     return owner->setPoolViews(updateRootPoolView<cc::scene::Model>, updateRootPoolView<cc::scene::Light>, shrinkRootPoolView<cc::scene::Model>, shrinkRootPoolView<cc::scene::Light>, register_root_pool_maintenance, unregister_root_pool_maintenance);
 }
+bool warnRootModel(Value object, Value runtime) {
+    Value constructor, name, prefix, joined, method, ignored;
+    if (!get(object, "constructor", constructor) || !get(constructor, "name", name) || !get(runtime, "modelPoolWarning", prefix)) return false;
+    const auto parameters = v8::Array::New(isolate(), 1);
+    if (!parameters->CreateDataProperty(context(), 0, name).FromMaybe(false) || !dynamic(parameters, "join", {key(", ")}, joined)) return false;
+    v8::Local<v8::String> text;
+    if (!joined->ToString(context()).ToLocal(&text)) return false;
+    if (!prefix->IsString() || !diagnosticState.isObject()) return fail("Native Root warning metadata is unavailable");
+    const auto message = v8::String::Concat(isolate(), prefix.As<v8::String>(), text);
+    return get(js(diagnosticState), "ccWarn", method) && call(method, undefined(), {message}, ignored);
+}
 bool rootFactoryViews(Value receiver, v8::Local<v8::Map>& views) {
     Value value;
     const auto owner = receiver.As<v8::Object>();
@@ -2592,26 +2604,27 @@ bool rootFactoryCall(Method kind, Value receiver, const Arguments& arguments, Va
         return dynamic(result, "initialize", {}, ignored);
     }
     auto* object = argument->IsObject() && !argument->IsProxy() ? se::internal::getPrivate(isolate(), argument) : nullptr;
-    if (!object || !object->getPrivateData()) return call(fallback, receiver, arguments, result);
     const bool model = kind == ROOT_MODEL_DESTROY;
+    if (!rootScriptObjectType(object, model)) return fail("Root requires the corresponding native Model or Light");
     uint64_t factoryID = 0;
     bool scriptPool = false;
-    if (kind == ROOT_LIGHT_DESTROY) {
-        // Destruction does not return a light to a pool or read its constructor.
-        if (!rootScriptObjectType(object, false)) return call(fallback, receiver, arguments, result);
-    } else {
+    // Destruction does not return a light to a pool or read its constructor.
+    if (kind != ROOT_LIGHT_DESTROY) {
         Value constructor;
         if (!get(argument, "constructor", constructor) || !native_event_identity(constructor, factoryID)) return false;
         scriptPool = model ? owner->hasScriptModelPool(factoryID) : owner->hasScriptLightPool(factoryID);
-        if (scriptPool && !rootScriptObjectType(object, model)) return fail("Root pool return requires the corresponding native Model or Light");
         bool known = false;
         for (size_t index = model ? 0 : 1; index < (model ? 1 : rootFactoryTypes.size()); ++index)
             if (object->_getClass() == rootFactoryTypes[index].type && constructor->StrictEquals(js(rootFactoryTypes[index].constructor))) known = true;
-        if (!known && !scriptPool) return call(fallback, receiver, arguments, result);
+        const bool nativePool = known && (model ? owner->hasModelPool(static_cast<cc::scene::Model*>(object->getPrivateData())) : owner->hasLightPool(static_cast<cc::scene::Light*>(object->getPrivateData())));
+        if (!scriptPool && !nativePool) {
+            if (!model) return true;
+            Value ignored;
+            return warnRootModel(argument, runtime) && dynamic(argument, "destroy", {}, ignored);
+        }
     }
     auto* nativeModel = model ? static_cast<cc::scene::Model*>(object->getPrivateData()) : nullptr;
     auto* nativeLight = model ? nullptr : static_cast<cc::scene::Light*>(object->getPrivateData());
-    if (kind != ROOT_LIGHT_DESTROY && !scriptPool && (model ? !owner->hasModelPool(nativeModel) : !owner->hasLightPool(nativeLight))) return call(fallback, receiver, arguments, result);
     if (model) {
         if (scriptPool)
             owner->returnScriptModel(factoryID, nativeModel);
@@ -5718,13 +5731,15 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     }
     if (kind == ROOT_CTOR) {
         auto* wrapper = receiver->IsObject() && !receiver->IsProxy() ? se::internal::getPrivate(isolate(), receiver) : nullptr;
-        if (wrapper && wrapper->_getClass() == __jsb_cc_Root_class && wrapper->getPrivateData() && !configureRootPoolViews(static_cast<cc::Root*>(wrapper->getPrivateData()))) return false;
+        auto* owner = wrapper && wrapper->_getClass() == __jsb_cc_Root_class ? static_cast<cc::Root*>(wrapper->getPrivateData()) : nullptr;
+        if (owner && !configureRootPoolViews(owner)) return false;
         Value setup, legacy, internal, type, pool, parent, pipeline, prototype;
         if (!capture(1, setup) || !set(receiver, "_device", arg(0)) || !get(setup, "legacy", legacy) || !get(legacy, "internal", internal) || !get(internal, "DataPoolManager", pool)) return false;
         if (truth(pool) && (!get(legacy, "internal", internal) || !get(internal, "DataPoolManager", type) || !construct(type, {arg(0)}, type, pool))) return false;
         if (!set(receiver, "_dataPoolMgr", pool)) return false;
-        for (const auto* field : {"_modelPools", "_lightPools"})
-            if (!assetGlobal("Map", type) || !construct(type, {}, type, value) || !set(receiver, field, value)) return false;
+        if (!owner)
+            for (const auto* field : {"_modelPools", "_lightPools"})
+                if (!assetGlobal("Map", type) || !construct(type, {}, type, value) || !set(receiver, field, value)) return false;
         if (!set(receiver, "_batcher", v8::Null(isolate())) || !get(setup, "pipeline", type) || !call(js(reflectPrototype), undefined(), {type}, parent) || !construct(parent, {}, type, pipeline)) return false;
         // The internal processor keeps its existing prototype and actual super
         // constructor; no extra script class or intermediate instance is exposed.
@@ -6890,6 +6905,7 @@ void initialize() {
         reflectExtensible.setUndefined();
         reflectPreventExtensions.setUndefined();
         builtinPipelineRuntime.setUndefined();
+        diagnosticState.setUndefined();
         directorConstructorKey.Reset();
         rootPoolViewKey.Reset();
         rootFactoryViewKey.Reset();
@@ -7537,6 +7553,13 @@ bool configure_native_node_views(Object metadata, Value& response) {
             for (const auto* name : {"legacy", "pipeline", "devices", "settings", "settingsType", "pipelineSetup"}) {
                 if (!get(setup, name, value) || !runtime->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
             }
+            Value rootLegacy, version;
+            if (!get(runtime, "legacy", rootLegacy)) return false;
+            if (passiveProperty(rootLegacy, key("ENGINE_VERSION"), "value", version) && version->IsString()) {
+                auto warning = v8::String::Concat(isolate(), key("Warning 1300, please go to https://github.com/cocos/cocos-engine/blob/"), version.As<v8::String>());
+                warning = v8::String::Concat(isolate(), warning, key("/EngineErrorMap.md#1300 to see details. Arguments: "));
+                if (!runtime->CreateDataProperty(context(), key("modelPoolWarning"), warning).FromMaybe(false)) return false;
+            }
             if (rootFactoryTypes[0].type) {
                 Value ctor;
                 if (passiveProperty(rootFactoryTypes[0].type->getProto()->_getJSObject(), key("_ctor"), "value", ctor) && geometryMethod(ctor, "function(){this._device=deviceManager.gfxDevice;}")) {
@@ -7679,7 +7702,9 @@ bool configure_native_node_views(Object metadata, Value& response) {
     if (truth(setup)) {
         initialize();
         const auto packet = v8::Object::New(isolate());
-        if (!packet->CreateDataProperty(context(), key("state"), v8::Object::New(isolate())).FromMaybe(false) || !accessor(packet, key("empty"), DIAGNOSTIC_EMPTY, NO_SETTER, {})) return false;
+        const auto state = v8::Object::New(isolate());
+        root(state, diagnosticState);
+        if (!packet->CreateDataProperty(context(), key("state"), state).FromMaybe(false) || !accessor(packet, key("empty"), DIAGNOSTIC_EMPTY, NO_SETTER, {})) return false;
         response = packet;
     }
     if (!get(metadata, "diagnosticsRuntime", setup)) return false;

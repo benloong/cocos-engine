@@ -3121,3 +3121,19 @@ Model 销毁和 Light 销毁/回收在判断 scene 后，会在实际移除处�
 ```powershell
 node native/tests/2d-poc/verify-root-detach-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261129/native-root-detach-checkpoint.json
 ```
+
+### Native Root 移除 VM 池表检查点
+
+正常 Native Root 的 `_ctor` 已不再创建 `_modelPools`、`_lightPools`，Model/Light 的创建、归还与复用使用 C++ 所有的池。有效 Native 对象的缺池路径也不再调用 TS Root 方法：recycleLight 在构造器键未登记时直接返回，不读取 scene 或调用 destroy；destroyModel 重新读取一次 constructor.name，告警成功后才调用 destroy，不读取 scene。保留构造器 getter 的实际次数、name getter、参数字符串转换和告警后端的求值顺序，失败处传播原异常。
+
+告警适配复用已有私有 diagnosticsState，不新增 JSB 协议或脚本导出；C++ 格式化当前 Windows Release SDK 的 1300 文本，按实际诊断后端执行，因此后端关闭、用户覆盖或抛异常仍生效，VM 清理时释放该关联。DEBUG 和其他 SDK 的告警格式仍需独立验证，不能将当前 Release 结果推广到全部构建。绑定中的私有构造器身份与实例视图 Map 是脚本元数据，仍按需保留，不承担池分配或生命周期算法。
+
+借用普通对象调用 Root.prototype._ctor 的兼容路径仍创建旧字段，以保留已有 getter/setter、构造顺序和部分失败契约；这不是正常 Native Root 的运行状态。Native Root 销毁/归还 API 要求对应的 Native Model/Light 实例，普通对象和包裹实例的 Proxy 会被类型检查拒绝；完整非法输入兼容门禁仍未签收。Web 和关闭配置的 root.jsb.ts 原实现未改。
+
+新增专项给旧池字段安装抛异常的原型 getter/setter，在构造、创建、归还和复用全过程访问次数为 0；实际实例不含两张表。七种缺模型池的成功/异常路径、三种缺光源池的构造器值，以及用户模型复用共 13 个操作，与保留的 TS 基线对齐，两个 VM 的 26 个区间无引擎 TS。默认/用户工厂、混合缩容、普通池生命周期、构造器变更、场景移除及普通/getter 初始化专项复测，共 392 个区间无引擎 TS；用户工厂循环回收通过。
+
+首次 GPU 组在初始化 getter 任务尚未确认退出时启动，违反串行约束，其报告以 `*-unaccepted-overlap.json` 保留并排除。两个任务均确认终态后，Camera/Canvas 和光照专项按序重跑，像素与上一检查点一致。一个 C++ 文件按仓库 clang-format 12.0.1 严格检查。本轮仅签收上述状态与行为，当前源码的完整 Windows、发布切换、混合创建、VM 销毁重入、其余普通池及 Root 服务仍需继续。[核验记录](acceptance/native-2d-20261129/native-root-pool-state-checkpoint.json)
+
+```powershell
+node native/tests/2d-poc/verify-root-pool-state-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261129/native-root-pool-state-checkpoint.json
+```
