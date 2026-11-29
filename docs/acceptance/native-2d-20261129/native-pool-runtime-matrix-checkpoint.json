@@ -1,0 +1,840 @@
+{
+  "date": "2026-11-29",
+  "phase": 87,
+  "status": "Current-source Pool and Root API five-configuration checkpoint",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-root-runtime-cohort-checkpoint.json",
+    "sha256": "4011ed0829955e2c6feefdd8a5ec1a2ee6c35fb32a8af15b7c906916f5da7d7d"
+  },
+  "constructorCheckpoint": {
+    "file": "docs/acceptance/native-2d-20261129/native-pool-constructor-checkpoint.json",
+    "sha256": "27a7efcecf38708f62e2e434ebcb288165fe774e563141662477df3853f08c9e"
+  },
+  "nativeSourceCommit": "75c5572e214ee8a9fbddcccfb69d135cfd84654d",
+  "sdk": {
+    "sha256": "059499ed3d9cf9400fb7ea9f13139c98a150f8dd12463c7d163612e0ab521e80",
+    "bytes": 2543689,
+    "fnv": "2236eee8246f7e6e",
+    "sameNewSDKUsedForOldAndCurrentPlayer": true
+  },
+  "players": {
+    "OFF": {
+      "executable": "31234b5b1b078a8975a5a5f4b16fe66f2e899831f3787f9ecb2a92eba7295e6c",
+      "cache": "205a77a71be7867b1395fae3c899eaf55fe0488bfeec98c55e6c39ea7155cfa3",
+      "component": "OFF",
+      "director": "OFF",
+      "diagnostic": true
+    },
+    "components-only": {
+      "executable": "6629631c56f78e7b07dff3303776b5f56c4c3067666b5536a87e1ec34055f123",
+      "cache": "7e880845308af72745d148dda47788689b013d5d7182259f09410b6aeec35cb0",
+      "component": "ON",
+      "director": "OFF",
+      "diagnostic": true
+    },
+    "ON": {
+      "executable": "3edb17182a256be3869ad133084878cd171d4ed4966aa9bdf9cebd4694165e2a",
+      "cache": "c8ceafef3748f36c8e27af40d917073628dc44d1fa2be82e089b6d973b8889c5",
+      "component": "ON",
+      "director": "ON",
+      "diagnostic": true
+    },
+    "release-OFF": {
+      "executable": "263bb904c92d22d03b1749c46cb3e5165254ecc3f1fdd7a0230059128ba8952c",
+      "cache": "313ad32c5eb44bffc3312657b869bee40567c7256bdaf5eb50e5f553ff1141df",
+      "component": "OFF",
+      "director": "OFF",
+      "diagnostic": false
+    },
+    "release-ON": {
+      "executable": "3b2f40f3ffbc36d9454b0f081ba3493991e1aecbbb0381a888a506b4b30a00d2",
+      "cache": "c0d86c9cb31137f8f74e0eb8993bceabac433415dee6648f8f3777da211d495d",
+      "component": "ON",
+      "director": "ON",
+      "diagnostic": false
+    }
+  },
+  "configurations": 50,
+  "checks": [
+    {
+      "variant": "OFF",
+      "case": "public-shrink",
+      "samples": 1,
+      "operations": 23,
+      "intervals": 23,
+      "zeroEngineIntervals": 0,
+      "nativeOnlyOperationsExcluded": 2
+    },
+    {
+      "variant": "OFF",
+      "case": "constructor",
+      "samples": 1,
+      "operations": 21,
+      "intervals": 21,
+      "zeroEngineIntervals": 1,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "OFF",
+      "case": "state",
+      "samples": 1,
+      "operations": 13,
+      "intervals": 13,
+      "zeroEngineIntervals": 0,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "OFF",
+      "case": "operations",
+      "samples": 1,
+      "operations": 24,
+      "intervals": 24,
+      "zeroEngineIntervals": 0,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "OFF",
+      "case": "defaults",
+      "samples": 1,
+      "operations": 38,
+      "intervals": 38,
+      "zeroEngineIntervals": 0,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "OFF",
+      "case": "users",
+      "samples": 1,
+      "operations": 17,
+      "intervals": 17,
+      "zeroEngineIntervals": 0,
+      "nativeOnlyOperationsExcluded": 0,
+      "cycleCollected": false
+    },
+    {
+      "variant": "OFF",
+      "case": "shrink",
+      "samples": 1,
+      "operations": 4,
+      "intervals": 4,
+      "zeroEngineIntervals": 0,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "OFF",
+      "case": "lifecycle",
+      "samples": 1,
+      "operations": 10,
+      "intervals": 10,
+      "zeroEngineIntervals": 0,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "OFF",
+      "case": "mutation",
+      "samples": 1,
+      "operations": 39,
+      "intervals": 39,
+      "zeroEngineIntervals": 0,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "OFF",
+      "case": "detach",
+      "samples": 1,
+      "operations": 13,
+      "intervals": 13,
+      "zeroEngineIntervals": 0,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "components-only",
+      "case": "public-shrink",
+      "samples": 1,
+      "operations": 23,
+      "intervals": 23,
+      "zeroEngineIntervals": 0,
+      "nativeOnlyOperationsExcluded": 2
+    },
+    {
+      "variant": "components-only",
+      "case": "constructor",
+      "samples": 1,
+      "operations": 21,
+      "intervals": 21,
+      "zeroEngineIntervals": 1,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "components-only",
+      "case": "state",
+      "samples": 1,
+      "operations": 13,
+      "intervals": 13,
+      "zeroEngineIntervals": 0,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "components-only",
+      "case": "operations",
+      "samples": 1,
+      "operations": 24,
+      "intervals": 24,
+      "zeroEngineIntervals": 0,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "components-only",
+      "case": "defaults",
+      "samples": 1,
+      "operations": 38,
+      "intervals": 38,
+      "zeroEngineIntervals": 0,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "components-only",
+      "case": "users",
+      "samples": 1,
+      "operations": 17,
+      "intervals": 17,
+      "zeroEngineIntervals": 0,
+      "nativeOnlyOperationsExcluded": 0,
+      "cycleCollected": false
+    },
+    {
+      "variant": "components-only",
+      "case": "shrink",
+      "samples": 1,
+      "operations": 4,
+      "intervals": 4,
+      "zeroEngineIntervals": 0,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "components-only",
+      "case": "lifecycle",
+      "samples": 1,
+      "operations": 10,
+      "intervals": 10,
+      "zeroEngineIntervals": 0,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "components-only",
+      "case": "mutation",
+      "samples": 1,
+      "operations": 39,
+      "intervals": 39,
+      "zeroEngineIntervals": 0,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "components-only",
+      "case": "detach",
+      "samples": 1,
+      "operations": 13,
+      "intervals": 13,
+      "zeroEngineIntervals": 0,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "ON",
+      "case": "public-shrink",
+      "samples": 2,
+      "operations": 25,
+      "intervals": 50,
+      "zeroEngineIntervals": 50,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "ON",
+      "case": "constructor",
+      "samples": 2,
+      "operations": 21,
+      "intervals": 42,
+      "zeroEngineIntervals": 42,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "ON",
+      "case": "state",
+      "samples": 2,
+      "operations": 13,
+      "intervals": 26,
+      "zeroEngineIntervals": 26,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "ON",
+      "case": "operations",
+      "samples": 2,
+      "operations": 24,
+      "intervals": 48,
+      "zeroEngineIntervals": 48,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "ON",
+      "case": "defaults",
+      "samples": 2,
+      "operations": 38,
+      "intervals": 76,
+      "zeroEngineIntervals": 76,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "ON",
+      "case": "users",
+      "samples": 2,
+      "operations": 17,
+      "intervals": 34,
+      "zeroEngineIntervals": 34,
+      "nativeOnlyOperationsExcluded": 0,
+      "cycleCollected": true
+    },
+    {
+      "variant": "ON",
+      "case": "shrink",
+      "samples": 2,
+      "operations": 4,
+      "intervals": 8,
+      "zeroEngineIntervals": 8,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "ON",
+      "case": "lifecycle",
+      "samples": 2,
+      "operations": 10,
+      "intervals": 20,
+      "zeroEngineIntervals": 20,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "ON",
+      "case": "mutation",
+      "samples": 2,
+      "operations": 39,
+      "intervals": 78,
+      "zeroEngineIntervals": 78,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "ON",
+      "case": "detach",
+      "samples": 2,
+      "operations": 13,
+      "intervals": 26,
+      "zeroEngineIntervals": 26,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "release-OFF",
+      "case": "public-shrink",
+      "samples": 1,
+      "operations": 23,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 2
+    },
+    {
+      "variant": "release-OFF",
+      "case": "constructor",
+      "samples": 1,
+      "operations": 21,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "release-OFF",
+      "case": "state",
+      "samples": 1,
+      "operations": 13,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "release-OFF",
+      "case": "operations",
+      "samples": 1,
+      "operations": 24,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "release-OFF",
+      "case": "defaults",
+      "samples": 1,
+      "operations": 38,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "release-OFF",
+      "case": "users",
+      "samples": 1,
+      "operations": 17,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 0,
+      "cycleCollected": false
+    },
+    {
+      "variant": "release-OFF",
+      "case": "shrink",
+      "samples": 1,
+      "operations": 4,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "release-OFF",
+      "case": "lifecycle",
+      "samples": 1,
+      "operations": 10,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "release-OFF",
+      "case": "mutation",
+      "samples": 1,
+      "operations": 39,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "release-OFF",
+      "case": "detach",
+      "samples": 1,
+      "operations": 13,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "release-ON",
+      "case": "public-shrink",
+      "samples": 2,
+      "operations": 25,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "release-ON",
+      "case": "constructor",
+      "samples": 2,
+      "operations": 21,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "release-ON",
+      "case": "state",
+      "samples": 2,
+      "operations": 13,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "release-ON",
+      "case": "operations",
+      "samples": 2,
+      "operations": 24,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "release-ON",
+      "case": "defaults",
+      "samples": 2,
+      "operations": 38,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "release-ON",
+      "case": "users",
+      "samples": 2,
+      "operations": 17,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 0,
+      "cycleCollected": true
+    },
+    {
+      "variant": "release-ON",
+      "case": "shrink",
+      "samples": 2,
+      "operations": 4,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "release-ON",
+      "case": "lifecycle",
+      "samples": 2,
+      "operations": 10,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "release-ON",
+      "case": "mutation",
+      "samples": 2,
+      "operations": 39,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 0
+    },
+    {
+      "variant": "release-ON",
+      "case": "detach",
+      "samples": 2,
+      "operations": 13,
+      "intervals": 0,
+      "zeroEngineIntervals": null,
+      "nativeOnlyOperationsExcluded": 0
+    }
+  ],
+  "evidence": {
+    "pool-api-public-shrink-OFF.json": {
+      "sha256": "12de6a9d8f6b0366d9824664f53dd8e1e40a64423c44cb5f72cbabd490300283",
+      "fixture": "3b3ba14c320d3cca329c8a5c6ab9b69a9d9a10fde912a06e81547f5dc55f5650",
+      "runner": "3ad3ef46fa58433854c9991c99e3d4387d3ad1a8a69c21a7066cde11e5c1915c",
+      "stagedEngineJS": "a0e7a3f64d16ea8f9966e24303c5819f3e6b960d65033f0220f05805b00672f4"
+    },
+    "pool-api-constructor-OFF.json": {
+      "sha256": "04786158fdb94a66b7d91224a1fdcfcaba4c5c6203b695e2738b300c888410a0",
+      "fixture": "519c54052de88f32e1956e7b765f85673c96d3c37221fc9c01cea70a0d2141e4",
+      "runner": "1df573a4a1a339092f951624cb94d70e51a5e7789251017b93cf46365c1f1ab0",
+      "stagedEngineJS": "bbec264fb04d05a4fc418c2147cfc3ed7a4bc53d76a8b8d41b6ff749f762f576"
+    },
+    "pool-api-state-OFF.json": {
+      "sha256": "2ec92487a8122db3b0b3a89635183459617f49eb5cff57d4f88dc091e20c0ea3",
+      "fixture": "eed487196b410b32ea2c6c20f0eee9e00f99e7e36f0d8232b6a30233de43b416",
+      "runner": "ea9b66cad0586f211cac4c7ae85ea45141b99cfcf4c47df140ed04b2aa90068b",
+      "stagedEngineJS": "13d7d6e5c338502a9df743ab84ffc6ad46695d14e1a1f9c0ed551fd55341cd9a"
+    },
+    "pool-api-operations-OFF.json": {
+      "sha256": "1923b9003f58a603574badd7a33338733a453496dac1e222c2f9cb14c1c28336",
+      "fixture": "7d6a45f10427d7566f08de49a5ba7e38ed89a9ac61744b0d59bba94d57153f37",
+      "runner": "21d054a47d1e33b6210686ae1678c7b24968a42cba2c0c45ceb942aadc651498"
+    },
+    "pool-api-defaults-OFF.json": {
+      "sha256": "de842a367c5f6c2bea55625d377702a561b72874b1ed28c58684b1e628aaba4e",
+      "fixture": "93079be6b04d7bffc006b29760e2f380e67a2d2d4dd57a9a7ba6745f8cc6ce7f",
+      "runner": "db0fc51c94c6b37208555aac4bdc47c172273b51f673969876a0604dc7b54909"
+    },
+    "pool-api-users-OFF.json": {
+      "sha256": "8de741121712b194cffadf3cc41d36b79f0d952985929ececa0ce1ef457804f0",
+      "fixture": "6f14fc3276ee6d1adf600831c915e8b00283263d294eaada9fb60600628b47ca",
+      "runner": "52b0e757091445d05ce14e0bf3b34d72040c6cea7a6c0f0ff4b06155e6897e38"
+    },
+    "pool-api-shrink-OFF.json": {
+      "sha256": "34bf4fd30052e57391d35141a8b03b89e51d9023203efcaaf336d2a867fe51d4",
+      "fixture": "04ed22d2560a333fe7478c2844a24346f4d416ca9f6ecc82795b8e58d2336f07",
+      "runner": "511489bac5895a5edb6e5db386c6fed46a7b04c96ae62ca1ef4565a513c7107f",
+      "stagedEngineJS": "05717c468f5fda187b4cbfda4ff8274a716e9458ca7e62ada7d7d49ba22a7e44"
+    },
+    "pool-api-lifecycle-OFF.json": {
+      "sha256": "93498e76721d33d6714cbc78fd5167cb1d07e58fdf3220529e7d18c39f6ded7a",
+      "fixture": "8824e9ffaaf366cf453cf2bd78e511cb4d5d652c639ff334592ac0c1cd965e2f",
+      "runner": "edaee718f9c82cf37786c2ea926798da5e4b8e9a152bfcfd829142cfb2df9f64",
+      "stagedEngineJS": "16d86617905ed1af49f6da89cd32587cb32473209ae12be5bca063424c6472af"
+    },
+    "pool-api-mutation-OFF.json": {
+      "sha256": "c7025cd40369fcbb985bbe9e618f8f6cdf8b4d4d9c389310978f26280d198a05",
+      "fixture": "d2b4e347ad4098e5543b3cdd70d97ef005e992bb53c5e831c2e4fa4e019f7457",
+      "runner": "f05c9bd1e638f41eba4b4d1c67ca984470f5705f402cb45241def15b2b846fe1"
+    },
+    "pool-api-detach-OFF.json": {
+      "sha256": "178c2ca1cdbdbfff62bff7a407f294868950e1c6675cd42f58a5176e7799e267",
+      "fixture": "4c46cc210da08880420e4ef3635d963d3c7353a470e1013819a4dd752dc578fd",
+      "runner": "b8959a324f8d53709db03e535781fc45509538178eac836091185e67397ccc87"
+    },
+    "pool-api-public-shrink-components-only.json": {
+      "sha256": "bca1d26113a202f028092d42680eaf8cad9b2589fac887514e383be87c5a954e",
+      "fixture": "3b3ba14c320d3cca329c8a5c6ab9b69a9d9a10fde912a06e81547f5dc55f5650",
+      "runner": "3ad3ef46fa58433854c9991c99e3d4387d3ad1a8a69c21a7066cde11e5c1915c",
+      "stagedEngineJS": "a0e7a3f64d16ea8f9966e24303c5819f3e6b960d65033f0220f05805b00672f4"
+    },
+    "pool-api-constructor-components-only.json": {
+      "sha256": "9a691e9e6af6c1e935118f6a55a9919d7521e2f5d26cf3f73d8d4e558bb5a5fb",
+      "fixture": "519c54052de88f32e1956e7b765f85673c96d3c37221fc9c01cea70a0d2141e4",
+      "runner": "1df573a4a1a339092f951624cb94d70e51a5e7789251017b93cf46365c1f1ab0",
+      "stagedEngineJS": "bbec264fb04d05a4fc418c2147cfc3ed7a4bc53d76a8b8d41b6ff749f762f576"
+    },
+    "pool-api-state-components-only.json": {
+      "sha256": "6e3af7be8127ac7dee140fcb24eb55c56d96ab3ea073aa380451d44333ac0bc0",
+      "fixture": "eed487196b410b32ea2c6c20f0eee9e00f99e7e36f0d8232b6a30233de43b416",
+      "runner": "ea9b66cad0586f211cac4c7ae85ea45141b99cfcf4c47df140ed04b2aa90068b",
+      "stagedEngineJS": "13d7d6e5c338502a9df743ab84ffc6ad46695d14e1a1f9c0ed551fd55341cd9a"
+    },
+    "pool-api-operations-components-only.json": {
+      "sha256": "a9974c43e92e152b871331f7595106994464259a8525b6e984899ca43d8fe42f",
+      "fixture": "7d6a45f10427d7566f08de49a5ba7e38ed89a9ac61744b0d59bba94d57153f37",
+      "runner": "21d054a47d1e33b6210686ae1678c7b24968a42cba2c0c45ceb942aadc651498"
+    },
+    "pool-api-defaults-components-only.json": {
+      "sha256": "adc6dd2cc3b54fa9a97e35fb544cae9e275d3d828e0ed00f273d9ee3c3105dd4",
+      "fixture": "93079be6b04d7bffc006b29760e2f380e67a2d2d4dd57a9a7ba6745f8cc6ce7f",
+      "runner": "db0fc51c94c6b37208555aac4bdc47c172273b51f673969876a0604dc7b54909"
+    },
+    "pool-api-users-components-only.json": {
+      "sha256": "ddbf5742e5d160d271ba66d65caa9b20914ab5e20ed2304fa2f0e8179169b8af",
+      "fixture": "6f14fc3276ee6d1adf600831c915e8b00283263d294eaada9fb60600628b47ca",
+      "runner": "52b0e757091445d05ce14e0bf3b34d72040c6cea7a6c0f0ff4b06155e6897e38"
+    },
+    "pool-api-shrink-components-only.json": {
+      "sha256": "1dc3e89626e3880c175250cdb4aa5fa4730744b6a45a9df2333408f374179c23",
+      "fixture": "04ed22d2560a333fe7478c2844a24346f4d416ca9f6ecc82795b8e58d2336f07",
+      "runner": "511489bac5895a5edb6e5db386c6fed46a7b04c96ae62ca1ef4565a513c7107f",
+      "stagedEngineJS": "05717c468f5fda187b4cbfda4ff8274a716e9458ca7e62ada7d7d49ba22a7e44"
+    },
+    "pool-api-lifecycle-components-only.json": {
+      "sha256": "f2626651dca300cc0169c706f60dfa09488fd98f3908ca80dc9be23e84e5b59e",
+      "fixture": "8824e9ffaaf366cf453cf2bd78e511cb4d5d652c639ff334592ac0c1cd965e2f",
+      "runner": "edaee718f9c82cf37786c2ea926798da5e4b8e9a152bfcfd829142cfb2df9f64",
+      "stagedEngineJS": "16d86617905ed1af49f6da89cd32587cb32473209ae12be5bca063424c6472af"
+    },
+    "pool-api-mutation-components-only.json": {
+      "sha256": "4213e744983696d8cf9d71b38eb2c58dd0f56fe96e5003e9b45d7e1df373d7ce",
+      "fixture": "d2b4e347ad4098e5543b3cdd70d97ef005e992bb53c5e831c2e4fa4e019f7457",
+      "runner": "f05c9bd1e638f41eba4b4d1c67ca984470f5705f402cb45241def15b2b846fe1"
+    },
+    "pool-api-detach-components-only.json": {
+      "sha256": "13587143eca15d668311be7fab0dc7baa634da2923740b76ee0a2e3abf6325a8",
+      "fixture": "4c46cc210da08880420e4ef3635d963d3c7353a470e1013819a4dd752dc578fd",
+      "runner": "b8959a324f8d53709db03e535781fc45509538178eac836091185e67397ccc87"
+    },
+    "pool-api-public-shrink-ON.json": {
+      "sha256": "e31fbecc1dcfdb434d7c8cd993920e4acccfc3675aef0d059881bcb1fe93588b",
+      "fixture": "3b3ba14c320d3cca329c8a5c6ab9b69a9d9a10fde912a06e81547f5dc55f5650",
+      "runner": "3ad3ef46fa58433854c9991c99e3d4387d3ad1a8a69c21a7066cde11e5c1915c",
+      "stagedEngineJS": "059499ed3d9cf9400fb7ea9f13139c98a150f8dd12463c7d163612e0ab521e80"
+    },
+    "pool-api-constructor-ON.json": {
+      "sha256": "8fbb3bdf6df5fb6fb5dd210f65384d31b0c2ee9685618ca16f937438ee1133c7",
+      "fixture": "519c54052de88f32e1956e7b765f85673c96d3c37221fc9c01cea70a0d2141e4",
+      "runner": "1df573a4a1a339092f951624cb94d70e51a5e7789251017b93cf46365c1f1ab0",
+      "stagedEngineJS": "059499ed3d9cf9400fb7ea9f13139c98a150f8dd12463c7d163612e0ab521e80"
+    },
+    "pool-api-state-ON.json": {
+      "sha256": "18f4499ea60c26a00ca30f34ad2c5ecc92a541cc0e82df2f2d4fbddcddc7434a",
+      "fixture": "eed487196b410b32ea2c6c20f0eee9e00f99e7e36f0d8232b6a30233de43b416",
+      "runner": "ea9b66cad0586f211cac4c7ae85ea45141b99cfcf4c47df140ed04b2aa90068b",
+      "stagedEngineJS": "059499ed3d9cf9400fb7ea9f13139c98a150f8dd12463c7d163612e0ab521e80"
+    },
+    "pool-api-operations-ON.json": {
+      "sha256": "b99326f2f29df492f18197a32a9113118d606b6c0abc3ce672fad56f4aee5de9",
+      "fixture": "7d6a45f10427d7566f08de49a5ba7e38ed89a9ac61744b0d59bba94d57153f37",
+      "runner": "21d054a47d1e33b6210686ae1678c7b24968a42cba2c0c45ceb942aadc651498"
+    },
+    "pool-api-defaults-ON.json": {
+      "sha256": "a93f34f203ba65abee4c48ba1915f5b2824f4adb707c416e9b84af3daecc2a6b",
+      "fixture": "93079be6b04d7bffc006b29760e2f380e67a2d2d4dd57a9a7ba6745f8cc6ce7f",
+      "runner": "db0fc51c94c6b37208555aac4bdc47c172273b51f673969876a0604dc7b54909"
+    },
+    "pool-api-users-ON.json": {
+      "sha256": "07585837c2fc5bbf526cb6ca614e0327b3cd7e52eeb90ae612b3c3c60d82c2d0",
+      "fixture": "6f14fc3276ee6d1adf600831c915e8b00283263d294eaada9fb60600628b47ca",
+      "runner": "52b0e757091445d05ce14e0bf3b34d72040c6cea7a6c0f0ff4b06155e6897e38"
+    },
+    "pool-api-shrink-ON.json": {
+      "sha256": "8b489cb8d511206464890bcb826d23fedcb23622b83f7da3faa834608b72d10e",
+      "fixture": "04ed22d2560a333fe7478c2844a24346f4d416ca9f6ecc82795b8e58d2336f07",
+      "runner": "511489bac5895a5edb6e5db386c6fed46a7b04c96ae62ca1ef4565a513c7107f",
+      "stagedEngineJS": "059499ed3d9cf9400fb7ea9f13139c98a150f8dd12463c7d163612e0ab521e80"
+    },
+    "pool-api-lifecycle-ON.json": {
+      "sha256": "a64252ef6f9f00321d57ad6ee5660b1e4340163533ab991c7449f348f0a41733",
+      "fixture": "8824e9ffaaf366cf453cf2bd78e511cb4d5d652c639ff334592ac0c1cd965e2f",
+      "runner": "edaee718f9c82cf37786c2ea926798da5e4b8e9a152bfcfd829142cfb2df9f64",
+      "stagedEngineJS": "059499ed3d9cf9400fb7ea9f13139c98a150f8dd12463c7d163612e0ab521e80"
+    },
+    "pool-api-mutation-ON.json": {
+      "sha256": "2ab39237a6ae5215af408fbba1cdb74e89ea9874a40388b750c0f55799cffd57",
+      "fixture": "d2b4e347ad4098e5543b3cdd70d97ef005e992bb53c5e831c2e4fa4e019f7457",
+      "runner": "f05c9bd1e638f41eba4b4d1c67ca984470f5705f402cb45241def15b2b846fe1"
+    },
+    "pool-api-detach-ON.json": {
+      "sha256": "fb897ab04840df2c11f6b19971d25ffa32457968e10f5215f5b1695b3cdcdb81",
+      "fixture": "4c46cc210da08880420e4ef3635d963d3c7353a470e1013819a4dd752dc578fd",
+      "runner": "b8959a324f8d53709db03e535781fc45509538178eac836091185e67397ccc87"
+    },
+    "pool-api-public-shrink-release-OFF.json": {
+      "sha256": "162e0d03d99f030a583d09623af9eef20a3af201455b3b625a990562fa8cc277",
+      "fixture": "3b3ba14c320d3cca329c8a5c6ab9b69a9d9a10fde912a06e81547f5dc55f5650",
+      "runner": "3ad3ef46fa58433854c9991c99e3d4387d3ad1a8a69c21a7066cde11e5c1915c",
+      "stagedEngineJS": "a0e7a3f64d16ea8f9966e24303c5819f3e6b960d65033f0220f05805b00672f4"
+    },
+    "pool-api-constructor-release-OFF.json": {
+      "sha256": "1d612ea93f5c4425ba5cdf881a2ae60b8dbb68b38c9c738a94c357b057ff2bfb",
+      "fixture": "519c54052de88f32e1956e7b765f85673c96d3c37221fc9c01cea70a0d2141e4",
+      "runner": "1df573a4a1a339092f951624cb94d70e51a5e7789251017b93cf46365c1f1ab0",
+      "stagedEngineJS": "bbec264fb04d05a4fc418c2147cfc3ed7a4bc53d76a8b8d41b6ff749f762f576"
+    },
+    "pool-api-state-release-OFF.json": {
+      "sha256": "bb7790937f178d7ccf4ddc9ba3dad51d8f8c1457d20c487a812a1b4a35ee4a6a",
+      "fixture": "eed487196b410b32ea2c6c20f0eee9e00f99e7e36f0d8232b6a30233de43b416",
+      "runner": "ea9b66cad0586f211cac4c7ae85ea45141b99cfcf4c47df140ed04b2aa90068b",
+      "stagedEngineJS": "13d7d6e5c338502a9df743ab84ffc6ad46695d14e1a1f9c0ed551fd55341cd9a"
+    },
+    "pool-api-operations-release-OFF.json": {
+      "sha256": "fd2a9985ac31bb241fd5211ab4a53c9e7039364bb340707531884084465e727e",
+      "fixture": "7d6a45f10427d7566f08de49a5ba7e38ed89a9ac61744b0d59bba94d57153f37",
+      "runner": "21d054a47d1e33b6210686ae1678c7b24968a42cba2c0c45ceb942aadc651498"
+    },
+    "pool-api-defaults-release-OFF.json": {
+      "sha256": "1b8a51e1b738cb3685bfe72d50c712905d96beb9e63651ad7a7ed0cfedbdf8ad",
+      "fixture": "93079be6b04d7bffc006b29760e2f380e67a2d2d4dd57a9a7ba6745f8cc6ce7f",
+      "runner": "db0fc51c94c6b37208555aac4bdc47c172273b51f673969876a0604dc7b54909"
+    },
+    "pool-api-users-release-OFF.json": {
+      "sha256": "197b7c1fe257eb0f8e5abf433d9009794ac8e9721d7c1677c95ef65289582610",
+      "fixture": "6f14fc3276ee6d1adf600831c915e8b00283263d294eaada9fb60600628b47ca",
+      "runner": "52b0e757091445d05ce14e0bf3b34d72040c6cea7a6c0f0ff4b06155e6897e38"
+    },
+    "pool-api-shrink-release-OFF.json": {
+      "sha256": "b354d4b248e6bb165b1e0a3ec13a1234cc64137d7110cfaef46805cf372c0988",
+      "fixture": "04ed22d2560a333fe7478c2844a24346f4d416ca9f6ecc82795b8e58d2336f07",
+      "runner": "511489bac5895a5edb6e5db386c6fed46a7b04c96ae62ca1ef4565a513c7107f",
+      "stagedEngineJS": "05717c468f5fda187b4cbfda4ff8274a716e9458ca7e62ada7d7d49ba22a7e44"
+    },
+    "pool-api-lifecycle-release-OFF.json": {
+      "sha256": "c46637289c5c19be907ff0e114da7262f56387855784bc3d5ff149ed811df614",
+      "fixture": "8824e9ffaaf366cf453cf2bd78e511cb4d5d652c639ff334592ac0c1cd965e2f",
+      "runner": "edaee718f9c82cf37786c2ea926798da5e4b8e9a152bfcfd829142cfb2df9f64",
+      "stagedEngineJS": "16d86617905ed1af49f6da89cd32587cb32473209ae12be5bca063424c6472af"
+    },
+    "pool-api-mutation-release-OFF.json": {
+      "sha256": "df3629b868b316499d09dc1b6bcd88bd6707a13368a240fe20978322062b09dd",
+      "fixture": "d2b4e347ad4098e5543b3cdd70d97ef005e992bb53c5e831c2e4fa4e019f7457",
+      "runner": "f05c9bd1e638f41eba4b4d1c67ca984470f5705f402cb45241def15b2b846fe1"
+    },
+    "pool-api-detach-release-OFF.json": {
+      "sha256": "085fbf7dfc8e55ed392410b1829c8f5634eb95a6d33e1a7d355381161542e181",
+      "fixture": "4c46cc210da08880420e4ef3635d963d3c7353a470e1013819a4dd752dc578fd",
+      "runner": "b8959a324f8d53709db03e535781fc45509538178eac836091185e67397ccc87"
+    },
+    "pool-api-public-shrink-release-ON.json": {
+      "sha256": "3e5843146f3bf3ad81bf490a5d74f7b9c199e6deabf4a54dd65cbfca41044e22",
+      "fixture": "3b3ba14c320d3cca329c8a5c6ab9b69a9d9a10fde912a06e81547f5dc55f5650",
+      "runner": "3ad3ef46fa58433854c9991c99e3d4387d3ad1a8a69c21a7066cde11e5c1915c",
+      "stagedEngineJS": "059499ed3d9cf9400fb7ea9f13139c98a150f8dd12463c7d163612e0ab521e80"
+    },
+    "pool-api-constructor-release-ON.json": {
+      "sha256": "e88c5d52d7fdd794ee481fb4e256058df84588af8501f9fe68dd0d2fb8661903",
+      "fixture": "519c54052de88f32e1956e7b765f85673c96d3c37221fc9c01cea70a0d2141e4",
+      "runner": "1df573a4a1a339092f951624cb94d70e51a5e7789251017b93cf46365c1f1ab0",
+      "stagedEngineJS": "059499ed3d9cf9400fb7ea9f13139c98a150f8dd12463c7d163612e0ab521e80"
+    },
+    "pool-api-state-release-ON.json": {
+      "sha256": "a0b9a725f0f424eea10700d6389ae583df1a60bbf4d2c63ebc01f7f101fa1b81",
+      "fixture": "eed487196b410b32ea2c6c20f0eee9e00f99e7e36f0d8232b6a30233de43b416",
+      "runner": "ea9b66cad0586f211cac4c7ae85ea45141b99cfcf4c47df140ed04b2aa90068b",
+      "stagedEngineJS": "059499ed3d9cf9400fb7ea9f13139c98a150f8dd12463c7d163612e0ab521e80"
+    },
+    "pool-api-operations-release-ON.json": {
+      "sha256": "f29d067c48129b7f67ee201cbeb8cef550c2ef8e26791377e5aa87b6c14fbc05",
+      "fixture": "7d6a45f10427d7566f08de49a5ba7e38ed89a9ac61744b0d59bba94d57153f37",
+      "runner": "21d054a47d1e33b6210686ae1678c7b24968a42cba2c0c45ceb942aadc651498"
+    },
+    "pool-api-defaults-release-ON.json": {
+      "sha256": "7d99d4a883e6915c6089b76d648ca5c3081c3564deab50ff670175e7baab2ed1",
+      "fixture": "93079be6b04d7bffc006b29760e2f380e67a2d2d4dd57a9a7ba6745f8cc6ce7f",
+      "runner": "db0fc51c94c6b37208555aac4bdc47c172273b51f673969876a0604dc7b54909"
+    },
+    "pool-api-users-release-ON.json": {
+      "sha256": "bc40a3c10578fc9252b96b12021aa2d8046157986792f54c8317e168a373ceb9",
+      "fixture": "6f14fc3276ee6d1adf600831c915e8b00283263d294eaada9fb60600628b47ca",
+      "runner": "52b0e757091445d05ce14e0bf3b34d72040c6cea7a6c0f0ff4b06155e6897e38"
+    },
+    "pool-api-shrink-release-ON.json": {
+      "sha256": "425c67d114818dfa616dc69f18c0853acd8b1ffa8486c261a0ff28f80f127504",
+      "fixture": "04ed22d2560a333fe7478c2844a24346f4d416ca9f6ecc82795b8e58d2336f07",
+      "runner": "511489bac5895a5edb6e5db386c6fed46a7b04c96ae62ca1ef4565a513c7107f",
+      "stagedEngineJS": "059499ed3d9cf9400fb7ea9f13139c98a150f8dd12463c7d163612e0ab521e80"
+    },
+    "pool-api-lifecycle-release-ON.json": {
+      "sha256": "3a8c12c182529e2475bb809e5d1591258a22904bc67d6ca5c078ff0e8d90a249",
+      "fixture": "8824e9ffaaf366cf453cf2bd78e511cb4d5d652c639ff334592ac0c1cd965e2f",
+      "runner": "edaee718f9c82cf37786c2ea926798da5e4b8e9a152bfcfd829142cfb2df9f64",
+      "stagedEngineJS": "059499ed3d9cf9400fb7ea9f13139c98a150f8dd12463c7d163612e0ab521e80"
+    },
+    "pool-api-mutation-release-ON.json": {
+      "sha256": "d3ba93cc1636a990d8e6c14f5ac8a14889984446dce6c5a20b2cc168fd15c35c",
+      "fixture": "d2b4e347ad4098e5543b3cdd70d97ef005e992bb53c5e831c2e4fa4e019f7457",
+      "runner": "f05c9bd1e638f41eba4b4d1c67ca984470f5705f402cb45241def15b2b846fe1"
+    },
+    "pool-api-detach-release-ON.json": {
+      "sha256": "d4af8835022ac6dbf59425be9481f9d20d886ae65990a42dbc4379290762bb5f",
+      "fixture": "4c46cc210da08880420e4ef3635d963d3c7353a470e1013819a4dd752dc578fd",
+      "runner": "b8959a324f8d53709db03e535781fc45509538178eac836091185e67397ccc87"
+    }
+  },
+  "intervals": {
+    "OFF": 202,
+    "components-only": 202,
+    "ON": 408,
+    "release-OFF": 0,
+    "release-ON": 0
+  },
+  "logs": {
+    "matrix": "69500fb4e28a1118426f64c17b1db94d050c7330f424a9f8bf24105c1518dfd6"
+  },
+  "sourceHashes": {
+    "stage-pool-fallback.cjs": "10d14f86ddc026a1fdfeb99a5db801dc871ce984bc412c06d17ab4510fb0a541",
+    "stage-root-pool-manager.cjs": "705704bcf096e21cde35ade11017e18b1fc47303b30f8e8a99074a49ec348b19",
+    "run-pool-runtime-matrix.cjs": "5120e68da69cb4465c6b790f2a6599b150ef6952abd953d07910de0192bc5758",
+    "verify-pool-runtime-matrix.cjs": "07d0f226e7f33838c9194090349d49ec0615c3f623ff4a61cbe13db9d517a4e1",
+    "pool-shrink-fixture.js": "3b3ba14c320d3cca329c8a5c6ab9b69a9d9a10fde912a06e81547f5dc55f5650",
+    "run-pool-shrink.cjs": "3ad3ef46fa58433854c9991c99e3d4387d3ad1a8a69c21a7066cde11e5c1915c",
+    "run-pool-constructor.cjs": "1df573a4a1a339092f951624cb94d70e51a5e7789251017b93cf46365c1f1ab0",
+    "pool-constructor-fixture.js": "519c54052de88f32e1956e7b765f85673c96d3c37221fc9c01cea70a0d2141e4",
+    "run-root-pool-state.cjs": "ea9b66cad0586f211cac4c7ae85ea45141b99cfcf4c47df140ed04b2aa90068b",
+    "root-pool-state-fixture.js": "eed487196b410b32ea2c6c20f0eee9e00f99e7e36f0d8232b6a30233de43b416",
+    "run-pool-operations.cjs": "21d054a47d1e33b6210686ae1678c7b24968a42cba2c0c45ceb942aadc651498",
+    "pool-operations-fixture.js": "7d6a45f10427d7566f08de49a5ba7e38ed89a9ac61744b0d59bba94d57153f37",
+    "run-root-factory.cjs": "db0fc51c94c6b37208555aac4bdc47c172273b51f673969876a0604dc7b54909",
+    "root-factory-fixture.js": "93079be6b04d7bffc006b29760e2f380e67a2d2d4dd57a9a7ba6745f8cc6ce7f",
+    "run-root-user-factory.cjs": "52b0e757091445d05ce14e0bf3b34d72040c6cea7a6c0f0ff4b06155e6897e38",
+    "root-user-factory-fixture.js": "6f14fc3276ee6d1adf600831c915e8b00283263d294eaada9fb60600628b47ca",
+    "run-root-shrink.cjs": "511489bac5895a5edb6e5db386c6fed46a7b04c96ae62ca1ef4565a513c7107f",
+    "root-shrink-fixture.js": "04ed22d2560a333fe7478c2844a24346f4d416ca9f6ecc82795b8e58d2336f07",
+    "run-pool-lifecycle.cjs": "edaee718f9c82cf37786c2ea926798da5e4b8e9a152bfcfd829142cfb2df9f64",
+    "pool-lifecycle-fixture.js": "8824e9ffaaf366cf453cf2bd78e511cb4d5d652c639ff334592ac0c1cd965e2f",
+    "run-root-factory-mutation.cjs": "f05c9bd1e638f41eba4b4d1c67ca984470f5705f402cb45241def15b2b846fe1",
+    "root-factory-mutation-fixture.js": "d2b4e347ad4098e5543b3cdd70d97ef005e992bb53c5e831c2e4fa4e019f7457",
+    "run-root-detach.cjs": "b8959a324f8d53709db03e535781fc45509538178eac836091185e67397ccc87",
+    "root-detach-fixture.js": "4c46cc210da08880420e4ef3635d963d3c7353a470e1013819a4dd752dc578fd"
+  },
+  "runtimeChanged": false,
+  "webChanged": false,
+  "newScriptExports": false,
+  "performanceComparable": false,
+  "limitations": [
+    "Native FFI override behavior has no OFF equivalent; its two operations remain required on ON",
+    "Generic Pool backing storage remains VM state",
+    "Mixed allocation/VM cleanup reentry and invalid factory contracts remain pending",
+    "Remaining UI controls, Root services/pipeline authority, internal hiding and supported platform/full-frame gates remain unaccepted"
+  ]
+}

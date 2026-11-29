@@ -3206,3 +3206,18 @@ Root 其他服务与管线状态、混合创建及完整 VM 销毁重入、非�
 node native/tests/2d-poc/run-root-runtime-regressions.cjs native/tests/2d-poc/build/native-director-stage3/pool-runtime-cohort
 node native/tests/2d-poc/verify-root-runtime-cohort.cjs native/tests/2d-poc/build/native-director-stage3/pool-runtime-cohort docs/acceptance/native-2d-20261129/native-root-runtime-cohort-checkpoint.json
 ```
+
+### 当前源码的 Pool/Root API 五配置矩阵
+
+在上述五种当前源码播放器和同一新 SDK 上，逐项重跑 Pool 构造、分配/归还、公开缩容/析构、Root 缺池与状态、默认工厂、用户工厂、混合缩容、普通池生命周期、构造器缓存/别名变更及场景移除，共十个专项、50 种配置。Native ON 两个 VM 的 408 个 API 区间及四个真实维护区间无引擎 TS；OFF 与仅组件开启各有 202 个区间执行实际 TS 回退。构造器不带 new 的调用在 VM 进入函数体前抛错，单列校准，其余回退区间均检出引擎脚本。普通 Release ON/OFF 只签收行为及回收结果，不使用它们宣称脚本计数或性能。
+
+关闭配置没有原生安装/诊断钩子。新增的测试资源准备器只在复制的 SDK 中暴露原 ScalableContainerManager、Pool 构造元数据和 diagnosticState；不伪造 Native 钩子、不替换算法、不修改正式 SDK、JSB 或 Web 实现。公开缩容专项在 OFF 调用真实 manager.update；两个覆盖 Native FFI getter/调用/异常的操作没有 OFF 对应项，仍在 Native 配置完整执行。两条路径的其余 23 项操作及结果逐项对照，Native 的完整 25 项样本同时与原构造检查点对照，未删除 Native 门禁。
+
+构造器/工厂身份、部分初始化、原始异常、告警格式与后端、析构顺序、Getter/Proxy、别名池、归还后重用、维护重试及实例回收均保持原专项结果。用户工厂与 Root 的循环在 Native 配置回收；关闭路径保留原 TS 基线中的未回收校准结果。新增的 CJS 和夹具通过语法及差异检查，本轮没有 C++ 改动，格式证据沿用当前源码十文件检查点。
+
+此项补齐当前源码与新 SDK 的池 API 多配置矩阵，不签收通用 Pool 的 C++ 存储、Root 其他服务、完整混合创建/VM 销毁重入、非法工厂返回值、DEBUG/其他 SDK/平台、内部隐藏或整帧目标。Button、Layout、ProgressBar、Slider、Toggle/ToggleContainer、ScrollView 及 EditBox 的组件实现仍需按整帧计划逐项迁移，不能以当前仅含已迁移组件的回归代替全部 UI 控件验收。[核验记录](acceptance/native-2d-20261129/native-pool-runtime-matrix-checkpoint.json)
+
+```powershell
+node native/tests/2d-poc/run-pool-runtime-matrix.cjs native/tests/2d-poc/build/native-director-stage3/pool-runtime-cohort
+node native/tests/2d-poc/verify-pool-runtime-matrix.cjs native/tests/2d-poc/build/native-director-stage3/pool-runtime-cohort docs/acceptance/native-2d-20261129/native-pool-runtime-matrix-checkpoint.json
+```

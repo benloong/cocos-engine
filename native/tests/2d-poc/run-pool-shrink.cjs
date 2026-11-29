@@ -2,7 +2,7 @@
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const [playerArg, dataArg, outputArg, mode] = process.argv.slice(2);
-assert.ok(playerArg && dataArg && outputArg && ['ON', 'BEFORE'].includes(mode), 'fixture requires native maintenance and diagnostic setup');
+assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF', 'BEFORE'].includes(mode));
 const player = path.resolve(playerArg), data = path.resolve(dataArg), output = path.resolve(outputArg);
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const run = fs.mkdtempSync(path.join(__dirname, 'build/pool-shrink-')), resources = path.join(run, 'Resources');
@@ -11,7 +11,9 @@ for (const name of fs.readdirSync(path.dirname(player))) if (name.endsWith('.dll
 const fixture = path.join(__dirname, 'pool-shrink-fixture.js'), entry = path.join(resources, 'main.js'), hook = 'return application.init(cc);', writable = path.join(run, 'writable'); fs.mkdirSync(writable);
 let source = fs.readFileSync(entry, 'utf8'); assert.equal(source.split(hook).length, 2);
 const early = "return System.import('cc').then((cc) => {"; assert.equal(source.split(early).length, 2);
-source = source.replace(early, () => require('./stage-root-pool-manager.cjs')(resources, mode, '__poolShrinkManager') + `const originalShell = jsb.Node._installNativeShell;
+const managerSetup = require('./stage-root-pool-manager.cjs')(resources, mode, '__poolShrinkManager');
+if (mode === 'OFF') require('./stage-pool-fallback.cjs')(resources, 'diagnostics', '__poolShrinkDiagnostics');
+source = source.replace(early, () => managerSetup + (mode === 'OFF' ? '' : `const originalShell = jsb.Node._installNativeShell;
 if (typeof originalShell !== 'function' || originalShell.length !== 5) throw Error('Native diagnostic hook required');
 jsb.Node._installNativeShell = function (a, b, c, d, e) {
     const result = Reflect.apply(originalShell, this, arguments);
@@ -19,7 +21,7 @@ jsb.Node._installNativeShell = function (a, b, c, d, e) {
     if (b?.rootAssetView) jsb.Node._installNativeShell = originalShell;
     return result;
 };
-` + early);
+`) + early);
 fs.writeFileSync(entry, source.replace(hook, () => [fs.readFileSync(fixture, 'utf8'), 'application.showFPS = false;',
     'jsb.fileUtils.setWritablePath(' + JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');', 'installPoolShrinkFixture(cc, ' + JSON.stringify(mode) + ');', hook].join('\n')));
 const logFile = path.join(run, 'player.log'); console.log('Pool shrink log:', logFile); const fd = fs.openSync(logFile, 'w'); let result;
@@ -40,7 +42,7 @@ if (process.env.CC_NATIVE_FRAME_COVERAGE === '1') {
     }
     assert.equal(pending, false); assert.equal(records.length, samples[0].observations.length * samples.length);
     for (const [index, record] of records.entries()) record.operation = samples[0].observations[index % samples[0].observations.length];
-    assert.equal(maintenancePending, false); assert.equal(maintenance.length, samples.length * 2);
+    assert.equal(maintenancePending, false); assert.equal(maintenance.length, mode === 'OFF' ? 0 : samples.length * 2);
 }
-fs.writeFileSync(output, JSON.stringify({ samples, records, maintenance, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), fixture: hash(fixture), runner: hash(__filename), log: hash(logFile), probe: hash(path.join(__dirname, 'component-perf-probe.h')), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
+fs.writeFileSync(output, JSON.stringify({ samples, records, maintenance, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), stagedEngineJS: hash(path.join(resources, 'src/cocos-js/cc.js')), fallbackStaging: hash(path.join(__dirname, 'stage-pool-fallback.cjs')), fixture: hash(fixture), runner: hash(__filename), log: hash(logFile), probe: hash(path.join(__dirname, 'component-perf-probe.h')), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
 console.log('POOL_SHRINK_VERIFIED', output);

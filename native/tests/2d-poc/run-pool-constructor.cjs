@@ -11,7 +11,8 @@ for (const name of fs.readdirSync(path.dirname(player))) if (name.endsWith('.dll
 const fixture = path.join(__dirname, 'pool-constructor-fixture.js'), entry = path.join(resources, 'main.js'), hook = 'return application.init(cc);', writable = path.join(run, 'writable'); fs.mkdirSync(writable);
 let source = fs.readFileSync(entry, 'utf8'); assert.equal(source.split(hook).length, 2);
 const early = "return System.import('cc').then((cc) => {"; assert.equal(source.split(early).length, 2);
-source = source.replace(early, () => `const originalShell = jsb.Node._installNativeShell;
+if (mode === 'OFF') require('./stage-pool-fallback.cjs')(resources, 'constructor', '__poolConstructor');
+else source = source.replace(early, () => `const originalShell = jsb.Node._installNativeShell;
 if (typeof originalShell !== 'function' || originalShell.length !== 5) throw Error('Native constructor metadata hook required');
 jsb.Node._installNativeShell = function (a, b, c, d, e) {
     if (b?.poolConstructor) { globalThis.__poolConstructor = b.poolConstructor; jsb.Node._installNativeShell = originalShell; }
@@ -37,5 +38,5 @@ if (process.env.CC_NATIVE_FRAME_COVERAGE === '1') {
     assert.equal(pending, false); assert.equal(records.length, samples[0].observations.length * samples.length);
     for (const [index, record] of records.entries()) record.operation = samples[0].observations[index % samples[0].observations.length];
 }
-fs.writeFileSync(output, JSON.stringify({ samples, records, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), fixture: hash(fixture), runner: hash(__filename), log: hash(logFile), probe: hash(path.join(__dirname, 'component-perf-probe.h')), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
+fs.writeFileSync(output, JSON.stringify({ samples, records, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), stagedEngineJS: hash(path.join(resources, 'src/cocos-js/cc.js')), fallbackStaging: hash(path.join(__dirname, 'stage-pool-fallback.cjs')), fixture: hash(fixture), runner: hash(__filename), log: hash(logFile), probe: hash(path.join(__dirname, 'component-perf-probe.h')), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
 console.log('POOL_CONSTRUCTOR_VERIFIED', output);

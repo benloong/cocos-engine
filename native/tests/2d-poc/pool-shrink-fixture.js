@@ -73,7 +73,9 @@ function installPoolShrinkFixture(cc, mode) {
                     manager._pools = []; manager._lastShrinkPassed = 0; manager.shrinkTimeSpan = 5;
                     pool = new cc.Pool(() => 0, 2, function frameDestructor(value) { check(this === pool, 'maintenance receiver'); trace.push(value); });
                     pool.freeArray([1, 2, 3, 4, 5, 6]);
-                    check(runNativeFrameMaintenance(6), 'native maintenance boundary'); equal(trace, [3, 4, 5, 6], 'public native shrink in actual maintenance'); results.push({ maintenance: trace });
+                    if (mode === 'OFF') manager.update(6);
+                    else check(runNativeFrameMaintenance(6), 'native maintenance boundary');
+                    equal(trace, [3, 4, 5, 6], 'public shrink in actual maintenance'); results.push({ maintenance: trace });
                     const raw = Symbol('maintenance shrink failure');
                     manager._lastShrinkPassed = 0; pool._dtor = function failingFrameDestructor() { throw raw; };
                     const failed = attempt('shrink-maintenance-raw-failure', () => manager.update(6));
@@ -83,7 +85,7 @@ function installPoolShrinkFixture(cc, mode) {
                     check(pool._nextAvail === 1 && manager._lastShrinkPassed === 1, 'maintenance retry completes original interval'); results.push({ maintenanceRawIdentity: true });
                 } finally { if (pool) { pool._dtor = null; pool.destroy(); } manager._pools = saved.pools; manager._lastShrinkPassed = saved.elapsed; manager.shrinkTimeSpan = saved.interval; }
             }
-            {
+            if (mode !== 'OFF') {
                 const descriptor = Object.getOwnPropertyDescriptor(jsb.Director, '_frameMaintenance'), trace = [], token = Symbol('raw maintenance argument/result');
                 const elapsed = manager._lastShrinkPassed, interval = manager.shrinkTimeSpan;
                 manager._lastShrinkPassed = 0; manager.shrinkTimeSpan = 1000;
