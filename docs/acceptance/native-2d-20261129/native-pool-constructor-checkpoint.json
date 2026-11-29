@@ -1,0 +1,249 @@
+{
+  "date": "2026-11-29",
+  "phase": 87,
+  "status": "Generic Pool constructor checkpoint; full phase and full-frame goal remain unaccepted",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-pool-shrink-checkpoint.json",
+    "sha256": "e6e6212ef09994e0aead3f04b666e1e84a7bbc672274c4dc02e9005b8014b6d9"
+  },
+  "player": "3edb17182a256be3869ad133084878cd171d4ed4966aa9bdf9cebd4694165e2a",
+  "scope": "Native-only Pool export selection supplies metadata. A C++ construct trap initializes registered public Pool instances, preserves dynamic super/newTarget, inherited setters, factory receiver/order and partial failures; plain calls still reject without new.",
+  "objectScope": "Generic public Pool remains a VM object with VM backing storage and user values. Constructor and operation algorithms run in C++; a complete C++ utility object/storage model is not claimed.",
+  "sdk": {
+    "sha256": "059499ed3d9cf9400fb7ea9f13139c98a150f8dd12463c7d163612e0ab521e80",
+    "bytes": 2543689,
+    "fnv": "2236eee8246f7e6e",
+    "sameNewSDKUsedForOldAndCurrentPlayer": true
+  },
+  "behavior": [
+    {
+      "made": 2,
+      "batch": 2,
+      "threshold": 2
+    },
+    {
+      "batch": 1,
+      "threshold": 1,
+      "end": 0,
+      "count": 1
+    },
+    {
+      "batch": 2.5,
+      "threshold": 2,
+      "end": 1.5,
+      "count": 3
+    },
+    {
+      "batch": 2,
+      "threshold": 1,
+      "end": 1,
+      "count": 2
+    },
+    {
+      "batch": 2,
+      "threshold": 2,
+      "end": 1,
+      "count": 2
+    },
+    {
+      "batch": 2,
+      "threshold": 2,
+      "end": 1,
+      "count": 2
+    },
+    {
+      "missingArgumentReads": 0
+    },
+    {
+      "subclass": true
+    },
+    {
+      "prototypes": 1
+    },
+    [
+      "register",
+      "factory:0",
+      "factory:1"
+    ],
+    [
+      "register"
+    ],
+    {
+      "conversions": 3
+    },
+    {
+      "storageMutation": true
+    },
+    {
+      "parentCalls": 1
+    },
+    [
+      "set:_poolHandle",
+      "register",
+      "get:_poolHandle",
+      "set:_poolHandle",
+      "set:_freePool",
+      "set:_ctor",
+      "set:_dtor",
+      "set:_elementsPerBatch",
+      "get:_elementsPerBatch",
+      "set:_shrinkThreshold",
+      "get:_elementsPerBatch",
+      "set:_nextAvail",
+      "get:_elementsPerBatch",
+      "get:_freePool",
+      "get:_elementsPerBatch"
+    ],
+    {
+      "typeError": "bad-factory"
+    },
+    {
+      "typeError": "symbol-batch"
+    }
+  ],
+  "intervals": {
+    "constructor": 42,
+    "operations": 48,
+    "public-shrink": 50,
+    "root-state": 26,
+    "defaults": 76,
+    "users": 34,
+    "shrink": 8,
+    "lifecycle": 20,
+    "mutation": 78,
+    "detach": 26,
+    "initialization": 62,
+    "initialization-getter": 62
+  },
+  "engineScriptIntervals": 0,
+  "cycleCollected": true,
+  "archivedOFFScope": "SDK fallback smoke on a preserved OFF player only, not a current-source OFF rebuild or full release gate",
+  "oldSDKSmoke": {
+    "operations": 48,
+    "shrink": 50,
+    "engineScriptIntervals": 0
+  },
+  "stack": {
+    "baseline": 25880,
+    "current": 25704,
+    "constructor": 272
+  },
+  "cameraPixelParity": true,
+  "lightingPixelParity": true,
+  "maintenancePassed": true,
+  "webImplementationChanged": false,
+  "noNewScriptExports": true,
+  "newSmartPointers": false,
+  "logs": {
+    "pool-constructor-format": "bf80406a3b791f0543a5b799566027266a96e8342a8f9410fbc16f37f76af3c7",
+    "pool-constructor-web": "b5062dc70eed3df402a22e6ee9e30b9831950048729b5689448817c4863c7d21",
+    "pool-constructor-types": "961f205048e7c7dc508e44ae41d1ee3b098423e90a46b2a61e704292e269304d",
+    "pool-constructor-engine-build": "5bb9bda86236473214f33537be261a7adc0cd1905b2e13016be9539b2218f10f"
+  },
+  "evidence": {
+    "pool-constructor-ON": {
+      "artifact": "pool-constructor-ON.json",
+      "sha256": "911d144bfcb2018ced4761631e18e4b7550d35fdbf2d84bf6143b88418d2dbfc"
+    },
+    "pool-constructor-before": {
+      "artifact": "pool-constructor-before.json",
+      "sha256": "a4fea890da9514c336d67a0792132089a4e8fa8b9a11ce89d1ca2b74d7a1fed4"
+    },
+    "pool-constructor-operations-ON": {
+      "artifact": "pool-constructor-operations-ON.json",
+      "sha256": "bb6eab6249a37aee7f1d6c710ce8db8a993d0cc58c46ccdd45b9f89925ed5e59"
+    },
+    "pool-constructor-public-shrink-ON": {
+      "artifact": "pool-constructor-public-shrink-ON.json",
+      "sha256": "578d2a7c3e474a1f732bb5fb984e998fdf2811f3e3c9df6dbcc498de7eba5707"
+    },
+    "pool-constructor-root-state-ON": {
+      "artifact": "pool-constructor-root-state-ON.json",
+      "sha256": "072e23a3e7a553224b91dc5737f070528efa8a0e19dbc9cf2f82b136e83198c1"
+    },
+    "pool-constructor-defaults-ON": {
+      "artifact": "pool-constructor-defaults-ON.json",
+      "sha256": "f2274e40cfedd73c47602db7e6dd59c498ceeb13fed72d680f134742344f9d28"
+    },
+    "pool-constructor-users-ON": {
+      "artifact": "pool-constructor-users-ON.json",
+      "sha256": "e60efc169734e9e52068ce8935b5c011c4695dce481bf9b46be0b51f4c261814"
+    },
+    "pool-constructor-shrink-ON": {
+      "artifact": "pool-constructor-shrink-ON.json",
+      "sha256": "0aecace2c4ece6f2b12788d0a34f5cf432d42b7bf933178eb49a8eb96c152709"
+    },
+    "pool-constructor-lifecycle-ON": {
+      "artifact": "pool-constructor-lifecycle-ON.json",
+      "sha256": "9f6d8ce1536ffdceaf4076c10f673175b0637d069993942730af6cef9dfd7ac0"
+    },
+    "pool-constructor-mutation-ON": {
+      "artifact": "pool-constructor-mutation-ON.json",
+      "sha256": "755dc68b945fbd2cad51e615d9d0a34a3e909efa8b27ab34f5cb25ab53c80690"
+    },
+    "pool-constructor-detach-ON": {
+      "artifact": "pool-constructor-detach-ON.json",
+      "sha256": "d2d125c972a9380ed881119b46de047b0ffc55ae2992d6e9bfbbacc7670a3def"
+    },
+    "pool-constructor-initialization-ON": {
+      "artifact": "pool-constructor-initialization-ON.json",
+      "sha256": "aab6659f5bdedaeb02fedb93c5623fc1dc20b5f0cc5ccd6fa3c5999f1aa69505"
+    },
+    "pool-constructor-initialization-getter-ON": {
+      "artifact": "pool-constructor-initialization-getter-ON.json",
+      "sha256": "d591ff0463e13a48ce42da60a2c3729f2cdcf283fb812372d9a492adc4b0436f"
+    },
+    "pool-constructor-maintenance-ON": {
+      "artifact": "pool-constructor-maintenance-ON.json",
+      "sha256": "a94c03c106209374300df14e11005047221a06cb6f3e29c52f4c8b5f9a415ea0"
+    },
+    "pool-constructor-camera-ON": {
+      "artifact": "pool-constructor-camera-ON.json",
+      "sha256": "f3644ff4fa65df2f5ad3a1c7e8ee251cdc5d2ad6751aaa400a47f60e912249e1"
+    },
+    "pool-constructor-lighting-ON": {
+      "artifact": "pool-constructor-lighting-ON.json",
+      "sha256": "cfa97f29751c1e43e970287ae4184548775f9639e1883bd2a6bff4926c70ee28"
+    },
+    "pool-constructor-stack": {
+      "artifact": "pool-constructor-stack.json",
+      "sha256": "ed46b5bdc71a6d64e59b5eabbb8844b8b995710c03bb8221ed61a1c25e416697"
+    },
+    "pool-constructor-old-sdk-operations-ON": {
+      "artifact": "pool-constructor-old-sdk-operations-ON.json",
+      "sha256": "2b362dc1e93ba320ea90d486f0e07a42e2d0e3e698356d8b0d6a265b21eb4d77"
+    },
+    "pool-constructor-old-sdk-shrink-ON": {
+      "artifact": "pool-constructor-old-sdk-shrink-ON.json",
+      "sha256": "90fcf0956e25142eb7e47c6fc2086a50c150776cec42737abd3647652320898d"
+    },
+    "pool-constructor-archived-OFF": {
+      "artifact": "pool-constructor-archived-OFF.json",
+      "sha256": "5938f0a42e055798eb5cb8c1efa780b29d46e6beb527b3edb2b7218711eba918"
+    }
+  },
+  "diagnosticOnly": true,
+  "performanceComparable": false,
+  "pending": [
+    "Generic utility backing storage/object authority and remaining Root services",
+    "DEBUG/other SDK diagnostics and full invalid-input contracts",
+    "Mixed native/script allocation and complete VM destruction reentry",
+    "Current-source full Windows configurations, new SDK packaging and release-switch gates",
+    "Private binding/export removal, remaining supported modules/platforms and full-frame default promotion"
+  ],
+  "sources": {
+    "cc.config.json": "22b01f99ac5157a2dfa847237fb23edc20873f6c22ce856581ce25c9a7162a54",
+    "cocos/core/memop/pool.ts": "bf79a01b085835e3f351c4103dc2f1e4d13b9b8ec8360df9cbdb6090417da77c",
+    "cocos/core/memop/pool.legacy.ts": "bf79a01b085835e3f351c4103dc2f1e4d13b9b8ec8360df9cbdb6090417da77c",
+    "cocos/core/memop/pool.jsb.ts": "3f52ab47940dc46bb60bd70e259239d3283948e1020197d840ca114afcd41780",
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "41ed7e6037fc1781bbf74305133dd2270b9005e9b875a99974688cde9c73b264",
+    "native/cocos/bindings/manual/jsb_frame_maintenance.cpp": "614b6053c9c89a74961b3f6a138a3cb46cf513c618ae148a9bb29838d7236969",
+    "native/tests/2d-poc/pool-constructor-fixture.js": "519c54052de88f32e1956e7b765f85673c96d3c37221fc9c01cea70a0d2141e4",
+    "native/tests/2d-poc/run-pool-constructor.cjs": "e6a10e2193c427a77b4687231dcc1c170095b2fb35b9943bf4ef5779ef4743e2",
+    "native/tests/2d-poc/verify-pool-constructor-checkpoint.cjs": "8cc6b1a7eea12ba4aa6abaa214779fbcd85d73e999486e840b84d707f63b2dc7",
+    "native/tests/2d-poc/run-native-dispatch-stack.cjs": "6053626c5941355bab0d7be78eff97111bde0c0a29310889b2accf682e681131",
+    "native/.clang-format": "ba5bead2ec72abb5d5db9e841a96b1182af08adb6336083cf40118035c495a46"
+  }
+}

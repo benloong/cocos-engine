@@ -212,17 +212,19 @@ bool shrinkContainers() {
         const auto found = nativePools.find(native);
         if (found != nativePools.end() && method->StrictEquals(found->second.shrink.toObject()->_getJSObject())) {
             if (!shrinkNativePool(native)) return false;
-        } else if (same(method, 2)) {
-            if (!shrinkPool(pool)) return false;
-        } else if (same(method, 3)) {
-            if (!shrinkArray(pool, true)) return false;
-        } else if (same(method, 4)) {
-            if (!shrinkArray(pool, false)) return false;
         } else {
             bool handled = false;
             Value ignored;
             if (!invoke_native_node_runtime_method(pool, method, {}, ignored, handled)) return false;
-            if (!handled && !invoke(pool, method)) return false;
+            if (handled) continue;
+            if (same(method, 2)) {
+                if (!shrinkPool(pool)) return false;
+            } else if (same(method, 3)) {
+                if (!shrinkArray(pool, true)) return false;
+            } else if (same(method, 4)) {
+                if (!shrinkArray(pool, false)) return false;
+            } else if (!invoke(pool, method))
+                return false;
         }
     }
 }

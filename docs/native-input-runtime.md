@@ -3171,3 +3171,21 @@ node native/tests/2d-poc/verify-pool-operations-checkpoint.cjs native/tests/2d-p
 ```powershell
 node native/tests/2d-poc/verify-pool-shrink-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261129/native-pool-shrink-checkpoint.json
 ```
+
+### Pool Native 构造入口检查点
+
+Native 配置新增 pool.jsb.ts，只交付原类型、ScalableContainer、管理器和 max 的身份元数据，并选择返回的既有公开 Pool 类型。原 Web pool.ts 未修改，Native 的 pool.legacy.ts 与该文件字节一致；cc.config.json 只新增 NATIVE 条件下的一个模块替换。JSB 不执行初始化算法，不新增 jsb.Pool 或其他脚本导出。公开泛型类型、继承写法与构造签名通过 TypeScript 使用样例检查。
+
+C++ 构造代理保留 Pool 名称、四参数长度、原型 constructor 描述符、instanceof 和实际 newTarget。默认父类由 C++ 分配对象、设置 _poolHandle 并调用实际登记方法；动态替换父类时调用实际父构造器，允许它返回替代对象。随后按原顺序初始化字段、调用实际 Math.max、计算阈值、设置端点并预分配。初始工厂仍不绑定 this，工厂前先取得实际存储和 push；登记/字段/数值转换/工厂失败保留已发生的部分状态。缺省参数不会读取代理参数数组的继承槽位。构造后的对象和工厂循环在 destroy 后可回收。
+
+生成的新 Release SDK 为 2,543,689 字节，FNV64 为 2236eee8246f7e6e。C++ 保留原 SDK 签名并加入该精确签名，不放宽为任意 SDK；构造适配同时检查已识别的完整类体。早期安装使维护参数可能直接持有原生 tryShrink，因此维护遍历优先识别 C++ 方法，再走原 SDK 的旧方法匹配，避免回到旧数值快路径。
+
+同一份新 SDK 在旧、新播放器中完成 21 项构造操作对照，覆盖默认/分数批次、缺省参数、用户子类、代理 newTarget、动态父类、继承 setter、注册和工厂的原始 Symbol 失败、实际 Math getter 与多次数值转换。当前两个 VM 的 42 个区间无引擎 TS；连同 Root/Pool、两种初始化专项，共 532 个 API 区间无引擎 TS。维护、循环回收、Camera/Canvas 和光照像素与上一检查点对齐。当前播放器使用原 SDK 的 48 个分配/归还区间和 50 个缩容/析构区间也无引擎 TS；新 SDK 在保留的旧 OFF 播放器上通过分配/归还回退烟测，此项不替代当前源码 OFF 构建及完整发布门禁。
+
+主分发栈仍为 25,704 字节，构造处理函数为 272 字节，未放宽原有门禁。两个 C++ 文件按仓库 clang-format 12.0.1 检查，Web 源码和仅限 Native 的配置差异由核验器分别比对。
+
+公开普通 Pool 仍是带原有 VM 字段/存储的对象，本轮接管构造和运行算法，不能据此宣称该工具类已具有完整 C++ 存储与对象模型。其余 Root 服务、混合创建与 VM 销毁、DEBUG/其他 SDK、当前源码全部 Windows 配置、新 SDK 打包及发布切换和内部导出隐藏仍保留门禁。[核验记录](acceptance/native-2d-20261129/native-pool-constructor-checkpoint.json)
+
+```powershell
+node native/tests/2d-poc/verify-pool-constructor-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261129/native-pool-constructor-checkpoint.json
+```
