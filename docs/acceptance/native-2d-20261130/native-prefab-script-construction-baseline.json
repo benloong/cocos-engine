@@ -1,0 +1,1854 @@
+{
+  "date": "2026-11-30",
+  "status": "Prefab and ScriptComponent construction failing execution baseline recorded",
+  "nativeSourceCommit": "1a534084857874c663ca5e1a8fb55c97c2ff9d50",
+  "sdk": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+  "acceptedWindowsCheckpoint": {
+    "file": "docs/acceptance/native-2d-20261130/native-frame-runtime-after-source-proxy-checkpoint.json",
+    "sha256": "55ce8c121bddcb5efc225eb8ecd97e4c379a1d1cd39b7fbcfce90d09994576da"
+  },
+  "goalComplete": false,
+  "allGatesAccepted": false,
+  "gates": {
+    "constructionZeroEngineExecution": false,
+    "currentIntervals": 50,
+    "currentEngineIntervals": 50,
+    "fourConfigurationBehavior": true,
+    "wholeFrame": false
+  },
+  "observations": [
+    "script-new",
+    "script-add",
+    "script-node-clone",
+    "script-anonymous-new",
+    "script-user-constructor-error",
+    "script-derived-new",
+    "prefab-new",
+    "prefab-validate",
+    "prefab-SINGLE_INSTANCE-0",
+    "prefab-SINGLE_INSTANCE-1",
+    "prefab-SINGLE_INSTANCE-2",
+    "prefab-SINGLE_INSTANCE-3",
+    "prefab-new-MULTI_INSTANCE",
+    "prefab-MULTI_INSTANCE-0",
+    "prefab-MULTI_INSTANCE-1",
+    "prefab-MULTI_INSTANCE-2",
+    "prefab-MULTI_INSTANCE-3",
+    "prefab-new-AUTO",
+    "prefab-AUTO-0",
+    "prefab-AUTO-1",
+    "prefab-AUTO-2",
+    "prefab-AUTO-3",
+    "prefab-create-node",
+    "prefab-borrowed-validate",
+    "prefab-data-getter-error"
+  ],
+  "inventory": [
+    {
+      "policy": "SINGLE_INSTANCE",
+      "scriptCreateFunction": false
+    },
+    {
+      "policy": "MULTI_INSTANCE",
+      "scriptCreateFunction": true
+    },
+    {
+      "policy": "AUTO",
+      "scriptCreateFunction": true
+    }
+  ],
+  "residual": [
+    {
+      "operation": "script-new",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassId",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "assertNativeComponentConstruction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Component",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ScriptInstance",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "script-add",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getSuper",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "isChildClassOf",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassId",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "assertNativeComponentConstruction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Component",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ScriptInstance",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "get",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "script-node-clone",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassId",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "assertNativeComponentConstruction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Component",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ScriptInstance",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "script-anonymous-new",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassId",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "assertNativeComponentConstruction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Component",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ScriptInstance",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "script-user-constructor-error",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassId",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "assertNativeComponentConstruction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Component",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ScriptInstance",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "script-derived-new",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassId",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "assertNativeComponentConstruction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Component",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ScriptInstance",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "prefab-new",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Prefab",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "prefab-validate",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "validate",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "prefab-SINGLE_INSTANCE-0",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassId",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "assertNativeComponentConstruction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Component",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ScriptInstance",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "PrefabInfo",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_instantiate",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "prefab-SINGLE_INSTANCE-1",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassId",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "assertNativeComponentConstruction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Component",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ScriptInstance",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "PrefabInfo",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_instantiate",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "prefab-SINGLE_INSTANCE-2",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassId",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "assertNativeComponentConstruction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Component",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ScriptInstance",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "PrefabInfo",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_instantiate",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "prefab-SINGLE_INSTANCE-3",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassId",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "assertNativeComponentConstruction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Component",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ScriptInstance",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "PrefabInfo",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_instantiate",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "prefab-new-MULTI_INSTANCE",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Prefab",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "prefab-MULTI_INSTANCE-0",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "createMap",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getPropertyDescriptor",
+          "count": 2
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_copyProp",
+          "count": 2
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "mixin",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassId",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ValueType",
+          "count": 4
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassAttrs",
+          "count": 3
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "escapeForJS$1",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "isCCClassOrFastDefined",
+          "count": 5
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "equals",
+          "count": 3
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Vec3",
+          "count": 3
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "equals",
+          "count": 3
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "equals",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Quat",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "equals",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "assertNativeComponentConstruction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "deepFlatten",
+          "count": 8
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "flattenCodeArray",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Component",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ScriptInstance",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "PrefabInfo",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Declaration",
+          "count": 4
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "toString",
+          "count": 3
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "mergeDeclaration",
+          "count": 13
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "writeAssignment",
+          "count": 13
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getPropAccessor",
+          "count": 12
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Parser",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getFuncModule",
+          "count": 3
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getObjRef",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "enumerateCCClass",
+          "count": 3
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "instantiateArray",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "enumerateField",
+          "count": 13
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "setObjProp",
+          "count": 12
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "enumerateObject",
+          "count": 3
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "instantiateObj",
+          "count": 3
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "equalsToDefault",
+          "count": 26
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "compile",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "compileCreateFunction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_doInstantiate",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_instantiate",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "prefab-MULTI_INSTANCE-1",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassId",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "assertNativeComponentConstruction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Component",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ScriptInstance",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "PrefabInfo",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_doInstantiate",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_instantiate",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "prefab-MULTI_INSTANCE-2",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassId",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "assertNativeComponentConstruction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Component",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ScriptInstance",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "PrefabInfo",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_doInstantiate",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_instantiate",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "prefab-MULTI_INSTANCE-3",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassId",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "assertNativeComponentConstruction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Component",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ScriptInstance",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "PrefabInfo",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_doInstantiate",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_instantiate",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "prefab-new-AUTO",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Prefab",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "prefab-AUTO-0",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassId",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "assertNativeComponentConstruction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Component",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ScriptInstance",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "PrefabInfo",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_instantiate",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "prefab-AUTO-1",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassId",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "assertNativeComponentConstruction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Component",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ScriptInstance",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "PrefabInfo",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_instantiate",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "prefab-AUTO-2",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "createMap",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getPropertyDescriptor",
+          "count": 2
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_copyProp",
+          "count": 2
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "mixin",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassId",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ValueType",
+          "count": 4
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassAttrs",
+          "count": 3
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "escapeForJS$1",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "isCCClassOrFastDefined",
+          "count": 5
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "equals",
+          "count": 3
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Vec3",
+          "count": 3
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "equals",
+          "count": 3
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "equals",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Quat",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "equals",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "assertNativeComponentConstruction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "deepFlatten",
+          "count": 8
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "flattenCodeArray",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Component",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ScriptInstance",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "PrefabInfo",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Declaration",
+          "count": 4
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "toString",
+          "count": 3
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "mergeDeclaration",
+          "count": 13
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "writeAssignment",
+          "count": 13
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getPropAccessor",
+          "count": 12
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Parser",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getFuncModule",
+          "count": 3
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getObjRef",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "enumerateCCClass",
+          "count": 3
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "instantiateArray",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "enumerateField",
+          "count": 13
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "setObjProp",
+          "count": 12
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "enumerateObject",
+          "count": 3
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "instantiateObj",
+          "count": 3
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "equalsToDefault",
+          "count": 26
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "compile",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "compileCreateFunction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_doInstantiate",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_instantiate",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "prefab-AUTO-3",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassId",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "assertNativeComponentConstruction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Component",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ScriptInstance",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "PrefabInfo",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_doInstantiate",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_instantiate",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "prefab-create-node",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "getClassId",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "assertNativeComponentConstruction",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "Component",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "ScriptInstance",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "set",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "PrefabInfo",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "createNode",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_doInstantiate",
+          "count": 1
+        },
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "_instantiate",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        },
+        {
+          "url": "",
+          "name": "",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "prefab-borrowed-validate",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "validate",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "operation": "prefab-data-getter-error",
+      "functions": [
+        {
+          "url": "src/cocos-js/cc.js",
+          "name": "validate",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "evidence": {
+    "ON": {
+      "sha256": "15cd5a5b5d4663f3bbd627cbd99267b8ac4480b3decca4f95c522c8f36809c48",
+      "log": "16967081dddc9e7c774cd85001a30f53119017727fab1134c8f5949af020d379",
+      "player": "a5e338f164e69f95d83ad3464a9565c0450437ba8b13a9e24644c53a99e79464",
+      "intervals": 50,
+      "engineIntervals": 50
+    },
+    "components-only": {
+      "sha256": "a5afc6a2065f2916fa947e20d0c3a5c0f521b794eef160e901b6cbc33965c719",
+      "log": "6ed022c9f5fcf57ab28c812c1155003e848a7fe0c948575a6767ab20d66f0a07",
+      "player": "a1eddc2266e459285c796aeac23398d2dcb93fca472d986453685398c5b4ee53",
+      "intervals": 50,
+      "engineIntervals": 50
+    },
+    "OFF": {
+      "sha256": "d68fab24b9347b500907d2fc5bc7de2605808ef508b05a6a43840e395fb46f99",
+      "log": "28647b34817aeac9758653c6fc901e3342c4a208ae2e4b6706a289e4482401a3",
+      "player": "5d255791c68dfe8f2ab8082415dd7e6e0631dee04d8938e9a8ef86455fbbbec6",
+      "intervals": 25,
+      "engineIntervals": 25
+    },
+    "release-ON": {
+      "sha256": "33da8d38a002d072be6fea55c72823c846eb35bee578bc10a3481e3722b40a4c",
+      "log": "f08b6891ddae5ac3f8ee27d6118ea4b8e43eab35bfccc1c41b30b888a9575773",
+      "player": "31429e9d8554f7d94f12a38314d037cb4ce61a72003911fef87feb696a6b379e",
+      "intervals": 0,
+      "engineIntervals": 0
+    }
+  },
+  "sources": {
+    "native/tests/2d-poc/prefab-script-construction-fixture.js": "dc0ffda2f38b49e84d25eba57c2765c5787fd6b7c4bf9aa82e8bc0250d6267a5",
+    "native/tests/2d-poc/run-prefab-script-construction.cjs": "46aaa0a0afed1d6b3e2869ce1590f574340c36fe6a7489c1887d7a1cf870fa88",
+    "native/tests/2d-poc/verify-prefab-script-construction-baseline.cjs": "061a166fb7ccf9773d625dd1efcb6370e26ef20598fafc9814098d25e20cb2c1"
+  },
+  "limitations": [
+    "This verifier records a failing zero-execution gate. Success means the baseline evidence is complete, not that construction is native.",
+    "User constructor bodies and callbacks are in main.js and remain observable; engine base constructors, metadata helpers, Prefab wrappers/JIT compiler and generated cached functions are counted.",
+    "Private Prefab cache state is inventory only. Each optimization policy starts with a fresh public Prefab; private fields/counters are not reset or required as an API contract.",
+    "Unmounted user objects are torn down with the VM; the legacy Component private pre-destroy hook assumes a mounted owner. No GC/lifetime completion claim is made by this fixture.",
+    "Windows JIT policy paths are covered. Core object ownership/clone, non-JIT platforms, serialization, state authority and implementation hiding retain separate gates."
+  ]
+}

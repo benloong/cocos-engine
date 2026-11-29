@@ -3822,3 +3822,32 @@ node native/tests/2d-poc/verify-frame-runtime-cohort.cjs native/tests/2d-poc/bui
 ```
 
 [检查点](acceptance/native-2d-20261130/native-frame-runtime-after-source-proxy-checkpoint.json) 只推进本批源码的 Windows 既有配置和普通 Release 回退签收。组件执行清单零脚本与完整对象模型是不同要求：[对象模型审计](native-component-object-model-audit.md) 已记录当前 Component 的 managed/借用分支、RichText 内部组件所有权、Node 核心复制入口和 Prefab/用户组件基类构造。下一批依次建立实际构造基线、收口组件所有权和原生复制能力，再继续 UI/Root/注册表状态权威与内部导出。更广的 API、DEBUG/Editor、真实平台输入/像素和其他平台保持各自门禁，整帧最终目标没有完成。
+
+## Prefab/用户组件构造失败基线
+
+2026-11-30，使用已签收的产品源码 `1a53408485` 和同一 Native SDK，运行[实际构造夹具](../native/tests/2d-poc/prefab-script-construction-fixture.js)。25 项操作包含注册、匿名和派生用户脚本构造、用户构造抛出原始 Symbol、Node 克隆与脚本字段/自引用重定向、Prefab 构造/验证、SINGLE_INSTANCE/MULTI_INSTANCE/AUTO 各四次实例化、createNode 回调及数据 getter 抛错。用户构造体和回调保持在 main.js 的测量区间内；引擎基类、辅助函数和 JIT 生成代码均计为引擎工作。
+
+| 配置 | 实际区间 | 有引擎脚本的区间 |
+| --- | --- | --- |
+| Native ON，两个 VM | 50 | 50 |
+| 仅组件开启，两个 VM | 50 | 50 |
+| OFF，一个 VM | 25 | 25 |
+| 普通 Release ON | 无覆盖率探针 | 只验证与 ON 相同的行为样本 |
+
+四种配置的完整结果、操作顺序和用户构造/回调轨迹一致。每种策略使用新的公开 Prefab，不重置私有计数或缓存。现有 `_createFunction` 状态只作诊断：SINGLE_INSTANCE 没有脚本缓存，MULTI_INSTANCE 与 AUTO 出现缓存。测试不要求未来原生实现继续导出这些内部字段。
+
+原始执行记录证明以下依赖仍未完成：
+
+- 直接 new 用户脚本执行 Component、ScriptInstance、getClassId、排除类型校验及相关初始化；Node.addComponent 还执行 getSuper/isChildClassOf 等类型检查。这些函数属于引擎，不能因用户触发构造而排除。
+- Node 克隆和 Prefab 实例化仍进入上述基类构造以及 PrefabInfo 元数据构造。运行时复制中的元数据对象构造不能归入加载/反序列化例外，也不应因此新增面向玩家的实现类薄壳。
+- MULTI_INSTANCE 首次、AUTO 第三次实例化执行 compileCreateFunction、compile/Parser、默认值比较与 Vec3/Quat/ValueType 等依赖；后续仍执行 `_doInstantiate`、`_instantiate` 和缓存生成函数。只迁移外层 Prefab 方法不能消除这些调用链。
+
+初次 OFF 运行在夹具清理阶段对未挂载脚本对象调用了旧私有销毁入口，该入口假定有 owner Node。失败日志保留；最终夹具将未挂载值交给 VM 清理，重新跑完四种配置。记录只签收构造行为与执行基线，不声称已验证孤立脚本对象的 GC/引用释放。
+
+```powershell
+node native/tests/2d-poc/run-prefab-script-construction.cjs <对应播放器.exe> <同一data目录> <输出.json> ON
+node native/tests/2d-poc/run-prefab-script-construction.cjs <普通Release播放器.exe> <同一data目录> <输出.json> ON --no-coverage
+node native/tests/2d-poc/verify-prefab-script-construction-baseline.cjs native/tests/2d-poc/build/native-director-stage3/prefab-script-construction docs/acceptance/native-2d-20261130/native-prefab-script-construction-baseline.json
+```
+
+[基线核验器](../native/tests/2d-poc/verify-prefab-script-construction-baseline.cjs) 成功仅代表失败基线完整，`constructionZeroEngineExecution` 明确为 false。后续按[对象模型审计](native-component-object-model-audit.md)推进内部组件所有权、原生复制和构造边界，保留 JSB 的序列化职责，不改 Web，不通过扩大执行豁免或固化私有脚本字段缩小目标。完整 Windows 已签收的范围不变，整帧最终目标仍未完成。
