@@ -32,24 +32,73 @@ for (const name of ['ON', 'before', 'OFF', 'components-only', 'release-ON', 'rel
     loading[name] = { sha256: hash(file), ...value, records: value.records.map(record => ({ operation: record.operation, engineScripts: scripts(record) })) };
 }
 const ignored = new Set(['samples', 'records', 'player', 'runner', 'log', 'diagnosticOnly', 'performanceComparable']);
-const inherited = {}, comparison = [];
+const inherited = {}, comparison = [], maintenanceFrames = {}, cameraFrames = {}, nativeSampleFrames = {};
+function maintenanceExecution(value, label) {
+    assert.equal(value.records.length, 28, label);
+    maintenanceFrames[label] = [value.records[0].frame, value.records[14].frame];
+    for (const [index, record] of value.records.entries()) {
+        assert.ok(Number.isInteger(record.frame) && record.frame > 0, label);
+        assert.equal(record.frame, value.records[index < 14 ? 0 : 14].frame, label + ':one synchronous interval per VM');
+    }
+    // Startup frame numbers depend on wall-clock loading; preserve every
+    // operation, script identity, function range/count and per-VM grouping.
+    return { ...value, records: value.records.map(({ frame, ...record }) => record) };
+}
+function maintenanceBatcherExecution(value, label) {
+    assert.deepEqual(value.records.map(record => record.operation), ['query', 'sort', 'query', 'sort', 'destroy']);
+    maintenanceFrames[label + 'Batcher'] = value.records.map(record => record.frame);
+    const records = value.records.map((record, index) => ({ ...record, frame: record.frame - maintenanceFrames[label][index < 2 ? 0 : 1] }));
+    assert.deepEqual(records.map(record => record.frame), [0, 0, 0, 0, 3], label + ':preserve GC delivery interval');
+    return { ...value, records };
+}
+function cameraLayoutExecution(value, sessions, label) {
+    assert.equal(value.records.length, sessions === 1 ? 0 : 8, label);
+    cameraFrames[label] = value.records.filter((_, index) => index % 4 === 0).map(record => record.frame);
+    for (const [index, record] of value.records.entries()) {
+        assert.ok(Number.isInteger(record.frame) && record.frame > 0, label);
+        assert.equal(record.frame, value.records[index < 4 ? 0 : 4].frame, label + ':one synchronous layout interval per VM');
+    }
+    return { ...value, records: value.records.map(({ frame, ...record }) => record) };
+}
 const files = fs.readdirSync(directory).filter(name => name.startsWith('builtin-shadow-') && name.endsWith('.json') && !['builtin-shadow-stack.json', 'builtin-shadow-release-rollback.json'].includes(name));
 assert.equal(files.length, 165, 'complete previous cohort');
 for (const previousName of files) {
     const name = previousName.slice('builtin-shadow-'.length, -5), currentName = 'director-state-' + name + '.json';
     const previous = read(previousName), value = read(currentName);
+    if (name === 'native-frame-sample') for (const [label, observation] of [['current', value], ['previous', previous]]) {
+        assert.equal(observation.samples.length, 60); assert.equal(observation.after.length, 10);
+        assert.ok(Number.isInteger(observation.completedFrames) && observation.completedFrames >= 60);
+        assert.ok(observation.calibration.id > observation.samples[59].id);
+        for (const [index, frame] of observation.after.entries()) assert.equal(frame.id, observation.calibration.id + index + 1);
+        nativeSampleFrames[label] = { completedFrames: observation.completedFrames, first: observation.samples[0].id,
+            last: observation.samples[59].id, calibration: observation.calibration.id, after: observation.after.map(frame => frame.id) };
+    }
     if (previous.samples) {
-        const relative = samples => samples.map(({ id, ...sample }) => sample);
+        const relative = samples => samples.map(({ id, ...sample }, index) => { assert.equal(id, samples[0].id + index); return sample; });
         assert.deepEqual(name === 'native-frame-sample' ? relative(value.samples) : value.samples,
             name === 'native-frame-sample' ? relative(previous.samples) : previous.samples, name + ':samples');
     }
-    for (const key of Object.keys(previous)) if (!ignored.has(key)) assert.deepEqual(value[key], previous[key], name + ':' + key);
+    for (const key of Object.keys(previous)) if (!ignored.has(key)) {
+        if (name === 'frame-maintenance' && key === 'execution') assert.deepEqual(maintenanceExecution(value[key], 'current'), maintenanceExecution(previous[key], 'previous'), name + ':' + key);
+        else if (name === 'frame-maintenance' && key === 'batcherExecution') assert.deepEqual(maintenanceBatcherExecution(value[key], 'current'), maintenanceBatcherExecution(previous[key], 'previous'), name + ':' + key);
+        else if (name.startsWith('camera-') && key === 'layoutExecution') assert.deepEqual(cameraLayoutExecution(value[key], value.executionObserverSessions, name + ':current'), cameraLayoutExecution(previous[key], previous.executionObserverSessions, name + ':previous'), name + ':' + key);
+        else if (name === 'native-frame-sample' && key === 'completedFrames') { /* Wall-clock sampling window; minimum and raw counts checked above. */ }
+        else if (name === 'native-frame-sample' && key === 'calibration') {
+            const { id: currentId, ...current } = value[key], { id: previousId, ...prior } = previous[key];
+            assert.deepEqual(current, prior, name + ':' + key);
+        } else if (name === 'native-frame-sample' && key === 'after') {
+            const relative = (frames, calibration) => frames.map(frame => ({ ...frame, id: frame.id - calibration }));
+            assert.deepEqual(relative(value[key], value.calibration.id), relative(previous[key], previous.calibration.id), name + ':' + key);
+        }
+        else assert.deepEqual(value[key], previous[key], name + ':' + key);
+    }
     assert.equal(value.records?.length, previous.records?.length, name + ':records');
     for (const [index, record] of (value.records || []).entries()) {
         const old = previous.records[index]; assert.equal(record.operation, old.operation, name);
         assert.deepEqual(scripts(record), scripts(old), name + ':' + record.operation);
     }
     const expected = name.startsWith('gpu-release-') ? releasePlayers[name.slice('gpu-release-'.length)]
+        : ['camera-ON', 'camera-OFF', 'camera-components-only'].includes(name) ? players[name.slice('camera-'.length)]
         : ['OFF', 'components-only'].includes(name) ? players[name]
         : ['parent-OFF', 'parent-components-only'].includes(name) ? players[name.slice(7)]
         : ['before', 'parent-before'].includes(name) ? previous.player : players.ON;
@@ -99,7 +148,7 @@ const report = { batch: 85, scope: 'C++ Director loading-scene state authority; 
         sameWindowsCohort: true, releaseRollback: true, internalExportsAdded: false, jsbAlgorithmsAdded: false, webChanged: false,
         fullDirectorRootState: false, fullPipelineState: false, internalHidingComplete: false, wholeFrame: false, defaultPromotion: false },
     players, releasePlayers, loading, inherited, distinctConfigurations: comparison.length + Object.keys(loading).length,
-    comparison, rollback, logs, stack, sourceHashes, webEngineJS, coreEvidence,
+    comparison, rollback, logs, stack, sourceHashes, webEngineJS, coreEvidence, maintenanceFrames, cameraFrames, nativeSampleFrames,
     inheritedBuildChecks: { ...baseline.inheritedBuildChecks, rerun: false, reason: 'TS/JSB/Web and resource artifacts unchanged; Native configurations, no-VM state/event tests, Windows cohort and release rollback rerun.' },
     remaining: ['Director Root ownership and pipeline state', 'Implementation class/export hiding', 'Loading diagnostic callbacks still execute engine scripts', 'Remaining supported module/platform and whole-frame/default gates'],
     limitations: 'UTF-16 runtime state only, no Native serialization. Private non-string state writes reject without mutation. Alternate shells/user accessors retain their boundary behavior. Release without coverage proves behavior/pixels only. No new full-frame claim.' };

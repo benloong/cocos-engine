@@ -1,0 +1,3133 @@
+{
+  "batch": 85,
+  "scope": "C++ Director loading-scene state authority; Windows MSVC x64/V8 Release",
+  "predecessor": "df0f2d865f",
+  "implementation": "b1b9996952",
+  "baseline": {
+    "file": "docs/acceptance/native-2d-20261129/native-builtin-shadow.json",
+    "sha256": "90f216d321bbb1730f1eff04b68555c66dbd8757ff9b8315dd793fb964a24d1b"
+  },
+  "gate": {
+    "loadingState": true,
+    "noVMShutdownReset": true,
+    "losslessUTF16": true,
+    "originalLoadingOrder": true,
+    "nativeFormat": true,
+    "sameWindowsCohort": true,
+    "releaseRollback": true,
+    "internalExportsAdded": false,
+    "jsbAlgorithmsAdded": false,
+    "webChanged": false,
+    "fullDirectorRootState": false,
+    "fullPipelineState": false,
+    "internalHidingComplete": false,
+    "wholeFrame": false,
+    "defaultPromotion": false
+  },
+  "players": {
+    "ON": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+    "OFF": "4a0c4f60c7070dd19c32c5db91dfd77b478c1919ebcd2184f6a92cd73800f92c",
+    "components-only": "7e08e24b7b0ff4045d548efdd308a2f588933acce7e5d76169dca8d87492d063"
+  },
+  "releasePlayers": {
+    "ON": "b7c53b22d5103f91071ed62f54a7aa30e969849d4d8154c69318c500fa08f7a2",
+    "OFF": "28ae383e2d8e29ff33c0f186f232469186c3245229d8f5477c7ff0d36b4d0494"
+  },
+  "loading": {
+    "ON": {
+      "sha256": "780abb7902b48aa3d5d94d8c7485d61dbc9fc7ce522141f02cc29cfe06c3115a",
+      "samples": [
+        {
+          "mode": "ON",
+          "native": true,
+          "losslessNames": 8,
+          "invalidWrites": 5,
+          "behavior": true,
+          "observations": [
+            "state-roundtrip-0",
+            "state-roundtrip-1",
+            "state-roundtrip-2",
+            "state-roundtrip-3",
+            "state-roundtrip-4",
+            "state-roundtrip-5",
+            "state-roundtrip-6",
+            "state-roundtrip-7",
+            "state-invalid-0",
+            "state-invalid-1",
+            "state-invalid-2",
+            "state-invalid-3",
+            "state-invalid-4",
+            "state-load-begin",
+            "state-load-busy",
+            "state-load-complete",
+            "state-error-begin",
+            "state-error-complete",
+            "state-sync-error",
+            "state-load-missing",
+            "state-borrowed-busy"
+          ]
+        },
+        {
+          "mode": "ON",
+          "native": true,
+          "losslessNames": 8,
+          "invalidWrites": 5,
+          "behavior": true,
+          "observations": [
+            "state-roundtrip-0",
+            "state-roundtrip-1",
+            "state-roundtrip-2",
+            "state-roundtrip-3",
+            "state-roundtrip-4",
+            "state-roundtrip-5",
+            "state-roundtrip-6",
+            "state-roundtrip-7",
+            "state-invalid-0",
+            "state-invalid-1",
+            "state-invalid-2",
+            "state-invalid-3",
+            "state-invalid-4",
+            "state-load-begin",
+            "state-load-busy",
+            "state-load-complete",
+            "state-error-begin",
+            "state-error-complete",
+            "state-sync-error",
+            "state-load-missing",
+            "state-borrowed-busy"
+          ]
+        }
+      ],
+      "records": [
+        {
+          "operation": "state-roundtrip-0",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-1",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-2",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-3",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-4",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-5",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-6",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-7",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-invalid-0",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-invalid-1",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-invalid-2",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-invalid-3",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-invalid-4",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-load-begin",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-load-busy",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "warn",
+                  "count": 1
+                },
+                {
+                  "name": "",
+                  "count": 1
+                },
+                {
+                  "name": "warnID",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-load-complete",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-error-begin",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-error-complete",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "error",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-sync-error",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-load-missing",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "error",
+                  "count": 1
+                },
+                {
+                  "name": "",
+                  "count": 1
+                },
+                {
+                  "name": "errorID",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-borrowed-busy",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "warn",
+                  "count": 1
+                },
+                {
+                  "name": "",
+                  "count": 1
+                },
+                {
+                  "name": "warnID",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-roundtrip-0",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-1",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-2",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-3",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-4",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-5",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-6",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-7",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-invalid-0",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-invalid-1",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-invalid-2",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-invalid-3",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-invalid-4",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-load-begin",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-load-busy",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "warn",
+                  "count": 1
+                },
+                {
+                  "name": "",
+                  "count": 1
+                },
+                {
+                  "name": "warnID",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-load-complete",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-error-begin",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-error-complete",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "error",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-sync-error",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-load-missing",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "error",
+                  "count": 1
+                },
+                {
+                  "name": "",
+                  "count": 1
+                },
+                {
+                  "name": "errorID",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-borrowed-busy",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "warn",
+                  "count": 1
+                },
+                {
+                  "name": "",
+                  "count": 1
+                },
+                {
+                  "name": "warnID",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "fixture": "60b1f9c739c9d47d2e10c1088532e2dc8f7390321cc098e47b618fbdf1683960",
+      "runner": "6f331932dcd7d057e97f1c9e8d318af0fbe44074480c23b9ca7a0acc31deb846",
+      "log": "27c597c7477b9cc1191ee35014996394cdad81783fa26cd21d247c719597666b",
+      "probe": "839f5c1bcde254eeb16d4554555bd187c0e07c67ca993148edb01514a64f019e",
+      "diagnosticOnly": true,
+      "performanceComparable": false
+    },
+    "before": {
+      "sha256": "e26e8729c7ac63342a293381f88e96ec112b5eb3baba917b0512be1c5efbc7da",
+      "samples": [
+        {
+          "mode": "BEFORE",
+          "native": false,
+          "losslessNames": 8,
+          "invalidWrites": 0,
+          "behavior": true,
+          "observations": [
+            "state-roundtrip-0",
+            "state-roundtrip-1",
+            "state-roundtrip-2",
+            "state-roundtrip-3",
+            "state-roundtrip-4",
+            "state-roundtrip-5",
+            "state-roundtrip-6",
+            "state-roundtrip-7",
+            "state-load-begin",
+            "state-load-busy",
+            "state-load-complete",
+            "state-error-begin",
+            "state-error-complete",
+            "state-sync-error",
+            "state-load-missing",
+            "state-borrowed-busy"
+          ]
+        }
+      ],
+      "records": [
+        {
+          "operation": "state-roundtrip-0",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-1",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-2",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-3",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-4",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-5",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-6",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-7",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-load-begin",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-load-busy",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "warn",
+                  "count": 1
+                },
+                {
+                  "name": "",
+                  "count": 1
+                },
+                {
+                  "name": "warnID",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-load-complete",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-error-begin",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-error-complete",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "error",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-sync-error",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-load-missing",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "error",
+                  "count": 1
+                },
+                {
+                  "name": "",
+                  "count": 1
+                },
+                {
+                  "name": "errorID",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-borrowed-busy",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "warn",
+                  "count": 1
+                },
+                {
+                  "name": "",
+                  "count": 1
+                },
+                {
+                  "name": "warnID",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "player": "5f5f2ca0dbfdb10c933756cabb60c77ae658a68f67def9eb1b2586261a0d98a5",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "fixture": "60b1f9c739c9d47d2e10c1088532e2dc8f7390321cc098e47b618fbdf1683960",
+      "runner": "6f331932dcd7d057e97f1c9e8d318af0fbe44074480c23b9ca7a0acc31deb846",
+      "log": "5dbaa42560797862487ad8f67dec95979100d1a906624aedf000bfdaa8f3feb0",
+      "probe": "839f5c1bcde254eeb16d4554555bd187c0e07c67ca993148edb01514a64f019e",
+      "diagnosticOnly": true,
+      "performanceComparable": false
+    },
+    "OFF": {
+      "sha256": "09a738d2aef1a2b22d8436e99d5dd672c769b3188413bf26080e3c8d9c17a41a",
+      "samples": [
+        {
+          "mode": "OFF",
+          "native": false,
+          "losslessNames": 8,
+          "invalidWrites": 0,
+          "behavior": true,
+          "observations": [
+            "state-roundtrip-0",
+            "state-roundtrip-1",
+            "state-roundtrip-2",
+            "state-roundtrip-3",
+            "state-roundtrip-4",
+            "state-roundtrip-5",
+            "state-roundtrip-6",
+            "state-roundtrip-7",
+            "state-load-begin",
+            "state-load-busy",
+            "state-load-complete",
+            "state-error-begin",
+            "state-error-complete",
+            "state-sync-error",
+            "state-load-missing",
+            "state-borrowed-busy"
+          ]
+        }
+      ],
+      "records": [
+        {
+          "operation": "state-roundtrip-0",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-1",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-2",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-3",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-4",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-5",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-6",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-7",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-load-begin",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "isCCObject",
+                  "count": 1
+                },
+                {
+                  "name": "check",
+                  "count": 1
+                },
+                {
+                  "name": "emit",
+                  "count": 1
+                },
+                {
+                  "name": "loadScene",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-load-busy",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "warn",
+                  "count": 1
+                },
+                {
+                  "name": "",
+                  "count": 1
+                },
+                {
+                  "name": "warnID",
+                  "count": 1
+                },
+                {
+                  "name": "loadScene",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-load-complete",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-error-begin",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "isCCObject",
+                  "count": 1
+                },
+                {
+                  "name": "check",
+                  "count": 1
+                },
+                {
+                  "name": "emit",
+                  "count": 1
+                },
+                {
+                  "name": "loadScene",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-error-complete",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "error",
+                  "count": 1
+                },
+                {
+                  "name": "",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-sync-error",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "isCCObject",
+                  "count": 1
+                },
+                {
+                  "name": "check",
+                  "count": 1
+                },
+                {
+                  "name": "emit",
+                  "count": 1
+                },
+                {
+                  "name": "loadScene",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-load-missing",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "error",
+                  "count": 1
+                },
+                {
+                  "name": "",
+                  "count": 1
+                },
+                {
+                  "name": "errorID",
+                  "count": 1
+                },
+                {
+                  "name": "loadScene",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-borrowed-busy",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "warn",
+                  "count": 1
+                },
+                {
+                  "name": "",
+                  "count": 1
+                },
+                {
+                  "name": "warnID",
+                  "count": 1
+                },
+                {
+                  "name": "loadScene",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "player": "4a0c4f60c7070dd19c32c5db91dfd77b478c1919ebcd2184f6a92cd73800f92c",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "fixture": "60b1f9c739c9d47d2e10c1088532e2dc8f7390321cc098e47b618fbdf1683960",
+      "runner": "6f331932dcd7d057e97f1c9e8d318af0fbe44074480c23b9ca7a0acc31deb846",
+      "log": "c0877d12697ccaa84de8953094aa5eb0b1a077f7375cbdccae2040677258b6b9",
+      "probe": "839f5c1bcde254eeb16d4554555bd187c0e07c67ca993148edb01514a64f019e",
+      "diagnosticOnly": true,
+      "performanceComparable": false
+    },
+    "components-only": {
+      "sha256": "d2072fed1ccec409886bc6b03bd7794a67d25f9dec193ccc5de0a05f96548013",
+      "samples": [
+        {
+          "mode": "OFF",
+          "native": false,
+          "losslessNames": 8,
+          "invalidWrites": 0,
+          "behavior": true,
+          "observations": [
+            "state-roundtrip-0",
+            "state-roundtrip-1",
+            "state-roundtrip-2",
+            "state-roundtrip-3",
+            "state-roundtrip-4",
+            "state-roundtrip-5",
+            "state-roundtrip-6",
+            "state-roundtrip-7",
+            "state-load-begin",
+            "state-load-busy",
+            "state-load-complete",
+            "state-error-begin",
+            "state-error-complete",
+            "state-sync-error",
+            "state-load-missing",
+            "state-borrowed-busy"
+          ]
+        }
+      ],
+      "records": [
+        {
+          "operation": "state-roundtrip-0",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-1",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-2",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-3",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-4",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-5",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-6",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-roundtrip-7",
+          "engineScripts": []
+        },
+        {
+          "operation": "state-load-begin",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "isCCObject",
+                  "count": 1
+                },
+                {
+                  "name": "check",
+                  "count": 1
+                },
+                {
+                  "name": "emit",
+                  "count": 1
+                },
+                {
+                  "name": "loadScene",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-load-busy",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "warn",
+                  "count": 1
+                },
+                {
+                  "name": "",
+                  "count": 1
+                },
+                {
+                  "name": "warnID",
+                  "count": 1
+                },
+                {
+                  "name": "loadScene",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-load-complete",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-error-begin",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "isCCObject",
+                  "count": 1
+                },
+                {
+                  "name": "check",
+                  "count": 1
+                },
+                {
+                  "name": "emit",
+                  "count": 1
+                },
+                {
+                  "name": "loadScene",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-error-complete",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "error",
+                  "count": 1
+                },
+                {
+                  "name": "",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-sync-error",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "isCCObject",
+                  "count": 1
+                },
+                {
+                  "name": "check",
+                  "count": 1
+                },
+                {
+                  "name": "emit",
+                  "count": 1
+                },
+                {
+                  "name": "loadScene",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-load-missing",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "error",
+                  "count": 1
+                },
+                {
+                  "name": "",
+                  "count": 1
+                },
+                {
+                  "name": "errorID",
+                  "count": 1
+                },
+                {
+                  "name": "loadScene",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "operation": "state-borrowed-busy",
+          "engineScripts": [
+            {
+              "url": "src/cocos-js/cc.js",
+              "functions": [
+                {
+                  "name": "warn",
+                  "count": 1
+                },
+                {
+                  "name": "",
+                  "count": 1
+                },
+                {
+                  "name": "warnID",
+                  "count": 1
+                },
+                {
+                  "name": "loadScene",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "player": "7e08e24b7b0ff4045d548efdd308a2f588933acce7e5d76169dca8d87492d063",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "fixture": "60b1f9c739c9d47d2e10c1088532e2dc8f7390321cc098e47b618fbdf1683960",
+      "runner": "6f331932dcd7d057e97f1c9e8d318af0fbe44074480c23b9ca7a0acc31deb846",
+      "log": "11756b71c2075f3d7489cd8a762b6697aa3f60e222e7e05d7a1da87276fa7742",
+      "probe": "839f5c1bcde254eeb16d4554555bd187c0e07c67ca993148edb01514a64f019e",
+      "diagnosticOnly": true,
+      "performanceComparable": false
+    },
+    "release-ON": {
+      "sha256": "04c7accb5f10e3bb5046ae73b63771f57c6455dce8068ec7e92813b029c41e71",
+      "samples": [
+        {
+          "mode": "ON",
+          "native": true,
+          "losslessNames": 8,
+          "invalidWrites": 5,
+          "behavior": true,
+          "observations": [
+            "state-roundtrip-0",
+            "state-roundtrip-1",
+            "state-roundtrip-2",
+            "state-roundtrip-3",
+            "state-roundtrip-4",
+            "state-roundtrip-5",
+            "state-roundtrip-6",
+            "state-roundtrip-7",
+            "state-invalid-0",
+            "state-invalid-1",
+            "state-invalid-2",
+            "state-invalid-3",
+            "state-invalid-4",
+            "state-load-begin",
+            "state-load-busy",
+            "state-load-complete",
+            "state-error-begin",
+            "state-error-complete",
+            "state-sync-error",
+            "state-load-missing",
+            "state-borrowed-busy"
+          ]
+        },
+        {
+          "mode": "ON",
+          "native": true,
+          "losslessNames": 8,
+          "invalidWrites": 5,
+          "behavior": true,
+          "observations": [
+            "state-roundtrip-0",
+            "state-roundtrip-1",
+            "state-roundtrip-2",
+            "state-roundtrip-3",
+            "state-roundtrip-4",
+            "state-roundtrip-5",
+            "state-roundtrip-6",
+            "state-roundtrip-7",
+            "state-invalid-0",
+            "state-invalid-1",
+            "state-invalid-2",
+            "state-invalid-3",
+            "state-invalid-4",
+            "state-load-begin",
+            "state-load-busy",
+            "state-load-complete",
+            "state-error-begin",
+            "state-error-complete",
+            "state-sync-error",
+            "state-load-missing",
+            "state-borrowed-busy"
+          ]
+        }
+      ],
+      "records": [],
+      "player": "b7c53b22d5103f91071ed62f54a7aa30e969849d4d8154c69318c500fa08f7a2",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "fixture": "60b1f9c739c9d47d2e10c1088532e2dc8f7390321cc098e47b618fbdf1683960",
+      "runner": "6f331932dcd7d057e97f1c9e8d318af0fbe44074480c23b9ca7a0acc31deb846",
+      "log": "7a11e54d7b2ed32f149c7f16522591f89860b8a150573bdb96c2f98848d901be",
+      "probe": "839f5c1bcde254eeb16d4554555bd187c0e07c67ca993148edb01514a64f019e",
+      "diagnosticOnly": true,
+      "performanceComparable": false
+    },
+    "release-OFF": {
+      "sha256": "0c024f63285e79c30a46136e45fe67f8a464afece1ef439ef424875d7430a129",
+      "samples": [
+        {
+          "mode": "OFF",
+          "native": false,
+          "losslessNames": 8,
+          "invalidWrites": 0,
+          "behavior": true,
+          "observations": [
+            "state-roundtrip-0",
+            "state-roundtrip-1",
+            "state-roundtrip-2",
+            "state-roundtrip-3",
+            "state-roundtrip-4",
+            "state-roundtrip-5",
+            "state-roundtrip-6",
+            "state-roundtrip-7",
+            "state-load-begin",
+            "state-load-busy",
+            "state-load-complete",
+            "state-error-begin",
+            "state-error-complete",
+            "state-sync-error",
+            "state-load-missing",
+            "state-borrowed-busy"
+          ]
+        }
+      ],
+      "records": [],
+      "player": "28ae383e2d8e29ff33c0f186f232469186c3245229d8f5477c7ff0d36b4d0494",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "fixture": "60b1f9c739c9d47d2e10c1088532e2dc8f7390321cc098e47b618fbdf1683960",
+      "runner": "6f331932dcd7d057e97f1c9e8d318af0fbe44074480c23b9ca7a0acc31deb846",
+      "log": "fbebd7d2fe811ace258e85fdc93625c9a25853e0979750d716ae298bfb4fffcd",
+      "probe": "839f5c1bcde254eeb16d4554555bd187c0e07c67ca993148edb01514a64f019e",
+      "diagnosticOnly": true,
+      "performanceComparable": false
+    }
+  },
+  "inherited": {
+    "active-getter": {
+      "previousSHA256": "93b6f51c2435d49db7cf426c24be8fe8e713b6eb9c1c36979171815ba4c1f5bc",
+      "sha256": "2a97e2cf383944d6b0a3957eccf2087bef9e44cfc6bdb2f2ce9c5b9e36541b2d",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 40
+    },
+    "active-ON": {
+      "previousSHA256": "fd043fc84f1d90480532c42c7d28a3439e39b3d732ab70b811ab9884d517a02f",
+      "sha256": "07b147dcb6df63d10e3344ac830d50125c1063f06f7ef6140022207c774d30d0",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 40
+    },
+    "api-getter": {
+      "previousSHA256": "bd6c604b2959c03fc42702512706ec9c49fe685f0c8633d3e28ab01a5a6edf39",
+      "sha256": "5c65b454ef00416c82cfdcee7b2dfc5a65571b1b9434305d1d91a98e3da40328",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 330
+    },
+    "api-ON": {
+      "previousSHA256": "63107eb614ea880b65e089bfc8ba44e6643ddf9ccebffcf1a1a4f42103c6ef1f",
+      "sha256": "ac6b1a197d029c4425b034121e69fd01f639d560198adb80c0bda911d8804241",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 330
+    },
+    "base-getter": {
+      "previousSHA256": "911e45ed08802bd94bee5a92c294308b375376c975906596dd2d547eee9211cf",
+      "sha256": "2f847213697d4b2fe374eda2dc8a68df2f80272f49ca227b6cd7af140390dcdc",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 76
+    },
+    "base-ON": {
+      "previousSHA256": "ef2894b6f2b105551e138aec928440156b0c7ff7a188394b8ff2a641415cfcd0",
+      "sha256": "8f3a67f2381dfdbf53aca8be6ad216d5390f585f9e568e7e903cf91ba54137c3",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 76
+    },
+    "before": {
+      "previousSHA256": "5b9da07c10aa82cc79a2919e2bae817c3297aba0ffed8eb7a43acff4ce54b94b",
+      "sha256": "d860adae3a27c034c54cdd3e9d6e408f287cb851bea2ab8d15c9ec8bfeb0f98d",
+      "player": "bf1f3ecaf505bb7dec37bd8be959758c46556f36d22864e2675c582a24b2102c",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 1,
+      "records": 200
+    },
+    "bloom-loader": {
+      "previousSHA256": "a03a895ff7191dfb0f200b588fd259fc89a4f8838e852565544e60cc242aff1a",
+      "sha256": "36c28dfb6e1e2877f48b7a8ec0577eb833a303536e01d2068478a6c0f4965b5b",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 256
+    },
+    "bloom-ON": {
+      "previousSHA256": "8b0b9d48ab10623fec68c3ddf58e7aa56abc89a1e847e6f423f34d30e9d4835d",
+      "sha256": "144b51d422ce3a25aba1879b12f04796148de5d0184697315e75776700c05dac",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 256
+    },
+    "bootstrap-getter": {
+      "previousSHA256": "7502ae4f8add425c0d32b823a60ed1237f51395a63ffc96d63a0af68a45dac27",
+      "sha256": "996b552e6204465103290bde4ce53a4f0ec390e642871de8abb3f0c9a2b4ba0d",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 4
+    },
+    "bootstrap-ON": {
+      "previousSHA256": "c8ddead41e204a604fe8f7405e8952c98af9d9d0219f972c942ab10b6b0785e7",
+      "sha256": "9fe7078570e0b11b2fffdae75d4f59a095665380a1418a378a41ad6dc34a5f29",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 4
+    },
+    "build-getter": {
+      "previousSHA256": "c7382f3a812f086825cedbe347b3d6f52af9f044f3d95e778bf092d1db2f7f3c",
+      "sha256": "2eb224c1b13853c74e8c9889fc3f124c1bb0e42ab5aac074807c9379396cd255",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 72
+    },
+    "build-ON": {
+      "previousSHA256": "c93a889ea57e28f9642b979dbbfedb80cf512f4ce2a1f17d365c38bff9882685",
+      "sha256": "8a1a8ff693230c0419fd6991a69f0392f95baf7a57ebc45f5f33a923ed639bab",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 72
+    },
+    "cache-methods": {
+      "previousSHA256": "a1cc7a01b4fa3b6226716ac93259682428155859b2b17aa3250900e9ff607cfa",
+      "sha256": "3d8e74e5453ad9d305c495acceb132f3fed808a5d0070b5db77e8be4bca56ee1",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 102
+    },
+    "callback-storage": {
+      "previousSHA256": "9a633e9d214502cacc34264260ccaf49b501e1b1567633ead858e3e19af17962",
+      "sha256": "c14a0655c3bc2095e9b92c098f53467b7379f01b96318c0d2c3f2b9d02564514",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 32
+    },
+    "callback-target": {
+      "previousSHA256": "cb397d0b6d70f3ba1d6a8ca0564c1bce72126292a1d04d74d7f931751b5b5dc1",
+      "sha256": "eb8fbc4f1c897011ea0f81fe1acebee4f9a95a286c78c17400e9eabe88d3744a",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 28
+    },
+    "camera-components-only": {
+      "previousSHA256": "db825a104d697ad5713a3919b15755bc73e4384fec7f317c0db56209c8761e59",
+      "sha256": "08b6f37c98d1f11ebda63513e78158b1112fd538658f46006cad6c8f8fb7dd0a",
+      "player": "7e08e24b7b0ff4045d548efdd308a2f588933acce7e5d76169dca8d87492d063",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": null,
+      "records": null
+    },
+    "camera-config-loader": {
+      "previousSHA256": "b67c74979b795e8dea607261a4962113018d93ea8b352dcd92527e8936caf163",
+      "sha256": "f85a6c1d881f7c70fcaf82280a33662bfb18eb9a37f5b7182c483a777e8ff8a7",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 126
+    },
+    "camera-config-ON": {
+      "previousSHA256": "3a88adee9a54ed1105e706aa099514da05177dda0d061d88b5d19be758138ca3",
+      "sha256": "55485ec763d20cde6900df11eb54a000a9196868cb82fff0c3f24bbd65fddabc",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 126
+    },
+    "camera-OFF": {
+      "previousSHA256": "7a1a737d1cff26873b7d80dbd98d6d9955364a8c375822de3442fe735bf1f007",
+      "sha256": "f01980cc5f6b0b206b6de6c3f5d9d503883ffd15a4785874e1db918b7968c8e7",
+      "player": "4a0c4f60c7070dd19c32c5db91dfd77b478c1919ebcd2184f6a92cd73800f92c",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": null,
+      "records": null
+    },
+    "camera-ON": {
+      "previousSHA256": "d7d58a472d8947927e631c46d7888fe89c693d5b6e67d3f6972eac282e90c55c",
+      "sha256": "fb88989f43fb0a1dc4ba9d93428b115a4ba760eb4940f54571b34eefdf5b9dcc",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": null,
+      "records": null
+    },
+    "cleanup-getter": {
+      "previousSHA256": "7cf129f8fa6b0a9c5b4f899883a1cef3c7ee28d58c7d0a79582bf27289f914a2",
+      "sha256": "9c9a56f19bd49e069174c3215afb3f7c9b3d9d6ac80edddc8730652b194059b5",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 46
+    },
+    "cleanup-ON": {
+      "previousSHA256": "e5c98678701e5a89109f6e7e37e2ab2e673352a7173ab2183cce1cc86acc5213",
+      "sha256": "603384170fb8470d5b410a47d487362671355fec53b2b09f151bfaf7f4629d2d",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 46
+    },
+    "color-getter": {
+      "previousSHA256": "eac05c6cca3fdde8d4d4b7b30caf526c23718a00e6b9202e181db161c576f801",
+      "sha256": "de9823f0f54e0fb53df1800c0ede2b13ca17dd0ea080a69265571ddca093ee9b",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 68
+    },
+    "color-ON": {
+      "previousSHA256": "49438981eb04e91a82eafaf07638efdf3a3e6a29b41408f20aaf52fc1afd8208",
+      "sha256": "00f1f331ba2553454947beee3cc6cc86a2d438d7ed437f6f3ff3adf29f312fa4",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 68
+    },
+    "component-constructors-getter": {
+      "previousSHA256": "b2e997b1cb8370eb5dd77514ae79603317e779bc5b730ff3131078f2635aea69",
+      "sha256": "d67254a972ab8d02d38e0b34a29a9210d96b9e86caaf61e1d3f66dd57778341d",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 60
+    },
+    "component-constructors-ON": {
+      "previousSHA256": "597ba5e30069f6692cbe0ea2a828153b3369b7761c8dfdedd3782d017792737b",
+      "sha256": "af583b91f0170460d5d754beae91ed3b60bb852f1df498ad1b5ee8c45aecea80",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 60
+    },
+    "component-fields-getter": {
+      "previousSHA256": "3f42e7e451a8217debd64ebd43e5857790cfdeb9bab61bc93ffe6b1572ae564d",
+      "sha256": "8079b6dfaa3ac71db037b1370b78dd6664eacaf27e4b1c0d96e300d8cb05634f",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 40
+    },
+    "component-fields-ON": {
+      "previousSHA256": "f3ee3428861d1c261c47fbfdc08938ae6c5f431b76d257a16a03a7069af1fe37",
+      "sha256": "80124bd528f1025bc9aadc265d7f8938414274a6f0687f1e029974e0a5ee1f77",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 40
+    },
+    "component-state-getter": {
+      "previousSHA256": "a1679c687e08dce8de47cc0a430f8926469238ef4e9d74afce2e783dc1dd625d",
+      "sha256": "62d2bca64fa9f6b9318b243e45d607c5fde154566e5110014dff4f7a3570ddc6",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 88
+    },
+    "component-state-ON": {
+      "previousSHA256": "e1cd350bc9ac585664524db335a81ed48079dec01245d88a3a82524dde953279",
+      "sha256": "40338ee284e671d3def0cded43467d8358463e69082cb055a2d1a9b012f6b999",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 88
+    },
+    "component-timers": {
+      "previousSHA256": "4520659737dc4de1f48c8e09a513f8203a795ef8010e23648c8698bdd77ad398",
+      "sha256": "276d7f59f38c5e35415c594842cf1706b7a673680b2eae40e307e2de385151ed",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": null,
+      "records": null
+    },
+    "components-only": {
+      "previousSHA256": "eda3c3fe847f886bed42a25ce1513817dfa884f71e265caee9ffe9d60c01c317",
+      "sha256": "67478973e2cea02a6731edd0c3e0739f2d9d9990cab88ae2bdfedf0c148c63c0",
+      "player": "7e08e24b7b0ff4045d548efdd308a2f588933acce7e5d76169dca8d87492d063",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 1,
+      "records": 200
+    },
+    "construction-getter": {
+      "previousSHA256": "11dc1704d083bce44ddd559fd22d19ffb41aba25cbcf54cd10caa0817b2ecefe",
+      "sha256": "fbad4002d80c4b0ad07c794568cd288eed101bac9df78b634978040451e1ef4d",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 34
+    },
+    "construction-ON": {
+      "previousSHA256": "02522a99ac2e06c6267caa134687cb5a04a7bb99617956af46ba358a197425bd",
+      "sha256": "f33e625f916cfdfe699fa8946a39122b3701e5a82d735392ea61022d1058e824",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 34
+    },
+    "constructors-getter": {
+      "previousSHA256": "30efcc9848c50861f549ef00d04ab87bb5dc73a30486f43ea878f96b250ff9f5",
+      "sha256": "7069994b676dc24b9ff66f825300566e9317b14d781961988ebad024aace3c6e",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 40
+    },
+    "constructors-ON": {
+      "previousSHA256": "8eefb69640e25686e11216c3c0a67bb1678749f73368f405c681cabbe620d1be",
+      "sha256": "998fa2487e0037a943b678bdaf6ac06c638573e8f08b22e2b3d0886caecabbe4",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 40
+    },
+    "control-ON": {
+      "previousSHA256": "3d026b1b5ccebea208d76cd8b8315b3b76f5567207098c9e20352a5671be3b9e",
+      "sha256": "1429e475a1bc5a20fe663ee3f448dc5af03c8cdc924b2fdc1e67bc25995d4ab3",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 172
+    },
+    "control-unknown": {
+      "previousSHA256": "55fffa11807c465c716a0c6f251270316fb9fe81a212f135b5030ed40a275242",
+      "sha256": "526e50814d0333e256912640475535b901c865e3617a4ca96cc53785a6570e4e",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 172
+    },
+    "coordination-getter": {
+      "previousSHA256": "48f0a2ff345bd2c67d1f300962ca09f528d994c24010a7d8ec08f8795ba6e35e",
+      "sha256": "1d46d867f7da50a7ac12821fbb956d73341e6b8174578f4a3a6804861ecb6be2",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 108
+    },
+    "coordination": {
+      "previousSHA256": "195493934511fa361e5dc058f5c995ddbc0c1ca00e952aafb688d0caaf25af78",
+      "sha256": "989922c3e6de263a59658927a2f651d8d11a7f286499de5ed1642a76ec133771",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 110
+    },
+    "decode-getter": {
+      "previousSHA256": "772611e23777bd1d661e62957b044b14bff4fbc751c2dccc23e3710170ca1ba7",
+      "sha256": "3b8c2744f4abf6336bc194448ffcdca4dc8273b3cca02fd4fb895ede79815695",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 1050
+    },
+    "decode-ON": {
+      "previousSHA256": "d8dd4f55ff028ab38b69788e1eb9a68e31695af2f81dc0ee4e1d0f8201f6b9f1",
+      "sha256": "f3012fd0f166e15aeab2fb4daab2b4ba93aa79f65d3971151312cc64e9907ea8",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 1050
+    },
+    "director-getter": {
+      "previousSHA256": "0446e4a90a29da0d83238c7b98b430d51446f0f12b391ce51475db39e5d0176d",
+      "sha256": "0f477a7993c80a36b379fdb43c3e62a7bf1d9299ceadd726b9f2c3eaaaa64f40",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 72
+    },
+    "director-init-getter": {
+      "previousSHA256": "d1fe32dbb5973774f5b1a459085503007edcabf3d684f87ca71c957f4faea569",
+      "sha256": "6d481e33beb6372a515ae01df2a316284e3f52f1a98e3d2ba9aa2a9b3c91ae8f",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 20
+    },
+    "director-init-ON": {
+      "previousSHA256": "e8ca5580803bd82518cfa3d22fe1d42635db29d4d7dd5bfe917aa5db7d4f1d45",
+      "sha256": "d3a3e28c2798d2293cbdbdef5739867825d3ba91d27412840536b74959a113ac",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 20
+    },
+    "director-ON": {
+      "previousSHA256": "781890687202a7999a20c16d20c435912f9ab58c25d72544203f0231b7ff1cd8",
+      "sha256": "8a8d41bcfadf56f05336b38a9e63bb47e4c9d8a0445008cbcb68c5a7f98483ef",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 72
+    },
+    "entry-getter": {
+      "previousSHA256": "529e43a4aabe0da38c0422858663988f42ea03e207f802ff5fc311cb309e8ec6",
+      "sha256": "cc051939298ecc8fb928486c96df49d0a5d0407188ecaec03dab705d092716e5",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 54
+    },
+    "entry-ON": {
+      "previousSHA256": "312afe9d45a6dfec21678d84b543ce9cc3d5fce84f2f3ae90856b50bc25db642",
+      "sha256": "2b09d43b619018f0c7fad414627ceea5a7b9aea2d2d494f11238ed1088719208",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 54
+    },
+    "event-target": {
+      "previousSHA256": "fa4e0760366802100855861dadcff1e2c71948a70118821c5021a3314554facc",
+      "sha256": "9c549dac930d5da1ffd500d80a6223579fd8df39b67debcb3c5dd4af3f84f605",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 86
+    },
+    "eventify-getter": {
+      "previousSHA256": "2583f6a312ad7e388b8bf8f85d4c7478eec608b5e18ba2123ea26b5da1329977",
+      "sha256": "9c5235ea43e4b3acc7fe6a9f1ad4b3508383b0a8c1a6263c2aa7b1ad93b00aee",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 92
+    },
+    "eventify-ON": {
+      "previousSHA256": "2c72aa1dec4d52b6c02652a514349a082e8901a3f87d8b04bc7eaf85d0d38c34",
+      "sha256": "cde1a7e586eb934e9746b2912805a6187e836c02784744e8bc58756719306590",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 94
+    },
+    "facade-getter": {
+      "previousSHA256": "bd94107c7ba9cdb5776be79851345fc0e3a9869a04e722e07900b595bf94dcc6",
+      "sha256": "3faf19ef67037926379740a310f5ee2a7aedfdb0f5b7bfc8e51df38c4b01b8cf",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 80
+    },
+    "facade": {
+      "previousSHA256": "8c79e77137e3bdbaaaaf8baaf795d395e3a4b7019f8076f32f0cd82b7dc251d8",
+      "sha256": "328eacfeb56aec64ed91823e32da7d05897463840777ecd116e667f63807db86",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 82
+    },
+    "forward-loader": {
+      "previousSHA256": "471af4bb4844a11e88583a212b409b0e842e9b965c6a56684d832ea12a2aa437",
+      "sha256": "6da984b3d61f655dc6084afd83984f39c9592b5f6662d881bfcbb26f98b73496",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 154
+    },
+    "forward-ON": {
+      "previousSHA256": "ebbffcaa2ad347d17e827cb0e06898bf2d6038ea47ed984ceea477c3f52d3641",
+      "sha256": "40aedb85d25b2921f092548e92e5e1d5c3e4ed8cca29afb1df98d365db566fa5",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 154
+    },
+    "frame-maintenance": {
+      "previousSHA256": "8cb4d0daa8b066257793163fadc6e1f20e88230e69e2ee55f98dffeb420cfc3b",
+      "sha256": "7928d27703fb3927b677e3f3200051a209d5d0b63d5c934ef0cbcca12d20d0bf",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": null
+    },
+    "geometry-loader": {
+      "previousSHA256": "b4db5576fd6b86a8edc8e9d8c5a533fffdaa98155c17b2772e21419ead49bc1e",
+      "sha256": "5cfb10709e4fa86f859fd11c40b1f466a49e52ca4f6b516089526140eb6e85a1",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 180
+    },
+    "geometry-ON": {
+      "previousSHA256": "dc1d9a2e6dfc6c868fb43e62e6416bab7e32bb36c4d7c2cc19dcf1fb8699e115",
+      "sha256": "8b129234006fa52fd3e60bc1626683fc14c30801154cb4c53f8b11ce65afcd61",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 180
+    },
+    "gpu-release-OFF": {
+      "previousSHA256": "43cf649d4d32ea298fdaf1a7ca0644d797b8e4ac80f800ac01ca9d0fbd40b4c3",
+      "sha256": "7cb89db211491a99531f3927a94b77fa10566fb73b075761b364cecbd034422e",
+      "player": "28ae383e2d8e29ff33c0f186f232469186c3245229d8f5477c7ff0d36b4d0494",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 1,
+      "records": 0
+    },
+    "gpu-release-ON": {
+      "previousSHA256": "d5ec1f5bc5814c76a83995cb78cb8362fe3f49e6b9da17797b22d7505beac9c6",
+      "sha256": "f9dfca4460edbf3d861880342f56b5b42f67126d3117a06037e12c2b9ef08d43",
+      "player": "b7c53b22d5103f91071ed62f54a7aa30e969849d4d8154c69318c500fa08f7a2",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 0
+    },
+    "init-getter": {
+      "previousSHA256": "24a2e158f2ebd85c96a0dd4b897bd9b1f37ac3afa84c8888f6648963e67d24e0",
+      "sha256": "295ae9705b8e660d0f36bc574e056e7a747aa84e7784f69804e5fb2b336e3ce4",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 348
+    },
+    "init-ON": {
+      "previousSHA256": "8f0706140fb43d27add75ff2546a9e60ee109f09de6550f5f33a17ea6750230c",
+      "sha256": "25391b4c3e8d550a273ccf5180b1bf430479bbc84368d36c5836bd7accd782f0",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 348
+    },
+    "input-api": {
+      "previousSHA256": "0c60ab170c4c170993b35b4c40fca76b8731accecbe2a242cd8abe8242c05f2d",
+      "sha256": "7e0657c44349f4cad41c67a5a6b8a2264f08ea6011fabae94f638e23fa494675",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 36
+    },
+    "input-callback": {
+      "previousSHA256": "3d33b05a4d9c8254a655fdd9ab241a092bdf9fa17256dad53d0bcebf718ea0fa",
+      "sha256": "5759891654f80a5b37d01c00658ebbfeaa9b36ecb0a408aeb0fe1cfb7823a096",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 74
+    },
+    "input-dispatch": {
+      "previousSHA256": "175a6c1966590740d06a713ccf25c4672ed9fc1ac1256f3c3438a2e5b5a1959c",
+      "sha256": "bc56cbccc396d971e6f654f2e4352ae7cc48f49c4cc199a9adee1f99ae628f94",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 24
+    },
+    "input-forward": {
+      "previousSHA256": "2cc2ed40ed5adcd3c09e62cf03f25890626631d9ceb49deed6e4ae30b529813f",
+      "sha256": "e551c7e8ad3637ea50bcfdf69734cbe07f60788557cce879655a49631c4da277",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 28
+    },
+    "input-frame": {
+      "previousSHA256": "946bc149531f88eee1955d0b83e2ad2ee441a4b0ceebf128874850c209bc833d",
+      "sha256": "f7bc09617fdead03f019502980ad2aa7c44b1452f96b2127248d51d0a658366f",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 26
+    },
+    "input-invoke": {
+      "previousSHA256": "f6afa397ca6afab0c90113f701cb11bf86d80aebe5f436f18cbfd2640f3f7ca7",
+      "sha256": "03bbebe70adce0df9b935afc0d258ebf8ab644e436e667cbff49e5954a214269",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 44
+    },
+    "invoker-getter": {
+      "previousSHA256": "364a9fc9fcdd32fe9df3cfae9c4d4991f6e2ad827c77414cf54151eb89d88199",
+      "sha256": "0237da6dc276f990787fd3e8fb4289d056bd5373c8e54c4b13657bc59654f3e6",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 46
+    },
+    "invoker-ON": {
+      "previousSHA256": "708e52488fac772f46066f5c87ab21e59d91afd009f28ca2dbbdc5c3d1e1f0ca",
+      "sha256": "e77d78eb61cec61c042c9b974183a555c4715eb8c99aaaaa4c3ac6a97dc8fceb",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 46
+    },
+    "loader": {
+      "previousSHA256": "b4f844592ebcdc072b6272b75de3eba57c4056b78a256e95526403a5ebdb9516",
+      "sha256": "761c54269c5cf84a075f73452efdf906932c0f6ffbfc457a89aa56fc2cc20ba3",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 400
+    },
+    "methods-getter": {
+      "previousSHA256": "2721783c9c21f7bb3cf86867ea8d8c74e88e19e730ae8b8a2ee3c977cf1df994",
+      "sha256": "79359be3872e54b03c6376e7ccebb7933a77f32253cbf46e899b69d8fe26b3e8",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 70
+    },
+    "methods-normal": {
+      "previousSHA256": "1ec8f55e599e941cc10039f90e1f5be2be1b70b0300391367b3d5090ba63e59e",
+      "sha256": "eb6d8da883cab21166d24e0e2674a193cfb6c6a05c57380f09f5b459f95e1c5d",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 70
+    },
+    "methods-override": {
+      "previousSHA256": "ca1fe0fd4bf46572653d382e06544b2011b8509d1db3bc2d200164b5ed628e8a",
+      "sha256": "175559671cb4d192bf877e3591341433df18653eb4da4f29dfdb301cf9d0045a",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 70
+    },
+    "mouse-role": {
+      "previousSHA256": "c76b68ccac3a02c53a3f7391201ed2c5b0d66c3e02caa0da056d0681f8f5a598",
+      "sha256": "a65eb3c396c2889041ef9fa67c6fe9d2241de2f45958d71231e07fd80b5fdc86",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 36
+    },
+    "native-frame-sample": {
+      "previousSHA256": "79c9b1d556d95624fe4e0895a2b848ec9c950dec6e9ee0fffb80b0d6481cbd89",
+      "sha256": "df03ff3a014b9ee9973db7e4939c95fb7ccb2018cd6dd91eaf1ee13ccd5f3488",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 60,
+      "records": null
+    },
+    "native-scheduler": {
+      "previousSHA256": "afb9187929c7239ab84c52f665ff808b79e4c59ad257b162f65a5c024d3e942e",
+      "sha256": "386940e9e85fc9643f41a7d34b6b0b628924bcd88ad4ac2a0c2152a8021d04ea",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": null,
+      "records": null
+    },
+    "native-systems": {
+      "previousSHA256": "374924d96a83b5cafc7bc0e27de3927fe0bd395ca8a10f5522a3a6e3e645c24b",
+      "sha256": "9290338662aed4a07c1cdba21930e3a20a0995aa52d0cbcda9e780c4a6bba8a8",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": null,
+      "records": null
+    },
+    "node-events-api-getter": {
+      "previousSHA256": "407f4c2c46bf62c2768c645c954b238973392439ea712cc4cb75c64d05d679f4",
+      "sha256": "b39ca597d3a82ca27464d6b4f1069938f2d5e872156a68e4a9fa14328e84c16a",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 70
+    },
+    "node-events-api-ON": {
+      "previousSHA256": "f8976cefef89da81d4656650f33b0d324cd3876bbede11f2c55ab98202a8828e",
+      "sha256": "119c2d0ae77d662030e08d7103fde3bad769de6905f92f33c64ddffd67053909",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 70
+    },
+    "node-events": {
+      "previousSHA256": "565f8efb2529f0dc585c18537cc4f5b70e4c6cb204622ef378495aed14d14dc4",
+      "sha256": "a579ff202298f79987110e1a6371fb612b394687e1b7d9c4f7869c2b723376fe",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": null,
+      "records": null
+    },
+    "node-processor-getter": {
+      "previousSHA256": "0d9109904e7ba2ab41d9c09e59d0399e0075b9037da3df0c22d2f9551dd9e37c",
+      "sha256": "55e77dbf5815e609ed84ab3f3646dfc7066b3b0904d29110a6672d7d25d80e43",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 86
+    },
+    "node-processor-ON": {
+      "previousSHA256": "6cec33e92a3786f3f9d3853b137f583880f25275d94beb91ef4b450a2fe71687",
+      "sha256": "ccb9e926dfd0d49c6675c5e1adafcc93ca0a205adb1aa0de64a6173e040d91fc",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 86
+    },
+    "node-runtime-getter": {
+      "previousSHA256": "79a330a8a8171a532410874c95296c210348f1f63ea82466823aba2bd84cb1f2",
+      "sha256": "b04fc95ecc63a551db9fe62dcfecc9f479ae8636538e8f6b4aad78c41da4ba88",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 72
+    },
+    "node-runtime-ON": {
+      "previousSHA256": "a802c8bf774e34d327ae4e07a160467b7e3c7170cd14df81606506a2be4a6691",
+      "sha256": "293f5c575862179f45b8ea4e5c699b0fdb9ba46fb2f64e906df5a145fecd26c4",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 72
+    },
+    "node-touch-state": {
+      "previousSHA256": "025afb45da5d11c8331d899145e093f7542407e1a9e04fc2168ce3db202a503e",
+      "sha256": "e93f7d45b7e6d3c1282ee076ce64993a98cd02f6768fbb5859be8817f04836ac",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 12
+    },
+    "node-touch": {
+      "previousSHA256": "8981580c12d0b4e781c1bb0e2fb4e79964ec498628a704822df669b7c27b20ff",
+      "sha256": "8816e5a140bf85da1ec2584f5242cc1c4321328b8b57e7dfd3b52c66ab33ae3a",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 46
+    },
+    "node-views-getter": {
+      "previousSHA256": "046eb9ed96811534386c2d1349ff3734ca37e4e5b06e11ebc641d2bd3b4be6ba",
+      "sha256": "1eb60a76993606380689867ea444628c39aef4c4141910a211910743aa47a171",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 90
+    },
+    "node-views-ON": {
+      "previousSHA256": "352efb11644076d4b0e92e0197b2292a202da2737db1965473d979283e142b0b",
+      "sha256": "7be07774c1168cc7ed0bc9daa920f00d5fa6f2b3531ae274891a2dbd7723dcdc",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 90
+    },
+    "OFF": {
+      "previousSHA256": "cf277b7708312ebe1c4ffc68ed93dd70a1458ce81a111abdf2e115aa5a582bed",
+      "sha256": "e2dd587a328e9dc49d1be70b473fede7f5b39d830fe520ad7c101fc6a1c9b720",
+      "player": "4a0c4f60c7070dd19c32c5db91dfd77b478c1919ebcd2184f6a92cd73800f92c",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 1,
+      "records": 200
+    },
+    "ON": {
+      "previousSHA256": "7b395385c8b392e213d7ece87d6a6a9b537d0d912730b16bbe4065042d9bc630",
+      "sha256": "3b495109b89e1f715461a788d7b250151305f6cc3aaaf662cd332f971ff8f2a0",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 400
+    },
+    "override": {
+      "previousSHA256": "7134ba127a1ce1aca76834522ae9d60adf937ca230c4222e232a2873108e629b",
+      "sha256": "d6e6a1516da0af5cc380838c3bfc211d5767b2352f9f3ac467ac1004e533a48f",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 400
+    },
+    "pal-getter": {
+      "previousSHA256": "a3b67c3a7227616b91c8897c6daa47b7e53cc05176b57c9f020858fd06d64bef",
+      "sha256": "61900e7e2c6c0f8f1f8b8223444347916394e428bc6566272f9f77c25f01091a",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 94
+    },
+    "pal": {
+      "previousSHA256": "f7fd856d11aeb530d878f594c10a3c20ba368c73aca92c677ed868a6e90c403e",
+      "sha256": "8501e052188b46e99250cbe5f44b9d7a5de3b643a01a147dfcb56b01e81db13f",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 96
+    },
+    "parent-before": {
+      "previousSHA256": "357ccfece1a37935e5a16eed4c8300b302e6d0297fb82f7770bef3c521cc55b5",
+      "sha256": "357ccfece1a37935e5a16eed4c8300b302e6d0297fb82f7770bef3c521cc55b5",
+      "player": "ff164529944b73306a4c9805fd766ae57cbfe741c94ef2679fbcdd9ba395f7f1",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 610
+    },
+    "parent-components-only": {
+      "previousSHA256": "9b71704ed82d71fc00a0f50d34626adde7c788bf12fc55f2a2f00ff6269a3bd5",
+      "sha256": "ba5bbce2d6493218194d76019680c5664afaad93bb9bd6920ebba4e577fd7eb1",
+      "player": "7e08e24b7b0ff4045d548efdd308a2f588933acce7e5d76169dca8d87492d063",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 1,
+      "records": 108
+    },
+    "parent-getter": {
+      "previousSHA256": "422b401ed8c9d1b34a86e602e6f865c9d22bb107631bced8965a2a1a339d031b",
+      "sha256": "0ce391baa102a7b04d858adb7378e75f52b8ff54eb1714c1f89738ed627401c5",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 610
+    },
+    "parent-OFF": {
+      "previousSHA256": "15e11b62405e520117f0583718bb0c0f2487a507e281fe307cdc63a571b9fce6",
+      "sha256": "bb861ecd8dcd5810437a193a0c2c67c1f93695cc0575624f01e4d6e7f5305f38",
+      "player": "4a0c4f60c7070dd19c32c5db91dfd77b478c1919ebcd2184f6a92cd73800f92c",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 1,
+      "records": 45
+    },
+    "parent-old": {
+      "previousSHA256": "0e598714dc97254b3a144edf7901f3f3fedd393cfa62a1e081f5149640131bfe",
+      "sha256": "9a29ca8e04da640f2393df94b31d4ef7a29e00d3ef7522811d155ef63f0cfb66",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "3cefa85cbddc629a4b209a1503eaecb8e5ec0aee32827fd7647dfaf72f0e2284",
+      "samples": 2,
+      "records": 610
+    },
+    "parent-ON": {
+      "previousSHA256": "1906cdaa925c576cf0db157d2370d5fcb1f084d2789d1575bea822f7579d5601",
+      "sha256": "8ab4edfa413e53df6f7a6ed7166e56c8cfd0ffc6b010a80b781f63862a05f9c6",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 610
+    },
+    "pointer-cache": {
+      "previousSHA256": "53838d0c134212971d8899c2fc76c606e2ecd0019c009700f1ae6b49c4118ae8",
+      "sha256": "fe45512db4cdad0ed6d5fcc2ecb9b7fed2a44d1cac431817030fb5fb37a0cdce",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 28
+    },
+    "pointer-callback": {
+      "previousSHA256": "89d8a74545806214894d724ed1b3ad867c6a7bfe7728fd9f52e06f91d82ee5ea",
+      "sha256": "e2f849744b853923eb092b605cd711b433af393e3535dce8033bfb22f76ade5f",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 78
+    },
+    "pointer-constructors": {
+      "previousSHA256": "5f87d26de88e4453b8ef02c797845b0f3b059b33089447d55bae4ce992564006",
+      "sha256": "72ef47b6a768e72ed3498350a240379b69f1f589a2b4aa7d0bdcf63a63a53152",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 50
+    },
+    "pointer-facade-getter": {
+      "previousSHA256": "5eb44ad575a3d2c9f43b87a730c58e3b6bb7b4cfcb5bfc33ae51529e75866bfe",
+      "sha256": "b329050ccd8858e3de420efd85dbb6bb3ba9ca541c93dceb1dd37ffbdb1866ab",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 104
+    },
+    "pointer-facade-ON": {
+      "previousSHA256": "4ecfa1b4cc6a4f65148cbea063a89a22a37e504b18d33e5ac94f0dfe31f651ab",
+      "sha256": "cc5eac8836afecb2a291ad7e7b8eb2be634201c65f70c713e49d80c9ed877320",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 104
+    },
+    "pointer-ingress": {
+      "previousSHA256": "2227a5358649c4cb9e1d0bbb832d1372df283c0737aff1bc7b3363c5f82fdaaa",
+      "sha256": "7a9e46fb6b74b0d06f9e3ca0c92a71c745ce372a55198300d6e307216b750bf7",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 96
+    },
+    "pointer-input": {
+      "previousSHA256": "98e810ca789b8af52628d17499b5fc42bcd0c39f8d2882e35994448fc3b75856",
+      "sha256": "e552f4a76f21007cdb677fb52d88fae7af4648306bdc81b51920a0e03de99f97",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 22
+    },
+    "pointer-methods": {
+      "previousSHA256": "b4de3a7e32d3c3f051476703005607912b33a9ea9aa1f0f4a3a43d7124b0d9ff",
+      "sha256": "93bf6932d02a87b2b7d5ec436cbc12d62e3c19016e7a38e52d6656a3443134aa",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 428
+    },
+    "pointer-source": {
+      "previousSHA256": "2b548e4739269963a4b9db03870c389a7dd095f761493aa6b32373e78ea77342",
+      "sha256": "726272ce0bc72a83bb41797887222a5dfb491a469ccd1f3fd2bbd90b2551cb7d",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 48
+    },
+    "policy-getter": {
+      "previousSHA256": "480410e8685ab9da7c3f9fccfbf61db2fec0b9a10b548797a743178abc5c6f46",
+      "sha256": "b7bf18f835d3d728e422502d1c3e17b08568177d783a188c7d37cd1249271f48",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 180
+    },
+    "policy": {
+      "previousSHA256": "b9eef7b0f89ceb076255424de4cd1c2ee1d0446d79c2bb79d86fcb527e59ac46",
+      "sha256": "86480d9e39d29a01bf88a89e2f613b86ec11b4aa41e4d4651d25e64097076ce4",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 182
+    },
+    "post-draw-loader": {
+      "previousSHA256": "7d7bbf66765bb7185cf90b1372f3cf392d67a766976246366bb804acaa117ba5",
+      "sha256": "8f8144f72385a832d214d3502d6a413fa4e5c2a412dd31d135e00a3e792c1fd5",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 300
+    },
+    "post-draw-ON": {
+      "previousSHA256": "3faedb8b70ee0dadbdfe43f1a41ba00c49787d82fd2a377053618fef0d4600d4",
+      "sha256": "f9c1584d5b5e996696c73ca087940656e692b90c43ad12861e3f3d5f7366e2c3",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 300
+    },
+    "post-gpu-loader": {
+      "previousSHA256": "aad33959067fb3309fbfc3ca040385ba7eac5301bd433743d9163bcb84081a77",
+      "sha256": "8c9ff314ca15e9e4bc871a19967414692a38043e0c49dee57bfe70e77e843315",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 104
+    },
+    "post-gpu-ON": {
+      "previousSHA256": "71cdcf17d89f2d96e9ac9f2023f84deee6f3a9cdf1754eb545753a2fa892a1cf",
+      "sha256": "165778994ed8f85fc2ee306dd1f533cd5f5104d2e5bfda159a3a6e9ee7f9da92",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 104
+    },
+    "release-getter": {
+      "previousSHA256": "f8cb476f2182cb9fe1ca1e1a1cfca3eb811f9d9d4a0be8bcd3b0c3af3d0608d5",
+      "sha256": "ddd517260f4c1826b78992d33953b769b3a07a5a0e60f97338a229e33e424487",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 92
+    },
+    "release-ON": {
+      "previousSHA256": "587aa82221df6c1b7aba15f2f2244dd8325e040e8b769fba7a1afaee7d82a3fc",
+      "sha256": "d88c909f98ba4f115d4779cfd476989621c39d0a95ef3f9c14eb629c4d6e2436",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 90
+    },
+    "render-loader": {
+      "previousSHA256": "88a5f8ff7a4b7697adcb4a15e8c75eba4b41370e1058733f4bbba52d140cfb32",
+      "sha256": "382217341bef184b60bd34007e366446d74bcb91bc979e17a65edc91f037dd4b",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 48
+    },
+    "render-ON": {
+      "previousSHA256": "fb0c46a82e3cd9762c4890293b4f1ee7be18ccaabcadf471dcc3a58b4c2388f0",
+      "sha256": "cdf7569dd2d947005c4100731faac3460479c5fecfc2e5fe34c8076f014779eb",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 48
+    },
+    "renderer-getter": {
+      "previousSHA256": "e907aad63afd574a2888eb39b83181b7e76b94020e75fe7c51f4bc63aeca52c6",
+      "sha256": "1d0bc040a89f86d6f6b5031b79ba5c1f7b05a1c66e271258715deb72f2b28a2c",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 178
+    },
+    "renderer-ON": {
+      "previousSHA256": "fd0690c2bfe916c8209721982526a32d895aa041edf471adb1f9525709653b62",
+      "sha256": "ea8254e330a7866721e97089a8fa7dcfa71beb208c27e126390d77c5c890ca98",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 178
+    },
+    "root-init-getter": {
+      "previousSHA256": "8554364d5203cf70c8c324c5556cd820d674e8b7bd394d911fe64067ee2a23f9",
+      "sha256": "b6d0a637dd13389d929b7520354ddda5be87a49c0e3ef1f72ec8bc70256e7b16",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 62
+    },
+    "root-init-ON": {
+      "previousSHA256": "b34399adf22e82a06c5b1beb5fc0ed52723d9c140145b3eb4e74e78069cb9a53",
+      "sha256": "68e856adcc9686ab7aed6eb4babca75e703a9455662b6e59b9e9b0f0d08c0325",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 62
+    },
+    "runtime-getter": {
+      "previousSHA256": "ccff4a53ac81ae65d7d7e70386b0dea73fb9685c8922efb64d667b63ae02a4e1",
+      "sha256": "aaa0cc10d81595f8a0eb3d1c346e9a19cc2b43c532c847ebedbd9adb0e55f65a",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 448
+    },
+    "runtime-ON": {
+      "previousSHA256": "0b96e4fd6eaa25a1ea5031d6d96ed940d57c15e5cfc21fb63918ec25100647b2",
+      "sha256": "4feb2970e547c5b9778e88254d268e3edd5b7bda7344d909a5fc211334aee10b",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 448
+    },
+    "scene-getter": {
+      "previousSHA256": "b591f74fe56a32b43eebf301edc42841f7558f2c9f845996dedde5abd949d24d",
+      "sha256": "3c98f1d2493311b0687c186c62a54477b5a7bb761dd418832b4adc2f2ed63485",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 40
+    },
+    "scene-ON": {
+      "previousSHA256": "52079be351952669ed17b8c60584123da3d5fcedcfdc8bf5a55d1766d9a9bec5",
+      "sha256": "9889a1a7a1089093dddb17a6f8ed43b12864a8fa1c78cd3ae2afb03cea0c1e36",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 40
+    },
+    "scheduler-getter": {
+      "previousSHA256": "4b4e2ac7e9dea2ae268bb68cf91c392d4d9563945c047a77438740a2e46b4f93",
+      "sha256": "4c5867f808773b2af534a45b794cf7d83c0b5a52fa9fd619027ffcb7c35fa69b",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 60
+    },
+    "scheduler-ON": {
+      "previousSHA256": "d0c2086505d549cfd3f21fa70cc37489f9d4912559521fa4f996e929b443bf7e",
+      "sha256": "3a0a7b8fc584e65652ba480565f717a8fcdb7a8fa2ea3179cbca32592bad75cf",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 60
+    },
+    "sdk": {
+      "previousSHA256": "89ad3f8c275ad1230fbb3d365cf1d9e35d5d1900cf882e0ee4234303173e644d",
+      "sha256": "8ded86738c024234b4b6d8834a49d6b58634025882596e0e809f164b2a8a19e6",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 400
+    },
+    "services-getter": {
+      "previousSHA256": "1fda48f91fd4ada3f60cba5e73c3c7ec0a0fed4aa80dbe7e2e8ee8d103526146",
+      "sha256": "6f19f68ccf4f0c223bbe22a1ddf1cd93eac27a0b419375b55e04e4c55d2ee00b",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 50
+    },
+    "services-ON": {
+      "previousSHA256": "a1d0f588e61f3bb5e9246d1e335948db6e584a14060e1e84fc4a5bc915ea70c0",
+      "sha256": "d0fbb4b5ff747092d2ba874b736c9962c9cfce0c34d1f67810df6cefda8cd0cb",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 50
+    },
+    "setup-getter": {
+      "previousSHA256": "6d40abf5fa2265d83bcc865ba4213c942f100f4fd7250a72aecb529d7caf4ac5",
+      "sha256": "01fa72204fda3c67345758b65185c79c4d21ac12d369db1329122f796fe4e019",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 40
+    },
+    "setup-ON": {
+      "previousSHA256": "76b51829caf4538b351ad81195334e9f574623c89eff00d4559bed2c80628879",
+      "sha256": "8a6dcea68a2e54df9afd37c549049f43b23d254fb1437db7ce2cecab393f7760",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 40
+    },
+    "slots-getter": {
+      "previousSHA256": "5df9ace2b57b76a9651009b6b0e4ed83d49edc3e23a4ae44472bdf1d16fb8045",
+      "sha256": "4999684ea5847d4f850435ee31789f1dadfb3f3441b2d0f50392eed62d2310f6",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 264
+    },
+    "slots-ON": {
+      "previousSHA256": "a68ff333276f7c4ffc2508492a0ba253dbfbfed39d7979005b8100c08a5532c4",
+      "sha256": "061170ccd3dc44d79878fab7f0efb52f9f3004ac2f26c2fd31ed2dda631ddaab",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 264
+    },
+    "source-dispatch": {
+      "previousSHA256": "867099732f9c482e6bc0a6c97bec125782a22c1714be4b8c99be93da26c80028",
+      "sha256": "fb1b1b8ff53dc6db148530a6675405c3121096d01a1cbc41acbddedc4a1075de",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 70
+    },
+    "source-setup": {
+      "previousSHA256": "2315abd8b46c416da58362facabb52f81a90c01143e5e0b17b8cfa8d5ff2347a",
+      "sha256": "3f1483f3cf34958612b953be0de3042066bfee2943ee4f917a71c271cc8b857f",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 2
+    },
+    "sprite-getter": {
+      "previousSHA256": "e2b2c8e2501afb4168eaff92c0129f1969cabc40bca38f40ce4394da07f413d3",
+      "sha256": "e74e7d07117788bcc2956abe7ea3630fa92323a80b04a36bb88e1a871d712ca4",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 232
+    },
+    "sprite-ON": {
+      "previousSHA256": "aab5f001565deefa74e5f37a98102580c2c890e1327468a60fb2af08d0a64328",
+      "sha256": "c626926105aeb5da3d62a2475ccf1a19990ef6f3a8f9d5104988a40584ef4a97",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 232
+    },
+    "startup-getter": {
+      "previousSHA256": "5087d37a2fbace4826c011200482d2edaeb5dfd95e9a316aba9beab66f2ca19b",
+      "sha256": "917ab178acc1340fc113f6a0e35ce33fa93311e9bd5845a8425f957f01f5073e",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 26
+    },
+    "startup-ON": {
+      "previousSHA256": "9c3e25957b74256e8540148e2f5777d77ee0e484d76b83c27aac4f9268510a1b",
+      "sha256": "1a850374b1c3590614d6d5f33b386e45e03aab08bdfb01f8f60c79844c187aab",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 26
+    },
+    "startup-unknown": {
+      "previousSHA256": "2e23df4bd537233fb77ed78402eb66d818103dbd9c02128f1569ae9ec8483d5b",
+      "sha256": "97b845f0175b95bddbee0743319eab826acb1b80d0edbfc5433e72fa2ef143bc",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 26
+    },
+    "storage-preinit": {
+      "previousSHA256": "a93b24bdc3f8e2868a126401e5ff663ddf5aec5e3f4ff73682ff2d53ba87b6c5",
+      "sha256": "e732f0805ed16fb572d58ea4509bc2e48f545b0c371dfa5725c589e7620a6799",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 32
+    },
+    "system-getter": {
+      "previousSHA256": "767d2ed3fbca867e3e6d90168c68bd901599607c419e2a9bc23ade53aeb88e38",
+      "sha256": "99920b9a1846bb7810a30b2d81bb19ded387d99a43117deafaeaa08214eb4f14",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 54
+    },
+    "system-ON": {
+      "previousSHA256": "0b9a2e062c2a8c33930da3d08ad712e2d8f869da11217285c4bfba80f209ea1f",
+      "sha256": "5dc3ad649fbc314a0764d4a57f2d79b6da80d0bce8e06be71500ff3f0c4b9151",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 54
+    },
+    "target-alias": {
+      "previousSHA256": "b603878cb0c3b23b5d740e4c1829b81b32621ab78346234c3c31b169e3530947",
+      "sha256": "8ccfa84fba98f8a85c32d3b20a14a7e255cb4e778a45a9d4010a276a26823882",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 86
+    },
+    "target-touch": {
+      "previousSHA256": "41cb12d5cef9f776b8fccbf4315201077f0eeda0c84c40d1553f268959558796",
+      "sha256": "28df879beddf7d62bfe95d91a41cd441e3a79cb8b0ccbaee28643198d50e827f",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 86
+    },
+    "touch-manager": {
+      "previousSHA256": "44a50b4f0e771d9bf4959d1050606d816297d71bebb7dd7a468ea71483658cd0",
+      "sha256": "f415bb88d100732780d518166da93cafd0a131872ccca2ba7d9017fcc1a48123",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 22
+    },
+    "touch-role": {
+      "previousSHA256": "421fa4b71082381da65ffd7ab817b59e1aced8114ffb8a9107438cdf12da8232",
+      "sha256": "e5de683a889979d4c043c483980edc2467838e335d5c1e6dd3dda059f2deddef",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 40
+    },
+    "touch-source": {
+      "previousSHA256": "a4df32de3ec970272273bc88c50e1f89427cd0fcb5bddbd6d5a5f9ea1e415924",
+      "sha256": "a4921e02ee7bcbf0fc429c7453c5116b663206e62ac5ecb4d3616a4bb072b719",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 50
+    },
+    "touch-state": {
+      "previousSHA256": "a5f3214b997156cf2f157eb88e517de4f0a158fdd7787712c73508a5e564e239",
+      "sha256": "a27dfe5ff98b4cd8842f38787563cdf2384bb9beb42a6ee1a4818441d54c5a18",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 2
+    },
+    "transfer-getter": {
+      "previousSHA256": "b2af3b2d97fcd4473a9129a32e47616a83e603cf4cc540c6aaaa408844a28347",
+      "sha256": "d23ffb233e5fd70f1c0c83fd0ddb46e08e153616768d7317a6f43da9611130d6",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 538
+    },
+    "transfer-ON": {
+      "previousSHA256": "6671070322cb122bc3108a35d2eec32d3cc139fec7032130d08496cd2c5dc561",
+      "sha256": "00db07c56f2301301f89f401179630f01fe2ac88d48f8dad39ba0bb2d9a3e109",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 538
+    },
+    "transition-getter": {
+      "previousSHA256": "029523ed901499c93b424a26b60e008e0d2b4ab93958a0c449f29c66acd03757",
+      "sha256": "0430c56d00b40d85424f44daf5d1d7cacd319671c58e841aec98b9224394fcb5",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 40
+    },
+    "transition-ON": {
+      "previousSHA256": "2b52f3e108cb5811d019db61e06d2aa388f5bb392941127793872b9abe1b1d6a",
+      "sha256": "2ba06ec69e226d807b6b195e75879ff88b1fe760c7c5484353c9ab76be47154b",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 40
+    },
+    "ui-transform-wrapper-getter": {
+      "previousSHA256": "b660680b22cc44fdb91c7157235e849fc9ec6467bdf8637ea549190f3cf31b15",
+      "sha256": "e35af0ac753bf0718d26560faaf0a6ac60e16411ac8469953fea0bae0928acad",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 78
+    },
+    "ui-transform-wrapper-ON": {
+      "previousSHA256": "222a6c9b2b261ee728e33911ae0d2ff25d6e5020c2374bd2c63929cd689b92af",
+      "sha256": "3fb14d6565fb5dc0d2ab302079d7c98fcc0ce2b38c60af408c67551aad385fad",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 78
+    },
+    "unknown": {
+      "previousSHA256": "13519e7288180facfb6b2307953ebf2323b1b19f03b50932d866b345a501ae89",
+      "sha256": "faf797f6378b514da3840ae8fc59d36695c09e1b4efe531a903cc11d21d3105b",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 400
+    },
+    "values-getter": {
+      "previousSHA256": "c1b72b964c02c9ff4754400c1072c7e9c108274694b111e0b637deaf40b27439",
+      "sha256": "53ba1a2a0fd387c6179e368e8d90188d9a8da6eae76712f52e53d8fce9b386ca",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 154
+    },
+    "values-ON": {
+      "previousSHA256": "eb003043a329888135523fce071acdd526d499699e6ba905cc0741a4176d78c1",
+      "sha256": "be8f589b89118d63639d7c4a7c4a1c241f603742862a1ab2edae7c7baf0182d8",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 154
+    },
+    "widgets": {
+      "previousSHA256": "c3e8adbce34c544fee601e2d67b8b12e581bcad990aa1354a44eec8a24d1f93d",
+      "sha256": "d7c67373f37a3333014300c5e4c51bbb868f3e99b2d7520a28dfe2defabed812",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": null,
+      "records": null
+    },
+    "window-getter": {
+      "previousSHA256": "8bc13288e77b9c3ffd189a14904dca22c7d43a04c2dca64e41baea05bf1a25ab",
+      "sha256": "ef4bfba727dd14de71c0f0714f75a8dadc1207ae8298eee1d82e1aa524e4bf34",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 102
+    },
+    "window": {
+      "previousSHA256": "5f07d521e8da78456638731f75c008e519a13e9dc4b4398fa4de79df130970c0",
+      "sha256": "8a280d5b2deb90e943be99e7df5237903d517544e0dc961094a24c20fe2f5882",
+      "player": "fb0c2031d8526e405f298b113cec089233e0a7fc368d5e3e5d86fb124712ae96",
+      "engineJS": "4ac1334dd2c0fb5f38a20e184b7e4c6af1f5a28975124f1bba50db81d1138e2a",
+      "samples": 2,
+      "records": 104
+    }
+  },
+  "distinctConfigurations": 171,
+  "comparison": [
+    "active-getter",
+    "active-ON",
+    "api-getter",
+    "api-ON",
+    "base-getter",
+    "base-ON",
+    "before",
+    "bloom-loader",
+    "bloom-ON",
+    "bootstrap-getter",
+    "bootstrap-ON",
+    "build-getter",
+    "build-ON",
+    "cache-methods",
+    "callback-storage",
+    "callback-target",
+    "camera-components-only",
+    "camera-config-loader",
+    "camera-config-ON",
+    "camera-OFF",
+    "camera-ON",
+    "cleanup-getter",
+    "cleanup-ON",
+    "color-getter",
+    "color-ON",
+    "component-constructors-getter",
+    "component-constructors-ON",
+    "component-fields-getter",
+    "component-fields-ON",
+    "component-state-getter",
+    "component-state-ON",
+    "component-timers",
+    "components-only",
+    "construction-getter",
+    "construction-ON",
+    "constructors-getter",
+    "constructors-ON",
+    "control-ON",
+    "control-unknown",
+    "coordination-getter",
+    "coordination",
+    "decode-getter",
+    "decode-ON",
+    "director-getter",
+    "director-init-getter",
+    "director-init-ON",
+    "director-ON",
+    "entry-getter",
+    "entry-ON",
+    "event-target",
+    "eventify-getter",
+    "eventify-ON",
+    "facade-getter",
+    "facade",
+    "forward-loader",
+    "forward-ON",
+    "frame-maintenance",
+    "geometry-loader",
+    "geometry-ON",
+    "gpu-release-OFF",
+    "gpu-release-ON",
+    "init-getter",
+    "init-ON",
+    "input-api",
+    "input-callback",
+    "input-dispatch",
+    "input-forward",
+    "input-frame",
+    "input-invoke",
+    "invoker-getter",
+    "invoker-ON",
+    "loader",
+    "methods-getter",
+    "methods-normal",
+    "methods-override",
+    "mouse-role",
+    "native-frame-sample",
+    "native-scheduler",
+    "native-systems",
+    "node-events-api-getter",
+    "node-events-api-ON",
+    "node-events",
+    "node-processor-getter",
+    "node-processor-ON",
+    "node-runtime-getter",
+    "node-runtime-ON",
+    "node-touch-state",
+    "node-touch",
+    "node-views-getter",
+    "node-views-ON",
+    "OFF",
+    "ON",
+    "override",
+    "pal-getter",
+    "pal",
+    "parent-before",
+    "parent-components-only",
+    "parent-getter",
+    "parent-OFF",
+    "parent-old",
+    "parent-ON",
+    "pointer-cache",
+    "pointer-callback",
+    "pointer-constructors",
+    "pointer-facade-getter",
+    "pointer-facade-ON",
+    "pointer-ingress",
+    "pointer-input",
+    "pointer-methods",
+    "pointer-source",
+    "policy-getter",
+    "policy",
+    "post-draw-loader",
+    "post-draw-ON",
+    "post-gpu-loader",
+    "post-gpu-ON",
+    "release-getter",
+    "release-ON",
+    "render-loader",
+    "render-ON",
+    "renderer-getter",
+    "renderer-ON",
+    "root-init-getter",
+    "root-init-ON",
+    "runtime-getter",
+    "runtime-ON",
+    "scene-getter",
+    "scene-ON",
+    "scheduler-getter",
+    "scheduler-ON",
+    "sdk",
+    "services-getter",
+    "services-ON",
+    "setup-getter",
+    "setup-ON",
+    "slots-getter",
+    "slots-ON",
+    "source-dispatch",
+    "source-setup",
+    "sprite-getter",
+    "sprite-ON",
+    "startup-getter",
+    "startup-ON",
+    "startup-unknown",
+    "storage-preinit",
+    "system-getter",
+    "system-ON",
+    "target-alias",
+    "target-touch",
+    "touch-manager",
+    "touch-role",
+    "touch-source",
+    "touch-state",
+    "transfer-getter",
+    "transfer-ON",
+    "transition-getter",
+    "transition-ON",
+    "ui-transform-wrapper-getter",
+    "ui-transform-wrapper-ON",
+    "unknown",
+    "values-getter",
+    "values-ON",
+    "widgets",
+    "window-getter",
+    "window"
+  ],
+  "rollback": {
+    "platform": "Windows x64 / V8 Release",
+    "feature": "CC_NATIVE_COMPONENT_API",
+    "exportedDataSHA256": "c1ae368733b0a255ca24373373d301b5e99f3d4afa85590824f95c9bb88c76fb",
+    "fixtures": {
+      "component-release-save-fixture.js": "c9ddfa0f0bc58802604798be31a16387b90c5d85ba8de60be617a6facd782058",
+      "component-camera-canvas-fixture.js": "df070df79c942dac67a13d8d0443772d9b935e22ccbcf6ac02285ae0e858c300",
+      "component-composite-fixture.js": "c4a1994a562ca24c090c6c4483bde530d1a66061120897b55e978b8aa2bdabaf",
+      "component-renderer-fixture.js": "093633ca011cd6d6cfd943d10bb65f56265f1a11275ed554e70f3d94d3cd5564",
+      "component-ui-fixture.js": "98ef67c4cf5ff35683a1d86a2c6ac2a62009692219bbc7109bd0c142d4aa1c31",
+      "component-destruction-fixture.js": "1ee08f5cbb8686f7870e75a703d6fca659eb63c87baccedd665437dbdef9eac5"
+    },
+    "players": {
+      "ON": "b7c53b22d5103f91071ed62f54a7aa30e969849d4d8154c69318c500fa08f7a2",
+      "OFF": "28ae383e2d8e29ff33c0f186f232469186c3245229d8f5477c7ff0d36b4d0494"
+    },
+    "launches": [
+      {
+        "option": "ON",
+        "vmRuns": 2,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later",
+          "collected"
+        ],
+        "checkpoint": {
+          "previous": null,
+          "restored": {
+            "opacity": 255,
+            "enabled": true
+          },
+          "saved": {
+            "opacity": 0,
+            "enabled": false
+          }
+        },
+        "layoutSignals": {
+          "direct": true,
+          "counters": {
+            "empty": 0,
+            "once": 2,
+            "after": 0,
+            "invalid": 0
+          }
+        }
+      },
+      {
+        "option": "OFF",
+        "vmRuns": 1,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later"
+        ],
+        "checkpoint": {
+          "previous": {
+            "opacity": 0,
+            "enabled": false
+          },
+          "restored": {
+            "opacity": 0,
+            "enabled": false
+          },
+          "saved": {
+            "opacity": 1,
+            "enabled": true
+          }
+        },
+        "layoutSignals": {
+          "direct": false,
+          "counters": {}
+        }
+      },
+      {
+        "option": "ON",
+        "vmRuns": 2,
+        "calls": [
+          "first",
+          "asset",
+          "child",
+          "last",
+          "later",
+          "collected"
+        ],
+        "checkpoint": {
+          "previous": {
+            "opacity": 1,
+            "enabled": true
+          },
+          "restored": {
+            "opacity": 1,
+            "enabled": true
+          },
+          "saved": {
+            "opacity": 2,
+            "enabled": false
+          }
+        },
+        "layoutSignals": {
+          "direct": true,
+          "counters": {
+            "empty": 0,
+            "once": 2,
+            "after": 0,
+            "invalid": 0
+          }
+        }
+      }
+    ],
+    "measurements": {
+      "prefab": "9e735144-a342-45e9-ba25-ed5da71cd1c6",
+      "before": [
+        64,
+        64
+      ],
+      "after": [
+        0,
+        64
+      ],
+      "ui": {
+        "full": [
+          128,
+          255
+        ],
+        "faded": [
+          128,
+          128
+        ],
+        "sorting": {
+          "stable": true,
+          "indicesAndViews": true,
+          "events": true,
+          "reentrant": true,
+          "exception": true,
+          "pendingGC": true,
+          "drainedGC": true
+        },
+        "layoutSignals": {
+          "parameters": true,
+          "dedup": true,
+          "reentrant": true,
+          "destructionGC": true
+        }
+      },
+      "renderers": {
+        "rect": 128,
+        "stroke": 32,
+        "fonts": {
+          "TTFFont": {
+            "width": 95.9765625,
+            "pixels": 602
+          },
+          "BitmapFont": {
+            "width": 40,
+            "pixels": 283
+          },
+          "LabelAtlas": {
+            "width": 64,
+            "pixels": 1600
+          }
+        },
+        "masked": 64,
+        "mixed": 217,
+        "base": {
+          "identity": true,
+          "metadata": true,
+          "serialization": true,
+          "childAlpha": 128,
+          "detachedColor": true
+        }
+      },
+      "composite": {
+        "inside": 64,
+        "outside": 960,
+        "nested": 32,
+        "spriteInk": 1024,
+        "mixed": 163,
+        "clicks": 2
+      },
+      "cameraCanvas": {
+        "screenHeight": 480,
+        "visibleHeight": 480,
+        "resized": [
+          36,
+          20
+        ],
+        "events": 2
+      }
+    }
+  },
+  "logs": {
+    "core": "accf2b9625e5eb4f91760a56ee6a955cbbbc6d257ebc183b7e3a8ac0d87b781b",
+    "events-core": "f57663e6c85da9ffde28182085750d76aed55c7ef9b121a95a0c8a3b888e0f55",
+    "format": "a9d1877d83b25b30ce1960e37832a501f96c0f8750dc0af7316a1da3e38fad49",
+    "regressions": "3c5282b409c49b7d9f68895c33481453ae83616f3ca45e181ccdd731b3fffef5"
+  },
+  "stack": {
+    "platform": "Windows MSVC x64 / Release",
+    "compiler": "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe",
+    "flags": "ba8e6de4b5a3b61bc71463fc884e6ded4f3d533ea02d662181172aee8c88d9f9",
+    "runner": "50af6d09d6bd3b2db77c26743d61f65983cd1164882b37571e780b96f17c6378",
+    "source": "695e4c8e095b69b7b07f7c22e436d3ed7935a4055f073fbfcd4327ba27c2e94f",
+    "currentObject": "1718a2aac640df71341e1201c84ca190c97107f16cc5417dc0f019035165faf9",
+    "frames": {
+      "before": {
+        "bytes": 109912,
+        "prologue": "4c894c24204c89442418488954241048894c24085657b858ad0100e800000000482be0"
+      },
+      "baseline": {
+        "bytes": 25880,
+        "prologue": "488954241048894c2408555356574154415541564157488dac24e89bffffb818650000e800000000482be0"
+      },
+      "current": {
+        "bytes": 26056,
+        "prologue": "488954241048894c2408555356574154415541564157488dac24389bffffb8c8650000e800000000482be0"
+      },
+      "camera": {
+        "bytes": 4896,
+        "prologue": "48895c24084c8944241848895424105556574154415541564157488dac24e0edffffb820130000e800000000482be0"
+      },
+      "render": {
+        "bytes": 888,
+        "prologue": "4c89442418555356574154415541564157488dac2488fdffff4881ec78030000"
+      },
+      "forward": {
+        "bytes": 5424,
+        "prologue": "48895c24084c894424185556574154415541564157488dac24d0ebffffb830150000e800000000482be0"
+      },
+      "lighting": {
+        "bytes": 640,
+        "prologue": "48895c241048897424204c89442418894c24085557415441564157488dac2480feffff4881ec80020000"
+      },
+      "geometry": {
+        "bytes": 328,
+        "prologue": "488bc4555356574154415541564157488d6c24b84881ec48010000"
+      },
+      "postDraw": {
+        "bytes": 664,
+        "prologue": "40555356574154415541564157488dac2468feffff4881ec98020000"
+      },
+      "nativeGeometryViews": {
+        "bytes": 200,
+        "prologue": "40555356574154415541564157488d6c24e94881ecc8000000"
+      },
+      "bloom": {
+        "bytes": 888,
+        "prologue": "488bc44c894018555356574154415541564157488da848fdffff4881ec78030000"
+      },
+      "shadowReflection": {
+        "bytes": 808,
+        "prologue": "488bc4555356574154415541564157488da898fdffff4881ec28030000"
+      },
+      "reflectionMath": {
+        "bytes": 664,
+        "prologue": "488bc4555356574154415541564157488da828feffff4881ec98020000"
+      }
+    },
+    "compilation": {
+      "before": {
+        "commit": "f064a288c1",
+        "source": "f973fdfd8a7d0389eb23692d4ad3be21b2915cbb7ad5bb7c41f2c25a776f1181",
+        "object": "dd202b09b9194975357554dc557363de14bab2543dba934395249ef432472ec8",
+        "response": "f3ba8773db2f105fc0ebba073755ac87d960874d639155a9f2f1ee1a2e7bad3d",
+        "compiledNow": true
+      },
+      "baseline": {
+        "commit": "33141cda50",
+        "source": "64b5d4a8a6503beb2d5e5e83fc8cc20773f2ccb3da7b37a8d5e1d54aeed1a36a",
+        "object": "8e5005701104d45c9d9cd660a9b0bee07f8d37dc2cf00643a06ae01a0dde89ef",
+        "response": "cb9f14a428d82d80f031094fdbab948b45326830ae5720c36b39fe1847f9f092",
+        "compiledNow": true
+      }
+    },
+    "limitations": "COFF prologue allocations exclude caller/register frames; actual Camera/Canvas and full player regressions remain required. No linker stack increase or runtime depth cap."
+  },
+  "sourceHashes": {
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "695e4c8e095b69b7b07f7c22e436d3ed7935a4055f073fbfcd4327ba27c2e94f",
+    "cocos/root.jsb.ts": "704c30b199ae60700767d8ee4d13b06546e701e8f03c20e73f0d50541fb5228b",
+    "cocos/core/platform/debug.legacy.ts": "1c58d995ef584282ec5164e12e35ef0b0a6f16e265ff762b98486736095ba075",
+    "cocos/core/platform/debug.jsb.ts": "b640a3b0a0dd03e29a97957aaedc8835e0808c5c5dc9e736459ab80b4529338a",
+    "cocos/rendering/custom/index.jsb.ts": "97614a10625f3cd51d22ff6758d165069e140a409352b6d378c688e3e730f3b6",
+    "exports/custom-pipeline.jsb.ts": "552289bf06bc98173eefb87cc40d4378db1e61b1c9e696d28c16216621107639",
+    "cc.config.json": "649069e575eee390a090335d8a0e5326ba477bc4154282a3c488c9799eb32c7a",
+    "native/.clang-format": "ba5bead2ec72abb5d5db9e841a96b1182af08adb6336083cf40118035c495a46",
+    "native/tests/2d-poc/component-perf-probe.h": "839f5c1bcde254eeb16d4554555bd187c0e07c67ca993148edb01514a64f019e",
+    "native/tests/2d-poc/pipeline-setup-fixture.js": "0ba770d3f5bbd3ecc899af726d2581a2704deddbcae3bf947b1ecdfa775f47bb",
+    "native/tests/2d-poc/run-pipeline-setup.cjs": "185aaa55d521fb8b68b62b9fad2e0eeff5547c30726040cfa3111e64d0191190",
+    "native/tests/2d-poc/run-pipeline-setup-regressions.cjs": "98190f6a8b91c3f5d9acfde0d80d2e629635baed8dace0ad772b37039958b735",
+    "native/tests/2d-poc/verify-pipeline-setup.cjs": "ccaad351471f0129b4fe72e6938948360fdc902b191b3a7e500bf7dcec27175e",
+    "native/cocos/bindings/manual/NativePipelineInflater.cpp": "812052f64e6879c311c2531fa324a1af15f37979ba56153d31079e55c617dcbd",
+    "native/cocos/bindings/manual/NativePipelineInflater.h": "c8e51be4ec7824d1ea3a6e4e36db9a6931f3e92de7e45547e8c7d8c7d50a9aa4",
+    "native/CMakeLists.txt": "e59ebe93ffcd59962cdf22019375d11367bb0971f8aacf38a67cf6844832b05e",
+    "native/tests/2d-poc/native-pipeline-inflater-test.cpp": "512a19a73366774c8b59ee95dfd3378771dafafa04c333e91924422c67f312cb",
+    "native/tests/2d-poc/pipeline-layout-corpus.cjs": "55bd0e84fe5a963b5dbd8ae89ae2c66a6abe0b05dd94cf5454bdca6787dbeed6",
+    "native/tests/2d-poc/run-pipeline-inflater.cjs": "6209afcd5fb1b8a7b74927b9e900c348da327fd09b5b52a46c047a518aeef486",
+    "external/compression/zlib.min.js": "6406a8cd1f02bede7834c578dc99df0251ee01cd8cbcbe5fa37453a6e313d676",
+    "cocos/rendering/custom/framework.jsb.ts": "bdbb48108fdd77ce62b071617842ba694b619e9702bcc7b33ba82bd171b6cd84",
+    "cocos/rendering/custom/framework.legacy.ts": "fb109f350246d5b3418985eb6d2f77953ec879b43451d09a9d178beb5d2cf02f",
+    "native/cocos/bindings/manual/NativeNodeRuntime.h": "8eb8474a78daacebd3fe3079e7c738d2d7a89276c7361a0551e6e06e36c21b90",
+    "native/cocos/bindings/manual/NativePointerMethods.cpp": "348f8b93451f367048b151ca55bf43406f0d39e4f544a50c9a28e49cacaa5c61",
+    "native/cocos/bindings/manual/NativePointerMethods.h": "9183e6cb3324390b133c2a880d59051b8c82557f6a80d1a74759f27dbdacb2e9",
+    "native/cocos/bindings/jswrapper/v8/ScriptEngine.cpp": "30fb638e4467b94372510a2ff771ff8af4d1a2fb39a1c74aed646be937e8314e",
+    "cocos/rendering/index.jsb.ts": "d5476f29f187f9806ccd3ba4609e3fb5932fa70c474fbe923ccee262f57a8b5c",
+    "cocos/scene-graph/node.jsb.ts": "cc3acbe85a6b12c45ff3aa64e94757ab855bde774977e9daaeebc76f4d079c75",
+    "editor/assets/default_renderpipeline/builtin-pipeline.ts": "0494ddd62dbd0898043bfab465b01e6fdd32e27c7b6bdedf6be4a3ae03d5269f",
+    "cocos/render-scene/core/render-scene.jsb.ts": "941438f0fb56529f9c9f4dd70993cc1285214fa9b04ed8cf972c8e5f8dbc8367",
+    "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp": "335a2dfdbd9fb983e0974e5a8f149721fc5d5f382eba4d1c16a9cf0c95b45e86",
+    "native/cocos/bindings/manual/jsb_geometry_manual.cpp": "77d701905feb94f96a808e015d8d72c69c1cb7ca85c451ce643c417ec611d3c3",
+    "native/cocos/scene/Camera.cpp": "a971cb35e2cc61d9c7ea66912d4a82ec35f125f15013c0347178c1bc8bb55ceb",
+    "native/cocos/core/Director.cpp": "62be01c3d7b01125cbcc30da15b10e5c0550fc8f1c2024e1265d4d3fff9fc590",
+    "native/cocos/core/Director.h": "173dcd57251e512661785d0c1051dd5013f6043d551b055b42ea10a481cc93fe",
+    "native/tests/2d-poc/test-director-state.cpp": "0d1a009680bc292c8be516bfb6681a012ae4285c0f70b808f81bf6e489417f21",
+    "native/tests/2d-poc/native/CMakeLists.txt": "09c9432bed2b1a5ec3b719dbea5d96d4ee221f115c43380ce71b365f887c1abd",
+    "native/tests/2d-poc/director-state-fixture.js": "60b1f9c739c9d47d2e10c1088532e2dc8f7390321cc098e47b618fbdf1683960",
+    "native/tests/2d-poc/run-director-state.cjs": "6f331932dcd7d057e97f1c9e8d318af0fbe44074480c23b9ca7a0acc31deb846",
+    "native/tests/2d-poc/run-director-state-regressions.cjs": "8dbbac400e7bea003a05fce6731907f39548fd6eeb4d00d245b2c508e1bf2cb8",
+    "native/tests/2d-poc/run-builtin-shadow-regressions.cjs": "37047d6e0aaa1ecf1e4aa731ab513aa09f5b87ab5ddca95f93ab0d813bf74445",
+    "native/tests/2d-poc/run-native-dispatch-stack.cjs": "50af6d09d6bd3b2db77c26743d61f65983cd1164882b37571e780b96f17c6378",
+    "native/tests/2d-poc/verify-director-state.cjs": "bf2bef255a717e295f7a603fa6ce2f84aa5a61410b480b943dffba7c56eb3356"
+  },
+  "webEngineJS": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db",
+  "coreEvidence": {
+    "player": "48b3ad520c12965be1a860114b8341d6e9248f13e5013dc3296dbb7e7c86523d",
+    "eventsPlayer": "6b383545017004e3dcc2703d3d134e72afa10d1b56e3589544388ce3ab318274",
+    "buildLog": "b31b896dbd17bc9340857768f350127457aec41cd960db40601778e9e92bfc73",
+    "initialEncodingFailure": "671b2eb36b6730a9db193d9d028219aa53955e96760c2886d2411a41fea9c119",
+    "stackCommandFailure": "5c8580ea5b68ad741ea7efd77884a2f4823caa01f9de31cb4a9c07747e423371"
+  },
+  "maintenanceFrames": {
+    "current": [
+      72,
+      66
+    ],
+    "previous": [
+      71,
+      67
+    ],
+    "currentBatcher": [
+      72,
+      72,
+      66,
+      66,
+      69
+    ],
+    "previousBatcher": [
+      71,
+      71,
+      67,
+      67,
+      70
+    ]
+  },
+  "cameraFrames": {
+    "camera-components-only:current": [
+      109,
+      105
+    ],
+    "camera-components-only:previous": [
+      111,
+      107
+    ],
+    "camera-OFF:current": [],
+    "camera-OFF:previous": [],
+    "camera-ON:current": [
+      101,
+      105
+    ],
+    "camera-ON:previous": [
+      107,
+      106
+    ]
+  },
+  "nativeSampleFrames": {
+    "current": {
+      "completedFrames": 155,
+      "first": 70,
+      "last": 129,
+      "calibration": 224,
+      "after": [
+        225,
+        226,
+        227,
+        228,
+        229,
+        230,
+        231,
+        232,
+        233,
+        234
+      ]
+    },
+    "previous": {
+      "completedFrames": 158,
+      "first": 73,
+      "last": 132,
+      "calibration": 230,
+      "after": [
+        231,
+        232,
+        233,
+        234,
+        235,
+        236,
+        237,
+        238,
+        239,
+        240
+      ]
+    }
+  },
+  "inheritedBuildChecks": {
+    "rerun": false,
+    "source": "docs/acceptance/native-2d-20261129/native-builtin-bloom.json",
+    "logs": {
+      "engine": "0976da403c9e9e8df877d6d1b281137085c47b6ea538a5882081437ec867cac4",
+      "tsc": "6992b69be6d2942599b7fd029e54f13bf5916e44070a10b9327b022de5172863",
+      "jest": "576e4171bfaf74ac2c4597c44e89e8d5d43653511db198054f4ed67f3ade7c70",
+      "web": "66f01da776756840e4bed32792bce8f1d861bab01b187c7fdc1f4b817bfad92e"
+    },
+    "reason": "TS/JSB/Web and resource artifacts unchanged; Native configurations, no-VM state/event tests, Windows cohort and release rollback rerun."
+  },
+  "remaining": [
+    "Director Root ownership and pipeline state",
+    "Implementation class/export hiding",
+    "Loading diagnostic callbacks still execute engine scripts",
+    "Remaining supported module/platform and whole-frame/default gates"
+  ],
+  "limitations": "UTF-16 runtime state only, no Native serialization. Private non-string state writes reject without mutation. Alternate shells/user accessors retain their boundary behavior. Release without coverage proves behavior/pixels only. No new full-frame claim."
+}
