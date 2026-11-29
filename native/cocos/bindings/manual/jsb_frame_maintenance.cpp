@@ -5,14 +5,14 @@
 #include "bindings/jswrapper/config.h"
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-#include <cmath>
-#include "bindings/jswrapper/SeApi.h"
-#include "bindings/jswrapper/v8/Utils.h"
-#include "core/Director.h"
-#include "core/FrameMaintenance.h"
-#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
-    #include "bindings/jswrapper/v8/FrameTrace.h"
-#endif
+    #include <cmath>
+    #include "bindings/jswrapper/SeApi.h"
+    #include "bindings/jswrapper/v8/Utils.h"
+    #include "core/Director.h"
+    #include "core/FrameMaintenance.h"
+    #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
+        #include "bindings/jswrapper/v8/FrameTrace.h"
+    #endif
 
 namespace {
 cc::FrameMaintenance maintenanceClock;
@@ -38,7 +38,7 @@ bool number(Object object, const char *name, double &value) {
 }
 bool setNumber(Object object, const char *name, double value) {
     const auto written = object->Set(v8::Isolate::GetCurrent()->GetCurrentContext(), key(name),
-                                    v8::Number::New(v8::Isolate::GetCurrent(), value));
+                                     v8::Number::New(v8::Isolate::GetCurrent(), value));
     if (written.IsNothing()) return false;
     return written.FromJust() || fail("Cannot assign container storage property");
 }
@@ -65,8 +65,7 @@ bool invoke(Object receiver, Value method, Value argument = {}, bool failed = fa
     #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     se::frameTrace::recordDispatch("container.callback");
     #endif
-    return callbackBridge.isObject() && callbackBridge.toObject()->call(args, 5, nullptr, &result)
-        && result.isBoolean() && result.toBoolean();
+    return callbackBridge.isObject() && callbackBridge.toObject()->call(args, 5, nullptr, &result) && result.isBoolean() && result.toBoolean();
 }
 template <class Operation>
 bool checked(Operation operation) {
@@ -101,9 +100,7 @@ bool destroyRange(Object pool, const char *storage, double begin, const char *en
             if (!(index <= end)) return true;
         }
         Value destructor, element;
-        if (!get(pool, "_dtor", destructor) || !array(pool, storage, data)
-            || !data->Get(v8::Isolate::GetCurrent()->GetCurrentContext(), static_cast<uint32_t>(index)).ToLocal(&element)
-            || !invoke(pool, destructor, element)) return false;
+        if (!get(pool, "_dtor", destructor) || !array(pool, storage, data) || !data->Get(v8::Isolate::GetCurrent()->GetCurrentContext(), static_cast<uint32_t>(index)).ToLocal(&element) || !invoke(pool, destructor, element)) return false;
     }
 }
 bool shrinkPool(Object pool) {
@@ -127,8 +124,7 @@ bool shrinkArray(Object pool, bool recycle) {
     const char *storage = recycle ? "_data" : "array";
     Object data;
     double length, used, initial;
-    if (!array(pool, storage, data) || !number(data, "length", length)
-        || !number(pool, recycle ? "_count" : "length", used)) return false;
+    if (!array(pool, storage, data) || !number(data, "length", length) || !number(pool, recycle ? "_count" : "length", used)) return false;
     if (!(shift(length, 2) > used)) return true;
     Object destination;
     if (!recycle && !array(pool, storage, destination)) return false;
@@ -159,10 +155,14 @@ bool shrinkContainers() {
         if (!entry->IsObject()) return fail("Container entry is not an object");
         const auto pool = entry.As<v8::Object>();
         if (!get(pool, "tryShrink", method)) return false;
-        if (same(method, 2)) { if (!shrinkPool(pool)) return false; }
-        else if (same(method, 3)) { if (!shrinkArray(pool, true)) return false; }
-        else if (same(method, 4)) { if (!shrinkArray(pool, false)) return false; }
-        else if (!invoke(pool, method)) return false;
+        if (same(method, 2)) {
+            if (!shrinkPool(pool)) return false;
+        } else if (same(method, 3)) {
+            if (!shrinkArray(pool, true)) return false;
+        } else if (same(method, 4)) {
+            if (!shrinkArray(pool, false)) return false;
+        } else if (!invoke(pool, method))
+            return false;
     }
 }
 bool shrinkRegistered() {
@@ -206,11 +206,13 @@ bool dispatch(se::State &s) {
         case 2: s.rval().setDouble(maintenanceClock.getElapsed()); return true;
         case 3:
             if (args.size() != 2 || !args[1].isNumber()) return false;
-            maintenanceClock.setElapsed(args[1].toDouble()); return true;
+            maintenanceClock.setElapsed(args[1].toDouble());
+            return true;
         case 4: s.rval().setDouble(maintenanceClock.getInterval()); return true;
         case 5:
             if (args.size() != 2 || !args[1].isNumber()) return false;
-            maintenanceClock.setInterval(args[1].toDouble()); return true;
+            maintenanceClock.setInterval(args[1].toDouble());
+            return true;
         default: return false;
     }
 }
@@ -219,11 +221,12 @@ SE_BIND_FUNC(dispatch)
 bool register_frame_maintenance(se::Object *directorClass) {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cc::Director::getInstance()->setFrameMaintenance(nullptr);
-        maintenanceClock.reset(); manager.setUndefined(); callbackBridge.setUndefined();
+        maintenanceClock.reset();
+        manager.setUndefined();
+        callbackBridge.setUndefined();
         for (auto &method : methods) method.setUndefined();
     });
-    return directorClass->defineFunction("_installFrameMaintenance", _SE(install))
-        && directorClass->defineFunction("_frameMaintenance", _SE(dispatch));
+    return directorClass->defineFunction("_installFrameMaintenance", _SE(install)) && directorClass->defineFunction("_frameMaintenance", _SE(dispatch));
 }
 bool update_frame_maintenance(double dt) { return manager.isObject() && updateFromFrame(dt); }
 #else
