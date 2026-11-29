@@ -3634,3 +3634,27 @@ node native/tests/2d-poc/verify-renderer-restoration.cjs native/tests/2d-poc/bui
 ```
 
 这是恢复路径的检查点。完整177 配置队列的既有签收仍只对应产品源码 `60cd699861`；本批源码须后续重新建立整队列基线。其余组件 API、Prefab/ScriptComponent 构造、UI/Root/登记表状态权威、内部类型隐藏、Editor/DEBUG、真实 OS 输入与像素及其他平台继续实施，整帧最终目标和默认推广没有据此签收。
+
+## 2D 恢复后的完整 Windows 队列
+
+2026-11-30，产品源码 `9357765e80` 的独立队列 `native/tests/2d-poc/build/native-director-stage3/frame-runtime-cohort-after-renderer` 完成177 配置及额外普通 Release ON → OFF → ON 回退，覆盖既有 Root/场景加载、渲染管线、输入/事件、调度/清理、资产/组件、窗口/UI 和帧采样用例。五种播放器来自本批已完成构建的 ON、OFF、仅组件、普通 Release ON/OFF 产物；三个当前资源目录使用新 SDK `f19f4f40fbc0f97858140308e766f83e28b3353c5925ab5c6c7b417f397a2ecb`，历史校准资源及播放器继续保持原配对。
+
+主队列进程正常退出后，串行执行12 项重新构建的核心测试和三组查询身份对照。核心测试的归档目录只保存产物，增量构建使用其 CMakeCache 记录的 `component-enable-release` 原缓存；初次误用归档路径的失败日志单独保留为 `core-build-staging-attempt.log`，有效构建日志为 `core-build.log`。未启动并行 GL 播放器。
+
+最终核验逐项检查配置集合、样本行为、嵌套帧约束、实际执行函数名称/次数、播放器和缓存、资源清单、观察用 SDK/项目包、原始日志及当前测试来源。结果为177 配置齐全、行为差异0、未解释的引擎执行差异0，12 个核心测试通过。原有26 项冷缓存0/6 次数变化仍只对应指定回退配置中的同一精确正文；没有放宽 Native ON 的零脚本要求。
+
+`parent-OFF / portableConstruct` 的原始函数列表从23 项降到22 项，唯一缺少的是 SHA-256 为 `5aaf730d5907a8584004b3e29c1e541c61f022d71c22990118318ee3b622307d` 的旧 `_findComponent` 正文，其执行次数为1。新 OFF 播放器、新 SDK 的实际查询函数为原生函数；旧播放器配旧/新 SDK 都为脚本函数。三组依赖结果均为 `[UIOpacity, UITransform, RenderRoot2D]`，因而沿用此前已有的这一项精确校准，不新增执行豁免。
+
+`stage-frame-runtime-cohort.cjs` 新增可选 SDK 路径，只接受已核对的两份 SDK 签名，保留原默认入口。`run-frame-runtime-core.cjs` 统一核心测试的串行执行，并要求主队列成功结束；核验器同时记录其源码哈希。当前 [完整检查点](acceptance/native-2d-20261130/native-frame-runtime-cohort-checkpoint.json) 对应本批产品源码，不替代恢复专项的186 个区间、相关 API 的846 个区间及各自异常/覆写证据。
+
+```powershell
+# 新目录初次暂存；其他三种播放器也须按清单从本批已完成的构建产物暂存。
+node native/tests/2d-poc/stage-frame-runtime-cohort.cjs <新队列目录> renderer-restoration renderer-restoration/engine/cc.js
+node native/tests/2d-poc/run-frame-runtime-cohort.cjs <新队列目录>
+# 主队列进程正常结束后，以下 GL 测试同样串行运行。
+node native/tests/2d-poc/run-frame-runtime-core.cjs <新队列目录>
+node native/tests/2d-poc/run-legacy-query-identity.cjs <播放器.exe> <对应资源目录> <查询身份.json>
+node native/tests/2d-poc/verify-frame-runtime-cohort.cjs native/tests/2d-poc/build/native-director-stage3/frame-runtime-cohort-after-renderer docs/acceptance/native-2d-20261130/native-frame-runtime-cohort-checkpoint.json
+```
+
+此次仅推进当前源码的 Windows 既有配置和普通 Release 回退签收。其余组件公开 API、Prefab/ScriptComponent 构造、状态权威、实现隐藏、Editor/DEBUG、真实 OS/像素和其他平台仍保持开放，整帧最终目标没有完成。

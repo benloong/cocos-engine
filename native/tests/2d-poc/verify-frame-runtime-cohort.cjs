@@ -101,7 +101,7 @@ if(fs.existsSync(coreFile)){
     for(const marker of ['NATIVE_ROOT_OBJECT_POOLS_OK','NATIVE_ROOT_OWNERSHIP_OK','NATIVE_DIRECTOR_STATE_OK','NATIVE_RUNTIME_EVENTS_OK'])assert.ok(log.includes(marker));
 }else if(!partial)assert.fail('current-source core test evidence required');
 complete=complete&&core.length===12;
-const report={date:'2026-11-29',phase:88,status:complete?'Current-source Windows cohort and ordinary Release rollback verified':'Windows cohort audit in progress',
+const report={date:resources.date||'2026-11-29',phase:88,status:complete?'Current-source Windows cohort and ordinary Release rollback verified':'Windows cohort audit in progress',
     goalComplete:false,allGatesAccepted:false,nativeSourceCommit:resources.nativeSourceCommit,
     baseline:{file:baselineFile,sha256:hash(baselineFile)},playersManifest:players,packaging,
     configurationsCompleted:Object.keys(evidence).filter(name=>name!=='release-rollback').length,expectedConfigurations:177,
@@ -116,7 +116,7 @@ const report={date:'2026-11-29',phase:88,status:complete?'Current-source Windows
         'Only the existing exact-source lazy math getter is normalized by bounded 0/6 counts in explicit fallback configurations. Native ON is not exempted.',
         'One former script query in OFF portableConstruct is absent because NativeLegacyNodeQueries now supplies that helper; exact old source and three runtime identity/dependency probes verify the reduction.',
         'Fixture/probe fields identify current test declarations; historical binary attribution is preserved by immutable player/SDK snapshots.'],
-    sources:Object.fromEntries(['stage-frame-runtime-cohort.cjs','run-frame-runtime-cohort.cjs','audit-frame-runtime-cohort.cjs','verify-frame-runtime-cohort.cjs'].map(name=>[name,hash(path.join(__dirname,name))])),
+    sources:Object.fromEntries(['stage-frame-runtime-cohort.cjs','run-frame-runtime-cohort.cjs','run-frame-runtime-core.cjs','audit-frame-runtime-cohort.cjs','verify-frame-runtime-cohort.cjs'].map(name=>[name,hash(path.join(__dirname,name))])),
 };
 fs.writeFileSync(path.resolve(outputArg),JSON.stringify(report,null,2)+'\n');
 console.log('FRAME_RUNTIME_COHORT_AUDITED '+JSON.stringify({completed:report.configurationsCompleted,expected:177,complete,missing:missing.length,behaviorDifferences:audit.differences.length,engineDifferences:audit.engineChanges.length}));

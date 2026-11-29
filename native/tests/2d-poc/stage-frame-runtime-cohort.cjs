@@ -1,13 +1,14 @@
 'use strict';
 const fs=require('node:fs'), path=require('node:path'), assert=require('node:assert/strict'), crypto=require('node:crypto');
 const {execFileSync}=require('node:child_process');
-const [directoryArg,playersArg='node-shell-errors']=process.argv.slice(2); assert.ok(directoryArg);
+const [directoryArg,playersArg='node-shell-errors',sdkArg='camera-coordinate/engine/cc.js']=process.argv.slice(2); assert.ok(directoryArg);
 const root=path.resolve(__dirname,'build/native-director-stage3'), directory=path.resolve(directoryArg);
 assert.ok(directory.startsWith(root+path.sep) && directory!==root);
-const prior=path.join(root,'pool-runtime-cohort'), sdk=path.join(root,'camera-coordinate/engine/cc.js');
+const prior=path.join(root,'pool-runtime-cohort'), sdk=path.resolve(root,sdkArg); assert.ok(sdk.startsWith(root+path.sep));
 const currentPlayers=path.resolve(root,playersArg); assert.ok(currentPlayers.startsWith(root+path.sep));
 const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-assert.equal(hash(sdk),'a4122a114e59be0229c4f59691e105220515c44d1cf4ccd56b947fab432b7cd3');
+assert.ok(['a4122a114e59be0229c4f59691e105220515c44d1cf4ccd56b947fab432b7cd3',
+    'f19f4f40fbc0f97858140308e766f83e28b3353c5925ab5c6c7b417f397a2ecb'].includes(hash(sdk)), 'reviewed SDK required');
 const sourceCommit=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 assert.equal(execFileSync('git',['diff','--name-only','--','native/cocos','cocos','exports','pal','cc.config.json'],{encoding:'utf8'}).trim(),'');
 fs.mkdirSync(directory,{recursive:true});
@@ -16,7 +17,7 @@ const resourceFiles=(folder,relative='')=>fs.readdirSync(folder,{withFileTypes:t
     assert.ok(!entry.isSymbolicLink()); const file=path.join(folder,entry.name), name=relative+entry.name;
     return entry.isDirectory()?resourceFiles(file,name+'/'):[[name,hash(file)]];
 }).sort(([a],[b])=>a<b?-1:a>b?1:0);
-const resources={nativeSourceCommit:sourceCommit,sdk:{},files:{},baseline:prior};
+const resources={date:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei'}).format(new Date()),nativeSourceCommit:sourceCommit,sdkSource:sdk,sdk:{},files:{},baseline:prior};
 for(const name of ['builtin-post-draw-data','builtin-shadow-data','builtin-post-gpu-data','builtin-forward-data']){
     const from=path.join(prior,name), to=path.join(directory,name); copy(from,to);
     if(name!=='builtin-forward-data')fs.copyFileSync(sdk,path.join(to,'src/cocos-js/cc.js'));
