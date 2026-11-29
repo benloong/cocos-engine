@@ -43,12 +43,26 @@ const files = [
     'native/tests/2d-poc/root-factory-fixture.js', 'native/tests/2d-poc/run-root-factory.cjs',
     'native/tests/2d-poc/verify-root-factory-checkpoint.cjs', 'native/.clang-format',
 ];
+const fingerprint = value => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const evidence = (name, value) => ({
+    artifact: name + '.json', sha256: hash(path.join(directory, name + '.json')),
+    player: value.player, engineJS: value.engineJS,
+    sampleCount: value.samples?.length, sampleFingerprints: value.samples?.map(fingerprint),
+    intervalCount: value.records?.length,
+});
 const report = {
     date: '2026-11-29', phase: 87, status: 'Implementation checkpoint; full phase and full-frame target remain unaccepted',
     allGatesAccepted: false, goalComplete: false, platform: 'Windows MSVC x64 / V8 / diagnostic Release ON',
     scope: 'Existing Root APIs use C++ typed pools for unchanged Model and five built-in Light constructors. Root-private VM edges retain existing views without running the Model TS constructor.',
     noNewScriptExports: true, webChanged: false, serializationChanged: false, newSmartPointers: false,
-    tests: { current, before, camera, lighting, maintenance, logs },
+    tests: {
+        current: { ...evidence('root-factory-ON', current), sample: current.samples[0], engineScriptIntervals: 0 },
+        before: { ...evidence('root-factory-before', before), modelCreateCalibration: before.records.filter(record => record.operation === 'model-create').map(engine) },
+        camera: { ...evidence('root-factory-camera-ON', camera), ui: camera.ui, renderers: camera.renderers, cameraCanvas: camera.cameraCanvas, composite: camera.composite, comparedWith: 'root-pools-camera-ON.json', pixelParity: true },
+        lighting: { ...evidence('root-factory-lighting-ON', lighting), comparedWith: 'root-pools-lighting-ON.json', baselineSampleFingerprints: lightingBefore.samples.map(fingerprint), pixelParity: true },
+        maintenance: { ...evidence('root-factory-maintenance-ON', maintenance), samples: maintenance.samples, batcherLifetime: maintenance.batcherLifetime },
+        logs,
+    },
     pending: [
         'User constructors, constructor/prototype changes after a pool already exists, and removal of the VM fallback pools',
         'User destroy overrides during native pool shrink, shrink callback failures and reentrancy',
