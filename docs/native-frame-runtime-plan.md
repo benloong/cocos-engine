@@ -6,6 +6,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-29 下一轮构建前的 PoC 空间清理。** 删除旧临时运行目录中的 16,523 个同名、同大小、同 SHA-256 重复 DLL，以及历史构建中的 3,138 个对象文件，共释放约 31.64 GiB，可用空间恢复到约 150 GiB。当前构建缓存、SDK、资源、播放器和验收日志保留；逐项复核删除日志、DLL 参考副本及 ON/OFF 基线与本批 SDK 哈希。旧临时播放器再次直接运行时须恢复 DLL，历史构建会重新生成对象文件。后续大批构建继续先检查空间；本次维护不改变整帧验收状态。[清理记录](acceptance/native-2d-20261129/native-poc-build-cleanup-after-cohort.json)
+
 **2026-11-29 当前源码完整 Windows 队列与普通 Release 回退已验收。** 以 `60cd699861` 的产品源码重建五种播放器，在独立目录完成177种配置和普通 Release ON → OFF → ON 回退；Root/加载、阴影/Bloom/后处理/几何、输入与事件、场景/调度、资源/组件、窗口/UI、整帧采样、Camera/Canvas 等既有行为与旧基线一致，12个当前源码无 VM 核心测试通过。核对播放器/缓存、原始日志、资源、观察用 SDK 和项目包指纹。覆盖差异仅有具名兼容工况中同一精确正文的数学视图冷缓存0/6次变化，以及此前已实现的 NativeLegacyNodeQueries 在 OFF portableConstruct 中替代一次脚本查询；三组运行时探测证明新 helper 为原生函数、旧播放器配新旧 SDK 都为脚本函数，依赖组件结果一致。正常 Native 零脚本要求不放宽。此处签收当前 Windows 队列和普通 Release 回退，不代表所有引擎 API 或整帧最终目标；其余默认渲染器恢复、Prefab/ScriptComponent 构造、UI/Root/注册表状态权威、实现隐藏、DEBUG/Editor与其他平台仍待完成。[完整核验](acceptance/native-2d-20261129/native-frame-runtime-cohort-checkpoint.json) · [范围与复现](native-input-runtime.md#当前源码完整-windows-队列与普通-release-回退)
 
 **2026-11-29 完整 Windows 队列恢复与 Color 克隆构造身份修复。** 已按历史播放器/SDK 配对建立独立的177配置队列、普通 Release 回退任务和恢复点；五种播放器构建完成，12 个无 VM 核心测试通过。初次队列前30配置通过且行为与基线一致，第31项对象提交发现 Color.clone 仍持有公开代理之前的声明构造器，动态父构造的 new.target 身份错误。C++ 改为持有公开 Color 代理，与 Rect 已有实现一致。修复后普通/属性覆写两组对象提交各610 个区间通过，样本与旧成功基线完全一致，Color/Rect 动态父构造区间无引擎脚本；Color122、Camera110、组件恢复76 个区间继续无引擎脚本。JSB/Web 未改。三个既有覆写/资产 URL 路径每组仍有6个引擎脚本区间，明确保留，不视为整帧通过。须按修复后的源码重建播放器并重新运行完整队列及普通 Release 回退；本次未签收完整 Windows 或整帧门禁。[修复记录](acceptance/native-2d-20261129/native-color-clone-target-checkpoint.json)

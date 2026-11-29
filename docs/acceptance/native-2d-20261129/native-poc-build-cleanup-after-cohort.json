@@ -1,0 +1,55 @@
+{
+  "deletedFilesVerified": 19661,
+  "limitation": "Old temporary players need runtime DLLs restored from the preserved reference; historical builds regenerate removed object files.",
+  "date": "2026-11-29",
+  "referenceDLLHashesVerified": 41,
+  "deletedDLLs": 16523,
+  "skippedObjectsAtOrAfterCutoff": 2,
+  "freedBytes": 33973118657,
+  "objectCutoffUtc": "2026-11-28T00:00:00Z",
+  "freeAfterGiB": 150.00826263427734,
+  "status": "Verified PoC cleanup before next Native build",
+  "deletedObjects": 3138,
+  "evidence": [
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261129-152957-1325.jsonl",
+      "sha256": "F9FDD07DD8D86EB9942AB711C237F1F4835905D90782E4CFE92FA38E0534205C"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261129-next-round-objects-deleted.jsonl",
+      "sha256": "205588321CFF0EC35B18C98A84F686E28B50D6513F12206258838DEA1F46F630"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261129-152957-1325.json",
+      "sha256": "9461028BFD7E9DDD39FB1AA56C5B0006D73D13D28DACD42E5B94AE61542AF51B"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261129-next-round-objects-report.json",
+      "sha256": "A44DD2AC25333DF50133312874135948F776F150EBD4A74B1D82F1A574B481F8"
+    }
+  ],
+  "protectedArtifacts": [
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\frame-runtime-cohort-after-color\\frame-runtime-signed-ON\\native-2d-m6-gpu.exe",
+      "sha256": "110DF283FBB6D84E2DB941B8EECD8FC402877AEB94930CE48220E211EA01BCC8"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\frame-runtime-cohort-after-color\\frame-runtime-signed-OFF\\native-2d-m6-gpu.exe",
+      "sha256": "8636FB8421C7ED843ACCE0B336D409AEF67955DECDAD5279933791A914F5C53B"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\renderer-restoration\\engine\\cc.js",
+      "sha256": "877085A55E6970300202B6588DA5D19586EA7A4C65E406E1C07565888418E590"
+    }
+  ],
+  "targetFreeGiB": 150,
+  "preserved": [
+    "Current build caches",
+    "Staged players, baseline snapshots and executables",
+    "SDKs, Resources and acceptance logs",
+    "PDBs and libraries"
+  ],
+  "freedGiB": 31.639932335354388,
+  "freeBeforeGiB": 118.34547424316406,
+  "goalComplete": false
+}
