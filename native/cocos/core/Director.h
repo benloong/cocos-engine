@@ -4,14 +4,17 @@
 #pragma once
 
 #include <cstdint>
-#include "core/event/RuntimeEventTarget.h"
-#include "core/SystemScheduler.h"
+#include <string>
 #include "2d/framework/WidgetManager.h"
+#include "core/SystemScheduler.h"
+#include "core/event/RuntimeEventTarget.h"
 #include "core/input/PointerEventDispatcher.h"
 #include "core/input/PointerInput.h"
 
 namespace cc {
-namespace core { class Scheduler; }
+namespace core {
+class Scheduler;
+}
 class ComponentScheduler;
 class Scene;
 class Node;
@@ -19,9 +22,17 @@ class Node;
 class Director final {
 public:
     enum class Stage : uint8_t {
-        BEGIN_FRAME, INPUT, BEFORE_UPDATE, SYSTEMS_UPDATE, AFTER_UPDATE,
-        SYSTEMS_POST_UPDATE, BEFORE_DRAW, PREPARE_RENDER, AFTER_DRAW,
-        FRAME_CLEANUP, END_FRAME
+        BEGIN_FRAME,
+        INPUT,
+        BEFORE_UPDATE,
+        SYSTEMS_UPDATE,
+        AFTER_UPDATE,
+        SYSTEMS_POST_UPDATE,
+        BEFORE_DRAW,
+        PREPARE_RENDER,
+        AFTER_DRAW,
+        FRAME_CLEANUP,
+        END_FRAME
     };
     using StageCallback = bool (*)(Stage, double);
     using PurgeCallback = bool (*)(bool releaseAssets);
@@ -44,6 +55,8 @@ public:
     Director &operator=(const Director &) = delete;
     Scene *getScene() const { return _scene; }
     void setScene(Scene *scene);
+    const std::u16string &getLoadingScene() const { return _loadingScene; }
+    void setLoadingScene(const std::u16string &scene) { _loadingScene = scene; }
     void setSceneOwnership(SceneOwnership ownership) { _sceneOwnership = ownership; }
     bool runSceneImmediate(Scene *scene, SceneCallbacks &callbacks);
     int addPersistRootNode(Node *node);
@@ -64,11 +77,11 @@ public:
     void end();
     void tick(double dt);
     RuntimeEventTarget &getEvents() { return _events; }
-    RuntimeEventTarget& getInputEvents() { return _inputEvents; }
+    RuntimeEventTarget &getInputEvents() { return _inputEvents; }
     SystemScheduler &getSystems() { return _systems; }
     WidgetManager &getWidgets() { return _widgets; }
-    PointerEventDispatcher& getPointerEvents() { return _pointerEvents; }
-    input::PointerInput& getPointerInput() { return _pointerInput; }
+    PointerEventDispatcher &getPointerEvents() { return _pointerEvents; }
+    input::PointerInput &getPointerInput() { return _pointerInput; }
     core::Scheduler *getScheduler() const { return _scheduler; }
     void setScheduler(core::Scheduler *scheduler);
     void enableNativeSystems() { _nativeSystems = true; }
@@ -99,6 +112,8 @@ private:
     ~Director();
     bool stage(Stage event, double dt);
     Scene *_scene{nullptr};
+    // Keep the public scene identifier lossless across the script boundary.
+    std::u16string _loadingScene;
     RuntimeEventTarget _events;
     RuntimeEventTarget _inputEvents;
     SystemScheduler _systems;

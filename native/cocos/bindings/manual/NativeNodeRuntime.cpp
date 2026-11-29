@@ -269,6 +269,8 @@ enum Method { FIELD,
               DIRECTOR_SCENE_PRELOAD,
               DIRECTOR_SCENE_BUNDLE,
               DIRECTOR_SCENE_LOADED,
+              DIRECTOR_LOADING_GET,
+              DIRECTOR_LOADING_SET,
               SCENE_LOAD,
               SCENE_BATCH,
               NODE_BATCH,
@@ -2150,6 +2152,24 @@ bool installMember(Object prototype, Object descriptors, const char* name, Metho
     descriptor.set_enumerable(truth(enumerable));
     descriptor.set_configurable(true);
     return prototype->DefineProperty(context(), key(name), descriptor).FromMaybe(false);
+}
+bool installDirectorLoadingState(Object owner, Object descriptors) {
+    Value expected, current, previous, value, configurable, enumerable, writable;
+    if (!get(descriptors, "_loadingScene", expected) || !owner->GetOwnPropertyDescriptor(context(), key("_loadingScene")).ToLocal(&current)) return false;
+    // Only replace the unchanged bootstrap data field. User accessors and
+    // alternate shells keep their existing boundary behavior.
+    if (!expected->IsObject() || !current->IsObject() || !own(expected.As<v8::Object>(), "value", previous) || !own(current.As<v8::Object>(), "value", value) || !previous->StrictEquals(value) || !value->IsString()) return true;
+    if (!get(current, "configurable", configurable) || !get(current, "enumerable", enumerable) || !get(current, "writable", writable)) return false;
+    if (!configurable->IsTrue() || !writable->IsTrue()) return true;
+    Value getter, setter;
+    if (!make(DIRECTOR_LOADING_GET, "get", 0, {}, getter, false, true) || !make(DIRECTOR_LOADING_SET, "set", 1, {}, setter, false, true)) return false;
+    const v8::String::Value characters(isolate(), value);
+    if (!*characters) return false;
+    cc::Director::getInstance()->setLoadingScene(std::u16string(*characters, *characters + characters.length()));
+    v8::PropertyDescriptor descriptor(getter, setter);
+    descriptor.set_enumerable(truth(enumerable));
+    descriptor.set_configurable(true);
+    return owner->DefineProperty(context(), key("_loadingScene"), descriptor).FromMaybe(false);
 }
 bool configureComponentValues(Value values) {
     Value constructor, base, snapshot, prototype;
@@ -4349,6 +4369,26 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind == DIRECTOR_SCENE_BUNDLE) {
         if (!capture(1, value) || !dynamic(arg(0), "getSceneInfo", {value}, other)) return false;
         result = v8::Boolean::New(isolate(), truth(other));
+        return true;
+    }
+    if (kind == DIRECTOR_LOADING_GET || kind == DIRECTOR_LOADING_SET) {
+        auto* director = cc::Director::getInstance();
+        if (kind == DIRECTOR_LOADING_GET) {
+            const auto& scene = director->getLoadingScene();
+            if (scene.empty()) {
+                result = key("");
+                return true;
+            }
+            const std::vector<uint16_t> characters(scene.begin(), scene.end());
+            v8::Local<v8::String> value;
+            if (!v8::String::NewFromTwoByte(isolate(), characters.data(), v8::NewStringType::kNormal, static_cast<int>(characters.size())).ToLocal(&value)) return false;
+            result = value;
+            return true;
+        }
+        if (!arg(0)->IsString()) return fail("Director loading scene must be a string");
+        const v8::String::Value characters(isolate(), arg(0));
+        if (!*characters) return false;
+        director->setLoadingScene(std::u16string(*characters, *characters + characters.length()));
         return true;
     }
     if (kind == DIRECTOR_SCENE_LOADED) {
@@ -6896,6 +6936,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
             runtime = calls;
             const auto own = ownDescriptors.As<v8::Object>(), proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
             const auto native = js(nativeDirector);
+            if (!installDirectorLoadingState(owner.As<v8::Object>(), own)) return false;
             if (!installMember(owner.As<v8::Object>(), own, "registerSystem", DIRECTOR_REGISTER, 3, false, NO_SETTER, {native, runtime}, false, true) || !installMember(owner.As<v8::Object>(), own, "unregisterSystem", DIRECTOR_UNREGISTER, 1, false, NO_SETTER, {native, runtime}, false, true) || !installMember(proto, snapshot, "getSystem", DIRECTOR_SYSTEM_FIND, 1, false, NO_SETTER, {}, true, true) || !installMember(proto, snapshot, "setScheduler", DIRECTOR_SET_SCHEDULER, 1, false, NO_SETTER, {scheduler}, true, true)) return false;
             for (const auto& entry : {std::pair<const char*, const char*>{"getScene", "_scene"}, {"getTotalFrames", "_totalFrames"}, {"isPaused", "_paused"}, {"root", "_root"}})
                 if (!installMember(proto, snapshot, entry.first, SYSTEM_GET, 0, std::string(entry.first) == "root", NO_SETTER, {key(entry.second)}, true, true)) return false;

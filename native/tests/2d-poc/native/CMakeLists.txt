@@ -13,6 +13,8 @@ include(${CMAKE_CURRENT_LIST_DIR}/../../../CMakeLists.txt)
 
 add_executable(cc2d_native_poc main.cpp)
 add_executable(cc2d_runtime_events ../test-runtime-events.cpp)
+add_executable(cc2d_director_state ../test-director-state.cpp)
+target_link_libraries(cc2d_director_state PRIVATE cocos_engine)
 add_executable(cc2d_pointer_dispatcher ../test-pointer-dispatcher.cpp)
 add_executable(cc2d_node_pointer ../test-node-pointer.cpp)
 add_executable(cc2d_touch ../test-touch.cpp)

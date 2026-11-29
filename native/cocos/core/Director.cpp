@@ -2,15 +2,15 @@
  Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
 ****************************************************************************/
 #include "core/Director.h"
-#include "core/Scheduler.h"
+#include "2d/framework/UIRendererManager.h"
+#include "2d/framework/UITransform.h"
 #include "bindings/manual/NativeFrameTasks.h"
 #include "core/Root.h"
+#include "core/Scheduler.h"
 #include "core/component/ComponentScheduler.h"
 #include "core/component/NodeActivator.h"
 #include "core/data/DeferredDestroy.h"
 #include "core/scene-graph/Scene.h"
-#include "2d/framework/UIRendererManager.h"
-#include "2d/framework/UITransform.h"
 
 namespace cc {
 Director *Director::getInstance() {
@@ -39,13 +39,17 @@ void Director::setScene(Scene *scene) {
 
 int Director::addPersistRootNode(Node *node) {
     if (!node || node->getUuid().empty()) return 3800;
-    for (const auto &entry : _persistent) if (entry.node->getUuid() == node->getUuid()) return 0;
+    for (const auto &entry : _persistent)
+        if (entry.node->getUuid() == node->getUuid()) return 0;
     std::string original;
     if (isObjectValid(_scene)) {
         auto *parent = node->getParent();
-        if (!parent) node->setParent(_scene);
-        else if (!dynamic_cast<Scene *>(parent)) return 3801;
-        else if (parent != _scene) return 3802;
+        if (!parent)
+            node->setParent(_scene);
+        else if (!dynamic_cast<Scene *>(parent))
+            return 3801;
+        else if (parent != _scene)
+            return 3802;
         original = _scene->getUuid();
     }
     node->addRef();
@@ -75,7 +79,8 @@ std::vector<Node *> Director::getPersistRootNodes() const {
 }
 
 const std::string &Director::getOriginalSceneId(Node *node) const {
-    for (const auto &entry : _persistent) if (entry.node == node) return entry.originalScene;
+    for (const auto &entry : _persistent)
+        if (entry.node == node) return entry.originalScene;
     static const std::string empty;
     return empty;
 }
@@ -85,8 +90,15 @@ bool Director::runSceneImmediate(Scene *scene, SceneCallbacks &callbacks) {
     // User callbacks can replace scenes and remove persistent registrations reentrantly.
     struct References {
         std::vector<Node *> nodes;
-        void retain(Node *node) { if (node) { node->addRef(); nodes.push_back(node); } }
-        ~References() { for (auto *node : nodes) node->release(); }
+        void retain(Node *node) {
+            if (node) {
+                node->addRef();
+                nodes.push_back(node);
+            }
+        }
+        ~References() {
+            for (auto *node : nodes) node->release();
+        }
     } references;
     references.retain(scene);
     if (!callbacks.load(scene)) return false;
@@ -165,7 +177,8 @@ void Director::initialize(ComponentScheduler *components, StageCallback callback
 }
 
 void Director::shutdown() {
-    _pointerInput.reset(); _pointerInput.configure(nullptr, nullptr);
+    _pointerInput.reset();
+    _pointerInput.configure(nullptr, nullptr);
     setEngineDriven(false);
     UITransform::shutdownSiblingOrder();
     UITransform::setNativeLayoutSignals(false);
@@ -190,6 +203,7 @@ void Director::shutdown() {
     }
     _persistent.clear();
     _sceneOwnership = {};
+    _loadingScene.clear();
     _totalFrames = 0;
     _paused = false;
     _stopped = false;
@@ -208,8 +222,7 @@ bool Director::stage(Stage event, double dt) {
     }
     static constexpr const char *EVENTS[]{
         "director_begin_frame", nullptr, "director_before_update", nullptr, "director_after_update",
-        nullptr, "director_before_draw", nullptr, "director_after_draw", nullptr, "director_end_frame"
-    };
+        nullptr, "director_before_draw", nullptr, "director_after_draw", nullptr, "director_end_frame"};
     const auto *name = EVENTS[static_cast<unsigned>(event)];
     if (name) return _events.emit(name);
     return !_stageCallback || _stageCallback(event, dt);
@@ -228,7 +241,8 @@ void Director::tickFromEngine(double now) {
 void Director::setEngineDriven(bool driven) {
     if (_engineDriven == driven) return;
     _engineDriven = driven;
-    if (driven) _frameTask = frameTasks::requestNativeFrame();
+    if (driven)
+        _frameTask = frameTasks::requestNativeFrame();
     else {
         frameTasks::cancelAnimationFrame(_frameTask);
         _frameTask = 0;
