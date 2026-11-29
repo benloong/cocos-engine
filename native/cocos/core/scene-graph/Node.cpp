@@ -39,6 +39,7 @@
 #include "core/platform/Debug.h"
 #include "core/scene-graph/NodeEnum.h"
 #include "core/scene-graph/NodeEventProcessor.h"
+#include "core/scene-graph/NodeLifetimeObserver.h"
 #include "core/scene-graph/NodeScriptTransformState.h"
 #include "core/scene-graph/Scene.h"
 #include "core/utils/IDGenerator.h"
@@ -88,6 +89,7 @@ Node::Node(const ccstd::string &name) {
 }
 
 Node::~Node() {
+    _lifetimeClosing = true;
     _objFlags |= Flags::DESTROYING;
     clearOwnedComponents();
     // A detach callback can move or release another component still awaiting notification.
@@ -95,6 +97,13 @@ Node::~Node() {
         Component *component = _uiComponents.front();
         _uiComponents.erase(_uiComponents.begin());
         component->onNodeDestroyed();
+    }
+    // Unlink before invoking the callback. It may delete, retarget, or detach
+    // another observer, including its owner; never touch it after returning.
+    while (_lifetimeObservers) {
+        auto *observer = _lifetimeObservers;
+        observer->setNode(nullptr);
+        observer->onNodeDestroyed();
     }
     delete _runtimeEventProcessor;
     _runtimeEventProcessor = nullptr;
@@ -108,6 +117,36 @@ Node::~Node() {
             child->walk([](Node *node) { node->_scene = nullptr; });
         }
     }
+}
+
+NodeLifetimeObserver::~NodeLifetimeObserver() {
+    setNode(nullptr);
+}
+
+void NodeLifetimeObserver::setNode(Node *node) {
+    if (_node == node) return;
+    if (_node) {
+        if (_previous)
+            _previous->_next = _next;
+        else
+            _node->_lifetimeObservers = _next;
+        if (_next)
+            _next->_previous = _previous;
+        else
+            _node->_lastLifetimeObserver = _previous;
+    }
+    _node = nullptr;
+    _previous = _next = nullptr;
+    // Only the physical destructor closes registration. A retained, logically
+    // destroyed Node keeps the same weak-reference behavior as before.
+    if (!node || node->_lifetimeClosing) return;
+    _node = node;
+    _previous = node->_lastLifetimeObserver;
+    if (_previous)
+        _previous->_next = this;
+    else
+        node->_lifetimeObservers = this;
+    node->_lastLifetimeObserver = this;
 }
 
 NodeEventProcessor *Node::getRuntimeEventProcessor(bool create) {

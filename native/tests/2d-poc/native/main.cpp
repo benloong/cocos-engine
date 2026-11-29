@@ -2399,19 +2399,18 @@ void testRootRegistrationLifecycle() {
     const auto refs=first->getRefCount();
     constexpr uint32_t registrationType = 0;
     batcher.addRootNode(second);batcher.addRootNode(first);batcher.addRootNode(first);batcher.addRootNode(nullptr);
-    check(first->getUIComponent(registrationType) && second->getUIComponent(registrationType),
-          "root registration attaches each live node");
+    check(!first->getUIComponent(registrationType) && !second->getUIComponent(registrationType),
+          "root registration uses no synthetic Component slots");
     check(first->getRefCount()==refs,"root registration links do not retain Nodes");
     batcher.removeRootNode(second);batcher.removeRootNode(second);
-    check(first->getUIComponent(registrationType) && !second->getUIComponent(registrationType),
-          "repeated root removal leaves other registrations intact");
+    check(!first->getUIComponent(registrationType) && !second->getUIComponent(registrationType),
+          "repeated root removal leaves no synthetic Component slots");
     batcher.syncRootNodesToNative({second,nullptr,first,second});
     first->_setFinalOpacity(.25F);
     second->_setFinalOpacity(.5F);
     batcher.fillBuffersAndMergeBatches();
-    check(first->getUIComponent(registrationType) && second->getUIComponent(registrationType)
-              && first->_getFinalOpacity() == .25F && second->_getFinalOpacity() == .5F,
-          "legacy root synchronization registers nodes but skips traversal without a Scene");
+    check(!first->getUIComponent(registrationType) && !second->getUIComponent(registrationType) && first->_getFinalOpacity() == .25F && second->_getFinalOpacity() == .5F,
+          "root synchronization uses no hidden Components and skips traversal without a Scene");
     batcher.syncRootNodesToNative({});
     check(!first->getUIComponent(registrationType) && !second->getUIComponent(registrationType),
           "clearing synchronized roots releases the node registrations");
@@ -2435,7 +2434,7 @@ void testRootRegistrationLifecycle() {
     }
     {
         cc::Batcher2d temporary(cc::Root::getInstance());temporary.addRootNode(first);
-        check(first->getUIComponent(0)!=nullptr,"batcher owns a non-owning Node registration link");
+        check(first->getUIComponent(0) == nullptr, "batcher registration does not create a hidden Component");
     }
     check(first->getUIComponent(0)==nullptr,"batcher destruction detaches registration links from surviving Nodes");
 

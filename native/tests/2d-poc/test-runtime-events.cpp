@@ -78,7 +78,10 @@ int main() {
         value->addRootNode(&detached);
         int notifications = 0;
         batcherDestroyed = [&](cc::Batcher2d *source) {
-            require(source == value && source->getDevice() == nullptr && detached.getUIComponent(0), "batcher lifetime notification precedes native release");
+            require(source == value && source->getDevice() == nullptr && !detached.getUIComponent(0), "batcher lifetime notification exposes live storage without a hidden Component");
+            source->sortRootNodes();
+            source->removeRootNode(&detached);
+            source->addRootNode(&detached);
             ++notifications;
         };
         value->setDestroyedCallback([](cc::Batcher2d *source) { batcherDestroyed(source); });

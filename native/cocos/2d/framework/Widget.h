@@ -5,6 +5,7 @@
 #include <array>
 #include <atomic>
 #include "2d/framework/UITransform.h"
+#include "core/scene-graph/NodeLifetimeObserver.h"
 
 namespace cc {
 class Widget final : public Component {
@@ -95,10 +96,10 @@ public:
     void onDetach() override;
 private:
     friend class WidgetManager;
-    struct TargetLink final : Component {
+    struct TargetLink final : NodeLifetimeObserver {
         explicit TargetLink(Widget* value) : owner(value) {}
         Widget* owner;
-        void onDetach() override;
+        void onNodeDestroyed() override;
     };
     void invokeOnLoad() override;
     void invokeOnEnable() override;

@@ -50,6 +50,7 @@ enum class SkewType : uint8_t {
 class Scene;
 class ScriptComponent;
 class NodeEventProcessor;
+class NodeLifetimeObserver;
 class NodeScriptTransformState;
 /**
  * Event types emitted by Node
@@ -671,6 +672,10 @@ public:
     Node *_parent{nullptr};
 
 private:
+    friend class NodeLifetimeObserver;
+    NodeLifetimeObserver *_lifetimeObservers{nullptr};
+    NodeLifetimeObserver *_lastLifetimeObserver{nullptr};
+    bool _lifetimeClosing{false};
     NodeEventProcessor *_runtimeEventProcessor{nullptr};
     NodeScriptTransformState *_scriptTransformState{nullptr};
     void syncScriptTransformState(TransformBit bits);

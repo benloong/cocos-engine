@@ -2322,6 +2322,7 @@ cocos_source_files(
     cocos/core/component/ScriptComponent.h
     cocos/core/scene-graph/Node.cpp
     cocos/core/scene-graph/Node.h
+    cocos/core/scene-graph/NodeLifetimeObserver.h
     cocos/core/scene-graph/NodeEventProcessor.cpp
     cocos/core/input/PointerEventDispatcher.h
     cocos/core/input/PointerEventDispatcher.cpp

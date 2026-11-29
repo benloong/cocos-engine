@@ -8,6 +8,7 @@
 #include "2d/framework/UIComponentType.h"
 #include "core/component/Component.h"
 #include "core/event/RuntimeEventTarget.h"
+#include "core/scene-graph/NodeLifetimeObserver.h"
 #include "math/Color.h"
 #include "math/Vec3.h"
 
@@ -81,9 +82,9 @@ public:
     void onDetach() override;
 
 private:
-    struct TargetLink final : Component {
+    struct TargetLink final : NodeLifetimeObserver {
         explicit TargetLink(Button *value) : owner(value) {}
-        void onDetach() override;
+        void onNodeDestroyed() override;
         Button *owner;
     };
 

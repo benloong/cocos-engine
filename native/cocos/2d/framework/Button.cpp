@@ -33,7 +33,7 @@ Button::~Button() {
     _colors->release();
 }
 Node *Button::getTarget() const { return _hasTarget ? _target.getNode() : _node; }
-void Button::TargetLink::onDetach() { owner->stopTargetEvents(); }
+void Button::TargetLink::onNodeDestroyed() { owner->stopTargetEvents(); }
 void Button::setTarget(Node *target) {
     if (_hasTarget == (target != nullptr) && _target.getNode() == target) return;
     stopTargetEvents();

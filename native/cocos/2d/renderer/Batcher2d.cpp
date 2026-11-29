@@ -38,15 +38,16 @@
 #include "base/TypeDef.h"
 #include "core/Root.h"
 #include "core/component/Component.h"
+#include "core/scene-graph/NodeLifetimeObserver.h"
 #include "core/scene-graph/Scene.h"
 #include "editor-support/MiddlewareManager.h"
 #include "renderer/pipeline/Define.h"
-#include "scene/Pass.h"
 #include "scene/Camera.h"
+#include "scene/Pass.h"
 
 namespace cc {
 
-struct Batcher2d::RootNodeEntry final : Component {
+struct Batcher2d::RootNodeEntry final : NodeLifetimeObserver {
     uint64_t order{0};
 };
 

@@ -110,8 +110,8 @@ private:
 
     // weak reference
     Root* _root{nullptr};
-    // Own registration links; each link borrows its Node through Component's
-    // destruction notification. Node never owns or deletes these links.
+    // Own registration links; each link observes its Node's physical lifetime.
+    // Node never owns or deletes these links.
     ccstd::vector<std::unique_ptr<RootNodeEntry>> _rootNodes;
     uint64_t _nextRootOrder{0};
     // Strong references only for the current traversal, preventing callback

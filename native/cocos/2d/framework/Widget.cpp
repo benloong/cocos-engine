@@ -77,7 +77,7 @@ uint64_t Widget::listen(Node* node, const char* event, unsigned operation) {
 void Widget::unlisten(Node* node, const char* event, uint64_t id) {
     if (auto* processor = node->getRuntimeEventProcessor(false)) processor->listeners(false).off(event, id, reinterpret_cast<uintptr_t>(this));
 }
-void Widget::TargetLink::onDetach() { owner->stopTargetEvents(); }
+void Widget::TargetLink::onNodeDestroyed() { owner->stopTargetEvents(); }
 void Widget::dirtyByMode() { if (_mode == ALWAYS) setDirty(); }
 void Widget::stopTargetEvents() {
     if (_targetEventNode) {
