@@ -3137,3 +3137,19 @@ node native/tests/2d-poc/verify-root-detach-checkpoint.cjs native/tests/2d-poc/b
 ```powershell
 node native/tests/2d-poc/verify-root-pool-state-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261129/native-root-pool-state-checkpoint.json
 ```
+
+### 普通 Pool 分配与归还检查点
+
+已有公开 Pool.prototype 的 alloc、free、freeArray 在 SDK 方法身份和函数体未变化时由 C++ 替换，沿用原类方法的长度、描述符和不可构造性质；不导出新的池实现类，也不新增 JSB 协议。登记阶段只检查属性描述符，遇到用户方法 getter 或覆盖时保留它，不提前调用 getter。
+
+alloc 保留每次读取批次数、存储和工厂的顺序，扩容工厂的 this 仍为 Pool；用户工厂重入、替换存储或改变批次数时，当前赋值仍写入先前求值的目标，下一步读取实际状态。free 保留前置自增，alloc 保留后置自减的数字转换、写回与取槽位顺序；BigInt、Symbol 和用户转换保留原边界。freeArray 先截断存储，再读取实际 Array.prototype.push.apply 并调用，最后按实时输入长度修改端点；自别名、用户 apply、部分参数读取失败和推入后失败都按原状态保留。
+
+24 项实际 API 操作与上一播放器对照，覆盖 LIFO/扩容、工厂接收者与重入、实时 getter、BigInt、批量自别名、动态 apply、多个原始 Symbol 失败点及用户 alloc getter。当前两个 VM 的 48 个区间无引擎 TS；旧版每个区间均保留引擎执行作为正校准。Root 池状态、默认/用户工厂、缩容、生命周期、构造器变化、移除顺序和普通/getter 初始化复测后，共 440 个区间无引擎 TS。帧末维护、用户工厂循环回收、Camera/Canvas 和光照像素回归通过。
+
+MSVC 栈门禁初次发现主分发函数为 26,472 字节，超过 25,880 + 256 的既定上限；失败日志保留，未放宽门禁。将原有 Root 构造/initialize 分支拆到绑定内部 C++ 函数后，主分发降至 25,944 字节，Pool 算法和 Root 初始化函数分别为 256、360 字节，全部通过。拆分后的初始化路径已用最终播放器重跑。一个改动的 C++ 文件按 clang-format 12.0.1 与 native/.clang-format 严格检查。
+
+普通公开 Pool 当前仍使用既有 VM 存储和构造函数，本轮迁移的是操作算法，不能把它等同于 Root 所有的 C++ 对象池。直接调用公共 tryShrink、普通 Pool 构造和显式析构器的弃用告警仍需继续迁移；完整 Windows 配置、发布切换与整帧门禁保持未通过。Web、JSB 和智能指针使用方式未改。[核验记录](acceptance/native-2d-20261129/native-pool-operations-checkpoint.json)
+
+```powershell
+node native/tests/2d-poc/verify-pool-operations-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261129/native-pool-operations-checkpoint.json
+```

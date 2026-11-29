@@ -1,0 +1,228 @@
+{
+  "date": "2026-11-29",
+  "phase": 87,
+  "status": "Generic Pool operations checkpoint; full phase and full-frame goal remain unaccepted",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-root-pool-state-checkpoint.json",
+    "sha256": "db1f2b1c1c3f0e654948136f8664612597af8731bf575eb64ca942ed005f23e3"
+  },
+  "player": "9eeda7efc78b54f5abdd89508564b5ff58d2a9ae714e08dcf2245d7172748f29",
+  "scope": "C++ adapts existing public Pool.alloc/free/freeArray only when their SDK methods are unchanged. Live storage/endpoint reads, factory receiver, refill mutation/reentry, BigInt coercion, dynamic push.apply and partial exceptions match the original TS behavior. User method accessors are not probed during registration.",
+  "storageScope": "Public generic Pool instances still use their existing VM storage and constructor; this change moves operation algorithms, and does not claim a new native object model for this utility class. Root native object pools remain separate C++ owned storage.",
+  "observations": [
+    "alloc-initial-last",
+    "alloc-initial-first",
+    "alloc-refill",
+    "free-one",
+    "alloc-freed",
+    "free-array",
+    "alloc-array-last",
+    "alloc-live-getters",
+    "free-bigint",
+    "alloc-bigint",
+    "alloc-factory-storage-mutation",
+    "alloc-factory-reentry",
+    "alloc-partial-factory-failure",
+    "alloc-factory-retry",
+    "free-index-setter-failure",
+    "alloc-slot-failure",
+    "free-array-self-alias",
+    "free-array-custom-apply",
+    "free-array-source-failure",
+    "free-array-final-length-failure",
+    "free-symbol-index",
+    "free-array-bigint-mix",
+    "alloc-null-receiver",
+    "user-alloc-getter"
+  ],
+  "behavior": [
+    {
+      "created": 4,
+      "free": 1,
+      "ids": [
+        2,
+        7,
+        8
+      ]
+    },
+    [
+      "index",
+      "number",
+      "storage",
+      "index",
+      "number",
+      "write:1",
+      "slot"
+    ],
+    {
+      "bigint": "-1"
+    },
+    [
+      "storage",
+      "storage",
+      "factory",
+      "storage"
+    ],
+    {
+      "reentry": 2
+    },
+    {
+      "partialFailure": true
+    },
+    [
+      "storage",
+      "index",
+      "write:1"
+    ],
+    {
+      "slotFailure": true
+    },
+    {
+      "aliasEndpoint": 5
+    },
+    [
+      "apply-get",
+      "apply-call",
+      "source-length"
+    ],
+    {
+      "sourceFailure": true
+    },
+    {
+      "lengthFailure": true
+    },
+    {
+      "typeError": "free-symbol-index"
+    },
+    {
+      "typeError": "free-array-bigint-mix"
+    },
+    {
+      "typeError": "alloc-null-receiver"
+    },
+    {
+      "userGetter": 1,
+      "userMethod": 1
+    }
+  ],
+  "intervals": {
+    "operations": 48,
+    "root-state": 26,
+    "defaults": 76,
+    "users": 34,
+    "shrink": 8,
+    "lifecycle": 20,
+    "mutation": 78,
+    "detach": 26,
+    "initialization": 62,
+    "initialization-getter": 62
+  },
+  "engineScriptIntervals": 0,
+  "stack": {
+    "baseline": 25880,
+    "current": 25944,
+    "poolOperations": 256,
+    "rootInitialization": 360
+  },
+  "stackRecovery": {
+    "initial": 26472,
+    "limit": 26136,
+    "failureArtifact": "pool-operations-stack-initial.log",
+    "sha256": "da8b069f52a34b2833143d8f7fe0bd683a9375e1ffdb161a5cf39129b29dd85c",
+    "fix": "Extract existing Root constructor/initialize branches into an internal C++ handler; retain the original gate"
+  },
+  "format": {
+    "artifact": "pool-operations-format.log",
+    "sha256": "01a49f87771041805b159c46345545796292dc24915108f2014af92b14cc3fe8",
+    "cppFiles": 1
+  },
+  "maintenancePassed": true,
+  "cameraPixelParity": true,
+  "lightingPixelParity": true,
+  "userFactoryCycleCollected": true,
+  "noNewScriptExports": true,
+  "webChanged": false,
+  "jsbChanged": false,
+  "newSmartPointers": false,
+  "evidence": {
+    "pool-operations-final-api-ON": {
+      "artifact": "pool-operations-final-api-ON.json",
+      "sha256": "f8a65c4e3b2a3f3712583e96f95582267fdc5d813212afbdbc1ae6fab1a60cc4"
+    },
+    "pool-operations-before": {
+      "artifact": "pool-operations-before.json",
+      "sha256": "3ea04eea75b63f496abe8617f1cd0464ca26c1cdbe9ed9fcb61b0ba1e08fb48c"
+    },
+    "pool-operations-final-root-state-ON": {
+      "artifact": "pool-operations-final-root-state-ON.json",
+      "sha256": "a5814f6cfbb2ad23856c771ad092685c2a55065365bbb34925473e0f91725c60"
+    },
+    "pool-operations-final-defaults-ON": {
+      "artifact": "pool-operations-final-defaults-ON.json",
+      "sha256": "629473955e10eae6eb94a19fbec27f008f4d22ff9774e96d334883bc2a96c7d4"
+    },
+    "pool-operations-final-users-ON": {
+      "artifact": "pool-operations-final-users-ON.json",
+      "sha256": "2ff4b458185143f60e2199199a2d9d70ba0501fe092011f746a812e9d63bcae8"
+    },
+    "pool-operations-final-shrink-ON": {
+      "artifact": "pool-operations-final-shrink-ON.json",
+      "sha256": "775b2a30834ba5884cd4c52b748696dd940e85dc1b11b003ad3167ff423539dd"
+    },
+    "pool-operations-final-lifecycle-ON": {
+      "artifact": "pool-operations-final-lifecycle-ON.json",
+      "sha256": "c241e8dcd7634d6de608db0401ba2881bd54adca2b936689dd3aa22a28bc6c2d"
+    },
+    "pool-operations-final-mutation-ON": {
+      "artifact": "pool-operations-final-mutation-ON.json",
+      "sha256": "bdc6b6e8ef7c4dc93d98ca89f46139dc7bc2e829613a0b684c37ffc5c5984153"
+    },
+    "pool-operations-final-detach-ON": {
+      "artifact": "pool-operations-final-detach-ON.json",
+      "sha256": "aea32559341191cc889d0120dd1f38d853f352136d0bc0d5f8777cd3601b0040"
+    },
+    "pool-operations-final-initialization-ON": {
+      "artifact": "pool-operations-final-initialization-ON.json",
+      "sha256": "cb6397889f4400b2a7066ec5762cfeb1e6fad0709903111c87b56f6886c05d5f"
+    },
+    "pool-operations-final-initialization-getter-ON": {
+      "artifact": "pool-operations-final-initialization-getter-ON.json",
+      "sha256": "4262a6e70b846b8cbe18b1c51e0b0d407392e0bffa713ad476733b6a76d304f6"
+    },
+    "pool-operations-final-maintenance-ON": {
+      "artifact": "pool-operations-final-maintenance-ON.json",
+      "sha256": "2b9e324fa4a057407da9ed7a06faa198fa8346ee08ec724742367ed85397eeef"
+    },
+    "pool-operations-final-camera-ON": {
+      "artifact": "pool-operations-final-camera-ON.json",
+      "sha256": "5eaafe74a945dffa848d914cc359e18080d6e29ec0997768af07395e3693ec1c"
+    },
+    "pool-operations-final-lighting-ON": {
+      "artifact": "pool-operations-final-lighting-ON.json",
+      "sha256": "44252dd8fc4c38d4cbfbdc451f15f201a070d128b5c5fbec9ffe1fe704365c37"
+    },
+    "pool-operations-stack": {
+      "artifact": "pool-operations-stack.json",
+      "sha256": "81dd11ef3e3e12348701a68cc1b5a1a5c1466b6981795ab7259f81304242161a"
+    }
+  },
+  "diagnosticOnly": true,
+  "performanceComparable": false,
+  "pending": [
+    "Generic Pool constructor, direct public tryShrink and deprecated destructor diagnostics",
+    "DEBUG and other SDK warning formats and full invalid-input contracts",
+    "Mixed native/script allocation and complete VM destruction reentry",
+    "Current-source full Windows configurations and release-switch gates",
+    "Remaining Root services, runtime authority, private exports and full-frame default promotion"
+  ],
+  "sources": {
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "42683484ae77d8905c2c36a59bc6107438c5dfa16595c29dfee1c7a6525cd772",
+    "native/tests/2d-poc/pool-operations-fixture.js": "7d6a45f10427d7566f08de49a5ba7e38ed89a9ac61744b0d59bba94d57153f37",
+    "native/tests/2d-poc/run-pool-operations.cjs": "21d054a47d1e33b6210686ae1678c7b24968a42cba2c0c45ceb942aadc651498",
+    "native/tests/2d-poc/verify-pool-operations-checkpoint.cjs": "550220f34cc8b250eb4c1f5ee1424087760b13b1e4c8878de38bf59058bac5ef",
+    "native/tests/2d-poc/run-native-dispatch-stack.cjs": "9f1bb54b28ce6127d78afa3441a4c99ea3fc4d4dcd9490318039cb0692015fbf",
+    "native/.clang-format": "ba5bead2ec72abb5d5db9e841a96b1182af08adb6336083cf40118035c495a46"
+  }
+}

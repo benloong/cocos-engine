@@ -287,6 +287,9 @@ enum Method { FIELD,
               CONTAINER_REMOVE,
               SCALABLE_DESTROY,
               POOL_DESTROY,
+              POOL_ALLOC,
+              POOL_FREE,
+              POOL_FREE_ARRAY,
               SCENE_LOAD,
               SCENE_BATCH,
               NODE_BATCH,
@@ -2332,6 +2335,22 @@ bool installPoolDestroy(Value manager, Value instance, Value shrink) {
         const auto owner = prototype.As<v8::Object>();
         if (!owner->GetOwnPropertyDescriptor(context(), key("tryShrink")).ToLocal(&descriptor)) return false;
         if (descriptor->IsObject() && own(descriptor.As<v8::Object>(), "value", method) && method->StrictEquals(shrink)) {
+            const struct {
+                const char* name;
+                Method kind;
+                int length;
+                const char* source;
+            } operations[]{
+                {"alloc", POOL_ALLOC, 0, "alloc(){if(this._nextAvail<0){this._freePool.length=this._elementsPerBatch;for(leti=0;i<this._elementsPerBatch;i++){this._freePool[i]=this._ctor();}this._nextAvail=this._elementsPerBatch-1;}returnthis._freePool[this._nextAvail--];}"},
+                {"free", POOL_FREE, 1, "free(obj){this._freePool[++this._nextAvail]=obj;}"},
+                {"freeArray", POOL_FREE_ARRAY, 1, "freeArray(objs){this._freePool.length=this._nextAvail+1;Array.prototype.push.apply(this._freePool,objs);this._nextAvail+=objs.length;}"},
+            };
+            for (const auto& operation : operations) {
+                if (!owner->GetOwnPropertyDescriptor(context(), key(operation.name)).ToLocal(&descriptor)) return false;
+                if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original) || !geometryMethod(original, operation.source)) continue;
+                const auto snapshot = v8::Object::New(isolate());
+                if (!snapshot->CreateDataProperty(context(), key(operation.name), descriptor).FromMaybe(false) || !installMember(owner, snapshot, operation.name, operation.kind, operation.length, false, NO_SETTER, {}, true, true)) return false;
+            }
             if (!owner->GetOwnPropertyDescriptor(context(), key("destroy")).ToLocal(&descriptor)) return false;
             if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original) || !geometryMethod(original, "destroy(){constdtor=arguments.length>0?arguments[0]:null;if(dtor){warnID(14100);}constreadDtor=dtor||this._dtor;if(readDtor){for(leti=0;i<=this._nextAvail;i++){readDtor(this._freePool[i]);}}this._freePool.length=0;this._nextAvail=-1;super.destroy();}")) return true;
             const auto snapshot = v8::Object::New(isolate());
@@ -2347,6 +2366,65 @@ bool installPoolDestroy(Value manager, Value instance, Value shrink) {
         prototype = owner->GetPrototype();
     }
     return true;
+}
+bool configureRootPoolViews(cc::Root* owner);
+bool rootInitializationCall(Method kind, Object data, Value receiver, const Arguments& arguments) {
+    const auto arg = [&](size_t index) { return index < arguments.size() ? arguments[index] : undefined(); };
+    const auto capture = [&](int index, Value& value) { return get(data, v8::Integer::New(isolate(), index), value); };
+    Value value, method, ignored;
+    if (kind == ROOT_CTOR) {
+        auto* wrapper = receiver->IsObject() && !receiver->IsProxy() ? se::internal::getPrivate(isolate(), receiver) : nullptr;
+        auto* owner = wrapper && wrapper->_getClass() == __jsb_cc_Root_class ? static_cast<cc::Root*>(wrapper->getPrivateData()) : nullptr;
+        if (owner && !configureRootPoolViews(owner)) return false;
+        Value setup, legacy, internal, type, pool, parent, pipeline, prototype;
+        if (!capture(1, setup) || !set(receiver, "_device", arg(0)) || !get(setup, "legacy", legacy) || !get(legacy, "internal", internal) || !get(internal, "DataPoolManager", pool)) return false;
+        if (truth(pool) && (!get(legacy, "internal", internal) || !get(internal, "DataPoolManager", type) || !construct(type, {arg(0)}, type, pool))) return false;
+        if (!set(receiver, "_dataPoolMgr", pool)) return false;
+        if (!owner)
+            for (const auto* field : {"_modelPools", "_lightPools"})
+                if (!assetGlobal("Map", type) || !construct(type, {}, type, value) || !set(receiver, field, value)) return false;
+        if (!set(receiver, "_batcher", v8::Null(isolate())) || !get(setup, "pipeline", type) || !call(js(reflectPrototype), undefined(), {type}, parent) || !construct(parent, {}, type, pipeline)) return false;
+        // The internal processor keeps its existing prototype and actual super
+        // constructor; no extra script class or intermediate instance is exposed.
+        for (const auto& entry : {std::pair<const char*, const char*>{"eventTargetOn", "on"}, {"eventTargetOnce", "once"}})
+            if (!get(type, "prototype", prototype) || !call(js(reflectPrototype), undefined(), {prototype}, prototype) || !call(js(reflectGet), undefined(), {prototype, key(entry.second), pipeline}, value) || !set(pipeline, entry.first, value)) return false;
+        return set(receiver, "_pipelineEvent", pipeline) && dynamic(receiver, "_registerListeners", {}, ignored);
+    }
+    if (kind == ROOT_INIT) {
+        Value setup, devices, settings, category, layouts, pool;
+        if (!capture(1, setup) || !get(receiver, "_initialize", method) || !get(setup, "devices", devices) || !get(devices, "swapchain", value) || !call(method, receiver, {value}, ignored)) return false;
+        if (!get(setup, "settings", settings) || !get(settings, "querySettings", method) || !get(setup, "settingsType", category) || !get(category, "Category", category) || !get(category, "ANIMATION", category) || !call(method, settings, {category, key("customJointTextureLayouts")}, layouts)) return false;
+        if (!truth(layouts)) layouts = v8::Array::New(isolate());
+        if (!get(receiver, "_dataPoolMgr", pool)) return false;
+        return pool->IsNullOrUndefined() || (get(pool, "jointTexturePool", pool) && dynamic(pool, "registerCustomTextureLayouts", {layouts}, ignored));
+    }
+    return false;
+}
+bool poolOperationCall(Method kind, Value receiver, const Arguments& arguments, Value& result) {
+    const auto arg = [&](size_t index) { return index < arguments.size() ? arguments[index] : undefined(); };
+    Value ignored;
+    Value storage, endpoint, updated, previous, batch, item;
+    if (kind == POOL_ALLOC) {
+        int order;
+        bool unordered;
+        if (!get(receiver, "_nextAvail", endpoint) || !compare_native_pointer_values(endpoint, v8::Integer::New(isolate(), 0), order, unordered)) return false;
+        if (!unordered && order < 0) {
+            if (!get(receiver, "_freePool", storage) || !get(receiver, "_elementsPerBatch", batch) || !set(storage, "length", batch)) return false;
+            for (double index = 0;; ++index) {
+                if (!get(receiver, "_elementsPerBatch", batch) || !compare_native_pointer_values(v8::Number::New(isolate(), index), batch, order, unordered)) return false;
+                if (unordered || order >= 0) break;
+                // Keep the assignment target across a reentrant factory.
+                if (!get(receiver, "_freePool", storage) || !dynamic(receiver, "_ctor", {}, item) || !set(storage, v8::Number::New(isolate(), index), item)) return false;
+            }
+            if (!get(receiver, "_elementsPerBatch", batch) || !subtract_native_pointer_values(batch, v8::Integer::New(isolate(), 1), updated) || !set(receiver, "_nextAvail", updated)) return false;
+        }
+        return get(receiver, "_freePool", storage) && get(receiver, "_nextAvail", endpoint) && decrement_native_pointer_value(endpoint, updated, &previous) && set(receiver, "_nextAvail", updated) && get(storage, previous, result);
+    }
+    if (kind == POOL_FREE) return get(receiver, "_freePool", storage) && get(receiver, "_nextAvail", endpoint) && increment_native_pointer_value(endpoint, updated) && set(receiver, "_nextAvail", updated) && set(storage, updated, arg(0));
+    if (!get(receiver, "_freePool", storage) || !get(receiver, "_nextAvail", endpoint) || !add_native_pointer_values(endpoint, v8::Integer::New(isolate(), 1), updated) || !set(storage, "length", updated)) return false;
+    Value array, prototype, push, apply, length;
+    if (!assetGlobal("Array", array) || !get(array, "prototype", prototype) || !get(prototype, "push", push) || !get(push, "apply", apply) || !get(receiver, "_freePool", storage) || !call(apply, push, {storage, arg(0)}, ignored)) return false;
+    return get(receiver, "_nextAvail", endpoint) && get(arg(0), "length", length) && add_native_pointer_values(endpoint, length, updated) && set(receiver, "_nextAvail", updated);
 }
 template <class T>
 void updateRootPoolView(cc::Root* owner, T* object) {
@@ -4809,6 +4887,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         return set(arg(0), "_poolHandle", v8::Integer::New(isolate(), -1));
     }
     if (kind == SCALABLE_DESTROY) return capture(1, value) && dynamic(value, "removeContainer", {receiver}, ignored);
+    if (kind == POOL_ALLOC || kind == POOL_FREE || kind == POOL_FREE_ARRAY) return poolOperationCall(kind, receiver, arguments, result);
     if (kind == POOL_DESTROY) {
         Value original, prototype, destructor, endpoint, storage, item, parent;
         if (!capture(1, original) || !capture(2, prototype)) return false;
@@ -5729,32 +5808,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         if (value->IsObject() && value.As<v8::Object>()->IsCallable()) return dynamic(receiver, "_getNativeBatcher2D", {}, result);
         return get(receiver, "_batcher", result);
     }
-    if (kind == ROOT_CTOR) {
-        auto* wrapper = receiver->IsObject() && !receiver->IsProxy() ? se::internal::getPrivate(isolate(), receiver) : nullptr;
-        auto* owner = wrapper && wrapper->_getClass() == __jsb_cc_Root_class ? static_cast<cc::Root*>(wrapper->getPrivateData()) : nullptr;
-        if (owner && !configureRootPoolViews(owner)) return false;
-        Value setup, legacy, internal, type, pool, parent, pipeline, prototype;
-        if (!capture(1, setup) || !set(receiver, "_device", arg(0)) || !get(setup, "legacy", legacy) || !get(legacy, "internal", internal) || !get(internal, "DataPoolManager", pool)) return false;
-        if (truth(pool) && (!get(legacy, "internal", internal) || !get(internal, "DataPoolManager", type) || !construct(type, {arg(0)}, type, pool))) return false;
-        if (!set(receiver, "_dataPoolMgr", pool)) return false;
-        if (!owner)
-            for (const auto* field : {"_modelPools", "_lightPools"})
-                if (!assetGlobal("Map", type) || !construct(type, {}, type, value) || !set(receiver, field, value)) return false;
-        if (!set(receiver, "_batcher", v8::Null(isolate())) || !get(setup, "pipeline", type) || !call(js(reflectPrototype), undefined(), {type}, parent) || !construct(parent, {}, type, pipeline)) return false;
-        // The internal processor keeps its existing prototype and actual super
-        // constructor; no extra script class or intermediate instance is exposed.
-        for (const auto& entry : {std::pair<const char*, const char*>{"eventTargetOn", "on"}, {"eventTargetOnce", "once"}})
-            if (!get(type, "prototype", prototype) || !call(js(reflectPrototype), undefined(), {prototype}, prototype) || !call(js(reflectGet), undefined(), {prototype, key(entry.second), pipeline}, value) || !set(pipeline, entry.first, value)) return false;
-        return set(receiver, "_pipelineEvent", pipeline) && dynamic(receiver, "_registerListeners", {}, ignored);
-    }
-    if (kind == ROOT_INIT) {
-        Value setup, devices, settings, category, layouts, pool;
-        if (!capture(1, setup) || !get(receiver, "_initialize", method) || !get(setup, "devices", devices) || !get(devices, "swapchain", value) || !call(method, receiver, {value}, ignored)) return false;
-        if (!get(setup, "settings", settings) || !get(settings, "querySettings", method) || !get(setup, "settingsType", category) || !get(category, "Category", category) || !get(category, "ANIMATION", category) || !call(method, settings, {category, key("customJointTextureLayouts")}, layouts)) return false;
-        if (!truth(layouts)) layouts = v8::Array::New(isolate());
-        if (!get(receiver, "_dataPoolMgr", pool)) return false;
-        return pool->IsNullOrUndefined() || (get(pool, "jointTexturePool", pool) && dynamic(pool, "registerCustomTextureLayouts", {layouts}, ignored));
-    }
+    if (kind == ROOT_CTOR || kind == ROOT_INIT) return rootInitializationCall(kind, data, receiver, arguments);
     if (kind == ROOT_PIPELINE_ON || kind == ROOT_PIPELINE_ONCE) {
         Arguments values{arg(0), arg(1), arg(2)};
         if (kind == ROOT_PIPELINE_ON) values.push_back(arg(3));
