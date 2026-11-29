@@ -1,0 +1,68 @@
+{
+  "date": "2026-11-30",
+  "status": "Verified old PoC intermediates cleanup",
+  "deletedFiles": 206,
+  "deletedBytes": 75068355306,
+  "deletedGiB": 69.91285393573344,
+  "oldCacheDirectories": 88,
+  "freeBeforeGiB": 193.0594024658203,
+  "freeAfterGiB": 262.9717254638672,
+  "preservedFilesVerified": 17519,
+  "protectedFiles": [
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\CMakeCache.txt",
+      "sha256": "C8CEAFEF3748F36C8E27AF40D917073628DC44D1FA2BE82E089B6D973B8889C5"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-enable-release\\CMakeCache.txt",
+      "sha256": "625DA47EFA32EEE3CB026DEF137EF733D47265DA0C3325839D322F0BFEC2D441"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\gpu-win-release\\CMakeCache.txt",
+      "sha256": "C0D86C9CB31137F8F74E0EB8993BCEABAC433415DEE6648F8F3777DA211D495D"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\richtext-native-input\\signed-ON\\native-2d-m6-gpu.exe",
+      "sha256": "843E3E2D242E3B94E9E3898D969A84846202E8A064D578C12D5466BB94EE1FBF"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\richtext-component-ownership\\signed-ON\\native-2d-m6-gpu.exe",
+      "sha256": "2FD855D962E91D0C59B719DAD9A73556BD1F1CA58FE134A5B1619A5655B83A22"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\richtext-component-ownership\\data\\src\\cocos-js\\cc.js",
+      "sha256": "AD0A66F2BEB363E590936FF8D455A7311E5163FD10D476F3580DDD4DC7CAD45F"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\graphics-gpu-project\\build\\web-mobile\\cocos-js\\cc.js",
+      "sha256": "44A29B4929165BC92E8616C07053375812B2334CF2BE8C05DEB141D08FEA72DB"
+    }
+  ],
+  "manifest": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-old-intermediates-candidates.json",
+  "journal": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-old-intermediates-deleted.jsonl",
+  "script": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\cleanup-old-intermediates-20261130.ps1",
+  "preserved": [
+    "Current Release and core build caches",
+    "All executables and DLLs",
+    "All SDKs, resources and generated sources",
+    "CMake configuration and build files",
+    "Screenshots, logs and acceptance evidence"
+  ],
+  "limitation": "Historical caches need recompilation before linking; their old PDB and ILK files are no longer available for symbol debugging.",
+  "goalComplete": false,
+  "sourceCommit": "840f37b4a06633b5cb0db8f90fbd26ad6606c10a",
+  "evidence": [
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-old-intermediates-candidates.json",
+      "sha256": "59805DD58B3FDA86801BFB442F3E9E5E48A0F6AD6861A724A798B3A5F643D900"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-old-intermediates-deleted.jsonl",
+      "sha256": "05FBA9B318342584FF8FB8EBE74EA70F94829D69F28DD9D7711BF205FEF507CE"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\cleanup-old-intermediates-20261130.ps1",
+      "sha256": "7D89B9C8A023CF6F87BFF665C8ED44AAF5B7F17C6C58E8D65B3632321A61B44C"
+    }
+  ]
+}
