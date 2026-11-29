@@ -38,7 +38,7 @@ export function bindCamera (declaration: any): any {
         get () { const bits = mask.get!.call(this); return this._signedVisibility ? bits | 0 : bits; },
         set (value: number) { this._signedVisibility = value < 0; mask.set!.call(this, value >>> 0); },
     };
-    Object.defineProperties(proto, {
+    const properties = {
         visibility,
         _visibility: visibility,
         camera: { get () { return this._native.getCamera(); } },
@@ -85,7 +85,10 @@ export function bindCamera (declaration: any): any {
             get () { return this._targetTexture; },
             set (value) { this._targetTexture = value; },
         },
-    });
+    };
+    const nativeProperties = jsb.Node._installNativeShell?.length === 5
+        ? jsb.Node._installNativeShell(undefined, { cameraViews: { properties, mask, color: Color } }) : undefined;
+    Object.defineProperties(proto, nativeProperties || properties);
     proto._createCamera = function () { this._native.createCamera(); };
     proto._onTargetTextureChanged = function () { this.node?.emit(declaration.TARGET_TEXTURE_CHANGE, this); };
     proto._restoreNativeProperties = function () {
@@ -99,5 +102,10 @@ export function bindCamera (declaration: any): any {
         this._renderCamera.postProcess = this._postProcess;
         this._renderCamera.usePostProcess = this._usePostProcess;
     };
+    if (jsb.Node._installNativeShell?.length === 5) {
+        jsb.Node._installNativeShell(undefined, { cameraMethods: {
+            prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto), declaration, color: Color,
+        } });
+    }
     return type;
 }

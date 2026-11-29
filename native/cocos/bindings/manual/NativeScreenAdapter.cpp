@@ -127,7 +127,7 @@ enum WidgetMethod { W_INIT,
                     W_COUNT };
 std::array<se::Value, W_COUNT> widgetMethods;
 se::Value widgetManager, widgetView, widgetScreen, widgetVisible, widgetOperation, widgetInstall, functionCall;
-se::Value sizeClass, valueType, orientations, warn, warnID, reflectGet, reflectSet, reflectConstruct;
+se::Value sizeClass, valueType, orientations, warn, warnID, reflectGet, reflectSet, reflectConstruct, reflectPrototype;
 se::Value deviceRatio;
 bool editor{false}, installed{false};
 auto* isolate() { return v8::Isolate::GetCurrent(); }
@@ -198,7 +198,12 @@ bool construct(Value constructor, const std::vector<Value>& args, Value& result,
 }
 bool size(Value width, Value height, Value& result) {
     const auto constructor = js(sizeClass);
-    const auto parent = constructor.As<v8::Object>()->GetPrototype();
+    Value parent;
+    if (constructor->IsProxy()) {
+        Value inputs[]{constructor};
+        if (!js(reflectPrototype).As<v8::Function>()->Call(context(), undefined(), 1, inputs).ToLocal(&parent)) return false;
+    } else
+        parent = constructor.As<v8::Object>()->GetPrototype();
     if (parent->StrictEquals(js(valueType))) {
         Value prototype;
         if (!get(constructor, "prototype", prototype)) return false;
@@ -484,7 +489,12 @@ bool arrayPair(Value a, Value b, Value& result) {
 }
 bool rectangle(Value x, Value y, Value width, Value height, Value& result) {
     const auto constructor = js(policyRect);
-    const auto parent = constructor.As<v8::Object>()->GetPrototype();
+    Value parent;
+    if (constructor->IsProxy()) {
+        Value inputs[]{constructor};
+        if (!js(reflectPrototype).As<v8::Function>()->Call(context(), undefined(), 1, inputs).ToLocal(&parent)) return false;
+    } else
+        parent = constructor.As<v8::Object>()->GetPrototype();
     if (parent->StrictEquals(js(valueType))) {
         Value prototype;
         if (!get(constructor, "prototype", prototype)) return false;
@@ -812,7 +822,7 @@ bool invoke_native_window_method(Value owner, Value method, const std::vector<Va
 bool register_native_screen_adapter_methods() {
     Value reflect, value;
     if (!get(context()->Global(), "Reflect", reflect)) return false;
-    for (const auto& pair : {std::make_pair("get", &reflectGet), std::make_pair("set", &reflectSet), std::make_pair("construct", &reflectConstruct)}) {
+    for (const auto& pair : {std::make_pair("get", &reflectGet), std::make_pair("set", &reflectSet), std::make_pair("construct", &reflectConstruct), std::make_pair("getPrototypeOf", &reflectPrototype)}) {
         if (!get(reflect, pair.first, value)) return false;
         root(value, *pair.second);
     }
@@ -856,7 +866,7 @@ bool register_native_screen_adapter_methods() {
         for (auto* value : {&viewScreen, &viewAdapter, &viewSettings, &viewLegacy, &viewVisible, &viewSize, &viewPolicy, &viewSingleton, &viewError, &viewAssert}) value->setUndefined();
         viewEditor = false;
         for (auto* value : {&facadeAdapter, &facadeSettings, &facadeLegacy, &facadeError, &facadeWarn, &facadeWarnID, &facadeGetError}) value->setUndefined();
-        for (auto* value : {&sizeClass, &valueType, &orientations, &warn, &warnID, &reflectGet, &reflectSet, &reflectConstruct, &deviceRatio}) value->setUndefined();
+        for (auto* value : {&sizeClass, &valueType, &orientations, &warn, &warnID, &reflectGet, &reflectSet, &reflectConstruct, &reflectPrototype, &deviceRatio}) value->setUndefined();
         editor = installed = false;
     });
     return true;

@@ -11,7 +11,7 @@ export { Quat, quat } from './quat';
 export { Mat3 } from './mat3';
 export { Mat4, mat4 } from './mat4';
 export { Size, size } from './size';
-export { Rect, rect } from './rect';
+export { Rect, rect } from './rect.jsb';
 export { Color, color } from './color.jsb';
 export * from './utils';
 export * from './type-define';

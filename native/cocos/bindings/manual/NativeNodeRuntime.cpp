@@ -91,6 +91,16 @@ enum Method { FIELD,
               COMPONENT_CLASS_ASSERT,
               NODE_INSTANTIATE,
               VALUE_TYPE_SET,
+              CAMERA_VIEW_GET,
+              CAMERA_VIEW_SET,
+              CAMERA_SHELL_METHOD,
+              CAMERA_POST_GET,
+              CAMERA_POST_SET,
+              COLOR_TO_BITS,
+              RECT_SET_VALUE,
+              RECT_EQUALS,
+              RECT_CONSTRUCT,
+              RECT_FACTORY,
               SCENE_CTOR,
               SCENE_GLOBAL_GET,
               SCENE_GLOBAL_SET,
@@ -1139,7 +1149,11 @@ bool uiMath(bool size, Value& result) {
     return set(result, size ? "width" : "x", v8::Integer::New(isolate(), 0)) && set(result, size ? "height" : "y", v8::Integer::New(isolate(), 0));
 }
 bool componentValue(Value constructor, Value& result) {
-    const auto parent = constructor.As<v8::Object>()->GetPrototype();
+    Value parent;
+    if (constructor->IsProxy()) {
+        if (!call(js(reflectPrototype), undefined(), {constructor}, parent)) return false;
+    } else
+        parent = constructor.As<v8::Object>()->GetPrototype();
     return parent->StrictEquals(js(componentValueType)) ? allocate(constructor, result) : construct(parent, {}, constructor, result);
 }
 bool colorBytes(Value& result) {
@@ -1193,8 +1207,7 @@ bool colorData(Value view, Value bytes, bool binding = false) {
     property->CreateDataProperty(context(), key("value"), bytes).Check();
     return call(method, object, {view, key("_data"), property}, ignored);
 }
-bool rectValue(const Arguments& arguments, Value& result) {
-    if (!componentValue(js(componentRect), result)) return false;
+bool initializeRect(Value result, const Arguments& arguments) {
     const auto first = arguments.empty() ? undefined() : arguments[0];
     uint32_t index = 0;
     for (const char* name : {"x", "y", "width", "height"}) {
@@ -1209,6 +1222,9 @@ bool rectValue(const Arguments& arguments, Value& result) {
         ++index;
     }
     return true;
+}
+bool rectValue(const Arguments& arguments, Value& result) {
+    return componentValue(js(componentRect), result) && initializeRect(result, arguments);
 }
 bool initializeCamera(Value receiver) {
     Value native, bits, color, method, ignored, rect;
@@ -2603,12 +2619,12 @@ bool configureComponentValues(Value values) {
             for (const char* name : {"r", "g", "b", "a"}) {
                 if (!installMember(proto, descriptors, name, COLOR_GET, 0, true, COLOR_SET, {key(std::to_string(channel++).c_str())}, true, true)) return false;
             }
-            if (!installMember(proto, descriptors, "set", COLOR_SET_VALUE, 4, false, NO_SETTER, {}, true, true) || !installMember(proto, descriptors, "clone", COLOR_CLONE, 0, false, NO_SETTER, {}, true, true) || !installMember(proto, descriptors, "fromHEX", COLOR_FROM_HEX, 1, false, NO_SETTER, {}, true, true) || !get(values, "colorStatics", snapshot) || !snapshot->IsObject() || !installMember(constructor.As<v8::Object>(), snapshot.As<v8::Object>(), "fromUint32", COLOR_FROM_BITS, 2, false, NO_SETTER, {}, true, true)) return false;
+            if (!installMember(proto, descriptors, "set", COLOR_SET_VALUE, 4, false, NO_SETTER, {}, true, true) || !installMember(proto, descriptors, "clone", COLOR_CLONE, 0, false, NO_SETTER, {}, true, true) || !installMember(proto, descriptors, "fromHEX", COLOR_FROM_HEX, 1, false, NO_SETTER, {}, true, true) || !get(values, "colorStatics", snapshot) || !snapshot->IsObject() || !installMember(constructor.As<v8::Object>(), snapshot.As<v8::Object>(), "fromUint32", COLOR_FROM_BITS, 2, false, NO_SETTER, {}, true, true) || !installMember(constructor.As<v8::Object>(), snapshot.As<v8::Object>(), "toUint32", COLOR_TO_BITS, 1, false, NO_SETTER, {}, true, true)) return false;
         }
         if (!get(values, "rect", constructor)) return false;
         if (constructor->IsFunction() && !componentRect.isObject()) {
             root(constructor, componentRect);
-            if (!get(constructor, "prototype", prototype) || !prototype->IsObject() || !get(values, "rectDescriptors", snapshot) || !snapshot->IsObject() || !installMember(prototype.As<v8::Object>(), snapshot.As<v8::Object>(), "clone", RECT_CLONE, 0, false, NO_SETTER, {}, true, true)) return false;
+            if (!get(constructor, "prototype", prototype) || !prototype->IsObject() || !get(values, "rectDescriptors", snapshot) || !snapshot->IsObject() || !installMember(prototype.As<v8::Object>(), snapshot.As<v8::Object>(), "clone", RECT_CLONE, 0, false, NO_SETTER, {}, true, true) || !installMember(prototype.As<v8::Object>(), snapshot.As<v8::Object>(), "set", RECT_SET_VALUE, 4, false, NO_SETTER, {}, true, true) || !installMember(prototype.As<v8::Object>(), snapshot.As<v8::Object>(), "equals", RECT_EQUALS, 1, false, NO_SETTER, {}, true, true)) return false;
         }
     }
     return true;
@@ -5866,6 +5882,150 @@ bool builtinCameraCall(Method kind, Object data, Value receiver, const Arguments
     }
     return false;
 }
+bool cameraShellCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
+    const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
+    Value setup, name, value, other, native, method, ignored;
+    result = undefined();
+    if (kind == RECT_CONSTRUCT) {
+        Value base, parent;
+        if (!capture(1, base) || !call(js(reflectPrototype), undefined(), {arg(0)}, parent)) return false;
+        if (parent->StrictEquals(base)) {
+            if (!allocate(arg(2), result)) return false;
+        } else if (!construct(parent, {}, arg(2), result))
+            return false;
+        Arguments coordinates;
+        for (uint32_t i = 0; i < 4; ++i) {
+            if (!get(arg(1), v8::Integer::NewFromUnsigned(isolate(), i), value)) return false;
+            coordinates.push_back(value);
+        }
+        return initializeRect(result, coordinates);
+    }
+    if (kind == RECT_FACTORY) return capture(1, value) && construct(value, {arg(0), arg(1), arg(2), arg(3)}, value, result);
+    if (kind == COLOR_TO_BITS) {
+        uint32_t packed = 0;
+        int shift = 24;
+        for (const char* channel : {"a", "b", "g", "r"}) {
+            int32_t number;
+            if (!get(arg(0), channel, value) || !bitwise_native_pointer_values(value, v8::Integer::New(isolate(), 0), true, value) || !value->Int32Value(context()).To(&number)) return false;
+            packed |= static_cast<uint32_t>(number) << shift;
+            shift -= 8;
+        }
+        result = v8::Integer::NewFromUnsigned(isolate(), packed);
+        return true;
+    }
+    if (kind == RECT_SET_VALUE || kind == RECT_EQUALS) {
+        const bool object = (arg(0)->IsObject() && !arg(0).As<v8::Object>()->IsCallable()) || arg(0)->IsNull();
+        int index = 0;
+        for (const char* field : {"x", "y", "width", "height"}) {
+            if (kind == RECT_EQUALS) {
+                if (!get(receiver, field, value) || !get(arg(0), field, other)) return false;
+                if (!value->StrictEquals(other)) {
+                    result = v8::False(isolate());
+                    return true;
+                }
+            } else {
+                if (object) {
+                    if (!get(arg(0), field, value)) return false;
+                } else {
+                    value = arg(index);
+                    if (!truth(value)) value = v8::Integer::New(isolate(), 0);
+                }
+                if (!set(receiver, field, value)) return false;
+            }
+            ++index;
+        }
+        result = kind == RECT_EQUALS ? Value(v8::True(isolate())) : receiver;
+        return true;
+    }
+    if (kind == CAMERA_POST_GET || kind == CAMERA_POST_SET) {
+        Value field;
+        if (!capture(1, name) || !capture(2, field)) return false;
+        if (kind == CAMERA_POST_GET) return get(receiver, field, result);
+        if (!set(receiver, field, arg(0)) || !get(receiver, "_camera", value)) return false;
+        return !truth(value) || (get(receiver, "_camera", value) && set(value, name, arg(0)));
+    }
+    if (!capture(1, setup) || !capture(2, name)) return false;
+    const v8::String::Utf8Value text(isolate(), name);
+    const std::string_view field(*text, text.length());
+    if (kind == CAMERA_SHELL_METHOD) {
+        if (field == "_createCamera") return get(receiver, "_native", native) && dynamic(native, "createCamera", {}, ignored);
+        if (field == "_onTargetTextureChanged") {
+            Value declaration;
+            if (!get(receiver, "node", value)) return false;
+            return value->IsNullOrUndefined() || (get(value, "emit", method) && get(setup, "declaration", declaration) && get(declaration, "TARGET_TEXTURE_CHANGE", other) && call(method, value, {other, receiver}, ignored));
+        }
+        if (field == "_onCameraCreated") {
+            if (!get(receiver, "camera", value) || !set(receiver, "_renderCamera", value) || !get(receiver, "_renderCamera", value) || !get(receiver, "_postProcess", other) || !set(value, "postProcess", other)) return false;
+            return get(receiver, "_renderCamera", value) && get(receiver, "_usePostProcess", other) && set(value, "usePostProcess", other);
+        }
+        if (!get(receiver, "_native", native) || !get(native, "setColor", method) || !get(setup, "color", value) || !get(value, "toUint32", other)) return false;
+        Value color;
+        if (!get(receiver, "_colorValue", color) || !call(other, value, {color}, color) || !call(method, native, {color}, ignored)) return false;
+        return get(receiver, "_native", native) && get(native, "setViewport", method) && get(receiver, "_rectValue", value) && call(method, native, {value}, ignored);
+    }
+    const char* alias = field == "clearColor" ? "_color" : field == "rect"        ? "_rect"
+                                                       : field == "targetTexture" ? "_targetTexture"
+                                                       : field == "_camera"       ? "camera"
+                                                                                  : nullptr;
+    if (alias) return kind == CAMERA_VIEW_GET ? get(receiver, alias, result) : set(receiver, alias, arg(0));
+    if (field == "visibility") {
+        Value mask, invoker;
+        if (kind == CAMERA_VIEW_SET) {
+            int order;
+            bool unordered;
+            if (!compare_native_pointer_values(arg(0), v8::Integer::New(isolate(), 0), order, unordered) || !set(receiver, "_signedVisibility", v8::Boolean::New(isolate(), !unordered && order < 0))) return false;
+        }
+        if (!get(setup, "mask", mask) || !get(mask, kind == CAMERA_VIEW_GET ? "get" : "set", method) || !get(method, "call", invoker)) return false;
+        if (kind == CAMERA_VIEW_SET) {
+            uint32_t bits;
+            return bitwise_native_pointer_values(arg(0), v8::Integer::New(isolate(), 0), true, value) && value->Uint32Value(context()).To(&bits) && invokeCall(method, invoker, receiver, {v8::Integer::NewFromUnsigned(isolate(), bits)}, ignored);
+        }
+        if (!invokeCall(method, invoker, receiver, {}, result) || !get(receiver, "_signedVisibility", value)) return false;
+        if (truth(value)) {
+            if (!bitwise_native_pointer_values(result, v8::Integer::New(isolate(), 0), true, result)) return false;
+        }
+        return true;
+    }
+    if (field == "camera") return get(receiver, "_native", native) && dynamic(native, "getCamera", {}, result);
+    if (field == "_color") {
+        if (kind == CAMERA_VIEW_GET) {
+            if (!get(receiver, "_native", native)) return false;
+            value = undefined();
+            if (!native->IsNullOrUndefined() && !dynamic(native, "getColor", {}, value)) return false;
+            if (!value->IsUndefined()) {
+                if (!get(receiver, "_lastColor", other)) return false;
+                if (!value->StrictEquals(other)) {
+                    Value color;
+                    if (!set(receiver, "_lastColor", value) || !get(setup, "color", color) || !get(color, "fromUint32", method) || !get(receiver, "_colorValue", other) || !call(method, color, {other, value}, ignored)) return false;
+                }
+            }
+            return get(receiver, "_colorValue", result);
+        }
+        if (!get(receiver, "_colorValue", value) || !dynamic(value, "set", {arg(0)}, ignored) || !get(setup, "color", value) || !dynamic(value, "toUint32", {arg(0)}, other) || !set(receiver, "_lastColor", other)) return false;
+        return get(receiver, "_native", native) && get(native, "setColor", method) && get(receiver, "_lastColor", value) && call(method, native, {value}, ignored);
+    }
+    if (field == "_rect") {
+        if (kind == CAMERA_VIEW_SET) return set(receiver, "_rectValue", arg(0)) && get(receiver, "_lastViewport", value) && dynamic(value, "set", {arg(0)}, ignored) && get(receiver, "_native", native) && dynamic(native, "setViewport", {arg(0)}, ignored);
+        if (!get(receiver, "_native", native)) return false;
+        value = undefined();
+        if (!native->IsNullOrUndefined() && !dynamic(native, "getViewport", {}, value)) return false;
+        if (truth(value)) {
+            if (!get(receiver, "_lastViewport", other) || !dynamic(other, "equals", {value}, other)) return false;
+            if (!truth(other) && (!get(receiver, "_lastViewport", other) || !dynamic(other, "set", {value}, ignored) || !get(receiver, "_rectValue", other) || !dynamic(other, "set", {value}, ignored))) return false;
+        }
+        return get(receiver, "_rectValue", result);
+    }
+    if (field == "_targetTexture") {
+        if (!get(receiver, "_native", native)) return false;
+        if (kind == CAMERA_VIEW_SET) return dynamic(native, "setTargetTexture", {arg(0)}, ignored);
+        result = undefined();
+        if (!native->IsNullOrUndefined() && !dynamic(native, "getTargetTexture", {}, result)) return false;
+        if (!truth(result)) result = v8::Null(isolate());
+        return true;
+    }
+    return fail("Invalid Camera shell operation");
+}
 bool componentRestoreCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
@@ -8369,6 +8529,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (!data->Get(context(), 0).ToLocal(&value)) return false;
     const auto kind = static_cast<Method>(value.As<v8::Int32>()->Value());
     if (kind >= COMPONENT_RESTORE_SET && kind <= VALUE_TYPE_SET) return componentRestoreCall(kind, data, receiver, arguments, result);
+    if (kind >= CAMERA_VIEW_GET && kind <= RECT_FACTORY) return cameraShellCall(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_SNAPSHOT && componentRestore.isObject()) return restoreSnapshot(receiver, result);
     return runBody(data, receiver, arguments, result);
 }
@@ -8471,10 +8632,10 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
             builtinPipelineObserverCleanup = false;
         });
     };
-    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837 || length == 2553517) {
+    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837 || length == 2553517 || length == 2555237) {
         uint64_t sdkHash = UINT64_C(14695981039346656037);
         for (const unsigned char byte : text) sdkHash = (sdkHash ^ byte) * UINT64_C(1099511628211);
-        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85) || sdkHash == UINT64_C(0x164e39d397a702bb)) {
+        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85) || sdkHash == UINT64_C(0x164e39d397a702bb) || sdkHash == UINT64_C(0xc6aa283b47fca24d)) {
             registerCleanup();
             geometryScripts.push_back(scriptId);
         }
@@ -8690,6 +8851,45 @@ bool configure_native_node_runtime_accessors(Object metadata) {
 bool configure_native_node_views(Object metadata, Value& response) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
+    if (!get(metadata, "cameraViews", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        Value properties, visibility = undefined();
+        if (!get(setup, "properties", properties) || !properties->IsObject()) return false;
+        const auto packet = v8::Object::New(isolate());
+        v8::Local<v8::Array> names;
+        if (!properties.As<v8::Object>()->GetOwnPropertyNames(context()).ToLocal(&names)) return false;
+        for (uint32_t i = 0; i < names->Length(); ++i) {
+            Value name, original, property, method;
+            if (!names->Get(context(), i).ToLocal(&name) || !get(properties, name, original)) return false;
+            if (name->StrictEquals(key("_depth")) || name->StrictEquals(key("_stencil")))
+                property = original;
+            else if (name->StrictEquals(key("_visibility")))
+                property = visibility;
+            else {
+                const auto descriptor = v8::Object::New(isolate());
+                if (!copyEnumerable(original, descriptor) || !make(CAMERA_VIEW_GET, "get", 0, {setup, name}, method, false, true) || !set(descriptor, "get", method)) return false;
+                Value setter;
+                if (!get(original, "set", setter)) return false;
+                if (!setter->IsUndefined() && (!make(CAMERA_VIEW_SET, "set", 1, {setup, name}, method, false, true) || !set(descriptor, "set", method))) return false;
+                property = descriptor;
+            }
+            if (name->StrictEquals(key("visibility"))) visibility = property;
+            if (!packet->CreateDataProperty(context(), name.As<v8::Name>(), property).FromMaybe(false)) return false;
+        }
+        response = packet;
+    }
+    if (!get(metadata, "cameraMethods", setup)) return false;
+    if (setup->IsObject()) {
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
+        const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
+        for (const char* name : {"_createCamera", "_onTargetTextureChanged", "_restoreNativeProperties", "_onCameraCreated"})
+            if (!installMember(proto, snapshot, name, CAMERA_SHELL_METHOD, 0, false, NO_SETTER, {setup, key(name)}, false, true)) return false;
+        for (const char* name : {"postProcess", "usePostProcess"}) {
+            const auto field = std::string("_") + name;
+            if (!installMember(proto, snapshot, name, CAMERA_POST_GET, 0, true, CAMERA_POST_SET, {key(name), key(field.c_str())}, true, true)) return false;
+        }
+    }
     if (!get(metadata, "componentClasses", setup)) return false;
     if (setup->IsObject()) {
         initialize();
@@ -8945,6 +9145,34 @@ bool configure_native_node_views(Object metadata, Value& response) {
             if (!owner.As<v8::Object>()->DefineProperty(context(), key("isValid"), property).FromMaybe(false)) return false;
         }
         response = value;
+    }
+    if (!get(metadata, "rectConstructor", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        Value base, constructTrap, applyTrap, current, registry, legacyObject, factory, body;
+        if (!get(setup, "type", type) || !get(setup, "base", base) || !get(type, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
+        root(base, componentValueType);
+        const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
+        if (!installMember(proto, snapshot, "clone", RECT_CLONE, 0, false, NO_SETTER, {}, true, true) || !installMember(proto, snapshot, "set", RECT_SET_VALUE, 4, false, NO_SETTER, {}, true, true) || !installMember(proto, snapshot, "equals", RECT_EQUALS, 1, false, NO_SETTER, {}, true, true)) return false;
+        const auto handler = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
+        v8::Local<v8::Proxy> proxy;
+        if (!make(RECT_CONSTRUCT, "construct", 3, {base}, constructTrap) || !make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key("Rect")}, applyTrap) || !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) || !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
+        root(proxy, componentRect);
+        if (!proto->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
+        Value original, writable, enumerable, configurable;
+        if (current->IsObject() && own(current.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {
+            if (!get(current, "writable", writable) || !get(current, "enumerable", enumerable) || !get(current, "configurable", configurable)) return false;
+            v8::PropertyDescriptor descriptor(proxy, truth(writable));
+            descriptor.set_enumerable(truth(enumerable));
+            descriptor.set_configurable(truth(configurable));
+            if (!proto->DefineProperty(context(), key("constructor"), descriptor).FromMaybe(false)) return false;
+        }
+        if (!get(setup, "factory", factory) || !make(RECT_FACTORY, "rect", 0, {proxy}, body, true) || !publicUtilityProxy(factory, body, value) || !packet->CreateDataProperty(context(), key("type"), proxy).FromMaybe(false) || !packet->CreateDataProperty(context(), key("factory"), value).FromMaybe(false) || !get(setup, "legacy", legacyObject) || !set(legacyObject, "Rect", proxy) || !set(legacyObject, "rect", value)) return false;
+        for (const auto* name : {"ids", "names"}) {
+            if (!get(setup, name, registry) || !get(registry, "cc.Rect", current)) return false;
+            if (current->StrictEquals(type) && !set(registry, "cc.Rect", proxy)) return false;
+        }
+        response = packet;
     }
     if (!get(metadata, "colorConstructor", setup)) return false;
     if (setup->IsObject()) {

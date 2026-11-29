@@ -1,0 +1,133 @@
+{
+  "date": "2026-11-29",
+  "batch": 88,
+  "predecessor": "f1a61d7800",
+  "status": "Native Camera special views/restoration, public Rect construction and value operations checkpoint",
+  "goalComplete": false,
+  "allGatesAccepted": false,
+  "scope": "Windows MSVC x64 instrumented Release ON/OFF/components-only; Native two VMs; full Camera shell only on component API configurations",
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-node-component-restore-checkpoint.json",
+    "sha256": "b22315fb8e8dc694e88f59dcdae32ff2e572f3e46431de8fe25c1e22b636bf69"
+  },
+  "configurations": {
+    "ON": {
+      "player": "03c80e14867e2c538ac569fb71b4a97862c29985befc3659069929ef8317393b",
+      "api": "ON",
+      "director": "ON",
+      "camera": "ac631aefa8f5bf597ced996757ffba4624020efbf2653f5ae652a0cc27ae3003",
+      "cameraEngineIntervals": 0,
+      "graph": "d476d5fc9979730f88c482f8030971ab91bb3b76ea13bbf3d249107b6891676b"
+    },
+    "OFF": {
+      "player": "78e721510bae196349c61fa687864ffb88a6459797f04a37e141d70174256123",
+      "api": "OFF",
+      "director": "OFF",
+      "camera": "fd884753c3d2283f4f1f60723062eebecaeaaade899d7667a88d70adcc932c15",
+      "cameraEngineIntervals": 19,
+      "graph": "06d057096ac6ba9e169adea6deb9dded681df4c00f7f09cabf06c73f48a9064d"
+    },
+    "components-only": {
+      "player": "a9b4608f3f0288addcddae254a602b00040023a08a63113d02b3b274fad4da53",
+      "api": "ON",
+      "director": "OFF",
+      "camera": "9aac66fad7ac14a55951f25ddeaaefd851d525ccf2f32ef44b846d2f91b18cf5",
+      "cameraEngineIntervals": 54,
+      "graph": "96389dbef530abe97a6f438d20588b702b138085ed77c1455eef5a438bdc3481"
+    }
+  },
+  "engineJS": "2008786c16c8196812da69b51946ccc1a3b6c072c43acb04050afb754f53ac5f",
+  "web": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db",
+  "gates": {
+    "cameraSpecialViews": true,
+    "sharedDescriptorIdentity": true,
+    "signedVisibility": true,
+    "bitwiseBigIntErrors": true,
+    "colorAndViewportCaches": true,
+    "optionalNative": true,
+    "borrowedCalls": true,
+    "dynamicMethodsAndGetters": true,
+    "rawExceptions": true,
+    "cameraRestoration": true,
+    "renderCameraCreatedCallback": true,
+    "postProcessHandoff": true,
+    "nativeNodeCameraCanvasClone": true,
+    "publicRectConstructorAndFactory": true,
+    "derivedRect": true,
+    "reflectNewTarget": true,
+    "dynamicRectParentAndClone": true,
+    "constructorPartialState": true,
+    "rectSetAndEquals": true,
+    "colorToUint32": true,
+    "rectRegistryAndDeserializeIdentity": true,
+    "screenAdapterProxyConstructors": true,
+    "twoVMsAndGC": true,
+    "metadataObserverNotRunInIntervals": true,
+    "previousSDK": true,
+    "webUnchanged": true,
+    "nativeFormat": true,
+    "noNewPublicTypes": true,
+    "noNewSmartPointers": true,
+    "completeCameraAPI": false,
+    "completeMathAPI": false,
+    "completeCloneAPI": false,
+    "legacyShellFrozenView": false,
+    "actualDebugSDK": false,
+    "ordinaryReleaseRollback": false,
+    "fullWindowsCohort": false,
+    "fullFrame": false
+  },
+  "observations": {
+    "nativeCameraIntervals": 110,
+    "nativeCameraZeroEngine": 110,
+    "priorPlayerSameSDKEngineIntervals": 106,
+    "nodeRestoreZeroEngine": 76,
+    "previousNodeRestoreCameraResiduals": 2,
+    "currentNodeRestoreCameraResiduals": 0,
+    "genericGraphZeroEngine": 48,
+    "otherRegressionZeroEngine": 356,
+    "zeroEngineTotal": 590,
+    "componentsOnlyCameraIntervals": 55,
+    "componentsOnlyEngineIntervals": 54,
+    "allOffMathIntervals": 20,
+    "allOffEngineIntervals": 19
+  },
+  "calibration": {
+    "previousPlayer": "e0e9a87e7e350014c5613207a07233f5be4e0a078567a03f9de004cef72e3ea8",
+    "sameNewSDK": true,
+    "report": "5dfd18712e896cac53390bfffda06ce41dce372dba9e35e6273532ce4586066b"
+  },
+  "regression": {
+    "restore": "9118a5dc8f035dae57dc2cda8e26c2cf3a972207808adbf4125055b2a0b3fffb",
+    "constructor": "122980996679b1f452c71aedbd3061da471a5e1f511b8a8b42b7c12c9a6905ab",
+    "resolver": "a02822f6e73e2aaea800dc141dc79ccf830d769f067f9b4e36c5d34da0140981",
+    "queries": "83ca9b32b1d2df9192e1cd506347c0e0b50ae8d2807c0e58d48c41461d26d9ef",
+    "color": "c116403bfe31f7573c7326464387758a4cf99b4ab199181483903ac8321c8347",
+    "bindings": "8d04aa1ede38f9d7376a4d9fcb085307bb0be3b00d70c249a385e38ecf370501",
+    "pointer": "354a4f2efb8b1b80721abeb8393794319e4d3bd46d7c43a517caac8ca6067f31",
+    "old-SDK-bindings.json": "48c66e10408946c1bdabdc83add7de1ccf5b80113c5c95ab0c88fd29046bb20f",
+    "widgets.json": "e45a17baaf0ec40380c80e81e3cbf9eee6553e4ccf455ef8e633a790268e016b",
+    "camera-canvas.json": "eb555f5343132839848e6618fcfbfe9daee991af2fc454b6d5b59abd1e272283",
+    "tsc.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jest.log": "d4f228a10ff062cdc214b09423f636c2775b994b552fe007dfc6d1179defeecc",
+    "format.log": "4dab609f23a55020c04deea11908713886ccba7d69b0c54455f2f2c473c9e1c1",
+    "web-build.log": "cb2619325392028d8462ae25b0a3753b56aceceaeaa08fd3a4e23f1223beeb40"
+  },
+  "sourceHashes": {
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "1c92774b6c0c1d699777b159a38d5acc91076f38427e93394ad00199635fe96d",
+    "native/cocos/bindings/manual/NativeScreenAdapter.cpp": "53df13e6035dc5b78acd9d9c2327ec0d750cb41671d5a65b1d5612c182521d91",
+    "cocos/core/math/index.jsb.ts": "9202ecd2ab5d459c1a07208c2ca76b967d8ca680823bfebb1b73059b73df1759",
+    "cocos/core/math/rect.jsb.ts": "a7ffe3ea32f28fc8d138f77c9980d7fd911d6413531e065f5938ad7e3981b72e",
+    "cocos/misc/camera-component.jsb.ts": "9bfe15465bcd804ebe0a537bdc4cc719e46e39b21a2ea70afd5ab4c52ba7a0c5",
+    "native/tests/2d-poc/camera-special-views-fixture.js": "95434cb810c675bc9c3d444c1812a5f504bd672ab41e249799365c3dbd671c9a",
+    "native/tests/2d-poc/run-camera-special-views.cjs": "f488bab930f8a6bfbd26a532f46a58535de3ad22da06af37987d96b4fa14109a",
+    "native/tests/2d-poc/verify-camera-special-views.cjs": "8f0e5f8599b19ff6d24e6ef05c4e80500df1b3143dc366a455ea0fff116d292b"
+  },
+  "pending": [
+    "Camera coordinate conversion APIs and remaining math/lexical constructors",
+    "Other default renderer restoration, Prefab hooks and ScriptComponent construction",
+    "Prior legacy shell frozen-child-view gate and current-source full Windows cohort",
+    "Other UI/Root/registry services, OS/pixels, ordinary Release rollback, actual DEBUG/Editor and other platforms"
+  ],
+  "limitations": "C++ does not serialize/deserialize. Rect retains shared declarations and serialization schema; identity/deserialization is checked outside the measured API intervals. Public Rect changes do not replace all lexical imports. All-OFF has no direct Camera shell and checks common math plus graph fallback. API intervals are not a whole-frame acceptance result."
+}

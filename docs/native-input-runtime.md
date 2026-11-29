@@ -3474,6 +3474,28 @@ node native/tests/2d-poc/run-node-component-restore.cjs <player.exe> <data目录
 node native/tests/2d-poc/verify-node-component-restore.cjs native/tests/2d-poc/build/native-director-stage3/node-component-restore docs/acceptance/native-2d-20261129/native-node-component-restore-checkpoint.json
 ```
 
+### Native Camera 特殊视图与 Rect 构造检查点
+
+上批 Camera/Canvas 克隆仍执行 Camera 薄壳访问器、恢复方法及 Rect/Color 运算。本轮由 C++ 接管 visibility/_visibility、camera/_camera、颜色/视口缓存和别名、目标纹理、postProcess/usePostProcess、创建/目标纹理事件/属性恢复/相机创建后的交接。JSB 只提供原声明、描述符和默认函数身份；不可重配置的属性在首次 Object.defineProperties 前直接选择 C++ 描述符，保留原 configurable/enumerable、getter/setter 名称与参数个数，以及两个 visibility 属性共享函数的身份。
+
+visibility 保留用户写入值的正负表示，后端仍存储32 位掩码。比较、状态写入、mask.set.call 选择和无符号转换按原顺序进行；BigInt 转换失败后保留原部分状态。位运算使用既有 C++ 运算语义，保持 getter/valueOf 的顺序、混合 BigInt 的错误消息和原始异常。颜色与 Rect 视图延续缓存身份、原值比较、重复字段读取和动态 set/equals/fromUint32/toUint32；可选 `_native`、借用接收者、用户覆写和方法选择时机均与回退对照。
+
+专项把调用者在测量区间内 new Rect 的行为也纳入后，接管公开 Rect 构造与 rect 工厂。Native math 出口选择 rect.jsb.ts 的声明薄壳，沿用共享 Rect 原型、静态字段、类注册及序列化 schema；C++ 代理保留构造器/工厂的属性形状、派生、Reflect newTarget、非对象 prototype、继承 setter、严格写入的部分状态和动态父构造器。Rect.clone 与公开构造保持一致的 newTarget；内部直接导入原类的其他引用仍列入后续迁移，不把公开出口完成扩展为所有 Rect 代码已下沉。
+
+构造代理接入时暴露了运行时值构造及屏幕适配直接读取 V8 Proxy 原型的问题。两处改为通过保存的 Reflect.getPrototypeOf 获取代理的实际父构造器，普通构造器保持原路径；屏幕适配同时覆盖其 Size/Rect 分支，新增句柄沿现有 VM 清理流程释放。最终二进制重新验证启动、窗口/对齐数值、渲染和双 VM，临时诊断代码已移除。不新增智能指针、玩家类型或内部实现类导出，Web 及共享 Rect/Color/Camera 源实现不改。
+
+Windows MSVC x64 instrumented Release 的 Native 与仅组件开启配置均执行55 项操作；Native 重启 VM 后共110 个区间全部无引擎脚本。覆盖位打包与数值转换、BigInt/原始异常、Rect 构造/工厂/派生/newTarget/动态父类、字段和函数元数据、短路比较/部分写入、Camera 描述符/缓存/别名、动态方法及 getter、可选接收者、真实 Camera 创建、创建后回调、postProcess 交接、实际 Camera/Canvas 克隆和 GC。只读取安装元数据的观察器包装在测量区间内没有执行。关闭全部组件 API 的配置没有直接 Camera 薄壳，执行20 项共同数学操作；三个配置的数学结果一致，Native 与仅组件开启的 Camera 结果/访问轨迹一致。旧播放器配同一新 SDK 的110 个区间仍有106 个引擎脚本残留，结果与当前一致，保留正校准。
+
+原组件恢复76 个区间现在全部无引擎脚本，上一批 Camera/Canvas 克隆的两个残留关闭；原对象图48 个和构造/解析/查询/Color/控件/指针356 个区间继续通过，加上本批110 个，合计590 个通过区间。ON/OFF/仅组件配置的对象图结果相同；旧 SDK 绑定40 个区间、Widget 数值双 VM/1152 用例、Camera/Canvas 与复合渲染、八套/40 项 Jest、TypeScript、两个 C++ 文件的 clang-format 12.0.1 通过。实际 HTML5 重建 SHA-256 保持 `44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db`。[核验记录](acceptance/native-2d-20261129/native-camera-special-views-checkpoint.json)
+
+反序列化与注册身份在 API 测量区间之外验证；C++ 不实现 serialize/deserialize。下一步迁移 Camera 坐标转换等其余入口，再覆盖其他默认渲染器恢复、Prefab 钩子、ScriptComponent 构造及其余数学/内部 lexical 引用。此前旧壳层冻结子节点视图检查尚未关闭，当前源码完整 Windows 队列、普通 Release 回退、OS/像素、其余 UI/Root/注册表、内部隐藏及 DEBUG/其他平台继续开放；本批 API 验收不代表整帧目标完成。
+
+```powershell
+node native/tests/2d-poc/run-camera-special-views.cjs <player.exe> <data目录> <输出.json> ON
+# 仅组件与全部关闭配置使用 OFF 参数；全部关闭配置执行共同数学 API。
+node native/tests/2d-poc/verify-camera-special-views.cjs native/tests/2d-poc/build/native-director-stage3/camera-special-views docs/acceptance/native-2d-20261129/native-camera-special-views-checkpoint.json
+```
+
 ### PoC build 重复运行时清理
 
 用户要求腾出构建空间后，检查发现旧临时运行目录的 DLL 副本约占 629 GiB。本次按保留快照逐文件核对名称、大小和 SHA-256，仅删除旧临时运行目录中的重复普通 DLL；跳过链接、活动播放器、当前控件测试目录、CMake 缓存及正式基线目录。共删除 47,776 个文件，释放 74.39 GiB，结束时可用 80.01 GiB。逐个删除路径复核不存在，41 个保留参照文件哈希不变，SDK、资源、可执行文件及日志均保留。
