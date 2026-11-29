@@ -7,7 +7,8 @@
 | 对象或入口 | 当前状态 | 尚未满足的最终要求 |
 | --- | --- | --- |
 | [Component](../native/cocos/core/component/Component.h) 与[实现](../native/cocos/core/component/Component.cpp) | Node 已持有组件强引用数组，但 Component 仍用组件 ID 是否为空区分两种路径；setNode、setEnabled、销毁和节点销毁仍判断 isManagedComponent。 | Native 默认路径不依赖这一判断，不保留一套游离于 Node 组件数组之外的组件生命周期。 |
-| [RichText::Segment](../native/cocos/2d/components/RichText.cpp) | `b7195e6caf` 已将段 UITransform、Label/Sprite 和私有测量 Label 纳入各自 Node 的组件数组，全部使用裸指针和成对引用。Segment 额外保有重入期间的物理生命周期引用，Node 负责挂载、激活和逻辑销毁。 | 此子项已验收。Label 内嵌 Sprite 后端仍须收口，Component/绑定中的 isManagedComponent 判断尚未移除；完整对象模型仍未签收。 |
+| [RichText::Segment](../native/cocos/2d/components/RichText.cpp) | `b7195e6caf` 已将段 UITransform、Label/Sprite 和私有测量 Label 纳入各自 Node 的组件数组，全部使用裸指针和成对引用。Segment 额外保有重入期间的物理生命周期引用，Node 负责挂载、激活和逻辑销毁。 | 此子项已验收；触摸与销毁适配已由 `d567457a17` 下沉。Component/绑定中的 isManagedComponent 判断尚未移除，完整对象模型仍未签收。 |
+| [Label](../native/cocos/2d/components/Label.h) | `0419088271` 移除内嵌 Sprite，直接持有 RenderEntity、字形四边形和提交缓冲区；不再挂载隐藏 Sprite 或复制一套组件材质状态。 | Label 子项已验收；默认组件的统一构造、挂载与旧绑定回退边界仍须继续收口。 |
 | [Node::instantiate/onBatchCreated](../native/cocos/core/scene-graph/Node.cpp) | C++ 核心入口仍含 CC_ABORT 和未实现注释；当前脚本公开入口使用绑定中的 Native 克隆与恢复算法。 | 建立不经 JSB 构造内部对象的原生节点/内置组件复制能力，并以无 VM 测试证明；不能仅将绑定层零脚本当作核心入口已完成。 |
 | [Prefab](../cocos/scene-graph/prefab/prefab.ts) | 仍是共享 TS Asset 子类，持有 data、策略、创建函数与次数；没有 Native 专用 Prefab 薄壳及原生 Prefab 类。 | 原生平台使用 C++ Prefab 对象与运行时实例化；JSB 保留公开类型、类元数据和序列化接入，Web 不改。 |
 | [Component JSB](../cocos/scene-graph/component.jsb.ts) | 用户组件的 super 仍经过 TS ScriptInstance 和 Component 字段初始化。 | C++ 处理引擎基类构造、身份和状态安装；仅用户构造体、字段初始化及实际用户回调执行脚本。内部 ScriptComponent 不新增公开脚本构造器。 |
@@ -20,7 +21,7 @@
 
 1. 先完成当前源码的完整 Windows 队列、普通 Release 回退、12 项无 VM 核心测试和查询身份验证。队列期间不改产品源码，保留失败队列和原始证据。
 2. 建立 ScriptComponent/Prefab 实际构造基线：注册及匿名用户类、派生类、用户构造异常、Node 克隆、三种公开优化策略、引用重定向和 createNode 回调。私有缓存与计数只作诊断，不将它们固化为脚本公开接口。加载和反序列化单列，不能借此跳过运行时实例化的脚本执行。
-3. 收口内部组件创建与所有权。RichText 的段节点及测量 Label 已使用 Node 所有的真实组件，见下节。继续收口 Label 内嵌渲染后端，逐项核对构造、挂载、启停、重建、释放和重入，消除默认 Native 组件对 isManagedComponent 的依赖。不能通过换一个同义状态位、添加 NativeComponent 或 setBorrowedNode 绕过要求。OFF 回退与历史后端仍须独立验证。
+3. 收口内部组件创建与所有权。RichText 的段节点及测量 Label 已使用 Node 所有的真实组件，Label 内嵌 Sprite 已移除，见下节检查点。下一批盘点旧 JSB setNode/attach/detach 与 C++ 独立后端调用，验证回退接入，再统一默认 Component 的构造身份、挂载、启停与销毁，消除对 isManagedComponent 的依赖。不能通过换一个同义状态位、添加 NativeComponent 或 setBorrowedNode 绕过要求。OFF 回退与历史后端仍须独立验证。
 4. 完成原生节点/组件复制核心，再接入 C++ Prefab。复制原生运行时状态、子节点和组件引用，保持挂载顺序、资产引用及未激活状态；ScriptComponent 的用户构造与用户字段通过私有绑定回调接入。复制不实现 C++ serialize/deserialize，也不将引擎默认组件的构造交给 JSB。
 5. C++ Prefab 继承 Asset，以裸指针及成对引用管理模板 Node；缓存和实例化计划为 Native 私有实现。公开 data、策略、persistent、validate、createNode、compileCreateFunction 等入口按现有语义验证；序列化字段由 Prefab.jsb.ts 接入。原生缓存不通过新增脚本类、构造器、字段或管理服务导出。
 6. C++ 接管用户组件的引擎基类构造。保留公开 Component 的注册身份、用户继承、newTarget、字段初始化顺序和原始异常；内置 Native 组件仍只能访问，不能从脚本继承。随后再次核对 UI/Root/注册表的状态权威和内部导出清单。
@@ -54,3 +55,13 @@ RichText/Label 的 `_onPreDestroy` 适配和 finally 清理迁至 C++，同时�
 本批两次 VM 的输入64 个区间、所有权32 个区间和相关 API 1,350 个区间均无引擎脚本执行；旧播放器同输入夹具有62/64 个残留。8 个原生触摸包区间中，无处理器路径不执行脚本，有处理器时仅执行夹具用户函数。无 VM 输入核心在组件开关 ON/OFF 两种核心配置通过；14 项原生核心测试、50 轮所有权测试、两种配置各100 轮／12,800 个包装对象压力测试、完整旧路径 PoC、旧 SDK、普通 Release ON → OFF → ON、47 项 Jest、格式与栈检查通过。[验收记录](acceptance/native-2d-20261130/native-richtext-input-checkpoint.json) · [复验及限制](native-input-runtime.md#richtext-原生输入与销毁)
 
 前节8/32 的结果保留为 `b7195e6caf` 的历史基线，本批对应区间已清零。仅组件 Native 配置仍保留 TS 输入路径，未宣称其整帧零脚本。完整 Windows 队列仍只签收于 `1a53408485`；Label 内嵌 Sprite、isManagedComponent、原生复制/Prefab、ScriptComponent 引擎基类构造、状态权威、实现隐藏和其他平台门禁继续开放。
+
+## Label 自持渲染数据检查点
+
+产品提交 `0419088271`。Label 不再包含 Sprite 组件，也不再向相同 Node 挂载第二个渲染组件。它直接持有 RenderEntity、帧/纹理观察引用和分块缓冲区，材质继续由其 UIRenderer 基类管理。TTF/CHAR 四边形与位图字体字形分块直接在 Label 生成；Sprite 中仅供 Label 使用的私有路径同步移除。替换或清空缓冲区前先清除 DrawInfo 的借用指针，逻辑销毁后外部保留的实体也不再访问旧缓冲区。
+
+移除隐藏 Sprite 后，Node 的世界变换通知必须覆盖自持组件数组；本批接入该通知并在回调期间以裸指针成对引用保有组件快照。Label 的几何失效、颜色更新、材质、优先级及启停由自身处理，不新增脚本导出、TS 产品实现、智能指针或 C++ 序列化。
+
+新增无 VM 核心在 ON/OFF 两种组件配置各完成50 轮，验证无隐藏 Sprite、真实提交、稳定后的世界变换、锚点、继承透明度、三种缓存切换、17,000 字形分块、着色、启停、实体保留后的销毁与资产引用释放。15 项原生核心、两种配置各50 轮 RichText 所有权、100 轮／12,800 包装对象压力测试及完整旧路径 PoC 通过；公开 API 1,350 区间和 RichText 输入/所有权96 区间继续保持零引擎脚本。旧 SDK、仅组件输入、Camera/Canvas、Widget、组合组件绘制、普通 Release 回退、47 项 Jest、格式与栈检查通过。[验收记录](acceptance/native-2d-20261130/native-label-render-ownership-checkpoint.json) · [复验与验证范围](native-input-runtime.md#label-自持渲染数据与-node-变换通知)
+
+前节有关 Label 后端的待办保留为历史记录，本批已完成此子项。isManagedComponent、默认对象构造与挂载、原生复制/Prefab、ScriptComponent 引擎基类构造、状态权威和实现隐藏仍未签收。完整当前源码 Windows 队列、Debug/Editor、真实平台输入/像素和其他平台继续保留独立门禁。

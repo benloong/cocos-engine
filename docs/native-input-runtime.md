@@ -3882,3 +3882,33 @@ node native/tests/2d-poc/verify-richtext-native-input.cjs
 核验器逐项复核播放器、编译配置、SDK、夹具/运行器、原始日志、覆盖区间、核心二进制及当前源码哈希。原始产物在 `native/tests/2d-poc/build/native-director-stage3/richtext-native-input`，沿用未改动的 `ad0a66f2…45f` SDK，另测 `d478c325…49e08` 旧 SDK。[检查点](acceptance/native-2d-20261130/native-richtext-input-checkpoint.json)
 
 此检查点不签收整帧最终目标。下一步继续 Label 内嵌 Sprite 所有权和 managed-component 清理，再推进原生复制、Prefab、ScriptComponent 引擎构造、状态权威及实现隐藏；完整当前源码 Windows 队列、Debug/Editor、真实输入/像素及其他支持平台仍须分别验收。
+
+## Label 自持渲染数据与 Node 变换通知
+
+产品提交 `0419088271`。Label 保持 `Label → UIRenderer → Component`，由 Node 的组件数组持有。原来的内嵌 Sprite 被移除，Label 直接持有 RenderEntity、帧/纹理观察引用、字形四边形和网格缓冲区。材质使用 Label 的 UIRenderer 状态，渲染数据不再占用另一个组件身份、Node UI 槽或脏队列注册。没有新增内部实现类脚本导出，JSB 薄壳及序列化职责保持不变，Web 不改。
+
+TTF 与 CHAR 使用自身四边形；位图字体使用每块最多16,383 个字形的缓冲区。Sprite 中原先仅供 Label 使用的字形分块方法同步删除。Frame、Texture 和 RenderEntity 使用裸指针及明确的引用增减；资产变更监听在替换/释放前注销。DrawInfo 借用缓冲区的指针，在清空、替换和卸载前先失效。保留 RenderEntity 或 Label 的脚本/原生引用不能延长已销毁组件的渲染任务。
+
+Node 原先只通知旧 UI 后端列表世界变换失效；本批同时通知其自持组件数组，以引用快照保护回调期间的组件和节点。Label 据此更新世界空间提交顶点，锚点变化也使网格失效，颜色更新单独进入自身渲染脏队列。大文本首次同步可能留下下一次重建任务；核心测试先完成该任务，再验证独立实体着色，保持“后续文本重建恢复组件颜色”的既有行为。
+
+| 验证范围 | 结果 |
+| --- | --- |
+| 新增无 VM Label 核心 | ON/OFF 各50 轮；验证 Node 组件数组中无隐藏 Sprite、实体身份、真实四边形、稳定后的变换、锚点、透明度、缓存切换、17,000 字形分块、着色、启停和资源释放 |
+| 其他原生核心 | 14 项既有核心通过；两种配置各50 轮 RichText 所有权及100 轮／12,800 包装对象压力测试通过 |
+| 既有数值及 GPU 测试 | 完整旧路径 PoC 通过，包含资产重建/UV/采样器、70,000 字形溢出槽和大文本清空、字体与文字绘制检查 |
+| Native 执行覆盖 | 1,350 API 区间和96 个 RichText 输入/所有权区间继续无引擎脚本，API 样本与前一产品检查点一致；8 个原生触摸包区间无引擎脚本 |
+| 播放器与回退 | 旧 SDK、仅组件输入行为、组合绘制、Camera/Canvas、每 VM 1,152 项 Widget 数值用例、普通 Release ON → OFF → ON 通过 |
+| 其他检查 | 47 项 Jest、clang-format 12.0.1、分发器72 字节栈、HTML5 SDK 哈希保持不变 |
+
+初次完整 OFF 核心测试与仅组件播放器发生过重叠，该次结果未纳入最终验收；两个进程结束后已严格串行重跑，最终记录引用重跑日志。测试宿主注入的触摸包、诊断覆盖和旧路径基准日志，均不替代新的完整 Windows 性能/像素队列或真实平台输入验收。
+
+```powershell
+cmake --build native/tests/2d-poc/build/component-enable-release --target cc2d_label_component_core
+# 在带所需 GLES DLL 的暂存目录运行 cc2d_label_component_core.exe。
+# ON/OFF 构建和图形测试均按验收记录的配置、顺序分别执行。
+node native/tests/2d-poc/verify-label-render-ownership.cjs
+```
+
+[核验器](../native/tests/2d-poc/verify-label-render-ownership.cjs) 复核播放器/配置、SDK、原始日志、覆盖记录、前批 API 样本、核心二进制和源码哈希；原始产物位于 `native/tests/2d-poc/build/native-director-stage3/label-render-ownership`。[检查点](acceptance/native-2d-20261130/native-label-render-ownership-checkpoint.json)
+
+后续先继续默认 Component 构造/挂载与旧绑定回退接入，删除 isManagedComponent 区分；不新增同义状态位、NativeComponent 或 setBorrowedNode。随后推进原生复制/Prefab、ScriptComponent 引擎基类构造、状态权威及实现隐藏，并复验完整当前源码 Windows 队列。整帧最终目标和其他支持平台门禁继续开放。
