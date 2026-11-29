@@ -3076,4 +3076,18 @@ node native/tests/2d-poc/verify-root-owner.cjs <evidence-directory> docs/accepta
 
 实际覆盖率最初仍观测到模型薄壳 `_ctor`。模型模块晚于 Root 元数据安装，因此仅在安装时标记构造函数不够；现于用户模型工厂调用前准备已识别的默认函数及绑定实际缓存。适配放在已有 Native Director 编译范围内的 Native 构造包装器，保留 `_getCtor` 的选择，仅替换已识别的默认设备字段适配，不引入通用函数调用拦截或 JSB 算法。最初将条件代码放在未启用该源文件宏的通用 Object.cpp，导致适配没有进入执行路径，已移至实际构造入口并由覆盖率复测消除残留。
 
-此检查点限定于有效 Native Model/Light 实例返回值。原 TS 在运行时未验证的普通对象返回值现在会被原生类型检查拒绝，非法输入和完整兼容契约仍需独立签收；不将它们混入已对照的有效子类结果。已知默认构造器的原型/缓存变化仍可能走旧 TS 回退，默认 C++ 类型池与构造器键池之间的别名/扩容、VM 内销毁重入、剩余普通池操作与弃用诊断、完整 Windows 配置和发布回退都继续保留未通过状态。[用户工厂检查点](acceptance/native-2d-20261129/native-root-user-factory-checkpoint.json)
+此检查点限定于有效 Native Model/Light 实例返回值。原 TS 在运行时未验证的普通对象返回值现在会被原生类型检查拒绝，非法输入和完整兼容契约仍需独立签收；不将它们混入已对照的有效子类结果。该检查点尚未完成的默认构造器缓存和池别名由下面的后续检查点补充。VM 内销毁重入、剩余普通池操作与弃用诊断、完整 Windows 配置和发布回退仍未通过。[用户工厂检查点](acceptance/native-2d-20261129/native-root-user-factory-checkpoint.json)
+
+### 默认构造器缓存与池别名检查点
+
+C++ 默认工厂现在采用绑定实际缓存的 `_ctor`，首次直接原生创建也建立相同缓存。Model 已缓存的默认构造不会因随后替换原型 `_ctor` 而改变；Light 已缓存的空构造同样保持为空。首次用户 Light 构造会缓存实际回调，恢复原型后仍保留该选择。创建入口不再依据 `prototype.constructor` 是否仍指向自身来选择旧 TS 池。
+
+设备 getter 被用户覆盖时，Root 将现有原生 Model 池关联到同一构造器键，保留空闲槽位、LIFO 身份和批次；只有实际扩容才调用用户构造。恢复 getter 后继续使用同一池，不拆成第二份存储。池填充每次先保留当前工厂副本，确保回调中替换工厂不会销毁正在执行的回调，随后槽位读取新工厂。Root 销毁会移除该池的所有构造器别名。实现仍使用裸指针及配对引用，不新增脚本导出或 JSB 算法。
+
+实际 Windows/V8 对照使用仍保留 TS Root 工厂的 `root-pools-signed-ON`，四组用例共 39 个操作：Model 缓存/constructor 属性、设备 getter 变更与恢复、Light 空缓存、首次用户 Light 缓存。当前两个 VM 的 78 个区间行为一致且无引擎 TS；默认工厂 76、用户工厂 34、混合缩容 8 个区间也无引擎 TS，用户工厂循环可回收。临时 Root 的光源用例覆写 initialize，不承担真实管线初始化验证；真实默认工厂、Camera/Canvas 和 PointLight/CSM/反射 GPU 像素分别回归，与上一检查点一致。无 VM 核心覆盖别名复用/扩容/清理及填充中工厂替换；五个 C++ 文件通过仓库 clang-format 12.0.1 检查。
+
+这些是诊断 Release ON 的实施证据，不是整批验收或性能结论。原生与脚本混合创建的完整支持矩阵、非法工厂/原型契约、VM 销毁重入、其余回退表和普通池操作、当前源码的全部开关/发布/继承配置仍待验证。[本轮检查点](acceptance/native-2d-20261129/native-root-factory-mutation-checkpoint.json)
+
+```powershell
+node native/tests/2d-poc/verify-root-factory-mutation-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261129/native-root-factory-mutation-checkpoint.json
+```

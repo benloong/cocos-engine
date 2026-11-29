@@ -728,6 +728,22 @@ scene::Light *Root::createScriptLight(uint64_t key, std::function<scene::Light *
 }
 bool Root::hasScriptModelPool(uint64_t key) const { return _scriptModelPools.find(key) != _scriptModelPools.end(); }
 bool Root::hasScriptLightPool(uint64_t key) const { return _scriptLightPools.find(key) != _scriptLightPools.end(); }
+bool Root::aliasScriptModelPool(uint64_t key, std::function<scene::Model *()> factory) {
+    if (hasScriptModelPool(key)) return true;
+    const auto found = _modelPools.find(std::type_index(typeid(scene::Model)));
+    if (found == _modelPools.end()) return false;
+    _scriptModelPools[key] = found->second;
+    found->second->setFactory(std::move(factory));
+    return true;
+}
+bool Root::aliasScriptLightPool(uint64_t key, const std::type_index &type, std::function<scene::Light *()> factory) {
+    if (hasScriptLightPool(key)) return true;
+    const auto found = _lightPools.find(type);
+    if (found == _lightPools.end()) return false;
+    _scriptLightPools[key] = found->second;
+    found->second->setFactory(std::move(factory));
+    return true;
+}
 bool Root::returnScriptModel(uint64_t key, scene::Model *model) {
     const auto found = _scriptModelPools.find(key);
     if (found == _scriptModelPools.end() || !model) return false;
@@ -755,16 +771,18 @@ void Root::destroyPools() {
                 _lightPools.erase(entry);
                 break;
             }
-        for (auto entry = _scriptModelPools.begin(); entry != _scriptModelPools.end(); ++entry)
-            if (entry->second == pool) {
-                _scriptModelPools.erase(entry);
-                break;
-            }
-        for (auto entry = _scriptLightPools.begin(); entry != _scriptLightPools.end(); ++entry)
-            if (entry->second == pool) {
-                _scriptLightPools.erase(entry);
-                break;
-            }
+        for (auto entry = _scriptModelPools.begin(); entry != _scriptModelPools.end();) {
+            if (entry->second == pool)
+                entry = _scriptModelPools.erase(entry);
+            else
+                ++entry;
+        }
+        for (auto entry = _scriptLightPools.begin(); entry != _scriptLightPools.end();) {
+            if (entry->second == pool)
+                entry = _scriptLightPools.erase(entry);
+            else
+                ++entry;
+        }
         if (_poolViews.removed) _poolViews.removed(pool);
         pool->destroy();
         pool->release();

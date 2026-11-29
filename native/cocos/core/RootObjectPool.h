@@ -53,6 +53,7 @@ public:
         _free = _batch;
         return fill();
     }
+    void setFactory(Factory factory) { _factory = std::move(factory); }
 
     void free(T *object) {
         setSlot(_free, object);
@@ -130,7 +131,8 @@ private:
     bool fill() {
         resizeSlots(_batch);
         for (size_t index = 0; index < _batch; ++index) {
-            auto *object = _factory();
+            const auto factory = _factory;
+            auto *object = factory();
             if (!object) return false;
             setSlot(index, object);
         }

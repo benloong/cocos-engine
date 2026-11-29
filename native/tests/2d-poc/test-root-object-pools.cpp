@@ -204,5 +204,33 @@ int main() {
     int destroying = 0;
     require(root.createScriptModel(55, [&] { if (++destroying == 1) root.destroy(); return new Model(); }) == nullptr);
     require(destroying == 10 && !root.hasScriptModelPool(55) && Model::alive == alive);
+    int replacements = 0;
+    auto *typed = root.createModel<cc::scene::Model>();
+    require(root.returnModelToPool(typed));
+    require(root.aliasScriptModelPool(101, [&] { ++replacements; return new cc::scene::Model(); }));
+    require(root.createScriptModel(101, []() -> cc::scene::Model * { std::abort(); }) == typed && replacements == 0);
+    for (int i = 0; i < 10; ++i) require(root.createScriptModel(101, []() -> cc::scene::Model * { std::abort(); }) != nullptr);
+    require(replacements == 10);
+    require(root.aliasScriptModelPool(102, [] { return new cc::scene::Model(); }));
+    root.destroy();
+    require(!root.hasScriptModelPool(101) && !root.hasScriptModelPool(102));
+    auto *typedLight = root.createLight<Light>();
+    require(root.returnLightToPool(typedLight));
+    require(root.aliasScriptLightPool(101, std::type_index(typeid(Light)), [] { return new Light(); }));
+    require(root.createScriptLight(101, []() -> cc::scene::Light * { std::abort(); }) == typedLight);
+    root.destroy();
+    require(Light::alive == 0);
+    {
+        int originalFactory = 0, replacementFactory = 0;
+        cc::RootObjectPool<Model> *active = nullptr;
+        cc::RootObjectPool<Model> pool([&] {
+            ++originalFactory;
+            active->setFactory([&] { ++replacementFactory; return new Model(); });
+            return new Model(); }, [](Model *model) { model->destroy(); }, 2, {}, {}, false);
+        active = &pool;
+        require(pool.initialize() && originalFactory == 1 && replacementFactory == 1);
+        pool.destroy();
+    }
+    require(Model::alive == alive);
     std::puts("NATIVE_ROOT_OBJECT_POOLS_OK");
 }

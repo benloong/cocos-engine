@@ -2455,7 +2455,7 @@ T* constructRootScriptObject(cc::Root* owner, uint64_t id) {
     if (!rootPoolResult(owner, native, wrapper->_getClass(), view->_getJSObject(), retained)) return nullptr;
     return native;
 }
-bool rootScriptFactory(cc::Root* owner, bool model, Value receiver, Value constructor, Value runtime, Value& result) {
+bool rootScriptFactory(cc::Root* owner, bool model, Value receiver, Value constructor, Value runtime, Value& result, size_t nativeIndex = 6) {
     if (model && rootFactoryTypes[0].type) {
         const auto prepare = [&](Value ctor) {
             if (!geometryMethod(ctor, "function(){this._device=deviceManager.gfxDevice;}")) return true;
@@ -2474,15 +2474,36 @@ bool rootScriptFactory(cc::Root* owner, bool model, Value receiver, Value constr
     v8::Local<v8::Map> views, updated;
     if (!rootFactoryViews(receiver, views) || !views->Set(context(), v8::BigInt::NewFromUnsigned(isolate(), id), constructor).ToLocal(&updated)) return false;
     if (model) {
+        if (nativeIndex == 0) owner->aliasScriptModelPool(id, [owner, id] { return constructRootScriptObject<cc::scene::Model>(owner, id); });
         auto* object = owner->createScriptModel(id, [owner, id] { return constructRootScriptObject<cc::scene::Model>(owner, id); });
         if (!object) return false;
         auto* view = se::NativePtrToObjectMap::findFirst(object);
-        if (!view || !rootPoolResult(owner, object, view->_getClass(), receiver, result)) return false;
+        if (!view && nativeIndex != 0) return false;
+        if (!rootPoolResult(owner, object, view ? view->_getClass() : rootFactoryTypes[0].type, receiver, result)) return false;
+        if (!view) {
+            se::Value device;
+            Value deviceView;
+            if (!nativevalue_to_se(owner->getDevice(), device)) return false;
+            se::internal::seToJsValue(isolate(), device, &deviceView);
+            if (!result.As<v8::Object>()->CreateDataProperty(context(), key("_device"), deviceView).FromMaybe(false)) return false;
+        }
     } else {
+        if (nativeIndex < rootFactoryTypes.size()) {
+            const auto alias = [&](auto* type) { using T = std::remove_pointer_t<decltype(type)>; owner->aliasScriptLightPool(id, std::type_index(typeid(T)), [owner, id] { return constructRootScriptObject<cc::scene::Light>(owner, id); }); };
+            switch (nativeIndex) {
+                case 1: alias(static_cast<cc::scene::DirectionalLight*>(nullptr)); break;
+                case 2: alias(static_cast<cc::scene::SphereLight*>(nullptr)); break;
+                case 3: alias(static_cast<cc::scene::SpotLight*>(nullptr)); break;
+                case 4: alias(static_cast<cc::scene::PointLight*>(nullptr)); break;
+                case 5: alias(static_cast<cc::scene::RangedDirectionalLight*>(nullptr)); break;
+                default: break;
+            }
+        }
         auto* object = owner->createScriptLight(id, [owner, id] { return constructRootScriptObject<cc::scene::Light>(owner, id); });
         if (!object) return false;
         auto* view = se::NativePtrToObjectMap::findFirst(object);
-        if (!view || !rootPoolResult(owner, object, view->_getClass(), receiver, result)) return false;
+        if (!view && nativeIndex >= rootFactoryTypes.size()) return false;
+        if (!rootPoolResult(owner, object, view ? view->_getClass() : rootFactoryTypes[nativeIndex].type, receiver, result)) return false;
     }
     Value ignored;
     return dynamic(result, "initialize", {}, ignored);
@@ -2502,17 +2523,26 @@ bool rootFactoryCall(Method kind, Value receiver, const Arguments& arguments, Va
             }
         }
         if (index == rootFactoryTypes.size()) return rootScriptFactory(owner, kind == ROOT_MODEL_CREATE, receiver, argument, runtime, result);
+        const auto scripted = [&] { return rootScriptFactory(owner, kind == ROOT_MODEL_CREATE, receiver, argument, runtime, result, index); };
+        uint64_t factoryID;
+        if (!native_event_identity(argument, factoryID)) return false;
+        if (kind == ROOT_MODEL_CREATE ? owner->hasScriptModelPool(factoryID) : owner->hasScriptLightPool(factoryID)) return scripted();
         Value prototype, constructor;
         auto& entry = rootFactoryTypes[index];
-        if (!passiveProperty(argument, key("prototype"), "value", prototype) || !prototype->StrictEquals(entry.type->getProto()->_getJSObject()) || !passiveProperty(prototype, key("constructor"), "value", constructor) || !constructor->StrictEquals(argument)) return call(fallback, receiver, arguments, result);
+        if (!passiveProperty(argument, key("prototype"), "value", prototype) || !prototype->StrictEquals(entry.type->getProto()->_getJSObject())) return scripted();
         Value device = undefined();
         if (index == 0) {
             Value ctor, devices, getter, data, operation, deviceField;
-            if (!passiveProperty(prototype, key("_ctor"), "value", ctor) || !geometryMethod(ctor, "function(){this._device=deviceManager.gfxDevice;}")) return call(fallback, receiver, arguments, result);
+            if (entry.type->_getCtor().has_value()) {
+                auto* cached = entry.type->_getCtor().value();
+                ctor = cached ? Value(cached->_getJSObject()) : undefined();
+            } else if (!passiveProperty(prototype, key("_ctor"), "value", ctor))
+                return scripted();
+            if (!geometryMethod(ctor, "function(){this._device=deviceManager.gfxDevice;}")) return scripted();
             if (!get(runtime, "devices", devices)) return false;
             // A user getter must still run once per actual construction. Only
             // the unchanged device view can be adapted without constructing JS.
-            if (!passiveProperty(devices, key("gfxDevice"), "get", getter) || !tagged(getter, data)) return call(fallback, receiver, arguments, result);
+            if (!passiveProperty(devices, key("gfxDevice"), "get", getter) || !tagged(getter, data)) return scripted();
             if (getter->IsProxy()) {
                 for (const auto& method : strictMethods)
                     if (getter->StrictEquals(js(method.function))) {
@@ -2520,10 +2550,20 @@ bool rootFactoryCall(Method kind, Value receiver, const Arguments& arguments, Va
                         break;
                     }
             }
-            if (!data->IsArray() || !data.As<v8::Array>()->Get(context(), 0).ToLocal(&operation) || !operation->StrictEquals(v8::Integer::New(isolate(), SYSTEM_GET)) || !data.As<v8::Array>()->Get(context(), 1).ToLocal(&deviceField) || !deviceField->StrictEquals(key("_gfxDevice")) || !passiveProperty(devices, deviceField, "value", device)) return call(fallback, receiver, arguments, result);
+            if (!data->IsArray() || !data.As<v8::Array>()->Get(context(), 0).ToLocal(&operation) || !operation->StrictEquals(v8::Integer::New(isolate(), SYSTEM_GET)) || !data.As<v8::Array>()->Get(context(), 1).ToLocal(&deviceField) || !deviceField->StrictEquals(key("_gfxDevice")) || !passiveProperty(devices, deviceField, "value", device)) return scripted();
+            if (!entry.type->_getCtor().has_value()) {
+                se::Value cached;
+                se::internal::jsToSeValue(isolate(), ctor, &cached);
+                entry.type->_setCtor(cached.toObject());
+            }
         } else {
             Value ctor;
-            if (passiveProperty(prototype, key("_ctor"), "value", ctor)) return call(fallback, receiver, arguments, result);
+            if (entry.type->_getCtor().has_value()) {
+                if (entry.type->_getCtor().value()) return scripted();
+            } else {
+                if (passiveProperty(prototype, key("_ctor"), "value", ctor)) return scripted();
+                entry.type->_setCtor(nullptr);
+            }
         }
         switch (index) {
             case 0: {

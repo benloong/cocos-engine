@@ -6,7 +6,7 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
-**2026-11-29 Root 原生池与工厂（第八十七批，实施中）。** 默认 Model 和五类光源、原生维护顺序及普通池默认销毁/登记已接入 C++。有效原生 Model/Light 子类的用户构造器也已使用按构造器键区分的 C++ 池，保留 10/4 批次、部分失败、同键重入、Proxy、初始化/归还顺序和 constructor getter 次数；用户工厂的 34 个区间在两个 VM 中无引擎 TS，Root/工厂/实例循环可回收。模型默认薄壳构造由已识别 SDK 的 Native 构造适配执行，保留绑定实际缓存选择。默认工厂、维护、无 VM 核心及七个 C++ 文件格式通过，JSB/Web、序列化和公开类型未改。默认构造器原型/缓存变化仍有回退分支，非法工厂返回值的兼容、剩余 VM 回退表、其他池操作、完整发布及支持门禁尚未签收，本批和整帧目标保持未通过。[默认工厂](acceptance/native-2d-20261129/native-root-factory-checkpoint.json) · [缩容](acceptance/native-2d-20261129/native-root-shrink-checkpoint.json) · [池生命周期](acceptance/native-2d-20261129/native-pool-lifecycle-checkpoint.json) · [用户工厂检查点](acceptance/native-2d-20261129/native-root-user-factory-checkpoint.json)
+**2026-11-29 Root 原生池与工厂（第八十七批，实施中）。** 默认 Model 和五类光源、原生维护顺序及普通池默认销毁/登记已接入 C++。有效原生 Model/Light 子类的用户构造器也已使用按构造器键区分的 C++ 池，保留 10/4 批次、部分失败、同键重入、Proxy、初始化/归还顺序和 constructor getter 次数；用户工厂的 34 个区间在两个 VM 中无引擎 TS，Root/工厂/实例循环可回收。模型默认薄壳构造由已识别 SDK 的 Native 构造适配执行，保留绑定实际缓存选择。默认工厂、维护、无 VM 核心及七个 C++ 文件格式通过，JSB/Web、序列化和公开类型未改。默认构造器缓存、已测原型变更与池别名另有 78 个区间通过，默认工厂/用户工厂/缩容共 118 个区间复测通过；本轮五个 C++ 文件格式及相机/光照像素通过。非法工厂返回值的兼容、剩余 VM 回退表、其他池操作、完整发布及支持门禁尚未签收，本批和整帧目标保持未通过。[默认工厂](acceptance/native-2d-20261129/native-root-factory-checkpoint.json) · [缩容](acceptance/native-2d-20261129/native-root-shrink-checkpoint.json) · [池生命周期](acceptance/native-2d-20261129/native-pool-lifecycle-checkpoint.json) · [用户工厂检查点](acceptance/native-2d-20261129/native-root-user-factory-checkpoint.json) · [构造器缓存与池别名](acceptance/native-2d-20261129/native-root-factory-mutation-checkpoint.json)
 
 **2026-11-29 Root 原生强引用（第八十六批，已验收）。** `Root` 采用现有原生引用计数对象模型，Director 以裸指针及显式 `addRef/release` 持有当前 Root；重复赋值、替换和 `shutdown` 在 C++ 中完成。正常单例的 `_root` 改为私有 Native 视图，绑定仅保留脚本实例身份及元数据，不新增脚本导出或 JSB 算法。Root 销毁时不再清除其他存活实例的当前指针；临时实例销毁后恢复 Director 持有的 Root。无 VM 核心测试、六种 Root 专项、既有 171 种 Windows 配置、相机像素、发布回退、六个 C++ 文件格式与栈门禁通过。仅对关闭/未知 SDK 绘制配置中已知缓存函数的 0/6 次首次初始化保留原值后归一化；正常 Native 零脚本门禁不变。最后相机配置复制 DLL 时遇到磁盘空间耗尽，保留日志与基线、清理相同临时副本后仅续跑该配置和回退，完整核验 177 种配置通过。Root 的其他管理状态和完整创建链路仍需迁移，整帧目标未签收。[本批验收](acceptance/native-2d-20261129/native-root-owner.json) · [职责与验证范围](native-input-runtime.md#第八十六批root-原生强引用)
 
@@ -224,7 +224,7 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ### Root 后续池与创建流程的实施顺序
 
-第八十六批仅迁移当前 Root 的强引用和实例视图。第八十七批已建立 C++ 分类型池，并将默认 Model/光源的既有公开 API 接入；`root.jsb.ts` 中的旧池仍用于未知构造器和原型变化的回退，尚未移除。按以下依赖顺序继续，不能将默认工厂检查点等同于 Root 全部管理状态已原生化：
+第八十六批仅迁移当前 Root 的强引用和实例视图。第八十七批已建立 C++ 分类型池，并将默认 Model/光源及有效用户子类的既有公开 API 接入。默认构造器缓存和已测原型变化也使用 C++ 池；设备 getter 改动时通过构造器键复用原分类型池，保留空闲槽位与批次。`root.jsb.ts` 中的旧池和其他兼容分支尚未移除，非法工厂和完整支持范围仍待签收。按以下依赖顺序继续，不能将默认工厂检查点等同于 Root 全部管理状态已原生化：
 
 1. 建立内置模型/光源的 C++ 工厂和 Root 所有的原生池，以裸指针及手工引用管理对象；内置类型直接调用 C++ 构造，不借 JSB 构造内部对象。绑定只保存既有公开构造器的身份、必要原型元数据和用户工厂回调，不导出池或实现类。
 2. 将公开 Root 创建、销毁与回收入口接到原生池。保持模型每批 10 个、光源每批 4 个的预分配、LIFO 复用、初始化，以及各销毁/回收入口的原始顺序。用户工厂、原型覆写、异常及重入单独验证，不能将引擎默认构造器的 TS 执行当作用户工作。

@@ -239,6 +239,8 @@ public:
     bool returnScriptLight(uint64_t key, scene::Light *light);
     bool hasScriptModelPool(uint64_t key) const;
     bool hasScriptLightPool(uint64_t key) const;
+    bool aliasScriptModelPool(uint64_t key, std::function<scene::Model *()> factory);
+    bool aliasScriptLightPool(uint64_t key, const std::type_index &type, std::function<scene::Light *()> factory);
 #endif
 
     scene::Camera *createCamera() const;

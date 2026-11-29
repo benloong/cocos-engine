@@ -1,0 +1,103 @@
+{
+  "date": "2026-11-29",
+  "phase": 87,
+  "status": "Implementation checkpoint; full phase and full-frame goal remain unaccepted",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "platform": "Windows MSVC x64 / V8 / diagnostic Release ON",
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-root-user-factory-checkpoint.json",
+    "sha256": "1a8300b2ecc8de6050191df24ac4ed1c270aa8bc107c9c5634efd6796577dcd0"
+  },
+  "player": "48967fed56eb6d1b23686029465785f2428583e403fddea4648cecb18858b6d5",
+  "scope": "Default Model/Light constructor cache semantics and mutation paths use C++ pools. Existing typed pools become constructor-key aliases without losing free slots; refill uses the actual cached constructor and supports allocator replacement during callbacks.",
+  "behavior": [
+    {
+      "cachedCtorCalls": 0,
+      "constructorAlias": true
+    },
+    {
+      "deviceReads": 10,
+      "samePool": true
+    },
+    {
+      "lightCtorCalls": 0
+    },
+    {
+      "customCalls": 8
+    }
+  ],
+  "intervals": {
+    "mutation": 78,
+    "defaults": 76,
+    "users": 34,
+    "shrink": 8
+  },
+  "engineScriptIntervals": 0,
+  "fixtureScope": "Temporary Root light ordering cases override initialize because no pipeline is installed. Actual initialization and lighting pixels are checked by separate default factory and GPU fixtures.",
+  "noNewScriptExports": true,
+  "webChanged": false,
+  "jsbProtocolChanged": false,
+  "serializationChanged": false,
+  "newSmartPointers": false,
+  "cameraPixelParity": true,
+  "lightingPixelParity": true,
+  "maintenancePassed": true,
+  "userFactoryCycleCollected": true,
+  "logs": {
+    "root-factory-mutation-core": "14602eba402d97684398d55737d4618ac6e547667502630360925aa3d89fd0f8",
+    "root-factory-mutation-format": "2ae5fbcdbae0d5412a8055f1c8da08f393c8fbfaf0de6cd63a95e21ab3d739b3"
+  },
+  "evidence": {
+    "root-factory-mutation-ON": {
+      "artifact": "root-factory-mutation-ON.json",
+      "sha256": "facc34ea2e18d554f466a8be52083ee5dc71f133fcc1ca1a599909b4581ac6b3"
+    },
+    "root-factory-mutation-before": {
+      "artifact": "root-factory-mutation-before.json",
+      "sha256": "7a0020ea9e95e23db85387ca6debf7025d571117228f0445c5773742638e9ddc"
+    },
+    "root-factory-mutation-defaults-ON": {
+      "artifact": "root-factory-mutation-defaults-ON.json",
+      "sha256": "cd7c2c3af0349e417459a6da99aa2e04f8f39c65fd4a683f3fc3ca2961c876bd"
+    },
+    "root-factory-mutation-users-ON": {
+      "artifact": "root-factory-mutation-users-ON.json",
+      "sha256": "302395e366f158c31aafc18a84f8893cc3a5a07eab089e22d15151900354819a"
+    },
+    "root-factory-mutation-shrink-ON": {
+      "artifact": "root-factory-mutation-shrink-ON.json",
+      "sha256": "41719fce00aba04c1213422f5a9e6076ba9f96f1f497b618aa4f3f29d6a031b8"
+    },
+    "root-factory-mutation-maintenance-ON": {
+      "artifact": "root-factory-mutation-maintenance-ON.json",
+      "sha256": "eff4a94b2ffd116cc1acb01746f892bcf1a00d5dfce9d432bf7f91c04c025083"
+    },
+    "root-factory-mutation-camera-ON": {
+      "artifact": "root-factory-mutation-camera-ON.json",
+      "sha256": "641446c45e0a366d9972e8906ae0120626b7a5fa6c97a6f87e877c62a0ec0f74"
+    },
+    "root-factory-mutation-lighting-ON": {
+      "artifact": "root-factory-mutation-lighting-ON.json",
+      "sha256": "4de869bc5a813d13435d8ff29a0c8796617065760a3e2aeacc47a151f178af39"
+    }
+  },
+  "pending": [
+    "Invalid factory return/prototype contracts, complete VM Root destruction reentry and fault cases",
+    "Complete typed-native and script-constructor mixed allocation/return support matrix",
+    "Removal of remaining Root VM fallback maps, other generic pool operations and deprecated diagnostic overloads",
+    "Current-source ON/OFF/components-only and ordinary Release rollback plus all inherited Windows gates",
+    "Remaining Root services/pipeline/creation authority, internal exports and full-frame support/default promotion"
+  ],
+  "sources": {
+    "native/cocos/core/Root.cpp": "8c1e5c348a3ea3ce70574e27f1b2f0d5683f750f642262554eaff6113295dec3",
+    "native/cocos/core/Root.h": "b68e66ce1abd1f1e6b2fc32c135e5598d5f647dfd03aeda220e8221a28d7cd7e",
+    "native/cocos/core/RootObjectPool.h": "eb40a9679472fceadafd3a427e9551aef3992075eadfbae3b046d5a2265b9165",
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "371a9b505d59fdd77d0f56464be7088fd697c253a62a885951607c05a68c04d6",
+    "native/tests/2d-poc/test-root-object-pools.cpp": "5195205c8b3bc653c3bd2f5aa40391997c0eff31060f9d9de08b19da4ff3c89c",
+    "native/tests/2d-poc/root-factory-mutation-fixture.js": "c089e440963ab10f94b3f9b936120b55847dc69b03d89fa708772ff12e1a9e05",
+    "native/tests/2d-poc/run-root-factory-mutation.cjs": "cf8be932f678de4fe88374c6182a86c2445286af02cf42dcd74f287ee8f2d4c3",
+    "native/tests/2d-poc/verify-root-factory-mutation-checkpoint.cjs": "79ed698f931d4fbdbbd714ff5231a06490d45d8b9a114928c1032fb133cb5ff4",
+    "native/.clang-format": "ba5bead2ec72abb5d5db9e841a96b1182af08adb6336083cf40118035c495a46"
+  }
+}
