@@ -1,0 +1,171 @@
+{
+  "date": "2026-11-29",
+  "batch": 88,
+  "status": "Native Toggle dependency and Button live color storage checkpoint; public bindings remain pending",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "predecessor": "ea1fb59fd7",
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-button-input-checkpoint.json",
+    "sha256": "ca9bf2d3c7ccfa7e6262dd29754045504e13decd0ee6332d1d15d035d9bd2afb"
+  },
+  "scope": "Windows MSVC x64 Release, no-VM native component core and host-stubbed execution of actual TS Toggle algorithms",
+  "gates": {
+    "nativeToggleLifecycle": true,
+    "requiredChoice": true,
+    "silentChoice": true,
+    "markActivation": true,
+    "groupEnableDisable": true,
+    "directChildQueries": true,
+    "nativeChildChanges": true,
+    "nativeButtonClick": true,
+    "tsStateAndEventOrder": true,
+    "retainedLiveColorStorage": true,
+    "buttonCoreRegression": true,
+    "buttonInputRegression": true,
+    "nativeFormat": true,
+    "webChanged": false,
+    "newSmartPointers": false,
+    "newScriptExports": false,
+    "publicNativeSelection": false,
+    "serializedHandlers": false,
+    "mixedScriptChildListenerOrder": false,
+    "actualOSIngress": false,
+    "gpuPixelParity": false,
+    "currentWindowsCohort": false,
+    "fullFrame": false
+  },
+  "implementation": [
+    "Toggle inherits Native Button; ToggleContainer inherits Component; no NativeComponent type",
+    "Native group constraints, check-mark state and event ordering; direct enabled children are queried afresh during callback iteration",
+    "Paired raw reference counts protect callback receivers and queried snapshots",
+    "Button colors use separately retained backing storage; active tween reads its live target color"
+  ],
+  "parity": {
+    "scope": "Actual TS Toggle/ToggleContainer algorithms versus no-VM native core",
+    "cases": 5,
+    "actual": [
+      {
+        "name": "initial",
+        "checked": [
+          false,
+          true
+        ],
+        "marks": [
+          false,
+          true
+        ],
+        "events": []
+      },
+      {
+        "name": "switch",
+        "checked": [
+          true,
+          false
+        ],
+        "marks": [
+          true,
+          false
+        ],
+        "events": [
+          "second:off",
+          "second:handler",
+          "group",
+          "first:on",
+          "first:handler"
+        ]
+      },
+      {
+        "name": "required",
+        "checked": [
+          true,
+          false
+        ],
+        "marks": [
+          true,
+          false
+        ],
+        "events": [
+          "group",
+          "first:on",
+          "first:handler"
+        ]
+      },
+      {
+        "name": "silent",
+        "checked": [
+          false,
+          true
+        ],
+        "marks": [
+          false,
+          true
+        ],
+        "events": [
+          "group"
+        ]
+      },
+      {
+        "name": "allow-off",
+        "checked": [
+          false,
+          false
+        ],
+        "marks": [
+          false,
+          false
+        ],
+        "events": [
+          "second:off",
+          "second:handler"
+        ]
+      }
+    ],
+    "sources": {
+      "cocos/ui/toggle-container.ts": "0b069083ac13573dc2bb42ad64e43c53bbe2356158441069cd5786853963180e",
+      "cocos/ui/toggle.ts": "8c3f57310adacde48cebc33907074d9cd9151b08ee631ce3ece61f6bf953af50"
+    },
+    "nativeLog": "dd4c026a858e3a93a5bf0abe45d13ba29c9b42ccf70359724f8ccd1aa7d54fb3",
+    "comparator": "dad63eed02d82b554b430383c3387de7e3c105d2bece85b9916603883408d2b1",
+    "limitations": "Host Component, Button, Node and EventHandler services are stubs; VM bindings, child event ordering with script listeners, and serialized handlers are not accepted."
+  },
+  "evidence": {
+    "executables": {
+      "cc2d_toggle_core": "4632f0b421c8d9239c392d16ecd5db8318f2c335939b4f8fd2607ad76f65f7fd",
+      "cc2d_button_core": "118d5c491255978efa5324e49c6a7d2607a98d1682ed4840debe6618e2794844",
+      "cc2d_button_input": "b365bad0116ad6068263064480cf89c50f3033a4b2ed994fc9de220db2d5e4b5"
+    },
+    "cache": "625da47efa32eee3cb026def137ef733d47265da0c3325839d322f0bfec2d441",
+    "logs": {
+      "cc2d_toggle_core": "dd4c026a858e3a93a5bf0abe45d13ba29c9b42ccf70359724f8ccd1aa7d54fb3",
+      "cc2d_button_core": "7d4b4aa9c8aa76894ff09fdf3cef95d0eebe66ca0313d769bc87c06bab03d32f",
+      "cc2d_button_input": "e3816098b4583ef8660dc1acd4d33af5fb6eb429e7994f56d55f47b774813bb4",
+      "format": "26507ccfcb953958a17f45459cff04978b11f94de5fb5f841764cc77a83057f9",
+      "build": "da5a997a60915587e4db4f01a3618fdaa157f262348db90f9ae14077939306a0"
+    },
+    "parity": "ce989f5da067084db4a5a03a90f1b2e95d06cda2a30dc4f2b6ffd9082c266489"
+  },
+  "sourceHashes": {
+    "native/cocos/2d/framework/Button.h": "7210928aea5e64358a9cbf1dbcea54fb924605f541ecede6e3fc8c0d8e4104b6",
+    "native/cocos/2d/framework/Button.cpp": "225199f6444f0b74281d2af8b08aad674932ffd542098c9caa4e1a7ce7df2a2d",
+    "native/cocos/2d/framework/Toggle.h": "5fcad530be1613b72c1c0da7c03105df1d124269d8c0426f1b5d15c63744594e",
+    "native/cocos/2d/framework/Toggle.cpp": "e3e490124fd923c04632ba386731e7ef113855068c44e41ca1322e9262a7bd26",
+    "native/cocos/2d/framework/ToggleContainer.h": "db74dc55a867673586f5c6916d8c359e3a73ebad3bdab32c445cb89ee68947e1",
+    "native/cocos/2d/framework/ToggleContainer.cpp": "355cfa23c61482b3fb113f5264dd22009e532db765deca6f1bfcc2bfa9ff79d4",
+    "native/cocos/2d/framework/UIComponentType.h": "e33af83fc98b34f6378c575aa2c1ca69f08f07938502b7b02969bbf2840bd5fe",
+    "native/tests/2d-poc/test-button-core.cpp": "860f80230a086716e4763a7400bd013acd08f383a84f207d419ce90896f11486",
+    "native/tests/2d-poc/test-toggle-core.cpp": "01a6394adc82bbf11b6c905963e60ee160110f180bd20800cdc9e2862035cb09",
+    "native/CMakeLists.txt": "b6c0a9d2a7759c1ad55d6d00f462161ba56da258fe03aeb6f4caa36eab796656",
+    "native/tests/2d-poc/native/CMakeLists.txt": "f1e282aa9372d00502b1ea33abdd861a6ea420e075f786493c8eba823ee8a251",
+    "native/tests/2d-poc/compare-toggle-core.cjs": "dad63eed02d82b554b430383c3387de7e3c105d2bece85b9916603883408d2b1",
+    "native/.clang-format": "ba5bead2ec72abb5d5db9e841a96b1182af08adb6336083cf40118035c495a46",
+    "native/tests/2d-poc/verify-toggle-core-checkpoint.cjs": "a951f2d0665fabc616f4a00aebbc516e35910015a14e51b19a46e4e22f44fe16"
+  },
+  "pending": [
+    "Direct bindings and metadata-only shells for Button, Toggle and ToggleContainer together",
+    "Native dispatch of actual serialized user callbacks and error/reentry parity under a VM",
+    "Mixed child-added/removed listener order and late wrapper/input handoff",
+    "Current-source ON/OFF Windows configurations, public API parity, OS input, GPU pixels and remaining full-frame gates"
+  ],
+  "limitations": "No public Native component is selected yet. The TS comparison uses actual component algorithms with host stubs and five state/event samples. C++ child-change callbacks are tested without a VM; their relative order with script node listeners is not signed off. No historical player result is attributed to these new sources."
+}

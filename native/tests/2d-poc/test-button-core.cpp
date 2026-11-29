@@ -207,6 +207,27 @@ int main() {
         send(node, "touch-end");
         check(node->getComponent<cc::Button>() == nullptr, "destroy in click safely unmounts once");
     }
+    {
+        Arena arena;
+        auto *node = arena.node("live color storage");
+        auto *sprite = node->addComponent<cc::Sprite>();
+        auto *button = node->addComponent<cc::Button>();
+        arena.activate();
+        button->setDuration(0.25);
+        button->setTransition(cc::Button::Transition::COLOR);
+        button->setPressedColor(cc::Color(100, 0, 0, 255));
+        auto *colors = button->getColorState();
+        colors->addRef();
+        send(node, "touch-start");
+        arena.update(0.125);
+        // Color views are mutable even though the public getter is Readonly.
+        colors->values[2] = cc::Color(0, 0, 100, 255);
+        arena.update(0.125);
+        check(sprite->getColorBits() == 0xFF640000U, "transition observes its live color object rather than a stale value copy");
+        node->destroyImmediate();
+        check(colors->values[2].b == 100 && colors->values[2].r == 0, "retained color storage outlives the component");
+        colors->release();
+    }
     check(Listener::alive == 0, "all click listeners released, including the throwing listener");
     check(!se::ScriptEngine::getInstance()->isValid(), "native button tests never start a VM");
     std::puts("NATIVE_BUTTON_CORE_OK");

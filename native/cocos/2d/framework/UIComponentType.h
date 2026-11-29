@@ -24,5 +24,7 @@ enum class UIComponentTypeId : uint32_t {
     Canvas,
     Widget,
     Button,
+    Toggle,
+    ToggleContainer,
 };
 } // namespace cc

@@ -3270,3 +3270,20 @@ Button 核心、通用指针派发、节点指针和原生事件四项既有核�
 ```powershell
 node native/tests/2d-poc/verify-button-input-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3/button-input docs/acceptance/native-2d-20261129/native-button-input-checkpoint.json
 ```
+
+### Native Toggle 依赖与 Button 颜色存储检查点
+
+Button 的公开 Native 选择必须同时处理其现行子类 Toggle，避免 TS Toggle 继承 Native Button 与“脚本不能继承 Native 组件”的对象模型冲突。本检查点先完成 C++ Toggle 和 ToggleContainer；Toggle 继承 C++ Button，ToggleContainer 直接继承 Component。三个类型最终都复用 Native Node 唯一组件数组、激活器和调度器，不增加 NativeComponent 或脚本继承例外。
+
+Toggle 在 C++ 完成选中状态、所属父节点容器查询、标记 Sprite 节点激活和原生点击处理。容器只查询直接子节点上本地 enabled 的 Toggle，保留对未激活子节点的现有查询行为；互斥切换期间每轮重新查询，查询快照和回调接收者使用裸指针配对引用计数。静默切换抑制 Toggle 通知，仍保留原 TS 的容器 checkEvents 通知；不能取消最后一个选项时仍按原顺序触发事件。子节点变化目前通过 Native 类型事件处理，无 VM 测试已覆盖添加、移除、启停及重新规范多选状态；与脚本 child-added/removed 监听器的相对顺序仍须在直接绑定时验证。
+
+Button 四个颜色迁入独立引用计数存储，为后续公开 Color 视图提供组件销毁后的存储寿命；没有新增智能指针。颜色过渡每帧读取其目标颜色，保留 TS `_toColor` 引用指向可变 Color 对象的语义。核心测试验证过渡中修改颜色会影响最终结果，并验证组件销毁后外部持有的颜色存储仍有效。本批尚未导出颜色存储类或公开视图，实际 ArrayBuffer/GC 路径仍待 JSB 接入。
+
+Windows MSVC x64 Release 串行运行 `cc2d_toggle_core`、`cc2d_button_core`、`cc2d_button_input`，均通过；输入回归仍完成九次原生点击。独立比较器转译并执行仓库实际 TS Toggle/ToggleContainer 算法，五组初始、切换、必选、静默及允许全关样本的选中状态、标记状态与事件顺序完全一致；宿主 Component、Button、Node 和 EventHandler 使用测试替身，该对照不等同于真实 VM 验收。全部九个本批 C++/头文件通过 `native/.clang-format` 的 clang-format 12.0.1 检查。正式 Web、JSB 与脚本导出未修改。[本批核验记录](acceptance/native-2d-20261129/native-toggle-core-checkpoint.json)
+
+下一步通过现有声明适配入口同时接入 Button、Toggle 和 ToggleContainer 的直接绑定及序列化薄壳；选择条件与 Native Director/输入服务一致，关闭配置沿用原路径。生命周期、输入、状态和序列化事件的运行派发由 C++ 实现，薄壳只登记公开类型、原型与序列化元数据。随后验证真实用户回调、原始事件身份、异常/销毁重入、脚本子节点监听器顺序、JSB 路由交接和各开关配置。当前检查点未签收公开 Native 选择、OS 输入、像素、完整 Windows 配置、第八十八批或整帧目标。
+
+```powershell
+node native/tests/2d-poc/compare-toggle-core.cjs native/tests/2d-poc/build/native-director-stage3/toggle-core/cc2d_toggle_core.log native/tests/2d-poc/build/native-director-stage3/toggle-core/parity.json
+node native/tests/2d-poc/verify-toggle-core-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3/toggle-core native/tests/2d-poc/build/component-enable-release docs/acceptance/native-2d-20261129/native-toggle-core-checkpoint.json
+```

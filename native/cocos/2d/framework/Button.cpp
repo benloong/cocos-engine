@@ -28,7 +28,10 @@ Color rendererColor(UIRenderer *renderer) {
 } // namespace
 
 Button::Button() : _target(this) {}
-Button::~Button() { releaseResources(); }
+Button::~Button() {
+    releaseResources();
+    _colors->release();
+}
 Node *Button::getTarget() const { return _hasTarget ? _target.getNode() : _node; }
 void Button::TargetLink::onDetach() { owner->stopTargetEvents(); }
 void Button::setTarget(Node *target) {
@@ -54,11 +57,13 @@ void Button::setTransition(Transition value) {
     updateState();
 }
 void Button::setNormalColor(const Color &value) {
-    _colors[0] = value;
+    if (&value == &_colors->values[0]) return;
+    _colors->values[0] = value;
     updateState();
 }
 void Button::setDisabledColor(const Color &value) {
-    _colors[3] = value;
+    if (&value == &_colors->values[3]) return;
+    _colors->values[3] = value;
     updateState();
 }
 void Button::setSprite(State state, SpriteFrame *value) {
@@ -195,7 +200,7 @@ void Button::resetState() {
     auto *node = getTarget();
     if (!node) return;
     if (_transition == Transition::COLOR && _interactable) {
-        if (auto *renderer = node->getComponent<UIRenderer>()) renderer->setColor(_colors[0]);
+        if (auto *renderer = node->getComponent<UIRenderer>()) renderer->setColor(_colors->values[0]);
     } else if (_transition == Transition::SCALE && _hasOriginalScale)
         node->setScale(_originalScale);
     _transitionFinished = true;
@@ -213,13 +218,13 @@ void Button::colorTransition(State state) {
     auto *node = getTarget();
     auto *renderer = node ? node->getComponent<UIRenderer>() : nullptr;
     if (!renderer) return;
-    const auto &color = _colors[static_cast<size_t>(state)];
+    const auto &color = _colors->values[static_cast<size_t>(state)];
     if (state == State::DISABLED) {
         renderer->setColor(color);
         _transitionFinished = true;
     } else {
         _fromColor = rendererColor(renderer);
-        _toColor = color;
+        _toColorState = state;
         _time = 0;
         _transitionFinished = false;
     }
@@ -246,7 +251,8 @@ void Button::invokeUpdate(float dt) {
     if (_transition == Transition::COLOR) {
         if (auto *renderer = node->getComponent<UIRenderer>()) {
             const auto channel = [ratio](uint8_t from, uint8_t to) { return colorByte(from + (to - from) * ratio); };
-            renderer->setColor(Color(channel(_fromColor.r, _toColor.r), channel(_fromColor.g, _toColor.g), channel(_fromColor.b, _toColor.b), channel(_fromColor.a, _toColor.a)));
+            const auto &to = _colors->values[static_cast<size_t>(_toColorState)];
+            renderer->setColor(Color(channel(_fromColor.r, to.r), channel(_fromColor.g, to.g), channel(_fromColor.b, to.b), channel(_fromColor.a, to.a)));
         }
     } else {
         auto scale = node->getScale();

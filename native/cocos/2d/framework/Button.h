@@ -4,6 +4,7 @@
 #pragma once
 
 #include <array>
+#include <atomic>
 #include "2d/framework/UIComponentType.h"
 #include "core/component/Component.h"
 #include "core/event/RuntimeEventTarget.h"
@@ -29,22 +30,36 @@ public:
 
     Button();
     ~Button() override;
+    class ColorState final {
+    public:
+        ColorState() = default;
+        std::array<Color, 4> values{{Color(255, 255, 255, 255), Color(211, 211, 211, 255), Color(255, 255, 255, 255), Color(124, 124, 124, 255)}};
+        void addRef() { _references.fetch_add(1, std::memory_order_relaxed); }
+        void release() {
+            if (_references.fetch_sub(1, std::memory_order_acq_rel) == 1) delete this;
+        }
+
+    private:
+        ~ColorState() = default;
+        std::atomic<unsigned> _references{1};
+    };
+    ColorState *getColorState() const { return _colors; }
     uint32_t getTypeId() const override { return TYPE_ID; }
     int32_t getExecutionOrder() const override { return 110; }
     uint8_t getLifecycleHooks() const override { return PRELOAD | ENABLE | UPDATE | DISABLE | DESTROY; }
     Node *getTarget() const;
     void setTarget(Node *target);
-    bool isInteractable() const { return _interactable; }
+    bool getInteractable() const { return _interactable; }
     void setInteractable(bool value);
     Transition getTransition() const { return _transition; }
     void setTransition(Transition value);
-    const Color &getNormalColor() const { return _colors[0]; }
-    const Color &getHoverColor() const { return _colors[1]; }
-    const Color &getPressedColor() const { return _colors[2]; }
-    const Color &getDisabledColor() const { return _colors[3]; }
+    const Color &getNormalColor() const { return _colors->values[0]; }
+    const Color &getHoverColor() const { return _colors->values[1]; }
+    const Color &getPressedColor() const { return _colors->values[2]; }
+    const Color &getDisabledColor() const { return _colors->values[3]; }
     void setNormalColor(const Color &value);
-    void setHoverColor(const Color &value) { _colors[1] = value; }
-    void setPressedColor(const Color &value) { _colors[2] = value; }
+    void setHoverColor(const Color &value) { _colors->values[1] = value; }
+    void setPressedColor(const Color &value) { _colors->values[2] = value; }
     void setDisabledColor(const Color &value);
     SpriteFrame *getNormalSprite() const { return _frames[0]; }
     SpriteFrame *getHoverSprite() const { return _frames[1]; }
@@ -102,13 +117,13 @@ private:
     bool _hasOriginalScale{false};
     bool _transitionFinished{true};
     Transition _transition{Transition::NONE};
-    std::array<Color, 4> _colors{{Color(255, 255, 255, 255), Color(211, 211, 211, 255), Color(255, 255, 255, 255), Color(124, 124, 124, 255)}};
+    ColorState *_colors{new ColorState()};
     std::array<SpriteFrame *, 4> _frames{};
     double _duration{0.1};
     double _zoomScale{1.2};
     double _time{0};
     Color _fromColor;
-    Color _toColor;
+    State _toColorState{State::NORMAL};
     Vec3 _originalScale;
     Vec3 _fromScale;
     Vec3 _toScale;

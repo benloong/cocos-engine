@@ -2119,6 +2119,10 @@ cocos_source_files(
     cocos/2d/framework/Widget.cpp
     cocos/2d/framework/Button.h
     cocos/2d/framework/Button.cpp
+    cocos/2d/framework/Toggle.h
+    cocos/2d/framework/Toggle.cpp
+    cocos/2d/framework/ToggleContainer.h
+    cocos/2d/framework/ToggleContainer.cpp
     cocos/2d/framework/WidgetManager.h
     cocos/2d/framework/WidgetManager.cpp
     cocos/2d/framework/UIOpacity.h

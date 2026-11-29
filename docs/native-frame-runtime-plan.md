@@ -6,6 +6,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-29 Native Toggle 依赖与 Button 颜色存储检查点。** C++ Toggle 继承 Button，ToggleContainer 继承 Component，完成原生单选约束、标记节点激活、启停与子节点变化处理。实际 TS Toggle/ToggleContainer 源码的五组状态与事件顺序对照通过；Button 使用独立引用计数颜色存储，过渡持续读取当前目标颜色，并验证存储在组件销毁后仍可由持有者安全访问。三个 Release 核心测试及九个 C++ 文件的仓库格式检查通过；Web 与脚本导出未改。下一步同时接入三个类型的直接绑定与薄壳，保持脚本不可继承 Native 组件；真实序列化回调、脚本子节点监听器顺序、当前完整 Windows 配置与整帧目标仍未签收。[核验记录](acceptance/native-2d-20261129/native-toggle-core-checkpoint.json) · [职责与后续](native-input-runtime.md#native-toggle-依赖与-button-颜色存储检查点)
+
 **2026-11-29 Native Button 共享输入登记检查点。** C++ 控件合并 Node 输入登记，默认节点路由与适配处理器按需交接，独立原生处理器保持原登记。真实 Camera 的无 VM 测试通过手势/派发中交接、触摸声明、悬停、取消、暂停恢复、队列模拟鼠标/触摸点击及服务和节点释放；四项既有核心回归及五文件格式检查通过。实际 JSB 处理器、OS 前端、公开绑定/薄壳、用户脚本事件、像素和完整配置仍待验证，第八十八批与整帧目标保持未通过。[核验记录](acceptance/native-2d-20261129/native-button-input-checkpoint.json) · [职责与后续](native-input-runtime.md#native-button-共享指针登记检查点)
 
 **2026-11-29 Native Button 核心（第八十八批，实施中）。** UI 控件中仍存在 TS 生命周期和输入响应，已开始迁移这一阶段 2/4/5 缺口。新增 C++ Button 对象、状态/过渡、节点事件响应及点击顺序，复用原生组件数组与调度；无 VM 核心、事件、Widget 数值和 Root 池回归及十一个 C++/头文件格式检查通过。尚未选择公开 Native Button，平台指针登记、JSB 薄壳/序列化、实际脚本回调、完整 API/像素与当前 Windows 配置仍待完成。其余现行 UI 控件及依赖顺序已重新列出，不以当前窄场景代替全部 UI 验收。第八十七批剩余 Root/VM 等门禁及整帧目标继续保持未通过。[核心核验](acceptance/native-2d-20261129/native-button-core-checkpoint.json) · [UI 依赖与后续](native-input-runtime.md#第八十八批native-button-对象状态与节点事件核心实施中)
