@@ -3571,3 +3571,24 @@ node native/tests/2d-poc/run-frame-runtime-cohort.cjs <新队列目录> --from=p
 node native/tests/2d-poc/audit-frame-runtime-cohort.cjs <新队列目录>
 node native/tests/2d-poc/verify-color-clone-target.cjs native/tests/2d-poc/build/native-director-stage3/color-clone-target docs/acceptance/native-2d-20261129/native-color-clone-target-checkpoint.json
 ```
+
+### 当前源码完整 Windows 队列与普通 Release 回退
+
+Color 克隆修复提交 `60cd699861` 后，重建 instrumented ON/OFF/仅组件开启与普通 Release ON/OFF 五种播放器，在 `frame-runtime-cohort-after-color` 完成177种配置及额外的发布回退任务。每个 GL 进程终止后才启动下一项，保存完整任务与日志。当前三组资源只替换 SDK；历史 Root/加载校准仍使用上一轮 SDK，GPU 校准和旧 forward 包保留原配对。普通 Release 不带 RECORD_JSB_INVOKING，检查 Release/CC_DEBUG_FORCE 和功能开关配置，并通过运行时 release JS 校验。
+
+177项的行为样本和既有基线一致，包括 Root 所有权与加载、阴影/Bloom/后处理/几何、输入与指针/触摸、事件/调用器、系统/调度/场景、资源/材质、默认组件构造与恢复、窗口/分辨率/UI、60帧采样、Widget和三种 Camera/Canvas 组合。发布回退使用同一资源目录执行 ON → OFF → ON，分别验证存档、VM重启、Prefab、渲染/UI/销毁输出、资源不变和有意的销毁异常；实际测量及三次启动记录与基线一致。另以当前源码重新构建并串行执行12个无 VM 核心测试，覆盖 Root池/所有权、Director、事件、指针/触摸/认领、Widget、Button与Toggle，全部通过。
+
+验收器逐项核对播放器、CMake缓存、原始日志、SDK/观察用 SDK/项目脚本、夹具与执行器哈希，并核对完整配置集合、操作顺序、脚本函数名/调用次数及嵌套帧约束。60帧样本只移除经过连续性检查的绝对帧号；维护、批处理和布局保留分组、相对帧与调用签名约束。原始 coverage 及偏移仍在产物中，核验不会据计数相等推断整帧最终目标完成。
+
+两类覆盖差异有单独证据。第一类是 OFF、仅组件、未知 SDK/模块等显式回退工况中的数学视图延迟缓存，同一函数正文 SHA-256 为 `91832d69c56c7e87c367525877adea374b096b121d40344607dfca649c6e17b2`，每个具名区间仅允许0或6次。当前记录26处冷缓存分布差异，其中仅组件 point-removed 使用同一正文新增一处观察范围；完整清单保留原计数，不豁免正常 Native 配置。
+
+第二类是 OFF 的 portableConstruct 少一次 Node._findComponent 脚本调用。源码与运行时复核确定，这是先前 `e5ea6580e1` 的 NativeLegacyNodeQueries：关闭 Director 时仍使用 C++ 查询，以正确过滤已销毁组件。当前函数反射为原生，旧播放器配新、旧 SDK 都是原脚本正文；三组都从 UIOpacity 补齐 UITransform 与 RenderRoot2D。诊断在测量区间外读取函数身份，原操作未替换。旧查询正文 SHA-256 `5aaf730d5907a8584004b3e29c1e541c61f022d71c22990118318ee3b622307d`、单次移除记录、原始日志及三组依赖状态共同核验；没有放宽其他函数变化。
+
+当前 `fullWindowsCohort`、`ordinaryReleaseRollback` 通过，`fullFrame`、其他平台和实现隐藏保持未通过。该队列验证177种已有工况，不涵盖所有API、所有组件或全部自然帧变化；既有故意诊断/覆写路径继续显式保留。Windows通过后，继续迁移其他默认渲染器恢复、Prefab/ScriptComponent 构造、其余数学/内部引用，以及 UI/Root/注册表的原生状态权威与实现隐藏，随后补齐实际 DEBUG/Editor、OS/像素和其他平台支持门禁。[完整核验记录](acceptance/native-2d-20261129/native-frame-runtime-cohort-checkpoint.json)
+
+```powershell
+node native/tests/2d-poc/run-frame-runtime-cohort.cjs native/tests/2d-poc/build/native-director-stage3/frame-runtime-cohort-after-color
+node native/tests/2d-poc/run-legacy-query-identity.cjs <player.exe> <data目录> <输出.json>
+# 队列执行结束后校准当前/旧播放器与其SDK；所有播放器串行。
+node native/tests/2d-poc/verify-frame-runtime-cohort.cjs native/tests/2d-poc/build/native-director-stage3/frame-runtime-cohort-after-color docs/acceptance/native-2d-20261129/native-frame-runtime-cohort-checkpoint.json
+```
