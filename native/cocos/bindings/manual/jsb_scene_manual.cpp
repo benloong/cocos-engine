@@ -49,6 +49,9 @@
 #include "core/Root.h"
 #include "core/scene-graph/Node.h"
 #if defined(CC_NATIVE_DIRECTOR)
+    #include "2d/framework/Button.h"
+    #include "2d/framework/Toggle.h"
+    #include "2d/framework/ToggleContainer.h"
     #include "2d/framework/Widget.h"
     #include "bindings/jswrapper/v8/Utils.h"
     #include "core/scene-graph/NodeEventProcessor.h"
@@ -972,7 +975,8 @@ cc::Component *boundComponent(const se::Value &value) {
         cls != __jsb_cc_UIOpacity_class && cls != __jsb_cc_Graphics_class && cls != __jsb_cc_Label_class &&
         cls != __jsb_cc_Mask_class && cls != __jsb_cc_RichText_class && cls != __jsb_cc_RenderRoot2D_class &&
         cls != __jsb_cc_CameraComponent_class && cls != __jsb_cc_Canvas_class && cls != __jsb_cc_UIRenderer_class &&
-        cls != __jsb_cc_Widget_class) return nullptr;
+        cls != __jsb_cc_Widget_class && cls != __jsb_cc_Button_class && cls != __jsb_cc_Toggle_class &&
+        cls != __jsb_cc_ToggleContainer_class) return nullptr;
     return static_cast<cc::Component *>(obj->getPrivateData());
 }
 
@@ -1814,6 +1818,20 @@ bool componentBindingInfo(se::State &s) {
     se::HandleObject info(se::Object::createPlainObject());
     info->setProperty("id", se::Value(component->getComponentId()));
     #if defined(CC_NATIVE_DIRECTOR)
+    if (auto *button = dynamic_cast<cc::Button *>(component)) {
+        static_assert(sizeof(cc::Color) == 4);
+        auto *state = button->getColorState();
+        state->addRef();
+        auto *buffer = se::Object::createExternalArrayBufferObject(
+            state->values.data(), sizeof(state->values),
+            [](void *, size_t, void *data) { static_cast<cc::Button::ColorState *>(data)->release(); }, state);
+        if (!buffer) {
+            state->release();
+            return false;
+        }
+        info->setProperty("colors", se::Value(buffer));
+        buffer->decRef();
+    }
     if (auto *widget = dynamic_cast<cc::Widget *>(component)) {
         auto *state = widget->getAlignmentState();
         state->addRef();
@@ -1866,6 +1884,9 @@ bool createUIComponent(se::State &s) {
     if (name == "UITransform") return createBoundComponent<cc::UITransform>(s);
     #if defined(CC_NATIVE_DIRECTOR)
     if (name == "Widget") return createBoundComponent<cc::Widget>(s);
+    if (name == "Button") return createBoundComponent<cc::Button>(s);
+    if (name == "Toggle") return createBoundComponent<cc::Toggle>(s);
+    if (name == "ToggleContainer") return createBoundComponent<cc::ToggleContainer>(s);
     #endif
     if (name == "UIRenderer") return createBoundComponent<cc::UIRenderer>(s);
     if (name == "Label") return createBoundComponent<cc::Label>(s);

@@ -3238,13 +3238,13 @@ Windows Release 无 VM 核心测试通过：Native preload/启停/update、Sprit
 
 | 组件 | 主要前置依赖 | 当前 Native 迁移状态 |
 | --- | --- | --- |
-| Button | UITransform、Sprite/UIRenderer、Node 输入与事件 | C++ 核心检查点；平台登记、公开绑定、薄壳和完整验收待完成 |
+| Button | UITransform、Sprite/UIRenderer、Node 输入与事件 | C++ 核心、共享输入登记及直接绑定/薄壳检查点已完成；实际 JSB 路由、像素和完整配置待验收 |
 | BlockInputEvents | Node 捕获/冒泡、输入传播标志 | TS；接入共享原生输入后迁移 |
 | SafeArea | Widget、窗口安全区与分辨率通知 | TS；需各平台安全区事件门禁 |
 | Layout | UITransform、子节点顺序、尺寸与激活通知 | TS；先完成布局算法与变更登记 |
 | ProgressBar | Sprite、UITransform、填充/尺寸修改 | TS；可与布局迁移并行 |
 | Slider | Button、UITransform、节点输入与用户事件 | TS；复用手柄和共享指针登记 |
-| Toggle / ToggleContainer | Native Button、子节点组件查询与激活 | TS；Toggle 在 C++ 继承 Button，薄壳只适配元数据 |
+| Toggle / ToggleContainer | Native Button、子节点组件查询与激活 | C++ 与直接绑定检查点已完成；Toggle 继承 C++ Button，薄壳只适配元数据；混合子节点事件顺序及完整验收待完成 |
 | ScrollBar | Sprite、UIOpacity、UITransform、ScrollView 通知 | TS；与 ScrollView 按数据契约一起接入 |
 | ScrollView | 布局、节点输入、滚动边界、惯性/弹性及用户事件 | TS；C++ 管理状态、update 与触摸声明 |
 | PageView | Native ScrollView、页面布局 | TS；在 C++ 继承 ScrollView |
@@ -3286,4 +3286,24 @@ Windows MSVC x64 Release 串行运行 `cc2d_toggle_core`、`cc2d_button_core`、
 ```powershell
 node native/tests/2d-poc/compare-toggle-core.cjs native/tests/2d-poc/build/native-director-stage3/toggle-core/cc2d_toggle_core.log native/tests/2d-poc/build/native-director-stage3/toggle-core/parity.json
 node native/tests/2d-poc/verify-toggle-core-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3/toggle-core native/tests/2d-poc/build/component-enable-release docs/acceptance/native-2d-20261129/native-toggle-core-checkpoint.json
+```
+
+### Native Button/Toggle 直接绑定检查点
+
+Button、Toggle 和 ToggleContainer 同时接入生成绑定、Native 组件工厂、接收者识别和现有声明适配入口。Native Director/输入配置开启且播放器包含三个类型时，公开 `cc` 类型直接对应 C++ 对象；OFF 和仅组件开启的配置保留原 TS 声明。C++ Toggle 继承 C++ Button，C++ ToggleContainer 继承 Component，三者都复用 Native Node 的唯一组件数组及生命周期。脚本 `extends` 在既有 V8 Native 构造边界拒绝，普通访问和组件查询保持身份。本轮最初发现构造白名单漏掉新类型，已纳入统一检查；没有保留单独的生成构造器绕行检查。
+
+三个 `XXX.jsb.ts` 文件只交接声明、原型、公开字段和序列化元数据，不声明另一套继承 Component 的实现类。公共薄壳注册器保存原生成描述符，供 Native 派生类型使用；新增可关闭门面的选项，三个控件实例不再添加 `_native`。颜色存储、状态枚举、回调登记、内部生命周期等类型/方法不生成脚本导出；原始 Color 指针访问器也不导出。C++ 负责安装稳定的四个 Color 视图、执行属性写入后的过渡、转发公开 Node 事件 API、处理实际序列化用户回调；JSB 不加入可在 Native 实现的运行算法。C++ 不实现 serialize/deserialize。
+
+用户配置的 clickEvents/checkEvents 数组留在所属包装对象上；Native 回调只借用所属组件指针，不新增逐组件的全局脚本强根。派发保留正常解析路径、事件处理器筛选、用户 emit 覆写、共用参数数组、自定义数据、用户组件接收者和节点事件的顺序。原始 NodeEvent 视图复用现有派发身份，并同步用户修改后的传播字段；原始 Symbol 异常经过 Native 事件错误通道保留身份，后续输入可恢复。颜色视图通过 external ArrayBuffer 持有独立颜色存储，GC 测试确认保留 Color 不会反向保活组件，组件回收后 Color 仍可读写。
+
+Windows MSVC x64 instrumented Release 的 Native ON、OFF、仅组件开启分别完成 40、20、20 个实际 API 观测区间。ON 的两个 VM 各 20 项，公开类型、构造、颜色、点击、单选、静默/必选/允许全关、异常和 GC 行为一致；三配置结果完全一致，Prefab 反序列化、克隆及 target/checkMark 引用重映射通过。ON 的 38 个区间没有引擎脚本；另两个明确包含实际 `new Color` 的 ValueType/Color 构造，保留精确源码范围和 SDK 指纹作为正校准，不算作零脚本。新的 SDK 只增加完整字节指纹，旧 SDK 门禁继续保留，未知版本不获豁免。
+
+共享薄壳注册器改动后重新运行 Widget 两个 VM 的 1152 项数值/生命周期/序列化/GC 回归，以及 Camera/Canvas 与其 UI/渲染器/复合组件回归。三个无 VM 核心继续通过；TypeScript 检查、Button 与 UI 注册两个 Jest 套件的七项测试、五个 C++/头文件的仓库 clang-format 12.0.1 检查通过。Web 实现不改，没有新增智能指针。[本批核验记录](acceptance/native-2d-20261129/native-button-bindings-checkpoint.json)
+
+本检查点不签收整个第八十八批。下一步先统一 ToggleContainer 的 Native 子节点事件与脚本监听器登记顺序，连同 targetOff 语义验证；再用公开控件验证真实 JSB 指针处理器接管、频繁启停/销毁重入与平台输入。序列化 EventHandler 的全部解析器/getter/原型覆写、RichText 作为 Button target 的类型查询、Color 构造依赖、控件 GPU 像素、普通 Release 回退、当前源码完整 Windows 队列以及其余 UI/整帧/平台门禁继续开放。当前窄夹具通过 Node.dispatchEvent 触发输入，不代表共享指针路由或实际 OS 前端已经验收。
+
+```powershell
+node native/tests/2d-poc/run-button-bindings.cjs <player.exe> <data目录> <新SDK目录> <输出.json> ON
+node native/tests/2d-poc/run-button-bindings.cjs <player.exe> <data目录> <新SDK目录> <输出.json> OFF
+node native/tests/2d-poc/verify-button-bindings-checkpoint.cjs native/tests/2d-poc/build/native-director-stage3/button-bindings docs/acceptance/native-2d-20261129/native-button-bindings-checkpoint.json
 ```

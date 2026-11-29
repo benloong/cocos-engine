@@ -7,6 +7,10 @@
     #include <cstring>
     #include <functional>
     #include <string_view>
+    #include "2d/framework/Button.h"
+    #include "2d/framework/Toggle.h"
+    #include "2d/framework/ToggleContainer.h"
+    #include "bindings/auto/jsb_2d_auto.h"
     #include "bindings/auto/jsb_scene_auto.h"
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
@@ -87,6 +91,12 @@ enum Method { FIELD,
               COMPONENT_FLAGS_GET,
               COMPONENT_FLAGS_SET,
               UI_CTOR,
+              CONTROL_COLOR_GET,
+              CONTROL_COLOR_SET,
+              CONTROL_NODE_METHOD,
+              CONTROL_METHOD,
+              CONTROL_HANDLER_EMIT,
+              CONTROL_HANDLERS_EMIT,
               UI_BACKEND_CALL,
               UI_OPACITY_VALUE_GET,
               UI_OPACITY_VALUE_SET,
@@ -439,6 +449,7 @@ se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin, booleanBuilt
 se::Value fieldCleanup, originalClassTest, originalAttrsGet, originalInheritance, originalValue;
 se::Value reflectPrototype, directorAllocator, directorServices;
 se::Value componentColor, componentRect, componentValueType;
+se::Value controlMetadata;
 se::Value colorBindings, colorWrites;
 se::Value maskFieldGet, maskFieldSet;
 se::Value renderEntityClass;
@@ -2276,6 +2287,195 @@ bool configureComponentValues(Value values) {
         }
     }
     return true;
+}
+cc::Component* nativeControl(Value receiver) {
+    auto* object = receiver->IsObject() && !receiver->IsProxy() ? se::internal::getPrivate(isolate(), receiver) : nullptr;
+    if (!object) return nullptr;
+    const auto* type = object->_getClass();
+    return type == __jsb_cc_Button_class || type == __jsb_cc_Toggle_class || type == __jsb_cc_ToggleContainer_class
+               ? static_cast<cc::Component*>(object->getPrivateData())
+               : nullptr;
+}
+bool controlValid(Value value, bool& valid) {
+    valid = !value->IsUndefined();
+    if (value->IsNull())
+        valid = false;
+    else if (value->IsObject() && !value.As<v8::Object>()->IsCallable()) {
+        Value flags;
+        int32_t bits;
+        if (!get(value, "_objFlags", flags) || !flags->Int32Value(context()).To(&bits)) return false;
+        valid = !(bits & 1);
+    }
+    return true;
+}
+bool emitControlHandler(Value receiver, Value params) {
+    Value target, value, type, component, method, custom, ignored;
+    bool valid;
+    if (!get(receiver, "target", target) || !controlValid(target, valid)) return false;
+    if (!valid) return true;
+    if (!get(receiver, "_componentId", value)) return false;
+    if (!truth(value)) {
+        Value names, name, prototype, ownId;
+        if (!get(receiver, "component", name) || !get(js(controlMetadata), "names", names) || !get(names, name, type)) return false;
+        value = key("");
+        if (type->IsFunction()) {
+            if (!get(type, "prototype", prototype) || !dynamic(prototype, "hasOwnProperty", {key("__cid__")}, ownId)) return false;
+            if (truth(ownId) && !get(prototype, "__cid__", value)) return false;
+        }
+        if (!set(receiver, "_componentId", value) || !set(receiver, "component", key(""))) return false;
+    }
+    Value ids;
+    if (!get(js(controlMetadata), "ids", ids) || !get(ids, value, type) || !dynamic(target, "getComponent", {type}, component) || !controlValid(component, valid)) return false;
+    if (!valid) return true;
+    if (!get(receiver, "handler", value) || !get(component, value, method)) return false;
+    if (!method->IsFunction()) return true;
+    if (!get(receiver, "customEventData", custom)) return false;
+    if (!custom->IsNullOrUndefined()) {
+        if (!get(receiver, "customEventData", custom)) return false;
+        if (!custom->StrictEquals(key("")) && (!dynamic(params, "slice", {}, params) || !get(receiver, "customEventData", custom) || !dynamic(params, "push", {custom}, ignored))) return false;
+    }
+    return dynamic(method, "apply", {component, params}, ignored);
+}
+bool emitControlHandlers(Value events, Value params) {
+    Value length, type;
+    if (!get(events, "length", length) || !get(js(controlMetadata), "handler", type) || !type->IsObject()) return false;
+    for (double i = 0;; ++i) {
+        int order;
+        bool unordered;
+        if (!compare_native_pointer_values(v8::Number::New(isolate(), i), length, order, unordered)) return false;
+        if (unordered || order >= 0) return true;
+        Value event, ignored;
+        bool matches;
+        if (!get(events, v8::Number::New(isolate(), i), event) || !event->InstanceOf(context(), type.As<v8::Object>()).To(&matches)) return false;
+        if (matches && !dynamic(event, "emit", {params}, ignored)) return false;
+    }
+}
+class ControlHandlers final : public cc::RuntimeEventTarget::Listener {
+public:
+    ControlHandlers(cc::Component* value, const char* property) : owner(value), field(property) {}
+    bool invoke(const cc::RuntimeEventTarget::Event& event) override {
+        auto* engine = se::ScriptEngine::getInstance();
+        if (!engine->isValid() || engine->isInCleanup() || engine->isGarbageCollecting() || !se::NativePtrToObjectMap::isValid()) return true;
+        auto* wrapper = se::NativePtrToObjectMap::findFirst(owner);
+        if (!wrapper) return true;
+        se::AutoHandleScope scope;
+        return sceneCallback([&] {
+            Value events;
+            if (!get(wrapper->_getJSObject(), field, events)) return false;
+            if (!truth(events)) return true;
+            // Match EventHandler.emitEvents: one shared argument array for the list.
+            const auto params = v8::Array::New(isolate());
+            std::vector<std::pair<cc::NodeEvent*, se::Value>> views;
+            uint32_t index = 0;
+            for (const auto& argument : event.arguments) {
+                if (std::holds_alternative<std::monostate>(argument)) break;
+                se::Value value;
+                bool ok = true;
+                std::visit([&](auto item) {
+                    using T = decltype(item);
+                    if constexpr (std::is_same_v<T, cc::NodeEvent*>) {
+                        if (item) {
+                            ok = ensure_bound_node_event_view(*item, value);
+                            if (ok) views.emplace_back(item, value);
+                        }
+                    } else if constexpr (std::is_same_v<T, std::nullptr_t>)
+                        value.setNull();
+                    else if constexpr (!std::is_same_v<T, std::monostate>)
+                        ok = nativevalue_to_se(item, value);
+                },
+                           argument);
+                if (!ok) return false;
+                Value raw;
+                se::internal::seToJsValue(isolate(), value, &raw);
+                if (!params->CreateDataProperty(context(), index++, raw).FromMaybe(false)) return false;
+            }
+            const bool ok = emitControlHandlers(events, params);
+            bool synchronized = true;
+            for (auto& view : views)
+                if (!read_bound_node_event_view(*view.first, view.second)) synchronized = false;
+            return ok && synchronized;
+        });
+    }
+
+private:
+    cc::Component* owner;
+    const char* field;
+};
+void attachControlHandlers(cc::Component* owner, cc::RuntimeEventTarget& target, const char* field, const char* event) {
+    auto* listener = new ControlHandlers(owner, field);
+    listener->addRef();
+    listener->callback = reinterpret_cast<uintptr_t>(listener);
+    target.on(event, listener);
+    listener->release();
+}
+bool initializeControl(Value receiver, Value info) {
+    auto* component = nativeControl(receiver);
+    if (!component) return fail("Invalid native control receiver");
+    auto* button = dynamic_cast<cc::Button*>(component);
+    if (button) {
+        Value buffer;
+        if (!get(info, "colors", buffer) || !buffer->IsArrayBuffer()) return false;
+        const auto views = v8::Array::New(isolate(), 4);
+        for (uint32_t i = 0; i < 4; ++i) {
+            Value view;
+            if (!colorValue({}, view) || !set(view, "_data", v8::Uint8ClampedArray::New(buffer.As<v8::ArrayBuffer>(), i * 4, 4)) || !views->CreateDataProperty(context(), i, view).FromMaybe(false)) return false;
+        }
+        if (!receiver.As<v8::Object>()->SetPrivate(context(), v8::Private::ForApi(isolate(), key("cc.control.colors")), views).FromMaybe(false) || !set(receiver, "clickEvents", v8::Array::New(isolate()))) return false;
+        attachControlHandlers(component, button->getClickHandlers(), "clickEvents", "click");
+    }
+    if (auto* toggle = dynamic_cast<cc::Toggle*>(component)) {
+        if (!set(receiver, "checkEvents", v8::Array::New(isolate()))) return false;
+        attachControlHandlers(component, toggle->getCheckHandlers(), "checkEvents", "check");
+    } else if (auto* container = dynamic_cast<cc::ToggleContainer*>(component)) {
+        if (!set(receiver, "checkEvents", v8::Array::New(isolate()))) return false;
+        attachControlHandlers(component, container->getCheckHandlers(), "checkEvents", "check");
+    }
+    return true;
+}
+bool defineControlMethod(Object prototype, const char* name, Method kind, int length, Arguments captures) {
+    Value function;
+    if (!make(kind, name, length, std::move(captures), function, false, true)) return false;
+    v8::PropertyDescriptor property(function, true);
+    property.set_enumerable(false);
+    property.set_configurable(true);
+    return prototype->DefineProperty(context(), key(name), property).FromMaybe(false);
+}
+bool configureControl(Value setup, Object prototype, Value backend) {
+    Value control, handler, snapshot, statics, handlerPrototype;
+    if (!get(setup, "control", control)) return false;
+    if (!control->IsObject()) return true;
+    if (!get(control, "handler", handler)) return false;
+    if (handler->IsFunction()) {
+        root(control, controlMetadata);
+        if (!get(handler, "prototype", handlerPrototype) || !handlerPrototype->IsObject() || !get(control, "descriptors", snapshot) || !snapshot->IsObject() || !get(control, "statics", statics) || !statics->IsObject() || !installMember(handlerPrototype.As<v8::Object>(), snapshot.As<v8::Object>(), "emit", CONTROL_HANDLER_EMIT, 1, false, NO_SETTER, {}, true, true) || !installMember(handler.As<v8::Object>(), statics.As<v8::Object>(), "emitEvents", CONTROL_HANDLERS_EMIT, 1, false, NO_SETTER, {}, true, true)) return false;
+    }
+    const auto properties = v8::Object::New(isolate());
+    uint32_t index = 0;
+    Value name;
+    if (!get(setup, "name", name)) return false;
+    const bool button = name->StrictEquals(key("Button")) || name->StrictEquals(key("Toggle"));
+    if (button) {
+        for (const char* property : {"normalColor", "hoverColor", "pressedColor", "disabledColor"}) {
+            const Arguments captures{v8::Integer::NewFromUnsigned(isolate(), index++)};
+            if (!describeAccessor(properties, property, CONTROL_COLOR_GET, CONTROL_COLOR_SET, captures, true) || !describeAccessor(properties, (std::string("_") + property).c_str(), CONTROL_COLOR_GET, CONTROL_COLOR_SET, captures, true)) return false;
+        }
+        for (const char* method : {"on", "off", "targetOff"}) {
+            const int length = std::string_view(method) == "targetOff" ? 1 : 3;
+            if (!defineControlMethod(prototype, method, CONTROL_NODE_METHOD, length, {key(method)})) return false;
+        }
+    }
+    for (const char* method : {"setIsCheckedWithoutNotify", "activeToggles", "anyTogglesChecked", "notifyToggleCheck"}) {
+        Value descriptor, original;
+        if (!get(backend, method, descriptor)) return false;
+        if (!descriptor->IsObject()) continue;
+        const int length = std::string_view(method) == "notifyToggleCheck" || std::string_view(method) == "setIsCheckedWithoutNotify" ? 1 : 0;
+        if (!get(descriptor, "value", original) || !defineControlMethod(prototype, method, CONTROL_METHOD, length, {original, key(method)})) return false;
+    }
+    if (name->StrictEquals(key("ToggleContainer"))) {
+        Value descriptor, method;
+        if (!get(backend, "getToggleItems", descriptor) || !get(descriptor, "value", method) || !describeAccessor(properties, "toggleItems", CONTROL_METHOD, NO_SETTER, {method, key("toggleItems")}, true)) return false;
+    }
+    return defineAll(prototype, properties);
 }
 bool configureBackendFacade(Value calls, Value backend) {
     Value names;
@@ -6813,6 +7013,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
             if (!objectMethod("create", object, method) || !get(setup, "calls", calls) || !call(method, object, {calls}, facade) || !set(receiver, "_native", facade) || !get(receiver, "_native", facade) || !set(facade, "receiver", receiver)) return false;
         }
         if (type->StrictEquals(key("UITransform"))) return initializeUITransform(receiver);
+        if (type->StrictEquals(key("Button")) || type->StrictEquals(key("Toggle")) || type->StrictEquals(key("ToggleContainer"))) return initializeControl(receiver, value);
         Value renderer;
         if (!get(setup, "baseRenderer", renderer)) return false;
         if (renderer->IsObject()) return initializeRenderer(receiver, value, type, renderer);
@@ -6827,6 +7028,39 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
             return objectMethod("defineProperty", object, method) && describeAccessor(properties, "_opacity", UI_OPACITY_VALUE_GET, UI_OPACITY_VALUE_SET, {}, true) && get(properties, "_opacity", property) && call(method, object, {receiver, key("_opacity"), property}, ignored);
         }
         return get(setup, "initialize", method) && call(method, undefined(), {receiver, value}, ignored);
+    }
+    if (kind == CONTROL_COLOR_GET || kind == CONTROL_COLOR_SET) {
+        auto* button = dynamic_cast<cc::Button*>(nativeControl(receiver));
+        if (!button) return error("Invalid Button color receiver");
+        Value views;
+        uint32_t index;
+        if (!capture(1, value) || !value->Uint32Value(context()).To(&index) || index >= 4 || !receiver.As<v8::Object>()->GetPrivate(context(), v8::Private::ForApi(isolate(), key("cc.control.colors"))).ToLocal(&views) || !get(views, value, result)) return false;
+        if (kind == CONTROL_COLOR_GET || arg(0)->StrictEquals(result)) return true;
+        if (!dynamic(result, "set", {arg(0)}, ignored)) return false;
+        // The view already changed the backing bytes. Setters which trigger a
+        // transition receive a value copy, preserving their identity fast path.
+        const auto color = button->getColorState()->values[index];
+        if (index == 0) button->setNormalColor(color);
+        if (index == 3) button->setDisabledColor(color);
+        result = undefined();
+        return true;
+    }
+    if (kind == CONTROL_NODE_METHOD) {
+        if (!capture(1, name) || !get(receiver, "node", value) || !get(value, name, method)) return false;
+        const Arguments passed = name->StrictEquals(key("targetOff")) ? Arguments{arg(0)} : Arguments{arg(0), arg(1), arg(2)};
+        return call(method, value, passed, ignored);
+    }
+    if (kind == CONTROL_METHOD) {
+        if (!capture(1, method) || !call(method, receiver, arguments, value) || !capture(2, name)) return false;
+        if (name->StrictEquals(key("activeToggles")) || name->StrictEquals(key("anyTogglesChecked")) || name->StrictEquals(key("toggleItems"))) result = value;
+        return true;
+    }
+    if (kind == CONTROL_HANDLER_EMIT) return emitControlHandler(receiver, arg(0));
+    if (kind == CONTROL_HANDLERS_EMIT) {
+        const auto params = v8::Array::New(isolate(), arguments.empty() ? 0 : static_cast<int>(arguments.size() - 1));
+        for (uint32_t i = 1; i < arguments.size(); ++i)
+            if (!params->CreateDataProperty(context(), i - 1, arguments[i]).FromMaybe(false)) return false;
+        return emitControlHandlers(arg(0), params);
     }
     if (kind == UI_BACKEND_CALL) {
         Value invoker, target;
@@ -7059,7 +7293,7 @@ void initialize() {
         nativeMethods.clear();
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
         fieldCleanupJIT = true;
         nativeWindowResizeReady = false;
         nativeWindowResizeForced = false;
@@ -7117,10 +7351,10 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
             builtinPipelineObserverCleanup = false;
         });
     };
-    if (length == 2542977 || length == 2543689) {
+    if (length == 2542977 || length == 2543689 || length == 2546495) {
         uint64_t sdkHash = UINT64_C(14695981039346656037);
         for (const unsigned char byte : text) sdkHash = (sdkHash ^ byte) * UINT64_C(1099511628211);
-        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e)) {
+        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77)) {
             registerCleanup();
             geometryScripts.push_back(scriptId);
         }
@@ -8229,6 +8463,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
             const auto snapshot = v8::Object::New(isolate());
             snapshot->CreateDataProperty(context(), key("_ctor"), expected).Check();
             if (!installMember(prototype.As<v8::Object>(), snapshot, "_ctor", UI_CTOR, 0, false, NO_SETTER, {backend, original, setup})) return false;
+            if (!configureControl(setup, prototype.As<v8::Object>(), backend)) return false;
             if (calls->IsObject() && !configureBackendFacade(calls, backend)) return false;
         }
     }

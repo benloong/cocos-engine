@@ -5,7 +5,7 @@
 import { ccclass } from '../../core/data/decorators/ccclass';
 import { CACHE_KEY } from '../../core/data/decorators/utils';
 import { Component, installBoundState, assertScriptComponentBase } from '../../scene-graph/component.jsb';
-import { nativeBindingDescriptors } from './native-component-backend.jsb';
+import { nativeBindingDescriptors, preserveNativeBinding } from './native-component-backend.jsb';
 
 declare const jsb: any;
 declare const n2d: any;
@@ -15,13 +15,14 @@ export const directUIComponents = typeof jsb.Node._createUIComponent === 'functi
 /** Register the public class once, with the same serialized properties on both native configurations. */
 export function registerUIComponent<T extends typeof Component> (
     name: string, shell: T, initialize: (instance: any, info: any) => void, fields: readonly string[] = [],
-    options?: { binding?: any; parent?: typeof Component; methods?: readonly string[]; valueTypes?: unknown; renderer?: unknown; baseRenderer?: unknown },
+    options?: { binding?: any; parent?: typeof Component; methods?: readonly string[]; valueTypes?: unknown; renderer?: unknown; baseRenderer?: unknown; facade?: boolean; control?: unknown },
 ): T {
     if (!directUIComponents) {
         ccclass('cc.' + name)(shell);
         return shell;
     }
     const binding = options?.binding || n2d[name];
+    preserveNativeBinding(binding);
     const proto = binding.prototype;
     const parent = options?.parent || Object.getPrototypeOf(shell);
     const backend = nativeBindingDescriptors(binding);
@@ -70,7 +71,7 @@ export function registerUIComponent<T extends typeof Component> (
         this._name = '';
         this.__prefab = this._sceneGetter = null;
         installBoundState(this);
-        if (fields.length || options?.methods) {
+        if (options?.facade !== false && (fields.length || options?.methods)) {
             this._native = Object.create(calls);
             this._native.receiver = this;
         }
@@ -85,10 +86,11 @@ export function registerUIComponent<T extends typeof Component> (
     if (jsb.Node._installNativeShell?.length === 5) {
         jsb.Node._installNativeShell(undefined, { uiComponent: {
             name, prototype: proto, descriptor: Object.getOwnPropertyDescriptor(proto, '_ctor'), backend,
-            calls, initialize, facade: !!(fields.length || options?.methods),
+            calls, initialize, facade: options?.facade !== false && !!(fields.length || options?.methods),
             valueTypes: options?.valueTypes,
             renderer: options?.renderer,
             baseRenderer: options?.baseRenderer,
+            control: options?.control,
         } });
     }
     return binding;

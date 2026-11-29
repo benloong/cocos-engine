@@ -25,6 +25,9 @@
 #include "2d/framework/CameraComponent.h"
 #include "2d/framework/Canvas.h"
 #include "2d/framework/Widget.h"
+#include "2d/framework/Button.h"
+#include "2d/framework/Toggle.h"
+#include "2d/framework/ToggleContainer.h"
 #include "core/assets/RenderTexture.h"
 #include "2d/assets/SpriteFrame.h"
 #include "2d/assets/SpriteAtlas.h"
@@ -390,6 +393,49 @@ public:
     $action
 }
 %include "2d/framework/Widget.h"
+%ignore cc::Button::ColorState;
+%ignore cc::Button::getColorState;
+%ignore cc::Button::State;
+%ignore cc::Button::getNormalColor;
+%ignore cc::Button::getHoverColor;
+%ignore cc::Button::getPressedColor;
+%ignore cc::Button::getDisabledColor;
+%ignore cc::Button::setNormalColor;
+%ignore cc::Button::setHoverColor;
+%ignore cc::Button::setPressedColor;
+%ignore cc::Button::setDisabledColor;
+%ignore cc::Button::getTypeId;
+%ignore cc::Button::getLifecycleHooks;
+%ignore cc::Button::getExecutionOrder;
+%ignore cc::Button::getState;
+%ignore cc::Button::isTransitionFinished;
+%ignore cc::Button::getClickHandlers;
+%ignore cc::Button::onDetach;
+%ignore cc::Toggle::getTypeId;
+%ignore cc::Toggle::getContainer;
+%ignore cc::Toggle::getCheckHandlers;
+%ignore cc::Toggle::onDetach;
+%ignore cc::ToggleContainer::getTypeId;
+%ignore cc::ToggleContainer::getLifecycleHooks;
+%ignore cc::ToggleContainer::getExecutionOrder;
+%ignore cc::ToggleContainer::getCheckHandlers;
+%ignore cc::ToggleContainer::ensureValidState;
+%ignore cc::ToggleContainer::onDetach;
+%exception cc::Button::Button() {
+    if (constructManagedComponent<cc::Button>(s)) return true;
+    $action
+}
+%exception cc::Toggle::Toggle() {
+    if (constructManagedComponent<cc::Toggle>(s)) return true;
+    $action
+}
+%exception cc::ToggleContainer::ToggleContainer() {
+    if (constructManagedComponent<cc::ToggleContainer>(s)) return true;
+    $action
+}
+%include "2d/framework/Button.h"
+%include "2d/framework/Toggle.h"
+%include "2d/framework/ToggleContainer.h"
 %import "2d/assets/SpriteFrame.h"
 %import "2d/assets/SpriteAtlas.h"
 %import "2d/assets/Font.h"

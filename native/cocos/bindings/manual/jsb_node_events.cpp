@@ -419,7 +419,8 @@ bool removeNodeEventTarget(se::State &s) {
         // API object lets targetOff remove these alongside its script listeners.
         if (s.args().size() == 4 && s.args()[3].isObject()) {
             auto *target = s.args()[3].toObject();
-            if (target->_getClass() == __jsb_cc_Widget_class && target->getPrivateData())
+            const auto *type = target->_getClass();
+            if ((type == __jsb_cc_Widget_class || type == __jsb_cc_Button_class || type == __jsb_cc_Toggle_class || type == __jsb_cc_ToggleContainer_class) && target->getPrivateData())
                 listeners.removeTarget(reinterpret_cast<uintptr_t>(target->getPrivateData()));
         }
     }
@@ -1247,6 +1248,16 @@ bool dispatch_bound_node_event(cc::Node *node, cc::NodeEvent &event, const se::V
     scriptFailed = script.failed;
     return ok;
 }
+bool ensure_bound_node_event_view(cc::NodeEvent &event, se::Value &value) {
+    if (!event.scriptData && !createScriptEvent(event)) return false;
+    auto &script = *static_cast<ScriptDispatch *>(event.scriptData);
+    if (!publishEvent(event, script)) return false;
+    value = script.event;
+    return true;
+}
+bool read_bound_node_event_view(cc::NodeEvent &event, const se::Value &value) {
+    return readPropagation(event, value);
+}
 bool ensure_pointer_event_view(cc::PointerEvent &event, se::Value &value) {
     if (!event.scriptCache) {
         if (!createScriptEvent(event)) return false;
@@ -1310,6 +1321,8 @@ bool register_node_events(se::Object *nodeClass, const NativeNodeEventListener *
     return processor_binding::captureAPIs() && nodeClass->getProperty("_installEventPrototype", &setup) && setup.isObject() && setup.toObject()->_getJSObject()->DefineOwnProperty(isolate->GetCurrentContext(), v8::String::NewFromUtf8Literal(isolate, "length"), v8::Integer::New(isolate, 4), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
 #else
+bool ensure_bound_node_event_view(cc::NodeEvent &, se::Value &) { return false; }
+bool read_bound_node_event_view(cc::NodeEvent &, const se::Value &) { return false; }
 bool register_node_events(se::Object *, const NativeNodeEventListener *) { return false; }
 bool dispatch_bound_node_event(cc::Node *, cc::NodeEvent &, const se::Value &, bool &) { return false; }
 bool ensure_pointer_event_view(cc::PointerEvent &, se::Value &) { return false; }

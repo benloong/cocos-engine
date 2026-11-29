@@ -28,6 +28,9 @@ import { directUIComponentName, registerNativeDeclaration } from '../core/utils/
 import { bindCamera } from '../misc/camera-component.jsb';
 import { bindCanvas } from '../2d/framework/canvas.jsb';
 import { bindWidget } from '../ui/widget.jsb';
+import { bindButton } from '../ui/button.jsb';
+import { bindToggle } from '../ui/toggle.jsb';
+import { bindToggleContainer } from '../ui/toggle-container.jsb';
 import { bindUIRenderer, excludedNativeRendererDeclaration } from '../2d/framework/ui-renderer.jsb';
 import { NodeEventType } from './node-event';
 import { createLegacyNodeRuntime } from './node-runtime.legacy';
@@ -147,6 +150,11 @@ if (jsb.Node._createUIComponent) {
     registerNativeDeclaration('cc.Camera', bindCamera);
     registerNativeDeclaration('cc.Canvas', bindCanvas);
     if (typeof jsb.Director?._installNativeWidgets === 'function') registerNativeDeclaration('cc.Widget', bindWidget);
+    if (typeof jsb.Director?._installNativeWidgets === 'function' && n2d.Button && n2d.Toggle && n2d.ToggleContainer) {
+        registerNativeDeclaration('cc.Button', bindButton);
+        registerNativeDeclaration('cc.Toggle', bindToggle);
+        registerNativeDeclaration('cc.ToggleContainer', bindToggleContainer);
+    }
     if (typeof jsb.Director?._installNativeUIQueue === 'function') {
         registerNativeDeclaration('cc.UIRenderer', bindUIRenderer);
         for (const name of ['cc.UIStaticBatch', 'cc.UIMeshRenderer', 'cc.SpriteRenderer', 'cc.ModelRenderer']) {

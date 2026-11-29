@@ -1,0 +1,208 @@
+{
+  "date": "2026-11-29",
+  "batch": 88,
+  "status": "Native Button/Toggle/ToggleContainer direct binding checkpoint; full control/input acceptance remains open",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "predecessor": "a6713be3f3",
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-toggle-core-checkpoint.json",
+    "sha256": "777bfed7c6bb8a070d8b6bcc089ba89141595464a2cee40a20f9e1a58e118094"
+  },
+  "scope": "Windows MSVC x64 instrumented Release, three component/Director configurations; Native ON tested across two VMs",
+  "gates": {
+    "directPublicTypes": true,
+    "nativeOnlyInheritance": true,
+    "metadataShells": true,
+    "noNativeFacade": true,
+    "nativeColors": true,
+    "retainedColorGC": true,
+    "serializedUserHandlers": true,
+    "originalEventIdentity": true,
+    "rawExceptionIdentity": true,
+    "errorRecovery": true,
+    "userEmitOverride": true,
+    "sharedArgumentArray": true,
+    "prefabDeserializeAndClone": true,
+    "fallbackSelection": true,
+    "tsBehaviorComparison": true,
+    "widgetRegression": true,
+    "cameraCanvasRegression": true,
+    "nativeFormat": true,
+    "typecheck": true,
+    "uiJest": true,
+    "webChanged": false,
+    "newSmartPointers": false,
+    "newImplementationClassExports": false,
+    "allIntervalsZeroEngine": false,
+    "completeHandlerOverrideSemantics": false,
+    "mixedScriptChildListenerOrder": false,
+    "actualJSBInputHandoff": false,
+    "actualOSIngress": false,
+    "controlPixels": false,
+    "fullWindowsCohort": false,
+    "fullFrame": false
+  },
+  "configurations": {
+    "ON": {
+      "player": "78618d073c630cbf6352db28d3269f1b7ea24cced32f7aa0c2b6ce736520ae45",
+      "cache": "c8ceafef3748f36c8e27af40d917073628dc44d1fa2be82e089b6d973b8889c5",
+      "build": "8739bb0379c271a56ba34baf7445a9b8eb5d3a2f379271c93a465c9caf8b58c1",
+      "report": "ac19b5dc1923fcb9a4c519e79a9d1bb99062bb991a5a591829d9a1d513ee3956",
+      "samples": 2,
+      "observedIntervals": 40,
+      "zeroEngineIntervals": 38,
+      "residuals": [
+        {
+          "operation": "color-write",
+          "functions": [
+            {
+              "functionName": "ValueType",
+              "ranges": [
+                {
+                  "startOffset": 65349,
+                  "endOffset": 65365,
+                  "count": 1
+                }
+              ],
+              "isBlockCoverage": true
+            },
+            {
+              "functionName": "Color",
+              "ranges": [
+                {
+                  "startOffset": 206227,
+                  "endOffset": 206588,
+                  "count": 1
+                },
+                {
+                  "startOffset": 206376,
+                  "endOffset": 206430,
+                  "count": 0
+                },
+                {
+                  "startOffset": 206516,
+                  "endOffset": 206572,
+                  "count": 0
+                }
+              ],
+              "isBlockCoverage": true
+            }
+          ]
+        },
+        {
+          "operation": "color-write",
+          "functions": [
+            {
+              "functionName": "ValueType",
+              "ranges": [
+                {
+                  "startOffset": 65349,
+                  "endOffset": 65365,
+                  "count": 1
+                }
+              ],
+              "isBlockCoverage": true
+            },
+            {
+              "functionName": "Color",
+              "ranges": [
+                {
+                  "startOffset": 206227,
+                  "endOffset": 206588,
+                  "count": 1
+                },
+                {
+                  "startOffset": 206376,
+                  "endOffset": 206430,
+                  "count": 0
+                },
+                {
+                  "startOffset": 206516,
+                  "endOffset": 206572,
+                  "count": 0
+                }
+              ],
+              "isBlockCoverage": true
+            }
+          ]
+        }
+      ]
+    },
+    "OFF": {
+      "player": "0d817c73407973e17d7fc4945c24b9f58e6dd075d67922f9f94e22f83af89a1f",
+      "cache": "205a77a71be7867b1395fae3c899eaf55fe0488bfeec98c55e6c39ea7155cfa3",
+      "build": "937bd70497adce078ac9c81a4cec34aa3dc2158485521b54606b70e3684a15a6",
+      "report": "7e9ed8f0aaac0e45a5a947140734fc829e130406d1edb4015e5ebbe6c5438265",
+      "samples": 1,
+      "observedIntervals": 20,
+      "zeroEngineIntervals": 0,
+      "residuals": []
+    },
+    "components-only": {
+      "player": "217c9a6a8d871aeaa71aafc65b5d58c140bee7cdb25188e1fe79a19e1f8cd69b",
+      "cache": "7e880845308af72745d148dda47788689b013d5d7182259f09410b6aeec35cb0",
+      "build": "ad88b58d449bcae8503cd5191bfbb1ea25661e514cc7fcc603e8537c2efa9c1d",
+      "report": "13df58d526ff7a2bcf1f09f5f1d47b4319b09dd86d31d676078f477862fa9e04",
+      "samples": 1,
+      "observedIntervals": 20,
+      "zeroEngineIntervals": 0,
+      "residuals": []
+    }
+  },
+  "regression": {
+    "widgets": "d51a5ae7e6ba72482114368d8b13717dd7b5c8603587af86e3af4203a4bc7c22",
+    "cameraCanvas": "987d3a52b498d6cc3e083e1d3b22c4690163813815a492708edd36fa977ccbfa",
+    "cores": {
+      "cc2d_toggle_core": {
+        "log": "dd4c026a858e3a93a5bf0abe45d13ba29c9b42ccf70359724f8ccd1aa7d54fb3",
+        "executable": "5ef7aabc2fe45fef2d2bba374dc93aff92dfd5e8602b5109296dd367883c57c7"
+      },
+      "cc2d_button_core": {
+        "log": "7d4b4aa9c8aa76894ff09fdf3cef95d0eebe66ca0313d769bc87c06bab03d32f",
+        "executable": "454b66d936fda955510ad8d097997a8369cbca6d6b2a8a4e60892b6ea4c39582"
+      },
+      "cc2d_button_input": {
+        "log": "5bc65c0de26e645d6480fe4b24eb3a9a63696ef6ae38d9e2abf764bfd2d451bf",
+        "executable": "1a2ccd19366823f77a93aa702cda586ba825ce8b781487450e2f1ff5f8094158"
+      }
+    },
+    "format": "7ef829b486ae14c81521252f3899d06bbff02dcdad3ca98e93dc9c8af6098260",
+    "typecheck": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jest": "809748de7b01643ea65fa6635de4913f85488a3f8e042b7f987f85f70079a3fd"
+  },
+  "engineJS": "378b8967eccef7a3c40a1c8fe495921e09027255a641201b6806f0afe38a0003",
+  "implementation": [
+    "Native direct bindings and factories for all three public types; no additional script Component implementation",
+    "Native runtime installs colors, forwards Node APIs and dispatches real serialized user callbacks",
+    "Per-instance arrays stay on their wrapper; native listeners borrow the receiver and do not add global script roots",
+    "The common V8 native constructor boundary rejects script subclasses before creating a native object",
+    "Color storage and runtime callback implementation classes are omitted from binding generation; no C++ serialization"
+  ],
+  "sourceHashes": {
+    "native/tests/2d-poc/verify-button-bindings-checkpoint.cjs": "c03ebf2f29c4c94693648f7a6960c8675b3990050bee9d0a417c5276a9e500dc",
+    "cocos/2d/framework/native-ui-component.jsb.ts": "357f691e95750f4132e459f0334875e79c6897068071e0eda727aeb9629f1f12",
+    "cocos/core/utils/component-class.jsb.ts": "8d4d770d2622906ff07b0333d67e84ae44f0c28b2e94965361321f8d01e9cd13",
+    "cocos/scene-graph/node.jsb.ts": "83a9d28b693328f1e108737261415b797c20e70a4aacd0617539edd35c5ffd29",
+    "cocos/ui/button.jsb.ts": "8644abb9ca260f857dee3d5d3e2457bdd7c1e7954d74e0bbbc296a93608e00e8",
+    "cocos/ui/toggle-container.jsb.ts": "8ae5a707b3c4a922855b746efb65b086aeb42e9f61784ad127cfaed857c67035",
+    "cocos/ui/toggle.jsb.ts": "69f2ac0667ff210b2f25f1e08f1aeb23dedd64d69b24bde55b25b56782fc6637",
+    "native/.clang-format": "ba5bead2ec72abb5d5db9e841a96b1182af08adb6336083cf40118035c495a46",
+    "native/cocos/bindings/jswrapper/v8/HelperMacros.cpp": "d63307c508985d664a6a16383b5a17e418a66af3b204ac2ac1bd407cf77e5a85",
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "a2dcb177b861f485425b3362354932e7ac534923ff1b86e31e8b8de104c5fdb5",
+    "native/cocos/bindings/manual/jsb_node_events.cpp": "30a429c837d0c696ccd95f6a2fa99d036345b996c95b4b80f0d284d6570b3778",
+    "native/cocos/bindings/manual/jsb_node_events.h": "e3cbb19459c5ddfa83c6966eda2f666f116c84ca2ed96dd76ad8b6e784778d99",
+    "native/cocos/bindings/manual/jsb_scene_manual.cpp": "be863a563a2a244992a2175e2db60da08a6c88868a3a6064edde4fa63112aa6c",
+    "native/tests/2d-poc/button-bindings-fixture.js": "b0d5d81f3e4923bf28116a7293cc77450aaa34c4ea0f406a0f20fb11709e31fd",
+    "native/tests/2d-poc/run-button-bindings.cjs": "469ceb2fd66dcb16ca7b3c81df012272b3da2827bdd7359a9cb4e254a87afa13",
+    "native/tools/swig-config/2d.i": "628a102e195f06491a4d24c6c114071a5141a5b1412ed29bbb937c05108fe780"
+  },
+  "pending": [
+    "Unify Native ToggleContainer child notifications with ordered script Node listeners and targetOff",
+    "Exercise actual JSB input processor takeover, disable/destroy reentry and OS ingress with the public controls",
+    "Complete EventHandler resolver/getter/prototype override parity and remaining public control API edges",
+    "Remove the observed TS Color constructor dependency; currently two explicit positive calibration intervals remain",
+    "Control GPU pixels, ordinary Release rollback, the full current-source Windows cohort and remaining UI/full-frame/platform gates"
+  ],
+  "limitations": "This checkpoint verifies typed public APIs and normal serialized handler resolution, not every resolver override. Input is sent through Node.dispatchEvent; actual shared pointer-route takeover remains unverified. The child-group no-VM implementation still uses typed native child notifications. Color construction is observed and is not exempted or counted as zero script. No historical cohort result is attributed to this source."
+}

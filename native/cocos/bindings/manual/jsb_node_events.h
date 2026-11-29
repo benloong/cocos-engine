@@ -33,3 +33,5 @@ bool existing_pointer_event_view(cc::PointerEvent& event, se::Value& value);
 bool select_pointer_input_touch(cc::PointerEvent& event, size_t index);
 bool pointer_original_touch_view(cc::PointerEvent& event, se::Value& value);
 bool read_pointer_event_view(cc::PointerEvent& event, const se::Value& value);
+bool ensure_bound_node_event_view(cc::NodeEvent& event, se::Value& value);
+bool read_bound_node_event_view(cc::NodeEvent& event, const se::Value& value);
