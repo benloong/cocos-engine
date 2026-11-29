@@ -93,5 +93,37 @@ int main() {
     } catch (const std::runtime_error &) {
         require(attempts == 4 && Model::alive == alive);
     }
+
+    // View invalidation observes the new slot membership while the removed
+    // object still owns its slot reference. In particular, refill may replace
+    // a checked-out backing slot before its caller releases the object.
+    int changes = 0;
+    int removed = 0;
+    cc::RootObjectPool<Model> *observed = nullptr;
+    {
+        cc::RootObjectPool<Model> pool([] { return new Model(); }, [](Model *model) { model->destroy(); }, 2,
+                                       [&](Model *model) {
+                                           ++changes;
+                                           require(model->getRefCount() > 0);
+                                           if (observed && !observed->contains(model)) ++removed;
+                                       });
+        observed = &pool;
+        auto *one = pool.alloc();
+        one->addRef();
+        auto *two = pool.alloc();
+        two->addRef();
+        pool.alloc();
+        require(!pool.contains(one) && !pool.contains(two) && removed == 2);
+        pool.free(one);
+        pool.free(two);
+        pool.tryShrink();
+        require(pool.contains(one) && !pool.contains(two));
+        pool.destroy();
+        require(!pool.contains(one));
+        one->release();
+        two->release();
+        observed = nullptr;
+    }
+    require(changes > 4 && removed > 2 && Model::alive == alive);
     std::puts("NATIVE_ROOT_OBJECT_POOLS_OK");
 }

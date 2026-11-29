@@ -16,9 +16,10 @@ class RootObjectPool final {
 public:
     using Factory = std::function<T *()>;
     using Destroy = std::function<void(T *)>;
+    using Changed = std::function<void(T *)>;
 
-    RootObjectPool(Factory factory, Destroy destroy, size_t batch)
-    : _factory(std::move(factory)), _destroy(std::move(destroy)), _batch(std::max<size_t>(batch, 1)) {
+    RootObjectPool(Factory factory, Destroy destroy, size_t batch, Changed changed = {})
+    : _factory(std::move(factory)), _destroy(std::move(destroy)), _batch(std::max<size_t>(batch, 1)), _changed(std::move(changed)) {
         try {
             refill();
         } catch (...) {
@@ -40,6 +41,8 @@ public:
         setSlot(_free, object);
         ++_free;
     }
+
+    bool contains(const T *object) const { return std::find(_slots.begin(), _slots.end(), object) != _slots.end(); }
 
     void tryShrink() {
         if (_free <= _batch) return;
@@ -69,6 +72,10 @@ private:
         }
         auto *previous = _slots[index];
         _slots[index] = object;
+        if (_changed) {
+            _changed(object);
+            if (previous && previous != object) _changed(previous);
+        }
         if (previous) previous->release();
     }
 
@@ -76,6 +83,7 @@ private:
         while (_slots.size() > size) {
             auto *object = _slots.back();
             _slots.pop_back();
+            if (_changed && object) _changed(object);
             if (object) object->release();
         }
         _slots.resize(size, nullptr);
@@ -94,6 +102,7 @@ private:
     size_t _batch;
     size_t _free{0};
     std::vector<T *> _slots;
+    Changed _changed;
 };
 
 } // namespace cc

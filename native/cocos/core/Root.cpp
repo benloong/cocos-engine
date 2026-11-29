@@ -530,8 +530,7 @@ void Root::destroyModel(scene::Model *model) { // NOLINT(readability-convert-mem
         return;
     }
 
-    const auto pool = _modelPools.find(std::type_index(typeid(*model)));
-    if (pool != _modelPools.end()) pool->second->free(model);
+    returnModelToPool(model);
     if (model->getScene() != nullptr) {
         model->getScene()->removeModel(model);
     }
@@ -561,9 +560,7 @@ void Root::destroyLight(scene::Light *light) { // NOLINT(readability-convert-mem
 
 void Root::recycleLight(scene::Light *light) {
     if (!light) return;
-    const auto pool = _lightPools.find(std::type_index(typeid(*light)));
-    if (pool == _lightPools.end()) return;
-    pool->second->free(light);
+    if (!returnLightToPool(light)) return;
     auto *scene = light->getScene();
     if (!scene) return;
     switch (light->getType()) {
@@ -581,17 +578,47 @@ void Root::tryShrinkPools() {
     for (const auto &entry : _lightPools) entry.second->tryShrink();
 }
 
+bool Root::hasPooledModel(const scene::Model *model) const {
+    for (const auto &entry : _modelPools)
+        if (entry.second->contains(model)) return true;
+    return false;
+}
+
+bool Root::hasPooledLight(const scene::Light *light) const {
+    for (const auto &entry : _lightPools)
+        if (entry.second->contains(light)) return true;
+    return false;
+}
+
+bool Root::returnModelToPool(scene::Model *model) {
+    const auto pool = _modelPools.find(std::type_index(typeid(*model)));
+    if (pool == _modelPools.end()) return false;
+    pool->second->free(model);
+    return true;
+}
+
+bool Root::returnLightToPool(scene::Light *light) {
+    const auto pool = _lightPools.find(std::type_index(typeid(*light)));
+    if (pool == _lightPools.end()) return false;
+    pool->second->free(light);
+    return true;
+}
+
 void Root::destroyPools() {
-    for (const auto &entry : _modelPools) {
-        entry.second->destroy();
-        delete entry.second;
+    while (!_modelPools.empty()) {
+        const auto entry = _modelPools.begin();
+        auto *pool = entry->second;
+        _modelPools.erase(entry);
+        pool->destroy();
+        delete pool;
     }
-    _modelPools.clear();
-    for (const auto &entry : _lightPools) {
-        entry.second->destroy();
-        delete entry.second;
+    while (!_lightPools.empty()) {
+        const auto entry = _lightPools.begin();
+        auto *pool = entry->second;
+        _lightPools.erase(entry);
+        pool->destroy();
+        delete pool;
     }
-    _lightPools.clear();
 }
 
 scene::Camera *Root::createCamera() const {

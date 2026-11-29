@@ -162,11 +162,12 @@ public:
 
 #ifndef SWIGCOCOS
     template <typename T, typename = std::enable_if_t<std::is_base_of<scene::Model, T>::value>>
-    T *createModel() {
+    T *createModel(bool initialize = true) {
         const std::type_index key(typeid(T));
         auto found = _modelPools.find(key);
         if (found == _modelPools.end()) {
-            auto *pool = ccnew RootObjectPool<scene::Model>([] { return ccnew T(); }, [](scene::Model *model) { model->destroy(); }, 10);
+            auto *pool = ccnew RootObjectPool<scene::Model>([] { return ccnew T(); }, [](scene::Model *model) { model->destroy(); }, 10,
+                                                            [this](scene::Model *model) { if (_poolViews.model) _poolViews.model(this, model); });
             try {
                 const auto inserted = _modelPools.emplace(key, pool);
                 found = inserted.first;
@@ -177,7 +178,7 @@ public:
             }
         }
         auto *model = static_cast<T *>(found->second->alloc());
-        model->initialize();
+        if (initialize) model->initialize();
         return model;
     }
 #endif
@@ -186,11 +187,12 @@ public:
 
 #ifndef SWIGCOCOS
     template <typename T, typename = std::enable_if_t<std::is_base_of<scene::Light, T>::value>>
-    T *createLight() {
+    T *createLight(bool initialize = true) {
         const std::type_index key(typeid(T));
         auto found = _lightPools.find(key);
         if (found == _lightPools.end()) {
-            auto *pool = ccnew RootObjectPool<scene::Light>([] { return ccnew T(); }, [](scene::Light *light) { light->destroy(); }, 4);
+            auto *pool = ccnew RootObjectPool<scene::Light>([] { return ccnew T(); }, [](scene::Light *light) { light->destroy(); }, 4,
+                                                            [this](scene::Light *light) { if (_poolViews.light) _poolViews.light(this, light); });
             try {
                 const auto inserted = _lightPools.emplace(key, pool);
                 found = inserted.first;
@@ -201,7 +203,7 @@ public:
             }
         }
         auto *light = static_cast<T *>(found->second->alloc());
-        light->initialize();
+        if (initialize) light->initialize();
         return light;
     }
 #endif
@@ -211,6 +213,11 @@ public:
 #ifndef SWIGCOCOS
     void recycleLight(scene::Light *light);
     void tryShrinkPools();
+    void setPoolViews(void (*model)(Root *, scene::Model *), void (*light)(Root *, scene::Light *)) { _poolViews = {model, light}; }
+    bool hasPooledModel(const scene::Model *model) const;
+    bool hasPooledLight(const scene::Light *light) const;
+    bool returnModelToPool(scene::Model *model);
+    bool returnLightToPool(scene::Light *light);
 #endif
 
     scene::Camera *createCamera() const;
@@ -340,8 +347,14 @@ private:
     void removeWindowEventListener();
     void destroyPools();
 
+    struct PoolViews {
+        void (*model)(Root *, scene::Model *);
+        void (*light)(Root *, scene::Light *);
+    };
+
     std::unordered_map<std::type_index, RootObjectPool<scene::Model> *> _modelPools;
     std::unordered_map<std::type_index, RootObjectPool<scene::Light> *> _lightPools;
+    PoolViews _poolViews{};
 
     gfx::Device *_device{nullptr};
     gfx::Swapchain *_swapchain{nullptr};
