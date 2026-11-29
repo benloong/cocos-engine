@@ -171,6 +171,30 @@ const logs = {};
 for (const [name, marker] of [['core', 'NATIVE_ROOT_OWNERSHIP_OK'], ['events-core', 'NATIVE_RUNTIME_EVENTS_OK'], ['format', 'NATIVE_FORMAT_OK files=6'], ['regressions', 'ROOT_OWNER_REGRESSIONS_OK']]) {
     const file = path.join(directory, 'root-owner-' + name + '.log'); assert.ok(fs.readFileSync(file, 'utf8').includes(marker), name); logs[name] = hash(file);
 }
+const interruptedLog = path.join(directory, 'root-owner-regressions-space-failed.log');
+const initialText = fs.readFileSync(interruptedLog, 'utf8'), completedText = fs.readFileSync(path.join(directory, 'root-owner-regressions.log'), 'utf8');
+assert.match(initialText, /ENOSPC: no space left on device, copyfile/);
+const initialCases = [...initialText.matchAll(/^BUILTIN_SHADOW_REGRESSION (\S+)/gm)].map(match => match[1]);
+assert.equal(initialCases.at(-1), 'camera-components-only');
+assert.deepEqual([...new Set(initialCases)].sort(), comparison.slice().sort());
+assert.deepEqual([...completedText.matchAll(/^BUILTIN_SHADOW_REGRESSION (\S+)/gm)].map(match => match[1]), ['camera-components-only']);
+assert.match(completedText, /Verified destruction .*root-owner-camera-components-only\.json/);
+const cleanupFile = path.join(directory, 'root-owner-duplicate-cleanup.json');
+const cleanup = JSON.parse(fs.readFileSync(cleanupFile, 'utf8').replace(/^\uFEFF/, ''));
+const buildScope = path.resolve(__dirname, 'build') + path.sep;
+const dll = path.join(path.dirname(player('ON')), 'v8.dll');
+assert.equal(cleanup.sha256.toLowerCase(), hash(dll)); assert.ok(cleanup.removed.length > 0);
+for (const removed of cleanup.removed) {
+    const file = path.resolve(removed.path);
+    assert.ok(file.toLowerCase().startsWith(buildScope.toLowerCase()));
+    assert.equal(path.basename(file), 'v8.dll');
+    assert.match(path.basename(path.dirname(file)), /^frame-baseline-[A-Za-z0-9]{6}$/);
+    assert.equal(removed.sha256.toLowerCase(), hash(dll));
+}
+assert.equal(cleanup.bytes, cleanup.removed.reduce((total, removed) => total + removed.bytes, 0));
+const recovery = { initialLogSHA256: hash(interruptedLog), cleanupSHA256: hash(cleanupFile), files: cleanup.removed.length,
+    bytes: cleanup.bytes, sourceDLLSHA256: hash(dll), completedCasesBeforeRecovery: initialCases.length - 1,
+    resumedCase: 'camera-components-only', runtimeChangedForRecovery: false };
 const coreEvidence = { player: hash(path.join(directory, 'root-owner-core/cc2d_director_state.exe')),
     eventsPlayer: hash(path.join(directory, 'root-owner-core/cc2d_runtime_events.exe')),
     buildLog: hash(path.join(directory, 'root-owner-core-build.log')) };
@@ -183,7 +207,7 @@ const sourceHashes = Object.fromEntries([...new Set([...Object.keys(baseline.sou
     'native/tests/2d-poc/director-state-fixture.js', 'native/tests/2d-poc/run-director-state.cjs', 'native/tests/2d-poc/run-director-state-regressions.cjs',
     'native/tests/2d-poc/run-builtin-shadow-regressions.cjs', 'native/tests/2d-poc/run-native-dispatch-stack.cjs', 'native/tests/2d-poc/verify-director-state.cjs',
     'native/tests/2d-poc/root-owner-fixture.js', 'native/tests/2d-poc/run-root-owner.cjs', 'native/tests/2d-poc/run-root-owner-regressions.cjs', 'native/tests/2d-poc/verify-root-owner.cjs'])].map(file => [file, hash(file)]));
-const changedTests = ['native/tests/2d-poc/test-director-state.cpp', 'native/tests/2d-poc/run-director-state-regressions.cjs', 'native/tests/2d-poc/run-native-dispatch-stack.cjs'];
+const changedTests = ['native/tests/2d-poc/test-director-state.cpp', 'native/tests/2d-poc/run-director-state-regressions.cjs', 'native/tests/2d-poc/run-builtin-shadow-regressions.cjs', 'native/tests/2d-poc/run-native-dispatch-stack.cjs'];
 for (const [file, expected] of Object.entries(baseline.sourceHashes)) if (![...cpp, ...changedTests].includes(file)) assert.equal(hash(file), expected, file);
 const webEngineJS = hash('native/tests/2d-poc/build/richtext-gpu-project/build/web-mobile/cocos-js/cc.js'); assert.equal(webEngineJS, baseline.webEngineJS);
 const report = { batch: 86, scope: 'C++ Director active Root strong ownership; Windows MSVC x64/V8 Release', predecessor,
@@ -192,7 +216,7 @@ const report = { batch: 86, scope: 'C++ Director active Root strong ownership; W
         sameWindowsCohort: true, releaseRollback: true, internalExportsAdded: false, jsbAlgorithmsAdded: false, webChanged: false,
         fullDirectorRootState: false, fullPipelineState: false, internalHidingComplete: false, wholeFrame: false, defaultPromotion: false },
     players, releasePlayers, loading, rootState, inherited, distinctConfigurations: comparison.length + Object.keys(loading).length + Object.keys(rootState).length,
-    comparison, rollback, logs, stack, sourceHashes, webEngineJS, coreEvidence, maintenanceFrames, cameraFrames, nativeSampleFrames, lazyBufferVariations,
+    comparison, rollback, logs, stack, sourceHashes, webEngineJS, coreEvidence, maintenanceFrames, cameraFrames, nativeSampleFrames, lazyBufferVariations, recovery,
     inheritedBuildChecks: { ...baseline.inheritedBuildChecks, rerun: false, reason: 'TS/JSB/Web and resource artifacts unchanged; Native configurations, no-VM state/event tests, Windows cohort and release rollback rerun.' },
     remaining: ['Remaining Root pools/services/pipeline state and creation flow', 'Implementation class/export hiding', 'Loading diagnostic callbacks still execute engine scripts', 'Remaining supported module/platform and whole-frame/default gates'],
     limitations: 'Current Root lifetime is held by a raw C++ pointer with explicit addRef/release; binding retains wrapper/metadata identity. Other Root management state and startup binding creation remain to migrate. No Native serialization or new script exports. Release without coverage proves behavior/pixels only. No new full-frame claim.' };

@@ -2,8 +2,9 @@
 // Each GL process is terminal before starting the next one.
 const path = require('node:path'), assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
-const [directory, artifactPrefix = 'director-state'] = process.argv.slice(2); assert.ok(directory);
+const [directory, artifactPrefix = 'director-state', resume] = process.argv.slice(2); assert.ok(directory);
 assert.match(artifactPrefix, /^[a-z][a-z0-9-]*$/);
+assert.ok(resume === undefined || resume === '--from-camera-components-only');
 const base = path.resolve(directory), data = path.join(base, 'builtin-post-draw-data');
 function run(runner, args, coverage = true) {
     const result = spawnSync(process.execPath, [path.join(__dirname, runner), ...args], {
@@ -12,7 +13,7 @@ function run(runner, args, coverage = true) {
     if (result.error) throw result.error;
     assert.equal(result.status, 0, runner + ':' + args.join(' '));
 }
-for (const [name, configuration, mode, release] of [
+for (const [name, configuration, mode, release] of resume ? [] : [
     ['ON', 'ON', 'ON'], ['before', 'ON', 'BEFORE'], ['OFF', 'OFF', 'OFF'], ['components-only', 'components-only', 'OFF'],
     ['release-ON', 'ON', 'ON', true], ['release-OFF', 'OFF', 'OFF', true],
 ]) {
@@ -20,5 +21,5 @@ for (const [name, configuration, mode, release] of [
     const player = path.join(base, prefix + '-' + (release ? 'release-' : 'signed-') + configuration, 'native-2d-m6-gpu.exe');
     run('run-director-state.cjs', [player, data, path.join(base, artifactPrefix + '-loading-' + name + '.json'), mode], !release);
 }
-run('run-builtin-shadow-regressions.cjs', [base, '--all', artifactPrefix]);
+run('run-builtin-shadow-regressions.cjs', [base, resume || '--all', artifactPrefix]);
 console.log('DIRECTOR_STATE_REGRESSIONS_OK');

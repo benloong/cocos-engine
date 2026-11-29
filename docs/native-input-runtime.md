@@ -3023,12 +3023,21 @@ node native/tests/2d-poc/verify-director-state.cjs <evidence-directory> docs/acc
 
 ## 第八十六批：Root 原生强引用
 
-本批实施中。Root 复用现有 `RefCounted` 对象模型，Director 的当前 Root 由 C++ 裸指针和手工 `addRef/release` 管理；不新增智能指针。先保留新对象、更新当前指针及绑定关联，再释放旧对象，重复设置同一对象不改变引用。场景切换重置时间和帧渲染优先使用这个原生指针。VM 清理在场景和持久节点释放之后清空 Root，并移除绑定关联回调。
+本批实现提交为 `da05ef427b`，回归编排与核验器提交为 `720cc7014a`、`01f676a8e7`，177 种 Windows 配置已通过[最终核验](acceptance/native-2d-20261129/native-root-owner.json)。Root 复用现有 `RefCounted` 对象模型，Director 的当前 Root 由 C++ 裸指针和手工 `addRef/release` 管理；不新增智能指针。先保留新对象、更新当前指针及绑定关联，再释放旧对象，重复设置同一对象不改变引用。场景切换重置时间和帧渲染优先使用这个原生指针。VM 清理在场景和持久节点释放之后清空 Root，并移除绑定关联回调。
 
 正常 Native 单例的 `_root` 是私有访问视图。C++ 绑定关联保留已有脚本实例及其暂存元数据的身份，不再以脚本字段决定原生对象的生存期。绑定不执行 Root 调度算法，未增加 Director 的脚本 `getRoot/setRoot` 或引用计数接口，`.jsb.ts` 和 Web 未改。私有写入只接受实际 Native Root 或 null，拒绝普通对象、伪原型对象、其他原生类型及 Proxy，不探测用户 getter；借用公开 Director 原型方法的普通对象仍走其原有字段语义。
 
 Root 的析构只在自身是当前实例时更新静态指针，避免旧对象销毁破坏新实例；临时实例销毁后恢复 Director 仍持有的 Root。无 VM 测试覆盖重复保留、替换、旧对象释放、临时实例销毁、回调看到的新状态以及 shutdown。实际播放器覆盖两个 VM、循环 GC、实例及 pipelineEvent 元数据身份、不合法写入和公开面；20 个观测区间均无引擎脚本。初始化及 getter、管线构建 getter、真实场景切换、Camera/Canvas 五项配置与上一批逐项对照通过，六个 C++ 文件符合 clang-format 12.0.1。
 
-上述只验证正常 Native 构建下的对象保活与当前实例归属。初始化仍沿用现有公开绑定创建入口，Root 内其他池、动画服务与管线配置状态尚未全部迁移；完整开关/继承回归、发布回退与整帧默认推广仍待验收。
+上述只签收正常 Native 构建下的对象保活与当前实例归属。六种 Root 专项及既有 171 种 Windows 配置、三种 Camera/Canvas 像素、普通 Release ON → OFF → ON、格式及栈门禁通过；主分发栈保持 26056 字节，Root 独立处理函数为 40 字节。初始化仍沿用现有公开绑定创建入口，Root 内其他池、动画服务与管线配置状态尚未全部迁移，整帧默认推广仍未签收。
 
 完整对照发现关闭、仅组件开启和刻意改变 SDK 指纹的绘制配置中，几何缓冲区缓存的首次初始化会落在不同观测区间；同一 SDK 配置的两次 VM 也复现了相同六次调用在不同区间出现的情况。核验器只对这三种配置的实际绘制区间、已知 SDK 字节及特定 `_arraybuffer` 缓存函数正文指纹归一化 0/6 次初始化，并记录变动前后的完整执行列表。显式缓存 API 专项、其余函数次数、业务结果和像素仍严格比较。正常 Native 配置和新增 Root 专项不应用这项归一化，继续要求观测区间零引擎脚本；回退与未知 SDK 配置不据此声明零脚本或性能改善。
+
+整批在最后一个 `camera-components-only` 配置复制 `v8.dll` 时因磁盘空间耗尽中断，未启动该场景。只清理测试构建目录中 100 份与保留的播放器逐字节相同的临时 `v8.dll`，释放 2,873,804,800 字节；运行时源码、日志、资源与基线播放器均保留。原日志、清理清单的路径/字节/指纹和续跑日志进入证据，编排新增显式续跑入口，仅补跑最后相机配置和发布回退。核验器重新检查全部 177 份结果及各自播放器指纹，未将中断当作场景通过。
+
+```powershell
+node native/tests/2d-poc/run-root-owner-regressions.cjs <evidence-directory>
+# Only after the recorded disk-space interruption at the final camera case:
+node native/tests/2d-poc/run-root-owner-regressions.cjs <evidence-directory> --from-camera-components-only
+node native/tests/2d-poc/verify-root-owner.cjs <evidence-directory> docs/acceptance/native-2d-20261129/native-root-owner.json
+```
