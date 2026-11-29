@@ -1,0 +1,108 @@
+{
+  "date": "2026-11-29",
+  "batch": 88,
+  "predecessor": "409b5f5581",
+  "status": "Verified Node shell raw errors and legacy frozen-view contract",
+  "goalComplete": false,
+  "allGatesAccepted": false,
+  "scope": "Windows MSVC x64 instrumented Release; Native two VMs; closed legacy Widget fixture and targeted OFF regression",
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-camera-coordinate-checkpoint.json",
+    "sha256": "bd3b8d89f64892fe8e2eab173bc811092bed3b454bc5cc347edd5d3bcd6a0209"
+  },
+  "player": "0ea76292587dee92fb3b73b8ee6c6832b39358387a633852cd25e8ea52bcb387",
+  "offPlayer": "4690942a6694eac9f5294b8fb040335bf8770394d8e91784192fc21f2cb4ac4e",
+  "engineJS": "a4122a114e59be0229c4f59691e105220515c44d1cf4ccd56b947fab432b7cd3",
+  "web": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db",
+  "gates": {
+    "legacyShellFrozenView": true,
+    "scriptHierarchyThrows": true,
+    "nativeHostReportsOnce": true,
+    "nativeHostIsDiagnostic": true,
+    "partialHierarchyAndViewRecovery": true,
+    "readonlyParentReference": true,
+    "reporterReentry": true,
+    "reporterErrors": true,
+    "cleanupSymbolAndLargeBigIntIdentity": true,
+    "falsyThrownValues": true,
+    "noShellFailureCallback": true,
+    "twoVMs": true,
+    "previousSDK": true,
+    "webAndJSBUnchanged": true,
+    "nativeFormat": true,
+    "noNewPublicTypes": true,
+    "noNewSmartPointers": true,
+    "ordinaryReleaseRollback": false,
+    "fullWindowsCohort": false,
+    "actualDebugSDK": false,
+    "otherPlatforms": false,
+    "fullFrame": false
+  },
+  "observations": {
+    "newErrorIntervals": 58,
+    "newErrorZeroEngine": 58,
+    "oldSameSDKCommonIntervals": 30,
+    "oldCommonEngineIntervals": 22,
+    "oldCleanupSymbolIdentity": false,
+    "oldCleanupLargeBigIntIdentity": false,
+    "regressionZeroEngine": 714,
+    "apiZeroEngineTotal": 772,
+    "legacyWidgetIntervals": 26,
+    "legacyWidgetZeroEngineAndApi": 26,
+    "zeroEngineTotal": 798,
+    "oldSDKErrorZeroEngine": 58
+  },
+  "calibration": {
+    "originalFailure": {
+      "player": "8a261119970a1836c2be2400b25ba1f1bff377ceacdc78b42b3f7555a1513bbb",
+      "fixture": "486b327af0a65dc641c53f65a5228bb75efd08f4a432105af03055f6fea86b0c",
+      "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\widget-native-operations-oIib77\\player.log",
+      "sha256": "fb9257016afe59be5a0ef05a52594b6147f1435d6418b7c1fd60cb008f2998c6"
+    },
+    "correctedLegacyFixture": "d193d330659ed1240e1faf820695a4621718b65f88ee1b0e0de3dcdf5fae45a5",
+    "rawErrors": "38d0f92a38224d16365759a6e74bb20e925d8f37a6383a6cf37457b46abdcf2e",
+    "oldProbeSource": "d8746fa0de5c5d9389a0b7a37701206297ee838a140397c9cac0e356076bbd95"
+  },
+  "regression": {
+    "coordinate": "e67a6aecec7f9fb5616252dd65f1e03e4316b2266c042f08744efc70d48434a8",
+    "camera": "123cb2e2fe34c5860767dfc6c23d17d5715d0037b2fc1455ddace19138b1e9b4",
+    "restore": "0051bf90158fe447f7a6c2b099d152af1434985ca568fc082843537a95a76e20",
+    "clone": "b8a2d4498f5ddfd8c632f6fa5b02db9fed7f8b4a0e6bd565d873940d15ef1044",
+    "constructor": "dfef50f861afc0ecbd9de24fa64bf2743ae7294b0c398e9f5364d33ed1484764",
+    "resolver": "28bbdc7e97525d7b4b4a207484452820dd97c80c096861460f11a5cac616710e",
+    "queries": "4c30a109c9f8dc2542958b51ec2815398baa1899bcbebab7dae5b882beb8d181",
+    "color": "6fb220b2f099b22e1930b5006ca0c084a2c04fa8ac7bd4c010bedae8cca221e4",
+    "pointer": "77561ded0e850b1405e44d451addec186e024879b89377466a46a98022aca1aa",
+    "bindings": "5f18ad9a95cb9d4f5e57750f2afefac256fdb497954101e78bcae9ff9232ea5e",
+    "errors-ON.json": "f302df597d2f43b14e0b9cb520abcdb24702a46c71f528121c0c2876045dc54d",
+    "widgets-ON.json": "3569a115d6fec16a248148a83c40daf9c5838dd2f8aa9ce57015e02d0a060ff7",
+    "old-SDK-errors.json": "f8b4c53888bbfce78039b2a88a2a038169c73859bf6b6b4fd00fa0cfe7d47998",
+    "coordinate-OFF.json": "f572f13e48ef0f2ac4fdd5cb814bb42d20feb365db7f45e8fb30f55cb85b546b",
+    "camera-canvas.json": "0a713454f1bc2c033bc043cfc7bfed974a686e85afcefe089976a200d52addd2",
+    "format.log": "195c862280cb1252a9d97792f23dd27bbb2a7423e55559091106a8a91d9c788f"
+  },
+  "inherited": {
+    "from": "docs/acceptance/native-2d-20261129/native-camera-coordinate-checkpoint.json",
+    "tsc": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jest": "f9356a3530b4f63cd4cfba300affcbaa48bb110419e83efe53be7ee367055da3",
+    "webBuild": "7dc47cd336318c84af35b7cb95373b4795df33267fd858d9a2e27224b0ee7214",
+    "dispatchStack": "9fac5349122f270b0156dc29520ddcb1ecb6c18f6576be889f7cf2753a3ad68b",
+    "reason": "TS, JSB, Web and NativeNodeRuntime dispatcher sources unchanged; artifacts and hashes checked. New shell helper validated by Windows runtime tests."
+  },
+  "sourceHashes": {
+    "native/cocos/bindings/manual/jsb_node_shell.cpp": "5cf2e97d0368023c5ef81410c4e21b70742db535834de4d18cd162293782f25c",
+    "native/tests/2d-poc/widget-native-probe.h": "54fff874815ce14cde3ca8a768713c78bc1b174c094736b49947a6366a5a7622",
+    "native/tests/2d-poc/widget-native-operations-fixture.js": "607c6bb50e334f608d0b50679565ad915cf094bc9ab6462ebba2b7659b453c37",
+    "native/tests/2d-poc/run-widget-native-operations.cjs": "2d72c1722680df7b6a94a667703c7b733bf85f074b20ff49f8d1e2f1175fe512",
+    "native/tests/2d-poc/node-shell-errors-fixture.js": "05506248467a5667c187c1732d701ac6c944fa371367801d0a218e4f2c58ee0f",
+    "native/tests/2d-poc/run-node-shell-errors.cjs": "733c94b85da097c5390995f1607c3038af35c4af6fd440a164bc7ba4e821bfe7",
+    "native/tests/2d-poc/verify-node-shell-errors.cjs": "44e9a300dccb21ee2c0e27cc5d5fd293679be4946e12063d7b22b091886485d4"
+  },
+  "pending": [
+    "Current-source complete Windows cohort and ordinary Release ON/OFF rollback",
+    "Other default renderer restoration, Prefab hooks and ScriptComponent construction",
+    "Remaining math/Camera APIs, UI/Root/registry services, internal lexical references and implementation hiding",
+    "OS/pixels, actual DEBUG/Editor and other platforms"
+  ],
+  "limitations": "The native-origin route is a diagnostic host C++ call without a public script hierarchy API scope; it is not an OS or natural frame event test. The legacy expectation was corrected using the existing error contract and reproduced on the previous player. Readonly length publication now preserves the actual V8 error instead of the prior synthetic replacement. JSB/Web implementation is unchanged. Full Windows and whole-frame acceptance remain open."
+}

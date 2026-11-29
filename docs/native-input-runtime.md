@@ -3529,3 +3529,23 @@ node native/tests/2d-poc/run-camera-coordinate.cjs <player.exe> <data目录> <�
 node native/tests/2d-poc/run-native-dispatch-stack.cjs native/tests/2d-poc/build/native-director-stage3/camera-coordinate native/tests/2d-poc/build/component-lifecycle-player-release native/tests/2d-poc/build/native-director-stage3/camera-coordinate/stack.json
 node native/tests/2d-poc/verify-camera-coordinate.cjs native/tests/2d-poc/build/native-director-stage3/camera-coordinate docs/acceptance/native-2d-20261129/native-camera-coordinate-checkpoint.json
 ```
+
+### Native Node 壳层错误与冻结视图检查点
+
+本批先重现旧 `run-widget-native-operations.cjs` 的冻结视图失败，再核对既有 NativeEventScope 与层级 API。同步的脚本层级调用在 C++ 建立错误作用域，失败应抛回调用者；无该调用作用域的原生操作才交给实际 `_throw` 报告器。旧夹具错误地要求 `root.addChild` 只报告错误，已改为检查同步 TypeError、没有重复报告，以及 Native 层已发生的变更与被冻结数组的部分状态。修正后的完整夹具在前一播放器和当前播放器均通过，保留原失败与两组结果，关闭旧冻结视图检查项。
+
+产品实现还有两处真实问题：壳层错误经 `se::Value` 再进入 JSB 的 `failureCallback`，会改变 Symbol 与超过64位的 BigInt；数组 length 不可写时，V8 可能已经抛出异常，旧路径又报告一个合成错误，仍留下原异常。现在壳层直接构造内部错误信封交给现有 NativeEventScope，不再读取、保留或调用该 TS 回调。父引用和子数组发布操作用局部 TryCatch 取得实际 V8 错误，先清除异常状态，再按当前调用边界转交。没有 V8 异常而发布失败时仍生成原 TypeError；报告器自身抛出的原始值继续传播。JSB 的既有 fallback 声明未改，以便旧播放器继续工作；没有新增公开实现类型或 C++ 序列化。
+
+新增29项操作在两个 VM 中共58 个区间无引擎脚本，覆盖冻结/不可扩展数组、只读 length、父引用失败、替换视图后恢复、同步抛回、原生宿主报告一次、报告器 getter/不可调用/重入/抛错、清理 getter 的七类原始值与异常后的正常操作。新旧播放器共同的15项操作另做对照：旧播放器30 个区间中22 个仍进入引擎脚本，Symbol 和超大 BigInt 身份明确失败；当前版本全部保持身份。只读 length 现在保留实际 V8 TypeError 文本，替代旧合成错误，属于有意修复。新增原生起源分支由诊断宿主直接调用 C++，绕开公开脚本层级作用域，验证该错误边界；它不是 OS 或自然帧事件验收。
+
+最终二进制重跑既有714 个 API 区间，全部无引擎脚本；完整 Widget 夹具的26 个原生操作区间实际 coverage 为空，API 进入为0，其激活、输入、壳层 GC、清理与 sibling 结果和旧版本一致。新测试宿主命令仅用于测试，不进入产品绑定；旧版本校准显式指定其原测试宿主源码，避免把当前源码哈希误记为旧二进制的来源。旧 SDK 的58 个错误区间、OFF 的62 项坐标转换，以及双 VM Camera/Canvas/复合渲染通过。产品 C++ 与测试宿主头文件使用 clang-format 12.0.1 检查通过。TS、JSB、Web、Jest 测试和分派器源码未变，类型/40项 Jest、Web 构建和分派器栈证据按上一检查点的实际文件哈希继承；新壳层处理函数由本批 Windows 运行验证。[核验记录](acceptance/native-2d-20261129/native-node-shell-errors-checkpoint.json)
+
+当前合计772 个 API 区间、26 个原生操作区间通过零引擎脚本检查，共798 个。该结果关闭冻结视图项，不能替代完整 Windows 队列或整帧验收。下一步以当前源版本重跑完整队列和普通 Release ON/OFF 回退，再处理其他默认渲染器恢复、Prefab/ScriptComponent 构造、剩余数学/内部引用、UI/Root/注册表状态和实现隐藏；实际 DEBUG/Editor、OS/像素与其他平台仍开放。
+
+```powershell
+node native/tests/2d-poc/run-node-shell-errors.cjs <player.exe> <data目录> <输出.json> ON
+# 旧测试宿主没有新的直接 C++ 诊断命令，仅校准共同操作：
+node native/tests/2d-poc/run-node-shell-errors.cjs <旧player.exe> <同一data目录> <旧输出.json> ON --legacy-host
+node native/tests/2d-poc/run-widget-native-operations.cjs <player.exe> <data目录> <输出.json> [该player对应的widget-native-probe.h]
+node native/tests/2d-poc/verify-node-shell-errors.cjs native/tests/2d-poc/build/native-director-stage3/node-shell-errors docs/acceptance/native-2d-20261129/native-node-shell-errors-checkpoint.json
+```

@@ -7,6 +7,7 @@
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include "bindings/auto/jsb_scene_auto.h"
     #include "bindings/jswrapper/v8/Utils.h"
+    #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_pointer_dispatcher.h"
     #include "core/Director.h"
@@ -21,7 +22,6 @@ const char* const runtimeFields[]{"_eventProcessor", "_uiProps", "_lpos", "_lrot
 std::vector<se::Value> runtimeGetters;
 se::Value defaultOrderMethod;
 se::Value orderCallback;
-se::Value failureCallback;
 se::Value nativeDestructMethod, fieldDestructMethod, processorDestructMethod, legacyProcessorDestruct, hookCallback;
 se::Value hoveredPeer;
 bool nativeCleanup{false};
@@ -38,11 +38,25 @@ v8::Local<v8::Value> jsValue(const se::Value& value) {
     se::internal::seToJsValue(isolate, value, &result);
     return result;
 }
-bool reportReadOnlyView() {
+bool reportShellError(v8::Local<v8::Value> error) {
     auto* isolate = v8::Isolate::GetCurrent();
-    se::Value error;
-    se::internal::jsToSeValue(isolate, v8::Exception::TypeError(key("Native Node hierarchy view is not writable")), &error);
-    failureCallback.toObject()->call({error}, nullptr);
+    se::HandleObject envelope(se::Object::createPlainObject());
+    if (!envelope->_getJSObject()->CreateDataProperty(isolate->GetCurrentContext(), key("error"), error).FromMaybe(false)) return false;
+    capture_native_event_error(envelope.get());
+    return false;
+}
+bool reportReadOnlyView() {
+    return reportShellError(v8::Exception::TypeError(key("Native Node hierarchy view is not writable")));
+}
+bool reportCaught(v8::TryCatch& catcher) {
+    if (catcher.HasCaught()) {
+        const auto error = catcher.Exception();
+        catcher.Reset();
+        reportShellError(error);
+    } else {
+        reportReadOnlyView();
+    }
+    if (catcher.HasCaught()) catcher.ReThrow();
     return false;
 }
 se::Object* wrapper(Node* node) {
@@ -66,7 +80,8 @@ void setNodeReference(se::Object* owner, const char* name, Node* node) {
     se::Value value;
     native_ptr_to_seval(node, &value);
     auto* isolate = v8::Isolate::GetCurrent();
-    if (!owner->_getJSObject()->CreateDataProperty(isolate->GetCurrentContext(), key(name), jsValue(value)).FromMaybe(false)) reportReadOnlyView();
+    v8::TryCatch catcher(isolate);
+    if (!owner->_getJSObject()->CreateDataProperty(isolate->GetCurrentContext(), key(name), jsValue(value)).FromMaybe(false)) reportCaught(catcher);
 }
 bool getChildrenView(se::State& state) {
     auto* node = static_cast<Node*>(state.nativeThisObject());
@@ -157,14 +172,6 @@ bool invokeHook(v8::Local<v8::Object> receiver, v8::Local<v8::Value> method, boo
     se::internal::jsToSeValue(isolate, receiver, &target);
     se::internal::jsToSeValue(isolate, method, &callback);
     return hookCallback.toObject()->call({target, callback, se::Value(argument)}, nullptr, &result) && result.isBoolean() && result.toBoolean();
-}
-bool reportCaught(v8::TryCatch& catcher) {
-    if (!catcher.HasCaught()) return reportReadOnlyView();
-    se::Value error;
-    se::internal::jsToSeValue(v8::Isolate::GetCurrent(), catcher.Exception(), &error);
-    catcher.Reset();
-    failureCallback.toObject()->call({error}, nullptr);
-    return false;
 }
 bool ownedRuntimeAccessor(v8::Local<v8::Object> owner, v8::Local<v8::String> name, v8::Local<v8::Object> descriptor) {
     auto* isolate = v8::Isolate::GetCurrent();
@@ -376,11 +383,10 @@ bool installShell(se::State& state) {
         if (!state.args()[0].toObject()->getProperty(name, &value) || !value.isObject() || !value.toObject()->isFunction()) return false;
         getters.emplace_back(value.toObject(), true);
     }
-    se::Value method, callback, failure;
-    if (!state.args()[0].toObject()->getProperty("orderMethod", &method) || !method.isObject() || !method.toObject()->isFunction() || !state.args()[0].toObject()->getProperty("orderCallback", &callback) || !callback.isObject() || !callback.toObject()->isFunction() || !state.args()[0].toObject()->getProperty("failureCallback", &failure) || !failure.isObject() || !failure.toObject()->isFunction()) return false;
+    se::Value method, callback;
+    if (!state.args()[0].toObject()->getProperty("orderMethod", &method) || !method.isObject() || !method.toObject()->isFunction() || !state.args()[0].toObject()->getProperty("orderCallback", &callback) || !callback.isObject() || !callback.toObject()->isFunction()) return false;
     defaultOrderMethod.setObject(method.toObject(), true);
     orderCallback.setObject(callback.toObject(), true);
-    failureCallback.setObject(failure.toObject(), true);
     const char* names[]{"nativeDestructMethod", "fieldDestructMethod", "processorDestructMethod", "legacyProcessorDestruct", "hookCallback"};
     se::Value* values[]{&nativeDestructMethod, &fieldDestructMethod, &processorDestructMethod, &legacyProcessorDestruct, &hookCallback};
     se::Value first;
@@ -446,17 +452,18 @@ bool synchronizeNativeChildren(Node* node) {
     auto array = children(owner, true);
     auto* isolate = v8::Isolate::GetCurrent();
     const auto context = isolate->GetCurrentContext();
+    v8::TryCatch catcher(isolate);
     uint32_t index = 0;
     for (const auto& child : node->getChildren()) {
         se::Value value;
         native_ptr_to_seval(child.get(), &value);
-        if (!array->CreateDataProperty(context, index++, jsValue(value)).FromMaybe(false)) return reportReadOnlyView();
+        if (!array->CreateDataProperty(context, index++, jsValue(value)).FromMaybe(false)) return reportCaught(catcher);
     }
     // The array's own length is data, never an inherited setter. Defining it
     // directly also avoids V8's generic Set builtin during native mutations.
     if (!array->DefineOwnProperty(context, key("length"), v8::Integer::NewFromUnsigned(isolate, index),
                                   static_cast<v8::PropertyAttribute>(v8::DontEnum | v8::DontDelete))
-             .FromMaybe(false)) return reportReadOnlyView();
+             .FromMaybe(false)) return reportCaught(catcher);
     return true;
 }
 void synchronizeNativeParent(Node* node) {
@@ -576,7 +583,6 @@ bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
         runtimeGetters.clear();
         defaultOrderMethod.setUndefined();
         orderCallback.setUndefined();
-        failureCallback.setUndefined();
         nativeDestructMethod.setUndefined();
         fieldDestructMethod.setUndefined();
         processorDestructMethod.setUndefined();

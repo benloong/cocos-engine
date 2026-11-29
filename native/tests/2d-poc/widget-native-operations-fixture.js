@@ -127,9 +127,13 @@ function installWidgetNativeOperations(cc) {
             const errors = [], previous = globalThis.cc._throw;
             Object.freeze(second);
             globalThis.cc._throw = error => errors.push(error);
-            try { root.addChild(new cc.Node('frozen view child')); }
+            const rejected = new cc.Node('frozen view child');
+            let failure;
+            try { root.addChild(rejected); }
+            catch (error) { failure = error; }
             finally { globalThis.cc._throw = previous; }
-            check(errors.length === 1 && errors[0] instanceof TypeError, 'frozen child view must report instead of aborting native runtime');
+            check(failure instanceof TypeError && errors.length === 0, 'script hierarchy call must throw to its caller without reporting twice');
+            check(rejected.parent === root && !second.includes(rejected), 'failed script view publication preserves the native mutation and frozen snapshot');
             root._destroyImmediate(); check(root.children === null && second.length === 2, 'released view versus retained external array');
             return trace;
         }

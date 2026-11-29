@@ -4,7 +4,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
-const [playerArg, dataArg, outputArg] = process.argv.slice(2);
+const [playerArg, dataArg, outputArg, probeArg] = process.argv.slice(2);
 assert.ok(playerArg && dataArg && outputArg, 'expected instrumented-player.exe data output.json');
 const player = path.resolve(playerArg), data = path.resolve(dataArg), output = path.resolve(outputArg);
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -47,7 +47,7 @@ for (const line of log.split(/\r?\n/)) {
 assert.equal(pending, undefined); assert.equal(records.length, 26);
 for (let i = 0; i < records.length; ++i) assert.equal(records[i].operation, runs[Math.floor(i / 13)].samples[i % 13].operation);
 const report = { player: hash(player), engineJS: hash(path.join(resources, 'src/cocos-js/cc.js')), fixture: hash(fixture),
-    probe: runs[0].samples.every(sample => Number.isInteger(sample.entries)) ? hash(path.join(__dirname, 'widget-native-probe.h')) : undefined,
+    probe: runs[0].samples.every(sample => Number.isInteger(sample.entries)) ? hash(probeArg ? path.resolve(probeArg) : path.join(__dirname, 'widget-native-probe.h')) : undefined,
     apiCounter: runs[0].samples.every(sample => Number.isInteger(sample.entries)) ? 'scoped inside native operation' : 'legacy observer window only; not runtime API counts',
     runner: hash(__filename), log: logfile, runs,
     observer: 'V8 precise coverage before/after C++ operations, outside result construction', diagnosticOnly: true,
