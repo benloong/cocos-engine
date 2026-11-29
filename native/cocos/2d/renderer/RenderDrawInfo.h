@@ -257,6 +257,7 @@ public:
 private:
     friend class Graphics;
     friend class Sprite;
+    friend class Label;
     friend class Batcher2d;
     friend class RenderEntity;
     void markSpriteVerticesUpdated(bool geometryChanged);

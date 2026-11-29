@@ -29,9 +29,11 @@
 #include <string>
 
 #include "2d/assets/BitmapFont.h"
-#include "2d/components/Sprite.h"
+#include "2d/assets/SpriteFrame.h"
 #include "2d/framework/UIRenderer.h"
+#include "2d/framework/UITransform.h"
 #include "2d/renderer/RenderEntity.h"
+#include "2d/renderer/SpriteGeometry.h"
 #include "base/Ptr.h"
 #include "math/Color.h"
 
@@ -46,7 +48,7 @@ class UITransform;
  * M3 native Label vertical slice.
  *
  * TTF text is measured/laid out by the platform Canvas delegate, uploaded to a
- * Texture2D, and submitted through an internal Sprite. The JS Label shell owns
+ * Texture2D, and submitted through Label-owned render data. The JS Label shell owns
  * serialization and forwards the public API.
  */
 class Label final : public UIRenderer {
@@ -140,7 +142,7 @@ public:
     double getTTFContentWidth() const { return _ttfContentWidth; }
     void setTTFContentWidth(double width) { _ttfContentWidth = width; }
     float getContentHeight() const { return _lastContentHeight; }
-    RenderEntity *getRenderEntity() const override { return _renderer.getRenderEntity(); } // borrowed while this Label is alive
+    RenderEntity *getRenderEntity() const override { return _entity; } // borrowed while this Label is alive
 
     void setColor(const Color &color) override;
     void setColorRGBA(float r, float g, float b, float a);
@@ -150,6 +152,10 @@ public:
     void setEnabled(bool enabled) override;
 
 private:
+    void onWorldTransformDirty() override {
+        _meshDirty = true;
+        markRenderDirty(COLOR);
+    }
     int32_t getExecutionOrder() const override { return 110; }
     uint8_t getLifecycleHooks() const override { return LOAD | ENABLE | DISABLE; }
     void invokeOnLoad() override;
@@ -157,6 +163,10 @@ private:
     void onEnable() override;
     void onDisable() override;
     void updateRenderer() override;
+    void setRenderFrame(SpriteFrame *frame);
+    void bindRenderTexture(TextureBase *texture);
+    void setRenderColor(const Color &color);
+    void prepareRenderData();
     void updateFont();
     friend class RichText;
     std::array<double, 2> measureUnwrappedTextPrecise(const std::string &text);
@@ -186,7 +196,20 @@ private:
     void rebuildLetterTexture();
     double letterLayoutHeight(size_t lineCount) const;
 
-    Sprite _renderer;
+    RenderEntity *_entity{nullptr};
+    SpriteFrame *_renderFrame{nullptr};
+    TextureBase *_renderTexture{nullptr};
+    SpriteFrame::FrameChanged::EventID _renderFrameChanged;
+    TextureBase::RenderDataChanged::EventID _renderTextureChanged;
+    Color _renderColor{255, 255, 255, 255};
+    bool _meshDirty{true};
+    bool _hasGlyphQuads{false};
+    std::vector<SpriteQuad> _glyphQuads;
+    struct MeshChunk {
+        std::vector<float> vertices;
+        std::vector<uint16_t> indices;
+    };
+    std::vector<MeshChunk> _meshChunks;
     bool _syncingContentSize{false};
     UITransform *_transform{nullptr};
     UITransform::LayoutChanged::EventID _layoutChanged;

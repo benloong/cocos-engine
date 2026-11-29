@@ -31,12 +31,13 @@
 #include <vector>
 
 #include "2d/assets/SpriteFrame.h"
-#include "2d/renderer/SpriteGeometry.h"
-#include "2d/renderer/BitmapFontLayout.h"
 #include "2d/assets/TTFFont.h"
 #include "2d/framework/UITransform.h"
+#include "2d/renderer/BitmapFontLayout.h"
 #include "2d/renderer/LetterAtlas.h"
+#include "2d/renderer/RenderDrawInfo.h"
 #include "2d/renderer/RichTextLayout.h"
+#include "2d/renderer/SpriteGeometry.h"
 #include "core/assets/AssetEnum.h"
 #include "core/assets/Texture2D.h"
 #include "core/scene-graph/Node.h"
@@ -212,14 +213,19 @@ std::vector<std::string> layoutLines(CanvasRenderingContext2D &context, const st
 } // namespace
 
 Label::Label() {
+    _entity = new RenderEntity(RenderEntityType::STATIC);
+    _entity->addRef();
+    _entity->useSpriteVertexOpacity();
     markRenderDirty();
-    _renderer.setSizeMode(0); // Label layout owns dimensions, not the padded texture.
 }
 
 Label::~Label() {
     setUITransform(nullptr);
     bindBitmapAtlas(nullptr);
     if (_fontAsset) _fontAsset->off(_fontChanged);
+    setRenderFrame(nullptr);
+    _entity->setNode(nullptr);
+    _entity->release();
 }
 
 LetterAtlas &Label::acquireLetterAtlas() {
@@ -245,24 +251,24 @@ void Label::setNode(Node *node) {
 
 void Label::onAttach() {
     if (!_node) return;
-    _renderer.setNode(_node);
+    _entity->setNode(_node);
     setUITransform(static_cast<UITransform *>(_node->getUIComponent(UITransform::TYPE_ID)));
     markRenderDirty();
 }
 
 void Label::invokeOnLoad() {
-    _renderer.setEnabled(false);
+    _entity->setEnabled(false);
     onAttach();
 }
 
 void Label::onEnable() {
-    _renderer.setEnabled(true);
+    _entity->setEnabled(true);
     if (!_bitmapFont && !_bitmapAtlas && _cacheMode != 2) ensureTTFFrame();
     UIRenderer::onEnable();
 }
 
 void Label::onDisable() {
-    _renderer.setEnabled(false);
+    _entity->setEnabled(false);
     UIRenderer::onDisable();
 }
 
@@ -273,7 +279,6 @@ void Label::releaseResources() {
     destroyTTFSpriteFrame();
     _letterAtlas.reset();
     resizeMaterials(0);
-    _renderer.resizeMaterials(0);
 }
 
 void Label::onUITransformChanged() {
@@ -281,7 +286,9 @@ void Label::onUITransformChanged() {
 }
 
 void Label::onDetach() {
-    _renderer.setNode(nullptr);
+    _entity->setStaticDrawInfoSize(0);
+    _entity->setNode(nullptr);
+    _meshDirty = true;
     UIRenderer::onDetach();
     setUITransform(nullptr);
     if (!_node) _letterAtlas.reset();
@@ -295,10 +302,10 @@ void Label::setUITransform(UITransform *transform) {
     }
     _transform = transform;
     if (transform) {
-        _layoutChanged = transform->on<UITransform::LayoutChanged>([this](UITransform *) { if (!_syncingContentSize) syncTransformSize(); });
+        _layoutChanged = transform->on<UITransform::LayoutChanged>([this](UITransform *) { _meshDirty = true; markRenderDirty(COLOR); if (!_syncingContentSize) syncTransformSize(); });
         _layoutDestroyed = transform->on<UITransform::LayoutDestroyed>([this](UITransform *) { _transform = nullptr; markRenderDirty(); });
     }
-    _renderer.setUITransform(transform);
+    _meshDirty = true;
     markRenderDirty();
 }
 
@@ -331,8 +338,7 @@ void Label::applyFontAsset() {
     updateFont(); clearRenderedData(); markRenderDirty();
 }
 void Label::clearRenderedData() {
-    _renderer.clearFrame();
-    _renderer.setEnabled(_renderer.isEnabled());
+    setRenderFrame(nullptr);
     _frame = nullptr; _texture = nullptr;
     _lastContentWidth = _lastContentHeight = 0;
     _actualFontSize = 0.F;
@@ -501,7 +507,7 @@ void Label::setColor(const Color &color) {
     UIRenderer::setColor(color);
     // Textures contain the text RGB. Component opacity belongs to the render
     // entity/vertices, so it also cascades to children without tinting twice.
-    _renderer.setColor(Color(255, 255, 255, color.a));
+    setRenderColor(Color(255, 255, 255, color.a));
     markRenderDirty();
 }
 
@@ -513,8 +519,11 @@ void Label::setColorRGBA(float r, float g, float b, float a) {
 void Label::setEntityColorRGBA(float r, float g, float b, float a) {
     // Legacy entity tint does not change the Label color used to rasterize text.
     // Bitmap assets use the full tint; TTF textures already contain their RGB.
-    if (dynamic_cast<BitmapFontAsset *>(_fontAsset.get())) _renderer.setColorRGBA(r, g, b, a);
-    else _renderer.setColorRGBA(255.F, 255.F, 255.F, a);
+    const auto byte = [](float value) -> uint8_t { return static_cast<uint8_t>(std::clamp(value, 0.F, 255.F)); };
+    if (dynamic_cast<BitmapFontAsset *>(_fontAsset.get()))
+        setRenderColor(Color(byte(r), byte(g), byte(b), byte(a)));
+    else
+        setRenderColor(Color(255, 255, 255, byte(a)));
 }
 
 void Label::setMaterial(Material *material) {
@@ -522,17 +531,18 @@ void Label::setMaterial(Material *material) {
 }
 
 void Label::onMaterialChanged() {
-    _renderer.setSharedMaterial(getRenderMaterial(), 0);
+    _meshDirty = true;
+    markRenderDirty(COLOR);
 }
 
 void Label::setPriority(int32_t priority) {
     UIRenderer::setPriority(priority);
-    _renderer.setPriority(priority);
+    _entity->setPriority(static_cast<uint32_t>(priority));
 }
 
 void Label::setEnabled(bool enabled) {
     Component::setEnabled(enabled);
-    if (!_node) _renderer.setEnabled(enabled);
+    if (!_node) _entity->setEnabled(enabled);
 }
 
 void Label::ensureTTFFrame() {
@@ -553,7 +563,148 @@ void Label::destroyTTFSpriteFrame() {
 void Label::updateRenderer() {
     if (!renderDirtyFlags()) return;
     updateRenderData();
-    _renderer.updateRenderer();
+    prepareRenderData();
+}
+
+void Label::setRenderColor(const Color &color) {
+    _renderColor = color;
+    _entity->setColor(color);
+    markRenderDirty(COLOR);
+}
+
+void Label::bindRenderTexture(TextureBase *texture) {
+    if (_renderTexture == texture) return;
+    if (texture) texture->addRef();
+    if (_renderTexture) {
+        _renderTexture->off(_renderTextureChanged);
+        _renderTexture->release();
+    }
+    _renderTexture = texture;
+    if (texture) _renderTextureChanged = texture->on<TextureBase::RenderDataChanged>([this](TextureBase *) {
+        _meshDirty = true;
+        markRenderDirty(COLOR);
+    });
+    _meshDirty = true;
+}
+
+void Label::setRenderFrame(SpriteFrame *frame) {
+    // Draw infos borrow these buffers; invalidate them before any storage moves.
+    _entity->setStaticDrawInfoSize(0);
+    _glyphQuads.clear();
+    _meshChunks.clear();
+    _hasGlyphQuads = false;
+    if (_renderFrame != frame) {
+        if (frame) frame->addRef();
+        if (_renderFrame) {
+            _renderFrame->off(_renderFrameChanged);
+            _renderFrame->release();
+        }
+        _renderFrame = frame;
+        if (frame) _renderFrameChanged = frame->on<SpriteFrame::FrameChanged>([this](SpriteFrame *) {
+            _meshDirty = true;
+            markRenderDirty(COLOR);
+        });
+    }
+    bindRenderTexture(frame ? frame->getTexture() : nullptr);
+    _meshDirty = true;
+    markRenderDirty(COLOR);
+}
+
+void Label::prepareRenderData() {
+    constexpr size_t STRIDE = 9;
+    constexpr size_t QUADS_PER_CHUNK = 16383;
+    bindRenderTexture(_renderFrame ? _renderFrame->getTexture() : nullptr);
+    auto *material = getRenderMaterial();
+    if (!_node || !_transform || !_renderFrame || !_renderTexture || !material || !_renderTexture->getGFXTexture() ||
+        _renderFrame->getRectWidth() <= 0 || _renderFrame->getRectHeight() <= 0) {
+        _entity->setStaticDrawInfoSize(0);
+        return;
+    }
+    const bool geometry = _meshDirty;
+    if (geometry) {
+        _entity->setStaticDrawInfoSize(0);
+        const auto size = _transform->getContentSize();
+        const auto anchor = _transform->getAnchorPoint();
+        const Vec3 origin(-anchor.x * size.x, (1.F - anchor.y) * size.y, 0.F);
+        SpriteQuad single;
+        if (!_hasGlyphQuads) {
+            SimpleSpriteGeometryParams params;
+            params.contentSize = size;
+            params.anchorPoint = anchor;
+            params.frameRect.setRect(_renderFrame->getRectX(), _renderFrame->getRectY(), _renderFrame->getRectWidth(), _renderFrame->getRectHeight());
+            params.originalSize.set(_renderFrame->getOriginalWidth(), _renderFrame->getOriginalHeight());
+            params.offset.set(_renderFrame->getOffsetX(), _renderFrame->getOffsetY());
+            params.textureSize.set(static_cast<float>(_renderTexture->getWidth()), static_cast<float>(_renderTexture->getHeight()));
+            params.trim = true;
+            params.rotated = _renderFrame->isRotated();
+            single = buildSimpleSpriteQuad(params);
+            if (!single.valid) return;
+            if (_renderFrame->getFlipUVX() || _renderFrame->getFlipUVY()) {
+                const float sumU = (2 * params.frameRect.x + (params.rotated ? params.frameRect.height : params.frameRect.width)) / params.textureSize.x;
+                const float sumV = (2 * params.frameRect.y + (params.rotated ? params.frameRect.width : params.frameRect.height)) / params.textureSize.y;
+                for (auto &vertex : single.vertices) {
+                    if (_renderFrame->getFlipUVX()) vertex.uv.x = sumU - vertex.uv.x;
+                    if (_renderFrame->getFlipUVY()) vertex.uv.y = sumV - vertex.uv.y;
+                }
+            }
+        }
+        const size_t total = _hasGlyphQuads ? _glyphQuads.size() : 1;
+        _meshChunks.resize((total + QUADS_PER_CHUNK - 1) / QUADS_PER_CHUNK);
+        for (size_t chunkIndex = 0; chunkIndex < _meshChunks.size(); ++chunkIndex) {
+            auto &chunk = _meshChunks[chunkIndex];
+            const size_t first = chunkIndex * QUADS_PER_CHUNK;
+            const size_t count = std::min(QUADS_PER_CHUNK, total - first);
+            chunk.vertices.resize(count * 4 * STRIDE);
+            chunk.indices.resize(count * 6);
+            for (size_t q = 0; q < count; ++q) {
+                const auto &quad = _hasGlyphQuads ? _glyphQuads[first + q] : single;
+                for (size_t v = 0; v < 4; ++v) {
+                    auto position = quad.vertices[v].position;
+                    if (_hasGlyphQuads) position += origin;
+                    Vec3::transformMat4(position, _node->getWorldMatrix(), &position);
+                    const size_t at = (q * 4 + v) * STRIDE;
+                    chunk.vertices[at] = position.x;
+                    chunk.vertices[at + 1] = position.y;
+                    chunk.vertices[at + 2] = position.z;
+                    chunk.vertices[at + 3] = quad.vertices[v].uv.x;
+                    chunk.vertices[at + 4] = quad.vertices[v].uv.y;
+                }
+                const auto base = static_cast<uint16_t>(q * 4);
+                const uint16_t indices[]{base, static_cast<uint16_t>(base + 1), static_cast<uint16_t>(base + 2),
+                                         static_cast<uint16_t>(base + 1), static_cast<uint16_t>(base + 3), static_cast<uint16_t>(base + 2)};
+                std::copy(indices, indices + 6, chunk.indices.begin() + q * 6);
+            }
+        }
+        _entity->setStaticDrawInfoSize(static_cast<uint32_t>(_meshChunks.size()));
+    }
+    const float opacity = _entity->getOpacity();
+    for (size_t i = 0; i < _meshChunks.size(); ++i) {
+        auto &chunk = _meshChunks[i];
+        auto *draw = _entity->getStaticRenderDrawInfo(static_cast<uint32_t>(i));
+        draw->setDrawInfoType(static_cast<uint32_t>(RenderDrawInfoType::COMP));
+        draw->_batchableSpriteMesh = !_material && !_materialInstance;
+        draw->setIsMeshBuffer(true);
+        draw->setStride(static_cast<uint8_t>(STRIDE));
+        draw->setVbCount(static_cast<uint32_t>(chunk.vertices.size() / STRIDE));
+        draw->setIbCount(static_cast<uint32_t>(chunk.indices.size()));
+        draw->setVDataBuffer(chunk.vertices.data());
+        draw->setIDataBuffer(chunk.indices.data());
+        draw->setMaterial(material);
+        draw->setTexture(_renderTexture->getGFXTexture());
+        draw->setSampler(_renderTexture->getGFXSampler());
+        draw->setDataHash(0);
+        for (size_t vertex = 0; vertex < chunk.vertices.size(); vertex += STRIDE) {
+            auto *color = chunk.vertices.data() + vertex + 5;
+            color[0] = _renderColor.r / 255.F;
+            color[1] = _renderColor.g / 255.F;
+            color[2] = _renderColor.b / 255.F;
+            color[3] = opacity;
+        }
+        draw->markSpriteVerticesUpdated(geometry);
+    }
+    _entity->setFillColorType(FillColorType::VERTEX);
+    _meshDirty = false;
+    clearRenderDirty();
 }
 
 double Label::letterLayoutHeight(size_t lineCount) const {
@@ -664,7 +815,7 @@ void Label::rebuildLetterTexture() {
     _lastContentWidth = static_cast<float>(contentWidth);
     _lastContentHeight = contentHeight;
 
-    _renderer.setFrame(_frame);
+    setRenderFrame(_frame);
 }
 void Label::bindBitmapTexture(TextureBase *texture) {
     if (texture == _observedAtlasTexture) return;
@@ -728,8 +879,10 @@ void Label::rebuildBitmapTexture() {
     _texture = nullptr;
     if (!_frame || _frame == _ttfFrame) _frame = new SpriteFrame();
     _frame->copyFrom(frame);
-    _renderer.setColor(_color);
-    _renderer.setLabelQuads(_frame, std::move(quads));
+    setRenderColor(_color);
+    setRenderFrame(_frame);
+    _hasGlyphQuads = true;
+    _glyphQuads = std::move(quads);
 }
 void Label::syncTransformSize() {
     if (!_transform) return;
@@ -861,7 +1014,7 @@ void Label::rebuildTexture() {
         if (_bitmapAtlas && !_bitmapFont->getGlyphs().empty()) rebuildBitmapTexture(); else clearRenderedData();
         return;
     }
-    _renderer.setColor(Color(255, 255, 255, _color.a));
+    setRenderColor(Color(255, 255, 255, _color.a));
     if (_fontAsset && _fontAsset->isReleased()) { clearRenderedData(); return; }
     if (_cacheMode == 2) { rebuildLetterTexture(); return; }
     ensureTTFFrame();
@@ -982,7 +1135,7 @@ void Label::rebuildTexture() {
         _frame->setOffset(0.0F, 0.0F);
         _frame->setRotated(false);
 
-        _renderer.setFrame(_frame);
+        setRenderFrame(_frame);
     };
 
 #if CC_PLATFORM == CC_PLATFORM_WINDOWS

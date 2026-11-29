@@ -43,7 +43,6 @@ class Node;
 class RenderDrawInfo;
 class TextureBase;
 class SpriteFrame;
-class Label;
 struct SpriteQuad;
 class UITransform;
 
@@ -122,14 +121,6 @@ private:
     void onUITransformChanged() override;
     void bindUITransform(UITransform *transform);
     void updateRenderer() override;
-    friend class Label;
-    // Label owns layout; Sprite owns copied local quads and all submission buffers.
-    void setLabelQuads(SpriteFrame *frame, std::vector<SpriteQuad> quads);
-    void prepareLabelQuads(Material *material, float opacity);
-    struct LabelMeshChunk {
-        std::vector<float> vertices;
-        std::vector<uint16_t> indices;
-    };
     void bindFrame(SpriteFrame *frame);
     void bindTexture(TextureBase *texture);
     void applyFrame(TextureBase *texture, float rectX, float rectY, float rectWidth, float rectHeight,
@@ -139,9 +130,6 @@ private:
     TextureBase::RenderDataChanged::EventID _textureChanged;
     UITransform::LayoutChanged::EventID _layoutChanged;
     UITransform::LayoutDestroyed::EventID _layoutDestroyed;
-    bool _hasLabelQuads{false};
-    std::vector<SpriteQuad> _labelQuads;
-    std::vector<LabelMeshChunk> _labelChunks;
     void invalidateBuiltinMaterial() {
         if (!_material) _materialInstance = nullptr;
         markRenderDirty();

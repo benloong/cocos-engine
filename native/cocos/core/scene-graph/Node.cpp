@@ -950,6 +950,22 @@ void Node::invalidateChildren(TransformBit dirtyBit) { // NOLINT(misc-no-recursi
     if (isValid() && !getIsSkipTransformUpdate() && (transformFlags & hasChangedFlags & curDirtyBit) != curDirtyBit) {
         _transformFlags = (transformFlags | curDirtyBit);
         setChangedFlags(hasChangedFlags | curDirtyBit);
+        // Owned renderers must receive the same invalidation as legacy backends.
+        // A callback can detach/destroy components; keep the snapshot alive.
+        struct Components {
+            ccstd::vector<Component *> entries;
+            Node *node;
+            bool retained;
+            ~Components() {
+                for (auto *component : entries) component->release();
+                if (retained) node->release();
+            }
+        } owned{_components, this, getRefCount() != 0};
+        if (owned.retained) addRef();
+        for (auto *component : owned.entries) component->addRef();
+        for (auto *component : owned.entries) {
+            if (component->getNode() == this) component->onWorldTransformDirty();
+        }
         for (auto *component : _uiComponents) component->onWorldTransformDirty();
 
         for (Node *child : getChildren()) {
