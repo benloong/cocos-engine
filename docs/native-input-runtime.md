@@ -3938,3 +3938,13 @@ node native/tests/2d-poc/verify-mask-render-ownership.cjs
 [核验器](../native/tests/2d-poc/verify-mask-render-ownership.cjs) 校验播放器、开关、SDK、原始覆盖/绘制日志、前批 API 样本、核心二进制、源码和无额外脚本绑定。产物在 `native/tests/2d-poc/build/native-director-stage3/mask-render-ownership`。[检查点](acceptance/native-2d-20261130/native-mask-render-ownership-checkpoint.json)
 
 后续先替换 Batcher2d::RootNodeEntry、Widget::TargetLink 和 Button::TargetLink 的 Component 借用职责，验证节点失效、目标退订、根节点排序和重入；再统一默认组件构造/挂载并移除 isManagedComponent。原生复制/Prefab、ScriptComponent 引擎基类构造、状态权威、实现隐藏与其他整帧门禁继续开放。
+
+## 节点生命周期观察关系
+
+产品提交 `a2555f1335`。原先 Batcher2d 根条目、Widget/Button TargetLink 借用 Component 的 UI 列表接收节点释放通知，现在由私有 NodeLifetimeObserver 承担。原始双向链接由观察器析构解除，Node 不保有观察器或它的宿主，也不新增 Node 强引用。通知按登记顺序进行，在调用前清空链接；回调重定向、删除和新登记到正在物理析构的 Node 都有明确边界。通知位于事件处理器释放之前，Widget/Button 可以安全解除目标变换监听。外部引用仍保有的逻辑销毁目标直到物理释放才失效。
+
+新核心在组件 ON/OFF 各100 轮无 VM 覆盖弱引用、无隐藏组件、通知顺序、重入、自删除、栈 Node、目标先销毁和宿主先销毁，以及 Batcher 弱根登记、排序、同步和释放。原先依赖类型0假组件槽位的两个测试同步改为断言没有槽位，根释放回调还实际执行排序、移除和重新登记，继续证明回调时存储有效。17 项原生核心和旧路径完整 PoC 通过，RichText 所有权仍完成100 轮、12,800 个保留包装对象及10 个 GC 检查点。
+
+真实播放器的64 个输入、32 个所有权、1,350 个相关公开 API，以及根访问20、Widget 原生操作26、Button 输入38、Button 绑定40 个区间，共1,570 个区间均无引擎脚本执行。另8 个原生触摸包只在存在用户处理器时执行用户函数。Widget 的13 类实际原生操作在两个 VM 中 API 进入计数也均为0；这不将其他纯 V8 管理入口或用户回调算作零进入。普通 Release ON → OFF → ON、旧 SDK、仅组件配置、组合绘制、Camera/Canvas、Widget 每 VM 1,152 项数值、47 项 Jest、clang-format 12.0.1 和最终 ON 栈检查通过。普通 Release 不提供覆盖率或新性能基线。
+
+复验：`node native/tests/2d-poc/verify-node-lifetime-observers.cjs`。检查点绑定六种播放器与配置、SDK、原始日志、源文件、核心可执行文件及生成绑定的哈希；生成 scene/2d 绑定没有观察器或私有辅助类型导出。Windows GL 测试严格串行，构建返回终态成功后才运行；最终栈检查期间不切换其缓存配置。当前辅助观察对象不再阻塞对象模型收口，但默认 Component、旧 JSB 后端、原生复制/Prefab、ScriptComponent 引擎基类构造、完整当前源码 Windows 队列及其他整帧门禁仍需完成。[专项检查点](acceptance/native-2d-20261130/native-node-lifetime-observers-checkpoint.json) · [对象模型审计](native-component-object-model-audit.md)

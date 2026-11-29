@@ -10,7 +10,7 @@
 | [RichText::Segment](../native/cocos/2d/components/RichText.cpp) | `b7195e6caf` 已将段 UITransform、Label/Sprite 和私有测量 Label 纳入各自 Node 的组件数组，全部使用裸指针和成对引用。Segment 额外保有重入期间的物理生命周期引用，Node 负责挂载、激活和逻辑销毁。 | 此子项已验收；触摸与销毁适配已由 `d567457a17` 下沉。Component/绑定中的 isManagedComponent 判断尚未移除，完整对象模型仍未签收。 |
 | [Label](../native/cocos/2d/components/Label.h) | `0419088271` 移除内嵌 Sprite，直接持有 RenderEntity、字形四边形和提交缓冲区；不再挂载隐藏 Sprite 或复制一套组件材质状态。 | Label 子项已验收；默认组件的统一构造、挂载与旧绑定回退边界仍须继续收口。 |
 | [Mask](../native/cocos/2d/components/Mask.h) 与 [Graphics](../native/cocos/2d/components/Graphics.h) | `34263590d0` 移除 Mask 内嵌 Graphics，改为自持模板几何和私有 GraphicsMesh 提交存储；路径源仍是其自身 Node 持有的公开 Graphics 组件。 | 此渲染所有权子项已验收；GraphicsMesh 不继承 Component，也不生成脚本绑定。 |
-| [Batcher2d::RootNodeEntry](../native/cocos/2d/renderer/Batcher2D.cpp)、[Widget::TargetLink](../native/cocos/2d/framework/Widget.h) 和 [Button::TargetLink](../native/cocos/2d/framework/Button.h) | 三种私有数据辅助对象仍继承 Component，通过借用式 setNode 接收节点释放通知；它们没有玩家组件身份或生命周期职责。 | 改为私有 C++ 节点生命周期观察关系，保留根节点排序、目标失效与事件退订，不进入 Node 组件数组或新增脚本导出。移除这项依赖后再统一 Component 构造/挂载。 |
+| [Batcher2d::RootNodeEntry](../native/cocos/2d/renderer/Batcher2d.cpp)、[Widget::TargetLink](../native/cocos/2d/framework/Widget.h) 和 [Button::TargetLink](../native/cocos/2d/framework/Button.h) | `a2555f1335` 已改为私有 NodeLifetimeObserver；三种辅助对象不再继承 Component 或占用节点组件槽位，弱链接不保有 Node。 | 此观察关系子项已验收；保留根节点排序、物理失效与事件退订，没有新增脚本导出。继续统一 Component 构造/挂载与旧路径回退边界。 |
 | [Node::instantiate/onBatchCreated](../native/cocos/core/scene-graph/Node.cpp) | C++ 核心入口仍含 CC_ABORT 和未实现注释；当前脚本公开入口使用绑定中的 Native 克隆与恢复算法。 | 建立不经 JSB 构造内部对象的原生节点/内置组件复制能力，并以无 VM 测试证明；不能仅将绑定层零脚本当作核心入口已完成。 |
 | [Prefab](../cocos/scene-graph/prefab/prefab.ts) | 仍是共享 TS Asset 子类，持有 data、策略、创建函数与次数；没有 Native 专用 Prefab 薄壳及原生 Prefab 类。 | 原生平台使用 C++ Prefab 对象与运行时实例化；JSB 保留公开类型、类元数据和序列化接入，Web 不改。 |
 | [Component JSB](../cocos/scene-graph/component.jsb.ts) | 用户组件的 super 仍经过 TS ScriptInstance 和 Component 字段初始化。 | C++ 处理引擎基类构造、身份和状态安装；仅用户构造体、字段初始化及实际用户回调执行脚本。内部 ScriptComponent 不新增公开脚本构造器。 |
@@ -23,7 +23,7 @@
 
 1. 先完成当前源码的完整 Windows 队列、普通 Release 回退、12 项无 VM 核心测试和查询身份验证。队列期间不改产品源码，保留失败队列和原始证据。
 2. 建立 ScriptComponent/Prefab 实际构造基线：注册及匿名用户类、派生类、用户构造异常、Node 克隆、三种公开优化策略、引用重定向和 createNode 回调。私有缓存与计数只作诊断，不将它们固化为脚本公开接口。加载和反序列化单列，不能借此跳过运行时实例化的脚本执行。
-3. 收口内部组件创建与所有权。RichText 的段节点及测量 Label 已使用 Node 所有的真实组件，Label 内嵌 Sprite、Mask 内嵌 Graphics 已移除，见下节检查点。下一批先迁移 Batcher 根条目及 Widget/Button TargetLink 的节点生命周期观察职责，验证失效、重入和退订；再盘点旧 JSB setNode/attach/detach 与 C++ 独立后端调用，验证回退接入，统一默认 Component 的构造身份、挂载、启停与销毁，消除对 isManagedComponent 的依赖。不能通过换一个同义状态位、添加 NativeComponent 或 setBorrowedNode 绕过要求。OFF 回退与历史后端仍须独立验证。
+3. 收口内部组件创建与所有权。RichText 的段节点及测量 Label 已使用 Node 所有的真实组件，Label 内嵌 Sprite、Mask 内嵌 Graphics 已移除。Batcher 根条目及 Widget/Button TargetLink 已迁为纯 C++ 节点生命周期观察关系，失效、重入和退订已验证，见下节检查点。下一步盘点旧 JSB setNode/attach/detach 与 C++ 独立后端调用，验证回退接入，统一默认 Component 的构造身份、挂载、启停与销毁，消除对 isManagedComponent 的依赖。不能通过换一个同义状态位、添加 NativeComponent 或 setBorrowedNode 绕过要求。OFF 回退与历史后端仍须独立验证。
 4. 完成原生节点/组件复制核心，再接入 C++ Prefab。复制原生运行时状态、子节点和组件引用，保持挂载顺序、资产引用及未激活状态；ScriptComponent 的用户构造与用户字段通过私有绑定回调接入。复制不实现 C++ serialize/deserialize，也不将引擎默认组件的构造交给 JSB。
 5. C++ Prefab 继承 Asset，以裸指针及成对引用管理模板 Node；缓存和实例化计划为 Native 私有实现。公开 data、策略、persistent、validate、createNode、compileCreateFunction 等入口按现有语义验证；序列化字段由 Prefab.jsb.ts 接入。原生缓存不通过新增脚本类、构造器、字段或管理服务导出。
 6. C++ 接管用户组件的引擎基类构造。保留公开 Component 的注册身份、用户继承、newTarget、字段初始化顺序和原始异常；内置 Native 组件仍只能访问，不能从脚本继承。随后再次核对 UI/Root/注册表的状态权威和内部导出清单。
@@ -77,3 +77,11 @@ Mask 自己构建矩形、椭圆和圆角几何；自定义路径观察公开 Gr
 新核心在 ON/OFF 两种组件配置各50 轮无 VM 验证无隐藏 Graphics、真实形状提交、反转、启停、自定义路径与材质、跨16 位顶点限制的分块、源销毁和模式切换；16 项核心及完整旧路径 PoC 通过。原有1,446 个专项/API 区间及8 个原生触摸包区间继续无引擎脚本，前批 API 样本保持一致。旧 SDK、仅组件输入、普通 Release 回退、组合绘制、Camera/Canvas、Widget、47 项 Jest、格式和最终 ON 栈复验通过。[验收记录](acceptance/native-2d-20261130/native-mask-render-ownership-checkpoint.json) · [复验与范围](native-input-runtime.md#mask-自持模板数据与私有网格提交)
 
 本批还确认了上表三种 Component 派生的生命周期辅助对象。下一批先将它们迁为纯 C++ 观察关系，再统一构造/挂载并移除 isManagedComponent。完整 Windows 队列仍只签收于 `1a53408485`，其他整帧门禁继续开放。
+
+## 节点生命周期观察关系检查点
+
+产品提交 `a2555f1335`。Batcher 根条目及 Widget/Button TargetLink 改用私有 C++ NodeLifetimeObserver；辅助数据没有组件身份，不参与激活，也不占用组件数组或旧 UI 槽位。Node 持有非拥有的双向原始链接，在回调前解除链接；回调可以重定向、删除自身或其他观察器。物理析构开始后拒绝新登记，并在释放事件处理器前完成观察通知，保证目标事件退订安全。保留外部引用的已逻辑销毁 Node 仍保有目标身份，未提前改变弱目标的既有语义。
+
+新增核心在 ON/OFF 各100 轮无 VM 验证通知顺序、重入、栈 Node、目标先销毁、宿主先销毁、根排序与重复登记；17 项核心、完整旧路径 PoC、保留包装对象压力测试、1,570 个零引擎脚本区间、8 个原生触摸包区间、旧 SDK、仅组件配置、普通 Release ON → OFF → ON、组合绘制、Camera/Canvas、Widget 和47 项 Jest 通过。clang-format 12.0.1 及最终 ON 栈检查通过，生成绑定没有观察器、根条目或 TargetLink 导出。
+
+这只关闭辅助对象误用 Component 的依赖，isManagedComponent、默认构造/挂载与旧绑定回退仍未签收。完整当前源码 Windows 队列、原生复制/Prefab、脚本引擎基类构造、状态权威、实现隐藏、性能和其他平台门禁继续开放。[检查点](acceptance/native-2d-20261130/native-node-lifetime-observers-checkpoint.json)

@@ -1,0 +1,786 @@
+{
+  "date": "2026-11-30",
+  "status": "Private Node lifetime observers verified; Component construction and full-frame gates remain open",
+  "sourceCommit": "a2555f1335ca8a72d32c707c75fe3d7e263e2afd",
+  "productSources": [
+    {
+      "path": "native/cocos/2d/framework/Button.cpp",
+      "sha256": "2ae3857fc44a2d4b5988aad0dc7ca24cd96dad02b53b5cf2c275666d6753bf81"
+    },
+    {
+      "path": "native/cocos/2d/framework/Button.h",
+      "sha256": "72308bf26e3f4c1812b50509d5e5205df3710c70b5abc9e427ca9747c213d3c9"
+    },
+    {
+      "path": "native/cocos/2d/framework/Widget.cpp",
+      "sha256": "4bceb591480447b21ee9ecbffd98aa19f401f38b255d3934f78dd2492b0716cc"
+    },
+    {
+      "path": "native/cocos/2d/framework/Widget.h",
+      "sha256": "0ca4b28bb0130b143f4a3d3648fe76d2dcd7c737542a6cc05c0b23d43c8c57a5"
+    },
+    {
+      "path": "native/cocos/2d/renderer/Batcher2d.cpp",
+      "sha256": "bc991151ded7b89186720f546de47d85adf27811fce94bb5d3455ba2bf72aa6d"
+    },
+    {
+      "path": "native/cocos/2d/renderer/Batcher2d.h",
+      "sha256": "21f62ff1ee74b61fad31cfb5adb171a6f4c3cb322388e2fb2d8054440ceebffb"
+    },
+    {
+      "path": "native/cocos/core/scene-graph/Node.cpp",
+      "sha256": "1407fbf0883ff5727c2f93bcdfb2d8dd47c545fe050ee05e45e212487b3830f6"
+    },
+    {
+      "path": "native/cocos/core/scene-graph/Node.h",
+      "sha256": "78d341bfcc40a7d430839c8d3541f1f65d562c644448ff653ed4cc5bf80158c8"
+    },
+    {
+      "path": "native/cocos/core/scene-graph/NodeLifetimeObserver.h",
+      "sha256": "2b0133ac420678cbf081f17783eb711b033d4b314796396218efb92b812b4a84"
+    },
+    {
+      "path": "native/CMakeLists.txt",
+      "sha256": "dbdd3087352792fbdd611b053ed21790828e294463c4b9264feb4446bf7c07d1"
+    },
+    {
+      "path": "native/tests/2d-poc/native/CMakeLists.txt",
+      "sha256": "01399311417ade34b54ad2fc05e11c5d0f6ac1ea380d35e9e5c646d0396dd8e5"
+    },
+    {
+      "path": "native/tests/2d-poc/test-node-lifetime.cpp",
+      "sha256": "4dfe10f5b210084279520898aebbccc8b9b8131986fdd38bdade6fdbad00a87c"
+    },
+    {
+      "path": "native/tests/2d-poc/test-runtime-events.cpp",
+      "sha256": "40a8a5b49d73765c55d242c54c3c3c3cea08b89869576bc6ccd1244eb004bbec"
+    },
+    {
+      "path": "native/tests/2d-poc/native/main.cpp",
+      "sha256": "315a994e5d95d8dda6c9277c05a1df83f97c30120ffcbfdeccf3e14ea236f71f"
+    },
+    {
+      "path": "native/cocos/core/scene-graph/NodeLifetimeObserver.h",
+      "sha256": "2b0133ac420678cbf081f17783eb711b033d4b314796396218efb92b812b4a84"
+    },
+    {
+      "path": "native/tests/2d-poc/verify-node-lifetime-observers.cjs",
+      "sha256": "67dcc1fd1496e388cd050fd265350fd43fb3aa39757d172dc463d099330f1697"
+    }
+  ],
+  "players": {
+    "signed-ON": {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\signed-ON\\native-2d-m6-gpu.exe",
+      "sha256": "53feb597abd93598cc9453d95875a32ae803fc72761ad8d5c662ba7e1fbd5677",
+      "api": "ON",
+      "director": "ON",
+      "probe": true
+    },
+    "signed-OFF": {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\signed-OFF\\native-2d-m6-gpu.exe",
+      "sha256": "947ac2e6ebbf28d4613f9339de9f18d2bd3669d141bfcf3f65ef5b69d0a9f733",
+      "api": "OFF",
+      "director": "OFF",
+      "probe": true
+    },
+    "components-only": {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\components-only\\native-2d-m6-gpu.exe",
+      "sha256": "294f549f4a415539f805859d9947ae3c9a66992755fb9a096f30ee396d5d5b8c",
+      "api": "ON",
+      "director": "OFF",
+      "probe": true
+    },
+    "release-ON": {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\release-ON\\native-2d-m6-gpu.exe",
+      "sha256": "2690f1c3a84ce29fc075069d9d09d355d3b725b88f10f34d1686df05d8ebf0cf",
+      "api": "ON",
+      "director": "ON",
+      "probe": false
+    },
+    "release-OFF": {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\release-OFF\\native-2d-m6-gpu.exe",
+      "sha256": "806365fbed1bf59630b83f5e8ee3ff29a616dce87013449b08b2906a4a7dd42d",
+      "api": "OFF",
+      "director": "OFF",
+      "probe": false
+    },
+    "release-ON-return": {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\release-ON-return\\native-2d-m6-gpu.exe",
+      "sha256": "2504e44005399b5e2c1233b3a393e8237eaa1735ee34d8e7ef5e6884adaf262c",
+      "api": "ON",
+      "director": "ON",
+      "probe": false
+    }
+  },
+  "sdkSHA256": "ad0a66f2beb363e590936ff8d455a7311e5163fd10d476f3580ddd4dc7cad45f",
+  "oldSDK": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08",
+  "nativeIntervals": {
+    "input": 64,
+    "ownership": 32,
+    "regressions": 1350,
+    "observerRelated": 124,
+    "packets": 8,
+    "engineScriptIntervals": 0
+  },
+  "nativeTests": [
+    "cc2d_node_lifetime",
+    "cc2d_mask_component_core",
+    "cc2d_label_component_core",
+    "cc2d_richtext_component_core",
+    "cc2d_richtext_input_core",
+    "cc2d_root_object_pools",
+    "cc2d_director_state",
+    "cc2d_runtime_events",
+    "cc2d_pointer_dispatcher",
+    "cc2d_node_pointer",
+    "cc2d_touch",
+    "cc2d_touch_claims",
+    "cc2d_pointer_input",
+    "cc2d_widget_core",
+    "cc2d_button_core",
+    "cc2d_button_input",
+    "cc2d_toggle_core"
+  ],
+  "regressions": [
+    {
+      "name": "renderer-public-api",
+      "intervals": 170,
+      "engineScriptIntervals": 0
+    },
+    {
+      "name": "sprite-public-api",
+      "intervals": 320,
+      "engineScriptIntervals": 0
+    },
+    {
+      "name": "label-public-api",
+      "intervals": 398,
+      "engineScriptIntervals": 0
+    },
+    {
+      "name": "color-views",
+      "intervals": 68,
+      "engineScriptIntervals": 0
+    },
+    {
+      "name": "color-views-getter",
+      "intervals": 68,
+      "engineScriptIntervals": 0
+    },
+    {
+      "name": "vec2-constructor",
+      "intervals": 140,
+      "engineScriptIntervals": 0
+    },
+    {
+      "name": "renderer-restoration",
+      "intervals": 186,
+      "engineScriptIntervals": 0
+    }
+  ],
+  "observerRegressions": [
+    {
+      "name": "root-owner-ON",
+      "intervals": 20,
+      "engineScriptIntervals": 0
+    },
+    {
+      "name": "widget-operations-ON",
+      "intervals": 26,
+      "engineScriptIntervals": 0
+    },
+    {
+      "name": "button-pointer-ON",
+      "intervals": 38,
+      "engineScriptIntervals": 0
+    },
+    {
+      "name": "button-bindings-ON",
+      "intervals": 40,
+      "engineScriptIntervals": 0
+    }
+  ],
+  "scope": [
+    "Batcher roots and Widget/Button target links are private non-Component weak observers",
+    "Intrusive raw links unregister before callbacks, support retarget, deletion and owner-first retirement",
+    "Physical Node destruction rejects new registrations and drains observers before deleting the event processor",
+    "Retained logically destroyed Node identity and existing root order remain unchanged",
+    "No TS product changes, new script exports, smart pointers or native serialization"
+  ],
+  "validationOrdering": "GL tests run serially. The final stack check runs only after restoring ON and observing a successful terminal build; no cache switch overlaps it.",
+  "limitations": [
+    "Instrumented Windows x64/V8 and ordinary Release behavior only",
+    "Injected touch packets do not replace real platform input",
+    "This checkpoint does not claim a new performance baseline"
+  ],
+  "pending": [
+    "Remove managed-component distinction after isolating legacy binding behavior",
+    "Run complete current-source Windows cohort",
+    "Native clone/Prefab and ScriptComponent engine base construction",
+    "Native state authority and implementation hiding",
+    "Debug/Editor, physical platform input/pixels and other supported platforms"
+  ],
+  "evidence": [
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\auxiliary-logs.json",
+      "sha256": "864062a3ce3c178c43e993d2071a8b0c228257c7f3977f82ac72fed418ca74d4"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\signed-ON\\native-2d-m6-gpu.exe",
+      "sha256": "53feb597abd93598cc9453d95875a32ae803fc72761ad8d5c662ba7e1fbd5677"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\signed-ON\\CMakeCache.txt",
+      "sha256": "c8ceafef3748f36c8e27af40d917073628dc44d1fa2be82e089b6d973b8889c5"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\signed-ON\\build.log",
+      "sha256": "ec62a5f3bad5996aae8e7b43557ddf40126a3a1ed9a7f099cf05000ea060289c"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\signed-OFF\\native-2d-m6-gpu.exe",
+      "sha256": "947ac2e6ebbf28d4613f9339de9f18d2bd3669d141bfcf3f65ef5b69d0a9f733"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\signed-OFF\\CMakeCache.txt",
+      "sha256": "205a77a71be7867b1395fae3c899eaf55fe0488bfeec98c55e6c39ea7155cfa3"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\signed-OFF\\build.log",
+      "sha256": "6ea100c3b95085b691bef8b4d2cecb1cc70c3eea07d644e36661de21f5fe774a"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\components-only\\native-2d-m6-gpu.exe",
+      "sha256": "294f549f4a415539f805859d9947ae3c9a66992755fb9a096f30ee396d5d5b8c"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\components-only\\CMakeCache.txt",
+      "sha256": "7e880845308af72745d148dda47788689b013d5d7182259f09410b6aeec35cb0"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\components-only\\build.log",
+      "sha256": "ccf206fb2ba39b5c50699808b0d804396afdf9f94124a3983db03bad844c4178"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\release-ON\\native-2d-m6-gpu.exe",
+      "sha256": "2690f1c3a84ce29fc075069d9d09d355d3b725b88f10f34d1686df05d8ebf0cf"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\release-ON\\CMakeCache.txt",
+      "sha256": "c0d86c9cb31137f8f74e0eb8993bceabac433415dee6648f8f3777da211d495d"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\release-ON\\build.log",
+      "sha256": "b2591a55acdc9bf6289b869f72a3e76c4c4b000cfedd29f988d944f85eb572d5"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\release-OFF\\native-2d-m6-gpu.exe",
+      "sha256": "806365fbed1bf59630b83f5e8ee3ff29a616dce87013449b08b2906a4a7dd42d"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\release-OFF\\CMakeCache.txt",
+      "sha256": "f5d931cf6084400af3f26b065e54dc587b0de470bd3073ef2862715bfb77663e"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\release-OFF\\build.log",
+      "sha256": "5d6f68a72876362293bd32587b9bedfd19281450db868630c79d16988e7fec38"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\release-ON-return\\native-2d-m6-gpu.exe",
+      "sha256": "2504e44005399b5e2c1233b3a393e8237eaa1735ee34d8e7ef5e6884adaf262c"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\release-ON-return\\CMakeCache.txt",
+      "sha256": "c0d86c9cb31137f8f74e0eb8993bceabac433415dee6648f8f3777da211d495d"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\release-ON-return\\build.log",
+      "sha256": "6c8c93622312550ec79738be39e04d68e6d496baa83238504a04cdc1de315c77"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\richtext-component-ownership\\data\\src\\cocos-js\\cc.js",
+      "sha256": "ad0a66f2beb363e590936ff8d455a7311e5163fd10d476f3580ddd4dc7cad45f"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\pointer-source-proxy\\data\\src\\cocos-js\\cc.js",
+      "sha256": "d478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\input-ON.json",
+      "sha256": "a5112f911be8316387b5211e6b08b60cfa1320772c0547aeb944594a32f2e007"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\richtext-native-input-flT6cg\\player.log",
+      "sha256": "8f41363e6aa27dd0930aa903bc3e938887354a19c18998a06b7c34298b483595"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\ownership-ON.json",
+      "sha256": "9873d7b784beea1894dc121947900eae07250a1c0051717d2c35d8de26f08dfa"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\richtext-component-ownership-YXpoLq\\player.log",
+      "sha256": "fa57f263bbd2943806d40be860383392828d96e45c5529fc610d991a71ca2df8"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\input-components-only.json",
+      "sha256": "a151ebfc689fa4facbd7a551b7046ee88f56423178afc981d88b14a41537de1c"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\richtext-native-input-QYwuzJ\\player.log",
+      "sha256": "e0efa5d3bab099db1ea4abcb5f8fd6c6a2cd55012de757cc65fccdbceb1986a7"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\ownership-components-only.json",
+      "sha256": "b462db045f70d956bf116120ab37f9f657ef7214785ebe18e2d4bab25b1047f4"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\richtext-component-ownership-HWdpzd\\player.log",
+      "sha256": "c8b925e10af37fca7d1fe5d2c8331104bc765b4840ee2b42acd923dad3c84766"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\input-old-sdk.json",
+      "sha256": "821b80045c789512c23e7be3bc122cac1dc02055386340845a75e413dad669b9"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\richtext-native-input-EOht17\\player.log",
+      "sha256": "7bbae019a4171c2d86d78eafedb9ab140a73145693b6aae095b7d586335356d0"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\ownership-old-sdk.json",
+      "sha256": "ffba4a011105a7bfe420844233a29d46ad65f027936e8f21c7d9ed789aa8130f"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\richtext-component-ownership-4RDptY\\player.log",
+      "sha256": "55da7e5d87b5b589268ecc34e1e8a0d5feb52d82ba7eec305a0656c6747a80b1"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\input-release-ON.json",
+      "sha256": "b33cd01661ed95f07725b83875024aa9a7ae44b65e38d6b924b1a4cf0c6d7fc0"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\richtext-native-input-Gowliw\\player.log",
+      "sha256": "73e57fd1704b6f75fdcfdf8f2965da9d1fc548971acabbc69c7611b082bb1d07"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\ownership-release-ON.json",
+      "sha256": "4948c288a8af7282ead31f936e46ba7606cbb263b8696b2d79e17f4f226983db"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\richtext-component-ownership-YGzCxn\\player.log",
+      "sha256": "cbd0afa8d4a2f531b0a758cd0a6f8e1f759bc2e275e32133690897f5680b4e98"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\input-release-ON-return.json",
+      "sha256": "39b440a4bf59eb00787890b6e313709b7e0e3363e78b1bfac52b6dfcd93337c2"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\richtext-native-input-0yQaMC\\player.log",
+      "sha256": "7f4256fefa4d0838c96b70129c9d5b7762b5164c6f113bbe5bd80afd580d5df5"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\ownership-release-ON-return.json",
+      "sha256": "270f6e9f0319adf6809572288b669e733150e8713d2177c5f832b33ca065f308"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\richtext-component-ownership-tD2R36\\player.log",
+      "sha256": "a630c564c331633900de719434d14c12828db5694e682ccfebec4087f59b3a9d"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\renderer-public-api-ON.json",
+      "sha256": "7b8a792586226a1ae9ad7a18aab95e5a6fba0e6c8304e4e2040369e59bc0fc14"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\renderer-public-api-ntHPhA\\player.log",
+      "sha256": "059092077621188c81a1db96728d62555b319773d1adb6797a70908d37f5bce1"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\mask-render-ownership\\renderer-public-api-ON.json",
+      "sha256": "f2b0579e955c198de26486fe1862dd2f907c080535f0fbd822cee046cb635bdd"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\sprite-public-api-ON.json",
+      "sha256": "5ec3a2f40f33bc817cde14079a5ae96ba71cc39e324cbb28a48d26edcfeed32d"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\sprite-public-api-bOXYHl\\player.log",
+      "sha256": "55563dc065ae07db43f0c7ed707c4d224d69b715931e0ad769070fa451647c1e"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\mask-render-ownership\\sprite-public-api-ON.json",
+      "sha256": "104c6c33ca7792b743bf5bf6e04eca67073e4949d5f3d8b6401014e8588e13b2"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\label-public-api-ON.json",
+      "sha256": "0050138866ce9f0b4ba630f85eedb108ef941070eb07984d42d975228c918048"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\label-public-api-IeksZU\\player.log",
+      "sha256": "38ff511834a95ff7f8118761a80230d3efa625d4e96aa011774692bcc4fd42e4"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\mask-render-ownership\\label-public-api-ON.json",
+      "sha256": "9d85db5421eb11d0e64c392624a7463b29bc12fdabbc51c512b91d90a66d4635"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\color-views-ON.json",
+      "sha256": "70744f9f99eab297c512690f0e060915c9dc2474ce4245fe806d0685f84a6a8f"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\color-views-d4tsDQ\\player.log",
+      "sha256": "1e27d8fedb3208420560958112b4ed6897828a6d184abec0dfbd21bfb2445b90"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\mask-render-ownership\\color-views-ON.json",
+      "sha256": "beba9f45d1c494b8ffcf021cc19ea03372df9d56776065a5ee210bd3196a56e7"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\color-views-getter-ON.json",
+      "sha256": "1ab413f636938d300daafa782f1f74b5050f16745c00a77396d536412406873e"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\color-views-EqnKCz\\player.log",
+      "sha256": "1ca059a5e231ab97038c98289b250061220b6e70199b899d1ce13843f3e02c2b"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\mask-render-ownership\\color-views-getter-ON.json",
+      "sha256": "0a227b0526fae0cd8d4018e603394b060aa524b3bbc0baba981dfed2321c05b5"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\vec2-constructor-ON.json",
+      "sha256": "4685644cec515063052c6d9ab661fbe1397e2fa5a7a167bc6b813c973d95507d"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\vec2-constructor-JKP1xQ\\player.log",
+      "sha256": "1af088f1556342fa0319585175a18b1b7d885fdb5da36d3d757015c3bb1bac0d"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\mask-render-ownership\\vec2-constructor-ON.json",
+      "sha256": "4e51334f3d2475a0eb522fae774ae6dee09d75d6feeb8e1ed82a8a584a130888"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\renderer-restoration-ON.json",
+      "sha256": "b55451b6a2a210ffeca5498f337e00a04f42a5edd121fe76b4f17e81c8411877"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\renderer-restoration-mqATVl\\player.log",
+      "sha256": "b323ff1853773c7f9c81fc697feff12862c0c2c141b55d23d0662385f3f01971"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\mask-render-ownership\\renderer-restoration-ON.json",
+      "sha256": "b00daf33f994826324945f854e6935a5e15504582a6c728caf6e00bb6745fdce"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\public-signed-OFF.json",
+      "sha256": "566fa34cbdcd5b73cbf2eb6fba210ed86d98b74b1339e33582bb561ea3a2ae28"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\renderer-public-api-5MP1Bc\\player.log",
+      "sha256": "66c452040030c704edfd3e1b1de4b5c3af9ca2dd33cfe0acbc49cd7cb31eacff"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\public-release-OFF.json",
+      "sha256": "0d88d7ec319f406acdd402a42b010172121bc96cbf0a9cbe495d43e5f26e09eb"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\renderer-public-api-hFkoiy\\player.log",
+      "sha256": "7e3d56ee227a26afc84164c3ded0cb8765e51bc7cd5a80afa303c96f55dfc289"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\composite-ON.json",
+      "sha256": "d7695d0fd8fb50dc10d8c579d6d236e6c7d1769d1c4972eec2402884aae2fc3c"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\frame-baseline-Xo2hOg\\player.log",
+      "sha256": "16030b50253c8bb774e1d929a731e8f54f6a968c2f478a227b0b163d891774b2"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\composite-OFF.json",
+      "sha256": "8a23af26ad0c281548077535ad6af1c2328b38eceb92aef800f95a2bea88cf20"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\frame-baseline-ZfiZi6\\player.log",
+      "sha256": "cf0dfe9a4b38647a3e63d46b7df7bfeba908d6b0a28badc30e0b0fb0edb6592f"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\camera-canvas-ON.json",
+      "sha256": "ffee14c0105eec7421680e98d06254a842b09d7a6f62b37433e6ea12c0315cdb"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\frame-baseline-IHh7Ks\\player.log",
+      "sha256": "24584c125eb1a1f019fe1fcf147b3c5d79e79d2e351445cce4ebddd61a01fe75"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\widgets-ON.json",
+      "sha256": "0d9069f4c01e628593e5a29acb443144a548d2ad89658c255c96c4a6587856ea"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\frame-baseline-9YIdjq\\player.log",
+      "sha256": "cbccf3a31f520adc531db36763a254f9c2df8baa673d274da8ceebf2a4fcc16d"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_node_lifetime.log",
+      "sha256": "47254a7913bc76f67b05e4bf5d2d5bdae81d93efc61451a369921fd3b5edcf82"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_node_lifetime.exe",
+      "sha256": "f6f0846fd347900a0edc00fbefe03a22dd473d87ede11c5a5b58fa261379d776"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_mask_component_core.log",
+      "sha256": "ca0f2478ec9f962d50e5ddeee03dbee6a827d3e41705c7b62c2b067199876b51"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_mask_component_core.exe",
+      "sha256": "a0c96b96bddb477863b30c1e1c22f13d29013024b386586dfa0cfd10236eebc7"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_label_component_core.log",
+      "sha256": "4e314df5f071ac32ddbe4fabaa8e99ae44e8e4d71debaafe7dab81ea5af93abb"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_label_component_core.exe",
+      "sha256": "9e162163dd10d9118e5bc8f2756f4e5f124164c4045fbca243a57741a4cc9822"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_richtext_component_core.log",
+      "sha256": "1de05bab169b91def28ccc84328b143cb778d6e75e1e377944e77b4b88848346"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_richtext_component_core.exe",
+      "sha256": "cf405ab5e9dd104f3ba5673d72f7e609de6c61ea7a59596e1e7257dc9cb40687"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_richtext_input_core.log",
+      "sha256": "cddece439c1ea27fd6fc471cb6ab3beb22c4cffa7fd79db1c84e851868c8f166"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_richtext_input_core.exe",
+      "sha256": "9b89a8413bb2448deda1bae208cce796348061ace902b6632765b35f2de3e1a7"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_root_object_pools.log",
+      "sha256": "6a3ee867240b153e27f441f2723098afffc5c37894be6c1dfa598ad9d2aece99"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_root_object_pools.exe",
+      "sha256": "5a51a9274c7754e93101a751b39fae46727d775caaca347198bf434ab0d28ec9"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_director_state.log",
+      "sha256": "6c0bc655ab219bd208592f9af927db80338ab34ecbd29d0afcfdf664488d9c84"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_director_state.exe",
+      "sha256": "5cf9f17ffc1dc9bb2acedd6126d0447c48d1bce27b301618e1b0bb3e90121fa6"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_runtime_events.log",
+      "sha256": "f57663e6c85da9ffde28182085750d76aed55c7ef9b121a95a0c8a3b888e0f55"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_runtime_events.exe",
+      "sha256": "f708e7965587f83e271c727e55b1af5b8748ce5d085e0279c020e2cc6aee1774"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_pointer_dispatcher.log",
+      "sha256": "d162ec61007def56e72fe5f97e1a98a1d5131a9d94245c6090d017e371836fb5"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_pointer_dispatcher.exe",
+      "sha256": "6ec2fedd807e8b6f8292889d0b504094a14f59b1497f778a56333ee50be7d1ce"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_node_pointer.log",
+      "sha256": "3e9c31a34db17a8dd0398b8378575ef3e92c629c8053d73c6ff0990b87eb96ec"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_node_pointer.exe",
+      "sha256": "773e87f5203585739e40daefe5712ab6b9273dce6558b047a1b3785eefff751a"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_touch.log",
+      "sha256": "912ef44d69346c2fede15ec7d0340b4178c60abc004972ef41e829d7f2a7c781"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_touch.exe",
+      "sha256": "b7df0f2b7b39f5db229a3e51c4539fca20488f168ba814e5990581b3e51fb68e"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_touch_claims.log",
+      "sha256": "6d488bf6286ff7ff0f4f655a85766693bf17fcb43b6582eaafde01096fd1dc19"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_touch_claims.exe",
+      "sha256": "2a2d4cb53e39da590589a2c04c8394d57e39ffb8cebbf391a22ee8950b0cf1f2"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_pointer_input.log",
+      "sha256": "2371aa3802b38408530e6f9ed64ba077f2dc1624ff403414a85c1e8594df6e65"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_pointer_input.exe",
+      "sha256": "2e10ff199b2e38d658a31796ed6e5eaa89458c8aced0cef6c2fff2ce8c414db6"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_widget_core.log",
+      "sha256": "9a21819a5bc6cbddfc0e5f31f03a5f8f14833628dc9c25eac8406b5b47db38ae"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_widget_core.exe",
+      "sha256": "808819b466d0a9298aebdcf9a6a2c146c70e51a7a91a1ebc0d74c5302edd1415"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_button_core.log",
+      "sha256": "7d4b4aa9c8aa76894ff09fdf3cef95d0eebe66ca0313d769bc87c06bab03d32f"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_button_core.exe",
+      "sha256": "a6efd48ec80fb0657d228f0d87cc52bb129e6949f4af77f2fa1fb294bcb224ce"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_button_input.log",
+      "sha256": "b8881aaa7d5856c04c62fb0598054ad9405692ac09a35095a7f531a934fb1b96"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_button_input.exe",
+      "sha256": "5262903ba533e4bbe250bee2018f49fa2e2670274d6f06152cc04411eed0fb56"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_toggle_core.log",
+      "sha256": "dd4c026a858e3a93a5bf0abe45d13ba29c9b42ccf70359724f8ccd1aa7d54fb3"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_toggle_core.exe",
+      "sha256": "f2a84e440224c14099fcdea3937882eca39287936b64b180ab6e37503b30b6eb"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\ownership-test.log",
+      "sha256": "c6d6e19f1d6b909a0a0c75932ef8532f5a058fcf0e203c3b022d154d447fd460"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\cc2d_native_poc.exe",
+      "sha256": "906764233a7efb072d9fbfc3d943deb5c63ccc650f42a2a756ff35263d7b6974"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core\\CMakeCache.txt",
+      "sha256": "625da47efa32eee3cb026def137ef733d47265da0c3325839d322f0bfec2d441"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core-OFF\\cc2d_node_lifetime.log",
+      "sha256": "47254a7913bc76f67b05e4bf5d2d5bdae81d93efc61451a369921fd3b5edcf82"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core-OFF\\cc2d_node_lifetime.exe",
+      "sha256": "105502cde32f20f734e41d075136fa8708fe969452b0869a70c2e83e00919590"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core-OFF\\cc2d_mask_component_core.log",
+      "sha256": "3de86878f240af6e174df07c083fa60b42f2bbecf327e6e00fb929faf7e9d763"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core-OFF\\cc2d_mask_component_core.exe",
+      "sha256": "886f00eaef9d76173564079570172058b0713a737715945ae165cf305dcce341"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core-OFF\\cc2d_label_component_core.log",
+      "sha256": "e89fb5b67138e449bc0d23cccd723a6a0747624923bdae1a07297cb08ee069bf"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core-OFF\\cc2d_label_component_core.exe",
+      "sha256": "6ab76ad692337ccef8bd8fecdd18fef0abbab4d4a4fa8c55e33f1da55744893a"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core-OFF\\cc2d_richtext_component_core.log",
+      "sha256": "9a4dced432c303ef319439a32de57b2cb3f4451c29a28bb6581516b79b2dc6e7"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core-OFF\\cc2d_richtext_component_core.exe",
+      "sha256": "43c6538460f81b6b547355c6dffccde9ca78245ac8aec69cd0c458153b6a4431"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core-OFF\\cc2d_richtext_input_core.log",
+      "sha256": "b665c88be13dfeb99b7278670e19f47310413c63fd375af8af9bd98427ff9651"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core-OFF\\cc2d_richtext_input_core.exe",
+      "sha256": "5e0feeff83d1e2b4b91641ca8c9ef97df3bf14d7ce521254c9e5d5480f6af123"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core-OFF\\full-core.log",
+      "sha256": "0be2df25ccfb667365929d1e8a95900da3317aacf4e98849240f3e75cf088d3d"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core-OFF\\cc2d_native_poc.exe",
+      "sha256": "444121d00a05f0f73ca17b7457e4a8bc8bbd1c9f844d611bb32f539cbe9e038a"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core-OFF\\CMakeCache.txt",
+      "sha256": "1097488c8952b9dcdcad8ae2fda09a73541e6684196f594eb8f81f350b91860e"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\stack.json",
+      "sha256": "cd5aa9b416ddd50e088c8ce76b6b2be9c296f324bfef1043f9417ebd3c8abe45"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\jest.log",
+      "sha256": "fa0249aa95ab59b8df2f82ea8fb04db4c3d3e4cda06d5b2ed700679217c19227"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\format.log",
+      "sha256": "5a8d20675780c2217a920bb1cc425154dd3259e11ecdd5aecb6e46a2e355e87f"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core-build.log",
+      "sha256": "ce863e4c399988a0999801437e8f0e067d53ae7e29ffc863811221b34b9d4b70"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\core-legacy-build.log",
+      "sha256": "2edd477c33a061d0436ef7640231fc8d3d56dca80c1970778577cbdb6e7414b8"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\graphics-gpu-project\\build\\web-mobile\\cocos-js\\cc.js",
+      "sha256": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\generated-scene.cpp",
+      "sha256": "f6770b49221babaecdb400eceb5f61e970d250659dc0e0f082fd1907f6e13b7a"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\generated-2d.cpp",
+      "sha256": "7b48c21e4b86d53e7aa44536a530b99d52bfd52e588085f4dfcc56d85d9ad0c9"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\root-owner-ON.json",
+      "sha256": "eb0ddeb6b42624ce5e55b99acaf894511aa4a828aabdd3250a26f115b873c678"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\root-owner-zzXd4f\\player.log",
+      "sha256": "6a3b2896963b3a3cbfe8c251d8af3a76c130305d6329121656ad2f42b7baafef"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\widget-operations-ON.json",
+      "sha256": "5475399d0093b77ccb5f3858c872a114841e8ed6af64a1e84ca381b60ad0ee00"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\widget-native-operations-Z34gDI\\player.log",
+      "sha256": "f6b4013d5046dd63be720b74ef099c538ece71f10fe3fbb223fcf1434e41313b"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\button-pointer-ON.json",
+      "sha256": "59f2a0b29d1a076fabe020b8e7f8a715ffc162e9c920b477b1ba5bde4d15c9d2"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\button-pointer-5NsUR8\\player.log",
+      "sha256": "528bde3f4d7cf14909fc329f9a9aa762a59f2fdce5cc1dff29a99a78d2d2d182"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-lifetime-observers\\button-bindings-ON.json",
+      "sha256": "26409268e71af64559841317288da39b7d3b20fd7f5fe191779444a0dfb400e9"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\button-bindings-bBAKUf\\player.log",
+      "sha256": "9e8f1406e3fdefe5c42840abd5d962eec5a0f577e82853fcc75da4569efa09eb"
+    }
+  ],
+  "goalComplete": false
+}
