@@ -3041,3 +3041,13 @@ node native/tests/2d-poc/run-root-owner-regressions.cjs <evidence-directory>
 node native/tests/2d-poc/run-root-owner-regressions.cjs <evidence-directory> --from-camera-components-only
 node native/tests/2d-poc/verify-root-owner.cjs <evidence-directory> docs/acceptance/native-2d-20261129/native-root-owner.json
 ```
+
+## 第八十七批：Root 原生池与工厂基础层
+
+本批实施中。C++ Root 的模板工厂按实际 C++ 类型持有模型/光源池，现有 UIModelProxy、Batcher2d 与 Skybox 调用点直接使用池。模型每批 10 个、光源每批 4 个，分配按 LIFO；`destroyModel` 先归还后移除场景并销毁，`destroyLight` 移除场景并销毁但不归还，`recycleLight` 归还并移除场景但不销毁。公开脚本同名入口目前仍使用原 TS 池，后续绑定接入不能把这一步基础层当作完整 Root 工厂下沉。
+
+私有 `RootObjectPool` 使用原生指针和手工引用，每个 backing 槽位都持有引用，包含已分配区间以外的槽位；槽位覆盖、截断和 Root 释放时逐项释放，保留原数组的对象保活语义。池会按原阈值计算缩容数量，并接入当前 Native 帧末维护时钟。该类型不导出到脚本，Root 的内部缩容入口对绑定生成器隐藏，JSB/Web 和序列化职责不变。
+
+无 VM 测试使用真实 Model/Light，验证预分配、LIFO、第二批扩容、缩容时的销毁/引用数量、光源回收与销毁区别、Root 显式销毁/再次析构，以及部分构造失败后的引用释放。既有 Root 所有权和事件核心测试继续通过。实际 Camera/Canvas 的 UI、渲染组件、复合组件和相机像素与上一批一致；实际光照/阴影/反射和维护专项继续验证。旧维护文件的纯格式整理独立提交为 `a1d2baff5a`，功能改动按 Cocos Native 原有格式单独记录。
+
+下一步接入公开工厂与已识别原生构造器，补齐用户工厂/原型覆写、异常重入、VM 视图保活及原生默认 VM 池状态移除，再验证开关、发布回退和完整继承配置。其他平台/回退配置的维护行为仍需单列核验，不据现阶段通过项签收完整对象模型或整帧目标。

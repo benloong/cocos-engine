@@ -10,6 +10,7 @@
     #include "bindings/jswrapper/v8/Utils.h"
     #include "core/Director.h"
     #include "core/FrameMaintenance.h"
+    #include "core/Root.h"
     #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
         #include "bindings/jswrapper/v8/FrameTrace.h"
     #endif
@@ -169,7 +170,9 @@ bool shrinkRegistered() {
     Value method;
     const auto receiver = manager.toObject()->_getJSObject();
     if (!get(receiver, "tryShrink", method)) return false;
-    return same(method, 1) ? shrinkContainers() : invoke(receiver, method);
+    if (!(same(method, 1) ? shrinkContainers() : invoke(receiver, method))) return false;
+    if (auto *root = cc::Director::getInstance()->getRoot()) root->tryShrinkPools();
+    return true;
 }
 bool updateFromFrame(double dt) {
     return checked([&] {

@@ -170,6 +170,7 @@ void Root::destroy() {
     _swapchains.clear();
 
     _debugView.reset();
+    destroyPools();
 
     // TODO(minggo):
     //    this.dataPoolManager.clear();
@@ -529,6 +530,8 @@ void Root::destroyModel(scene::Model *model) { // NOLINT(readability-convert-mem
         return;
     }
 
+    const auto pool = _modelPools.find(std::type_index(typeid(*model)));
+    if (pool != _modelPools.end()) pool->second->free(model);
     if (model->getScene() != nullptr) {
         model->getScene()->removeModel(model);
     }
@@ -554,6 +557,41 @@ void Root::destroyLight(scene::Light *light) { // NOLINT(readability-convert-mem
         }
     }
     light->destroy();
+}
+
+void Root::recycleLight(scene::Light *light) {
+    if (!light) return;
+    const auto pool = _lightPools.find(std::type_index(typeid(*light)));
+    if (pool == _lightPools.end()) return;
+    pool->second->free(light);
+    auto *scene = light->getScene();
+    if (!scene) return;
+    switch (light->getType()) {
+        case scene::LightType::DIRECTIONAL: scene->removeDirectionalLight(static_cast<scene::DirectionalLight *>(light)); break;
+        case scene::LightType::SPHERE: scene->removeSphereLight(static_cast<scene::SphereLight *>(light)); break;
+        case scene::LightType::SPOT: scene->removeSpotLight(static_cast<scene::SpotLight *>(light)); break;
+        case scene::LightType::POINT: scene->removePointLight(static_cast<scene::PointLight *>(light)); break;
+        case scene::LightType::RANGED_DIRECTIONAL: scene->removeRangedDirLight(static_cast<scene::RangedDirectionalLight *>(light)); break;
+        default: break;
+    }
+}
+
+void Root::tryShrinkPools() {
+    for (const auto &entry : _modelPools) entry.second->tryShrink();
+    for (const auto &entry : _lightPools) entry.second->tryShrink();
+}
+
+void Root::destroyPools() {
+    for (const auto &entry : _modelPools) {
+        entry.second->destroy();
+        delete entry.second;
+    }
+    _modelPools.clear();
+    for (const auto &entry : _lightPools) {
+        entry.second->destroy();
+        delete entry.second;
+    }
+    _lightPools.clear();
 }
 
 scene::Camera *Root::createCamera() const {

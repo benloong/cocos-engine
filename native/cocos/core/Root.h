@@ -24,9 +24,12 @@
 #pragma once
 
 #include <cstdint>
+#include <typeindex>
+#include <unordered_map>
 #include "base/RefCounted.h"
 //#include "3d/skeletal-animation/DataPoolManager.h"
 #include "bindings/event/EventDispatcher.h"
+#include "core/RootObjectPool.h"
 #include "core/event/Event.h"
 #include "core/memop/Pool.h"
 #include "renderer/pipeline/DebugView.h"
@@ -160,8 +163,20 @@ public:
 #ifndef SWIGCOCOS
     template <typename T, typename = std::enable_if_t<std::is_base_of<scene::Model, T>::value>>
     T *createModel() {
-        // cjh TODO: need use model pool?
-        T *model = ccnew T();
+        const std::type_index key(typeid(T));
+        auto found = _modelPools.find(key);
+        if (found == _modelPools.end()) {
+            auto *pool = ccnew RootObjectPool<scene::Model>([] { return ccnew T(); }, [](scene::Model *model) { model->destroy(); }, 10);
+            try {
+                const auto inserted = _modelPools.emplace(key, pool);
+                found = inserted.first;
+                if (!inserted.second) delete pool;
+            } catch (...) {
+                delete pool;
+                throw;
+            }
+        }
+        auto *model = static_cast<T *>(found->second->alloc());
         model->initialize();
         return model;
     }
@@ -172,14 +187,31 @@ public:
 #ifndef SWIGCOCOS
     template <typename T, typename = std::enable_if_t<std::is_base_of<scene::Light, T>::value>>
     T *createLight() {
-        // TODO(xwx): need use model pool?
-        T *light = ccnew T();
+        const std::type_index key(typeid(T));
+        auto found = _lightPools.find(key);
+        if (found == _lightPools.end()) {
+            auto *pool = ccnew RootObjectPool<scene::Light>([] { return ccnew T(); }, [](scene::Light *light) { light->destroy(); }, 4);
+            try {
+                const auto inserted = _lightPools.emplace(key, pool);
+                found = inserted.first;
+                if (!inserted.second) delete pool;
+            } catch (...) {
+                delete pool;
+                throw;
+            }
+        }
+        auto *light = static_cast<T *>(found->second->alloc());
         light->initialize();
         return light;
     }
 #endif
 
     void destroyLight(scene::Light *light);
+
+#ifndef SWIGCOCOS
+    void recycleLight(scene::Light *light);
+    void tryShrinkPools();
+#endif
 
     scene::Camera *createCamera() const;
     /**
@@ -306,6 +338,10 @@ private:
     void doXRFrameMove(int32_t totalFrames);
     void addWindowEventListener();
     void removeWindowEventListener();
+    void destroyPools();
+
+    std::unordered_map<std::type_index, RootObjectPool<scene::Model> *> _modelPools;
+    std::unordered_map<std::type_index, RootObjectPool<scene::Light> *> _lightPools;
 
     gfx::Device *_device{nullptr};
     gfx::Swapchain *_swapchain{nullptr};
