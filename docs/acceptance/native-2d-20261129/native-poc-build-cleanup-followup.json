@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-29",
+  "status": "Verified follow-up exact duplicate DLL cleanup",
+  "deletedFiles": 7667,
+  "freedBytes": 13125495966,
+  "freedGiB": 12.224070696160197,
+  "freeBefore": 72800800768,
+  "freeAfter": 85945729024,
+  "freeAfterGiB": 80.04319763183594,
+  "cumulativeFreedGiB": 86.6098442710936,
+  "checkedFolders": 1354,
+  "reference": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\object-graph-clone\\signed-ON",
+  "protectedReferenceFiles": 41,
+  "allDeletedPathsChecked": true,
+  "referenceHashesUnchanged": true,
+  "preserved": [
+    "CMake build caches",
+    "staged players and baseline snapshots",
+    "Resources, SDKs, executables and acceptance logs",
+    "current Button and Toggle run directories"
+  ],
+  "script": "d7baafa34906750a31c1eddce4ad891d02207d86ac15b52907e12e10e2e7bb56",
+  "rawReport": "df4026856702af5b8b944eaf92634994ffc1098123f8f25f6611f0c4a7c7e37d",
+  "journal": "6515005c87831bfa434a7c3526c4ecd6cbd51f346d8cb9d25bf810600b98a931",
+  "journalFile": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261129-113816-4509.jsonl",
+  "scope": "Only matching name/size/SHA-256 ordinary DLLs inside old temporary run directories; no recursive deletion",
+  "limitation": "Old temporary executables require runtime DLLs restored from a preserved snapshot for direct relaunch."
+}

@@ -3454,6 +3454,8 @@ node native/tests/2d-poc/verify-object-graph-clone.cjs native/tests/2d-poc/build
 
 清理工具提供 DryRun 并保存逐文件日志。旧临时执行目录如需直接重启，须从对应保留快照恢复 DLL；正常测试命令仍从完整快照建立新运行目录，不受影响。不要清空整个 build，也不要删除基线、SDK 或验收日志。[核验记录](acceptance/native-2d-20261129/native-poc-build-cleanup.json)
 
+用户再次提醒空间不足后，本轮以 object-graph-clone/signed-ON 为完整参照，额外删除7,667 个重复 DLL，释放12.22 GiB，结束时可用80.04 GiB。删除清单逐路径检查通过，41 个参照文件哈希未变；两轮累计释放86.61 GiB。后续构建前检查可用空间，低于40 GiB 时使用同一规则清理至80 GiB，继续保留正式快照、缓存、SDK、资源、可执行文件和日志。[后续清理记录](acceptance/native-2d-20261129/native-poc-build-cleanup-followup.json)
+
 ```powershell
 & native/tests/2d-poc/cleanup-duplicate-runtime-dlls.ps1 -ReferenceDirectory native/tests/2d-poc/build/native-director-stage3/button-bindings/signed-ON -TargetFreeGiB 80 -DryRun
 # 确认清单后，去掉 -DryRun 执行同样的重复文件清理。
