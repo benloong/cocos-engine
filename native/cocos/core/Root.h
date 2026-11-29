@@ -167,13 +167,19 @@ public:
         auto found = _modelPools.find(key);
         if (found == _modelPools.end()) {
             auto *pool = ccnew RootObjectPool<scene::Model>([] { return ccnew T(); }, [](scene::Model *model) { model->destroy(); }, 10,
-                                                            [this](scene::Model *model) { if (_poolViews.model) _poolViews.model(this, model); });
+                                                            [this](scene::Model *model) { if (_poolViews.model) _poolViews.model(this, model); },
+                                                            [this](scene::Model *model) { if (_poolViews.shrinkModel) return _poolViews.shrinkModel(model); model->destroy(); return true; });
+            pool->addRef();
             try {
                 const auto inserted = _modelPools.emplace(key, pool);
                 found = inserted.first;
-                if (!inserted.second) delete pool;
+                if (!inserted.second)
+                    pool->release();
+                else
+                    registerPool(pool);
             } catch (...) {
-                delete pool;
+                if (found != _modelPools.end() && found->second == pool) _modelPools.erase(found);
+                pool->release();
                 throw;
             }
         }
@@ -192,13 +198,19 @@ public:
         auto found = _lightPools.find(key);
         if (found == _lightPools.end()) {
             auto *pool = ccnew RootObjectPool<scene::Light>([] { return ccnew T(); }, [](scene::Light *light) { light->destroy(); }, 4,
-                                                            [this](scene::Light *light) { if (_poolViews.light) _poolViews.light(this, light); });
+                                                            [this](scene::Light *light) { if (_poolViews.light) _poolViews.light(this, light); },
+                                                            [this](scene::Light *light) { if (_poolViews.shrinkLight) return _poolViews.shrinkLight(light); light->destroy(); return true; });
+            pool->addRef();
             try {
                 const auto inserted = _lightPools.emplace(key, pool);
                 found = inserted.first;
-                if (!inserted.second) delete pool;
+                if (!inserted.second)
+                    pool->release();
+                else
+                    registerPool(pool);
             } catch (...) {
-                delete pool;
+                if (found != _lightPools.end() && found->second == pool) _lightPools.erase(found);
+                pool->release();
                 throw;
             }
         }
@@ -213,9 +225,12 @@ public:
 #ifndef SWIGCOCOS
     void recycleLight(scene::Light *light);
     void tryShrinkPools();
-    void setPoolViews(void (*model)(Root *, scene::Model *), void (*light)(Root *, scene::Light *)) { _poolViews = {model, light}; }
+    bool setPoolViews(void (*model)(Root *, scene::Model *), void (*light)(Root *, scene::Light *), bool (*shrinkModel)(scene::Model *), bool (*shrinkLight)(scene::Light *), bool (*added)(RootObjectPoolBase *), void (*removed)(RootObjectPoolBase *));
     bool hasPooledModel(const scene::Model *model) const;
     bool hasPooledLight(const scene::Light *light) const;
+    bool hasModelPool(const scene::Model *model) const;
+    bool hasLightPool(const scene::Light *light) const;
+    bool arePoolViewsReady() const { return !_poolViewsPending; }
     bool returnModelToPool(scene::Model *model);
     bool returnLightToPool(scene::Light *light);
 #endif
@@ -346,15 +361,22 @@ private:
     void addWindowEventListener();
     void removeWindowEventListener();
     void destroyPools();
+    void registerPool(RootObjectPoolBase *pool);
 
     struct PoolViews {
         void (*model)(Root *, scene::Model *);
         void (*light)(Root *, scene::Light *);
+        bool (*shrinkModel)(scene::Model *);
+        bool (*shrinkLight)(scene::Light *);
+        bool (*added)(RootObjectPoolBase *);
+        void (*removed)(RootObjectPoolBase *);
     };
 
     std::unordered_map<std::type_index, RootObjectPool<scene::Model> *> _modelPools;
     std::unordered_map<std::type_index, RootObjectPool<scene::Light> *> _lightPools;
     PoolViews _poolViews{};
+    std::vector<RootObjectPoolBase *> _pools;
+    bool _poolViewsPending{false};
 
     gfx::Device *_device{nullptr};
     gfx::Swapchain *_swapchain{nullptr};

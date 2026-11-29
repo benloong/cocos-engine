@@ -42,6 +42,13 @@ public:
     inline static int created{0};
     inline static int alive{0};
 };
+cc::Root *shrinkingRoot{nullptr};
+bool allowPoolView{true};
+bool registerPoolView(cc::RootObjectPoolBase *) { return allowPoolView; }
+bool destroyRootDuringShrink(cc::scene::Model *) {
+    shrinkingRoot->destroy();
+    return true;
+}
 } // namespace
 
 int main() {
@@ -125,5 +132,51 @@ int main() {
         observed = nullptr;
     }
     require(changes > 4 && removed > 2 && Model::alive == alive);
+
+    {
+        int calls = 0;
+        bool fail = true;
+        cc::RootObjectPool<Model> pool([] { return new Model(); }, [](Model *model) { model->destroy(); }, 2, {},
+                                       [&](Model *) { ++calls; return !fail; });
+        for (int i = 0; i < 4; ++i) pool.free(new Model());
+        require(pool.tryShrink() == cc::RootObjectPoolBase::ShrinkResult::CALLBACK_FAILED && calls == 1);
+        fail = false;
+        require(pool.tryShrink() == cc::RootObjectPoolBase::ShrinkResult::COMPLETE && calls == 4);
+        pool.destroy();
+    }
+    require(Model::alive == alive);
+    {
+        cc::RootObjectPool<Model> *active = nullptr;
+        cc::RootObjectPool<Model> pool([] { return new Model(); }, [](Model *model) { model->destroy(); }, 2, {},
+                                       [&](Model *model) { active->destroy(); require(model->getRefCount() > 0); return true; });
+        active = &pool;
+        for (int i = 0; i < 4; ++i) pool.free(new Model());
+        require(pool.tryShrink() == cc::RootObjectPoolBase::ShrinkResult::INVALID_SIZE);
+    }
+    require(Model::alive == alive);
+    shrinkingRoot = &root;
+    require(root.setPoolViews(nullptr, nullptr, destroyRootDuringShrink, nullptr, nullptr, nullptr));
+    models.clear();
+    for (int i = 0; i < 11; ++i) {
+        auto *model = root.createModel<Model>();
+        model->addRef();
+        models.push_back(model);
+    }
+    // Membership of a backing slot is distinct from the existence of its
+    // type pool: refill has already replaced the first checked-out slots.
+    require(!root.hasPooledModel(models.front()) && root.hasModelPool(models.front()));
+    for (auto *model : models) root.destroyModel(model);
+    root.tryShrinkPools();
+    require(!root.hasModelPool(models.front()) && Model::alive == alive + 11);
+    for (auto *model : models) model->release();
+    require(Model::alive == alive);
+    shrinkingRoot = nullptr;
+    require(root.setPoolViews(nullptr, nullptr, nullptr, nullptr, registerPoolView, nullptr));
+    allowPoolView = false;
+    require(root.createModel<Model>() != nullptr && !root.arePoolViewsReady());
+    allowPoolView = true;
+    require(root.setPoolViews(nullptr, nullptr, nullptr, nullptr, registerPoolView, nullptr) && root.arePoolViewsReady());
+    root.destroy();
+    require(Model::alive == alive);
     std::puts("NATIVE_ROOT_OBJECT_POOLS_OK");
 }

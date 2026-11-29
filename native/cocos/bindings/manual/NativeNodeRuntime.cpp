@@ -16,6 +16,7 @@
     #include "bindings/manual/NativePipelineInflater.h"
     #include "bindings/manual/NativePointerMethods.h"
     #include "bindings/manual/jsb_conversions.h"
+    #include "bindings/manual/jsb_frame_maintenance.h"
     #include "bindings/manual/jsb_node_events.h"
     #include "bindings/manual/jsb_pointer_dispatcher.h"
     #include "bindings/manual/jsb_scheduler.h"
@@ -2340,6 +2341,7 @@ void updateRootPoolView(cc::Root* owner, T* object) {
 }
 template <class T>
 bool rootPoolResult(cc::Root* owner, T* object, se::Class* type, Value receiver, Value& result) {
+    if (!object || !owner->arePoolViewsReady()) return false;
     se::Value wrapper;
     if (auto* existing = se::NativePtrToObjectMap::findFirst(object)) {
         wrapper.setObject(existing);
@@ -2362,12 +2364,27 @@ bool rootPoolResult(cc::Root* owner, T* object, se::Class* type, Value receiver,
     v8::Local<v8::Map> updated;
     return value.As<v8::Map>()->Set(context(), v8::BigInt::NewFromUnsigned(isolate(), reinterpret_cast<uintptr_t>(object)), result).ToLocal(&updated);
 }
+template <class T>
+bool shrinkRootPoolView(T* object) {
+    auto* engine = se::ScriptEngine::getInstance();
+    auto* view = engine->isValid() && !engine->isInCleanup() && !engine->isGarbageCollecting() && se::NativePtrToObjectMap::isValid() ? se::NativePtrToObjectMap::findFirst(object) : nullptr;
+    if (!view) {
+        object->destroy();
+        return true;
+    }
+    se::AutoHandleScope scope;
+    Value ignored;
+    return dynamic(view->_getJSObject(), "destroy", {}, ignored);
+}
+bool configureRootPoolViews(cc::Root* owner) {
+    return owner->setPoolViews(updateRootPoolView<cc::scene::Model>, updateRootPoolView<cc::scene::Light>, shrinkRootPoolView<cc::scene::Model>, shrinkRootPoolView<cc::scene::Light>, register_root_pool_maintenance, unregister_root_pool_maintenance);
+}
 bool rootFactoryCall(Method kind, Value receiver, const Arguments& arguments, Value fallback, Value runtime, Value& result) {
     auto* wrapper = receiver->IsObject() && !receiver->IsProxy() ? se::internal::getPrivate(isolate(), receiver) : nullptr;
     auto* owner = wrapper && wrapper->_getClass() == __jsb_cc_Root_class ? static_cast<cc::Root*>(wrapper->getPrivateData()) : nullptr;
     const auto argument = arguments.empty() ? undefined() : arguments[0];
     if (!owner) return call(fallback, receiver, arguments, result);
-    owner->setPoolViews(updateRootPoolView<cc::scene::Model>, updateRootPoolView<cc::scene::Light>);
+    if (!configureRootPoolViews(owner)) return false;
     if (kind == ROOT_MODEL_CREATE || kind == ROOT_LIGHT_CREATE) {
         size_t index = rootFactoryTypes.size();
         for (size_t i = kind == ROOT_MODEL_CREATE ? 0 : 1; i < (kind == ROOT_MODEL_CREATE ? 1 : rootFactoryTypes.size()); ++i) {
@@ -2437,7 +2454,7 @@ bool rootFactoryCall(Method kind, Value receiver, const Arguments& arguments, Va
     if (!known) return call(fallback, receiver, arguments, result);
     auto* nativeModel = model ? static_cast<cc::scene::Model*>(object->getPrivateData()) : nullptr;
     auto* nativeLight = model ? nullptr : static_cast<cc::scene::Light*>(object->getPrivateData());
-    if (model ? !owner->hasPooledModel(nativeModel) : !owner->hasPooledLight(nativeLight)) return call(fallback, receiver, arguments, result);
+    if (model ? !owner->hasModelPool(nativeModel) : !owner->hasLightPool(nativeLight)) return call(fallback, receiver, arguments, result);
     if (model)
         owner->returnModelToPool(nativeModel);
     else if (kind == ROOT_LIGHT_RECYCLE)
@@ -5496,6 +5513,8 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         return get(receiver, "_batcher", result);
     }
     if (kind == ROOT_CTOR) {
+        auto* wrapper = receiver->IsObject() && !receiver->IsProxy() ? se::internal::getPrivate(isolate(), receiver) : nullptr;
+        if (wrapper && wrapper->_getClass() == __jsb_cc_Root_class && wrapper->getPrivateData() && !configureRootPoolViews(static_cast<cc::Root*>(wrapper->getPrivateData()))) return false;
         Value setup, legacy, internal, type, pool, parent, pipeline, prototype;
         if (!capture(1, setup) || !set(receiver, "_device", arg(0)) || !get(setup, "legacy", legacy) || !get(legacy, "internal", internal) || !get(internal, "DataPoolManager", pool)) return false;
         if (truth(pool) && (!get(legacy, "internal", internal) || !get(internal, "DataPoolManager", type) || !construct(type, {arg(0)}, type, pool))) return false;
@@ -6783,6 +6802,9 @@ bool remember_native_root_factories() {
         entry.destroy = std::move(destroy);
     }
     return true;
+}
+bool is_native_frame_callback_bridge(se::Object* callback) {
+    return callback && geometryMethod(callback->_getJSObject(), "(receiver,method,argument,hasArgument,failed)=>invokeScriptEvent(()=>{if(failed)throwmethod;Reflect.apply(method,receiver,hasArgument?[argument]:[]);})");
 }
 bool register_native_node_runtime_method(se::Object* owner, const char* name, bool (*function)(se::State&), bool instance, bool (*receiverCheck)(se::Object*)) {
     initialize();

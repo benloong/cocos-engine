@@ -6,20 +6,31 @@
 #include <functional>
 #include <utility>
 #include <vector>
+#include "base/RefCounted.h"
 
 namespace cc {
+
+class RootObjectPoolBase : public RefCounted {
+public:
+    enum class ShrinkResult { COMPLETE,
+                              CALLBACK_FAILED,
+                              INVALID_SIZE };
+    virtual ShrinkResult tryShrink() = 0;
+    virtual void destroy() = 0;
+};
 
 // Root-private storage. Each backing slot owns a reference, including slots
 // beyond the free range, matching the lifetime of the original pool array.
 template <class T>
-class RootObjectPool final {
+class RootObjectPool final : public RootObjectPoolBase {
 public:
     using Factory = std::function<T *()>;
     using Destroy = std::function<void(T *)>;
     using Changed = std::function<void(T *)>;
+    using BeforeShrink = std::function<bool(T *)>;
 
-    RootObjectPool(Factory factory, Destroy destroy, size_t batch, Changed changed = {})
-    : _factory(std::move(factory)), _destroy(std::move(destroy)), _batch(std::max<size_t>(batch, 1)), _changed(std::move(changed)) {
+    RootObjectPool(Factory factory, Destroy destroy, size_t batch, Changed changed = {}, BeforeShrink beforeShrink = {})
+    : _factory(std::move(factory)), _destroy(std::move(destroy)), _batch(std::max<size_t>(batch, 1)), _changed(std::move(changed)), _beforeShrink(std::move(beforeShrink)) {
         try {
             refill();
         } catch (...) {
@@ -28,7 +39,7 @@ public:
         }
     }
 
-    ~RootObjectPool() { clearSlots(); }
+    ~RootObjectPool() override { clearSlots(); }
     RootObjectPool(const RootObjectPool &) = delete;
     RootObjectPool &operator=(const RootObjectPool &) = delete;
 
@@ -44,16 +55,35 @@ public:
 
     bool contains(const T *object) const { return std::find(_slots.begin(), _slots.end(), object) != _slots.end(); }
 
-    void tryShrink() {
-        if (_free <= _batch) return;
+    ShrinkResult tryShrink() override {
+        if (_free <= _batch) return ShrinkResult::COMPLETE;
         const size_t count = _free / 2 >= _batch ? _free / 2 : (_free - _batch + 1) / 2;
         const size_t first = _free - count;
-        for (size_t index = first; index < _free; ++index) _destroy(_slots[index]);
+        for (size_t index = first; index < _free; ++index) {
+            auto *object = _slots[index];
+            object->addRef();
+            bool ok = true;
+            try {
+                if (_beforeShrink)
+                    ok = _beforeShrink(object);
+                else
+                    _destroy(object);
+            } catch (...) {
+                object->release();
+                throw;
+            }
+            object->release();
+            if (!ok) return ShrinkResult::CALLBACK_FAILED;
+        }
+        // A callback can destroy this pool. Do not underflow native storage;
+        // the binding reports the invalid array length at the same boundary.
+        if (_free < count) return ShrinkResult::INVALID_SIZE;
         _free -= count;
         resizeSlots(_free);
+        return ShrinkResult::COMPLETE;
     }
 
-    void destroy() {
+    void destroy() override {
         for (size_t index = 0; index < _free; ++index) _destroy(_slots[index]);
         _free = 0;
         clearSlots();
@@ -103,6 +133,7 @@ private:
     size_t _free{0};
     std::vector<T *> _slots;
     Changed _changed;
+    BeforeShrink _beforeShrink;
 };
 
 } // namespace cc

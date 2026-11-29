@@ -6,7 +6,7 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
-**2026-11-29 Root 原生池与默认工厂（第八十七批，实施中）。** C++ `createModel<T>/createLight<T>` 已使用 Root 所有的分类型池，按 10/4 批次预分配、LIFO 复用，以裸指针及显式引用保留 backing 槽位。既有公开 Root 工厂已接入默认 Model 和五类光源；私有 VM 关联只保留脚本视图身份与元数据，Model 的原 TS 薄壳构造由 C++ 实例适配代替。两个 VM 的公开 API 专项、GC、复用、用户 initialize/destroy 顺序与异常、无 VM 核心、Camera/Canvas 及实际光照像素、维护和七个 C++ 文件格式检查通过。用户构造器与变化的原型仍保留 VM 回退；原生缩容尚未转发用户 destroy 覆写，异常/重入、完整开关与发布门禁未签收。未增加导出类型、智能指针、序列化或 Web 改动，本批和整帧目标未签收。[实施检查点](acceptance/native-2d-20261129/native-root-factory-checkpoint.json)
+**2026-11-29 Root 原生池与默认工厂（第八十七批，实施中）。** 默认 Model 和五类光源已接入 C++ 的 10/4 分类型池与实例视图；扩容后 checked-out 对象按类型池归还，不再错误依赖 backing 槽位是否仍含该对象。缩容已接入同一维护登记顺序，由 C++ 调用用户实际 destroy，保留 Symbol 异常、失败前端点和时钟、重试及重入分配；池和当前元素在回调期间手工保留引用。正常混合池、重试和重入分配区间无引擎 TS；用户主动调用普通 `Pool.destroy()` 的对照仍执行该 TS 方法，单独记录。两个 VM、无 VM 核心、默认工厂、Root 初始化/所有权、维护、Camera/Canvas 与实际光照像素、八个 C++ 文件格式及内部类型未导出检查通过。用户工厂/变化的原型、普通池销毁、Root 仅 GC 时维护视图的有序清理、VM 中 Root 销毁重入、完整开关与发布门禁仍未签收。未新增智能指针、序列化或 Web 改动，本批和整帧目标未签收。[默认工厂检查点](acceptance/native-2d-20261129/native-root-factory-checkpoint.json) · [缩容检查点](acceptance/native-2d-20261129/native-root-shrink-checkpoint.json)
 
 **2026-11-29 Root 原生强引用（第八十六批，已验收）。** `Root` 采用现有原生引用计数对象模型，Director 以裸指针及显式 `addRef/release` 持有当前 Root；重复赋值、替换和 `shutdown` 在 C++ 中完成。正常单例的 `_root` 改为私有 Native 视图，绑定仅保留脚本实例身份及元数据，不新增脚本导出或 JSB 算法。Root 销毁时不再清除其他存活实例的当前指针；临时实例销毁后恢复 Director 持有的 Root。无 VM 核心测试、六种 Root 专项、既有 171 种 Windows 配置、相机像素、发布回退、六个 C++ 文件格式与栈门禁通过。仅对关闭/未知 SDK 绘制配置中已知缓存函数的 0/6 次首次初始化保留原值后归一化；正常 Native 零脚本门禁不变。最后相机配置复制 DLL 时遇到磁盘空间耗尽，保留日志与基线、清理相同临时副本后仅续跑该配置和回退，完整核验 177 种配置通过。Root 的其他管理状态和完整创建链路仍需迁移，整帧目标未签收。[本批验收](acceptance/native-2d-20261129/native-root-owner.json) · [职责与验证范围](native-input-runtime.md#第八十六批root-原生强引用)
 

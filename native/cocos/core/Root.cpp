@@ -574,8 +574,43 @@ void Root::recycleLight(scene::Light *light) {
 }
 
 void Root::tryShrinkPools() {
-    for (const auto &entry : _modelPools) entry.second->tryShrink();
-    for (const auto &entry : _lightPools) entry.second->tryShrink();
+    for (size_t index = 0; index < _pools.size(); ++index) {
+        auto *pool = _pools[index];
+        pool->addRef();
+        RootObjectPoolBase::ShrinkResult result;
+        try {
+            result = pool->tryShrink();
+        } catch (...) {
+            pool->release();
+            throw;
+        }
+        pool->release();
+        if (result != RootObjectPoolBase::ShrinkResult::COMPLETE) return;
+    }
+}
+
+void Root::registerPool(RootObjectPoolBase *pool) {
+    _pools.push_back(pool);
+    try {
+        if (_poolViews.added && !_poolViews.added(pool)) _poolViewsPending = true;
+    } catch (...) {
+        _pools.pop_back();
+        throw;
+    }
+}
+
+bool Root::setPoolViews(void (*model)(Root *, scene::Model *), void (*light)(Root *, scene::Light *), bool (*shrinkModel)(scene::Model *), bool (*shrinkLight)(scene::Light *), bool (*added)(RootObjectPoolBase *), void (*removed)(RootObjectPoolBase *)) {
+    const bool registerExisting = _poolViewsPending || _poolViews.added != added;
+    _poolViews = {model, light, shrinkModel, shrinkLight, added, removed};
+    if (registerExisting && added) {
+        for (auto *pool : _pools)
+            if (!added(pool)) {
+                _poolViewsPending = true;
+                return false;
+            }
+    }
+    _poolViewsPending = false;
+    return true;
 }
 
 bool Root::hasPooledModel(const scene::Model *model) const {
@@ -596,6 +631,12 @@ bool Root::returnModelToPool(scene::Model *model) {
     pool->second->free(model);
     return true;
 }
+bool Root::hasModelPool(const scene::Model *model) const {
+    return model && _modelPools.find(std::type_index(typeid(*model))) != _modelPools.end();
+}
+bool Root::hasLightPool(const scene::Light *light) const {
+    return light && _lightPools.find(std::type_index(typeid(*light))) != _lightPools.end();
+}
 
 bool Root::returnLightToPool(scene::Light *light) {
     const auto pool = _lightPools.find(std::type_index(typeid(*light)));
@@ -605,20 +646,24 @@ bool Root::returnLightToPool(scene::Light *light) {
 }
 
 void Root::destroyPools() {
-    while (!_modelPools.empty()) {
-        const auto entry = _modelPools.begin();
-        auto *pool = entry->second;
-        _modelPools.erase(entry);
+    while (!_pools.empty()) {
+        auto *pool = _pools.front();
+        _pools.erase(_pools.begin());
+        for (auto entry = _modelPools.begin(); entry != _modelPools.end(); ++entry)
+            if (entry->second == pool) {
+                _modelPools.erase(entry);
+                break;
+            }
+        for (auto entry = _lightPools.begin(); entry != _lightPools.end(); ++entry)
+            if (entry->second == pool) {
+                _lightPools.erase(entry);
+                break;
+            }
+        if (_poolViews.removed) _poolViews.removed(pool);
         pool->destroy();
-        delete pool;
+        pool->release();
     }
-    while (!_lightPools.empty()) {
-        const auto entry = _lightPools.begin();
-        auto *pool = entry->second;
-        _lightPools.erase(entry);
-        pool->destroy();
-        delete pool;
-    }
+    _poolViewsPending = false;
 }
 
 scene::Camera *Root::createCamera() const {

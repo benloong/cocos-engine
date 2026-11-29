@@ -6,8 +6,11 @@
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <cmath>
+    #include <unordered_map>
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
+    #include "bindings/manual/NativeEventScope.h"
+    #include "bindings/manual/NativeNodeRuntime.h"
     #include "core/Director.h"
     #include "core/FrameMaintenance.h"
     #include "core/Root.h"
@@ -20,6 +23,13 @@ cc::FrameMaintenance maintenanceClock;
 se::Value manager;
 se::Value methods[5]; // manager update/shrink, Pool, RecyclePool, CachedArray
 se::Value callbackBridge;
+bool nativeCallbacks{false};
+struct NativePoolView {
+    se::Value view;
+    se::Value shrink;
+};
+std::unordered_map<cc::RootObjectPoolBase *, NativePoolView> nativePools;
+v8::Global<v8::Private> nativePoolKey;
 using Object = v8::Local<v8::Object>;
 using Value = v8::Local<v8::Value>;
 
@@ -57,6 +67,18 @@ bool invoke(Object receiver, Value method, Value argument = {}, bool failed = fa
     const bool hasArgument = !argument.IsEmpty();
     se::Value args[5];
     auto *isolate = v8::Isolate::GetCurrent();
+    if (nativeCallbacks) {
+        const auto context = isolate->GetCurrentContext();
+        if (failed) {
+            se::HandleObject envelope(se::Object::createPlainObject());
+            if (!envelope->_getJSObject()->CreateDataProperty(context, key("error"), method).FromMaybe(false)) return false;
+            return capture_native_event_error(envelope.get());
+        }
+        const auto values = v8::Array::New(isolate, hasArgument ? 1 : 0);
+        if (hasArgument && !values->CreateDataProperty(context, 0, argument).FromMaybe(false)) return false;
+        Value result;
+        return native_event_invoke(receiver.IsEmpty() ? Value(v8::Undefined(isolate)) : Value(receiver), method, values, result);
+    }
     if (!receiver.IsEmpty()) se::internal::jsToSeValue(isolate, receiver, &args[0]);
     se::internal::jsToSeValue(isolate, method, &args[1]);
     if (hasArgument) se::internal::jsToSeValue(isolate, argument, &args[2]);
@@ -81,6 +103,37 @@ bool checked(Operation operation) {
     }
     return ok;
 }
+cc::RootObjectPoolBase *nativePool(Object view) {
+    if (nativePoolKey.IsEmpty()) return nullptr;
+    Value value;
+    auto *isolate = v8::Isolate::GetCurrent();
+    if (!view->GetPrivate(isolate->GetCurrentContext(), nativePoolKey.Get(isolate)).ToLocal(&value) || !value->IsExternal()) return nullptr;
+    auto *pool = static_cast<cc::RootObjectPoolBase *>(value.As<v8::External>()->Value());
+    const auto found = nativePools.find(pool);
+    return found != nativePools.end() && found->second.view.toObject()->_getJSObject()->StrictEquals(view) ? pool : nullptr;
+}
+bool shrinkNativePool(cc::RootObjectPoolBase *pool) {
+    if (!pool) return true;
+    pool->addRef();
+    cc::RootObjectPoolBase::ShrinkResult result;
+    try {
+        result = pool->tryShrink();
+    } catch (...) {
+        pool->release();
+        throw;
+    }
+    pool->release();
+    if (result == cc::RootObjectPoolBase::ShrinkResult::INVALID_SIZE) {
+        v8::Isolate::GetCurrent()->ThrowException(v8::Exception::RangeError(key("Invalid array length")));
+        return false;
+    }
+    return result == cc::RootObjectPoolBase::ShrinkResult::COMPLETE;
+}
+bool shrinkNativePoolView(se::State &s) {
+    checked([&] { return shrinkNativePool(nativePool(s.thisObject()->_getJSObject())); });
+    return true;
+}
+SE_BIND_FUNC(shrinkNativePoolView)
 // Equivalent to the JS signed >> operators for array lengths/counts.
 double shift(double value, unsigned bits) {
     const auto number = v8::Number::New(v8::Isolate::GetCurrent(), value);
@@ -156,7 +209,11 @@ bool shrinkContainers() {
         if (!entry->IsObject()) return fail("Container entry is not an object");
         const auto pool = entry.As<v8::Object>();
         if (!get(pool, "tryShrink", method)) return false;
-        if (same(method, 2)) {
+        auto *native = nativePool(pool);
+        const auto found = nativePools.find(native);
+        if (found != nativePools.end() && method->StrictEquals(found->second.shrink.toObject()->_getJSObject())) {
+            if (!shrinkNativePool(native)) return false;
+        } else if (same(method, 2)) {
             if (!shrinkPool(pool)) return false;
         } else if (same(method, 3)) {
             if (!shrinkArray(pool, true)) return false;
@@ -171,7 +228,6 @@ bool shrinkRegistered() {
     const auto receiver = manager.toObject()->_getJSObject();
     if (!get(receiver, "tryShrink", method)) return false;
     if (!(same(method, 1) ? shrinkContainers() : invoke(receiver, method))) return false;
-    if (auto *root = cc::Director::getInstance()->getRoot()) root->tryShrinkPools();
     return true;
 }
 bool updateFromFrame(double dt) {
@@ -192,6 +248,7 @@ bool install(se::State &s) {
     manager.setObject(args[0].toObject(), true);
     for (unsigned index = 0; index < 5; ++index) methods[index].setObject(args[index + 1].toObject(), true);
     callbackBridge.setObject(args[6].toObject(), true);
+    nativeCallbacks = is_native_frame_callback_bridge(args[6].toObject());
     maintenanceClock.initialize(args[7].toDouble(), args[8].toDouble(), shrinkRegistered);
     cc::Director::getInstance()->setFrameMaintenance(updateFromFrame);
     return true;
@@ -221,18 +278,77 @@ bool dispatch(se::State &s) {
 }
 SE_BIND_FUNC(dispatch)
 } // namespace
+bool register_root_pool_maintenance(cc::RootObjectPoolBase *pool) {
+    if (!manager.isObject() || nativePools.find(pool) != nativePools.end()) return true;
+    se::AutoHandleScope scope;
+    auto *isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
+    Object pools;
+    double length;
+    Value descriptor, registry;
+    if (!manager.toObject()->_getJSObject()->GetOwnPropertyDescriptor(context, key("_pools")).ToLocal(&descriptor) || !descriptor->IsObject() || !descriptor.As<v8::Object>()->HasOwnProperty(context, key("value")).FromMaybe(false) || !descriptor.As<v8::Object>()->Get(context, key("value")).ToLocal(&registry) || !registry->IsArray() || registry->IsProxy()) return fail("Native pool registry requires an array data field");
+    pools = registry.As<v8::Object>();
+    if (!number(pools, "length", length)) return false;
+    NativePoolView entry;
+    entry.view.setObject(se::Object::createPlainObject(), true);
+    auto *view = entry.view.toObject();
+    if (!view->defineFunction("tryShrink", _SE(shrinkNativePoolView)) || !view->getProperty("tryShrink", &entry.shrink)) return false;
+    entry.shrink.setObject(entry.shrink.toObject(), true);
+    if (!view->_getJSObject()->SetPrivate(context, nativePoolKey.Get(isolate), v8::External::New(isolate, pool)).FromMaybe(false) || !setNumber(view->_getJSObject(), "_poolHandle", length)) return false;
+    const auto inserted = nativePools.emplace(pool, std::move(entry));
+    if (!pools->CreateDataProperty(context, static_cast<uint32_t>(length), view->_getJSObject()).FromMaybe(false)) {
+        nativePools.erase(inserted.first);
+        return false;
+    }
+    pool->addRef();
+    return true;
+}
+void unregister_root_pool_maintenance(cc::RootObjectPoolBase *pool) {
+    const auto found = nativePools.find(pool);
+    if (found == nativePools.end()) return;
+    se::Value retained = std::move(found->second.view);
+    nativePools.erase(found);
+    auto *engine = se::ScriptEngine::getInstance();
+    if (!nativePoolKey.IsEmpty() && engine->isValid() && !engine->isInCleanup() && !engine->isGarbageCollecting()) {
+        se::AutoHandleScope scope;
+        auto *isolate = v8::Isolate::GetCurrent();
+        const auto context = isolate->GetCurrentContext();
+        const auto view = retained.toObject()->_getJSObject();
+        view->SetPrivate(context, nativePoolKey.Get(isolate), v8::Null(isolate)).FromMaybe(false);
+        Object pools;
+        double length, handle;
+        if (manager.isObject() && array(manager.toObject()->_getJSObject(), "_pools", pools) && pools->IsArray() && number(pools, "length", length) && number(view, "_poolHandle", handle) && handle >= 0 && handle < length) {
+            Value current, last;
+            if (pools->Get(context, static_cast<uint32_t>(handle)).ToLocal(&current) && current->StrictEquals(view) && pools->Get(context, static_cast<uint32_t>(length - 1)).ToLocal(&last) && last->IsObject()) {
+                if (setNumber(last.As<v8::Object>(), "_poolHandle", handle) && pools->Set(context, static_cast<uint32_t>(handle), last).FromMaybe(false)) setNumber(pools, "length", length - 1);
+            }
+        }
+        setNumber(view, "_poolHandle", -1);
+    }
+    pool->release();
+}
 bool register_frame_maintenance(se::Object *directorClass) {
+    auto *isolate = v8::Isolate::GetCurrent();
+    nativePoolKey.Reset(isolate, v8::Private::New(isolate, key("cc.root.pool.maintenance")));
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cc::Director::getInstance()->setFrameMaintenance(nullptr);
         maintenanceClock.reset();
         manager.setUndefined();
         callbackBridge.setUndefined();
+        nativeCallbacks = false;
         for (auto &method : methods) method.setUndefined();
+        auto pools = std::move(nativePools);
+        nativePools.clear();
+        for (const auto &entry : pools) entry.first->release();
+        pools.clear();
+        nativePoolKey.Reset();
     });
     return directorClass->defineFunction("_installFrameMaintenance", _SE(install)) && directorClass->defineFunction("_frameMaintenance", _SE(dispatch));
 }
 bool update_frame_maintenance(double dt) { return manager.isObject() && updateFromFrame(dt); }
 #else
+bool register_root_pool_maintenance(cc::RootObjectPoolBase *) { return true; }
+void unregister_root_pool_maintenance(cc::RootObjectPoolBase *) {}
 bool register_frame_maintenance(se::Object *) { return true; }
 bool update_frame_maintenance(double) { return false; }
 #endif

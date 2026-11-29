@@ -1,0 +1,365 @@
+{
+  "date": "2026-11-29",
+  "phase": 87,
+  "status": "Implementation checkpoint; full phase and full-frame target remain unaccepted",
+  "allGatesAccepted": false,
+  "goalComplete": false,
+  "platform": "Windows MSVC x64 / V8 / diagnostic Release ON",
+  "parent": {
+    "file": "docs/acceptance/native-2d-20261129/native-root-factory-checkpoint.json",
+    "sha256": "3b70e4391cb892eda65d5bd5c0a4c87c0671af6917faeb4f50806b3105f8bebc"
+  },
+  "scope": "C++ Root pools share the existing maintenance registration order, forward actual user destroy methods, preserve raw Symbol failures and retry endpoints, and retain pools and elements across reentry. Binding views and registration are private.",
+  "noNewScriptExports": true,
+  "webChanged": false,
+  "serializationChanged": false,
+  "newSmartPointers": false,
+  "behavior": {
+    "mode": "ON",
+    "native": true,
+    "behavior": true,
+    "operations": [
+      "mixed-registration-order",
+      "remove-earlier-container",
+      "retry-after-failure",
+      "reentrant-allocation"
+    ],
+    "samples": [
+      {
+        "operation": "mixed-registration-order",
+        "trace": [
+          "A2",
+          "A3",
+          "A4",
+          "A5",
+          "M1",
+          "M2",
+          "M3",
+          "M4",
+          "M5",
+          "M6",
+          "M7",
+          "M8",
+          "M9",
+          "M10",
+          "B2",
+          "B3",
+          "B4",
+          "B5",
+          "L1",
+          "L2",
+          "L3",
+          "L4",
+          "C2",
+          "C3",
+          "C4",
+          "C5"
+        ],
+        "elapsed": 1
+      },
+      {
+        "operation": "remove-earlier-container",
+        "trace": [
+          "A2",
+          "A3",
+          "A4",
+          "A5",
+          "Aundefined",
+          "Aundefined",
+          "A0",
+          "A1",
+          "M1",
+          "M2",
+          "M3",
+          "M4",
+          "M5",
+          "M6",
+          "M7",
+          "M8",
+          "M9",
+          "M10",
+          "B2",
+          "B3",
+          "B4",
+          "B5",
+          "L1",
+          "L2",
+          "L3",
+          "L4"
+        ],
+        "elapsed": 1
+      },
+      {
+        "operation": "destroy-raw-failure",
+        "rawIdentity": true,
+        "retry": [
+          "M1",
+          "M2",
+          "M3",
+          "M4",
+          "M5",
+          "M6",
+          "M7",
+          "M8",
+          "M9",
+          "M10"
+        ],
+        "elapsed": 1
+      },
+      {
+        "operation": "reentrant-allocation",
+        "trace": [
+          "reenter",
+          "M1",
+          "M2",
+          "M3",
+          "M4",
+          "M5",
+          "M6",
+          "M7",
+          "M8",
+          "M9"
+        ],
+        "elapsed": 1
+      }
+    ]
+  },
+  "execution": [
+    {
+      "operation": "mixed-registration-order",
+      "engineFunctions": []
+    },
+    {
+      "operation": "remove-earlier-container",
+      "engineFunctions": [
+        {
+          "name": "fastRemoveAt$2",
+          "ranges": [
+            {
+              "startOffset": 26627,
+              "endOffset": 26902,
+              "count": 1
+            },
+            {
+              "startOffset": 26758,
+              "endOffset": 26799,
+              "count": 0
+            }
+          ]
+        },
+        {
+          "name": "destroy",
+          "ranges": [
+            {
+              "startOffset": 29802,
+              "endOffset": 29893,
+              "count": 1
+            }
+          ]
+        },
+        {
+          "name": "removeContainer",
+          "ranges": [
+            {
+              "startOffset": 30331,
+              "endOffset": 30609,
+              "count": 1
+            },
+            {
+              "startOffset": 30400,
+              "endOffset": 30407,
+              "count": 0
+            }
+          ]
+        },
+        {
+          "name": "destroy",
+          "ranges": [
+            {
+              "startOffset": 33476,
+              "endOffset": 34004,
+              "count": 1
+            },
+            {
+              "startOffset": 33538,
+              "endOffset": 33552,
+              "count": 0
+            },
+            {
+              "startOffset": 33587,
+              "endOffset": 33639,
+              "count": 0
+            },
+            {
+              "startOffset": 33786,
+              "endOffset": 33856,
+              "count": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operation": "retry-after-failure",
+      "engineFunctions": []
+    },
+    {
+      "operation": "reentrant-allocation",
+      "engineFunctions": []
+    },
+    {
+      "operation": "mixed-registration-order",
+      "engineFunctions": []
+    },
+    {
+      "operation": "remove-earlier-container",
+      "engineFunctions": [
+        {
+          "name": "fastRemoveAt$2",
+          "ranges": [
+            {
+              "startOffset": 26627,
+              "endOffset": 26902,
+              "count": 1
+            },
+            {
+              "startOffset": 26758,
+              "endOffset": 26799,
+              "count": 0
+            }
+          ]
+        },
+        {
+          "name": "destroy",
+          "ranges": [
+            {
+              "startOffset": 29802,
+              "endOffset": 29893,
+              "count": 1
+            }
+          ]
+        },
+        {
+          "name": "removeContainer",
+          "ranges": [
+            {
+              "startOffset": 30331,
+              "endOffset": 30609,
+              "count": 1
+            },
+            {
+              "startOffset": 30400,
+              "endOffset": 30407,
+              "count": 0
+            }
+          ]
+        },
+        {
+          "name": "destroy",
+          "ranges": [
+            {
+              "startOffset": 33476,
+              "endOffset": 34004,
+              "count": 1
+            },
+            {
+              "startOffset": 33538,
+              "endOffset": 33552,
+              "count": 0
+            },
+            {
+              "startOffset": 33587,
+              "endOffset": 33639,
+              "count": 0
+            },
+            {
+              "startOffset": 33786,
+              "endOffset": 33856,
+              "count": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operation": "retry-after-failure",
+      "engineFunctions": []
+    },
+    {
+      "operation": "reentrant-allocation",
+      "engineFunctions": []
+    }
+  ],
+  "logs": {
+    "root-shrink-core": "14602eba402d97684398d55737d4618ac6e547667502630360925aa3d89fd0f8",
+    "root-shrink-format": "c01a14f50c48d01d371144cd345539208a14abfe59c779b7e14bd94017b33e01"
+  },
+  "player": "6b0ce25d8a6879bc7ac90bb4416394839acedbb319323d201853a1b2add61048",
+  "generatedBindings": "f6770b49221babaecdb400eceb5f61e970d250659dc0e0f082fd1907f6e13b7a",
+  "defaultFactoryIntervals": 76,
+  "defaultFactoryEngineScriptIntervals": 0,
+  "cameraPixelParity": true,
+  "lightingPixelParity": true,
+  "maintenancePassed": true,
+  "lightFixture": "The temporary Root has no pipeline. This ordering fixture overrides PointLight.initialize during setup; real light initialization and GPU output are verified separately.",
+  "evidence": {
+    "root-shrink-ON": {
+      "artifact": "root-shrink-ON.json",
+      "sha256": "cbb350617c7a7c561f3665af73aa33882079cdca35d5f3232fe39daa74ea9f8f"
+    },
+    "root-shrink-before": {
+      "artifact": "root-shrink-before.json",
+      "sha256": "06163e9a1fe70855c4dfee11b924b5dd2e1764a66177719035da1f45646f5e4c"
+    },
+    "root-shrink-factories-ON": {
+      "artifact": "root-shrink-factories-ON.json",
+      "sha256": "bbabe5c5995313a560b3c32e439ed7fde6b66f6b056367bcf24aa976a7998d5b"
+    },
+    "root-shrink-maintenance-ON": {
+      "artifact": "root-shrink-maintenance-ON.json",
+      "sha256": "f6d7a3cb7bdd1ea2d547817dfef5e52d623912cddca3118a0467cd9f717f7338"
+    },
+    "root-shrink-initialization-ON": {
+      "artifact": "root-shrink-initialization-ON.json",
+      "sha256": "c17baea36e5e1803fc3a04beafae2a562690e13bb0d421df88d3fe7e7c3dfa9a"
+    },
+    "root-shrink-owner-ON": {
+      "artifact": "root-shrink-owner-ON.json",
+      "sha256": "8d0f771b853d1fb31ddded530c5f4f4883b5a0a133b9ea666e56ced4fdf89f75"
+    },
+    "root-shrink-camera-ON": {
+      "artifact": "root-shrink-camera-ON.json",
+      "sha256": "12d81981a843ffc447762e73796158fe0f62c76b1eab8f12ee631965d7c97002"
+    },
+    "root-shrink-lighting-ON": {
+      "artifact": "root-shrink-lighting-ON.json",
+      "sha256": "468a09f8c28e8351834d5af54dda8e625c901853a0994685c90efd4d0523b1f9"
+    },
+    "root-shrink-duplicate-dll-cleanup": {
+      "artifact": "root-shrink-duplicate-dll-cleanup.json",
+      "sha256": "dcfac637644684a41bd20aa76270cfcdee93c2957ecdeb6374aa825b8dc8ed76"
+    }
+  },
+  "pending": [
+    "User constructors, constructor/prototype changes after a pool already exists, and removal of the VM fallback pools",
+    "Script calls to ordinary Pool.destroy still execute the original TS method; this fixture preserves and reports that execution",
+    "VM-level Root destruction reentry contract and complete lifecycle fault cases; current Root destruction reentry safety has no-VM core coverage",
+    "Root collection without explicit destroy: the GC path removes native registration but skips VM array edits, leaving a stale private maintenance view until VM cleanup; finish ordered cleanup and its GC fixture",
+    "Full Windows inheritance configurations, current-source OFF/components-only and ordinary Release rollback gates",
+    "Remaining Root creation/services/pipeline authority, internal exports, full-frame default promotion and platform support gates"
+  ],
+  "sources": {
+    "native/cocos/core/Root.cpp": "4850d8e6f31616383de946fcf74352a3f4abfd1910d0fab8732f441e0cdf4f8e",
+    "native/cocos/core/Root.h": "777ecd30f33f07dc61f4a83c1b8ba4a5ef2084daffb1e29540c54631d697ee3c",
+    "native/cocos/core/RootObjectPool.h": "c929563846999362b46bdb6dbeccceee3f75cf4918a1b08a26a99d6bc5721bfc",
+    "native/cocos/bindings/manual/NativeNodeRuntime.cpp": "78dde045f779751380b7deb6e8bb006d85c7df8c59fc17fbfd5e775032e52c4c",
+    "native/cocos/bindings/manual/NativeNodeRuntime.h": "160bd0977a184ba7b62467cf7530cc9c473165a2c34390b8e7268b19cee56517",
+    "native/cocos/bindings/manual/jsb_frame_maintenance.cpp": "bff713fc3b732b8668c2ec840050e5236833fb0bfd1461a269ce87336712d5c4",
+    "native/cocos/bindings/manual/jsb_frame_maintenance.h": "c5c71ee3af5fd5055a57f23f636448d1a2859ea59f3730bc00c2c60c4e573400",
+    "native/tests/2d-poc/test-root-object-pools.cpp": "ef3a8d16198ec7b83f8740f749e5965b4352a640e5aa409711dd820331c3c2ba",
+    "native/tests/2d-poc/root-shrink-fixture.js": "5a7264907993a2bc1b3b15007ed23dfdef8d3eb6e6ebd7408ad72a42f126cd36",
+    "native/tests/2d-poc/run-root-shrink.cjs": "34957af47d703f3321b37b0bf2e6f27fa9eea7ca28bcf948d2913aef14ba0f35",
+    "native/tests/2d-poc/verify-root-shrink-checkpoint.cjs": "728f3d366e470ac0beb98b25a7fcdc2803664274bbce4a02f5c041a26f09c8d8",
+    "native/.clang-format": "ba5bead2ec72abb5d5db9e841a96b1182af08adb6336083cf40118035c495a46"
+  }
+}
