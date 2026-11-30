@@ -10,6 +10,10 @@ namespace cc {
 NodeCloneContext::NodeCloneContext() = default;
 NodeCloneContext::NodeCloneContext(Adapter adapter) : _adapter(adapter) {}
 
+bool NodeCloneContext::hasAdapter() const {
+    return _adapter.copy || _adapter.create || _adapter.prepare || _adapter.copyNodeMetadata || _adapter.copyComponentMetadata || _adapter.createNode;
+}
+
 NodeCloneContext::~NodeCloneContext() {
     if (!_committed) {
         for (const auto &pair : _nodes) {
@@ -57,6 +61,10 @@ bool NodeCloneContext::includeNode(const Node *source) {
     const auto firstComponent = _components.size();
     for (auto *component : source->getComponents()) {
         if (!isObjectValid(component)) continue;
+        if (_capturing && dynamic_cast<const ScriptComponent *>(component)) {
+            _error = Error::SCRIPT_ADAPTER_REQUIRED;
+            return false;
+        }
         _objects.emplace(component, nullptr);
         _sources.push_back(component);
         component->addRef();
@@ -104,6 +112,16 @@ bool NodeCloneContext::visitObjects(void *data, bool (*visit)(void *, const CCOb
 }
 
 Node *NodeCloneContext::clone(const Node *source, bool dontSyncChildPrefab) {
+    return cloneGraph(source, dontSyncChildPrefab, true);
+}
+
+Node *NodeCloneContext::capture(const Node *source) {
+    if (hasAdapter()) return nullptr;
+    _capturing = true;
+    return cloneGraph(source, false, false);
+}
+
+Node *NodeCloneContext::cloneGraph(const Node *source, bool dontSyncChildPrefab, bool initialize) {
     if (_used) return nullptr;
     _used = true;
     if (!includeNode(source)) return nullptr;
@@ -231,7 +249,7 @@ Node *NodeCloneContext::clone(const Node *source, bool dontSyncChildPrefab) {
         }
     }
     auto *result = resolve(source);
-    result->onBatchCreated(dontSyncChildPrefab);
+    if (initialize) result->onBatchCreated(dontSyncChildPrefab);
     result->addRef();
     _committed = true;
     return result;

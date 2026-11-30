@@ -7,7 +7,39 @@
 
 namespace cc {
 Prefab::Prefab() = default;
-Prefab::~Prefab() { setData(nullptr); }
+Prefab::~Prefab() {
+    clearNativeCache();
+    setData(nullptr);
+}
+
+void Prefab::clearNativeCache() {
+    auto *previous = _nativeCache;
+    _nativeCache = nullptr;
+    if (previous) {
+        previous->destroyImmediate();
+        previous->release();
+    }
+}
+
+bool Prefab::compileCreateFunction() {
+    if (!isObjectValid(this)) return false;
+    const bool retained = getRefCount() != 0;
+    if (retained) addRef();
+    bool compiled = false;
+    try {
+        NodeCloneContext context;
+        if (auto *snapshot = context.capture(_data)) {
+            clearNativeCache();
+            _nativeCache = snapshot;
+            compiled = true;
+        }
+    } catch (...) {
+        if (retained) release();
+        throw;
+    }
+    if (retained) release();
+    return compiled;
+}
 
 void Prefab::setData(Node *data) {
     if (_data == data) return;
@@ -38,7 +70,12 @@ Node *Prefab::instantiate(NodeCloneContext &context) {
     if (retained) addRef();
     Node *result = nullptr;
     try {
-        result = context.clone(_data);
+        const bool cached = !context.hasAdapter() &&
+                            (_optimizationPolicy == OptimizationPolicy::MULTI_INSTANCE ||
+                             (_optimizationPolicy != OptimizationPolicy::SINGLE_INSTANCE && _instantiatedTimes + 1 >= 3));
+        if (_data && isObjectValid(_data) && (!cached || _nativeCache || compileCreateFunction())) {
+            result = context.clone(cached ? _nativeCache : _data);
+        }
         if (result) ++_instantiatedTimes;
     } catch (...) {
         if (retained) release();
@@ -49,11 +86,13 @@ Node *Prefab::instantiate(NodeCloneContext &context) {
 }
 
 bool Prefab::onPreDestroy() {
+    clearNativeCache();
     setData(nullptr);
     return Super::onPreDestroy();
 }
 
 void Prefab::destruct() {
+    clearNativeCache();
     setData(nullptr);
     _instantiatedTimes = 0.0;
     Super::destruct();

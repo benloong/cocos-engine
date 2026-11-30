@@ -33,6 +33,8 @@ public:
     // context supplies the optional script adapter and graph-copy transaction.
     Node *instantiate();
     Node *instantiate(NodeCloneContext &context);
+    // Internal native graph cache. Script metadata plans remain binding-private.
+    bool compileCreateFunction();
     double getInstantiationCount() const { return _instantiatedTimes; }
     void setInstantiationCount(double value) { _instantiatedTimes = value; }
     using DataChangedCallback = void (*)(Prefab *);
@@ -43,7 +45,9 @@ protected:
     bool onPreDestroy() override;
 
 private:
+    void clearNativeCache();
     Node *_data{nullptr};
+    Node *_nativeCache{nullptr};
     OptimizationPolicy _optimizationPolicy{OptimizationPolicy::AUTO};
     bool _persistent{false};
     double _instantiatedTimes{0.0};

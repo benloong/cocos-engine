@@ -10,7 +10,7 @@ Prefab 用一个原始 `Node*` 强引用模板根节点。赋值时先保留新�
 
 堆上 Asset 在整个事务中额外保留一个引用，防止脚本构造或适配器回调释放最后一个外部引用，造成返回前访问已释放对象。零引用计数的栈 Asset 不转换为堆所有权。图服务独立持有已捕获的源图，因此回调中替换模板后，当前事务仍完成原模板的克隆，后续事务使用新模板。
 
-默认节点、UUID、数据校验、优化策略字段、persistent 字段与成功次数存放在 C++。当前入口执行普通图复制；优化策略的缓存选择尚未接入，不能据字段存在宣称策略已经迁移。没有新增智能指针、序列化或反序列化实现。
+默认节点、UUID、数据校验、优化策略字段、persistent 字段与成功次数存放在 C++。无脚本适配器的原生入口已接入快照缓存与策略选择，范围见后文；带适配器入口和 JSB 缓存计划的统一尚未接入。没有新增智能指针、序列化或反序列化实现。
 
 ## 按依赖推进
 
@@ -36,7 +36,7 @@ Native 公开 Prefab 的 `compileCreateFunction` 已接入内部 C++ `NativePref
 
 有引擎脚本执行的区间从64个降为44个。剩余默认工厂、数学构造/比较、PrefabInfo、属性访问和兼容访问仍如实计数；不将这些引擎代码归为用户脚本。同批构建的既有1,570个区间及8个触摸包回归、Prefab/组件/克隆及所有权专项另有记录；最后将捕获身份查找改为 V8 Map 后，再复测缓存、Root 与 Prefab 专项。C++ 格式使用 clang-format 12.0.1；调度外层64字节、主体27,496字节，捕获处理656字节、执行主体248字节。Director OFF 两种组件开关的新增编译单元保护检查通过，不据此替代完整关闭配置播放器验收。
 
-当前 C++ `Prefab::instantiate()` 仍使用原生普通图复制，尚未接入该缓存策略。纯内置缓存的无 VM 执行也未签收。下一批先接管已归因的默认工厂、数学和 PrefabInfo 构造，再把缓存和引用重定向接到原生核心入口，随后继续嵌套/覆盖与 Scene/SceneGlobals。完整当前源码 Windows 队列、七配置回退、启动稳定性、性能和其他平台继续开放。
+缓存首批检查点时，C++ `Prefab::instantiate()` 仍使用原生普通图复制；后续默认值和原生快照基础见下文。脚本缓存与核心统一、根重定向、完整内置组件缓存范围、嵌套/覆盖及 Scene/SceneGlobals 仍待接入。完整当前源码 Windows 队列、七配置回退、启动稳定性、性能和其他平台继续开放。
 
 完整证据见[缓存首批检查点](acceptance/native-2d-20261130/native-prefab-cache-checkpoint.json)，复验命令为 `node native/tests/2d-poc/verify-prefab-cache.cjs`。本记录不签收 Native Prefab 完成或整帧发布。
 
@@ -51,6 +51,20 @@ Native 公开 Prefab 的 `compileCreateFunction` 已接入内部 C++ `NativePref
 同批最终构建复测既有1,570个零引擎脚本区间及8个触摸包、11组组件包装所有权、Root 所有权、组合绘制、Camera/Canvas、Widget 和旧 SDK。类型检查、7套47项 Jest 使用本批 JSB/SDK；C++ 末次修正后重跑专项、既有回归及栈检查。调度外层64字节、主体27,496字节，构造/工厂/比较处理分别224/184/456字节，格式符合 clang-format 12.0.1。
 
 这里接管的是已有绑定内部的默认处理。公开数学 API、其他组件默认工厂、原生核心缓存、无 VM 缓存执行、嵌套/覆盖和 Scene/SceneGlobals 尚未完成。完整当前源码 Windows 队列、七配置回退、启动稳定性、性能及其他平台门禁仍开放。下一步把编译时快照与根重定向接入原生 Prefab/NodeCloneContext 核心，保持唯一原生对象和真实用户脚本构造，再推进嵌套场景。本批证据与复验见[默认值检查点](acceptance/native-2d-20261130/native-prefab-defaults-checkpoint.json)和 `node native/tests/2d-poc/verify-prefab-defaults.cjs`。
+
+## 原生核心快照基础
+
+无脚本适配器的 `Prefab::instantiate()` 已在 C++ 选择 SINGLE_INSTANCE、MULTI_INSTANCE 和 AUTO。SINGLE_INSTANCE 复制当前模板；MULTI_INSTANCE 使用首次捕获的图；AUTO 前两次复制当前图，第三次开始使用当时的快照。显式 `compileCreateFunction()` 重新捕获，只有完整成功后才替换旧快照，编译不改变成功实例次数。替换 data 后已有快照保留，需显式重新编译刷新；无效当前模板仍拒绝实例化。失败刷新保留旧快照及成功计数。
+
+原生快照由 NodeCloneContext 使用原来的节点、组件状态复制和引用重映射捕获，不建立第二套组件类型。快照不执行 onBatchCreated，保持脱离场景；实际实例仍执行正常批次初始化。Prefab 用一个裸 Node 指针和成对引用持有快照，模板所有权与快照所有权独立，逻辑销毁、destruct 和析构均清理快照。没有导出缓存、上下文或新的内部方法到脚本层，没有改 JSB、Web 或 C++ 编解码职责。
+
+此路径目前只支持不需要脚本适配器的原生图。捕获遇到 ScriptComponent 会明确失败，不构造替代脚本实例；带适配器的实例化保留原有真实构造、异常和重入事务。现有 JSB V8 缓存继续保留脚本字段、编译时默认值省略及 rootToRedirect 语义，本批没有将它切换为原生快照，也没有把普通复制作为这些语义的替代。内部两条缓存的统一是后续必需工作。
+
+Windows Release 的组件/Director ON 与 OFF 两侧分别通过四项核心测试。新增每侧三种策略共150次快照实例，覆盖 UIOpacity、Button 的内部节点重映射、连续源修改、重新编译、失败刷新原子性、模板替换、引用平衡和 ScriptComponent 拒绝；既有50次图复制、100次组件及100次节点寿命回归同时通过。开始和结束均断言脚本 VM 未创建。Native 图复制回归覆盖更广的 2D 类型和 Asset，但不能据此宣称所有这些类型的缓存均已验证。
+
+同批实际探针播放器的64个缓存区间、50个脚本构造区间、36个克隆区间、20个 Root 所有权区间与上一检查点完整行为一致，脚本残留分别保持6/0/0/0；11组包装所有权、组合绘制、Camera/Canvas 和 Widget 回归通过。首次关闭配置测试因暂存过滤遗漏 DLL 退出 `0xc0000135`，已保留诊断、修正过滤并复测；这是测试部署故障，不据此关闭原有启动稳定性门禁。最终 C++ 改动范围使用 clang-format 12.0.1 检查。
+
+下一步补齐脚本字段快照适配与真实构造，再将 JSB 与原生入口接到同一策略和缓存所有权，接入已有根的默认值省略与引用重定向；随后扩展完整 2D 缓存矩阵、嵌套/覆盖和 Scene/SceneGlobals。当前只签收原生核心快照基础；完整 Native Prefab、当前源码全队列、七配置回退、稳定性、性能、其他平台和整帧发布继续开放。证据见[原生核心快照检查点](acceptance/native-2d-20261130/native-prefab-native-cache-checkpoint.json)，复验命令为 `node native/tests/2d-poc/verify-prefab-native-cache.cjs`。
 
 ## 公开绑定与薄壳检查点
 

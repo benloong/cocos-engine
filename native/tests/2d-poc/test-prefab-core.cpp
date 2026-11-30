@@ -96,6 +96,67 @@ void nativeGraph() {
     prefab.setData(nullptr);
     root->release();
 }
+void nativeCache() {
+    using Policy = cc::Prefab::OptimizationPolicy;
+    for (const auto policy : {Policy::SINGLE_INSTANCE, Policy::MULTI_INSTANCE, Policy::AUTO}) {
+        cc::Prefab prefab;
+        auto *root = new cc::Node("cached");
+        root->addRef();
+        auto *child = new cc::Node("child");
+        root->addChild(child);
+        auto *opacity = child->addComponent<cc::UIOpacity>();
+        auto *button = root->addComponent<cc::Button>();
+        button->setTarget(child);
+        prefab.setData(root);
+        prefab.setOptimizationPolicy(policy);
+        for (int i = 0; i < 50; ++i) {
+            opacity->setOpacity(50 + i);
+            auto *clone = prefab.instantiate();
+            const auto expected = policy == Policy::SINGLE_INSTANCE ? 50 + i : policy == Policy::MULTI_INSTANCE ? 50
+                                                                           : i < 2                              ? 50 + i
+                                                                                                                : 52;
+            check(clone && clone->getChildren().size() == 1, "native cache returns a complete graph");
+            auto *copy = clone->getChildren()[0].get();
+            check(copy->getComponent<cc::UIOpacity>()->getOpacity() == expected, "native policy threshold and snapshot");
+            check(clone->getComponent<cc::Button>()->getTarget() == copy, "cached internal references remap for each instance");
+            clone->destroyImmediate();
+            clone->release();
+        }
+        check(prefab.getInstantiationCount() == 50, "compilation does not advance successful count");
+        opacity->setOpacity(137);
+        check(prefab.compileCreateFunction(), "explicit native recompilation");
+        check(prefab.getInstantiationCount() == 50 && root->getRefCount() == 2, "snapshot does not retain source graph");
+        auto *clone = prefab.instantiate();
+        check(clone && clone->getChildren()[0]->getComponent<cc::UIOpacity>()->getOpacity() == 137, "recompilation refreshes configuration");
+        clone->destroyImmediate();
+        clone->release();
+        root->destroyImmediate();
+        prefab.destruct();
+        check(root->getRefCount() == 1, "cache destruction releases all graph claims");
+        root->release();
+    }
+    cc::Prefab prefab;
+    auto *root = new cc::Node("last successful snapshot");
+    root->addRef();
+    prefab.setData(root);
+    prefab.setOptimizationPolicy(Policy::MULTI_INSTANCE);
+    check(prefab.compileCreateFunction(), "compile before source replacement");
+    int destroyed = 0;
+    auto *unsupported = new CountedNode(destroyed);
+    unsupported->addRef();
+    prefab.setData(unsupported);
+    check(!prefab.compileCreateFunction() && prefab.getInstantiationCount() == 0, "failed compile is atomic and does not count");
+    auto *clone = prefab.instantiate();
+    check(clone && clone->getName() == "last successful snapshot", "failed refresh retains the previous compiled snapshot");
+    clone->destroyImmediate();
+    clone->release();
+    prefab.destruct();
+    check(unsupported->getRefCount() == 1 && root->getRefCount() == 1, "replaced source and cached graph retire independently");
+    unsupported->release();
+    root->destroyImmediate();
+    root->release();
+    check(destroyed == 1, "unsupported source released once");
+}
 struct AdapterState {
     cc::Prefab *prefab;
     cc::Node *replacement{nullptr};
@@ -126,6 +187,7 @@ void scriptsAndReentrancy() {
     prefab->addRef();
     prefab->setData(root);
     const auto scriptRefs = script->getRefCount();
+    check(!prefab->compileCreateFunction() && prefab->getInstantiationCount() == 0 && script->getRefCount() == scriptRefs, "native snapshot rejects scripts without constructing them");
     check(!prefab->instantiate() && prefab->getInstantiationCount() == 0 && script->getRefCount() == scriptRefs, "script adapter is required and rollback balances ownership");
     AdapterState state{prefab};
     {
@@ -169,7 +231,8 @@ int main() {
     check(!se::ScriptEngine::getInstance()->isValid(), "no script VM before test");
     ownership();
     nativeGraph();
+    nativeCache();
     scriptsAndReentrancy();
     check(!se::ScriptEngine::getInstance()->isValid(), "no script VM created");
-    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false");
+    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150");
 }

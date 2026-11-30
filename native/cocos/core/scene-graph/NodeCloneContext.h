@@ -39,6 +39,10 @@ public:
     NodeCloneContext &operator=(const NodeCloneContext &) = delete;
 
     Node *clone(const Node *source, bool dontSyncChildPrefab = false);
+    // Capture only native configuration. The retained graph is never batch
+    // initialized; script identities require their own capture adapter.
+    Node *capture(const Node *source);
+    bool hasAdapter() const;
     Node *resolve(const Node *source) const;
     Component *resolve(const Component *source) const;
     template <class T>
@@ -64,12 +68,14 @@ private:
         const Node *child;
     };
     void retainClone(CCObject *object);
+    Node *cloneGraph(const Node *source, bool dontSyncChildPrefab, bool initialize);
     CCObject *mapped(const CCObject *source) const;
     Adapter _adapter;
     Error _error{Error::NONE};
     bool _used{false};
     bool _collecting{true};
     bool _committed{false};
+    bool _capturing{false};
     std::unordered_map<const CCObject *, CCObject *> _objects;
     std::vector<NodePair> _nodes;
     std::vector<ComponentPair> _components;
