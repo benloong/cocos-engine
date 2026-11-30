@@ -160,6 +160,16 @@ ON/OFF 的无 VM 核心测试分别覆盖50轮 Native/ScriptComponent 状态写�
 
 该检查点没有合并 NodeCloneContext 源图与缓存索引表，也没有接管 Component 名称、owner/拓扑及派生配置的全部写入。活跃组件启停通过不等于完整活跃根重定向验收；自动缓存归属、完整内核合并、嵌套 Prefab、Scene/SceneGlobals 与整帧发布门禁仍然开放。JSB 薄壳、Web 和编解码职责不变，未新增智能指针或玩家导出。
 
+## Prefab 与创建函数共享缓存归属
+
+JSB 编译产生的创建函数现在与原生 Prefab 持有同一个 `Prefab::Cache`。核心记录不增加资源引用的 owner 列表，资源替换、清空、逻辑销毁和物理析构均撤销其缓存引用；独立原生句柄及正在执行的调用另持引用。GC 判定外部根时排除资源图内的 owner 引用，避免 Prefab、模板、ScriptComponent 回指和创建函数组成的环永久存活。只有 C++ 独立持有 Prefab 时，既有资源包装对象追踪继续保留创建函数及脚本字段；释放后完整环可回收。
+
+`_createFunction` 保持普通可写属性。编译、实际 JSB 调用、原生缓存访问和 GC 前同步其当前归属；被动同步只读取普通对象的属性描述符，不执行用户 getter，也不穿透 Proxy。用户换成普通函数、清空或定义 getter 后撤销旧 owner，用户调用时的原有取值、接收者和异常语义保持。VM 清理先撤销资源 owner，再释放函数持有；跨 VM 的独立原生 Cache 句柄只保留可安全释放的失效元数据。
+
+已编译缓存的 C++ `Prefab::instantiate` 默认入口复用同一执行后端，还原脚本实例与编译快照，导入真实 Node/Component 拓扑，再由 C++ 执行 `onBatchCreated`。成功才增加实例计数，用户构造抛出的原对象保持不变。新增无 VM 测试覆盖每配置50轮缓存后端及共享归属；真实播放器专项覆盖 C++ 入口、共享/解绑、描述符覆盖、独立原生资源持有及完整环回收，均在两个 VM 和普通 Release 验证。证据见[缓存归属检查点](acceptance/native-2d-20261130/native-prefab-cache-owner-checkpoint.json)，复验命令为 `node native/tests/2d-poc/verify-prefab-cache-owner.cjs`。
+
+本批统一的是 JSB 缓存与原生资源的归属。显式 C++ 图编译到 JSB 函数的投影、SINGLE/AUTO 未编译阶段的自动用户脚本适配、自定义 C++ adapter 与缓存快照的合并、完整图内核和活跃根重定向仍未完成。已有显式原生图缓存保留其投影；自定义 adapter 保留原有实时源图路径。未改 Web、JSB 薄壳、序列化或玩家导出，未新增智能指针。整帧发布、完整 Windows 配置、启动稳定性、性能和其他平台门禁继续开放。
+
 ## 公开绑定与薄壳检查点
 
 产品提交 `a7a5ee2186` 将公开 Prefab 接到 `jsb.Prefab`，通过原生构造代理保持必须使用 new、实际派生原型及唯一类注册。Native 专用 `prefab.jsb.ts` 只补充 data、optimizationPolicy、persistent 的序列化/编辑器元数据和运行时引用；旧播放器及 Director OFF 使用与共享源码逐字节一致的 Native 专用兼容快照。Web 的 Prefab 源码不改。

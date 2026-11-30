@@ -1,5 +1,6 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "core/assets/Prefab.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <utility>
@@ -18,6 +19,8 @@ struct Prefab::Cache {
     size_t references{1};
     NodeCloneContext::Patches patches;
     CacheProgram program;
+    CacheInstantiate instantiate{nullptr};
+    std::vector<Prefab *> owners;
     ~Cache() {
         if (cleanup) cleanup(metadata);
         if (root) {
@@ -34,19 +37,43 @@ Prefab::~Prefab() {
 }
 
 void Prefab::clearNativeCache() {
-    auto *previous = _nativeCache;
-    _nativeCache = nullptr;
-    releaseCache(previous);
+    setCache(nullptr);
 }
 
 Prefab::Cache *Prefab::retainCache() const {
+    if (_cacheAccess) _cacheAccess(const_cast<Prefab *>(this));
     retainCache(_nativeCache);
     return _nativeCache;
 }
 
-Prefab::Cache *Prefab::createCache(void *metadata, CacheCleanup cleanup, CacheProgram program) {
+void Prefab::setCache(Cache *cache) {
+    if (_nativeCache == cache || (cache && !isObjectValid(this))) return;
+    if (cache) {
+        cache->owners.push_back(this);
+        retainCache(cache);
+    }
+    auto *previous = _nativeCache;
+    _nativeCache = cache;
+    if (previous) {
+        auto &owners = previous->owners;
+        owners.erase(std::find(owners.begin(), owners.end(), this));
+        releaseCache(previous);
+    }
+}
+
+size_t Prefab::getCacheOwnerCount(const Cache *cache) { return cache ? cache->owners.size() : 0; }
+Prefab *Prefab::getCacheOwner(const Cache *cache, size_t index) { return cache && index < cache->owners.size() ? cache->owners[index] : nullptr; }
+size_t Prefab::getCacheExternalReferenceCount(const Cache *cache) { return cache ? cache->references - cache->owners.size() : 0; }
+void Prefab::clearCacheOwners(Cache *cache) {
+    if (!cache) return;
+    retainCache(cache);
+    while (!cache->owners.empty()) cache->owners.back()->setCache(nullptr);
+    releaseCache(cache);
+}
+
+Prefab::Cache *Prefab::createCache(void *metadata, CacheCleanup cleanup, CacheProgram program, CacheInstantiate instantiate) {
     try {
-        return new Cache{nullptr, metadata, cleanup, 1, {}, std::move(program)};
+        return new Cache{nullptr, metadata, cleanup, 1, {}, std::move(program), instantiate};
     } catch (...) {
         if (cleanup) cleanup(metadata);
         throw;
@@ -193,16 +220,23 @@ void Prefab::releaseCache(Cache *cache) {
 }
 
 Node *Prefab::instantiateCache(Cache *cache, NodeCloneContext &context, Node *rootToRedirect) {
-    if (!cache || !cache->root) return nullptr;
+    if (!cache || (!cache->root && (!cache->instantiate || context.hasAdapter() || rootToRedirect || context._used))) return nullptr;
     ++cache->references;
     auto *previous = context._snapshotMetadata;
     auto *previousPatches = context._patches;
     context._snapshotMetadata = cache->metadata;
     context._patches = &cache->patches;
-    Node *result;
+    Node *result = nullptr;
     try {
-        result = context.cloneGraph(cache->root, false, true, rootToRedirect);
+        if (cache->root)
+            result = context.cloneGraph(cache->root, false, true, rootToRedirect);
+        else {
+            context._used = true;
+            result = cache->instantiate(cache, context);
+            if (result) result->onBatchCreated(false);
+        }
     } catch (...) {
+        if (result && !cache->root) result->release();
         context._snapshotMetadata = previous;
         context._patches = previousPatches;
         releaseCache(cache);
@@ -234,9 +268,13 @@ bool Prefab::compileCreateFunction(NodeCloneContext &capture, void *metadata, Ca
             auto *next = new Cache{snapshot, metadata, cleanup, 1, std::move(capture._capturedPatches)};
             snapshot = nullptr;
             cleanup = nullptr;
-            auto *previous = _nativeCache;
-            _nativeCache = next;
-            releaseCache(previous);
+            try {
+                setCache(next);
+            } catch (...) {
+                releaseCache(next);
+                throw;
+            }
+            releaseCache(next);
             compiled = true;
         }
     } catch (...) {
@@ -286,11 +324,13 @@ Node *Prefab::instantiate(NodeCloneContext &context) {
     if (retained) addRef();
     Node *result = nullptr;
     try {
+        if (_cacheAccess) _cacheAccess(this);
         const bool cached = _optimizationPolicy == OptimizationPolicy::MULTI_INSTANCE ||
                             (_optimizationPolicy != OptimizationPolicy::SINGLE_INSTANCE && _instantiatedTimes + 1 >= 3);
         if (_data && isObjectValid(_data)) {
             const bool ready = !cached || _nativeCache || context.hasAdapter() || compileCreateFunction();
-            if (ready) result = cached && _nativeCache ? instantiateCache(_nativeCache, context) : context.clone(_data);
+            const bool adapted = context.hasAdapter() && _nativeCache && !_nativeCache->root;
+            if (ready) result = cached && _nativeCache && !adapted ? instantiateCache(_nativeCache, context) : context.clone(_data);
         }
         if (result) ++_instantiatedTimes;
     } catch (...) {

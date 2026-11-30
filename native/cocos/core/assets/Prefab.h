@@ -32,6 +32,7 @@ public:
 #ifndef SWIG
     struct Cache;
     using CacheCleanup = void (*)(void *) noexcept;
+    using CacheInstantiate = Node *(*)(Cache *, NodeCloneContext &);
     enum class CacheNativeField { NONE,
                                   NODE_ACTIVE,
                                   NODE_STATIC,
@@ -91,7 +92,15 @@ public:
     // Takes metadata ownership on every outcome, including capture failure.
     bool compileCreateFunction(NodeCloneContext &capture, void *metadata, CacheCleanup cleanup);
     Cache *retainCache() const;
-    static Cache *createCache(void *metadata, CacheCleanup cleanup, CacheProgram program = {});
+    Cache *getCache() const { return _nativeCache; }
+    void setCache(Cache *cache);
+    static Cache *createCache(void *metadata, CacheCleanup cleanup, CacheProgram program = {}, CacheInstantiate instantiate = nullptr);
+    static size_t getCacheOwnerCount(const Cache *cache);
+    static Prefab *getCacheOwner(const Cache *cache, size_t index);
+    static size_t getCacheExternalReferenceCount(const Cache *cache);
+    static void clearCacheOwners(Cache *cache);
+    using CacheAccessCallback = void (*)(Prefab *);
+    static void setCacheAccessCallback(CacheAccessCallback callback) { _cacheAccess = callback; }
     // Metadata remains adapter-owned; execution order and in-flight ownership
     // belong to the native cache, without requiring a script VM.
     static bool executeCache(Cache *cache, const CacheAdapter &adapter);
@@ -123,6 +132,7 @@ private:
     double _instantiatedTimes{0.0};
 #ifndef SWIG
     inline static DataChangedCallback _dataChanged{nullptr};
+    inline static CacheAccessCallback _cacheAccess{nullptr};
 #endif
 
     CC_DISALLOW_COPY_MOVE_ASSIGN(Prefab);

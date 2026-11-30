@@ -3,6 +3,7 @@
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <string>
     #include <unordered_map>
+    #include "bindings/jswrapper/MappingUtils.h"
     #include "bindings/jswrapper/SeApi.h"
     #include "core/data/Object.h"
 namespace cc::bindings {
@@ -43,14 +44,21 @@ void destroyPlan(void *data) noexcept {
 void collected(const v8::WeakCallbackInfo<PlanOwner> &info) {
     auto *owner = info.GetParameter();
     owner->function.Reset();
+    Prefab::clearCacheOwners(owner->cache);
     owner->functionClaim = false;
     Prefab::releaseCache(owner->cache);
 }
-void collectRoots(v8::Isolate *, v8::GCType, v8::GCCallbackFlags) {
+void collectRoots(v8::Isolate *runtime, v8::GCType, v8::GCCallbackFlags) {
+    v8::HandleScope scope(runtime);
     for (const auto &entry : plans) {
         auto &owner = *entry.second;
         if (!owner.functionClaim || owner.function.IsEmpty()) continue;
-        const bool rooted = Prefab::getCacheReferenceCount(owner.cache) > 1;
+        for (size_t index = 0; index < Prefab::getCacheOwnerCount(owner.cache);) {
+            auto *prefab = Prefab::getCacheOwner(owner.cache, index);
+            synchronizeNativePrefabCache(prefab);
+            if (Prefab::getCacheOwner(owner.cache, index) == prefab) ++index;
+        }
+        const bool rooted = Prefab::getCacheExternalReferenceCount(owner.cache) > 1;
         if (rooted == owner.rooted) continue;
         if (rooted)
             owner.function.ClearWeak();
@@ -62,15 +70,18 @@ void collectRoots(v8::Isolate *, v8::GCType, v8::GCCallbackFlags) {
 void initialize() {
     if (installed) return;
     installed = isolate();
+    Prefab::setCacheAccessCallback(synchronizeNativePrefabCache);
     installed->AddGCPrologueCallback(collectRoots);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         installed->RemoveGCPrologueCallback(collectRoots);
+        Prefab::setCacheAccessCallback(nullptr);
         const auto previous = plans;
         plans.clear();
         for (const auto &entry : previous) {
             auto *owner = entry.second;
             owner->function.Reset();
             owner->rooted = false;
+            Prefab::clearCacheOwners(owner->cache);
             if (owner->functionClaim) {
                 owner->functionClaim = false;
                 Prefab::releaseCache(owner->cache);
@@ -595,8 +606,45 @@ bool isNativePrefabSetter(Value method, Prefab::CacheNativeField field) {
     Value stored;
     return method->IsFunction() && !method->IsProxy() && method.As<v8::Object>()->GetPrivate(context(), v8::Private::ForApi(isolate(), key("cc.prefab.native.setter"))).ToLocal(&stored) && stored->StrictEquals(number(static_cast<uint32_t>(field)));
 }
+bool bindNativePrefabCache(Prefab *prefab, Value function) {
+    if (!prefab) return true;
+    auto *cache = retainNativePrefabPlan(function);
+    try {
+        prefab->setCache(cache);
+    } catch (...) {
+        Prefab::releaseCache(cache);
+        throw;
+    }
+    Prefab::releaseCache(cache);
+    return true;
+}
+void synchronizeNativePrefabCache(Prefab *prefab) {
+    if (!prefab || !installed || isolate() != installed || !se::NativePtrToObjectMap::isValid()) return;
+    v8::HandleScope scope(installed);
+    auto *current = prefab->getCache();
+    // Explicit native graph captures keep their existing C++ projection.
+    if (current && plans.find(current) == plans.end()) return;
+    auto *wrapper = se::NativePtrToObjectMap::findFirst(prefab);
+    Value value = undefined();
+    if (wrapper) {
+        for (Value object = wrapper->_getJSObject(); object->IsObject() && !object->IsProxy(); object = object.As<v8::Object>()->GetPrototype()) {
+            Value descriptor;
+            if (!object.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("_createFunction")).ToLocal(&descriptor)) return;
+            if (!descriptor->IsObject()) continue;
+            if (!descriptor.As<v8::Object>()->Get(context(), key("value")).ToLocal(&value)) return;
+            break;
+        }
+    }
+    bindNativePrefabCache(prefab, value);
+}
+Node *instantiatePlan(Prefab::Cache *cache, NodeCloneContext &) {
+    if (!installed || isolate() != installed || !se::ScriptEngine::getInstance()->isValid() || se::ScriptEngine::getInstance()->isInCleanup()) return nullptr;
+    Value result;
+    if (!invokeNativePrefabPlan(cache, undefined(), result)) return nullptr;
+    return operations.prepareNode(result);
+}
 Prefab::Cache *retainNativePrefabPlan(Value function) {
-    if (!function->IsFunction()) return nullptr;
+    if (!function->IsFunction() || function->IsProxy()) return nullptr;
     Value stored;
     if (!function.As<v8::Object>()->GetPrivate(context(), cacheKey()).ToLocal(&stored) || !stored->IsExternal()) return nullptr;
     auto *cache = static_cast<Prefab::Cache *>(stored.As<v8::External>()->Value());
@@ -638,7 +686,7 @@ bool compileNativePrefabPlan(Value source, NativePrefabPlanServices services, Va
     v8::Local<v8::Function> function;
     initialize();
     auto *owner = new PlanOwner;
-    owner->cache = Prefab::createCache(owner, destroyPlan, std::move(program));
+    owner->cache = Prefab::createCache(owner, destroyPlan, std::move(program), instantiatePlan);
     const auto data = list({capture.nodes, v8::External::New(isolate(), owner->cache)});
     if (data.IsEmpty() || !v8::Function::New(context(), execute, data, 1, v8::ConstructorBehavior::kAllow).ToLocal(&function) ||
         !function->SetPrivate(context(), cacheKey(), v8::External::New(isolate(), owner->cache)).FromMaybe(false)) {

@@ -7567,6 +7567,14 @@ cc::CCObject* prefabNativeObject(Value value) {
     if (wrapper->_getClass() == __jsb_cc_Node_class || wrapper->_getClass() == __jsb_cc_Scene_class) return static_cast<cc::Node*>(wrapper->getPrivateData());
     return get_native_bound_component(wrapper);
 }
+cc::Node* prepareNativePrefabNode(Value value) {
+    auto* node = prefabNode(value);
+    if (!node) return nullptr;
+    std::unordered_set<cc::Node*> visited;
+    if (!prepareNativeCloneSource(node, visited)) return nullptr;
+    node->addRef();
+    return node;
+}
 bool prefabNativeField(Value receiver, Value name, cc::Prefab::CacheNativeField field, cc::CCObject* instance) {
     using Native = cc::Prefab::CacheNativeField;
     if (field == Native::COMPONENT_ENABLED || field == Native::COMPONENT_FLAGS) {
@@ -7707,15 +7715,17 @@ bool prefabCall(Method kind, Object data, Value receiver, const Arguments& argum
             cloneClass, classAttrs,
             [](Value value, const char* type, bool& result) { return std::strcmp(type, "asset") == 0 ? cloneInstance(value, "Asset", result, true) : cloneInstance(value, type, result); },
             cloneArrayTest, controlClassName,
-            cloneConstruct, cloneForIn, cloneDefaultValue, cloneMathEquals, prefabNativeObject, prefabNativeField};
-        return get(receiver, "data", value) && cc::bindings::compileNativePrefabPlan(value, services, value) && set(receiver, "_createFunction", value);
+            cloneConstruct, cloneForIn, cloneDefaultValue, cloneMathEquals, prefabNativeObject, prefabNativeField, prepareNativePrefabNode};
+        if (!get(receiver, "data", value) || !cc::bindings::compileNativePrefabPlan(value, services, value) || !set(receiver, "_createFunction", value)) return false;
+        cc::bindings::synchronizeNativePrefabCache(nativePrefab(receiver));
+        return true;
     }
     if (kind == PREFAB_DO_INSTANTIATE) {
         if (!get(receiver, "data", node) || !get(node, "_prefab", value)) return false;
         if (!truth(value) && (!get(setup, "warn", method) || !call(method, undefined(), {v8::Integer::New(isolate(), 3700)}, ignored))) return false;
         if (!get(receiver, "_createFunction", value)) return false;
         if (!truth(value) && !dynamic(receiver, "compileCreateFunction", {}, ignored)) return false;
-        return dynamic(receiver, "_createFunction", {arg(0)}, result);
+        return get(receiver, "_createFunction", method) && cc::bindings::bindNativePrefabCache(nativePrefab(receiver), method) && call(method, receiver, {arg(0)}, result);
     }
     if (kind == PREFAB_INSTANTIATE) {
         bool compiled = false;

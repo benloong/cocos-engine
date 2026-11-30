@@ -489,3 +489,5 @@ JS 回调放在所属 Node 包装对象的 V8 私有数据表中，未增加逐�
 P6 清单中的十个类型已在 Windows/V8 配置直接绑定。第四批覆盖 Camera、RenderRoot2D 和 Canvas 的 C++ 生命周期、根节点所有权及离屏相机。Widget 首次对齐、窗口及设计分辨率通知仍经现有 JSB 接口，Director 和事件派发按整帧计划继续迁移。[首批记录](acceptance/native-2d-20261126/ui-components.json) · [第二批记录](acceptance/native-2d-20261126/renderer-components.json) · [第三批记录](acceptance/native-2d-20261126/composite-components.json) · [第四批验收记录](acceptance/native-2d-20261126/camera-canvas.json)
 
 组件 P7 于 2026-11-26 按用户指示签收，范围为 Windows MSVC x64/V8 单配置 Release 默认开启和 ON → OFF → ON 发布回退，包含已记录的性能差异。其余配置默认关闭，按对应验证结果逐步推广。原生 Director、输入与整帧默认切换按本计划继续推进。[组件签收记录](acceptance/native-2d-20261126/component-default-release.json) · [回退记录](acceptance/native-2d-20261126/component-release-rollback.json)
+
+Prefab 缓存归属增量：JSB 创建函数与 C++ Prefab 共享同一 Cache，资源图内引用与独立原生引用分开参与 GC；资源原生持有、共享/替换/解绑、异常、环回收及 VM 重启增加专项。已编译缓存的默认 C++ 实例化入口复用该后端并由 C++ 完成拓扑准备与批次创建。此项不等于完整图内核或所有策略入口统一；显式原生图的脚本投影、未编译阶段的自动脚本适配、自定义 adapter、活跃根、嵌套/覆盖和 Scene/SceneGlobals 继续推进。详见[缓存归属设计与范围](native-prefab-runtime.md#prefab-与创建函数共享缓存归属)及[检查点](acceptance/native-2d-20261130/native-prefab-cache-owner-checkpoint.json)。当前总验收仍以 `1a53408485` 的已签收范围为准，后续增量不自动关闭整帧发布门禁。

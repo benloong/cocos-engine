@@ -30,6 +30,54 @@ struct CountedNode final : cc::Node {
     uint32_t clonePatch() const { return getClonePatch(); }
     int &count;
 };
+void cacheOwnersAndBackend() {
+    using Prefab = cc::Prefab;
+    struct State {
+        int retired{0};
+        int invoked{0};
+        bool throws{false};
+    } state;
+    auto *cache = Prefab::createCache(
+        &state, [](void *data) noexcept { ++static_cast<State *>(data)->retired; }, {}, [](Prefab::Cache *, cc::NodeCloneContext &context) -> cc::Node * {
+        auto &state = *static_cast<State *>(context.getSnapshotMetadata());
+        ++state.invoked;
+        if (state.throws) throw std::runtime_error("original cache backend");
+        auto *node = new cc::Node("cached backend"); node->addRef(); return node; });
+    Prefab first, second;
+    first.setCache(cache);
+    second.setCache(cache);
+    check(Prefab::getCacheOwnerCount(cache) == 2 && Prefab::getCacheReferenceCount(cache) == 3 && Prefab::getCacheExternalReferenceCount(cache) == 1, "asset cache owners are distinct from external claims");
+    first.setCache(cache);
+    check(Prefab::getCacheReferenceCount(cache) == 3, "same cache assignment is balanced");
+    for (int i = 0; i < 50; ++i) {
+        cc::NodeCloneContext context;
+        auto *node = Prefab::instantiateCache(cache, context);
+        check(node && node->getName() == "cached backend" && !context.getSnapshotMetadata(), "cache backend executes under scoped metadata");
+        check(!Prefab::instantiateCache(cache, context), "backend context cannot execute twice");
+        node->destroyImmediate();
+        node->release();
+    }
+    state.throws = true;
+    {
+        cc::NodeCloneContext context;
+        try {
+            Prefab::instantiateCache(cache, context);
+            check(false, "missing cache backend exception");
+        } catch (const std::runtime_error &error) {
+            check(ccstd::string(error.what()) == "original cache backend" && !context.getSnapshotMetadata(), "backend exception preserves metadata and identity");
+        }
+    }
+    check(Prefab::getCacheReferenceCount(cache) == 3 && state.invoked == 51, "backend calls release in-flight claims");
+    first.setCache(nullptr);
+    check(Prefab::getCacheOwnerCount(cache) == 1 && second.getCache() == cache, "independent owners can detach");
+    Prefab::clearCacheOwners(cache);
+    check(!second.getCache() && Prefab::getCacheExternalReferenceCount(cache) == 1 && !state.retired, "cache owners retire without consuming independent claims");
+    second.destroyImmediate();
+    second.setCache(cache);
+    check(!second.getCache(), "destroyed asset cannot acquire a cache");
+    Prefab::releaseCache(cache);
+    check(state.retired == 1, "cache metadata retires exactly once");
+}
 void cachedInstructionOrder() {
     using Prefab = cc::Prefab;
     const auto none = Prefab::NO_CACHE_REFERENCE;
@@ -821,6 +869,7 @@ int main() {
     cachedInstructionOrder();
     cachedNativeFields();
     cachedComponentFields();
+    cacheOwnersAndBackend();
     check(!se::ScriptEngine::getInstance()->isValid(), "no script VM created");
-    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50");
+    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50");
 }

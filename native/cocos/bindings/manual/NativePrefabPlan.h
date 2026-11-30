@@ -19,6 +19,8 @@ namespace cc::bindings {
 // bound/proxy functions do not acquire this marker.
 bool markNativePrefabSetter(v8::Local<v8::Value> method, Prefab::CacheNativeField field);
 bool isNativePrefabSetter(v8::Local<v8::Value> method, Prefab::CacheNativeField field);
+bool bindNativePrefabCache(Prefab *prefab, v8::Local<v8::Value> function);
+void synchronizeNativePrefabCache(Prefab *prefab);
 struct NativePrefabPlanServices {
     using Value = v8::Local<v8::Value>;
     bool (*classType)(Value, bool &);
@@ -32,6 +34,7 @@ struct NativePrefabPlanServices {
     bool (*equals)(Value, Value, Value, Value &);
     CCObject *(*nativeObject)(Value);
     bool (*nativeField)(Value, Value, Prefab::CacheNativeField, CCObject *);
+    Node *(*prepareNode)(Value);
 };
 // Cached instructions are private callback data. Native Cache claims keep
 // their creating function reachable only while a native caller requires it.

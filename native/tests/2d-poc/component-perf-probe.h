@@ -4,6 +4,7 @@
 #include "2d/renderer/Batcher2d.h"
 #include "2d/renderer/RenderEntity.h"
 #include "application/ApplicationManager.h"
+#include "bindings/auto/jsb_assets_auto.h"
 #include "bindings/auto/jsb_scene_auto.h"
 #include "bindings/event/EventDispatcher.h"
 #include "bindings/jswrapper/SeApi.h"
@@ -762,6 +763,38 @@ static void releaseCacheClaims() {
 static bool nativePrefabPlanClaim(se::State& s) {
     if (s.args().size() != 2 || !s.args()[0].isString()) return false;
     const auto action = s.args()[0].toString();
+    if (action == "prefabCache" || action == "instantiatePrefab") {
+        if (!s.args()[1].isObject() || s.args()[1].toObject()->_getClass() != __jsb_cc_Prefab_class) return false;
+        auto* prefab = static_cast<cc::Prefab*>(s.args()[1].toObject()->getPrivateData());
+        if (!prefab) return false;
+        if (action == "prefabCache") {
+            auto* cache = prefab->retainCache();
+            se::Value function;
+            if (!s.args()[1].toObject()->getProperty("_createFunction", &function) || !function.isObject()) {
+                cc::Prefab::releaseCache(cache);
+                return false;
+            }
+            auto* expected = cc::bindings::retainNativePrefabPlan(function.toObject()->_getJSObject());
+            s.rval().setBoolean(cache && cache == expected);
+            cc::Prefab::releaseCache(cache);
+            cc::Prefab::releaseCache(expected);
+            return true;
+        }
+        auto* isolate = v8::Isolate::GetCurrent();
+        v8::TryCatch catcher(isolate);
+        auto* node = prefab->instantiate();
+        if (catcher.HasCaught()) {
+            if (node) node->release();
+            catcher.ReThrow();
+            return false;
+        }
+        const bool ok = !node || nativevalue_to_se(node, s.rval());
+        if (!node)
+            s.rval().setNull();
+        else
+            node->release();
+        return ok;
+    }
     if (action == "retain" || action == "retainAcrossVM") {
         if (!s.args()[1].isObject()) return false;
         auto* cache = cc::bindings::retainNativePrefabPlan(s.args()[1].toObject()->_getJSObject());
@@ -775,7 +808,13 @@ static bool nativePrefabPlanClaim(se::State& s) {
     if (index >= cacheClaims.size() || !cacheClaims[index].cache) return false;
     auto* cache = cacheClaims[index].cache;
     if (action == "count") {
-        s.rval().setUint32(static_cast<uint32_t>(cc::Prefab::getCacheReferenceCount(cache)));
+        // Probe claims plus the creating function; Prefab graph owners are
+        // counted separately so they cannot masquerade as external roots.
+        s.rval().setUint32(static_cast<uint32_t>(cc::Prefab::getCacheExternalReferenceCount(cache)));
+        return true;
+    }
+    if (action == "owners") {
+        s.rval().setUint32(static_cast<uint32_t>(cc::Prefab::getCacheOwnerCount(cache)));
         return true;
     }
     if (action == "release") {
