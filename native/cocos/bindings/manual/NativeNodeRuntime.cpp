@@ -568,7 +568,13 @@ enum Method { FIELD,
               CANVAS_RESIZE,
               CANVAS_SYNC_VIEW,
               CANVAS_LISTEN_GET,
-              CANVAS_LISTEN_SET };
+              CANVAS_LISTEN_SET,
+              COMPONENT_NAME_GET,
+              COMPONENT_NODE_CALL,
+              COMPONENT_DEFAULT_ENABLED_SET,
+              COMPONENT_RENDER_SCENE,
+              COMPONENT_SCRIPT_ASSET,
+              COMPONENT_LOAD_STATE };
 struct NativeMethod {
     se::Value function;
     bool (*callback)(se::State&);
@@ -7381,6 +7387,58 @@ bool componentRestoreCall(Method kind, Object data, Value receiver, const Argume
     }
     return fail("Invalid component restoration operation");
 }
+bool componentPublicCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    Value value, method, node;
+    result = undefined();
+    if (kind == COMPONENT_SCRIPT_ASSET) {
+        result = v8::Null(isolate());
+        return true;
+    }
+    if (kind == COMPONENT_LOAD_STATE) {
+        int32_t flags;
+        if (!get(receiver, "_objFlags", value) || !value->Int32Value(context()).To(&flags)) return false;
+        result = v8::Integer::New(isolate(), flags & (1 << 14));
+        return true;
+    }
+    if (kind == COMPONENT_NODE_CALL) {
+        return data->Get(context(), 1).ToLocal(&method) && get(receiver, "node", node) && get(node, method, method) &&
+               call(method, node, {arguments.empty() ? undefined() : arguments[0]}, result);
+    }
+    if (kind == COMPONENT_RENDER_SCENE) {
+        if (!get(receiver, "_sceneGetter", value)) return false;
+        if (truth(value)) return dynamic(receiver, "_sceneGetter", {}, result);
+        return get(receiver, "node", node) && get(node, "scene", value) && get(value, "renderScene", result);
+    }
+    if (kind == COMPONENT_DEFAULT_ENABLED_SET) {
+        Value ignored;
+        const auto enabled = arguments.empty() ? undefined() : arguments[0];
+        if (!get(receiver, "_enabled", value)) return false;
+        if (value->StrictEquals(enabled)) return true;
+        if (!set(receiver, "_enabled", enabled) || !get(receiver, "node", node) || !get(node, "activeInHierarchy", value)) return false;
+        if (!truth(value)) return true;
+        return get(js(componentState), "legacy", value) && get(value, "director", value) && get(value, "_compScheduler", value) &&
+               dynamic(value, truth(enabled) ? "enableComp" : "disableComp", {receiver}, ignored);
+    }
+    Value name, offset;
+    if (!get(receiver, "_name", value)) return false;
+    if (truth(value)) return get(receiver, "_name", result);
+    if (!controlClassName(receiver, name) || !dynamic(name, "lastIndexOf", {key(".")}, offset)) return false;
+    int order;
+    bool unordered;
+    if (!compare_native_pointer_values(offset, v8::Integer::New(isolate(), 0), order, unordered)) return false;
+    if (!unordered && order >= 0) {
+        if (!get(name, "slice", method) || !add_native_pointer_values(offset, v8::Integer::New(isolate(), 1), offset) || !call(method, name, {offset}, name)) return false;
+    }
+    if (!get(receiver, "node", node)) return false;
+    if (!truth(node)) {
+        result = name;
+        return true;
+    }
+    v8::Local<v8::String> nodeName, className;
+    if (!get(receiver, "node", node) || !get(node, "name", value) || !value->ToString(context()).ToLocal(&nodeName) || !name->ToString(context()).ToLocal(&className)) return false;
+    result = v8::String::Concat(isolate(), v8::String::Concat(isolate(), v8::String::Concat(isolate(), nodeName, key("<")), className), key(">"));
+    return true;
+}
 bool canvasViewCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     result = undefined();
     if (kind == CANVAS_LISTEN_GET || kind == CANVAS_LISTEN_SET) {
@@ -10094,6 +10152,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (!data->Get(context(), 0).ToLocal(&value)) return false;
     const auto kind = static_cast<Method>(value.As<v8::Int32>()->Value());
     if (kind == SCRIPT_COMPONENT_CONSTRUCT) return scriptComponentConstruct(data, arguments, result);
+    if (kind >= COMPONENT_NAME_GET && kind <= COMPONENT_LOAD_STATE) return componentPublicCall(kind, data, receiver, arguments, result);
     if (kind >= CANVAS_RESIZE && kind <= CANVAS_LISTEN_SET) return canvasViewCall(kind, data, receiver, arguments, result);
     if (kind >= RENDERER_SHELL_PRE_DESTROY && kind <= GRAPHICS_MASK_SET) return rendererShellCleanup(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_ACTIVATE) return activateComponent(arguments.empty() ? undefined() : arguments[0], undefined(), false);
@@ -11583,6 +11642,20 @@ bool configure_native_node_views(Object metadata, Value& response) {
                 !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "uuid", SYSTEM_GET, 0, true, NO_SETTER, {key("_id")}, true, true) ||
                 !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "enabledInHierarchy", COMPONENT_HIERARCHY_GET, 0, true, NO_SETTER, {}, true, true) ||
                 !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "internalOnDestroy", SYSTEM_GET, 0, true, NO_SETTER, {key("onDestroy")}, true, true)) return false;
+            Value api;
+            if (!get(setup, "api", api)) return false;
+            if (truth(api)) {
+                const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
+                if (!installMember(proto, snapshot, "name", COMPONENT_NAME_GET, 0, true, SYSTEM_SET, {key("_name")}, true, true) ||
+                    !installMember(proto, snapshot, "enabled", SYSTEM_GET, 0, true, COMPONENT_DEFAULT_ENABLED_SET, {key("_enabled")}, true, true) ||
+                    !installMember(proto, snapshot, "__scriptAsset", COMPONENT_SCRIPT_ASSET, 0, true, NO_SETTER, {}, true, true) ||
+                    !installMember(proto, snapshot, "_isOnLoadCalled", COMPONENT_LOAD_STATE, 0, true, NO_SETTER, {}, true, true) ||
+                    !installMember(proto, snapshot, "_getRenderScene", COMPONENT_RENDER_SCENE, 0, false, NO_SETTER, {}, true, true)) return false;
+                for (const char* name : {"addComponent", "getComponent", "getComponents", "getComponentInChildren", "getComponentsInChildren"})
+                    if (!installMember(proto, snapshot, name, COMPONENT_NODE_CALL, 1, false, NO_SETTER, {key(name)}, true, true)) return false;
+                for (const auto& entry : {std::pair<const char*, const char*>{"internalUpdate", "update"}, {"internalLateUpdate", "lateUpdate"}, {"internalPreload", "__preload"}, {"internalOnLoad", "onLoad"}, {"internalStart", "start"}, {"internalOnEnable", "onEnable"}, {"internalOnDisable", "onDisable"}})
+                    if (!installMember(proto, snapshot, entry.first, SYSTEM_GET, 0, true, NO_SETTER, {key(entry.second)}, true, true)) return false;
+            }
         }
         if (!get(setup, "requestInstallers", value)) return false;
         if (truth(value)) {

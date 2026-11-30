@@ -1,0 +1,90 @@
+function installComponentPublicAPIFixture(cc, mode) {
+    const { director, DirectorEvent: E } = cc, load = director.loadScene;
+    director.loadScene = function (_name, launched, unloaded) {
+        director.loadScene = load; director.runSceneImmediate(new cc.Scene('Component public API'), unloaded, launched);
+        setTimeout(() => run().catch(error => { console.error('COMPONENT_PUBLIC_API_FAILED ' + error.stack); cc.game.end(); }), 250); return true;
+    };
+    async function run() {
+        const native = mode === 'ON', observations = [], results = [], trace = [], proto = cc.Component.prototype;
+        const marker = jsb.fileUtils.getWritablePath() + 'component-api-restarted', restarted = jsb.fileUtils.isFileExist(marker);
+        const raw = Symbol('component API error'), token = {}; director.pause();
+        const check = (value, message) => { if (!value) throw Error(message); };
+        const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { threw: true, error }; } } };
+        const attempt = (name, action) => { observations.push(name); driver.action = action; check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
+        const call = (name, action) => { const outcome = attempt(name, action); if (outcome.threw) throw outcome.error; return outcome.value; };
+        const save = name => results.push({ name, trace: trace.splice(0) });
+        class User extends cc.Component {}
+        cc._decorator.ccclass('Component.API.User')(User);
+        const host = new cc.Node('component host'); host.active = false;
+        const user = host.addComponent(User), sprite = host.addComponent(cc.Sprite), child = new cc.Node('child'); child.parent = host;
+        const childSprite = child.addComponent(cc.Sprite), detached = new User();
+        call('names', () => { check(user.name === 'component host<User>' && sprite.name === 'component host<Sprite>' && detached.name === 'User', 'default native/script names'); }); save('names');
+        call('named', () => { user.name = 'explicit'; check(user.name === 'explicit', 'explicit component name'); user.name = ''; }); save('named');
+        call('name-invalid-native', () => { user.name = token; check(user.name === 'component host<User>', 'native string field retains previous value for invalid input'); }); save('name-invalid-native');
+        const getter = Object.getOwnPropertyDescriptor(proto, 'name').get;
+        const setter = Object.getOwnPropertyDescriptor(proto, 'name').set;
+        call('name-borrowed-set', () => { const value = {}; setter.call(value, token); check(value._name === token && getter.call(value) === token, 'borrowed name remains uncoerced'); }); save('name-borrowed-set');
+        let nameReads = 0;
+        call('name-reread', () => { check(getter.call({ get _name() { ++nameReads; trace.push('name'); return nameReads === 1 ? token : 'second'; } }) === 'second', 'truthy name read twice'); }); save('name-reread');
+        const receiver = { _name: '', constructor: User, get node() { trace.push('node'); return { get name() { trace.push('node-name'); return { [Symbol.toPrimitive](hint) { trace.push(hint); return 'coerced'; } }; } }; } };
+        call('name-node-order', () => { check(getter.call(receiver) === 'coerced<User>', 'template string conversion'); });
+        check(trace.join() === 'node,node,node-name,string', 'node reread and string hint'); save('name-node-order');
+        check(attempt('name-error', () => getter.call({ get _name() { throw raw; } })).error === raw, 'original name getter exception'); save('name-error');
+        const methods = ['addComponent', 'getComponent', 'getComponents', 'getComponentInChildren', 'getComponentsInChildren'];
+        for (const name of methods) {
+            call(name, () => {
+                const value = proto[name].call(user, name === 'addComponent' ? cc.UIOpacity : cc.Sprite, 'ignored');
+                if (name === 'addComponent') check(value instanceof cc.UIOpacity && value.node === host, 'added native component');
+                else if (name === 'getComponent') check(value === sprite, 'same first component');
+                else if (name === 'getComponents') check(value.length === 1 && value[0] === sprite, 'ordered component array');
+                else if (name === 'getComponentInChildren') check(value === childSprite, 'depth-first child component');
+                else check(value.length === 2 && value[0] === sprite && value[1] === childSprite, 'depth-first components');
+            }); save(name);
+            let target;
+            call(name + '-override', () => {
+                target = { get [name]() { trace.push('method'); return function (...args) { trace.push('invoke'); check(this === target && args.length === 1 && args[0] === token, 'actual receiver and one argument'); return token; }; } };
+                check(proto[name].call({ get node() { trace.push('node'); return target; } }, token, raw) === token, 'actual override result');
+            }); check(trace.join() === 'node,method,invoke', 'forward lookup order'); save(name + '-override');
+            check(attempt(name + '-error', () => proto[name].call({ node: { get [name]() { throw raw; } } }, token)).error === raw, 'original method getter exception'); save(name + '-error');
+        }
+        for (const [name, field] of [['internalUpdate', 'update'], ['internalLateUpdate', 'lateUpdate'], ['internalPreload', '__preload'], ['internalOnLoad', 'onLoad'], ['internalStart', 'start'], ['internalOnEnable', 'onEnable'], ['internalOnDisable', 'onDisable'], ['internalOnDestroy', 'onDestroy']]) {
+            const read = Object.getOwnPropertyDescriptor(proto, name).get;
+            call(name, () => {
+                let reads = 0;
+                check(read.call({ get [field]() { ++reads; return token; } }) === token && reads === 1, 'actual lifecycle property');
+                check(read.call({}) === undefined, 'missing lifecycle property');
+                try { read.call({ get [field]() { throw raw; } }); throw Error('missing getter error'); } catch (error) { check(error === raw, 'original lifecycle getter error'); }
+            }); save(name);
+        }
+        const enabled = Object.getOwnPropertyDescriptor(proto, 'enabled');
+        const local = { _enabled: true, get node() { trace.push('node'); return { get activeInHierarchy() { trace.push('active'); return false; } }; } };
+        call('enabled-same', () => { check(enabled.set.call(local, true) === undefined && enabled.get.call(local), 'same enabled return and state'); }); check(!trace.length, 'same enabled short-circuit'); save('enabled-same');
+        call('enabled-local', () => { check(enabled.set.call(local, token) === undefined && local._enabled === token, 'unmounted borrowed setter retains value'); }); check(trace.join() === 'node,active', 'enabled write before active read'); save('enabled-local');
+        const scheduler = director._compScheduler, descriptors = Object.getOwnPropertyDescriptors(scheduler);
+        Object.defineProperties(scheduler, {
+            enableComp: { configurable: true, value(value) { trace.push('enable'); check(value === local, 'enabled target'); return token; } },
+            disableComp: { configurable: true, value(value) { trace.push('disable'); check(value === local, 'disabled target'); return token; } },
+        });
+        Object.defineProperty(local, 'node', { configurable: true, value: { activeInHierarchy: true } });
+        try {
+            call('enabled-active', () => { check(enabled.set.call(local, false) === undefined && enabled.set.call(local, true) === undefined, 'setter returns undefined'); }); check(trace.join() === 'disable,enable', 'scheduler order'); save('enabled-active');
+        } finally {
+            for (const name of ['enableComp', 'disableComp']) { if (descriptors[name]) Object.defineProperty(scheduler, name, descriptors[name]); else delete scheduler[name]; }
+        }
+        const flags = Object.getOwnPropertyDescriptor(proto, '_isOnLoadCalled').get;
+        call('load-state', () => { check(flags.call({ _objFlags: { [Symbol.toPrimitive](hint) { trace.push(hint); return 0x4001; } } }) === 0x4000, 'load mask and coercion'); }); check(trace.join() === 'number', 'bitwise number hint'); save('load-state');
+        check(attempt('load-state-error', () => flags.call({ _objFlags: 1n })).error instanceof TypeError, 'mixed BigInt bitwise error'); save('load-state-error');
+        call('script-asset', () => { check(Object.getOwnPropertyDescriptor(proto, '__scriptAsset').get.call(null) === null, 'script asset placeholder'); }); save('script-asset');
+        call('render-scene', () => { check(proto._getRenderScene.call({ node: { scene: { renderScene: token } } }) === token, 'node render scene'); }); save('render-scene');
+        let reads = 0;
+        const sceneReceiver = { get _sceneGetter() { ++reads; trace.push('scene-getter'); return function () { check(this === sceneReceiver, 'scene getter this'); return token; }; } };
+        call('render-scene-override', () => { check(proto._getRenderScene.call(sceneReceiver) === token && reads === 2, 'scene override re-read'); }); save('render-scene-override');
+        check(attempt('render-scene-error', () => proto._getRenderScene.call({ get _sceneGetter() { throw raw; } })).error === raw, 'original scene getter error'); save('render-scene-error');
+        detached._destroyImmediate(); host._destroyImmediate(); driver.action = driver.result = null; director.resume();
+        const sampleFile = jsb.fileUtils.getWritablePath() + (restarted ? 'sample-2.json' : 'sample-1.json');
+        jsb.fileUtils.writeStringToFile(JSON.stringify({ native, restarted, observations, results }), sampleFile);
+        console.log('COMPONENT_PUBLIC_API ' + JSON.stringify({ sampleFile }));
+        if (native && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(E.END_FRAME, () => __restartVM()); }
+        else cc.game.end();
+    }
+}

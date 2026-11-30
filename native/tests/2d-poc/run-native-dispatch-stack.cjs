@@ -63,7 +63,7 @@ if (fs.readFileSync(source, 'utf8').includes('bool nodeAddComponent(')) {
         'component addition handlers bounded independently');
 }
 frames.camera = allocation(currentObject, 'builtinCameraCall');
-for (const [name, symbol] of [['canvasView', 'canvasViewCall'], ['rendererCleanup', 'rendererShellCleanup']]) {
+for (const [name, symbol] of [['canvasView', 'canvasViewCall'], ['rendererCleanup', 'rendererShellCleanup'], ['componentPublic', 'componentPublicCall']]) {
     if (!fs.readFileSync(source, 'utf8').includes('bool ' + symbol + '(')) continue;
     frames[name] = allocation(currentObject, symbol);
     assert.ok(frames[name].bytes < 16384, name + ' handler stack bounded independently');

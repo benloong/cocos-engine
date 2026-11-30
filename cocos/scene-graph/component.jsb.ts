@@ -265,7 +265,7 @@ const restoredNodes = new WeakMap<Component, Component['node']>();
 const nativeComponentState = jsb.Node._installNativeShell?.length === 5
     ? jsb.Node._installNativeShell(undefined, { componentState: {
         nativeNamespace: n2d, restoredNodes, activationState, nativeActivation, nativeFlagAccessors,
-        requestInstallers: true,
+        requestInstallers: true, api: true,
         dispatch: activationDispatch, frames: nativeFrames, legacy: legacyCC,
         prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype),
         activation: { prototype: NodeActivator.prototype, descriptors: Object.getOwnPropertyDescriptors(NodeActivator.prototype) },
