@@ -3963,6 +3963,14 @@ node native/tests/2d-poc/verify-mask-render-ownership.cjs
 
 复验：`node native/tests/2d-poc/verify-component-default-model.cjs`。检查点绑定源码、六组播放器及其配置、核心二进制、SDK、原始覆盖日志、编译清单与 ON/OFF 预处理文件的哈希。Windows GL 测试串行，所有播放器均在对应构建终态成功后运行；最终栈检查期间未切换其缓存配置。[检查点](acceptance/native-2d-20261130/native-component-default-model-checkpoint.json) · [架构后续](native-component-object-model-audit.md)
 
+## 公开 Node 克隆与真实用户组件适配
+
+`7b610ed0c7` 已将 Native Node 的新建克隆路径接入 C++ 图复制核心。真实用户构造返回唯一的 ScriptComponent 身份，C++ 复制内置配置并负责强引用数组、层级、内部引用重映射、构造默认拓扑处理和失败退休；JSB 保留用户字段及序列化元数据职责。进入复制前提交已反序列化的层级/组件引用，过期缓存不能覆盖实际 Native 变更。SpriteAtlas 由 Sprite 以裸指针成对持有并在逻辑退休释放。内部协议与辅助函数不生成脚本导出，不增加 C++ 序列化、智能指针或 Web 改动。
+
+两份核心配置各50轮克隆、各19项核心及原 PoC 压力断言通过。两次 VM 的36个新克隆区间中，内置复制、资产/样式、原生字段权威、事件交付、匿名 Node 及克隆 Button 点击共12个区间无引擎脚本；另24个仍有引擎基类构造、注册用户 Node 元数据、Canvas 视图或 Graphics/Mask 清理函数，明确继续设门禁。既有1,570个区间及8个触摸包无引擎脚本，原50个构造区间行为一致。七份播放器覆盖诊断 ON/OFF、仅组件、普通 Release ON → OFF → ON 和恢复后的诊断 ON，旧 SDK、47项 Jest、14个 C++/头文件格式和最终 ON 栈复核通过。
+
+复验：`node native/tests/2d-poc/verify-script-clone-bridge.cjs`。[职责、失败修复及限制](native-script-clone-bridge.md) · [252项证据检查点](acceptance/native-2d-20261130/native-script-clone-bridge-checkpoint.json)。整帧、当前源码完整 Windows 队列、构造/getter 跨阶段交错、Scene/SceneGlobals、Native Prefab、启动稳定性、发布性能和其他平台门禁继续开放。以下为上一批 C++ 核心的历史范围。
+
 ## C++ 节点与内置组件复制核心
 
 `43b094d8a0` 将 Node 的 C++ instantiate/onBatchCreated 接入私有图复制核心，支持普通 Node 与15种内置组件；Node 持有复制后的组件数组，原生配置、图内引用、共享资产、顺序和未激活状态均由 C++ 处理。RichText 的真实运行时段子节点在激活时重建，作者节点保留；Mask 自持路径辅助图重映射并保有独立引用。复制不包含运行时监听、缓存或 Graphics 绘图命令，不实现 C++ 序列化，也不新增脚本导出、智能指针或 Web 产品改动。

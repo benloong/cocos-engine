@@ -11,7 +11,7 @@
 | [Label](../native/cocos/2d/components/Label.h) | `0419088271` 移除内嵌 Sprite，直接持有 RenderEntity、字形四边形和提交缓冲区；不再挂载隐藏 Sprite 或复制一套组件材质状态。 | Label 子项已验收；默认构造/挂载已由 `b8d8d087a8` 收口，旧绑定只留在 OFF 构建。继续原生复制和实现隐藏。 |
 | [Mask](../native/cocos/2d/components/Mask.h) 与 [Graphics](../native/cocos/2d/components/Graphics.h) | `34263590d0` 移除 Mask 内嵌 Graphics，改为自持模板几何和私有 GraphicsMesh 提交存储；路径源仍是其自身 Node 持有的公开 Graphics 组件。 | 此渲染所有权子项已验收；GraphicsMesh 不继承 Component，也不生成脚本绑定。 |
 | [Batcher2d::RootNodeEntry](../native/cocos/2d/renderer/Batcher2d.cpp)、[Widget::TargetLink](../native/cocos/2d/framework/Widget.h) 和 [Button::TargetLink](../native/cocos/2d/framework/Button.h) | `a2555f1335` 已改为私有 NodeLifetimeObserver；三种辅助对象不再继承 Component 或占用节点组件槽位，弱链接不保有 Node。 | 此观察关系子项已验收；保留根节点排序、物理失效与事件退订，没有新增脚本导出。`b8d8d087a8` 已统一默认构造/挂载并验证 OFF 回退。 |
-| [Node::instantiate/onBatchCreated](../native/cocos/core/scene-graph/Node.cpp) | `43b094d8a0` 移除 C++ 占位中止，接入私有 NodeCloneContext，支持普通 Node、15 种内置组件及原生引用重映射；两种组件配置各完成50 轮无 VM 测试。 | 当前 JSB 通用克隆入口仍走原有绑定算法。继续接入真实用户构造/字段适配，再切换 JSB；Scene/SceneGlobals 与 Prefab 尚未支持，不能签收整个原生实例化目标。 |
+| [Node::instantiate/onBatchCreated](../native/cocos/core/scene-graph/Node.cpp) | `43b094d8a0` 建立 C++ 图复制核心，`7b610ed0c7` 将公开 Node._instantiate 的新建路径接入该核心，实际用户构造返回的 ScriptComponent 直接进入目标 Node 数组；JSB 仅处理包装对象、用户值和序列化暂存引用。 | 此桥接子项已完成专项验收。Scene/SceneGlobals、Native Prefab、脚本引擎基类构造及剩余薄壳回调仍未完成，不能签收整个原生实例化目标。 |
 | [Prefab](../cocos/scene-graph/prefab/prefab.ts) | 仍是共享 TS Asset 子类，持有 data、策略、创建函数与次数；没有 Native 专用 Prefab 薄壳及原生 Prefab 类。 | 原生平台使用 C++ Prefab 对象与运行时实例化；JSB 保留公开类型、类元数据和序列化接入，Web 不改。 |
 | [Component JSB](../cocos/scene-graph/component.jsb.ts) | 用户组件的 super 仍经过 TS ScriptInstance 和 Component 字段初始化。 | C++ 处理引擎基类构造、身份和状态安装；仅用户构造体、字段初始化及实际用户回调执行脚本。内部 ScriptComponent 不新增公开脚本构造器。 |
 
@@ -24,7 +24,7 @@
 1. 先完成当前源码的完整 Windows 队列、普通 Release 回退、12 项无 VM 核心测试和查询身份验证。队列期间不改产品源码，保留失败队列和原始证据。
 2. 建立 ScriptComponent/Prefab 实际构造基线：注册及匿名用户类、派生类、用户构造异常、Node 克隆、三种公开优化策略、引用重定向和 createNode 回调。私有缓存与计数只作诊断，不将它们固化为脚本公开接口。加载和反序列化单列，不能借此跳过运行时实例化的脚本执行。
 3. 内部组件与默认对象所有权已分批收口。RichText 段/测量组件由 Node 持有，Label 内嵌 Sprite、Mask 内嵌 Graphics 已移除，Batcher/Widget/Button 辅助对象已迁为私有观察关系。`b8d8d087a8` 在 Native API ON 构建中统一普通构造、工厂、挂载、启停及销毁，移除实例模式判断与借用列表，没有新增同义状态位、NativeComponent 或 setBorrowedNode。OFF 编译边界保留旧后端，并独立验证。默认 Native 中保留的旧适配方法不再建立挂载关系；公开接口隐藏仍是后续门禁。下一步按第4项建立真正的原生复制核心。
-4. `43b094d8a0` 已完成普通 Node/内置组件复制核心与无 VM 验证。下一步接入 ScriptComponent 的真实用户构造和用户字段适配，切换 JSB 通用克隆入口，再完成 Scene/SceneGlobals 和 C++ Prefab。保持挂载顺序、资产引用及未激活状态；复制不实现 C++ serialize/deserialize，也不将引擎默认组件的构造交给 JSB。
+4. `43b094d8a0` 已完成普通 Node/内置组件复制核心与无 VM 验证，`7b610ed0c7` 已接入公开 Node 克隆与真实脚本适配。继续关闭脚本引擎基类构造、Canvas 视图桥接与 Graphics/Mask 失败清理残留，再完成 Scene/SceneGlobals 和 C++ Prefab。保持挂载顺序、资产引用及未激活状态；复制不实现 C++ serialize/deserialize，也不将引擎默认组件的构造交给 JSB。
 5. C++ Prefab 继承 Asset，以裸指针及成对引用管理模板 Node；缓存和实例化计划为 Native 私有实现。公开 data、策略、persistent、validate、createNode、compileCreateFunction 等入口按现有语义验证；序列化字段由 Prefab.jsb.ts 接入。原生缓存不通过新增脚本类、构造器、字段或管理服务导出。
 6. C++ 接管用户组件的引擎基类构造。保留公开 Component 的注册身份、用户继承、newTarget、字段初始化顺序和原始异常；内置 Native 组件仍只能访问，不能从脚本继承。随后再次核对 UI/Root/注册表的状态权威和内部导出清单。
 
@@ -95,6 +95,14 @@ Mask 自己构建矩形、椭圆和圆角几何；自定义路径观察公开 Gr
 编译定义已改为 CMake PUBLIC。冻结 Ninja 清单覆盖引擎及实际链接引擎的所有 C++ 调用方；编译器预处理结果证明 ON 的 Component、Node 和绑定不含旧模式判断与借用列表，OFF 仍含旧路径。改变 ON/OFF 后必须完整重编译引擎及调用方，不能混用两种布局的旧对象或库。
 
 仅组件配置保留一次状态 `0xc0000008`、空日志的启动退出。相同二进制重跑及随后三次串行复测、上一里程碑对照均通过，根因仍未确定，未将其作为已修复问题。当前子项的功能证据不关闭完整 Windows 稳定性、性能、真实平台输入/像素、Debug/Editor 或其他平台门禁。下一步为原生节点/内置组件复制，再接 C++ Prefab 和 ScriptComponent 引擎基类构造；序列化继续在 JSB 薄壳。[检查点](acceptance/native-2d-20261130/native-component-default-model-checkpoint.json)
+
+## 公开 Node 克隆与真实脚本适配检查点
+
+产品提交 `7b610ed0c7`。Native Node 的公开克隆入口已切换到 C++ 核心；实际用户构造返回的 ScriptComponent 就是最终挂载对象，不再预先创建第二个身份。JSB 负责用户值及序列化元数据的投影，C++ 保有源/目标图、复制内置配置、处理构造默认拓扑、引用重映射、挂载与失败退休。内置配置不依赖薄壳字段恢复；Sprite 的 Atlas 引用也由 C++ 显式持有和释放。实际继承类型、构造/字段复制的子节点先行顺序、共享/循环值、事件目标、异常及显式嵌套实例化都有专项断言。
+
+本批源图投影只提交 JSB 已反序列化的引用，不增加 C++ 序列化器。组件恢复及 Native 层级变更与过期缓存之间的权威关系经过 Prefab 回归验证。新辅助函数及克隆钩子不导出到脚本；生成绑定的方法清单与上一批对照，不新增智能指针，不改 Web。
+
+检查点与限制见 [Native Node 克隆与脚本适配](native-script-clone-bridge.md)。脚本引擎基类构造、注册用户 Node 的元数据函数、Canvas 视图回调和 Graphics/Mask 默认清理仍有引擎脚本；Scene/SceneGlobals、Native Prefab、构造/getter 跨阶段交错的完整兼容性及当前源码完整 Windows 队列继续设门禁。以下 C++ 核心记录保留为前一阶段历史范围。
 
 ## C++ 节点与内置组件复制核心检查点
 

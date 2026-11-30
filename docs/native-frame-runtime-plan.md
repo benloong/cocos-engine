@@ -8,6 +8,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-30 公开 Node 克隆已接入 C++ 图与真实用户组件。** 产品提交 `7b610ed0c7` 切换 Native Node 的公开克隆入口，真实用户构造提供唯一的 ScriptComponent 身份；C++ 负责图、配置、引用重映射、挂载和失败退休，JSB 适配用户字段及序列化元数据。子层级暂存引用在入口提交，已有 Native 变更优先；SpriteAtlas 引用改由 Sprite 在 C++ 持有。无 VM 核心、36个克隆区间、50个原构造区间及1,570个既有零引擎脚本区间和8个触摸包已通过专项检查，回退结果以本批检查点为准。尚有脚本引擎基类构造、Canvas 视图回调、Graphics/Mask 默认清理及注册用户 Node 元数据函数执行引擎脚本，不增加零执行豁免。下一步推进这些残留，再接 Native Prefab、Scene/SceneGlobals 及完整 Windows 队列。整帧、稳定性和性能门禁继续开放。[职责与复验](native-script-clone-bridge.md)
+
 **2026-11-30 C++ 节点与内置组件复制核心已完成专项验证。** 产品提交 `43b094d8a0` 将 Node 的 C++ 实例化入口接入私有 NodeCloneContext，原生分配普通 Node 与15种内置组件、复制配置并重映射图内引用，保持未激活状态和 Node 强引用数组。两种配置各50轮无 VM 克隆、19项核心测试、Native 模型压力与完整旧路径 PoC、1,570个既有零引擎脚本区间及8个触摸包、旧 SDK、普通 Release ON、47项 Jest、格式和72字节栈检查通过。当前 JSB 通用克隆入口尚未切换，真实用户构造/字段适配、Scene/SceneGlobals、Prefab 和脚本引擎基类构造继续按依赖推进。本批没有重新签收完整 Windows 队列、ON → OFF → ON 发布回退、性能或整帧目标。[检查点](acceptance/native-2d-20261130/native-node-clone-core-checkpoint.json) · [职责与下一步](native-component-object-model-audit.md#c-节点与内置组件复制核心检查点)
 
 **2026-11-30 默认 Native Component 对象模型已完成 Windows 功能验证。** `b8d8d087a8` 将身份分配移入 C++ 基类构造，普通保有引用的实例、工厂与 ScriptComponent 共用 Node 强引用数组，默认构建不声明 isManagedComponent 或编译旧借用列表。旧后端仅保留在 OFF 编译边界，未增加实例模式状态位。PUBLIC 编译定义统一引擎与调用方布局，真实预处理和冻结编译清单均核验。18 项 ON 核心、9 项 OFF 核心及完整旧路径 PoC、Native 模型/调度集成、100 轮12,800 包装对象压力测试、1,570 个零引擎脚本区间及8 个触摸包区间、旧 SDK、仅组件行为复验、普通 Release ON → OFF → ON、Camera/Canvas、Widget、组合绘制、47 项 Jest、格式和最终 ON 栈检查通过。仅组件配置的一次空日志启动退出仍未确定根因，连续复测通过并保留记录；完整 Windows 稳定性门禁继续开放。Web 未改，未新增脚本导出、智能指针或 C++ 序列化。下一步实现 C++ 节点/内置组件复制核心，再接 Prefab、脚本引擎基类构造和实现隐藏。[检查点](acceptance/native-2d-20261130/native-component-default-model-checkpoint.json) · [对象模型与边界](native-component-object-model-audit.md#默认-native-构造挂载与生命周期检查点)
