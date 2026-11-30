@@ -268,6 +268,20 @@ Node/UITransform 原有默认值快速路径优先，其他函数通过身份查
 
 证据见[默认值工厂检查点](acceptance/native-2d-20261201/native-component-default-factories.json)，复验：`node native/tests/2d-poc/verify-component-default-factories.cjs`。后续继续处理公开值类型 API、其余字段与完整图协议，再推进活跃根、嵌套/覆盖及 Scene/SceneGlobals。完整 Windows 队列基线仍为 `1a53408485`；整帧、当前完整队列、发布回退、稳定性、性能及其他平台门禁保持开放。
 
+## Vec3 夹角、插值与私有缓存
+
+C++ 接管 `angle`、`signedAngle`、`slerp` 和 `transformQuat`，沿用现有 Vec3 类型和元数据入口。`signedAngle` 的一个交叉积缓存，以及 `slerp` 的三个 Vec3 缓存和一个普通四元数字段对象，分别存放在对应绑定函数的私有状态中；不新增静态原生根、玩家可见缓存或 JSB 接口。缓存只在安装阶段创建，运行时共享缓存并保留原有重入行为。四个静态方法不读取调用者的 `this`，因此不接入用于严格实例接收者的永久代理登记。Web、JSB 源码与序列化职责不变，没有新增智能指针。
+
+保留逐次 getter、逐项计算和输出别名，四元数变换不提前读取全部输入，也不提前转换用户对象。夹角按原次序重新读取坐标；有符号夹角动态取得 angle、cross、dot，正分支原样返回 angle，负分支保留 Number/BigInt 取负。插值保留零向量、同向、反向和一般分支，以及动态方法取得、用户数值转换和最终返回值的次序。反向分支的四元数缓存经 transformQuat 用户覆写可被观察和修改，仍在原位置逐字段更新，重入时复用同一对象。
+
+冻结 `4444b6593d` 播放器与当前播放器使用同一 SDK。两个 VM 共298个专项区间，含引擎 JS 的区间由290降至0；其余8个为原本就不进入函数体的禁止构造检查。函数描述符、匿名函数名称、不可构造性、任意调用接收者、原始 Symbol 异常、类型转换和回调轨迹一致。三角函数与数值结果以小数点后10位比较，并单列 NaN、Infinity、BigInt 与负零，不声称跨数学库逐位相同。普通 Release 结果一致；OFF 的149个专项区间中145个实际执行引擎 JS，数值与调用顺序一致。与静态运算、默认工厂、组件字段及 C++/脚本 Prefab 回归合计，1,680个区间为零引擎 JS。
+
+缓存跨调用、重入和 GC 的保活已观察通过。运算测试返回独立作用域后，额外验证仅保留 signedAngle、先释放 slerp，最后释放 signedAngle；ON 的旧、新播放器和普通 Release 中两个缓存仍可达，OFF 中两者均随各自函数释放后回收。删除函数后的 ON 回收未签收。这些 GC 观察单独记录，不作为数值回退失败或内存门禁通过。尚需排查既有声明/函数保活关系，验证释放和 VM 重建；不能据此关闭构造器的缓存归属前置门禁。
+
+最终 Windows x64/V8 ON、OFF 与普通 Release 构建和串行运行批次均实际退出0。新增三个 Vec3 处理函数的独立栈诊断：值操作488字节、静态运算360字节、夹角/插值584字节；分派外层64字节、主体27,368字节。该诊断不代表完整调用栈或性能签收。直接 Vec3 构造的两个区间、缓存4个残留及其他默认值6个残留保持不变。
+
+证据见[夹角与插值检查点](acceptance/native-2d-20261201/native-vec3-interpolation.json)，复验：`node native/tests/2d-poc/verify-vec3-interpolation.cjs`。完整 Windows 队列仍以 `1a53408485` 为基线；直接构造器、其他 Vec3 API、完整图、整帧、七配置发布回退、启动稳定性、性能与其他平台门禁继续开放。
+
 ## Vec3 静态运算与投影依赖
 
 在保留原 Vec3 类型对象的前提下，C++ 接管16个静态方法：`copy`、`add`、`subtract`、`multiply`、`divide`、`multiplyScalar`、`scaleAndAdd`、`lerp`、`normalize`、`dot`、`cross`、`len`、`lengthSqr`、`project`、`projectOnPlane` 和 `generateOrthogonal`。既有静态 `set` 继续使用原生实现，不重复计入新增范围。绑定使用已有私有元数据和初始化入口，JSB 薄壳与 Web 源码均未修改，没有新增玩家接口、智能指针或 C++ 序列化。

@@ -152,6 +152,11 @@ for (const [name, symbol] of [['forward', 'builtinForwardCall'], ['lighting', 'b
     assert.ok(frames[name].bytes < 16384, name + ' handler stack bounded independently');
 }
 assert.ok(frames.before.bytes > frames.baseline.bytes * 2, 'original failing growth reproduced');
+for (const [name, symbol] of [['vec3Value', 'vec3ValueCall'], ['vec3Static', 'vec3StaticCall'], ['vec3Interpolation', 'vec3InterpolationCall']]) {
+    if (!fs.readFileSync(source, 'utf8').includes('bool ' + symbol + '(')) continue;
+    frames[name] = allocation(currentObject, symbol);
+    assert.ok(frames[name].bytes < 16384, name + ' handler stack bounded independently');
+}
 console.log('NATIVE_DISPATCH_STACK_SIZES', JSON.stringify(Object.fromEntries(Object.entries(frames).map(([name, frame]) => [name, frame.bytes]))));
 assert.ok(frames.current.bytes <= frames.baseline.bytes + 256, 'dispatcher stayed within baseline ABI bookkeeping');
 assert.ok(frames.camera.bytes < 16384, 'camera handler stack bounded independently');
