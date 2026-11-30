@@ -4,9 +4,13 @@ C++ 改动遵循相邻 Cocos Native 代码的命名、声明和对象管理习�
 
 PoC 每批构建前检查可用空间，里程碑后清理临时运行目录中的哈希相同 DLL，保留活动缓存、回退快照、SDK、资源与验收证据。2026-11-30 克隆核心检查点后清理540个临时目录中的22,140个重复 DLL，回收35.3 GiB；130项保护哈希复核通过，删除目标均已确认不存在。清理后的临时目录重放时，从记录的对应来源恢复 DLL。[本批清理记录](acceptance/native-2d-20261130/native-poc-build-cleanup-node-clone-core.json)
 
+Canvas 验证轮开始前另清理1,239个哈希相同的临时 DLL，回收1.98 GiB；选定缓存、播放器及 SDK 哈希不变。当时剩余295.31 GiB，后续构建前继续检查。[本轮清理记录](acceptance/native-2d-20261130/native-poc-build-cleanup-canvas-round.json)
+
 P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范围见下表。整帧阶段 0–6 描述从平台节拍到渲染和帧末的迁移。组件阶段 P0–P7 描述其中的组件生命周期工作。M0–M6 是已签收的 Windows 2D 渲染工作，提供像素与性能基线。
 
 ## 已交付与下一步
+
+**2026-11-30 Canvas 视图同步与 Graphics/Mask 清理已迁入 C++。** 产品提交 `327fb085ea` 接管默认视图同步、监听状态与清理编排；JSB 仅交接原型、描述符和引用，不改 Web。26 种操作、两次 VM 共52个区间与旧实现行为一致，引擎脚本区间由48个降至0；克隆专项的 Canvas/Graphics/Mask 残留消除，达到0/36。补齐父类异常、finally 清理异常、重复监听、getter 顺序和克隆监听状态验证。requiring-frame 诊断、其余 Component 方法、Native Prefab、Scene/SceneGlobals、完整当前源码 Windows 队列与整帧发布门禁继续开放。[职责、验证与复验](native-canvas-shell-cleanup.md)
 
 **2026-11-30 Node.addComponent 编排已迁入 C++。** 产品提交 `2c28a46703` 负责类型/继承检查、依赖递归、真实构造、恢复事务、挂载、Canvas 根组件、通知和激活；默认 activateComp 复用 C++ 激活事务。新专项覆盖稀疏/重复依赖、自定义遍历与保留回调、原始异常、部分失败、通知重入、错误构造器和参数字符串转换，52个区间与旧实现行为一致，引擎脚本区间从52个降至4个，均为未知类名诊断的 requiring-frame.peek。构造专项30个区间已全部无引擎脚本，克隆仍有6/36个残留。未修改 Web，未新增类型导出、智能指针或 C++ 序列化；整帧与完整 Windows 队列门禁继续开放。[职责与复验](native-node-add-component.md)
 
