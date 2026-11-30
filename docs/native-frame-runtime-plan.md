@@ -505,3 +505,5 @@ Prefab 共享依赖执行器增量：普通复制/原生快照的构造、配置
 Prefab 暂存拓扑增量：子树导入的遍历、重复验证、重入和引用保活，以及组件列表的前缀/后缀替换与回滚移到 `NodeCloneTopology`。绑定保留有效脚本投影与原始异常，未改 JSB 薄壳。普通连接与缓存投影仍需继续合并为完整图协议，源图发现、全部字段、活跃根、嵌套与场景门禁不变。[职责与失败范围](native-prefab-runtime.md#暂存拓扑导入与组件替换事务) · [检查点](acceptance/native-2d-20261201/native-prefab-topology-core-checkpoint.json)
 
 Prefab 源图发现增量：普通源图与暂存 Native 拓扑共用迭代遍历，组件改为枚举辅助依赖，保留可见边和组件后序；批次创建也移除递归。新增预收集独立根用例复现并修复了构造顺序问题，20,000层发现与批次创建单列验证。V8 字段捕获、完整原生字段、活跃根、嵌套/覆盖及 Scene/SceneGlobals 继续推进，不据此签收完整图或整帧。[设计与限制](native-prefab-runtime.md#源图发现与暂存导入共用遍历) · [检查点](acceptance/native-2d-20261201/native-prefab-source-discovery-checkpoint.json)
+
+颜色默认值比较增量：Native Director 路径的公开 `Color.equals` 改为原生绑定，保留逐通道动态读取、短路、falsy 返回值和原始脚本异常。冻结播放器对照、ON/OFF 与普通 Release 通过；颜色比较及选定颜色/控件/Prefab 回归626个区间为零引擎 JS。缓存4个区间移除该 TS 函数，但缓存其他残留仍为6个区间；本批不签收完整 Windows 队列、发布回退、性能、稳定性或整帧。[职责与覆盖](native-prefab-runtime.md#原生颜色默认值比较) · [检查点](acceptance/native-2d-20261201/native-color-equals.json)

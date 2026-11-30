@@ -114,6 +114,7 @@ enum Method { FIELD,
               CAMERA_POST_GET,
               CAMERA_POST_SET,
               COLOR_TO_BITS,
+              COLOR_EQUALS,
               RECT_SET_VALUE,
               RECT_EQUALS,
               RECT_CONSTRUCT,
@@ -2846,7 +2847,7 @@ bool configureComponentValues(Value values) {
             for (const char* name : {"r", "g", "b", "a"}) {
                 if (!installMember(proto, descriptors, name, COLOR_GET, 0, true, COLOR_SET, {key(std::to_string(channel++).c_str())}, true, true)) return false;
             }
-            if (!installMember(proto, descriptors, "set", COLOR_SET_VALUE, 4, false, NO_SETTER, {}, true, true) || !installMember(proto, descriptors, "clone", COLOR_CLONE, 0, false, NO_SETTER, {}, true, true) || !installMember(proto, descriptors, "fromHEX", COLOR_FROM_HEX, 1, false, NO_SETTER, {}, true, true) || !get(values, "colorStatics", snapshot) || !snapshot->IsObject() || !installMember(constructor.As<v8::Object>(), snapshot.As<v8::Object>(), "fromUint32", COLOR_FROM_BITS, 2, false, NO_SETTER, {}, true, true) || !installMember(constructor.As<v8::Object>(), snapshot.As<v8::Object>(), "toUint32", COLOR_TO_BITS, 1, false, NO_SETTER, {}, true, true)) return false;
+            if (!installMember(proto, descriptors, "equals", COLOR_EQUALS, 1, false, NO_SETTER, {}, true, true) || !installMember(proto, descriptors, "set", COLOR_SET_VALUE, 4, false, NO_SETTER, {}, true, true) || !installMember(proto, descriptors, "clone", COLOR_CLONE, 0, false, NO_SETTER, {}, true, true) || !installMember(proto, descriptors, "fromHEX", COLOR_FROM_HEX, 1, false, NO_SETTER, {}, true, true) || !get(values, "colorStatics", snapshot) || !snapshot->IsObject() || !installMember(constructor.As<v8::Object>(), snapshot.As<v8::Object>(), "fromUint32", COLOR_FROM_BITS, 2, false, NO_SETTER, {}, true, true) || !installMember(constructor.As<v8::Object>(), snapshot.As<v8::Object>(), "toUint32", COLOR_TO_BITS, 1, false, NO_SETTER, {}, true, true)) return false;
         }
         if (!get(values, "rect", constructor)) return false;
         if (constructor->IsFunction() && !componentRect.isObject()) {
@@ -7386,6 +7387,24 @@ bool cameraShellCall(Method kind, Object data, Value receiver, const Arguments& 
         return initializeRect(result, coordinates);
     }
     if (kind == RECT_FACTORY) return capture(1, value) && construct(value, {arg(0), arg(1), arg(2), arg(3)}, value, result);
+    if (kind == COLOR_EQUALS) {
+        // Capture the receiver's storage before the falsy argument check, then
+        // read one channel at a time. User getters may mutate the next channel.
+        Value data;
+        if (!get(receiver, "_data", data)) return false;
+        result = arg(0);
+        if (!truth(result)) return true;
+        uint32_t index = 0;
+        for (const char* channel : {"r", "g", "b", "a"}) {
+            if (!get(data, key(std::to_string(index++).c_str()), value) || !get(arg(0), channel, other)) return false;
+            if (!value->StrictEquals(other)) {
+                result = v8::False(isolate());
+                return true;
+            }
+        }
+        result = v8::True(isolate());
+        return true;
+    }
     if (kind == COLOR_TO_BITS) {
         uint32_t packed = 0;
         int shift = 24;
