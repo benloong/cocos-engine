@@ -2,6 +2,24 @@
 
 产品提交 `ee6d6c459d` 建立 `cc::Prefab : Asset` 的 C++ 对象和克隆事务。初始核心检查点尚未导出到脚本；后续公开绑定、缓存与嵌套进展及未关闭门禁见下文。
 
+## 挂载移除与属性覆盖的原生算法
+
+C++ 接管已捕获 Native 调用入口的 applyMountedChildren、applyMountedComponents、applyRemovedComponents 和 applyPropertyOverrides。挂载子节点后的映射生成与递归展开也接到已有 C++ 实现，消除前一检查点中由 TS 挂载 helper 重新进入词法映射/展开函数的路径。仍调用实际 Node/Component API、动态数组方法和用户覆写，不创建第二套组件或节点模型，不增加脚本导出、JSB 算法、序列化或智能指针。
+
+保留 targetInfo、nodes/components、target.node 的重复读取，以及 includes/push、modifyParent、siblingIndex、getWritableComponents/splice 的接收者和顺序。父节点修改前的 push、siblingIndex 抛错前的映射、组件 push 抛错前的 node 赋值均按原实现保持可见，异常后停止后续操作，不擅自回滚既有副作用。移除时 indexOf 的原始返回值先比较，再原样传给 splice，保留用户转换及覆写。
+
+属性覆盖保留实际 Array.isArray、Number.parseInt/isInteger 的动态全局读取、原有数组长度/索引规则、路径 slice/pop、ValueType 的第二次取值和真实 set 调用，支持用户 Symbol.hasInstance。普通赋值的 RHS value getter 在最终属性键转换之前执行；差分实际发现初版将两者颠倒，已修复并保留初版 C++、播放器、夹具、报告及日志。新增用例证明 value getter 改变键后，写入使用改变后的键，而非只比较无副作用的转换次数。
+
+两个 VM 共78个专项区间，执行引擎 JS 的由78降至0；全部结果、数组快照及用户回调轨迹与冻结 `b6a4145a2e` 播放器一致。范围含对象/Symbol 键、数组边界、ValueType 身份与第二次读取、动态 Array/Number 及 hasInstance、原始 Symbol 异常、可见部分写入、重复读取、GC 和 VM 重建。未知 helper 校准仍有78个区间执行原脚本，结果一致；OFF 的39个区间全部执行脚本回退，普通 Release 两个 VM 的公开结果一致。普通 Release 不用于执行覆盖或性能结论。
+
+既有52个真实嵌套/递归区间的结果与前一检查点一致，包括实际挂载节点、挂载/移除脚本组件、父子所有权、重入和5000层映射 RangeError 恢复。先前剩余的 generateTargetMap/expandPrefabInstanceNode 两个挂载区间已消除，四个本批 helper 及其查找/映射/展开依赖均不再出现 TS 执行；但52个区间仍有46个包含 createNodeWithPrefab、访问器、CompPrefabInfo 构造等引擎脚本，完整嵌套流程仍未签收。
+
+绑定、目标覆盖、缓存、C++/脚本实例化及默认值的公开结果保持基线。专项与选定回归合计314个区间零引擎 JS，缓存旧 Mask 别名两个正校准继续计数。TypeScript/JSB/Web 未改，复用同一冻结 SDK，未重复未改变源码的 SDK/TypeScript 构建。最终 Windows ON/OFF 与普通 Release 均实际构建退出0；clang-format 12.0.1 改动范围检查通过，局部挂载/属性覆盖/赋值栈分别552/408/80字节，分派主体27,192字节，不签收完整调用栈或性能。
+
+入口范围仍是原生事件回调和 Native Prefab.onLoaded 所调用的已捕获 helper，普通 JS 直接调用内部 utils 函数仍执行其原函数体。map/expanded 的状态权威与内部隐藏尚未完成。下一步迁移 createNodeWithPrefab 的真实模板创建与根重定向/恢复，再处理访问器和元数据构造、状态权威与 Scene/SceneGlobals。证据见[挂载覆盖检查点](acceptance/native-2d-20261201/native-prefab-operations.json)，复验：`node native/tests/2d-poc/verify-prefab-operations.cjs`。
+
+完整 Prefab/场景、当前完整 Windows 队列、七配置回退、启动稳定性、性能、其他平台及整帧门禁继续开放；完整队列基线仍为 `1a53408485`。
+
 ## 嵌套展开控制与目标映射生成
 
 C++ 接管已捕获 Native 调用入口的嵌套根遍历、实例展开控制和目标映射生成。通过既有私有方法标记接入 Prefab.onLoaded；原生事件调用已捕获的 expandPrefabInstanceNode 回调时也使用该实现。普通 JS 直接调用内部 utils 函数仍执行原函数体。目标映射的 Node/Component 值保持现有原生包装身份，按非根实例 fileId 建立子映射；组件和子节点仍使用实际 forEach 方法、接收者与一个参数的回调，保留动态覆盖、稀疏数组及异常语义。

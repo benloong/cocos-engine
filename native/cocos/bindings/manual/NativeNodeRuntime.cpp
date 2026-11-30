@@ -621,6 +621,10 @@ enum Method { FIELD,
               PREFAB_EXPAND_CHILD,
               PREFAB_EXPAND_NESTED,
               PREFAB_EXPAND_ENTRY,
+              PREFAB_MOUNT_CHILDREN,
+              PREFAB_MOUNT_COMPONENTS,
+              PREFAB_REMOVE_COMPONENTS,
+              PREFAB_PROPERTY_OVERRIDES,
               PREFAB_CONSTRUCT };
 struct NativeMethod {
     se::Value function;
@@ -8634,6 +8638,35 @@ bool prefabTargetOverrides(Value node) {
         }
     }
 }
+bool configurePrefabOperations(Value setup, Object state, Value utilities, int script) {
+    constexpr const char* TARGET = R"JS(functiongetTarget(localID,targetMap){if(!localID){returnnull;}lettarget=null;lettargetIter=targetMap;for(leti=0;i<localID.length;i++){if(!targetIter){returnnull;}targetIter=targetIter[localID[i]];}target=targetIter;returntarget;})JS";
+    constexpr const char* CHILDREN = R"JS(functionapplyMountedChildren(node,mountedChildren,targetMap){if(!mountedChildren){return;}for(leti=0;i<mountedChildren.length;i++){constchildInfo=mountedChildren[i];if(childInfo&&childInfo.targetInfo){consttarget=getTarget(childInfo.targetInfo.localID,targetMap);if(!target){continue;}letcurTargetMap=targetMap;constlocalID=childInfo.targetInfo.localID;if(localID.length>0){for(leti=0;i<localID.length-1;i++){curTargetMap=curTargetMap[localID[i]];}}if(childInfo.nodes){for(leti=0;i<childInfo.nodes.length;i++){constchildNode=childInfo.nodes[i];if(!childNode||target.children.includes(childNode)){continue;}target.children.push(childNode);childNode.modifyParent(target);generateTargetMap(childNode,curTargetMap,false);childNode.siblingIndex=target.children.length-1;expandPrefabInstanceNode(childNode,true);}}}}})JS";
+    constexpr const char* COMPONENTS = R"JS(functionapplyMountedComponents(node,mountedComponents,targetMap){if(!mountedComponents){return;}for(leti=0;i<mountedComponents.length;i++){constcomponentsInfo=mountedComponents[i];if(componentsInfo&&componentsInfo.targetInfo){consttarget=getTarget(componentsInfo.targetInfo.localID,targetMap);if(!target){continue;}if(componentsInfo.components){for(leti=0;i<componentsInfo.components.length;i++){constcomp=componentsInfo.components[i];if(!comp){continue;}comp.node=target;target.getWritableComponents().push(comp);}}}}})JS";
+    constexpr const char* REMOVED = R"JS(functionapplyRemovedComponents(node,removedComponents,targetMap){if(!removedComponents){return;}for(leti=0;i<removedComponents.length;i++){consttargetInfo=removedComponents[i];if(targetInfo){consttarget=getTarget(targetInfo.localID,targetMap);if(!target||!target.node){continue;}constindex=target.node.components.indexOf(target);if(index>=0){target.node.getWritableComponents().splice(index,1);}}}})JS";
+    constexpr const char* PROPERTIES = R"JS(functionapplyPropertyOverrides(node,propertyOverrides,targetMap){if(propertyOverrides.length<=0){return;}lettarget=null;for(leti=0;i<propertyOverrides.length;i++){constpropOverride=propertyOverrides[i];if(propOverride&&propOverride.targetInfo){consttargetInfo=propOverride.targetInfo;target=getTarget(targetInfo.localID,targetMap);if(!target){continue;}lettargetPropOwner=target;constpropertyPath=propOverride.propertyPath.slice();if(propertyPath.length>0){consttargetPropName=propertyPath.pop();if(!targetPropName){continue;}for(leti=0;i<propertyPath.length;i++){constpropName=propertyPath[i];targetPropOwner=targetPropOwner[propName];if(!targetPropOwner){break;}}if(!targetPropOwner){continue;}if(Array.isArray(targetPropOwner)){if(targetPropName==='length'){targetPropOwner[targetPropName]=propOverride.value;}else{constindex=Number.parseInt(targetPropName);if(Number.isInteger(index)&&index<targetPropOwner.length){targetPropOwner[targetPropName]=propOverride.value;}}}elseif(targetPropOwner[targetPropName]instanceofValueType){targetPropOwner[targetPropName].set(propOverride.value);}else{targetPropOwner[targetPropName]=propOverride.value;}}}}})JS";
+    if (!valueType.isObject()) return true;
+    Value target;
+    if (!get(utilities, "getTarget", target)) return false;
+    if (!functionSource(target, TARGET, true, "src/cocos-js/cc.js", true) || target.As<v8::Function>()->ScriptId() != script) return true;
+    Value children;
+    if (!get(utilities, "applyMountedChildren", children)) return false;
+    if (!functionSource(children, CHILDREN, true, "src/cocos-js/cc.js", true) || children.As<v8::Function>()->ScriptId() != script) return true;
+    Value components;
+    if (!get(utilities, "applyMountedComponents", components)) return false;
+    if (!functionSource(components, COMPONENTS, true, "src/cocos-js/cc.js", true) || components.As<v8::Function>()->ScriptId() != script) return true;
+    Value removed;
+    if (!get(utilities, "applyRemovedComponents", removed)) return false;
+    if (!functionSource(removed, REMOVED, true, "src/cocos-js/cc.js", true) || removed.As<v8::Function>()->ScriptId() != script) return true;
+    Value properties;
+    if (!get(utilities, "applyPropertyOverrides", properties)) return false;
+    if (!functionSource(properties, PROPERTIES, true, "src/cocos-js/cc.js", true) || properties.As<v8::Function>()->ScriptId() != script) return true;
+    if (!state->CreateDataProperty(context(), key("valueType"), js(valueType)).FromMaybe(false)) return false;
+    if (!tagAssetMethod(children, PREFAB_MOUNT_CHILDREN, {setup, state})) return false;
+    if (!tagAssetMethod(components, PREFAB_MOUNT_COMPONENTS, {setup, state})) return false;
+    if (!tagAssetMethod(removed, PREFAB_REMOVE_COMPONENTS, {setup, state})) return false;
+    if (!tagAssetMethod(properties, PREFAB_PROPERTY_OVERRIDES, {setup, state})) return false;
+    return true;
+}
 bool configurePrefabExpansion(Value setup) {
     constexpr const char* MAP = R"JS(functiongenerateTargetMap(node,targetMap,isRoot){var_node$prefab;if(!targetMap){return;}if(!node){return;}letcurTargetMap=targetMap;constprefabInstance=(_node$prefab=node.prefab)==null?void0:_node$prefab.instance;if(!isRoot&&prefabInstance){targetMap[prefabInstance.fileId]={};curTargetMap=targetMap[prefabInstance.fileId];}constprefabInfo=node.prefab;if(prefabInfo){curTargetMap[prefabInfo.fileId]=node;}node.components.forEach(comp=>{if(comp.__prefab){curTargetMap[comp.__prefab.fileId]=comp;}});node.children.forEach(childNode=>{generateTargetMap(childNode,curTargetMap,false);});})JS";
     constexpr const char* INSTANCE = R"JS(functionexpandPrefabInstanceNode(node,recursively=false){var_node$prefab3;constprefabInstance=node==null?void0:(_node$prefab3=node.prefab)==null?void0:_node$prefab3.instance;if(prefabInstance&&!prefabInstance.expanded){createNodeWithPrefab(node);if(recursively){if(node&&node.children){node.children.forEach(child=>{expandPrefabInstanceNode(child,true);});}}consttargetMap={};prefabInstance.targetMap=targetMap;generateTargetMap(node,targetMap,true);applyMountedChildren(node,prefabInstance.mountedChildren,targetMap);applyRemovedComponents(node,prefabInstance.removedComponents,targetMap);applyMountedComponents(node,prefabInstance.mountedComponents,targetMap);applyPropertyOverrides(node,prefabInstance.propertyOverrides,targetMap);prefabInstance.expanded=true;}elseif(recursively){if(node&&node.children){node.children.forEach(child=>{expandPrefabInstanceNode(child,true);});}}})JS";
@@ -8652,6 +8685,7 @@ bool configurePrefabExpansion(Value setup) {
         if (!method->IsFunction() || method->IsProxy() || method.As<v8::Function>()->ScriptId() != script) return true;
         if (!state->CreateDataProperty(context(), key(name), method).FromMaybe(false)) return false;
     }
+    if (!configurePrefabOperations(setup, state, utilities, script)) return false;
     return tagAssetMethod(instance, PREFAB_EXPAND_INSTANCE, {setup, state}) && tagAssetMethod(nested, PREFAB_EXPAND_NESTED, {setup, state});
 }
 bool prefabMapSet(Value map, Value property, Value value) {
@@ -8718,6 +8752,125 @@ bool prefabExpansionCall(Method kind, Object data, Value setup, Value node, Valu
     if (!truth(roots)) return true;
     return get(value, "nestedPrefabInstanceRoots", roots) && make(PREFAB_EXPAND_ENTRY, "", 1, {setup, state}, method) && dynamic(roots, "forEach", {method}, ignored);
 }
+bool prefabOverrideAssign(Value owner, Value property, Value entry) {
+    Object object;
+    v8::Local<v8::Name> name;
+    Value value;
+    return owner->ToObject(context()).ToLocal(&object) && get(entry, "value", value) && native_pointer_property_key(property, name) && set(owner, name, value);
+}
+bool prefabPropertyOverrides(Value records, Value map, Value state) {
+    Value length;
+    int order;
+    bool unordered;
+    if (!get(records, "length", length) || !compare_native_pointer_values(length, v8::Integer::New(isolate(), 0), order, unordered)) return false;
+    if (!unordered && order <= 0) return true;
+    for (double index = 0;; ++index) {
+        bool inside;
+        if (!prefabIndexBefore(records, index, inside)) return false;
+        if (!inside) return true;
+        Value entry, info, localID, target, path, owner, property, constructor, array, value;
+        if (!get(records, v8::Number::New(isolate(), index), entry)) return false;
+        if (!truth(entry)) continue;
+        if (!get(entry, "targetInfo", info)) return false;
+        if (!truth(info)) continue;
+        if (!get(entry, "targetInfo", info) || !get(info, "localID", localID) || !prefabTarget(localID, map, target)) return false;
+        if (!truth(target)) continue;
+        owner = target;
+        if (!get(entry, "propertyPath", path) || !dynamic(path, "slice", {}, path) || !prefabIndexBefore(path, 0, inside)) return false;
+        if (!inside) continue;
+        if (!dynamic(path, "pop", {}, property)) return false;
+        if (!truth(property)) continue;
+        for (double part = 0;; ++part) {
+            Value name;
+            if (!prefabIndexBefore(path, part, inside)) return false;
+            if (!inside) break;
+            if (!get(path, v8::Number::New(isolate(), part), name) || !get(owner, name, owner)) return false;
+            if (!truth(owner)) break;
+        }
+        if (!truth(owner)) continue;
+        if (!get(context()->Global(), "Array", constructor) || !dynamic(constructor, "isArray", {owner}, array)) return false;
+        if (truth(array)) {
+            if (property->StrictEquals(key("length"))) {
+                if (!prefabOverrideAssign(owner, property, entry)) return false;
+            } else {
+                Value parsed, integer;
+                if (!get(context()->Global(), "Number", constructor) || !dynamic(constructor, "parseInt", {property}, parsed) || !get(context()->Global(), "Number", constructor) || !dynamic(constructor, "isInteger", {parsed}, integer)) return false;
+                if (truth(integer)) {
+                    if (!get(owner, "length", length) || !compare_native_pointer_values(parsed, length, order, unordered)) return false;
+                    if (!unordered && order < 0 && !prefabOverrideAssign(owner, property, entry)) return false;
+                }
+            }
+        } else {
+            Value base;
+            bool valueType;
+            if (!get(owner, property, value) || !get(state, "valueType", base) || !value->InstanceOf(context(), base.As<v8::Object>()).To(&valueType)) return false;
+            if (valueType) {
+                Value method, assigned;
+                if (!get(owner, property, value) || !get(value, "set", method) || !get(entry, "value", assigned) || !call(method, value, {assigned}, assigned)) return false;
+            } else if (!prefabOverrideAssign(owner, property, entry))
+                return false;
+        }
+    }
+}
+bool prefabMountOperations(Method kind, Value records, Value map, Value setup, Value state) {
+    if (kind == PREFAB_PROPERTY_OVERRIDES) return prefabPropertyOverrides(records, map, state);
+    if (!truth(records)) return true;
+    for (double index = 0;; ++index) {
+        bool inside;
+        if (!prefabIndexBefore(records, index, inside)) return false;
+        if (!inside) return true;
+        Value entry, info, localID, target, current = map, list, value, ignored;
+        if (!get(records, v8::Number::New(isolate(), index), entry)) return false;
+        if (!truth(entry)) continue;
+        if (kind == PREFAB_REMOVE_COMPONENTS) {
+            if (!get(entry, "localID", localID) || !prefabTarget(localID, map, target)) return false;
+            if (!truth(target)) continue;
+            Value node, slot;
+            if (!get(target, "node", node)) return false;
+            if (!truth(node)) continue;
+            if (!get(target, "node", node) || !get(node, "components", list) || !dynamic(list, "indexOf", {target}, slot)) return false;
+            int order;
+            bool unordered;
+            if (!compare_native_pointer_values(slot, v8::Integer::New(isolate(), 0), order, unordered)) return false;
+            if (!unordered && order >= 0 && (!get(target, "node", node) || !dynamic(node, "getWritableComponents", {}, list) || !dynamic(list, "splice", {slot, v8::Integer::New(isolate(), 1)}, ignored))) return false;
+            continue;
+        }
+        if (!get(entry, "targetInfo", info)) return false;
+        if (!truth(info)) continue;
+        if (!get(entry, "targetInfo", info) || !get(info, "localID", localID) || !prefabTarget(localID, map, target)) return false;
+        if (!truth(target)) continue;
+        if (kind == PREFAB_MOUNT_CHILDREN) {
+            if (!get(entry, "targetInfo", info) || !get(info, "localID", localID) || !prefabIndexBefore(localID, 0, inside)) return false;
+            if (inside) {
+                for (double part = 0;; ++part) {
+                    Value length, bound, property;
+                    int order;
+                    bool unordered;
+                    if (!get(localID, "length", length) || !subtract_native_pointer_values(length, v8::Integer::New(isolate(), 1), bound) || !compare_native_pointer_values(v8::Number::New(isolate(), part), bound, order, unordered)) return false;
+                    if (unordered || order >= 0) break;
+                    if (!get(localID, v8::Number::New(isolate(), part), property) || !get(current, property, current)) return false;
+                }
+            }
+        }
+        const auto* field = kind == PREFAB_MOUNT_CHILDREN ? "nodes" : "components";
+        if (!get(entry, field, list)) return false;
+        if (!truth(list)) continue;
+        for (double part = 0;; ++part) {
+            if (!get(entry, field, list) || !prefabIndexBefore(list, part, inside)) return false;
+            if (!inside) break;
+            if (!get(entry, field, list) || !get(list, v8::Number::New(isolate(), part), value)) return false;
+            if (!truth(value)) continue;
+            if (kind == PREFAB_MOUNT_CHILDREN) {
+                Value children, included, length, sibling, method;
+                if (!get(target, "children", children) || !dynamic(children, "includes", {value}, included)) return false;
+                if (truth(included)) continue;
+                if (!get(target, "children", children) || !dynamic(children, "push", {value}, ignored) || !dynamic(value, "modifyParent", {target}, ignored) || !prefabGenerateMap(value, current, v8::False(isolate()), setup) || !get(target, "children", children) || !get(children, "length", length) || !subtract_native_pointer_values(length, v8::Integer::New(isolate(), 1), sibling) || !set(value, "siblingIndex", sibling)) return false;
+                if (!get(state, "expandPrefabInstanceNode", method) || !call(method, undefined(), {value, v8::True(isolate())}, ignored)) return false;
+            } else if (!set(value, "node", target) || !dynamic(target, "getWritableComponents", {}, list) || !dynamic(list, "push", {value}, ignored))
+                return false;
+        }
+    }
+}
 bool prefabCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t index) { return index < arguments.size() ? arguments[index] : undefined(); };
     Value setup, value, method, node, ignored;
@@ -8725,6 +8878,10 @@ bool prefabCall(Method kind, Object data, Value receiver, const Arguments& argum
     if (!data->Get(context(), 1).ToLocal(&setup)) return false;
     if (kind == PREFAB_TARGET_OVERRIDES) return prefabTargetOverrides(arg(0));
     if (kind >= PREFAB_MAP_COMPONENT && kind <= PREFAB_EXPAND_ENTRY) return prefabExpansionCall(kind, data, setup, arg(0), arg(1));
+    if (kind >= PREFAB_MOUNT_CHILDREN && kind <= PREFAB_PROPERTY_OVERRIDES) {
+        Value state;
+        return data->Get(context(), 2).ToLocal(&state) && prefabMountOperations(kind, arg(1), arg(2), setup, state);
+    }
     if (kind == PREFAB_CONSTRUCT) return call(js(reflectConstruct), undefined(), {arg(0), arg(1), arg(2)}, result);
     if (kind == PREFAB_DATA_GET || kind == PREFAB_DATA_SET) {
         auto* prefab = nativePrefab(receiver);
