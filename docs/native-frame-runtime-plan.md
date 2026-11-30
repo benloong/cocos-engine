@@ -10,6 +10,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-30 Component 默认访问与查询已迁入 C++。** 产品提交 `23a82aa9ee` 接管名称、原型 enabled、五个 Node 转发、七个生命周期访问器及保留的资源/状态/场景查询。39种操作、两次 VM 共78个区间与旧播放器行为一致，引擎脚本区间由76个降至0；保留实际 getter、覆写、异常、接收者、返回值及部分写入顺序。JSB 仅增加能力元数据，不改 Web、核心对象布局或生成绑定清单。Component._instantiate、requiring-frame/加载诊断、Native Prefab、Scene/SceneGlobals 和整帧发布门禁继续推进。[职责、验证与复验](native-component-public-api.md)
+
 **2026-11-30 Canvas 视图同步与 Graphics/Mask 清理已迁入 C++。** 产品提交 `327fb085ea` 接管默认视图同步、监听状态与清理编排；JSB 仅交接原型、描述符和引用，不改 Web。26 种操作、两次 VM 共52个区间与旧实现行为一致，引擎脚本区间由48个降至0；克隆专项的 Canvas/Graphics/Mask 残留消除，达到0/36。补齐父类异常、finally 清理异常、重复监听、getter 顺序和克隆监听状态验证。requiring-frame 诊断、其余 Component 方法、Native Prefab、Scene/SceneGlobals、完整当前源码 Windows 队列与整帧发布门禁继续开放。[职责、验证与复验](native-canvas-shell-cleanup.md)
 
 **2026-11-30 Node.addComponent 编排已迁入 C++。** 产品提交 `2c28a46703` 负责类型/继承检查、依赖递归、真实构造、恢复事务、挂载、Canvas 根组件、通知和激活；默认 activateComp 复用 C++ 激活事务。新专项覆盖稀疏/重复依赖、自定义遍历与保留回调、原始异常、部分失败、通知重入、错误构造器和参数字符串转换，52个区间与旧实现行为一致，引擎脚本区间从52个降至4个，均为未知类名诊断的 requiring-frame.peek。构造专项30个区间已全部无引擎脚本，克隆仍有6/36个残留。未修改 Web，未新增类型导出、智能指针或 C++ 序列化；整帧与完整 Windows 队列门禁继续开放。[职责与复验](native-node-add-component.md)
