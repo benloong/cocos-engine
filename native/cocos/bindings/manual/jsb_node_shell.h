@@ -2,6 +2,7 @@
 #pragma once
 namespace se {
 class Object;
+class Value;
 }
 namespace cc {
 class Node;
@@ -13,6 +14,8 @@ bool hasNativeNodeShell();
 bool hasNativeNodeCleanup();
 bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*));
 bool synchronizeNativeChildren(Node* node);
+bool getPendingNativeNodeChildrenView(Node* node, se::Value& value);
+bool finishNativeNodeChildrenView(Node* node, const se::Value& value);
 void synchronizeNativeParent(Node* node);
 void synchronizeNativeScene(Node* node);
 bool notifyNativeInputOrder(Node* node);

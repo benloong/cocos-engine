@@ -1982,6 +1982,16 @@ SE_BIND_FUNC(readComponents)
 } // namespace
 
     #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+cc::Component *get_native_bound_component(se::Object *receiver) {
+    return receiver ? boundComponent(se::Value(receiver)) : nullptr;
+}
+
+bool retain_native_cloned_component(cc::Component *component, se::Object *receiver) {
+    if (!component || !component->getNode() || get_native_bound_component(receiver) != component) return false;
+    mountedReceivers[component].setObject(receiver, true);
+    return true;
+}
+
 bool emit_native_director_event(v8::Local<v8::Value> method, v8::Local<v8::Value> type,
                                 v8::Local<v8::Array> arguments, bool &handled) {
     handled = directorRawEmit.isObject() && method->StrictEquals(directorRawEmit.toObject()->_getJSObject()) && type->IsString();

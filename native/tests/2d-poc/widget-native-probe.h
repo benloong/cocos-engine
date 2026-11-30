@@ -159,8 +159,23 @@ static uint32_t shellNodesCreated, shellNodesDestroyed;
 static cc::Scene* shellScenePeer; // Map key only, never dereferenced after creation.
 class ShellProbeNode final : public cc::Node {
 public:
-    explicit ShellProbeNode(const char* name) : cc::Node(name) { ++shellNodesCreated; }
-    ~ShellProbeNode() override { ++shellNodesDestroyed; }
+    explicit ShellProbeNode(const char* name, bool trackLifetime = true) : cc::Node(name), _trackLifetime(trackLifetime) {
+        if (_trackLifetime) ++shellNodesCreated;
+    }
+    ~ShellProbeNode() override {
+        if (_trackLifetime) ++shellNodesDestroyed;
+    }
+
+protected:
+    cc::Node* createCloneInstance() const override {
+        auto* node = new ShellProbeNode("", false);
+        node->addRef();
+        return node;
+    }
+
+private:
+    // Lifetime assertions track the original diagnostic graph, not its copies.
+    bool _trackLifetime;
 };
 static bool nativeNodeShellProbe(se::State& state) {
     // Call the C++ operation directly, without a script hierarchy API scope.

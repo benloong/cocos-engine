@@ -23,6 +23,7 @@
 ****************************************************************************/
 
 #include "2d/components/Sprite.h"
+#include "2d/assets/SpriteAtlas.h"
 #include "core/scene-graph/NodeCloneContext.h"
 
 #include "2d/assets/SpriteFrame.h"
@@ -65,6 +66,7 @@ Sprite::Sprite() {
 }
 
 Sprite::~Sprite() {
+    setAtlas(nullptr);
     setUITransform(nullptr);
     bindFrame(nullptr);
     bindTexture(nullptr);
@@ -80,6 +82,7 @@ void Sprite::onDetach() {
 }
 
 void Sprite::releaseResources() {
+    setAtlas(nullptr);
     if (_entity->getNode()) onDetach();
     clearFrame();
     resizeMaterials(0);
@@ -632,10 +635,18 @@ bool Sprite::copyCloneState(Component &value, NodeCloneContext &context) const {
     target._fillRange = _fillRange;
     target._fillCenter = _fillCenter;
     target._sizeMode = _sizeMode;
+    target.setAtlas(_atlas);
     target.bindFrame(_spriteFrame.get());
     target.setColor(_color);
     target.setPriority(_priority);
     return true;
+}
+
+void Sprite::setAtlas(SpriteAtlas *atlas) {
+    if (_atlas == atlas) return;
+    CC_SAFE_ADD_REF(atlas);
+    CC_SAFE_RELEASE(_atlas);
+    _atlas = atlas;
 }
 
 Component *Sprite::createCloneInstance() const { return Component::create<Sprite>(); }

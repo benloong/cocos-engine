@@ -571,6 +571,9 @@ public:
     //    void     _setChildrenSize(uint32_t size);
     //    uint32_t _getChildrenSize();
     void _setChildren(ccstd::vector<IntrusivePtr<Node>> &&children); // NOLINT
+#ifndef SWIG
+    void _setChildren(Node *const *children, size_t count); // NOLINT
+#endif
 
     se::Object *_getSharedArrayBufferObject(); // NOLINT
     NodeScriptTransformState *getScriptTransformState();

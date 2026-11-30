@@ -1557,6 +1557,17 @@ void Node::_setChildren(ccstd::vector<IntrusivePtr<Node>> &&children) {
     _children = std::move(children);
 }
 
+void Node::_setChildren(Node *const *children, size_t count) {
+    _children.reserve(count);
+    // Keep borrowed inputs alive while replacing the existing owning array.
+    for (size_t i = 0; i < count; ++i) children[i]->addRef();
+    _children.clear();
+    for (size_t i = 0; i < count; ++i) {
+        _children.emplace_back(children[i]);
+        children[i]->release();
+    }
+}
+
 bool Node::sortChildren(const std::function<bool(Node *, Node *)> &compare) {
     std::stable_sort(_children.begin(), _children.end(), [&](const auto &a, const auto &b) { return compare(a.get(), b.get()); });
     for (index_t i = 0; i < _children.size(); ++i) {

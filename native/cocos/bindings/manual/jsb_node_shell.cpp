@@ -102,9 +102,10 @@ SE_BIND_FUNC(getChildrenView)
 bool setChildrenView(se::State& state) {
     if (!state.nativeThisObject() || state.args().size() != 1 || (!state.args()[0].isNull() && (!state.args()[0].isObject() || !state.args()[0].toObject()->isArray()))) return false;
     auto* isolate = v8::Isolate::GetCurrent();
-    return state.thisObject()->_getJSObject()->SetPrivate(isolate->GetCurrentContext(), childrenKey(),
-                                                          jsValue(state.args()[0]))
-        .FromMaybe(false);
+    const auto target = state.thisObject()->_getJSObject();
+    const auto value = jsValue(state.args()[0]);
+    return target->SetPrivate(isolate->GetCurrentContext(), childrenKey(), value).FromMaybe(false) &&
+           target->SetPrivate(isolate->GetCurrentContext(), privateKey("cc.node-pending-children"), value).FromMaybe(false);
 }
 SE_BIND_FUNC(setChildrenView)
 bool rememberProcessor(se::State& state) {
@@ -409,6 +410,28 @@ SE_BIND_FUNC(installShell)
 bool hasNativeNodeShell() { return !runtimeGetters.empty(); }
 bool hasNativeNodeCleanup() { return nativeCleanup; }
 
+bool getPendingNativeNodeChildrenView(Node* node, se::Value& value) {
+    value.setUndefined();
+    auto* owner = wrapper(node);
+    if (!owner) return true;
+    auto* isolate = v8::Isolate::GetCurrent();
+    v8::Local<v8::Value> pending;
+    if (!owner->_getJSObject()->GetPrivate(isolate->GetCurrentContext(), privateKey("cc.node-pending-children")).ToLocal(&pending)) return false;
+    se::internal::jsToSeValue(isolate, pending, &value);
+    if (value.isObject()) value.setObject(value.toObject(), true);
+    return true;
+}
+
+bool finishNativeNodeChildrenView(Node* node, const se::Value& value) {
+    auto* owner = wrapper(node);
+    if (!owner) return true;
+    auto* isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
+    v8::Local<v8::Value> pending;
+    if (!owner->_getJSObject()->GetPrivate(context, privateKey("cc.node-pending-children")).ToLocal(&pending)) return false;
+    return !pending->StrictEquals(jsValue(value)) || owner->_getJSObject()->SetPrivate(context, privateKey("cc.node-pending-children"), v8::Undefined(isolate)).FromMaybe(false);
+}
+
 bool initializeNativeNodeShell(se::Object* object) {
     if (!hasNativeNodeShell() || (object->_getClass() != __jsb_cc_Node_class && object->_getClass() != __jsb_cc_Scene_class)) return false;
     auto* node = static_cast<Node*>(object->getPrivateData());
@@ -453,6 +476,9 @@ bool synchronizeNativeChildren(Node* node) {
     auto* isolate = v8::Isolate::GetCurrent();
     const auto context = isolate->GetCurrentContext();
     v8::TryCatch catcher(isolate);
+    // A native mutation supersedes a staged serialization view, including
+    // when publishing into a frozen script array subsequently fails.
+    if (!owner->_getJSObject()->SetPrivate(context, privateKey("cc.node-pending-children"), v8::Undefined(isolate)).FromMaybe(false)) return reportCaught(catcher);
     uint32_t index = 0;
     for (const auto& child : node->getChildren()) {
         se::Value value;
@@ -609,6 +635,8 @@ bool hasNativeNodeShell() { return false; }
 bool hasNativeNodeCleanup() { return false; }
 bool registerNativeNodeShell(se::Object*, void (*)(Node*)) { return false; }
 bool synchronizeNativeChildren(Node*) { return true; }
+bool getPendingNativeNodeChildrenView(Node*, se::Value&) { return false; }
+bool finishNativeNodeChildrenView(Node*, const se::Value&) { return false; }
 void synchronizeNativeParent(Node*) {}
 void synchronizeNativeScene(Node*) {}
 bool notifyNativeInputOrder(Node*) { return true; }

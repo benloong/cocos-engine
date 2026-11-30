@@ -19,7 +19,7 @@ const vcIndex = compiler.replaceAll('\\', '/').indexOf('/VC/Tools/MSVC/'); asser
 const install = compiler.replaceAll('\\', '/').slice(0, vcIndex), vcvars = path.join(install, 'VC/Auxiliary/Build/vcvars64.bat');
 const dumpbin = path.join(path.dirname(compiler), 'dumpbin.exe'); assert.ok(fs.existsSync(dumpbin));
 const objects = {}, compilation = {};
-for (const [name, commit] of [['before', 'f064a288c1'], ['baseline', '33141cda50']]) {
+for (const [name, commit] of [['before', 'f064a288c1'], ['baseline', '33141cda50'], ['cloneBefore', '43b094d8a0']]) {
     const text = execFileSync('git', ['show', commit + ':' + source], { encoding: 'utf8' });
     const cpp = path.join(directory, 'builtin-camera-stack-' + name + '.cpp'), obj = path.join(directory, 'builtin-camera-stack-' + name + '.obj'), rsp = path.join(directory, 'builtin-camera-stack-' + name + '.rsp');
     const response = flags + '\n/nologo /c /Fo"' + obj + '"\n"' + cpp + '"\n';
@@ -48,12 +48,16 @@ function allocation(file, name) {
     throw Error('Unrecognized MSVC stack probe prologue: ' + name);
 }
 const frames = Object.fromEntries(Object.entries(objects).map(([name, file]) => [name, allocation(file, 'run')]));
+frames.body = allocation(currentObject, 'runBody');
+frames.bodyBefore = allocation(objects.cloneBefore, 'runBody');
+assert.ok(frames.body.bytes <= frames.bodyBefore.bytes + 256 && frames.body.bytes < 32768,
+    'dispatcher body stayed within its pre-clone stack allocation');
 frames.camera = allocation(currentObject, 'builtinCameraCall');
 if (fs.readFileSync(source, 'utf8').includes('bool builtinRenderCall(')) {
     frames.render = allocation(currentObject, 'builtinRenderCall');
     assert.ok(frames.render.bytes < 16384, 'render handler stack bounded independently');
 }
-for (const [name, symbol] of [['forward', 'builtinForwardCall'], ['lighting', 'builtinLightingCall'], ['geometry', 'geometryCall'], ['postDraw', 'builtinPostDrawCall'], ['nativeGeometryViews', 'nativeGeometryViewCall'], ['bloom', 'builtinBloomCall'], ['shadowReflection', 'builtinShadowReflectionCall'], ['reflectionMath', 'reflectionMathCall'], ['rootOwner', 'directorRootCall'], ['poolOperations', 'poolOperationCall'], ['rootInitialization', 'rootInitializationCall'], ['poolShrink', 'poolShrinkCall'], ['poolDestroy', 'poolDestroyCall'], ['releaseWarning', 'nativeReleaseWarning'], ['frameMaintenance', 'frameMaintenanceCall'], ['poolConstructor', 'poolConstructorCall'], ['coordinates', 'coordinateCall'], ['cameraShell', 'cameraShellCall'], ['rendererRestoration', 'rendererRestoreCall'], ['vec2Constructor', 'vec2ConstructorCall'], ['spritePublic', 'spritePublicCall'], ['labelPublic', 'labelPublicCall'], ['graphicsPublic', 'graphicsPublicCall']]) {
+for (const [name, symbol] of [['forward', 'builtinForwardCall'], ['lighting', 'builtinLightingCall'], ['geometry', 'geometryCall'], ['postDraw', 'builtinPostDrawCall'], ['nativeGeometryViews', 'nativeGeometryViewCall'], ['bloom', 'builtinBloomCall'], ['shadowReflection', 'builtinShadowReflectionCall'], ['reflectionMath', 'reflectionMathCall'], ['rootOwner', 'directorRootCall'], ['poolOperations', 'poolOperationCall'], ['rootInitialization', 'rootInitializationCall'], ['poolShrink', 'poolShrinkCall'], ['poolDestroy', 'poolDestroyCall'], ['releaseWarning', 'nativeReleaseWarning'], ['frameMaintenance', 'frameMaintenanceCall'], ['poolConstructor', 'poolConstructorCall'], ['coordinates', 'coordinateCall'], ['cameraShell', 'cameraShellCall'], ['rendererRestoration', 'rendererRestoreCall'], ['vec2Constructor', 'vec2ConstructorCall'], ['spritePublic', 'spritePublicCall'], ['labelPublic', 'labelPublicCall'], ['graphicsPublic', 'graphicsPublicCall'], ['spriteAtlas', 'spriteAtlasCall']]) {
     if (!fs.readFileSync(source, 'utf8').includes('bool ' + symbol + '(')) continue;
     frames[name] = allocation(currentObject, symbol);
     assert.ok(frames[name].bytes < 16384, name + ' handler stack bounded independently');

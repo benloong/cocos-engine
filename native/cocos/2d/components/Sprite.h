@@ -43,6 +43,7 @@ class Node;
 class RenderDrawInfo;
 class TextureBase;
 class SpriteFrame;
+class SpriteAtlas;
 struct SpriteQuad;
 class UITransform;
 
@@ -71,6 +72,10 @@ public:
     UITransform *getUITransform() const { return _transform; }
 
     SpriteFrame *getFrame() const { return _spriteFrame.get(); }
+#ifndef SWIG
+    SpriteAtlas *getAtlas() const { return _atlas; }
+    void setAtlas(SpriteAtlas *atlas);
+#endif
     void setFrame(SpriteFrame *frame);
     void clearFrame();
 
@@ -168,6 +173,7 @@ private:
 
     IntrusivePtr<RenderEntity> _entity;
     IntrusivePtr<SpriteFrame> _spriteFrame;
+    SpriteAtlas *_atlas{nullptr};
     uint32_t _frameRevision{0};
     uint32_t _frameTextureWidth{0};
     uint32_t _frameTextureHeight{0};

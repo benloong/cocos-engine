@@ -131,6 +131,13 @@ public:
     void setShadowColor(const Color &color);
     void setShadowBlur(float blur);
     void setShadowOffset(float x, float y);
+#ifndef SWIG
+    // Native binding views read the authoritative style after graph copying.
+    const Color &getOutlineColor() const { return _outlineColor; }
+    const Color &getShadowColor() const { return _shadowColor; }
+    float getShadowOffsetX() const { return _shadowOffsetX; }
+    float getShadowOffsetY() const { return _shadowOffsetY; }
+#endif
     SpriteFrame *getTTFSpriteFrame() const { return _ttfFrame.get(); }
     Texture2D *getLetterTexture();
     void setLetterTexture(Texture2D *texture);

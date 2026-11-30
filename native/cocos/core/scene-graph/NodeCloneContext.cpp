@@ -8,7 +8,7 @@
 
 namespace cc {
 NodeCloneContext::NodeCloneContext() = default;
-NodeCloneContext::NodeCloneContext(ScriptAdapter adapter) : _adapter(adapter) {}
+NodeCloneContext::NodeCloneContext(Adapter adapter) : _adapter(adapter) {}
 
 NodeCloneContext::~NodeCloneContext() {
     if (!_committed) {
@@ -54,6 +54,7 @@ bool NodeCloneContext::includeNode(const Node *source) {
         const_cast<Node *>(source)->addRef();
     }
     _nodes.push_back({source, nullptr});
+    const auto firstComponent = _components.size();
     for (auto *component : source->getComponents()) {
         if (!isObjectValid(component)) continue;
         _objects.emplace(component, nullptr);
@@ -61,6 +62,7 @@ bool NodeCloneContext::includeNode(const Node *source) {
         component->addRef();
         _components.push_back({component, nullptr, source});
     }
+    const auto componentEnd = _components.size();
     for (const auto &child : source->getChildren()) {
         bool runtimeChild = false;
         for (auto *component : source->getComponents()) {
@@ -77,6 +79,9 @@ bool NodeCloneContext::includeNode(const Node *source) {
     for (auto *component : source->getComponents()) {
         if (!component->collectCloneDependencies(*this)) return false;
     }
+    // Node serialization visits children before its own component array.
+    // Preserve that observable order for actual user constructors and fields.
+    for (auto i = firstComponent; i < componentEnd; ++i) _componentConstructionOrder.push_back(i);
     return true;
 }
 
@@ -88,14 +93,26 @@ bool NodeCloneContext::copyScript(const ScriptComponent *source, ScriptComponent
     return _adapter.copy(_adapter.data, source, target, *this);
 }
 
+bool NodeCloneContext::visitObjects(void *data, bool (*visit)(void *, const CCObject *, CCObject *)) const {
+    for (const auto &pair : _nodes) {
+        if (!pair.target || !visit(data, pair.source, pair.target)) return false;
+    }
+    for (const auto &pair : _components) {
+        if (!pair.target || !visit(data, pair.source, pair.target)) return false;
+    }
+    return true;
+}
+
 Node *NodeCloneContext::clone(const Node *source, bool dontSyncChildPrefab) {
     if (_used) return nullptr;
     _used = true;
     if (!includeNode(source)) return nullptr;
     _collecting = false;
     for (auto &pair : _nodes) {
-        auto *target = pair.source->createCloneInstance();
-        if (!target || typeid(*target) != typeid(*pair.source)) {
+        bool handled = false;
+        auto *target = _adapter.createNode ? _adapter.createNode(_adapter.data, pair.source, *this, handled) : nullptr;
+        if (!handled) target = pair.source->createCloneInstance();
+        if (!target || target == pair.source || typeid(*target) != typeid(*pair.source)) {
             if (target) target->release();
             _error = Error::UNSUPPORTED_NODE;
             return nullptr;
@@ -103,9 +120,35 @@ Node *NodeCloneContext::clone(const Node *source, bool dontSyncChildPrefab) {
         retainClone(target);
         pair.target = target;
         _objects[pair.source] = target;
+        // A user Node constructor may create default topology. The copied
+        // native graph replaces it, while user-owned fields remain intact.
+        target->removeFromParent();
+        std::vector<Node *> children;
+        for (const auto &child : target->getChildren()) {
+            child->addRef();
+            retainClone(child.get());
+            children.push_back(child.get());
+        }
+        for (auto *child : children) child->removeFromParent();
+        std::vector<Component *> components = target->getComponents();
+        for (auto *component : components) {
+            component->addRef();
+            retainClone(component);
+        }
+        for (auto *component : components) target->removeComponent(component);
+        if (target->getParent() || !target->getChildren().empty() || !target->getComponents().empty()) {
+            _error = Error::COPY_FAILED;
+            return nullptr;
+        }
     }
-    for (auto &pair : _components) {
-        auto *target = pair.source->createCloneInstance();
+    for (const auto index : _componentConstructionOrder) {
+        auto &pair = _components[index];
+        const auto *script = dynamic_cast<const ScriptComponent *>(pair.source);
+        auto *target = script && _adapter.create ? _adapter.create(_adapter.data, script, *this) : pair.source->createCloneInstance();
+        if (!target && script && _adapter.create) {
+            _error = Error::COPY_FAILED;
+            return nullptr;
+        }
         if (!target || target->getNode() || typeid(*target) != typeid(*pair.source)) {
             if (target) target->release();
             _error = Error::UNSUPPORTED_COMPONENT;
@@ -114,6 +157,24 @@ Node *NodeCloneContext::clone(const Node *source, bool dontSyncChildPrefab) {
         retainClone(target);
         pair.target = target;
         _objects[pair.source] = target;
+    }
+    if (_adapter.prepare && !_adapter.prepare(_adapter.data, *this)) {
+        _error = Error::COPY_FAILED;
+        return nullptr;
+    }
+    // User constructors may retire the source. Never copy a destroyed flag
+    // into a fresh target or read configuration that has already been released.
+    for (const auto &pair : _nodes) {
+        if (!isObjectValid(const_cast<Node *>(pair.source))) {
+            _error = Error::INVALID_SOURCE;
+            return nullptr;
+        }
+    }
+    for (const auto &pair : _components) {
+        if (!isObjectValid(const_cast<Component *>(pair.source))) {
+            _error = Error::INVALID_SOURCE;
+            return nullptr;
+        }
     }
     for (const auto &pair : _nodes) {
         if (!pair.source->copyCloneState(*pair.target, *this)) {
@@ -134,7 +195,20 @@ Node *NodeCloneContext::clone(const Node *source, bool dontSyncChildPrefab) {
             return nullptr;
         }
     }
+    for (const auto &pair : _nodes) {
+        if (_adapter.copyNodeMetadata && !_adapter.copyNodeMetadata(_adapter.data, pair.source, pair.target, *this)) {
+            _error = Error::COPY_FAILED;
+            return nullptr;
+        }
+    }
     for (const auto &pair : _components) {
+        if (_adapter.copyComponentMetadata && !_adapter.copyComponentMetadata(_adapter.data, pair.source, pair.target, *this)) {
+            _error = Error::COPY_FAILED;
+            return nullptr;
+        }
+    }
+    for (const auto index : _componentConstructionOrder) {
+        const auto &pair = _components[index];
         if (const auto *script = dynamic_cast<const ScriptComponent *>(pair.source)) {
             if (!copyScript(script, static_cast<ScriptComponent *>(pair.target)) || _error != Error::NONE) {
                 if (_error == Error::NONE) _error = Error::COPY_FAILED;

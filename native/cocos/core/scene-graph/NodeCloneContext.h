@@ -20,12 +20,20 @@ public:
                        UNSUPPORTED_COMPONENT,
                        SCRIPT_ADAPTER_REQUIRED,
                        COPY_FAILED };
-    struct ScriptAdapter {
+    struct Adapter {
         void *data{nullptr};
         bool (*copy)(void *, const ScriptComponent *, ScriptComponent *, NodeCloneContext &){nullptr};
+        // A user constructor supplies its actual native identity, with one
+        // caller-owned reference. Never construct a second script instance.
+        ScriptComponent *(*create)(void *, const ScriptComponent *, NodeCloneContext &){nullptr};
+        // Bindings initialize wrappers before native configuration is copied.
+        bool (*prepare)(void *, NodeCloneContext &){nullptr};
+        bool (*copyNodeMetadata)(void *, const Node *, Node *, NodeCloneContext &){nullptr};
+        bool (*copyComponentMetadata)(void *, const Component *, Component *, NodeCloneContext &){nullptr};
+        Node *(*createNode)(void *, const Node *, NodeCloneContext &, bool &handled){nullptr};
     };
     NodeCloneContext();
-    explicit NodeCloneContext(ScriptAdapter adapter);
+    explicit NodeCloneContext(Adapter adapter);
     ~NodeCloneContext();
     NodeCloneContext(const NodeCloneContext &) = delete;
     NodeCloneContext &operator=(const NodeCloneContext &) = delete;
@@ -39,6 +47,7 @@ public:
 
     bool includeNode(const Node *source);
     bool copyScript(const ScriptComponent *source, ScriptComponent *target);
+    bool visitObjects(void *data, bool (*visit)(void *, const CCObject *, CCObject *)) const;
 
 private:
     struct NodePair {
@@ -56,7 +65,7 @@ private:
     };
     void retainClone(CCObject *object);
     CCObject *mapped(const CCObject *source) const;
-    ScriptAdapter _adapter;
+    Adapter _adapter;
     Error _error{Error::NONE};
     bool _used{false};
     bool _collecting{true};
@@ -64,6 +73,7 @@ private:
     std::unordered_map<const CCObject *, CCObject *> _objects;
     std::vector<NodePair> _nodes;
     std::vector<ComponentPair> _components;
+    std::vector<size_t> _componentConstructionOrder;
     std::vector<Edge> _edges;
     std::vector<CCObject *> _sources;
     std::vector<CCObject *> _allocated;

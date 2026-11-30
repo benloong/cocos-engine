@@ -99,7 +99,8 @@ function installButtonBindingsFixture(cc, mode) {
         const clone = cc.instantiate(prefab), cloned = clone.getComponent(cc.Toggle);
         check(cloned && cloned !== prefab.data.getComponent(cc.Toggle) && !cloned.interactable && !cloned.isChecked, 'Prefab cloned component and serialized flags');
         check(cloned.duration === 0.375 && cloned.zoomScale === 1.75 && cloned.normalColor.r === 17 && cloned.normalColor.a === 20, 'Prefab Button fields');
-        check(cloned.target === clone && cloned.checkMark.node.parent === clone && clone.getComponent(cc.ToggleContainer).allowSwitchOff, 'Prefab native reference remapping');
+        check(cloned.target === clone && cloned.checkMark.node.parent === clone && clone.getComponent(cc.ToggleContainer).allowSwitchOff,
+            'Prefab native reference remapping ' + JSON.stringify({ target: cloned.target === clone, parent: cloned.checkMark?.node?.parent === clone, ownMark: cloned.checkMark !== prefab.data.getComponent(cc.Toggle).checkMark, allow: clone.getComponent(cc.ToggleContainer).allowSwitchOff, children: clone.children.length, sourceChildren: prefab.data.children.length }));
         clone._destroyImmediate(); prefab.data._destroyImmediate(); prefab.destroy();
         const retained = button.normalColor;
         groupNode._destroyImmediate(); host._destroyImmediate();

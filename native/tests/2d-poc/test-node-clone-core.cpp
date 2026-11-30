@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <stdexcept>
 #include <typeinfo>
+#include "2d/assets/SpriteAtlas.h"
 #include "2d/assets/SpriteFrame.h"
 #include "2d/components/Graphics.h"
 #include "2d/components/Label.h"
@@ -45,7 +46,7 @@ struct ClickListener final : cc::RuntimeEventTarget::Listener {
     }
     int &calls;
 };
-void graph(cc::SpriteFrame *frame, cc::Material *material) {
+void graph(cc::SpriteFrame *frame, cc::Material *material, cc::SpriteAtlas *atlas) {
     auto *source = new cc::Node("clone root");
     source->addRef();
     source->setPosition(13, 17, 19);
@@ -63,6 +64,7 @@ void graph(cc::SpriteFrame *frame, cc::Material *material) {
     opacity->setOpacity(117);
     auto *sprite = child->addComponent<cc::Sprite>();
     sprite->setFrame(frame);
+    sprite->setAtlas(atlas);
     sprite->setSizeMode(0);
     sprite->setSharedMaterial(material, 0);
     sprite->setFillRange(0.7F);
@@ -121,7 +123,7 @@ void graph(cc::SpriteFrame *frame, cc::Material *material) {
         check(clone->getComponent<cc::UITransform>()->getContentSize().equals(layout->getContentSize()), "layout data");
         check(clone->getComponent<cc::UIOpacity>()->getOpacity() == 117 && clone->_getLocalOpacity() == 1.F, "opacity configuration without activation effects");
         auto *copiedSprite = copiedChild->getComponent<cc::Sprite>();
-        check(copiedSprite->getFrame() == frame && copiedSprite->getSharedMaterial() == material && copiedSprite->getFillRange() == 0.7F, "assets shared with retained references and sprite state copied");
+        check(copiedSprite->getFrame() == frame && copiedSprite->getAtlas() == atlas && copiedSprite->getSharedMaterial() == material && copiedSprite->getFillRange() == 0.7F, "assets shared with retained references and sprite state copied");
         check(frame->getRefCount() > frameRefs && material->getRefCount() > materialRefs, "clone retains assets");
         check(copiedChild->getComponent<cc::Label>()->getString() == "native copy" && copiedChild->getComponent<cc::Label>()->getSpacingX() == 3, "label configuration");
         check(copiedChild->getComponent<cc::Widget>()->getTarget() == clone && clone->getComponent<cc::Button>()->getTarget() == copiedChild, "cross-node references remap");
@@ -231,6 +233,126 @@ void ownedRuntimeGraphs() {
     maskClone->release();
     cc::CCObject::deferredDestroy();
 }
+void adapterConstruction() {
+    cc::Node source("adapter construction");
+    auto *script = source.addScriptComponent("SourceClass", cc::Component::LOAD, 2);
+    script->setEnabled(false);
+    struct State {
+        cc::ScriptComponent *created{nullptr};
+        unsigned constructions{0};
+        unsigned prepared{0};
+        unsigned copied{0};
+        cc::UITransform *constructorLayout{nullptr};
+        cc::Node *constructorChild{nullptr};
+    } state;
+    cc::NodeCloneContext::Adapter adapter;
+    adapter.data = &state;
+    adapter.createNode = [](void *data, const cc::Node *, cc::NodeCloneContext &, bool &handled) {
+        auto &state = *static_cast<State *>(data);
+        handled = true;
+        auto *node = new cc::Node("constructor defaults");
+        node->addRef();
+        state.constructorLayout = node->addComponent<cc::UITransform>();
+        state.constructorLayout->addRef();
+        state.constructorChild = new cc::Node("constructor child");
+        state.constructorChild->addRef();
+        node->addChild(state.constructorChild);
+        return node;
+    };
+    adapter.create = [](void *data, const cc::ScriptComponent *, cc::NodeCloneContext &) {
+        auto &state = *static_cast<State *>(data);
+        ++state.constructions;
+        state.created = cc::Component::create<cc::ScriptComponent>("ActualUserConstructor", cc::Component::UPDATE, 7);
+        return state.created;
+    };
+    adapter.prepare = [](void *data, cc::NodeCloneContext &context) {
+        return context.visitObjects(data, [](void *data, const cc::CCObject *from, cc::CCObject *to) {
+            auto &state = *static_cast<State *>(data);
+            ++state.prepared;
+            check(from != to, "prepare sees fresh native objects");
+            if (auto *script = dynamic_cast<cc::ScriptComponent *>(to)) {
+                check(script == state.created && script->isEnabled() && !script->getNode(), "prepare runs before native configuration and attachment");
+            }
+            return true;
+        });
+    };
+    adapter.copy = [](void *data, const cc::ScriptComponent *from, cc::ScriptComponent *to, cc::NodeCloneContext &context) {
+        auto &state = *static_cast<State *>(data);
+        ++state.copied;
+        return to == state.created && !to->isEnabled() && to->getNode() == context.resolve(from->getNode());
+    };
+    {
+        cc::NodeCloneContext context(adapter);
+        auto *clone = context.clone(&source);
+        check(clone && clone->getComponents().size() == 1 && clone->getComponents()[0] == state.created, "the user-created native identity is mounted exactly once");
+        check(state.created->getScriptClassId() == "ActualUserConstructor" && state.created->getExecutionOrder() == 7, "actual user constructor determines class and execution metadata");
+        check(state.constructions == 1 && state.prepared == 2 && state.copied == 1, "allocation, preparation and payload phases each run once");
+        check(clone->getChildren().empty() && !state.constructorChild->getParent() && !state.constructorLayout->getNode(), "native topology replaces constructor defaults without duplicate ownership");
+        clone->destroyImmediate();
+        clone->release();
+    }
+    state.constructorLayout->release();
+    state.constructorChild->release();
+    const auto refs = script->getRefCount();
+    adapter.createNode = nullptr;
+    adapter.create = [](void *, const cc::ScriptComponent *, cc::NodeCloneContext &) -> cc::ScriptComponent * { return nullptr; };
+    {
+        cc::NodeCloneContext context(adapter);
+        check(!context.clone(&source) && context.getError() == cc::NodeCloneContext::Error::COPY_FAILED, "failed user construction cannot publish a graph");
+    }
+    check(script->getRefCount() == refs && script->getNode() == &source, "failed user construction preserves source ownership");
+}
+void constructorOrderAndRetiredSource() {
+    cc::Node source("constructor order");
+    {
+        cc::Node owner("raw child references");
+        auto *child = new cc::Node("borrowed child");
+        owner.addChild(child);
+        owner._setChildren(&child, 1);
+        check(owner.getChildren().size() == 1 && owner.getChildren()[0].get() == child && child->getRefCount() == 1, "replacing children preserves borrowed input lifetime and balanced ownership");
+    }
+    source.addScriptComponent("Parent");
+    for (const auto *name : {"First", "Second"}) {
+        auto *child = new cc::Node(name);
+        source.addChild(child);
+        child->addScriptComponent(name);
+    }
+    struct Order {
+        std::vector<std::string> constructors;
+        std::vector<std::string> payloads;
+    } order;
+    cc::NodeCloneContext::Adapter adapter;
+    adapter.data = &order;
+    adapter.create = [](void *data, const cc::ScriptComponent *from, cc::NodeCloneContext &) {
+        static_cast<Order *>(data)->constructors.push_back(from->getScriptClassId());
+        return cc::Component::create<cc::ScriptComponent>(from->getScriptClassId(), 0, 0);
+    };
+    adapter.copy = [](void *data, const cc::ScriptComponent *from, cc::ScriptComponent *, cc::NodeCloneContext &) {
+        static_cast<Order *>(data)->payloads.push_back(from->getScriptClassId());
+        return true;
+    };
+    {
+        cc::NodeCloneContext context(adapter);
+        auto *clone = context.clone(&source);
+        const std::vector<std::string> expected{"First", "Second", "Parent"};
+        check(clone && order.constructors == expected && order.payloads == expected, "user constructors and payloads preserve children-before-parent and sibling order");
+        clone->destroyImmediate();
+        clone->release();
+    }
+    cc::Node retiring("retired during construction");
+    auto *script = retiring.addScriptComponent("Retiring");
+    script->addRef();
+    adapter.create = [](void *, const cc::ScriptComponent *from, cc::NodeCloneContext &) {
+        const_cast<cc::ScriptComponent *>(from)->destroyImmediate();
+        return cc::Component::create<cc::ScriptComponent>("Fresh", 0, 0);
+    };
+    {
+        cc::NodeCloneContext context(adapter);
+        check(!context.clone(&retiring) && context.getError() == cc::NodeCloneContext::Error::INVALID_SOURCE, "source retirement cannot poison fresh target flags or resource ownership");
+    }
+    check(!cc::isObjectValid(script) && retiring.getComponents().empty() && script->getRefCount() == 1, "source retirement remains balanced after rollback");
+    script->release();
+}
 } // namespace
 int main() {
     check(!se::ScriptEngine::getInstance()->isValid(), "no VM");
@@ -245,12 +367,17 @@ int main() {
     frame->resetWithTexture(texture);
     auto *material = new cc::Material();
     material->addRef();
+    auto *atlas = new cc::SpriteAtlas();
+    atlas->addRef();
     for (unsigned cycle = 0; cycle < 50; ++cycle) {
-        graph(frame, material);
+        graph(frame, material, atlas);
         scriptsAndFailure();
         ownedRuntimeGraphs();
+        adapterConstruction();
+        constructorOrderAndRetiredSource();
     }
-    check(frame->getRefCount() == 1 && material->getRefCount() == 1, "all graph references released");
+    check(frame->getRefCount() == 1 && material->getRefCount() == 1 && atlas->getRefCount() == 1, "all graph references released");
+    atlas->release();
     material->release();
     frame->release();
     texture->release();

@@ -7,11 +7,16 @@
     #include <cstring>
     #include <functional>
     #include <string_view>
+    #include <unordered_set>
+    #include "2d/components/Graphics.h"
+    #include "2d/components/Label.h"
     #include "2d/components/RichText.h"
+    #include "2d/components/Sprite.h"
     #include "2d/framework/Button.h"
     #include "2d/framework/Toggle.h"
     #include "2d/framework/ToggleContainer.h"
     #include "bindings/auto/jsb_2d_auto.h"
+    #include "bindings/auto/jsb_assets_auto.h"
     #include "bindings/auto/jsb_scene_auto.h"
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
@@ -23,13 +28,17 @@
     #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_frame_maintenance.h"
     #include "bindings/manual/jsb_node_events.h"
+    #include "bindings/manual/jsb_node_shell.h"
     #include "bindings/manual/jsb_pointer_dispatcher.h"
     #include "bindings/manual/jsb_scheduler.h"
     #include "bindings/manual/jsb_systems.h"
     #include "core/Director.h"
     #include "core/Root.h"
+    #include "core/assets/Material.h"
+    #include "core/component/ScriptComponent.h"
     #include "core/data/Object.h"
     #include "core/scene-graph/Node.h"
+    #include "core/scene-graph/NodeCloneContext.h"
     #include "scene/DirectionalLight.h"
     #include "scene/ReflectionProbe.h"
     #include "scene/ReflectionProbeManager.h"
@@ -232,6 +241,8 @@ enum Method { FIELD,
               SPRITE_CTOR,
               SPRITE_FRAME_GET,
               SPRITE_FRAME_SET,
+              SPRITE_ATLAS_GET,
+              SPRITE_ATLAS_SET,
               SPRITE_CENTER_BIND,
               SPRITE_CENTER_RELEASE,
               SPRITE_CENTER_GET,
@@ -1596,6 +1607,7 @@ bool initializeSprite(Value receiver, Value metadata) {
     if (!input("_componentBindingInfo", {receiver}, info)) return false;
     if (!truth(info)) return objectMethod("assign", object, method) && get(metadata, "calls", value) && call(method, object, {receiver, value}, ignored);
     if (!dynamic(initialized, "add", {receiver}, ignored) || !objectMethod("create", object, method) || !get(metadata, "methods", value) || !call(method, object, {value}, facade) || !set(receiver, "_native", facade) || !get(receiver, "_native", facade) || !set(facade, "receiver", receiver) || !get(info, "id", value) || !set(receiver, "_id", value) || !set(receiver, "_objFlags", v8::Integer::New(isolate(), 0)) || !set(receiver, "_name", key("")) || !set(receiver, "_sceneGetter", v8::Null(isolate())) || !set(receiver, "__prefab", v8::Null(isolate())) || !set(receiver, "_materials", v8::Array::New(isolate())) || !set(receiver, "_materialInstances", v8::Array::New(isolate()))) return false;
+    if (!accessor(receiver, key("_atlas"), SPRITE_ATLAS_GET, SPRITE_ATLAS_SET, {})) return false;
     for (const char* name : {"_mask", "_atlas", "_customMaterial"})
         if (!set(receiver, name, v8::Null(isolate()))) return false;
     if (!objectMethod("defineProperty", object, method)) return false;
@@ -1627,6 +1639,25 @@ bool initializeUITransform(Value receiver) {
     properties->CreateDataProperty(context(), key("_native"), native).Check();
     if (!describeAccessor(properties, "_contentSize", UI_VIEW_GET, UI_VIEW_SET, {size, receiver, key("setContentSizeXY"), key("width"), key("height")}, false) || !describeAccessor(properties, "_anchorPoint", UI_VIEW_GET, UI_VIEW_SET, {anchor, receiver, key("setAnchorPointXY"), key("x"), key("y")}, false) || !describeAccessor(properties, "_priority", UI_SCALAR_GET, UI_SCALAR_SET, {receiver, key("getPriority"), key("setPriority")}, false) || !defineAll(receiver, properties)) return false;
     return !nativeUILayoutSignals || input("_installUITransformSignals", {receiver, anchor}, ignored);
+}
+bool typedArray(const char* name, Arguments arguments, Value& result);
+bool initializeWidget(Value receiver, Value info) {
+    Value buffer, values;
+    if (!get(info, "alignment", buffer) || !typedArray("Float64Array", {buffer}, values)) return false;
+    for (unsigned part = 0; part < 2; ++part) {
+        Value view;
+        if (!(part == 0 ? math(false, false, view) : uiMath(true, view))) return false;
+        const char* const position[]{"x", "y", "z"};
+        const char* const size[]{"width", "height"};
+        const auto keys = v8::Array::New(isolate(), part == 0 ? 3 : 2);
+        for (unsigned i = 0; i < (part == 0 ? 3U : 2U); ++i) {
+            const auto name = key(part == 0 ? position[i] : size[i]);
+            if (!keys->CreateDataProperty(context(), i, name).FromMaybe(false) || !accessor(view, name, COORDINATE_GET, COORDINATE_SET,
+                                                                                            {values, v8::Integer::New(isolate(), part == 0 ? 0 : 3), v8::Integer::NewFromUnsigned(isolate(), i)})) return false;
+        }
+        if (!accessor(receiver, key(part == 0 ? "_lastPos" : "_lastSize"), VECTOR_GET, VECTOR_SET, {view, keys})) return false;
+    }
+    return set(receiver, "_lockFlags", v8::Integer::New(isolate(), 0));
 }
 bool coordinates(Value node, Value values) {
     const auto entries = v8::Array::New(isolate(), 3);
@@ -2879,7 +2910,26 @@ bool cloneDomNode(Value value, bool& dom) {
     dom = property->IsString();
     return true;
 }
+// The native core owns allocation, topology, component order and retirement.
+// This scope only projects wrappers and copies script/serialization metadata.
+struct NativeCloneBinding {
+    cc::NodeCloneContext* context{nullptr};
+    Value source;
+    bool copying{false};
+    std::vector<std::pair<se::Value, se::Value>> values;
+    NativeCloneBinding* previous;
+    inline static NativeCloneBinding* active{nullptr};
+    explicit NativeCloneBinding(Value source) : source(source), previous(active) { active = this; }
+    ~NativeCloneBinding() { active = previous; }
+};
 bool cloneMark(Value source, Value target, bool define) {
+    if (auto* binding = NativeCloneBinding::active; binding && binding->copying) {
+        se::Value from, to;
+        root(source, from);
+        root(target, to);
+        binding->values.emplace_back(std::move(from), std::move(to));
+        return true;
+    }
     Value ignored;
     if (!define) {
         if (!set(source, "_iN$t", target)) return false;
@@ -2896,12 +2946,40 @@ bool cloneMark(Value source, Value target, bool define) {
     }
     return dynamic(js(cloneCleanup), "push", {source}, ignored);
 }
+bool cloneNativeReference(Value source, Value& result, bool& handled) {
+    handled = false;
+    if (!NativeCloneBinding::active || !NativeCloneBinding::active->context || !NativeCloneBinding::active->copying) return true;
+    for (const auto& pair : NativeCloneBinding::active->values) {
+        if (source->StrictEquals(js(pair.first))) {
+            handled = true;
+            result = js(pair.second);
+            return true;
+        }
+    }
+    auto* wrapper = se::internal::getPrivate(isolate(), source);
+    if (!wrapper || !wrapper->getPrivateData()) return true;
+    cc::CCObject* target = nullptr;
+    auto& graph = *NativeCloneBinding::active->context;
+    if (wrapper->_getClass() == __jsb_cc_Node_class || wrapper->_getClass() == __jsb_cc_Scene_class)
+        target = graph.resolve(static_cast<cc::Node*>(wrapper->getPrivateData()));
+    else if (auto* component = get_native_bound_component(wrapper))
+        target = graph.resolve(component);
+    if (!target) return true;
+    handled = true;
+    auto* mapped = se::NativePtrToObjectMap::findFirst(target);
+    if (!mapped) return fail("Missing native clone wrapper");
+    result = mapped->_getJSObject();
+    return true;
+}
 bool cloneNested(Value source, Value parent, Value& result);
 bool cloneRecurse(Value source, Value parent, Value& result) {
     Value arguments[]{source, parent};
     return js(cloneNestedCallback).As<v8::Function>()->Call(context(), undefined(), 2, arguments).ToLocal(&result);
 }
 bool cloneReference(Value value, Value parent, Value& result) {
+    bool handled;
+    if (!cloneNativeReference(value, result, handled)) return false;
+    if (handled) return true;
     if (!get(value, "_iN$t", result)) return false;
     return truth(result) || cloneRecurse(value, parent, result);
 }
@@ -2951,11 +3029,27 @@ bool cloneForIn(Value source, const std::function<bool(Value)>& body) {
     }
     return true;
 }
-bool cloneEnumerate(Value source, Value target, Value parent) {
+bool cloneEnumerate(Value source, Value target, Value parent, unsigned nativePayload = 0) {
     if (!cloneMark(source, target, true)) return false;
     Value constructor;
     bool supported;
     if (!get(source, "constructor", constructor) || !cloneClass(constructor, supported)) return false;
+    const auto nativeProperty = [&](Value name, bool& skip) {
+        skip = false;
+        if (nativePayload == 1) {
+            for (const auto* field : {"node", "_enabled", "_objFlags", "_id", "__prefab", "_sceneGetter"})
+                if (name->StrictEquals(key(field))) skip = true;
+        } else if (nativePayload == 2) {
+            for (const auto* field : fields)
+                if (name->StrictEquals(key(field))) skip = true;
+            for (const auto* field : {"_id", "_scene", "_parentRef", "_originalSceneId", "_registeredNodeEventTypeMask"})
+                if (name->StrictEquals(key(field))) skip = true;
+            Value base, inherited, contains;
+            if (!get(js(legacy), "Node", base) || !get(base, "__values__", inherited) || !dynamic(inherited, "includes", {name}, contains)) return false;
+            skip = skip || truth(contains);
+        }
+        return true;
+    };
     if (supported) {
         Value props;
         if (!get(constructor, "__values__", props)) return false;
@@ -2964,7 +3058,11 @@ bool cloneEnumerate(Value source, Value target, Value parent) {
             Value name, value, initial, first, second, ignored;
             if (!loopLength(props, i, inside)) return false;
             if (!inside) break;
-            if (!get(props, v8::Integer::NewFromUnsigned(isolate(), i), name) || !get(source, name, value)) return false;
+            if (!get(props, v8::Integer::NewFromUnsigned(isolate(), i), name)) return false;
+            bool skip;
+            if (!nativeProperty(name, skip)) return false;
+            if (skip) continue;
+            if (!get(source, name, value)) return false;
             if (cloneObjectValue(value)) {
                 if (!get(target, name, initial) || !cloneInstance(initial, "valueType", valueType)) return false;
                 if (valueType) {
@@ -2982,6 +3080,9 @@ bool cloneEnumerate(Value source, Value target, Value parent) {
                    Value own, value, character, second;
                    if (!dynamic(source, "hasOwnProperty", {name}, own)) return false;
                    if (!truth(own)) return true;
+                   bool skip;
+                   if (!nativeProperty(name, skip)) return false;
+                   if (skip) return true;
                    if (!dynamic(name, "charCodeAt", {v8::Integer::New(isolate(), 0)}, character)) return false;
                    if (character->StrictEquals(v8::Integer::New(isolate(), 95))) {
                        if (!dynamic(name, "charCodeAt", {v8::Integer::New(isolate(), 1)}, second)) return false;
@@ -3138,6 +3239,228 @@ bool cloneDoInstantiate(Value source, Value parent, Value& result) {
     }
     return set(js(cloneCleanup), "length", v8::Integer::New(isolate(), 0));
 }
+bool nativeCloneValue(cc::CCObject* object, Value& result) {
+    if (auto* wrapper = se::NativePtrToObjectMap::findFirst(object)) {
+        result = wrapper->_getJSObject();
+        return true;
+    }
+    se::Value value;
+    // Unexported C++ Node subclasses keep their native type and share the
+    // public Node projection, just like other native-created Node wrappers.
+    const bool ok = dynamic_cast<cc::Node*>(object) ? native_ptr_to_seval(static_cast<cc::Node*>(object), &value) : native_ptr_to_seval(object, &value);
+    if (!ok || !value.isObject()) return false;
+    result = js(value);
+    return true;
+}
+Value nativeCloneSource(const cc::CCObject* object) {
+    auto* wrapper = se::NativePtrToObjectMap::findFirst(const_cast<cc::CCObject*>(object));
+    return wrapper ? Value(wrapper->_getJSObject()) : undefined();
+}
+cc::ScriptComponent* createNativeCloneScript(void*, const cc::ScriptComponent* source, cc::NodeCloneContext&) {
+    Value original = nativeCloneSource(source), constructor, target;
+    if (!original->IsObject() || !get(original, "constructor", constructor) || !construct(constructor, {}, constructor, target)) return nullptr;
+    auto* wrapper = se::internal::getPrivate(isolate(), target);
+    auto* script = wrapper ? dynamic_cast<cc::ScriptComponent*>(get_native_bound_component(wrapper)) : nullptr;
+    if (!script || script == source || script->getNode() || !cc::isObjectValid(script, true)) {
+        fail("User component constructor did not return a fresh native ScriptComponent");
+        return nullptr;
+    }
+    script->addRef();
+    return script;
+}
+bool prepareNativeClone(void*, cc::NodeCloneContext& context) {
+    return context.visitObjects(nullptr, [](void*, const cc::CCObject* source, cc::CCObject* target) {
+        Value wrapper;
+        if (!nativeCloneValue(target, wrapper)) return false;
+        if (dynamic_cast<const cc::Node*>(source)) {
+            Value ignored;
+            return dynamic(wrapper, "_shellState", {v8::Integer::New(isolate(), 0), undefined()}, ignored) && dynamic(wrapper, "_shellState", {v8::Integer::New(isolate(), 1), undefined()}, ignored);
+        }
+        return true;
+    });
+}
+cc::Node* createNativeCloneNode(void*, const cc::Node* source, cc::NodeCloneContext&, bool& handled) {
+    handled = false;
+    const auto from = nativeCloneSource(source);
+    if (!from->IsObject()) return nullptr;
+    Value constructor, base, value;
+    if (!get(from, "constructor", constructor) || !get(js(legacy), "Node", base)) {
+        handled = true;
+        return nullptr;
+    }
+    if (constructor->StrictEquals(base)) return nullptr;
+    handled = true;
+    if (!construct(constructor, {}, constructor, value)) return nullptr;
+    auto* wrapper = se::internal::getPrivate(isolate(), value);
+    if (!wrapper || wrapper->_getClass() != __jsb_cc_Node_class || !wrapper->getPrivateData()) {
+        fail("User Node constructor did not return a native Node");
+        return nullptr;
+    }
+    auto* target = static_cast<cc::Node*>(wrapper->getPrivateData());
+    if (target == source || !cc::isObjectValid(target, true)) {
+        fail("User Node constructor returned an invalid clone identity");
+        return nullptr;
+    }
+    target->addRef();
+    return target;
+}
+bool nativeCloneMetadata(Value source, Value target, const char* name, NativeCloneBinding& binding) {
+    Value value;
+    if (!get(source, name, value)) return false;
+    binding.copying = true;
+    const bool ok = (!cloneObjectValue(value) || cloneReference(value, binding.source, value)) && set(target, name, value);
+    binding.copying = false;
+    return ok;
+}
+bool nativeCloneAsset(cc::CCObject* asset, Value& result) {
+    if (!asset) {
+        result = v8::Null(isolate());
+        return true;
+    }
+    return nativeCloneValue(asset, result);
+}
+bool nativeCloneColor(const cc::Color& color, Value& result) {
+    return colorValue({v8::Integer::New(isolate(), color.r), v8::Integer::New(isolate(), color.g), v8::Integer::New(isolate(), color.b), v8::Integer::New(isolate(), color.a)}, result);
+}
+bool nativeCloneColor(const std::array<float, 4>& color, Value& result) {
+    Arguments channels;
+    for (const auto channel : color) channels.push_back(v8::Number::New(isolate(), channel * 255.0));
+    return colorValue(std::move(channels), result);
+}
+bool copyNativeCloneViews(cc::Component* target, Value receiver) {
+    Value value;
+    if (auto* renderer = dynamic_cast<cc::UIRenderer*>(target)) {
+        if (!nativeCloneAsset(renderer->getMaterial(), value) || !set(receiver, "_customMaterial", value)) return false;
+    }
+    if (auto* label = dynamic_cast<cc::Label*>(target)) {
+        if (!nativeCloneAsset(label->getFontAsset(), value) || !set(receiver, "_font", value) || !set(receiver, "_isSystemFontUsed", v8::Boolean::New(isolate(), !label->getFontAsset()))) return false;
+        if (!nativeCloneColor(label->getOutlineColor(), value) || !set(receiver, "_outlineColor", value) || !nativeCloneColor(label->getShadowColor(), value) || !set(receiver, "_shadowColor", value)) return false;
+        if (!componentValue(js(uiVec2), value) || !set(value, "x", v8::Number::New(isolate(), label->getShadowOffsetX())) || !set(value, "y", v8::Number::New(isolate(), label->getShadowOffsetY())) || !set(receiver, "_shadowOffset", value)) return false;
+    } else if (auto* graphics = dynamic_cast<cc::Graphics*>(target)) {
+        const auto& geometry = graphics->getGeometry();
+        if (!nativeCloneColor(geometry.strokeColor, value) || !set(receiver, "_strokeColor", value) || !nativeCloneColor(geometry.fillColor, value) || !set(receiver, "_fillColor", value)) return false;
+    } else if (auto* rich = dynamic_cast<cc::RichText*>(target)) {
+        if (!nativeCloneAsset(rich->getFontAsset(), value) || !set(receiver, "_font", value) || !set(receiver, "_isSystemFontUsed", v8::Boolean::New(isolate(), !rich->getFontAsset())) || !nativeCloneAsset(rich->getImageAtlas(), value) || !set(receiver, "_imageAtlas", value) || !nativeCloneColor(rich->getFontColor(), value) || !set(receiver, "_fontColor", value)) return false;
+    }
+    return true;
+}
+bool copyNativeCloneNode(void* data, const cc::Node* source, cc::Node* target, cc::NodeCloneContext&) {
+    auto& binding = *static_cast<NativeCloneBinding*>(data);
+    Value from, to;
+    if (!nativeCloneValue(const_cast<cc::Node*>(source), from) || !nativeCloneValue(target, to)) return false;
+    if (!nativeCloneMetadata(from, to, "_prefab", binding)) return false;
+    Value constructor, base;
+    if (!get(from, "constructor", constructor) || !get(js(legacy), "Node", base)) return false;
+    if (constructor->StrictEquals(base)) return true;
+    binding.copying = true;
+    const bool copied = cloneEnumerate(from, to, binding.source, 2);
+    binding.copying = false;
+    return copied;
+}
+bool copyNativeCloneComponent(void* data, const cc::Component* source, cc::Component* target, cc::NodeCloneContext&) {
+    auto& binding = *static_cast<NativeCloneBinding*>(data);
+    Value to;
+    if (!nativeCloneValue(target, to)) return false;
+    auto* wrapper = se::internal::getPrivate(isolate(), to);
+    if (!retain_native_cloned_component(target, wrapper)) return false;
+    if (!copyNativeCloneViews(target, to)) return false;
+    const auto from = nativeCloneSource(source);
+    if (!from->IsObject()) return true;
+    if (!nativeCloneMetadata(from, to, "__prefab", binding)) return false;
+    if (dynamic_cast<cc::Button*>(target) && !nativeCloneMetadata(from, to, "clickEvents", binding)) return false;
+    if ((dynamic_cast<cc::Toggle*>(target) || dynamic_cast<cc::ToggleContainer*>(target)) && !nativeCloneMetadata(from, to, "checkEvents", binding)) return false;
+    return true;
+}
+bool copyNativeCloneScript(void* data, const cc::ScriptComponent* source, cc::ScriptComponent* target, cc::NodeCloneContext&) {
+    auto& binding = *static_cast<NativeCloneBinding*>(data);
+    const auto from = nativeCloneSource(source);
+    Value to;
+    if (!from->IsObject() || !nativeCloneValue(target, to)) return false;
+    binding.copying = true;
+    const bool copied = cloneEnumerate(from, to, binding.source, 1);
+    binding.copying = false;
+    if (!copied) return false;
+    uint8_t hooks = 0;
+    const char* const names[]{"__preload", "onLoad", "onEnable", "start", "update", "lateUpdate", "onDisable", "onDestroy"};
+    for (unsigned i = 0; i < 8; ++i) {
+        Value method;
+        if (!get(to, names[i], method)) return false;
+        if (method->IsFunction()) hooks |= 1U << i;
+    }
+    target->setLifecycleHooks(hooks);
+    return clearRestoredComponent(to);
+}
+bool prepareNativeCloneSource(cc::Node* node, std::unordered_set<cc::Node*>& visited) {
+    if (!visited.insert(node).second) return fail("Invalid repeated Node in staged hierarchy");
+    se::Value pending;
+    while (true) {
+        if (!cc::bindings::getPendingNativeNodeChildrenView(node, pending)) return false;
+        if (pending.isUndefined()) break;
+        std::vector<cc::Node*> children;
+        std::unordered_set<cc::Node*> unique;
+        if (pending.isObject()) {
+            const auto array = js(pending).As<v8::Array>();
+            for (uint32_t i = 0; i < array->Length(); ++i) {
+                Value child;
+                if (!array->Get(context(), i).ToLocal(&child)) return false;
+                auto* wrapper = se::internal::getPrivate(isolate(), child);
+                if (!wrapper || (wrapper->_getClass() != __jsb_cc_Node_class && wrapper->_getClass() != __jsb_cc_Scene_class) || !wrapper->getPrivateData()) return fail("Invalid Node in staged children");
+                auto* native = static_cast<cc::Node*>(wrapper->getPrivateData());
+                if (visited.count(native) || !unique.insert(native).second) return fail("Invalid repeated Node in staged children");
+                children.push_back(native);
+            }
+        }
+        node->_setChildren(children.data(), children.size());
+        if (!cc::bindings::finishNativeNodeChildrenView(node, pending)) return false;
+    }
+    const auto source = nativeCloneSource(node);
+    if (source->IsObject() && !restoreCommit(source)) return false;
+    for (const auto& child : node->getChildren()) {
+        if (!prepareNativeCloneSource(child.get(), visited)) return false;
+    }
+    return true;
+}
+bool cloneNativeNode(Value source, Value& result) {
+    auto* wrapper = se::internal::getPrivate(isolate(), source);
+    if (!wrapper || wrapper->_getClass() != __jsb_cc_Node_class) return fail("Invalid native Node clone source");
+    // The deserializer stages JSB references. Import those references once;
+    // live native hierarchy mutations remain authoritative over cached views.
+    std::unordered_set<cc::Node*> visited;
+    if (!prepareNativeCloneSource(static_cast<cc::Node*>(wrapper->getPrivateData()), visited)) return false;
+    NativeCloneBinding binding(source);
+    v8::TryCatch catcher(isolate());
+    Value thrown;
+    bool ok = false;
+    {
+        cc::NodeCloneContext graph({&binding, copyNativeCloneScript, createNativeCloneScript, prepareNativeClone, copyNativeCloneNode, copyNativeCloneComponent, createNativeCloneNode});
+        binding.context = &graph;
+        if (auto* target = graph.clone(static_cast<cc::Node*>(wrapper->getPrivateData()))) {
+            ok = nativeCloneValue(target, result);
+            target->release();
+        }
+        // Keep the original user exception across retirement of a partial graph.
+        if (catcher.HasCaught()) {
+            thrown = catcher.Exception();
+            catcher.Reset();
+        }
+    }
+    binding.context = nullptr;
+    if (!thrown.IsEmpty()) {
+        catcher.Reset();
+        isolate()->ThrowException(thrown);
+        catcher.ReThrow();
+        return false;
+    }
+    if (catcher.HasCaught()) {
+        catcher.ReThrow();
+        return false;
+    }
+    if (!ok) {
+        fail("Native Node clone failed: unsupported type or invalid graph");
+        if (catcher.HasCaught()) catcher.ReThrow();
+    }
+    return ok;
+}
 bool cloneUpdateChildren(Value value) {
     if (!truth(value)) return true;
     Value children, length, ignored;
@@ -3156,8 +3479,48 @@ bool cloneUpdateChildren(Value value) {
     }
     return true;
 }
+bool withNativeCloneState(Value runtime, const std::function<bool()>& body) {
+    Value game, previous, thrown;
+    if (!get(runtime, "game", game) || !get(game, "_isCloning", previous) || !set(game, "_isCloning", v8::True(isolate()))) return false;
+    v8::TryCatch catcher(isolate());
+    bool ok;
+    try {
+        ok = body();
+    } catch (...) {
+        set(game, "_isCloning", previous);
+        throw;
+    }
+    if (catcher.HasCaught()) {
+        thrown = catcher.Exception();
+        catcher.Reset();
+    }
+    const bool restored = set(game, "_isCloning", previous);
+    if (!thrown.IsEmpty()) {
+        catcher.Reset();
+        isolate()->ThrowException(thrown);
+        catcher.ReThrow();
+        return false;
+    }
+    if (catcher.HasCaught()) {
+        catcher.ReThrow();
+        return false;
+    }
+    return ok && restored;
+}
 bool cloneInstantiate(Value source, Value force, Value& result) {
-    Value dev, runtime, game, method, ignored;
+    // An explicit recursive instantiate has its own reference semantics.
+    // Ordinary recursive field copying stays in the current native graph.
+    struct Entry {
+        NativeCloneBinding* binding{NativeCloneBinding::active};
+        bool copying{binding && binding->copying};
+        Entry() {
+            if (binding) binding->copying = false;
+        }
+        ~Entry() {
+            if (binding) binding->copying = copying;
+        }
+    } entry;
+    Value dev, runtime, method, ignored;
     bool ccObject;
     if (!get(js(cloneRuntime), "dev", dev) || !get(js(cloneRuntime), "legacy", runtime)) return false;
     if (!truth(force) && truth(dev)) {
@@ -3178,14 +3541,14 @@ bool cloneInstantiate(Value source, Value force, Value& result) {
     if (ccObject) {
         if (!get(source, "_instantiate", method)) return false;
         if (method->IsFunction()) {
-            if (!get(runtime, "game", game) || !set(game, "_isCloning", v8::True(isolate())) || !dynamic(source, "_instantiate", {v8::Null(isolate()), v8::True(isolate())}, result) || !get(runtime, "game", game) || !set(game, "_isCloning", v8::False(isolate()))) return false;
+            if (!withNativeCloneState(runtime, [&] { return dynamic(source, "_instantiate", {v8::Null(isolate()), v8::True(isolate())}, result); })) return false;
             return cloneUpdateChildren(result);
         }
         bool asset;
         if (!cloneInstance(source, "Asset", asset, true)) return false;
         if (asset) return cloneError(6903);
     }
-    return get(runtime, "game", game) && set(game, "_isCloning", v8::True(isolate())) && cloneDoInstantiate(source, undefined(), result) && get(runtime, "game", game) && set(game, "_isCloning", v8::False(isolate())) && cloneUpdateChildren(result);
+    return withNativeCloneState(runtime, [&] { return cloneDoInstantiate(source, undefined(), result); }) && cloneUpdateChildren(result);
 }
 bool controlRegistryCall(const char* name, Value argument, Value& result) {
     Value runtime, registry, method, originals, expected, table;
@@ -6941,7 +7304,7 @@ bool componentRestoreCall(Method kind, Object data, Value receiver, const Argume
     if (kind == NODE_INSTANTIATE) {
         Value clone = arg(0), prefab, editor, api;
         if (!truth(clone)) {
-            if (!get(js(legacy), "instantiate", value) || !dynamic(value, "_clone", {receiver, receiver}, clone)) return false;
+            if (!cloneNativeNode(receiver, clone)) return false;
         }
         if (!get(clone, "_prefab", prefab) || !get(js(componentRestore), "editor", editor)) return false;
         if (truth(editor) && truth(prefab)) {
@@ -6957,6 +7320,24 @@ bool componentRestoreCall(Method kind, Object data, Value receiver, const Argume
         return true;
     }
     return fail("Invalid component restoration operation");
+}
+bool spriteAtlasCall(Method kind, Value receiver, Value value, Value& result) {
+    auto* wrapper = se::internal::getPrivate(isolate(), receiver);
+    auto* sprite = wrapper ? dynamic_cast<cc::Sprite*>(get_native_bound_component(wrapper)) : nullptr;
+    if (!sprite) {
+        if (kind == SPRITE_ATLAS_GET) {
+            result = undefined();
+            return true;
+        }
+        return receiver->IsObject() && receiver.As<v8::Object>()->CreateDataProperty(context(), key("_atlas"), value).FromMaybe(false);
+    }
+    if (kind == SPRITE_ATLAS_GET) return nativeCloneAsset(sprite->getAtlas(), result);
+    se::Value input;
+    se::internal::jsToSeValue(isolate(), value, &input);
+    cc::SpriteAtlas* atlas = nullptr;
+    if (!sevalue_to_native(input, &atlas, nullptr)) return fail("Sprite atlas must be a native SpriteAtlas");
+    sprite->setAtlas(atlas);
+    return true;
 }
 bool runBody(Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
@@ -8788,6 +9169,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return capture(1, method) && get(method, "call", invoker) && invokeCall(method, invoker, receiver, {}, result);
     }
     if (kind == SPRITE_CTOR) return capture(1, value) && initializeSprite(receiver, value);
+    if (kind == SPRITE_ATLAS_GET || kind == SPRITE_ATLAS_SET) return spriteAtlasCall(kind, receiver, arg(0), result);
     if (kind == SPRITE_FRAME_GET || kind == SPRITE_FRAME_SET) {
         if (!get(receiver, "_native", value)) return false;
         if (value->IsNullOrUndefined()) {
@@ -9090,6 +9472,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
             if (!objectMethod("create", object, method) || !get(setup, "calls", calls) || !call(method, object, {calls}, facade) || !set(receiver, "_native", facade) || !get(receiver, "_native", facade) || !set(facade, "receiver", receiver)) return false;
         }
         if (type->StrictEquals(key("UITransform"))) return initializeUITransform(receiver);
+        if (type->StrictEquals(key("Widget"))) return initializeWidget(receiver, value);
         if (type->StrictEquals(key("Button")) || type->StrictEquals(key("Toggle")) || type->StrictEquals(key("ToggleContainer"))) return initializeControl(receiver, value);
         Value renderer;
         if (!get(setup, "baseRenderer", renderer)) return false;
