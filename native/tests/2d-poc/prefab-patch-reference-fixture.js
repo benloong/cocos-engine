@@ -38,6 +38,13 @@ function installPrefabPatchReferenceFixture(cc) {
             check(node.rotation.x === 2 && Math.abs(node.rotation.y - 0.2) < 1e-5 && Math.abs(node.rotation.w - 0.9) < 1e-5, 'quaternion component patch');
             check(node.children.length === 1 && node.children[0].name === 'stored child' && node.components.length === 1 && node.getComponent(cc.UITransform)._name === 'stored component', 'nonempty arrays replace constructor topology');
         }); results.push('nondefault-patches');
+        const parent = new cc.Node('existing parent'), redirect = new cc.Node('existing root'), oldChild = new cc.Node('old child'); nodes.push(parent, redirect, oldChild); parent.addChild(redirect); redirect.addChild(oldChild); redirect.active = false; redirect.setPosition(8, 9, 10);
+        const redirectConstructors = nodeConstructors;
+        call('redirect', () => {
+            check(asset._doInstantiate(redirect) === redirect && nodeConstructors === redirectConstructors, 'redirect reuses identity and skips root constructor');
+            check(redirect.parent === parent && redirect.position.x === 5 && redirect.position.z === 10 && redirect.children.length === 1 && redirect.children[0].name === 'stored child' && redirect.getComponent(cc.UITransform)._name === 'stored component', 'redirected parent, component patches and topology');
+            check(redirect._prefab.root === redirect && redirect._prefab.asset === asset, 'redirected native graph metadata');
+        }); results.push('redirected-root');
         modified = false; const scriptNode = new cc.Node('script'); nodes.push(scriptNode); scriptNode.addComponent(User); const scriptAsset = prefab(scriptNode), scriptBefore = scriptConstructors;
         call('script-compile', () => scriptAsset.compileCreateFunction()); check(scriptConstructors === scriptBefore, 'compile never invokes user script constructor'); modified = true;
         call('script-copy', () => { const node = cc.instantiate(scriptAsset); nodes.push(node); check(scriptConstructors === scriptBefore + 1 && !node.getComponent(User).enabled && node.getComponent(User)._name === 'constructor component', 'script default base fields preserve actual constructor state'); }); results.push('script-base-fields');

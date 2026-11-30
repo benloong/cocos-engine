@@ -44,7 +44,8 @@ public:
     static void retainCache(Cache *cache);
     static size_t getCacheReferenceCount(const Cache *cache);
     static void releaseCache(Cache *cache);
-    static Node *instantiateCache(Cache *cache, NodeCloneContext &context);
+    // A reused root remains caller-owned and must be inactive in hierarchy.
+    static Node *instantiateCache(Cache *cache, NodeCloneContext &context, Node *rootToRedirect = nullptr);
     double getInstantiationCount() const { return _instantiatedTimes; }
     void setInstantiationCount(double value) { _instantiatedTimes = value; }
     using DataChangedCallback = void (*)(Prefab *);

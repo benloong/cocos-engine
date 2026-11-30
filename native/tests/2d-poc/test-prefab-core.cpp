@@ -233,6 +233,60 @@ void defaultPatches() {
     root->destroyImmediate();
     root->release();
 }
+void redirectedDefaults() {
+    cc::Prefab prefab;
+    auto *source = new cc::Node("stored name");
+    source->addRef();
+    prefab.setData(source);
+    check(prefab.compileCreateFunction(), "compile redirect defaults");
+    auto *cache = prefab.retainCache();
+    int destroyed = 0;
+    auto *root = new CountedNode(destroyed);
+    root->addRef();
+    auto *parent = new cc::Node("parent");
+    parent->addRef();
+    parent->addChild(root);
+    root->setActive(false);
+    root->setPosition(8, 9, 10);
+    auto *child = new cc::Node("kept child");
+    root->addChild(child);
+    auto *component = root->addComponent<cc::UIOpacity>();
+    component->setOpacity(71);
+    const auto references = root->getRefCount();
+    for (int i = 0; i < 50; ++i) {
+        cc::NodeCloneContext context;
+        auto *result = cc::Prefab::instantiateCache(cache, context, root);
+        check(result == root && context.resolve(source) == source && !context.appliesPatches(), "redirect reuses actual identity and restores patch scope");
+        check(root->getParent() == parent && !root->isActive() && root->getPosition().approxEquals({8, 9, 10}), "redirect preserves parent and omitted configuration");
+        check(root->getName() == "stored name" && root->getChildren()[0].get() == child && root->getComponent<cc::UIOpacity>() == component && component->getOpacity() == 71, "redirect preserves omitted arrays and writes nondefault name");
+        result->release();
+    }
+    check(root->getRefCount() == references && destroyed == 0, "redirect return/reference claims balanced");
+    root->setActiveInHierarchy(true);
+    {
+        cc::NodeCloneContext context;
+        check(!cc::Prefab::instantiateCache(cache, context, root) && context.getError() == cc::NodeCloneContext::Error::ACTIVE_REDIRECT_ROOT, "active redirect explicitly rejected before mutation");
+    }
+    root->setActiveInHierarchy(false);
+    {
+        cc::Node stackRoot;
+        cc::NodeCloneContext context;
+        check(!cc::Prefab::instantiateCache(cache, context, &stackRoot) && context.getError() == cc::NodeCloneContext::Error::INVALID_REDIRECT_ROOT, "unowned stack redirect rejected without acquiring a deletion claim");
+    }
+    root->destroyImmediate();
+    {
+        cc::NodeCloneContext context;
+        check(!cc::Prefab::instantiateCache(cache, context, root) && context.getError() == cc::NodeCloneContext::Error::INVALID_REDIRECT_ROOT, "destroyed redirect is never revived");
+    }
+    root->release();
+    check(destroyed == 1, "caller remains responsible for reused root retirement");
+    parent->destroyImmediate();
+    parent->release();
+    cc::Prefab::releaseCache(cache);
+    prefab.destruct();
+    source->destroyImmediate();
+    source->release();
+}
 struct AdapterState {
     cc::Prefab *prefab;
     cc::Node *replacement{nullptr};
@@ -363,6 +417,8 @@ void scriptCache() {
         std::vector<ccstd::string> constructed;
         cc::Prefab *retire{nullptr};
         bool throws{false};
+        bool copyThrows{false};
+        int nodeConstructors{0};
     } state;
     cc::NodeCloneContext::Adapter adapter;
     adapter.data = &state;
@@ -382,7 +438,9 @@ void scriptCache() {
         const auto &snapshot = *static_cast<ScriptSnapshot *>(context.getSnapshotMetadata());
         const auto field = snapshot.fields.at(source);
         check(context.resolve(field.owner) == target->getNode(), "captured script reference remaps to actual native owner");
-        static_cast<State *>(data)->copied.push_back(field.value);
+        auto &state = *static_cast<State *>(data);
+        state.copied.push_back(field.value);
+        if (state.copyThrows) throw std::runtime_error("original cached field error");
         return true;
     };
     for (int i = 0; i < 50; ++i) {
@@ -396,6 +454,75 @@ void scriptCache() {
         clone->release();
         state.constructed.clear();
         state.copied.clear();
+    }
+    {
+        int destroyed = 0;
+        auto *root = new CountedNode(destroyed);
+        root->addRef();
+        root->setName("unchanged");
+        auto *parent = new cc::Node("parent");
+        parent->addRef();
+        parent->addChild(root);
+        auto *oldChild = new cc::Node("old child");
+        oldChild->addRef();
+        root->addChild(oldChild);
+        auto *oldComponent = root->addComponent<cc::UIOpacity>();
+        oldComponent->addRef();
+        const auto references = root->getRefCount();
+        auto *cache = prefab.retainCache();
+        auto redirectedAdapter = adapter;
+        redirectedAdapter.createNode = [](void *data, const cc::Node *, cc::NodeCloneContext &, bool &handled) -> cc::Node * {
+            ++static_cast<State *>(data)->nodeConstructors;
+            handled = false;
+            return nullptr;
+        };
+        state.throws = true;
+        {
+            cc::NodeCloneContext context(redirectedAdapter);
+            try {
+                cc::Prefab::instantiateCache(cache, context, root);
+                check(false, "missing redirect constructor error");
+            } catch (const std::runtime_error &error) {
+                check(ccstd::string(error.what()) == "original cached constructor error" && !context.getSnapshotMetadata() && !context.appliesPatches(), "redirect constructor exception preserved");
+            }
+        }
+        check(destroyed == 0 && root->getRefCount() == references && oldChild->getParent() == root && oldComponent->getNode() == root, "first child constructor failure leaves caller root topology untouched");
+        state.throws = false;
+        state.copyThrows = true;
+        {
+            cc::NodeCloneContext context(redirectedAdapter);
+            try {
+                cc::Prefab::instantiateCache(cache, context, root);
+                check(false, "missing redirect field error");
+            } catch (const std::runtime_error &error) {
+                check(ccstd::string(error.what()) == "original cached field error", "redirect field exception preserved");
+            }
+        }
+        check(destroyed == 0 && cc::isObjectValid(root) && root->getParent() == parent && root->getChildren().empty() && root->getComponents().empty(), "failed field copy removes new graph but never destroys reused root");
+        check(!oldChild->getParent() && !oldComponent->getNode() && cc::isObjectValid(oldChild) && cc::isObjectValid(oldComponent), "replacement does not logically destroy independently retained old topology");
+        state.copyThrows = false;
+        state.constructed.clear();
+        state.copied.clear();
+        state.nodeConstructors = 0;
+        {
+            cc::NodeCloneContext context(redirectedAdapter);
+            auto *result = cc::Prefab::instantiateCache(cache, context, root);
+            check(result == root && state.nodeConstructors == 1 && state.constructed == std::vector<ccstd::string>{"Child", "Parent"}, "redirect skips root constructor while creating each new child/component once");
+            check(state.copied == std::vector<int>{17, 23} && root->getParent() == parent, "redirected script references use actual caller root");
+            result->release();
+        }
+        state.constructed.clear();
+        state.copied.clear();
+        cc::Prefab::releaseCache(cache);
+        root->destroyImmediate();
+        root->release();
+        check(destroyed == 1, "reused script root destroyed only by caller");
+        oldChild->destroyImmediate();
+        oldChild->release();
+        oldComponent->destroyImmediate();
+        oldComponent->release();
+        parent->destroyImmediate();
+        parent->release();
     }
     for (const bool throws : {false, true}) {
         auto *failed = new ScriptSnapshot{&fields, {}, &released, !throws, throws};
@@ -448,8 +575,9 @@ int main() {
     nativeGraph();
     nativeCache();
     defaultPatches();
+    redirectedDefaults();
     scriptsAndReentrancy();
     scriptCache();
     check(!se::ScriptEngine::getInstance()->isValid(), "no script VM created");
-    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2");
+    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50");
 }

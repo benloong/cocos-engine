@@ -47,6 +47,8 @@ public:
                        UNSUPPORTED_NODE,
                        UNSUPPORTED_COMPONENT,
                        SCRIPT_ADAPTER_REQUIRED,
+                       INVALID_REDIRECT_ROOT,
+                       ACTIVE_REDIRECT_ROOT,
                        COPY_FAILED };
     struct Adapter {
         void *data{nullptr};
@@ -94,6 +96,7 @@ private:
         Node *target;
         bool hasChildren{false};
         bool hasComponents{false};
+        bool reused{false};
     };
     struct ComponentPair {
         const Component *source;
@@ -105,7 +108,8 @@ private:
         const Node *child;
     };
     void retainClone(CCObject *object);
-    Node *cloneGraph(const Node *source, bool dontSyncChildPrefab, bool initialize);
+    Node *cloneGraph(const Node *source, bool dontSyncChildPrefab, bool initialize, Node *rootToRedirect = nullptr);
+    bool clearTargetTopology(const NodePair &pair);
     CCObject *mapped(const CCObject *source) const;
     Adapter _adapter;
     void *_snapshotMetadata{nullptr};

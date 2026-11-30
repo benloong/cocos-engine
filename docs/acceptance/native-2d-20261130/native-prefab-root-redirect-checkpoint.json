@@ -1,0 +1,1343 @@
+{
+  "date": "2026-11-30",
+  "sourceBaseCommit": "4ec2460c61",
+  "directory": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect",
+  "previousDirectory": "native/tests/2d-poc/build/native-director-stage3/prefab-default-patches",
+  "status": "Inactive native root redirection, caller ownership and failed-new-graph retirement verified; active roots and V8 execution integration remain open",
+  "sources": [
+    {
+      "path": "native/cocos/core/assets/Prefab.cpp",
+      "sha256": "c28d6296085973b60ebff290a0b00b0ac07786996e02d08e87799dff5ff4ef64"
+    },
+    {
+      "path": "native/cocos/core/assets/Prefab.h",
+      "sha256": "db8222e833be9b570f5c8fed918621ddd656df7c146892be83b9332dabd6f3f0"
+    },
+    {
+      "path": "native/cocos/core/scene-graph/NodeCloneContext.cpp",
+      "sha256": "63c51ca4fdf0a1feb8205b603f496bf29ffe605e8aee0662497a3c72c8acf2c4"
+    },
+    {
+      "path": "native/cocos/core/scene-graph/NodeCloneContext.h",
+      "sha256": "5fbbfa58c543a2a005f8aaebd14911b808c19a44427f75ea184f6feb1543347e"
+    },
+    {
+      "path": "native/tests/2d-poc/test-prefab-core.cpp",
+      "sha256": "a136a5f1d1cd428723c3cece0baee52cd904f2ec3f84f3e8898831ef2f294ba5"
+    },
+    {
+      "path": "native/tests/2d-poc/prefab-patch-reference-fixture.js",
+      "sha256": "0c8a34ecfac787b7fd4eb13db3d5e0a06f3c8978cb84cea05909dc5bf8650021"
+    },
+    {
+      "path": "native/tests/2d-poc/run-prefab-patch-reference.cjs",
+      "sha256": "ca4978d54f6c781d5205a7e8573dcdf53a17e6e045010ccb69ac7fbd212a9970"
+    },
+    {
+      "path": "native/tests/2d-poc/verify-prefab-root-redirect.cjs",
+      "sha256": "1b0d1c833416a2f4322a7bcdccf786b9f4f1c52b95e6ce13cbba34e9b6eb6a6c"
+    },
+    {
+      "path": "native/tests/2d-poc/run-native-dispatch-stack.cjs",
+      "sha256": "a118be8f69ec9c75db2684b35ffbd99b6c84b9b35af9c719ba6d52a2db813562"
+    },
+    {
+      "path": "native/cocos/bindings/manual/NativePrefabPlan.cpp",
+      "sha256": "d02600f26964a67459bdb20c63c2eef0f419748ebb92787051863b6e79ec4ea4"
+    },
+    {
+      "path": "native/cocos/bindings/manual/NativePrefabPlan.h",
+      "sha256": "86de93679bd13e7ebe3a946b503de72fb885bfaf36c38146a7dedffb8c6637e3"
+    },
+    {
+      "path": "native/cocos/bindings/manual/NativeNodeRuntime.cpp",
+      "sha256": "c3384439f18eb0dbe0d4e843e7ed9ff557f20ddd4e0a930db9fe4226da357765"
+    },
+    {
+      "path": "docs/native-prefab-runtime.md",
+      "sha256": "a26b186d9cd795e0052e84ac217eede49795c2974e86252a3d78dac23d08411e"
+    },
+    {
+      "path": "docs/native-frame-runtime-plan.md",
+      "sha256": "bd43068d9075f284e5502e87b5bc579f5b39ea36b3e4e498e4f7a3932f9169fc"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/build-result.json",
+      "sha256": "253e8726f2eff3cda52bacdfcf495fd6d5426c0fa24299d322b05678fccef6c5"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/build.ninja",
+      "sha256": "e5b80732968f65b6d4ae24e0fa51e8953d3b10f0d4e7d29cb7a6c1d990538c1e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/cc2d_component_model.exe",
+      "sha256": "c21e98b19cf05327fbab492bfc7b06af073ac2ea028423a2e09e8b2c580bf549"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/cc2d_component_model.log",
+      "sha256": "08a9ea7278b59f256574ca8fdc2e75e718e0046b3f90b366c9c65ae8eff7a2a6"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/cc2d_node_clone_core.exe",
+      "sha256": "24f0f31e3c5bc7ed5f95f3d4e01f6e9eb73c7584269b4c1500243ea0df45ec49"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/cc2d_node_clone_core.log",
+      "sha256": "9cfda1d3a0958fcfd2694a550b25bd965e1d032360a7be4997db4f7db4b28db8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/cc2d_node_lifetime.exe",
+      "sha256": "88cf7f844953c363917f115e97a6d2681eac70de496b00bbccbb859469015549"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/cc2d_node_lifetime.log",
+      "sha256": "47254a7913bc76f67b05e4bf5d2d5bdae81d93efc61451a369921fd3b5edcf82"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/cc2d_prefab_core.exe",
+      "sha256": "b48917ca5a4c383acba77812d33b41e42267359c9af8eba43b0ed863d0371123"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/cc2d_prefab_core.log",
+      "sha256": "4054dd61f30cf550a5512be630c96b89e3ba049d2b0272643c9f49dcd41395b4"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/charset-1.dll",
+      "sha256": "da559c71f11d1a43f699bea441c5f681a4ea53c6021b86a997b2d517ed250015"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/CMakeCache.txt",
+      "sha256": "00bfc93a28ab9b162bc5d6e54d004b860c741072cc0643389ac07affef8d28a6"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/dbgcore.dll",
+      "sha256": "ef66084434e77a1fe45001085949a8f20e873431eb6016856c55bd0da7c3d6ae"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/dbgeng.dll",
+      "sha256": "24dffb608a996ace1d4bb610001bf69e537fad7e6bb24f16e20640fe35d0a256"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/dbghelp.dll",
+      "sha256": "2cef144c25e0af97f53dec368d299d06f9b2d5be0fb057d77b8e18cf618350a7"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/glew32.dll",
+      "sha256": "eabb3dfec3a95f0282f10f5ba4b633e681aa5aff19995cad069e6e954a9cea12"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/libcrypto-1_1-x64.dll",
+      "sha256": "f7ab2fac998a8a774009d2d5728501b6b0b8f9726f88b9390200b4cd0061138c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/libcurl.dll",
+      "sha256": "ffb90276250ee612bd4ecd3579ae13037ab1083a712fb32b87f1f11cdfc48aad"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/libEGL.dll",
+      "sha256": "6ddffd97c1fb41360b52ddc4050991ce5bec952b818c18ec87f6f62337fd542d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/libGLESv2.dll",
+      "sha256": "d3a740e1977affa4924ebf88f55badb43edc72959d6e6cad3b8af4b4aed4ee07"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/libGLES_CM.dll",
+      "sha256": "7145a9d8348728052e0b58ccdb18b7662cc1a87b452dd6c93d996a250c1ecc80"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/libmpg123-0.dll",
+      "sha256": "6295f04f733829f82ef8a325f48ba1ee06649472c55fa7998005413ef6110a1e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/libssl-1_1-x64.dll",
+      "sha256": "9676cfbd51faf16f1bd98d339d7999b409b22ada682ef6332125aba247fb6fb4"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/libtcmalloc_minimal.dll",
+      "sha256": "6a847aac72e0fd454ecd635bff1a83d5bade474e823c5b039f016d8cf620f713"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/libuv.dll",
+      "sha256": "f33ae294c2ae5194043e4635e6eea5ea7729f4dd7dc6449491629cbf60486420"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/libwebpmux.dll",
+      "sha256": "4b7bf3d21fc6035b60351d72e505ee5a2f9d356135e07ada04d12051b98079b3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/msvcp140.dll",
+      "sha256": "43a9666c2f405258f165b53082860ac7838039a75fd2e85286085ede0da0273b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/msvcp140d.dll",
+      "sha256": "35bab162978400d5e827db85d4ec03addb70a0669daf9bcaf3e1a0eb21118ed5"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/msvcrt.dll",
+      "sha256": "00a0f4e76238f507c1093577cc9816356d244f719ace1674ca86c70886c5f61b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/ogg.dll",
+      "sha256": "5b2442a4255bbe85fab6d75ec6589319ba0958f56ecbc44e907f0e54a7aa07e3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/OpenAL32.dll",
+      "sha256": "4d7a3609b5faaa5c55b2a7df23567445a1a975feab5063a0179c117882e0e5c8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/pthreadVC3.dll",
+      "sha256": "76b0f38277f701bba90c25b6b97123da72889080e8cb0859ea029c85f9579f37"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/pthreadVCE3.dll",
+      "sha256": "1dd378f88402b2bfbd8e6669de893f111604600c7b888719f3beb197cf0aef11"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/pthreadVSE3.dll",
+      "sha256": "b42e2606ab1c6d5451560bee830306d578eaaf9c73e51ecaf4b9a55af5d268d8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/results.json",
+      "sha256": "9fba9815acaf11578ea4cb86f397c6709fb7b0e117176de3d9784655a68693c9"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/SDL2.dll",
+      "sha256": "4ada1c4a32136a652c1ef0d9b360d2a4c151cfa0e00caae0e5a814c369b5c79d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/sqlite3.dll",
+      "sha256": "bf675ea73a1318012709c043becc26bb0a47297444e6cb34efde2d5e77d0434d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/tbb.dll",
+      "sha256": "a639ffe7dc3ef7032c9fa3404080376009a7f145d6d5192a368322d10584f420"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/tbbmalloc.dll",
+      "sha256": "8192809bded56a6fbf0b3e398194953ba3ee5b63865988e205ab1f37dc15945c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/tbbmalloc_proxy.dll",
+      "sha256": "3ab35be8ba1e49c94b3bceddb42f3ab074b573b0bfda5e2bfdf0a0ef28cf0af2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/third_party_zlib.dll",
+      "sha256": "417f8bee3ed4cc514b5dc1d7f39cd931ab12af3763f0499b20946c323e3f1c89"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/ucrtbase.dll",
+      "sha256": "c3c6ff3005623a771cf1642beabb62add5f101782b8f2b60081ab3faf2824cca"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/ucrtbased.dll",
+      "sha256": "514ad4fe89300303425a7bff82d2c8307aaf7b4aabe8369bd2230dc120cc08dd"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/v8.dll",
+      "sha256": "48220636bd11a4378c805c52f50f94fd1cbed7856a4beda171963c25a564b3ac"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/v8_libbase.dll",
+      "sha256": "477ee8c9bcd9e98b3a3903dc5da10dafc0ca05f3ab629dcc6ced4c7f8f25ea41"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/v8_libplatform.dll",
+      "sha256": "47979cb28eed789589728d0c92ce4b2e139067b22f5d5390afa18913f388b57c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/vcruntime140.dll",
+      "sha256": "c865c3366a98431ec3a5959cb5ac3966081a43b82dfcd8bfefafe0146b1508db"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/vcruntime140d.dll",
+      "sha256": "c2d59fb8d371805424e4df5392b80a7cf372537045b5ad893982022a145a7fe3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/vcruntime140_1d.dll",
+      "sha256": "f977b028c2e2b617ff290ade2ac75feedf19bf63ea2c2f1ebeed436ba641b558"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/vorbis.dll",
+      "sha256": "090cde6f17f33a7cb10f75198a7493b4b5074bd9627ec0fbeb3fbd6f13b30577"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/vorbisfile.dll",
+      "sha256": "7c54ccad09040963701ee9f38917d246982a6a85eea7a35dc8d929280dde75a3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/websockets.dll",
+      "sha256": "232d0f8b435e19c581e2b8d6c229e970afec59d947c479adb15728d55fa81da0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON/zlib1.dll",
+      "sha256": "465fca67c9d1d219f261e0eca7caa6295817f88e80aaf98f2d196ef1b5387631"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/build-result.json",
+      "sha256": "dfa4c2bfe43b39d9ddf5370899c2ff2e4e3a393022539e3d6d41c076342fbf60"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/build.ninja",
+      "sha256": "44fd7d49ac8079e95eddc356033f07a7ed04396338b8931b7b1cc61efd4cc116"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/cc2d_component_model.exe",
+      "sha256": "e9630ecbb1287796ed545cb77f626616f53b1068f93ca2b51cdecb7898e42229"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/cc2d_component_model.log",
+      "sha256": "464b5eef05baf7bae50b9026c5f51b06e8d79505d40acce2849c5dc915567333"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/cc2d_node_clone_core.exe",
+      "sha256": "33453853a63ac6270c05808eb296fe33364a06262f38108d0b1bce9d28adf996"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/cc2d_node_clone_core.log",
+      "sha256": "23dbdfc6fef250b04f906b1fad1749f7c148e586d79d13caec488a47627890ca"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/cc2d_node_lifetime.exe",
+      "sha256": "5dac1704db5c9cfc01409456f6c182640497e636b92facf092b293196e3030ae"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/cc2d_node_lifetime.log",
+      "sha256": "47254a7913bc76f67b05e4bf5d2d5bdae81d93efc61451a369921fd3b5edcf82"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/cc2d_prefab_core.exe",
+      "sha256": "e396a6d8ec093910b948a30ec05630d4daa749e1b82e58054c2fd5b547a4060d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/cc2d_prefab_core.log",
+      "sha256": "4054dd61f30cf550a5512be630c96b89e3ba049d2b0272643c9f49dcd41395b4"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/charset-1.dll",
+      "sha256": "da559c71f11d1a43f699bea441c5f681a4ea53c6021b86a997b2d517ed250015"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/CMakeCache.txt",
+      "sha256": "1097488c8952b9dcdcad8ae2fda09a73541e6684196f594eb8f81f350b91860e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/dbgcore.dll",
+      "sha256": "ef66084434e77a1fe45001085949a8f20e873431eb6016856c55bd0da7c3d6ae"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/dbgeng.dll",
+      "sha256": "24dffb608a996ace1d4bb610001bf69e537fad7e6bb24f16e20640fe35d0a256"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/dbghelp.dll",
+      "sha256": "2cef144c25e0af97f53dec368d299d06f9b2d5be0fb057d77b8e18cf618350a7"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/glew32.dll",
+      "sha256": "eabb3dfec3a95f0282f10f5ba4b633e681aa5aff19995cad069e6e954a9cea12"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/libcrypto-1_1-x64.dll",
+      "sha256": "f7ab2fac998a8a774009d2d5728501b6b0b8f9726f88b9390200b4cd0061138c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/libcurl.dll",
+      "sha256": "ffb90276250ee612bd4ecd3579ae13037ab1083a712fb32b87f1f11cdfc48aad"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/libEGL.dll",
+      "sha256": "6ddffd97c1fb41360b52ddc4050991ce5bec952b818c18ec87f6f62337fd542d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/libGLESv2.dll",
+      "sha256": "d3a740e1977affa4924ebf88f55badb43edc72959d6e6cad3b8af4b4aed4ee07"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/libGLES_CM.dll",
+      "sha256": "7145a9d8348728052e0b58ccdb18b7662cc1a87b452dd6c93d996a250c1ecc80"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/libmpg123-0.dll",
+      "sha256": "6295f04f733829f82ef8a325f48ba1ee06649472c55fa7998005413ef6110a1e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/libssl-1_1-x64.dll",
+      "sha256": "9676cfbd51faf16f1bd98d339d7999b409b22ada682ef6332125aba247fb6fb4"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/libtcmalloc_minimal.dll",
+      "sha256": "6a847aac72e0fd454ecd635bff1a83d5bade474e823c5b039f016d8cf620f713"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/libuv.dll",
+      "sha256": "f33ae294c2ae5194043e4635e6eea5ea7729f4dd7dc6449491629cbf60486420"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/libwebpmux.dll",
+      "sha256": "4b7bf3d21fc6035b60351d72e505ee5a2f9d356135e07ada04d12051b98079b3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/msvcp140.dll",
+      "sha256": "43a9666c2f405258f165b53082860ac7838039a75fd2e85286085ede0da0273b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/msvcp140d.dll",
+      "sha256": "35bab162978400d5e827db85d4ec03addb70a0669daf9bcaf3e1a0eb21118ed5"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/msvcrt.dll",
+      "sha256": "00a0f4e76238f507c1093577cc9816356d244f719ace1674ca86c70886c5f61b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/ogg.dll",
+      "sha256": "5b2442a4255bbe85fab6d75ec6589319ba0958f56ecbc44e907f0e54a7aa07e3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/OpenAL32.dll",
+      "sha256": "4d7a3609b5faaa5c55b2a7df23567445a1a975feab5063a0179c117882e0e5c8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/pthreadVC3.dll",
+      "sha256": "76b0f38277f701bba90c25b6b97123da72889080e8cb0859ea029c85f9579f37"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/pthreadVCE3.dll",
+      "sha256": "1dd378f88402b2bfbd8e6669de893f111604600c7b888719f3beb197cf0aef11"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/pthreadVSE3.dll",
+      "sha256": "b42e2606ab1c6d5451560bee830306d578eaaf9c73e51ecaf4b9a55af5d268d8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/results.json",
+      "sha256": "9fba9815acaf11578ea4cb86f397c6709fb7b0e117176de3d9784655a68693c9"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/SDL2.dll",
+      "sha256": "4ada1c4a32136a652c1ef0d9b360d2a4c151cfa0e00caae0e5a814c369b5c79d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/sqlite3.dll",
+      "sha256": "bf675ea73a1318012709c043becc26bb0a47297444e6cb34efde2d5e77d0434d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/tbb.dll",
+      "sha256": "a639ffe7dc3ef7032c9fa3404080376009a7f145d6d5192a368322d10584f420"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/tbbmalloc.dll",
+      "sha256": "8192809bded56a6fbf0b3e398194953ba3ee5b63865988e205ab1f37dc15945c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/tbbmalloc_proxy.dll",
+      "sha256": "3ab35be8ba1e49c94b3bceddb42f3ab074b573b0bfda5e2bfdf0a0ef28cf0af2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/third_party_zlib.dll",
+      "sha256": "417f8bee3ed4cc514b5dc1d7f39cd931ab12af3763f0499b20946c323e3f1c89"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/ucrtbase.dll",
+      "sha256": "c3c6ff3005623a771cf1642beabb62add5f101782b8f2b60081ab3faf2824cca"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/ucrtbased.dll",
+      "sha256": "514ad4fe89300303425a7bff82d2c8307aaf7b4aabe8369bd2230dc120cc08dd"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/v8.dll",
+      "sha256": "48220636bd11a4378c805c52f50f94fd1cbed7856a4beda171963c25a564b3ac"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/v8_libbase.dll",
+      "sha256": "477ee8c9bcd9e98b3a3903dc5da10dafc0ca05f3ab629dcc6ced4c7f8f25ea41"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/v8_libplatform.dll",
+      "sha256": "47979cb28eed789589728d0c92ce4b2e139067b22f5d5390afa18913f388b57c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/vcruntime140.dll",
+      "sha256": "c865c3366a98431ec3a5959cb5ac3966081a43b82dfcd8bfefafe0146b1508db"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/vcruntime140d.dll",
+      "sha256": "c2d59fb8d371805424e4df5392b80a7cf372537045b5ad893982022a145a7fe3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/vcruntime140_1d.dll",
+      "sha256": "f977b028c2e2b617ff290ade2ac75feedf19bf63ea2c2f1ebeed436ba641b558"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/vorbis.dll",
+      "sha256": "090cde6f17f33a7cb10f75198a7493b4b5074bd9627ec0fbeb3fbd6f13b30577"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/vorbisfile.dll",
+      "sha256": "7c54ccad09040963701ee9f38917d246982a6a85eea7a35dc8d929280dde75a3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/websockets.dll",
+      "sha256": "232d0f8b435e19c581e2b8d6c229e970afec59d947c479adb15728d55fa81da0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF/zlib1.dll",
+      "sha256": "465fca67c9d1d219f261e0eca7caa6295817f88e80aaf98f2d196ef1b5387631"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/build.log",
+      "sha256": "83a0668f30c49501aeec3a75664802b15150d14b3dcae06c81d3d02622e6fcff"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/build.ninja",
+      "sha256": "add34021ba4d4e79337c5c57d8968d39b9140906150b7a8b7faa9d37032735de"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/charset-1.dll",
+      "sha256": "da559c71f11d1a43f699bea441c5f681a4ea53c6021b86a997b2d517ed250015"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/CMakeCache.txt",
+      "sha256": "8d47a7dea6cbe95e1a380d8acb1943538a1614afde40d29e1088019ed8050adf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/dbgcore.dll",
+      "sha256": "ef66084434e77a1fe45001085949a8f20e873431eb6016856c55bd0da7c3d6ae"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/dbgeng.dll",
+      "sha256": "24dffb608a996ace1d4bb610001bf69e537fad7e6bb24f16e20640fe35d0a256"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/dbghelp.dll",
+      "sha256": "2cef144c25e0af97f53dec368d299d06f9b2d5be0fb057d77b8e18cf618350a7"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/glew32.dll",
+      "sha256": "eabb3dfec3a95f0282f10f5ba4b633e681aa5aff19995cad069e6e954a9cea12"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/libcrypto-1_1-x64.dll",
+      "sha256": "f7ab2fac998a8a774009d2d5728501b6b0b8f9726f88b9390200b4cd0061138c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/libcurl.dll",
+      "sha256": "ffb90276250ee612bd4ecd3579ae13037ab1083a712fb32b87f1f11cdfc48aad"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/libEGL.dll",
+      "sha256": "6ddffd97c1fb41360b52ddc4050991ce5bec952b818c18ec87f6f62337fd542d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/libGLESv2.dll",
+      "sha256": "d3a740e1977affa4924ebf88f55badb43edc72959d6e6cad3b8af4b4aed4ee07"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/libGLES_CM.dll",
+      "sha256": "7145a9d8348728052e0b58ccdb18b7662cc1a87b452dd6c93d996a250c1ecc80"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/libmpg123-0.dll",
+      "sha256": "6295f04f733829f82ef8a325f48ba1ee06649472c55fa7998005413ef6110a1e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/libssl-1_1-x64.dll",
+      "sha256": "9676cfbd51faf16f1bd98d339d7999b409b22ada682ef6332125aba247fb6fb4"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/libtcmalloc_minimal.dll",
+      "sha256": "6a847aac72e0fd454ecd635bff1a83d5bade474e823c5b039f016d8cf620f713"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/libuv.dll",
+      "sha256": "f33ae294c2ae5194043e4635e6eea5ea7729f4dd7dc6449491629cbf60486420"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/libwebpmux.dll",
+      "sha256": "4b7bf3d21fc6035b60351d72e505ee5a2f9d356135e07ada04d12051b98079b3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/msvcp140.dll",
+      "sha256": "43a9666c2f405258f165b53082860ac7838039a75fd2e85286085ede0da0273b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/msvcp140d.dll",
+      "sha256": "35bab162978400d5e827db85d4ec03addb70a0669daf9bcaf3e1a0eb21118ed5"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/msvcrt.dll",
+      "sha256": "00a0f4e76238f507c1093577cc9816356d244f719ace1674ca86c70886c5f61b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/native-2d-m6-gpu.exe",
+      "sha256": "10460cdb557925d072b576e4c0fe3def60498141df83661b950eab15a7ba3472"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/ogg.dll",
+      "sha256": "5b2442a4255bbe85fab6d75ec6589319ba0958f56ecbc44e907f0e54a7aa07e3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/OpenAL32.dll",
+      "sha256": "4d7a3609b5faaa5c55b2a7df23567445a1a975feab5063a0179c117882e0e5c8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/pthreadVC3.dll",
+      "sha256": "76b0f38277f701bba90c25b6b97123da72889080e8cb0859ea029c85f9579f37"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/pthreadVCE3.dll",
+      "sha256": "1dd378f88402b2bfbd8e6669de893f111604600c7b888719f3beb197cf0aef11"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/pthreadVSE3.dll",
+      "sha256": "b42e2606ab1c6d5451560bee830306d578eaaf9c73e51ecaf4b9a55af5d268d8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/SDL2.dll",
+      "sha256": "4ada1c4a32136a652c1ef0d9b360d2a4c151cfa0e00caae0e5a814c369b5c79d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/sqlite3.dll",
+      "sha256": "bf675ea73a1318012709c043becc26bb0a47297444e6cb34efde2d5e77d0434d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/tbb.dll",
+      "sha256": "a639ffe7dc3ef7032c9fa3404080376009a7f145d6d5192a368322d10584f420"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/tbbmalloc.dll",
+      "sha256": "8192809bded56a6fbf0b3e398194953ba3ee5b63865988e205ab1f37dc15945c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/tbbmalloc_proxy.dll",
+      "sha256": "3ab35be8ba1e49c94b3bceddb42f3ab074b573b0bfda5e2bfdf0a0ef28cf0af2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/third_party_zlib.dll",
+      "sha256": "417f8bee3ed4cc514b5dc1d7f39cd931ab12af3763f0499b20946c323e3f1c89"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/ucrtbase.dll",
+      "sha256": "c3c6ff3005623a771cf1642beabb62add5f101782b8f2b60081ab3faf2824cca"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/ucrtbased.dll",
+      "sha256": "514ad4fe89300303425a7bff82d2c8307aaf7b4aabe8369bd2230dc120cc08dd"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/v8.dll",
+      "sha256": "48220636bd11a4378c805c52f50f94fd1cbed7856a4beda171963c25a564b3ac"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/v8_libbase.dll",
+      "sha256": "477ee8c9bcd9e98b3a3903dc5da10dafc0ca05f3ab629dcc6ced4c7f8f25ea41"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/v8_libplatform.dll",
+      "sha256": "47979cb28eed789589728d0c92ce4b2e139067b22f5d5390afa18913f388b57c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/vcruntime140.dll",
+      "sha256": "c865c3366a98431ec3a5959cb5ac3966081a43b82dfcd8bfefafe0146b1508db"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/vcruntime140d.dll",
+      "sha256": "c2d59fb8d371805424e4df5392b80a7cf372537045b5ad893982022a145a7fe3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/vcruntime140_1d.dll",
+      "sha256": "f977b028c2e2b617ff290ade2ac75feedf19bf63ea2c2f1ebeed436ba641b558"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/vorbis.dll",
+      "sha256": "090cde6f17f33a7cb10f75198a7493b4b5074bd9627ec0fbeb3fbd6f13b30577"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/vorbisfile.dll",
+      "sha256": "7c54ccad09040963701ee9f38917d246982a6a85eea7a35dc8d929280dde75a3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/websockets.dll",
+      "sha256": "232d0f8b435e19c581e2b8d6c229e970afec59d947c479adb15728d55fa81da0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/zlib1.dll",
+      "sha256": "465fca67c9d1d219f261e0eca7caa6295817f88e80aaf98f2d196ef1b5387631"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/build.log",
+      "sha256": "537144a69543a67155a9761424676d8537a2a9a5d75419d531dbad98bdbaad22"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/build.ninja",
+      "sha256": "892dfa97cb62fa1426953cbfc64baa9f3ef71dea539707e2f7c4dcd142ae1a43"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/charset-1.dll",
+      "sha256": "da559c71f11d1a43f699bea441c5f681a4ea53c6021b86a997b2d517ed250015"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/CMakeCache.txt",
+      "sha256": "c0d86c9cb31137f8f74e0eb8993bceabac433415dee6648f8f3777da211d495d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/dbgcore.dll",
+      "sha256": "ef66084434e77a1fe45001085949a8f20e873431eb6016856c55bd0da7c3d6ae"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/dbgeng.dll",
+      "sha256": "24dffb608a996ace1d4bb610001bf69e537fad7e6bb24f16e20640fe35d0a256"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/dbghelp.dll",
+      "sha256": "2cef144c25e0af97f53dec368d299d06f9b2d5be0fb057d77b8e18cf618350a7"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/glew32.dll",
+      "sha256": "eabb3dfec3a95f0282f10f5ba4b633e681aa5aff19995cad069e6e954a9cea12"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/libcrypto-1_1-x64.dll",
+      "sha256": "f7ab2fac998a8a774009d2d5728501b6b0b8f9726f88b9390200b4cd0061138c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/libcurl.dll",
+      "sha256": "ffb90276250ee612bd4ecd3579ae13037ab1083a712fb32b87f1f11cdfc48aad"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/libEGL.dll",
+      "sha256": "6ddffd97c1fb41360b52ddc4050991ce5bec952b818c18ec87f6f62337fd542d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/libGLESv2.dll",
+      "sha256": "d3a740e1977affa4924ebf88f55badb43edc72959d6e6cad3b8af4b4aed4ee07"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/libGLES_CM.dll",
+      "sha256": "7145a9d8348728052e0b58ccdb18b7662cc1a87b452dd6c93d996a250c1ecc80"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/libmpg123-0.dll",
+      "sha256": "6295f04f733829f82ef8a325f48ba1ee06649472c55fa7998005413ef6110a1e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/libssl-1_1-x64.dll",
+      "sha256": "9676cfbd51faf16f1bd98d339d7999b409b22ada682ef6332125aba247fb6fb4"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/libtcmalloc_minimal.dll",
+      "sha256": "6a847aac72e0fd454ecd635bff1a83d5bade474e823c5b039f016d8cf620f713"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/libuv.dll",
+      "sha256": "f33ae294c2ae5194043e4635e6eea5ea7729f4dd7dc6449491629cbf60486420"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/libwebpmux.dll",
+      "sha256": "4b7bf3d21fc6035b60351d72e505ee5a2f9d356135e07ada04d12051b98079b3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/msvcp140.dll",
+      "sha256": "43a9666c2f405258f165b53082860ac7838039a75fd2e85286085ede0da0273b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/msvcp140d.dll",
+      "sha256": "35bab162978400d5e827db85d4ec03addb70a0669daf9bcaf3e1a0eb21118ed5"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/msvcrt.dll",
+      "sha256": "00a0f4e76238f507c1093577cc9816356d244f719ace1674ca86c70886c5f61b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/native-2d-m6-gpu.exe",
+      "sha256": "5024b38131dd4509eedbee7b74088483756fb20e9d8bd72770319e08bfb3a045"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/ogg.dll",
+      "sha256": "5b2442a4255bbe85fab6d75ec6589319ba0958f56ecbc44e907f0e54a7aa07e3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/OpenAL32.dll",
+      "sha256": "4d7a3609b5faaa5c55b2a7df23567445a1a975feab5063a0179c117882e0e5c8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/pthreadVC3.dll",
+      "sha256": "76b0f38277f701bba90c25b6b97123da72889080e8cb0859ea029c85f9579f37"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/pthreadVCE3.dll",
+      "sha256": "1dd378f88402b2bfbd8e6669de893f111604600c7b888719f3beb197cf0aef11"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/pthreadVSE3.dll",
+      "sha256": "b42e2606ab1c6d5451560bee830306d578eaaf9c73e51ecaf4b9a55af5d268d8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/SDL2.dll",
+      "sha256": "4ada1c4a32136a652c1ef0d9b360d2a4c151cfa0e00caae0e5a814c369b5c79d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/sqlite3.dll",
+      "sha256": "bf675ea73a1318012709c043becc26bb0a47297444e6cb34efde2d5e77d0434d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/tbb.dll",
+      "sha256": "a639ffe7dc3ef7032c9fa3404080376009a7f145d6d5192a368322d10584f420"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/tbbmalloc.dll",
+      "sha256": "8192809bded56a6fbf0b3e398194953ba3ee5b63865988e205ab1f37dc15945c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/tbbmalloc_proxy.dll",
+      "sha256": "3ab35be8ba1e49c94b3bceddb42f3ab074b573b0bfda5e2bfdf0a0ef28cf0af2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/third_party_zlib.dll",
+      "sha256": "417f8bee3ed4cc514b5dc1d7f39cd931ab12af3763f0499b20946c323e3f1c89"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/ucrtbase.dll",
+      "sha256": "c3c6ff3005623a771cf1642beabb62add5f101782b8f2b60081ab3faf2824cca"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/ucrtbased.dll",
+      "sha256": "514ad4fe89300303425a7bff82d2c8307aaf7b4aabe8369bd2230dc120cc08dd"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/v8.dll",
+      "sha256": "48220636bd11a4378c805c52f50f94fd1cbed7856a4beda171963c25a564b3ac"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/v8_libbase.dll",
+      "sha256": "477ee8c9bcd9e98b3a3903dc5da10dafc0ca05f3ab629dcc6ced4c7f8f25ea41"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/v8_libplatform.dll",
+      "sha256": "47979cb28eed789589728d0c92ce4b2e139067b22f5d5390afa18913f388b57c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/vcruntime140.dll",
+      "sha256": "c865c3366a98431ec3a5959cb5ac3966081a43b82dfcd8bfefafe0146b1508db"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/vcruntime140d.dll",
+      "sha256": "c2d59fb8d371805424e4df5392b80a7cf372537045b5ad893982022a145a7fe3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/vcruntime140_1d.dll",
+      "sha256": "f977b028c2e2b617ff290ade2ac75feedf19bf63ea2c2f1ebeed436ba641b558"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/vorbis.dll",
+      "sha256": "090cde6f17f33a7cb10f75198a7493b4b5074bd9627ec0fbeb3fbd6f13b30577"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/vorbisfile.dll",
+      "sha256": "7c54ccad09040963701ee9f38917d246982a6a85eea7a35dc8d929280dde75a3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/websockets.dll",
+      "sha256": "232d0f8b435e19c581e2b8d6c229e970afec59d947c479adb15728d55fa81da0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/zlib1.dll",
+      "sha256": "465fca67c9d1d219f261e0eca7caa6295817f88e80aaf98f2d196ef1b5387631"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/reference-before.json",
+      "sha256": "3f0e718ed1a90a0195d69514ddbf4168f01afb394b206f327f6dafec722bacdf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/prefab-patch-reference-6Ydoqt/player.log",
+      "sha256": "7788c6e69038b0fbad872e71f6d7b4d3e16f9ea2cc19891959c70f776d4872f2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-reference-before.log",
+      "sha256": "0f45f4f33d4a9cf403f94b593e98a873d0d154d549cc124e9066a251c4bb7550"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/reference-ON.json",
+      "sha256": "9ad47e4d7d83f4c6651eeee372d8f52854947f27d8456fd567d61dcc4457c1e1"
+    },
+    {
+      "path": "native/tests/2d-poc/build/prefab-patch-reference-C0q4j8/player.log",
+      "sha256": "3f8a824e4e796df196e7b8bbbad5e64f50f090e0f98da8272c5508aa724857f2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-reference-ON.log",
+      "sha256": "c76eebfaff7d28ea19122e03bc0cb29587259fcd1b292446b0eaf0372512e580"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/reference-release-ON.json",
+      "sha256": "fdaa7dd413cb40abae2cccc30285a93795125847e09c27afc3c265de760f6f48"
+    },
+    {
+      "path": "native/tests/2d-poc/build/prefab-patch-reference-k2axmY/player.log",
+      "sha256": "92c57084ba469744e5d112b53d9bd5065d0cade2d97a458d62ff646399cde127"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-reference-release-ON.log",
+      "sha256": "a97c8dac90cd303f2b23457da69e180aab8690ad0dbde7a0cf46897125ed08d9"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/cache-ON.json",
+      "sha256": "31a957cb8089eea50bfbb7f2c7b6b7e7b35f728f15c03d6a85be052f24fefaf4"
+    },
+    {
+      "path": "native/tests/2d-poc/build/prefab-cache-HoUd2Z/player.log",
+      "sha256": "69132ba67e0375a8bca25b06b28a630c6ea2f793a999d8e49232dec007664d70"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-cache-ON.log",
+      "sha256": "b8474c165c3d1c4a95adb1ed43d6557a516fb35c373e46a45d4233ae790ebe12"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/cache-release-ON.json",
+      "sha256": "32cbdb184f9aca09bcb48c4f7f1add48a5d69d7374c1f6ef6f5a491a97e08771"
+    },
+    {
+      "path": "native/tests/2d-poc/build/prefab-cache-pjk6iL/player.log",
+      "sha256": "a71b07ec91f4d09b028025ca57eb91c3cf079ca33fbd84aaef969fd323cfbe5e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-cache-release-ON.log",
+      "sha256": "a0b00132a777ef09d5a8366d8ab6aed613b3be44a42b5b9fdcc6c83b1bfbd297"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/prefab-script-ON.json",
+      "sha256": "bafb93a20e41e4d69b328fede83ae02f6c0341703e35d609defa4fec76794c80"
+    },
+    {
+      "path": "native/tests/2d-poc/build/prefab-script-construction-lCZBbX/player.log",
+      "sha256": "f825d614ffd9452526fe090637906f680ffac89e45a7138be3ef5d9a0a54d04a"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-prefab-script-ON.log",
+      "sha256": "224cd36966fd0b08b58e5428e0e69a31eb380244fc04c0d68e3417ad2e624905"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/clone-ON.json",
+      "sha256": "f1701b1bfa8e554ad38514ea386b1b2227d63673c9101658b70761df971c5fba"
+    },
+    {
+      "path": "native/tests/2d-poc/build/node-clone-bridge-zHTsJr/player.log",
+      "sha256": "811d4a3ed3a07cf3fc2074690af426852c3193de18e8ab9acd829ea590405219"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-clone-ON.log",
+      "sha256": "a4daa6b828a67236928e65bccfb028219caa200533ed1d1f34c02267a445b58e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/component-ownership-ON.json",
+      "sha256": "7cca04df52d73ce4aa08d331dae46c0325155ff479bcf4b19f9bdaabbf3c6083"
+    },
+    {
+      "path": "native/tests/2d-poc/build/component-ownership-Yeobvw/player.log",
+      "sha256": "f451570509a8855d1914c6db9ff3ff3f47369acf2b3911c777cdf78e93eae052"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-component-ownership-ON.log",
+      "sha256": "0452c958414ebfd4e578eefa5e4e776feaca03a33059b5b7128229979d6192ff"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/plan-ownership-ON.json",
+      "sha256": "05eb446f6cee859360e2edbcb44e5f66529ef84e5e1f6c36fc9a132368d73a7f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/prefab-plan-ownership-D2D0mt/player.log",
+      "sha256": "585cbedcac702d9168b3809b8bfab13e6b62cfaa25b1606908cb9710d470c799"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-plan-ownership-ON.log",
+      "sha256": "81a1c960a24000d9b66781a42f2520bd4730e36ed99755c685db79fc1c6cb933"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/plan-ownership-release-ON.json",
+      "sha256": "a1dcdc7a53ad107e4db886bda7af120731e71c0d0c758c61a0072d91e1558066"
+    },
+    {
+      "path": "native/tests/2d-poc/build/prefab-plan-ownership-guCCq9/player.log",
+      "sha256": "eb131890000835ddd71b862d27f328a18576174cd657c156fa1fece378391e1f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-plan-ownership-release-ON.log",
+      "sha256": "3ffa15987b8bffdab8f9bfc19f861e848f7fd9c1405c17627bfd788d525b1e12"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/input-ON.json",
+      "sha256": "f607e321cefee8e50fac28854bd14b017369b1f289a02b96e6859beb90f648b1"
+    },
+    {
+      "path": "native/tests/2d-poc/build/richtext-native-input-x7CCky/player.log",
+      "sha256": "013b8df0928cb603ff1cf9d1c7d2b4113f2ccf092eff62fd7405442579e289b3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-input-ON.log",
+      "sha256": "e6fe0e54d11b7c8849577d13b85b38ce8457cf3a5f52e862d91bcf5e82605501"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/ownership-ON.json",
+      "sha256": "24964bf5bcbdb2b3a531cfd3260dbfc76508d886b2f4dbcd2ed76070dbead024"
+    },
+    {
+      "path": "native/tests/2d-poc/build/richtext-component-ownership-jVtjnI/player.log",
+      "sha256": "3edeaa325c9e024d758da3afc30aa58f272879d8f1be2f40e25fb7339232622f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-ownership-ON.log",
+      "sha256": "14e0d1c2217e8cee3b15a4ca65e0fbe8473aa81cef13c6330fadc07d5f2eaefb"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/renderer-public-api-ON.json",
+      "sha256": "065285a63ce04429b3575d2f85f3d903786952b9a281c7473068c319dcf6d4be"
+    },
+    {
+      "path": "native/tests/2d-poc/build/renderer-public-api-0jZjNO/player.log",
+      "sha256": "78a329cfe98669458ebcfce3445d3d9b8f12fe50a3435d54102d35a35c395526"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-renderer-public-api-ON.log",
+      "sha256": "99ca1799baefd47e15ac92005f745f0f1c4a3e97e7e7939ee50d06b3af7e23ce"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/sprite-public-api-ON.json",
+      "sha256": "015dac00366bc6924c3fea557cc7d2f582693a47546dc378ae651c5cb7a708d0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/sprite-public-api-9iXJp1/player.log",
+      "sha256": "41af15d4bbd093350380eca4e61d143747f2645214490ca69acd119a3f472e85"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-sprite-public-api-ON.log",
+      "sha256": "f78551f78d6a5e7520a29c10d823d27f50e694b46775297dd73d9d5528cc16d6"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/label-public-api-ON.json",
+      "sha256": "a0d86d85fce6f33dddf184644876099dfb9fe1e70328eadd059fee94529938b9"
+    },
+    {
+      "path": "native/tests/2d-poc/build/label-public-api-fzmD5r/player.log",
+      "sha256": "536ed210210d9956866afd9cd9d267beb711ec51325fd9d1ef3f6004a19dbe4b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-label-public-api-ON.log",
+      "sha256": "2899e644fb1cbeb6996dc7a76ecf5b9063947f6dcaf522c47597256b4749b925"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/color-views-ON.json",
+      "sha256": "8122a1996234611678c764b828f6dc25e31630bf1b4396ea16a0840361334baa"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-color-views-ON.log",
+      "sha256": "06d7b1fa26a72069bce509a8485e54722090b1e3e617543bf4fe7400ff2d65e2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/vec2-constructor-ON.json",
+      "sha256": "3cfe30cc91ad1b322c9d9e1ddc0745210b18edad4df3fa136f21d0d8e843d137"
+    },
+    {
+      "path": "native/tests/2d-poc/build/vec2-constructor-VqdklD/player.log",
+      "sha256": "edf16e1dfc567270ffe80d40b4192aa81647e8e326d1d1a1082781a360763af0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-vec2-constructor-ON.log",
+      "sha256": "1ef55e3ef3b051f93bf4e682dfeca0aee635af93a123a3c02a4fdf638ae9c239"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/renderer-restoration-ON.json",
+      "sha256": "45bb1a903b5e06ff0bfb750cee2454da63ed37e21f433c74767fc18195b135fe"
+    },
+    {
+      "path": "native/tests/2d-poc/build/renderer-restoration-LGoqd1/player.log",
+      "sha256": "37a39aa438970dcc4382a76920d7fb7b110850f1f5fd7b3141cfa25187e52412"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-renderer-restoration-ON.log",
+      "sha256": "f4b39eda396fcfd6b24048d5e0dc6c6b869c1a14dd9f032b6cce18b7a7a52e89"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/color-views-getter-ON.json",
+      "sha256": "089fd0f9e98a9a4ec40bdb7c01cd2fe31fed73962ce6b4343d4c0383778aaaac"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-color-views-getter-ON.log",
+      "sha256": "4e8401e6fd3b5f3b39f6b462d1896ee0f5eb7500d9149eadc80aa3299d1cb3cd"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/widget-operations-ON.json",
+      "sha256": "08ab6574146a12c647258296ed1c8d165b44ea904e29b60b708d8e67b4c2205a"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-widget-operations-ON.log",
+      "sha256": "455c3cb60d6c6f1690e219253e6342bc3f09fa86c1870bcff513aed2d5f0befc"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/button-pointer-ON.json",
+      "sha256": "51115be16a72746e8f115ccb63a8c90d8a9fad2bbb2567eb87e1ae7df6ea2e11"
+    },
+    {
+      "path": "native/tests/2d-poc/build/button-pointer-Inj6D8/player.log",
+      "sha256": "c475500e40b592093449e4f8002d37662e2240ee31ef9fb6e8a27934715873c6"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-button-pointer-ON.log",
+      "sha256": "3dc21bb86e3d3bffeb8f2ba1b9ee73d8df5934fec6c9f782c7787b37fb578375"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/button-bindings-ON.json",
+      "sha256": "5514269a1158419e927170cbed2bcbf9be7bed7cd8b583227f635045d0215f95"
+    },
+    {
+      "path": "native/tests/2d-poc/build/button-bindings-oqf4BB/player.log",
+      "sha256": "051694f81c27fd74477b6cb10865489efd29fe78940134112e06f36d02229087"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-button-bindings-ON.log",
+      "sha256": "c138fee108cbfb36c09309f146005e2ef33a3596cb622c1a2ece781719209be9"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/root-owner-ON.json",
+      "sha256": "6faaa928a357d7ee8b6c952c7613d510dfb6a69ca197b0b07d5987db4e5fa564"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-root-owner-ON.log",
+      "sha256": "f8b58f8535b251d7bbecaf7ed279ecc4b88e02bc2ac69d98391cdf02af38c032"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/composite-ON.json",
+      "sha256": "833fe8abbf2d0eb179e18708b4a1d8385e386b443f0245618d456c448efcd0c2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-composite-ON.log",
+      "sha256": "63c930901a9cb4769b75555ceb0c262b1653bd5e35a53af01870a388f666023d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/camera-canvas-ON.json",
+      "sha256": "2af6ee876a1e356b6e02deb05bb1b94f4d0213135dc0b1184c2d2607c7d60d06"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-camera-canvas-ON.log",
+      "sha256": "34f1e291b01f9f22079038f5caaa068bf5da56a9ee5c8cae0f65ad2841fa9fd4"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/widgets-ON.json",
+      "sha256": "9963ebf251f47c80ba03c2b80d010ad6b05f7600cb500bbbcba1bde01c238b50"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-widgets-ON.log",
+      "sha256": "287a10675f4c333c1d9354cd43942936870c284d8fc2250ace5c0602e9d2a80b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/stack.json",
+      "sha256": "47bf7c32b6975bcb8ad8075001bac03da9bbe6d2202b528ee30ad76c88caa355"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-stack.log",
+      "sha256": "2bb80ecaadcc252b228609f28433630546d1474d8ea5a4b4c5a14d784939a9cb"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-default-patches/cache-ON.json",
+      "sha256": "365a3246743fdbb5069eb1ab54d613e817ba78e8fb8dd71529d429ccb87953d9"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-default-patches/prefab-script-ON.json",
+      "sha256": "7e8ae65b18d6dd90a25023fde0b26983098a7078d31fa339918717c3dd41d63a"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-default-patches/clone-ON.json",
+      "sha256": "9842c35ae50edb543da0e6cec1eb90689e3a152af340bad2271fcfb842dc20bd"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-default-patches/root-owner-ON.json",
+      "sha256": "4dabc0876779dd100212257d249d013d7d15020f8d47cd1017dabd636ceae1db"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-ON-build.log",
+      "sha256": "2dbdfb2a522924cababfee666a63cba7ba4a97868126fe6a8dd48a0128e6273f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF-build.log",
+      "sha256": "6b45066be322b74d7c0c76755a1a4cb06e244a1426b51bdfb3ec62230caebb74"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/core-OFF-final-build.log",
+      "sha256": "1cd9cf022d736f228b019ff63afdf98caed52db88dd7c299b3d78eb53446afad"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/format.log",
+      "sha256": "301ab3a44d258769906e9a3193691703f58383ba5c3f86c91f2802e87924f584"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/check-format.py",
+      "sha256": "c46eb7c1f137cbb685f633936e4ff2b6783028755977e75cc77cd4735250d68a"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/commands.json",
+      "sha256": "a694d87f862e6a6ea0ed8ac6bf2aeaf3b4611ebde1da045988c85974e6e1bac2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/make-record.cjs",
+      "sha256": "7632b1ea8462c62660b0b48dab824c61c4c3a48ec7ede8f5ab663a8f5b027b31"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/generated-assets.cpp",
+      "sha256": "347a4259853c10b23c9de4843f76e46f4c7b17be6f4ed69c8ece7d3fc3e3fe06"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/generated-scene.cpp",
+      "sha256": "cfddf413ff317f3b115e5dd954d9b550ba69441f947fb1dc75e608a7c1c2b05c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/NativePrefabPlan-current.obj",
+      "sha256": "1d7196cfb4180f46e2029cde8f1d09df0a91f3c4d3bef58ad4ed68e3f181282a"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/startup-failure.json",
+      "sha256": "3c3a96c33db65e6424edd03f5c02a3f167946ba2e08dab102f55730dabe12607"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-ownership-startup-failure.log",
+      "sha256": "2b8aca6f19dea80369a88af77d6e0b9af761a9d37c1540bf485a068af739a2e6"
+    },
+    {
+      "path": "native/tests/2d-poc/build/richtext-component-ownership-ggBw5q/player.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/signed-ON/build-result.json",
+      "sha256": "5808c8f340915b0b19daf157a985d3fe887f7b0022943bf9ed675d1bb6abce25"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/release-ON/build-result.json",
+      "sha256": "27a8635ae8ddd09f817aad91195c38c85ab121258138cd63bfff4a0766af3d0e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-defaults/data/src/cocos-js/cc.js",
+      "sha256": "4ff2a08f0c7ab9a6f9126e51aae25ad62e8f9b83d565b2c076d2a865c9813308"
+    },
+    {
+      "path": "native/tests/2d-poc/build/graphics-gpu-project/build/web-mobile/cocos-js/cc.js",
+      "sha256": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db"
+    }
+  ],
+  "regressions": [
+    "input-ON",
+    "ownership-ON",
+    "renderer-public-api-ON",
+    "sprite-public-api-ON",
+    "label-public-api-ON",
+    "color-views-ON",
+    "vec2-constructor-ON",
+    "renderer-restoration-ON",
+    "color-views-getter-ON",
+    "widget-operations-ON",
+    "button-pointer-ON",
+    "button-bindings-ON",
+    "root-owner-ON"
+  ],
+  "validation": {
+    "coreConfigurations": 2,
+    "testsPerCoreConfiguration": 4,
+    "redirectCyclesPerConfiguration": 50,
+    "builtinCacheCyclesPerConfiguration": 150,
+    "cppScriptCacheCyclesPerConfiguration": 50,
+    "cases": [
+      "same root identity, preserved parent and omitted state",
+      "returned reference balance",
+      "zero-reference stack, destroyed and active root rejection",
+      "root constructor skipped and child constructors run once",
+      "script references resolve to caller root",
+      "first child constructor failure retains old topology",
+      "field failure retires new objects without destroying reused root",
+      "independently retained replaced topology survives",
+      "root retired only by caller"
+    ],
+    "referenceIntervals": 14,
+    "referenceVMs": 2,
+    "referenceBeforePlayer": "4ec2460c61 frozen signed player",
+    "ordinaryReleaseReference": true,
+    "ordinaryReleasePlanOwnership": true,
+    "coreONTerminal": "09dee9",
+    "coreOFFTerminal": "683f9a",
+    "signedTerminal": "a710f3",
+    "releaseTerminal": "d1bacf",
+    "existingZeroIntervals": 1570,
+    "inputPackets": 8,
+    "cacheIntervals": 64,
+    "cacheEngineIntervals": 6,
+    "prefabScriptIntervals": 50,
+    "prefabScriptEngineIntervals": 0,
+    "cloneIntervals": 36,
+    "cloneEngineIntervals": 0,
+    "rootOwnerIntervals": 20,
+    "rootOwnerEngineIntervals": 0,
+    "ownershipGroups": 11,
+    "nativeSDK": {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-defaults/data/src/cocos-js/cc.js",
+      "sha256": "4ff2a08f0c7ab9a6f9126e51aae25ad62e8f9b83d565b2c076d2a865c9813308"
+    },
+    "webSDK": {
+      "path": "native/tests/2d-poc/build/graphics-gpu-project/build/web-mobile/cocos-js/cc.js",
+      "sha256": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db"
+    },
+    "cppFormat": "clang-format 12.0.1 / final changed ranges",
+    "serializedValidation": "Local\\CocosNativePocValidation",
+    "startupFailure": {
+      "exitCode": 3221225480,
+      "hex": "0xc0000008",
+      "logFile": "native/tests/2d-poc/build/richtext-component-ownership-ggBw5q/player.log",
+      "logBytes": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "runnerLog": "native/tests/2d-poc/build/native-director-stage3/prefab-root-redirect/runner-ownership-startup-failure.log",
+      "player": "10460cdb557925d072b576e4c0fe3def60498141df83661b950eab15a7ba3472",
+      "stabilityGateClosed": false,
+      "cause": "Unresolved startup failure; retained before rerun"
+    }
+  },
+  "gates": {
+    "nativeCoreBuiltinSnapshot": true,
+    "nativeCoreScriptCaptureContract": true,
+    "retainedCacheOwnership": true,
+    "v8PlanCacheOwnership": true,
+    "nativeFunctionRetention": true,
+    "vmPlanMetadataCleanup": true,
+    "nativeBaseDefaultPatches": true,
+    "emptyTopologyOmission": true,
+    "inactiveRootRedirection": true,
+    "redirectRootSurvivesFailure": true,
+    "activeRootRedirection": false,
+    "redirectFieldConstructorOrder": false,
+    "scriptCacheAdapter": false,
+    "automaticScriptCapture": false,
+    "v8SchemaDefaults": false,
+    "nativeCoreRootRedirection": false,
+    "bindingCoreCacheUnified": false,
+    "graphKernelUnified": false,
+    "allBuiltinCacheGraphs": false,
+    "nativePrefabComplete": false,
+    "wholeFrameComplete": false,
+    "sevenConfigurationRollback": false,
+    "fullCurrentWindowsCohort": false,
+    "startupStability": false,
+    "performance": false,
+    "otherPlatforms": false
+  },
+  "limitations": [
+    "The new native root entry accepts only inactive-in-hierarchy referenced valid roots; active root activation sequencing is not implemented",
+    "No complete rollback of fields or old topology after mutation starts",
+    "Native clone construction/configuration phases still differ from V8 instruction interleaving",
+    "JSB reference still executes its previous V8 plan, not this native redirected path",
+    "Empty-log 0xc0000008 startup failure remains unresolved despite same-build regression rerun passing"
+  ],
+  "next": [
+    "Reconcile field-write/constructor order using captured instructions and native instance mapping",
+    "Implement active-root component activation/deactivation sequencing",
+    "Adapt V8 defaults and unify automatic compile, policy and execution kernels",
+    "Complete cached builtin/asset matrix, nested Prefab, Scene/SceneGlobals and release/stability/performance/platform gates"
+  ],
+  "goalComplete": false
+}

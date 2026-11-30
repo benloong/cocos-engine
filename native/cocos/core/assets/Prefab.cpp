@@ -60,7 +60,7 @@ void Prefab::releaseCache(Cache *cache) {
     if (cache && --cache->references == 0) delete cache;
 }
 
-Node *Prefab::instantiateCache(Cache *cache, NodeCloneContext &context) {
+Node *Prefab::instantiateCache(Cache *cache, NodeCloneContext &context, Node *rootToRedirect) {
     if (!cache || !cache->root) return nullptr;
     ++cache->references;
     auto *previous = context._snapshotMetadata;
@@ -69,7 +69,7 @@ Node *Prefab::instantiateCache(Cache *cache, NodeCloneContext &context) {
     context._patches = &cache->patches;
     Node *result;
     try {
-        result = context.clone(cache->root);
+        result = context.cloneGraph(cache->root, false, true, rootToRedirect);
     } catch (...) {
         context._snapshotMetadata = previous;
         context._patches = previousPatches;

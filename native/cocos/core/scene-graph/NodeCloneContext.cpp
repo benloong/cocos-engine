@@ -27,6 +27,9 @@ uint32_t NodeCloneContext::getCopyPatch(const CCObject *source) const {
 NodeCloneContext::~NodeCloneContext() {
     if (!_committed) {
         for (const auto &pair : _nodes) {
+            if (!pair.reused && pair.target && isObjectValid(pair.target)) pair.target->destroyImmediate();
+        }
+        for (const auto &pair : _components) {
             if (pair.target && isObjectValid(pair.target)) pair.target->destroyImmediate();
         }
     }
@@ -138,45 +141,79 @@ Node *NodeCloneContext::capture(const Node *source) {
     return cloneGraph(source, false, false);
 }
 
-Node *NodeCloneContext::cloneGraph(const Node *source, bool dontSyncChildPrefab, bool initialize) {
+bool NodeCloneContext::clearTargetTopology(const NodePair &pair) {
+    auto *target = pair.target;
+    const bool replaceChildren = copiesField(pair.source, CHILDREN);
+    const bool replaceComponents = copiesField(pair.source, COMPONENTS);
+    std::vector<Node *> children;
+    if (replaceChildren) {
+        for (const auto &child : target->getChildren()) {
+            child->addRef();
+            retainClone(child.get());
+            children.push_back(child.get());
+        }
+    }
+    for (auto *child : children) child->removeFromParent();
+    std::vector<Component *> components = replaceComponents ? target->getComponents() : std::vector<Component *>{};
+    for (auto *component : components) {
+        component->addRef();
+        retainClone(component);
+    }
+    for (auto *component : components) target->removeComponent(component);
+    if (!isObjectValid(target, true) || !!(target->_objFlags & CCObject::Flags::DESTROYING) ||
+        (!pair.reused && target->getParent()) || (replaceChildren && !target->getChildren().empty()) || (replaceComponents && !target->getComponents().empty())) {
+        _error = Error::COPY_FAILED;
+        return false;
+    }
+    return true;
+}
+
+Node *NodeCloneContext::cloneGraph(const Node *source, bool dontSyncChildPrefab, bool initialize, Node *rootToRedirect) {
     if (_used) return nullptr;
     _used = true;
     if (!includeNode(source)) return nullptr;
+    if (rootToRedirect) {
+        if (!rootToRedirect->getRefCount() || !isObjectValid(rootToRedirect, true) || !!(rootToRedirect->_objFlags & CCObject::Flags::DESTROYING) ||
+            (typeid(*source) != typeid(Node) && typeid(*source) != typeid(*rootToRedirect)) || source->isChildOf(rootToRedirect)) {
+            _error = Error::INVALID_REDIRECT_ROOT;
+            return nullptr;
+        }
+        for (auto *ancestor = rootToRedirect; ancestor; ancestor = ancestor->getParent()) {
+            if (_objects.find(ancestor) != _objects.end()) {
+                _error = Error::INVALID_REDIRECT_ROOT;
+                return nullptr;
+            }
+        }
+        if (rootToRedirect->isActiveInHierarchy()) {
+            _error = Error::ACTIVE_REDIRECT_ROOT;
+            return nullptr;
+        }
+    }
     _collecting = false;
     for (auto &pair : _nodes) {
         bool handled = false;
-        auto *target = !_capturing && _adapter.createNode ? _adapter.createNode(_adapter.data, pair.source, *this, handled) : nullptr;
+        const bool reused = pair.source == source && rootToRedirect;
+        auto *target = reused ? rootToRedirect : !_capturing && _adapter.createNode ? _adapter.createNode(_adapter.data, pair.source, *this, handled)
+                                                                                    : nullptr;
+        if (reused) {
+            target->addRef();
+            handled = true;
+        }
         if (!handled) target = pair.source->createCloneInstance();
-        if (!target || target == pair.source || typeid(*target) != typeid(*pair.source)) {
+        if (!target || target == pair.source || (!reused && typeid(*target) != typeid(*pair.source))) {
             if (target) target->release();
             _error = Error::UNSUPPORTED_NODE;
             return nullptr;
         }
         retainClone(target);
         pair.target = target;
+        pair.reused = reused;
         _objects[pair.source] = target;
         // A user Node constructor may create default topology. The copied
         // native graph replaces it, while user-owned fields remain intact.
-        target->removeFromParent();
-        const bool replaceChildren = copiesField(pair.source, CHILDREN);
-        const bool replaceComponents = copiesField(pair.source, COMPONENTS);
-        std::vector<Node *> children;
-        if (replaceChildren)
-            for (const auto &child : target->getChildren()) {
-                child->addRef();
-                retainClone(child.get());
-                children.push_back(child.get());
-            }
-        for (auto *child : children) child->removeFromParent();
-        std::vector<Component *> components = replaceComponents ? target->getComponents() : std::vector<Component *>{};
-        for (auto *component : components) {
-            component->addRef();
-            retainClone(component);
-        }
-        for (auto *component : components) target->removeComponent(component);
-        if (target->getParent() || (replaceChildren && !target->getChildren().empty()) || (replaceComponents && !target->getComponents().empty())) {
-            _error = Error::COPY_FAILED;
-            return nullptr;
+        if (!reused) {
+            target->removeFromParent();
+            if (!clearTargetTopology(pair)) return nullptr;
         }
     }
     for (const auto index : _componentConstructionOrder) {
@@ -212,6 +249,19 @@ Node *NodeCloneContext::cloneGraph(const Node *source, bool dontSyncChildPrefab,
         if (!isObjectValid(const_cast<Component *>(pair.source))) {
             _error = Error::INVALID_SOURCE;
             return nullptr;
+        }
+    }
+    for (const auto &pair : _nodes) {
+        if (pair.reused) {
+            if (!isObjectValid(pair.target, true)) {
+                _error = Error::COPY_FAILED;
+                return nullptr;
+            }
+            if (pair.target->isActiveInHierarchy()) {
+                _error = Error::ACTIVE_REDIRECT_ROOT;
+                return nullptr;
+            }
+            if (!clearTargetTopology(pair)) return nullptr;
         }
     }
     for (const auto &pair : _nodes) {
