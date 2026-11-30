@@ -501,3 +501,5 @@ Prefab 默认 C++ 入口增量：SINGLE/MULTI/AUTO 自动适配已有脚本投�
 Prefab 共享目标登记增量：源图地址映射与缓存行索引访问同一个 `NodeCloneContext` 目标表，事务统一持有每个实际对象，缓存视图不再保存另一份目标数组。C++ 缓存直接调用同一原生计划执行体，公开创建函数只提供 VM 入口。目标身份统一不代表拓扑/字段执行内核完成，后续继续合并普通图和缓存的调度，再推进活跃根、嵌套与场景。[职责与成本](native-prefab-runtime.md#源图与缓存共用目标对象登记表) · [检查点](acceptance/native-2d-20261201/native-prefab-shared-registry-checkpoint.json)
 
 Prefab 共享依赖执行器增量：普通复制/原生快照的构造、配置、拓扑和有效性操作，与缓存字段依赖交给同一个 `NodeCloneProgram` 调度，保留两种路径原有的顺序。原缓存循环已移除，执行器不含 VM 或序列化类型、不导出到玩家脚本。缓存拓扑提交协议、源图发现、剩余字段、活跃根、嵌套与场景仍需统一和验证，整帧及发布门禁保持开放。[设计与验收](native-prefab-runtime.md#普通图与缓存共用原生依赖执行器) · [检查点](acceptance/native-2d-20261201/native-prefab-shared-kernel-checkpoint.json)
+
+Prefab 暂存拓扑增量：子树导入的遍历、重复验证、重入和引用保活，以及组件列表的前缀/后缀替换与回滚移到 `NodeCloneTopology`。绑定保留有效脚本投影与原始异常，未改 JSB 薄壳。普通连接与缓存投影仍需继续合并为完整图协议，源图发现、全部字段、活跃根、嵌套与场景门禁不变。[职责与失败范围](native-prefab-runtime.md#暂存拓扑导入与组件替换事务) · [检查点](acceptance/native-2d-20261201/native-prefab-topology-core-checkpoint.json)

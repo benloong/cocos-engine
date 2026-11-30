@@ -44,6 +44,7 @@
     #include "core/data/Object.h"
     #include "core/scene-graph/Node.h"
     #include "core/scene-graph/NodeCloneContext.h"
+    #include "core/scene-graph/NodeCloneTopology.h"
     #include "core/scene-graph/NodeScriptTransformState.h"
     #include "scene/DirectionalLight.h"
     #include "scene/ReflectionProbe.h"
@@ -2005,62 +2006,76 @@ bool restoreInvalid(Value node) {
     return false;
 }
 bool restoreCommit(Value node) {
-    Value staged, previous, unique, size, length, method, invalid, ignored;
-    if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0)}, staged)) return false;
-    if (!truth(staged)) return true;
-    if (!dynamic(node, "_readComponents", {}, previous) || !get(context()->Global(), "Set", method) || !construct(method, {staged}, method, unique) || !get(unique, "size", size) || !get(staged, "length", length)) return false;
-    if (!size->StrictEquals(length)) return restoreInvalid(node);
-    if (!make(COMPONENT_RESTORE_VALID, "", 1, {node}, method) || !dynamic(staged, "some", {method}, invalid)) return false;
-    if (truth(invalid)) return restoreInvalid(node);
-    if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0), undefined()}, ignored)) return false;
-    uint32_t prefix = 0;
-    for (;; ++prefix) {
-        bool inside;
-        Value old, next;
-        if (!loopLength(previous, prefix, inside)) return false;
-        if (!inside) break;
-        const auto index = v8::Integer::NewFromUnsigned(isolate(), prefix);
-        if (!get(previous, index, old) || !get(staged, index, next)) return false;
-        if (!old->StrictEquals(next)) break;
-    }
-    Value suffix;
-    if (!dynamic(previous, "slice", {v8::Integer::NewFromUnsigned(isolate(), prefix)}, suffix) || !each(suffix, [&](Value item) { return dynamic(node, "_unmountComponent", {item}, ignored); })) return false;
-    uint32_t index = prefix;
     v8::TryCatch catcher(isolate());
-    bool ok = [&]() {
-        for (;; ++index) {
-            bool inside;
+    struct Projection {
+        Value node, staged, previous, thrown;
+        v8::TryCatch& catcher;
+    } projection{node, {}, {}, {}, catcher};
+    const cc::NodeCloneTopology::Components operations{
+        &projection,
+        [](void* data, bool& pending) {
+            auto& p = *static_cast<Projection*>(data);
+            Value unique, size, length, method, invalid, ignored;
+            if (!dynamic(p.node, "_shellState", {v8::Integer::New(isolate(), 0)}, p.staged)) return false;
+            pending = truth(p.staged);
+            if (!pending) return true;
+            if (!dynamic(p.node, "_readComponents", {}, p.previous) || !get(context()->Global(), "Set", method) || !construct(method, {p.staged}, method, unique) || !get(unique, "size", size) || !get(p.staged, "length", length)) return false;
+            if (!size->StrictEquals(length)) return restoreInvalid(p.node);
+            if (!make(COMPONENT_RESTORE_VALID, "", 1, {p.node}, method) || !dynamic(p.staged, "some", {method}, invalid)) return false;
+            return truth(invalid) ? restoreInvalid(p.node) : dynamic(p.node, "_shellState", {v8::Integer::New(isolate(), 0), undefined()}, ignored);
+        },
+        [](void* data, uint32_t index, bool& inside, bool& equal) {
+            auto& p = *static_cast<Projection*>(data);
+            Value old, next;
+            if (!loopLength(p.previous, index, inside)) return false;
+            if (!inside) return true;
+            const auto key = v8::Integer::NewFromUnsigned(isolate(), index);
+            if (!get(p.previous, key, old) || !get(p.staged, key, next)) return false;
+            equal = old->StrictEquals(next);
+            return true;
+        },
+        [](void* data, uint32_t prefix) {
+            auto& p = *static_cast<Projection*>(data);
+            Value suffix, ignored;
+            return dynamic(p.previous, "slice", {v8::Integer::NewFromUnsigned(isolate(), prefix)}, suffix) && each(suffix, [&](Value item) { return dynamic(p.node, "_unmountComponent", {item}, ignored); });
+        },
+        [](void* data, uint32_t index, bool& inside) {
+            auto& p = *static_cast<Projection*>(data);
             Value component;
-            if (!loopLength(staged, index, inside)) return false;
-            if (!inside) break;
-            if (!get(staged, v8::Integer::NewFromUnsigned(isolate(), index), component) || !restoreMount(node, component)) return false;
-        }
-        return each(staged, [&](Value component) {
-            Value type, canvas, native;
-            if (!get(component, "constructor", type) || !get(js(componentRestore), "namespace", canvas) || !get(canvas, "Canvas", canvas)) return false;
-            return !type->StrictEquals(canvas) || (get(component, "_native", native) && dynamic(native, "ensureRenderRoot", {}, ignored));
-        });
-    }();
-    if (ok) return true;
-    Value thrown;
-    if (catcher.HasCaught()) {
-        thrown = catcher.Exception();
-        catcher.Reset();
-    }
-    while (index > prefix) {
-        Value component;
-        if (!get(staged, v8::Integer::NewFromUnsigned(isolate(), --index), component) || !dynamic(node, "_unmountComponent", {component}, ignored)) {
-            if (catcher.HasCaught()) catcher.ReThrow();
-            return false;
-        }
-    }
-    if (!dynamic(previous, "slice", {v8::Integer::NewFromUnsigned(isolate(), prefix)}, suffix) || !each(suffix, [&](Value component) { return dynamic(node, "_mountComponent", {component, v8::Integer::New(isolate(), -1)}, ignored); })) {
-        if (catcher.HasCaught()) catcher.ReThrow();
-        return false;
-    }
-    if (!thrown.IsEmpty()) isolate()->ThrowException(thrown);
+            return loopLength(p.staged, index, inside) && (!inside || (get(p.staged, v8::Integer::NewFromUnsigned(isolate(), index), component) && restoreMount(p.node, component)));
+        },
+        [](void* data) {
+            auto& p = *static_cast<Projection*>(data);
+            return each(p.staged, [&](Value component) {
+                Value type, canvas, native, ignored;
+                if (!get(component, "constructor", type) || !get(js(componentRestore), "namespace", canvas) || !get(canvas, "Canvas", canvas)) return false;
+                return !type->StrictEquals(canvas) || (get(component, "_native", native) && dynamic(native, "ensureRenderRoot", {}, ignored));
+            });
+        },
+        [](void* data) {
+            auto& p = *static_cast<Projection*>(data);
+            if (p.catcher.HasCaught()) {
+                p.thrown = p.catcher.Exception();
+                p.catcher.Reset();
+            }
+        },
+        [](void* data, uint32_t index) {
+            auto& p = *static_cast<Projection*>(data);
+            Value component, ignored;
+            return get(p.staged, v8::Integer::NewFromUnsigned(isolate(), index), component) && dynamic(p.node, "_unmountComponent", {component}, ignored);
+        },
+        [](void* data, uint32_t prefix) {
+            auto& p = *static_cast<Projection*>(data);
+            Value suffix, ignored;
+            return dynamic(p.previous, "slice", {v8::Integer::NewFromUnsigned(isolate(), prefix)}, suffix) && each(suffix, [&](Value component) { return dynamic(p.node, "_mountComponent", {component, v8::Integer::New(isolate(), -1)}, ignored); });
+        },
+        [](void* data, bool restored) {
+            auto& p = *static_cast<Projection*>(data);
+            if (restored && !p.thrown.IsEmpty()) isolate()->ThrowException(p.thrown);
+        }};
+    const bool ok = cc::NodeCloneTopology::replaceComponents(operations);
     if (catcher.HasCaught()) catcher.ReThrow();
-    return false;
+    return ok;
 }
 Value restoreScope() { return componentRestoreScope.isObject() ? js(componentRestoreScope) : undefined(); }
 bool restoreSet(Value node, Value components) {
@@ -3656,43 +3671,50 @@ bool copyNativeCloneScript(void* data, const cc::ScriptComponent* source, cc::Sc
     target->setLifecycleHooks(hooks);
     return clearRestoredComponent(to);
 }
-bool prepareNativeCloneSource(cc::Node* node, std::unordered_set<cc::Node*>& visited) {
-    if (!visited.insert(node).second) return fail("Invalid repeated Node in staged hierarchy");
+bool prepareNativeCloneSource(cc::Node* node) {
     se::Value pending;
-    while (true) {
-        if (!cc::bindings::getPendingNativeNodeChildrenView(node, pending)) return false;
-        if (pending.isUndefined()) break;
-        std::vector<cc::Node*> children;
-        std::unordered_set<cc::Node*> unique;
-        if (pending.isObject()) {
+    const cc::NodeCloneTopology::Projection projection{
+        &pending,
+        [](void* data, cc::Node* node, bool& staged) {
+            auto& pending = *static_cast<se::Value*>(data);
+            if (!cc::bindings::getPendingNativeNodeChildrenView(node, pending)) return false;
+            staged = !pending.isUndefined();
+            return true;
+        },
+        [](void* data, cc::Node*, uint32_t index, bool& inside, cc::Node*& node) {
+            const auto& pending = *static_cast<se::Value*>(data);
+            if (!pending.isObject()) return true;
             const auto array = js(pending).As<v8::Array>();
-            for (uint32_t i = 0; i < array->Length(); ++i) {
-                Value child;
-                if (!array->Get(context(), i).ToLocal(&child)) return false;
-                auto* wrapper = se::internal::getPrivate(isolate(), child);
-                if (!wrapper || (wrapper->_getClass() != __jsb_cc_Node_class && wrapper->_getClass() != __jsb_cc_Scene_class) || !wrapper->getPrivateData()) return fail("Invalid Node in staged children");
-                auto* native = static_cast<cc::Node*>(wrapper->getPrivateData());
-                if (visited.count(native) || !unique.insert(native).second) return fail("Invalid repeated Node in staged children");
-                children.push_back(native);
-            }
-        }
-        node->_setChildren(children.data(), children.size());
-        if (!cc::bindings::finishNativeNodeChildrenView(node, pending)) return false;
+            inside = index < array->Length();
+            if (!inside) return true;
+            Value child;
+            if (!array->Get(context(), index).ToLocal(&child)) return false;
+            auto* wrapper = se::internal::getPrivate(isolate(), child);
+            if (!wrapper || (wrapper->_getClass() != __jsb_cc_Node_class && wrapper->_getClass() != __jsb_cc_Scene_class) || !wrapper->getPrivateData()) return fail("Invalid Node in staged children");
+            node = static_cast<cc::Node*>(wrapper->getPrivateData());
+            return true;
+        },
+        [](void* data, cc::Node* node) { return cc::bindings::finishNativeNodeChildrenView(node, *static_cast<se::Value*>(data)); },
+        [](void*, cc::Node* node) {
+            const auto source = nativeCloneSource(node);
+            return !source->IsObject() || restoreCommit(source);
+        }};
+    using Error = cc::NodeCloneTopology::Error;
+    switch (cc::NodeCloneTopology::import(node, projection)) {
+        case Error::NONE: return true;
+        case Error::REPEATED_NODE: return fail("Invalid repeated Node in staged hierarchy");
+        case Error::REPEATED_CHILD: return fail("Invalid repeated Node in staged children");
+        case Error::INVALID_NODE: return fail("Invalid Node in staged children");
+        case Error::PROJECTION_FAILED: return false;
     }
-    const auto source = nativeCloneSource(node);
-    if (source->IsObject() && !restoreCommit(source)) return false;
-    for (const auto& child : node->getChildren()) {
-        if (!prepareNativeCloneSource(child.get(), visited)) return false;
-    }
-    return true;
+    return false;
 }
 bool cloneNativeNode(Value source, Value& result) {
     auto* wrapper = se::internal::getPrivate(isolate(), source);
     if (!wrapper || wrapper->_getClass() != __jsb_cc_Node_class) return fail("Invalid native Node clone source");
     // The deserializer stages JSB references. Import those references once;
     // live native hierarchy mutations remain authoritative over cached views.
-    std::unordered_set<cc::Node*> visited;
-    if (!prepareNativeCloneSource(static_cast<cc::Node*>(wrapper->getPrivateData()), visited)) return false;
+    if (!prepareNativeCloneSource(static_cast<cc::Node*>(wrapper->getPrivateData()))) return false;
     NativeCloneBinding binding(source);
     v8::TryCatch catcher(isolate());
     Value thrown;
@@ -7616,8 +7638,7 @@ cc::CCObject* prefabNativeObject(Value value) {
 cc::Node* prepareNativePrefabNode(Value value) {
     auto* node = prefabNode(value);
     if (!node) return nullptr;
-    std::unordered_set<cc::Node*> visited;
-    if (!prepareNativeCloneSource(node, visited)) return nullptr;
+    if (!prepareNativeCloneSource(node)) return nullptr;
     node->addRef();
     return node;
 }
@@ -7777,8 +7798,7 @@ bool compileNativePrefab(cc::Prefab* prefab, bool& handled) {
 cc::Node* cloneNativePrefab(cc::Node* source, cc::NodeCloneContext& graph, bool& handled) {
     handled = nativePrefabRuntimeReady(source);
     if (!handled) return nullptr;
-    std::unordered_set<cc::Node*> visited;
-    if (!prepareNativeCloneSource(source, visited)) return nullptr;
+    if (!prepareNativeCloneSource(source)) return nullptr;
     NativeCloneBinding binding(nativeCloneSource(source));
     binding.context = &graph;
     v8::TryCatch catcher(isolate());

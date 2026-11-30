@@ -52,6 +52,17 @@ let prefabPlan;
 let prefabCore;
 let cloneProgram;
 let cloneContext;
+let cloneTopology;
+const topologyPosition = ninja.indexOf('NodeCloneTopology.cpp.obj:');
+if (topologyPosition >= 0) {
+    const header = ninja.slice(ninja.lastIndexOf('\nbuild ', topologyPosition) + 7, topologyPosition + 'NodeCloneTopology.cpp.obj'.length);
+    const object = path.resolve(build, header.replaceAll('$:', ':').replaceAll('$ ', ' '));
+    frames.topologyImport = allocation(object, 'import');
+    frames.componentTransaction = allocation(object, 'replaceComponents');
+    assert.ok(frames.topologyImport.bytes < 16384 && frames.componentTransaction.bytes < 16384, 'native topology services stack bounded');
+    const frozen = path.join(directory, 'NodeCloneTopology-current.obj'); fs.copyFileSync(object, frozen);
+    cloneTopology = { source: fileHash('native/cocos/core/scene-graph/NodeCloneTopology.cpp'), object: fileHash(object), frozen };
+}
 const contextPosition = ninja.indexOf('NodeCloneContext.cpp.obj:');
 if (contextPosition >= 0) {
     const header = ninja.slice(ninja.lastIndexOf('\nbuild ', contextPosition) + 7, contextPosition + 'NodeCloneContext.cpp.obj'.length);
@@ -139,6 +150,6 @@ assert.ok(frames.before.bytes > frames.baseline.bytes * 2, 'original failing gro
 console.log('NATIVE_DISPATCH_STACK_SIZES', JSON.stringify(Object.fromEntries(Object.entries(frames).map(([name, frame]) => [name, frame.bytes]))));
 assert.ok(frames.current.bytes <= frames.baseline.bytes + 256, 'dispatcher stayed within baseline ABI bookkeeping');
 assert.ok(frames.camera.bytes < 16384, 'camera handler stack bounded independently');
-const report = { platform: 'Windows MSVC x64 / Release', compiler, flags: hash(flags), runner: fileHash(__filename), source: fileHash(source), currentObject: fileHash(currentObject), frames, compilation, prefabPlan, prefabCore, cloneProgram, cloneContext,
+const report = { platform: 'Windows MSVC x64 / Release', compiler, flags: hash(flags), runner: fileHash(__filename), source: fileHash(source), currentObject: fileHash(currentObject), frames, compilation, prefabPlan, prefabCore, cloneProgram, cloneContext, cloneTopology,
     limitations: 'COFF prologue allocations exclude caller/register frames; actual Camera/Canvas and full player regressions remain required. No linker stack increase or runtime depth cap.' };
 fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n'); console.log('NATIVE_DISPATCH_STACK_OK ' + JSON.stringify(Object.fromEntries(Object.entries(frames).map(([name, frame]) => [name, frame.bytes]))));

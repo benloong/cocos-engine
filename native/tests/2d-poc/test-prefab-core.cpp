@@ -16,6 +16,7 @@
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeCloneContext.h"
 #include "core/scene-graph/NodeCloneProgram.h"
+#include "core/scene-graph/NodeCloneTopology.h"
 #include "core/scene-graph/NodeScriptTransformState.h"
 
 int cocos_main(int, const char **) { return 0; }
@@ -37,6 +38,190 @@ struct RuntimeState {
     bool throwPrepare{false};
 };
 RuntimeState *runtimeState{nullptr};
+void topologyProjection() {
+    using Topology = cc::NodeCloneTopology;
+    struct State {
+        std::unordered_map<cc::Node *, std::vector<cc::Node *>> staged;
+        cc::Node *current{nullptr};
+        cc::Node *restage{nullptr};
+        int finishes{0};
+        bool throws{false};
+        cc::Node *retireRoot{nullptr}, *retireA{nullptr}, *retireB{nullptr};
+        std::vector<ccstd::string> order;
+        std::vector<uint32_t> reads;
+    } state;
+    const Topology::Projection projection{
+        &state,
+        [](void *data, cc::Node *node, bool &pending) {
+            auto &state = *static_cast<State *>(data);
+            state.current = node;
+            pending = state.staged.find(node) != state.staged.end();
+            return true;
+        },
+        [](void *data, cc::Node *, uint32_t index, bool &inside, cc::Node *&child) {
+            auto &state = *static_cast<State *>(data);
+            const auto &children = state.staged.at(state.current);
+            inside = index < children.size();
+            if (inside) {
+                state.reads.push_back(index);
+                child = children[index];
+            }
+            return true;
+        },
+        [](void *data, cc::Node *node) {
+            auto &state = *static_cast<State *>(data);
+            ++state.finishes;
+            if (state.restage) {
+                state.staged[node] = {state.restage};
+                state.restage = nullptr;
+            } else
+                state.staged.erase(node);
+            return true;
+        },
+        [](void *data, cc::Node *node) {
+            auto &state = *static_cast<State *>(data);
+            state.order.push_back(node->getName());
+            if (state.throws) throw std::runtime_error("original topology projection");
+            if (node == state.retireRoot) {
+                state.retireA->release();
+                state.retireB->release();
+            }
+            if (node == state.retireA) state.retireRoot->_setChildren(nullptr, 0);
+            return true;
+        }};
+    for (int cycle = 0; cycle < 50; ++cycle) {
+        cc::Node root("root");
+        int destroyed = 0;
+        auto *a = new CountedNode(destroyed), *b = new CountedNode(destroyed);
+        a->addRef();
+        b->addRef();
+        a->setName("a");
+        b->setName("b");
+        state = {};
+        state.staged[&root] = {a, b};
+        check(Topology::import(&root, projection) == Topology::Error::NONE && state.order == std::vector<ccstd::string>{"root", "a", "b"}, "core imports staged child order before per-node component projections");
+        check(root.getRefCount() == 0 && a->getRefCount() == 2 && b->getRefCount() == 2 && !a->getParent(), "projection leases balance without claiming a stack root or inventing parent fields");
+        root._setChildren(nullptr, 0);
+        state = {};
+        state.staged[&root] = {a, a, b};
+        check(Topology::import(&root, projection) == Topology::Error::REPEATED_CHILD && state.reads == std::vector<uint32_t>{0, 1} && root.getChildren().empty(), "duplicate validation stops before subsequent reads or topology writes");
+        check(a->getRefCount() == 1 && b->getRefCount() == 1, "rejected projection releases temporary claims");
+        state = {};
+        state.staged[&root] = {&root};
+        check(Topology::import(&root, projection) == Topology::Error::REPEATED_CHILD && root.getRefCount() == 0, "staged ancestor cycle rejected without retaining a stack object");
+        cc::Node stackChild;
+        state = {};
+        state.staged[&root] = {&stackChild};
+        check(Topology::import(&root, projection) == Topology::Error::INVALID_NODE && !stackChild.getRefCount() && root.getChildren().empty(), "borrowed stack child is never converted to owning array storage");
+        state = {};
+        state.staged[&root] = {a};
+        state.restage = b;
+        check(Topology::import(&root, projection) == Topology::Error::NONE && state.finishes == 2 && root.getChildren()[0].get() == b && state.order == std::vector<ccstd::string>{"root", "b"}, "reentrant staging completes the latest projection before traversing descendants");
+        root._setChildren(nullptr, 0);
+        state = {};
+        state.staged[&root] = {a};
+        state.throws = true;
+        try {
+            Topology::import(&root, projection);
+            check(false, "missing topology projection exception");
+        } catch (const std::runtime_error &error) {
+            check(ccstd::string(error.what()) == "original topology projection" && root.getChildren()[0].get() == a, "original projection exception preserves already-committed topology");
+        }
+        root._setChildren(nullptr, 0);
+        check(a->getRefCount() == 1 && b->getRefCount() == 1, "projection failure balances all leases");
+        a->destroyImmediate();
+        b->destroyImmediate();
+        a->release();
+        b->release();
+        check(destroyed == 2, "projected nodes retire exactly once");
+    }
+    cc::Node root("root");
+    int destroyed = 0;
+    auto *a = new CountedNode(destroyed), *b = new CountedNode(destroyed);
+    a->addRef();
+    b->addRef();
+    a->setName("a");
+    b->setName("b");
+    state = {};
+    state.staged[&root] = {a, b};
+    state.retireRoot = &root;
+    state.retireA = a;
+    state.retireB = b;
+    check(Topology::import(&root, projection) == Topology::Error::NONE && state.order == std::vector<ccstd::string>{"root", "a", "b"} && destroyed == 2 && root.getChildren().empty(), "borrowed siblings remain alive across removal during descendant projection");
+}
+void componentTopologyTransaction() {
+    using Topology = cc::NodeCloneTopology;
+    struct State {
+        cc::Node *node;
+        std::vector<cc::Component *> previous, next;
+        bool pending{true};
+        int failure{0};
+        int rollback{0};
+        bool restored{false};
+    };
+    for (int cycle = 0; cycle < 50; ++cycle)
+        for (int failure = 0; failure < 4; ++failure) {
+            cc::Node node;
+            std::vector<cc::Component *> components;
+            for (int index = 0; index < 5; ++index) components.push_back(cc::Component::create<cc::UIOpacity>());
+            State state{&node, {components[0], components[1], components[2]}, {components[0], components[3], components[4]}};
+            state.failure = failure;
+            for (auto *component : state.previous) check(node.attachComponent(component), "attach previous topology");
+            const Topology::Components projection{
+                &state,
+                [](void *data, bool &pending) { pending = static_cast<State *>(data)->pending; return true; },
+                [](void *data, uint32_t index, bool &inside, bool &equal) {
+                    const auto &state = *static_cast<State *>(data);
+                    inside = index < state.previous.size();
+                    equal = inside && index < state.next.size() && state.previous[index] == state.next[index];
+                    return true;
+                },
+                [](void *data, uint32_t prefix) {
+                    auto &state = *static_cast<State *>(data);
+                    for (size_t index = prefix; index < state.previous.size(); ++index)
+                        if (!state.node->removeComponent(state.previous[index])) return false;
+                    return true;
+                },
+                [](void *data, uint32_t index, bool &inside) {
+                    auto &state = *static_cast<State *>(data);
+                    inside = index < state.next.size();
+                    if (!inside) return true;
+                    if (index == 2 && state.failure == 1) return false;
+                    if (index == 2 && state.failure == 2) throw std::runtime_error("original component topology");
+                    return state.node->attachComponent(state.next[index]);
+                },
+                [](void *data) { return static_cast<State *>(data)->failure != 3; },
+                [](void *data) { ++static_cast<State *>(data)->rollback; },
+                [](void *data, uint32_t index) {
+                    auto &state = *static_cast<State *>(data);
+                    return state.node->removeComponent(state.next[index]);
+                },
+                [](void *data, uint32_t prefix) {
+                    auto &state = *static_cast<State *>(data);
+                    for (size_t index = prefix; index < state.previous.size(); ++index)
+                        if (!state.node->attachComponent(state.previous[index])) return false;
+                    return true;
+                },
+                [](void *data, bool restored) { static_cast<State *>(data)->restored = restored; }};
+            try {
+                check(Topology::replaceComponents(projection) == (failure == 0), "component transaction completion follows projection results");
+                check(failure != 2, "missing component transaction exception");
+            } catch (const std::runtime_error &error) {
+                check(failure == 2 && ccstd::string(error.what()) == "original component topology", "rollback preserves original C++ exception");
+            }
+            const auto &expected = failure ? state.previous : state.next;
+            check(node.getComponents() == expected && components[0]->getNode() == &node, "prefix retained and failed suffix fully restored");
+            check(state.rollback == (failure ? 1 : 0) && state.restored == (failure != 0), "rollback executes once after mount or completion failure");
+            state.pending = false;
+            check(Topology::replaceComponents(projection) && node.getComponents() == expected, "no pending list leaves native topology unchanged");
+            for (auto *component : components) {
+                if (component->getNode()) node.removeComponent(component);
+                check(component->getRefCount() == 1, "component transaction balances native owners");
+                component->destroyImmediate();
+                component->release();
+            }
+        }
+}
 void sharedGraphKernel() {
     using Program = cc::NodeCloneProgram;
     struct State {
@@ -1219,6 +1404,8 @@ int main() {
     preparedGraphs();
     sharedObjectRegistry();
     sharedGraphKernel();
+    topologyProjection();
+    componentTopologyTransaction();
     check(!se::ScriptEngine::getInstance()->isValid(), "no script VM created");
-    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50 automaticRuntimeCycles=50 preparedGraphCycles=50 sharedRegistryCycles=50 sharedKernelCycles=50");
+    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50 automaticRuntimeCycles=50 preparedGraphCycles=50 sharedRegistryCycles=50 sharedKernelCycles=50 topologyCycles=50 componentTopologyCycles=50");
 }

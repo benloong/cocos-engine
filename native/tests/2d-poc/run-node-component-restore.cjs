@@ -1,7 +1,8 @@
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
-const [playerArg, dataArg, outputArg, mode] = process.argv.slice(2); assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF'].includes(mode));
+const [playerArg, dataArg, outputArg, mode, profile] = process.argv.slice(2); assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF'].includes(mode));
+assert.ok(profile === undefined || profile === '--no-coverage');
 const player = path.resolve(playerArg), data = path.resolve(dataArg), hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const run = fs.mkdtempSync(path.join(__dirname, 'build/node-component-restore-')), resources = path.join(run, 'Resources'); fs.cpSync(data, resources, { recursive: true });
 for (const name of fs.readdirSync(path.dirname(player))) if (name.endsWith('.dll') || name === path.basename(player)) fs.copyFileSync(path.join(path.dirname(player), name), path.join(run, name));
@@ -28,8 +29,8 @@ for (const line of log.split(/\r?\n/)) {
     if (value.kind === 'callback-before') { assert.equal(pending, false); pending = true; }
     if (value.kind === 'callback-after') { assert.equal(pending, true); records.push({ scripts: value.scripts }); pending = false; }
 }
-assert.equal(pending, false); assert.equal(records.length, samples.length * samples[0].observations.length);
+assert.equal(pending, false); assert.equal(records.length, profile === '--no-coverage' ? 0 : samples.length * samples[0].observations.length);
 for (const [index, record] of records.entries()) record.operation = samples[0].observations[index % samples[0].observations.length];
 fs.writeFileSync(path.resolve(outputArg), JSON.stringify({ samples, records, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')),
-    fixture: hash(fixture), runner: hash(__filename), logFile, log: hash(logFile), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
+    fixture: hash(fixture), runner: hash(__filename), logFile, log: hash(logFile), coverageObserved: profile !== '--no-coverage', diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
 console.log('NODE_RESTORE_VERIFIED mode=' + mode);
