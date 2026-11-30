@@ -3,10 +3,10 @@ import { serializable, editable, ccclass } from 'cc.decorator';
 import { Prefab as LegacyPrefab } from './prefab.legacy';
 import { Asset } from '../../asset/assets/asset';
 import { legacyCC } from '../../core/global-exports';
-import { js } from '../../core';
+import { js, editorExtrasTag } from '../../core';
 import { compile } from '../../serialization/instantiate-jit';
 import { SUPPORT_JIT } from 'internal:constants';
-import { warnID } from '../../core/platform/debug';
+import { warnID, errorID } from '../../core/platform/debug';
 import * as utils from './utils';
 import { Node } from '../node';
 
@@ -19,7 +19,7 @@ if (jsb.Prefab && jsb.Node._installNativeShell?.length === 5) {
     const binding = jsb.Node._installNativeShell(undefined, { prefab: {
         type: jsb.Prefab, asset: Asset, declaration: LegacyPrefab, descriptors: Object.getOwnPropertyDescriptors(LegacyPrefab.prototype),
         backend: Object.getOwnPropertyDescriptors(jsb.Prefab.prototype), assetBackend: Object.getOwnPropertyDescriptors(Asset.prototype),
-        legacy: legacyCC, node: Node, jit: SUPPORT_JIT, compile, warn: warnID, utils,
+        legacy: legacyCC, node: Node, jit: SUPPORT_JIT, compile, warn: warnID, utils, error: errorID, editorExtrasTag,
         records: { PrefabInfo: utils.PrefabInfo },
     } });
     if (binding === jsb.Prefab) {

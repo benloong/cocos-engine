@@ -625,6 +625,7 @@ enum Method { FIELD,
               PREFAB_MOUNT_COMPONENTS,
               PREFAB_REMOVE_COMPONENTS,
               PREFAB_PROPERTY_OVERRIDES,
+              PREFAB_CREATE_TEMPLATE,
               PREFAB_CONSTRUCT };
 struct NativeMethod {
     se::Value function;
@@ -8667,6 +8668,15 @@ bool configurePrefabOperations(Value setup, Object state, Value utilities, int s
     if (!tagAssetMethod(properties, PREFAB_PROPERTY_OVERRIDES, {setup, state})) return false;
     return true;
 }
+bool configurePrefabCreation(Value setup, Object state, Value utilities, int script) {
+    constexpr const char* JIT = R"JS(functioncreateNodeWithPrefab(node){constprefabInfo=node==null?void0:node.prefab;if(!prefabInfo){return;}constprefabInstance=prefabInfo.instance;if(!prefabInstance){return;}if(!prefabInfo.asset){{errorID(3701,node.name);}prefabInfo.instance=undefined;return;}const_objFlags=node._objFlags;const_parent=node.getParent();const_id=node.uuid;node[editorExtrasTag];constgame=cclegacy.game;constwasCloning=game._isCloning;game._isCloning=true;letfailed=false;try{if(SUPPORT_JIT){prefabInfo.asset._doInstantiate(node);}}catch(error){failed=true;throwerror;}finally{if(failed){try{game._isCloning=wasCloning;}catch{}}else{game._isCloning=wasCloning;}}node._objFlags=_objFlags;node.modifyParent(_parent);node.id=_id;if(node.prefab){node.prefab.instance=prefabInfo.instance;}})JS";
+    constexpr const char* NO_JIT = R"JS(functioncreateNodeWithPrefab(node){constprefabInfo=node==null?void0:node.prefab;if(!prefabInfo){return;}constprefabInstance=prefabInfo.instance;if(!prefabInstance){return;}if(!prefabInfo.asset){{errorID(3701,node.name);}prefabInfo.instance=undefined;return;}const_objFlags=node._objFlags;const_parent=node.getParent();const_id=node.uuid;node[editorExtrasTag];constgame=cclegacy.game;constwasCloning=game._isCloning;game._isCloning=true;letfailed=false;try{if(SUPPORT_JIT);else{constprefabRoot=prefabInfo.asset.data;prefabRoot._iN$t=node;cclegacy.instantiate._clone(prefabRoot,prefabRoot);}}catch(error){failed=true;throwerror;}finally{if(failed){try{game._isCloning=wasCloning;}catch{}}else{game._isCloning=wasCloning;}}node._objFlags=_objFlags;node.modifyParent(_parent);node.id=_id;if(node.prefab){node.prefab.instance=prefabInfo.instance;}})JS";
+    Value method, jit, error, tag;
+    if (!get(setup, "jit", jit) || !get(setup, "error", error) || !get(setup, "editorExtrasTag", tag) || !get(utilities, "createNodeWithPrefab", method)) return false;
+    if (!jit->IsBoolean() || !error->IsFunction() || (!tag->IsString() && !tag->IsSymbol()) || !functionSource(method, truth(jit) ? JIT : NO_JIT, true, "src/cocos-js/cc.js", true) || method.As<v8::Function>()->ScriptId() != script) return true;
+    if (!state->CreateDataProperty(context(), key("jit"), jit).FromMaybe(false) || !state->CreateDataProperty(context(), key("error"), error).FromMaybe(false) || !state->CreateDataProperty(context(), key("editorExtrasTag"), tag).FromMaybe(false)) return false;
+    return tagAssetMethod(method, PREFAB_CREATE_TEMPLATE, {setup, state});
+}
 bool configurePrefabExpansion(Value setup) {
     constexpr const char* MAP = R"JS(functiongenerateTargetMap(node,targetMap,isRoot){var_node$prefab;if(!targetMap){return;}if(!node){return;}letcurTargetMap=targetMap;constprefabInstance=(_node$prefab=node.prefab)==null?void0:_node$prefab.instance;if(!isRoot&&prefabInstance){targetMap[prefabInstance.fileId]={};curTargetMap=targetMap[prefabInstance.fileId];}constprefabInfo=node.prefab;if(prefabInfo){curTargetMap[prefabInfo.fileId]=node;}node.components.forEach(comp=>{if(comp.__prefab){curTargetMap[comp.__prefab.fileId]=comp;}});node.children.forEach(childNode=>{generateTargetMap(childNode,curTargetMap,false);});})JS";
     constexpr const char* INSTANCE = R"JS(functionexpandPrefabInstanceNode(node,recursively=false){var_node$prefab3;constprefabInstance=node==null?void0:(_node$prefab3=node.prefab)==null?void0:_node$prefab3.instance;if(prefabInstance&&!prefabInstance.expanded){createNodeWithPrefab(node);if(recursively){if(node&&node.children){node.children.forEach(child=>{expandPrefabInstanceNode(child,true);});}}consttargetMap={};prefabInstance.targetMap=targetMap;generateTargetMap(node,targetMap,true);applyMountedChildren(node,prefabInstance.mountedChildren,targetMap);applyRemovedComponents(node,prefabInstance.removedComponents,targetMap);applyMountedComponents(node,prefabInstance.mountedComponents,targetMap);applyPropertyOverrides(node,prefabInstance.propertyOverrides,targetMap);prefabInstance.expanded=true;}elseif(recursively){if(node&&node.children){node.children.forEach(child=>{expandPrefabInstanceNode(child,true);});}}})JS";
@@ -8686,6 +8696,7 @@ bool configurePrefabExpansion(Value setup) {
         if (!state->CreateDataProperty(context(), key(name), method).FromMaybe(false)) return false;
     }
     if (!configurePrefabOperations(setup, state, utilities, script)) return false;
+    if (!configurePrefabCreation(setup, state, utilities, script)) return false;
     return tagAssetMethod(instance, PREFAB_EXPAND_INSTANCE, {setup, state}) && tagAssetMethod(nested, PREFAB_EXPAND_NESTED, {setup, state});
 }
 bool prefabMapSet(Value map, Value property, Value value) {
@@ -8871,6 +8882,28 @@ bool prefabMountOperations(Method kind, Value records, Value map, Value setup, V
         }
     }
 }
+bool prefabCreateTemplate(Value node, Value setup, Value state) {
+    Value info, instance, asset, flags, parent, id, tag, ignored, runtime;
+    if (node->IsNullOrUndefined()) return true;
+    if (!get(node, "prefab", info)) return false;
+    if (!truth(info)) return true;
+    if (!get(info, "instance", instance)) return false;
+    if (!truth(instance)) return true;
+    if (!get(info, "asset", asset)) return false;
+    if (!truth(asset)) {
+        Value error, name;
+        return get(state, "error", error) && get(node, "name", name) && call(error, undefined(), {v8::Integer::New(isolate(), 3701), name}, ignored) && set(info, "instance", undefined());
+    }
+    if (!get(node, "_objFlags", flags) || !dynamic(node, "getParent", {}, parent) || !get(node, "uuid", id) || !get(state, "editorExtrasTag", tag) || !get(node, tag, ignored) || !get(setup, "legacy", runtime)) return false;
+    if (!withNativeCloneState(runtime, [&] {
+            Value jit, root, instantiate, method;
+            if (!get(state, "jit", jit) || !get(info, "asset", asset)) return false;
+            if (truth(jit)) return dynamic(asset, "_doInstantiate", {node}, ignored);
+            return get(asset, "data", root) && set(root, "_iN$t", node) && get(runtime, "instantiate", instantiate) && get(instantiate, "_clone", method) && call(method, instantiate, {root, root}, ignored);
+        })) return false;
+    if (!set(node, "_objFlags", flags) || !dynamic(node, "modifyParent", {parent}, ignored) || !set(node, "id", id) || !get(node, "prefab", instance)) return false;
+    return !truth(instance) || (get(node, "prefab", instance) && get(info, "instance", asset) && set(instance, "instance", asset));
+}
 bool prefabCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t index) { return index < arguments.size() ? arguments[index] : undefined(); };
     Value setup, value, method, node, ignored;
@@ -8881,6 +8914,10 @@ bool prefabCall(Method kind, Object data, Value receiver, const Arguments& argum
     if (kind >= PREFAB_MOUNT_CHILDREN && kind <= PREFAB_PROPERTY_OVERRIDES) {
         Value state;
         return data->Get(context(), 2).ToLocal(&state) && prefabMountOperations(kind, arg(1), arg(2), setup, state);
+    }
+    if (kind == PREFAB_CREATE_TEMPLATE) {
+        Value state;
+        return data->Get(context(), 2).ToLocal(&state) && prefabCreateTemplate(arg(0), setup, state);
     }
     if (kind == PREFAB_CONSTRUCT) return call(js(reflectConstruct), undefined(), {arg(0), arg(1), arg(2)}, result);
     if (kind == PREFAB_DATA_GET || kind == PREFAB_DATA_SET) {

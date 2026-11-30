@@ -2,6 +2,24 @@
 
 产品提交 `ee6d6c459d` 建立 `cc::Prefab : Asset` 的 C++ 对象和克隆事务。初始核心检查点尚未导出到脚本；后续公开绑定、缓存与嵌套进展及未关闭门禁见下文。
 
+## 模板创建与根重定向的原生执行
+
+C++ 接管已捕获 Native 入口的 createNodeWithPrefab，覆盖 JIT 的实际 Prefab._doInstantiate 与非 JIT 的根标记/instantiate._clone 分支，保存并恢复根 flags、parent、id 和原实例引用。保留 asset 的再次读取、非 Editor 下仍执行 editorExtrasTag 取值、动态方法/诊断调用，以及最终 node.prefab 的条件读取和再次取值。Prefab JSB 仅补充 errorID 与 editorExtrasTag 引用元数据，不承载创建算法，不新增公开类型或 API、智能指针及 C++ 序列化。
+
+同时修复了原实现的克隆状态问题：旧函数总在成功时写 false，异常时留下 true，重入时也会清除外层状态。C++ 复用已有 withNativeCloneState，恢复进入时的原始值并保留原始克隆异常。Native 模块覆盖使用 utils.native.ts 的专用兼容实现，在 OFF/未接管路径提供同样的状态保护；Web utils.ts 完全不改，其他 utils 算法与原文件后缀逐字节一致。恢复 setter 本身抛错时保留主异常，不宣称该用户 setter 仍能完成状态写入。模板创建失败不额外恢复已经可见的根副作用，保持原有异常停止位置。
+
+用真实构建的 Windows Release SDK 分别设置 SUPPORT_JIT ON/OFF，两份 SDK 独立验证；构建器 `build-prefab-create-engine.cjs <output> ON|OFF` 已保存。每份 SDK 在两个 VM 中各40个创建区间，与冻结 `b6fe936e64` 播放器使用同一新 SDK 的完整结果和轨迹一致。TS 创建函数的区间由40降至0，但实际 Node.id setter 各保留两个脚本区间；不能将全部创建区间标为零引擎 JS。真实 Node/ScriptComponent 模板的根引用重定向、父节点、UUID、flags 及实例身份在两分支都通过。
+
+专项还验证缺失数据、诊断抛错后不解除实例、extras/parent getter 原始异常、parent 恢复失败、动态 asset/instance、外层状态、嵌套重入、主异常与恢复异常的优先级、GC/VM 重建。旧 SDK 使用相同夹具实际复现外层 true/原始值丢失、失败后 true 残留及重入后的外层 false；这些差异属于明确修复的 Native 状态行为，不作为无差异归一化。新 SDK 的 Native OFF 两分支各20个区间仍全部执行脚本回退，状态和结果与 ON 一致。未知 helper 保留新 Native 兼容实现，旧 SDK 保留旧行为；普通 Release 只验证结果，不声称未观测的零执行。
+
+本轮诊断夹具先误用了调试重置接口并覆盖诊断输出，导致单个 PoC 进程未正常退出，已按确切路径停止；另一次 OFF 运行不能读取 Native 私有诊断观察状态。两份失败日志和注入入口保留，最终夹具改用公共诊断参数转换抛错，全部矩阵重跑通过。这些属于测试夹具错误，不当作 Native 启动稳定性故障或签收依据。
+
+既有展开/挂载/绑定/目标/缓存/C++ 与脚本实例化结果保持基线。52个展开区间的引擎残留由46降至12，余下是访问器、CompPrefabInfo 构造等；78个挂载/覆盖区间仍全零。下一步迁移 id/组件视图等访问器、元数据构造、map/expanded 状态权威和全部实际工具入口，再联调 Scene/SceneGlobals；完整 Prefab/场景与整帧门禁仍开放。
+
+最终 ON/OFF 与普通 Release 构建均实际退出0；TypeScript 和 clang-format 12.0.1 改动范围检查通过，两份最终 SDK 重建后与测试资源逐字节一致。模板创建处理函数288字节，既有状态保护112字节，分派外层80字节、主体27,192字节，为局部栈诊断，不签收完整调用栈或性能。证据见[模板创建检查点](acceptance/native-2d-20261201/native-prefab-create.json)，复验：`node native/tests/2d-poc/verify-prefab-create.cjs`。
+
+两份 SDK 的本批创建范围不代表完整非 JIT 发行矩阵。完整当前 Windows 队列仍以 `1a53408485` 为基线，七配置回退、启动稳定性、性能、其他平台、状态/隐藏和整帧发布门禁继续开放。
+
 ## 挂载移除与属性覆盖的原生算法
 
 C++ 接管已捕获 Native 调用入口的 applyMountedChildren、applyMountedComponents、applyRemovedComponents 和 applyPropertyOverrides。挂载子节点后的映射生成与递归展开也接到已有 C++ 实现，消除前一检查点中由 TS 挂载 helper 重新进入词法映射/展开函数的路径。仍调用实际 Node/Component API、动态数组方法和用户覆写，不创建第二套组件或节点模型，不增加脚本导出、JSB 算法、序列化或智能指针。

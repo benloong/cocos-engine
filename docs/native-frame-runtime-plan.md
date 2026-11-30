@@ -14,6 +14,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-12-01 模板创建与克隆状态。** C++ 接管 JIT/non-JIT 模板创建、根重定向及 flags/parent/id/实例恢复；JSB 只补充诊断与 extras 引用。Native 专用 utils 回退同步修复异常标志残留和重入清除外层状态，Web 原文件不改。两份真实 SDK 各40个创建区间与冻结播放器使用新 SDK 的结果/轨迹一致，创建函数 TS 区间由40降至0，各仍有两个 id setter 区间；旧 SDK 实际复现状态缺陷。OFF、普通 Release、未知 helper、实际根/ScriptComponent 引用重定向及异常/重入/GC/VM 通过；两次夹具诊断失败证据保留并由最终矩阵重跑，未混为引擎启动故障。展开52个区间残留46降至12，仍有访问器/元数据构造。格式、TypeScript、最终 SDK 字节与局部栈检查通过；继续访问器、元数据、状态权威、工具入口及 Scene/SceneGlobals，完整发布门禁保持开放。[职责与状态修复](native-prefab-runtime.md#模板创建与根重定向的原生执行) · [证据](acceptance/native-2d-20261201/native-prefab-create.json)
+
 **2026-12-01 挂载、组件移除与属性覆盖。** 四个算法由 C++ 执行，并接通挂载子节点内部的映射和递归展开。78个专项区间从全部执行 TS 降至零，结果/数组快照/完整回调轨迹与冻结播放器一致；实际 Node/Component 方法、动态数组/Number/Array、ValueType 第二次取值/hasInstance、异常前部分写入和 getter/键顺序保留。初版 value 与最终键转换顺序错误已修复，失败证据保留。真实嵌套52个区间中先前残留的映射/展开脚本消除，但仍有46个包含模板创建、访问器和元数据构造，完整流程继续未签收。ON/OFF、普通 Release、未知 helper 回退及既有回归通过，选定314个区间零引擎 JS；格式与局部栈检查通过，JSB/Web 未改。下一步迁移真实模板创建/根重定向与恢复、访问器/元数据、状态权威及 Scene/SceneGlobals，完整当前队列和发布门禁保持开放。[职责与未完成项](native-prefab-runtime.md#挂载移除与属性覆盖的原生算法) · [证据](acceptance/native-2d-20261201/native-prefab-operations.json)
 
 **2026-12-01 嵌套展开控制与目标映射。** Native Prefab.onLoaded 和既有原生事件回调入口接入 C++ 的嵌套根遍历、实例展开与目标映射生成，保留实际模板复制、挂载/移除和属性 helper。真实非空嵌套图、Node/ScriptComponent 身份及父子所有权、挂载/移除、子实例属性先于父实例、动态 forEach/键、异常、重入、GC/VM 和5000层 RangeError 恢复通过。52个专项结果/轨迹与冻结播放器一致；TS 映射/实例展开/嵌套根区间由42/52/6降至2/2/0，剩余映射/实例区间来自尚在 TS 的挂载 helper，全部引擎残留区间仍有46个。ON/OFF、普通 Release、未知 helper 回退及既有回归通过，格式与局部栈检查通过；JSB/Web 未改。直接 JS 工具入口、map/expanded 状态权威及完整流程未签收；继续模板创建、挂载/移除和属性算法、组件视图与 Scene/SceneGlobals，整帧发布门禁不变。[职责与残留](native-prefab-runtime.md#嵌套展开控制与目标映射生成) · [证据](acceptance/native-2d-20261201/native-prefab-expansion.json)
