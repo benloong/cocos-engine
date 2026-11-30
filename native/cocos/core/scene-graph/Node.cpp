@@ -388,6 +388,7 @@ bool Node::copyCloneState(Node &target, NodeCloneContext &context) const {
         target._skewType = _skewType;
         target._skewX = _skewX;
         target._skewY = _skewY;
+        target.syncScriptTransformState(TransformBit::TRS);
         return true;
     }
     const auto mask = context.getCopyPatch(this);
@@ -420,6 +421,14 @@ bool Node::copyCloneState(Node &target, NodeCloneContext &context) const {
     if ((mask & Fields::SKEW_TYPE) != 0) target._skewType = _skewType;
     copy(Fields::SKEW_X, _skewX, target._skewX);
     copy(Fields::SKEW_Y, _skewY, target._skewY);
+    if (target._scriptTransformState) {
+        const float values[]{target._localPosition.x, target._localPosition.y, target._localPosition.z,
+                             target._localRotation.x, target._localRotation.y, target._localRotation.z, target._localRotation.w,
+                             target._localScale.x, target._localScale.y, target._localScale.z};
+        for (uint32_t index = 0; index < 10; ++index) {
+            if (mask & (Fields::POSITION_X << index)) target._scriptTransformState->values[index] = values[index];
+        }
+    }
     return true;
 }
 

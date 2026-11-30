@@ -71,6 +71,10 @@ public:
     NodeCloneContext &operator=(const NodeCloneContext &) = delete;
 
     Node *clone(const Node *source, bool dontSyncChildPrefab = false);
+    // A VM adapter is scoped to this transaction; the caller's identity map,
+    // error and rollback ownership remain in this context.
+    Node *cloneWithAdapter(const Node *source, Adapter adapter, bool dontSyncChildPrefab = false);
+    void rollback();
     // Capture only native configuration. The retained graph is never batch
     // initialized; script identities require their own capture adapter.
     Node *capture(const Node *source);
@@ -110,6 +114,7 @@ private:
     void retainClone(CCObject *object);
     Node *cloneGraph(const Node *source, bool dontSyncChildPrefab, bool initialize, Node *rootToRedirect = nullptr);
     bool clearTargetTopology(const NodePair &pair);
+    bool prepareResult(Node *root, bool (*prepare)(Node *));
     CCObject *mapped(const CCObject *source) const;
     Adapter _adapter;
     void *_snapshotMetadata{nullptr};
@@ -127,5 +132,6 @@ private:
     std::vector<Edge> _edges;
     std::vector<CCObject *> _sources;
     std::vector<CCObject *> _allocated;
+    std::vector<Node *> _preparedNodes;
 };
 } // namespace cc

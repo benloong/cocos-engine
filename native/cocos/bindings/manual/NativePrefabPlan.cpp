@@ -53,12 +53,14 @@ void collectRoots(v8::Isolate *runtime, v8::GCType, v8::GCCallbackFlags) {
     for (const auto &entry : plans) {
         auto &owner = *entry.second;
         if (!owner.functionClaim || owner.function.IsEmpty()) continue;
+        bool nativeOwner = false;
         for (size_t index = 0; index < Prefab::getCacheOwnerCount(owner.cache);) {
             auto *prefab = Prefab::getCacheOwner(owner.cache, index);
+            nativeOwner = nativeOwner || !prefab->isCacheScriptOwned();
             synchronizeNativePrefabCache(prefab);
             if (Prefab::getCacheOwner(owner.cache, index) == prefab) ++index;
         }
-        const bool rooted = Prefab::getCacheExternalReferenceCount(owner.cache) > 1;
+        const bool rooted = nativeOwner || Prefab::getCacheExternalReferenceCount(owner.cache) > 1;
         if (rooted == owner.rooted) continue;
         if (rooted)
             owner.function.ClearWeak();
@@ -640,7 +642,7 @@ bool bindNativePrefabCache(Prefab *prefab, Value function) {
     if (!prefab) return true;
     auto *cache = retainNativePrefabPlan(function);
     try {
-        prefab->setCache(cache);
+        prefab->setCache(cache, true);
     } catch (...) {
         Prefab::releaseCache(cache);
         throw;
@@ -658,6 +660,7 @@ void synchronizeNativePrefabCache(Prefab *prefab) {
     if (active.IsEmpty()) return;
     v8::Context::Scope entered(active);
     auto *current = prefab->getCache();
+    if (current && !prefab->isCacheScriptOwned()) return;
     // Explicit native graph captures keep their existing C++ projection.
     if (current && plans.find(current) == plans.end()) return;
     auto *wrapper = se::NativePtrToObjectMap::findFirst(prefab);
@@ -675,6 +678,8 @@ void synchronizeNativePrefabCache(Prefab *prefab) {
 }
 Node *instantiatePlan(Prefab::Cache *cache, NodeCloneContext &) {
     if (!installed || isolate() != installed || !se::ScriptEngine::getInstance()->isValid() || se::ScriptEngine::getInstance()->isInCleanup()) return nullptr;
+    v8::HandleScope handles(installed);
+    v8::Context::Scope entered(se::ScriptEngine::getInstance()->_getContext());
     Value result;
     if (!invokeNativePrefabPlan(cache, undefined(), result)) return nullptr;
     return operations.prepareNode(result);

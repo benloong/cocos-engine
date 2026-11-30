@@ -384,6 +384,7 @@ enum Method { FIELD,
               SCHEDULER_ENABLE_TARGET,
               SCHEDULER_NEXT_ID,
               SYSTEM_GET,
+              VIEW_MEMBER_GET,
               SYSTEM_SET,
               SYSTEM_SORT,
               SYSTEM_EMPTY,
@@ -617,6 +618,7 @@ se::Value componentColor, componentRect, componentValueType;
 se::Value controlMetadata, controlEmitEvents;
 se::Value cloneRuntime, cloneCleanup, cloneValueDescriptor, cloneNestedCallback, cloneChildrenCallback;
 se::Value cloneDefaultFactories, cloneDefaultMath, cloneDefaultRecords;
+se::Value cloneUIClass, cloneUIFactories;
 se::Value componentClasses, componentRestore, componentRestoreScope;
 se::Value prefabRuntime;
 uint64_t nativeAnonymousClass{0};
@@ -3018,7 +3020,29 @@ bool cloneConstruct(Value constructor, const Arguments& arguments, Value& result
     }
     return construct(constructor, arguments, constructor, result);
 }
+bool captureUICloneDefaults() {
+    if (!cloneUIClass.isObject() || !prefabRuntime.isObject() || cloneUIFactories.isObject()) return true;
+    Value attrs;
+    if (!classAttrs(js(cloneUIClass), attrs)) return false;
+    const auto factories = v8::Array::New(isolate());
+    for (const char* name : {"_contentSize$_$default", "_anchorPoint$_$default"}) {
+        Value factory;
+        if (!get(attrs, name, factory) || !factories->CreateDataProperty(context(), factories->Length(), factory).FromMaybe(false)) return false;
+    }
+    root(factories, cloneUIFactories);
+    return true;
+}
 bool cloneDefaultValue(Value definition, Value& result) {
+    if (cloneUIFactories.isObject()) {
+        const auto factories = js(cloneUIFactories).As<v8::Array>();
+        for (uint32_t index = 0; index < factories->Length(); ++index) {
+            Value original;
+            if (!factories->Get(context(), index).ToLocal(&original)) return false;
+            if (!definition->StrictEquals(original)) continue;
+            const auto scalar = v8::Number::New(isolate(), index == 0 ? 100 : 0.5);
+            return cloneConstruct(js(index == 0 ? uiSize : uiVec2), {scalar, scalar}, result);
+        }
+    }
     if (cloneDefaultFactories.isObject()) {
         const auto factories = js(cloneDefaultFactories).As<v8::Array>();
         for (uint32_t i = 0; i < factories->Length(); ++i) {
@@ -3153,6 +3177,16 @@ struct NativeCloneBinding {
     inline static NativeCloneBinding* active{nullptr};
     explicit NativeCloneBinding(Value source) : source(source), previous(active) { active = this; }
     ~NativeCloneBinding() { active = previous; }
+};
+struct NativeCloneEntry {
+    NativeCloneBinding* binding{NativeCloneBinding::active};
+    bool copying{binding && binding->copying};
+    NativeCloneEntry() {
+        if (binding) binding->copying = false;
+    }
+    ~NativeCloneEntry() {
+        if (binding) binding->copying = copying;
+    }
 };
 bool cloneMark(Value source, Value target, bool define) {
     if (auto* binding = NativeCloneBinding::active; binding && binding->copying) {
@@ -3693,6 +3727,26 @@ bool cloneNativeNode(Value source, Value& result) {
     }
     return ok;
 }
+bool syncNativeNodeValues(Value receiver) {
+    Value method, ignored;
+    Value vector;
+    for (const auto& entry : {std::pair<const char*, const char*>{"_lpos", "setPositionForJS"}, {"_lscale", "setScaleForJS"}, {"_lrot", "setRotationForJS"}, {"_euler", "setRotationFromEulerForJS"}}) {
+        if (!get(receiver, entry.first, vector) || !get(receiver, entry.second, method)) return false;
+        Arguments values;
+        for (const auto* field : {"x", "y", "z"}) {
+            Value coordinate;
+            if (!get(vector, field, coordinate)) return false;
+            values.push_back(coordinate);
+        }
+        if (std::string(entry.first) == "_lrot") {
+            Value coordinate;
+            if (!get(vector, "w", coordinate)) return false;
+            values.push_back(coordinate);
+        }
+        if (!call(method, receiver, values, ignored)) return false;
+    }
+    return true;
+}
 bool cloneUpdateChildren(Value value) {
     if (!truth(value)) return true;
     Value children, length, ignored;
@@ -3742,16 +3796,7 @@ bool withNativeCloneState(Value runtime, const std::function<bool()>& body) {
 bool cloneInstantiate(Value source, Value force, Value& result) {
     // An explicit recursive instantiate has its own reference semantics.
     // Ordinary recursive field copying stays in the current native graph.
-    struct Entry {
-        NativeCloneBinding* binding{NativeCloneBinding::active};
-        bool copying{binding && binding->copying};
-        Entry() {
-            if (binding) binding->copying = false;
-        }
-        ~Entry() {
-            if (binding) binding->copying = copying;
-        }
-    } entry;
+    NativeCloneEntry entry;
     Value dev, runtime, method, ignored;
     bool ccObject;
     if (!get(js(cloneRuntime), "dev", dev) || !get(js(cloneRuntime), "legacy", runtime)) return false;
@@ -7663,6 +7708,101 @@ bool prefabNativeField(Value receiver, Value name, cc::Prefab::CacheNativeField 
     return shared && view->ByteOffset() == offset && view->ByteLength() >= (index + 1) * width &&
            !view->Buffer()->WasDetached() && view->Buffer()->StrictEquals(shared->_getJSObject());
 }
+bool captureNativePrefab(Value source, Value& function) {
+    const cc::bindings::NativePrefabPlanServices services{
+        cloneClass, classAttrs,
+        [](Value value, const char* type, bool& result) { return std::strcmp(type, "asset") == 0 ? cloneInstance(value, "Asset", result, true) : cloneInstance(value, type, result); },
+        cloneArrayTest, controlClassName,
+        cloneConstruct, cloneForIn, cloneDefaultValue, cloneMathEquals, prefabNativeObject, prefabNativeField, prepareNativePrefabNode};
+    return cc::bindings::compileNativePrefabPlan(source, services, function);
+}
+bool nativePrefabRuntimeReady(cc::Node* node) {
+    auto* engine = se::ScriptEngine::getInstance();
+    return node && engine->isValid() && !engine->isInCleanup() && !engine->isGarbageCollecting() && isolate() &&
+           prefabRuntime.isObject() && cloneRuntime.isObject() && se::NativePtrToObjectMap::isValid() && se::NativePtrToObjectMap::findFirst(node);
+}
+cc::Node* runNativePrefab(cc::Prefab* prefab, cc::NodeCloneContext& graph, cc::Prefab::InstantiateOperation operation) {
+    if (!nativePrefabRuntimeReady(prefab->getData())) return operation(prefab, graph);
+    v8::HandleScope handles(isolate());
+    v8::Context::Scope entered(se::ScriptEngine::getInstance()->_getContext());
+    NativeCloneEntry entry;
+    Value runtime;
+    if (!get(js(cloneRuntime), "legacy", runtime)) return nullptr;
+    cc::Node* result = nullptr;
+    v8::TryCatch catcher(isolate());
+    const bool ok = withNativeCloneState(runtime, [&] { result = operation(prefab, graph); return result != nullptr; });
+    if (catcher.HasCaught()) {
+        const auto thrown = catcher.Exception();
+        catcher.Reset();
+        graph.rollback();
+        catcher.Reset();
+        if (result) result->release();
+        isolate()->ThrowException(thrown);
+        catcher.ReThrow();
+        return nullptr;
+    }
+    if (!ok) {
+        graph.rollback();
+        if (result) result->release();
+        return nullptr;
+    }
+    return result;
+}
+bool compileNativePrefab(cc::Prefab* prefab, bool& handled) {
+    handled = nativePrefabRuntimeReady(prefab->getData());
+    if (!handled) return false;
+    v8::HandleScope handles(isolate());
+    v8::Context::Scope entered(se::ScriptEngine::getInstance()->_getContext());
+    Value function;
+    if (!captureNativePrefab(nativeCloneSource(prefab->getData()), function)) return false;
+    if (auto* wrapper = se::NativePtrToObjectMap::findFirst(prefab)) {
+        if (!set(wrapper->_getJSObject(), "_createFunction", function)) return false;
+        // This compilation replaces an explicit native projection too.
+        if (!cc::bindings::bindNativePrefabCache(prefab, function)) return false;
+        cc::bindings::synchronizeNativePrefabCache(prefab);
+        return prefab->getCache() != nullptr;
+    }
+    // A C++-only Asset has no script property retaining its function. Its
+    // cache claim is an external native root until the Asset retires it.
+    auto* cache = cc::bindings::retainNativePrefabPlan(function);
+    try {
+        prefab->setCache(cache);
+    } catch (...) {
+        cc::Prefab::releaseCache(cache);
+        throw;
+    }
+    cc::Prefab::releaseCache(cache);
+    return prefab->getCache() != nullptr;
+}
+cc::Node* cloneNativePrefab(cc::Node* source, cc::NodeCloneContext& graph, bool& handled) {
+    handled = nativePrefabRuntimeReady(source);
+    if (!handled) return nullptr;
+    std::unordered_set<cc::Node*> visited;
+    if (!prepareNativeCloneSource(source, visited)) return nullptr;
+    NativeCloneBinding binding(nativeCloneSource(source));
+    binding.context = &graph;
+    v8::TryCatch catcher(isolate());
+    auto* result = graph.cloneWithAdapter(source, {&binding, copyNativeCloneScript, createNativeCloneScript, prepareNativeClone, copyNativeCloneNode, copyNativeCloneComponent, createNativeCloneNode});
+    if (catcher.HasCaught()) {
+        const auto thrown = catcher.Exception();
+        catcher.Reset();
+        graph.rollback();
+        catcher.Reset();
+        if (result) result->release();
+        isolate()->ThrowException(thrown);
+        catcher.ReThrow();
+        return nullptr;
+    }
+    if (!result) graph.rollback();
+    return result;
+}
+bool prepareNativePrefabFields(cc::Node* node) {
+    if (!nativePrefabRuntimeReady(node)) return true;
+    v8::HandleScope handles(isolate());
+    v8::Context::Scope entered(se::ScriptEngine::getInstance()->_getContext());
+    return syncNativeNodeValues(nativeCloneSource(node));
+}
+const cc::Prefab::ScriptRuntime nativePrefabRuntime{runNativePrefab, compileNativePrefab, cloneNativePrefab, prepareNativePrefabFields};
 v8::Local<v8::Private> prefabDataKey() { return v8::Private::ForApi(isolate(), key("cc.prefab.data")); }
 void invalidatePrefabData(cc::Prefab* prefab) {
     auto* engine = se::ScriptEngine::getInstance();
@@ -7729,12 +7869,7 @@ bool prefabCall(Method kind, Object data, Value receiver, const Arguments& argum
     if (kind == PREFAB_COMPILE) {
         if (!get(setup, "jit", value)) return false;
         if (!truth(value)) return true;
-        const cc::bindings::NativePrefabPlanServices services{
-            cloneClass, classAttrs,
-            [](Value value, const char* type, bool& result) { return std::strcmp(type, "asset") == 0 ? cloneInstance(value, "Asset", result, true) : cloneInstance(value, type, result); },
-            cloneArrayTest, controlClassName,
-            cloneConstruct, cloneForIn, cloneDefaultValue, cloneMathEquals, prefabNativeObject, prefabNativeField, prepareNativePrefabNode};
-        if (!get(receiver, "data", value) || !cc::bindings::compileNativePrefabPlan(value, services, value) || !set(receiver, "_createFunction", value)) return false;
+        if (!get(receiver, "data", value) || !captureNativePrefab(value, value) || !set(receiver, "_createFunction", value)) return false;
         cc::bindings::synchronizeNativePrefabCache(nativePrefab(receiver));
         return true;
     }
@@ -8433,25 +8568,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         }
         return kind == SCENE_BATCH || (get(setup, "sync", method) && call(method, undefined(), {receiver}, ignored));
     }
-    if (kind == NODE_SYNC) {
-        Value vector;
-        for (const auto& entry : {std::pair<const char*, const char*>{"_lpos", "setPositionForJS"}, {"_lscale", "setScaleForJS"}, {"_lrot", "setRotationForJS"}, {"_euler", "setRotationFromEulerForJS"}}) {
-            if (!get(arg(0), entry.first, vector) || !get(arg(0), entry.second, method)) return false;
-            Arguments values;
-            for (const auto* field : {"x", "y", "z"}) {
-                Value coordinate;
-                if (!get(vector, field, coordinate)) return false;
-                values.push_back(coordinate);
-            }
-            if (std::string(entry.first) == "_lrot") {
-                Value coordinate;
-                if (!get(vector, "w", coordinate)) return false;
-                values.push_back(coordinate);
-            }
-            if (!call(method, arg(0), values, ignored)) return false;
-        }
-        return true;
-    }
+    if (kind == NODE_SYNC) return syncNativeNodeValues(arg(0));
     if (kind == DIRECTOR_FLAG) {
         return capture(1, name) && capture(2, value) && set(receiver, name, value);
     }
@@ -8686,6 +8803,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (!capture(1, name)) return false;
         return kind == SYSTEM_GET ? get(receiver, name, result) : set(receiver, name, arg(0));
     }
+    if (kind == VIEW_MEMBER_GET) return capture(1, name) && get(receiver, name, value) && capture(2, name) && get(value, name, result);
     if (kind == SYSTEM_SORT) {
         Value a, b;
         int order;
@@ -10633,7 +10751,10 @@ void initialize() {
         cloneDefaultFactories.setUndefined();
         cloneDefaultMath.setUndefined();
         cloneDefaultRecords.setUndefined();
+        cloneUIClass.setUndefined();
+        cloneUIFactories.setUndefined();
         cc::Prefab::setDataChangedCallback(nullptr);
+        cc::Prefab::setScriptRuntime(nullptr);
         directorServices.setUndefined();
         reflectExtensible.setUndefined();
         reflectPreventExtensions.setUndefined();
@@ -11858,9 +11979,11 @@ bool configure_native_node_views(Object metadata, Value& response) {
             if (!get(declaration, name, value) || !type.As<v8::Object>()->DefineOwnProperty(context(), key(name), value, std::string(name) == "_utils" ? v8::DontEnum : v8::None).FromMaybe(false)) return false;
         }
         root(setup, prefabRuntime);
+        if (!captureUICloneDefaults()) return false;
         if (!get(setup, "records", value)) return false;
         if (value->IsObject()) root(value, cloneDefaultRecords);
         cc::Prefab::setDataChangedCallback(invalidatePrefabData);
+        cc::Prefab::setScriptRuntime(&nativePrefabRuntime);
         const auto handler = v8::Object::New(isolate());
         Value apply, construct, binding;
         v8::Local<v8::Proxy> proxy;
@@ -12215,6 +12338,12 @@ bool configure_native_node_views(Object metadata, Value& response) {
             snapshot->CreateDataProperty(context(), key("_ctor"), expected).Check();
             if (!installMember(prototype.As<v8::Object>(), snapshot, "_ctor", UI_CTOR, 0, false, NO_SETTER, {backend, original, setup})) return false;
             if (!configureControl(setup, prototype.As<v8::Object>(), backend)) return false;
+            if (value->StrictEquals(key("UIOpacity"))) {
+                Value restoration, members;
+                if (!get(setup, "restoration", restoration)) return false;
+                if (restoration->IsObject() && (!get(restoration, "descriptors", members) || !members->IsObject() ||
+                                                !installMember(prototype.As<v8::Object>(), members.As<v8::Object>(), "opacity", SYSTEM_GET, 0, true, NO_SETTER, {key("_opacity")}, true, true))) return false;
+            }
             if (calls->IsObject() && !configureBackendFacade(calls, backend)) return false;
         }
     }
@@ -12227,6 +12356,11 @@ bool configure_native_node_views(Object metadata, Value& response) {
         }
         if (!get(setup, "nativeLayoutSignals", value)) return false;
         nativeUILayoutSignals = truth(value);
+        if (!get(prototype, "constructor", value)) return false;
+        root(value, cloneUIClass);
+        if (!captureUICloneDefaults()) return false;
+        for (const char* field : {"width", "height"})
+            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), field, VIEW_MEMBER_GET, 0, true, NO_SETTER, {key("_contentSize"), key(field)}, true, true)) return false;
         if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onPreDestroy", UI_PRE_DESTROY, 0, false, NO_SETTER, {})) return false;
         for (const char* name : {"getBoundingBox", "getBoundingBoxToWorld"})
             if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), name, UI_BOUNDS, 0, false, NO_SETTER, {key(name)}, true, true)) return false;
@@ -12320,6 +12454,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
             {"eventProcessor", "_eventProcessor", NO_SETTER}, {"children", "_children", VIEW_SET}, {"scene", "_scene", NO_SETTER}, {"name", "_name", VIEW_SET}};
         for (const auto& entry : views)
             if (!installMember(proto, snapshot, entry.name, VIEW_GET, 0, true, entry.setter, {key(entry.field)})) return false;
+        if (!installMember(proto, snapshot, "position", VIEW_GET, 0, true, NO_SETTER, {key("_lpos")}, false, true)) return false;
         const struct {
             const char* name;
             int index;

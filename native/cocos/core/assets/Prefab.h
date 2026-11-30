@@ -31,6 +31,15 @@ public:
 
 #ifndef SWIG
     struct Cache;
+    using InstantiateOperation = Node *(*)(Prefab *, NodeCloneContext &);
+    struct ScriptRuntime {
+        Node *(*run)(Prefab *, NodeCloneContext &, InstantiateOperation);
+        bool (*compile)(Prefab *, bool &handled);
+        Node *(*clone)(Node *, NodeCloneContext &, bool &handled);
+        bool (*prepare)(Node *){nullptr};
+    };
+    static void setScriptRuntime(const ScriptRuntime *runtime) { _scriptRuntime = runtime; }
+    static const ScriptRuntime *getScriptRuntime() { return _scriptRuntime; }
     using CacheCleanup = void (*)(void *) noexcept;
     using CacheInstantiate = Node *(*)(Cache *, NodeCloneContext &);
     enum class CacheNativeField { NONE,
@@ -110,7 +119,8 @@ public:
     bool compileCreateFunction(NodeCloneContext &capture, void *metadata, CacheCleanup cleanup);
     Cache *retainCache() const;
     Cache *getCache() const { return _nativeCache; }
-    void setCache(Cache *cache);
+    void setCache(Cache *cache, bool scriptOwned = false);
+    bool isCacheScriptOwned() const { return _scriptCache; }
     static Cache *createCache(void *metadata, CacheCleanup cleanup, CacheProgram program = {}, CacheInstantiate instantiate = nullptr);
     static size_t getCacheOwnerCount(const Cache *cache);
     static Prefab *getCacheOwner(const Cache *cache, size_t index);
@@ -138,11 +148,14 @@ protected:
 private:
     void clearNativeCache();
 #ifndef SWIG
+    Node *instantiateGraph(NodeCloneContext &context);
     static bool writeCacheField(const CacheContext &context, uint32_t index, CacheNativeField field, double scalar);
 #endif
     Node *_data{nullptr};
 #ifndef SWIG
     Cache *_nativeCache{nullptr};
+    bool _scriptCache{false};
+    inline static const ScriptRuntime *_scriptRuntime{nullptr};
 #endif
     OptimizationPolicy _optimizationPolicy{OptimizationPolicy::AUTO};
     bool _persistent{false};

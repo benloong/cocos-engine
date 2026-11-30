@@ -31,6 +31,176 @@ struct CountedNode final : cc::Node {
     uint32_t clonePatch() const { return getClonePatch(); }
     int &count;
 };
+struct RuntimeState {
+    int runs{0}, compiles{0}, clones{0}, prepares{0};
+    bool throwPrepare{false};
+};
+RuntimeState *runtimeState{nullptr};
+void automaticRuntime() {
+    using Prefab = cc::Prefab;
+    const auto *previous = Prefab::getScriptRuntime();
+    const Prefab::ScriptRuntime runtime{
+        [](Prefab *prefab, cc::NodeCloneContext &context, Prefab::InstantiateOperation operation) {
+            ++runtimeState->runs;
+            return operation(prefab, context);
+        },
+        [](Prefab *prefab, bool &handled) {
+            handled = true;
+            ++runtimeState->compiles;
+            cc::NodeCloneContext capture;
+            return prefab->compileCreateFunction(capture, nullptr, nullptr);
+        },
+        [](cc::Node *source, cc::NodeCloneContext &context, bool &handled) {
+            handled = true;
+            ++runtimeState->clones;
+            cc::NodeCloneContext::Adapter adapter;
+            adapter.prepare = [](void *, cc::NodeCloneContext &graph) {
+                ++runtimeState->prepares;
+                check(graph.hasAdapter(), "automatic adapter is present only while cloning");
+                if (runtimeState->throwPrepare) throw std::runtime_error("original automatic adapter");
+                return true;
+            };
+            return context.cloneWithAdapter(source, adapter);
+        }};
+    Prefab::setScriptRuntime(&runtime);
+    for (int cycle = 0; cycle < 50; ++cycle) {
+        for (const auto policy : {Prefab::OptimizationPolicy::SINGLE_INSTANCE, Prefab::OptimizationPolicy::MULTI_INSTANCE, Prefab::OptimizationPolicy::AUTO}) {
+            RuntimeState state;
+            runtimeState = &state;
+            auto *source = new cc::Node();
+            source->addRef();
+            Prefab prefab;
+            prefab.setData(source);
+            prefab.setOptimizationPolicy(policy);
+            for (int i = 0; i < 4; ++i) {
+                source->setName(std::to_string(50 + i));
+                cc::NodeCloneContext graph;
+                auto *node = prefab.instantiate(graph);
+                const bool cached = policy == Prefab::OptimizationPolicy::MULTI_INSTANCE || (policy == Prefab::OptimizationPolicy::AUTO && i >= 2);
+                const int expected = policy == Prefab::OptimizationPolicy::MULTI_INSTANCE ? 50 : cached ? 52
+                                                                                                        : 50 + i;
+                if (!node || node->getName() != std::to_string(expected) || graph.hasAdapter()) std::fprintf(stderr, "AUTO_RUNTIME policy=%d i=%d name=%s expected=%d adapter=%d error=%d\n", static_cast<int>(policy), i, node ? node->getName().c_str() : "<null>", expected, graph.hasAdapter(), static_cast<int>(graph.getError()));
+                check(node && node->getName() == std::to_string(expected) && !graph.hasAdapter(), "core owns automatic policy while adapter scope is restored");
+                if (!cached) check(graph.resolve(source) == node, "automatic adapter uses the caller's actual identity map");
+                check(!prefab.instantiate(graph), "a transaction cannot be reused");
+                node->destroyImmediate();
+                node->release();
+            }
+            const int expectedClones = policy == Prefab::OptimizationPolicy::SINGLE_INSTANCE ? 4 : policy == Prefab::OptimizationPolicy::AUTO ? 2
+                                                                                                                                              : 0;
+            check(state.clones == expectedClones && state.prepares == expectedClones && state.compiles == (policy == Prefab::OptimizationPolicy::SINGLE_INSTANCE ? 0 : 1), "automatic dispatch does not alter cache threshold or prepare count");
+            // Rejected reused contexts never reach the runtime or construct.
+            check(state.runs == 4 && prefab.getInstantiationCount() == 4, "only successful transactions advance the core count");
+            prefab.destruct();
+            source->destroyImmediate();
+            source->release();
+        }
+    }
+    RuntimeState state;
+    runtimeState = &state;
+    state.throwPrepare = true;
+    auto *source = new cc::Node();
+    source->addRef();
+    Prefab prefab;
+    prefab.setData(source);
+    prefab.setOptimizationPolicy(Prefab::OptimizationPolicy::SINGLE_INSTANCE);
+    {
+        cc::NodeCloneContext graph;
+        try {
+            prefab.instantiate(graph);
+            check(false, "missing automatic adapter exception");
+        } catch (const std::runtime_error &error) {
+            check(ccstd::string(error.what()) == "original automatic adapter" && !graph.hasAdapter() && prefab.getInstantiationCount() == 0, "adapter exception restores scope and preserves original failure");
+        }
+    }
+    check(source->getRefCount() == 2, "failed automatic transaction balances source claims");
+    prefab.destruct();
+    source->destroyImmediate();
+    source->release();
+    runtimeState = nullptr;
+    Prefab::setScriptRuntime(previous);
+}
+struct PreparedState {
+    int destroyed{0};
+    bool reject{false};
+    bool throws{false};
+    std::vector<ccstd::string> order;
+};
+PreparedState *preparedState{nullptr};
+void preparedGraphs() {
+    using Prefab = cc::Prefab;
+    const auto *previous = Prefab::getScriptRuntime();
+    const Prefab::ScriptRuntime runtime{nullptr, nullptr, nullptr, [](cc::Node *node) {
+                                            auto &state = *preparedState;
+                                            state.order.push_back(node->getName());
+                                            if (node->getName() == "root") {
+                                                check(node->getChildren()[0]->getName() == "child:ready", "core prepares children before parent projections");
+                                                if (state.throws) throw std::runtime_error("original graph projection");
+                                                if (state.reject) return false;
+                                            }
+                                            node->setName(node->getName() + ":ready");
+                                            return true;
+                                        }};
+    PreparedState state;
+    preparedState = &state;
+    Prefab::setScriptRuntime(&runtime);
+    auto *cache = Prefab::createCache(&state, nullptr, {}, [](Prefab::Cache *, cc::NodeCloneContext &context) -> cc::Node * {
+        auto &state = *static_cast<PreparedState *>(context.getSnapshotMetadata());
+        auto *root = new CountedNode(state.destroyed);
+        root->addRef();
+        root->setName("root");
+        auto *child = new CountedNode(state.destroyed);
+        child->setName("child");
+        root->addChild(child);
+        return root;
+    });
+    for (int i = 0; i < 50; ++i) {
+        state.order.clear();
+        {
+            cc::NodeCloneContext context;
+            auto *node = Prefab::instantiateCache(cache, context);
+            check(node && node->getName() == "root:ready" && state.order == std::vector<ccstd::string>{"child", "root"}, "core owns preparation order and result leases");
+            node->destroyImmediate();
+            node->release();
+        }
+        check(state.destroyed == 2 * (i + 1), "prepared result leases retire once");
+    }
+    state.reject = true;
+    {
+        cc::NodeCloneContext context;
+        check(!Prefab::instantiateCache(cache, context) && context.getError() == cc::NodeCloneContext::Error::COPY_FAILED, "failed projection never publishes a graph");
+    }
+    state.reject = false;
+    state.throws = true;
+    {
+        cc::NodeCloneContext context;
+        try {
+            Prefab::instantiateCache(cache, context);
+            check(false, "missing graph projection exception");
+        } catch (const std::runtime_error &error) {
+            check(ccstd::string(error.what()) == "original graph projection", "projection exception preserved");
+        }
+    }
+    check(state.destroyed == 104 && Prefab::getCacheReferenceCount(cache) == 1, "failed projection balances all nodes and cache claims");
+    Prefab::releaseCache(cache);
+    preparedState = nullptr;
+    Prefab::setScriptRuntime(previous);
+    auto *source = new cc::Node();
+    source->addRef();
+    source->setPosition(13, 17, 19);
+    source->setScale(2, 3, 4);
+    cc::NodeCloneContext::Adapter adapter;
+    adapter.prepare = [](void *, cc::NodeCloneContext &context) { return context.visitObjects(nullptr, [](void *, const cc::CCObject *, cc::CCObject *target) {auto *node=dynamic_cast<cc::Node*>(target);if(node)for(double &value:node->getScriptTransformState()->values)value=999;return true; }); };
+    {
+        cc::NodeCloneContext context(adapter);
+        auto *node = context.clone(source);
+        check(node && node->peekScriptTransformState()->values[0] == 13 && node->peekScriptTransformState()->values[7] == 2, "native copy refreshes an already-created transform mirror");
+        node->destroyImmediate();
+        node->release();
+    }
+    source->destroyImmediate();
+    source->release();
+}
 void cacheOwnersAndBackend() {
     using Prefab = cc::Prefab;
     struct State {
@@ -921,6 +1091,8 @@ int main() {
     cachedTransformMembers();
     cachedComponentFields();
     cacheOwnersAndBackend();
+    automaticRuntime();
+    preparedGraphs();
     check(!se::ScriptEngine::getInstance()->isValid(), "no script VM created");
-    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50");
+    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50 automaticRuntimeCycles=50 preparedGraphCycles=50");
 }

@@ -25,7 +25,16 @@ uint32_t NodeCloneContext::getCopyPatch(const CCObject *source) const {
 }
 
 NodeCloneContext::~NodeCloneContext() {
+    rollback();
+    for (auto it = _allocated.rbegin(); it != _allocated.rend(); ++it) (*it)->release();
+    for (auto *source : _sources) source->release();
+}
+
+void NodeCloneContext::rollback() {
     if (!_committed) {
+        for (auto *node : _preparedNodes) {
+            if (node && isObjectValid(node)) node->destroyImmediate();
+        }
         for (const auto &pair : _nodes) {
             if (!pair.reused && pair.target && isObjectValid(pair.target)) pair.target->destroyImmediate();
         }
@@ -33,8 +42,6 @@ NodeCloneContext::~NodeCloneContext() {
             if (pair.target && isObjectValid(pair.target)) pair.target->destroyImmediate();
         }
     }
-    for (auto it = _allocated.rbegin(); it != _allocated.rend(); ++it) (*it)->release();
-    for (auto *source : _sources) source->release();
 }
 
 void NodeCloneContext::retainClone(CCObject *object) {
@@ -132,6 +139,21 @@ Node *NodeCloneContext::clone(const Node *source, bool dontSyncChildPrefab) {
     return cloneGraph(source, dontSyncChildPrefab, true);
 }
 
+Node *NodeCloneContext::cloneWithAdapter(const Node *source, Adapter adapter, bool dontSyncChildPrefab) {
+    if (_used || hasAdapter()) return nullptr;
+    const auto previous = _adapter;
+    _adapter = adapter;
+    Node *result;
+    try {
+        result = clone(source, dontSyncChildPrefab);
+    } catch (...) {
+        _adapter = previous;
+        throw;
+    }
+    _adapter = previous;
+    return result;
+}
+
 Node *NodeCloneContext::capture(const Node *source) {
     if (hasAdapter() && !_adapter.capture) {
         _error = Error::SCRIPT_ADAPTER_REQUIRED;
@@ -164,6 +186,38 @@ bool NodeCloneContext::clearTargetTopology(const NodePair &pair) {
         (!pair.reused && target->getParent()) || (replaceChildren && !target->getChildren().empty()) || (replaceComponents && !target->getComponents().empty())) {
         _error = Error::COPY_FAILED;
         return false;
+    }
+    return true;
+}
+
+bool NodeCloneContext::prepareResult(Node *root, bool (*prepare)(Node *)) {
+    std::vector<std::pair<Node *, bool>> pending{{root, false}};
+    std::vector<Node *> ordered;
+    std::unordered_map<Node *, bool> visited;
+    while (!pending.empty()) {
+        const auto current = pending.back();
+        pending.pop_back();
+        auto *node = current.first;
+        if (current.second) {
+            ordered.push_back(node);
+            continue;
+        }
+        if (!node || !node->getRefCount() || !isObjectValid(node, true) || !visited.emplace(node, true).second) {
+            _error = Error::COPY_FAILED;
+            return false;
+        }
+        node->addRef();
+        retainClone(node);
+        _preparedNodes.push_back(node);
+        pending.emplace_back(node, true);
+        const auto &children = node->getChildren();
+        for (auto child = children.rbegin(); child != children.rend(); ++child) pending.emplace_back(child->get(), false);
+    }
+    for (auto *node : ordered) {
+        if (!isObjectValid(node, true) || (prepare && !prepare(node)) || !isObjectValid(node, true)) {
+            _error = Error::COPY_FAILED;
+            return false;
+        }
     }
     return true;
 }

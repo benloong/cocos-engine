@@ -7,6 +7,7 @@
 #include "bindings/auto/jsb_assets_auto.h"
 #include "bindings/auto/jsb_scene_auto.h"
 #include "bindings/event/EventDispatcher.h"
+#include "bindings/jswrapper/MappingUtils.h"
 #include "bindings/jswrapper/SeApi.h"
 #include "bindings/manual/NativeCallbackStorage.h"
 #include "bindings/manual/NativePrefabPlan.h"
@@ -752,6 +753,35 @@ struct CacheClaim {
     bool survivesVM;
 };
 static std::vector<CacheClaim> cacheClaims;
+struct CppPrefabClaim {
+    cc::Prefab* prefab;
+    bool survivesVM;
+};
+static std::vector<CppPrefabClaim> cppPrefabClaims;
+static void releaseCppPrefabClaims() {
+    for (auto& claim : cppPrefabClaims) {
+        if (claim.prefab && !claim.survivesVM) {
+            claim.prefab->release();
+            claim.prefab = nullptr;
+        }
+    }
+}
+static bool instantiateNativePrefab(cc::Prefab* prefab, se::Value& result) {
+    auto* isolate = v8::Isolate::GetCurrent();
+    v8::TryCatch catcher(isolate);
+    auto* node = prefab->instantiate();
+    if (catcher.HasCaught()) {
+        if (node) node->release();
+        catcher.ReThrow();
+        return false;
+    }
+    const bool ok = !node || nativevalue_to_se(node, result);
+    if (!node)
+        result.setNull();
+    else
+        node->release();
+    return ok;
+}
 static void releaseCacheClaims() {
     for (auto& claim : cacheClaims) {
         if (claim.cache && !claim.survivesVM) {
@@ -763,6 +793,63 @@ static void releaseCacheClaims() {
 static bool nativePrefabPlanClaim(se::State& s) {
     if (s.args().size() != 2 || !s.args()[0].isString()) return false;
     const auto action = s.args()[0].toString();
+    if (action == "nodePosition") {
+        if (!s.args()[1].isObject()) return false;
+        auto* wrapper = s.args()[1].toObject();
+        if (wrapper->_getClass() != __jsb_cc_Node_class && wrapper->_getClass() != __jsb_cc_Scene_class) return false;
+        auto* node = static_cast<cc::Node*>(wrapper->getPrivateData());
+        if (!node) return false;
+        s.rval().setNumber(node->getPosition().x);
+        return true;
+    }
+    if (action == "retainCpp" || action == "retainCppAcrossVM" || action == "instantiateCppStack") {
+        if (!s.args()[1].isObject() || s.args()[1].toObject()->_getClass() != __jsb_cc_Prefab_class) return false;
+        auto* source = static_cast<cc::Prefab*>(s.args()[1].toObject()->getPrivateData());
+        if (!source) return false;
+        if (action == "instantiateCppStack") {
+            cc::Prefab stack;
+            stack.setData(source->getData());
+            stack.setOptimizationPolicy(source->getOptimizationPolicy());
+            return instantiateNativePrefab(&stack, s.rval());
+        }
+        auto* prefab = new cc::Prefab();
+        prefab->addRef();
+        prefab->setData(source->getData());
+        prefab->setOptimizationPolicy(source->getOptimizationPolicy());
+        s.rval().setUint32(static_cast<uint32_t>(cppPrefabClaims.size()));
+        try {
+            cppPrefabClaims.push_back({prefab, action == "retainCppAcrossVM"});
+        } catch (...) {
+            prefab->release();
+            throw;
+        }
+        return true;
+    }
+    if (action == "instantiateCpp" || action == "compileCpp" || action == "cppCount" || action == "cppCache" || action == "cppNoWrapper" || action == "releaseCpp") {
+        if (!s.args()[1].isNumber()) return false;
+        const auto index = s.args()[1].toUint32();
+        if (index >= cppPrefabClaims.size() || !cppPrefabClaims[index].prefab) return false;
+        auto* prefab = cppPrefabClaims[index].prefab;
+        if (action == "instantiateCpp") return instantiateNativePrefab(prefab, s.rval());
+        if (action == "compileCpp") {
+            v8::TryCatch catcher(v8::Isolate::GetCurrent());
+            s.rval().setBoolean(prefab->compileCreateFunction());
+            if (catcher.HasCaught()) {
+                catcher.ReThrow();
+                return false;
+            }
+        } else if (action == "cppCount")
+            s.rval().setNumber(prefab->getInstantiationCount());
+        else if (action == "cppCache")
+            s.rval().setBoolean(prefab->getCache() != nullptr);
+        else if (action == "cppNoWrapper")
+            s.rval().setBoolean(se::NativePtrToObjectMap::findFirst(prefab) == nullptr);
+        else {
+            cppPrefabClaims[index].prefab = nullptr;
+            prefab->release();
+        }
+        return true;
+    }
     if (action == "prefabCache" || action == "instantiatePrefab") {
         if (!s.args()[1].isObject() || s.args()[1].toObject()->_getClass() != __jsb_cc_Prefab_class) return false;
         auto* prefab = static_cast<cc::Prefab*>(s.args()[1].toObject()->getPrivateData());
@@ -780,20 +867,7 @@ static bool nativePrefabPlanClaim(se::State& s) {
             cc::Prefab::releaseCache(expected);
             return true;
         }
-        auto* isolate = v8::Isolate::GetCurrent();
-        v8::TryCatch catcher(isolate);
-        auto* node = prefab->instantiate();
-        if (catcher.HasCaught()) {
-            if (node) node->release();
-            catcher.ReThrow();
-            return false;
-        }
-        const bool ok = !node || nativevalue_to_se(node, s.rval());
-        if (!node)
-            s.rval().setNull();
-        else
-            node->release();
-        return ok;
+        return instantiateNativePrefab(prefab, s.rval());
     }
     if (action == "retain" || action == "retainAcrossVM") {
         if (!s.args()[1].isObject()) return false;
@@ -910,6 +984,7 @@ static bool registerProbe(se::Object* global) {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseWidgetNativeProbe);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseOwnershipClaims);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseCacheClaims);
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseCppPrefabClaims);
 #endif
     return global->defineFunction("beginComponentPerf", _SE(beginWindow)) && global->defineFunction("endComponentPerf", _SE(endWindow)) && global->defineFunction("dispatchNativeNodeEvent", _SE(dispatchNativeNodeEvent)) && global->defineFunction("mutateNativeNodeTransform", _SE(mutateNativeNodeTransform)) && global->defineFunction("dispatchNativeNodeSignals", _SE(dispatchNativeNodeSignals)) && global->defineFunction("runNativeSystems", _SE(runNativeSystems)) && global->defineFunction("isNativeSchedulerSystem", _SE(isNativeSchedulerSystem)) && global->defineFunction("probeNativeProperty", _SE(probeNativeProperty)) && global->defineFunction("probeNativeObjectOps", _SE(probeNativeObjectOps)) && global->defineFunction("readNativeChildOrder", _SE(readNativeChildOrder)) && global->defineFunction("setNativeUIOrder", _SE(setNativeUIOrder)) && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState)) && global->defineFunction("mutateNativeUILayout", _SE(mutateNativeUILayout)) && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance)) && global->defineFunction("runNativeInputFrame", _SE(runNativeInputFrame)) && global->defineFunction("runNativePointerCache", _SE(runNativePointerCache)) && global->defineFunction("runNativePointerIngress", _SE(runNativePointerIngress)) && global->defineFunction("runNativePointerCallback", _SE(runNativePointerCallback)) && global->defineFunction("inspectNativeCallbacks", _SE(inspectNativeCallbacks))
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)

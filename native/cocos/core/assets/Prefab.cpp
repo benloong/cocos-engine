@@ -47,14 +47,19 @@ Prefab::Cache *Prefab::retainCache() const {
     return _nativeCache;
 }
 
-void Prefab::setCache(Cache *cache) {
-    if (_nativeCache == cache || (cache && !isObjectValid(this))) return;
+void Prefab::setCache(Cache *cache, bool scriptOwned) {
+    if (cache && !isObjectValid(this)) return;
+    if (_nativeCache == cache) {
+        _scriptCache = cache && scriptOwned;
+        return;
+    }
     if (cache) {
         cache->owners.push_back(this);
         retainCache(cache);
     }
     auto *previous = _nativeCache;
     _nativeCache = cache;
+    _scriptCache = cache && scriptOwned;
     if (previous) {
         auto &owners = previous->owners;
         owners.erase(std::find(owners.begin(), owners.end(), this));
@@ -246,7 +251,14 @@ Node *Prefab::instantiateCache(Cache *cache, NodeCloneContext &context, Node *ro
         else {
             context._used = true;
             result = cache->instantiate(cache, context);
-            if (result) result->onBatchCreated(false);
+            if (result && !context.prepareResult(result, _scriptRuntime ? _scriptRuntime->prepare : nullptr)) {
+                if (result->getRefCount()) result->release();
+                result = nullptr;
+            }
+            if (result) {
+                result->onBatchCreated(false);
+                context._committed = true;
+            }
         }
     } catch (...) {
         if (result && !cache->root) result->release();
@@ -262,6 +274,24 @@ Node *Prefab::instantiateCache(Cache *cache, NodeCloneContext &context, Node *ro
 }
 
 bool Prefab::compileCreateFunction() {
+    if (!isObjectValid(this)) return false;
+    if (_scriptRuntime && _scriptRuntime->compile) {
+        const bool retained = getRefCount() != 0;
+        if (retained) addRef();
+        bool handled = false, compiled;
+        try {
+            compiled = _scriptRuntime->compile(this, handled) && isObjectValid(this);
+            if (!handled) {
+                NodeCloneContext capture;
+                compiled = compileCreateFunction(capture, nullptr, nullptr);
+            }
+        } catch (...) {
+            if (retained) release();
+            throw;
+        }
+        if (retained) release();
+        return compiled;
+    }
     NodeCloneContext capture;
     return compileCreateFunction(capture, nullptr, nullptr);
 }
@@ -330,21 +360,15 @@ Node *Prefab::instantiate() {
 }
 
 Node *Prefab::instantiate(NodeCloneContext &context) {
-    if (!isObjectValid(this)) return nullptr;
+    if (!isObjectValid(this) || context._used) return nullptr;
     // Native callers may use a stack Asset. Retain only an existing heap
     // ownership claim across script constructors and reentrant callbacks.
     const bool retained = getRefCount() != 0;
     if (retained) addRef();
     Node *result = nullptr;
     try {
-        if (_cacheAccess) _cacheAccess(this);
-        const bool cached = _optimizationPolicy == OptimizationPolicy::MULTI_INSTANCE ||
-                            (_optimizationPolicy != OptimizationPolicy::SINGLE_INSTANCE && _instantiatedTimes + 1 >= 3);
-        if (_data && isObjectValid(_data)) {
-            const bool ready = !cached || _nativeCache || context.hasAdapter() || compileCreateFunction();
-            const bool adapted = context.hasAdapter() && _nativeCache && !_nativeCache->root;
-            if (ready) result = cached && _nativeCache && !adapted ? instantiateCache(_nativeCache, context) : context.clone(_data);
-        }
+        const auto operation = [](Prefab *prefab, NodeCloneContext &graph) { return prefab->instantiateGraph(graph); };
+        result = _scriptRuntime && _scriptRuntime->run && !context.hasAdapter() ? _scriptRuntime->run(this, context, operation) : operation(this, context);
         if (result) ++_instantiatedTimes;
     } catch (...) {
         if (retained) release();
@@ -352,6 +376,23 @@ Node *Prefab::instantiate(NodeCloneContext &context) {
     }
     if (retained) release();
     return result;
+}
+
+Node *Prefab::instantiateGraph(NodeCloneContext &context) {
+    if (_cacheAccess) _cacheAccess(this);
+    const bool cached = _optimizationPolicy == OptimizationPolicy::MULTI_INSTANCE ||
+                        (_optimizationPolicy != OptimizationPolicy::SINGLE_INSTANCE && _instantiatedTimes + 1 >= 3);
+    if (!_data || !isObjectValid(_data)) return nullptr;
+    const bool ready = !cached || _nativeCache || context.hasAdapter() || compileCreateFunction();
+    if (!ready) return nullptr;
+    const bool adapted = context.hasAdapter() && _nativeCache && !_nativeCache->root;
+    if (cached && _nativeCache && !adapted) return instantiateCache(_nativeCache, context);
+    if (!context.hasAdapter() && _scriptRuntime && _scriptRuntime->clone) {
+        bool handled = false;
+        auto *result = _scriptRuntime->clone(_data, context, handled);
+        if (handled) return result;
+    }
+    return context.clone(_data);
 }
 
 bool Prefab::onPreDestroy() {
