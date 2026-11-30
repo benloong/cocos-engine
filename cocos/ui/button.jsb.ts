@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 import { registerUIComponent } from '../2d/framework/native-ui-component.jsb';
 import { Color } from '../core/math/color';
+import { Color as DefaultColor } from '../core/math/color.jsb';
 import { ValueType } from '../core/value-types/value-type';
 import { EventHandler } from '../scene-graph/component-event-handler';
 import { _idToClass, _nameToClass, getClassById, getClassByName, getClassId, getClassName } from '../core/utils/js-typed';
@@ -13,6 +14,9 @@ export function bindButton (declaration: any): any {
         'normalSprite', 'hoverSprite', 'pressedSprite', 'disabledSprite',
     ], {
         methods: [], facade: false,
+        defaults: [['clickEvents', 'array'], ['_normalColor', 'clone', DefaultColor, 'WHITE'],
+            ['_hoverColor', 'construct', DefaultColor, [211, 211, 211, 255]], ['_pressedColor', 'clone', DefaultColor, 'WHITE'],
+            ['_disabledColor', 'construct', DefaultColor, [124, 124, 124, 255]]],
         valueTypes: { base: ValueType, color: Color, colorDescriptors: Object.getOwnPropertyDescriptors(Color.prototype),
             colorStatics: Object.getOwnPropertyDescriptors(Color) },
         control: { handler: EventHandler, descriptors: Object.getOwnPropertyDescriptors(EventHandler.prototype),

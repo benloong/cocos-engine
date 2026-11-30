@@ -210,6 +210,7 @@ const PublicRichText = registerUIComponent('RichText', RichText, (instance) => {
 }, ['string', 'horizontalAlign', 'verticalAlign', 'fontSize', 'lineHeight', 'maxWidth', 'fontFamily', 'cacheMode', 'imageAtlas', 'handleTouchEvent'], {
     valueTypes: { color: Color, base: ValueType, colorDescriptors: Object.getOwnPropertyDescriptors(Color.prototype),
         colorStatics: Object.getOwnPropertyDescriptors(Color) },
+    defaults: [['_fontColor', 'clone', Color, 'WHITE']],
 });
 if (directUIComponents) {
     PublicRichText.HorizontalAlign = HorizontalTextAlignment;

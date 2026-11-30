@@ -624,6 +624,7 @@ se::Value controlMetadata, controlEmitEvents;
 se::Value cloneRuntime, cloneCleanup, cloneValueDescriptor, cloneNestedCallback, cloneChildrenCallback;
 se::Value cloneDefaultFactories, cloneDefaultMath, cloneDefaultRecords;
 se::Value cloneUIClass, cloneUIFactories;
+se::Value cloneComponentFactories;
 se::Value componentClasses, componentRestore, componentRestoreScope;
 se::Value prefabRuntime;
 uint64_t nativeAnonymousClass{0};
@@ -3051,6 +3052,64 @@ bool captureUICloneDefaults() {
     root(factories, cloneUIFactories);
     return true;
 }
+bool captureComponentCloneDefaults(Value setup) {
+    if (!setup->IsObject()) return true;
+    Value type, fields, attrs;
+    if (!get(setup, "fields", fields)) return false;
+    if (!fields->IsArray()) return true;
+    if (!get(setup, "type", type) || !get(type, "__attrs__", attrs) || !attrs->IsObject()) return false;
+    if (!cloneComponentFactories.isObject()) root(v8::Map::New(isolate()), cloneComponentFactories);
+    const auto registry = js(cloneComponentFactories).As<v8::Map>();
+    for (uint32_t index = 0; index < fields.As<v8::Array>()->Length(); ++index) {
+        Value spec, field, definition;
+        if (!fields.As<v8::Array>()->Get(context(), index).ToLocal(&spec) || !get(spec, "0", field) || !field->IsString()) return false;
+        v8::Local<v8::String> name;
+        if (!field->ToString(context()).ToLocal(&name) || !get(attrs, v8::String::Concat(isolate(), name, key("$_$default")), definition)) return false;
+        if (!definition->IsFunction() || definition->IsProxy()) continue;
+        const auto origin = definition.As<v8::Function>()->GetScriptOrigin().ResourceName();
+        if (origin.IsEmpty() || !origin->StrictEquals(key("src/cocos-js/cc.js"))) continue;
+        const auto row = v8::Array::New(isolate(), 3);
+        for (uint32_t column = 1; column < 4; ++column) {
+            Value value;
+            if (!get(spec, v8::Integer::NewFromUnsigned(isolate(), column), value) || !row->CreateDataProperty(context(), column - 1, value).FromMaybe(false)) return false;
+        }
+        if (registry->Set(context(), definition, row).IsEmpty()) return false;
+    }
+    return true;
+}
+bool cloneComponentDefault(Value definition, Value& result, bool& handled) {
+    handled = false;
+    if (!cloneComponentFactories.isObject()) return true;
+    Value row;
+    if (!js(cloneComponentFactories).As<v8::Map>()->Get(context(), definition).ToLocal(&row)) return false;
+    if (row->IsArray()) {
+        Value kind, type, values;
+        handled = true;
+        if (!get(row, "0", kind) || !get(row, "1", type) || !get(row, "2", values)) return false;
+        if (kind->StrictEquals(key("array"))) {
+            result = v8::Array::New(isolate());
+            return true;
+        }
+        if (kind->StrictEquals(key("clone"))) return get(type, values, values) && dynamic(values, "clone", {}, result);
+        if (!values->IsArray()) return false;
+        Arguments arguments;
+        for (uint32_t item = 0; item < values.As<v8::Array>()->Length(); ++item) {
+            Value value;
+            if (!values.As<v8::Array>()->Get(context(), item).ToLocal(&value)) return false;
+            arguments.push_back(value);
+        }
+        if (kind->StrictEquals(key("vec2")) && type->IsFunction() && !type->IsProxy()) {
+            const auto parent = type.As<v8::Object>()->GetPrototype();
+            if (parent->StrictEquals(js(valueType)) || parent->StrictEquals(js(uiValueType)) || parent->StrictEquals(js(componentValueType))) {
+                if (!allocate(type, result)) return false;
+            } else if (!construct(parent, {}, type, result))
+                return false;
+            return initializeVec2(result, arguments.empty() ? undefined() : arguments[0], arguments.size() > 1 ? arguments[1] : undefined());
+        }
+        return cloneConstruct(type, arguments, result);
+    }
+    return true;
+}
 bool cloneDefaultValue(Value definition, Value& result) {
     if (cloneUIFactories.isObject()) {
         const auto factories = js(cloneUIFactories).As<v8::Array>();
@@ -3079,7 +3138,9 @@ bool cloneDefaultValue(Value definition, Value& result) {
             return cloneConstruct(type, arguments, result);
         }
     }
-    return call(definition, undefined(), {}, result);
+    bool handled;
+    if (!cloneComponentDefault(definition, result, handled)) return false;
+    return handled || call(definition, undefined(), {}, result);
 }
 bool cloneMathEquals(Value method, Value receiver, Value other, Value& result) {
     if (!cloneDefaultMath.isObject() || !receiver->IsObject() || receiver->IsProxy()) return call(method, receiver, {other}, result);
@@ -10869,6 +10930,7 @@ void initialize() {
         cloneDefaultRecords.setUndefined();
         cloneUIClass.setUndefined();
         cloneUIFactories.setUndefined();
+        cloneComponentFactories.setUndefined();
         cc::Prefab::setDataChangedCallback(nullptr);
         cc::Prefab::setScriptRuntime(nullptr);
         directorServices.setUndefined();
@@ -11786,6 +11848,8 @@ bool configure_native_node_views(Object metadata, Value& response) {
     }
     if (!get(metadata, "spriteCleanup", setup)) return false;
     if (setup->IsObject()) {
+        Value defaults;
+        if (!get(setup, "defaults", defaults) || !captureComponentCloneDefaults(defaults)) return false;
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onPreDestroy", SPRITE_PRE_DESTROY, 0, false, NO_SETTER, {setup}, true, true)) return false;
     }
     if (!get(metadata, "assetManagement", setup)) return false;
@@ -12434,6 +12498,8 @@ bool configure_native_node_views(Object metadata, Value& response) {
             }
         }
         if (!get(setup, "valueTypes", values) || !configureComponentValues(values)) return false;
+        Value defaults;
+        if (!get(setup, "defaults", defaults) || !captureComponentCloneDefaults(defaults)) return false;
         Value renderer;
         if (!get(setup, "renderer", renderer)) return false;
         if (!renderer->IsObject() && !get(setup, "baseRenderer", renderer)) return false;

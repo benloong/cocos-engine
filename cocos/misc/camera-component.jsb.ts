@@ -3,6 +3,8 @@
 */
 import { Color } from '../core/math/color';
 import { Rect } from '../core/math/rect';
+import { Color as DefaultColor } from '../core/math/color.jsb';
+import { Rect as DefaultRect } from '../core/math/rect.jsb';
 import { ValueType } from '../core/value-types/value-type';
 import { registerUIComponent } from '../2d/framework/native-ui-component.jsb';
 import { Vec3 } from '../core/math/vec3';
@@ -32,6 +34,7 @@ export function bindCamera (declaration: any): any {
     }, fields, { binding, methods: ['screenPointToRay', 'screenToWorld', 'worldToScreen', 'convertToUINode', 'postProcess', 'usePostProcess'],
         valueTypes: { color: Color, rect: Rect, base: ValueType, colorDescriptors: Object.getOwnPropertyDescriptors(Color.prototype),
             colorStatics: Object.getOwnPropertyDescriptors(Color), rectDescriptors: Object.getOwnPropertyDescriptors(Rect.prototype) },
+        defaults: [['_color', 'construct', DefaultColor, ['#333333']], ['_rect', 'construct', DefaultRect, [0, 0, 1, 1]]],
     });
     const proto = type.prototype;
     const mask = Object.getOwnPropertyDescriptor(proto, 'visibility')!;

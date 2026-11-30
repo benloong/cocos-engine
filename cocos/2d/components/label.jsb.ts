@@ -586,7 +586,10 @@ const PublicLabel = registerUIRenderer('Label', Label, RenderEntityType.STATIC, 
     instance._outlineColor = Color.BLACK.clone();
     instance._shadowColor = Color.BLACK.clone();
     instance._shadowOffset = new Vec2(2, 2);
-}, { bitmapFont: BitmapFont, letterTexture: LetterRenderTexture, char: CacheMode.CHAR, api: { editor: EDITOR } });
+}, { bitmapFont: BitmapFont, letterTexture: LetterRenderTexture, char: CacheMode.CHAR, api: { editor: EDITOR } }, [
+    ['_outlineColor', 'construct', Color, [0, 0, 0, 255]], ['_shadowColor', 'construct', Color, [0, 0, 0, 255]],
+    ['_shadowOffset', 'vec2', Vec2, [2, 2]],
+]);
 if (directUIComponents) {
     PublicLabel._canvasPool = Label._canvasPool;
     PublicLabel.HorizontalAlign = Label.HorizontalAlign;

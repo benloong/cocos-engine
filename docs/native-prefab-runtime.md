@@ -242,6 +242,20 @@ ON/OFF 无 VM 核心测试新增每侧50轮通用执行器轨迹，覆盖非零�
 
 源图与暂存 Native 拓扑的遍历已共用，V8 编译时字段捕获仍有自己的脚本投影 Schema，全部原生字段、显式 Native 缓存的脚本投影、活跃根、嵌套/覆盖及 Scene/SceneGlobals 尚未完成。缓存、组件类型与字段补丁专项中的6/2/4个引擎 JS 残留继续计数。完整图内核、整帧、Windows 完整队列、回退、稳定性、性能和其他平台门禁保持开放。Web、JSB 薄壳、序列化职责未改，未新增智能指针或内部类型导出。
 
+## 内置组件默认值工厂的原生创建
+
+Camera、UIRenderer、Sprite、Label、Graphics、RichText、Button、Toggle、ToggleContainer 的18个独立默认工厂增加 Native 声明。JSB 薄壳只提供字段、构造器引用、参数或待克隆的颜色常量；原有序列化属性及工厂函数保持在脚本侧。C++ 绑定适配在初始化时读取已声明属性，按原工厂函数身份建立私有 Map，执行数组创建、值类型构造或动态常量克隆。没有新增玩家 API、内部类型导出、智能指针或 C++ serialize/deserialize 实现，Web 文件不变。
+
+Node/UITransform 原有默认值快速路径优先，其他函数通过身份查找；没有在每个 Node 默认字段前线性扫描组件工厂。用户替换的工厂及 Proxy 不会因名称或函数文本相似而被替换。正常工厂每次创建新值；颜色常量及其 `clone`、构造器的当前父类、`set`/`fromHEX` 覆写仍动态读取。声明引用必须与原工厂一致，区分公开代理与原始构造器：Camera/Button/UIRenderer 使用相应公开颜色/矩形类型，Sprite 的原始 Vec2 和 Label 的公开 Vec2 保留各自的 `new.target`。
+
+专项覆盖全部18个声明、实际复制、用户替换、错误与恢复、颜色 setter/HEX/clone、常量 getter 接收者以及四组父类/构造目标。比较过程中由用户 `equals` 直接检查 C++ 生成的默认值与原工厂值相同、正常默认值没有被跨次复用，避免仅凭最终复制结果掩盖默认值声明错误。数组默认值另核对原工厂的空数组契约。对照也保留原有错误路径中报告后继续或传播原始 Symbol 的结果及实际回调次数，没有更改其错误策略。
+
+冻结 `7c3b7a7ebf` 播放器与当前播放器使用同一新 SDK；两个 VM 共206个专项区间，值、回调顺序和异常结果一致，含引擎 JS 的区间由98降至0。组件类型专项38个区间全部为零，原来两个默认工厂残留消除；连同 C++/脚本 Prefab、组件视图回归共720个区间为零。缓存专项的内置组件编译区间也为零，其他区间结果不变，剩余4个为公开 Vec3 使用及废弃属性日志路径。既有通用默认值专项的8个残留、旧 SDK 缓存路径的6个残留继续计数，没有新增豁免。
+
+最终 Windows ON、OFF 与普通 Release 构建实际退出0。普通 Release 两个 VM 的专项及缓存结果一致，OFF 通过 Widget 回退场景；该范围不等于七配置发布回退。缓存归属/GC 和 VM 重启样本保持基线，TypeScript 与 clang-format 12.0.1 检查通过。原生分派外层64字节、主体27,368字节，默认值适配入口224字节；局部栈诊断不用于整帧性能或完整调用栈签收。
+
+证据见[默认值工厂检查点](acceptance/native-2d-20261201/native-component-default-factories.json)，复验：`node native/tests/2d-poc/verify-component-default-factories.cjs`。后续继续处理公开值类型 API、其余字段与完整图协议，再推进活跃根、嵌套/覆盖及 Scene/SceneGlobals。完整 Windows 队列基线仍为 `1a53408485`；整帧、当前完整队列、发布回退、稳定性、性能及其他平台门禁保持开放。
+
 ## Widget 转发与组件视图读取
 
 Widget 的 Native 薄壳在定义完成后，通过既有私有初始化入口提供原型与属性描述符。薄壳仅新增声明信息；26个公开/薄壳访问器和 `setDirty`、`updateAlignment` 的适配由 C++ 完成，继续调用已有原生 Widget API。原生状态、绝对值转换、对齐和脏标记仍由 Widget/WidgetManager 管理。没有新玩家 API、内部类型导出、智能指针或 C++ 序列化实现，Web 实现不变。

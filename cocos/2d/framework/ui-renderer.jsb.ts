@@ -2,6 +2,7 @@
 import { Component } from '../../scene-graph/component.jsb';
 import { CACHE_KEY } from '../../core/data/decorators/utils';
 import { Color } from '../../core/math/color';
+import { Color as DefaultColor } from '../../core/math/color.jsb';
 import { ccclass } from '../../core/data/decorators/ccclass';
 import { registerExcludedNativeDeclaration } from '../../core/utils/component-class.jsb';
 import { RenderEntity, RenderEntityType } from '../renderer/render-entity';
@@ -49,7 +50,8 @@ export function bindUIRenderer (declaration: any): any {
         self._internalId = self._dirtyVersion = self._instanceMaterialType = -1;
         self._renderFlag = true;
         bindNativeMaterialSlots(self);
-    }, ['priority', 'srcBlendFactor', 'dstBlendFactor'], { parent: Component, baseRenderer: {
+    }, ['priority', 'srcBlendFactor', 'dstBlendFactor'], { parent: Component,
+        defaults: [['_materials', 'array'], ['_color', 'clone', DefaultColor, 'WHITE']], baseRenderer: {
         entity: RenderEntity, nativeEntity: NativeRenderEntity, type: RenderEntityType.STATIC,
         descriptors: Object.getOwnPropertyDescriptors(RenderEntity.prototype), bind: bindNativeMaterialSlots,
     } });

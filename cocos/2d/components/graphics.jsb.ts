@@ -298,7 +298,9 @@ const PublicGraphics = registerUIRenderer('Graphics', Graphics, RenderEntityType
     instance._fillColor = Color.WHITE.clone();
     instance._mask = null;
     instance._nativeDestroyed = false;
-}, { api: { native: n2d, debug: DEBUG, warn: warnID }, cleanup: true });
+}, { api: { native: n2d, debug: DEBUG, warn: warnID }, cleanup: true }, [
+    ['_strokeColor', 'clone', Color, 'BLACK'], ['_fillColor', 'clone', Color, 'WHITE'],
+]);
 if (directUIComponents) {
     PublicGraphics.LineCap = Graphics.LineCap;
     PublicGraphics.LineJoin = Graphics.LineJoin;
