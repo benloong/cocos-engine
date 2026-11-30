@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cstdint>
+#include <vector>
 
 namespace cc {
 class Node;
@@ -9,6 +10,16 @@ class Node;
 // Runtime topology projection only; no script type or serialization format.
 class NodeCloneTopology final {
 public:
+    struct Visitor {
+        void *data;
+        bool (*enter)(void *, const Node *, bool &visit);
+        bool (*edges)(void *, const Node *, uint32_t phase, bool &finished, std::vector<const Node *> &);
+        bool (*edge)(void *, const Node *, const Node *, uint32_t phase){nullptr};
+        bool (*leave)(void *, const Node *){nullptr};
+    };
+    // Policies decide whether an existing identity is an alias or an error.
+    // Edge phases preserve visible-child and component-dependency ordering.
+    static bool walk(const Node *root, const Visitor &visitor);
     enum class Error { NONE,
                        INVALID_NODE,
                        REPEATED_NODE,

@@ -59,6 +59,11 @@ if (topologyPosition >= 0) {
     const object = path.resolve(build, header.replaceAll('$:', ':').replaceAll('$ ', ' '));
     frames.topologyImport = allocation(object, 'import');
     frames.componentTransaction = allocation(object, 'replaceComponents');
+    const topologySymbols = execFileSync(dumpbin, ['/symbols', object], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+    if (topologySymbols.includes('| ?walkTopology@')) {
+        frames.topologyWalk = allocation(object, 'walkTopology');
+        assert.ok(frames.topologyWalk.bytes < 16384, 'shared native topology traversal stack bounded');
+    }
     assert.ok(frames.topologyImport.bytes < 16384 && frames.componentTransaction.bytes < 16384, 'native topology services stack bounded');
     const frozen = path.join(directory, 'NodeCloneTopology-current.obj'); fs.copyFileSync(object, frozen);
     cloneTopology = { source: fileHash('native/cocos/core/scene-graph/NodeCloneTopology.cpp'), object: fileHash(object), frozen };

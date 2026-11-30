@@ -38,6 +38,133 @@ struct RuntimeState {
     bool throwPrepare{false};
 };
 RuntimeState *runtimeState{nullptr};
+void precollectedConstructionOrder() {
+    for (int cycle = 0; cycle < 50; ++cycle) {
+        cc::Node earlier("earlier"), requested("requested");
+        std::vector<ccstd::string> order;
+        cc::NodeCloneContext::Adapter adapter;
+        adapter.data = &order;
+        adapter.createNode = [](void *data, const cc::Node *source, cc::NodeCloneContext &, bool &handled) {
+            static_cast<std::vector<ccstd::string> *>(data)->push_back(source->getName());
+            handled = true;
+            auto *node = new cc::Node();
+            node->addRef();
+            return node;
+        };
+        cc::NodeCloneContext graph(adapter);
+        check(graph.includeNode(&earlier), "precollect independent native root");
+        auto *node = graph.clone(&requested);
+        if (order != std::vector<ccstd::string>{"earlier", "requested"}) {
+            for (const auto &name : order) std::fprintf(stderr, "PRECOLLECT_CONSTRUCT %s\n", name.c_str());
+        }
+        check(node && order == std::vector<ccstd::string>{"earlier", "requested"}, "precollected roots preserve source discovery constructor order");
+        node->destroyImmediate();
+        node->release();
+    }
+}
+struct DiscoveryDependency final : cc::Component {
+    std::vector<const cc::Node *> references;
+    ccstd::string label;
+    inline static std::vector<ccstd::string> *constructionOrder{nullptr};
+    cc::Component *createCloneInstance() const override {
+        if (constructionOrder) constructionOrder->push_back(label);
+        return cc::Component::create<DiscoveryDependency>();
+    }
+    bool collectCloneDependencies(std::vector<const cc::Node *> &nodes) const override {
+        nodes.insert(nodes.end(), references.begin(), references.end());
+        return true;
+    }
+    bool copyCloneState(cc::Component &component, cc::NodeCloneContext &graph) const override {
+        if (!cc::Component::copyCloneState(component, graph)) return false;
+        auto &target = static_cast<DiscoveryDependency &>(component);
+        target.label = label;
+        for (const auto *node : references) target.references.push_back(graph.resolve(node));
+        return true;
+    }
+};
+void sourceDiscovery() {
+    for (int cycle = 0; cycle < 50; ++cycle) {
+        auto *root = new cc::Node("root");
+        root->addRef();
+        auto *a = new cc::Node("a"), *b = new cc::Node("b");
+        root->addChild(a);
+        root->addChild(b);
+        auto *rootData = root->addComponent<DiscoveryDependency>();
+        auto *aData = a->addComponent<DiscoveryDependency>();
+        auto *bData = b->addComponent<DiscoveryDependency>();
+        rootData->label = "root";
+        aData->label = "a";
+        bData->label = "b";
+        rootData->references = {a, b};
+        aData->references = {b, root};
+        bData->references = {a};
+        std::vector<ccstd::string> order;
+        DiscoveryDependency::constructionOrder = &order;
+        {
+            cc::NodeCloneContext graph;
+            auto *node = graph.clone(root);
+            check(node && order == std::vector<ccstd::string>{"b", "a", "root"}, "helper phases preserve component postorder with cyclic aliases");
+            check(node->getChildren().size() == 2 && node->getChildren()[0]->getName() == "a" && node->getChildren()[1]->getName() == "b", "helper-first discovery preserves visible child edges");
+            auto *aClone = node->getChildren()[0].get(), *bClone = node->getChildren()[1].get();
+            check(aClone->getComponent<DiscoveryDependency>()->references == std::vector<const cc::Node *>{bClone, node} && bClone->getComponent<DiscoveryDependency>()->references[0] == aClone, "helper aliases resolve to the one actual native instance");
+            node->destroyImmediate();
+            node->release();
+        }
+        DiscoveryDependency::constructionOrder = nullptr;
+        check(root->getRefCount() == 1 && a->getRefCount() == 1 && b->getRefCount() == 1, "discovery releases all source claims");
+        root->destroyImmediate();
+        root->release();
+        auto *cycleRoot = new cc::Node();
+        cycleRoot->addRef();
+        auto *cycleChild = new cc::Node();
+        cycleChild->addRef();
+        cycleRoot->_setChildren(&cycleChild, 1);
+        cycleChild->_setChildren(&cycleRoot, 1);
+        {
+            cc::NodeCloneContext graph;
+            check(!graph.clone(cycleRoot) && graph.getError() == cc::NodeCloneContext::Error::INVALID_SOURCE, "visible hierarchy cycles fail during discovery");
+        }
+        cycleRoot->_setChildren(nullptr, 0);
+        cycleChild->_setChildren(nullptr, 0);
+        check(cycleRoot->getRefCount() == 1 && cycleChild->getRefCount() == 1, "cyclic hierarchy rejection balances borrowed sources");
+        cycleRoot->destroyImmediate();
+        cycleChild->destroyImmediate();
+        cycleRoot->release();
+        cycleChild->release();
+    }
+    constexpr size_t DEPTH = 20000;
+    std::vector<cc::Node *> nodes;
+    for (size_t index = 0; index < DEPTH; ++index) {
+        auto *node = new cc::Node();
+        node->addRef();
+        if (!nodes.empty()) nodes.back()->_setChildren(&node, 1);
+        nodes.push_back(node);
+    }
+    {
+        cc::NodeCloneContext graph;
+        check(graph.includeNode(nodes[0]) && graph.getInstanceCount() == DEPTH, "deep source discovery does not consume the native call stack");
+    }
+    for (auto *node : nodes) node->setChangedFlags(0);
+    auto *batch = cc::Prefab::createCache(nodes[0], nullptr, {}, [](cc::Prefab::Cache *, cc::NodeCloneContext &graph) {
+        auto *node = static_cast<cc::Node *>(graph.getSnapshotMetadata());
+        node->addRef();
+        return node;
+    });
+    {
+        cc::NodeCloneContext graph;
+        auto *node = cc::Prefab::instantiateCache(batch, graph);
+        check(node == nodes[0], "native cache backend reaches the normal private batch entry");
+        node->release();
+    }
+    cc::Prefab::releaseCache(batch);
+    for (auto *node : nodes) check(node->getChangedFlags() == static_cast<uint32_t>(cc::TransformBit::TRS) && node->getSiblingIndex() == 0, "iterative batch creation marks the complete deep hierarchy");
+    for (auto *node : nodes) node->_setChildren(nullptr, 0);
+    for (auto *node : nodes) {
+        check(node->getRefCount() == 1, "deep discovery and batch claims balance");
+        node->destroyImmediate();
+        node->release();
+    }
+}
 void topologyProjection() {
     using Topology = cc::NodeCloneTopology;
     struct State {
@@ -1406,6 +1533,8 @@ int main() {
     sharedGraphKernel();
     topologyProjection();
     componentTopologyTransaction();
+    precollectedConstructionOrder();
+    sourceDiscovery();
     check(!se::ScriptEngine::getInstance()->isValid(), "no script VM created");
-    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50 automaticRuntimeCycles=50 preparedGraphCycles=50 sharedRegistryCycles=50 sharedKernelCycles=50 topologyCycles=50 componentTopologyCycles=50");
+    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50 automaticRuntimeCycles=50 preparedGraphCycles=50 sharedRegistryCycles=50 sharedKernelCycles=50 topologyCycles=50 componentTopologyCycles=50 sourceDiscoveryCycles=50 precollectedCycles=50 discoveryDepth=20000 batchDepth=20000");
 }

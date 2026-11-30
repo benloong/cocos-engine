@@ -313,11 +313,28 @@ void Node::removeUIComponent(Component *component) {
 }
 
 void Node::onBatchCreated(bool dontChildPrefab) {
-    setChangedFlags(static_cast<uint32_t>(TransformBit::TRS));
-    _transformFlags |= static_cast<uint32_t>(TransformBit::TRS | TransformBit::SKEW);
-    for (size_t i = 0; i < _children.size(); ++i) {
-        _children[i]->_siblingIndex = static_cast<index_t>(i);
-        _children[i]->onBatchCreated(dontChildPrefab);
+    static_cast<void>(dontChildPrefab);
+    struct Frame {
+        Node *node;
+        size_t next{0};
+        bool entered{false};
+    };
+    std::vector<Frame> pending{{this}};
+    while (!pending.empty()) {
+        auto &frame = pending.back();
+        if (!frame.entered) {
+            frame.node->setChangedFlags(static_cast<uint32_t>(TransformBit::TRS));
+            frame.node->_transformFlags |= static_cast<uint32_t>(TransformBit::TRS | TransformBit::SKEW);
+            frame.entered = true;
+        }
+        if (frame.next == frame.node->_children.size()) {
+            pending.pop_back();
+            continue;
+        }
+        const auto index = frame.next++;
+        auto *child = frame.node->_children[index].get();
+        child->_siblingIndex = static_cast<index_t>(index);
+        pending.push_back({child});
     }
 }
 

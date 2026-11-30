@@ -45,7 +45,7 @@ protected:
     bool copyCloneState(Component &target, NodeCloneContext &context) const override;
 
 private:
-    bool collectCloneDependencies(NodeCloneContext &context) const override;
+    bool collectCloneDependencies(std::vector<const Node *> &nodes) const override;
     friend class Graphics;
     void sourceGeometryChanged() {
         if (_type == 2) invalidateStencil();

@@ -397,8 +397,9 @@ bool Mask::copyCloneState(Component &value, NodeCloneContext &context) const {
     }
     return true;
 }
-bool Mask::collectCloneDependencies(NodeCloneContext &context) const {
-    return !_graphicsNode || context.includeNode(_graphicsNode);
+bool Mask::collectCloneDependencies(std::vector<const Node *> &nodes) const {
+    if (_graphicsNode) nodes.push_back(_graphicsNode);
+    return true;
 }
 
 Component *Mask::createCloneInstance() const { return Component::create<Mask>(); }

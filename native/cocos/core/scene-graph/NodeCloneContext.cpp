@@ -2,10 +2,12 @@
 #include "core/scene-graph/NodeCloneContext.h"
 
 #include <typeinfo>
+#include <utility>
 #include "core/component/Component.h"
 #include "core/component/ScriptComponent.h"
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeCloneProgram.h"
+#include "core/scene-graph/NodeCloneTopology.h"
 
 namespace cc {
 NodeCloneContext::NodeCloneContext() = default;
@@ -101,50 +103,91 @@ bool NodeCloneContext::includeNode(const Node *source) {
         _error = Error::COPY_FAILED;
         return false;
     }
-    _objects.emplace(source, reserveInstances(1));
-    // Standalone native callers may own a stack Node. Such a caller keeps
-    // it alive for the operation; never turn its zero count into heap ownership.
-    if (source->getRefCount()) {
-        _sources.push_back(const_cast<Node *>(source));
-        const_cast<Node *>(source)->addRef();
-    }
-    const auto nodeIndex = _nodes.size();
-    _nodes.push_back({source, nullptr});
-    const auto firstComponent = _components.size();
-    for (auto *component : source->getComponents()) {
-        if (!isObjectValid(component)) continue;
-        if (_capturing && !_adapter.capture && dynamic_cast<const ScriptComponent *>(component)) {
-            _error = Error::SCRIPT_ADAPTER_REQUIRED;
-            return false;
-        }
-        _objects.emplace(component, reserveInstances(1));
-        _sources.push_back(component);
-        component->addRef();
-        _components.push_back({component, nullptr, source});
-    }
-    const auto componentEnd = _components.size();
-    _nodes[nodeIndex].hasComponents = componentEnd != firstComponent;
-    for (const auto &child : source->getChildren()) {
-        bool runtimeChild = false;
-        for (auto *component : source->getComponents()) {
-            if (component->ownsCloneRuntimeChild(child.get())) {
-                runtimeChild = true;
-                break;
+    struct Info {
+        size_t node, first, end;
+        std::vector<Component *> dependencies;
+    };
+    struct State {
+        NodeCloneContext &graph;
+        std::unordered_map<const Node *, Info> info;
+        std::unordered_set<const Node *> active, visible;
+    } state{*this, {}, {}, {}};
+    for (const auto &edge : _edges) state.visible.insert(edge.child);
+    const NodeCloneTopology::Visitor visitor{
+        &state,
+        [](void *data, const Node *node, bool &visit) {
+            auto &state = *static_cast<State *>(data);
+            auto &graph = state.graph;
+            if (!node || !isObjectValid(const_cast<Node *>(node))) {
+                graph._error = Error::INVALID_SOURCE;
+                return false;
             }
-        }
-        if (runtimeChild || !isObjectValid(child.get())) continue;
-        _edges.push_back({source, child.get()});
-        _nodes[nodeIndex].hasChildren = true;
-        if (!includeNode(child.get())) return false;
-    }
-    // Component-owned helper graphs are independent of the visible tree.
-    for (auto *component : source->getComponents()) {
-        if (!component->collectCloneDependencies(*this)) return false;
-    }
-    // Node serialization visits children before its own component array.
-    // Preserve that observable order for actual user constructors and fields.
-    for (auto i = firstComponent; i < componentEnd; ++i) _componentConstructionOrder.push_back(i);
-    return true;
+            visit = graph._objects.find(node) == graph._objects.end();
+            if (!visit) return true;
+            graph._objects.emplace(node, graph.reserveInstances(1));
+            if (node->getRefCount()) {
+                graph._sources.push_back(const_cast<Node *>(node));
+                const_cast<Node *>(node)->addRef();
+            }
+            Info info{graph._nodes.size(), graph._components.size(), 0, {}};
+            graph._nodes.push_back({node, nullptr});
+            for (auto *component : node->getComponents()) {
+                if (!isObjectValid(component)) continue;
+                if (graph._capturing && !graph._adapter.capture && dynamic_cast<const ScriptComponent *>(component)) {
+                    graph._error = Error::SCRIPT_ADAPTER_REQUIRED;
+                    return false;
+                }
+                graph._objects.emplace(component, graph.reserveInstances(1));
+                graph._sources.push_back(component);
+                component->addRef();
+                graph._components.push_back({component, nullptr, node});
+            }
+            info.end = graph._components.size();
+            graph._nodes[info.node].hasComponents = info.first != info.end;
+            state.info.emplace(node, std::move(info));
+            state.active.insert(node);
+            return true;
+        },
+        [](void *data, const Node *node, uint32_t phase, bool &finished, std::vector<const Node *> &edges) {
+            auto &state = *static_cast<State *>(data);
+            if (phase == 0) {
+                for (const auto &child : node->getChildren()) {
+                    bool runtimeChild = false;
+                    for (auto *component : node->getComponents())
+                        if (component->ownsCloneRuntimeChild(child.get())) {
+                            runtimeChild = true;
+                            break;
+                        }
+                    if (!runtimeChild && isObjectValid(child.get())) edges.push_back(child.get());
+                }
+                return true;
+            }
+            auto &info = state.info.at(node);
+            if (phase == 1) info.dependencies = node->getComponents();
+            finished = phase > info.dependencies.size();
+            return finished || info.dependencies[phase - 1]->collectCloneDependencies(edges);
+        },
+        [](void *data, const Node *parent, const Node *child, uint32_t phase) {
+            if (phase) return true;
+            auto &state = *static_cast<State *>(data);
+            if (state.active.count(child) || !state.visible.insert(child).second) {
+                state.graph._error = Error::INVALID_SOURCE;
+                return false;
+            }
+            state.graph._edges.push_back({parent, child});
+            state.graph._nodes[state.info.at(parent).node].hasChildren = true;
+            return true;
+        },
+        [](void *data, const Node *node) {
+            auto &state = *static_cast<State *>(data);
+            const auto &info = state.info.at(node);
+            for (auto index = info.first; index < info.end; ++index) state.graph._componentConstructionOrder.push_back(index);
+            state.active.erase(node);
+            return true;
+        }};
+    const bool complete = NodeCloneTopology::walk(source, visitor);
+    if (!complete && _error == Error::NONE) _error = Error::COPY_FAILED;
+    return complete;
 }
 
 bool NodeCloneContext::copyScript(const ScriptComponent *source, ScriptComponent *target) {
@@ -277,7 +320,7 @@ Node *NodeCloneContext::cloneGraph(const Node *source, bool dontSyncChildPrefab,
         }
     }
     _collecting = false;
-    if (_instances.size() > UINT32_MAX) {
+    if (_instances.size() >= UINT32_MAX) {
         _error = Error::COPY_FAILED;
         return nullptr;
     }
@@ -293,13 +336,14 @@ Node *NodeCloneContext::cloneGraph(const Node *source, bool dontSyncChildPrefab,
         NodeCloneContext &graph;
         Node *redirect;
         uint32_t root;
+        uint32_t sourceRoot;
         std::vector<Construction> constructions;
         std::vector<Operation> operations;
-    } plan{*this, rootToRedirect, static_cast<uint32_t>(_objects.at(source)), std::vector<Construction>(_instances.size()), {}};
+    } plan{*this, rootToRedirect, static_cast<uint32_t>(_instances.size()), static_cast<uint32_t>(_objects.at(source)), std::vector<Construction>(_instances.size()), {}};
     for (size_t index = 0; index < _nodes.size(); ++index) plan.constructions[_objects.at(_nodes[index].source)] = {index, true};
     for (size_t index = 0; index < _components.size(); ++index) plan.constructions[_objects.at(_components[index].source)] = {index, false};
     for (const auto &pair : _nodes) {
-        if (pair.source != source) plan.operations.push_back({CloneOperation::CONSTRUCT, static_cast<uint32_t>(_objects.at(pair.source))});
+        plan.operations.push_back({CloneOperation::CONSTRUCT, static_cast<uint32_t>(_objects.at(pair.source))});
     }
     for (const auto index : _componentConstructionOrder) plan.operations.push_back({CloneOperation::CONSTRUCT, static_cast<uint32_t>(_objects.at(_components[index].source))});
     plan.operations.push_back({CloneOperation::PREPARE, 0});
@@ -321,7 +365,7 @@ Node *NodeCloneContext::cloneGraph(const Node *source, bool dontSyncChildPrefab,
     append(CloneOperation::VALIDATE_NODE_TARGET, _nodes.size());
     append(CloneOperation::VALIDATE_COMPONENT_TARGET, _components.size());
     const NodeCloneProgram::Schema schema{
-        &plan, _instances.size(),
+        &plan, _instances.size() + 1,
         [](void *data, uint32_t object) {
             const auto &plan = *static_cast<Plan *>(data);
             return object == plan.root ? plan.operations.size() : 0;
@@ -335,8 +379,9 @@ Node *NodeCloneContext::cloneGraph(const Node *source, bool dontSyncChildPrefab,
         &plan,
         [](void *data, uint32_t object) {
             auto &plan = *static_cast<Plan *>(data);
+            if (object == plan.root) return true;
             const auto &construction = plan.constructions[object];
-            return construction.node ? plan.graph.constructNode(construction.index, object == plan.root ? plan.redirect : nullptr) : plan.graph.constructComponent(construction.index);
+            return construction.node ? plan.graph.constructNode(construction.index, object == plan.sourceRoot ? plan.redirect : nullptr) : plan.graph.constructComponent(construction.index);
         },
         [](void *, uint32_t, uint32_t) { return true; },
         [](void *data, uint32_t, uint32_t field, uint32_t) {

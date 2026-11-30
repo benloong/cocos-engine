@@ -26,6 +26,7 @@
 
 #include <cstdint>
 #include <utility>
+#include <vector>
 #include "core/data/Object.h"
 
 namespace cc {
@@ -115,7 +116,7 @@ protected:
     virtual Component *createCloneInstance() const;
     uint32_t getClonePatch() const;
     virtual bool copyCloneState(Component &target, NodeCloneContext &context) const;
-    virtual bool collectCloneDependencies(NodeCloneContext &) const { return true; }
+    virtual bool collectCloneDependencies(std::vector<const Node *> &) const { return true; }
     virtual bool ownsCloneRuntimeChild(const Node *) const { return false; }
     // The activator and scheduler will call these at their respective
     // stages. Merely mounting a component never invokes a lifecycle hook.

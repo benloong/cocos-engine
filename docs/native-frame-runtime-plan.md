@@ -503,3 +503,5 @@ Prefab 共享目标登记增量：源图地址映射与缓存行索引访问同�
 Prefab 共享依赖执行器增量：普通复制/原生快照的构造、配置、拓扑和有效性操作，与缓存字段依赖交给同一个 `NodeCloneProgram` 调度，保留两种路径原有的顺序。原缓存循环已移除，执行器不含 VM 或序列化类型、不导出到玩家脚本。缓存拓扑提交协议、源图发现、剩余字段、活跃根、嵌套与场景仍需统一和验证，整帧及发布门禁保持开放。[设计与验收](native-prefab-runtime.md#普通图与缓存共用原生依赖执行器) · [检查点](acceptance/native-2d-20261201/native-prefab-shared-kernel-checkpoint.json)
 
 Prefab 暂存拓扑增量：子树导入的遍历、重复验证、重入和引用保活，以及组件列表的前缀/后缀替换与回滚移到 `NodeCloneTopology`。绑定保留有效脚本投影与原始异常，未改 JSB 薄壳。普通连接与缓存投影仍需继续合并为完整图协议，源图发现、全部字段、活跃根、嵌套与场景门禁不变。[职责与失败范围](native-prefab-runtime.md#暂存拓扑导入与组件替换事务) · [检查点](acceptance/native-2d-20261201/native-prefab-topology-core-checkpoint.json)
+
+Prefab 源图发现增量：普通源图与暂存 Native 拓扑共用迭代遍历，组件改为枚举辅助依赖，保留可见边和组件后序；批次创建也移除递归。新增预收集独立根用例复现并修复了构造顺序问题，20,000层发现与批次创建单列验证。V8 字段捕获、完整原生字段、活跃根、嵌套/覆盖及 Scene/SceneGlobals 继续推进，不据此签收完整图或整帧。[设计与限制](native-prefab-runtime.md#源图发现与暂存导入共用遍历) · [检查点](acceptance/native-2d-20261201/native-prefab-source-discovery-checkpoint.json)
