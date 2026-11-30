@@ -95,6 +95,7 @@ enum Method { FIELD,
               FIND_CHILD_COMPONENT,
               FIND_CHILD_COMPONENTS,
               COMPONENT_SNAPSHOT,
+              COMPONENT_PUBLIC_VIEW,
               COMPONENT_RESTORE_SET,
               COMPONENT_RESTORE_READ,
               COMPONENT_RESTORE_MOUNT,
@@ -649,7 +650,7 @@ se::Value reflectPrototype, directorAllocator, directorServices;
 se::Value componentColor, componentRect, componentValueType;
 se::Value controlMetadata, controlEmitEvents;
 se::Value cloneRuntime, cloneCleanup, cloneValueDescriptor, cloneNestedCallback, cloneChildrenCallback;
-se::Value cloneDefaultFactories, cloneDefaultMath, cloneDefaultRecords;
+se::Value cloneDefaultFactories, cloneDefaultMath, cloneDefaultRecords, cloneCompInfoClass;
 se::Value cloneUIClass, cloneUIFactories;
 se::Value cloneComponentFactories;
 se::Value componentClasses, componentRestore, componentRestoreScope;
@@ -3028,7 +3029,19 @@ bool captureCloneDefaults(Value setup) {
     root(math, cloneDefaultMath);
     return true;
 }
+bool componentPublicView(Object data, Value receiver, Value& result) {
+    Value cache, native, snapshot, object, freeze, copy, ignored;
+    if (!data->Get(context(), 1).ToLocal(&cache) || !data->Get(context(), 2).ToLocal(&native) || !get(receiver, "_components", snapshot)) return false;
+    if (!truth(native)) {
+        result = snapshot;
+        return true;
+    }
+    if (!dynamic(cache, "get", {snapshot}, result)) return false;
+    if (truth(result)) return true;
+    return get(context()->Global(), "Object", object) && get(object, "freeze", freeze) && dynamic(snapshot, "slice", {}, copy) && call(freeze, object, {copy}, result) && dynamic(cache, "set", {snapshot, result}, ignored);
+}
 bool cloneConstruct(Value constructor, const Arguments& arguments, Value& result) {
+    if (cloneCompInfoClass.isObject() && constructor->StrictEquals(js(cloneCompInfoClass)) && arguments.empty()) return allocate(constructor, result) && set(result, "fileId", key(""));
     if (cloneDefaultRecords.isObject()) {
         Value type;
         if (!get(js(cloneDefaultRecords), "PrefabInfo", type)) return false;
@@ -11795,6 +11808,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= LABEL_PUBLIC_GET && kind <= LABEL_PUBLIC_EMPTY_GET) return labelPublicCall(kind, data, receiver, arguments, result);
     if (kind >= GRAPHICS_PUBLIC_GET && kind <= GRAPHICS_PUBLIC_WARN) return graphicsPublicCall(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_SNAPSHOT && componentRestore.isObject()) return restoreSnapshot(receiver, result);
+    if (kind == COMPONENT_PUBLIC_VIEW) return componentPublicView(data, receiver, result);
     return runBody(data, receiver, arguments, result);
 }
 void initialize() {
@@ -11852,6 +11866,7 @@ void initialize() {
         cloneDefaultFactories.setUndefined();
         cloneDefaultMath.setUndefined();
         cloneDefaultRecords.setUndefined();
+        cloneCompInfoClass.setUndefined();
         cloneUIClass.setUndefined();
         cloneUIFactories.setUndefined();
         cloneComponentFactories.setUndefined();
@@ -13211,7 +13226,14 @@ bool configure_native_node_views(Object metadata, Value& response) {
         root(setup, prefabRuntime);
         if (!captureUICloneDefaults()) return false;
         if (!get(setup, "records", value)) return false;
-        if (value->IsObject()) root(value, cloneDefaultRecords);
+        cloneCompInfoClass.setUndefined();
+        if (value->IsObject()) {
+            root(value, cloneDefaultRecords);
+            Value component;
+            constexpr const char* COMP_INFO = "classCompPrefabInfo{constructor(){this.fileId=_initializer7$a&&_initializer7$a();}}";
+            if (!get(value, "CompPrefabInfo", component)) return false;
+            if (functionSource(component, COMP_INFO, true, "src/cocos-js/cc.js", true)) root(component, cloneCompInfoClass);
+        }
         cc::Prefab::setDataChangedCallback(invalidatePrefabData);
         cc::Prefab::setScriptRuntime(&nativePrefabRuntime);
         const auto handler = v8::Object::New(isolate());
@@ -13631,6 +13653,22 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!get(setup, "runtimeViews", runtimeViews)) return false;
         if (truth(runtimeViews) && (!installMember(proto, snapshot, "active", BIT_GET, 0, true, NODE_ACTIVE_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 2)}, false, true) || !installMember(proto, snapshot, "_parent", NODE_PARENT_GET, 0, true, NODE_PARENT_SET, {}, false, true) || !installMember(proto, snapshot, "prefab", SYSTEM_GET, 0, true, NO_SETTER, {key("_prefab")}, false, true) || !installMember(proto, snapshot, "_siblingIndex", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedInt32Arr"), v8::Integer::New(isolate(), 0)}, false, true))) return false;
         if (truth(runtimeViews)) {
+            Value identity, current, expected, selected, getter, setter, configurable, enumerable;
+            if (!get(snapshot, "id", identity)) return false;
+            if (identity->IsObject() && proto->GetOwnPropertyDescriptor(context(), key("id")).ToLocal(&current) && current->IsObject() && own(identity.As<v8::Object>(), "set", expected) && own(current.As<v8::Object>(), "set", selected) && expected->StrictEquals(selected)) {
+                if (!get(current, "configurable", configurable) || !get(current, "enumerable", enumerable)) return false;
+                if (truth(configurable)) {
+                    if (!get(current, "get", getter) || !make(VIEW_SET, "set", 1, {key("_id")}, setter, false, true)) return false;
+                    v8::PropertyDescriptor descriptor(getter, setter);
+                    descriptor.set_configurable(true);
+                    descriptor.set_enumerable(truth(enumerable));
+                    if (!proto->DefineProperty(context(), key("id"), descriptor).FromMaybe(false)) return false;
+                }
+            }
+            if (!installMember(proto, snapshot, "siblingIndex", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedInt32Arr"), v8::Integer::New(isolate(), 0)}, false, true)) return false;
+            Value view, cache, enabled;
+            if (!get(setup, "componentsView", view)) return false;
+            if (view->IsObject() && (!get(view, "cache", cache) || !get(view, "native", enabled) || !installMember(proto, snapshot, "components", COMPONENT_PUBLIC_VIEW, 0, true, NO_SETTER, {cache, enabled}, false, true))) return false;
             for (const char* name : {"activeInHierarchy", "_activeInHierarchy"})
                 if (!installMember(proto, snapshot, name, BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 1)}, false, true)) return false;
             if (!installMember(proto, snapshot, "_layer", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedUint32Arr"), v8::Integer::New(isolate(), 1)}) || !installMember(proto, snapshot, "_active", BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 2)})) return false;

@@ -2,6 +2,20 @@
 
 产品提交 `ee6d6c459d` 建立 `cc::Prefab : Asset` 的 C++ 对象和克隆事务。初始核心检查点尚未导出到脚本；后续公开绑定、缓存与嵌套进展及未关闭门禁见下文。
 
+## 组件视图与默认元数据构造的原生执行
+
+C++ 接管 Node.components 的公开只读视图、setter-only Node.id 和原始 Int32 siblingIndex 访问器。components 复用原有 WeakMap，按原始组件快照身份缓存冻结副本，保留动态 get/set、truthy 缓存命中，以及先选择 Object.freeze 再读取和调用 slice 的顺序。旧副本不随原数组修改，新快照生成新副本；严格 receiver、异常、函数名称/长度和属性描述符与原实现一致。siblingIndex 仅读写共享整数缓冲，不额外重排子节点。JSB 只增加 componentsView 引用元数据，旧 SDK 缺少该元数据时保留原 getter。
+
+Prefab JSB 只补充已有 CompPrefabInfo 类引用。C++ 在安装阶段校验实际引擎构造器源码和来源，克隆时仅对同一构造器的零参数默认构造直接分配并写入 fileId，保留原型 setter、原始异常和代理/用户构造器调用。VM 清理和重新配置解除捕获；直接脚本 new CompPrefabInfo 仍执行脚本构造器。本轮没有新增公开类型/API、智能指针或 C++ 序列化，Web 实现不改。
+
+以冻结 3795e3684b 播放器对照同一新版 SDK，两个 VM 共64个访问器/元数据区间结果、轨迹和描述符相同，引擎 JS 区间由60降至0。实际非 JIT SDK 也通过64个区间；修改默认构造器源码的正校准保留6个脚本区间。旧 SDK 下仍有32个组件 getter/元数据构造区间，结果一致。WeakMap 键和值构成的环在 GC 后回收，存活 Native 对象仍可访问，另有实际 Prefab 资源所有权、分离引用和循环对象两次 VM 验证。
+
+52个嵌套展开区间、JIT/non-JIT 各40个创建区间均降为零引擎 JS；既有挂载78、目标72、C++ 实例化72和脚本实例化66个区间也全零，结果与上轮逐项一致。绑定专项30个区间仍有2个 deserialize 脚本区间，缓存专项66个仍有2个废弃别名正校准区间，不计作全零。普通 Release 验证相同结果；OFF 使用真实创建和展开夹具验证脚本回退，两个 JIT 配置各20个创建和26个展开区间均仍执行脚本。新的借用只读视图夹具限 Native API ON，OFF 本就公开原始数组，不强行对齐只读语义。
+
+最终三种播放器构建均退出0；普通 Release 的原终态输出在上下文压缩时丢失，重新配置/增量构建至实际退出0后再暂存和复测。ON 批量进程句柄已过期，逐项 runner PASS、实际玩家退出0断言、原始日志和最终源码/播放器哈希保留。TypeScript、真实双 SDK、clang-format 12.0.1 通过；分派外层80字节、主体27,192字节、独立视图处理224字节、默认构造240字节，仅为局部栈诊断。[证据](acceptance/native-2d-20261201/native-prefab-views.json)，复验：`node native/tests/2d-poc/verify-prefab-views.cjs`。
+
+以上只签收选定入口和夹具。全部工具公开入口、map/expanded 状态权威、完整 Prefab 图、Scene/SceneGlobals 与内部类型隐藏仍需推进；完整 Windows 队列仍以 1a53408485 为基线，七配置回退、启动稳定性、性能、其他平台和整帧发布门禁保持开放。
+
 ## 模板创建与根重定向的原生执行
 
 C++ 接管已捕获 Native 入口的 createNodeWithPrefab，覆盖 JIT 的实际 Prefab._doInstantiate 与非 JIT 的根标记/instantiate._clone 分支，保存并恢复根 flags、parent、id 和原实例引用。保留 asset 的再次读取、非 Editor 下仍执行 editorExtrasTag 取值、动态方法/诊断调用，以及最终 node.prefab 的条件读取和再次取值。Prefab JSB 仅补充 errorID 与 editorExtrasTag 引用元数据，不承载创建算法，不新增公开类型或 API、智能指针及 C++ 序列化。

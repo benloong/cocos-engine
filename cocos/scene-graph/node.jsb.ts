@@ -1799,6 +1799,7 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
             children: Object.getOwnPropertyDescriptor(nodeProto, '_children'),
             nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction,
                 runtimeViews: true,
+                componentsView: { cache: publicComponentViews, native: nativeComponentAPI },
                 worldPosition: { vector: Vec3, buffer: _tempFloatArray },
                 restore: { component: Component, namespace: n2d, binding: jsb, legacy: cclegacy,
                     read: readComponents, mount: mountComponent, commit: commitComponents, direct: directUIComponentName, assert: assertScriptComponentBase,

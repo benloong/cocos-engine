@@ -10,9 +10,13 @@ Canvas 验证轮开始前另清理1,239个哈希相同的临时 DLL，回收1.98
 
 Prefab 默认值迁移轮按磁盘空间要求清理12,710个哈希相同的临时 DLL，文件体积20.26 GiB；可用空间从297.92 GiB 升至320.03 GiB。全部删除路径、41个恢复来源及9项受保护文件已复核，当前缓存、播放器、SDK、回退基线和验收证据保留。后续每批 PoC 构建前继续检查空间。[本轮清理记录](acceptance/native-2d-20261130/native-poc-build-cleanup-prefab-defaults-round.json)
 
+Prefab 视图检查点后，按完成报告逐个核对临时目录，清理861个与保留播放器逐字节相同的 DLL，回收1.37 GiB；121项受保护文件及恢复来源哈希复核通过。未删除构建缓存、SDK、基线、可执行文件、资源或日志。[清理记录](acceptance/native-2d-20261201/native-poc-build-cleanup-prefab-views.json)
+
 P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范围见下表。整帧阶段 0–6 描述从平台节拍到渲染和帧末的迁移。组件阶段 P0–P7 描述其中的组件生命周期工作。M0–M6 是已签收的 Windows 2D 渲染工作，提供像素与性能基线。
 
 ## 已交付与下一步
+
+**2026-12-01 组件视图与默认元数据构造。** C++ 接管 Node.components 缓存只读视图、setter-only id、共享 Int32 siblingIndex，以及校验后的 CompPrefabInfo 默认克隆构造；JSB 仅增加已有对象引用元数据，Web 不改。64个专项区间引擎 JS 由60降至0；52个嵌套展开及两种 JIT SDK 各40个创建区间全部为零，与冻结基线结果/轨迹一致。未知构造器仍实际回退，旧 SDK、严格 receiver/描述符/异常/动态方法顺序、WeakMap 环回收、资源所有权及两个 VM 通过。三种最终 Release 构建、普通公开结果、OFF 实际 Prefab 回退、TypeScript、双 SDK、格式与局部栈检查通过；绑定专项仍有2个 deserialize 区间，不宣称全部 Prefab 入口完成。继续 map/expanded 状态权威、全部入口、Scene/SceneGlobals 与内部类型隐藏；完整队列、回退、稳定性、性能、平台和整帧发布门禁保持开放。[职责与范围](native-prefab-runtime.md#组件视图与默认元数据构造的原生执行) · [证据](acceptance/native-2d-20261201/native-prefab-views.json)
 
 **2026-12-01 模板创建与克隆状态。** C++ 接管 JIT/non-JIT 模板创建、根重定向及 flags/parent/id/实例恢复；JSB 只补充诊断与 extras 引用。Native 专用 utils 回退同步修复异常标志残留和重入清除外层状态，Web 原文件不改。两份真实 SDK 各40个创建区间与冻结播放器使用新 SDK 的结果/轨迹一致，创建函数 TS 区间由40降至0，各仍有两个 id setter 区间；旧 SDK 实际复现状态缺陷。OFF、普通 Release、未知 helper、实际根/ScriptComponent 引用重定向及异常/重入/GC/VM 通过；两次夹具诊断失败证据保留并由最终矩阵重跑，未混为引擎启动故障。展开52个区间残留46降至12，仍有访问器/元数据构造。格式、TypeScript、最终 SDK 字节与局部栈检查通过；继续访问器、元数据、状态权威、工具入口及 Scene/SceneGlobals，完整发布门禁保持开放。[职责与状态修复](native-prefab-runtime.md#模板创建与根重定向的原生执行) · [证据](acceptance/native-2d-20261201/native-prefab-create.json)
 
