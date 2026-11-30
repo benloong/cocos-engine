@@ -7,7 +7,7 @@
 namespace cc::bindings {
 // Internal native callers may retain a creating function without a JS root.
 Prefab::Cache *retainNativePrefabPlan(v8::Local<v8::Value> function);
-bool invokeNativePrefabPlan(Prefab::Cache *cache, v8::Local<v8::Value> redirect, v8::Local<v8::Value> &result);
+bool invokeNativePrefabPlan(Prefab::Cache *cache, v8::Local<v8::Value> redirect, v8::Local<v8::Value> &result, NodeCloneContext *graph = nullptr);
 } // namespace cc::bindings
 #endif
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8

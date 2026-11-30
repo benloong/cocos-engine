@@ -86,23 +86,15 @@ Prefab::Cache *Prefab::createCache(void *metadata, CacheCleanup cleanup, CachePr
     }
 }
 
-Prefab::CacheContext::~CacheContext() {
-    for (auto it = _instances.rbegin(); it != _instances.rend(); ++it) {
-        if (*it) (*it)->release();
-    }
-}
+Prefab::CacheContext::CacheContext(NodeCloneContext &graph, size_t size)
+: _graph(graph), _first(graph.reserveInstances(size)), _size(size) {}
 
 bool Prefab::CacheContext::bind(uint32_t index, CCObject *object) {
-    if (index >= _instances.size() || (object && !object->getRefCount())) return false;
-    auto *&current = _instances[index];
-    if (current) return current == object;
-    current = object;
-    if (object) object->addRef();
-    return true;
+    return index < _size && _graph.bindInstance(_first + index, object, true);
 }
 
 CCObject *Prefab::CacheContext::resolve(uint32_t index) const {
-    return index < _instances.size() ? _instances[index] : nullptr;
+    return index < _size ? _graph.resolveInstance(_first + index) : nullptr;
 }
 
 bool Prefab::writeCacheField(const CacheContext &context, uint32_t index, CacheNativeField field, double scalar) {
@@ -143,14 +135,15 @@ bool Prefab::writeCacheField(const CacheContext &context, uint32_t index, CacheN
     return true;
 }
 
-bool Prefab::executeCache(Cache *cache, const CacheAdapter &adapter) {
+bool Prefab::executeCache(Cache *cache, const CacheAdapter &adapter, NodeCloneContext *graph) {
     if (!cache || cache->program.empty() || !adapter.construct || !adapter.prepare || !adapter.assign) return false;
     // A callback may release its owner's last external cache claim.
     retainCache(cache);
     bool complete = false;
     try {
         const auto &program = cache->program;
-        CacheContext instances(program.size());
+        NodeCloneContext local;
+        CacheContext instances(graph ? *graph : local, program.size());
         std::vector<bool> constructed(program.size(), false);
         struct Frame {
             uint32_t object;

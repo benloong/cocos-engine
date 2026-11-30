@@ -36,6 +36,73 @@ struct RuntimeState {
     bool throwPrepare{false};
 };
 RuntimeState *runtimeState{nullptr};
+void sharedObjectRegistry() {
+    using Prefab = cc::Prefab;
+    const auto none = Prefab::NO_CACHE_REFERENCE;
+    Prefab::CacheProgram program(3);
+    program[0].fields = {{{1}}, {{2}}};
+    program[1].fields = {{{none}}};
+    auto *cache = Prefab::createCache(nullptr, nullptr, program);
+    for (int cycle = 0; cycle < 50; ++cycle) {
+        auto *source = new cc::Node();
+        source->addRef();
+        source->addComponent<cc::UIOpacity>();
+        int destroyed = 0;
+        auto *extra = new CountedNode(destroyed);
+        extra->addRef();
+        struct State {
+            cc::Node *root;
+            cc::Node *extra;
+            cc::NodeCloneContext *graph;
+            size_t first;
+            bool throws{false};
+        };
+        {
+            cc::NodeCloneContext graph;
+            auto *root = graph.clone(source);
+            check(root && graph.getInstanceCount() == 2 && graph.containsInstance(root) && graph.containsInstance(root->getComponents()[0]), "ordinary graph uses the indexed instance registry");
+            check(graph.visitObjects(&graph, [](void *data, const cc::CCObject *, cc::CCObject *target) {
+                return static_cast<cc::NodeCloneContext *>(data)->containsInstance(target);
+            }),
+                  "source aliases resolve to registered constructor identities");
+            State state{root, extra, &graph, graph.getInstanceCount()};
+            const auto rootReferences = root->getRefCount();
+            Prefab::CacheAdapter adapter{
+                &state,
+                [](void *data, uint32_t index, Prefab::CacheContext &instances) {
+                    auto &state = *static_cast<State *>(data);
+                    auto *object = index == 1 ? state.extra : state.root;
+                    check(instances.bind(index, object) && instances.bind(index, object), "cached aliases bind without replacing identity");
+                    check(instances.resolve(index) == state.graph->resolveInstance(state.first + index) && state.graph->containsInstance(object), "cache and source graph use the caller's same registry");
+                    if (state.throws && index == 1) throw std::runtime_error("shared registry constructor");
+                    return true;
+                },
+                [](void *, uint32_t, uint32_t) { return true; },
+                [](void *, uint32_t, uint32_t, uint32_t) { return true; }};
+            check(Prefab::executeCache(cache, adapter, &graph), "ordered cache executes in an existing graph transaction");
+            check(graph.getInstanceCount() == state.first + 3 && root->getRefCount() == rootReferences && extra->getRefCount() == 2, "aliases share one transaction claim and survive the cache call");
+            check(graph.resolve(source) == root && graph.resolve(source->getComponents()[0]) == root->getComponents()[0], "cached rows do not overwrite source mappings");
+            state.first = graph.getInstanceCount();
+            state.throws = true;
+            try {
+                Prefab::executeCache(cache, adapter, &graph);
+                check(false, "missing shared registry exception");
+            } catch (const std::runtime_error &error) {
+                check(ccstd::string(error.what()) == "shared registry constructor", "shared map preserves original exception");
+            }
+            check(root->getRefCount() == rootReferences && extra->getRefCount() == 2 && Prefab::getCacheReferenceCount(cache) == 1, "failed execution preserves graph claims and balances cache");
+            root->destroyImmediate();
+            root->release();
+        }
+        check(extra->getRefCount() == 1 && destroyed == 0, "transaction releases its single shared claim");
+        extra->destroyImmediate();
+        extra->release();
+        check(destroyed == 1, "shared identities retire exactly once");
+        source->destroyImmediate();
+        source->release();
+    }
+    Prefab::releaseCache(cache);
+}
 void automaticRuntime() {
     using Prefab = cc::Prefab;
     const auto *previous = Prefab::getScriptRuntime();
@@ -1093,6 +1160,7 @@ int main() {
     cacheOwnersAndBackend();
     automaticRuntime();
     preparedGraphs();
+    sharedObjectRegistry();
     check(!se::ScriptEngine::getInstance()->isValid(), "no script VM created");
-    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50 automaticRuntimeCycles=50 preparedGraphCycles=50");
+    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50 automaticRuntimeCycles=50 preparedGraphCycles=50 sharedRegistryCycles=50");
 }

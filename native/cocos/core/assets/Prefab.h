@@ -83,7 +83,7 @@ public:
     static constexpr uint32_t NO_CACHE_REFERENCE = UINT32_MAX;
     class CacheContext final {
     public:
-        ~CacheContext();
+        ~CacheContext() = default;
         // Native identities come from the actual constructor. Each mapped
         // heap object already has an ownership claim; zero-count stack
         // objects must never be converted into transaction-owned objects.
@@ -94,8 +94,10 @@ public:
 
     private:
         friend class Prefab;
-        explicit CacheContext(size_t size) : _instances(size, nullptr) {}
-        std::vector<CCObject *> _instances;
+        CacheContext(NodeCloneContext &graph, size_t size);
+        NodeCloneContext &_graph;
+        size_t _first;
+        size_t _size;
     };
     struct CacheAdapter {
         void *data;
@@ -130,7 +132,7 @@ public:
     static void setCacheAccessCallback(CacheAccessCallback callback) { _cacheAccess = callback; }
     // Metadata remains adapter-owned; execution order and in-flight ownership
     // belong to the native cache, without requiring a script VM.
-    static bool executeCache(Cache *cache, const CacheAdapter &adapter);
+    static bool executeCache(Cache *cache, const CacheAdapter &adapter, NodeCloneContext *graph = nullptr);
     static void retainCache(Cache *cache);
     static size_t getCacheReferenceCount(const Cache *cache);
     static void releaseCache(Cache *cache);

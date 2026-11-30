@@ -2,6 +2,7 @@
 #pragma once
 
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 #include "core/data/Object.h"
 
@@ -92,6 +93,9 @@ public:
     bool includeNode(const Node *source);
     bool copyScript(const ScriptComponent *source, ScriptComponent *target);
     bool visitObjects(void *data, bool (*visit)(void *, const CCObject *, CCObject *)) const;
+    size_t getInstanceCount() const { return _instances.size(); }
+    CCObject *resolveInstance(size_t index) const;
+    bool containsInstance(const CCObject *object) const { return _instanceIndices.find(object) != _instanceIndices.end(); }
 
 private:
     friend class Prefab;
@@ -112,6 +116,8 @@ private:
         const Node *child;
     };
     void retainClone(CCObject *object);
+    size_t reserveInstances(size_t count);
+    bool bindInstance(size_t index, CCObject *object, bool retain);
     Node *cloneGraph(const Node *source, bool dontSyncChildPrefab, bool initialize, Node *rootToRedirect = nullptr);
     bool clearTargetTopology(const NodePair &pair);
     bool prepareResult(Node *root, bool (*prepare)(Node *));
@@ -125,13 +131,16 @@ private:
     bool _collecting{true};
     bool _committed{false};
     bool _capturing{false};
-    std::unordered_map<const CCObject *, CCObject *> _objects;
+    std::unordered_map<const CCObject *, size_t> _objects;
+    std::vector<CCObject *> _instances;
+    std::unordered_map<const CCObject *, size_t> _instanceIndices;
     std::vector<NodePair> _nodes;
     std::vector<ComponentPair> _components;
     std::vector<size_t> _componentConstructionOrder;
     std::vector<Edge> _edges;
     std::vector<CCObject *> _sources;
     std::vector<CCObject *> _allocated;
+    std::unordered_set<CCObject *> _allocatedObjects;
     std::vector<Node *> _preparedNodes;
 };
 } // namespace cc

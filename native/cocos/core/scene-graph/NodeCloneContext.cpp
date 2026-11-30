@@ -45,17 +45,47 @@ void NodeCloneContext::rollback() {
 }
 
 void NodeCloneContext::retainClone(CCObject *object) {
+    bool inserted = false;
     try {
+        inserted = _allocatedObjects.emplace(object).second;
+        if (!inserted) {
+            object->release();
+            return;
+        }
         _allocated.push_back(object);
     } catch (...) {
+        if (inserted) _allocatedObjects.erase(object);
         object->release();
         throw;
     }
 }
 
+size_t NodeCloneContext::reserveInstances(size_t count) {
+    const auto first = _instances.size();
+    _instances.resize(first + count, nullptr);
+    return first;
+}
+
+bool NodeCloneContext::bindInstance(size_t index, CCObject *object, bool retain) {
+    if (index >= _instances.size() || (object && !object->getRefCount())) return false;
+    auto *current = _instances[index];
+    if (current) return current == object;
+    if (object && retain) {
+        object->addRef();
+        retainClone(object);
+    }
+    if (object) _instanceIndices.emplace(object, index);
+    _instances[index] = object;
+    return true;
+}
+
+CCObject *NodeCloneContext::resolveInstance(size_t index) const {
+    return index < _instances.size() ? _instances[index] : nullptr;
+}
+
 CCObject *NodeCloneContext::mapped(const CCObject *source) const {
     const auto found = _objects.find(source);
-    return found == _objects.end() ? const_cast<CCObject *>(source) : found->second;
+    return found == _objects.end() ? const_cast<CCObject *>(source) : resolveInstance(found->second);
 }
 Node *NodeCloneContext::resolve(const Node *source) const { return static_cast<Node *>(mapped(source)); }
 Component *NodeCloneContext::resolve(const Component *source) const { return static_cast<Component *>(mapped(source)); }
@@ -70,7 +100,7 @@ bool NodeCloneContext::includeNode(const Node *source) {
         _error = Error::COPY_FAILED;
         return false;
     }
-    _objects.emplace(source, nullptr);
+    _objects.emplace(source, reserveInstances(1));
     // Standalone native callers may own a stack Node. Such a caller keeps
     // it alive for the operation; never turn its zero count into heap ownership.
     if (source->getRefCount()) {
@@ -86,7 +116,7 @@ bool NodeCloneContext::includeNode(const Node *source) {
             _error = Error::SCRIPT_ADAPTER_REQUIRED;
             return false;
         }
-        _objects.emplace(component, nullptr);
+        _objects.emplace(component, reserveInstances(1));
         _sources.push_back(component);
         component->addRef();
         _components.push_back({component, nullptr, source});
@@ -206,8 +236,10 @@ bool NodeCloneContext::prepareResult(Node *root, bool (*prepare)(Node *)) {
             _error = Error::COPY_FAILED;
             return false;
         }
-        node->addRef();
-        retainClone(node);
+        if (!containsInstance(node) && !bindInstance(reserveInstances(1), node, true)) return false;
+        for (auto *component : node->getComponents()) {
+            if (!containsInstance(component) && !bindInstance(reserveInstances(1), component, true)) return false;
+        }
         _preparedNodes.push_back(node);
         pending.emplace_back(node, true);
         const auto &children = node->getChildren();
@@ -262,7 +294,7 @@ Node *NodeCloneContext::cloneGraph(const Node *source, bool dontSyncChildPrefab,
         retainClone(target);
         pair.target = target;
         pair.reused = reused;
-        _objects[pair.source] = target;
+        if (!bindInstance(_objects.at(pair.source), target, false)) return nullptr;
         // A user Node constructor may create default topology. The copied
         // native graph replaces it, while user-owned fields remain intact.
         if (!reused) {
@@ -285,7 +317,7 @@ Node *NodeCloneContext::cloneGraph(const Node *source, bool dontSyncChildPrefab,
         }
         retainClone(target);
         pair.target = target;
-        _objects[pair.source] = target;
+        if (!bindInstance(_objects.at(pair.source), target, false)) return nullptr;
     }
     if (_adapter.prepare && !_adapter.prepare(_adapter.data, *this)) {
         _error = Error::COPY_FAILED;

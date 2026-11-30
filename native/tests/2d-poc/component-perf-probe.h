@@ -27,6 +27,7 @@
 #include "core/input/NodePointerProcessor.h"
 #include "core/input/TouchClaims.h"
 #include "core/scene-graph/Node.h"
+#include "core/scene-graph/NodeCloneContext.h"
 #include "core/scene-graph/NodeEventProcessor.h"
 #include "platform/BasePlatform.h"
 #include "platform/interfaces/modules/Device.h"
@@ -769,13 +770,14 @@ static void releaseCppPrefabClaims() {
 static bool instantiateNativePrefab(cc::Prefab* prefab, se::Value& result) {
     auto* isolate = v8::Isolate::GetCurrent();
     v8::TryCatch catcher(isolate);
-    auto* node = prefab->instantiate();
+    cc::NodeCloneContext graph;
+    auto* node = prefab->instantiate(graph);
     if (catcher.HasCaught()) {
         if (node) node->release();
         catcher.ReThrow();
         return false;
     }
-    const bool ok = !node || nativevalue_to_se(node, result);
+    const bool ok = !node || (graph.containsInstance(node) && nativevalue_to_se(node, result));
     if (!node)
         result.setNull();
     else

@@ -35,6 +35,7 @@ v8::Local<v8::Context> context() { return isolate()->GetCurrentContext(); }
 Value undefined() { return v8::Undefined(isolate()); }
 v8::Local<v8::String> key(const char *text) { return v8::String::NewFromUtf8(isolate(), text).ToLocalChecked(); }
 v8::Local<v8::Private> cacheKey() { return v8::Private::ForApi(isolate(), key("cc.prefab.plan.cache")); }
+v8::Local<v8::Private> programKey() { return v8::Private::ForApi(isolate(), key("cc.prefab.plan.program")); }
 void destroyPlan(void *data) noexcept {
     auto *owner = static_cast<PlanOwner *>(data);
     plans.erase(owner->cache);
@@ -522,9 +523,9 @@ bool captureProgram(Array plan, Prefab::CacheProgram &program) {
     }
     return true;
 }
-void executeBody(const v8::FunctionCallbackInfo<v8::Value> &arguments, Prefab::Cache *cache) {
+bool executeBody(Array data, Value redirect, Prefab::Cache *cache, Value &result, NodeCloneContext *graph) {
     Value stored;
-    if (!arguments.Data().As<v8::Array>()->Get(context(), 0).ToLocal(&stored)) return;
+    if (!data->Get(context(), 0).ToLocal(&stored)) return false;
     const auto plan = stored.As<v8::Array>();
     auto values = v8::Array::New(isolate(), static_cast<int>(plan->Length()));
     struct Field {
@@ -541,7 +542,7 @@ void executeBody(const v8::FunctionCallbackInfo<v8::Value> &arguments, Prefab::C
         v8::TryCatch *catcher;
     };
     v8::TryCatch catcher(isolate());
-    Binding binding{plan, values, arguments.Length() ? arguments[0] : undefined(), std::vector<Field>(plan->Length()), &catcher};
+    Binding binding{plan, values, redirect, std::vector<Field>(plan->Length()), &catcher};
     const Prefab::CacheAdapter adapter{
         &binding,
         [](void *data, uint32_t index, Prefab::CacheContext &instances) {
@@ -606,29 +607,36 @@ void executeBody(const v8::FunctionCallbackInfo<v8::Value> &arguments, Prefab::C
             return operations.nativeField(frame.owner, frame.name, field, instances.resolve(index));
         },
         [](void *data) { return !static_cast<Binding *>(data)->catcher->HasCaught(); }};
-    const bool complete = Prefab::executeCache(cache, adapter);
+    const bool complete = Prefab::executeCache(cache, adapter, graph);
     if (catcher.HasCaught()) {
         catcher.ReThrow();
-        return;
+        return false;
     }
-    if (!complete) return;
-    Value result;
-    if (values->Get(context(), 0).ToLocal(&result)) arguments.GetReturnValue().Set(result);
+    return complete && values->Get(context(), 0).ToLocal(&result);
 }
-void execute(const v8::FunctionCallbackInfo<v8::Value> &arguments) {
-    Value stored;
-    if (!arguments.Data().As<v8::Array>()->Get(context(), 1).ToLocal(&stored)) return;
-    auto *cache = static_cast<Prefab::Cache *>(stored.As<v8::External>()->Value());
+bool executeProgram(Array data, Value redirect, Prefab::Cache *cache, Value &result, NodeCloneContext *graph) {
     Prefab::retainCache(cache);
     v8::TryCatch catcher(isolate());
+    bool complete;
     try {
-        executeBody(arguments, cache);
+        complete = executeBody(data, redirect, cache, result, graph);
     } catch (...) {
         Prefab::releaseCache(cache);
         throw;
     }
     Prefab::releaseCache(cache);
-    if (catcher.HasCaught()) catcher.ReThrow();
+    if (catcher.HasCaught()) {
+        catcher.ReThrow();
+        return false;
+    }
+    return complete;
+}
+void execute(const v8::FunctionCallbackInfo<v8::Value> &arguments) {
+    const auto data = arguments.Data().As<v8::Array>();
+    Value stored, result;
+    if (!data->Get(context(), 1).ToLocal(&stored)) return;
+    auto *cache = static_cast<Prefab::Cache *>(stored.As<v8::External>()->Value());
+    if (executeProgram(data, arguments.Length() ? arguments[0] : undefined(), cache, result, nullptr)) arguments.GetReturnValue().Set(result);
 }
 } // namespace
 bool markNativePrefabSetter(Value method, Prefab::CacheNativeField field) {
@@ -676,12 +684,12 @@ void synchronizeNativePrefabCache(Prefab *prefab) {
     }
     bindNativePrefabCache(prefab, value);
 }
-Node *instantiatePlan(Prefab::Cache *cache, NodeCloneContext &) {
+Node *instantiatePlan(Prefab::Cache *cache, NodeCloneContext &graph) {
     if (!installed || isolate() != installed || !se::ScriptEngine::getInstance()->isValid() || se::ScriptEngine::getInstance()->isInCleanup()) return nullptr;
     v8::HandleScope handles(installed);
     v8::Context::Scope entered(se::ScriptEngine::getInstance()->_getContext());
     Value result;
-    if (!invokeNativePrefabPlan(cache, undefined(), result)) return nullptr;
+    if (!invokeNativePrefabPlan(cache, undefined(), result, &graph)) return nullptr;
     return operations.prepareNode(result);
 }
 Prefab::Cache *retainNativePrefabPlan(Value function) {
@@ -693,10 +701,13 @@ Prefab::Cache *retainNativePrefabPlan(Value function) {
     Prefab::retainCache(cache);
     return cache;
 }
-bool invokeNativePrefabPlan(Prefab::Cache *cache, Value redirect, Value &result) {
+bool invokeNativePrefabPlan(Prefab::Cache *cache, Value redirect, Value &result, NodeCloneContext *graph) {
     const auto found = plans.find(cache);
-    return found != plans.end() && !found->second->function.IsEmpty() &&
-           found->second->function.Get(isolate())->Call(context(), undefined(), 1, &redirect).ToLocal(&result);
+    if (found == plans.end() || found->second->function.IsEmpty()) return false;
+    Value data;
+    const auto function = found->second->function.Get(isolate());
+    return function->GetPrivate(context(), programKey()).ToLocal(&data) && data->IsArray() &&
+           executeProgram(data.As<v8::Array>(), redirect, cache, result, graph);
 }
 bool compileNativePrefabPlan(Value source, NativePrefabPlanServices services, Value &result) {
     operations = services;
@@ -730,7 +741,8 @@ bool compileNativePrefabPlan(Value source, NativePrefabPlanServices services, Va
     owner->cache = Prefab::createCache(owner, destroyPlan, std::move(program), instantiatePlan);
     const auto data = list({capture.nodes, v8::External::New(isolate(), owner->cache)});
     if (data.IsEmpty() || !v8::Function::New(context(), execute, data, 1, v8::ConstructorBehavior::kAllow).ToLocal(&function) ||
-        !function->SetPrivate(context(), cacheKey(), v8::External::New(isolate(), owner->cache)).FromMaybe(false)) {
+        !function->SetPrivate(context(), cacheKey(), v8::External::New(isolate(), owner->cache)).FromMaybe(false) ||
+        !function->SetPrivate(context(), programKey(), data).FromMaybe(false)) {
         Prefab::releaseCache(owner->cache);
         return false;
     }
