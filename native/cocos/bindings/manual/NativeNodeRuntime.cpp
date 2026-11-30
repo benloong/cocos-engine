@@ -13,6 +13,7 @@
     #include "2d/components/RichText.h"
     #include "2d/components/Sprite.h"
     #include "2d/framework/Button.h"
+    #include "2d/framework/Canvas.h"
     #include "2d/framework/Toggle.h"
     #include "2d/framework/ToggleContainer.h"
     #include "bindings/auto/jsb_2d_auto.h"
@@ -559,7 +560,15 @@ enum Method { FIELD,
               SCRIPT_COMPONENT_CONSTRUCT,
               NODE_ADD_COMPONENT,
               NODE_ADD_REQUIRED,
-              COMPONENT_ACTIVATE };
+              COMPONENT_ACTIVATE,
+              RENDERER_SHELL_PRE_DESTROY,
+              GRAPHICS_SHELL_DESTROY,
+              MASK_SHELL_DESTROY,
+              GRAPHICS_MASK_SET,
+              CANVAS_RESIZE,
+              CANVAS_SYNC_VIEW,
+              CANVAS_LISTEN_GET,
+              CANVAS_LISTEN_SET };
 struct NativeMethod {
     se::Value function;
     bool (*callback)(se::State&);
@@ -618,6 +627,7 @@ bool fieldCleanupJIT = true;
 bool nativeUILayoutSignals = false;
 bool nativeComponentCleanup = false;
 bool nativeObjectCleanup = false;
+bool nativeCanvasView = false;
 v8::Global<v8::Private> methodKey, directorConstructorKey;
 v8::Global<v8::Private> rootPoolViewKey;
 v8::Global<v8::Private> rootFactoryViewKey;
@@ -7371,6 +7381,106 @@ bool componentRestoreCall(Method kind, Object data, Value receiver, const Argume
     }
     return fail("Invalid component restoration operation");
 }
+bool canvasViewCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    result = undefined();
+    if (kind == CANVAS_LISTEN_GET || kind == CANVAS_LISTEN_SET) {
+        auto* wrapper = se::internal::getPrivate(isolate(), receiver);
+        auto* canvas = wrapper ? dynamic_cast<cc::Canvas*>(get_native_bound_component(wrapper)) : nullptr;
+        if (kind == CANVAS_LISTEN_GET) {
+            result = canvas ? Value(v8::Boolean::New(isolate(), canvas->isViewListening())) : undefined();
+            return true;
+        }
+        const auto value = arguments.empty() ? undefined() : arguments[0];
+        if (canvas) {
+            canvas->setViewListening(truth(value));
+            return true;
+        }
+        return receiver->IsObject() && receiver.As<v8::Object>()->CreateDataProperty(context(), key("_viewListening"), value).FromMaybe(false);
+    }
+    Value runtime, view, ignored;
+    if (!data->Get(context(), 1).ToLocal(&runtime) || !get(runtime, "view", view)) return false;
+    if (kind == CANVAS_RESIZE) {
+        Value scale, native, method, screen, window, height, visible;
+        if (!dynamic(view, "getScaleY", {}, scale) || !get(receiver, "_native", native) || !get(native, "setViewMetrics", method)) return false;
+        int order;
+        bool unordered;
+        if (!compare_native_pointer_values(scale, v8::Integer::New(isolate(), 0), order, unordered)) return false;
+        height = v8::Integer::New(isolate(), 0);
+        if (!unordered && order > 0) {
+            if (!get(runtime, "screen", screen) || !get(screen, "windowSize", window) || !get(window, "height", height) || !divide_native_pointer_values(height, scale, height)) return false;
+        }
+        return get(runtime, "visibleRect", visible) && get(visible, "height", visible) && call(method, native, {height, visible}, ignored);
+    }
+    const auto phase = arguments.empty() ? undefined() : arguments[0];
+    if (phase->StrictEquals(v8::Integer::New(isolate(), 1))) {
+        Value node, widget;
+        if (!get(receiver, "node", node) || !dynamic(node, "getComponent", {key("cc.Widget")}, widget)) return false;
+        if (!widget->IsNullOrUndefined() && !dynamic(widget, "updateAlignment", {}, ignored)) return false;
+        return dynamic(receiver, "_onResizeCamera", {}, ignored);
+    }
+    if (phase->StrictEquals(v8::Integer::New(isolate(), 4)) || phase->StrictEquals(v8::Integer::New(isolate(), 64))) {
+        Value listening;
+        if (!get(receiver, "_viewListening", listening)) return false;
+        const bool enable = phase->StrictEquals(v8::Integer::New(isolate(), 4));
+        if (truth(listening) == enable) return true;
+        if (!set(receiver, "_viewListening", v8::Boolean::New(isolate(), enable))) return false;
+        for (const char* name : {"canvas-resize", "design-resolution-changed"}) {
+            Value method, callback;
+            if (!get(view, enable ? "on" : "off", method) || !get(receiver, "_onResizeCamera", callback) || !call(method, view, {key(name), callback, receiver}, ignored)) return false;
+        }
+        return !enable || dynamic(receiver, "_onResizeCamera", {}, ignored);
+    }
+    return true;
+}
+bool rendererShellCleanup(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+    Value value, ignored;
+    result = undefined();
+    if (kind == GRAPHICS_MASK_SET) {
+        const auto mask = arguments.empty() ? undefined() : arguments[0];
+        if (!get(receiver, "_mask", value)) return false;
+        if (value->StrictEquals(mask)) return true;
+        if (!value->IsNullOrUndefined() && !dynamic(value, "setGraphics", {v8::Null(isolate())}, ignored)) return false;
+        if (!set(receiver, "_mask", mask) || !get(receiver, "_mask", value)) return false;
+        if (value->IsNullOrUndefined()) return true;
+        return dynamic(value, "setGraphics", {receiver}, ignored);
+    }
+    if (kind == GRAPHICS_SHELL_DESTROY || kind == MASK_SHELL_DESTROY) {
+        if (!get(receiver, "_nativeDestroyed", value)) return false;
+        if (truth(value)) return true;
+        if (!set(receiver, "_nativeDestroyed", v8::True(isolate()))) return false;
+        if (kind == GRAPHICS_SHELL_DESTROY) {
+            Value native;
+            if (!set(receiver, "_pathOverride", v8::Null(isolate())) || !dynamic(receiver, "_setMask", {v8::Null(isolate())}, ignored) ||
+                !releaseMaterials(receiver) || !set(receiver, "_native", v8::Null(isolate())) || !get(receiver, "_native", native)) return false;
+            if (!truth(native)) return true;
+            if (!dynamic(native, "setEnabled", {v8::False(isolate())}, ignored) || !get(receiver, "_native", native) ||
+                !dynamic(native, "setNode", {v8::Null(isolate())}, ignored)) return false;
+            return set(receiver, "_native", v8::Null(isolate()));
+        }
+        return set(receiver, "_spriteFrame", v8::Null(isolate())) && set(receiver, "_native", v8::Null(isolate()));
+    }
+    Value home, parent, method, failure;
+    if (!data->Get(context(), 1).ToLocal(&home)) return false;
+    v8::TryCatch catcher(isolate());
+    bool ok = call(js(reflectPrototype), undefined(), {home}, parent);
+    if (ok) {
+        Value args[]{parent, key("_onPreDestroy"), receiver};
+        ok = js(reflectGet).As<v8::Function>()->Call(context(), undefined(), 3, args).ToLocal(&method) && call(method, receiver, {}, ignored);
+    }
+    if (!ok && catcher.HasCaught()) {
+        failure = catcher.Exception();
+        catcher.Reset();
+    }
+    if (!dynamic(receiver, "_destroyNative", {}, ignored)) {
+        if (catcher.HasCaught()) catcher.ReThrow();
+        return false;
+    }
+    if (!ok) {
+        if (!failure.IsEmpty()) isolate()->ThrowException(failure);
+        if (catcher.HasCaught()) catcher.ReThrow();
+    }
+    return ok;
+}
 bool nodeAdditionError(Value setup, int code, Value argument = Value()) {
     Value debug, message, version;
     if (!get(setup, "debug", debug)) return false;
@@ -9984,6 +10094,8 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (!data->Get(context(), 0).ToLocal(&value)) return false;
     const auto kind = static_cast<Method>(value.As<v8::Int32>()->Value());
     if (kind == SCRIPT_COMPONENT_CONSTRUCT) return scriptComponentConstruct(data, arguments, result);
+    if (kind >= CANVAS_RESIZE && kind <= CANVAS_LISTEN_SET) return canvasViewCall(kind, data, receiver, arguments, result);
+    if (kind >= RENDERER_SHELL_PRE_DESTROY && kind <= GRAPHICS_MASK_SET) return rendererShellCleanup(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_ACTIVATE) return activateComponent(arguments.empty() ? undefined() : arguments[0], undefined(), false);
     if (kind == NODE_ADD_COMPONENT || kind == NODE_ADD_REQUIRED) {
         Value setup;
@@ -10051,6 +10163,7 @@ void initialize() {
         nativeUILayoutSignals = false;
         nativeComponentCleanup = false;
         nativeObjectCleanup = false;
+        nativeCanvasView = false;
         directorServices.setUndefined();
         reflectExtensible.setUndefined();
         reflectPreventExtensions.setUndefined();
@@ -10349,6 +10462,17 @@ bool installScriptComponentConstructor(Value setup, Object packet) {
 bool configure_native_node_views(Object metadata, Value& response) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
+    if (!get(metadata, "canvasView", setup)) return false;
+    if (setup->IsObject()) {
+        initialize();
+        Value runtime;
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "legacy", runtime)) return false;
+        const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
+        if (!installMember(proto, snapshot, "_onResizeCamera", CANVAS_RESIZE, 0, false, NO_SETTER, {runtime}, true, true) ||
+            !installMember(proto, snapshot, "_syncCanvasView", CANVAS_SYNC_VIEW, 1, false, NO_SETTER, {runtime}, true, true) ||
+            !accessor(proto, key("_viewListening"), CANVAS_LISTEN_GET, CANVAS_LISTEN_SET, {})) return false;
+        nativeCanvasView = true;
+    }
     if (!get(metadata, "cameraViews", setup)) return false;
     if (setup->IsObject()) {
         initialize();
@@ -11511,6 +11635,20 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (restoration->IsObject()) {
             Value name, dependencies, api;
             if (!get(setup, "name", name)) return false;
+            if (name->StrictEquals(key("Graphics")) || name->StrictEquals(key("Mask"))) {
+                Value cleanup, home;
+                if (!get(restoration, "dependencies", dependencies)) return false;
+                if (dependencies->IsObject()) {
+                    if (!get(dependencies, "cleanup", cleanup)) return false;
+                    if (truth(cleanup)) {
+                        const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
+                        if (!get(restoration, "home", home) ||
+                            !installMember(proto, snapshot, "_onPreDestroy", RENDERER_SHELL_PRE_DESTROY, 0, false, NO_SETTER, {home}, true, true) ||
+                            !installMember(proto, snapshot, "_destroyNative", name->StrictEquals(key("Graphics")) ? GRAPHICS_SHELL_DESTROY : MASK_SHELL_DESTROY, 0, false, NO_SETTER, {}, true, true)) return false;
+                        if (name->StrictEquals(key("Graphics")) && !installMember(proto, snapshot, "_setMask", GRAPHICS_MASK_SET, 1, false, NO_SETTER, {}, true, true)) return false;
+                    }
+                }
+            }
             if (name->StrictEquals(key("Label"))) {
                 if (!get(restoration, "dependencies", dependencies) || !get(dependencies, "api", api)) return false;
                 if (api->IsObject() && !installLabelPublic(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), dependencies)) return false;
@@ -11752,6 +11890,12 @@ bool adapt_native_director_assets(unsigned operation, const se::Value& first, co
         if (catcher.HasCaught()) catcher.ReThrow();
     }
     return ok;
+}
+bool invoke_native_canvas_view(se::Object* receiver, unsigned phase, bool& handled) {
+    handled = nativeCanvasView;
+    if (!handled) return true;
+    Value ignored;
+    return dynamic(receiver->_getJSObject(), "_syncCanvasView", {v8::Integer::NewFromUnsigned(isolate(), phase)}, ignored);
 }
 bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se::Object* owner, bool& handled) {
     const std::string name(stage);

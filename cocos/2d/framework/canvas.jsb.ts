@@ -4,6 +4,8 @@
 import { legacyCC } from '../../core/global-exports';
 import { registerUIComponent } from './native-ui-component.jsb';
 
+declare const jsb: any;
+
 export function bindCanvas (declaration: any): any {
     // Canvas composes its native render root. Lookups of RenderRoot2D return that separate component.
     const parent = Object.getPrototypeOf(Object.getPrototypeOf(declaration));
@@ -30,5 +32,10 @@ export function bindCanvas (declaration: any): any {
             view.off('design-resolution-changed', this._onResizeCamera, this);
         }
     };
+    if (jsb.Node._installNativeShell?.length === 5) {
+        jsb.Node._installNativeShell(undefined, { canvasView: {
+            prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto), legacy: legacyCC,
+        } });
+    }
     return type;
 }

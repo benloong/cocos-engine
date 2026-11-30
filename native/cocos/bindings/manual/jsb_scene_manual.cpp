@@ -1443,6 +1443,10 @@ bool installComponentActivation(se::State &s) {
         se::AutoHandleScope scope;
         se::Value receiver;
         if (!native_ptr_to_seval(canvas, &receiver)) return;
+    #if defined(CC_NATIVE_DIRECTOR)
+        bool handled;
+        if (!invoke_native_canvas_view(receiver.toObject(), static_cast<unsigned>(hook), handled) || handled) return;
+    #endif
         se::Value phase(static_cast<uint32_t>(hook));
         se::ScriptEngine::getInstance()->callFunction(receiver.toObject(), "_syncCanvasView", 1, &phase);
     });

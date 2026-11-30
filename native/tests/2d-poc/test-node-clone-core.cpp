@@ -100,6 +100,7 @@ void graph(cc::SpriteFrame *frame, cc::Material *material, cc::SpriteAtlas *atla
     auto *canvas = source->addComponent<cc::Canvas>();
     canvas->setCameraComponent(camera);
     canvas->setAlignCanvasWithScreen(false);
+    canvas->setViewListening(true);
     auto *renderer = source->addComponent<cc::UIRenderer>();
     renderer->setPriority(27);
     int callbacks = 0;
@@ -129,6 +130,7 @@ void graph(cc::SpriteFrame *frame, cc::Material *material, cc::SpriteAtlas *atla
         check(copiedChild->getComponent<cc::Widget>()->getTarget() == clone && clone->getComponent<cc::Button>()->getTarget() == copiedChild, "cross-node references remap");
         check(copiedChild->getComponent<cc::Toggle>()->getCheckMark() == copiedSprite && !copiedChild->getComponent<cc::Toggle>()->getIsChecked(), "cross-component reference and toggle state");
         check(clone->getComponent<cc::Canvas>()->getCameraComponent() == copiedChild->getComponent<cc::CameraComponent>() && !copiedChild->getComponent<cc::CameraComponent>()->getCamera(), "Canvas camera reference remaps without creating a render camera");
+        check(!clone->getComponent<cc::Canvas>()->isViewListening() && canvas->isViewListening(), "Canvas runtime listener state is fresh while source state is unchanged");
         check(clone->getComponent<cc::Graphics>()->getLineWidth() == 7 && clone->getComponent<cc::Graphics>()->getGeometry().getVertices().empty(), "Graphics configuration copied without transient commands");
         clone->getComponent<cc::Button>()->getClickHandlers().emit("click", {});
         check(!callbacks, "runtime listeners are not copied");
