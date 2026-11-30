@@ -11,7 +11,7 @@
 | [Label](../native/cocos/2d/components/Label.h) | `0419088271` 移除内嵌 Sprite，直接持有 RenderEntity、字形四边形和提交缓冲区；不再挂载隐藏 Sprite 或复制一套组件材质状态。 | Label 子项已验收；默认构造/挂载已由 `b8d8d087a8` 收口，旧绑定只留在 OFF 构建。继续原生复制和实现隐藏。 |
 | [Mask](../native/cocos/2d/components/Mask.h) 与 [Graphics](../native/cocos/2d/components/Graphics.h) | `34263590d0` 移除 Mask 内嵌 Graphics，改为自持模板几何和私有 GraphicsMesh 提交存储；路径源仍是其自身 Node 持有的公开 Graphics 组件。 | 此渲染所有权子项已验收；GraphicsMesh 不继承 Component，也不生成脚本绑定。 |
 | [Batcher2d::RootNodeEntry](../native/cocos/2d/renderer/Batcher2d.cpp)、[Widget::TargetLink](../native/cocos/2d/framework/Widget.h) 和 [Button::TargetLink](../native/cocos/2d/framework/Button.h) | `a2555f1335` 已改为私有 NodeLifetimeObserver；三种辅助对象不再继承 Component 或占用节点组件槽位，弱链接不保有 Node。 | 此观察关系子项已验收；保留根节点排序、物理失效与事件退订，没有新增脚本导出。`b8d8d087a8` 已统一默认构造/挂载并验证 OFF 回退。 |
-| [Node::instantiate/onBatchCreated](../native/cocos/core/scene-graph/Node.cpp) | C++ 核心入口仍含 CC_ABORT 和未实现注释；当前脚本公开入口使用绑定中的 Native 克隆与恢复算法。 | 建立不经 JSB 构造内部对象的原生节点/内置组件复制能力，并以无 VM 测试证明；不能仅将绑定层零脚本当作核心入口已完成。 |
+| [Node::instantiate/onBatchCreated](../native/cocos/core/scene-graph/Node.cpp) | `43b094d8a0` 移除 C++ 占位中止，接入私有 NodeCloneContext，支持普通 Node、15 种内置组件及原生引用重映射；两种组件配置各完成50 轮无 VM 测试。 | 当前 JSB 通用克隆入口仍走原有绑定算法。继续接入真实用户构造/字段适配，再切换 JSB；Scene/SceneGlobals 与 Prefab 尚未支持，不能签收整个原生实例化目标。 |
 | [Prefab](../cocos/scene-graph/prefab/prefab.ts) | 仍是共享 TS Asset 子类，持有 data、策略、创建函数与次数；没有 Native 专用 Prefab 薄壳及原生 Prefab 类。 | 原生平台使用 C++ Prefab 对象与运行时实例化；JSB 保留公开类型、类元数据和序列化接入，Web 不改。 |
 | [Component JSB](../cocos/scene-graph/component.jsb.ts) | 用户组件的 super 仍经过 TS ScriptInstance 和 Component 字段初始化。 | C++ 处理引擎基类构造、身份和状态安装；仅用户构造体、字段初始化及实际用户回调执行脚本。内部 ScriptComponent 不新增公开脚本构造器。 |
 
@@ -24,7 +24,7 @@
 1. 先完成当前源码的完整 Windows 队列、普通 Release 回退、12 项无 VM 核心测试和查询身份验证。队列期间不改产品源码，保留失败队列和原始证据。
 2. 建立 ScriptComponent/Prefab 实际构造基线：注册及匿名用户类、派生类、用户构造异常、Node 克隆、三种公开优化策略、引用重定向和 createNode 回调。私有缓存与计数只作诊断，不将它们固化为脚本公开接口。加载和反序列化单列，不能借此跳过运行时实例化的脚本执行。
 3. 内部组件与默认对象所有权已分批收口。RichText 段/测量组件由 Node 持有，Label 内嵌 Sprite、Mask 内嵌 Graphics 已移除，Batcher/Widget/Button 辅助对象已迁为私有观察关系。`b8d8d087a8` 在 Native API ON 构建中统一普通构造、工厂、挂载、启停及销毁，移除实例模式判断与借用列表，没有新增同义状态位、NativeComponent 或 setBorrowedNode。OFF 编译边界保留旧后端，并独立验证。默认 Native 中保留的旧适配方法不再建立挂载关系；公开接口隐藏仍是后续门禁。下一步按第4项建立真正的原生复制核心。
-4. 完成原生节点/组件复制核心，再接入 C++ Prefab。复制原生运行时状态、子节点和组件引用，保持挂载顺序、资产引用及未激活状态；ScriptComponent 的用户构造与用户字段通过私有绑定回调接入。复制不实现 C++ serialize/deserialize，也不将引擎默认组件的构造交给 JSB。
+4. `43b094d8a0` 已完成普通 Node/内置组件复制核心与无 VM 验证。下一步接入 ScriptComponent 的真实用户构造和用户字段适配，切换 JSB 通用克隆入口，再完成 Scene/SceneGlobals 和 C++ Prefab。保持挂载顺序、资产引用及未激活状态；复制不实现 C++ serialize/deserialize，也不将引擎默认组件的构造交给 JSB。
 5. C++ Prefab 继承 Asset，以裸指针及成对引用管理模板 Node；缓存和实例化计划为 Native 私有实现。公开 data、策略、persistent、validate、createNode、compileCreateFunction 等入口按现有语义验证；序列化字段由 Prefab.jsb.ts 接入。原生缓存不通过新增脚本类、构造器、字段或管理服务导出。
 6. C++ 接管用户组件的引擎基类构造。保留公开 Component 的注册身份、用户继承、newTarget、字段初始化顺序和原始异常；内置 Native 组件仍只能访问，不能从脚本继承。随后再次核对 UI/Root/注册表的状态权威和内部导出清单。
 
@@ -95,3 +95,16 @@ Mask 自己构建矩形、椭圆和圆角几何；自定义路径观察公开 Gr
 编译定义已改为 CMake PUBLIC。冻结 Ninja 清单覆盖引擎及实际链接引擎的所有 C++ 调用方；编译器预处理结果证明 ON 的 Component、Node 和绑定不含旧模式判断与借用列表，OFF 仍含旧路径。改变 ON/OFF 后必须完整重编译引擎及调用方，不能混用两种布局的旧对象或库。
 
 仅组件配置保留一次状态 `0xc0000008`、空日志的启动退出。相同二进制重跑及随后三次串行复测、上一里程碑对照均通过，根因仍未确定，未将其作为已修复问题。当前子项的功能证据不关闭完整 Windows 稳定性、性能、真实平台输入/像素、Debug/Editor 或其他平台门禁。下一步为原生节点/内置组件复制，再接 C++ Prefab 和 ScriptComponent 引擎基类构造；序列化继续在 JSB 薄壳。[检查点](acceptance/native-2d-20261130/native-component-default-model-checkpoint.json)
+
+## C++ 节点与内置组件复制核心检查点
+
+产品提交 `43b094d8a0`。私有 NodeCloneContext 先收集节点、组件与必要的私有辅助图，再分配全部目标对象、复制原生配置、重映射引用并按原顺序挂载。Node 持有组件强引用；复制不触发 load/enable，结果向调用方转移一份引用。普通 Node 的 C++ instantiate/onBatchCreated 不再包含占位中止。新增服务及复制钩子不生成脚本类型或公开绑定，不实现 C++ 序列化，不新增智能指针，不改 Web。
+
+已支持 UITransform、UIOpacity、UIRenderer、Sprite、Label、Graphics、Mask、RichText、Widget、Button、Toggle、ToggleContainer、Camera、RenderRoot2D 和 Canvas。资产沿用原身份并持有引用，图内 Node/Component 指向新对象；ID、激活状态、事件监听、材质实例、渲染缓存、相机后端和 Graphics 临时绘图命令不复制。RichText 依据真实段所有权剔除运行时子节点，首次激活重新生成；同名或带 DONT_SAVE 的作者子节点仍保留。Mask 的私有路径辅助图只复制一次并由新 Mask 保有。
+
+ScriptComponent 先创建 C++ 身份，再通过显式私有适配点处理用户内容。当前专项只验证 C++ 适配协议，没有将实际用户脚本接入；缺少适配器或遇到不支持的原生派生类型时明确失败，不切片为基类。异常向外传播，部分图退休并平衡引用；用户适配中退休或卸载目标也不能发布为成功结果。
+
+ON/OFF 各50轮无 VM 克隆及19项核心测试通过。Native 模型 PoC 与完整旧路径 PoC 保留原有 RichText 布局/材质断言及100轮、12,800个节点/布局包装对象、10次GC检查。Windows 原有输入、所有权、公开 API、根访问、Widget 和 Button 共1,570个区间无引擎脚本，另8个触摸包仅按需执行用户函数；旧 SDK、普通 Release ON、Camera/Canvas、Widget 和组合绘制、47项 Jest、clang-format 12.0.1 与最终 ON 栈72字节通过。GL 测试严格串行，开关切换时完整重编译引擎与调用方。
+
+复验：`node native/tests/2d-poc/verify-node-clone-core.cjs`。[检查点](acceptance/native-2d-20261130/native-node-clone-core-checkpoint.json)冻结当前源码、核心及播放器二进制、编译清单、SDK、原始日志和生成绑定。此检查点只验收 C++ 复制核心及其回归：JSB 通用克隆仍是既有实现，下一步必须接入真实用户构造/字段并切换入口，再接 Scene/SceneGlobals、Prefab 和脚本引擎基类构造。完整当前源码 Windows 队列、启动稳定性、发布回退、性能、Debug/Editor、真实平台输入/像素及其他平台门禁仍开放。
+

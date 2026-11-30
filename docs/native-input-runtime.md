@@ -3962,3 +3962,11 @@ node native/tests/2d-poc/verify-mask-render-ownership.cjs
 仅组件所有权夹具有一次 `0xc0000008` 启动退出，原始日志为0字节，没有获取到故障模块证据。同一可执行文件随后重跑通过，额外三次串行复测和上一里程碑对照也通过；失败与复测均保留，根因未定，不能据此宣称启动问题已修复。完整当前源码 Windows 队列和稳定性、原生复制/Prefab、ScriptComponent 引擎基类构造、状态权威、内部隐藏及其他平台门禁继续开放。
 
 复验：`node native/tests/2d-poc/verify-component-default-model.cjs`。检查点绑定源码、六组播放器及其配置、核心二进制、SDK、原始覆盖日志、编译清单与 ON/OFF 预处理文件的哈希。Windows GL 测试串行，所有播放器均在对应构建终态成功后运行；最终栈检查期间未切换其缓存配置。[检查点](acceptance/native-2d-20261130/native-component-default-model-checkpoint.json) · [架构后续](native-component-object-model-audit.md)
+
+## C++ 节点与内置组件复制核心
+
+`43b094d8a0` 将 Node 的 C++ instantiate/onBatchCreated 接入私有图复制核心，支持普通 Node 与15种内置组件；Node 持有复制后的组件数组，原生配置、图内引用、共享资产、顺序和未激活状态均由 C++ 处理。RichText 的真实运行时段子节点在激活时重建，作者节点保留；Mask 自持路径辅助图重映射并保有独立引用。复制不包含运行时监听、缓存或 Graphics 绘图命令，不实现 C++ 序列化，也不新增脚本导出、智能指针或 Web 产品改动。
+
+ON/OFF 各50轮无 VM 克隆、19项核心测试、Native 模型 PoC、完整旧路径 PoC 与原有100轮/12,800包装对象/10次GC断言通过。Windows 原有1,570个专项/API区间与8个触摸包继续无引擎脚本，Widget 实际原生操作的 API 进入计数也为0；旧 SDK、普通 Release ON、Camera/Canvas、Widget、组合绘制、47项 Jest、clang-format 12.0.1 与72字节栈检查通过。
+
+复验：`node native/tests/2d-poc/verify-node-clone-core.cjs`。[专项检查点](acceptance/native-2d-20261130/native-node-clone-core-checkpoint.json)绑定实际源码、二进制、编译清单、原始日志、SDK 和生成绑定。当前私有脚本适配协议只有 C++ 测试，JSB 通用克隆入口尚未切换；真实用户构造/字段、Scene/SceneGlobals、Prefab 和脚本引擎基类构造仍待接入。本批未重跑完整 Windows 队列或 ON → OFF → ON 发布回退，不新增性能结论，启动稳定性及其他平台门禁继续开放。[详细职责与下一步](native-component-object-model-audit.md#c-节点与内置组件复制核心检查点)
