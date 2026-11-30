@@ -170,6 +170,18 @@ JSB 编译产生的创建函数现在与原生 Prefab 持有同一个 `Prefab::C
 
 本批统一的是 JSB 缓存与原生资源的归属。显式 C++ 图编译到 JSB 函数的投影、SINGLE/AUTO 未编译阶段的自动用户脚本适配、自定义 C++ adapter 与缓存快照的合并、完整图内核和活跃根重定向仍未完成。已有显式原生图缓存保留其投影；自定义 adapter 保留原有实时源图路径。未改 Web、JSB 薄壳、序列化或玩家导出，未新增智能指针。整帧发布、完整 Windows 配置、启动稳定性、性能和其他平台门禁继续开放。
 
+## 变换值类型补丁的核心执行
+
+Cache 字段可携带逐成员的原生数值写入指令。执行器仍先准备一次目标值类型对象，再按原有顺序逐个解析依赖、检查当前属性和赋值；前一成员中的用户 setter 可以覆盖后一成员，后者会重新检查。缺省成员没有指令，因此实际用户构造器写入的值不会被整个 Vec3/Quat 替换或覆盖。
+
+`_lpos`、`_lrot`、`_lscale` 的十个数值成员直接写入 Node 已有的双精度原生变换镜像。该镜像与权威浮点变换分离，批次创建继续在原同步点提交，避免提前发出变换事件、取整或改变活跃对象的状态。VM 适配器只检查当前成员的 setter 是原生坐标 setter、其捕获偏移与轴索引一致，且 Float64Array 的实际后备内存属于这个 Node。用户 getter 在准备接收者时照常执行一次；坐标属性覆盖、Proxy、外部 Node 的缓冲区、数据属性和无法确认的值继续执行原属性赋值，不触发额外 getter 或 Proxy 探测。
+
+无 VM 核心测试覆盖每配置50轮十个精确 double 写入、一次接收者准备、引用平衡、浮点变换提交时机及异常停止。真实 JSB 专项使用修改前冻结播放器对照完整结果和轨迹，并检查实际核心写入，涵盖用户 Node/ScriptComponent、坐标覆盖、成员间覆盖、目标 getter、Proxy、外部内存、GC、构造/取值/赋值异常及逐成员默认省略。检查点与复验入口见[变换成员证据](acceptance/native-2d-20261130/native-prefab-transform-members-checkpoint.json)和 `node native/tests/2d-poc/verify-prefab-transform-members.cjs`。
+
+本批没有合并 NodeCloneContext 源图、缓存索引与拓扑执行，也没有接管 Euler、其余配置或非数值成员的全部写入。完整 Prefab、嵌套/覆盖、Scene/SceneGlobals 及整帧发布门禁仍开放；Web、JSB 薄壳、序列化和玩家导出不变。
+
+缓存回归同时发现并修复了上一缓存归属检查点中的 GC 上下文问题。修改前播放器和本批初版都出现 `0xc0000005`；独立原生调试启动器捕获到同一 V8 故障地址，调用链为 GC 前回调 → `synchronizeNativePrefabCache` → 属性描述符查询。同步现在先确认当前 Context 存在并进入该作用域；Context 暂时为空时跳过属性查询，外部引用的根判定和函数弱回调清理仍执行，后续有 Context 的缓存访问继续同步。修正后的同一诊断路径连续五次正常退出，再由正式运行器重复验证缓存及 GC/VM 生命周期。失败日志、旧播放器、转储和诊断源码随检查点保留；该局部修复不关闭此前空日志启动失败及完整运行稳定性门禁。
+
 ## 公开绑定与薄壳检查点
 
 产品提交 `a7a5ee2186` 将公开 Prefab 接到 `jsb.Prefab`，通过原生构造代理保持必须使用 new、实际派生原型及唯一类注册。Native 专用 `prefab.jsb.ts` 只补充 data、optimizationPolicy、persistent 的序列化/编辑器元数据和运行时引用；旧播放器及 Director OFF 使用与共享源码逐字节一致的 Native 专用兼容快照。Web 的 Prefab 源码不改。

@@ -41,14 +41,31 @@ public:
                                   NODE_SKEW_X,
                                   NODE_SKEW_Y,
                                   COMPONENT_ENABLED,
-                                  COMPONENT_FLAGS };
+                                  COMPONENT_FLAGS,
+                                  NODE_POSITION_X,
+                                  NODE_POSITION_Y,
+                                  NODE_POSITION_Z,
+                                  NODE_ROTATION_X,
+                                  NODE_ROTATION_Y,
+                                  NODE_ROTATION_Z,
+                                  NODE_ROTATION_W,
+                                  NODE_SCALE_X,
+                                  NODE_SCALE_Y,
+                                  NODE_SCALE_Z };
     // A field is prepared before its dependencies are constructed. Each
     // member is then assigned after its referenced object has been filled.
     // Cycles resolve to an already constructed, possibly unfinished object.
     struct CacheField {
+        struct Member {
+            CacheNativeField native{CacheNativeField::NONE};
+            double scalar{0};
+        };
         std::vector<uint32_t> references;
         CacheNativeField native{CacheNativeField::NONE};
         double scalar{0};
+        // Value-type patches preserve their prepared receiver and assign
+        // each member at its original position in the instruction stream.
+        std::vector<Member> members;
     };
     struct CacheObject {
         std::vector<CacheField> fields;
@@ -121,7 +138,7 @@ protected:
 private:
     void clearNativeCache();
 #ifndef SWIG
-    static bool writeCacheField(const CacheContext &context, uint32_t index, const CacheField &field);
+    static bool writeCacheField(const CacheContext &context, uint32_t index, CacheNativeField field, double scalar);
 #endif
     Node *_data{nullptr};
 #ifndef SWIG

@@ -44,6 +44,7 @@
     #include "core/data/Object.h"
     #include "core/scene-graph/Node.h"
     #include "core/scene-graph/NodeCloneContext.h"
+    #include "core/scene-graph/NodeScriptTransformState.h"
     #include "scene/DirectionalLight.h"
     #include "scene/ReflectionProbe.h"
     #include "scene/ReflectionProbeManager.h"
@@ -7577,6 +7578,23 @@ cc::Node* prepareNativePrefabNode(Value value) {
 }
 bool prefabNativeField(Value receiver, Value name, cc::Prefab::CacheNativeField field, cc::CCObject* instance) {
     using Native = cc::Prefab::CacheNativeField;
+    if (field >= Native::NODE_POSITION_X && field <= Native::NODE_SCALE_Z) {
+        auto* node = dynamic_cast<cc::Node*>(instance);
+        if (!node || !node->peekScriptTransformState()) return false;
+        const auto coordinate = static_cast<uint32_t>(field) - static_cast<uint32_t>(Native::NODE_POSITION_X);
+        const uint32_t offset = coordinate < 3 ? 0 : coordinate < 7 ? 3
+                                                                    : 7;
+        const char* axes[]{"x", "y", "z", "w"};
+        Value setter, data, kind, values, captured;
+        if (!passiveProperty(receiver, key(axes[coordinate - offset]), "set", setter) || !tagged(setter, data) || !data->IsArray() ||
+            !get(data, "0", kind) || !kind->StrictEquals(v8::Integer::New(isolate(), COORDINATE_SET)) ||
+            !get(data, "1", values) || !values->IsFloat64Array() || values->IsProxy() ||
+            !get(data, "2", captured) || !captured->StrictEquals(v8::Integer::NewFromUnsigned(isolate(), offset)) ||
+            !get(data, "3", captured) || !captured->StrictEquals(v8::Integer::NewFromUnsigned(isolate(), coordinate - offset))) return false;
+        const auto view = values.As<v8::Float64Array>();
+        return view->ByteOffset() == 0 && view->Length() > coordinate && !view->Buffer()->WasDetached() &&
+               view->Buffer()->GetBackingStore()->Data() == node->peekScriptTransformState()->values;
+    }
     if (field == Native::COMPONENT_ENABLED || field == Native::COMPONENT_FLAGS) {
         auto* component = dynamic_cast<cc::Component*>(instance);
         if (!component || prefabNativeObject(receiver) != component) return false;

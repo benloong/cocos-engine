@@ -460,6 +460,36 @@ bool captureProgram(Array plan, Prefab::CacheProgram &program) {
                 if (!get(current, number(0), type) || !get(current, number(1), operand)) return false;
                 captured.references.push_back(type.As<v8::Uint32>()->Value() == REFERENCE ? operand.As<v8::Uint32>()->Value() : Prefab::NO_CACHE_REFERENCE);
             }
+            if (patched) {
+                Value name;
+                if (!get(instruction, number(1), name)) return false;
+                using Native = Prefab::CacheNativeField;
+                uint32_t base = 0, width = 0;
+                if (name->StrictEquals(key("_lpos"))) {
+                    base = static_cast<uint32_t>(Native::NODE_POSITION_X);
+                    width = 3;
+                } else if (name->StrictEquals(key("_lrot"))) {
+                    base = static_cast<uint32_t>(Native::NODE_ROTATION_X);
+                    width = 4;
+                } else if (name->StrictEquals(key("_lscale"))) {
+                    base = static_cast<uint32_t>(Native::NODE_SCALE_X);
+                    width = 3;
+                }
+                if (width) {
+                    captured.members.resize(count);
+                    for (uint32_t member = 0; member < count; ++member) {
+                        Value patch, coordinate, value, type, operand;
+                        if (!get(expression, number(member), patch) || !get(patch, number(0), coordinate) || !get(patch, number(1), value) || !get(value, number(0), type) || !get(value, number(1), operand)) return false;
+                        if (type.As<v8::Uint32>()->Value() != CONSTANT || !operand->IsNumber()) continue;
+                        const char *axes[]{"x", "y", "z", "w"};
+                        for (uint32_t axis = 0; axis < width; ++axis) {
+                            if (!coordinate->StrictEquals(key(axes[axis]))) continue;
+                            captured.members[member] = {static_cast<Native>(base + axis), operand.As<v8::Number>()->Value()};
+                            break;
+                        }
+                    }
+                }
+            }
             if (!patched) {
                 Value name, type, operand;
                 if (!get(instruction, number(1), name) || !get(expression, number(0), type) || !get(expression, number(1), operand)) return false;
@@ -621,6 +651,12 @@ bool bindNativePrefabCache(Prefab *prefab, Value function) {
 void synchronizeNativePrefabCache(Prefab *prefab) {
     if (!prefab || !installed || isolate() != installed || !se::NativePtrToObjectMap::isValid()) return;
     v8::HandleScope scope(installed);
+    // V8 may collect while its execution context is temporarily cleared.
+    // Descriptor queries require that context; owner/function weak claims
+    // can still be processed by collectRoots and collected without querying.
+    const auto active = context();
+    if (active.IsEmpty()) return;
+    v8::Context::Scope entered(active);
     auto *current = prefab->getCache();
     // Explicit native graph captures keep their existing C++ projection.
     if (current && plans.find(current) == plans.end()) return;

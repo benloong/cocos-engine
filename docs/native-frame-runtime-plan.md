@@ -491,3 +491,5 @@ P6 清单中的十个类型已在 Windows/V8 配置直接绑定。第四批覆�
 组件 P7 于 2026-11-26 按用户指示签收，范围为 Windows MSVC x64/V8 单配置 Release 默认开启和 ON → OFF → ON 发布回退，包含已记录的性能差异。其余配置默认关闭，按对应验证结果逐步推广。原生 Director、输入与整帧默认切换按本计划继续推进。[组件签收记录](acceptance/native-2d-20261126/component-default-release.json) · [回退记录](acceptance/native-2d-20261126/component-release-rollback.json)
 
 Prefab 缓存归属增量：JSB 创建函数与 C++ Prefab 共享同一 Cache，资源图内引用与独立原生引用分开参与 GC；资源原生持有、共享/替换/解绑、异常、环回收及 VM 重启增加专项。已编译缓存的默认 C++ 实例化入口复用该后端并由 C++ 完成拓扑准备与批次创建。此项不等于完整图内核或所有策略入口统一；显式原生图的脚本投影、未编译阶段的自动脚本适配、自定义 adapter、活跃根、嵌套/覆盖和 Scene/SceneGlobals 继续推进。详见[缓存归属设计与范围](native-prefab-runtime.md#prefab-与创建函数共享缓存归属)及[检查点](acceptance/native-2d-20261130/native-prefab-cache-owner-checkpoint.json)。当前总验收仍以 `1a53408485` 的已签收范围为准，后续增量不自动关闭整帧发布门禁。
+
+Prefab 变换字段增量：有序核心执行器接管 `_lpos`、`_lrot`、`_lscale` 十个数值成员的原生镜像写入，保留逐成员默认省略、用户覆盖和原有批次同步点。以修改前冻结播放器核对用户可观察的构造、getter、setter 和异常顺序，再验证实际核心写入及普通 Release。此项仍属于原生字段写入推进，不能据此签收完整图拓扑内核或整帧目标。[职责与限制](native-prefab-runtime.md#变换值类型补丁的核心执行) · [专项检查点](acceptance/native-2d-20261130/native-prefab-transform-members-checkpoint.json)

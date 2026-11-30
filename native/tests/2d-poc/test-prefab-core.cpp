@@ -15,6 +15,7 @@
 #include "core/data/DeferredDestroy.h"
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeCloneContext.h"
+#include "core/scene-graph/NodeScriptTransformState.h"
 
 int cocos_main(int, const char **) { return 0; }
 namespace {
@@ -229,6 +230,55 @@ void cachedNativeFields() {
     script->destroyImmediate();
     script->release();
     check(destroyed == 1, "only original native root retired");
+}
+void cachedTransformMembers() {
+    using Prefab = cc::Prefab;
+    using Native = Prefab::CacheNativeField;
+    auto *root = new cc::Node();
+    root->addRef();
+    Prefab::CacheProgram program(1);
+    Prefab::CacheField field;
+    for (uint32_t i = 0; i < 10; ++i) {
+        field.references.push_back(Prefab::NO_CACHE_REFERENCE);
+        field.members.push_back({static_cast<Native>(static_cast<uint32_t>(Native::NODE_POSITION_X) + i), i + 0.125});
+    }
+    program[0].fields.push_back(field);
+    struct State {
+        cc::Node *root;
+        int prepares{0};
+        int assignments{0};
+        int writes{0};
+        bool eligible{true};
+        bool failed{false};
+    } state{root};
+    const Prefab::CacheAdapter adapter{
+        &state,
+        [](void *data, uint32_t index, Prefab::CacheContext &context) { return context.bind(index, static_cast<State *>(data)->root); },
+        [](void *data, uint32_t, uint32_t) { ++static_cast<State*>(data)->prepares; return true; },
+        [](void *data, uint32_t, uint32_t, uint32_t member) {auto& state=*static_cast<State*>(data);++state.assignments; if(state.failed && member==3)throw std::runtime_error("original transform setter");return true; },
+        [](void *data, uint32_t, uint32_t, Native, const Prefab::CacheContext &) { return static_cast<State *>(data)->eligible; },
+        [](void *data) {++static_cast<State*>(data)->writes;return true; }};
+    auto *cache = Prefab::createCache(nullptr, nullptr, program);
+    for (int cycle = 0; cycle < 50; ++cycle) {
+        state.prepares = state.assignments = state.writes = 0;
+        check(Prefab::executeCache(cache, adapter) && state.prepares == 1 && state.assignments == 0 && state.writes == 10, "prepared transform receiver uses ten ordered native member writes");
+        for (uint32_t i = 0; i < 10; ++i) check(root->peekScriptTransformState()->values[i] == i + 0.125, "double transform mirror is exact");
+        check(root->getPosition().approxEquals(cc::Vec3::ZERO) && root->getScale().approxEquals(cc::Vec3::ONE) && root->getRefCount() == 1, "mirror writes retain existing commit point and balance references");
+    }
+    state.eligible = false;
+    state.assignments = 0;
+    check(Prefab::executeCache(cache, adapter) && state.assignments == 10, "member overrides fall back in original order");
+    state.failed = true;
+    state.assignments = 0;
+    try {
+        Prefab::executeCache(cache, adapter);
+        check(false, "missing transform setter exception");
+    } catch (const std::runtime_error &error) {
+        check(ccstd::string(error.what()) == "original transform setter" && state.assignments == 4 && root->getRefCount() == 1, "original member exception stops subsequent writes and releases identity");
+    }
+    Prefab::releaseCache(cache);
+    root->destroyImmediate();
+    root->release();
 }
 void cachedComponentFields() {
     using Prefab = cc::Prefab;
@@ -868,8 +918,9 @@ int main() {
     scriptCache();
     cachedInstructionOrder();
     cachedNativeFields();
+    cachedTransformMembers();
     cachedComponentFields();
     cacheOwnersAndBackend();
     check(!se::ScriptEngine::getInstance()->isValid(), "no script VM created");
-    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50");
+    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50");
 }
