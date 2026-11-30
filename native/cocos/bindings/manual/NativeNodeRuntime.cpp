@@ -140,6 +140,10 @@ enum Method { FIELD,
               VEC2_CONSTRUCT,
               VEC2_FACTORY,
               VEC2_CLONE,
+              VEC2_EQUALS,
+              VEC2_STATIC_EQUALS,
+              VEC2_STRICT_EQUALS,
+              VEC2_STATIC_STRICT_EQUALS,
               VEC3_CONSTRUCT,
               VEC3_FACTORY,
               VEC3_CLONE,
@@ -2992,7 +2996,7 @@ bool captureCloneDefaults(Value setup) {
     for (uint32_t i = 0; i < types.As<v8::Array>()->Length(); ++i) {
         Value type, prototype, equals, staticEquals;
         if (!get(types, v8::Integer::NewFromUnsigned(isolate(), i), type) || !get(type, "prototype", prototype) || !get(prototype, "equals", equals)) return false;
-        // Script methods retain their lexical class receiver. Native Vec3
+        // Script methods retain their lexical class receiver. Native Vec2/Vec3
         // equals captures the public constructor instead of the proxy target.
         auto owner = type;
         while (owner->IsProxy()) owner = owner.As<v8::Proxy>()->GetTarget();
@@ -3001,7 +3005,7 @@ bool captureCloneDefaults(Value setup) {
             const auto data = js(entry.data).As<v8::Object>();
             Value kind;
             if (!data->Get(context(), 0).ToLocal(&kind)) return false;
-            if (kind->StrictEquals(v8::Integer::New(isolate(), VEC3_EQUALS)) && !data->Get(context(), 1).ToLocal(&owner)) return false;
+            if ((kind->StrictEquals(v8::Integer::New(isolate(), VEC3_EQUALS)) || kind->StrictEquals(v8::Integer::New(isolate(), VEC2_EQUALS))) && !data->Get(context(), 1).ToLocal(&owner)) return false;
             break;
         }
         if (!get(owner, "equals", staticEquals)) return false;
@@ -8008,6 +8012,44 @@ bool vec2ConstructorCall(Method kind, Object data, Value receiver, const Argumen
     const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
     Value type, parent, x, y;
     if (!data->Get(context(), 1).ToLocal(&type)) return false;
+    if (kind == VEC2_EQUALS) {
+        Value method;
+        const auto epsilon = arg(1)->IsUndefined() ? Value(v8::Number::New(isolate(), 0.000001)) : arg(1);
+        return get(type, "equals", method) && call(method, type, {receiver, arg(0), epsilon}, result);
+    }
+    if (kind == VEC2_STATIC_EQUALS) {
+        const auto epsilon = arg(2)->IsUndefined() ? Value(v8::Number::New(isolate(), 0.000001)) : arg(2);
+        for (const auto* field : {"x", "y"}) {
+            Value first, second, difference;
+            double delta, a, b, tolerance;
+            if (!get(arg(0), field, first) || !get(arg(1), field, second) || !subtract_native_pointer_values(first, second, difference) || !difference->NumberValue(context()).To(&delta) ||
+                !get(arg(0), field, first) || !first->NumberValue(context()).To(&a) || !get(arg(1), field, second) || !second->NumberValue(context()).To(&b) || !epsilon->NumberValue(context()).To(&tolerance)) return false;
+            const auto scale = std::isnan(a) || std::isnan(b) ? std::numeric_limits<double>::quiet_NaN() : std::max({1.0, std::fabs(a), std::fabs(b)});
+            if (!(std::fabs(delta) <= tolerance * scale)) {
+                result = v8::False(isolate());
+                return true;
+            }
+        }
+        result = v8::True(isolate());
+        return true;
+    }
+    if (kind == VEC2_STRICT_EQUALS || kind == VEC2_STATIC_STRICT_EQUALS) {
+        if (kind == VEC2_STRICT_EQUALS && !truth(arg(0))) {
+            result = arg(0);
+            return true;
+        }
+        const auto first = kind == VEC2_STRICT_EQUALS ? receiver : arg(0), second = kind == VEC2_STRICT_EQUALS ? arg(0) : arg(1);
+        for (const auto* field : {"x", "y"}) {
+            Value a, b;
+            if (!get(first, field, a) || !get(second, field, b)) return false;
+            if (!a->StrictEquals(b)) {
+                result = v8::False(isolate());
+                return true;
+            }
+        }
+        result = v8::True(isolate());
+        return true;
+    }
     if (kind == VEC2_FACTORY) return construct(type, {arg(0), arg(1)}, type, result);
     if (kind == VEC2_CLONE) return get(receiver, "x", x) && get(receiver, "y", y) && construct(type, {x, y}, type, result);
     if (!call(js(reflectPrototype), undefined(), {arg(0)}, parent)) return false;
@@ -11381,7 +11423,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= CAMERA_VIEW_GET && kind <= RECT_FACTORY) return cameraShellCall(kind, data, receiver, arguments, result);
     if (kind >= CAMERA_COORDINATE && kind <= COORDINATE_VECTOR_SET) return coordinateCall(kind, data, receiver, arguments, result);
     if (kind >= RENDERER_RESTORE && kind <= RENDERER_STRING_SET) return rendererRestoreCall(kind, data, receiver, arguments, result);
-    if (kind >= VEC2_CONSTRUCT && kind <= VEC2_CLONE) return vec2ConstructorCall(kind, data, receiver, arguments, result);
+    if (kind >= VEC2_CONSTRUCT && kind <= VEC2_STATIC_STRICT_EQUALS) return vec2ConstructorCall(kind, data, receiver, arguments, result);
     if (kind >= VEC3_CONSTRUCT && kind <= VEC3_STATIC_STRICT_EQUALS) return vec3ValueCall(kind, data, receiver, arguments, result);
     if (kind == VEC3_STATIC_OPERATION) return vec3StaticCall(data, arguments, result);
     if (kind == VEC3_INTERPOLATION) return vec3InterpolationCall(data, arguments, result);
@@ -12159,6 +12201,14 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!make(VEC2_CONSTRUCT, "construct", 3, {base}, constructTrap) || !make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key("Vec2")}, applyTrap) || !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) || !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
         if (!tagAssetMethod(handler, VEC2_CONSTRUCT, {})) return false;
         if (!installMember(proto, snapshot, "clone", VEC2_CLONE, 0, false, NO_SETTER, {proxy}, true, true) || !installMember(proto, snapshot, "set", VEC2_SET_VALUE, 2, false, NO_SETTER, {}, true, true)) return false;
+        // Older shells have no static descriptor declaration and retain their
+        // lexical equals receiver. Upgrade the comparison family together.
+        Value statics;
+        if (!get(setup, "statics", statics)) return false;
+        if (statics->IsObject()) {
+            if (!installMember(proto, snapshot, "equals", VEC2_EQUALS, 1, false, NO_SETTER, {proxy}, true, true) || !installMember(proto, snapshot, "strictEquals", VEC2_STRICT_EQUALS, 1, false, NO_SETTER, {proxy}, true, true) ||
+                !installMember(type.As<v8::Object>(), statics.As<v8::Object>(), "equals", VEC2_STATIC_EQUALS, 2, false, NO_SETTER, {proxy}, true, true) || !installMember(type.As<v8::Object>(), statics.As<v8::Object>(), "strictEquals", VEC2_STATIC_STRICT_EQUALS, 2, false, NO_SETTER, {proxy}, true, true)) return false;
+        }
         if (!proto->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
         Value original, writable, enumerable, configurable;
         if (current->IsObject() && own(current.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {
