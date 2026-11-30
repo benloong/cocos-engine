@@ -268,6 +268,18 @@ Node/UITransform 原有默认值快速路径优先，其他函数通过身份查
 
 证据见[默认值工厂检查点](acceptance/native-2d-20261201/native-component-default-factories.json)，复验：`node native/tests/2d-poc/verify-component-default-factories.cjs`。后续继续处理公开值类型 API、其余字段与完整图协议，再推进活跃根、嵌套/覆盖及 Scene/SceneGlobals。完整 Windows 队列基线仍为 `1a53408485`；整帧、当前完整队列、发布回退、稳定性、性能及其他平台门禁保持开放。
 
+## Vec3 静态运算与投影依赖
+
+在保留原 Vec3 类型对象的前提下，C++ 接管16个静态方法：`copy`、`add`、`subtract`、`multiply`、`divide`、`multiplyScalar`、`scaleAndAdd`、`lerp`、`normalize`、`dot`、`cross`、`len`、`lengthSqr`、`project`、`projectOnPlane` 和 `generateOrthogonal`。既有静态 `set` 继续使用原生实现，不重复计入新增范围。绑定使用已有私有元数据和初始化入口，JSB 薄壳与 Web 源码均未修改，没有新增玩家接口、智能指针或 C++ 序列化。
+
+适配保留输出与任一输入共用对象的逐轴读写顺序，以及 getter、类型转换、Symbol 异常和用户覆写。`lerp` 保留同一轴的第二次输入读取；投影先取得外层方法，再执行内层动态调用，原样返回用户覆写结果。正交向量生成先取得 `set`，再执行一元取负，最后动态取得 `normalize`。私有取负辅助函数保留 Number、负零和 BigInt 的转换行为，不导出到脚本。归一化的比较、零分支与开方也保留原始转换及异常顺序。
+
+Windows x64/V8 的最终 ON、OFF 与普通 Release 构建均实际退出0。同一冻结 SDK 下，对照 `6da7daef67` 播放器，两个 VM 的416个专项区间具有一致的数值、函数形状、输出别名与回调轨迹；含引擎 JS 的区间由394降为0，其余22个原为原生 `set`。普通 Release 结果一致；OFF 的208个区间全部实际执行引擎 JS，回退结果一致。所选工厂、组件字段、C++/脚本 Prefab、Widget 与已迁移 Vec3 值操作回归合计后，1,382个区间为零引擎 JS。
+
+直接 `new Vec3` 仍有两个明确记录的引擎 JS 区间；缓存残留仍为4，其他默认值残留仍为6。本批消除了投影及正交生成的静态自调用前置依赖，但尚未处理 `slerp`、`signedAngle` 的闭包缓存及其余角度、四元数和旋转辅助调用。继续保留原构造器，待缓存归属、重入和用户回调接收者验证完成后再迁移构造。MSVC 外层64字节、主体27,368字节的局部栈检查通过，未签收完整调用栈或性能。
+
+证据见[静态运算检查点](acceptance/native-2d-20261201/native-vec3-static.json)，复验：`node native/tests/2d-poc/verify-vec3-static.cjs`。最终逐运行器报告与成功日志齐全，聚合运行进程的终态标识未恢复，记录中明确说明。完整 Windows 队列仍以 `1a53408485` 为基线；完整 Vec3、图协议、整帧、七配置发布回退、启动稳定性、性能与其他平台门禁继续开放。
+
 ## Widget 转发与组件视图读取
 
 Widget 的 Native 薄壳在定义完成后，通过既有私有初始化入口提供原型与属性描述符。薄壳仅新增声明信息；26个公开/薄壳访问器和 `setDirty`、`updateAlignment` 的适配由 C++ 完成，继续调用已有原生 Widget API。原生状态、绝对值转换、对齐和脏标记仍由 Widget/WidgetManager 管理。没有新玩家 API、内部类型导出、智能指针或 C++ 序列化实现，Web 实现不变。

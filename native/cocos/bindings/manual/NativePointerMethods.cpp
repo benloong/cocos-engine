@@ -599,6 +599,23 @@ bool decrement_native_pointer_value(Value value, Value& result, Value* previous)
     }
     return arithmetic(number, number->IsBigInt() ? Value(v8::BigInt::New(isolate(), 1)) : Value(v8::Number::New(isolate(), 1)), false, result);
 }
+bool negate_native_pointer_value(Value value, Value& result) {
+    Value number;
+    if (!primitive(value, number)) return false;
+    if (number->IsBigInt()) {
+        int sign, count = number.As<v8::BigInt>()->WordCount();
+        Words words(count);
+        number.As<v8::BigInt>()->ToWordsArray(&sign, &count, words.data());
+        v8::Local<v8::BigInt> negative;
+        if (!v8::BigInt::NewFromWords(context(), count == 0 ? 0 : !sign, count, words.data()).ToLocal(&negative)) return false;
+        result = negative;
+        return true;
+    }
+    double converted;
+    if (!number->NumberValue(context()).To(&converted)) return false;
+    result = v8::Number::New(isolate(), -converted);
+    return true;
+}
 bool subtract_native_pointer_values(Value a, Value b, Value& result) {
     return arithmetic(a, b, false, result);
 }

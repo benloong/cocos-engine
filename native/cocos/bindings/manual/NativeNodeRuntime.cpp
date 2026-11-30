@@ -146,6 +146,7 @@ enum Method { FIELD,
               VEC3_STATIC_EQUALS,
               VEC3_STRICT_EQUALS,
               VEC3_STATIC_STRICT_EQUALS,
+              VEC3_STATIC_OPERATION,
               SPRITE_PUBLIC_GET,
               SPRITE_PUBLIC_SET,
               SPRITE_PUBLIC_CLAMP_SET,
@@ -7483,6 +7484,150 @@ bool installGraphicsPublic(Object prototype, Object descriptors, Value setup) {
         if (!installMember(prototype, descriptors, entry.name, entry.kind, entry.length, false, NO_SETTER, {setup, key(entry.name), v8::Integer::New(isolate(), entry.count)}, true, true)) return false;
     return true;
 }
+bool vec3StaticCall(Object data, const Arguments& arguments, Value& result) {
+    const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
+    Value type, operation;
+    if (!data->Get(context(), 1).ToLocal(&type) || !data->Get(context(), 3).ToLocal(&operation)) return false;
+    const auto is = [&](const char* name) { return operation->StrictEquals(key(name)); };
+    const auto zero = v8::Integer::New(isolate(), 0);
+    if (is("projectOnPlane")) {
+        Value subtract, projected;
+        return get(type, "subtract", subtract) && dynamic(type, "project", {arg(0), arg(1), arg(2)}, projected) && call(subtract, type, {arg(0), arg(1), projected}, result);
+    }
+    if (is("project")) {
+        Value length, method, dot, scale;
+        int order;
+        bool unordered;
+        if (!dynamic(type, "lengthSqr", {arg(2)}, length) || !compare_native_pointer_values(length, v8::Number::New(isolate(), 0.000001), order, unordered)) return false;
+        if (!unordered && order < 0) return dynamic(type, "set", {arg(0), zero, zero, zero}, result);
+        return get(type, "multiplyScalar", method) && dynamic(type, "dot", {arg(1), arg(2)}, dot) && divide_native_pointer_values(dot, length, scale) && call(method, type, {arg(0), arg(2), scale}, result);
+    }
+    const char* const fields[]{"x", "y", "z"};
+    const auto read = [&](Value vector, std::array<Value, 3>& values) {
+        for (unsigned index = 0; index < 3; ++index)
+            if (!get(vector, fields[index], values[index])) return false;
+        return true;
+    };
+    const auto squareSum = [&](const std::array<Value, 3>& values, Value& sum) {
+        for (unsigned index = 0; index < 3; ++index) {
+            Value product;
+            if (!multiply_native_pointer_values(values[index], values[index], product)) return false;
+            if (index == 0)
+                sum = product;
+            else if (!add_native_pointer_values(sum, product, sum))
+                return false;
+        }
+        return true;
+    };
+    if (is("generateOrthogonal")) {
+        std::array<Value, 3> values;
+        std::array<double, 3> absolute;
+        if (!read(arg(1), values)) return false;
+        for (unsigned index = 0; index < 3; ++index) {
+            if (!values[index]->NumberValue(context()).To(&absolute[index])) return false;
+            absolute[index] = std::fabs(absolute[index]);
+        }
+        Value method, negative, ignored;
+        if (!get(type, "set", method)) return false;
+        Arguments inputs{arg(0)};
+        if (absolute[0] < absolute[1] && absolute[0] < absolute[2]) {
+            if (!negate_native_pointer_value(values[1], negative)) return false;
+            inputs.insert(inputs.end(), {zero, values[2], negative});
+        } else if (absolute[1] < absolute[2]) {
+            if (!negate_native_pointer_value(values[0], negative)) return false;
+            inputs.insert(inputs.end(), {values[2], zero, negative});
+        } else {
+            if (!negate_native_pointer_value(values[0], negative)) return false;
+            inputs.insert(inputs.end(), {values[1], negative, zero});
+        }
+        return call(method, type, inputs, ignored) && dynamic(type, "normalize", {arg(0), arg(0)}, result);
+    }
+    if (is("len") || is("lengthSqr") || is("normalize")) {
+        std::array<Value, 3> values;
+        Value sum;
+        if (!read(is("normalize") ? arg(1) : arg(0), values) || !squareSum(values, sum)) return false;
+        if (is("lengthSqr")) {
+            result = sum;
+            return true;
+        }
+        if (is("len")) {
+            double number;
+            if (!sum->NumberValue(context()).To(&number)) return false;
+            result = v8::Number::New(isolate(), std::sqrt(number));
+            return true;
+        }
+        int order;
+        bool unordered;
+        if (!compare_native_pointer_values(sum, zero, order, unordered)) return false;
+        double scale = 0;
+        const bool nonzero = !unordered && order > 0;
+        if (nonzero) {
+            double number;
+            if (!sum->NumberValue(context()).To(&number)) return false;
+            scale = 1 / std::sqrt(number);
+        }
+        for (unsigned index = 0; index < 3; ++index) {
+            Value value = zero;
+            if (nonzero && !multiply_native_pointer_values(values[index], v8::Number::New(isolate(), scale), value)) return false;
+            if (!set(arg(0), fields[index], value)) return false;
+        }
+        result = arg(0);
+        return true;
+    }
+    if (is("cross")) {
+        std::array<Value, 3> a, b;
+        if (!read(arg(1), a) || !read(arg(2), b)) return false;
+        for (unsigned index = 0; index < 3; ++index) {
+            const auto first = (index + 1) % 3, second = (index + 2) % 3;
+            Value left, right, value;
+            if (!multiply_native_pointer_values(a[first], b[second], left) || !multiply_native_pointer_values(a[second], b[first], right) || !subtract_native_pointer_values(left, right, value) || !set(arg(0), fields[index], value)) return false;
+        }
+        result = arg(0);
+        return true;
+    }
+    if (is("dot")) {
+        for (unsigned index = 0; index < 3; ++index) {
+            Value a, b, product;
+            if (!get(arg(0), fields[index], a) || !get(arg(1), fields[index], b) || !multiply_native_pointer_values(a, b, product)) return false;
+            if (index == 0)
+                result = product;
+            else if (!add_native_pointer_values(result, product, result))
+                return false;
+        }
+        return true;
+    }
+    for (unsigned index = 0; index < 3; ++index) {
+        Value a, b, value;
+        {
+            if (!get(arg(1), fields[index], a)) return false;
+            if (is("copy"))
+                value = a;
+            else if (is("multiplyScalar")) {
+                if (!multiply_native_pointer_values(a, arg(2), value)) return false;
+            } else {
+                if (!get(arg(2), fields[index], b)) return false;
+                if (is("add")) {
+                    if (!add_native_pointer_values(a, b, value)) return false;
+                } else if (is("subtract")) {
+                    if (!subtract_native_pointer_values(a, b, value)) return false;
+                } else if (is("multiply")) {
+                    if (!multiply_native_pointer_values(a, b, value)) return false;
+                } else if (is("divide")) {
+                    if (!divide_native_pointer_values(a, b, value)) return false;
+                } else if (is("scaleAndAdd")) {
+                    if (!multiply_native_pointer_values(b, arg(3), value) || !add_native_pointer_values(a, value, value)) return false;
+                } else if (is("lerp")) {
+                    Value next;
+                    if (!get(arg(1), fields[index], next) || !subtract_native_pointer_values(b, next, value) || !multiply_native_pointer_values(arg(3), value, value) || !add_native_pointer_values(a, value, value)) return false;
+                } else
+                    return fail("Unknown Vec3 static operation");
+            }
+        }
+        if (!set(arg(0), fields[index], value)) return false;
+    }
+    result = arg(0);
+    return true;
+}
 bool vec3ValueCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
     Value type, base;
@@ -10945,6 +11090,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= RENDERER_RESTORE && kind <= RENDERER_STRING_SET) return rendererRestoreCall(kind, data, receiver, arguments, result);
     if (kind >= VEC2_CONSTRUCT && kind <= VEC2_CLONE) return vec2ConstructorCall(kind, data, receiver, arguments, result);
     if (kind >= VEC3_FACTORY && kind <= VEC3_STATIC_STRICT_EQUALS) return vec3ValueCall(kind, data, receiver, arguments, result);
+    if (kind == VEC3_STATIC_OPERATION) return vec3StaticCall(data, arguments, result);
     if (kind >= SPRITE_PUBLIC_GET && kind <= SPRITE_PUBLIC_REFRESH) return spritePublicCall(kind, data, receiver, arguments, result);
     if (kind >= LABEL_PUBLIC_GET && kind <= LABEL_PUBLIC_EMPTY_GET) return labelPublicCall(kind, data, receiver, arguments, result);
     if (kind >= GRAPHICS_PUBLIC_GET && kind <= GRAPHICS_PUBLIC_WARN) return graphicsPublicCall(kind, data, receiver, arguments, result);
@@ -11648,6 +11794,8 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!get(setup, "type", type) || !get(setup, "base", base) || !get(type, "prototype", prototype) || !prototype->IsObject() ||
             !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "statics", statics) || !statics->IsObject()) return false;
         const Arguments captures{type, base};
+        for (const auto& entry : {std::pair<const char*, int>{"copy", 2}, {"add", 3}, {"subtract", 3}, {"multiply", 3}, {"divide", 3}, {"multiplyScalar", 3}, {"scaleAndAdd", 4}, {"lerp", 4}, {"normalize", 2}, {"dot", 2}, {"cross", 3}, {"len", 1}, {"lengthSqr", 1}, {"project", 3}, {"projectOnPlane", 3}, {"generateOrthogonal", 2}})
+            if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), entry.first, VEC3_STATIC_OPERATION, entry.second, false, NO_SETTER, {type, base, key(entry.first)}, true, true)) return false;
         for (const auto& entry : {std::pair<const char*, Method>{"clone", VEC3_CLONE}, {"equals", VEC3_EQUALS}, {"strictEquals", VEC3_STRICT_EQUALS}})
             if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, entry.second, entry.second == VEC3_CLONE ? 0 : 1, false, NO_SETTER, captures, true, true)) return false;
         if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), "equals", VEC3_STATIC_EQUALS, 2, false, NO_SETTER, captures, true, true) ||
