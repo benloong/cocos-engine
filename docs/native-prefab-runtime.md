@@ -268,6 +268,24 @@ Node/UITransform 原有默认值快速路径优先，其他函数通过身份查
 
 证据见[默认值工厂检查点](acceptance/native-2d-20261201/native-component-default-factories.json)，复验：`node native/tests/2d-poc/verify-component-default-factories.cjs`。后续继续处理公开值类型 API、其余字段与完整图协议，再推进活跃根、嵌套/覆盖及 Scene/SceneGlobals。完整 Windows 队列基线仍为 `1a53408485`；整帧、当前完整队列、发布回退、稳定性、性能及其他平台门禁保持开放。
 
+## Vec3 原生构造器与统一模块导入
+
+Native 平台将 `vec3.ts` 的模块导入统一替换为 `vec3.jsb.ts`，math/index 也从该薄壳导出同一 Vec3/v3。薄壳只提供原类型、父类、描述符和类注册表声明，C++ 返回公开构造代理与工厂。原 Web 文件不改；`vec3.legacy.ts` 是与它逐字节相同的 Native 兼容快照，供关闭配置、旧播放器及尚未迁移的方法使用。没有新增玩家类型或接口、智能指针、C++ 序列化职责。
+
+C++ 接管构造的父类调用、newTarget 原型、标量/对象重载和逐轴赋值。保留 null 对象重载异常、falsy 转零、函数参数使用标量分支、任意坐标值、继承 setter 与原始脚本异常。公开构造器、原型 constructor、类名/ID 查询和内置常量共享身份；用户派生类保留实际 newTarget，动态父类返回的对象和错误先于坐标读取处理。工厂和 clone 继续返回基类实例，并保留各自的父类/构造目标语义。
+
+静态自调用和实例 equals 捕获公开构造器，保持用户覆写时的接收者身份。Prefab 默认值比较在保存声明时读取原生 equals 私有捕获的接收者；原 TS 方法仍使用其词法类，保留 Vec2/Quat 既有行为。声明与兼容判断均在 C++，薄壳没有增加运行时算法。
+
+开发中保留了两处 V8 代理原型读取失败：工厂初始化和 Node/Scene 共用数学构造使用原对象接口得到空原型，现改用捕获的 Reflect.getPrototypeOf。另保留旧 SDK 类型身份失败，以及默认值静态比较接收者由 true 变 false 的实际对照证据。旧 SDK 未消费新构造返回值，因此只有提供新类注册声明时才启用构造代理；旧 SDK 保留原类型路径及两个直接构造的引擎 JS 区间，不签收兼容路径零执行。
+
+相同新 SDK 下，冻结 `514af39277` 播放器与当前播放器的两个 VM、68个构造专项区间结果、形状和轨迹一致，含引擎 JS 的区间由56降为0；原248个值操作区间的两个直接构造残留也消除。普通 Release 两个 VM 的构造结果一致，OFF 的34个区间中30个实际执行引擎 JS，回退结果一致。保留/替换/独立释放后的私有缓存回收在 ON、普通 Release 和 OFF 延续通过。
+
+Camera、插值、静态运算、组件字段及 C++/脚本 Prefab 回归合计后，1,984个选定区间为零引擎 JS。缓存残留由4降至2，其他默认值残留由6降至2；剩余分别为兼容属性警告和 warnID 路径，继续按引擎代码计数。完整 Vec3 方法仍未全部迁移。
+
+最终 Windows x64/V8 ON、OFF 与普通 Release 构建及串行验收批次均实际退出0。Native SDK 从本批 TS/配置构建，staged SDK 逐字节核对；TypeScript 与 clang-format 12.0.1 检查通过。原生 Vec3 值/构造处理局部栈520字节，分派外层64字节、主体27,368字节；不据此签收完整调用栈或性能。
+
+证据见[原生构造器检查点](acceptance/native-2d-20261201/native-vec3-constructor.json)，复验：`node native/tests/2d-poc/verify-vec3-constructor.cjs`。本批签收新 SDK 的构造入口和 Native 导入身份，更新此前直接构造门禁。继续清理实际残留引擎路径、剩余数学 API 和完整图协议；完整 Windows 基线仍为 `1a53408485`，整帧、七配置回退、启动稳定性、性能及其他平台门禁保持开放。
+
 ## Vec3 缓存随函数保留与释放
 
 本检查点解决下节记录的 ON 缓存回收问题。独立夹具先保留原 signedAngle/slerp 函数并替换公开方法，验证原函数仍可调用；再只保留 signedAngle，最后释放全部函数。两种修改前播放器均保留已移除函数的缓存，实际堆快照显示强引用路径为 Global handles → Camera 坐标回调数据 → vectorDescriptors → Vec3 方法 → 私有缓存。这是安装声明快照被长期运行状态持有，和运算夹具局部作用域无关。

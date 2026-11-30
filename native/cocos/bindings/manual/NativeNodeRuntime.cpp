@@ -140,6 +140,7 @@ enum Method { FIELD,
               VEC2_CONSTRUCT,
               VEC2_FACTORY,
               VEC2_CLONE,
+              VEC3_CONSTRUCT,
               VEC3_FACTORY,
               VEC3_CLONE,
               VEC3_EQUALS,
@@ -992,9 +993,11 @@ bool initializeID(Value receiver, Value category) {
 }
 bool math(bool rotation, bool scale, Value& result) {
     const auto constructor = js(rotation ? quat : vec3);
-    if (constructor.As<v8::Object>()->GetPrototype()->StrictEquals(js(valueType))) {
+    Value parent;
+    if (!call(js(reflectPrototype), undefined(), {constructor}, parent)) return false;
+    if (parent->StrictEquals(js(valueType))) {
         if (!allocate(constructor, result)) return false;
-    } else if (!construct(constructor.As<v8::Object>()->GetPrototype(), {}, constructor, result))
+    } else if (!construct(parent, {}, constructor, result))
         return false;
     const auto initial = v8::Integer::New(isolate(), scale ? 1 : 0);
     for (const char* name : {"x", "y", "z"})
@@ -2987,10 +2990,18 @@ bool captureCloneDefaults(Value setup) {
     for (uint32_t i = 0; i < types.As<v8::Array>()->Length(); ++i) {
         Value type, prototype, equals, staticEquals;
         if (!get(types, v8::Integer::NewFromUnsigned(isolate(), i), type) || !get(type, "prototype", prototype) || !get(prototype, "equals", equals)) return false;
-        // Native constructor proxies preserve the original method's lexical
-        // class receiver, including getters and user static replacements.
+        // Script methods retain their lexical class receiver. Native Vec3
+        // equals captures the public constructor instead of the proxy target.
         auto owner = type;
         while (owner->IsProxy()) owner = owner.As<v8::Proxy>()->GetTarget();
+        for (const auto& entry : strictMethods) {
+            if (!equals->StrictEquals(js(entry.function))) continue;
+            const auto data = js(entry.data).As<v8::Object>();
+            Value kind;
+            if (!data->Get(context(), 0).ToLocal(&kind)) return false;
+            if (kind->StrictEquals(v8::Integer::New(isolate(), VEC3_EQUALS)) && !data->Get(context(), 1).ToLocal(&owner)) return false;
+            break;
+        }
         if (!get(owner, "equals", staticEquals)) return false;
         const auto row = v8::Array::New(isolate(), 5);
         if (!row->CreateDataProperty(context(), 0, type).FromMaybe(false) || !row->CreateDataProperty(context(), 1, prototype).FromMaybe(false) || !row->CreateDataProperty(context(), 2, equals).FromMaybe(false) || !row->CreateDataProperty(context(), 3, staticEquals).FromMaybe(false) || !row->CreateDataProperty(context(), 4, owner).FromMaybe(false) || !math->CreateDataProperty(context(), i, row).FromMaybe(false)) return false;
@@ -7755,6 +7766,30 @@ bool vec3ValueCall(Method kind, Object data, Value receiver, const Arguments& ar
     const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
     Value type, base;
     if (!data->Get(context(), 1).ToLocal(&type) || !data->Get(context(), 2).ToLocal(&base)) return false;
+    if (kind == VEC3_CONSTRUCT) {
+        Value parent;
+        if (!call(js(reflectPrototype), undefined(), {arg(0)}, parent)) return false;
+        if (parent->StrictEquals(type)) {
+            if (!allocate(arg(2), result)) return false;
+        } else if (!construct(parent, {}, arg(2), result))
+            return false;
+        const auto inputs = arg(1).As<v8::Array>();
+        if (!inputs->Get(context(), 0).ToLocal(&receiver)) return false;
+        const bool object = receiver->IsNull() || (receiver->IsObject() && !receiver.As<v8::Object>()->IsCallable());
+        unsigned index = 0;
+        for (const char* field : {"x", "y", "z"}) {
+            Value value;
+            if (object) {
+                if (!get(receiver, field, value)) return false;
+            } else {
+                if (!inputs->Get(context(), index).ToLocal(&value)) return false;
+                if (!truth(value)) value = v8::Integer::New(isolate(), 0);
+            }
+            if (!set(result, field, value)) return false;
+            ++index;
+        }
+        return true;
+    }
     if (kind == VEC3_EQUALS) {
         Value method;
         const auto epsilon = arg(1)->IsUndefined() ? Value(v8::Number::New(isolate(), 0.000001)) : arg(1);
@@ -7801,7 +7836,8 @@ bool vec3ValueCall(Method kind, Object data, Value receiver, const Arguments& ar
         for (const char* field : {"x", "y", "z"})
             if (!get(receiver, field, inputs[index++])) return false;
     }
-    const auto parent = type.As<v8::Object>()->GetPrototype();
+    Value parent;
+    if (!call(js(reflectPrototype), undefined(), {type}, parent)) return false;
     if (parent->StrictEquals(base)) {
         if (!allocate(type, result)) return false;
     } else if (!construct(parent, {}, type, result))
@@ -11212,7 +11248,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= CAMERA_COORDINATE && kind <= COORDINATE_VECTOR_SET) return coordinateCall(kind, data, receiver, arguments, result);
     if (kind >= RENDERER_RESTORE && kind <= RENDERER_STRING_SET) return rendererRestoreCall(kind, data, receiver, arguments, result);
     if (kind >= VEC2_CONSTRUCT && kind <= VEC2_CLONE) return vec2ConstructorCall(kind, data, receiver, arguments, result);
-    if (kind >= VEC3_FACTORY && kind <= VEC3_STATIC_STRICT_EQUALS) return vec3ValueCall(kind, data, receiver, arguments, result);
+    if (kind >= VEC3_CONSTRUCT && kind <= VEC3_STATIC_STRICT_EQUALS) return vec3ValueCall(kind, data, receiver, arguments, result);
     if (kind == VEC3_STATIC_OPERATION) return vec3StaticCall(data, arguments, result);
     if (kind == VEC3_INTERPOLATION) return vec3InterpolationCall(data, arguments, result);
     if (kind >= SPRITE_PUBLIC_GET && kind <= SPRITE_PUBLIC_REFRESH) return spritePublicCall(kind, data, receiver, arguments, result);
@@ -11917,10 +11953,29 @@ bool configure_native_node_views(Object metadata, Value& response) {
     if (!get(metadata, "vector3", setup)) return false;
     if (setup->IsObject()) {
         initialize();
-        Value base, factory, statics, legacyObject, body;
+        Value base, factory, statics, legacyObject, body, constructTrap, applyTrap, current, registry;
         if (!get(setup, "type", type) || !get(setup, "base", base) || !get(type, "prototype", prototype) || !prototype->IsObject() ||
             !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "statics", statics) || !statics->IsObject()) return false;
-        const Arguments captures{type, base};
+        Value publicType = type;
+        if (!get(setup, "ids", registry)) return false;
+        if (registry->IsObject()) {
+            const auto handler = v8::Object::New(isolate());
+            v8::Local<v8::Proxy> proxy;
+            if (!make(VEC3_CONSTRUCT, "construct", 3, {base}, constructTrap) || !make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key("Vec3")}, applyTrap) ||
+                !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) ||
+                !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
+            if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
+            Value original, writable, enumerable, configurable;
+            if (current->IsObject() && own(current.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {
+                if (!get(current, "writable", writable) || !get(current, "enumerable", enumerable) || !get(current, "configurable", configurable)) return false;
+                v8::PropertyDescriptor property(proxy, truth(writable));
+                property.set_enumerable(truth(enumerable));
+                property.set_configurable(truth(configurable));
+                if (!prototype.As<v8::Object>()->DefineProperty(context(), key("constructor"), property).FromMaybe(false)) return false;
+            }
+            publicType = proxy;
+        }
+        const Arguments captures{publicType, base};
         for (const auto& entry : {std::pair<const char*, int>{"angle", 2}, {"signedAngle", 3}, {"slerp", 4}, {"transformQuat", 3}}) {
             const auto state = v8::Array::New(isolate());
             const bool slerp = std::strcmp(entry.first, "slerp") == 0;
@@ -11929,7 +11984,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
                                                                        : 0U);
                  ++index) {
                 Value cache;
-                if (!construct(type, {}, type, cache) || !state->CreateDataProperty(context(), index, cache).FromMaybe(false)) return false;
+                if (!construct(publicType, {}, publicType, cache) || !state->CreateDataProperty(context(), index, cache).FromMaybe(false)) return false;
             }
             if (slerp) {
                 const auto quaternion = v8::Object::New(isolate());
@@ -11937,18 +11992,24 @@ bool configure_native_node_views(Object metadata, Value& response) {
                     if (!set(quaternion, field, v8::Number::New(isolate(), 0))) return false;
                 if (!state->CreateDataProperty(context(), 3, quaternion).FromMaybe(false)) return false;
             }
-            if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), entry.first, VEC3_INTERPOLATION, entry.second, false, NO_SETTER, {type, base, key(entry.first), state}, true, false, slerp || signedAngle, slerp || signedAngle ? "" : nullptr)) return false;
+            if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), entry.first, VEC3_INTERPOLATION, entry.second, false, NO_SETTER, {publicType, base, key(entry.first), state}, true, false, slerp || signedAngle, slerp || signedAngle ? "" : nullptr)) return false;
         }
         for (const auto& entry : {std::pair<const char*, int>{"copy", 2}, {"add", 3}, {"subtract", 3}, {"multiply", 3}, {"divide", 3}, {"multiplyScalar", 3}, {"scaleAndAdd", 4}, {"lerp", 4}, {"normalize", 2}, {"dot", 2}, {"cross", 3}, {"len", 1}, {"lengthSqr", 1}, {"project", 3}, {"projectOnPlane", 3}, {"generateOrthogonal", 2}})
-            if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), entry.first, VEC3_STATIC_OPERATION, entry.second, false, NO_SETTER, {type, base, key(entry.first)}, true, true)) return false;
+            if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), entry.first, VEC3_STATIC_OPERATION, entry.second, false, NO_SETTER, {publicType, base, key(entry.first)}, true, true)) return false;
         for (const auto& entry : {std::pair<const char*, Method>{"clone", VEC3_CLONE}, {"equals", VEC3_EQUALS}, {"strictEquals", VEC3_STRICT_EQUALS}})
             if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, entry.second, entry.second == VEC3_CLONE ? 0 : 1, false, NO_SETTER, captures, true, true)) return false;
         if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), "equals", VEC3_STATIC_EQUALS, 2, false, NO_SETTER, captures, true, true) ||
             !installMember(type.As<v8::Object>(), statics.As<v8::Object>(), "strictEquals", VEC3_STATIC_STRICT_EQUALS, 2, false, NO_SETTER, captures, true, true) ||
             !get(setup, "factory", factory) || !make(VEC3_FACTORY, "v3", 3, captures, body, true) || !publicUtilityProxy(factory, body, value) ||
-            !get(setup, "legacy", legacyObject) || !set(legacyObject, "v3", value)) return false;
+            !get(setup, "legacy", legacyObject) || !set(legacyObject, "Vec3", publicType) || !set(legacyObject, "v3", value)) return false;
         const auto packet = v8::Object::New(isolate());
-        if (!packet->CreateDataProperty(context(), key("factory"), value).FromMaybe(false)) return false;
+        if (!packet->CreateDataProperty(context(), key("type"), publicType).FromMaybe(false) || !packet->CreateDataProperty(context(), key("factory"), value).FromMaybe(false)) return false;
+        for (const auto* name : {"ids", "names"}) {
+            if (!get(setup, name, registry)) return false;
+            if (registry->IsUndefined()) continue;
+            if (!get(registry, "cc.Vec3", current)) return false;
+            if (current->StrictEquals(type) && !set(registry, "cc.Vec3", publicType)) return false;
+        }
         response = packet;
     }
     if (!get(metadata, "vec2Constructor", setup)) return false;

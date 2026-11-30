@@ -519,3 +519,5 @@ Vec3 静态依赖增量：C++ 接管16个静态运算、投影和正交生成方
 Vec3 插值依赖增量：angle、signedAngle、slerp、transformQuat 由 C++ 执行，私有缓存随对应函数状态保存，保留动态覆写、重入和转换顺序。最终 ON/OFF 与普通 Release 通过；298个专项区间和既有回归合计1,680个区间为零引擎 JS。缓存删除后仍有可达对象，回收门禁未签收；继续排查既有函数保活并验证独立保留/释放，再推进原生构造器及其余 API。直接构造、完整图、整帧及发布门禁保持开放，JSB/Web 未改。[职责与缓存观察](native-prefab-runtime.md#vec3-夹角插值与私有缓存) · [检查点](acceptance/native-2d-20261201/native-vec3-interpolation.json)
 
 Vec3 缓存归属修复：堆快照定位到 Camera 坐标绑定长期持有安装用 vectorDescriptors，C++ 改为仅保存运行时所需的类型和缓冲区。ON 两个 VM、普通 Release 两个 VM 与 OFF 一个 VM 验证函数保留、公开替换、独立保留和释放后缓存回收，更新上一检查点的局部缓存门禁。Camera 坐标与视图冻结播放器对照及既有回归共1,914个区间为零引擎 JS；JSB/Web 未改。继续验证原生 Vec3 构造器类型身份与派生行为，完整 Windows、完整数学 API、图协议及整帧发布门禁不变。[根因与验收](native-prefab-runtime.md#vec3-缓存随函数保留与释放) · [检查点](acceptance/native-2d-20261201/native-vec3-cache-owner.json)
+
+Vec3 构造入口增量：Native 模块覆盖统一公开及内部 Vec3 导入，JSB 只声明原类型/描述符/注册表，C++ 接管构造与派生 newTarget。原实现保留为与 Web 文件逐字节一致的 Native 兼容快照，Web 源码不改。68个构造专项与既有回归共1,984个区间为零引擎 JS；两个直接构造残留消除，缓存4降至2、其他默认值6降至2。ON/OFF、普通 Release、私有缓存释放与旧 SDK 身份回归通过；旧 SDK 两个构造区间仍执行 TS。余下警告路径、完整数学 API、图协议和整帧发布门禁继续推进。[类型身份与验收](native-prefab-runtime.md#vec3-原生构造器与统一模块导入) · [检查点](acceptance/native-2d-20261201/native-vec3-constructor.json)
