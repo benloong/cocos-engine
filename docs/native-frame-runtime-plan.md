@@ -523,3 +523,5 @@ Vec3 缓存归属修复：堆快照定位到 Camera 坐标绑定长期持有安�
 Vec3 构造入口增量：Native 模块覆盖统一公开及内部 Vec3 导入，JSB 只声明原类型/描述符/注册表，C++ 接管构造与派生 newTarget。原实现保留为与 Web 文件逐字节一致的 Native 兼容快照，Web 源码不改。68个构造专项与既有回归共1,984个区间为零引擎 JS；两个直接构造残留消除，缓存4降至2、其他默认值6降至2。ON/OFF、普通 Release、私有缓存释放与旧 SDK 身份回归通过；旧 SDK 两个构造区间仍执行 TS。余下警告路径、完整数学 API、图协议和整帧发布门禁继续推进。[类型身份与验收](native-prefab-runtime.md#vec3-原生构造器与统一模块导入) · [检查点](acceptance/native-2d-20261201/native-vec3-constructor.json)
 
 日志与 ID 增量：C++ 接管 warn/error 转发和六个既有 ID/消息入口，保留动态后端、转换顺序、函数形状与用户格式化覆写。真实 Release/DEBUG SDK 各114个专项区间分别为零引擎 JS和两个明确记录的正则覆写兼容区间，普通 Release 复核一致；默认值34个区间的残留消除，合计2,244个选定区间为零。兼容属性仍有两个缓存残留，默认断言失败仍有两个旧残留；额外 OFF 默认值 v1 错误由冻结基线复现并保留，不签收完整回退。继续这些未完成路径及完整图协议，Web 未改，整帧与发布门禁保持开放。[行为、负向证据与范围](native-prefab-runtime.md#原生日志转发与-id-消息格式化) · [检查点](acceptance/native-2d-20261201/native-diagnostic-ids.json)
+
+默认断言增量：C++ 复用私有格式化状态执行标准失败后端，保留动态 Error 构造、原始异常、参数迭代与用户后端。真实 Release/DEBUG SDK 各40个专项区间由36个引擎残留降至零；内置 Camera 两个失败残留消除，126个区间全为零，合计2,490个选定区间为零。普通 Release、OFF 与旧 SDK 行为回归通过，兼容路径仍如实计数；JSB/Web 未改。兼容属性、正则覆写格式化、OFF 默认值错误及整帧发布门禁保持开放。[所有权与验收](native-prefab-runtime.md#默认断言失败的原生执行) · [检查点](acceptance/native-2d-20261201/native-diagnostic-assert.json)

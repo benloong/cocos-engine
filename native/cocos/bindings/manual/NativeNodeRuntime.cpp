@@ -357,6 +357,7 @@ enum Method { FIELD,
               DIAGNOSTIC_CALL,
               DIAGNOSTIC_ASSERT,
               DIAGNOSTIC_ID,
+              DIAGNOSTIC_ASSERT_FAILURE,
               DIAGNOSTIC_EMPTY,
               OBJECT_DESTROY_IMMEDIATE,
               FRAME_PRE_DESTROY,
@@ -673,7 +674,7 @@ bool nativeUILayoutSignals = false;
 bool nativeComponentCleanup = false;
 bool nativeObjectCleanup = false;
 bool nativeCanvasView = false;
-v8::Global<v8::Private> methodKey, directorConstructorKey;
+v8::Global<v8::Private> methodKey, directorConstructorKey, diagnosticFormattingKey;
 v8::Global<v8::Private> rootPoolViewKey;
 v8::Global<v8::Private> rootFactoryViewKey;
 struct RootFactoryType {
@@ -7502,10 +7503,16 @@ bool diagnosticCall(Value state, Value field, const Arguments& arguments, bool a
     Value method;
     if (!get(state, field, method)) return false;
     if (assertion) {
-        Value existing;
+        Value existing, formatting;
         if (!tagged(method, existing)) return false;
         constexpr const char* ASSERT_BACKEND = R"JS((condition,message,...optionalParams)=>{if(!condition){consterrorText=formatString(message,...optionalParams);{thrownewError(errorText);}}})JS";
-        if (!existing->IsArray() && functionSource(method, ASSERT_BACKEND, true) && !tagAssetMethod(method, SCHEDULER_ASSERT, {method})) return false;
+        if (functionSource(method, ASSERT_BACKEND, true, "src/cocos-js/cc.js", true)) {
+            if (!state->IsObject() || !state.As<v8::Object>()->GetPrivate(context(), diagnosticFormattingKey.Get(isolate())).ToLocal(&formatting)) return false;
+            if (formatting->IsObject()) {
+                if (!tagAssetMethod(method, DIAGNOSTIC_ASSERT_FAILURE, {formatting})) return false;
+            } else if (!existing->IsArray() && !tagAssetMethod(method, SCHEDULER_ASSERT, {method}))
+                return false;
+        }
     }
     const uint32_t prefix = assertion ? 2 : 0;
     const auto count = arguments.size() > prefix ? arguments.size() - prefix : 0;
@@ -7575,6 +7582,17 @@ bool diagnosticFormat(Value formatting, Value message, const Arguments& argument
         })) return false;
     result = message;
     return true;
+}
+bool diagnosticAssertFailure(Object data, const Arguments& arguments, Value& result) {
+    result = undefined();
+    if (!arguments.empty() && truth(arguments[0])) return true;
+    Value formatting, message, constructor, error;
+    const auto input = arguments.size() > 1 ? arguments[1] : undefined();
+    const Arguments parameters(arguments.begin() + std::min<size_t>(2, arguments.size()), arguments.end());
+    if (!data->Get(context(), 1).ToLocal(&formatting) || !diagnosticFormat(formatting, input, parameters, message) ||
+        !get(context()->Global(), "Error", constructor) || !construct(constructor, {message}, constructor, error)) return false;
+    isolate()->ThrowException(error);
+    return false;
 }
 bool diagnosticIDCall(Object data, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
@@ -11342,6 +11360,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (!data->Get(context(), 0).ToLocal(&value)) return false;
     const auto kind = static_cast<Method>(value.As<v8::Int32>()->Value());
     if (kind == DIAGNOSTIC_ID) return diagnosticIDCall(data, arguments, result);
+    if (kind == DIAGNOSTIC_ASSERT_FAILURE) return diagnosticAssertFailure(data, arguments, result);
     if (kind == DIAGNOSTIC_CALL || kind == DIAGNOSTIC_ASSERT) {
         Value state, field;
         return data->Get(context(), 1).ToLocal(&state) && data->Get(context(), 2).ToLocal(&field) && diagnosticCall(state, field, arguments, kind == DIAGNOSTIC_ASSERT, result);
@@ -11375,6 +11394,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
 void initialize() {
     if (!methodKey.IsEmpty()) return;
     methodKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.node.runtime.method")));
+    diagnosticFormattingKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.diagnostic.formatting")));
     directorConstructorKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.director.constructor")));
     rootPoolViewKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.root.pool.views")));
     rootFactoryViewKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.root.factory.views")));
@@ -11447,6 +11467,7 @@ void initialize() {
             entry.type = nullptr;
         }
         methodKey.Reset();
+        diagnosticFormattingKey.Reset();
     });
 }
 } // namespace
@@ -12662,6 +12683,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
                 !get(stringPrototype, "replace", value) || !set(runtime, "replace", value) ||
                 !expression.As<v8::Object>()->Get(context(), v8::Symbol::GetReplace(isolate())).ToLocal(&value) || !set(runtime, "regexpReplace", value) ||
                 !passiveProperty(regexpPrototype, key("global"), "get", value) || !set(runtime, "globalGetter", value)) return false;
+            if (!state->IsObject() || !state.As<v8::Object>()->SetPrivate(context(), diagnosticFormattingKey.Get(isolate()), runtime).FromMaybe(false)) return false;
             const struct {
                 const char* name;
                 const char* field;

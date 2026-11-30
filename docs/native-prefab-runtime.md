@@ -268,6 +268,20 @@ Node/UITransform 原有默认值快速路径优先，其他函数通过身份查
 
 证据见[默认值工厂检查点](acceptance/native-2d-20261201/native-component-default-factories.json)，复验：`node native/tests/2d-poc/verify-component-default-factories.cjs`。后续继续处理公开值类型 API、其余字段与完整图协议，再推进活跃根、嵌套/覆盖及 Scene/SceneGlobals。完整 Windows 队列基线仍为 `1a53408485`；整帧、当前完整队列、发布回退、稳定性、性能及其他平台门禁保持开放。
 
+## 默认断言失败的原生执行
+
+C++ 在识别标准断言后端时，使用诊断状态上的 Native 私有键取得已有格式化状态，接管失败消息的格式化、动态 Error 构造和抛出。私有键随 VM 初始化和清理，不增加脚本属性、玩家接口或公开类型。JSB、Web 与已有兼容快照均未改，没有新增智能指针或 C++ 序列化职责。
+
+断言真值分支先返回，不格式化参数。失败分支保留 rest 参数迭代、legacyCC.js.formatStr 与 apply 的动态覆写、消息转换后再读取全局 Error 的顺序。用户 Error 构造器的实际 newTarget、返回对象、构造器异常和不可构造错误均原样传播；普通后端 getter 和用户替换后端仍是实际调用，替换后端不触发默认格式化。仅匹配现有标准后端时接管，旧 SDK 没有格式声明时沿用原后端路径。
+
+使用上一检查点冻结的真实 Release/DEBUG 两份 SDK，与冻结 `e7c1ba09bb` 播放器对照。每份 SDK 两个 VM、40个断言专项区间的结果与转换/构造轨迹一致，含引擎 JS 的区间均由36降至0。普通 Release 播放器在两份 SDK 下复核一致；OFF 的19个区间执行原 TS 路径，旧 SDK 的两个 VM 仍有36个引擎区间，明确未签收兼容路径零执行。
+
+内置 Camera 专项原有两个 assert-default-failure 残留消除，126个区间全部为零引擎 JS。连同日志/ID、管线、数学、Camera、组件与 C++/脚本 Prefab 的选定回归，共2,490个区间为零。DEBUG 正则覆写的两个兼容区间及缓存属性的两个残留继续计数；OFF 默认值 v1 失败仍按上一检查点保留开放状态。
+
+最终 Windows x64/V8 ON、OFF 与普通 Release 构建及串行正向批次实际退出0。C++ 格式使用 clang-format 12.0.1；失败处理局部栈112字节，转发224字节，分派外层80字节、主体27,192字节。该诊断不代表完整调用栈或性能。正常 Error 的消息、类型和构造行为有对照；移除引擎脚本帧后不声称异常栈文本逐字节相同。
+
+证据见[默认断言检查点](acceptance/native-2d-20261201/native-diagnostic-assert.json)，复验：`node native/tests/2d-poc/verify-diagnostic-assert.cjs`。继续兼容属性计数/转发、覆写内建方法的格式化与完整图协议；完整 Windows 基线仍为 `1a53408485`，完整诊断模块、整帧、七配置回退、启动稳定性、性能及其他平台门禁继续开放。
+
 ## 原生日志转发与 ID 消息格式化
 
 Native 平台的 debug 薄壳补充 warn、error、logID、debugID、warnID、errorID、assertID、getError 的既有函数声明与导出。兼容快照只增加状态、DEBUG 标志、消息表和 URL 的声明；C++ 接管普通日志转发与 ID 格式化。原 Web debug.ts 不改，没有新增玩家 API、内部类型导出、智能指针或 C++ 序列化职责。日志模式与后端选择仍由既有 Native 兼容快照配置，尚未声明整个诊断模块完成。
