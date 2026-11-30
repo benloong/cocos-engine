@@ -1,0 +1,549 @@
+{
+  "date": "2026-12-01",
+  "sourceBaseCommit": "15518f1714",
+  "acceptedFullCohortCommit": "1a53408485",
+  "directory": "native/tests/2d-poc/build/native-director-stage3/widget-properties",
+  "previousDirectory": "native/tests/2d-poc/build/native-director-stage3/prefab-source-discovery",
+  "beforePlayer": "native/tests/2d-poc/build/native-director-stage3/color-equals/signed-ON/native-2d-m6-gpu.exe",
+  "oldSDK": "native/tests/2d-poc/build/native-director-stage3/prefab-defaults/data/src/cocos-js/cc.js",
+  "webSDK": "native/tests/2d-poc/build/graphics-gpu-project/build/web-mobile/cocos-js/cc.js",
+  "status": "Native adapters execute Widget forwarding properties/methods, Mask.type and UITransform view reads; JSB adds declarations only; complete frame/release gates remain open",
+  "sources": [
+    {
+      "path": "cocos/ui/widget.jsb.ts",
+      "sha256": "06b2dbf6521eb5061f767ec951e273dcfe163da450310828fab6583efbc17e04"
+    },
+    {
+      "path": "native/cocos/bindings/manual/NativeNodeRuntime.cpp",
+      "sha256": "e2e73f55b8238db39c08ec758253769c51b2beeb6546e499b7315f462d7fb270"
+    },
+    {
+      "path": "native/tests/2d-poc/widget-properties-fixture.js",
+      "sha256": "2fe196cbee2513baf72910739ba4f42e2f246147688f0c6d9dc0ae30cd17dcfb"
+    },
+    {
+      "path": "native/tests/2d-poc/run-widget-properties.cjs",
+      "sha256": "1c8db4b19847ea36c4a94e93f7622359d3692bfa7784e1acfc21787a2137c856"
+    },
+    {
+      "path": "native/tests/2d-poc/verify-widget-properties.cjs",
+      "sha256": "cbb5b955cae8aef5349f5c4be5ccaf190c1a4f1148ce9c23b6c8b8f5b338a02d"
+    },
+    {
+      "path": "native/tests/2d-poc/component-perf-probe.h",
+      "sha256": "35a3f99c872564f35ae31639253adc45e056122520966097953f9aaca2be2309"
+    },
+    {
+      "path": "native/tests/2d-poc/component-perf-player.cmake",
+      "sha256": "51f2e46129c11dd8341286b3802d0e6cf359f6250dea6b56e4783a3ba44248ab"
+    },
+    {
+      "path": "native/tests/2d-poc/run-native-dispatch-stack.cjs",
+      "sha256": "46fd81612229978f02b299f9e292d92f3db68246beade35ce06c4637c9aef7e5"
+    },
+    {
+      "path": "native/tests/2d-poc/build-graphics-gpu-engine.cjs",
+      "sha256": "a8d79ce2aa56395e6ed0070c23e62d609d4e741bec20f8817f46574b3b4aed7a"
+    },
+    {
+      "path": "cocos/2d/framework/ui-transform.jsb.ts",
+      "sha256": "bb0eb1d23b3991cec591b7a52c82b6bf8c24ebe6d893cc3c1951fb44e3e77b24"
+    },
+    {
+      "path": "cocos/2d/components/mask.jsb.ts",
+      "sha256": "42cc2af3dede2f55871d6201729136930daf72ca8e76ee2bb5e7ac2dabcfde00"
+    },
+    {
+      "path": "native/cocos/2d/framework/Widget.cpp",
+      "sha256": "b83afbbe0cc763663d58ab6ed717b6d834c100b6473dc9f984a912c3dd20f21c"
+    },
+    {
+      "path": "native/cocos/2d/framework/Widget.h",
+      "sha256": "a9ef7ddf48f9521175fd201040485b5a33732d7acf422c828a3b0a88e2acfc03"
+    },
+    {
+      "path": "native/tests/2d-poc/prefab-cache-fixture.js",
+      "sha256": "6435ca9670c50bf6b9b56e38a51916e28b277653eea2fa6f7088233b21dcc8b1"
+    },
+    {
+      "path": "native/tests/2d-poc/run-prefab-cache.cjs",
+      "sha256": "f5040224477e225bcf3d49e5745ff8d0d1ce70ece7bf1ce50b54c9e939d35ea8"
+    },
+    {
+      "path": "native/tests/2d-poc/prefab-component-fields-fixture.js",
+      "sha256": "9e0995707c61b16cccee5917a0f854ffc8e495584aa82490d42e7c6f18bc8489"
+    },
+    {
+      "path": "native/tests/2d-poc/run-prefab-component-fields.cjs",
+      "sha256": "8bda5b9ec8b3696eb089a3aef26030128f3459d67a4c43439fcc85a9161de448"
+    },
+    {
+      "path": "native/tests/2d-poc/renderer-public-api-fixture.js",
+      "sha256": "1d6b15f9f3d51ac13cf8a32f5708837b57662f970ebb894a66770dab6a622370"
+    },
+    {
+      "path": "native/tests/2d-poc/run-renderer-public-api.cjs",
+      "sha256": "59554a1ac9d9e70b893003595a6e622da4f973fa6b84de91ab3b1280fcb88fce"
+    },
+    {
+      "path": "native/tests/2d-poc/sprite-public-api-fixture.js",
+      "sha256": "a36ac05388211602a006e81d07329a3139156ca31b52251b1572fc31e2a1b384"
+    },
+    {
+      "path": "native/tests/2d-poc/run-sprite-public-api.cjs",
+      "sha256": "8c8175023d179724fadf0a190bb5738746137ae66611c66d270a59425d8aeada"
+    },
+    {
+      "path": "native/tests/2d-poc/renderer-restoration-fixture.js",
+      "sha256": "3604dee89691d0724f69a902f7df88d27684672e908dc034c4b6d76317826f96"
+    },
+    {
+      "path": "native/tests/2d-poc/run-renderer-restoration.cjs",
+      "sha256": "f95b4713ea9c354adb8b80165af3f35c3af052c2561d1b50a6d7b4fb657ce5fb"
+    },
+    {
+      "path": "native/tests/2d-poc/prefab-cpp-runtime-fixture.js",
+      "sha256": "16d3ebff22df2e8b8ec03198537e67cb5e66712cfeb211f317d7d436d6dab5f5"
+    },
+    {
+      "path": "native/tests/2d-poc/run-prefab-cpp-runtime.cjs",
+      "sha256": "fcc00dd5ff913477b53167a8db926aa7a1789bee5c669617c8268c224327eb6b"
+    },
+    {
+      "path": "native/tests/2d-poc/color-equals-fixture.js",
+      "sha256": "a85e6c06e322b8e77730a67858e09e795d4e03b88898acede9e52a23d5c3ace1"
+    },
+    {
+      "path": "native/tests/2d-poc/run-color-equals.cjs",
+      "sha256": "4213067d5273bc03a53d2fb0adba67e145e437198e7105e0fc1d0bdb0d8cbc6b"
+    },
+    {
+      "path": "native/tests/2d-poc/run-frame-baseline.cjs",
+      "sha256": "a4f4c37ce778e1501790a1e51dc197cb67d8ea21407bffe89633ec3bc3a5dd12"
+    },
+    {
+      "path": "native/tests/2d-poc/run-widget-native-operations.cjs",
+      "sha256": "2d72c1722680df7b6a94a667703c7b733bf85f074b20ff49f8d1e2f1175fe512"
+    },
+    {
+      "path": "native/tests/2d-poc/widget-native-operations-fixture.js",
+      "sha256": "607c6bb50e334f608d0b50679565ad915cf094bc9ab6462ebba2b7659b453c37"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "native/tests/2d-poc/build/color-equals-e5s6Bt/player.log",
+      "sha256": "bc4f0a4956f20d1e332a1257dceb67c05ac1817b54318bc3fa9c56d2961d75b2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/prefab-cache-TSc6jX/player.log",
+      "sha256": "b5ba14b8f19fcebcd12dd382eb5bcacd21b2daf48614c0c33c8627e473716723"
+    },
+    {
+      "path": "native/tests/2d-poc/build/prefab-cache-cNBNB3/player.log",
+      "sha256": "e7f064336f2f4522024d1ce724945320208b6645a6f577e6ae6e993f7cbad8bc"
+    },
+    {
+      "path": "native/tests/2d-poc/build/prefab-cache-g1juf8/player.log",
+      "sha256": "54f8707f88c74031765dd518059465c9b09b207dd2776fac834e99d03b1faa3a"
+    },
+    {
+      "path": "native/tests/2d-poc/build/prefab-component-fields-7vZp4O/player.log",
+      "sha256": "dbf2b6cd25ef46bee74a8fbfd3851bad055ca9e538858572764473f943650a3b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/prefab-cpp-runtime-UuW21h/player.log",
+      "sha256": "5a6eb839a909c74ac5c0eb89cb2f6ef7bb4621b9fd6c813e8c4d34f4355d9a00"
+    },
+    {
+      "path": "native/tests/2d-poc/build/prefab-cpp-runtime-raqwmv/player.log",
+      "sha256": "f991f42ba3b951a16fd39524cde63325c537a45652b60f3312623541f0666f66"
+    },
+    {
+      "path": "native/tests/2d-poc/build/renderer-public-api-mOuEma/player.log",
+      "sha256": "065e150bbd2e4f11653ffd87a00fad6451044c261b8121c46a08013d8e1ef4f2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/renderer-restoration-fQLq89/player.log",
+      "sha256": "27f9df893f03f060fcd62595c897bb981652948d97a1bcf77b713cb04d3a2c5a"
+    },
+    {
+      "path": "native/tests/2d-poc/build/sprite-public-api-4fKhpd/player.log",
+      "sha256": "b3b37bf64bc2920d99a8d0d4673b75e0e86f3ba1fdbf490a77277ee7ae695afd"
+    },
+    {
+      "path": "native/tests/2d-poc/build/widget-native-operations-UzcAv6/player.log",
+      "sha256": "ed5b3e06da5da0790d902cd054329e68f917872fcf6ad6313bd9877e3eca0913"
+    },
+    {
+      "path": "native/tests/2d-poc/build/widget-properties-15J0Y6/player.log",
+      "sha256": "f6bc015508d8a48725552bdc1456e41c7b63ad501c2d32a05224d36c64c7e77f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/widget-properties-7qPtdy/player.log",
+      "sha256": "de48e699169b379ef03dd23281c6326ac5ec3127899a5559d758d5c865eb87d2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/widget-properties-EYoWTD/player.log",
+      "sha256": "816b9ab0b5945731c3a20df9e51d6555c6788d218ac296ae5bcb51abe0182683"
+    },
+    {
+      "path": "native/tests/2d-poc/build/widget-properties-KLB26p/player.log",
+      "sha256": "80009f87ff120bd86f54234afe73727cfc13f05ec07187b7150669c67500c87f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/widget-properties-gYdTLI/player.log",
+      "sha256": "f8f8f2cf128963208e54c4d21a808c1e3f14854e825dbda56cb91b6ccd7dcece"
+    },
+    {
+      "path": "native/tests/2d-poc/build/widget-properties-nDMGyq/player.log",
+      "sha256": "47719a04ce5db15e3a7350c0cdfa71f529706251ece0cc2022ddbd2261922aab"
+    },
+    {
+      "path": "native/tests/2d-poc/build/graphics-gpu-project/build/web-mobile/cocos-js/cc.js",
+      "sha256": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/color-equals/signed-ON/native-2d-m6-gpu.exe",
+      "sha256": "483f7629ec5412a3c0243b9fe0f4168e1502783e2375bc3124af15b86e49f3b4"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-defaults/data/src/cocos-js/cc.js",
+      "sha256": "4ff2a08f0c7ab9a6f9126e51aae25ad62e8f9b83d565b2c076d2a865c9813308"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-source-discovery/components-ON.json",
+      "sha256": "0c0ba409e61f280a8d4e0cf90b02422c1311e4458d9affbfe26435bd6295b858"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-source-discovery/composite-ON.json",
+      "sha256": "62d98148250814587e89cb747578890c367b926d2dfccb671a72e0272471faeb"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-source-discovery/cpp-ON.json",
+      "sha256": "7e413fd5123e8fe18880eac4b4aa930b4dbf3d3a8c2b0723d5050b4b470c9ad9"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-source-discovery/cpp-script-ON.json",
+      "sha256": "adddb25c2ab494b567cfdd5d2fff0bce5a93946cb2421fee1f6a32d804edbc1f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-source-discovery/widgets-ON.json",
+      "sha256": "371319dfff1ed6e5ab1d366b5d699be072bcc9a83d39c990f306cfc71f293e67"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/builtin-camera-stack-baseline-compile.log",
+      "sha256": "c530d948348d6c100239e6e4e75442f7ab65632c0993d92df433caa8607e8fce"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/builtin-camera-stack-before-compile.log",
+      "sha256": "cd02e1773900ac5df5b6f8b7df7b4a5c9858bb984bf1615afb48224f0c9abd34"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/builtin-camera-stack-cloneBefore-compile.log",
+      "sha256": "0ae0d31ef4929255f931249f119605bc5e6688032f656625e40328e4058107a1"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/cache-ON.json",
+      "sha256": "1fc7f745424284dc80b9b6d1530b0cf7bbef87c633870293e7058df6812d7b5d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/cache-Release.json",
+      "sha256": "c7ec189ab58babf35c77dd826e672acc14f774ced9c9b68df4905f9d3eb7b1c0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/cache-before.json",
+      "sha256": "62a37aa2d31f45465e690dee783c56e467688dbebe908b04cda05cfaadc52b18"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/check-format.py",
+      "sha256": "e9968be8c83c7161a9881aabb5ee0ce47ef3da5ade0132eef57fb22b36ed19e8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/colors-ON.json",
+      "sha256": "3d798ec65bfe236797e59846fadf03798ced53b36a0da6d553b4c4c1d74def72"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/components-ON.json",
+      "sha256": "bf6a09b0163cc58fa864dfcee9c1cd7338d63897b08b3703da59538c38cd160b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/composite-ON.json",
+      "sha256": "1135fc362f02be185b42daf6d9a17c12351842a6761626e0a496260832337dc4"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/constructor-before-result.json",
+      "sha256": "df034bc63cebb7cbfc3432f50e9a892e283bed07a6d92a22d7a837501dba65f8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/cpp-ON.json",
+      "sha256": "4781dd217aa7bf684b83695fd4c88d3e04dba003ad26a549dc45b36ef3e7778e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/cpp-script-ON.json",
+      "sha256": "a2c9f84edb2ff3f7028b281a08343a0336eaff947af66ecd1dfc03647bc62cd4"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/data/src/cocos-js/cc.js",
+      "sha256": "a9526e75a8f9f529b0fa275a9ba1ee89b233f528e267de68360cf4c00797bf64"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/format.log",
+      "sha256": "ccc381ce22b464df8789d90e15d1843dee8aa690d863d91bfb155cb4f159cf51"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/ordinary-Release/CMakeCache.txt",
+      "sha256": "c0d86c9cb31137f8f74e0eb8993bceabac433415dee6648f8f3777da211d495d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/ordinary-Release/build-result.json",
+      "sha256": "08ad256bb8e01f5319b865cec6bafcdf063129d17871f52f941eab1b3b9900cc"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/ordinary-Release/build.log",
+      "sha256": "cc7b045fd2a0f571d84bf1d68560620fe1004ad5b40d64e005b1caeb128cdce5"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/ordinary-Release/build.ninja",
+      "sha256": "daacfe871af27830fc1411bea322a11b93899bb9ee86fac7529e5f67676f29ca"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/ordinary-Release/native-2d-m6-gpu.exe",
+      "sha256": "4e78f144b97cbfa8eb875aa71a3d7cd1ceecc47dac5b8fa4615bcd023aa6bad3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/pre-constructor-fix/build-result.json",
+      "sha256": "8d34fa381a9fb9d78552ec0e64fcea5643dc403b9fc399efb9f40b7e89482284"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/pre-constructor-fix/native-2d-m6-gpu.exe",
+      "sha256": "68232ada27473c5f33a280fc3d3ecd418a846c592df136c29fbf556fd47c9c16"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/properties-OFF.json",
+      "sha256": "6343e7c1f2149f5f77be1afae986a900718de787f0eadc58a73c4ad5a646852b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/properties-ON.json",
+      "sha256": "81d73f0eb770c90c22709604f98f78860be518004a74bbddf68762eb3577090f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/properties-Release.json",
+      "sha256": "087342fd64949a035b27ac7671dc0795e7fc13e8ccede7f529a2e4e80ddd7c3d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/properties-before.json",
+      "sha256": "226627ab6695182384a1045848823a772acc1ecc49834e346e5ad6e33e4990a5"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/properties-old-sdk.json",
+      "sha256": "6875ad81a67e5598d97c49ea4afad6cc3a6db2af376c82071da97d3f1d2069a1"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/rebuilt-sdk/cc.js",
+      "sha256": "a9526e75a8f9f529b0fa275a9ba1ee89b233f528e267de68360cf4c00797bf64"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/renderer-ON.json",
+      "sha256": "76cf1313b1188969dc02846b854de193910baaea2ee5bec0b9f71776e9709075"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/restoration-ON.json",
+      "sha256": "8a4837fd7dc14a7c1a30e939069cf6ab67d453da3aa81345ef235d021c7777be"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-cache-ON.log",
+      "sha256": "a3e3264b63c4520a5559c0f795ba7bb6ed472bdcf01102942b809559082706bb"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-cache-Release.log",
+      "sha256": "b88ccbd6defef5e860b589ff9b6c3a1906bfcf31aeecde596f239469ed575ecb"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-cache-before.log",
+      "sha256": "00731fa8ea4d805cb8bcfeaa8c3c1baf78ec975f6a973553b50087178b8888a3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-colors-ON.log",
+      "sha256": "7bac788804241683cb58d0ba20a05c0ae376d8635879dec0ef093ebbd421cf03"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-components-ON.log",
+      "sha256": "60761860f7ed1f6f073614830988b5f215d663ad5c5e17e51c9ac9541b513c05"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-composite-ON.log",
+      "sha256": "4e01a5658ad1c5c715c6cc668ee001d8ff7dc310fb69729c156bbbf74e7a6899"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-cpp-ON.log",
+      "sha256": "638b53cf20edf17e9a20b5b4f1ce604004c9c3e49dbc1351cb2ecfd7917d82c8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-cpp-script-ON.log",
+      "sha256": "1e9c0653f1311303778ca8fa6ca9afade9df17ecf269753b8044457c3c0f6b83"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-properties-OFF.log",
+      "sha256": "d4b509f57f44cbdaeb90c9d46b5502bf5caa579b8406fba612f306d666589254"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-properties-ON.log",
+      "sha256": "4fb52ec529e15840eae0217978d0f01e5c6a079d5935520a7e40dd9fad5c4fbb"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-properties-Release.log",
+      "sha256": "bdc4de3ec5af5c257530e268aef6222c1f2879afd3580cad82e3ece7dd2b3f28"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-properties-before.log",
+      "sha256": "4d43736cd62c01b2bc6d3e0aa278d743517c756fe9e40dc3f476f5be1ff4f1dc"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-properties-old-sdk.log",
+      "sha256": "da0d44b38d7163d2c23a496d963eebea79f5baac4b50f5633da22953dfb9c527"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-properties-pre-fix.log",
+      "sha256": "4e1d510986b318a77d8aa3c391f4c39ce3da79f57f8483a975224d21a9a34d2d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-renderer-ON.log",
+      "sha256": "b1d8b23942d8bdb1f5c6129c8df712177f1f91e33445aee4534344dbea8054d1"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-restoration-ON.log",
+      "sha256": "e87e20d5ceeffff011c8dda22befac6feca0c262750ac3a6a5509b7e779ed3c3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-sprite-ON.log",
+      "sha256": "c47b32c896ae3fb8534dcc8908de8d0eba336bbded57b94527858f4770c6ba54"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-stack.log",
+      "sha256": "2146e8153862f6766acc0466bef540c76fbab1f33319ce3b1704928226382d19"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-widget-operations-ON.log",
+      "sha256": "df18350222473a030cabcfc11237b4e87c748191f892011289b3ae153d8908a3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/runner-widgets-ON.log",
+      "sha256": "1997433fee15ef0f66ea856628c9c775dce65d78b411ff6ce77f00596532b8e5"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/sdk-build.log",
+      "sha256": "8544f74f543903e0989758b45353a7a0ae91b6577a9ec5bedac99944880e03a0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/sdk-rebuild.log",
+      "sha256": "4b042929cf646d4aaf7ba3733fba72da1cabba57a325a24cc6929846e69685c4"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/signed-OFF/CMakeCache.txt",
+      "sha256": "b1e98bed10b4d7001c1be3f561dcabf000ac642728093e4ef9c6a0fab28254ca"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/signed-OFF/build-result.json",
+      "sha256": "c39d9f313b2601388433898ec9e6373cb376f7a8bfb3aed854f99e7d3714758d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/signed-OFF/build.log",
+      "sha256": "72db34364efe732b48caed85ed0a8024f35cc16d3d3cd87afb366df8517a5f36"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/signed-OFF/build.ninja",
+      "sha256": "aa976811c61619b76585903198bda1c33c53e3f31291c5e8dc180e3cf6337f98"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/signed-OFF/native-2d-m6-gpu.exe",
+      "sha256": "91b0929705b874f68b2a15dec97e2be64266e0a00b529ad3b11e3ae73b5c9933"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/signed-ON/CMakeCache.txt",
+      "sha256": "4a8b11a05b1c056557462ac6bd19db2d09c9277e046d1b0d20ee63c473f977fe"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/signed-ON/build-result.json",
+      "sha256": "255ad19047536633da94899ff036bf437be7086a9f169d378d0ba5b1b14f05d2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/signed-ON/build.log",
+      "sha256": "7179d831c3144ccdb7acf7687a13c925bc3ca8d126c321fd25f7eb3c58675a6c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/signed-ON/build.ninja",
+      "sha256": "406fcc1f7f790cd91e97a6cb5beb641a483c41c9aaeab1c0cb93825beb4265df"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/signed-ON/native-2d-m6-gpu.exe",
+      "sha256": "70f8c2aa02b82f30ecc006d18d2f55afe1dd0058010688d5ac6d58f927df2898"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/sprite-ON.json",
+      "sha256": "a3601edf944e794c0637a94492e98e44b8076796fed038269007a8f28aa17b34"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/stack.json",
+      "sha256": "abb95a1b20308ab7bf160823eb2b0d0af822d56d65c455a874fa3a6a312307ba"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/tsc.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/widget-operations-ON.json",
+      "sha256": "66e3c2d627ded9dad3b8fcc94b68116a152e26439a00665cba53be2670067a42"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/widget-properties/widgets-ON.json",
+      "sha256": "00c17b5bd56eb82ac8a00217a5b3a9ce9500afd03c8842a0a40d3eddec39ade2"
+    }
+  ],
+  "zeroIntervals": 1260,
+  "observations": {
+    "widgetProperties": 26,
+    "widgetMethods": 2,
+    "maskGetters": 1,
+    "transformGetters": 4,
+    "propertyIntervals": 338,
+    "beforeEngineIntervals": 334,
+    "afterEngineIntervals": 0,
+    "selectedRegressionZeroIntervals": 922,
+    "legacySDKEngineIntervals": 304,
+    "cacheResidualIntervals": 6,
+    "componentTypeResidualIntervals": 2,
+    "ordinaryRelease": "Two VM lifetimes preserve public signatures and results without coverage instrumentation",
+    "off": "Fallback verifies real component state, transform getters and overrides in nineteen observations; borrowing native facade methods is specific to direct native bindings",
+    "stack": {
+      "outerBytes": 64,
+      "bodyBytes": 27368,
+      "previousBodyBytes": 27304,
+      "diagnosticOnly": true,
+      "performanceComparable": false
+    },
+    "sdkFinalSourceReproduced": true,
+    "tscPassed": true,
+    "webUnchanged": true,
+    "noNewPlayerExports": true,
+    "constructorIdentityFailureReproduced": true,
+    "terminals": {
+      "on": "a73e17",
+      "release": "48bad0",
+      "off": "379e54",
+      "sdkFinalRebuild": "23fc92",
+      "tsc": "202ece",
+      "stack": "6e7107",
+      "regressions": "5a3db3"
+    }
+  },
+  "gates": {
+    "wholeFrameComplete": false,
+    "nativePrefabComplete": false,
+    "fullWindowsCurrentCohort": false,
+    "sevenConfigurationRollback": false,
+    "startupStability": false,
+    "performanceAccepted": false,
+    "otherPlatforms": false
+  }
+}

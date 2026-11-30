@@ -242,6 +242,20 @@ ON/OFF 无 VM 核心测试新增每侧50轮通用执行器轨迹，覆盖非零�
 
 源图与暂存 Native 拓扑的遍历已共用，V8 编译时字段捕获仍有自己的脚本投影 Schema，全部原生字段、显式 Native 缓存的脚本投影、活跃根、嵌套/覆盖及 Scene/SceneGlobals 尚未完成。缓存、组件类型与字段补丁专项中的6/2/4个引擎 JS 残留继续计数。完整图内核、整帧、Windows 完整队列、回退、稳定性、性能和其他平台门禁保持开放。Web、JSB 薄壳、序列化职责未改，未新增智能指针或内部类型导出。
 
+## Widget 转发与组件视图读取
+
+Widget 的 Native 薄壳在定义完成后，通过既有私有初始化入口提供原型与属性描述符。薄壳仅新增声明信息；26个公开/薄壳访问器和 `setDirty`、`updateAlignment` 的适配由 C++ 完成，继续调用已有原生 Widget API。原生状态、绝对值转换、对齐和脏标记仍由 Widget/WidgetManager 管理。没有新玩家 API、内部类型导出、智能指针或 C++ 序列化实现，Web 实现不变。
+
+适配保留 `_target` 的存储写入与 `target` 的公开写入差异、六个 `_isAbs*` 别名、只读 stretch 属性、动态 `_native`/方法读取、方法接收者与参数、setter/方法的无返回值语义。用户替换、原始 Symbol 异常、严格接收者错误和函数的名称/长度/可构造性均对照冻结播放器。开发中原生代理版本的 setter `prototype.constructor` 身份问题以冻结二进制实际复现，修正后 setter 与普通方法的原型构造器均指向公开函数自身。
+
+同时接管 Mask 的 `type` getter，以及 UITransform 的 `contentSize`、`anchorPoint`、`anchorX`、`anchorY` getter。保持 Size/Vec2 视图身份和动态字段语义，不预先复制或转换脚本值。组合场景原来由用户尺寸回调触发的两个引擎 `contentSize` 读取已消除；两个用户 `onSize` 回调仍实际执行。本批没有迁移这些属性尚存的其他 setter 或 Mask 的其余公开方法。
+
+Windows x64/V8 的最终 ON、OFF 与普通 Release 构建均实际退出0。相同新 SDK 下，冻结 `15518f1714` 播放器与当前播放器的两个 VM、338个专项区间结果及函数形状一致，含引擎 JS 的区间由334降至0。选定渲染、颜色、Widget 操作、C++/脚本 Prefab 回归及组合尺寸观察另922个区间为零，共1,260个；实际 Widget 启停/重挂/目标/销毁、渲染与缓存结果保持基线。普通 Release 两个 VM 验证同样的公开语义与缓存结果，不用于执行覆盖或性能结论。OFF 验证实际组件状态、视图读取与覆写；原生 facade 的借用调用专项只用于直接绑定配置。
+
+新 Native SDK 从最终源文件重新构建并逐字节核对。旧 SDK 没有 Widget 的末尾声明信息，仍兼容原转发路径；338个兼容区间中仍有304个执行引擎 TS，明确未签收零执行。缓存仍有6个残留区间，组件类型专项仍有2个默认工厂残留；不得把本批的局部零执行推广为完整图或整帧结论。MSVC 分派外层64字节，主体由27,304增为27,368字节；局部栈门禁通过，不代表完整调用栈、性能或平台签收。
+
+证据见[字段访问检查点](acceptance/native-2d-20261201/native-widget-properties.json)，复验：`node native/tests/2d-poc/verify-widget-properties.cjs`。完整 Windows 队列基线仍为 `1a53408485`；全部字段/默认工厂、完整图协议、活跃根、嵌套/覆盖、Scene/SceneGlobals、启动稳定性、七配置回退、性能、其他平台及整帧发布门禁保持开放。
+
 ## 原生颜色默认值比较
 
 `Color.equals` 在 Native Director 路径通过既有公开方法的原生绑定执行。没有新增脚本类型或 API，Web、JSB 薄壳和序列化职责不变。V8 适配层保留动态属性读取和原始异常；不把任意脚本输入预先转换成 `cc::Color`，避免改变 getter、短路和严格相等的行为。

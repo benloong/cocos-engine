@@ -507,3 +507,5 @@ Prefab 暂存拓扑增量：子树导入的遍历、重复验证、重入和引�
 Prefab 源图发现增量：普通源图与暂存 Native 拓扑共用迭代遍历，组件改为枚举辅助依赖，保留可见边和组件后序；批次创建也移除递归。新增预收集独立根用例复现并修复了构造顺序问题，20,000层发现与批次创建单列验证。V8 字段捕获、完整原生字段、活跃根、嵌套/覆盖及 Scene/SceneGlobals 继续推进，不据此签收完整图或整帧。[设计与限制](native-prefab-runtime.md#源图发现与暂存导入共用遍历) · [检查点](acceptance/native-2d-20261201/native-prefab-source-discovery-checkpoint.json)
 
 颜色默认值比较增量：Native Director 路径的公开 `Color.equals` 改为原生绑定，保留逐通道动态读取、短路、falsy 返回值和原始脚本异常。冻结播放器对照、ON/OFF 与普通 Release 通过；颜色比较及选定颜色/控件/Prefab 回归626个区间为零引擎 JS。缓存4个区间移除该 TS 函数，但缓存其他残留仍为6个区间；本批不签收完整 Windows 队列、发布回退、性能、稳定性或整帧。[职责与覆盖](native-prefab-runtime.md#原生颜色默认值比较) · [检查点](acceptance/native-2d-20261201/native-color-equals.json)
+
+组件字段访问增量：Widget 薄壳仅补充末尾声明信息，26个访问器与两个转发方法由 C++ 适配；Mask.type 和 UITransform 的四个视图 getter 也由 C++ 提供。保留动态覆写、函数形状、视图身份与原始异常，实际复现并修复原生代理的原型构造器身份问题。最终 ON/OFF 与普通 Release 通过，338个专项区间加选定回归共1,260个区间为零引擎 JS，用户尺寸回调仍执行。旧 SDK 的304个兼容残留、缓存6个残留和组件类型2个残留继续计数；完整字段、图协议及整帧/发布门禁不因此关闭。[职责与限制](native-prefab-runtime.md#widget-转发与组件视图读取) · [检查点](acceptance/native-2d-20261201/native-widget-properties.json)

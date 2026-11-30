@@ -327,6 +327,9 @@ enum Method { FIELD,
               ROOT_PIPELINE_ONCE,
               SETTINGS_QUERY,
               WIDGET_BOOTSTRAP,
+              WIDGET_PUBLIC_GET,
+              WIDGET_PUBLIC_SET,
+              WIDGET_PUBLIC_CALL,
               DYNAMIC_ATLAS_INIT,
               CONSTANT_GET,
               ROOT_SET_PIPELINE,
@@ -7083,6 +7086,68 @@ bool installSpritePublic(Object prototype, Object descriptors, Value setup) {
         if (!installMember(prototype, descriptors, entry.first, entry.second, entry.second == SPRITE_PUBLIC_ATLAS ? 1 : 0, false, NO_SETTER, {setup, undefined(), undefined()}, true, true)) return false;
     return true;
 }
+bool installWidgetPublic(Object prototype, Object descriptors) {
+    const auto adapt = [&](Value original, Method kind, const Arguments& captures, int length, Value& result) {
+        Value name, descriptor;
+        if (!get(original, "name", name) || !name->IsString() || !original.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("prototype")).ToLocal(&descriptor)) return false;
+        const v8::String::Utf8Value text(isolate(), name);
+        if (!*text || !make(kind, *text, length, captures, result, descriptor->IsObject(), true)) return false;
+        if (descriptor->IsObject()) {
+            Value prototype;
+            if (!get(result, "prototype", prototype)) return false;
+            v8::PropertyDescriptor constructor(result, true);
+            constructor.set_configurable(true);
+            constructor.set_enumerable(false);
+            if (!prototype.As<v8::Object>()->DefineProperty(context(), key("constructor"), constructor).FromMaybe(false)) return false;
+        }
+        return true;
+    };
+    const auto property = [&](const char* name, const char* getter, const char* setter, int index = -1) {
+        Value expected, current, read, write, selected, configurable, enumerable;
+        if (!get(descriptors, name, expected) || !prototype->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&current)) return false;
+        if (!expected->IsObject() || !current->IsObject() || !get(current, "configurable", configurable) || !configurable->IsTrue()) return true;
+        if (!get(expected, "get", read) || !get(current, "get", selected)) return false;
+        if (!read->StrictEquals(selected)) return true;
+        if (!adapt(read, WIDGET_PUBLIC_GET, {key(getter)}, 0, read) || !get(current, "set", write)) return false;
+        if (setter) {
+            if (!get(expected, "set", selected)) return false;
+            if (write->StrictEquals(selected) && !adapt(write, WIDGET_PUBLIC_SET, {key(setter), v8::Integer::New(isolate(), index)}, 1, write)) return false;
+        }
+        if (!get(current, "enumerable", enumerable)) return false;
+        v8::PropertyDescriptor descriptor(read, write);
+        descriptor.set_configurable(true);
+        descriptor.set_enumerable(truth(enumerable));
+        return prototype->DefineProperty(context(), key(name), descriptor).FromMaybe(false);
+    };
+    if (!property("target", "getTarget", "setTarget") || !property("_target", "getTarget", "setStoredTarget")) return false;
+    int index = 0;
+    for (const char* suffix : {"Top", "Bottom", "Left", "Right", "HorizontalCenter", "VerticalCenter"}) {
+        const std::string part(suffix);
+        if (!property(("isAbsolute" + part).c_str(), ("getIsAbsolute" + part).c_str(), ("setIsAbsolute" + part).c_str()) ||
+            !property(("_isAbs" + part).c_str(), ("getIsAbsolute" + part).c_str(), "setStoredAbsolute", index++) ||
+            !property(("isAlign" + part).c_str(), ("getIsAlign" + part).c_str(), ("setIsAlign" + part).c_str())) return false;
+    }
+    for (const auto& entry : {std::pair<const char*, const char*>{"isStretchWidth", "getIsStretchWidth"}, {"isStretchHeight", "getIsStretchHeight"}})
+        if (!property(entry.first, entry.second, nullptr)) return false;
+    const char* const names[]{"_dirty", "_hadAlignOnce", "_originalWidth", "_originalHeight"};
+    const char* const getters[]{"getDirty", "getHadAlignOnce", "getOriginalWidth", "getOriginalHeight"};
+    const char* const setters[]{"setDirtyValue", "setHadAlignOnce", "setOriginalWidth", "setOriginalHeight"};
+    for (unsigned i = 0; i < 4; ++i)
+        if (!property(names[i], getters[i], setters[i])) return false;
+    for (const char* name : {"setDirty", "updateAlignment"}) {
+        Value expected, current, original, selected, configurable, enumerable, writable, replacement;
+        if (!get(descriptors, name, expected) || !prototype->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&current)) return false;
+        if (!expected->IsObject() || !current->IsObject() || !get(current, "configurable", configurable) || !configurable->IsTrue()) continue;
+        if (!get(expected, "value", original) || !get(current, "value", selected)) return false;
+        if (!original->StrictEquals(selected)) continue;
+        if (!adapt(original, WIDGET_PUBLIC_CALL, {key(name)}, 0, replacement) || !get(current, "writable", writable) || !get(current, "enumerable", enumerable)) return false;
+        v8::PropertyDescriptor descriptor(replacement, truth(writable));
+        descriptor.set_configurable(true);
+        descriptor.set_enumerable(truth(enumerable));
+        if (!prototype->DefineProperty(context(), key(name), descriptor).FromMaybe(false)) return false;
+    }
+    return true;
+}
 bool labelPublicCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     Value setup, field, backend, value, native, method, ignored;
     if (!data->Get(context(), 1).ToLocal(&setup) || !data->Get(context(), 2).ToLocal(&field) || !data->Get(context(), 3).ToLocal(&backend)) return false;
@@ -9446,6 +9511,18 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return true;
     }
     if (kind == WIDGET_BOOTSTRAP) return capture(1, value) && dynamic(value, "init", {}, ignored);
+    if (kind == WIDGET_PUBLIC_GET || kind == WIDGET_PUBLIC_SET || kind == WIDGET_PUBLIC_CALL) {
+        Value native, method;
+        if (!capture(1, name) || !get(receiver, "_native", native) || !get(native, name, method)) return false;
+        Arguments values;
+        if (kind == WIDGET_PUBLIC_SET) {
+            Value index;
+            if (!capture(2, index)) return false;
+            if (index.As<v8::Int32>()->Value() >= 0) values.push_back(index);
+            values.push_back(arg(0));
+        }
+        return call(method, native, values, kind == WIDGET_PUBLIC_GET ? result : ignored);
+    }
     if (kind == DYNAMIC_ATLAS_INIT) return capture(1, value) && get(value, "CLEANUP_IMAGE_CACHE", value) && set(receiver, "enabled", v8::Boolean::New(isolate(), !truth(value)));
     if (kind == CONSTANT_GET) return capture(1, result);
     if (kind == ROOT_SET_PIPELINE) {
@@ -11844,6 +11921,10 @@ bool configure_native_node_views(Object metadata, Value& response) {
             }
         }
     }
+    if (!get(metadata, "widget", setup)) return false;
+    if (setup->IsObject()) {
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installWidgetPublic(prototype.As<v8::Object>(), descriptors.As<v8::Object>())) return false;
+    }
     if (!get(metadata, "widgetBootstrap", setup)) return false;
     if (setup->IsObject()) {
         initialize();
@@ -12342,6 +12423,8 @@ bool configure_native_node_views(Object metadata, Value& response) {
             if (name->StrictEquals(key("Label"))) {
                 if (!get(restoration, "dependencies", dependencies) || !get(dependencies, "api", api)) return false;
                 if (api->IsObject() && !installLabelPublic(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), dependencies)) return false;
+            } else if (name->StrictEquals(key("Mask"))) {
+                if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "type", SYSTEM_GET, 0, true, NO_SETTER, {key("_type")}, true, true)) return false;
             } else if (name->StrictEquals(key("Graphics"))) {
                 if (!get(restoration, "dependencies", dependencies)) return false;
                 if (dependencies->IsObject()) {
@@ -12400,6 +12483,10 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!captureUICloneDefaults()) return false;
         for (const char* field : {"width", "height"})
             if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), field, VIEW_MEMBER_GET, 0, true, NO_SETTER, {key("_contentSize"), key(field)}, true, true)) return false;
+        for (const auto& entry : {std::pair<const char*, const char*>{"contentSize", "_contentSize"}, {"anchorPoint", "_anchorPoint"}})
+            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, SYSTEM_GET, 0, true, NO_SETTER, {key(entry.second)}, true, true)) return false;
+        for (const auto& entry : {std::pair<const char*, const char*>{"anchorX", "x"}, {"anchorY", "y"}})
+            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, VIEW_MEMBER_GET, 0, true, NO_SETTER, {key("_anchorPoint"), key(entry.second)}, true, true)) return false;
         if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onPreDestroy", UI_PRE_DESTROY, 0, false, NO_SETTER, {})) return false;
         for (const char* name : {"getBoundingBox", "getBoundingBoxToWorld"})
             if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), name, UI_BOUNDS, 0, false, NO_SETTER, {key(name)}, true, true)) return false;
