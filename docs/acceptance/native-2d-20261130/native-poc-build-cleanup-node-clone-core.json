@@ -1,0 +1,58 @@
+{
+  "sourceCommit": "63039406ce14680095940876674b4edd57939d68",
+  "deletedGiB": 35.299455486238,
+  "deletedTargetsAbsent": true,
+  "preserved": [
+    "Active caches and all baseline snapshots",
+    "SDKs and Resources",
+    "Executables, logs and acceptance evidence"
+  ],
+  "allProtectedHashesUnchanged": true,
+  "protectedHashesVerified": 130,
+  "freeBeforeGiB": 294.1746406555176,
+  "status": "Verified PoC duplicate runtime cleanup after native clone core",
+  "referenceDLLsVerified": 41,
+  "freeAfterGiB": 328.6767349243164,
+  "temporaryRunDirectories": 540,
+  "deletedFiles": 22140,
+  "deletedBytes": 37902501720,
+  "maintenancePolicy": [
+    "Check free disk space before each PoC build batch",
+    "Clean hash-identical temporary runtime copies after accepted milestones",
+    "Keep active caches, rollback snapshots, SDKs and acceptance evidence",
+    "Validate absolute deletion paths and skip reparse points"
+  ],
+  "date": "2026-11-30",
+  "limitation": "Replaying cleaned temporary run folders requires copying their hash-identical DLLs from the recorded reference",
+  "evidence": [
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-clone-core-dll-scan.json",
+      "sha256": "8B3C2B04461475BA7F221120E8CD99620AAC1DD510EBC64EB983ABEAD4999A68"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-010443-5172.jsonl",
+      "sha256": "3CB744E98805DAE623D1F0471C5D78459B4968DDA85C96725F95F6AF694A100A"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-clone-core-deleted.jsonl",
+      "sha256": "BAC79ACB3215EEC5DB2AA6975C03FF3A383BD845B9D06946787F90F56FAA8328"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-clone-core-protected.json",
+      "sha256": "3A1608C8C2BB43398BF51B04503FBB93E1CE437AFA82E086C890363F01B8F2EC"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-clone-core-cleanup.json",
+      "sha256": "8738B4EACCBD3729725009440F155B5A021C586D96A87051C51DDC62EB396EC4"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-clone-core-cleanup.log",
+      "sha256": "2B3A43B6F2DBFE2B3C51975C100DC39D0D8055155B59D18E4249D43D43AA4D35"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\cleanup-clone-core-duplicates.ps1",
+      "sha256": "226AAD84774CDD8FFF90820F5AD65ADBA8C0E28A81CB5AFE0FFA7D08202778C6"
+    }
+  ],
+  "goalComplete": false
+}

@@ -107,4 +107,3 @@ ScriptComponent 先创建 C++ 身份，再通过显式私有适配点处理用�
 ON/OFF 各50轮无 VM 克隆及19项核心测试通过。Native 模型 PoC 与完整旧路径 PoC 保留原有 RichText 布局/材质断言及100轮、12,800个节点/布局包装对象、10次GC检查。Windows 原有输入、所有权、公开 API、根访问、Widget 和 Button 共1,570个区间无引擎脚本，另8个触摸包仅按需执行用户函数；旧 SDK、普通 Release ON、Camera/Canvas、Widget 和组合绘制、47项 Jest、clang-format 12.0.1 与最终 ON 栈72字节通过。GL 测试严格串行，开关切换时完整重编译引擎与调用方。
 
 复验：`node native/tests/2d-poc/verify-node-clone-core.cjs`。[检查点](acceptance/native-2d-20261130/native-node-clone-core-checkpoint.json)冻结当前源码、核心及播放器二进制、编译清单、SDK、原始日志和生成绑定。此检查点只验收 C++ 复制核心及其回归：JSB 通用克隆仍是既有实现，下一步必须接入真实用户构造/字段并切换入口，再接 Scene/SceneGlobals、Prefab 和脚本引擎基类构造。完整当前源码 Windows 队列、启动稳定性、发布回退、性能、Debug/Editor、真实平台输入/像素及其他平台门禁仍开放。
-
