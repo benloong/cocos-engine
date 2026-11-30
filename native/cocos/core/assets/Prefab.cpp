@@ -13,8 +13,10 @@ struct Prefab::Cache {
     size_t references{1};
     ~Cache() {
         if (cleanup) cleanup(metadata);
-        root->destroyImmediate();
-        root->release();
+        if (root) {
+            root->destroyImmediate();
+            root->release();
+        }
     }
 };
 
@@ -31,8 +33,25 @@ void Prefab::clearNativeCache() {
 }
 
 Prefab::Cache *Prefab::retainCache() const {
-    if (_nativeCache) ++_nativeCache->references;
+    retainCache(_nativeCache);
     return _nativeCache;
+}
+
+Prefab::Cache *Prefab::createCache(void *metadata, CacheCleanup cleanup) {
+    try {
+        return new Cache{nullptr, metadata, cleanup};
+    } catch (...) {
+        if (cleanup) cleanup(metadata);
+        throw;
+    }
+}
+
+void Prefab::retainCache(Cache *cache) {
+    if (cache) ++cache->references;
+}
+
+size_t Prefab::getCacheReferenceCount(const Cache *cache) {
+    return cache ? cache->references : 0;
 }
 
 void Prefab::releaseCache(Cache *cache) {
@@ -40,7 +59,7 @@ void Prefab::releaseCache(Cache *cache) {
 }
 
 Node *Prefab::instantiateCache(Cache *cache, NodeCloneContext &context) {
-    if (!cache) return nullptr;
+    if (!cache || !cache->root) return nullptr;
     ++cache->references;
     auto *previous = context._snapshotMetadata;
     context._snapshotMetadata = cache->metadata;

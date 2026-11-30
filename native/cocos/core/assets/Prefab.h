@@ -40,6 +40,9 @@ public:
     // Takes metadata ownership on every outcome, including capture failure.
     bool compileCreateFunction(NodeCloneContext &capture, void *metadata, CacheCleanup cleanup);
     Cache *retainCache() const;
+    static Cache *createCache(void *metadata, CacheCleanup cleanup);
+    static void retainCache(Cache *cache);
+    static size_t getCacheReferenceCount(const Cache *cache);
     static void releaseCache(Cache *cache);
     static Node *instantiateCache(Cache *cache, NodeCloneContext &context);
     double getInstantiationCount() const { return _instantiatedTimes; }

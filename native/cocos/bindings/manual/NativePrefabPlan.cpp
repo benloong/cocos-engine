@@ -3,6 +3,7 @@
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <string>
     #include <unordered_map>
+    #include "bindings/jswrapper/SeApi.h"
     #include "core/data/Object.h"
 namespace cc::bindings {
 namespace {
@@ -20,10 +21,65 @@ enum Expression { CONSTANT,
                   REFERENCE,
                   MODULE };
 NativePrefabPlanServices operations{};
+struct PlanOwner {
+    Prefab::Cache *cache{nullptr};
+    v8::Global<v8::Function> function;
+    bool rooted{false};
+    bool functionClaim{true};
+};
+std::unordered_map<Prefab::Cache *, PlanOwner *> plans;
+v8::Isolate *installed{nullptr};
 v8::Isolate *isolate() { return v8::Isolate::GetCurrent(); }
 v8::Local<v8::Context> context() { return isolate()->GetCurrentContext(); }
 Value undefined() { return v8::Undefined(isolate()); }
 v8::Local<v8::String> key(const char *text) { return v8::String::NewFromUtf8(isolate(), text).ToLocalChecked(); }
+v8::Local<v8::Private> cacheKey() { return v8::Private::ForApi(isolate(), key("cc.prefab.plan.cache")); }
+void destroyPlan(void *data) noexcept {
+    auto *owner = static_cast<PlanOwner *>(data);
+    plans.erase(owner->cache);
+    owner->function.Reset();
+    delete owner;
+}
+void collected(const v8::WeakCallbackInfo<PlanOwner> &info) {
+    auto *owner = info.GetParameter();
+    owner->function.Reset();
+    owner->functionClaim = false;
+    Prefab::releaseCache(owner->cache);
+}
+void collectRoots(v8::Isolate *, v8::GCType, v8::GCCallbackFlags) {
+    for (const auto &entry : plans) {
+        auto &owner = *entry.second;
+        if (!owner.functionClaim || owner.function.IsEmpty()) continue;
+        const bool rooted = Prefab::getCacheReferenceCount(owner.cache) > 1;
+        if (rooted == owner.rooted) continue;
+        if (rooted)
+            owner.function.ClearWeak();
+        else
+            owner.function.SetWeak(&owner, collected, v8::WeakCallbackType::kParameter);
+        owner.rooted = rooted;
+    }
+}
+void initialize() {
+    if (installed) return;
+    installed = isolate();
+    installed->AddGCPrologueCallback(collectRoots);
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
+        installed->RemoveGCPrologueCallback(collectRoots);
+        const auto previous = plans;
+        plans.clear();
+        for (const auto &entry : previous) {
+            auto *owner = entry.second;
+            owner->function.Reset();
+            owner->rooted = false;
+            if (owner->functionClaim) {
+                owner->functionClaim = false;
+                Prefab::releaseCache(owner->cache);
+            }
+        }
+        installed = nullptr;
+        operations = {};
+    });
+}
 Value number(uint32_t value) { return v8::Integer::NewFromUnsigned(isolate(), value); }
 bool truth(Value value) { return value->BooleanValue(isolate()); }
 bool get(Value owner, Value name, Value &result) {
@@ -360,7 +416,9 @@ bool resolve(Value expression, Array values, Value &result, uint32_t &pending) {
     return true;
 }
 void executeBody(const v8::FunctionCallbackInfo<v8::Value> &arguments) {
-    const auto plan = arguments.Data().As<v8::Array>();
+    Value stored;
+    if (!arguments.Data().As<v8::Array>()->Get(context(), 0).ToLocal(&stored)) return;
+    const auto plan = stored.As<v8::Array>();
     auto values = v8::Array::New(isolate(), static_cast<int>(plan->Length()));
     struct Frame {
         uint32_t index;
@@ -446,11 +504,35 @@ void executeBody(const v8::FunctionCallbackInfo<v8::Value> &arguments) {
     if (values->Get(context(), 0).ToLocal(&result)) arguments.GetReturnValue().Set(result);
 }
 void execute(const v8::FunctionCallbackInfo<v8::Value> &arguments) {
+    Value stored;
+    if (!arguments.Data().As<v8::Array>()->Get(context(), 1).ToLocal(&stored)) return;
+    auto *cache = static_cast<Prefab::Cache *>(stored.As<v8::External>()->Value());
+    Prefab::retainCache(cache);
     v8::TryCatch catcher(isolate());
-    executeBody(arguments);
+    try {
+        executeBody(arguments);
+    } catch (...) {
+        Prefab::releaseCache(cache);
+        throw;
+    }
+    Prefab::releaseCache(cache);
     if (catcher.HasCaught()) catcher.ReThrow();
 }
 } // namespace
+Prefab::Cache *retainNativePrefabPlan(Value function) {
+    if (!function->IsFunction()) return nullptr;
+    Value stored;
+    if (!function.As<v8::Object>()->GetPrivate(context(), cacheKey()).ToLocal(&stored) || !stored->IsExternal()) return nullptr;
+    auto *cache = static_cast<Prefab::Cache *>(stored.As<v8::External>()->Value());
+    if (plans.find(cache) == plans.end()) return nullptr;
+    Prefab::retainCache(cache);
+    return cache;
+}
+bool invokeNativePrefabPlan(Prefab::Cache *cache, Value redirect, Value &result) {
+    const auto found = plans.find(cache);
+    return found != plans.end() && !found->second->function.IsEmpty() &&
+           found->second->function.Get(isolate())->Call(context(), undefined(), 1, &redirect).ToLocal(&result);
+}
 bool compileNativePrefabPlan(Value source, NativePrefabPlanServices services, Value &result) {
     operations = services;
     bool node;
@@ -476,7 +558,18 @@ bool compileNativePrefabPlan(Value source, NativePrefabPlanServices services, Va
     Value root;
     if (!capture.object(source, CONSTRUCTOR, true, root)) return false;
     v8::Local<v8::Function> function;
-    if (!v8::Function::New(context(), execute, capture.nodes, 1, v8::ConstructorBehavior::kAllow).ToLocal(&function)) return false;
+    initialize();
+    auto *owner = new PlanOwner;
+    owner->cache = Prefab::createCache(owner, destroyPlan);
+    const auto data = list({capture.nodes, v8::External::New(isolate(), owner->cache)});
+    if (data.IsEmpty() || !v8::Function::New(context(), execute, data, 1, v8::ConstructorBehavior::kAllow).ToLocal(&function) ||
+        !function->SetPrivate(context(), cacheKey(), v8::External::New(isolate(), owner->cache)).FromMaybe(false)) {
+        Prefab::releaseCache(owner->cache);
+        return false;
+    }
+    owner->function.Reset(isolate(), function);
+    owner->function.SetWeak(owner, collected, v8::WeakCallbackType::kParameter);
+    plans.emplace(owner->cache, owner);
     result = function;
     return true;
 }

@@ -8,6 +8,7 @@
 #include "bindings/event/EventDispatcher.h"
 #include "bindings/jswrapper/SeApi.h"
 #include "bindings/manual/NativeCallbackStorage.h"
+#include "bindings/manual/NativePrefabPlan.h"
 #include "bindings/manual/jsb_conversions.h"
 #include "bindings/manual/jsb_frame_maintenance.h"
 #include "bindings/manual/jsb_input_dispatch.h"
@@ -745,6 +746,59 @@ static bool retainNativeNodeTouchState(se::State& s) {
 }
 SE_BIND_FUNC(retainNativeNodeTouchState)
 #if defined(CC_NATIVE_WIDGET_PROBE)
+struct CacheClaim {
+    cc::Prefab::Cache* cache;
+    bool survivesVM;
+};
+static std::vector<CacheClaim> cacheClaims;
+static void releaseCacheClaims() {
+    for (auto& claim : cacheClaims) {
+        if (claim.cache && !claim.survivesVM) {
+            cc::Prefab::releaseCache(claim.cache);
+            claim.cache = nullptr;
+        }
+    }
+}
+static bool nativePrefabPlanClaim(se::State& s) {
+    if (s.args().size() != 2 || !s.args()[0].isString()) return false;
+    const auto action = s.args()[0].toString();
+    if (action == "retain" || action == "retainAcrossVM") {
+        if (!s.args()[1].isObject()) return false;
+        auto* cache = cc::bindings::retainNativePrefabPlan(s.args()[1].toObject()->_getJSObject());
+        if (!cache) return false;
+        s.rval().setUint32(static_cast<uint32_t>(cacheClaims.size()));
+        cacheClaims.push_back({cache, action == "retainAcrossVM"});
+        return true;
+    }
+    if (!s.args()[1].isNumber()) return false;
+    const auto index = s.args()[1].toUint32();
+    if (index >= cacheClaims.size() || !cacheClaims[index].cache) return false;
+    auto* cache = cacheClaims[index].cache;
+    if (action == "count") {
+        s.rval().setUint32(static_cast<uint32_t>(cc::Prefab::getCacheReferenceCount(cache)));
+        return true;
+    }
+    if (action == "release") {
+        cacheClaims[index].cache = nullptr;
+        cc::Prefab::releaseCache(cache);
+        return true;
+    }
+    if (action != "invoke") return false;
+    auto* isolate = v8::Isolate::GetCurrent();
+    v8::TryCatch catcher(isolate);
+    v8::Local<v8::Value> result;
+    if (!cc::bindings::invokeNativePrefabPlan(cache, v8::Undefined(isolate), result)) {
+        if (catcher.HasCaught()) {
+            catcher.ReThrow();
+            return false;
+        }
+        s.rval().setBoolean(false);
+        return true;
+    }
+    se::internal::jsToSeValue(isolate, result, &s.rval());
+    return true;
+}
+SE_BIND_FUNC(nativePrefabPlanClaim)
 // Raw native claims only: this probe must never hold a se::Value or JS root.
 static std::vector<cc::CCObject*> ownershipClaims;
 static void releaseOwnershipClaims() {
@@ -816,6 +870,7 @@ static bool registerProbe(se::Object* global) {
 #if defined(CC_NATIVE_WIDGET_PROBE)
     se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseWidgetNativeProbe);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseOwnershipClaims);
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseCacheClaims);
 #endif
     return global->defineFunction("beginComponentPerf", _SE(beginWindow)) && global->defineFunction("endComponentPerf", _SE(endWindow)) && global->defineFunction("dispatchNativeNodeEvent", _SE(dispatchNativeNodeEvent)) && global->defineFunction("mutateNativeNodeTransform", _SE(mutateNativeNodeTransform)) && global->defineFunction("dispatchNativeNodeSignals", _SE(dispatchNativeNodeSignals)) && global->defineFunction("runNativeSystems", _SE(runNativeSystems)) && global->defineFunction("isNativeSchedulerSystem", _SE(isNativeSchedulerSystem)) && global->defineFunction("probeNativeProperty", _SE(probeNativeProperty)) && global->defineFunction("probeNativeObjectOps", _SE(probeNativeObjectOps)) && global->defineFunction("readNativeChildOrder", _SE(readNativeChildOrder)) && global->defineFunction("setNativeUIOrder", _SE(setNativeUIOrder)) && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState)) && global->defineFunction("mutateNativeUILayout", _SE(mutateNativeUILayout)) && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance)) && global->defineFunction("runNativeInputFrame", _SE(runNativeInputFrame)) && global->defineFunction("runNativePointerCache", _SE(runNativePointerCache)) && global->defineFunction("runNativePointerIngress", _SE(runNativePointerIngress)) && global->defineFunction("runNativePointerCallback", _SE(runNativePointerCallback)) && global->defineFunction("inspectNativeCallbacks", _SE(inspectNativeCallbacks))
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
@@ -823,7 +878,7 @@ static bool registerProbe(se::Object* global) {
 #endif
            && global->defineFunction("runNativeNodeMouse", _SE(runNativeNodeMouse)) && global->defineFunction("runNativeInputDispatch", _SE(runNativeInputDispatch)) && global->defineFunction("runNativeNodeTouch", _SE(runNativeNodeTouch)) && global->defineFunction("runNativePointerInput", _SE(runNativePointerInput)) && global->defineFunction("makeNativeTouch", _SE(makeNativeTouch)) && global->defineFunction("runNativeTouchCore", _SE(runNativeTouchCore)) && global->defineFunction("runNativeNodeTouchState", _SE(runNativeNodeTouchState)) && global->defineFunction("retainNativeNodeTouchState", _SE(retainNativeNodeTouchState)) && global->defineFunction("runNativeBatcher", _SE(runNativeBatcher))
 #if defined(CC_NATIVE_WIDGET_PROBE)
-           && global->defineFunction("runNativeWidgetOperations", _SE(runNativeWidgetOperations)) && global->defineFunction("nativeNodeShellProbe", _SE(nativeNodeShellProbe)) && global->defineFunction("nativeOwnershipClaim", _SE(nativeOwnershipClaim))
+           && global->defineFunction("runNativeWidgetOperations", _SE(runNativeWidgetOperations)) && global->defineFunction("nativeNodeShellProbe", _SE(nativeNodeShellProbe)) && global->defineFunction("nativeOwnershipClaim", _SE(nativeOwnershipClaim)) && global->defineFunction("nativePrefabPlanClaim", _SE(nativePrefabPlanClaim))
 #endif
         ;
 }

@@ -1,6 +1,15 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #pragma once
 #include "bindings/jswrapper/config.h"
+#if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    #include <v8.h>
+    #include "core/assets/Prefab.h"
+namespace cc::bindings {
+// Internal native callers may retain a creating function without a JS root.
+Prefab::Cache *retainNativePrefabPlan(v8::Local<v8::Value> function);
+bool invokeNativePrefabPlan(Prefab::Cache *cache, v8::Local<v8::Value> redirect, v8::Local<v8::Value> &result);
+} // namespace cc::bindings
+#endif
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <v8.h>
     #include <functional>
@@ -18,8 +27,8 @@ struct NativePrefabPlanServices {
     bool (*defaultValue)(Value, Value &);
     bool (*equals)(Value, Value, Value, Value &);
 };
-// Cached property instructions are private callback data. They hold no global
-// roots and are neither a script API nor serialization/deserialization code.
+// Cached instructions are private callback data. Native Cache claims keep
+// their creating function reachable only while a native caller requires it.
 bool compileNativePrefabPlan(v8::Local<v8::Value> source, NativePrefabPlanServices services, v8::Local<v8::Value> &result);
 } // namespace cc::bindings
 #endif
