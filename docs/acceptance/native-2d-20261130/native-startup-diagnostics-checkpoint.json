@@ -1,0 +1,1287 @@
+{
+  "date": "2026-11-30",
+  "sourceBaseCommit": "69346a3062",
+  "directory": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle",
+  "status": "Retained empty-log invalid-handle startup failure was not reproduced in focused fresh/reused-directory runs; independent capture tool calibrated; cause unresolved",
+  "player": {
+    "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/native-2d-m6-gpu.exe",
+    "sha256": "7beb304c98a7d880e331063e3e2039a14fa8b264d24495217e8f091410ae9f0c"
+  },
+  "nativeSDK": {
+    "path": "native/tests/2d-poc/build/native-director-stage3/prefab-defaults/data/src/cocos-js/cc.js",
+    "sha256": "4ff2a08f0c7ab9a6f9126e51aae25ad62e8f9b83d565b2c076d2a865c9813308"
+  },
+  "webSDK": {
+    "path": "native/tests/2d-poc/build/graphics-gpu-project/build/web-mobile/cocos-js/cc.js",
+    "sha256": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db"
+  },
+  "sources": [
+    {
+      "path": "native/tests/2d-poc/startup-debugger.cpp",
+      "sha256": "4d0e6af0f2d1fb43288ca65a62781f49b5a8790dd3acbdb51085aa4259bab7b5"
+    },
+    {
+      "path": "native/tests/2d-poc/run-native-startup-diagnostics.cjs",
+      "sha256": "260181f234c22894af116aefc6a84136133d67507076920d6d6cb1812e0182e4"
+    },
+    {
+      "path": "native/tests/2d-poc/verify-native-startup-diagnostics.cjs",
+      "sha256": "7f823a768c7680adb477d43c77a91fba2684d6afee1e7ba907e4f6e2cb0e3363"
+    },
+    {
+      "path": "native/tests/2d-poc/run-root-owner.cjs",
+      "sha256": "d3cee404f7366b26dfc25b47e07296c646ef5653ce1285e67477b42fecf49411"
+    },
+    {
+      "path": "native/tests/2d-poc/root-owner-fixture.js",
+      "sha256": "30c3701fa75e257ac9f38fcdf6dd11f68c9102fe11990a433759ee201566c606"
+    },
+    {
+      "path": "docs/native-startup-diagnostics.md",
+      "sha256": "662a93d3fa4820ad6a4e1e6dcf3f19bc0d7cfe74be2736643b41c07177394e9c"
+    },
+    {
+      "path": "docs/native-frame-runtime-plan.md",
+      "sha256": "c462aff7bdce5414102630190d051ccd81c61f23e66a12df7b6c2e5112773acd"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/cleanup-candidates.json",
+      "sha256": "4589c152062d78b99fd63650bbcecd6b01c165b70bd56a6dfc6b676f7f0fed48"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/cleanup-deleted.jsonl",
+      "sha256": "7c8822d523a709a47a755020f4d57f3d875a36ea56f1cf3ae839013a4aa42b13"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/cleanup-sources.json",
+      "sha256": "44458e8851b818b94b871fd6592b22c6abd716f944d472d88332a6a99e3b82da"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/cleanup-summary.json",
+      "sha256": "b5bce87a7db3516daf7a7d31808cdcaf7c3f4cf93b5213d26dcd7604430816a8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/cleanup.ps1",
+      "sha256": "ed6305930926c7bf03bf6fe7f833181678c1e895db9d229e8a69919f68f28326"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/controls.json",
+      "sha256": "1b29cd8986bddb61baa768819a50539113bcfc1573baf03303d81aa81b21e903"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-1.json",
+      "sha256": "ed737506050ab86fa91c037855321e24c668b43c98ac5e8547ed4df861f6b66e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-1.log",
+      "sha256": "b323de7855bddaa33a6959995ac5df543d9a90bab77be2299153cbfcb9915b14"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-10.json",
+      "sha256": "b8c96107d7b1b98d15e6135182c9b2421c6471b0bb43f83f36a83d422a37949a"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-10.log",
+      "sha256": "d93b25cbeb897b2bdab553d87e78aced1e3c2149938be61f11e5ab4b8c647033"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-11.json",
+      "sha256": "03569c100f023227e2ec56c1df9e0ed635afb37232eb7cd3812e96de7cebcde1"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-11.log",
+      "sha256": "ac325f10421a8594103eb774435a429b28cc38e267ff1d0af834c48797120870"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-12.json",
+      "sha256": "24a660fa87163ed75d0d55642220fe76f96ed1a31c98401ca00e95597acd64ca"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-12.log",
+      "sha256": "80cc5ec56a59afea56eb22c8a3db1e896b161427f2ca60ced9e2226fd23bab7a"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-13.json",
+      "sha256": "23939a1384b69e7fd976df379c4907e3fd10f8932caa06061a2e22c659a40f4c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-13.log",
+      "sha256": "443bc0c87efe2d88b6aa238dbda16ace71504da0b38906bcbc137b44063e1075"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-14.json",
+      "sha256": "a39bd528b1f2624f3eb0b0eec6de1330db1ffe784364449aa16c73397900c95b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-14.log",
+      "sha256": "9241b12ed43796d596f5f0eb28174ded0eee05b83c861d6ff222fad944ebf3b0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-15.json",
+      "sha256": "9f909ffa8009599b3b879ec38f3afaf2bfb3e2251cb8efa8874fb0cee9be26c9"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-15.log",
+      "sha256": "e35c4f9b001286e53da5b100b644f5980039cfd39a55afd0d773986f09bae42d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-16.json",
+      "sha256": "b1214eeda70e2d3166b6575ad2582d90f722a7048a8888e7cfac81594973f92e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-16.log",
+      "sha256": "4db4ce9e3cf85174dbd1f69e84ae0baffe85b52e360067a40498eb8e4f6c19fc"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-17.json",
+      "sha256": "8e114708918a416fd20bf547c64e47982615dccec56e9b46713710d28e649e60"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-17.log",
+      "sha256": "9ece29ea8dec9a0ebe0a2c566c6aa60635f132c9dfa02ee70cdf08e23070d3ed"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-18.json",
+      "sha256": "2d804ae5bef290382ca8ce3b6687340cd16512bb8f257881ce3228e92f55143a"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-18.log",
+      "sha256": "7a62c776cee350cec11d4283fb84d3917060c2aa73f4e1695d8895dbe1e1179e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-19.json",
+      "sha256": "31fe020bc8c093ff05d4d8c650d7b5fc693bd9bc49f0d53ad7179f477477c92d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-19.log",
+      "sha256": "390e3e699a980a012c7b72f71f72b1f41cfde18b97f1536ad05a6cfaaddb456e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-2.json",
+      "sha256": "ddc9b2f4b1423e7ff437a6d96342c63e77beb2e524fc26d9dcd7ba5f99cb26be"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-2.log",
+      "sha256": "b183642bee6000782f724aa8a71187f72b5e36cb77d8f2708a172b6d7af763dd"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-20.json",
+      "sha256": "aab546cb9505d999225c7ce23abd6c96417b0131a72f1c02c5f81288b609ffc0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-20.log",
+      "sha256": "00a226c894f9451c6b1f0f52a897b3aec371c5393a542838c62ba68538a3351f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-3.json",
+      "sha256": "0cdde777a36e93d4b6518ca281ebf9707cfd5a35283a4bc5d720dd9deb8a7854"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-3.log",
+      "sha256": "374320be9350d5fb6aea1839143f0fbdd0b2d3b216ed9400b4844bdcab1cdd0c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-4.json",
+      "sha256": "295737d73eac45e3b6569873e1e8129f09364aed668eff4671fc617a6b5760b3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-4.log",
+      "sha256": "7e64c54682ebddcffc5c86a0457bbbb3bbe23671ab06ce32a9c97af2a4a885bb"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-5.json",
+      "sha256": "07030535de0c5e7d011910c0d19272ce14d6b18a76e98da0a5e6a4d8416b5e9e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-5.log",
+      "sha256": "013800f2e869533b6d778cc004b27923ce171bfef6ed7ecafc9b1e2023059b97"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-6.json",
+      "sha256": "50c3aadc790257210c2f47eb8f82fcfa4bd7347a427ca92c9b00903b9453dbab"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-6.log",
+      "sha256": "234bfeaba31302c57106b3773800f73c905217686fb229988bddae0f29fb38e0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-7.json",
+      "sha256": "4c4386dec9baa48aa46bb8239d29b1c4976b908739bf6f5a60155b2e68c3cce3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-7.log",
+      "sha256": "9e1c7c626fbd3ee50a3c9a8a3a9210789e33a19a71dee2318bc67a74b39ae246"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-8.json",
+      "sha256": "6ba14b08f63784f4a31a7c1cce9012db779f96521e2f9bee6d690a70ac2243ba"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-8.log",
+      "sha256": "75e2d8a5b3a12e70766bde785035e463046d6abe6fb3f772723e21a3490fadb2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-9.json",
+      "sha256": "2deb5603c3ad24f2114e87d51135ecdfbf4ab748cb2afbc9a7f1092bb15ca4b0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-9.log",
+      "sha256": "30c4ba342c23308a3362c330a6cafbe2da9f017649888863cbc496b3e8ddd728"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-results.json",
+      "sha256": "386a850446500239386caa3d70e5aaaf38b85c95b4117750060590a2aa704f4b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-player.cpp",
+      "sha256": "1a3b59972fcfd3a1b23cff850b3c65b92b3019517d51a024387be04468a6c57f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-player.exe",
+      "sha256": "609d2f7628e8f901e0991e37919e96fc0a26a45faec66e356659766669897c30"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-player.obj",
+      "sha256": "dd722b2bb0aefa8dcba39c49f5fb222e6ed0291891631cf6fe7f9f2c66a53a31"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-preload.cjs",
+      "sha256": "68c07721283337376967bfafe7111b055acb22ba3b50f5c9150741327dfb3f3b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-1.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-1.log.player.log",
+      "sha256": "8745e231840aef5643f6cc9118d8edd22e43c46101d277bd2f2232df6453f66f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-10.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-10.log.player.log",
+      "sha256": "ea05244537021ad0140e49da7d09155f9b1b1f4225130530904c986c27c903af"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-2.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-2.log.player.log",
+      "sha256": "6960efb5552c328cbf25bbcd919c05e47aa90e726e41be202b52d6d8a63534e6"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-3.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-3.log.player.log",
+      "sha256": "3c02bb6a175f770dec1b2d856522b2b62c68f38399dffe36413453d1f7baf6fc"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-4.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-4.log.player.log",
+      "sha256": "b7d32d6ae3a3d73726cef83f4c6a4ff67957752a2cf9a3447c0b1d0306db69a3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-5.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-5.log.player.log",
+      "sha256": "4bbc2c8af043c458db3012ab31b71993c9d45cbe6be0f88d5fdfac6648d3a841"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-6.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-6.log.player.log",
+      "sha256": "f698a5fd13973041d8279d2b225bdd0368e791021984dc975988bb085cf0a412"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-7.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-7.log.player.log",
+      "sha256": "79964469855ecc67a1e8e37369d781c2b9330126f6ff64231e1633ebe1e8e348"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-8.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-8.log.player.log",
+      "sha256": "53092dc612b7edbb9350f898deaaf15d31929c7954472771c563435c4362482d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-9.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-root-9.log.player.log",
+      "sha256": "dea80284c272e1fba8187d29b5b0a49c92781db7b00eee4f5a6a50a3135a3257"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/exception-control.cpp",
+      "sha256": "e648419210ae0a8d07f747ccfed08c834447e241543965ae1a676b40fbfc3b47"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/exception-control.dmp",
+      "sha256": "061404a89e51e2cab025613c91355c7f6bc1e592d62f638555c7f738f899eca4"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/exception-control.exe",
+      "sha256": "33aee3bc678e0ba0551678a50760f2463bc442c6357529ad162131419f49c579"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/exception-control.log",
+      "sha256": "ba75f5edf9fcee222af61f90f45e4e3c2bf6c3e4dae3e9913b34b355776961f3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/exception-control.log.player.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/exception-control.obj",
+      "sha256": "e74e5ef7d53d2492b93b36da1307254eb742a9cae6b885aa77f37cfa7d459dd5"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/exit-control.cpp",
+      "sha256": "609a6026fe85cc4e39cd75633fb22d1d6683cbdb7b201556c14b82fde81f7239"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/exit-control.exe",
+      "sha256": "0c8fc78d8af055937759f14de6cf1b4897e3ac13988f35d2cfd24a446028d2f7"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/exit-control.log",
+      "sha256": "b0b0150fb0e8bc503147c2ec6acb5fe14f92677192c0b58886568ad8daaf673f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/exit-control.log.player.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/exit-control.obj",
+      "sha256": "e61d039d9d2e5db0d0d9c428b43a602be9a96f660a005af647fd0c95d9eea218"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-1.json",
+      "sha256": "d8336abcf4eeae8c0919beb7920a633e56a5ce4cd91b2e947122e8d0b152e7dd"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-1.log",
+      "sha256": "4d744a2cee0eee7135e0fcaef09a748054e4c406786ddb06118b2eb231f42228"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-10.json",
+      "sha256": "b9c42d06325bf0b0cb3e585590153063fc6296fe44bba33d8591b58a1fdb4713"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-10.log",
+      "sha256": "5afa2507eb1d626836d12fee0c9869979f8713408ddbbe8c9e187057e275b05e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-11.json",
+      "sha256": "f028b957b027d09551064657876a1887c3e15469250eb92394a6fb1491ccb29f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-11.log",
+      "sha256": "403dec1d04f7d96b28c9b3d8e1c1771e7de08af3f37d24f3fdb7ba33811fb32b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-12.json",
+      "sha256": "966da4d36a2c5edee9a3b8f6a5b6183f1129fdf9fa490f160703703063853fc7"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-12.log",
+      "sha256": "3ebe80f2961549ab70da9976ce653dd3729ecd30cb2cabb5c6b3d0d6de2fd2fb"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-13.json",
+      "sha256": "91f7480483f2bf46d91840474ce8d3fe292f1bd428c66fb459ca4f872c5ab214"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-13.log",
+      "sha256": "c670d186be6585d10230e3762034b4a1759be0f9003e3a0dadc996875a570d24"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-14.json",
+      "sha256": "eb7a602c4d86217af5bb43522a0a583a644d65b24e254dfefa137e74cb01b6fc"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-14.log",
+      "sha256": "5485a69876974a24e525d28541836dcae9dfd10c0e0b3d101a71d21a666fdbc2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-15.json",
+      "sha256": "8a1133dd1b44ebc04712587bb50540efa519a73ea4eccbfd85b2617650ac6a4a"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-15.log",
+      "sha256": "d8558e23b1137d1e46aa8d24ffd9717db64d2c275c15173c00eac9e47e530d1b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-16.json",
+      "sha256": "a255ba6329a2c16fb53e92508e25ea374016b87ed30af1b5e0ed1d210654a712"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-16.log",
+      "sha256": "d29c8452cfac1153373dc9800ac3b5dca4f5f6e36da30024d5af37d732aed4bc"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-17.json",
+      "sha256": "bb911003e4eed74c7c997139c829932a67fa9d541ce8b7d7d50ea384912dc627"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-17.log",
+      "sha256": "97ec9b574b86ea5aea1a6d9eca698819fbc3a4cba69b30588aa70fe831003dd9"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-18.json",
+      "sha256": "95ba5c408c869a014553e6f2c1737f56af38c6c254f5bfb48abadd18c87227a5"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-18.log",
+      "sha256": "238afa96bcb4fc5e41b98af57c8406aa27059e1d15b4a9f8be4361906225a165"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-19.json",
+      "sha256": "f83a3895171a4025bd7edf946848a61c4e02b634b990bd041958c05c90daa34e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-19.log",
+      "sha256": "0720409755d9e0a100480ae7b4ea45cd2bf13661853844abe2a36e9141bb12a1"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-2.json",
+      "sha256": "a22d33fedf0852e5f022a0f5df554bc438de6a4881a615c8107f864166a7b1de"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-2.log",
+      "sha256": "07df8120379b3879b84e21b1ecf990fdf896ed55e286225bcbfc8fe8d7efd2a8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-20.json",
+      "sha256": "3cc18cf933eeec54f4f90395bba58a7fae9bd89a6a78d62f9c94f2a606a997f4"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-20.log",
+      "sha256": "285a691bf3724f3695ef065d5e4d885dc9033f6c0569393123ab6768a6b2602f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-3.json",
+      "sha256": "7be3561d08db2b7fd446054f37db7fec6f08fdf05efac8cbdc527e13ed377832"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-3.log",
+      "sha256": "42454119c70e1ddd8f0c5268e88082d150f8dafc3ba8334f2bb8806e91044bcb"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-4.json",
+      "sha256": "ad5aef1817cdce6456715e2094755744cd262616ed6d97f9e1c4463a20bd723a"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-4.log",
+      "sha256": "a7195c5bd6d5fbbef8203f20331f867cb8945e852a11c7d9f5b3f7ba5f78c111"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-5.json",
+      "sha256": "b04804fceb4a8c23eb98fe4a2f75ef035719fc66ac6562728d074014ea26c5d3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-5.log",
+      "sha256": "56e074249e80f3a48617de8ab75fda8c2c5db53d78eb91f46bfa61366b4dfba0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-6.json",
+      "sha256": "b38cbb812ee5928ea09cda138b6246823a1c1d5165a9330ce27166bf2c114c2b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-6.log",
+      "sha256": "9424f7ed2c9d72949887b572ad7d6893693a63b2b200a6e39824eb69fe17e9c8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-7.json",
+      "sha256": "494a92e8c12b09ada5a4ef9a5635f393019c3f4b60286b0e22699d001641430e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-7.log",
+      "sha256": "7ff82cbd938029d2e27dd198998151dc6363e8e3f17b37b5c6de53d21aa68da7"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-8.json",
+      "sha256": "ed1310aacc6a69d1283d5a4458e032636f6994c68e813af76b578c9a8da56d03"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-8.log",
+      "sha256": "0d5eaf5a2e1af158e10e5b6335546a924114c4cd448e7bd25b819385e10bbc1e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-9.json",
+      "sha256": "bb28c1fe375bb60cda017b50853c30ddc9230172cb0ec22a2363398a88627bdc"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-9.log",
+      "sha256": "d9edd028d3f20325b55783c8632f37b8e2bef268ffa2e1a99574c4534500b26f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-results.json",
+      "sha256": "9fe8941a0ed7ae01459393ee51a796c5ad33a97f8603da0170b4fa076fe341de"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/format.log",
+      "sha256": "53e5c1fef5bf1005ea5a7dc608baf7630edd62235fe0fe72c6522f62e59273c9"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/make-record.cjs",
+      "sha256": "54f2dea80ec1248975c5d790b4002497ede849065473c23365b96c255051e4e6"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/missing-control.log",
+      "sha256": "4e92f25a5360f0c6a1b69a6531177e641821896ec6205f23d843e62e9e9d7ecf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/missing-control.log.player.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/repeat-fresh.cjs",
+      "sha256": "d5665c2c538216cf15d5032a26c7371dbd2ac6e3715e22e7fa176f4f1b048f83"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/startup-debugger.exe",
+      "sha256": "d02cd9017a17b01758df59e90e7825c3963682160684291f42593393ee830f8d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/startup-debugger.obj",
+      "sha256": "459a1a6d0e3d2be71f5639ac8272bbc53ed6f1c929e5d6a32e5e7005a95bf54a"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-1.log",
+      "sha256": "4d744a2cee0eee7135e0fcaef09a748054e4c406786ddb06118b2eb231f42228"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-zWo0Fb/player.log",
+      "sha256": "0bb11b126c2a3e3497e41a1b2f797d2ab1a815f9ec92e4b50c04cd64e5c1104c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-2.log",
+      "sha256": "07df8120379b3879b84e21b1ecf990fdf896ed55e286225bcbfc8fe8d7efd2a8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-p3RE6t/player.log",
+      "sha256": "29529ee4d327e46137b6134e692e9d46dfeb6aeda97257b002006cd532f1fb03"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-3.log",
+      "sha256": "42454119c70e1ddd8f0c5268e88082d150f8dafc3ba8334f2bb8806e91044bcb"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-pRPCOe/player.log",
+      "sha256": "8e55b42eda617856567e9f5d2e9302ac61276dd2d04ce06477c1ed27c47205bd"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-4.log",
+      "sha256": "a7195c5bd6d5fbbef8203f20331f867cb8945e852a11c7d9f5b3f7ba5f78c111"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-wzXxf5/player.log",
+      "sha256": "12336c5fb59ad35033424d4157382360950bab8941112de72ff779d7731e2d02"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-5.log",
+      "sha256": "56e074249e80f3a48617de8ab75fda8c2c5db53d78eb91f46bfa61366b4dfba0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-bzEvmZ/player.log",
+      "sha256": "3d9bab7252de419405580a64462feef7a1782afc7f687d2cf14b49f1db5006a2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-6.log",
+      "sha256": "9424f7ed2c9d72949887b572ad7d6893693a63b2b200a6e39824eb69fe17e9c8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-UHTdTs/player.log",
+      "sha256": "c5ac4e01ce307c1bd0fe2ceef0fb019be6328b6ab8153a6544356611c11b1dd3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-7.log",
+      "sha256": "7ff82cbd938029d2e27dd198998151dc6363e8e3f17b37b5c6de53d21aa68da7"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-A3O7YH/player.log",
+      "sha256": "40d0cf2df810419bd0d6b183dd0dd84420c2749f4c313ae26dbbf2c5d5f1819d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-8.log",
+      "sha256": "0d5eaf5a2e1af158e10e5b6335546a924114c4cd448e7bd25b819385e10bbc1e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-MmY7mc/player.log",
+      "sha256": "36fa03d82b0e3ea806c6f6fc8ac039daad20bc92f4825d1bde5b8c0693b13ea9"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-9.log",
+      "sha256": "d9edd028d3f20325b55783c8632f37b8e2bef268ffa2e1a99574c4534500b26f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-Sw7IF2/player.log",
+      "sha256": "783d52b05a3ee1f5134f9680bd772d004a372d1c1569857ce4ec24af27bb510b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-10.log",
+      "sha256": "5afa2507eb1d626836d12fee0c9869979f8713408ddbbe8c9e187057e275b05e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-470fdm/player.log",
+      "sha256": "28dac42a101e391ac3c5822068808654c2158cee4c7a2de4bb510e3cf80faed5"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-11.log",
+      "sha256": "403dec1d04f7d96b28c9b3d8e1c1771e7de08af3f37d24f3fdb7ba33811fb32b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-GeIlWT/player.log",
+      "sha256": "d242839ddde5863b1fce7b81bc78b2fa9cadabcbda513d4c01a1ca6a89f099de"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-12.log",
+      "sha256": "3ebe80f2961549ab70da9976ce653dd3729ecd30cb2cabb5c6b3d0d6de2fd2fb"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-g0yuK6/player.log",
+      "sha256": "6c3f4e8250772e8572c92e9782e932000dc1fe4be45ec1014be3bb983e1b31af"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-13.log",
+      "sha256": "c670d186be6585d10230e3762034b4a1759be0f9003e3a0dadc996875a570d24"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-C7KASv/player.log",
+      "sha256": "17ed873fb888761b167f0572345d12ae0168bb62362f4a12962e43551899a8ce"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-14.log",
+      "sha256": "5485a69876974a24e525d28541836dcae9dfd10c0e0b3d101a71d21a666fdbc2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-sBYTAf/player.log",
+      "sha256": "89cd47be87e6c3f16c23bd881319af793b11abd8751755eddfe06a20d958826b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-15.log",
+      "sha256": "d8558e23b1137d1e46aa8d24ffd9717db64d2c275c15173c00eac9e47e530d1b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-If42MG/player.log",
+      "sha256": "b81f4ff9f43c44676049c8fa0f00e8cc9fe691bf3b5d09123cd856dd58137c35"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-16.log",
+      "sha256": "d29c8452cfac1153373dc9800ac3b5dca4f5f6e36da30024d5af37d732aed4bc"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-eQKDjl/player.log",
+      "sha256": "33591a6e23a5a36c2331eff6ed29e4a8cc991dadb25b017a4e77859b44d4e463"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-17.log",
+      "sha256": "97ec9b574b86ea5aea1a6d9eca698819fbc3a4cba69b30588aa70fe831003dd9"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-BLSnaz/player.log",
+      "sha256": "394102ecc523dee7c0a28bd16b9561d5e5e1a9c161fd6dd899bd33b92413edba"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-18.log",
+      "sha256": "238afa96bcb4fc5e41b98af57c8406aa27059e1d15b4a9f8be4361906225a165"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-OCUDE6/player.log",
+      "sha256": "fe32315171b0407ae974cac981f5dcf510dc81627dbd60517163b209ffa1520a"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-19.log",
+      "sha256": "0720409755d9e0a100480ae7b4ea45cd2bf13661853844abe2a36e9141bb12a1"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-QuEb1N/player.log",
+      "sha256": "c0ae9cef673103566571ca751ab04817d37c9d3e1640832e297b05c92de164b1"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/formal-fresh-20.log",
+      "sha256": "285a691bf3724f3695ef065d5e4d885dc9033f6c0569393123ab6768a6b2602f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-ycyhNK/player.log",
+      "sha256": "b685ed7868615089dc977b1c647850c6e06201c77ad72719af9cfa922d1bc37e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-1.log",
+      "sha256": "b323de7855bddaa33a6959995ac5df543d9a90bab77be2299153cbfcb9915b14"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-hvEyb1/player.log",
+      "sha256": "e1c54a6a35d3401c33d895a422b9ed5c28eb4a6a4d01be54d5dcc7fe00d754ad"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-hvEyb1/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-2.log",
+      "sha256": "b183642bee6000782f724aa8a71187f72b5e36cb77d8f2708a172b6d7af763dd"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-N3aCJ0/player.log",
+      "sha256": "40bcfd48fa5b262461efb1c43b49bc7113905b6feb3ea1729354d2cd04ef47d9"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-N3aCJ0/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-3.log",
+      "sha256": "374320be9350d5fb6aea1839143f0fbdd0b2d3b216ed9400b4844bdcab1cdd0c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-AkJJS1/player.log",
+      "sha256": "ab22eae65ab691cf9894d478feeb859855d5bdb276385caea56bc5ab839fe86d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-AkJJS1/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-4.log",
+      "sha256": "7e64c54682ebddcffc5c86a0457bbbb3bbe23671ab06ce32a9c97af2a4a885bb"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-qpCtFN/player.log",
+      "sha256": "bda234addbfa8cfb14de49c9745ed47a15d8c4bc81d10ba870b3c22a3d0ceba0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-qpCtFN/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-5.log",
+      "sha256": "013800f2e869533b6d778cc004b27923ce171bfef6ed7ecafc9b1e2023059b97"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-sBPdcR/player.log",
+      "sha256": "2e97d81b3337b66f4ea917284295525a1413e5c35218428f592c135ed170caab"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-sBPdcR/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-6.log",
+      "sha256": "234bfeaba31302c57106b3773800f73c905217686fb229988bddae0f29fb38e0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-i0hNaq/player.log",
+      "sha256": "b639fc594343d4d40537dd04537eff3b0bd17095e68db6b27c677f6e9570ccaa"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-i0hNaq/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-7.log",
+      "sha256": "9e1c7c626fbd3ee50a3c9a8a3a9210789e33a19a71dee2318bc67a74b39ae246"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-gnTxuK/player.log",
+      "sha256": "2a2610a0ac0faeb7699f75f3d16f097abea6c0ae1b1cea560c83dbe94641d6ce"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-gnTxuK/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-8.log",
+      "sha256": "75e2d8a5b3a12e70766bde785035e463046d6abe6fb3f772723e21a3490fadb2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-dNNLRg/player.log",
+      "sha256": "c70931ae5796138a1e0dd5047fc765b90643ccf27d1b180cf9cbb73a5c44ddb9"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-dNNLRg/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-9.log",
+      "sha256": "30c4ba342c23308a3362c330a6cafbe2da9f017649888863cbc496b3e8ddd728"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-no3Xy2/player.log",
+      "sha256": "7057e6f0e3736254abfde36c92e573a28143b6311c8bfa8db295b2b8e011961f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-no3Xy2/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-10.log",
+      "sha256": "d93b25cbeb897b2bdab553d87e78aced1e3c2149938be61f11e5ab4b8c647033"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-pyKMsn/player.log",
+      "sha256": "73a2a0959ac7ae96655eab1aa453fe26752796942cb1a16cc55fccab343cb811"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-pyKMsn/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-11.log",
+      "sha256": "ac325f10421a8594103eb774435a429b28cc38e267ff1d0af834c48797120870"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-KjKRRb/player.log",
+      "sha256": "3f925e5e797a88fba8e52bf721036d044423dcdc607b51228da6572e833128f3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-KjKRRb/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-12.log",
+      "sha256": "80cc5ec56a59afea56eb22c8a3db1e896b161427f2ca60ced9e2226fd23bab7a"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-SxTBUI/player.log",
+      "sha256": "a262c01dfdc7507b112e24207cc89710cf28b2bfbbcd906af71cf48c05f7598d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-SxTBUI/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-13.log",
+      "sha256": "443bc0c87efe2d88b6aa238dbda16ace71504da0b38906bcbc137b44063e1075"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-CJjGyl/player.log",
+      "sha256": "77b873d14b694c87639d5fd9f84d29c63154a3a64a60adfc9a25ae8d6fc8f5c0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-CJjGyl/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-14.log",
+      "sha256": "9241b12ed43796d596f5f0eb28174ded0eee05b83c861d6ff222fad944ebf3b0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-dzNuXR/player.log",
+      "sha256": "96f899368562352a914989e1c7485fabbd7d045d643ed92c5bf29dc2dfdeaf18"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-dzNuXR/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-15.log",
+      "sha256": "e35c4f9b001286e53da5b100b644f5980039cfd39a55afd0d773986f09bae42d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-mWdQXU/player.log",
+      "sha256": "78f875dcb5ec9af582ac30753bbc1d9636691c9c7bda1fb0abab81cb3d4deef8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-mWdQXU/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-16.log",
+      "sha256": "4db4ce9e3cf85174dbd1f69e84ae0baffe85b52e360067a40498eb8e4f6c19fc"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-Cnxyld/player.log",
+      "sha256": "4f45e0af6687923228a71c05451e6e80df5089cee646026984f17e4b9782e8c0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-Cnxyld/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-17.log",
+      "sha256": "9ece29ea8dec9a0ebe0a2c566c6aa60635f132c9dfa02ee70cdf08e23070d3ed"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-locM7e/player.log",
+      "sha256": "01158409262907bea1cc8114bcefa9677b09d0bbfffd48d468897d7be580c260"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-locM7e/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-18.log",
+      "sha256": "7a62c776cee350cec11d4283fb84d3917060c2aa73f4e1695d8895dbe1e1179e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-etAVv0/player.log",
+      "sha256": "5233a5e044d1e1fc56ed983dad089d3d05e775a3e81421060047eeb45f16dfb3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-etAVv0/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-19.log",
+      "sha256": "390e3e699a980a012c7b72f71f72b1f41cfde18b97f1536ad05a6cfaaddb456e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-EPE1S4/player.log",
+      "sha256": "4e8c27ad1fc01363511e02ae4d7a617d5ca2f6a627e6f699d27e1a2e2f321bb7"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-EPE1S4/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/debug-fresh-20.log",
+      "sha256": "00a226c894f9451c6b1f0f52a897b3aec371c5393a542838c62ba68538a3351f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-f06yFV/player.log",
+      "sha256": "f3a65edd30e33343d1387eff2b6569cb03d842c06d6de620062e09f877606fa6"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-f06yFV/startup-debug.log",
+      "sha256": "fd148603ff00f7f69d1b52c9b3ae751561a12a4041777bdb4f432d3a0bc258bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/startup-debug-4fPwLr/1.json",
+      "sha256": "d89366c2fe6a561d7cc9db66ddc005fa6dc9f27a3e39b2ba773dd9113d627dd6"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/startup-debug-4fPwLr/1.log",
+      "sha256": "ca51a8775deb08d4aa056db6277eee67e776113a7c3a05c25ebb8d61677590bf"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/startup-debug-4fPwLr/2.json",
+      "sha256": "6864e82e5d5960cc9bfdb62c6517af5a771345127feecacac8aae3a7a6100941"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/startup-debug-4fPwLr/2.log",
+      "sha256": "b73d56491bb85439d8498228f2216cf4d00068b0c8a71526199f70a4e757d6f2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/startup-debug-4fPwLr/results.json",
+      "sha256": "e22f3a82af13db0f782223e6616dced66814177c4cbbd86d20b3cfb9a42bb9e8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-t4IOk8/player.log",
+      "sha256": "f63ac51eedc487950f628d20a718cb59ace4336f6078b3e4caea5530f3012684"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-t4IOk8/startup-debug.log",
+      "sha256": "abf6c1081718632f3836fb826527ef243e896baf59cc7815feb8e693238d576f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-FEdzTw/player.log",
+      "sha256": "ab66ebfc32394ebe108a131c83d949c5dbbef3da448a19494668643f65937a01"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-FEdzTw/startup-debug.log",
+      "sha256": "be6b28fa5a094fd24f8a1887277e2dec3d260e352389878af4c09e50a791eb1f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/startup-formal-ahOfeZ/1.json",
+      "sha256": "6bafe69f5e31d1eb584bb06b95d14460984e589d3f24d41145485ef0fb8595f8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/startup-formal-ahOfeZ/1.log",
+      "sha256": "19213e2c98f7d3bdcbf148a53d25522032f6fc553fffe7d3722c6760699ca46b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/startup-formal-ahOfeZ/results.json",
+      "sha256": "25accb1dce0d03ef4d923ecc31f6870de7691de2cfdee6b8c93c1c53c65345d8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-LY7vPE/player.log",
+      "sha256": "dd7ccd2d57367554fbb364962c2fb11ea428b9b07a8d70e9506312f8c343899f"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/libcurl.dll",
+      "sha256": "ffb90276250ee612bd4ecd3579ae13037ab1083a712fb32b87f1f11cdfc48aad"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/glew32.dll",
+      "sha256": "eabb3dfec3a95f0282f10f5ba4b633e681aa5aff19995cad069e6e954a9cea12"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/SDL2.dll",
+      "sha256": "4ada1c4a32136a652c1ef0d9b360d2a4c151cfa0e00caae0e5a814c369b5c79d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/libGLES_CM.dll",
+      "sha256": "7145a9d8348728052e0b58ccdb18b7662cc1a87b452dd6c93d996a250c1ecc80"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/libuv.dll",
+      "sha256": "f33ae294c2ae5194043e4635e6eea5ea7729f4dd7dc6449491629cbf60486420"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/pthreadVC3.dll",
+      "sha256": "76b0f38277f701bba90c25b6b97123da72889080e8cb0859ea029c85f9579f37"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/libmpg123-0.dll",
+      "sha256": "6295f04f733829f82ef8a325f48ba1ee06649472c55fa7998005413ef6110a1e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/libcrypto-1_1-x64.dll",
+      "sha256": "f7ab2fac998a8a774009d2d5728501b6b0b8f9726f88b9390200b4cd0061138c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/v8_libplatform.dll",
+      "sha256": "47979cb28eed789589728d0c92ce4b2e139067b22f5d5390afa18913f388b57c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/libtcmalloc_minimal.dll",
+      "sha256": "6a847aac72e0fd454ecd635bff1a83d5bade474e823c5b039f016d8cf620f713"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/tbb.dll",
+      "sha256": "a639ffe7dc3ef7032c9fa3404080376009a7f145d6d5192a368322d10584f420"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/v8_libbase.dll",
+      "sha256": "477ee8c9bcd9e98b3a3903dc5da10dafc0ca05f3ab629dcc6ced4c7f8f25ea41"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/vorbisfile.dll",
+      "sha256": "7c54ccad09040963701ee9f38917d246982a6a85eea7a35dc8d929280dde75a3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/libwebpmux.dll",
+      "sha256": "4b7bf3d21fc6035b60351d72e505ee5a2f9d356135e07ada04d12051b98079b3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/zlib1.dll",
+      "sha256": "465fca67c9d1d219f261e0eca7caa6295817f88e80aaf98f2d196ef1b5387631"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/third_party_zlib.dll",
+      "sha256": "417f8bee3ed4cc514b5dc1d7f39cd931ab12af3763f0499b20946c323e3f1c89"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/dbgeng.dll",
+      "sha256": "24dffb608a996ace1d4bb610001bf69e537fad7e6bb24f16e20640fe35d0a256"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/vcruntime140.dll",
+      "sha256": "c865c3366a98431ec3a5959cb5ac3966081a43b82dfcd8bfefafe0146b1508db"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/vcruntime140_1d.dll",
+      "sha256": "f977b028c2e2b617ff290ade2ac75feedf19bf63ea2c2f1ebeed436ba641b558"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/websockets.dll",
+      "sha256": "232d0f8b435e19c581e2b8d6c229e970afec59d947c479adb15728d55fa81da0"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/ucrtbase.dll",
+      "sha256": "c3c6ff3005623a771cf1642beabb62add5f101782b8f2b60081ab3faf2824cca"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/vcruntime140d.dll",
+      "sha256": "c2d59fb8d371805424e4df5392b80a7cf372537045b5ad893982022a145a7fe3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/libssl-1_1-x64.dll",
+      "sha256": "9676cfbd51faf16f1bd98d339d7999b409b22ada682ef6332125aba247fb6fb4"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/msvcrt.dll",
+      "sha256": "00a0f4e76238f507c1093577cc9816356d244f719ace1674ca86c70886c5f61b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/dbgcore.dll",
+      "sha256": "ef66084434e77a1fe45001085949a8f20e873431eb6016856c55bd0da7c3d6ae"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/sqlite3.dll",
+      "sha256": "bf675ea73a1318012709c043becc26bb0a47297444e6cb34efde2d5e77d0434d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/vorbis.dll",
+      "sha256": "090cde6f17f33a7cb10f75198a7493b4b5074bd9627ec0fbeb3fbd6f13b30577"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/msvcp140.dll",
+      "sha256": "43a9666c2f405258f165b53082860ac7838039a75fd2e85286085ede0da0273b"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/ogg.dll",
+      "sha256": "5b2442a4255bbe85fab6d75ec6589319ba0958f56ecbc44e907f0e54a7aa07e3"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/tbbmalloc.dll",
+      "sha256": "8192809bded56a6fbf0b3e398194953ba3ee5b63865988e205ab1f37dc15945c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/dbghelp.dll",
+      "sha256": "2cef144c25e0af97f53dec368d299d06f9b2d5be0fb057d77b8e18cf618350a7"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/tbbmalloc_proxy.dll",
+      "sha256": "3ab35be8ba1e49c94b3bceddb42f3ab074b573b0bfda5e2bfdf0a0ef28cf0af2"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/ucrtbased.dll",
+      "sha256": "514ad4fe89300303425a7bff82d2c8307aaf7b4aabe8369bd2230dc120cc08dd"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/libGLESv2.dll",
+      "sha256": "d3a740e1977affa4924ebf88f55badb43edc72959d6e6cad3b8af4b4aed4ee07"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/libEGL.dll",
+      "sha256": "6ddffd97c1fb41360b52ddc4050991ce5bec952b818c18ec87f6f62337fd542d"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/pthreadVSE3.dll",
+      "sha256": "b42e2606ab1c6d5451560bee830306d578eaaf9c73e51ecaf4b9a55af5d268d8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/charset-1.dll",
+      "sha256": "da559c71f11d1a43f699bea441c5f681a4ea53c6021b86a997b2d517ed250015"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/msvcp140d.dll",
+      "sha256": "35bab162978400d5e827db85d4ec03addb70a0669daf9bcaf3e1a0eb21118ed5"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/v8.dll",
+      "sha256": "48220636bd11a4378c805c52f50f94fd1cbed7856a4beda171963c25a564b3ac"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/pthreadVCE3.dll",
+      "sha256": "1dd378f88402b2bfbd8e6669de893f111604600c7b888719f3beb197cf0aef11"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/OpenAL32.dll",
+      "sha256": "4d7a3609b5faaa5c55b2a7df23567445a1a975feab5063a0179c117882e0e5c8"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/signed-ON/native-2d-m6-gpu.exe",
+      "sha256": "7beb304c98a7d880e331063e3e2039a14fa8b264d24495217e8f091410ae9f0c"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-defaults/data/src/cocos-js/cc.js",
+      "sha256": "4ff2a08f0c7ab9a6f9126e51aae25ad62e8f9b83d565b2c076d2a865c9813308"
+    },
+    {
+      "path": "native/tests/2d-poc/build/graphics-gpu-project/build/web-mobile/cocos-js/cc.js",
+      "sha256": "44a29b4929165bc92e8616c07053375812b2334cf2be8c05deb141d08fea72db"
+    },
+    {
+      "path": "native/tests/2d-poc/build/root-owner-i3XuxY/player.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/failures/root-owner-startup.log",
+      "sha256": "16dda5d4f739c130b730f2cda705552df3f8f323da5dec3b86a6c57c08458c7a"
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/prefab-transform-members/failures/root-owner-startup-player.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "toolRuns": [
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/startup-debug-4fPwLr/results.json",
+      "sha256": "e22f3a82af13db0f782223e6616dced66814177c4cbbd86d20b3cfb9a42bb9e8",
+      "mode": "debug",
+      "count": 2
+    },
+    {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/startup-formal-ahOfeZ/results.json",
+      "sha256": "25accb1dce0d03ef4d923ecc31f6870de7691de2cfdee6b8c93c1c53c65345d8",
+      "mode": "formal",
+      "count": 1
+    }
+  ],
+  "validation": {
+    "reusedDirectoryDiagnosticProcesses": 10,
+    "freshDirectoryDiagnosticProcesses": 20,
+    "freshDirectoryFormalProcesses": 20,
+    "newToolFormalProcesses": 1,
+    "newToolDiagnosticProcesses": 2,
+    "actualRootFixtureVMsPerFreshProcess": 2,
+    "serialMutex": "Local\\CocosNativePocValidation",
+    "cppFormat": "clang-format 12.0.1 / whole new diagnostic source",
+    "negativeControl": "0xc0000008 before any player stdout",
+    "exitControl": 17,
+    "missingTargetControl": 3
+  },
+  "toolBuild": {
+    "exitCode": 0,
+    "terminalChunk": "623138",
+    "source": {
+      "path": "native/tests/2d-poc/startup-debugger.cpp",
+      "sha256": "4d0e6af0f2d1fb43288ca65a62781f49b5a8790dd3acbdb51085aa4259bab7b5"
+    },
+    "binary": {
+      "path": "native/tests/2d-poc/build/native-director-stage3/startup-invalid-handle/startup-debugger.exe",
+      "sha256": "d02cd9017a17b01758df59e90e7825c3963682160684291f42593393ee830f8d"
+    },
+    "flags": "/std:c++17 /EHsc /O2 dbghelp.lib"
+  },
+  "originalFailure": {
+    "exitCode": "0xc0000008",
+    "playerLog": "native/tests/2d-poc/build/root-owner-i3XuxY/player.log",
+    "emptyLog": true,
+    "resolved": false
+  },
+  "cleanup": {
+    "directories": 43,
+    "freeBefore": 326406164480,
+    "bytes": 3018162174,
+    "files": 1763,
+    "sourceCount": 41,
+    "freeAfter": 329425039360,
+    "verified": true
+  },
+  "gates": {
+    "captureToolCalibrated": true,
+    "repeatRunnerValidated": true,
+    "startupStability": false,
+    "runtimeStability": false,
+    "fullCurrentWindowsCohort": false,
+    "sevenConfigurationRollback": false,
+    "performance": false,
+    "wholeFrameComplete": false
+  },
+  "limitations": [
+    "Root ownership is a focused startup workload, not the complete Windows cohort",
+    "Debug API changes launch timing; debugger runs cannot replace ordinary launch evidence",
+    "The original empty-log failure has no fault stack; successful repeats do not explain its cause",
+    "No engine/runtime/Web/JSB shell code changed in this diagnostic checkpoint"
+  ],
+  "next": [
+    "Use the capture host for future fresh-directory failures",
+    "Continue native graph and remaining frame-runtime migration",
+    "Revalidate full support/configuration, rollback, stability and performance after implementation"
+  ],
+  "goalComplete": false
+}
