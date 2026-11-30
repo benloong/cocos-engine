@@ -49,6 +49,19 @@ function allocation(file, name) {
 }
 const frames = Object.fromEntries(Object.entries(objects).map(([name, file]) => [name, allocation(file, 'run')]));
 let prefabPlan;
+let prefabCore;
+const corePosition = ninja.indexOf('Prefab.cpp.obj:');
+if (corePosition >= 0) {
+    const header = ninja.slice(ninja.lastIndexOf('\nbuild ', corePosition) + 7, corePosition + 'Prefab.cpp.obj'.length);
+    const object = path.resolve(build, header.replaceAll('$:', ':').replaceAll('$ ', ' '));
+    const symbols = execFileSync(dumpbin, ['/symbols', object], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+    if (symbols.includes('| ?executeCache@')) {
+        frames.prefabCoreExecute = allocation(object, 'executeCache');
+        assert.ok(frames.prefabCoreExecute.bytes < 16384, 'native cache scheduler stack bounded');
+        const frozen = path.join(directory, 'Prefab-current.obj'); fs.copyFileSync(object, frozen);
+        prefabCore = { source: fileHash('native/cocos/core/assets/Prefab.cpp'), object: fileHash(object), frozen };
+    }
+}
 const planPosition = ninja.indexOf('NativePrefabPlan.cpp.obj:');
 if (planPosition >= 0) {
     const header = ninja.slice(ninja.lastIndexOf('\nbuild ', planPosition) + 7, planPosition + 'NativePrefabPlan.cpp.obj'.length);
@@ -106,6 +119,6 @@ assert.ok(frames.before.bytes > frames.baseline.bytes * 2, 'original failing gro
 console.log('NATIVE_DISPATCH_STACK_SIZES', JSON.stringify(Object.fromEntries(Object.entries(frames).map(([name, frame]) => [name, frame.bytes]))));
 assert.ok(frames.current.bytes <= frames.baseline.bytes + 256, 'dispatcher stayed within baseline ABI bookkeeping');
 assert.ok(frames.camera.bytes < 16384, 'camera handler stack bounded independently');
-const report = { platform: 'Windows MSVC x64 / Release', compiler, flags: hash(flags), runner: fileHash(__filename), source: fileHash(source), currentObject: fileHash(currentObject), frames, compilation, prefabPlan,
+const report = { platform: 'Windows MSVC x64 / Release', compiler, flags: hash(flags), runner: fileHash(__filename), source: fileHash(source), currentObject: fileHash(currentObject), frames, compilation, prefabPlan, prefabCore,
     limitations: 'COFF prologue allocations exclude caller/register frames; actual Camera/Canvas and full player regressions remain required. No linker stack increase or runtime depth cap.' };
 fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n'); console.log('NATIVE_DISPATCH_STACK_OK ' + JSON.stringify(Object.fromEntries(Object.entries(frames).map(([name, frame]) => [name, frame.bytes]))));

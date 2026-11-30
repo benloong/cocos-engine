@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #pragma once
 
+#include <vector>
 #include "core/assets/Asset.h"
 
 namespace cc {
@@ -31,6 +32,23 @@ public:
 #ifndef SWIG
     struct Cache;
     using CacheCleanup = void (*)(void *) noexcept;
+    // A field is prepared before its dependencies are constructed. Each
+    // member is then assigned after its referenced object has been filled.
+    // Cycles resolve to an already constructed, possibly unfinished object.
+    struct CacheField {
+        std::vector<uint32_t> references;
+    };
+    struct CacheObject {
+        std::vector<CacheField> fields;
+    };
+    using CacheProgram = std::vector<CacheObject>;
+    static constexpr uint32_t NO_CACHE_REFERENCE = UINT32_MAX;
+    struct CacheAdapter {
+        void *data;
+        bool (*construct)(void *, uint32_t);
+        bool (*prepare)(void *, uint32_t, uint32_t);
+        bool (*assign)(void *, uint32_t, uint32_t, uint32_t);
+    };
     // Each successful result transfers one reference to its caller. A fresh
     // context supplies the optional script adapter and graph-copy transaction.
     Node *instantiate();
@@ -40,7 +58,10 @@ public:
     // Takes metadata ownership on every outcome, including capture failure.
     bool compileCreateFunction(NodeCloneContext &capture, void *metadata, CacheCleanup cleanup);
     Cache *retainCache() const;
-    static Cache *createCache(void *metadata, CacheCleanup cleanup);
+    static Cache *createCache(void *metadata, CacheCleanup cleanup, CacheProgram program = {});
+    // Metadata remains adapter-owned; execution order and in-flight ownership
+    // belong to the native cache, without requiring a script VM.
+    static bool executeCache(Cache *cache, const CacheAdapter &adapter);
     static void retainCache(Cache *cache);
     static size_t getCacheReferenceCount(const Cache *cache);
     static void releaseCache(Cache *cache);

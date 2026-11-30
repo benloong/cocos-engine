@@ -26,6 +26,81 @@ struct CountedNode final : cc::Node {
     ~CountedNode() override { ++count; }
     int &count;
 };
+void cachedInstructionOrder() {
+    using Prefab = cc::Prefab;
+    const auto none = Prefab::NO_CACHE_REFERENCE;
+    // Root field 0 constructs child 1, whose first field closes a cycle.
+    // Root field 1 has two patch members; child 2 is filled between them.
+    Prefab::CacheProgram program{{{{{1}}, {{none, 2}}, {{1}}}}, {{{{0}}, {{none}}}}, {{{{1}}}}};
+    struct State {
+        Prefab::Cache *cache{nullptr};
+        int cleanups{0};
+        int failure{0};
+        bool released{false};
+        bool reenter{false};
+        std::vector<int> trace;
+        Prefab::CacheAdapter adapter{};
+    } state;
+    state.cache = Prefab::createCache(
+        &state, [](void *data) noexcept { ++static_cast<State *>(data)->cleanups; }, program);
+    state.adapter = {
+        &state,
+        [](void *data, uint32_t object) {
+            auto &state = *static_cast<State *>(data);
+            state.trace.push_back(100 + object);
+            if (object == 1 && state.failure == 1) throw std::runtime_error("original ordered constructor");
+            if (object == 1 && state.reenter) {
+                state.reenter = false;
+                const auto before = state.trace;
+                state.trace.clear();
+                check(Prefab::executeCache(state.cache, state.adapter), "nested execution succeeds");
+                state.trace = before;
+            }
+            return true;
+        },
+        [](void *data, uint32_t object, uint32_t field) {
+            auto &state = *static_cast<State *>(data);
+            state.trace.push_back(200 + object * 10 + field);
+            return state.failure != 2 || object != 1;
+        },
+        [](void *data, uint32_t object, uint32_t field, uint32_t member) {
+            auto &state = *static_cast<State *>(data);
+            state.trace.push_back(300 + object * 100 + field * 10 + member);
+            if (state.failure == 3 && object == 1) throw std::runtime_error("original ordered assignment");
+            if (state.released && object == 0 && field == 0) {
+                state.released = false;
+                Prefab::releaseCache(state.cache);
+                check(state.cleanups == 0, "in-flight program survives last external release");
+            }
+            return true;
+        }};
+    const std::vector<int> expected{100, 200, 101, 210, 400, 211, 410, 300, 201, 310, 102, 220, 500, 311, 202, 320};
+    for (int cycle = 0; cycle < 50; ++cycle) {
+        state.trace.clear();
+        state.reenter = cycle == 25;
+        check(Prefab::executeCache(state.cache, state.adapter) && state.trace == expected, "constructor and assignment interleaving, cycle, alias and patch getter once");
+        check(Prefab::getCacheReferenceCount(state.cache) == 1, "ordered execution balances claim");
+    }
+    for (int failure = 1; failure <= 3; ++failure) {
+        state.failure = failure;
+        state.trace.clear();
+        try {
+            check(!Prefab::executeCache(state.cache, state.adapter) && failure == 2, "prepare failure stops execution");
+        } catch (const std::runtime_error &error) {
+            check(ccstd::string(error.what()) == (failure == 1 ? "original ordered constructor" : "original ordered assignment"), "ordered execution preserves exception");
+        }
+        check(Prefab::getCacheReferenceCount(state.cache) == 1 && state.cleanups == 0, "failure balances in-flight claim");
+    }
+    state.failure = 0;
+    state.released = true;
+    check(Prefab::executeCache(state.cache, state.adapter) && state.cleanups == 1, "final execution retires metadata exactly once");
+    state.cache = Prefab::createCache(nullptr, nullptr, {{{{{99}}}}});
+    check(!Prefab::executeCache(state.cache, state.adapter), "invalid instruction dependency rejected");
+    Prefab::releaseCache(state.cache);
+    state.cache = Prefab::createCache(nullptr, nullptr);
+    check(!Prefab::executeCache(state.cache, state.adapter), "metadata-only cache has no executable program");
+    Prefab::releaseCache(state.cache);
+}
 void ownership() {
     int destroyed = 0;
     auto *first = new CountedNode(destroyed);
@@ -578,6 +653,7 @@ int main() {
     redirectedDefaults();
     scriptsAndReentrancy();
     scriptCache();
+    cachedInstructionOrder();
     check(!se::ScriptEngine::getInstance()->isValid(), "no script VM created");
-    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50");
+    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50");
 }

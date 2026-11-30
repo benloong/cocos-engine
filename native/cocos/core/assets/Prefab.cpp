@@ -13,6 +13,7 @@ struct Prefab::Cache {
     CacheCleanup cleanup;
     size_t references{1};
     NodeCloneContext::Patches patches;
+    CacheProgram program;
     ~Cache() {
         if (cleanup) cleanup(metadata);
         if (root) {
@@ -39,13 +40,82 @@ Prefab::Cache *Prefab::retainCache() const {
     return _nativeCache;
 }
 
-Prefab::Cache *Prefab::createCache(void *metadata, CacheCleanup cleanup) {
+Prefab::Cache *Prefab::createCache(void *metadata, CacheCleanup cleanup, CacheProgram program) {
     try {
-        return new Cache{nullptr, metadata, cleanup};
+        return new Cache{nullptr, metadata, cleanup, 1, {}, std::move(program)};
     } catch (...) {
         if (cleanup) cleanup(metadata);
         throw;
     }
+}
+
+bool Prefab::executeCache(Cache *cache, const CacheAdapter &adapter) {
+    if (!cache || cache->program.empty() || !adapter.construct || !adapter.prepare || !adapter.assign) return false;
+    // A callback may release its owner's last external cache claim.
+    retainCache(cache);
+    bool complete = false;
+    try {
+        const auto &program = cache->program;
+        std::vector<bool> constructed(program.size(), false);
+        struct Frame {
+            uint32_t object;
+            uint32_t field{0};
+            uint32_t member{0};
+            bool prepared{false};
+        };
+        std::vector<Frame> frames;
+        const auto construct = [&](uint32_t index) {
+            if (index >= program.size() || !adapter.construct(adapter.data, index)) return false;
+            constructed[index] = true;
+            frames.push_back({index});
+            return true;
+        };
+        complete = construct(0);
+        while (complete && !frames.empty()) {
+            auto &frame = frames.back();
+            const auto &fields = program[frame.object].fields;
+            if (frame.field == fields.size()) {
+                frames.pop_back();
+                continue;
+            }
+            if (!frame.prepared) {
+                if (!adapter.prepare(adapter.data, frame.object, frame.field)) {
+                    complete = false;
+                    break;
+                }
+                frame.prepared = true;
+            }
+            const auto &references = fields[frame.field].references;
+            if (frame.member >= references.size()) {
+                complete = false;
+                break;
+            }
+            const auto reference = references[frame.member];
+            if (reference != NO_CACHE_REFERENCE) {
+                if (reference >= constructed.size()) {
+                    complete = false;
+                    break;
+                }
+                if (!constructed[reference]) {
+                    complete = construct(reference);
+                    continue;
+                }
+            }
+            if (!adapter.assign(adapter.data, frame.object, frame.field, frame.member)) {
+                complete = false;
+                break;
+            }
+            if (++frame.member < references.size()) continue;
+            ++frame.field;
+            frame.member = 0;
+            frame.prepared = false;
+        }
+    } catch (...) {
+        releaseCache(cache);
+        throw;
+    }
+    releaseCache(cache);
+    return complete;
 }
 
 void Prefab::retainCache(Cache *cache) {

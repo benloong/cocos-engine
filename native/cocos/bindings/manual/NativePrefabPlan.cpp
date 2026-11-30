@@ -415,91 +415,106 @@ bool resolve(Value expression, Array values, Value &result, uint32_t &pending) {
     if (!values->Get(context(), pending).ToLocal(&result)) return false;
     return true;
 }
-void executeBody(const v8::FunctionCallbackInfo<v8::Value> &arguments) {
+bool captureProgram(Array plan, Prefab::CacheProgram &program) {
+    program.resize(plan->Length());
+    for (uint32_t index = 0; index < plan->Length(); ++index) {
+        Value row, fields;
+        if (!plan->Get(context(), index).ToLocal(&row) || !get(row, number(3), fields)) return false;
+        auto &target = program[index].fields;
+        for (uint32_t field = 0; field < fields.As<v8::Array>()->Length(); ++field) {
+            Value instruction, kind, expression;
+            if (!get(fields, number(field), instruction) || !get(instruction, number(0), kind) || !get(instruction, number(2), expression)) return false;
+            const bool patched = kind.As<v8::Uint32>()->Value() == 1;
+            Prefab::CacheField captured;
+            const auto count = patched ? expression.As<v8::Array>()->Length() : 1;
+            for (uint32_t member = 0; member < count; ++member) {
+                Value current = expression, type, operand;
+                if (patched && (!get(expression, number(member), current) || !get(current, number(1), current))) return false;
+                if (!get(current, number(0), type) || !get(current, number(1), operand)) return false;
+                captured.references.push_back(type.As<v8::Uint32>()->Value() == REFERENCE ? operand.As<v8::Uint32>()->Value() : Prefab::NO_CACHE_REFERENCE);
+            }
+            target.push_back(std::move(captured));
+        }
+    }
+    return true;
+}
+void executeBody(const v8::FunctionCallbackInfo<v8::Value> &arguments, Prefab::Cache *cache) {
     Value stored;
     if (!arguments.Data().As<v8::Array>()->Get(context(), 0).ToLocal(&stored)) return;
     const auto plan = stored.As<v8::Array>();
     auto values = v8::Array::New(isolate(), static_cast<int>(plan->Length()));
-    struct Frame {
-        uint32_t index;
-        uint32_t field{0};
-        uint32_t member{0};
+    struct Field {
         Value owner;
         Value name;
         Value expression;
         Array patch;
-        bool prepared{false};
     };
-    std::vector<Frame> frames;
-    const auto create = [&](uint32_t index, Value redirected) {
-        Value row, kind, constructor, args, result;
-        if (!plan->Get(context(), index).ToLocal(&row) || !get(row, number(0), kind)) return false;
-        const auto type = kind.As<v8::Uint32>()->Value();
-        if (truth(redirected))
-            result = redirected;
-        else if (type == PLAIN || type == NULL_PROTOTYPE) {
-            auto object = v8::Object::New(isolate());
-            if (type == NULL_PROTOTYPE && !object->SetPrototype(context(), v8::Null(isolate())).FromMaybe(false)) return false;
-            result = object;
-        } else {
-            uint32_t pending = 0;
-            if (!get(row, number(1), constructor) || !resolve(constructor, values, constructor, pending) || !get(row, number(2), args)) return false;
-            Arguments supplied;
-            for (uint32_t i = 0; i < args.As<v8::Array>()->Length(); ++i) {
-                Value value;
-                if (!get(args, number(i), value)) return false;
-                supplied.push_back(value);
+    struct Binding {
+        Array plan;
+        Array values;
+        Value redirect;
+        std::vector<Field> fields;
+    } binding{plan, values, arguments.Length() ? arguments[0] : undefined(), std::vector<Field>(plan->Length())};
+    const Prefab::CacheAdapter adapter{
+        &binding,
+        [](void *data, uint32_t index) {
+            auto &binding = *static_cast<Binding *>(data);
+            const auto plan = binding.plan;
+            const auto values = binding.values;
+            const auto redirected = index == 0 ? binding.redirect : undefined();
+            Value row, kind, constructor, args, result;
+            if (!plan->Get(context(), index).ToLocal(&row) || !get(row, number(0), kind)) return false;
+            const auto type = kind.As<v8::Uint32>()->Value();
+            if (truth(redirected))
+                result = redirected;
+            else if (type == PLAIN || type == NULL_PROTOTYPE) {
+                auto object = v8::Object::New(isolate());
+                if (type == NULL_PROTOTYPE && !object->SetPrototype(context(), v8::Null(isolate())).FromMaybe(false)) return false;
+                result = object;
+            } else {
+                uint32_t pending = 0;
+                if (!get(row, number(1), constructor) || !resolve(constructor, values, constructor, pending) || !get(row, number(2), args)) return false;
+                Arguments supplied;
+                for (uint32_t i = 0; i < args.As<v8::Array>()->Length(); ++i) {
+                    Value value;
+                    if (!get(args, number(i), value)) return false;
+                    supplied.push_back(value);
+                }
+                if (type == ARRAY && supplied.empty())
+                    result = v8::Array::New(isolate());
+                else if (!operations.construct(constructor, supplied, result))
+                    return false;
             }
-            if (type == ARRAY && supplied.empty())
-                result = v8::Array::New(isolate());
-            else if (!operations.construct(constructor, supplied, result))
-                return false;
-        }
-        if (!values->CreateDataProperty(context(), index, result).FromMaybe(false)) return false;
-        frames.push_back({index});
-        return true;
-    };
-    if (!create(0, arguments.Length() ? arguments[0] : undefined())) return;
-    while (!frames.empty()) {
-        auto &frame = frames.back();
-        Value row, fields;
-        if (!plan->Get(context(), frame.index).ToLocal(&row) || !get(row, number(3), fields)) return;
-        if (frame.field == fields.As<v8::Array>()->Length()) {
-            frames.pop_back();
-            continue;
-        }
-        if (!frame.prepared) {
+            if (!values->CreateDataProperty(context(), index, result).FromMaybe(false)) return false;
+            return true;
+        },
+        [](void *data, uint32_t index, uint32_t field) {
+            auto &binding = *static_cast<Binding *>(data);
+            auto &frame = binding.fields[index];
+            Value row, fields;
+            if (!binding.plan->Get(context(), index).ToLocal(&row) || !get(row, number(3), fields)) return false;
+            frame.patch.Clear();
             Value instruction, kind;
-            if (!get(fields, number(frame.field), instruction) || !get(instruction, number(0), kind) || !get(instruction, number(1), frame.name) || !get(instruction, number(2), frame.expression) || !values->Get(context(), frame.index).ToLocal(&frame.owner)) return;
+            if (!get(fields, number(field), instruction) || !get(instruction, number(0), kind) || !get(instruction, number(1), frame.name) || !get(instruction, number(2), frame.expression) || !binding.values->Get(context(), index).ToLocal(&frame.owner)) return false;
             if (kind.As<v8::Uint32>()->Value() == 1) {
                 frame.patch = frame.expression.As<v8::Array>();
-                if (!get(frame.owner, frame.name, frame.owner)) return;
+                if (!get(frame.owner, frame.name, frame.owner)) return false;
             }
-            frame.prepared = true;
-        }
-        Value expression = frame.expression, name = frame.name;
-        if (!frame.patch.IsEmpty()) {
-            Value assignment;
-            if (!get(frame.patch, number(frame.member), assignment) || !get(assignment, number(0), name) || !get(assignment, number(1), expression)) return;
-        }
-        Value value;
-        uint32_t pending = 0;
-        if (!resolve(expression, values, value, pending)) return;
-        if (value->IsUndefined()) {
-            Value kind;
-            if (!get(expression, number(0), kind)) return;
-            if (kind.As<v8::Uint32>()->Value() == REFERENCE) {
-                if (!create(pending, undefined())) return;
-                continue;
+            return true;
+        },
+        [](void *data, uint32_t index, uint32_t, uint32_t member) {
+            auto &binding = *static_cast<Binding *>(data);
+            auto &frame = binding.fields[index];
+            Value expression = frame.expression, name = frame.name;
+            if (!frame.patch.IsEmpty()) {
+                Value assignment;
+                if (!get(frame.patch, number(member), assignment) || !get(assignment, number(0), name) || !get(assignment, number(1), expression)) return false;
             }
-        }
-        if (!set(frame.owner, name, value)) return;
-        if (!frame.patch.IsEmpty() && ++frame.member < frame.patch->Length()) continue;
-        ++frame.field;
-        frame.member = 0;
-        frame.patch.Clear();
-        frame.prepared = false;
-    }
+            Value value;
+            uint32_t pending = 0;
+            return resolve(expression, binding.values, value, pending) && set(frame.owner, name, value);
+        }};
+    if (!Prefab::executeCache(cache, adapter)) return;
     Value result;
     if (values->Get(context(), 0).ToLocal(&result)) arguments.GetReturnValue().Set(result);
 }
@@ -510,7 +525,7 @@ void execute(const v8::FunctionCallbackInfo<v8::Value> &arguments) {
     Prefab::retainCache(cache);
     v8::TryCatch catcher(isolate());
     try {
-        executeBody(arguments);
+        executeBody(arguments, cache);
     } catch (...) {
         Prefab::releaseCache(cache);
         throw;
@@ -557,10 +572,12 @@ bool compileNativePrefabPlan(Value source, NativePrefabPlanServices services, Va
     capture.parent = node ? source : v8::False(isolate()).As<v8::Value>();
     Value root;
     if (!capture.object(source, CONSTRUCTOR, true, root)) return false;
+    Prefab::CacheProgram program;
+    if (!captureProgram(capture.nodes, program)) return false;
     v8::Local<v8::Function> function;
     initialize();
     auto *owner = new PlanOwner;
-    owner->cache = Prefab::createCache(owner, destroyPlan);
+    owner->cache = Prefab::createCache(owner, destroyPlan, std::move(program));
     const auto data = list({capture.nodes, v8::External::New(isolate(), owner->cache)});
     if (data.IsEmpty() || !v8::Function::New(context(), execute, data, 1, v8::ConstructorBehavior::kAllow).ToLocal(&function) ||
         !function->SetPrivate(context(), cacheKey(), v8::External::New(isolate(), owner->cache)).FromMaybe(false)) {
