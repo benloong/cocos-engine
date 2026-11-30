@@ -27,6 +27,7 @@
     #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/NativePipelineInflater.h"
     #include "bindings/manual/NativePointerMethods.h"
+    #include "bindings/manual/NativePrefabPlan.h"
     #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_frame_maintenance.h"
     #include "bindings/manual/jsb_node_events.h"
@@ -7478,7 +7479,13 @@ bool prefabCall(Method kind, Object data, Value receiver, const Arguments& argum
     if (kind == PREFAB_COMPILE) {
         if (!get(setup, "jit", value)) return false;
         if (!truth(value)) return true;
-        return get(setup, "compile", method) && get(receiver, "data", value) && call(method, undefined(), {value}, value) && set(receiver, "_createFunction", value);
+        const cc::bindings::NativePrefabPlanServices services{
+            cloneClass, classAttrs,
+            [](Value value, const char* type, bool& result) { return std::strcmp(type, "asset") == 0 ? cloneInstance(value, "Asset", result, true) : cloneInstance(value, type, result); },
+            cloneArrayTest, controlClassName,
+            [](Value constructor, const Arguments& arguments, Value& result) { return construct(constructor, arguments, constructor, result); },
+            cloneForIn};
+        return get(receiver, "data", value) && cc::bindings::compileNativePrefabPlan(value, services, value) && set(receiver, "_createFunction", value);
     }
     if (kind == PREFAB_DO_INSTANTIATE) {
         if (!get(receiver, "data", node) || !get(node, "_prefab", value)) return false;

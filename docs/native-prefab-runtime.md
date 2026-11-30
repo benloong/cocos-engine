@@ -24,6 +24,22 @@ Prefab 用一个原始 `Node*` 强引用模板根节点。赋值时先保留新�
 
 现有脚本 Prefab、缓存生成和嵌套算法在这一步仍执行 TS，后续继续统计其残留，不作为用户脚本或薄壳例外。
 
+## 缓存指令捕获与执行首批
+
+Native 公开 Prefab 的 `compileCreateFunction` 已接入内部 C++ `NativePrefabPlan`。它捕获编译时的字段、构造引用和对象图，返回由 C++ 执行的私有回调计划，替代 TS JIT Parser 及其生成的 JavaScript 函数。JSB 薄壳、Web 源码和冻结 SDK 不改，没有新增玩家接口或智能指针，也没有加入序列化编解码。
+
+普通 Node 复制继续使用 NodeCloneContext。缓存路径需要保留编译时快照、重复编译刷新、默认值省略和已有根重定向，不能替换为每次复制当前模板。C++ 计划复用现有真实构造、原生属性桥和组件还原提交；Node/Component 的权威对象、数组和生命周期仍在 C++。计划不建立第二套节点或组件对象模型。
+
+指令、外部引用和构造函数保存在 V8 私有回调数据中，不建立全局脚本强根。捕获期间的身份表也放在 V8 容器中，避免跨递归回调保存已失效的局部句柄。实际执行通过迭代工作栈保持构造及赋值顺序；递归捕获经过私有 VM 边界，让 V8 把栈耗尽报告为 RangeError。正常异常保留原始对象，失败编译不替换已有函数，失败实例化不增加成功计数。
+
+同一 SDK、相同专项在两个 VM 中覆盖64个区间，与原实现完整轨迹一致：三种策略及 AUTO 阈值、属性快照/刷新、根重定向和默认字段保留、循环和共享引用、空数组和稀疏数组、TypedArray、原始 getter/构造异常、默认工厂、Proxy 读取顺序、无原型对象、原始值错误、深层复制、2D 组件配置和 Canvas/Camera 关联。另验证计划环回收、单独保留函数、原模板解绑回收和 VM 重启。普通 Release 的同组行为一致。
+
+有引擎脚本执行的区间从64个降为44个。剩余默认工厂、数学构造/比较、PrefabInfo、属性访问和兼容访问仍如实计数；不将这些引擎代码归为用户脚本。同批构建的既有1,570个区间及8个触摸包回归、Prefab/组件/克隆及所有权专项另有记录；最后将捕获身份查找改为 V8 Map 后，再复测缓存、Root 与 Prefab 专项。C++ 格式使用 clang-format 12.0.1；调度外层64字节、主体27,496字节，捕获处理656字节、执行主体248字节。Director OFF 两种组件开关的新增编译单元保护检查通过，不据此替代完整关闭配置播放器验收。
+
+当前 C++ `Prefab::instantiate()` 仍使用原生普通图复制，尚未接入该缓存策略。纯内置缓存的无 VM 执行也未签收。下一批先接管已归因的默认工厂、数学和 PrefabInfo 构造，再把缓存和引用重定向接到原生核心入口，随后继续嵌套/覆盖与 Scene/SceneGlobals。完整当前源码 Windows 队列、七配置回退、启动稳定性、性能和其他平台继续开放。
+
+完整证据见[缓存首批检查点](acceptance/native-2d-20261130/native-prefab-cache-checkpoint.json)，复验命令为 `node native/tests/2d-poc/verify-prefab-cache.cjs`。本记录不签收 Native Prefab 完成或整帧发布。
+
 ## 公开绑定与薄壳检查点
 
 产品提交 `a7a5ee2186` 将公开 Prefab 接到 `jsb.Prefab`，通过原生构造代理保持必须使用 new、实际派生原型及唯一类注册。Native 专用 `prefab.jsb.ts` 只补充 data、optimizationPolicy、persistent 的序列化/编辑器元数据和运行时引用；旧播放器及 Director OFF 使用与共享源码逐字节一致的 Native 专用兼容快照。Web 的 Prefab 源码不改。

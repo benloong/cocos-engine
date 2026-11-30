@@ -1,0 +1,484 @@
+/* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
+#include "bindings/manual/NativePrefabPlan.h"
+#if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    #include <string>
+    #include <unordered_map>
+    #include "core/data/Object.h"
+namespace cc::bindings {
+namespace {
+using Value = v8::Local<v8::Value>;
+using Array = v8::Local<v8::Array>;
+using Object = v8::Local<v8::Object>;
+using Arguments = std::vector<Value>;
+enum Kind { CONSTRUCTOR,
+            PLAIN,
+            NULL_PROTOTYPE,
+            ARRAY,
+            TYPED_ARRAY,
+            VALUE_TYPE };
+enum Expression { CONSTANT,
+                  REFERENCE,
+                  MODULE };
+NativePrefabPlanServices operations{};
+v8::Isolate *isolate() { return v8::Isolate::GetCurrent(); }
+v8::Local<v8::Context> context() { return isolate()->GetCurrentContext(); }
+Value undefined() { return v8::Undefined(isolate()); }
+v8::Local<v8::String> key(const char *text) { return v8::String::NewFromUtf8(isolate(), text).ToLocalChecked(); }
+Value number(uint32_t value) { return v8::Integer::NewFromUnsigned(isolate(), value); }
+bool truth(Value value) { return value->BooleanValue(isolate()); }
+bool get(Value owner, Value name, Value &result) {
+    Object object;
+    v8::Local<v8::Name> property;
+    if (!owner->ToObject(context()).ToLocal(&object)) return false;
+    if (name->IsName())
+        property = name.As<v8::Name>();
+    else {
+        v8::Local<v8::String> text;
+        if (!name->ToString(context()).ToLocal(&text)) return false;
+        property = text;
+    }
+    return object->Get(context(), property).ToLocal(&result);
+}
+bool get(Value owner, const char *name, Value &result) { return get(owner, key(name), result); }
+bool set(Value owner, Value name, Value value) {
+    Object object;
+    return owner->ToObject(context()).ToLocal(&object) && object->Set(context(), name, value).IsJust();
+}
+bool put(Array array, Value value) { return array->CreateDataProperty(context(), array->Length(), value).FromMaybe(false); }
+Array list(std::initializer_list<Value> values) {
+    auto result = v8::Array::New(isolate());
+    for (auto value : values)
+        if (!put(result, value)) return Array();
+    return result;
+}
+bool call(Value method, Value receiver, Arguments arguments, Value &result) {
+    if (!method->IsFunction()) {
+        isolate()->ThrowException(v8::Exception::TypeError(key("Prefab plan value is not callable")));
+        return false;
+    }
+    return method.As<v8::Function>()->Call(context(), receiver, static_cast<int>(arguments.size()), arguments.data()).ToLocal(&result);
+}
+bool module(Value path, Value &result) {
+    v8::String::Utf8Value text(isolate(), path);
+    if (!*text) return false;
+    std::string name(*text, text.length());
+    result = context()->Global();
+    size_t offset = 0;
+    while (offset <= name.size()) {
+        const auto end = name.find('.', offset);
+        if (!get(result, name.substr(offset, end - offset).c_str(), result)) return false;
+        if (end == std::string::npos) break;
+        offset = end + 1;
+    }
+    return true;
+}
+struct Capture {
+    Array nodes{v8::Array::New(isolate())};
+    v8::Local<v8::Map> sources{v8::Map::New(isolate())};
+    Array functionValues{v8::Array::New(isolate())};
+    Value parent;
+    v8::Local<v8::Function> recurse;
+    std::unordered_map<std::string, uint32_t> functions;
+    bool function(Value constructor, Value &result) {
+        Value name;
+        if (!operations.className(constructor, name)) return false;
+        v8::String::Utf8Value text(isolate(), name);
+        const std::string label(*text ? *text : "", text.length());
+        const auto found = functions.find(label);
+        if (found != functions.end()) {
+            return functionValues->Get(context(), found->second).ToLocal(&result);
+        }
+        bool dynamic = false;
+        if (label.find('.') != std::string::npos && label != "cc.ClickEvent" && label != "cc.PrefabInfo") {
+            v8::TryCatch catcher(isolate());
+            Value candidate;
+            dynamic = module(name, candidate) && candidate->StrictEquals(constructor);
+            catcher.Reset();
+        }
+        auto expression = list({number(dynamic ? MODULE : CONSTANT), dynamic ? name : constructor});
+        if (expression.IsEmpty()) return false;
+        functions.emplace(label, functionValues->Length());
+        if (!put(functionValues, expression)) return false;
+        result = expression;
+        return true;
+    }
+    bool equal(Value definition, Value value, bool &same) {
+        Value resolved = definition;
+        if (definition->IsFunction()) {
+            v8::TryCatch catcher(isolate());
+            if (!call(definition, undefined(), {}, resolved)) {
+                catcher.Reset();
+                same = false;
+                return true;
+            }
+        }
+        same = resolved->StrictEquals(value);
+        if (same || !truth(resolved) || !truth(value) || !resolved->IsObject() || !value->IsObject()) return true;
+        Value first, second;
+        if (!get(resolved, "constructor", first) || !get(value, "constructor", second)) return false;
+        if (!first->StrictEquals(second)) return true;
+        bool instance;
+        if (!operations.instance(resolved, "valueType", instance)) return false;
+        if (instance) {
+            Value method, result;
+            if (!get(resolved, "equals", method) || !call(method, resolved, {value}, result)) return false;
+            same = truth(result);
+            return true;
+        }
+        if (!operations.array(resolved, false, instance)) return false;
+        if (instance) {
+            if (!get(resolved, "length", first) || !get(value, "length", second)) return false;
+            same = first->StrictEquals(number(0)) && second->StrictEquals(number(0));
+            return true;
+        }
+        if (!get(context()->Global(), "Object", second)) return false;
+        if (!first->StrictEquals(second)) return true;
+        bool firstEmpty = true, secondEmpty = true;
+        if (!operations.forIn(resolved, [&](Value) { firstEmpty = false; return true; }) || !operations.forIn(value, [&](Value) { secondEmpty = false; return true; })) return false;
+        same = firstEmpty && secondEmpty;
+        return true;
+    }
+    bool expression(Value value, Value &result) {
+        if (!value->IsObject()) {
+            if (value->IsSymbol()) {
+                isolate()->ThrowException(v8::Exception::TypeError(key("Cannot convert a Symbol value to a string")));
+                return false;
+            }
+            if (value->IsBigInt()) {
+                v8::Local<v8::String> text;
+                double numeric;
+                if (!value->ToString(context()).ToLocal(&text) || !text->NumberValue(context()).To(&numeric)) return false;
+                value = v8::Number::New(isolate(), numeric);
+            }
+            if (value->IsNumber() && value.As<v8::Number>()->Value() == 0) value = number(0);
+            result = list({number(CONSTANT), value});
+            return !result.IsEmpty();
+        }
+        if (value->IsFunction()) return function(value, result);
+        Value index;
+        if (!sources->Get(context(), value).ToLocal(&index)) return false;
+        if (!index->IsUndefined()) {
+            result = list({number(REFERENCE), index});
+            return !result.IsEmpty();
+        }
+        bool typed, array;
+        if (!operations.array(value, true, typed)) return false;
+        array = false;
+        if (!typed && !operations.array(value, false, array)) return false;
+        const auto kind = array ? ARRAY : typed ? TYPED_ARRAY
+                                                : CONSTRUCTOR;
+        Value arguments[]{value, number(kind)};
+        return recurse->Call(context(), undefined(), 2, arguments).ToLocal(&result);
+    }
+    bool object(Value source, Kind kind, bool root, Value &result) {
+        Value constructor, constructorExpression = undefined(), arguments = v8::Array::New(isolate());
+        if (kind == CONSTRUCTOR && !root) {
+            bool instance;
+            if (!operations.instance(source, "valueType", instance)) return false;
+            if (instance)
+                kind = VALUE_TYPE;
+            else {
+                if (!operations.instance(source, "asset", instance)) return false;
+                if (instance) {
+                    result = list({number(CONSTANT), source});
+                    return !result.IsEmpty();
+                }
+                Value flags;
+                int32_t mask;
+                if (!get(source, "_objFlags", flags) || !flags->Int32Value(context()).To(&mask)) return false;
+                if (mask & static_cast<int32_t>(CCObject::Flags::DESTROYED)) {
+                    result = list({number(CONSTANT), v8::Null(isolate())});
+                    return !result.IsEmpty();
+                }
+            }
+        }
+        if (kind != ARRAY && !get(source, "constructor", constructor)) return false;
+        bool emptyArray = false;
+        bool supported = false;
+        if (kind == CONSTRUCTOR && !root) {
+            if (!operations.classType(constructor, supported)) return false;
+            if (supported) {
+                bool node, component;
+                if (!operations.instance(source, "node", node) || !operations.instance(source, "component", component)) return false;
+                if ((node || component) && truth(parent)) {
+                    Value owner = source, method, inside;
+                    if (component && !get(source, "node", owner)) return false;
+                    if (component && !truth(owner)) {
+                        result = list({number(CONSTANT), source});
+                        return !result.IsEmpty();
+                    }
+                    if (truth(owner)) {
+                        if (!get(owner, "isChildOf", method) || !call(method, owner, {parent}, inside)) return false;
+                        if (!truth(inside)) {
+                            result = list({number(CONSTANT), source});
+                            return !result.IsEmpty();
+                        }
+                    }
+                }
+            } else {
+                Value objectType;
+                if (!get(context()->Global(), "Object", objectType)) return false;
+                if (constructor->StrictEquals(objectType))
+                    kind = PLAIN;
+                else if (!truth(constructor))
+                    kind = NULL_PROTOTYPE;
+                else {
+                    result = list({number(CONSTANT), source});
+                    return !result.IsEmpty();
+                }
+            }
+        }
+        if (kind == ARRAY || kind == TYPED_ARRAY) {
+            Value length, name;
+            if (kind == ARRAY)
+                name = key("Array");
+            else if (!get(constructor, "name", name))
+                return false;
+            if (!get(source, "length", length)) return false;
+            emptyArray = length->StrictEquals(number(0));
+            constructorExpression = list({number(MODULE), name});
+            if (!length->StrictEquals(number(0))) {
+                if (!get(source, "length", length) || !put(arguments.As<v8::Array>(), length)) return false;
+            }
+        } else if (kind == VALUE_TYPE) {
+            Value name, props;
+            if (!operations.className(source, name) || !get(constructor, "__props__", props)) return false;
+            constructorExpression = list({number(MODULE), name});
+            for (uint32_t i = 0;; ++i) {
+                Value length, property, value;
+                double count;
+                if (!get(props, "length", length) || !length->NumberValue(context()).To(&count)) return false;
+                if (i >= count) break;
+                if (!get(props, number(i), property) || !get(source, property, value) || !put(arguments.As<v8::Array>(), value)) return false;
+            }
+        } else if (kind == CONSTRUCTOR && !function(constructor, constructorExpression))
+            return false;
+        const auto index = nodes->Length();
+        auto fields = v8::Array::New(isolate());
+        auto row = list({number(kind), constructorExpression, arguments, fields});
+        if (row.IsEmpty() || !put(nodes, row)) return false;
+        const bool remember = kind != VALUE_TYPE && !emptyArray;
+        if (remember && sources->Set(context(), source, number(index)).IsEmpty()) return false;
+        result = list({number(REFERENCE), number(index)});
+        const auto field = [&](Value name, Value value) {
+            Value captured;
+            if (name->StrictEquals(key("_objFlags"))) {
+                bool native;
+                if (!operations.instance(source, "object", native)) return false;
+                if (native) {
+                    int32_t flags;
+                    if (!value->Int32Value(context()).To(&flags)) return false;
+                    value = v8::Integer::New(isolate(), flags & static_cast<int32_t>(CCObject::Flags::PERSISTENT_MASK));
+                }
+            }
+            return expression(value, captured) && put(fields, list({number(0), name, captured}));
+        };
+        if (kind == VALUE_TYPE || emptyArray) return true;
+        if (kind == ARRAY || kind == TYPED_ARRAY) {
+            for (uint32_t i = 0;; ++i) {
+                Value length, value;
+                double count;
+                if (!get(source, "length", length) || !length->NumberValue(context()).To(&count)) return false;
+                if (i >= count) break;
+                if (!get(source, number(i), value)) return false;
+                if (kind == TYPED_ARRAY && value->StrictEquals(number(0))) continue;
+                if (!field(number(i), value)) return false;
+            }
+            return true;
+        }
+        if (!get(source, "constructor", constructor) || !operations.classType(constructor, supported)) return false;
+        if (supported) {
+            Value props, attrs;
+            if (!get(constructor, "__values__", props) || !operations.attributes(constructor, attrs)) return false;
+            for (uint32_t i = 0;; ++i) {
+                Value length, name, value, definition;
+                double count;
+                if (!get(props, "length", length) || !length->NumberValue(context()).To(&count)) return false;
+                if (i >= count) break;
+                if (!get(props, number(i), name) || !get(source, name, value)) return false;
+                v8::String::Utf8Value text(isolate(), name);
+                if (!get(attrs, (std::string(*text, text.length()) + "$_$default").c_str(), definition)) return false;
+                bool same, valueType = false;
+                if (!equal(definition, value, same)) return false;
+                if (same) continue;
+                if (value->IsObject() && !operations.instance(value, "valueType", valueType)) return false;
+                if (valueType) {
+                    Value resolved = definition, first, second;
+                    if (definition->IsFunction() && !call(definition, undefined(), {}, resolved)) return false;
+                    if (truth(resolved)) {
+                        if (!get(resolved, "constructor", first) || !get(value, "constructor", second)) return false;
+                        if (first->StrictEquals(second)) {
+                            Value properties;
+                            if (!get(first, "__props__", properties)) return false;
+                            if (!truth(properties)) {
+                                Object object;
+                                if (!resolved->ToObject(context()).ToLocal(&object)) return false;
+                                v8::Local<v8::Array> keys;
+                                if (!object->GetOwnPropertyNames(context(), v8::ONLY_ENUMERABLE, v8::KeyConversionMode::kConvertToString).ToLocal(&keys)) return false;
+                                properties = keys;
+                            }
+                            auto patch = v8::Array::New(isolate());
+                            for (uint32_t j = 0;; ++j) {
+                                Value size, member, current, original, captured;
+                                double count;
+                                if (!get(properties, "length", size) || !size->NumberValue(context()).To(&count)) return false;
+                                if (j >= count) break;
+                                if (!get(properties, number(j), member) || !get(value, member, current) || !get(resolved, member, original)) return false;
+                                if (original->StrictEquals(current)) continue;
+                                if (!expression(current, captured) || !put(patch, list({member, captured}))) return false;
+                            }
+                            if (patch->Length() && !put(fields, list({number(1), name, patch}))) return false;
+                            continue;
+                        }
+                    }
+                }
+                if (!field(name, value)) return false;
+            }
+            return true;
+        }
+        return operations.forIn(source, [&](Value name) {
+            Value own, method, value;
+            if (!get(context()->Global(), "Object", own) || !get(own, "prototype", own) || !get(own, "hasOwnProperty", method) || !call(method, source, {name}, own)) return false;
+            if (!truth(own)) return true;
+            v8::String::Utf8Value text(isolate(), name);
+            const std::string label(*text, text.length());
+            if (label.rfind("__", 0) == 0 && label != "__type__") return true;
+            return get(source, name, value) && field(name, value);
+        });
+    }
+};
+bool resolve(Value expression, Array values, Value &result, uint32_t &pending) {
+    Value kind, operand;
+    if (!get(expression, number(0), kind) || !get(expression, number(1), operand)) return false;
+    if (kind.As<v8::Uint32>()->Value() == CONSTANT) {
+        result = operand;
+        return true;
+    }
+    if (kind.As<v8::Uint32>()->Value() == MODULE) return module(operand, result);
+    pending = operand.As<v8::Uint32>()->Value();
+    if (!values->Get(context(), pending).ToLocal(&result)) return false;
+    return true;
+}
+void executeBody(const v8::FunctionCallbackInfo<v8::Value> &arguments) {
+    const auto plan = arguments.Data().As<v8::Array>();
+    auto values = v8::Array::New(isolate(), static_cast<int>(plan->Length()));
+    struct Frame {
+        uint32_t index;
+        uint32_t field{0};
+        uint32_t member{0};
+        Value owner;
+        Value name;
+        Value expression;
+        Array patch;
+        bool prepared{false};
+    };
+    std::vector<Frame> frames;
+    const auto create = [&](uint32_t index, Value redirected) {
+        Value row, kind, constructor, args, result;
+        if (!plan->Get(context(), index).ToLocal(&row) || !get(row, number(0), kind)) return false;
+        const auto type = kind.As<v8::Uint32>()->Value();
+        if (truth(redirected))
+            result = redirected;
+        else if (type == PLAIN || type == NULL_PROTOTYPE) {
+            auto object = v8::Object::New(isolate());
+            if (type == NULL_PROTOTYPE && !object->SetPrototype(context(), v8::Null(isolate())).FromMaybe(false)) return false;
+            result = object;
+        } else {
+            uint32_t pending = 0;
+            if (!get(row, number(1), constructor) || !resolve(constructor, values, constructor, pending) || !get(row, number(2), args)) return false;
+            Arguments supplied;
+            for (uint32_t i = 0; i < args.As<v8::Array>()->Length(); ++i) {
+                Value value;
+                if (!get(args, number(i), value)) return false;
+                supplied.push_back(value);
+            }
+            if (type == ARRAY && supplied.empty())
+                result = v8::Array::New(isolate());
+            else if (!operations.construct(constructor, supplied, result))
+                return false;
+        }
+        if (!values->CreateDataProperty(context(), index, result).FromMaybe(false)) return false;
+        frames.push_back({index});
+        return true;
+    };
+    if (!create(0, arguments.Length() ? arguments[0] : undefined())) return;
+    while (!frames.empty()) {
+        auto &frame = frames.back();
+        Value row, fields;
+        if (!plan->Get(context(), frame.index).ToLocal(&row) || !get(row, number(3), fields)) return;
+        if (frame.field == fields.As<v8::Array>()->Length()) {
+            frames.pop_back();
+            continue;
+        }
+        if (!frame.prepared) {
+            Value instruction, kind;
+            if (!get(fields, number(frame.field), instruction) || !get(instruction, number(0), kind) || !get(instruction, number(1), frame.name) || !get(instruction, number(2), frame.expression) || !values->Get(context(), frame.index).ToLocal(&frame.owner)) return;
+            if (kind.As<v8::Uint32>()->Value() == 1) {
+                frame.patch = frame.expression.As<v8::Array>();
+                if (!get(frame.owner, frame.name, frame.owner)) return;
+            }
+            frame.prepared = true;
+        }
+        Value expression = frame.expression, name = frame.name;
+        if (!frame.patch.IsEmpty()) {
+            Value assignment;
+            if (!get(frame.patch, number(frame.member), assignment) || !get(assignment, number(0), name) || !get(assignment, number(1), expression)) return;
+        }
+        Value value;
+        uint32_t pending = 0;
+        if (!resolve(expression, values, value, pending)) return;
+        if (value->IsUndefined()) {
+            Value kind;
+            if (!get(expression, number(0), kind)) return;
+            if (kind.As<v8::Uint32>()->Value() == REFERENCE) {
+                if (!create(pending, undefined())) return;
+                continue;
+            }
+        }
+        if (!set(frame.owner, name, value)) return;
+        if (!frame.patch.IsEmpty() && ++frame.member < frame.patch->Length()) continue;
+        ++frame.field;
+        frame.member = 0;
+        frame.patch.Clear();
+        frame.prepared = false;
+    }
+    Value result;
+    if (values->Get(context(), 0).ToLocal(&result)) arguments.GetReturnValue().Set(result);
+}
+void execute(const v8::FunctionCallbackInfo<v8::Value> &arguments) {
+    v8::TryCatch catcher(isolate());
+    executeBody(arguments);
+    if (catcher.HasCaught()) catcher.ReThrow();
+}
+} // namespace
+bool compileNativePrefabPlan(Value source, NativePrefabPlanServices services, Value &result) {
+    operations = services;
+    bool node;
+    if (!operations.instance(source, "node", node)) return false;
+    if (!source->IsObject()) {
+        isolate()->ThrowException(v8::Exception::TypeError(key("Cannot compile non-object Prefab data")));
+        return false;
+    }
+    Capture capture;
+    // V8 reports recursive capture exhaustion as RangeError before the native
+    // stack overflows. The callback never escapes this capture operation.
+    if (!v8::Function::New(
+             context(), [](const v8::FunctionCallbackInfo<v8::Value> &arguments) {
+                 auto *capture = static_cast<Capture *>(arguments.Data().As<v8::External>()->Value());
+                 v8::TryCatch catcher(isolate());
+                 Value result;
+                 if (capture->object(arguments[0], static_cast<Kind>(arguments[1].As<v8::Uint32>()->Value()), false, result)) arguments.GetReturnValue().Set(result);
+                 if (catcher.HasCaught()) catcher.ReThrow();
+             },
+             v8::External::New(isolate(), &capture), 2, v8::ConstructorBehavior::kThrow)
+             .ToLocal(&capture.recurse)) return false;
+    capture.parent = node ? source : v8::False(isolate()).As<v8::Value>();
+    Value root;
+    if (!capture.object(source, CONSTRUCTOR, true, root)) return false;
+    v8::Local<v8::Function> function;
+    if (!v8::Function::New(context(), execute, capture.nodes, 1, v8::ConstructorBehavior::kAllow).ToLocal(&function)) return false;
+    result = function;
+    return true;
+}
+} // namespace cc::bindings
+#endif
