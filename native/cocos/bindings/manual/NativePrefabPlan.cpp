@@ -106,7 +106,7 @@ struct Capture {
         Value resolved = definition;
         if (definition->IsFunction()) {
             v8::TryCatch catcher(isolate());
-            if (!call(definition, undefined(), {}, resolved)) {
+            if (!operations.defaultValue(definition, resolved)) {
                 catcher.Reset();
                 same = false;
                 return true;
@@ -121,7 +121,7 @@ struct Capture {
         if (!operations.instance(resolved, "valueType", instance)) return false;
         if (instance) {
             Value method, result;
-            if (!get(resolved, "equals", method) || !call(method, resolved, {value}, result)) return false;
+            if (!get(resolved, "equals", method) || !operations.equals(method, resolved, value, result)) return false;
             same = truth(result);
             return true;
         }
@@ -304,7 +304,7 @@ struct Capture {
                 if (value->IsObject() && !operations.instance(value, "valueType", valueType)) return false;
                 if (valueType) {
                     Value resolved = definition, first, second;
-                    if (definition->IsFunction() && !call(definition, undefined(), {}, resolved)) return false;
+                    if (definition->IsFunction() && !operations.defaultValue(definition, resolved)) return false;
                     if (truth(resolved)) {
                         if (!get(resolved, "constructor", first) || !get(value, "constructor", second)) return false;
                         if (first->StrictEquals(second)) {

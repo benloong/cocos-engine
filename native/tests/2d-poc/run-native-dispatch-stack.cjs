@@ -83,6 +83,11 @@ if (fs.readFileSync(source, 'utf8').includes('bool nodeAddComponent(')) {
         'component addition handlers bounded independently');
 }
 frames.camera = allocation(currentObject, 'builtinCameraCall');
+for (const [name, symbol] of [['cloneConstruct', 'cloneConstruct'], ['cloneDefaultValue', 'cloneDefaultValue'], ['cloneMathEquals', 'cloneMathEquals']]) {
+    if (!fs.readFileSync(source, 'utf8').includes('bool ' + symbol + '(')) continue;
+    frames[name] = allocation(currentObject, symbol);
+    assert.ok(frames[name].bytes < 16384, name + ' stack bounded independently');
+}
 for (const [name, symbol] of [['canvasView', 'canvasViewCall'], ['rendererCleanup', 'rendererShellCleanup'], ['componentPublic', 'componentPublicCall'], ['prefab', 'prefabCall']]) {
     if (!fs.readFileSync(source, 'utf8').includes('bool ' + symbol + '(')) continue;
     frames[name] = allocation(currentObject, symbol);

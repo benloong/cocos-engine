@@ -20,6 +20,7 @@ if (jsb.Prefab && jsb.Node._installNativeShell?.length === 5) {
         type: jsb.Prefab, asset: Asset, declaration: LegacyPrefab, descriptors: Object.getOwnPropertyDescriptors(LegacyPrefab.prototype),
         backend: Object.getOwnPropertyDescriptors(jsb.Prefab.prototype), assetBackend: Object.getOwnPropertyDescriptors(Asset.prototype),
         legacy: legacyCC, node: Node, jit: SUPPORT_JIT, compile, warn: warnID, utils,
+        records: { PrefabInfo: utils.PrefabInfo },
     } });
     if (binding === jsb.Prefab) {
         PublicPrefab = binding;

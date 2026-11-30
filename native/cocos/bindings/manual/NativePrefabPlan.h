@@ -15,6 +15,8 @@ struct NativePrefabPlanServices {
     bool (*className)(Value, Value &);
     bool (*construct)(Value, const std::vector<Value> &, Value &);
     bool (*forIn)(Value, const std::function<bool(Value)> &);
+    bool (*defaultValue)(Value, Value &);
+    bool (*equals)(Value, Value, Value, Value &);
 };
 // Cached property instructions are private callback data. They hold no global
 // roots and are neither a script API nor serialization/deserialization code.

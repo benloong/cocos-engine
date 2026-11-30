@@ -40,6 +40,18 @@ Native 公开 Prefab 的 `compileCreateFunction` 已接入内部 C++ `NativePref
 
 完整证据见[缓存首批检查点](acceptance/native-2d-20261130/native-prefab-cache-checkpoint.json)，复验命令为 `node native/tests/2d-poc/verify-prefab-cache.cjs`。本记录不签收 Native Prefab 完成或整帧发布。
 
+## 默认值、数学比较与元数据构造
+
+缓存捕获的 Node 默认工厂、Vec2/Vec3/Quat/Size 数学比较、已登记数学类型和 PrefabInfo 的内部构造继续迁入 C++。JSB 只增加两处元数据引用：Node 默认值所属类型和数学类型，以及原 PrefabInfo 类型；没有新增玩家接口。默认工厂按原始函数身份匹配，用户替换的工厂仍实际调用；修改过的构造父类、实例或静态 equals、getter、setter 和构造异常保留原行为。函数坐标使用标量构造分支，避免将 JavaScript 的函数误判成对象重载。C++ 不承担 serialize/deserialize，Web 和共享数学源码未改。
+
+数学比较保留短路、相对误差、NaN 和数值转换；Vec3 先捕获全部坐标，Vec2/Quat 按原顺序重复读取坐标。静态调用保持原方法的词法类接收者；Vec2 公开构造代理与实际词法类不同，不能把代理当作 this。构造补全使用原型上的正常赋值，保留 PrefabInfo 的用户 setter。三组元数据引用只保留引擎类型和定义，在 VM 清理时释放，不增加实例全局强根。旧 SDK 缺少这些元数据时保留计数可见的原路径。
+
+新增17种操作、两个 VM 共34个区间，与旧播放器完整轨迹一致，普通 Release 同组行为一致；有引擎脚本的区间由30个降至8个。原64个缓存区间由44个降至6个，50个 Prefab/脚本构造区间及36个 Node 克隆区间均为零引擎脚本；绑定30个区间余4个，分别是 onLoaded 和反序列化。其余组件工厂、公开数学构造/比较、Widget 和兼容访问继续计入残留，没有增加统计豁免。
+
+同批最终构建复测既有1,570个零引擎脚本区间及8个触摸包、11组组件包装所有权、Root 所有权、组合绘制、Camera/Canvas、Widget 和旧 SDK。类型检查、7套47项 Jest 使用本批 JSB/SDK；C++ 末次修正后重跑专项、既有回归及栈检查。调度外层64字节、主体27,496字节，构造/工厂/比较处理分别224/184/456字节，格式符合 clang-format 12.0.1。
+
+这里接管的是已有绑定内部的默认处理。公开数学 API、其他组件默认工厂、原生核心缓存、无 VM 缓存执行、嵌套/覆盖和 Scene/SceneGlobals 尚未完成。完整当前源码 Windows 队列、七配置回退、启动稳定性、性能及其他平台门禁仍开放。下一步把编译时快照与根重定向接入原生 Prefab/NodeCloneContext 核心，保持唯一原生对象和真实用户脚本构造，再推进嵌套场景。本批证据与复验见[默认值检查点](acceptance/native-2d-20261130/native-prefab-defaults-checkpoint.json)和 `node native/tests/2d-poc/verify-prefab-defaults.cjs`。
+
 ## 公开绑定与薄壳检查点
 
 产品提交 `a7a5ee2186` 将公开 Prefab 接到 `jsb.Prefab`，通过原生构造代理保持必须使用 new、实际派生原型及唯一类注册。Native 专用 `prefab.jsb.ts` 只补充 data、optimizationPolicy、persistent 的序列化/编辑器元数据和运行时引用；旧播放器及 Director OFF 使用与共享源码逐字节一致的 Native 专用兼容快照。Web 的 Prefab 源码不改。

@@ -1793,6 +1793,7 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
     else nodeRuntime.installGetters(getters, runtimeFields);
     if (nativeNodeEvents) {
         const native = jsb.Node._installNativeShell(getters, {
+            cloneDefaults: { node: Node, math: [Vec2, Vec3, Quat, Size] },
             mask: Object.getOwnPropertyDescriptor(nodeProto, '_eventMask'),
             nodeCtor: Object.getOwnPropertyDescriptor(nodeProto, '_ctor'),
             children: Object.getOwnPropertyDescriptor(nodeProto, '_children'),
