@@ -13,7 +13,7 @@
 | [Batcher2d::RootNodeEntry](../native/cocos/2d/renderer/Batcher2d.cpp)、[Widget::TargetLink](../native/cocos/2d/framework/Widget.h) 和 [Button::TargetLink](../native/cocos/2d/framework/Button.h) | `a2555f1335` 已改为私有 NodeLifetimeObserver；三种辅助对象不再继承 Component 或占用节点组件槽位，弱链接不保有 Node。 | 此观察关系子项已验收；保留根节点排序、物理失效与事件退订，没有新增脚本导出。`b8d8d087a8` 已统一默认构造/挂载并验证 OFF 回退。 |
 | [Node::instantiate/onBatchCreated](../native/cocos/core/scene-graph/Node.cpp) | `43b094d8a0` 建立 C++ 图复制核心，`7b610ed0c7` 将公开 Node._instantiate 的新建路径接入该核心，实际用户构造返回的 ScriptComponent 直接进入目标 Node 数组；JSB 仅处理包装对象、用户值和序列化暂存引用。 | 此桥接子项已完成专项验收。Scene/SceneGlobals、Native Prefab、脚本引擎基类构造及剩余薄壳回调仍未完成，不能签收整个原生实例化目标。 |
 | [Prefab](../cocos/scene-graph/prefab/prefab.ts) | 仍是共享 TS Asset 子类，持有 data、策略、创建函数与次数；没有 Native 专用 Prefab 薄壳及原生 Prefab 类。 | 原生平台使用 C++ Prefab 对象与运行时实例化；JSB 保留公开类型、类元数据和序列化接入，Web 不改。 |
-| [Component JSB](../cocos/scene-graph/component.jsb.ts) | 用户组件的 super 仍经过 TS ScriptInstance 和 Component 字段初始化。 | C++ 处理引擎基类构造、身份和状态安装；仅用户构造体、字段初始化及实际用户回调执行脚本。内部 ScriptComponent 不新增公开脚本构造器。 |
+| [Component JSB](../cocos/scene-graph/component.jsb.ts) | `951686c7ea` 将新 SDK 中公开 Component 的默认构造、Native 状态及 uuid 读取交给 C++，用户构造直接接收实际 ScriptComponent。 | 默认构造专项有28/30区间无引擎脚本；另2项为 Node.addComponent 类型检查。旧 SDK、显式更换基类仍走兼容路径；其余 Component 方法及实现隐藏继续审计。内部 ScriptComponent 没有新增公开构造器。 |
 
 这些是源码审计发现，不是新完成的功能。现有生命周期、API 和渲染验收继续按原范围保留。
 
@@ -26,7 +26,7 @@
 3. 内部组件与默认对象所有权已分批收口。RichText 段/测量组件由 Node 持有，Label 内嵌 Sprite、Mask 内嵌 Graphics 已移除，Batcher/Widget/Button 辅助对象已迁为私有观察关系。`b8d8d087a8` 在 Native API ON 构建中统一普通构造、工厂、挂载、启停及销毁，移除实例模式判断与借用列表，没有新增同义状态位、NativeComponent 或 setBorrowedNode。OFF 编译边界保留旧后端，并独立验证。默认 Native 中保留的旧适配方法不再建立挂载关系；公开接口隐藏仍是后续门禁。下一步按第4项建立真正的原生复制核心。
 4. `43b094d8a0` 已完成普通 Node/内置组件复制核心与无 VM 验证，`7b610ed0c7` 已接入公开 Node 克隆与真实脚本适配。继续关闭脚本引擎基类构造、Canvas 视图桥接与 Graphics/Mask 失败清理残留，再完成 Scene/SceneGlobals 和 C++ Prefab。保持挂载顺序、资产引用及未激活状态；复制不实现 C++ serialize/deserialize，也不将引擎默认组件的构造交给 JSB。
 5. C++ Prefab 继承 Asset，以裸指针及成对引用管理模板 Node；缓存和实例化计划为 Native 私有实现。公开 data、策略、persistent、validate、createNode、compileCreateFunction 等入口按现有语义验证；序列化字段由 Prefab.jsb.ts 接入。原生缓存不通过新增脚本类、构造器、字段或管理服务导出。
-6. C++ 接管用户组件的引擎基类构造。保留公开 Component 的注册身份、用户继承、newTarget、字段初始化顺序和原始异常；内置 Native 组件仍只能访问，不能从脚本继承。随后再次核对 UI/Root/注册表的状态权威和内部导出清单。
+6. `951686c7ea` 已接管公开 Component 的默认基类构造，保留注册身份、用户继承、newTarget、字段及原始异常；内置 Native 组件仍只能访问，不能从脚本继承。继续迁移 Node.addComponent 及其类型检查、依赖、挂载和通知，再处理其余公开 Component 默认方法、显式更换基类及旧 SDK 兼容路径，复核 UI/Root/注册表的状态权威与内部导出。
 
 ## 必须提供的证据
 

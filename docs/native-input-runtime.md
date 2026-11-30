@@ -3963,6 +3963,14 @@ node native/tests/2d-poc/verify-mask-render-ownership.cjs
 
 复验：`node native/tests/2d-poc/verify-component-default-model.cjs`。检查点绑定源码、六组播放器及其配置、核心二进制、SDK、原始覆盖日志、编译清单与 ON/OFF 预处理文件的哈希。Windows GL 测试串行，所有播放器均在对应构建终态成功后运行；最终栈检查期间未切换其缓存配置。[检查点](acceptance/native-2d-20261130/native-component-default-model-checkpoint.json) · [架构后续](native-component-object-model-audit.md)
 
+## 用户组件默认基类构造
+
+`951686c7ea` 将 Native 公开 Component 的默认构造、状态安装和 uuid 读取交给 C++。用户构造获得唯一的实际 ScriptComponent，保留派生、新 target、原始异常及注册身份，JSB 只提交声明、注册表与序列化相关标签。Native 场景图改用 JSB 导出的公开 Component，Web/共享实现不改，没有新增脚本类型、智能指针或 C++ 序列化。
+
+两次实际 VM 共30个构造区间与旧播放器同包行为一致，引擎脚本区间从28个降至2个；剩余为 Node.addComponent 检查。1,570个既有区间和8个触摸包无引擎脚本，克隆36区间、原 Prefab 构造50区间及组合绘制/Camera/Canvas/Widget 通过。七份播放器配置完成对应回退及行为复验，47项 Jest、完整 tsc、格式及最终 ON 栈通过。无 VM 核心源码与对象布局未改，保留上一批核心证据并明确未重跑。
+
+复验：`node native/tests/2d-poc/verify-script-component-constructor.cjs`。[职责与边界](native-script-component-constructor.md) · [专项检查点](acceptance/native-2d-20261130/native-script-component-constructor-checkpoint.json)。显式更换基类、旧 SDK、其他 Component 方法、Node.addComponent、Canvas、Graphics/Mask、Native Prefab、Scene/SceneGlobals 和完整当前源码 Windows 队列继续设门禁，未签收整帧最终目标或性能。
+
 ## 公开 Node 克隆与真实用户组件适配
 
 `7b610ed0c7` 已将 Native Node 的新建克隆路径接入 C++ 图复制核心。真实用户构造返回唯一的 ScriptComponent 身份，C++ 复制内置配置并负责强引用数组、层级、内部引用重映射、构造默认拓扑处理和失败退休；JSB 保留用户字段及序列化元数据职责。进入复制前提交已反序列化的层级/组件引用，过期缓存不能覆盖实际 Native 变更。SpriteAtlas 由 Sprite 以裸指针成对持有并在逻辑退休释放。内部协议与辅助函数不生成脚本导出，不增加 C++ 序列化、智能指针或 Web 改动。
