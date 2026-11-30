@@ -2,6 +2,18 @@
 
 产品提交 `ee6d6c459d` 建立 `cc::Prefab : Asset` 的 C++ 对象和克隆事务。初始核心检查点尚未导出到脚本；后续公开绑定、缓存与嵌套进展及未关闭门禁见下文。
 
+## 缓存剩余区间的范围纠正
+
+Vec2 检查点仍记录的两个缓存脚本区间已定位到测试夹具 `builtins-copy` 断言中的 `Mask.Type.ELLIPSE`。该枚举名在 `components/deprecated.ts` 中通过 replaceProperty 指向 `GRAPHICS_ELLIPSE`；覆盖记录中的 `get` 和 `replacePropertyLog` 是这次读取触发的。既定实施范围排除废弃/兼容项，因此不为消除测试残留而扩展 Native 兼容层。
+
+新增独立夹具保留原夹具不变：正常设置与断言使用 `GRAPHICS_ELLIPSE`，另设 `legacy-mask-alias` 区间验证旧别名等价，并继续计入其实际引擎 JS。两个 VM 共66个区间，64个非废弃区间全部无引擎 JS；两个旧别名区间明确包含 get/replacePropertyLog。移除新增的观察项后，全部公开结果、异常、用户回调轨迹、GC 与 VM 重启观察与原64区间报告完全一致，未删除原有断言或放宽正常路径门禁。
+
+冻结 `08df488b17` 与 `f4964428c0` 播放器使用相同 SDK 得到相同结果，证明支持范围内的缓存零脚本路径已经存在，而不是本批新迁移。普通 Release 两个 VM 公开结果一致；OFF 的33个区间全部实际执行脚本回退，公开结果与 ON 一致。本批不改产品源码、不重编 C++/SDK，也不把普通 Release 未观测的执行情况当作零脚本证据。
+
+下一步实际产品工作转到 `Prefab.onLoaded`：现有 C++ 控制仍通过 setup.utils 调用 TS `expandNestedPrefabInstanceNode` 与 `applyTargetOverrides`。先把完整目标查找/映射和目标覆盖接入 Native，再实现嵌套实例先于父实例展开、挂载/移除组件与子节点、属性覆盖，最后联调 Scene/SceneGlobals。验证须包含真实非空嵌套图、跨实例引用、用户 getter/setter/方法覆写、异常停止、重入、GC/VM 重建和原生所有权；不能以空列表快速返回或普通缓存复制通过代替完整图协议。
+
+证据见[缓存范围检查点](acceptance/native-2d-20261201/native-prefab-cache-scope.json)，复验：`node native/tests/2d-poc/verify-prefab-cache-scope.cjs`。此前报告中的两个区间保留历史原值；本检查点纠正其归属，不追改旧证据。完整 Prefab/场景、当前完整 Windows 队列、七配置回退、启动稳定性、性能、其他平台及整帧门禁仍开放；完整队列基线仍为 `1a53408485`。
+
 ## Vec2 比较与统一 Native 导入
 
 Native 模块覆盖将公开和内部 Vec2 导入统一到 `vec2.jsb.ts`；原 Web `vec2.ts` 不改，`vec2.legacy.ts` 是其逐字节相同的兼容快照。薄壳只增加静态描述符声明，C++ 在既有入口安装静态/实例 `equals`、`strictEquals` 四个方法，没有新玩家 API、内部类型导出、智能指针或 C++ 序列化。旧 SDK 没有静态声明时保留原比较族，避免只替换一半而改变词法接收者。
