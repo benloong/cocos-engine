@@ -1,0 +1,77 @@
+{
+  "date": "2026-11-30",
+  "status": "Verified bounded PoC duplicate DLL cleanup",
+  "deletedFiles": 1239,
+  "deletedBytes": 2126200556,
+  "deletedGiB": 1.980178575962782,
+  "freeBeforeGiB": 293.33140563964844,
+  "freeAfterGiB": 295.3133735656738,
+  "referenceDLLsVerified": 41,
+  "protectedFiles": [
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-enable-release\\CMakeCache.txt",
+      "sha256": "1097488C8952B9DCDCAD8AE2FDA09A73541E6684196F594EB8F81F350B91860E"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\CMakeCache.txt",
+      "sha256": "8D47A7DEA6CBE95E1A380D8ACB1943538A1614AFDE40D29E1088019ED8050ADF"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\gpu-win-release\\CMakeCache.txt",
+      "sha256": "C0D86C9CB31137F8F74E0EB8993BCEABAC433415DEE6648F8F3777DA211D495D"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\canvas-shell-cleanup\\signed-ON\\native-2d-m6-gpu.exe",
+      "sha256": "0DE29AA67677A73692090001C4EA3504168F526FECA15D8DD498DE1C68D3288D"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\canvas-shell-cleanup\\data\\src\\cocos-js\\cc.js",
+      "sha256": "EA12A566A8C1C6BC9829F1920870BFF1C66A021DF7D4B8A3209F3157609BCAEF"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\node-add-component\\signed-ON\\native-2d-m6-gpu.exe",
+      "sha256": "FE69FCCFBC5BF02C20C86C2083156321F012D6B13CBF8093BEE4AB2B7160858B"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\graphics-gpu-project\\build\\web-mobile\\cocos-js\\cc.js",
+      "sha256": "44A29B4929165BC92E8616C07053375812B2334CF2BE8C05DEB141D08FEA72DB"
+    }
+  ],
+  "allProtectedHashesUnchanged": true,
+  "preserved": [
+    "Active build caches",
+    "All staged players and rollback snapshots",
+    "SDKs and Resources",
+    "Source files, logs and acceptance evidence"
+  ],
+  "limitation": "Replaying cleaned temporary run folders requires copying hash-identical DLLs from the recorded references.",
+  "scanScope": "Bounded subset of old temporary runtime directories; not a full build-directory cleanup",
+  "goalComplete": false,
+  "journal": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-canvas-round-deleted.jsonl",
+  "script": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\cleanup-canvas-round-20261130.ps1",
+  "sourceCommit": "f04b3e9f383f565974fa4728e6dad3512eba8209",
+  "evidence": [
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-canvas-round-report.json",
+      "sha256": "B3F0FFA87333095B69DF8ED72D55A9A1D30FE70ED08C37BC89C624C3540F9E8D"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-canvas-round-deleted.jsonl",
+      "sha256": "EA477F6632B5CC6C07451B1AEEBF494EB6D6920384F6542E5BB2F773857E6BDC"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\cleanup-canvas-round-20261130.ps1",
+      "sha256": "D046D5111811025782804294A818FB30B094CBC182FE0A82032F6AB182E3A2D2"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-051506-0096.jsonl",
+      "sha256": "EA477F6632B5CC6C07451B1AEEBF494EB6D6920384F6542E5BB2F773857E6BDC"
+    }
+  ],
+  "maintenancePolicy": [
+    "Check free disk space before each PoC build batch",
+    "Clean hash-identical temporary runtime copies after accepted milestones",
+    "Preserve active caches, rollback snapshots, SDKs and acceptance evidence",
+    "Validate absolute deletion paths and skip reparse points"
+  ]
+}
