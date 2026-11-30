@@ -6,6 +6,8 @@ PoC 每批构建前检查可用空间，里程碑后清理临时运行目录中�
 
 Canvas 验证轮开始前另清理1,239个哈希相同的临时 DLL，回收1.98 GiB；选定缓存、播放器及 SDK 哈希不变。当时剩余295.31 GiB，后续构建前继续检查。[本轮清理记录](acceptance/native-2d-20261130/native-poc-build-cleanup-canvas-round.json)
 
+Prefab 默认值迁移轮按磁盘空间要求清理12,710个哈希相同的临时 DLL，文件体积20.26 GiB；可用空间从297.92 GiB 升至320.03 GiB。全部删除路径、41个恢复来源及9项受保护文件已复核，当前缓存、播放器、SDK、回退基线和验收证据保留。后续每批 PoC 构建前继续检查空间。[本轮清理记录](acceptance/native-2d-20261130/native-poc-build-cleanup-prefab-defaults-round.json)
+
 P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范围见下表。整帧阶段 0–6 描述从平台节拍到渲染和帧末的迁移。组件阶段 P0–P7 描述其中的组件生命周期工作。M0–M6 是已签收的 Windows 2D 渲染工作，提供像素与性能基线。
 
 ## 已交付与下一步

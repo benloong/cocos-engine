@@ -1,0 +1,86 @@
+{
+  "date": "2026-11-30",
+  "sourceCommit": "5e22091f55758b18ef4a87087898cf53949ad7bf",
+  "status": "Verified PoC duplicate runtime cleanup",
+  "goalComplete": false,
+  "deletedFiles": 12710,
+  "deletedBytes": 21758843580.0,
+  "deletedGiB": 20.264502223581076,
+  "freeBeforeGiB": 297.92005157470703,
+  "freeAfterGiB": 320.0253448486328,
+  "observedFreeIncreaseGiB": 22.10529327392578,
+  "targetFreeGiB": 320.0,
+  "reachedTarget": true,
+  "checkedFolders": 2159,
+  "deletedPathsVerified": 12710,
+  "referenceHashesVerified": 41,
+  "protectedHashesVerified": 9,
+  "allProtectedHashesUnchanged": true,
+  "protectedFiles": [
+    {
+      "sha256": "8D47A7DEA6CBE95E1A380D8ACB1943538A1614AFDE40D29E1088019ED8050ADF",
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\CMakeCache.txt"
+    },
+    {
+      "sha256": "1097488C8952B9DCDCAD8AE2FDA09A73541E6684196F594EB8F81F350B91860E",
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-enable-release\\CMakeCache.txt"
+    },
+    {
+      "sha256": "C0D86C9CB31137F8F74E0EB8993BCEABAC433415DEE6648F8F3777DA211D495D",
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\gpu-win-release\\CMakeCache.txt"
+    },
+    {
+      "sha256": "B2494D8FE5D6E3E189C8A2AAB361399E6B74FE8FEF3A32DC9F18CB13F57C668F",
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\prefab-defaults\\signed-ON\\native-2d-m6-gpu.exe"
+    },
+    {
+      "sha256": "4FF2A08F0C7AB9A6F9126E51AAE25AD62E8F9B83D565B2C076D2A865C9813308",
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\prefab-defaults\\data\\src\\cocos-js\\cc.js"
+    },
+    {
+      "sha256": "30FDC73303778B58271D89BA2DE9BD9DDA192458D70D375E2B0461E403BDFD79",
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\prefab-binding\\data\\src\\cocos-js\\cc.js"
+    },
+    {
+      "sha256": "44A29B4929165BC92E8616C07053375812B2334CF2BE8C05DEB141D08FEA72DB",
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\graphics-gpu-project\\build\\web-mobile\\cocos-js\\cc.js"
+    },
+    {
+      "sha256": "54C31F6A7804899B54542B96D65D96BE5C3CF46D2F802EFB93F06C843EED9C8B",
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\bindings\\manual\\NativeNodeRuntime.cpp"
+    },
+    {
+      "sha256": "F73E20926B852D00E88413260F407F1F870CF6B50D3E7B23FC292D16C472B28D",
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\bindings\\manual\\NativePrefabPlan.cpp"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-092620-7136.json",
+      "sha256": "2BCD252D4F7D368FEBBF073E281CEAAF0E1C3979E09F39704A54CFA625389B0C"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-092620-7136.jsonl",
+      "sha256": "54AB3A857817D14EF701B61C9744DB6829ED319E2D2D30A470203C6A70A8DB93"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-prefab-defaults-protected.json",
+      "sha256": "152073D8ADD461FE01AF516E14264297C45165A244D5DF85E8CA6862449B934E"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\cleanup-duplicate-runtime-dlls.ps1",
+      "sha256": "D7BAAFA34906750A31C1EDDCE4AD891D02207D86AC15B52907E12E10E2E7BB56"
+    }
+  ],
+  "preserved": [
+    "Current CMake build caches and all source changes",
+    "Staged players, rollback baselines, SDKs and Resources",
+    "Acceptance logs, screenshots and debugging evidence"
+  ],
+  "maintenancePolicy": [
+    "Check free disk space before each PoC build batch",
+    "Clean duplicate temporary runtime DLLs after milestones",
+    "Verify hashes before deletion and retain restoration journal"
+  ],
+  "limitation": "Temporary run replay requires restoring hash-identical DLLs from recorded references. Free-space delta includes other filesystem activity and may differ from logical deleted bytes."
+}
