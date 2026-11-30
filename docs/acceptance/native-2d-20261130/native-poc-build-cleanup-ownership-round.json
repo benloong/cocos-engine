@@ -1,0 +1,79 @@
+{
+  "date": "2026-11-30",
+  "protectedFiles": [
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\CMakeCache.txt",
+      "sha256": "8D47A7DEA6CBE95E1A380D8ACB1943538A1614AFDE40D29E1088019ED8050ADF"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\native-2d-m6-gpu.map",
+      "sha256": "8E7B7B4FF525058E8F7D8F6ABE25724ED7508EB0C3629779FA9A8CA79511E3AC"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-enable-release\\CMakeCache.txt",
+      "sha256": "1097488C8952B9DCDCAD8AE2FDA09A73541E6684196F594EB8F81F350B91860E"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\gpu-win-release\\CMakeCache.txt",
+      "sha256": "C0D86C9CB31137F8F74E0EB8993BCEABAC433415DEE6648F8F3777DA211D495D"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\prefab-binding-d8E78e\\native-2d-m6-gpu.exe",
+      "sha256": "9EF22675ED8A4DD45D3027E5DAAFF505DE289AB813EBC76D8E4D8A6C14433DA8"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\prefab-binding-d8E78e\\debug.log",
+      "sha256": "28A81A0D31F468B1A257DA30C2C32EE4565CD52760E962E70486AAB491FC99BF"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\prefab-binding\\data\\src\\cocos-js\\cc.js",
+      "sha256": "30FDC73303778B58271D89BA2DE9BD9DDA192458D70D375E2B0461E403BDFD79"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\graphics-gpu-project\\build\\web-mobile\\cocos-js\\cc.js",
+      "sha256": "44A29B4929165BC92E8616C07053375812B2334CF2BE8C05DEB141D08FEA72DB"
+    }
+  ],
+  "targetFreeGiB": 312.0,
+  "deletedGiB": 13.2508827727288,
+  "limitation": "Replaying cleaned temporary runs requires restoring hash-identical DLLs from the journal references.",
+  "deletedFiles": 8314,
+  "maintenancePolicy": [
+    "Check free space before each PoC build batch",
+    "Clean duplicate temporary runtimes after accepted milestones",
+    "Preserve active debugging artifacts, current caches, rollback snapshots and evidence"
+  ],
+  "evidence": [
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-071749-5427.json",
+      "sha256": "CF6EA1AE4E0F815F7B6478A81860B1CB0960F934986AD33CADFA5AEE4B8FE1F6"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-071749-5427.jsonl",
+      "sha256": "76E5F65E31C7B873C6FDFB2016FBB3D467483CC20174ECB6A3ADFBAD416B8C5B"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\cleanup-records\\20261130-ownership-round-protected.json",
+      "sha256": "FF45C1A4EEF0DE8C6DF3DE335F30629E4376E60A93060868AEE2AD1D0F5F6436"
+    },
+    {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\cleanup-duplicate-runtime-dlls.ps1",
+      "sha256": "D7BAAFA34906750A31C1EDDCE4AD891D02207D86AC15B52907E12E10E2E7BB56"
+    }
+  ],
+  "freeBeforeGiB": 300.7599067687988,
+  "freeAfterGiB": 312.0328826904297,
+  "deletedBytes": 14228027038,
+  "sourceCommit": "62183cc52cfddeb2c2729ca6dee808c70ba4e72e",
+  "status": "Verified PoC duplicate runtime cleanup",
+  "referenceHashesVerified": 41,
+  "deletedPathsVerified": 8314,
+  "preserved": [
+    "Active CMake caches and all source changes",
+    "Current component ownership GC crash directory, executable and symbols",
+    "Historical baseline snapshots, SDKs, Resources, screenshots, logs and performance evidence"
+  ],
+  "protectedHashesVerified": 8,
+  "allProtectedHashesUnchanged": true,
+  "goalComplete": false
+}
