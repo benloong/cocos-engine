@@ -52,6 +52,10 @@ frames.body = allocation(currentObject, 'runBody');
 frames.bodyBefore = allocation(objects.cloneBefore, 'runBody');
 assert.ok(frames.body.bytes <= frames.bodyBefore.bytes + 256 && frames.body.bytes < 32768,
     'dispatcher body stayed within its pre-clone stack allocation');
+if (fs.readFileSync(source, 'utf8').includes('bool scriptComponentConstruct(')) {
+    frames.scriptConstructor = allocation(currentObject, 'scriptComponentConstruct');
+    assert.ok(frames.scriptConstructor.bytes < 16384, 'script constructor stack bounded independently');
+}
 frames.camera = allocation(currentObject, 'builtinCameraCall');
 if (fs.readFileSync(source, 'utf8').includes('bool builtinRenderCall(')) {
     frames.render = allocation(currentObject, 'builtinRenderCall');

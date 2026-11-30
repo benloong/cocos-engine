@@ -555,7 +555,8 @@ enum Method { FIELD,
               COMPONENT_DESTROY_IMMEDIATE,
               COMPONENT_PRE_DESTROY,
               COMPONENT_FIELD_DESTRUCT,
-              DESTRUCT_FIELDS };
+              DESTRUCT_FIELDS,
+              SCRIPT_COMPONENT_CONSTRUCT };
 struct NativeMethod {
     se::Value function;
     bool (*callback)(se::State&);
@@ -579,6 +580,7 @@ se::Value componentColor, componentRect, componentValueType;
 se::Value controlMetadata, controlEmitEvents;
 se::Value cloneRuntime, cloneCleanup, cloneValueDescriptor, cloneNestedCallback, cloneChildrenCallback;
 se::Value componentClasses, componentRestore, componentRestoreScope;
+uint64_t nativeAnonymousClass{0};
 se::Value colorBindings, colorWrites;
 se::Value maskFieldGet, maskFieldSet;
 se::Value renderEntityClass;
@@ -1870,6 +1872,51 @@ bool assertComponentBase(Value type) {
         isolate()->ThrowException(thrown);
         return false;
     }
+    return true;
+}
+bool scriptComponentConstruct(Object data, const Arguments& arguments, Value& result) {
+    Value setup, declared, expectedBase, base, object, method;
+    const auto target = arguments[0], supplied = arguments[1], ctor = arguments[2];
+    if (!data->Get(context(), 1).ToLocal(&setup) || !get(setup, "type", declared) || !get(setup, "base", expectedBase) ||
+        !objectMethod("getPrototypeOf", object, method) || !call(method, object, {declared}, base)) return false;
+    // Preserve an explicit replacement of the engine's super-constructor.
+    if (!base->StrictEquals(expectedBase)) return call(js(reflectConstruct), undefined(), {target, supplied, ctor}, result);
+    Value current = ctor, excluded, found;
+    if (!get(js(componentClasses), "excluded", excluded)) return false;
+    while (current->IsFunction()) {
+        if (!dynamic(excluded, "has", {current}, found)) return false;
+        if (truth(found)) {
+            Value name, message, errorType, thrown;
+            if (!get(ctor, "name", name) || !add_native_pointer_values(name, key(" is excluded from the native frame runtime"), message) ||
+                !get(context()->Global(), "TypeError", errorType) || !construct(errorType, {message}, errorType, thrown)) return false;
+            isolate()->ThrowException(thrown);
+            return false;
+        }
+        if (!call(method, object, {current}, current)) return false;
+    }
+    Value prototype, own, id, classes, order, info, ignored;
+    if (!get(ctor, "prototype", prototype) || !dynamic(prototype, "hasOwnProperty", {key("__cid__")}, own)) return false;
+    id = undefined();
+    if (truth(own) && !get(prototype, "__cid__", id)) return false;
+    if (!truth(id)) {
+        if (!get(setup, "anonymousClasses", classes) || !dynamic(classes, "get", {ctor}, id)) return false;
+        if (!truth(id)) {
+            const auto name = std::string("UnregisteredScript.Native.") + std::to_string(++nativeAnonymousClass);
+            id = key(name.c_str());
+            if (!dynamic(classes, "set", {ctor, id}, ignored)) return false;
+        }
+    }
+    if (!get(ctor, "_executionOrder", order)) return false;
+    if (!truth(order)) order = v8::Integer::New(isolate(), 0);
+    Value extras;
+    if (!input("_createScriptComponent", {id, order}, result) || !objectMethod("setPrototypeOf", object, method) ||
+        !call(method, object, {result, prototype}, ignored) || !set(result, "_objFlags", v8::Integer::New(isolate(), 0)) ||
+        !set(result, "_name", key("")) || !get(setup, "extras", extras)) return false;
+    if (!extras->IsUndefined() && !set(result, extras, v8::Object::New(isolate()))) return false;
+    if (!installComponentState(result) || !set(result, "node", v8::Null(isolate())) ||
+        !set(result, "_enabled", v8::True(isolate())) || !set(result, "__prefab", v8::Null(isolate())) ||
+        !set(result, "_sceneGetter", v8::Null(isolate())) || !input("_componentBindingInfo", {result}, info) ||
+        !get(info, "id", id) || !result.As<v8::Object>()->CreateDataProperty(context(), key("_id"), id).FromMaybe(false)) return false;
     return true;
 }
 bool restoreMount(Value node, Value component) {
@@ -9782,6 +9829,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     Value value;
     if (!data->Get(context(), 0).ToLocal(&value)) return false;
     const auto kind = static_cast<Method>(value.As<v8::Int32>()->Value());
+    if (kind == SCRIPT_COMPONENT_CONSTRUCT) return scriptComponentConstruct(data, arguments, result);
     if (kind >= COMPONENT_RESTORE_SET && kind <= VALUE_TYPE_SET) return componentRestoreCall(kind, data, receiver, arguments, result);
     if (kind >= CAMERA_VIEW_GET && kind <= RECT_FACTORY) return cameraShellCall(kind, data, receiver, arguments, result);
     if (kind >= CAMERA_COORDINATE && kind <= COORDINATE_VECTOR_SET) return coordinateCall(kind, data, receiver, arguments, result);
@@ -9835,6 +9883,7 @@ void initialize() {
         for (auto& value : runtimeGetters) value.setUndefined();
         for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &cloneChildrenCallback, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentRestore, &componentRestoreScope}) value->setUndefined();
+        nativeAnonymousClass = 0;
         fieldCleanupJIT = true;
         nativeWindowResizeReady = false;
         nativeWindowResizeForced = false;
@@ -10107,6 +10156,34 @@ bool configure_native_node_runtime_accessors(Object metadata) {
         }
     }
     return true;
+}
+bool installScriptComponentConstructor(Value setup, Object packet) {
+    Value type, prototype, handlerMethod, applyMethod, current, original, writable, enumerable, configurable;
+    if (!get(setup, "type", type) || !type->IsFunction() || !get(type, "prototype", prototype) || !prototype->IsObject()) return false;
+    const auto handler = v8::Object::New(isolate());
+    v8::Local<v8::Proxy> proxy;
+    if (!make(SCRIPT_COMPONENT_CONSTRUCT, "construct", 3, {setup}, handlerMethod) ||
+        !make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key("Component")}, applyMethod) ||
+        !handler->CreateDataProperty(context(), key("construct"), handlerMethod).FromMaybe(false) ||
+        !handler->CreateDataProperty(context(), key("apply"), applyMethod).FromMaybe(false) ||
+        !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
+    if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
+    if (current->IsObject() && own(current.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {
+        if (!get(current, "writable", writable) || !get(current, "enumerable", enumerable) || !get(current, "configurable", configurable)) return false;
+        v8::PropertyDescriptor descriptor(proxy, truth(writable));
+        descriptor.set_enumerable(truth(enumerable));
+        descriptor.set_configurable(truth(configurable));
+        if (!prototype.As<v8::Object>()->DefineProperty(context(), key("constructor"), descriptor).FromMaybe(false)) return false;
+    }
+    for (const char* name : {"ids", "names"}) {
+        Value registry;
+        if (!get(setup, name, registry) || !get(registry, "cc.Component", current)) return false;
+        if (current->StrictEquals(type) && !set(registry, "cc.Component", proxy)) return false;
+    }
+    Value runtime;
+    if (!get(js(componentState), "legacy", runtime) || !get(runtime, "Component", current)) return false;
+    if (current->StrictEquals(type) && !set(runtime, "Component", proxy)) return false;
+    return packet->CreateDataProperty(context(), key("Component"), proxy).FromMaybe(false);
 }
 bool configure_native_node_views(Object metadata, Value& response) {
     response = undefined();
@@ -11211,6 +11288,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!get(setup, "prototype", prototype)) return false;
         if (prototype->IsObject()) {
             if (!get(setup, "descriptors", descriptors) || !descriptors->IsObject() ||
+                !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "uuid", SYSTEM_GET, 0, true, NO_SETTER, {key("_id")}, true, true) ||
                 !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "enabledInHierarchy", COMPONENT_HIERARCHY_GET, 0, true, NO_SETTER, {}, true, true) ||
                 !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "internalOnDestroy", SYSTEM_GET, 0, true, NO_SETTER, {key("onDestroy")}, true, true)) return false;
         }
@@ -11219,6 +11297,9 @@ bool configure_native_node_views(Object metadata, Value& response) {
             const auto packet = v8::Object::New(isolate());
             if (!make(COMPONENT_INSTALL, "installBoundState", 1, {}, value, true) || !packet->CreateDataProperty(context(), key("installBoundState"), value).FromMaybe(false)) return false;
             if (!make(COMPONENT_CLEAR, "clearRestoredNode", 1, {}, value, true) || !packet->CreateDataProperty(context(), key("clearRestoredNode"), value).FromMaybe(false)) return false;
+            Value construction;
+            if (!get(setup, "construction", construction)) return false;
+            if (construction->IsObject() && !installScriptComponentConstructor(construction, packet)) return false;
             response = packet;
         }
     }

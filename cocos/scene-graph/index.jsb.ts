@@ -38,7 +38,7 @@ export * from './node-enum';
 export * from './node-event';
 export * from './scene-globals';
 export { EventHandler } from './component-event-handler';
-export { Component } from './component';
+export { Component } from './component.jsb';
 export * from './deprecated';
 export { default as NodeActivator } from './node-activator';
 export { Prefab } from './prefab';

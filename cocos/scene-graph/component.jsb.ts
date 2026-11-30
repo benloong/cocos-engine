@@ -23,19 +23,24 @@
  THE SOFTWARE.
 */
 
-import { Component } from './component';
+import { EDITOR, NODEJS } from 'internal:constants';
+import { Component as SharedComponent } from './component';
 import NodeActivator from './node-activator';
 import { ComponentScheduler } from './component-scheduler';
 import { NodeEventType } from './node-event';
 import { legacyCC } from '../core/global-exports';
 import type { Node } from './node';
 import { CCObject } from '../core/data/object';
-import { getClassId } from '../core/utils/js-typed';
+import { getClassId, _idToClass, _nameToClass } from '../core/utils/js-typed';
 import { Scheduler } from '../core/scheduler.jsb';
 import { assertNativeComponentConstruction } from '../core/utils/component-class.jsb';
+import { editorExtrasTag } from '../core/data/editor-extras-tag';
 
 declare const jsb: any;
 declare const n2d: any;
+
+export type Component = SharedComponent;
+export let Component: typeof SharedComponent = SharedComponent;
 
 export const nativeComponentAPI = typeof jsb.Node._createScriptComponent === 'function';
 const nativeActivation = typeof jsb.Node._componentActivation === 'function';
@@ -263,6 +268,11 @@ const nativeComponentState = jsb.Node._installNativeShell?.length === 5
         requestInstallers: true,
         dispatch: activationDispatch, frames: nativeFrames, legacy: legacyCC,
         prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype),
+        construction: {
+            type: Component, base: Object.getPrototypeOf(Component), anonymousClasses,
+            ids: _idToClass, names: _nameToClass,
+            extras: EDITOR || NODEJS ? editorExtrasTag : undefined,
+        },
     } }) : undefined;
 export function installBoundState (instance: Component): void {
     const enabled = instance._enabled;
@@ -312,8 +322,7 @@ export function clearRestoredNode (component: Component): void {
 if (typeof nativeComponentState?.installBoundState === 'function') {
     installBoundState = nativeComponentState.installBoundState;
     clearRestoredNode = nativeComponentState.clearRestoredNode;
+    Component = nativeComponentState.Component || Component;
 }
 
 export { assertScriptComponentBase } from '../core/utils/component-class.jsb';
-
-export { Component };
