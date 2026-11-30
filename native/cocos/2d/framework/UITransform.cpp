@@ -23,6 +23,7 @@
 ****************************************************************************/
 
 #include "2d/framework/UITransform.h"
+#include "core/scene-graph/NodeCloneContext.h"
 
 #include "2d/framework/UITransformMath.h"
 #include "2d/components/Mask.h"
@@ -381,4 +382,15 @@ bool UITransform::tryHitTestXY(float screenX, float screenY, uint32_t windowId, 
     return false;
 }
 
+bool UITransform::copyCloneState(Component &value, NodeCloneContext &context) const {
+    if (!Component::copyCloneState(value, context)) return false;
+    auto &target = static_cast<UITransform &>(value);
+    target._contentSize = _contentSize;
+    target._anchorPoint = _anchorPoint;
+    target._priority = _priority;
+
+    return true;
+}
+
+Component *UITransform::createCloneInstance() const { return Component::create<UITransform>(); }
 } // namespace cc

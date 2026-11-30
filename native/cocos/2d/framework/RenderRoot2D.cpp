@@ -5,6 +5,7 @@
 ****************************************************************************/
 
 #include "2d/framework/RenderRoot2D.h"
+#include "core/scene-graph/NodeCloneContext.h"
 
 #include "2d/renderer/Batcher2d.h"
 #include "2d/framework/UITransform.h"
@@ -50,4 +51,13 @@ void RenderRoot2D::unregisterNode() {
     }
 }
 
+bool RenderRoot2D::copyCloneState(Component &value, NodeCloneContext &context) const {
+    if (!Component::copyCloneState(value, context)) return false;
+    auto &target = static_cast<RenderRoot2D &>(value);
+    target._canvasDependency = _canvasDependency;
+
+    return true;
+}
+
+Component *RenderRoot2D::createCloneInstance() const { return Component::create<RenderRoot2D>(_canvasDependency); }
 } // namespace cc

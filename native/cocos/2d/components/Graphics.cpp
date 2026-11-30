@@ -7,6 +7,7 @@
 #include "2d/components/Mask.h"
 #include "core/assets/Material.h"
 #include "core/builtin/BuiltinResMgr.h"
+#include "core/scene-graph/NodeCloneContext.h"
 
 namespace cc {
 Graphics::Graphics() {
@@ -118,4 +119,25 @@ void Graphics::updateRenderer() {
     auto *material = _source ? _source->getRenderMaterial() : getRenderMaterial();
     _mesh.submit(material);
 }
+
+bool Graphics::copyCloneState(Component &value, NodeCloneContext &context) const {
+    if (!UIRenderer::copyCloneState(value, context)) return false;
+    auto &target = static_cast<Graphics &>(value);
+
+    // Commands and generated buffers are transient, like the script clone path.
+    target._geometry.lineWidth = _geometry.lineWidth;
+    target._geometry.miterLimit = _geometry.miterLimit;
+    target._geometry.tessTol = _geometry.tessTol;
+    target._geometry.lineCap = _geometry.lineCap;
+    target._geometry.lineJoin = _geometry.lineJoin;
+    target._geometry.fillColor = _geometry.fillColor;
+    target._geometry.strokeColor = _geometry.strokeColor;
+    target.setGeometrySource(context.resolveComponent(_source));
+    target.setUseGeometrySource(_useSource);
+    target.setColor(_color);
+    target.setPriority(_priority);
+    return true;
+}
+
+Component *Graphics::createCloneInstance() const { return Component::create<Graphics>(); }
 } // namespace cc

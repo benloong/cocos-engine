@@ -94,6 +94,11 @@ public:
     void updateAlignment();
     void updateOffsetsToStayPut(uint32_t flags);
     void onDetach() override;
+
+protected:
+    Component* createCloneInstance() const override;
+    bool copyCloneState(Component& target, NodeCloneContext& context) const override;
+
 private:
     friend class WidgetManager;
     struct TargetLink final : NodeLifetimeObserver {

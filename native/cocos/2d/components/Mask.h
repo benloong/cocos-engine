@@ -40,7 +40,12 @@ public:
     void setPriority(int32_t priority);
     RenderEntity *getRenderEntity() const override;
 
+protected:
+    Component *createCloneInstance() const override;
+    bool copyCloneState(Component &target, NodeCloneContext &context) const override;
+
 private:
+    bool collectCloneDependencies(NodeCloneContext &context) const override;
     friend class Graphics;
     void sourceGeometryChanged() {
         if (_type == 2) invalidateStencil();

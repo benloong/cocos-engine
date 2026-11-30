@@ -5,6 +5,7 @@
 #include "2d/components/Sprite.h"
 #include "2d/framework/ToggleContainer.h"
 #include "core/scene-graph/Node.h"
+#include "core/scene-graph/NodeCloneContext.h"
 #include "core/scene-graph/NodeEventProcessor.h"
 
 namespace cc {
@@ -91,4 +92,14 @@ void Toggle::releaseResources() {
     _checkHandlers.clear();
     Button::releaseResources();
 }
+
+bool Toggle::copyCloneState(Component &value, NodeCloneContext &context) const {
+    if (!Button::copyCloneState(value, context)) return false;
+    auto &target = static_cast<Toggle &>(value);
+    target._checked = _checked;
+    target.setCheckMark(context.resolveComponent(_checkMark));
+    return true;
+}
+
+Component *Toggle::createCloneInstance() const { return Component::create<Toggle>(); }
 } // namespace cc

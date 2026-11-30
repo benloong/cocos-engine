@@ -31,6 +31,7 @@
 namespace cc {
 
 class Node;
+class NodeCloneContext;
 
 /**
  * Native component base. Every component has an identity and a Node owns
@@ -107,6 +108,10 @@ public:
     void onNodeDestroyed();
 
 protected:
+    virtual Component *createCloneInstance() const;
+    virtual bool copyCloneState(Component &target, NodeCloneContext &context) const;
+    virtual bool collectCloneDependencies(NodeCloneContext &) const { return true; }
+    virtual bool ownsCloneRuntimeChild(const Node *) const { return false; }
     // The activator and scheduler will call these at their respective
     // stages. Merely mounting a component never invokes a lifecycle hook.
     virtual bool invokeActivation(Hook hook, bool batch);
@@ -127,6 +132,7 @@ protected:
     bool _enabled{true};
 
 private:
+    friend class NodeCloneContext;
     friend class ComponentScheduler;
     uint64_t _frameRegistration{0}; // Invalidates queued registration across disable/re-enable.
     bool _scriptTimerTarget{false};

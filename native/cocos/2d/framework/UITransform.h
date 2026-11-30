@@ -137,6 +137,10 @@ public:
     void setSizeChangedCallback(const std::function<void(float, float)> &callback) { _sizeChangedCallback = callback; }
     void detach() { _sizeChangedCallback = nullptr; setNode(nullptr); }
 
+protected:
+    Component *createCloneInstance() const override;
+    bool copyCloneState(Component &target, NodeCloneContext &context) const override;
+
 private:
     uint8_t getLifecycleHooks() const override { return LOAD | ENABLE | DISABLE; }
     int32_t getExecutionOrder() const override { return 110; }

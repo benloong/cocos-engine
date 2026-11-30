@@ -35,6 +35,7 @@
 #include "core/input/PointerEvent.h"
 #include "core/input/PointerEventDispatcher.h"
 #include "core/scene-graph/Node.h"
+#include "core/scene-graph/NodeCloneContext.h"
 
 namespace cc {
 namespace {
@@ -627,4 +628,26 @@ std::vector<uint32_t> RichText::getHitSegments(float worldX, float worldY) {
     }
     return hits;
 }
+
+bool RichText::copyCloneState(Component &value, NodeCloneContext &context) const {
+    if (!UIRenderer::copyCloneState(value, context)) return false;
+    auto &target = static_cast<RichText &>(value);
+    target._handleTouchEvent = _handleTouchEvent;
+    target._options = _options;
+    target._string = _string;
+    target._family = _family;
+    target._fontColor = _fontColor;
+    target._verticalAlign = _verticalAlign;
+    target._cacheMode = _cacheMode;
+    target.setFontAsset(_font);
+    target.setImageAtlas(_atlas);
+    return true;
+}
+bool RichText::ownsCloneRuntimeChild(const Node *node) const {
+    for (auto *segment : _segments)
+        if (segment->node == node) return true;
+    return false;
+}
+
+Component *RichText::createCloneInstance() const { return Component::create<RichText>(); }
 } // namespace cc

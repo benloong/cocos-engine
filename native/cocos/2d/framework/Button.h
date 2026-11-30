@@ -81,6 +81,10 @@ public:
     RuntimeEventTarget &getClickHandlers() { return _clickHandlers; }
     void onDetach() override;
 
+protected:
+    Component *createCloneInstance() const override;
+    bool copyCloneState(Component &target, NodeCloneContext &context) const override;
+
 private:
     struct TargetLink final : NodeLifetimeObserver {
         explicit TargetLink(Button *value) : owner(value) {}

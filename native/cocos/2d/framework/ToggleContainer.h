@@ -33,6 +33,10 @@ protected:
     void invokeOnDestroy() override;
     void releaseResources() override;
 
+protected:
+    Component *createCloneInstance() const override;
+    bool copyCloneState(Component &target, NodeCloneContext &context) const override;
+
 private:
     bool _allowSwitchOff{false};
     Node *_eventNode{nullptr};

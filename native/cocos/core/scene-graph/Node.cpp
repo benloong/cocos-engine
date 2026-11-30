@@ -24,6 +24,7 @@
 
 #include "core/scene-graph/Node.h"
 #include <algorithm>
+#include <typeinfo>
 #include "2d/framework/Canvas.h"
 #include "2d/framework/RenderRoot2D.h"
 #include "2d/framework/UIComponentType.h"
@@ -37,6 +38,7 @@
 #include "core/data/Object.h"
 #include "core/memop/CachedArray.h"
 #include "core/platform/Debug.h"
+#include "core/scene-graph/NodeCloneContext.h"
 #include "core/scene-graph/NodeEnum.h"
 #include "core/scene-graph/NodeEventProcessor.h"
 #include "core/scene-graph/NodeLifetimeObserver.h"
@@ -308,36 +310,45 @@ void Node::removeUIComponent(Component *component) {
 }
 
 void Node::onBatchCreated(bool dontChildPrefab) {
-    // onBatchCreated was implemented in TS, so code should never go here.
-    CC_ABORT();
-    emit<BatchCreated>(dontChildPrefab);
+    setChangedFlags(static_cast<uint32_t>(TransformBit::TRS));
+    _transformFlags |= static_cast<uint32_t>(TransformBit::TRS | TransformBit::SKEW);
+    for (size_t i = 0; i < _children.size(); ++i) {
+        _children[i]->_siblingIndex = static_cast<index_t>(i);
+        _children[i]->onBatchCreated(dontChildPrefab);
+    }
 }
 
-Node *Node::instantiate(Node *cloned, bool isSyncedNode) {
-    if (!cloned) {
-        CC_ABORT();
-        // TODO(): cloned = legacyCC.instantiate._clone(this, this);
-        return nullptr;
-    }
-    // TODO():
-    // const newPrefabInfo = cloned._prefab;
-    // if (EDITOR && newPrefabInfo) {
-    //    if (cloned == = newPrefabInfo.root) {
-    //        // newPrefabInfo.fileId = '';
-    //    } else {
-    //        // var PrefabUtils = Editor.require('scene://utils/prefab');
-    //        // PrefabUtils.unlinkPrefab(cloned);
-    //    }
-    //}
-    // if (EDITOR && legacyCC.GAME_VIEW) {
-    //    const syncing = newPrefabInfo&& cloned == = newPrefabInfo.root && newPrefabInfo.sync;
-    //    if (!syncing) {
-    //        cloned._name += ' (Clone)';
-    //    }
-    //}
-    cloned->_parent = nullptr;
-    cloned->onBatchCreated(isSyncedNode);
-    return cloned;
+Node *Node::instantiate(Node *source, bool isSyncedNode) {
+    NodeCloneContext context;
+    return context.clone(source, isSyncedNode);
+}
+
+Node *Node::createCloneInstance() const {
+    if (typeid(*this) != typeid(Node)) return nullptr;
+#if !defined(CC_NATIVE_COMPONENT_API)
+    if (!_uiComponents.empty()) return nullptr;
+#endif
+    auto *node = new Node();
+    node->addRef();
+    return node;
+}
+
+bool Node::copyCloneState(Node &target, NodeCloneContext &) const {
+    target._name = _name;
+    target._objFlags = _objFlags & Flags::PERSISTENT_MASK;
+    target._active = _active;
+    target._isStatic = _isStatic;
+    target._layer = _layer;
+    target._mobility = _mobility;
+    target._localPosition = _localPosition;
+    target._localRotation = _localRotation;
+    target._localScale = _localScale;
+    target._euler = _euler;
+    target._eulerDirty = _eulerDirty;
+    target._skewType = _skewType;
+    target._skewX = _skewX;
+    target._skewY = _skewY;
+    return true;
 }
 
 void Node::onHierarchyChangedBase(Node *oldParent) { // NOLINT(misc-unused-parameters)

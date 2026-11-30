@@ -23,6 +23,7 @@
 ****************************************************************************/
 
 #include "2d/framework/UIRenderer.h"
+#include "core/scene-graph/NodeCloneContext.h"
 
 #include "core/assets/Material.h"
 #include "core/builtin/BuiltinResMgr.h"
@@ -209,4 +210,19 @@ Material *UIRenderer::getRenderMaterial(uint32_t index) const {
     return getSharedMaterial(index);
 }
 
+bool UIRenderer::copyCloneState(Component &value, NodeCloneContext &context) const {
+    if (!Component::copyCloneState(value, context)) return false;
+    auto &target = static_cast<UIRenderer &>(value);
+    target._color = _color;
+    target._priority = _priority;
+    target._srcBlendFactor = _srcBlendFactor;
+    target._dstBlendFactor = _dstBlendFactor;
+    target.resizeMaterials(static_cast<uint32_t>(_materials.size()));
+    for (uint32_t i = 0; i < _materials.size(); ++i) target.writeMaterialSlot(true, i, _materials[i].get());
+    target._material = _material;
+    target._useBuiltinMaterial = _useBuiltinMaterial;
+    return true;
+}
+
+Component *UIRenderer::createCloneInstance() const { return Component::create<UIRenderer>(); }
 } // namespace cc

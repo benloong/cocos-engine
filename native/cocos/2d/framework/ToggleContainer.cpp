@@ -4,6 +4,7 @@
 #include "2d/framework/ToggleContainer.h"
 #include <algorithm>
 #include "2d/framework/Toggle.h"
+#include "core/scene-graph/NodeCloneContext.h"
 #include "core/scene-graph/NodeEventProcessor.h"
 
 namespace cc {
@@ -119,4 +120,14 @@ void ToggleContainer::releaseResources() {
     onDetach();
     _checkHandlers.clear();
 }
+
+bool ToggleContainer::copyCloneState(Component &value, NodeCloneContext &context) const {
+    if (!Component::copyCloneState(value, context)) return false;
+    auto &target = static_cast<ToggleContainer &>(value);
+    target._allowSwitchOff = _allowSwitchOff;
+
+    return true;
+}
+
+Component *ToggleContainer::createCloneInstance() const { return Component::create<ToggleContainer>(); }
 } // namespace cc

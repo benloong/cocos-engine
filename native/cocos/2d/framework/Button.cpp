@@ -8,6 +8,7 @@
 #include "core/Director.h"
 #include "core/input/PointerEvent.h"
 #include "core/scene-graph/Node.h"
+#include "core/scene-graph/NodeCloneContext.h"
 #include "core/scene-graph/NodeEventProcessor.h"
 
 namespace cc {
@@ -347,4 +348,19 @@ bool Button::handle(unsigned operation, const RuntimeEventTarget::Event &payload
     }
     return true;
 }
+
+bool Button::copyCloneState(Component &value, NodeCloneContext &context) const {
+    if (!Component::copyCloneState(value, context)) return false;
+    auto &target = static_cast<Button &>(value);
+    target._interactable = _interactable;
+    target._transition = _transition;
+    target._duration = _duration;
+    target._zoomScale = _zoomScale;
+    target._colors->values = _colors->values;
+    for (uint32_t i = 0; i < _frames.size(); ++i) target.setSprite(static_cast<State>(i), _frames[i]);
+    target.setTarget(_hasTarget ? context.resolve(_target.getNode()) : nullptr);
+    return true;
+}
+
+Component *Button::createCloneInstance() const { return Component::create<Button>(); }
 } // namespace cc

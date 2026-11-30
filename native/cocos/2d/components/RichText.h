@@ -98,6 +98,10 @@ public:
     std::vector<uint32_t> getHitSegments(float worldX, float worldY);
     const RichTextLayoutResult &getLayout() const { return _layout; }
 
+protected:
+    Component *createCloneInstance() const override;
+    bool copyCloneState(Component &target, NodeCloneContext &context) const override;
+
 private:
     int32_t getExecutionOrder() const override { return 110; }
     uint8_t getLifecycleHooks() const override { return LOAD | ENABLE | DISABLE; }
@@ -111,6 +115,7 @@ private:
     Node *_touchNode{nullptr};
     uint64_t _touchSignal{0};
     bool _renderActive{false};
+    bool ownsCloneRuntimeChild(const Node *node) const override;
     struct Segment;
     struct SegmentBatch;
     void dirty();

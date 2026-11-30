@@ -51,6 +51,7 @@ class Scene;
 class ScriptComponent;
 class NodeEventProcessor;
 class NodeLifetimeObserver;
+class NodeCloneContext;
 class NodeScriptTransformState;
 /**
  * Event types emitted by Node
@@ -115,7 +116,8 @@ public:
 
     static const uint32_t TRANSFORM_ON;
 
-    static Node *instantiate(Node *cloned, bool isSyncedNode);
+    // Returns one caller-owned reference to an inactive native graph copy.
+    static Node *instantiate(Node *source, bool isSyncedNode = false);
     static void setScene(Node *);
 
     /**
@@ -616,7 +618,12 @@ public:
         return static_cast<FlagBits>(_objFlags & Flags::IS_SKIP_TRANSFORM_UPDATA) > 0;
     }
 
+protected:
+    virtual Node *createCloneInstance() const;
+    virtual bool copyCloneState(Node &target, NodeCloneContext &context) const;
+
 private:
+    friend class NodeCloneContext;
     static index_t getIdxOfChild(const ccstd::vector<IntrusivePtr<Node>> &, Node *);
 
     virtual void onBatchCreated(bool dontChildPrefab);

@@ -25,15 +25,27 @@
 #include "core/component/Component.h"
 
 #include <cstdlib>
-#include "core/component/ComponentScheduler.h"
-#include "core/data/DeferredDestroy.h"
-#include "core/component/NodeActivator.h"
+#include <typeinfo>
 #include "core/Director.h"
 #include "core/Scheduler.h"
+#include "core/component/ComponentScheduler.h"
+#include "core/component/NodeActivator.h"
+#include "core/data/DeferredDestroy.h"
 #include "core/scene-graph/Node.h"
 #include "core/utils/IDGenerator.h"
 
 namespace cc {
+
+Component *Component::createCloneInstance() const {
+    return typeid(*this) == typeid(Component) ? Component::create<Component>() : nullptr;
+}
+
+bool Component::copyCloneState(Component &target, NodeCloneContext &) const {
+    target.setName(getName());
+    target._objFlags = _objFlags & Flags::PERSISTENT_MASK;
+    target._enabled = _enabled;
+    return true;
+}
 
 Component::Component()
 #if defined(CC_NATIVE_COMPONENT_API)

@@ -123,6 +123,10 @@ protected:
     uint32_t _srcBlendFactor{2}; // gfx::BlendFactor::SRC_ALPHA
     uint32_t _dstBlendFactor{4}; // gfx::BlendFactor::ONE_MINUS_SRC_ALPHA
 
+protected:
+    Component *createCloneInstance() const override;
+    bool copyCloneState(Component &target, NodeCloneContext &context) const override;
+
 private:
     mutable RenderEntity *_baseEntity{nullptr}; // Allocated only by the base implementation.
     friend class UIRendererManager;

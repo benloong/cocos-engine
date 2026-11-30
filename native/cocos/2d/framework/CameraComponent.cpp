@@ -6,6 +6,7 @@
 #include "core/Root.h"
 #include "core/assets/RenderTexture.h"
 #include "core/scene-graph/Layers.h"
+#include "core/scene-graph/NodeCloneContext.h"
 #include "core/scene-graph/Scene.h"
 #include "scene/RenderScene.h"
 #include "scene/RenderWindow.h"
@@ -218,4 +219,35 @@ void CameraComponent::setTrackingType(scene::TrackingType value) {
     _trackingType = value;
     if (_camera) _camera->setTrackingType(value);
 }
+
+bool CameraComponent::copyCloneState(Component &value, NodeCloneContext &context) const {
+    if (!Component::copyCloneState(value, context)) return false;
+    auto &target = static_cast<CameraComponent &>(value);
+    target._viewport = _viewport;
+    target._color = _color;
+    target._inEditorMode = _inEditorMode;
+    target._projection = _projection;
+    target._priority = _priority;
+    target._visibility = _visibility;
+    target._fov = _fov;
+    target._fovAxis = _fovAxis;
+    target._orthoHeight = _orthoHeight;
+    target._near = _near;
+    target._far = _far;
+    target._clearDepth = _clearDepth;
+    target._clearStencil = _clearStencil;
+    target._clearFlags = _clearFlags;
+    target._aperture = _aperture;
+    target._shutter = _shutter;
+    target._iso = _iso;
+    target._screenScale = _screenScale;
+    target._cameraType = _cameraType;
+    target._trackingType = _trackingType;
+    // Clone initialization must not publish runtime target-change events.
+    CC_SAFE_ADD_REF(_target);
+    target._target = _target;
+    return true;
+}
+
+Component *CameraComponent::createCloneInstance() const { return Component::create<CameraComponent>(); }
 } // namespace cc

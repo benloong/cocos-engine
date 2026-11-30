@@ -27,6 +27,9 @@ public:
     int32_t getExecutionOrder() const override { return _order; }
 
 private:
+    Component *createCloneInstance() const override {
+        return Component::create<ScriptComponent>(_scriptClassId, _hooks, _order);
+    }
     uint8_t getFrameHooks() const override { return _frame.hooks ? _frame.hooks(this) : _hooks; }
     void invokeFrame(Hook hook, double dt) override {
         if (_frame.invoke) _frame.invoke(this, hook, dt);

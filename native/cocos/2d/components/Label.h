@@ -151,6 +151,10 @@ public:
     void setPriority(int32_t priority);
     void setEnabled(bool enabled) override;
 
+protected:
+    Component *createCloneInstance() const override;
+    bool copyCloneState(Component &target, NodeCloneContext &context) const override;
+
 private:
     void onWorldTransformDirty() override {
         _meshDirty = true;

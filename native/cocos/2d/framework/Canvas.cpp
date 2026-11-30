@@ -6,8 +6,9 @@
 #include "2d/framework/CameraComponent.h"
 #include "2d/framework/RenderRoot2D.h"
 #include "2d/framework/UITransform.h"
-#include "core/scene-graph/Node.h"
 #include "core/component/NodeActivator.h"
+#include "core/scene-graph/Node.h"
+#include "core/scene-graph/NodeCloneContext.h"
 
 namespace cc {
 Canvas::ViewBridge Canvas::_viewBridge{nullptr};
@@ -109,4 +110,20 @@ void Canvas::releaseResources() {
     onDetach();
     setCameraComponent(nullptr);
 }
+
+bool Canvas::copyCloneState(Component &value, NodeCloneContext &context) const {
+    if (!Component::copyCloneState(value, context)) return false;
+    auto &target = static_cast<Canvas &>(value);
+    target._align = _align;
+    target._renderMode = _renderMode;
+    target.setCameraComponent(context.resolveComponent(_camera));
+    if (!_rootId.empty() && _node) {
+        for (auto *component : _node->getComponents()) {
+            if (component->getComponentId() == _rootId) target._rootId = context.resolve(component)->getComponentId();
+        }
+    }
+    return true;
+}
+
+Component *Canvas::createCloneInstance() const { return Component::create<Canvas>(); }
 } // namespace cc

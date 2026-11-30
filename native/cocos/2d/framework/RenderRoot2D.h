@@ -38,6 +38,10 @@ public:
     void onEnable() override { registerNode(); }
     void onDisable() override { unregisterNode(); }
 
+protected:
+    Component *createCloneInstance() const override;
+    bool copyCloneState(Component &target, NodeCloneContext &context) const override;
+
 private:
     void registerNode();
     void unregisterNode();

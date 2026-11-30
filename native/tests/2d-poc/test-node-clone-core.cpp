@@ -1,0 +1,261 @@
+/* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
+#include <cstdio>
+#include <cstdlib>
+#include <stdexcept>
+#include <typeinfo>
+#include "2d/assets/SpriteFrame.h"
+#include "2d/components/Graphics.h"
+#include "2d/components/Label.h"
+#include "2d/components/Mask.h"
+#include "2d/components/RichText.h"
+#include "2d/components/Sprite.h"
+#include "2d/framework/Button.h"
+#include "2d/framework/CameraComponent.h"
+#include "2d/framework/Canvas.h"
+#include "2d/framework/RenderRoot2D.h"
+#include "2d/framework/Toggle.h"
+#include "2d/framework/ToggleContainer.h"
+#include "2d/framework/UIOpacity.h"
+#include "2d/framework/UITransform.h"
+#include "2d/framework/Widget.h"
+#include "bindings/jswrapper/SeApi.h"
+#include "core/Root.h"
+#include "core/assets/Material.h"
+#include "core/assets/Texture2D.h"
+#include "core/builtin/BuiltinResMgr.h"
+#include "core/component/NodeActivator.h"
+#include "core/component/ScriptComponent.h"
+#include "core/scene-graph/NodeCloneContext.h"
+#include "platform/FileUtils.h"
+#include "renderer/GFXDeviceManager.h"
+
+int cocos_main(int, const char **) { return 0; }
+namespace {
+void check(bool value, const char *message) {
+    if (!value) {
+        std::fprintf(stderr, "NODE_CLONE_CORE_FAILED %s\n", message);
+        std::abort();
+    }
+}
+struct ClickListener final : cc::RuntimeEventTarget::Listener {
+    explicit ClickListener(int &calls) : calls(calls) {}
+    bool invoke(const cc::RuntimeEventTarget::Event &) override {
+        ++calls;
+        return true;
+    }
+    int &calls;
+};
+void graph(cc::SpriteFrame *frame, cc::Material *material) {
+    auto *source = new cc::Node("clone root");
+    source->addRef();
+    source->setPosition(13, 17, 19);
+    source->setRotationFromEuler(0, 0, 35);
+    source->setScale(2, 3, 1);
+    source->setLayer(1U << 25);
+    source->setHideFlags(cc::CCObject::Flags::LOCKED_IN_EDITOR);
+    auto *child = new cc::Node("child");
+    source->addChild(child);
+    child->setActive(false);
+    auto *layout = source->addComponent<cc::UITransform>();
+    layout->setContentSize(160, 90);
+    layout->setAnchorPoint(0.2F, 0.8F);
+    auto *opacity = source->addComponent<cc::UIOpacity>();
+    opacity->setOpacity(117);
+    auto *sprite = child->addComponent<cc::Sprite>();
+    sprite->setFrame(frame);
+    sprite->setSizeMode(0);
+    sprite->setSharedMaterial(material, 0);
+    sprite->setFillRange(0.7F);
+    sprite->setColor(cc::Color(3, 5, 7, 111));
+    auto *label = child->addComponent<cc::Label>();
+    label->setString("native copy");
+    label->setFontSize(19);
+    label->setSpacingX(3);
+    auto *graphics = source->addComponent<cc::Graphics>();
+    graphics->setLineWidth(7);
+    graphics->rect(0, 0, 3, 4);
+    graphics->fill();
+    auto *mask = source->addComponent<cc::Mask>();
+    mask->setGraphics(graphics);
+    mask->setRadius(12);
+    auto *rich = child->addComponent<cc::RichText>();
+    rich->setString("<b>copy</b>");
+    rich->setFontSize(23);
+    auto *widget = child->addComponent<cc::Widget>();
+    widget->setStoredTarget(source);
+    widget->setAlignFlags(cc::Widget::LEFT);
+    widget->setLeft(8);
+    auto *button = source->addComponent<cc::Button>();
+    button->setTarget(child);
+    button->setZoomScale(1.6);
+    auto *toggle = child->addComponent<cc::Toggle>();
+    toggle->setCheckMark(sprite);
+    toggle->setIsCheckedWithoutNotify(false);
+    auto *group = source->addComponent<cc::ToggleContainer>();
+    group->setAllowSwitchOff(true);
+    auto *camera = child->addComponent<cc::CameraComponent>();
+    camera->setFov(61);
+    auto *canvas = source->addComponent<cc::Canvas>();
+    canvas->setCameraComponent(camera);
+    canvas->setAlignCanvasWithScreen(false);
+    auto *renderer = source->addComponent<cc::UIRenderer>();
+    renderer->setPriority(27);
+    int callbacks = 0;
+    button->getClickHandlers().on("click", new ClickListener(callbacks));
+    const auto frameRefs = frame->getRefCount(), materialRefs = material->getRefCount();
+    {
+        cc::NodeCloneContext context;
+        auto *clone = context.clone(source);
+        check(clone && context.getError() == cc::NodeCloneContext::Error::NONE, "native graph copy");
+        check(clone != source && clone->_id != source->_id && clone->getName() == source->getName(), "fresh node identity and copied name");
+        check(!clone->getParent() && clone->isActive() && !clone->isActiveInHierarchy(), "clone remains detached and inactive in hierarchy");
+        check(clone->getPosition().approxEquals(source->getPosition()) && clone->getScale().approxEquals(source->getScale()) && clone->getLayer() == source->getLayer(), "native transform and layer");
+        check(clone->getComponents().size() == source->getComponents().size() && clone->getChildren().size() == 1, "component and child order");
+        for (size_t i = 0; i < source->getComponents().size(); ++i) {
+            auto *from = source->getComponents()[i], *to = clone->getComponents()[i];
+            check(typeid(*from) == typeid(*to) && from->getComponentId() != to->getComponentId() && to->getNode() == clone, "same native types with independent component identity");
+            check(!(to->_objFlags & cc::CCObject::Flags::IS_ON_LOAD_CALLED), "no lifecycle invoked by copy");
+        }
+        auto *copiedChild = clone->getChildren()[0].get();
+        check(copiedChild != child && !copiedChild->isActive() && copiedChild->getParent() == clone, "child topology and local active state");
+        check(clone->getComponent<cc::UITransform>()->getContentSize().equals(layout->getContentSize()), "layout data");
+        check(clone->getComponent<cc::UIOpacity>()->getOpacity() == 117 && clone->_getLocalOpacity() == 1.F, "opacity configuration without activation effects");
+        auto *copiedSprite = copiedChild->getComponent<cc::Sprite>();
+        check(copiedSprite->getFrame() == frame && copiedSprite->getSharedMaterial() == material && copiedSprite->getFillRange() == 0.7F, "assets shared with retained references and sprite state copied");
+        check(frame->getRefCount() > frameRefs && material->getRefCount() > materialRefs, "clone retains assets");
+        check(copiedChild->getComponent<cc::Label>()->getString() == "native copy" && copiedChild->getComponent<cc::Label>()->getSpacingX() == 3, "label configuration");
+        check(copiedChild->getComponent<cc::Widget>()->getTarget() == clone && clone->getComponent<cc::Button>()->getTarget() == copiedChild, "cross-node references remap");
+        check(copiedChild->getComponent<cc::Toggle>()->getCheckMark() == copiedSprite && !copiedChild->getComponent<cc::Toggle>()->getIsChecked(), "cross-component reference and toggle state");
+        check(clone->getComponent<cc::Canvas>()->getCameraComponent() == copiedChild->getComponent<cc::CameraComponent>() && !copiedChild->getComponent<cc::CameraComponent>()->getCamera(), "Canvas camera reference remaps without creating a render camera");
+        check(clone->getComponent<cc::Graphics>()->getLineWidth() == 7 && clone->getComponent<cc::Graphics>()->getGeometry().getVertices().empty(), "Graphics configuration copied without transient commands");
+        clone->getComponent<cc::Button>()->getClickHandlers().emit("click", {});
+        check(!callbacks, "runtime listeners are not copied");
+        copiedChild->getComponent<cc::Label>()->setString("independent");
+        check(label->getString() == "native copy", "clone mutation does not alter source");
+        clone->destroyImmediate();
+        clone->release();
+    }
+    check(frame->getRefCount() == frameRefs && material->getRefCount() == materialRefs, "retirement releases clone asset ownership");
+    auto *viaNode = cc::Node::instantiate(source);
+    check(viaNode && viaNode->getName() == source->getName(), "production Node entry uses the native graph core");
+    viaNode->destroyImmediate();
+    viaNode->release();
+    source->destroyImmediate();
+    source->release();
+}
+void scriptsAndFailure() {
+    cc::Node source("user component");
+    auto *script = source.addScriptComponent("Player", cc::Component::UPDATE, -3);
+    {
+        cc::NodeCloneContext context;
+        check(!context.clone(&source) && context.getError() == cc::NodeCloneContext::Error::SCRIPT_ADAPTER_REQUIRED, "missing user adapter fails without slicing script data");
+    }
+    int calls = 0;
+    {
+        cc::NodeCloneContext context({&calls, [](void *data, const cc::ScriptComponent *from, cc::ScriptComponent *to, cc::NodeCloneContext &context) {
+                                          ++*static_cast<int *>(data);
+                                          return from != to && to->getNode() == context.resolve(from->getNode()) && to->getScriptClassId() == from->getScriptClassId() && to->getExecutionOrder() == -3;
+                                      }});
+        auto *clone = context.clone(&source);
+        check(clone && calls == 1 && clone->getScriptComponent("Player") != script, "only the explicit user-data adapter runs");
+        clone->destroyImmediate();
+        clone->release();
+    }
+    struct Unsupported final : cc::Component {};
+    cc::Node unsupported("unsupported native extension");
+    unsupported.addComponent<Unsupported>();
+    const auto refs = unsupported.getRefCount();
+    {
+        cc::NodeCloneContext context;
+        check(!context.clone(&unsupported) && context.getError() == cc::NodeCloneContext::Error::UNSUPPORTED_COMPONENT, "unknown native subclasses are never sliced");
+    }
+    check(unsupported.getRefCount() == refs, "failed copy balances retained source references");
+    struct UnsupportedNode final : cc::Node {};
+    UnsupportedNode unsupportedNode;
+    {
+        cc::NodeCloneContext context;
+        check(!context.clone(&unsupportedNode) && context.getError() == cc::NodeCloneContext::Error::UNSUPPORTED_NODE, "unknown native Node subclasses are not sliced");
+    }
+    {
+        cc::NodeCloneContext context({nullptr, [](void *, const cc::ScriptComponent *, cc::ScriptComponent *to, cc::NodeCloneContext &) {
+                                          to->destroyImmediate();
+                                          return true;
+                                      }});
+        check(!context.clone(&source) && context.getError() == cc::NodeCloneContext::Error::COPY_FAILED, "user retirement cannot publish a partial graph");
+    }
+    const auto scriptRefs = script->getRefCount();
+    try {
+        cc::NodeCloneContext context({nullptr, [](void *, const cc::ScriptComponent *, cc::ScriptComponent *, cc::NodeCloneContext &) -> bool {
+                                          throw std::runtime_error("user clone failure");
+                                      }});
+        context.clone(&source);
+        check(false, "user exception must propagate");
+    } catch (const std::runtime_error &) {
+        check(script->getRefCount() == scriptRefs && source.getComponents().size() == 1, "exception rollback balances source ownership");
+    }
+}
+void ownedRuntimeGraphs() {
+    cc::NodeActivator runtime{{[](cc::Component *, bool) { return true; }, [](cc::Node *, bool) { return true; }}};
+    cc::NodeActivator::setRuntime(&runtime);
+    auto *source = new cc::Node("generated text children");
+    source->addRef();
+    auto *rich = source->addComponent<cc::RichText>();
+    rich->setString("a<b>b</b>");
+    runtime.activateNode(source, true);
+    check(source->getChildren().size() == 2, "source creates runtime text nodes");
+    auto *authored = new cc::Node("RICHTEXT_CHILD");
+    authored->setHideFlags(cc::CCObject::Flags::DONT_SAVE);
+    source->addChild(authored);
+    auto *clone = cc::Node::instantiate(source);
+    check(clone && clone->getChildren().size() == 1 && clone->getChildren()[0]->getName() == "RICHTEXT_CHILD", "generated ownership, rather than name or hide flags, selects children to rebuild");
+    runtime.activateNode(clone, true);
+    check(clone->getChildren().size() == 3 && clone->getChildren()[0].get() != source->getChildren()[0].get(), "activation generates independent text nodes exactly once");
+    clone->destroyImmediate();
+    clone->release();
+    source->destroyImmediate();
+    source->release();
+    cc::NodeActivator::setRuntime(nullptr);
+    auto *maskNode = new cc::Node("owned path helper");
+    maskNode->addRef();
+    auto *mask = maskNode->addComponent<cc::Mask>();
+    auto *path = mask->ensureGraphicsSource();
+    path->setLineWidth(9);
+    auto *maskClone = cc::Node::instantiate(maskNode);
+    check(maskClone && maskClone->getChildren().size() == 1, "private helper topology copied once");
+    auto *clonedPath = maskClone->getComponent<cc::Mask>()->ensureGraphicsSource();
+    check(clonedPath != path && clonedPath->getNode()->getParent() == maskClone && clonedPath->getLineWidth() == 9, "Mask owns its remapped helper and configuration");
+    maskNode->destroyImmediate();
+    maskNode->release();
+    check(cc::isObjectValid(clonedPath) && clonedPath->getNode()->getParent() == maskClone, "source retirement does not invalidate cloned helpers");
+    maskClone->destroyImmediate();
+    maskClone->release();
+    cc::CCObject::deferredDestroy();
+}
+} // namespace
+int main() {
+    check(!se::ScriptEngine::getInstance()->isValid(), "no VM");
+    auto *root = new cc::Root(cc::gfx::DeviceManager::create());
+    auto *files = cc::createFileUtils();
+    cc::BuiltinResMgr builtins;
+    auto *texture = new cc::Texture2D();
+    texture->addRef();
+    texture->create(4, 4);
+    auto *frame = new cc::SpriteFrame();
+    frame->addRef();
+    frame->resetWithTexture(texture);
+    auto *material = new cc::Material();
+    material->addRef();
+    for (unsigned cycle = 0; cycle < 50; ++cycle) {
+        graph(frame, material);
+        scriptsAndFailure();
+        ownedRuntimeGraphs();
+    }
+    check(frame->getRefCount() == 1 && material->getRefCount() == 1, "all graph references released");
+    material->release();
+    frame->release();
+    texture->release();
+    delete root;
+    delete files;
+    check(!se::ScriptEngine::getInstance()->isValid(), "VM remains uninitialized");
+    std::puts("NODE_CLONE_CORE_VERIFIED cycles=50 vm=false");
+}

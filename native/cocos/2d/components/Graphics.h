@@ -68,6 +68,10 @@ public:
 protected:
     Material *getBuiltinMaterial() const override;
 
+protected:
+    Component *createCloneInstance() const override;
+    bool copyCloneState(Component &target, NodeCloneContext &context) const override;
+
 private:
     int32_t getExecutionOrder() const override { return 110; }
     uint8_t getLifecycleHooks() const override { return LOAD | ENABLE | DISABLE; }

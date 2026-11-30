@@ -26,6 +26,10 @@ public:
     using ViewBridge = void (*)(Canvas *, Hook);
     static void setViewBridge(ViewBridge bridge) { _viewBridge = bridge; }
 
+protected:
+    Component *createCloneInstance() const override;
+    bool copyCloneState(Component &target, NodeCloneContext &context) const override;
+
 private:
     int32_t getExecutionOrder() const override { return 100; }
     uint8_t getLifecycleHooks() const override { return PRELOAD | LOAD | ENABLE | DISABLE; }

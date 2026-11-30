@@ -23,6 +23,7 @@
 ****************************************************************************/
 
 #include "2d/framework/UIOpacity.h"
+#include "core/scene-graph/NodeCloneContext.h"
 
 #include "core/scene-graph/Node.h"
 
@@ -71,4 +72,13 @@ void UIOpacity::applyToNode() {
     }
 }
 
+bool UIOpacity::copyCloneState(Component &value, NodeCloneContext &context) const {
+    if (!Component::copyCloneState(value, context)) return false;
+    auto &target = static_cast<UIOpacity &>(value);
+    target._opacity = _opacity;
+
+    return true;
+}
+
+Component *UIOpacity::createCloneInstance() const { return Component::create<UIOpacity>(); }
 } // namespace cc

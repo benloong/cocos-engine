@@ -26,6 +26,10 @@ protected:
     void invokeOnDisable() override;
     void releaseResources() override;
 
+protected:
+    Component *createCloneInstance() const override;
+    bool copyCloneState(Component &target, NodeCloneContext &context) const override;
+
 private:
     bool setChecked(bool value, bool emit);
     bool emitToggle();

@@ -23,6 +23,7 @@
 ****************************************************************************/
 
 #include "2d/components/Label.h"
+#include "core/scene-graph/NodeCloneContext.h"
 
 #include <algorithm>
 #include <memory>
@@ -1286,4 +1287,37 @@ void Label::rebuildTexture() {
 #endif
 }
 
+bool Label::copyCloneState(Component &value, NodeCloneContext &context) const {
+    if (!UIRenderer::copyCloneState(value, context)) return false;
+    auto &target = static_cast<Label &>(value);
+    target._string = _string;
+    target._font = _font;
+    target._fontFamily = _fontFamily;
+    target._isBold = _isBold;
+    target._isItalic = _isItalic;
+    target._isUnderline = _isUnderline;
+    target._fontSize = _fontSize;
+    target._underlineHeight = _underlineHeight;
+    target._lineHeight = _lineHeight;
+    target._spacingX = _spacingX;
+    target._wrap = _wrap;
+    target._overflow = _overflow;
+    target._cacheMode = _cacheMode;
+    target._hAlign = _hAlign;
+    target._vAlign = _vAlign;
+    target._enableOutline = _enableOutline;
+    target._outlineColor = _outlineColor;
+    target._outlineWidth = _outlineWidth;
+    target._enableShadow = _enableShadow;
+    target._shadowColor = _shadowColor;
+    target._shadowBlur = _shadowBlur;
+    target._shadowOffsetX = _shadowOffsetX;
+    target._shadowOffsetY = _shadowOffsetY;
+    target.setFontAsset(_fontAsset.get());
+    target.setColor(_color);
+    target.setPriority(_priority);
+    return true;
+}
+
+Component *Label::createCloneInstance() const { return Component::create<Label>(); }
 } // namespace cc

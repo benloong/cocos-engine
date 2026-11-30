@@ -4,9 +4,10 @@
 #include "2d/framework/Widget.h"
 #include <cmath>
 #include "core/Director.h"
-#include "core/scene-graph/Scene.h"
-#include "core/scene-graph/NodeScriptTransformState.h"
+#include "core/scene-graph/NodeCloneContext.h"
 #include "core/scene-graph/NodeEventProcessor.h"
+#include "core/scene-graph/NodeScriptTransformState.h"
+#include "core/scene-graph/Scene.h"
 
 namespace cc {
 namespace {
@@ -306,4 +307,19 @@ void Widget::updateOffsetsToStayPut(uint32_t flags) {
         setDirty();
     }
 }
+
+bool Widget::copyCloneState(Component& value, NodeCloneContext& context) const {
+    if (!Component::copyCloneState(value, context)) return false;
+    auto& target = static_cast<Widget&>(value);
+    target._flags = _flags;
+    target._mode = _mode;
+    target._offsets = _offsets;
+    target._absolute = _absolute;
+    target._originalWidth = _originalWidth;
+    target._originalHeight = _originalHeight;
+    target.setStoredTarget(_hasTarget ? context.resolve(_target.getNode()) : nullptr);
+    return true;
+}
+
+Component* Widget::createCloneInstance() const { return Component::create<Widget>(); }
 } // namespace cc

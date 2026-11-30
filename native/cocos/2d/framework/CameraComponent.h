@@ -63,6 +63,10 @@ public:
     scene::TrackingType getTrackingType() const { return _trackingType; }
     void setTrackingType(scene::TrackingType value);
 
+protected:
+    Component *createCloneInstance() const override;
+    bool copyCloneState(Component &target, NodeCloneContext &context) const override;
+
 private:
     friend class Canvas;
     static Listener _listener;

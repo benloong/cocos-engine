@@ -23,6 +23,7 @@
 ****************************************************************************/
 
 #include "2d/components/Sprite.h"
+#include "core/scene-graph/NodeCloneContext.h"
 
 #include "2d/assets/SpriteFrame.h"
 #include "2d/components/Mask.h"
@@ -620,4 +621,22 @@ void Sprite::updateVertexColors(float opacity, bool indicesChanged) {
     _lastOpacity = opacity;
 }
 
+bool Sprite::copyCloneState(Component &value, NodeCloneContext &context) const {
+    if (!UIRenderer::copyCloneState(value, context)) return false;
+    auto &target = static_cast<Sprite &>(value);
+    target._trim = _trim;
+    target._grayscale = _grayscale;
+    target._type = _type;
+    target._fillType = _fillType;
+    target._fillStart = _fillStart;
+    target._fillRange = _fillRange;
+    target._fillCenter = _fillCenter;
+    target._sizeMode = _sizeMode;
+    target.bindFrame(_spriteFrame.get());
+    target.setColor(_color);
+    target.setPriority(_priority);
+    return true;
+}
+
+Component *Sprite::createCloneInstance() const { return Component::create<Sprite>(); }
 } // namespace cc

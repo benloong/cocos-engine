@@ -9,6 +9,7 @@
 #include "2d/framework/UITransform.h"
 #include "core/assets/Material.h"
 #include "core/builtin/BuiltinResMgr.h"
+#include "core/scene-graph/NodeCloneContext.h"
 
 namespace cc {
 namespace {
@@ -372,4 +373,33 @@ void Mask::updateRenderer() {
     auto *material = _sourceGraphics ? _sourceGraphics->getRenderMaterial() : (resources ? resources->get<Material>("ui-graphics-material") : nullptr);
     _mesh.submit(material);
 }
+
+bool Mask::copyCloneState(Component &value, NodeCloneContext &context) const {
+    if (!UIRenderer::copyCloneState(value, context)) return false;
+    auto &target = static_cast<Mask &>(value);
+    target._type = _type;
+    target._priority = _priority;
+    target._segments = _segments;
+    target._alphaThreshold = _alphaThreshold;
+    target._radius = _radius;
+    target._inverted = _inverted;
+    target.setPriority(_priority);
+    target.setStencilFrame(getStencilFrame());
+    target.setGraphics(context.resolveComponent(_sourceGraphics));
+    if (_graphicsNode) {
+        target._graphicsNode = context.resolve(_graphicsNode);
+        target._graphicsNode->addRef();
+    }
+    if (!_publicSpriteId.empty() && _node) {
+        for (auto *component : _node->getComponents()) {
+            if (component->getComponentId() == _publicSpriteId) target._publicSpriteId = context.resolve(component)->getComponentId();
+        }
+    }
+    return true;
+}
+bool Mask::collectCloneDependencies(NodeCloneContext &context) const {
+    return !_graphicsNode || context.includeNode(_graphicsNode);
+}
+
+Component *Mask::createCloneInstance() const { return Component::create<Mask>(); }
 } // namespace cc

@@ -110,6 +110,10 @@ public:
     void prepare(float opacity);
     void onWorldTransformDirty() override { markRenderDirty(); }
 
+protected:
+    Component *createCloneInstance() const override;
+    bool copyCloneState(Component &target, NodeCloneContext &context) const override;
+
 private:
     uint8_t getLifecycleHooks() const override { return PRELOAD | LOAD | ENABLE | DISABLE | DESTROY; }
     void invokeOnLoad() override;
