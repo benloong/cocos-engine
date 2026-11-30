@@ -30,7 +30,7 @@
 #include "core/assets/ImageAsset.h"
 //#include "core/assets/JsonAsset.h"
 #include "core/assets/Material.h"
-//#include "core/assets/Prefab.h"
+#include "core/assets/Prefab.h"
 #include "core/assets/RenderTexture.h"
 #include "core/assets/RenderingSubMesh.h"
 #include "core/assets/SceneAsset.h"
