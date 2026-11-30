@@ -3963,6 +3963,14 @@ node native/tests/2d-poc/verify-mask-render-ownership.cjs
 
 复验：`node native/tests/2d-poc/verify-component-default-model.cjs`。检查点绑定源码、六组播放器及其配置、核心二进制、SDK、原始覆盖日志、编译清单与 ON/OFF 预处理文件的哈希。Windows GL 测试串行，所有播放器均在对应构建终态成功后运行；最终栈检查期间未切换其缓存配置。[检查点](acceptance/native-2d-20261130/native-component-default-model-checkpoint.json) · [架构后续](native-component-object-model-audit.md)
 
+## Native Node.addComponent 编排
+
+`2c28a46703` 将类型/继承检查、依赖遍历、构造、恢复事务、挂载、通知和激活接入 C++。用户依赖遍历覆盖与保留回调、部分失败、原始 getter/构造错误、通知重入、Canvas 根组件、错误构造器覆盖和参数字符串转换均有同包旧实现对照。默认 activateComp 复用 C++ 激活事务，Web 不改，不新增类型导出、智能指针或 C++ 序列化。
+
+新专项两次 VM 共52个区间，行为一致，引擎脚本区间从52个降至4个，均为未知名称诊断的 requiring-frame.peek；加载期错误输出继续设门禁。构造专项30个区间已全部无引擎脚本，克隆仍有6/36个残留。最终源码的1,570个既有区间、8个触摸包、旧 SDK、组合绘制、Camera/Canvas、Widget、七份播放器配置、普通 Release 回退、47项 Jest、完整 tsc、格式及最终栈检查通过。
+
+复验：`node native/tests/2d-poc/verify-node-add-component.cjs`。[职责、栈失败修复和限制](native-node-add-component.md) · [专项检查点](acceptance/native-2d-20261130/native-node-add-component-checkpoint.json)。完整当前源码 Windows 队列、性能、启动稳定性、其他平台及整帧目标没有据此签收。
+
 ## 用户组件默认基类构造
 
 `951686c7ea` 将 Native 公开 Component 的默认构造、状态安装和 uuid 读取交给 C++。用户构造获得唯一的实际 ScriptComponent，保留派生、新 target、原始异常及注册身份，JSB 只提交声明、注册表与序列化相关标签。Native 场景图改用 JSB 导出的公开 Component，Web/共享实现不改，没有新增脚本类型、智能指针或 C++ 序列化。

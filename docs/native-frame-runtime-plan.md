@@ -8,6 +8,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-30 Node.addComponent 编排已迁入 C++。** 产品提交 `2c28a46703` 负责类型/继承检查、依赖递归、真实构造、恢复事务、挂载、Canvas 根组件、通知和激活；默认 activateComp 复用 C++ 激活事务。新专项覆盖稀疏/重复依赖、自定义遍历与保留回调、原始异常、部分失败、通知重入、错误构造器和参数字符串转换，52个区间与旧实现行为一致，引擎脚本区间从52个降至4个，均为未知类名诊断的 requiring-frame.peek。构造专项30个区间已全部无引擎脚本，克隆仍有6/36个残留。未修改 Web，未新增类型导出、智能指针或 C++ 序列化；整帧与完整 Windows 队列门禁继续开放。[职责与复验](native-node-add-component.md)
+
 **2026-11-30 用户组件默认基类构造已下沉。** 产品提交 `951686c7ea` 为 Native 公开 Component 安装 C++ 构造入口，直接初始化唯一的 ScriptComponent，并保留实际用户构造、字段、继承、newTarget、原始异常与注册身份；uuid 默认读取也在 C++。新专项两次 VM 的30个区间与旧实现行为一致，有引擎脚本的区间由28个降到2个，剩余为 Node.addComponent 类型检查。既有1,570个区间、8个触摸包及克隆、Prefab、组合绘制回归通过。新 SDK 的场景图只调整 JSB 导出，不改共享 Component/Web 实现；旧 SDK 和显式更换基类仍保留原构造兼容路径，未豁免其引擎执行。下一步接管完整 Node.addComponent、其余 Component 默认方法和已归因薄壳回调，再接 Native Prefab、Scene/SceneGlobals 及完整 Windows 队列。[职责与复验](native-script-component-constructor.md)
 
 **2026-11-30 公开 Node 克隆已接入 C++ 图与真实用户组件。** 产品提交 `7b610ed0c7` 切换 Native Node 的公开克隆入口，真实用户构造提供唯一的 ScriptComponent 身份；C++ 负责图、配置、引用重映射、挂载和失败退休，JSB 适配用户字段及序列化元数据。子层级暂存引用在入口提交，已有 Native 变更优先；SpriteAtlas 引用改由 Sprite 在 C++ 持有。无 VM 核心、36个克隆区间、50个原构造区间及1,570个既有零引擎脚本区间和8个触摸包已通过专项检查，回退结果以本批检查点为准。尚有脚本引擎基类构造、Canvas 视图回调、Graphics/Mask 默认清理及注册用户 Node 元数据函数执行引擎脚本，不增加零执行豁免。下一步推进这些残留，再接 Native Prefab、Scene/SceneGlobals 及完整 Windows 队列。整帧、稳定性和性能门禁继续开放。[职责与复验](native-script-clone-bridge.md)
