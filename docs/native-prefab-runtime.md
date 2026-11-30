@@ -268,6 +268,20 @@ Node/UITransform 原有默认值快速路径优先，其他函数通过身份查
 
 证据见[默认值工厂检查点](acceptance/native-2d-20261201/native-component-default-factories.json)，复验：`node native/tests/2d-poc/verify-component-default-factories.cjs`。后续继续处理公开值类型 API、其余字段与完整图协议，再推进活跃根、嵌套/覆盖及 Scene/SceneGlobals。完整 Windows 队列基线仍为 `1a53408485`；整帧、当前完整队列、发布回退、稳定性、性能及其他平台门禁保持开放。
 
+## Vec3 缓存随函数保留与释放
+
+本检查点解决下节记录的 ON 缓存回收问题。独立夹具先保留原 signedAngle/slerp 函数并替换公开方法，验证原函数仍可调用；再只保留 signedAngle，最后释放全部函数。两种修改前播放器均保留已移除函数的缓存，实际堆快照显示强引用路径为 Global handles → Camera 坐标回调数据 → vectorDescriptors → Vec3 方法 → 私有缓存。这是安装声明快照被长期运行状态持有，和运算夹具局部作用域无关。
+
+Camera 坐标绑定改为由 C++ 单独建立运行状态，只保留 vector、matrix 和 buffer 的原对象引用。prototype、方法描述符及向量/矩阵静态声明快照仅用于安装校验，不再随回调持有。后端方法仍分别捕获，动态 set、共享缓冲区、接收者、输出身份与读写顺序不变。JSB 声明和 Web 源码均未改，没有新增产品导出、智能指针或 C++ 序列化职责。
+
+Windows x64/V8 ON 的两个 VM、普通 Release 的两个 VM 和 OFF 的一个 VM 均验证：保留函数时缓存可达；替换公开方法后保留的函数继续工作；仅保留 signedAngle 时 slerp 缓存回收；最后释放 signedAngle 后两个缓存均回收。保留阶段堆快照仅有 signedAngle 的标记对象，引用来自实际保留函数；释放后的 ON、普通 Release、OFF 快照均没有标记缓存。修改前快照中两个标记对象及 vectorDescriptors 引用链保留为负向证据。
+
+堆快照写出与路径分析工具只编译到 PoC 探针播放器，不进入引擎导出接口。它们用于证明存活对象的引用来源和释放后对象消失，不作为性能数据。此处签收 Vec3 缓存的函数保留、替换、独立释放与 VM 重建范围；其他绑定快照的保活及完整运行时内存门禁仍须按各自证据验证。
+
+最终 ON/OFF 与普通 Release 构建及串行验收批次实际退出0。Camera 坐标124个区间和视图110个区间与同 SDK 的冻结播放器结果一致；加上插值、静态运算、值操作及所选组件/Prefab 回归，共1,914个区间为零引擎 JS。OFF 的62个坐标区间实际执行引擎 JS，回退结果一致。局部栈仍为分派外层64字节、主体27,368字节、坐标处理568字节。直接构造的两个引擎 JS 区间、缓存4个残留及其他默认值6个残留不变。
+
+证据见[缓存保留与释放检查点](acceptance/native-2d-20261201/native-vec3-cache-owner.json)，复验：`node native/tests/2d-poc/verify-vec3-cache-owner.cjs`。继续原生构造器的类型身份、派生和动态回调接收者验证，再接其余 Vec3 API。当前完整 Windows 队列仍以 `1a53408485` 为基线；完整 Vec3、图协议、整帧、七配置回退、启动稳定性、性能与其他平台门禁保持开放。
+
 ## Vec3 夹角、插值与私有缓存
 
 C++ 接管 `angle`、`signedAngle`、`slerp` 和 `transformQuat`，沿用现有 Vec3 类型和元数据入口。`signedAngle` 的一个交叉积缓存，以及 `slerp` 的三个 Vec3 缓存和一个普通四元数字段对象，分别存放在对应绑定函数的私有状态中；不新增静态原生根、玩家可见缓存或 JSB 接口。缓存只在安装阶段创建，运行时共享缓存并保留原有重入行为。四个静态方法不读取调用者的 `this`，因此不接入用于严格实例接收者的永久代理登记。Web、JSB 源码与序列化职责不变，没有新增智能指针。

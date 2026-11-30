@@ -11622,12 +11622,15 @@ bool configure_native_node_views(Object metadata, Value& response) {
         Value vector, vectorDescriptors, matrix, matrixDescriptors, methods;
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "methods", methods) || !get(setup, "vector", vector) || !vector->IsObject() || !get(setup, "vectorDescriptors", vectorDescriptors) || !vectorDescriptors->IsObject()) return false;
         if (!get(setup, "matrix", matrix)) return false;
+        const auto runtime = v8::Object::New(isolate());
+        Value buffer;
+        if (!get(setup, "buffer", buffer) || !set(runtime, "buffer", buffer) || !set(runtime, "vector", vector) || !set(runtime, "matrix", matrix)) return false;
         for (const char* name : {"screenPointToRay", "screenToWorld", "worldToScreen", "worldMatrixToScreen"}) {
             if (std::strcmp(name, "worldMatrixToScreen") == 0 && !matrix->IsObject()) continue;
             Value backend;
             if (!get(methods, name, backend) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), name, RENDER_CAMERA_COORDINATE, std::strcmp(name, "screenPointToRay") == 0 ? 3 : std::strcmp(name, "worldMatrixToScreen") == 0 ? 4
                                                                                                                                                                                                                                                         : 2,
-                                                               false, NO_SETTER, {setup, key(name), backend}, false, true, false, name)) return false;
+                                                               false, NO_SETTER, {runtime, key(name), backend}, false, true, false, name)) return false;
         }
         if (!installMember(vector.As<v8::Object>(), vectorDescriptors.As<v8::Object>(), "set", COORDINATE_VECTOR_SET, 4, false, NO_SETTER, {}, true, true)) return false;
         if (matrix->IsObject() && (!get(setup, "matrixDescriptors", matrixDescriptors) || !matrixDescriptors->IsObject() || !installMember(matrix.As<v8::Object>(), matrixDescriptors.As<v8::Object>(), "set", COORDINATE_VECTOR_SET, 17, false, NO_SETTER, {v8::Integer::New(isolate(), 16)}, true, true))) return false;

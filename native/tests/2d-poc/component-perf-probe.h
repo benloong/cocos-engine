@@ -979,9 +979,11 @@ static bool runNativeBatcher(se::State& s) {
 }
 SE_BIND_FUNC(runNativeBatcher)
 } // namespace component_perf
+#include "heap-snapshot-probe.h"
 #include "widget-native-probe.h"
 namespace component_perf {
 static bool registerProbe(se::Object* global) {
+    if (!global->defineFunction("saveNativeHeapSnapshot", _SE(saveNativeHeapSnapshot))) return false;
 #if defined(CC_NATIVE_WIDGET_PROBE)
     se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseWidgetNativeProbe);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseOwnershipClaims);
