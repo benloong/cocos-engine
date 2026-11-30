@@ -20,6 +20,7 @@
 #include "core/Director.h"
 #include "core/Root.h"
 #include "core/Scheduler.h"
+#include "core/assets/Prefab.h"
 #include "core/input/NodePointerProcessor.h"
 #include "core/input/TouchClaims.h"
 #include "core/scene-graph/Node.h"
@@ -743,6 +744,45 @@ static bool retainNativeNodeTouchState(se::State& s) {
     return true;
 }
 SE_BIND_FUNC(retainNativeNodeTouchState)
+#if defined(CC_NATIVE_WIDGET_PROBE)
+// Raw native claims only: this probe must never hold a se::Value or JS root.
+static std::vector<cc::CCObject*> ownershipClaims;
+static void releaseOwnershipClaims() {
+    for (auto* claim : ownershipClaims) {
+        if (claim) claim->release();
+    }
+    ownershipClaims.clear();
+}
+static bool nativeOwnershipClaim(se::State& s) {
+    const auto& args = s.args();
+    if (args.size() != 2 || !args[0].isString()) return false;
+    const auto action = args[0].toString();
+    if (action == "retain") {
+        if (!args[1].isObject()) return false;
+        auto* object = static_cast<cc::CCObject*>(args[1].toObject()->getPrivateData());
+        if (!object) return false;
+        object->addRef();
+        s.rval().setUint32(static_cast<uint32_t>(ownershipClaims.size()));
+        ownershipClaims.push_back(object);
+        return true;
+    }
+    if (!args[1].isNumber()) return false;
+    const auto index = args[1].toUint32();
+    if (index >= ownershipClaims.size() || !ownershipClaims[index]) return false;
+    if (action == "clearData") {
+        auto* prefab = dynamic_cast<cc::Prefab*>(ownershipClaims[index]);
+        if (!prefab) return false;
+        prefab->setData(nullptr);
+        return true;
+    }
+    if (action != "release") return false;
+    auto* object = ownershipClaims[index];
+    ownershipClaims[index] = nullptr;
+    object->release();
+    return true;
+}
+SE_BIND_FUNC(nativeOwnershipClaim)
+#endif
 static bool runNativeBatcher(se::State& s) {
     if (s.args().empty() || !s.args()[0].isNumber()) return false;
     auto* root = cc::Root::getInstance();
@@ -775,6 +815,7 @@ namespace component_perf {
 static bool registerProbe(se::Object* global) {
 #if defined(CC_NATIVE_WIDGET_PROBE)
     se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseWidgetNativeProbe);
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseOwnershipClaims);
 #endif
     return global->defineFunction("beginComponentPerf", _SE(beginWindow)) && global->defineFunction("endComponentPerf", _SE(endWindow)) && global->defineFunction("dispatchNativeNodeEvent", _SE(dispatchNativeNodeEvent)) && global->defineFunction("mutateNativeNodeTransform", _SE(mutateNativeNodeTransform)) && global->defineFunction("dispatchNativeNodeSignals", _SE(dispatchNativeNodeSignals)) && global->defineFunction("runNativeSystems", _SE(runNativeSystems)) && global->defineFunction("isNativeSchedulerSystem", _SE(isNativeSchedulerSystem)) && global->defineFunction("probeNativeProperty", _SE(probeNativeProperty)) && global->defineFunction("probeNativeObjectOps", _SE(probeNativeObjectOps)) && global->defineFunction("readNativeChildOrder", _SE(readNativeChildOrder)) && global->defineFunction("setNativeUIOrder", _SE(setNativeUIOrder)) && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState)) && global->defineFunction("mutateNativeUILayout", _SE(mutateNativeUILayout)) && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance)) && global->defineFunction("runNativeInputFrame", _SE(runNativeInputFrame)) && global->defineFunction("runNativePointerCache", _SE(runNativePointerCache)) && global->defineFunction("runNativePointerIngress", _SE(runNativePointerIngress)) && global->defineFunction("runNativePointerCallback", _SE(runNativePointerCallback)) && global->defineFunction("inspectNativeCallbacks", _SE(inspectNativeCallbacks))
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
@@ -782,7 +823,7 @@ static bool registerProbe(se::Object* global) {
 #endif
            && global->defineFunction("runNativeNodeMouse", _SE(runNativeNodeMouse)) && global->defineFunction("runNativeInputDispatch", _SE(runNativeInputDispatch)) && global->defineFunction("runNativeNodeTouch", _SE(runNativeNodeTouch)) && global->defineFunction("runNativePointerInput", _SE(runNativePointerInput)) && global->defineFunction("makeNativeTouch", _SE(makeNativeTouch)) && global->defineFunction("runNativeTouchCore", _SE(runNativeTouchCore)) && global->defineFunction("runNativeNodeTouchState", _SE(runNativeNodeTouchState)) && global->defineFunction("retainNativeNodeTouchState", _SE(retainNativeNodeTouchState)) && global->defineFunction("runNativeBatcher", _SE(runNativeBatcher))
 #if defined(CC_NATIVE_WIDGET_PROBE)
-           && global->defineFunction("runNativeWidgetOperations", _SE(runNativeWidgetOperations)) && global->defineFunction("nativeNodeShellProbe", _SE(nativeNodeShellProbe))
+           && global->defineFunction("runNativeWidgetOperations", _SE(runNativeWidgetOperations)) && global->defineFunction("nativeNodeShellProbe", _SE(nativeNodeShellProbe)) && global->defineFunction("nativeOwnershipClaim", _SE(nativeOwnershipClaim))
 #endif
         ;
 }

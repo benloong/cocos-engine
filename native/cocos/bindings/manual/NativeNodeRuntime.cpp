@@ -23,6 +23,7 @@
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeCallbackStorage.h"
     #include "bindings/manual/NativeCallbackTarget.h"
+    #include "bindings/manual/NativeComponentOwnership.h"
     #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/NativePipelineInflater.h"
     #include "bindings/manual/NativePointerMethods.h"
@@ -7416,7 +7417,13 @@ void invalidatePrefabData(cc::Prefab* prefab) {
     auto* engine = se::ScriptEngine::getInstance();
     if (!engine->isValid() || engine->isInCleanup() || engine->isGarbageCollecting() || !v8::Isolate::GetCurrent() || !se::NativePtrToObjectMap::isValid()) return;
     se::AutoHandleScope scope;
-    if (auto* wrapper = se::NativePtrToObjectMap::findFirst(prefab)) wrapper->_getJSObject()->DeletePrivate(context(), prefabDataKey()).FromMaybe(false);
+    if (auto* wrapper = se::NativePtrToObjectMap::findFirst(prefab)) {
+        wrapper->_getJSObject()->DeletePrivate(context(), prefabDataKey()).FromMaybe(false);
+        cc::bindings::rememberNativePrefabOwner(prefab, wrapper);
+        if (auto* node = prefab->getData()) {
+            if (auto* value = se::NativePtrToObjectMap::findFirst(node)) wrapper->_getJSObject()->SetPrivate(context(), prefabDataKey(), value->_getJSObject()).FromMaybe(false);
+        }
+    }
 }
 bool prefabCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t index) { return index < arguments.size() ? arguments[index] : undefined(); };
@@ -7455,6 +7462,7 @@ bool prefabCall(Method kind, Object data, Value receiver, const Arguments& argum
         return receiver->IsObject() && receiver.As<v8::Object>()->CreateDataProperty(context(), key("_instantiatedTimes"), arg(0)).FromMaybe(false);
     }
     if (kind == PREFAB_CTOR) {
+        if (auto* prefab = nativePrefab(receiver)) cc::bindings::rememberNativePrefabOwner(prefab, se::internal::getPrivate(isolate(), receiver));
         return get(setup, "asset", value) && get(value, "prototype", value) && get(value, "_ctor", method) && call(method, receiver, arguments, ignored) &&
                set(receiver, "_createFunction", v8::Null(isolate()));
     }
@@ -10201,8 +10209,11 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     }
     if (kind == NODE_CTOR) {
         if (auto* native = se::internal::getPrivate(isolate(), receiver)) {
-            if ((native->_getClass() == __jsb_cc_Node_class || native->_getClass() == __jsb_cc_Scene_class) && native->getPrivateData())
-                static_cast<cc::Node*>(native->getPrivateData())->ensureRuntimeChildSignals();
+            if ((native->_getClass() == __jsb_cc_Node_class || native->_getClass() == __jsb_cc_Scene_class) && native->getPrivateData()) {
+                auto* node = static_cast<cc::Node*>(native->getPrivateData());
+                node->ensureRuntimeChildSignals();
+                cc::bindings::rememberNativeNodeOwner(node);
+            }
         }
         const auto extras = v8::Object::New(isolate());
         extras->CreateDataProperty(context(), key("editorOnly"), v8::True(isolate())).Check();

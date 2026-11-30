@@ -1,0 +1,93 @@
+function installComponentOwnershipFixture(cc) {
+    const { director, DirectorEvent: E } = cc, load = director.loadScene;
+    director.loadScene = function (_name, launched, unloaded) {
+        director.loadScene = load;
+        director.runSceneImmediate(new cc.Scene('Component ownership'), unloaded, launched);
+        setTimeout(() => run().catch(error => { console.error('COMPONENT_OWNERSHIP_FAILED ' + error.stack); cc.game.end(); }), 250);
+        return true;
+    };
+    async function run() {
+        const check = (value, message) => { if (!value) throw Error(message); };
+        const marker = jsb.fileUtils.getWritablePath() + 'ownership-restarted', restarted = jsb.fileUtils.isFileExist(marker);
+        const results = [], token = {};
+        director.pause();
+        class User extends cc.Component { constructor() { super(); this.peer = null; this.payload = token; } }
+        cc._decorator.ccclass('ComponentOwnershipUser')(User);
+        const collect = async () => { for (let i = 0; i < 8; ++i) { await new Promise(resolve => setTimeout(resolve, 0)); jsb.garbageCollect(); } };
+        const gone = refs => refs.every(ref => !ref.deref());
+        function graph(kind) {
+            const node = new cc.Node(kind); node.payload = token;
+            const user = kind === 'plain' ? null : node.addComponent(User);
+            if (user) user.peer = node;
+            const prefab = kind === 'prefab' ? new cc.Prefab() : null;
+            if (prefab) {
+                prefab.data = node;
+                const info = new cc.cclegacy._PrefabInfo(); info.root = node; info.asset = prefab; node._prefab = info;
+            }
+            return { node, user, prefab };
+        }
+        function retained(kind) {
+            const { node, user, prefab } = graph(kind);
+            const target = prefab || (kind === 'component' ? user : node);
+            return { claim: nativeOwnershipClaim('retain', target), refs: [node, user, prefab].filter(Boolean).map(value => new WeakRef(value)) };
+        }
+        for (const kind of ['plain', 'node', 'component', 'prefab']) {
+            const held = retained(kind); await collect();
+            check(held.refs.every(ref => ref.deref()), kind + ': raw C++ claim keeps graph wrappers');
+            check(held.refs[0].deref().payload === token, kind + ': Node user fields');
+            if (kind !== 'plain') check(held.refs[1].deref().peer === held.refs[0].deref() && held.refs[1].deref().payload === token, kind + ': script identity and fields');
+            nativeOwnershipClaim('release', held.claim); await collect();
+            check(gone(held.refs), kind + ': released native claim permits collection');
+            results.push(kind + ':retain-release');
+        }
+        function standalone(Type) {
+            const component = new Type(); component.payload = token;
+            return { claim: nativeOwnershipClaim('retain', component), refs: [new WeakRef(component)] };
+        }
+        for (const [Type, name] of [[User, 'script'], [cc.Sprite, 'native']]) {
+            const held = standalone(Type); await collect();
+            check(held.refs[0].deref()?.payload === token, 'standalone ' + name + ': raw C++ claim preserves fields');
+            nativeOwnershipClaim('release', held.claim); await collect(); check(gone(held.refs), 'standalone ' + name + ': released');
+            results.push('standalone-' + name);
+        }
+        function componentHeld() {
+            const { node, user } = graph('held-component');
+            return { component: user, refs: [new WeakRef(node), new WeakRef(user)] };
+        }
+        const scriptHeld = componentHeld(); await collect();
+        check(scriptHeld.component.node === scriptHeld.refs[0].deref() && scriptHeld.component.node.payload === token, 'held script keeps its Node');
+        scriptHeld.component.peer = null;
+        scriptHeld.component.node._destroyImmediate(); await collect();
+        check(!scriptHeld.component.node && !scriptHeld.refs[0].deref(), 'destroy detaches private ownership without retaining Node');
+        scriptHeld.component = null; await collect(); check(gone(scriptHeld.refs), 'held script released');
+        results.push('script-held-destroy');
+        const cleared = retained('prefab'); await collect(); nativeOwnershipClaim('clearData', cleared.claim); await collect();
+        check(!cleared.refs[0].deref() && !cleared.refs[1].deref() && cleared.refs[2].deref(), 'C++ data detach releases template graph while retaining Asset');
+        nativeOwnershipClaim('release', cleared.claim); await collect(); check(gone(cleared.refs), 'C++ data detach Asset released');
+        results.push('native-prefab-detach');
+        function tree() {
+            const parent = new cc.Node('parent'), { node, user } = graph('child'); parent.addChild(node); parent.payload = token;
+            return { claim: nativeOwnershipClaim('retain', parent), refs: [parent, node, user].map(value => new WeakRef(value)) };
+        }
+        const rooted = tree(); await collect(); check(rooted.refs.every(ref => ref.deref()), 'native parent owns child and script wrappers');
+        rooted.refs[1].deref().removeFromParent(); await collect();
+        check(rooted.refs[0].deref() && !rooted.refs[1].deref() && !rooted.refs[2].deref(), 'detached child graph collects independently');
+        nativeOwnershipClaim('release', rooted.claim); await collect(); check(gone(rooted.refs), 'native parent released'); results.push('native-tree-detach');
+        function movedTree() {
+            const first = new cc.Node('first'), second = new cc.Node('second'), { node, user } = graph('moved'); first.addChild(node);
+            return { first: nativeOwnershipClaim('retain', first), second: nativeOwnershipClaim('retain', second), refs: [first, second, node, user].map(value => new WeakRef(value)) };
+        }
+        const moved = movedTree(); await collect(); moved.refs[1].deref().addChild(moved.refs[2].deref());
+        nativeOwnershipClaim('release', moved.first); await collect();
+        check(!moved.refs[0].deref() && moved.refs.slice(1).every(ref => ref.deref()), 'reparent transfers wrapper ownership between native roots');
+        nativeOwnershipClaim('release', moved.second); await collect(); check(gone(moved.refs), 'reparented graph released'); results.push('native-reparent');
+        // Deliberately leave a native-only claim for the VM cleanup hook.
+        retained('prefab'); results.push('native-claim-vm-cleanup');
+        director.resume();
+        const sampleFile = jsb.fileUtils.getWritablePath() + (restarted ? 'sample-2.json' : 'sample-1.json');
+        jsb.fileUtils.writeStringToFile(JSON.stringify({ restarted, results }), sampleFile);
+        console.log('COMPONENT_OWNERSHIP ' + JSON.stringify({ sampleFile }));
+        if (!restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(E.END_FRAME, () => __restartVM()); }
+        else cc.game.end();
+    }
+}

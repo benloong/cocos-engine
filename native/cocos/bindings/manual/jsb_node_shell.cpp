@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/jsb_node_shell.h"
 #include "bindings/jswrapper/config.h"
+#include "bindings/manual/NativeComponentOwnership.h"
 #include "bindings/manual/NativeNodeRuntime.h"
 #include "bindings/manual/jsb_node_events.h"
 
@@ -464,6 +465,7 @@ bool initializeNativeNodeShell(se::Object* object) {
     setNodeReference(object, "_parentRef", node->getParent());
     setNodeReference(object, "_scene", node->getScene());
     synchronizeNativeChildren(node);
+    rememberNativeNodeOwner(node);
     return true;
 }
 
@@ -496,6 +498,7 @@ void synchronizeNativeParent(Node* node) {
     if (auto* owner = wrapper(node)) {
         se::AutoHandleScope scope;
         setNodeReference(owner, "_parentRef", node->getParent());
+        rememberNativeNodeOwner(node);
     }
 }
 void synchronizeNativeScene(Node* node) {

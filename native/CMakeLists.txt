@@ -2280,6 +2280,8 @@ cocos_source_files(
     cocos/bindings/manual/NativeCallbackTarget.cpp
     cocos/bindings/manual/NativeCallbackStorage.h
     cocos/bindings/manual/NativeCallbackStorage.cpp
+    cocos/bindings/manual/NativeComponentOwnership.cpp
+    cocos/bindings/manual/NativeComponentOwnership.h
     cocos/bindings/manual/NativePointerSourceMethods.h
     cocos/bindings/manual/NativePointerSourceMethods.cpp
     cocos/bindings/manual/NativeScreenAdapter.h
@@ -3540,6 +3542,7 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/NativeEventScope.cpp
                         ${CWD}/cocos/bindings/manual/NativeCallbackTarget.cpp
                         ${CWD}/cocos/bindings/manual/NativeCallbackStorage.cpp
+                        ${CWD}/cocos/bindings/manual/NativeComponentOwnership.cpp
                         ${CWD}/cocos/bindings/manual/NativePointerSourceMethods.cpp
                         ${CWD}/cocos/bindings/manual/NativeScreenAdapter.cpp
                         ${CWD}/cocos/bindings/manual/NativePointerMethods.cpp

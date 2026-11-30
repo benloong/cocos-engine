@@ -27,6 +27,7 @@
 #include "application/ApplicationManager.h"
 #include "bindings/auto/jsb_gfx_auto.h"
 #include "bindings/auto/jsb_scene_auto.h"
+#include "bindings/manual/NativeComponentOwnership.h"
 #include "bindings/manual/NativeLegacyNodeQueries.h"
 #include "bindings/manual/NativeNodeRuntime.h"
 #include "bindings/manual/NativeRichTextInput.h"
@@ -1693,6 +1694,12 @@ void notifyDestruction(const se::Value &receiver, const char *event, se::Object 
 }
 
 void finishComponent(cc::Component *component, cc::deferred::Cleanup stage, cc::Node *owner) {
+    #if defined(CC_NATIVE_DIRECTOR)
+    // Physical Node destruction can release a whole unreachable graph during
+    // V8 finalization. Its wrappers can no longer be rooted or called here.
+    auto *engine = se::ScriptEngine::getInstance();
+    if (engine->isInCleanup() || engine->isGarbageCollecting()) return;
+    #endif
     // Native Component already cancelled this target before lifecycle teardown.
     if (stage == cc::deferred::Cleanup::TIMERS && cc::Director::getInstance()->getScheduler()) return;
     auto found = mountedReceivers.find(component);
@@ -1703,6 +1710,9 @@ void finishComponent(cc::Component *component, cc::deferred::Cleanup stage, cc::
         case cc::deferred::Cleanup::TIMERS: notifyDestruction(receiver, "timers"); break;
         case cc::deferred::Cleanup::PRE_DESTROY: notifyDestruction(receiver, "preDestroy"); break;
         case cc::deferred::Cleanup::RELEASE:
+    #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+            cc::bindings::forgetNativeComponentOwner(component);
+    #endif
             mountedReceivers.erase(component);
             notifyDestruction(receiver, "release", owner ? findLiveNodeWrapper(owner) : nullptr);
             break;
@@ -1832,6 +1842,9 @@ bool componentBindingInfo(se::State &s) {
     if (s.args().size() != 1) return false;
     auto *component = boundComponent(s.args()[0]);
     if (!component) return true;
+    #if defined(CC_NATIVE_DIRECTOR)
+    if (!cc::bindings::rememberNativeComponentOwner(component, s.args()[0].toObject())) return false;
+    #endif
     se::HandleObject info(se::Object::createPlainObject());
     info->setProperty("id", se::Value(component->getComponentId()));
     #if defined(CC_NATIVE_DIRECTOR)
@@ -1942,7 +1955,15 @@ bool mountComponent(se::State &s) {
             script->setLifecycleHooks(args[1].toUint8());
         }
         try {
+    #if defined(CC_NATIVE_DIRECTOR)
+            if (!cc::bindings::rememberNativeComponentOwner(component, args[0].toObject())) {
+                node->removeComponent(component);
+                return false;
+            }
+            mountedReceivers[component].setObject(args[0].toObject(), false);
+    #else
             mountedReceivers[component].setObject(args[0].toObject(), true);
+    #endif
         } catch (...) {
             node->removeComponent(component);
             throw;
@@ -1992,7 +2013,8 @@ cc::Component *get_native_bound_component(se::Object *receiver) {
 
 bool retain_native_cloned_component(cc::Component *component, se::Object *receiver) {
     if (!component || !component->getNode() || get_native_bound_component(receiver) != component) return false;
-    mountedReceivers[component].setObject(receiver, true);
+    if (!cc::bindings::rememberNativeComponentOwner(component, receiver)) return false;
+    mountedReceivers[component].setObject(receiver, false);
     return true;
 }
 
@@ -2087,6 +2109,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
 
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #if defined(CC_NATIVE_DIRECTOR)
+    cc::bindings::initializeNativeComponentOwnership();
     const NativeNodeEventListener nodeListeners[]{registerOnTransformChanged, registerOnParentChanged, registerOnMobilityChanged,
                                                   registerOnLayerChanged, registerOnSiblingOrderChanged, registerOnLightProbeBakingChanged};
     if (!register_node_events(nodeVal.toObject(), nodeListeners)) return false;
@@ -2133,7 +2156,12 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     });
     #endif
     cc::Node::setComponentUnmountedCallback([](cc::Component *component) {
-        if (!cc::deferred::isCommitting(component)) mountedReceivers.erase(component);
+        if (!cc::deferred::isCommitting(component)) {
+    #if defined(CC_NATIVE_DIRECTOR)
+            cc::bindings::forgetNativeComponentOwner(component);
+    #endif
+            mountedReceivers.erase(component);
+        }
     });
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([]() {
         cc::deferred::install(nullptr);

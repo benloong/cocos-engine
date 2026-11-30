@@ -139,7 +139,13 @@ void Object::nativeObjectFinalizeHook(Object *seObj) {
         }
     }
 
+    // Releasing the private object can destroy a Node and its components.
+    // Their physical cleanup must not enter V8 from this weak callback.
+    auto *engine = ScriptEngine::getInstance();
+    const bool wasGarbageCollecting = engine->isGarbageCollecting();
+    engine->_setGarbageCollecting(true);
     seObj->decRef();
+    engine->_setGarbageCollecting(wasGarbageCollecting);
 }
 
 /* static */
