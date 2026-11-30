@@ -1,6 +1,6 @@
 # Native Prefab 迁移
 
-产品提交 `ee6d6c459d` 建立 `cc::Prefab : Asset` 的 C++ 对象和克隆事务，随后接入公开 Prefab 的 JSB 薄壳、缓存策略及嵌套处理。当前 C++ 类尚未导出到脚本，公开 `cc.Prefab` 仍使用现有实现；这一步不签收 Native Prefab 的脚本入口或零引擎脚本执行。
+产品提交 `ee6d6c459d` 建立 `cc::Prefab : Asset` 的 C++ 对象和克隆事务。初始核心检查点尚未导出到脚本；后续公开绑定、缓存与嵌套进展及未关闭门禁见下文。
 
 ## C++ 对象与所有权
 
@@ -23,3 +23,19 @@ Prefab 用一个原始 `Node*` 强引用模板根节点。赋值时先保留新�
 第一步的 Native 用例在 ON/OFF 两侧分别通过50次图复制、跨节点引用、组件身份、模板替换/销毁、缺失脚本适配器、失败计数、异常恢复及事务内 Asset 释放。另运行现有 Node 克隆、Component 模型及 Node 寿命回归。用例开始和结束都确认没有创建脚本 VM。新播放器通过既有 Prefab、克隆、Component 默认 API、Canvas 清理、构造、Root 所有权及组合绘制/Camera-Canvas 回归；SDK 与 Web 包未改，生成资产绑定确认未新增 Prefab 导出。源码及逐配置证据见[核心检查点](acceptance/native-2d-20261130/native-prefab-core-checkpoint.json)，复验命令为 `node native/tests/2d-poc/verify-prefab-core.cjs`。
 
 现有脚本 Prefab、缓存生成和嵌套算法在这一步仍执行 TS，后续继续统计其残留，不作为用户脚本或薄壳例外。
+
+## 公开绑定与薄壳检查点
+
+产品提交 `a7a5ee2186` 将公开 Prefab 接到 `jsb.Prefab`，通过原生构造代理保持必须使用 new、实际派生原型及唯一类注册。Native 专用 `prefab.jsb.ts` 只补充 data、optimizationPolicy、persistent 的序列化/编辑器元数据和运行时引用；旧播放器及 Director OFF 使用与共享源码逐字节一致的 Native 专用兼容快照。Web 的 Prefab 源码不改。
+
+C++ 接管构造、模板数据访问、计数、validate、createNode、compileCreateFunction、_doInstantiate、_instantiate、initDefault 和 onLoaded 的控制。默认数据是原生 Node 强引用；V8 私有槽保留对应包装对象和原接口允许的非 Node 兼容值。原生模板变更通知使旧包装缓存失效。生成绑定只增加玩家可见的 Prefab 与三个属性，图上下文、计数访问器和变更回调均不导出。
+
+本批尚未替换 JIT 编译器/生成函数、PrefabInfo 构造、嵌套展开和目标覆盖。它们仍按实际进入引擎脚本计数，不能因为控制方法已经在 C++ 就标为完整 Native。单独保留原生构造、数据、策略、借用 validate、分支控制和异常路径的零脚本断言；加载与序列化区间不混入这些零区间。
+
+GC 对照确认，原生缓存持有期间模板包装对象与用户字段保持身份；清空 data、移除缓存及无组件的 Asset/Node 元数据环可回收。但带 ScriptComponent.peer 回指 Node 的环在旧、新播放器都被现有 mountedReceivers 保活表保留。这是未关闭的生命周期问题；当前没有接受该 GC 门禁，也没有将这些组件当作用户脚本执行例外。
+
+后续先修复模板的脚本组件保活关系，验证原生与脚本所有权、解绑、场景重挂和 VM 重启，再推进 Native 缓存计划与嵌套算法。仅原生 C++ Asset 指针持有期间的脚本字段追踪也须单独证明，不能由原生缓存持有包装对象的通过结果代替。
+
+30个专项区间与旧播放器的完整行为一致，执行引擎脚本的区间由26个降至6个，余下为 initDefault 的 PrefabInfo、onLoaded 和反序列化。既有50个 Prefab/脚本构造区间由38个降至26个，包含模板元数据复制与缓存函数，继续计入。已有1,570个区间及8个触摸包保持零引擎脚本执行；Core ON/OFF 各四项测试、克隆、Component API、Canvas、旧 SDK、普通 Release 及关闭配置回归另有证据。处理函数栈帧296字节，主体仍为27,496字节、外层64字节；47项 Jest、tsc 与 clang-format 12.0.1 分别记录。
+
+本轮还保留一次日志为空、退出 `0xc0000008` 的启动失败；相同冻结播放器随后通过完整添加组件专项。没有据重跑通过关闭启动稳定性门禁，诊断启动的环境与正式探针运行也不等同。完整原始证据见[绑定检查点](acceptance/native-2d-20261130/native-prefab-binding-checkpoint.json)，复验命令为 `node native/tests/2d-poc/verify-prefab-binding.cjs`。这些证据仅签收类型绑定与已验证控制路径，不签收完整 Native Prefab、脚本环 GC 或整帧发布。
