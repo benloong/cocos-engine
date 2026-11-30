@@ -143,6 +143,7 @@ private:
     void invokeOnLoad() override { notify(Change::ORDER); }
     void invokeOnEnable() override;
     void invokeOnDisable() override;
+    void releaseResources() override { _sizeChangedCallback = nullptr; }
     void notify(Change change);
     inline static ChangeListener _listener{nullptr};
     Node::ParentChanged::EventID _parentChanged;

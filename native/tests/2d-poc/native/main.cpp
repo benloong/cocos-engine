@@ -108,6 +108,15 @@ namespace {
 
 int gFailures = 0;
 
+#if defined(CC_NATIVE_COMPONENT_API)
+struct NativeTestActivation {
+    cc::NodeActivator runtime{{[](cc::Component *, bool) { return true; }, [](cc::Node *, bool) { return true; }}};
+    cc::NodeActivator *previous{cc::NodeActivator::getRuntime()};
+    NativeTestActivation() { cc::NodeActivator::setRuntime(&runtime); }
+    ~NativeTestActivation() { cc::NodeActivator::setRuntime(previous); }
+};
+#endif
+
 cc::IntrusivePtr<cc::SpriteFrame> makeSquareFrame(cc::TextureBase *texture, float size) {
     cc::IntrusivePtr<cc::SpriteFrame> frame(new cc::SpriteFrame());
     frame->setTexture(texture);
@@ -1723,8 +1732,18 @@ void testLabelEntityColor() {
 }
 
 void testRichTextRuntime() {
-    cc::Node node("native-rich-text"); cc::UITransform ui(&node); ui.setAnchorPoint(0.F, 0.F);
+#if defined(CC_NATIVE_COMPONENT_API)
+    NativeTestActivation activation;
+    cc::Node node("native-rich-text");
+    auto &ui = *node.addComponent<cc::UITransform>();
+    auto &parentRenderer = *node.addComponent<cc::Sprite>();
+    activation.runtime.activateNode(&node, true);
+#else
+    cc::Node node("native-rich-text");
+    cc::UITransform ui(&node);
     cc::Sprite parentRenderer; parentRenderer.setNode(&node);
+#endif
+    ui.setAnchorPoint(0.F, 0.F);
     auto *parentEntity = node.getUserData();
     cc::IntrusivePtr<cc::SpriteAtlas> atlas(new cc::SpriteAtlas());
     cc::IntrusivePtr<cc::Texture2D> texture(new cc::Texture2D()); texture->create(4,2);
@@ -1733,7 +1752,11 @@ void testRichTextRuntime() {
     const auto frameRefs = frame->getRefCount();
     cc::IntrusivePtr<cc::TTFFont> font(new cc::TTFFont()); font->setFontFamily("Arial");
     const auto fontRefs = font->getRefCount();
+#if defined(CC_NATIVE_COMPONENT_API)
+    auto &rich = *node.addComponent<cc::RichText>();
+#else
     cc::RichText rich;
+#endif
     rich.setFontSize(16); rich.setLineHeight(20); rich.setImageAtlas(atlas); rich.setFontAsset(font);
     rich.setString("<b click=\"tap\" param=\"hello\">one</b><img src=\"icon\" width=12 height=10/><br/>two");
     rich.setNode(&node); rich.setUITransform(&ui);
@@ -1791,7 +1814,13 @@ void testRichTextRuntime() {
     check(rich.getLayout().placements[0].width < imageWidth, "RichText follows native frame revision");
     atlas->removeSpriteFrame("icon"); cc::UIRendererManager::getInstance().updateAllDirtyRenderers(); batcher.walk(&node, 1.F, false);
     check(node.getChildren().empty(), "RichText follows atlas table revision");
-    rich.setString("final"); rich.setNode(nullptr); rich.setImageAtlas(nullptr);
+    rich.setString("final");
+#if defined(CC_NATIVE_COMPONENT_API)
+    rich.destroyImmediate();
+#else
+    rich.setNode(nullptr);
+    rich.setImageAtlas(nullptr);
+#endif
     check(node.getChildren().empty(), "RichText detach releases active and pooled native children");
     check(!cc::isObjectValid(retiredNode.get()) && !retiredNode->getParent() && !retiredNode->isActive(),
           "RichText retires a segment Node even while an external owner keeps it alive");
@@ -1800,19 +1829,45 @@ void testRichTextRuntime() {
         check(retired && !cc::isObjectValid(retired) && !retired->getNode(),
               "detaching RichText retires a retained Node-owned layout without invalidating its wrapper");
     }
-    cc::Node lateNode("rich-text-late-transform"); cc::RichText late;
+    cc::Node lateNode("rich-text-late-transform");
+#if defined(CC_NATIVE_COMPONENT_API)
+    auto &late = *lateNode.addComponent<cc::RichText>();
+    activation.runtime.activateNode(&lateNode, true);
+    lateNode.getComponent<cc::UITransform>()->destroyImmediate();
+    cc::UIRendererManager::getInstance().updateAllDirtyRenderers();
+#else
+    cc::RichText late;
+#endif
     late.setString("late"); late.setNode(&lateNode);
     check(lateNode.getChildren().empty(), "RichText tolerates pending required transform");
     {
-        cc::UITransform lateUI(&lateNode); cc::UIRendererManager::getInstance().updateAllDirtyRenderers();
+#if defined(CC_NATIVE_COMPONENT_API)
+        auto *lateUI = lateNode.addComponent<cc::UITransform>();
+#else
+        cc::UITransform lateUI(&lateNode);
+#endif
+        cc::UIRendererManager::getInstance().updateAllDirtyRenderers();
         check(lateNode.getChildren().size() == 1, "RichText resolves transform added after component load");
+#if defined(CC_NATIVE_COMPONENT_API)
+        lateUI->destroyImmediate();
+#endif
     }
     cc::UIRendererManager::getInstance().updateAllDirtyRenderers();
     check(lateNode.getChildren().empty(), "RichText drops stale non-owning transform and old segments");
+#if defined(CC_NATIVE_COMPONENT_API)
+    late.destroyImmediate();
+#else
     late.setNode(nullptr);
+#endif
     cc::Node resizeNode("rich-text-resize-callback");
+#if defined(CC_NATIVE_COMPONENT_API)
+    auto &resizeUI = *resizeNode.addComponent<cc::UITransform>();
+    auto &resizeRich = *resizeNode.addComponent<cc::RichText>();
+    activation.runtime.activateNode(&resizeNode, true);
+#else
     cc::UITransform resizeUI(&resizeNode);
     cc::RichText resizeRich;
+#endif
     resizeRich.setNode(&resizeNode);
     resizeRich.setString("initial");
     auto &manager = cc::UIRendererManager::getInstance();
@@ -1829,11 +1884,19 @@ void testRichTextRuntime() {
     check(changedDuringResize && resized && resized->getString() == "callback replacement",
           "RichText applies text changed by its size notification");
     cc::Node anchorNode("rich-text-child-anchor-callback");
+#if defined(CC_NATIVE_COMPONENT_API)
+    auto &anchorUI = *anchorNode.addComponent<cc::UITransform>();
+    auto &anchorRich = *anchorNode.addComponent<cc::RichText>();
+#else
     cc::UITransform anchorUI(&anchorNode);
-    anchorUI.setAnchorPoint(0.F, .5F);
     cc::RichText anchorRich;
+#endif
+    anchorUI.setAnchorPoint(0.F, .5F);
     anchorRich.setString("");
     anchorRich.setNode(&anchorNode);
+#if defined(CC_NATIVE_COMPONENT_API)
+    activation.runtime.activateNode(&anchorNode, true);
+#endif
     bool changedDuringChildAttach = false;
     const auto childAdded = anchorNode.on<cc::Node::ChildAdded>([&](cc::Node *, cc::Node *) {
         if (changedDuringChildAttach) return;
@@ -1854,6 +1917,9 @@ void testRichTextRuntime() {
 // Keep real JSB wrappers rooted across allocation reuse and GC. Native Nodes are
 // deliberately retained too: destruction must retire them before their last owner.
 void testRichTextRetainedWrappers(se::ScriptEngine *scriptEngine) {
+#if defined(CC_NATIVE_COMPONENT_API)
+    NativeTestActivation activation;
+#endif
     struct RetainedSegment {
         cc::IntrusivePtr<cc::Node> node;
         se::Value nodeWrapper;
@@ -1905,13 +1971,29 @@ void testRichTextRetainedWrappers(se::ScriptEngine *scriptEngine) {
     const int failuresBefore = gFailures;
     for (int cycle = 0; cycle < 100; ++cycle) {
         cc::Node first("rich-text-stress-first"), second("rich-text-stress-second");
+#if defined(CC_NATIVE_COMPONENT_API)
+        auto &firstUI = *first.addComponent<cc::UITransform>();
+        auto &secondUI = *second.addComponent<cc::UITransform>();
+#else
         cc::UITransform firstUI(&first), secondUI(&second);
+#endif
         const size_t begin = retained.size();
         {
+#if defined(CC_NATIVE_COMPONENT_API)
+            auto &rich = *first.addComponent<cc::RichText>();
+            rich.addRef();
+#else
             cc::RichText rich;
+#endif
             rich.setFontSize(8); rich.setLineHeight(10);
             rich.setFontAsset(font); rich.setImageAtlas(atlas); rich.setString(markup);
             rich.setNode(&first); rich.setUITransform(&firstUI);
+#if defined(CC_NATIVE_COMPONENT_API)
+            // Configure before the first layout so the captured segments
+            // account for the complete recycle pool.
+            activation.runtime.activateNode(&first, true);
+            activation.runtime.activateNode(&second, true);
+#endif
             capture(first);
             rich.setString("");
             check(first.getChildren().empty(), "RichText stress clearing text detaches every segment");
@@ -1923,7 +2005,13 @@ void testRichTextRetainedWrappers(se::ScriptEngine *scriptEngine) {
             check(pooled == 30, "RichText stress bounds recycled layouts to 20 labels and 10 images");
             check(frame->getRefCount() == frameRefs, "RichText stress pooled images release frame references");
             rich.setString(markup);
-            rich.setNode(&second); rich.setUITransform(&secondUI);
+#if defined(CC_NATIVE_COMPONENT_API)
+            check(first.removeComponent(&rich) && second.attachComponent(&rich), "RichText stress moves through Node ownership");
+            activation.runtime.activateComponent(&rich);
+#else
+            rich.setNode(&second);
+#endif
+            rich.setUITransform(&secondUI);
             check(first.getChildren().empty(), "RichText stress changing host clears the previous host");
             checkRetired(begin, retained.size());
             capture(second);
@@ -1938,6 +2026,10 @@ void testRichTextRetainedWrappers(se::ScriptEngine *scriptEngine) {
                 check(font->getRefCount() == fontRefs && atlas->getRefCount() == atlasRefs,
                       "RichText stress explicit asset clear releases pooled and measurement ownership");
             }
+#if defined(CC_NATIVE_COMPONENT_API)
+            rich.destroyImmediate();
+            rich.release();
+#endif
         }
         check(first.getChildren().empty() && second.getChildren().empty(), "RichText stress destruction clears both hosts");
         checkRetired(begin, retained.size());
@@ -1956,7 +2048,12 @@ void testRichTextRetainedWrappers(se::ScriptEngine *scriptEngine) {
 }
 
 void testLayoutAndMaterials() {
+#if defined(CC_NATIVE_COMPONENT_API)
+    NativeTestActivation activation;
+    auto &transform = *cc::Component::create<cc::UITransform>();
+#else
     cc::UITransform transform;
+#endif
     int changes = 0;
     struct Capture {
         int *live;
@@ -1974,10 +2071,20 @@ void testLayoutAndMaterials() {
     {
         cc::Node firstHost("first-layout-host");
         cc::Node host("short-lived-layout-host");
+#if defined(CC_NATIVE_COMPONENT_API)
+        check(firstHost.attachComponent(&transform), "mount retained layout");
+        activation.runtime.activateNode(&firstHost, true);
+#else
         transform.setNode(&firstHost);
+#endif
         Capture owner(&live);
         transform.setSizeChangedCallback([&, owner](float, float) { ++changes; });
+#if defined(CC_NATIVE_COMPONENT_API)
+        check(firstHost.removeComponent(&transform) && host.attachComponent(&transform), "remount retained layout");
+        activation.runtime.activateNode(&host, true);
+#else
         transform.setNode(&host);
+#endif
         transform.setContentSize(81, 21);
         check(changes == 2, "moving a live layout keeps its size callback");
     }
@@ -1985,14 +2092,28 @@ void testLayoutAndMaterials() {
     transform.setContentSize(91, 31);
     check(changes == 2, "an orphaned layout cannot notify its destroyed host");
     transform.detach();
+#if defined(CC_NATIVE_COMPONENT_API)
+    transform.release();
+#endif
     cc::IntrusivePtr<cc::Material> builtin(new cc::Material());
     cc::BuiltinResMgr::getInstance()->addAsset("ui-sprite-material", builtin);
     cc::BuiltinResMgr::getInstance()->addAsset("ui-graphics-material", builtin);
+#if defined(CC_NATIVE_COMPONENT_API)
+    auto &label = *cc::Component::create<cc::Label>();
+#else
     cc::Label label;
+#endif
     check(label.getRenderMaterial() == builtin, "Label resolves builtin material in native");
     cc::IntrusivePtr<cc::Material> custom(new cc::Material()); label.setMaterial(custom);
     check(label.getRenderMaterial() == custom, "Label custom material overrides default");
-    cc::Node labelNode("label-material-slots"); cc::UITransform labelUI(&labelNode);
+    cc::Node labelNode("label-material-slots");
+#if defined(CC_NATIVE_COMPONENT_API)
+    auto &labelUI = *labelNode.addComponent<cc::UITransform>();
+    check(labelNode.attachComponent(&label), "mount retained Label");
+    activation.runtime.activateNode(&labelNode, true);
+#else
+    cc::UITransform labelUI(&labelNode);
+#endif
     label.setNode(&labelNode); label.setUITransform(&labelUI);
     label.setFontSize(16); label.setLineHeight(20); label.setString("material");
     auto *labelEntity = static_cast<cc::RenderEntity *>(labelNode.getUserData());
@@ -2015,9 +2136,19 @@ void testLayoutAndMaterials() {
     check(label.getSharedMaterialCount() == 1 && custom->getRefCount() < retainedRefs, "shrinking Label slots releases shared references");
     label.resizeMaterials(0); cc::UIRendererManager::getInstance().updateAllDirtyRenderers();
     check(labelEntity && labelEntity->getStaticDrawInfoSize() == 0, "empty Label array clears renderer");
+#if defined(CC_NATIVE_COMPONENT_API)
+    check(labelNode.removeComponent(&label), "unmount retained Label");
+    label.setUITransform(nullptr);
+    label.release();
+    cc::Node node("graphics-default-material");
+    auto &ui = *node.addComponent<cc::UITransform>();
+    auto &graphics = *node.addComponent<cc::Graphics>();
+    activation.runtime.activateNode(&node, true);
+#else
     label.setNode(nullptr); label.setUITransform(nullptr);
     cc::Node node("graphics-default-material"); cc::UITransform ui(&node);
     cc::Graphics graphics; graphics.setNode(&node);
+#endif
     graphics.rect(0, 0, 4, 4); graphics.fill();
     auto *entity = static_cast<cc::RenderEntity *>(node.getUserData());
     if (entity) {
@@ -2753,9 +2884,17 @@ void testOwnedComponents() {
         struct AlreadyAttached final : Component {
             explicit AlreadyAttached(cc::Node *node) { setNode(node); }
         };
+#if defined(CC_NATIVE_COMPONENT_API)
+        auto *constructed = Component::create<AlreadyAttached>(&other);
+        check(constructed && !constructed->getNode() && !other.getUIComponent(),
+              "ordinary construction cannot establish a borrowed attachment");
+        if (constructed) constructed->release();
+        check(!host.addComponent<ScriptComponent>("", 0, 0), "invalid script identity leaves no registration");
+#else
         check(!host.addComponent<AlreadyAttached>(&other) && !other.getUIComponent() &&
               !host.addComponent<ScriptComponent>("", 0, 0),
               "failed construction or attachment releases the factory reference and leaves no registration");
+#endif
         check(!host.attachComponent(nullptr) && !host.attachComponent(&borrowed) && !host.attachComponent(first) &&
               !other.attachComponent(first) && !other.removeComponent(first) && !host.addScriptComponent("") &&
               host.getComponentVersion() == version, "rejected mounts and removals leave the collection unchanged");
@@ -4302,9 +4441,17 @@ int main(int argc, char **argv) {
     auto *scriptEngine = new se::ScriptEngine();
     auto *files = cc::createFileUtils();
     scriptEngine->start();
-    if (argc == 2 && std::string(argv[1]) == "--richtext-component-ownership") {
+    const bool componentObjectModel = argc == 2 && std::string(argv[1]) == "--component-object-model";
+    if (componentObjectModel || (argc == 2 && std::string(argv[1]) == "--richtext-component-ownership")) {
         {
             se::AutoHandleScope scope;
+            if (componentObjectModel) {
+                testOwnedComponents();
+                testNativeActivation();
+                testNativeFrameScheduler();
+                testMixedScriptFrameRuns();
+                testNativeDeferredDestroy();
+            }
             testJsBindings(scriptEngine, true);
             testLayoutAndMaterials();
             testOwnedUIComponents();
@@ -4315,7 +4462,7 @@ int main(int argc, char **argv) {
         delete scriptEngine;
         delete root;
         delete files;
-        std::printf("rich text component ownership: %s\n", gFailures == 0 ? "PASS" : "FAIL");
+        std::printf("%s: %s\n", componentObjectModel ? "component object model" : "rich text component ownership", gFailures == 0 ? "PASS" : "FAIL");
         return gFailures == 0 ? 0 : 1;
     }
     if (argc == 3 && std::string(argv[1]) == "--component-activation-protocol") {

@@ -313,14 +313,16 @@ bool seval_to_Map_string_key(const se::Value &v, cc::RefMap<ccstd::string, T> *r
 
 template <typename T>
 void cc_tmp_set_private_data(se::Object *obj, T *v) { // NOLINT(readability-identifier-naming)
+#if !defined(CC_NATIVE_COMPONENT_API)
     if constexpr (std::is_base_of_v<cc::Component, T>) {
-        // A returned segment renderer may live inside a pool or another
-        // component. Only factory-created scene components can be retained.
+        // OFF rollback builds also expose legacy stack-backed components.
+        // The enabled API retains every Component as a RefCounted object.
         if (!v->isManagedComponent()) {
             obj->setRawPrivateData(v);
             return;
         }
     }
+#endif
     if constexpr (std::is_base_of_v<cc::RefCounted, T>) {
         obj->setPrivateData(v);
     } else {

@@ -35,6 +35,13 @@
 
 namespace cc {
 
+Component::Component()
+#if defined(CC_NATIVE_COMPONENT_API)
+: _componentId(nextComponentId())
+#endif
+{
+}
+
 ccstd::string Component::nextComponentId() {
     static IDGenerator ids("Comp");
     return ids.getNewId();
@@ -42,9 +49,11 @@ ccstd::string Component::nextComponentId() {
 
 Component::~Component() {
     delete _timerTargetKey;
+#if !defined(CC_NATIVE_COMPONENT_API)
     if (_node != nullptr) {
         _node->removeUIComponent(this);
     }
+#endif
 }
 
 void Component::markScriptTimerTarget(const ccstd::string &key) {
@@ -86,6 +95,11 @@ void Component::invokeFrame(Hook hook, double dt) {
 }
 
 void Component::setNode(Node *node) {
+#if defined(CC_NATIVE_COMPONENT_API)
+    // Kept for the legacy binding ABI. Node's component array is the only
+    // mounting authority in this build, including non-factory construction.
+    static_cast<void>(node);
+#else
     if (_node == node || isManagedComponent()) {
         return;
     }
@@ -106,6 +120,7 @@ void Component::setNode(Node *node) {
             onEnable();
         }
     }
+#endif
 }
 
 bool Component::isEnabledInHierarchy() const {
@@ -113,7 +128,10 @@ bool Component::isEnabledInHierarchy() const {
 }
 
 bool Component::destroy() {
-    if (!isManagedComponent() || !isObjectValid(this, true) || deferred::isCommitting(this) || !CCObject::destroy()) return false;
+#if !defined(CC_NATIVE_COMPONENT_API)
+    if (!isManagedComponent()) return false;
+#endif
+    if (!isObjectValid(this, true) || deferred::isCommitting(this) || !CCObject::destroy()) return false;
     if (auto *activator = NodeActivator::getRuntime()) {
         if (auto *scheduler = activator->getFrameScheduler()) scheduler->interruptScriptRun();
         if (deferred::runtime() && _node && _node->isActiveInHierarchy() && _enabled) activator->setEffectiveEnabled(this, false);
@@ -122,7 +140,10 @@ bool Component::destroy() {
 }
 
 void Component::destroyImmediate() {
-    if (!isManagedComponent() || deferred::isCommitting(this) || !!(_objFlags & (Flags::DESTROYING | Flags::DESTROYED))) return;
+#if !defined(CC_NATIVE_COMPONENT_API)
+    if (!isManagedComponent()) return;
+#endif
+    if (deferred::isCommitting(this) || !!(_objFlags & (Flags::DESTROYING | Flags::DESTROYED))) return;
     // onPreDestroy may drop the last Node reference. Keep this alive until
     // CCObject has finished committing its DESTROYED flag.
     addRef();
@@ -167,24 +188,28 @@ void Component::setEnabled(bool enabled) {
     }
     _enabled = enabled;
     if (_node == nullptr) return;
-    if (isManagedComponent()) {
-        auto *runtime = NodeActivator::getRuntime();
-        if (runtime && _node->isActiveInHierarchy()) runtime->setEffectiveEnabled(this, enabled);
+#if !defined(CC_NATIVE_COMPONENT_API)
+    if (!isManagedComponent()) {
+        if (enabled) {
+            onEnable();
+        } else {
+            onDisable();
+        }
         return;
     }
-    if (enabled) {
-        onEnable();
-    } else {
-        onDisable();
-    }
+#endif
+    auto *runtime = NodeActivator::getRuntime();
+    if (runtime && _node->isActiveInHierarchy()) runtime->setEffectiveEnabled(this, enabled);
 }
 
 void Component::onNodeDestroyed() {
+#if !defined(CC_NATIVE_COMPONENT_API)
     if (isManagedComponent()) {
         return;
     }
     _node = nullptr;
     onDetach();
+#endif
 }
 
 } // namespace cc

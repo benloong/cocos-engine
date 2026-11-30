@@ -92,12 +92,14 @@ Node::~Node() {
     _lifetimeClosing = true;
     _objFlags |= Flags::DESTROYING;
     clearOwnedComponents();
+#if !defined(CC_NATIVE_COMPONENT_API)
     // A detach callback can move or release another component still awaiting notification.
     while (!_uiComponents.empty()) {
         Component *component = _uiComponents.front();
         _uiComponents.erase(_uiComponents.begin());
         component->onNodeDestroyed();
     }
+#endif
     // Unlink before invoking the callback. It may delete, retarget, or detach
     // another observer, including its owner; never touch it after returning.
     while (_lifetimeObservers) {
@@ -236,7 +238,12 @@ se::Object *Node::_getSharedArrayBufferObject() {
 }
 
 Component *Node::getUIComponent(uint32_t typeId) const {
-    // Zero is used by private batcher registrations in the borrowed index.
+#if defined(CC_NATIVE_COMPONENT_API)
+    for (auto *component : _components) {
+        if (component->getTypeId() == typeId) return component;
+    }
+#else
+    // Preserve the legacy backend query order in OFF rollback builds.
     if (typeId != 0) {
         for (auto *component : _components) {
             if (component->getTypeId() == typeId) return component;
@@ -247,24 +254,32 @@ Component *Node::getUIComponent(uint32_t typeId) const {
             return component;
         }
     }
+#endif
     return nullptr;
 }
 
 void Node::notifyUITransformChanged() {
     // A layout listener can synchronously replace another renderer.
     const auto owned = _components;
+#if !defined(CC_NATIVE_COMPONENT_API)
     const auto borrowed = _uiComponents;
+#endif
     for (auto *item : owned) item->addRef();
     for (auto *item : owned) {
         if (item->getNode() == this) item->onUITransformChanged();
         item->release();
     }
+#if !defined(CC_NATIVE_COMPONENT_API)
     for (auto *item : borrowed) {
         if (std::find(_uiComponents.begin(), _uiComponents.end(), item) != _uiComponents.end()) item->onUITransformChanged();
     }
+#endif
 }
 
 void Node::addUIComponent(Component *component) {
+#if defined(CC_NATIVE_COMPONENT_API)
+    static_cast<void>(component);
+#else
     if (component == nullptr || component->isManagedComponent()) {
         return;
     }
@@ -275,9 +290,13 @@ void Node::addUIComponent(Component *component) {
             notifyUITransformChanged();
         }
     }
+#endif
 }
 
 void Node::removeUIComponent(Component *component) {
+#if defined(CC_NATIVE_COMPONENT_API)
+    static_cast<void>(component);
+#else
     auto it = std::find(_uiComponents.begin(), _uiComponents.end(), component);
     if (it != _uiComponents.end()) {
         _uiComponents.erase(it);
@@ -285,6 +304,7 @@ void Node::removeUIComponent(Component *component) {
             notifyUITransformChanged();
         }
     }
+#endif
 }
 
 void Node::onBatchCreated(bool dontChildPrefab) {
@@ -508,10 +528,13 @@ bool Node::canAttachComponent() const {
 }
 
 bool Node::attachComponent(Component *component) {
-    if (!canAttachComponent() || !component || !component->isManagedComponent() ||
+    if (!canAttachComponent() || !component || !component->getRefCount() ||
         component->_node || deferred::isCommitting(component) || !isObjectValid(component, true) || !!(component->_objFlags & Flags::DESTROYING)) {
         return false;
     }
+#if !defined(CC_NATIVE_COMPONENT_API)
+    if (!component->isManagedComponent()) return false;
+#endif
     auto *script = dynamic_cast<ScriptComponent *>(component);
     if (script && script->getScriptClassId().empty()) return false;
     auto *implicitRoot = component->getTypeId() == RenderRoot2D::TYPE_ID ? getComponent<RenderRoot2D>() : nullptr;
@@ -1005,7 +1028,9 @@ void Node::invalidateChildren(TransformBit dirtyBit) { // NOLINT(misc-no-recursi
         for (auto *component : owned.entries) {
             if (component->getNode() == this) component->onWorldTransformDirty();
         }
+#if !defined(CC_NATIVE_COMPONENT_API)
         for (auto *component : _uiComponents) component->onWorldTransformDirty();
+#endif
 
         for (Node *child : getChildren()) {
             child->invalidateChildren(dirtyBit | TransformBit::POSITION);

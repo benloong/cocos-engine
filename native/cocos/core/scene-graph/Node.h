@@ -236,10 +236,16 @@ public:
     inline void setUserData(UserData *data) { _userData = data; }
 
     /**
-     * Non-owning slots for native M1 UI components (UITransform/UIOpacity).
-     * Render components keep using UserData/RenderEntity.
+     * Native UI queries use the component array. Only the OFF rollback
+     * build retains the old non-owning backend index.
      */
-    inline Component *getUIComponent() const { return _uiComponents.empty() ? nullptr : _uiComponents.front(); }
+    inline Component *getUIComponent() const {
+#if defined(CC_NATIVE_COMPONENT_API)
+        return getUIComponent(0);
+#else
+        return _uiComponents.empty() ? nullptr : _uiComponents.front();
+#endif
+    }
     Component *getUIComponent(uint32_t typeId) const;
     void addUIComponent(Component *component);
     void removeUIComponent(Component *component);
@@ -682,7 +688,9 @@ private:
     bool notifyChildChanged(Node *child, bool added);
     Scene *_scene{nullptr};
     IntrusivePtr<UserData> _userData;
+#if !defined(CC_NATIVE_COMPONENT_API)
     ccstd::vector<Component *> _uiComponents;
+#endif
     bool canAttachComponent() const;
     bool attachCreatedComponent(Component *component);
     void notifyUITransformChanged();

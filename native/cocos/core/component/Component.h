@@ -33,8 +33,8 @@ namespace cc {
 class Node;
 
 /**
- * Native component base. A Node owns its mounted instances. Legacy 2D
- * backends and embedded rendering helpers use the borrowed setNode path.
+ * Native component base. Every component has an identity and a Node owns
+ * its mounted instances. The disabled API retains the legacy backend ABI.
  */
 class Component : public CCObject {
 public:
@@ -43,21 +43,25 @@ public:
         PRELOAD = 1U << 0, LOAD = 1U << 1, ENABLE = 1U << 2, START = 1U << 3,
         UPDATE = 1U << 4, LATE_UPDATE = 1U << 5, DISABLE = 1U << 6, DESTROY = 1U << 7
     };
-    Component() = default;
+    Component();
     ~Component() override;
 
     // Returns one caller-owned reference. Construction is complete before
     // the object can be admitted to a Node's component list.
     template <class T, class... Args>
     static T *create(Args &&...args) {
+#if !defined(CC_NATIVE_COMPONENT_API)
         auto id = nextComponentId();
+#endif
         auto *component = new T(std::forward<Args>(args)...);
         component->addRef();
         if (component->getNode() != nullptr) {
             component->release();
             return nullptr;
         }
+#if !defined(CC_NATIVE_COMPONENT_API)
         component->_componentId = std::move(id);
+#endif
         return component;
     }
 
@@ -67,7 +71,10 @@ public:
     Node *getNode() const { return _node; }
     virtual void setNode(Node *node);
     const ccstd::string &getComponentId() const { return _componentId; }
+#if !defined(CC_NATIVE_COMPONENT_API)
+    // Only the OFF rollback build supports legacy borrowed backends.
     bool isManagedComponent() const { return !_componentId.empty(); }
+#endif
 
     bool isEnabled() const { return _enabled; }
     virtual void setEnabled(bool enabled);

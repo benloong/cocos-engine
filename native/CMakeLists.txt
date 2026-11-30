@@ -3552,14 +3552,12 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/application/BaseGame.cpp
                  APPEND PROPERTY COMPILE_DEFINITIONS CC_NATIVE_DIRECTOR=1)
 endif()
-if(CC_NATIVE_COMPONENT_API)
-    set_property(SOURCE ${CWD}/cocos/bindings/manual/jsb_scene_manual.cpp
-                        ${CWD}/cocos/bindings/jswrapper/v8/HelperMacros.cpp
-                        ${SWIG_OUTPUT}/jsb_2d_auto.cpp
-                 APPEND PROPERTY COMPILE_DEFINITIONS CC_NATIVE_COMPONENT_API=1)
-endif()
-
 add_library(${ENGINE_NAME} ${COCOS_SOURCE_LIST})
+if(CC_NATIVE_COMPONENT_API)
+    # The component model affects public headers and Node layout. Every engine
+    # translation unit and every consumer must compile the same object model.
+    target_compile_definitions(${ENGINE_NAME} PUBLIC CC_NATIVE_COMPONENT_API=1)
+endif()
 
 if(CMAKE_GENERATOR STREQUAL "Xcode")
     add_dependencies(${ENGINE_NAME} genbindings)

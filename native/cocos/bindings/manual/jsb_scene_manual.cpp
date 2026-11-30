@@ -1420,7 +1420,7 @@ cc::NodeActivator activator({
 
 void notifyTransform(cc::UITransform *transform, cc::UITransform::Change change) {
     auto *owner = transform->getNode();
-    if (!owner || !transform->isManagedComponent() || !findLiveNodeWrapper(owner)) return;
+    if (!owner || !findLiveNodeWrapper(owner)) return;
     se::AutoHandleScope scope;
     se::Value receiver;
     if (!native_ptr_to_seval(transform, &receiver)) return;
@@ -1759,7 +1759,7 @@ bool requestDestruction(se::State &s) {
         return true;
     }
     if (args.size() != 2 || !args[0].isObject() || !args[1].isBoolean()) return false;
-    if (auto *component = boundComponent(args[0]); component && component->isManagedComponent()) {
+    if (auto *component = boundComponent(args[0])) {
         // A standalone script can request destruction before it ever mounts.
         if (cc::isObjectValid(component, true) && !cc::deferred::isCommitting(component) &&
             mountedReceivers.find(component) == mountedReceivers.end()) {
@@ -1827,7 +1827,7 @@ SE_BIND_FUNC(componentFlags)
 bool componentBindingInfo(se::State &s) {
     if (s.args().size() != 1) return false;
     auto *component = boundComponent(s.args()[0]);
-    if (!component || !component->isManagedComponent()) return true;
+    if (!component) return true;
     se::HandleObject info(se::Object::createPlainObject());
     info->setProperty("id", se::Value(component->getComponentId()));
     #if defined(CC_NATIVE_DIRECTOR)
