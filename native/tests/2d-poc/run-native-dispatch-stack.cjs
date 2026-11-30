@@ -56,6 +56,12 @@ if (fs.readFileSync(source, 'utf8').includes('bool scriptComponentConstruct(')) 
     frames.scriptConstructor = allocation(currentObject, 'scriptComponentConstruct');
     assert.ok(frames.scriptConstructor.bytes < 16384, 'script constructor stack bounded independently');
 }
+if (fs.readFileSync(source, 'utf8').includes('bool nodeAddComponent(')) {
+    frames.nodeAddition = allocation(currentObject, 'nodeAddComponent');
+    frames.nodeAdditionError = allocation(currentObject, 'nodeAdditionError');
+    assert.ok(frames.nodeAddition.bytes < 16384 && frames.nodeAdditionError.bytes < 16384,
+        'component addition handlers bounded independently');
+}
 frames.camera = allocation(currentObject, 'builtinCameraCall');
 if (fs.readFileSync(source, 'utf8').includes('bool builtinRenderCall(')) {
     frames.render = allocation(currentObject, 'builtinRenderCall');

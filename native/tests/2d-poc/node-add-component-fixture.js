@@ -1,0 +1,119 @@
+function installNodeAddComponentFixture(cc, mode) {
+    const { director, DirectorEvent: E } = cc, load = director.loadScene;
+    director.loadScene = function (_name, launched, unloaded) {
+        director.loadScene = load; director.runSceneImmediate(new cc.Scene('Native addComponent'), unloaded, launched);
+        setTimeout(() => run().catch(error => { console.error('NODE_ADD_COMPONENT_FAILED ' + error.stack); cc.game.end(); }), 250); return true;
+    };
+    async function run() {
+        const native = mode === 'ON', observations = [], results = [], trace = [], nodes = [];
+        const marker = jsb.fileUtils.getWritablePath() + 'node-add-restarted', restarted = jsb.fileUtils.isFileExist(marker);
+        const check = (value, message) => { if (!value) throw Error(message); }, raw = Symbol('user add error'); director.pause();
+        const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { threw: true, error }; } } };
+        const attempt = (name, action) => { observations.push(name); driver.action = action; check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
+        const call = (name, action) => { const value = attempt(name, action); if (value.threw) throw value.error; return value.value; };
+        const node = name => { const value = new cc.Node(name); value.active = false; nodes.push(value); return value; };
+        const sample = name => { results.push({ name, trace: trace.splice(0) }); };
+        class User extends cc.Component {
+            constructor() { super(); trace.push('construct'); }
+            onLoad() { trace.push('load'); }
+            onEnable() { trace.push('enable'); }
+        }
+        cc._decorator.ccclass('NativeAddUser')(User);
+        class Dependency extends cc.Component { constructor() { super(); trace.push('dependency'); } }
+        cc._decorator.ccclass('NativeAddDependency')(Dependency);
+        const host = node('inactive');
+        host.on(cc.Node.EventType.COMPONENT_ADDED, component => {
+            check(component.node === host && host.getComponents(cc.Component).includes(component), 'notification observes mounted identity'); trace.push('added');
+        });
+        trace.length = 0;
+        const first = call('registered', () => host.addComponent(User));
+        check(first instanceof User && trace.join() === 'construct,added', 'inactive construction, mount and notification'); sample('registered');
+        call('registered-name', () => host.addComponent('NativeAddUser')); sample('registered-name');
+        class Anonymous extends cc.Component {}
+        const anonymous = call('anonymous', () => host.addComponent(Anonymous));
+        check(anonymous.node === host && host.getComponent(Anonymous) === anonymous, 'anonymous query'); sample('anonymous');
+        class Derived extends User {}
+        cc._decorator.ccclass('NativeAddDerived')(Derived); trace.length = 0;
+        call('derived', () => host.addComponent(Derived)); sample('derived');
+        class Required extends User {}
+        Required._requireComponent = Dependency;
+        cc._decorator.ccclass('NativeAddRequired')(Required); trace.length = 0;
+        const required = node('required');
+        call('required-single', () => required.addComponent(Required));
+        check(required.getComponents(Dependency).length === 1 && trace.join() === 'dependency,construct', 'dependency before requested construction'); sample('required-single');
+        call('required-existing', () => required.addComponent(Required));
+        check(required.getComponents(Dependency).length === 1 && trace.join() === 'construct', 'existing requirement reused'); sample('required-existing');
+        class Many extends User {}
+        Many._requireComponent = [Dependency, , Dependency, cc.UITransform];
+        cc._decorator.ccclass('NativeAddMany')(Many); trace.length = 0;
+        const many = node('many');
+        call('required-array', () => many.addComponent(Many));
+        check(many.getComponents(Dependency).length === 1 && many.getComponent(cc.UITransform), 'sparse and duplicate requirements'); sample('required-array');
+        let saved;
+        const requested = [Dependency];
+        requested.forEach = function (callback) { trace.push('forEach'); saved = callback; callback(Dependency); };
+        class Custom extends User {}
+        Custom._requireComponent = requested;
+        cc._decorator.ccclass('NativeAddCustom')(Custom); trace.length = 0;
+        const custom = node('custom');
+        call('required-override', () => custom.addComponent(Custom)); sample('required-override');
+        call('retained-required-callback', () => saved(cc.UITransform));
+        check(custom.getComponent(cc.UITransform), 'retained requirement callback remains valid'); saved = null; sample('retained-required-callback');
+        class Failed extends cc.Component { constructor() { super(); throw raw; } }
+        cc._decorator.ccclass('NativeAddFailed')(Failed);
+        check(attempt('constructor-error', () => host.addComponent(Failed)).error === raw && !host.getComponent(Failed), 'original constructor failure before mount'); sample('constructor-error');
+        class BadRequirement extends User {}
+        Object.defineProperty(BadRequirement, '_requireComponent', { configurable: true, get() { throw raw; } });
+        check(attempt('requirement-getter-error', () => host.addComponent(BadRequirement)).error === raw, 'original requirement getter failure'); sample('requirement-getter-error');
+        class Partial extends User {}
+        Partial._requireComponent = [Dependency, Failed];
+        const partial = node('partial');
+        check(attempt('partial-requirements', () => partial.addComponent(Partial)).error === raw && partial.getComponent(Dependency) && !partial.getComponent(Partial), 'successful earlier dependencies survive failure'); sample('partial-requirements');
+        const active = node('active'); active.active = true; director.getScene().addChild(active);
+        let reentered = false;
+        active.on(cc.Node.EventType.COMPONENT_ADDED, component => {
+            trace.push(component instanceof Dependency ? 'dependency-added' : 'user-added');
+            if (component instanceof User && !reentered) { reentered = true; active.addComponent(Dependency); }
+        });
+        trace.length = 0;
+        call('active-and-reentrant', () => active.addComponent(User));
+        check(trace.join() === 'construct,user-added,dependency,dependency-added,load,enable', 'notification, reentry then load/enable'); sample('active-and-reentrant');
+        const builtin = node('builtin');
+        call('builtin-transform', () => builtin.addComponent(cc.UITransform));
+        call('builtin-sprite', () => builtin.addComponent(cc.Sprite));
+        const canvas = call('builtin-canvas', () => builtin.addComponent(cc.Canvas));
+        check(canvas.node === builtin && builtin.getComponent(cc.RenderRoot2D), 'Canvas render root dependency'); sample('builtins');
+        for (const [name, value] of [['nil', null], ['undefined', undefined], ['zero', 0], ['not-constructor', {}], ['unrelated', class {}], ['empty-name', ''], ['unknown-name', 'MissingNativeAddClass']]) {
+            const previousJoin = Array.prototype.join;
+            if (name === 'unknown-name') {
+                Array.prototype.join = function (...args) {
+                    if (this.length === 1 && this[0] === value) return { [Symbol.toPrimitive](hint) { trace.push(hint); return 'user argument'; } };
+                    return previousJoin.apply(this, args);
+                };
+            }
+            let outcome;
+            try { outcome = attempt(name, () => host.addComponent(value)); } finally { Array.prototype.join = previousJoin; }
+            check(outcome.error instanceof TypeError, name + ' rejected'); results.push({ name, error: outcome.error.message });
+            if (name === 'unknown-name') { check(trace.join() === 'string', 'release error argument uses string coercion'); sample('error-argument'); }
+        }
+        const badPrototype = new Proxy(User, { get(target, name, receiver) { if (name === 'prototype') throw raw; return Reflect.get(target, name, receiver); } });
+        check(attempt('prototype-error', () => host.addComponent(badPrototype)).error === raw, 'original prototype getter error'); sample('prototype-error');
+        class Wrong extends cc.Component { constructor() { super(); return {}; } }
+        const wrong = attempt('wrong-return', () => host.addComponent(Wrong));
+        check(wrong.error instanceof TypeError && wrong.error.message === 'Component constructor returned a different type', 'wrong returned type rejected'); sample('wrong-return');
+        const previous = globalThis.TypeError;
+        globalThis.TypeError = function () { trace.push(new.target ? 'construct-error' : 'call-error'); return raw; };
+        let factory;
+        try { factory = attempt('error-factory', () => host.addComponent(null)); } finally { globalThis.TypeError = previous; }
+        check(factory.error === raw && trace.join() === 'call-error', 'error factory call and original returned exception'); sample('error-factory');
+        check(host.getComponent(User) === first, 'source identities survive errors');
+        driver.action = driver.result = null;
+        for (const item of nodes.reverse()) item._destroyImmediate();
+        director.resume();
+        const sampleFile = jsb.fileUtils.getWritablePath() + (restarted ? 'sample-2.json' : 'sample-1.json');
+        jsb.fileUtils.writeStringToFile(JSON.stringify({ native, restarted, observations, results }), sampleFile);
+        console.log('NODE_ADD_COMPONENT ' + JSON.stringify({ sampleFile }));
+        if (native && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(E.END_FRAME, () => __restartVM()); }
+        else cc.game.end();
+    }
+}

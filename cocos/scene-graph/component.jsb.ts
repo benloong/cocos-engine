@@ -268,6 +268,7 @@ const nativeComponentState = jsb.Node._installNativeShell?.length === 5
         requestInstallers: true,
         dispatch: activationDispatch, frames: nativeFrames, legacy: legacyCC,
         prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype),
+        activation: { prototype: NodeActivator.prototype, descriptors: Object.getOwnPropertyDescriptors(NodeActivator.prototype) },
         construction: {
             type: Component, base: Object.getPrototypeOf(Component), anonymousClasses,
             ids: _idToClass, names: _nameToClass,

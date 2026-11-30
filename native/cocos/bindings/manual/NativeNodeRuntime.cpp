@@ -556,7 +556,10 @@ enum Method { FIELD,
               COMPONENT_PRE_DESTROY,
               COMPONENT_FIELD_DESTRUCT,
               DESTRUCT_FIELDS,
-              SCRIPT_COMPONENT_CONSTRUCT };
+              SCRIPT_COMPONENT_CONSTRUCT,
+              NODE_ADD_COMPONENT,
+              NODE_ADD_REQUIRED,
+              COMPONENT_ACTIVATE };
 struct NativeMethod {
     se::Value function;
     bool (*callback)(se::State&);
@@ -1121,13 +1124,13 @@ bool hasActivationError(Object envelope, bool& result) {
     result = false;
     return true;
 }
-bool activateComponent(Value receiver, Value enabled) {
+bool activateComponent(Value receiver, Value enabled, bool changeLocal = true) {
     Value state, previous, ignored;
     if (!get(js(componentState), "activationState", state) || !get(state, "caller", previous)) return false;
     const auto envelope = v8::Object::New(isolate());
     if (!setActivationCaller(state, envelope)) return false;
     v8::TryCatch catcher(isolate());
-    bool ok = input("_componentActivation", {receiver, enabled, v8::True(isolate())}, ignored);
+    bool ok = input("_componentActivation", {receiver, enabled, v8::Boolean::New(isolate(), changeLocal)}, ignored);
     if (ok) {
         bool hasError;
         ok = hasActivationError(envelope, hasError);
@@ -7368,6 +7371,157 @@ bool componentRestoreCall(Method kind, Object data, Value receiver, const Argume
     }
     return fail("Invalid component restoration operation");
 }
+bool nodeAdditionError(Value setup, int code, Value argument = Value()) {
+    Value debug, message, version;
+    if (!get(setup, "debug", debug)) return false;
+    if (truth(debug)) {
+        Value map;
+        if (!get(setup, "debugInfos", map) || !get(map, v8::Integer::New(isolate(), code), message)) return false;
+        if (!truth(message)) message = key("unknown id");
+        if (!argument.IsEmpty()) {
+            Value helpers, formatter, expected;
+            if (!get(js(legacy), "js", helpers) || !get(helpers, "formatStr", formatter) || !get(setup, "format", expected)) return false;
+            if (!formatter->StrictEquals(expected)) {
+                const auto values = v8::Array::New(isolate(), 2);
+                if (!values->CreateDataProperty(context(), 0, message).FromMaybe(false) || !values->CreateDataProperty(context(), 1, argument).FromMaybe(false) ||
+                    !dynamic(formatter, "apply", {v8::Null(isolate()), values}, message)) return false;
+            } else {
+                v8::Local<v8::RegExp> expression;
+                Value matches;
+                if (!v8::RegExp::New(context(), key("%s"), v8::RegExp::kNone).ToLocal(&expression) || !dynamic(expression, "test", {message}, matches)) return false;
+                if (truth(matches)) {
+                    if (!dynamic(message, "replace", {expression, argument}, message)) return false;
+                } else {
+                    if (!add_native_pointer_values(message, key(" "), message) || !add_native_pointer_values(message, argument, message)) return false;
+                }
+            }
+        }
+    } else {
+        v8::Local<v8::String> label;
+        if (!get(setup, "version", version) || !version->ToString(context()).ToLocal(&label)) return false;
+        const auto id = std::to_string(code);
+        message = v8::String::Concat(isolate(), key(("Error " + id + ", please go to https://github.com/cocos/cocos-engine/blob/").c_str()), label);
+        message = v8::String::Concat(isolate(), message.As<v8::String>(), key(("/EngineErrorMap.md#" + id + " to see details.").c_str()));
+        if (!argument.IsEmpty()) {
+            const auto values = v8::Array::New(isolate(), 1);
+            Value joined;
+            v8::Local<v8::String> rendered;
+            if (!values->CreateDataProperty(context(), 0, argument).FromMaybe(false) || !dynamic(values, "join", {key(", ")}, joined) ||
+                !joined->ToString(context()).ToLocal(&rendered) || !add_native_pointer_values(message, key(" Arguments: "), message) ||
+                !add_native_pointer_values(message, rendered, message)) return false;
+        }
+    }
+    Value type, thrown;
+    if (!get(context()->Global(), "TypeError", type) || !call(type, undefined(), {message}, thrown)) return false;
+    isolate()->ThrowException(thrown);
+    return false;
+}
+bool nodeComponentClass(Value type, Value component, bool& matches) {
+    matches = false;
+    while (truth(type)) {
+        if (type->StrictEquals(component)) {
+            matches = true;
+            return true;
+        }
+        Value prototype, parent, object, method;
+        if (!get(type, "prototype", prototype)) return false;
+        if (!truth(prototype)) return true;
+        if (!objectMethod("getPrototypeOf", object, method) || !call(method, object, {prototype}, parent)) return false;
+        type = parent;
+        if (truth(parent) && !get(parent, "constructor", type)) return false;
+    }
+    return true;
+}
+bool nodeRequiredComponent(Value node, Value type) {
+    Value found, ignored;
+    if (!dynamic(node, "getComponent", {type}, found)) return false;
+    return truth(found) || dynamic(node, "addComponent", {type}, ignored);
+}
+bool nodeAddComponent(Value setup, Value receiver, Value argument, Value& result) {
+    Value editor, value, ignored, type = argument;
+    if (!get(setup, "editor", editor)) return false;
+    if (truth(editor)) {
+        int32_t flags;
+        if (!get(receiver, "_objFlags", value) || !value->Int32Value(context()).To(&flags)) return false;
+        if (flags & static_cast<int32_t>(cc::CCObject::Flags::DESTROYING)) {
+            Value factory, thrown;
+            if (!get(context()->Global(), "Error", factory) || !call(factory, undefined(), {key("isDestroying")}, thrown)) return false;
+            isolate()->ThrowException(thrown);
+            return false;
+        }
+    }
+    if (argument->IsString()) {
+        if (!get(js(classRegistry), argument, type)) return false;
+        if (!truth(type)) {
+            Value frame, method;
+            if (!get(js(legacy), "_RF", frame) || !dynamic(frame, "peek", {}, value)) return false;
+            if (truth(value) && (!get(setup, "errorID", method) || !call(method, undefined(), {v8::Integer::New(isolate(), 3808), argument}, ignored))) return false;
+            return nodeAdditionError(setup, 3807, argument);
+        }
+    } else if (!truth(argument))
+        return nodeAdditionError(setup, 3804);
+    if (!type->IsFunction()) return nodeAdditionError(setup, 3809);
+    if (!assertComponentBase(type)) return false;
+    bool matches;
+    if (!get(setup, "component", value) || !nodeComponentClass(type, value, matches)) return false;
+    if (!matches) return nodeAdditionError(setup, 3810);
+    if (truth(editor)) {
+        if (!get(type, "_disallowMultiple", value)) return false;
+        if (truth(value) && !dynamic(receiver, "_checkMultipleComp", {type}, ignored)) return false;
+    }
+    Value required, array;
+    if (!get(type, "_requireComponent", required)) return false;
+    if (truth(required)) {
+        if (!get(context()->Global(), "Array", array) || !dynamic(array, "isArray", {required}, value)) return false;
+        if (truth(value)) {
+            Value method;
+            if (!make(NODE_ADD_REQUIRED, "", 1, {receiver}, method) || !dynamic(required, "forEach", {method}, ignored)) return false;
+        } else if (!nodeRequiredComponent(receiver, required))
+            return false;
+    }
+    Value direct, sprite;
+    if (!directComponentName(type, direct) || !directComponentType("Sprite", sprite)) return false;
+    if (type->StrictEquals(sprite)) {
+        if (!input("_createSpriteComponent", {}, result)) return false;
+    } else if (truth(direct)) {
+        if (!input("_createUIComponent", {direct}, result)) return false;
+    } else if (!construct(type, {}, type, result))
+        return false;
+    if (!result->InstanceOf(context(), type.As<v8::Object>()).To(&matches)) return false;
+    if (!matches) {
+        Value factory, thrown;
+        if (!get(context()->Global(), "TypeError", factory) || !construct(factory, {key("Component constructor returned a different type")}, factory, thrown)) return false;
+        isolate()->ThrowException(thrown);
+        return false;
+    }
+    if (!restoreCommit(receiver) || !restoreMount(receiver, result)) return false;
+    if (direct->StrictEquals(key("Canvas"))) {
+        if (!get(result, "_native", value) || !dynamic(value, "ensureRenderRoot", {}, ignored)) return false;
+    }
+    if (truth(editor)) {
+        Value api, nodeType, componentType, id;
+        if (!get(setup, "editorAPI", api) || !get(api, "Node", nodeType)) return false;
+        if (truth(nodeType)) {
+            if (!get(api, "Component", componentType)) return false;
+            if (truth(componentType)) {
+                if (!get(receiver, "_id", id) || !dynamic(nodeType, "getNode", {id}, value)) return false;
+                if (truth(value) && (!get(result, "_id", id) || !dynamic(componentType, "add", {id, result}, ignored))) return false;
+            }
+        }
+    }
+    if (!dynamic(receiver, "emit", {key("component-added"), result}, ignored) || !get(receiver, "_activeInHierarchy", value)) return false;
+    if (truth(value)) {
+        Value activator;
+        if (!get(js(legacy), "director", activator) || !get(activator, "_nodeActivator", activator) || !dynamic(activator, "activateComp", {result}, ignored)) return false;
+    }
+    if (!get(setup, "editorNotInPreview", value)) return false;
+    if (truth(value)) {
+        Value reset;
+        if (!get(result, "resetInEditor", reset)) return false;
+        if (!reset->IsNullOrUndefined() && !call(reset, result, {}, ignored)) return false;
+    }
+    return true;
+}
 bool spriteAtlasCall(Method kind, Value receiver, Value value, Value& result) {
     auto* wrapper = se::internal::getPrivate(isolate(), receiver);
     auto* sprite = wrapper ? dynamic_cast<cc::Sprite*>(get_native_bound_component(wrapper)) : nullptr;
@@ -9830,6 +9984,13 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (!data->Get(context(), 0).ToLocal(&value)) return false;
     const auto kind = static_cast<Method>(value.As<v8::Int32>()->Value());
     if (kind == SCRIPT_COMPONENT_CONSTRUCT) return scriptComponentConstruct(data, arguments, result);
+    if (kind == COMPONENT_ACTIVATE) return activateComponent(arguments.empty() ? undefined() : arguments[0], undefined(), false);
+    if (kind == NODE_ADD_COMPONENT || kind == NODE_ADD_REQUIRED) {
+        Value setup;
+        if (!data->Get(context(), 1).ToLocal(&setup)) return false;
+        const auto argument = arguments.empty() ? undefined() : arguments[0];
+        return kind == NODE_ADD_COMPONENT ? nodeAddComponent(setup, receiver, argument, result) : nodeRequiredComponent(setup, argument);
+    }
     if (kind >= COMPONENT_RESTORE_SET && kind <= VALUE_TYPE_SET) return componentRestoreCall(kind, data, receiver, arguments, result);
     if (kind >= CAMERA_VIEW_GET && kind <= RECT_FACTORY) return cameraShellCall(kind, data, receiver, arguments, result);
     if (kind >= CAMERA_COORDINATE && kind <= COORDINATE_VECTOR_SET) return coordinateCall(kind, data, receiver, arguments, result);
@@ -11283,6 +11444,13 @@ bool configure_native_node_views(Object metadata, Value& response) {
             if (!get(setup, name, value) || !state->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
         }
         root(state, componentState);
+        Value activation, nativeActivation;
+        if (!get(setup, "activation", activation) || !get(setup, "nativeActivation", nativeActivation)) return false;
+        if (truth(nativeActivation) && activation->IsObject()) {
+            Value owner, snapshot;
+            if (!get(activation, "prototype", owner) || !owner->IsObject() || !get(activation, "descriptors", snapshot) || !snapshot->IsObject() ||
+                !installMember(owner.As<v8::Object>(), snapshot.As<v8::Object>(), "activateComp", COMPONENT_ACTIVATE, 1, false, NO_SETTER, {}, true, true)) return false;
+        }
         if (!get(setup, "dispatch", value)) return false;
         if (value->IsFunction() && !tagAssetMethod(value, COMPONENT_ACTIVATION_DISPATCH, {})) return false;
         if (!get(setup, "prototype", prototype)) return false;
@@ -11414,6 +11582,12 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!get(setup, "serialization", value) || !value->IsObject()) return false;
         root(value, serializationState);
         const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
+        Value addition, components;
+        if (!get(setup, "addition", addition)) return false;
+        if (addition->IsObject()) {
+            if (!get(addition, "components", components)) return false;
+            if (truth(components) && !installMember(proto, snapshot, "addComponent", NODE_ADD_COMPONENT, 1, false, NO_SETTER, {addition}, true, true)) return false;
+        }
         if (!get(setup, "nativeDestruction", value)) return false;
         Value runtimeViews;
         if (!get(setup, "runtimeViews", runtimeViews)) return false;

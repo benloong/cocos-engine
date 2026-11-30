@@ -20,8 +20,9 @@
  THE SOFTWARE.
 */
 
-import { EDITOR, EDITOR_NOT_IN_PREVIEW, SUPPORT_JIT } from 'internal:constants';
-import { cclegacy } from '../core/global-exports';
+import { EDITOR, EDITOR_NOT_IN_PREVIEW, SUPPORT_JIT, DEBUG } from 'internal:constants';
+import { cclegacy, VERSION } from '../core/global-exports';
+import debugInfos from '../../DebugInfos';
 import { errorID, getError, warnID } from '../core/platform/debug';
 import { Component, nativeComponentAPI, nativeDestruction, clearRestoredNode, assertScriptComponentBase } from './component.jsb';
 import { directUIComponentName, registerNativeDeclaration } from '../core/utils/component-class.jsb';
@@ -1801,6 +1802,9 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
                 restore: { component: Component, namespace: n2d, binding: jsb, legacy: cclegacy,
                     read: readComponents, mount: mountComponent, commit: commitComponents, direct: directUIComponentName, assert: assertScriptComponentBase,
                     editor: EDITOR, editorAPI: EDITOR ? EditorExtends : undefined },
+                addition: { components: nativeComponentAPI, component: Component, editor: EDITOR, editorNotInPreview: EDITOR_NOT_IN_PREVIEW,
+                    editorAPI: EDITOR ? EditorExtends : undefined, debug: DEBUG, debugInfos: DEBUG ? debugInfos : undefined,
+                    version: VERSION, errorID, format: js.formatStr },
                 batch: { components: nativeComponentAPI, commit: commitComponents, sync: syncNodeValues, active: ACTIVE_ON, trs: TRANSFORMBIT_TRS, events: NodeEventType },
                 staticDescriptors: Object.getOwnPropertyDescriptors(NodeCls), classRegistry: _nameToClass, serialization: serializationState },
             ui: { prototype: NodeUIProperties.prototype, descriptors: Object.getOwnPropertyDescriptors(NodeUIProperties.prototype), warnID },
