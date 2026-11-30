@@ -15,6 +15,7 @@
 #include "core/data/DeferredDestroy.h"
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeCloneContext.h"
+#include "core/scene-graph/NodeCloneProgram.h"
 #include "core/scene-graph/NodeScriptTransformState.h"
 
 int cocos_main(int, const char **) { return 0; }
@@ -36,6 +37,62 @@ struct RuntimeState {
     bool throwPrepare{false};
 };
 RuntimeState *runtimeState{nullptr};
+void sharedGraphKernel() {
+    using Program = cc::NodeCloneProgram;
+    struct State {
+        std::vector<int> trace;
+        bool invalidReference{false};
+        bool emptyMembers{false};
+        bool throws{false};
+    } state;
+    const Program::Schema schema{
+        &state, 3,
+        [](void *, uint32_t object) -> size_t { return object == 2 ? 2 : object == 0 ? 1
+                                                                                     : 0; },
+        [](void *data, uint32_t object, uint32_t field) -> size_t {
+            if (static_cast<State *>(data)->emptyMembers) return 0;
+            return object == 2 && field == 0 ? 2 : 1;
+        },
+        [](void *data, uint32_t object, uint32_t field, uint32_t) -> uint32_t {
+            if (static_cast<State *>(data)->invalidReference && object == 2 && field == 1) return 99;
+            return object == 0 ? 2 : field == 0 ? 0
+                                                : 1;
+        }};
+    const Program::Adapter adapter{
+        &state,
+        [](void *data, uint32_t object) { static_cast<State *>(data)->trace.push_back(100 + object); return true; },
+        [](void *data, uint32_t object, uint32_t field) { static_cast<State *>(data)->trace.push_back(200 + object * 10 + field); return true; },
+        [](void *data, uint32_t object, uint32_t field, uint32_t member) {
+            auto &state = *static_cast<State *>(data);
+            state.trace.push_back(300 + object * 100 + field * 10 + member);
+            if (state.throws) throw std::runtime_error("original shared kernel assignment");
+            return true;
+        }};
+    const std::vector<int> expected{102, 220, 100, 200, 300, 500, 501, 221, 101, 510};
+    for (int cycle = 0; cycle < 50; ++cycle) {
+        state.trace.clear();
+        check(Program::execute(schema, adapter, 2) && state.trace == expected, "shared kernel preserves nonzero root, cycles, repeated references and prepared receiver");
+    }
+    state.trace.clear();
+    state.invalidReference = true;
+    check(!Program::execute(schema, adapter, 2) && state.trace == std::vector<int>(expected.begin(), expected.begin() + 8), "invalid dependency stops after earlier observable assignments");
+    state.invalidReference = false;
+    state.emptyMembers = true;
+    state.trace.clear();
+    check(!Program::execute(schema, adapter, 2) && state.trace == std::vector<int>{102, 220}, "empty field is rejected after preparation and before dependencies");
+    state.emptyMembers = false;
+    state.throws = true;
+    try {
+        Program::execute(schema, adapter, 2);
+        check(false, "missing shared kernel exception");
+    } catch (const std::runtime_error &error) {
+        check(ccstd::string(error.what()) == "original shared kernel assignment", "shared kernel preserves original exceptions");
+    }
+    auto invalid = schema;
+    invalid.objects = 0;
+    state.trace.clear();
+    check(!Program::execute(invalid, adapter) && !Program::execute(schema, adapter, 3) && state.trace.empty(), "invalid schema and root never construct");
+}
 void sharedObjectRegistry() {
     using Prefab = cc::Prefab;
     const auto none = Prefab::NO_CACHE_REFERENCE;
@@ -1161,6 +1218,7 @@ int main() {
     automaticRuntime();
     preparedGraphs();
     sharedObjectRegistry();
+    sharedGraphKernel();
     check(!se::ScriptEngine::getInstance()->isValid(), "no script VM created");
-    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50 automaticRuntimeCycles=50 preparedGraphCycles=50 sharedRegistryCycles=50");
+    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50 automaticRuntimeCycles=50 preparedGraphCycles=50 sharedRegistryCycles=50 sharedKernelCycles=50");
 }

@@ -2330,6 +2330,8 @@ cocos_source_files(
     cocos/core/scene-graph/Node.h
     cocos/core/scene-graph/NodeCloneContext.cpp
     cocos/core/scene-graph/NodeCloneContext.h
+    cocos/core/scene-graph/NodeCloneProgram.cpp
+    cocos/core/scene-graph/NodeCloneProgram.h
     cocos/core/scene-graph/NodeLifetimeObserver.h
     cocos/core/scene-graph/NodeEventProcessor.cpp
     cocos/core/input/PointerEventDispatcher.h

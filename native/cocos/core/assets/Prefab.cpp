@@ -10,6 +10,7 @@
 #include "core/component/Component.h"
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeCloneContext.h"
+#include "core/scene-graph/NodeCloneProgram.h"
 #include "core/scene-graph/NodeScriptTransformState.h"
 
 namespace cc {
@@ -144,72 +145,42 @@ bool Prefab::executeCache(Cache *cache, const CacheAdapter &adapter, NodeCloneCo
         const auto &program = cache->program;
         NodeCloneContext local;
         CacheContext instances(graph ? *graph : local, program.size());
-        std::vector<bool> constructed(program.size(), false);
-        struct Frame {
-            uint32_t object;
-            uint32_t field{0};
-            uint32_t member{0};
-            bool prepared{false};
-        };
-        std::vector<Frame> frames;
-        const auto construct = [&](uint32_t index) {
-            if (index >= program.size() || !adapter.construct(adapter.data, index, instances)) return false;
-            constructed[index] = true;
-            frames.push_back({index});
-            return true;
-        };
-        complete = construct(0);
-        while (complete && !frames.empty()) {
-            auto &frame = frames.back();
-            const auto &fields = program[frame.object].fields;
-            if (frame.field == fields.size()) {
-                frames.pop_back();
-                continue;
-            }
-            if (!frame.prepared) {
-                if (!adapter.prepare(adapter.data, frame.object, frame.field)) {
-                    complete = false;
-                    break;
-                }
-                frame.prepared = true;
-            }
-            const auto &instruction = fields[frame.field];
-            const auto &references = instruction.references;
-            if (frame.member >= references.size()) {
-                complete = false;
-                break;
-            }
-            const auto reference = references[frame.member];
-            if (reference != NO_CACHE_REFERENCE) {
-                if (reference >= constructed.size()) {
-                    complete = false;
-                    break;
-                }
-                if (!constructed[reference]) {
-                    complete = construct(reference);
-                    continue;
-                }
-            }
-            const auto field = instruction.members.empty() ? instruction.native : instruction.members.size() == references.size() ? instruction.members[frame.member].native
-                                                                                                                                  : CacheNativeField::NONE;
-            const auto scalar = instruction.members.empty() ? instruction.scalar : instruction.members.size() == references.size() ? instruction.members[frame.member].scalar
-                                                                                                                                   : 0;
-            const bool native = reference == NO_CACHE_REFERENCE && field != CacheNativeField::NONE && adapter.canWriteNative &&
-                                adapter.canWriteNative(adapter.data, frame.object, frame.field, field, instances) &&
-                                writeCacheField(instances, frame.object, field, scalar);
-            if (native && adapter.afterNativeWrite && !adapter.afterNativeWrite(adapter.data)) {
-                complete = false;
-                break;
-            }
-            if (!native && !adapter.assign(adapter.data, frame.object, frame.field, frame.member)) {
-                complete = false;
-                break;
-            }
-            if (++frame.member < references.size()) continue;
-            ++frame.field;
-            frame.member = 0;
-            frame.prepared = false;
-        }
+        struct Execution {
+            const CacheProgram &program;
+            const CacheAdapter &adapter;
+            CacheContext &instances;
+        } execution{program, adapter, instances};
+        const NodeCloneProgram::Schema schema{
+            &execution, program.size(),
+            [](void *data, uint32_t object) { return static_cast<Execution *>(data)->program[object].fields.size(); },
+            [](void *data, uint32_t object, uint32_t field) { return static_cast<Execution *>(data)->program[object].fields[field].references.size(); },
+            [](void *data, uint32_t object, uint32_t field, uint32_t member) { return static_cast<Execution *>(data)->program[object].fields[field].references[member]; }};
+        const NodeCloneProgram::Adapter operations{
+            &execution,
+            [](void *data, uint32_t object) {
+                auto &execution = *static_cast<Execution *>(data);
+                return execution.adapter.construct(execution.adapter.data, object, execution.instances);
+            },
+            [](void *data, uint32_t object, uint32_t field) {
+                const auto &adapter = static_cast<Execution *>(data)->adapter;
+                return adapter.prepare(adapter.data, object, field);
+            },
+            [](void *data, uint32_t object, uint32_t index, uint32_t member) {
+                auto &execution = *static_cast<Execution *>(data);
+                const auto &adapter = execution.adapter;
+                const auto &instruction = execution.program[object].fields[index];
+                const auto &references = instruction.references;
+                const auto field = instruction.members.empty() ? instruction.native : instruction.members.size() == references.size() ? instruction.members[member].native
+                                                                                                                                      : CacheNativeField::NONE;
+                const auto scalar = instruction.members.empty() ? instruction.scalar : instruction.members.size() == references.size() ? instruction.members[member].scalar
+                                                                                                                                       : 0;
+                const bool native = references[member] == NO_CACHE_REFERENCE && field != CacheNativeField::NONE && adapter.canWriteNative &&
+                                    adapter.canWriteNative(adapter.data, object, index, field, execution.instances) &&
+                                    writeCacheField(execution.instances, object, field, scalar);
+                if (native) return !adapter.afterNativeWrite || adapter.afterNativeWrite(adapter.data);
+                return adapter.assign(adapter.data, object, index, member);
+            }};
+        complete = NodeCloneProgram::execute(schema, operations);
     } catch (...) {
         releaseCache(cache);
         throw;

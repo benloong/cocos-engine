@@ -115,6 +115,25 @@ private:
         const Node *parent;
         const Node *child;
     };
+    enum class CloneOperation {
+        CONSTRUCT,
+        PREPARE,
+        VALIDATE_NODE_SOURCE,
+        VALIDATE_COMPONENT_SOURCE,
+        CLEAR_REDIRECT,
+        COPY_NODE,
+        COPY_COMPONENT,
+        ADD_CHILD,
+        ATTACH_COMPONENT,
+        NODE_METADATA,
+        COMPONENT_METADATA,
+        SCRIPT,
+        VALIDATE_NODE_TARGET,
+        VALIDATE_COMPONENT_TARGET,
+    };
+    bool constructNode(size_t index, Node *redirect);
+    bool constructComponent(size_t index);
+    bool executeCloneOperation(CloneOperation operation, size_t index);
     void retainClone(CCObject *object);
     size_t reserveInstances(size_t count);
     bool bindInstance(size_t index, CCObject *object, bool retain);

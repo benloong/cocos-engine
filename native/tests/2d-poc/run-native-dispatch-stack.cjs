@@ -50,6 +50,26 @@ function allocation(file, name) {
 const frames = Object.fromEntries(Object.entries(objects).map(([name, file]) => [name, allocation(file, 'run')]));
 let prefabPlan;
 let prefabCore;
+let cloneProgram;
+let cloneContext;
+const contextPosition = ninja.indexOf('NodeCloneContext.cpp.obj:');
+if (contextPosition >= 0) {
+    const header = ninja.slice(ninja.lastIndexOf('\nbuild ', contextPosition) + 7, contextPosition + 'NodeCloneContext.cpp.obj'.length);
+    const object = path.resolve(build, header.replaceAll('$:', ':').replaceAll('$ ', ' '));
+    frames.cloneGraph = allocation(object, 'cloneGraph');
+    assert.ok(frames.cloneGraph.bytes < 16384, 'native source graph plan stack bounded');
+    const frozen = path.join(directory, 'NodeCloneContext-current.obj'); fs.copyFileSync(object, frozen);
+    cloneContext = { source: fileHash('native/cocos/core/scene-graph/NodeCloneContext.cpp'), object: fileHash(object), frozen };
+}
+const programPosition = ninja.indexOf('NodeCloneProgram.cpp.obj:');
+if (programPosition >= 0) {
+    const header = ninja.slice(ninja.lastIndexOf('\nbuild ', programPosition) + 7, programPosition + 'NodeCloneProgram.cpp.obj'.length);
+    const object = path.resolve(build, header.replaceAll('$:', ':').replaceAll('$ ', ' '));
+    frames.cloneProgramExecute = allocation(object, 'execute');
+    assert.ok(frames.cloneProgramExecute.bytes < 16384, 'shared native clone program stack bounded');
+    const frozen = path.join(directory, 'NodeCloneProgram-current.obj'); fs.copyFileSync(object, frozen);
+    cloneProgram = { source: fileHash('native/cocos/core/scene-graph/NodeCloneProgram.cpp'), object: fileHash(object), frozen };
+}
 const corePosition = ninja.indexOf('Prefab.cpp.obj:');
 if (corePosition >= 0) {
     const header = ninja.slice(ninja.lastIndexOf('\nbuild ', corePosition) + 7, corePosition + 'Prefab.cpp.obj'.length);
@@ -119,6 +139,6 @@ assert.ok(frames.before.bytes > frames.baseline.bytes * 2, 'original failing gro
 console.log('NATIVE_DISPATCH_STACK_SIZES', JSON.stringify(Object.fromEntries(Object.entries(frames).map(([name, frame]) => [name, frame.bytes]))));
 assert.ok(frames.current.bytes <= frames.baseline.bytes + 256, 'dispatcher stayed within baseline ABI bookkeeping');
 assert.ok(frames.camera.bytes < 16384, 'camera handler stack bounded independently');
-const report = { platform: 'Windows MSVC x64 / Release', compiler, flags: hash(flags), runner: fileHash(__filename), source: fileHash(source), currentObject: fileHash(currentObject), frames, compilation, prefabPlan, prefabCore,
+const report = { platform: 'Windows MSVC x64 / Release', compiler, flags: hash(flags), runner: fileHash(__filename), source: fileHash(source), currentObject: fileHash(currentObject), frames, compilation, prefabPlan, prefabCore, cloneProgram, cloneContext,
     limitations: 'COFF prologue allocations exclude caller/register frames; actual Camera/Canvas and full player regressions remain required. No linker stack increase or runtime depth cap.' };
 fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n'); console.log('NATIVE_DISPATCH_STACK_OK ' + JSON.stringify(Object.fromEntries(Object.entries(frames).map(([name, frame]) => [name, frame.bytes]))));

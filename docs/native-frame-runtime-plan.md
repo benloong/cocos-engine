@@ -499,3 +499,5 @@ Prefab 变换字段增量：有序核心执行器接管 `_lpos`、`_lrot`、`_ls
 Prefab 默认 C++ 入口增量：SINGLE/MULTI/AUTO 自动适配已有脚本投影，核心持有策略、计数、同一调用者事务及缓存结果图的准备/批次创建；原生独立 Prefab 无需 JS 包装即可持有函数缓存。补充真实原生位置、用户默认工厂覆盖、GC、栈资源和跨 VM 失效验证，修复复用事务提前编译及用户 Node 变换镜像覆盖问题。源图/缓存索引合并、显式原生缓存的脚本投影、活跃根、嵌套/覆盖与 Scene/SceneGlobals 仍未完成；现有完整 Windows 基线与发布门禁不变。[职责与验收](native-prefab-runtime.md#默认-c-入口的脚本实例适配) · [检查点](acceptance/native-2d-20261130/native-prefab-cpp-runtime-checkpoint.json)
 
 Prefab 共享目标登记增量：源图地址映射与缓存行索引访问同一个 `NodeCloneContext` 目标表，事务统一持有每个实际对象，缓存视图不再保存另一份目标数组。C++ 缓存直接调用同一原生计划执行体，公开创建函数只提供 VM 入口。目标身份统一不代表拓扑/字段执行内核完成，后续继续合并普通图和缓存的调度，再推进活跃根、嵌套与场景。[职责与成本](native-prefab-runtime.md#源图与缓存共用目标对象登记表) · [检查点](acceptance/native-2d-20261201/native-prefab-shared-registry-checkpoint.json)
+
+Prefab 共享依赖执行器增量：普通复制/原生快照的构造、配置、拓扑和有效性操作，与缓存字段依赖交给同一个 `NodeCloneProgram` 调度，保留两种路径原有的顺序。原缓存循环已移除，执行器不含 VM 或序列化类型、不导出到玩家脚本。缓存拓扑提交协议、源图发现、剩余字段、活跃根、嵌套与场景仍需统一和验证，整帧及发布门禁保持开放。[设计与验收](native-prefab-runtime.md#普通图与缓存共用原生依赖执行器) · [检查点](acceptance/native-2d-20261201/native-prefab-shared-kernel-checkpoint.json)
