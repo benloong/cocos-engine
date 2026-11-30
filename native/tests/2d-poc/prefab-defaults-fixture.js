@@ -1,4 +1,4 @@
-function installPrefabDefaultsFixture(cc) {
+function installPrefabDefaultsFixture(cc, mode) {
     const { director, DirectorEvent: E } = cc, load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load; director.runSceneImmediate(new cc.Scene('Prefab defaults'), unloaded, launched);
@@ -72,6 +72,6 @@ function installPrefabDefaultsFixture(cc) {
         for (const asset of assets) asset.destroy(); director.resume();
         const sampleFile = jsb.fileUtils.getWritablePath() + (restarted ? 'sample-2.json' : 'sample-1.json');
         jsb.fileUtils.writeStringToFile(JSON.stringify({ restarted, observations, results }), sampleFile); console.log('PREFAB_DEFAULTS ' + JSON.stringify({ sampleFile }));
-        if (!restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(E.END_FRAME, () => __restartVM()); } else cc.game.end();
+        if (mode === 'ON' && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(E.END_FRAME, () => __restartVM()); } else cc.game.end();
     }
 }

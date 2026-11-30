@@ -2,6 +2,20 @@
 
 产品提交 `ee6d6c459d` 建立 `cc::Prefab : Asset` 的 C++ 对象和克隆事务。初始核心检查点尚未导出到脚本；后续公开绑定、缓存与嵌套进展及未关闭门禁见下文。
 
+## Native OFF JIT 失败恢复
+
+上一诊断检查点保留的 OFF `ReferenceError: v1 is not defined` 已定位为编译失败后遗留的 `_iN$t` 遍历标记。下一次 Parser 使用前一次的变量名，当前生成函数却没有对应声明。Native 专用 `instantiate-jit.legacy.ts` 将遍历、生成与编译置于 try/finally，成功和失败都清理本次已标记对象。通过 Native 模块覆盖选择该兼容实现，Web 原文件不改；C++ ON 的权威图执行路径不改，也没有把算法加进 JSB 薄壳。
+
+恢复后暴露的函数坐标身份问题也在 Native 回退实现修复：值类型的函数成员通过既有函数引用表生成引用，避免拼接函数源码生成新函数。用户覆写 `CCClass.getNewValueTypeCode` 时继续执行真实覆写，保留接收者和返回值。冻结旧 SDK 实际复现标记泄漏、v1 和函数身份丢失；修复过程中的函数身份失败 SDK 与日志另行保留。
+
+专项在两个 VM 中覆盖原始 Symbol getter 异常、每 VM 四次失败与重试、共享引用/环、GC、函数身份；OFF 另覆盖代码生成本身抛错后的清理和重试、用户值类型 helper 覆写。ON 26个区间没有引擎 JS，OFF 32个区间全部实际执行兼容脚本。完整默认值专项 OFF 的17个区间通过；ON 两个 VM 的34个区间保持零引擎 JS。普通 Release 行为与 ON 一致，不用于执行覆盖或性能结论。
+
+ON/OFF 默认值对比仍明确保留既有 Vec2 差异：static equals 覆写及 getter 的接收者在 OFF 是公开构造器，在 ON 是词法构造器，两个身份观察分别为 true/false。其余轨迹一致；不得据本批关闭全部 ON/OFF 行为一致性门禁。选定 C++/脚本 Prefab、Vec3 构造、诊断及默认值回归加上新专项共420个区间为零引擎 JS，只代表本批实际运行范围，没有重验前批全部2,490个区间。缓存两个残留继续计数。
+
+本批复用 `08df488b17` 已完成的三种 Windows 播放器，重新构建 Native Release SDK 并通过 TypeScript 检查；没有重编 C++，没有重测 DEBUG SDK。最终 SDK SHA-256 为 `0c27b32b46fa377d11d60ad8b42fe3fcc5f898ec67735a349e132df81a774413`。完整 Windows 队列基线仍为 `1a53408485`，完整 Prefab/场景、整帧、七配置回退、启动稳定性、性能及其他平台门禁保持开放。
+
+证据见[Native JIT 恢复检查点](acceptance/native-2d-20261201/native-jit-cleanup.json)，复验：`node native/tests/2d-poc/verify-jit-cleanup.cjs`。最终专项三份报告与成功日志已恢复；聚合进程句柄已失效，未补造其终态标识。
+
 ## C++ 对象与所有权
 
 Prefab 用一个原始 `Node*` 强引用模板根节点。赋值时先保留新节点，再替换字段、释放旧节点；相同指针不增减引用。逻辑销毁、destruct 和析构均解除模板引用，不主动销毁仍由其他调用者持有的模板。

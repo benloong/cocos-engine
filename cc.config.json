@@ -379,6 +379,7 @@
                 "cocos/core/system.ts": "cocos/core/system.jsb.ts",
                 "cocos/core/math/index.ts": "cocos/core/math/index.jsb.ts",
                 "cocos/core/math/vec3.ts": "cocos/core/math/vec3.jsb.ts",
+                "cocos/serialization/instantiate-jit.ts": "cocos/serialization/instantiate-jit.legacy.ts",
                 "cocos/core/memop/pool.ts": "cocos/core/memop/pool.jsb.ts",
                 "cocos/core/platform/debug.ts": "cocos/core/platform/debug.jsb.ts",
                 "cocos/game/director.ts": "cocos/game/director-export.jsb.ts",
