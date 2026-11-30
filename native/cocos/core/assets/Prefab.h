@@ -38,7 +38,9 @@ public:
                                   NODE_LAYER,
                                   NODE_SKEW_TYPE,
                                   NODE_SKEW_X,
-                                  NODE_SKEW_Y };
+                                  NODE_SKEW_Y,
+                                  COMPONENT_ENABLED,
+                                  COMPONENT_FLAGS };
     // A field is prepared before its dependencies are constructed. Each
     // member is then assigned after its referenced object has been filled.
     // Cycles resolve to an already constructed, possibly unfinished object.
@@ -76,6 +78,9 @@ public:
         // Adapters check observable property overrides and projection state
         // before the core writes a scalar to the actual native instance.
         bool (*canWriteNative)(void *, uint32_t, uint32_t, CacheNativeField, const CacheContext &){nullptr};
+        // A native setter may invoke user callbacks. Let its adapter stop the
+        // instruction stream when such a callback raised a script exception.
+        bool (*afterNativeWrite)(void *){nullptr};
     };
     // Each successful result transfers one reference to its caller. A fresh
     // context supplies the optional script adapter and graph-copy transaction.

@@ -456,14 +456,16 @@ bool captureProgram(Array plan, Prefab::CacheProgram &program) {
                     using Native = Prefab::CacheNativeField;
                     v8::String::Utf8Value text(isolate(), name);
                     const std::string field(*text, text.length());
-                    if (operand->IsBoolean() && (field == "_active" || field == "_static")) {
-                        captured.native = field == "_active" ? Native::NODE_ACTIVE : Native::NODE_STATIC;
+                    if (operand->IsBoolean() && (field == "_active" || field == "_static" || field == "_enabled")) {
+                        captured.native = field == "_enabled" ? Native::COMPONENT_ENABLED : field == "_active" ? Native::NODE_ACTIVE
+                                                                                                               : Native::NODE_STATIC;
                         captured.scalar = truth(operand) ? 1 : 0;
                     } else if (operand->IsNumber()) {
-                        if (field == "_layer" || field == "_skewType") {
+                        if (field == "_layer" || field == "_skewType" || field == "_objFlags") {
                             uint32_t scalar;
                             if (!operand->Uint32Value(context()).To(&scalar)) return false;
-                            captured.native = field == "_layer" ? Native::NODE_LAYER : Native::NODE_SKEW_TYPE;
+                            captured.native = field == "_objFlags" ? Native::COMPONENT_FLAGS : field == "_layer" ? Native::NODE_LAYER
+                                                                                                                 : Native::NODE_SKEW_TYPE;
                             captured.scalar = scalar;
                         } else if (field == "_skewX" || field == "_skewY") {
                             captured.native = field == "_skewX" ? Native::NODE_SKEW_X : Native::NODE_SKEW_Y;
@@ -493,7 +495,10 @@ void executeBody(const v8::FunctionCallbackInfo<v8::Value> &arguments, Prefab::C
         Array values;
         Value redirect;
         std::vector<Field> fields;
-    } binding{plan, values, arguments.Length() ? arguments[0] : undefined(), std::vector<Field>(plan->Length())};
+        v8::TryCatch *catcher;
+    };
+    v8::TryCatch catcher(isolate());
+    Binding binding{plan, values, arguments.Length() ? arguments[0] : undefined(), std::vector<Field>(plan->Length()), &catcher};
     const Prefab::CacheAdapter adapter{
         &binding,
         [](void *data, uint32_t index, Prefab::CacheContext &instances) {
@@ -556,8 +561,14 @@ void executeBody(const v8::FunctionCallbackInfo<v8::Value> &arguments, Prefab::C
         [](void *data, uint32_t index, uint32_t, Prefab::CacheNativeField field, const Prefab::CacheContext &instances) {
             const auto &frame = static_cast<Binding *>(data)->fields[index];
             return operations.nativeField(frame.owner, frame.name, field, instances.resolve(index));
-        }};
-    if (!Prefab::executeCache(cache, adapter)) return;
+        },
+        [](void *data) { return !static_cast<Binding *>(data)->catcher->HasCaught(); }};
+    const bool complete = Prefab::executeCache(cache, adapter);
+    if (catcher.HasCaught()) {
+        catcher.ReThrow();
+        return;
+    }
+    if (!complete) return;
     Value result;
     if (values->Get(context(), 0).ToLocal(&result)) arguments.GetReturnValue().Set(result);
 }
@@ -577,6 +588,13 @@ void execute(const v8::FunctionCallbackInfo<v8::Value> &arguments) {
     if (catcher.HasCaught()) catcher.ReThrow();
 }
 } // namespace
+bool markNativePrefabSetter(Value method, Prefab::CacheNativeField field) {
+    return method->IsFunction() && !method->IsProxy() && method.As<v8::Object>()->SetPrivate(context(), v8::Private::ForApi(isolate(), key("cc.prefab.native.setter")), number(static_cast<uint32_t>(field))).FromMaybe(false);
+}
+bool isNativePrefabSetter(Value method, Prefab::CacheNativeField field) {
+    Value stored;
+    return method->IsFunction() && !method->IsProxy() && method.As<v8::Object>()->GetPrivate(context(), v8::Private::ForApi(isolate(), key("cc.prefab.native.setter"))).ToLocal(&stored) && stored->StrictEquals(number(static_cast<uint32_t>(field)));
+}
 Prefab::Cache *retainNativePrefabPlan(Value function) {
     if (!function->IsFunction()) return nullptr;
     Value stored;

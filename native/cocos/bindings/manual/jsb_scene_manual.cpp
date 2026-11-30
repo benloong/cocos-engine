@@ -57,6 +57,7 @@
     #include "2d/framework/ToggleContainer.h"
     #include "2d/framework/Widget.h"
     #include "bindings/jswrapper/v8/Utils.h"
+    #include "bindings/manual/NativePrefabPlan.h"
     #include "core/scene-graph/NodeEventProcessor.h"
     #include "core/scene-graph/NodeScriptTransformState.h"
 #endif
@@ -1793,13 +1794,9 @@ bool requestDestruction(se::State &s) {
 SE_BIND_FUNC(requestDestruction)
 
 bool componentFlagsValue(cc::Component *component, const se::Value *value, se::Value &result) {
-    using Flags = cc::CCObject::Flags;
-    auto owned = Flags::IS_PRELOAD_STARTED | Flags::IS_ON_LOAD_STARTED | Flags::IS_ON_LOAD_CALLED | Flags::IS_ON_ENABLE_CALLED;
-    if (activator.getFrameScheduler()) owned |= Flags::IS_START_CALLED;
-    if (cc::deferred::runtime()) owned |= Flags::DESTROYED | Flags::TO_DESTROY | Flags::DESTROYING;
     if (value) {
         if (!value->isNumber()) return false;
-        component->_objFlags = (component->_objFlags & owned) | (static_cast<Flags>(value->toUint32()) & ~owned);
+        component->setObjectFlags(value->toUint32());
     }
     result.setUint32(static_cast<uint32_t>(component->_objFlags));
     return true;
@@ -1828,6 +1825,7 @@ bool componentFlags(se::State &s) {
         const auto descriptor = v8::Object::New(isolate);
         const auto getter = v8::Function::New(context, _SE(componentFlagsGet), {}, 0, v8::ConstructorBehavior::kThrow).ToLocalChecked();
         const auto setter = v8::Function::New(context, _SE(componentFlagsSet), {}, 1, v8::ConstructorBehavior::kThrow).ToLocalChecked();
+        if (!cc::bindings::markNativePrefabSetter(setter, cc::Prefab::CacheNativeField::COMPONENT_FLAGS)) return false;
         descriptor->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "get"), getter).Check();
         descriptor->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "set"), setter).Check();
         se::internal::jsToSeValue(isolate, descriptor, &s.rval());
@@ -2039,6 +2037,8 @@ bool emit_native_director_event(v8::Local<v8::Value> method, v8::Local<v8::Value
 
 #if defined(CC_NATIVE_DIRECTOR)
 bool register_native_component_state_methods() {
+    se::Value method;
+    if (!__jsb_cc_Component_proto || !__jsb_cc_Component_proto->getProperty("setEnabled", &method) || !method.isObject() || !cc::bindings::markNativePrefabSetter(method.toObject()->_getJSObject(), cc::Prefab::CacheNativeField::COMPONENT_ENABLED)) return false;
     return __jsb_cc_Component_proto && register_native_node_runtime_method(__jsb_cc_Component_proto, "getNode", runtimeComponentNode, true, componentReceiver) && register_native_node_runtime_method(__jsb_cc_Component_proto, "isEnabled", runtimeComponentEnabled, true, componentReceiver) && register_native_node_runtime_method(__jsb_cc_Component_proto, "setEnabled", runtimeSetComponentEnabled, true, componentReceiver);
 }
 #endif

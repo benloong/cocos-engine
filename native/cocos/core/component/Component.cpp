@@ -222,6 +222,14 @@ void Component::setEnabled(bool enabled) {
     if (runtime && _node->isActiveInHierarchy()) runtime->setEffectiveEnabled(this, enabled);
 }
 
+void Component::setObjectFlags(uint32_t value) {
+    auto owned = Flags::IS_PRELOAD_STARTED | Flags::IS_ON_LOAD_STARTED | Flags::IS_ON_LOAD_CALLED | Flags::IS_ON_ENABLE_CALLED;
+    const auto *activator = NodeActivator::getRuntime();
+    if (activator && activator->getFrameScheduler()) owned |= Flags::IS_START_CALLED;
+    if (deferred::runtime()) owned |= Flags::DESTROYED | Flags::TO_DESTROY | Flags::DESTROYING;
+    _objFlags = (_objFlags & owned) | (static_cast<Flags>(value) & ~owned);
+}
+
 void Component::onNodeDestroyed() {
 #if !defined(CC_NATIVE_COMPONENT_API)
     if (isManagedComponent()) {

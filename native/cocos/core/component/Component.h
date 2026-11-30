@@ -79,6 +79,10 @@ public:
 
     bool isEnabled() const { return _enabled; }
     virtual void setEnabled(bool enabled);
+#ifndef SWIG
+    // Lifecycle and destruction bits remain owned by the installed runtime.
+    void setObjectFlags(uint32_t value);
+#endif
     bool isEnabledInHierarchy() const;
     // Older runtimes use the marker for selected script notifications. Native
     // scheduling also records a restored script uuid when it differs from the

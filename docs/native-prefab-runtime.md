@@ -146,6 +146,20 @@ ON/OFF 各四项无 VM 核心测试通过，新增各50轮实际 Node/ScriptComp
 
 本批只覆盖这些 Node 标量和构造所得的索引映射。其余 Node 配置、组件基础及派生配置、Asset、数学对象和拓扑字段的原生写入、NodeCloneContext 源图映射合并、自动缓存归属及活跃根仍需推进。绑定仍承载 VM 值和用户属性适配，完整原生图执行内核、嵌套/覆盖、Scene/SceneGlobals 以及整帧发布门禁没有签收。JSB 薄壳与 Web 源码未改，未新增智能指针或玩家导出。
 
+## Component enabled 与 flags 的核心写入
+
+Component 增加不导出到脚本的 `setObjectFlags`，统一维护运行时拥有的标志位。preload/load/enable 位始终保留；start 位由当前原生帧调度器决定，销毁位由当前延迟销毁运行时决定。普通 JSB flags setter 和缓存写入都调用这一核心方法，绑定层不再实现另一份所有权位掩码。启用状态继续调用真实组件的虚函数 `setEnabled`，保留 Sprite、Label 等派生行为和 C++ 激活器的职责。
+
+缓存对 `_enabled` 的布尔值及 `_objFlags` 的 Uint32 值生成原生写入指令。进入核心前确认真实 Component 身份、原生 setter 的私有标记，以及 enabled setter 使用的原生方法、`Function.call` 和 `Boolean` 是否仍为原实现。描述符检查不会执行 getter。用户覆盖属性、原生方法、`.call`、全局 `Boolean` 或这些位置的 getter 时，继续按原顺序执行原属性语义。flags 的生命周期保护不受这些适配分支影响。
+
+活跃组件也直接通过核心虚函数执行启停；需要的用户生命周期回调仍由 C++ 激活器调用。每次原生写入后，VM 适配器反馈当前异常状态；异常已抛出时核心立即停止后续字段和依赖构造，再转抛原对象。运行时已按原策略报告而没有转抛的错误不会被改为新的失败模式。该反馈接口不包含 VM 类型，纯原生调用可以提供自己的结果检查或省略它。
+
+ON/OFF 的无 VM 核心测试分别覆盖50轮 Native/ScriptComponent 状态写入、一次真实虚函数调用、全部运行时标志位保护、调度器/延迟销毁切换、投影覆盖回退、原生回调失败后的停止和引用平衡。真实 JSB 对照覆盖38个区间、17种脚本场景和14个内置组件类型，旧/新播放器的回调轨迹与结果一致；新播放器记录98次实际 enabled/flags 核心写入。活跃构造实例保持 load → enable → disable 顺序，原始 Symbol 经生命周期错误转抛后，后续 peer 字段保持未写；仅报告错误的分支仍完成字段复制。普通 Release 同组通过。证据见[组件配置检查点](acceptance/native-2d-20261130/native-prefab-component-fields-checkpoint.json)，复验命令为 `node native/tests/2d-poc/verify-prefab-component-fields.cjs`。
+
+既有28个 Node 字段、16个构造/赋值顺序、64个缓存区间、用户构造、克隆和探针/普通 Release 的 GC 与 VM 清理专项通过；缓存仍保留6个引擎脚本残留区间。1,570个既有零引擎脚本区间和8个输入包保持通过。核心执行栈176字节，V8 适配主体192字节，外层64字节、主体27,496字节保持不变。生成绑定确认没有导出新的 Component flags 方法或 Cache 执行接口，C++ 最终改动按 clang-format 12.0.1 复核。
+
+该检查点没有合并 NodeCloneContext 源图与缓存索引表，也没有接管 Component 名称、owner/拓扑及派生配置的全部写入。活跃组件启停通过不等于完整活跃根重定向验收；自动缓存归属、完整内核合并、嵌套 Prefab、Scene/SceneGlobals 与整帧发布门禁仍然开放。JSB 薄壳、Web 和编解码职责不变，未新增智能指针或玩家导出。
+
 ## 公开绑定与薄壳检查点
 
 产品提交 `a7a5ee2186` 将公开 Prefab 接到 `jsb.Prefab`，通过原生构造代理保持必须使用 new、实际派生原型及唯一类注册。Native 专用 `prefab.jsb.ts` 只补充 data、optimizationPolicy、persistent 的序列化/编辑器元数据和运行时引用；旧播放器及 Director OFF 使用与共享源码逐字节一致的 Native 专用兼容快照。Web 的 Prefab 源码不改。

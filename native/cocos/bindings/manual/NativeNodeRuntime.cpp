@@ -7569,6 +7569,18 @@ cc::CCObject* prefabNativeObject(Value value) {
 }
 bool prefabNativeField(Value receiver, Value name, cc::Prefab::CacheNativeField field, cc::CCObject* instance) {
     using Native = cc::Prefab::CacheNativeField;
+    if (field == Native::COMPONENT_ENABLED || field == Native::COMPONENT_FLAGS) {
+        auto* component = dynamic_cast<cc::Component*>(instance);
+        if (!component || prefabNativeObject(receiver) != component) return false;
+        Value setter;
+        if (!passiveProperty(receiver, name, "set", setter)) return false;
+        if (field == Native::COMPONENT_FLAGS) return cc::bindings::isNativePrefabSetter(setter, field);
+        Value data, kind, native, method, invoker, boolean;
+        return tagged(setter, data) && data->IsArray() && get(data, "0", kind) && kind->StrictEquals(v8::Integer::New(isolate(), COMPONENT_ENABLED_SET)) &&
+               get(data, "1", native) && passiveProperty(native, key("setEnabled"), "value", method) && cc::bindings::isNativePrefabSetter(method, field) &&
+               passiveProperty(method, key("call"), "value", invoker) && invoker->StrictEquals(js(callBuiltin)) &&
+               passiveProperty(context()->Global(), key("Boolean"), "value", boolean) && boolean->StrictEquals(js(booleanBuiltin));
+    }
     auto* node = dynamic_cast<cc::Node*>(instance);
     if (!node || prefabNativeObject(receiver) != node) return false;
     Method operation = BUFFER_SET;

@@ -15,6 +15,10 @@ bool invokeNativePrefabPlan(Prefab::Cache *cache, v8::Local<v8::Value> redirect,
     #include <functional>
     #include <vector>
 namespace cc::bindings {
+// Private markers identify the exact native setters. Script replacements and
+// bound/proxy functions do not acquire this marker.
+bool markNativePrefabSetter(v8::Local<v8::Value> method, Prefab::CacheNativeField field);
+bool isNativePrefabSetter(v8::Local<v8::Value> method, Prefab::CacheNativeField field);
 struct NativePrefabPlanServices {
     using Value = v8::Local<v8::Value>;
     bool (*classType)(Value, bool &);

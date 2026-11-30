@@ -9,7 +9,10 @@
 #include "2d/framework/UITransform.h"
 #include "bindings/jswrapper/SeApi.h"
 #include "core/assets/Prefab.h"
+#include "core/component/ComponentScheduler.h"
+#include "core/component/NodeActivator.h"
 #include "core/component/ScriptComponent.h"
+#include "core/data/DeferredDestroy.h"
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeCloneContext.h"
 
@@ -178,6 +181,90 @@ void cachedNativeFields() {
     script->destroyImmediate();
     script->release();
     check(destroyed == 1, "only original native root retired");
+}
+void cachedComponentFields() {
+    using Prefab = cc::Prefab;
+    using Native = Prefab::CacheNativeField;
+    using Flags = cc::CCObject::Flags;
+    struct NativeState final : cc::Component {
+        int changes{0};
+        bool *failure{nullptr};
+        void setEnabled(bool value) override {
+            ++changes;
+            Component::setEnabled(value);
+            if (failure) *failure = true;
+        }
+    };
+    const auto *previousDeferred = cc::deferred::runtime();
+    auto *previousActivator = cc::NodeActivator::getRuntime();
+    cc::ComponentScheduler scheduler;
+    cc::NodeActivator activator({});
+    const cc::deferred::Callbacks callbacks{};
+    activator.setFrameScheduler(&scheduler);
+    cc::NodeActivator::setRuntime(&activator);
+    cc::deferred::install(&callbacks);
+    const auto owned = Flags::IS_PRELOAD_STARTED | Flags::IS_ON_LOAD_STARTED | Flags::IS_ON_LOAD_CALLED | Flags::IS_ON_ENABLE_CALLED | Flags::IS_START_CALLED | Flags::DESTROYED | Flags::TO_DESTROY | Flags::DESTROYING;
+    auto *native = cc::Component::create<NativeState>();
+    auto *script = cc::Component::create<cc::ScriptComponent>("CachedComponentFieldUser", 0, 0);
+    const auto none = Prefab::NO_CACHE_REFERENCE;
+    Prefab::CacheProgram program(2);
+    program[0].fields = {{{none}, Native::COMPONENT_ENABLED, 0}, {{none}, Native::COMPONENT_FLAGS, static_cast<double>(Flags::DONT_SAVE)}, {{1}}};
+    program[1].fields = {{{none}, Native::COMPONENT_ENABLED, 0}, {{none}, Native::COMPONENT_FLAGS, static_cast<double>(Flags::DONT_SAVE)}};
+    struct State {
+        NativeState *native;
+        cc::ScriptComponent *script;
+        int assignments{0};
+        bool eligible{true};
+        bool failed{false};
+    } state{native, script};
+    const Prefab::CacheAdapter adapter{
+        &state,
+        [](void *data, uint32_t index, Prefab::CacheContext &context) {
+            const auto &state = *static_cast<State *>(data);
+            if (index == 1) check(context.resolve(0) == state.native && !state.native->isEnabled(), "child constructor observes native parent's configured state");
+            return context.bind(index, index ? static_cast<cc::CCObject *>(state.script) : state.native);
+        },
+        [](void *, uint32_t, uint32_t) { return true; },
+        [](void *data, uint32_t, uint32_t, uint32_t) { ++static_cast<State *>(data)->assignments; return true; },
+        [](void *data, uint32_t, uint32_t, Native, const Prefab::CacheContext &) { return static_cast<State *>(data)->eligible; },
+        [](void *data) { return !static_cast<State *>(data)->failed; }};
+    auto *cache = Prefab::createCache(nullptr, nullptr, program);
+    for (int i = 0; i < 50; ++i) {
+        native->setEnabled(true);
+        script->setEnabled(true);
+        native->changes = state.assignments = 0;
+        native->_objFlags = script->_objFlags = owned | Flags::EDITOR_ONLY;
+        check(Prefab::executeCache(cache, adapter) && native->changes == 1 && state.assignments == 1, "native virtual setter is invoked exactly once");
+        check(!native->isEnabled() && !script->isEnabled() && native->_objFlags == (owned | Flags::DONT_SAVE) && script->_objFlags == (owned | Flags::DONT_SAVE), "native and script components preserve every runtime-owned flag");
+        check(native->getRefCount() == 1 && script->getRefCount() == 1, "component field execution balances native identities");
+    }
+    state.eligible = false;
+    state.assignments = 0;
+    check(Prefab::executeCache(cache, adapter) && state.assignments == 5, "custom projection keeps every component assignment");
+    state.eligible = true;
+    state.assignments = 0;
+    native->_objFlags = owned | Flags::EDITOR_ONLY;
+    native->failure = &state.failed;
+    check(!Prefab::executeCache(cache, adapter) && state.assignments == 0 && native->_objFlags == (owned | Flags::EDITOR_ONLY), "native callback failure stops flags and dependent construction");
+    check(native->getRefCount() == 1 && script->getRefCount() == 1, "native callback failure releases mapped identities");
+    native->failure = nullptr;
+    state.failed = false;
+    activator.setFrameScheduler(nullptr);
+    native->_objFlags = Flags::IS_START_CALLED | Flags::IS_ON_LOAD_CALLED;
+    native->setObjectFlags(0);
+    check(native->_objFlags == Flags::IS_ON_LOAD_CALLED, "start ownership follows installed frame scheduler");
+    cc::deferred::install(nullptr);
+    native->_objFlags = Flags::DESTROYED | Flags::TO_DESTROY | Flags::IS_ON_LOAD_CALLED;
+    native->setObjectFlags(0);
+    check(native->_objFlags == Flags::IS_ON_LOAD_CALLED, "destruction ownership follows installed deferred runtime");
+    Prefab::releaseCache(cache);
+    cc::deferred::install(previousDeferred);
+    cc::NodeActivator::setRuntime(previousActivator);
+    native->_objFlags = script->_objFlags = Flags::ZERO;
+    native->destroyImmediate();
+    script->destroyImmediate();
+    native->release();
+    script->release();
 }
 void ownership() {
     int destroyed = 0;
@@ -733,6 +820,7 @@ int main() {
     scriptCache();
     cachedInstructionOrder();
     cachedNativeFields();
+    cachedComponentFields();
     check(!se::ScriptEngine::getInstance()->isValid(), "no script VM created");
-    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50");
+    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50");
 }
