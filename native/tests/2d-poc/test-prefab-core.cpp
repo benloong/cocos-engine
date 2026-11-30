@@ -24,6 +24,7 @@ void check(bool value, const char *message) {
 struct CountedNode final : cc::Node {
     explicit CountedNode(int &count) : count(count) {}
     ~CountedNode() override { ++count; }
+    uint32_t clonePatch() const { return getClonePatch(); }
     int &count;
 };
 void cachedInstructionOrder() {
@@ -45,7 +46,7 @@ void cachedInstructionOrder() {
         &state, [](void *data) noexcept { ++static_cast<State *>(data)->cleanups; }, program);
     state.adapter = {
         &state,
-        [](void *data, uint32_t object) {
+        [](void *data, uint32_t object, Prefab::CacheContext &) {
             auto &state = *static_cast<State *>(data);
             state.trace.push_back(100 + object);
             if (object == 1 && state.failure == 1) throw std::runtime_error("original ordered constructor");
@@ -100,6 +101,83 @@ void cachedInstructionOrder() {
     state.cache = Prefab::createCache(nullptr, nullptr);
     check(!Prefab::executeCache(state.cache, state.adapter), "metadata-only cache has no executable program");
     Prefab::releaseCache(state.cache);
+}
+void cachedNativeFields() {
+    using Prefab = cc::Prefab;
+    using Native = Prefab::CacheNativeField;
+    const auto none = Prefab::NO_CACHE_REFERENCE;
+    Prefab::CacheProgram program(2);
+    program[0].fields = {{{none}, Native::NODE_ACTIVE, 0}, {{none}, Native::NODE_STATIC, 1}, {{none}, Native::NODE_LAYER, 7}, {{none}, Native::NODE_SKEW_TYPE, 257}, {{none}, Native::NODE_SKEW_X, 3.25}, {{none}, Native::NODE_SKEW_Y, -7.5}, {{1}}};
+    int destroyed = 0;
+    auto *root = new CountedNode(destroyed);
+    root->addRef();
+    auto *script = cc::Component::create<cc::ScriptComponent>("CachedNativeFieldUser", 0, 0);
+    struct State {
+        CountedNode *root;
+        cc::ScriptComponent *script;
+        Prefab::CacheContext *context{nullptr};
+        int constructors{0};
+        int assignments{0};
+        bool eligible{true};
+        bool throws{false};
+    } state{root, script};
+    Prefab::CacheAdapter adapter{
+        &state,
+        [](void *data, uint32_t index, Prefab::CacheContext &context) {
+            auto &state = *static_cast<State *>(data);
+            state.context = &context;
+            ++state.constructors;
+            if (index == 0) {
+                cc::Node stack;
+                check(!context.bind(0, &stack), "cache map never takes ownership of a stack Node");
+                check(!context.bind(2, state.root) && !context.resolve(2), "cache map bounds checked");
+                check(context.bind(0, state.root) && context.bind(0, state.root), "one retained identity per row");
+                check(!context.bind(0, state.script), "mapped native identity cannot be replaced");
+                return true;
+            }
+            check(context.resolve(0) == state.root && !context.resolve(1), "dependency sees actual root instance");
+            const auto skew = cc::NodeCloneContext::SKEW_TYPE | cc::NodeCloneContext::SKEW_X | cc::NodeCloneContext::SKEW_Y;
+            if (state.eligible) check(!state.root->isActive() && state.root->isStatic() && state.root->getLayer() == 7 && (state.root->clonePatch() & skew) == skew, "native fields written before dependent user constructor");
+            if (!context.bind(1, state.script)) return false;
+            if (state.throws) throw std::runtime_error("original mapped constructor");
+            return true;
+        },
+        [](void *, uint32_t, uint32_t) { return true; },
+        [](void *data, uint32_t, uint32_t field, uint32_t) {
+            auto &state = *static_cast<State *>(data);
+            ++state.assignments;
+            if (field == 6) check(state.context->resolve(1) == state.script, "reference resolves to actual ScriptComponent without a second instance");
+            return true;
+        },
+        [](void *data, uint32_t index, uint32_t, Native, const Prefab::CacheContext &context) {
+            auto &state = *static_cast<State *>(data);
+            check(context.resolve(index) == state.root, "native writer uses registered identity");
+            return state.eligible;
+        }};
+    auto *cache = Prefab::createCache(nullptr, nullptr, program);
+    for (int i = 0; i < 50; ++i) {
+        state.constructors = state.assignments = 0;
+        check(Prefab::executeCache(cache, adapter) && state.constructors == 2 && state.assignments == 1, "six native scalar writes bypass adapter assignment");
+        check(root->getRefCount() == 1 && script->getRefCount() == 1, "native execution map releases temporary references");
+    }
+    state.eligible = false;
+    state.assignments = 0;
+    check(Prefab::executeCache(cache, adapter) && state.assignments == 7, "projection overrides retain adapter assignments");
+    state.eligible = true;
+    state.throws = true;
+    try {
+        Prefab::executeCache(cache, adapter);
+        check(false, "missing mapped constructor exception");
+    } catch (const std::runtime_error &error) {
+        check(ccstd::string(error.what()) == "original mapped constructor", "mapped execution preserves original exception");
+    }
+    check(root->getRefCount() == 1 && script->getRefCount() == 1, "exception releases every mapped identity");
+    Prefab::releaseCache(cache);
+    root->destroyImmediate();
+    root->release();
+    script->destroyImmediate();
+    script->release();
+    check(destroyed == 1, "only original native root retired");
 }
 void ownership() {
     int destroyed = 0;
@@ -654,6 +732,7 @@ int main() {
     scriptsAndReentrancy();
     scriptCache();
     cachedInstructionOrder();
+    cachedNativeFields();
     check(!se::ScriptEngine::getInstance()->isValid(), "no script VM created");
-    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50");
+    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50");
 }

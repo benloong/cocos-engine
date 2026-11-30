@@ -7560,6 +7560,71 @@ cc::Node* prefabNode(Value value) {
     auto* wrapper = value->IsObject() && !value->IsProxy() ? se::internal::getPrivate(isolate(), value) : nullptr;
     return wrapper && (wrapper->_getClass() == __jsb_cc_Node_class || wrapper->_getClass() == __jsb_cc_Scene_class) ? static_cast<cc::Node*>(wrapper->getPrivateData()) : nullptr;
 }
+cc::CCObject* prefabNativeObject(Value value) {
+    if (!value->IsObject() || value->IsProxy()) return nullptr;
+    auto* wrapper = se::internal::getPrivate(isolate(), value);
+    if (!wrapper) return nullptr;
+    if (wrapper->_getClass() == __jsb_cc_Node_class || wrapper->_getClass() == __jsb_cc_Scene_class) return static_cast<cc::Node*>(wrapper->getPrivateData());
+    return get_native_bound_component(wrapper);
+}
+bool prefabNativeField(Value receiver, Value name, cc::Prefab::CacheNativeField field, cc::CCObject* instance) {
+    using Native = cc::Prefab::CacheNativeField;
+    auto* node = dynamic_cast<cc::Node*>(instance);
+    if (!node || prefabNativeObject(receiver) != node) return false;
+    Method operation = BUFFER_SET;
+    const char* bufferName = nullptr;
+    int offset = 0, index = 0, mask = 0;
+    switch (field) {
+        case Native::NODE_ACTIVE:
+            operation = BIT_SET;
+            bufferName = "_sharedUint8Arr";
+            offset = 16;
+            mask = 2;
+            break;
+        case Native::NODE_STATIC:
+            operation = BIT_SET;
+            bufferName = "_sharedUint8Arr";
+            offset = 16;
+            mask = 4;
+            break;
+        case Native::NODE_LAYER:
+            bufferName = "_sharedUint32Arr";
+            index = 1;
+            break;
+        case Native::NODE_SKEW_TYPE:
+            bufferName = "_sharedUint8Arr";
+            offset = 16;
+            index = 1;
+            break;
+        case Native::NODE_SKEW_X:
+            bufferName = "_sharedFloat32Arr";
+            offset = 20;
+            break;
+        case Native::NODE_SKEW_Y:
+            bufferName = "_sharedFloat32Arr";
+            offset = 20;
+            index = 1;
+            break;
+        default: return false;
+    }
+    Value setter, data, kind, captured, selected;
+    if (!passiveProperty(receiver, name, "set", setter) || !tagged(setter, data) || !data->IsArray() ||
+        !get(data, "0", kind) || !kind->StrictEquals(v8::Integer::New(isolate(), operation)) ||
+        !get(data, "1", captured) || !captured->StrictEquals(key(bufferName)) ||
+        !get(data, "2", captured) || !captured->StrictEquals(v8::Integer::New(isolate(), index))) return false;
+    if (mask && (!get(data, "3", captured) || !captured->StrictEquals(v8::Integer::New(isolate(), mask)))) return false;
+    // The original native setter can still read a user-supplied view. Only
+    // bypass it when its data property points at this node's actual memory.
+    if (!passiveProperty(receiver, key(bufferName), "value", selected) || !selected->IsArrayBufferView() || selected->IsProxy()) return false;
+    if ((field == Native::NODE_LAYER && !selected->IsUint32Array()) ||
+        ((field == Native::NODE_SKEW_X || field == Native::NODE_SKEW_Y) && !selected->IsFloat32Array()) ||
+        ((field == Native::NODE_ACTIVE || field == Native::NODE_STATIC || field == Native::NODE_SKEW_TYPE) && !selected->IsUint8Array())) return false;
+    const auto view = selected.As<v8::ArrayBufferView>();
+    auto* shared = node->_getSharedArrayBufferObject();
+    const auto width = field == Native::NODE_LAYER || field == Native::NODE_SKEW_X || field == Native::NODE_SKEW_Y ? 4U : 1U;
+    return shared && view->ByteOffset() == offset && view->ByteLength() >= (index + 1) * width &&
+           !view->Buffer()->WasDetached() && view->Buffer()->StrictEquals(shared->_getJSObject());
+}
 v8::Local<v8::Private> prefabDataKey() { return v8::Private::ForApi(isolate(), key("cc.prefab.data")); }
 void invalidatePrefabData(cc::Prefab* prefab) {
     auto* engine = se::ScriptEngine::getInstance();
@@ -7630,7 +7695,7 @@ bool prefabCall(Method kind, Object data, Value receiver, const Arguments& argum
             cloneClass, classAttrs,
             [](Value value, const char* type, bool& result) { return std::strcmp(type, "asset") == 0 ? cloneInstance(value, "Asset", result, true) : cloneInstance(value, type, result); },
             cloneArrayTest, controlClassName,
-            cloneConstruct, cloneForIn, cloneDefaultValue, cloneMathEquals};
+            cloneConstruct, cloneForIn, cloneDefaultValue, cloneMathEquals, prefabNativeObject, prefabNativeField};
         return get(receiver, "data", value) && cc::bindings::compileNativePrefabPlan(value, services, value) && set(receiver, "_createFunction", value);
     }
     if (kind == PREFAB_DO_INSTANTIATE) {
@@ -12157,6 +12222,8 @@ bool configure_native_node_views(Object metadata, Value& response) {
             for (const char* name : {"activeInHierarchy", "_activeInHierarchy"})
                 if (!installMember(proto, snapshot, name, BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 1)}, false, true)) return false;
             if (!installMember(proto, snapshot, "_layer", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedUint32Arr"), v8::Integer::New(isolate(), 1)}) || !installMember(proto, snapshot, "_active", BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 2)})) return false;
+            if (!installMember(proto, snapshot, "_static", BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 4)}) ||
+                !installMember(proto, snapshot, "_skewType", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 1)})) return false;
             if (!installMember(proto, snapshot, "parent", NODE_PUBLIC_PARENT_GET, 0, true, NODE_PUBLIC_PARENT_SET, {}, false, true) || !installMember(proto, snapshot, "addChild", NODE_ADD_CHILD, 1, false, NO_SETTER, {}, false, true)) return false;
             for (const char* name : {"setParent", "removeChild", "removeAllChildren", "removeFromParent"}) {
                 Value expected, original;
@@ -12217,9 +12284,9 @@ bool configure_native_node_views(Object metadata, Value& response) {
             const char* name;
             int index;
             bool setter;
-        } opacity[]{
-            {"_getLocalOpacity", 2, false}, {"_setLocalOpacity", 2, true}, {"_getFinalOpacity", 3, false}, {"_setFinalOpacity", 3, true}};
-        for (const auto& entry : opacity)
+        } floats[]{
+            {"_getSkewX", 0, false}, {"_setSkewX", 0, true}, {"_getSkewY", 1, false}, {"_setSkewY", 1, true}, {"_getLocalOpacity", 2, false}, {"_setLocalOpacity", 2, true}, {"_getFinalOpacity", 3, false}, {"_setFinalOpacity", 3, true}};
+        for (const auto& entry : floats)
             if (!installMember(proto, snapshot, entry.name, entry.setter ? BUFFER_SET : BUFFER_GET, entry.setter ? 1 : 0, false, NO_SETTER, {key("_sharedFloat32Arr"), v8::Integer::New(isolate(), entry.index)})) return false;
         if (!installMember(proto, snapshot, "_colorDirty", BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 8)})) return false;
     }

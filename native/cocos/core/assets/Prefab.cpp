@@ -1,7 +1,10 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "core/assets/Prefab.h"
+#include <cmath>
+#include <cstdlib>
 #include <utility>
 
+#include "base/Log.h"
 #include "base/memory/Memory.h"
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeCloneContext.h"
@@ -49,6 +52,45 @@ Prefab::Cache *Prefab::createCache(void *metadata, CacheCleanup cleanup, CachePr
     }
 }
 
+Prefab::CacheContext::~CacheContext() {
+    for (auto it = _instances.rbegin(); it != _instances.rend(); ++it) {
+        if (*it) (*it)->release();
+    }
+}
+
+bool Prefab::CacheContext::bind(uint32_t index, CCObject *object) {
+    if (index >= _instances.size() || (object && !object->getRefCount())) return false;
+    auto *&current = _instances[index];
+    if (current) return current == object;
+    current = object;
+    if (object) object->addRef();
+    return true;
+}
+
+CCObject *Prefab::CacheContext::resolve(uint32_t index) const {
+    return index < _instances.size() ? _instances[index] : nullptr;
+}
+
+bool Prefab::writeCacheField(const CacheContext &context, uint32_t index, const CacheField &field) {
+    auto *node = dynamic_cast<Node *>(context.resolve(index));
+    if (!node) return false;
+    if ((field.native == CacheNativeField::NODE_LAYER || field.native == CacheNativeField::NODE_SKEW_TYPE) &&
+        (!std::isfinite(field.scalar) || field.scalar < 0 || field.scalar > UINT32_MAX || std::trunc(field.scalar) != field.scalar)) return false;
+    switch (field.native) {
+        case CacheNativeField::NODE_ACTIVE: node->_active = field.scalar != 0; break;
+        case CacheNativeField::NODE_STATIC: node->_isStatic = field.scalar != 0; break;
+        case CacheNativeField::NODE_LAYER: node->_layer = static_cast<uint32_t>(field.scalar); break;
+        case CacheNativeField::NODE_SKEW_TYPE: node->_skewType = static_cast<uint8_t>(static_cast<uint32_t>(field.scalar)); break;
+        case CacheNativeField::NODE_SKEW_X: node->_skewX = static_cast<float>(field.scalar); break;
+        case CacheNativeField::NODE_SKEW_Y: node->_skewY = static_cast<float>(field.scalar); break;
+        default: return false;
+    }
+#if defined(RECORD_JSB_INVOKING)
+    if (std::getenv("CC_NATIVE_FRAME_BASELINE")) CC_LOG_INFO("PREFAB_CACHE_WRITE %u", static_cast<unsigned>(field.native));
+#endif
+    return true;
+}
+
 bool Prefab::executeCache(Cache *cache, const CacheAdapter &adapter) {
     if (!cache || cache->program.empty() || !adapter.construct || !adapter.prepare || !adapter.assign) return false;
     // A callback may release its owner's last external cache claim.
@@ -56,6 +98,7 @@ bool Prefab::executeCache(Cache *cache, const CacheAdapter &adapter) {
     bool complete = false;
     try {
         const auto &program = cache->program;
+        CacheContext instances(program.size());
         std::vector<bool> constructed(program.size(), false);
         struct Frame {
             uint32_t object;
@@ -65,7 +108,7 @@ bool Prefab::executeCache(Cache *cache, const CacheAdapter &adapter) {
         };
         std::vector<Frame> frames;
         const auto construct = [&](uint32_t index) {
-            if (index >= program.size() || !adapter.construct(adapter.data, index)) return false;
+            if (index >= program.size() || !adapter.construct(adapter.data, index, instances)) return false;
             constructed[index] = true;
             frames.push_back({index});
             return true;
@@ -85,7 +128,8 @@ bool Prefab::executeCache(Cache *cache, const CacheAdapter &adapter) {
                 }
                 frame.prepared = true;
             }
-            const auto &references = fields[frame.field].references;
+            const auto &instruction = fields[frame.field];
+            const auto &references = instruction.references;
             if (frame.member >= references.size()) {
                 complete = false;
                 break;
@@ -101,7 +145,10 @@ bool Prefab::executeCache(Cache *cache, const CacheAdapter &adapter) {
                     continue;
                 }
             }
-            if (!adapter.assign(adapter.data, frame.object, frame.field, frame.member)) {
+            const bool native = references.size() == 1 && reference == NO_CACHE_REFERENCE && instruction.native != CacheNativeField::NONE && adapter.canWriteNative &&
+                                adapter.canWriteNative(adapter.data, frame.object, frame.field, instruction.native, instances) &&
+                                writeCacheField(instances, frame.object, instruction);
+            if (!native && !adapter.assign(adapter.data, frame.object, frame.field, frame.member)) {
                 complete = false;
                 break;
             }

@@ -132,6 +132,20 @@ ON/OFF 各四项核心测试通过，包含50轮顺序执行、循环与共享�
 
 本检查点只合并实际缓存路径的顺序控制，原生 NodeCloneContext 配置图仍使用已有分阶段复制。原生字段写入器、唯一实例映射、动态默认值适配、自动缓存归属、活跃根和完整图执行内核仍需接入；不能据此签收 `graphKernelUnified` 或整帧目标。验收与构建证据见[核心顺序调度检查点](acceptance/native-2d-20261130/native-prefab-ordered-cache-checkpoint.json)。
 
+## 核心实例映射与 Node 标量写入
+
+核心 Cache 的每次执行现在拥有独立 `CacheContext`。适配器将真实构造返回的 Node 或 Component 登记到计划索引，不按声明类型再构造原生对象；普通脚本对象仍由 VM 保存。登记只接受已有引用的堆对象，重复登记同一索引不增加引用，也不能替换其身份。临时原生引用在成功和异常退出时按相反顺序释放，不存入 Cache 或全局根。子依赖可在构造时查询实际根，脚本引用继续指向同一 ScriptComponent。
+
+核心写入器直接设置 Node 的 active、static、layer、skew type/x/y 配置，不经过公开 setter 或激活流程，与原共享内存配置赋值一致。缓存保存捕获后的布尔、Uint32 和浮点值；先解析依赖再在原位置写字段。Uint8 截断、Float32 存储和默认字段省略保留。这里没有存储格式、序列化或反序列化职责。
+
+实际 JSB 缓存路径在每次赋值前验证原生对象、有效 setter 的私有标记、捕获参数、共享视图类型、原生缓冲区、偏移与长度。检查只读取描述符，不调用 getter 或 Proxy trap。用户自己的 setter、数据属性、访问器视图、代理视图、外部缓冲区及错误偏移继续执行原属性语义；构造过程中添加的覆盖也在赋值时重新判断。`_static`、`_skewType` 及已有 `_getSkewX/Y`、`_setSkewX/Y` 方法改为 C++ 处理，不给 Node 增加 `_skewX/Y` 属性。明确使用这些原生方法的属性可以进入核心写入器，同名用户字段保留原身份。
+
+针对性验证还发现并修复了缓存的原生访问器异常边界：内部 getter 抛错后，V8 Set 可能仍给出非空 Maybe，旧外层异常捕获直到整次执行结束才转抛。捕获/执行的属性访问现在用局部异常边界立即转抛，核心停止后续构造和写入，保留原 Symbol。失败前已经写入的字段不回滚；新增用例直接读取失败根，确认后续 static 和 skew 字段尚未写入。
+
+ON/OFF 各四项无 VM 核心测试通过，新增各50轮实际 Node/ScriptComponent 映射、六种原生标量写入、引用平衡、覆盖回退与构造异常验证。真实用户脚本的旧/新播放器28个区间调用轨迹一致，新播放器另确认112次实际核心写入；普通 Release 同组通过。64个缓存区间、16个顺序区间、克隆、用户构造以及探针/普通 Release 的 GC、原生独立保留和 VM 清理专项通过。既有1,570个零引擎脚本区间及8个输入包保持通过。核心调度栈224字节，V8 适配主体128字节，外层64字节、主体27,496字节保持不变。完整证据见[原生字段检查点](acceptance/native-2d-20261130/native-prefab-native-fields-checkpoint.json)，复验命令为 `node native/tests/2d-poc/verify-prefab-native-fields.cjs`。
+
+本批只覆盖这些 Node 标量和构造所得的索引映射。其余 Node 配置、组件基础及派生配置、Asset、数学对象和拓扑字段的原生写入、NodeCloneContext 源图映射合并、自动缓存归属及活跃根仍需推进。绑定仍承载 VM 值和用户属性适配，完整原生图执行内核、嵌套/覆盖、Scene/SceneGlobals 以及整帧发布门禁没有签收。JSB 薄壳与 Web 源码未改，未新增智能指针或玩家导出。
+
 ## 公开绑定与薄壳检查点
 
 产品提交 `a7a5ee2186` 将公开 Prefab 接到 `jsb.Prefab`，通过原生构造代理保持必须使用 new、实际派生原型及唯一类注册。Native 专用 `prefab.jsb.ts` 只补充 data、optimizationPolicy、persistent 的序列化/编辑器元数据和运行时引用；旧播放器及 Director OFF 使用与共享源码逐字节一致的 Native 专用兼容快照。Web 的 Prefab 源码不改。

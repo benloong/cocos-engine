@@ -26,6 +26,8 @@ struct NativePrefabPlanServices {
     bool (*forIn)(Value, const std::function<bool(Value)> &);
     bool (*defaultValue)(Value, Value &);
     bool (*equals)(Value, Value, Value, Value &);
+    CCObject *(*nativeObject)(Value);
+    bool (*nativeField)(Value, Value, Prefab::CacheNativeField, CCObject *);
 };
 // Cached instructions are private callback data. Native Cache claims keep
 // their creating function reachable only while a native caller requires it.

@@ -32,22 +32,50 @@ public:
 #ifndef SWIG
     struct Cache;
     using CacheCleanup = void (*)(void *) noexcept;
+    enum class CacheNativeField { NONE,
+                                  NODE_ACTIVE,
+                                  NODE_STATIC,
+                                  NODE_LAYER,
+                                  NODE_SKEW_TYPE,
+                                  NODE_SKEW_X,
+                                  NODE_SKEW_Y };
     // A field is prepared before its dependencies are constructed. Each
     // member is then assigned after its referenced object has been filled.
     // Cycles resolve to an already constructed, possibly unfinished object.
     struct CacheField {
         std::vector<uint32_t> references;
+        CacheNativeField native{CacheNativeField::NONE};
+        double scalar{0};
     };
     struct CacheObject {
         std::vector<CacheField> fields;
     };
     using CacheProgram = std::vector<CacheObject>;
     static constexpr uint32_t NO_CACHE_REFERENCE = UINT32_MAX;
+    class CacheContext final {
+    public:
+        ~CacheContext();
+        // Native identities come from the actual constructor. Each mapped
+        // heap object already has an ownership claim; zero-count stack
+        // objects must never be converted into transaction-owned objects.
+        bool bind(uint32_t index, CCObject *object);
+        CCObject *resolve(uint32_t index) const;
+        CacheContext(const CacheContext &) = delete;
+        CacheContext &operator=(const CacheContext &) = delete;
+
+    private:
+        friend class Prefab;
+        explicit CacheContext(size_t size) : _instances(size, nullptr) {}
+        std::vector<CCObject *> _instances;
+    };
     struct CacheAdapter {
         void *data;
-        bool (*construct)(void *, uint32_t);
+        bool (*construct)(void *, uint32_t, CacheContext &);
         bool (*prepare)(void *, uint32_t, uint32_t);
         bool (*assign)(void *, uint32_t, uint32_t, uint32_t);
+        // Adapters check observable property overrides and projection state
+        // before the core writes a scalar to the actual native instance.
+        bool (*canWriteNative)(void *, uint32_t, uint32_t, CacheNativeField, const CacheContext &){nullptr};
     };
     // Each successful result transfers one reference to its caller. A fresh
     // context supplies the optional script adapter and graph-copy transaction.
@@ -78,6 +106,9 @@ protected:
 
 private:
     void clearNativeCache();
+#ifndef SWIG
+    static bool writeCacheField(const CacheContext &context, uint32_t index, const CacheField &field);
+#endif
     Node *_data{nullptr};
 #ifndef SWIG
     Cache *_nativeCache{nullptr};

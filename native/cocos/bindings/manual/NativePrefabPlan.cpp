@@ -83,22 +83,38 @@ void initialize() {
 Value number(uint32_t value) { return v8::Integer::NewFromUnsigned(isolate(), value); }
 bool truth(Value value) { return value->BooleanValue(isolate()); }
 bool get(Value owner, Value name, Value &result) {
-    Object object;
-    v8::Local<v8::Name> property;
-    if (!owner->ToObject(context()).ToLocal(&object)) return false;
-    if (name->IsName())
-        property = name.As<v8::Name>();
-    else {
-        v8::Local<v8::String> text;
-        if (!name->ToString(context()).ToLocal(&text)) return false;
-        property = text;
+    v8::TryCatch catcher(isolate());
+    const bool read = [&] {
+        Object object;
+        v8::Local<v8::Name> property;
+        if (!owner->ToObject(context()).ToLocal(&object)) return false;
+        if (name->IsName())
+            property = name.As<v8::Name>();
+        else {
+            v8::Local<v8::String> text;
+            if (!name->ToString(context()).ToLocal(&text)) return false;
+            property = text;
+        }
+        return object->Get(context(), property).ToLocal(&result);
+    }();
+    if (catcher.HasCaught()) {
+        catcher.ReThrow();
+        return false;
     }
-    return object->Get(context(), property).ToLocal(&result);
+    return read;
 }
 bool get(Value owner, const char *name, Value &result) { return get(owner, key(name), result); }
 bool set(Value owner, Value name, Value value) {
+    // A native accessor may return normally after one of its nested V8
+    // property calls throws. Stop here even if Set returns a populated Maybe.
+    v8::TryCatch catcher(isolate());
     Object object;
-    return owner->ToObject(context()).ToLocal(&object) && object->Set(context(), name, value).IsJust();
+    const bool written = owner->ToObject(context()).ToLocal(&object) && object->Set(context(), name, value).IsJust();
+    if (catcher.HasCaught()) {
+        catcher.ReThrow();
+        return false;
+    }
+    return written;
 }
 bool put(Array array, Value value) { return array->CreateDataProperty(context(), array->Length(), value).FromMaybe(false); }
 Array list(std::initializer_list<Value> values) {
@@ -433,6 +449,29 @@ bool captureProgram(Array plan, Prefab::CacheProgram &program) {
                 if (!get(current, number(0), type) || !get(current, number(1), operand)) return false;
                 captured.references.push_back(type.As<v8::Uint32>()->Value() == REFERENCE ? operand.As<v8::Uint32>()->Value() : Prefab::NO_CACHE_REFERENCE);
             }
+            if (!patched) {
+                Value name, type, operand;
+                if (!get(instruction, number(1), name) || !get(expression, number(0), type) || !get(expression, number(1), operand)) return false;
+                if (name->IsString() && type.As<v8::Uint32>()->Value() == CONSTANT) {
+                    using Native = Prefab::CacheNativeField;
+                    v8::String::Utf8Value text(isolate(), name);
+                    const std::string field(*text, text.length());
+                    if (operand->IsBoolean() && (field == "_active" || field == "_static")) {
+                        captured.native = field == "_active" ? Native::NODE_ACTIVE : Native::NODE_STATIC;
+                        captured.scalar = truth(operand) ? 1 : 0;
+                    } else if (operand->IsNumber()) {
+                        if (field == "_layer" || field == "_skewType") {
+                            uint32_t scalar;
+                            if (!operand->Uint32Value(context()).To(&scalar)) return false;
+                            captured.native = field == "_layer" ? Native::NODE_LAYER : Native::NODE_SKEW_TYPE;
+                            captured.scalar = scalar;
+                        } else if (field == "_skewX" || field == "_skewY") {
+                            captured.native = field == "_skewX" ? Native::NODE_SKEW_X : Native::NODE_SKEW_Y;
+                            captured.scalar = operand.As<v8::Number>()->Value();
+                        }
+                    }
+                }
+            }
             target.push_back(std::move(captured));
         }
     }
@@ -457,7 +496,7 @@ void executeBody(const v8::FunctionCallbackInfo<v8::Value> &arguments, Prefab::C
     } binding{plan, values, arguments.Length() ? arguments[0] : undefined(), std::vector<Field>(plan->Length())};
     const Prefab::CacheAdapter adapter{
         &binding,
-        [](void *data, uint32_t index) {
+        [](void *data, uint32_t index, Prefab::CacheContext &instances) {
             auto &binding = *static_cast<Binding *>(data);
             const auto plan = binding.plan;
             const auto values = binding.values;
@@ -485,7 +524,7 @@ void executeBody(const v8::FunctionCallbackInfo<v8::Value> &arguments, Prefab::C
                 else if (!operations.construct(constructor, supplied, result))
                     return false;
             }
-            if (!values->CreateDataProperty(context(), index, result).FromMaybe(false)) return false;
+            if (!instances.bind(index, operations.nativeObject(result)) || !values->CreateDataProperty(context(), index, result).FromMaybe(false)) return false;
             return true;
         },
         [](void *data, uint32_t index, uint32_t field) {
@@ -513,6 +552,10 @@ void executeBody(const v8::FunctionCallbackInfo<v8::Value> &arguments, Prefab::C
             Value value;
             uint32_t pending = 0;
             return resolve(expression, binding.values, value, pending) && set(frame.owner, name, value);
+        },
+        [](void *data, uint32_t index, uint32_t, Prefab::CacheNativeField field, const Prefab::CacheContext &instances) {
+            const auto &frame = static_cast<Binding *>(data)->fields[index];
+            return operations.nativeField(frame.owner, frame.name, field, instances.resolve(index));
         }};
     if (!Prefab::executeCache(cache, adapter)) return;
     Value result;
