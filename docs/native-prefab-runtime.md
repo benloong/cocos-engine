@@ -2,6 +2,24 @@
 
 产品提交 `ee6d6c459d` 建立 `cc::Prefab : Asset` 的 C++ 对象和克隆事务。初始核心检查点尚未导出到脚本；后续公开绑定、缓存与嵌套进展及未关闭门禁见下文。
 
+## 嵌套展开控制与目标映射生成
+
+C++ 接管已捕获 Native 调用入口的嵌套根遍历、实例展开控制和目标映射生成。通过既有私有方法标记接入 Prefab.onLoaded；原生事件调用已捕获的 expandPrefabInstanceNode 回调时也使用该实现。普通 JS 直接调用内部 utils 函数仍执行原函数体。目标映射的 Node/Component 值保持现有原生包装身份，按非根实例 fileId 建立子映射；组件和子节点仍使用实际 forEach 方法、接收者与一个参数的回调，保留动态覆盖、稀疏数组及异常语义。
+
+展开控制先执行真实 createNodeWithPrefab，再按递归参数展开后代，创建映射，依次处理挂载子节点、移除组件、挂载组件、属性覆盖，最后标记 expanded。已经展开或没有实例的节点在递归模式下仍处理后代。初始实例对象和本次映射保持原局部身份，用户 setter 重入另一实例不会覆盖当前调用状态。条件属性的重复读取、组件 __prefab 的两次读取、fileId 的再次取值、单次键转换及无效 map 接收者先于键转换报错均有差分覆盖。
+
+本批保留真实模板复制、挂载/移除与属性覆盖 helper 的 TS 实现，不用空列表快速返回代替这些算法。特别是 TS applyMountedChildren 内部对其词法 generateTargetMap/expandPrefabInstanceNode 的调用仍执行 TS；真实挂载嵌套实例专项明确观察到并继续计数。map/expanded 状态仍写入既有加载元数据，尚未签收完整 C++ 状态权威、全部工具入口或内部隐藏门禁。新增私有状态只捕获引擎函数引用；临时映射由回调数据和现有实例元数据保留，没有新增脚本导出、JSB 算法、智能指针或第二套节点/组件对象。
+
+两个 VM 共52个专项区间，完整结果与用户回调轨迹与冻结 `e3dfc3c26f` 播放器一致。真实 Node/ScriptComponent 的非空嵌套映射、父子所有权、挂载节点/脚本组件和组件移除均通过；递归原生事件入口验证子实例属性先于父实例覆盖、已展开父节点仍递归、动态 forEach、Symbol/对象键、原始异常、setter 重入及 GC/VM 重建。5000层元数据图遍历在旧、新路径都报告脚本 RangeError，失败不标记 expanded，修复图后可重试；这不代表完整原生图在该深度的所有操作均已签收。
+
+专项中出现 TS generateTargetMap 的区间由42降至2，expandPrefabInstanceNode 由52降至2，expandNestedPrefabInstanceNode 由6降至0；前两者的剩余区间均为真实挂载嵌套实例用例。52个区间中仍有46个包含其他引擎 JS，不能据本批签收完整 Native 嵌套/加载。未知映射 helper 的源码校准保留原执行，52个区间全部含引擎 JS且结果一致。OFF 的26个区间全部执行脚本回退，公开结果一致；普通 Release 两个 VM 结果一致，不用于执行覆盖或性能结论。
+
+既有 Prefab 绑定、目标覆盖、缓存、C++/脚本实例化与默认值的公开结果保持上一检查点；目标覆盖72个区间仍有60个组件视图脚本残留，旧 Mask 别名两个缓存正校准继续计数。下一步迁移模板创建、挂载子节点/组件、组件移除与属性覆盖，统一其内部词法调用，再接组件视图、状态权威及 Scene/SceneGlobals。不能以控制层已经迁移替代完整图/场景门禁。
+
+最终 Windows ON/OFF 与普通 Release 构建均实际退出0。复用相同冻结 Native SDK，TS/JSB/Web 未改，未重建 SDK 或重复未改变的 TypeScript 检查。clang-format 12.0.1 改动范围检查通过；MSVC 分派外层80字节、主体27,192字节，映射/实例展开/展开分派分别224/264/192字节，仅为局部栈诊断。证据见[展开控制检查点](acceptance/native-2d-20261201/native-prefab-expansion.json)，复验：`node native/tests/2d-poc/verify-prefab-expansion.cjs`。
+
+完整 Prefab/场景、当前完整 Windows 队列、七配置回退、启动稳定性、性能、其他平台及整帧门禁保持开放；完整队列基线仍为 `1a53408485`。
+
 ## onLoaded 目标引用覆盖的原生执行
 
 C++ 接管 `Prefab.onLoaded` 调用的完整 applyTargetOverrides 算法及其 getTarget 查找：解析 source 实例映射和目标实例映射、逐级 localID、克隆/弹出属性路径、查找实际赋值对象并写入目标引用。使用真实 Node/ScriptComponent 包装身份和现有序列化元数据，不创建第二套节点/组件模型，也不增加 C++ 序列化、脚本导出、JSB 算法或智能指针。targetMap 的生成与权威归属仍属于后续工作，本批沿用加载元数据中的映射。

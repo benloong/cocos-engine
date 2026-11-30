@@ -615,6 +615,12 @@ enum Method { FIELD,
               PREFAB_ON_LOADED,
               PREFAB_SYNC_NODE,
               PREFAB_TARGET_OVERRIDES,
+              PREFAB_MAP_COMPONENT,
+              PREFAB_MAP_CHILD,
+              PREFAB_EXPAND_INSTANCE,
+              PREFAB_EXPAND_CHILD,
+              PREFAB_EXPAND_NESTED,
+              PREFAB_EXPAND_ENTRY,
               PREFAB_CONSTRUCT };
 struct NativeMethod {
     se::Value function;
@@ -8628,12 +8634,97 @@ bool prefabTargetOverrides(Value node) {
         }
     }
 }
+bool configurePrefabExpansion(Value setup) {
+    constexpr const char* MAP = R"JS(functiongenerateTargetMap(node,targetMap,isRoot){var_node$prefab;if(!targetMap){return;}if(!node){return;}letcurTargetMap=targetMap;constprefabInstance=(_node$prefab=node.prefab)==null?void0:_node$prefab.instance;if(!isRoot&&prefabInstance){targetMap[prefabInstance.fileId]={};curTargetMap=targetMap[prefabInstance.fileId];}constprefabInfo=node.prefab;if(prefabInfo){curTargetMap[prefabInfo.fileId]=node;}node.components.forEach(comp=>{if(comp.__prefab){curTargetMap[comp.__prefab.fileId]=comp;}});node.children.forEach(childNode=>{generateTargetMap(childNode,curTargetMap,false);});})JS";
+    constexpr const char* INSTANCE = R"JS(functionexpandPrefabInstanceNode(node,recursively=false){var_node$prefab3;constprefabInstance=node==null?void0:(_node$prefab3=node.prefab)==null?void0:_node$prefab3.instance;if(prefabInstance&&!prefabInstance.expanded){createNodeWithPrefab(node);if(recursively){if(node&&node.children){node.children.forEach(child=>{expandPrefabInstanceNode(child,true);});}}consttargetMap={};prefabInstance.targetMap=targetMap;generateTargetMap(node,targetMap,true);applyMountedChildren(node,prefabInstance.mountedChildren,targetMap);applyRemovedComponents(node,prefabInstance.removedComponents,targetMap);applyMountedComponents(node,prefabInstance.mountedComponents,targetMap);applyPropertyOverrides(node,prefabInstance.propertyOverrides,targetMap);prefabInstance.expanded=true;}elseif(recursively){if(node&&node.children){node.children.forEach(child=>{expandPrefabInstanceNode(child,true);});}}})JS";
+    constexpr const char* NESTED = R"JS(functionexpandNestedPrefabInstanceNode(node){constprefabInfo=node.prefab;if(prefabInfo&&prefabInfo.nestedPrefabInstanceRoots){prefabInfo.nestedPrefabInstanceRoots.forEach(instanceNode=>{expandPrefabInstanceNode(instanceNode);applyTargetOverrides(instanceNode);});}})JS";
+    Value utilities, map, instance, nested;
+    if (!get(setup, "utils", utilities)) return false;
+    if (!utilities->IsObject() || utilities->IsProxy()) return true;
+    if (!get(utilities, "generateTargetMap", map) || !get(utilities, "expandPrefabInstanceNode", instance) || !get(utilities, "expandNestedPrefabInstanceNode", nested)) return false;
+    if (!functionSource(map, MAP, true, "src/cocos-js/cc.js", true) || !functionSource(instance, INSTANCE, true, "src/cocos-js/cc.js", true) || !functionSource(nested, NESTED, true, "src/cocos-js/cc.js", true)) return true;
+    const auto script = map.As<v8::Function>()->ScriptId();
+    if (instance.As<v8::Function>()->ScriptId() != script || nested.As<v8::Function>()->ScriptId() != script) return true;
+    const auto state = v8::Object::New(isolate());
+    for (const auto* name : {"createNodeWithPrefab", "applyMountedChildren", "applyRemovedComponents", "applyMountedComponents", "applyPropertyOverrides", "expandPrefabInstanceNode", "applyTargetOverrides"}) {
+        Value method;
+        if (!get(utilities, name, method)) return false;
+        if (!method->IsFunction() || method->IsProxy() || method.As<v8::Function>()->ScriptId() != script) return true;
+        if (!state->CreateDataProperty(context(), key(name), method).FromMaybe(false)) return false;
+    }
+    return tagAssetMethod(instance, PREFAB_EXPAND_INSTANCE, {setup, state}) && tagAssetMethod(nested, PREFAB_EXPAND_NESTED, {setup, state});
+}
+bool prefabMapSet(Value map, Value property, Value value) {
+    Object object;
+    if (!map->ToObject(context()).ToLocal(&object)) return false;
+    v8::Local<v8::Name> name;
+    return native_pointer_property_key(property, name) && set(map, name, value);
+}
+bool prefabGenerateMap(Value node, Value map, Value isRoot, Value setup) {
+    if (!truth(map) || !truth(node)) return true;
+    Value instance, current = map, info, property, list, callback, ignored;
+    if (!prefabInstance(node, instance)) return false;
+    if (!truth(isRoot) && truth(instance)) {
+        if (!get(instance, "fileId", property) || !prefabMapSet(map, property, v8::Object::New(isolate())) || !get(instance, "fileId", property) || !get(map, property, current)) return false;
+    }
+    if (!get(node, "prefab", info)) return false;
+    if (truth(info) && (!get(info, "fileId", property) || !prefabMapSet(current, property, node))) return false;
+    if (!get(node, "components", list) || !make(PREFAB_MAP_COMPONENT, "", 1, {setup, current}, callback) || !dynamic(list, "forEach", {callback}, ignored)) return false;
+    return get(node, "children", list) && make(PREFAB_MAP_CHILD, "", 1, {setup, current}, callback) && dynamic(list, "forEach", {callback}, ignored);
+}
+bool prefabExpandChildren(Value node, Value setup, Value state) {
+    if (!truth(node)) return true;
+    Value children, callback, ignored;
+    if (!get(node, "children", children)) return false;
+    if (!truth(children)) return true;
+    return get(node, "children", children) && make(PREFAB_EXPAND_CHILD, "", 1, {setup, state}, callback) && dynamic(children, "forEach", {callback}, ignored);
+}
+bool prefabExpandInstance(Value node, Value recursively, Value setup, Value state) {
+    Value instance, expanded, method, ignored;
+    if (!prefabInstance(node, instance)) return false;
+    if (truth(instance)) {
+        if (!get(instance, "expanded", expanded)) return false;
+        if (!truth(expanded)) {
+            if (!get(state, "createNodeWithPrefab", method) || !call(method, undefined(), {node}, ignored)) return false;
+            if (truth(recursively) && !prefabExpandChildren(node, setup, state)) return false;
+            const auto map = v8::Object::New(isolate());
+            if (!set(instance, "targetMap", map) || !prefabGenerateMap(node, map, v8::True(isolate()), setup)) return false;
+            for (const auto& entry : {std::pair<const char*, const char*>{"applyMountedChildren", "mountedChildren"}, {"applyRemovedComponents", "removedComponents"}, {"applyMountedComponents", "mountedComponents"}, {"applyPropertyOverrides", "propertyOverrides"}}) {
+                Value records;
+                if (!get(state, entry.first, method) || !get(instance, entry.second, records) || !call(method, undefined(), {node, records, map}, ignored)) return false;
+            }
+            return set(instance, "expanded", v8::True(isolate()));
+        }
+    }
+    return !truth(recursively) || prefabExpandChildren(node, setup, state);
+}
+bool prefabExpansionCall(Method kind, Object data, Value setup, Value node, Value recursively) {
+    Value state, value, method, ignored;
+    if (!data->Get(context(), 2).ToLocal(&state)) return false;
+    if (kind == PREFAB_MAP_COMPONENT) {
+        if (!get(node, "__prefab", value)) return false;
+        return !truth(value) || (get(node, "__prefab", value) && get(value, "fileId", value) && prefabMapSet(state, value, node));
+    }
+    if (kind == PREFAB_MAP_CHILD) return prefabGenerateMap(node, state, v8::False(isolate()), setup);
+    if (kind == PREFAB_EXPAND_INSTANCE || kind == PREFAB_EXPAND_CHILD) return prefabExpandInstance(node, kind == PREFAB_EXPAND_CHILD ? Value(v8::True(isolate())) : recursively, setup, state);
+    if (kind == PREFAB_EXPAND_ENTRY) {
+        if (!get(state, "expandPrefabInstanceNode", method) || !call(method, undefined(), {node}, ignored)) return false;
+        return get(state, "applyTargetOverrides", method) && call(method, undefined(), {node}, ignored);
+    }
+    if (!get(node, "prefab", value)) return false;
+    if (!truth(value)) return true;
+    Value roots;
+    if (!get(value, "nestedPrefabInstanceRoots", roots)) return false;
+    if (!truth(roots)) return true;
+    return get(value, "nestedPrefabInstanceRoots", roots) && make(PREFAB_EXPAND_ENTRY, "", 1, {setup, state}, method) && dynamic(roots, "forEach", {method}, ignored);
+}
 bool prefabCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t index) { return index < arguments.size() ? arguments[index] : undefined(); };
     Value setup, value, method, node, ignored;
     result = undefined();
     if (!data->Get(context(), 1).ToLocal(&setup)) return false;
     if (kind == PREFAB_TARGET_OVERRIDES) return prefabTargetOverrides(arg(0));
+    if (kind >= PREFAB_MAP_COMPONENT && kind <= PREFAB_EXPAND_ENTRY) return prefabExpansionCall(kind, data, setup, arg(0), arg(1));
     if (kind == PREFAB_CONSTRUCT) return call(js(reflectConstruct), undefined(), {arg(0), arg(1), arg(2)}, result);
     if (kind == PREFAB_DATA_GET || kind == PREFAB_DATA_SET) {
         auto* prefab = nativePrefab(receiver);
@@ -12902,6 +12993,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
         Value utilities, lookup, overrides;
         if (!get(setup, "utils", utilities) || !get(utilities, "getTarget", lookup) || !get(utilities, "applyTargetOverrides", overrides)) return false;
         if (functionSource(lookup, TARGET, true, "src/cocos-js/cc.js", true) && functionSource(overrides, OVERRIDES, true, "src/cocos-js/cc.js", true) && lookup.As<v8::Function>()->ScriptId() == overrides.As<v8::Function>()->ScriptId() && !tagAssetMethod(overrides, PREFAB_TARGET_OVERRIDES, {setup})) return false;
+        if (!configurePrefabExpansion(setup)) return false;
         const struct {
             const char* name;
             Method kind;
