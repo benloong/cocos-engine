@@ -3948,3 +3948,17 @@ node native/tests/2d-poc/verify-mask-render-ownership.cjs
 真实播放器的64 个输入、32 个所有权、1,350 个相关公开 API，以及根访问20、Widget 原生操作26、Button 输入38、Button 绑定40 个区间，共1,570 个区间均无引擎脚本执行。另8 个原生触摸包只在存在用户处理器时执行用户函数。Widget 的13 类实际原生操作在两个 VM 中 API 进入计数也均为0；这不将其他纯 V8 管理入口或用户回调算作零进入。普通 Release ON → OFF → ON、旧 SDK、仅组件配置、组合绘制、Camera/Canvas、Widget 每 VM 1,152 项数值、47 项 Jest、clang-format 12.0.1 和最终 ON 栈检查通过。普通 Release 不提供覆盖率或新性能基线。
 
 复验：`node native/tests/2d-poc/verify-node-lifetime-observers.cjs`。检查点绑定六种播放器与配置、SDK、原始日志、源文件、核心可执行文件及生成绑定的哈希；生成 scene/2d 绑定没有观察器或私有辅助类型导出。Windows GL 测试严格串行，构建返回终态成功后才运行；最终栈检查期间不切换其缓存配置。当前辅助观察对象不再阻塞对象模型收口，但默认 Component、旧 JSB 后端、原生复制/Prefab、ScriptComponent 引擎基类构造、完整当前源码 Windows 队列及其他整帧门禁仍需完成。[专项检查点](acceptance/native-2d-20261130/native-node-lifetime-observers-checkpoint.json) · [对象模型审计](native-component-object-model-audit.md)
+
+## 默认 Native Component 对象模型
+
+产品提交 `b8d8d087a8`。默认 Native API 的 Component 构造函数直接分配身份；Node::attachComponent 接受调用方已保有引用的完整对象，Node 的裸指针数组增加一份强引用。工厂不再给实例补一种身份或生命周期模式。启停、重挂载和逻辑销毁统一走 C++ 激活器及调度器，外部引用只延长物理生命周期。UITransform 在逻辑销毁时释放尺寸回调，外部包装对象不再延长回调捕获的资源。旧借用后端、索引和判断只在 OFF 回退构建中编译；默认 Native 的旧适配 setter 不建立挂载。没有新增实例状态别名、智能指针或脚本类型。
+
+编译开关此前只作用于少数绑定文件，不能用于本批改变公开头文件的对象模型。最初构建混用了类布局，播放器退出且新核心探针实际编译成 OFF，这些结果全部排除。开关已改为 PUBLIC，冻结 Ninja 清单逐项检查全部引擎 C++ 编译单元及实际链接引擎的调用方；播放器为515+2 个单元，核心配置为636+34 个单元。真实编译器预处理的 Component、Node 和绑定在 ON 中没有 isManagedComponent 或 _uiComponents，OFF 保留旧定义。ON/OFF 的对象和库必须随头文件整体重编译。
+
+新增核心在 ON/OFF 各100 轮无 VM 验证实际分支，Native 编译期断言确认基类没有 managed 方法。普通 new 的对象、工厂实例及 ScriptComponent 的数组顺序、引用、构造中拒绝挂载、一次 load、多次启停、重挂载、逻辑与物理销毁都通过。18 项 ON 核心、9 项 OFF 核心及完整旧路径 PoC 通过。Native 集成模式 `cc2d_native_poc.exe --component-object-model` 同时运行既有数组、激活、帧调度、脚本混合与延迟销毁测试，再运行原有材质、RichText 布局断言和100 轮／12,800 包装对象／10 次 GC 检查。夹具使用 Node 所有的组件，并在首次激活前配置文本，保持原有20 文本+10 图片池断言，而非降低断言绕过模型变化。
+
+1,570 个专项/API 区间及8 个原生触摸包区间继续无引擎脚本；Widget 原生操作的 API 进入计数也为0。旧 SDK、仅组件配置、Camera/Canvas、Widget 每 VM 1,152 项数值、组合绘制、普通 Release ON → OFF → ON、47 项 Jest、clang-format 12.0.1 和最终 ON 栈72 字节通过。普通 Release 只提供行为证据，没有新增性能签收。
+
+仅组件所有权夹具有一次 `0xc0000008` 启动退出，原始日志为0字节，没有获取到故障模块证据。同一可执行文件随后重跑通过，额外三次串行复测和上一里程碑对照也通过；失败与复测均保留，根因未定，不能据此宣称启动问题已修复。完整当前源码 Windows 队列和稳定性、原生复制/Prefab、ScriptComponent 引擎基类构造、状态权威、内部隐藏及其他平台门禁继续开放。
+
+复验：`node native/tests/2d-poc/verify-component-default-model.cjs`。检查点绑定源码、六组播放器及其配置、核心二进制、SDK、原始覆盖日志、编译清单与 ON/OFF 预处理文件的哈希。Windows GL 测试串行，所有播放器均在对应构建终态成功后运行；最终栈检查期间未切换其缓存配置。[检查点](acceptance/native-2d-20261130/native-component-default-model-checkpoint.json) · [架构后续](native-component-object-model-audit.md)
