@@ -1,0 +1,25 @@
+# Native Prefab 迁移
+
+产品提交 `ee6d6c459d` 建立 `cc::Prefab : Asset` 的 C++ 对象和克隆事务，随后接入公开 Prefab 的 JSB 薄壳、缓存策略及嵌套处理。当前 C++ 类尚未导出到脚本，公开 `cc.Prefab` 仍使用现有实现；这一步不签收 Native Prefab 的脚本入口或零引擎脚本执行。
+
+## C++ 对象与所有权
+
+Prefab 用一个原始 `Node*` 强引用模板根节点。赋值时先保留新节点，再替换字段、释放旧节点；相同指针不增减引用。逻辑销毁、destruct 和析构均解除模板引用，不主动销毁仍由其他调用者持有的模板。
+
+`instantiate()` 复用 `NodeCloneContext`，成功返回一个调用者拥有的引用。带上下文的重载允许脚本适配器参与同一图事务，没有创建第二套组件或节点克隆算法。失败不推进成功计数；异常沿原路径传播，由上下文回滚部分图。
+
+堆上 Asset 在整个事务中额外保留一个引用，防止脚本构造或适配器回调释放最后一个外部引用，造成返回前访问已释放对象。零引用计数的栈 Asset 不转换为堆所有权。图服务独立持有已捕获的源图，因此回调中替换模板后，当前事务仍完成原模板的克隆，后续事务使用新模板。
+
+默认节点、UUID、数据校验、优化策略字段、persistent 字段与成功次数存放在 C++。当前入口执行普通图复制；优化策略的缓存选择尚未接入，不能据字段存在宣称策略已经迁移。没有新增智能指针、序列化或反序列化实现。
+
+## 按依赖推进
+
+1. **原生对象与事务。** 完成模板所有权、默认节点、普通图复制、脚本适配、异常与重入。通过 ON/OFF 无 VM 核心验证，保留实际构建终态、编译宏和引用平衡证据。
+2. **公开身份与薄壳。** 增加 Prefab 的生成绑定及 `prefab.jsb.ts`，只导出玩家可访问的 Prefab；NodeCloneContext、缓存计划和适配器不导出。统一公开构造器、类注册、Asset 继承、序列化字段与旧播放器回退。验证原生 Asset 持有模板期间，用户脚本字段及已有 Node 包装对象跨 GC 保持身份，释放或 VM 重启后不残留强根。单独覆盖 `data → _prefab.asset → 自身` 的环，以及仅原生持有、仅脚本持有和解绑后的回收，避免保活形成不可回收的根。
+3. **实例化与缓存策略。** 将 createNode、compileCreateFunction、_doInstantiate、_instantiate 的默认控制与缓存计划交给 C++，复用真实用户构造与图复制。对照 SINGLE_INSTANCE、MULTI_INSTANCE、AUTO 阈值、重新编译后的模板变化，以及 rootToRedirect 的引用重映射。Windows 当前 SUPPORT_JIT 开启，不能跳过缓存对照或用普通复制的通过结果代替。
+4. **嵌套与覆盖。** 把 onLoaded 的展开和目标覆盖、嵌套根重定向、挂载的子节点/组件及属性覆盖接到 Native。JSB 补充序列化元数据，不承载这些算法。Component._instantiate 一并接入正确的单组件复制及 Node 脱离语义。
+5. **场景与整帧验收。** 与 Scene/SceneGlobals、场景加载和 Asset 回收联调，覆盖持久节点、失败、取消、重入和 VM 重启。完成同机 Windows Release 纯内置/纯脚本/混合场景、发布回退、启动稳定性、完整当前源码队列与实现隐藏审计后，再签收整帧目标；Debug/Editor 和其他平台按支持门禁单独验证。
+
+第一步的 Native 用例在 ON/OFF 两侧分别通过50次图复制、跨节点引用、组件身份、模板替换/销毁、缺失脚本适配器、失败计数、异常恢复及事务内 Asset 释放。另运行现有 Node 克隆、Component 模型及 Node 寿命回归。用例开始和结束都确认没有创建脚本 VM。新播放器通过既有 Prefab、克隆、Component 默认 API、Canvas 清理、构造、Root 所有权及组合绘制/Camera-Canvas 回归；SDK 与 Web 包未改，生成资产绑定确认未新增 Prefab 导出。源码及逐配置证据见[核心检查点](acceptance/native-2d-20261130/native-prefab-core-checkpoint.json)，复验命令为 `node native/tests/2d-poc/verify-prefab-core.cjs`。
+
+现有脚本 Prefab、缓存生成和嵌套算法在这一步仍执行 TS，后续继续统计其残留，不作为用户脚本或薄壳例外。

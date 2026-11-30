@@ -10,6 +10,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-11-30 Native Prefab 原生对象与克隆事务检查点通过。** 产品提交 `ee6d6c459d` 新增 `cc::Prefab : Asset`，原始指针持有模板 Node 强引用，复用 NodeCloneContext 的图复制、脚本适配、失败回滚与事务内保活。ON/OFF 各通过 Prefab、Node 克隆、Component 模型及 Node 寿命测试，Prefab 各50次克隆，无 VM；新播放器定向回归通过。当前尚未导出到脚本，公开 Prefab、缓存策略和嵌套处理仍待接入，不签收 Native Prefab 完成或零脚本。后续按公开身份/薄壳 → 缓存与根重定向 → 嵌套和覆盖 → 场景与整帧验收推进。[职责、实施顺序与门禁](native-prefab-runtime.md)
+
 **2026-11-30 Component 默认访问与查询已迁入 C++。** 产品提交 `23a82aa9ee` 接管名称、原型 enabled、五个 Node 转发、七个生命周期访问器及保留的资源/状态/场景查询。39种操作、两次 VM 共78个区间与旧播放器行为一致，引擎脚本区间由76个降至0；保留实际 getter、覆写、异常、接收者、返回值及部分写入顺序。JSB 仅增加能力元数据，不改 Web、核心对象布局或生成绑定清单。Component._instantiate、requiring-frame/加载诊断、Native Prefab、Scene/SceneGlobals 和整帧发布门禁继续推进。[职责、验证与复验](native-component-public-api.md)
 
 **2026-11-30 Canvas 视图同步与 Graphics/Mask 清理已迁入 C++。** 产品提交 `327fb085ea` 接管默认视图同步、监听状态与清理编排；JSB 仅交接原型、描述符和引用，不改 Web。26 种操作、两次 VM 共52个区间与旧实现行为一致，引擎脚本区间由48个降至0；克隆专项的 Canvas/Graphics/Mask 残留消除，达到0/36。补齐父类异常、finally 清理异常、重复监听、getter 顺序和克隆监听状态验证。requiring-frame 诊断、其余 Component 方法、Native Prefab、Scene/SceneGlobals、完整当前源码 Windows 队列与整帧发布门禁继续开放。[职责、验证与复验](native-canvas-shell-cleanup.md)
