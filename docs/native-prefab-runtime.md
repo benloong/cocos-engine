@@ -2,6 +2,24 @@
 
 产品提交 `ee6d6c459d` 建立 `cc::Prefab : Asset` 的 C++ 对象和克隆事务。初始核心检查点尚未导出到脚本；后续公开绑定、缓存与嵌套进展及未关闭门禁见下文。
 
+## onLoaded 目标引用覆盖的原生执行
+
+C++ 接管 `Prefab.onLoaded` 调用的完整 applyTargetOverrides 算法及其 getTarget 查找：解析 source 实例映射和目标实例映射、逐级 localID、克隆/弹出属性路径、查找实际赋值对象并写入目标引用。使用真实 Node/ScriptComponent 包装身份和现有序列化元数据，不创建第二套节点/组件模型，也不增加 C++ 序列化、脚本导出、JSB 算法或智能指针。targetMap 的生成与权威归属仍属于后续工作，本批沿用加载元数据中的映射。
+
+Native 配置入口检查两个实际 helper 的被动函数源码及同一脚本来源，再使用已有私有方法标记接入 C++ 调用器。不会执行用户 toString，不新增公开 helper，不改原函数形状。未知 helper 保留原 TS 调用；通过只修改 getTarget 源码注释的实际 SDK 校准验证该回退。当前入口范围是 Native Prefab.onLoaded，脚本直接调用已有内部 utils 导出时仍执行其原函数体，尚未签收所有工具入口 Native 化。
+
+保留 source 的二次读取、source/targetMap 的条件读取与再次取值、localID 的动态 length/索引、路径 slice/pop 的真实方法与接收者、逐级 getter、Symbol/对象属性键转换和严格 setter。缺少源/目标、空路径、falsy 中间 owner 按原顺序跳过；最终路径名为 falsy 时退出整个覆盖列表；setter 异常立即停止后续项。循环每次重新检查 length，用户 setter 缩短列表或重入另一 Prefab 的 onLoaded 均按原顺序执行。
+
+专项使用真实跨节点、ScriptComponent 及源实例映射的非空引用图。两个 VM 共72个区间，完整公开结果和回调轨迹与冻结 `f4964428c0` 播放器一致；原来72个区间出现 applyTargetOverrides、56个出现 getTarget，本批这两个函数均不再执行 TS。另有 getter/键转换/原始 Symbol 异常、冻结对象 TypeError、GC、VM 重建、未知 helper 校准、OFF 和普通 Release 对照。TypeError 验证错误类型，不宣称平台错误消息逐字相同。
+
+差分验证实际发现初版通过通用写入辅助函数将对象属性键转换两次；本路径修复为先转换一次再写入。初版播放器、C++ 源码、运行器、报告与原始日志保留，检查点同时验证失败的两次转换和最终的一次转换，未覆盖失败证据。
+
+**onLoaded 尚未完整 Native 化。** 72个区间仍全部包含原有 expandNestedPrefabInstanceNode 和组件视图 getter 的引擎 JS，继续如实计数，不能因为两个 helper 消失而标为零脚本区间。下一步实现目标映射生成、嵌套实例先于父实例展开、挂载/移除与属性覆盖，以及组件视图读取，再接 Scene/SceneGlobals。直接工具调用和未知 SDK 支持范围也须单独验证。
+
+Windows ON/OFF 与普通 Release 的最终播放器均实际构建退出0；本批复用相同冻结 Native SDK，未改 TS/JSB/Web，未重建 SDK 或重跑未改变源码的 TypeScript 检查。既有绑定的全部结果一致，选定 C++/脚本 Prefab、默认值、组件字段和非废弃缓存回归另274个区间保持零引擎 JS；缓存旧别名两个正校准区间仍计数。clang-format 12.0.1 改动范围检查通过；MSVC 分派外层80字节、主体27,192字节、目标覆盖336字节、目标查找64字节，属于局部栈诊断，不签收完整调用栈或性能。
+
+证据见[目标覆盖检查点](acceptance/native-2d-20261201/native-prefab-target-overrides.json)，复验：`node native/tests/2d-poc/verify-prefab-target-overrides.cjs`。完整图/场景、完整当前 Windows 队列、七配置回退、启动稳定性、性能、其他平台及整帧门禁仍开放；完整队列基线仍为 `1a53408485`。
+
 ## 缓存剩余区间的范围纠正
 
 Vec2 检查点仍记录的两个缓存脚本区间已定位到测试夹具 `builtins-copy` 断言中的 `Mask.Type.ELLIPSE`。该枚举名在 `components/deprecated.ts` 中通过 replaceProperty 指向 `GRAPHICS_ELLIPSE`；覆盖记录中的 `get` 和 `replacePropertyLog` 是这次读取触发的。既定实施范围排除废弃/兼容项，因此不为消除测试残留而扩展 Native 兼容层。

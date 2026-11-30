@@ -614,6 +614,7 @@ enum Method { FIELD,
               PREFAB_INIT_DEFAULT,
               PREFAB_ON_LOADED,
               PREFAB_SYNC_NODE,
+              PREFAB_TARGET_OVERRIDES,
               PREFAB_CONSTRUCT };
 struct NativeMethod {
     se::Value function;
@@ -8550,11 +8551,89 @@ void invalidatePrefabData(cc::Prefab* prefab) {
         }
     }
 }
+bool prefabIndexBefore(Value list, double index, bool& inside) {
+    Value length;
+    int order;
+    bool unordered;
+    if (!get(list, "length", length) || !compare_native_pointer_values(v8::Number::New(isolate(), index), length, order, unordered)) return false;
+    inside = !unordered && order < 0;
+    return true;
+}
+bool prefabTarget(Value localID, Value targetMap, Value& result) {
+    result = v8::Null(isolate());
+    if (!truth(localID)) return true;
+    result = targetMap;
+    for (double index = 0;; ++index) {
+        bool inside;
+        Value property;
+        if (!prefabIndexBefore(localID, index, inside)) return false;
+        if (!inside) return true;
+        if (!truth(result)) {
+            result = v8::Null(isolate());
+            return true;
+        }
+        if (!get(localID, v8::Number::New(isolate(), index), property) || !get(result, property, result)) return false;
+    }
+}
+bool prefabInstance(Value node, Value& result) {
+    result = undefined();
+    if (node->IsNullOrUndefined()) return true;
+    if (!get(node, "prefab", result)) return false;
+    return result->IsNullOrUndefined() || get(result, "instance", result);
+}
+bool prefabTargetOverrides(Value node) {
+    Value overrides;
+    if (!get(node, "prefab", overrides)) return false;
+    if (overrides->IsNullOrUndefined()) return true;
+    if (!get(overrides, "targetOverrides", overrides)) return false;
+    if (!truth(overrides)) return true;
+    for (double index = 0;; ++index) {
+        bool inside;
+        if (!prefabIndexBefore(overrides, index, inside)) return false;
+        if (!inside) return true;
+        Value entry, source, sourceInfo, instance, map, localID, targetInfo, target, path, owner, property;
+        if (!get(overrides, v8::Number::New(isolate(), index), entry) || !get(entry, "source", source) || !get(entry, "sourceInfo", sourceInfo)) return false;
+        if (truth(sourceInfo)) {
+            if (!get(entry, "source", instance) || !prefabInstance(instance, instance)) return false;
+            if (truth(instance)) {
+                if (!get(instance, "targetMap", map)) return false;
+                if (truth(map) && (!get(sourceInfo, "localID", localID) || !get(instance, "targetMap", map) || !prefabTarget(localID, map, source))) return false;
+            }
+        }
+        if (!truth(source)) continue;
+        if (!get(entry, "targetInfo", targetInfo)) return false;
+        if (!truth(targetInfo)) continue;
+        if (!get(entry, "target", target) || !prefabInstance(target, instance)) return false;
+        if (!truth(instance)) continue;
+        if (!get(instance, "targetMap", map)) return false;
+        if (!truth(map)) continue;
+        if (!get(targetInfo, "localID", localID) || !get(instance, "targetMap", map) || !prefabTarget(localID, map, target)) return false;
+        if (!truth(target)) continue;
+        if (!get(entry, "propertyPath", path) || !dynamic(path, "slice", {}, path)) return false;
+        owner = source;
+        if (!prefabIndexBefore(path, 0, inside)) return false;
+        if (!inside) continue;
+        if (!dynamic(path, "pop", {}, property)) return false;
+        if (!truth(property)) return true;
+        for (double part = 0;; ++part) {
+            Value name;
+            if (!prefabIndexBefore(path, part, inside)) return false;
+            if (!inside) break;
+            if (!get(path, v8::Number::New(isolate(), part), name) || !get(owner, name, owner)) return false;
+            if (!truth(owner)) break;
+        }
+        if (truth(owner)) {
+            v8::Local<v8::Name> name;
+            if (!native_pointer_property_key(property, name) || !set(owner, name, target)) return false;
+        }
+    }
+}
 bool prefabCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t index) { return index < arguments.size() ? arguments[index] : undefined(); };
     Value setup, value, method, node, ignored;
     result = undefined();
     if (!data->Get(context(), 1).ToLocal(&setup)) return false;
+    if (kind == PREFAB_TARGET_OVERRIDES) return prefabTargetOverrides(arg(0));
     if (kind == PREFAB_CONSTRUCT) return call(js(reflectConstruct), undefined(), {arg(0), arg(1), arg(2)}, result);
     if (kind == PREFAB_DATA_GET || kind == PREFAB_DATA_SET) {
         auto* prefab = nativePrefab(receiver);
@@ -12818,6 +12897,11 @@ bool configure_native_node_views(Object metadata, Value& response) {
             !get(setup, "backend", backend) || !backend->IsObject()) return false;
         const auto proto = prototype.As<v8::Object>();
         if (!type.As<v8::Object>()->SetPrototype(context(), asset).FromMaybe(false) || !proto->SetPrototype(context(), parent).FromMaybe(false)) return false;
+        constexpr const char* TARGET = R"JS(functiongetTarget(localID,targetMap){if(!localID){returnnull;}lettarget=null;lettargetIter=targetMap;for(leti=0;i<localID.length;i++){if(!targetIter){returnnull;}targetIter=targetIter[localID[i]];}target=targetIter;returntarget;})JS";
+        constexpr const char* OVERRIDES = R"JS(functionapplyTargetOverrides(node){var_node$prefab2;consttargetOverrides=(_node$prefab2=node.prefab)==null?void0:_node$prefab2.targetOverrides;if(targetOverrides){for(leti=0;i<targetOverrides.length;i++){var_targetAsNode$prefab;consttargetOverride=targetOverrides[i];letsource=targetOverride.source;constsourceInfo=targetOverride.sourceInfo;if(sourceInfo){var_src$prefab;constsrc=targetOverride.source;constsourceInstance=src==null?void0:(_src$prefab=src.prefab)==null?void0:_src$prefab.instance;if(sourceInstance&&sourceInstance.targetMap){source=getTarget(sourceInfo.localID,sourceInstance.targetMap);}}if(!source){continue;}lettarget=null;consttargetInfo=targetOverride.targetInfo;if(!targetInfo){continue;}consttargetAsNode=targetOverride.target;consttargetInstance=targetAsNode==null?void0:(_targetAsNode$prefab=targetAsNode.prefab)==null?void0:_targetAsNode$prefab.instance;if(!targetInstance||!targetInstance.targetMap){continue;}target=getTarget(targetInfo.localID,targetInstance.targetMap);if(!target){continue;}constpropertyPath=targetOverride.propertyPath.slice();lettargetPropOwner=source;if(propertyPath.length>0){consttargetPropName=propertyPath.pop();if(!targetPropName){return;}for(leti=0;i<propertyPath.length;i++){constpropName=propertyPath[i];targetPropOwner=targetPropOwner[propName];if(!targetPropOwner){break;}}if(!targetPropOwner){continue;}targetPropOwner[targetPropName]=target;}}}})JS";
+        Value utilities, lookup, overrides;
+        if (!get(setup, "utils", utilities) || !get(utilities, "getTarget", lookup) || !get(utilities, "applyTargetOverrides", overrides)) return false;
+        if (functionSource(lookup, TARGET, true, "src/cocos-js/cc.js", true) && functionSource(overrides, OVERRIDES, true, "src/cocos-js/cc.js", true) && lookup.As<v8::Function>()->ScriptId() == overrides.As<v8::Function>()->ScriptId() && !tagAssetMethod(overrides, PREFAB_TARGET_OVERRIDES, {setup})) return false;
         const struct {
             const char* name;
             Method kind;

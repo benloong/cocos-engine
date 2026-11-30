@@ -14,6 +14,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-12-01 Prefab.onLoaded 目标引用覆盖。** C++ 接管完整目标覆盖与 localID 查找，使用现有私有标记，只在实际 helper 源码与同一脚本来源匹配时接管；未知 helper 保留原调用，未新增公开接口或 JSB 算法，Web 不改。真实跨 Node/ScriptComponent 非空图的72个区间与冻结播放器结果/轨迹一致，applyTargetOverrides/getTarget 的脚本区间分别由72/56降至0；原有嵌套展开和组件视图仍使72个区间全部含引擎 JS，未签收 onLoaded 完整 Native。动态 getter、映射、路径、键转换、异常停止、列表变更、重入、GC/VM 与 OFF/普通 Release、未知 helper 校准通过；初版属性键二次转换的失败证据保留并修复。选定既有回归另274个区间零引擎 JS，格式与局部栈门禁通过。继续目标映射生成、完整嵌套/挂载/移除/属性覆盖、组件视图及 Scene/SceneGlobals；完整发布门禁保持开放。[职责与验收范围](native-prefab-runtime.md#onloaded-目标引用覆盖的原生执行) · [证据](acceptance/native-2d-20261201/native-prefab-target-overrides.json)
+
 **2026-12-01 缓存脚本残留归属复核。** 最后两个区间来自测试读取废弃的 Mask.Type.ELLIPSE，正常复制算法不因此需要新增兼容绑定。独立夹具保留原用例与全部断言，用 GRAPHICS_ELLIPSE 验证正常路径，另以旧别名作为明确计数的正校准。新旧播放器均为64个正常区间零引擎 JS、两个旧别名区间执行脚本；普通 Release/OFF 公开结果一致。产品源码未改，不能称为新运行时优化。下一真实实现目标为 Prefab.onLoaded 的完整目标映射/覆盖、嵌套展开、挂载/移除与属性覆盖，再联调 Scene/SceneGlobals；使用真实非空图和异常/重入/所有权门禁。完整图及整帧发布继续未签收。[归属与后续依赖](native-prefab-runtime.md#缓存剩余区间的范围纠正) · [证据](acceptance/native-2d-20261201/native-prefab-cache-scope.json)
 
 **2026-11-30 Windows 空日志启动诊断。** 保留原 `0xc0000008` 失败；同一冻结播放器复用目录十次、新目录诊断二十次及普通启动二十次均未复现，因此不关闭稳定性门禁。新增独立 Windows 异常捕获宿主及使用真实夹具的新目录重复运行器，记录 DLL 加载、故障线程和转储；故障校准证明可在没有玩家输出时捕获无效句柄异常。诊断宿主不参与引擎构建，普通和调试启动证据分开保存，继续排查实际原因。[复现工具与范围](native-startup-diagnostics.md)
