@@ -6,6 +6,18 @@
 #include "core/scene-graph/NodeCloneContext.h"
 
 namespace cc {
+struct Prefab::Cache {
+    Node *root;
+    void *metadata;
+    CacheCleanup cleanup;
+    size_t references{1};
+    ~Cache() {
+        if (cleanup) cleanup(metadata);
+        root->destroyImmediate();
+        root->release();
+    }
+};
+
 Prefab::Prefab() = default;
 Prefab::~Prefab() {
     clearNativeCache();
@@ -15,28 +27,75 @@ Prefab::~Prefab() {
 void Prefab::clearNativeCache() {
     auto *previous = _nativeCache;
     _nativeCache = nullptr;
-    if (previous) {
-        previous->destroyImmediate();
-        previous->release();
+    releaseCache(previous);
+}
+
+Prefab::Cache *Prefab::retainCache() const {
+    if (_nativeCache) ++_nativeCache->references;
+    return _nativeCache;
+}
+
+void Prefab::releaseCache(Cache *cache) {
+    if (cache && --cache->references == 0) delete cache;
+}
+
+Node *Prefab::instantiateCache(Cache *cache, NodeCloneContext &context) {
+    if (!cache) return nullptr;
+    ++cache->references;
+    auto *previous = context._snapshotMetadata;
+    context._snapshotMetadata = cache->metadata;
+    Node *result;
+    try {
+        result = context.clone(cache->root);
+    } catch (...) {
+        context._snapshotMetadata = previous;
+        releaseCache(cache);
+        throw;
     }
+    context._snapshotMetadata = previous;
+    releaseCache(cache);
+    return result;
 }
 
 bool Prefab::compileCreateFunction() {
-    if (!isObjectValid(this)) return false;
+    NodeCloneContext capture;
+    return compileCreateFunction(capture, nullptr, nullptr);
+}
+
+bool Prefab::compileCreateFunction(NodeCloneContext &capture, void *metadata, CacheCleanup cleanup) {
+    if (!isObjectValid(this)) {
+        if (cleanup) cleanup(metadata);
+        return false;
+    }
     const bool retained = getRefCount() != 0;
     if (retained) addRef();
     bool compiled = false;
+    Node *snapshot = nullptr;
     try {
-        NodeCloneContext context;
-        if (auto *snapshot = context.capture(_data)) {
-            clearNativeCache();
-            _nativeCache = snapshot;
+        snapshot = capture.capture(_data);
+        if (snapshot && isObjectValid(this)) {
+            auto *next = new Cache{snapshot, metadata, cleanup};
+            snapshot = nullptr;
+            cleanup = nullptr;
+            auto *previous = _nativeCache;
+            _nativeCache = next;
+            releaseCache(previous);
             compiled = true;
         }
     } catch (...) {
+        if (snapshot) {
+            snapshot->destroyImmediate();
+            snapshot->release();
+        }
+        if (cleanup) cleanup(metadata);
         if (retained) release();
         throw;
     }
+    if (snapshot) {
+        snapshot->destroyImmediate();
+        snapshot->release();
+    }
+    if (cleanup) cleanup(metadata);
     if (retained) release();
     return compiled;
 }
@@ -70,11 +129,11 @@ Node *Prefab::instantiate(NodeCloneContext &context) {
     if (retained) addRef();
     Node *result = nullptr;
     try {
-        const bool cached = !context.hasAdapter() &&
-                            (_optimizationPolicy == OptimizationPolicy::MULTI_INSTANCE ||
-                             (_optimizationPolicy != OptimizationPolicy::SINGLE_INSTANCE && _instantiatedTimes + 1 >= 3));
-        if (_data && isObjectValid(_data) && (!cached || _nativeCache || compileCreateFunction())) {
-            result = context.clone(cached ? _nativeCache : _data);
+        const bool cached = _optimizationPolicy == OptimizationPolicy::MULTI_INSTANCE ||
+                            (_optimizationPolicy != OptimizationPolicy::SINGLE_INSTANCE && _instantiatedTimes + 1 >= 3);
+        if (_data && isObjectValid(_data)) {
+            const bool ready = !cached || _nativeCache || context.hasAdapter() || compileCreateFunction();
+            if (ready) result = cached && _nativeCache ? instantiateCache(_nativeCache, context) : context.clone(_data);
         }
         if (result) ++_instantiatedTimes;
     } catch (...) {

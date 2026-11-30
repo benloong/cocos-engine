@@ -31,6 +31,8 @@ public:
         bool (*copyNodeMetadata)(void *, const Node *, Node *, NodeCloneContext &){nullptr};
         bool (*copyComponentMetadata)(void *, const Component *, Component *, NodeCloneContext &){nullptr};
         Node *(*createNode)(void *, const Node *, NodeCloneContext &, bool &handled){nullptr};
+        // Explicit snapshot writer. Capture never calls create/createNode.
+        bool (*capture)(void *, const ScriptComponent *, ScriptComponent *, NodeCloneContext &){nullptr};
     };
     NodeCloneContext();
     explicit NodeCloneContext(Adapter adapter);
@@ -43,6 +45,7 @@ public:
     // initialized; script identities require their own capture adapter.
     Node *capture(const Node *source);
     bool hasAdapter() const;
+    void *getSnapshotMetadata() const { return _snapshotMetadata; }
     Node *resolve(const Node *source) const;
     Component *resolve(const Component *source) const;
     template <class T>
@@ -54,6 +57,7 @@ public:
     bool visitObjects(void *data, bool (*visit)(void *, const CCObject *, CCObject *)) const;
 
 private:
+    friend class Prefab;
     struct NodePair {
         const Node *source;
         Node *target;
@@ -71,6 +75,7 @@ private:
     Node *cloneGraph(const Node *source, bool dontSyncChildPrefab, bool initialize);
     CCObject *mapped(const CCObject *source) const;
     Adapter _adapter;
+    void *_snapshotMetadata{nullptr};
     Error _error{Error::NONE};
     bool _used{false};
     bool _collecting{true};

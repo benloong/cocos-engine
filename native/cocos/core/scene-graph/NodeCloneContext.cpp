@@ -11,7 +11,7 @@ NodeCloneContext::NodeCloneContext() = default;
 NodeCloneContext::NodeCloneContext(Adapter adapter) : _adapter(adapter) {}
 
 bool NodeCloneContext::hasAdapter() const {
-    return _adapter.copy || _adapter.create || _adapter.prepare || _adapter.copyNodeMetadata || _adapter.copyComponentMetadata || _adapter.createNode;
+    return _adapter.copy || _adapter.create || _adapter.prepare || _adapter.copyNodeMetadata || _adapter.copyComponentMetadata || _adapter.createNode || _adapter.capture;
 }
 
 NodeCloneContext::~NodeCloneContext() {
@@ -61,7 +61,7 @@ bool NodeCloneContext::includeNode(const Node *source) {
     const auto firstComponent = _components.size();
     for (auto *component : source->getComponents()) {
         if (!isObjectValid(component)) continue;
-        if (_capturing && dynamic_cast<const ScriptComponent *>(component)) {
+        if (_capturing && !_adapter.capture && dynamic_cast<const ScriptComponent *>(component)) {
             _error = Error::SCRIPT_ADAPTER_REQUIRED;
             return false;
         }
@@ -94,11 +94,12 @@ bool NodeCloneContext::includeNode(const Node *source) {
 }
 
 bool NodeCloneContext::copyScript(const ScriptComponent *source, ScriptComponent *target) {
-    if (!_adapter.copy) {
+    const auto copy = _capturing ? _adapter.capture : _adapter.copy;
+    if (!copy) {
         _error = Error::SCRIPT_ADAPTER_REQUIRED;
         return false;
     }
-    return _adapter.copy(_adapter.data, source, target, *this);
+    return copy(_adapter.data, source, target, *this);
 }
 
 bool NodeCloneContext::visitObjects(void *data, bool (*visit)(void *, const CCObject *, CCObject *)) const {
@@ -116,7 +117,10 @@ Node *NodeCloneContext::clone(const Node *source, bool dontSyncChildPrefab) {
 }
 
 Node *NodeCloneContext::capture(const Node *source) {
-    if (hasAdapter()) return nullptr;
+    if (hasAdapter() && !_adapter.capture) {
+        _error = Error::SCRIPT_ADAPTER_REQUIRED;
+        return nullptr;
+    }
     _capturing = true;
     return cloneGraph(source, false, false);
 }
@@ -128,7 +132,7 @@ Node *NodeCloneContext::cloneGraph(const Node *source, bool dontSyncChildPrefab,
     _collecting = false;
     for (auto &pair : _nodes) {
         bool handled = false;
-        auto *target = _adapter.createNode ? _adapter.createNode(_adapter.data, pair.source, *this, handled) : nullptr;
+        auto *target = !_capturing && _adapter.createNode ? _adapter.createNode(_adapter.data, pair.source, *this, handled) : nullptr;
         if (!handled) target = pair.source->createCloneInstance();
         if (!target || target == pair.source || typeid(*target) != typeid(*pair.source)) {
             if (target) target->release();
@@ -162,8 +166,8 @@ Node *NodeCloneContext::cloneGraph(const Node *source, bool dontSyncChildPrefab,
     for (const auto index : _componentConstructionOrder) {
         auto &pair = _components[index];
         const auto *script = dynamic_cast<const ScriptComponent *>(pair.source);
-        auto *target = script && _adapter.create ? _adapter.create(_adapter.data, script, *this) : pair.source->createCloneInstance();
-        if (!target && script && _adapter.create) {
+        auto *target = !_capturing && script && _adapter.create ? _adapter.create(_adapter.data, script, *this) : pair.source->createCloneInstance();
+        if (!target && !_capturing && script && _adapter.create) {
             _error = Error::COPY_FAILED;
             return nullptr;
         }

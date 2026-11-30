@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <stdexcept>
+#include <unordered_map>
 #include "2d/components/Sprite.h"
 #include "2d/framework/Button.h"
 #include "2d/framework/UIOpacity.h"
@@ -226,6 +227,139 @@ void scriptsAndReentrancy() {
     root->destroyImmediate();
     root->release();
 }
+struct ScriptSnapshot {
+    struct Field {
+        int value;
+        cc::Node *owner;
+    };
+    const std::unordered_map<const cc::ScriptComponent *, int> *source;
+    std::unordered_map<const cc::ScriptComponent *, Field> fields;
+    int *released;
+    bool fail{false};
+    bool throws{false};
+};
+void releaseSnapshot(void *data) noexcept {
+    auto *snapshot = static_cast<ScriptSnapshot *>(data);
+    ++*snapshot->released;
+    delete snapshot;
+}
+cc::NodeCloneContext::Adapter snapshotAdapter(ScriptSnapshot *snapshot) {
+    cc::NodeCloneContext::Adapter adapter;
+    adapter.data = snapshot;
+    adapter.capture = [](void *data, const cc::ScriptComponent *source, cc::ScriptComponent *target, cc::NodeCloneContext &context) {
+        auto &snapshot = *static_cast<ScriptSnapshot *>(data);
+        snapshot.fields.emplace(target, ScriptSnapshot::Field{snapshot.source->at(source), context.resolve(source->getNode())});
+        if (snapshot.throws) throw std::runtime_error("original snapshot error");
+        return !snapshot.fail;
+    };
+    adapter.create = [](void *, const cc::ScriptComponent *, cc::NodeCloneContext &) -> cc::ScriptComponent * {
+        check(false, "capture must not call user component constructor");
+        return nullptr;
+    };
+    adapter.createNode = [](void *, const cc::Node *, cc::NodeCloneContext &, bool &) -> cc::Node * {
+        check(false, "capture must not call user Node constructor");
+        return nullptr;
+    };
+    return adapter;
+}
+void scriptCache() {
+    cc::Prefab prefab;
+    auto *root = new cc::Node("script snapshot");
+    root->addRef();
+    auto *child = new cc::Node("child");
+    root->addChild(child);
+    auto *first = child->addScriptComponent("Child");
+    auto *second = root->addScriptComponent("Parent");
+    std::unordered_map<const cc::ScriptComponent *, int> fields{{first, 17}, {second, 23}};
+    int released = 0;
+    prefab.setData(root);
+    prefab.setOptimizationPolicy(cc::Prefab::OptimizationPolicy::MULTI_INSTANCE);
+    auto *payload = new ScriptSnapshot{&fields, {}, &released};
+    {
+        cc::NodeCloneContext capture(snapshotAdapter(payload));
+        check(prefab.compileCreateFunction(capture, payload, releaseSnapshot), "script metadata snapshot compiled");
+        check(payload->fields.size() == 2 && prefab.getInstantiationCount() == 0, "capture writes each script once without instantiation");
+    }
+    payload->source = nullptr;
+    fields[first] = 101;
+    fields[second] = 103;
+    struct State {
+        std::vector<int> copied;
+        std::vector<ccstd::string> constructed;
+        cc::Prefab *retire{nullptr};
+        bool throws{false};
+    } state;
+    cc::NodeCloneContext::Adapter adapter;
+    adapter.data = &state;
+    adapter.create = [](void *data, const cc::ScriptComponent *source, cc::NodeCloneContext &context) {
+        auto &state = *static_cast<State *>(data);
+        check(context.getSnapshotMetadata() != nullptr, "cache metadata available during constructor");
+        if (state.throws) throw std::runtime_error("original cached constructor error");
+        state.constructed.push_back(source->getScriptClassId());
+        if (state.retire) state.retire->destruct();
+        return cc::Component::create<cc::ScriptComponent>(source->getScriptClassId(), 0, 0);
+    };
+    adapter.copy = [](void *data, const cc::ScriptComponent *source, cc::ScriptComponent *target, cc::NodeCloneContext &context) {
+        const auto &snapshot = *static_cast<ScriptSnapshot *>(context.getSnapshotMetadata());
+        const auto field = snapshot.fields.at(source);
+        check(context.resolve(field.owner) == target->getNode(), "captured script reference remaps to actual native owner");
+        static_cast<State *>(data)->copied.push_back(field.value);
+        return true;
+    };
+    for (int i = 0; i < 50; ++i) {
+        cc::NodeCloneContext context(adapter);
+        auto *clone = prefab.instantiate(context);
+        check(clone && context.getSnapshotMetadata() == nullptr, "cached script graph completes and clears callback metadata");
+        check(state.constructed == std::vector<ccstd::string>{"Child", "Parent"} && state.copied == std::vector<int>{17, 23}, "actual constructors run once in child-first order with captured fields");
+        clone->destroyImmediate();
+        clone->release();
+        state.constructed.clear();
+        state.copied.clear();
+    }
+    for (const bool throws : {false, true}) {
+        auto *failed = new ScriptSnapshot{&fields, {}, &released, !throws, throws};
+        cc::NodeCloneContext capture(snapshotAdapter(failed));
+        try {
+            check(!prefab.compileCreateFunction(capture, failed, releaseSnapshot), "failed snapshot rejected");
+            check(!throws, "missing snapshot exception");
+        } catch (const std::runtime_error &error) {
+            check(throws && ccstd::string(error.what()) == "original snapshot error", "snapshot exception preserved");
+        }
+    }
+    check(released == 2 && prefab.getInstantiationCount() == 50, "failed capture cleans metadata once and preserves successful count");
+    state.throws = true;
+    {
+        cc::NodeCloneContext context(adapter);
+        try {
+            prefab.instantiate(context);
+            check(false, "missing cached constructor exception");
+        } catch (const std::runtime_error &error) {
+            check(ccstd::string(error.what()) == "original cached constructor error" && !context.getSnapshotMetadata(), "constructor exception and metadata scope preserved");
+        }
+    }
+    state.throws = false;
+    auto *kept = prefab.retainCache();
+    state.retire = &prefab;
+    {
+        cc::NodeCloneContext context(adapter);
+        auto *clone = prefab.instantiate(context);
+        check(clone && released == 2, "cache survives owner retirement during actual constructor");
+        clone->destroyImmediate();
+        clone->release();
+    }
+    state.retire = nullptr;
+    {
+        cc::NodeCloneContext context(adapter);
+        auto *clone = cc::Prefab::instantiateCache(kept, context);
+        check(clone && released == 2, "retained creating function can outlive Prefab ownership");
+        clone->destroyImmediate();
+        clone->release();
+    }
+    cc::Prefab::releaseCache(kept);
+    check(released == 3 && root->getRefCount() == 1, "last cache reference retires metadata and native graph once");
+    root->destroyImmediate();
+    root->release();
+}
 } // namespace
 int main() {
     check(!se::ScriptEngine::getInstance()->isValid(), "no script VM before test");
@@ -233,6 +367,7 @@ int main() {
     nativeGraph();
     nativeCache();
     scriptsAndReentrancy();
+    scriptCache();
     check(!se::ScriptEngine::getInstance()->isValid(), "no script VM created");
-    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150");
+    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50");
 }

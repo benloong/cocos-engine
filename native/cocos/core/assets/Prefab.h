@@ -29,12 +29,19 @@ public:
     void destruct() override;
 
 #ifndef SWIG
+    struct Cache;
+    using CacheCleanup = void (*)(void *) noexcept;
     // Each successful result transfers one reference to its caller. A fresh
     // context supplies the optional script adapter and graph-copy transaction.
     Node *instantiate();
     Node *instantiate(NodeCloneContext &context);
     // Internal native graph cache. Script metadata plans remain binding-private.
     bool compileCreateFunction();
+    // Takes metadata ownership on every outcome, including capture failure.
+    bool compileCreateFunction(NodeCloneContext &capture, void *metadata, CacheCleanup cleanup);
+    Cache *retainCache() const;
+    static void releaseCache(Cache *cache);
+    static Node *instantiateCache(Cache *cache, NodeCloneContext &context);
     double getInstantiationCount() const { return _instantiatedTimes; }
     void setInstantiationCount(double value) { _instantiatedTimes = value; }
     using DataChangedCallback = void (*)(Prefab *);
@@ -47,7 +54,9 @@ protected:
 private:
     void clearNativeCache();
     Node *_data{nullptr};
-    Node *_nativeCache{nullptr};
+#ifndef SWIG
+    Cache *_nativeCache{nullptr};
+#endif
     OptimizationPolicy _optimizationPolicy{OptimizationPolicy::AUTO};
     bool _persistent{false};
     double _instantiatedTimes{0.0};
