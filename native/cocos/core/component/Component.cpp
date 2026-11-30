@@ -32,6 +32,7 @@
 #include "core/component/NodeActivator.h"
 #include "core/data/DeferredDestroy.h"
 #include "core/scene-graph/Node.h"
+#include "core/scene-graph/NodeCloneContext.h"
 #include "core/utils/IDGenerator.h"
 
 namespace cc {
@@ -40,10 +41,17 @@ Component *Component::createCloneInstance() const {
     return typeid(*this) == typeid(Component) ? Component::create<Component>() : nullptr;
 }
 
-bool Component::copyCloneState(Component &target, NodeCloneContext &) const {
-    target.setName(getName());
-    target._objFlags = _objFlags & Flags::PERSISTENT_MASK;
-    target._enabled = _enabled;
+uint32_t Component::getClonePatch() const {
+    return (!getName().empty() ? NodeCloneContext::NAME : 0U) |
+           (_objFlags != Flags::ZERO ? NodeCloneContext::FLAGS : 0U) |
+           (!_enabled ? NodeCloneContext::ENABLED : 0U);
+}
+
+bool Component::copyCloneState(Component &target, NodeCloneContext &context) const {
+    const auto mask = context.getCopyPatch(this);
+    if (mask & NodeCloneContext::NAME) target.setName(getName());
+    if (mask & NodeCloneContext::FLAGS) target._objFlags = _objFlags & Flags::PERSISTENT_MASK;
+    if (mask & NodeCloneContext::ENABLED) target._enabled = _enabled;
     return true;
 }
 

@@ -109,6 +109,7 @@ public:
 
 protected:
     virtual Component *createCloneInstance() const;
+    uint32_t getClonePatch() const;
     virtual bool copyCloneState(Component &target, NodeCloneContext &context) const;
     virtual bool collectCloneDependencies(NodeCloneContext &) const { return true; }
     virtual bool ownsCloneRuntimeChild(const Node *) const { return false; }

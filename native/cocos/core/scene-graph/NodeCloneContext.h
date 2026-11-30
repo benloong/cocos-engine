@@ -14,6 +14,34 @@ class ScriptComponent;
 // script type. Each successful result transfers one reference to its caller.
 class NodeCloneContext final {
 public:
+    enum Field : uint32_t {
+        NAME = 1U << 0,
+        FLAGS = 1U << 1,
+        ENABLED = 1U << 2,
+        ACTIVE = 1U << 3,
+        STATIC = 1U << 4,
+        LAYER = 1U << 5,
+        MOBILITY = 1U << 6,
+        POSITION_X = 1U << 7,
+        POSITION_Y = 1U << 8,
+        POSITION_Z = 1U << 9,
+        ROTATION_X = 1U << 10,
+        ROTATION_Y = 1U << 11,
+        ROTATION_Z = 1U << 12,
+        ROTATION_W = 1U << 13,
+        SCALE_X = 1U << 14,
+        SCALE_Y = 1U << 15,
+        SCALE_Z = 1U << 16,
+        EULER_X = 1U << 17,
+        EULER_Y = 1U << 18,
+        EULER_Z = 1U << 19,
+        SKEW_TYPE = 1U << 20,
+        SKEW_X = 1U << 21,
+        SKEW_Y = 1U << 22,
+        CHILDREN = 1U << 23,
+        COMPONENTS = 1U << 24,
+    };
+    using Patches = std::unordered_map<const CCObject *, uint32_t>;
     enum class Error { NONE,
                        INVALID_SOURCE,
                        UNSUPPORTED_NODE,
@@ -46,6 +74,9 @@ public:
     Node *capture(const Node *source);
     bool hasAdapter() const;
     void *getSnapshotMetadata() const { return _snapshotMetadata; }
+    bool copiesField(const CCObject *source, Field field) const;
+    uint32_t getCopyPatch(const CCObject *source) const;
+    bool appliesPatches() const { return _patches != nullptr; }
     Node *resolve(const Node *source) const;
     Component *resolve(const Component *source) const;
     template <class T>
@@ -61,6 +92,8 @@ private:
     struct NodePair {
         const Node *source;
         Node *target;
+        bool hasChildren{false};
+        bool hasComponents{false};
     };
     struct ComponentPair {
         const Component *source;
@@ -76,6 +109,8 @@ private:
     CCObject *mapped(const CCObject *source) const;
     Adapter _adapter;
     void *_snapshotMetadata{nullptr};
+    const Patches *_patches{nullptr};
+    Patches _capturedPatches;
     Error _error{Error::NONE};
     bool _used{false};
     bool _collecting{true};

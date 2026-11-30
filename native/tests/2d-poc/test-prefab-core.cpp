@@ -158,6 +158,81 @@ void nativeCache() {
     root->release();
     check(destroyed == 1, "unsupported source released once");
 }
+void defaultPatches() {
+    cc::Prefab prefab;
+    auto *root = new cc::Node();
+    root->addRef();
+    root->setName("");
+    prefab.setData(root);
+    prefab.setOptimizationPolicy(cc::Prefab::OptimizationPolicy::MULTI_INSTANCE);
+    bool constructorActive = false;
+    cc::NodeCloneContext::Adapter adapter;
+    adapter.data = &constructorActive;
+    adapter.createNode = [](void *data, const cc::Node *, cc::NodeCloneContext &, bool &handled) {
+        handled = true;
+        auto *node = new cc::Node("constructor");
+        node->addRef();
+        node->setActive(*static_cast<bool *>(data));
+        node->setPosition(13, 17, 19);
+        node->setScale(2, 3, 4);
+        node->setRotation(0.1F, 0.2F, 0.3F, 0.9F);
+        node->setLayer(1U << 24);
+        node->setMobility(cc::MobilityMode::Movable);
+        node->_objFlags |= cc::CCObject::Flags::DONT_SAVE;
+        node->addChild(new cc::Node("constructor child"));
+        auto *component = node->addComponent<cc::UITransform>();
+        component->setName("constructor component");
+        component->setEnabled(false);
+        return node;
+    };
+    root->setPosition(0.0000005F, 0, 0);
+    check(prefab.compileCreateFunction(), "compile near-default transform");
+    {
+        cc::NodeCloneContext context(adapter);
+        auto *clone = prefab.instantiate(context);
+        check(clone && !context.appliesPatches(), "cache patch scope restored on success");
+        check(clone->getName() == "constructor" && !clone->isActive() && clone->getLayer() == (1U << 24) && clone->getMobility() == cc::MobilityMode::Movable, "default scalar fields preserve constructor state");
+        check(clone->getPosition().approxEquals({13, 17, 19}) && clone->getScale().approxEquals({2, 3, 4}) && clone->getRotation().w == 0.9F, "approximately default tuples omit all components");
+        check(!!(clone->_objFlags & cc::CCObject::Flags::DONT_SAVE) && clone->getChildren().size() == 1 && clone->getChildren()[0]->getName() == "constructor child", "default flags and empty child array are omitted");
+        check(clone->getComponents().size() == 1 && clone->getComponent<cc::UITransform>()->getName() == "constructor component", "empty component array preserves constructor component");
+        clone->destroyImmediate();
+        clone->release();
+    }
+    {
+        cc::NodeCloneContext context(adapter);
+        auto *clone = context.clone(root);
+        check(clone && clone->getName().empty() && clone->isActive() && clone->getPosition().x == root->getPosition().x, "ordinary clone still copies every source scalar");
+        check(clone->getChildren().empty() && clone->getComponents().empty() && !(clone->_objFlags & cc::CCObject::Flags::DONT_SAVE), "ordinary clone still replaces constructor topology and flags");
+        clone->destroyImmediate();
+        clone->release();
+    }
+    constructorActive = true;
+    root->setName("stored");
+    root->setActive(false);
+    root->setLayer(7);
+    root->setMobility(cc::MobilityMode::Stationary);
+    root->setPosition(5, 0.0000005F, 0);
+    root->setScale(7, 1, 1);
+    root->setRotation(2, 0, 0, 1);
+    root->_objFlags = cc::CCObject::Flags::IS_START_CALLED;
+    root->addChild(new cc::Node("stored child"));
+    root->addComponent<cc::UITransform>()->setName("stored component");
+    check(prefab.compileCreateFunction(), "compile non-default field patches");
+    {
+        cc::NodeCloneContext context(adapter);
+        auto *clone = prefab.instantiate(context);
+        check(clone && clone->getName() == "stored" && !clone->isActive() && clone->getLayer() == 7 && clone->getMobility() == cc::MobilityMode::Stationary, "non-default scalars overwrite constructor state");
+        check(clone->getPosition().x == 5 && clone->getPosition().y == root->getPosition().y && clone->getPosition().z == 19 && clone->getScale().approxEquals({7, 3, 4}), "non-default tuples patch only differing components");
+        check(clone->getRotation().x == 2 && clone->getRotation().y == 0.2F && clone->getRotation().z == 0.3F && clone->getRotation().w == 0.9F, "quaternion component patch preserves constructor defaults");
+        check(!(clone->_objFlags & cc::CCObject::Flags::PERSISTENT_MASK), "transient source flags still capture a zero persistent assignment");
+        check(clone->getChildren().size() == 1 && clone->getChildren()[0]->getName() == "stored child" && clone->getComponents().size() == 1 && clone->getComponent<cc::UITransform>()->getName() == "stored component", "nonempty serialized arrays replace constructor topology");
+        clone->destroyImmediate();
+        clone->release();
+    }
+    prefab.destruct();
+    root->destroyImmediate();
+    root->release();
+}
 struct AdapterState {
     cc::Prefab *prefab;
     cc::Node *replacement{nullptr};
@@ -297,7 +372,11 @@ void scriptCache() {
         if (state.throws) throw std::runtime_error("original cached constructor error");
         state.constructed.push_back(source->getScriptClassId());
         if (state.retire) state.retire->destruct();
-        return cc::Component::create<cc::ScriptComponent>(source->getScriptClassId(), 0, 0);
+        auto *result = cc::Component::create<cc::ScriptComponent>(source->getScriptClassId(), 0, 0);
+        result->setName("constructor component");
+        result->setEnabled(false);
+        result->_objFlags |= cc::CCObject::Flags::DONT_SAVE;
+        return result;
     };
     adapter.copy = [](void *data, const cc::ScriptComponent *source, cc::ScriptComponent *target, cc::NodeCloneContext &context) {
         const auto &snapshot = *static_cast<ScriptSnapshot *>(context.getSnapshotMetadata());
@@ -310,6 +389,8 @@ void scriptCache() {
         cc::NodeCloneContext context(adapter);
         auto *clone = prefab.instantiate(context);
         check(clone && context.getSnapshotMetadata() == nullptr, "cached script graph completes and clears callback metadata");
+        auto *script = clone->getComponent<cc::ScriptComponent>();
+        check(script && !script->isEnabled() && script->getName() == "constructor component" && !!(script->_objFlags & cc::CCObject::Flags::DONT_SAVE), "default ScriptComponent base fields preserve actual constructor state");
         check(state.constructed == std::vector<ccstd::string>{"Child", "Parent"} && state.copied == std::vector<int>{17, 23}, "actual constructors run once in child-first order with captured fields");
         clone->destroyImmediate();
         clone->release();
@@ -334,7 +415,7 @@ void scriptCache() {
             prefab.instantiate(context);
             check(false, "missing cached constructor exception");
         } catch (const std::runtime_error &error) {
-            check(ccstd::string(error.what()) == "original cached constructor error" && !context.getSnapshotMetadata(), "constructor exception and metadata scope preserved");
+            check(ccstd::string(error.what()) == "original cached constructor error" && !context.getSnapshotMetadata() && !context.appliesPatches(), "constructor exception and metadata scope preserved");
         }
     }
     state.throws = false;
@@ -366,8 +447,9 @@ int main() {
     ownership();
     nativeGraph();
     nativeCache();
+    defaultPatches();
     scriptsAndReentrancy();
     scriptCache();
     check(!se::ScriptEngine::getInstance()->isValid(), "no script VM created");
-    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50");
+    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2");
 }

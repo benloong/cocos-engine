@@ -623,6 +623,7 @@ public:
 
 protected:
     virtual Node *createCloneInstance() const;
+    uint32_t getClonePatch() const;
     virtual bool copyCloneState(Node &target, NodeCloneContext &context) const;
 
 private:

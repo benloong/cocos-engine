@@ -94,6 +94,20 @@ GC 前只在存在额外原生引用时保活函数，包括正在进行的调�
 
 下一步将指令中的 Node/Component 行对应到原生克隆事务的唯一实例，脚本行复用真实构造适配器，补齐默认字段省略的原生配置补丁；用户构造可改变默认状态，不能用无条件配置复制覆盖这些状态。随后统一自动编译、策略、已有根重定向及缓存所有权，扩展完整 2D/Asset 矩阵、嵌套/覆盖和场景。完整 Native Prefab、当前源码全队列、七配置回退、启动稳定性、性能及其他平台继续开放。证据见[V8 计划所有权检查点](acceptance/native-2d-20261130/native-prefab-plan-ownership-checkpoint.json)，复验命令为 `node native/tests/2d-poc/verify-prefab-plan-ownership.cjs`。
 
+## 原生配置默认字段补丁
+
+原生快照现在记录 Node 与 Component 基础字段的写入位图。位图按捕获时的配置计算，随 Cache 的原生图一起持有；实际缓存实例化只写入标记的字段。普通 Node 克隆和捕获本身继续完整复制，不应用这些省略规则。补丁指针与元数据指针一样仅在当前实例化期间有效，正常返回和异常均恢复原值。
+
+Node 的名称、flags、激活、层级层、mobility、静态/倾斜配置和本地变换按原生基础默认值决定是否写入。向量/四元数组先按相对误差1e-6判断是否整体等于默认值；非默认组只写入严格不同的分量。因此源 position=(5,0,0) 与构造 position=(13,17,19) 得到(5,17,19)，而整体落在默认误差内的组完全省略。旋转补丁使原生 Euler 派生缓存失效。V8 数学镜像、动态默认工厂及自定义元数据仍须由后续适配器补齐，不据此签收这些范围。
+
+Component 基础 name、enabled 和 flags 同样省略默认值，避免源 enabled=true 覆盖真实构造设置的 false。flags 的写入标记在剥离瞬态位之前计算：源 flags 含瞬态位时，即使持久掩码结果为零，仍必须写入零。空的已收集 children/components 配置省略，保留构造产生的拓扑；非空配置仍替换它们。构造的根继续脱离父节点。Node 的构造默认名“New Node”不等于序列化默认空字符串，因此该名称应写入，而不是被省略。
+
+ON/OFF 的 C++ 核心用例分别覆盖默认字段与非默认补丁两组、普通复制对照，以及50轮脚本缓存构造状态保留；每侧另通过150次内置缓存和原有四项核心回归，始末均无 VM。真实 JSB 的新增12个区间在旧播放器和新播放器间完整一致，覆盖动态 Node/ScriptComponent 构造、数学分量和拓扑规则。真实 V8 指令路径仍然独立执行；这份参考不代替 NodeCloneContext 的 V8 适配验收。
+
+同批1,570个既有零引擎脚本区间、8个触摸包、64个缓存区间（残留6个）、50个实际脚本构造、36个克隆、20个 Root 所有权、11组组件包装所有权、计划 GC/VM 和组合绘制回归通过。普通 Release 的参考及计划所有权单独记录。首次编译的强类型 Flags 比较错误和首次用例的名称默认值假设错误均保留诊断，修正后复测。C++ 改动范围符合 clang-format 12.0.1；调度外层64字节、主体27,496字节。
+
+本批补齐原生基础配置的默认值省略，未新增 JSB/Web 实现或 C++ 编解码。已有根重定向、V8 可修改默认值/字段适配、原生图与 V8 指令内核合并、完整缓存矩阵、嵌套和 Scene/SceneGlobals 继续开放；发布回退、稳定性、性能和其他平台尚未签收。证据见[默认配置补丁检查点](acceptance/native-2d-20261130/native-prefab-default-patches-checkpoint.json)，复验命令为 `node native/tests/2d-poc/verify-prefab-default-patches.cjs`。
+
 ## 公开绑定与薄壳检查点
 
 产品提交 `a7a5ee2186` 将公开 Prefab 接到 `jsb.Prefab`，通过原生构造代理保持必须使用 new、实际派生原型及唯一类注册。Native 专用 `prefab.jsb.ts` 只补充 data、optimizationPolicy、persistent 的序列化/编辑器元数据和运行时引用；旧播放器及 Director OFF 使用与共享源码逐字节一致的 Native 专用兼容快照。Web 的 Prefab 源码不改。

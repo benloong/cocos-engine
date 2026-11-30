@@ -24,7 +24,10 @@
 
 #include "core/scene-graph/Node.h"
 #include <algorithm>
+#include <cmath>
+#include <initializer_list>
 #include <typeinfo>
+#include <utility>
 #include "2d/framework/Canvas.h"
 #include "2d/framework/RenderRoot2D.h"
 #include "2d/framework/UIComponentType.h"
@@ -333,21 +336,90 @@ Node *Node::createCloneInstance() const {
     return node;
 }
 
-bool Node::copyCloneState(Node &target, NodeCloneContext &) const {
-    target._name = _name;
-    target._objFlags = _objFlags & Flags::PERSISTENT_MASK;
-    target._active = _active;
-    target._isStatic = _isStatic;
-    target._layer = _layer;
-    target._mobility = _mobility;
-    target._localPosition = _localPosition;
-    target._localRotation = _localRotation;
-    target._localScale = _localScale;
-    target._euler = _euler;
-    target._eulerDirty = _eulerDirty;
-    target._skewType = _skewType;
-    target._skewX = _skewX;
-    target._skewY = _skewY;
+namespace {
+uint32_t cloneTuplePatch(uint32_t first, std::initializer_list<std::pair<float, float>> coordinates) {
+    bool same = true;
+    for (const auto &part : coordinates) {
+        const double a = part.first, b = part.second;
+        if (!(std::fabs(a - b) <= 0.000001 * std::max({1.0, std::fabs(a), std::fabs(b)}))) same = false;
+    }
+    if (same) return 0;
+    uint32_t mask = 0;
+    for (const auto &part : coordinates) {
+        if (part.first != part.second) mask |= first;
+        first <<= 1;
+    }
+    return mask;
+}
+} // namespace
+
+uint32_t Node::getClonePatch() const {
+    using Fields = NodeCloneContext;
+    uint32_t mask = (!_name.empty() ? Fields::NAME : 0U) |
+                    (_objFlags != Flags::ZERO ? Fields::FLAGS : 0U) |
+                    (!_active ? Fields::ACTIVE : 0U) |
+                    (_isStatic ? Fields::STATIC : 0U) |
+                    (_layer != static_cast<uint32_t>(Layers::LayerList::DEFAULT) ? Fields::LAYER : 0U) |
+                    (_mobility != MobilityMode::Static ? Fields::MOBILITY : 0U) |
+                    (_skewType != static_cast<uint8_t>(SkewType::NONE) ? Fields::SKEW_TYPE : 0U) |
+                    (_skewX != 0.F ? Fields::SKEW_X : 0U) |
+                    (_skewY != 0.F ? Fields::SKEW_Y : 0U);
+    mask |= cloneTuplePatch(Fields::POSITION_X, {{_localPosition.x, 0.F}, {_localPosition.y, 0.F}, {_localPosition.z, 0.F}});
+    mask |= cloneTuplePatch(Fields::ROTATION_X, {{_localRotation.x, 0.F}, {_localRotation.y, 0.F}, {_localRotation.z, 0.F}, {_localRotation.w, 1.F}});
+    mask |= cloneTuplePatch(Fields::SCALE_X, {{_localScale.x, 1.F}, {_localScale.y, 1.F}, {_localScale.z, 1.F}});
+    mask |= cloneTuplePatch(Fields::EULER_X, {{_euler.x, 0.F}, {_euler.y, 0.F}, {_euler.z, 0.F}});
+    return mask;
+}
+
+bool Node::copyCloneState(Node &target, NodeCloneContext &context) const {
+    using Fields = NodeCloneContext;
+    if (!context.appliesPatches()) {
+        target._name = _name;
+        target._objFlags = _objFlags & Flags::PERSISTENT_MASK;
+        target._active = _active;
+        target._isStatic = _isStatic;
+        target._layer = _layer;
+        target._mobility = _mobility;
+        target._localPosition = _localPosition;
+        target._localRotation = _localRotation;
+        target._localScale = _localScale;
+        target._euler = _euler;
+        target._eulerDirty = _eulerDirty;
+        target._skewType = _skewType;
+        target._skewX = _skewX;
+        target._skewY = _skewY;
+        return true;
+    }
+    const auto mask = context.getCopyPatch(this);
+    if ((mask & Fields::NAME) != 0) target._name = _name;
+    if ((mask & Fields::FLAGS) != 0) target._objFlags = _objFlags & Flags::PERSISTENT_MASK;
+    if ((mask & Fields::ACTIVE) != 0) target._active = _active;
+    if ((mask & Fields::STATIC) != 0) target._isStatic = _isStatic;
+    if ((mask & Fields::LAYER) != 0) target._layer = _layer;
+    if ((mask & Fields::MOBILITY) != 0) target._mobility = _mobility;
+    const auto copy = [&](Fields::Field field, float source, float &destination) {
+        if ((mask & field) != 0) destination = source;
+    };
+    copy(Fields::POSITION_X, _localPosition.x, target._localPosition.x);
+    copy(Fields::POSITION_Y, _localPosition.y, target._localPosition.y);
+    copy(Fields::POSITION_Z, _localPosition.z, target._localPosition.z);
+    copy(Fields::ROTATION_X, _localRotation.x, target._localRotation.x);
+    copy(Fields::ROTATION_Y, _localRotation.y, target._localRotation.y);
+    copy(Fields::ROTATION_Z, _localRotation.z, target._localRotation.z);
+    copy(Fields::ROTATION_W, _localRotation.w, target._localRotation.w);
+    copy(Fields::SCALE_X, _localScale.x, target._localScale.x);
+    copy(Fields::SCALE_Y, _localScale.y, target._localScale.y);
+    copy(Fields::SCALE_Z, _localScale.z, target._localScale.z);
+    copy(Fields::EULER_X, _euler.x, target._euler.x);
+    copy(Fields::EULER_Y, _euler.y, target._euler.y);
+    copy(Fields::EULER_Z, _euler.z, target._euler.z);
+    if (!context.appliesPatches())
+        target._eulerDirty = _eulerDirty;
+    else if ((mask & Fields::ROTATION_X) != 0 || (mask & Fields::ROTATION_Y) != 0 || (mask & Fields::ROTATION_Z) != 0 || (mask & Fields::ROTATION_W) != 0)
+        target._eulerDirty = true;
+    if ((mask & Fields::SKEW_TYPE) != 0) target._skewType = _skewType;
+    copy(Fields::SKEW_X, _skewX, target._skewX);
+    copy(Fields::SKEW_Y, _skewY, target._skewY);
     return true;
 }
 

@@ -14,6 +14,16 @@ bool NodeCloneContext::hasAdapter() const {
     return _adapter.copy || _adapter.create || _adapter.prepare || _adapter.copyNodeMetadata || _adapter.copyComponentMetadata || _adapter.createNode || _adapter.capture;
 }
 
+bool NodeCloneContext::copiesField(const CCObject *source, Field field) const {
+    return (getCopyPatch(source) & field) != 0;
+}
+
+uint32_t NodeCloneContext::getCopyPatch(const CCObject *source) const {
+    if (!_patches) return UINT32_MAX;
+    const auto found = _patches->find(source);
+    return found == _patches->end() ? UINT32_MAX : found->second;
+}
+
 NodeCloneContext::~NodeCloneContext() {
     if (!_committed) {
         for (const auto &pair : _nodes) {
@@ -57,6 +67,7 @@ bool NodeCloneContext::includeNode(const Node *source) {
         _sources.push_back(const_cast<Node *>(source));
         const_cast<Node *>(source)->addRef();
     }
+    const auto nodeIndex = _nodes.size();
     _nodes.push_back({source, nullptr});
     const auto firstComponent = _components.size();
     for (auto *component : source->getComponents()) {
@@ -71,6 +82,7 @@ bool NodeCloneContext::includeNode(const Node *source) {
         _components.push_back({component, nullptr, source});
     }
     const auto componentEnd = _components.size();
+    _nodes[nodeIndex].hasComponents = componentEnd != firstComponent;
     for (const auto &child : source->getChildren()) {
         bool runtimeChild = false;
         for (auto *component : source->getComponents()) {
@@ -81,6 +93,7 @@ bool NodeCloneContext::includeNode(const Node *source) {
         }
         if (runtimeChild || !isObjectValid(child.get())) continue;
         _edges.push_back({source, child.get()});
+        _nodes[nodeIndex].hasChildren = true;
         if (!includeNode(child.get())) return false;
     }
     // Component-owned helper graphs are independent of the visible tree.
@@ -145,20 +158,23 @@ Node *NodeCloneContext::cloneGraph(const Node *source, bool dontSyncChildPrefab,
         // A user Node constructor may create default topology. The copied
         // native graph replaces it, while user-owned fields remain intact.
         target->removeFromParent();
+        const bool replaceChildren = copiesField(pair.source, CHILDREN);
+        const bool replaceComponents = copiesField(pair.source, COMPONENTS);
         std::vector<Node *> children;
-        for (const auto &child : target->getChildren()) {
-            child->addRef();
-            retainClone(child.get());
-            children.push_back(child.get());
-        }
+        if (replaceChildren)
+            for (const auto &child : target->getChildren()) {
+                child->addRef();
+                retainClone(child.get());
+                children.push_back(child.get());
+            }
         for (auto *child : children) child->removeFromParent();
-        std::vector<Component *> components = target->getComponents();
+        std::vector<Component *> components = replaceComponents ? target->getComponents() : std::vector<Component *>{};
         for (auto *component : components) {
             component->addRef();
             retainClone(component);
         }
         for (auto *component : components) target->removeComponent(component);
-        if (target->getParent() || !target->getChildren().empty() || !target->getComponents().empty()) {
+        if (target->getParent() || (replaceChildren && !target->getChildren().empty()) || (replaceComponents && !target->getComponents().empty())) {
             _error = Error::COPY_FAILED;
             return nullptr;
         }
@@ -199,12 +215,14 @@ Node *NodeCloneContext::cloneGraph(const Node *source, bool dontSyncChildPrefab,
         }
     }
     for (const auto &pair : _nodes) {
+        if (_capturing) _capturedPatches.emplace(pair.target, pair.source->getClonePatch() | (pair.hasChildren ? CHILDREN : 0U) | (pair.hasComponents ? COMPONENTS : 0U));
         if (!pair.source->copyCloneState(*pair.target, *this)) {
             _error = Error::COPY_FAILED;
             return nullptr;
         }
     }
     for (const auto &pair : _components) {
+        if (_capturing) _capturedPatches.emplace(pair.target, pair.source->getClonePatch());
         if (!pair.source->copyCloneState(*pair.target, *this)) {
             _error = Error::COPY_FAILED;
             return nullptr;

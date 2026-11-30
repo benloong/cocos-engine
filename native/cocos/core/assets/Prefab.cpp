@@ -1,5 +1,6 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "core/assets/Prefab.h"
+#include <utility>
 
 #include "base/memory/Memory.h"
 #include "core/scene-graph/Node.h"
@@ -11,6 +12,7 @@ struct Prefab::Cache {
     void *metadata;
     CacheCleanup cleanup;
     size_t references{1};
+    NodeCloneContext::Patches patches;
     ~Cache() {
         if (cleanup) cleanup(metadata);
         if (root) {
@@ -62,16 +64,20 @@ Node *Prefab::instantiateCache(Cache *cache, NodeCloneContext &context) {
     if (!cache || !cache->root) return nullptr;
     ++cache->references;
     auto *previous = context._snapshotMetadata;
+    auto *previousPatches = context._patches;
     context._snapshotMetadata = cache->metadata;
+    context._patches = &cache->patches;
     Node *result;
     try {
         result = context.clone(cache->root);
     } catch (...) {
         context._snapshotMetadata = previous;
+        context._patches = previousPatches;
         releaseCache(cache);
         throw;
     }
     context._snapshotMetadata = previous;
+    context._patches = previousPatches;
     releaseCache(cache);
     return result;
 }
@@ -93,7 +99,7 @@ bool Prefab::compileCreateFunction(NodeCloneContext &capture, void *metadata, Ca
     try {
         snapshot = capture.capture(_data);
         if (snapshot && isObjectValid(this)) {
-            auto *next = new Cache{snapshot, metadata, cleanup};
+            auto *next = new Cache{snapshot, metadata, cleanup, 1, std::move(capture._capturedPatches)};
             snapshot = nullptr;
             cleanup = nullptr;
             auto *previous = _nativeCache;
