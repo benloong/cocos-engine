@@ -26,6 +26,7 @@ import { Prefab } from '../scene-graph/prefab/prefab';
 import { cclegacy } from '../core/global-exports';
 import { deserialize as deserializeObjects } from './deserialize';
 import { nativeComponentAPI } from '../scene-graph/component.jsb';
+declare const jsb: any;
 export { Details } from './deserialize';
 export { instantiate } from './instantiate';
 
@@ -37,7 +38,7 @@ export const deserialize: typeof deserializeObjects = nativeComponentAPI
     : deserializeObjects;
 cclegacy.deserialize = deserialize;
 
-if (nativeComponentAPI) {
+if (nativeComponentAPI && Prefab !== jsb.Prefab) {
     const onLoaded = Prefab.prototype.onLoaded;
     Prefab.prototype.onLoaded = function () {
         onLoaded.call(this);

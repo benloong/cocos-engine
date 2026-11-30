@@ -14,6 +14,7 @@ void Prefab::setData(Node *data) {
     if (data) data->addRef();
     auto *previous = _data;
     _data = data;
+    if (_dataChanged) _dataChanged(this);
     if (previous) previous->release();
 }
 

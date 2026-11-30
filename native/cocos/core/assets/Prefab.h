@@ -34,6 +34,9 @@ public:
     Node *instantiate();
     Node *instantiate(NodeCloneContext &context);
     double getInstantiationCount() const { return _instantiatedTimes; }
+    void setInstantiationCount(double value) { _instantiatedTimes = value; }
+    using DataChangedCallback = void (*)(Prefab *);
+    static void setDataChangedCallback(DataChangedCallback callback) { _dataChanged = callback; }
 #endif
 
 protected:
@@ -44,6 +47,9 @@ private:
     OptimizationPolicy _optimizationPolicy{OptimizationPolicy::AUTO};
     bool _persistent{false};
     double _instantiatedTimes{0.0};
+#ifndef SWIG
+    inline static DataChangedCallback _dataChanged{nullptr};
+#endif
 
     CC_DISALLOW_COPY_MOVE_ASSIGN(Prefab);
 };

@@ -415,6 +415,7 @@
                 "cocos/scene-graph/node.ts": "cocos/scene-graph/node.jsb.ts",
                 "cocos/ui/index.ts": "cocos/ui/index.jsb.ts",
                 "cocos/scene-graph/scene.ts": "cocos/scene-graph/scene.jsb.ts",
+                "cocos/scene-graph/prefab/prefab.ts": "cocos/scene-graph/prefab/prefab.jsb.ts",
                 "cocos/scene-graph/scene-globals.ts": "cocos/scene-graph/scene-globals.jsb.ts",
                 "cocos/scene-graph/index.ts": "cocos/scene-graph/index.jsb.ts",
                 "cocos/root.ts": "cocos/root.jsb.ts",
