@@ -356,6 +356,7 @@ enum Method { FIELD,
               PIPELINE_GET_BUILDER,
               DIAGNOSTIC_CALL,
               DIAGNOSTIC_ASSERT,
+              DIAGNOSTIC_ID,
               DIAGNOSTIC_EMPTY,
               OBJECT_DESTROY_IMMEDIATE,
               FRAME_PRE_DESTROY,
@@ -7496,6 +7497,134 @@ bool installGraphicsPublic(Object prototype, Object descriptors, Value setup) {
         if (!installMember(prototype, descriptors, entry.name, entry.kind, entry.length, false, NO_SETTER, {setup, key(entry.name), v8::Integer::New(isolate(), entry.count)}, true, true)) return false;
     return true;
 }
+bool diagnosticCall(Value state, Value field, const Arguments& arguments, bool assertion, Value& result) {
+    const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
+    Value method;
+    if (!get(state, field, method)) return false;
+    if (assertion) {
+        Value existing;
+        if (!tagged(method, existing)) return false;
+        constexpr const char* ASSERT_BACKEND = R"JS((condition,message,...optionalParams)=>{if(!condition){consterrorText=formatString(message,...optionalParams);{thrownewError(errorText);}}})JS";
+        if (!existing->IsArray() && functionSource(method, ASSERT_BACKEND, true) && !tagAssetMethod(method, SCHEDULER_ASSERT, {method})) return false;
+    }
+    const uint32_t prefix = assertion ? 2 : 0;
+    const auto count = arguments.size() > prefix ? arguments.size() - prefix : 0;
+    const auto data = v8::Array::New(isolate(), static_cast<int>(count));
+    for (uint32_t index = 0; index < count; ++index)
+        if (!data->CreateDataProperty(context(), index, arguments[index + prefix]).FromMaybe(false)) return false;
+    Arguments values;
+    if (prefix) values = {arg(0), arg(1)};
+    return each(data, [&](Value value) { values.push_back(value); return true; }) && call(method, undefined(), values, result);
+}
+bool diagnosticFormat(Value formatting, Value message, const Arguments& arguments, Value& result) {
+    const auto array = [&](const Arguments& values) {
+        const auto data = v8::Array::New(isolate(), static_cast<int>(values.size()));
+        for (uint32_t index = 0; index < values.size(); ++index)
+            data->CreateDataProperty(context(), index, values[index]).Check();
+        return data;
+    };
+    Arguments values{message};
+    if (!each(array(arguments), [&](Value value) { values.push_back(value); return true; })) return false;
+    Value framework, helpers, formatter, apply;
+    if (!get(formatting, "legacy", framework) || !get(framework, "js", helpers) || !get(helpers, "formatStr", formatter) || !get(formatter, "apply", apply)) return false;
+    constexpr const char* FORMAT = R"JS(functionformatStr(msg,...subst){if(arguments.length===0){return'';}if(subst.length===0){return`${msg}`;}consthasSubstitution=typeofmsg==='string'&&REGEXP_NUM_OR_STR.test(msg);if(hasSubstitution){for(constargofsubst){constregExpToTest=typeofarg==='number'?REGEXP_NUM_OR_STR:REGEXP_STR;if(regExpToTest.test(msg)){constnotReplaceFunction=`${arg}`;msg=msg.replace(regExpToTest,notReplaceFunction);}else{msg+=`${arg}`;}}}else{for(constargofsubst){msg+=`${arg}`;}}returnmsg;})JS";
+    if (!apply->StrictEquals(js(applyBuiltin)) || !functionSource(formatter, FORMAT, true, "src/cocos-js/cc.js", true)) return call(apply, formatter, {v8::Null(isolate()), array(values)}, result);
+    Value expression, prototype, stringPrototype, expected, selected, descriptor;
+    bool intrinsic = get(formatting, "numberExpression", expression) && get(formatting, "stringPrototype", stringPrototype);
+    for (const auto* name : {"test", "exec"}) {
+        if (!intrinsic) break;
+        if (!get(formatting, name, expected)) return false;
+        intrinsic = passiveProperty(expression, key(name), "value", selected) && selected->StrictEquals(expected) && functionSource(expected, std::strcmp(name, "test") == 0 ? "functiontest(){[nativecode]}" : "functionexec(){[nativecode]}", false, "src/cocos-js/cc.js", true);
+    }
+    if (intrinsic) {
+        if (!get(formatting, "replace", expected)) return false;
+        intrinsic = passiveProperty(stringPrototype, key("replace"), "value", selected) && selected->StrictEquals(expected) && functionSource(expected, "functionreplace(){[nativecode]}", false, "src/cocos-js/cc.js", true);
+    }
+    if (intrinsic) {
+        if (!get(formatting, "regexpReplace", expected) || !get(formatting, "globalGetter", selected) || !get(formatting, "regexpPrototype", prototype)) return false;
+        intrinsic = passiveProperty(expression, v8::Symbol::GetReplace(isolate()), "value", descriptor) && descriptor->StrictEquals(expected) &&
+                    passiveProperty(prototype, key("global"), "get", descriptor) && descriptor->StrictEquals(selected);
+    }
+    if (!intrinsic) return call(apply, formatter, {v8::Null(isolate()), array(values)}, result);
+    message = values[0];
+    if (values.size() == 1) {
+        v8::Local<v8::String> text;
+        if (!message->ToString(context()).ToLocal(&text)) return false;
+        result = text;
+        return true;
+    }
+    Value numberExpression, stringExpression, matches;
+    if (!get(formatting, "numberExpression", numberExpression) || !get(formatting, "stringExpression", stringExpression)) return false;
+    bool substitutions = false;
+    if (message->IsString()) {
+        if (!dynamic(numberExpression, "test", {message}, matches)) return false;
+        substitutions = truth(matches);
+    }
+    Arguments parameters(values.begin() + 1, values.end());
+    if (!each(array(parameters), [&](Value value) {
+            const auto expression = value->IsNumber() ? numberExpression : stringExpression;
+            bool replace = false;
+            if (substitutions) {
+                if (!dynamic(expression, "test", {message}, matches)) return false;
+                replace = truth(matches);
+            }
+            v8::Local<v8::String> text;
+            if (!value->ToString(context()).ToLocal(&text)) return false;
+            if (replace) return dynamic(message, "replace", {expression, text}, message);
+            return add_native_pointer_values(message, v8::String::Concat(isolate(), key(" "), text), message);
+        })) return false;
+    result = message;
+    return true;
+}
+bool diagnosticIDCall(Object data, const Arguments& arguments, Value& result) {
+    const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
+    Value state, field, formatting, category, mode, debug, message;
+    if (!data->Get(context(), 1).ToLocal(&state) || !data->Get(context(), 2).ToLocal(&field) || !data->Get(context(), 3).ToLocal(&formatting) || !data->Get(context(), 4).ToLocal(&category) || !data->Get(context(), 5).ToLocal(&mode)) return false;
+    const bool assertion = mode->StrictEquals(v8::Integer::New(isolate(), 2)), getError = mode->StrictEquals(v8::Integer::New(isolate(), 1));
+    result = undefined();
+    if (assertion && truth(arg(0))) return true;
+    const auto id = arg(assertion ? 1 : 0);
+    const auto prefix = assertion ? 2U : 1U;
+    const auto count = arguments.size() > prefix ? arguments.size() - prefix : 0;
+    const auto parameters = v8::Array::New(isolate(), static_cast<int>(count));
+    for (uint32_t index = 0; index < count; ++index)
+        if (!parameters->CreateDataProperty(context(), index, arguments[index + prefix]).FromMaybe(false)) return false;
+    Arguments values;
+    if (!each(parameters, [&](Value value) { values.push_back(value); return true; }) || !get(formatting, "debug", debug)) return false;
+    if (truth(debug)) {
+        Value infos;
+        if (!get(formatting, "infos", infos) || !get(infos, id, message)) return false;
+        if (!truth(message)) message = key("unknown id");
+        if (!values.empty() && !diagnosticFormat(formatting, message, values, message)) return false;
+    } else {
+        Value url;
+        v8::Local<v8::String> first, second, label, address;
+        if (!category->ToString(context()).ToLocal(&label) || !id->ToString(context()).ToLocal(&first) || !get(formatting, "url", url) || !url->ToString(context()).ToLocal(&address) || !id->ToString(context()).ToLocal(&second)) return false;
+        auto text = v8::String::Concat(isolate(), label, key(" "));
+        text = v8::String::Concat(isolate(), text, first);
+        text = v8::String::Concat(isolate(), text, key(", please go to "));
+        text = v8::String::Concat(isolate(), text, address);
+        text = v8::String::Concat(isolate(), text, key("#"));
+        text = v8::String::Concat(isolate(), text, second);
+        message = v8::String::Concat(isolate(), text, key(" to see details."));
+        if (!values.empty()) {
+            const auto joined = v8::Array::New(isolate(), static_cast<int>(values.size()));
+            for (uint32_t index = 0; index < values.size(); ++index)
+                if (!joined->CreateDataProperty(context(), index, values[index]).FromMaybe(false)) return false;
+            Value suffix;
+            v8::Local<v8::String> rendered;
+            if (!dynamic(joined, "join", {key(", ")}, suffix) || !suffix->ToString(context()).ToLocal(&rendered)) return false;
+            message = v8::String::Concat(isolate(), message.As<v8::String>(), key(" Arguments: "));
+            message = v8::String::Concat(isolate(), message.As<v8::String>(), rendered);
+        }
+    }
+    if (getError) {
+        result = message;
+        return true;
+    }
+    Value ignored;
+    return diagnosticCall(state, field, assertion ? Arguments{v8::False(isolate()), message} : Arguments{message}, assertion, ignored);
+}
 bool vec3InterpolationCall(Object data, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
     Value type, operation, state;
@@ -10072,25 +10201,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return call(method, module, {arg(0), value}, result);
     }
     if (kind == DIAGNOSTIC_EMPTY) return make(SYSTEM_EMPTY, "", 0, {}, result);
-    if (kind == DIAGNOSTIC_CALL || kind == DIAGNOSTIC_ASSERT) {
-        Value state, field;
-        if (!capture(1, state) || !capture(2, field) || !get(state, field, method)) return false;
-        if (kind == DIAGNOSTIC_ASSERT) {
-            Value existing;
-            if (!tagged(method, existing)) return false;
-            constexpr const char* ASSERT_BACKEND = R"JS((condition,message,...optionalParams)=>{if(!condition){consterrorText=formatString(message,...optionalParams);{thrownewError(errorText);}}})JS";
-            if (!existing->IsArray() && functionSource(method, ASSERT_BACKEND, true) && !tagAssetMethod(method, SCHEDULER_ASSERT, {method})) return false;
-        }
-        const uint32_t prefix = kind == DIAGNOSTIC_ASSERT ? 2 : 0;
-        const auto count = arguments.size() > prefix ? arguments.size() - prefix : 0;
-        const auto data = v8::Array::New(isolate(), static_cast<int>(count));
-        for (uint32_t i = 0; i < count; ++i)
-            if (!data->CreateDataProperty(context(), i, arguments[i + prefix]).FromMaybe(false)) return false;
-        Arguments values;
-        if (prefix) values = {arg(0), arg(1)};
-        if (!each(data, [&](Value value) { values.push_back(value); return true; })) return false;
-        return call(method, undefined(), values, result);
-    }
     if (kind == ASSET_OBJECT_DESTROY || kind == ASSET_LEGACY_DESTROY) {
         int32_t flags;
         result = v8::False(isolate());
@@ -11231,6 +11341,11 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     Value value;
     if (!data->Get(context(), 0).ToLocal(&value)) return false;
     const auto kind = static_cast<Method>(value.As<v8::Int32>()->Value());
+    if (kind == DIAGNOSTIC_ID) return diagnosticIDCall(data, arguments, result);
+    if (kind == DIAGNOSTIC_CALL || kind == DIAGNOSTIC_ASSERT) {
+        Value state, field;
+        return data->Get(context(), 1).ToLocal(&state) && data->Get(context(), 2).ToLocal(&field) && diagnosticCall(state, field, arguments, kind == DIAGNOSTIC_ASSERT, result);
+    }
     if (kind == SCRIPT_COMPONENT_CONSTRUCT) return scriptComponentConstruct(data, arguments, result);
     if (kind >= PREFAB_CTOR && kind <= PREFAB_CONSTRUCT) return prefabCall(kind, data, receiver, arguments, result);
     if (kind >= COMPONENT_NAME_GET && kind <= COMPONENT_LOAD_STATE) return componentPublicCall(kind, data, receiver, arguments, result);
@@ -12520,25 +12635,66 @@ bool configure_native_node_views(Object metadata, Value& response) {
     }
     if (!get(metadata, "diagnosticsRuntime", setup)) return false;
     if (setup->IsObject()) {
-        Value state;
+        Value state, formatting;
         if (!get(setup, "state", state)) return false;
-        for (const auto* name : {"debug", "log", "assert"}) {
-            if (!get(setup, name, value)) return false;
-            const bool assertion = std::string(name) == "assert";
-            if (assertion && !value->IsFunction()) continue;
-            if (!tagAssetMethod(value, assertion ? DIAGNOSTIC_ASSERT : DIAGNOSTIC_CALL, {state, key(assertion ? "ccAssert" : std::string(name) == "debug" ? "ccDebug"
-                                                                                                                                                          : "ccLog")})) return false;
+        for (const auto& entry : {std::pair<const char*, const char*>{"debug", "ccDebug"}, {"log", "ccLog"}, {"warn", "ccWarn"}, {"error", "ccError"}, {"assert", "ccAssert"}}) {
+            if (!get(setup, entry.first, value)) return false;
+            if (!value->IsFunction()) continue;
+            if (!tagAssetMethod(value, std::strcmp(entry.first, "assert") == 0 ? DIAGNOSTIC_ASSERT : DIAGNOSTIC_CALL, {state, key(entry.second)})) return false;
+        }
+        if (!get(setup, "formatting", formatting)) return false;
+        if (formatting->IsObject()) {
+            const auto runtime = v8::Object::New(isolate());
+            for (const auto* name : {"debug", "infos", "url", "legacy"})
+                if (!get(formatting, name, value) || !set(runtime, name, value)) return false;
+            for (const auto& entry : {std::pair<const char*, const char*>{"numberExpression", "(%d)|(%s)"}, {"stringExpression", "%s"}}) {
+                v8::Local<v8::RegExp> expression;
+                if (!v8::RegExp::New(context(), key(entry.second), v8::RegExp::kNone).ToLocal(&expression) || !set(runtime, entry.first, expression)) return false;
+            }
+            Value expression, regexpPrototype, stringPrototype;
+            Object boxed;
+            if (!get(runtime, "numberExpression", expression) || !v8::String::Empty(isolate())->ToObject(context()).ToLocal(&boxed)) return false;
+            regexpPrototype = expression.As<v8::Object>()->GetPrototype();
+            stringPrototype = boxed->GetPrototype();
+            for (const auto* name : {"test", "exec"})
+                if (!get(expression, name, value) || !set(runtime, name, value)) return false;
+            if (!set(runtime, "regexpPrototype", regexpPrototype) || !set(runtime, "stringPrototype", stringPrototype) ||
+                !get(stringPrototype, "replace", value) || !set(runtime, "replace", value) ||
+                !expression.As<v8::Object>()->Get(context(), v8::Symbol::GetReplace(isolate())).ToLocal(&value) || !set(runtime, "regexpReplace", value) ||
+                !passiveProperty(regexpPrototype, key("global"), "get", value) || !set(runtime, "globalGetter", value)) return false;
+            const struct {
+                const char* name;
+                const char* field;
+                const char* category;
+                int mode;
+            } entries[]{
+                {"logID", "ccLog", "Log", 0}, {"debugID", "ccDebug", "Debug", 0}, {"warnID", "ccWarn", "Warning", 0}, {"errorID", "ccError", "Error", 0}, {"assertID", "ccAssert", "Assert", 2}, {"getError", "ccError", "Error", 1}};
+            for (const auto& entry : entries) {
+                if (!get(setup, entry.name, value)) return false;
+                if (value->IsFunction() && !tagAssetMethod(value, DIAGNOSTIC_ID, {state, key(entry.field), runtime, key(entry.category), v8::Integer::New(isolate(), entry.mode)})) return false;
+            }
         }
     }
     if (!get(metadata, "diagnosticsExports", setup)) return false;
     if (setup->IsObject()) {
         const auto packet = v8::Object::New(isolate());
-        for (const auto* name : {"debug", "log", "assert"}) {
-            Value data, state, field;
+        for (const auto* name : {"debug", "log", "warn", "error", "assert", "logID", "debugID", "warnID", "errorID", "assertID", "getError"}) {
+            Value data, kind, declaredName;
             if (!get(setup, name, value) || !tagged(value, data)) return false;
-            if (!data->IsArray() || !get(data, v8::Integer::New(isolate(), 1), state) || !get(data, v8::Integer::New(isolate(), 2), field)) continue;
-            const bool assertion = std::string(name) == "assert";
-            if (!make(assertion ? DIAGNOSTIC_ASSERT : DIAGNOSTIC_CALL, name, assertion ? 2 : 0, {state, field}, value, true) || !packet->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
+            if (!data->IsArray()) continue;
+            if (!get(value, "name", declaredName)) return false;
+            Arguments captures;
+            for (uint32_t index = 1; index < data.As<v8::Array>()->Length(); ++index) {
+                if (!data.As<v8::Array>()->Get(context(), index).ToLocal(&value)) return false;
+                captures.push_back(value);
+            }
+            if (!data.As<v8::Array>()->Get(context(), 0).ToLocal(&kind)) return false;
+            const bool typed = kind->StrictEquals(v8::Integer::New(isolate(), DIAGNOSTIC_ID));
+            const auto length = std::strcmp(name, "assert") == 0 || std::strcmp(name, "assertID") == 0 ? 2 : typed ? 1
+                                                                                                                   : 0;
+            v8::String::Utf8Value originalName(isolate(), declaredName);
+            const bool existing = std::strcmp(name, "debug") == 0 || std::strcmp(name, "log") == 0 || std::strcmp(name, "assert") == 0;
+            if (!*originalName || !make(static_cast<Method>(kind.As<v8::Int32>()->Value()), existing ? name : *originalName, length, captures, value, true) || !packet->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
         }
         response = packet;
     }

@@ -268,6 +268,24 @@ Node/UITransform 原有默认值快速路径优先，其他函数通过身份查
 
 证据见[默认值工厂检查点](acceptance/native-2d-20261201/native-component-default-factories.json)，复验：`node native/tests/2d-poc/verify-component-default-factories.cjs`。后续继续处理公开值类型 API、其余字段与完整图协议，再推进活跃根、嵌套/覆盖及 Scene/SceneGlobals。完整 Windows 队列基线仍为 `1a53408485`；整帧、当前完整队列、发布回退、稳定性、性能及其他平台门禁保持开放。
 
+## 原生日志转发与 ID 消息格式化
+
+Native 平台的 debug 薄壳补充 warn、error、logID、debugID、warnID、errorID、assertID、getError 的既有函数声明与导出。兼容快照只增加状态、DEBUG 标志、消息表和 URL 的声明；C++ 接管普通日志转发与 ID 格式化。原 Web debug.ts 不改，没有新增玩家 API、内部类型导出、智能指针或 C++ 序列化职责。日志模式与后端选择仍由既有 Native 兼容快照配置，尚未声明整个诊断模块完成。
+
+普通转发保留动态后端 getter、undefined 接收者、实际参数及后端返回值。ID 调用保留参数展开、断言真值短路、消息 ID 的重复转换、参数 join、原始异常和 ID 方法的无返回值语义。DEBUG 消息使用现有字典及动态 legacyCC.js.formatStr 入口；标准格式函数、apply 与相关正则/字符串内建方法保持原状时，由 C++ 执行格式替换。用户替换 formatter 或 apply 时仍调用实际用户方法。身份检查使用无副作用的 FunctionProtoToString，不执行用户的函数 toString 覆写。
+
+覆写 RegExp.exec 等方法时，原私有正则对象的身份可被用户观察；该路径保留原格式函数，并继续计入引擎执行。没有将其改记为用户回调或零执行例外。开发中还冻结了函数名称不一致和格式函数源码匹配未命中的播放器/报告：新导出使用原声明的编译后名称，新增匹配条件使用规范化源码。名称、原型 constructor、长度和消息/回调轨迹均与冻结播放器对照。
+
+Windows x64/V8 使用真实 Release 和 DEBUG 两份 SDK。每份 SDK 两个 VM、114个日志专项区间，与冻结 `2f410e63f7` 播放器的结果及函数形状一致；冻结播放器每份有108个区间执行引擎 JS。当前 Release 为零，DEBUG 为两个 format-exec-override 兼容区间，其余112个为零。普通 Release 播放器在两份 SDK 下复核同一结果。OFF 的八个公开格式化区间实际执行 TS，格式化结果一致；私有状态专用用例仅用于直接绑定配置。
+
+Prefab 默认值专项原来两个 warnID 残留消除，34个区间全部为零；缓存仍有两个兼容属性 get/replacePropertyLog 残留。结合原构造、数学、Camera、组件字段与 C++/脚本 Prefab 回归，2,244个选定区间为零引擎 JS。管线设置另外40个区间为零。内置 Camera 专项126个区间中，两个默认断言失败区间仍执行原断言后端/格式代码，冻结播放器同样如此；它们没有计入上述零区间。
+
+ON、OFF 与普通 Release 的最终 C++ 构建实际退出0，正向逐运行器检查均通过。额外 OFF 默认值用例在批次末尾报 ReferenceError: v1 is not defined，故该聚合批次退出1；同一 SDK 的冻结 OFF 播放器实际复现同样失败，日志保留。此项未签收，后续须处理 Native 兼容实例化/JIT 路径，不能据本批的 OFF 日志 API 通过签收完整回退。
+
+TypeScript、Native SDK、DEBUG SDK 和 clang-format 12.0.1 检查分别记录。日志处理移出巨大分派主体：转发240字节、格式416字节、ID 处理336字节；分派外层80字节、主体27,192字节。局部栈诊断不代表完整调用栈或性能。
+
+证据见[日志与 ID 检查点](acceptance/native-2d-20261201/native-diagnostic-ids.json)，复验：`node native/tests/2d-poc/verify-diagnostic-ids.cjs`。继续兼容属性计数/转发、默认断言失败、覆写内建方法的格式化及完整图协议；当前完整 Windows 基线仍为 `1a53408485`，整帧、七配置回退、启动稳定性、性能和其他平台门禁继续开放。
+
 ## Vec3 原生构造器与统一模块导入
 
 Native 平台将 `vec3.ts` 的模块导入统一替换为 `vec3.jsb.ts`，math/index 也从该薄壳导出同一 Vec3/v3。薄壳只提供原类型、父类、描述符和类注册表声明，C++ 返回公开构造代理与工厂。原 Web 文件不改；`vec3.legacy.ts` 是与它逐字节相同的 Native 兼容快照，供关闭配置、旧播放器及尚未迁移的方法使用。没有新增玩家类型或接口、智能指针、C++ 序列化职责。

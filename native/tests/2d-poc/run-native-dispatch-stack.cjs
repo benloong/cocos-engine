@@ -152,6 +152,11 @@ for (const [name, symbol] of [['forward', 'builtinForwardCall'], ['lighting', 'b
     assert.ok(frames[name].bytes < 16384, name + ' handler stack bounded independently');
 }
 assert.ok(frames.before.bytes > frames.baseline.bytes * 2, 'original failing growth reproduced');
+for (const symbol of ['diagnosticCall', 'diagnosticFormat', 'diagnosticIDCall']) {
+    if (!fs.readFileSync(source, 'utf8').includes('bool ' + symbol + '(')) continue;
+    frames[symbol] = allocation(currentObject, symbol);
+    assert.ok(frames[symbol].bytes < 16384, symbol + ' handler stack bounded independently');
+}
 for (const [name, symbol] of [['vec3Value', 'vec3ValueCall'], ['vec3Static', 'vec3StaticCall'], ['vec3Interpolation', 'vec3InterpolationCall']]) {
     if (!fs.readFileSync(source, 'utf8').includes('bool ' + symbol + '(')) continue;
     frames[name] = allocation(currentObject, symbol);
