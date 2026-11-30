@@ -242,6 +242,18 @@ ON/OFF 无 VM 核心测试新增每侧50轮通用执行器轨迹，覆盖非零�
 
 源图与暂存 Native 拓扑的遍历已共用，V8 编译时字段捕获仍有自己的脚本投影 Schema，全部原生字段、显式 Native 缓存的脚本投影、活跃根、嵌套/覆盖及 Scene/SceneGlobals 尚未完成。缓存、组件类型与字段补丁专项中的6/2/4个引擎 JS 残留继续计数。完整图内核、整帧、Windows 完整队列、回退、稳定性、性能和其他平台门禁保持开放。Web、JSB 薄壳、序列化职责未改，未新增智能指针或内部类型导出。
 
+## Vec3 工厂、克隆与比较
+
+Native 数学入口为 `v3`、`Vec3.prototype.clone`、静态/实例 `equals` 和 `strictEquals` 提供 C++ 实现，继续复用已有原生 `set`。现有数学 JSB 入口只补充类型、方法描述符和工厂声明，没有新增玩家 API、内部类型或独立类薄壳。保留原 Vec3 类型对象、原型构造器和类登记身份，不修改 Web 的 `vec3.ts`。
+
+相等比较保持不同求值顺序：严格比较逐轴读取并短路；近似比较先捕获 a 的三轴、再捕获 b 的三轴，然后逐轴转换并比较。覆盖数值对象的 `Symbol.toPrimitive` 次数/顺序、字符串、BigInt、Symbol、NaN/Infinity、默认/零/负 epsilon 和原始异常。实例 `equals` 仍动态调用原类的静态方法，保留用户静态 getter/替换、接收者与三个参数。`v3` 和 `clone` 保留对象重载、逐成员赋值、当前父构造器和 `new.target`；子类 clone 仍返回基类，工厂派生调用仍返回 Vec3。对照确认，空接收者的赋值也会先执行右侧 getter，既有 `set` 语义保持不变。
+
+冻结 `ad9dd3a7b2` 播放器与当前播放器使用同一新 SDK；两个 VM 的248个专项区间，值、函数形状、getter/转换轨迹及错误结果一致。已迁移 API 的246个区间为零引擎 JS。另两个显式 `direct-constructor` 区间仍执行 `ValueType`/`Vec3`，独立记录为未关闭项，不计入迁移通过范围。连同默认工厂、组件类型、C++/脚本 Prefab 和组件视图回归共966个区间为零；缓存仍有4个残留，通用默认值专项由8降至6，均未新增豁免。
+
+最终 Windows ON、OFF 与普通 Release 构建实际退出0。OFF 的124个专项观测保留完整 TS 路径，语义与 ON 首个 VM 一致；普通 Release 两个 VM 同样通过，执行覆盖和性能另行判断。TypeScript、clang-format 12.0.1 与局部栈门禁通过，分派外层64字节、主体27,368字节。Web SDK 校验值未变。证据见[Vec3 检查点](acceptance/native-2d-20261201/native-vec3-values.json)，复验：`node native/tests/2d-poc/verify-vec3-values.cjs`。
+
+**构造器前置门禁保持开放。** 直接代理 Vec3 会改变公开类型与原类的身份关系；尚存的 `slerp`、`signedAngle`、`project/projectOnPlane`、`generateOrthogonal`、`v3.rotate*` 等路径使用词法 Vec3 调用静态方法。替换构造器前，须先统一这些调用的类型归属、用户静态覆写接收者及闭包缓存行为，再验证直接构造、继承、克隆、类登记和节点变换镜像。之后继续迁移其余 Vec3 API；不得将本批签收为完整 Vec3、完整图或整帧。当前完整 Windows 基线仍为 `1a53408485`，发布回退、启动稳定性、性能、其他平台及整帧门禁保持开放。
+
 ## 内置组件默认值工厂的原生创建
 
 Camera、UIRenderer、Sprite、Label、Graphics、RichText、Button、Toggle、ToggleContainer 的18个独立默认工厂增加 Native 声明。JSB 薄壳只提供字段、构造器引用、参数或待克隆的颜色常量；原有序列化属性及工厂函数保持在脚本侧。C++ 绑定适配在初始化时读取已声明属性，按原工厂函数身份建立私有 Map，执行数组创建、值类型构造或动态常量克隆。没有新增玩家 API、内部类型导出、智能指针或 C++ serialize/deserialize 实现，Web 文件不变。
