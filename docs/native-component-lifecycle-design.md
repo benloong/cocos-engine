@@ -1,8 +1,8 @@
 # Native Component 生命周期统一管理设计与实施计划
 
-初稿于 2026-11-16，2026-12-01 补充 Native 核心与 SWIG 绑定收口约束。
+初稿于 2026-11-16，2026-12-01 按后端无关核心、脚本抽象与 SWIG 重定后续计划。
 
-**当前计划修订。** 后续按[Native 核心与 SWIG 绑定收口计划](native-binding-convergence-plan.md)的 G0–G7 推进。生命周期、所有权和算法必须落在实际 Native 类；公开接口优先使用 SWIG 生成绑定，manual 仅承担必要的跨语言边界，JSB 保留元数据与序列化接入。已有组件阶段验收与“绑定层 C++ 执行”的检查点继续按原范围保留，不能据此签收完整原生对象模型。运行时目标仍暂停，本次修订不恢复实施。
+**当前重定计划。** 按[后端无关 Native 核心、脚本抽象与 SWIG 实施计划](native-binding-convergence-plan.md)的 R0–R8 推进，先补脚本任务契约与 se 能力，再完成核心及生成绑定。核心不依赖 se/具体 VM，通用适配只依赖 se，V8 等细节隔离在后端；JSB 保留元数据与序列化接入。已有组件及零脚本检查点保留原范围，Windows/V8 不能外推后端无关性。运行时目标仍暂停，本次不恢复实施。
 
 状态：Windows 2D M0–M6 已签收。P1 已建立 Node 与 Component 的 C++ 对象模型。P2 的 JSB 实例与 API 已在受控 Windows/V8 播放器验证。P3 的 C++ 激活与启停已接入同一受控路径。P4 已在 Windows/V8 Release 验证 C++ 帧调度。P5 已在同一配置验证从创建到销毁的完整生命周期。P4、P5 的提交为 `803d9ee19e`。P6 已在 Windows/V8 验收 UITransform、UIOpacity、Label、Graphics、Mask 和 RichText。第四批已在同一配置接入 Camera、RenderRoot2D 和 Canvas。
 
@@ -476,7 +476,7 @@ C++ UIRenderer 继承 Component，集中维护颜色、材质、priority、混�
 
 ## 11. 分阶段实施计划
 
-2026-12-01 修订：P0–P7 保留原组件功能验收范围，新增的架构收口按 [G0–G7](native-binding-convergence-plan.md#实施顺序与阶段门禁)执行。先清点 manual 职责和公开合同，补齐无 VM 核心，以一个内置组件和一个 ScriptComponent 完成生成绑定纵向闭环，再扩展 2D/Asset、Prefab/Scene 与整帧服务。每批验证后删除对应手写业务分支，最终另验内部导出、完整队列及发布。
+2026-12-01 重定：P0–P7 保留原功能验收范围，后续按 [R0–R8](native-binding-convergence-plan.md#实施顺序与阶段门禁)执行。R0 清点职责、合同及真实后端，R1 完成脚本抽象/依赖隔离，R2 补齐无 VM 核心，R3 以 Node、一个内置组件和一个 ScriptComponent 在 V8 与至少一个真实非 V8 后端完成生成绑定闭环，再扩展组件/资源、实例图和整帧服务。Mock 及 V8 支撑的 JSVM 兼容层不能替代非 V8 门禁；每批验证后删除对应手写业务，最终另验公开面、完整矩阵与发布。
 
 P0–P7 验收组件生命周期。Director 的原生帧驱动、输入与事件派发、系统更新和渲染提交按[原生平台整帧执行迁移计划](native-frame-runtime-plan.md)继续推进。该计划以无用户回调的稳态帧进入 JS 为零作为最终验收条件。
 
