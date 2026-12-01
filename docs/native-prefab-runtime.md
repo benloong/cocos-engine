@@ -2,6 +2,22 @@
 
 产品提交 `ee6d6c459d` 建立 `cc::Prefab : Asset` 的 C++ 对象和克隆事务。初始核心检查点尚未导出到脚本；后续公开绑定、缓存与嵌套进展及未关闭门禁见下文。
 
+## 普通工具调用与冻结工具视图
+
+十个已迁移算法接入普通调用：createNodeWithPrefab、generateTargetMap、getTarget、四个挂载/移除/属性覆盖函数、applyTargetOverrides、expandPrefabInstanceNode 和 expandNestedPrefabInstanceNode。C++ 在校验并标记原引擎函数之后，从已有私有调用数据生成实际 Native 函数；原生事件入口与普通函数调用复用同一算法和捕获状态。未知源码不生成对应替换，仍调用真实脚本函数，不以空操作代替回退。
+
+Native 专用 utils 模块只增加初始化阶段的导出重绑元数据。独立 utils-bindings.jsb.ts 保存私有传输对象，Prefab JSB 仅提供该对象引用；没有新增玩家 API、内部类型导出、对象模型、智能指针或 C++ serialize/deserialize。Web utils.ts、共享 Prefab 实现及模块覆盖条件不改。该传输对象不出现在 cc、jsb 或 Prefab._utils 中。
+
+重绑使构建器为内部模块命名空间生成 get <export> 脚本 getter。首轮函数体已 Native 化，但直接通过该对象取函数仍执行 getter；五份初版报告和原始日志保留。C++ 随后生成冻结工具投影，将这些 getter 替换为返回相同导出值的 Native getter，保留原型、属性描述符、getter 名称、函数名称/长度/构造原型和构造行为。Prefab._utils 现在是该投影，不再与内部 Rollup 命名空间为同一个对象；实际类与函数导出身份一致。其他内部模块命名空间的属性读取仍可能执行构建器 getter，不能将本轮签收扩大到全部模块入口。
+
+与冻结 8d5567534a 播放器使用同一新 SDK 对照，两个 VM 的普通调用专项42、挂载/覆盖78、创建40、展开52、目标覆盖72个区间，共284个，完整结果/轨迹一致，引擎 JS 由284降至0。直接调用覆盖非空 Native Node/ScriptComponent 图、嵌套实例、目标映射、挂载/移除、动态 getter/方法/键转换、异常停止、重入及 GC；专项另覆盖 getTarget 的真实对象返回、空路径、Symbol、动态 localID、原始异常和 new 构造返回。冻结对象/描述符和函数形状与同 SDK 的原实现一致。
+
+真实非 JIT SDK 的42个普通工具和40个创建区间也为零；非 JIT 创建与同 SDK 的旧播放器逐项比较，保留该分支特有的 clone 接收者轨迹，不与 JIT 轨迹混同。未知 map helper 的正校准保留40个脚本区间，结果一致；旧 SDK 的42个专项仍执行原函数体，函数形状和结果一致，其静态命名空间描述符按该 SDK 原状保留。OFF 各专项均执行脚本，普通 Release 验证相同结果。现有事件入口、onLoaded、组件视图、资源所有权与循环/VM 回归通过；deserialize 两个区间和废弃别名两个正校准区间继续保留脚本执行。
+
+最终 ON、OFF、普通 Release 构建均实际退出0，TypeScript、双 SDK、clang-format 12.0.1 和局部栈检查通过。安装函数360字节、分派外层80字节、主体27,192字节；不据此签收完整调用栈或性能。[检查点证据](acceptance/native-2d-20261201/native-prefab-entrypoints.json)，复验：`node native/tests/2d-poc/verify-prefab-entrypoints.cjs`。直接调用运行器 `run-prefab-direct.cjs <player> <data> <output> ON|OFF <suite> [profile] [JIT]` 保留原夹具，只将指定事件/onLoaded 调用替换为普通工具调用，保存原夹具、注入文本和 main.js 哈希。
+
+applyNodeAndComponentId、其余内部命名空间属性入口、targetMap/expanded 状态权威、完整 Prefab 图、Scene/SceneGlobals 和内部导出隐藏仍未完成。完整当前 Windows 队列仍以 1a53408485 为基线；七配置回退、启动稳定性、性能、其他平台与整帧发布门禁保持开放。
+
 ## 组件视图与默认元数据构造的原生执行
 
 C++ 接管 Node.components 的公开只读视图、setter-only Node.id 和原始 Int32 siblingIndex 访问器。components 复用原有 WeakMap，按原始组件快照身份缓存冻结副本，保留动态 get/set、truthy 缓存命中，以及先选择 Object.freeze 再读取和调用 slice 的顺序。旧副本不随原数组修改，新快照生成新副本；严格 receiver、异常、函数名称/长度和属性描述符与原实现一致。siblingIndex 仅读写共享整数缓冲，不额外重排子节点。JSB 只增加 componentsView 引用元数据，旧 SDK 缺少该元数据时保留原 getter。

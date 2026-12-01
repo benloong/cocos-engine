@@ -9,6 +9,7 @@ import { SUPPORT_JIT } from 'internal:constants';
 import { warnID, errorID } from '../../core/platform/debug';
 import * as utils from './utils';
 import { Node } from '../node';
+import { nativePrefabUtilityBindings } from './utils-bindings.jsb';
 
 declare const jsb: any;
 export type Prefab = LegacyPrefab;
@@ -21,6 +22,7 @@ if (jsb.Prefab && jsb.Node._installNativeShell?.length === 5) {
         backend: Object.getOwnPropertyDescriptors(jsb.Prefab.prototype), assetBackend: Object.getOwnPropertyDescriptors(Asset.prototype),
         legacy: legacyCC, node: Node, jit: SUPPORT_JIT, compile, warn: warnID, utils, error: errorID, editorExtrasTag,
         records: { PrefabInfo: utils.PrefabInfo, CompPrefabInfo: utils.CompPrefabInfo },
+        utilityBindings: nativePrefabUtilityBindings,
     } });
     if (binding === jsb.Prefab) {
         PublicPrefab = binding;

@@ -16,6 +16,8 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
+**2026-12-01 普通 Prefab 工具调用。** 十个已迁移函数的 Native 模块导出接到既有 C++ 算法，不再依赖进入原生事件分派才能接管。JSB 仅提供初始化重绑元数据；C++ 为 Prefab._utils 建立冻结投影，消除该入口的构建器 getter，保留同 SDK 的描述符、导出值与函数形状。284个普通调用区间由全部执行引擎 JS 降至零，与冻结播放器结果/轨迹一致；双 JIT SDK、OFF、普通 Release、未知 helper/旧 SDK、非空嵌套图、异常/重入/GC/VM 及既有所有权回归通过。初版 getter 残留证据保留；投影与内部模块命名空间身份不同，其他命名空间属性读取及 applyNodeAndComponentId 仍需处理。deserialize 仍属脚本序列化职责。格式、TypeScript、最终三种构建与局部栈检查通过；继续状态权威、完整图、Scene/SceneGlobals、内部隐藏和完整发布门禁。[职责与范围](native-prefab-runtime.md#普通工具调用与冻结工具视图) · [证据](acceptance/native-2d-20261201/native-prefab-entrypoints.json)
+
 **2026-12-01 组件视图与默认元数据构造。** C++ 接管 Node.components 缓存只读视图、setter-only id、共享 Int32 siblingIndex，以及校验后的 CompPrefabInfo 默认克隆构造；JSB 仅增加已有对象引用元数据，Web 不改。64个专项区间引擎 JS 由60降至0；52个嵌套展开及两种 JIT SDK 各40个创建区间全部为零，与冻结基线结果/轨迹一致。未知构造器仍实际回退，旧 SDK、严格 receiver/描述符/异常/动态方法顺序、WeakMap 环回收、资源所有权及两个 VM 通过。三种最终 Release 构建、普通公开结果、OFF 实际 Prefab 回退、TypeScript、双 SDK、格式与局部栈检查通过；绑定专项仍有2个 deserialize 区间，不宣称全部 Prefab 入口完成。继续 map/expanded 状态权威、全部入口、Scene/SceneGlobals 与内部类型隐藏；完整队列、回退、稳定性、性能、平台和整帧发布门禁保持开放。[职责与范围](native-prefab-runtime.md#组件视图与默认元数据构造的原生执行) · [证据](acceptance/native-2d-20261201/native-prefab-views.json)
 
 **2026-12-01 模板创建与克隆状态。** C++ 接管 JIT/non-JIT 模板创建、根重定向及 flags/parent/id/实例恢复；JSB 只补充诊断与 extras 引用。Native 专用 utils 回退同步修复异常标志残留和重入清除外层状态，Web 原文件不改。两份真实 SDK 各40个创建区间与冻结播放器使用新 SDK 的结果/轨迹一致，创建函数 TS 区间由40降至0，各仍有两个 id setter 区间；旧 SDK 实际复现状态缺陷。OFF、普通 Release、未知 helper、实际根/ScriptComponent 引用重定向及异常/重入/GC/VM 通过；两次夹具诊断失败证据保留并由最终矩阵重跑，未混为引擎启动故障。展开52个区间残留46降至12，仍有访问器/元数据构造。格式、TypeScript、最终 SDK 字节与局部栈检查通过；继续访问器、元数据、状态权威、工具入口及 Scene/SceneGlobals，完整发布门禁保持开放。[职责与状态修复](native-prefab-runtime.md#模板创建与根重定向的原生执行) · [证据](acceptance/native-2d-20261201/native-prefab-create.json)

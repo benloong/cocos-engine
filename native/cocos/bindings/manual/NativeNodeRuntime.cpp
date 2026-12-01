@@ -627,6 +627,8 @@ enum Method { FIELD,
               PREFAB_REMOVE_COMPONENTS,
               PREFAB_PROPERTY_OVERRIDES,
               PREFAB_CREATE_TEMPLATE,
+              PREFAB_GET_TARGET,
+              PREFAB_GENERATE_MAP,
               PREFAB_CONSTRUCT };
 struct NativeMethod {
     se::Value function;
@@ -8675,6 +8677,7 @@ bool configurePrefabOperations(Value setup, Object state, Value utilities, int s
     if (!get(utilities, "applyPropertyOverrides", properties)) return false;
     if (!functionSource(properties, PROPERTIES, true, "src/cocos-js/cc.js", true) || properties.As<v8::Function>()->ScriptId() != script) return true;
     if (!state->CreateDataProperty(context(), key("valueType"), js(valueType)).FromMaybe(false)) return false;
+    if (!tagAssetMethod(target, PREFAB_GET_TARGET, {setup})) return false;
     if (!tagAssetMethod(children, PREFAB_MOUNT_CHILDREN, {setup, state})) return false;
     if (!tagAssetMethod(components, PREFAB_MOUNT_COMPONENTS, {setup, state})) return false;
     if (!tagAssetMethod(removed, PREFAB_REMOVE_COMPONENTS, {setup, state})) return false;
@@ -8710,7 +8713,42 @@ bool configurePrefabExpansion(Value setup) {
     }
     if (!configurePrefabOperations(setup, state, utilities, script)) return false;
     if (!configurePrefabCreation(setup, state, utilities, script)) return false;
-    return tagAssetMethod(instance, PREFAB_EXPAND_INSTANCE, {setup, state}) && tagAssetMethod(nested, PREFAB_EXPAND_NESTED, {setup, state});
+    return tagAssetMethod(map, PREFAB_GENERATE_MAP, {setup}) && tagAssetMethod(instance, PREFAB_EXPAND_INSTANCE, {setup, state}) && tagAssetMethod(nested, PREFAB_EXPAND_NESTED, {setup, state});
+}
+bool publishPrefabUtilities(Value setup) {
+    Value bindings, utilities;
+    if (!get(setup, "utilityBindings", bindings) || !get(setup, "utils", utilities)) return false;
+    if (!bindings->IsObject()) return true;
+    for (const auto* name : {"createNodeWithPrefab", "generateTargetMap", "getTarget", "applyMountedChildren", "applyMountedComponents", "applyRemovedComponents", "applyPropertyOverrides", "applyTargetOverrides", "expandPrefabInstanceNode", "expandNestedPrefabInstanceNode"}) {
+        Value original, data, kind, length, method;
+        if (!get(utilities, name, original)) return false;
+        if (!original->IsFunction() || !original.As<v8::Object>()->GetPrivate(context(), methodKey.Get(isolate())).ToLocal(&data)) return false;
+        if (!data->IsArray()) continue;
+        const auto captured = data.As<v8::Array>();
+        if (!captured->Get(context(), 0).ToLocal(&kind) || !kind->IsInt32() || !get(original, "length", length) || !length->IsInt32()) return false;
+        Arguments arguments;
+        for (uint32_t index = 1; index < captured->Length(); ++index) {
+            Value value;
+            if (!captured->Get(context(), index).ToLocal(&value)) return false;
+            arguments.push_back(value);
+        }
+        if (!make(static_cast<Method>(kind.As<v8::Int32>()->Value()), name, length.As<v8::Int32>()->Value(), arguments, method, true) || !set(bindings, name, method)) return false;
+    }
+    const auto facade = v8::Object::New(isolate());
+    v8::Local<v8::Array> names;
+    if (!facade->SetPrototype(context(), utilities.As<v8::Object>()->GetPrototype()).FromMaybe(false) || !utilities.As<v8::Object>()->GetOwnPropertyNames(context()).ToLocal(&names)) return false;
+    for (uint32_t index = 0; index < names->Length(); ++index) {
+        Value name, descriptor, getter, method, replacement, getterName;
+        if (!names->Get(context(), index).ToLocal(&name) || !name->IsName() || !utilities.As<v8::Object>()->GetOwnPropertyDescriptor(context(), name.As<v8::Name>()).ToLocal(&descriptor) || !get(descriptor, "get", getter)) return false;
+        if (getter->IsFunction()) {
+            if (!get(utilities, name, method) || !get(getter, "name", getterName)) return false;
+            v8::String::Utf8Value text(isolate(), getterName);
+            if (!make(CONSTANT_GET, *text, 0, {method}, replacement) || !set(descriptor, "get", replacement)) return false;
+        }
+        if (!define(facade, name.As<v8::Name>(), descriptor.As<v8::Object>())) return false;
+    }
+    if (!facade->SetIntegrityLevel(context(), v8::IntegrityLevel::kFrozen).FromMaybe(false)) return false;
+    return set(setup, "utils", facade);
 }
 bool prefabMapSet(Value map, Value property, Value value) {
     Object object;
@@ -8923,6 +8961,8 @@ bool prefabCall(Method kind, Object data, Value receiver, const Arguments& argum
     result = undefined();
     if (!data->Get(context(), 1).ToLocal(&setup)) return false;
     if (kind == PREFAB_TARGET_OVERRIDES) return prefabTargetOverrides(arg(0));
+    if (kind == PREFAB_GET_TARGET) return prefabTarget(arg(0), arg(1), result);
+    if (kind == PREFAB_GENERATE_MAP) return prefabGenerateMap(arg(0), arg(1), arg(2), setup);
     if (kind >= PREFAB_MAP_COMPONENT && kind <= PREFAB_EXPAND_ENTRY) return prefabExpansionCall(kind, data, setup, arg(0), arg(1));
     if (kind >= PREFAB_MOUNT_CHILDREN && kind <= PREFAB_PROPERTY_OVERRIDES) {
         Value state;
@@ -13203,6 +13243,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!get(setup, "utils", utilities) || !get(utilities, "getTarget", lookup) || !get(utilities, "applyTargetOverrides", overrides)) return false;
         if (functionSource(lookup, TARGET, true, "src/cocos-js/cc.js", true) && functionSource(overrides, OVERRIDES, true, "src/cocos-js/cc.js", true) && lookup.As<v8::Function>()->ScriptId() == overrides.As<v8::Function>()->ScriptId() && !tagAssetMethod(overrides, PREFAB_TARGET_OVERRIDES, {setup})) return false;
         if (!configurePrefabExpansion(setup)) return false;
+        if (!publishPrefabUtilities(setup)) return false;
         const struct {
             const char* name;
             Method kind;
@@ -13221,7 +13262,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
         Value declaration;
         if (!get(setup, "declaration", declaration)) return false;
         for (const char* name : {"OptimizationPolicy", "OptimizationPolicyThreshold", "_utils"}) {
-            if (!get(declaration, name, value) || !type.As<v8::Object>()->DefineOwnProperty(context(), key(name), value, std::string(name) == "_utils" ? v8::DontEnum : v8::None).FromMaybe(false)) return false;
+            if (!(std::string(name) == "_utils" ? get(setup, "utils", value) : get(declaration, name, value)) || !type.As<v8::Object>()->DefineOwnProperty(context(), key(name), value, std::string(name) == "_utils" ? v8::DontEnum : v8::None).FromMaybe(false)) return false;
         }
         root(setup, prefabRuntime);
         if (!captureUICloneDefaults()) return false;
