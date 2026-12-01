@@ -2,7 +2,7 @@
 
 初稿于 2026-11-16，2026-12-01 按后端无关核心、脚本抽象与 SWIG 重定后续计划。
 
-**当前重定计划。** 按[后端无关 Native 核心、脚本抽象与 SWIG 实施计划](native-binding-convergence-plan.md)的 R0–R8 推进，先补脚本任务契约与 se 能力，再完成核心及生成绑定。核心不依赖 se/具体 VM，通用适配只依赖 se，V8 等细节隔离在后端；JSB 保留元数据与序列化接入。已有组件及零脚本检查点保留原范围，Windows/V8 不能外推后端无关性。用户已恢复实施，目前进行 R0，[首批审计](native-r0-cpp-constraints-audit.md)只交付清单与替代方案。
+**当前重定计划。** 按[后端无关 Native 核心、脚本抽象与 SWIG 实施计划](native-binding-convergence-plan.md)的 R0–R8 推进，先定义核心侧脚本任务契约，沿用原始 se 现有功能（不新增），再完成核心及生成绑定。核心不依赖 se/具体 VM，通用适配只依赖 se，V8 等细节隔离在后端；JSB 保留元数据与序列化接入。已有组件及零脚本检查点保留原范围，Windows/V8 不能外推后端无关性。用户已恢复实施，目前进行 R0 收尾和 R1，[首批审计](native-r0-cpp-constraints-audit.md)只交付清单与替代方案。
 
 状态：Windows 2D M0–M6 已签收。P1 已建立 Node 与 Component 的 C++ 对象模型。P2 的 JSB 实例与 API 已在受控 Windows/V8 播放器验证。P3 的 C++ 激活与启停已接入同一受控路径。P4 已在 Windows/V8 Release 验证 C++ 帧调度。P5 已在同一配置验证从创建到销毁的完整生命周期。P4、P5 的提交为 `803d9ee19e`。P6 已在 Windows/V8 验收 UITransform、UIOpacity、Label、Graphics、Mask 和 RichText。第四批已在同一配置接入 Camera、RenderRoot2D 和 Canvas。
 
@@ -27,7 +27,7 @@ Native 运行时由 C++ 统一管理所有组件的生命周期。Node 持有统
 7. Native 平台的序列化和反序列化由对应的 JSB 薄壳接入现有 TS 序列化系统。保留类 ID、装饰器、用户属性和数据格式。C++ 类只提供运行时属性、对象引用和生命周期接口，不实现 `serialize` 或 `deserialize`。
 8. 按类提供 JSB 薄壳的范围限定为需要公开给脚本的 Asset、Node、Component 及其子类。不要求数学、几何、事件、渲染后端和管理器等全部公开类各自提供薄壳；同一类的兼容别名复用同一个薄壳。
 9. 只有用户脚本 API 需要的类型才导出；ScriptComponent、激活器、调度器等内部实现类留在 Native。JSB 不新增可在 C++ 实现的运行逻辑，绑定初始化入口也不成为用户 API。后续提交遵守[脚本公开面与 JSB 职责门禁](native-frame-runtime-plan.md#脚本公开面与-jsb-职责门禁2026-11-27-确认)。
-10. Node 组件数组采用引擎 IntrusivePtr；RefCounted 子类优先使用 IntrusivePtr，不使用 shared_ptr。标准库智能指针不再全面禁止，非 RefCounted 对象按实际所有权选择。禁止 C++ RTTI 与 C++ Exception；类型识别使用显式元数据/工厂，失败通过结果状态交付。JS 异常原值由脚本抽象保留和转发。
+10. Node 组件数组采用引擎 IntrusivePtr；RefCounted 子类优先使用 IntrusivePtr，不使用 shared_ptr。标准库智能指针不再全面禁止，非 RefCounted 对象按实际所有权选择。禁止 C++ RTTI 与 C++ Exception；类型识别使用显式元数据/工厂，失败通过结果状态交付。JS 异常沿用原始 se 协议（`false` 返回、引擎挂起异常并向上传播），不新增 se 功能。
 
 ## 2. 现有实现与差距
 
