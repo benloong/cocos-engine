@@ -1,6 +1,6 @@
 # 后端无关 Native 核心、脚本抽象与 SWIG 实施计划
 
-2026-12-01 重定。本文替代同日 G0–G7 的实施顺序，当前阶段为 R0–R8；组件 P0–P7、整帧阶段 0–6 及历史验收保留原范围。关联[整帧总计划](native-frame-runtime-plan.md)、[组件生命周期设计](native-component-lifecycle-design.md)和[对象模型审计](native-component-object-model-audit.md)。用户已恢复实施，当前推进 R0；已交付[所有权与语言约束](native-r0-cpp-constraints-audit.md)、[manual/脚本能力/工具链](native-r0-script-boundary-audit.md)及[候选补丁复核与当前基线](native-r0-candidate-baseline-review.md)、[基线差分关闭报告](native-r0-baseline-diff-closure.md)。运行时未改；基线差分已逐项归类关闭，R0 仅剩真实非 V8 环境取证未关，按下文规则可并行推进 R1。
+2026-12-01 重定。本文替代同日 G0–G7 的实施顺序，当前阶段为 R0–R8；组件 P0–P7、整帧阶段 0–6 及历史验收保留原范围。关联[整帧总计划](native-frame-runtime-plan.md)、[组件生命周期设计](native-component-lifecycle-design.md)和[对象模型审计](native-component-object-model-audit.md)。用户已恢复实施，当前推进 R0；已交付[所有权与语言约束](native-r0-cpp-constraints-audit.md)、[manual/脚本能力/工具链](native-r0-script-boundary-audit.md)及[候选补丁复核与当前基线](native-r0-candidate-baseline-review.md)、[基线差分关闭报告](native-r0-baseline-diff-closure.md)。R1 已开始：[核心隔离门禁与缺口](native-r1-script-contract.md)。运行时未改；基线差分已逐项归类关闭，R0 仅剩真实非 V8 环境取证未关，按下文规则可并行推进 R1。
 
 ## 最终目标与当前基线
 
