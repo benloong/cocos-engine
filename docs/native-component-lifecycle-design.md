@@ -28,6 +28,7 @@
 | 生成绑定为主，manual 仅窄适配 | 未满足，R3 起 |
 | 真实非 V8 后端闭环 | 未取证，R3 |
 | 可复跑的回归套件 | 未满足：`native/tests/unit-test/src/component_test.cpp` 仍整体在注释块中，2d-poc 用例依赖冻结材料且未接入仓库的 ON/OFF 持续验证 |
+| onDestroy 异常行为与 Web 一致 | 已决定，未实现；先补注入用例，见 §6.6 |
 
 P2 实现基线为 v4 提交 `52f799d64d`（2026-11-25）。P3 本地验收记录见第 11 节。第 2 节记录当前运行路径，第 3–10 节描述目标职责，第 11 节列出各阶段的交付与验收。整帧目标及阶段依赖见[总计划](native-frame-runtime-plan.md)。
 
@@ -293,13 +294,19 @@ startPhase 保留当前补调新组件 start 的处理边界；不能随意改�
 | 直接（非批量）preload、onLoad | 不捕获，异常传给调用方，onLoad 不补写标志 | dispatch 记录到调用方的错误槽并返回 `false`；C++ 中止并向上返回，标志不补写 | 一致意图，缺逐路径异常注入用例 |
 | 批量 onEnable | 不捕获，异常中止剩余任务并传给调用方 | 不在 dispatch 的上报白名单，返回 `false`，中止并向上返回 | 一致意图；TS 异常时激活栈不回收，Native 要求恢复激活栈，这是有意的更安全偏离，须记录 |
 | 直接 onEnable、onDisable | 不捕获 | 同上，返回 `false` 并传播；销毁期的 onDisable 失败被 C++ 忽略（`destroying` 分支） | 待核对销毁期失败的错误是否仍会被传播或丢失 |
-| onDestroy | 不捕获，异常中止当前延迟销毁提交 | dispatch 捕获、`cc._throw`、返回 `true`，销毁继续 | **偏离**，须决定保持更稳健行为并登记为行为变更，还是回到 TS 一致 |
+| onDestroy | 不捕获。`_onPreDestroy` 内 `destroyComp` 抛出后，组件未从节点移除、未设 Destroyed、仍留在延迟队列；`_deferredDestroy` 循环中止，队列不清空，异常传给调用提交的一方，下次提交会再次尝试该对象（源码推演，待注入用例确认是否重复调用 onDestroy） | 现状：dispatch 捕获、`cc._throw`、返回 `true`，销毁继续；`Component::onPreDestroy` 还有一个 C++ `catch(...)` 并忽略返回值 | **偏离，决定：与 Web 一致**（2026-12-01）。实现要求见下 |
 
 执行规则：
 
 1. 上表每一行在 R2 改动 `NodeActivator`、`ComponentScheduler` 的 `catch(...)` 之前，先补异常注入用例，覆盖调用者、完成标志和后续组件的行为（见 P0 的注入异常表）。
 2. 核心里现有的 C++ `catch(...)` 不属于上表任何一行：JS 异常以 `bool` 传回，不会成为 C++ 异常。逐处归类为纯防御、行为规则或回滚后再替换，不能机械删除。其中 `NodeActivator::setEffectiveEnabled` 的销毁期容错属于行为规则，须在返回值路径上保留。
-3. "偏离"项在决策前不得扩大范围，决策结果和测试写回本表。
+3. **onDestroy 与 Web 一致（已决定，尚未实现）。** 实现要求：
+   - 适配 dispatch 对 `Destroy` 事件不再捕获后继续，改为与直接 onLoad 相同的路径：把挂起的异常留给引擎，返回 `false`。
+   - `Component::onPreDestroy` 去掉 C++ `catch(...)`，收到 `false` 后立即返回，不执行后续的 `releaseResources`、从 Node 数组移除和 `RELEASE` 清理，也不设置 Destroyed。
+   - 延迟销毁提交遇到该失败时中止，剩余项和失败项留在队列，不清空，不要求本帧继续；异常沿引擎传播给调用提交的一方（Director 帧阶段）。
+   - 保持 Web 的重试语义：下次提交再次尝试该对象，onDisable 不重复，onDestroy 是否重复由注入用例以 Web 实际行为为准。
+   - 必须先有注入用例：onDestroy 抛出时，同一提交里排在后面的对象、节点上的其他组件、Node 组件数组、Destroyed 标志、下一次提交的重试，在 Web 与 Native 下逐项一致。用例通过前不改代码。
+4. 其他"偏离"项同样在决策前不得扩大范围，决策结果和测试写回本表。
 
 ## 7. 销毁与跨语言引用
 
