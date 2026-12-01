@@ -63,3 +63,22 @@ node native/tests/2d-poc/check-core-isolation.cjs <已配置的 2d-poc 构建目
 2. **清理 C++ 异常。** 核心中的 41 处 `catch/throw` 逐处归类为纯防御、承担行为规则（如 `NodeActivator` 销毁期间吞掉 `onDisable` 异常）或回滚，再按 R2 替换。
 3. **隔离。** 逐条消除十条包含边，门禁基线只降不升。顺序：`BindingUtils`（共享内存 actor）、`EventDispatcher`、`ArrayBuffer/TypedArray`、`NativeFrameTasks`、`cocos.h`。
 4. **合同用例。** 同一套用例在 V8 和 Mock 上运行；真实非 V8 门禁仍由 R0 的环境取证和 R3 承担。
+
+## 越界改动清单
+
+不变约束 12（不新增 se 功能）和 14（不改 Platform 层与脚本引擎后端）确立之前，分支上已有如下改动，相对 `25026f9edd`。处置待用户决定；决定前不新增同类改动，也不据此扩大这些改动的使用范围。
+
+| 文件 | 改动 | 与约束的关系 | 用途 |
+| --- | --- | --- | --- |
+| `bindings/jswrapper/v8/Object.h/.cpp`、`jsvm/Object.h`、`napi/Object.h`、`sm/Object.h` | 新增 `Object::invalidateBorrowedObject()`（四个后端都声明）；V8 新增 `call(const Value *args, size_t argc, ...)` 借用参数重载 | **新增 se 接口**，违反 12，同时改了后端，违反 14 | 借用对象在 GC 回调中失效、热回调避免临时 ValueArray |
+| `bindings/jswrapper/v8/ScriptEngine.cpp` | +104 行：帧观测（`se::frameTrace`）、对 `NativeNodeRuntime.h` 的包含 | 改后端，违反 14 | 零 JS 的执行级观测，由 `CC_NATIVE_FRAME_BASELINE` 环境变量启用 |
+| `bindings/jswrapper/v8/FrameCoverage.h`、`FrameTrace.h` | 新增 | 同上 | 同上 |
+| `bindings/jswrapper/v8/HelperMacros.cpp/.h` | 调用记录宏的改动，`RECORD_JSB_INVOKING` 由手工注释开关改为诊断构建定义 | 改后端，违反 14 | JSB 调用计数 |
+| `bindings/jswrapper/MappingUtils.cpp` | +13 行 | 改 se 公共实现，违反 12 | 待确认 |
+| `platform/win32/modules/DirectWriteFont.cpp/.h` | 新增 812+57 行 | 改 Platform，违反 14 | Windows 字体支持 |
+| `platform/win32/modules/CanvasRenderingContext2DDelegate.cpp/.h`、`platform/interfaces/modules/canvas/*` | 约 190+40 行及接口改动 | 改 Platform，违反 14 | Canvas 文字绘制 |
+| `platform/win32/FileUtils-win32.cpp` | `MoveFile` 改为 `MoveFileExW(... REPLACE_EXISTING)` | 改 Platform，违反 14 | 重命名覆盖已有文件 |
+
+`bindings/event/EventDispatcher.*` 和 `native/cmake`、`native/CMakeLists.txt` 属于 Native C++ 层与构建配置，不在上表。
+
+可选处置：(a) 还原到原始实现，相关功能改为在 Native C++ 或薄壳层实现；(b) 逐项登记为已批准的例外并写明理由；(c) 暂存，随对应阶段处理。若还原，须先确认依赖这些改动的验收项（零 JS 执行观测、Windows 字体与 Canvas 文字、借用对象失效）如何继续成立。
