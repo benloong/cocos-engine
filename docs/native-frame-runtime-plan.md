@@ -8,9 +8,9 @@
 
 原 G0–G7 顺序由 R0 审计/基线 → R1 脚本抽象与依赖隔离 → R2 Object/Node/Component 核心闭环 → R3 SWIG 与跨后端闭环 → R4 2D/Asset → R5 Prefab/Scene → R6 Director/输入/渲染/维护 → R7 删除协议/隐藏实现 → R8 完整发布替代。R1 是前置条件；R3 要求 V8 及至少一个真实非 V8 后端。每单元验证后移除旧业务分支，不能仅将 v8 类型改为 se 类型后继续运行绑定层业务。
 
-用户已恢复实施，当前推进 R0；[首批 C++ 所有权、RTTI 与异常审计](native-r0-cpp-constraints-audit.md)交付清单和替代方案，未修改运行时。`bc6ce7775a` 的 SDK 指纹、Vec3 及验证工具保留为 R0 待复核候选补丁；完整复测及最终验收清单仍待完成。接续确认后端工具链、任务合同、可复现基线与迁移清单；当前完整 Windows 队列必须重新通过，旧完整基线仍为 `1a53408485`。历史“下一步”按各检查点时点理解，当前顺序以本节及 R0–R8 为准。
+用户已恢复实施，当前推进 R0；[C++ 所有权与语言约束](native-r0-cpp-constraints-audit.md)、[脚本边界](native-r0-script-boundary-audit.md)及[候选补丁复核/当前基线](native-r0-candidate-baseline-review.md)已落档，运行时未改。当前源码完成7组构建、178项原队列、8项候选专项和22项核心/集成；各夹具断言通过，但旧队列比较仍有3项行为/嵌套覆盖、371项引擎执行首差分，Vec3 另有缓存释放后的存活观察变化。完整发布、真实非 V8 与架构门禁未关闭，旧完整发布基线仍为 `1a53408485`。历史“下一步”按各检查点时点理解，当前顺序以本节及 R0–R8 为准。
 
-**R0 第二批文档输入已落档。** [manual 调用图、脚本能力缺口与后端工具链矩阵](native-r0-script-boundary-audit.md)明确 M1–M12 状态/宿主/公开面/删除项、S1–S10 能力与验证输入，以及本机 MSVC/V8、Android SDK/NDK 和未检测到完整 OpenHarmony 环境的证据。当前 Director 构建仍明确限制 V8；se 原值异常、构造上下文、Proxy/键和值、包装/循环和微任务存在实际缺口。真实非 V8 候选取证、候选补丁和可复现基线仍开放，本批不签收 R0 或恢复完整性能/发布验收。
+**R0 第二批文档输入已落档。** [manual 调用图、脚本能力缺口与后端工具链矩阵](native-r0-script-boundary-audit.md)明确 M1–M12 状态/宿主/公开面/删除项、S1–S10 能力与验证输入，以及本机 MSVC/V8、Android SDK/NDK 和未检测到完整 OpenHarmony 环境的证据。当前 Director 构建仍明确限制 V8；se 原值异常、构造上下文、Proxy/键和值、包装/循环和微任务存在实际缺口。候选和当前基线的后续进展见第三批复核；真实非 V8、差分、架构/性能/发布仍未签收。
 
 **2026-12-01 C++ 约束修订（按最新指示）。** Node 组件数组改用 `ccstd::vector<cc::IntrusivePtr<Component>>`；RefCounted 子类优先用 IntrusivePtr，不用 shared_ptr。取消标准库智能指针的全面禁令，非 RefCounted 对象按实际所有权选择。禁止 C++ RTTI 与 C++ Exception，使用显式类型/工厂、结果状态及确定的清理路径；JS 异常由脚本抽象保留原值并转发。R0 清点现有使用，R1/R2 落实合同和实现，生成绑定也受同样检查。本次尚未修改 C++ 实现。
 

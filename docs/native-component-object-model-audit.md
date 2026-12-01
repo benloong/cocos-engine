@@ -2,7 +2,7 @@
 
 2026-11-30 初始审计基线 `1a53408485`；表格含后续分批进展，2026-12-01 按 `3e8525a580` 补充绑定架构差距。执行覆盖率为零只说明已测路径没有引擎脚本，不能替代对象所有权和原生核心能力的验收。
 
-**后续顺序以[后端无关核心、脚本抽象与 SWIG 计划](native-binding-convergence-plan.md)为准。** R0 清点状态、合同及后端，R1 补抽象与隔离，R2/R3 完成 Object/Node/Component 核心及跨后端生成绑定，再扩展实例图和整帧服务。独立核心保留；V8 适配层的算法、函数标记、原型补丁及 SDK 指纹不代表最终对象模型或后端无关性。用户已恢复实施，R0 的[所有权、类型与异常首批审计](native-r0-cpp-constraints-audit.md)已落档；`bc6ce7775a` 候选修复仍待复核。
+**后续顺序以[后端无关核心、脚本抽象与 SWIG 计划](native-binding-convergence-plan.md)为准。** R0 清点状态、合同及后端，R1 补抽象与隔离，R2/R3 完成 Object/Node/Component 核心及跨后端生成绑定，再扩展实例图和整帧服务。独立核心保留；V8 适配层的算法、函数标记、原型补丁及 SDK 指纹不代表最终对象模型或后端无关性。R0 的[所有权/类型/异常](native-r0-cpp-constraints-audit.md)与[`bc6ce7775a` 候选复核/当前基线](native-r0-candidate-baseline-review.md)已落档，候选冻结保留并明确迁移/删除条件；旧基线差分和真实非 V8 等门禁仍开放。
 
 R0 的[manual 调用图、脚本抽象缺口与工具链矩阵](native-r0-script-boundary-audit.md)已补齐任务范围内设计输入。当前 CMake 对非 V8 Director 的显式拒绝、通用 Value 的原值表达限制、具体后端的调用/异常/Proxy stub 和核心反向依赖 binding 均有源码证据；真实非 V8 工具链与运行验收尚未具备，不按宏或目录签收。
 

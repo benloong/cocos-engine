@@ -7,6 +7,7 @@ const read=file=>JSON.parse(fs.readFileSync(file,'utf8')),hash=file=>crypto.crea
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
 const baselineFile='docs/acceptance/native-2d-20261129/native-root-runtime-cohort-checkpoint.json',baseline=read(baselineFile);
 const tasks=read(path.join(directory,'tasks.json')),resources=read(path.join(directory,'resources.json')),players=read(path.join(directory,'players.json'));
+const baselineDirectory=typeof resources.baseline==='string'?path.resolve(resources.baseline):path.join(root,'pool-runtime-cohort');
 assert.equal(tasks.nativeSourceCommit,resources.nativeSourceCommit);assert.equal(players.nativeSourceCommit,resources.nativeSourceCommit);
 assert.equal(git('diff',resources.nativeSourceCommit,'--name-only','--','native/cocos','cocos','exports','pal','cc.config.json'),'');
 assert.equal(tasks.shadowRunner,hash(path.join(__dirname,'run-builtin-shadow-regressions.cjs')));
@@ -27,7 +28,7 @@ const files=(folder,relative='')=>fs.readdirSync(folder,{withFileTypes:true}).fl
 const packaging={};
 for(const [name,expected]of Object.entries(resources.files)){
     const current=files(path.join(directory,name));assert.deepEqual(current,expected);
-    const previous=files(path.join(root,'pool-runtime-cohort',name));
+    const previous=files(path.join(baselineDirectory,name));
     assert.deepEqual(current.filter(([file])=>file!=='src/cocos-js/cc.js'),previous.filter(([file])=>file!=='src/cocos-js/cc.js'));
     assert.equal(hash(path.join(directory,name,'src/cocos-js/cc.js')),resources.sdk[name]);
     packaging[name]={files:current.length,sdk:resources.sdk[name]};
@@ -42,7 +43,7 @@ for(const line of transcript.split(/\r?\n/)){
 const evidence={},missing=[];
 for(const task of tasks.tasks){
     if(!fs.existsSync(task.output)){missing.push(task.name);continue;}
-    const value=read(task.output),priorFile=path.join(root,'pool-runtime-cohort','pool-runtime-'+task.name+'.json'),prior=read(priorFile);
+    const value=read(task.output),priorFile=path.join(baselineDirectory,'pool-runtime-'+task.name+'.json'),prior=read(priorFile);
     const previousHash=task.name.startsWith('state-')?baseline.rootState[task.name.slice(6)].sha256:task.name.startsWith('loading-')?baseline.loading[task.name.slice(8)].sha256:baseline.inherited[task.name]?.sha256;
     if(previousHash)assert.equal(hash(priorFile),previousHash,task.name+':approved baseline');
     if(task.name==='release-rollback'){

@@ -3,7 +3,9 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const [directoryArg]=process.argv.slice(2);assert.ok(directoryArg);const directory=path.resolve(directoryArg);
 const tasks=JSON.parse(fs.readFileSync(path.join(directory,'tasks.json'),'utf8')).tasks;
-const baseline=path.join(path.dirname(directory),'pool-runtime-cohort');
+const resourcesFile=path.join(directory,'resources.json');
+const declaredBaseline=fs.existsSync(resourcesFile)?JSON.parse(fs.readFileSync(resourcesFile,'utf8')).baseline:null;
+const baseline=typeof declaredBaseline==='string'?path.resolve(declaredBaseline):path.join(path.dirname(directory),'pool-runtime-cohort');
 const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 function firstDifference(a,b,at=''){
     if(Object.is(a,b))return null;
