@@ -10,6 +10,8 @@
 
 用户已恢复实施，当前推进 R0；[C++ 所有权与语言约束](native-r0-cpp-constraints-audit.md)、[脚本边界](native-r0-script-boundary-audit.md)及[候选补丁复核/当前基线](native-r0-candidate-baseline-review.md)已落档，运行时未改。当前源码完成7组构建、178项原队列、8项候选专项和22项核心/集成；各夹具断言通过，但旧队列比较仍有3项行为/嵌套覆盖、371项引擎执行首差分，Vec3 另有缓存释放后的存活观察变化。完整发布、真实非 V8 与架构门禁未关闭，旧完整发布基线仍为 `1a53408485`。历史“下一步”按各检查点时点理解，当前顺序以本节及 R0–R8 为准。
 
+**范围说明（2026-12-01）。** 当前计划不考虑性能收益，性能不是任何阶段的目标或门禁，见[总计划不变约束13](native-binding-convergence-plan.md)。下文各检查点中"性能门禁保持开放"一类表述作历史记录理解，不再构成待办；性能数据只作记录，不据此签收或否决。
+
 **R0 第二批文档输入已落档。** [manual 调用图、脚本能力缺口与后端工具链矩阵](native-r0-script-boundary-audit.md)明确 M1–M12 状态/宿主/公开面/删除项、S1–S10 能力与验证输入，以及本机 MSVC/V8、Android SDK/NDK 和未检测到完整 OpenHarmony 环境的证据。当前 Director 构建仍明确限制 V8；se 原值异常、构造上下文、Proxy/键和值、包装/循环和微任务存在实际缺口。候选和当前基线的后续进展见第三批复核；真实非 V8、差分、架构/性能/发布仍未签收。
 
 **2026-12-01 C++ 约束修订（按最新指示）。** Node 组件数组改用 `ccstd::vector<cc::IntrusivePtr<Component>>`；RefCounted 子类优先用 IntrusivePtr，不用 shared_ptr。取消标准库智能指针的全面禁令，非 RefCounted 对象按实际所有权选择。禁止 C++ RTTI 与 C++ Exception，使用显式类型/工厂、结果状态及确定的清理路径；JS 异常由脚本抽象保留原值并转发。R0 清点现有使用，R1/R2 落实合同和实现，生成绑定也受同样检查。本次尚未修改 C++ 实现。
@@ -525,7 +527,7 @@ JS 回调放在所属 Node 包装对象的 V8 私有数据表中，未增加逐�
 | 纯内置稳态 | 用原生夹具驱动纹理切换、节点变换、内置控件输入与启停销毁；逐帧记录进入 JS 为 0，并对照绘制结果、事件、帧数和资源释放，排除跳过整帧造成的假通过。 |
 | 混合场景 | 分别添加一个 ScriptComponent.update、一个 director.once、一个节点监听器、一个到期定时器，以及用户 RAF/Promise。核对每个实际到期回调的身份、次数、顺序。移除监听器或任务完成后恢复为零。 |
 | 场景切换与异常 | JSB/TS 读写 Scene、Prefab 和 Asset 的帧记录为加载帧。覆盖持久节点、异步加载失败和销毁中再切场景，确认新场景激活一次，旧监听器与脚本保活释放，返回稳态后逐帧为零。 |
-| 性能与回退 | 同机同包配置对比原生纯内置、纯脚本与混合场景的 CPU 帧时、分配、GC、跨桥次数和像素。用旧启动配置重载同一场景验证回退，避免在运行中同时开启两个驱动。 |
+| 回退 | 用旧启动配置重载同一场景验证回退，避免在运行中同时开启两个驱动。性能（CPU 帧时、分配、GC、跨桥次数）不在当前验收范围，仅作历史记录；像素和行为仍须验证。 |
 
 P6 清单中的十个类型已在 Windows/V8 配置直接绑定。第四批覆盖 Camera、RenderRoot2D 和 Canvas 的 C++ 生命周期、根节点所有权及离屏相机。Widget 首次对齐、窗口及设计分辨率通知仍经现有 JSB 接口，Director 和事件派发按整帧计划继续迁移。[首批记录](acceptance/native-2d-20261126/ui-components.json) · [第二批记录](acceptance/native-2d-20261126/renderer-components.json) · [第三批记录](acceptance/native-2d-20261126/composite-components.json) · [第四批验收记录](acceptance/native-2d-20261126/camera-canvas.json)
 
