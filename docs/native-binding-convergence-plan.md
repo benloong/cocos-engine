@@ -18,6 +18,74 @@ Native 核心持有对象和状态，执行生命周期、场景、系统、输�
 | 候选复核 | `bc6ce7775a` 已完成 R0 源码复核及当前配置复跑；178项队列、8项候选专项、22项核心/集成断言通过，旧样本差分与缓存回收观察变化保留 | 按[保留/迁移/删除方案](native-r0-candidate-baseline-review.md)冻结过渡机制；不视为架构交付，不扩指纹表，不伪造原历史工具终态。 |
 | 完整发布基线 | 当前文档沿用已签收的 `1a53408485` Windows 队列 | 当前源码完整队列、回退、启动稳定性及其他平台门禁继续开放；性能不在门禁内（见不变约束13）。 |
 
+## 整体架构
+
+Native 运行时按四层组织，层间只通过相邻层交互：
+
+```mermaid
+flowchart TB
+    subgraph U["用户脚本层（TS/JS）"]
+        UC["用户自定义 Component<br/>extends Component"]
+        UA["用户代码：监听器、定时器回调、Promise"]
+    end
+
+    subgraph J["*.jsb.ts（JSB 薄壳）"]
+        JS1["原型与公开 API 适配<br/>类 ID、装饰器、序列化元数据"]
+        JS2["TS 序列化/反序列化接入<br/>恢复就绪的对象图交给 Native"]
+    end
+
+    subgraph N["Native C++"]
+        subgraph B["绑定层"]
+            GB["SWIG 生成绑定<br/>公开类、继承、转换"]
+            MA["窄 manual 适配<br/>用户构造/回调、包装保活"]
+            SE["se::ScriptEngine / Value / Object<br/>（沿用原始 se，不新增功能）"]
+        end
+        subgraph C["Native 核心（不依赖 se / VM）"]
+            OBJ["Scene / Node / Component<br/>NodeActivator · ComponentScheduler"]
+            SYS["Director · 系统 · 定时器<br/>输入路由 · 事件派发"]
+            BUILTIN["内置组件<br/>UITransform · Sprite · Label · Button ..."]
+            SCR["ScriptComponent<br/>转发用户脚本事件"]
+            R["渲染：Batcher · RenderEntity · Root"]
+        end
+    end
+
+    subgraph P["Platform"]
+        PW["窗口 · 平台输入 · 文件 · 网络"]
+        PG["GFX 后端（GLES / Vulkan / Metal 等）"]
+        VM["脚本引擎后端（V8 等）"]
+    end
+
+    UC -->|"公开 API 调用"| JS1
+    JS1 -->|"绑定类型即导出类型"| GB
+    JS2 -->|"恢复完成的对象与引用"| GB
+    GB --> OBJ
+    MA --> OBJ
+    GB -.-> SE
+    MA -.-> SE
+    SE -.-> VM
+
+    SCR -->|"用户工作：生命周期回调、用户事件"| MA
+    MA -->|"调用，false 表示引擎挂起异常"| UC
+    MA --> UA
+
+    PW -->|"输入、窗口、帧节拍"| SYS
+    SYS -->|"命中测试、捕获/冒泡"| BUILTIN
+    OBJ --> BUILTIN
+    OBJ --> SCR
+    SYS --> OBJ
+    BUILTIN --> R
+    R -->|"绘制命令"| PG
+```
+
+要点：
+
+- **依赖方向。** 用户脚本层只经 `*.jsb.ts` 触达 Native；Native 核心不依赖 `se` 或任何 VM，只有绑定层使用 `se`，脚本引擎后端在平台之下，细节不向上泄漏。
+- **JSB 薄壳不承担业务。** `*.jsb.ts` 只做原型/公开 API 适配、类 ID 与序列化元数据、恢复接入；调度、状态机、图遍历、默认构造和渲染算法都在 Native。
+- **零 JS 的路径。** 平台输入、帧节拍、系统更新、事件派发和内置组件（如 UI Button）的响应全部在 Native 内完成，不经过绑定层和用户脚本层。
+- **进入用户脚本的唯一通道。** 只有用户自定义的 ScriptComponent 及用户监听器、定时器、Promise 到期才经绑定层调用用户代码；这些是用户工作，不计入引擎 JS 调用。
+- **异常。** 沿用原始 se 协议：调用返回 `false` 表示引擎挂起 JS 异常，调用方立即向上返回，由引擎传播。
+- **序列化。** 保存和恢复由 TS 序列化器经 `*.jsb.ts` 完成；Native 只接收运行时值和挂载操作，不实现 serialize/deserialize。
+
 ## 五层职责与依赖方向
 
 | 层次 | 承担的职责 | 允许的依赖及边界 |
