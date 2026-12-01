@@ -1,18 +1,21 @@
 # Native 组件对象模型收口审计
 
-2026-11-30，源码基线 `1a53408485`。此文记录整帧最终目标仍未满足的对象模型要求，供完整 Windows 队列后的实施使用。执行覆盖率为零只说明已测路径没有引擎脚本，不能替代对象所有权和原生核心能力的验收。
+2026-11-30 初始审计基线 `1a53408485`；表格含后续分批进展，2026-12-01 按 `3e8525a580` 补充绑定架构差距。执行覆盖率为零只说明已测路径没有引擎脚本，不能替代对象所有权和原生核心能力的验收。
+
+**后续顺序以 [Native 核心与 SWIG 收口计划](native-binding-convergence-plan.md)为准。** G0 清点真实状态宿主及 manual 迁移映射，G1/G2 补齐 Object/Node/Component 核心与生成绑定，之后扩至完整实例图和整帧服务。已有独立核心保留；V8 适配层中的算法、函数标记、原型补丁及 SDK 指纹选择不当作最终对象模型。目标仍暂停，未提交候选修复待恢复后复核。
 
 ## 当前源码证据
 
 | 对象或入口 | 当前状态 | 尚未满足的最终要求 |
 | --- | --- | --- |
+| [CCObject](../native/cocos/core/data/Object.cpp) | 原生对象已有标志、有效性、延迟销毁队列和提交；脚本 CCObject 仍保留 TS 类与适配路径。 | 区分原生对象、公开绑定和脚本属性清理；补齐真实核心及生成绑定，保持销毁顺序和包装/GC 边界，不据存在 C++ 基类认定所有入口已统一。 |
 | [Component](../native/cocos/core/component/Component.h) 与[实现](../native/cocos/core/component/Component.cpp) | `b8d8d087a8` 在默认 Native API 构建中由基类构造函数分配身份，普通 C++ 构造与工厂实例共用 Node 强引用数组；不声明 isManagedComponent，也不编译旧借用列表。旧后端只留在 OFF 回退构建。 | 此构造与所有权子项已完成 Windows 功能验证；CMake PUBLIC 定义保持引擎及调用方布局一致。继续原生复制、Prefab、脚本引擎基类构造与实现隐藏；启动稳定性观察仍开放。 |
 | [RichText::Segment](../native/cocos/2d/components/RichText.cpp) | `b7195e6caf` 已将段 UITransform、Label/Sprite 和私有测量 Label 纳入各自 Node 的组件数组，全部使用裸指针和成对引用。Segment 额外保有重入期间的物理生命周期引用，Node 负责挂载、激活和逻辑销毁。 | 此子项已验收；触摸与销毁适配已由 `d567457a17` 下沉。`b8d8d087a8` 移除了默认 Native 构建的实例模式判断，完整对象模型及整帧门禁仍须继续推进。 |
 | [Label](../native/cocos/2d/components/Label.h) | `0419088271` 移除内嵌 Sprite，直接持有 RenderEntity、字形四边形和提交缓冲区；不再挂载隐藏 Sprite 或复制一套组件材质状态。 | Label 子项已验收；默认构造/挂载已由 `b8d8d087a8` 收口，旧绑定只留在 OFF 构建。继续原生复制和实现隐藏。 |
 | [Mask](../native/cocos/2d/components/Mask.h) 与 [Graphics](../native/cocos/2d/components/Graphics.h) | `34263590d0` 移除 Mask 内嵌 Graphics，改为自持模板几何和私有 GraphicsMesh 提交存储；路径源仍是其自身 Node 持有的公开 Graphics 组件。 | 此渲染所有权子项已验收；GraphicsMesh 不继承 Component，也不生成脚本绑定。 |
 | [Batcher2d::RootNodeEntry](../native/cocos/2d/renderer/Batcher2d.cpp)、[Widget::TargetLink](../native/cocos/2d/framework/Widget.h) 和 [Button::TargetLink](../native/cocos/2d/framework/Button.h) | `a2555f1335` 已改为私有 NodeLifetimeObserver；三种辅助对象不再继承 Component 或占用节点组件槽位，弱链接不保有 Node。 | 此观察关系子项已验收；保留根节点排序、物理失效与事件退订，没有新增脚本导出。`b8d8d087a8` 已统一默认构造/挂载并验证 OFF 回退。 |
 | [Node::instantiate/onBatchCreated](../native/cocos/core/scene-graph/Node.cpp) | `43b094d8a0` 建立 C++ 图复制核心，`7b610ed0c7` 将公开 Node._instantiate 的新建路径接入该核心，实际用户构造返回的 ScriptComponent 直接进入目标 Node 数组；JSB 仅处理包装对象、用户值和序列化暂存引用。 | 此桥接子项已完成专项验收。Scene/SceneGlobals、Native Prefab、脚本引擎基类构造及剩余薄壳回调仍未完成，不能签收整个原生实例化目标。 |
-| [Prefab](../cocos/scene-graph/prefab/prefab.ts) | 仍是共享 TS Asset 子类，持有 data、策略、创建函数与次数；没有 Native 专用 Prefab 薄壳及原生 Prefab 类。 | 原生平台使用 C++ Prefab 对象与运行时实例化；JSB 保留公开类型、类元数据和序列化接入，Web 不改。 |
+| [Prefab](../native/cocos/core/assets/Prefab.h) 与[薄壳](../cocos/scene-graph/prefab/prefab.jsb.ts) | 已建立 C++ Prefab、图缓存/事务和 Native 公开绑定；后续检查点已接入实际脚本实例、嵌套/覆盖及普通工具调用，详见[迁移记录](native-prefab-runtime.md)。部分算法仍通过 manual 操作 V8 元数据，实例 targetMap/expanded 等尚未完全归属核心。 | 按 G4 收口完整图与状态权威，公开 API 经 SWIG，用户值/构造留在窄适配器；完成 Scene/SceneGlobals 联动，JSB 继续负责序列化，Web 不改。 |
 | [Component JSB](../cocos/scene-graph/component.jsb.ts) | `951686c7ea` 将公开 Component 默认构造、Native 状态及 uuid 读取交给 C++；`2c28a46703` 再接管 Node.addComponent 与默认激活入口。用户构造直接接收实际 ScriptComponent。 | 默认构造专项30个区间均无引擎脚本。添加组件专项仍有4/52个 requiring-frame.peek 诊断残留；旧 SDK、显式更换基类、其余 Component 方法及实现隐藏继续审计。内部 ScriptComponent 没有新增公开构造器。 |
 
 这些是源码审计发现，不是新完成的功能。现有生命周期、API 和渲染验收继续按原范围保留。
@@ -20,6 +23,8 @@
 同日已完成[构造失败基线](acceptance/native-2d-20261130/native-prefab-script-construction-baseline.json)：Native ON 的50 个区间全部执行引擎脚本，四种配置行为一致。该基线覆盖用户基类构造、类型检查、PrefabInfo、JIT 首次编译与缓存函数；不依赖私有计数/缓存作为公开合同。完整 Windows 队列和12 项核心测试已在 `1a53408485` 上验收，后续从下列第三项开始收口对象模型。
 
 ## 实施约束与依赖
+
+以下 1–6 为原审计约束及历史推进顺序；当前执行顺序由 G0–G7 统一安排。新增绑定优先 SWIG，manual 只处理跨语言边界；每个单元同时证明无 VM 核心、生成绑定及真实运行行为，不能继续以扩展 V8 分派器替代原生对象模型。
 
 1. 先完成当前源码的完整 Windows 队列、普通 Release 回退、12 项无 VM 核心测试和查询身份验证。队列期间不改产品源码，保留失败队列和原始证据。
 2. 建立 ScriptComponent/Prefab 实际构造基线：注册及匿名用户类、派生类、用户构造异常、Node 克隆、三种公开优化策略、引用重定向和 createNode 回调。私有缓存与计数只作诊断，不将它们固化为脚本公开接口。加载和反序列化单列，不能借此跳过运行时实例化的脚本执行。

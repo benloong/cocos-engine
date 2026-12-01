@@ -2,6 +2,12 @@
 
 产品提交 `ee6d6c459d` 建立 `cc::Prefab : Asset` 的 C++ 对象和克隆事务。初始核心检查点尚未导出到脚本；后续公开绑定、缓存与嵌套进展及未关闭门禁见下文。
 
+## 2026-12-01 架构收口修订
+
+后续按[Native 核心与 SWIG 绑定收口计划](native-binding-convergence-plan.md)执行。已有 C++ Prefab、Node 克隆事务、缓存及专项结果保留；默认实例算法、目标映射、展开状态和 Scene 联动继续落入实际核心类。公开 API 优先经 SWIG 生成，manual 仅处理用户构造/值、包装身份、保活及异常边界，JSB 保留序列化元数据。
+
+下文“原生执行/零引擎 JS”记录只签收对应测试范围。仍在 V8 manual 中遍历元数据、按函数标记分派或建立工具投影的部分属于待拆解实现，不据此宣布完整 Native 状态权威。当前下一步先完成 G0 职责与 API 合同清点，按 G1/G2 补齐基础绑定，再按 G4 收口实际非空 Prefab/Scene 图；不继续扩充工具投影和源码指纹来代替核心能力。
+
 ## 普通工具调用与冻结工具视图
 
 十个已迁移算法接入普通调用：createNodeWithPrefab、generateTargetMap、getTarget、四个挂载/移除/属性覆盖函数、applyTargetOverrides、expandPrefabInstanceNode 和 expandNestedPrefabInstanceNode。C++ 在校验并标记原引擎函数之后，从已有私有调用数据生成实际 Native 函数；原生事件入口与普通函数调用复用同一算法和捕获状态。未知源码不生成对应替换，仍调用真实脚本函数，不以空操作代替回退。

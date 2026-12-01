@@ -1,6 +1,8 @@
 # Native Component 生命周期统一管理设计与实施计划
 
-初稿于 2026-11-16，最近核对实现于 2026-11-26。
+初稿于 2026-11-16，2026-12-01 补充 Native 核心与 SWIG 绑定收口约束。
+
+**当前计划修订。** 后续按[Native 核心与 SWIG 绑定收口计划](native-binding-convergence-plan.md)的 G0–G7 推进。生命周期、所有权和算法必须落在实际 Native 类；公开接口优先使用 SWIG 生成绑定，manual 仅承担必要的跨语言边界，JSB 保留元数据与序列化接入。已有组件阶段验收与“绑定层 C++ 执行”的检查点继续按原范围保留，不能据此签收完整原生对象模型。运行时目标仍暂停，本次修订不恢复实施。
 
 状态：Windows 2D M0–M6 已签收。P1 已建立 Node 与 Component 的 C++ 对象模型。P2 的 JSB 实例与 API 已在受控 Windows/V8 播放器验证。P3 的 C++ 激活与启停已接入同一受控路径。P4 已在 Windows/V8 Release 验证 C++ 帧调度。P5 已在同一配置验证从创建到销毁的完整生命周期。P4、P5 的提交为 `803d9ee19e`。P6 已在 Windows/V8 验收 UITransform、UIOpacity、Label、Graphics、Mask 和 RichText。第四批已在同一配置接入 Camera、RenderRoot2D 和 Canvas。
 
@@ -17,7 +19,7 @@ Native 运行时由 C++ 统一管理所有组件的生命周期。Node 持有统
 确定的约束：
 
 1. Component 生命周期状态以 C++ 为唯一权威。
-2. Native 组件的生命周期逻辑由 C++ 实现，脚本层只能访问，不能继承或覆盖。每个 Native 组件类型具有一一对应的 JSB 薄壳模块，直接适配原生绑定类型的原型，不再定义一个继承 JS Component 的包装类。
+2. Native 组件的生命周期逻辑由 C++ 实现，脚本层只能访问，不能继承或覆盖。每个 Native 组件类型具有一一对应的 JSB 薄壳模块，直接适配 SWIG 生成的原生绑定类型及其原型，不再定义一个继承 JS Component 的包装类。
 3. 用户脚本继续继承 JSB Component 薄壳，每个实例对应一个 C++ ScriptComponent。
 4. ScriptComponent 由 C++ 决定调用时机，通过 JSB 执行 JS 回调；不要求将用户脚本编译成 C++。
 5. Node 的 C++ Component 数组是运行时组件集合的唯一权威，JS 不维护独立可写副本。
@@ -467,12 +469,14 @@ C++ UIRenderer 继承 Component，集中维护颜色、材质、priority、混�
 
 | 范围 | 接入位置与边界 |
 | --- | --- |
-| 对象与桥接 | 扩展已有 [Component](../native/cocos/core/component/Component.h) 和 [ScriptComponent](../native/cocos/core/component/ScriptComponent.h)。JSB 层负责 VM 调用和异常报告；挂载、解绑与 VM 清理复用 [手写绑定](../native/cocos/bindings/manual/jsb_scene_manual.cpp)。 |
+| 对象与桥接 | 扩展已有 [Component](../native/cocos/core/component/Component.h) 和 [ScriptComponent](../native/cocos/core/component/ScriptComponent.h)。Node/Component 核心管理挂载、解绑与生命周期；SWIG 绑定公开接口，窄 manual 适配器处理用户构造/回调、包装保活、异常和 VM 清理，不承载状态机或第二套组件数组。 |
 | 激活与调度 | 在 C++ 场景/组件模块实现 NodeActivator、ComponentScheduler。通过 Native 专用 Node、Scene 和 Director 入口切换阶段所有者。Web 的同名 TS 类用作语义对照。 |
-| 公开 API 与序列化 | 扩展 Native 专用 [类注册](../cocos/core/utils/index.jsb.ts)、[反序列化入口](../cocos/serialization/index.jsb.ts)、[Node 薄壳](../cocos/scene-graph/node.jsb.ts) 和逐类薄壳。构造、字段恢复与引用修复完成后再允许激活。需要新绑定时更新 SWIG 配置与 Native 构建条件。 |
+| 公开 API 与序列化 | 先按真实头文件与用户 API 更新 `scene.i`、`2d.i`、`assets.i` 等 SWIG 配置及必要 typemap，再补充 Native 专用[类注册](../cocos/core/utils/index.jsb.ts)、[反序列化入口](../cocos/serialization/index.jsb.ts)、[Node 薄壳](../cocos/scene-graph/node.jsb.ts)和逐类元数据。构造、字段恢复与引用修复完成后再激活；不全量取消内部方法的 `%ignore`，不手改生成文件。 |
 | 定时器、销毁与旧调用点 | P3 适配组件启停对应的定时器暂停与恢复；P5 统一提交销毁并取消定时器。审查快照、借用渲染对象、旧销毁循环及混合对象队列。整帧阶段 5 再迁移通用定时服务的到期判断。 |
 
 ## 11. 分阶段实施计划
+
+2026-12-01 修订：P0–P7 保留原组件功能验收范围，新增的架构收口按 [G0–G7](native-binding-convergence-plan.md#实施顺序与阶段门禁)执行。先清点 manual 职责和公开合同，补齐无 VM 核心，以一个内置组件和一个 ScriptComponent 完成生成绑定纵向闭环，再扩展 2D/Asset、Prefab/Scene 与整帧服务。每批验证后删除对应手写业务分支，最终另验内部导出、完整队列及发布。
 
 P0–P7 验收组件生命周期。Director 的原生帧驱动、输入与事件派发、系统更新和渲染提交按[原生平台整帧执行迁移计划](native-frame-runtime-plan.md)继续推进。该计划以无用户回调的稳态帧进入 JS 为零作为最终验收条件。
 
