@@ -6,6 +6,29 @@
 
 状态：Windows 2D M0–M6 已签收。P1 已建立 Node 与 Component 的 C++ 对象模型。P2 的 JSB 实例与 API 已在受控 Windows/V8 播放器验证。P3 的 C++ 激活与启停已接入同一受控路径。P4 已在 Windows/V8 Release 验证 C++ 帧调度。P5 已在同一配置验证从创建到销毁的完整生命周期。P4、P5 的提交为 `803d9ee19e`。P6 已在 Windows/V8 验收 UITransform、UIOpacity、Label、Graphics、Mask 和 RichText。第四批已在同一配置接入 Camera、RenderRoot2D 和 Canvas。
 
+### 状态矩阵（唯一来源）
+
+下表是各阶段在各配置下的当前状态，其余章节和其他计划文档引用此处，不再各自维护"完成"表述。"受控验收"指在冻结资源和指定播放器上用 `tests/2d-poc` 的脚本验证，从 git 检出不能直接复现。
+
+| 项 | Windows MSVC x64 / V8 / Release（ON） | OFF 回退 | Windows Debug、其他配置与平台 | 非 V8 后端 | 编辑器 |
+| --- | --- | --- | --- | --- | --- |
+| P0 行为基线 | 已记录 | — | Debug 已记录（与 Release 的 29 次回调逐条相同），其余未做 | 未做 | 未做 |
+| P1 对象与存储 | 已实现 | — | 未验 | 未验 | — |
+| P2–P5 实例、激活、帧调度、销毁 | 受控验收通过 | Release ON→OFF→ON 回退验证通过 | 仅 M0–M6 渲染基线含 Debug，生命周期验收未单独记录其余配置 | 未验 | 未验 |
+| P6 10 个组件 | 四批验收通过 | 同上 | 未验 | 未验 | 保存重载未验 |
+| P7 默认启用 | 已签收，纯脚本启停帧有已知回退（见 §14） | 回退包保留 | 默认关闭 | 默认关闭 | 默认关闭 |
+
+目标设计门禁（对应 R0–R8，与上表分开记录，不能由上表推出）：
+
+| 门禁 | 状态 |
+| --- | --- |
+| Node 组件数组使用 `IntrusivePtr` | 未做，仍为 `ccstd::vector<Component *>`，R2 |
+| 核心无 RTTI、无 C++ Exception | 未满足。[隔离基线](acceptance/native-r1-20261201/core-isolation-baseline.json)：RTTI 26 处，异常 41 处 |
+| 核心不依赖 se/具体 VM | 未满足，10 条核心到绑定的包含边，R1 |
+| 生成绑定为主，manual 仅窄适配 | 未满足，R3 起 |
+| 真实非 V8 后端闭环 | 未取证，R3 |
+| 可复跑的回归套件 | 未满足：`native/tests/unit-test/src/component_test.cpp` 仍整体在注释块中，2d-poc 用例依赖冻结材料且未接入仓库的 ON/OFF 持续验证 |
+
 P2 实现基线为 v4 提交 `52f799d64d`（2026-11-25）。P3 本地验收记录见第 11 节。第 2 节记录当前运行路径，第 3–10 节描述目标职责，第 11 节列出各阶段的交付与验收。整帧目标及阶段依赖见[总计划](native-frame-runtime-plan.md)。
 
 适用范围：Native 平台运行时。所有下沉阶段均保留 Web 端现有 TS 实现、公开 API、组件继承规则和序列化行为。平台差异通过 Native 专用 C++、JSB 薄壳和 Native 构建条件接入。编辑器继续使用现有 TS 生命周期。
@@ -163,7 +186,7 @@ Sprite 等 C++ 组件显式声明能力；ScriptComponent 检测 JS 实例及原
 
 激活任务、更新遍历和延迟销毁任务必须保证待调用对象在使用期间存活，RefCounted 子类优先使用引擎 IntrusivePtr，不使用 shared_ptr。回调期间可能修改数组时采用稳定保活快照；逻辑销毁和从数组移除仍在规定阶段完成，不能因外部引用延后。物理析构由剩余引用决定。非 RefCounted 对象可以按实际所有权使用标准库智能指针；查询与弱关联使用借用裸指针。
 
-原 `_uiComponents` 不再作为第二份 owning 集合。迁移期可保留按类型访问的非 owning 索引，添加/移除统一从 Component 数组入口维护；纯 Native 组件也必须进入主数组。
+原 `_uiComponents` 不再作为第二份 owning 集合。迁移期可保留按类型访问的非 owning 索引，添加/移除统一从 Component 数组入口维护；纯 Native 组件也必须进入主数组。2026-12-01 核对：OFF 回退构建（`CC_NATIVE_COMPONENT_API` 关闭）仍保留借用式 `_uiComponents` 和 `Node.cpp`、`Component.h` 中的 `#if !defined(CC_NATIVE_COMPONENT_API)` 分支；它们只服务 OFF，随 OFF 路径一并移除，见 §13。ON 路径不得新增对它们的依赖。
 
 类型查询、基类匹配及克隆工厂不得使用 dynamic_cast/typeid，采用明确的 Native 类型 ID 与继承元数据；脚本继承关系通过脚本抽象处理。挂载/恢复/克隆的可恢复失败通过结果状态返回并清理，不依赖 C++ throw/try/catch。原始 JS 异常与清理错误优先级继续按 R1 合同验证。
 
@@ -259,9 +282,24 @@ startPhase 保留当前补调新组件 start 的处理边界；不能随意改�
 
 ### 6.6 异常
 
-ScriptComponent 桥接必须区分调用失败与脚本异常，按现有路径上报、清理异常状态，保证后续允许执行的回调继续运行。现有批量 onLoad/start 的异常补写完成标志与直接调用路径可能不同，必须分别对齐，不能一律重试或一律吞掉。
+**约束。** 沿用原始 se 协议（[R1 文档](native-r1-script-contract.md)）：JS 异常由引擎挂起，适配调用返回 `false`，C++ 不新增 se 类型来区分"调用失败"与"脚本异常"，也不保存或重抛异常值。因此"哪些 hook 吞掉异常继续、哪些中止并向调用方传播"由 JS 适配层（[component.jsb.ts](../cocos/scene-graph/component.jsb.ts) 的 dispatch）和 C++ 对返回值的处理共同决定，必须逐 hook 对照原 TS 行为，不能一律重试或一律吞掉。C++ 回调不依赖跨 JSB 栈展开 C++ 异常；任何异常路径都必须恢复激活任务栈、迭代状态及临时引用。
 
-C++ 回调遵守引擎现有异常策略，不依赖跨 JSB 栈展开 C++ 异常。任何异常路径都必须恢复激活任务栈、迭代状态及临时引用。
+**逐 hook 对照（2026-12-01，源码比对，未逐项运行验证）。** TS 列指非 EDITOR/NODEJS 的运行时路径：[node-activator.ts](../cocos/scene-graph/node-activator.ts) 的 `tryCatchFunctor_EDITOR` 保护只在 `EDITOR || NODEJS` 下生效，[component-scheduler.ts](../cocos/scene-graph/component-scheduler.ts) 的 `createInvokeImpl` 保护对批量队列始终生效。
+
+| hook / 路径 | TS 运行时 | Native 现状 | 判定 |
+| --- | --- | --- | --- |
+| start、update、lateUpdate（帧队列） | `createInvokeImpl` 捕获，`cc._throw` 上报，start 补写 IsStartCalled，继续下一个组件 | 适配 dispatch/`invokeBatch` 内捕获并 `cc._throw`，C++ 忽略返回值，start 标志仍由调度器写入 | 一致 |
+| 批量 preload、onLoad | invoker 捕获并上报，onLoad 补写 IsOnLoadCalled，继续 | dispatch 在批量标志为真时捕获、`cc._throw`、返回 `true`；`NodeActivator` 在返回成功后补写 IsOnLoadCalled | 一致 |
+| 直接（非批量）preload、onLoad | 不捕获，异常传给调用方，onLoad 不补写标志 | dispatch 记录到调用方的错误槽并返回 `false`；C++ 中止并向上返回，标志不补写 | 一致意图，缺逐路径异常注入用例 |
+| 批量 onEnable | 不捕获，异常中止剩余任务并传给调用方 | 不在 dispatch 的上报白名单，返回 `false`，中止并向上返回 | 一致意图；TS 异常时激活栈不回收，Native 要求恢复激活栈，这是有意的更安全偏离，须记录 |
+| 直接 onEnable、onDisable | 不捕获 | 同上，返回 `false` 并传播；销毁期的 onDisable 失败被 C++ 忽略（`destroying` 分支） | 待核对销毁期失败的错误是否仍会被传播或丢失 |
+| onDestroy | 不捕获，异常中止当前延迟销毁提交 | dispatch 捕获、`cc._throw`、返回 `true`，销毁继续 | **偏离**，须决定保持更稳健行为并登记为行为变更，还是回到 TS 一致 |
+
+执行规则：
+
+1. 上表每一行在 R2 改动 `NodeActivator`、`ComponentScheduler` 的 `catch(...)` 之前，先补异常注入用例，覆盖调用者、完成标志和后续组件的行为（见 P0 的注入异常表）。
+2. 核心里现有的 C++ `catch(...)` 不属于上表任何一行：JS 异常以 `bool` 传回，不会成为 C++ 异常。逐处归类为纯防御、行为规则或回滚后再替换，不能机械删除。其中 `NodeActivator::setEffectiveEnabled` 的销毁期容错属于行为规则，须在返回值路径上保留。
+3. "偏离"项在决策前不得扩大范围，决策结果和测试写回本表。
 
 ## 7. 销毁与跨语言引用
 
@@ -699,7 +737,7 @@ cmake -P native/tests/2d-poc/test-component-defaults.cmake
 | 内置组件兼容 | P6 目标 9 个组件资源恢复与启停，UIRenderer 查询和 requireComponent，Canvas 旧场景与 Prefab 恢复、根登记去重 |
 | 平台 | Web/编辑器原路径；Native 新路径和回退构建；目标绑定后端 |
 
-现有 `native/tests/unit-test/src/component_test.cpp` 中示例测试处于注释块，不能作为已有可运行覆盖；需要新增实际可执行的 Native 测试。纯 C++ 测试之外必须有真实 JSB 集成测试，才能覆盖 GC 和跨语言回调。
+现有 `native/tests/unit-test/src/component_test.cpp` 整个测试（`TEST(ComponentTest, isOnLoadCalled)`）处于注释块，不能作为已有可运行覆盖。`tests/2d-poc` 下已有可执行的核心和 JSB 用例，但依赖冻结资源与历史播放器，从 git 检出不能复现。要求：把可脱离冻结材料的核心用例（对象模型、激活、调度、销毁、引用交接，以及 §6.6 的异常注入表）迁入仓库内可复跑的测试目标，并接入 ON/OFF 的持续验证；需要真实 VM 的用例（GC、跨语言回调）单列，写明所需播放器和资源的来源。纯 C++ 测试之外必须有真实 JSB 集成测试，才能覆盖 GC 和跨语言回调。
 
 完成标准：
 
@@ -709,7 +747,7 @@ cmake -P native/tests/2d-poc/test-component-defaults.cmake
 4. 有效挂载的脚本组件不被 GC，销毁后引用可释放，无悬挂 Node 和循环保活泄漏。
 5. 目标 Native 组件无需 JS 用户对象也能完成 C++ 生命周期；需要资源服务的依赖有明确接口。
 6. Web、编辑器和 Native 构建/运行验证通过，兼容性迁移提示可提前发现非法继承。
-7. 性能报告分别覆盖纯 Native、纯脚本和混合场景，记录 CPU、跨语言调用次数、分配及内存；满足 P0 约定阈值。
+7. 性能报告分别覆盖纯 Native、纯脚本和混合场景，记录 CPU、跨语言调用次数、分配及内存；满足 P0 约定阈值。当前只有 Windows/V8 一组负载的纯脚本启停帧数据（回退约 28%），没有纯 Native 与混合场景的收益数据，该条未满足。
 
 ## 13. 风险与回退
 
@@ -726,6 +764,12 @@ cmake -P native/tests/2d-poc/test-component-defaults.cmake
 
 回退以构建/启动模式为单位，重新加载场景；不迁移正在运行的 Component 实例。新旧构建都读取同一序列化格式。
 
+**OFF 路径的维护与退出。** OFF 保留旧调度器和借用式挂载，是第二套生命周期实现，维护成本和行为漂移风险都真实存在。要求：
+
+1. 在 OFF 存续期间，同一源码的 ON 和 OFF 两种配置都要持续构建并运行回退用例（至少 ON→OFF→ON 冷启动和存档读写）。仓库的 `.github` 中没有引用 `CC_NATIVE_COMPONENT_API` 或 `tests/2d-poc` 的任务，须补上；在补上之前，不得把 OFF 视为已维护的配置。
+2. 新功能默认只做 ON 路径，OFF 不跟进，除非发布回退需要；因此 OFF 只能回退到已签收版本的行为，不承诺新功能。
+3. 退出条件：被签收配置的发布稳定期结束，且其回退包已不再需要时，一并删除 OFF 分支、借用式 `_uiComponents`、`isManagedComponent` 兼容和相关 `#if`。删除前先列出仍依赖它们的调用点。
+
 P2 的默认 OFF 构建沿用既有脚本继承行为。P7 发布时明确各配置对 Native 具体组件的继承限制。回退到旧调度器需要完整可运行的兼容实现；已移除旧实现的配置应回退到对应发布版本并重新加载场景。
 
 ## 14. 非目标与待验证事项
@@ -736,5 +780,7 @@ P2 的默认 OFF 构建沿用既有脚本继承行为。P7 发布时明确各配
 
 - P6 在其余平台的类型声明兼容、UIRenderer 的 TS 派生类型查询、编辑器保存以及其余配置的序列化往返。
 - P7 后续推广的平台与后端覆盖、编辑器、项目代表场景的性能签收及对应配置的发布回退。Windows MSVC x64/V8 单配置 Release 已完成当前范围的 P7 签收，整帧计划继续验证原生 Director、输入和稳态 JS 进入次数。
+- **已知性能回退与未证明的收益。** P7 签收接受的纯脚本实际启停帧回退约 28%（OFF 0.6625 ms、ON 0.8695 ms，配对变化 27.5635%，见[性能基线](native-component-release-performance.md)），签收只覆盖该报告的配置和负载。§2.1 所称的收益（组件频繁增删、层级启停、大量脚本更新、纯 Native 组件）至今没有对应数据。默认启用的项目若以脚本组件为主，会承担该回退。补齐纯 Native 与混合场景的数据，并评估回退原因（批量分派、启停通知、定时器登记的跨语言次数）后，才能把该配置的默认开启视为性能上成立。
+- **定时器与稳态零 JS 的张力。** §9.2 把通用定时器留在 JS Scheduler，靠 `_trackComponentTimers` 登记减少空通知，但只要用户使用定时器，稳态帧仍进入 JS。整帧计划以"无用户回调的稳态帧进入 JS 为零"为终验条件，须明确定时器相关的 JS 进入是否按"用户工作"计入，并在整帧验收里单列。
 
 上述事项应产生可审查的验证结果；不能在未验证时将接口草图标记为已实现能力。
