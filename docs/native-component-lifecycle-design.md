@@ -447,9 +447,9 @@ JavaScript 可能允许执行一条 class 声明而未实例化；要求是在�
 
 ### 9.2 定时器
 
-首期 `schedule/scheduleOnce/unschedule` 可以保留现有 JS Scheduler，C++ 对 ScriptComponent 启停和销毁通过窄桥接执行 resume/pause/unschedule。Native 组件的 jsb 绑定实例使用同样的目标身份适配，防止公共定时器 API 出现两种行为。
+`schedule/scheduleOnce/unschedule` 在 Native Director 路径由 C++ 的 Scheduler 持有（`jsb._installScheduler`，[scheduler.jsb.ts](../cocos/core/scheduler.jsb.ts)），定时器未到期不进入 JS，到期只调用目标用户回调；该回调是用户工作，不计入"零 JS"（口径见[总计划执行门禁](native-binding-convergence-plan.md)）。C++ 对 ScriptComponent 启停和销毁通过窄桥接执行 resume/pause/unschedule，Native 组件的 jsb 绑定实例使用同样的目标身份适配，防止公共定时器 API 出现两种行为。没有 `_installScheduler` 的旧播放器和 OFF 回退继续使用 JS Scheduler，这属于兼容路径，不在零 JS 验收范围内。
 
-本期“完整生命周期下沉”包括定时器启停和销毁责任，不要求将通用定时器容器迁移到 C++。Native Scheduler 已存在但不能替代 ComponentScheduler 的阶段和排序规则。未来迁移通用定时器时需另行处理 JS 回调身份、取消和引用管理。
+Native Scheduler 不能替代 ComponentScheduler 的阶段和排序规则，两者职责分开。JS 回调身份、取消和引用管理沿用现有适配。
 
 ### 9.3 平台与继承兼容性
 
@@ -528,7 +528,7 @@ C++ UIRenderer 继承 Component，集中维护颜色、材质、priority、混�
 
 2026-12-01 重定：P0–P7 保留原功能验收范围，后续按 [R0–R8](native-binding-convergence-plan.md#实施顺序与阶段门禁)执行。R0 清点职责、合同及真实后端，R1 完成脚本抽象/依赖隔离，R2 补齐无 VM 核心，R3 以 Node、一个内置组件和一个 ScriptComponent 在 V8 与至少一个真实非 V8 后端完成生成绑定闭环，再扩展组件/资源、实例图和整帧服务。Mock 及 V8 支撑的 JSVM 兼容层不能替代非 V8 门禁；每批验证后删除对应手写业务，最终另验公开面、完整矩阵与发布。
 
-P0–P7 验收组件生命周期。Director 的原生帧驱动、输入与事件派发、系统更新和渲染提交按[原生平台整帧执行迁移计划](native-frame-runtime-plan.md)继续推进。该计划以无用户回调的稳态帧进入 JS 为零作为最终验收条件。
+P0–P7 验收组件生命周期。Director 的原生帧驱动、输入与事件派发、系统更新和渲染提交按[原生平台整帧执行迁移计划](native-frame-runtime-plan.md)继续推进。该计划以“零 JS”为最终验收条件：没有用户自定义 ScriptComponent 的场景每帧在 Native 层运行，事件派发和系统更新也不进入 JS；ScriptComponent 转发的用户脚本事件不计入（口径见[总计划执行门禁](native-binding-convergence-plan.md)）。
 
 当前入口是 CMake 选项 `CC_NATIVE_COMPONENT_API`。P7 已签收 Windows MSVC x64/V8 单配置 Release 播放器的新缓存默认开启，编辑器和其余配置默认关闭，显式值与已有缓存优先。它同时启用 P2 实例 API、P3 激活器和 P4 帧调度器。执行器按构建验证，回退时重新加载场景。
 
@@ -788,6 +788,6 @@ P2 的默认 OFF 构建沿用既有脚本继承行为。P7 发布时明确各配
 - P6 在其余平台的类型声明兼容、UIRenderer 的 TS 派生类型查询、编辑器保存以及其余配置的序列化往返。
 - P7 后续推广的平台与后端覆盖、编辑器、项目代表场景及对应配置的发布回退。Windows MSVC x64/V8 单配置 Release 已完成当前范围的 P7 签收，整帧计划继续验证原生 Director、输入和稳态 JS 进入次数。
 - **性能（历史记录）。** P7 签收时记录的纯脚本实际启停帧约 28% 回退（OFF 0.6625 ms、ON 0.8695 ms，见[性能基线](native-component-release-performance.md)）保留为历史数据。当前计划不考虑性能收益，该数据既不用于否决已有签收，也不要求补纯 Native/混合场景的收益测量。需要性能结论时另行立项。
-- **定时器与稳态零 JS 的张力。** §9.2 把通用定时器留在 JS Scheduler，靠 `_trackComponentTimers` 登记减少空通知，但只要用户使用定时器，稳态帧仍进入 JS。整帧计划以"无用户回调的稳态帧进入 JS 为零"为终验条件，须明确定时器相关的 JS 进入是否按"用户工作"计入，并在整帧验收里单列。
+- **"零 JS"口径（已明确）。** 没有用户自定义 ScriptComponent 的场景，每帧在 Native 层运行，不触发 JS 调用；事件派发和系统更新也不进入 JS，输入由 Native 路由直接交给内置组件（如 UI Button）响应。有用户自定义 ScriptComponent 时，Native 的 ScriptComponent 把对应的脚本事件转发给用户脚本，这些转发是用户工作，不计入 JS 调用。完整定义见[总计划执行门禁](native-binding-convergence-plan.md)。此前把定时器单列为"张力"的说法撤销：Native Scheduler 已持有定时器，到期才进入用户回调（见 §9.2）。
 
 上述事项应产生可审查的验证结果；不能在未验证时将接口草图标记为已实现能力。
