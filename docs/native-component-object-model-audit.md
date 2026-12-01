@@ -8,6 +8,7 @@
 
 | 对象或入口 | 当前状态 | 尚未满足的最终要求 |
 | --- | --- | --- |
+| C++ 所有权与语言约束 | Node 当前存储为原始 Component 指针数组；Component/Node 查询与克隆仍有 dynamic_cast/typeid 及 C++ try/catch 等路径。 | R0 清点核心、适配、宏/模板和生成代码；R2 迁为 IntrusivePtr 数组并明确引用交接；禁用 RTTI/Exception 编译与行为测试通过。IntrusivePtr 允许，标准库智能指针禁用；JS 异常改走抽象结果合同。 |
 | 脚本抽象与后端依赖 | 现有 se 抽象可复用；NativeNodeRuntime.h 等通用运行时接口仍暴露 v8 类型，并受 V8 专用宏控制。 | R1 分离任务契约、通用 se 适配与后端实现；R3 在真实非 V8 后端完成对象生命周期闭环，不能以宏屏蔽、Mock 或兼容层替代。 |
 | [CCObject](../native/cocos/core/data/Object.cpp) | 原生对象已有标志、有效性、延迟销毁队列和提交；脚本 CCObject 仍保留 TS 类与适配路径。 | 区分原生对象、公开绑定和脚本属性清理；补齐真实核心及生成绑定，保持销毁顺序和包装/GC 边界，不据存在 C++ 基类认定所有入口已统一。 |
 | [Component](../native/cocos/core/component/Component.h) 与[实现](../native/cocos/core/component/Component.cpp) | `b8d8d087a8` 在默认 Native API 构建中由基类构造函数分配身份，普通 C++ 构造与工厂实例共用 Node 强引用数组；不声明 isManagedComponent，也不编译旧借用列表。旧后端只留在 OFF 回退构建。 | 此构造与所有权子项已完成 Windows 功能验证；CMake PUBLIC 定义保持引擎及调用方布局一致。继续原生复制、Prefab、脚本引擎基类构造与实现隐藏；启动稳定性观察仍开放。 |

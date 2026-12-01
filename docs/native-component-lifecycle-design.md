@@ -27,12 +27,13 @@ Native 运行时由 C++ 统一管理所有组件的生命周期。Node 持有统
 7. Native 平台的序列化和反序列化由对应的 JSB 薄壳接入现有 TS 序列化系统。保留类 ID、装饰器、用户属性和数据格式。C++ 类只提供运行时属性、对象引用和生命周期接口，不实现 `serialize` 或 `deserialize`。
 8. 按类提供 JSB 薄壳的范围限定为需要公开给脚本的 Asset、Node、Component 及其子类。不要求数学、几何、事件、渲染后端和管理器等全部公开类各自提供薄壳；同一类的兼容别名复用同一个薄壳。
 9. 只有用户脚本 API 需要的类型才导出；ScriptComponent、激活器、调度器等内部实现类留在 Native。JSB 不新增可在 C++ 实现的运行逻辑，绑定初始化入口也不成为用户 API。后续提交遵守[脚本公开面与 JSB 职责门禁](native-frame-runtime-plan.md#脚本公开面与-jsb-职责门禁2026-11-27-确认)。
+10. Node 组件数组采用引擎 IntrusivePtr；允许 `cc::IntrusivePtr`，禁止 C++ 标准库智能指针。禁止 C++ RTTI 与 C++ Exception；类型识别使用显式元数据/工厂，失败通过结果状态交付。JS 异常原值由脚本抽象保留和转发。
 
 ## 2. 现有实现与差距
 
 | 职责 | Native 默认路径（开关 OFF） | Windows/V8 P5（开关 ON） | 下一次移交 |
 | --- | --- | --- | --- |
-| 创建与挂载 | Node 的 JSB 实现构造公开组件，写入 JS 数组。Sprite 在 onLoad 创建渲染后端 | Sprite 从 C++ 工厂取得绑定实例；脚本构造期间分配 ScriptComponent。构造和引用恢复完成后挂载，C++ Node 以 `Component *` 有序持有，每次挂载和移除分别配对 `addRef`、`release` | P3 以该数组为激活输入 |
+| 创建与挂载 | Node 的 JSB 实现构造公开组件，写入 JS 数组。Sprite 在 onLoad 创建渲染后端 | Sprite 从 C++ 工厂取得绑定实例；脚本构造期间分配 ScriptComponent。构造和引用恢复完成后挂载，C++ Node 以 `Component *` 有序持有，挂载和移除配对管理引用 | 保留既有行为；R2 迁为 `IntrusivePtr<Component>` 数组并验证引用交接 |
 | 查询与身份 | 按 TS 构造器和类名查询 JS 数组 | C++ 提供数组及版本，JSB 匹配构造器或类名并返回原实例。脚本可继承公共 Component，直接绑定的 Sprite 执行禁止继承校验 | P6 对其余直接绑定类型复用这一契约 |
 | 生命周期状态 | TS 判断加载、有效启停、开始与销毁 | C++ NodeActivator 遍历 Node、分批加载并管理有效启停。JSB 对外读取 C++ 标志，ScriptComponent 用挂载时保活的 JS 接收者执行脚本方法。C++ ComponentScheduler 维护 start/update/lateUpdate 队列和 start 标志，TS 通用调度器继续管理用户定时器，C++ 在提交销毁时取消组件定时器、执行 onDestroy 并移除组件 | P6 复用此路径 |
 | Prefab 与资源 | TS 序列化器恢复类 ID、字段和引用 | Native 专用入口复用 TS 序列化器；Node 在恢复或克隆边界提交组件列表，恢复失败可回滚。Sprite 与脚本字段可指向同一资源 | P3 把恢复完成作为激活前置条件；后续资产格式持续沿用 JSB/TS |
@@ -156,11 +157,15 @@ Sprite 等 C++ 组件显式声明能力；ScriptComponent 检测 JS 实例及原
 
 ### 5.1 所有权
 
-Node 使用 `ccstd::vector<Component *>` 保存有序组件数组。每次成功挂载显式取得一次引用计数，移除或节点销毁时与之配对释放。Component 到 Node 的指针不增加节点引用计数。
+目标存储为 `ccstd::vector<cc::IntrusivePtr<Component>>`。Node 内部位于 cc 命名空间时可写为 `ccstd::vector<IntrusivePtr<Component>>`。数组元素管理其强引用，Component 到 Node 的反向裸指针不增加节点引用，避免环。
 
-激活任务、更新遍历和延迟销毁任务必须保证待调用对象在使用期间存活。移出队列不等于立即析构；回调栈和 JS 引用仍可能持有对象。
+2026-12-01 更新：当前源码仍为 `ccstd::vector<Component *>` 与手工引用管理，尚待 R2 迁移。迁移需同步查询、快照、挂载/移除、克隆、销毁和绑定转换；不得保留数组原有手工 addRef/release 再由 IntrusivePtr 重复管理同一份引用。工厂返回给调用者的引用、Node 数组引用、事务/包装临时引用分开交接和验证。
+
+激活任务、更新遍历和延迟销毁任务必须保证待调用对象在使用期间存活，允许使用引擎 IntrusivePtr。回调期间可能修改数组时采用稳定保活快照；逻辑销毁和从数组移除仍在规定阶段完成，不能因外部引用延后。物理析构由剩余引用决定。C++ 标准库智能指针禁用，查询与弱关联使用借用裸指针。
 
 原 `_uiComponents` 不再作为第二份 owning 集合。迁移期可保留按类型访问的非 owning 索引，添加/移除统一从 Component 数组入口维护；纯 Native 组件也必须进入主数组。
+
+类型查询、基类匹配及克隆工厂不得使用 dynamic_cast/typeid，采用明确的 Native 类型 ID 与继承元数据；脚本继承关系通过脚本抽象处理。挂载/恢复/克隆的可恢复失败通过结果状态返回并清理，不依赖 C++ throw/try/catch。原始 JS 异常与清理错误优先级继续按 R1 合同验证。
 
 ### 5.2 创建与挂载
 

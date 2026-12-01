@@ -10,6 +10,8 @@
 
 目标保持暂停。本次仅重定文档。`bc6ce7775a` 的 SDK 指纹、Vec3 及验证工具保留为 R0 待复核候选补丁；完整复测及最终验收清单仍待完成。恢复后先确认后端工具链、任务合同、可复现基线与迁移清单；当前完整 Windows 队列必须重新通过，旧完整基线仍为 `1a53408485`。历史“下一步”按各检查点时点理解，当前顺序以本节及 R0–R8 为准。
 
+**2026-12-01 C++ 约束修订。** Node 组件数组改用 `ccstd::vector<cc::IntrusivePtr<Component>>`；引擎 IntrusivePtr 允许使用，禁止的是 C++ 标准库智能指针。禁止 C++ RTTI 与 C++ Exception，使用显式类型/工厂、结果状态及确定的清理路径；JS 异常由脚本抽象保留原值并转发。R0 清点现有使用，R1/R2 落实合同和实现，生成绑定也受同样检查。本次尚未修改 C++ 实现。
+
 C++ 改动遵循相邻 Cocos Native 代码的命名、声明和对象管理习惯，并使用 `native/.clang-format`；每批提交前按仓库验收版本 clang-format 12.0.1 检查改动的 C++/头文件，保存结果。格式通过与功能、生命周期及发布门禁分别记录。
 
 PoC 每批构建前检查可用空间，里程碑后清理临时运行目录中的哈希相同 DLL，保留活动缓存、回退快照、SDK、资源与验收证据。2026-11-30 克隆核心检查点后清理540个临时目录中的22,140个重复 DLL，回收35.3 GiB；130项保护哈希复核通过，删除目标均已确认不存在。清理后的临时目录重放时，从记录的对应来源恢复 DLL。[本批清理记录](acceptance/native-2d-20261130/native-poc-build-cleanup-node-clone-core.json)
@@ -389,7 +391,7 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 验收必须同时包含无 VM 的池/所有权验证、真实公开 API 的零引擎脚本区间、内置与用户工厂对照、实际点光/CSM/反射及后处理像素、完整 Windows 继承配置和发布回退。当前 Root 使用公开绑定启动创建、其他服务与管线状态、内部接口隐藏及整帧默认推广仍保留各自门禁。
 
-C++ Node 用原始 `Component *` 数组按挂载顺序保有组件，挂载与移除配对引用计数。组件反向指向 Node。内置组件沿各自的 C++ 继承链实现生命周期；Sprite、Label、Mask、Graphics 经 UIRenderer 继承 Component。ScriptComponent 直接继承 Component，C++ 执行器在对应阶段按回调能力位调用用户实例，保持脚本的 `this` 和执行顺序。
+C++ Node 目标采用 `ccstd::vector<IntrusivePtr<Component>>` 按挂载顺序保有组件，数组元素负责强引用；当前原始指针数组在 R2 迁移，明确工厂、数组与临时引用交接并移除重复计数。组件反向为非 owning Node 指针。内置组件沿各自 C++ 继承链实现生命周期；Sprite、Label、Mask、Graphics 经 UIRenderer 继承 Component。ScriptComponent 直接继承 Component，由 C++ 在正确阶段通过抽象脚本边界调用用户实例。
 
 Native 组件的逐类 JSB 薄壳直接适配绑定类型，提供脚本访问、类注册和 TS 序列化。脚本可继承公共 Component，具体 Native 组件只允许访问。面向用户的声明保留组件查询、属性和事件订阅等公开 API。工厂挂载、保活、激活批次和帧阶段推进属于绑定内部接口。平台接入采用 Native 专用 C++、JSB 和构建替换入口，Web 源实现沿用原路径。[组件设计](native-component-lifecycle-design.md) · [逐类清单与资源依赖](native-2d-implementation-matrix.md)
 
