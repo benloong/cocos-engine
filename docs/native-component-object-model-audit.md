@@ -4,6 +4,8 @@
 
 **后续顺序以[后端无关核心、脚本抽象与 SWIG 计划](native-binding-convergence-plan.md)为准。** R0 清点状态、合同及后端，R1 补抽象与隔离，R2/R3 完成 Object/Node/Component 核心及跨后端生成绑定，再扩展实例图和整帧服务。独立核心保留；V8 适配层的算法、函数标记、原型补丁及 SDK 指纹不代表最终对象模型或后端无关性。用户已恢复实施，R0 的[所有权、类型与异常首批审计](native-r0-cpp-constraints-audit.md)已落档；`bc6ce7775a` 候选修复仍待复核。
 
+R0 的[manual 调用图、脚本抽象缺口与工具链矩阵](native-r0-script-boundary-audit.md)已补齐任务范围内设计输入。当前 CMake 对非 V8 Director 的显式拒绝、通用 Value 的原值表达限制、具体后端的调用/异常/Proxy stub 和核心反向依赖 binding 均有源码证据；真实非 V8 工具链与运行验收尚未具备，不按宏或目录签收。
+
 ## 当前源码证据
 
 | 对象或入口 | 当前状态 | 尚未满足的最终要求 |

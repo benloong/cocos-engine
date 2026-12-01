@@ -1,0 +1,2063 @@
+{
+  "schemaVersion": 1,
+  "observedLocalDate": "2026-12-01",
+  "timezone": "Asia/Taipei",
+  "sourceCommit": "5f1514da95bd745718b972a487c550d59a9580ad",
+  "status": "R0 documentation evidence; no configure/build/device/VM/contract test run",
+  "method": "Bounded read-only source selectors, SHA256, version commands, PATH and named SDK-location probes; source anchors are not an AST call graph or platform support certification",
+  "sourceFacts": [
+    {
+      "file": "native/CMakeLists.txt",
+      "sha256": "99435f93e6fc95d710df914ec476e0d859838fa04cace4b7d774ba5f5ad65d24",
+      "selector": "requires V8|if\\(USE_SE_(NAPI|JSVM|SM)\\)|NOT OPENHARMONY|libjsvm.so|SCRIPT_ENGINE_TYPE=|cc_gen_swig_files",
+      "anchors": [
+        {
+          "line": 130,
+          "text": "if(NOT ANDROID AND NOT IOS AND NOT OHOS AND NOT OPENHARMONY)"
+        },
+        {
+          "line": 637,
+          "text": "if(NOT OPENHARMONY)"
+        },
+        {
+          "line": 1120,
+          "text": "if(ANDROID OR (NOT OPENHARMONY AND OHOS))"
+        },
+        {
+          "line": 1155,
+          "text": "cc_gen_swig_files(${CMAKE_CURRENT_LIST_DIR}/tools/swig-config ${SWIG_OUTPUT})"
+        },
+        {
+          "line": 1158,
+          "text": "cc_gen_swig_files(${CMAKE_CURRENT_LIST_DIR}/tools/swig-config/android/google/billing ${SWIG_OUTPUT})"
+        },
+        {
+          "line": 1162,
+          "text": "cc_gen_swig_files(${CMAKE_CURRENT_LIST_DIR}/tools/swig-config/android/google/play ${SWIG_OUTPUT})"
+        },
+        {
+          "line": 3151,
+          "text": "if(USE_SE_SM)"
+        },
+        {
+          "line": 3168,
+          "text": "if(USE_SE_NAPI)"
+        },
+        {
+          "line": 3187,
+          "text": "if(USE_SE_JSVM)"
+        },
+        {
+          "line": 3203,
+          "text": "if (NOT OPENHARMONY)"
+        },
+        {
+          "line": 3267,
+          "text": "if(NOT OPENHARMONY AND (ANDROID OR IOS OR OHOS))"
+        },
+        {
+          "line": 3531,
+          "text": "message(FATAL_ERROR \"The staged CC_NATIVE_DIRECTOR player currently requires V8\")"
+        },
+        {
+          "line": 3593,
+          "text": "if(ANDROID OR (NOT OPENHARMONY AND OHOS))"
+        },
+        {
+          "line": 3646,
+          "text": "$<$<BOOL:${USE_SE_SM}>:SCRIPT_ENGINE_TYPE=1>"
+        },
+        {
+          "line": 3647,
+          "text": "$<$<BOOL:${USE_SE_V8}>:SCRIPT_ENGINE_TYPE=2>"
+        },
+        {
+          "line": 3648,
+          "text": "$<$<BOOL:${USE_SE_NAPI}>:SCRIPT_ENGINE_TYPE=5>"
+        },
+        {
+          "line": 3649,
+          "text": "$<$<BOOL:${USE_SE_JSVM}>:SCRIPT_ENGINE_TYPE=6>"
+        },
+        {
+          "line": 3820,
+          "text": "if(NOT OPENHARMONY AND OHOS)"
+        },
+        {
+          "line": 3898,
+          "text": "if(USE_SE_JSVM)"
+        },
+        {
+          "line": 3899,
+          "text": "list(APPEND LIBS libjsvm.so)"
+        }
+      ]
+    },
+    {
+      "file": "native/cmake/native-component-api.cmake",
+      "sha256": "012e8fccf9b2665f8cbcaab2efa0e4bb70ca1e933808e0751b09a5ae8a7cd037",
+      "selector": "USE_SE_|option\\(",
+      "anchors": [
+        {
+          "line": 8,
+          "text": "AND USE_SE_V8 AND NOT USE_SE_JSVM AND NOT USE_SE_NAPI AND NOT USE_SE_SM"
+        },
+        {
+          "line": 12,
+          "text": "option(CC_NATIVE_COMPONENT_API \"Use native component ownership and lifecycle on V8 players\" ${_cc_native_component_default})"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/config.h",
+      "sha256": "72aed58d77c3b5d38a8a39c8f1a4afee042a27f1d41c07c29e6c12d78780c4ca",
+      "selector": "SCRIPT_ENGINE_|CC_PLATFORM_OPENHARMONY",
+      "anchors": [
+        {
+          "line": 32,
+          "text": "#define SCRIPT_ENGINE_NONE 0"
+        },
+        {
+          "line": 33,
+          "text": "#define SCRIPT_ENGINE_SM   1"
+        },
+        {
+          "line": 34,
+          "text": "#define SCRIPT_ENGINE_V8   2"
+        },
+        {
+          "line": 35,
+          "text": "#define SCRIPT_ENGINE_NAPI 5"
+        },
+        {
+          "line": 36,
+          "text": "#define SCRIPT_ENGINE_JSVM 6"
+        },
+        {
+          "line": 38,
+          "text": "#ifndef SCRIPT_ENGINE_TYPE"
+        },
+        {
+          "line": 39,
+          "text": "#if CC_PLATFORM == CC_PLATFORM_OPENHARMONY"
+        },
+        {
+          "line": 40,
+          "text": "#define SCRIPT_ENGINE_TYPE SCRIPT_ENGINE_NAPI"
+        },
+        {
+          "line": 42,
+          "text": "#define SCRIPT_ENGINE_TYPE SCRIPT_ENGINE_V8"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/SeApi.h",
+      "sha256": "a560674cda4576d2b330234cb416f7ea6262484eb37cf2b133e96fc5ad67d230",
+      "selector": "include.*SeApi.h|SCRIPT_ENGINE_",
+      "anchors": [
+        {
+          "line": 30,
+          "text": "#if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_SM"
+        },
+        {
+          "line": 31,
+          "text": "#include \"sm/SeApi.h\""
+        },
+        {
+          "line": 34,
+          "text": "#if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8"
+        },
+        {
+          "line": 35,
+          "text": "#include \"v8/SeApi.h\""
+        },
+        {
+          "line": 38,
+          "text": "#if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_JSC"
+        },
+        {
+          "line": 39,
+          "text": "#include \"jsc/SeApi.h\""
+        },
+        {
+          "line": 42,
+          "text": "#if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_CHAKRACORE"
+        },
+        {
+          "line": 43,
+          "text": "#include \"chakracore/SeApi.h\""
+        },
+        {
+          "line": 46,
+          "text": "#if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_NAPI"
+        },
+        {
+          "line": 47,
+          "text": "#include \"napi/SeApi.h\""
+        },
+        {
+          "line": 50,
+          "text": "#if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_JSVM"
+        },
+        {
+          "line": 51,
+          "text": "#include \"jsvm/SeApi.h\""
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_module_register.cpp",
+      "sha256": "3ca1422fe0a937b069428cad7166c493305ea885e442214cb9e3cd6f134c95bd",
+      "selector": "addRegisterCallback\\((register_all_scene|register_all_native2d|register_all_scene_manual)|register_native_component_state_methods",
+      "anchors": [
+        {
+          "line": 186,
+          "text": "se->addRegisterCallback(register_all_scene);"
+        },
+        {
+          "line": 188,
+          "text": "se->addRegisterCallback(register_all_scene_manual);"
+        },
+        {
+          "line": 190,
+          "text": "se->addRegisterCallback(register_all_native2d);"
+        },
+        {
+          "line": 192,
+          "text": "se->addRegisterCallback([](se::Object *) { return register_native_component_state_methods(); });"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_scene_manual.cpp",
+      "sha256": "feee1926465eb179a279d042a893d8fe3e623a7d2df6753618cfa5f7038f67f3",
+      "selector": "register_all_scene_manual|setActivationCallback|setFrameCallbacks|setScriptBatch|register_director_systems|register_frame_maintenance|register_input_frame|register_pointer_dispatcher|register_native_scheduler|deferred::install|_installFrameStages",
+      "anchors": [
+        {
+          "line": 1441,
+          "text": "cc::ScriptComponent::setActivationCallback(invokeScriptActivation);"
+        },
+        {
+          "line": 1624,
+          "text": "frameScheduler.setScriptBatch({});"
+        },
+        {
+          "line": 1629,
+          "text": "frameScheduler.setScriptBatch({invokeScriptBatch, interruptScriptBatch, clearFrameReceivers});"
+        },
+        {
+          "line": 1631,
+          "text": "cc::ScriptComponent::setFrameCallbacks({scriptFrameHooks, invokeScriptFrame});"
+        },
+        {
+          "line": 1747,
+          "text": "cc::deferred::install(&destruction);"
+        },
+        {
+          "line": 2045,
+          "text": "bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier-naming)"
+        },
+        {
+          "line": 2120,
+          "text": "directorVal.toObject()->defineFunction(\"_installFrameStages\", _SE(installDirectorStages));"
+        },
+        {
+          "line": 2131,
+          "text": "if (!register_director_systems(directorVal.toObject())) return false;"
+        },
+        {
+          "line": 2132,
+          "text": "if (!register_frame_maintenance(directorVal.toObject())) return false;"
+        },
+        {
+          "line": 2133,
+          "text": "if (!register_input_frame(directorVal.toObject())) return false;"
+        },
+        {
+          "line": 2134,
+          "text": "if (!register_pointer_dispatcher(directorVal.toObject())) return false;"
+        },
+        {
+          "line": 2135,
+          "text": "if (!register_native_scheduler(jsbVal.toObject())) return false;"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeNodeRuntime.h",
+      "sha256": "76fc7e8fa427c495a7adb3b56dd736a57934674305a7792b98fd9ee58b5d64e3",
+      "selector": "v8::|configure_native_node|invoke_native_node",
+      "anchors": [
+        {
+          "line": 26,
+          "text": "bool configure_native_node_runtime(v8::Local<v8::Object> metadata, v8::Local<v8::Value>& constructor);"
+        },
+        {
+          "line": 27,
+          "text": "bool configure_native_node_runtime_accessors(v8::Local<v8::Object> metadata);"
+        },
+        {
+          "line": 28,
+          "text": "bool configure_native_node_views(v8::Local<v8::Object> metadata, v8::Local<v8::Value>& response);"
+        },
+        {
+          "line": 32,
+          "text": "bool invoke_native_node_runtime_method(v8::Local<v8::Value> receiver, v8::Local<v8::Value> method,"
+        },
+        {
+          "line": 33,
+          "text": "const std::vector<v8::Local<v8::Value>>& arguments, v8::Local<v8::Value>& result, bool& handled);"
+        },
+        {
+          "line": 34,
+          "text": "bool get_native_node_runtime_field(v8::Local<v8::Value> receiver, const char* name, v8::Local<v8::Value>& result, bool& handled);"
+        },
+        {
+          "line": 35,
+          "text": "bool is_native_component_hierarchy_getter(v8::Local<v8::Value> method);"
+        },
+        {
+          "line": 36,
+          "text": "bool get_native_vec2_constructor_target(v8::Local<v8::Value> constructor, v8::Local<v8::Value>& target);"
+        },
+        {
+          "line": 37,
+          "text": "bool emit_native_director_event(v8::Local<v8::Value> method, v8::Local<v8::Value> type,"
+        },
+        {
+          "line": 38,
+          "text": "v8::Local<v8::Array> arguments, bool& handled);"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeNodeRuntime.cpp",
+      "sha256": "c01597256bd6cc23e77b02907dd9c3f3ef5dbb833418546cdfeda9bef3fe11b6",
+      "selector": "configure_native_node_runtime\\(|compileNativePrefabPlan|nativePrefabRuntime|invoke_native_node_runtime_method\\(",
+      "anchors": [
+        {
+          "line": 8504,
+          "text": "return cc::bindings::compileNativePrefabPlan(source, services, function);"
+        },
+        {
+          "line": 8506,
+          "text": "bool nativePrefabRuntimeReady(cc::Node* node) {"
+        },
+        {
+          "line": 8512,
+          "text": "if (!nativePrefabRuntimeReady(prefab->getData())) return operation(prefab, graph);"
+        },
+        {
+          "line": 8539,
+          "text": "handled = nativePrefabRuntimeReady(prefab->getData());"
+        },
+        {
+          "line": 8565,
+          "text": "handled = nativePrefabRuntimeReady(source);"
+        },
+        {
+          "line": 8586,
+          "text": "if (!nativePrefabRuntimeReady(node)) return true;"
+        },
+        {
+          "line": 8591,
+          "text": "const cc::Prefab::ScriptRuntime nativePrefabRuntime{runNativePrefab, compileNativePrefab, cloneNativePrefab, prepareNativePrefabFields};"
+        },
+        {
+          "line": 12155,
+          "text": "bool configure_native_node_runtime(Object metadata, Value& constructor) {"
+        },
+        {
+          "line": 13334,
+          "text": "cc::Prefab::setScriptRuntime(&nativePrefabRuntime);"
+        },
+        {
+          "line": 13961,
+          "text": "bool invoke_native_node_runtime_method(Value receiver, Value method, const Arguments& arguments, Value& result, bool& handled) {"
+        },
+        {
+          "line": 13997,
+          "text": "return invoke_native_node_runtime_method(receiver, getter, {}, result, handled);"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativePrefabPlan.h",
+      "sha256": "685df8777249c838f514c2acf74577ea8e0aca3f84738caf28ac457dd935c3db",
+      "selector": "v8::|compileNativePrefabPlan|invokeNativePrefabPlan",
+      "anchors": [
+        {
+          "line": 9,
+          "text": "Prefab::Cache *retainNativePrefabPlan(v8::Local<v8::Value> function);"
+        },
+        {
+          "line": 10,
+          "text": "bool invokeNativePrefabPlan(Prefab::Cache *cache, v8::Local<v8::Value> redirect, v8::Local<v8::Value> &result, NodeCloneContext *graph = nullptr);"
+        },
+        {
+          "line": 20,
+          "text": "bool markNativePrefabSetter(v8::Local<v8::Value> method, Prefab::CacheNativeField field);"
+        },
+        {
+          "line": 21,
+          "text": "bool isNativePrefabSetter(v8::Local<v8::Value> method, Prefab::CacheNativeField field);"
+        },
+        {
+          "line": 22,
+          "text": "bool bindNativePrefabCache(Prefab *prefab, v8::Local<v8::Value> function);"
+        },
+        {
+          "line": 25,
+          "text": "using Value = v8::Local<v8::Value>;"
+        },
+        {
+          "line": 41,
+          "text": "bool compileNativePrefabPlan(v8::Local<v8::Value> source, NativePrefabPlanServices services, v8::Local<v8::Value> &result);"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentOwnership.cpp",
+      "sha256": "2972d6f9700b1e69fc34ed043a4547d98083b9547bfa63ad940357a7af8a773d",
+      "selector": "v8::Global|collectRoots\\(|getRefCount\\(",
+      "anchors": [
+        {
+          "line": 17,
+          "text": "v8::Global<v8::Object> weak;"
+        },
+        {
+          "line": 50,
+          "text": "void collectRoots(v8::Isolate *isolate, v8::GCType, v8::GCCallbackFlags) {"
+        },
+        {
+          "line": 71,
+          "text": "setRoot(owner, owner.native->getRefCount() > internal);"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeCallbackStorage.h",
+      "sha256": "0d293e414cfd3806ee25486b8dd8dd09be49fe8e9bdef0c6f8968b07a2d47329",
+      "selector": "v8::|NativeCallbackStorageKind",
+      "anchors": [
+        {
+          "line": 13,
+          "text": "enum class NativeCallbackStorageKind { TABLE,"
+        },
+        {
+          "line": 18,
+          "text": "bool install_private_native_callback_storage(v8::Local<v8::Object> owner);"
+        },
+        {
+          "line": 19,
+          "text": "bool native_callback_table_assignment_is_passive(v8::Local<v8::Object> owner, bool& passive);"
+        },
+        {
+          "line": 20,
+          "text": "bool create_private_native_callback_storage(v8::Local<v8::Object> object, NativeCallbackStorageKind kind);"
+        },
+        {
+          "line": 21,
+          "text": "bool native_callback_storage_get(v8::Local<v8::Value> owner, v8::Local<v8::Value> name, v8::Local<v8::Value>& result, bool& handled);"
+        },
+        {
+          "line": 22,
+          "text": "bool native_callback_storage_set(v8::Local<v8::Value> owner, v8::Local<v8::Value> name, v8::Local<v8::Value> value, bool& handled);"
+        },
+        {
+          "line": 23,
+          "text": "bool native_callback_storage_erase(v8::Local<v8::Value> owner, v8::Local<v8::Value> name, bool& handled);"
+        },
+        {
+          "line": 24,
+          "text": "bool native_callback_storage_keys(v8::Local<v8::Value> owner, v8::Local<v8::Array>& keys, bool& handled);"
+        },
+        {
+          "line": 25,
+          "text": "bool native_callback_storage_push(v8::Local<v8::Value> method, v8::Local<v8::Value> receiver, const std::vector<v8::Local<v8::Value>>& arguments, v8::Local<v8::Value>& result, bool& handled);"
+        },
+        {
+          "line": 26,
+          "text": "bool project_native_callback_storage(v8::Local<v8::Value> object);"
+        },
+        {
+          "line": 27,
+          "text": "bool has_private_native_callback_storage(v8::Local<v8::Value> object);"
+        },
+        {
+          "line": 28,
+          "text": "bool is_native_callback_storage_push(v8::Local<v8::Value> method);"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeEventScope.h",
+      "sha256": "d6d77572710215b75dfb83724c4b47afd218c851b53048da8c21c3aa70704776",
+      "selector": "raw VM|Symbol|forwardError|capture_native_event_error",
+      "anchors": [
+        {
+          "line": 10,
+          "text": "// arguments and result remain raw VM values, including Symbol/large BigInt."
+        },
+        {
+          "line": 17,
+          "text": "// The envelope owns an ordinary \"error\" data field. Keep the raw VM value,"
+        },
+        {
+          "line": 18,
+          "text": "// including Symbol/large BigInt, rather than converting it through se::Value."
+        },
+        {
+          "line": 19,
+          "text": "bool capture_native_event_error(se::Object* envelope);"
+        },
+        {
+          "line": 29,
+          "text": "bool forwardError();"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeFrameTasks.cpp",
+      "sha256": "1128ac9399cc453bef52477c28457a73478775c7babd987fdf6a9cb1f38fdabd",
+      "selector": "nativeFrame|Director::|std::map|bool pump\\(",
+      "anchors": [
+        {
+          "line": 5,
+          "text": "#include \"bindings/manual/NativeFrameTasks.h\""
+        },
+        {
+          "line": 25,
+          "text": "bool nativeFrame{false};"
+        },
+        {
+          "line": 27,
+          "text": "std::map<uint64_t, Task *> timers;"
+        },
+        {
+          "line": 28,
+          "text": "std::map<uint64_t, Task *> animationFrames;"
+        },
+        {
+          "line": 47,
+          "text": "void cancel(std::map<uint64_t, Task *> &queue, uint64_t handle) {"
+        },
+        {
+          "line": 102,
+          "text": "if (task->nativeFrame) {"
+        },
+        {
+          "line": 103,
+          "text": "Director::getInstance()->tickFromEngine(now());"
+        },
+        {
+          "line": 123,
+          "text": "bool drain(std::map<uint64_t, Task *> &queue, bool frame, double timestamp) {"
+        },
+        {
+          "line": 164,
+          "text": "bool pump(double timestamp) {"
+        },
+        {
+          "line": 170,
+          "text": "found->second->nativeFrame = true;"
+        },
+        {
+          "line": 174,
+          "text": "uint64_t requestNativeFrame() {"
+        },
+        {
+          "line": 177,
+          "text": "task->nativeFrame = true;"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_systems.cpp",
+      "sha256": "6014c01cc97891d8682d8a72eac36f8d4771b8bde665c0ae8cefa244342a79e0",
+      "selector": "ScriptSystem|register_director_systems|enableNativeSystems",
+      "anchors": [
+        {
+          "line": 83,
+          "text": "class ScriptSystem final : public cc::core::System {"
+        },
+        {
+          "line": 85,
+          "text": "explicit ScriptSystem(const se::Value &value) { receiver.setObject(value.toObject(), true); }"
+        },
+        {
+          "line": 108,
+          "text": "// with its public TS shell retained here and no ScriptSystem proxy in between."
+        },
+        {
+          "line": 154,
+          "text": "cc::Director::getInstance()->enableNativeSystems();"
+        },
+        {
+          "line": 167,
+          "text": "auto *system = native ? static_cast<cc::core::System *>(native) : new ScriptSystem(a[3]);"
+        },
+        {
+          "line": 216,
+          "text": "bool register_director_systems(se::Object *directorClass) {"
+        },
+        {
+          "line": 235,
+          "text": "bool register_director_systems(se::Object *) { return true; }"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_scheduler.cpp",
+      "sha256": "847d73d6d53e64b46dcba1cc303d87f1b2c8fd0e4486d3fc529a150f467f56f4",
+      "selector": "ScriptCallback|ScriptTarget|register_native_scheduler|core::Scheduler",
+      "anchors": [
+        {
+          "line": 21,
+          "text": "std::set<cc::core::Scheduler *> controllers;"
+        },
+        {
+          "line": 24,
+          "text": "se::Object *wrapper(cc::core::Scheduler *scheduler) {"
+        },
+        {
+          "line": 53,
+          "text": "void forget(cc::core::Scheduler *scheduler, uint64_t handle) {"
+        },
+        {
+          "line": 63,
+          "text": "v8::Local<v8::Array> entry(cc::core::Scheduler *scheduler, uint64_t handle) {"
+        },
+        {
+          "line": 73,
+          "text": "struct ScriptTarget final : cc::core::Scheduler::Target {"
+        },
+        {
+          "line": 74,
+          "text": "ScriptTarget(std::string key, cc::core::Scheduler *owner, uint64_t handle) : Target(std::move(key)), owner(owner), handle(handle) {}"
+        },
+        {
+          "line": 75,
+          "text": "~ScriptTarget() override { forget(owner, handle); }"
+        },
+        {
+          "line": 76,
+          "text": "cc::core::Scheduler *owner;"
+        },
+        {
+          "line": 79,
+          "text": "struct ScriptCallback final : cc::core::Scheduler::Callback {"
+        },
+        {
+          "line": 80,
+          "text": "ScriptCallback(cc::core::Scheduler *owner, uint64_t handle, bool update) : owner(owner), handle(handle), update(update) {}"
+        },
+        {
+          "line": 81,
+          "text": "~ScriptCallback() override { forget(owner, handle); }"
+        },
+        {
+          "line": 82,
+          "text": "cc::core::Scheduler *owner;"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_pointer_dispatcher.cpp",
+      "sha256": "fd83a4670426200bc2695d55c87bf6de6d6e3b44711bd0663f27c21614c5073d",
+      "selector": "CC_NATIVE_DIRECTOR|PointerEventDispatcher|NodePointerProcessor|register_pointer_dispatcher",
+      "anchors": [
+        {
+          "line": 5,
+          "text": "#if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8"
+        },
+        {
+          "line": 21,
+          "text": "#include \"core/input/NodePointerProcessor.h\""
+        },
+        {
+          "line": 25,
+          "text": "using Registry = cc::PointerEventDispatcher;"
+        },
+        {
+          "line": 397,
+          "text": "class ScriptProcessor final : public cc::NodePointerProcessor {"
+        },
+        {
+          "line": 400,
+          "text": "ScriptProcessor(cc::Node* node, se::Object* object) : NodePointerProcessor(node, registry()), receiver(object, true) { processors[node] = this; }"
+        },
+        {
+          "line": 405,
+          "text": "if (registry().hasNativeNode(node()) && !NodePointerProcessor::accepts(touch, native)) return false;"
+        },
+        {
+          "line": 473,
+          "text": "if (!NodePointerProcessor::handle(event, true, handled)) return false;"
+        },
+        {
+          "line": 498,
+          "text": "if (!NodePointerProcessor::handle(event, false, handled)) return false;"
+        },
+        {
+          "line": 520,
+          "text": "return NodePointerProcessor::cancel(event);"
+        },
+        {
+          "line": 529,
+          "text": "if (uses_native_touch_claims(receiver.toObject())) return NodePointerProcessor::claims(op, id, index, value);"
+        },
+        {
+          "line": 977,
+          "text": "bool register_pointer_dispatcher(se::Object* directorClass) {"
+        },
+        {
+          "line": 1022,
+          "text": "bool register_pointer_dispatcher(se::Object*) { return false; }"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_node_events.cpp",
+      "sha256": "6413c0565b91ac9cd5038284106573727be1b89ac9962c24f93941d40d76f490",
+      "selector": "register_node_events|RuntimeEventTarget|NativeEventScope",
+      "anchors": [
+        {
+          "line": 21,
+          "text": "#include \"bindings/manual/NativeEventScope.h\""
+        },
+        {
+          "line": 79,
+          "text": "bool resolveValueView(const cc::RuntimeEventTarget::Vec2View *view, se::Value &result) {"
+        },
+        {
+          "line": 260,
+          "text": "class ScriptNodeListener final : public cc::RuntimeEventTarget::Listener {"
+        },
+        {
+          "line": 288,
+          "text": "bool invoke(const cc::RuntimeEventTarget::Event &payload) override {"
+        },
+        {
+          "line": 318,
+          "text": "else if constexpr (std::is_same_v<T, const cc::RuntimeEventTarget::Vec2View *>)"
+        },
+        {
+          "line": 438,
+          "text": "cc::RuntimeEventTarget::Event payload;"
+        },
+        {
+          "line": 668,
+          "text": "cc::RuntimeEventTarget::Event payload;"
+        },
+        {
+          "line": 929,
+          "text": "NativeEventScope scope;"
+        },
+        {
+          "line": 1308,
+          "text": "bool register_node_events(se::Object *nodeClass, const NativeNodeEventListener *listeners) {"
+        },
+        {
+          "line": 1328,
+          "text": "bool register_node_events(se::Object *, const NativeNodeEventListener *) { return false; }"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/core/Director.cpp",
+      "sha256": "f186cad51810c5b62d2e1bceb17dc45e82817e47b489f48fb59fe6e36a135698",
+      "selector": "NativeFrameTasks.h|void Director::tick\\(|startPhase|updatePhase|lateUpdatePhase|frameTasks::",
+      "anchors": [
+        {
+          "line": 7,
+          "text": "#include \"bindings/manual/NativeFrameTasks.h\""
+        },
+        {
+          "line": 247,
+          "text": "_frameTask = frameTasks::requestNativeFrame();"
+        },
+        {
+          "line": 259,
+          "text": "_frameTask = frameTasks::requestNativeFrame();"
+        },
+        {
+          "line": 261,
+          "text": "frameTasks::cancelAnimationFrame(_frameTask);"
+        },
+        {
+          "line": 267,
+          "text": "if (!frameTasks::adoptAnimationFrame(handle)) return false;"
+        },
+        {
+          "line": 273,
+          "text": "void Director::tick(double dt) {"
+        },
+        {
+          "line": 278,
+          "text": "_components->startPhase();"
+        },
+        {
+          "line": 279,
+          "text": "_components->updatePhase(dt);"
+        },
+        {
+          "line": 281,
+          "text": "_components->lateUpdatePhase(dt);"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/core/scene-graph/Node.h",
+      "sha256": "0adbaeb0418a9f7987babfa2417f383b75b4a4ce86e926584436196c4b25d2fc",
+      "selector": "BindingUtils.h|NativeMemorySharedToScriptActor",
+      "anchors": [
+        {
+          "line": 29,
+          "text": "#include \"bindings/utils/BindingUtils.h\""
+        },
+        {
+          "line": 715,
+          "text": "bindings::NativeMemorySharedToScriptActor _sharedMemoryActor;"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/core/Root.h",
+      "sha256": "b68e66ce1abd1f1e6b2fc32c135e5598d5f647dfd03aeda220e8221a28d7cd7e",
+      "selector": "EventDispatcher.h|_pipelineRuntime",
+      "anchors": [
+        {
+          "line": 31,
+          "text": "#include \"bindings/event/EventDispatcher.h\""
+        },
+        {
+          "line": 292,
+          "text": "inline render::PipelineRuntime *getPipeline() const { return _pipelineRuntime.get(); }"
+        },
+        {
+          "line": 399,
+          "text": "std::unique_ptr<render::PipelineRuntime> _pipelineRuntime;"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/core/ArrayBuffer.h",
+      "sha256": "8d80edba100eaefd0301d6399cc84996d70a77eea328f58e53358978562f3e0f",
+      "selector": "jswrapper|se::",
+      "anchors": [
+        {
+          "line": 31,
+          "text": "#include \"bindings/jswrapper/Object.h\""
+        },
+        {
+          "line": 45,
+          "text": "void setJSArrayBuffer(se::Object *arrayBuffer);"
+        },
+        {
+          "line": 46,
+          "text": "inline se::Object *getJSArrayBuffer() const { return _jsArrayBuffer; }"
+        },
+        {
+          "line": 63,
+          "text": "se::Object *_jsArrayBuffer{nullptr};"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/core/TypedArray.h",
+      "sha256": "5b3c89a95e2a892075612fb61ebdaa74d8ab0781f8423ab76c34a45e5ae1cb9c",
+      "selector": "jswrapper|se::",
+      "anchors": [
+        {
+          "line": 32,
+          "text": "#include \"bindings/jswrapper/Object.h\""
+        },
+        {
+          "line": 38,
+          "text": "se::Object::TypedArrayType toTypedArrayType() {"
+        },
+        {
+          "line": 39,
+          "text": "return se::Object::TypedArrayType::NONE;"
+        },
+        {
+          "line": 43,
+          "text": "inline se::Object::TypedArrayType toTypedArrayType<int8_t>() {"
+        },
+        {
+          "line": 44,
+          "text": "return se::Object::TypedArrayType::INT8;"
+        },
+        {
+          "line": 48,
+          "text": "inline se::Object::TypedArrayType toTypedArrayType<int16_t>() {"
+        },
+        {
+          "line": 49,
+          "text": "return se::Object::TypedArrayType::INT16;"
+        },
+        {
+          "line": 53,
+          "text": "inline se::Object::TypedArrayType toTypedArrayType<int32_t>() {"
+        },
+        {
+          "line": 54,
+          "text": "return se::Object::TypedArrayType::INT32;"
+        },
+        {
+          "line": 58,
+          "text": "inline se::Object::TypedArrayType toTypedArrayType<uint8_t>() {"
+        },
+        {
+          "line": 59,
+          "text": "return se::Object::TypedArrayType::UINT8;"
+        },
+        {
+          "line": 63,
+          "text": "inline se::Object::TypedArrayType toTypedArrayType<uint16_t>() {"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/scene/Pass.cpp",
+      "sha256": "5f7c00549b60c405d9906204a942db9f7c30146b5d6efdd5ac46fb5e7ea01ada",
+      "selector": "jswrapper|se::",
+      "anchors": [
+        {
+          "line": 27,
+          "text": "#include \"cocos/bindings/jswrapper/SeApi.h\""
+        },
+        {
+          "line": 235,
+          "text": "const ccstd::string stack = se::ScriptEngine::getInstance()->getCurrentStackTrace();"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/engine/Engine.cpp",
+      "sha256": "36fdd1437064666b8354f38440d7dc6e355357018fa95cb5611daca1abe93b5e",
+      "selector": "handlePromiseExceptions|mainLoopUpdate|BeforeTick|Tick::",
+      "anchors": [
+        {
+          "line": 307,
+          "text": "events::BeforeTick::broadcast();"
+        },
+        {
+          "line": 313,
+          "text": "se::ScriptEngine::getInstance()->handlePromiseExceptions();"
+        },
+        {
+          "line": 314,
+          "text": "events::Tick::broadcast(dt);"
+        },
+        {
+          "line": 315,
+          "text": "se::ScriptEngine::getInstance()->mainLoopUpdate();"
+        },
+        {
+          "line": 327,
+          "text": "events::AfterTick::broadcast();"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/event/EventDispatcher.cpp",
+      "sha256": "ee2e6e13cd3b64bf47e12a41b56230251b0bc4eef3249d3c30bb50b1fbd53733",
+      "selector": "frameTasks::|dispatchTickEvent|dispatchTouchEvent|dispatchMouseEvent",
+      "anchors": [
+        {
+          "line": 114,
+          "text": "listenerTouch.bind(&dispatchTouchEvent);"
+        },
+        {
+          "line": 115,
+          "text": "listenerMouse.bind(&dispatchMouseEvent);"
+        },
+        {
+          "line": 119,
+          "text": "listenerTick.bind(&dispatchTickEvent);"
+        },
+        {
+          "line": 188,
+          "text": "void EventDispatcher::dispatchTouchEvent(const TouchEvent &touchEvent) {"
+        },
+        {
+          "line": 242,
+          "text": "void EventDispatcher::dispatchMouseEvent(const MouseEvent &mouseEvent) {"
+        },
+        {
+          "line": 417,
+          "text": "void EventDispatcher::dispatchTickEvent(float /*dt*/) {"
+        },
+        {
+          "line": 441,
+          "text": "legacyTick = !frameTasks::isInstalled() || !dispatchedLoad;"
+        },
+        {
+          "line": 450,
+          "text": "if (frameTasks::isInstalled()) {"
+        },
+        {
+          "line": 452,
+          "text": "frameTasks::pump(static_cast<double>(milliSeconds));"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/Value.h",
+      "sha256": "283118da8c01739479c4ccaa285ad98d4d858ef10a5840a2e7ccb47a21cf37c1",
+      "selector": "enum class Type|BigInt|_bigint",
+      "anchors": [
+        {
+          "line": 44,
+          "text": "enum class Type : char {"
+        },
+        {
+          "line": 51,
+          "text": "BigInt,        // NOLINT(readability-identifier-naming)"
+        },
+        {
+          "line": 424,
+          "text": "*  @brief Tests whether se::Value stores a Bigint."
+        },
+        {
+          "line": 427,
+          "text": "inline bool isBigInt() const { return _type == Type::BigInt; }"
+        },
+        {
+          "line": 486,
+          "text": "int64_t _bigint;"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/State.h",
+      "sha256": "a5f4ce39cb1502ce98fea06a544bc58964f8c1a903d3661d6fb3ca2f0b8b6e86",
+      "selector": "thisObject\\(|args\\(|rval\\(",
+      "anchors": [
+        {
+          "line": 45,
+          "text": "inline void *nativeThisObject() const {"
+        },
+        {
+          "line": 53,
+          "text": "inline const ValueArray &args() const {"
+        },
+        {
+          "line": 61,
+          "text": "inline Object *thisObject() const {"
+        },
+        {
+          "line": 69,
+          "text": "inline const Value &rval() const {"
+        },
+        {
+          "line": 73,
+          "text": "inline Value &rval() {"
+        },
+        {
+          "line": 88,
+          "text": "explicit State(Object *thisObject) : _thisObject(thisObject) {"
+        },
+        {
+          "line": 93,
+          "text": "State(Object *thisObject, const ValueArray &args) : _thisObject(thisObject),"
+        },
+        {
+          "line": 94,
+          "text": "_args(&args) {"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/v8/Object.cpp",
+      "sha256": "54e2d65755d86a62d46365efa6627397646fdda01d04e31e373d818362e007a7",
+      "selector": "Object::call\\(|clearException\\(|GetOwnPropertyNames|Object::createObjectWithConstructor|Object::getProperty",
+      "anchors": [
+        {
+          "line": 259,
+          "text": "Object *Object::createObjectWithConstructor(se::Object *constructor) {"
+        },
+        {
+          "line": 270,
+          "text": "Object *Object::createObjectWithConstructor(se::Object *constructor, const ValueArray &args) {"
+        },
+        {
+          "line": 495,
+          "text": "bool Object::getProperty(const char *name, Value *data, bool cachePropertyName) {"
+        },
+        {
+          "line": 787,
+          "text": "bool Object::call(const ValueArray &args, Object *thisObject, Value *rval /* = nullptr*/) {"
+        },
+        {
+          "line": 791,
+          "text": "bool Object::call(const Value *args, size_t argc, Object *thisObject, Value *rval /* = nullptr*/) {"
+        },
+        {
+          "line": 841,
+          "text": "se::ScriptEngine::getInstance()->clearException();"
+        },
+        {
+          "line": 924,
+          "text": "v8::MaybeLocal<v8::Array> keys = thiz->_obj.handle(__isolate)->GetOwnPropertyNames(context);"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/v8/HelperMacros.cpp",
+      "sha256": "d63307c508985d664a6a16383b5a17e418a66af3b204ac2ac1bd407cf77e5a85",
+      "selector": "NewTarget|cannot extend native",
+      "anchors": [
+        {
+          "line": 153,
+          "text": "const auto target = v8args.NewTarget();"
+        },
+        {
+          "line": 157,
+          "text": "\" cannot extend native cc.\" + cls->getName() + \". Use composition with node.getComponent(\" + cls->getName() + \").\";"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/v8/ScriptEngine.cpp",
+      "sha256": "30fb638e4467b94372510a2ff771ff8af4d1a2fb39a1c74aed646be937e8314e",
+      "selector": "void ScriptEngine::clearException|void ScriptEngine::throwException|ExceptionCallback|mainLoopUpdate",
+      "anchors": [
+        {
+          "line": 369,
+          "text": "void ScriptEngine::callExceptionCallback(const char *location, const char *message, const char *stack) {"
+        },
+        {
+          "line": 370,
+          "text": "if (_nativeExceptionCallback) {"
+        },
+        {
+          "line": 371,
+          "text": "_nativeExceptionCallback(location, message, stack);"
+        },
+        {
+          "line": 373,
+          "text": "if (_jsExceptionCallback) {"
+        },
+        {
+          "line": 374,
+          "text": "_jsExceptionCallback(location, message, stack);"
+        },
+        {
+          "line": 386,
+          "text": "getInstance()->callExceptionCallback(location, message, \"(no stack information)\");"
+        },
+        {
+          "line": 412,
+          "text": "getInstance()->callExceptionCallback(location, message.c_str(), \"(no stack information)\");"
+        },
+        {
+          "line": 1048,
+          "text": "void ScriptEngine::clearException() {"
+        },
+        {
+          "line": 1052,
+          "text": "void ScriptEngine::throwException(const ccstd::string &errorMessage) {"
+        },
+        {
+          "line": 1059,
+          "text": "void ScriptEngine::setExceptionCallback(const ExceptionCallback &cb) {"
+        },
+        {
+          "line": 1060,
+          "text": "_nativeExceptionCallback = cb;"
+        },
+        {
+          "line": 1063,
+          "text": "void ScriptEngine::setJSExceptionCallback(const ExceptionCallback &cb) {"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/v8/Utils.cpp",
+      "sha256": "80001ca2b8dca0c5c7166721490ad348d4c86baab2ba06630000f92cd4af763a",
+      "selector": "IsBigInt|Int64Value|case Value::Type::BigInt|Number::New",
+      "anchors": [
+        {
+          "line": 62,
+          "text": "*outJsVal = v8::Number::New(isolate, v.toDouble());"
+        },
+        {
+          "line": 84,
+          "text": "case Value::Type::BigInt:"
+        },
+        {
+          "line": 108,
+          "text": "} else if (jsval->IsBigInt()) {"
+        },
+        {
+          "line": 112,
+          "text": "v->setInt64(bigInt->Int64Value());"
+        },
+        {
+          "line": 169,
+          "text": "argv.GetReturnValue().Set(v8::Number::New(argv.GetIsolate(), data.toDouble()));"
+        },
+        {
+          "line": 172,
+          "text": "case Value::Type::BigInt: {"
+        },
+        {
+          "line": 180,
+          "text": "argv.GetReturnValue().Set(v8::Number::New(argv.GetIsolate(), static_cast<double>(data.toInt64())));"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/jsvm/Object.cpp",
+      "sha256": "87d38800722e42ad4f82bbaebabf13b0af5f8b007e2e22996c55a03d3c5fb8d1",
+      "selector": "Object::call\\(|Object::isProxy\\(|return false;|OH_JSVM_CallFunction",
+      "anchors": [
+        {
+          "line": 69,
+          "text": "return false;"
+        },
+        {
+          "line": 84,
+          "text": "return false;"
+        },
+        {
+          "line": 88,
+          "text": "return false;"
+        },
+        {
+          "line": 167,
+          "text": "return false;"
+        },
+        {
+          "line": 180,
+          "text": "bool Object::isProxy() const {"
+        },
+        {
+          "line": 183,
+          "text": "return false;"
+        },
+        {
+          "line": 470,
+          "text": "return false;"
+        },
+        {
+          "line": 551,
+          "text": "bool Object::call(const ValueArray& args, Object* thisObject, Value* rval) {"
+        },
+        {
+          "line": 554,
+          "text": "return false;"
+        },
+        {
+          "line": 563,
+          "text": "return false;"
+        },
+        {
+          "line": 570,
+          "text": "return false;"
+        },
+        {
+          "line": 578,
+          "text": "OH_JSVM_CallFunction(_env, thisObj, _getJSObject(), argc, argv.data(), &return_val), false);"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/jsvm/Utils.cpp",
+      "sha256": "16c1b3718b12fde80a81ffd5a384f1501442de9c9cfeffbac308255ccaa4d727",
+      "selector": "logJsException|GetAndClearLastException|nameStr|messageStr",
+      "anchors": [
+        {
+          "line": 212,
+          "text": "void logJsException(JSVM_Env env, const char* file, int line) {"
+        },
+        {
+          "line": 220,
+          "text": "JSVM_CALL_RETURN_VOID(OH_JSVM_GetAndClearLastException(env, &error));"
+        },
+        {
+          "line": 231,
+          "text": "std::string nameStr = jsToString(name);"
+        },
+        {
+          "line": 233,
+          "text": "std::string messageStr = jsToString(message);"
+        },
+        {
+          "line": 240,
+          "text": "file, line, nameStr.c_str(), messageStr.c_str(), stackStr.c_str());"
+        },
+        {
+          "line": 242,
+          "text": "exceptionCallback(\"\", messageStr.c_str(), stackStr.c_str());"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/jsvm/ScriptEngine.cpp",
+      "sha256": "0ed692c5a0fdd421f6e1f92ef8ca217e8ab993a55acae8311748878b7a1574be",
+      "selector": "ark_runtime|CreateVM|setEnv|clearException|Microtask",
+      "anchors": [
+        {
+          "line": 35,
+          "text": "#include \"ark_runtime/jsvm.h\""
+        },
+        {
+          "line": 244,
+          "text": "NODE_API_CALL(status, _env, OH_JSVM_CreateVM(nullptr, &_vm));"
+        },
+        {
+          "line": 436,
+          "text": "void ScriptEngine::setEnv(JSVM_Env env) { getInstance()->_env = env; }"
+        },
+        {
+          "line": 473,
+          "text": "void ScriptEngine::clearException() {"
+        },
+        {
+          "line": 546,
+          "text": "// Execute one foreground task (if one exists), then microtasks."
+        },
+        {
+          "line": 549,
+          "text": "NODE_API_CALL(status, _env, OH_JSVM_PerformMicrotaskCheckpoint(_vm));"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/napi/Object.cpp",
+      "sha256": "2597ae58e4b4403b2ac184da071e624070724b0156cc2049fc39b1bb903ab93d",
+      "selector": "Object::call\\(|Object::isProxy\\(|napi_call_function|return true;",
+      "anchors": [
+        {
+          "line": 76,
+          "text": "return true;"
+        },
+        {
+          "line": 95,
+          "text": "return true;"
+        },
+        {
+          "line": 103,
+          "text": "return true;"
+        },
+        {
+          "line": 111,
+          "text": "return true;"
+        },
+        {
+          "line": 121,
+          "text": "bool Object::isProxy() const {"
+        },
+        {
+          "line": 191,
+          "text": "return true;"
+        },
+        {
+          "line": 208,
+          "text": "return true;"
+        },
+        {
+          "line": 389,
+          "text": "return true;"
+        },
+        {
+          "line": 397,
+          "text": "return true;"
+        },
+        {
+          "line": 465,
+          "text": "return true;"
+        },
+        {
+          "line": 480,
+          "text": "return true;"
+        },
+        {
+          "line": 483,
+          "text": "bool Object::call(const ValueArray& args, Object* thisObject, Value* rval) {"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/napi/ScriptEngine.cpp",
+      "sha256": "beffa927756a212e4b94e5363185216a8ccd51795f2542727c8de5bfa4654177",
+      "selector": "setEnv|clearException|mainLoopUpdate|handlePromiseExceptions",
+      "anchors": [
+        {
+          "line": 207,
+          "text": "void ScriptEngine::setEnv(napi_env env) {"
+        },
+        {
+          "line": 240,
+          "text": "void ScriptEngine::clearException() {"
+        },
+        {
+          "line": 298,
+          "text": "void ScriptEngine::handlePromiseExceptions() {"
+        },
+        {
+          "line": 304,
+          "text": "void ScriptEngine::mainLoopUpdate() {"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/sm/ScriptEngine.h",
+      "sha256": "201d1daf52aa0923af95bfd60b9f3070567d6faf3708e38f011cef7624978158",
+      "selector": "throwException|jsapi",
+      "anchors": [
+        {
+          "line": 236,
+          "text": "void throwException(const std::string &errorMessage) { assert(false); } //cjh"
+        }
+      ]
+    },
+    {
+      "file": "native/cocos/platform/openharmony/napi/NapiHelper.cpp",
+      "sha256": "8d76a6a409e1f3d179d17aa496906259d11b32610b7e0124ca01395b6f862437",
+      "selector": "ScriptEngine::setEnv",
+      "anchors": [
+        {
+          "line": 204,
+          "text": "se::ScriptEngine::setEnv(info.Env());"
+        },
+        {
+          "line": 389,
+          "text": "se::ScriptEngine::setEnv(env);"
+        }
+      ]
+    },
+    {
+      "file": "native/tools/swig-config/2d.i",
+      "sha256": "628a102e195f06491a4d24c6c114071a5141a5b1412ed29bbb937c05108fe780",
+      "selector": "class Component|SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8|constructManagedComponent",
+      "anchors": [
+        {
+          "line": 51,
+          "text": "static bool constructManagedComponent(se::State &s) {"
+        },
+        {
+          "line": 52,
+          "text": "#if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8"
+        },
+        {
+          "line": 282,
+          "text": "class Component {"
+        },
+        {
+          "line": 334,
+          "text": "if (constructManagedComponent<cc::UITransform>(s)) return true;"
+        },
+        {
+          "line": 338,
+          "text": "if (constructManagedComponent<cc::UIOpacity>(s)) return true;"
+        },
+        {
+          "line": 357,
+          "text": "if (constructManagedComponent<cc::UIRenderer>(s)) return true;"
+        },
+        {
+          "line": 371,
+          "text": "if (constructManagedComponent<cc::RenderRoot2D>(s)) return true;"
+        },
+        {
+          "line": 375,
+          "text": "if (constructManagedComponent<cc::CameraComponent>(s)) return true;"
+        },
+        {
+          "line": 379,
+          "text": "if (constructManagedComponent<cc::Canvas>(s)) return true;"
+        },
+        {
+          "line": 392,
+          "text": "if (constructManagedComponent<cc::Widget>(s)) return true;"
+        },
+        {
+          "line": 425,
+          "text": "if (constructManagedComponent<cc::Button>(s)) return true;"
+        },
+        {
+          "line": 429,
+          "text": "if (constructManagedComponent<cc::Toggle>(s)) return true;"
+        }
+      ]
+    },
+    {
+      "file": "native/tools/swig-config/scene.i",
+      "sha256": "5a7a53216dc0dbe2e4bf9396e4759fe181c0951f085962a3fd48f914f2551cf6",
+      "selector": "%ignore cc::Node::(getComponent|addComponent|attachComponent)|%module",
+      "anchors": [
+        {
+          "line": 5,
+          "text": "%module(target_namespace=\"jsb\") scene"
+        },
+        {
+          "line": 153,
+          "text": "%ignore cc::Node::attachComponent;"
+        },
+        {
+          "line": 155,
+          "text": "%ignore cc::Node::addComponent;"
+        },
+        {
+          "line": 156,
+          "text": "%ignore cc::Node::getComponent;"
+        },
+        {
+          "line": 157,
+          "text": "%ignore cc::Node::getComponents;"
+        },
+        {
+          "line": 158,
+          "text": "%ignore cc::Node::getComponentVersion;"
+        },
+        {
+          "line": 268,
+          "text": "//    %module_macro(CC_USE_GEOMETRY_RENDERER) cc::pipeline::GeometryRenderer;"
+        },
+        {
+          "line": 270,
+          "text": "//    %module_macro(CC_USE_GEOMETRY_RENDERER) cc::pipeline::RenderPipeline::geometryRenderer;"
+        },
+        {
+          "line": 272,
+          "text": "%module_macro(CC_USE_GEOMETRY_RENDERER) cc::scene::Camera::geometryRenderer;"
+        }
+      ]
+    },
+    {
+      "file": "native/tools/swig-config/genbindings.js",
+      "sha256": "b4a647dc2247c9aeb4d01e9b8a7a0ee4f4e8e1a0639e1094a07da9c5155a94b5",
+      "selector": "SWIG_ROOT|SWIG_EXE|4.1.0",
+      "anchors": [
+        {
+          "line": 49,
+          "text": "const SWIG_ROOT=path.join(COCOS_NATIVE_ROOT, 'external', hostName, 'bin', 'swig');"
+        },
+        {
+          "line": 50,
+          "text": "const SWIG_EXE=path.join(SWIG_ROOT, 'bin', 'swig') + exeSuffix;"
+        },
+        {
+          "line": 52,
+          "text": "path.join(SWIG_ROOT, 'share', 'swig', '4.1.0', 'javascript', 'cocos'),"
+        },
+        {
+          "line": 53,
+          "text": "path.join(SWIG_ROOT, 'share', 'swig', '4.1.0'),"
+        },
+        {
+          "line": 58,
+          "text": "// // const SWIG_ROOT=`/home/james/projects/swig`;"
+        },
+        {
+          "line": 60,
+          "text": "// const SWIG_ROOT=`/Users/james/Project/cocos/swig`;"
+        },
+        {
+          "line": 62,
+          "text": "// const SWIG_EXE=path.join(SWIG_ROOT, 'build', 'Debug', 'swig');"
+        },
+        {
+          "line": 64,
+          "text": "//     path.join(SWIG_ROOT, 'build'),"
+        },
+        {
+          "line": 65,
+          "text": "//     path.join(SWIG_ROOT, 'Lib', 'javascript', 'cocos'),"
+        },
+        {
+          "line": 66,
+          "text": "//     path.join(SWIG_ROOT, 'Lib'),"
+        },
+        {
+          "line": 77,
+          "text": "assert(fs.existsSync(SWIG_EXE), `${SWIG_EXE} doesn't exist`);"
+        },
+        {
+          "line": 237,
+          "text": "console.log(`==> exe: ${SWIG_EXE}`);"
+        }
+      ]
+    },
+    {
+      "file": "native/external/win64/CMakeLists.txt",
+      "sha256": "3451d10e00f33978eea1df4e7ad5225b385be08180404c62e4dd1984bdbdbd60",
+      "selector": "USE_SE_V8 OR USE_SE_JSVM|Only V8 is supported|libs/v8/release/v8.dll",
+      "anchors": [
+        {
+          "line": 163,
+          "text": "elseif(USE_SE_V8 OR USE_SE_JSVM)"
+        },
+        {
+          "line": 166,
+          "text": "IMPORTED_LOCATION ${CMAKE_CURRENT_LIST_DIR}/libs/v8/release/v8.dll"
+        },
+        {
+          "line": 167,
+          "text": "IMPORTED_IMPLIB ${CMAKE_CURRENT_LIST_DIR}/libs/v8/release/v8.dll.lib"
+        },
+        {
+          "line": 197,
+          "text": "message(FATAL_ERROR \"Only V8 is supported!\")"
+        }
+      ]
+    },
+    {
+      "file": "native/external/openharmony/CMakeLists.txt",
+      "sha256": "05484033fc3fddb3e5f4938858e2ba0337c1a4b6a736204f4e566c1f45c500df",
+      "selector": "USE_SE_V8|v8_monolith",
+      "anchors": [
+        {
+          "line": 84,
+          "text": "if(USE_SE_V8)"
+        },
+        {
+          "line": 85,
+          "text": "add_library(v8_monolith STATIC IMPORTED GLOBAL)"
+        },
+        {
+          "line": 86,
+          "text": "set_target_properties(v8_monolith PROPERTIES"
+        },
+        {
+          "line": 87,
+          "text": "IMPORTED_LOCATION ${ohos_lib_dir}/libv8_monolith.a"
+        },
+        {
+          "line": 102,
+          "text": "set_property(TARGET v8_monolith"
+        },
+        {
+          "line": 107,
+          "text": "set(se_libs_name v8_monolith)"
+        }
+      ]
+    },
+    {
+      "file": "native/external/win64/include/v8/v8-version.h",
+      "sha256": "154aea3aae5391066465d59ff7f654714119e34611cb7807b83c573c46c21ce3",
+      "selector": "V8_.*VERSION|V8_BUILD_NUMBER|V8_PATCH_LEVEL",
+      "anchors": [
+        {
+          "line": 5,
+          "text": "#ifndef V8_INCLUDE_VERSION_H_  // V8_VERSION_H_ conflicts with src/version.h"
+        },
+        {
+          "line": 6,
+          "text": "#define V8_INCLUDE_VERSION_H_"
+        },
+        {
+          "line": 11,
+          "text": "#define V8_MAJOR_VERSION 11"
+        },
+        {
+          "line": 12,
+          "text": "#define V8_MINOR_VERSION 6"
+        },
+        {
+          "line": 13,
+          "text": "#define V8_BUILD_NUMBER 189"
+        },
+        {
+          "line": 14,
+          "text": "#define V8_PATCH_LEVEL 22"
+        },
+        {
+          "line": 18,
+          "text": "#define V8_IS_CANDIDATE_VERSION 0"
+        },
+        {
+          "line": 20,
+          "text": "#endif  // V8_INCLUDE_VERSION_H_"
+        }
+      ]
+    },
+    {
+      "file": "cocos/scene-graph/component.jsb.ts",
+      "sha256": "763967a941dbcd201d46dedb9943ae5f9e2610449c19cf2ceecda1cead27d545",
+      "selector": "_installComponentFrames|_installComponentActivation|_installNativeShell",
+      "anchors": [
+        {
+          "line": 48,
+          "text": "const nativeFrames = typeof jsb.Node._installComponentFrames === 'function';"
+        },
+        {
+          "line": 97,
+          "text": "jsb.Node._installComponentFrames(dispatch);"
+        },
+        {
+          "line": 164,
+          "text": "if (jsb.Node._installNativeShell?.length === 5) {"
+        },
+        {
+          "line": 165,
+          "text": "jsb.Node._installNativeShell(undefined, { schedulerTracking: {"
+        },
+        {
+          "line": 219,
+          "text": "nativeFlagAccessors = jsb.Node._installComponentActivation(dispatch) === true;"
+        },
+        {
+          "line": 265,
+          "text": "const nativeComponentState = jsb.Node._installNativeShell?.length === 5"
+        },
+        {
+          "line": 266,
+          "text": "? jsb.Node._installNativeShell(undefined, { componentState: {"
+        }
+      ]
+    },
+    {
+      "file": "cocos/scene-graph/node.jsb.ts",
+      "sha256": "7d110c9378404050e31bc54b2626b1e1f7f849a252e4c5f84b98944a1f481629",
+      "selector": "_installNativeShell|runtimeSetup",
+      "anchors": [
+        {
+          "line": 101,
+          "text": "const runtimeSetup = jsb.Node._installNativeShell;"
+        },
+        {
+          "line": 102,
+          "text": "const nativeNodeRuntime = runtimeSetup?.length === 3 || runtimeSetup?.length === 4 || runtimeSetup?.length === 5;"
+        },
+        {
+          "line": 103,
+          "text": "const nodeRuntime = nativeNodeRuntime ? runtimeSetup(undefined, { runtime: {"
+        },
+        {
+          "line": 345,
+          "text": "const nativeNodeEvents = runtimeSetup?.length === 2 || nativeNodeRuntime;"
+        },
+        {
+          "line": 346,
+          "text": "if (nativeNodeEvents) jsb.Node._installNativeShell(undefined, { prototype: nodeProto });"
+        },
+        {
+          "line": 788,
+          "text": "if (!nativeNodeEvents && runtimeSetup?.length === 0) {"
+        },
+        {
+          "line": 789,
+          "text": "runtimeSetup(undefined, { legacyNodeQueries: {"
+        },
+        {
+          "line": 1773,
+          "text": "if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getChildrenView === 'function') {"
+        },
+        {
+          "line": 1795,
+          "text": "const native = jsb.Node._installNativeShell(getters, {"
+        },
+        {
+          "line": 1823,
+          "text": "} else jsb.Node._installNativeShell(getters);"
+        },
+        {
+          "line": 1840,
+          "text": "if (nativeDestruction && jsb.Node._installNativeShell?.length === 5) {"
+        },
+        {
+          "line": 1841,
+          "text": "jsb.Node._installNativeShell(undefined, { objectDestruction: {"
+        }
+      ]
+    },
+    {
+      "file": "cocos/game/director.jsb.ts",
+      "sha256": "003c0dc299be9f794d886ce9b54b79e25daa7a23cfb94506bd528b3f6e30a860",
+      "selector": "_installFrameStages|_installSystems|_installSceneAdapter|_installFrameMaintenance",
+      "anchors": [
+        {
+          "line": 48,
+          "text": "if (typeof jsb.Director?._installFrameStages === 'function') {"
+        },
+        {
+          "line": 72,
+          "text": "if (typeof jsb.Director._installFrameMaintenance === 'function') {"
+        },
+        {
+          "line": 78,
+          "text": "jsb.Director._installFrameMaintenance(manager, manager.update, manager.tryShrink,"
+        },
+        {
+          "line": 108,
+          "text": "jsb.Director._installSystems((system, method, dt: number, failed: boolean): boolean => invoke(() => {"
+        },
+        {
+          "line": 172,
+          "text": "jsb.Director._installSceneAdapter((operation: number, first: any, second: any): boolean => invoke(() => {"
+        },
+        {
+          "line": 241,
+          "text": "jsb.Director._installFrameStages((stage: number, dt: number): boolean => invoke(() => invokeStage(stage, dt)));"
+        }
+      ]
+    },
+    {
+      "file": "cocos/scene-graph/prefab/prefab.jsb.ts",
+      "sha256": "b9992ffa3a30a65d402eb75aa6e7dd0fa560c914d64f3c820d3636f5f8801d35",
+      "selector": "_installNativeShell",
+      "anchors": [
+        {
+          "line": 19,
+          "text": "if (jsb.Prefab && jsb.Node._installNativeShell?.length === 5) {"
+        },
+        {
+          "line": 20,
+          "text": "const binding = jsb.Node._installNativeShell(undefined, { prefab: {"
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "node",
+      "path": "C:/Program Files/nodejs/node.exe",
+      "arguments": [
+        "--version"
+      ],
+      "exitCode": 0,
+      "output": "v24.18.1"
+    },
+    {
+      "name": "cmake",
+      "path": "C:/Program Files/CMake/bin/cmake.exe",
+      "arguments": [
+        "--version"
+      ],
+      "exitCode": 0,
+      "output": "cmake version 4.4.1\n\nCMake suite maintained and supported by Kitware (kitware.com/cmake)."
+    },
+    {
+      "name": "ninja",
+      "path": "C:/Strawberry/c/bin/ninja.exe",
+      "arguments": [
+        "--version"
+      ],
+      "exitCode": 0,
+      "output": "1.12.0"
+    },
+    {
+      "name": "swig",
+      "path": "native/external/win64/bin/swig/bin/swig.exe",
+      "arguments": [
+        "-version"
+      ],
+      "exitCode": 0,
+      "output": "SWIG Version 4.1.0\n\nCompiled with C:/Program Files (x86)/Microsoft Visual Studio/2019/Enterprise/VC/Tools/MSVC/14.29.30133/bin/Hostx64/x64/cl.exe [Windows]\n\nConfigured options: +pcre\n\nPlease see https://www.swig.org for reporting bugs and further information"
+    }
+  ],
+  "pathTools": [
+    {
+      "name": "cl",
+      "foundOnPath": false,
+      "source": null
+    },
+    {
+      "name": "clang++",
+      "foundOnPath": false,
+      "source": null
+    },
+    {
+      "name": "adb",
+      "foundOnPath": false,
+      "source": null
+    },
+    {
+      "name": "hdc",
+      "foundOnPath": false,
+      "source": null
+    },
+    {
+      "name": "ohpm",
+      "foundOnPath": false,
+      "source": null
+    },
+    {
+      "name": "hvigor",
+      "foundOnPath": false,
+      "source": null
+    },
+    {
+      "name": "java",
+      "foundOnPath": false,
+      "source": null
+    },
+    {
+      "name": "xcodebuild",
+      "foundOnPath": false,
+      "source": null
+    }
+  ],
+  "environment": [
+    {
+      "name": "ANDROID_HOME",
+      "value": null
+    },
+    {
+      "name": "ANDROID_SDK_ROOT",
+      "value": null
+    },
+    {
+      "name": "ANDROID_NDK_HOME",
+      "value": null
+    },
+    {
+      "name": "OHOS_SDK_HOME",
+      "value": null
+    },
+    {
+      "name": "DEVECO_SDK_HOME",
+      "value": null
+    },
+    {
+      "name": "JAVA_HOME",
+      "value": null
+    },
+    {
+      "name": "VCToolsInstallDir",
+      "value": null
+    },
+    {
+      "name": "VSINSTALLDIR",
+      "value": null
+    }
+  ],
+  "locations": [
+    {
+      "path": "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe",
+      "exists": true
+    },
+    {
+      "path": "C:/Program Files (x86)/Windows Kits/10/Include/10.0.26100.0",
+      "exists": true
+    },
+    {
+      "path": "C:/Users/wangbenlong/AppData/Local/Android/Sdk",
+      "exists": true
+    },
+    {
+      "path": "C:/Users/wangbenlong/AppData/Local/Android/Sdk/ndk/28.2.13676358/build/cmake/android.toolchain.cmake",
+      "exists": true
+    },
+    {
+      "path": "C:/Users/wangbenlong/AppData/Local/Android/Sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/bin/clang++.exe",
+      "exists": true
+    },
+    {
+      "path": "C:/Users/wangbenlong/AppData/Local/Android/Sdk/platform-tools/adb.exe",
+      "exists": true
+    },
+    {
+      "path": "C:/Users/wangbenlong/AppData/Local/OpenHarmony/Sdk",
+      "exists": false
+    },
+    {
+      "path": "C:/Program Files/Huawei/DevEco Studio/sdk",
+      "exists": false
+    },
+    {
+      "path": "C:/Program Files/Huawei/DevEco Studio",
+      "exists": false
+    },
+    {
+      "path": "C:/Huawei/DevEco Studio/sdk",
+      "exists": false
+    }
+  ],
+  "androidNdkMetadata": [
+    "Pkg.Desc = Android NDK",
+    "Pkg.Revision = 28.2.13676358",
+    "Pkg.BaseRevision = 28.2.13676358",
+    "Pkg.ReleaseName = r28c"
+  ],
+  "msvcFileVersion": "19.51.36260.0",
+  "existingCache": {
+    "file": "native/build/CMakeCache.txt",
+    "sha256": "f434a4a782a1dcd1bada23f7d9c37b8e74915be07e77fa408ad189a9c6a0050f",
+    "freshness": "unverified existing workspace cache",
+    "anchors": [
+      {
+        "line": 47,
+        "text": "CMAKE_CXX_FLAGS:STRING=/DWIN32 /D_WINDOWS /GR /EHsc"
+      },
+      {
+        "line": 50,
+        "text": "CMAKE_CXX_FLAGS_DEBUG:STRING=/Zi /Ob0 /Od /RTC1"
+      },
+      {
+        "line": 53,
+        "text": "CMAKE_CXX_FLAGS_MINSIZEREL:STRING=/O1 /Ob1 /DNDEBUG"
+      },
+      {
+        "line": 56,
+        "text": "CMAKE_CXX_FLAGS_RELEASE:STRING=/O2 /Ob2 /DNDEBUG"
+      },
+      {
+        "line": 59,
+        "text": "CMAKE_CXX_FLAGS_RELWITHDEBINFO:STRING=/Zi /O2 /Ob1 /DNDEBUG"
+      },
+      {
+        "line": 269,
+        "text": "USE_SE_JSC:BOOL=OFF"
+      },
+      {
+        "line": 272,
+        "text": "USE_SE_V8:BOOL=ON"
+      },
+      {
+        "line": 367,
+        "text": "CMAKE_CXX_FLAGS-ADVANCED:INTERNAL=1"
+      },
+      {
+        "line": 369,
+        "text": "CMAKE_CXX_FLAGS_DEBUG-ADVANCED:INTERNAL=1"
+      },
+      {
+        "line": 371,
+        "text": "CMAKE_CXX_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1"
+      },
+      {
+        "line": 373,
+        "text": "CMAKE_CXX_FLAGS_RELEASE-ADVANCED:INTERNAL=1"
+      },
+      {
+        "line": 375,
+        "text": "CMAKE_CXX_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1"
+      },
+      {
+        "line": 410,
+        "text": "CMAKE_GENERATOR:INTERNAL=Visual Studio 18 2026"
+      },
+      {
+        "line": 412,
+        "text": "CMAKE_GENERATOR_INSTANCE:INTERNAL=C:/Program Files/Microsoft Visual Studio/18/Community"
+      },
+      {
+        "line": 414,
+        "text": "CMAKE_GENERATOR_PLATFORM:INTERNAL=x64"
+      },
+      {
+        "line": 416,
+        "text": "CMAKE_GENERATOR_TOOLSET:INTERNAL=host=x64"
+      }
+    ]
+  },
+  "backendDirectories": [
+    "jsvm",
+    "jsvm-v8-backend",
+    "napi",
+    "sm",
+    "v8"
+  ],
+  "missingBackendDirectories": [
+    "jsc",
+    "chakracore"
+  ]
+}

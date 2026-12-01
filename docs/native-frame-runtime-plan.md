@@ -10,6 +10,8 @@
 
 用户已恢复实施，当前推进 R0；[首批 C++ 所有权、RTTI 与异常审计](native-r0-cpp-constraints-audit.md)交付清单和替代方案，未修改运行时。`bc6ce7775a` 的 SDK 指纹、Vec3 及验证工具保留为 R0 待复核候选补丁；完整复测及最终验收清单仍待完成。接续确认后端工具链、任务合同、可复现基线与迁移清单；当前完整 Windows 队列必须重新通过，旧完整基线仍为 `1a53408485`。历史“下一步”按各检查点时点理解，当前顺序以本节及 R0–R8 为准。
 
+**R0 第二批文档输入已落档。** [manual 调用图、脚本能力缺口与后端工具链矩阵](native-r0-script-boundary-audit.md)明确 M1–M12 状态/宿主/公开面/删除项、S1–S10 能力与验证输入，以及本机 MSVC/V8、Android SDK/NDK 和未检测到完整 OpenHarmony 环境的证据。当前 Director 构建仍明确限制 V8；se 原值异常、构造上下文、Proxy/键和值、包装/循环和微任务存在实际缺口。真实非 V8 候选取证、候选补丁和可复现基线仍开放，本批不签收 R0 或恢复完整性能/发布验收。
+
 **2026-12-01 C++ 约束修订（按最新指示）。** Node 组件数组改用 `ccstd::vector<cc::IntrusivePtr<Component>>`；RefCounted 子类优先用 IntrusivePtr，不用 shared_ptr。取消标准库智能指针的全面禁令，非 RefCounted 对象按实际所有权选择。禁止 C++ RTTI 与 C++ Exception，使用显式类型/工厂、结果状态及确定的清理路径；JS 异常由脚本抽象保留原值并转发。R0 清点现有使用，R1/R2 落实合同和实现，生成绑定也受同样检查。本次尚未修改 C++ 实现。
 
 C++ 改动遵循相邻 Cocos Native 代码的命名、声明和对象管理习惯，并使用 `native/.clang-format`；每批提交前按仓库验收版本 clang-format 12.0.1 检查改动的 C++/头文件，保存结果。格式通过与功能、生命周期及发布门禁分别记录。
