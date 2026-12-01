@@ -2,7 +2,7 @@
 
 初稿于 2026-11-16，2026-12-01 按后端无关核心、脚本抽象与 SWIG 重定后续计划。
 
-**当前重定计划。** 按[后端无关 Native 核心、脚本抽象与 SWIG 实施计划](native-binding-convergence-plan.md)的 R0–R8 推进，先补脚本任务契约与 se 能力，再完成核心及生成绑定。核心不依赖 se/具体 VM，通用适配只依赖 se，V8 等细节隔离在后端；JSB 保留元数据与序列化接入。已有组件及零脚本检查点保留原范围，Windows/V8 不能外推后端无关性。运行时目标仍暂停，本次不恢复实施。
+**当前重定计划。** 按[后端无关 Native 核心、脚本抽象与 SWIG 实施计划](native-binding-convergence-plan.md)的 R0–R8 推进，先补脚本任务契约与 se 能力，再完成核心及生成绑定。核心不依赖 se/具体 VM，通用适配只依赖 se，V8 等细节隔离在后端；JSB 保留元数据与序列化接入。已有组件及零脚本检查点保留原范围，Windows/V8 不能外推后端无关性。用户已恢复实施，目前进行 R0，[首批审计](native-r0-cpp-constraints-audit.md)只交付清单与替代方案。
 
 状态：Windows 2D M0–M6 已签收。P1 已建立 Node 与 Component 的 C++ 对象模型。P2 的 JSB 实例与 API 已在受控 Windows/V8 播放器验证。P3 的 C++ 激活与启停已接入同一受控路径。P4 已在 Windows/V8 Release 验证 C++ 帧调度。P5 已在同一配置验证从创建到销毁的完整生命周期。P4、P5 的提交为 `803d9ee19e`。P6 已在 Windows/V8 验收 UITransform、UIOpacity、Label、Graphics、Mask 和 RichText。第四批已在同一配置接入 Camera、RenderRoot2D 和 Canvas。
 
@@ -27,7 +27,7 @@ Native 运行时由 C++ 统一管理所有组件的生命周期。Node 持有统
 7. Native 平台的序列化和反序列化由对应的 JSB 薄壳接入现有 TS 序列化系统。保留类 ID、装饰器、用户属性和数据格式。C++ 类只提供运行时属性、对象引用和生命周期接口，不实现 `serialize` 或 `deserialize`。
 8. 按类提供 JSB 薄壳的范围限定为需要公开给脚本的 Asset、Node、Component 及其子类。不要求数学、几何、事件、渲染后端和管理器等全部公开类各自提供薄壳；同一类的兼容别名复用同一个薄壳。
 9. 只有用户脚本 API 需要的类型才导出；ScriptComponent、激活器、调度器等内部实现类留在 Native。JSB 不新增可在 C++ 实现的运行逻辑，绑定初始化入口也不成为用户 API。后续提交遵守[脚本公开面与 JSB 职责门禁](native-frame-runtime-plan.md#脚本公开面与-jsb-职责门禁2026-11-27-确认)。
-10. Node 组件数组采用引擎 IntrusivePtr；允许 `cc::IntrusivePtr`，禁止 C++ 标准库智能指针。禁止 C++ RTTI 与 C++ Exception；类型识别使用显式元数据/工厂，失败通过结果状态交付。JS 异常原值由脚本抽象保留和转发。
+10. Node 组件数组采用引擎 IntrusivePtr；RefCounted 子类优先使用 IntrusivePtr，不使用 shared_ptr。标准库智能指针不再全面禁止，非 RefCounted 对象按实际所有权选择。禁止 C++ RTTI 与 C++ Exception；类型识别使用显式元数据/工厂，失败通过结果状态交付。JS 异常原值由脚本抽象保留和转发。
 
 ## 2. 现有实现与差距
 
@@ -161,7 +161,7 @@ Sprite 等 C++ 组件显式声明能力；ScriptComponent 检测 JS 实例及原
 
 2026-12-01 更新：当前源码仍为 `ccstd::vector<Component *>` 与手工引用管理，尚待 R2 迁移。迁移需同步查询、快照、挂载/移除、克隆、销毁和绑定转换；不得保留数组原有手工 addRef/release 再由 IntrusivePtr 重复管理同一份引用。工厂返回给调用者的引用、Node 数组引用、事务/包装临时引用分开交接和验证。
 
-激活任务、更新遍历和延迟销毁任务必须保证待调用对象在使用期间存活，允许使用引擎 IntrusivePtr。回调期间可能修改数组时采用稳定保活快照；逻辑销毁和从数组移除仍在规定阶段完成，不能因外部引用延后。物理析构由剩余引用决定。C++ 标准库智能指针禁用，查询与弱关联使用借用裸指针。
+激活任务、更新遍历和延迟销毁任务必须保证待调用对象在使用期间存活，RefCounted 子类优先使用引擎 IntrusivePtr，不使用 shared_ptr。回调期间可能修改数组时采用稳定保活快照；逻辑销毁和从数组移除仍在规定阶段完成，不能因外部引用延后。物理析构由剩余引用决定。非 RefCounted 对象可以按实际所有权使用标准库智能指针；查询与弱关联使用借用裸指针。
 
 原 `_uiComponents` 不再作为第二份 owning 集合。迁移期可保留按类型访问的非 owning 索引，添加/移除统一从 Component 数组入口维护；纯 Native 组件也必须进入主数组。
 

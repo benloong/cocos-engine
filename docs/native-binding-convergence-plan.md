@@ -1,6 +1,6 @@
 # 后端无关 Native 核心、脚本抽象与 SWIG 实施计划
 
-2026-12-01 重定。本文替代同日 G0–G7 的实施顺序，当前阶段为 R0–R8；组件 P0–P7、整帧阶段 0–6 及历史验收保留原范围。关联[整帧总计划](native-frame-runtime-plan.md)、[组件生命周期设计](native-component-lifecycle-design.md)和[对象模型审计](native-component-object-model-audit.md)。本次仅重定文档，运行时目标保持暂停。
+2026-12-01 重定。本文替代同日 G0–G7 的实施顺序，当前阶段为 R0–R8；组件 P0–P7、整帧阶段 0–6 及历史验收保留原范围。关联[整帧总计划](native-frame-runtime-plan.md)、[组件生命周期设计](native-component-lifecycle-design.md)和[对象模型审计](native-component-object-model-audit.md)。用户已恢复实施，当前推进 R0；首批交付为[所有权、RTTI 与异常使用审计](native-r0-cpp-constraints-audit.md)，尚未修改运行时实现或通过整个 R0 门禁。
 
 ## 最终目标与当前基线
 
@@ -35,7 +35,7 @@ Native 内部通过 C++ 对象直接调用。用户通过生成绑定访问同�
 ## 不变约束
 
 1. Web 的 TS 源实现、API、继承及序列化行为不改；Native 差异通过专用模块和构建配置接入。
-2. Node 按挂载顺序使用 `ccstd::vector<cc::IntrusivePtr<Component>>` 持有组件，数组元素管理强引用；Component 到 Node 的反向指针为非 owning 裸指针。允许引擎 `cc::IntrusivePtr`；禁止 C++ 标准库智能指针，包括 `std::unique_ptr/shared_ptr/weak_ptr` 及对应创建、适配和间接包装。禁止引入借用挂载状态或 `setBorrowedNode`。
+2. Node 按挂载顺序使用 `ccstd::vector<cc::IntrusivePtr<Component>>` 持有组件，数组元素管理强引用；Component 到 Node 的反向指针为非 owning 裸指针。RefCounted 子类优先使用引擎 IntrusivePtr 管理引用计数，不使用 shared_ptr。已取消标准库智能指针的全面禁令；非 RefCounted 对象按实际独占、共享和弱引用关系选择。禁止引入借用挂载状态或 `setBorrowedNode`。
 3. 不引入 NativeComponent。UIRenderer 和内部 ScriptComponent 直接继承 Component；Sprite、Label、Mask、Graphics 继承 UIRenderer。
 4. 用户组件继承公开 Component，关联唯一 ScriptComponent；不导出 ScriptComponent 构造器。具体 Native 组件只允许脚本访问，不能继承或替换其原生生命周期。
 5. 一个 Native 对象、一份状态权威、一套调度/销毁提交；包装、克隆和用户构造不能产生第二个组件接收结果。
@@ -54,9 +54,10 @@ Native 内部通过 C++ 对象直接调用。用户通过生成绑定访问同�
 - **遍历与退休。** 回调期间可能增删组件时使用持有 IntrusivePtr 的稳定快照或等价的明确保活；逻辑销毁仍在原阶段完成，外部引用只延长物理寿命。弱索引/查询可返回借用裸指针，不能成为第二份 owning 组件集合。数组只接收符合引擎引用计数生命周期的对象，不挂入栈组件。
 - **类型识别。** 审计核心、转换器、SWIG 配置/模板和生成代码中的 RTTI。具体类型与基类关系由明确元数据/工厂表达，不用未检查的 static_cast 替代 dynamic_cast。Native 类型 ID 与脚本类 ID 分开维护。
 - **失败与 JS 异常。** 原 `try/catch` 保护的引用、临时挂载、克隆状态和清理错误优先级改为显式事务/作用域清理与结果传播；不能机械删除捕获后丢掉回滚。JS 的 Error、Symbol 等原始抛出值保存在后端句柄中，不转换成 C++ 异常或字符串。不可恢复分配失败沿引擎的平台策略处理。
-- **检查门禁。** 编译禁用 RTTI 和 C++ 异常，检查实际编译命令及继承的开启选项；Clang/GCC 验证 `-fno-rtti -fno-exceptions`，MSVC 关闭 `/GR` 和 C++ 异常展开并确认选项生效。配合源码/AST 检查生成代码、宏和模板展开，不能只搜索业务 cpp；标准库智能指针别名与工厂同样禁用，IntrusivePtr 不在禁用列表。
+- **智能指针选择。** RefCounted 对象的 owning 关系优先使用 IntrusivePtr，不使用 shared_ptr 或 shared_ptr 自定义 deleter 再包一层计数。非 RefCounted 的独占对象可用 unique_ptr，共享对象可用 shared_ptr/weak_ptr；不因其为标准库类型而要求替换。`shared_ptr<vector<IntrusivePtr<Pass>>>` 共享的是非 RefCounted 容器，不等于 `shared_ptr<Pass>`。弱关系仍不得为方便查询升级为强引用。
+- **检查门禁。** 编译禁用 RTTI 和 C++ 异常，检查实际编译命令及继承的开启选项；Clang/GCC 验证 `-fno-rtti -fno-exceptions`，MSVC 关闭 `/GR` 和 C++ 异常展开并确认选项生效。配合源码/AST 检查生成代码、宏和模板展开，不能只搜索业务 cpp；对 shared_ptr 的别名、工厂和包装解析实际 pointee 类型，禁止其管理 RefCounted 子类，不禁止合适的非 RefCounted 用途。
 
-当前 Node 仍为原始 `Component *` 数组，Component/Node 查询和克隆代码中仍有 RTTI 与 C++ 捕获路径。本次只更新计划，R0 登记差距，R1 的结果合同和 R2 的所有权迁移完成后才能签收；不宣称这些约束已经落实到代码。
+当前 Node 仍为原始 `Component *` 数组，Component/Node 查询和克隆代码中仍有 RTTI 与 C++ 捕获路径。R0 已登记首批源码差距及替代方案；R1 的结果合同和 R2 的所有权迁移完成后才能签收，不宣称这些约束已经落实到代码。
 
 ## 脚本边界先定义的合同
 
@@ -82,8 +83,8 @@ R0–R8 是唯一当前实施顺序。R1 为强制前置，不能等其余业务
 
 | 阶段 | 前置 | 主要交付 | 退出门禁 |
 | --- | --- | --- | --- |
-| R0 审计、合同与基线 | 恢复实施 | manual/核心/生成绑定调用图；公开 API/状态表；IntrusivePtr 迁移与 RTTI/Exception/标准库智能指针清单；后端工具链矩阵；候选补丁及失败基线 | 每单元有 Native 宿主、脚本任务、公开绑定及删除项；所有权和禁用项有替代方案；明确真实非 V8 目标。 |
-| R1 脚本抽象与依赖隔离 | R0 | 复用并按需补齐 se；定义任务及显式结果合同；分离后端 API；原始 JS 异常不经 C++ Exception 交付 | 通用接口无具体 VM 类型、C++ RTTI/Exception 或标准库智能指针依赖；核心不依赖 se；可用真实后端运行相同合同测试，缺口可追踪。 |
+| R0 审计、合同与基线 | 已恢复，进行中 | manual/核心/生成绑定调用图；公开 API/状态表；IntrusivePtr 迁移、RTTI/Exception 清单及智能指针所有权分类；后端工具链矩阵；候选补丁及失败基线 | 每单元有 Native 宿主、脚本任务、公开绑定及删除项；所有权和禁用项有替代方案；明确真实非 V8 目标。 |
+| R1 脚本抽象与依赖隔离 | R0 | 复用并按需补齐 se；定义任务及显式结果合同；分离后端 API；原始 JS 异常不经 C++ Exception 交付 | 通用接口无具体 VM 类型或 C++ RTTI/Exception 依赖；RefCounted 不由 shared_ptr 管理；核心不依赖 se；可用真实后端运行相同合同测试，缺口可追踪。 |
 | R2 Object/Node/Component 核心闭环 | R1 | Node 组件数组迁为 IntrusivePtr；复用核心并补齐构造、挂载、激活、帧调度、销毁；显式类型元数据及失败/清理路径 | 禁用 RTTI/Exception 的无 VM 构建通过；引用转移、稳定快照、重入、帧内增删、失败回滚及外部引用验证通过；无双重计数或 V8 依赖。 |
 | R3 SWIG 与跨后端纵向闭环 | R1、R2 | 真实 C++ 头文件/继承、公开接口、必要 typemap 和构造钩子；Node + 一个内置组件 + 用户 ScriptComponent；替换对应 manual 入口 | CMake 可再生绑定；包装/原型/拒绝继承、构造和生命周期顺序通过；同一闭环在 V8 及至少一个真实非 V8 后端运行；对应旧分派不再参与。 |
 | R4 2D 与 Asset 扩展 | R3 | 按资源依赖逐批覆盖既定组件和相关 Asset；接通 Camera/RenderRoot2D 后完成 Canvas 组合 | 每批无 VM 核心、真实生成绑定、资源共享、像素、GC/VM 重建通过；所选后端运行相同合同与行为场景，并删除对应手写业务分支。 |
@@ -137,7 +138,7 @@ R0 为每个拟支持配置填入：平台/架构、后端接口与实际 VM、S
 
 ## 必须分别通过的验收
 
-1. **核心门禁：** 禁用 C++ RTTI/Exception，在无 VM 下完成纯内置对象/图的生命周期；Node 使用 IntrusivePtr 组件数组，禁止标准库智能指针；回调注入覆盖显式失败、重入、深图、取消及引用释放，核心无 se/具体 VM 依赖。
+1. **核心门禁：** 禁用 C++ RTTI/Exception，在无 VM 下完成纯内置对象/图的生命周期；Node 使用 IntrusivePtr 组件数组，RefCounted 不由 shared_ptr 管理；回调注入覆盖显式失败、重入、深图、取消及引用释放，核心无 se/具体 VM 依赖。
 2. **脚本契约门禁：** 同一套构造、类型、属性、原始异常、用户值、保活/循环、VM 清理/重启用例在所选真实后端执行；回调顺序和错误优先级一致。
 3. **生成绑定门禁：** 实际公共 C++ API 经 SWIG 产生，包装与继承正确、内部类型隐藏，可重复生成且无手改；不能仅以生成代码行数签收。
 4. **行为门禁：** 纯内置、纯用户组件和混合场景包含实际非空图、输入、窗口、绘制变化、资源共享与销毁；保持数值、轨迹和像素，序列化单列。
