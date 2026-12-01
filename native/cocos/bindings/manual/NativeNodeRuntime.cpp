@@ -653,6 +653,7 @@ se::Value componentColor, componentRect, componentValueType;
 se::Value controlMetadata, controlEmitEvents;
 se::Value cloneRuntime, cloneCleanup, cloneValueDescriptor, cloneNestedCallback, cloneChildrenCallback;
 se::Value cloneDefaultFactories, cloneDefaultMath, cloneDefaultRecords, cloneCompInfoClass;
+se::Value vector3Runtime;
 se::Value cloneUIClass, cloneUIFactories;
 se::Value cloneComponentFactories;
 se::Value componentClasses, componentRestore, componentRestoreScope;
@@ -4272,6 +4273,20 @@ bool builtinBloomType(Value& result) {
 bool geometryMethod(Value method, const char* source) {
     return method->IsFunction() && !method->IsProxy() && std::find(geometryScripts.begin(), geometryScripts.end(), method.As<v8::Function>()->ScriptId()) != geometryScripts.end() && functionSource(method, source, true, "src/cocos-js/cc.js", true);
 }
+bool geometryVectorType(Value type, Value& declared) {
+    declared = type;
+    if (!vector3Runtime.isObject()) return true;
+    Value native;
+    if (!get(js(vector3Runtime), "publicType", native)) return false;
+    return !type->StrictEquals(native) || get(js(vector3Runtime), "type", declared);
+}
+bool geometryVectorMethod(Value method, Value& declared) {
+    declared = method;
+    if (!vector3Runtime.isObject()) return true;
+    Value native;
+    if (!get(js(vector3Runtime), "nativeDot", native)) return false;
+    return !method->StrictEquals(native) || get(js(vector3Runtime), "declaredDot", declared);
+}
 bool nativeReleaseWarning(unsigned id, const Arguments& arguments) {
     if (diagnosticErrorMapURL.IsEmpty() || !diagnosticState.isObject()) return fail("Native warning metadata is unavailable");
     const auto number = std::to_string(id);
@@ -4926,21 +4941,27 @@ bool installGeometry(Object forwardRuntime) {
         {"intersect", "sphereFrustum", GEOMETRY_FRUSTUM, 2, 1, nullptr, R"JS(function(sphere,frustum){constfrustumPlanes=frustum.planes;for(leti=0;i<frustumPlanes.length;i++){if(spherePlane(sphere,frustumPlanes[i])===-1){return0;}}return1;})JS", false, nullptr},
     };
     std::vector<Object> snapshots;
+    std::vector<bool> retained;
     for (const auto& entry : methods) {
-        Value owner, descriptor, original, setter;
-        if (!get(runtime, entry.owner, owner) || !owner->IsObject() || owner->IsProxy() || !owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(entry.name)).ToLocal(&descriptor)) return true;
-        if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), entry.field ? "get" : "value", original) || !geometryMethod(original, entry.source)) return true;
+        Value owner, descriptor, original, setter, declared;
+        if (!get(runtime, entry.owner, owner) || !geometryVectorType(owner, owner) || !owner->IsObject() || owner->IsProxy() || !owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(entry.name)).ToLocal(&descriptor)) return true;
+        if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), entry.field ? "get" : "value", original) || !geometryVectorMethod(original, declared) || !geometryMethod(declared, entry.source)) return true;
         if (entry.setter && (!own(descriptor.As<v8::Object>(), "set", setter) || !geometryMethod(setter, entry.setter))) return true;
         const auto snapshot = v8::Object::New(isolate());
         if (!snapshot->CreateDataProperty(context(), key(entry.name), descriptor).FromMaybe(false)) return false;
         snapshots.push_back(snapshot);
+        retained.push_back(!declared->StrictEquals(original));
         if (std::strcmp(entry.name, "dot") == 0 || std::strcmp(entry.name, "aabbPlane") == 0 || std::strcmp(entry.name, "spherePlane") == 0)
             if (!runtime->CreateDataProperty(context(), key(entry.name), original).FromMaybe(false)) return false;
     }
     size_t index = 0;
     for (const auto& entry : methods) {
         Value owner, descriptor, original;
-        if (!get(runtime, entry.owner, owner) || !get(snapshots[index], entry.name, descriptor) || !get(descriptor, entry.field ? "get" : "value", original)) return false;
+        if (retained[index]) {
+            ++index;
+            continue;
+        }
+        if (!get(runtime, entry.owner, owner) || !geometryVectorType(owner, owner) || !get(snapshots[index], entry.name, descriptor) || !get(descriptor, entry.field ? "get" : "value", original)) return false;
         const Arguments captures{runtime, entry.field ? Value(key(entry.field)) : Value(v8::Integer::New(isolate(), entry.operation))};
         if (!entry.field && !tagAssetMethod(original, entry.kind, captures)) return false;
         if (!installMember(owner.As<v8::Object>(), snapshots[index++], entry.name, entry.kind, entry.length, entry.field != nullptr, entry.setter ? GEOMETRY_FIELD_SET : NO_SETTER, captures, entry.member, true, false, entry.member ? nullptr : entry.name)) return false;
@@ -4978,9 +4999,13 @@ bool installReflectionMath(Object runtime) {
     if (geometryScripts.empty()) return true;
     Value vector, fourth, prototype, rendering, method, power, math;
     if (!passiveProperty(js(legacy), key("Vec3"), "value", vector) || !passiveProperty(js(legacy), key("Vec4"), "value", fourth)) return true;
-    for (const auto& type : {vector, fourth})
-        if (!type->IsFunction() || type->IsProxy() || std::find(geometryScripts.begin(), geometryScripts.end(), type.As<v8::Function>()->ScriptId()) == geometryScripts.end()) return true;
-    if (!passiveProperty(vector, key("prototype"), "value", prototype) || !prototype->IsObject() || prototype->IsProxy() || !get(runtime, "rendering", rendering)) return true;
+    for (const auto& type : {vector, fourth}) {
+        Value declared;
+        if (!geometryVectorType(type, declared)) return false;
+        if (!declared->IsFunction() || declared->IsProxy() || std::find(geometryScripts.begin(), geometryScripts.end(), declared.As<v8::Function>()->ScriptId()) == geometryScripts.end()) return true;
+    }
+    Value declared;
+    if (!geometryVectorType(vector, declared) || !passiveProperty(declared, key("prototype"), "value", prototype) || !prototype->IsObject() || prototype->IsProxy() || !get(runtime, "rendering", rendering)) return true;
     if (!passiveProperty(context()->Global(), key("Math"), "value", math) || !passiveProperty(math, key("pow"), "value", power) || !functionSource(power, "functionpow(){[nativecode]}", false, "src/cocos-js/cc.js", true)) return true;
     for (const auto& entry : {std::pair<const char*, Value>{"vector", vector}, {"fourth", fourth}, {"power", power}})
         if (!runtime->CreateDataProperty(context(), key(entry.first), entry.second).FromMaybe(false)) return false;
@@ -11907,6 +11932,7 @@ void initialize() {
         cloneDefaultMath.setUndefined();
         cloneDefaultRecords.setUndefined();
         cloneCompInfoClass.setUndefined();
+        vector3Runtime.setUndefined();
         cloneUIClass.setUndefined();
         cloneUIFactories.setUndefined();
         cloneComponentFactories.setUndefined();
@@ -11964,13 +11990,37 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
             builtinPipelineObserverCleanup = false;
         });
     };
-    if (length == 2542977 || length == 2543689 || length == 2546495 || length == 2546988 || length == 2547411 || length == 2548281 || length == 2548540 || length == 2549731 || length == 2550823 || length == 2551837 || length == 2553517 || length == 2555237 || length == 2556709 || length == 2557185 || length == 2558036 || length == 2558242 || length == 2558311 || length == 2558453 || length == 2558862) {
+    constexpr std::pair<size_t, uint64_t> GEOMETRY_SCRIPTS[]{
+        {2542977, UINT64_C(0x6d9f9024845785a0)},
+        {2543689, UINT64_C(0x2236eee8246f7e6e)},
+        {2546495, UINT64_C(0xe8d0000677e73f77)},
+        {2546988, UINT64_C(0x2f17e74f48173bb3)},
+        {2547411, UINT64_C(0x90755000c20b4c74)},
+        {2548281, UINT64_C(0x4de5eadd8d1f086d)},
+        {2548540, UINT64_C(0x28b23faac124844a)},
+        {2549731, UINT64_C(0xce0831e534ab469f)},
+        {2550823, UINT64_C(0xbb2c95b0197dfe8b)},
+        {2551837, UINT64_C(0x7345789d3d19cd85)},
+        {2553517, UINT64_C(0x164e39d397a702bb)},
+        {2555237, UINT64_C(0xc6aa283b47fca24d)},
+        {2556709, UINT64_C(0xfbdeec044c6414f9)},
+        {2557185, UINT64_C(0xf8919e245d23cd6f)},
+        {2558036, UINT64_C(0xf1d21fa1ad2d70e1)},
+        {2558242, UINT64_C(0x5f506ddb40ca623e)},
+        {2558311, UINT64_C(0x7e6a755571a92aaa)},
+        {2558453, UINT64_C(0xba36312a95a9ca36)},
+        {2558862, UINT64_C(0xb0105fa8b1067e22)},
+        {2622042, UINT64_C(0x962070b1fcace62b)},
+        {2622390, UINT64_C(0x1fd36f6383bcdaed)}};
+    for (const auto& script : GEOMETRY_SCRIPTS) {
+        if (length != script.first) continue;
         uint64_t sdkHash = UINT64_C(14695981039346656037);
         for (const unsigned char byte : text) sdkHash = (sdkHash ^ byte) * UINT64_C(1099511628211);
-        if (sdkHash == UINT64_C(0x6d9f9024845785a0) || sdkHash == UINT64_C(0x2236eee8246f7e6e) || sdkHash == UINT64_C(0xe8d0000677e73f77) || sdkHash == UINT64_C(0x2f17e74f48173bb3) || sdkHash == UINT64_C(0x90755000c20b4c74) || sdkHash == UINT64_C(0x4de5eadd8d1f086d) || sdkHash == UINT64_C(0x28b23faac124844a) || sdkHash == UINT64_C(0xce0831e534ab469f) || sdkHash == UINT64_C(0xbb2c95b0197dfe8b) || sdkHash == UINT64_C(0x7345789d3d19cd85) || sdkHash == UINT64_C(0x164e39d397a702bb) || sdkHash == UINT64_C(0xc6aa283b47fca24d) || sdkHash == UINT64_C(0xfbdeec044c6414f9) || sdkHash == UINT64_C(0xf8919e245d23cd6f) || sdkHash == UINT64_C(0xf1d21fa1ad2d70e1) || sdkHash == UINT64_C(0x5f506ddb40ca623e) || sdkHash == UINT64_C(0x7e6a755571a92aaa) || sdkHash == UINT64_C(0xba36312a95a9ca36) || sdkHash == UINT64_C(0xb0105fa8b1067e22)) {
+        if (sdkHash == script.second) {
             registerCleanup();
             geometryScripts.push_back(scriptId);
         }
+        break;
     }
     const auto begin = text.find("System.register(\"chunks:///_virtual/builtin-pipeline.js\"");
     if (begin == std::string_view::npos) return;
@@ -12601,6 +12651,11 @@ bool configure_native_node_views(Object metadata, Value& response) {
             !get(setup, "legacy", legacyObject) || !set(legacyObject, "Vec3", publicType) || !set(legacyObject, "v3", value)) return false;
         const auto packet = v8::Object::New(isolate());
         if (!packet->CreateDataProperty(context(), key("type"), publicType).FromMaybe(false) || !packet->CreateDataProperty(context(), key("factory"), value).FromMaybe(false)) return false;
+        const auto geometry = v8::Object::New(isolate());
+        if (!geometry->CreateDataProperty(context(), key("type"), type).FromMaybe(false) || !geometry->CreateDataProperty(context(), key("publicType"), publicType).FromMaybe(false) ||
+            !get(type, "dot", current) || !geometry->CreateDataProperty(context(), key("nativeDot"), current).FromMaybe(false) ||
+            !get(statics, "dot", current) || !get(current, "value", current) || !geometry->CreateDataProperty(context(), key("declaredDot"), current).FromMaybe(false)) return false;
+        root(geometry, vector3Runtime);
         for (const auto* name : {"ids", "names"}) {
             if (!get(setup, name, registry)) return false;
             if (registry->IsUndefined()) continue;

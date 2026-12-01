@@ -8,5 +8,8 @@ const { buildEngine } = require(path.join(root, 'node_modules/@cocos/ccbuild'));
 buildEngine({ engine: root, out, platform: 'WINDOWS', mode: 'BUILD',
     features: ['base', '2d', 'rich-text', 'graphics', 'mask', 'ui', 'affine-transform', 'custom-pipeline', 'custom-pipeline-builtin-scripts'],
     flags: { DEBUG: false, SUPPORT_JIT: jitMode === 'ON', NET_MODE: 0, SERVER_MODE: false }, moduleFormat: 'system', compress: false, sourceMap: false, inlineEnum: true, nativeCodeBundleMode: 'wasm', targets: 'chrome 80',
-}).then(() => process.stdout.write('PREFAB_CREATE_SDK_READY JIT=' + jitMode + '\n', () => process.exit(0)))
+}).then(() => {
+    require('./verify-native-sdk-fingerprint.cjs').verify(path.join(out, 'cc.js'));
+    process.stdout.write('PREFAB_CREATE_SDK_READY JIT=' + jitMode + '\n', () => process.exit(0));
+})
     .catch(error => process.stderr.write(String(error.stack || error) + '\n', () => process.exit(1)));

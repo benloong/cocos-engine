@@ -7,9 +7,7 @@ assert.ok(directory.startsWith(root+path.sep) && directory!==root);
 const prior=path.join(root,'pool-runtime-cohort'), sdk=path.resolve(root,sdkArg); assert.ok(sdk.startsWith(root+path.sep));
 const currentPlayers=path.resolve(root,playersArg); assert.ok(currentPlayers.startsWith(root+path.sep));
 const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-assert.ok(['a4122a114e59be0229c4f59691e105220515c44d1cf4ccd56b947fab432b7cd3',
-    'f19f4f40fbc0f97858140308e766f83e28b3353c5925ab5c6c7b417f397a2ecb',
-    'd478c3252c6d9d40ec5382d59c5d994902d53afc72235e8d59c672aeb5149e08'].includes(hash(sdk)), 'reviewed SDK required');
+require('./verify-native-sdk-fingerprint.cjs').verify(sdk);
 const sourceCommit=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 assert.equal(execFileSync('git',['diff','--name-only','--','native/cocos','cocos','exports','pal','cc.config.json'],{encoding:'utf8'}).trim(),'');
 fs.mkdirSync(directory,{recursive:true});

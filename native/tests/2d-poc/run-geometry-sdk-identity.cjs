@@ -1,0 +1,26 @@
+'use strict';
+const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto'), { spawnSync } = require('node:child_process');
+const [player, data, output] = process.argv.slice(2); assert.ok(player && data && output);
+const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const directory = fs.mkdtempSync(path.join(__dirname, 'build/geometry-sdk-identity-'));
+const fixtureSource = path.join(__dirname, 'builtin-shadow-fixture.js'), runnerSource = path.join(__dirname, 'run-builtin-shadow.cjs');
+let fixture = fs.readFileSync(fixtureSource, 'utf8');
+const hook = 'try { return Reflect.apply(set, this, values); } finally { restore?.(); }'; assert.equal(fixture.split(hook).length, 2);
+fixture = fixture.replace(hook, `const vectorType = state.legacy.Vec3, vectorDot = vectorType.dot;
+                try {
+                    const result = Reflect.apply(set, this, values);
+                    if (state.legacy.Vec3 !== vectorType || vectorType.dot !== vectorDot) throw Error('Existing Native Vec3 binding identity changed');
+                    state.vectorIdentityPreserved = true;
+                    return result;
+                } finally { restore?.(); }`);
+const resultAnchor = "const marker = jsb.fileUtils.getWritablePath() + 'builtin-shadow-restarted'"; assert.equal(fixture.split(resultAnchor).length, 2);
+fixture = fixture.replace(resultAnchor, 'result.vectorIdentityPreserved = state.vectorIdentityPreserved; ' + resultAnchor);
+const fixtureFile = path.join(directory, 'fixture.js'), runnerFile = path.join(directory, 'runner.cjs'), inner = path.join(directory, 'result.json');
+fs.writeFileSync(fixtureFile, fixture);
+fs.writeFileSync(runnerFile, fs.readFileSync(runnerSource, 'utf8').replace("path.join(__dirname, 'builtin-shadow-fixture.js')", 'path.resolve(' + JSON.stringify(fixtureFile) + ')').replaceAll('__dirname', JSON.stringify(__dirname)));
+const result = spawnSync(process.execPath, [runnerFile, path.resolve(player), path.resolve(data), inner, 'ON', 'normal'], { encoding: 'utf8', windowsHide: true, timeout: 130000, env: { ...process.env, CC_NATIVE_FRAME_COVERAGE: '1' } });
+fs.writeFileSync(path.join(directory, 'driver.log'), (result.stdout || '') + (result.stderr || '')); if (result.error) throw result.error; assert.equal(result.status, 0, result.stdout + result.stderr);
+const report = JSON.parse(fs.readFileSync(inner)); for (const sample of report.samples) assert.equal(sample.vectorIdentityPreserved, true);
+assert.equal(report.fixture, hash(fixtureFile)); assert.equal(report.runner, hash(runnerFile));
+fs.writeFileSync(path.resolve(output), JSON.stringify({ ...report, fixtureSource: hash(fixtureSource), runnerSource: hash(runnerSource), diagnosticRunner: hash(__filename), stagedFixture: fixtureFile, stagedRunner: runnerFile, driverLog: path.join(directory, 'driver.log') }, null, 2) + '\n');
+console.log('GEOMETRY_SDK_IDENTITY_VERIFIED NativeVec3TypeAndDot=true');
