@@ -34,23 +34,32 @@ node native/tests/2d-poc/check-core-isolation.cjs <已配置的 2d-poc 构建目
 - C4541 只对多态类型报告，对非多态类型的 `typeid` 以及 `static_cast` 误用不报告；`dynamic_cast` 的替代方案仍须按 R2 的显式类型元数据设计，不能用 `static_cast` 机械替换。
 - 现有 `catch(...)` 里不少是对未被抛出的异常的防御（核心回调不抛 C++ 异常，绑定侧 JS 异常以 `bool` 返回）。删除前要逐处确认没有丢掉回滚或引用释放；这属于 R2，此处只计数。
 
-## 已核实的 `se` 缺口
+## 约束：沿用原始 se，不新增功能
 
-以下由源码确认，每项对应[R0 能力表](native-r0-script-boundary-audit.md)的编号合同：
+所有 R1 之后的新实现只使用原始 `se` 已有的基础功能，见[总计划不变约束12](native-binding-convergence-plan.md)。本文先前把"补异常句柄、newTarget 构造、Symbol"列为 `se` 扩展，现撤销；它们改记为 `se` 的既有限制。
 
-| 缺口 | 源码事实 | 影响 |
+## 原始代码的异常处理（`25026f9edd`）
+
+- **V8 靠引擎挂起异常。** `se::Object::call` 没有 `TryCatch`：`CallAsFunction` 失败时打一条 `Invoking function failed`、调用 `clearException()`（V8 版为空实现）并返回 `false`，异常仍挂在 isolate 上，随绑定回调返回继续传播，外层 JS 的 `try/catch` 拿到原值。
+- **绑定包装器只记日志。** `jsbFunctionWrapper`、`jsbConstructorWrapper`、getter/setter/finalize 在 `func(state)` 返回 `false` 时打 `[ERROR] Failed to invoke xxx`，不吞也不转换异常。
+- **未捕获异常集中上报。** `AddMessageListener(onMessageCallback)` 走 `reportException`，转成 location/message/stack 字符串，依次调用原生/JS 异常回调和全局 `__errorHandler`；未处理的 Promise 拒绝走 `handlePromiseExceptions` 到同一出口。`TryCatch` 只出现在 `evalString`、`runScript` 和 CC_DEBUG 下的 `callFunction`（后者会 `ReThrow`）。
+- **C++ 侧不用 C++ 异常。** 原始 `core/`、`scene/`、`bindings/manual/` 没有 `try/catch`；`native/cocos` 里的 C++ `catch` 只出现在第三方 JSVM 绑定、OpenHarmony napi 头和渲染管线序列化。因此 `core` 基线中的 41 处异常使用基本是改造新增，不是历史包袱。
+- **其他后端不一致。** V8、NAPI、JSVM 的 `clearException()` 是空实现；SpiderMonkey 的会取出并清除挂起异常，转成字符串上报，且 `assert(exceptionValue.isObject())`。JSVM 的 `logJsException` 用 `GetAndClearLastException` 记录后清除。
+
+## 在该约束下的缺口与处理
+
+| 项 | 源码事实 | 处理 |
 | --- | --- | --- |
-| 原始 JS 异常值无法保留 | `ScriptEngine` 只提供 `ExceptionCallback(location, message, stack)` 三个字符串；没有取回、保存或重抛异常值的接口。V8 的 `TryCatch` 在 ScriptEngine.cpp 内部使用，`jsb_pointer_dispatcher.cpp` 等绑定文件绕过 `se` 直接用 `v8::TryCatch` | Error/Symbol 等原始抛出值只能靠 V8 直连保留，换后端即丢失 |
-| 没有 Symbol 值 | `se::Value::Type` 为 Undefined、Null、Number、Boolean、String、Object、BigInt，无 Symbol | Symbol 键/值和 `Symbol.species` 类语义只能走 V8 直连 |
-| 没有带 newTarget 的构造 | `Object::createObjectWithConstructor(constructor[, args])` 等价于 `new C(...)`，无 newTarget/`Reflect.construct` 对应 | 用户子类构造的 this/newTarget/原型保持无法由 `se` 表达 |
-| 属性定义带后端类型 | V8 的 `Object::defineProperty(const char*, v8::FunctionCallback, v8::FunctionCallback)` 签名含 V8 类型 | 通用绑定若调用它就带入 V8 依赖 |
-| 任务结果只有 `bool` | `ScriptComponent::ActivationCallback`、`ScriptBatch::invoke` 返回 `bool`，`false` 同时表示失败、中断和找不到接收者；`invokeFrame` 返回 `void`，错误不可见 | 核心无法区分失败/取消，也无法按"主错误优先"规则决定后续 |
+| 异常值保存 | `se` 无保存或重抛接口，异常只在引擎里挂起并以字符串上报 | 沿用协议：返回 `false` 后立即向上返回。不新增句柄。需要 `v8::TryCatch` 才能表达的既有绑定保持原状，按 R7 删除，不迁入 `se`。 |
+| Symbol 值 | `se::Value::Type` 无 Symbol | 登记为 `se` 限制；依赖它的行为不进入通用合同。 |
+| 带 newTarget 构造 | 只有 `createObjectWithConstructor` | 登记为限制；用户子类构造需要的 newTarget 保持由现有 V8 适配承担，换后端时标记不支持。 |
+| 属性定义带后端类型 | V8 的 `defineProperty`/`defineFunction` 签名含 `v8::FunctionCallback` | 通用代码不直接调用；沿用现有 `se::Class` 和 `SE_BIND_*` 宏注册，宏按后端展开。无法这样表达的登记为限制。 |
+| 任务结果只有 `bool` | `ActivationCallback`、`ScriptBatch::invoke` 返回 `bool`；`invokeFrame` 返回 `void` | 保持 `bool` 约定，不增 `se` 类型。`false` 的含义写入合同："引擎正挂起异常，或接收者已失效，调用方立即返回并保持清理顺序"。是否在核心内用枚举区分失败与取消，留待审查，它不触及 `se`。 |
+| 其他后端异常行为不一致 | NAPI/JSVM/SM 的 `clearException` 行为各异 | 不改后端，记入各后端支持状态；R3 非 V8 门禁须按该后端的真实行为验证。 |
 
 ## 实现顺序
 
-1. **异常句柄（S5）。** 在 `se` 增加不透明的异常句柄：在返回 `false` 的调用后可取出、保存并按原值重抛，原值不转字符串。先做 V8 实现和合同用例，其他后端先声明未实现。
-2. **任务结果。** 以 `{Completed, Failed, Cancelled}` 加不透明错误句柄取代 `bool`，先改 `ScriptComponent::ActivationCallback` 和 `ScriptBatch::invoke`，保持现有 `false` 的行为等价。
-3. **构造与类型（S1/S6）。** 补 newTarget 构造，并给 V8 以外的后端写出尚缺的清单。
-4. **隔离。** 逐条消除十条包含边，门禁基线只降不升。顺序按依赖：`BindingUtils`（共享内存 actor）、`EventDispatcher`、`ArrayBuffer/TypedArray`、`NativeFrameTasks`、`cocos.h`。
-
-每一步完成后更新基线，并在合同用例里同时跑 V8 和 Mock。真实非 V8 门禁仍由 R0 的环境取证和 R3 承担。
+1. **合同文本。** 把 `false` 返回的含义、调用方责任（立即返回、保持清理顺序、不继续调用引擎）和各后端的实际差异写入核心的接口注释与合同用例。
+2. **清理 C++ 异常。** 核心中的 41 处 `catch/throw` 逐处归类为纯防御、承担行为规则（如 `NodeActivator` 销毁期间吞掉 `onDisable` 异常）或回滚，再按 R2 替换。
+3. **隔离。** 逐条消除十条包含边，门禁基线只降不升。顺序：`BindingUtils`（共享内存 actor）、`EventDispatcher`、`ArrayBuffer/TypedArray`、`NativeFrameTasks`、`cocos.h`。
+4. **合同用例。** 同一套用例在 V8 和 Mock 上运行；真实非 V8 门禁仍由 R0 的环境取证和 R3 承担。
