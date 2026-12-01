@@ -1,6 +1,6 @@
 # 后端无关 Native 核心、脚本抽象与 SWIG 实施计划
 
-2026-12-01 重定。本文替代同日 G0–G7 的实施顺序，当前阶段为 R0–R8；组件 P0–P7、整帧阶段 0–6 及历史验收保留原范围。关联[整帧总计划](native-frame-runtime-plan.md)、[组件生命周期设计](native-component-lifecycle-design.md)和[对象模型审计](native-component-object-model-audit.md)。用户已恢复实施，当前推进 R0；已交付[所有权与语言约束](native-r0-cpp-constraints-audit.md)、[manual/脚本能力/工具链](native-r0-script-boundary-audit.md)及[候选补丁复核与当前基线](native-r0-candidate-baseline-review.md)。运行时未改；基线差分和真实非 V8 环境等 R0 门禁仍开放。
+2026-12-01 重定。本文替代同日 G0–G7 的实施顺序，当前阶段为 R0–R8；组件 P0–P7、整帧阶段 0–6 及历史验收保留原范围。关联[整帧总计划](native-frame-runtime-plan.md)、[组件生命周期设计](native-component-lifecycle-design.md)和[对象模型审计](native-component-object-model-audit.md)。用户已恢复实施，当前推进 R0；已交付[所有权与语言约束](native-r0-cpp-constraints-audit.md)、[manual/脚本能力/工具链](native-r0-script-boundary-audit.md)及[候选补丁复核与当前基线](native-r0-candidate-baseline-review.md)、[基线差分关闭报告](native-r0-baseline-diff-closure.md)。运行时未改；基线差分已逐项归类关闭，R0 仅剩真实非 V8 环境取证未关，按下文规则可并行推进 R1。
 
 ## 最终目标与当前基线
 
@@ -83,7 +83,7 @@ R0–R8 是唯一当前实施顺序。R1 为强制前置，不能等其余业务
 
 | 阶段 | 前置 | 主要交付 | 退出门禁 |
 | --- | --- | --- | --- |
-| R0 审计、合同与基线 | 已恢复，进行中 | manual/核心/生成绑定调用图；公开 API/状态表；IntrusivePtr 迁移、RTTI/Exception 清单及智能指针所有权分类；后端工具链矩阵；候选补丁及失败基线 | 每单元有 Native 宿主、脚本任务、公开绑定及删除项；所有权和禁用项有替代方案；明确真实非 V8 目标。 |
+| R0 审计、合同与基线 | 已恢复，进行中（基线差分已关闭，仅剩真实非 V8 环境取证） | manual/核心/生成绑定调用图；公开 API/状态表；IntrusivePtr 迁移、RTTI/Exception 清单及智能指针所有权分类；后端工具链矩阵；候选补丁及失败基线 | 每单元有 Native 宿主、脚本任务、公开绑定及删除项；所有权和禁用项有替代方案；明确真实非 V8 目标。 |
 | R1 脚本抽象与依赖隔离 | R0 | 复用并按需补齐 se；定义任务及显式结果合同；分离后端 API；原始 JS 异常不经 C++ Exception 交付 | 通用接口无具体 VM 类型或 C++ RTTI/Exception 依赖；RefCounted 不由 shared_ptr 管理；核心不依赖 se；可用真实后端运行相同合同测试，缺口可追踪。 |
 | R2 Object/Node/Component 核心闭环 | R1 | Node 组件数组迁为 IntrusivePtr；复用核心并补齐构造、挂载、激活、帧调度、销毁；显式类型元数据及失败/清理路径 | 禁用 RTTI/Exception 的无 VM 构建通过；引用转移、稳定快照、重入、帧内增删、失败回滚及外部引用验证通过；无双重计数或 V8 依赖。 |
 | R3 SWIG 与跨后端纵向闭环 | R1、R2 | 真实 C++ 头文件/继承、公开接口、必要 typemap 和构造钩子；Node + 一个内置组件 + 用户 ScriptComponent；替换对应 manual 入口 | CMake 可再生绑定；包装/原型/拒绝继承、构造和生命周期顺序通过；同一闭环在 V8 及至少一个真实非 V8 后端运行；对应旧分派不再参与。 |
@@ -95,7 +95,7 @@ R0–R8 是唯一当前实施顺序。R1 为强制前置，不能等其余业务
 
 R1 与 R3 的非 V8 证据分两步：先证明所需脚本语义，再证明真实引擎对象和生命周期闭环。Mock 可覆盖核心的回调协议，不能代替真实 VM；`jsvm-v8-backend` 可验证 JSVM 接口路径，底层仍为 V8 时不计作非 V8 验收。
 
-当前 R0 已落档对象/状态与依赖映射、manual 迁移/删除清单、se 能力缺口、后端/工具链矩阵和最小闭环输入。候选源码复核、7组重建和当前队列采集也已完成；当前基线保留3项行为/嵌套覆盖、371项引擎执行首差分和 Vec3 缓存释放后的观察变化，未关闭完整发布比较。真实非 V8 环境仍待取证；接口/文档输入和夹具断言完成不等于架构或发布验收。
+当前 R0 已落档对象/状态与依赖映射、manual 迁移/删除清单、se 能力缺口、后端/工具链矩阵和最小闭环输入。候选源码复核、7组重建和当前队列采集也已完成；当前基线保留3项行为/嵌套覆盖、371项引擎执行首差分和 Vec3 缓存释放后的观察变化，[已逐项归类](native-r0-baseline-diff-closure.md)：无执行更多引擎 JS 的回归，诊断转发的 API 进入成本变化已由对照实验归因；完整发布比较仍开放。真实非 V8 环境仍待取证；接口/文档输入和夹具断言完成不等于架构或发布验收。
 
 无可用真实非 V8 工具链时，R0/R1 可以继续整理合同、补通用接口和实现已有后端测试；通用合同及可用后端验证完成后可推进 R2 的无 VM 核心。R3 的真实非 V8 门禁仍未通过，不据单后端闭环推进批量扩展或发布。不得删除门禁，或把后端特化代码换目录后宣布跨后端完成。
 

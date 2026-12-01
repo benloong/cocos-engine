@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-01",
+  "purpose": "Attribute the +144 capacityAdapter API-entry difference in pointer-source/touch-source (305 -> 449, 338 -> 482)",
+  "method": "run-pointer-source.cjs ON with pointer-source-fixture.js temporarily changed to submit N touches (capacity is 8, so N-8 are rejected). Fixture restored afterwards. Old = frozen pool-runtime-cohort builtin-post-draw-signed-ON player; current = r0-candidate-baseline-20261201 frame-runtime-signed-ON player. Same builtin-post-draw-data in each case.",
+  "samples": [
+    { "touches": 32, "rejected": 24, "old": 305, "current": 449 },
+    { "touches": 16, "rejected": 8, "old": 145, "current": 193 },
+    { "touches": 9, "rejected": 1, "old": 75, "current": 81 }
+  ],
+  "result": {
+    "oldEntriesPerRejectedTouch": 10,
+    "currentEntriesPerRejectedTouch": 16,
+    "extraEntriesPerRejectedTouch": 6,
+    "fixedPartOld": 65,
+    "fixedPartCurrent": 65
+  },
+  "conclusion": "The difference is linear in the number of rejected touches and is exactly 6 API entries per rejected touch; the fixed part (cold start, 8 admitted touches) is identical. Each rejection emits one diagnostic (logID 2300), which formerly ran engine JS logID (24 calls in the old 32-touch trace) and now goes through the native diagnostics forwarder (jsb.Node._installNativeShell diagnosticsExports in cocos/core/platform/debug.jsb.ts). Admission, capacity and cleanup counts are unchanged.",
+  "limits": "Attributed by a controlled count experiment, not by instrumenting the native forwarder. Whether 6 entries per diagnostic is acceptable cost is a R6 diagnostics item; it is not a performance sign-off."
+}
