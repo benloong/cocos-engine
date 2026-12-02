@@ -198,6 +198,20 @@ void detachedAdapterContract() {
     check(script->destroy() && cc::CCObject::deferredDestroy(), "detached VM permits native-only cleanup");
     check(!script->isValid() && script->getRefCount() == 1, "detached adapter does not strand queued ownership");
 }
+void scriptOverrideOwnership() {
+    auto overrides = callbacks;
+    overrides.scriptPreDestroy = [](cc::Component *, bool &handled) {
+        handled = true;
+        return true;
+    };
+    cc::deferred::install(&overrides);
+    cc::IntrusivePtr<cc::Node> host(new cc::Node());
+    cc::IntrusivePtr<cc::ScriptComponent> script(host->addScriptComponent("no-super"));
+    check(script->destroyImmediate() && !script->isValid() && !script->getNode(), "field cleanup completes when super is skipped");
+    check(host->getComponents().size() == 1 && script->getRefCount() == 2, "retained Node owns skipped base slot");
+    check(host->destroyImmediate() && host->getComponents().empty() && script->getRefCount() == 1, "logical Node destruction releases the slot once");
+    cc::deferred::install(&callbacks);
+}
 void directorContract() {
     cc::ComponentScheduler scheduler;
     auto *director = cc::Director::getInstance();
@@ -238,6 +252,7 @@ int main() {
     cc::ScriptComponent::setActivationCallback(nullptr);
     cc::deferred::install(nullptr);
     detachedAdapterContract();
+    scriptOverrideOwnership();
     directorContract();
     std::puts("CLEANUP_RESULT_CONTRACT_OK object=1 component=5 node=3 failedParent=2 fifo=1 detached=1 director=1 VM=not-started");
 }

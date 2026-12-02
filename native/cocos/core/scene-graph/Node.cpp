@@ -1556,6 +1556,19 @@ bool Node::onPreDestroyResult() {
     } else {
         destruct();
     }
+    // A script can finish destruction without calling Component's base hook.
+    // Its slot belongs to this Node until the Node itself finishes cleanup.
+    const auto retired = std::stable_partition(_components.begin(), _components.end(), [](const auto &component) {
+        return component->isValid() || component->getNode() != nullptr;
+    });
+    if (retired != _components.end()) {
+        ccstd::vector<IntrusivePtr<Component>> released(retired, _components.end());
+        _components.erase(retired, _components.end());
+        ++_componentVersion;
+        if (componentUnmounted) {
+            for (const auto &component : released) componentUnmounted(component);
+        }
+    }
     _destructionParent.reset();
     return true;
 }
