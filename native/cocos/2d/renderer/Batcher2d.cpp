@@ -36,6 +36,7 @@
 #include <array>
 #include "application/ApplicationManager.h"
 #include "base/TypeDef.h"
+#include "boost/container_hash/hash.hpp"
 #include "core/Root.h"
 #include "core/component/Component.h"
 #include "core/scene-graph/NodeLifetimeObserver.h"
