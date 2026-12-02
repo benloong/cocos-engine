@@ -1,0 +1,310 @@
+{
+  "negativeControl": true,
+  "runnerSHA256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43",
+  "playerSHA256": "cc2b351d378baba10af9b2b8b6f25ada7cbf2e4e62eac0986128e2970f4e26f3",
+  "playerSource": "2948627b72 + opt-in diagnostic handler, before Node parent retention",
+  "sourceMeaning": "Raw runner reports name the current harness checkout. The executable deliberately belongs to the preserved pre-fix source; these are process-gate negative controls, not lifecycle comparison baselines.",
+  "attempts": [
+    {
+      "output": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-interruption-20261202\\negative-exit-gate-1",
+      "runnerExit": 0,
+      "playerExit": 0,
+      "executionFailed": false
+    },
+    {
+      "output": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-interruption-20261202\\negative-exit-gate-2",
+      "runnerExit": 1,
+      "playerExit": 3221225477,
+      "executionFailed": true
+    }
+  ],
+  "rejectedObservedProcessFailure": true,
+  "reports": [
+    {
+      "sourceCommit": "1f6941540044fa374e7ee58f1ca61f5239e84934",
+      "productTree": "7670d514346c0df6b6748235a87b3dd711e0864c",
+      "productDiff": "",
+      "command": [
+        "native",
+        "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-interruption-20261202\\negative-exit-gate-1",
+        "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-interruption-20261202\\node-event-unhandled\\native-2d-m6-gpu.exe",
+        "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-hook-cleanup-20261202\\activation-candidate-data",
+        "--case=node-destroy-event-error"
+      ],
+      "fixture": {
+        "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+        "sha256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd"
+      },
+      "runnerSHA256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43",
+      "startedUTC": "2026-12-02T06:57:29.892Z",
+      "cases": [
+        {
+          "case": "node-destroy-event-error",
+          "status": "observed",
+          "trace": [
+            [
+              "disable",
+              "parent-component",
+              {
+                "valid": true,
+                "strictValid": true,
+                "flags": 59392,
+                "enabled": true,
+                "enabledInHierarchy": false,
+                "node": "parent"
+              }
+            ],
+            [
+              "disable",
+              "child-component",
+              {
+                "valid": true,
+                "strictValid": true,
+                "flags": 59392,
+                "enabled": true,
+                "enabledInHierarchy": false,
+                "node": "child"
+              }
+            ],
+            [
+              "destroy-first",
+              "return",
+              true
+            ],
+            [
+              "destroy-repeat",
+              "return",
+              false
+            ],
+            [
+              "node-event",
+              "parent",
+              {
+                "valid": true,
+                "strictValid": false,
+                "flags": 132,
+                "active": false,
+                "activeInHierarchy": false,
+                "parent": "R1 baseline",
+                "children": [
+                  "child"
+                ],
+                "components": [
+                  "parent-component"
+                ]
+              }
+            ],
+            [
+              "flush",
+              "throw",
+              "sentinel"
+            ]
+          ],
+          "states": {
+            "pending": {
+              "valid": true,
+              "strictValid": false,
+              "flags": 4,
+              "active": false,
+              "activeInHierarchy": false,
+              "parent": "R1 baseline",
+              "children": [
+                "child"
+              ],
+              "components": [
+                "parent-component"
+              ]
+            },
+            "parent-result": {
+              "valid": true,
+              "strictValid": false,
+              "flags": 132,
+              "active": false,
+              "activeInHierarchy": false,
+              "parent": "R1 baseline",
+              "children": [
+                "child"
+              ],
+              "components": [
+                "parent-component"
+              ]
+            },
+            "child-result": {
+              "valid": true,
+              "strictValid": true,
+              "flags": 0,
+              "active": true,
+              "activeInHierarchy": false,
+              "parent": "parent",
+              "children": [],
+              "components": [
+                "child-component"
+              ]
+            }
+          },
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-interruption-20261202\\negative-exit-gate-1\\node-destroy-event-error.player.log",
+            "logSHA256": "68bf7010634ba80a822d9a7cc120c46955f5fda488176765ac93c486b41d016b"
+          }
+        }
+      ],
+      "completed": true,
+      "backend": "Windows Native V8",
+      "player": {
+        "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-interruption-20261202\\node-event-unhandled\\native-2d-m6-gpu.exe",
+        "sha256": "cc2b351d378baba10af9b2b8b6f25ada7cbf2e4e62eac0986128e2970f4e26f3"
+      },
+      "engine": {
+        "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-hook-cleanup-20261202\\activation-candidate-data\\src\\cocos-js\\cc.js",
+        "sha256": "e07404506510420722bcee4dbe8860651033c0f1f97fb219821e99e3e8536113"
+      },
+      "executionFailed": false,
+      "finishedUTC": "2026-12-02T06:57:33.061Z"
+    },
+    {
+      "sourceCommit": "1f6941540044fa374e7ee58f1ca61f5239e84934",
+      "productTree": "7670d514346c0df6b6748235a87b3dd711e0864c",
+      "productDiff": "",
+      "command": [
+        "native",
+        "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-interruption-20261202\\negative-exit-gate-2",
+        "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-interruption-20261202\\node-event-unhandled\\native-2d-m6-gpu.exe",
+        "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-hook-cleanup-20261202\\activation-candidate-data",
+        "--case=node-destroy-event-error"
+      ],
+      "fixture": {
+        "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+        "sha256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd"
+      },
+      "runnerSHA256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43",
+      "startedUTC": "2026-12-02T06:57:33.251Z",
+      "cases": [
+        {
+          "case": "node-destroy-event-error",
+          "status": "observed",
+          "trace": [
+            [
+              "disable",
+              "parent-component",
+              {
+                "valid": true,
+                "strictValid": true,
+                "flags": 59392,
+                "enabled": true,
+                "enabledInHierarchy": false,
+                "node": "parent"
+              }
+            ],
+            [
+              "disable",
+              "child-component",
+              {
+                "valid": true,
+                "strictValid": true,
+                "flags": 59392,
+                "enabled": true,
+                "enabledInHierarchy": false,
+                "node": "child"
+              }
+            ],
+            [
+              "destroy-first",
+              "return",
+              true
+            ],
+            [
+              "destroy-repeat",
+              "return",
+              false
+            ],
+            [
+              "node-event",
+              "parent",
+              {
+                "valid": true,
+                "strictValid": false,
+                "flags": 132,
+                "active": false,
+                "activeInHierarchy": false,
+                "parent": "R1 baseline",
+                "children": [
+                  "child"
+                ],
+                "components": [
+                  "parent-component"
+                ]
+              }
+            ],
+            [
+              "flush",
+              "throw",
+              "sentinel"
+            ]
+          ],
+          "states": {
+            "pending": {
+              "valid": true,
+              "strictValid": false,
+              "flags": 4,
+              "active": false,
+              "activeInHierarchy": false,
+              "parent": "R1 baseline",
+              "children": [
+                "child"
+              ],
+              "components": [
+                "parent-component"
+              ]
+            },
+            "parent-result": {
+              "valid": true,
+              "strictValid": false,
+              "flags": 132,
+              "active": false,
+              "activeInHierarchy": false,
+              "parent": "R1 baseline",
+              "children": [
+                "child"
+              ],
+              "components": [
+                "parent-component"
+              ]
+            },
+            "child-result": {
+              "valid": true,
+              "strictValid": true,
+              "flags": 0,
+              "active": true,
+              "activeInHierarchy": false,
+              "parent": "parent",
+              "children": [],
+              "components": [
+                "child-component"
+              ]
+            }
+          },
+          "process": {
+            "exitCode": 3221225477,
+            "signal": null,
+            "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-interruption-20261202\\negative-exit-gate-2\\node-destroy-event-error.player.log",
+            "logSHA256": "2069f8e5eabe0606998553ab08347b3d315614194b81973749e0cef71a9b253e"
+          }
+        }
+      ],
+      "completed": true,
+      "backend": "Windows Native V8",
+      "player": {
+        "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-interruption-20261202\\node-event-unhandled\\native-2d-m6-gpu.exe",
+        "sha256": "cc2b351d378baba10af9b2b8b6f25ada7cbf2e4e62eac0986128e2970f4e26f3"
+      },
+      "engine": {
+        "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-hook-cleanup-20261202\\activation-candidate-data\\src\\cocos-js\\cc.js",
+        "sha256": "e07404506510420722bcee4dbe8860651033c0f1f97fb219821e99e3e8536113"
+      },
+      "executionFailed": true,
+      "finishedUTC": "2026-12-02T06:57:37.063Z"
+    }
+  ]
+}

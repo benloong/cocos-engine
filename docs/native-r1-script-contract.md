@@ -1,6 +1,6 @@
 # R1：生命周期调用结果合同与原有 se 融合
 
-**本轮进展（2026-12-02）。** hook 查询、清理提交与宿主失败后续的结果链已实现并分节点提交；最终 Windows Release/V8 公开72项为58同、11异、3项双方入口不可用，相对原基线关闭6项、无新增差异。详见[最终复核](acceptance/native-r1-20261202/r1-query-cleanup-verification.json)。原有 se/Native 融合、共享缓冲区和 Web 实现保留；整个 R1 和完整生命周期尚未签收。
+**本轮进展（2026-12-02）。** hook 查询、清理提交、批次取消与宿主失败后续的结果链已实现并分节点提交；最终 Windows Release/V8 公开72项为58同、11异、3项双方入口不可用，相对原基线关闭6项、无新增差异。详见[查询/清理复核](acceptance/native-r1-20261202/r1-query-cleanup-verification.json)及[最新取消合同复核](acceptance/native-r1-20261202/interruption-public-verification.json)。原有 se/Native 融合、共享缓冲区和 Web 实现保留；整个 R1 和完整生命周期尚未签收。
 
 **原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
 
@@ -208,6 +208,16 @@ Native 在实际从父数组移除时用私有 IntrusivePtr 保留有引用计�
 无 VM 两组验证失败后丢弃原父 owning 引用仍可重试、提交后释放，以及显式重新挂载不会形成父子强引用环。实际 Release 原用例连续12个独立进程退出0，所有轨迹与冻结 Web 相同；原取消合同、组件/Director 模型、真实取消探针及组件/RichText GC 回归通过，ObjectCommit/SceneRuntime 各两轮 VM 通过。语言棘轮仍为26/36/10条仅诊断边/1个既有错误。
 
 采集 runner 现在即使已收到 observed 轨迹，只要子进程退出非0也登记 executionFailed 并退出1；报告校验器的6项测试包含该拒绝用例。原 fixture 未改，Web/JSB TS、Platform、se 后端和共享缓冲区未改。修正提交后重跑完整72项，再提交验收记录；R1 整体仍未签收。
+
+## 批次取消公开复核（2026-12-02）
+
+产品检查点 1f6941540044fa374e7ee58f1ca61f5239e84934（包含失败 Node 父引用修正）。[验证清单](acceptance/native-r1-20261202/interruption-public-verification.json)、[Native 原报告](acceptance/native-r1-20261202/ccobject-native-interruption.json)、[逐字段对照](acceptance/native-r1-20261202/ccobject-interruption-comparison.json)、[原始日志](acceptance/native-r1-20261202/ccobject-interruption-logs.json.gz)。同一冻结 Web、72项夹具与校验器复采为 **58同/11异/3双方入口不可用**，与上一轮每项状态相同，全部进程退出0、executionFailed=false，无缺项、夹具错误或新增差异。此前退出访问异常的报告单独保留为拒绝结果，不能与本次正常退出混用。业务差分仍按上一轮清单跟踪，不因取消合同和退出修正通过而重标为整体兼容。
+
+本轮仅 Native C++ 与测试/文档变更，Native SDK 的 TS 产物未变（SHA256 e07404506510420722bcee4dbe8860651033c0f1f97fb219821e99e3e8536113）；该 SDK 指纹仍未登记，公开72项是功能诊断，原已登记 SDK 的应用回归单列，不签收整帧发布。沿用 d0a2554f5 原始版本、se/Native 融合与原有共享缓冲区，Web/JSB TS/Platform/jswrapper 均无新增改动；语言棘轮26/36/10边/1既有错误保持不变。
+
+[实际退出门禁反证](acceptance/native-r1-20261202/interruption-process-exit-gate.json)使用保留的修复前播放器（其源码为2948627b72加诊断应用捕获，不是报告中当前 checkout 的产品基线）。两次独立采集的第一次正常退出；第二次已经输出 observed 轨迹，随后退出3221225477，runner 明确记录 executionFailed=true 并退出1。[原日志](acceptance/native-r1-20261202/interruption-process-exit-gate-logs.json.gz)保留；未通过替换退出码、改夹具或忽略进程状态来获得通过。
+
+本节点关闭取消失败与0项混淆的结果缺口；安装可选属性的受支持合同、真实非 V8/Debug 及 R2/R4 全对象生命周期门禁继续开放。代码/合同提交与本次公开复核分别提交，整个 R1 尚未签收。
 
 ## 约束：沿用原始 se，不新增功能
 

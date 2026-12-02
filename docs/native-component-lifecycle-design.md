@@ -25,7 +25,7 @@
 | 门禁 | 状态 |
 | --- | --- |
 | Node 组件数组使用 `IntrusivePtr` | 未做，仍为 `ccstd::vector<Component *>`，R2 |
-| 核心无 RTTI、无 C++ Exception | 未满足。[语言约束基线](acceptance/native-r1-20261201/core-isolation-baseline.json)：RTTI 26 处，异常 41 处；R1 查询/清理结果节点复查异常降至36，仍未满足完整构建，见 [记录](acceptance/native-r1-20261202/r1-query-cleanup-verification.json) |
+| 核心无 RTTI、无 C++ Exception | 未满足。[语言约束基线](acceptance/native-r1-20261201/core-isolation-baseline.json)：RTTI 26 处，异常 41 处；R1 查询/清理/取消节点复查异常降至36，仍未满足完整构建，见 [最新记录](acceptance/native-r1-20261202/interruption-public-verification.json) |
 | 保持原有 se/Native 融合与共享缓冲区 | b0fb946ac3 已撤回；原有 se/绑定包含边仅诊断，不作清零或无 VM SDK/库门禁；R1 保留生命周期结果合同 |
 | 生成绑定为主，manual 仅窄适配 | 未满足，R3 起 |
 | 真实非 V8 后端闭环 | 未取证，R3 |
