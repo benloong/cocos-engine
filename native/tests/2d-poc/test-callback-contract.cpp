@@ -117,8 +117,31 @@ void activationContract() {
                 check(!!(first->_objFlags & cc::CCObject::Flags::IS_ON_LOAD_CALLED) == reported, "failed load does not commit its completion flag");
             }
             if (!reported) check(calls.find("B:" + std::to_string(hook)) == std::string::npos, "failure stops remaining same-stage receivers");
+            check(activator.getActivationDepth() == (reported ? 0U : 1U), "only a completed batch pops its activation task");
+            if (hook == Hook::ENABLE && !reported) {
+                check(activator.activateNode(&host, false), "deactivation can cancel an interrupted task");
+                failedHook = Hook::DESTROY;
+                check(activator.activateNode(&host, true) && activator.getActivationDepth() == 1, "recovery completes its own task");
+                check(first->getRefCount() == 2, "failed enable receiver is retained by its task and Node");
+                activator.reset();
+                check(activator.getActivationDepth() == 0 && first->getRefCount() == 1, "reset releases the retained activation task");
+            }
         }
     }
+    cc::Node host("reset from activation");
+    cc::NodeActivator activator({[](cc::Component *, bool) { return true; }, [](cc::Node *, bool) { return true; }});
+    host.addScriptComponent("A", Hook::ENABLE);
+    host.addScriptComponent("B", Hook::ENABLE);
+    cc::NodeActivator::setRuntime(&activator);
+    cc::ScriptComponent::setActivationCallback([](cc::ScriptComponent *component, Hook, bool) {
+        calls += component->getScriptClassId();
+        if (component->getScriptClassId() == "A") cc::NodeActivator::getRuntime()->reset();
+        return true;
+    });
+    calls.clear();
+    check(activator.activateNode(&host, true) && calls == "AB" && activator.getActivationDepth() == 0, "reset clears the stack without invalidating the executing batch");
+    cc::NodeActivator::setRuntime(nullptr);
+    cc::ScriptComponent::setActivationCallback(activate);
 }
 void frameContract() {
     cc::Node host("frame results");

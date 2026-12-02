@@ -66,12 +66,19 @@ struct NodeActivator::Transition {
     }
 };
 
-struct NodeActivator::Task {
-    Task *parent;
+struct NodeActivator::Task final : RefCounted {
     Queue preload;
     Queue load;
     Queue enable;
 };
+
+NodeActivator::NodeActivator(Callbacks callbacks) : _callbacks(callbacks) {}
+NodeActivator::~NodeActivator() = default;
+
+void NodeActivator::reset() {
+    std::vector<IntrusivePtr<Task>> retired;
+    retired.swap(_tasks);
+}
 
 bool NodeActivator::invoke(Component *component, Hook hook, bool batch) {
     if (!(component->getLifecycleHooks() & hook)) return true;
@@ -145,7 +152,8 @@ bool NodeActivator::activateComponent(Component *component) {
 }
 
 bool NodeActivator::componentWillUnmount(Component *component) {
-    for (auto *task = _current; task; task = task->parent) {
+    const auto tasks = _tasks;
+    for (const auto &task : tasks) {
         task->preload.cancel(Flags::IS_PRELOAD_STARTED, component);
         task->load.cancel(Flags::IS_ON_LOAD_STARTED, component);
         task->enable.cancel(Flags::ZERO, component);
@@ -196,33 +204,34 @@ bool NodeActivator::activateNode(Node *node, bool activating) {
     // Zero-reference stack/internal nodes remain owned by their caller.
     IntrusivePtr<Node> lifetime(node->getRefCount() ? node : nullptr);
     if (!activating) {
-        const bool ok = visit(node, false, nullptr);
-        for (auto *task = _current; task; task = task->parent) {
+        if (!visit(node, false, nullptr)) return false;
+        const auto tasks = _tasks;
+        for (const auto &task : tasks) {
             task->preload.cancel(Flags::IS_PRELOAD_STARTED);
             task->load.cancel(Flags::IS_ON_LOAD_STARTED);
             task->enable.cancel(Flags::ZERO);
         }
-        return ok;
+        return true;
     }
-    Task task{_current};
-    struct PopTask {
-        Task *&top;
-        Task *previous;
-        ~PopTask() { top = previous; }
-    } pop{_current, _current};
-    _current = &task;
-    bool ok = visit(node, true, &task);
+    // An uncaught callback leaves the task available for cancellation until
+    // reset. A local owner also covers reset from inside this callback.
+    IntrusivePtr<Task> task(new Task());
+    _tasks.emplace_back(task);
+    if (!visit(node, true, task.get())) return false;
     for (Hook hook : {Hook::PRELOAD, Hook::LOAD, Hook::ENABLE}) {
-        auto &queue = hook == Hook::PRELOAD ? task.preload : hook == Hook::LOAD ? task.load : task.enable;
+        auto &queue = hook == Hook::PRELOAD ? task->preload : hook == Hook::LOAD ? task->load
+                                                                                 : task->enable;
         if (hook != Hook::PRELOAD) queue.sortByOrder();
-        while (ok && queue.next < queue.entries.size()) {
+        while (queue.next < queue.entries.size()) {
             auto *component = queue.entries[queue.next++].get();
             if (!component || !active(component) || !isObjectValid(component, true)) continue;
-            ok = hook == Hook::ENABLE ? enable(component, true) : invoke(component, hook, true);
-            if (ok && hook == Hook::LOAD) component->_objFlags |= Flags::IS_ON_LOAD_CALLED;
+            if (!(hook == Hook::ENABLE ? enable(component, true) : invoke(component, hook, true))) return false;
+            if (hook == Hook::LOAD) component->_objFlags |= Flags::IS_ON_LOAD_CALLED;
         }
+        queue.entries.clear();
     }
-    return ok;
+    if (!_tasks.empty()) _tasks.pop_back();
+    return true;
 }
 
 } // namespace cc

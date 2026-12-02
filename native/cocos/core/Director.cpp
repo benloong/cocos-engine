@@ -150,6 +150,7 @@ bool Director::runSceneImmediate(Scene *scene, SceneCallbacks &callbacks) {
 bool Director::purgeDirector() {
     if (_purgeCallback && !_purgeCallback(false)) return false;
     if (_components) _components->reset();
+    if (auto *activator = NodeActivator::getRuntime()) activator->reset();
     if (isObjectValid(_scene)) _scene->destroy();
     setScene(nullptr);
     stopAnimation();

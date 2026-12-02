@@ -3,6 +3,9 @@
 ****************************************************************************/
 #pragma once
 
+#include <cstddef>
+#include <vector>
+#include "base/Ptr.h"
 #include "core/component/Component.h"
 
 namespace cc {
@@ -17,7 +20,10 @@ public:
         bool (*schedule)(Component *, bool enabled);
         bool (*postActivate)(Node *, bool active);
     };
-    explicit NodeActivator(Callbacks callbacks) : _callbacks(callbacks) {}
+    explicit NodeActivator(Callbacks callbacks);
+    ~NodeActivator();
+    void reset();
+    std::size_t getActivationDepth() const { return _tasks.size(); }
     static NodeActivator *getRuntime();
     static void setRuntime(NodeActivator *runtime);
     void setFrameScheduler(ComponentScheduler *scheduler) { _scheduler = scheduler; }
@@ -36,7 +42,7 @@ private:
     bool schedule(Component *component, bool enabled);
     ComponentScheduler *_scheduler{nullptr};
     Callbacks _callbacks;
-    Task *_current{nullptr};
+    std::vector<IntrusivePtr<Task>> _tasks;
     struct Transition;
     Transition *_transition{nullptr};
 };

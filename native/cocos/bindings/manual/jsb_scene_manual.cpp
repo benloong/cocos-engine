@@ -2140,6 +2140,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         cc::RichText::setTouchListenerChange(nullptr);
         cc::RichText::setTouchCallbacks({});
         cc::NodeActivator::setRuntime(nullptr);
+        activator.reset();
         activator.setFrameScheduler(nullptr);
         frameScheduler.reset();
         frameScheduler.setScriptBatch({});
