@@ -334,7 +334,7 @@ void Label::syncFontAsset() {
     }
 }
 void Label::applyFontAsset() {
-    _bitmapFont = _fontAsset && !_fontAsset->isReleased() ? dynamic_cast<BitmapFontAsset *>(_fontAsset.get()) : nullptr;
+    _bitmapFont = _fontAsset && !_fontAsset->isReleased() ? CCObject::cast<BitmapFontAsset>(_fontAsset.get()) : nullptr;
     bindBitmapAtlas(_bitmapFont ? _bitmapFont->getSpriteFrame() : nullptr);
     const float sourceSize = _bitmapFont ? _bitmapFont->getSourceFontSize() : -1.F;
     _bitmapLineHeight = _bitmapFont && (_bitmapFont->hasSourceFontSize() || sourceSize > 0) ? sourceSize : _lineHeight;
@@ -374,7 +374,7 @@ std::string Label::fontDescription(float size) const {
     font += std::to_string(static_cast<int>(size));
 #endif
     font += "px ";
-    auto *ttf = dynamic_cast<TTFFont *>(_fontAsset.get());
+    auto *ttf = CCObject::cast<TTFFont>(_fontAsset.get());
     if (ttf && !ttf->isReleased() && !ttf->getFontFamily().empty()) {
         font += '\"';
         for (char c : ttf->getRenderFontFamily()) { if (c == '\\' || c == '\"') font += '\\'; font += c; }
@@ -523,7 +523,7 @@ void Label::setEntityColorRGBA(float r, float g, float b, float a) {
     // Legacy entity tint does not change the Label color used to rasterize text.
     // Bitmap assets use the full tint; TTF textures already contain their RGB.
     const auto byte = [](float value) -> uint8_t { return static_cast<uint8_t>(std::clamp(value, 0.F, 255.F)); };
-    if (dynamic_cast<BitmapFontAsset *>(_fontAsset.get()))
+    if (CCObject::cast<BitmapFontAsset>(_fontAsset.get()))
         setRenderColor(Color(byte(r), byte(g), byte(b), byte(a)));
     else
         setRenderColor(Color(255, 255, 255, byte(a)));

@@ -53,6 +53,11 @@ class Sampler;
  * @zh 渲染贴图是 [[Camera]] 或 [[Canvas]] 组件的渲染目标对象，渲染管线会使用它的 [[RenderWindow]] 作为渲染的目标窗口。
  */
 class RenderTexture final : public TextureBase {
+#ifndef SWIG
+protected:
+    CC_DECLARE_OBJECT_CLASS(RenderTexture)
+#endif
+
 public:
     using Super = TextureBase;
 

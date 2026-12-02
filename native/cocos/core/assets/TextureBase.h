@@ -216,6 +216,9 @@ public:
     void deserialize(const ccstd::any &serializedData, const ccstd::any &handle) override;
 
 protected:
+#ifndef SWIG
+    CC_DECLARE_OBJECT_CLASS(TextureBase)
+#endif
     static gfx::Device *getGFXDevice();
     static gfx::Format getGFXPixelFormat(PixelFormat format);
 

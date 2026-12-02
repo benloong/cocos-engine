@@ -33,6 +33,7 @@
 #include "base/std/hash/hash.h"
 
 namespace cc {
+CC_DEFINE_OBJECT_CLASS(TextureBase, Asset);
 
 namespace {
 IDGenerator idGenerator("Tex");

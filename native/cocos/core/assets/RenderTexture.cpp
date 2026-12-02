@@ -32,6 +32,7 @@
 #include "scene/RenderWindow.h"
 
 namespace cc {
+CC_DEFINE_OBJECT_CLASS(RenderTexture, TextureBase);
 
 namespace {
 // The legacy limit used only when the GPU capability is unavailable,

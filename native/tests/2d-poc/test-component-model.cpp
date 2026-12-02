@@ -3,6 +3,8 @@
 #include <cstdlib>
 #include <type_traits>
 #include <utility>
+#include "2d/assets/LabelAtlas.h"
+#include "2d/assets/TTFFont.h"
 #include "2d/components/Sprite.h"
 #include "2d/framework/Canvas.h"
 #include "2d/framework/Toggle.h"
@@ -10,6 +12,8 @@
 #include "2d/framework/UITransform.h"
 #include "bindings/jswrapper/SeApi.h"
 #include "core/assets/Prefab.h"
+#include "core/assets/RenderTexture.h"
+#include "core/assets/Texture2D.h"
 #include "core/component/NodeActivator.h"
 #include "core/component/ScriptComponent.h"
 #include "core/scene-graph/Node.h"
@@ -63,6 +67,31 @@ struct DerivedExtension : Extension {
     CC_DECLARE_COMPONENT_CLASS(DerivedExtension)
 };
 CC_DEFINE_COMPONENT_CLASS(DerivedExtension, Extension);
+
+void rendererAssetQuery() {
+    cc::LabelAtlas atlas;
+    cc::TTFFont ttf;
+    cc::Texture2D regular;
+    cc::RenderTexture target;
+    const cc::Asset *font = &atlas;
+    check(cc::CCObject::cast<const cc::BitmapFontAsset>(font) == &atlas &&
+              cc::CCObject::cast<const cc::FontAsset>(font) == &atlas &&
+              !cc::CCObject::cast<const cc::TTFFont>(font),
+          "atlas uses bitmap glyphs and inherits Font");
+    font = &ttf;
+    check(cc::CCObject::cast<const cc::TTFFont>(font) == &ttf &&
+              cc::CCObject::cast<const cc::FontAsset>(font) == &ttf &&
+              !cc::CCObject::cast<const cc::BitmapFontAsset>(font),
+          "TTF and bitmap are distinct font types");
+    cc::TextureBase *texture = &regular;
+    check(!cc::CCObject::cast<cc::RenderTexture>(texture) && cc::CCObject::cast<const cc::TextureBase>(&regular) == &regular,
+          "ordinary texture uses the regular material variant");
+    texture = &target;
+    check(cc::CCObject::cast<cc::RenderTexture>(texture) == &target &&
+              cc::CCObject::cast<const cc::Asset>(texture) == &target &&
+              !cc::CCObject::cast<cc::RenderTexture>(nullptr),
+          "render-target identity survives an Asset or TextureBase view");
+}
 
 void componentQuery() {
     struct UnregisteredLeaf final : DerivedExtension {};
@@ -185,6 +214,7 @@ void legacyModel() {
 int main() {
     check(!se::ScriptEngine::getInstance()->isValid(), "no VM");
     componentQuery();
+    rendererAssetQuery();
     for (unsigned cycle = 0; cycle < 100; ++cycle) {
 #if defined(CC_NATIVE_COMPONENT_API)
         nativeModel();

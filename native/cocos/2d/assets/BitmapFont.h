@@ -41,6 +41,11 @@ struct BitmapFontGlyph {
     float xAdvance{0};
 };
 class BitmapFontAsset : public FontAsset {
+#ifndef SWIG
+protected:
+    CC_DECLARE_OBJECT_CLASS(BitmapFontAsset)
+#endif
+
 public:
     void setSpriteFrame(SpriteFrame *value) { if (!_released) { _spriteFrame = value; notifyFontChanged(); } }
     SpriteFrame *getSpriteFrame() const { return _spriteFrame.get(); }
