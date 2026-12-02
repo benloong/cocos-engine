@@ -1,0 +1,34 @@
+{
+  "source": "d8ee1db26e484e40bbc9940c30ad4a3728811b02",
+  "scope": "Windows Release, no VM",
+  "core": {
+    "r2-own-cc2d_callback_contract.log": [
+      "CALLBACK_CONTRACT_OK activation=5 frame=7 query=4 interruption=12 VM=not-started"
+    ],
+    "r2-own-cc2d_cleanup_contract.log": [
+      "CLEANUP_RESULT_CONTRACT_OK object=1 component=5 node=3 failedParent=2 fifo=1 detached=1 director=1 VM=not-started"
+    ],
+    "r2-own-cc2d_component_model.log": [
+      "COMPONENT_MODEL_VERIFIED cycles=100 mode=ON vm=false"
+    ],
+    "r2-own-cc2d_node_clone_core.log": [
+      "NODE_CLONE_CORE_VERIFIED cycles=50 vm=false"
+    ],
+    "r2-own-cc2d_node_lifetime.log": [
+      "NODE_LIFETIME_VERIFIED cycles=100 vm=false"
+    ],
+    "r2-own-cc2d_object_baseline.log": [
+      "R1_CORE_LIFECYCLE {\"case\":\"core-request\",\"first\":true,\"repeat\":false,\"pendingValid\":true,\"pendingStrictValid\":false,\"after\":false,\"valid\":false,\"preCalls\":1,\"destructCalls\":1,\"nameCleared\":true,\"physicallyReleased\":false}",
+      "R1_CORE_LIFECYCLE {\"case\":\"core-external-reference\",\"releasedAfterLastReference\":true}",
+      "R1_CORE_LIFECYCLE {\"case\":\"core-pre-false\",\"valid\":true,\"preCalls\":1,\"destructCalls\":0}",
+      "R1_CORE_LIFECYCLE {\"case\":\"core-immediate-queued\",\"valid\":false,\"preCalls\":1}"
+    ],
+    "r2-own-cc2d_prefab_core.log": [
+      "PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50 automaticRuntimeCycles=50 preparedGraphCycles=50 sharedRegistryCycles=50 sharedKernelCycles=50 topologyCycles=50 componentTopologyCycles=50 sourceDiscoveryCycles=50 precollectedCycles=50 discoveryDepth=20000 batchDepth=20000"
+    ],
+    "r2-own-cc2d_richtext_input_core.log": [
+      "RICHTEXT_INPUT_CORE_VERIFIED vm=false"
+    ]
+  },
+  "offComponentModel": "COMPONENT_MODEL_VERIFIED cycles=100 mode=OFF vm=false"
+}

@@ -1,0 +1,59 @@
+{
+  "sourceCommit": "f2219b288367dca6809d7c4eed8b143c522f943b",
+  "productTree": "09a7f724bb6a105fd2e107512e2f6ee15dd70019",
+  "productDiff": "",
+  "command": [
+    "web",
+    "native/tests/2d-poc/build/r2-f221-peer-web",
+    "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+    "--extension=ccobject-nested-drain-fixture.js"
+  ],
+  "fixture": {
+    "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "99a2a0e738ff7d80e6137c9e330089d097efa7c133bd9f242236a5c5e1f2b77c",
+    "extension": "native\\tests\\2d-poc\\ccobject-nested-drain-fixture.js",
+    "extensionSHA256": "3b34885a6f21c118ac0a540ac977bade17ea167c1996e552184fa878911c58e8"
+  },
+  "runnerSHA256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43",
+  "startedUTC": "2026-12-02T09:10:16.554Z",
+  "cases": [
+    {
+      "case": "object-nested-drain-peer",
+      "status": "observed",
+      "trace": [
+        [
+          "first",
+          false
+        ],
+        [
+          "first",
+          true
+        ],
+        [
+          "peer"
+        ],
+        [
+          "flush",
+          "throw",
+          "TypeError",
+          "Cannot read properties of undefined (reading '_objFlags')"
+        ]
+      ],
+      "states": {
+        "first": false,
+        "peer": false
+      }
+    }
+  ],
+  "completed": true,
+  "backend": "HTML5 Chromium",
+  "engine": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-lifecycle-20261202\\web-release-sdk\\engine\\cc.js",
+    "sha256": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d"
+  },
+  "browser": {
+    "path": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "sha256": "254f2d9b3e3b260e3eec3890a437598dddc553eba2bcfd411028716359ee492a"
+  },
+  "finishedUTC": "2026-12-02T09:10:18.964Z"
+}

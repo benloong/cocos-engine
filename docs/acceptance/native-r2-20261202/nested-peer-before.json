@@ -1,0 +1,65 @@
+{
+  "sourceCommit": "55f7e81b9feb01a8bd4ca3fd178c781c53848862",
+  "productTree": "1983d0272f7be93a7ec84708e0c7e14b1bfc3f87",
+  "productDiff": "",
+  "command": [
+    "native",
+    "native/tests/2d-poc/build/r2-55f7-nested-native",
+    "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "native/tests/2d-poc/build/r1-closeout-20261202/sdk-closeout-data",
+    "--extension=ccobject-nested-drain-fixture.js"
+  ],
+  "fixture": {
+    "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "6ab1b29cb32b60ef9696023f072063dcdcffdccce7a1167bc0439d3373dc99fc",
+    "extension": "native\\tests\\2d-poc\\ccobject-nested-drain-fixture.js",
+    "extensionSHA256": "9a93d4aa8c4c4e14b4d884a82e8233c8ad0d2a4ced88ec84afc0e4d673330607"
+  },
+  "runnerSHA256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43",
+  "startedUTC": "2026-12-02T09:05:01.434Z",
+  "cases": [
+    {
+      "case": "object-nested-drain-peer",
+      "status": "observed",
+      "trace": [
+        [
+          "first",
+          false
+        ],
+        [
+          "first",
+          true
+        ],
+        [
+          "peer"
+        ],
+        [
+          "flush",
+          "return"
+        ]
+      ],
+      "states": {
+        "first": false,
+        "peer": false
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-55f7-nested-native\\object-nested-drain-peer.player.log",
+        "logSHA256": "eb760bd1cae512e68f44e772382d57ffc8f25411f90c31acbe94d16153f876be"
+      }
+    }
+  ],
+  "completed": true,
+  "backend": "Windows Native V8",
+  "player": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\native-2d-m6-gpu.exe",
+    "sha256": "da8d9c08ba3eb97ff752c87bd936e983dcd2e33f249f19ac101914c3d82ab5e0"
+  },
+  "engine": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-closeout-20261202\\sdk-closeout-data\\src\\cocos-js\\cc.js",
+    "sha256": "93fa7bbadbea6e486054e6399342a1f5a4589645a75297b5c51b559a9be2c357"
+  },
+  "executionFailed": false,
+  "finishedUTC": "2026-12-02T09:05:04.882Z"
+}

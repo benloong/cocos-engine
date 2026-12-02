@@ -4,7 +4,16 @@
 
 **R2 首个代码节点（2026-12-02）**　提交 `87931b3b80` 修正 CCObject 延迟销毁的嵌套调用。每次清理固定本轮长度，按索引读取当前队列；回调期间持有当前请求，嵌套清空队列后仍能安全返回。无 VM 合同验证重入、回调中新入队的对象、失败重试和队列引用释放。沿用 R1 的 SDK 与冻结 Web 夹具，Windows Release 玩家 72 个进程均正常退出。7 个基类用例全部一致；全表 59 同、10 异、3 个双方构造入口不可用。与 R1 收口逐字段相比，仅 `object-nested-flush` 转为一致。[Native 原始结果](acceptance/native-r2-20261202/ccobject-native.json) · [逐项对比](acceptance/native-r2-20261202/ccobject-comparison.json)
 
-基类仍需核对纯 C++ 请求语义与脚本预置 ToDestroy 标志的兼容路径、立即销毁后的字段清理，以及内层清空多项队列后外层再次索引时的错误传播。以上 7 项只覆盖冻结夹具。随后按 R2 原顺序迁移 Node 组件数组；本次复测范围为 Windows V8 Release。
+**R2 基类及组件所有权（2026-12-02）**
+
+- `55f7e81b9f` 对齐纯 Native 的重复请求、立即销毁和基类字段清理。直接请求首次返回 true，重复和完成后返回 false。预清理失败保留字段；成功后清理一次，再提交 Destroyed。旧 JSB 先置 ToDestroy 的入口继续由脚本请求负责排队。
+- `f2219b2883` 对齐两个对象均被嵌套清理时的外层索引错误。在同一夹具上，Web 和 Windows 玩家执行相同的回调，两个对象都已销毁，随后外层抛出相同类型和消息的 TypeError。使用既有销毁适配器与 se 调用。见[修复前玩家记录](acceptance/native-r2-20261202/nested-peer-before.json)、[Web 记录](acceptance/native-r2-20261202/nested-peer-web.json)及[最终玩家记录](acceptance/native-r2-20261202/ownership-nested-peer.json)。
+- `c886b62c7a` 将 Node 组件主数组改为 `vector<IntrusivePtr<Component>>`。挂载取得一份数组引用，工厂返回的引用单独移交；销毁、克隆、输入与 JSB 枚举按各自回调需要保活。复制数组会延长组件物理寿命，移除立即解除挂载。
+- `d8ee1db26e` 对齐激活队列、过渡回调、层级快照和卸载保活。进入失活回调前取得局部引用，返回后重新查找槽位。取消待执行项释放对应引用，排序与游标沿用原实现。无 VM 核心验证覆盖回调中断、清理失败、克隆、Prefab、RichText 输入和对象寿命；ON/OFF 组件模型各 100 轮。[核心结果](acceptance/native-r2-20261202/ownership-core.json)
+
+Windows Release 在最终源码上复跑 72 个主用例、8 个公开类型和 1 个多项嵌套清理用例，81 个玩家进程均正常退出。主表维持 59 同、10 异、3 个双方构造入口不可用，差异字段与上一节点相同；公开类型 8 项全同。使用 R1 同一 SDK。见[主表逐项对比](acceptance/native-r2-20261202/ownership-comparison.json)及[公开类型对比](acceptance/native-r2-20261202/ownership-public-comparison.json)。
+
+R2 继续推进帧调度注册与回调的所有权、显式类型元数据、组件预销毁和 Node 对象图差异。禁用 RTTI/Exception 的 64 个核心翻译单元仍有 26 项 RTTI、35 项 Exception 诊断和 1 个有其他编译错误的翻译单元。10 条 se/VM include 边仅作记录。真实非 V8、完整生命周期与发布验收仍开放。[语言约束实测](acceptance/native-r2-20261202/core-language-ownership.json)
 
 ## 原始版本与对比口径（2026-12-02 统一）
 
