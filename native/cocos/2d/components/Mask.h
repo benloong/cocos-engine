@@ -11,6 +11,11 @@ class Sprite;
 class SpriteFrame;
 
 class Mask final : public UIRenderer {
+#ifndef SWIG
+protected:
+    CC_DECLARE_COMPONENT_CLASS(Mask)
+#endif
+
 public:
     static constexpr uint32_t TYPE_ID = static_cast<uint32_t>(UIComponentTypeId::Mask);
     ~Mask() override;

@@ -29,6 +29,8 @@
 
 namespace cc {
 
+CC_DEFINE_COMPONENT_CLASS(UIOpacity, Component);
+
 UIOpacity::UIOpacity(Node *node) {
     setNode(node);
 }

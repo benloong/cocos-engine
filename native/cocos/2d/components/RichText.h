@@ -40,6 +40,11 @@ class UITransform;
 
 /** Native parser, layout and Label/Sprite segment ownership for RichText. */
 class RichText final : public UIRenderer {
+#ifndef SWIG
+protected:
+    CC_DECLARE_COMPONENT_CLASS(RichText)
+#endif
+
 public:
     static constexpr uint32_t TYPE_ID = static_cast<uint32_t>(UIComponentTypeId::RichText);
     RichText();

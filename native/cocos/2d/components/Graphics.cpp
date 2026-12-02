@@ -10,6 +10,8 @@
 #include "core/scene-graph/NodeCloneContext.h"
 
 namespace cc {
+
+CC_DEFINE_COMPONENT_CLASS(Graphics, UIRenderer);
 Graphics::Graphics() {
     markRenderDirty();
     getRenderEntity()->setUseLocal(true);

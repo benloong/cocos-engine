@@ -25,6 +25,7 @@
 #pragma once
 
 #include <cstdint>
+#include <type_traits>
 #include <utility>
 #include <vector>
 #include "core/data/Object.h"
@@ -33,7 +34,6 @@ namespace cc {
 
 class Node;
 class NodeCloneContext;
-class UIRenderer;
 
 /**
  * Native component base. Every component has an identity and a Node owns
@@ -122,12 +122,19 @@ public:
     void onNodeDestroyed();
 
 protected:
+#ifndef SWIG
+    struct ComponentClass {
+        const ComponentClass *parent;
+    };
+    using RegisteredComponent = Component;
+    static ComponentClass CLASS;
+    virtual const ComponentClass &getComponentClass() const { return CLASS; }
+#endif
     virtual Component *createCloneInstance() const;
     uint32_t getClonePatch() const;
     virtual bool copyCloneState(Component &target, NodeCloneContext &context) const;
     virtual bool collectCloneDependencies(std::vector<const Node *> &) const { return true; }
     virtual bool ownsCloneRuntimeChild(const Node *) const { return false; }
-    virtual UIRenderer *asUIRenderer() { return nullptr; }
     // The activator and scheduler will call these at their respective
     // stages. Merely mounting a component never invokes a lifecycle hook.
     // true means this boundary completed (including a Web-style reported
@@ -156,6 +163,23 @@ protected:
     bool _enabled{true};
 
 private:
+#ifndef SWIG
+    template <class T>
+    static T *cast(Component *component) {
+        using Type = std::remove_cv_t<T>;
+        if constexpr (std::is_base_of_v<Type, Component>) {
+            return component;
+        } else {
+            static_assert(std::is_same_v<Type, typename Type::RegisteredComponent>,
+                          "Declare the queried native component class with CC_DECLARE_COMPONENT_CLASS");
+            for (auto *type = &component->getComponentClass(); type; type = type->parent) {
+                if (type == &Type::CLASS) return static_cast<T *>(component);
+            }
+            return nullptr;
+        }
+    }
+#endif
+
     friend class ScriptComponent;
     explicit Component(Kind kind);
     friend class NodeCloneContext;
@@ -172,3 +196,16 @@ private:
 };
 
 } // namespace cc
+
+// Each queryable C++ class owns a single descriptor in its implementation.
+// Keep these declarations in the protected section of the component.
+#ifndef SWIG
+    #define CC_DECLARE_COMPONENT_CLASS(Cls) \
+        friend class cc::Component;         \
+        using RegisteredComponent = Cls;    \
+        static ComponentClass CLASS;        \
+        const ComponentClass &getComponentClass() const override { return CLASS; }
+    #define CC_DEFINE_COMPONENT_CLASS(Cls, Base)                                   \
+        static_assert(std::is_base_of_v<Base, Cls> && !std::is_same_v<Base, Cls>); \
+        cc::Component::ComponentClass Cls::CLASS { &Base::CLASS }
+#endif

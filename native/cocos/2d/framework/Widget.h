@@ -9,6 +9,11 @@
 
 namespace cc {
 class Widget final : public Component {
+#ifndef SWIG
+protected:
+    CC_DECLARE_COMPONENT_CLASS(Widget)
+#endif
+
 public:
     static constexpr uint32_t TYPE_ID = static_cast<uint32_t>(UIComponentTypeId::Widget);
     enum AlignFlag : uint32_t { TOP = 1, MID = 2, BOTTOM = 4, LEFT = 8, CENTER = 16, RIGHT = 32,

@@ -3264,6 +3264,22 @@ void testMixedScriptFrameRuns() {
     cc::ScriptComponent::setFrameCallbacks({});
 }
 
+struct DeferredDestroyProbe final : cc::Component {
+    CC_DECLARE_COMPONENT_CLASS(DeferredDestroyProbe)
+    int destroyed{0};
+    cc::Component *next{nullptr};
+    uint8_t getLifecycleHooks() const override { return DESTROY; }
+    void invokeOnDestroy() override {
+        ++destroyed;
+        check(getNode() && getNode()->getComponent<DeferredDestroyProbe>(), "onDestroy sees the owning node");
+        check(!destroy(), "recursive destroy rejected");
+        destroyImmediate();
+        if (next) next->destroy();
+        cc::deferred::flush();
+    }
+};
+CC_DEFINE_COMPONENT_CLASS(DeferredDestroyProbe, cc::Component);
+
 void testNativeDeferredDestroy() {
     const cc::deferred::Callbacks bridge{};
     cc::deferred::install(&bridge);
@@ -3272,22 +3288,9 @@ void testNativeDeferredDestroy() {
         [](cc::Node *, bool) { return true; },
     });
     cc::NodeActivator::setRuntime(&activator);
-    struct Probe final : cc::Component {
-        int destroyed{0};
-        cc::Component *next{nullptr};
-        uint8_t getLifecycleHooks() const override { return DESTROY; }
-        void invokeOnDestroy() override {
-            ++destroyed;
-            check(getNode() && getNode()->getComponent<Probe>(), "onDestroy sees the owning node");
-            check(!destroy(), "recursive destroy rejected");
-            destroyImmediate();
-            if (next) next->destroy();
-            cc::deferred::flush();
-        }
-    };
     cc::Node host("native destruction");
-    auto *a = host.addComponent<Probe>();
-    auto *b = host.addComponent<Probe>();
+    auto *a = host.addComponent<DeferredDestroyProbe>();
+    auto *b = host.addComponent<DeferredDestroyProbe>();
     a->addRef();
     b->addRef();
     a->next = b;

@@ -40,6 +40,12 @@ class RuntimeEventTarget;
 
 /** Node-owned UI layout, hit testing and coordinate conversion. */
 class UITransform final : public Component {
+#ifndef SWIG
+protected:
+    CC_DECLARE_COMPONENT_CLASS(UITransform)
+#endif
+
+private:
     IMPL_EVENT_TARGET(UITransform)
     DECLARE_TARGET_EVENT_BEGIN(UITransform)
     TARGET_EVENT_ARG0(LayoutChanged)

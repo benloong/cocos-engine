@@ -52,6 +52,11 @@ class UITransform;
  * serialization and forwards the public API.
  */
 class Label final : public UIRenderer {
+#ifndef SWIG
+protected:
+    CC_DECLARE_COMPONENT_CLASS(Label)
+#endif
+
 public:
     static constexpr uint32_t TYPE_ID = static_cast<uint32_t>(UIComponentTypeId::Label);
 

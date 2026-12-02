@@ -18,6 +18,11 @@ class Node;
  * membership for explicit and Canvas-owned roots.
  */
 class RenderRoot2D final : public Component {
+#ifndef SWIG
+protected:
+    CC_DECLARE_COMPONENT_CLASS(RenderRoot2D)
+#endif
+
 public:
     static constexpr uint32_t TYPE_ID = static_cast<uint32_t>(UIComponentTypeId::RenderRoot2D);
     RenderRoot2D() = default;

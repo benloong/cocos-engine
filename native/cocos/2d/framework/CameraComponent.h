@@ -11,6 +11,11 @@ class RenderTexture;
 class Canvas;
 
 class CameraComponent final : public Component {
+#ifndef SWIG
+protected:
+    CC_DECLARE_COMPONENT_CLASS(CameraComponent)
+#endif
+
 public:
     static constexpr uint32_t TYPE_ID = static_cast<uint32_t>(UIComponentTypeId::Camera);
     ~CameraComponent() override;

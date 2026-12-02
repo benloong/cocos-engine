@@ -11,6 +11,8 @@
 #include "core/scene-graph/NodeCloneContext.h"
 
 namespace cc {
+
+CC_DEFINE_COMPONENT_CLASS(Canvas, Component);
 Canvas::ViewBridge Canvas::_viewBridge{nullptr};
 
 Canvas::~Canvas() { releaseResources(); }

@@ -43,6 +43,8 @@
 
 namespace cc {
 
+CC_DEFINE_COMPONENT_CLASS(Sprite, UIRenderer);
+
 namespace {
 
 constexpr uint32_t VERTEX_STRIDE = 9; // position(3) + uv(2) + color(4)

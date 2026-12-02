@@ -14,6 +14,11 @@ class Mask;
 
 // Native path/mesh owner. Local vertices use the graphics shader and Node UBO.
 class Graphics final : public UIRenderer {
+#ifndef SWIG
+protected:
+    CC_DECLARE_COMPONENT_CLASS(Graphics)
+#endif
+
 public:
     static constexpr uint32_t TYPE_ID = static_cast<uint32_t>(UIComponentTypeId::Graphics);
     Graphics();

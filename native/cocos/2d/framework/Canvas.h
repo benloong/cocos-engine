@@ -10,6 +10,11 @@ class CameraComponent;
 class RenderRoot2D;
 
 class Canvas final : public Component {
+#ifndef SWIG
+protected:
+    CC_DECLARE_COMPONENT_CLASS(Canvas)
+#endif
+
 public:
     static constexpr uint32_t TYPE_ID = static_cast<uint32_t>(UIComponentTypeId::Canvas);
     ~Canvas() override;

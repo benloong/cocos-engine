@@ -11,6 +11,11 @@ namespace cc {
 
 /** Native identity of one user component. */
 class ScriptComponent final : public Component {
+#ifndef SWIG
+protected:
+    CC_DECLARE_COMPONENT_CLASS(ScriptComponent)
+#endif
+
 public:
     // The adapter catches/reports only at the same boundary as Web. A false
     // result propagates immediately; the core neither inspects nor clears it.

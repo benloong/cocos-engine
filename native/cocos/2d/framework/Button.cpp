@@ -12,6 +12,8 @@
 #include "core/scene-graph/NodeEventProcessor.h"
 
 namespace cc {
+
+CC_DEFINE_COMPONENT_CLASS(Button, Component);
 namespace {
 constexpr const char *SIGNALS[]{"touch-start", "touch-move", "touch-end", "touch-cancel", "mouse-enter", "mouse-leave",
                                 "xrui-hover-entered", "xrui-hover-exited", "xrui-click", "xrui-unclick"};

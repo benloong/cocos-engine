@@ -52,6 +52,8 @@
 
 namespace cc {
 
+CC_DEFINE_COMPONENT_CLASS(Label, UIRenderer);
+
 namespace {
 
 #if CC_PLATFORM == CC_PLATFORM_WINDOWS

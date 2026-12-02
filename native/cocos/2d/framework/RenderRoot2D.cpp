@@ -14,6 +14,8 @@
 
 namespace cc {
 
+CC_DEFINE_COMPONENT_CLASS(RenderRoot2D, Component);
+
 RenderRoot2D::~RenderRoot2D() {
     unregisterNode();
 }

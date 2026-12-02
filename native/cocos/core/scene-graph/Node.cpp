@@ -523,7 +523,7 @@ bool Node::notifyPostActivated(bool active) {
     if (active) {
         invalidateChildren(TransformBit::TRS);
         for (Component *component : _components) {
-            if (auto *renderer = component->asUIRenderer()) renderer->markForUpdateRenderData();
+            if (auto *renderer = Component::cast<UIRenderer>(component)) renderer->markForUpdateRenderData();
         }
     }
     return true;
@@ -628,12 +628,13 @@ bool Node::attachComponent(Component *component) {
     if (!component->isManagedComponent()) return false;
 #endif
     if (component->getKind() == Component::Kind::Script && static_cast<ScriptComponent *>(component)->getScriptClassId().empty()) return false;
-    auto *implicitRoot = component->getTypeId() == RenderRoot2D::TYPE_ID ? getComponent<RenderRoot2D>() : nullptr;
+    auto *root = Component::cast<RenderRoot2D>(component);
+    auto *implicitRoot = root ? getComponent<RenderRoot2D>() : nullptr;
     _components.emplace_back(component);
     component->_node = this;
     ++_componentVersion;
     NodeEventProcessor::markInputOrderDirty();
-    if (implicitRoot && implicitRoot->isCanvasDependency() && !static_cast<RenderRoot2D *>(component)->isCanvasDependency()) {
+    if (implicitRoot && implicitRoot->isCanvasDependency() && !root->isCanvasDependency()) {
         implicitRoot->destroyImmediate();
     }
     // Loaded components keep their one-shot load state across a list replacement.
@@ -646,8 +647,8 @@ bool Node::attachCreatedComponent(Component *created) {
     IntrusivePtr<Component> component;
     component.swap(&created); // Take the reference returned by Component::create.
     if (!attachComponent(component.get())) return false;
-    if (component->getTypeId() == Canvas::TYPE_ID) {
-        static_cast<Canvas *>(component.get())->ensureRenderRoot();
+    if (auto *canvas = Component::cast<Canvas>(component.get())) {
+        canvas->ensureRenderRoot();
         if (component->getNode() != this) return false;
     }
     if (isActiveInHierarchy()) {

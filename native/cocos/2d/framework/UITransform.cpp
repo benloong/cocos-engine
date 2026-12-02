@@ -41,6 +41,8 @@
 #include <unordered_set>
 
 namespace cc {
+
+CC_DEFINE_COMPONENT_CLASS(UITransform, Component);
 namespace {
 bool nativeSiblingOrder = false;
 bool nativeLayoutSignals = false;

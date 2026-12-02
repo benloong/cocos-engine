@@ -8,6 +8,8 @@
 #include "core/scene-graph/NodeEventProcessor.h"
 
 namespace cc {
+
+CC_DEFINE_COMPONENT_CLASS(ToggleContainer, Component);
 namespace {
 struct RetainedToggles {
     explicit RetainedToggles(std::vector<Toggle *> values) : items(std::move(values)) {

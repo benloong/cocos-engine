@@ -8,6 +8,11 @@ namespace cc {
 class ToggleContainer;
 
 class Toggle final : public Button {
+#ifndef SWIG
+protected:
+    CC_DECLARE_COMPONENT_CLASS(Toggle)
+#endif
+
 public:
     static constexpr uint32_t TYPE_ID = static_cast<uint32_t>(UIComponentTypeId::Toggle);
     ~Toggle() override;

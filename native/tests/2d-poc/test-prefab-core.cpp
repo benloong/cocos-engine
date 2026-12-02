@@ -63,6 +63,7 @@ void precollectedConstructionOrder() {
     }
 }
 struct DiscoveryDependency final : cc::Component {
+    CC_DECLARE_COMPONENT_CLASS(DiscoveryDependency)
     std::vector<const cc::Node *> references;
     ccstd::string label;
     inline static std::vector<ccstd::string> *constructionOrder{nullptr};
@@ -82,6 +83,7 @@ struct DiscoveryDependency final : cc::Component {
         return true;
     }
 };
+CC_DEFINE_COMPONENT_CLASS(DiscoveryDependency, cc::Component);
 void sourceDiscovery() {
     for (int cycle = 0; cycle < 50; ++cycle) {
         auto *root = new cc::Node("root");

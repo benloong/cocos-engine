@@ -11,6 +11,11 @@
 namespace cc {
 class Toggle;
 class ToggleContainer final : public Component {
+#ifndef SWIG
+protected:
+    CC_DECLARE_COMPONENT_CLASS(ToggleContainer)
+#endif
+
 public:
     static constexpr uint32_t TYPE_ID = static_cast<uint32_t>(UIComponentTypeId::ToggleContainer);
     uint32_t getTypeId() const override { return TYPE_ID; }

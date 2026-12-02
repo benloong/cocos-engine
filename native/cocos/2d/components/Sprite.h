@@ -55,6 +55,11 @@ class UITransform;
  * material state; Sprite owns its geometry, frame data and RenderEntity.
  */
 class Sprite final : public UIRenderer {
+#ifndef SWIG
+protected:
+    CC_DECLARE_COMPONENT_CLASS(Sprite)
+#endif
+
 public:
     static constexpr uint32_t TYPE_ID = static_cast<uint32_t>(UIComponentTypeId::Sprite);
 

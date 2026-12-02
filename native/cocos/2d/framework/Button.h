@@ -18,6 +18,11 @@ class SpriteFrame;
 struct NodeEvent;
 
 class Button : public Component {
+#ifndef SWIG
+protected:
+    CC_DECLARE_COMPONENT_CLASS(Button)
+#endif
+
 public:
     static constexpr uint32_t TYPE_ID = static_cast<uint32_t>(UIComponentTypeId::Button);
     enum class Transition : int32_t { NONE,

@@ -10,6 +10,8 @@
 #include "core/scene-graph/Scene.h"
 
 namespace cc {
+
+CC_DEFINE_COMPONENT_CLASS(Widget, Component);
 namespace {
 WidgetManager& manager() { return Director::getInstance()->getWidgets(); }
 constexpr uint32_t OFFSET_FLAGS[]{Widget::TOP, Widget::BOTTOM, Widget::LEFT, Widget::RIGHT, Widget::CENTER, Widget::MID};

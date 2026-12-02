@@ -9,6 +9,8 @@
 #include "core/scene-graph/NodeEventProcessor.h"
 
 namespace cc {
+
+CC_DEFINE_COMPONENT_CLASS(Toggle, Button);
 Toggle::~Toggle() { releaseResources(); }
 ToggleContainer *Toggle::getContainer() const {
     auto *parent = _node ? _node->getParent() : nullptr;

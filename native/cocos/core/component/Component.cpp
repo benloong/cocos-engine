@@ -30,12 +30,16 @@
 #include "core/Scheduler.h"
 #include "core/component/ComponentScheduler.h"
 #include "core/component/NodeActivator.h"
+#include "core/component/ScriptComponent.h"
 #include "core/data/DeferredDestroy.h"
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeCloneContext.h"
 #include "core/utils/IDGenerator.h"
 
 namespace cc {
+
+Component::ComponentClass Component::CLASS{nullptr};
+CC_DEFINE_COMPONENT_CLASS(ScriptComponent, Component);
 
 Component *Component::createCloneInstance() const {
     return typeid(*this) == typeid(Component) ? Component::create<Component>() : nullptr;

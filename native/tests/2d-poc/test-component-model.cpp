@@ -3,6 +3,9 @@
 #include <cstdlib>
 #include <type_traits>
 #include <utility>
+#include "2d/components/Sprite.h"
+#include "2d/framework/Canvas.h"
+#include "2d/framework/Toggle.h"
 #include "2d/framework/UIOpacity.h"
 #include "2d/framework/UITransform.h"
 #include "bindings/jswrapper/SeApi.h"
@@ -49,6 +52,34 @@ struct Probe final : cc::Component {
     void invokeOnDestroy() override { ++counts.destroy; }
     Counts &counts;
 };
+
+struct Extension : cc::Button {
+    CC_DECLARE_COMPONENT_CLASS(Extension)
+};
+CC_DEFINE_COMPONENT_CLASS(Extension, cc::Button);
+struct DerivedExtension : Extension {
+    CC_DECLARE_COMPONENT_CLASS(DerivedExtension)
+};
+CC_DEFINE_COMPONENT_CLASS(DerivedExtension, Extension);
+
+void componentQuery() {
+    struct UnregisteredLeaf final : DerivedExtension {};
+    struct NumericAlias final : cc::Component {
+        uint32_t getTypeId() const override { return cc::Canvas::TYPE_ID; }
+    };
+    cc::Node host("component query");
+    auto *alias = host.addComponent<NumericAlias>();
+    auto *toggle = host.addComponent<cc::Toggle>();
+    auto *extension = host.addComponent<UnregisteredLeaf>();
+    auto *sprite = host.addComponent<cc::Sprite>();
+    auto *script = host.addScriptComponent("User");
+    check(alias && !host.getComponent<cc::Canvas>(), "a numeric UI slot does not establish concrete class identity");
+    check(host.getComponent<cc::Component>() == alias && host.getComponent<cc::Button>() == toggle, "base lookup selects first matching component");
+    check(host.getComponent<Extension>() == extension && host.getComponent<DerivedExtension>() == extension, "native extension queries preserve inherited and exact types");
+    check(host.getComponent<const cc::Sprite>() == sprite && host.getComponent<cc::UIRenderer>() == sprite, "const and renderer base queries select Sprite");
+    check(host.getComponent<cc::ScriptComponent>() == script, "script query uses native script identity");
+    check(host.removeComponent(toggle) && host.getComponent<cc::Button>() == extension, "unregistered extension remains a Button after the first match is removed");
+}
 #if defined(CC_NATIVE_COMPONENT_API)
 static_assert(!HasManagedPredicate<cc::Component>::value, "Native API has no per-instance managed mode");
 void nativeModel() {
@@ -135,6 +166,7 @@ void legacyModel() {
 } // namespace
 int main() {
     check(!se::ScriptEngine::getInstance()->isValid(), "no VM");
+    componentQuery();
     for (unsigned cycle = 0; cycle < 100; ++cycle) {
 #if defined(CC_NATIVE_COMPONENT_API)
         nativeModel();

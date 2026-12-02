@@ -12,6 +12,8 @@
 #include "scene/RenderWindow.h"
 
 namespace cc {
+
+CC_DEFINE_COMPONENT_CLASS(CameraComponent, Component);
 CameraComponent::Listener CameraComponent::_listener{nullptr};
 uint32_t CameraComponent::defaultVisibility() {
     using L = Layers::LayerList;

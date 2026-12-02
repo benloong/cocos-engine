@@ -38,6 +38,8 @@
 #include "core/scene-graph/NodeCloneContext.h"
 
 namespace cc {
+
+CC_DEFINE_COMPONENT_CLASS(RichText, UIRenderer);
 namespace {
 void (*segmentDisposeCallback)(Node *) = nullptr;
 void setSegmentActive(Node *node, bool active) {

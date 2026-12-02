@@ -558,7 +558,7 @@ public:
     template <class T>
     T *getComponent() const {
         for (Component *component : _components) {
-            if (auto *match = dynamic_cast<T *>(component)) return match;
+            if (auto *match = Component::cast<T>(component)) return match;
         }
         return nullptr;
     }

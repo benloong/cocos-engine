@@ -34,6 +34,11 @@ namespace cc {
  * this object only owns the 0..255 value and writes Node::_localOpacity.
  */
 class UIOpacity final : public Component {
+#ifndef SWIG
+protected:
+    CC_DECLARE_COMPONENT_CLASS(UIOpacity)
+#endif
+
 public:
     static constexpr uint32_t TYPE_ID = static_cast<uint32_t>(UIComponentTypeId::UIOpacity);
 

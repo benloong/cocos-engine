@@ -12,6 +12,8 @@
 #include "core/scene-graph/NodeCloneContext.h"
 
 namespace cc {
+
+CC_DEFINE_COMPONENT_CLASS(Mask, UIRenderer);
 namespace {
 Material *getStencilMaterial() {
     auto *resources = BuiltinResMgr::getInstance();

@@ -47,6 +47,11 @@ class RenderEntity;
  * in the concrete component.
  */
 class UIRenderer : public Component {
+#ifndef SWIG
+protected:
+    CC_DECLARE_COMPONENT_CLASS(UIRenderer)
+#endif
+
 public:
     static constexpr uint32_t TYPE_ID = static_cast<uint32_t>(UIComponentTypeId::UIRenderer);
 
@@ -96,7 +101,6 @@ public:
     virtual RenderEntity *getRenderEntity() const;
 
 protected:
-    UIRenderer *asUIRenderer() final { return this; }
     void invokeOnLoad() override { onAttach(); }
     void releaseResources() override;
     virtual void updateRenderer();
