@@ -370,9 +370,10 @@ let restoringNodes: Map<Node, Component[]> | undefined;
 const serializationState: { node: Node | undefined } = { node: undefined };
 
 const legacyObjectDestroy = CCObject.prototype.destroy;
+const nativePreDestroy = nativeDestruction && n2d.Component?.prototype._onPreDestroy;
 
 if (nativeDestruction) {
-    jsb.Node._installDestruction((receiver, event: string, owner) => {
+    const dispatch = (receiver, event: string, owner): void => {
         switch (event) {
         case 'immediate':
             if (!(receiver._objFlags & CCObjectFlags.Destroyed)) receiver._destroyImmediate();
@@ -389,17 +390,26 @@ if (nativeDestruction) {
             break;
         case 'timers': receiver.unscheduleAllCallbacks(); break;
         case 'preDestroy': receiver._onPreDestroy(); break;
+        case 'destruct':
+            if (owner) retainDetachedNode(receiver, owner);
+            receiver._destruct();
+            break;
+        case 'removed':
         case 'release':
             if (owner) {
                 componentSnapshots.delete(owner);
                 retainDetachedNode(receiver, owner);
                 if (!(owner._objFlags & Destroying)) owner.emit(NodeEventType.COMPONENT_REMOVED, receiver);
             }
-            clearRestoredNode(receiver);
-            receiver._destruct();
+            if (event === 'release') {
+                clearRestoredNode(receiver);
+                receiver._destruct();
+            }
             break;
         }
-    });
+    };
+    if (nativePreDestroy) jsb.Node._installDestruction(dispatch, true);
+    else jsb.Node._installDestruction(dispatch);
     nodeProto.destroy = function () { return this._destroyNode(false); };
     nodeProto._destroyImmediate = function () { this._destroyNode(true); };
     CCObject._deferredDestroy = () => { jsb.Node._requestDestruction(); };
@@ -412,9 +422,7 @@ if (nativeDestruction) {
     };
     Component.prototype.destroy = function () { return jsb.Node._requestDestruction(this, false); };
     Component.prototype._destroyImmediate = function () { jsb.Node._requestDestruction(this, true); };
-    // Script subclasses may extend this hook to release JS fields (including before onLoad).
-    // C++ has already dispatched their lifecycle when it calls the extension.
-    Component.prototype._onPreDestroy = function () {};
+    Component.prototype._onPreDestroy = nativePreDestroy || function () {};
 }
 
 function readComponents (node): ComponentSnapshot {
@@ -1803,7 +1811,7 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
                 batch: { components: nativeComponentAPI, commit: commitComponents, sync: syncNodeValues, active: ACTIVE_ON, trs: TRANSFORMBIT_TRS, events: NodeEventType },
                 staticDescriptors: Object.getOwnPropertyDescriptors(NodeCls), classRegistry: _nameToClass, serialization: serializationState },
             ui: { prototype: NodeUIProperties.prototype, descriptors: Object.getOwnPropertyDescriptors(NodeUIProperties.prototype), warnID },
-            componentCleanup: { prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype) },
+            componentCleanup: { prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype), nativePreDestroy },
             fieldCleanup: { prototype: Component.prototype, descriptor: Object.getOwnPropertyDescriptor(CCObject.prototype, '_destruct'),
                 classes: CCClass, classTest: CCClass._isCCClass, inheritance: CCClass.getInheritanceChain,
                 attrs: cclegacy.Class.Attr, getAttrs: cclegacy.Class.Attr.getClassAttrs, helpers: js, value: js.value, jit: SUPPORT_JIT },

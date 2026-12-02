@@ -278,6 +278,10 @@ static bool constructManagedComponent(se::State &s) {
 %include "2d/renderer/Batcher2d.h"
 // Keep the legacy 2D backend surface until the public Component binding
 // switches to the managed factory. CCObject ownership is internal here.
+%rename(_onPreDestroy) cc::Component::preDestroyBase;
+%typemap(out) bool preDestroyBase {
+    if (!$1) return false;
+}
 namespace cc {
 class Component {
 public:
@@ -292,6 +296,7 @@ public:
     virtual void onEnable();
     virtual void onDisable();
     void onNodeDestroyed();
+    bool preDestroyBase();
 };
 }
 %include "2d/framework/UIComponentType.h"

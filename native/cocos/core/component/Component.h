@@ -104,6 +104,7 @@ public:
     virtual int32_t getExecutionOrder() const { return 0; }
     bool destroy() override;
     bool destroyImmediate() final;
+    bool preDestroyBase();
 
     virtual uint32_t getTypeId() const { return 0; }
 
@@ -165,6 +166,7 @@ private:
     ccstd::string *_timerTargetKey{nullptr};
     friend class NodeActivator;
     friend class Node;
+    bool cleanComponent(bool legacyHook);
     static ccstd::string nextComponentId();
     ccstd::string _componentId;
 };

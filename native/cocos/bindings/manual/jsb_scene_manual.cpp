@@ -1657,18 +1657,33 @@ bool finishComponent(cc::Component *component, cc::deferred::Cleanup stage, cc::
     switch (stage) {
         case cc::deferred::Cleanup::TIMERS: return notifyDestruction(receiver, "timers");
         case cc::deferred::Cleanup::PRE_DESTROY: return notifyDestruction(receiver, "preDestroy");
+        case cc::deferred::Cleanup::REMOVED: return notifyDestruction(receiver, "removed", owner ? findLiveNodeWrapper(owner) : nullptr);
+        case cc::deferred::Cleanup::DESTRUCT:
+            if (!notifyDestruction(receiver, "destruct", owner ? findLiveNodeWrapper(owner) : nullptr)) return false;
+            // A script override that skipped super is still in the Node list.
+            if (owner) return true;
+            break;
         case cc::deferred::Cleanup::RELEASE:
             if (!notifyDestruction(receiver, "release", owner ? findLiveNodeWrapper(owner) : nullptr)) return false;
-    #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-            cc::bindings::forgetNativeComponentOwner(component);
-    #endif
-            mountedReceivers.erase(component);
-            return true;
+            break;
     }
-    return false;
+    #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    cc::bindings::forgetNativeComponentOwner(component);
+    #endif
+    mountedReceivers.erase(component);
+    return true;
 }
 
-const cc::deferred::Callbacks destruction{
+bool scriptPreDestroy(cc::Component *component, bool &handled) {
+    auto *engine = se::ScriptEngine::getInstance();
+    if (engine->isInCleanup() || engine->isGarbageCollecting()) return true;
+    const auto found = mountedReceivers.find(component);
+    auto *wrapper = found == mountedReceivers.end() ? se::NativePtrToObjectMap::findFirst(component) : found->second.toObject();
+    handled = wrapper != nullptr;
+    return !handled || notifyDestruction(se::Value(wrapper, true), "preDestroy");
+}
+
+cc::deferred::Callbacks destruction{
     finishComponent,
     [](cc::Node *node) {
         if (cc::bindings::hasNativeNodeCleanup())
@@ -1700,7 +1715,9 @@ const cc::deferred::Callbacks destruction{
 
 bool installDestruction(se::State &s) {
     const auto &args = s.args();
-    if (args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
+    if (args.empty() || args.size() > 2 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
+    if (args.size() == 2 && !args[1].isBoolean()) return false;
+    destruction.scriptPreDestroy = args.size() == 2 && args[1].toBoolean() ? scriptPreDestroy : nullptr;
     destructionCallback.setObject(args[0].toObject(), true);
     cc::deferred::install(&destruction);
     return true;

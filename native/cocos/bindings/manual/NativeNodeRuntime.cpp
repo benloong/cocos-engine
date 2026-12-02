@@ -1276,7 +1276,7 @@ bool clearRestoredComponent(Value receiver) {
     Value map, ignored;
     return get(js(componentState), "restoredNodes", map) && dynamic(map, "delete", {receiver}, ignored);
 }
-bool releaseComponent(Value receiver, Value owner) {
+bool releaseComponent(Value receiver, Value owner, bool onlyRemove = false) {
     v8::TryCatch catcher(isolate());
     Value ignored, flags;
     bool ok = true;
@@ -1288,7 +1288,7 @@ bool releaseComponent(Value receiver, Value owner) {
         if (ok) ok = flags->Int32Value(context()).To(&bits);
         if (ok && !(bits & static_cast<int32_t>(cc::CCObject::Flags::DESTROYING))) ok = dynamic(owner, "emit", {key("component-removed"), receiver}, ignored);
     }
-    if (ok) ok = clearRestoredComponent(receiver) && dynamic(receiver, "_destruct", {}, ignored);
+    if (ok && !onlyRemove) ok = clearRestoredComponent(receiver) && dynamic(receiver, "_destruct", {}, ignored);
     if (!ok && catcher.HasCaught()) catcher.ReThrow();
     return ok;
 }
@@ -13590,7 +13590,9 @@ bool configure_native_node_views(Object metadata, Value& response) {
     if (setup->IsObject()) {
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
         const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
-        if (!installMember(proto, snapshot, "destroy", COMPONENT_DESTROY, 0, false, NO_SETTER, {}) || !installMember(proto, snapshot, "_destroyImmediate", COMPONENT_DESTROY_IMMEDIATE, 0, false, NO_SETTER, {}) || !installMember(proto, snapshot, "_onPreDestroy", COMPONENT_PRE_DESTROY, 0, false, NO_SETTER, {})) return false;
+        if (!installMember(proto, snapshot, "destroy", COMPONENT_DESTROY, 0, false, NO_SETTER, {}) || !installMember(proto, snapshot, "_destroyImmediate", COMPONENT_DESTROY_IMMEDIATE, 0, false, NO_SETTER, {})) return false;
+        if (!get(setup, "nativePreDestroy", value)) return false;
+        if (!value->IsFunction() && !installMember(proto, snapshot, "_onPreDestroy", COMPONENT_PRE_DESTROY, 0, false, NO_SETTER, {})) return false;
         nativeComponentCleanup = true;
     }
     if (!get(metadata, "uiComponent", setup)) return false;
@@ -13936,7 +13938,7 @@ bool invoke_native_canvas_view(se::Object* receiver, unsigned phase, bool& handl
 }
 bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se::Object* owner, bool& handled) {
     const std::string name(stage);
-    handled = (nativeObjectCleanup && name == "immediate") || (nativeComponentCleanup && (name == "timers" || name == "preDestroy" || name == "release"));
+    handled = (nativeObjectCleanup && name == "immediate") || (nativeComponentCleanup && (name == "timers" || name == "preDestroy" || name == "release" || name == "removed" || name == "destruct"));
     if (!handled) return true;
     v8::TryCatch catcher(isolate());
     Value ignored;
@@ -13947,10 +13949,14 @@ bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se
         int32_t bits;
         ok = get(target, "_objFlags", flags) && flags->Int32Value(context()).To(&bits);
         if (ok && !(bits & 1)) ok = dynamic(target, "_destroyImmediate", {}, ignored);
-    } else {
-        ok = name == "release" ? releaseComponent(target, owner ? Value(owner->_getJSObject()) : Value(v8::Null(isolate())))
-                               : dynamic(target, name == "timers" ? "unscheduleAllCallbacks" : "_onPreDestroy", {}, ignored);
-    }
+    } else if (name == "destruct") {
+        Value nodes;
+        ok = !owner || (get(js(componentState), "restoredNodes", nodes) && dynamic(nodes, "set", {target, owner->_getJSObject()}, ignored));
+        if (ok) ok = dynamic(target, "_destruct", {}, ignored);
+    } else if (name == "release" || name == "removed")
+        ok = releaseComponent(target, owner ? Value(owner->_getJSObject()) : Value(v8::Null(isolate())), name == "removed");
+    else
+        ok = dynamic(target, name == "timers" ? "unscheduleAllCallbacks" : "_onPreDestroy", {}, ignored);
     if (!ok && catcher.HasCaught()) catcher.ReThrow();
     return ok;
 }

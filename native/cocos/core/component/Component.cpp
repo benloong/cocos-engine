@@ -191,6 +191,29 @@ void Component::cancelTimers() {
 }
 
 bool Component::onPreDestroy() {
+    const auto *runtime = deferred::runtime();
+    if (_kind == Kind::Script && runtime && runtime->component && runtime->scriptPreDestroy) {
+        bool handled = false;
+        if (!runtime->scriptPreDestroy(this, handled)) return false;
+        if (handled) {
+            // An override can omit super. The Node still owns its array slot,
+            // while the default field destructor can clear the script's node.
+            auto *owner = _node;
+            _node = nullptr;
+            return runtime->component(this, deferred::Cleanup::DESTRUCT, owner);
+        }
+    }
+    return cleanComponent(true);
+}
+
+bool Component::preDestroyBase() {
+    // Built-in wrapper hooks extend resource cleanup already in progress.
+    if (_kind == Kind::Native && deferred::isCommitting(this)) return true;
+    IntrusivePtr<Component> lifetime(getRefCount() ? this : nullptr);
+    return cleanComponent(false);
+}
+
+bool Component::cleanComponent(bool legacyHook) {
     cancelTimers();
     const auto *runtime = deferred::runtime();
     if (runtime && runtime->component && !runtime->component(this, deferred::Cleanup::TIMERS, _node)) return false;
@@ -201,10 +224,12 @@ bool Component::onPreDestroy() {
         if (!invokeActivation(DESTROY, false)) return false;
     }
     releaseResources();
-    if (runtime && runtime->component && !runtime->component(this, deferred::Cleanup::PRE_DESTROY, _node)) return false;
+    if (legacyHook && runtime && runtime->component && !runtime->component(this, deferred::Cleanup::PRE_DESTROY, _node)) return false;
     auto *owner = _node;
     if (owner && !owner->removeComponent(this)) return false;
-    if (runtime && runtime->component && !runtime->component(this, deferred::Cleanup::RELEASE, owner)) return false;
+    if (runtime && runtime->component && (legacyHook || owner)) {
+        return runtime->component(this, legacyHook ? deferred::Cleanup::RELEASE : deferred::Cleanup::REMOVED, owner);
+    }
     return true;
 }
 
