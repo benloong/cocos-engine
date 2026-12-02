@@ -3297,7 +3297,8 @@ void testNativeDeferredDestroy() {
     check(a->isValid() && a->getNode() == &host, "Root flush preserves Director commit boundary");
     cc::deferred::flush();
     check(a->destroyed == 1 && !a->getNode() && !a->isValid() && a->getRefCount() == 1 &&
-          b->isValid() && !cc::isObjectValid(b, true), "commit releases native ownership and defers new requests");
+          !b->isValid() && b->destroyed == 1 && !b->getNode() && b->getRefCount() == 1,
+          "explicit nested flush commits the newly queued peer and releases both queue references");
     host.destroyImmediate();
     cc::deferred::flush();
     check(b->destroyed == 1 && !b->getNode() && b->getRefCount() == 1, "node and FIFO share immediate destruction");
