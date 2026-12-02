@@ -552,62 +552,46 @@ void Node::setParent(Node *parent, bool isKeepWorld /* = false */) {
     Node *newParent = parent;
     // Container removal may release the last owner before insertion. Keep
     // this node and both parents alive across synchronous hierarchy callbacks.
-    Node *lifetimes[]{this, oldParent, newParent};
-    bool retained[3]{};
-    for (unsigned i = 0; i < 3; ++i) {
-        retained[i] = lifetimes[i] && lifetimes[i]->getRefCount() != 0;
-        if (retained[i]) lifetimes[i]->addRef();
-    }
-    const auto release = [&] {
-        for (int i = 2; i >= 0; --i)
-            if (retained[i]) lifetimes[i]->release();
-    };
-    const auto apply = [&] {
+    IntrusivePtr<Node> lifetime(getRefCount() ? this : nullptr);
+    IntrusivePtr<Node> oldParentLifetime(oldParent && oldParent->getRefCount() ? oldParent : nullptr);
+    IntrusivePtr<Node> newParentLifetime(newParent && newParent->getRefCount() ? newParent : nullptr);
 #if CC_DEBUG > 0
-        if (oldParent && (oldParent->_objFlags & Flags::DEACTIVATING) == Flags::DEACTIVATING) {
+    if (oldParent && (oldParent->_objFlags & Flags::DEACTIVATING) == Flags::DEACTIVATING) {
+        debug::errorID(3821);
+    }
+#endif
+    destructionParent = std::move(_destructionParent);
+    _parent = newParent;
+    _siblingIndex = 0;
+    onSetParent(oldParent, isKeepWorld);
+    emit<ParentChanged>(oldParent);
+    if (oldParent) {
+        if (!(oldParent->_objFlags & Flags::DESTROYING)) {
+            index_t removeAt = getIdxOfChild(oldParent->_children, this);
+            // TODO(): DEV
+            /*if (DEV && removeAt < 0) {
+                errorID(1633);
+                return;
+            }*/
+            if (removeAt < 0) {
+                return;
+            }
+            oldParent->_children.erase(oldParent->_children.begin() + removeAt);
+            oldParent->updateSiblingIndex();
+            if (!oldParent->notifyChildChanged(this, false)) return;
+        }
+    }
+    if (newParent) {
+#if CC_DEBUG > 0
+        if ((newParent->_objFlags & Flags::DEACTIVATING) == Flags::DEACTIVATING) {
             debug::errorID(3821);
         }
 #endif
-        destructionParent = std::move(_destructionParent);
-        _parent = newParent;
-        _siblingIndex = 0;
-        onSetParent(oldParent, isKeepWorld);
-        emit<ParentChanged>(oldParent);
-        if (oldParent) {
-            if (!(oldParent->_objFlags & Flags::DESTROYING)) {
-                index_t removeAt = getIdxOfChild(oldParent->_children, this);
-                // TODO(): DEV
-                /*if (DEV && removeAt < 0) {
-                    errorID(1633);
-                    return;
-                }*/
-                if (removeAt < 0) {
-                    return;
-                }
-                oldParent->_children.erase(oldParent->_children.begin() + removeAt);
-                oldParent->updateSiblingIndex();
-                if (!oldParent->notifyChildChanged(this, false)) return;
-            }
-        }
-        if (newParent) {
-#if CC_DEBUG > 0
-            if ((newParent->_objFlags & Flags::DEACTIVATING) == Flags::DEACTIVATING) {
-                debug::errorID(3821);
-            }
-#endif
-            newParent->_children.emplace_back(this);
-            _siblingIndex = static_cast<index_t>(newParent->_children.size() - 1);
-            if (!newParent->notifyChildChanged(this, true)) return;
-        }
-        onHierarchyChanged(oldParent);
-    };
-    try {
-        apply();
-    } catch (...) {
-        release();
-        throw;
+        newParent->_children.emplace_back(this);
+        _siblingIndex = static_cast<index_t>(newParent->_children.size() - 1);
+        if (!newParent->notifyChildChanged(this, true)) return;
     }
-    release();
+    onHierarchyChanged(oldParent);
 }
 
 void Node::walk(const WalkCallback &preFunc) {
@@ -642,8 +626,7 @@ bool Node::attachComponent(Component *component) {
 #if !defined(CC_NATIVE_COMPONENT_API)
     if (!component->isManagedComponent()) return false;
 #endif
-    auto *script = dynamic_cast<ScriptComponent *>(component);
-    if (script && script->getScriptClassId().empty()) return false;
+    if (component->getKind() == Component::Kind::Script && static_cast<ScriptComponent *>(component)->getScriptClassId().empty()) return false;
     auto *implicitRoot = component->getTypeId() == RenderRoot2D::TYPE_ID ? getComponent<RenderRoot2D>() : nullptr;
     _components.emplace_back(component);
     component->_node = this;
@@ -706,8 +689,9 @@ ScriptComponent *Node::addScriptComponent(const ccstd::string &classId, uint8_t 
 
 ScriptComponent *Node::getScriptComponent(const ccstd::string &classId) const {
     for (Component *component : _components) {
-        auto *script = dynamic_cast<ScriptComponent *>(component);
-        if (script && script->getScriptClassId() == classId) return script;
+        if (component->getKind() != Component::Kind::Script) continue;
+        auto *script = static_cast<ScriptComponent *>(component);
+        if (script->getScriptClassId() == classId) return script;
     }
     return nullptr;
 }
@@ -853,33 +837,19 @@ void Node::setSiblingIndex(index_t index) {
     if (index != oldIdx) {
         // Erasing the parent-owned entry must not delete this node before
         // insertion. Public order callbacks can also detach the parent.
-        Node *lifetimes[]{this, _parent};
-        bool retained[2]{};
-        for (unsigned i = 0; i < 2; ++i) {
-            retained[i] = lifetimes[i]->getRefCount() != 0;
-            if (retained[i]) lifetimes[i]->addRef();
+        IntrusivePtr<Node> lifetime(getRefCount() ? this : nullptr);
+        IntrusivePtr<Node> parentLifetime(_parent->getRefCount() ? _parent : nullptr);
+        NodeEventProcessor::markInputOrderDirty();
+        if (oldIdx != CC_INVALID_INDEX) {
+            siblings.erase(siblings.begin() + oldIdx);
         }
-        const auto release = [&] { for (int i = 1; i >= 0; --i) if (retained[i]) lifetimes[i]->release(); };
-        const auto apply = [&] {
-            NodeEventProcessor::markInputOrderDirty();
-            if (oldIdx != CC_INVALID_INDEX) {
-                siblings.erase(siblings.begin() + oldIdx);
-            }
-            if (index < siblings.size()) {
-                siblings.insert(siblings.begin() + index, this);
-            } else {
-                siblings.emplace_back(this);
-            }
-            _parent->updateSiblingIndex();
-            emit<SiblingIndexChanged>(index);
-        };
-        try {
-            apply();
-        } catch (...) {
-            release();
-            throw;
+        if (index < siblings.size()) {
+            siblings.insert(siblings.begin() + index, this);
+        } else {
+            siblings.emplace_back(this);
         }
-        release();
+        _parent->updateSiblingIndex();
+        emit<SiblingIndexChanged>(index);
     }
 }
 

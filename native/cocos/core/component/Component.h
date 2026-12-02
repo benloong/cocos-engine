@@ -98,7 +98,7 @@ public:
     void markScriptTimerTarget(const ccstd::string &key = {});
     bool isScriptTimerTarget() const { return _scriptTimerTarget; }
     const ccstd::string &getTimerTargetKey() const { return _timerTargetKey ? *_timerTargetKey : _componentId; }
-    virtual Kind getKind() const { return Kind::Native; }
+    Kind getKind() const { return _kind; }
     virtual uint8_t getLifecycleHooks() const { return 0; }
     virtual int32_t getExecutionOrder() const { return 0; }
     bool destroy() override;
@@ -153,10 +153,13 @@ protected:
     bool _enabled{true};
 
 private:
+    friend class ScriptComponent;
+    explicit Component(Kind kind);
     friend class NodeCloneContext;
     friend class ComponentScheduler;
     uint64_t _frameRegistration{0}; // Invalidates queued registration across disable/re-enable.
     bool _scriptTimerTarget{false};
+    const Kind _kind;
     ccstd::string *_timerTargetKey{nullptr};
     friend class NodeActivator;
     friend class Node;

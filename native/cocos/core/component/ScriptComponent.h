@@ -21,7 +21,6 @@ public:
     };
     static void setFrameCallbacks(FrameCallbacks callbacks) { _frame = callbacks; }
     static void setActivationCallback(ActivationCallback callback) { _activationCallback = callback; }
-    Kind getKind() const override { return Kind::Script; }
     const ccstd::string &getScriptClassId() const { return _scriptClassId; }
     uint8_t getLifecycleHooks() const override { return _hooks; }
     // Instance fields can install hooks after the base constructor runs.
@@ -49,7 +48,7 @@ private:
     inline static ActivationCallback _activationCallback{nullptr};
     friend class Component;
     ScriptComponent(const ccstd::string &scriptClassId, uint8_t hooks, int32_t order)
-    : _scriptClassId(scriptClassId), _hooks(hooks), _order(order) {}
+    : Component(Kind::Script), _scriptClassId(scriptClassId), _hooks(hooks), _order(order) {}
     const ccstd::string _scriptClassId;
     uint8_t _hooks;
     const int32_t _order;

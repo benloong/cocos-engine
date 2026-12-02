@@ -133,7 +133,7 @@ bool NodeCloneContext::includeNode(const Node *source) {
             graph._nodes.push_back({node, nullptr});
             for (Component *component : node->getComponents()) {
                 if (!isObjectValid(component)) continue;
-                if (graph._capturing && !graph._adapter.capture && dynamic_cast<const ScriptComponent *>(component)) {
+                if (graph._capturing && !graph._adapter.capture && component->getKind() == Component::Kind::Script) {
                     graph._error = Error::SCRIPT_ADAPTER_REQUIRED;
                     return false;
                 }
@@ -360,7 +360,7 @@ Node *NodeCloneContext::cloneGraph(const Node *source, bool dontSyncChildPrefab,
     append(CloneOperation::NODE_METADATA, _nodes.size());
     append(CloneOperation::COMPONENT_METADATA, _components.size());
     for (const auto index : _componentConstructionOrder) {
-        if (dynamic_cast<const ScriptComponent *>(_components[index].source)) plan.operations.push_back({CloneOperation::SCRIPT, static_cast<uint32_t>(index)});
+        if (_components[index].source->getKind() == Component::Kind::Script) plan.operations.push_back({CloneOperation::SCRIPT, static_cast<uint32_t>(index)});
     }
     append(CloneOperation::VALIDATE_NODE_TARGET, _nodes.size());
     append(CloneOperation::VALIDATE_COMPONENT_TARGET, _components.size());
@@ -429,7 +429,7 @@ bool NodeCloneContext::constructNode(size_t index, Node *redirect) {
 
 bool NodeCloneContext::constructComponent(size_t index) {
     auto &pair = _components[index];
-    const auto *script = dynamic_cast<const ScriptComponent *>(pair.source);
+    const auto *script = pair.source->getKind() == Component::Kind::Script ? static_cast<const ScriptComponent *>(pair.source) : nullptr;
     auto *target = !_capturing && script && _adapter.create ? _adapter.create(_adapter.data, script, *this) : pair.source->createCloneInstance();
     if (!target && !_capturing && script && _adapter.create) {
         _error = Error::COPY_FAILED;

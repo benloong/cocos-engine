@@ -55,9 +55,13 @@ bool Component::copyCloneState(Component &target, NodeCloneContext &context) con
     return true;
 }
 
-Component::Component()
+Component::Component() : Component(Kind::Native) {}
+
+Component::Component(Kind kind)
+: _kind(kind)
 #if defined(CC_NATIVE_COMPONENT_API)
-: _componentId(nextComponentId())
+  ,
+  _componentId(nextComponentId())
 #endif
 {
 }
