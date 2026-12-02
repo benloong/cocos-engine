@@ -658,9 +658,8 @@ bool Node::attachCreatedComponent(Component *created) {
         if (component->getNode() != this) return false;
     }
     if (isActiveInHierarchy()) {
-        if (auto *runtime = NodeActivator::getRuntime()) {
-            runtime->activateComponent(component.get());
-        }
+        auto *runtime = NodeActivator::getRuntime();
+        if (runtime && !runtime->activateComponent(component.get())) return false;
     }
     return component->getNode() == this;
 }

@@ -101,6 +101,36 @@ void hookQueryContract() {
     }
     cc::ScriptComponent::setFrameCallbacks({});
 }
+void directMountContract() {
+    using Flags = cc::CCObject::Flags;
+    cc::NodeActivator activator({[](cc::Component *, bool) { return true; }, [](cc::Node *, bool) { return true; }});
+    cc::NodeActivator::setRuntime(&activator);
+    for (auto hook : {Hook::PRELOAD, Hook::LOAD, Hook::ENABLE}) {
+        cc::Node host("direct activation");
+        check(activator.activateNode(&host, true), "activate empty host");
+        failedHook = hook;
+        calls.clear();
+        check(!host.addScriptComponent("A", hook), "direct creation reports the failed activation");
+        auto *component = host.getScriptComponent("A");
+        check(component && component->getNode() == &host && component->getRefCount() == 1 &&
+                  host.getComponents().size() == 1 && activator.getActivationDepth() == 0,
+              "failed direct activation leaves exactly the Node's mounted claim");
+        check(calls == "A:" + std::to_string(hook) + ";" &&
+                  !!(component->_objFlags & Flags::IS_PRELOAD_STARTED) &&
+                  !!(component->_objFlags & Flags::IS_ON_LOAD_STARTED) == (hook != Hook::PRELOAD) &&
+                  !!(component->_objFlags & Flags::IS_ON_LOAD_CALLED) == (hook == Hook::ENABLE) &&
+                  !(component->_objFlags & Flags::IS_ON_ENABLE_CALLED),
+              "failed direct hook stops before later lifecycle flags");
+        failedHook = Hook::DESTROY;
+        calls.clear();
+        check(activator.activateNode(&host, false) && activator.activateNode(&host, true), "reactivate after direct failure");
+        check(calls == (hook == Hook::ENABLE ? "A:" + std::to_string(hook) + ";" : "") &&
+                  host.getScriptComponent("A") == component && !!(component->_objFlags & Flags::IS_ON_ENABLE_CALLED),
+              "retry uses the mounted instance and preserves one-shot hook state");
+    }
+    cc::NodeActivator::setRuntime(nullptr);
+}
+
 void activationContract() {
     for (auto hook : {Hook::PRELOAD, Hook::LOAD, Hook::ENABLE}) {
         for (bool reported : {false, true}) {
@@ -253,6 +283,7 @@ void interruptionContract() {
 } // namespace
 int main() {
     cc::ScriptComponent::setActivationCallback(activate);
+    directMountContract();
     activationContract();
     // No activation hooks in these frame-only receivers.
     cc::ScriptComponent::setFrameCallbacks({nullptr, invoke});
