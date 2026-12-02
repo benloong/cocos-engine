@@ -78,7 +78,10 @@ bool flush() {
     // flushes, but looks up each entry in the live queue.
     const auto count = objectsToDestroy.size();
     for (size_t index = 0; index < count; ++index) {
-        if (index >= objectsToDestroy.size()) return false;
+        if (index >= objectsToDestroy.size()) {
+            if (callbacks && callbacks->reportMissingEntry) callbacks->reportMissingEntry();
+            return false;
+        }
         // A callback may drain or reallocate the queue before it returns.
         const auto entry = objectsToDestroy[index];
         if (entry.object) {

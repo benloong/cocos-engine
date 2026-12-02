@@ -22,6 +22,7 @@ struct Callbacks {
     // Compatibility adapters can retain their older event route. Pure native
     // runtimes publish the node event directly when this hook is absent.
     bool (*nativeNodeEvents)(){nullptr};
+    void (*reportMissingEntry)(){nullptr};
 };
 void install(const Callbacks *callbacks);
 const Callbacks *runtime();

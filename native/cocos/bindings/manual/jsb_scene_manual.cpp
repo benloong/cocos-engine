@@ -1690,6 +1690,12 @@ const cc::deferred::Callbacks destruction{
         return true;
     },
     [] { return cc::bindings::hasNativeNodeCleanup(); },
+    [] {
+        se::AutoHandleScope scope;
+        // The Web loop reads _objFlags on the missing slot. The script-side
+        // immediate handler performs that same read with the VM's undefined.
+        destructionCallback.toObject()->call({se::Value::Undefined, se::Value("immediate")}, nullptr);
+    },
 };
 
 bool installDestruction(se::State &s) {
