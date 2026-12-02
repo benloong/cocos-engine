@@ -1612,30 +1612,36 @@ cc::ComponentScheduler::BatchResult invokeScriptBatch(cc::Component *const *comp
                : Result::FAILED;
 }
 
-size_t interruptScriptBatch() {
+bool interruptScriptBatch(size_t &count) {
     se::AutoHandleScope scope;
     se::Value entered;
-    if (!frameBatchCallback.toObject()->call({}, nullptr, &entered) || !entered.isNumber()) return 0;
-    return entered.toUint32();
+    if (!frameBatchCallback.toObject()->call({}, nullptr, &entered) || !entered.isNumber()) return false;
+    count = entered.toUint32();
+    return true;
 }
 
 bool installComponentFrames(se::State &s) {
     const auto &args = s.args();
     if (args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
-    frameCallback.setObject(args[0].toObject(), true);
     #if defined(CC_NATIVE_DIRECTOR)
     se::Value prototype, report;
-    if (args[0].toObject()->getProperty("componentPrototype", &prototype) && prototype.isObject() && args[0].toObject()->getProperty("reportLookupError", &report) && report.isObject() && report.toObject()->isFunction()) {
+    const bool lookup = args[0].toObject()->getProperty("componentPrototype", &prototype) && prototype.isObject() && args[0].toObject()->getProperty("reportLookupError", &report) && report.isObject() && report.toObject()->isFunction();
+    #endif
+    if (!frameScheduler.setScriptBatch({})) return false;
+    frameCallback.setObject(args[0].toObject(), true);
+    #if defined(CC_NATIVE_DIRECTOR)
+    frameComponentPrototype.setUndefined();
+    frameLookupError.setUndefined();
+    if (lookup) {
         frameComponentPrototype.setObject(prototype.toObject(), true);
         frameLookupError.setObject(report.toObject(), true);
     }
     #endif
-    frameScheduler.setScriptBatch({});
     frameBatchCallback.setUndefined();
     se::Value batch;
     if (args[0].toObject()->getProperty("invokeBatch", &batch) && batch.isObject() && batch.toObject()->isFunction()) {
         frameBatchCallback.setObject(batch.toObject(), true);
-        frameScheduler.setScriptBatch({invokeScriptBatch, interruptScriptBatch, clearFrameReceivers});
+        if (!frameScheduler.setScriptBatch({invokeScriptBatch, interruptScriptBatch, clearFrameReceivers})) return false;
     }
     cc::ScriptComponent::setFrameCallbacks({scriptFrameHooks, invokeScriptFrame});
     activator.setFrameScheduler(&frameScheduler);
@@ -1647,7 +1653,7 @@ bool componentFramePhase(se::State &s) {
     const auto &args = s.args();
     if (args.empty() || !args[0].isNumber() || !activator.getFrameScheduler()) return false;
     switch (args[0].toUint32()) {
-        case 0: frameScheduler.reset(); break;
+        case 0: return frameScheduler.reset();
         case cc::Component::START: return frameScheduler.startPhase();
         case cc::Component::UPDATE:
         case cc::Component::LATE_UPDATE:

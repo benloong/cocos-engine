@@ -16,13 +16,13 @@ public:
     ComponentScheduler &operator=(const ComponentScheduler &) = delete;
 
     bool enable(Component *component);
-    void remove(Component *component);
-    void reset();
+    bool remove(Component *component);
+    bool reset();
     // false aborts the phase and its caller, without another script call.
     bool startPhase();
     bool updatePhase(double dt);
     bool lateUpdatePhase(double dt);
-    bool hasActiveScriptRun() const { return _runningGroup != nullptr; }
+    bool hasActiveScriptRun() const { return _runningRun != nullptr; }
     enum class BatchResult {
         UNAVAILABLE, // No callback entered; individual dispatch is permitted.
         COMPLETED,   // Includes user errors already reported like Web.
@@ -31,12 +31,14 @@ public:
     };
     struct ScriptBatch {
         BatchResult (*invoke)(Component *const *, size_t, Component::Hook, double);
-        size_t (*interrupt)(); // Stop after the running callback and return the number entered.
+        // false aborts the mutation; entered is usable only on success.
+        bool (*interrupt)(size_t &entered);
         void (*invalidateReceivers)(){nullptr};
     };
-    void setScriptBatch(ScriptBatch callbacks) {
-        invalidateScriptRuns();
+    bool setScriptBatch(ScriptBatch callbacks) {
+        if (!invalidateScriptRuns()) return false;
         _scriptBatch = callbacks;
+        return true;
     }
 
 private:
@@ -66,12 +68,17 @@ private:
     bool startDeferred();
     BatchResult invokeScriptRun(Group &group, Component::Hook hook, double dt);
     friend class Component; // A pending destroy can invalidate a queued target before its removal.
-    size_t interruptScriptRun();
-    void invalidateScriptRuns();
+    bool interruptScriptRun();
+    bool invalidateScriptRuns();
 
+    struct ScriptRun {
+        Group *group;
+        size_t length;
+        // Survives unlinking on interruption, until the adapter returns.
+        bool failed{false};
+    };
     ScriptBatch _scriptBatch{};
-    Group *_runningGroup{nullptr};
-    size_t _runLength{0};
+    ScriptRun *_runningRun{nullptr};
     Groups _start;
     Groups _update;
     Groups _lateUpdate;

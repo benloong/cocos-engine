@@ -83,7 +83,7 @@ bool ComponentScheduler::registerHooks(Component *component, uint64_t registrati
 }
 
 bool ComponentScheduler::enable(Component *component) {
-    invalidateScriptRuns();
+    if (!invalidateScriptRuns()) return false;
     const auto registration = ++component->_frameRegistration;
     if (_updating) {
         _deferred.entries.push_back({component, registration});
@@ -93,8 +93,8 @@ bool ComponentScheduler::enable(Component *component) {
     return registerHooks(component, registration);
 }
 
-void ComponentScheduler::remove(Component *component) {
-    invalidateScriptRuns();
+bool ComponentScheduler::remove(Component *component) {
+    if (!invalidateScriptRuns()) return false;
     const auto group = groupIndex(component->getExecutionOrder());
     ++component->_frameRegistration;
     auto &pending = _deferred.entries;
@@ -109,30 +109,37 @@ void ComponentScheduler::remove(Component *component) {
     _start[group].remove(component, true);
     _update[group].remove(component, group == 1);
     _lateUpdate[group].remove(component, group == 1);
+    return true;
 }
 
-void ComponentScheduler::reset() {
-    invalidateScriptRuns();
+bool ComponentScheduler::reset() {
+    if (!invalidateScriptRuns()) return false;
     ++_generation;
     _updating = false;
     _deferred.clear();
     for (auto *groups : {&_start, &_update, &_lateUpdate}) {
         for (auto &group : *groups) group.clear();
     }
+    return true;
 }
 
-void ComponentScheduler::invalidateScriptRuns() {
-    interruptScriptRun();
+bool ComponentScheduler::invalidateScriptRuns() {
+    if (!interruptScriptRun()) return false;
     if (_scriptBatch.invalidateReceivers) _scriptBatch.invalidateReceivers();
+    return true;
 }
 
-size_t ComponentScheduler::interruptScriptRun() {
-    if (!_runningGroup) return 0;
-    auto *group = _runningGroup;
-    _runningGroup = nullptr;
-    const size_t entered = std::min(_runLength, _scriptBatch.interrupt());
-    group->next += entered;
-    return entered;
+bool ComponentScheduler::interruptScriptRun() {
+    if (!_runningRun) return true;
+    auto *run = _runningRun;
+    _runningRun = nullptr;
+    size_t entered = 0;
+    if (!_scriptBatch.interrupt || !_scriptBatch.interrupt(entered)) {
+        run->failed = true;
+        return false;
+    }
+    run->group->next += std::min(run->length, entered);
+    return true;
 }
 
 ComponentScheduler::BatchResult ComponentScheduler::invokeScriptRun(Group &group, Hook hook, double dt) {
@@ -143,26 +150,24 @@ ComponentScheduler::BatchResult ComponentScheduler::invokeScriptRun(Group &group
     auto **first = group.entries.data() + group.next;
     while (count < limit && first[count]->getKind() == Component::Kind::Script && isObjectValid(first[count], true)) ++count;
     if (count < 2) return BatchResult::UNAVAILABLE;
-    _runningGroup = &group;
-    _runLength = count;
+    ScriptRun run{&group, count};
+    _runningRun = &run;
     const auto result = _scriptBatch.invoke(first, count, hook, dt);
-    if (result == BatchResult::FAILED || (result == BatchResult::CANCELLED && _runningGroup)) {
+    if (run.failed || result == BatchResult::FAILED || (result == BatchResult::CANCELLED && _runningRun)) {
         // A failure may leave a script exception pending. Do not call the
         // interrupt callback to ask how far it got, or retry individually.
-        _runningGroup = nullptr;
-        _runLength = 0;
+        _runningRun = nullptr;
         return BatchResult::FAILED;
     }
     // remove/reset or a reentrant phase already synchronized the live cursor.
-    if (!_runningGroup) return BatchResult::CANCELLED;
-    _runningGroup = nullptr;
-    _runLength = 0;
+    if (!_runningRun) return BatchResult::CANCELLED;
+    _runningRun = nullptr;
     if (result == BatchResult::COMPLETED) group.next += count;
     return result;
 }
 
 bool ComponentScheduler::invoke(Groups &groups, Hook hook, double dt) {
-    interruptScriptRun();
+    if (!interruptScriptRun()) return false;
     const auto generation = _generation;
     for (auto &group : groups) {
         if (hook == Hook::START && &group != &groups[1]) {

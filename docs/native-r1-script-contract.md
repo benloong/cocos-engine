@@ -185,6 +185,18 @@ SDK 使用本轮实际 JSB 产物（SHA256 e07404506510420722bcee4dbe8860651033c
 
 复跑：先构建当前 Windows Release 播放器及对应 Native SDK，保留指纹失败原日志；在干净产品源码上运行 run-ccobject-lifecycle-baseline.cjs native <新输出目录> <player> <含该SDK的数据目录>，再用 verify-ccobject-lifecycle-baseline.cjs 对照本目录冻结 ccobject-web-release.json。未知指纹数据只用于本节诊断。
 
+## 批次取消结果合同节点（2026-12-02）
+
+接续 8e6b984f02。[合同/源码/结果](acceptance/native-r1-20261202/interruption-result-contract.json)、[日志（含修复前失败）](acceptance/native-r1-20261202/interruption-result-contract-logs.json.gz)。原 interruptScriptBatch 将 se::Object::call 失败折算为0项，导致 reentrant reset/remove/enable/替换继续提交。本节点改为 bool + entered 输出；成功0项与失败分开。失败不推进游标，不运行后续 invalidateReceivers、不回放，也不提交本次调度器变更。
+
+每次批次调用的 Native 栈状态保留失败位：取消入口先解除活动游标，错误沿正常返回传播；即使外层适配错误返回 COMPLETED，仍将该阶段视作 FAILED。没有 JS 错误值存储、se 扩展或新的隔离层。reset/remove/setScriptBatch/阶段入口、Component 销毁、NodeActivator 调度及 Node 卸载传递实际结果；卸载失败不继续移除数组/包装。替换回调先完成旧批次取消，取消失败保留原 frame callback 与查询元数据。没有改共享缓冲区、actor、身份或 Web/JSB TS。
+
+无 VM 新增12组（update/lateUpdate × reset/remove/enable/替换/start/update 重入）；失败输出即使写入99也不可提交，队列 owning 引用保留，显式恢复后按 AB 执行。真实原 se/V8 通用路径与 Director ON 的两次新进程各跑10组（update/lateUpdate × reset/start/卸载/替换/销毁），验证原 Symbol、没有额外轮询/回放、原回调保留与恢复。父版本播放器在同探针第一组 reset 恢复断言失败，日志先记录业务断言，再因夹具中止出现30秒 runner 超时；保留该失败，不记作产品崩溃。
+
+原合同/组件/Director 模型、真实 VM 组件与 RichText 100轮/12800包装/10个GC检查点通过；SceneRuntime、ObjectCommit 各两轮 VM 通过。语言扫描仍为 RTTI 26、Exception 36、既有 Curve 错误1、10条仅诊断包含边。当前源码72项在提交后另采，不将上一轮58/11/3直接标作本节点通过。
+
+本轮另确认原始 se 的可选属性缺口：V8 getProperty 对“缺失”和“查询失败”均返回 false，JSVM 对 undefined 也返回 false。现有 activation/frame 安装入口的可选 getter 因而不能用原 API 直接判断失败；该缺口保持开放，不通过新增 se API、后台异常句柄或 V8 特化查询来补洞。后续须明确安装元数据的受支持合同；物理释放、逐阶段对象状态及完整回滚继续由 R2 验证。R1 尚未签收。
+
 ## 约束：沿用原始 se，不新增功能
 
 所有 R1 之后的新实现只使用 `d0a2554f5` 中原始 `se` 已有的基础功能，见[总计划不变约束12](native-binding-convergence-plan.md)。本文先前把"补异常句柄、newTarget 构造、Symbol"列为 `se` 扩展，现撤销；它们改记为 `se` 的既有限制。

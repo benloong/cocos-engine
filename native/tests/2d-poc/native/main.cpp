@@ -3250,7 +3250,7 @@ void testMixedScriptFrameRuns() {
                                   entered = 0;
                                   return cc::ComponentScheduler::BatchResult::COMPLETED;
                               },
-                              [] { return std::exchange(entered, 0U); }});
+                              [](size_t &count) { count = std::exchange(entered, 0U); return true; }});
     runtime.setFrameScheduler(&scheduler);
     cc::NodeActivator::setRuntime(&runtime);
     runtime.activateNode(&host, true);

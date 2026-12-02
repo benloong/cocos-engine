@@ -110,7 +110,7 @@ bool NodeActivator::enable(Component *component, bool batch) {
 }
 
 bool NodeActivator::schedule(Component *component, bool enabled) {
-    if (_scheduler && !enabled) _scheduler->remove(component);
+    if (_scheduler && !enabled && !_scheduler->remove(component)) return false;
     if (auto *timers = Director::getInstance()->getScheduler()) timers->setPaused(component->getTimerTargetKey(), !enabled);
     else if (!_callbacks.schedule(component, enabled)) return false;
     if (_scheduler && enabled && !!(component->_objFlags & Flags::IS_ON_ENABLE_CALLED)) return _scheduler->enable(component);
@@ -162,7 +162,7 @@ bool NodeActivator::activateComponent(Component *component) {
     return ok;
 }
 
-void NodeActivator::componentWillUnmount(Component *component) {
+bool NodeActivator::componentWillUnmount(Component *component) {
     for (auto *task = _current; task; task = task->parent) {
         task->preload.cancel(Flags::IS_PRELOAD_STARTED, component);
         task->load.cancel(Flags::IS_ON_LOAD_STARTED, component);
@@ -172,9 +172,9 @@ void NodeActivator::componentWillUnmount(Component *component) {
     // frame target while the mounted receiver is still rooted.
     if (Transition::contains(_transition, component, false) && !!(component->_objFlags & Flags::IS_ON_ENABLE_CALLED)) {
         component->_objFlags &= ~Flags::IS_ON_ENABLE_CALLED;
-        schedule(component, false);
+        return schedule(component, false);
     } else {
-        setEffectiveEnabled(component, false);
+        return setEffectiveEnabled(component, false);
     }
 }
 

@@ -24,7 +24,7 @@ public:
     ComponentScheduler *getFrameScheduler() const { return _scheduler; }
     bool activateNode(Node *node, bool active);
     bool activateComponent(Component *component);
-    void componentWillUnmount(Component *component);
+    bool componentWillUnmount(Component *component);
     bool setEffectiveEnabled(Component *component, bool enabled);
 
 private:

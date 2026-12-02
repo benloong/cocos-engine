@@ -693,7 +693,7 @@ bool Node::removeComponent(Component *component) {
     if (it == _components.end()) return false;
     if (auto *runtime = NodeActivator::getRuntime()) {
         // onDisable can mutate the array, including removing this very entry.
-        runtime->componentWillUnmount(component);
+        if (!runtime->componentWillUnmount(component)) return false;
         it = std::find(_components.begin(), _components.end(), component);
         if (it == _components.end()) return true;
     }

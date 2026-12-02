@@ -156,7 +156,9 @@ bool Component::destroy() {
 #endif
     if (!isObjectValid(this, true) || deferred::isCommitting(this) || !CCObject::destroy()) return false;
     if (auto *activator = NodeActivator::getRuntime()) {
-        if (auto *scheduler = activator->getFrameScheduler()) scheduler->interruptScriptRun();
+        if (auto *scheduler = activator->getFrameScheduler()) {
+            if (!scheduler->interruptScriptRun()) return false;
+        }
         if (deferred::runtime() && _node && _node->isActiveInHierarchy() && _enabled && !activator->setEffectiveEnabled(this, false)) return false;
     }
     return true;
@@ -197,7 +199,7 @@ bool Component::onPreDestroy() {
     releaseResources();
     if (runtime && runtime->component && !runtime->component(this, deferred::Cleanup::PRE_DESTROY, _node)) return false;
     auto *owner = _node;
-    if (owner) owner->removeComponent(this);
+    if (owner && !owner->removeComponent(this)) return false;
     if (runtime && runtime->component && !runtime->component(this, deferred::Cleanup::RELEASE, owner)) return false;
     return true;
 }

@@ -46,9 +46,10 @@ Result batch(cc::Component *const *, size_t count, Hook, double) {
     if (cancelBatch) currentScheduler->reset();
     return batchResult;
 }
-size_t interrupt() {
+bool interrupt(size_t &entered) {
     ++interruptions;
-    return 0;
+    entered = 0;
+    return true;
 }
 bool query(const cc::ScriptComponent *component, uint8_t &hooks) {
     calls += "Q" + component->getScriptClassId();
@@ -162,6 +163,50 @@ void frameContract() {
     failFrame = false;
     scheduler.reset();
 }
+void interruptionContract() {
+    // The adapter can fail after a reentrant request. Even a nominally
+    // completed outer adapter must then fail without replay or invalidation.
+    static unsigned operation, invalidations;
+    static bool mutationResult;
+    static cc::Component *target;
+    for (auto hook : {Hook::UPDATE, Hook::LATE_UPDATE}) {
+        for (operation = 0; operation != 6; ++operation) {
+            cc::Node host("interrupt result");
+            cc::ComponentScheduler scheduler;
+            currentScheduler = &scheduler;
+            cc::NodeActivator activator({[](cc::Component *, bool) { return true; }, [](cc::Node *, bool) { return true; }});
+            activator.setFrameScheduler(&scheduler);
+            target = host.addScriptComponent("A", hook);
+            host.addScriptComponent("B", hook);
+            check(activator.activateNode(&host, true) && scheduler.startPhase(), "interruption receivers activated");
+            check(scheduler.setScriptBatch({[](cc::Component *const *, size_t, Hook, double) {
+                                                ++batches;
+                                                switch (operation) {
+                                                    case 0: mutationResult = currentScheduler->reset(); break;
+                                                    case 1: mutationResult = currentScheduler->remove(target); break;
+                                                    case 2: mutationResult = currentScheduler->enable(target); break;
+                                                    case 3: mutationResult = currentScheduler->setScriptBatch({}); break;
+                                                    case 4: mutationResult = currentScheduler->startPhase(); break;
+                                                    default: mutationResult = currentScheduler->updatePhase(0.1); break;
+                                                }
+                                                return Result::COMPLETED;
+                                            },
+                                            [](size_t &entered) { ++interruptions; entered = 99; return false; },
+                                            [] { ++invalidations; }}),
+                  "install failing interruption adapter");
+            calls.clear();
+            invalidations = interruptions = batches = 0;
+            const bool result = hook == Hook::UPDATE ? scheduler.updatePhase(0.1) : scheduler.lateUpdatePhase(0.1);
+            check(!result && !mutationResult, "interruption failure reaches mutation and outer phase");
+            check(batches == 1 && interruptions == 1 && invalidations == 0 && calls.empty(), "failure has no invalidation, peer query, poll or replay");
+            check(!scheduler.hasActiveScriptRun(), "failed run no longer exposes its stack cursor");
+            check(scheduler.setScriptBatch({}), "explicit recovery replaces callbacks after return");
+            calls.clear();
+            check((hook == Hook::UPDATE ? scheduler.updatePhase(0.1) : scheduler.lateUpdatePhase(0.1)) && calls == "AB", "failed mutation retained both owning queue entries");
+            check(scheduler.reset(), "reset after explicit recovery");
+        }
+    }
+}
 } // namespace
 int main() {
     cc::ScriptComponent::setActivationCallback(activate);
@@ -169,9 +214,10 @@ int main() {
     // No activation hooks in these frame-only receivers.
     cc::ScriptComponent::setFrameCallbacks({nullptr, invoke});
     frameContract();
+    interruptionContract();
     hookQueryContract();
     cc::ScriptComponent::setFrameCallbacks({});
     cc::ScriptComponent::setActivationCallback(nullptr);
-    std::printf("CALLBACK_CONTRACT_OK activation=5 frame=7 query=4 VM=not-started\n");
+    std::printf("CALLBACK_CONTRACT_OK activation=5 frame=7 query=4 interruption=12 VM=not-started\n");
     return 0;
 }
