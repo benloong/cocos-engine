@@ -3182,14 +3182,15 @@ void testNativeFrameScheduler() {
     struct RegisteringProbe final : cc::Component {
         mutable cc::Component *toggle{nullptr};
         int updates{0};
-        uint8_t getFrameHooks() const override {
+        bool getFrameHooks(uint8_t &hooks) const override {
             if (toggle) {
                 auto *target = toggle;
                 toggle = nullptr;
                 target->setEnabled(false);
                 target->setEnabled(true);
             }
-            return UPDATE;
+            hooks = UPDATE;
+            return true;
         }
         void invokeUpdate(float) override { ++updates; }
     };

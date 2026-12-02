@@ -16,7 +16,7 @@ public:
     // result propagates immediately; the core neither inspects nor clears it.
     using ActivationCallback = bool (*)(ScriptComponent *, Hook, bool batch);
     struct FrameCallbacks {
-        uint8_t (*hooks)(const ScriptComponent *);
+        bool (*hooks)(const ScriptComponent *, uint8_t &);
         bool (*invoke)(ScriptComponent *, Hook, double);
     };
     static void setFrameCallbacks(FrameCallbacks callbacks) { _frame = callbacks; }
@@ -32,7 +32,11 @@ private:
     Component *createCloneInstance() const override {
         return Component::create<ScriptComponent>(_scriptClassId, _hooks, _order);
     }
-    uint8_t getFrameHooks() const override { return _frame.hooks ? _frame.hooks(this) : _hooks; }
+    bool getFrameHooks(uint8_t &hooks) const override {
+        if (_frame.hooks) return _frame.hooks(this, hooks);
+        hooks = _hooks;
+        return true;
+    }
     bool invokeFrame(Hook hook, double dt) override {
         return !_frame.invoke || _frame.invoke(this, hook, dt);
     }

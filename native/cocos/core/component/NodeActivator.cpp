@@ -113,7 +113,7 @@ bool NodeActivator::schedule(Component *component, bool enabled) {
     if (_scheduler && !enabled) _scheduler->remove(component);
     if (auto *timers = Director::getInstance()->getScheduler()) timers->setPaused(component->getTimerTargetKey(), !enabled);
     else if (!_callbacks.schedule(component, enabled)) return false;
-    if (_scheduler && enabled && !!(component->_objFlags & Flags::IS_ON_ENABLE_CALLED)) _scheduler->enable(component);
+    if (_scheduler && enabled && !!(component->_objFlags & Flags::IS_ON_ENABLE_CALLED)) return _scheduler->enable(component);
     return true;
 }
 

@@ -67,28 +67,30 @@ void ComponentScheduler::Deferred::clear() {
     entries.clear();
 }
 
-void ComponentScheduler::registerHooks(Component *component, uint64_t registration) {
-    if (component->_frameRegistration != registration) return;
+bool ComponentScheduler::registerHooks(Component *component, uint64_t registration) {
+    if (component->_frameRegistration != registration) return true;
     const auto generation = _generation;
-    const auto hooks = component->getFrameHooks();
+    uint8_t hooks = 0;
+    if (!component->getFrameHooks(hooks)) return false;
     // A script accessor can disable or detach the component during lookup.
     if (generation != _generation || registration != component->_frameRegistration ||
-        !component->getNode() || !isObjectValid(component, true) || !(component->_objFlags & Flags::IS_ON_ENABLE_CALLED)) return;
+        !component->getNode() || !isObjectValid(component, true) || !(component->_objFlags & Flags::IS_ON_ENABLE_CALLED)) return true;
     const auto group = groupIndex(component->getExecutionOrder());
     if ((hooks & Hook::START) && !(component->_objFlags & Flags::IS_START_CALLED)) _start[group].append(component);
     if (hooks & Hook::UPDATE) _update[group].insertOrdered(component);
     if (hooks & Hook::LATE_UPDATE) _lateUpdate[group].insertOrdered(component);
+    return true;
 }
 
-void ComponentScheduler::enable(Component *component) {
+bool ComponentScheduler::enable(Component *component) {
     invalidateScriptRuns();
     const auto registration = ++component->_frameRegistration;
     if (_updating) {
         _deferred.entries.push_back({component, registration});
         component->addRef();
-    } else {
-        registerHooks(component, registration);
+        return true;
     }
+    return registerHooks(component, registration);
 }
 
 void ComponentScheduler::remove(Component *component) {
@@ -204,7 +206,16 @@ bool ComponentScheduler::startDeferred() {
     Deferred pending;
     pending.entries.swap(_deferred.entries);
     for (const auto &entry : pending.entries) {
-        registerHooks(entry.component, entry.registration);
+        if (!registerHooks(entry.component, entry.registration)) {
+            if (generation == _generation) {
+                // Web clears its deferred list only after every query succeeds.
+                // Keep its owning entries before requests made during lookup.
+                pending.entries.insert(pending.entries.end(), _deferred.entries.begin(), _deferred.entries.end());
+                _deferred.entries.clear();
+                pending.entries.swap(_deferred.entries);
+            }
+            return false;
+        }
         if (generation != _generation) return true;
     }
     return invoke(_start, Hook::START, 0);

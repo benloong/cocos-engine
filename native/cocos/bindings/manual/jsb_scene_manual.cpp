@@ -1497,9 +1497,10 @@ bool trackComponentTimers(se::State &s) {
 }
 SE_BIND_FUNC(trackComponentTimers)
 
-uint8_t scriptFrameHooks(const cc::ScriptComponent *component) {
+bool scriptFrameHooks(const cc::ScriptComponent *component, uint8_t &result) {
     auto found = mountedReceivers.find(component);
-    if (found == mountedReceivers.end()) return 0;
+    if (found == mountedReceivers.end()) return false;
+    result = 0;
     se::AutoHandleScope scope;
     #if defined(CC_NATIVE_DIRECTOR)
     if (frameComponentPrototype.isObject() && frameLookupError.isObject()) {
@@ -1550,19 +1551,24 @@ uint8_t scriptFrameHooks(const cc::ScriptComponent *component) {
             if (ok) ok = receiver->Get(context, name).ToLocal(&value);
             if (ok && value->IsFunction()) hooks |= bits[i];
         }
-        if (ok) return hooks;
+        if (ok) {
+            result = hooks;
+            return true;
+        }
         if (catcher.HasCaught()) {
             se::Value error;
             se::internal::jsToSeValue(isolate, catcher.Exception(), &error);
             catcher.Reset();
-            frameLookupError.toObject()->call({error}, nullptr);
+            if (frameLookupError.toObject()->call({error}, nullptr)) return true;
+            if (catcher.HasCaught()) catcher.ReThrow();
         }
-        return 0;
+        return false;
     }
     #endif
     se::Value hooks;
-    if (!frameCallback.toObject()->call({found->second, se::Value(0)}, nullptr, &hooks) || !hooks.isNumber()) return 0;
-    return hooks.toUint8();
+    if (!frameCallback.isObject() || !frameCallback.toObject()->call({found->second, se::Value(0)}, nullptr, &hooks) || !hooks.isNumber()) return false;
+    result = hooks.toUint8();
+    return true;
 }
 
 bool invokeScriptFrame(cc::ScriptComponent *component, cc::Component::Hook hook, double dt) {

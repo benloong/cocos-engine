@@ -15,7 +15,7 @@ public:
     ComponentScheduler(const ComponentScheduler &) = delete;
     ComponentScheduler &operator=(const ComponentScheduler &) = delete;
 
-    void enable(Component *component);
+    bool enable(Component *component);
     void remove(Component *component);
     void reset();
     // false aborts the phase and its caller, without another script call.
@@ -61,7 +61,7 @@ private:
         ~Deferred() { clear(); }
         void clear();
     };
-    void registerHooks(Component *component, uint64_t registration);
+    bool registerHooks(Component *component, uint64_t registration);
     bool invoke(Groups &groups, Component::Hook hook, double dt);
     bool startDeferred();
     BatchResult invokeScriptRun(Group &group, Component::Hook hook, double dt);

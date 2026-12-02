@@ -131,7 +131,12 @@ protected:
     // batch error). false stops the caller; it must not call script again.
     // The adapter owns any pending script exception, never the core.
     virtual bool invokeActivation(Hook hook, bool batch);
-    virtual uint8_t getFrameHooks() const { return getLifecycleHooks(); }
+    // A successful query may return no hooks. On false, the output is not
+    // usable and the caller must stop without another script call.
+    virtual bool getFrameHooks(uint8_t &hooks) const {
+        hooks = getLifecycleHooks();
+        return true;
+    }
     virtual bool invokeFrame(Hook hook, double dt);
     virtual void invokePreload() {}
     virtual void invokeOnLoad() {}

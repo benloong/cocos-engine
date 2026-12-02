@@ -1,0 +1,203 @@
+{
+  "date": "2026-12-02",
+  "originalCommit": "d0a2554f5c7bf049d234e2905e4048cd3154c01e",
+  "parentCommit": "e631546b5a36d4c154e4cfcafaee73d0d0dbf1e6",
+  "source": [
+    {
+      "file": "native/cocos/bindings/manual/jsb_scene_manual.cpp",
+      "sha256": "bd8d4741e60b5c49ca89a7a940f48c6b26c4a8437e02efe992a518a613a2055a"
+    },
+    {
+      "file": "native/cocos/core/component/Component.h",
+      "sha256": "432a60f10d5ded9a6d70e8d0d9cc11870b180a09c30251f46d6fff8e6e2165c1"
+    },
+    {
+      "file": "native/cocos/core/component/ComponentScheduler.cpp",
+      "sha256": "eb562a0d90585a16f7d5b3301df70140c4c2d4912dc82a88893e0263e089e406"
+    },
+    {
+      "file": "native/cocos/core/component/ComponentScheduler.h",
+      "sha256": "0b57546058dd6dfe3e696c4efb9902acdc57d56c2d98ccbcf60d89edbeea1d84"
+    },
+    {
+      "file": "native/cocos/core/component/NodeActivator.cpp",
+      "sha256": "724641f29fe4c114471a884b9af6deea80f510c769094015fb6ca06d09e59105"
+    },
+    {
+      "file": "native/cocos/core/component/ScriptComponent.h",
+      "sha256": "1d50ded54a71e13f894c084004fae0ee6da5b640c658a2861f8054f7dbc39369"
+    },
+    {
+      "file": "native/tests/2d-poc/component-hook-result-probe.js",
+      "sha256": "927697a3a7eb19e10fad23669cbff7713011067177524ecd687ffa29c72af114"
+    },
+    {
+      "file": "native/tests/2d-poc/native/main.cpp",
+      "sha256": "4f6cce8b52eae06a6374edf4dce1ac34d3bf517d1235cc4964cb02c49a86201d"
+    },
+    {
+      "file": "native/tests/2d-poc/run-component-result-probe.cjs",
+      "sha256": "7d3cdda547d9331b959f8c95f4343f2b7c965def4f8ef3c5558d24a1438536d1"
+    },
+    {
+      "file": "native/tests/2d-poc/test-callback-contract.cpp",
+      "sha256": "6661c295b1927f267024985f2a3669965136426c89bcbbc941b4b08bce8f487a"
+    }
+  ],
+  "protectedPathsUnchanged": [
+    "cocos",
+    "native/cocos/platform",
+    "native/cocos/bindings/jswrapper",
+    "native/cocos/core/ArrayBuffer.h",
+    "native/cocos/core/ArrayBuffer.cpp",
+    "native/cocos/core/TypedArray.h",
+    "native/cocos/core/data/Object.h",
+    "native/cocos/core/scene-graph/Node.h",
+    "native/cocos/core/scene-graph/Node.cpp",
+    "native/cocos/2d/renderer/RenderDrawInfo.h",
+    "native/cocos/2d/renderer/RenderDrawInfo.cpp",
+    "native/cocos/2d/renderer/RenderEntity.h",
+    "native/cocos/2d/renderer/RenderEntity.cpp",
+    "native/cocos/bindings/utils/BindingUtils.h",
+    "native/cocos/bindings/utils/BindingUtils.cpp"
+  ],
+  "tests": [
+    "no VM callback contract activation=5 frame=7 query=4",
+    "core Component model and Director state",
+    "real V8 fallback query: original Error, empty mask, stop peer, deferred recovery",
+    "real V8 Director ON fast query: reported error continues, reporter error propagates original Error, 2 fresh processes",
+    "real V8 frame result regression",
+    "mixed Component/RichText retained wrappers, 100 cycles, 12800 Nodes/layouts, 10 GC checkpoints",
+    "normal SceneRuntime, 2 identical same-process VM lifetimes"
+  ],
+  "directorOn": {
+    "player": "2f6e308658fbced8cb17cd0b4410c1943e112c86d2ed6667bcd9fa5931947013",
+    "probe": {
+      "file": "component-hook-result-probe.js",
+      "sha256": "927697a3a7eb19e10fad23669cbff7713011067177524ecd687ffa29c72af114"
+    },
+    "runner": "7d3cdda547d9331b959f8c95f4343f2b7c965def4f8ef3c5558d24a1438536d1",
+    "samples": [
+      {
+        "exitCode": 0,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-result-e7EBcC\\player-0.log",
+        "sha256": "8dbeee307e89beb83e2568d587ec70d91677cf3b8f965bfc5a00eb842a32ebd8",
+        "markers": [
+          "COMPONENT_HOOK_RESULT_OK originalError=true emptySuccess=true noPeer=true deferredRecovery=true",
+          "COMPONENT_HOOK_REPORTER_CASES 2"
+        ]
+      },
+      {
+        "exitCode": 0,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-result-e7EBcC\\player-1.log",
+        "sha256": "51fe1e1afb80bc562ab875ee78a5f01f93dce6c23b349c63391561717dce33e0",
+        "markers": [
+          "COMPONENT_HOOK_RESULT_OK originalError=true emptySuccess=true noPeer=true deferredRecovery=true",
+          "COMPONENT_HOOK_REPORTER_CASES 2"
+        ]
+      }
+    ],
+    "freshProcesses": true,
+    "sameProcessVMRestart": false
+  },
+  "sceneRuntime": {
+    "samples": [
+      {
+        "mode": "ON",
+        "override": false,
+        "cases": {
+          "native": true,
+          "behavior": true
+        },
+        "observations": [
+          "nodeBatchRuntime",
+          "nodeBatchError",
+          "sceneBatchRuntime",
+          "nodeBatchReal",
+          "sceneDeserializeHandoff",
+          "sceneFirstPreparation",
+          "sceneDeferredRegister",
+          "sceneDeferredDeliver",
+          "sceneDeferredDynamic",
+          "sceneDeferredError",
+          "sceneImmediateCallbacks",
+          "sceneImmediateError",
+          "sceneImmediateEmpty",
+          "sceneLoadBegin",
+          "sceneLoadComplete",
+          "scenePreload",
+          "sceneLoadPartialError",
+          "sceneLoadErrorBegin",
+          "sceneLoadErrorCallback",
+          "sceneLoadMissing",
+          "sceneLoadBusy",
+          "scenePreloadMissing",
+          "sceneRealTransition",
+          "sceneRealRelease",
+          "sceneQueuedRegister",
+          "sceneQueuedDelivery",
+          "sceneQueuedCancel"
+        ],
+        "collected": true
+      },
+      {
+        "mode": "ON",
+        "override": false,
+        "cases": {
+          "native": true,
+          "behavior": true
+        },
+        "observations": [
+          "nodeBatchRuntime",
+          "nodeBatchError",
+          "sceneBatchRuntime",
+          "nodeBatchReal",
+          "sceneDeserializeHandoff",
+          "sceneFirstPreparation",
+          "sceneDeferredRegister",
+          "sceneDeferredDeliver",
+          "sceneDeferredDynamic",
+          "sceneDeferredError",
+          "sceneImmediateCallbacks",
+          "sceneImmediateError",
+          "sceneImmediateEmpty",
+          "sceneLoadBegin",
+          "sceneLoadComplete",
+          "scenePreload",
+          "sceneLoadPartialError",
+          "sceneLoadErrorBegin",
+          "sceneLoadErrorCallback",
+          "sceneLoadMissing",
+          "sceneLoadBusy",
+          "scenePreloadMissing",
+          "sceneRealTransition",
+          "sceneRealRelease",
+          "sceneQueuedRegister",
+          "sceneQueuedDelivery",
+          "sceneQueuedCancel"
+        ],
+        "collected": true
+      }
+    ],
+    "records": [],
+    "player": "2f6e308658fbced8cb17cd0b4410c1943e112c86d2ed6667bcd9fa5931947013",
+    "engineJS": "1657324fba0314f77f9bfa83b795597d7d9b67de67c2deaa230625ea9deb0891",
+    "observedEngineJS": "1657324fba0314f77f9bfa83b795597d7d9b67de67c2deaa230625ea9deb0891",
+    "fixture": "0fd46848ef3cffc1a091b4409baa8fdf9b770374ccf6fce90e9468bf71a9b628",
+    "runner": "591e8b910d572379ad8811428032b66b13266b9ce3e54681303296c55de5de62",
+    "getterOverride": false,
+    "probe": "dcbad78d17b5e9b1fca956ef9e7475ae0f50e8e1ad6d233b3bef2b7c5f5ed044",
+    "diagnosticOnly": true,
+    "performanceComparable": false
+  },
+  "format": "clang-format 12.0.1 on changed ranges; whitespace check",
+  "webInput": "d0a2554f5 component-scheduler.ts _scheduleImmediate/_deferredSchedule: getter failure stops execution; deferred list cleared only after all queries complete. Existing report-and-continue dispatch semantics preserved; not a full parity acceptance.",
+  "contract": "bool result plus out hook mask; false aborts activation/deferred registration and ignores output; zero mask can succeed; cancelled generation does not resurrect pending entries; reporter failure propagates instead of being swallowed",
+  "initialFixtureFailure": "Raw probe completed including 2 reporter cases, but continuing the legacy scene fixture in that same VM failed at nodeBatchReal. Preserved failed log. Committed runner uses separate fresh player processes for raw adapters; unmodified normal scene runner passes independently. No product behavior changed to accommodate the fixture.",
+  "openGates": [
+    "cleanup result contracts next",
+    "existing Web scheduling partial-registration/retry differences and other historical lifecycle deviations remain R2 inputs",
+    "no fresh complete no-RTTI/no-Exception or real non-V8 acceptance"
+  ],
+  "stageAccepted": false
+}

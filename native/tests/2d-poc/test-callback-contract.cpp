@@ -20,6 +20,9 @@ unsigned interruptions{0};
 unsigned batches{0};
 cc::ComponentScheduler *currentScheduler{nullptr};
 bool cancelBatch{false};
+bool failQuery{false};
+bool resetQuery{false};
+bool emptyQuery{false};
 void check(bool value, const char *label) {
     if (!value) {
         std::fprintf(stderr, "CALLBACK_CONTRACT_FAILED %s\n", label);
@@ -46,6 +49,56 @@ Result batch(cc::Component *const *, size_t count, Hook, double) {
 size_t interrupt() {
     ++interruptions;
     return 0;
+}
+bool query(const cc::ScriptComponent *component, uint8_t &hooks) {
+    calls += "Q" + component->getScriptClassId();
+    hooks = emptyQuery ? 0 : component->getLifecycleHooks();
+    if (resetQuery) currentScheduler->reset();
+    return !failQuery || component->getScriptClassId() != "A";
+}
+void hookQueryContract() {
+    cc::ScriptComponent::setFrameCallbacks({query, invoke});
+    for (bool empty : {false, true}) {
+        cc::Node host("immediate query");
+        cc::ComponentScheduler scheduler;
+        currentScheduler = &scheduler;
+        cc::NodeActivator activator({[](cc::Component *, bool) { return true; }, [](cc::Node *, bool) { return true; }});
+        activator.setFrameScheduler(&scheduler);
+        host.addScriptComponent("A", Hook::UPDATE);
+        host.addScriptComponent("B", Hook::UPDATE);
+        emptyQuery = empty;
+        failQuery = !empty;
+        calls.clear();
+        check(activator.activateNode(&host, true) == empty, "query failure differs from successful empty mask");
+        check(calls == (empty ? "QAQB" : "QA"), "failed query stops activation before peer lookup");
+        calls.clear();
+        check(scheduler.updatePhase(0.1) && calls.empty(), "failed or empty query registers no frame callback");
+        scheduler.reset();
+    }
+    emptyQuery = false;
+    for (bool reset : {false, true}) {
+        cc::Node host("deferred query");
+        cc::ComponentScheduler scheduler;
+        currentScheduler = &scheduler;
+        cc::NodeActivator activator({[](cc::Component *, bool) { return true; }, [](cc::Node *, bool) { return true; }});
+        activator.setFrameScheduler(&scheduler);
+        check(activator.activateNode(&host, true) && scheduler.startPhase(), "enter frame before deferring registration");
+        auto *first = host.addScriptComponent("A", Hook::START | Hook::UPDATE);
+        auto *second = host.addScriptComponent("B", Hook::START | Hook::UPDATE);
+        check(activator.activateComponent(first) && activator.activateComponent(second), "deferred enables do not query yet");
+        failQuery = true;
+        resetQuery = reset;
+        calls.clear();
+        check(!scheduler.lateUpdatePhase(0.1) && calls == "QA", "deferred query failure stops before peers and starts");
+        failQuery = resetQuery = false;
+        calls.clear();
+        check(scheduler.startPhase(), "query can recover at next registration boundary");
+        check(calls == (reset ? "" : "QAQBAB"), "pending entries survive failure unless lookup reset the generation");
+        calls.clear();
+        check(scheduler.updatePhase(0.1) && calls == (reset ? "" : "AB"), "recovered callbacks registered once");
+        scheduler.reset();
+    }
+    cc::ScriptComponent::setFrameCallbacks({});
 }
 void activationContract() {
     for (auto hook : {Hook::PRELOAD, Hook::LOAD, Hook::ENABLE}) {
@@ -116,8 +169,9 @@ int main() {
     // No activation hooks in these frame-only receivers.
     cc::ScriptComponent::setFrameCallbacks({nullptr, invoke});
     frameContract();
+    hookQueryContract();
     cc::ScriptComponent::setFrameCallbacks({});
     cc::ScriptComponent::setActivationCallback(nullptr);
-    std::printf("CALLBACK_CONTRACT_OK activation=5 frame=7 VM=not-started\n");
+    std::printf("CALLBACK_CONTRACT_OK activation=5 frame=7 query=4 VM=not-started\n");
     return 0;
 }

@@ -108,6 +108,21 @@ b0fb946ac3 的产品代码、专用投影测试和该节点新增验收文件均
 
 恢复后重新构建 Windows MSVC x64 Release 的五个 PoC 目标，四个无 VM 执行检查、真实 V8 结果合同及组件模型/RichText GC 集成通过；产品源码与 614987ee62 逐字节一致。语言检查在包含边基线为空时接受现有 10 条边；将 Director RTTI 允许计数从 1 收紧为 0 仍以退出码 1 拒绝，证明只撤销隔离门禁。26/41 个语言诊断和既有 Curve 编译问题仍保持开放。[恢复与复验记录](acceptance/native-r1-20261202/restore-se-native-fusion.json)、[原始日志](acceptance/native-r1-20261202/restore-se-native-fusion-logs.json.gz)。
 
+## hook 查询结果合同节点（2026-12-02）
+
+本节点保留 e631546b5a 的 se/Native 融合修订，未改共享缓冲区、Web、Platform 或脚本后端。[源码与配置/结果](acceptance/native-r1-20261202/hook-query-result.json)、[原始日志](acceptance/native-r1-20261202/hook-query-result-logs.json.gz)。
+
+- Component/ScriptComponent 的 getFrameHooks 改为 bool + 输出掩码：true 且掩码为 0 表示成功但没有 hook；false 时掩码不可用，立即停止调用链。此为 Native 内部合同，不新增 se API 或玩家接口。
+- registerHooks、enable 和 NodeActivator::schedule 传递真实结果；延迟查询失败不继续查询后续组件或调用 start。参照原始 Web _deferredSchedule 仅在所有查询完成后清空数组，保留失败批次的 owning 条目及查询中新增的请求；查询已 reset 整个调度代次时不恢复旧条目。部分注册后的逐项重试语义仍属 R2 的完整 Web 对齐范围，不在本节点宣称全部相同。
+- 保留现有报告后继续的适配边界：报告成功可以返回空掩码；报告回调自身失败则返回 false 并传播原始报告异常，不再吞掉。没有新建 VM 抽象、隔离缓存或共享内存 owner。
+- 无 VM 合同新增4组查询检查，原激活5组/帧7组及组件模型通过；真实 V8 验证原始 Error、无后续查询、空结果、延迟队列保留及恢复。Director ON 的两次独立播放器进程各验证报告成功/失败两个快路径场景；正常 SceneRuntime 另在同进程两轮 VM 中通过。原混合组件/RichText 的100轮、12800个包装和10个 GC 检查点复测通过。
+
+首次将裸绑定合同探针与旧场景夹具放在同一 VM，探针通过但后续 nodeBatchReal 失败；失败日志保留。run-component-result-probe.cjs 现将裸适配合同放在独立播放器进程，正常场景用原 runner 单独验证，未改产品逻辑以适配测试。两类 VM 证据分别记录，独立进程不记作同进程 VM 重启。
+
+复跑：cc2d_callback_contract；cc2d_native_poc --component-activation-protocol native/tests/2d-poc/component-hook-result-probe.js；Director ON 使用 node native/tests/2d-poc/run-component-result-probe.cjs <player.exe> <data目录> <新报告.json> component-hook-result-probe.js。原结果合同、组件模型和 run-scene-runtime.cjs 继续复跑。clang-format 12.0.1 按改动范围通过。
+
+hook 查询的结果表达缺口已补齐；清理回调仍待下一节点，不把本节点当作整个 R1/R2 或真实非 V8 签收。
+
 ## 约束：沿用原始 se，不新增功能
 
 所有 R1 之后的新实现只使用 `d0a2554f5` 中原始 `se` 已有的基础功能，见[总计划不变约束12](native-binding-convergence-plan.md)。本文先前把"补异常句柄、newTarget 构造、Symbol"列为 `se` 扩展，现撤销；它们改记为 `se` 的既有限制。
@@ -128,7 +143,7 @@ b0fb946ac3 的产品代码、专用投影测试和该节点新增验收文件均
 | Symbol 值 | `se::Value::Type` 无 Symbol | 登记为 `se` 限制；依赖它的行为不进入通用合同。 |
 | 带 newTarget 构造 | 只有 `createObjectWithConstructor` | 登记为限制；用户子类构造需要的 newTarget 保持由现有 V8 适配承担，换后端时标记不支持。 |
 | 属性定义带后端类型 | V8 的 `defineProperty`/`defineFunction` 签名含 `v8::FunctionCallback` | 通用代码不直接调用；沿用现有 `se::Class` 和 `SE_BIND_*` 宏注册，宏按后端展开。无法这样表达的登记为限制。 |
-| 任务结果只有 `bool` | 激活 bool 保留；invokeFrame/帧阶段已改为 bool，ScriptBatch 已有内部结果枚举；hook 查询和销毁 void 缺口仍开放 | 保持 `bool` 约定，不增 `se` 类型。`false` 的含义写入合同："引擎正挂起异常，或接收者已失效，调用方立即返回并保持清理顺序"。是否在核心内用枚举区分失败与取消，留待审查，它不触及 `se`。 |
+| 任务结果只有 `bool` | 激活 bool 保留；invokeFrame/帧阶段已改为 bool，ScriptBatch 已有内部结果枚举；hook 查询已补齐 bool/输出掩码；清理 void 缺口仍开放 | 保持 `bool` 约定，不增 `se` 类型。`false` 的含义写入合同："引擎正挂起异常，或接收者已失效，调用方立即返回并保持清理顺序"。是否在核心内用枚举区分失败与取消，留待审查，它不触及 `se`。 |
 | 其他后端异常行为不一致 | NAPI/JSVM/SM 的 `clearException` 行为各异 | 不改后端，记入各后端支持状态；R3 非 V8 门禁须按该后端的真实行为验证。 |
 
 ## 实现顺序
