@@ -541,7 +541,7 @@ public:
     // before removing a component or traversing across a mutating callback.
     bool attachComponent(Component *component);
     bool removeComponent(Component *component);
-    const ccstd::vector<Component *> &getComponents() const { return _components; }
+    const ccstd::vector<IntrusivePtr<Component>> &getComponents() const { return _components; }
     using ComponentUnmountedCallback = void (*)(Component *);
     static void setComponentUnmountedCallback(ComponentUnmountedCallback callback);
     uint64_t getComponentVersion() const { return _componentVersion; }
@@ -556,7 +556,7 @@ public:
 
     template <class T>
     T *getComponent() const {
-        for (auto *component : _components) {
+        for (Component *component : _components) {
             if (auto *match = dynamic_cast<T *>(component)) return match;
         }
         return nullptr;
@@ -709,7 +709,7 @@ private:
     void clearOwnedComponents();
     bool onPreDestroyResult() override;
     bool destroyOwnedComponents();
-    ccstd::vector<Component *> _components;
+    ccstd::vector<IntrusivePtr<Component>> _components;
     uint64_t _componentVersion{0};
 
     ccstd::vector<IntrusivePtr<Node>> _children;

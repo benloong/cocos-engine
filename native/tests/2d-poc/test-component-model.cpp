@@ -76,7 +76,12 @@ void nativeModel() {
     direct->setEnabled(false);
     direct->setEnabled(true);
     check(directCounts.load == 1 && directCounts.enable == 2 && directCounts.disable == 1, "native activation owns enable transitions");
-    check(host->removeComponent(direct) && !direct->getNode() && direct->getRefCount() == 1, "unmount releases only Node ownership");
+    {
+        const auto snapshot = host->getComponents();
+        check(host->removeComponent(direct) && !direct->getNode(), "unmount detaches the component");
+        check(snapshot[0] == direct && direct->getRefCount() == 2, "array snapshot keeps the detached component alive");
+    }
+    check(direct->getRefCount() == 1, "only the caller retains the detached component after snapshot release");
     check(host->attachComponent(direct) && direct->getComponentId() == identity, "remount preserves constructor identity");
     runtime.activateComponent(direct);
     check(directCounts.load == 1 && directCounts.enable == 3 && directCounts.disable == 2, "remount does not repeat onLoad");

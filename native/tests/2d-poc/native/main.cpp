@@ -2871,7 +2871,7 @@ void testOwnedComponents() {
         auto *first = host.addScriptComponent("Player", Component::LOAD | Component::UPDATE, -7);
         auto *second = host.addScriptComponent("Player");
         check(sprite && first && second, "native and script factories attach to the same Node");
-        check(host.getComponents() == ccstd::vector<Component *>{held, sprite, first, second}, "ordered native and script component array");
+        check(host.getComponents() == ccstd::vector<cc::IntrusivePtr<Component>>{held, sprite, first, second}, "ordered native and script component array");
         check(host.getUIComponent(cc::Sprite::TYPE_ID) == sprite && host.getComponent<cc::UIRenderer>() == sprite &&
               host.getComponent<ScriptComponent>() == first &&
               host.getScriptComponent("Player") == first && !host.getScriptComponent("Missing"), "query uses native capability and script class identity");

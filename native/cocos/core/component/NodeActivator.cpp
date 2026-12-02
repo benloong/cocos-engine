@@ -187,7 +187,7 @@ bool NodeActivator::visit(Node *node, bool activating, Task *task) {
     node->setActiveInHierarchy(activating);
     bool ok = true;
     Snapshot<Component> components;
-    for (auto *component : node->getComponents()) components.append(component);
+    for (Component *component : node->getComponents()) components.append(component);
     for (auto *component : components.entries) {
         if (component->getNode() != node) continue;
         if (!activating && !component->isEnabled()) continue;

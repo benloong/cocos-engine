@@ -337,10 +337,10 @@ void componentTopologyTransaction() {
                 check(failure == 2 && ccstd::string(error.what()) == "original component topology", "rollback preserves original C++ exception");
             }
             const auto &expected = failure ? state.previous : state.next;
-            check(node.getComponents() == expected && components[0]->getNode() == &node, "prefix retained and failed suffix fully restored");
+            check(std::equal(node.getComponents().begin(), node.getComponents().end(), expected.begin(), expected.end()) && components[0]->getNode() == &node, "prefix retained and failed suffix fully restored");
             check(state.rollback == (failure ? 1 : 0) && state.restored == (failure != 0), "rollback executes once after mount or completion failure");
             state.pending = false;
-            check(Topology::replaceComponents(projection) && node.getComponents() == expected, "no pending list leaves native topology unchanged");
+            check(Topology::replaceComponents(projection) && std::equal(node.getComponents().begin(), node.getComponents().end(), expected.begin(), expected.end()), "no pending list leaves native topology unchanged");
             for (auto *component : components) {
                 if (component->getNode()) node.removeComponent(component);
                 check(component->getRefCount() == 1, "component transaction balances native owners");

@@ -118,7 +118,7 @@ bool Canvas::copyCloneState(Component &value, NodeCloneContext &context) const {
     target._renderMode = _renderMode;
     target.setCameraComponent(context.resolveComponent(_camera));
     if (!_rootId.empty() && _node) {
-        for (auto *component : _node->getComponents()) {
+        for (Component *component : _node->getComponents()) {
             if (component->getComponentId() == _rootId) target._rootId = context.resolve(component)->getComponentId();
         }
     }

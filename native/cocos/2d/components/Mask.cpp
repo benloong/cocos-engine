@@ -391,7 +391,7 @@ bool Mask::copyCloneState(Component &value, NodeCloneContext &context) const {
         target._graphicsNode->addRef();
     }
     if (!_publicSpriteId.empty() && _node) {
-        for (auto *component : _node->getComponents()) {
+        for (Component *component : _node->getComponents()) {
             if (component->getComponentId() == _publicSpriteId) target._publicSpriteId = context.resolve(component)->getComponentId();
         }
     }

@@ -1946,17 +1946,9 @@ bool readComponents(se::State &s) {
     if (s.args().size() == 1 && s.args()[0].isNumber() && s.args()[0].toDouble() == version) return true;
     // First exposure of a native-created Sprite runs its JS _ctor. A reentrant
     // mount or removal must not invalidate the iterator or its receivers.
-    const auto components = node->getComponents();
-    for (auto *component : components) component->addRef();
-    bool ok = false;
-    try {
-        ok = std_vector_to_seval(components, &s.rval());
-    } catch (...) {
-        for (auto *component : components) component->release();
-        throw;
-    }
-    for (auto *component : components) component->release();
-    return ok && s.rval().toObject()->setProperty("version", se::Value(version));
+    const auto owned = node->getComponents();
+    const ccstd::vector<cc::Component *> components(owned.begin(), owned.end());
+    return std_vector_to_seval(components, &s.rval()) && s.rval().toObject()->setProperty("version", se::Value(version));
 }
 SE_BIND_FUNC(readComponents)
 } // namespace

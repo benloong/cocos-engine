@@ -244,13 +244,13 @@ se::Object *Node::_getSharedArrayBufferObject() {
 
 Component *Node::getUIComponent(uint32_t typeId) const {
 #if defined(CC_NATIVE_COMPONENT_API)
-    for (auto *component : _components) {
+    for (Component *component : _components) {
         if (component->getTypeId() == typeId) return component;
     }
 #else
     // Preserve the legacy backend query order in OFF rollback builds.
     if (typeId != 0) {
-        for (auto *component : _components) {
+        for (Component *component : _components) {
             if (component->getTypeId() == typeId) return component;
         }
     }
@@ -269,10 +269,8 @@ void Node::notifyUITransformChanged() {
 #if !defined(CC_NATIVE_COMPONENT_API)
     const auto borrowed = _uiComponents;
 #endif
-    for (auto *item : owned) item->addRef();
-    for (auto *item : owned) {
+    for (const auto &item : owned) {
         if (item->getNode() == this) item->onUITransformChanged();
-        item->release();
     }
 #if !defined(CC_NATIVE_COMPONENT_API)
     for (auto *item : borrowed) {
@@ -523,7 +521,7 @@ bool Node::notifyPostActivated(bool active) {
     processor->setEnabled(active);
     if (active) {
         invalidateChildren(TransformBit::TRS);
-        for (auto *component : _components) {
+        for (Component *component : _components) {
             if (auto *renderer = dynamic_cast<UIRenderer *>(component)) renderer->markForUpdateRenderData();
         }
     }
@@ -647,8 +645,7 @@ bool Node::attachComponent(Component *component) {
     auto *script = dynamic_cast<ScriptComponent *>(component);
     if (script && script->getScriptClassId().empty()) return false;
     auto *implicitRoot = component->getTypeId() == RenderRoot2D::TYPE_ID ? getComponent<RenderRoot2D>() : nullptr;
-    _components.push_back(component);
-    component->addRef();
+    _components.emplace_back(component);
     component->_node = this;
     ++_componentVersion;
     NodeEventProcessor::markInputOrderDirty();
@@ -661,27 +658,20 @@ bool Node::attachComponent(Component *component) {
     return component->_node == this;
 }
 
-bool Node::attachCreatedComponent(Component *component) {
-    bool attached;
-    try {
-        attached = attachComponent(component);
-        if (attached && component->getTypeId() == Canvas::TYPE_ID) {
-            static_cast<Canvas *>(component)->ensureRenderRoot();
-            attached = component->getNode() == this;
-        }
-        if (attached && isActiveInHierarchy()) {
-            if (auto *runtime = NodeActivator::getRuntime()) {
-                runtime->activateComponent(component);
-                // A callback can remove the component before the factory returns.
-                attached = component->getNode() == this;
-            }
-        }
-    } catch (...) {
-        component->release();
-        throw;
+bool Node::attachCreatedComponent(Component *created) {
+    IntrusivePtr<Component> component;
+    component.swap(&created); // Take the reference returned by Component::create.
+    if (!attachComponent(component.get())) return false;
+    if (component->getTypeId() == Canvas::TYPE_ID) {
+        static_cast<Canvas *>(component.get())->ensureRenderRoot();
+        if (component->getNode() != this) return false;
     }
-    component->release();
-    return attached;
+    if (isActiveInHierarchy()) {
+        if (auto *runtime = NodeActivator::getRuntime()) {
+            runtime->activateComponent(component.get());
+        }
+    }
+    return component->getNode() == this;
 }
 
 static Node::ComponentUnmountedCallback componentUnmounted{nullptr};
@@ -699,6 +689,7 @@ bool Node::removeComponent(Component *component) {
         it = std::find(_components.begin(), _components.end(), component);
         if (it == _components.end()) return true;
     }
+    IntrusivePtr<Component> lifetime(std::move(*it));
     _components.erase(it);
     if (!!(component->_objFlags & Flags::IS_ON_LOAD_CALLED) || component->getTypeId() == Canvas::TYPE_ID) component->onDetach();
     component->_node = nullptr;
@@ -706,7 +697,6 @@ bool Node::removeComponent(Component *component) {
     NodeEventProcessor::markInputOrderDirty();
     if (componentUnmounted) componentUnmounted(component);
     if (component->getTypeId() == static_cast<uint32_t>(UIComponentTypeId::UITransform)) notifyUITransformChanged();
-    component->release();
     return true;
 }
 
@@ -715,7 +705,7 @@ ScriptComponent *Node::addScriptComponent(const ccstd::string &classId, uint8_t 
 }
 
 ScriptComponent *Node::getScriptComponent(const ccstd::string &classId) const {
-    for (auto *component : _components) {
+    for (Component *component : _components) {
         auto *script = dynamic_cast<ScriptComponent *>(component);
         if (script && script->getScriptClassId() == classId) return script;
     }
@@ -724,24 +714,23 @@ ScriptComponent *Node::getScriptComponent(const ccstd::string &classId) const {
 
 void Node::clearOwnedComponents() {
     if (_components.empty()) return;
-    ccstd::vector<Component *> components;
+    ccstd::vector<IntrusivePtr<Component>> components;
     components.swap(_components);
     ++_componentVersion;
     NodeEventProcessor::markInputOrderDirty();
     auto *runtime = NodeActivator::getRuntime();
-    for (auto *component : components) {
+    for (Component *component : components) {
         if (runtime && runtime->getFrameScheduler()) runtime->getFrameScheduler()->remove(component);
         component->_node = nullptr;
         if (!!(component->_objFlags & Flags::IS_ON_LOAD_CALLED)) component->onDetach();
         if (componentUnmounted) componentUnmounted(component);
     }
     // Physical destruction may run during GC or VM shutdown.
-    for (auto *component : components) {
+    for (Component *component : components) {
         component->cancelTimers();
         component->releaseResources();
         component->_objFlags |= Flags::DESTROYED;
     }
-    for (auto *component : components) component->release();
 }
 
 bool Node::onPreDestroyBase() {
@@ -1126,18 +1115,9 @@ void Node::invalidateChildren(TransformBit dirtyBit) { // NOLINT(misc-no-recursi
         setChangedFlags(hasChangedFlags | curDirtyBit);
         // Owned renderers must receive the same invalidation as legacy backends.
         // A callback can detach/destroy components; keep the snapshot alive.
-        struct Components {
-            ccstd::vector<Component *> entries;
-            Node *node;
-            bool retained;
-            ~Components() {
-                for (auto *component : entries) component->release();
-                if (retained) node->release();
-            }
-        } owned{_components, this, getRefCount() != 0};
-        if (owned.retained) addRef();
-        for (auto *component : owned.entries) component->addRef();
-        for (auto *component : owned.entries) {
+        IntrusivePtr<Node> lifetime(getRefCount() ? this : nullptr);
+        const auto owned = _components;
+        for (const auto &component : owned) {
             if (component->getNode() == this) component->onWorldTransformDirty();
         }
 #if !defined(CC_NATIVE_COMPONENT_API)
@@ -1608,9 +1588,7 @@ bool Node::onPreDestroyResult() {
 }
 
 bool Node::destroyOwnedComponents() {
-    ccstd::vector<IntrusivePtr<Component>> components;
-    components.reserve(_components.size());
-    for (auto *component : _components) components.emplace_back(component);
+    const auto components = _components;
     for (const auto &component : components) {
         if (component->getNode() == this && !component->destroyImmediate()) return false;
     }

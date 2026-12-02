@@ -115,7 +115,7 @@ void graph(cc::SpriteFrame *frame, cc::Material *material, cc::SpriteAtlas *atla
         check(clone->getPosition().approxEquals(source->getPosition()) && clone->getScale().approxEquals(source->getScale()) && clone->getLayer() == source->getLayer(), "native transform and layer");
         check(clone->getComponents().size() == source->getComponents().size() && clone->getChildren().size() == 1, "component and child order");
         for (size_t i = 0; i < source->getComponents().size(); ++i) {
-            auto *from = source->getComponents()[i], *to = clone->getComponents()[i];
+            cc::Component *from = source->getComponents()[i], *to = clone->getComponents()[i];
             check(typeid(*from) == typeid(*to) && from->getComponentId() != to->getComponentId() && to->getNode() == clone, "same native types with independent component identity");
             check(!(to->_objFlags & cc::CCObject::Flags::IS_ON_LOAD_CALLED), "no lifecycle invoked by copy");
         }

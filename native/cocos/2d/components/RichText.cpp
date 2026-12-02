@@ -258,17 +258,16 @@ bool RichText::handleTouch(const RuntimeEventTarget::Event &payload) {
         hits.emplace_back(getSegmentClickHandler(index), getSegmentClickParam(index));
     }
     if (!_node || !_listening || !_handleTouchEvent) return true;
+    const auto owned = _node->getComponents();
     struct Components {
         std::vector<Component *> entries;
         void *script{nullptr};
         TouchCallbacks callbacks;
         ~Components() {
             if (callbacks.release) callbacks.release(script);
-            for (auto *component : entries) component->release();
         }
     } components{{}, nullptr, touchCallbacks};
-    components.entries = _node->getComponents();
-    for (auto *component : components.entries) component->addRef();
+    components.entries.assign(owned.begin(), owned.end());
     if (!hits.empty() && components.callbacks.snapshot) components.script = components.callbacks.snapshot(components.entries);
     for (const auto &hit : hits) {
         if (event) event->stopPropagation();

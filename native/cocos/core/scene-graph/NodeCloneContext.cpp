@@ -105,7 +105,7 @@ bool NodeCloneContext::includeNode(const Node *source) {
     }
     struct Info {
         size_t node, first, end;
-        std::vector<Component *> dependencies;
+        std::vector<IntrusivePtr<Component>> dependencies;
     };
     struct State {
         NodeCloneContext &graph;
@@ -131,7 +131,7 @@ bool NodeCloneContext::includeNode(const Node *source) {
             }
             Info info{graph._nodes.size(), graph._components.size(), 0, {}};
             graph._nodes.push_back({node, nullptr});
-            for (auto *component : node->getComponents()) {
+            for (Component *component : node->getComponents()) {
                 if (!isObjectValid(component)) continue;
                 if (graph._capturing && !graph._adapter.capture && dynamic_cast<const ScriptComponent *>(component)) {
                     graph._error = Error::SCRIPT_ADAPTER_REQUIRED;
@@ -153,7 +153,7 @@ bool NodeCloneContext::includeNode(const Node *source) {
             if (phase == 0) {
                 for (const auto &child : node->getChildren()) {
                     bool runtimeChild = false;
-                    for (auto *component : node->getComponents())
+                    for (Component *component : node->getComponents())
                         if (component->ownsCloneRuntimeChild(child.get())) {
                             runtimeChild = true;
                             break;
@@ -250,12 +250,12 @@ bool NodeCloneContext::clearTargetTopology(const NodePair &pair) {
         }
     }
     for (auto *child : children) child->removeFromParent();
-    std::vector<Component *> components = replaceComponents ? target->getComponents() : std::vector<Component *>{};
-    for (auto *component : components) {
+    const auto components = replaceComponents ? target->getComponents() : std::vector<IntrusivePtr<Component>>{};
+    for (Component *component : components) {
         component->addRef();
         retainClone(component);
     }
-    for (auto *component : components) target->removeComponent(component);
+    for (Component *component : components) target->removeComponent(component);
     if (!isObjectValid(target, true) || !!(target->_objFlags & CCObject::Flags::DESTROYING) ||
         (!pair.reused && target->getParent()) || (replaceChildren && !target->getChildren().empty()) || (replaceComponents && !target->getComponents().empty())) {
         _error = Error::COPY_FAILED;
@@ -281,7 +281,7 @@ bool NodeCloneContext::prepareResult(Node *root, bool (*prepare)(Node *)) {
             return false;
         }
         if (!containsInstance(node) && !bindInstance(reserveInstances(1), node, true)) return false;
-        for (auto *component : node->getComponents()) {
+        for (Component *component : node->getComponents()) {
             if (!containsInstance(component) && !bindInstance(reserveInstances(1), component, true)) return false;
         }
         _preparedNodes.push_back(node);
