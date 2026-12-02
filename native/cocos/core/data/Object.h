@@ -228,7 +228,11 @@ public:
 protected:
     // Separate completion from legacy hook return values (Node returns
     // whether its parent is destroying it). Not a script-facing API.
-    virtual bool onPreDestroyResult() { return onPreDestroy(); }
+    virtual bool onPreDestroyResult() {
+        if (!onPreDestroy()) return false;
+        destruct();
+        return true;
+    }
     virtual bool onPreDestroy() {
         // FIXME: need reture value
         return true;

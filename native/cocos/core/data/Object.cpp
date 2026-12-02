@@ -109,46 +109,16 @@ void CCObject::destruct() {
 }
 
 bool CCObject::destroy() {
-    //NOTE: _objFlags will be set to TO_DESTROY when destroy method in TS is triggered.
-    // CCObject::destroy method will be invoked at the end. Refer to cocos/core/data/object.ts
-    /*
-     public destroy (): boolean {
-         if (this._objFlags & Destroyed) {
-             warnID(5000);
-             return false;
-         }
-         ... ...
-
-         if (JSB) {
-             // @ts-ignore
-             // _destroy is a JSB method
-             this._destroy();
-         }
-
-         return true;
-     }
-     */
-
-    if (static_cast<bool>(_objFlags & Flags::TO_DESTROY)) {
-        //NOTE: Should not return false because _objFlags is already set to TO_DESTROY in TS.
-        // And Scene::destroy depends on the return value. Refer to:
-        /*
-         bool Scene::destroy() {
-             bool success = Super::destroy();
-             if (success) {
-                 for (auto &child : _children) {
-                     child->setActive(false);
-                 }
-             }
-             ......
-         }
-         */
-        return true;
-    }
-
     if (static_cast<bool>(_objFlags & Flags::DESTROYED)) {
         debug::warnID(5000);
         return false;
+    }
+
+    if (static_cast<bool>(_objFlags & Flags::TO_DESTROY)) {
+        // Legacy JSB sets the flag and owns the request before calling _destroy.
+        // A native request already owns an entry and must reject a repeat.
+        return std::none_of(objectsToDestroy.begin(), objectsToDestroy.end(),
+                            [this](const Entry &entry) { return entry.object.get() == this; });
     }
 
     _objFlags |= Flags::TO_DESTROY;
@@ -165,8 +135,6 @@ bool CCObject::destroyImmediate() {
     }
 
     if (!onPreDestroyResult()) return false;
-
-    // NOTE: native has been use smart pointer, not needed to implement 'destruct' interface, remove 'destruct' reference code
 
     _objFlags |= Flags::DESTROYED;
     return true;

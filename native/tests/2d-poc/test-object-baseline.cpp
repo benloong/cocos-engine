@@ -45,6 +45,9 @@ int main() {
     const bool pendingStrict = cc::isObjectValid(object.get(), true);
     cc::deferred::flush();
     const bool after = object->destroy();
+    const bool requestPassed = first && !repeated && pendingValid && !pendingStrict && !after &&
+                               !object->isValid() && object->preCalls == 1 && object->destructCalls == 1 &&
+                               object->_name.empty() && !released;
     std::printf("R1_CORE_LIFECYCLE {\"case\":\"core-request\",\"first\":%s,\"repeat\":%s,\"pendingValid\":%s,\"pendingStrictValid\":%s,\"after\":%s,\"valid\":%s,\"preCalls\":%u,\"destructCalls\":%u,\"nameCleared\":%s,\"physicallyReleased\":%s}\n",
                 json(first), json(repeated), json(pendingValid), json(pendingStrict), json(after), json(object->isValid()),
                 object->preCalls, object->destructCalls, json(object->_name.empty()), json(released));
@@ -54,6 +57,8 @@ int main() {
     cc::IntrusivePtr<Probe> failed(new Probe());
     failed->preResult = false;
     failed->destroyImmediate();
+    const bool failurePassed = failed->isValid() && failed->preCalls == 1 && failed->destructCalls == 0 &&
+                               failed->_name == "retained-name";
     std::printf("R1_CORE_LIFECYCLE {\"case\":\"core-pre-false\",\"valid\":%s,\"preCalls\":%u,\"destructCalls\":%u}\n",
                 json(failed->isValid()), failed->preCalls, failed->destructCalls);
 
@@ -63,5 +68,13 @@ int main() {
     cc::deferred::flush();
     std::printf("R1_CORE_LIFECYCLE {\"case\":\"core-immediate-queued\",\"valid\":%s,\"preCalls\":%u}\n",
                 json(queued->isValid()), queued->preCalls);
-    return 0;
+    cc::IntrusivePtr<Probe> scriptOwned(new Probe());
+    scriptOwned->_objFlags |= cc::CCObject::Flags::TO_DESTROY;
+    const bool legacyPassed = scriptOwned->destroy() && cc::deferred::flush() && scriptOwned->isValid() &&
+                              scriptOwned->getRefCount() == 1 && scriptOwned->destroyImmediate() &&
+                              !scriptOwned->destroy() && scriptOwned->destructCalls == 1;
+    return requestPassed && released && failurePassed && !queued->isValid() && queued->preCalls == 1 &&
+                   queued->destructCalls == 1 && legacyPassed
+               ? 0
+               : 1;
 }
