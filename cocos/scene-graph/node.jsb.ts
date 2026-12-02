@@ -24,7 +24,7 @@ import { EDITOR, EDITOR_NOT_IN_PREVIEW, SUPPORT_JIT, DEBUG } from 'internal:cons
 import { cclegacy, VERSION } from '../core/global-exports';
 import debugInfos from '../../DebugInfos';
 import { errorID, getError, warnID } from '../core/platform/debug';
-import { Component, nativeComponentAPI, nativeDestruction, clearRestoredNode, assertScriptComponentBase } from './component.jsb';
+import { Component, nativeComponentAPI, nativeDestruction, clearRestoredNode, retainDetachedNode, assertScriptComponentBase } from './component.jsb';
 import { directUIComponentName, registerNativeDeclaration } from '../core/utils/component-class.jsb';
 import { bindCamera } from '../misc/camera-component.jsb';
 import { bindCanvas } from '../2d/framework/canvas.jsb';
@@ -392,6 +392,7 @@ if (nativeDestruction) {
         case 'release':
             if (owner) {
                 componentSnapshots.delete(owner);
+                retainDetachedNode(receiver, owner);
                 if (!(owner._objFlags & Destroying)) owner.emit(NodeEventType.COMPONENT_REMOVED, receiver);
             }
             clearRestoredNode(receiver);

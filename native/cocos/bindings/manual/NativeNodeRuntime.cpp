@@ -1281,7 +1281,9 @@ bool releaseComponent(Value receiver, Value owner) {
     Value ignored, flags;
     bool ok = true;
     if (truth(owner)) {
-        ok = dynamic(owner, "_shellState", {v8::Integer::New(isolate(), 1), undefined()}, ignored) && get(owner, "_objFlags", flags);
+        Value nodes;
+        ok = dynamic(owner, "_shellState", {v8::Integer::New(isolate(), 1), undefined()}, ignored) &&
+             get(js(componentState), "restoredNodes", nodes) && dynamic(nodes, "set", {receiver, owner}, ignored) && get(owner, "_objFlags", flags);
         int32_t bits;
         if (ok) ok = flags->Int32Value(context()).To(&bits);
         if (ok && !(bits & static_cast<int32_t>(cc::CCObject::Flags::DESTROYING))) ok = dynamic(owner, "emit", {key("component-removed"), receiver}, ignored);

@@ -314,6 +314,10 @@ export function installBoundState (instance: Component): void {
     if (enabled === false) instance._enabled = false;
 }
 
+export function retainDetachedNode (component: Component, owner: Component['node']): void {
+    restoredNodes.set(component, owner);
+}
+
 export function clearRestoredNode (component: Component): void {
     restoredNodes.delete(component);
 }
