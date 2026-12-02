@@ -1,6 +1,10 @@
 # Native 对象系统、脚本抽象与 SWIG 实施计划
 
-2026-12-01 重定。本文替代同日 G0–G7 的实施顺序，当前阶段为 R0–R8；组件 P0–P7、整帧阶段 0–6 及历史验收保留原范围。关联[整帧总计划](native-frame-runtime-plan.md)、[组件生命周期设计](native-component-lifecycle-design.md)和[对象模型审计](native-component-object-model-audit.md)。用户已恢复实施，R1 已完成，下一阶段为 R2；已交付[所有权与语言约束](native-r0-cpp-constraints-audit.md)、[manual/脚本能力/工具链](native-r0-script-boundary-audit.md)及[候选补丁复核与当前基线](native-r0-candidate-baseline-review.md)、[基线差分关闭报告](native-r0-baseline-diff-closure.md)。R1 收口见[生命周期调用结果合同与 se 融合](native-r1-script-contract.md)及[逐项验收](acceptance/native-r1-20261202/r1-closeout.json)。R0 未改运行时；当前 R1 已实施帧调用、hook 查询、清理提交及批次取消结果合同，宿主和激活/清理事件的失败后续已补齐，失败 Node 的直接父引用保活及进程退出门禁已验证；公开72项复测58同/11异/3双方入口不可用，关闭6项差异、无新增差异，R1原退出门禁已通过；11项行为差异与其他阶段门禁继续跟踪。b0fb946ac3 核心隔离节点已撤回，按原有 se/Native 融合继续；R0 基线差分已逐项归类关闭，仅剩真实非 V8 环境取证未关，按下文规则继续 R0 环境取证并推进 R2。
+2026-12-01 重定。本文替代同日 G0–G7 的实施顺序，当前阶段为 R0–R8；组件 P0–P7、整帧阶段 0–6 及历史验收保留原范围。关联[整帧总计划](native-frame-runtime-plan.md)、[组件生命周期设计](native-component-lifecycle-design.md)和[对象模型审计](native-component-object-model-audit.md)。用户已恢复实施，R1 已完成，R2 正在实施；已交付[所有权与语言约束](native-r0-cpp-constraints-audit.md)、[manual/脚本能力/工具链](native-r0-script-boundary-audit.md)及[候选补丁复核与当前基线](native-r0-candidate-baseline-review.md)、[基线差分关闭报告](native-r0-baseline-diff-closure.md)。R1 收口见[生命周期调用结果合同与 se 融合](native-r1-script-contract.md)及[逐项验收](acceptance/native-r1-20261202/r1-closeout.json)。R0 未改运行时；当前 R1 已实施帧调用、hook 查询、清理提交及批次取消结果合同，宿主和激活/清理事件的失败后续已补齐，失败 Node 的直接父引用保活及进程退出门禁已验证；公开72项复测58同/11异/3双方入口不可用，关闭6项差异、无新增差异，R1原退出门禁已通过；11项行为差异与其他阶段门禁继续跟踪。b0fb946ac3 核心隔离节点已撤回，按原有 se/Native 融合继续；R0 基线差分已逐项归类关闭，仅剩真实非 V8 环境取证未关，按下文规则继续 R0 环境取证并推进 R2。
+
+**R2 首个代码节点（2026-12-02）**　提交 `87931b3b80` 修正 CCObject 延迟销毁的嵌套调用。每次清理固定本轮长度，按索引读取当前队列；回调期间持有当前请求，嵌套清空队列后仍能安全返回。无 VM 合同验证重入、回调中新入队的对象、失败重试和队列引用释放。沿用 R1 的 SDK 与冻结 Web 夹具，Windows Release 玩家 72 个进程均正常退出。7 个基类用例全部一致；全表 59 同、10 异、3 个双方构造入口不可用。与 R1 收口逐字段相比，仅 `object-nested-flush` 转为一致。[Native 原始结果](acceptance/native-r2-20261202/ccobject-native.json) · [逐项对比](acceptance/native-r2-20261202/ccobject-comparison.json)
+
+基类仍需核对纯 C++ 请求语义与脚本预置 ToDestroy 标志的兼容路径、立即销毁后的字段清理，以及内层清空多项队列后外层再次索引时的错误传播。以上 7 项只覆盖冻结夹具。随后按 R2 原顺序迁移 Node 组件数组；本次复测范围为 Windows V8 Release。
 
 ## 原始版本与对比口径（2026-12-02 统一）
 
