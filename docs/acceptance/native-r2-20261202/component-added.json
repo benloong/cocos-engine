@@ -1,0 +1,757 @@
+{
+  "source": "4cee85ecf8c1fe91dfe1f8c65878ac43865945ba",
+  "productTree": "eaaa1456e116667e445e50552703fd3cb66d4374",
+  "player": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\native-2d-m6-gpu.exe",
+    "sha256": "393d430d02422903ef9b89cc12fafeb45a3714726d2bf0ac7da1d536b4b928f2"
+  },
+  "sdk": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-added-data\\src\\cocos-js\\cc.js",
+    "sha256": "db21e59af88685ea775a43a649872e67b87a677d8ccb1402888ea4786d5ff1f3"
+  },
+  "runs": [
+    {
+      "name": "main",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-added-main",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-added-data"
+      ],
+      "cases": 72,
+      "allExitZero": true,
+      "counts": {
+        "equal": 65,
+        "different": 4,
+        "unavailable-both": 3
+      },
+      "fixtureSHA256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+      "resultsSHA256": "5f5542da33e362c449267ced8e7c9fb1fec35b3d86d2417948d01a401ad56dea"
+    },
+    {
+      "name": "public",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-added-public",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-added-data",
+        "--extension=ccobject-lifecycle-public-types-fixture.js"
+      ],
+      "cases": 8,
+      "allExitZero": true,
+      "counts": {
+        "equal": 8,
+        "different": 0
+      },
+      "fixtureSHA256": "ae8bbfa2b6dc46686f2f3ba01569b20490200c95870d3bbf55a8604e7a6cee1b",
+      "resultsSHA256": "3f5a7a2762d923452cd77c3708217daf680dffa93a6d57e6ab79cadacf68bd20"
+    },
+    {
+      "name": "pre",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-added-pre",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-added-data",
+        "--extension=ccobject-script-pre-destroy-fixture.js"
+      ],
+      "cases": 3,
+      "allExitZero": true,
+      "counts": {
+        "equal": 3,
+        "different": 0
+      },
+      "fixtureSHA256": "fbf2f6a00c2ff7a07ffa715217499eb756fabc9a7482864b483096f9e3dc9a72",
+      "resultsSHA256": "6fd7fac8793d3fb6948f9dc694e9becb0f92f4f747668a5b4b720b8df7077d90"
+    },
+    {
+      "name": "depth",
+      "cases": 3,
+      "allExitZero": true,
+      "counts": {
+        "equal": 3,
+        "different": 0
+      },
+      "resultsSHA256": "e5a10dcd77b8fcf19a72e4d2300f1bf497d531ffdba2295802437c0a7fb65546"
+    }
+  ],
+  "strict": {
+    "target": "native-2d-m6-gpu",
+    "log": "native/tests/2d-poc/build/r2-added-strict.log",
+    "sha256": "2030dc693ec59308aef22552e4543cf46a877a8a8a7716b9862b0c41cae45b45",
+    "linked": false,
+    "failedTranslationUnits": 58,
+    "compilerDiagnostics": 260,
+    "distinctNativeSourceSites": 50,
+    "diagnosticsOutsideNativeSources": 0,
+    "nowCompiledSince5b3753f31b": [
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/scene/Skybox.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/renderer/UIModelProxy.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/renderer/Batcher2d.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/framework/Canvas.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/framework/UIRenderer.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/framework/RenderRoot2D.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/components/Mask.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/assets/Prefab.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/component/Component.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/bindings/manual/NativePrefabPlan.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/scene-graph/Node.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/scene-graph/NodeCloneContext.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/input/NodePointerProcessor.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/input/PointerEventDispatcher.cpp.obj"
+    ],
+    "newlyFailedSince5b3753f31b": [],
+    "diagnostics": [
+      "native/cocos/2d/components/Label.cpp(337) C4541",
+      "native/cocos/2d/components/Label.cpp(358) C4530",
+      "native/cocos/2d/components/Label.cpp(377) C4541",
+      "native/cocos/2d/components/Label.cpp(526) C4541",
+      "native/cocos/2d/components/RichText.cpp(221) C4530",
+      "native/cocos/2d/components/RichText.cpp(327) C4530",
+      "native/cocos/2d/components/Sprite.cpp(304) C4541",
+      "native/cocos/2d/components/Sprite.cpp(57) C4541",
+      "native/cocos/2d/framework/Button.cpp(104) C4530",
+      "native/cocos/2d/framework/Toggle.cpp(43) C4530",
+      "native/cocos/2d/framework/ToggleContainer.cpp(27) C4530",
+      "native/cocos/2d/framework/UITransform.cpp(188) C4530",
+      "native/cocos/2d/framework/UITransform.cpp(211) C4530",
+      "native/cocos/2d/framework/Widget.cpp(181) C4530",
+      "native/cocos/2d/framework/Widget.cpp(275) C4530",
+      "native/cocos/2d/framework/WidgetManager.cpp(66) C4530",
+      "native/cocos/2d/framework/WidgetManager.cpp(83) C4530",
+      "native/cocos/2d/renderer/GraphicsMesh.cpp(33) C4530",
+      "native/cocos/base/Scheduler.cpp(175) C4541",
+      "native/cocos/base/Scheduler.cpp(203) C4541",
+      "native/cocos/base/Scheduler.cpp(251) C4541",
+      "native/cocos/bindings/manual/jsb_classtype.h(43) C4541",
+      "native/cocos/bindings/manual/jsb_frame_maintenance.cpp(119) C4530",
+      "native/cocos/bindings/manual/jsb_pointer_dispatcher.cpp(668) C4541",
+      "native/cocos/core/Root.cpp(652) C4541",
+      "native/cocos/core/Root.cpp(659) C4541",
+      "native/cocos/core/Root.cpp(662) C4541",
+      "native/cocos/core/Root.cpp(666) C4541",
+      "native/cocos/platform/BasePlatform.h(112) C4541",
+      "native/cocos/platform/BasePlatform.h(124) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(392) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(461) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(565) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(798) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(880) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeFactory.cpp(63) C4541",
+      "native/cocos/renderer/pipeline/custom/NativePipeline.cpp(164) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(756) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(806) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(810) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(838) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(842) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(846) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(850) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(394) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(401) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(524) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(529) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(534) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(539) C4541"
+    ]
+  },
+  "addedEvents": {
+    "input-web": {
+      "source": "a9c9dddc324c8b0cd7680d581f136922938ba0fe",
+      "backend": "HTML5 Chromium",
+      "command": [
+        "web",
+        "native/tests/2d-poc/build/r2-direct-events-input-web",
+        "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+        "--extension=ccobject-component-added-fixture.js"
+      ],
+      "engine": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d",
+      "extension": "f530eccaf41dd0931753812cf7f6b3130a1855df7be243d52f46bad64fdd1b39",
+      "resultsSHA256": "90a3ac3260e821bc5b2a7e02237ed8478ee4f0680525a3ab1847ddf82540eae1",
+      "cases": [
+        {
+          "case": "added-script-failure",
+          "status": "observed",
+          "trace": [
+            [
+              "added",
+              "R2ComponentAdded",
+              true,
+              true
+            ],
+            [
+              "caught",
+              true
+            ]
+          ]
+        },
+        {
+          "case": "added-script-reentrant",
+          "status": "observed",
+          "trace": [
+            [
+              "added",
+              "R2ComponentAdded",
+              true,
+              true
+            ],
+            [
+              "added",
+              "cc.UIOpacity",
+              true,
+              true
+            ],
+            [
+              "load",
+              true
+            ],
+            [
+              "returned",
+              "R2ComponentAdded"
+            ]
+          ]
+        },
+        {
+          "case": "added-render-root",
+          "status": "observed",
+          "trace": [
+            [
+              "added",
+              "cc.UITransform",
+              true,
+              true
+            ],
+            [
+              "added",
+              "cc.RenderRoot2D",
+              true,
+              true
+            ],
+            [
+              "returned",
+              "cc.RenderRoot2D"
+            ]
+          ]
+        },
+        {
+          "case": "added-canvas",
+          "status": "observed",
+          "trace": [
+            [
+              "added",
+              "cc.UITransform",
+              true,
+              true
+            ],
+            [
+              "canvas-present",
+              false
+            ],
+            [
+              "added",
+              "cc.Canvas",
+              true,
+              true
+            ],
+            [
+              "returned",
+              "cc.Canvas"
+            ],
+            [
+              "mounted",
+              true,
+              true
+            ]
+          ]
+        },
+        {
+          "case": "added-canvas-dependency-error",
+          "status": "observed",
+          "trace": [
+            [
+              "added",
+              "cc.UITransform",
+              true,
+              true
+            ],
+            [
+              "canvas-present",
+              false
+            ],
+            [
+              "caught",
+              false
+            ],
+            [
+              "mounted",
+              true,
+              false
+            ]
+          ]
+        },
+        {
+          "case": "added-canvas-existing",
+          "status": "observed",
+          "trace": [
+            [
+              "added",
+              "cc.Canvas",
+              true,
+              true
+            ],
+            [
+              "returned",
+              "cc.Canvas"
+            ],
+            [
+              "mounted",
+              true,
+              true
+            ]
+          ]
+        }
+      ]
+    },
+    "input-native": {
+      "source": "a9c9dddc324c8b0cd7680d581f136922938ba0fe",
+      "backend": "Windows Native V8",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-direct-events-input-native",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-pre-data",
+        "--extension=ccobject-component-added-fixture.js"
+      ],
+      "engine": "a943c9a2656e8606634bf6ba8fa35b3926a176e8461c2c71c2e220542a043bd2",
+      "player": "414b05b23977dc791178d72539d9cbc8838da96a2f1e22468dbd6923be1a9fb5",
+      "extension": "f530eccaf41dd0931753812cf7f6b3130a1855df7be243d52f46bad64fdd1b39",
+      "resultsSHA256": "5a4ffe9db99a35096862053a5cb74d33a0154c464f737bf6ff57d0780b8ad318",
+      "cases": [
+        {
+          "case": "added-script-failure",
+          "status": "observed",
+          "trace": [
+            [
+              "added",
+              "R2ComponentAdded",
+              true,
+              true
+            ],
+            [
+              "caught",
+              true
+            ]
+          ]
+        },
+        {
+          "case": "added-script-reentrant",
+          "status": "observed",
+          "trace": [
+            [
+              "added",
+              "R2ComponentAdded",
+              true,
+              true
+            ],
+            [
+              "added",
+              "cc.UIOpacity",
+              true,
+              true
+            ],
+            [
+              "load",
+              true
+            ],
+            [
+              "returned",
+              "R2ComponentAdded"
+            ]
+          ]
+        },
+        {
+          "case": "added-render-root",
+          "status": "observed",
+          "trace": [
+            [
+              "added",
+              "cc.UITransform",
+              true,
+              true
+            ],
+            [
+              "added",
+              "cc.RenderRoot2D",
+              true,
+              true
+            ],
+            [
+              "returned",
+              "cc.RenderRoot2D"
+            ]
+          ]
+        },
+        {
+          "case": "added-canvas",
+          "status": "observed",
+          "trace": [
+            [
+              "added",
+              "cc.Canvas",
+              true,
+              true
+            ],
+            [
+              "returned",
+              "cc.Canvas"
+            ],
+            [
+              "mounted",
+              true,
+              true
+            ]
+          ]
+        },
+        {
+          "case": "added-canvas-dependency-error",
+          "status": "observed",
+          "trace": [
+            [
+              "added",
+              "cc.Canvas",
+              true,
+              true
+            ],
+            [
+              "returned",
+              "cc.Canvas"
+            ],
+            [
+              "mounted",
+              true,
+              true
+            ]
+          ]
+        },
+        {
+          "case": "added-canvas-existing",
+          "status": "observed",
+          "trace": [
+            [
+              "added",
+              "cc.Canvas",
+              true,
+              true
+            ],
+            [
+              "returned",
+              "cc.Canvas"
+            ],
+            [
+              "mounted",
+              true,
+              true
+            ]
+          ]
+        }
+      ]
+    },
+    "final-native": {
+      "source": "4cee85ecf8c1fe91dfe1f8c65878ac43865945ba",
+      "backend": "Windows Native V8",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-direct-events-final-native",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-added-data",
+        "--extension=ccobject-component-added-fixture.js"
+      ],
+      "engine": "db21e59af88685ea775a43a649872e67b87a677d8ccb1402888ea4786d5ff1f3",
+      "player": "393d430d02422903ef9b89cc12fafeb45a3714726d2bf0ac7da1d536b4b928f2",
+      "extension": "f530eccaf41dd0931753812cf7f6b3130a1855df7be243d52f46bad64fdd1b39",
+      "resultsSHA256": "32835467a951e64b3e380c84e4d9dc9d7329791764c3f9066af3d7c1efb0f5f9",
+      "cases": [
+        {
+          "case": "added-script-failure",
+          "status": "observed",
+          "trace": [
+            [
+              "added",
+              "R2ComponentAdded",
+              true,
+              true
+            ],
+            [
+              "caught",
+              true
+            ]
+          ]
+        },
+        {
+          "case": "added-script-reentrant",
+          "status": "observed",
+          "trace": [
+            [
+              "added",
+              "R2ComponentAdded",
+              true,
+              true
+            ],
+            [
+              "added",
+              "cc.UIOpacity",
+              true,
+              true
+            ],
+            [
+              "load",
+              true
+            ],
+            [
+              "returned",
+              "R2ComponentAdded"
+            ]
+          ]
+        },
+        {
+          "case": "added-render-root",
+          "status": "observed",
+          "trace": [
+            [
+              "added",
+              "cc.UITransform",
+              true,
+              true
+            ],
+            [
+              "added",
+              "cc.RenderRoot2D",
+              true,
+              true
+            ],
+            [
+              "returned",
+              "cc.RenderRoot2D"
+            ]
+          ]
+        },
+        {
+          "case": "added-canvas",
+          "status": "observed",
+          "trace": [
+            [
+              "added",
+              "cc.UITransform",
+              true,
+              true
+            ],
+            [
+              "canvas-present",
+              false
+            ],
+            [
+              "added",
+              "cc.Canvas",
+              true,
+              true
+            ],
+            [
+              "returned",
+              "cc.Canvas"
+            ],
+            [
+              "mounted",
+              true,
+              true
+            ]
+          ]
+        },
+        {
+          "case": "added-canvas-dependency-error",
+          "status": "observed",
+          "trace": [
+            [
+              "added",
+              "cc.UITransform",
+              true,
+              true
+            ],
+            [
+              "canvas-present",
+              false
+            ],
+            [
+              "caught",
+              false
+            ],
+            [
+              "mounted",
+              true,
+              false
+            ]
+          ]
+        },
+        {
+          "case": "added-canvas-existing",
+          "status": "observed",
+          "trace": [
+            [
+              "added",
+              "cc.Canvas",
+              true,
+              true
+            ],
+            [
+              "returned",
+              "cc.Canvas"
+            ],
+            [
+              "mounted",
+              true,
+              true
+            ]
+          ]
+        }
+      ]
+    },
+    "origin-web": {
+      "source": "4cee85ecf8c1fe91dfe1f8c65878ac43865945ba",
+      "backend": "HTML5 Chromium",
+      "command": [
+        "web",
+        "native/tests/2d-poc/build/r2-direct-events-origin-web",
+        "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+        "--extension=ccobject-native-added-fixture.js"
+      ],
+      "engine": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d",
+      "extension": "70d0cc15580f1f31f2a31ed89cfd616df59aeae838b1c59bca12794103594103",
+      "resultsSHA256": "1d8ea566ac616079b15e8d6cc9548ca36396f19a8c2af3641db93326d26b2067",
+      "cases": [
+        {
+          "case": "component-added-native-origin",
+          "status": "observed",
+          "trace": [
+            [
+              "listener",
+              true,
+              true,
+              true
+            ],
+            [
+              "returned",
+              true,
+              true
+            ]
+          ]
+        }
+      ]
+    },
+    "origin-native": {
+      "source": "4cee85ecf8c1fe91dfe1f8c65878ac43865945ba",
+      "backend": "Windows Native V8",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-direct-events-origin-native",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-added-data",
+        "--extension=ccobject-native-added-fixture.js"
+      ],
+      "engine": "db21e59af88685ea775a43a649872e67b87a677d8ccb1402888ea4786d5ff1f3",
+      "player": "393d430d02422903ef9b89cc12fafeb45a3714726d2bf0ac7da1d536b4b928f2",
+      "extension": "70d0cc15580f1f31f2a31ed89cfd616df59aeae838b1c59bca12794103594103",
+      "resultsSHA256": "76e4b54b5ff884887c0b31e6320aa149d79938c7452498d326e61766202f9fa2",
+      "cases": [
+        {
+          "case": "component-added-native-origin",
+          "status": "observed",
+          "trace": [
+            [
+              "listener",
+              true,
+              true,
+              true
+            ],
+            [
+              "returned",
+              true,
+              true
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "contracts": {
+    "on": {
+      "runs": [
+        {
+          "log": "r2-added-on-cc2d_callback_contract.log",
+          "marker": "CALLBACK_CONTRACT_OK activation=5 frame=7 query=4 interruption=12 VM=not-started",
+          "sha256": "5c454153cb86e0fde88bd8790a7ceb842a1fc7934b004f8bceeff02c4a407e58"
+        },
+        {
+          "log": "r2-added-on-cc2d_cleanup_contract.log",
+          "marker": "CLEANUP_RESULT_CONTRACT_OK object=1 component=5 node=3 failedParent=2 fifo=1 detached=1 director=1 VM=not-started",
+          "sha256": "92fe1caddde176609f62c738d01cbc328412dc976eadc6501e8b603f693b3d72"
+        },
+        {
+          "log": "r2-added-on-cc2d_component_model.log",
+          "marker": "COMPONENT_MODEL_VERIFIED cycles=100 mode=ON vm=false",
+          "sha256": "08a9ea7278b59f256574ca8fdc2e75e718e0046b3f90b366c9c65ae8eff7a2a6"
+        },
+        {
+          "log": "r2-added-on-cc2d_node_clone_core.log",
+          "marker": "NODE_CLONE_CORE_VERIFIED cycles=50 vm=false",
+          "sha256": "c634d2f14adb4592946cadf68bd61cc51d28923b665ce0dc27f253fe09568a96"
+        },
+        {
+          "log": "r2-added-on-cc2d_prefab_core.log",
+          "marker": "PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50 automaticRuntimeCycles=50 preparedGraphCycles=50 sharedRegistryCycles=50 sharedKernelCycles=50 topologyCycles=50 componentTopologyCycles=50 sourceDiscoveryCycles=50 precollectedCycles=50 discoveryDepth=20000 batchDepth=20000",
+          "sha256": "7307e1538351df28208e574deb36842582c4d7b0bc9f43778fd52356e08a4dec"
+        }
+      ],
+      "strictTestObject": "CMakeFiles/cc2d_callback_contract.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-callback-contract.cpp.obj",
+      "strictTestSHA256": "294a78ca5bab0df9ad38ef20732fef15a1f6df5841238e0ebbc49e5ae6cbb1eb"
+    },
+    "off": {
+      "runs": [
+        {
+          "log": "r2-added-off-cc2d_callback_contract.log",
+          "marker": "CALLBACK_CONTRACT_OK activation=5 frame=7 query=4 interruption=12 VM=not-started",
+          "sha256": "5c454153cb86e0fde88bd8790a7ceb842a1fc7934b004f8bceeff02c4a407e58"
+        },
+        {
+          "log": "r2-added-off-cc2d_cleanup_contract.log",
+          "marker": "CLEANUP_RESULT_CONTRACT_OK object=1 component=5 node=3 failedParent=2 fifo=1 detached=1 director=1 VM=not-started",
+          "sha256": "92fe1caddde176609f62c738d01cbc328412dc976eadc6501e8b603f693b3d72"
+        },
+        {
+          "log": "r2-added-off-cc2d_component_model.log",
+          "marker": "COMPONENT_MODEL_VERIFIED cycles=100 mode=OFF vm=false",
+          "sha256": "464b5eef05baf7bae50b9026c5f51b06e8d79505d40acce2849c5dc915567333"
+        },
+        {
+          "log": "r2-added-off-cc2d_node_clone_core.log",
+          "marker": "NODE_CLONE_CORE_VERIFIED cycles=50 vm=false",
+          "sha256": "c634d2f14adb4592946cadf68bd61cc51d28923b665ce0dc27f253fe09568a96"
+        },
+        {
+          "log": "r2-added-off-cc2d_prefab_core.log",
+          "marker": "PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50 automaticRuntimeCycles=50 preparedGraphCycles=50 sharedRegistryCycles=50 sharedKernelCycles=50 topologyCycles=50 componentTopologyCycles=50 sourceDiscoveryCycles=50 precollectedCycles=50 discoveryDepth=20000 batchDepth=20000",
+          "sha256": "7307e1538351df28208e574deb36842582c4d7b0bc9f43778fd52356e08a4dec"
+        }
+      ],
+      "strictTestObject": "CMakeFiles/cc2d_callback_contract.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-callback-contract.cpp.obj",
+      "strictTestSHA256": "bab7a6159e04a6a71795fca22e9440a71453f869429e0bf27762e6c781ff755c"
+    }
+  },
+  "sdkBuild": {
+    "command": "node native/tests/2d-poc/build-prefab-create-engine.cjs native/tests/2d-poc/build/r2-added-sdk ON",
+    "fingerprint": {
+      "length": 2622639,
+      "hash": "0x75cd2b48f269d2c9"
+    },
+    "verified": false,
+    "diagnosticOnly": true,
+    "logSHA256": "88ae36972194bab94e8501200cc9967fd21a1c55cd4f5a5bfcd4f5445aa5cd6c"
+  }
+}
