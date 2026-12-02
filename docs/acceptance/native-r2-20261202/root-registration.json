@@ -250,5 +250,59 @@
       ]
     },
     "sameFailureAsBefore": true
+  },
+  "typedIndexFollowup": {
+    "source": "9ca09061c8c7fac6b341bdd7707b95d50b9379f4",
+    "productTree": "7fe8dfc62450aa4c01a97d0ffffa229746b9646a",
+    "player": {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\native-2d-m6-gpu.exe",
+      "sha256": "255222b766b61e9f09c121ce312cd5007e008a2547d6cb103d5b9614c0a94d83"
+    },
+    "sdk": {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-pre-data\\src\\cocos-js\\cc.js",
+      "sha256": "a943c9a2656e8606634bf6ba8fa35b3926a176e8461c2c71c2e220542a043bd2"
+    },
+    "runs": [
+      {
+        "profile": "main",
+        "cases": 72,
+        "resultsSHA256": "f48d883b7b811a560846edb6ee7141b8bb39c9c821dadb72fbf4978a2ab7f517",
+        "comparisonMatchesPrevious": true
+      },
+      {
+        "profile": "public",
+        "cases": 8,
+        "resultsSHA256": "6dcf2e6a3e0fc29c1679392cc850f3152070a38d0a535639d3c9133d3c3f5b00",
+        "comparisonMatchesPrevious": true
+      },
+      {
+        "profile": "pre",
+        "cases": 3,
+        "resultsSHA256": "f69c9d23abce956dc136de4a5b686a79fbe3cdf4f914ce8438e32a5cee206194",
+        "comparisonMatchesPrevious": true
+      }
+    ],
+    "coreTests": [
+      {
+        "mode": "on",
+        "result": "NATIVE_ROOT_OBJECT_POOLS_OK",
+        "logSHA256": "6a3ee867240b153e27f441f2723098afffc5c37894be6c1dfa598ad9d2aece99"
+      },
+      {
+        "mode": "off",
+        "result": "NATIVE_ROOT_OBJECT_POOLS_OK",
+        "logSHA256": "6a3ee867240b153e27f441f2723098afffc5c37894be6c1dfa598ad9d2aece99"
+      }
+    ],
+    "stateSHA256": "d0fd6f2ea35f5f4d90b6f0624dc16700ba8e2cbe87ef643f86725f9f6e498ff6",
+    "poolStateMatchesPrevious": true,
+    "strict": {
+      "linked": false,
+      "failedTranslationUnits": 60,
+      "compilerDiagnostics": 271,
+      "distinctNativeSourceSites": 61,
+      "diagnosticsMatchPrevious": true,
+      "logSHA256": "dd2d908379efbe261fc4ee481b7ce10de3d78355bcea120353488e8acf5a116d"
+    }
   }
 }
