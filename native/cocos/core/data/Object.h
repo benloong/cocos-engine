@@ -251,6 +251,9 @@ protected:
     using RegisteredObject = CCObject;
     static detail::ObjectClass CLASS;
     virtual const detail::ObjectClass& getObjectClass() const { return CLASS; }
+    #if CC_REF_LEAK_DETECTION
+    const char* getLeakTypeName() const override { return "CCObject"; }
+    #endif
 #endif
     // Separate completion from legacy hook return values (Node returns
     // whether its parent is destroying it). Not a script-facing API.
@@ -321,8 +324,15 @@ bool isObjectValid(CCObject* value, bool strictMode = false);
 } // namespace cc
 
 #ifndef SWIG
+    #if CC_REF_LEAK_DETECTION
+        #define CC_OBJECT_LEAK_TYPE(Cls) \
+            const char* getLeakTypeName() const override { return #Cls; }
+    #else
+        #define CC_OBJECT_LEAK_TYPE(Cls)
+    #endif
     #define CC_DECLARE_OBJECT_CLASS(Cls)      \
         friend class cc::CCObject;            \
+        CC_OBJECT_LEAK_TYPE(Cls)              \
         using RegisteredObject = Cls;         \
         static cc::detail::ObjectClass CLASS; \
         const cc::detail::ObjectClass& getObjectClass() const override { return CLASS; }
