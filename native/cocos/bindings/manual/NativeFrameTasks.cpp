@@ -157,7 +157,6 @@ bool install() {
             !target->defineFunction("cancelAnimationFrame", cancelFrame)) return false;
     }
     installed = true;
-    Director::getInstance()->setFrameDriver({requestNativeFrame, cancelAnimationFrame, adoptAnimationFrame});
     se::ScriptEngine::getInstance()->addBeforeCleanupHook(shutdown);
     return true;
 }
@@ -181,7 +180,6 @@ uint64_t requestNativeFrame() {
 }
 void cancelAnimationFrame(uint64_t handle) { cancel(animationFrames, handle); }
 void shutdown() {
-    Director::getInstance()->setFrameDriver({});
     for (auto *queue : {&timers, &animationFrames}) {
         for (const auto &entry : *queue) entry.second->release();
         queue->clear();

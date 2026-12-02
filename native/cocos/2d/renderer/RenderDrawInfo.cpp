@@ -42,6 +42,13 @@ RenderDrawInfo::RenderDrawInfo() {
     _drawInfoAttrs._padding = 0;
 }
 
+se::Object* RenderDrawInfo::getAttrSharedBufferForJS() const {
+    if (!_attrSharedBufferActor.getSharedArrayBufferObject()) {
+        _attrSharedBufferActor.initialize(&_drawInfoAttrs, sizeof(_drawInfoAttrs));
+    }
+    return _attrSharedBufferActor.getSharedArrayBufferObject();
+}
+
 RenderDrawInfo::~RenderDrawInfo() {
     destroy();
 }

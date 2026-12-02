@@ -24,7 +24,7 @@
 
 #include "core/assets/EffectAsset.h"
 #include "ProgramUtils.h"
-#include "application/ApplicationManager.h"
+#include "cocos.h"
 #include "cocos/renderer/pipeline/custom/RenderingModule.h"
 #include "core/Root.h"
 #include "core/platform/Debug.h"

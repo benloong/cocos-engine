@@ -1,10 +1,11 @@
 'use strict';
-// R1 core isolation gate. Compiles each core translation unit with the real engine defines/includes
+// Native language-constraint gate. Compiles each core translation unit with the real engine defines/includes
 // taken from a configured build.ninja, but with RTTI and C++ exceptions disabled, and records:
 //   - RTTI/exception uses (MSVC C4541 typeid/dynamic_cast on polymorphic types, C4530 try/catch/throw),
 //   - the include edges from engine sources into binding/VM headers.
 // Usage: node check-core-isolation.cjs <build-dir> <output.json> [--baseline <baseline.json>] [--source <file>]...
-// With --baseline the run fails when any (file, code) count grows or a new include edge appears.
+// With --baseline the run fails when any (file, code) count grows or more translation units fail.
+// Binding/VM include edges are diagnostic only: preserve the original se/native object integration.
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
 const { spawn } = require('node:child_process');
 
@@ -123,6 +124,7 @@ async function main() {
     const report = {
         tool: 'check-core-isolation.cjs',
         flags: '/GR- /EHs-c- /D_HAS_EXCEPTIONS=0 /we4530 /we4541',
+        vmIncludeEdgesDiagnosticOnly: true,
         summary,
         counts: Object.fromEntries(Object.entries(counts).sort()),
         vmIncludeEdges: [...edges].sort(),
@@ -137,10 +139,9 @@ async function main() {
         for (const [key, value] of Object.entries(report.counts)) {
             if (value > (baseline.counts[key] || 0)) regressions.push(`${key} ${baseline.counts[key] || 0} -> ${value}`);
         }
-        for (const edge of report.vmIncludeEdges) if (!baseline.vmIncludeEdges.includes(edge)) regressions.push(`new include edge ${edge}`);
         if (report.compileErrors.length > baseline.compileErrors.length) regressions.push('more translation units fail to compile');
         if (regressions.length) {
-            console.error(`core isolation regressions:\n${regressions.join('\n')}`);
+            console.error(`native language-constraint regressions:\n${regressions.join('\n')}`);
             process.exitCode = 1;
         }
     }

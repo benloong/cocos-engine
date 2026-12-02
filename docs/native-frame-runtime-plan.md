@@ -4,11 +4,13 @@
 
 ## 2026-12-01 重定计划：后端无关核心、脚本抽象与 SWIG
 
-后续实施按[后端无关 Native 核心、脚本抽象与 SWIG 实施计划](native-binding-convergence-plan.md)执行：核心不依赖 se 或具体 VM，脚本任务通过 C++ 契约交给基于 se 的通用适配，后端细节留在脚本后端；公开 API 优先由 SWIG/CMake 生成，manual 只保留必要边界，JSB 保留原型/元数据及 TS 序列化接入。Windows/V8 是已测配置，不是架构前提。
+后续实施按[Native 对象系统、脚本抽象与 SWIG 实施计划](native-binding-convergence-plan.md)执行：se 与 Native C++ 对象保持原有融合，保留原始共享缓冲区、actor、包装身份及包含关系，不为隔离拆分对象或增加接口；生命周期调用通过明确结果合同沿用原始 se；公开 API 优先由 SWIG/CMake 生成，manual 只保留必要边界，JSB 保留原型/元数据及 TS 序列化接入。Windows/V8 是已测配置，不是架构前提。
+
+**2026-12-02 融合修订。** b0fb946ac3 核心隔离节点已撤回，614987ee62 的结果合同保留；取消“核心不依赖 se”、包含边清零及无 VM SDK/库链接门禁。Native 执行和零引擎 JS 以实测调用行为判断，RTTI/Exception、引用计数、SWIG、Web 生命周期及真实后端门禁继续有效，见[总计划不变约束16](native-binding-convergence-plan.md#不变约束)。
 
 现有 manual 中的 V8 业务分派、函数标记、原型补丁与源码/SDK 指纹选择属于待收口实现。已测区间零引擎 JS 只证明执行位置，不等于独立 Native 对象模型或后端无关性；既有 P0–P7 及分批验收不自动关闭本次 R0–R8 门禁。保留通过审查的 Component、NodeActivator、ComponentScheduler、Node 数组和复制核心，不重写已验证能力。
 
-原 G0–G7 顺序由 R0 审计/基线 → R1 脚本抽象与依赖隔离 → R2 Object/Node/Component 核心闭环 → R3 SWIG 与跨后端闭环 → R4 2D/Asset → R5 Prefab/Scene → R6 Director/输入/渲染/维护 → R7 删除协议/隐藏实现 → R8 完整发布替代。R1 是前置条件；R3 要求 V8 及至少一个真实非 V8 后端。每单元验证后移除旧业务分支，不能仅将 v8 类型改为 se 类型后继续运行绑定层业务。
+原 G0–G7 顺序由 R0 审计/基线 → R1 生命周期调用结果合同与原有 se 融合 → R2 Object/Node/Component 核心闭环 → R3 SWIG 与跨后端闭环 → R4 2D/Asset → R5 Prefab/Scene → R6 Director/输入/渲染/维护 → R7 删除协议/隐藏实现 → R8 完整发布替代。R1 是前置条件；R3 要求 V8 及至少一个真实非 V8 后端。每单元验证后移除旧业务分支，不能仅将 v8 类型改为 se 类型后继续运行绑定层业务。
 
 用户已恢复实施，当前推进 R0；[C++ 所有权与语言约束](native-r0-cpp-constraints-audit.md)、[脚本边界](native-r0-script-boundary-audit.md)及[候选补丁复核/当前基线](native-r0-candidate-baseline-review.md)已落档，运行时未改。当前源码完成7组构建、178项原队列、8项候选专项和22项核心/集成；各夹具断言通过，但旧队列比较仍有3项行为/嵌套覆盖、371项引擎执行首差分，Vec3 另有缓存释放后的存活观察变化。完整发布、真实非 V8 与架构门禁未关闭，旧完整发布基线仍为 `1a53408485`。历史“下一步”按各检查点时点理解，当前顺序以本节及 R0–R8 为准。
 

@@ -196,8 +196,6 @@ using namespace cc;
 %ignore cc::Node::getWorldRT;
 %ignore cc::Node::isTransformDirty;
 %ignore cc::Node::_getSharedArrayBufferObject;
-%ignore cc::Node::getSharedMemoryData;
-%ignore cc::Node::SHARED_MEMORY_BYTE_LENGTH;
 
 %ignore cc::scene::Camera::screenPointToRay;
 %ignore cc::scene::Camera::screenToWorld;

@@ -114,13 +114,13 @@ R1/R3 需要以真实模板实例化/AST 核验 `shared_ptr<T>` 的 T、别名�
 | scene.i 当前忽略 Node 组件增删/查询等内部方法；Component 公开继承与2D绑定需共同收口 | R3 用真实头文件/继承和共享 typemap，内部挂载/存储/ScriptComponent 不导出；用户 API 访问同一对象。不能直接全量取消 ignore |
 | 本地 jsb_assets_auto.cpp 将 Material shared 容器写入生成签名，network/physics 也有合法用途；注册调用间接依赖 RTTI | 保留合适的非 RefCounted 智能指针签名，修注册/转换规则和实际约束，不手改生成 cpp。重生、差分和禁用配置编译均需通过 |
 
-本批未运行编译、VM、渲染或性能队列，也未新建 build。验证范围是扫描工具语法、结果可重复性、抽样源码核对、文档链接与差分；它们不替代禁用 RTTI/Exception 的核心隔离构建。
+本批未运行编译、VM、渲染或性能队列，也未新建 build。验证范围是扫描工具语法、结果可重复性、抽样源码核对、文档链接与差分；它们不替代禁用 RTTI/Exception 的 Native 构建；原有 se/VM SDK 依赖不属于待隔离项。
 
 ## 接续顺序和未关闭项
 
 1. 后续进展：R0 的 manual/脚本能力/工具链已补入[第二批审计](native-r0-script-boundary-audit.md)；候选补丁和当前源码的重建/执行采集见[第三批复核](native-r0-candidate-baseline-review.md)。旧队列差分、缓存释放观察变化、真实非 V8 及架构门禁未关闭，本清单不签收整个 R0。
 2. R1 先确定结果/取消/清理优先级及句柄合同；通用包装类型注册脱离 RTTI，保持 RefCounted/普通对象两套正确所有权分流。禁止用 V8 局部实现代替脚本抽象。
-3. R2 一批完成 Node IntrusivePtr 存储、直接调用方适配、核心显式类型与失败清理；禁用 RTTI/Exception，核心不包含 VM SDK、不链接 VM 库。引用计数、未知派生类、错误工厂、自移除/重入、失败回滚、逻辑与物理销毁分别验证。
+3. R2 一批完成 Node IntrusivePtr 存储、直接调用方适配、核心显式类型与失败清理；禁用 RTTI/Exception，保留原有 se/Native 融合与共享缓冲区；按 2026-12-02 修订，不再要求核心不包含 VM SDK、不链接 VM 库。引用计数、未知派生类、错误工厂、自移除/重入、失败回滚、逻辑与物理销毁分别验证。
 4. R3 再生绑定并在所选真实后端验证包装身份、公开继承/拒绝继承、原始异常、GC/VM 重启及混合组件轨迹；真实非 V8 门禁保留。
 5. R4–R6 按本清单归属扩展2D/Asset、Prefab/Scene、Root/事件/平台与渲染；相关依赖未闭合前不能宣称整个引擎已禁用 RTTI/Exception。废弃、兼容、实验组件与 SpriteRenderer/ModelRenderer 继续排除。
 

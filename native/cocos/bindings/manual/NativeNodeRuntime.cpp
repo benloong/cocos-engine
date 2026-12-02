@@ -36,7 +36,6 @@
     #include "bindings/manual/jsb_pointer_dispatcher.h"
     #include "bindings/manual/jsb_scheduler.h"
     #include "bindings/manual/jsb_systems.h"
-    #include "bindings/utils/BindingUtils.h"
     #include "core/Director.h"
     #include "core/Root.h"
     #include "core/assets/Material.h"
@@ -8491,7 +8490,7 @@ bool prefabNativeField(Value receiver, Value name, cc::Prefab::CacheNativeField 
         ((field == Native::NODE_SKEW_X || field == Native::NODE_SKEW_Y) && !selected->IsFloat32Array()) ||
         ((field == Native::NODE_ACTIVE || field == Native::NODE_STATIC || field == Native::NODE_SKEW_TYPE) && !selected->IsUint8Array())) return false;
     const auto view = selected.As<v8::ArrayBufferView>();
-    auto* shared = cc::bindings::getNodeSharedArrayBuffer(node);
+    auto* shared = node->_getSharedArrayBufferObject();
     const auto width = field == Native::NODE_LAYER || field == Native::NODE_SKEW_X || field == Native::NODE_SKEW_Y ? 4U : 1U;
     return shared && view->ByteOffset() == offset && view->ByteLength() >= (index + 1) * width &&
            !view->Buffer()->WasDetached() && view->Buffer()->StrictEquals(shared->_getJSObject());

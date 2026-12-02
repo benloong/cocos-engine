@@ -40,6 +40,13 @@ RenderEntity::RenderEntity(RenderEntityType type) : _renderEntityType(type) {
 
 }
 
+se::Object* RenderEntity::getEntitySharedBufferForJS() const {
+    if (!_entitySharedBufferActor.getSharedArrayBufferObject()) {
+        _entitySharedBufferActor.initialize(&_entityAttrLayout, sizeof(_entityAttrLayout));
+    }
+    return _entitySharedBufferActor.getSharedArrayBufferObject();
+}
+
 RenderEntity::~RenderEntity() {
     if (_renderEntityType == RenderEntityType::STATIC) {
         _staticDrawInfos.~array();

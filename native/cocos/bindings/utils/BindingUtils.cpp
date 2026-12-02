@@ -23,46 +23,13 @@
 ****************************************************************************/
 
 #include "bindings/utils/BindingUtils.h"
-#include <memory>
-#include <set>
-#include <unordered_map>
-#include "2d/renderer/RenderDrawInfo.h"
-#include "2d/renderer/RenderEntity.h"
 #include "bindings/jswrapper/SeApi.h"
-#include "core/scene-graph/Node.h"
-#include "core/scene-graph/NodeLifetimeObserver.h"
+#include <set>
 
 namespace cc::bindings {
 namespace {
 std::set<NativeMemorySharedToScriptActor*> sharedActors;
 bool sharedCleanupInstalled{false};
-
-class NodeSharedMemory final : public NodeLifetimeObserver {
-public:
-    explicit NodeSharedMemory(Node *node) : _key(node) { setNode(node); }
-    NativeMemorySharedToScriptActor actor;
-
-private:
-    void onNodeDestroyed() override;
-    Node *const _key;
-};
-std::unordered_map<Node *, std::unique_ptr<NodeSharedMemory>> nodeSharedMemory;
-
-void NodeSharedMemory::onNodeDestroyed() {
-    nodeSharedMemory.erase(_key);
-}
-} // namespace
-
-se::Object *getNodeSharedArrayBuffer(Node *node) {
-    // Allocation may run GC. The projection never keeps the Node alive after
-    // this call, but its existing owning reference must survive allocation.
-    IntrusivePtr<Node> lifetime;
-    if (node->getRefCount()) lifetime.reset(node);
-    auto &entry = nodeSharedMemory[node];
-    if (!entry) entry = std::make_unique<NodeSharedMemory>(node);
-    auto &actor = entry->actor;
-    if (!actor.getSharedArrayBufferObject()) actor.initialize(node->getSharedMemoryData(), Node::SHARED_MEMORY_BYTE_LENGTH);
-    return actor.getSharedArrayBufferObject();
 }
 
 NativeMemorySharedToScriptActor::~NativeMemorySharedToScriptActor() {
@@ -98,23 +65,3 @@ void NativeMemorySharedToScriptActor::destroy() {
 }
 
 } // namespace cc::bindings
-
-namespace cc {
-// Keep the existing binding entry points, but implement VM projections only
-// in bindings. The erased owners hold non-RefCounted actors, never Nodes.
-se::Object *RenderDrawInfo::getAttrSharedBufferForJS() const {
-    using Actor = bindings::NativeMemorySharedToScriptActor;
-    if (!_attrSharedBufferActor) _attrSharedBufferActor = {new Actor(), [](void *actor) { delete static_cast<Actor *>(actor); }};
-    auto *actor = static_cast<Actor *>(_attrSharedBufferActor.get());
-    if (!actor->getSharedArrayBufferObject()) actor->initialize(&_drawInfoAttrs, sizeof(_drawInfoAttrs));
-    return actor->getSharedArrayBufferObject();
-}
-
-se::Object *RenderEntity::getEntitySharedBufferForJS() const {
-    using Actor = bindings::NativeMemorySharedToScriptActor;
-    if (!_entitySharedBufferActor) _entitySharedBufferActor = {new Actor(), [](void *actor) { delete static_cast<Actor *>(actor); }};
-    auto *actor = static_cast<Actor *>(_entitySharedBufferActor.get());
-    if (!actor->getSharedArrayBufferObject()) actor->initialize(&_entityAttrLayout, sizeof(_entityAttrLayout));
-    return actor->getSharedArrayBufferObject();
-}
-} // namespace cc

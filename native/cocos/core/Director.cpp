@@ -4,6 +4,7 @@
 #include "core/Director.h"
 #include "2d/framework/UIRendererManager.h"
 #include "2d/framework/UITransform.h"
+#include "bindings/manual/NativeFrameTasks.h"
 #include "core/Root.h"
 #include "core/Scheduler.h"
 #include "core/component/ComponentScheduler.h"
@@ -243,7 +244,7 @@ bool Director::stage(Stage event, double dt) {
 
 void Director::tickFromEngine(double now) {
     if (!_engineDriven) return;
-    _frameTask = _frameDriver.request ? _frameDriver.request() : 0;
+    _frameTask = frameTasks::requestNativeFrame();
     _fixedDeltaTime = false;
     _deltaTime = now > _frameStartTime ? (now - _frameStartTime) / 1000.0 : 0;
     if (_deltaTime > _deltaThreshold) _deltaTime = _frameInterval;
@@ -255,15 +256,15 @@ void Director::setEngineDriven(bool driven) {
     if (_engineDriven == driven) return;
     _engineDriven = driven;
     if (driven)
-        _frameTask = _frameDriver.request ? _frameDriver.request() : 0;
+        _frameTask = frameTasks::requestNativeFrame();
     else {
-        if (_frameDriver.cancel) _frameDriver.cancel(_frameTask);
+        frameTasks::cancelAnimationFrame(_frameTask);
         _frameTask = 0;
     }
 }
 
 bool Director::adoptFrameDriver(uint64_t handle) {
-    if (!_frameDriver.adopt || !_frameDriver.adopt(handle)) return false;
+    if (!frameTasks::adoptAnimationFrame(handle)) return false;
     _frameTask = handle;
     _engineDriven = true;
     return true;

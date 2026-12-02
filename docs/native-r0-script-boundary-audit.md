@@ -74,18 +74,18 @@ Engine 还调用 ScriptEngine::handlePromiseExceptions/mainLoopUpdate 并在帧�
 | M6 系统与计时器／jsb_systems、jsb_scheduler | SystemScheduler/core::Scheduler 为权威；Registration、ScriptSystem/ScriptTarget/ScriptCallback 持有脚本接收者 | 核心系统/计时器队列；用户系统覆写、到期回调及句柄释放 | R1/R6 分离任务结果和句柄；公开系统/计时 API 按合同生成/窄适配，移除默认方法身份分派和 `_installSystems/_installScheduler` 的引擎回桥 |
 | M7 输入包与派发／jsb_input_frame、jsb_input_dispatch、jsb_pointer_source/cache/touch_state/dispatcher、NativePointer*、jsb_node_events | PointerEventDispatcher/NodePointerProcessor/RuntimeEventTarget 已有核心；facade、动态 event 属性及旧兼容表仍在绑定 | 原生输入源/命中/捕获冒泡/claims；只交付实际用户监听及其事件载荷 | R1/R6 按值/事件视图合同接平台入口；移除默认事件方法拦截和存储业务；回调注册需要窄适配，但内部 processor/list 类不导出 |
 | M8 通用事件／NativeCallbackTarget、NativeCallbackStorage、NativeEventScope | C++ 容器已替代部分 JS 表；对旧属性布局/函数标记的投影仍有 V8 状态 | 原生事件服务掌握顺序、once、移除和重入；适配保存用户 callback/target、错误句柄 | R1/R6 保留公开 on/off/emit 行为，callback/list/info 存储私有；删旧表模拟/默认方法截获。NativeEventScope 的原值错误语义必须保留，不直接经过 se::Value 损失 Symbol/BigInt |
-| M9 帧驱动／EventDispatcher + NativeFrameTasks | NativeFrameTasks 在 manual 中持有 timer/RAF 队列、时钟、原生帧任务和 se::Value | R6 原生帧驱动/任务队列拥有业务状态；脚本后端只保存用户任务并交付 | core/Director.cpp 当前反向 include manual/NativeFrameTasks.h，需改依赖方向；逐源接通后删除 EventDispatcher 默认到 JS 的转送，不能因目标而整文件先删 |
+| M9 帧驱动／EventDispatcher + NativeFrameTasks | NativeFrameTasks 在 manual 中持有 timer/RAF 队列、时钟、原生帧任务和 se::Value | R6 原生帧驱动/任务队列拥有业务状态；脚本后端只保存用户任务并交付 | 保留 core/Director.cpp 与 NativeFrameTasks 的原有融合接线，不为 include 方向新增回调隔离；逐源接通后删除 EventDispatcher 默认到 JS 的转送，不能因目标而整文件先删 |
 | M10 Root/渲染／jsb_scene_manual Root 回调、NativeNodeRuntime、jsb_pipeline_manual、NativePipelineInflater | Root 与 renderer 已有算法；V8 工厂/池视图、管线恢复和布局解码仍在 manual | Root、池和 renderer/pipeline；用户工厂、自定义管线扩展为脚本任务 | R4/R6 普通公开接口生成，默认工厂、布局解码及资源决策迁核心；删除源码/SDK 指纹业务选择。内部池、Inflater 不成为脚本 API |
 | M11 2D/Asset／2d.i 构造钩子、jsb_scene_manual 的 Canvas/Transform/Camera 回调、NativeRichTextInput、NativeScreenAdapter | 组件与资产 C++ 状态保留；部分默认事件/视图/字体平台接入仍回桥 | 既定2D组件和 Asset 继承链，Camera → RenderRoot2D/Canvas 依赖按清单；平台字体/屏幕接口 | R4 生成真实继承与公开成员；用户事件/字段为窄适配。删除默认组件包装收尾、屏幕业务分派，不改 Web，不扩展到被排除组件 |
 | M12 跨语言保活／NativeComponentOwnership、PrivateObject、NativePtrToObjectMap | Native 拥有对象，适配器保存包装映射、弱 VM 句柄及必要强根 | R1/R3 统一包装/VM 生命周期合同；RefCounted 优先 IntrusivePtr，不用 shared_ptr | 包装图和内部服务不公开；移除 V8 私有表特化的通用接口泄漏，保留 GC 环、图外原生引用、独立脚本接收者及 VM 重启语义 |
 
-### 核心隔离的额外依赖
+### 原有 se/Native 融合依赖（诊断，2026-12-02 修订）
 
-不能只处理 NativeNodeRuntime.h。源码已确认：Director.cpp 引用 manual/NativeFrameTasks.h；Root.h/cpp 引用 bindings/event/EventDispatcher；Node.h、RenderEntity/RenderDrawInfo 使用 BindingUtils 中带 se::Object 的共享内存 actor；core/ArrayBuffer.h 和 TypedArray.h 包含脚本 Object；scene/Pass.cpp 包含 SeApi；Font/Label 通过 jsb_platform 取得平台能力。R1/R2/R4/R6 分别拆出 Native 内存/平台服务、绑定侧视图及帧驱动接口，避免无 VM 测试继续依赖 VM SDK/库。不能用不启动 VM 的旧测试代替编译隔离。
+不能只处理 NativeNodeRuntime.h。源码已确认：Director.cpp 引用 manual/NativeFrameTasks.h；Root.h/cpp 引用 bindings/event/EventDispatcher；Node.h、RenderEntity/RenderDrawInfo 使用 BindingUtils 中带 se::Object 的共享内存 actor；core/ArrayBuffer.h 和 TypedArray.h 包含脚本 Object；scene/Pass.cpp 包含 SeApi；Font/Label 通过 jsb_platform 取得平台能力。这些包含与共享内存协作按最新要求保持原有融合，不再作为 R1/R2/R4/R6 的隔离任务；不拆共享缓冲区、actor 或帧驱动接口来移除依赖。b0fb946ac3 已撤回；包含边仅作诊断，不要求无 VM SDK/库的编译隔离。
 
 ## 脚本抽象能力缺口
 
-“已有”表示源码中有可复用入口，不代表跨后端行为验收；“缺口”是当前合同不能直接满足之处。核心任务只使用 Native 类型、结果状态和不透明 ID；下列低层操作在通用绑定和具体后端实现，不进入核心算法。
+“已有”表示源码中有可复用入口，不代表跨后端行为验收；“缺口”是当前合同不能直接满足之处。任务明确结果状态与调用责任，允许沿用原有 se/Native 对象融合，不强制将现有 se 身份改成不透明 ID；下列能力缺口仍按实际后端行为验证，不因此拆分原有共享缓冲区。
 
 | 编号／合同 | 可复用入口与已观察问题 | R1 补充位置与必要语义 | R1/R3 验证 |
 | --- | --- | --- | --- |

@@ -23,11 +23,11 @@
 ****************************************************************************/
 
 #pragma once
-#include <memory>
 #include "2d/renderer/UIMeshBuffer.h"
 #include "base/Macros.h"
 #include "base/Ptr.h"
 #include "base/TypeDef.h"
+#include "bindings/utils/BindingUtils.h"
 #include "core/ArrayBuffer.h"
 #include "core/assets/Material.h"
 #include "core/scene-graph/Node.h"
@@ -37,10 +37,6 @@
 #include "math/Vec4.h"
 #include "renderer/gfx-base/states/GFXSampler.h"
 #include "scene/Model.h"
-
-namespace se {
-class Object;
-}
 
 namespace cc {
 struct Render2dLayout {
@@ -301,8 +297,7 @@ private:
     };
     mutable DrawInfoAttrs _drawInfoAttrs{};
 
-    // Opaque, exclusively owned projection. Native construction needs no VM.
-    mutable std::unique_ptr<void, void (*)(void*)> _attrSharedBufferActor{nullptr, nullptr};
+    mutable bindings::NativeMemorySharedToScriptActor _attrSharedBufferActor;
     // weak reference
     Material* _material{nullptr};
     // weak reference

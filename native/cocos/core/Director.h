@@ -37,11 +37,6 @@ public:
     };
     using StageCallback = bool (*)(Stage, double);
     using PurgeCallback = bool (*)(bool releaseAssets);
-    struct FrameDriverCallbacks {
-        uint64_t (*request)();
-        void (*cancel)(uint64_t);
-        bool (*adopt)(uint64_t);
-    };
     struct SceneCallbacks {
         // Loading/asset metadata belongs to JSB. Native owns the transition order.
         virtual ~SceneCallbacks() = default;
@@ -98,9 +93,6 @@ public:
     void setFrameMaintenance(bool (*callback)(double)) { _frameMaintenance = callback; }
     void setInputFrame(bool (*callback)()) { _inputFrame = callback; }
     bool isEngineDriven() const { return _engineDriven; }
-    // The adapter installs before driving and detaches before VM teardown.
-    // The core owns frame state; callbacks only connect it to its host queue.
-    void setFrameDriver(FrameDriverCallbacks callbacks) { _frameDriver = callbacks; }
     void setEngineDriven(bool driven);
     bool adoptFrameDriver(uint64_t handle);
     void tickFromEngine(double now);
@@ -153,7 +145,6 @@ private:
     bool _stopped{false};
     bool _engineDriven{false};
     uint64_t _frameTask{0};
-    FrameDriverCallbacks _frameDriver{};
     bool _fixedDeltaTime{false};
     double _frameStartTime{0};
     double _deltaTime{0};

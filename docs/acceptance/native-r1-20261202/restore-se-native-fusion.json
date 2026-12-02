@@ -1,0 +1,257 @@
+{
+  "date": "2026-12-02",
+  "originalCommit": "d0a2554f5c7bf049d234e2905e4048cd3154c01e",
+  "revertedCommit": "b0fb946ac383336847e897e4df658ac66abdb1d6",
+  "retainedCommit": "614987ee62a0c24a34d42674ff7cb9655a61a84a",
+  "productMatchesRetainedCommit": true,
+  "protectedSourcesUnchanged": true,
+  "source": [
+    {
+      "file": "native/cocos/2d/renderer/RenderDrawInfo.cpp",
+      "sha256": "f6ed179b73699259650e1dc228c2462bb81d1c88dbe327a36932c4fa197b49a6"
+    },
+    {
+      "file": "native/cocos/2d/renderer/RenderDrawInfo.h",
+      "sha256": "38c114c4c25c00be58157b5e584dd9b2004f8b685149e26087e920c9578c55bf"
+    },
+    {
+      "file": "native/cocos/2d/renderer/RenderEntity.cpp",
+      "sha256": "02720ed7f2ae23cd6176d71c12f16978a3d98cb765351069ba9a37e4ce6a0c93"
+    },
+    {
+      "file": "native/cocos/2d/renderer/RenderEntity.h",
+      "sha256": "26e561c8a75c2c57e289d865c0a64e1ca0b13e3dc9668576a2d02ded26870478"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeFrameTasks.cpp",
+      "sha256": "1128ac9399cc453bef52477c28457a73478775c7babd987fdf6a9cb1f38fdabd"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeNodeRuntime.cpp",
+      "sha256": "c01597256bd6cc23e77b02907dd9c3f3ef5dbb833418546cdfeda9bef3fe11b6"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_conversions.h",
+      "sha256": "e9b8db2a998392af29ac93765819638c4a139111c384c436465bfefc022f1a66"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_scene_manual.cpp",
+      "sha256": "0ea4675c375aadef7966fda39a986def38e8fc304718fc4bb9c0dc651609ceea"
+    },
+    {
+      "file": "native/cocos/bindings/utils/BindingUtils.cpp",
+      "sha256": "290ed0a4fee2671dc410f33af4d609d5543c316891ac6831cf275a60031d06fe"
+    },
+    {
+      "file": "native/cocos/bindings/utils/BindingUtils.h",
+      "sha256": "385e39138fa2b82d8c807f3e372db9d435f70c6acd6efde1104812fa373dd68d"
+    },
+    {
+      "file": "native/cocos/core/Director.cpp",
+      "sha256": "7a12b0eb3139a9e64de2e02ddfc5ddc20a07fd49a67bd95287d91e3eb3eb1286"
+    },
+    {
+      "file": "native/cocos/core/Director.h",
+      "sha256": "e0a4f0d7b53ca91f758961e0bad9d8ea841fca025653c65a4b1e1c7b8aea62f8"
+    },
+    {
+      "file": "native/cocos/core/Root.cpp",
+      "sha256": "8c1e5c348a3ea3ce70574e27f1b2f0d5683f750f642262554eaff6113295dec3"
+    },
+    {
+      "file": "native/cocos/core/Root.h",
+      "sha256": "b68e66ce1abd1f1e6b2fc32c135e5598d5f647dfd03aeda220e8221a28d7cd7e"
+    },
+    {
+      "file": "native/cocos/core/assets/EffectAsset.cpp",
+      "sha256": "9f03d349e5155044a0279d65e33ebf6b421152e7547e586f6ccc243e295c4663"
+    },
+    {
+      "file": "native/cocos/core/data/Object.h",
+      "sha256": "2bc7b7db9ddbbdad24f807d7182496b09fe0285c5159f1ede712eae8f8cad530"
+    },
+    {
+      "file": "native/cocos/core/scene-graph/Node.cpp",
+      "sha256": "4a8194a2b4e467f8059082f68683422479f47fe21540cd255b361ef2ea15923c"
+    },
+    {
+      "file": "native/cocos/core/scene-graph/Node.h",
+      "sha256": "0adbaeb0418a9f7987babfa2417f383b75b4a4ce86e926584436196c4b25d2fc"
+    },
+    {
+      "file": "native/tests/2d-poc/check-core-isolation.cjs",
+      "sha256": "40f46b9840f5d59199ba0da6ecf89245e68b0c84c2b3cbd63b88bba669293a73"
+    },
+    {
+      "file": "native/tests/2d-poc/component-perf-probe.h",
+      "sha256": "dcbad78d17b5e9b1fca956ef9e7475ae0f50e8e1ad6d233b3bef2b7c5f5ed044"
+    },
+    {
+      "file": "native/tests/2d-poc/test-director-state.cpp",
+      "sha256": "caa30bfac829e1a54705897215ed8a4b390ea67025d8ed0b5c030b944ce6369f"
+    },
+    {
+      "file": "native/tools/swig-config/scene.i",
+      "sha256": "5a7a53216dc0dbe2e4bf9396e4759fe181c0951f085962a3fd48f914f2551cf6"
+    }
+  ],
+  "config": {
+    "file": "native/tests/2d-poc/build/native-director-stage3/frame-runtime-cohort-after-prefab/core/CMakeCache.txt",
+    "sha256": "dc9c2904143727ca75e4c5eb70851b2d22bd9c22b59a6946cb9aeea5c6c7cc17",
+    "description": "Windows MSVC x64 / Release / V8; CC_NATIVE_COMPONENT_API ON, Director OFF; current source rebuilt"
+  },
+  "tests": [
+    {
+      "name": "restored source build",
+      "exitCode": 0,
+      "targets": [
+        "cc2d_native_poc",
+        "cc2d_callback_contract",
+        "cc2d_director_state",
+        "cc2d_component_model",
+        "cc2d_node_lifetime"
+      ]
+    },
+    {
+      "name": "four native executables without starting VM",
+      "exitCode": 0
+    },
+    {
+      "name": "real V8 result contract: original Error, no replay/poll, recovery",
+      "exitCode": 0
+    },
+    {
+      "name": "component model / RichText retained wrappers: 100 cycles, 12800 Nodes and layouts, 10 GC checkpoints",
+      "exitCode": 0
+    },
+    {
+      "name": "language ratchet with empty include-edge baseline",
+      "exitCode": 0,
+      "note": "10 original include edges are accepted as diagnostics"
+    },
+    {
+      "name": "language ratchet negative calibration",
+      "actualExitCode": 1,
+      "expectedExitCode": 1,
+      "note": "decreasing Director C4541 allowance from 1 to 0 is rejected"
+    },
+    {
+      "name": "node --check check-core-isolation.cjs and git diff whitespace check",
+      "exitCode": 0
+    }
+  ],
+  "languageCheck": {
+    "tool": "check-core-isolation.cjs",
+    "flags": "/GR- /EHs-c- /D_HAS_EXCEPTIONS=0 /we4530 /we4541",
+    "vmIncludeEdgesDiagnosticOnly": true,
+    "summary": {
+      "sources": 64,
+      "sourcesWithCompileErrors": 1,
+      "rttiUses": 26,
+      "exceptionUses": 41,
+      "vmIncludeEdges": 10
+    },
+    "counts": {
+      "cocos/core/Director.cpp|C4541": 1,
+      "cocos/core/Root.cpp|C4530": 8,
+      "cocos/core/Root.cpp|C4541": 7,
+      "cocos/core/RootObjectPool.h|C4530": 3,
+      "cocos/core/assets/Prefab.cpp|C4530": 7,
+      "cocos/core/assets/Prefab.cpp|C4541": 3,
+      "cocos/core/component/Component.cpp|C4530": 1,
+      "cocos/core/component/Component.cpp|C4541": 1,
+      "cocos/core/component/ComponentScheduler.cpp|C4530": 1,
+      "cocos/core/component/NodeActivator.cpp|C4530": 1,
+      "cocos/core/data/Object.cpp|C4530": 1,
+      "cocos/core/event/EventTarget.h|C4530": 1,
+      "cocos/core/event/RuntimeEventTarget.cpp|C4530": 1,
+      "cocos/core/input/NodePointerProcessor.cpp|C4530": 5,
+      "cocos/core/input/PointerEventDispatcher.cpp|C4530": 3,
+      "cocos/core/input/PointerEventDispatcher.cpp|C4541": 1,
+      "cocos/core/scene-graph/Node.cpp|C4530": 5,
+      "cocos/core/scene-graph/Node.cpp|C4541": 5,
+      "cocos/core/scene-graph/Node.h|C4541": 1,
+      "cocos/core/scene-graph/NodeCloneContext.cpp|C4530": 2,
+      "cocos/core/scene-graph/NodeCloneContext.cpp|C4541": 6,
+      "cocos/core/scene-graph/NodeCloneTopology.cpp|C4530": 2,
+      "cocos/platform/BasePlatform.h|C4541": 1
+    },
+    "vmIncludeEdges": [
+      "cocos/cocos.h -> cocos/bindings/event/EventDispatcher.h",
+      "cocos/cocos.h -> cocos/bindings/jswrapper/SeApi.h",
+      "cocos/cocos.h -> cocos/bindings/manual/jsb_classtype.h",
+      "cocos/cocos.h -> cocos/bindings/manual/jsb_global.h",
+      "cocos/cocos.h -> cocos/bindings/manual/jsb_module_register.h",
+      "cocos/core/ArrayBuffer.h -> cocos/bindings/jswrapper/Object.h",
+      "cocos/core/Director.cpp -> cocos/bindings/manual/NativeFrameTasks.h",
+      "cocos/core/Root.h -> cocos/bindings/event/EventDispatcher.h",
+      "cocos/core/TypedArray.h -> cocos/bindings/jswrapper/Object.h",
+      "cocos/core/scene-graph/Node.h -> cocos/bindings/utils/BindingUtils.h"
+    ],
+    "compileErrors": [
+      {
+        "source": "cocos/core/geometry/Curve.cpp",
+        "errors": [
+          "cocos/core/geometry/Curve.h(64): C2653",
+          "cocos/core/geometry/Curve.h(64): C4430",
+          "cocos/core/geometry/Curve.h(64): C2143",
+          "cocos/core/geometry/Curve.h(70): C2653",
+          "cocos/core/geometry/Curve.h(70): C2143"
+        ]
+      }
+    ]
+  },
+  "commands": [
+    "cmake --build <existing core> --target cc2d_native_poc cc2d_callback_contract cc2d_director_state cc2d_component_model cc2d_node_lifetime -j 6",
+    "cc2d_native_poc --component-activation-protocol native/tests/2d-poc/component-result-contract-probe.js",
+    "cc2d_native_poc --component-object-model",
+    "node native/tests/2d-poc/check-core-isolation.cjs <core> <output> --baseline <empty-include-edges-baseline>",
+    "node native/tests/2d-poc/check-core-isolation.cjs <core> <output> --baseline <stricter-language-baseline>"
+  ],
+  "changes": "Exact reversal of b0fb946ac3 product/probe changes. Original se/native shared buffers, actor ownership, CCObject typed script identity and frame-driver wiring restored. Include edges no longer fail language checks. Existing plans updated; no new plan.",
+  "logs": [
+    {
+      "file": "build-restore-fusion.log",
+      "sha256": "2e8dc9b87e6b880270282451337c240460eaf35e6eab09be6d6f8651c94d434f"
+    },
+    {
+      "file": "cc2d_callback_contract-restore-fusion.log",
+      "sha256": "0dc85c1160eb89557b05fe6c866fc48913cf87b0ec5bddba4a2b20772e81cc28"
+    },
+    {
+      "file": "cc2d_component_model-restore-fusion.log",
+      "sha256": "08a9ea7278b59f256574ca8fdc2e75e718e0046b3f90b366c9c65ae8eff7a2a6"
+    },
+    {
+      "file": "cc2d_director_state-restore-fusion.log",
+      "sha256": "6c0bc655ab219bd208592f9af927db80338ab34ecbd29d0afcfdf664488d9c84"
+    },
+    {
+      "file": "cc2d_node_lifetime-restore-fusion.log",
+      "sha256": "47254a7913bc76f67b05e4bf5d2d5bdae81d93efc61451a369921fd3b5edcf82"
+    },
+    {
+      "file": "v8-result-restore-fusion.log",
+      "sha256": "588a07d4b2c4c31d783d8ff9cc0ee6f7c50fd379ba9abf23bf3b83d9cd5d086a"
+    },
+    {
+      "file": "model-restore-fusion.log",
+      "sha256": "c990348ffb40158cae47639a5c048c2fab7668bad3efbb79de2df2efe1a49994"
+    },
+    {
+      "file": "fusion-language-check.log",
+      "sha256": "11f3d4be5f18fc00cdc70c83fa962427927419b33905e399cbaa98aa0c40b791"
+    },
+    {
+      "file": "fusion-language-negative.log",
+      "sha256": "e98fdf75823c88fcee70c6b8a4b5abb4a9b55d6cc30d5db269eba1597bc33d40"
+    }
+  ],
+  "openGates": [
+    "26 RTTI and 41 Exception diagnostics, existing Curve compile issue",
+    "remaining query/cleanup result contracts",
+    "historical Web lifecycle deviations not reclassified or closed",
+    "real non-V8, Debug and full release matrix not rerun"
+  ],
+  "stageAccepted": false
+}

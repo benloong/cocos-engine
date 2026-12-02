@@ -28,6 +28,7 @@
 #include <unordered_map>
 #include "base/RefCounted.h"
 //#include "3d/skeletal-animation/DataPoolManager.h"
+#include "bindings/event/EventDispatcher.h"
 #include "core/RootObjectPool.h"
 #include "core/event/Event.h"
 #include "core/memop/Pool.h"

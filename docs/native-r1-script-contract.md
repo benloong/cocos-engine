@@ -1,18 +1,18 @@
-# R1：核心隔离门禁与脚本抽象缺口
+# R1：生命周期调用结果合同与原有 se 融合
 
 **原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
 
-2026-12-01。R1 第一批：先建立可测量的隔离门禁和基线，再按实测缺口排实现顺序。R1 首批仅建立隔离基线；2026-12-02 的调用结果合同实现与后续隔离进展见下节。R0 仅剩真实非 V8 环境取证，按[总计划](native-binding-convergence-plan.md)不阻止 R1。
+2026-12-02 当前范围：保留 614987ee62 的生命周期调用结果合同，撤回 b0fb946ac3 的整个核心隔离节点。se 与 Native C++ 对象保持原有融合；不改原有共享缓冲区，不迁出 actor，不拆 ArrayBuffer/TypedArray，不改 CCObject 的 se 身份，不再实施包含边清零或无 VM SDK/库隔离。历史隔离审计改作诊断，RTTI/Exception 和行为门禁保留。R0 的真实非 V8 环境取证按[总计划](native-binding-convergence-plan.md)继续跟踪。
 
-2026-12-02 补充 CCObject 全对象系统的 Web 运行时实测基线、Native ON/OFF 对照及无 VM C++ 基类探针，见下节。基线采集完成不等于生命周期已对齐，也不关闭 R1 的合同/隔离、R2 的行为或真实非 V8 门禁；本轮仅新增测试与证据，运行时未改。
+2026-12-02 补充 CCObject 全对象系统的 Web 运行时实测基线、Native ON/OFF 对照及无 VM C++ 基类探针，见下节。基线采集完成不等于生命周期已对齐，也不关闭 R1 的调用结果合同、R2 的行为或真实非 V8 门禁；该基线采集节点仅新增测试与证据，运行时未改。
 
-## 本批交付
+## 历史审计工具与当前用途
 
 [check-core-isolation.cjs](../native/tests/2d-poc/check-core-isolation.cjs) 用已配置 build.ninja 中的真实 DEFINES/INCLUDES 编译 `native/cocos/core/**/*.cpp` 全部64个翻译单元，但关闭 RTTI 和 C++ 异常：
 
 - `/GR- /EHs-c- /D_HAS_EXCEPTIONS=0`，并把 C4541（多态类型上的 `typeid`/`dynamic_cast`）和 C4530（`try/catch/throw`）升为错误。包含头文件和模板实例化里的使用也会被计入，不只是业务 cpp。
 - 用 `/showIncludes` 取包含闭包，记录核心源码到 `bindings/`、V8/JSVM/NAPI/SM 头的包含边。
-- `--baseline` 做只降不升的棘轮：任一文件的计数增加、出现新包含边、或更多翻译单元编译失败都返回非零。已用故意收紧的基线验证会失败。
+- `--baseline` 仅对 RTTI/Exception 计数和编译失败执行只降不升的棘轮；包含边保留在报告中作为诊断，不参与失败判定。此前“新包含边即失败”的门禁已取消，报告明确标记 vmIncludeEdgesDiagnosticOnly。
 
 基线在 [core-isolation-baseline.json](acceptance/native-r1-20261201/core-isolation-baseline.json)。复跑：
 
@@ -22,13 +22,13 @@ node native/tests/2d-poc/check-core-isolation.cjs <已配置的 2d-poc 构建目
 
 构建目录只提供 DEFINES/INCLUDES/generated 头，不需要链接。本机约28秒。MSVC 路径可用 `CC_VCVARS64` 覆盖。门禁目前只覆盖 MSVC；Clang/GCC 的 `-fno-rtti -fno-exceptions` 验证仍待补。
 
-## 基线
+## 历史基线（包含边仅诊断）
 
 | 项 | 数量 | 分布 |
 | --- | --- | --- |
 | RTTI 使用（C4541） | 26 | scene-graph 12、Root.cpp 7、assets 3、component 1、input 1、Director 1、BasePlatform.h 1 |
 | 异常使用（C4530） | 41 | scene-graph 9、input 8、Root.cpp 8、assets 7、RootObjectPool.h 3、component 3、event 2、data 1 |
-| 核心到绑定/VM 的包含边 | 10 | 见下 |
+| 核心到绑定/VM 的包含边（诊断） | 10 | 原有融合，不是待消除项；见下 |
 | 独立编译失败的翻译单元 | 1 | `core/geometry/Curve.cpp`（`Curve.h` 缺 `ccstd` 声明，既有问题，已记入基线） |
 
 包含边：`Node.h → bindings/utils/BindingUtils.h`；`Root.h → bindings/event/EventDispatcher.h`；`ArrayBuffer.h`、`TypedArray.h → bindings/jswrapper/Object.h`；`Director.cpp → bindings/manual/NativeFrameTasks.h`；`cocos.h → EventDispatcher.h、SeApi.h、jsb_classtype.h、jsb_global.h、jsb_module_register.h`。与[脚本边界审计](native-r0-script-boundary-audit.md)的人工清单一致，现在可机器复核。该清单还列了 `scene/Pass.cpp` 包含 SeApi，它不在 `core/` 下，未计入本批范围。
@@ -98,25 +98,15 @@ node --test native/tests/2d-poc/test-ccobject-baseline-report.cjs
 - 激活 callback 仍用 bool：true 可表示 Web 批量 preload/onLoad 已上报后继续，false 表示当前边界失败，核心不能猜测是否存在 JS 异常。批量 onEnable、直接启停和销毁没有因此获得吞错许可。5 组无 VM 激活合同验证失败不补完成位、不继续同阶段后续对象。
 - 无 VM 帧合同验证失败、正常完成、未进入时回退、重入取消、失败后恢复及 start 标志。真实 V8 验证批次/单项失败将原 Error 交给外层 JS，且没有额外查询、回放，下一次调用可正常执行；原有混合帧调度、组件模型及 Director 集成通过。
 
-完整核心隔离棘轮复查仍为 26 处 RTTI、41 处 C++ Exception、10 条绑定/VM 包含边和1个既有 Curve 翻译单元错误，[记录](acceptance/native-r1-20261202/core-isolation-after-contract.json)证明没有增加，不代表门禁已经关闭。其余生命周期业务偏差保留原实测，不因本节点修改而重标通过。帧 hook 查询仍用字节掩码、销毁清理仍用 void，这两处失败表达缺口分别在后续合同和 R2 销毁事务中处理。
+该节点历史复查为 26 处 RTTI、41 处 C++ Exception、10 条绑定/VM 包含边和1个既有 Curve 翻译单元错误，见[记录](acceptance/native-r1-20261202/core-isolation-after-contract.json)。RTTI/Exception 与编译问题仍待处理；10 条包含边保留为原有融合的诊断信息，不再要求消除。其余生命周期业务偏差保留原实测，不因本节点修改而重标通过。帧 hook 查询仍用字节掩码、销毁清理仍用 void，这两处失败表达缺口分别在后续合同和 R2 销毁事务中处理。
 
 复跑：构建 PoC 的 cc2d_callback_contract、cc2d_component_model、cc2d_director_state、cc2d_native_poc；前三个直接运行。真实 VM 使用 cc2d_native_poc --component-activation-protocol native/tests/2d-poc/component-result-contract-probe.js；原有集成为 cc2d_native_poc --component-object-model。
 
-## 核心隔离：宿主帧驱动与对象投影节点（2026-12-02）
+## 核心隔离节点已撤回（2026-12-02）
 
-本节点接续调用结果合同提交 614987ee62，不代表 R1 签收。[源码/配置/命令与检查结果](acceptance/native-r1-20261202/core-projections.json)、[原始日志（含失败及修正）](acceptance/native-r1-20261202/core-projections-logs.json.gz)、[隔离棘轮](acceptance/native-r1-20261202/core-isolation-after-projections.json)已归档。
+b0fb946ac3 的产品代码、专用投影测试和该节点新增验收文件均已撤回；原提交仍留在 Git 历史中，不把其中“10 → 2 条包含边”视为当前进度。Native 产品源码精确恢复到其父提交 614987ee62；该父提交的结果合同和既有 Web 生命周期基线保留。后续 R1 聚焦 hook 查询、调用、取消、清理及失败后续的结果表达；R2 对齐整个 CCObject 对象系统的 Web 生命周期。原有 se/Native 融合不是未关闭缺陷。
 
-- Root 删除无用的 EventDispatcher 包含；EffectAsset 用实际需要的 ApplicationManager 替换 cocos.h 整包包含。没有扩大公开脚本导出。
-- Director 只保存 Native 的 request/cancel/adopt 函数指针和帧状态；宿主适配器在安装时注册、VM 清理前解除。核心不再包含或调用 bindings/manual/NativeFrameTasks；无 VM 检查覆盖重复启动、接管失败/成功、停止取消和解除。真实 ON 播放器覆盖重启后的再次接管。
-- CCObject 的脚本身份缓存改为弱的不透明指针，核心不解释或持有脚本对象；类型转换及 se 对象缓存复用在绑定层完成。没有新增 se 功能，也没有把 GC/脚本所有权移进核心。
-- Node 只提供原有 36 字节共享区域的 Native 地址；JS ArrayBuffer 缓存和 actor 移至 BindingUtils。NodeLifetimeObserver 在物理销毁时删除缓存，临时 IntrusivePtr 保护分配时的 Native 引用，投影不永久保活 Node。原有 JS 入口不变，新地址入口和常量由 SWIG 忽略。
-- 去掉 Node 的 BindingUtils 头后，包含闭包揭示此前被包含守卫遮住的 RenderDrawInfo 依赖；同步把 RenderDrawInfo/RenderEntity 的可选 actor 实现移到绑定层。两者只独占不透明的非 RefCounted 投影，不使用 shared_ptr 管理引擎对象。保留的旧投影方法签名仍在 core 之外前置声明 se::Object，后续 API 收口仍须处理，不宣称全引擎所有头已隔离。
-
-Windows MSVC x64 Release：四个无 VM 执行检查通过；真实 V8 验证共享缓冲区身份、布局、双向写入、CCObject 包装身份及隐藏 Native 细节；结果合同和混合组件/RichText GC 集成复测通过。Director ON 的新编译播放器通过[场景运行](acceptance/native-r1-20261202/scene-projections.json)和[Node 触摸状态](acceptance/native-r1-20261202/node-touch-projections.json)，各两轮 VM 记录相同；后者验证 Native Node 跨 VM 保留、旧投影释放及新投影重建。使用已有 JS SDK，记录其实际哈希；未改 Web。诊断配置不作为性能证据。
-
-完整 core 棘轮的包含边从 10 条降到 2 条，剩余 ArrayBuffer.h/TypedArray.h → jswrapper/Object.h。26 处 RTTI、41 处 Exception 及既有 Curve 编译失败保持原计数；无 VM 运行检查不等于禁用 RTTI/Exception 的完整构建通过。帧 hook 查询结果、销毁清理合同、17 项历史 Web 差异以及真实非 V8/Debug 门禁仍开放，不因本节点通过而关闭。
-
-复跑沿用上节 PoC 命令，并添加 node-projection-contract-probe.js；播放器构建目标 native-2d-m6-gpu 的 CC_NATIVE_COMPONENT_API/CC_NATIVE_DIRECTOR 均为 ON，执行 run-scene-runtime.cjs 与 run-node-touch-state.cjs，参数为新播放器、原数据目录、新报告路径和 ON。隔离检查改用本节点的 core-isolation-after-projections.json 作为下一批棘轮，禁止回退至较宽的十条边基线。
+恢复后重新构建 Windows MSVC x64 Release 的五个 PoC 目标，四个无 VM 执行检查、真实 V8 结果合同及组件模型/RichText GC 集成通过；产品源码与 614987ee62 逐字节一致。语言检查在包含边基线为空时接受现有 10 条边；将 Director RTTI 允许计数从 1 收紧为 0 仍以退出码 1 拒绝，证明只撤销隔离门禁。26/41 个语言诊断和既有 Curve 编译问题仍保持开放。[恢复与复验记录](acceptance/native-r1-20261202/restore-se-native-fusion.json)、[原始日志](acceptance/native-r1-20261202/restore-se-native-fusion-logs.json.gz)。
 
 ## 约束：沿用原始 se，不新增功能
 
@@ -147,7 +137,7 @@ Windows MSVC x64 Release：四个无 VM 执行检查通过；真实 V8 验证共
 
 1. **合同文本。** 把 `false` 返回的含义、调用方责任（立即返回、保持清理顺序、不继续调用引擎）和各后端的实际差异写入核心的接口注释与合同用例。
 2. **清理 C++ 异常。** 核心中的 41 处 `catch/throw` 逐处归类为纯防御、承担行为规则或回滚，再按 R2 替换；包括 `NodeActivator` 销毁期间忽略 `onDisable` 失败的路径。只有 Web 实测需要的业务状态和继续/中止规则才保留，不能机械保留现有 Native 行为。
-3. **隔离。** 逐条消除十条包含边，门禁基线只降不升。顺序：`BindingUtils`（共享内存 actor）、`EventDispatcher`、`ArrayBuffer/TypedArray`、`NativeFrameTasks`、`cocos.h`。
+3. **保持原有融合。** 不再消除原有 se/绑定包含边；保留 Node、RenderDrawInfo/RenderEntity 的共享缓冲区及 actor、ArrayBuffer/TypedArray、CCObject 的 se 身份和既有帧驱动接线。结果合同按实际调用路径修正，不为隔离新增适配器、缓存或不透明 owner。
 4. **合同用例。** 同一套用例在 V8 和 Mock 上运行；真实非 V8 门禁仍由 R0 的环境取证和 R3 承担。
 
 ## 越界改动清单

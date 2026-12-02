@@ -26,6 +26,7 @@
 
 #include "base/Ptr.h"
 #include "base/std/any.h"
+#include "bindings/utils/BindingUtils.h"
 #include "core/component/Component.h"
 // #include "core/event/Event.h"
 #include "core/data/Object.h"
@@ -574,8 +575,7 @@ public:
     void _setChildren(Node *const *children, size_t count); // NOLINT
 #endif
 
-    static constexpr uint32_t SHARED_MEMORY_BYTE_LENGTH = 36;
-    uint8_t *getSharedMemoryData();
+    se::Object *_getSharedArrayBufferObject(); // NOLINT
     NodeScriptTransformState *getScriptTransformState();
     const NodeScriptTransformState *peekScriptTransformState() const { return _scriptTransformState; }
     void ensureRuntimeTransformSignals();
@@ -712,6 +712,7 @@ private:
     uint64_t _componentVersion{0};
 
     ccstd::vector<IntrusivePtr<Node>> _children;
+    bindings::NativeMemorySharedToScriptActor _sharedMemoryActor;
     uint8_t _scriptListenerMask{0};
     // local transform
     Vec3 _localPosition{Vec3::ZERO};
