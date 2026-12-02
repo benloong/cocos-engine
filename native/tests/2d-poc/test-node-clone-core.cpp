@@ -1,8 +1,6 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include <cstdio>
 #include <cstdlib>
-#include <stdexcept>
-#include <typeinfo>
 #include "2d/assets/SpriteAtlas.h"
 #include "2d/assets/SpriteFrame.h"
 #include "2d/components/Graphics.h"
@@ -117,7 +115,7 @@ void graph(cc::SpriteFrame *frame, cc::Material *material, cc::SpriteAtlas *atla
         check(clone->getComponents().size() == source->getComponents().size() && clone->getChildren().size() == 1, "component and child order");
         for (size_t i = 0; i < source->getComponents().size(); ++i) {
             cc::Component *from = source->getComponents()[i], *to = clone->getComponents()[i];
-            check(typeid(*from) == typeid(*to) && from->getComponentId() != to->getComponentId() && to->getNode() == clone, "same native types with independent component identity");
+            check(from->getTypeId() == to->getTypeId() && context.resolve(from) == to && from->getComponentId() != to->getComponentId() && to->getNode() == clone, "ordered built-in types with independent component identity");
             check(!(to->_objFlags & cc::CCObject::Flags::IS_ON_LOAD_CALLED), "no lifecycle invoked by copy");
         }
         auto *copiedChild = clone->getChildren()[0].get();
@@ -267,15 +265,15 @@ void scriptsAndFailure() {
         check(!context.clone(&source) && context.getError() == cc::NodeCloneContext::Error::COPY_FAILED, "user retirement cannot publish a partial graph");
     }
     const auto scriptRefs = script->getRefCount();
-    try {
-        cc::NodeCloneContext context({nullptr, [](void *, const cc::ScriptComponent *, cc::ScriptComponent *, cc::NodeCloneContext &) -> bool {
-                                          throw std::runtime_error("user clone failure");
+    bool attempted = false;
+    {
+        cc::NodeCloneContext context({&attempted, [](void *data, const cc::ScriptComponent *, cc::ScriptComponent *, cc::NodeCloneContext &) {
+                                          *static_cast<bool *>(data) = true;
+                                          return false;
                                       }});
-        context.clone(&source);
-        check(false, "user exception must propagate");
-    } catch (const std::runtime_error &) {
-        check(script->getRefCount() == scriptRefs && source.getComponents().size() == 1, "exception rollback balances source ownership");
+        check(!context.clone(&source) && attempted && context.getError() == cc::NodeCloneContext::Error::COPY_FAILED, "report user payload failure without publishing a clone");
     }
+    check(script->getRefCount() == scriptRefs && source.getComponents().size() == 1 && script->getNode() == &source, "failed payload copy balances source ownership");
 }
 void ownedRuntimeGraphs() {
     cc::NodeActivator runtime{{[](cc::Component *, bool) { return true; }, [](cc::Node *, bool) { return true; }}};
@@ -351,7 +349,7 @@ void adapterConstruction() {
             auto &state = *static_cast<State *>(data);
             ++state.prepared;
             check(from != to, "prepare sees fresh native objects");
-            if (auto *script = dynamic_cast<cc::ScriptComponent *>(to)) {
+            if (auto *script = cc::CCObject::cast<cc::ScriptComponent>(to)) {
                 check(script == state.created && script->isEnabled() && !script->getNode(), "prepare runs before native configuration and attachment");
             }
             return true;
