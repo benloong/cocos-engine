@@ -60,6 +60,8 @@ R2 继续推进帧调度注册与回调的所有权、显式类型元数据、�
 - C++ 扩展以自身类型作为 `getComponent<T>()` 的查询目标时，在类的 protected 段写 `CC_DECLARE_COMPONENT_CLASS(MyComponent)`，在一个实现文件写 `CC_DEFINE_COMPONENT_CLASS(MyComponent, Base)`。父类参数对应实际的已登记父类。仅通过父类查询的派生实例可以沿用父类描述；按尚未声明的扩展类型查询会在编译时报错。用户脚本沿用现有 ScriptComponent 身份。SWIG 不导出类型描述。
 - 严格 Windows 玩家构建中，Canvas、UIRenderer、Mask 三个先前失败的目标文件编译成功。失败翻译单元从 72 降至 69，编译诊断从 372 降至 360。64 个核心翻译单元仍有 17 处 RTTI、26 处异常诊断及既有 Curve 编译错误。普通玩家 83 个进程正常退出，主表与上一节点逐字段相同，8 个公开入口和 3 种预销毁覆盖全部一致。克隆仍有独立的精确类型检查；未知派生类即使能按基类查询，也不能据此按基类复制。[运行与编译记录](acceptance/native-r2-20261202/component-class-query.json)
 
+- `48d382f0f8` 将 RenderRoot2D 注销和既有绑定中已取得 Component 的类型转换接入同一 C++ 查询。空接收者及类型不符均返回空指针。SWIG 生成物继续隐藏这些类型描述与查询接口。ON/OFF 各跑实际 VM 组件模型；同一 SDK 上另行启动的 83 个 Windows 玩家进程均正常退出，主表逐字段差异保持一致。RenderRoot2D 也通过严格编译。完整严格玩家还余 68 个失败翻译单元、336 条编译诊断、107 个独立位置，尚未链接。[最终玩家记录、严格诊断及四个目标文件哈希](acceptance/native-r2-20261202/component-class-callers.json)
+
 ## 原始版本与对比口径（2026-12-02 统一）
 
 所有计划统一以提交 `d0a2554f5`（完整 SHA：`d0a2554f5c7bf049d234e2905e4048cd3154c01e`，Windows M0–M6 签收节点）为唯一原始版本。R0–R8、生命周期、整帧、2D、Prefab、输入及 Widget 的后续实施与约束审计均适用；此前使用其他提交作为“原始引擎/原始 se”的比较口径由此替代。
