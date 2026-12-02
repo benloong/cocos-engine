@@ -1,5 +1,7 @@
 # Native Component 生命周期统一管理设计与实施计划
 
+**原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
+
 初稿于 2026-11-16，2026-12-01 按后端无关核心、脚本抽象与 SWIG 重定后续计划。
 
 **当前重定计划。** 按[后端无关 Native 核心、脚本抽象与 SWIG 实施计划](native-binding-convergence-plan.md)的 R0–R8 推进，先定义核心侧脚本任务契约，沿用原始 se 现有功能（不新增），再完成核心及生成绑定。核心不依赖 se/具体 VM，通用适配只依赖 se，V8 等细节隔离在后端；JSB 保留元数据与序列化接入。已有组件及零脚本检查点保留原范围，Windows/V8 不能外推后端无关性。用户已恢复实施，目前进行 R0 收尾和 R1，[首批审计](native-r0-cpp-constraints-audit.md)只交付清单与替代方案。
@@ -225,7 +227,7 @@ Sprite 等 C++ 组件显式声明能力；ScriptComponent 检测 JS 实例及原
 
 ### 6.0 全对象系统的行为基准
 
-当前仓库 Web 运行时 TS 实现是行为基准，覆盖 CCObject 基类及本计划支持的全部子类：Node、Scene、Component（内置组件及 ScriptComponent）、Asset 及相关公开子类。后续扩展到其他 CCObject 子类时沿用同一门禁。既定废弃、兼容、实验类型及 SpriteRenderer、ModelRenderer 的排除范围不变。
+d0a2554f5 的 Web 运行时 TS 实现是原始行为基准，覆盖 CCObject 基类及本计划支持的全部子类：Node、Scene、Component（内置组件及 ScriptComponent）、Asset 及相关公开子类。后续扩展到其他 CCObject 子类时沿用同一门禁。既定废弃、兼容、实验类型及 SpriteRenderer、ModelRenderer 的排除范围不变。
 
 沿用总计划 R1–R8：R1 建立 Web 实测期望和当前 Native 差异；R2 先基类后 Node/Component，R3 验证生成绑定，R4–R6 完成 Asset、Scene 和 Director 交接，R7/R8 完成旧路径移除后的回归与发布验证。下文已有的队列、清理、异常规则均受 Web 基准约束，尚未实测的描述不能视为已兼容结论。
 

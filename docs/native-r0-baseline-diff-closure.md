@@ -1,5 +1,7 @@
 # R0：基线差分关闭报告
 
+**原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
+
 2026-12-01。对[当前基线](native-r0-candidate-baseline-review.md)中与冻结旧队列的全部差分逐项归类，关闭"差分未解释"这一 R0 门禁。产品源码未改；新增归类工具 `native/tests/2d-poc/classify-r0-baseline-diffs.cjs` 和两份证据：[分类结果](acceptance/native-r0-20261201/baseline-diff-classification.json)、[容量日志对照实验](acceptance/native-r0-20261201/capacity-log-control.json)。
 
 ## 结论

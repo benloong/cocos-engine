@@ -1,0 +1,599 @@
+{
+  "date": "2026-12-02",
+  "originalCommit": "d0a2554f5c7bf049d234e2905e4048cd3154c01e",
+  "originalTree": "ab250a175616b3df86fbd8dfb6eea55c62bb8d1f",
+  "comparedHead": "e44e940d967754cbf2812be2bdc87c415d0fb19d",
+  "comparison": "direct git diff originalCommit comparedHead; not merge-base or previous checkpoint",
+  "platformChanges": [],
+  "backendChanges": [
+    {
+      "file": "native/cocos/bindings/jswrapper/v8/FrameCoverage.h",
+      "added": 102,
+      "removed": 0,
+      "originalBlob": null,
+      "currentBlob": "f735f9a3a614177b6349bdadc388a7b8c7034c53"
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/v8/FrameTrace.h",
+      "added": 11,
+      "removed": 0,
+      "originalBlob": null,
+      "currentBlob": "a3db753721178a6bbcf72f51d3278c4218124259"
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/v8/HelperMacros.cpp",
+      "added": 51,
+      "removed": 0,
+      "originalBlob": "537d5ed2d0b38e0ef4ee5a229aed342913f6a44e",
+      "currentBlob": "e2c4dd6d9abd363eb5b7711c0632f8db66346f92"
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/v8/Object.cpp",
+      "added": 20,
+      "removed": 2,
+      "originalBlob": "b3c35db91e4c0517fd3b9372069a59ebc426e6aa",
+      "currentBlob": "a1eed1bf38d641dd09fb0f54304b6b39033fca15"
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/v8/Object.h",
+      "added": 4,
+      "removed": 0,
+      "originalBlob": "90ca699e652d2f5a677bf827b8e8e0c1710fa26b",
+      "currentBlob": "7802f6303b68bae56b34afdff5f9a87ad810f1c1"
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/v8/ScriptEngine.cpp",
+      "added": 104,
+      "removed": 1,
+      "originalBlob": "238e4cf2b5939b16dfed335e702f18087d7aee37",
+      "currentBlob": "94337d7f9bd06f4467d4d8a4e87cf87ff16ca3f5"
+    }
+  ],
+  "inheritedUnchanged": [
+    {
+      "file": "native/cocos/bindings/jswrapper/MappingUtils.cpp",
+      "unchanged": true,
+      "originalBlob": "2abb6f991fb81ba8a317802f1a17274efd3ce2a1"
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/jsvm/Object.h",
+      "unchanged": true,
+      "originalBlob": "c828dab6312ca7179cec096d103f52bd196b23a3"
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/napi/Object.h",
+      "unchanged": true,
+      "originalBlob": "e435a24a545eb951fb841633b5afbb62728883b7"
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/sm/Object.h",
+      "unchanged": true,
+      "originalBlob": "cc2d97af4ed9513a1b3e74e1eaf6132aa093706a"
+    },
+    {
+      "file": "native/cocos/bindings/jswrapper/v8/HelperMacros.h",
+      "unchanged": true,
+      "originalBlob": "2f70320fb9f1f67774ffbef5745139d0b377ce0e"
+    },
+    {
+      "file": "native/cocos/platform/win32/modules/DirectWriteFont.cpp",
+      "unchanged": true,
+      "originalBlob": "3a9147f3782871d42109f5226737b4e86eb1e65b"
+    },
+    {
+      "file": "native/cocos/platform/win32/modules/DirectWriteFont.h",
+      "unchanged": true,
+      "originalBlob": "6840de19f2d8e6c68790d3c999624ef17f0c575c"
+    },
+    {
+      "file": "native/cocos/platform/win32/FileUtils-win32.cpp",
+      "unchanged": true,
+      "originalBlob": "f7ff015aac0654c75b9509b0f30e959a9cea7497"
+    },
+    {
+      "file": "native/cocos/platform/win32/modules/CanvasRenderingContext2DDelegate.cpp",
+      "unchanged": true,
+      "originalBlob": "4bbf0b98e15d20d940c3010031d04723e450720f"
+    },
+    {
+      "file": "native/cocos/platform/win32/modules/CanvasRenderingContext2DDelegate.h",
+      "unchanged": true,
+      "originalBlob": "1f8d501ccea6a640a96b8d8e6839952dbbaa8363"
+    },
+    {
+      "file": "native/cocos/platform/interfaces/modules/canvas/CanvasFont.cpp",
+      "unchanged": true,
+      "originalBlob": "a2f1d3b58a0becf429ede46f2acd8fa97482d03b"
+    },
+    {
+      "file": "native/cocos/platform/interfaces/modules/canvas/CanvasRenderingContext2D.cpp",
+      "unchanged": true,
+      "originalBlob": "961324142df8d8082389d6b53396502b816f907b"
+    },
+    {
+      "file": "native/cocos/platform/interfaces/modules/canvas/CanvasRenderingContext2D.h",
+      "unchanged": true,
+      "originalBlob": "f338f212cfee4da5a92da1aff594595c5a2eb96a"
+    },
+    {
+      "file": "native/cocos/platform/interfaces/modules/canvas/ICanvasRenderingContext2D.h",
+      "unchanged": true,
+      "originalBlob": "40efc1ce54506c1c9d7cd212462ce0993f69900b"
+    }
+  ],
+  "originalCapabilities": {
+    "invalidateBorrowedObject": true,
+    "valueArrayCall": true,
+    "borrowedArgumentCall": false,
+    "symbolValueType": false
+  },
+  "webLifecycleSourceComparison": [
+    {
+      "file": "cocos/core/data/object.ts",
+      "unchanged": true,
+      "originalBlob": "ffe6e1a715284596125dd9770498cab520b7f57c"
+    },
+    {
+      "file": "cocos/core/scheduler.ts",
+      "unchanged": true,
+      "originalBlob": "0e604863d460511084ebf68c5cb8fbdba8ed5856"
+    },
+    {
+      "file": "cocos/scene-graph/node.ts",
+      "unchanged": true,
+      "originalBlob": "5a250905dd45f86eb3729aed81d22dfaf053a5da"
+    },
+    {
+      "file": "cocos/scene-graph/component.ts",
+      "unchanged": true,
+      "originalBlob": "10d0179782620df55344acf989fc898563ecc56f"
+    },
+    {
+      "file": "cocos/scene-graph/node-activator.ts",
+      "unchanged": true,
+      "originalBlob": "4d4abeab9154f763c5b9822923876a13b1f9652d"
+    },
+    {
+      "file": "cocos/scene-graph/component-scheduler.ts",
+      "unchanged": true,
+      "originalBlob": "8a3f6598173cbdf59c81d185738a675344212133"
+    },
+    {
+      "file": "cocos/scene-graph/scene.ts",
+      "unchanged": true,
+      "originalBlob": "40701ad455484fade9aaf0219ba4685a45964819"
+    },
+    {
+      "file": "cocos/game/director.ts",
+      "unchanged": true,
+      "originalBlob": "6d6b2be97a7c098150840e763ec9051ab520dcfc"
+    },
+    {
+      "file": "cocos/scene-graph/prefab/prefab.ts",
+      "unchanged": true,
+      "originalBlob": "ee3c02225d52732fc067ac9d7e88867f3394b6ff"
+    },
+    {
+      "file": "cocos/scene-graph/prefab/utils.ts",
+      "unchanged": true,
+      "originalBlob": "baaef78af0b1bb50364ae0a19a4c4bc53de1f5ed"
+    },
+    {
+      "file": "cocos/serialization/instantiate.ts",
+      "unchanged": true,
+      "originalBlob": "356344770dbd34674472a5bf1d036ac1d110e1a4"
+    },
+    {
+      "file": "cocos/serialization/instantiate-jit.ts",
+      "unchanged": true,
+      "originalBlob": "9e1eb0c7b6817b817b876f36ea992cd64fc2979b"
+    },
+    {
+      "file": "cocos/render-scene/core/material-instance.ts",
+      "unchanged": true,
+      "originalBlob": "b71bc4a5199fc8b72cb9d50efb5d899e27f37b98"
+    },
+    {
+      "file": "cocos/2d/assets/bitmap-font.ts",
+      "unchanged": true,
+      "originalBlob": "587aeec1500433583a9c48d5c1863ec3be269303"
+    },
+    {
+      "file": "cocos/2d/assets/font.ts",
+      "unchanged": true,
+      "originalBlob": "7766296a2129d3fd00f1fa8108e42ae42b62cec7"
+    },
+    {
+      "file": "cocos/2d/assets/index.ts",
+      "unchanged": true,
+      "originalBlob": "3f5cb48518de2f4a0c70980e8bd19b6bd3b7f70c"
+    },
+    {
+      "file": "cocos/2d/assets/label-atlas.ts",
+      "unchanged": true,
+      "originalBlob": "dfe886a86f66dfe9700e720f3e6175081195f570"
+    },
+    {
+      "file": "cocos/2d/assets/letter-render-texture.ts",
+      "unchanged": true,
+      "originalBlob": "2d3579e3eb8e7700f54da160f8a264cb3d24d182"
+    },
+    {
+      "file": "cocos/2d/assets/sprite-atlas.ts",
+      "unchanged": true,
+      "originalBlob": "03123a6e403044ec57497d80b39b6d885202da07"
+    },
+    {
+      "file": "cocos/2d/assets/sprite-frame-vertices.ts",
+      "unchanged": true,
+      "originalBlob": "c934286173d6184932c9f6d78ac3f9523fb13ddb"
+    },
+    {
+      "file": "cocos/2d/assets/sprite-frame.ts",
+      "unchanged": true,
+      "originalBlob": "b857c960f514cd8c4ef6ff18a1f288ec4d1aab94"
+    },
+    {
+      "file": "cocos/2d/assets/ttf-font.ts",
+      "unchanged": true,
+      "originalBlob": "a4fb7c2fc9baed459d0fe16fe96167dacc4b3eae"
+    },
+    {
+      "file": "cocos/2d/components/deprecated.ts",
+      "unchanged": true,
+      "originalBlob": "556525e8998aada937a63707b9da64fbfd3f652b"
+    },
+    {
+      "file": "cocos/2d/components/graphics.ts",
+      "unchanged": true,
+      "originalBlob": "3dbc3f469e9afb302e5b1486b6be25813c7a1e0c"
+    },
+    {
+      "file": "cocos/2d/components/index.ts",
+      "unchanged": true,
+      "originalBlob": "9394a45c0ce68aff83acf444f1c07a9f506752a7"
+    },
+    {
+      "file": "cocos/2d/components/label-outline.ts",
+      "unchanged": true,
+      "originalBlob": "5f765d19fcf424d010616807cf6ca45797a291ba"
+    },
+    {
+      "file": "cocos/2d/components/label-shadow.ts",
+      "unchanged": true,
+      "originalBlob": "36e7685d0ffdcd5850b24a6307850ee286cd25aa"
+    },
+    {
+      "file": "cocos/2d/components/label.ts",
+      "unchanged": true,
+      "originalBlob": "a560b10beb4d2dfeba5b3d99cc86f35feecaecc7"
+    },
+    {
+      "file": "cocos/2d/components/mask.ts",
+      "unchanged": true,
+      "originalBlob": "28561d47a78fbddfbb47bee3133ab13fea59ee36"
+    },
+    {
+      "file": "cocos/2d/components/rich-text.ts",
+      "unchanged": true,
+      "originalBlob": "50d13ff165448a050fb4ed15b8cef3d742f2509e"
+    },
+    {
+      "file": "cocos/2d/components/sprite.ts",
+      "unchanged": true,
+      "originalBlob": "96b2a61e1aeff395f9c9cc276462d5578edc2d22"
+    },
+    {
+      "file": "cocos/2d/components/ui-mesh-renderer.ts",
+      "unchanged": true,
+      "originalBlob": "b33dedd6a195fd3ef0c5efc818f73eb21c21e0d1"
+    },
+    {
+      "file": "cocos/2d/components/ui-opacity.ts",
+      "unchanged": true,
+      "originalBlob": "c5b052811c242de92005afbea2d69cf246670ce3"
+    },
+    {
+      "file": "cocos/2d/components/ui-static-batch.ts",
+      "unchanged": true,
+      "originalBlob": "c425057bfb29a55c013788ad6a97163be9ab79e6"
+    },
+    {
+      "file": "cocos/2d/framework/canvas.ts",
+      "unchanged": true,
+      "originalBlob": "7445800716989cc12c212a655f37182be0453a58"
+    },
+    {
+      "file": "cocos/2d/framework/deprecated-1.2.0.ts",
+      "unchanged": true,
+      "originalBlob": "efd61906a13d6c8c09f6668abc0a8d9b04ae4f55"
+    },
+    {
+      "file": "cocos/2d/framework/deprecated-3.0.0.ts",
+      "unchanged": true,
+      "originalBlob": "27c0aaf81793787558765f99dd9191bd31c050cd"
+    },
+    {
+      "file": "cocos/2d/framework/deprecated-3.6.0.ts",
+      "unchanged": true,
+      "originalBlob": "e10115c7887e9c29e58654490e99b4cc472c061c"
+    },
+    {
+      "file": "cocos/2d/framework/deprecated.ts",
+      "unchanged": true,
+      "originalBlob": "cc39a163fbda0d48ee38b4a26922f8617e4c5ad5"
+    },
+    {
+      "file": "cocos/2d/framework/index.ts",
+      "unchanged": true,
+      "originalBlob": "2ebd077990c893d0d45b2ae78a6b28336e898c76"
+    },
+    {
+      "file": "cocos/2d/framework/render-root-2d.ts",
+      "unchanged": true,
+      "originalBlob": "46e038a5c3456f28305b25783410f10811c34a02"
+    },
+    {
+      "file": "cocos/2d/framework/sprite-renderer.ts",
+      "unchanged": true,
+      "originalBlob": "18c736ef2ae3e7fcf2b22eb61f481f0563af4e03"
+    },
+    {
+      "file": "cocos/2d/framework/ui-component.ts",
+      "unchanged": true,
+      "originalBlob": "59d919126bc5ade4d08d89f4870efcc8545f6517"
+    },
+    {
+      "file": "cocos/2d/framework/ui-renderer-manager.ts",
+      "unchanged": true,
+      "originalBlob": "1946acaacfb451d27cfaf0b795cd2e42cc137b61"
+    },
+    {
+      "file": "cocos/2d/framework/ui-renderer.ts",
+      "unchanged": true,
+      "originalBlob": "30bd5f154ab1b4788820fb9e39c20f024a2fde99"
+    },
+    {
+      "file": "cocos/2d/framework/ui-skew-utils.ts",
+      "unchanged": true,
+      "originalBlob": "8cc2e8256621ccf5e40b2071f9766a052b55adf2"
+    },
+    {
+      "file": "cocos/2d/framework/ui-skew.ts",
+      "unchanged": true,
+      "originalBlob": "c80ee5ffc758e15fe232c9dec6ab98a443b79b09"
+    },
+    {
+      "file": "cocos/2d/framework/ui-transform-sibling-order.ts",
+      "unchanged": true,
+      "originalBlob": "01748595209cc585654c4b88360e1d24d65f1eca"
+    },
+    {
+      "file": "cocos/2d/framework/ui-transform.ts",
+      "unchanged": true,
+      "originalBlob": "3eb14a12ba80b2ad9f587e1fd2ee6cd67c2c6591"
+    },
+    {
+      "file": "cocos/asset/assets/asset-enum.ts",
+      "unchanged": true,
+      "originalBlob": "ce4d632a6e07098db726056e3cf0b4862b61766e"
+    },
+    {
+      "file": "cocos/asset/assets/asset.ts",
+      "unchanged": true,
+      "originalBlob": "a6164255085bcab3f8d9740e81e94280b230cca9"
+    },
+    {
+      "file": "cocos/asset/assets/buffer-asset.ts",
+      "unchanged": true,
+      "originalBlob": "31ac44c1c707d386eefecb3c0b136842d052b54d"
+    },
+    {
+      "file": "cocos/asset/assets/deprecation.ts",
+      "unchanged": true,
+      "originalBlob": "5ddcb843a597b7515193699418322f2b59bdeaa3"
+    },
+    {
+      "file": "cocos/asset/assets/effect-asset.ts",
+      "unchanged": true,
+      "originalBlob": "c457adcb2dffa4f218d81e6e244ceb22a33836df"
+    },
+    {
+      "file": "cocos/asset/assets/image-asset.ts",
+      "unchanged": true,
+      "originalBlob": "82289373d4fc1f99d4472ba5649878101d6a8a59"
+    },
+    {
+      "file": "cocos/asset/assets/index.ts",
+      "unchanged": true,
+      "originalBlob": "156675951da1ce9d31d30f8f1f3b24ca0e5d8760"
+    },
+    {
+      "file": "cocos/asset/assets/json-asset.ts",
+      "unchanged": true,
+      "originalBlob": "bf26280ebcebbf8f8c98f2e411badfb173dd412d"
+    },
+    {
+      "file": "cocos/asset/assets/material.ts",
+      "unchanged": true,
+      "originalBlob": "aea9148bab7bedcd562077230faea4d7e2904c57"
+    },
+    {
+      "file": "cocos/asset/assets/render-texture.ts",
+      "unchanged": true,
+      "originalBlob": "ee8767b1b44beaed1a8726d5729a7089cd03b209"
+    },
+    {
+      "file": "cocos/asset/assets/rendering-sub-mesh.ts",
+      "unchanged": true,
+      "originalBlob": "8a8752c6c0009592142b3970fdaa611c488aebf4"
+    },
+    {
+      "file": "cocos/asset/assets/scene-asset.ts",
+      "unchanged": true,
+      "originalBlob": "6f6e7f20d39847982ab0e6382ba34e66be1a8a0a"
+    },
+    {
+      "file": "cocos/asset/assets/scripts.ts",
+      "unchanged": true,
+      "originalBlob": "449c1dab58b920331ebec8624d89af549de2384a"
+    },
+    {
+      "file": "cocos/asset/assets/simple-texture.ts",
+      "unchanged": true,
+      "originalBlob": "ff7ce860aba31e9252376c6674b13e499c7aa0ba"
+    },
+    {
+      "file": "cocos/asset/assets/text-asset.ts",
+      "unchanged": true,
+      "originalBlob": "654542fc03e2672e3a78d7dd09304b9f52ada16d"
+    },
+    {
+      "file": "cocos/asset/assets/texture-2d.ts",
+      "unchanged": true,
+      "originalBlob": "96ba1e94a88745560ca52e84e536186ddb3ed9d3"
+    },
+    {
+      "file": "cocos/asset/assets/texture-base.ts",
+      "unchanged": true,
+      "originalBlob": "3b36c9a9af58781f6d02d84eb12ce3bdb3237960"
+    },
+    {
+      "file": "cocos/asset/assets/texture-cube.ts",
+      "unchanged": true,
+      "originalBlob": "abcab908f8f135b02fde3c0fdf9061a1369fe1d2"
+    },
+    {
+      "file": "cocos/ui/block-input-events.ts",
+      "unchanged": true,
+      "originalBlob": "7c4ad89daabeb08a1500c2718d8a0e8eb82195ce"
+    },
+    {
+      "file": "cocos/ui/button.ts",
+      "unchanged": true,
+      "originalBlob": "3330bca893bd3b1a66b84d4cfee8efb3f370b0ad"
+    },
+    {
+      "file": "cocos/ui/deprecated-1.2.0.ts",
+      "unchanged": true,
+      "originalBlob": "e8c944e09700c78774334cfd0199b5b408bd777e"
+    },
+    {
+      "file": "cocos/ui/deprecated.ts",
+      "unchanged": true,
+      "originalBlob": "a706f9ae98930f9ce75c02502d03842c5ee4cec7"
+    },
+    {
+      "file": "cocos/ui/editbox/edit-box-impl-base.ts",
+      "unchanged": true,
+      "originalBlob": "18fc7fbfa5e96c0a83048a1521293d24883d0d47"
+    },
+    {
+      "file": "cocos/ui/editbox/edit-box-impl.ts",
+      "unchanged": true,
+      "originalBlob": "ac9aed94096b3be7d04969a5693831e239300c3f"
+    },
+    {
+      "file": "cocos/ui/editbox/edit-box.ts",
+      "unchanged": true,
+      "originalBlob": "0402c1aa50a62b653c042a73aeb9397d3183a106"
+    },
+    {
+      "file": "cocos/ui/editbox/tabIndexUtil.ts",
+      "unchanged": true,
+      "originalBlob": "0ab941fa9a91be4ae7acf005df7ab36b3a47f516"
+    },
+    {
+      "file": "cocos/ui/editbox/types.ts",
+      "unchanged": true,
+      "originalBlob": "709136b9cf1ebed5a65b726d66c69c4965fe5fff"
+    },
+    {
+      "file": "cocos/ui/index.ts",
+      "unchanged": true,
+      "originalBlob": "29028e2e91c848c8aea063b4659bf460cf05510c"
+    },
+    {
+      "file": "cocos/ui/layout.ts",
+      "unchanged": true,
+      "originalBlob": "ac64334a89ca3b6aaab5da230ff74f7bb0a40c23"
+    },
+    {
+      "file": "cocos/ui/page-view-indicator.ts",
+      "unchanged": true,
+      "originalBlob": "65753d4a46dd2453bdf33f30c391e99cd6f0bc0e"
+    },
+    {
+      "file": "cocos/ui/page-view.ts",
+      "unchanged": true,
+      "originalBlob": "c2150c7d5ca9051669d3ca9d0e04a0a70e8ee3f4"
+    },
+    {
+      "file": "cocos/ui/progress-bar.ts",
+      "unchanged": true,
+      "originalBlob": "8d9fa821f282485c5b4ab425b76a9968a49eda55"
+    },
+    {
+      "file": "cocos/ui/safe-area.ts",
+      "unchanged": true,
+      "originalBlob": "6aa7915c405d36d12200cf8458c99bb0802d2125"
+    },
+    {
+      "file": "cocos/ui/scroll-bar.ts",
+      "unchanged": true,
+      "originalBlob": "07d8a94aaa462e08c59f2a215232e5963ae7be13"
+    },
+    {
+      "file": "cocos/ui/scroll-view.ts",
+      "unchanged": true,
+      "originalBlob": "c4d897910aad37612012ba12986949e18603cceb"
+    },
+    {
+      "file": "cocos/ui/slider.ts",
+      "unchanged": true,
+      "originalBlob": "f2bc1dba4559af8a364f2bdb626a697aa827502e"
+    },
+    {
+      "file": "cocos/ui/sub-context-view.ts",
+      "unchanged": true,
+      "originalBlob": "e20b9ce3b4277a38b3d52327244ad9e2df1cc146"
+    },
+    {
+      "file": "cocos/ui/toggle-container.ts",
+      "unchanged": true,
+      "originalBlob": "ffe79ad360ae5af167008d3eecbd76488260ef9a"
+    },
+    {
+      "file": "cocos/ui/toggle.ts",
+      "unchanged": true,
+      "originalBlob": "cfe483957dab63d913fe4ed2d6dd22f6b4aa61fc"
+    },
+    {
+      "file": "cocos/ui/ui-coordinate-tracker.ts",
+      "unchanged": true,
+      "originalBlob": "80a6ef33f926b2d4ec0e7f4c415523d6e2ffce54"
+    },
+    {
+      "file": "cocos/ui/view-group.ts",
+      "unchanged": true,
+      "originalBlob": "383afce0c6063563937462774585218b160d4b40"
+    },
+    {
+      "file": "cocos/ui/view.ts",
+      "unchanged": true,
+      "originalBlob": "bef71c75989e8073ef57263092627459e7054f61"
+    },
+    {
+      "file": "cocos/ui/widget-manager.ts",
+      "unchanged": true,
+      "originalBlob": "0ff9b1030560a37ff7747262cb827ddb2704bc4b"
+    },
+    {
+      "file": "cocos/ui/widget.ts",
+      "unchanged": true,
+      "originalBlob": "532a33f5cbf61b5bc609eb951669b9816558fb86"
+    }
+  ],
+  "measuredArtifactPolicy": "Preserve actual tested source commits, SDK/player hashes and historical acceptance references; never relabel them as runtime evidence for originalCommit",
+  "runtimeCodeModified": false
+}

@@ -1,5 +1,7 @@
 # R1：核心隔离门禁与脚本抽象缺口
 
+**原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
+
 2026-12-01。R1 第一批：先建立可测量的隔离门禁和基线，再按实测缺口排实现顺序。R1 的合同/接口实现尚未开始；运行时代码未改。R0 仅剩真实非 V8 环境取证，按[总计划](native-binding-convergence-plan.md)不阻止 R1。
 
 2026-12-02 补充 CCObject 全对象系统的 Web 运行时实测基线、Native ON/OFF 对照及无 VM C++ 基类探针，见下节。基线采集完成不等于生命周期已对齐，也不关闭 R1 的合同/隔离、R2 的行为或真实非 V8 门禁；本轮仅新增测试与证据，运行时未改。
@@ -89,9 +91,9 @@ node --test native/tests/2d-poc/test-ccobject-baseline-report.cjs
 
 ## 约束：沿用原始 se，不新增功能
 
-所有 R1 之后的新实现只使用原始 `se` 已有的基础功能，见[总计划不变约束12](native-binding-convergence-plan.md)。本文先前把"补异常句柄、newTarget 构造、Symbol"列为 `se` 扩展，现撤销；它们改记为 `se` 的既有限制。
+所有 R1 之后的新实现只使用 `d0a2554f5` 中原始 `se` 已有的基础功能，见[总计划不变约束12](native-binding-convergence-plan.md)。本文先前把"补异常句柄、newTarget 构造、Symbol"列为 `se` 扩展，现撤销；它们改记为 `se` 的既有限制。
 
-## 原始代码的异常处理（`25026f9edd`）
+## 原始代码的异常处理（`d0a2554f5`）
 
 - **V8 靠引擎挂起异常。** `se::Object::call` 没有 `TryCatch`：`CallAsFunction` 失败时打一条 `Invoking function failed`、调用 `clearException()`（V8 版为空实现）并返回 `false`，异常仍挂在 isolate 上，随绑定回调返回继续传播，外层 JS 的 `try/catch` 拿到原值。
 - **绑定包装器只记日志。** `jsbFunctionWrapper`、`jsbConstructorWrapper`、getter/setter/finalize 在 `func(state)` 返回 `false` 时打 `[ERROR] Failed to invoke xxx`，不吞也不转换异常。
@@ -121,19 +123,23 @@ node --test native/tests/2d-poc/test-ccobject-baseline-report.cjs
 
 ## 越界改动清单
 
-不变约束 12（不新增 se 功能）和 14（不改 Platform 层与脚本引擎后端）确立之前，分支上已有如下改动，相对 `25026f9edd`。处置待用户决定；决定前不新增同类改动，也不据此扩大这些改动的使用范围。
+按最新要求，唯一原始版本为 `d0a2554f5`，本轮被审计快照为 `e44e940d96`。对不变约束12（不新增 se 功能）和14（不改 Platform/脚本后端）的判断，使用两提交的直接差分，不再相对25026f9edd。后续实现仍只改 Native C++ 和 JSB 薄壳；已有增量的处置待用户决定，不能据本次更换基准自动获准继续扩展。
 
-| 文件 | 改动 | 与约束的关系 | 用途 |
+[可复核记录](acceptance/native-r1-20261202/original-baseline-d0a2554f5.json)显示：Platform 为零差异；jswrapper 仅下列6个 V8 文件有增量，共 +292/-3 行。分组如下：
+
+| 文件（相对 native/cocos） | 相对原始版本的实际增量 | 与约束的关系 | 后续处置 |
 | --- | --- | --- | --- |
-| `bindings/jswrapper/v8/Object.h/.cpp`、`jsvm/Object.h`、`napi/Object.h`、`sm/Object.h` | 新增 `Object::invalidateBorrowedObject()`（四个后端都声明）；V8 新增 `call(const Value *args, size_t argc, ...)` 借用参数重载 | **新增 se 接口**，违反 12，同时改了后端，违反 14 | 借用对象在 GC 回调中失效、热回调避免临时 ValueArray |
-| `bindings/jswrapper/v8/ScriptEngine.cpp` | +104 行：帧观测（`se::frameTrace`）、对 `NativeNodeRuntime.h` 的包含 | 改后端，违反 14 | 零 JS 的执行级观测，由 `CC_NATIVE_FRAME_BASELINE` 环境变量启用 |
-| `bindings/jswrapper/v8/FrameCoverage.h`、`FrameTrace.h` | 新增 | 同上 | 同上 |
-| `bindings/jswrapper/v8/HelperMacros.cpp/.h` | 调用记录宏的改动，`RECORD_JSB_INVOKING` 由手工注释开关改为诊断构建定义 | 改后端，违反 14 | JSB 调用计数 |
-| `bindings/jswrapper/MappingUtils.cpp` | +13 行 | 改 se 公共实现，违反 12 | 待确认 |
-| `platform/win32/modules/DirectWriteFont.cpp/.h` | 新增 812+57 行 | 改 Platform，违反 14 | Windows 字体支持 |
-| `platform/win32/modules/CanvasRenderingContext2DDelegate.cpp/.h`、`platform/interfaces/modules/canvas/*` | 约 190+40 行及接口改动 | 改 Platform，违反 14 | Canvas 文字绘制 |
-| `platform/win32/FileUtils-win32.cpp` | `MoveFile` 改为 `MoveFileExW(... REPLACE_EXISTING)` | 改 Platform，违反 14 | 重命名覆盖已有文件 |
+| bindings/jswrapper/v8/Object.h、Object.cpp | .h +4；.cpp +20/-2。新增借用参数 call(const Value*, size_t, ...) 重载；weak finalize 中增加 GC 状态保护，并增加调用观测 | 重载属于原始版本之后新增 se API；其余也是后端实现改动，仍受12/14约束 | 窄调用适配回到允许层；GC 行为与引用清理先验证等价，不能机械回退；处置待定 |
+| bindings/jswrapper/v8/HelperMacros.cpp | +51。加入直接 Native 组件的构造/拒绝继承规则、原生类表及 Model 构造适配入口 | 构造业务进入后端，违反14；不再误记为单纯计数宏变动 | R1/R3 将规则放到 SWIG/必要绑定钩子与 Native 核心，后端保持原始实现；处置待定 |
+| bindings/jswrapper/v8/ScriptEngine.cpp | +104/-1。新增帧观测、Promise/coverage 接线及 NativeNodeRuntime 依赖 | 后端增量，违反14 | 观测能力与业务接线分别迁移/删除；原始 se 无法表达的能力登记限制，不能补后端；处置待定 |
+| bindings/jswrapper/v8/FrameCoverage.h、FrameTrace.h | 新增 +102/+11 | 后端新增文件，违反14 | 测试观测与产品依赖分开处理；不以诊断名义自动豁免；处置待定 |
 
-`bindings/event/EventDispatcher.*` 和 `native/cmake`、`native/CMakeLists.txt` 属于 Native C++ 层与构建配置，不在上表。
+以下为原始版本已存在且当前未变的内容，移出本次新增越界清单：
 
-可选处置：(a) 还原到原始实现，相关功能改为在 Native C++ 或薄壳层实现；(b) 逐项登记为已批准的例外并写明理由；(c) 暂存，随对应阶段处理。若还原，须先确认依赖这些改动的验收项（零 JS 执行观测、Windows 字体与 Canvas 文字、借用对象失效）如何继续成立。
+- Object::invalidateBorrowedObject() 在 d0a2554f5 的 MappingUtils.cpp 已实现，V8/JSVM/NAPI/SM 均已有声明；可作为原始 se 能力使用。仅借用参数 call 重载属于此后新增。
+- MappingUtils.cpp、jsvm/napi/sm 的 Object.h、v8/HelperMacros.h 相对原始版本没有差异。RECORD_JSB_INVOKING 使用构建定义的方式已经存在，不再追溯为本轮新增。
+- DirectWriteFont.cpp/.h、Canvas 字体/上下文接口与 Windows delegate、FileUtils 的 MoveFileExW 重命名覆盖已包含在 d0a2554f5 中，整个 native/cocos/platform 目录当前无增量。它们作为原始平台实现保留，不要求因旧口径的越界判断回退，也不允许继续修改 Platform。
+
+bindings/event/EventDispatcher.*、必要 manual 与 Native CMake/build 配置仍按各自职责审查，不因位于 bindings 目录就全部归为禁止修改的脚本后端。跨层业务仍须迁入实际 Native 核心；更换原始版本不豁免职责、无 RTTI/Exception、IntrusivePtr、SWIG 或 Web 生命周期对齐门禁。
+
+可选处置仍为：(a) 仅还原原始提交之后的对应增量，在允许层提供等价行为；(b) 经明确批准后逐项登记例外；(c) 随对应阶段处理。不得将基准已有的字体/Canvas/借用对象失效能力一起删除。历史验收仍保留真实源码和产物哈希，本轮不把旧结果重标为 d0a2554f5 的实际运行证据。

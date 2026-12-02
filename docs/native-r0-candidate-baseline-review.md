@@ -1,5 +1,7 @@
 # R0：SDK 指纹、Vec3 候选补丁与当前基线复核
 
+**原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
+
 2026-12-01。复核候选 `bc6ce7775a9f0b3a428b230fc41a222db2f56821`，本轮验证从 `468abec5d0fad8179b2d8480e978c2a3cdce5132` 开始；两者在 native/cocos、cocos、exports、pal、cc.config.json 的产品源码差异为空，Native 源码树为 `a45b4c8efdad11727e0b65cf4e9dd8a977859cb3`。后续文档提交不改变被测产品源码。
 
 结论：保留候选作为可追溯的 Windows/V8 过渡基线；其中可复用的几何算法、类型/方法身份和包装语义必须迁移，源码/整包指纹决定默认业务实现的机制必须删除。本轮7组构建、178项原队列、8项候选专项和22项核心/集成均通过各自断言；与旧基线的差分和一项缓存回收观察变化仍开放，不能据此签收完整发布。沿用[总计划](native-binding-convergence-plan.md)、[C++ 约束](native-r0-cpp-constraints-audit.md)和[脚本边界审计](native-r0-script-boundary-audit.md)。不修改 Web、JSB 或运行时实现；新增复跑/核验工具，并修正旧审计工具的基线路径解析。

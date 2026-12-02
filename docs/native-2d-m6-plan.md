@@ -1,5 +1,7 @@
 # Native 2D M6 剩余任务与终态验收
 
+**原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
+
 > 2026-11-25 当前运行时 `36af6fdcf6` 已完成 Windows M0–M6 整体验收，含批处理优化后的双配置回归与同基准六对 Release 新采样。[整体验收](./native-2d-m6-gate.md#windows-overall)
 
 > 2026-11-25 候选 `f9df28d4c8` 完成 Windows Native/JSB 范围的 M6 签收。15 类、192 个现行公开成员完成行为映射，复杂字体、异步资产及 RichText 包装对象跨场景门槛在 Debug、Release 均通过。[本轮签收](./native-2d-m6-gate.md#windows-m6-behavior)

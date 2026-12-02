@@ -2,6 +2,17 @@
 
 2026-12-01 重定。本文替代同日 G0–G7 的实施顺序，当前阶段为 R0–R8；组件 P0–P7、整帧阶段 0–6 及历史验收保留原范围。关联[整帧总计划](native-frame-runtime-plan.md)、[组件生命周期设计](native-component-lifecycle-design.md)和[对象模型审计](native-component-object-model-audit.md)。用户已恢复实施，当前推进 R0；已交付[所有权与语言约束](native-r0-cpp-constraints-audit.md)、[manual/脚本能力/工具链](native-r0-script-boundary-audit.md)及[候选补丁复核与当前基线](native-r0-candidate-baseline-review.md)、[基线差分关闭报告](native-r0-baseline-diff-closure.md)。R1 已开始：[核心隔离门禁与缺口](native-r1-script-contract.md)。运行时未改；基线差分已逐项归类关闭，R0 仅剩真实非 V8 环境取证未关，按下文规则可并行推进 R1。
 
+## 原始版本与对比口径（2026-12-02 统一）
+
+所有计划统一以提交 `d0a2554f5`（完整 SHA：`d0a2554f5c7bf049d234e2905e4048cd3154c01e`，Windows M0–M6 签收节点）为唯一原始版本。R0–R8、生命周期、整帧、2D、Prefab、输入及 Widget 的后续实施与约束审计均适用；此前使用其他提交作为“原始引擎/原始 se”的比较口径由此替代。
+
+- **约束与越界比较：** 直接比较 `git diff d0a2554f5 <被审计提交> -- <范围>`。原始提交已包含的接口与平台实现作为既有能力保留，不列为本次迁移新增越界；原始提交之后的差异仍须按当前架构与改动范围审查。不得把较晚检查点当作原始版本来掩盖增量。
+- **se 边界：** “原始 se / 现有接口”专指 d0a2554f5 已有能力，包括 invalidateBorrowedObject 和 ValueArray 调用；不包括其后新增的借用参数 call 重载。既有后端/Platform 实现可以通过原接口使用，不因此获得继续修改它们的授权。
+- **Web 生命周期：** 以该提交 Web 运行时 TS 实现为原始行为依据；当前相同源码的实测可复用，存在变化的入口须重新核对原始实现，不自动把当前行为替换为新基准。已核对本轮生命周期涉及的 93 个 Web 源文件与原始提交一致。
+- **证据溯源：** 原始版本、被审计源码、实际被测源码、SDK/播放器和发布验收提交分别记录。历史日志、哈希、候选与签收提交保留真实值；它们不再表示唯一原始版本，也不重标为 d0a2554f5 的运行证据。
+
+[本轮对比证据](acceptance/native-r1-20261202/original-baseline-d0a2554f5.json)记录原始提交与被审计 HEAD：Platform 增量为 0，jswrapper 后端增量为 6 个 V8 文件；逐项处置见 [R1 越界清单](native-r1-script-contract.md#越界改动清单)。旧口径列出的字体/Canvas/重命名、MappingUtils、非 V8 Object 声明和借用对象失效 API 已在原始版本内，不再计作本次新增越界。本轮不回退运行时代码，不重写历史验收。
+
 ## 最终目标与当前基线
 
 Native 核心持有对象和状态，执行生命周期、场景、系统、输入/事件、内置组件、渲染及帧末维护。只有实际用户工作需要交付脚本回调；序列化/反序列化按既定边界保留在 TS 与 JSB。脚本引擎是可替换的后端，业务不以 V8 为架构前提。
@@ -114,10 +125,10 @@ Native 内部通过 C++ 对象直接调用。用户通过生成绑定访问同�
 9. C++ 遵守相邻 Cocos Native 风格及 `native/.clang-format`，使用既定 clang-format 12.0.1 检查改动范围。
 10. 禁止 C++ RTTI：不使用 `dynamic_cast`、`typeid` 或依赖它们产生的类型标识。通过显式 Native 类型 ID、继承元数据、虚函数/工厂及经过验证的类型转换完成查询和克隆；用户脚本类型通过脚本抽象解析。
 11. 禁止 C++ Exception：不使用 C++ `throw/try/catch` 或以异常展开作为清理路径。可恢复失败使用显式结果/错误码与正常返回时的清理，保持既定回调顺序和主错误优先级。JS 异常沿用原始 se 协议：引擎持有挂起异常，调用返回 `false` 后调用方立即向上返回，由引擎继续传播；不保存、重抛或转换异常值。
-12. 沿用原始 se：新实现只使用 `native/cocos/bindings/jswrapper` 原有的基础功能（`Value`/`Object` 现有类型与调用、`ScriptEngine` 的 `bool` 返回加引擎挂起异常、现有的异常回调与 `__errorHandler`），不新增 se 类型、句柄或接口。se 不支持的语义（Symbol 值、带 newTarget 的构造、保存异常值等）不扩展 se，登记为受支持范围的限制。
+12. 沿用原始 se（以 d0a2554f5 为准）：新实现只使用 `native/cocos/bindings/jswrapper` 原有的基础功能（`Value`/`Object` 现有类型与调用、`ScriptEngine` 的 `bool` 返回加引擎挂起异常、现有的异常回调与 `__errorHandler`），不新增 se 类型、句柄或接口。se 不支持的语义（Symbol 值、带 newTarget 的构造、保存异常值等）不扩展 se，登记为受支持范围的限制。
 13. 当前阶段不考虑性能收益：性能不是本计划任何阶段的目标或门禁，也不据性能结果取舍设计。已有的性能数据只作历史记录，不据此签收或否决。需要性能结论时另行立项。
 14. 改动范围只在 Native C++ 层和 `*.jsb.ts` 薄壳层。不侵入 Platform 层，包括 `native/cocos/platform/**` 和脚本引擎后端（`native/cocos/bindings/jswrapper/**` 下的 v8、jsvm、napi、sm 等实现）。需要后端或平台提供的能力，用现有接口在 Native C++ 或薄壳层实现，实现不了的登记为限制，不改后端或平台。分支上已有的越界改动见 [R1 文档](native-r1-script-contract.md#越界改动清单)，按其处置。
-15. 整个 C++ CCObject 对象系统的生命周期以当前 Web 运行时 TS 实现为行为基准，覆盖基类及受支持的 Node、Scene、Component、Asset 等子类；不局限于 `onDestroy` 或异常路径。构造/恢复交接、状态与有效性、激活启停、帧调度、立即/延迟销毁、字段/资源清理、重入及失败后的状态和后续行为均须对齐。先建立 Web 实测基线和 Native 差分用例，再改实现；不能将 Native OFF、历史 P0–P7 验收或“更安全”的 Native 行为视为豁免。GC 与引用计数的物理回收机制、编辑器专属行为分别说明，不能改变运行时逻辑语义。逐入口对照范围与证据要求见[生命周期设计 §6.0](native-component-lifecycle-design.md#60-全对象系统的行为基准)。
+15. 整个 C++ CCObject 对象系统的生命周期以 d0a2554f5 的 Web 运行时 TS 实现为原始行为基准，覆盖基类及受支持的 Node、Scene、Component、Asset 等子类；不局限于 `onDestroy` 或异常路径。构造/恢复交接、状态与有效性、激活启停、帧调度、立即/延迟销毁、字段/资源清理、重入及失败后的状态和后续行为均须对齐。先建立 Web 实测基线和 Native 差分用例，再改实现；不能将 Native OFF、历史 P0–P7 验收或“更安全”的 Native 行为视为豁免。GC 与引用计数的物理回收机制、编辑器专属行为分别说明，不能改变运行时逻辑语义。逐入口对照范围与证据要求见[生命周期设计 §6.0](native-component-lifecycle-design.md#60-全对象系统的行为基准)。
 
 ## 所有权、类型和错误处理的新增收口
 
