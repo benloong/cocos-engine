@@ -28,7 +28,7 @@
 | 生成绑定为主，manual 仅窄适配 | 未满足，R3 起 |
 | 真实非 V8 后端闭环 | 未取证，R3 |
 | 可复跑的回归套件 | 未满足：`native/tests/unit-test/src/component_test.cpp` 仍整体在注释块中，2d-poc 用例依赖冻结材料且未接入仓库的 ON/OFF 持续验证 |
-| onDestroy 异常行为与 Web 一致 | 已决定，未实现；先补注入用例，见 §6.6 |
+| 整个 CCObject 对象系统生命周期与 Web 一致 | 已决定，未实现完整对齐；覆盖基类及受支持的 Node/Scene/Component/Asset 子类，先补 Web 基线与 Native 差分用例，见 §6.0、§6.6；onDestroy 是其中一项 |
 
 P2 实现基线为 v4 提交 `52f799d64d`（2026-11-25）。P3 本地验收记录见第 11 节。第 2 节记录当前运行路径，第 3–10 节描述目标职责，第 11 节列出各阶段的交付与验收。整帧目标及阶段依赖见[总计划](native-frame-runtime-plan.md)。
 
@@ -52,6 +52,7 @@ Native 运行时由 C++ 统一管理所有组件的生命周期。Node 持有统
 8. 按类提供 JSB 薄壳的范围限定为需要公开给脚本的 Asset、Node、Component 及其子类。不要求数学、几何、事件、渲染后端和管理器等全部公开类各自提供薄壳；同一类的兼容别名复用同一个薄壳。
 9. 只有用户脚本 API 需要的类型才导出；ScriptComponent、激活器、调度器等内部实现类留在 Native。JSB 不新增可在 C++ 实现的运行逻辑，绑定初始化入口也不成为用户 API。后续提交遵守[脚本公开面与 JSB 职责门禁](native-frame-runtime-plan.md#脚本公开面与-jsb-职责门禁2026-11-27-确认)。
 10. Node 组件数组采用引擎 IntrusivePtr；RefCounted 子类优先使用 IntrusivePtr，不使用 shared_ptr。标准库智能指针不再全面禁止，非 RefCounted 对象按实际所有权选择。禁止 C++ RTTI 与 C++ Exception；类型识别使用显式元数据/工厂，失败通过结果状态交付。JS 异常沿用原始 se 协议（`false` 返回、引擎挂起异常并向上传播），不新增 se 功能。
+11. 整个 C++ CCObject 对象系统的生命周期对齐 Web 运行时，涵盖基类与受支持子类的正常、异常、重入和重复调用路径。不能只对齐 onDestroy；已记录的 Native 特有行为须重新按 Web 实测审查，不再以“更安全”豁免。
 
 ## 2. 现有实现与差距
 
@@ -222,6 +223,43 @@ Sprite 等 C++ 组件显式声明能力；ScriptComponent 检测 JS 实例及原
 
 ## 6. 生命周期状态与语义
 
+### 6.0 全对象系统的行为基准
+
+当前仓库 Web 运行时 TS 实现是行为基准，覆盖 CCObject 基类及本计划支持的全部子类：Node、Scene、Component（内置组件及 ScriptComponent）、Asset 及相关公开子类。后续扩展到其他 CCObject 子类时沿用同一门禁。既定废弃、兼容、实验类型及 SpriteRenderer、ModelRenderer 的排除范围不变。
+
+沿用总计划 R1–R8：R1 建立 Web 实测期望和当前 Native 差异；R2 先基类后 Node/Component，R3 验证生成绑定，R4–R6 完成 Asset、Scene 和 Director 交接，R7/R8 完成旧路径移除后的回归与发布验证。下文已有的队列、清理、异常规则均受 Web 基准约束，尚未实测的描述不能视为已兼容结论。
+
+对齐的是整个生命周期中的可观察行为，包括返回值、状态和集合、回调与事件顺序、执行帧、错误传播及失败后的后续操作。不得只对齐正常路径或组件钩子，也不得把当前 Native OFF/旧 JSB 路径当作 Web 等价基准。Web 原有边界行为即使不理想，也不能在迁移时静默修正。
+
+基线必须记录源码提交、构建常量、环境与入口。主基准使用 Web 播放器运行时（`JSB=false`、非编辑器）；Release/Debug、TEST/NODEJS 和编辑器条件分支分别说明。测试框架开启的条件不能冒充播放器语义，编辑器 Undo/RealDestroyed 等专属流程单列，不将其搬入 Native 播放器。
+
+C++ 使用引用计数而 Web 使用 GC，物理析构机制不要求相同；逻辑销毁、对外有效性、清理时点及回调可见引用必须相同。外部 IntrusivePtr 或脚本引用只能延长物理存活，不能恢复已销毁对象或使其再次调度。C++ 不实现序列化/反序列化，恢复与克隆后的运行时状态仍须满足相同生命周期规则。
+
+| 范围 | Web 源码基准 | 必须记录并对齐的行为 |
+| --- | --- | --- |
+| 构造、初始状态与恢复交接 | `cocos/core/data/object.ts`、Node/Component/Asset 构造入口 | 初始标志、对象身份、默认有效性；创建或挂载失败后的可见状态；恢复/克隆完成前不提前激活，生命周期位不能从源对象误带入新对象。 |
+| 标志与有效性 | `object.ts` 的 CCObjectFlags、isValid | `_objFlags` 与生命周期位、普通/严格 isValid、ToDestroy/Destroying/Destroyed 的写入时点；RealDestroyed 仅按实际适用环境核对。公开视图与 Native 权威状态一致。 |
+| destroy 请求 | `object.ts`、`node.ts`、`component.ts`、`asset.ts` | 首次/重复请求和已销毁请求的返回值、诊断、入队去重；即时停用、层级状态、资源特有动作的执行顺序。 |
+| 延迟与立即销毁 | `object.ts` 的 `_deferredDestroy`、`_destroyImmediate` | 提交时点、固定批次边界、回调新增销毁项、已销毁项跳过、嵌套提交、异常时队列保留及下一次重试。不能预先假定取走批次或禁止重入与 Web 等价。 |
+| 清理与最终状态 | `object.ts` 的 `_onPreDestroy` 调用、`_destruct`；各子类钩子 | 前置清理、字段/引用清理、Destroyed 置位的相对顺序；清理失败时哪些动作已发生、哪些不得继续；脚本字段和原生资源释放分别验证。 |
+| Node 与 Scene 对象图 | `cocos/scene-graph/node.ts`、`scene.ts` | 父子树、组件和事件处理器的销毁顺序；关联及数组移除时点；回调可见的 parent/node/components/children；重入增删、常驻节点、场景替换和异常后图状态。 |
+| 激活与启停 | `node-activator.ts`、`component.ts`、`node.ts` | active/enabled 与有效状态、preload/onLoad/onEnable/onDisable 的批量和直接路径；任务栈、完成标志、取消、嵌套激活及失败后再次操作。 |
+| start 与帧调度 | `component-scheduler.ts`、`cocos/game/director.ts` | start/update/lateUpdate 顺序、分组、登记/移除、新组件首次运行帧、暂停恢复、定时器联动；回调修改集合与异常后的继续或中止。 |
+| Asset 与资源子类 | `cocos/asset/assets/asset.ts` 及受支持子类、资源管理入口 | destroy 与 addRef/decRef、资源管理器释放的关系；共享资源、缓存及原生资源清理；Node/组件销毁不能擅自销毁仍共享的 Asset。 |
+| 包装、保活与退出 | 上述 Web 对象行为；Native 包装/VM 退出合同单列 | 同一对象身份、销毁后脚本仍持有时的行为、失效包装、跨语言环；reset/purge/VM 退出不重复执行业务销毁，重启不复用旧包装。物理回收与逻辑销毁分别报告。 |
+
+此表是待验证范围，不表示已证明每一项 Web 行为；具体期望必须来自基准执行。资源管理器和 Director 仅纳入影响对象生命周期的交接，不扩大到重写全部模块。
+
+每个阶段同时覆盖正常、重复调用、回调修改对象图、重入和失败路径。异常注入包括用户构造、钩子查询/getter、preload、onLoad、onEnable、onDisable、start、update、lateUpdate、onDestroy、节点事件与清理入口。不是每条路径都应中止：Web 捕获并上报后继续的路径仍须如此，Web 向调用者传播的路径必须停止后续业务操作。
+
+Web 的返回/错误、标志、图状态、队列和后续帧行为共同构成期望。已有 `onDestroy` 吞掉异常继续销毁、批量 onEnable 失败后额外恢复激活栈、销毁期忽略 onDisable 失败，以及先取走延迟批次/无条件阻止嵌套提交，均列为待核实或待修正项，不能以“更安全”或历史验收豁免。纯 C++ 临时引用可安全释放，但不得改变 Web 可观察状态与重试路径。
+
+核心不使用 C++ RTTI/Exception，也不检查或保存 JS 异常值。适配仅复用原始 se：未被 Web 等价边界捕获的 JS 异常以 `false` 和引擎挂起状态向上返回，核心据结果在对应阶段停止。必须捕获/上报的用户回调边界遵循 Web 规则；JSB 只承担实际跨语言语义，不承接生命周期状态机或队列算法。现有 se 无法表达的行为登记为未满足项，不能改后端、扩大 se 或降低对齐门禁来宣布通过。
+
+每批先让用例在 Web 得到可复现期望，再记录 Native 的失败差异，然后修改实现并复跑。不得要求修复前 Native 已全部通过，也不得仅凭正常路径或回调计数签收。记录至少包括步骤/帧、返回值或错误、生命周期标志、回调/事件序列、对象图和队列可观察结果、再次操作/下一次提交结果；Native 额外记录引用归属与物理释放。
+
+**总门禁：** 支持范围内的 CCObject 全生命周期对齐项全部有实测证据、无未解释或未修正的行为差异，才能宣称对象系统生命周期对齐完成。能力限制保留开放，只签收已满足的配置；性能不是此计划的目标或门禁。Web、Platform 和脚本引擎后端实现均不改。
+
 ### 6.1 状态存储
 
 复用 CCObject 的 IsPreloadStarted、IsOnLoadStarted、IsOnLoadCalled、IsOnEnableCalled、IsStartCalled、ToDestroy、Destroying、Destroyed 等标志，保持与现有 JS 位值的兼容映射。
@@ -283,7 +321,7 @@ startPhase 保留当前补调新组件 start 的处理边界；不能随意改�
 
 ### 6.6 异常
 
-**约束。** 沿用原始 se 协议（[R1 文档](native-r1-script-contract.md)）：JS 异常由引擎挂起，适配调用返回 `false`，C++ 不新增 se 类型来区分"调用失败"与"脚本异常"，也不保存或重抛异常值。因此"哪些 hook 吞掉异常继续、哪些中止并向调用方传播"由 JS 适配层（[component.jsb.ts](../cocos/scene-graph/component.jsb.ts) 的 dispatch）和 C++ 对返回值的处理共同决定，必须逐 hook 对照原 TS 行为，不能一律重试或一律吞掉。C++ 回调不依赖跨 JSB 栈展开 C++ 异常；任何异常路径都必须恢复激活任务栈、迭代状态及临时引用。
+**约束。** 沿用原始 se 协议（[R1 文档](native-r1-script-contract.md)）：JS 异常由引擎挂起，适配调用返回 `false`，C++ 不新增 se 类型来区分"调用失败"与"脚本异常"，也不保存或重抛异常值。因此"哪些 hook 吞掉异常继续、哪些中止并向调用方传播"由 JS 适配层（[component.jsb.ts](../cocos/scene-graph/component.jsb.ts) 的 dispatch）和 C++ 对返回值的处理共同决定，必须逐 hook 对照原 TS 行为，不能一律重试或一律吞掉。C++ 回调不依赖跨 JSB 栈展开 C++ 异常；临时引用必须安全释放，激活栈、迭代状态、标志和部分清理结果按 Web 实际路径保留或恢复，不能无条件复原业务状态。
 
 **逐 hook 对照（2026-12-01，源码比对，未逐项运行验证）。** TS 列指非 EDITOR/NODEJS 的运行时路径：[node-activator.ts](../cocos/scene-graph/node-activator.ts) 的 `tryCatchFunctor_EDITOR` 保护只在 `EDITOR || NODEJS` 下生效，[component-scheduler.ts](../cocos/scene-graph/component-scheduler.ts) 的 `createInvokeImpl` 保护对批量队列始终生效。
 
@@ -292,21 +330,21 @@ startPhase 保留当前补调新组件 start 的处理边界；不能随意改�
 | start、update、lateUpdate（帧队列） | `createInvokeImpl` 捕获，`cc._throw` 上报，start 补写 IsStartCalled，继续下一个组件 | 适配 dispatch/`invokeBatch` 内捕获并 `cc._throw`，C++ 忽略返回值，start 标志仍由调度器写入 | 一致 |
 | 批量 preload、onLoad | invoker 捕获并上报，onLoad 补写 IsOnLoadCalled，继续 | dispatch 在批量标志为真时捕获、`cc._throw`、返回 `true`；`NodeActivator` 在返回成功后补写 IsOnLoadCalled | 一致 |
 | 直接（非批量）preload、onLoad | 不捕获，异常传给调用方，onLoad 不补写标志 | dispatch 记录到调用方的错误槽并返回 `false`；C++ 中止并向上返回，标志不补写 | 一致意图，缺逐路径异常注入用例 |
-| 批量 onEnable | 不捕获，异常中止剩余任务并传给调用方 | 不在 dispatch 的上报白名单，返回 `false`，中止并向上返回 | 一致意图；TS 异常时激活栈不回收，Native 要求恢复激活栈，这是有意的更安全偏离，须记录 |
+| 批量 onEnable | 不捕获，异常中止剩余任务并传给调用方 | 不在 dispatch 的上报白名单，返回 `false`，中止并向上返回；Native 额外恢复激活栈 | **偏离，纳入全生命周期对齐**；用例必须覆盖失败后再次激活/停用，不能以更安全豁免 |
 | 直接 onEnable、onDisable | 不捕获 | 同上，返回 `false` 并传播；销毁期的 onDisable 失败被 C++ 忽略（`destroying` 分支） | 待核对销毁期失败的错误是否仍会被传播或丢失 |
 | onDestroy | 不捕获。`_onPreDestroy` 内 `destroyComp` 抛出后，组件未从节点移除、未设 Destroyed、仍留在延迟队列；`_deferredDestroy` 循环中止，队列不清空，异常传给调用提交的一方，下次提交会再次尝试该对象（源码推演，待注入用例确认是否重复调用 onDestroy） | 现状：dispatch 捕获、`cc._throw`、返回 `true`，销毁继续；`Component::onPreDestroy` 还有一个 C++ `catch(...)` 并忽略返回值 | **偏离，决定：与 Web 一致**（2026-12-01）。实现要求见下 |
 
 执行规则：
 
 1. 上表每一行在 R2 改动 `NodeActivator`、`ComponentScheduler` 的 `catch(...)` 之前，先补异常注入用例，覆盖调用者、完成标志和后续组件的行为（见 P0 的注入异常表）。
-2. 核心里现有的 C++ `catch(...)` 不属于上表任何一行：JS 异常以 `bool` 传回，不会成为 C++ 异常。逐处归类为纯防御、行为规则或回滚后再替换，不能机械删除。其中 `NodeActivator::setEffectiveEnabled` 的销毁期容错属于行为规则，须在返回值路径上保留。
+2. 核心里现有的 C++ `catch(...)` 不属于上表任何一行：JS 异常以 `bool` 传回，不会成为 C++ 异常。逐处归类为纯防御、行为规则或回滚后再替换，不能机械删除。`NodeActivator::setEffectiveEnabled` 的销毁期容错也须先对照 Web，不能预先要求保留当前吞错行为。
 3. **onDestroy 与 Web 一致（已决定，尚未实现）。** 实现要求：
    - 适配 dispatch 对 `Destroy` 事件不再捕获后继续，改为与直接 onLoad 相同的路径：把挂起的异常留给引擎，返回 `false`。
    - `Component::onPreDestroy` 去掉 C++ `catch(...)`，收到 `false` 后立即返回，不执行后续的 `releaseResources`、从 Node 数组移除和 `RELEASE` 清理，也不设置 Destroyed。
    - 延迟销毁提交遇到该失败时中止，剩余项和失败项留在队列，不清空，不要求本帧继续；异常沿引擎传播给调用提交的一方（Director 帧阶段）。
    - 保持 Web 的重试语义：下次提交再次尝试该对象，onDisable 不重复，onDestroy 是否重复由注入用例以 Web 实际行为为准。
-   - 必须先有注入用例：onDestroy 抛出时，同一提交里排在后面的对象、节点上的其他组件、Node 组件数组、Destroyed 标志、下一次提交的重试，在 Web 与 Native 下逐项一致。用例通过前不改代码。
-4. 其他"偏离"项同样在决策前不得扩大范围，决策结果和测试写回本表。
+   - 必须先有注入用例：onDestroy 抛出时，同一提交里排在后面的对象、节点上的其他组件、Node 组件数组、Destroyed 标志、下一次提交的重试，先在 Web 固化实测期望并记录 Native 差异，再改代码使其逐项一致；不要求修复前 Native 已通过。
+4. **对齐决策适用于整个 CCObject 对象系统，已确定。** 其他偏离项均按 §6.0 及总计划 R1–R8 补实测、修正及回归，不再等待逐 hook 决定是否对齐。上表“一致”只代表此前源码判断，仍须补全证据；能力限制保留开放，不能自动转为获准差异。
 
 ## 7. 销毁与跨语言引用
 
@@ -333,7 +371,7 @@ onDestroy 中再次 destroy 其他对象时，遵守延迟队列本次提交边�
 
 P5 开启时，Component 和 Node 的 destroy 直接委托 C++ 置位和入队。Asset 等其他 CCObject 沿用各自的清理钩子，绑定层将其接收者与待执行清理登记到同一个 C++ 队列。
 
-Director 提交时取走队列的当前批次。回调中重复提交会返回，新增请求留给下一批。Root 的帧提交不会再次排空这批新请求。
+现有 P5 在 Director 提交时取走队列当前批次，回调中重复提交直接返回。该实现尚未证明与 Web 等价，R2 必须对照 Web 的固定长度遍历、异常时队列保留及嵌套提交行为改造；不能先丢失失败项，也不能无条件禁止 Web 允许的重入。普通新增请求遵循 Web 本次提交边界；R6 同时核对 Director/Root 的唯一提交点，避免额外排空。
 
 P5 的子树遍历和组件立即销毁均由 C++ Node 执行。JSB 在节点销毁事件、脚本回调和清理包装字段时取得接收者。VM 关闭前撤销桥接并释放根引用，物理析构只处理所有权。
 

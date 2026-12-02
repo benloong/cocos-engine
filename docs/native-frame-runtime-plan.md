@@ -12,6 +12,8 @@
 
 **范围说明（2026-12-01）。** 当前计划不考虑性能收益，性能不是任何阶段的目标或门禁，见[总计划不变约束13](native-binding-convergence-plan.md)。下文各检查点中"性能门禁保持开放"一类表述作历史记录理解，不再构成待办；性能数据只作记录，不据此签收或否决。
 
+**全生命周期对齐修订（2026-12-01）。** 整个 C++ CCObject 对象系统均须对齐当前 Web 运行时 TS 实现，包含受支持的 Node、Scene、Component、Asset 及其子类；onDestroy 只是其中一项。按[原生命周期设计 §6.0](native-component-lifecycle-design.md#60-全对象系统的行为基准)先建立 Web 实测基线与 Native 差分，再按 R1–R8 完成基类、激活/调度、对象图与资源清理、场景及 Director 提交交接。正常、重复、重入、异常和失败后再次操作均受门禁约束；历史验收与 Native 特有的恢复/吞错策略不能豁免。Web、Platform、脚本引擎后端及 C++ 序列化边界不变。
+
 **R0 第二批文档输入已落档。** [manual 调用图、脚本能力缺口与后端工具链矩阵](native-r0-script-boundary-audit.md)明确 M1–M12 状态/宿主/公开面/删除项、S1–S10 能力与验证输入，以及本机 MSVC/V8、Android SDK/NDK 和未检测到完整 OpenHarmony 环境的证据。当前 Director 构建仍明确限制 V8；se 原值异常、构造上下文、Proxy/键和值、包装/循环和微任务存在实际缺口。候选和当前基线的后续进展见第三批复核；真实非 V8、差分、架构/性能/发布仍未签收。
 
 **2026-12-01 C++ 约束修订（按最新指示）。** Node 组件数组改用 `ccstd::vector<cc::IntrusivePtr<Component>>`；RefCounted 子类优先用 IntrusivePtr，不用 shared_ptr。取消标准库智能指针的全面禁令，非 RefCounted 对象按实际所有权选择。禁止 C++ RTTI 与 C++ Exception，使用显式类型/工厂、结果状态及确定的清理路径；JS 异常由脚本抽象保留原值并转发。R0 清点现有使用，R1/R2 落实合同和实现，生成绑定也受同样检查。本次尚未修改 C++ 实现。

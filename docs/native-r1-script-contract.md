@@ -59,8 +59,10 @@ node native/tests/2d-poc/check-core-isolation.cjs <已配置的 2d-poc 构建目
 
 ## 实现顺序
 
+前置行为输入改为[生命周期设计 §6.0 的整个 CCObject 对象系统 Web 基线](native-component-lifecycle-design.md#60-全对象系统的行为基准)，不局限于 onDestroy。R1 交付：逐入口、逐受支持子类的正常/重复/重入/异常场景、Web 实测期望和 Native 差异。后续各批先补对应差分用例，再改实现；当前源码中的失败回滚、恢复激活栈、销毁期容错都须重新对照 Web，不能作为默认正确合同保留。
+
 1. **合同文本。** 把 `false` 返回的含义、调用方责任（立即返回、保持清理顺序、不继续调用引擎）和各后端的实际差异写入核心的接口注释与合同用例。
-2. **清理 C++ 异常。** 核心中的 41 处 `catch/throw` 逐处归类为纯防御、承担行为规则（如 `NodeActivator` 销毁期间吞掉 `onDisable` 异常）或回滚，再按 R2 替换。
+2. **清理 C++ 异常。** 核心中的 41 处 `catch/throw` 逐处归类为纯防御、承担行为规则或回滚，再按 R2 替换；包括 `NodeActivator` 销毁期间忽略 `onDisable` 失败的路径。只有 Web 实测需要的业务状态和继续/中止规则才保留，不能机械保留现有 Native 行为。
 3. **隔离。** 逐条消除十条包含边，门禁基线只降不升。顺序：`BindingUtils`（共享内存 actor）、`EventDispatcher`、`ArrayBuffer/TypedArray`、`NativeFrameTasks`、`cocos.h`。
 4. **合同用例。** 同一套用例在 V8 和 Mock 上运行；真实非 V8 门禁仍由 R0 的环境取证和 R3 承担。
 
