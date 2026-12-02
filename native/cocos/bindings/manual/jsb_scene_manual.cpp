@@ -1923,23 +1923,23 @@ bool mountComponent(se::State &s) {
     auto *component = boundComponent(args[0]);
     const bool attached = node->attachComponent(component);
     if (attached) {
+        struct PendingMount {
+            cc::Node *node;
+            cc::Component *component;
+            ~PendingMount() {
+                if (node) node->removeComponent(component);
+            }
+        } pending{node, component};
         if (auto *script = cc::Component::cast<cc::ScriptComponent>(component); script && args[1].toInt32() >= 0) {
             script->setLifecycleHooks(args[1].toUint8());
         }
-        try {
     #if defined(CC_NATIVE_DIRECTOR)
-            if (!cc::bindings::rememberNativeComponentOwner(component, args[0].toObject())) {
-                node->removeComponent(component);
-                return false;
-            }
-            mountedReceivers[component].setObject(args[0].toObject(), false);
+        if (!cc::bindings::rememberNativeComponentOwner(component, args[0].toObject())) return false;
+        mountedReceivers[component].setObject(args[0].toObject(), false);
     #else
-            mountedReceivers[component].setObject(args[0].toObject(), true);
+        mountedReceivers[component].setObject(args[0].toObject(), true);
     #endif
-        } catch (...) {
-            node->removeComponent(component);
-            throw;
-        }
+        pending.node = nullptr;
     }
     s.rval().setBoolean(attached);
     return true;
