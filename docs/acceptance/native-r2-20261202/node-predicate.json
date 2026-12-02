@@ -1,0 +1,244 @@
+{
+  "source": "4a707cc3cb515115c2ec7a6c48f126088ff11d36",
+  "productTree": "b49aea9a24cc40e17203693ebeceb537ff334ae9",
+  "player": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\native-2d-m6-gpu.exe",
+    "sha256": "65f1ed17b11ff59d972de316ce978e913ad035dbab90e293ca6cb0cf234f2d79"
+  },
+  "sdk": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-pre-data\\src\\cocos-js\\cc.js",
+    "sha256": "a943c9a2656e8606634bf6ba8fa35b3926a176e8461c2c71c2e220542a043bd2"
+  },
+  "runs": [
+    {
+      "name": "main",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-node-predicate-main",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-pre-data"
+      ],
+      "cases": 72,
+      "allExitZero": true,
+      "counts": {
+        "equal": 65,
+        "different": 4,
+        "unavailable-both": 3
+      },
+      "fixtureSHA256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+      "resultsSHA256": "ed3610e045c9f8ffa7b61d443125065bb587a2537ab49f9b1fe4ef6c3f7d9b46"
+    },
+    {
+      "name": "public",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-node-predicate-public",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-pre-data",
+        "--extension=ccobject-lifecycle-public-types-fixture.js"
+      ],
+      "cases": 8,
+      "allExitZero": true,
+      "counts": {
+        "equal": 8,
+        "different": 0
+      },
+      "fixtureSHA256": "ae8bbfa2b6dc46686f2f3ba01569b20490200c95870d3bbf55a8604e7a6cee1b",
+      "resultsSHA256": "a36e337d3bb253d903f6a7a5d964882238c2f1f3863a9fd4eb3147863df1e100"
+    },
+    {
+      "name": "pre",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-node-predicate-pre",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-pre-data",
+        "--extension=ccobject-script-pre-destroy-fixture.js"
+      ],
+      "cases": 3,
+      "allExitZero": true,
+      "counts": {
+        "equal": 3,
+        "different": 0
+      },
+      "fixtureSHA256": "fbf2f6a00c2ff7a07ffa715217499eb756fabc9a7482864b483096f9e3dc9a72",
+      "resultsSHA256": "c65a5a8b38d4b068b29a22b7f3f72a6513e22b61875013c27342c283d9f3f54d"
+    }
+  ],
+  "strict": {
+    "target": "native-2d-m6-gpu",
+    "log": "native/tests/2d-poc/build/r2-node-predicate-verified-strict.log",
+    "sha256": "0407c1901e864bc5064709fb67239dda6c5ae83aa412dcf3d220b0ea105f9d6c",
+    "linked": false,
+    "failedTranslationUnits": 64,
+    "compilerDiagnostics": 290,
+    "distinctNativeSourceSites": 77,
+    "diagnosticsOutsideNativeSources": 0,
+    "nowCompiledSince5b3753f31b": [
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/framework/Canvas.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/framework/UIRenderer.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/framework/RenderRoot2D.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/components/Mask.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/assets/Prefab.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/component/Component.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/scene-graph/Node.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/scene-graph/NodeCloneContext.cpp.obj"
+    ],
+    "newlyFailedSince5b3753f31b": [],
+    "diagnostics": [
+      "native/cocos/2d/components/Label.cpp(337) C4541",
+      "native/cocos/2d/components/Label.cpp(358) C4530",
+      "native/cocos/2d/components/Label.cpp(377) C4541",
+      "native/cocos/2d/components/Label.cpp(526) C4541",
+      "native/cocos/2d/components/RichText.cpp(221) C4530",
+      "native/cocos/2d/components/RichText.cpp(327) C4530",
+      "native/cocos/2d/components/Sprite.cpp(304) C4541",
+      "native/cocos/2d/components/Sprite.cpp(57) C4541",
+      "native/cocos/2d/framework/Button.cpp(104) C4530",
+      "native/cocos/2d/framework/Toggle.cpp(43) C4530",
+      "native/cocos/2d/framework/ToggleContainer.cpp(27) C4530",
+      "native/cocos/2d/framework/UITransform.cpp(188) C4530",
+      "native/cocos/2d/framework/UITransform.cpp(211) C4530",
+      "native/cocos/2d/framework/Widget.cpp(181) C4530",
+      "native/cocos/2d/framework/Widget.cpp(275) C4530",
+      "native/cocos/2d/framework/WidgetManager.cpp(66) C4530",
+      "native/cocos/2d/framework/WidgetManager.cpp(83) C4530",
+      "native/cocos/2d/renderer/GraphicsMesh.cpp(33) C4530",
+      "native/cocos/base/Scheduler.cpp(175) C4541",
+      "native/cocos/base/Scheduler.cpp(203) C4541",
+      "native/cocos/base/Scheduler.cpp(251) C4541",
+      "native/cocos/bindings/manual/NativeNodeRuntime.cpp(3903) C4530",
+      "native/cocos/bindings/manual/NativeNodeRuntime.cpp(8545) C4530",
+      "native/cocos/bindings/manual/NativePrefabPlan.cpp(621) C4530",
+      "native/cocos/bindings/manual/NativePrefabPlan.cpp(652) C4530",
+      "native/cocos/bindings/manual/jsb_classtype.h(43) C4541",
+      "native/cocos/bindings/manual/jsb_frame_maintenance.cpp(119) C4530",
+      "native/cocos/bindings/manual/jsb_pointer_dispatcher.cpp(668) C4541",
+      "native/cocos/bindings/manual/jsb_scene_manual.cpp(1929) C4530",
+      "native/cocos/core/Root.cpp(106) C4541",
+      "native/cocos/core/Root.cpp(310) C4541",
+      "native/cocos/core/Root.cpp(586) C4530",
+      "native/cocos/core/Root.cpp(621) C4541",
+      "native/cocos/core/Root.cpp(627) C4541",
+      "native/cocos/core/Root.cpp(630) C4541",
+      "native/cocos/core/Root.cpp(634) C4541",
+      "native/cocos/core/Root.cpp(647) C4530",
+      "native/cocos/core/Root.cpp(654) C4530",
+      "native/cocos/core/Root.cpp(670) C4530",
+      "native/cocos/core/Root.cpp(688) C4530",
+      "native/cocos/core/Root.cpp(695) C4530",
+      "native/cocos/core/Root.cpp(711) C4530",
+      "native/cocos/core/Root.cpp(801) C4541",
+      "native/cocos/core/Root.h(170) C4530",
+      "native/cocos/core/Root.h(201) C4530",
+      "native/cocos/core/input/NodePointerProcessor.cpp(119) C4530",
+      "native/cocos/core/input/NodePointerProcessor.cpp(132) C4530",
+      "native/cocos/core/input/NodePointerProcessor.cpp(52) C4530",
+      "native/cocos/core/input/NodePointerProcessor.cpp(85) C4530",
+      "native/cocos/core/input/NodePointerProcessor.cpp(96) C4530",
+      "native/cocos/core/input/PointerEventDispatcher.cpp(126) C4530",
+      "native/cocos/core/input/PointerEventDispatcher.cpp(152) C4541",
+      "native/cocos/core/input/PointerEventDispatcher.cpp(157) C4530",
+      "native/cocos/core/input/PointerEventDispatcher.cpp(20) C4530",
+      "native/cocos/platform/BasePlatform.h(112) C4541",
+      "native/cocos/platform/BasePlatform.h(124) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(392) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(461) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(565) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(798) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(880) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeFactory.cpp(63) C4541",
+      "native/cocos/renderer/pipeline/custom/NativePipeline.cpp(164) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(756) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(806) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(810) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(838) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(842) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(846) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(850) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(394) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(401) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(524) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(529) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(534) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(539) C4541",
+      "native/cocos/scene/RenderWindow.cpp(132) C4541"
+    ]
+  },
+  "isolatedPredicate": {
+    "source": "native/tests/2d-poc/test-component-model.cpp",
+    "compilerFlags": "/DWIN32 /D_WINDOWS /GR- /EHs-c- /D_HAS_EXCEPTIONS=0 /we4530 /we4541 /O2 /Ob2 /DNDEBUG -std:c++17 -MD /MP /bigobj /wd4018 /wd4221 /wd4244 /wd4267 /wd4305 /wd4309 /wd4819 /wd4996 /wd4098 /wd4099",
+    "settingsFrom": "r2-strict-player/build.ninja, cocos_engine Node.cpp object rule",
+    "responseFileSHA256": "e90f9016e28e5fcd74d6a112efbec28690fcab652127699391a59300912c4c26",
+    "compilerExit": 0,
+    "objectSHA256": "6b83eb0c6aaab4c890e7ab2eb7c403cdd432884a356cbbd883462b844224a52b",
+    "objectBytes": 245637
+  },
+  "coreLanguage": {
+    "source": "1b68d0ad0a",
+    "tool": "check-core-isolation.cjs",
+    "flags": "/GR- /EHs-c- /D_HAS_EXCEPTIONS=0 /we4530 /we4541",
+    "vmIncludeEdgesDiagnosticOnly": true,
+    "summary": {
+      "sources": 64,
+      "sourcesWithCompileErrors": 1,
+      "rttiUses": 9,
+      "exceptionUses": 15,
+      "vmIncludeEdges": 10
+    },
+    "counts": {
+      "cocos/core/Root.cpp|C4530": 7,
+      "cocos/core/Root.cpp|C4541": 7,
+      "cocos/core/input/NodePointerProcessor.cpp|C4530": 5,
+      "cocos/core/input/PointerEventDispatcher.cpp|C4530": 3,
+      "cocos/core/input/PointerEventDispatcher.cpp|C4541": 1,
+      "cocos/platform/BasePlatform.h|C4541": 1
+    },
+    "vmIncludeEdges": [
+      "cocos/cocos.h -> cocos/bindings/event/EventDispatcher.h",
+      "cocos/cocos.h -> cocos/bindings/jswrapper/SeApi.h",
+      "cocos/cocos.h -> cocos/bindings/manual/jsb_classtype.h",
+      "cocos/cocos.h -> cocos/bindings/manual/jsb_global.h",
+      "cocos/cocos.h -> cocos/bindings/manual/jsb_module_register.h",
+      "cocos/core/ArrayBuffer.h -> cocos/bindings/jswrapper/Object.h",
+      "cocos/core/Director.cpp -> cocos/bindings/manual/NativeFrameTasks.h",
+      "cocos/core/Root.h -> cocos/bindings/event/EventDispatcher.h",
+      "cocos/core/TypedArray.h -> cocos/bindings/jswrapper/Object.h",
+      "cocos/core/scene-graph/Node.h -> cocos/bindings/utils/BindingUtils.h"
+    ],
+    "compileErrors": [
+      {
+        "source": "cocos/core/geometry/Curve.cpp",
+        "errors": [
+          "cocos/core/geometry/Curve.h(64): C2653",
+          "cocos/core/geometry/Curve.h(64): C4430",
+          "cocos/core/geometry/Curve.h(64): C2143",
+          "cocos/core/geometry/Curve.h(70): C2653",
+          "cocos/core/geometry/Curve.h(70): C2143"
+        ]
+      }
+    ]
+  },
+  "modelAndPools": [
+    {
+      "log": "r2-predicate-test-off-cc2d_component_model.log",
+      "sha256": "464b5eef05baf7bae50b9026c5f51b06e8d79505d40acce2849c5dc915567333",
+      "result": "COMPONENT_MODEL_VERIFIED cycles=100 mode=OFF vm=false"
+    },
+    {
+      "log": "r2-predicate-test-off-cc2d_root_object_pools.log",
+      "sha256": "6a3ee867240b153e27f441f2723098afffc5c37894be6c1dfa598ad9d2aece99",
+      "result": "NATIVE_ROOT_OBJECT_POOLS_OK"
+    },
+    {
+      "log": "r2-predicate-test-on-cc2d_component_model.log",
+      "sha256": "08a9ea7278b59f256574ca8fdc2e75e718e0046b3f90b366c9c65ae8eff7a2a6",
+      "result": "COMPONENT_MODEL_VERIFIED cycles=100 mode=ON vm=false"
+    },
+    {
+      "log": "r2-predicate-test-on-cc2d_root_object_pools.log",
+      "sha256": "6a3ee867240b153e27f441f2723098afffc5c37894be6c1dfa598ad9d2aece99",
+      "result": "NATIVE_ROOT_OBJECT_POOLS_OK"
+    }
+  ]
+}

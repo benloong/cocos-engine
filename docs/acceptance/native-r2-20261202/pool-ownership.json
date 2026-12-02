@@ -1,0 +1,419 @@
+{
+  "source": "1b68d0ad0ae6eb747e50d48e4d6189488fdbcb2c",
+  "productTree": "788d0e9b2f8d2d263205afe3dccf43daa13879e9",
+  "player": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\native-2d-m6-gpu.exe",
+    "sha256": "b0e01c0665d31a3da6fc7c42f5feeae6a2b9dac339f1691f171439b2917e7451"
+  },
+  "sdk": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-pre-data\\src\\cocos-js\\cc.js",
+    "sha256": "a943c9a2656e8606634bf6ba8fa35b3926a176e8461c2c71c2e220542a043bd2"
+  },
+  "coreTests": [
+    {
+      "file": "native/tests/2d-poc/build/r2-pool-slots-test-on.log",
+      "sha256": "6a3ee867240b153e27f441f2723098afffc5c37894be6c1dfa598ad9d2aece99",
+      "result": "NATIVE_ROOT_OBJECT_POOLS_OK"
+    },
+    {
+      "file": "native/tests/2d-poc/build/r2-pool-slots-test-off.log",
+      "sha256": "6a3ee867240b153e27f441f2723098afffc5c37894be6c1dfa598ad9d2aece99",
+      "result": "NATIVE_ROOT_OBJECT_POOLS_OK"
+    }
+  ],
+  "coreLanguage": {
+    "tool": "check-core-isolation.cjs",
+    "flags": "/GR- /EHs-c- /D_HAS_EXCEPTIONS=0 /we4530 /we4541",
+    "vmIncludeEdgesDiagnosticOnly": true,
+    "summary": {
+      "sources": 64,
+      "sourcesWithCompileErrors": 1,
+      "rttiUses": 9,
+      "exceptionUses": 15,
+      "vmIncludeEdges": 10
+    },
+    "counts": {
+      "cocos/core/Root.cpp|C4530": 7,
+      "cocos/core/Root.cpp|C4541": 7,
+      "cocos/core/input/NodePointerProcessor.cpp|C4530": 5,
+      "cocos/core/input/PointerEventDispatcher.cpp|C4530": 3,
+      "cocos/core/input/PointerEventDispatcher.cpp|C4541": 1,
+      "cocos/platform/BasePlatform.h|C4541": 1
+    },
+    "vmIncludeEdges": [
+      "cocos/cocos.h -> cocos/bindings/event/EventDispatcher.h",
+      "cocos/cocos.h -> cocos/bindings/jswrapper/SeApi.h",
+      "cocos/cocos.h -> cocos/bindings/manual/jsb_classtype.h",
+      "cocos/cocos.h -> cocos/bindings/manual/jsb_global.h",
+      "cocos/cocos.h -> cocos/bindings/manual/jsb_module_register.h",
+      "cocos/core/ArrayBuffer.h -> cocos/bindings/jswrapper/Object.h",
+      "cocos/core/Director.cpp -> cocos/bindings/manual/NativeFrameTasks.h",
+      "cocos/core/Root.h -> cocos/bindings/event/EventDispatcher.h",
+      "cocos/core/TypedArray.h -> cocos/bindings/jswrapper/Object.h",
+      "cocos/core/scene-graph/Node.h -> cocos/bindings/utils/BindingUtils.h"
+    ],
+    "compileErrors": [
+      {
+        "source": "cocos/core/geometry/Curve.cpp",
+        "errors": [
+          "cocos/core/geometry/Curve.h(64): C2653",
+          "cocos/core/geometry/Curve.h(64): C4430",
+          "cocos/core/geometry/Curve.h(64): C2143",
+          "cocos/core/geometry/Curve.h(70): C2653",
+          "cocos/core/geometry/Curve.h(70): C2143"
+        ]
+      }
+    ]
+  },
+  "poolState": {
+    "file": "native/tests/2d-poc/build/r2-pool-slots-state.json",
+    "sha256": "68b333efb61e162f9600e6d680088a9fe80457d075bd76c289d3d9e4d6c5ac39",
+    "fixture": "eed487196b410b32ea2c6c20f0eee9e00f99e7e36f0d8232b6a30233de43b416",
+    "samples": [
+      {
+        "mode": "ON",
+        "behavior": true,
+        "absent": true,
+        "tableAccesses": 0,
+        "observations": [
+          "missing-model-success",
+          "missing-model-first-constructor",
+          "missing-model-second-constructor",
+          "missing-model-name-getter",
+          "missing-model-name-conversion",
+          "missing-model-backend",
+          "missing-model-symbol-name",
+          "missing-light-function",
+          "missing-light-number",
+          "missing-light-undefined",
+          "model-create-without-vm-table",
+          "model-return-without-vm-table",
+          "model-reuse-without-vm-table"
+        ],
+        "results": [
+          {
+            "profile": "success",
+            "trace": [
+              "constructor1",
+              "constructor2",
+              "name",
+              "convert",
+              "warn",
+              "destroy"
+            ]
+          },
+          {
+            "profile": "first-constructor",
+            "trace": [
+              "constructor1"
+            ]
+          },
+          {
+            "profile": "second-constructor",
+            "trace": [
+              "constructor1",
+              "constructor2"
+            ]
+          },
+          {
+            "profile": "name-getter",
+            "trace": [
+              "constructor1",
+              "constructor2",
+              "name"
+            ]
+          },
+          {
+            "profile": "name-conversion",
+            "trace": [
+              "constructor1",
+              "constructor2",
+              "name",
+              "convert"
+            ]
+          },
+          {
+            "profile": "backend",
+            "trace": [
+              "constructor1",
+              "constructor2",
+              "name",
+              "convert",
+              "warn"
+            ]
+          },
+          {
+            "profile": "symbol-name",
+            "trace": [
+              "constructor1",
+              "constructor2",
+              "name"
+            ]
+          },
+          {
+            "recycle": [
+              "constructor"
+            ]
+          },
+          {
+            "recycle": [
+              "constructor"
+            ]
+          },
+          {
+            "recycle": [
+              "constructor"
+            ]
+          }
+        ]
+      },
+      {
+        "mode": "ON",
+        "behavior": true,
+        "absent": true,
+        "tableAccesses": 0,
+        "observations": [
+          "missing-model-success",
+          "missing-model-first-constructor",
+          "missing-model-second-constructor",
+          "missing-model-name-getter",
+          "missing-model-name-conversion",
+          "missing-model-backend",
+          "missing-model-symbol-name",
+          "missing-light-function",
+          "missing-light-number",
+          "missing-light-undefined",
+          "model-create-without-vm-table",
+          "model-return-without-vm-table",
+          "model-reuse-without-vm-table"
+        ],
+        "results": [
+          {
+            "profile": "success",
+            "trace": [
+              "constructor1",
+              "constructor2",
+              "name",
+              "convert",
+              "warn",
+              "destroy"
+            ]
+          },
+          {
+            "profile": "first-constructor",
+            "trace": [
+              "constructor1"
+            ]
+          },
+          {
+            "profile": "second-constructor",
+            "trace": [
+              "constructor1",
+              "constructor2"
+            ]
+          },
+          {
+            "profile": "name-getter",
+            "trace": [
+              "constructor1",
+              "constructor2",
+              "name"
+            ]
+          },
+          {
+            "profile": "name-conversion",
+            "trace": [
+              "constructor1",
+              "constructor2",
+              "name",
+              "convert"
+            ]
+          },
+          {
+            "profile": "backend",
+            "trace": [
+              "constructor1",
+              "constructor2",
+              "name",
+              "convert",
+              "warn"
+            ]
+          },
+          {
+            "profile": "symbol-name",
+            "trace": [
+              "constructor1",
+              "constructor2",
+              "name"
+            ]
+          },
+          {
+            "recycle": [
+              "constructor"
+            ]
+          },
+          {
+            "recycle": [
+              "constructor"
+            ]
+          },
+          {
+            "recycle": [
+              "constructor"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "poolGC": {
+    "passed": false,
+    "fixtureSHA256": "b7186dc67297272adedfcc2ca2c973bf735052b85b96d641dde3dae43252fe8c",
+    "expected": {
+      "afterGC": 2,
+      "handles": [
+        0,
+        1,
+        2
+      ]
+    },
+    "runs": [
+      {
+        "role": "before-pool-slots",
+        "file": "native/tests/2d-poc/build/root-pool-gc-YNy0L2/player.log",
+        "sha256": "bb652af3b0889db55f25ffc794a44e68acb2e3d8967329897aec80fce3b747f9",
+        "playerSHA256": "751e4fd3c0fb4a268721827b45093b65c056579a844d759df72cb17164520614",
+        "assertion": "GC removal precedes the new registration",
+        "observed": {
+          "afterGC": 3,
+          "handles": [
+            0,
+            2,
+            3
+          ],
+          "retiredHandle": 1
+        }
+      },
+      {
+        "role": "pool-slots",
+        "file": "native/tests/2d-poc/build/root-pool-gc-q0XegI/player.log",
+        "sha256": "6abbf894ba7fc480b76f4f797fe82443f174641e62c7de576013cb7112e50b87",
+        "playerSHA256": "b0e01c0665d31a3da6fc7c42f5feeae6a2b9dac339f1691f171439b2917e7451",
+        "assertion": "GC removal precedes the new registration",
+        "observed": {
+          "afterGC": 3,
+          "handles": [
+            0,
+            2,
+            3
+          ],
+          "retiredHandle": 1
+        }
+      }
+    ]
+  },
+  "lifecycle": {
+    "mainFirstRun": {
+      "file": "native/tests/2d-poc/build/r2-pool-slots-main/results.json",
+      "sha256": "2d533bc9dfdb5dbd0fbfee760e37302fe8a7352c13956b7f06646dcd1fc39e9e",
+      "exitedZero": 71,
+      "total": 72,
+      "failed": {
+        "case": "asset-TTFFont",
+        "status": "process-error",
+        "reason": "spawnSync C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-pool-slots-main\\player\\native-2d-m6-gpu.exe ETIMEDOUT",
+        "process": {
+          "exitCode": null,
+          "signal": "SIGTERM",
+          "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-pool-slots-main\\asset-TTFFont.player.log",
+          "logSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "retry": {
+      "file": "native/tests/2d-poc/build/r2-pool-slots-ttf-retry/results.json",
+      "sha256": "2fceef8e1aec6b737894bd5171af40046cd1245c84c8eb134d0042d09214066d",
+      "runnerSource": "4a707cc3cb515115c2ec7a6c48f126088ff11d36",
+      "playerSHA256": "b0e01c0665d31a3da6fc7c42f5feeae6a2b9dac339f1691f171439b2917e7451",
+      "result": {
+        "case": "asset-TTFFont",
+        "status": "observed",
+        "trace": [
+          [
+            "addRef",
+            "return",
+            1
+          ],
+          [
+            "decRef-no-auto",
+            "return",
+            0
+          ],
+          [
+            "destroy-first",
+            "return",
+            true
+          ],
+          [
+            "destroy-repeat",
+            "return",
+            false
+          ],
+          [
+            "flush",
+            "return",
+            "undefined"
+          ],
+          [
+            "destroy-after",
+            "return",
+            false
+          ]
+        ],
+        "states": {
+          "initial": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0
+          },
+          "refInitial": 0,
+          "pending": {
+            "valid": true,
+            "strictValid": false,
+            "flags": 4
+          },
+          "committed": {
+            "valid": false,
+            "strictValid": false,
+            "flags": 5
+          }
+        },
+        "process": {
+          "exitCode": 0,
+          "signal": null,
+          "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-pool-slots-ttf-retry\\asset-TTFFont.player.log",
+          "logSHA256": "250a2ce57e82644d6ba1266e6cc6556d416eee6f5488e98247e6ba3db6d2d760"
+        }
+      }
+    },
+    "mainWithExplicitRetry": {
+      "equal": 65,
+      "different": 4,
+      "unavailable-both": 3
+    },
+    "public": {
+      "equal": 8,
+      "different": 0
+    },
+    "preDestroy": 3
+  },
+  "strict": {
+    "file": "native/tests/2d-poc/build/r2-pool-slots-strict.log",
+    "sha256": "fda524b52f08483e6adb0ccfe1fcd2b9e08044b0f0d0c09f062579c1e654674f",
+    "target": "native-2d-m6-gpu",
+    "linked": false,
+    "failedTranslationUnits": 64,
+    "diagnostics": 290,
+    "distinctSites": 77
+  }
+}
