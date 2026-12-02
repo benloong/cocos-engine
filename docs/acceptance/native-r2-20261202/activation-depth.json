@@ -1,0 +1,177 @@
+{
+  "sourceCommit": "3b17d830aa4fc29940c1543138403af845733366",
+  "productTree": "9a250f8a9a8523f30fc4e342bfaec3d43baac1d3",
+  "fixture": {
+    "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "a0caa73fff2bf59511b9d0a254050665f03c6a08b4148bbc822e77cbcd77dca8",
+    "extension": "native\\tests\\2d-poc\\ccobject-activation-depth-fixture.js",
+    "extensionSHA256": "d4ff1b2c75fb09d581a4caf6b1769c0289c1ce10b2a2442efb1dc8c2aa6bc0af"
+  },
+  "runnerSHA256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43",
+  "probeSHA256": "2775bf6da77a72abe6fd35c94652aed1f33281d4290611e08e0dd49d8dd4cd75",
+  "web": {
+    "backend": "HTML5 Chromium",
+    "actor": "Web NodeActivator",
+    "sdk": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d",
+    "browser": "7438b8758a49df9e4c414a252e100069cc9ef8571eff92741d38425e44ea31f8",
+    "command": [
+      "web",
+      "native/tests/2d-poc/build/r2-live-depth-final-web",
+      "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+      "--extension=ccobject-activation-depth-fixture.js"
+    ],
+    "resultsSHA256": "1f80ba2c88787704a27a9a18815605beaf41a3dc53a523e5b453c83bf51c52f3"
+  },
+  "native": {
+    "backend": "Windows Native V8",
+    "actor": "cc::NodeActivator",
+    "sdk": "a943c9a2656e8606634bf6ba8fa35b3926a176e8461c2c71c2e220542a043bd2",
+    "player": "6fd49d64b2fb9788a939742da262dadcb45fbf320be5d5804c6b7848dba94b8f",
+    "command": [
+      "native",
+      "native/tests/2d-poc/build/r2-live-depth-final-native",
+      "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+      "native/tests/2d-poc/build/r2-pre-data",
+      "--extension=ccobject-activation-depth-fixture.js"
+    ],
+    "resultsSHA256": "8fc6313686b3fbe63e642afceba4c99bbc110084435ef311eefa588d0dbf19ab"
+  },
+  "samples": [
+    {
+      "case": "depth-direct",
+      "status": "observed",
+      "trace": [
+        [
+          "initial",
+          0
+        ],
+        [
+          "outer",
+          0
+        ],
+        [
+          "caught-sentinel",
+          0
+        ],
+        [
+          "deactivated",
+          0
+        ],
+        [
+          "outer",
+          1
+        ],
+        [
+          "recovered",
+          0
+        ],
+        [
+          "purged",
+          0
+        ]
+      ],
+      "states": {
+        "enabledAfterFailure": true,
+        "enabledAfterRecovery": true
+      },
+      "nativeExit": 0,
+      "nativeLogSHA256": "b3d9ecb4d2061552bc4b25ef7c63efce2492bc2f3325950ba2aaf87cd2c70c92"
+    },
+    {
+      "case": "depth-batch",
+      "status": "observed",
+      "trace": [
+        [
+          "initial",
+          0
+        ],
+        [
+          "outer",
+          1
+        ],
+        [
+          "caught-sentinel",
+          1
+        ],
+        [
+          "deactivated",
+          1
+        ],
+        [
+          "outer",
+          2
+        ],
+        [
+          "later",
+          2
+        ],
+        [
+          "recovered",
+          1
+        ],
+        [
+          "purged",
+          0
+        ]
+      ],
+      "states": {
+        "enabledAfterFailure": true,
+        "enabledAfterRecovery": true
+      },
+      "nativeExit": 0,
+      "nativeLogSHA256": "f14a90aa1f86fb7cdab5fc9c85d88fcd5774ce516062a263111de2bc3f37cec8"
+    },
+    {
+      "case": "depth-nested",
+      "status": "observed",
+      "trace": [
+        [
+          "initial",
+          0
+        ],
+        [
+          "outer",
+          1
+        ],
+        [
+          "inner",
+          2
+        ],
+        [
+          "caught-sentinel",
+          2
+        ],
+        [
+          "deactivated",
+          2
+        ],
+        [
+          "outer",
+          3
+        ],
+        [
+          "inner",
+          4
+        ],
+        [
+          "later",
+          3
+        ],
+        [
+          "recovered",
+          2
+        ],
+        [
+          "purged",
+          0
+        ]
+      ],
+      "states": {
+        "enabledAfterFailure": true,
+        "enabledAfterRecovery": true
+      },
+      "nativeExit": 0,
+      "nativeLogSHA256": "748a98491318d8bb57a08c2d6f9ccf51e62c8a5a88e7d1282d88a0f1e4053b7b"
+    }
+  ]
+}
