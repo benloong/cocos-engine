@@ -25,12 +25,12 @@
 | 门禁 | 状态 |
 | --- | --- |
 | Node 组件数组使用 `IntrusivePtr` | 未做，仍为 `ccstd::vector<Component *>`，R2 |
-| 核心无 RTTI、无 C++ Exception | 未满足。[语言约束基线](acceptance/native-r1-20261201/core-isolation-baseline.json)：RTTI 26 处，异常 41 处；R1 清理结果节点复查异常降至37，仍未满足完整构建，见 [记录](acceptance/native-r1-20261202/cleanup-result-contract.json) |
+| 核心无 RTTI、无 C++ Exception | 未满足。[语言约束基线](acceptance/native-r1-20261201/core-isolation-baseline.json)：RTTI 26 处，异常 41 处；R1 查询/清理结果节点复查异常降至36，仍未满足完整构建，见 [记录](acceptance/native-r1-20261202/r1-query-cleanup-verification.json) |
 | 保持原有 se/Native 融合与共享缓冲区 | b0fb946ac3 已撤回；原有 se/绑定包含边仅诊断，不作清零或无 VM SDK/库门禁；R1 保留生命周期结果合同 |
 | 生成绑定为主，manual 仅窄适配 | 未满足，R3 起 |
 | 真实非 V8 后端闭环 | 未取证，R3 |
 | 可复跑的回归套件 | 未满足：`native/tests/unit-test/src/component_test.cpp` 仍整体在注释块中，2d-poc 用例依赖冻结材料且未接入仓库的 ON/OFF 持续验证 |
-| 整个 CCObject 对象系统生命周期与 Web 一致 | 未对齐；2026-12-02 已采集 72 项 Web/Native ON/OFF 基线、完整 Web 复跑和无 VM C++ 基类探针，ON 有 17 项差异；另有 8 项类型入口补采全部相同。逐子类及其他配置仍开放，见 [R1 实测记录](native-r1-script-contract.md#ccobject-全对象系统的-web-实测基线与-native-差异2026-12-02)、§6.0、§6.6 |
+| 整个 CCObject 对象系统生命周期与 Web 一致 | 未对齐；2026-12-02 已采集 72 项 Web/Native ON/OFF 基线、完整 Web 复跑和无 VM C++ 基类探针，原 ON 基线有17项差异；本轮结果合同复测为58同/11异/3双方入口不可用，6项差异关闭、无新增差异，详见[最终对照](acceptance/native-r1-20261202/ccobject-r1-results-comparison.json)；另有8项类型入口补采全部相同。逐子类及其他配置仍开放，见 [R1 实测记录](native-r1-script-contract.md#ccobject-全对象系统的-web-实测基线与-native-差异2026-12-02)、§6.0、§6.6 |
 
 P2 实现基线为 v4 提交 `52f799d64d`（2026-11-25）。P3 本地验收记录见第 11 节。第 2 节记录当前运行路径，第 3–10 节描述目标职责，第 11 节列出各阶段的交付与验收。整帧目标及阶段依赖见[总计划](native-frame-runtime-plan.md)。
 
@@ -329,18 +329,18 @@ startPhase 保留当前补调新组件 start 的处理边界；不能随意改�
 
 | hook / 路径 | TS 运行时 | Native 现状 | 判定 |
 | --- | --- | --- | --- |
-| start、update、lateUpdate（帧队列） | `createInvokeImpl` 捕获，`cc._throw` 上报，start 补写 IsStartCalled，继续下一个组件 | 适配 dispatch/`invokeBatch` 内捕获并 `cc._throw`，C++ 忽略返回值，start 标志仍由调度器写入 | 一致 |
+| start、update、lateUpdate（帧队列） | `createInvokeImpl` 捕获，`cc._throw` 上报，start 补写 IsStartCalled，继续下一个组件 | 适配 dispatch/`invokeBatch` 内捕获并 `cc._throw`，C++ 已传递实际调用/批次结果；已有报告成功的 start 标志仍由调度器写入 | 一致 |
 | 批量 preload、onLoad | invoker 捕获并上报，onLoad 补写 IsOnLoadCalled，继续 | dispatch 在批量标志为真时捕获、`cc._throw`、返回 `true`；`NodeActivator` 在返回成功后补写 IsOnLoadCalled | 一致 |
-| 直接（非批量）preload、onLoad | 不捕获，异常传给调用方，onLoad 不补写标志 | dispatch 记录到调用方的错误槽并返回 `false`；C++ 中止并向上返回，标志不补写 | 一致意图，缺逐路径异常注入用例 |
-| 批量 onEnable | 不捕获，异常中止剩余任务并传给调用方 | 实测 active 写入上报错误后返回，未向调用方抛出 sentinel；ON 的 TS 激活栈深度为 0，Web 为 1，不能把未使用的 TS 栈当作 C++ 栈状态 | **实测偏离**；恢复启停与错误传播均保留原始轨迹，纳入全生命周期对齐，不再采用此前“一致意图”的判断 |
-| 直接 onEnable、onDisable | 不捕获 | 同上，返回 `false` 并传播；销毁期的 onDisable 失败被 C++ 忽略（`destroying` 分支） | 待核对销毁期失败的错误是否仍会被传播或丢失 |
-| onDestroy | 不捕获。`_onPreDestroy` 内 `destroyComp` 抛出后，组件未从节点移除、未设 Destroyed、仍留在延迟队列；`_deferredDestroy` 循环中止，队列不清空，异常传给调用提交的一方，下次提交会再次尝试该对象（源码推演，待注入用例确认是否重复调用 onDestroy） | 现状：dispatch 捕获、`cc._throw`、返回 `true`，销毁继续；`Component::onPreDestroy` 还有一个 C++ `catch(...)` 并忽略返回值 | **偏离，决定：与 Web 一致**（2026-12-01）。实现要求见下 |
+| 直接（非批量）preload、onLoad | 不捕获，异常传给调用方，onLoad 不补写标志 | dispatch 记录到调用方的错误槽并返回 `false`；C++ 中止并向上返回，标志不补写 | 对应直接调用异常用例已相同；其他上下文继续按逐入口门禁验证 |
+| 批量 onEnable | 不捕获，异常中止剩余任务并传给调用方 | R1 复测已传播原 sentinel 并停止后续事件；ON 的 TS 激活栈深度为0、Web为1，不能把未使用的 TS 栈当作 C++ 栈状态 | **仍有诊断差异**；错误/回调轨迹已相同，实际 Native 栈与恢复语义留待 R2 复核 |
+| 直接 onEnable、onDisable | 不捕获 | 返回 false 并传播；销毁请求及立即销毁的 onDisable 失败均已停止并保留原异常 | 本轮对应2项公开用例已相同；其他入口仍须逐项验证 |
+| onDestroy | 不捕获。`_onPreDestroy` 内 `destroyComp` 抛出后，组件未从节点移除、未设 Destroyed、仍留在延迟队列；`_deferredDestroy` 循环中止，队列不清空，异常传给调用提交的一方，下次提交会再次尝试该对象（冻结 Web 用例已确认重试会再次调用 onDestroy） | R1 已移除该报告后继续规则及清理 C++ catch，false 中止提交，保留原异常与队列；实际薄壳和 Native 快路径均验证 | 对应公开异常/重试用例已与 Web 相同；完整阶段/对象图语义继续由 R2 对齐 |
 
 执行规则：
 
 1. 上表每一行在 R2 改动 `NodeActivator`、`ComponentScheduler` 的 `catch(...)` 之前，先补异常注入用例，覆盖调用者、完成标志和后续组件的行为（见 P0 的注入异常表）。
 2. 核心里现有的 C++ `catch(...)` 不属于上表任何一行：JS 异常以 `bool` 传回，不会成为 C++ 异常。逐处归类为纯防御、行为规则或回滚后再替换，不能机械删除。`NodeActivator::setEffectiveEnabled` 的销毁期容错也须先对照 Web，不能预先要求保留当前吞错行为。
-3. **onDestroy 与 Web 一致（已决定，尚未实现）。** 实现要求：
+3. **onDestroy 与 Web 一致（结果传播已实现，完整生命周期仍未签收）。** 下列要求继续适用，当前结果见 [R1 最终复核](acceptance/native-r1-20261202/r1-query-cleanup-verification.json)：
    - 适配 dispatch 对 `Destroy` 事件不再捕获后继续，改为与直接 onLoad 相同的路径：把挂起的异常留给引擎，返回 `false`。
    - `Component::onPreDestroy` 去掉 C++ `catch(...)`，收到 `false` 后立即返回，不执行后续的 `releaseResources`、从 Node 数组移除和 `RELEASE` 清理，也不设置 Destroyed。
    - 延迟销毁提交遇到该失败时中止，剩余项和失败项留在队列，不清空，不要求本帧继续；异常沿引擎传播给调用提交的一方（Director 帧阶段）。

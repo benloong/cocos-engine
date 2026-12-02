@@ -1,5 +1,7 @@
 # R1：生命周期调用结果合同与原有 se 融合
 
+**本轮进展（2026-12-02）。** hook 查询、清理提交与宿主失败后续的结果链已实现并分节点提交；最终 Windows Release/V8 公开72项为58同、11异、3项双方入口不可用，相对原基线关闭6项、无新增差异。详见[最终复核](acceptance/native-r1-20261202/r1-query-cleanup-verification.json)。原有 se/Native 融合、共享缓冲区和 Web 实现保留；整个 R1 和完整生命周期尚未签收。
+
 **原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
 
 2026-12-02 当前范围：保留 614987ee62 的生命周期调用结果合同，撤回 b0fb946ac3 的整个核心隔离节点。se 与 Native C++ 对象保持原有融合；不改原有共享缓冲区，不迁出 actor，不拆 ArrayBuffer/TypedArray，不改 CCObject 的 se 身份，不再实施包含边清零或无 VM SDK/库隔离。历史隔离审计改作诊断，RTTI/Exception 和行为门禁保留。R0 的真实非 V8 环境取证按[总计划](native-binding-convergence-plan.md)继续跟踪。
@@ -168,6 +170,20 @@ b0fb946ac3 的产品代码、专用投影测试和该节点新增验收文件均
 后者的 Node 销毁事件仍有结果传播缺口：核心返回失败、对象保持未完成，但脚本监听器桥在没有 event caller 时转为上报，调用提交者未收到原异常。本节点在原有监听器桥中，没有 caller 时保留挂起原异常并立即返回 false；有 caller 时沿用原信封协议，不改 se、原有对象融合或共享缓冲区，不增加新的 scope、接口或脚本导出。
 
 公开 ObjectCommit 两轮 VM 验证 NODE_DESTROYED 抛出原 Symbol、后续监听器不执行、销毁未完成；显式移除失败监听器后重试完成。此恢复步骤不声称事件处理器清理的阶段重试已与 Web 全部对齐。NodeEventsAPI、事件桥和触摸状态各两轮 VM 回归通过；上一节点源码的无 VM 激活/帧/查询/清理/组件/Director 模型全部通过。新播放器将继续补采原72项，不扩展 SDK 指纹表；本节点不签收整个 R1 或整帧发布。
+
+## 本轮最终复核：查询、清理与失败后续（2026-12-02）
+
+产品源码检查点为 02a02d8f28fb948138208ff6dd79561dca7b1276。[最终验证清单](acceptance/native-r1-20261202/r1-query-cleanup-verification.json)、[Native 原报告](acceptance/native-r1-20261202/ccobject-native-r1-results-final.json)、[逐字段对照](acceptance/native-r1-20261202/ccobject-r1-results-comparison.json)、[72个进程原始日志](acceptance/native-r1-20261202/ccobject-r1-results-final-logs.json.gz)。沿用原冻结 Web 报告、同一个72项夹具与校验器；全部 Native 进程退出0，源码干净、无缺项或夹具错误。此次 Windows MSVC x64 Release/V8/Director ON 结果为 **58项一致、11项不同、3项双方入口不可用**；原52同/17异/3不可用基线保留，未出现新的差异。
+
+本轮完整关闭的6项为 `object-pre-error-retry`、`object-destruct-error-retry`、`component-destroy-error-retry`、`component-disable-error-request`、`component-disable-error-immediate`、`node-destroy-event-error`。hook 查询成功零掩码与失败已分离；清理失败沿实际 bool 终止提交和宿主后续，保留失败项与后续队列；onEnable/onDisable/onDestroy 和 Node 销毁事件的原异常沿原协议传给调用方，不增加 se 句柄、隔离层或共享缓冲区改造。原有报告并继续路径按既有 Web 边界保留。
+
+剩余11项仍是差异：`object-nested-flush`、`component-pre-error-retry`、`component-removed-error`、`activation-enable-batch-error`、`activation-enable-error-recovery`、`node-destroy-order`、`node-destroy-mutates-children`、`scene-destroy`、`scene-replace`、`asset-Material`、`builtin-Mask`。其中两项 activation-enable 用例的公开错误/回调已相同，仅 TS taskDepth 诊断字段不同；不能伪造 TS 栈，也不能据此推断 Native 栈状态，留待 R2 查实。其余包括嵌套提交、Component 前置/移除清理阶段、Node/Scene 字段与子树变更、Material 重复销毁和 Mask 依赖组件，按原 R2/R4 顺序继续；不因当前错误传播通过而整体重标。
+
+SDK 使用本轮实际 JSB 产物（SHA256 e07404506510420722bcee4dbe8860651033c0f1f97fb219821e99e3e8536113），现有指纹检查仍因未登记退出1。本次加载该产物只做公开行为诊断；未增加指纹白名单，不签收 Native 整帧或发布。原已登记 SDK 的应用回归另行记录，不能代替新 SDK 门禁。3个双方不可用的直接构造入口继续引用原8项公开类型补采，不为跑夹具新增导出。
+
+约束复核仍以 d0a2554f5 为原始版本；相对本轮入口 e631546b5a，Web/Platform/jswrapper/共享缓冲区与 actor/包装身份没有新增改动，保留原 se/Native 融合和10条包含边。当前64个翻译单元的诊断为 RTTI 26、Exception 36、既有 Curve 错误1，真实非 V8、Debug、完整无 RTTI/Exception 构建及整个 R1/R2 仍未签收。每个代码节点连同验证单独提交，最终对照另提交文档节点。
+
+复跑：先构建当前 Windows Release 播放器及对应 Native SDK，保留指纹失败原日志；在干净产品源码上运行 run-ccobject-lifecycle-baseline.cjs native <新输出目录> <player> <含该SDK的数据目录>，再用 verify-ccobject-lifecycle-baseline.cjs 对照本目录冻结 ccobject-web-release.json。未知指纹数据只用于本节诊断。
 
 ## 约束：沿用原始 se，不新增功能
 
