@@ -31,6 +31,12 @@ R2 继续推进帧调度注册与回调的所有权、显式类型元数据、�
 - SDK 由 `build-prefab-create-engine.cjs` 生成，2621951 字节，指纹 `0x448983bd88c188f`；指纹检查返回 1，功能结果取自实际玩家。原始表和扩展夹具均以 `run-ccobject-lifecycle-baseline.cjs` 运行，原始报告内有完整参数及哈希。相同播放器搭配 R0 存档旧 SDK 运行 `node-destroy-order` 可正常退出，但父子节点销毁后的四个激活状态字段仍抛错。[旧 SDK 对照](acceptance/native-r2-20261202/node-view-legacy-sdk.json)
 - 剩余 5 项分别是组件预销毁钩子的失败重试、两项 onEnable 失败后的激活栈诊断、Material 与 Mask。R2 的核心语言构建与所有权合同继续单独验收。
 
+**R2 克隆回滚、场景类别与组件预销毁基准（2026-12-02）**
+
+- `e0f2636caa` 以 IntrusivePtr 持有克隆源、目标和拓扑遍历中的节点。组件列表替换失败时按原顺序卸载新后缀并恢复旧后缀，临时适配器退出作用域时恢复。无 VM 测试覆盖 50 轮克隆、50 轮组件拓扑替换、回调返回失败及既有注入异常的回滚。MSVC 64 个核心翻译单元的 Exception 诊断由 32 减至 28。[编译诊断](acceptance/native-r2-20261202/core-language-clone.json)
+- `716e79ea0e` 由构造过程确定 Scene 身份，Node 激活通过 UIRenderer 的原生类型查询更新渲染数据。未加载的当前 Scene、另一个 Scene 和普通父节点分别验证常驻注册成功、3802、3801。SWIG 生成文件未导出这两个内部查询。Component ON/OFF 各运行 `cc2d_director_state`、`cc2d_component_model`、`cc2d_callback_contract`、`cc2d_node_clone_core`、`cc2d_prefab_core` 和 `cc2d_native_poc --component-object-model`，退出码均为 0。Windows Release 72 项主表仍为 64 同、5 异、3 项双方入口不可用；RTTI 诊断由 21 减至 18，Exception 诊断 28，仍有原有 Curve 编译错误。[主表](acceptance/native-r2-20261202/scene-kind-comparison.json) · [编译诊断](acceptance/native-r2-20261202/core-language-scene.json)
+- 用 `ccobject-script-pre-destroy-fixture.js` 补测三种用户覆盖。Web 在 super 前抛错时保留定时器、挂载与 owner；在 super 后抛错时已经取消定时器并移除挂载，仍可访问 owner，重试不会重复发送移除事件；省略 super 时默认字段清理清空 owner，Node 数组和定时器仍保留。该节点 Native 三项均有差异。[冻结 Web](acceptance/native-r2-20261202/pre-super-web.json) · [改动前玩家](acceptance/native-r2-20261202/pre-super-before-native.json)
+
 ## 原始版本与对比口径（2026-12-02 统一）
 
 所有计划统一以提交 `d0a2554f5`（完整 SHA：`d0a2554f5c7bf049d234e2905e4048cd3154c01e`，Windows M0–M6 签收节点）为唯一原始版本。R0–R8、生命周期、整帧、2D、Prefab、输入及 Widget 的后续实施与约束审计均适用；此前使用其他提交作为“原始引擎/原始 se”的比较口径由此替代。

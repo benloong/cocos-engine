@@ -1,0 +1,242 @@
+{
+  "sourceCommit": "716e79ea0ee8bbc4b7b8a3894a95ca0ab489a596",
+  "productTree": "dafbc3eb39b9790ad17e81985cb203b276cc1ac9",
+  "productDiff": "",
+  "command": [
+    "web",
+    "native/tests/2d-poc/build/r2-classification-pre-web",
+    "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+    "--extension=ccobject-script-pre-destroy-fixture.js"
+  ],
+  "fixture": {
+    "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "fbf2f6a00c2ff7a07ffa715217499eb756fabc9a7482864b483096f9e3dc9a72",
+    "extension": "native\\tests\\2d-poc\\ccobject-script-pre-destroy-fixture.js",
+    "extensionSHA256": "e2f53ba5a6bdd799cd4860411033be0ee9f590b7d0bf1f79bd9cfb9ac161ce16"
+  },
+  "runnerSHA256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43",
+  "startedUTC": "2026-12-02T11:03:07.718Z",
+  "cases": [
+    {
+      "case": "script-pre-before-super",
+      "status": "observed",
+      "trace": [
+        [
+          "enter",
+          {
+            "attached": true,
+            "owner": true,
+            "valid": true,
+            "scheduled": true
+          }
+        ],
+        [
+          "first",
+          "sentinel"
+        ],
+        [
+          "enter",
+          {
+            "attached": true,
+            "owner": true,
+            "valid": true,
+            "scheduled": true
+          }
+        ],
+        [
+          "destroy",
+          {
+            "attached": true,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "removed",
+          {
+            "attached": false,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "leave",
+          {
+            "attached": false,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "retry",
+          "returned"
+        ]
+      ],
+      "states": {
+        "first": {
+          "attached": true,
+          "owner": true,
+          "valid": true,
+          "scheduled": true
+        },
+        "retry": {
+          "attached": false,
+          "owner": false,
+          "valid": false,
+          "scheduled": false
+        }
+      }
+    },
+    {
+      "case": "script-pre-after-super",
+      "status": "observed",
+      "trace": [
+        [
+          "enter",
+          {
+            "attached": true,
+            "owner": true,
+            "valid": true,
+            "scheduled": true
+          }
+        ],
+        [
+          "destroy",
+          {
+            "attached": true,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "removed",
+          {
+            "attached": false,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "leave",
+          {
+            "attached": false,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "first",
+          "sentinel"
+        ],
+        [
+          "enter",
+          {
+            "attached": false,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "destroy",
+          {
+            "attached": false,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "leave",
+          {
+            "attached": false,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "retry",
+          "returned"
+        ]
+      ],
+      "states": {
+        "first": {
+          "attached": false,
+          "owner": true,
+          "valid": true,
+          "scheduled": false
+        },
+        "retry": {
+          "attached": false,
+          "owner": false,
+          "valid": false,
+          "scheduled": false
+        }
+      }
+    },
+    {
+      "case": "script-pre-no-super",
+      "status": "observed",
+      "trace": [
+        [
+          "enter",
+          {
+            "attached": true,
+            "owner": true,
+            "valid": true,
+            "scheduled": true
+          }
+        ],
+        [
+          "leave",
+          {
+            "attached": true,
+            "owner": true,
+            "valid": true,
+            "scheduled": true
+          }
+        ],
+        [
+          "first",
+          "returned"
+        ],
+        [
+          "retry",
+          "returned"
+        ]
+      ],
+      "states": {
+        "first": {
+          "attached": true,
+          "owner": false,
+          "valid": false,
+          "scheduled": true
+        },
+        "retry": {
+          "attached": true,
+          "owner": false,
+          "valid": false,
+          "scheduled": true
+        }
+      }
+    }
+  ],
+  "completed": true,
+  "backend": "HTML5 Chromium",
+  "engine": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-lifecycle-20261202\\web-release-sdk\\engine\\cc.js",
+    "sha256": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d"
+  },
+  "browser": {
+    "path": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "sha256": "254f2d9b3e3b260e3eec3890a437598dddc553eba2bcfd411028716359ee492a"
+  },
+  "finishedUTC": "2026-12-02T11:03:14.647Z"
+}
