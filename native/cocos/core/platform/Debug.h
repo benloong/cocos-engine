@@ -177,46 +177,59 @@ const ccstd::string &getPrefixTag(DebugMode mode);
 
 LogLevel getLogLevel(DebugMode mode);
 
-template <typename T>
-T unpackParams(T value) {
-    return value;
-}
-
 void printLog(DebugMode mode, const ccstd::string &fmt, ccstd::any *arr, int paramsLength);
 
+namespace detail {
+
+class LogMessage {
+public:
+    explicit LogMessage(const ccstd::string &format) : _format(format), _message(format) {}
+    bool append(const ccstd::string &value);
+    bool append(const char *value) { return value ? append(ccstd::string(value)) : invalidParameter(); }
+    bool append(int value) { return append(std::to_string(value)); }
+    bool append(unsigned int value) { return append(std::to_string(value)); }
+    bool append(float value) { return append(std::to_string(value)); }
+    bool append(const ccstd::any &value);
+    template <typename T>
+    bool append(const T &) { return invalidParameter(); }
+    void write(DebugMode mode) const;
+
+private:
+    bool invalidParameter() const;
+    const ccstd::string &_format;
+    ccstd::string _message;
+    int _parameterIndex{1};
+};
+
 template <typename... Args>
-void logID(uint32_t id, Args... optionalParams) {
-    ccstd::string msg = getTypedFormatter(DebugMode::VERBOSE, id);
-    int size = sizeof...(optionalParams);
-    ccstd::any arr[] = {0, unpackParams(optionalParams)...};
-    printLog(DebugMode::VERBOSE, msg, arr, size);
+void logWithID(DebugMode mode, uint32_t id, const Args &...args) {
+    const auto format = getTypedFormatter(mode, id);
+    LogMessage message(format);
+    if ((message.append(args) && ...)) message.write(mode);
+}
+} // namespace detail
+
+template <typename... Args>
+void logID(uint32_t id, const Args &...optionalParams) {
+    detail::logWithID(DebugMode::VERBOSE, id, optionalParams...);
 }
 
 template <typename... Args>
-void warnID(uint32_t id, Args... optionalParams) {
-    ccstd::string msg = getTypedFormatter(DebugMode::WARN, id);
-    int size = sizeof...(optionalParams);
-    ccstd::any arr[] = {0, unpackParams(optionalParams)...};
-    printLog(DebugMode::WARN, msg, arr, size);
+void warnID(uint32_t id, const Args &...optionalParams) {
+    detail::logWithID(DebugMode::WARN, id, optionalParams...);
 }
 
 template <typename... Args>
-void errorID(uint32_t id, Args... optionalParams) {
-    ccstd::string msg = getTypedFormatter(DebugMode::ERROR_MODE, id);
-    int size = sizeof...(optionalParams);
-    ccstd::any arr[] = {0, unpackParams(optionalParams)...};
-    printLog(DebugMode::ERROR_MODE, msg, arr, size);
+void errorID(uint32_t id, const Args &...optionalParams) {
+    detail::logWithID(DebugMode::ERROR_MODE, id, optionalParams...);
 }
 
 template <typename... Args>
-void assertID(bool condition, uint32_t id, Args... optionalParams) {
+void assertID(bool condition, uint32_t id, const Args &...optionalParams) {
     if (condition) {
         return;
     }
-    ccstd::string msg = getTypedFormatter(DebugMode::INFO, id);
-    int size = sizeof...(optionalParams);
-    ccstd::any arr[] = {0, unpackParams(optionalParams)...};
-    printLog(DebugMode::INFO, msg, arr, size);
+    detail::logWithID(DebugMode::INFO, id, optionalParams...);
     CC_ABORT();
 }
 
