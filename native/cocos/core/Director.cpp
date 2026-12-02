@@ -242,14 +242,14 @@ bool Director::stage(Stage event, double dt) {
     return !_stageCallback || _stageCallback(event, dt);
 }
 
-void Director::tickFromEngine(double now) {
-    if (!_engineDriven) return;
+bool Director::tickFromEngine(double now) {
+    if (!_engineDriven) return true;
     _frameTask = frameTasks::requestNativeFrame();
     _fixedDeltaTime = false;
     _deltaTime = now > _frameStartTime ? (now - _frameStartTime) / 1000.0 : 0;
     if (_deltaTime > _deltaThreshold) _deltaTime = _frameInterval;
     _frameStartTime = now;
-    tick(_deltaTime);
+    return tick(_deltaTime);
 }
 
 void Director::setEngineDriven(bool driven) {
@@ -270,27 +270,28 @@ bool Director::adoptFrameDriver(uint64_t handle) {
     return true;
 }
 
-void Director::tick(double dt) {
-    if (_stopped || !_components) return;
-    if (!stage(Stage::BEGIN_FRAME, dt) || !stage(Stage::INPUT, dt)) return;
+bool Director::tick(double dt) {
+    if (_stopped || !_components) return true;
+    if (!stage(Stage::BEGIN_FRAME, dt) || !stage(Stage::INPUT, dt)) return false;
     if (!_paused) {
-        if (!stage(Stage::BEFORE_UPDATE, dt)) return;
-        if (!_components->startPhase() || !_components->updatePhase(dt)) return;
-        if (!stage(Stage::SYSTEMS_UPDATE, dt)) return;
-        if (!_components->lateUpdatePhase(dt)) return;
-        if (!stage(Stage::AFTER_UPDATE, dt)) return;
-        if (!deferred::flush()) return;
-        if (!stage(Stage::SYSTEMS_POST_UPDATE, dt)) return;
+        if (!stage(Stage::BEFORE_UPDATE, dt)) return false;
+        if (!_components->startPhase() || !_components->updatePhase(dt)) return false;
+        if (!stage(Stage::SYSTEMS_UPDATE, dt)) return false;
+        if (!_components->lateUpdatePhase(dt)) return false;
+        if (!stage(Stage::AFTER_UPDATE, dt)) return false;
+        if (!deferred::flush()) return false;
+        if (!stage(Stage::SYSTEMS_POST_UPDATE, dt)) return false;
     }
-    if (!stage(Stage::BEFORE_DRAW, dt) || !stage(Stage::PREPARE_RENDER, dt)) return;
+    if (!stage(Stage::BEFORE_DRAW, dt) || !stage(Stage::PREPARE_RENDER, dt)) return false;
     UIRendererManager::getInstance().updateAllDirtyRenderers();
     if (auto *root = _root ? _root : Root::getInstance()) {
-        if (!root->frameMove(static_cast<float>(dt), static_cast<int32_t>(_totalFrames))) return;
+        if (!root->frameMove(static_cast<float>(dt), static_cast<int32_t>(_totalFrames))) return false;
     }
-    if (!stage(Stage::AFTER_DRAW, dt)) return;
+    if (!stage(Stage::AFTER_DRAW, dt)) return false;
     Node::resetChangedFlags();
     Node::clearNodeArray();
-    if (!stage(Stage::FRAME_CLEANUP, dt) || !stage(Stage::END_FRAME, dt)) return;
+    if (!stage(Stage::FRAME_CLEANUP, dt) || !stage(Stage::END_FRAME, dt)) return false;
     ++_totalFrames;
+    return true;
 }
 } // namespace cc

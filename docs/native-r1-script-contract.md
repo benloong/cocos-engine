@@ -141,6 +141,16 @@ b0fb946ac3 的产品代码、专用投影测试和该节点新增验收文件均
 
 复跑：cc2d_cleanup_contract、cc2d_callback_contract、cc2d_component_model、cc2d_director_state；cc2d_native_poc --component-activation-protocol native/tests/2d-poc/component-cleanup-result-probe.js。Director ON 使用 run-component-result-probe.cjs；应用回归用原 run-scene-runtime/run-node-touch-state/run-object-commit.cjs，各配置/SDK 哈希分开记录。clang-format 12.0.1 与生成绑定检查通过。
 
+## 宿主结果终端传播节点（2026-12-02）
+
+接续清理提交 43e6263115。[源码/配置/结果](acceptance/native-r1-20261202/lifecycle-host-result.json)、[原始日志](acceptance/native-r1-20261202/lifecycle-host-result-logs.json.gz)。Director::tick/tickFromEngine 返回实际 bool，NativeFrameTasks 的 nativeFrame 任务不再固定返回 true；原有 drain/pump 的失败停止规则因此适用于 Native 帧。EventDispatcher 在 legacy tick 或 pump 失败时直接返回，不继续其显式派发；保留原有 VM 微任务作用域和帧驱动接线，不增加隔离接口。
+
+无 VM 检查验证清理失败不进入 systemsPostUpdate、不提交帧数，恢复后可到达下一阶段并保留该阶段的失败结果，停止的 Director 为成功 no-op。真实 V8/Director ON 的两次新进程直接运行现有宿主队列：原始 Error 到达外层 JS、失败的 Native 帧不调用排在后面的用户 RAF、不增长完成帧数；显式重试清理及取消后续 Native 帧后，原 RAF 保留且只执行一次。Director.tick 的生成绑定继续返回 undefined；测试 pump 仅在诊断应用注册，不导出到引擎玩家 API。
+
+原清理/帧/查询合同和组件/Director 模型复测通过；SceneRuntime 与增强后的 ObjectCommit 在原已登记 SDK 下各两轮 VM 通过。语言棘轮仍为 RTTI 26、Exception 37、既有 Curve 错误1，10条融合包含边仅诊断。未改共享缓冲区、Web、Platform 或脚本后端，clang-format 12.0.1 改动范围与生成绑定检查通过。
+
+本轮 hook 查询、清理适配/提交和宿主结果链已补齐；整个 R1、完整 Web 生命周期、真实非 V8、新 SDK 指纹及整帧/发布验收仍按各自门禁跟踪。公开差分不得用旧17项计数冒充本轮复测结果。
+
 ## 约束：沿用原始 se，不新增功能
 
 所有 R1 之后的新实现只使用 `d0a2554f5` 中原始 `se` 已有的基础功能，见[总计划不变约束12](native-binding-convergence-plan.md)。本文先前把"补异常句柄、newTarget 构造、Symbol"列为 `se` 扩展，现撤销；它们改记为 `se` 的既有限制。
@@ -161,7 +171,7 @@ b0fb946ac3 的产品代码、专用投影测试和该节点新增验收文件均
 | Symbol 值 | `se::Value::Type` 无 Symbol | 登记为 `se` 限制；依赖它的行为不进入通用合同。 |
 | 带 newTarget 构造 | 只有 `createObjectWithConstructor` | 登记为限制；用户子类构造需要的 newTarget 保持由现有 V8 适配承担，换后端时标记不支持。 |
 | 属性定义带后端类型 | V8 的 `defineProperty`/`defineFunction` 签名含 `v8::FunctionCallback` | 通用代码不直接调用；沿用现有 `se::Class` 和 `SE_BIND_*` 宏注册，宏按后端展开。无法这样表达的登记为限制。 |
-| 任务结果只有 `bool` | 激活 bool 保留；invokeFrame/帧阶段已改为 bool，ScriptBatch 已有内部结果枚举；hook 查询及清理提交的 bool 结果已补齐；宿主终端返回另补 | 保持 `bool` 约定，不增 `se` 类型。`false` 的含义写入合同："引擎正挂起异常，或接收者已失效，调用方立即返回并保持清理顺序"。是否在核心内用枚举区分失败与取消，留待审查，它不触及 `se`。 |
+| 任务结果只有 `bool` | 激活 bool 保留；invokeFrame/帧阶段已改为 bool，ScriptBatch 已有内部结果枚举；hook 查询及清理提交的 bool 结果已补齐；宿主终端返回已在后续节点补齐 | 保持 `bool` 约定，不增 `se` 类型。`false` 的含义写入合同："引擎正挂起异常，或接收者已失效，调用方立即返回并保持清理顺序"。是否在核心内用枚举区分失败与取消，留待审查，它不触及 `se`。 |
 | 其他后端异常行为不一致 | NAPI/JSVM/SM 的 `clearException` 行为各异 | 不改后端，记入各后端支持状态；R3 非 V8 门禁须按该后端的真实行为验证。 |
 
 ## 实现顺序

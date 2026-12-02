@@ -10,6 +10,7 @@
 #include "bindings/jswrapper/MappingUtils.h"
 #include "bindings/jswrapper/SeApi.h"
 #include "bindings/manual/NativeCallbackStorage.h"
+#include "bindings/manual/NativeFrameTasks.h"
 #include "bindings/manual/NativePrefabPlan.h"
 #include "bindings/manual/jsb_conversions.h"
 #include "bindings/manual/jsb_frame_maintenance.h"
@@ -259,6 +260,14 @@ static bool runNativeFrameMaintenance(se::State& s) {
     return true;
 }
 SE_BIND_FUNC(runNativeFrameMaintenance)
+// Diagnostic application only: drive the real host queue inside a JS caller
+// so the test can verify the original exception and the following RAF task.
+static bool pumpNativeFrameTasks(se::State& s) {
+    if (s.args().size() != 1 || !s.args()[0].isNumber()) return false;
+    if (!cc::frameTasks::isInstalled() && !cc::frameTasks::install()) return false;
+    return cc::frameTasks::pump(s.args()[0].toDouble());
+}
+SE_BIND_FUNC(pumpNativeFrameTasks)
 static bool runNativeInputFrame(se::State& s) {
     const bool observed = s.args().empty() || s.args()[0].toBoolean();
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
@@ -984,6 +993,7 @@ SE_BIND_FUNC(runNativeBatcher)
 namespace component_perf {
 static bool registerProbe(se::Object* global) {
     if (!global->defineFunction("saveNativeHeapSnapshot", _SE(saveNativeHeapSnapshot))) return false;
+    if (!global->defineFunction("pumpNativeFrameTasks", _SE(pumpNativeFrameTasks))) return false;
 #if defined(CC_NATIVE_WIDGET_PROBE)
     se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseWidgetNativeProbe);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseOwnershipClaims);

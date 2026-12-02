@@ -100,8 +100,7 @@ void cancelFrame(const v8::FunctionCallbackInfo<v8::Value> &args) {
 
 bool invoke(Task *task, bool frame, double timestamp) {
     if (task->nativeFrame) {
-        Director::getInstance()->tickFromEngine(now());
-        return true;
+        return Director::getInstance()->tickFromEngine(now());
     }
     if (frame) {
         if (!task->callback.isObject() || !task->callback.toObject()->isFunction()) return true;

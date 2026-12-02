@@ -444,12 +444,12 @@ void EventDispatcher::dispatchTickEvent(float /*dt*/) {
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
         se::frameTrace::recordDispatch("gameTick");
 #endif
-        tickVal.toObject()->call(tickArgsValArr, nullptr);
+        if (!tickVal.toObject()->call(tickArgsValArr, nullptr)) return;
     }
     #if defined(CC_NATIVE_DIRECTOR)
     if (frameTasks::isInstalled()) {
         dispatchedLoad = true;
-        frameTasks::pump(static_cast<double>(milliSeconds));
+        if (!frameTasks::pump(static_cast<double>(milliSeconds))) return;
     }
     }
     isolate->PerformMicrotaskCheckpoint();

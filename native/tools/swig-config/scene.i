@@ -7,6 +7,9 @@
 %typemap(out) bool frameMove {
     if (!$1) return false;
 }
+%typemap(out) bool tick {
+    if (!$1) return false;
+}
 
 // Disable some swig warnings, find warning number reference here ( https://www.swig.org/Doc4.1/Warnings.html )
 #pragma SWIG nowarn=503,302,401,317,402
@@ -741,7 +744,7 @@ public:
     bool purgeDirector();
     bool reset();
     void end();
-    void tick(double dt);
+    bool tick(double dt);
     bool isEngineDriven() const;
     void setEngineDriven(bool driven);
     bool adoptFrameDriver(uint64_t handle);

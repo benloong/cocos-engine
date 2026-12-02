@@ -79,7 +79,7 @@ public:
     bool purgeDirector();
     bool reset();
     void end();
-    void tick(double dt);
+    bool tick(double dt);
     RuntimeEventTarget &getEvents() { return _events; }
     RuntimeEventTarget &getInputEvents() { return _inputEvents; }
     SystemScheduler &getSystems() { return _systems; }
@@ -95,7 +95,7 @@ public:
     bool isEngineDriven() const { return _engineDriven; }
     void setEngineDriven(bool driven);
     bool adoptFrameDriver(uint64_t handle);
-    void tickFromEngine(double now);
+    bool tickFromEngine(double now);
     double getFrameStartTime() const { return _frameStartTime; }
     void setFrameStartTime(double time) { _frameStartTime = time; }
     double getDeltaTime() const { return _deltaTime; }
