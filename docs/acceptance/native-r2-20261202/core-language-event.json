@@ -1,0 +1,51 @@
+{
+  "tool": "check-core-isolation.cjs",
+  "flags": "/GR- /EHs-c- /D_HAS_EXCEPTIONS=0 /we4530 /we4541",
+  "vmIncludeEdgesDiagnosticOnly": true,
+  "summary": {
+    "sources": 64,
+    "sourcesWithCompileErrors": 1,
+    "rttiUses": 18,
+    "exceptionUses": 26,
+    "vmIncludeEdges": 10
+  },
+  "counts": {
+    "cocos/core/Root.cpp|C4530": 8,
+    "cocos/core/Root.cpp|C4541": 7,
+    "cocos/core/RootObjectPool.h|C4530": 3,
+    "cocos/core/assets/Prefab.cpp|C4530": 7,
+    "cocos/core/assets/Prefab.cpp|C4541": 3,
+    "cocos/core/component/Component.cpp|C4541": 1,
+    "cocos/core/input/NodePointerProcessor.cpp|C4530": 5,
+    "cocos/core/input/PointerEventDispatcher.cpp|C4530": 3,
+    "cocos/core/input/PointerEventDispatcher.cpp|C4541": 1,
+    "cocos/core/scene-graph/Node.cpp|C4541": 1,
+    "cocos/core/scene-graph/Node.h|C4541": 1,
+    "cocos/core/scene-graph/NodeCloneContext.cpp|C4541": 3,
+    "cocos/platform/BasePlatform.h|C4541": 1
+  },
+  "vmIncludeEdges": [
+    "cocos/cocos.h -> cocos/bindings/event/EventDispatcher.h",
+    "cocos/cocos.h -> cocos/bindings/jswrapper/SeApi.h",
+    "cocos/cocos.h -> cocos/bindings/manual/jsb_classtype.h",
+    "cocos/cocos.h -> cocos/bindings/manual/jsb_global.h",
+    "cocos/cocos.h -> cocos/bindings/manual/jsb_module_register.h",
+    "cocos/core/ArrayBuffer.h -> cocos/bindings/jswrapper/Object.h",
+    "cocos/core/Director.cpp -> cocos/bindings/manual/NativeFrameTasks.h",
+    "cocos/core/Root.h -> cocos/bindings/event/EventDispatcher.h",
+    "cocos/core/TypedArray.h -> cocos/bindings/jswrapper/Object.h",
+    "cocos/core/scene-graph/Node.h -> cocos/bindings/utils/BindingUtils.h"
+  ],
+  "compileErrors": [
+    {
+      "source": "cocos/core/geometry/Curve.cpp",
+      "errors": [
+        "cocos/core/geometry/Curve.h(64): C2653",
+        "cocos/core/geometry/Curve.h(64): C4430",
+        "cocos/core/geometry/Curve.h(64): C2143",
+        "cocos/core/geometry/Curve.h(70): C2653",
+        "cocos/core/geometry/Curve.h(70): C2143"
+      ]
+    }
+  ]
+}

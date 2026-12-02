@@ -44,6 +44,12 @@ R2 继续推进帧调度注册与回调的所有权、显式类型元数据、�
 - `922e30761c` 将未完成的激活任务及队列留在 Native。无 VM 合同实测批量 onEnable 失败后栈深为 1，停用再激活后仍为 1，reset 后为 0，保留的组件引用也已释放；回调内 reset 后当前批次的另一个组件仍执行。完整玩家重复上项 83 个用例。剩余 4 项中，两项仅是夹具读取的私有 TS 激活栈深度，另两项为 R4 的 Material 和 Mask；私有 TS 数组未反映 C++ 栈，不将这两项填成一致。[原始主表](acceptance/native-r2-20261202/activation-stack-native.json) · [比较](acceptance/native-r2-20261202/activation-stack-comparison.json)
 - 本组行为实测使用 MSVC Release、Windows V8、Component/Director ON，已有玩家缓存的 Release 编译参数含 `RECORD_JSB_INVOKING`。SDK 为 2622569 字节，指纹 `0x8c9001b2e79224f7`，现有指纹检查返回 1。另建 Ninja Release 工作目录，直接以 `/GR- /EHs-c- /D_HAS_EXCEPTIONS=0 /we4530 /we4541` 构建完整 `native-2d-m6-gpu`。编译在 base/Scheduler.cpp、core/event/EventTarget.h 和 platform/BasePlatform.h 报错，尚未链接。BasePlatform.h 与原始提交一致。完整玩家语言门禁仍开放。[实际目标、编译选项和首批诊断](acceptance/native-r2-20261202/strict-player-build.json)
 
+**R2 事件清理与构建复核（2026-12-02，运行时 `5b3753f31b`）**
+
+- EventTarget 的派发退出时统一提交监听列表修改。RuntimeEventTarget 在派发期间持有当前 listener 的 IntrusivePtr，失败时保留既有中断顺序。事件、节点输入、清理合同、回调合同及真实 VM 组件模型通过。64 个核心翻译单元的 MSVC 诊断为 18 处 RTTI、26 处 Exception 和原有 Curve 编译错误。[核心诊断](acceptance/native-r2-20261202/core-language-event.json)
+- 在真实严格玩家构建图中单独编译 Object、NodeActivator、ComponentScheduler、NodeCloneTopology、RuntimeEventTarget，5 个目标文件均生成。对同一目标执行 `cmake --build ... --target native-2d-m6-gpu -- -k 0`，72 个翻译单元失败，372 条错误按文件、行号、错误代码去重后为 131 处。对象系统仍有 Component/Node 克隆、泛型组件查询和克隆结果类型校验等 RTTI；原始 Platform 的两个 getInterface 模板也会实例化 RTTI。完整玩家未链接。[实际编译目标、失败位置和对象文件哈希](acceptance/native-r2-20261202/strict-player-all-diagnostics.json)
+- 普通 Windows Release 玩家再次运行全部 83 个用例，退出码均为 0。主表 65 同、4 异、3 个双方入口不可用，公开类型 8/8、用户覆盖预销毁 3/3 一致。当前仍按原计划保留完整语言门禁；上述局部成功和私有 TS 激活栈的观测差异分别记录。[主表](acceptance/native-r2-20261202/event-comparison.json) · [公开类型](acceptance/native-r2-20261202/event-public-comparison.json) · [预销毁](acceptance/native-r2-20261202/event-pre-super-native.json)
+
 ## 原始版本与对比口径（2026-12-02 统一）
 
 所有计划统一以提交 `d0a2554f5`（完整 SHA：`d0a2554f5c7bf049d234e2905e4048cd3154c01e`，Windows M0–M6 签收节点）为唯一原始版本。R0–R8、生命周期、整帧、2D、Prefab、输入及 Widget 的后续实施与约束审计均适用；此前使用其他提交作为“原始引擎/原始 se”的比较口径由此替代。
