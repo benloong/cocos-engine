@@ -24,8 +24,9 @@
 
 #include "core/data/Object.h"
 #include <algorithm>
-#include <iterator>
+#include <memory>
 #include "base/Log.h"
+#include "base/Ptr.h"
 #include "base/std/container/vector.h"
 #include "core/data/DeferredDestroy.h"
 #include "core/platform/Debug.h"
@@ -33,14 +34,17 @@
 namespace cc {
 
 namespace {
+struct ScriptRequest {
+    std::function<bool()> commit;
+    bool completed{false};
+};
 struct Entry {
-    CCObject *object;
-    std::function<bool()> script;
+    IntrusivePtr<CCObject> object;
+    std::shared_ptr<ScriptRequest> script;
 };
 ccstd::vector<Entry> objectsToDestroy;
 const deferred::Callbacks *callbacks{nullptr};
 const deferred::CommitScope *currentCommit{nullptr};
-bool flushing{false};
 }
 
 namespace deferred {
@@ -66,29 +70,26 @@ void install(const Callbacks *next) {
 }
 
 void enqueueScript(std::function<bool()> commit) {
-    objectsToDestroy.push_back({nullptr, std::move(commit)});
+    objectsToDestroy.push_back({nullptr, std::make_shared<ScriptRequest>(ScriptRequest{std::move(commit)})});
 }
 
 bool flush() {
-    if (flushing || objectsToDestroy.empty()) return true;
-    flushing = true;
-    struct Reset {
-        ~Reset() { flushing = false; }
-    } reset;
-    ccstd::vector<Entry> batch;
-    batch.swap(objectsToDestroy);
-    for (auto it = batch.begin(); it != batch.end(); ++it) {
-        auto &entry = *it;
-        const bool completed = entry.object ? !isObjectValid(entry.object) || entry.object->destroyImmediate()
-                                            : !callbacks || entry.script();
-        if (!completed) {
-            // Preserve the failed item and remaining FIFO before requests
-            // made during this batch. Their existing owning references move.
-            objectsToDestroy.insert(objectsToDestroy.begin(), std::make_move_iterator(it), std::make_move_iterator(batch.end()));
-            return false;
+    // Match the Web queue: each invocation fixes its count, including nested
+    // flushes, but looks up each entry in the live queue.
+    const auto count = objectsToDestroy.size();
+    for (size_t index = 0; index < count; ++index) {
+        if (index >= objectsToDestroy.size()) return false;
+        // A callback may drain or reallocate the queue before it returns.
+        const auto entry = objectsToDestroy[index];
+        if (entry.object) {
+            if (entry.object->isValid() && !entry.object->destroyImmediate()) return false;
+        } else if (callbacks && !entry.script->completed) {
+            if (!entry.script->commit()) return false;
+            entry.script->completed = true;
         }
-        if (entry.object) entry.object->release();
     }
+    const auto consumed = std::min(count, objectsToDestroy.size());
+    objectsToDestroy.erase(objectsToDestroy.begin(), objectsToDestroy.begin() + consumed);
     return true;
 }
 } // namespace deferred
@@ -152,7 +153,6 @@ bool CCObject::destroy() {
 
     _objFlags |= Flags::TO_DESTROY;
     objectsToDestroy.push_back({this, {}});
-    addRef();
 
     //NOTE: EDITOR's deferredDestroyTimer trigger from ts
     return true;

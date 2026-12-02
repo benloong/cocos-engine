@@ -134,6 +134,21 @@ void fifoContract() {
     calls.clear();
     check(cc::deferred::flush() && calls.empty(), "completed FIFO is drained once");
 }
+void nestedFlushContract() {
+    cc::IntrusivePtr<ObjectProbe> later(new ObjectProbe());
+    later->completed = true;
+    unsigned entered = 0;
+    cc::deferred::enqueueScript([&] {
+        if (++entered == 1) {
+            check(later->destroy(), "callback queues native peer");
+            check(cc::deferred::flush(), "nested flush completes its own batch");
+            check(!later->isValid(), "nested flush sees peer queued by outer callback");
+        }
+        return true;
+    });
+    check(cc::deferred::flush() && entered == 2, "nested flush reenters current script before completion");
+    check(cc::deferred::flush() && entered == 2 && later->getRefCount() == 1, "nested drains release queue ownership once");
+}
 void failedParentLifetimeContract() {
     class Parent final : public cc::Node {
     public:
@@ -219,6 +234,7 @@ int main() {
     nodeContract();
     failedParentLifetimeContract();
     fifoContract();
+    nestedFlushContract();
     cc::ScriptComponent::setActivationCallback(nullptr);
     cc::deferred::install(nullptr);
     detachedAdapterContract();
