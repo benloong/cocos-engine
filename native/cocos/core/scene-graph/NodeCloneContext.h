@@ -4,6 +4,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
+#include "base/Ptr.h"
 #include "core/data/Object.h"
 
 namespace cc {
@@ -157,8 +158,8 @@ private:
     std::vector<ComponentPair> _components;
     std::vector<size_t> _componentConstructionOrder;
     std::vector<Edge> _edges;
-    std::vector<CCObject *> _sources;
-    std::vector<CCObject *> _allocated;
+    std::vector<IntrusivePtr<CCObject>> _sources;
+    std::vector<IntrusivePtr<CCObject>> _allocated;
     std::unordered_set<CCObject *> _allocatedObjects;
     std::vector<Node *> _preparedNodes;
 };

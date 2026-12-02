@@ -9,20 +9,13 @@ namespace cc {
 namespace {
 struct NodeLifetimes {
     std::unordered_set<const Node *> retained;
-    std::vector<Node *> nodes;
+    std::vector<IntrusivePtr<Node>> nodes;
     ~NodeLifetimes() {
-        for (auto node = nodes.rbegin(); node != nodes.rend(); ++node) (*node)->release();
+        while (!nodes.empty()) nodes.pop_back();
     }
     void retain(const Node *value) {
         if (!value || !value->getRefCount() || !retained.insert(value).second) return;
-        auto *node = const_cast<Node *>(value);
-        node->addRef();
-        try {
-            nodes.push_back(node);
-        } catch (...) {
-            node->release();
-            throw;
-        }
+        nodes.emplace_back(const_cast<Node *>(value));
     }
 };
 bool walkTopology(const Node *root, const NodeCloneTopology::Visitor &visitor, NodeLifetimes &lifetimes) {
@@ -166,23 +159,22 @@ bool NodeCloneTopology::replaceComponents(const Components &projection) {
         }
         projection.endRollback(projection.data, projection.restoreSuffix(projection.data, prefix));
     };
-    bool complete = false;
-    try {
-        for (;;) {
-            bool inside = false;
-            if (!projection.mount(projection.data, index, inside)) break;
-            if (!inside) {
-                complete = projection.complete(projection.data);
-                break;
-            }
-            if (index == UINT32_MAX) break;
-            ++index;
+    struct Replacement {
+        const decltype(rollback) &undo;
+        bool committed{false};
+        ~Replacement() {
+            if (!committed) undo();
         }
-    } catch (...) {
-        rollback();
-        throw;
+    } replacement{rollback};
+    for (;;) {
+        bool inside = false;
+        if (!projection.mount(projection.data, index, inside)) return false;
+        if (!inside) {
+            replacement.committed = projection.complete(projection.data);
+            return replacement.committed;
+        }
+        if (index == UINT32_MAX) return false;
+        ++index;
     }
-    if (!complete) rollback();
-    return complete;
 }
 } // namespace cc

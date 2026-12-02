@@ -29,8 +29,8 @@ uint32_t NodeCloneContext::getCopyPatch(const CCObject *source) const {
 
 NodeCloneContext::~NodeCloneContext() {
     rollback();
-    for (auto it = _allocated.rbegin(); it != _allocated.rend(); ++it) (*it)->release();
-    for (auto *source : _sources) source->release();
+    while (!_allocated.empty()) _allocated.pop_back();
+    for (auto &source : _sources) source.reset();
 }
 
 void NodeCloneContext::rollback() {
@@ -48,19 +48,14 @@ void NodeCloneContext::rollback() {
 }
 
 void NodeCloneContext::retainClone(CCObject *object) {
-    bool inserted = false;
-    try {
-        inserted = _allocatedObjects.emplace(object).second;
-        if (!inserted) {
-            object->release();
-            return;
-        }
-        _allocated.push_back(object);
-    } catch (...) {
-        if (inserted) _allocatedObjects.erase(object);
-        object->release();
-        throw;
-    }
+    IntrusivePtr<CCObject> transferred;
+    transferred.swap(&object); // Adopt the caller's reference.
+    if (_allocatedObjects.count(transferred.get())) return;
+    // Reserve an empty owner before publishing the identity. Swapping in the
+    // reference cannot fail once the set contains the object.
+    _allocated.emplace_back();
+    _allocatedObjects.emplace(transferred.get());
+    _allocated.back().swap(transferred);
 }
 
 size_t NodeCloneContext::reserveInstances(size_t count) {
@@ -126,8 +121,7 @@ bool NodeCloneContext::includeNode(const Node *source) {
             if (!visit) return true;
             graph._objects.emplace(node, graph.reserveInstances(1));
             if (node->getRefCount()) {
-                graph._sources.push_back(const_cast<Node *>(node));
-                const_cast<Node *>(node)->addRef();
+                graph._sources.emplace_back(const_cast<Node *>(node));
             }
             Info info{graph._nodes.size(), graph._components.size(), 0, {}};
             graph._nodes.push_back({node, nullptr});
@@ -138,8 +132,7 @@ bool NodeCloneContext::includeNode(const Node *source) {
                     return false;
                 }
                 graph._objects.emplace(component, graph.reserveInstances(1));
-                graph._sources.push_back(component);
-                component->addRef();
+                graph._sources.emplace_back(component);
                 graph._components.push_back({component, nullptr, node});
             }
             info.end = graph._components.size();
@@ -215,17 +208,13 @@ Node *NodeCloneContext::clone(const Node *source, bool dontSyncChildPrefab) {
 
 Node *NodeCloneContext::cloneWithAdapter(const Node *source, Adapter adapter, bool dontSyncChildPrefab) {
     if (_used || hasAdapter()) return nullptr;
-    const auto previous = _adapter;
+    struct RestoreAdapter {
+        Adapter &slot;
+        Adapter previous;
+        ~RestoreAdapter() { slot = previous; }
+    } restore{_adapter, _adapter};
     _adapter = adapter;
-    Node *result;
-    try {
-        result = clone(source, dontSyncChildPrefab);
-    } catch (...) {
-        _adapter = previous;
-        throw;
-    }
-    _adapter = previous;
-    return result;
+    return clone(source, dontSyncChildPrefab);
 }
 
 Node *NodeCloneContext::capture(const Node *source) {
