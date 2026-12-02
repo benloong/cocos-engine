@@ -149,6 +149,12 @@ R2 继续推进帧调度注册与回调的所有权、显式类型元数据、�
 - 该提交的 93 个 Windows Release 玩家进程均正常退出。冻结主表仍为 65 同、4 异、3 个双方入口不可用。公开类型 8 项、脚本预销毁 3 项、实际激活栈 3 项、组件添加事件 7 项与各自的 Web 对照逐项一致。本次复用上节点通过功能验证的 SDK。
 - **R2 待验收。** 完整严格玩家剩余 57 个失败翻译单元，255 条诊断来自 45 处源码位置，其中 2D 有 13 处、自定义渲染管线 20 处、Root 池 4 处、基础 Scheduler 3 处、manual 绑定 3 处、原始 Platform 2 处。对照 R0 审计，绑定、2D 和帧服务分别涉及 R3、R4、R6 的工作。原始 `UniversalPlatform::getOSType()` 自身实例化了依赖 RTTI 的 `getInterface<ISystem>()`；单改调用它的引擎业务代码仍无法生成完整玩家。要维持原完整构建门禁，需要明确这些跨阶段依赖及 Platform 接口改动的授权。[源码位置、目标文件及验收证据](acceptance/native-r2-20261202/renderer-asset-types.json)
 
+### R2 引用计数与生命周期日志的诊断配置（2026-12-03）
+
+- `7cb5202fe3` 修复了 Release 默认关闭的 RefCounted 泄漏检测。开启检测后，旧实现严格编译在两处 `typeid(*ref)` 上报告 C4541。新实现输出已登记的 C++ 类型名、地址和引用数。普通 Windows 引擎实测中，同一 ScriptComponent 在 Node 挂载时有两份引用，移除后剩调用方的一份，最后释放后从报告消失。两次报告中 Node 地址相同，离开作用域后也从报告消失。其余四个既存的 RefCounted 一直存活。
+- `2c497d35f5` 将 `logID`、`warnID`、`errorID` 和 `assertID` 接到类型化格式化入口。旧 `printLog` 可接收已装箱的参数，直接传入 any 的调用也已验证。支持的占位符、数值格式、追加参数及遇到不支持类型时的中止位置均有运行断言。错误消息给出原格式和参数序号。类型检查不需要 C++ RTTI。
+- MSVC 使用 `/GR- /EHs-c- /D_HAS_EXCEPTIONS=0 /we4530 /we4541` 链接并执行四个诊断专项，覆盖 Boost.Any、std::any 和真实 CMake Debug 配置。Debug 下还编译了 Object、Node、Component 的引擎目标文件。普通 Release 下分别验证开启与关闭诊断的引擎合同。93 个玩家进程正常退出，主表及专项结果与上一节点逐项相同。完整严格玩家仍有 57 个失败翻译单元，45 处源码诊断与上一节点一致。[类型名、引用寿命、构建与双端回归记录](acceptance/native-r2-20261202/object-diagnostics.json)
+
 ## 原始版本与对比口径（2026-12-02 统一）
 
 所有计划统一以提交 `d0a2554f5`（完整 SHA：`d0a2554f5c7bf049d234e2905e4048cd3154c01e`，Windows M0–M6 签收节点）为唯一原始版本。R0–R8、生命周期、整帧、2D、Prefab、输入及 Widget 的后续实施与约束审计均适用；此前使用其他提交作为“原始引擎/原始 se”的比较口径由此替代。

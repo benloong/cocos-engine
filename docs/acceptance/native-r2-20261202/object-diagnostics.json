@@ -1,0 +1,407 @@
+{
+  "source": "2c497d35f5094e6223e8112a06eff90d9928d616",
+  "productTree": "0b866a3138d1f160acc02627564792549b3dfae6",
+  "player": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\native-2d-m6-gpu.exe",
+    "sha256": "30d74a414f7bbe34f24ae818b815f5694b5a1281d164105d186b371c0719c642"
+  },
+  "sdk": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-added-data\\src\\cocos-js\\cc.js",
+    "sha256": "db21e59af88685ea775a43a649872e67b87a677d8ccb1402888ea4786d5ff1f3"
+  },
+  "runs": [
+    {
+      "name": "main",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-diagnostics-final-main",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-added-data"
+      ],
+      "cases": 72,
+      "allExitZero": true,
+      "counts": {
+        "equal": 65,
+        "different": 4,
+        "unavailable-both": 3
+      },
+      "fixtureSHA256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+      "resultsSHA256": "2c9e89c4016315a9a7c52c1cb81b4f47bce7336fd5ad3fc49c3977dfcce49a60"
+    },
+    {
+      "name": "public",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-diagnostics-final-public",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-added-data",
+        "--extension=ccobject-lifecycle-public-types-fixture.js"
+      ],
+      "cases": 8,
+      "allExitZero": true,
+      "counts": {
+        "equal": 8,
+        "different": 0
+      },
+      "fixtureSHA256": "ae8bbfa2b6dc46686f2f3ba01569b20490200c95870d3bbf55a8604e7a6cee1b",
+      "resultsSHA256": "61aea75165434397f9645e18f3d4fbf478a9da7defcfc5117f500b45fa5dff9d"
+    },
+    {
+      "name": "pre",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-diagnostics-final-pre",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-added-data",
+        "--extension=ccobject-script-pre-destroy-fixture.js"
+      ],
+      "cases": 3,
+      "allExitZero": true,
+      "counts": {
+        "equal": 3,
+        "different": 0
+      },
+      "fixtureSHA256": "fbf2f6a00c2ff7a07ffa715217499eb756fabc9a7482864b483096f9e3dc9a72",
+      "resultsSHA256": "9bd521c6f68ec6ee8a3d1599020b5f0ed155c68f472996d49b282bed8ad5b3cf"
+    },
+    {
+      "name": "events",
+      "cases": 6,
+      "counts": {
+        "equal": 6,
+        "different": 0
+      },
+      "resultsSHA256": "0e1ab6b32c89351d1ddc62724fad58c210b31c618b514e1d03e971803ca144f9",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-diagnostics-final-events",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-added-data",
+        "--extension=ccobject-component-added-fixture.js"
+      ]
+    },
+    {
+      "name": "origin",
+      "cases": 1,
+      "counts": {
+        "equal": 1,
+        "different": 0
+      },
+      "resultsSHA256": "af90e2989fea611b37ddfb4ba87cad2ce551fb6604adaee9d4e923d148494cb8",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-diagnostics-final-origin",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-added-data",
+        "--extension=ccobject-native-added-fixture.js"
+      ]
+    },
+    {
+      "name": "depth",
+      "cases": 3,
+      "counts": {
+        "equal": 3,
+        "different": 0
+      },
+      "resultsSHA256": "c6bd3f069dbb360ef1827d1caf9a5c71c7bc61453d2644c4b6739c68515d4182",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-diagnostics-final-depth",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-added-data",
+        "--extension=ccobject-activation-depth-fixture.js"
+      ]
+    }
+  ],
+  "strict": {
+    "target": "native-2d-m6-gpu",
+    "log": "native/tests/2d-poc/build/r2-diagnostics-final-strict.log",
+    "sha256": "f0e4dd9d73759790a183308b1d625de2e95eb0660ccfbceeb94e48408fefcaf6",
+    "linked": false,
+    "failedTranslationUnits": 57,
+    "compilerDiagnostics": 255,
+    "distinctNativeSourceSites": 45,
+    "diagnosticsOutsideNativeSources": 0,
+    "nowCompiledSince5b3753f31b": [
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/scene/Skybox.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/renderer/UIModelProxy.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/renderer/Batcher2d.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/framework/Canvas.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/framework/UIRenderer.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/framework/RenderRoot2D.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/components/Sprite.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/components/Mask.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/assets/Prefab.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/component/Component.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/bindings/manual/NativePrefabPlan.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/scene-graph/Node.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/scene-graph/NodeCloneContext.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/input/NodePointerProcessor.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/input/PointerEventDispatcher.cpp.obj"
+    ],
+    "newlyFailedSince5b3753f31b": [],
+    "diagnostics": [
+      "native/cocos/2d/components/Label.cpp(358) C4530",
+      "native/cocos/2d/components/RichText.cpp(221) C4530",
+      "native/cocos/2d/components/RichText.cpp(327) C4530",
+      "native/cocos/2d/framework/Button.cpp(104) C4530",
+      "native/cocos/2d/framework/Toggle.cpp(43) C4530",
+      "native/cocos/2d/framework/ToggleContainer.cpp(27) C4530",
+      "native/cocos/2d/framework/UITransform.cpp(188) C4530",
+      "native/cocos/2d/framework/UITransform.cpp(211) C4530",
+      "native/cocos/2d/framework/Widget.cpp(181) C4530",
+      "native/cocos/2d/framework/Widget.cpp(275) C4530",
+      "native/cocos/2d/framework/WidgetManager.cpp(66) C4530",
+      "native/cocos/2d/framework/WidgetManager.cpp(83) C4530",
+      "native/cocos/2d/renderer/GraphicsMesh.cpp(33) C4530",
+      "native/cocos/base/Scheduler.cpp(175) C4541",
+      "native/cocos/base/Scheduler.cpp(203) C4541",
+      "native/cocos/base/Scheduler.cpp(251) C4541",
+      "native/cocos/bindings/manual/jsb_classtype.h(43) C4541",
+      "native/cocos/bindings/manual/jsb_frame_maintenance.cpp(119) C4530",
+      "native/cocos/bindings/manual/jsb_pointer_dispatcher.cpp(668) C4541",
+      "native/cocos/core/Root.cpp(652) C4541",
+      "native/cocos/core/Root.cpp(659) C4541",
+      "native/cocos/core/Root.cpp(662) C4541",
+      "native/cocos/core/Root.cpp(666) C4541",
+      "native/cocos/platform/BasePlatform.h(112) C4541",
+      "native/cocos/platform/BasePlatform.h(124) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(392) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(461) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(565) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(798) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(880) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeFactory.cpp(63) C4541",
+      "native/cocos/renderer/pipeline/custom/NativePipeline.cpp(164) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(756) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(806) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(810) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(838) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(842) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(846) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(850) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(394) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(401) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(524) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(529) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(534) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(539) C4541"
+    ]
+  },
+  "originalBaseline": "d0a2554f5c7bf049d234e2905e4048cd3154c01e",
+  "sdkValidation": {
+    "command": "node native/tests/2d-poc/build-prefab-create-engine.cjs native/tests/2d-poc/build/r2-added-sdk ON",
+    "fingerprint": {
+      "length": 2622639,
+      "hash": "0x75cd2b48f269d2c9"
+    },
+    "verified": false,
+    "diagnosticOnly": true,
+    "logSHA256": "88ae36972194bab94e8501200cc9967fd21a1c55cd4f5a5bfcd4f5445aa5cd6c"
+  },
+  "leakCheck": {
+    "commit": "7cb5202fe3",
+    "before": {
+      "implementation": "9a07cfd1ac (leak switch enabled)",
+      "exit": 2,
+      "diagnostics": [
+        "native/cocos/base/RefCounted.cpp(84): error C4541: “typeid”用在了带 /GR- 的多态类型“cc::RefCounted”上；可能导致不可预知的行为",
+        "native/cocos/base/RefCounted.cpp(100): error C4541: “typeid”用在了带 /GR- 的多态类型“cc::RefCounted”上；可能导致不可预知的行为"
+      ],
+      "logSHA256": "f6a2cf49aecd39f72767d87d684632c75acb2b466cf1495491706bfff9833166"
+    },
+    "realEngine": {
+      "exeSHA256": "cb7bbc1d9f96cb983df94a73daad3950d861d8c53449441d5712f70a697dfb50",
+      "logSHA256": "d485a970e773005e9732f6250ba64f2b17848df6a27b5d53d97097e863a0d9c4",
+      "exit": 0,
+      "sameScriptComponentAddress": true,
+      "phases": [
+        {
+          "phase": "MOUNTED",
+          "registrySize": 6,
+          "coreObjects": [
+            {
+              "type": "Node",
+              "count": 1
+            },
+            {
+              "type": "ScriptComponent",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "phase": "DETACHED",
+          "registrySize": 6,
+          "coreObjects": [
+            {
+              "type": "Node",
+              "count": 1
+            },
+            {
+              "type": "ScriptComponent",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "phase": "RELEASED",
+          "registrySize": 4,
+          "coreObjects": []
+        }
+      ]
+    }
+  },
+  "formatter": {
+    "commit": "2c497d35f5094e6223e8112a06eff90d9928d616",
+    "strictModes": [
+      {
+        "directory": "r2-diagnostic-isolated-release",
+        "compiler": "MSVC",
+        "config": "optimized Release CRT",
+        "ccDebug": false,
+        "any": "Boost",
+        "flags": [
+          "/GR-",
+          "/EHs-c-",
+          "/D_HAS_EXCEPTIONS=0",
+          "/we4530",
+          "/we4541",
+          "/DCC_REF_LEAK_DETECTION=1"
+        ],
+        "exeSHA256": "0bb24f4ce3802a5ead082f2b730c2cc5ced60ed46b3da7b3d6918cd9dcdb3828",
+        "outputSHA256": "49d5958b96830f21fd8bb9482fa92fa4388b270e3ceee72733c273128e56f977",
+        "exit": 0,
+        "compilerResponse": [
+          "/nologo",
+          "-DBOOST_ALL_NO_LIB=1 -DBOOST_CONTAINER_NO_LIB -DBOOST_CONTAINER_STATIC_LINK -DBOOST_UUID_FORCE_AUTO_LINK -DCC_EDITOR=0 -DCC_NATIVE_COMPONENT_API=1 -DCC_NETMODE=0 -DCC_NETMODE_CLIENT=0 -DCC_NETMODE_HOST_SERVER=2 -DCC_NETMODE_LISTEN_SERVER=1 -DCC_PLATFORM=2 -DCC_PLATFORM_ANDROID=3 -DCC_PLATFORM_EMSCRIPTEN=9 -DCC_PLATFORM_IOS=1 -DCC_PLATFORM_LINUX=6 -DCC_PLATFORM_MACOS=4 -DCC_PLATFORM_MAC_IOS=1 -DCC_PLATFORM_MAC_OSX=4 -DCC_PLATFORM_NX=8 -DCC_PLATFORM_OHOS=5 -DCC_PLATFORM_OPENHARMONY=10 -DCC_PLATFORM_QNX=7 -DCC_PLATFORM_WINDOWS=2 -DCC_STATIC -DCC_USE_ADPF=0 -DCC_USE_AR_AUTO=0 -DCC_USE_AR_CORE=0 -DCC_USE_AR_ENGINE=0 -DCC_USE_AR_MODULE=0 -DCC_USE_AUDIO=0 -DCC_USE_BOX2D_JSB=0 -DCC_USE_DEBUG_RENDERER=1 -DCC_USE_DRAGONBONES=0 -DCC_USE_EDITBOX=1 -DCC_USE_GAMEPAD=1 -DCC_USE_GEOMETRY_RENDERER=0 -DCC_USE_GLES2 -DCC_USE_GLES3 -DCC_USE_GOOGLE_BILLING=0 -DCC_USE_GOOGLE_PLAY_GAMES=0 -DCC_USE_JOB_SYSTEM_TASKFLOW=0 -DCC_USE_JOB_SYSTEM_TBB=0 -DCC_USE_MIDDLEWARE=0 -DCC_USE_OCCLUSION_QUERY=0 -DCC_USE_PHYSICS_PHYSX=0 -DCC_USE_SOCKET=0 -DCC_USE_SPINE=0 -DCC_USE_SPINE_3_8=0 -DCC_USE_SPINE_4_2=0 -DCC_USE_VIDEO=0 -DCC_USE_WEBP=1 -DCC_USE_WEBSOCKET_SERVER=0 -DCC_USE_WEBVIEW=0 -DCC_USE_XR=0 -DCC_USE_XR_REMOTE_PREVIEW=0 -DENABLE_FLOAT_OUTPUT=0 -DNOMINMAX -DSCRIPT_ENGINE_TYPE=2 -DTBB_USE_EXCEPTIONS=0 -DUNICODE -DUSE_V8_DEBUGGER=0 -DV8_COMPRESS_POINTERS -DWIN32 -D_CRT_SECURE_NO_WARNINGS -D_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR -D_SCL_SECURE_NO_WARNINGS -D_UNICODE -D_USE_MATH_DEFINES -D_USRLIBSIMSTATIC -D_WIN32 -D_WINDOWS -D__TBB_LIB_NAME=tbb",
+          "-IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\sources -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\renderer -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\platform -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\renderer\\core -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\editor-support -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-strict-player\\generated -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-strict-player\\generated\\cocos -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\bindings\\jswrapper -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\sources\\EGL -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\sources\\khronos -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\freetype -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\mpg123 -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\uv -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\openalSoft -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\zlib -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\websockets -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\v8 -external:W0",
+          "/DWIN32 /D_WINDOWS /GR- /EHs-c- /D_HAS_EXCEPTIONS=0 /we4530 /we4541 /O2 /Ob2 /DNDEBUG -std:c++17 -MD /MP /bigobj /wd4018 /wd4221 /wd4244 /wd4267 /wd4305 /wd4309 /wd4819 /wd4996 /wd4098 /wd4099",
+          "/DCC_REF_LEAK_DETECTION=1",
+          "/DCC_DEBUG=0",
+          "/Fonative/tests/2d-poc/build/r2-diagnostic-isolated-release/",
+          "/Fenative/tests/2d-poc/build/r2-diagnostic-isolated-release/verify.exe",
+          "native/cocos/base/Log.cpp",
+          "native/cocos/base/RefCounted.cpp",
+          "native/cocos/core/platform/Debug.cpp",
+          "native/cocos/core/builtin/DebugInfos.cpp",
+          "native/tests/2d-poc/test-object-diagnostics.cpp"
+        ]
+      },
+      {
+        "directory": "r2-diagnostic-isolated-debug",
+        "compiler": "MSVC",
+        "config": "optimized Release CRT",
+        "ccDebug": true,
+        "any": "Boost",
+        "flags": [
+          "/GR-",
+          "/EHs-c-",
+          "/D_HAS_EXCEPTIONS=0",
+          "/we4530",
+          "/we4541",
+          "/DCC_REF_LEAK_DETECTION=1"
+        ],
+        "exeSHA256": "6d32db27e8cfa2d61702e1a60c47767104295e630afe208c6fe742386cc0ba7e",
+        "outputSHA256": "80490be95574c898410dc0049f6bad8226050b4f433917d3aa55dd8a32a928e9",
+        "exit": 0,
+        "compilerResponse": [
+          "/nologo",
+          "-DBOOST_ALL_NO_LIB=1 -DBOOST_CONTAINER_NO_LIB -DBOOST_CONTAINER_STATIC_LINK -DBOOST_UUID_FORCE_AUTO_LINK -DCC_EDITOR=0 -DCC_NATIVE_COMPONENT_API=1 -DCC_NETMODE=0 -DCC_NETMODE_CLIENT=0 -DCC_NETMODE_HOST_SERVER=2 -DCC_NETMODE_LISTEN_SERVER=1 -DCC_PLATFORM=2 -DCC_PLATFORM_ANDROID=3 -DCC_PLATFORM_EMSCRIPTEN=9 -DCC_PLATFORM_IOS=1 -DCC_PLATFORM_LINUX=6 -DCC_PLATFORM_MACOS=4 -DCC_PLATFORM_MAC_IOS=1 -DCC_PLATFORM_MAC_OSX=4 -DCC_PLATFORM_NX=8 -DCC_PLATFORM_OHOS=5 -DCC_PLATFORM_OPENHARMONY=10 -DCC_PLATFORM_QNX=7 -DCC_PLATFORM_WINDOWS=2 -DCC_STATIC -DCC_USE_ADPF=0 -DCC_USE_AR_AUTO=0 -DCC_USE_AR_CORE=0 -DCC_USE_AR_ENGINE=0 -DCC_USE_AR_MODULE=0 -DCC_USE_AUDIO=0 -DCC_USE_BOX2D_JSB=0 -DCC_USE_DEBUG_RENDERER=1 -DCC_USE_DRAGONBONES=0 -DCC_USE_EDITBOX=1 -DCC_USE_GAMEPAD=1 -DCC_USE_GEOMETRY_RENDERER=0 -DCC_USE_GLES2 -DCC_USE_GLES3 -DCC_USE_GOOGLE_BILLING=0 -DCC_USE_GOOGLE_PLAY_GAMES=0 -DCC_USE_JOB_SYSTEM_TASKFLOW=0 -DCC_USE_JOB_SYSTEM_TBB=0 -DCC_USE_MIDDLEWARE=0 -DCC_USE_OCCLUSION_QUERY=0 -DCC_USE_PHYSICS_PHYSX=0 -DCC_USE_SOCKET=0 -DCC_USE_SPINE=0 -DCC_USE_SPINE_3_8=0 -DCC_USE_SPINE_4_2=0 -DCC_USE_VIDEO=0 -DCC_USE_WEBP=1 -DCC_USE_WEBSOCKET_SERVER=0 -DCC_USE_WEBVIEW=0 -DCC_USE_XR=0 -DCC_USE_XR_REMOTE_PREVIEW=0 -DENABLE_FLOAT_OUTPUT=0 -DNOMINMAX -DSCRIPT_ENGINE_TYPE=2 -DTBB_USE_EXCEPTIONS=0 -DUNICODE -DUSE_V8_DEBUGGER=0 -DV8_COMPRESS_POINTERS -DWIN32 -D_CRT_SECURE_NO_WARNINGS -D_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR -D_SCL_SECURE_NO_WARNINGS -D_UNICODE -D_USE_MATH_DEFINES -D_USRLIBSIMSTATIC -D_WIN32 -D_WINDOWS -D__TBB_LIB_NAME=tbb",
+          "-IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\sources -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\renderer -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\platform -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\renderer\\core -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\editor-support -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-strict-player\\generated -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-strict-player\\generated\\cocos -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\bindings\\jswrapper -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\sources\\EGL -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\sources\\khronos -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\freetype -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\mpg123 -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\uv -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\openalSoft -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\zlib -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\websockets -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\v8 -external:W0",
+          "/DWIN32 /D_WINDOWS /GR- /EHs-c- /D_HAS_EXCEPTIONS=0 /we4530 /we4541 /O2 /Ob2 /DNDEBUG -std:c++17 -MD /MP /bigobj /wd4018 /wd4221 /wd4244 /wd4267 /wd4305 /wd4309 /wd4819 /wd4996 /wd4098 /wd4099",
+          "/DCC_REF_LEAK_DETECTION=1",
+          "/DCC_DEBUG=1",
+          "/Fonative/tests/2d-poc/build/r2-diagnostic-isolated-debug/",
+          "/Fenative/tests/2d-poc/build/r2-diagnostic-isolated-debug/verify.exe",
+          "native/cocos/base/Log.cpp",
+          "native/cocos/base/RefCounted.cpp",
+          "native/cocos/core/platform/Debug.cpp",
+          "native/cocos/core/builtin/DebugInfos.cpp",
+          "native/tests/2d-poc/test-object-diagnostics.cpp"
+        ]
+      },
+      {
+        "directory": "r2-diagnostic-std-any",
+        "compiler": "MSVC",
+        "config": "optimized Release CRT",
+        "ccDebug": true,
+        "any": "std",
+        "flags": [
+          "/GR-",
+          "/EHs-c-",
+          "/D_HAS_EXCEPTIONS=0",
+          "/we4530",
+          "/we4541",
+          "/DCC_REF_LEAK_DETECTION=1"
+        ],
+        "exeSHA256": "6f885e30e21faa1594375318cb76e7d73529e66765f50839a6550d377103464b",
+        "outputSHA256": "c46bf14e83392507c7c9383651e095f030f15d442180cdb8458532798251a900",
+        "exit": 0,
+        "compilerResponse": [
+          "/nologo",
+          "-DBOOST_ALL_NO_LIB=1 -DBOOST_CONTAINER_NO_LIB -DBOOST_CONTAINER_STATIC_LINK -DBOOST_UUID_FORCE_AUTO_LINK -DCC_EDITOR=0 -DCC_NATIVE_COMPONENT_API=1 -DCC_NETMODE=0 -DCC_NETMODE_CLIENT=0 -DCC_NETMODE_HOST_SERVER=2 -DCC_NETMODE_LISTEN_SERVER=1 -DCC_PLATFORM=2 -DCC_PLATFORM_ANDROID=3 -DCC_PLATFORM_EMSCRIPTEN=9 -DCC_PLATFORM_IOS=1 -DCC_PLATFORM_LINUX=6 -DCC_PLATFORM_MACOS=4 -DCC_PLATFORM_MAC_IOS=1 -DCC_PLATFORM_MAC_OSX=4 -DCC_PLATFORM_NX=8 -DCC_PLATFORM_OHOS=5 -DCC_PLATFORM_OPENHARMONY=10 -DCC_PLATFORM_QNX=7 -DCC_PLATFORM_WINDOWS=2 -DCC_STATIC -DCC_USE_ADPF=0 -DCC_USE_AR_AUTO=0 -DCC_USE_AR_CORE=0 -DCC_USE_AR_ENGINE=0 -DCC_USE_AR_MODULE=0 -DCC_USE_AUDIO=0 -DCC_USE_BOX2D_JSB=0 -DCC_USE_DEBUG_RENDERER=1 -DCC_USE_DRAGONBONES=0 -DCC_USE_EDITBOX=1 -DCC_USE_GAMEPAD=1 -DCC_USE_GEOMETRY_RENDERER=0 -DCC_USE_GLES2 -DCC_USE_GLES3 -DCC_USE_GOOGLE_BILLING=0 -DCC_USE_GOOGLE_PLAY_GAMES=0 -DCC_USE_JOB_SYSTEM_TASKFLOW=0 -DCC_USE_JOB_SYSTEM_TBB=0 -DCC_USE_MIDDLEWARE=0 -DCC_USE_OCCLUSION_QUERY=0 -DCC_USE_PHYSICS_PHYSX=0 -DCC_USE_SOCKET=0 -DCC_USE_SPINE=0 -DCC_USE_SPINE_3_8=0 -DCC_USE_SPINE_4_2=0 -DCC_USE_VIDEO=0 -DCC_USE_WEBP=1 -DCC_USE_WEBSOCKET_SERVER=0 -DCC_USE_WEBVIEW=0 -DCC_USE_XR=0 -DCC_USE_XR_REMOTE_PREVIEW=0 -DENABLE_FLOAT_OUTPUT=0 -DNOMINMAX -DSCRIPT_ENGINE_TYPE=2 -DTBB_USE_EXCEPTIONS=0 -DUNICODE -DUSE_V8_DEBUGGER=0 -DV8_COMPRESS_POINTERS -DWIN32 -D_CRT_SECURE_NO_WARNINGS -D_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR -D_SCL_SECURE_NO_WARNINGS -D_UNICODE -D_USE_MATH_DEFINES -D_USRLIBSIMSTATIC -D_WIN32 -D_WINDOWS -D__TBB_LIB_NAME=tbb",
+          "-IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\sources -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\renderer -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\platform -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\renderer\\core -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\editor-support -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-strict-player\\generated -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-strict-player\\generated\\cocos -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\bindings\\jswrapper -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\sources\\EGL -IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\sources\\khronos -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\freetype -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\mpg123 -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\uv -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\openalSoft -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\zlib -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\websockets -external:IC:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\external\\win64\\include\\v8 -external:W0",
+          "/DWIN32 /D_WINDOWS /GR- /EHs-c- /D_HAS_EXCEPTIONS=0 /we4530 /we4541 /O2 /Ob2 /DNDEBUG -std:c++17 -MD /MP /bigobj /wd4018 /wd4221 /wd4244 /wd4267 /wd4305 /wd4309 /wd4819 /wd4996 /wd4098 /wd4099",
+          "/DCC_REF_LEAK_DETECTION=1",
+          "/DCC_DEBUG=1",
+          "/Fonative/tests/2d-poc/build/r2-diagnostic-std-any/",
+          "/Fenative/tests/2d-poc/build/r2-diagnostic-std-any/verify.exe",
+          "native/cocos/base/Log.cpp",
+          "native/cocos/base/RefCounted.cpp",
+          "native/cocos/core/platform/Debug.cpp",
+          "native/cocos/core/builtin/DebugInfos.cpp",
+          "native/tests/2d-poc/test-object-diagnostics.cpp",
+          "/DUSE_CXX_17=1"
+        ]
+      },
+      {
+        "directory": "r2-diagnostic-debug",
+        "compiler": "MSVC",
+        "config": "CMake Debug",
+        "ccDebug": true,
+        "any": "Boost",
+        "flags": [
+          "/GR-",
+          "/EHs-c-",
+          "/D_HAS_EXCEPTIONS=0",
+          "/we4530",
+          "/we4541",
+          "/DCC_REF_LEAK_DETECTION=1"
+        ],
+        "exeSHA256": "7883ca0bd329cc1ef6ef811f93741b78f4301dbb0ba7d18ed48f5e640ba18f54",
+        "outputSHA256": "56c68b6919b22cb5f39c611860c03f73b790d8c37f7b347d4c198093c9210eb6",
+        "exit": 0,
+        "cacheSHA256": "0868cd5b80c524af9782f78087a772739758ad011f8ae610db4bf3ec4e8e4b40",
+        "objectsLogSHA256": "cea197233a6aec309753c8786964f8e681f50d61620eba7a724784f7ffdc9766",
+        "linkLogSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ]
+  },
+  "engineContracts": [
+    {
+      "file": "r2-diagnostic-off-model.log",
+      "logSHA256": "464b5eef05baf7bae50b9026c5f51b06e8d79505d40acce2849c5dc915567333",
+      "marker": "COMPONENT_MODEL_VERIFIED cycles=100 mode=OFF vm=false",
+      "exit": 0
+    },
+    {
+      "file": "r2-diagnostic-off-test.log",
+      "logSHA256": "8ebaa708a11484ff20e5dfe51458200d27ba4d1a03e6e3863b68b654f4538f5b",
+      "marker": "OBJECT_DIAGNOSTICS_VERIFIED",
+      "exit": 0
+    },
+    {
+      "file": "r2-diagnostic-library-model.log",
+      "logSHA256": "d485a970e773005e9732f6250ba64f2b17848df6a27b5d53d97097e863a0d9c4",
+      "marker": "COMPONENT_MODEL_VERIFIED cycles=100 mode=ON vm=false",
+      "exit": 0
+    },
+    {
+      "file": "r2-diagnostic-library-run.log",
+      "logSHA256": "50dabee30cfa7362fd6bb819fb0c722ae86207a86e15b6270bacb7fd71397d89",
+      "marker": "OBJECT_DIAGNOSTICS_VERIFIED",
+      "exit": 0
+    }
+  ]
+}
