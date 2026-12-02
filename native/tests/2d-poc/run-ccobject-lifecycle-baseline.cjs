@@ -137,8 +137,9 @@ function native() {
     if (command === 'build-web') await buildWeb();
     else if (command === 'web') await web();
     else native();
+    if (command === 'native') report.executionFailed = report.cases.some(row => row.process.exitCode !== 0);
     report.finishedUTC = new Date().toISOString(); save();
-    if (command !== 'build-web' && report.cases.some(row => !['observed', 'unavailable'].includes(row.status))) process.exitCode = 1;
+    if (report.executionFailed || (command !== 'build-web' && report.cases.some(row => !['observed', 'unavailable'].includes(row.status)))) process.exitCode = 1;
     // ccbuild workers can outlive the completed one-shot build.
     if (command === 'build-web') process.exit(0);
 })().catch(error => { report.error = error.stack; save(); console.error(error); process.exitCode = 1; if (command === 'build-web') process.exit(1); });

@@ -17,6 +17,13 @@ test('missing cases and fixture failures cannot masquerade as a baseline', () =>
     const skipped = structuredClone(web); skipped.cases[0].status = 'unavailable'; assert.throws(() => validate(skipped), /missing coverage/);
     const partial = structuredClone(web); partial.completed = false; assert.throws(() => validate(partial), /Incomplete/);
 });
+test('a completed observed trace cannot hide a failing native process', () => {
+    const failed = structuredClone(native);
+    failed.cases.find(row => row.case === 'node-destroy-event-error').process.exitCode = 3221225477;
+    assert.equal(failed.completed, true);
+    assert.equal(failed.cases.find(row => row.case === 'node-destroy-event-error').status, 'observed');
+    assert.throws(() => compare(web, failed), /node-destroy-event-error: player exit/);
+});
 test('changed flags, callback order, return values and fixture identity are detected', () => {
     const modified = structuredClone(native);
     modified.cases[0].states.pending.flags = 0;

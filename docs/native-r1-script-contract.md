@@ -197,6 +197,18 @@ SDK 使用本轮实际 JSB 产物（SHA256 e07404506510420722bcee4dbe8860651033c
 
 本轮另确认原始 se 的可选属性缺口：V8 getProperty 对“缺失”和“查询失败”均返回 false，JSVM 对 undefined 也返回 false。现有 activation/frame 安装入口的可选 getter 因而不能用原 API 直接判断失败；该缺口保持开放，不通过新增 se API、后台异常句柄或 V8 特化查询来补洞。后续须明确安装元数据的受支持合同；物理释放、逐阶段对象状态及完整回滚继续由 R2 验证。R1 尚未签收。
 
+## 失败 Node 的父引用与进程退出门禁（2026-12-02）
+
+接续 2948627b72。[修正/源码/诊断与验证](acceptance/native-r1-20261202/failed-node-parent-lifetime.json)、[全部原始日志](acceptance/native-r1-20261202/failed-node-parent-lifetime-logs.json.gz)、[未通过的72项原报告](acceptance/native-r1-20261202/ccobject-native-interruption-failed.json)。该轮虽收集到全部轨迹，node-destroy-event-error 在输出正确结果后以3221225477退出，严格校验拒绝；不得按业务轨迹齐全记作通过，也不使用它更新差异计数。
+
+正常 Release 启动可复现；调试启动8次、启动后附加6次未复现。仅在诊断应用按 CC_POC_FAULT_LOG 启用异常地址捕获，不改变堆/调试模式，捕获 RIP 对应 Node::onPreDestroyBase+0xe3。地址/栈候选不是完整符号栈。根因是前置清理已移除父 children 中的 owning 条目，事件失败保留了队列 Node 和可观察 _parent，却未保活父对象；VM/引擎退出重试清理时可读到悬空父指针。历史父版本单次正常退出不证明该路径过去绝无缺陷。
+
+Native 在实际从父数组移除时用私有 IntrusivePtr 保留有引用计数的直接父对象，完成清理/destruct 或实际重新挂载时释放；父级递归销毁不额外增加反向 owning 引用，stack/internal 父对象仍由调用方管理。成员追加在 Node 现有字段尾部，共享缓冲区字段文本/顺序/布局及 actor 保持原样，不导出新脚本接口。此处只保证重试读取的直接父引用安全，不签收祖先/Scene 整体图语义、阶段回滚或 R2 生命周期。
+
+无 VM 两组验证失败后丢弃原父 owning 引用仍可重试、提交后释放，以及显式重新挂载不会形成父子强引用环。实际 Release 原用例连续12个独立进程退出0，所有轨迹与冻结 Web 相同；原取消合同、组件/Director 模型、真实取消探针及组件/RichText GC 回归通过，ObjectCommit/SceneRuntime 各两轮 VM 通过。语言棘轮仍为26/36/10条仅诊断边/1个既有错误。
+
+采集 runner 现在即使已收到 observed 轨迹，只要子进程退出非0也登记 executionFailed 并退出1；报告校验器的6项测试包含该拒绝用例。原 fixture 未改，Web/JSB TS、Platform、se 后端和共享缓冲区未改。修正提交后重跑完整72项，再提交验收记录；R1 整体仍未签收。
+
 ## 约束：沿用原始 se，不新增功能
 
 所有 R1 之后的新实现只使用 `d0a2554f5` 中原始 `se` 已有的基础功能，见[总计划不变约束12](native-binding-convergence-plan.md)。本文先前把"补异常句柄、newTarget 构造、Symbol"列为 `se` 扩展，现撤销；它们改记为 `se` 的既有限制。

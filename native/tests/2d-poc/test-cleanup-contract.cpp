@@ -134,6 +134,47 @@ void fifoContract() {
     calls.clear();
     check(cc::deferred::flush() && calls.empty(), "completed FIFO is drained once");
 }
+void failedParentLifetimeContract() {
+    class Parent final : public cc::Node {
+    public:
+        explicit Parent(bool &released) : _released(released) {}
+        ~Parent() override { _released = true; }
+
+    private:
+        bool &_released;
+    };
+    const cc::deferred::Callbacks lifetimeCallbacks{
+        componentCleanup,
+        [](cc::Node *node) { return node != failedNode; },
+        [](cc::Node *node) { node->destruct(); return true; },
+    };
+    cc::deferred::install(&lifetimeCallbacks);
+    for (bool reparent : {false, true}) {
+        bool released = false;
+        cc::IntrusivePtr<Parent> parent(new Parent(released));
+        auto *original = parent.get();
+        cc::IntrusivePtr<cc::Node> child(new cc::Node("failed detached child"));
+        child->setParent(parent.get());
+        failedNode = child.get();
+        check(!child->destroyImmediate() && parent->getChildren().empty(), "failed node detached before its event");
+        check(child->getParent() == original && parent->getRefCount() == 2, "failed node retains its observable parent exactly once");
+        if (reparent) {
+            child->setParent(nullptr);
+            check(parent->getRefCount() == 1, "explicit reparent releases the detached parent reference");
+            child->setParent(parent.get());
+            check(parent->getRefCount() == 1, "reattaching does not create a parent/child ownership cycle");
+            parent.reset();
+            check(released && child->getParent() == nullptr, "parent can be physically released after reattachment");
+        } else {
+            parent.reset();
+            check(!released && child->getParent() == original, "pending failed cleanup keeps parent alive after owner release");
+            failedNode = nullptr;
+            check(child->destroyImmediate() && !child->isValid() && released && !child->getParent(), "retry commits then releases retained parent");
+        }
+        failedNode = nullptr;
+    }
+    cc::deferred::install(&callbacks);
+}
 void detachedAdapterContract() {
     cc::Node host("VM already detached");
     auto *script = host.addScriptComponent("detached", Hook::DESTROY);
@@ -176,10 +217,11 @@ int main() {
     objectContract();
     componentContract();
     nodeContract();
+    failedParentLifetimeContract();
     fifoContract();
     cc::ScriptComponent::setActivationCallback(nullptr);
     cc::deferred::install(nullptr);
     detachedAdapterContract();
     directorContract();
-    std::puts("CLEANUP_RESULT_CONTRACT_OK object=1 component=5 node=3 fifo=1 detached=1 director=1 VM=not-started");
+    std::puts("CLEANUP_RESULT_CONTRACT_OK object=1 component=5 node=3 failedParent=2 fifo=1 detached=1 director=1 VM=not-started");
 }

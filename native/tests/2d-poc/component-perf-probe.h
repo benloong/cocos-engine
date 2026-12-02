@@ -990,6 +990,7 @@ SE_BIND_FUNC(runNativeBatcher)
 } // namespace component_perf
 #include "heap-snapshot-probe.h"
 #include "widget-native-probe.h"
+#include "windows-fault-capture.h"
 namespace component_perf {
 static bool registerProbe(se::Object* global) {
     if (!global->defineFunction("saveNativeHeapSnapshot", _SE(saveNativeHeapSnapshot))) return false;
@@ -1012,5 +1013,6 @@ static bool registerProbe(se::Object* global) {
 }
 } // namespace component_perf
 static void installComponentPerfProbe() {
+    poc_fault::install();
     se::ScriptEngine::getInstance()->addPermanentRegisterCallback(component_perf::registerProbe);
 }

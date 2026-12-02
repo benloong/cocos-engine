@@ -761,6 +761,9 @@ private:
     bool _runtimeTransformSignals{false};
     bool _runtimeParentSignals{false};
     bool _runtimeChildSignals{false};
+    // A failed teardown can leave _parent visible after removing its owning
+    // child entry. Keep that parent alive until retry or reparenting finishes.
+    IntrusivePtr<Node> _destructionParent;
 
     friend class NodeActivator;
     friend class Scene;

@@ -540,6 +540,7 @@ void Node::notifyActiveNode(bool active) {
 }
 
 void Node::setParent(Node *parent, bool isKeepWorld /* = false */) {
+    IntrusivePtr<Node> destructionParent;
     if (isKeepWorld) {
         updateWorldTransform();
     }
@@ -569,6 +570,7 @@ void Node::setParent(Node *parent, bool isKeepWorld /* = false */) {
             debug::errorID(3821);
         }
 #endif
+        destructionParent = std::move(_destructionParent);
         _parent = newParent;
         _siblingIndex = 0;
         onSetParent(oldParent, isKeepWorld);
@@ -759,6 +761,9 @@ bool Node::onPreDestroyBase() {
             emit<ParentChanged>(this);
             index_t childIdx = getIdxOfChild(_parent->_children, this);
             if (childIdx != -1) {
+                // The child no longer keeps its parent reachable through the
+                // owning tree. A failed callback still exposes _parent.
+                if (_parent->getRefCount()) _destructionParent.reset(_parent);
                 _parent->_children.erase(_parent->_children.begin() + childIdx);
             }
             _siblingIndex = 0;
@@ -1598,6 +1603,7 @@ bool Node::onPreDestroyResult() {
     } else {
         destruct();
     }
+    _destructionParent.reset();
     return true;
 }
 
@@ -1678,6 +1684,7 @@ void Node::destruct() {
     _parent = nullptr;
     _scene = nullptr;
     _userData = nullptr;
+    _destructionParent.reset();
 }
 
 //
