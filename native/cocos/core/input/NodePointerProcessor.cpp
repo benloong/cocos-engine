@@ -77,29 +77,31 @@ bool NodePointerProcessor::handleTouch(PointerEvent& event, bool& handled) {
         if (event.readCurrentTouch && !event.readCurrentTouch(event)) return false;
         input->setDispatchingTouch(event.getTouch());
     }
-    const auto finish = [&] {
-        bool ok = true;
-        if (end && event.finishTouchEnd) ok = event.finishTouchEnd(event);
-        if (end) { event.overrideHitWorldPoint = previousOverride; event.hasHitWorldPoint = previousHit; event.hitWorldX = previousX; event.hitWorldY = previousY; }
-        if (ok) input->setDispatchingTouch(nullptr);
-        return ok;
-    };
-    bool ok;
-    try { ok = deliver(event, owner); }
-    catch (...) { if (end) finish(); throw; }
-    if (end) { if (!finish()) return false; }
-    else if (!start && !move && ok) input->setDispatchingTouch(nullptr);
-    if (!ok) return false;
-    handled = start || move; return true;
+    const bool delivered = deliver(event, owner);
+    if (end) {
+        // Restore the adapted event even when its listener failed.
+        const bool restored = !event.finishTouchEnd || event.finishTouchEnd(event);
+        event.overrideHitWorldPoint = previousOverride;
+        event.hasHitWorldPoint = previousHit;
+        event.hitWorldX = previousX;
+        event.hitWorldY = previousY;
+        if (!restored) return false;
+        input->setDispatchingTouch(nullptr);
+    } else if (!start && !move && delivered) {
+        input->setDispatchingTouch(nullptr);
+    }
+    if (!delivered) return false;
+    handled = start || move;
+    return true;
 }
 bool NodePointerProcessor::handle(PointerEvent& event, bool touch, bool& handled) {
     handled = false;
     if (touch) {
-        bool ok;
-        try { ok = handleTouch(event, handled); }
-        catch (...) { size_t index = 0; bool ignored = false; claims(PointerEventDispatcher::Claim::CLEAR, 0, index, ignored); throw; }
-        if (!ok) { size_t index = 0; bool ignored = false; claims(PointerEventDispatcher::Claim::CLEAR, 0, index, ignored); }
-        return ok;
+        if (handleTouch(event, handled)) return true;
+        size_t index = 0;
+        bool ignored = false;
+        claims(PointerEventDispatcher::Claim::CLEAR, 0, index, ignored);
+        return false;
     }
     auto* owner = node(); auto* input = owner->getRuntimeEventProcessor();
     if (event.type == "mouse-enter-window") { input->setMouseOutsideWindow(false); return true; }

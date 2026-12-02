@@ -37,9 +37,12 @@ function installNodeTouchFixture(cc, native) {
         if (native) { send('nativeOnly', 'native-only', 0, 0, 71, cold); send('cleanupNativeActive', 'native-cancel', 0, 0, 71, cold); send('cleanupEmpty', 'cleanup', 0, 0, 71, cold); }
         cases.miss = true;
         const events = [];
+        let fromInputHost = false;
         const record = event => {
             check(event instanceof EventTouch && event.touch instanceof Touch && event.target === a && event.currentTarget === a, 'touch class/identity');
-            check(event.getTouches()[0] === event.touch && event.getAllTouches().length === 0 && event.simulate === false && event.bubbles, 'touch arrays/defaults');
+            const all = event.getAllTouches();
+            check(event.getTouches()[0] === event.touch && (fromInputHost ? all.length === 1 && all[0] === event.touch : all.length === 0)
+                && event.simulate === false && event.bubbles, 'touch arrays/defaults');
             if (event.type === 'touch-end') check(event._hitTestWorldPoint instanceof Vec2 && Number.isFinite(event._hitTestWorldPoint.x), 'end world point');
             trace.push(event.type); events.push(event);
         };
@@ -92,12 +95,16 @@ function installNodeTouchFixture(cc, native) {
         const failing = () => { throw sentinel; };
         const failSend = (name, type) => {
             let caught; globalThis.cc._throw = error => errors.push(error);
+            fromInputHost = native;
             try {
-                if (native) { const value = runNativeNodeTouch(a, type, 0, 0, 71).split(',').map(Number); check(value[0] === 0, name + ' ignored'); counts[name] = value[2]; }
+                // The input host owns error reporting and dispatcher recovery.
+                if (native) { const value = runNativeInputDispatch(a, type, 0, 0).split(',').map(Number); check(value[0] === 0, name + ' ignored'); counts[name] = value[1]; }
                 else dispatch(scriptEvent(type));
             } catch (error) { caught = error; }
-            finally { globalThis.cc._throw = originalThrow; }
-            check(native ? errors.pop() === sentinel && !errors.length : caught === sentinel, name + ' identity');
+            finally { globalThis.cc._throw = originalThrow; fromInputHost = false; }
+            check(native ? caught === undefined && errors.length === 1 && errors[0] === sentinel : caught === sentinel,
+                name + ' identity; thrown=' + String(caught) + ', reported=' + errors.map(value => value === sentinel ? 'sentinel' : String(value)));
+            errors.length = 0;
         };
         a.on('touch-start', failing); failSend('startFailure', 'touch-start'); a.off('touch-start', failing);
         check(a.eventProcessor._dispatchingTouch && !a.eventProcessor.claimedTouchIdList.length, 'start failure state');
@@ -115,6 +122,26 @@ function installNodeTouchFixture(cc, native) {
         try { dispatch(badWorld); } catch (error) { worldCaught = error; }
         check(worldCaught === sentinel && writes === 2 && a.eventProcessor._dispatchingTouch && !a.eventProcessor.claimedTouchIdList.length, 'world restore failure ordering');
         cases.worldFailure = true;
+        const restoreError = {}, touchOrder = [], bothFail = scriptEvent('touch-end');
+        let stored = previous;
+        Object.defineProperty(bothFail, '_hitTestWorldPoint', {
+            get() { return stored; },
+            set(value) {
+                if (value === previous) { touchOrder.push('restore'); throw restoreError; }
+                touchOrder.push('install'); stored = value;
+            },
+        });
+        const rejectEnd = () => { touchOrder.push('listener'); throw sentinel; };
+        dispatch(scriptEvent('touch-start'));
+        a.on('touch-end', rejectEnd);
+        let combinedError;
+        try { dispatch(bothFail); } catch (error) { combinedError = error; }
+        finally { a.off('touch-end', rejectEnd); }
+        check(touchOrder.join() === 'install,listener,restore' && combinedError === restoreError, 'combined touch failure: ' + touchOrder);
+        check(a.eventProcessor._dispatchingTouch && !a.eventProcessor.claimedTouchIdList.length, 'combined failure clears claims after restore');
+        dispatch(scriptEvent('touch-start')); dispatch(scriptEvent('touch-end'));
+        check(!a.eventProcessor._dispatchingTouch && !a.eventProcessor.claimedTouchIdList.length, 'retry after combined failure');
+        cases.combinedFailure = touchOrder;
         if (native) {
             const mutateID = event => { event.touch.getID = () => 93; };
             a.on('touch-start', mutateID); send('nativeIDOverride', 'touch-start'); a.off('touch-start', mutateID);

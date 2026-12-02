@@ -6,7 +6,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
-#include <stdexcept>
 
 int cocos_main(int, const char**) { return 0; }
 namespace {
@@ -128,10 +127,10 @@ void reentryAndFailures() {
     check(!arena.dispatcher.dispatch(event, next) && arena.dispatcher.depth() == 1, "failed handler must leave recovery to input dispatcher");
     arena.dispatcher.onThrowException(); check(arena.dispatcher.depth() == 0 && arena.dispatcher.list(2).size() == 1, "exception recovery changed pending removals");
     upper->callback = {}; arena.send("mouse-up"); check(arena.dispatcher.list().size() == 1, "next successful dispatch did not flush pending removal");
-    upper->callback = [](auto&, bool&) -> bool { throw std::runtime_error("native callback"); };
+    upper->callback = [](auto&, bool&) { return false; };
     const auto references = upper->getRefCount();
-    try { arena.send("mouse-up"); check(false, "native callback did not throw"); } catch (const std::runtime_error&) {}
-    check(upper->getRefCount() == references, "throwing handler leaked its transient reference");
+    event.type = "mouse-up";
+    check(!arena.dispatcher.dispatch(event, next) && upper->getRefCount() == references, "failed handler leaked its transient reference");
     arena.dispatcher.onThrowException();
 }
 void lifetimesAndDetachedTrees() {

@@ -65,11 +65,18 @@ int main() {
         second->setActiveInHierarchy(true); second->getRuntimeEventProcessor()->setEnabled(true);
         auto* secondProcessor = new cc::NodePointerProcessor(second, input); secondProcessor->addRef(); input.add(secondProcessor);
         on(second, "mouse-move", [](auto&) { return true; });
-        auto* failure = new Listener([](auto&) -> bool { throw 42; }); failure->addRef(); failure->callback = 42;
+        bool leaveFailed = false;
+        auto* failure = new Listener([&](auto&) { leaveFailed = true; return false; });
+        failure->addRef();
+        failure->callback = 42;
         first->getRuntimeEventProcessor()->listeners(false).on("mouse-leave", failure); failure->release();
-        const auto references = first->getRefCount(); bool threw = false;
-        try { send("mouse-move"); } catch (int value) { threw = value == 42; input.onThrowException(); }
-        check(threw && first->getRefCount() == references, "hover pin leaked after native listener exception");
+        const auto references = first->getRefCount();
+        cc::PointerEvent moveToSecond;
+        moveToSecond.type = "mouse-move";
+        moveToSecond.x = moveToSecond.y = .5;
+        bool continueMove = true;
+        check(!input.dispatch(moveToSecond, continueMove) && leaveFailed && first->getRefCount() == references, "hover pin leaked after listener failure");
+        input.onThrowException();
         first->getRuntimeEventProcessor()->listeners(false).off("mouse-leave", 42, 0);
         second->destroyImmediate(); secondProcessor->release(); second->release();
         // Native geometry and live Mask ancestry, without any script hit hook.

@@ -28,8 +28,13 @@ if (process.env.CC_NATIVE_FRAME_COVERAGE === '1' && native) {
     for (const line of log.split(/\r?\n/)) {
         if (!line.startsWith('FRAME_COVERAGE ')) continue;
         const value = JSON.parse(line.slice('FRAME_COVERAGE '.length));
-        if (value.kind === 'node-touch-before') { assert.equal(pending, undefined); pending = value.frame; }
-        if (value.kind === 'node-touch-after') { assert.equal(value.frame, pending); records.push({ frame: value.frame, scripts: value.scripts }); pending = undefined; }
+        if (value.kind === 'node-touch-before' || value.kind === 'input-dispatch-before') {
+            assert.equal(pending, undefined); pending = value;
+        }
+        if (value.kind === 'node-touch-after' || value.kind === 'input-dispatch-after') {
+            assert.equal(value.frame, pending.frame); assert.equal(value.kind, pending.kind.replace('before', 'after'));
+            records.push({ frame: value.frame, scripts: value.scripts }); pending = undefined;
+        }
     }
     const names = Object.keys(samples[0].counts); assert.equal(records.length, names.length * 2); assert.equal(pending, undefined);
     for (const [index, record] of records.entries()) {
