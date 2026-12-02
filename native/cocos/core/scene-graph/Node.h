@@ -639,6 +639,7 @@ protected:
 
 private:
     friend class NodeCloneContext;
+    friend class Canvas;
     friend class Prefab;
     static index_t getIdxOfChild(const ccstd::vector<IntrusivePtr<Node>> &, Node *);
 
@@ -715,7 +716,7 @@ private:
     ccstd::vector<Component *> _uiComponents;
 #endif
     bool canAttachComponent() const;
-    bool attachCreatedComponent(Component *component);
+    bool attachCreatedComponent(Component *component, bool notify = true);
     void notifyUITransformChanged();
     void clearOwnedComponents();
     bool onPreDestroyResult() override;

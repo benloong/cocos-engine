@@ -31,6 +31,7 @@
 #include "2d/framework/RenderRoot2D.h"
 #include "2d/framework/UIComponentType.h"
 #include "2d/framework/UIRenderer.h"
+#include "2d/framework/UITransform.h"
 #include "base/StringUtil.h"
 #include "core/component/Component.h"
 #include "core/component/ComponentScheduler.h"
@@ -649,13 +650,24 @@ bool Node::attachComponent(Component *component) {
     return component->_node == this;
 }
 
-bool Node::attachCreatedComponent(Component *created) {
+bool Node::attachCreatedComponent(Component *created, bool notify) {
     IntrusivePtr<Component> component;
     component.swap(&created); // Take the reference returned by Component::create.
+    auto *canvas = Component::cast<Canvas>(component.get());
+    if (notify && (canvas || Component::cast<RenderRoot2D>(component.get())) &&
+        !getComponent<UITransform>() && !addComponent<UITransform>()) return false;
     if (!attachComponent(component.get())) return false;
-    if (auto *canvas = Component::cast<Canvas>(component.get())) {
+    if (canvas) {
         canvas->ensureRenderRoot();
         if (component->getNode() != this) return false;
+    }
+    if (notify) {
+        auto *processor = getRuntimeEventProcessor(false);
+        if (processor && processor->listeners(false).has("component-added")) {
+            RuntimeEventTarget::Event event;
+            event.arguments[0] = static_cast<CCObject *>(component.get());
+            if (!processor->emit("component-added", event) || component->getNode() != this) return false;
+        }
     }
     if (isActiveInHierarchy()) {
         auto *runtime = NodeActivator::getRuntime();

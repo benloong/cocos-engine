@@ -11,6 +11,8 @@ export function bindCanvas (declaration: any): any {
     const parent = Object.getPrototypeOf(Object.getPrototypeOf(declaration));
     const type = registerUIComponent('Canvas', declaration, () => {}, ['alignCanvasWithScreen', 'cameraComponent', 'renderMode'],
         { parent, methods: [] });
+    // The native composition drops RenderRoot2D from the public constructor chain.
+    type._requireComponent = declaration._requireComponent;
     const proto = type.prototype;
     proto._onResizeCamera = function () {
         const scale = legacyCC.view.getScaleY();

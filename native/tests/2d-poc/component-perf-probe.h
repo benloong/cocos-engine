@@ -1003,7 +1003,16 @@ static bool readNativeActivationDepth(se::State& s) {
 }
 SE_BIND_FUNC(readNativeActivationDepth)
 
+static bool addNativeUITransform(se::State& s) {
+    cc::Node* node = nullptr;
+    if (s.args().size() != 1 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node) return false;
+    s.rval().setBoolean(node->addComponent<cc::UITransform>() != nullptr);
+    return true;
+}
+SE_BIND_FUNC(addNativeUITransform)
+
 static bool registerProbe(se::Object* global) {
+    if (!global->defineFunction("addNativeUITransform", _SE(addNativeUITransform))) return false;
     if (!global->defineFunction("readNativeActivationDepth", _SE(readNativeActivationDepth))) return false;
     if (!global->defineFunction("saveNativeHeapSnapshot", _SE(saveNativeHeapSnapshot))) return false;
     if (!global->defineFunction("pumpNativeFrameTasks", _SE(pumpNativeFrameTasks))) return false;

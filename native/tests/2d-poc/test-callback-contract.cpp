@@ -1,11 +1,15 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
 #include <string>
+#include "2d/framework/Canvas.h"
+#include "2d/framework/UITransform.h"
 #include "core/component/ComponentScheduler.h"
 #include "core/component/NodeActivator.h"
 #include "core/component/ScriptComponent.h"
 #include "core/scene-graph/Node.h"
+#include "core/scene-graph/NodeEventProcessor.h"
 
 int cocos_main(int, const char **) { return 0; }
 namespace {
@@ -129,6 +133,61 @@ void directMountContract() {
               "retry uses the mounted instance and preserves one-shot hook state");
     }
     cc::NodeActivator::setRuntime(nullptr);
+}
+
+struct AddedListener final : cc::RuntimeEventTarget::Listener {
+    std::function<bool(cc::Component *)> receive;
+    bool invoke(const cc::RuntimeEventTarget::Event &event) override {
+        auto *object = std::get_if<cc::CCObject *>(&event.arguments[0]);
+        check(object && cc::CCObject::cast<cc::Component>(*object), "component-added carries a live Component");
+        return receive(static_cast<cc::Component *>(*object));
+    }
+};
+void componentAddedContract() {
+    cc::Node host("direct add notifications");
+    cc::NodeActivator activator({[](cc::Component *, bool) { return true; }, [](cc::Node *, bool) { return true; }});
+    check(activator.activateNode(&host, true), "activate event host");
+    cc::NodeActivator::setRuntime(&activator);
+    cc::IntrusivePtr<AddedListener> listener(new AddedListener());
+    listener->callback = 1;
+    host.getRuntimeEventProcessor()->listeners(false).on("component-added", listener.get());
+    listener->receive = [&](cc::Component *component) {
+        auto *script = cc::Component::cast<cc::ScriptComponent>(component);
+        check(script && host.getScriptComponent(script->getScriptClassId()) == component && component->getNode() == &host,
+              "listener sees the mounted instance");
+        calls += script->getScriptClassId();
+        if (script->getScriptClassId() == "outer") return host.addScriptComponent("inner", Hook::LOAD) != nullptr;
+        return script->getScriptClassId() != "failed";
+    };
+    calls.clear();
+    check(!host.addScriptComponent("failed", Hook::LOAD) && calls == "failed" &&
+              host.getScriptComponent("failed")->getRefCount() == 1,
+          "failed notification retains the slot and skips activation");
+    calls.clear();
+    check(host.addScriptComponent("outer", Hook::LOAD) &&
+              calls == "outerinnerinner:" + std::to_string(Hook::LOAD) + ";outer:" + std::to_string(Hook::LOAD) + ";",
+          "reentrant addition activates the inner component before the outer one");
+    listener->receive = [&](cc::Component *component) { return host.removeComponent(component); };
+    check(!host.addScriptComponent("removed", Hook::LOAD) && !host.getScriptComponent("removed"), "listener can detach before activation");
+    cc::NodeActivator::setRuntime(nullptr);
+
+    cc::Node canvasHost("dependency notifications");
+    canvasHost.getRuntimeEventProcessor()->listeners(false).on("component-added", listener.get());
+    calls.clear();
+    listener->receive = [&](cc::Component *component) {
+        if (cc::Component::cast<cc::UITransform>(component)) {
+            calls += "layout";
+            check(!canvasHost.getComponent<cc::Canvas>(), "failed prerequisite precedes canvas insertion");
+            return false;
+        }
+        check(component == canvasHost.getComponent<cc::Canvas>(), "only the public canvas announces its addition");
+        calls += "canvas";
+        return true;
+    };
+    check(!canvasHost.addComponent<cc::Canvas>() && canvasHost.getComponent<cc::UITransform>() &&
+              !canvasHost.getComponent<cc::Canvas>() && calls == "layout",
+          "dependency failure leaves only the layout mounted");
+    check(canvasHost.addComponent<cc::Canvas>() && calls == "layoutcanvas", "retry reuses the layout and keeps the composed root silent");
 }
 
 void activationContract() {
@@ -284,6 +343,7 @@ void interruptionContract() {
 int main() {
     cc::ScriptComponent::setActivationCallback(activate);
     directMountContract();
+    componentAddedContract();
     activationContract();
     // No activation hooks in these frame-only receivers.
     cc::ScriptComponent::setFrameCallbacks({nullptr, invoke});

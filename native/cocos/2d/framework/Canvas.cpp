@@ -68,12 +68,14 @@ RenderRoot2D *Canvas::ownedRoot() const {
 
 void Canvas::ensureRenderRoot() {
     if (!_node || !isObjectValid(this, true)) return;
-    if (!_node->getComponent<UITransform>()) _node->addComponent<UITransform>();
+    // Restored canvases can lack their layout. Repair internal state without
+    // publishing a second public addition during restoration.
+    if (!_node->getComponent<UITransform>() && !_node->attachCreatedComponent(Component::create<UITransform>(), false)) return;
     if (!_node) return;
     auto *root = _node->getComponent<RenderRoot2D>();
     if (!root) {
-        root = _node->addComponent<RenderRoot2D>(true);
-        if (root) _rootId = root->getComponentId();
+        root = Component::create<RenderRoot2D>(true);
+        if (root && _node->attachCreatedComponent(root, false)) _rootId = root->getComponentId();
     }
 }
 
