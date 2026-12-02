@@ -4,7 +4,14 @@ const assert = require('node:assert/strict'), vm = require('node:vm');
 const { spawn, spawnSync, execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '../../..');
 const fixture = path.join(__dirname, 'ccobject-lifecycle-baseline-fixture.js');
-const source = fs.readFileSync(fixture, 'utf8');
+let source = fs.readFileSync(fixture, 'utf8');
+const extensionArg = process.argv.find(value => value.startsWith('--extension='))?.slice(12);
+const extension = extensionArg && path.resolve(__dirname, extensionArg);
+if (extension) {
+    assert.equal(path.dirname(extension), __dirname, 'Extension must be a local test fixture');
+    assert.ok(path.basename(extension).endsWith('-fixture.js'));
+    source += '\n' + fs.readFileSync(extension, 'utf8');
+}
 const cases = vm.runInNewContext(source + '\nccObjectLifecycleCaseNames()');
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
@@ -18,7 +25,8 @@ assert.ok(!selected || cases.includes(selected), 'Unknown case');
 const requested = selected ? [selected] : cases;
 const report = { sourceCommit: git('rev-parse', 'HEAD'), productTree: git('rev-parse', 'HEAD:native/cocos'),
     productDiff: git('diff', 'HEAD', '--name-only', '--', 'cocos', 'native/cocos', 'pal', 'exports', 'cc.config.json'),
-    command: process.argv.slice(2), fixture: { path: path.relative(root, fixture), sha256: hash(fixture) },
+    command: process.argv.slice(2), fixture: { path: path.relative(root, fixture), sha256: crypto.createHash('sha256').update(source).digest('hex'),
+        ...(extension ? { extension: path.relative(root, extension), extensionSHA256: hash(extension) } : {}) },
     runnerSHA256: hash(__filename), startedUTC: new Date().toISOString(), cases: [], completed: false };
 assert.equal(report.productDiff, '', 'Baseline requires unchanged product sources');
 const output = path.join(directory, 'results.json');

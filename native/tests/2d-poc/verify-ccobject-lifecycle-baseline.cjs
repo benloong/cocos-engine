@@ -51,13 +51,34 @@ function compare(web, native) {
         counts: Object.fromEntries(['equal', 'different', 'unavailable-both'].map(status => [status, cases.filter(row => row.status === status).length])), cases,
         architectureAccepted: false, lifecycleAligned: false, realNonV8Validated: false };
 }
-module.exports = { validate, differences, verifyWeb, compare };
+function comparePublicTypes(web, native) {
+    const extension = fs.readFileSync(path.join(__dirname, 'ccobject-lifecycle-public-types-fixture.js'), 'utf8');
+    const expected = [...vm.runInNewContext(source + '\n' + extension + '\nccObjectLifecycleCaseNames()')];
+    for (const report of [web, native]) {
+        assert.equal(report.completed, true); assert.equal(report.productDiff, '');
+        assert.deepEqual(report.cases.map(value => value.case), expected);
+        assert.ok(report.cases.every(value => value.status === 'observed'));
+    }
+    assert.equal(web.fixture.sha256, native.fixture.sha256);
+    for (const value of native.cases) assert.equal(value.process.exitCode, 0);
+    for (const name of ['asset-TextureBase-inherited', 'asset-SimpleTexture-inherited']) {
+        const value = web.cases.find(row => row.case === name);
+        assert.deepEqual(value.trace.slice(0, 2), [['inherited-destroy-first', 'return', true], ['inherited-destroy-repeat', 'return', false]]);
+        assert.equal(value.states.committed.valid, false);
+    }
+    assert.equal(web.cases.find(row => row.case === 'object-retained-name').states.retained.name, '');
+    const cases = web.cases.map((value, index) => ({ case: value.case, differences: differences(value, comparable(native.cases[index])) }));
+    return { fixtureSHA256: web.fixture.sha256, counts: { equal: cases.filter(value => !value.differences.length).length,
+        different: cases.filter(value => value.differences.length).length }, cases, lifecycleAligned: false };
+}
+module.exports = { validate, differences, verifyWeb, compare, comparePublicTypes };
 if (require.main === module) {
-    const [webFile, nativeFile, output] = process.argv.slice(2);
+    const [webFile, nativeFile, output, option] = process.argv.slice(2);
     assert.ok(webFile, 'Expected Web report, optionally Native report and comparison output');
-    const web = JSON.parse(fs.readFileSync(webFile)); verifyWeb(web);
+    const web = JSON.parse(fs.readFileSync(webFile));
+    if (option !== '--public-types') verifyWeb(web);
     if (nativeFile) {
-        assert.ok(output); const result = compare(web, JSON.parse(fs.readFileSync(nativeFile)));
+        assert.ok(output); const result = (option === '--public-types' ? comparePublicTypes : compare)(web, JSON.parse(fs.readFileSync(nativeFile)));
         fs.writeFileSync(output, JSON.stringify(result, null, 2) + '\n'); console.log('R1_LIFECYCLE_DIFF ' + JSON.stringify(result.counts));
     } else console.log('R1_WEB_BASELINE_VERIFIED cases=' + web.cases.length);
 }

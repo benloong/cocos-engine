@@ -23,36 +23,49 @@
       "cases": [
         {
           "name": "object-initial-request",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "object-immediate-fields",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "object-pre-error-retry",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "object-destruct-error-retry",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "object-fixed-batch",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "object-nested-flush",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "object-immediate-queued",
+          "cohort": "primary",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "object-retained-name",
+          "cohort": "public-types",
           "web": "observed",
           "native": "observed"
         }
@@ -81,131 +94,157 @@
       "cases": [
         {
           "name": "component-construction",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "component-constructor-error",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "component-mount-events",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "component-disabled-load",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "component-unloaded-destroy",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "component-normal-destroy",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "component-destroy-error-retry",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "component-pre-error-retry",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "component-disable-error-request",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "component-disable-error-immediate",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "component-removed-error",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "component-self-disable",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "activation-preload-batch-error",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "activation-preload-direct-error",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "activation-load-batch-error",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "activation-load-direct-error",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "activation-enable-batch-error",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "activation-enable-direct-error",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "activation-cancel",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "activation-enable-error-recovery",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "frame-normal-order",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "frame-start-error",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "frame-update-error",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "frame-late-error",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "frame-add-during-update",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "component-timers",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -250,16 +289,19 @@
       "cases": [
         {
           "name": "node-destroy-order",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "node-destroy-event-error",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "node-destroy-mutates-children",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -288,6 +330,7 @@
       "cases": [
         {
           "name": "asset-Prefab",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -316,6 +359,7 @@
       "cases": [
         {
           "name": "asset-Prefab",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -344,11 +388,13 @@
       "cases": [
         {
           "name": "scene-destroy",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         },
         {
           "name": "scene-replace",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -379,6 +425,7 @@
       "cases": [
         {
           "name": "asset-Asset",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -407,6 +454,7 @@
       "cases": [
         {
           "name": "asset-BufferAsset",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -435,6 +483,7 @@
       "cases": [
         {
           "name": "asset-EffectAsset",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -463,6 +512,7 @@
       "cases": [
         {
           "name": "asset-ImageAsset",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -485,6 +535,7 @@
       "cases": [
         {
           "name": "asset-JsonAsset",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -513,6 +564,7 @@
       "cases": [
         {
           "name": "asset-Material",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -541,6 +593,7 @@
       "cases": [
         {
           "name": "asset-RenderTexture",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -569,6 +622,7 @@
       "cases": [
         {
           "name": "asset-SceneAsset",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -645,8 +699,15 @@
       "cases": [
         {
           "name": "asset-SimpleTexture",
+          "cohort": "primary",
           "web": "unavailable",
           "native": "unavailable"
+        },
+        {
+          "name": "asset-SimpleTexture-inherited",
+          "cohort": "public-types",
+          "web": "observed",
+          "native": "observed"
         }
       ],
       "coverage": "see-case-status",
@@ -673,6 +734,7 @@
       "cases": [
         {
           "name": "asset-TextAsset",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -701,6 +763,7 @@
       "cases": [
         {
           "name": "asset-Texture2D",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -729,8 +792,15 @@
       "cases": [
         {
           "name": "asset-TextureBase",
+          "cohort": "primary",
           "web": "unavailable",
           "native": "unavailable"
+        },
+        {
+          "name": "asset-TextureBase-inherited",
+          "cohort": "public-types",
+          "web": "observed",
+          "native": "observed"
         }
       ],
       "coverage": "see-case-status",
@@ -757,6 +827,7 @@
       "cases": [
         {
           "name": "asset-TextureCube",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -798,6 +869,7 @@
       "cases": [
         {
           "name": "asset-BitmapFont",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -826,6 +898,7 @@
       "cases": [
         {
           "name": "asset-Font",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -854,6 +927,7 @@
       "cases": [
         {
           "name": "asset-LabelAtlas",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -895,6 +969,7 @@
       "cases": [
         {
           "name": "asset-SpriteAtlas",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -924,6 +999,7 @@
       "cases": [
         {
           "name": "asset-SpriteFrame",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -952,6 +1028,7 @@
       "cases": [
         {
           "name": "asset-TTFFont",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -980,6 +1057,7 @@
       "cases": [
         {
           "name": "builtin-Graphics",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -1042,6 +1120,7 @@
       "cases": [
         {
           "name": "builtin-Label",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -1070,6 +1149,7 @@
       "cases": [
         {
           "name": "builtin-Mask",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -1098,6 +1178,7 @@
       "cases": [
         {
           "name": "builtin-RichText",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -1126,6 +1207,7 @@
       "cases": [
         {
           "name": "builtin-Sprite",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -1171,6 +1253,7 @@
       "cases": [
         {
           "name": "builtin-UIOpacity",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -1216,6 +1299,7 @@
       "cases": [
         {
           "name": "builtin-Canvas",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -1244,6 +1328,7 @@
       "cases": [
         {
           "name": "builtin-RenderRoot2D",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -1324,6 +1409,7 @@
       "cases": [
         {
           "name": "builtin-UITransform",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }
@@ -1379,8 +1465,15 @@
       ],
       "jsb": "cocos/ui/button.jsb.ts",
       "scope": "in-scope",
-      "cases": [],
-      "coverage": "targeted-cases-open",
+      "cases": [
+        {
+          "name": "builtin-Button",
+          "cohort": "public-types",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
       "allLifecyclePathsAccepted": false
     },
     {
@@ -1562,8 +1655,15 @@
       ],
       "jsb": "cocos/ui/toggle-container.jsb.ts",
       "scope": "in-scope",
-      "cases": [],
-      "coverage": "targeted-cases-open",
+      "cases": [
+        {
+          "name": "builtin-ToggleContainer",
+          "cohort": "public-types",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
       "allLifecyclePathsAccepted": false
     },
     {
@@ -1584,8 +1684,15 @@
       ],
       "jsb": "cocos/ui/toggle.jsb.ts",
       "scope": "in-scope",
-      "cases": [],
-      "coverage": "targeted-cases-open",
+      "cases": [
+        {
+          "name": "builtin-Toggle",
+          "cohort": "public-types",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
       "allLifecyclePathsAccepted": false
     },
     {
@@ -1635,8 +1742,15 @@
       ],
       "jsb": "cocos/ui/widget.jsb.ts",
       "scope": "in-scope",
-      "cases": [],
-      "coverage": "targeted-cases-open",
+      "cases": [
+        {
+          "name": "builtin-Widget",
+          "cohort": "public-types",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
       "allLifecyclePathsAccepted": false
     },
     {
@@ -1659,8 +1773,15 @@
       "cases": [
         {
           "name": "asset-MaterialInstance",
+          "cohort": "primary",
           "web": "unavailable",
           "native": "unavailable"
+        },
+        {
+          "name": "asset-MaterialInstance",
+          "cohort": "public-types",
+          "web": "observed",
+          "native": "observed"
         }
       ],
       "coverage": "see-case-status",
@@ -1703,6 +1824,7 @@
       "cases": [
         {
           "name": "builtin-Camera",
+          "cohort": "primary",
           "web": "observed",
           "native": "observed"
         }

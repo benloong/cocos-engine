@@ -28,7 +28,7 @@
 | 生成绑定为主，manual 仅窄适配 | 未满足，R3 起 |
 | 真实非 V8 后端闭环 | 未取证，R3 |
 | 可复跑的回归套件 | 未满足：`native/tests/unit-test/src/component_test.cpp` 仍整体在注释块中，2d-poc 用例依赖冻结材料且未接入仓库的 ON/OFF 持续验证 |
-| 整个 CCObject 对象系统生命周期与 Web 一致 | 未对齐；2026-12-02 已采集 72 项 Web/Native ON/OFF 基线、完整 Web 复跑和无 VM C++ 基类探针，ON 有 17 项差异；逐子类及其他配置仍开放，见 [R1 实测记录](native-r1-script-contract.md#ccobject-全对象系统的-web-实测基线与-native-差异2026-12-02)、§6.0、§6.6 |
+| 整个 CCObject 对象系统生命周期与 Web 一致 | 未对齐；2026-12-02 已采集 72 项 Web/Native ON/OFF 基线、完整 Web 复跑和无 VM C++ 基类探针，ON 有 17 项差异；另有 8 项类型入口补采全部相同。逐子类及其他配置仍开放，见 [R1 实测记录](native-r1-script-contract.md#ccobject-全对象系统的-web-实测基线与-native-差异2026-12-02)、§6.0、§6.6 |
 
 P2 实现基线为 v4 提交 `52f799d64d`（2026-11-25）。P3 本地验收记录见第 11 节。第 2 节记录当前运行路径，第 3–10 节描述目标职责，第 11 节列出各阶段的交付与验收。整帧目标及阶段依赖见[总计划](native-frame-runtime-plan.md)。
 

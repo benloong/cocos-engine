@@ -1,6 +1,6 @@
 'use strict';
 const { test } = require('node:test'), assert = require('node:assert/strict'), path = require('node:path');
-const { verifyWeb, validate, compare, differences } = require('./verify-ccobject-lifecycle-baseline.cjs');
+const { verifyWeb, validate, compare, differences, comparePublicTypes } = require('./verify-ccobject-lifecycle-baseline.cjs');
 const evidence = path.join(__dirname, '../../../docs/acceptance/native-r1-20261202');
 const web = require(path.join(evidence, 'ccobject-web-release.json'));
 const native = require(path.join(evidence, 'ccobject-native-release.json'));
@@ -24,4 +24,12 @@ test('changed flags, callback order, return values and fixture identity are dete
     const reordered = structuredClone(web); reordered.cases[0].trace.reverse(); assert.throws(() => verifyWeb(reordered));
     const changed = structuredClone(web); changed.cases[0].trace[1][2] = true; assert.throws(() => verifyWeb(changed));
     modified.fixture.sha256 = 'mismatched'; assert.throws(() => compare(web, modified), /Fixtures differ/);
+});
+test('public namespace, inherited texture lifecycle and Native UI types have actual paired captures', () => {
+    const w = require(path.join(evidence, 'ccobject-public-types-web.json'));
+    const n = require(path.join(evidence, 'ccobject-public-types-native.json'));
+    assert.deepEqual(comparePublicTypes(w, n).counts, { equal: 8, different: 0 });
+    const missing = structuredClone(w); missing.cases.pop(); assert.throws(() => comparePublicTypes(missing, n));
+    const changed = structuredClone(n); changed.cases[1].states.pending.flags = 0;
+    assert.equal(comparePublicTypes(w, changed).counts.different, 1);
 });

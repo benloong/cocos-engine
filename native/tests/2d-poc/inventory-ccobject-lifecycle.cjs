@@ -35,9 +35,11 @@ nativeFiles.push('native/cocos/core/data/Object.h', 'native/cocos/renderer/core/
 const nativeClasses = nativeFiles.flatMap(file => [...fs.readFileSync(path.join(root, file), 'utf8')
     .matchAll(/class\s+(?:CC_DLL\s+)?(\w+)(?:\s+final)?\s*:\s*public\s+(\w+)/g)]
     .map(match => ({ name: match[1], parent: match[2], header: file })));
-const [webFile, nativeFile, output] = process.argv.slice(2);
+const [webFile, nativeFile, output, extraWebFile, extraNativeFile] = process.argv.slice(2);
 if (!output) throw Error('Expected Web report, Native report and inventory output');
 const web = JSON.parse(fs.readFileSync(webFile)), native = JSON.parse(fs.readFileSync(nativeFile));
+const cohorts = [{ name: 'primary', web, native }];
+if (extraWebFile && extraNativeFile) cohorts.push({ name: 'public-types', web: JSON.parse(fs.readFileSync(extraWebFile)), native: JSON.parse(fs.readFileSync(extraNativeFile)) });
 const aliases = { Camera: 'CameraComponent', Font: 'FontAsset', BitmapFont: 'BitmapFontAsset' };
 const excluded = new Set(['SpriteRenderer', 'ModelRenderer', 'UIStaticBatch', 'UIMeshRenderer', 'UIComponent', 'LabelOutline', 'LabelShadow']);
 const rows = declarations.filter(item => family.has(item.name)).map(item => {
@@ -48,11 +50,16 @@ const rows = declarations.filter(item => family.has(item.name)).map(item => {
                 : item.name === 'Component' ? web.cases.filter(value => /^(component|activation|frame)-/.test(value.case)).map(value => value.case)
                     : web.cases.filter(value => value.case === 'asset-' + item.name || value.case === 'builtin-' + item.name).map(value => value.case);
     const isExcluded = excluded.has(item.name) || item.tags.includes('experimental') || item.tags.includes('deprecated');
+    const extraCases = cohorts.slice(1).flatMap(cohort => cohort.web.cases.filter(value => caseNames.includes(value.case)
+        || value.case === 'builtin-' + item.name || value.case === 'asset-' + item.name + '-inherited'
+        || (item.name === 'CCObject' && value.case.startsWith('object-'))).map(value => ({ name: value.case, cohort: cohort.name,
+        web: value.status, native: cohort.native.cases.find(other => other.case === value.case)?.status })));
+    const covered = caseNames.length || extraCases.length;
     return { ...item, native: candidates, jsb: fs.existsSync(path.join(root, item.ts.replace(/\.ts$/, '.jsb.ts'))) ? item.ts.replace(/\.ts$/, '.jsb.ts') : null,
         scope: isExcluded ? 'excluded-by-existing-scope-or-class-tag' : 'in-scope',
-        cases: caseNames.map(name => ({ name, web: web.cases.find(value => value.case === name)?.status,
-            native: native.cases.find(value => value.case === name)?.status })),
-        coverage: isExcluded ? 'excluded' : caseNames.length ? 'see-case-status' : item.name === 'UIRenderer' ? 'inherited-through-concrete-renderers' : 'targeted-cases-open',
+        cases: [...caseNames.map(name => ({ name, cohort: 'primary', web: web.cases.find(value => value.case === name)?.status,
+            native: native.cases.find(value => value.case === name)?.status })), ...extraCases],
+        coverage: isExcluded ? 'excluded' : covered ? 'see-case-status' : item.name === 'UIRenderer' ? 'inherited-through-concrete-renderers' : 'targeted-cases-open',
         allLifecyclePathsAccepted: false };
 });
 const nativeFamily = new Set(['CCObject']);

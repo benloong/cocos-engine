@@ -67,7 +67,7 @@
     },
     {
       "name": "ccobject-inventory.json",
-      "sha256": "334b1c5e6476760e3674c12dad4c5fccdbbed82a7148daf8b715f788450c4b34"
+      "sha256": "d1f40ca23b147d8b2b739dc609a555e77f13a7117f49857c39b7be22ea5d05e9"
     },
     {
       "name": "ccobject-native-off-logs.json.gz",
@@ -84,6 +84,22 @@
     {
       "name": "ccobject-native-release.json",
       "sha256": "c729f53a84b09e77d1717c3f45c5e40797d5a5070947634b5df71bb1d69268f9"
+    },
+    {
+      "name": "ccobject-public-types-comparison.json",
+      "sha256": "1dd095ff39c13fac82ab89a585ac5545a0132dcf06751b46dc61d47c6430a130"
+    },
+    {
+      "name": "ccobject-public-types-logs.json.gz",
+      "sha256": "457564ea4ed5b8907f8750980b84195b4db934c5cd73db08b95ed6e72cfa6a72"
+    },
+    {
+      "name": "ccobject-public-types-native.json",
+      "sha256": "9ab494de631f743bc1e53d96def2ec3e3e7bb135a8b4f5433d657ede1d3267f5"
+    },
+    {
+      "name": "ccobject-public-types-web.json",
+      "sha256": "14b7e7617b7aa65bae0768b265b5b573b74e840a26c13ca32b00aff162faffac"
     },
     {
       "name": "ccobject-web-build.json",
@@ -105,5 +121,12 @@
       "name": "ccobject-web-repeat.json",
       "sha256": "191c8126d9d2e48f486327782b77dc561e533b0535a7fc4d684dba86e91052d8"
     }
-  ]
+  ],
+  "primaryCheckpoint": "63b9d86920",
+  "publicTypeExtension": {
+    "cases": 8,
+    "webNativeEqual": 8,
+    "sourceCommit": "63b9d869205ca54945e90be2a3fcf1e9b302e117",
+    "meaning": "Alternative namespace and inherited calls close the three primary constructor-route gaps; original unavailable records are preserved"
+  }
 }
