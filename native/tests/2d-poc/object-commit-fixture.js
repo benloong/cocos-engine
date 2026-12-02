@@ -786,6 +786,37 @@ function installObjectCommitFixture(cc, mode, override) {
                     check(owner._atlasView === undefined && owner._configRevision === undefined && owner._configView === undefined, 'bitmap cached views cleared'); equal(order.splice(0), ['apply'], 'bitmap apply selection');
                 }
                 cases.objectCommit = true;
+                if (mode === 'ON') {
+                    // These boundaries throw in the frozen Web lifecycle probe.
+                    let failHook = 'destroy', destroyed = 0;
+                    class CleanupTransport extends cc.Component {
+                        onDisable() { if (failHook === 'disable') throw sentinel; }
+                        onDestroy() { ++destroyed; if (failHook === 'destroy') throw sentinel; }
+                    }
+                    cc._decorator.ccclass('R1CleanupTransport')(CleanupTransport);
+                    const host = new cc.Node('cleanup transport'); director.getScene().addChild(host);
+                    const first = host.addComponent(CleanupTransport); first.destroy();
+                    failed = attempt('componentDestroyOriginalException', () => jsb.Node._requestDestruction());
+                    check(failed.threw && failed.error === sentinel && first.isValid && first.node === host && destroyed === 1, 'onDestroy failure propagates before release');
+                    failHook = '';
+                    call('componentDestroyOriginalRetry', () => jsb.Node._requestDestruction());
+                    check(!first.isValid && destroyed === 2, 'onDestroy failed queue item retries');
+                    const second = host.addComponent(CleanupTransport); failHook = 'disable';
+                    failed = attempt('componentDisableOriginalException', () => second._destroyImmediate());
+                    check(failed.threw && failed.error === sentinel && second.isValid && destroyed === 2, 'onDisable failure prevents destroy hook and completion');
+                    failHook = ''; call('componentDisableOriginalRetry', () => second._destroyImmediate());
+                    check(!second.isValid && destroyed === 3, 'onDisable cleanup retry'); host._destroyImmediate();
+                    let failEnable = true, activeEvents = 0;
+                    class EnableTransport extends cc.Component { onEnable() { if (failEnable) throw sentinel; } }
+                    cc._decorator.ccclass('R1EnableTransport')(EnableTransport);
+                    const inactive = new cc.Node('enable transport'); inactive.active = false; director.getScene().addChild(inactive);
+                    inactive.addComponent(EnableTransport);
+                    inactive.on(cc.Node.EventType.ACTIVE_IN_HIERARCHY_CHANGED, () => { ++activeEvents; });
+                    failed = attempt('componentEnableOriginalException', () => { inactive.active = true; });
+                    check(failed.threw && failed.error === sentinel && activeEvents === 0, 'failed activation does not publish a following active event');
+                    failEnable = false; inactive.active = false; inactive.active = true; inactive._destroyImmediate();
+                    cases.cleanupActivationTransport = true;
+                }
             })();
         }
         cases.math = true;

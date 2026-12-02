@@ -9482,15 +9482,18 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         }
         const auto error = catcher.Exception();
         catcher.Reset();
-        const bool report = destroyed || (truth(arg(2)) && (isEvent(0, "__preload") || isEvent(1, "onLoad")));
+        const bool report = truth(arg(2)) && (isEvent(0, "__preload") || isEvent(1, "onLoad"));
         Value runtime, state, caller;
         bool forwarded = get(js(componentState), "legacy", runtime);
         if (forwarded && !report) {
             forwarded = get(js(componentState), "activationState", state) && get(state, "caller", caller);
             if (forwarded && truth(caller))
                 forwarded = get(state, "caller", caller) && set(caller, "error", error);
-            else if (forwarded)
-                forwarded = dynamic(runtime, "_throw", {error}, ignored);
+            else if (forwarded) {
+                isolate()->ThrowException(error);
+                catcher.ReThrow();
+                return false;
+            }
         } else if (forwarded)
             forwarded = dynamic(runtime, "_throw", {error}, ignored);
         if (!forwarded) {

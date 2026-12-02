@@ -128,9 +128,9 @@ b0fb946ac3 的产品代码、专用投影测试和该节点新增验收文件均
 接续 hook 查询提交 ce2ea60f01。[结果/源码及 SDK 门禁记录](acceptance/native-r1-20261202/cleanup-result-contract.json)、[原始日志（含失败与修正）](acceptance/native-r1-20261202/cleanup-result-contract-logs.json.gz)。本节点补齐清理回调到 Native 提交边界的结果；Director 至宿主 RAF 队列的终端返回另补节点，不宣称全 R1 签收。
 
 - deferred::Callbacks 的 component/nodeEvent/releaseNode、脚本提交函数、flush、CCObject/Component/Node::destroyImmediate、CCObject::deferredDestroy 及 Root::frameMove 传递 bool 完成状态。false 时不设置 Destroyed、不继续后续脚本；Director 的现有阶段/场景入口立即退出。失败批次保留失败项及后续项，排在该批新请求之前，既有 owning 引用随队列移动，成功项不回放。
-- Node 的旧 onPreDestroy bool 是 destroyByParent 载荷，不能当成功标志。保护型 onPreDestroyResult 分开表达完成状态，保留旧载荷语义且不导出到脚本。子树/组件局部快照用 IntrusivePtr 保活，错误退出也正常释放；Node 组件主数组尚未迁移，仍是 R2 任务。
+- Node 的旧 onPreDestroy bool 是 destroyByParent 载荷，不能当成功标志。内部完成状态入口 onPreDestroyResult 分开表达完成状态，保留旧载荷语义且不导出到脚本。子树/组件局部快照用 IntrusivePtr 保活，错误退出也正常释放；Node 组件主数组尚未迁移，仍是 R2 任务。
 - Native 绑定和现有快路径返回真实清理结果；不再把错误上报后伪装完成。Node 输入处理的“未接管”与“已进入但失败”也分别表达，失败不走兼容回放。成功前不移除组件包装保活或释放 Node 壳缓存。薄壳仅撤掉清理分派的吞错 catch，保留原来的 finally 顺序；实际业务仍在 Native。
-- 不再忽略销毁期间 onDisable/onDestroy 的 false；报告并继续的既有用户 onDestroy 边界仍由适配器以 true 表达。VM 适配已解除表示没有脚本工作进入，Native 引用继续清理，不把缺少适配器误作失败而滞留队列。
+- 不再忽略销毁期间 onDisable/onDestroy 的 false；当时保留了用户 onDestroy 的报告后继续规则；该规则在后续公开对照中确认不符合 Web，已在下述适配边界节点纠正。VM 适配已解除表示没有脚本工作进入，Native 引用继续清理，不把缺少适配器误作失败而滞留队列。
 - CMake/SWIG 再生绑定的 out 规则保留脚本 void API，Native false 直接交给绑定错误返回；未手改生成文件。原始 se/对象融合、共享缓冲区 getter/actor/布局、CCObject 的 se 身份和原有包含边均保留。没有新增 se API，未改 Web、Platform 或脚本后端。
 
 无 VM 合同覆盖 Object、5类 Component 失败边界、3类 Node/子树失败、FIFO 新请求/重试、解除适配后的引用释放，并验证 Root 在清理失败后不进入未初始化的渲染路径。真实 V8 在 Director OFF 和 ON 验证原始异常、停止、完成位、重试、FIFO 与 void API；ON 的裸适配探针各两次新进程。正常 SceneRuntime、NodeTouchState、ObjectCommit 各两轮同进程 VM 通过；原组件/RichText GC 集成也通过。ObjectCommit 首轮因旧断言期待“报告后继续”失败，按已有 Web 异常中止/重试证据增强为原始 Symbol、未完成位及显式重试检查，保留旧非 ON 分支和失败日志。
@@ -150,6 +150,16 @@ b0fb946ac3 的产品代码、专用投影测试和该节点新增验收文件均
 原清理/帧/查询合同和组件/Director 模型复测通过；SceneRuntime 与增强后的 ObjectCommit 在原已登记 SDK 下各两轮 VM 通过。语言棘轮仍为 RTTI 26、Exception 37、既有 Curve 错误1，10条融合包含边仅诊断。未改共享缓冲区、Web、Platform 或脚本后端，clang-format 12.0.1 改动范围与生成绑定检查通过。
 
 本轮 hook 查询、清理适配/提交和宿主结果链已补齐；整个 R1、完整 Web 生命周期、真实非 V8、新 SDK 指纹及整帧/发布验收仍按各自门禁跟踪。公开差分不得用旧17项计数冒充本轮复测结果。
+
+## 激活与清理适配边界复核节点（2026-12-02）
+
+接续 0717177704。[源码、合同和回归结果](acceptance/native-r1-20261202/activation-cleanup-results.json)、[日志（含首次薄壳测试失败及修正）](acceptance/native-r1-20261202/activation-cleanup-results-logs.json.gz)。公开72项补采发现此前将用户 onDestroy 视为“报告后继续”的判断错误：原始 Web 向调用方传播异常，阻止销毁提交并允许重试。旧验收文件保留其当时源码与结论，不再将该结论视为 Web 合同。
+
+实际 component.jsb.ts 薄壳与原有 Native 快路径均只保留 preload/onLoad 批量调用的报告并继续规则；onEnable/onDisable/onDestroy 失败沿用既有 caller 信封或挂起异常，返回失败，不增加 se API、异常存储或隔离接口。Node 在激活返回失败时停止自己的后续激活通知，用 IntrusivePtr 保活代替该入口的 C++ try/catch；未修改共享缓冲区、actor 或脚本身份。
+
+新增测试直接抽取并转译生产薄壳 dispatcher，在真实 V8 的原有 se 通用路径验证清理4种组合（onDisable/onDestroy × 有无 caller），保留原 Symbol、停止后续回调与完成标志、显式重试成功；批量 preload/onLoad 仍报告并继续。公开 ObjectCommit 的两轮 VM 通过实际快路径验证原 Symbol、失败队列重试及 onEnable 后续事件停止。SceneRuntime 两轮 VM、宿主队列两次新进程回归通过。语言扫描为64个翻译单元、RTTI 26、Exception 36、既有 Curve 编译错误1；10条包含边仅诊断。
+
+新 SDK 编译产物为2621783字节、指纹 0x8a49812fe1d3a81e，现有指纹检查退出1，未登记或绕过。公开差分将在干净源码检查点以该产物补采，仅作为功能诊断，不等于整帧/发布验收。R2/R4 的对象图、资源、字段及阶段重试语义，真实非 V8 和其余 R1 门禁继续保持未关。
 
 ## 约束：沿用原始 se，不新增功能
 

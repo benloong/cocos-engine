@@ -201,14 +201,13 @@ if (nativeActivation) {
             return true;
         } catch (error) {
             // The old preload/load batch reports a failing item and continues.
-            if (event === ActivationEvent.Destroy || event === 'onDestroy'
-                || (value && (event === ActivationEvent.Preload || event === '__preload'
-                    || event === ActivationEvent.Load || event === 'onLoad'))) {
+            if (value && (event === ActivationEvent.Preload || event === '__preload'
+                || event === ActivationEvent.Load || event === 'onLoad')) {
                 legacyCC._throw(error);
                 return true;
             }
             if (activationState.caller) activationState.caller.error = error;
-            else legacyCC._throw(error);
+            else throw error;
             return false;
         }
     };
