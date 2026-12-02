@@ -683,13 +683,13 @@ void Node::setComponentUnmountedCallback(ComponentUnmountedCallback callback) {
 bool Node::removeComponent(Component *component) {
     auto it = std::find(_components.begin(), _components.end(), component);
     if (it == _components.end()) return false;
+    IntrusivePtr<Component> lifetime(*it);
     if (auto *runtime = NodeActivator::getRuntime()) {
         // onDisable can mutate the array, including removing this very entry.
         if (!runtime->componentWillUnmount(component)) return false;
         it = std::find(_components.begin(), _components.end(), component);
         if (it == _components.end()) return true;
     }
-    IntrusivePtr<Component> lifetime(std::move(*it));
     _components.erase(it);
     if (!!(component->_objFlags & Flags::IS_ON_LOAD_CALLED) || component->getTypeId() == Canvas::TYPE_ID) component->onDetach();
     component->_node = nullptr;

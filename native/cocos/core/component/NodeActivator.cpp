@@ -18,31 +18,15 @@ using Flags = CCObject::Flags;
 using Hook = Component::Hook;
 NodeActivator *runtimeActivator{nullptr};
 
-// Callbacks may remove the last owning reference from a Node or its parent.
-template <class T>
-struct Snapshot {
-    std::vector<T *> entries;
-    void append(T *item) {
-        entries.push_back(item);
-        item->addRef();
-    }
-    ~Snapshot() {
-        for (auto *item : entries) if (item) item->release();
-    }
-    Snapshot() = default;
-    Snapshot(const Snapshot &) = delete;
-    Snapshot &operator=(const Snapshot &) = delete;
-};
-
-struct Queue : Snapshot<Component> {
+struct Queue {
+    std::vector<IntrusivePtr<Component>> entries;
     size_t next{0};
     void cancel(Flags flag, Component *removed = nullptr) {
         for (size_t i = next; i < entries.size(); ++i) {
-            auto *component = entries[i];
+            auto *component = entries[i].get();
             if (component && (removed ? component == removed : (!component->getNode() || !component->getNode()->isActiveInHierarchy()))) {
                 component->_objFlags &= ~flag;
-                entries[i] = nullptr;
-                component->release();
+                entries[i].reset();
             }
         }
     }
@@ -65,16 +49,14 @@ void NodeActivator::setRuntime(NodeActivator *runtime) { runtimeActivator = runt
 struct NodeActivator::Transition {
     Transition *&top;
     Transition *previous;
-    Component *component;
+    IntrusivePtr<Component> component;
     bool enabling;
     Transition(Transition *&stack, Component *target, bool enabled)
     : top(stack), previous(stack), component(target), enabling(enabled) {
         top = this;
-        component->addRef();
     }
     ~Transition() {
         top = previous;
-        component->release();
     }
     static bool contains(Transition *stack, Component *target, bool enabled) {
         for (; stack; stack = stack->previous) {
@@ -134,7 +116,8 @@ bool NodeActivator::collect(Component *component, Task *task) {
     if (!(component->_objFlags & Flags::IS_PRELOAD_STARTED)) {
         component->_objFlags |= Flags::IS_PRELOAD_STARTED;
         if (hooks & Hook::PRELOAD) {
-            if (task) task->preload.append(component);
+            if (task)
+                task->preload.entries.emplace_back(component);
             else if (!invoke(component, Hook::PRELOAD, false)) return false;
         }
     }
@@ -142,24 +125,23 @@ bool NodeActivator::collect(Component *component, Task *task) {
     if (!(component->_objFlags & Flags::IS_ON_LOAD_STARTED)) {
         component->_objFlags |= Flags::IS_ON_LOAD_STARTED;
         if (task && (hooks & Hook::LOAD)) {
-            task->load.append(component);
+            task->load.entries.emplace_back(component);
         } else {
             if (!invoke(component, Hook::LOAD, false)) return false;
             component->_objFlags |= Flags::IS_ON_LOAD_CALLED;
         }
     }
     if (component->isEnabled() && active(component)) {
-        if (task && (hooks & Hook::ENABLE)) task->enable.append(component);
+        if (task && (hooks & Hook::ENABLE))
+            task->enable.entries.emplace_back(component);
         else return enable(component, false);
     }
     return true;
 }
 
 bool NodeActivator::activateComponent(Component *component) {
-    component->addRef();
-    const bool ok = collect(component, nullptr);
-    component->release();
-    return ok;
+    IntrusivePtr<Component> lifetime(component);
+    return collect(component, nullptr);
 }
 
 bool NodeActivator::componentWillUnmount(Component *component) {
@@ -186,18 +168,16 @@ bool NodeActivator::visit(Node *node, bool activating, Task *task) {
     if (!activating) node->_objFlags |= Flags::DEACTIVATING;
     node->setActiveInHierarchy(activating);
     bool ok = true;
-    Snapshot<Component> components;
-    for (Component *component : node->getComponents()) components.append(component);
-    for (auto *component : components.entries) {
+    const auto components = node->getComponents();
+    for (const auto &component : components) {
         if (component->getNode() != node) continue;
         if (!activating && !component->isEnabled()) continue;
         ok = activating ? collect(component, task) : setEffectiveEnabled(component, false);
         if (!ok || node->isActiveInHierarchy() != activating) break;
     }
     if (ok && node->isActiveInHierarchy() == activating) {
-        Snapshot<Node> children;
-        for (const auto &child : node->getChildren()) children.append(child.get());
-        for (auto *child : children.entries) {
+        const auto children = node->getChildren();
+        for (const auto &child : children) {
             if (child->getParent() != node || !(activating ? child->isActive() : child->isActiveInHierarchy())) continue;
             ok = visit(child, activating, task);
             if (!ok || node->isActiveInHierarchy() != activating) break;
@@ -214,8 +194,7 @@ bool NodeActivator::visit(Node *node, bool activating, Task *task) {
 bool NodeActivator::activateNode(Node *node, bool activating) {
     // A public activation listener may remove the last owning parent.
     // Zero-reference stack/internal nodes remain owned by their caller.
-    Snapshot<Node> lifetime;
-    if (node->getRefCount() != 0) lifetime.append(node);
+    IntrusivePtr<Node> lifetime(node->getRefCount() ? node : nullptr);
     if (!activating) {
         const bool ok = visit(node, false, nullptr);
         for (auto *task = _current; task; task = task->parent) {
@@ -237,7 +216,7 @@ bool NodeActivator::activateNode(Node *node, bool activating) {
         auto &queue = hook == Hook::PRELOAD ? task.preload : hook == Hook::LOAD ? task.load : task.enable;
         if (hook != Hook::PRELOAD) queue.sortByOrder();
         while (ok && queue.next < queue.entries.size()) {
-            auto *component = queue.entries[queue.next++];
+            auto *component = queue.entries[queue.next++].get();
             if (!component || !active(component) || !isObjectValid(component, true)) continue;
             ok = hook == Hook::ENABLE ? enable(component, true) : invoke(component, hook, true);
             if (ok && hook == Hook::LOAD) component->_objFlags |= Flags::IS_ON_LOAD_CALLED;
