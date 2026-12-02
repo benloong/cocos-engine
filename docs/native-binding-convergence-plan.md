@@ -54,6 +54,12 @@ R2 继续推进帧调度注册与回调的所有权、显式类型元数据、�
 
 `8d4534ac53` 对齐 Web 的 OneOffInvoker。onLoad 和 onEnable 分别按负、零、正执行顺序分组；一组返回就释放该组的引用。正顺序组中途失败时，该组已访问及待访问的组件仍被激活任务持有。后续失活会取消待执行项，reset 释放最后的任务引用。ON/OFF 回调合同对两种 hook 分别验证调用顺序和各步引用计数。严格玩家构建图中的 NodeActivator 重新编译成功。普通 Windows Release 重跑 83 个进程，全部正常退出；主表逐字段差异与上一节点相同（65 同、4 异、3 个双方入口不可用），补充公开入口 8/8、用户预销毁 3/3 一致。[构建、运行命令及哈希](acceptance/native-r2-20261202/activation-order-groups.json)
 
+**R2 组件继承查询（2026-12-02）**
+
+- `816e5f6f29` 将 `Node::getComponent<T>()` 改为按挂载顺序遍历，沿每个组件声明的 C++ 父类查找。Component、ScriptComponent 和 15 个内置组件有独立类型描述。回归覆盖 Toggle → Button、Sprite → UIRenderer、const 查询、原生扩展的多级继承、移除首个匹配项及返回相同 UI 编号的无关类型。ON/OFF 组件模型各 100 轮，克隆和 Prefab 基础用例各 50 轮，真实 VM 组件模型通过。
+- C++ 扩展以自身类型作为 `getComponent<T>()` 的查询目标时，在类的 protected 段写 `CC_DECLARE_COMPONENT_CLASS(MyComponent)`，在一个实现文件写 `CC_DEFINE_COMPONENT_CLASS(MyComponent, Base)`。父类参数对应实际的已登记父类。仅通过父类查询的派生实例可以沿用父类描述；按尚未声明的扩展类型查询会在编译时报错。用户脚本沿用现有 ScriptComponent 身份。SWIG 不导出类型描述。
+- 严格 Windows 玩家构建中，Canvas、UIRenderer、Mask 三个先前失败的目标文件编译成功。失败翻译单元从 72 降至 69，编译诊断从 372 降至 360。64 个核心翻译单元仍有 17 处 RTTI、26 处异常诊断及既有 Curve 编译错误。普通玩家 83 个进程正常退出，主表与上一节点逐字段相同，8 个公开入口和 3 种预销毁覆盖全部一致。克隆仍有独立的精确类型检查；未知派生类即使能按基类查询，也不能据此按基类复制。[运行与编译记录](acceptance/native-r2-20261202/component-class-query.json)
+
 ## 原始版本与对比口径（2026-12-02 统一）
 
 所有计划统一以提交 `d0a2554f5`（完整 SHA：`d0a2554f5c7bf049d234e2905e4048cd3154c01e`，Windows M0–M6 签收节点）为唯一原始版本。R0–R8、生命周期、整帧、2D、Prefab、输入及 Widget 的后续实施与约束审计均适用；此前使用其他提交作为“原始引擎/原始 se”的比较口径由此替代。
@@ -198,7 +204,7 @@ Native 内部通过 C++ 对象直接调用。用户通过生成绑定访问同�
 - **智能指针选择。** RefCounted 对象的 owning 关系优先使用 IntrusivePtr，不使用 shared_ptr 或 shared_ptr 自定义 deleter 再包一层计数。非 RefCounted 的独占对象可用 unique_ptr，共享对象可用 shared_ptr/weak_ptr；不因其为标准库类型而要求替换。`shared_ptr<vector<IntrusivePtr<Pass>>>` 共享的是非 RefCounted 容器，不等于 `shared_ptr<Pass>`。弱关系仍不得为方便查询升级为强引用。
 - **检查门禁。** 编译禁用 RTTI 和 C++ 异常，检查实际编译命令及继承的开启选项；Clang/GCC 验证 `-fno-rtti -fno-exceptions`，MSVC 关闭 `/GR` 和 C++ 异常展开并确认选项生效。配合源码/AST 检查生成代码、宏和模板展开，不能只搜索业务 cpp；对 shared_ptr 的别名、工厂和包装解析实际 pointee 类型，禁止其管理 RefCounted 子类，不禁止合适的非 RefCounted 用途。
 
-R0 审计时 Node 使用 `Component *` 数组。R2 提交 `c886b62c7a` 已将挂载槽位改为 `IntrusivePtr<Component>`，激活、调度、卸载及克隆的引用寿命已有回归测试。泛型组件查询、Node 与 Component 的精确克隆类型校验，以及完整玩家依赖中的 RTTI 和异常仍由 R2 构建门禁跟踪。见[完整构建诊断](acceptance/native-r2-20261202/strict-player-all-diagnostics.json)。
+R0 审计时 Node 使用 `Component *` 数组。R2 提交 `c886b62c7a` 已将挂载槽位改为 `IntrusivePtr<Component>`，激活、调度、卸载及克隆的引用寿命已有回归测试。`816e5f6f29` 已迁移泛型组件查询；Node 与 Component 的精确克隆类型校验、完整玩家依赖中的 RTTI 和异常仍由 R2 构建门禁跟踪。见[组件查询后的构建诊断](acceptance/native-r2-20261202/component-class-query.json)。
 
 ## 脚本边界先定义的合同
 
