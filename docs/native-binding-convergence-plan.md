@@ -104,6 +104,11 @@ R2 继续推进帧调度注册与回调的所有权、显式类型元数据、�
 - Windows Release 的 Component API ON、OFF 两个 C++ 配置各通过 10 个可执行测试，包括对象、激活与帧回调、失败清理、Node/Component 所有权、克隆、Prefab、事件、池及管线。两者的 Director 开关均为 OFF。另在 Component/Director ON 的真实玩家执行原 83 项生命周期用例和 1 项管线身份用例，84 个进程均正常退出。主表仍为 65 同、4 异、3 个双方入口不可用，公开类型 8/8、用户预销毁覆盖 3/3 一致。
 - 严格玩家构建图中，RefCounted、CCObject、Component/ScriptComponent、激活器、调度器、Node、克隆、Scene、Asset、Prefab、事件与 Director 共 15 个实际目标文件通过增量构建，逐文件复核了编译选项和产物哈希。64 个核心翻译单元的语言检查剩 5 处 RTTI（Root 池 4、原始 Platform 1）和 2 处触摸异常清理，另有未纳入玩家构建图的 Curve 单独编译错误。完整严格玩家仍有 60 个失败翻译单元，267 条诊断归并为 57 处。R2 退出门禁继续开放。[构建、合同、玩家与逐项对比证据](acceptance/native-r2-20261202/root-pipeline.json)
 
+### R2 触摸派发失败与对象清理（2026-12-03）
+
+- `46caa5de39` 将 Node 触摸监听与触点恢复的失败通过 `bool` 传回，移除了该路径的两处 C++ 异常清理。监听器和恢复 `_hitTestWorldPoint` 的 setter 先后抛出 JS 异常时，真实输入宿主向调用方传递后一个异常对象，清空触点认领，随后可以重新派发。修正了测试中绕开输入宿主的错误调用；修正后的夹具在变更前后、VM 重启前后均得到相同观测。C++ 回调通过返回 `false` 报告失败。
+- Windows Release 下 3 个 Native 合同在 ON/OFF 各通过一次，83 个生命周期玩家进程均正常退出。原主表 65 同、4 异、3 个双方入口不可用；公开类型 8/8、预销毁 3/3 一致。64 个核心翻译单元的扫描检出 5 处 RTTI、0 处 C++ Exception；Curve 仍有独立编译错误。完整严格玩家已编译 `NodePointerProcessor.cpp`，仍有 59 个翻译单元失败，265 条诊断归并为 55 处。R2 完整构建门禁待通过。[合同、构建与玩家实测](acceptance/native-r2-20261202/touch-dispatch-result.json)
+
 ## 原始版本与对比口径（2026-12-02 统一）
 
 所有计划统一以提交 `d0a2554f5`（完整 SHA：`d0a2554f5c7bf049d234e2905e4048cd3154c01e`，Windows M0–M6 签收节点）为唯一原始版本。R0–R8、生命周期、整帧、2D、Prefab、输入及 Widget 的后续实施与约束审计均适用；此前使用其他提交作为“原始引擎/原始 se”的比较口径由此替代。
