@@ -97,6 +97,13 @@ R2 继续推进帧调度注册与回调的所有权、显式类型元数据、�
 - 当前严格玩家有 60 个失败翻译单元，271 条诊断归并为 61 个位置。核心 64 个翻译单元剩 8 处 RTTI 和 2 处 Exception，另有 Curve 单独编译错误。RTTI 位于 Root 动态类型查询和原始 Platform 模板，两个 Exception 位置均在 NodePointerProcessor 的触摸失败清理路径。R2 仍待验收。
 - `9ca09061c8` 在原生模型和灯光分配、初始化回调返回后，按原类型键核对池实例，避免每次分配遍历全部脚本池。ON/OFF 回归覆盖初始化中销毁原池并以相同类型键重建，新池可查询，外层创建返回空。最终玩家的 83 个生命周期用例、两组池状态样本和完整严格构建均已复测，结果见同一记录的 `typedIndexFollowup`。
 
+**R2 管线类型查询与对象系统复验（2026-12-02，代码 `f857c14e1f`）**
+
+- Root 依据 Native 工厂的具体返回类型识别自定义管线，旧管线通过 Asset 继承元数据识别 Deferred 子类。RenderWindow 销毁离屏附件时沿用该类型信息。玩家实测 `root.pipeline`、`root.customPipeline` 和渲染工厂返回同一包装，脚本无法访问具体类型查询。XR 沿用首次进入时缓存的分类，本轮未实测 XR 设备。
+- 旧管线激活返回 false 时，已安装的运行时桥仍可调用。桥持有一个 IntrusivePtr，替换时解除旧 Asset 的反向指针。隐藏窗口测试覆盖普通管线及 Deferred 派生类的失败、替换后外部引用计数回落、调用方释放最后一个外部引用、Root 销毁和重复销毁。
+- Windows Release 的 Component API ON、OFF 两个 C++ 配置各通过 10 个可执行测试，包括对象、激活与帧回调、失败清理、Node/Component 所有权、克隆、Prefab、事件、池及管线。两者的 Director 开关均为 OFF。另在 Component/Director ON 的真实玩家执行原 83 项生命周期用例和 1 项管线身份用例，84 个进程均正常退出。主表仍为 65 同、4 异、3 个双方入口不可用，公开类型 8/8、用户预销毁覆盖 3/3 一致。
+- 严格玩家构建图中，RefCounted、CCObject、Component/ScriptComponent、激活器、调度器、Node、克隆、Scene、Asset、Prefab、事件与 Director 共 15 个实际目标文件通过增量构建，逐文件复核了编译选项和产物哈希。64 个核心翻译单元的语言检查剩 5 处 RTTI（Root 池 4、原始 Platform 1）和 2 处触摸异常清理，另有未纳入玩家构建图的 Curve 单独编译错误。完整严格玩家仍有 60 个失败翻译单元，267 条诊断归并为 57 处。R2 退出门禁继续开放。[构建、合同、玩家与逐项对比证据](acceptance/native-r2-20261202/root-pipeline.json)
+
 ## 原始版本与对比口径（2026-12-02 统一）
 
 所有计划统一以提交 `d0a2554f5`（完整 SHA：`d0a2554f5c7bf049d234e2905e4048cd3154c01e`，Windows M0–M6 签收节点）为唯一原始版本。R0–R8、生命周期、整帧、2D、Prefab、输入及 Widget 的后续实施与约束审计均适用；此前使用其他提交作为“原始引擎/原始 se”的比较口径由此替代。
