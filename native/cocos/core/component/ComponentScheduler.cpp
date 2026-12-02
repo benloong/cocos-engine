@@ -4,8 +4,6 @@
 #include "core/component/ComponentScheduler.h"
 
 #include <algorithm>
-#include <exception>
-#include "base/Log.h"
 
 namespace cc {
 namespace {
@@ -29,7 +27,6 @@ bool byOrderAndId(Component *a, Component *b) {
 
 void ComponentScheduler::Group::append(Component *component) {
     entries.push_back(component);
-    component->addRef();
 }
 
 void ComponentScheduler::Group::insertOrdered(Component *component) {
@@ -39,7 +36,6 @@ void ComponentScheduler::Group::insertOrdered(Component *component) {
     }
     const auto pos = std::lower_bound(entries.begin(), entries.end(), component, byOrderAndId);
     entries.insert(pos, component);
-    component->addRef();
 }
 
 void ComponentScheduler::Group::remove(Component *component, bool swapLast) {
@@ -53,18 +49,11 @@ void ComponentScheduler::Group::remove(Component *component, bool swapLast) {
     } else {
         entries.erase(pos);
     }
-    component->release();
 }
 
 void ComponentScheduler::Group::clear() {
-    for (auto *component : entries) component->release();
     entries.clear();
     next = 0;
-}
-
-void ComponentScheduler::Deferred::clear() {
-    for (const auto &entry : entries) entry.component->release();
-    entries.clear();
 }
 
 bool ComponentScheduler::registerHooks(Component *component, uint64_t registration) {
@@ -87,7 +76,6 @@ bool ComponentScheduler::enable(Component *component) {
     const auto registration = ++component->_frameRegistration;
     if (_updating) {
         _deferred.entries.push_back({component, registration});
-        component->addRef();
         return true;
     }
     return registerHooks(component, registration);
@@ -104,7 +92,6 @@ bool ComponentScheduler::remove(Component *component) {
     if (pos != pending.end()) {
         *pos = pending.back();
         pending.pop_back();
-        component->release();
     }
     _start[group].remove(component, true);
     _update[group].remove(component, group == 1);
@@ -116,7 +103,7 @@ bool ComponentScheduler::reset() {
     if (!invalidateScriptRuns()) return false;
     ++_generation;
     _updating = false;
-    _deferred.clear();
+    _deferred.entries.clear();
     for (auto *groups : {&_start, &_update, &_lateUpdate}) {
         for (auto &group : *groups) group.clear();
     }
@@ -147,12 +134,16 @@ ComponentScheduler::BatchResult ComponentScheduler::invokeScriptRun(Group &group
     constexpr size_t maxArguments = 256;
     const size_t limit = std::min(maxArguments, group.entries.size() - group.next);
     size_t count = 0;
-    auto **first = group.entries.data() + group.next;
-    while (count < limit && first[count]->getKind() == Component::Kind::Script && isObjectValid(first[count], true)) ++count;
+    std::array<Component *, maxArguments> receivers;
+    while (count < limit) {
+        auto *component = group.entries[group.next + count].get();
+        if (component->getKind() != Component::Kind::Script || !isObjectValid(component, true)) break;
+        receivers[count++] = component;
+    }
     if (count < 2) return BatchResult::UNAVAILABLE;
     ScriptRun run{&group, count};
     _runningRun = &run;
-    const auto result = _scriptBatch.invoke(first, count, hook, dt);
+    const auto result = _scriptBatch.invoke(receivers.data(), count, hook, dt);
     if (run.failed || result == BatchResult::FAILED || (result == BatchResult::CANCELLED && _runningRun)) {
         // A failure may leave a script exception pending. Do not call the
         // interrupt callback to ask how far it got, or retry individually.
@@ -181,22 +172,11 @@ bool ComponentScheduler::invoke(Groups &groups, Hook hook, double dt) {
                 if (generation != _generation) return true;
                 if (result != BatchResult::UNAVAILABLE) continue;
             }
-            auto *component = group.entries[group.next++];
+            const auto component = group.entries[group.next++];
             if (!isObjectValid(component, true)) continue;
             if (hook == Hook::START && !!(component->_objFlags & Flags::IS_START_CALLED)) continue;
-            // The callback can remove itself, destroy its Node, or reset all queues.
-            component->addRef();
-            bool completed = true;
-            try {
-                completed = component->invokeFrame(hook, dt);
-            } catch (const std::exception &error) {
-                CC_LOG_ERROR("Component %s frame hook %u failed: %s", component->getComponentId().c_str(),
-                             static_cast<unsigned>(hook), error.what());
-            } catch (...) {
-                CC_LOG_ERROR("Component %s frame hook %u failed", component->getComponentId().c_str(), static_cast<unsigned>(hook));
-            }
+            const bool completed = component->invokeFrame(hook, dt);
             if (completed && hook == Hook::START) component->_objFlags |= Flags::IS_START_CALLED;
-            component->release();
             if (!completed) return false;
             if (generation != _generation) return true;
         }

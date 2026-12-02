@@ -5,6 +5,7 @@
 
 #include <array>
 #include <vector>
+#include "base/Ptr.h"
 #include "core/component/Component.h"
 
 namespace cc {
@@ -45,9 +46,8 @@ private:
     // Entries each own one reference. next is the index after the item
     // currently in its callback, adjusted even for removals ahead of it.
     struct Group {
-        std::vector<Component *> entries;
+        std::vector<IntrusivePtr<Component>> entries;
         size_t next{0};
-        ~Group() { clear(); }
         void append(Component *component);
         void insertOrdered(Component *component);
         void remove(Component *component, bool swapLast);
@@ -56,12 +56,10 @@ private:
     using Groups = std::array<Group, 3>;
     struct Deferred {
         struct Entry {
-            Component *component;
+            IntrusivePtr<Component> component;
             uint64_t registration;
         };
         std::vector<Entry> entries;
-        ~Deferred() { clear(); }
-        void clear();
     };
     bool registerHooks(Component *component, uint64_t registration);
     bool invoke(Groups &groups, Component::Hook hook, double dt);
