@@ -30,7 +30,7 @@ Color rendererColor(UIRenderer *renderer) {
 }
 } // namespace
 
-Button::Button() : _target(this) {}
+Button::Button() : ExactObjectClass(CLASS), _target(this) {}
 Button::~Button() {
     releaseResources();
     _colors->release();

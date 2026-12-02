@@ -35,6 +35,8 @@ namespace cc {
 
 CC_DEFINE_COMPONENT_CLASS(UIRenderer, Component);
 
+UIRenderer::UIRenderer() : ExactObjectClass(CLASS) {}
+
 UIRenderer::~UIRenderer() {
     UIRendererManager::getInstance().removeRenderer(this);
     if (_baseEntity) { _baseEntity->setNode(nullptr); _baseEntity->release(); }

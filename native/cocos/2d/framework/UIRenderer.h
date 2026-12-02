@@ -55,7 +55,7 @@ protected:
 public:
     static constexpr uint32_t TYPE_ID = static_cast<uint32_t>(UIComponentTypeId::UIRenderer);
 
-    UIRenderer() = default;
+    UIRenderer();
     ~UIRenderer() override;
 
     uint8_t getLifecycleHooks() const override { return LOAD | ENABLE | DISABLE; }

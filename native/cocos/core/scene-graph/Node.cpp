@@ -26,7 +26,6 @@
 #include <algorithm>
 #include <cmath>
 #include <initializer_list>
-#include <typeinfo>
 #include <utility>
 #include "2d/framework/Canvas.h"
 #include "2d/framework/RenderRoot2D.h"
@@ -67,12 +66,13 @@ constexpr uint32_t NODE_SHARED_MEMORY_BYTE_LENGTH = 36;
 Node::ChildrenViewObserver childrenViewObserver{nullptr};
 } // namespace
 
+detail::ObjectClass Node::NODE_CLASS{nullptr};
+detail::ObjectClass Node::SCENE_CLASS{&NODE_CLASS};
+
 Node::Node() : Node(EMPTY_NODE_NAME) {
 }
 
-Node::Node(const ccstd::string &name) : Node(name, Kind::NODE) {}
-
-Node::Node(const ccstd::string &name, Kind kind) : _kind(kind) {
+Node::Node(const ccstd::string &name) : ExactObjectClass(NODE_CLASS) {
     _activeInHierarchy = 0;
     _active = 1;
     _isStatic = 0;
@@ -344,7 +344,7 @@ Node *Node::instantiate(Node *source, bool isSyncedNode) {
 }
 
 Node *Node::createCloneInstance() const {
-    if (typeid(*this) != typeid(Node)) return nullptr;
+    if (_exactClass != &NODE_CLASS) return nullptr;
 #if !defined(CC_NATIVE_COMPONENT_API)
     if (!_uiComponents.empty()) return nullptr;
 #endif

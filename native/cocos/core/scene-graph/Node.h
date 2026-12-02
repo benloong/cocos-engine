@@ -30,6 +30,7 @@
 #include "core/component/Component.h"
 // #include "core/event/Event.h"
 #include "core/data/Object.h"
+#include "core/data/ObjectClass.h"
 #include "core/event/EventTarget.h"
 #include "core/scene-graph/Layers.h"
 #include "core/scene-graph/NodeEnum.h"
@@ -61,7 +62,12 @@ class NodeScriptTransformState;
  */
 using TransformDirtyBit = TransformBit;
 
-class Node : public CCObject {
+class Node : public CCObject
+#ifndef SWIG
+,
+             protected virtual detail::ExactObjectClass
+#endif
+{
     IMPL_EVENT_TARGET_WITH_PARENT(Node, getParent)
     DECLARE_TARGET_EVENT_BEGIN(Node)
     TARGET_EVENT_ARG0(TouchStart)
@@ -148,7 +154,7 @@ public:
     Node();
     explicit Node(const ccstd::string &name);
     ~Node() override;
-    bool isSceneRoot() const { return _kind == Kind::SCENE; }
+    bool isSceneRoot() const { return _exactClass == &SCENE_CLASS; }
 
     virtual void onPostActivated(bool active) {}
 
@@ -623,6 +629,9 @@ public:
     }
 
 protected:
+#ifndef SWIG
+    using CloneClass = detail::ObjectClass;
+#endif
     virtual Node *createCloneInstance() const;
     uint32_t getClonePatch() const;
     virtual bool copyCloneState(Node &target, NodeCloneContext &context) const;
@@ -769,10 +778,11 @@ private:
     friend class NodeActivator;
     friend class Scene;
 
-    enum class Kind { NODE,
-                      SCENE };
-    Node(const ccstd::string &name, Kind kind);
-    const Kind _kind;
+#ifndef SWIG
+    static detail::ObjectClass NODE_CLASS;
+    static detail::ObjectClass SCENE_CLASS;
+    bool hasSameCloneClass(const Node &other) const { return _exactClass && _exactClass == other._exactClass; }
+#endif
 
     CC_DISALLOW_COPY_MOVE_ASSIGN(Node);
 };

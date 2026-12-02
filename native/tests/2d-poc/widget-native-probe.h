@@ -159,7 +159,7 @@ static uint32_t shellNodesCreated, shellNodesDestroyed;
 static cc::Scene* shellScenePeer; // Map key only, never dereferenced after creation.
 class ShellProbeNode final : public cc::Node {
 public:
-    explicit ShellProbeNode(const char* name, bool trackLifetime = true) : cc::Node(name), _trackLifetime(trackLifetime) {
+    explicit ShellProbeNode(const char* name, bool trackLifetime = true) : ExactObjectClass(CLASS), cc::Node(name), _trackLifetime(trackLifetime) {
         if (_trackLifetime) ++shellNodesCreated;
     }
     ~ShellProbeNode() override {
@@ -174,6 +174,7 @@ protected:
     }
 
 private:
+    inline static CloneClass CLASS{};
     // Lifetime assertions track the original diagnostic graph, not its copies.
     bool _trackLifetime;
 };

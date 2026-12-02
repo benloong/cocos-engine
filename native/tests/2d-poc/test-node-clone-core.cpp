@@ -22,6 +22,7 @@
 #include "bindings/jswrapper/SeApi.h"
 #include "core/Root.h"
 #include "core/assets/Material.h"
+#include "core/assets/Prefab.h"
 #include "core/assets/Texture2D.h"
 #include "core/builtin/BuiltinResMgr.h"
 #include "core/component/NodeActivator.h"
@@ -147,6 +148,84 @@ void graph(cc::SpriteFrame *frame, cc::Material *material, cc::SpriteAtlas *atla
     source->destroyImmediate();
     source->release();
 }
+struct CloneableNode : cc::Node {
+    inline static CloneClass CLASS{};
+    CloneableNode() : ExactObjectClass(CLASS) {}
+    cc::Node *createCloneInstance() const override {
+        auto *result = new CloneableNode();
+        result->addRef();
+        return result;
+    }
+};
+
+struct WrongCloneComponent final : cc::Component {
+    CC_DECLARE_COMPONENT_CLASS(WrongCloneComponent)
+    cc::Component *createCloneInstance() const override { return cc::Component::create<cc::Button>(); }
+};
+CC_DEFINE_COMPONENT_CLASS(WrongCloneComponent, cc::Component);
+
+void exactCloneClasses() {
+    using Error = cc::NodeCloneContext::Error;
+    CloneableNode source;
+    const cc::Node *erased = &source;
+    cc::NodeCloneContext valid;
+    auto *copy = valid.clone(erased);
+    check(copy && copy != erased, "registered non-final native node clones through a base pointer");
+    copy->destroyImmediate();
+    copy->release();
+
+    struct Unregistered final : CloneableNode {};
+    Unregistered unknown;
+    cc::NodeCloneContext missing;
+    erased = &unknown;
+    check(!missing.clone(erased) && missing.getError() == Error::UNSUPPORTED_NODE, "a derived node cannot inherit its parent's exact clone identity");
+
+    cc::NodeCloneContext::Adapter adapter;
+    adapter.createNode = [](void *, const cc::Node *, cc::NodeCloneContext &, bool &handled) -> cc::Node * {
+        handled = true;
+        auto *result = new cc::Node();
+        result->addRef();
+        return result;
+    };
+    cc::NodeCloneContext wrong(adapter);
+    check(!wrong.clone(&source) && wrong.getError() == Error::UNSUPPORTED_NODE, "reject wrong adapter result before copying node state");
+
+    cc::Prefab prefab;
+    cc::IntrusivePtr<CloneableNode> prefabSource(new CloneableNode());
+    prefabSource->setName("registered prefab");
+    prefab.setData(prefabSource.get());
+    check(prefab.compileCreateFunction(), "capture registered native node");
+    auto *cache = prefab.retainCache();
+    cc::IntrusivePtr<CloneableNode> redirect(new CloneableNode());
+    cc::NodeCloneContext sameRoot;
+    auto *reused = cc::Prefab::instantiateCache(cache, sameRoot, redirect.get());
+    check(reused == redirect.get() && reused->getName() == prefabSource->getName(), "redirect preserves exact registered node identity");
+    reused->release();
+    cc::IntrusivePtr<Unregistered> otherRoot(new Unregistered());
+    otherRoot->setName("untouched");
+    cc::NodeCloneContext wrongRoot;
+    check(!cc::Prefab::instantiateCache(cache, wrongRoot, otherRoot.get()) && wrongRoot.getError() == Error::INVALID_REDIRECT_ROOT,
+          "registered source rejects an unregistered derived redirect");
+    check(otherRoot->getName() == "untouched" && otherRoot->getRefCount() == 1, "wrong redirect remains intact");
+    cc::Prefab::releaseCache(cache);
+    prefab.destruct();
+
+    cc::Node host;
+    auto *component = host.addComponent<WrongCloneComponent>();
+    const auto refs = component->getRefCount();
+    {
+        cc::NodeCloneContext wrongComponent;
+        check(!wrongComponent.clone(&host) && wrongComponent.getError() == Error::UNSUPPORTED_COMPONENT, "reject wrong component factory result before copying state");
+    }
+    check(component->getNode() == &host && component->getRefCount() == refs, "failed construction preserves source ownership");
+
+    struct UnregisteredButton final : cc::Button {};
+    cc::Node buttonHost;
+    buttonHost.addComponent<UnregisteredButton>();
+    cc::NodeCloneContext buttonGraph;
+    check(!buttonGraph.clone(&buttonHost) && buttonGraph.getError() == Error::UNSUPPORTED_COMPONENT, "a Button subclass cannot silently clone as Button");
+}
+
 void scriptsAndFailure() {
     cc::Node source("user component");
     auto *script = source.addScriptComponent("Player", cc::Component::UPDATE, -3);
@@ -372,6 +451,7 @@ int main() {
     auto *atlas = new cc::SpriteAtlas();
     atlas->addRef();
     for (unsigned cycle = 0; cycle < 50; ++cycle) {
+        exactCloneClasses();
         graph(frame, material, atlas);
         scriptsAndFailure();
         ownedRuntimeGraphs();

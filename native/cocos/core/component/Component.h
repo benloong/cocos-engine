@@ -29,6 +29,7 @@
 #include <utility>
 #include <vector>
 #include "core/data/Object.h"
+#include "core/data/ObjectClass.h"
 
 namespace cc {
 
@@ -39,7 +40,12 @@ class NodeCloneContext;
  * Native component base. Every component has an identity and a Node owns
  * its mounted instances. The disabled API retains the legacy backend ABI.
  */
-class Component : public CCObject {
+class Component : public CCObject
+#ifndef SWIG
+,
+                  protected virtual detail::ExactObjectClass
+#endif
+{
 public:
     enum class Kind { Native,
                       Script };
@@ -140,9 +146,7 @@ public:
 
 protected:
 #ifndef SWIG
-    struct ComponentClass {
-        const ComponentClass *parent;
-    };
+    using ComponentClass = detail::ObjectClass;
     using RegisteredComponent = Component;
     static ComponentClass CLASS;
     virtual const ComponentClass &getComponentClass() const { return CLASS; }
@@ -180,6 +184,12 @@ protected:
     bool _enabled{true};
 
 private:
+#ifndef SWIG
+    const ComponentClass *getExactCloneClass() const {
+        const auto &declared = getComponentClass();
+        return declared.isFinal || &declared == _exactClass ? &declared : nullptr;
+    }
+#endif
     friend class ScriptComponent;
     explicit Component(Kind kind);
     friend class NodeCloneContext;
@@ -207,5 +217,5 @@ private:
         const ComponentClass &getComponentClass() const override { return CLASS; }
     #define CC_DEFINE_COMPONENT_CLASS(Cls, Base)                                   \
         static_assert(std::is_base_of_v<Base, Cls> && !std::is_same_v<Base, Cls>); \
-        cc::Component::ComponentClass Cls::CLASS { &Base::CLASS }
+        cc::Component::ComponentClass Cls::CLASS { &Base::CLASS, std::is_final_v<Cls> }
 #endif

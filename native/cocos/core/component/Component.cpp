@@ -25,7 +25,6 @@
 #include "core/component/Component.h"
 
 #include <cstdlib>
-#include <typeinfo>
 #include "core/Director.h"
 #include "core/Scheduler.h"
 #include "core/component/ComponentScheduler.h"
@@ -42,7 +41,7 @@ Component::ComponentClass Component::CLASS{nullptr};
 CC_DEFINE_COMPONENT_CLASS(ScriptComponent, Component);
 
 Component *Component::createCloneInstance() const {
-    return typeid(*this) == typeid(Component) ? Component::create<Component>() : nullptr;
+    return _exactClass == &CLASS ? Component::create<Component>() : nullptr;
 }
 
 uint32_t Component::getClonePatch() const {
@@ -62,7 +61,7 @@ bool Component::copyCloneState(Component &target, NodeCloneContext &context) con
 Component::Component() : Component(Kind::Native) {}
 
 Component::Component(Kind kind)
-: _kind(kind)
+: ExactObjectClass(CLASS), _kind(kind)
 #if defined(CC_NATIVE_COMPONENT_API)
   ,
   _componentId(nextComponentId())

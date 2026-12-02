@@ -1,7 +1,6 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "core/scene-graph/NodeCloneContext.h"
 
-#include <typeinfo>
 #include <utility>
 #include "core/component/Component.h"
 #include "core/component/ScriptComponent.h"
@@ -293,7 +292,7 @@ Node *NodeCloneContext::cloneGraph(const Node *source, bool dontSyncChildPrefab,
     if (!includeNode(source)) return nullptr;
     if (rootToRedirect) {
         if (!rootToRedirect->getRefCount() || !isObjectValid(rootToRedirect, true) || !!(rootToRedirect->_objFlags & CCObject::Flags::DESTROYING) ||
-            (typeid(*source) != typeid(Node) && typeid(*source) != typeid(*rootToRedirect)) || source->isChildOf(rootToRedirect)) {
+            (source->_exactClass != &Node::NODE_CLASS && !source->hasSameCloneClass(*rootToRedirect)) || source->isChildOf(rootToRedirect)) {
             _error = Error::INVALID_REDIRECT_ROOT;
             return nullptr;
         }
@@ -400,7 +399,7 @@ bool NodeCloneContext::constructNode(size_t index, Node *redirect) {
         handled = true;
     }
     if (!handled) target = pair.source->createCloneInstance();
-    if (!target || target == pair.source || (!reused && typeid(*target) != typeid(*pair.source))) {
+    if (!target || target == pair.source || (!reused && !pair.source->hasSameCloneClass(*target))) {
         if (target) target->release();
         _error = Error::UNSUPPORTED_NODE;
         return false;
@@ -418,13 +417,18 @@ bool NodeCloneContext::constructNode(size_t index, Node *redirect) {
 
 bool NodeCloneContext::constructComponent(size_t index) {
     auto &pair = _components[index];
+    const auto *sourceClass = pair.source->getExactCloneClass();
+    if (!sourceClass) {
+        _error = Error::UNSUPPORTED_COMPONENT;
+        return false;
+    }
     const auto *script = pair.source->getKind() == Component::Kind::Script ? static_cast<const ScriptComponent *>(pair.source) : nullptr;
     auto *target = !_capturing && script && _adapter.create ? _adapter.create(_adapter.data, script, *this) : pair.source->createCloneInstance();
     if (!target && !_capturing && script && _adapter.create) {
         _error = Error::COPY_FAILED;
         return false;
     }
-    if (!target || target->getNode() || typeid(*target) != typeid(*pair.source)) {
+    if (!target || target->getNode() || target->getExactCloneClass() != sourceClass) {
         if (target) target->release();
         _error = Error::UNSUPPORTED_COMPONENT;
         return false;
