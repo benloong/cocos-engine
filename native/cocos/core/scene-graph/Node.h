@@ -148,6 +148,7 @@ public:
     Node();
     explicit Node(const ccstd::string &name);
     ~Node() override;
+    bool isSceneRoot() const { return _kind == Kind::SCENE; }
 
     virtual void onPostActivated(bool active) {}
 
@@ -767,6 +768,11 @@ private:
 
     friend class NodeActivator;
     friend class Scene;
+
+    enum class Kind { NODE,
+                      SCENE };
+    Node(const ccstd::string &name, Kind kind);
+    const Kind _kind;
 
     CC_DISALLOW_COPY_MOVE_ASSIGN(Node);
 };

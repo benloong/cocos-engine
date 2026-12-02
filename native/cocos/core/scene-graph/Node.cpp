@@ -70,7 +70,9 @@ Node::ChildrenViewObserver childrenViewObserver{nullptr};
 Node::Node() : Node(EMPTY_NODE_NAME) {
 }
 
-Node::Node(const ccstd::string &name) {
+Node::Node(const ccstd::string &name) : Node(name, Kind::NODE) {}
+
+Node::Node(const ccstd::string &name, Kind kind) : _kind(kind) {
     _activeInHierarchy = 0;
     _active = 1;
     _isStatic = 0;
@@ -449,8 +451,7 @@ bool Node::copyCloneState(Node &target, NodeCloneContext &context) const {
 
 void Node::onHierarchyChangedBase(Node *oldParent) { // NOLINT(misc-unused-parameters)
     Node *newParent = _parent;
-    auto *scene = dynamic_cast<Scene *>(newParent);
-    if (isPersistNode() && scene == nullptr) {
+    if (isPersistNode() && (!newParent || !newParent->isSceneRoot())) {
         emit<RemovePersistRootNode>();
 #if CC_EDITOR
         debug::warnID(1623);
@@ -522,7 +523,7 @@ bool Node::notifyPostActivated(bool active) {
     if (active) {
         invalidateChildren(TransformBit::TRS);
         for (Component *component : _components) {
-            if (auto *renderer = dynamic_cast<UIRenderer *>(component)) renderer->markForUpdateRenderData();
+            if (auto *renderer = component->asUIRenderer()) renderer->markForUpdateRenderData();
         }
     }
     return true;

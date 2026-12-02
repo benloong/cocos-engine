@@ -96,6 +96,7 @@ public:
     virtual RenderEntity *getRenderEntity() const;
 
 protected:
+    UIRenderer *asUIRenderer() final { return this; }
     void invokeOnLoad() override { onAttach(); }
     void releaseResources() override;
     virtual void updateRenderer();

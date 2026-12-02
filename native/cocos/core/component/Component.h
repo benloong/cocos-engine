@@ -33,6 +33,7 @@ namespace cc {
 
 class Node;
 class NodeCloneContext;
+class UIRenderer;
 
 /**
  * Native component base. Every component has an identity and a Node owns
@@ -125,6 +126,7 @@ protected:
     virtual bool copyCloneState(Component &target, NodeCloneContext &context) const;
     virtual bool collectCloneDependencies(std::vector<const Node *> &) const { return true; }
     virtual bool ownsCloneRuntimeChild(const Node *) const { return false; }
+    virtual UIRenderer *asUIRenderer() { return nullptr; }
     // The activator and scheduler will call these at their respective
     // stages. Merely mounting a component never invokes a lifecycle hook.
     // true means this boundary completed (including a Web-style reported

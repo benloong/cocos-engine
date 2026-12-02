@@ -163,6 +163,7 @@ using namespace cc;
 %ignore cc::Node::getComponent;
 %ignore cc::Node::getComponents;
 %ignore cc::Node::getComponentVersion;
+%ignore cc::Node::isSceneRoot;
 %ignore cc::Node::addScriptComponent;
 %ignore cc::Node::getScriptComponent;
 %ignore cc::Node::getChildren;

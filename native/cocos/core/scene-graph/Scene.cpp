@@ -32,7 +32,7 @@
 namespace cc {
 
 Scene::Scene(const ccstd::string &name)
-: Node(name) {
+: Node(name, Kind::SCENE) {
     // _activeInHierarchy is initalized to 'false', so doesn't need to set it to false again
     //    _activeInHierarchy = false;
     if (Root::getInstance() != nullptr) {

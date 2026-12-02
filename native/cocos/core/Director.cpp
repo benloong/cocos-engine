@@ -58,7 +58,7 @@ int Director::addPersistRootNode(Node *node) {
         auto *parent = node->getParent();
         if (!parent)
             node->setParent(_scene);
-        else if (!dynamic_cast<Scene *>(parent))
+        else if (!parent->isSceneRoot())
             return 3801;
         else if (parent != _scene)
             return 3802;
