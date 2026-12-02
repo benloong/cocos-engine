@@ -1541,9 +1541,11 @@ bool Node::onPreDestroyResult() {
         }
     }
     if (auto *processor = getRuntimeEventProcessor(false)) processor->destroyPointerProcessors();
-    const auto children = _children;
-    for (const auto &child : children) {
-        if (child->getParent() == this && isObjectValid(child) && !deferred::isCommitting(child)) {
+    // Like Web, follow the live child list. Detaching from a destroying
+    // parent can clear the back pointer while leaving the child in its list.
+    for (size_t i = 0; i < _children.size(); ++i) {
+        const auto child = _children[i];
+        if (isObjectValid(child) && !deferred::isCommitting(child)) {
             if (!child->destroyImmediate()) return false;
         }
     }
