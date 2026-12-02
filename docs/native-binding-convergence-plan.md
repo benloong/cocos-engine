@@ -84,6 +84,12 @@ R2 继续推进帧调度注册与回调的所有权、显式类型元数据、�
 - 当前源码的普通 Windows Release 玩家 83 个进程全部正常退出。主表仍为 65 同、4 异、3 个双方入口不可用，8 个公开类型和 3 个用户预销毁用例均一致。按严格玩家 Node.cpp 的实际编译参数单独编译含模板调用的测试，MSVC 生成目标文件。完整严格玩家有 64 个失败翻译单元，290 条诊断归并为 77 个位置；最近一次 64 个核心翻译单元检查仍有 9 处 RTTI、15 处 Exception 和原有 Curve 独立编译错误。[源码、玩家和严格目标文件证据](acceptance/native-r2-20261202/node-predicate.json)
 - 禁用 RTTI/Exception 的完整玩家仍未链接。以 `d0a2554f5` 为基准，Platform 目录无改动。UniversalPlatform.cpp 自身在第 34 行实例化 `BasePlatform::getInterface<ISystem>() const`，其中的 `dynamic_cast` 触发 C4541。即使其余调用点全部迁移，该原始平台目标文件仍会在相同参数下失败。原计划的范围约束和完整玩家门禁均继续有效。
 
+**R2 输入回调的对象寿命（2026-12-02）**
+
+- `761abaa4c9` 让输入注册表直接持有 Native 节点处理器的 IntrusivePtr，移除、路由切换和正在执行的回调各自取得所需引用。节点路由身份由处理器构造时确定；独立处理器与适配的节点处理器继续使用原有注册顺序。触摸和鼠标按实际 UITransform 类型命中，坐标读取期间的卸载与销毁由局部强引用覆盖。
+- Component ON/OFF 各运行节点指针、输入注册表、Button、RichText、指针输入和组件对象模型 6 项。补齐坐标读取器的触发断言，实测回调内卸载 UITransform 后命中失败，数字类型 ID 相同的其他组件也不会参与命中。真实玩家在 VM 重启前后各验证 14 组注册表行为和 19 项 Button 输入操作。生命周期 83 个进程全部正常退出，主表 65 同、4 异、3 个双方入口不可用。
+- 完整严格玩家中的 PointerEventDispatcher.cpp 已生成目标文件；仍有 63 个失败翻译单元、283 条诊断、70 个独立位置。核心检查剩 8 处 RTTI、9 处 Exception 及原有 Curve 单独编译错误。其中 NodePointerProcessor 有两处涉及交付失败时的触摸结束和认领清理。[输入与生命周期验收](acceptance/native-r2-20261202/input-ownership.json)
+
 ## 原始版本与对比口径（2026-12-02 统一）
 
 所有计划统一以提交 `d0a2554f5`（完整 SHA：`d0a2554f5c7bf049d234e2905e4048cd3154c01e`，Windows M0–M6 签收节点）为唯一原始版本。R0–R8、生命周期、整帧、2D、Prefab、输入及 Widget 的后续实施与约束审计均适用；此前使用其他提交作为“原始引擎/原始 se”的比较口径由此替代。

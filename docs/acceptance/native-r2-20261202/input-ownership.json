@@ -1,0 +1,358 @@
+{
+  "source": "761abaa4c91c5e474ca2ab54b48f0d4cc6ac1003",
+  "productTree": "9cae63161b7137ad318e1f23f97b224a843cd17b",
+  "player": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\native-2d-m6-gpu.exe",
+    "sha256": "15e11352e7eb3fa9026c355199f8a2ae59c2549f7b5b39b1a3daa2068c20c740"
+  },
+  "sdk": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-pre-data\\src\\cocos-js\\cc.js",
+    "sha256": "a943c9a2656e8606634bf6ba8fa35b3926a176e8461c2c71c2e220542a043bd2"
+  },
+  "runs": [
+    {
+      "name": "main",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-input-ownership-main",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-pre-data"
+      ],
+      "cases": 72,
+      "allExitZero": true,
+      "counts": {
+        "equal": 65,
+        "different": 4,
+        "unavailable-both": 3
+      },
+      "fixtureSHA256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+      "resultsSHA256": "7607c5d1f27a6f6f27b0b4cdf4a84484235fe2c39e4fd13a5b73ed04c6a1a859"
+    },
+    {
+      "name": "public",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-input-ownership-public",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-pre-data",
+        "--extension=ccobject-lifecycle-public-types-fixture.js"
+      ],
+      "cases": 8,
+      "allExitZero": true,
+      "counts": {
+        "equal": 8,
+        "different": 0
+      },
+      "fixtureSHA256": "ae8bbfa2b6dc46686f2f3ba01569b20490200c95870d3bbf55a8604e7a6cee1b",
+      "resultsSHA256": "134bc1bfc11816d5e80ebdba5b7c1014d5a4fdb68b536c3f6507232036efdb1a"
+    },
+    {
+      "name": "pre",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-input-ownership-pre",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-pre-data",
+        "--extension=ccobject-script-pre-destroy-fixture.js"
+      ],
+      "cases": 3,
+      "allExitZero": true,
+      "counts": {
+        "equal": 3,
+        "different": 0
+      },
+      "fixtureSHA256": "fbf2f6a00c2ff7a07ffa715217499eb756fabc9a7482864b483096f9e3dc9a72",
+      "resultsSHA256": "a1ed243fbe2f75393c58e55b0399c1c4f0232ecf1c0f88e747aae1698a66679a"
+    }
+  ],
+  "strict": {
+    "target": "native-2d-m6-gpu",
+    "log": "native/tests/2d-poc/build/r2-input-ownership-strict.log",
+    "sha256": "85c422e0b5e2c22a9a5fa1f819a60b9e21b3d7aa82a02571cd28f98af9f3423f",
+    "linked": false,
+    "failedTranslationUnits": 63,
+    "compilerDiagnostics": 283,
+    "distinctNativeSourceSites": 70,
+    "diagnosticsOutsideNativeSources": 0,
+    "nowCompiledSince5b3753f31b": [
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/framework/Canvas.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/framework/UIRenderer.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/framework/RenderRoot2D.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/components/Mask.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/assets/Prefab.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/component/Component.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/scene-graph/Node.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/scene-graph/NodeCloneContext.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/input/PointerEventDispatcher.cpp.obj"
+    ],
+    "newlyFailedSince5b3753f31b": [],
+    "diagnostics": [
+      "native/cocos/2d/components/Label.cpp(337) C4541",
+      "native/cocos/2d/components/Label.cpp(358) C4530",
+      "native/cocos/2d/components/Label.cpp(377) C4541",
+      "native/cocos/2d/components/Label.cpp(526) C4541",
+      "native/cocos/2d/components/RichText.cpp(221) C4530",
+      "native/cocos/2d/components/RichText.cpp(327) C4530",
+      "native/cocos/2d/components/Sprite.cpp(304) C4541",
+      "native/cocos/2d/components/Sprite.cpp(57) C4541",
+      "native/cocos/2d/framework/Button.cpp(104) C4530",
+      "native/cocos/2d/framework/Toggle.cpp(43) C4530",
+      "native/cocos/2d/framework/ToggleContainer.cpp(27) C4530",
+      "native/cocos/2d/framework/UITransform.cpp(188) C4530",
+      "native/cocos/2d/framework/UITransform.cpp(211) C4530",
+      "native/cocos/2d/framework/Widget.cpp(181) C4530",
+      "native/cocos/2d/framework/Widget.cpp(275) C4530",
+      "native/cocos/2d/framework/WidgetManager.cpp(66) C4530",
+      "native/cocos/2d/framework/WidgetManager.cpp(83) C4530",
+      "native/cocos/2d/renderer/GraphicsMesh.cpp(33) C4530",
+      "native/cocos/base/Scheduler.cpp(175) C4541",
+      "native/cocos/base/Scheduler.cpp(203) C4541",
+      "native/cocos/base/Scheduler.cpp(251) C4541",
+      "native/cocos/bindings/manual/NativeNodeRuntime.cpp(3903) C4530",
+      "native/cocos/bindings/manual/NativeNodeRuntime.cpp(8545) C4530",
+      "native/cocos/bindings/manual/NativePrefabPlan.cpp(621) C4530",
+      "native/cocos/bindings/manual/NativePrefabPlan.cpp(652) C4530",
+      "native/cocos/bindings/manual/jsb_classtype.h(43) C4541",
+      "native/cocos/bindings/manual/jsb_frame_maintenance.cpp(119) C4530",
+      "native/cocos/bindings/manual/jsb_pointer_dispatcher.cpp(668) C4541",
+      "native/cocos/bindings/manual/jsb_scene_manual.cpp(1929) C4530",
+      "native/cocos/core/Root.cpp(106) C4541",
+      "native/cocos/core/Root.cpp(310) C4541",
+      "native/cocos/core/Root.cpp(586) C4530",
+      "native/cocos/core/Root.cpp(621) C4541",
+      "native/cocos/core/Root.cpp(627) C4541",
+      "native/cocos/core/Root.cpp(630) C4541",
+      "native/cocos/core/Root.cpp(634) C4541",
+      "native/cocos/core/Root.cpp(647) C4530",
+      "native/cocos/core/Root.cpp(654) C4530",
+      "native/cocos/core/Root.cpp(670) C4530",
+      "native/cocos/core/Root.cpp(688) C4530",
+      "native/cocos/core/Root.cpp(695) C4530",
+      "native/cocos/core/Root.cpp(711) C4530",
+      "native/cocos/core/Root.cpp(801) C4541",
+      "native/cocos/core/Root.h(170) C4530",
+      "native/cocos/core/Root.h(201) C4530",
+      "native/cocos/core/input/NodePointerProcessor.cpp(88) C4530",
+      "native/cocos/core/input/NodePointerProcessor.cpp(99) C4530",
+      "native/cocos/platform/BasePlatform.h(112) C4541",
+      "native/cocos/platform/BasePlatform.h(124) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(392) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(461) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(565) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(798) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(880) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeFactory.cpp(63) C4541",
+      "native/cocos/renderer/pipeline/custom/NativePipeline.cpp(164) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(756) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(806) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(810) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(838) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(842) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(846) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(850) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(394) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(401) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(524) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(529) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(534) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(539) C4541",
+      "native/cocos/scene/RenderWindow.cpp(132) C4541"
+    ]
+  },
+  "coreLanguage": {
+    "tool": "check-core-isolation.cjs",
+    "flags": "/GR- /EHs-c- /D_HAS_EXCEPTIONS=0 /we4530 /we4541",
+    "vmIncludeEdgesDiagnosticOnly": true,
+    "summary": {
+      "sources": 64,
+      "sourcesWithCompileErrors": 1,
+      "rttiUses": 8,
+      "exceptionUses": 9,
+      "vmIncludeEdges": 10
+    },
+    "counts": {
+      "cocos/core/Root.cpp|C4530": 7,
+      "cocos/core/Root.cpp|C4541": 7,
+      "cocos/core/input/NodePointerProcessor.cpp|C4530": 2,
+      "cocos/platform/BasePlatform.h|C4541": 1
+    },
+    "vmIncludeEdges": [
+      "cocos/cocos.h -> cocos/bindings/event/EventDispatcher.h",
+      "cocos/cocos.h -> cocos/bindings/jswrapper/SeApi.h",
+      "cocos/cocos.h -> cocos/bindings/manual/jsb_classtype.h",
+      "cocos/cocos.h -> cocos/bindings/manual/jsb_global.h",
+      "cocos/cocos.h -> cocos/bindings/manual/jsb_module_register.h",
+      "cocos/core/ArrayBuffer.h -> cocos/bindings/jswrapper/Object.h",
+      "cocos/core/Director.cpp -> cocos/bindings/manual/NativeFrameTasks.h",
+      "cocos/core/Root.h -> cocos/bindings/event/EventDispatcher.h",
+      "cocos/core/TypedArray.h -> cocos/bindings/jswrapper/Object.h",
+      "cocos/core/scene-graph/Node.h -> cocos/bindings/utils/BindingUtils.h"
+    ],
+    "compileErrors": [
+      {
+        "source": "cocos/core/geometry/Curve.cpp",
+        "errors": [
+          "cocos/core/geometry/Curve.h(64): C2653",
+          "cocos/core/geometry/Curve.h(64): C4430",
+          "cocos/core/geometry/Curve.h(64): C2143",
+          "cocos/core/geometry/Curve.h(70): C2653",
+          "cocos/core/geometry/Curve.h(70): C2143"
+        ]
+      }
+    ]
+  },
+  "coreTests": [
+    {
+      "file": "r2-input-ownership-test-off-cc2d_button_input.log",
+      "sha256": "816afca56c0b78a0a6fdb169b85d3fe0414648c6eaf154235322d30ebd768937",
+      "result": "NATIVE_BUTTON_INPUT_OK noVM=true clicks=9"
+    },
+    {
+      "file": "r2-input-ownership-test-off-cc2d_component_model.log",
+      "sha256": "464b5eef05baf7bae50b9026c5f51b06e8d79505d40acce2849c5dc915567333",
+      "result": "COMPONENT_MODEL_VERIFIED cycles=100 mode=OFF vm=false"
+    },
+    {
+      "file": "r2-input-ownership-test-off-cc2d_node_pointer.log",
+      "sha256": "3e9e7b95a5dacb039e1ae5103a85d9ef46fc6c386cafac46da83aa818df864cc",
+      "result": "NATIVE_NODE_POINTER_OK noVM=true"
+    },
+    {
+      "file": "r2-input-ownership-test-off-cc2d_pointer_dispatcher.log",
+      "sha256": "d162ec61007def56e72fe5f97e1a98a1d5131a9d94245c6090d017e371836fb5",
+      "result": "NATIVE_POINTER_DISPATCHER_OK"
+    },
+    {
+      "file": "r2-input-ownership-test-off-cc2d_pointer_input.log",
+      "sha256": "2371aa3802b38408530e6f9ed64ba077f2dc1624ff403414a85c1e8594df6e65",
+      "result": "NATIVE_POINTER_INPUT_OK noVM=true"
+    },
+    {
+      "file": "r2-input-ownership-test-off-cc2d_richtext_input_core.log",
+      "sha256": "8cd03be45760a1081cd556949ea3329475aaa8b33c739cb3f7859beb2ed86ab3",
+      "result": "RICHTEXT_INPUT_CORE_VERIFIED vm=false"
+    },
+    {
+      "file": "r2-input-ownership-test-on-cc2d_button_input.log",
+      "sha256": "2c8adfcb2bc24ce706927d0b3ef2fb16206618b1954598eb322737550fa9bda1",
+      "result": "NATIVE_BUTTON_INPUT_OK noVM=true clicks=9"
+    },
+    {
+      "file": "r2-input-ownership-test-on-cc2d_component_model.log",
+      "sha256": "08a9ea7278b59f256574ca8fdc2e75e718e0046b3f90b366c9c65ae8eff7a2a6",
+      "result": "COMPONENT_MODEL_VERIFIED cycles=100 mode=ON vm=false"
+    },
+    {
+      "file": "r2-input-ownership-test-on-cc2d_node_pointer.log",
+      "sha256": "4a88fdec7e08d9e1189669eaf1deb1c4360de7bb8c5ccae067b8f149b9b52310",
+      "result": "NATIVE_NODE_POINTER_OK noVM=true"
+    },
+    {
+      "file": "r2-input-ownership-test-on-cc2d_pointer_dispatcher.log",
+      "sha256": "d162ec61007def56e72fe5f97e1a98a1d5131a9d94245c6090d017e371836fb5",
+      "result": "NATIVE_POINTER_DISPATCHER_OK"
+    },
+    {
+      "file": "r2-input-ownership-test-on-cc2d_pointer_input.log",
+      "sha256": "2371aa3802b38408530e6f9ed64ba077f2dc1624ff403414a85c1e8594df6e65",
+      "result": "NATIVE_POINTER_INPUT_OK noVM=true"
+    },
+    {
+      "file": "r2-input-ownership-test-on-cc2d_richtext_input_core.log",
+      "sha256": "8cd03be45760a1081cd556949ea3329475aaa8b33c739cb3f7859beb2ed86ab3",
+      "result": "RICHTEXT_INPUT_CORE_VERIFIED vm=false"
+    }
+  ],
+  "inputPlayers": [
+    {
+      "runner": "run-pointer-registry.cjs",
+      "resultSHA256": "88738c14d7ca06ff8d68fe14babb29ecf7b90b1640af580145022df0fe675084",
+      "samples": [
+        [
+          "mouse",
+          "reorder",
+          "cameraOrder",
+          "mutation",
+          "claims",
+          "disabled",
+          "mutableID",
+          "exception",
+          "getter",
+          "malformed",
+          "reentry",
+          "released",
+          "inactive",
+          "gc"
+        ],
+        [
+          "mouse",
+          "reorder",
+          "cameraOrder",
+          "mutation",
+          "claims",
+          "disabled",
+          "mutableID",
+          "exception",
+          "getter",
+          "malformed",
+          "reentry",
+          "released",
+          "inactive",
+          "gc"
+        ]
+      ],
+      "playerSHA256": "15e11352e7eb3fa9026c355199f8a2ae59c2549f7b5b39b1a3daa2068c20c740",
+      "fixtureSHA256": "2dcbf6d8a644bd5373124fdd338633e5f453cc629bd869cee138705bd9c35e2c"
+    },
+    {
+      "runner": "run-button-pointer.cjs",
+      "resultSHA256": "3d7a2d47c1025ff86cf239b57abaa6ece842d68ee6b87f56952230126c4e910c",
+      "samples": [
+        [
+          "pure-start",
+          "pure-end",
+          "mouse-adapter-start",
+          "mouse-adapter-end",
+          "mixed-start",
+          "mixed-end",
+          "disabled-start",
+          "disabled-end",
+          "reenabled-start",
+          "reenabled-end",
+          "restored-start",
+          "restored-end",
+          "outside-start",
+          "outside-move",
+          "outside-end",
+          "cancel-start",
+          "cancel",
+          "static-override-start",
+          "static-override-end"
+        ],
+        [
+          "pure-start",
+          "pure-end",
+          "mouse-adapter-start",
+          "mouse-adapter-end",
+          "mixed-start",
+          "mixed-end",
+          "disabled-start",
+          "disabled-end",
+          "reenabled-start",
+          "reenabled-end",
+          "restored-start",
+          "restored-end",
+          "outside-start",
+          "outside-move",
+          "outside-end",
+          "cancel-start",
+          "cancel",
+          "static-override-start",
+          "static-override-end"
+        ]
+      ],
+      "playerSHA256": "15e11352e7eb3fa9026c355199f8a2ae59c2549f7b5b39b1a3daa2068c20c740",
+      "fixtureSHA256": "b0667f0fa3cd74bd8d43e6926340d759961f37256ae22f6e9c72061f19c981ff"
+    }
+  ]
+}
