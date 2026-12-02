@@ -1,0 +1,437 @@
+{
+  "source": "299a824494148dca35d39b96d6ae14bba3af7812",
+  "productTree": "35b0f894b1a19b6b9c46f76aeca8396d066bfe87",
+  "player": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\native-2d-m6-gpu.exe",
+    "sha256": "414b05b23977dc791178d72539d9cbc8838da96a2f1e22468dbd6923be1a9fb5"
+  },
+  "sdk": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-pre-data\\src\\cocos-js\\cc.js",
+    "sha256": "a943c9a2656e8606634bf6ba8fa35b3926a176e8461c2c71c2e220542a043bd2"
+  },
+  "runs": [
+    {
+      "name": "main",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-direct-mount-main",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-pre-data"
+      ],
+      "cases": 72,
+      "allExitZero": true,
+      "counts": {
+        "equal": 65,
+        "different": 4,
+        "unavailable-both": 3
+      },
+      "fixtureSHA256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+      "resultsSHA256": "07ba30be92cb3e945de6174122d726a0f462781485edbdd1913abceda85493a5"
+    },
+    {
+      "name": "public",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-direct-mount-public",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-pre-data",
+        "--extension=ccobject-lifecycle-public-types-fixture.js"
+      ],
+      "cases": 8,
+      "allExitZero": true,
+      "counts": {
+        "equal": 8,
+        "different": 0
+      },
+      "fixtureSHA256": "ae8bbfa2b6dc46686f2f3ba01569b20490200c95870d3bbf55a8604e7a6cee1b",
+      "resultsSHA256": "7031c9b52cfae1e1b89907c86ef25fad56639ec6715167492a31cdf58d6c7cff"
+    },
+    {
+      "name": "pre",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-direct-mount-pre",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-pre-data",
+        "--extension=ccobject-script-pre-destroy-fixture.js"
+      ],
+      "cases": 3,
+      "allExitZero": true,
+      "counts": {
+        "equal": 3,
+        "different": 0
+      },
+      "fixtureSHA256": "fbf2f6a00c2ff7a07ffa715217499eb756fabc9a7482864b483096f9e3dc9a72",
+      "resultsSHA256": "ba91c5e3f251f4de5a1cd4f4de7b6f84b285bb6209fe1a2924e9f8993b45ee91"
+    },
+    {
+      "name": "depth",
+      "cases": 3,
+      "allExitZero": true,
+      "counts": {
+        "equal": 3,
+        "different": 0
+      },
+      "resultsSHA256": "9a16ecd4f8d1af1a890a3a40b51189b179f9cb56964dafa31efc4b1f0d897317"
+    }
+  ],
+  "strict": {
+    "target": "native-2d-m6-gpu",
+    "log": "native/tests/2d-poc/build/r2-direct-mount-strict.log",
+    "sha256": "718521916a8564aae2b76a638838cad3acc043017b310007ac1be5cef30fa7cb",
+    "linked": false,
+    "failedTranslationUnits": 58,
+    "compilerDiagnostics": 260,
+    "distinctNativeSourceSites": 50,
+    "diagnosticsOutsideNativeSources": 0,
+    "nowCompiledSince5b3753f31b": [
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/scene/Skybox.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/renderer/UIModelProxy.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/renderer/Batcher2d.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/framework/Canvas.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/framework/UIRenderer.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/framework/RenderRoot2D.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/2d/components/Mask.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/assets/Prefab.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/component/Component.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/bindings/manual/NativePrefabPlan.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/scene-graph/Node.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/scene-graph/NodeCloneContext.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/input/NodePointerProcessor.cpp.obj",
+      "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/input/PointerEventDispatcher.cpp.obj"
+    ],
+    "newlyFailedSince5b3753f31b": [],
+    "diagnostics": [
+      "native/cocos/2d/components/Label.cpp(337) C4541",
+      "native/cocos/2d/components/Label.cpp(358) C4530",
+      "native/cocos/2d/components/Label.cpp(377) C4541",
+      "native/cocos/2d/components/Label.cpp(526) C4541",
+      "native/cocos/2d/components/RichText.cpp(221) C4530",
+      "native/cocos/2d/components/RichText.cpp(327) C4530",
+      "native/cocos/2d/components/Sprite.cpp(304) C4541",
+      "native/cocos/2d/components/Sprite.cpp(57) C4541",
+      "native/cocos/2d/framework/Button.cpp(104) C4530",
+      "native/cocos/2d/framework/Toggle.cpp(43) C4530",
+      "native/cocos/2d/framework/ToggleContainer.cpp(27) C4530",
+      "native/cocos/2d/framework/UITransform.cpp(188) C4530",
+      "native/cocos/2d/framework/UITransform.cpp(211) C4530",
+      "native/cocos/2d/framework/Widget.cpp(181) C4530",
+      "native/cocos/2d/framework/Widget.cpp(275) C4530",
+      "native/cocos/2d/framework/WidgetManager.cpp(66) C4530",
+      "native/cocos/2d/framework/WidgetManager.cpp(83) C4530",
+      "native/cocos/2d/renderer/GraphicsMesh.cpp(33) C4530",
+      "native/cocos/base/Scheduler.cpp(175) C4541",
+      "native/cocos/base/Scheduler.cpp(203) C4541",
+      "native/cocos/base/Scheduler.cpp(251) C4541",
+      "native/cocos/bindings/manual/jsb_classtype.h(43) C4541",
+      "native/cocos/bindings/manual/jsb_frame_maintenance.cpp(119) C4530",
+      "native/cocos/bindings/manual/jsb_pointer_dispatcher.cpp(668) C4541",
+      "native/cocos/core/Root.cpp(652) C4541",
+      "native/cocos/core/Root.cpp(659) C4541",
+      "native/cocos/core/Root.cpp(662) C4541",
+      "native/cocos/core/Root.cpp(666) C4541",
+      "native/cocos/platform/BasePlatform.h(112) C4541",
+      "native/cocos/platform/BasePlatform.h(124) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(392) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(461) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(565) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(798) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp(880) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeFactory.cpp(63) C4541",
+      "native/cocos/renderer/pipeline/custom/NativePipeline.cpp(164) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(756) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(806) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(810) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(838) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(842) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(846) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp(850) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(394) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(401) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(524) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(529) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(534) C4541",
+      "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp(539) C4541"
+    ]
+  },
+  "contracts": [
+    {
+      "file": "r2-direct-mount-off-cc2d_callback_contract.log",
+      "marker": "CALLBACK_CONTRACT_OK activation=5 frame=7 query=4 interruption=12 VM=not-started",
+      "sha256": "5c454153cb86e0fde88bd8790a7ceb842a1fc7934b004f8bceeff02c4a407e58"
+    },
+    {
+      "file": "r2-direct-mount-off-cc2d_cleanup_contract.log",
+      "marker": "CLEANUP_RESULT_CONTRACT_OK object=1 component=5 node=3 failedParent=2 fifo=1 detached=1 director=1 VM=not-started",
+      "sha256": "92fe1caddde176609f62c738d01cbc328412dc976eadc6501e8b603f693b3d72"
+    },
+    {
+      "file": "r2-direct-mount-off-cc2d_component_model.log",
+      "marker": "COMPONENT_MODEL_VERIFIED cycles=100 mode=OFF vm=false",
+      "sha256": "464b5eef05baf7bae50b9026c5f51b06e8d79505d40acce2849c5dc915567333"
+    },
+    {
+      "file": "r2-direct-mount-off-cc2d_node_clone_core.log",
+      "marker": "NODE_CLONE_CORE_VERIFIED cycles=50 vm=false",
+      "sha256": "267ec7329cb38f14a122c158b016533d1ed1be47288b3220f62aede2196f451b"
+    },
+    {
+      "file": "r2-direct-mount-off-cc2d_prefab_core.log",
+      "marker": "PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50 automaticRuntimeCycles=50 preparedGraphCycles=50 sharedRegistryCycles=50 sharedKernelCycles=50 topologyCycles=50 componentTopologyCycles=50 sourceDiscoveryCycles=50 precollectedCycles=50 discoveryDepth=20000 batchDepth=20000",
+      "sha256": "7307e1538351df28208e574deb36842582c4d7b0bc9f43778fd52356e08a4dec"
+    },
+    {
+      "file": "r2-direct-mount-on-cc2d_callback_contract.log",
+      "marker": "CALLBACK_CONTRACT_OK activation=5 frame=7 query=4 interruption=12 VM=not-started",
+      "sha256": "5c454153cb86e0fde88bd8790a7ceb842a1fc7934b004f8bceeff02c4a407e58"
+    },
+    {
+      "file": "r2-direct-mount-on-cc2d_cleanup_contract.log",
+      "marker": "CLEANUP_RESULT_CONTRACT_OK object=1 component=5 node=3 failedParent=2 fifo=1 detached=1 director=1 VM=not-started",
+      "sha256": "92fe1caddde176609f62c738d01cbc328412dc976eadc6501e8b603f693b3d72"
+    },
+    {
+      "file": "r2-direct-mount-on-cc2d_component_model.log",
+      "marker": "COMPONENT_MODEL_VERIFIED cycles=100 mode=ON vm=false",
+      "sha256": "08a9ea7278b59f256574ca8fdc2e75e718e0046b3f90b366c9c65ae8eff7a2a6"
+    },
+    {
+      "file": "r2-direct-mount-on-cc2d_node_clone_core.log",
+      "marker": "NODE_CLONE_CORE_VERIFIED cycles=50 vm=false",
+      "sha256": "267ec7329cb38f14a122c158b016533d1ed1be47288b3220f62aede2196f451b"
+    },
+    {
+      "file": "r2-direct-mount-on-cc2d_prefab_core.log",
+      "marker": "PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50 automaticRuntimeCycles=50 preparedGraphCycles=50 sharedRegistryCycles=50 sharedKernelCycles=50 topologyCycles=50 componentTopologyCycles=50 sourceDiscoveryCycles=50 precollectedCycles=50 discoveryDepth=20000 batchDepth=20000",
+      "sha256": "7307e1538351df28208e574deb36842582c4d7b0bc9f43778fd52356e08a4dec"
+    }
+  ],
+  "before": {
+    "source": "c969868e0e",
+    "testSource": "299a824494148dca35d39b96d6ae14bba3af7812",
+    "marker": "CALLBACK_CONTRACT_FAILED direct creation reports the failed activation",
+    "sha256": "50d0742255f7d21c1d5df46dab2db22013a5cce47eafedc0947e41632e594b67"
+  },
+  "directFailureCases": [
+    {
+      "case": "activation-preload-direct-error",
+      "trace": [
+        [
+          "thrower",
+          "__preload"
+        ],
+        [
+          "add",
+          "throw",
+          "sentinel"
+        ],
+        [
+          "deactivate",
+          "return",
+          "undefined"
+        ],
+        [
+          "reactivate",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "failed": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 8192,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterFailure": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        },
+        "recovered": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterRecovery": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        }
+      }
+    },
+    {
+      "case": "activation-load-direct-error",
+      "trace": [
+        [
+          "thrower",
+          "onLoad"
+        ],
+        [
+          "add",
+          "throw",
+          "sentinel"
+        ],
+        [
+          "deactivate",
+          "return",
+          "undefined"
+        ],
+        [
+          "reactivate",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "failed": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 40960,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterFailure": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        },
+        "recovered": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 43008,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterRecovery": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        }
+      }
+    },
+    {
+      "case": "activation-enable-direct-error",
+      "trace": [
+        [
+          "thrower",
+          "onEnable"
+        ],
+        [
+          "add",
+          "throw",
+          "sentinel"
+        ],
+        [
+          "deactivate",
+          "return",
+          "undefined"
+        ],
+        [
+          "thrower",
+          "onEnable"
+        ],
+        [
+          "reactivate",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "failed": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 57344,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterFailure": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        },
+        "recovered": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterRecovery": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        }
+      }
+    }
+  ]
+}
