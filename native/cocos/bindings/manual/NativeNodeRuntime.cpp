@@ -2430,6 +2430,7 @@ bool compileFieldCleanup(Value receiver, Value ctor, Value& result) {
 bool findComponents(Value node, Value type, Value output, bool many, Value& result) {
     Value components, component, ignored;
     if (!get(node, "_components", components)) return false;
+    if (components->IsNull()) return fail("Cannot read properties of null (reading 'length')");
     result = many ? undefined() : Value(v8::Null(isolate()));
     for (uint32_t index = 0;; ++index) {
         bool inside;
@@ -3023,7 +3024,7 @@ bool captureCloneDefaults(Value setup) {
 bool componentPublicView(Object data, Value receiver, Value& result) {
     Value cache, native, snapshot, object, freeze, copy, ignored;
     if (!data->Get(context(), 1).ToLocal(&cache) || !data->Get(context(), 2).ToLocal(&native) || !get(receiver, "_components", snapshot)) return false;
-    if (!truth(native)) {
+    if (!truth(native) || snapshot->IsNull()) {
         result = snapshot;
         return true;
     }

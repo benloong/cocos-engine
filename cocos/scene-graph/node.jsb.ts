@@ -1451,7 +1451,7 @@ Object.defineProperty(nodeProto, 'components', {
     enumerable: true,
     get(): ReadonlyArray<Component> {
         const snapshot = this._components;
-        if (!nativeComponentAPI) return snapshot;
+        if (!nativeComponentAPI || snapshot === null) return snapshot;
         let view = publicComponentViews.get(snapshot);
         if (!view) {
             view = Object.freeze(snapshot.slice()) as readonly Component[];

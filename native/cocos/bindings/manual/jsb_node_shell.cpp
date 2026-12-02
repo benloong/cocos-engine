@@ -294,6 +294,14 @@ bool resetFields(Node* node) {
                 return reportCaught(catcher);
         }
     }
+    #if defined(CC_NATIVE_COMPONENT_API)
+    // The live component list is projected by an inherited accessor. Web
+    // resets its own list field to null when the default destruct completes.
+    const auto field = key("_components");
+    bool hasOwn;
+    if (!owner->HasOwnProperty(context, field).To(&hasOwn)) return reportCaught(catcher);
+    if (!hasOwn && !owner->CreateDataProperty(context, field, v8::Null(isolate)).FromMaybe(false) && catcher.HasCaught()) return reportCaught(catcher);
+    #endif
     return true;
 }
 bool cleanProcessor(Node* node) {
