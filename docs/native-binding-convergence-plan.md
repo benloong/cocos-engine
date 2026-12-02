@@ -70,6 +70,12 @@ R2 继续推进帧调度注册与回调的所有权、显式类型元数据、�
 - ON/OFF 各运行 50 轮克隆与 Prefab 核心测试，覆盖错误工厂、未知子类、正确与错误的根重定向、引用平衡。当前普通 Windows Release 玩家 83 个用例全部正常退出，主表仍为 65 同、4 异、3 个双方入口不可用。前后两个玩家的克隆桥专项各 36 条观测，重启前后及两版本的输出均一致。完整严格玩家降至 65 个失败翻译单元、327 条诊断、102 个独立位置；Node、Component 和 NodeCloneContext 的实际目标文件均已生成。核心 64 个翻译单元剩 12 处 RTTI、26 处 Exception 及既有 Curve 编译错误。[构建、布局及玩家实测](acceptance/native-r2-20261202/exact-clone.json)
 - 历史薄壳异常专项要求字段清理报错后立即置 Destroyed。前后两个玩家在该旧断言均失败。专项增加显式 `ON --retry-cleanup` 口径，原历史口径保留。两个玩家均观测到首次失败时 flags=128、对象有效，修复后重试得到 flags=129、对象失效；上报器自身抛出的错误按原值传播。完整重试专项各 58 条观测，经过 VM 重启，前后样本相同。该 `destruct` getter 属于 JSB 入口，Web 的字段清理行为另按冻结主表对照。
 
+**R2 对象类型查询与 Prefab 缓存所有权（2026-12-02）**
+
+- `24f904a54b` 将组件祖先查询扩展至 CCObject，覆盖 Node、Scene、Component、Asset 和 Prefab。缓存字段、克隆桥、GC 包装保活和 Widget 父节点事件均从已有对象引用查询实际类型。未知扩展仍可按已登记的父类查找。SWIG 忽略类型描述和查询模板。此次变更涉及 CCObject 虚方法表，Native 二进制扩展需配套重编。
+- Prefab 的执行中缓存引用、快照上下文与元数据随作用域释放。ON/OFF 各完成 100 轮组件模型、50 轮克隆、50 轮 Prefab 及 1152 组 Widget 数值用例，覆盖回调失败、重入、栈对象和销毁。Windows Release 玩家主表为 65 同、4 异、3 个双方入口不可用，公开类型 8/8 和用户预销毁 3/3 一致。克隆桥每次 18 条、薄壳错误重试每次 29 条观测，各在 VM 重启前后得到相同结果。
+- 严格玩家已生成 Prefab.cpp 目标文件。完整目标仍有 64 个失败翻译单元、306 条诊断、81 个独立位置。核心 64 个翻译单元剩 9 处 RTTI、19 处 Exception，以及原有 Curve 独立编译错误。原始 Platform 的接口查询仍在完整目标中实例化。[构建与行为实测](acceptance/native-r2-20261202/object-family.json)
+
 ## 原始版本与对比口径（2026-12-02 统一）
 
 所有计划统一以提交 `d0a2554f5`（完整 SHA：`d0a2554f5c7bf049d234e2905e4048cd3154c01e`，Windows M0–M6 签收节点）为唯一原始版本。R0–R8、生命周期、整帧、2D、Prefab、输入及 Widget 的后续实施与约束审计均适用；此前使用其他提交作为“原始引擎/原始 se”的比较口径由此替代。
@@ -214,7 +220,7 @@ Native 内部通过 C++ 对象直接调用。用户通过生成绑定访问同�
 - **智能指针选择。** RefCounted 对象的 owning 关系优先使用 IntrusivePtr，不使用 shared_ptr 或 shared_ptr 自定义 deleter 再包一层计数。非 RefCounted 的独占对象可用 unique_ptr，共享对象可用 shared_ptr/weak_ptr；不因其为标准库类型而要求替换。`shared_ptr<vector<IntrusivePtr<Pass>>>` 共享的是非 RefCounted 容器，不等于 `shared_ptr<Pass>`。弱关系仍不得为方便查询升级为强引用。
 - **检查门禁。** 编译禁用 RTTI 和 C++ 异常，检查实际编译命令及继承的开启选项；Clang/GCC 验证 `-fno-rtti -fno-exceptions`，MSVC 关闭 `/GR` 和 C++ 异常展开并确认选项生效。配合源码/AST 检查生成代码、宏和模板展开，不能只搜索业务 cpp；对 shared_ptr 的别名、工厂和包装解析实际 pointee 类型，禁止其管理 RefCounted 子类，不禁止合适的非 RefCounted 用途。
 
-R0 审计时 Node 使用 `Component *` 数组。R2 提交 `c886b62c7a` 已将挂载槽位改为 `IntrusivePtr<Component>`，激活、调度、卸载及克隆的引用寿命已有回归测试。`816e5f6f29` 已迁移泛型组件查询，`bd4502ce2b` 已迁移 Node/Component 精确克隆校验。CCObject 投影、场景与输入依赖、原始 Platform 等诊断及完整玩家链接仍由 R2 门禁跟踪。[最新严格构建](acceptance/native-r2-20261202/exact-clone.json)
+R0 审计时 Node 使用 `Component *` 数组。R2 的 `c886b62c7a` 将挂载槽位改为 `IntrusivePtr<Component>`，激活、调度、卸载及克隆的引用寿命已有回归测试。`816e5f6f29` 迁移泛型组件查询，`bd4502ce2b` 迁移精确克隆校验，`24f904a54b` 迁移 CCObject 对象族查询及 Prefab 缓存回滚。Root、输入、原始 Platform 和其余玩家依赖仍由完整构建门禁跟踪。[严格构建](acceptance/native-r2-20261202/object-family.json)
 
 ## 脚本边界先定义的合同
 
