@@ -51,7 +51,9 @@ function installRootPoolGCFixture(cc, mode) {
             check(weak.deref() === undefined, 'unowned Root collected');
             const afterGC = manager._pools.length;
             makePool('C');
-            check(afterGC === 2 && pools.every((pool, index) => pool._poolHandle === index), 'GC removal precedes the new registration');
+            const handles = pools.map(pool => pool._poolHandle);
+            check(afterGC === 2 && handles.every((handle, index) => handle === index),
+                'GC removal precedes the new registration ' + JSON.stringify({ afterGC, handles, retiredHandle: view._poolHandle }));
             manager.shrinkTimeSpan = 5;
             check(runNativeFrameMaintenance(6), 'cleanup boundary');
             const afterMaintenance = manager._pools.length;

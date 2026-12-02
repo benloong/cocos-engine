@@ -576,17 +576,8 @@ void Root::recycleLight(scene::Light *light) {
 
 void Root::tryShrinkPools() {
     for (size_t index = 0; index < _pools.size(); ++index) {
-        auto *pool = _pools[index];
-        pool->addRef();
-        RootObjectPoolBase::ShrinkResult result;
-        try {
-            result = pool->tryShrink();
-        } catch (...) {
-            pool->release();
-            throw;
-        }
-        pool->release();
-        if (result != RootObjectPoolBase::ShrinkResult::COMPLETE) return;
+        IntrusivePtr<RootObjectPoolBase> pool(_pools[index]);
+        if (pool->tryShrink() != RootObjectPoolBase::ShrinkResult::COMPLETE) return;
     }
 }
 

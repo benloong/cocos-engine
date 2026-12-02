@@ -6,6 +6,7 @@
 #include <functional>
 #include <utility>
 #include <vector>
+#include "base/Ptr.h"
 #include "base/RefCounted.h"
 
 namespace cc {
@@ -32,11 +33,16 @@ public:
 
     RootObjectPool(Factory factory, Destroy destroy, size_t batch, Changed changed = {}, BeforeShrink beforeShrink = {}, bool eager = true)
     : _factory(std::move(factory)), _destroy(std::move(destroy)), _batch(std::max<size_t>(batch, 1)), _changed(std::move(changed)), _beforeShrink(std::move(beforeShrink)) {
-        try {
-            if (eager) initialize();
-        } catch (...) {
-            clearSlots();
-            throw;
+        if (eager) {
+            // Construction can stop in a factory after publishing earlier slots.
+            struct Rollback {
+                RootObjectPool *pool;
+                ~Rollback() {
+                    if (pool) pool->clearSlots();
+                }
+            } rollback{this};
+            initialize();
+            rollback.pool = nullptr;
         }
     }
 
@@ -67,21 +73,14 @@ public:
         const size_t count = _free / 2 >= _batch ? _free / 2 : (_free - _batch + 1) / 2;
         const size_t first = _free - count;
         for (size_t index = first; index < _free; ++index) {
-            auto *object = index < _slots.size() ? _slots[index] : nullptr;
+            if (index >= _slots.size()) return ShrinkResult::CALLBACK_FAILED;
+            auto object = _slots[index];
             if (!object) return ShrinkResult::CALLBACK_FAILED;
-            object->addRef();
-            bool ok = true;
-            try {
-                if (_beforeShrink)
-                    ok = _beforeShrink(object);
-                else
-                    _destroy(object);
-            } catch (...) {
-                object->release();
-                throw;
+            if (_beforeShrink) {
+                if (!_beforeShrink(object)) return ShrinkResult::CALLBACK_FAILED;
+            } else {
+                _destroy(object);
             }
-            object->release();
-            if (!ok) return ShrinkResult::CALLBACK_FAILED;
         }
         // A callback can destroy this pool. Do not underflow native storage;
         // the binding reports the invalid array length at the same boundary.
@@ -100,32 +99,22 @@ public:
 
 private:
     void setSlot(size_t index, T *object) {
-        object->addRef();
-        if (index >= _slots.size()) {
-            try {
-                _slots.resize(index + 1, nullptr);
-            } catch (...) {
-                object->release();
-                throw;
-            }
-        }
-        auto *previous = _slots[index];
-        _slots[index] = object;
+        IntrusivePtr<T> previous(object);
+        if (index >= _slots.size()) _slots.resize(index + 1);
+        previous.swap(_slots[index]);
         if (_changed) {
             _changed(object);
             if (previous && previous != object) _changed(previous);
         }
-        if (previous) previous->release();
     }
 
     void resizeSlots(size_t size) {
         while (_slots.size() > size) {
-            auto *object = _slots.back();
+            auto object = std::move(_slots.back());
             _slots.pop_back();
             if (_changed && object) _changed(object);
-            if (object) object->release();
         }
-        _slots.resize(size, nullptr);
+        _slots.resize(size);
     }
 
     bool fill() {
@@ -151,7 +140,7 @@ private:
     Destroy _destroy;
     size_t _batch;
     size_t _free{0};
-    std::vector<T *> _slots;
+    std::vector<IntrusivePtr<T>> _slots;
     Changed _changed;
     BeforeShrink _beforeShrink;
 };
