@@ -40,6 +40,7 @@
     #include "core/Root.h"
     #include "core/assets/Material.h"
     #include "core/assets/Prefab.h"
+    #include "core/assets/PrefabCacheClaim.h"
     #include "core/component/ScriptComponent.h"
     #include "core/data/Object.h"
     #include "core/scene-graph/Node.h"
@@ -3900,17 +3901,20 @@ bool withNativeCloneState(Value runtime, const std::function<bool()>& body) {
     if (!get(runtime, "game", game) || !get(game, "_isCloning", previous) || !set(game, "_isCloning", v8::True(isolate()))) return false;
     v8::TryCatch catcher(isolate());
     bool ok;
-    try {
+    bool restored;
+    {
+        struct RestoreCloning {
+            Value game;
+            Value previous;
+            bool& restored;
+            ~RestoreCloning() { restored = set(game, "_isCloning", previous); }
+        } restore{game, previous, restored};
         ok = body();
-    } catch (...) {
-        set(game, "_isCloning", previous);
-        throw;
+        if (catcher.HasCaught()) {
+            thrown = catcher.Exception();
+            catcher.Reset();
+        }
     }
-    if (catcher.HasCaught()) {
-        thrown = catcher.Exception();
-        catcher.Reset();
-    }
-    const bool restored = set(game, "_isCloning", previous);
     if (!thrown.IsEmpty()) {
         catcher.Reset();
         isolate()->ThrowException(thrown);
@@ -8541,14 +8545,10 @@ bool compileNativePrefab(cc::Prefab* prefab, bool& handled) {
     }
     // A C++-only Asset has no script property retaining its function. Its
     // cache claim is an external native root until the Asset retires it.
-    auto* cache = cc::bindings::retainNativePrefabPlan(function);
-    try {
-        prefab->setCache(cache);
-    } catch (...) {
-        cc::Prefab::releaseCache(cache);
-        throw;
+    {
+        cc::PrefabCacheClaim claim{cc::bindings::retainNativePrefabPlan(function)};
+        prefab->setCache(claim.cache);
     }
-    cc::Prefab::releaseCache(cache);
     return prefab->getCache() != nullptr;
 }
 cc::Node* cloneNativePrefab(cc::Node* source, cc::NodeCloneContext& graph, bool& handled) {

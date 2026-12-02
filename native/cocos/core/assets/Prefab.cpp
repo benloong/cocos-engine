@@ -7,6 +7,7 @@
 
 #include "base/Log.h"
 #include "base/memory/Memory.h"
+#include "core/assets/PrefabCacheClaim.h"
 #include "core/component/Component.h"
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeCloneContext.h"
@@ -34,10 +35,6 @@ struct Prefab::Cache {
 };
 
 namespace {
-struct CacheClaim {
-    Prefab::Cache *cache;
-    ~CacheClaim() { Prefab::releaseCache(cache); }
-};
 struct PendingMetadata {
     void *data;
     Prefab::CacheCleanup cleanup;
@@ -89,8 +86,8 @@ size_t Prefab::getCacheExternalReferenceCount(const Cache *cache) { return cache
 void Prefab::clearCacheOwners(Cache *cache) {
     if (!cache) return;
     retainCache(cache);
+    PrefabCacheClaim claim{cache};
     while (!cache->owners.empty()) cache->owners.back()->setCache(nullptr);
-    releaseCache(cache);
 }
 
 Prefab::Cache *Prefab::createCache(void *metadata, CacheCleanup cleanup, CacheProgram program, CacheInstantiate instantiate) {
@@ -153,7 +150,7 @@ bool Prefab::executeCache(Cache *cache, const CacheAdapter &adapter, NodeCloneCo
     if (!cache || cache->program.empty() || !adapter.construct || !adapter.prepare || !adapter.assign) return false;
     // A callback may release its owner's last external cache claim.
     retainCache(cache);
-    CacheClaim claim{cache};
+    PrefabCacheClaim claim{cache};
     const auto &program = cache->program;
     NodeCloneContext local;
     CacheContext instances(graph ? *graph : local, program.size());
@@ -210,7 +207,7 @@ void Prefab::releaseCache(Cache *cache) {
 Node *Prefab::instantiateCache(Cache *cache, NodeCloneContext &context, Node *rootToRedirect) {
     if (!cache || (!cache->root && (!cache->instantiate || context.hasAdapter() || rootToRedirect || context._used))) return nullptr;
     retainCache(cache);
-    CacheClaim claim{cache};
+    PrefabCacheClaim claim{cache};
     struct RestoreContext {
         NodeCloneContext &context;
         void *metadata;
@@ -257,7 +254,7 @@ bool Prefab::compileCreateFunction(NodeCloneContext &capture, void *metadata, Ca
         return false;
     }
     IntrusivePtr<Prefab> owner(getRefCount() ? this : nullptr);
-    CacheClaim next{createCache(metadata, cleanup)};
+    PrefabCacheClaim next{createCache(metadata, cleanup)};
     next.cache->root = capture.capture(_data);
     if (!next.cache->root) return false;
     if (!isObjectValid(this)) {

@@ -5,6 +5,7 @@
     #include <unordered_map>
     #include "bindings/jswrapper/MappingUtils.h"
     #include "bindings/jswrapper/SeApi.h"
+    #include "core/assets/PrefabCacheClaim.h"
     #include "core/data/Object.h"
 namespace cc::bindings {
 namespace {
@@ -615,16 +616,13 @@ bool executeBody(Array data, Value redirect, Prefab::Cache *cache, Value &result
     return complete && values->Get(context(), 0).ToLocal(&result);
 }
 bool executeProgram(Array data, Value redirect, Prefab::Cache *cache, Value &result, NodeCloneContext *graph) {
-    Prefab::retainCache(cache);
     v8::TryCatch catcher(isolate());
     bool complete;
-    try {
+    {
+        Prefab::retainCache(cache);
+        PrefabCacheClaim claim{cache};
         complete = executeBody(data, redirect, cache, result, graph);
-    } catch (...) {
-        Prefab::releaseCache(cache);
-        throw;
     }
-    Prefab::releaseCache(cache);
     if (catcher.HasCaught()) {
         catcher.ReThrow();
         return false;
@@ -648,14 +646,8 @@ bool isNativePrefabSetter(Value method, Prefab::CacheNativeField field) {
 }
 bool bindNativePrefabCache(Prefab *prefab, Value function) {
     if (!prefab) return true;
-    auto *cache = retainNativePrefabPlan(function);
-    try {
-        prefab->setCache(cache, true);
-    } catch (...) {
-        Prefab::releaseCache(cache);
-        throw;
-    }
-    Prefab::releaseCache(cache);
+    PrefabCacheClaim claim{retainNativePrefabPlan(function)};
+    prefab->setCache(claim.cache, true);
     return true;
 }
 void synchronizeNativePrefabCache(Prefab *prefab) {
