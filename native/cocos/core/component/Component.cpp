@@ -157,23 +157,22 @@ bool Component::destroy() {
     if (!isObjectValid(this, true) || deferred::isCommitting(this) || !CCObject::destroy()) return false;
     if (auto *activator = NodeActivator::getRuntime()) {
         if (auto *scheduler = activator->getFrameScheduler()) scheduler->interruptScriptRun();
-        if (deferred::runtime() && _node && _node->isActiveInHierarchy() && _enabled) activator->setEffectiveEnabled(this, false);
+        if (deferred::runtime() && _node && _node->isActiveInHierarchy() && _enabled && !activator->setEffectiveEnabled(this, false)) return false;
     }
     return true;
 }
 
-void Component::destroyImmediate() {
+bool Component::destroyImmediate() {
 #if !defined(CC_NATIVE_COMPONENT_API)
-    if (!isManagedComponent()) return;
+    if (!isManagedComponent()) return true;
 #endif
-    if (deferred::isCommitting(this) || !!(_objFlags & (Flags::DESTROYING | Flags::DESTROYED))) return;
+    if (deferred::isCommitting(this) || !!(_objFlags & Flags::DESTROYED)) return true;
     // onPreDestroy may drop the last Node reference. Keep this alive until
     // CCObject has finished committing its DESTROYED flag.
-    addRef();
+    IntrusivePtr<Component> lifetime(this);
     deferred::CommitScope committing(this);
     if (!deferred::runtime()) _objFlags |= Flags::DESTROYING;
-    CCObject::destroyImmediate();
-    release();
+    return CCObject::destroyImmediate();
 }
 
 void Component::cancelTimers() {
@@ -188,20 +187,18 @@ void Component::cancelTimers() {
 bool Component::onPreDestroy() {
     cancelTimers();
     const auto *runtime = deferred::runtime();
-    if (runtime && runtime->component) runtime->component(this, deferred::Cleanup::TIMERS, _node);
-    if (auto *activator = NodeActivator::getRuntime()) activator->setEffectiveEnabled(this, false);
+    if (runtime && runtime->component && !runtime->component(this, deferred::Cleanup::TIMERS, _node)) return false;
+    if (auto *activator = NodeActivator::getRuntime()) {
+        if (!activator->setEffectiveEnabled(this, false)) return false;
+    }
     if (!!(_objFlags & Flags::IS_ON_LOAD_CALLED) && (getLifecycleHooks() & DESTROY)) {
-        try {
-            invokeActivation(DESTROY, false);
-        } catch (...) {
-            CC_LOG_ERROR("Component onDestroy threw during destruction");
-        }
+        if (!invokeActivation(DESTROY, false)) return false;
     }
     releaseResources();
-    if (runtime && runtime->component) runtime->component(this, deferred::Cleanup::PRE_DESTROY, _node);
+    if (runtime && runtime->component && !runtime->component(this, deferred::Cleanup::PRE_DESTROY, _node)) return false;
     auto *owner = _node;
     if (owner) owner->removeComponent(this);
-    if (runtime && runtime->component) runtime->component(this, deferred::Cleanup::RELEASE, owner);
+    if (runtime && runtime->component && !runtime->component(this, deferred::Cleanup::RELEASE, owner)) return false;
     return true;
 }
 

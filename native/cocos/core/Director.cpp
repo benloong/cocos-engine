@@ -123,7 +123,7 @@ bool Director::runSceneImmediate(Scene *scene, SceneCallbacks &callbacks) {
         if (existing) {
             const auto index = existing->getSiblingIndex();
             node->setHideFlags((node->getHideFlags() & ~CCObject::Flags::DONT_SAVE) | (existing->getHideFlags() & CCObject::Flags::DONT_SAVE));
-            existing->destroyImmediate();
+            if (!existing->destroyImmediate()) return false;
             scene->insertChild(node, index);
         } else {
             node->setHideFlags(node->getHideFlags() | CCObject::Flags::DONT_SAVE);
@@ -135,7 +135,7 @@ bool Director::runSceneImmediate(Scene *scene, SceneCallbacks &callbacks) {
     if (isObjectValid(previous)) previous->destroy();
     if (!callbacks.releaseAssets(previous, scene)) return false;
     setScene(nullptr);
-    deferred::flush();
+    if (!deferred::flush()) return false;
     if (!callbacks.beforeLoad() || !_events.emit("director_before_scene_launch", {scene, nullptr})) return false;
     setScene(scene);
     if (auto *activator = NodeActivator::getRuntime()) {
@@ -279,12 +279,14 @@ void Director::tick(double dt) {
         if (!stage(Stage::SYSTEMS_UPDATE, dt)) return;
         if (!_components->lateUpdatePhase(dt)) return;
         if (!stage(Stage::AFTER_UPDATE, dt)) return;
-        deferred::flush();
+        if (!deferred::flush()) return;
         if (!stage(Stage::SYSTEMS_POST_UPDATE, dt)) return;
     }
     if (!stage(Stage::BEFORE_DRAW, dt) || !stage(Stage::PREPARE_RENDER, dt)) return;
     UIRendererManager::getInstance().updateAllDirtyRenderers();
-    if (auto *root = _root ? _root : Root::getInstance()) root->frameMove(static_cast<float>(dt), static_cast<int32_t>(_totalFrames));
+    if (auto *root = _root ? _root : Root::getInstance()) {
+        if (!root->frameMove(static_cast<float>(dt), static_cast<int32_t>(_totalFrames))) return;
+    }
     if (!stage(Stage::AFTER_DRAW, dt)) return;
     Node::resetChangedFlags();
     Node::clearNodeArray();

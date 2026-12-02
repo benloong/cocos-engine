@@ -1548,72 +1548,69 @@ void Node::translate(const Vec3 &trans, NodeSpace ns) {
     }
 }
 
-void Node::destroyImmediate() {
-    if (deferred::isCommitting(this) || !!(_objFlags & (Flags::DESTROYING | Flags::DESTROYED))) return;
+bool Node::destroyImmediate() {
+    if (deferred::isCommitting(this) || !!(_objFlags & Flags::DESTROYED)) return true;
     // Removing the parent-owned entry can release the last reference. Keep
     // the object alive until the base commits its final destruction flag.
-    const bool retained = getRefCount() != 0;
-    if (retained) addRef();
-    try {
-        CCObject::destroyImmediate();
-    } catch (...) {
-        if (retained) release();
-        throw;
-    }
-    if (retained) release();
+    IntrusivePtr<Node> lifetime;
+    if (getRefCount()) lifetime.reset(this);
+    return CCObject::destroyImmediate();
 }
 
 bool Node::onPreDestroy() {
+    const bool destroyByParent = _parent && !!(_parent->_objFlags & Flags::DESTROYING);
+    return onPreDestroyResult() && destroyByParent;
+}
+
+bool Node::onPreDestroyResult() {
     if (deferred::isCommitting(this)) return false;
     deferred::CommitScope committing(this);
-    bool result = onPreDestroyBase();
+    onPreDestroyBase();
     const auto *runtime = deferred::runtime();
     // Bit 0 is the JSB base-listener registration. Without a native destroy
     // runtime its peer still runs the legacy TS cascade after this base call.
     if (!runtime && (_scriptListenerMask & 1U)) {
         // The legacy TS cascade only sees its own script array. Native-created
         // child nodes can still own real components that must retire here.
-        destroyOwnedComponents();
-        return result;
+        return destroyOwnedComponents();
     }
     if (!runtime || !runtime->nativeNodeEvents || runtime->nativeNodeEvents()) {
         if (auto *processor = getRuntimeEventProcessor(false)) {
             RuntimeEventTarget::Event event;
             event.arguments[0] = static_cast<CCObject *>(this);
-            processor->emit("node-destroyed", event);
+            if (!processor->emit("node-destroyed", event)) return false;
         }
     }
-    if (runtime && runtime->nodeEvent) runtime->nodeEvent(this);
+    if (runtime && runtime->nodeEvent && !runtime->nodeEvent(this)) return false;
     if (!runtime) {
-        if (auto *processor = getRuntimeEventProcessor(false)) processor->destroyInput();
+        if (auto *processor = getRuntimeEventProcessor(false)) {
+            if (!processor->destroyInput()) return false;
+        }
     }
     if (auto *processor = getRuntimeEventProcessor(false)) processor->destroyPointerProcessors();
-    ccstd::vector<Node *> children;
-    for (const auto &child : _children) {
-        children.push_back(child.get());
-        child->addRef();
-    }
-    for (auto *child : children) {
+    const auto children = _children;
+    for (const auto &child : children) {
         if (child->getParent() == this && isObjectValid(child) && !deferred::isCommitting(child)) {
-            child->destroyImmediate();
+            if (!child->destroyImmediate()) return false;
         }
-        child->release();
     }
-    destroyOwnedComponents();
-    if (runtime && runtime->releaseNode)
-        runtime->releaseNode(this);
-    else
+    if (!destroyOwnedComponents()) return false;
+    if (runtime && runtime->releaseNode) {
+        if (!runtime->releaseNode(this)) return false;
+    } else {
         destruct();
-    return result;
+    }
+    return true;
 }
 
-void Node::destroyOwnedComponents() {
-    const auto components = _components;
-    for (auto *component : components) component->addRef();
-    for (auto *component : components) {
-        if (component->getNode() == this) component->destroyImmediate();
-        component->release();
+bool Node::destroyOwnedComponents() {
+    ccstd::vector<IntrusivePtr<Component>> components;
+    components.reserve(_components.size());
+    for (auto *component : _components) components.emplace_back(component);
+    for (const auto &component : components) {
+        if (component->getNode() == this && !component->destroyImmediate()) return false;
     }
+    return true;
 }
 
 void Node::onHierarchyChanged(Node *oldParent) {

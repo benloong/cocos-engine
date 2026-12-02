@@ -455,8 +455,8 @@ void Root::frameMoveEnd() {
     }
 }
 
-void Root::frameMove(float deltaTime, int32_t totalFrames) { // NOLINT
-    CCObject::deferredDestroy();
+bool Root::frameMove(float deltaTime, int32_t totalFrames) { // NOLINT
+    if (!CCObject::deferredDestroy()) return false;
 
     _frameTime = deltaTime;
 
@@ -476,6 +476,7 @@ void Root::frameMove(float deltaTime, int32_t totalFrames) { // NOLINT
         frameMoveProcess(true, totalFrames);
         frameMoveEnd();
     }
+    return true;
 }
 
 scene::RenderWindow *Root::createWindow(scene::IRenderWindowInfo &info) {

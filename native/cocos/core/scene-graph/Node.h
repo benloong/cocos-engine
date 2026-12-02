@@ -606,7 +606,7 @@ public:
     inline bool _isColorDirty() const { return _colorDirty == 0 ? false : true; } // NOLINT
     inline void _setColorDirty(bool v) { _colorDirty = v ? 1 : 0; }               // NOLINT
 
-    void destroyImmediate() override;
+    bool destroyImmediate() override;
     bool onPreDestroy() override;
     bool onPreDestroyBase();
 
@@ -707,7 +707,8 @@ private:
     bool attachCreatedComponent(Component *component);
     void notifyUITransformChanged();
     void clearOwnedComponents();
-    void destroyOwnedComponents();
+    bool onPreDestroyResult() override;
+    bool destroyOwnedComponents();
     ccstd::vector<Component *> _components;
     uint64_t _componentVersion{0};
 

@@ -125,6 +125,13 @@ namespace cc {
 
 %rename(_destroy) cc::CCObject::destroy;
 %rename(_destroyImmediate) cc::CCObject::destroyImmediate;
+// Native cleanup returns completion; the existing script API stays void.
+%typemap(out) bool destroyImmediate {
+    if (!$1) return false;
+}
+%typemap(out) bool deferredDestroy {
+    if (!$1) return false;
+}
 // %rename(CanvasRenderingContext2D) cc::ICanvasRenderingContext2D;
 // %rename(CanvasGradient) cc::ICanvasGradient;
 %rename(PlistParser) cc::SAXParser;

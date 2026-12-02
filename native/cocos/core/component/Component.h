@@ -102,7 +102,7 @@ public:
     virtual uint8_t getLifecycleHooks() const { return 0; }
     virtual int32_t getExecutionOrder() const { return 0; }
     bool destroy() override;
-    void destroyImmediate() final;
+    bool destroyImmediate() final;
 
     virtual uint32_t getTypeId() const { return 0; }
 

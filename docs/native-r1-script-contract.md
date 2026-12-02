@@ -55,7 +55,7 @@ node native/tests/2d-poc/check-core-isolation.cjs <已配置的 2d-poc 构建目
 
 已采集构造/挂载、初始/待销毁/已销毁状态、普通/严格有效性、立即/延迟销毁、固定批次与嵌套提交、字段与资源清理、激活启停、执行排序、帧内新增、定时器、节点树、Scene 替换、克隆/Prefab、共享资源、Asset 子类和十个直接绑定内置组件。记录包含实际错误身份、回调中状态、失败后再次操作与队列重试。逐项结果相同只覆盖该场景，不代表该类的全部生命周期已签收。
 
-当前差异清单（全部保持开放，不修运行时）：
+首轮差异清单（历史实测；后续节点另记结果，不覆盖旧记录）：
 
 | 项 | 实测事实与处理位置 |
 | --- | --- |
@@ -121,7 +121,25 @@ b0fb946ac3 的产品代码、专用投影测试和该节点新增验收文件均
 
 复跑：cc2d_callback_contract；cc2d_native_poc --component-activation-protocol native/tests/2d-poc/component-hook-result-probe.js；Director ON 使用 node native/tests/2d-poc/run-component-result-probe.cjs <player.exe> <data目录> <新报告.json> component-hook-result-probe.js。原结果合同、组件模型和 run-scene-runtime.cjs 继续复跑。clang-format 12.0.1 按改动范围通过。
 
-hook 查询的结果表达缺口已补齐；清理回调仍待下一节点，不把本节点当作整个 R1/R2 或真实非 V8 签收。
+本节点仅签收 hook 查询；清理结果进展见后续节点，仍不代替整个 R1/R2 或真实非 V8 签收。
+
+## 清理结果合同：Native 提交节点（2026-12-02）
+
+接续 hook 查询提交 ce2ea60f01。[结果/源码及 SDK 门禁记录](acceptance/native-r1-20261202/cleanup-result-contract.json)、[原始日志（含失败与修正）](acceptance/native-r1-20261202/cleanup-result-contract-logs.json.gz)。本节点补齐清理回调到 Native 提交边界的结果；Director 至宿主 RAF 队列的终端返回另补节点，不宣称全 R1 签收。
+
+- deferred::Callbacks 的 component/nodeEvent/releaseNode、脚本提交函数、flush、CCObject/Component/Node::destroyImmediate、CCObject::deferredDestroy 及 Root::frameMove 传递 bool 完成状态。false 时不设置 Destroyed、不继续后续脚本；Director 的现有阶段/场景入口立即退出。失败批次保留失败项及后续项，排在该批新请求之前，既有 owning 引用随队列移动，成功项不回放。
+- Node 的旧 onPreDestroy bool 是 destroyByParent 载荷，不能当成功标志。保护型 onPreDestroyResult 分开表达完成状态，保留旧载荷语义且不导出到脚本。子树/组件局部快照用 IntrusivePtr 保活，错误退出也正常释放；Node 组件主数组尚未迁移，仍是 R2 任务。
+- Native 绑定和现有快路径返回真实清理结果；不再把错误上报后伪装完成。Node 输入处理的“未接管”与“已进入但失败”也分别表达，失败不走兼容回放。成功前不移除组件包装保活或释放 Node 壳缓存。薄壳仅撤掉清理分派的吞错 catch，保留原来的 finally 顺序；实际业务仍在 Native。
+- 不再忽略销毁期间 onDisable/onDestroy 的 false；报告并继续的既有用户 onDestroy 边界仍由适配器以 true 表达。VM 适配已解除表示没有脚本工作进入，Native 引用继续清理，不把缺少适配器误作失败而滞留队列。
+- CMake/SWIG 再生绑定的 out 规则保留脚本 void API，Native false 直接交给绑定错误返回；未手改生成文件。原始 se/对象融合、共享缓冲区 getter/actor/布局、CCObject 的 se 身份和原有包含边均保留。没有新增 se API，未改 Web、Platform 或脚本后端。
+
+无 VM 合同覆盖 Object、5类 Component 失败边界、3类 Node/子树失败、FIFO 新请求/重试、解除适配后的引用释放，并验证 Root 在清理失败后不进入未初始化的渲染路径。真实 V8 在 Director OFF 和 ON 验证原始异常、停止、完成位、重试、FIFO 与 void API；ON 的裸适配探针各两次新进程。正常 SceneRuntime、NodeTouchState、ObjectCommit 各两轮同进程 VM 通过；原组件/RichText GC 集成也通过。ObjectCommit 首轮因旧断言期待“报告后继续”失败，按已有 Web 异常中止/重试证据增强为原始 Symbol、未完成位及显式重试检查，保留旧非 ON 分支和失败日志。
+
+语言棘轮为 64个翻译单元、RTTI 26、Exception 37（原41）、既有 Curve 错误1；10条原有 se/绑定包含边仅诊断。尚未签收禁用 RTTI/Exception 的完整构建。无 VM 基类复测已确认 onPreDestroy=false 不提交 Destroyed；重复 destroy 返回值及字段 destruct/name 清理仍属 R2，不重标历史72项对照。
+
+新 node.jsb.ts 的 Native SDK 已完成编译产出，但原指纹门禁以未登记 length=2621856/hash=0x67cbd064ef4bc85a 拒绝。未扩指纹表、未放宽校验；当前完整应用回归使用原已登记 SDK，新 SDK 不记作整帧或发布通过。后续需独立记录新薄壳实际公开行为及指纹机制的既定处置，不能借本节点签收整帧。Native onDetach/releaseResources、复制回滚和每阶段资源/对象图重试继续由 R2/R4 按 Web 对齐。
+
+复跑：cc2d_cleanup_contract、cc2d_callback_contract、cc2d_component_model、cc2d_director_state；cc2d_native_poc --component-activation-protocol native/tests/2d-poc/component-cleanup-result-probe.js。Director ON 使用 run-component-result-probe.cjs；应用回归用原 run-scene-runtime/run-node-touch-state/run-object-commit.cjs，各配置/SDK 哈希分开记录。clang-format 12.0.1 与生成绑定检查通过。
 
 ## 约束：沿用原始 se，不新增功能
 
@@ -143,7 +161,7 @@ hook 查询的结果表达缺口已补齐；清理回调仍待下一节点，不
 | Symbol 值 | `se::Value::Type` 无 Symbol | 登记为 `se` 限制；依赖它的行为不进入通用合同。 |
 | 带 newTarget 构造 | 只有 `createObjectWithConstructor` | 登记为限制；用户子类构造需要的 newTarget 保持由现有 V8 适配承担，换后端时标记不支持。 |
 | 属性定义带后端类型 | V8 的 `defineProperty`/`defineFunction` 签名含 `v8::FunctionCallback` | 通用代码不直接调用；沿用现有 `se::Class` 和 `SE_BIND_*` 宏注册，宏按后端展开。无法这样表达的登记为限制。 |
-| 任务结果只有 `bool` | 激活 bool 保留；invokeFrame/帧阶段已改为 bool，ScriptBatch 已有内部结果枚举；hook 查询已补齐 bool/输出掩码；清理 void 缺口仍开放 | 保持 `bool` 约定，不增 `se` 类型。`false` 的含义写入合同："引擎正挂起异常，或接收者已失效，调用方立即返回并保持清理顺序"。是否在核心内用枚举区分失败与取消，留待审查，它不触及 `se`。 |
+| 任务结果只有 `bool` | 激活 bool 保留；invokeFrame/帧阶段已改为 bool，ScriptBatch 已有内部结果枚举；hook 查询及清理提交的 bool 结果已补齐；宿主终端返回另补 | 保持 `bool` 约定，不增 `se` 类型。`false` 的含义写入合同："引擎正挂起异常，或接收者已失效，调用方立即返回并保持清理顺序"。是否在核心内用枚举区分失败与取消，留待审查，它不触及 `se`。 |
 | 其他后端异常行为不一致 | NAPI/JSVM/SM 的 `clearException` 行为各异 | 不改后端，记入各后端支持状态；R3 非 V8 门禁须按该后端的真实行为验证。 |
 
 ## 实现顺序

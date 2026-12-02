@@ -24,9 +24,10 @@
 
 #include "core/data/Object.h"
 #include <algorithm>
-#include "core/data/DeferredDestroy.h"
+#include <iterator>
 #include "base/Log.h"
 #include "base/std/container/vector.h"
+#include "core/data/DeferredDestroy.h"
 #include "core/platform/Debug.h"
 
 namespace cc {
@@ -34,7 +35,7 @@ namespace cc {
 namespace {
 struct Entry {
     CCObject *object;
-    std::function<void()> script;
+    std::function<bool()> script;
 };
 ccstd::vector<Entry> objectsToDestroy;
 const deferred::Callbacks *callbacks{nullptr};
@@ -64,33 +65,36 @@ void install(const Callbacks *next) {
     }
 }
 
-void enqueueScript(std::function<void()> commit) {
+void enqueueScript(std::function<bool()> commit) {
     objectsToDestroy.push_back({nullptr, std::move(commit)});
 }
 
-void flush() {
-    if (flushing || objectsToDestroy.empty()) return;
+bool flush() {
+    if (flushing || objectsToDestroy.empty()) return true;
     flushing = true;
+    struct Reset {
+        ~Reset() { flushing = false; }
+    } reset;
     ccstd::vector<Entry> batch;
     batch.swap(objectsToDestroy);
-    for (auto &entry : batch) {
-        try {
-            if (entry.object) {
-                if (isObjectValid(entry.object)) entry.object->destroyImmediate();
-            } else if (callbacks) {
-                entry.script();
-            }
-        } catch (...) {
-            CC_LOG_ERROR("Exception while committing deferred destruction");
+    for (auto it = batch.begin(); it != batch.end(); ++it) {
+        auto &entry = *it;
+        const bool completed = entry.object ? !isObjectValid(entry.object) || entry.object->destroyImmediate()
+                                            : !callbacks || entry.script();
+        if (!completed) {
+            // Preserve the failed item and remaining FIFO before requests
+            // made during this batch. Their existing owning references move.
+            objectsToDestroy.insert(objectsToDestroy.begin(), std::make_move_iterator(it), std::make_move_iterator(batch.end()));
+            return false;
         }
         if (entry.object) entry.object->release();
     }
-    flushing = false;
+    return true;
 }
 } // namespace deferred
 
-void CCObject::deferredDestroy() {
-    if (!deferred::runtime()) deferred::flush();
+bool CCObject::deferredDestroy() {
+    return deferred::runtime() || deferred::flush();
 }
 
 CCObject::CCObject(ccstd::string name /* = ""*/)
@@ -154,17 +158,18 @@ bool CCObject::destroy() {
     return true;
 }
 
-void CCObject::destroyImmediate() {
+bool CCObject::destroyImmediate() {
     if (static_cast<bool>(_objFlags & Flags::DESTROYED)) {
         debug::errorID(5000);
-        return;
+        return true;
     }
 
-    onPreDestroy();
+    if (!onPreDestroyResult()) return false;
 
     // NOTE: native has been use smart pointer, not needed to implement 'destruct' interface, remove 'destruct' reference code
 
     _objFlags |= Flags::DESTROYED;
+    return true;
 }
 
 bool isObjectValid(CCObject *value, bool strictMode /* = false*/) {

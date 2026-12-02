@@ -122,13 +122,7 @@ bool NodeActivator::setEffectiveEnabled(Component *component, bool enabled) {
     if (!(component->_objFlags & Flags::IS_ON_ENABLE_CALLED)) return true;
     if (Transition::contains(_transition, component, false)) return true;
     Transition transition(_transition, component, false);
-    const bool destroying = deferred::runtime() && (!isObjectValid(component, true) || deferred::isCommitting(component));
-    try {
-        if (!invoke(component, Hook::DISABLE, false) && !destroying) return false;
-    } catch (...) {
-        if (!destroying) throw;
-        CC_LOG_ERROR("Component onDisable threw during destruction");
-    }
+    if (!invoke(component, Hook::DISABLE, false)) return false;
     if (!(component->_objFlags & Flags::IS_ON_ENABLE_CALLED)) return true;
     component->_objFlags &= ~Flags::IS_ON_ENABLE_CALLED;
     return schedule(component, false);

@@ -20,6 +20,6 @@ void synchronizeNativeParent(Node* node);
 void synchronizeNativeScene(Node* node);
 bool notifyNativeInputOrder(Node* node);
 void releaseNativeNodeShell(Node* node);
-void destroyNativeNodeInput(Node* node);
-void destructNativeNodeShell(Node* node);
+bool destroyNativeNodeInput(Node* node);
+bool destructNativeNodeShell(Node* node);
 } // namespace cc::bindings

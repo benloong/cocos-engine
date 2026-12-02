@@ -749,9 +749,25 @@ function installObjectCommitFixture(cc, mode, override) {
                 }
                 const originalThrow = descriptor(state.assets.TextureBase.transfer.legacy, '_throw'), legacy = state.assets.TextureBase.transfer.legacy;
                 define(legacy, '_throw', { configurable: true, value(error) { check(error === sentinel, 'deferred raw error'); order.push('reported'); } });
-                const request = { _objFlags: 0, _destroy() { order.push('native'); }, _destroyImmediate() { order.push('custom'); throw sentinel; } };
-                try { call('objectDeferredOverride', () => proto.destroy.call(request)); call('objectDeferredErrorReport', () => jsb.Node._requestDestruction()); } finally { define(legacy, '_throw', originalThrow); }
-                equal(order.splice(0), ['native', 'custom', 'reported'], 'deferred override/error report');
+                let cleanupFails = true;
+                const request = { _objFlags: 0, _destroy() { order.push('native'); }, _destroyImmediate() { order.push('custom'); if (cleanupFails) throw sentinel; this._objFlags |= 1; } };
+                try {
+                    call('objectDeferredOverride', () => proto.destroy.call(request));
+                    if (mode === 'ON') {
+                        // R1 follows the measured Web failure boundary: propagate,
+                        // retain the failed queue item, then retry explicitly.
+                        failed = attempt('objectDeferredErrorPropagate', () => jsb.Node._requestDestruction());
+                        check(failed.threw && failed.error === sentinel && !(request._objFlags & 1), 'deferred original error and uncommitted completion');
+                        equal(order.splice(0), ['native', 'custom'], 'deferred failure is not reported and continued');
+                        cleanupFails = false;
+                        call('objectDeferredRetry', () => jsb.Node._requestDestruction());
+                        check(!!(request._objFlags & 1), 'deferred retry completes');
+                        equal(order.splice(0), ['custom'], 'failed queue item retried once');
+                    } else {
+                        call('objectDeferredErrorReport', () => jsb.Node._requestDestruction());
+                        equal(order.splice(0), ['native', 'custom', 'reported'], 'historical deferred override/error report');
+                    }
+                } finally { define(legacy, '_throw', originalThrow); }
                 const patchCall = (fn, receiver, action) => { const saved = descriptor(fn, 'call'); define(fn, 'call', { configurable: true, value(owner) { check(this === fn && owner === receiver, 'cleanup native call receiver'); return action(); } }); return () => { if (saved) define(fn, 'call', saved); else delete fn.call; }; };
                 const frame = { clearTextureReferences() { order.push('clear'); }, _mesh: { destroy() { order.push('mesh'); } } }, frameSetup = state.assets.SpriteFrame.cleanup;
                 const restoreFrame = frameSetup.before == null ? () => {} : patchCall(frameSetup.before, frame, () => { check(frame._mesh === null, 'mesh cleared before parent hook'); order.push('parent'); });

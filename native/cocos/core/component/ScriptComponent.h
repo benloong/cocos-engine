@@ -42,7 +42,9 @@ private:
     }
     inline static FrameCallbacks _frame{};
     bool invokeActivation(Hook hook, bool batch) override {
-        return _activationCallback && _activationCallback(this, hook, batch);
+        // No adapter remains after VM teardown. Like frame dispatch, this is
+        // an unentered no-op, allowing native ownership to finish releasing.
+        return !_activationCallback || _activationCallback(this, hook, batch);
     }
     inline static ActivationCallback _activationCallback{nullptr};
     friend class Component;

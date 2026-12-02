@@ -933,7 +933,8 @@ bool dispatch_script_pointer_event(const se::Value& value, bool& next) {
     return ok;
 }
 bool initialize_pointer_touch_view(cc::PointerEvent& event, se::Object* object) { return setTouchWorld(event, object); }
-bool clean_native_pointer_processor(cc::Node* node, se::Object* processor) {
+bool clean_native_pointer_processor(cc::Node* node, se::Object* processor, bool& handled) {
+    handled = false;
     const auto receiver = processor->_getJSObject();
     if (!nativeMouseFields(receiver)) return false;
     const auto context = v8::Isolate::GetCurrent()->GetCurrentContext();
@@ -955,7 +956,8 @@ bool clean_native_pointer_processor(cc::Node* node, se::Object* processor) {
         if (!receiver->GetOwnPropertyDescriptor(context, key(name)).ToLocal(&descriptor) || !descriptor->IsObject() || !get(descriptor.As<v8::Object>(), "writable", writable) || !writable->IsTrue() || !get(descriptor.As<v8::Object>(), "value", value)) return false;
         if (std::string(name) != "shouldHandleEventMouse" && value->BooleanValue(v8::Isolate::GetCurrent())) return false;
     }
-    if (!state->destroyInput()) return true; // Cancellation already reported the original script failure.
+    handled = true;
+    if (!state->destroyInput()) return false;
     auto* isolate = v8::Isolate::GetCurrent();
     if (!write(receiver, "shouldHandleEventMouse", v8::False(isolate))) return false;
     if (touchState) {
@@ -1020,7 +1022,10 @@ bool register_pointer_dispatcher(se::Object* directorClass) {
 #else
 bool native_pointer_needs_script_route(cc::Node*) { return false; }
 bool register_pointer_dispatcher(se::Object*) { return false; }
-bool clean_native_pointer_processor(cc::Node*, se::Object*) { return false; }
+bool clean_native_pointer_processor(cc::Node*, se::Object*, bool& handled) {
+    handled = false;
+    return true;
+}
 bool initialize_pointer_touch_view(cc::PointerEvent&, se::Object*) { return false; }
 bool dispatch_script_pointer_event(const se::Value&, bool&) { return false; }
 #endif

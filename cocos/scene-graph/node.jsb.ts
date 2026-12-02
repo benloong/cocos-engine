@@ -373,37 +373,33 @@ const legacyObjectDestroy = CCObject.prototype.destroy;
 
 if (nativeDestruction) {
     jsb.Node._installDestruction((receiver, event: string, owner) => {
-        try {
-            switch (event) {
-            case 'immediate':
-                if (!(receiver._objFlags & CCObjectFlags.Destroyed)) receiver._destroyImmediate();
-                break;
-            case 'node':
-                try { receiver.emit(NodeEventType.NODE_DESTROYED, receiver); }
-                finally { receiver._eventProcessor.destroy(); }
-                break;
-            case 'releaseNode':
-                pendingComponents.delete(receiver);
-                componentSnapshots.delete(receiver);
-                receiver.destruct?.();
-                receiver._destruct();
-                break;
-            case 'timers': receiver.unscheduleAllCallbacks(); break;
-            case 'preDestroy': receiver._onPreDestroy(); break;
-            case 'release':
-                try {
-                    if (owner) {
-                        componentSnapshots.delete(owner);
-                        if (!(owner._objFlags & Destroying)) owner.emit(NodeEventType.COMPONENT_REMOVED, receiver);
-                    }
-                } finally {
-                    clearRestoredNode(receiver);
-                    receiver._destruct();
+        switch (event) {
+        case 'immediate':
+            if (!(receiver._objFlags & CCObjectFlags.Destroyed)) receiver._destroyImmediate();
+            break;
+        case 'node':
+            try { receiver.emit(NodeEventType.NODE_DESTROYED, receiver); }
+            finally { receiver._eventProcessor.destroy(); }
+            break;
+        case 'releaseNode':
+            pendingComponents.delete(receiver);
+            componentSnapshots.delete(receiver);
+            receiver.destruct?.();
+            receiver._destruct();
+            break;
+        case 'timers': receiver.unscheduleAllCallbacks(); break;
+        case 'preDestroy': receiver._onPreDestroy(); break;
+        case 'release':
+            try {
+                if (owner) {
+                    componentSnapshots.delete(owner);
+                    if (!(owner._objFlags & Destroying)) owner.emit(NodeEventType.COMPONENT_REMOVED, receiver);
                 }
-                break;
+            } finally {
+                clearRestoredNode(receiver);
+                receiver._destruct();
             }
-        } catch (error) {
-            cclegacy._throw(error);
+            break;
         }
     });
     nodeProto.destroy = function () { return this._destroyNode(false); };

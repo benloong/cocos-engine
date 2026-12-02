@@ -1693,58 +1693,63 @@ SE_BIND_FUNC(componentActivation)
 se::Value destructionCallback;
 ccstd::unordered_map<cc::Node *, se::Value> pendingNodes;
 
-void notifyDestruction(const se::Value &receiver, const char *event, se::Object *owner = nullptr) {
+bool notifyDestruction(const se::Value &receiver, const char *event, se::Object *owner = nullptr) {
     se::AutoHandleScope scope;
     #if defined(CC_NATIVE_DIRECTOR)
     bool handled;
-    finish_native_component_wrapper(receiver.toObject(), event, owner, handled);
-    if (handled) return;
+    const bool completed = finish_native_component_wrapper(receiver.toObject(), event, owner, handled);
+    if (handled) return completed;
     #endif
-    destructionCallback.toObject()->call({receiver, se::Value(event), owner ? se::Value(owner) : se::Value::Null}, nullptr);
+    return destructionCallback.isObject() && destructionCallback.toObject()->call({receiver, se::Value(event), owner ? se::Value(owner) : se::Value::Null}, nullptr);
 }
 
-void finishComponent(cc::Component *component, cc::deferred::Cleanup stage, cc::Node *owner) {
+bool finishComponent(cc::Component *component, cc::deferred::Cleanup stage, cc::Node *owner) {
     #if defined(CC_NATIVE_DIRECTOR)
     // Physical Node destruction can release a whole unreachable graph during
     // V8 finalization. Its wrappers can no longer be rooted or called here.
     auto *engine = se::ScriptEngine::getInstance();
-    if (engine->isInCleanup() || engine->isGarbageCollecting()) return;
+    if (engine->isInCleanup() || engine->isGarbageCollecting()) return true;
     #endif
     // Native Component already cancelled this target before lifecycle teardown.
-    if (stage == cc::deferred::Cleanup::TIMERS && cc::Director::getInstance()->getScheduler()) return;
+    if (stage == cc::deferred::Cleanup::TIMERS && cc::Director::getInstance()->getScheduler()) return true;
     auto found = mountedReceivers.find(component);
     auto *wrapper = found == mountedReceivers.end() ? se::NativePtrToObjectMap::findFirst(component) : found->second.toObject();
-    if (!wrapper) return;
+    if (!wrapper) return true;
     se::Value receiver(wrapper, true);
     switch (stage) {
-        case cc::deferred::Cleanup::TIMERS: notifyDestruction(receiver, "timers"); break;
-        case cc::deferred::Cleanup::PRE_DESTROY: notifyDestruction(receiver, "preDestroy"); break;
+        case cc::deferred::Cleanup::TIMERS: return notifyDestruction(receiver, "timers");
+        case cc::deferred::Cleanup::PRE_DESTROY: return notifyDestruction(receiver, "preDestroy");
         case cc::deferred::Cleanup::RELEASE:
+            if (!notifyDestruction(receiver, "release", owner ? findLiveNodeWrapper(owner) : nullptr)) return false;
     #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
             cc::bindings::forgetNativeComponentOwner(component);
     #endif
             mountedReceivers.erase(component);
-            notifyDestruction(receiver, "release", owner ? findLiveNodeWrapper(owner) : nullptr);
-            break;
+            return true;
     }
+    return false;
 }
 
 const cc::deferred::Callbacks destruction{
     finishComponent,
     [](cc::Node *node) {
         if (cc::bindings::hasNativeNodeCleanup())
-            cc::bindings::destroyNativeNodeInput(node);
+            return cc::bindings::destroyNativeNodeInput(node);
         else if (auto *wrapper = findLiveNodeWrapper(node))
-            notifyDestruction(se::Value(wrapper), "node");
+            return notifyDestruction(se::Value(wrapper), "node");
+        return true;
     },
     [](cc::Node *node) {
-        if (cc::bindings::hasNativeNodeCleanup())
-            cc::bindings::destructNativeNodeShell(node);
-        else {
-            if (auto *wrapper = findLiveNodeWrapper(node)) notifyDestruction(se::Value(wrapper), "releaseNode");
+        if (cc::bindings::hasNativeNodeCleanup()) {
+            if (!cc::bindings::destructNativeNodeShell(node)) return false;
+        } else {
+            if (auto *wrapper = findLiveNodeWrapper(node)) {
+                if (!notifyDestruction(se::Value(wrapper), "releaseNode")) return false;
+            }
             cc::bindings::releaseNativeNodeShell(node);
         }
         pendingNodes.erase(node);
+        return true;
     },
     [] { return cc::bindings::hasNativeNodeCleanup(); },
 };
@@ -1768,7 +1773,7 @@ bool destroyNode(se::State &s) {
     }
     if (pendingNodes.find(node) == pendingNodes.end()) pendingNodes.emplace(node, se::Value(s.thisObject(), true));
     if (immediate)
-        node->destroyImmediate();
+        return node->destroyImmediate();
     else
         s.rval().setBoolean(node->destroy());
     return true;
@@ -1779,8 +1784,7 @@ bool requestDestruction(se::State &s) {
     if (!cc::deferred::runtime()) return false;
     const auto &args = s.args();
     if (args.empty()) {
-        cc::deferred::flush();
-        return true;
+        return cc::deferred::flush();
     }
     if (args.size() != 2 || !args[0].isObject() || !args[1].isBoolean()) return false;
     if (auto *component = boundComponent(args[0])) {
@@ -1790,13 +1794,13 @@ bool requestDestruction(se::State &s) {
             mountedReceivers.emplace(component, se::Value(args[0].toObject(), true));
         }
         if (args[1].toBoolean())
-            component->destroyImmediate();
+            return component->destroyImmediate();
         else
             s.rval().setBoolean(component->destroy());
     } else {
         if (args[1].toBoolean()) return false;
         se::Value receiver(args[0].toObject(), true);
-        cc::deferred::enqueueScript([receiver]() { notifyDestruction(receiver, "immediate"); });
+        cc::deferred::enqueueScript([receiver]() { return notifyDestruction(receiver, "immediate"); });
     }
     return true;
 }

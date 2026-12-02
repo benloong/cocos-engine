@@ -14,17 +14,19 @@ class Node;
 namespace deferred {
 enum class Cleanup { TIMERS, PRE_DESTROY, RELEASE };
 struct Callbacks {
-    void (*component)(Component *, Cleanup, Node *owner);
-    void (*nodeEvent)(Node *);
-    void (*releaseNode)(Node *);
+    // true includes an intentional no-op. false stops the lifecycle caller;
+    // it must neither commit completion nor enter another script callback.
+    bool (*component)(Component *, Cleanup, Node *owner);
+    bool (*nodeEvent)(Node *);
+    bool (*releaseNode)(Node *);
     // Compatibility adapters can retain their older event route. Pure native
     // runtimes publish the node event directly when this hook is absent.
     bool (*nativeNodeEvents)(){nullptr};
 };
 void install(const Callbacks *callbacks);
 const Callbacks *runtime();
-void enqueueScript(std::function<void()> commit);
-void flush();
+void enqueueScript(std::function<bool()> commit);
+bool flush();
 bool isCommitting(const CCObject *object);
 class CommitScope final {
 public:

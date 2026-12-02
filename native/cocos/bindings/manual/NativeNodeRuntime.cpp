@@ -13951,11 +13951,7 @@ bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se
         ok = name == "release" ? releaseComponent(target, owner ? Value(owner->_getJSObject()) : Value(v8::Null(isolate())))
                                : dynamic(target, name == "timers" ? "unscheduleAllCallbacks" : "_onPreDestroy", {}, ignored);
     }
-    if (!ok && catcher.HasCaught()) {
-        const auto thrown = catcher.Exception();
-        catcher.Reset();
-        dynamic(js(legacy), "_throw", {thrown}, ignored);
-    }
+    if (!ok && catcher.HasCaught()) catcher.ReThrow();
     return ok;
 }
 bool invoke_native_node_runtime_method(Value receiver, Value method, const Arguments& arguments, Value& result, bool& handled) {

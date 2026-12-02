@@ -25,6 +25,8 @@ struct PointerEvent;
 }
 bool initialize_pointer_touch_view(cc::PointerEvent& event, se::Object* object);
 bool register_pointer_dispatcher(se::Object* directorClass);
-bool clean_native_pointer_processor(cc::Node* node, se::Object* processor);
+// handled=false permits the compatibility path. handled=true with a false
+// return is an entered failure: never fall back or continue in script.
+bool clean_native_pointer_processor(cc::Node* node, se::Object* processor, bool& handled);
 bool native_pointer_needs_script_route(cc::Node* node);
 bool dispatch_script_pointer_event(const se::Value& value, bool& next);

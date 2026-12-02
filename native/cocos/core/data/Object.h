@@ -120,7 +120,7 @@ public:
         ALL_HIDE_MASKS = DONT_SAVE | EDITOR_ONLY | LOCKED_IN_EDITOR | HIDE_IN_HIERARCHY,
     };
 
-    static void deferredDestroy();
+    static bool deferredDestroy();
 
     explicit CCObject(ccstd::string name = "");
     ~CCObject() override;
@@ -216,7 +216,9 @@ public:
      *
      */
 
-    virtual void destroyImmediate();
+    // false leaves logical completion uncommitted. The caller stops without
+    // another script call; existing script bindings keep their void API.
+    virtual bool destroyImmediate();
 
     virtual ccstd::string toString() const { return ""; };
 
@@ -224,6 +226,9 @@ public:
     inline se::Object* getScriptObject() const { return _scriptObject; }
 
 protected:
+    // Separate completion from legacy hook return values (Node returns
+    // whether its parent is destroying it). Not a script-facing API.
+    virtual bool onPreDestroyResult() { return onPreDestroy(); }
     virtual bool onPreDestroy() {
         // FIXME: need reture value
         return true;
