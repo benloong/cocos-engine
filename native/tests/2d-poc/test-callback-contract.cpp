@@ -128,6 +128,26 @@ void activationContract() {
             }
         }
     }
+    for (auto hook : {Hook::LOAD, Hook::ENABLE}) {
+        cc::Node host("interrupted execution order groups");
+        cc::NodeActivator activator({[](cc::Component *, bool) { return true; }, [](cc::Node *, bool) { return true; }});
+        auto *failed = host.addScriptComponent("A", hook, 10);
+        auto *zero = host.addScriptComponent("Z", hook, 0);
+        auto *positive = host.addScriptComponent("P", hook, 1);
+        auto *negative = host.addScriptComponent("N", hook, -5);
+        auto *pending = host.addScriptComponent("B", hook, 20);
+        failedHook = hook;
+        reportAndContinue = false;
+        calls.clear();
+        check(!activator.activateNode(&host, true), "positive order group interrupts activation");
+        const auto suffix = ":" + std::to_string(hook) + ";";
+        check(calls == "N" + suffix + "Z" + suffix + "P" + suffix + "A" + suffix, "groups run in Web execution order up to the failure");
+        check(negative->getRefCount() == 1 && zero->getRefCount() == 1, "completed execution order groups release their entries");
+        check(positive->getRefCount() == 2 && failed->getRefCount() == 2 && pending->getRefCount() == 2, "interrupted group retains visited and pending entries");
+        check(activator.activateNode(&host, false) && pending->getRefCount() == 1 && failed->getRefCount() == 2, "deactivation releases only pending inactive entries");
+        activator.reset();
+        check(positive->getRefCount() == 1 && failed->getRefCount() == 1, "reset releases interrupted group owners");
+    }
     cc::Node host("reset from activation");
     cc::NodeActivator activator({[](cc::Component *, bool) { return true; }, [](cc::Node *, bool) { return true; }});
     host.addScriptComponent("A", Hook::ENABLE);

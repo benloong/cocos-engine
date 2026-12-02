@@ -38,6 +38,25 @@ struct Queue {
     }
 };
 
+struct OrderedQueue {
+    Queue negative;
+    Queue zero;
+    Queue positive;
+
+    void add(Component *component) {
+        const auto order = component->getExecutionOrder();
+        auto &queue = order < 0 ? negative : order > 0 ? positive
+                                                       : zero;
+        queue.entries.emplace_back(component);
+    }
+
+    void cancel(Flags flag, Component *removed = nullptr) {
+        negative.cancel(flag, removed);
+        zero.cancel(flag, removed);
+        positive.cancel(flag, removed);
+    }
+};
+
 bool active(Component *component) {
     return component->getNode() && component->getNode()->isActiveInHierarchy() && !deferred::isCommitting(component);
 }
@@ -68,8 +87,8 @@ struct NodeActivator::Transition {
 
 struct NodeActivator::Task final : RefCounted {
     Queue preload;
-    Queue load;
-    Queue enable;
+    OrderedQueue load;
+    OrderedQueue enable;
 };
 
 NodeActivator::NodeActivator(Callbacks callbacks) : _callbacks(callbacks) {}
@@ -132,7 +151,7 @@ bool NodeActivator::collect(Component *component, Task *task) {
     if (!(component->_objFlags & Flags::IS_ON_LOAD_STARTED)) {
         component->_objFlags |= Flags::IS_ON_LOAD_STARTED;
         if (task && (hooks & Hook::LOAD)) {
-            task->load.entries.emplace_back(component);
+            task->load.add(component);
         } else {
             if (!invoke(component, Hook::LOAD, false)) return false;
             component->_objFlags |= Flags::IS_ON_LOAD_CALLED;
@@ -140,7 +159,7 @@ bool NodeActivator::collect(Component *component, Task *task) {
     }
     if (component->isEnabled() && active(component)) {
         if (task && (hooks & Hook::ENABLE))
-            task->enable.entries.emplace_back(component);
+            task->enable.add(component);
         else return enable(component, false);
     }
     return true;
@@ -218,10 +237,7 @@ bool NodeActivator::activateNode(Node *node, bool activating) {
     IntrusivePtr<Task> task(new Task());
     _tasks.emplace_back(task);
     if (!visit(node, true, task.get())) return false;
-    for (Hook hook : {Hook::PRELOAD, Hook::LOAD, Hook::ENABLE}) {
-        auto &queue = hook == Hook::PRELOAD ? task->preload : hook == Hook::LOAD ? task->load
-                                                                                 : task->enable;
-        if (hook != Hook::PRELOAD) queue.sortByOrder();
+    const auto invokeQueue = [this](Queue &queue, Hook hook) {
         while (queue.next < queue.entries.size()) {
             auto *component = queue.entries[queue.next++].get();
             if (!component || !active(component) || !isObjectValid(component, true)) continue;
@@ -229,6 +245,15 @@ bool NodeActivator::activateNode(Node *node, bool activating) {
             if (hook == Hook::LOAD) component->_objFlags |= Flags::IS_ON_LOAD_CALLED;
         }
         queue.entries.clear();
+        return true;
+    };
+    if (!invokeQueue(task->preload, Hook::PRELOAD)) return false;
+    for (Hook hook : {Hook::LOAD, Hook::ENABLE}) {
+        auto &ordered = hook == Hook::LOAD ? task->load : task->enable;
+        ordered.negative.sortByOrder();
+        if (!invokeQueue(ordered.negative, hook) || !invokeQueue(ordered.zero, hook)) return false;
+        ordered.positive.sortByOrder();
+        if (!invokeQueue(ordered.positive, hook)) return false;
     }
     if (!_tasks.empty()) _tasks.pop_back();
     return true;
