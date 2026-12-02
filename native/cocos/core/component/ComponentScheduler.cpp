@@ -133,26 +133,33 @@ size_t ComponentScheduler::interruptScriptRun() {
     return entered;
 }
 
-bool ComponentScheduler::invokeScriptRun(Group &group, Hook hook, double dt) {
+ComponentScheduler::BatchResult ComponentScheduler::invokeScriptRun(Group &group, Hook hook, double dt) {
     // Do not carry a native callback, an invalid target or an order-group boundary into JS.
     constexpr size_t maxArguments = 256;
     const size_t limit = std::min(maxArguments, group.entries.size() - group.next);
     size_t count = 0;
     auto **first = group.entries.data() + group.next;
     while (count < limit && first[count]->getKind() == Component::Kind::Script && isObjectValid(first[count], true)) ++count;
-    if (count < 2) return false;
+    if (count < 2) return BatchResult::UNAVAILABLE;
     _runningGroup = &group;
     _runLength = count;
-    const bool completed = _scriptBatch.invoke(first, count, hook, dt);
+    const auto result = _scriptBatch.invoke(first, count, hook, dt);
+    if (result == BatchResult::FAILED || (result == BatchResult::CANCELLED && _runningGroup)) {
+        // A failure may leave a script exception pending. Do not call the
+        // interrupt callback to ask how far it got, or retry individually.
+        _runningGroup = nullptr;
+        _runLength = 0;
+        return BatchResult::FAILED;
+    }
     // remove/reset or a reentrant phase already synchronized the live cursor.
-    if (!_runningGroup) return true;
-    if (!completed) return interruptScriptRun() != 0;
+    if (!_runningGroup) return BatchResult::CANCELLED;
     _runningGroup = nullptr;
-    group.next += count;
-    return true;
+    _runLength = 0;
+    if (result == BatchResult::COMPLETED) group.next += count;
+    return result;
 }
 
-void ComponentScheduler::invoke(Groups &groups, Hook hook, double dt) {
+bool ComponentScheduler::invoke(Groups &groups, Hook hook, double dt) {
     interruptScriptRun();
     const auto generation = _generation;
     for (auto &group : groups) {
@@ -161,60 +168,65 @@ void ComponentScheduler::invoke(Groups &groups, Hook hook, double dt) {
         }
         group.next = 0;
         while (group.next < group.entries.size()) {
-            if (hook != Hook::START && _scriptBatch.invoke && invokeScriptRun(group, hook, dt)) {
-                if (generation != _generation) return;
-                continue;
+            if (hook != Hook::START && _scriptBatch.invoke) {
+                const auto result = invokeScriptRun(group, hook, dt);
+                if (result == BatchResult::FAILED) return false;
+                if (generation != _generation) return true;
+                if (result != BatchResult::UNAVAILABLE) continue;
             }
             auto *component = group.entries[group.next++];
             if (!isObjectValid(component, true)) continue;
             if (hook == Hook::START && !!(component->_objFlags & Flags::IS_START_CALLED)) continue;
             // The callback can remove itself, destroy its Node, or reset all queues.
             component->addRef();
+            bool completed = true;
             try {
-                component->invokeFrame(hook, dt);
+                completed = component->invokeFrame(hook, dt);
             } catch (const std::exception &error) {
                 CC_LOG_ERROR("Component %s frame hook %u failed: %s", component->getComponentId().c_str(),
                              static_cast<unsigned>(hook), error.what());
             } catch (...) {
                 CC_LOG_ERROR("Component %s frame hook %u failed", component->getComponentId().c_str(), static_cast<unsigned>(hook));
             }
-            if (hook == Hook::START) component->_objFlags |= Flags::IS_START_CALLED;
+            if (completed && hook == Hook::START) component->_objFlags |= Flags::IS_START_CALLED;
             component->release();
-            if (generation != _generation) return;
+            if (!completed) return false;
+            if (generation != _generation) return true;
         }
         if (hook == Hook::START) group.clear();
     }
+    return true;
 }
 
-void ComponentScheduler::startDeferred() {
-    if (_deferred.entries.empty()) return;
+bool ComponentScheduler::startDeferred() {
+    if (_deferred.entries.empty()) return true;
     const auto generation = _generation;
     Deferred pending;
     pending.entries.swap(_deferred.entries);
     for (const auto &entry : pending.entries) {
         registerHooks(entry.component, entry.registration);
-        if (generation != _generation) return;
+        if (generation != _generation) return true;
     }
-    invoke(_start, Hook::START, 0);
+    return invoke(_start, Hook::START, 0);
 }
 
-void ComponentScheduler::startPhase() {
+bool ComponentScheduler::startPhase() {
     _updating = true;
     const auto generation = _generation;
-    invoke(_start, Hook::START, 0);
-    if (generation == _generation) startDeferred();
+    if (!invoke(_start, Hook::START, 0)) return false;
+    return generation != _generation || startDeferred();
 }
 
-void ComponentScheduler::updatePhase(double dt) {
-    invoke(_update, Hook::UPDATE, dt);
+bool ComponentScheduler::updatePhase(double dt) {
+    return invoke(_update, Hook::UPDATE, dt);
 }
 
-void ComponentScheduler::lateUpdatePhase(double dt) {
+bool ComponentScheduler::lateUpdatePhase(double dt) {
     const auto generation = _generation;
-    invoke(_lateUpdate, Hook::LATE_UPDATE, dt);
-    if (generation != _generation) return;
+    if (!invoke(_lateUpdate, Hook::LATE_UPDATE, dt)) return false;
+    if (generation != _generation) return true;
     _updating = false;
-    startDeferred();
+    return startDeferred();
 }
 
 } // namespace cc

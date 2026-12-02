@@ -275,10 +275,9 @@ void Director::tick(double dt) {
     if (!stage(Stage::BEGIN_FRAME, dt) || !stage(Stage::INPUT, dt)) return;
     if (!_paused) {
         if (!stage(Stage::BEFORE_UPDATE, dt)) return;
-        _components->startPhase();
-        _components->updatePhase(dt);
+        if (!_components->startPhase() || !_components->updatePhase(dt)) return;
         if (!stage(Stage::SYSTEMS_UPDATE, dt)) return;
-        _components->lateUpdatePhase(dt);
+        if (!_components->lateUpdatePhase(dt)) return;
         if (!stage(Stage::AFTER_UPDATE, dt)) return;
         deferred::flush();
         if (!stage(Stage::SYSTEMS_POST_UPDATE, dt)) return;

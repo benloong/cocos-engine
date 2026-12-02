@@ -1,6 +1,6 @@
 # 后端无关 Native 核心、脚本抽象与 SWIG 实施计划
 
-2026-12-01 重定。本文替代同日 G0–G7 的实施顺序，当前阶段为 R0–R8；组件 P0–P7、整帧阶段 0–6 及历史验收保留原范围。关联[整帧总计划](native-frame-runtime-plan.md)、[组件生命周期设计](native-component-lifecycle-design.md)和[对象模型审计](native-component-object-model-audit.md)。用户已恢复实施，当前推进 R0；已交付[所有权与语言约束](native-r0-cpp-constraints-audit.md)、[manual/脚本能力/工具链](native-r0-script-boundary-audit.md)及[候选补丁复核与当前基线](native-r0-candidate-baseline-review.md)、[基线差分关闭报告](native-r0-baseline-diff-closure.md)。R1 已开始：[核心隔离门禁与缺口](native-r1-script-contract.md)。运行时未改；基线差分已逐项归类关闭，R0 仅剩真实非 V8 环境取证未关，按下文规则可并行推进 R1。
+2026-12-01 重定。本文替代同日 G0–G7 的实施顺序，当前阶段为 R0–R8；组件 P0–P7、整帧阶段 0–6 及历史验收保留原范围。关联[整帧总计划](native-frame-runtime-plan.md)、[组件生命周期设计](native-component-lifecycle-design.md)和[对象模型审计](native-component-object-model-audit.md)。用户已恢复实施，当前推进 R0；已交付[所有权与语言约束](native-r0-cpp-constraints-audit.md)、[manual/脚本能力/工具链](native-r0-script-boundary-audit.md)及[候选补丁复核与当前基线](native-r0-candidate-baseline-review.md)、[基线差分关闭报告](native-r0-baseline-diff-closure.md)。R1 已开始：[核心隔离门禁与缺口](native-r1-script-contract.md)。R0 未改运行时；当前 R1 已实施调用结果合同首节点；基线差分已逐项归类关闭，R0 仅剩真实非 V8 环境取证未关，按下文规则可并行推进 R1。
 
 ## 原始版本与对比口径（2026-12-02 统一）
 
@@ -170,7 +170,7 @@ R0–R8 是唯一当前实施顺序。R1 为强制前置，不能等其余业务
 | 阶段 | 前置 | 主要交付 | 退出门禁 |
 | --- | --- | --- | --- |
 | R0 审计、合同与基线 | 已恢复，进行中（基线差分已关闭，仅剩真实非 V8 环境取证） | manual/核心/生成绑定调用图；公开 API/状态表；IntrusivePtr 迁移、RTTI/Exception 清单及智能指针所有权分类；后端工具链矩阵；候选补丁及失败基线 | 每单元有 Native 宿主、脚本任务、公开绑定及删除项；所有权和禁用项有替代方案；明确真实非 V8 目标。 |
-| R1 脚本抽象与依赖隔离 | R0（仅真实非 V8 取证未关，不阻止；进行中：[核心隔离门禁与缺口](native-r1-script-contract.md)已落地，合同/接口实现未开始） | 只复用原始 se 现有功能，不新增；定义核心侧任务合同；分离后端 API；JS 异常沿用引擎挂起协议，不经 C++ Exception 交付；建立整个 CCObject 对象系统的 Web 基线和逐入口差异清单 | 通用接口无具体 VM 类型或 C++ RTTI/Exception 依赖；RefCounted 不由 shared_ptr 管理；核心不依赖 se；可用真实后端运行相同合同测试，缺口可追踪；对应生命周期改动前已有 Web 实测期望及 Native 差分用例。 |
+| R1 脚本抽象与依赖隔离 | R0（仅真实非 V8 取证未关，不阻止；进行中：[核心隔离门禁与缺口](native-r1-script-contract.md)已落地，调用结果合同首节点已实现，其余合同/隔离继续推进） | 只复用原始 se 现有功能，不新增；定义核心侧任务合同；分离后端 API；JS 异常沿用引擎挂起协议，不经 C++ Exception 交付；建立整个 CCObject 对象系统的 Web 基线和逐入口差异清单 | 通用接口无具体 VM 类型或 C++ RTTI/Exception 依赖；RefCounted 不由 shared_ptr 管理；核心不依赖 se；可用真实后端运行相同合同测试，缺口可追踪；对应生命周期改动前已有 Web 实测期望及 Native 差分用例。 |
 | R2 Object/Node/Component 核心闭环 | R1 | 先完成 CCObject 基类状态/有效性、请求、立即/延迟销毁和清理，再迁 Node 组件数组为 IntrusivePtr；构造、挂载、激活、帧调度、对象图销毁及失败路径全部对齐 Web；使用显式类型元数据 | 禁用 RTTI/Exception 的无 VM 构建通过；正常、重复调用、重入、帧内增删、失败后的状态/重试及外部引用验证通过；对应 Web/Native 生命周期差异归零，无双重计数或 V8 依赖。 |
 | R3 SWIG 与跨后端纵向闭环 | R1、R2 | 真实 C++ 头文件/继承、公开接口、必要 typemap 和构造钩子；Node + 一个内置组件 + 用户 ScriptComponent；替换对应 manual 入口 | CMake 可再生绑定；包装/原型/拒绝继承、构造和生命周期顺序通过；同一闭环在 V8 及至少一个真实非 V8 后端运行；对应旧分派不再参与。 |
 | R4 2D 与 Asset 扩展 | R3 | 按资源依赖逐批覆盖既定组件和相关 Asset；接通 Camera/RenderRoot2D 后完成 Canvas 组合；逐 Asset 子类对齐 Web 的 destroy、引用/共享资源与清理顺序 | 每批无 VM 核心、真实生成绑定、资源共享、像素、GC/VM 重建通过；所选后端运行相同合同与行为场景，并删除对应手写业务分支。 |

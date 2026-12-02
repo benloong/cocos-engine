@@ -82,8 +82,10 @@ void Component::markScriptTimerTarget(const ccstd::string &key) {
     if (key == _componentId) {
         delete _timerTargetKey;
         _timerTargetKey = nullptr;
-    } else if (_timerTargetKey) *_timerTargetKey = key;
-    else _timerTargetKey = new ccstd::string(key);
+    } else if (_timerTargetKey)
+        *_timerTargetKey = key;
+    else
+        _timerTargetKey = new ccstd::string(key);
 }
 
 bool Component::invokeActivation(Hook hook, bool /*batch*/) {
@@ -105,13 +107,14 @@ bool Component::invokeActivation(Hook hook, bool /*batch*/) {
     return true;
 }
 
-void Component::invokeFrame(Hook hook, double dt) {
+bool Component::invokeFrame(Hook hook, double dt) {
     switch (hook) {
         case START: invokeStart(); break;
         case UPDATE: invokeUpdate(static_cast<float>(dt)); break;
         case LATE_UPDATE: invokeLateUpdate(static_cast<float>(dt)); break;
         default: break;
     }
+    return true;
 }
 
 void Component::setNode(Node *node) {

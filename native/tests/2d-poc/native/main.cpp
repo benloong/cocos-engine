@@ -3160,6 +3160,7 @@ void testNativeFrameScheduler() {
             check(dt == 0.25, "script frame delta");
             calls += hook == Hook::UPDATE ? 'u' : 'l';
         }
+        return true;
     }});
     cc::Node host("mixed frame callbacks");
     auto *script = host.addScriptComponent("FrameProbe", Hook::START | Hook::UPDATE | Hook::LATE_UPDATE, 3);
@@ -3232,22 +3233,23 @@ void testMixedScriptFrameRuns() {
     host.addComponent<NativeMiddle>();
     host.addScriptComponent("C", hooks, 0);
     host.addScriptComponent("D", hooks, 0);
-    cc::ScriptComponent::setFrameCallbacks({nullptr, [](cc::ScriptComponent *c, Hook, double) { calls += c->getScriptClassId(); }});
+    cc::ScriptComponent::setFrameCallbacks({nullptr, [](cc::ScriptComponent *c, Hook, double) { calls += c->getScriptClassId(); return true; }});
     scheduler.setScriptBatch({[](cc::Component *const *items, size_t count, Hook, double) {
-        calls += '[';
-        for (size_t i = 0; i < count; ++i) {
-            check(items[i]->getKind() == cc::Component::Kind::Script, "native callback entered script batch");
-            const auto &id = static_cast<cc::ScriptComponent *>(items[i])->getScriptClassId();
-            calls += id;
-            entered = i + 1;
-            // Without a destruction runtime this marks B invalid but leaves its queue entry in place.
-            if (id == "A") pending->destroy();
-            if (entered == 0) break;
-        }
-        calls += ']';
-        entered = 0;
-        return true;
-    }, [] { return std::exchange(entered, 0U); }});
+                                  calls += '[';
+                                  for (size_t i = 0; i < count; ++i) {
+                                      check(items[i]->getKind() == cc::Component::Kind::Script, "native callback entered script batch");
+                                      const auto &id = static_cast<cc::ScriptComponent *>(items[i])->getScriptClassId();
+                                      calls += id;
+                                      entered = i + 1;
+                                      // Without a destruction runtime this marks B invalid but leaves its queue entry in place.
+                                      if (id == "A") pending->destroy();
+                                      if (entered == 0) break;
+                                  }
+                                  calls += ']';
+                                  entered = 0;
+                                  return cc::ComponentScheduler::BatchResult::COMPLETED;
+                              },
+                              [] { return std::exchange(entered, 0U); }});
     runtime.setFrameScheduler(&scheduler);
     cc::NodeActivator::setRuntime(&runtime);
     runtime.activateNode(&host, true);

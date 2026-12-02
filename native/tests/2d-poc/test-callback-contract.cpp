@@ -1,0 +1,123 @@
+/* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include "core/component/ComponentScheduler.h"
+#include "core/component/NodeActivator.h"
+#include "core/component/ScriptComponent.h"
+#include "core/scene-graph/Node.h"
+
+int cocos_main(int, const char **) { return 0; }
+namespace {
+using Hook = cc::Component::Hook;
+using Result = cc::ComponentScheduler::BatchResult;
+std::string calls;
+Hook failedHook{Hook::PRELOAD};
+bool failFrame{false};
+bool reportAndContinue{false};
+Result batchResult{Result::COMPLETED};
+unsigned interruptions{0};
+unsigned batches{0};
+cc::ComponentScheduler *currentScheduler{nullptr};
+bool cancelBatch{false};
+void check(bool value, const char *label) {
+    if (!value) {
+        std::fprintf(stderr, "CALLBACK_CONTRACT_FAILED %s\n", label);
+        std::abort();
+    }
+}
+bool activate(cc::ScriptComponent *component, Hook hook, bool batch) {
+    calls += component->getScriptClassId();
+    calls += ':' + std::to_string(hook) + ';';
+    // A reported Web batch error is completed; an uncaught adapter failure
+    // must stop without the core attempting to interpret a script value.
+    return hook != failedHook || component->getScriptClassId() != "A" || (batch && reportAndContinue);
+}
+bool invoke(cc::ScriptComponent *component, Hook, double) {
+    calls += component->getScriptClassId();
+    return !failFrame || component->getScriptClassId() != "A";
+}
+Result batch(cc::Component *const *, size_t count, Hook, double) {
+    check(count == 2, "same ordered script run");
+    ++batches;
+    if (cancelBatch) currentScheduler->reset();
+    return batchResult;
+}
+size_t interrupt() {
+    ++interruptions;
+    return 0;
+}
+void activationContract() {
+    for (auto hook : {Hook::PRELOAD, Hook::LOAD, Hook::ENABLE}) {
+        for (bool reported : {false, true}) {
+            if (hook == Hook::ENABLE && reported) continue; // Web does not catch batch onEnable.
+            cc::Node host("activation results");
+            cc::NodeActivator activator({[](cc::Component *, bool) { return true; }, [](cc::Node *, bool) { return true; }});
+            auto *first = host.addScriptComponent("A", Hook::PRELOAD | Hook::LOAD | Hook::ENABLE);
+            host.addScriptComponent("B", Hook::PRELOAD | Hook::LOAD | Hook::ENABLE);
+            failedHook = hook;
+            reportAndContinue = reported;
+            calls.clear();
+            check(activator.activateNode(&host, true) == reported, "activation returns actual boundary result");
+            if (hook == Hook::LOAD) {
+                check(!!(first->_objFlags & cc::CCObject::Flags::IS_ON_LOAD_CALLED) == reported, "failed load does not commit its completion flag");
+            }
+            if (!reported) check(calls.find("B:" + std::to_string(hook)) == std::string::npos, "failure stops remaining same-stage receivers");
+        }
+    }
+}
+void frameContract() {
+    cc::Node host("frame results");
+    cc::ComponentScheduler scheduler;
+    currentScheduler = &scheduler;
+    cc::NodeActivator activator({[](cc::Component *, bool) { return true; }, [](cc::Node *, bool) { return true; }});
+    activator.setFrameScheduler(&scheduler);
+    host.addScriptComponent("A", Hook::UPDATE | Hook::LATE_UPDATE);
+    host.addScriptComponent("B", Hook::UPDATE | Hook::LATE_UPDATE);
+    check(activator.activateNode(&host, true), "frame receivers activated");
+    check(scheduler.startPhase(), "start admits update receivers");
+    scheduler.setScriptBatch({batch, interrupt});
+    calls.clear();
+    interruptions = batches = 0;
+    batchResult = Result::FAILED;
+    check(!scheduler.updatePhase(0.25), "failed batch stops phase");
+    check(batches == 1 && interruptions == 0 && calls.empty(), "failure neither polls script nor replays an item");
+    batchResult = Result::UNAVAILABLE;
+    check(scheduler.updatePhase(0.25), "unentered batch can fall back");
+    check(calls == "AB", "individual fallback preserves order");
+    calls.clear();
+    failFrame = true;
+    check(!scheduler.updatePhase(0.25) && calls == "A", "individual failure stops before peer");
+    calls.clear();
+    failFrame = false;
+    batchResult = Result::COMPLETED;
+    check(scheduler.updatePhase(0.25) && calls.empty(), "completed batch is not replayed");
+    batchResult = Result::CANCELLED;
+    cancelBatch = true;
+    check(scheduler.updatePhase(0.25), "cancelled generation is not an exception");
+    check(interruptions == 1, "reentrant reset polls once before cancellation result");
+    cancelBatch = false;
+    scheduler.reset();
+    cc::Node startHost("failed start");
+    auto *first = startHost.addScriptComponent("A", Hook::START);
+    startHost.addScriptComponent("B", Hook::START);
+    check(activator.activateNode(&startHost, true), "start receivers activated");
+    failFrame = true;
+    calls.clear();
+    check(!scheduler.startPhase() && calls == "A", "start failure stops phase");
+    check(!(first->_objFlags & cc::CCObject::Flags::IS_START_CALLED), "uncaught start failure leaves completion unset");
+    failFrame = false;
+    scheduler.reset();
+}
+} // namespace
+int main() {
+    cc::ScriptComponent::setActivationCallback(activate);
+    activationContract();
+    // No activation hooks in these frame-only receivers.
+    cc::ScriptComponent::setFrameCallbacks({nullptr, invoke});
+    frameContract();
+    cc::ScriptComponent::setFrameCallbacks({});
+    cc::ScriptComponent::setActivationCallback(nullptr);
+    std::printf("CALLBACK_CONTRACT_OK activation=5 frame=7 VM=not-started\n");
+    return 0;
+}

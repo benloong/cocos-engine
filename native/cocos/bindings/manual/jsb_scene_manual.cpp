@@ -1565,14 +1565,15 @@ uint8_t scriptFrameHooks(const cc::ScriptComponent *component) {
     return hooks.toUint8();
 }
 
-void invokeScriptFrame(cc::ScriptComponent *component, cc::Component::Hook hook, double dt) {
+bool invokeScriptFrame(cc::ScriptComponent *component, cc::Component::Hook hook, double dt) {
     auto found = mountedReceivers.find(component);
-    if (found == mountedReceivers.end()) return;
+    if (found == mountedReceivers.end()) return true;
     se::AutoHandleScope scope;
-    frameCallback.toObject()->call({found->second, se::Value(static_cast<uint32_t>(hook)), se::Value(dt)}, nullptr);
+    return frameCallback.toObject()->call({found->second, se::Value(static_cast<uint32_t>(hook)), se::Value(dt)}, nullptr);
 }
 
-bool invokeScriptBatch(cc::Component *const *components, size_t count, cc::Component::Hook hook, double dt) {
+cc::ComponentScheduler::BatchResult invokeScriptBatch(cc::Component *const *components, size_t count, cc::Component::Hook hook, double dt) {
+    using Result = cc::ComponentScheduler::BatchResult;
     se::AutoHandleScope scope;
     auto &runs = frameReceivers[hook == cc::Component::UPDATE ? 0 : 1];
     auto found = runs.find(components[0]);
@@ -1582,17 +1583,17 @@ bool invokeScriptBatch(cc::Component *const *components, size_t count, cc::Compo
         receivers.reserve(count);
         for (size_t i = 0; i < count; ++i) {
             const auto receiver = mountedReceivers.find(components[i]);
-            if (receiver == mountedReceivers.end()) return false;
+            if (receiver == mountedReceivers.end()) return Result::UNAVAILABLE;
             receivers.push_back(receiver->second.toObject()->_getJSObject());
         }
         auto jsArray = v8::Array::New(v8::Isolate::GetCurrent(), receivers.data(), count);
         auto *array = se::Object::_createJSObject(nullptr, jsArray);
-        if (!array) return false;
+        if (!array) return Result::FAILED;
         // V8 allocation can run finalizers. Reacquire the cache entry only if
         // the original native queue is still current.
         if (!frameScheduler.hasActiveScriptRun()) {
             array->decRef();
-            return false;
+            return Result::CANCELLED;
         }
         found = runs.try_emplace(components[0]).first;
         found->second.array.setObject(array, true);
@@ -1600,7 +1601,9 @@ bool invokeScriptBatch(cc::Component *const *components, size_t count, cc::Compo
         found->second.order.assign(components, components + count);
     }
     // The argument list holds the array across a reentrant invalidation.
-    return frameBatchCallback.toObject()->call({se::Value(static_cast<uint32_t>(hook)), se::Value(dt), found->second.array}, nullptr);
+    return frameBatchCallback.toObject()->call({se::Value(static_cast<uint32_t>(hook)), se::Value(dt), found->second.array}, nullptr)
+               ? Result::COMPLETED
+               : Result::FAILED;
 }
 
 size_t interruptScriptBatch() {
@@ -1639,14 +1642,14 @@ bool componentFramePhase(se::State &s) {
     if (args.empty() || !args[0].isNumber() || !activator.getFrameScheduler()) return false;
     switch (args[0].toUint32()) {
         case 0: frameScheduler.reset(); break;
-        case cc::Component::START: frameScheduler.startPhase(); break;
+        case cc::Component::START: return frameScheduler.startPhase();
         case cc::Component::UPDATE:
         case cc::Component::LATE_UPDATE:
             if (args.size() != 2 || !args[1].isNumber()) return false;
             if (args[0].toUint32() == cc::Component::UPDATE)
-                frameScheduler.updatePhase(args[1].toDouble());
+                return frameScheduler.updatePhase(args[1].toDouble());
             else
-                frameScheduler.lateUpdatePhase(args[1].toDouble());
+                return frameScheduler.lateUpdatePhase(args[1].toDouble());
             break;
         default: return false;
     }

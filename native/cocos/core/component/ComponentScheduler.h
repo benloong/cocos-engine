@@ -18,12 +18,19 @@ public:
     void enable(Component *component);
     void remove(Component *component);
     void reset();
-    void startPhase();
-    void updatePhase(double dt);
-    void lateUpdatePhase(double dt);
+    // false aborts the phase and its caller, without another script call.
+    bool startPhase();
+    bool updatePhase(double dt);
+    bool lateUpdatePhase(double dt);
     bool hasActiveScriptRun() const { return _runningGroup != nullptr; }
+    enum class BatchResult {
+        UNAVAILABLE, // No callback entered; individual dispatch is permitted.
+        COMPLETED,   // Includes user errors already reported like Web.
+        CANCELLED,   // Reentrant queue mutation already synchronized the cursor.
+        FAILED       // Stop; even querying entered receivers can enter script.
+    };
     struct ScriptBatch {
-        bool (*invoke)(Component *const *, size_t, Component::Hook, double);
+        BatchResult (*invoke)(Component *const *, size_t, Component::Hook, double);
         size_t (*interrupt)(); // Stop after the running callback and return the number entered.
         void (*invalidateReceivers)(){nullptr};
     };
@@ -55,9 +62,9 @@ private:
         void clear();
     };
     void registerHooks(Component *component, uint64_t registration);
-    void invoke(Groups &groups, Component::Hook hook, double dt);
-    void startDeferred();
-    bool invokeScriptRun(Group &group, Component::Hook hook, double dt);
+    bool invoke(Groups &groups, Component::Hook hook, double dt);
+    bool startDeferred();
+    BatchResult invokeScriptRun(Group &group, Component::Hook hook, double dt);
     friend class Component; // A pending destroy can invalidate a queued target before its removal.
     size_t interruptScriptRun();
     void invalidateScriptRuns();

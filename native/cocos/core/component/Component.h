@@ -40,10 +40,17 @@ class NodeCloneContext;
  */
 class Component : public CCObject {
 public:
-    enum class Kind { Native, Script };
+    enum class Kind { Native,
+                      Script };
     enum Hook : uint8_t {
-        PRELOAD = 1U << 0, LOAD = 1U << 1, ENABLE = 1U << 2, START = 1U << 3,
-        UPDATE = 1U << 4, LATE_UPDATE = 1U << 5, DISABLE = 1U << 6, DESTROY = 1U << 7
+        PRELOAD = 1U << 0,
+        LOAD = 1U << 1,
+        ENABLE = 1U << 2,
+        START = 1U << 3,
+        UPDATE = 1U << 4,
+        LATE_UPDATE = 1U << 5,
+        DISABLE = 1U << 6,
+        DESTROY = 1U << 7
     };
     Component();
     ~Component() override;
@@ -120,9 +127,12 @@ protected:
     virtual bool ownsCloneRuntimeChild(const Node *) const { return false; }
     // The activator and scheduler will call these at their respective
     // stages. Merely mounting a component never invokes a lifecycle hook.
+    // true means this boundary completed (including a Web-style reported
+    // batch error). false stops the caller; it must not call script again.
+    // The adapter owns any pending script exception, never the core.
     virtual bool invokeActivation(Hook hook, bool batch);
     virtual uint8_t getFrameHooks() const { return getLifecycleHooks(); }
-    virtual void invokeFrame(Hook hook, double dt);
+    virtual bool invokeFrame(Hook hook, double dt);
     virtual void invokePreload() {}
     virtual void invokeOnLoad() {}
     virtual void invokeOnEnable() { onEnable(); }

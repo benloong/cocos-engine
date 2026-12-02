@@ -12,10 +12,12 @@ namespace cc {
 /** Native identity of one user component. */
 class ScriptComponent final : public Component {
 public:
+    // The adapter catches/reports only at the same boundary as Web. A false
+    // result propagates immediately; the core neither inspects nor clears it.
     using ActivationCallback = bool (*)(ScriptComponent *, Hook, bool batch);
     struct FrameCallbacks {
         uint8_t (*hooks)(const ScriptComponent *);
-        void (*invoke)(ScriptComponent *, Hook, double);
+        bool (*invoke)(ScriptComponent *, Hook, double);
     };
     static void setFrameCallbacks(FrameCallbacks callbacks) { _frame = callbacks; }
     static void setActivationCallback(ActivationCallback callback) { _activationCallback = callback; }
@@ -31,8 +33,8 @@ private:
         return Component::create<ScriptComponent>(_scriptClassId, _hooks, _order);
     }
     uint8_t getFrameHooks() const override { return _frame.hooks ? _frame.hooks(this) : _hooks; }
-    void invokeFrame(Hook hook, double dt) override {
-        if (_frame.invoke) _frame.invoke(this, hook, dt);
+    bool invokeFrame(Hook hook, double dt) override {
+        return !_frame.invoke || _frame.invoke(this, hook, dt);
     }
     inline static FrameCallbacks _frame{};
     bool invokeActivation(Hook hook, bool batch) override {

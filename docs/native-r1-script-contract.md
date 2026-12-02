@@ -2,7 +2,7 @@
 
 **原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
 
-2026-12-01。R1 第一批：先建立可测量的隔离门禁和基线，再按实测缺口排实现顺序。R1 的合同/接口实现尚未开始；运行时代码未改。R0 仅剩真实非 V8 环境取证，按[总计划](native-binding-convergence-plan.md)不阻止 R1。
+2026-12-01。R1 第一批：先建立可测量的隔离门禁和基线，再按实测缺口排实现顺序。R1 首批仅建立隔离基线；2026-12-02 的调用结果合同实现与后续隔离进展见下节。R0 仅剩真实非 V8 环境取证，按[总计划](native-binding-convergence-plan.md)不阻止 R1。
 
 2026-12-02 补充 CCObject 全对象系统的 Web 运行时实测基线、Native ON/OFF 对照及无 VM C++ 基类探针，见下节。基线采集完成不等于生命周期已对齐，也不关闭 R1 的合同/隔离、R2 的行为或真实非 V8 门禁；本轮仅新增测试与证据，运行时未改。
 
@@ -89,6 +89,19 @@ node --test native/tests/2d-poc/test-ccobject-baseline-report.cjs
 
 比较工具允许报告真实差异，但拒绝缺项、夹具错误、异常退出与 fixture 不一致。5 项报告门禁/负校准测试通过；未改变正常路径来让已有差异通过。原始浏览器和播放器日志按配置压缩保存为本目录 ccobject-*-logs.json.gz；构建、首次浏览器启动失败、深路径编译失败及修复后的记录保存在 ccobject-build-and-infrastructure-logs.json.gz。C++ 探针目标 cc2d_object_baseline 在现有 PoC native/CMakeLists.txt 注册，clang-format 12.0.1 已执行。主基线及清单节点提交为 63b9d86920；本段补采只补测试与证据，不修改运行时。
 
+## 生命周期调用结果合同：首个实现节点（2026-12-02）
+
+本节点已实现，不表示整个 R1/R2 签收。[结果与源码哈希](acceptance/native-r1-20261202/callback-result-contract.json)、[原始日志](acceptance/native-r1-20261202/callback-result-contract-logs.json.gz)。原始版本仍为 d0a2554f5，未新增 se API，未改 Web、Platform 或六个待处置后端文件。
+
+- Component/ScriptComponent 的帧回调从 void 改为 bool；start/update/lateUpdate 阶段返回真实结果，Director 与现有 _componentFramePhase 入口遇到 false 立即返回。适配仍调用原始 se 的 ValueArray 版本，不把 JS 错误存进 C++。
+- 脚本批次在核心内部区分 UNAVAILABLE、COMPLETED、CANCELLED、FAILED；只有未进入回调的 UNAVAILABLE 可回退到单项。失败后不再调用 JS interrupt 查询已执行数量，也不回放单项；重入取消保留原先的游标同步机制。此枚举属于 Native 私有合同，不是 se 新类型或玩家 API。
+- 激活 callback 仍用 bool：true 可表示 Web 批量 preload/onLoad 已上报后继续，false 表示当前边界失败，核心不能猜测是否存在 JS 异常。批量 onEnable、直接启停和销毁没有因此获得吞错许可。5 组无 VM 激活合同验证失败不补完成位、不继续同阶段后续对象。
+- 无 VM 帧合同验证失败、正常完成、未进入时回退、重入取消、失败后恢复及 start 标志。真实 V8 验证批次/单项失败将原 Error 交给外层 JS，且没有额外查询、回放，下一次调用可正常执行；原有混合帧调度、组件模型及 Director 集成通过。
+
+完整核心隔离棘轮复查仍为 26 处 RTTI、41 处 C++ Exception、10 条绑定/VM 包含边和1个既有 Curve 翻译单元错误，[记录](acceptance/native-r1-20261202/core-isolation-after-contract.json)证明没有增加，不代表门禁已经关闭。其余生命周期业务偏差保留原实测，不因本节点修改而重标通过。帧 hook 查询仍用字节掩码、销毁清理仍用 void，这两处失败表达缺口分别在后续合同和 R2 销毁事务中处理。
+
+复跑：构建 PoC 的 cc2d_callback_contract、cc2d_component_model、cc2d_director_state、cc2d_native_poc；前三个直接运行。真实 VM 使用 cc2d_native_poc --component-activation-protocol native/tests/2d-poc/component-result-contract-probe.js；原有集成为 cc2d_native_poc --component-object-model。
+
 ## 约束：沿用原始 se，不新增功能
 
 所有 R1 之后的新实现只使用 `d0a2554f5` 中原始 `se` 已有的基础功能，见[总计划不变约束12](native-binding-convergence-plan.md)。本文先前把"补异常句柄、newTarget 构造、Symbol"列为 `se` 扩展，现撤销；它们改记为 `se` 的既有限制。
@@ -109,7 +122,7 @@ node --test native/tests/2d-poc/test-ccobject-baseline-report.cjs
 | Symbol 值 | `se::Value::Type` 无 Symbol | 登记为 `se` 限制；依赖它的行为不进入通用合同。 |
 | 带 newTarget 构造 | 只有 `createObjectWithConstructor` | 登记为限制；用户子类构造需要的 newTarget 保持由现有 V8 适配承担，换后端时标记不支持。 |
 | 属性定义带后端类型 | V8 的 `defineProperty`/`defineFunction` 签名含 `v8::FunctionCallback` | 通用代码不直接调用；沿用现有 `se::Class` 和 `SE_BIND_*` 宏注册，宏按后端展开。无法这样表达的登记为限制。 |
-| 任务结果只有 `bool` | `ActivationCallback`、`ScriptBatch::invoke` 返回 `bool`；`invokeFrame` 返回 `void` | 保持 `bool` 约定，不增 `se` 类型。`false` 的含义写入合同："引擎正挂起异常，或接收者已失效，调用方立即返回并保持清理顺序"。是否在核心内用枚举区分失败与取消，留待审查，它不触及 `se`。 |
+| 任务结果只有 `bool` | 激活 bool 保留；invokeFrame/帧阶段已改为 bool，ScriptBatch 已有内部结果枚举；hook 查询和销毁 void 缺口仍开放 | 保持 `bool` 约定，不增 `se` 类型。`false` 的含义写入合同："引擎正挂起异常，或接收者已失效，调用方立即返回并保持清理顺序"。是否在核心内用枚举区分失败与取消，留待审查，它不触及 `se`。 |
 | 其他后端异常行为不一致 | NAPI/JSVM/SM 的 `clearException` 行为各异 | 不改后端，记入各后端支持状态；R3 非 V8 门禁须按该后端的真实行为验证。 |
 
 ## 实现顺序
