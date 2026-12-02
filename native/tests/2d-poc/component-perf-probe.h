@@ -25,6 +25,7 @@
 #include "core/Root.h"
 #include "core/Scheduler.h"
 #include "core/assets/Prefab.h"
+#include "core/component/NodeActivator.h"
 #include "core/input/NodePointerProcessor.h"
 #include "core/input/TouchClaims.h"
 #include "core/scene-graph/Node.h"
@@ -992,7 +993,18 @@ SE_BIND_FUNC(runNativeBatcher)
 #include "widget-native-probe.h"
 #include "windows-fault-capture.h"
 namespace component_perf {
+static bool readNativeActivationDepth(se::State& s) {
+    const auto* activator = cc::NodeActivator::getRuntime();
+    if (!activator || !s.args().empty()) {
+        return false;
+    }
+    s.rval().setNumber(static_cast<double>(activator->getActivationDepth()));
+    return true;
+}
+SE_BIND_FUNC(readNativeActivationDepth)
+
 static bool registerProbe(se::Object* global) {
+    if (!global->defineFunction("readNativeActivationDepth", _SE(readNativeActivationDepth))) return false;
     if (!global->defineFunction("saveNativeHeapSnapshot", _SE(saveNativeHeapSnapshot))) return false;
     if (!global->defineFunction("pumpNativeFrameTasks", _SE(pumpNativeFrameTasks))) return false;
 #if defined(CC_NATIVE_WIDGET_PROBE)
