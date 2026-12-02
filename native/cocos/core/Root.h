@@ -163,29 +163,11 @@ public:
 #ifndef SWIGCOCOS
     template <typename T, typename = std::enable_if_t<std::is_base_of<scene::Model, T>::value>>
     T *createModel(bool initialize = true) {
-        const std::type_index key(typeid(T));
-        auto found = _modelPools.find(key);
-        if (found == _modelPools.end()) {
-            auto *pool = ccnew RootObjectPool<scene::Model>([] { return ccnew T(); }, [](scene::Model *model) { model->destroy(); }, 10,
-                                                            [this](scene::Model *model) { if (_poolViews.model) _poolViews.model(this, model); },
-                                                            [this](scene::Model *model) { if (_poolViews.shrinkModel) return _poolViews.shrinkModel(model); model->destroy(); return true; });
-            pool->addRef();
-            try {
-                const auto inserted = _modelPools.emplace(key, pool);
-                found = inserted.first;
-                if (!inserted.second)
-                    pool->release();
-                else
-                    registerPool(pool);
-            } catch (...) {
-                if (found != _modelPools.end() && found->second == pool) _modelPools.erase(found);
-                pool->release();
-                throw;
-            }
-        }
-        auto *model = static_cast<T *>(found->second->alloc());
-        if (initialize) model->initialize();
-        return model;
+        return createPooledObject<T>(_modelPools, initialize, [this] {
+            return ccnew RootObjectPool<scene::Model>([] { return ccnew T(); }, [](scene::Model *model) { model->destroy(); }, 10,
+                                                      [this](scene::Model *model) { if (_poolViews.model) _poolViews.model(this, model); },
+                                                      [this](scene::Model *model) { if (_poolViews.shrinkModel) return _poolViews.shrinkModel(model); model->destroy(); return true; });
+        });
     }
 #endif
 
@@ -194,29 +176,11 @@ public:
 #ifndef SWIGCOCOS
     template <typename T, typename = std::enable_if_t<std::is_base_of<scene::Light, T>::value>>
     T *createLight(bool initialize = true) {
-        const std::type_index key(typeid(T));
-        auto found = _lightPools.find(key);
-        if (found == _lightPools.end()) {
-            auto *pool = ccnew RootObjectPool<scene::Light>([] { return ccnew T(); }, [](scene::Light *light) { light->destroy(); }, 4,
-                                                            [this](scene::Light *light) { if (_poolViews.light) _poolViews.light(this, light); },
-                                                            [this](scene::Light *light) { if (_poolViews.shrinkLight) return _poolViews.shrinkLight(light); light->destroy(); return true; });
-            pool->addRef();
-            try {
-                const auto inserted = _lightPools.emplace(key, pool);
-                found = inserted.first;
-                if (!inserted.second)
-                    pool->release();
-                else
-                    registerPool(pool);
-            } catch (...) {
-                if (found != _lightPools.end() && found->second == pool) _lightPools.erase(found);
-                pool->release();
-                throw;
-            }
-        }
-        auto *light = static_cast<T *>(found->second->alloc());
-        if (initialize) light->initialize();
-        return light;
+        return createPooledObject<T>(_lightPools, initialize, [this] {
+            return ccnew RootObjectPool<scene::Light>([] { return ccnew T(); }, [](scene::Light *light) { light->destroy(); }, 4,
+                                                      [this](scene::Light *light) { if (_poolViews.light) _poolViews.light(this, light); },
+                                                      [this](scene::Light *light) { if (_poolViews.shrinkLight) return _poolViews.shrinkLight(light); light->destroy(); return true; });
+        });
     }
 #endif
 
@@ -369,7 +333,35 @@ private:
     void addWindowEventListener();
     void removeWindowEventListener();
     void destroyPools();
-    void registerPool(RootObjectPoolBase *pool);
+    bool registerPool(RootObjectPoolBase *pool);
+    bool containsPool(const RootObjectPoolBase *pool) const;
+    void forgetPool(RootObjectPoolBase *pool);
+
+#ifndef SWIGCOCOS
+    template <typename T, typename Map, typename Factory>
+    T *createPooledObject(Map &index, bool initialize, Factory makePool) {
+        using Pool = std::remove_pointer_t<typename Map::mapped_type>;
+        const std::type_index key(typeid(T));
+        IntrusivePtr<Pool> pool;
+        const auto found = index.find(key);
+        if (found == index.end()) {
+            IntrusivePtr<Pool> created(makePool());
+            const auto inserted = index.emplace(key, created.get());
+            pool = inserted.first->second;
+            if (inserted.second && !registerPool(pool)) return nullptr;
+        } else {
+            pool = found->second;
+        }
+        auto *object = static_cast<T *>(pool->alloc());
+        if (!object || !containsPool(pool)) return nullptr;
+        if (initialize) {
+            IntrusivePtr<T> owner(object);
+            object->initialize();
+            if (object->getRefCount() == 1 || !containsPool(pool)) return nullptr;
+        }
+        return object;
+    }
+#endif
 
     struct PoolViews {
         void (*model)(Root *, scene::Model *);
@@ -385,7 +377,7 @@ private:
     std::unordered_map<uint64_t, RootObjectPool<scene::Model> *> _scriptModelPools;
     std::unordered_map<uint64_t, RootObjectPool<scene::Light> *> _scriptLightPools;
     PoolViews _poolViews{};
-    std::vector<RootObjectPoolBase *> _pools;
+    std::vector<IntrusivePtr<RootObjectPoolBase>> _pools;
     bool _poolViewsPending{false};
 
     gfx::Device *_device{nullptr};

@@ -531,6 +531,7 @@ void Root::destroyModel(scene::Model *model) { // NOLINT(readability-convert-mem
         return;
     }
 
+    IntrusivePtr<scene::Model> owner(model->getRefCount() || hasModelPool(model) ? model : nullptr);
     returnModelToPool(model);
     if (model->getScene() != nullptr) {
         model->getScene()->removeModel(model);
@@ -543,6 +544,7 @@ void Root::destroyLight(scene::Light *light) { // NOLINT(readability-convert-mem
         return;
     }
 
+    IntrusivePtr<scene::Light> owner(light->getRefCount() ? light : nullptr);
     if (light->getScene() != nullptr) {
         if (light->getType() == scene::LightType::DIRECTIONAL) {
             light->getScene()->removeDirectionalLight(static_cast<scene::DirectionalLight *>(light));
@@ -561,6 +563,7 @@ void Root::destroyLight(scene::Light *light) { // NOLINT(readability-convert-mem
 
 void Root::recycleLight(scene::Light *light) {
     if (!light) return;
+    IntrusivePtr<scene::Light> owner(light->getRefCount() || hasLightPool(light) ? light : nullptr);
     if (!returnLightToPool(light)) return;
     auto *scene = light->getScene();
     if (!scene) return;
@@ -581,38 +584,52 @@ void Root::tryShrinkPools() {
     }
 }
 
-void Root::registerPool(RootObjectPoolBase *pool) {
-    _pools.push_back(pool);
-    try {
-        if (_poolViews.added && !_poolViews.added(pool)) _poolViewsPending = true;
-    } catch (...) {
-        _pools.pop_back();
-        throw;
-    }
+bool Root::containsPool(const RootObjectPoolBase *pool) const {
+    return std::find(_pools.begin(), _pools.end(), pool) != _pools.end();
+}
+
+bool Root::registerPool(RootObjectPoolBase *pool) {
+    struct Registration {
+        Root &root;
+        RootObjectPoolBase *pool;
+        ~Registration() {
+            if (pool) root.forgetPool(pool);
+        }
+    } rollback{*this, pool};
+    _pools.emplace_back(pool);
+    const bool ready = !_poolViews.added || _poolViews.added(pool);
+    if (!containsPool(pool)) return false;
+    if (!ready) _poolViewsPending = true;
+    rollback.pool = nullptr;
+    return true;
 }
 
 bool Root::setPoolViews(void (*model)(Root *, scene::Model *), void (*light)(Root *, scene::Light *), bool (*shrinkModel)(scene::Model *), bool (*shrinkLight)(scene::Light *), bool (*added)(RootObjectPoolBase *), void (*removed)(RootObjectPoolBase *)) {
     const bool registerExisting = _poolViewsPending || _poolViews.added != added;
     _poolViews = {model, light, shrinkModel, shrinkLight, added, removed};
+    _poolViewsPending = false;
     if (registerExisting && added) {
-        for (auto *pool : _pools)
-            if (!added(pool)) {
+        // Registration may retire the Root or add pools with the new callback.
+        const auto existing = _pools;
+        for (const auto &pool : existing) {
+            if (_poolViews.added != added) break;
+            if (containsPool(pool) && !added(pool)) {
                 _poolViewsPending = true;
                 return false;
             }
+        }
     }
-    _poolViewsPending = false;
-    return true;
+    return !_poolViewsPending;
 }
 
 bool Root::hasPooledModel(const scene::Model *model) const {
-    for (auto *pool : _pools)
+    for (const auto &pool : _pools)
         if (pool->contains(model)) return true;
     return false;
 }
 
 bool Root::hasPooledLight(const scene::Light *light) const {
-    for (auto *pool : _pools)
+    for (const auto &pool : _pools)
         if (pool->contains(light)) return true;
     return false;
 }
@@ -620,7 +637,8 @@ bool Root::hasPooledLight(const scene::Light *light) const {
 bool Root::returnModelToPool(scene::Model *model) {
     const auto pool = _modelPools.find(std::type_index(typeid(*model)));
     if (pool == _modelPools.end()) return false;
-    pool->second->free(model);
+    IntrusivePtr<RootObjectPool<scene::Model>> owner(pool->second);
+    owner->free(model);
     return true;
 }
 bool Root::hasModelPool(const scene::Model *model) const {
@@ -633,90 +651,41 @@ bool Root::hasLightPool(const scene::Light *light) const {
 bool Root::returnLightToPool(scene::Light *light) {
     const auto pool = _lightPools.find(std::type_index(typeid(*light)));
     if (pool == _lightPools.end()) return false;
-    pool->second->free(light);
+    IntrusivePtr<RootObjectPool<scene::Light>> owner(pool->second);
+    owner->free(light);
     return true;
 }
 scene::Model *Root::createScriptModel(uint64_t key, std::function<scene::Model *()> factory) {
-    auto found = _scriptModelPools.find(key);
+    const auto found = _scriptModelPools.find(key);
+    IntrusivePtr<RootObjectPool<scene::Model>> pool;
     if (found == _scriptModelPools.end()) {
-        auto *pool = ccnew RootObjectPool<scene::Model>(
+        pool = ccnew RootObjectPool<scene::Model>(
             std::move(factory), [](scene::Model *model) { model->destroy(); }, 10,
             [this](scene::Model *model) { if (_poolViews.model) _poolViews.model(this, model); },
             [this](scene::Model *model) { if (_poolViews.shrinkModel) return _poolViews.shrinkModel(model); model->destroy(); return true; }, false);
-        pool->addRef(); // Root's ordered pool list owns this reference.
-        try {
-            registerPool(pool);
-        } catch (...) {
-            pool->release();
-            throw;
-        }
-        pool->addRef(); // A constructor callback can destroy the Root.
-        try {
-            if (!pool->initialize() || std::find(_pools.begin(), _pools.end(), pool) == _pools.end()) {
-                pool->release();
-                return nullptr;
-            }
-            _scriptModelPools[key] = pool;
-        } catch (...) {
-            pool->release();
-            throw;
-        }
-        pool->release();
-        found = _scriptModelPools.find(key);
+        if (!registerPool(pool) || !pool->initialize() || !containsPool(pool)) return nullptr;
+        _scriptModelPools[key] = pool.get();
+    } else {
+        pool = found->second;
     }
-    auto *pool = found->second;
-    pool->addRef();
-    scene::Model *model;
-    try {
-        model = pool->alloc();
-    } catch (...) {
-        pool->release();
-        throw;
-    }
-    if (std::find(_pools.begin(), _pools.end(), pool) == _pools.end()) model = nullptr;
-    pool->release();
-    return model;
+    auto *object = pool->alloc();
+    return containsPool(pool) ? object : nullptr;
 }
 scene::Light *Root::createScriptLight(uint64_t key, std::function<scene::Light *()> factory) {
-    auto found = _scriptLightPools.find(key);
+    const auto found = _scriptLightPools.find(key);
+    IntrusivePtr<RootObjectPool<scene::Light>> pool;
     if (found == _scriptLightPools.end()) {
-        auto *pool = ccnew RootObjectPool<scene::Light>(
+        pool = ccnew RootObjectPool<scene::Light>(
             std::move(factory), [](scene::Light *light) { light->destroy(); }, 4,
             [this](scene::Light *light) { if (_poolViews.light) _poolViews.light(this, light); },
             [this](scene::Light *light) { if (_poolViews.shrinkLight) return _poolViews.shrinkLight(light); light->destroy(); return true; }, false);
-        pool->addRef();
-        try {
-            registerPool(pool);
-        } catch (...) {
-            pool->release();
-            throw;
-        }
-        pool->addRef();
-        try {
-            if (!pool->initialize() || std::find(_pools.begin(), _pools.end(), pool) == _pools.end()) {
-                pool->release();
-                return nullptr;
-            }
-            _scriptLightPools[key] = pool;
-        } catch (...) {
-            pool->release();
-            throw;
-        }
-        pool->release();
-        found = _scriptLightPools.find(key);
+        if (!registerPool(pool) || !pool->initialize() || !containsPool(pool)) return nullptr;
+        _scriptLightPools[key] = pool.get();
+    } else {
+        pool = found->second;
     }
-    auto *pool = found->second;
-    pool->addRef();
-    scene::Light *light;
-    try {
-        light = pool->alloc();
-    } catch (...) {
-        pool->release();
-        throw;
-    }
-    if (std::find(_pools.begin(), _pools.end(), pool) == _pools.end()) light = nullptr;
-    pool->release();
-    return light;
+    auto *object = pool->alloc();
+    return containsPool(pool) ? object : nullptr;
 }
 bool Root::hasScriptModelPool(uint64_t key) const { return _scriptModelPools.find(key) != _scriptModelPools.end(); }
 bool Root::hasScriptLightPool(uint64_t key) const { return _scriptLightPools.find(key) != _scriptLightPools.end(); }
@@ -739,45 +708,41 @@ bool Root::aliasScriptLightPool(uint64_t key, const std::type_index &type, std::
 bool Root::returnScriptModel(uint64_t key, scene::Model *model) {
     const auto found = _scriptModelPools.find(key);
     if (found == _scriptModelPools.end() || !model) return false;
-    found->second->free(model);
+    IntrusivePtr<RootObjectPool<scene::Model>> owner(found->second);
+    owner->free(model);
     return true;
 }
 bool Root::returnScriptLight(uint64_t key, scene::Light *light) {
     const auto found = _scriptLightPools.find(key);
     if (found == _scriptLightPools.end() || !light) return false;
-    found->second->free(light);
+    IntrusivePtr<RootObjectPool<scene::Light>> owner(found->second);
+    owner->free(light);
     return true;
+}
+
+void Root::forgetPool(RootObjectPoolBase *pool) {
+    const auto eraseAliases = [pool](auto &index) {
+        for (auto it = index.begin(); it != index.end();) {
+            if (it->second == pool)
+                it = index.erase(it);
+            else
+                ++it;
+        }
+    };
+    eraseAliases(_modelPools);
+    eraseAliases(_lightPools);
+    eraseAliases(_scriptModelPools);
+    eraseAliases(_scriptLightPools);
+    const auto slot = std::find(_pools.begin(), _pools.end(), pool);
+    if (slot != _pools.end()) _pools.erase(slot);
 }
 
 void Root::destroyPools() {
     while (!_pools.empty()) {
-        auto *pool = _pools.front();
-        _pools.erase(_pools.begin());
-        for (auto entry = _modelPools.begin(); entry != _modelPools.end(); ++entry)
-            if (entry->second == pool) {
-                _modelPools.erase(entry);
-                break;
-            }
-        for (auto entry = _lightPools.begin(); entry != _lightPools.end(); ++entry)
-            if (entry->second == pool) {
-                _lightPools.erase(entry);
-                break;
-            }
-        for (auto entry = _scriptModelPools.begin(); entry != _scriptModelPools.end();) {
-            if (entry->second == pool)
-                entry = _scriptModelPools.erase(entry);
-            else
-                ++entry;
-        }
-        for (auto entry = _scriptLightPools.begin(); entry != _scriptLightPools.end();) {
-            if (entry->second == pool)
-                entry = _scriptLightPools.erase(entry);
-            else
-                ++entry;
-        }
+        auto pool = _pools.front();
+        forgetPool(pool.get());
         if (_poolViews.removed) _poolViews.removed(pool);
         pool->destroy();
-        pool->release();
     }
     _poolViewsPending = false;
 }

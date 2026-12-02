@@ -43,6 +43,25 @@ public:
     inline static int alive{0};
 };
 cc::Root *shrinkingRoot{nullptr};
+cc::Root *retiringRoot{nullptr};
+unsigned registrations{0};
+bool retireDuringRegistration(cc::RootObjectPoolBase *) {
+    ++registrations;
+    retiringRoot->destroy();
+    return true;
+}
+struct RetiringModel final : cc::scene::Model {
+    void initialize() {
+        retiringRoot->destroy();
+        require(getRefCount() == 1);
+    }
+};
+void retireDuringViewChange(cc::Root *root, cc::scene::Model *) {
+    if (retiringRoot) {
+        retiringRoot = nullptr;
+        root->destroy();
+    }
+}
 bool allowPoolView{true};
 bool registerPoolView(cc::RootObjectPoolBase *) { return allowPoolView; }
 bool destroyRootDuringShrink(cc::scene::Model *) {
@@ -178,6 +197,24 @@ int main() {
     require(root.setPoolViews(nullptr, nullptr, nullptr, nullptr, registerPoolView, nullptr) && root.arePoolViewsReady());
     root.destroy();
     require(Model::alive == alive);
+    retiringRoot = &root;
+    require(root.setPoolViews(nullptr, nullptr, nullptr, nullptr, retireDuringRegistration, nullptr));
+    require(!root.createModel<Model>() && Model::alive == alive);
+    require(!root.createLight<Light>() && Light::alive == 0);
+    require(!root.createScriptModel(71, []() -> Model * { std::abort(); }) && !root.hasScriptModelPool(71));
+    require(!root.createScriptLight(72, []() -> Light * { std::abort(); }) && !root.hasScriptLightPool(72));
+    require(registrations == 4);
+    require(root.setPoolViews(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr));
+    require(root.createModel<Model>() && root.createLight<Light>());
+    require(root.setPoolViews(nullptr, nullptr, nullptr, nullptr, retireDuringRegistration, nullptr));
+    require(registrations == 5 && Model::alive == alive && Light::alive == 0);
+    require(root.setPoolViews(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr));
+    require(!root.createModel<RetiringModel>());
+    require(root.createModel<Model>());
+    require(root.setPoolViews(retireDuringViewChange, nullptr, nullptr, nullptr, nullptr, nullptr));
+    root.destroyModel(new Model());
+    require(!retiringRoot && Model::alive == alive);
+    require(root.setPoolViews(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr));
     std::vector<Model *> createdA, createdB;
     auto factoryA = [&] { auto *model = new Model(); createdA.push_back(model); return model; };
     auto *scriptA = root.createScriptModel(11, factoryA);
