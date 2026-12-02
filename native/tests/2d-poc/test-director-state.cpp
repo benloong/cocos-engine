@@ -10,6 +10,21 @@ int cocos_main(int, const char **) { return 0; }
 int main() {
     auto *director = cc::Director::getInstance();
     director->shutdown();
+    static uint64_t requestedFrame = 0;
+    static uint64_t cancelledFrame = 0;
+    director->setFrameDriver({
+        [] { return ++requestedFrame; },
+        [](uint64_t handle) { cancelledFrame = handle; },
+        [](uint64_t handle) { return handle == 7; },
+    });
+    director->setEngineDriven(true);
+    director->setEngineDriven(true);
+    if (requestedFrame != 1 || !director->isEngineDriven()) std::abort();
+    if (director->adoptFrameDriver(6) || !director->adoptFrameDriver(7)) std::abort();
+    director->setEngineDriven(false);
+    if (cancelledFrame != 7) std::abort();
+    director->setFrameDriver({});
+    if (director->adoptFrameDriver(7)) std::abort();
     const std::u16string scene{u'\u573A', u'\u666F', u'\0', 0xD800, 0xDC00, 0xDFFF};
     director->setLoadingScene(scene);
     if (director->getLoadingScene() != scene) std::abort();

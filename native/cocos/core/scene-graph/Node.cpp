@@ -63,7 +63,6 @@ namespace {
 const ccstd::string EMPTY_NODE_NAME;
 IDGenerator idGenerator("Node");
 int skewCompCount = 0;
-constexpr uint32_t NODE_SHARED_MEMORY_BYTE_LENGTH = 36;
 Node::ChildrenViewObserver childrenViewObserver{nullptr};
 } // namespace
 
@@ -80,7 +79,7 @@ Node::Node(const ccstd::string &name) {
     #pragma clang diagnostic push
     #pragma clang diagnostic ignored "-Winvalid-offsetof"
 #endif
-    static_assert(offsetof(Node, _finalOpacity) + sizeof(_finalOpacity) - offsetof(Node, _eventMask) == NODE_SHARED_MEMORY_BYTE_LENGTH, "Wrong shared memory size");
+    static_assert(offsetof(Node, _finalOpacity) + sizeof(_finalOpacity) - offsetof(Node, _eventMask) == SHARED_MEMORY_BYTE_LENGTH, "Wrong shared memory size");
 #ifdef __clang__
     #pragma clang diagnostic pop
 #endif
@@ -235,11 +234,8 @@ void Node::syncScriptTransformState(TransformBit bits) {
     }
 }
 
-se::Object *Node::_getSharedArrayBufferObject() {
-    // Native-only nodes do not need a VM object. Expose the same memory only
-    // when a script wrapper first requests its shared state.
-    if (!_sharedMemoryActor.getSharedArrayBufferObject()) _sharedMemoryActor.initialize(&_eventMask, NODE_SHARED_MEMORY_BYTE_LENGTH);
-    return _sharedMemoryActor.getSharedArrayBufferObject();
+uint8_t *Node::getSharedMemoryData() {
+    return reinterpret_cast<uint8_t *>(&_eventMask);
 }
 
 Component *Node::getUIComponent(uint32_t typeId) const {

@@ -29,7 +29,6 @@
 #include "2d/renderer/StencilManager.h"
 #include "base/Macros.h"
 #include "base/TypeDef.h"
-#include "bindings/utils/BindingUtils.h"
 #include "core/ArrayBuffer.h"
 #include "core/scene-graph/Node.h"
 
@@ -176,7 +175,7 @@ private:
     // weak reference
     Node* _renderTransform{nullptr};
 
-    mutable bindings::NativeMemorySharedToScriptActor _entitySharedBufferActor;
+    mutable std::unique_ptr<void, void (*)(void*)> _entitySharedBufferActor{nullptr, nullptr};
 
     union {
         std::array<RenderDrawInfo, RenderEntity::STATIC_DRAW_INFO_CAPACITY> _staticDrawInfos;

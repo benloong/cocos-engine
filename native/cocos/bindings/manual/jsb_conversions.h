@@ -403,12 +403,12 @@ bool native_ptr_to_seval(T *vp, se::Class *cls, se::Value *ret, bool *isReturnCa
         return true;
     }
 
-    if constexpr (cc::has_getScriptObject<DecayT, se::Object *()>::value) {
+    if constexpr (cc::has_getScriptObject<DecayT, se::Object *()>::value || cc::has_getScriptObject<DecayT, void *()>::value) {
         if (v->getScriptObject() != nullptr) {
             if (isReturnCachedValue != nullptr) {
                 *isReturnCachedValue = true;
             }
-            ret->setObject(v->getScriptObject());
+            ret->setObject(static_cast<se::Object *>(v->getScriptObject()));
             return true;
         }
     }

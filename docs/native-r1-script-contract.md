@@ -102,6 +102,22 @@ node --test native/tests/2d-poc/test-ccobject-baseline-report.cjs
 
 复跑：构建 PoC 的 cc2d_callback_contract、cc2d_component_model、cc2d_director_state、cc2d_native_poc；前三个直接运行。真实 VM 使用 cc2d_native_poc --component-activation-protocol native/tests/2d-poc/component-result-contract-probe.js；原有集成为 cc2d_native_poc --component-object-model。
 
+## 核心隔离：宿主帧驱动与对象投影节点（2026-12-02）
+
+本节点接续调用结果合同提交 614987ee62，不代表 R1 签收。[源码/配置/命令与检查结果](acceptance/native-r1-20261202/core-projections.json)、[原始日志（含失败及修正）](acceptance/native-r1-20261202/core-projections-logs.json.gz)、[隔离棘轮](acceptance/native-r1-20261202/core-isolation-after-projections.json)已归档。
+
+- Root 删除无用的 EventDispatcher 包含；EffectAsset 用实际需要的 ApplicationManager 替换 cocos.h 整包包含。没有扩大公开脚本导出。
+- Director 只保存 Native 的 request/cancel/adopt 函数指针和帧状态；宿主适配器在安装时注册、VM 清理前解除。核心不再包含或调用 bindings/manual/NativeFrameTasks；无 VM 检查覆盖重复启动、接管失败/成功、停止取消和解除。真实 ON 播放器覆盖重启后的再次接管。
+- CCObject 的脚本身份缓存改为弱的不透明指针，核心不解释或持有脚本对象；类型转换及 se 对象缓存复用在绑定层完成。没有新增 se 功能，也没有把 GC/脚本所有权移进核心。
+- Node 只提供原有 36 字节共享区域的 Native 地址；JS ArrayBuffer 缓存和 actor 移至 BindingUtils。NodeLifetimeObserver 在物理销毁时删除缓存，临时 IntrusivePtr 保护分配时的 Native 引用，投影不永久保活 Node。原有 JS 入口不变，新地址入口和常量由 SWIG 忽略。
+- 去掉 Node 的 BindingUtils 头后，包含闭包揭示此前被包含守卫遮住的 RenderDrawInfo 依赖；同步把 RenderDrawInfo/RenderEntity 的可选 actor 实现移到绑定层。两者只独占不透明的非 RefCounted 投影，不使用 shared_ptr 管理引擎对象。保留的旧投影方法签名仍在 core 之外前置声明 se::Object，后续 API 收口仍须处理，不宣称全引擎所有头已隔离。
+
+Windows MSVC x64 Release：四个无 VM 执行检查通过；真实 V8 验证共享缓冲区身份、布局、双向写入、CCObject 包装身份及隐藏 Native 细节；结果合同和混合组件/RichText GC 集成复测通过。Director ON 的新编译播放器通过[场景运行](acceptance/native-r1-20261202/scene-projections.json)和[Node 触摸状态](acceptance/native-r1-20261202/node-touch-projections.json)，各两轮 VM 记录相同；后者验证 Native Node 跨 VM 保留、旧投影释放及新投影重建。使用已有 JS SDK，记录其实际哈希；未改 Web。诊断配置不作为性能证据。
+
+完整 core 棘轮的包含边从 10 条降到 2 条，剩余 ArrayBuffer.h/TypedArray.h → jswrapper/Object.h。26 处 RTTI、41 处 Exception 及既有 Curve 编译失败保持原计数；无 VM 运行检查不等于禁用 RTTI/Exception 的完整构建通过。帧 hook 查询结果、销毁清理合同、17 项历史 Web 差异以及真实非 V8/Debug 门禁仍开放，不因本节点通过而关闭。
+
+复跑沿用上节 PoC 命令，并添加 node-projection-contract-probe.js；播放器构建目标 native-2d-m6-gpu 的 CC_NATIVE_COMPONENT_API/CC_NATIVE_DIRECTOR 均为 ON，执行 run-scene-runtime.cjs 与 run-node-touch-state.cjs，参数为新播放器、原数据目录、新报告路径和 ON。隔离检查改用本节点的 core-isolation-after-projections.json 作为下一批棘轮，禁止回退至较宽的十条边基线。
+
 ## 约束：沿用原始 se，不新增功能
 
 所有 R1 之后的新实现只使用 `d0a2554f5` 中原始 `se` 已有的基础功能，见[总计划不变约束12](native-binding-convergence-plan.md)。本文先前把"补异常句柄、newTarget 构造、Symbol"列为 `se` 扩展，现撤销；它们改记为 `se` 的既有限制。

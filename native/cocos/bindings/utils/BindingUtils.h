@@ -32,7 +32,14 @@ namespace se {
 class Object;
 }
 
+namespace cc {
+class Node;
+}
+
 namespace cc::bindings {
+
+// The view cache and its VM lifetime belong to bindings, not Node.
+se::Object *getNodeSharedArrayBuffer(Node *node);
 
 class NativeMemorySharedToScriptActor final {
 public:

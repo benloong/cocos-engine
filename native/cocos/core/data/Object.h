@@ -30,10 +30,6 @@
 #include "base/RefCounted.h"
 #include "base/TypeDef.h"
 
-namespace se {
-class Object;
-}
-
 namespace cc {
 
 /**
@@ -220,8 +216,10 @@ public:
 
     virtual ccstd::string toString() const { return ""; };
 
-    inline void setScriptObject(se::Object* seObj) { _scriptObject = seObj; }
-    inline se::Object* getScriptObject() const { return _scriptObject; }
+    // Weak adapter identity. Only the binding interprets this opaque pointer;
+    // core lifetime/state code never dereferences or owns a script object.
+    inline void setScriptObject(void* object) { _scriptObject = object; }
+    inline void* getScriptObject() const { return _scriptObject; }
 
 protected:
     virtual bool onPreDestroy() {
@@ -234,7 +232,7 @@ public:
     ccstd::string _name;
 
 protected:
-    se::Object* _scriptObject{nullptr}; // weak reference
+    void* _scriptObject{nullptr}; // weak adapter identity
 };
 
 CC_ENUM_BITWISE_OPERATORS(CCObject::Flags);

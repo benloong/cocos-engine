@@ -31,6 +31,7 @@
 #include "bindings/manual/NativeLegacyNodeQueries.h"
 #include "bindings/manual/NativeNodeRuntime.h"
 #include "bindings/manual/NativeRichTextInput.h"
+#include "bindings/utils/BindingUtils.h"
 #include "jsb_frame_maintenance.h"
 #include "jsb_input_frame.h"
 #include "jsb_node_events.h"
@@ -498,7 +499,7 @@ static bool js_cc_Node_initAndReturnSharedBuffer(se::State &s) // NOLINT(readabi
     auto *cobj = SE_THIS_OBJECT<cc::Node>(s);
     SE_PRECONDITION2(cobj, false, "Invalid Native Object");
 
-    auto *result = cobj->_getSharedArrayBufferObject();
+    auto *result = cc::bindings::getNodeSharedArrayBuffer(cobj);
     js_scene_Node_registerListeners(cobj);
 #if !defined(CC_NATIVE_DIRECTOR)
     notifyScriptLocalRTS(s.thisObject(), cobj->getPosition(), cobj->getRotation(), cobj->getScale());

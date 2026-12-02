@@ -1,0 +1,220 @@
+{
+  "date": "2026-12-02",
+  "originalCommit": "d0a2554f5c7bf049d234e2905e4048cd3154c01e",
+  "parentCommit": "614987ee62a0c24a34d42674ff7cb9655a61a84a",
+  "source": [
+    {
+      "file": "native/cocos/2d/renderer/RenderDrawInfo.cpp",
+      "sha256": "c2037bdf05e9addb0f578af7e0c2b6aa4747c0861c64d311132b5629ab216ab7"
+    },
+    {
+      "file": "native/cocos/2d/renderer/RenderDrawInfo.h",
+      "sha256": "19092754fe76d8383fb4a570ab9d528ffee9d79560e96957ec55889925e58ed1"
+    },
+    {
+      "file": "native/cocos/2d/renderer/RenderEntity.cpp",
+      "sha256": "5a08f889efb1fbfcfa9ee73b354e2e3076fe8c11e44c0d226270d6fd4af31915"
+    },
+    {
+      "file": "native/cocos/2d/renderer/RenderEntity.h",
+      "sha256": "92aec24426a19e16c6f40cbb3673c90f48b58705d68d8aa8759ae2a505f193e8"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeFrameTasks.cpp",
+      "sha256": "4b6019b612f657b711751bd53ada4eba147716a751d94eaaba2905b4400ad166"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeNodeRuntime.cpp",
+      "sha256": "31ab43d79fdbcd7f5d4a40ca10faec0a395fbe5e51e3d202d370302d26f8d28c"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_conversions.h",
+      "sha256": "e9e8dbb6429cfec95c25c4f7be2bba3d427ec294ce7855320b343b3ab19bf36c"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_scene_manual.cpp",
+      "sha256": "ef5a02ed18bea7d6cf07c4e7d1a65073b0e0a3c6c0d68e98b2421265e4b64520"
+    },
+    {
+      "file": "native/cocos/bindings/utils/BindingUtils.cpp",
+      "sha256": "1b4907c102df1914becc3d4950d169186551d2589f8098b98e129ce94887df72"
+    },
+    {
+      "file": "native/cocos/bindings/utils/BindingUtils.h",
+      "sha256": "4e885b9df88ee60c57602d073b2601871da04c0d65c1bcbc1593f72867689c56"
+    },
+    {
+      "file": "native/cocos/core/Director.cpp",
+      "sha256": "9ee68b0a661f6fe120501f952bbe00ff0043f0596f557f3374f95449176c8896"
+    },
+    {
+      "file": "native/cocos/core/Director.h",
+      "sha256": "cd3dda0105350a31a1cef02081a37d08fbd245634c5fdc07446f093b10ec9bb6"
+    },
+    {
+      "file": "native/cocos/core/Root.cpp",
+      "sha256": "f3dd7a1ca946341b14725e22d65fbe6b980f407c1df17a05fa0723bd3f517bce"
+    },
+    {
+      "file": "native/cocos/core/Root.h",
+      "sha256": "5d337a7e85a0865936e9dc5fab15a4540fe47b1a2c1e387162f25ab65b2db259"
+    },
+    {
+      "file": "native/cocos/core/assets/EffectAsset.cpp",
+      "sha256": "4abee673fb5c2889ba1db47979bb68fe8b1c4663df96ab56aea7319c0a8ffb93"
+    },
+    {
+      "file": "native/cocos/core/data/Object.h",
+      "sha256": "bd5984f40d4d2e2df838296cbb0ce1ad33a5c74582a9f36322d2fb519579dcdb"
+    },
+    {
+      "file": "native/cocos/core/scene-graph/Node.cpp",
+      "sha256": "f3a7591f9b7b9ea49dfbce4688d83ad9079464d945f503702934377c00d8e485"
+    },
+    {
+      "file": "native/cocos/core/scene-graph/Node.h",
+      "sha256": "c9de3e6829141f417ddf2d0f87d779c4c8b939a41c287045a25ae7fce03d7942"
+    },
+    {
+      "file": "native/tests/2d-poc/component-perf-probe.h",
+      "sha256": "320008f519709ea3361b22441f5bcaa551fceb2c8d3f8d5ce0578423500b6b7b"
+    },
+    {
+      "file": "native/tests/2d-poc/node-projection-contract-probe.js",
+      "sha256": "deb85c1e456ce9cd773dc82274e934f6845eada3299e68803e8f46b47e0d9f5e"
+    },
+    {
+      "file": "native/tests/2d-poc/test-director-state.cpp",
+      "sha256": "f67ebdf8b8d949691aeb70e604630dfe95d0e74a8989bbb110f8e2618ec21f36"
+    },
+    {
+      "file": "native/tools/swig-config/scene.i",
+      "sha256": "ea9f27bc46cd18761746bdef91eb9e15d372584be1f66eb48c3f03f501f6f6ca"
+    }
+  ],
+  "productSnapshot": {
+    "files": 2522,
+    "sha256": "5da7242e1fab1e05f6985bbd5ac44a559823825cbd61eea263cae332c9565050"
+  },
+  "configs": [
+    {
+      "file": "native/tests/2d-poc/build/component-lifecycle-player-release/CMakeCache.txt",
+      "sha256": "4a8b11a05b1c056557462ac6bd19db2d09c9277e046d1b0d20ee63c473f977fe"
+    },
+    {
+      "file": "native/tests/2d-poc/build/native-director-stage3/frame-runtime-cohort-after-prefab/core/CMakeCache.txt",
+      "sha256": "dc9c2904143727ca75e4c5eb70851b2d22bd9c22b59a6946cb9aeea5c6c7cc17"
+    }
+  ],
+  "configuration": "Windows MSVC x64 Release / real V8; native component API ON; Director OFF for core PoC, ON for player; diagnostic builds, not performance evidence",
+  "changes": [
+    "Root unused EventDispatcher includes removed",
+    "EffectAsset umbrella replaced with ApplicationManager",
+    "Director host frame queue connected with native callbacks; adapter detaches before VM cleanup",
+    "CCObject wrapper identity opaque and weak; se conversion remains in bindings",
+    "Node shared view cached in bindings, physical Node lifetime observed without permanent retention",
+    "RenderDrawInfo/RenderEntity optional VM projection implementation moved to bindings; legacy se forward declaration remains outside core"
+  ],
+  "tests": [
+    "four core executables with no VM",
+    "real V8 Node shared view identity, 36-byte layout, bidirectional writes, cached wrapper identity and hidden native fields",
+    "real V8 callback failure without replay/poll and original Error propagation",
+    "component model and RichText retained wrappers: 100 cycles / 12800 Nodes / 10 GC checkpoints",
+    "SceneRuntime: two VM lifetimes with identical samples",
+    "NodeTouchState: two VM lifetimes; Native Node survives VM teardown and recreates shared view"
+  ],
+  "commands": [
+    "cmake --build <core> --target cc2d_native_poc cc2d_callback_contract cc2d_director_state cc2d_component_model cc2d_node_lifetime -j 6",
+    "cc2d_native_poc --component-activation-protocol native/tests/2d-poc/node-projection-contract-probe.js",
+    "cc2d_native_poc --component-activation-protocol native/tests/2d-poc/component-result-contract-probe.js",
+    "cc2d_native_poc --component-object-model",
+    "cmake --build native/tests/2d-poc/build/component-lifecycle-player-release --target native-2d-m6-gpu -j 6",
+    "node native/tests/2d-poc/run-scene-runtime.cjs <player> <data> <output> ON",
+    "node native/tests/2d-poc/run-node-touch-state.cjs <player> <data> <output> ON",
+    "node native/tests/2d-poc/check-core-isolation.cjs <core> <output> --baseline docs/acceptance/native-r1-20261202/core-isolation-after-contract.json"
+  ],
+  "isolation": {
+    "sources": 64,
+    "sourcesWithCompileErrors": 1,
+    "rttiUses": 26,
+    "exceptionUses": 41,
+    "vmIncludeEdges": 2
+  },
+  "vmIncludeEdges": [
+    "cocos/core/ArrayBuffer.h -> cocos/bindings/jswrapper/Object.h",
+    "cocos/core/TypedArray.h -> cocos/bindings/jswrapper/Object.h"
+  ],
+  "logs": [
+    {
+      "file": "build-projections.log",
+      "sha256": "faf33fa24e3c14ec9c2a8b6e76e29c754864b7ac37715eb292ed88d8e33a54b2"
+    },
+    {
+      "file": "build-player-projections.log",
+      "sha256": "cff5d97f6e63943b7e0c96d1c13cd128601d00a0575310819e6704eae5d8c16b"
+    },
+    {
+      "file": "build-player-projections-v2.log",
+      "sha256": "96c0df741857a5313a120a8910e5babaecddb80431f85d212c9ea22339d485f9"
+    },
+    {
+      "file": "cc2d_callback_contract-projections.log",
+      "sha256": "0dc85c1160eb89557b05fe6c866fc48913cf87b0ec5bddba4a2b20772e81cc28"
+    },
+    {
+      "file": "cc2d_component_model-projections.log",
+      "sha256": "08a9ea7278b59f256574ca8fdc2e75e718e0046b3f90b366c9c65ae8eff7a2a6"
+    },
+    {
+      "file": "cc2d_director_state-projections.log",
+      "sha256": "6c0bc655ab219bd208592f9af927db80338ab34ecbd29d0afcfdf664488d9c84"
+    },
+    {
+      "file": "cc2d_node_lifetime-projections.log",
+      "sha256": "47254a7913bc76f67b05e4bf5d2d5bdae81d93efc61451a369921fd3b5edcf82"
+    },
+    {
+      "file": "node-projection-v8.log",
+      "sha256": "4ae226f2f37eded9d94c80d12da79f158f506907e31e9d232cf510ff2bc122b1"
+    },
+    {
+      "file": "node-projection-contract-probe-v2.log",
+      "sha256": "49e5fad0aa8bc00369becc1c413d193c199858df89976e70864b7e235424aa2b"
+    },
+    {
+      "file": "node-projection-contract-probe-v3.log",
+      "sha256": "67943bdfc1ce3c9672405a76d3d6bf15cf11fc734513fb3e818742dcb8665de5"
+    },
+    {
+      "file": "component-result-contract-probe-v3.log",
+      "sha256": "7b57e8f13a2eeffb52a56c27f8ff2530186d557f418c26c1f9fa1802100c288a"
+    },
+    {
+      "file": "model-projections.log",
+      "sha256": "f5b19a9c973c07c6425ded36772deabc431565ca0d1dca5917a493ea82e06683"
+    },
+    {
+      "file": "scene-projections-run.log",
+      "sha256": "021b9c990a3813efd49a01f17770a4b882cc6a8c978bf2d483f5bb3544ef6e8f"
+    },
+    {
+      "file": "node-touch-projections-run.log",
+      "sha256": "7bb48248c74fa3056a3d396ffb2a509717cd81c64c4a5cf8ad877e9d293a974a"
+    }
+  ],
+  "infrastructureCorrections": [
+    "Initial raw-binding fixture used unavailable TS-shell children accessors; corrected fixture to test getParent wrapper identity. Failed logs retained.",
+    "First player build found diagnostic probe calling removed Node member; switched probe to binding helper and rebuilt successfully.",
+    "Removing Node BindingUtils include exposed existing renderer include edge masked by include guards. Fixed actor dependency rather than widening baseline."
+  ],
+  "openGates": [
+    "ArrayBuffer/TypedArray still depend on se (2 include edges)",
+    "26 RTTI / 41 Exception diagnostics and existing Curve compilation issue remain; no complete no-RTTI/no-Exception build acceptance",
+    "frame-hook lookup byte-mask-only and cleanup void result gaps remain",
+    "historical 17 Web parity deviations not rerun or closed by this isolation node",
+    "real non-V8 and Debug configurations not tested",
+    "legacy renderer projection signatures still mention se outside core; API surface cleanup remains"
+  ],
+  "stageAccepted": false,
+  "protectedProductEditsSinceParent": ""
+}

@@ -20,6 +20,7 @@
 #include "bindings/manual/jsb_pointer_cache.h"
 #include "bindings/manual/jsb_touch.h"
 #include "bindings/manual/jsb_touch_manager.h"
+#include "bindings/utils/BindingUtils.h"
 #include "core/Director.h"
 #include "core/Root.h"
 #include "core/Scheduler.h"
@@ -727,7 +728,7 @@ static bool retainNativeNodeTouchState(se::State& s) {
         if (!retainedTouchStateNode) return false;
         auto* input = retainedTouchStateNode->getRuntimeEventProcessor();
         const bool clean = !input->getDispatchingTouch() && !input->shouldHandleTouch() && input->getTouchClaims()->size() == 0;
-        auto* buffer = retainedTouchStateNode->_getSharedArrayBufferObject();
+        auto* buffer = cc::bindings::getNodeSharedArrayBuffer(retainedTouchStateNode);
         s.rval().setBoolean(clean && buffer && buffer->isArrayBuffer());
         retainedTouchStateNode->release();
         retainedTouchStateNode = nullptr;
