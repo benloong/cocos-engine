@@ -44,6 +44,7 @@
 #include "renderer/pipeline/PipelineSceneData.h"
 #include "renderer/pipeline/custom/NativePipelineTypes.h"
 #include "renderer/pipeline/custom/RenderInterfaceTypes.h"
+#include "renderer/pipeline/custom/RenderingModule.h"
 #include "renderer/pipeline/deferred/DeferredPipeline.h"
 #include "renderer/pipeline/forward/ForwardPipeline.h"
 #include "scene/Camera.h"
@@ -103,7 +104,7 @@ void Root::initialize(gfx::Swapchain * /*swapchain*/) {
 }
 
 render::Pipeline *Root::getCustomPipeline() const {
-    return dynamic_cast<render::Pipeline *>(_pipelineRuntime.get());
+    return _nativePipeline;
 }
 
 scene::RenderWindow *Root::createRenderWindowFromSystemWindow(ISystemWindow *window) {
@@ -158,9 +159,11 @@ void Root::destroy() {
     if (_pipelineRuntime) {
         _pipelineRuntime->destroy();
     }
+    IntrusivePtr<pipeline::RenderPipeline> pipeline(_pipeline);
+    _pipeline = nullptr;
+    _nativePipeline = nullptr;
     _pipelineRuntime.reset();
-
-    CC_SAFE_DESTROY_NULL(_pipeline);
+    CC_SAFE_DESTROY_NULL(pipeline);
 
     CC_SAFE_DELETE(_batcher);
 
@@ -196,6 +199,12 @@ class RenderPipelineBridge final : public render::PipelineRuntime {
 public:
     explicit RenderPipelineBridge(pipeline::RenderPipeline *pipelineIn)
     : pipeline(pipelineIn) {}
+
+    ~RenderPipelineBridge() override {
+        if (pipeline->getPipelineRuntime() == this) {
+            pipeline->setPipelineRuntime(nullptr);
+        }
+    }
 
     bool activate(gfx::Swapchain *swapchain) override {
         return pipeline->activate(swapchain);
@@ -300,19 +309,22 @@ public:
         return pipeline->isRenderQueueReset();
     }
 
-    pipeline::RenderPipeline *pipeline = nullptr;
+private:
+    IntrusivePtr<pipeline::RenderPipeline> pipeline;
 };
 
 } // namespace
 
 bool Root::setRenderPipeline(pipeline::RenderPipeline *rppl /* = nullptr*/) {
     if (rppl) {
-        if (dynamic_cast<pipeline::DeferredPipeline *>(rppl) != nullptr) {
+        if (CCObject::cast<pipeline::DeferredPipeline>(rppl)) {
             _useDeferredPipeline = true;
         }
 
+        auto bridge = std::make_unique<RenderPipelineBridge>(rppl);
         _pipeline = rppl;
-        _pipelineRuntime = std::make_unique<RenderPipelineBridge>(rppl);
+        _nativePipeline = nullptr;
+        _pipelineRuntime = std::move(bridge);
         rppl->setPipelineRuntime(_pipelineRuntime.get());
 
         // now cluster just enabled in deferred pipeline
@@ -328,9 +340,11 @@ bool Root::setRenderPipeline(pipeline::RenderPipeline *rppl /* = nullptr*/) {
         }
     } else {
         CC_ASSERT(!_pipelineRuntime);
-        _pipelineRuntime.reset(render::Factory::createPipeline());
+        _nativePipeline = render::createNativePipeline();
+        _pipelineRuntime.reset(_nativePipeline);
         if (!_pipelineRuntime->activate(_mainRenderWindow->getSwapchain())) {
             _pipelineRuntime->destroy();
+            _nativePipeline = nullptr;
             _pipelineRuntime.reset();
             return false;
         }
@@ -763,7 +777,7 @@ void Root::doXRFrameMove(int32_t totalFrames) {
         bool isSceneUpdated = false;
         int viewCount = _xr->getXRConfig(xr::XRConfigKey::VIEW_COUNT).getInt();
         // compatible native pipeline
-        static bool isNativePipeline = dynamic_cast<cc::render::NativePipeline *>(_pipelineRuntime.get()) != nullptr;
+        static const bool isNativePipeline = _nativePipeline != nullptr;
         bool forceUpdateSceneTwice = isNativePipeline ? true : _xr->getXRConfig(xr::XRConfigKey::EYE_RENDER_JS_CALLBACK).getBool();
         for (int xrEye = 0; xrEye < viewCount; xrEye++) {
             _xr->beginRenderEyeFrame(xrEye);

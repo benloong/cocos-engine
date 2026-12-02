@@ -202,6 +202,9 @@ public:
     }
 
 protected:
+#ifndef SWIG
+    CC_DECLARE_OBJECT_CLASS(RenderPipeline)
+#endif
     static RenderPipeline *instance;
 
     void generateConstantMacros();

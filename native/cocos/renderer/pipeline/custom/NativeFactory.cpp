@@ -70,6 +70,10 @@ void Factory::destroy(RenderingModule* renderingModule) noexcept {
 }
 
 Pipeline* Factory::createPipeline() {
+    return createNativePipeline();
+}
+
+NativePipeline* createNativePipeline() {
     if (sPipeline) {
         return sPipeline;
     }

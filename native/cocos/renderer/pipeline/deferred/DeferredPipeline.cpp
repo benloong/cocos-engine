@@ -46,6 +46,8 @@
 namespace cc {
 namespace pipeline {
 
+CC_DEFINE_OBJECT_CLASS(DeferredPipeline, RenderPipeline);
+
 #define TO_VEC3(dst, src, offset)  \
     dst[offset] = (src).x;         \
     (dst)[(offset) + 1] = (src).y; \
