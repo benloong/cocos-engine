@@ -56,6 +56,13 @@ struct RetiringModel final : cc::scene::Model {
         require(getRefCount() == 1);
     }
 };
+struct ReplacingModel final : cc::scene::Model {
+    inline static ReplacingModel *replacement{nullptr};
+    void initialize() {
+        retiringRoot->destroy();
+        replacement = retiringRoot->createModel<ReplacingModel>(false);
+    }
+};
 void retireDuringViewChange(cc::Root *root, cc::scene::Model *) {
     if (retiringRoot) {
         retiringRoot = nullptr;
@@ -210,6 +217,10 @@ int main() {
     require(registrations == 5 && Model::alive == alive && Light::alive == 0);
     require(root.setPoolViews(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr));
     require(!root.createModel<RetiringModel>());
+    require(!root.createModel<ReplacingModel>());
+    require(ReplacingModel::replacement && root.hasPooledModel(ReplacingModel::replacement));
+    root.destroy();
+    ReplacingModel::replacement = nullptr;
     require(root.createModel<Model>());
     require(root.setPoolViews(retireDuringViewChange, nullptr, nullptr, nullptr, nullptr, nullptr));
     root.destroyModel(new Model());

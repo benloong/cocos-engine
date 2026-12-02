@@ -352,12 +352,16 @@ private:
         } else {
             pool = found->second;
         }
+        const auto stillRegistered = [&] {
+            const auto current = index.find(key);
+            return current != index.end() && current->second == pool.get();
+        };
         auto *object = static_cast<T *>(pool->alloc());
-        if (!object || !containsPool(pool)) return nullptr;
+        if (!object || !stillRegistered()) return nullptr;
         if (initialize) {
             IntrusivePtr<T> owner(object);
             object->initialize();
-            if (object->getRefCount() == 1 || !containsPool(pool)) return nullptr;
+            if (object->getRefCount() == 1 || !stillRegistered()) return nullptr;
         }
         return object;
     }
