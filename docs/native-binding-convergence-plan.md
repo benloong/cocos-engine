@@ -62,6 +62,14 @@ R2 继续推进帧调度注册与回调的所有权、显式类型元数据、�
 
 - `48d382f0f8` 将 RenderRoot2D 注销和既有绑定中已取得 Component 的类型转换接入同一 C++ 查询。空接收者及类型不符均返回空指针。SWIG 生成物继续隐藏这些类型描述与查询接口。ON/OFF 各跑实际 VM 组件模型；同一 SDK 上另行启动的 83 个 Windows 玩家进程均正常退出，主表逐字段差异保持一致。RenderRoot2D 也通过严格编译。完整严格玩家还余 68 个失败翻译单元、336 条编译诊断、107 个独立位置，尚未链接。[最终玩家记录、严格诊断及四个目标文件哈希](acceptance/native-r2-20261202/component-class-callers.json)
 
+**R2 精确克隆身份与失败重试（2026-12-02）**
+
+- `bd4502ce2b` 移除 Node、Component 与 NodeCloneContext 克隆路径中的 C++ RTTI。普通 Node 可通过基类指针克隆；注册的派生 Node 只接受同一精确类型的工厂结果。普通 Node 数据仍可重定向至派生根，带有派生类型的数据要求重定向根精确匹配。未知子类、错误工厂返回与错误重定向均在复制状态前被拒绝。Component 的继承查询和精确克隆校验独立。
+- 原生扩展的构造合同适用于直接构造和工厂构造。可克隆的 Node 子类为本类定义单一的静态 CloneClass 描述，并由构造函数初始化虚基类 `ExactObjectClass(CLASS)`；每个实际参与克隆的具体 Node 类都执行这一步。Component 子类使用上节的类型声明，final 类的声明即可证明精确类型，可克隆的非 final 类还需初始化同一虚基类。最派生构造函数负责虚基类初始化，未声明的下一级无法自动沿用父类的克隆身份。仅挂载或按父类查找的扩展可以继续沿用原有构造方式。
+- MSVC x64 实测相对 `48d382f0f8`，Node 从 464 增至 472 字节，Scene 从 488 增至 496，Component 从 136 增至 152，ScriptComponent 从 176 增至 192。Node 的共享区起点在对象内后移 8 字节，脚本视图仍从 `_eventMask` 开始，36 字节共享区的字段相对偏移一致。原有共享 actor 与缓冲区实现保留。链接已有 Native 二进制扩展的使用者需用匹配的头文件重新编译。
+- ON/OFF 各运行 50 轮克隆与 Prefab 核心测试，覆盖错误工厂、未知子类、正确与错误的根重定向、引用平衡。当前普通 Windows Release 玩家 83 个用例全部正常退出，主表仍为 65 同、4 异、3 个双方入口不可用。前后两个玩家的克隆桥专项各 36 条观测，重启前后及两版本的输出均一致。完整严格玩家降至 65 个失败翻译单元、327 条诊断、102 个独立位置；Node、Component 和 NodeCloneContext 的实际目标文件均已生成。核心 64 个翻译单元剩 12 处 RTTI、26 处 Exception 及既有 Curve 编译错误。[构建、布局及玩家实测](acceptance/native-r2-20261202/exact-clone.json)
+- 历史薄壳异常专项要求字段清理报错后立即置 Destroyed。前后两个玩家在该旧断言均失败。专项增加显式 `ON --retry-cleanup` 口径，原历史口径保留。两个玩家均观测到首次失败时 flags=128、对象有效，修复后重试得到 flags=129、对象失效；上报器自身抛出的错误按原值传播。完整重试专项各 58 条观测，经过 VM 重启，前后样本相同。该 `destruct` getter 属于 JSB 入口，Web 的字段清理行为另按冻结主表对照。
+
 ## 原始版本与对比口径（2026-12-02 统一）
 
 所有计划统一以提交 `d0a2554f5`（完整 SHA：`d0a2554f5c7bf049d234e2905e4048cd3154c01e`，Windows M0–M6 签收节点）为唯一原始版本。R0–R8、生命周期、整帧、2D、Prefab、输入及 Widget 的后续实施与约束审计均适用；此前使用其他提交作为“原始引擎/原始 se”的比较口径由此替代。
@@ -206,7 +214,7 @@ Native 内部通过 C++ 对象直接调用。用户通过生成绑定访问同�
 - **智能指针选择。** RefCounted 对象的 owning 关系优先使用 IntrusivePtr，不使用 shared_ptr 或 shared_ptr 自定义 deleter 再包一层计数。非 RefCounted 的独占对象可用 unique_ptr，共享对象可用 shared_ptr/weak_ptr；不因其为标准库类型而要求替换。`shared_ptr<vector<IntrusivePtr<Pass>>>` 共享的是非 RefCounted 容器，不等于 `shared_ptr<Pass>`。弱关系仍不得为方便查询升级为强引用。
 - **检查门禁。** 编译禁用 RTTI 和 C++ 异常，检查实际编译命令及继承的开启选项；Clang/GCC 验证 `-fno-rtti -fno-exceptions`，MSVC 关闭 `/GR` 和 C++ 异常展开并确认选项生效。配合源码/AST 检查生成代码、宏和模板展开，不能只搜索业务 cpp；对 shared_ptr 的别名、工厂和包装解析实际 pointee 类型，禁止其管理 RefCounted 子类，不禁止合适的非 RefCounted 用途。
 
-R0 审计时 Node 使用 `Component *` 数组。R2 提交 `c886b62c7a` 已将挂载槽位改为 `IntrusivePtr<Component>`，激活、调度、卸载及克隆的引用寿命已有回归测试。`816e5f6f29` 已迁移泛型组件查询；Node 与 Component 的精确克隆类型校验、完整玩家依赖中的 RTTI 和异常仍由 R2 构建门禁跟踪。见[组件查询后的构建诊断](acceptance/native-r2-20261202/component-class-query.json)。
+R0 审计时 Node 使用 `Component *` 数组。R2 提交 `c886b62c7a` 已将挂载槽位改为 `IntrusivePtr<Component>`，激活、调度、卸载及克隆的引用寿命已有回归测试。`816e5f6f29` 已迁移泛型组件查询，`bd4502ce2b` 已迁移 Node/Component 精确克隆校验。CCObject 投影、场景与输入依赖、原始 Platform 等诊断及完整玩家链接仍由 R2 门禁跟踪。[最新严格构建](acceptance/native-r2-20261202/exact-clone.json)
 
 ## 脚本边界先定义的合同
 

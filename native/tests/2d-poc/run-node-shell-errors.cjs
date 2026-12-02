@@ -3,7 +3,7 @@ const fs = require('node:fs'), path = require('node:path'), assert = require('no
 const { spawnSync } = require('node:child_process');
 const [playerArg, dataArg, outputArg, mode, profile] = process.argv.slice(2);
 assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF'].includes(mode));
-assert.ok(profile === undefined || profile === '--legacy-host');
+assert.ok(profile === undefined || profile === '--legacy-host' || (mode === 'ON' && profile === '--retry-cleanup'));
 const player = path.resolve(playerArg), data = path.resolve(dataArg);
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const run = fs.mkdtempSync(path.join(__dirname, 'build/node-shell-errors-')), resources = path.join(run, 'Resources');
@@ -14,7 +14,7 @@ const fixture = path.join(__dirname, 'node-shell-errors-fixture.js'), entry = pa
 const main = fs.readFileSync(entry, 'utf8'), hook = 'return application.init(cc);'; assert.equal(main.split(hook).length, 2);
 fs.writeFileSync(entry, main.replace(hook, () => [fs.readFileSync(fixture, 'utf8'), 'application.showFPS = false;',
     'jsb.fileUtils.setWritablePath(' + JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');',
-    'installNodeShellErrorsFixture(cc, ' + JSON.stringify(mode) + ', ' + JSON.stringify(profile === '--legacy-host') + ');', hook].join('\n')));
+    'installNodeShellErrorsFixture(cc, ' + JSON.stringify(mode) + ', ' + JSON.stringify(profile === '--legacy-host') + ', ' + JSON.stringify(profile === '--retry-cleanup') + ');', hook].join('\n')));
 const logFile = path.join(run, 'player.log'); console.log('Node shell errors log:', logFile);
 const fd = fs.openSync(logFile, 'w'); let result;
 try { result = spawnSync(path.join(run, path.basename(player)), [], { cwd: run, windowsHide: true, timeout: 120000,
@@ -34,6 +34,7 @@ for (const line of log.split(/\r?\n/)) {
 }
 assert.equal(pending, false); assert.equal(records.length, samples.length * samples[0].observations.length);
 for (const [index, record] of records.entries()) record.operation = samples[0].observations[index % samples[0].observations.length];
-fs.writeFileSync(path.resolve(outputArg), JSON.stringify({ samples, records, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')),
+fs.writeFileSync(path.resolve(outputArg), JSON.stringify({ samples, records, ...(profile === '--retry-cleanup' ? { cleanupContract: 'retry' } : {}),
+    player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')),
     fixture: hash(fixture), runner: hash(__filename), logFile, log: hash(logFile), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
 console.log('NODE_SHELL_ERRORS_VERIFIED mode=' + mode);

@@ -1,4 +1,4 @@
-function installNodeShellErrorsFixture(cc, mode, legacyHost) {
+function installNodeShellErrorsFixture(cc, mode, legacyHost, retryCleanup = false) {
     const { director, DirectorEvent: E } = cc, load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load; director.runSceneImmediate(new cc.Scene('Node shell errors'), unloaded, launched);
@@ -12,6 +12,14 @@ function installNodeShellErrorsFixture(cc, mode, legacyHost) {
         const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { error, threw: true }; } } };
         const attempt = (name, action) => { observations.push(name); driver.action = action; check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
         const call = (name, action) => { const value = attempt(name, action); if (value.threw) throw value.error; return value.value; };
+        const checkFailedCleanup = node => {
+            check(cc.isValid(node) === retryCleanup, 'object validity after failed field cleanup');
+            if (retryCleanup) {
+                delete node.destruct;
+                node._destroyImmediate();
+                check(!cc.isValid(node), 'successful retry commits destruction');
+            }
+        };
         const runtime = globalThis.cc, reporter = Object.getOwnPropertyDescriptor(runtime, '_throw');
         const restore = () => Object.defineProperty(runtime, '_throw', reporter);
         Object.defineProperty(runtime, '_throw', { configurable: true, writable: true, value(error) { reports.push(error); } });
@@ -80,19 +88,21 @@ function installNodeShellErrorsFixture(cc, mode, legacyHost) {
                 Object.defineProperty(cleanup, 'destruct', { configurable:true, get() { throw cleanupError; } });
                 Object.defineProperty(runtime, '_throw', { configurable:true, value(error) { check(error === cleanupError, 'reporter sees cleanup raw error'); throw reporterError; } });
                 const cleanupFailure = attempt('cleanup-reporter-error', () => cleanup._destroyImmediate());
-                check(cleanupFailure.threw && cleanupFailure.error === reporterError && !cc.isValid(cleanup), 'cleanup reporter error rethrown after release');
+                check(cleanupFailure.threw && cleanupFailure.error === reporterError, 'cleanup reporter error rethrown');
                 Object.defineProperty(runtime, '_throw', { configurable:true, value(error) { reports.push(error); } });
+                checkFailedCleanup(cleanup);
             }
             const primitiveResults = [];
             for (const value of [Symbol('cleanup'), 2n ** 130n, null, undefined, false, 0, {}]) {
                 const node = new cc.Node('getter-cleanup');
                 Object.defineProperty(node, 'destruct', { configurable:true, get() { trace.push('destruct'); throw value; } });
                 call('cleanup-getter-' + typeof value + '-' + String(value), () => node._destroyImmediate());
-                check(reports.length === 1 && !cc.isValid(node), 'cleanup failure reported once and releases node');
+                check(reports.length === 1, 'cleanup failure reported once');
                 const same = Object.is(reports.pop(), value);
                 if (!legacyHost) check(same, 'cleanup raw error identity: ' + typeof value);
                 primitiveResults.push({ type:typeof value, equal:same });
                 check(trace.splice(0).join() === 'destruct', 'cleanup getter read once');
+                checkFailedCleanup(node);
             }
             const healthy = new cc.Node('healthy-after-failure'), healthyChild = new cc.Node('healthy-child');
             call('healthy-after-errors', () => healthy.addChild(healthyChild));
