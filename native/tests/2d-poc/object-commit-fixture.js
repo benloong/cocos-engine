@@ -815,6 +815,16 @@ function installObjectCommitFixture(cc, mode, override) {
                     failed = attempt('componentEnableOriginalException', () => { inactive.active = true; });
                     check(failed.threw && failed.error === sentinel && activeEvents === 0, 'failed activation does not publish a following active event');
                     failEnable = false; inactive.active = false; inactive.active = true; inactive._destroyImmediate();
+                    const eventOwner = new cc.Node('cleanup event transport'); director.getScene().addChild(eventOwner);
+                    let laterEvent = false;
+                    eventOwner.on(cc.Node.EventType.NODE_DESTROYED, () => { throw sentinel; });
+                    eventOwner.on(cc.Node.EventType.NODE_DESTROYED, () => { laterEvent = true; });
+                    eventOwner.destroy();
+                    failed = attempt('nodeDestroyEventOriginalException', () => jsb.Node._requestDestruction());
+                    check(failed.threw && failed.error === sentinel && eventOwner.isValid && !laterEvent, 'native cleanup event preserves original exception and stops listeners');
+                    eventOwner.off(cc.Node.EventType.NODE_DESTROYED);
+                    call('nodeDestroyEventOriginalRecovery', () => jsb.Node._requestDestruction());
+                    check(!eventOwner.isValid, 'explicit event cleanup recovery');
                     cases.cleanupActivationTransport = true;
                 }
             })();

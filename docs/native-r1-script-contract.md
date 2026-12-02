@@ -161,6 +161,14 @@ b0fb946ac3 的产品代码、专用投影测试和该节点新增验收文件均
 
 新 SDK 编译产物为2621783字节、指纹 0x8a49812fe1d3a81e，现有指纹检查退出1，未登记或绕过。公开差分将在干净源码检查点以该产物补采，仅作为功能诊断，不等于整帧/发布验收。R2/R4 的对象图、资源、字段及阶段重试语义，真实非 V8 和其余 R1 门禁继续保持未关。
 
+## Native 清理事件结果边界节点（2026-12-02）
+
+接续 78a9315252。[源码/公开回归](acceptance/native-r1-20261202/node-cleanup-event-result.json)、[日志](acceptance/native-r1-20261202/node-cleanup-event-result-logs.json.gz)。干净源码的完整72项中间复测分别为54同/15异/3双方入口不可用（0717177704），57同/12异/3双方入口不可用（78a9315252），原报告与日志分别保存为 ccobject-native-cleanup-intermediate、ccobject-native-adapter-intermediate 及 ccobject-r1-intermediate-logs。尚不能将这些计数当作本次修正后的结果。
+
+后者的 Node 销毁事件仍有结果传播缺口：核心返回失败、对象保持未完成，但脚本监听器桥在没有 event caller 时转为上报，调用提交者未收到原异常。本节点在原有监听器桥中，没有 caller 时保留挂起原异常并立即返回 false；有 caller 时沿用原信封协议，不改 se、原有对象融合或共享缓冲区，不增加新的 scope、接口或脚本导出。
+
+公开 ObjectCommit 两轮 VM 验证 NODE_DESTROYED 抛出原 Symbol、后续监听器不执行、销毁未完成；显式移除失败监听器后重试完成。此恢复步骤不声称事件处理器清理的阶段重试已与 Web 全部对齐。NodeEventsAPI、事件桥和触摸状态各两轮 VM 回归通过；上一节点源码的无 VM 激活/帧/查询/清理/组件/Director 模型全部通过。新播放器将继续补采原72项，不扩展 SDK 指纹表；本节点不签收整个 R1 或整帧发布。
+
 ## 约束：沿用原始 se，不新增功能
 
 所有 R1 之后的新实现只使用 `d0a2554f5` 中原始 `se` 已有的基础功能，见[总计划不变约束12](native-binding-convergence-plan.md)。本文先前把"补异常句柄、newTarget 构造、Symbol"列为 `se` 扩展，现撤销；它们改记为 `se` 的既有限制。

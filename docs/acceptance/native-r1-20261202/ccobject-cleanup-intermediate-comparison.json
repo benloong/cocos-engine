@@ -1,0 +1,982 @@
+{
+  "source": {
+    "web": "91d4450df89f1a349ccaf34ab49dfc8109f8ca29",
+    "native": "071717770436fbf8e41f3072dd01d04649584e75"
+  },
+  "fixtureSHA256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+  "scope": "Observed script-visible behavior and separately labelled internal diagnostic state; not lifecycle acceptance",
+  "counts": {
+    "equal": 54,
+    "different": 15,
+    "unavailable-both": 3
+  },
+  "cases": [
+    {
+      "case": "object-initial-request",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "object-immediate-fields",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "object-pre-error-retry",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "object-destruct-error-retry",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "object-fixed-batch",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "object-nested-flush",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.trace.1.0",
+          "web": "first",
+          "native": "flush"
+        },
+        {
+          "field": "$.trace.1.1",
+          "web": true,
+          "native": "return"
+        },
+        {
+          "field": "$.trace.1.2",
+          "web": "<missing>",
+          "native": "undefined"
+        },
+        {
+          "field": "$.trace.2",
+          "web": [
+            "flush",
+            "return",
+            "undefined"
+          ],
+          "native": "<missing>"
+        }
+      ]
+    },
+    {
+      "case": "object-immediate-queued",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-construction",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-constructor-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-mount-events",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-disabled-load",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-unloaded-destroy",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-normal-destroy",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-destroy-error-retry",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.trace.8.0",
+          "web": "flush-first",
+          "native": "removed"
+        },
+        {
+          "field": "$.trace.8.1",
+          "web": "throw",
+          "native": false
+        },
+        {
+          "field": "$.trace.8.2",
+          "web": "sentinel",
+          "native": "<missing>"
+        },
+        {
+          "field": "$.trace.9.0",
+          "web": "destroy",
+          "native": "flush-first"
+        },
+        {
+          "field": "$.trace.9.1",
+          "web": {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          },
+          "native": "return"
+        },
+        {
+          "field": "$.trace.9.2",
+          "web": "<missing>",
+          "native": "undefined"
+        },
+        {
+          "field": "$.trace.10.0",
+          "web": "removed",
+          "native": "flush-retry"
+        },
+        {
+          "field": "$.trace.10.1",
+          "web": false,
+          "native": "return"
+        },
+        {
+          "field": "$.trace.10.2",
+          "web": "<missing>",
+          "native": "undefined"
+        },
+        {
+          "field": "$.trace.11",
+          "web": [
+            "flush-retry",
+            "return",
+            "undefined"
+          ],
+          "native": "<missing>"
+        },
+        {
+          "field": "$.states.first.valid",
+          "web": true,
+          "native": false
+        },
+        {
+          "field": "$.states.first.flags",
+          "web": 57348,
+          "native": 57349
+        },
+        {
+          "field": "$.states.first.enabledInHierarchy",
+          "web": true,
+          "native": null
+        },
+        {
+          "field": "$.states.first.node",
+          "web": "component",
+          "native": null
+        },
+        {
+          "field": "$.states.nodeFirst.components.0",
+          "web": "script",
+          "native": "<missing>"
+        }
+      ]
+    },
+    {
+      "case": "component-pre-error-retry",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.trace.7.0",
+          "web": "pre",
+          "native": "destroy"
+        },
+        {
+          "field": "$.trace.7.1",
+          "web": {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          },
+          "native": "script"
+        },
+        {
+          "field": "$.trace.7.2",
+          "web": "<missing>",
+          "native": {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        },
+        {
+          "field": "$.trace.8.0",
+          "web": "flush-first",
+          "native": "pre"
+        },
+        {
+          "field": "$.trace.8.1",
+          "web": "throw",
+          "native": {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        },
+        {
+          "field": "$.trace.8.2",
+          "web": "sentinel",
+          "native": "<missing>"
+        },
+        {
+          "field": "$.trace.9.0",
+          "web": "pre",
+          "native": "flush-first"
+        },
+        {
+          "field": "$.trace.9.1",
+          "web": {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          },
+          "native": "throw"
+        },
+        {
+          "field": "$.trace.9.2",
+          "web": "<missing>",
+          "native": "sentinel"
+        },
+        {
+          "field": "$.trace.11.0",
+          "web": "removed",
+          "native": "pre"
+        },
+        {
+          "field": "$.trace.11.1",
+          "web": false,
+          "native": {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        },
+        {
+          "field": "$.trace.12.0",
+          "web": "flush-retry",
+          "native": "removed"
+        },
+        {
+          "field": "$.trace.12.1",
+          "web": "return",
+          "native": false
+        },
+        {
+          "field": "$.trace.12.2",
+          "web": "undefined",
+          "native": "<missing>"
+        },
+        {
+          "field": "$.trace.13",
+          "web": "<missing>",
+          "native": [
+            "flush-retry",
+            "return",
+            "undefined"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "component-disable-error-request",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.trace.5.1",
+          "web": "throw",
+          "native": "return"
+        },
+        {
+          "field": "$.trace.5.2",
+          "web": "sentinel",
+          "native": false
+        },
+        {
+          "field": "$.trace.8.1",
+          "web": "throw",
+          "native": "return"
+        },
+        {
+          "field": "$.trace.8.2",
+          "web": "sentinel",
+          "native": "undefined"
+        }
+      ]
+    },
+    {
+      "case": "component-disable-error-immediate",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.trace.5.1",
+          "web": "throw",
+          "native": "return"
+        },
+        {
+          "field": "$.trace.5.2",
+          "web": "sentinel",
+          "native": "undefined"
+        }
+      ]
+    },
+    {
+      "case": "component-removed-error",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.trace.10.1",
+          "web": "script",
+          "native": null
+        },
+        {
+          "field": "$.trace.10.2.enabledInHierarchy",
+          "web": true,
+          "native": null
+        },
+        {
+          "field": "$.trace.10.2.node",
+          "web": "component",
+          "native": null
+        },
+        {
+          "field": "$.states.first.enabledInHierarchy",
+          "web": true,
+          "native": null
+        },
+        {
+          "field": "$.states.first.node",
+          "web": "component",
+          "native": null
+        }
+      ]
+    },
+    {
+      "case": "component-self-disable",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "activation-preload-batch-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "activation-preload-direct-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "activation-load-batch-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "activation-load-direct-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "activation-enable-batch-error",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.trace.2.1",
+          "web": "throw",
+          "native": "return"
+        },
+        {
+          "field": "$.trace.2.2",
+          "web": "sentinel",
+          "native": "undefined"
+        },
+        {
+          "field": "$.states.afterFailure.taskDepth",
+          "web": 1,
+          "native": 0
+        },
+        {
+          "field": "$.states.afterRecovery.taskDepth",
+          "web": 1,
+          "native": 0
+        }
+      ]
+    },
+    {
+      "case": "activation-enable-direct-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "activation-cancel",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "activation-enable-error-recovery",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.trace.2.1",
+          "web": "throw",
+          "native": "return"
+        },
+        {
+          "field": "$.trace.2.2",
+          "web": "sentinel",
+          "native": "undefined"
+        },
+        {
+          "field": "$.states.afterFailure.taskDepth",
+          "web": 1,
+          "native": 0
+        },
+        {
+          "field": "$.states.afterRecovery.taskDepth",
+          "web": 1,
+          "native": 0
+        }
+      ]
+    },
+    {
+      "case": "frame-normal-order",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "frame-start-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "frame-update-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "frame-late-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "frame-add-during-update",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-timers",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "node-destroy-order",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.states.parent-result.active",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.parent-result.activeInHierarchy",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.parent-result.components",
+          "web": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          },
+          "native": []
+        },
+        {
+          "field": "$.states.child-result.active",
+          "web": true,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.child-result.activeInHierarchy",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.child-result.components",
+          "web": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          },
+          "native": []
+        }
+      ]
+    },
+    {
+      "case": "node-destroy-event-error",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.trace.5.1",
+          "web": "throw",
+          "native": "return"
+        },
+        {
+          "field": "$.trace.5.2",
+          "web": "sentinel",
+          "native": "undefined"
+        }
+      ]
+    },
+    {
+      "case": "node-destroy-mutates-children",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.trace.5.0",
+          "web": "node-event",
+          "native": "destroy"
+        },
+        {
+          "field": "$.trace.5.1",
+          "web": "child",
+          "native": "parent-component"
+        },
+        {
+          "field": "$.trace.5.2",
+          "web": "<missing>",
+          "native": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "parent"
+          }
+        },
+        {
+          "field": "$.trace.6.0",
+          "web": "destroy",
+          "native": "flush"
+        },
+        {
+          "field": "$.trace.6.1",
+          "web": "child-component",
+          "native": "return"
+        },
+        {
+          "field": "$.trace.6.2",
+          "web": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "child"
+          },
+          "native": "undefined"
+        },
+        {
+          "field": "$.trace.7",
+          "web": [
+            "destroy",
+            "parent-component",
+            {
+              "valid": true,
+              "strictValid": true,
+              "flags": 57344,
+              "enabled": true,
+              "enabledInHierarchy": false,
+              "node": "parent"
+            }
+          ],
+          "native": "<missing>"
+        },
+        {
+          "field": "$.trace.8",
+          "web": [
+            "flush",
+            "return",
+            "undefined"
+          ],
+          "native": "<missing>"
+        },
+        {
+          "field": "$.states.parent-result.active",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.parent-result.activeInHierarchy",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.parent-result.components",
+          "web": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          },
+          "native": []
+        },
+        {
+          "field": "$.states.child-result.valid",
+          "web": false,
+          "native": true
+        },
+        {
+          "field": "$.states.child-result.strictValid",
+          "web": false,
+          "native": true
+        },
+        {
+          "field": "$.states.child-result.flags",
+          "web": 129,
+          "native": 0
+        },
+        {
+          "field": "$.states.child-result.children",
+          "web": null,
+          "native": []
+        },
+        {
+          "field": "$.states.child-result.components",
+          "web": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          },
+          "native": [
+            "child-component"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "scene-destroy",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.states.old-scene.active",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.old-scene.activeInHierarchy",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.old-scene.components",
+          "web": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          },
+          "native": []
+        },
+        {
+          "field": "$.states.child.active",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.child.activeInHierarchy",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.child.components",
+          "web": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          },
+          "native": []
+        }
+      ]
+    },
+    {
+      "case": "scene-replace",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.states.old-scene.active",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.old-scene.activeInHierarchy",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.old-scene.components",
+          "web": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          },
+          "native": []
+        },
+        {
+          "field": "$.states.child.active",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.child.activeInHierarchy",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.child.components",
+          "web": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          },
+          "native": []
+        }
+      ]
+    },
+    {
+      "case": "clone-lifecycle",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "prefab-instantiate",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-shared-reference",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-Asset",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-BufferAsset",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-TextAsset",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-JsonAsset",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-ImageAsset",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-TextureBase",
+      "status": "unavailable-both",
+      "differences": []
+    },
+    {
+      "case": "asset-SimpleTexture",
+      "status": "unavailable-both",
+      "differences": []
+    },
+    {
+      "case": "asset-Texture2D",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-TextureCube",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-RenderTexture",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-SpriteFrame",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-SpriteAtlas",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-Font",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-TTFFont",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-BitmapFont",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-LabelAtlas",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-Material",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.trace.5.1",
+          "web": "throw",
+          "native": "return"
+        },
+        {
+          "field": "$.trace.5.2",
+          "web": "Cannot set properties of null (setting 'length')",
+          "native": false
+        }
+      ]
+    },
+    {
+      "case": "asset-MaterialInstance",
+      "status": "unavailable-both",
+      "differences": []
+    },
+    {
+      "case": "asset-EffectAsset",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-Prefab",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-SceneAsset",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "builtin-UITransform",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "builtin-UIOpacity",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "builtin-Sprite",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "builtin-Label",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "builtin-Graphics",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "builtin-Mask",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.states.remainingTypes.1",
+          "web": "cc.Graphics",
+          "native": "<missing>"
+        }
+      ]
+    },
+    {
+      "case": "builtin-RichText",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "builtin-Camera",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "builtin-RenderRoot2D",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "builtin-Canvas",
+      "status": "equal",
+      "differences": []
+    }
+  ],
+  "architectureAccepted": false,
+  "lifecycleAligned": false,
+  "realNonV8Validated": false
+}

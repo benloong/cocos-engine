@@ -989,6 +989,10 @@ bool run(Object data, Value receiver, const Arguments &arguments, Value &result)
         };
         const bool ok = invoke();
         if (!ok && catcher.HasCaught()) {
+            if (!has_native_event_caller()) {
+                catcher.ReThrow();
+                return false;
+            }
             const auto error = catcher.Exception();
             catcher.Reset();
             se::HandleObject envelope(se::Object::createPlainObject());
