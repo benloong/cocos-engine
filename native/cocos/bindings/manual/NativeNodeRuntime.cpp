@@ -1286,22 +1286,8 @@ bool releaseComponent(Value receiver, Value owner) {
         if (ok) ok = flags->Int32Value(context()).To(&bits);
         if (ok && !(bits & static_cast<int32_t>(cc::CCObject::Flags::DESTROYING))) ok = dynamic(owner, "emit", {key("component-removed"), receiver}, ignored);
     }
-    Value thrown;
-    const bool caught = catcher.HasCaught();
-    if (caught) {
-        thrown = catcher.Exception();
-        catcher.Reset();
-    }
-    // A failure in the finally block replaces the original error, exactly as
-    // the shell's release callback did. Field cleanup follows reference removal.
-    if (!clearRestoredComponent(receiver) || !dynamic(receiver, "_destruct", {}, ignored)) {
-        if (catcher.HasCaught()) catcher.ReThrow();
-        return false;
-    }
-    if (caught) {
-        isolate()->ThrowException(thrown);
-        catcher.ReThrow();
-    }
+    if (ok) ok = clearRestoredComponent(receiver) && dynamic(receiver, "_destruct", {}, ignored);
+    if (!ok && catcher.HasCaught()) catcher.ReThrow();
     return ok;
 }
 bool uiMath(bool size, Value& result) {

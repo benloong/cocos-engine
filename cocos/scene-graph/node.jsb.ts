@@ -390,15 +390,12 @@ if (nativeDestruction) {
         case 'timers': receiver.unscheduleAllCallbacks(); break;
         case 'preDestroy': receiver._onPreDestroy(); break;
         case 'release':
-            try {
-                if (owner) {
-                    componentSnapshots.delete(owner);
-                    if (!(owner._objFlags & Destroying)) owner.emit(NodeEventType.COMPONENT_REMOVED, receiver);
-                }
-            } finally {
-                clearRestoredNode(receiver);
-                receiver._destruct();
+            if (owner) {
+                componentSnapshots.delete(owner);
+                if (!(owner._objFlags & Destroying)) owner.emit(NodeEventType.COMPONENT_REMOVED, receiver);
             }
+            clearRestoredNode(receiver);
+            receiver._destruct();
             break;
         }
     });
