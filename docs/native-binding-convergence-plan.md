@@ -142,6 +142,13 @@ R2 继续推进帧调度注册与回调的所有权、显式类型元数据、�
 - 修改前，两个 Canvas 用例偏离 Web。修改后，Windows Release 与冻结 Web 的六组公开调用轨迹逐项相等。UITransform 监听器抛出同一异常值后，UITransform 留在节点上，Canvas 尚未挂入。第七项从原生 C++ 添加 UITransform，脚本监听器取得的类型、所属节点及包装身份都与 Web 对照一致。
 - 十次 ON/OFF 核心合同及更新后的两个严格合同目标文件通过。新 SDK 的 86 项生命周期回归与上个节点逐项一致。SDK 已生成并用于功能验证，发布指纹未登记。完整严格玩家仍有 58 个翻译单元失败，涉及 50 处源码位置。[前后轨迹、SDK 与构建记录](acceptance/native-r2-20261202/component-added.json)
 
+### R2 渲染组件引用的 CCObject 类型与剩余门禁（2026-12-03）
+
+- `96df7e25f1` 在既有 CCObject 类型链中登记 FontAsset、BitmapFontAsset、TTFFont、TextureBase 和 RenderTexture。Sprite 用该链识别渲染贴图，Label 用它选择位图字体、TTF 字族和着色方式。LabelAtlas 可按 BitmapFontAsset 查询，普通 Texture2D 可按 TextureBase 查询。类型描述仅供 C++ 使用。
+- Windows Release 下组件模型、回调、清理、Prefab、Node 克隆、Label 和 RichText 合同在 ON/OFF 各通过一次。两种严格配置也编译了更新后的组件模型合同。完整严格玩家的 Sprite 翻译单元编译成功。上个节点的五处 RTTI 诊断均已消失，Label 仍受字号解析的 C++ 异常诊断阻挡。
+- 该提交的 93 个 Windows Release 玩家进程均正常退出。冻结主表仍为 65 同、4 异、3 个双方入口不可用。公开类型 8 项、脚本预销毁 3 项、实际激活栈 3 项、组件添加事件 7 项与各自的 Web 对照逐项一致。本次复用上节点通过功能验证的 SDK。
+- **R2 待验收。** 完整严格玩家剩余 57 个失败翻译单元，255 条诊断来自 45 处源码位置，其中 2D 有 13 处、自定义渲染管线 20 处、Root 池 4 处、基础 Scheduler 3 处、manual 绑定 3 处、原始 Platform 2 处。对照 R0 审计，绑定、2D 和帧服务分别涉及 R3、R4、R6 的工作。原始 `UniversalPlatform::getOSType()` 自身实例化了依赖 RTTI 的 `getInterface<ISystem>()`；单改调用它的引擎业务代码仍无法生成完整玩家。要维持原完整构建门禁，需要明确这些跨阶段依赖及 Platform 接口改动的授权。[源码位置、目标文件及验收证据](acceptance/native-r2-20261202/renderer-asset-types.json)
+
 ## 原始版本与对比口径（2026-12-02 统一）
 
 所有计划统一以提交 `d0a2554f5`（完整 SHA：`d0a2554f5c7bf049d234e2905e4048cd3154c01e`，Windows M0–M6 签收节点）为唯一原始版本。R0–R8、生命周期、整帧、2D、Prefab、输入及 Widget 的后续实施与约束审计均适用；此前使用其他提交作为“原始引擎/原始 se”的比较口径由此替代。
