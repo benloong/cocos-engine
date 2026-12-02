@@ -4,7 +4,7 @@
 
 初稿于 2026-11-16，2026-12-01 按后端无关核心、脚本抽象与 SWIG 重定后续计划。
 
-**当前重定计划。** 按[Native 对象系统、脚本抽象与 SWIG 实施计划](native-binding-convergence-plan.md)的 R0–R8 推进，先定义核心侧脚本任务契约，沿用原始 se 现有功能（不新增），再完成核心及生成绑定。se 与 Native C++ 对象保持原有融合，原有共享缓冲区、actor、se 包装身份与包含关系不做隔离重构；新增调用复用原始 se，不扩展具体 VM 业务；JSB 保留元数据与序列化接入。已有组件及零脚本检查点保留原范围，Windows/V8 不能外推后端无关性。用户已恢复实施，目前进行 R0 收尾和 R1，[首批审计](native-r0-cpp-constraints-audit.md)只交付清单与替代方案。
+**当前重定计划。** 按[Native 对象系统、脚本抽象与 SWIG 实施计划](native-binding-convergence-plan.md)的 R0–R8 推进，先定义核心侧脚本任务契约，沿用原始 se 现有功能（不新增），再完成核心及生成绑定。se 与 Native C++ 对象保持原有融合，原有共享缓冲区、actor、se 包装身份与包含关系不做隔离重构；新增调用复用原始 se，不扩展具体 VM 业务；JSB 保留元数据与序列化接入。已有组件及零脚本检查点保留原范围，Windows/V8 不能外推后端无关性。用户已恢复实施，R1 已按既有可用后端规则完成（[逐项验收](acceptance/native-r1-20261202/r1-closeout.json)），R0非V8取证继续，下一阶段为R2；[首批审计](native-r0-cpp-constraints-audit.md)只交付清单与替代方案。
 
 状态：Windows 2D M0–M6 已签收。P1 已建立 Node 与 Component 的 C++ 对象模型。P2 的 JSB 实例与 API 已在受控 Windows/V8 播放器验证。P3 的 C++ 激活与启停已接入同一受控路径。P4 已在 Windows/V8 Release 验证 C++ 帧调度。P5 已在同一配置验证从创建到销毁的完整生命周期。P4、P5 的提交为 `803d9ee19e`。P6 已在 Windows/V8 验收 UITransform、UIOpacity、Label、Graphics、Mask 和 RichText。第四批已在同一配置接入 Camera、RenderRoot2D 和 Canvas。
 
@@ -24,6 +24,7 @@
 
 | 门禁 | 状态 |
 | --- | --- |
+| 生命周期调用结果合同（R1） | 已完成：查询、调用、取消、清理、显式注册及失败后续在可用真实V8后端通过；原se融合/共享缓冲区保留。[记录](acceptance/native-r1-20261202/r1-closeout.json)。本表其他项是完整目标门禁，不能据R1完成将其重标通过。 |
 | Node 组件数组使用 `IntrusivePtr` | 未做，仍为 `ccstd::vector<Component *>`，R2 |
 | 核心无 RTTI、无 C++ Exception | 未满足。[语言约束基线](acceptance/native-r1-20261201/core-isolation-baseline.json)：RTTI 26 处，异常 41 处；R1 查询/清理/取消节点复查异常降至36，仍未满足完整构建，见 [最新记录](acceptance/native-r1-20261202/interruption-public-verification.json) |
 | 保持原有 se/Native 融合与共享缓冲区 | b0fb946ac3 已撤回；原有 se/绑定包含边仅诊断，不作清零或无 VM SDK/库门禁；R1 保留生命周期结果合同 |

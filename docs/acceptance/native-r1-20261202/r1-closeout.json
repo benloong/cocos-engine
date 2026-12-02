@@ -1,0 +1,703 @@
+{
+  "date": "2026-12-02",
+  "originalCommit": "d0a2554f5c7bf049d234e2905e4048cd3154c01e",
+  "validatedSource": "51be273aba943ee0bb10b39efea98aa3e1939d9a",
+  "productTree": "ef444fc2544dc65cdc1cef55330aa8732e5d96e7",
+  "phase": "R1",
+  "r1Complete": true,
+  "originalExitCriteria": {
+    "commit": "12e4594012",
+    "text": "结果可传播，失败时不继续调用脚本或回放；RefCounted 不由 shared_ptr 管理；无新增 C++ RTTI/Exception；原有共享缓冲区实现保持原样，包装身份保留原有融合；可用真实后端执行合同测试，缺口可追踪。",
+    "unchanged": true
+  },
+  "completionRule": "Existing R0-R8 plan allows R2 after generic contracts plus available real-backend validation; unavailable non-V8 environment does not block R1. No R2/R3/R7/R8 gate is removed or declared passed.",
+  "criteria": [
+    {
+      "gate": "Results propagate",
+      "passed": true,
+      "evidence": [
+        "callback-result-contract.json",
+        "hook-query-result.json",
+        "cleanup-result-contract.json",
+        "lifecycle-host-result.json",
+        "interruption-result-contract.json",
+        "registration-result-contract.json"
+      ],
+      "meaning": "Query success with zero hooks, failure, completed/cancelled/unavailable/failed batches, typed registration rejection, cleanup completion and native host termination are distinct; existing original pending-error protocol retained."
+    },
+    {
+      "gate": "No further explicit script calls or replay after failure",
+      "passed": true,
+      "evidence": [
+        "interruption-result-contract.json",
+        "registration-result-contract.json",
+        "failed-node-parent-lifetime.json"
+      ],
+      "meaning": "No failed-batch polling/fallback, no failed-query peer entry, failed cleanup does not commit Destroyed, pending queue retained, failed cancellation/replacement stops, failed parent survives explicit retry."
+    },
+    {
+      "gate": "RefCounted ownership policy",
+      "passed": true,
+      "evidence": [
+        "failed-node-parent-lifetime.json",
+        "registration-result-contract.json"
+      ],
+      "meaning": "R1 scope uses existing owning references, IntrusivePtr for failure lifetime, se Value rooting for script receivers; no shared_ptr-managed RefCounted added. Node primary array migration remains the existing R2 task.",
+      "checkedFiles": [
+        "native/cocos/core/component/ScriptComponent.h",
+        "native/cocos/core/component/ComponentScheduler.h",
+        "native/cocos/core/data/DeferredDestroy.h",
+        "native/cocos/core/data/Object.h"
+      ]
+    },
+    {
+      "gate": "No new C++ RTTI or Exception",
+      "passed": true,
+      "evidence": [
+        "registration-result-contract.json"
+      ],
+      "meaning": "R1 delta has no additions. Existing 26 RTTI/36 exception diagnostics and Curve compile issue remain R2; not a complete no-RTTI/no-Exception build acceptance."
+    },
+    {
+      "gate": "Original se fusion and shared buffers",
+      "passed": true,
+      "evidence": [
+        "registration-result-contract.json",
+        "failed-node-parent-lifetime.json"
+      ],
+      "meaning": "Original ValueArray API; no new se API, opaque owner, actor relocation, object identity replacement or shared-buffer change. Ten include edges remain diagnostic only."
+    },
+    {
+      "gate": "Available real backend contract execution; gaps tracked",
+      "passed": true,
+      "evidence": [
+        "registration-result-contract.json",
+        "ccobject-native-r1-closeout.json",
+        "ccobject-public-types-r1-closeout.json"
+      ],
+      "meaning": "Actual Windows x64 MSVC Release/V8, generic Director OFF and Director ON; actual thin source, VM restart, GC and full lifecycle baseline. R0 non-V8 environment and R3 real non-V8 loop remain open under the pre-existing available-backend rule."
+    },
+    {
+      "gate": "CCObject system Web baseline and differences",
+      "passed": true,
+      "evidence": [
+        "ccobject-inventory.json",
+        "ccobject-web-release.json",
+        "ccobject-web-repeat.json",
+        "ccobject-native-off.json",
+        "ccobject-r1-closeout-comparison.json",
+        "ccobject-public-types-r1-closeout-comparison.json"
+      ],
+      "meaning": "68-declaration inventory, 72-case original runtime baseline and paired reruns, eight public-type supplements; remaining eleven cases explicitly assigned to their existing implementation phases. This is baseline delivery, not full behavioral parity."
+    }
+  ],
+  "counts": {
+    "equal": 58,
+    "different": 11,
+    "unavailable-both": 3
+  },
+  "publicTypeCounts": {
+    "equal": 8,
+    "different": 0
+  },
+  "newDifferences": [],
+  "remaining": [
+    {
+      "case": "object-nested-flush",
+      "owners": [
+        "R2"
+      ],
+      "differences": [
+        {
+          "field": "$.trace.1.0",
+          "web": "first",
+          "native": "flush"
+        },
+        {
+          "field": "$.trace.1.1",
+          "web": true,
+          "native": "return"
+        },
+        {
+          "field": "$.trace.1.2",
+          "web": "<missing>",
+          "native": "undefined"
+        },
+        {
+          "field": "$.trace.2",
+          "web": [
+            "flush",
+            "return",
+            "undefined"
+          ],
+          "native": "<missing>"
+        }
+      ]
+    },
+    {
+      "case": "component-pre-error-retry",
+      "owners": [
+        "R2"
+      ],
+      "differences": [
+        {
+          "field": "$.trace.7.0",
+          "web": "pre",
+          "native": "destroy"
+        },
+        {
+          "field": "$.trace.7.1",
+          "web": {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          },
+          "native": "script"
+        },
+        {
+          "field": "$.trace.7.2",
+          "web": "<missing>",
+          "native": {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        },
+        {
+          "field": "$.trace.8.0",
+          "web": "flush-first",
+          "native": "pre"
+        },
+        {
+          "field": "$.trace.8.1",
+          "web": "throw",
+          "native": {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        },
+        {
+          "field": "$.trace.8.2",
+          "web": "sentinel",
+          "native": "<missing>"
+        },
+        {
+          "field": "$.trace.9.0",
+          "web": "pre",
+          "native": "flush-first"
+        },
+        {
+          "field": "$.trace.9.1",
+          "web": {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          },
+          "native": "throw"
+        },
+        {
+          "field": "$.trace.9.2",
+          "web": "<missing>",
+          "native": "sentinel"
+        },
+        {
+          "field": "$.trace.11.0",
+          "web": "removed",
+          "native": "pre"
+        },
+        {
+          "field": "$.trace.11.1",
+          "web": false,
+          "native": {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        },
+        {
+          "field": "$.trace.12.0",
+          "web": "flush-retry",
+          "native": "removed"
+        },
+        {
+          "field": "$.trace.12.1",
+          "web": "return",
+          "native": false
+        },
+        {
+          "field": "$.trace.12.2",
+          "web": "undefined",
+          "native": "<missing>"
+        },
+        {
+          "field": "$.trace.13",
+          "web": "<missing>",
+          "native": [
+            "flush-retry",
+            "return",
+            "undefined"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "component-removed-error",
+      "owners": [
+        "R2",
+        "R3"
+      ],
+      "differences": [
+        {
+          "field": "$.trace.10.1",
+          "web": "script",
+          "native": null
+        },
+        {
+          "field": "$.trace.10.2.enabledInHierarchy",
+          "web": true,
+          "native": null
+        },
+        {
+          "field": "$.trace.10.2.node",
+          "web": "component",
+          "native": null
+        },
+        {
+          "field": "$.states.first.enabledInHierarchy",
+          "web": true,
+          "native": null
+        },
+        {
+          "field": "$.states.first.node",
+          "web": "component",
+          "native": null
+        }
+      ]
+    },
+    {
+      "case": "activation-enable-batch-error",
+      "owners": [
+        "R2"
+      ],
+      "differences": [
+        {
+          "field": "$.states.afterFailure.taskDepth",
+          "web": 1,
+          "native": 0
+        },
+        {
+          "field": "$.states.afterRecovery.taskDepth",
+          "web": 1,
+          "native": 0
+        }
+      ]
+    },
+    {
+      "case": "activation-enable-error-recovery",
+      "owners": [
+        "R2"
+      ],
+      "differences": [
+        {
+          "field": "$.states.afterFailure.taskDepth",
+          "web": 1,
+          "native": 0
+        },
+        {
+          "field": "$.states.afterRecovery.taskDepth",
+          "web": 1,
+          "native": 0
+        }
+      ]
+    },
+    {
+      "case": "node-destroy-order",
+      "owners": [
+        "R2"
+      ],
+      "differences": [
+        {
+          "field": "$.states.parent-result.active",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.parent-result.activeInHierarchy",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.parent-result.components",
+          "web": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          },
+          "native": []
+        },
+        {
+          "field": "$.states.child-result.active",
+          "web": true,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.child-result.activeInHierarchy",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.child-result.components",
+          "web": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          },
+          "native": []
+        }
+      ]
+    },
+    {
+      "case": "node-destroy-mutates-children",
+      "owners": [
+        "R2"
+      ],
+      "differences": [
+        {
+          "field": "$.trace.5.0",
+          "web": "node-event",
+          "native": "destroy"
+        },
+        {
+          "field": "$.trace.5.1",
+          "web": "child",
+          "native": "parent-component"
+        },
+        {
+          "field": "$.trace.5.2",
+          "web": "<missing>",
+          "native": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "parent"
+          }
+        },
+        {
+          "field": "$.trace.6.0",
+          "web": "destroy",
+          "native": "flush"
+        },
+        {
+          "field": "$.trace.6.1",
+          "web": "child-component",
+          "native": "return"
+        },
+        {
+          "field": "$.trace.6.2",
+          "web": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "child"
+          },
+          "native": "undefined"
+        },
+        {
+          "field": "$.trace.7",
+          "web": [
+            "destroy",
+            "parent-component",
+            {
+              "valid": true,
+              "strictValid": true,
+              "flags": 57344,
+              "enabled": true,
+              "enabledInHierarchy": false,
+              "node": "parent"
+            }
+          ],
+          "native": "<missing>"
+        },
+        {
+          "field": "$.trace.8",
+          "web": [
+            "flush",
+            "return",
+            "undefined"
+          ],
+          "native": "<missing>"
+        },
+        {
+          "field": "$.states.parent-result.active",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.parent-result.activeInHierarchy",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.parent-result.components",
+          "web": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          },
+          "native": []
+        },
+        {
+          "field": "$.states.child-result.valid",
+          "web": false,
+          "native": true
+        },
+        {
+          "field": "$.states.child-result.strictValid",
+          "web": false,
+          "native": true
+        },
+        {
+          "field": "$.states.child-result.flags",
+          "web": 129,
+          "native": 0
+        },
+        {
+          "field": "$.states.child-result.children",
+          "web": null,
+          "native": []
+        },
+        {
+          "field": "$.states.child-result.components",
+          "web": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          },
+          "native": [
+            "child-component"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "scene-destroy",
+      "owners": [
+        "R2",
+        "R5"
+      ],
+      "differences": [
+        {
+          "field": "$.states.old-scene.active",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.old-scene.activeInHierarchy",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.old-scene.components",
+          "web": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          },
+          "native": []
+        },
+        {
+          "field": "$.states.child.active",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.child.activeInHierarchy",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.child.components",
+          "web": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          },
+          "native": []
+        }
+      ]
+    },
+    {
+      "case": "scene-replace",
+      "owners": [
+        "R2",
+        "R5"
+      ],
+      "differences": [
+        {
+          "field": "$.states.old-scene.active",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.old-scene.activeInHierarchy",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.old-scene.components",
+          "web": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          },
+          "native": []
+        },
+        {
+          "field": "$.states.child.active",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.child.activeInHierarchy",
+          "web": false,
+          "native": {
+            "threw": "Cannot convert undefined or null to object"
+          }
+        },
+        {
+          "field": "$.states.child.components",
+          "web": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          },
+          "native": []
+        }
+      ]
+    },
+    {
+      "case": "asset-Material",
+      "owners": [
+        "R4"
+      ],
+      "differences": [
+        {
+          "field": "$.trace.5.1",
+          "web": "throw",
+          "native": "return"
+        },
+        {
+          "field": "$.trace.5.2",
+          "web": "Cannot set properties of null (setting 'length')",
+          "native": false
+        }
+      ]
+    },
+    {
+      "case": "builtin-Mask",
+      "owners": [
+        "R4"
+      ],
+      "differences": [
+        {
+          "field": "$.states.remainingTypes.1",
+          "web": "cc.Graphics",
+          "native": "<missing>"
+        }
+      ]
+    }
+  ],
+  "inventoryDeclarations": 68,
+  "fixtureSHA256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+  "player": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\native-2d-m6-gpu.exe",
+    "sha256": "0b0fdd3585187d9613094bb87357529728dad070706f3a8a1e0d9a898a50d3c0"
+  },
+  "engine": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-closeout-20261202\\sdk-closeout-data\\src\\cocos-js\\cc.js",
+    "sha256": "93fa7bbadbea6e486054e6399342a1f5a4589645a75297b5c51b559a9be2c357"
+  },
+  "language": {
+    "sources": 64,
+    "sourcesWithCompileErrors": 1,
+    "rttiUses": 26,
+    "exceptionUses": 36,
+    "vmIncludeEdges": 10
+  },
+  "protectedPaths": [
+    "native/cocos/core",
+    "native/cocos/platform",
+    "native/cocos/bindings/jswrapper",
+    "native/cocos/bindings/utils",
+    "native/cocos/2d/renderer"
+  ],
+  "webChanged": false,
+  "sharedBufferActorIdentityChanged": false,
+  "seBackendChanged": false,
+  "sdk": {
+    "length": 2621748,
+    "fingerprint": "0x841fc86ceca79ef9",
+    "sha256": "93fa7bbadbea6e486054e6399342a1f5a4589645a75297b5c51b559a9be2c357",
+    "compilerCompleted": true,
+    "fingerprintCheckerExit": 1,
+    "fingerprintRegistered": false,
+    "fullFrameAccepted": false,
+    "phaseOwnership": "R7 fingerprint/protocol removal and R8 full-frame/release; not an R1 callback-contract criterion"
+  },
+  "laterGates": [
+    {
+      "phase": "R0/R3",
+      "item": "Real non-V8 SDK/device/host semantics and generated-object lifecycle loop",
+      "passed": false
+    },
+    {
+      "phase": "R2",
+      "item": "IntrusivePtr Node array, explicit types, full no-RTTI/no-Exception build and object lifecycle parity",
+      "passed": false
+    },
+    {
+      "phase": "R3-R6",
+      "item": "SWIG/public interface and module implementations replacing legacy manual business",
+      "passed": false
+    },
+    {
+      "phase": "R7/R8",
+      "item": "SDK fingerprint selection removal, complete platform/Debug/Release/ON-OFF/zero-JS and release matrix",
+      "passed": false
+    }
+  ],
+  "lifecycleAligned": false,
+  "realNonV8Validated": false,
+  "fullFrameAccepted": false,
+  "releaseAccepted": false
+}

@@ -1,12 +1,47 @@
 # R1：生命周期调用结果合同与原有 se 融合
 
-**本轮进展（2026-12-02）。** hook 查询、清理提交、批次取消与宿主失败后续的结果链已实现并分节点提交；最终 Windows Release/V8 公开72项为58同、11异、3项双方入口不可用，相对原基线关闭6项、无新增差异。详见[查询/清理复核](acceptance/native-r1-20261202/r1-query-cleanup-verification.json)及[最新取消合同复核](acceptance/native-r1-20261202/interruption-public-verification.json)。原有 se/Native 融合、共享缓冲区和 Web 实现保留；整个 R1 和完整生命周期尚未签收。
+**R1 已完成（2026-12-02）。** 已按既有计划的通用合同、可用真实后端与差分基线退出门禁收口，详见[逐项验收](acceptance/native-r1-20261202/r1-closeout.json)。当前 Windows Release/V8 的72项全部退出0：58同/11异/3双方入口不可用；公开类型8项全部相同。完成的是 R1 阶段，整个对象系统的 Web 行为、R3 非 V8 及最终整帧/发布没有因此签收。以下同日节点保留其提交当时状态，最终阶段结论以本节及下述收口表为准。
 
 **原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
 
 2026-12-02 当前范围：保留 614987ee62 的生命周期调用结果合同，撤回 b0fb946ac3 的整个核心隔离节点。se 与 Native C++ 对象保持原有融合；不改原有共享缓冲区，不迁出 actor，不拆 ArrayBuffer/TypedArray，不改 CCObject 的 se 身份，不再实施包含边清零或无 VM SDK/库隔离。历史隔离审计改作诊断，RTTI/Exception 和行为门禁保留。R0 的真实非 V8 环境取证按[总计划](native-binding-convergence-plan.md)继续跟踪。
 
 2026-12-02 补充 CCObject 全对象系统的 Web 运行时实测基线、Native ON/OFF 对照及无 VM C++ 基类探针，见下节。基线采集完成不等于生命周期已对齐，也不关闭 R1 的调用结果合同、R2 的行为或真实非 V8 门禁；该基线采集节点仅新增测试与证据，运行时未改。
+
+## R1 退出门禁与收口结论（2026-12-02）
+
+实现检查点 51be273aba943ee0bb10b39efea98aa3e1939d9a；[逐门禁证据](acceptance/native-r1-20261202/r1-closeout.json)、[72项 Native 原报告](acceptance/native-r1-20261202/ccobject-native-r1-closeout.json)、[完整差分](acceptance/native-r1-20261202/ccobject-r1-closeout-comparison.json)、[公开类型补采](acceptance/native-r1-20261202/ccobject-public-types-r1-closeout-comparison.json)、[原日志](acceptance/native-r1-20261202/r1-closeout-logs.json.gz)。沿用总计划既有 R1 退出条件与“无可用非 V8 工具链时，通用合同及可用后端验证完成可推进 R2”的规则，未删除门禁或挪动新任务来收口。
+
+| 原 R1 条件 | 结果与证据 |
+| --- | --- |
+| 查询/调用/取消/清理结果可传播 | 完成。查询 bool+mask、帧/激活/阶段 bool、批次4种结果、取消 bool+entered、清理/提交/宿主 bool 与显式安装结果均有核心和真实 se 用例。 |
+| 失败不继续显式脚本调用、轮询或回放 | 完成。失败位置、原始 Error/Symbol、队列保留、无后续 getter/同阶段对象、无 poll/replay、无完成标志、显式恢复及失败父引用释放有记录。保留原 VM 微任务策略，不将其误称为新增异常隔离。 |
+| RefCounted 不由 shared_ptr 管理 | R1 范围完成。沿用既有 owning 引用，新增保活使用 IntrusivePtr，脚本函数以 se::Value 保活；Node 主数组的 IntrusivePtr 迁移仍按原 R2 实施。 |
+| 无新增 C++ RTTI/Exception | 完成增量门禁。64个核心翻译单元维持26/36个诊断及1个既有 Curve 错误；完整禁用构建是原 R2 门禁，尚未通过。 |
+| 原始 se 融合、共享缓冲区、包装身份 | 完成。se 无扩展，原 ValueArray 调用、actor/布局/身份保持；10条包含边仅诊断。Web/Platform/jswrapper 无本轮改动。 |
+| 可用真实后端执行合同，缺口可追踪 | 完成。实际 MSVC x64 Release/V8 的通用路径与 Director ON、实际生产薄壳、两次新进程和同进程两轮 VM/GC 均有证据；未把 Mock 或 V8兼容层算作真实非 V8。 |
+| 整个 CCObject 系统的 Web 基线及 Native 差异输入 | 完成输入交付。68个声明清单、原72项 Web/ON/OFF及复跑、公开8项补采均落档。当前72项全部退出0、executionFailed=false，58同/11异/3双方入口不可用；8项全部相同，无新增差异。逐类行为实现不是本阶段已签收项。 |
+
+安装合同已闭合，不再把可选属性的缺失/失败混为一谈。现代激活 (callback, protocol, tracking) 和帧 (callback, batch|null) 返回注册 bool；无效元数据拒绝且不改旧回调，JS 求值抛错在 Native 进入前停止，旧单参数形式不查属性。回调的 Object::call bool 与注册返回 bool 是不同层级：前者失败立即返回并保留后端挂起异常，后者 false 表示注册请求被拒绝，不伪装成功继续原型适配。用户 update 返回 false 本身不等于调用失败。
+
+### 核心合同与职责
+
+| 接口 | 成功/未进入 | 失败责任 |
+| --- | --- | --- |
+| getFrameHooks(bool + 输出mask) | true+0 是成功且无hook；仅成功可消费mask | false 停止查询、注册、同阶段后续项。 |
+| invokeActivation/invokeFrame/Director阶段 | true 包含 Web 已报告并继续的边界；VM 已解除时按已声明规则 no-op | false 沿原调用链退出，不制造或保存 JS 错误。 |
+| ScriptBatch invoke | UNAVAILABLE 仅未进入可退单项；COMPLETED 不回放；CANCELLED 沿同步游标继续 | FAILED 不查进度、不回放；取消失败不能被外层 COMPLETED 掩盖。 |
+| interrupt(bool + entered) | 成功0项与失败不同；只消费成功的 entered | false 停止队列变更、失效及替换，保留原异常。 |
+| deferred/CCObject/Node/Component提交 | true 才提交 Destroyed/释放已完成项，原 Native 引用随队列移动 | false 保留失败项及后续FIFO、不继续后续脚本；逐阶段已发生的业务副作用由 R2 对齐。 |
+| VM清理/包装 | 无适配器的已声明未进入路径允许 Native 结束引用释放 | 不把失效接收者伪造为已执行成功；原始 se 身份不改为opaque owner。 |
+
+### 后续阶段仍需完成的工作
+
+11项实测差异保留：嵌套提交、Component前置/移除阶段、激活诊断栈、Node字段/子树变更由 R2（绑定部分协同R3）关闭；Scene销毁/替换由 R2基础与R5场景交接验证；Material和Mask由R4关闭。两项activation-enable目前仅TS taskDepth诊断字段不同，仍不伪造TS栈或据此推断Native栈。
+
+原 R2 仍须迁移Node主组件数组为IntrusivePtr、完成显式类型、禁用RTTI/Exception构建和全对象生命周期对齐；R3仍须SWIG纵向闭环及真实非V8；R4–R6模块、场景和整帧服务按原依赖推进。R7负责过渡协议/SDK指纹业务选择移除，R8负责完整平台/Debug/Release及发布矩阵。本轮 SDK 编译已完成、原指纹检查仍退出1，未加白名单，因此只作生命周期功能诊断，不作整帧/发布验收。
+
+R1输入与合同已可供R2使用，下一阶段是原计划的R2；当前工作不继续实现R2。历史验收、失败记录与旧SDK哈希均保持原值，不重标通过。
 
 ## 历史审计工具与当前用途
 
@@ -248,7 +283,7 @@ Native 在实际从父数组移除时用私有 IntrusivePtr 保留有引用计�
 | 项 | 源码事实 | 处理 |
 | --- | --- | --- |
 | 异常值保存 | `se` 无保存或重抛接口，异常只在引擎里挂起并以字符串上报 | 沿用协议：返回 `false` 后立即向上返回。不新增句柄。需要 `v8::TryCatch` 才能表达的既有绑定保持原状，按 R7 删除，不迁入 `se`。 |
-| Symbol 值 | `se::Value::Type` 无 Symbol | 登记为 `se` 限制；依赖它的行为不进入通用合同。 |
+| Symbol 值 | `se::Value::Type` 无 Symbol | 不作为 se 参数/返回值扩展。V8 挂起异常的原 Symbol 已验证可直接传播，但不能由此推断其他后端或 Symbol 值转换已支持。 |
 | 带 newTarget 构造 | 只有 `createObjectWithConstructor` | 登记为限制；用户子类构造需要的 newTarget 保持由现有 V8 适配承担，换后端时标记不支持。 |
 | 属性定义带后端类型 | V8 的 `defineProperty`/`defineFunction` 签名含 `v8::FunctionCallback` | 通用代码不直接调用；沿用现有 `se::Class` 和 `SE_BIND_*` 宏注册，宏按后端展开。无法这样表达的登记为限制。 |
 | 任务结果只有 `bool` | 激活 bool 保留；invokeFrame/帧阶段已改为 bool，ScriptBatch 已有内部结果枚举；hook 查询及清理提交的 bool 结果已补齐；宿主终端返回已在后续节点补齐 | 保持 `bool` 约定，不增 `se` 类型。`false` 的含义写入合同："引擎正挂起异常，或接收者已失效，调用方立即返回并保持清理顺序"。是否在核心内用枚举区分失败与取消，留待审查，它不触及 `se`。 |
@@ -257,6 +292,8 @@ Native 在实际从父数组移除时用私有 IntrusivePtr 保留有引用计�
 ## 实现顺序
 
 前置行为输入改为[生命周期设计 §6.0 的整个 CCObject 对象系统 Web 基线](native-component-lifecycle-design.md#60-全对象系统的行为基准)，不局限于 onDestroy。R1 交付：逐入口、逐受支持子类的正常/重复/重入/异常场景、Web 实测期望和 Native 差异。后续各批先补对应差分用例，再改实现；当前源码中的失败回滚、恢复激活栈、销毁期容错都须重新对照 Web，不能作为默认正确合同保留。
+
+R1 收口：第1、3、4项已按本阶段范围完成；第2项的审计与结果分类已交付，原文明确按R2替换，实际语言整改继续由R2验收，不将36处旧诊断标作已清除。
 
 1. **合同文本。** 把 `false` 返回的含义、调用方责任（立即返回、保持清理顺序、不继续调用引擎）和各后端的实际差异写入核心的接口注释与合同用例。
 2. **清理 C++ 异常。** 核心中的 41 处 `catch/throw` 逐处归类为纯防御、承担行为规则或回滚，再按 R2 替换；包括 `NodeActivator` 销毁期间忽略 `onDisable` 失败的路径。只有 Web 实测需要的业务状态和继续/中止规则才保留，不能机械保留现有 Native 行为。
