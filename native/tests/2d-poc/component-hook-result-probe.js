@@ -3,7 +3,7 @@ try {
         const check = (value, label) => { if (!value) throw Error(label); };
         const activation = () => true;
         activation._activationEventProtocol = 1;
-        jsb.Node._installComponentActivation(activation);
+        jsb.Node._installComponentActivation(activation, 1, false);
         const error = Error('R1 hook query failure');
         let fail = true, empty = false, calls = [];
         function dispatch(receiver, hook) {
@@ -64,7 +64,12 @@ try {
                 ++fastReports;
                 if (reporterFails) throw reporterError;
             };
-            jsb.Node._installComponentFrames(dispatch);
+            const reportDispatch = (receiver, hook) => {
+                if (hook !== 0) return dispatch(receiver, hook);
+                try { return typeof receiver.update === 'function' ? 16 : 0; }
+                catch (value) { dispatch.reportLookupError(value); return 0; }
+            };
+            jsb.Node._installComponentFrames(reportDispatch, null);
             check(jsb.Node._componentActivation(fastNode, true, false), 'successful reporter completes with no hooks');
             reporterFails = true;
             const failingNode = new jsb.Node('reporter failure');

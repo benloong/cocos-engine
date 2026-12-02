@@ -4,7 +4,7 @@ try {
         const check = (value, label) => { if (!value) throw Error(label); };
         const activation = () => true;
         activation._activationEventProtocol = 1;
-        jsb.Node._installComponentActivation(activation);
+        jsb.Node._installComponentActivation(activation, 1, false);
         const error = Error('R1 pending exception identity');
         let polls = 0, calls = [], failing = true, batches = 0;
         function dispatch(receiver, hook) {
@@ -20,7 +20,7 @@ try {
             calls.push('batch:' + receivers.length);
             return 0;
         };
-        jsb.Node._installComponentFrames(dispatch);
+        jsb.Node._installComponentFrames(dispatch, dispatch.invokeBatch);
         const node = new jsb.Node('callback result batch');
         for (let i = 0; i < 2; ++i) {
             const script = jsb.Node._createScriptComponent('Result' + i, 0);

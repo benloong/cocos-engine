@@ -5,7 +5,7 @@ const {spawnSync}=require('node:child_process');
 const [binaryArg,outputArg]=process.argv.slice(2);assert.ok(binaryArg&&outputArg);
 const binary=path.resolve(binaryArg),output=path.resolve(outputArg),file=path.resolve(__dirname,'../../../cocos/scene-graph/component.jsb.ts');
 assert.ok(!fs.existsSync(output),'Preserve previous evidence');fs.mkdirSync(output,{recursive:true});
-const source=fs.readFileSync(file,'utf8'),start=source.indexOf('    const dispatch =',source.indexOf('if (nativeActivation) {')),end=source.indexOf('    // Old native binaries ignore this property',start);
+const source=fs.readFileSync(file,'utf8'),start=source.indexOf('    const dispatch =',source.indexOf('if (nativeActivation) {')),end=source.indexOf('    activationDispatch = dispatch;',start);
 assert.ok(start>=0&&end>start);const dispatcher=source.slice(start,end),events=/const enum ActivationEvent \{[^}]+\}/.exec(source)?.[0];assert.ok(events);
 const test=`(function () {
     const check=(v,label)=>{if(!v)throw Error(label);};
@@ -16,7 +16,7 @@ const test=`(function () {
     ${events}
     ${dispatcher}
     dispatch._activationEventProtocol=1;
-    jsb.Node._installComponentActivation(dispatch);
+    jsb.Node._installComponentActivation(dispatch,1,false);
     jsb.Node._installDestruction(()=>{});
     jsb.Node.prototype._onPostActivated=()=>{}; // Raw binding has no Node TS shell.
     for(const hook of [ActivationEvent.Disable,ActivationEvent.Destroy])for(const hasCaller of [false,true]){

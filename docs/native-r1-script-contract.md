@@ -219,6 +219,18 @@ Native 在实际从父数组移除时用私有 IntrusivePtr 保留有引用计�
 
 本节点关闭取消失败与0项混淆的结果缺口；安装可选属性的受支持合同、真实非 V8/Debug 及 R2/R4 全对象生命周期门禁继续开放。代码/合同提交与本次公开复核分别提交，整个 R1 尚未签收。
 
+## 安装元数据与原始 se 调用合同实现（2026-12-02）
+
+接续 12e4594012。[源码/结果/SDK 溯源](acceptance/native-r1-20261202/registration-result-contract.json)、[原始日志](acceptance/native-r1-20261202/registration-result-contract-logs.json.gz)。Native 不再读取函数的可选 metadata 属性；现代激活安装为 (callback, 0|1, tracking:boolean)，帧安装为 (callback, batchCallback|null)，显式返回安装 bool。类型/参数数目拒绝在写入回调和取消队列之前发生，返回 false；旧单参数激活发送字符串事件且不启用 timer tracking，保留旧能力返回值，旧单参数帧安装走逐个调用。两种形式均不查询函数标记。
+
+薄壳只传递已经确定的值和检查注册结果，不新增调度或查询业务；拒绝注册时立即中止后续原型适配。已挂起的原异常会先从 Native 调用传播，不被该检查替换。保留旧单参数形式不等于承诺新薄壳与所有历史 Native 二进制混用，SDK 与 Native 仍须配套。
+
+删除 V8 重复的 prototype/reporter 查询及将异常转为 se::Value 的路径，统一使用原本已存在的查询 dispatcher。实际生产 dispatcher 的源码提取测试验证 getter 抛出 Symbol 时原值上报、上报器抛出另一个 Symbol 时原值向上传播，且不进入后续 getter；实际 update/lateUpdate 批次接收者正确。JSB 未增加原有 dispatcher 之外的业务。生命周期/场景/兄弟排序的 Object::call 残留借用参数形式全部回到 d0a2554f5 已有的 ValueArray 调用。
+
+18类真实注册场景验证拒绝后旧回调保留、原始 Symbol、getter 顺序、活动批次不被无效元数据取消、可选属性读取0次及旧形式。143项实际薄壳片段 Mock 检查同时验证注册拒绝后不继续适配；此前旧测试还期待 onDestroy 报告并继续，已按冻结 Web 与既有实现修正为原异常断言，未放宽错误检查。四个无 VM 核心合同/模型、6类真实 se 探针、生产帧/激活 dispatcher、Director ON 两次新进程、真实组件/RichText GC 及新 SDK 的 SceneRuntime/ObjectCommit/触摸各两轮 VM 通过；旧 SDK 单参数场景也通过。
+
+原有 se/Native 融合、原始共享缓冲区/actor/身份、Web、Platform 和 jswrapper 未改；语言棘轮仍为 RTTI26、Exception36、10条诊断包含边和1个既有 Curve 错误。最终 SDK 为2621748字节、0x841fc86ceca79ef9，已完成编译而原指纹检查退出1；未登记白名单、不作整帧/发布签收。最终干净源码72项补采和 R1 原退出门禁复核另提交，不预先签收。
+
 ## 约束：沿用原始 se，不新增功能
 
 所有 R1 之后的新实现只使用 `d0a2554f5` 中原始 `se` 已有的基础功能，见[总计划不变约束12](native-binding-convergence-plan.md)。本文先前把"补异常句柄、newTarget 构造、Symbol"列为 `se` 扩展，现撤销；它们改记为 `se` 的既有限制。

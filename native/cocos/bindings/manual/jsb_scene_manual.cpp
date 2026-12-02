@@ -1040,8 +1040,6 @@ const char *activationEventName(ActivationEvent event) {
 
 se::Value frameCallback;
 se::Value frameBatchCallback;
-se::Value frameComponentPrototype;
-se::Value frameLookupError;
 struct ScriptRunReceivers {
     std::vector<cc::Component *> order;
     se::Value array;
@@ -1160,11 +1158,10 @@ bool installUISiblingOrder(se::State &s) {
             child->addRef();
             permutation.nodes.push_back(child.get());
         }
-        se::Value args[]{se::Value(wrapper), se::Value()};
+        se::ValueArray args{se::Value(wrapper), se::Value()};
         if (!std_vector_to_seval(permutation.nodes, &args[1])) return false;
         se::Value result;
-        return uiSiblingOrderCallback.toObject()->call(args, 2, nullptr, &result)
-            && result.isBoolean() && result.toBoolean(); }, [](cc::Node *parent, bool retain) {
+        return uiSiblingOrderCallback.toObject()->call(args, nullptr, &result) && result.isBoolean() && result.toBoolean(); }, [](cc::Node *parent, bool retain) {
         if (retain) {
             auto &entry = uiQueuedParents[parent];
             ++entry.references;
@@ -1205,9 +1202,9 @@ bool adaptDirectorScene(uint32_t operation, const se::Value &first, const se::Va
     const bool ok = adapt_native_director_assets(operation, first, second, handled);
     if (handled || !ok) return ok;
         #endif
-    const se::Value args[]{se::Value(operation), first, second};
+    const se::ValueArray args{se::Value(operation), first, second};
     se::Value result;
-    return directorSceneAdapter.isObject() && directorSceneAdapter.toObject()->call(args, 3, nullptr, &result) && result.isBoolean() && result.toBoolean();
+    return directorSceneAdapter.isObject() && directorSceneAdapter.toObject()->call(args, nullptr, &result) && result.isBoolean() && result.toBoolean();
 }
 void retainDirectorScene(cc::Scene *scene) {
     se::AutoHandleScope scope;
@@ -1264,7 +1261,7 @@ bool runDirectorSceneImmediate(se::State &s) {
             if (after.isNullOrUndefined()) return true;
             se::Value value;
             se::Value result;
-            return nativevalue_to_se(scene, value) && after.isObject() && after.toObject()->call(&value, 1, nullptr, &result) && result.isBoolean() && result.toBoolean();
+            return nativevalue_to_se(scene, value) && after.isObject() && after.toObject()->call({value}, nullptr, &result) && result.isBoolean() && result.toBoolean();
         }
     } transition{s.args()[1], s.args()[2]};
     s.rval().setBoolean(cc::Director::getInstance()->runSceneImmediate(scene, transition));
@@ -1361,9 +1358,9 @@ bool installDirectorStages(se::State &s) {
                                               "systemsPostUpdate", "beforeDraw", "prepareRender", "afterDraw", "frameCleanup", "endFrame"};
         se::frameTrace::recordDispatch(STAGES[static_cast<unsigned>(stage)]);
         #endif
-        const se::Value args[]{se::Value(static_cast<uint32_t>(stage)), se::Value(dt)};
+        const se::ValueArray args{se::Value(static_cast<uint32_t>(stage)), se::Value(dt)};
         se::Value result;
-        return directorStageCallback.toObject()->call(args, 2, nullptr, &result) && result.isBoolean() && result.toBoolean();
+        return directorStageCallback.toObject()->call(args, nullptr, &result) && result.isBoolean() && result.toBoolean();
     });
     return true;
 }
@@ -1373,9 +1370,9 @@ SE_BIND_FUNC(installDirectorStages)
 bool notifyActivation(const se::Value &target, ActivationEvent event, bool value) {
     se::Value result;
     se::AutoHandleScope scope;
-    const se::Value args[]{target,
-                           activationEventCodes ? se::Value(static_cast<uint32_t>(event)) : se::Value(activationEventName(event)),
-                           se::Value(value)};
+    const se::ValueArray args{target,
+                              activationEventCodes ? se::Value(static_cast<uint32_t>(event)) : se::Value(activationEventName(event)),
+                              se::Value(value)};
     #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     std::vector<v8::Local<v8::Value>> raw(3);
     for (size_t i = 0; i < raw.size(); ++i) se::internal::seToJsValue(v8::Isolate::GetCurrent(), args[i], &raw[i]);
@@ -1384,7 +1381,7 @@ bool notifyActivation(const se::Value &target, ActivationEvent event, bool value
     const bool ok = invoke_native_node_runtime_method(v8::Undefined(v8::Isolate::GetCurrent()), activationCallback.toObject()->_getJSObject(), raw, rawResult, handled);
     if (handled || !ok) return ok && rawResult->IsTrue();
     #endif
-    return activationCallback.toObject()->call(args, 3, nullptr, &result) && result.isBoolean() && result.toBoolean();
+    return activationCallback.toObject()->call(args, nullptr, &result) && result.isBoolean() && result.toBoolean();
 }
 
 bool notifyComponent(cc::Component *component, ActivationEvent event, bool value) {
@@ -1432,12 +1429,14 @@ void notifyTransform(cc::UITransform *transform, cc::UITransform::Change change)
 
 bool installComponentActivation(se::State &s) {
     const auto &args = s.args();
-    if (args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
+    s.rval().setBoolean(false);
+    if ((args.size() != 1 && args.size() != 3) || !args[0].isObject() || !args[0].toObject()->isFunction()) return true;
+    if (args.size() == 3 && (!args[1].isNumber() || (args[1].toDouble() != 0 && args[1].toDouble() != 1) || !args[2].isBoolean())) return true;
+    // One argument is the legacy string-event contract. Never inspect callback
+    // properties: original se cannot distinguish missing from failed lookup.
+    activationEventCodes = args.size() == 3 && args[1].toDouble() == 1;
+    tracksComponentTimers = args.size() == 3 && args[2].toBoolean();
     activationCallback.setObject(args[0].toObject(), true);
-    se::Value protocol;
-    activationEventCodes = args[0].toObject()->getProperty("_activationEventProtocol", &protocol) && protocol.isNumber() && protocol.toDouble() == 1;
-    se::Value tracking;
-    tracksComponentTimers = args[0].toObject()->getProperty("_tracksComponentTimers", &tracking) && tracking.isBoolean() && tracking.toBoolean();
     cc::ScriptComponent::setActivationCallback(invokeScriptActivation);
     cc::NodeActivator::setRuntime(&activator);
     cc::UITransform::setChangeListener(notifyTransform);
@@ -1481,8 +1480,13 @@ bool installComponentActivation(se::State &s) {
         se::ScriptEngine::getInstance()->callFunction(receiver.toObject(), "_onNativeTouchListening", 1, &enabled);
     });
     #endif
+    if (args.size() == 3) s.rval().setBoolean(true);
     #if defined(CC_NATIVE_DIRECTOR)
-    s.rval().setBoolean(true);
+    else
+        s.rval().setBoolean(true);
+    #else
+    else
+        s.rval().setUndefined(); // Legacy result was the flag-accessor capability.
     #endif
     return true;
 }
@@ -1502,69 +1506,6 @@ bool scriptFrameHooks(const cc::ScriptComponent *component, uint8_t &result) {
     if (found == mountedReceivers.end()) return false;
     result = 0;
     se::AutoHandleScope scope;
-    #if defined(CC_NATIVE_DIRECTOR)
-    if (frameComponentPrototype.isObject() && frameLookupError.isObject()) {
-        auto *isolate = v8::Isolate::GetCurrent();
-        const auto context = isolate->GetCurrentContext();
-        auto receiver = found->second.toObject()->_getJSObject();
-        const auto base = frameComponentPrototype.toObject()->_getJSObject();
-        const char *methods[]{"start", "update", "lateUpdate"};
-        const char *accessors[]{"internalStart", "internalUpdate", "internalLateUpdate"};
-        const uint8_t bits[]{cc::Component::START, cc::Component::UPDATE, cc::Component::LATE_UPDATE};
-        v8::TryCatch catcher(isolate);
-        uint8_t hooks = 0;
-        bool ok = true;
-        for (size_t i = 0; i < 3 && ok; ++i) {
-            auto internal = v8::String::NewFromUtf8(isolate, accessors[i], v8::NewStringType::kInternalized).ToLocalChecked();
-            bool overridden = false;
-            // Internal accessors normally belong to Component. A user instance
-            // or subclass can still supply its own accessor; only that override
-            // executes. Otherwise resolve the protected hook directly in C++.
-            for (auto cursor = receiver; !cursor->StrictEquals(base);) {
-                // A Proxy owns its lookup semantics. Resolve the accessor
-                // directly, without introducing own-property/prototype traps.
-                if (cursor->IsProxy()) {
-                    overridden = true;
-                    break;
-                }
-                // HasOwnProperty invokes a V8 builtin for ordinary objects;
-                // real-property lookup stays in C++.
-                const auto own = cursor->HasRealNamedProperty(context, internal);
-                if (own.IsNothing()) {
-                    ok = false;
-                    break;
-                }
-                if (own.FromJust()) {
-                    overridden = true;
-                    break;
-                }
-                auto parent = cursor->GetPrototype();
-                if (parent.IsEmpty()) {
-                    ok = false;
-                    break;
-                }
-                if (!parent->IsObject()) break;
-                cursor = parent.As<v8::Object>();
-            }
-            v8::Local<v8::Value> value;
-            const auto name = overridden ? internal : v8::String::NewFromUtf8(isolate, methods[i], v8::NewStringType::kInternalized).ToLocalChecked();
-            if (ok) ok = receiver->Get(context, name).ToLocal(&value);
-            if (ok && value->IsFunction()) hooks |= bits[i];
-        }
-        if (ok) {
-            result = hooks;
-            return true;
-        }
-        if (catcher.HasCaught()) {
-            se::Value error;
-            se::internal::jsToSeValue(isolate, catcher.Exception(), &error);
-            catcher.Reset();
-            if (frameLookupError.toObject()->call({error}, nullptr)) return true;
-            if (catcher.HasCaught()) catcher.ReThrow();
-        }
-        return false;
-    }
-    #endif
     se::Value hooks;
     if (!frameCallback.isObject() || !frameCallback.toObject()->call({found->second, se::Value(0)}, nullptr, &hooks) || !hooks.isNumber()) return false;
     result = hooks.toUint8();
@@ -1622,29 +1563,20 @@ bool interruptScriptBatch(size_t &count) {
 
 bool installComponentFrames(se::State &s) {
     const auto &args = s.args();
-    if (args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
-    #if defined(CC_NATIVE_DIRECTOR)
-    se::Value prototype, report;
-    const bool lookup = args[0].toObject()->getProperty("componentPrototype", &prototype) && prototype.isObject() && args[0].toObject()->getProperty("reportLookupError", &report) && report.isObject() && report.toObject()->isFunction();
-    #endif
-    if (!frameScheduler.setScriptBatch({})) return false;
+    s.rval().setBoolean(false);
+    if ((args.size() != 1 && args.size() != 2) || !args[0].isObject() || !args[0].toObject()->isFunction()) return true;
+    const bool explicitMetadata = args.size() == 2;
+    if (explicitMetadata && !args[1].isNull() && (!args[1].isObject() || !args[1].toObject()->isFunction())) return true;
+    if (!frameScheduler.setScriptBatch({})) return true;
     frameCallback.setObject(args[0].toObject(), true);
-    #if defined(CC_NATIVE_DIRECTOR)
-    frameComponentPrototype.setUndefined();
-    frameLookupError.setUndefined();
-    if (lookup) {
-        frameComponentPrototype.setObject(prototype.toObject(), true);
-        frameLookupError.setObject(report.toObject(), true);
-    }
-    #endif
     frameBatchCallback.setUndefined();
-    se::Value batch;
-    if (args[0].toObject()->getProperty("invokeBatch", &batch) && batch.isObject() && batch.toObject()->isFunction()) {
-        frameBatchCallback.setObject(batch.toObject(), true);
-        if (!frameScheduler.setScriptBatch({invokeScriptBatch, interruptScriptBatch, clearFrameReceivers})) return false;
+    if (explicitMetadata && args[1].isObject()) {
+        frameBatchCallback.setObject(args[1].toObject(), true);
+        if (!frameScheduler.setScriptBatch({invokeScriptBatch, interruptScriptBatch, clearFrameReceivers})) return true;
     }
     cc::ScriptComponent::setFrameCallbacks({scriptFrameHooks, invokeScriptFrame});
     activator.setFrameScheduler(&frameScheduler);
+    s.rval().setBoolean(true);
     return true;
 }
 SE_BIND_FUNC(installComponentFrames)
@@ -2199,8 +2131,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         frameBatchCallback.setUndefined();
         cc::ScriptComponent::setFrameCallbacks({});
         frameCallback.setUndefined();
-        frameComponentPrototype.setUndefined();
-        frameLookupError.setUndefined();
         cc::ScriptComponent::setActivationCallback(nullptr);
         activationCallback.setUndefined();
         activationEventCodes = false;

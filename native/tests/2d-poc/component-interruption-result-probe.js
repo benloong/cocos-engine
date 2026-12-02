@@ -3,7 +3,7 @@
     const check = (value, label) => { if (!value) throw Error(label); };
     const activation = () => true;
     activation._activationEventProtocol = 1;
-    jsb.Node._installComponentActivation(activation);
+    jsb.Node._installComponentActivation(activation, 1, false);
     jsb.Node._installDestruction(() => {});
     const sentinel = Symbol('original batch interruption');
     let cases = 0;
@@ -27,7 +27,7 @@
             }
             entered = 0; return 0;
         };
-        jsb.Node._installComponentFrames(dispatch);
+        jsb.Node._installComponentFrames(dispatch, dispatch.invokeBatch);
         const owner = new jsb.Node('interruption ' + hook + operation);
         const first = jsb.Node._createScriptComponent('InterruptA', 0);
         const second = jsb.Node._createScriptComponent('InterruptB', 0);
@@ -40,7 +40,7 @@
         check(owner._readComponents().length === 2, 'failed unmount retains the component array');
         failing = action = false;
         // Reinstall without an active batch, then explicitly retry pending work.
-        jsb.Node._installComponentFrames(dispatch);
+        jsb.Node._installComponentFrames(dispatch, dispatch.invokeBatch);
         jsb.Node._requestDestruction();
         jsb.Node._componentFramePhase(hook, 0.1);
         check(replacements === 0 && (operation === 'destroy' ? items === 1 : batches === 2), 'original adapter can recover without committing failed replacement/reset');

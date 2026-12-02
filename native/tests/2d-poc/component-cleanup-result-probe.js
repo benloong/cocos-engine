@@ -11,7 +11,7 @@ try {
             return true;
         };
         activation._activationEventProtocol = 1;
-        jsb.Node._installComponentActivation(activation);
+        jsb.Node._installComponentActivation(activation, 1, false);
         jsb.Node._installDestruction((receiver, event) => {
             calls.push(event + ':' + receiver.name);
             if (event === 'immediate' && receiver.action) receiver.action();

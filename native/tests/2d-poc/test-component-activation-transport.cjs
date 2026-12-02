@@ -17,7 +17,7 @@ assert.equal(compiled.diagnostics.length, 0);
 
 let checks = 0;
 for (const nativeFrames of [false, true]) {
-    let dispatch;
+    let dispatch, metadata;
     const reports = [], trace = [];
     const timers = {
         resumeTarget(r) { trace.push(['resume', r]); },
@@ -34,11 +34,11 @@ for (const nativeFrames of [false, true]) {
             _throw(e) { reports.push(e); },
             director: { getScheduler() { return timers; }, _compScheduler: scheduler },
         },
-        jsb: { Node: { _installComponentActivation(fn) { dispatch = fn; } } },
+        jsb: { Node: { _installComponentActivation(fn, protocol, tracking) { dispatch = fn; metadata = [protocol, tracking]; return true; } } },
     };
     vm.createContext(context);
     vm.runInContext(compiled.outputText, context);
-    assert.equal(dispatch._activationEventProtocol, 1);
+    assert.deepEqual(metadata, [1, false]);
     ++checks;
     const names = ['__preload', 'onLoad', 'onEnable', 'onDisable', 'onDestroy', 'schedule', 'postActivate'];
     for (let code = 0; code < names.length; ++code) {
@@ -71,8 +71,13 @@ for (const nativeFrames of [false, true]) {
                         ? { internalOnDestroy() { throw error; } }
                         : { [names[code]]() { throw error; } };
                     reports.length = 0;
-                    assert.equal(dispatch(throwing, event, value), code === 4 || (value && code < 2));
-                    assert.deepEqual(reports, [error]);
+                    if (value && code < 2) {
+                        assert.equal(dispatch(throwing, event, value), true);
+                        assert.deepEqual(reports, [error]);
+                    } else {
+                        assert.throws(() => dispatch(throwing, event, value), e => e === error);
+                        assert.deepEqual(reports, []);
+                    }
                     ++checks;
                 }
             }
@@ -109,5 +114,22 @@ for (const nativeFrames of [false, true]) {
     assert.equal(dispatch({}, 4, false), true);
     assert.equal(dispatch({}, 'onDestroy', false), true);
     ++checks;
+    const rejected = { ...context, jsb: { Node: { _installComponentActivation() { return false; } } },
+        NodeActivator: class {}, ComponentScheduler: class {} };
+    vm.createContext(rejected);
+    assert.throws(() => vm.runInContext(compiled.outputText, rejected), /activation registration failed/);
+    assert.equal(rejected.NodeActivator.prototype.activateNode, undefined);
+    ++checks;
 }
+const frameStart = source.indexOf('if (nativeFrames) {');
+const frameEnd = source.indexOf('// Direct script activation errors');
+const frameEnum = /const enum FrameHook \{[^}]+\}/.exec(source)[0];
+const frameCode = ts.transpileModule(frameEnum + '\n' + source.slice(frameStart, frameEnd), {
+    compilerOptions: { target: ts.ScriptTarget.ES2020 },
+}).outputText;
+const frameRejected = { nativeFrames: true, jsb: { Node: { _installComponentFrames() { return false; } } }, ComponentScheduler: class {} };
+vm.createContext(frameRejected);
+assert.throws(() => vm.runInContext(frameCode, frameRejected), /frame registration failed/);
+assert.equal(frameRejected.ComponentScheduler.prototype.startPhase, undefined);
+++checks;
 console.log(`PASS: ${checks} activation contract checks (numeric/string, schedule/timers, dynamic lookup, exceptions, nested caller identity)`);

@@ -7,7 +7,7 @@ try {
     const expected = [[6, true], [0, true], [1, true], [2, true], [5, true],
         [3, false], [5, false], [6, false]];
     let count = 0;
-    // Reinstalling an older/unsupported callback must discard a previous numeric negotiation.
+    // Caller snapshots once; Native only receives supported scalar metadata.
     for (const protocol of [1, undefined, '1', 2, 1.5, 1]) {
         const numeric = protocol === 1;
         const calls = [];
@@ -27,7 +27,7 @@ try {
         Object.defineProperty(dispatch, '_activationEventProtocol', {
             get() { ++protocolReads; return protocol; },
         });
-        jsb.Node._installComponentActivation(dispatch);
+        jsb.Node._installComponentActivation(dispatch, dispatch._activationEventProtocol === 1 ? 1 : 0, false);
         check(jsb.Node._componentActivation(node, true, false), 'activate node');
         check(jsb.Node._componentActivation(node, false, false), 'deactivate node');
         check(JSON.stringify(calls) === JSON.stringify(expected), 'unchanged C++ callback order');
@@ -41,7 +41,7 @@ try {
     const intentional = Error('intentional activation transport exception');
     const throwing = function () { throw intentional; };
     throwing._activationEventProtocol = 1;
-    jsb.Node._installComponentActivation(throwing);
+    jsb.Node._installComponentActivation(throwing, 1, false);
     const failed = new jsb.Node('activation-protocol-error');
     let caught;
     try { jsb.Node._componentActivation(failed, true, false); } catch (error) { caught = error; }
@@ -49,7 +49,7 @@ try {
     let resumed = false;
     const success = function (_receiver, event, value) { resumed = event === 6 && value; return true; };
     success._activationEventProtocol = 1;
-    jsb.Node._installComponentActivation(success);
+    jsb.Node._installComponentActivation(success, 1, false);
     check(jsb.Node._componentActivation(new jsb.Node('activation-protocol-recovery'), true, false), 'callback after exception');
     check(resumed, 'V8 exception was cleared');
     console.log('COMPONENT_ACTIVATION_PROTOCOL ' + JSON.stringify({ installs: count, callbackEntries: count * expected.length,

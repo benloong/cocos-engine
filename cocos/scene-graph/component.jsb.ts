@@ -90,11 +90,9 @@ if (nativeFrames) {
         entered = 0;
         return 0;
     };
-    Object.assign(dispatch, {
-        componentPrototype: Component.prototype,
-        reportLookupError: (error: unknown): void => { legacyCC._throw(error); },
-    });
-    jsb.Node._installComponentFrames(dispatch);
+    if (!jsb.Node._installComponentFrames(dispatch, dispatch.invokeBatch)) {
+        throw new Error('Native component frame registration failed');
+    }
 
     // Only the Director's scheduler advances the native scene. A separately
     // constructed scheduler (including its constructor's reset) is independent.
@@ -211,11 +209,12 @@ if (nativeActivation) {
             return false;
         }
     };
-    // Old native binaries ignore this property and continue sending strings.
-    dispatch._activationEventProtocol = 1;
-    dispatch._tracksComponentTimers = tracksComponentTimers;
+    // Registration passes values, so Native never probes optional properties.
     activationDispatch = dispatch;
-    nativeFlagAccessors = jsb.Node._installComponentActivation(dispatch) === true;
+    if (!jsb.Node._installComponentActivation(dispatch, 1, tracksComponentTimers)) {
+        throw new Error('Native component activation registration failed');
+    }
+    nativeFlagAccessors = typeof jsb.Node._componentFlags === 'function';
     NodeActivator.prototype.activateNode = function (node, active) {
         activate(node, active);
         node.emit(NodeEventType.ACTIVE_IN_HIERARCHY_CHANGED, node);
