@@ -1,0 +1,430 @@
+{
+  "sourceCommit": "582a264fa6df425bb20bee3147807a3c03e62260",
+  "productTree": "ac68c9e5ac15b41114ed49c2f3d40bd7e962ed2b",
+  "productDiff": "",
+  "command": [
+    "native",
+    "native/tests/2d-poc/build/r2-node-list-public",
+    "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "native/tests/2d-poc/build/r2-node-list-data",
+    "--extension=ccobject-lifecycle-public-types-fixture.js"
+  ],
+  "fixture": {
+    "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "ae8bbfa2b6dc46686f2f3ba01569b20490200c95870d3bbf55a8604e7a6cee1b",
+    "extension": "native\\tests\\2d-poc\\ccobject-lifecycle-public-types-fixture.js",
+    "extensionSHA256": "bb7273ade6f4b92f02c63792878292514c775a34ea90ea793de48ba8f3d9dd55"
+  },
+  "runnerSHA256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43",
+  "startedUTC": "2026-12-02T10:40:27.699Z",
+  "cases": [
+    {
+      "case": "asset-MaterialInstance",
+      "status": "observed",
+      "trace": [
+        [
+          "addRef",
+          "return",
+          1
+        ],
+        [
+          "decRef-no-auto",
+          "return",
+          0
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          true
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ],
+        [
+          "destroy-after",
+          "return",
+          true
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "refInitial": 0,
+        "pending": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "committed": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-node-list-public\\asset-MaterialInstance.player.log",
+        "logSHA256": "c20aa420f50f52ebed88d7a5d079c79e5d7ccf01f8b4721873fe6b6addfeecce"
+      }
+    },
+    {
+      "case": "asset-TextureBase-inherited",
+      "status": "observed",
+      "trace": [
+        [
+          "inherited-destroy-first",
+          "return",
+          true
+        ],
+        [
+          "inherited-destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "receiverIsTexture2D": true,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-node-list-public\\asset-TextureBase-inherited.player.log",
+        "logSHA256": "542a1bcc5e5d7cb9a615110b2210586448013851dc4915fa63c4841702744261"
+      }
+    },
+    {
+      "case": "asset-SimpleTexture-inherited",
+      "status": "observed",
+      "trace": [
+        [
+          "inherited-destroy-first",
+          "return",
+          true
+        ],
+        [
+          "inherited-destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "receiverIsTexture2D": true,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-node-list-public\\asset-SimpleTexture-inherited.player.log",
+        "logSHA256": "002fba8e3054b5a709164ca10e0b30ed6ed907a460155764d65f49b56acbda9a"
+      }
+    },
+    {
+      "case": "builtin-Widget",
+      "status": "observed",
+      "trace": [
+        [
+          "destroy",
+          "return",
+          true
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "builtin"
+        },
+        "disabled": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 57344,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "remainingTypes": [
+          "cc.UITransform"
+        ]
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-node-list-public\\builtin-Widget.player.log",
+        "logSHA256": "ea833567da6fcf84f2f3a07063b80f8906b2ab35a8a77a67d786490323098fd4"
+      }
+    },
+    {
+      "case": "builtin-Button",
+      "status": "observed",
+      "trace": [
+        [
+          "destroy",
+          "return",
+          true
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "builtin"
+        },
+        "disabled": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 57344,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "remainingTypes": [
+          "cc.UITransform"
+        ]
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-node-list-public\\builtin-Button.player.log",
+        "logSHA256": "cb225e6a288f151e570c49504550431bb6661531b56b599ca029ecc55fd2fd97"
+      }
+    },
+    {
+      "case": "builtin-Toggle",
+      "status": "observed",
+      "trace": [
+        [
+          "destroy",
+          "return",
+          true
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "builtin"
+        },
+        "disabled": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 57344,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "remainingTypes": [
+          "cc.UITransform"
+        ]
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-node-list-public\\builtin-Toggle.player.log",
+        "logSHA256": "cabcd1396880d37c6f8336c4ac2d2a8b88f67357dbe8fec8b4965f70c8da8673"
+      }
+    },
+    {
+      "case": "builtin-ToggleContainer",
+      "status": "observed",
+      "trace": [
+        [
+          "destroy",
+          "return",
+          true
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "builtin"
+        },
+        "disabled": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 57344,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "remainingTypes": []
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-node-list-public\\builtin-ToggleContainer.player.log",
+        "logSHA256": "7d808b2d7bb60ddd6eadbc1e5627f56b0925e55e1e062df6c4231402af065568"
+      }
+    },
+    {
+      "case": "object-retained-name",
+      "status": "observed",
+      "trace": [],
+      "states": {
+        "initial": {
+          "name": "retained-name",
+          "valid": true
+        },
+        "retained": {
+          "name": "",
+          "valid": false,
+          "strictValid": false
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-node-list-public\\object-retained-name.player.log",
+        "logSHA256": "80f9402c526f211c3590164ede251462954410fc4201fc3bfd7bc1bd944634b9"
+      }
+    }
+  ],
+  "completed": true,
+  "backend": "Windows Native V8",
+  "player": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\native-2d-m6-gpu.exe",
+    "sha256": "144028209384df658cf0263775ec35a123753744e6e5785e0cab784b90474408"
+  },
+  "engine": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-node-list-data\\src\\cocos-js\\cc.js",
+    "sha256": "b7d726c985192086d33fbabf3941c71e1ae71d8c6bfc7b48e772c5d734e75ad1"
+  },
+  "executionFailed": false,
+  "finishedUTC": "2026-12-02T10:40:49.364Z"
+}

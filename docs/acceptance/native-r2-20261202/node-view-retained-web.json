@@ -1,0 +1,53 @@
+{
+  "sourceCommit": "582a264fa6df425bb20bee3147807a3c03e62260",
+  "productTree": "ac68c9e5ac15b41114ed49c2f3d40bd7e962ed2b",
+  "productDiff": "",
+  "command": [
+    "web",
+    "native/tests/2d-poc/build/r2-list-final-web",
+    "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+    "--extension=ccobject-retained-node-fixture.js"
+  ],
+  "fixture": {
+    "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "a5a52f693e994eb32a6fdcc4c8805575f407235ffaa927ed875c868f297c5b4e",
+    "extension": "native\\tests\\2d-poc\\ccobject-retained-node-fixture.js",
+    "extensionSHA256": "705c39d190810539e302db892f9e6c72257a49aee8bf103b77f5665f3b927c18"
+  },
+  "runnerSHA256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43",
+  "startedUTC": "2026-12-02T10:41:22.718Z",
+  "cases": [
+    {
+      "case": "retained-node-components",
+      "status": "observed",
+      "trace": [
+        [
+          "getComponent",
+          "TypeError",
+          "Cannot read properties of null (reading 'length')"
+        ],
+        [
+          "getComponents",
+          "TypeError",
+          "Cannot read properties of null (reading 'length')"
+        ]
+      ],
+      "states": {
+        "mounted": true,
+        "pending": true,
+        "retained": true
+      }
+    }
+  ],
+  "completed": true,
+  "backend": "HTML5 Chromium",
+  "engine": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-lifecycle-20261202\\web-release-sdk\\engine\\cc.js",
+    "sha256": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d"
+  },
+  "browser": {
+    "path": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "sha256": "254f2d9b3e3b260e3eec3890a437598dddc553eba2bcfd411028716359ee492a"
+  },
+  "finishedUTC": "2026-12-02T10:41:25.055Z"
+}

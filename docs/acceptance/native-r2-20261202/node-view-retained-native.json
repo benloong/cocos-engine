@@ -1,0 +1,61 @@
+{
+  "sourceCommit": "582a264fa6df425bb20bee3147807a3c03e62260",
+  "productTree": "ac68c9e5ac15b41114ed49c2f3d40bd7e962ed2b",
+  "productDiff": "",
+  "command": [
+    "native",
+    "native/tests/2d-poc/build/r2-list-final-native",
+    "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "native/tests/2d-poc/build/r2-node-list-data",
+    "--extension=ccobject-retained-node-fixture.js"
+  ],
+  "fixture": {
+    "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "a5a52f693e994eb32a6fdcc4c8805575f407235ffaa927ed875c868f297c5b4e",
+    "extension": "native\\tests\\2d-poc\\ccobject-retained-node-fixture.js",
+    "extensionSHA256": "705c39d190810539e302db892f9e6c72257a49aee8bf103b77f5665f3b927c18"
+  },
+  "runnerSHA256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43",
+  "startedUTC": "2026-12-02T10:41:23.124Z",
+  "cases": [
+    {
+      "case": "retained-node-components",
+      "status": "observed",
+      "trace": [
+        [
+          "getComponent",
+          "TypeError",
+          "Cannot read properties of null (reading 'length')"
+        ],
+        [
+          "getComponents",
+          "TypeError",
+          "Cannot read properties of null (reading 'length')"
+        ]
+      ],
+      "states": {
+        "mounted": true,
+        "pending": true,
+        "retained": true
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-list-final-native\\retained-node-components.player.log",
+        "logSHA256": "fd3f76672dcaa5f9b4cb2a28d3c9ef4f9ce5ebc7118e1c086dc56c741a68db9f"
+      }
+    }
+  ],
+  "completed": true,
+  "backend": "Windows Native V8",
+  "player": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\native-2d-m6-gpu.exe",
+    "sha256": "144028209384df658cf0263775ec35a123753744e6e5785e0cab784b90474408"
+  },
+  "engine": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-node-list-data\\src\\cocos-js\\cc.js",
+    "sha256": "b7d726c985192086d33fbabf3941c71e1ae71d8c6bfc7b48e772c5d734e75ad1"
+  },
+  "executionFailed": false,
+  "finishedUTC": "2026-12-02T10:41:26.231Z"
+}

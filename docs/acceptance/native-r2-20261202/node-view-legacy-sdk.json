@@ -1,0 +1,177 @@
+{
+  "sourceCommit": "582a264fa6df425bb20bee3147807a3c03e62260",
+  "productTree": "ac68c9e5ac15b41114ed49c2f3d40bd7e962ed2b",
+  "productDiff": "",
+  "command": [
+    "native",
+    "native/tests/2d-poc/build/r2-node-list-old",
+    "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "native/tests/2d-poc/build/native-director-stage3/r0-candidate-baseline-20261201/cohort/builtin-shadow-data",
+    "--case=node-destroy-order"
+  ],
+  "fixture": {
+    "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd"
+  },
+  "runnerSHA256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43",
+  "startedUTC": "2026-12-02T10:40:28.496Z",
+  "cases": [
+    {
+      "case": "node-destroy-order",
+      "status": "observed",
+      "trace": [
+        [
+          "disable",
+          "parent-component",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "parent"
+          }
+        ],
+        [
+          "disable",
+          "child-component",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "child"
+          }
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "node-event",
+          "parent",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 132,
+            "active": false,
+            "activeInHierarchy": false,
+            "parent": "R1 baseline",
+            "children": [
+              "child"
+            ],
+            "components": [
+              "parent-component"
+            ]
+          }
+        ],
+        [
+          "node-event",
+          "child"
+        ],
+        [
+          "destroy",
+          "child-component",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "child"
+          }
+        ],
+        [
+          "destroy",
+          "parent-component",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "parent"
+          }
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4,
+          "active": false,
+          "activeInHierarchy": false,
+          "parent": "R1 baseline",
+          "children": [
+            "child"
+          ],
+          "components": [
+            "parent-component"
+          ]
+        },
+        "parent-result": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 133,
+          "active": {
+            "threw": "Cannot convert undefined or null to object"
+          },
+          "activeInHierarchy": {
+            "threw": "Cannot convert undefined or null to object"
+          },
+          "parent": null,
+          "children": null,
+          "components": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          }
+        },
+        "child-result": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 129,
+          "active": {
+            "threw": "Cannot convert undefined or null to object"
+          },
+          "activeInHierarchy": {
+            "threw": "Cannot convert undefined or null to object"
+          },
+          "parent": null,
+          "children": null,
+          "components": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          }
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-node-list-old\\node-destroy-order.player.log",
+        "logSHA256": "2a31ded11a0836428e9157a406056a132e118d645f5dc63bd7b6417bfd35df36"
+      }
+    }
+  ],
+  "completed": true,
+  "backend": "Windows Native V8",
+  "player": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\native-2d-m6-gpu.exe",
+    "sha256": "144028209384df658cf0263775ec35a123753744e6e5785e0cab784b90474408"
+  },
+  "engine": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\native-director-stage3\\r0-candidate-baseline-20261201\\cohort\\builtin-shadow-data\\src\\cocos-js\\cc.js",
+    "sha256": "1657324fba0314f77f9bfa83b795597d7d9b67de67c2deaa230625ea9deb0891"
+  },
+  "executionFailed": false,
+  "finishedUTC": "2026-12-02T10:40:31.728Z"
+}

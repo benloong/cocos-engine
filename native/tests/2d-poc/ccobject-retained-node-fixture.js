@@ -7,7 +7,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     const states = { mounted: snapshot.length === 1 && snapshot[0] === component };
     node.destroy();
     states.pending = node.components.includes(component);
-    cc.Object._deferredDestroy();
+    (cc.Object || globalThis.cc.Object)._deferredDestroy();
     states.retained = node.components === null;
     const trace = [];
     for (const lookup of ['getComponent', 'getComponents']) {

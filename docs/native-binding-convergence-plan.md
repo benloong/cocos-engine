@@ -24,6 +24,13 @@ R2 继续推进帧调度注册与回调的所有权、显式类型元数据、�
 
 对应 Windows Release 主表为 60 同、9 异、3 个双方入口不可用，72 个进程退出码均为零。公开类型 8 项全同。Native SDK 生成 2621840 字节，指纹 `0xd4a78c61485612f1`，指纹检查返回 1，按功能诊断记录。核心 64 个翻译单元仍报告 21 项 RTTI、32 项 Exception 诊断和既有 Curve 编译错误。R2 继续实施。[主表](acceptance/native-r2-20261202/scheduler-comparison.json) · [公开类型](acceptance/native-r2-20261202/scheduler-public-comparison.json) · [编译诊断](acceptance/native-r2-20261202/core-language-scheduler.json)
 
+**R2 销毁后仍被脚本持有的 Node 和 Scene（2026-12-02）**
+
+- `802f513608` 让薄壳的 `active`、`activeInHierarchy` 读取 Native 状态，后者通过 scene.i 生成绑定。`582a264fa6` 让默认字段清理结束后的组件列表与 Web 一致。销毁请求后仍能读到已挂载的组件；提交后公开属性 `components` 为 null，单个与批量查询都抛出 TypeError。[专项 Web](acceptance/native-r2-20261202/node-view-retained-web.json) · [专项 Native](acceptance/native-r2-20261202/node-view-retained-native.json)
+- Windows Release 玩家与对应 Windows SDK 的 72 项主表为 **64 同、5 异、3 个双方入口不可用**，所有进程正常退出。此次转为一致的用例为 `node-destroy-order`、`node-destroy-mutates-children`、`scene-destroy` 和 `scene-replace`。另测的 8 个公开入口全部一致。[主表](acceptance/native-r2-20261202/node-view-comparison.json) · [玩家记录](acceptance/native-r2-20261202/node-view-native.json) · [公开类型](acceptance/native-r2-20261202/node-view-public-comparison.json)
+- SDK 由 `build-prefab-create-engine.cjs` 生成，2621951 字节，指纹 `0x448983bd88c188f`；指纹检查返回 1，功能结果取自实际玩家。原始表和扩展夹具均以 `run-ccobject-lifecycle-baseline.cjs` 运行，原始报告内有完整参数及哈希。相同播放器搭配 R0 存档旧 SDK 运行 `node-destroy-order` 可正常退出，但父子节点销毁后的四个激活状态字段仍抛错。[旧 SDK 对照](acceptance/native-r2-20261202/node-view-legacy-sdk.json)
+- 剩余 5 项分别是组件预销毁钩子的失败重试、两项 onEnable 失败后的激活栈诊断、Material 与 Mask。R2 的核心语言构建与所有权合同继续单独验收。
+
 ## 原始版本与对比口径（2026-12-02 统一）
 
 所有计划统一以提交 `d0a2554f5`（完整 SHA：`d0a2554f5c7bf049d234e2905e4048cd3154c01e`，Windows M0–M6 签收节点）为唯一原始版本。R0–R8、生命周期、整帧、2D、Prefab、输入及 Widget 的后续实施与约束审计均适用；此前使用其他提交作为“原始引擎/原始 se”的比较口径由此替代。
