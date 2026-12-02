@@ -73,6 +73,7 @@ void componentQuery() {
     auto *extension = host.addComponent<UnregisteredLeaf>();
     auto *sprite = host.addComponent<cc::Sprite>();
     auto *script = host.addScriptComponent("User");
+    check(!cc::Component::cast<cc::Canvas>(nullptr) && !cc::Component::cast<cc::Sprite>(script), "nullable and wrong-kind binding receivers return no component");
     check(alias && !host.getComponent<cc::Canvas>(), "a numeric UI slot does not establish concrete class identity");
     check(host.getComponent<cc::Component>() == alias && host.getComponent<cc::Button>() == toggle, "base lookup selects first matching component");
     check(host.getComponent<Extension>() == extension && host.getComponent<DerivedExtension>() == extension, "native extension queries preserve inherited and exact types");

@@ -99,6 +99,23 @@ public:
     void markScriptTimerTarget(const ccstd::string &key = {});
     bool isScriptTimerTarget() const { return _scriptTimerTarget; }
     const ccstd::string &getTimerTargetKey() const { return _timerTargetKey ? *_timerTargetKey : _componentId; }
+#ifndef SWIG
+    template <class T>
+    static T *cast(Component *component) {
+        using Type = std::remove_cv_t<T>;
+        if constexpr (std::is_base_of_v<Type, Component>) {
+            return component;
+        } else {
+            static_assert(std::is_same_v<Type, typename Type::RegisteredComponent>,
+                          "Declare the queried native component class with CC_DECLARE_COMPONENT_CLASS");
+            if (!component) return nullptr;
+            for (auto *type = &component->getComponentClass(); type; type = type->parent) {
+                if (type == &Type::CLASS) return static_cast<T *>(component);
+            }
+            return nullptr;
+        }
+    }
+#endif
     Kind getKind() const { return _kind; }
     virtual uint8_t getLifecycleHooks() const { return 0; }
     virtual int32_t getExecutionOrder() const { return 0; }
@@ -163,23 +180,6 @@ protected:
     bool _enabled{true};
 
 private:
-#ifndef SWIG
-    template <class T>
-    static T *cast(Component *component) {
-        using Type = std::remove_cv_t<T>;
-        if constexpr (std::is_base_of_v<Type, Component>) {
-            return component;
-        } else {
-            static_assert(std::is_same_v<Type, typename Type::RegisteredComponent>,
-                          "Declare the queried native component class with CC_DECLARE_COMPONENT_CLASS");
-            for (auto *type = &component->getComponentClass(); type; type = type->parent) {
-                if (type == &Type::CLASS) return static_cast<T *>(component);
-            }
-            return nullptr;
-        }
-    }
-#endif
-
     friend class ScriptComponent;
     explicit Component(Kind kind);
     friend class NodeCloneContext;

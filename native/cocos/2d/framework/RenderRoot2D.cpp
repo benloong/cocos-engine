@@ -43,7 +43,7 @@ void RenderRoot2D::unregisterNode() {
     _registered = false;
     if (!_node) return;
     for (Component *component : _node->getComponents()) {
-        auto *other = dynamic_cast<RenderRoot2D *>(component);
+        auto *other = Component::cast<RenderRoot2D>(component);
         if (other && other->_registered) return;
     }
     auto *root = Root::getInstance();

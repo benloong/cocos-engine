@@ -1084,7 +1084,7 @@ bool nativeWidgetManager(se::State &s) {
         else
             manager.onResized(node);
     } else if ((operation == "add" || operation == "remove" || operation == "offsets") && args.size() >= 2) {
-        auto *widget = dynamic_cast<cc::Widget *>(boundComponent(args[1]));
+        auto *widget = cc::Component::cast<cc::Widget>(boundComponent(args[1]));
         if (!widget) return false;
         if (operation == "add")
             manager.add(widget);
@@ -1118,7 +1118,7 @@ bool dispatchUIRendererQueue(se::State &s) {
         return true;
     }
     if (s.args().size() != 2) return false;
-    auto *renderer = dynamic_cast<cc::UIRenderer *>(boundComponent(s.args()[1]));
+    auto *renderer = cc::Component::cast<cc::UIRenderer>(boundComponent(s.args()[1]));
     s.rval().setBoolean(renderer != nullptr);
     if (!renderer) return true;
     switch (operation) {
@@ -1820,7 +1820,7 @@ bool componentBindingInfo(se::State &s) {
     se::HandleObject info(se::Object::createPlainObject());
     info->setProperty("id", se::Value(component->getComponentId()));
     #if defined(CC_NATIVE_DIRECTOR)
-    if (auto *button = dynamic_cast<cc::Button *>(component)) {
+    if (auto *button = cc::Component::cast<cc::Button>(component)) {
         static_assert(sizeof(cc::Color) == 4);
         auto *state = button->getColorState();
         state->addRef();
@@ -1834,7 +1834,7 @@ bool componentBindingInfo(se::State &s) {
         info->setProperty("colors", se::Value(buffer));
         buffer->decRef();
     }
-    if (auto *widget = dynamic_cast<cc::Widget *>(component)) {
+    if (auto *widget = cc::Component::cast<cc::Widget>(component)) {
         auto *state = widget->getAlignmentState();
         state->addRef();
         auto *buffer = se::Object::createExternalArrayBufferObject(
@@ -1848,14 +1848,14 @@ bool componentBindingInfo(se::State &s) {
         buffer->decRef();
     }
     #endif
-    if (auto *renderer = dynamic_cast<cc::UIRenderer *>(component)) {
-        auto *mask = dynamic_cast<cc::Mask *>(renderer);
+    if (auto *renderer = cc::Component::cast<cc::UIRenderer>(component)) {
+        auto *mask = cc::Component::cast<cc::Mask>(renderer);
         if (auto *view = mask ? mask->getGraphicsEntity() : renderer->getRenderEntity()) {
             se::Value entity;
             native_ptr_to_seval(view, &entity);
             info->setProperty("entity", entity);
         }
-        if (auto *sprite = dynamic_cast<cc::Sprite *>(renderer)) {
+        if (auto *sprite = cc::Component::cast<cc::Sprite>(renderer)) {
             info->setProperty("sizeMode", se::Value(sprite->getSizeMode()));
             info->setProperty("type", se::Value(sprite->getType()));
             info->setProperty("fillType", se::Value(sprite->getFillType()));
@@ -1863,7 +1863,7 @@ bool componentBindingInfo(se::State &s) {
             info->setProperty("fillRange", se::Value(sprite->getFillRange()));
             info->setProperty("priority", se::Value(sprite->getPriority()));
         }
-        if (auto *label = dynamic_cast<cc::Label *>(renderer)) info->setProperty("cacheMode", se::Value(label->getCacheMode()));
+        if (auto *label = cc::Component::cast<cc::Label>(renderer)) info->setProperty("cacheMode", se::Value(label->getCacheMode()));
     }
     s.rval().setObject(info);
     return true;
@@ -1923,7 +1923,7 @@ bool mountComponent(se::State &s) {
     auto *component = boundComponent(args[0]);
     const bool attached = node->attachComponent(component);
     if (attached) {
-        if (auto *script = dynamic_cast<cc::ScriptComponent *>(component); script && args[1].toInt32() >= 0) {
+        if (auto *script = cc::Component::cast<cc::ScriptComponent>(component); script && args[1].toInt32() >= 0) {
             script->setLifecycleHooks(args[1].toUint8());
         }
         try {

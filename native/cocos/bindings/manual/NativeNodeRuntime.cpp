@@ -3648,7 +3648,7 @@ cc::ScriptComponent* createNativeCloneScript(void*, const cc::ScriptComponent* s
     Value original = nativeCloneSource(source), constructor, target;
     if (!original->IsObject() || !get(original, "constructor", constructor) || !construct(constructor, {}, constructor, target)) return nullptr;
     auto* wrapper = se::internal::getPrivate(isolate(), target);
-    auto* script = wrapper ? dynamic_cast<cc::ScriptComponent*>(get_native_bound_component(wrapper)) : nullptr;
+    auto* script = wrapper ? cc::Component::cast<cc::ScriptComponent>(get_native_bound_component(wrapper)) : nullptr;
     if (!script || script == source || script->getNode() || !cc::isObjectValid(script, true)) {
         fail("User component constructor did not return a fresh native ScriptComponent");
         return nullptr;
@@ -3717,17 +3717,17 @@ bool nativeCloneColor(const std::array<float, 4>& color, Value& result) {
 }
 bool copyNativeCloneViews(cc::Component* target, Value receiver) {
     Value value;
-    if (auto* renderer = dynamic_cast<cc::UIRenderer*>(target)) {
+    if (auto* renderer = cc::Component::cast<cc::UIRenderer>(target)) {
         if (!nativeCloneAsset(renderer->getMaterial(), value) || !set(receiver, "_customMaterial", value)) return false;
     }
-    if (auto* label = dynamic_cast<cc::Label*>(target)) {
+    if (auto* label = cc::Component::cast<cc::Label>(target)) {
         if (!nativeCloneAsset(label->getFontAsset(), value) || !set(receiver, "_font", value) || !set(receiver, "_isSystemFontUsed", v8::Boolean::New(isolate(), !label->getFontAsset()))) return false;
         if (!nativeCloneColor(label->getOutlineColor(), value) || !set(receiver, "_outlineColor", value) || !nativeCloneColor(label->getShadowColor(), value) || !set(receiver, "_shadowColor", value)) return false;
         if (!componentValue(js(uiVec2), value) || !set(value, "x", v8::Number::New(isolate(), label->getShadowOffsetX())) || !set(value, "y", v8::Number::New(isolate(), label->getShadowOffsetY())) || !set(receiver, "_shadowOffset", value)) return false;
-    } else if (auto* graphics = dynamic_cast<cc::Graphics*>(target)) {
+    } else if (auto* graphics = cc::Component::cast<cc::Graphics>(target)) {
         const auto& geometry = graphics->getGeometry();
         if (!nativeCloneColor(geometry.strokeColor, value) || !set(receiver, "_strokeColor", value) || !nativeCloneColor(geometry.fillColor, value) || !set(receiver, "_fillColor", value)) return false;
-    } else if (auto* rich = dynamic_cast<cc::RichText*>(target)) {
+    } else if (auto* rich = cc::Component::cast<cc::RichText>(target)) {
         if (!nativeCloneAsset(rich->getFontAsset(), value) || !set(receiver, "_font", value) || !set(receiver, "_isSystemFontUsed", v8::Boolean::New(isolate(), !rich->getFontAsset())) || !nativeCloneAsset(rich->getImageAtlas(), value) || !set(receiver, "_imageAtlas", value) || !nativeCloneColor(rich->getFontColor(), value) || !set(receiver, "_fontColor", value)) return false;
     }
     return true;
@@ -3755,8 +3755,8 @@ bool copyNativeCloneComponent(void* data, const cc::Component* source, cc::Compo
     const auto from = nativeCloneSource(source);
     if (!from->IsObject()) return true;
     if (!nativeCloneMetadata(from, to, "__prefab", binding)) return false;
-    if (dynamic_cast<cc::Button*>(target) && !nativeCloneMetadata(from, to, "clickEvents", binding)) return false;
-    if ((dynamic_cast<cc::Toggle*>(target) || dynamic_cast<cc::ToggleContainer*>(target)) && !nativeCloneMetadata(from, to, "checkEvents", binding)) return false;
+    if (cc::Component::cast<cc::Button>(target) && !nativeCloneMetadata(from, to, "clickEvents", binding)) return false;
+    if ((cc::Component::cast<cc::Toggle>(target) || cc::Component::cast<cc::ToggleContainer>(target)) && !nativeCloneMetadata(from, to, "checkEvents", binding)) return false;
     return true;
 }
 bool copyNativeCloneScript(void* data, const cc::ScriptComponent* source, cc::ScriptComponent* target, cc::NodeCloneContext&) {
@@ -4123,7 +4123,7 @@ void attachControlHandlers(cc::Component* owner, cc::RuntimeEventTarget& target,
 bool initializeControl(Value receiver, Value info) {
     auto* component = nativeControl(receiver);
     if (!component) return fail("Invalid native control receiver");
-    auto* button = dynamic_cast<cc::Button*>(component);
+    auto* button = cc::Component::cast<cc::Button>(component);
     if (button) {
         Value buffer;
         if (!get(info, "colors", buffer) || !buffer->IsArrayBuffer()) return false;
@@ -4135,10 +4135,10 @@ bool initializeControl(Value receiver, Value info) {
         if (!receiver.As<v8::Object>()->SetPrivate(context(), v8::Private::ForApi(isolate(), key("cc.control.colors")), views).FromMaybe(false) || !set(receiver, "clickEvents", v8::Array::New(isolate()))) return false;
         attachControlHandlers(component, button->getClickHandlers(), "clickEvents", "click");
     }
-    if (auto* toggle = dynamic_cast<cc::Toggle*>(component)) {
+    if (auto* toggle = cc::Component::cast<cc::Toggle>(component)) {
         if (!set(receiver, "checkEvents", v8::Array::New(isolate()))) return false;
         attachControlHandlers(component, toggle->getCheckHandlers(), "checkEvents", "check");
-    } else if (auto* container = dynamic_cast<cc::ToggleContainer*>(component)) {
+    } else if (auto* container = cc::Component::cast<cc::ToggleContainer>(component)) {
         if (!set(receiver, "checkEvents", v8::Array::New(isolate()))) return false;
         attachControlHandlers(component, container->getCheckHandlers(), "checkEvents", "check");
     }
@@ -9145,7 +9145,7 @@ bool canvasViewCall(Method kind, Object data, Value receiver, const Arguments& a
     result = undefined();
     if (kind == CANVAS_LISTEN_GET || kind == CANVAS_LISTEN_SET) {
         auto* wrapper = se::internal::getPrivate(isolate(), receiver);
-        auto* canvas = wrapper ? dynamic_cast<cc::Canvas*>(get_native_bound_component(wrapper)) : nullptr;
+        auto* canvas = wrapper ? cc::Component::cast<cc::Canvas>(get_native_bound_component(wrapper)) : nullptr;
         if (kind == CANVAS_LISTEN_GET) {
             result = canvas ? Value(v8::Boolean::New(isolate(), canvas->isViewListening())) : undefined();
             return true;
@@ -9394,7 +9394,7 @@ bool nodeAddComponent(Value setup, Value receiver, Value argument, Value& result
 }
 bool spriteAtlasCall(Method kind, Value receiver, Value value, Value& result) {
     auto* wrapper = se::internal::getPrivate(isolate(), receiver);
-    auto* sprite = wrapper ? dynamic_cast<cc::Sprite*>(get_native_bound_component(wrapper)) : nullptr;
+    auto* sprite = wrapper ? cc::Component::cast<cc::Sprite>(get_native_bound_component(wrapper)) : nullptr;
     if (!sprite) {
         if (kind == SPRITE_ATLAS_GET) {
             result = undefined();
@@ -11540,7 +11540,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return get(setup, "initialize", method) && call(method, undefined(), {receiver, value}, ignored);
     }
     if (kind == CONTROL_COLOR_GET || kind == CONTROL_COLOR_SET) {
-        auto* button = dynamic_cast<cc::Button*>(nativeControl(receiver));
+        auto* button = cc::Component::cast<cc::Button>(nativeControl(receiver));
         if (!button) return error("Invalid Button color receiver");
         Value views;
         uint32_t index;
