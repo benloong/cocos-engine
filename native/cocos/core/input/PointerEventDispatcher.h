@@ -6,6 +6,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "base/Ptr.h"
 #include "base/RefCounted.h"
 #include "core/input/PointerEvent.h"
 
@@ -39,8 +40,12 @@ public:
         virtual bool claims(Claim operation, double id, size_t& index, bool& value);
 
     private:
+        friend class NodePointerProcessor;
+        friend class PointerEventDispatcher;
+        Processor(Node* node, bool routesNodeEvents);
         Node* _node;
         bool _retained;
+        const bool _routesNodeEvents;
         std::vector<double> _claimed;
     };
     ~PointerEventDispatcher();
@@ -82,7 +87,7 @@ private:
     struct NativeNode {
         size_t registrations{0};
         // One owned reference, including while an adapted route is active.
-        Processor* processor{nullptr};
+        IntrusivePtr<Processor> processor;
     };
     std::map<Node*, NativeNode> _nativeNodes;
     bool _syncingNative{false};

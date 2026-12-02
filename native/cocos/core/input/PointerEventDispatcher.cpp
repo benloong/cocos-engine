@@ -16,18 +16,13 @@ namespace cc {
 namespace {
 template <class Function>
 bool retainedCall(PointerEventDispatcher::Processor* processor, Function function) {
-    processor->addRef();
-    try {
-        const bool result = function();
-        processor->release();
-        return result;
-    } catch (...) {
-        processor->release();
-        throw;
-    }
+    IntrusivePtr<PointerEventDispatcher::Processor> owner(processor);
+    return function();
 }
 } // namespace
-PointerEventDispatcher::Processor::Processor(Node* node) : _node(node), _retained(node && node->getRefCount() != 0) {
+PointerEventDispatcher::Processor::Processor(Node* node) : Processor(node, false) {}
+PointerEventDispatcher::Processor::Processor(Node* node, bool routesNodeEvents)
+: _node(node), _retained(node && node->getRefCount() != 0), _routesNodeEvents(routesNodeEvents) {
     if (_retained) _node->addRef();
 }
 PointerEventDispatcher::Processor::~Processor() {
@@ -68,8 +63,8 @@ bool PointerEventDispatcher::contains(const std::vector<Processor*>& list, Proce
 }
 void PointerEventDispatcher::append(std::vector<Processor*>& list, Processor* value) {
     if (!contains(list, value)) {
-        value->addRef();
         list.push_back(value);
+        value->addRef();
     }
 }
 void PointerEventDispatcher::erase(std::vector<Processor*>& list, Processor* value) {
@@ -87,7 +82,7 @@ void PointerEventDispatcher::add(Processor* value) {
     if (input->getPointerDispatcher() && input->getPointerDispatcher() != this) return;
     input->setPointerDispatcher(this);
     // Removing from a pending vector can release its last registration.
-    value->addRef();
+    IntrusivePtr<Processor> owner(value);
     if (_depth == 0) {
         if (!contains(_processors, value)) {
             append(_processors, value);
@@ -97,10 +92,9 @@ void PointerEventDispatcher::add(Processor* value) {
         append(_add, value);
     erase(_remove, value);
     syncNativeNode(value->node());
-    value->release();
 }
 void PointerEventDispatcher::remove(Processor* value) {
-    value->addRef();
+    IntrusivePtr<Processor> owner(value);
     if (_depth == 0) {
         erase(_processors, value);
         _dirty = true;
@@ -109,7 +103,6 @@ void PointerEventDispatcher::remove(Processor* value) {
     erase(_add, value);
     syncNativeNode(value->node());
     detachIfUnused(value->node());
-    value->release();
 }
 bool PointerEventDispatcher::hasNativeNode(Node* node) const {
     return _nativeNodes.find(node) != _nativeNodes.end();
@@ -121,14 +114,7 @@ void PointerEventDispatcher::retainNativeNode(Node* node) {
     if (service && service != this) return;
     auto found = _nativeNodes.find(node);
     if (found == _nativeNodes.end()) {
-        auto* processor = new NodePointerProcessor(node, *this);
-        processor->addRef();
-        try {
-            found = _nativeNodes.emplace(node, NativeNode{0, processor}).first;
-        } catch (...) {
-            processor->release();
-            throw;
-        }
+        found = _nativeNodes.emplace(node, NativeNode{0, new NodePointerProcessor(node, *this)}).first;
     }
     ++found->second.registrations;
     syncNativeNode(node);
@@ -136,34 +122,31 @@ void PointerEventDispatcher::retainNativeNode(Node* node) {
 void PointerEventDispatcher::releaseNativeNode(Node* node) {
     const auto found = _nativeNodes.find(node);
     if (found == _nativeNodes.end() || --found->second.registrations != 0) return;
-    auto* processor = found->second.processor;
+    auto processor = std::move(found->second.processor);
     _nativeNodes.erase(found);
     remove(processor);
-    processor->release();
 }
 void PointerEventDispatcher::syncNativeNode(Node* node) {
     if (_syncingNative) return;
     const auto found = _nativeNodes.find(node);
     if (found == _nativeNodes.end()) return;
-    auto* native = found->second.processor;
+    auto* native = found->second.processor.get();
     bool other = false;
     for (const auto* list : {&_processors, &_add})
         for (auto* processor : *list) {
-            if (processor->node() == node && processor != native && dynamic_cast<NodePointerProcessor*>(processor) && !contains(_remove, processor)) other = true;
+            if (processor->node() == node && processor != native && processor->_routesNodeEvents && !contains(_remove, processor)) other = true;
         }
     const bool registered = contains(_add, native) || (contains(_processors, native) && !contains(_remove, native));
     if (registered == !other) return;
     _syncingNative = true;
-    try {
-        if (other)
-            remove(native);
-        else
-            add(native);
-        _syncingNative = false;
-    } catch (...) {
-        _syncingNative = false;
-        throw;
-    }
+    struct ResetSync {
+        bool& syncing;
+        ~ResetSync() { syncing = false; }
+    } reset{_syncingNative};
+    if (other)
+        remove(native);
+    else
+        add(native);
 }
 void PointerEventDispatcher::detachIfUnused(Node* node) {
     if (_hovered == node) return;
@@ -175,25 +158,23 @@ void PointerEventDispatcher::detachIfUnused(Node* node) {
 }
 void PointerEventDispatcher::removeNode(Node* node) {
     if (_hovered == node) setHovered(nullptr);
-    Processor* native = nullptr;
+    IntrusivePtr<Processor> native;
     const auto found = _nativeNodes.find(node);
     if (found != _nativeNodes.end()) {
-        native = found->second.processor;
+        native = std::move(found->second.processor);
         _nativeNodes.erase(found);
     }
-    std::vector<Processor*> entries;
+    std::vector<IntrusivePtr<Processor>> entries;
     for (const auto* list : {&_processors, &_add, &_remove})
         for (auto* value : *list) {
-            if (value->node() == node && !contains(entries, value)) {
-                value->addRef();
-                entries.push_back(value);
+            if (value->node() == node && std::find(entries.begin(), entries.end(), value) == entries.end()) {
+                entries.emplace_back(value);
             }
         }
-    for (auto* value : entries) {
+    for (auto& value : entries) {
         remove(value);
-        value->release();
+        value.reset();
     }
-    if (native) native->release();
 }
 void PointerEventDispatcher::setHovered(Node* node) {
     if (_hovered == node) return;
@@ -218,7 +199,8 @@ const std::vector<PointerEventDispatcher::Processor*>& PointerEventDispatcher::l
 }
 int PointerEventDispatcher::compare(Processor* left, Processor* right) {
     const auto valid = [](Node* node) {
-        return node && !(node->_objFlags & (CCObject::Flags::DESTROYING | CCObject::Flags::DESTROYED)) && node->isActiveInHierarchy() && node->getUIComponent(UITransform::TYPE_ID);
+        return node && !(node->_objFlags & (CCObject::Flags::DESTROYING | CCObject::Flags::DESTROYED)) && node->isActiveInHierarchy() &&
+               Component::cast<UITransform>(node->getUIComponent(UITransform::TYPE_ID));
     };
     auto* a = left->node();
     auto* b = right->node();
@@ -436,6 +418,6 @@ void PointerEventDispatcher::clear() {
     for (auto* value : current) value->release();
     for (auto* value : additions) value->release();
     for (auto* value : removals) value->release();
-    for (auto& entry : native) entry.second.processor->release();
+    for (auto& entry : native) entry.second.processor.reset();
 }
 } // namespace cc

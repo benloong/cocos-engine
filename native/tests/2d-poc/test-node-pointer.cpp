@@ -121,11 +121,35 @@ int main() {
         check(state->destroyInput() && destroyedCancel == 1 && !state->getDispatchingTouch() && input.list().empty(), "native active touch destruction");
         touch->release(); input.add(processor);
         // Accessor adaptation can destroy the sole node-owned transform.
+        state->setEnabled(true);
+        on(first, "mouse-down", [](auto&) { check(false, "detached transform delivered a hit"); return false; });
         cc::PointerEvent mutate; mutate.type = "mouse-down";
         mutate.data = transform;
-        mutate.readLocation = [](auto& event) { static_cast<cc::UITransform*>(event.data)->destroyImmediate(); event.x = event.y = .5; return true; };
+        mutate.readLocation = [](auto& event) {
+            auto* layout = static_cast<cc::UITransform*>(event.data);
+            check(layout->destroyImmediate() && !layout->isValid() && !layout->getNode(), "hit test pins the detached transform");
+            event.data = nullptr;
+            event.x = event.y = .5;
+            return true;
+        };
         bool next = true;
-        check(input.dispatch(mutate, next) && next, "hit transform lost during adapted location access");
+        check(input.dispatch(mutate, next) && next && !mutate.data, "hit transform lost during adapted location access");
+        struct Alias final : cc::Component {
+            uint32_t getTypeId() const override { return cc::UITransform::TYPE_ID; }
+        };
+        cc::Node aliasNode("numeric transform slot");
+        cc::NodePointerProcessor aliasProcessor(&aliasNode, input);
+        auto* alias = aliasNode.addComponent<Alias>();
+        check(alias && aliasNode.getUIComponent(cc::UITransform::TYPE_ID) == alias, "numeric transform slot occupied");
+        bool read = false;
+        cc::PointerEvent invalid;
+        invalid.data = &read;
+        invalid.readLocation = [](auto& event) { *static_cast<bool*>(event.data) = true; return false; };
+        for (bool isTouch : {false, true}) {
+            invalid.type = isTouch ? "touch-start" : "mouse-down";
+            bool handled = true;
+            check(aliasProcessor.handle(invalid, isTouch, handled) && !handled && !read, "a numeric slot alone cannot receive a hit test");
+        }
         first->destroyImmediate(); check(input.list().empty() && !input.hovered(), "native destruction must release hover and registration");
         processor->release(); first->release();
         maskNode->destroyImmediate(); maskNode->release();

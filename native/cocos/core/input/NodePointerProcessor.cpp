@@ -41,26 +41,29 @@ bool NodePointerProcessor::cancel(PointerEvent& event) {
 }
 bool NodePointerProcessor::handleTouch(PointerEvent& event, bool& handled) {
     auto* owner = node(); auto* input = owner->getRuntimeEventProcessor();
-    auto* transform = static_cast<UITransform*>(owner->getUIComponent(UITransform::TYPE_ID));
+    auto* transform = Component::cast<UITransform>(owner->getUIComponent(UITransform::TYPE_ID));
     if (!transform) return true;
     const bool start = event.type == "touch-start", move = event.type == "touch-move", end = event.type == "touch-end";
     if (!start && !move && !end && event.type != "touch-cancel") return true;
     bool hit = true;
     const auto previousX = event.hitWorldX, previousY = event.hitWorldY;
     if (start || end) {
-        transform->addRef();
-        try {
-            if (event.readLocation) { if (!event.readLocation(event)) { transform->release(); return false; } }
-            else if (auto* touch = event.getTouch()) {
-                const auto normalize = [](double value) { return value == 0 || std::isnan(value) ? 0 : value; };
-                event.x = normalize(touch->point()->x); event.y = normalize(touch->point()->y);
-            }
-            if (end) {
-                const auto point = transform->getHitTestWorldPointXY(static_cast<float>(event.x), static_cast<float>(event.y), event.windowId);
-                event.hitWorldX = point.x; event.hitWorldY = point.y; hit = std::isfinite(point.x) && std::isfinite(point.y);
-            } else hit = transform->hitTestXY(static_cast<float>(event.x), static_cast<float>(event.y), event.windowId);
-        } catch (...) { transform->release(); throw; }
-        transform->release();
+        IntrusivePtr<UITransform> hitTransform(transform);
+        if (event.readLocation) {
+            if (!event.readLocation(event)) return false;
+        } else if (auto* touch = event.getTouch()) {
+            const auto normalize = [](double value) { return value == 0 || std::isnan(value) ? 0 : value; };
+            event.x = normalize(touch->point()->x);
+            event.y = normalize(touch->point()->y);
+        }
+        if (end) {
+            const auto point = hitTransform->getHitTestWorldPointXY(static_cast<float>(event.x), static_cast<float>(event.y), event.windowId);
+            event.hitWorldX = point.x;
+            event.hitWorldY = point.y;
+            hit = std::isfinite(point.x) && std::isfinite(point.y);
+        } else {
+            hit = hitTransform->hitTestXY(static_cast<float>(event.x), static_cast<float>(event.y), event.windowId);
+        }
     }
     if (start && !hit) return true;
     const bool previousOverride = event.overrideHitWorldPoint, previousHit = event.hasHitWorldPoint;
@@ -111,29 +114,23 @@ bool NodePointerProcessor::handle(PointerEvent& event, bool touch, bool& handled
     }
     const bool move = event.type == "mouse-move";
     if (!move && event.type != "mouse-down" && event.type != "mouse-up" && event.type != "mouse-wheel") return true;
-    auto* transform = static_cast<UITransform*>(owner->getUIComponent(UITransform::TYPE_ID));
+    auto* transform = Component::cast<UITransform>(owner->getUIComponent(UITransform::TYPE_ID));
     if (!transform || (move && input->isMouseOutsideWindow())) return true;
     // Script accessors used by an adapter can detach/destroy this component.
-    transform->addRef();
     bool hit = false;
-    try {
-        if (event.readLocation && !event.readLocation(event)) { transform->release(); return false; }
-        hit = transform->hitTestXY(static_cast<float>(event.x), static_cast<float>(event.y), event.windowId);
-    } catch (...) { transform->release(); throw; }
-    transform->release();
+    {
+        IntrusivePtr<UITransform> hitTransform(transform);
+        if (event.readLocation && !event.readLocation(event)) return false;
+        hit = hitTransform->hitTestXY(static_cast<float>(event.x), static_cast<float>(event.y), event.windowId);
+    }
     if (hit) {
         if (move && !input->isMouseInside()) {
             auto* hovered = _dispatcher.hovered();
             if (hovered && hovered != owner) {
-                const bool retained = hovered->getRefCount() != 0;
-                if (retained) hovered->addRef();
+                IntrusivePtr<Node> previous(hovered->getRefCount() ? hovered : nullptr);
                 event.type = "mouse-leave";
-                bool ok;
-                try { ok = deliver(event, hovered); }
-                catch (...) { if (retained) hovered->release(); throw; }
-                if (ok) hovered->getRuntimeEventProcessor()->setMouseInside(false);
-                if (retained) hovered->release();
-                if (!ok) return false;
+                if (!deliver(event, hovered)) return false;
+                hovered->getRuntimeEventProcessor()->setMouseInside(false);
             }
             _dispatcher.setHovered(owner); event.type = "mouse-enter";
             if (!deliver(event, owner)) return false;

@@ -6,7 +6,7 @@ namespace cc {
 // hit testing, hover transitions and node propagation run without a VM.
 class NodePointerProcessor : public PointerEventDispatcher::Processor {
 public:
-    NodePointerProcessor(Node* node, PointerEventDispatcher& dispatcher) : Processor(node), _dispatcher(dispatcher) {}
+    NodePointerProcessor(Node* node, PointerEventDispatcher& dispatcher) : Processor(node, true), _dispatcher(dispatcher) {}
     bool accepts(bool touch, bool& value) override;
     bool handle(PointerEvent& event, bool touch, bool& handled) override;
     bool cancel(PointerEvent& event) override;
