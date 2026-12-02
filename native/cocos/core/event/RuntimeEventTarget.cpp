@@ -2,6 +2,7 @@
  Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
 ****************************************************************************/
 #include "core/event/RuntimeEventTarget.h"
+#include "base/Ptr.h"
 
 namespace cc {
 RuntimeEventTarget::~RuntimeEventTarget() { clear(); }
@@ -98,33 +99,27 @@ bool RuntimeEventTarget::emit(const std::string &event, const Event &payload) {
     auto &list = found->second;
     const bool rootInvoker = !list.depth && !list.interrupted;
     ++list.depth;
-    bool ok = true;
+    struct Emission {
+        List &list;
+        bool preserveOrder;
+        bool root;
+        bool completed{false};
+        ~Emission() {
+            if (!completed && preserveOrder) list.interrupted = true;
+            if (--list.depth == 0) {
+                if (root && completed) list.interrupted = false;
+                if (!list.interrupted) compact(list);
+            }
+        }
+    } emission{list, _preserveInterruptedOrder, rootInvoker};
     const auto count = list.listeners.size();
     for (size_t i = 0; i < count; ++i) {
-        auto *listener = list.listeners[i];
+        IntrusivePtr<Listener> listener(list.listeners[i]);
         if (!listener) continue;
-        listener->addRef(); // once/off/clear may release the current registration.
-        try {
-            if (listener->once || !listener->isValid()) cancel(list, i);
-            if (listener->isValid()) ok = listener->invoke(payload);
-        } catch (...) {
-            listener->release();
-            if (_preserveInterruptedOrder) list.interrupted = true;
-            if (--list.depth == 0 && !list.interrupted) compact(list);
-            throw;
-        }
-        listener->release();
-        if (!ok) {
-            // CallbacksInvoker leaves isInvoking set when a callback throws.
-            // Node listeners preserve its later tombstone/removal ordering.
-            if (_preserveInterruptedOrder) list.interrupted = true;
-            break;
-        }
+        if (listener->once || !listener->isValid()) cancel(list, i);
+        if (listener->isValid() && !listener->invoke(payload)) return false;
     }
-    if (--list.depth == 0) {
-        if (rootInvoker && ok) list.interrupted = false;
-        if (!list.interrupted) compact(list);
-    }
-    return ok;
+    emission.completed = true;
+    return true;
 }
 } // namespace cc

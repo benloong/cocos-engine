@@ -389,43 +389,22 @@ public:
         using _handler_function_type = TargetEventListener<TgtEvent>;
         static_assert(std::is_same_v<EventType, EvtObj>, "Event type mismatch");
         _emittingEvent[TgtEvent::TYPE_ID]++;
-        try {
-            if constexpr (useCapture) {
-                TargetEventListenerBase *&handlers = _capturingHandlers[TgtEvent::TYPE_ID];
-                EVENT_LIST_LOOP_BEGIN(handle, handlers)
-                if (handle->isEnabled()) {
+        struct Emission {
+            EventTargetImpl &target;
+            ~Emission() { target.finishEmit(TgtEvent::TYPE_ID); }
+        } emission{*this};
+        auto &handlers = useCapture ? _capturingHandlers[TgtEvent::TYPE_ID] : _bubblingHandlers[TgtEvent::TYPE_ID];
+        EVENT_LIST_LOOP_BEGIN(handle, handlers)
+        if (handle->isEnabled()) {
 #if CC_DEBUG
-                    bool sameAddr = handle->getEventName() == TgtEvent::EVENT_NAME;
-                    if (!sameAddr && strcmp(handle->getEventName(), TgtEvent::EVENT_NAME)) {
-                        // different event should not shared a same typeid.
-                        CC_LOG_ERROR("Event '%s' and '%s' shared the same TypeID(), for event declaration of subclasses, please use DECLARE_TARGET_EVENT_BEGIN_OFFSET()", TgtEvent::EVENT_NAME, handle->getEventName());
-                        CC_ABORT();
-                    }
-#endif
-                    static_cast<_handler_function_type *>(handle)->apply(self, eventObj);
-                }
-                EVENT_LIST_LOOP_END(handle, handlers);
-            } else {
-                TargetEventListenerBase *&handlers = _bubblingHandlers[TgtEvent::TYPE_ID];
-                EVENT_LIST_LOOP_BEGIN(handle, handlers)
-                if (handle->isEnabled()) {
-#if CC_DEBUG
-                    bool sameAddr = handle->getEventName() == TgtEvent::EVENT_NAME;
-                    if (!sameAddr && strcmp(handle->getEventName(), TgtEvent::EVENT_NAME)) {
-                        // different event should not shared a same typeid.
-                        CC_LOG_ERROR("Event '%s' and '%s' shared the same TypeID(), for event declaration of subclasses, please use DECLARE_TARGET_EVENT_BEGIN_OFFSET()", TgtEvent::EVENT_NAME, handle->getEventName());
-                        CC_ABORT();
-                    }
-#endif
-                    static_cast<_handler_function_type *>(handle)->apply(self, eventObj);
-                }
-                EVENT_LIST_LOOP_END(handle, handlers);
+            if (handle->getEventName() != TgtEvent::EVENT_NAME && strcmp(handle->getEventName(), TgtEvent::EVENT_NAME)) {
+                CC_LOG_ERROR("Event '%s' and '%s' shared the same TypeID(), for event declaration of subclasses, please use DECLARE_TARGET_EVENT_BEGIN_OFFSET()", TgtEvent::EVENT_NAME, handle->getEventName());
+                CC_ABORT();
             }
-        } catch (...) {
-            finishEmit(TgtEvent::TYPE_ID);
-            throw;
+#endif
+            static_cast<_handler_function_type *>(handle)->apply(self, eventObj);
         }
-        finishEmit(TgtEvent::TYPE_ID);
+        EVENT_LIST_LOOP_END(handle, handlers);
     }
 
     template <typename TgtEvent, typename EvtType>
