@@ -1,0 +1,5781 @@
+{
+  "sourceCommit": "922e30761c46dfbaa220779c598e474f5bb3c611",
+  "productTree": "370b05acbc0622e34bc7ef4992fa55da7a2a5153",
+  "productDiff": "",
+  "command": [
+    "native",
+    "native/tests/2d-poc/build/r2-active-stack-main",
+    "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "native/tests/2d-poc/build/r2-pre-data"
+  ],
+  "fixture": {
+    "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd"
+  },
+  "runnerSHA256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43",
+  "startedUTC": "2026-12-02T11:30:32.157Z",
+  "cases": [
+    {
+      "case": "object-initial-request",
+      "status": "observed",
+      "trace": [
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "destroy-after",
+          "return",
+          false
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\object-initial-request.player.log",
+        "logSHA256": "7fae5c2578a71ccb7c0fb6e32489671bc455730901aca84e443077f709ba9d26"
+      }
+    },
+    {
+      "case": "object-immediate-fields",
+      "status": "observed",
+      "trace": [
+        [
+          "pre",
+          true,
+          "value"
+        ]
+      ],
+      "states": {
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 1
+        },
+        "fields": {
+          "text": "",
+          "reference": null,
+          "callback": null,
+          "accessor": 42
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\object-immediate-fields.player.log",
+        "logSHA256": "bea448847625c4752ad01de4894c319c0b785b5662824d4b85c2732cafc6f080"
+      }
+    },
+    {
+      "case": "object-pre-error-retry",
+      "status": "observed",
+      "trace": [
+        [
+          "_onPreDestroy"
+        ],
+        [
+          "flush-first",
+          "throw",
+          "sentinel"
+        ],
+        [
+          "_onPreDestroy"
+        ],
+        [
+          "later"
+        ],
+        [
+          "flush-retry",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "first": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "later-first": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "retry": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        },
+        "later-retry": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\object-pre-error-retry.player.log",
+        "logSHA256": "2ef6d8617024e33fb8778d0411dd96843a3f0cb7a7f8ad76b4b222b1850a59bb"
+      }
+    },
+    {
+      "case": "object-destruct-error-retry",
+      "status": "observed",
+      "trace": [
+        [
+          "_destruct"
+        ],
+        [
+          "flush-first",
+          "throw",
+          "sentinel"
+        ],
+        [
+          "_destruct"
+        ],
+        [
+          "later"
+        ],
+        [
+          "flush-retry",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "first": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "later-first": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "retry": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        },
+        "later-retry": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\object-destruct-error-retry.player.log",
+        "logSHA256": "a8f1128285e1567d0b5f58d7d1fb7c8a77d7722468fda6737c36ecd760315402"
+      }
+    },
+    {
+      "case": "object-fixed-batch",
+      "status": "observed",
+      "trace": [
+        [
+          "first"
+        ],
+        [
+          "later"
+        ]
+      ],
+      "states": {
+        "later-first": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "later-second": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\object-fixed-batch.player.log",
+        "logSHA256": "6d8e0f251c7700b18f54c98d4fe1ad25ccb3109b6c6def8b39fb50a71fd99c28"
+      }
+    },
+    {
+      "case": "object-nested-flush",
+      "status": "observed",
+      "trace": [
+        [
+          "first",
+          false
+        ],
+        [
+          "first",
+          true
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "result": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\object-nested-flush.player.log",
+        "logSHA256": "f85e3ade0b374dffbeaa088e5b65d1f1a6601218c0e6a57a93296a6133097a29"
+      }
+    },
+    {
+      "case": "object-immediate-queued",
+      "status": "observed",
+      "trace": [
+        [
+          "pre"
+        ]
+      ],
+      "states": {
+        "result": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\object-immediate-queued.player.log",
+        "logSHA256": "a5d13fd08e619c19f23892565fa6fe7e6b9c15c34b5c295f02d714f817056dc8"
+      }
+    },
+    {
+      "case": "component-construction",
+      "status": "observed",
+      "trace": [
+        [
+          "added",
+          true
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "component"
+        },
+        "standalone": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "identity": true
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\component-construction.player.log",
+        "logSHA256": "139f1003dbbf150f4748382e0da9212d6478a16b6dc43b8ae2a0a79de12bbcf2"
+      }
+    },
+    {
+      "case": "component-constructor-error",
+      "status": "observed",
+      "trace": [
+        [
+          "constructor"
+        ],
+        [
+          "add",
+          "throw",
+          "sentinel"
+        ]
+      ],
+      "states": {
+        "node": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": false,
+          "activeInHierarchy": false,
+          "parent": "R1 baseline",
+          "children": [],
+          "components": []
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\component-constructor-error.player.log",
+        "logSHA256": "2f782899ee6b0da80e289b7827ed87ed468b350d53499e9763e0dde736e2de95"
+      }
+    },
+    {
+      "case": "component-mount-events",
+      "status": "observed",
+      "trace": [
+        [
+          "added",
+          true
+        ],
+        [
+          "preload",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "load",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "enable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "disable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 59396,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "destroy",
+          "script",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "removed",
+          false
+        ],
+        [
+          "flush-first",
+          "return",
+          "undefined"
+        ],
+        [
+          "flush-retry",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "component"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 57348,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "first": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "nodeFirst": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": true,
+          "activeInHierarchy": true,
+          "parent": "R1 baseline",
+          "children": [],
+          "components": []
+        },
+        "retry": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "nodeRetry": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": true,
+          "activeInHierarchy": true,
+          "parent": "R1 baseline",
+          "children": [],
+          "components": []
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\component-mount-events.player.log",
+        "logSHA256": "27fef7e1785694356dcf8b181a744657f2a2683df19735681212096f1550ff60"
+      }
+    },
+    {
+      "case": "component-disabled-load",
+      "status": "observed",
+      "trace": [
+        [
+          "added",
+          true
+        ],
+        [
+          "preload",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": false,
+            "enabledInHierarchy": false,
+            "node": "component"
+          }
+        ],
+        [
+          "load",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": false,
+            "enabledInHierarchy": false,
+            "node": "component"
+          }
+        ],
+        [
+          "enable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "component"
+        },
+        "disabled-loaded": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 57344,
+          "enabled": false,
+          "enabledInHierarchy": false,
+          "node": "component"
+        },
+        "enabled": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\component-disabled-load.player.log",
+        "logSHA256": "801cb88e44ed1cfcb6883aee2c73fb5bb0d725c54d7c9b9d72e250cfe89c152e"
+      }
+    },
+    {
+      "case": "component-unloaded-destroy",
+      "status": "observed",
+      "trace": [
+        [
+          "added",
+          true
+        ],
+        [
+          "destroy",
+          "return",
+          true
+        ],
+        [
+          "removed",
+          false
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "component"
+        },
+        "result": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\component-unloaded-destroy.player.log",
+        "logSHA256": "0bc7f895e7acc079e0ed91e4680feb240c7210c35d097a3afcec99367d890c94"
+      }
+    },
+    {
+      "case": "component-normal-destroy",
+      "status": "observed",
+      "trace": [
+        [
+          "added",
+          true
+        ],
+        [
+          "preload",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "load",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "enable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "disable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 59396,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "destroy",
+          "script",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "removed",
+          false
+        ],
+        [
+          "flush-first",
+          "return",
+          "undefined"
+        ],
+        [
+          "flush-retry",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "component"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 57348,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "first": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "nodeFirst": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": true,
+          "activeInHierarchy": true,
+          "parent": "R1 baseline",
+          "children": [],
+          "components": []
+        },
+        "retry": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "nodeRetry": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": true,
+          "activeInHierarchy": true,
+          "parent": "R1 baseline",
+          "children": [],
+          "components": []
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\component-normal-destroy.player.log",
+        "logSHA256": "9a9150b67ddd28594ae79069cde9747152573cdfabd1717f5b3f097a0f282bbb"
+      }
+    },
+    {
+      "case": "component-destroy-error-retry",
+      "status": "observed",
+      "trace": [
+        [
+          "added",
+          true
+        ],
+        [
+          "preload",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "load",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "enable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "disable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 59396,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "destroy",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "flush-first",
+          "throw",
+          "sentinel"
+        ],
+        [
+          "destroy",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "removed",
+          false
+        ],
+        [
+          "flush-retry",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "component"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 57348,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "first": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 57348,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "nodeFirst": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": true,
+          "activeInHierarchy": true,
+          "parent": "R1 baseline",
+          "children": [],
+          "components": [
+            "script"
+          ]
+        },
+        "retry": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "nodeRetry": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": true,
+          "activeInHierarchy": true,
+          "parent": "R1 baseline",
+          "children": [],
+          "components": []
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\component-destroy-error-retry.player.log",
+        "logSHA256": "c225131806203a0a892a0a261e51a2288791acae472fc0224b6b7cc56aa04dcd"
+      }
+    },
+    {
+      "case": "component-pre-error-retry",
+      "status": "observed",
+      "trace": [
+        [
+          "added",
+          true
+        ],
+        [
+          "preload",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "load",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "enable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "disable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 59396,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "pre",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "flush-first",
+          "throw",
+          "sentinel"
+        ],
+        [
+          "pre",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "destroy",
+          "script",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "removed",
+          false
+        ],
+        [
+          "flush-retry",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "component"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 57348,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "first": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 57348,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "nodeFirst": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": true,
+          "activeInHierarchy": true,
+          "parent": "R1 baseline",
+          "children": [],
+          "components": [
+            "script"
+          ]
+        },
+        "retry": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "nodeRetry": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": true,
+          "activeInHierarchy": true,
+          "parent": "R1 baseline",
+          "children": [],
+          "components": []
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\component-pre-error-retry.player.log",
+        "logSHA256": "3716cfbe1bed21905743cd513af832cc284a0cdaa41f7e33a18458d39bed7729"
+      }
+    },
+    {
+      "case": "component-disable-error-request",
+      "status": "observed",
+      "trace": [
+        [
+          "added",
+          true
+        ],
+        [
+          "preload",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "load",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "enable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "disable",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 59396,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "destroy-first",
+          "throw",
+          "sentinel"
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "disable",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 59396,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "flush-first",
+          "throw",
+          "sentinel"
+        ],
+        [
+          "disable",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 59396,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "destroy",
+          "script",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "removed",
+          false
+        ],
+        [
+          "flush-retry",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "component"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 59396,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "first": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 59396,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "nodeFirst": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": true,
+          "activeInHierarchy": true,
+          "parent": "R1 baseline",
+          "children": [],
+          "components": [
+            "script"
+          ]
+        },
+        "retry": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "nodeRetry": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": true,
+          "activeInHierarchy": true,
+          "parent": "R1 baseline",
+          "children": [],
+          "components": []
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\component-disable-error-request.player.log",
+        "logSHA256": "fc1838a8ff958b83707879f1fc2cb1759f101cfd3b581185af076721e51af9ca"
+      }
+    },
+    {
+      "case": "component-disable-error-immediate",
+      "status": "observed",
+      "trace": [
+        [
+          "added",
+          true
+        ],
+        [
+          "preload",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "load",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "enable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "disable",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "immediate-first",
+          "throw",
+          "sentinel"
+        ],
+        [
+          "disable",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "destroy",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "removed",
+          false
+        ],
+        [
+          "immediate-retry",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "component"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "first": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "nodeFirst": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": true,
+          "activeInHierarchy": true,
+          "parent": "R1 baseline",
+          "children": [],
+          "components": [
+            "script"
+          ]
+        },
+        "retry": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57345,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "nodeRetry": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": true,
+          "activeInHierarchy": true,
+          "parent": "R1 baseline",
+          "children": [],
+          "components": []
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\component-disable-error-immediate.player.log",
+        "logSHA256": "942de91bf6375ca144600ade721bc4a8307ca4faf8d88afc35b2fea914545aaf"
+      }
+    },
+    {
+      "case": "component-removed-error",
+      "status": "observed",
+      "trace": [
+        [
+          "added",
+          true
+        ],
+        [
+          "preload",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "load",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "enable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "disable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 59396,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "destroy",
+          "script",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "removed",
+          false
+        ],
+        [
+          "flush-first",
+          "throw",
+          "sentinel"
+        ],
+        [
+          "destroy",
+          "script",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "flush-retry",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "component"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 57348,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "first": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 57348,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "nodeFirst": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": true,
+          "activeInHierarchy": true,
+          "parent": "R1 baseline",
+          "children": [],
+          "components": []
+        },
+        "retry": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "nodeRetry": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": true,
+          "activeInHierarchy": true,
+          "parent": "R1 baseline",
+          "children": [],
+          "components": []
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\component-removed-error.player.log",
+        "logSHA256": "1cdb7c2a2a9c29e332c8cd783f1ef42e2616d08fa65aac469bfe67c126d33546"
+      }
+    },
+    {
+      "case": "component-self-disable",
+      "status": "observed",
+      "trace": [
+        [
+          "added",
+          true
+        ],
+        [
+          "preload",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "load",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "self-disable"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "component"
+        },
+        "result": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": false,
+          "enabledInHierarchy": false,
+          "node": "component"
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\component-self-disable.player.log",
+        "logSHA256": "7a9fbe1ea7f3c430971048a6c69689ec9dbcc1a8fd9e626c3c8c581e5cfc8523"
+      }
+    },
+    {
+      "case": "activation-preload-batch-error",
+      "status": "observed",
+      "trace": [
+        [
+          "thrower",
+          "__preload"
+        ],
+        [
+          "later-load",
+          "activation",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "activation"
+          }
+        ],
+        [
+          "later-enable",
+          "activation",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "activation"
+          }
+        ],
+        [
+          "activate",
+          "return",
+          "undefined"
+        ],
+        [
+          "deactivate",
+          "return",
+          "undefined"
+        ],
+        [
+          "later-enable",
+          "activation",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "activation"
+          }
+        ],
+        [
+          "reactivate",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "failed": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterFailure": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe",
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        },
+        "recovered": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterRecovery": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe",
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\activation-preload-batch-error.player.log",
+        "logSHA256": "6090cdc618f77912d697b0a9ac64418f5ac99f7aea04d1236d13aee6996a03ea"
+      }
+    },
+    {
+      "case": "activation-preload-direct-error",
+      "status": "observed",
+      "trace": [
+        [
+          "thrower",
+          "__preload"
+        ],
+        [
+          "add",
+          "throw",
+          "sentinel"
+        ],
+        [
+          "deactivate",
+          "return",
+          "undefined"
+        ],
+        [
+          "reactivate",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "failed": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 8192,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterFailure": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        },
+        "recovered": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterRecovery": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\activation-preload-direct-error.player.log",
+        "logSHA256": "1cb6ae5b73032cca5131e06bed8d3386e5c9227310015f8d5a8cd14462bdeee6"
+      }
+    },
+    {
+      "case": "activation-load-batch-error",
+      "status": "observed",
+      "trace": [
+        [
+          "thrower",
+          "onLoad"
+        ],
+        [
+          "later-load",
+          "activation",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "activation"
+          }
+        ],
+        [
+          "later-enable",
+          "activation",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "activation"
+          }
+        ],
+        [
+          "activate",
+          "return",
+          "undefined"
+        ],
+        [
+          "deactivate",
+          "return",
+          "undefined"
+        ],
+        [
+          "later-enable",
+          "activation",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "activation"
+          }
+        ],
+        [
+          "reactivate",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "failed": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterFailure": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe",
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        },
+        "recovered": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterRecovery": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe",
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\activation-load-batch-error.player.log",
+        "logSHA256": "b341dec72fcc6a136f216e5c436820823c62551bebec5efe320a963a1b9cfdd6"
+      }
+    },
+    {
+      "case": "activation-load-direct-error",
+      "status": "observed",
+      "trace": [
+        [
+          "thrower",
+          "onLoad"
+        ],
+        [
+          "add",
+          "throw",
+          "sentinel"
+        ],
+        [
+          "deactivate",
+          "return",
+          "undefined"
+        ],
+        [
+          "reactivate",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "failed": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 40960,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterFailure": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        },
+        "recovered": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 43008,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterRecovery": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\activation-load-direct-error.player.log",
+        "logSHA256": "379504277f072cd118e3af2b25a562281e6c423a805a094fa260e39bb259d3cb"
+      }
+    },
+    {
+      "case": "activation-enable-batch-error",
+      "status": "observed",
+      "trace": [
+        [
+          "later-load",
+          "activation",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "activation"
+          }
+        ],
+        [
+          "thrower",
+          "onEnable"
+        ],
+        [
+          "activate",
+          "throw",
+          "sentinel"
+        ],
+        [
+          "deactivate",
+          "return",
+          "undefined"
+        ],
+        [
+          "thrower",
+          "onEnable"
+        ],
+        [
+          "later-enable",
+          "activation",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "activation"
+          }
+        ],
+        [
+          "reactivate",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "failed": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 57344,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterFailure": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe",
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        },
+        "recovered": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterRecovery": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe",
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\activation-enable-batch-error.player.log",
+        "logSHA256": "29a05dec581f8d8b9f53b957a22fafc29ac671b49c31c34b28900b7b003b0f30"
+      }
+    },
+    {
+      "case": "activation-enable-direct-error",
+      "status": "observed",
+      "trace": [
+        [
+          "thrower",
+          "onEnable"
+        ],
+        [
+          "add",
+          "throw",
+          "sentinel"
+        ],
+        [
+          "deactivate",
+          "return",
+          "undefined"
+        ],
+        [
+          "thrower",
+          "onEnable"
+        ],
+        [
+          "reactivate",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "failed": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 57344,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterFailure": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        },
+        "recovered": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterRecovery": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\activation-enable-direct-error.player.log",
+        "logSHA256": "8e8e74fe619dd539b260be016bbebffa0a5dc952140b3c6d000af016b8614e4d"
+      }
+    },
+    {
+      "case": "activation-cancel",
+      "status": "observed",
+      "trace": [
+        [
+          "cancel"
+        ],
+        [
+          "activate",
+          "return",
+          "undefined"
+        ],
+        [
+          "later-load",
+          "activation",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "activation"
+          }
+        ],
+        [
+          "later-enable",
+          "activation",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "activation"
+          }
+        ],
+        [
+          "reactivate",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "cancelled": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 8192,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "activation"
+        },
+        "retried": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\activation-cancel.player.log",
+        "logSHA256": "2262787ca41e69658ab32110f45ec4c8f043c949f75fa2b236e95eb6a2d1024a"
+      }
+    },
+    {
+      "case": "activation-enable-error-recovery",
+      "status": "observed",
+      "trace": [
+        [
+          "later-load",
+          "activation",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "activation"
+          }
+        ],
+        [
+          "thrower",
+          "onEnable"
+        ],
+        [
+          "activate",
+          "throw",
+          "sentinel"
+        ],
+        [
+          "deactivate",
+          "return",
+          "undefined"
+        ],
+        [
+          "thrower",
+          "onEnable"
+        ],
+        [
+          "later-enable",
+          "activation",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "activation"
+          }
+        ],
+        [
+          "reactivate",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "failed": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 57344,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterFailure": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe",
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        },
+        "recovered": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "activation"
+        },
+        "afterRecovery": {
+          "node": {
+            "valid": true,
+            "strictValid": true,
+            "flags": 0,
+            "active": true,
+            "activeInHierarchy": true,
+            "parent": "R1 baseline",
+            "children": [],
+            "components": [
+              "Probe",
+              "Probe"
+            ]
+          },
+          "taskDepth": 0
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\activation-enable-error-recovery.player.log",
+        "logSHA256": "0f6504baae88d23de3fe4f68c12edbcbeaa82ec0654fde495bbdb049f4dffd25"
+      }
+    },
+    {
+      "case": "frame-normal-order",
+      "status": "observed",
+      "trace": [
+        [
+          "start",
+          "first"
+        ],
+        [
+          "start",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "update",
+          "first"
+        ],
+        [
+          "update",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "system-update"
+        ],
+        [
+          "late",
+          "first"
+        ],
+        [
+          "late",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "frame-1",
+          "return",
+          "undefined"
+        ],
+        [
+          "update",
+          "first"
+        ],
+        [
+          "update",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "system-update"
+        ],
+        [
+          "late",
+          "first"
+        ],
+        [
+          "late",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "frame-2",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "after-first-frame": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 124928,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "frames"
+        },
+        "after-second-frame": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 124928,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "frames"
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\frame-normal-order.player.log",
+        "logSHA256": "64690efd9b4093d54ebf50ba76d5538fb386cbdce414bfa51b9a9fbcd19b7e9e"
+      }
+    },
+    {
+      "case": "frame-start-error",
+      "status": "observed",
+      "trace": [
+        [
+          "start",
+          "first"
+        ],
+        [
+          "start",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "update",
+          "first"
+        ],
+        [
+          "update",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "system-update"
+        ],
+        [
+          "late",
+          "first"
+        ],
+        [
+          "late",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "frame-1",
+          "return",
+          "undefined"
+        ],
+        [
+          "update",
+          "first"
+        ],
+        [
+          "update",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "system-update"
+        ],
+        [
+          "late",
+          "first"
+        ],
+        [
+          "late",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "frame-2",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "after-first-frame": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 124928,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "frames"
+        },
+        "after-second-frame": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 124928,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "frames"
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\frame-start-error.player.log",
+        "logSHA256": "9ebf521ab6379492c903a81e87bc93648dbcb8ce4833d31b82b795d4ecbbc4db"
+      }
+    },
+    {
+      "case": "frame-update-error",
+      "status": "observed",
+      "trace": [
+        [
+          "start",
+          "first"
+        ],
+        [
+          "start",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "update",
+          "first"
+        ],
+        [
+          "update",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "system-update"
+        ],
+        [
+          "late",
+          "first"
+        ],
+        [
+          "late",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "frame-1",
+          "return",
+          "undefined"
+        ],
+        [
+          "update",
+          "first"
+        ],
+        [
+          "update",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "system-update"
+        ],
+        [
+          "late",
+          "first"
+        ],
+        [
+          "late",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "frame-2",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "after-first-frame": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 124928,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "frames"
+        },
+        "after-second-frame": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 124928,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "frames"
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\frame-update-error.player.log",
+        "logSHA256": "91e397fca0c2326d07f4874a09a099be569c3bc2c1ec879bbd7be3d69999d40f"
+      }
+    },
+    {
+      "case": "frame-late-error",
+      "status": "observed",
+      "trace": [
+        [
+          "start",
+          "first"
+        ],
+        [
+          "start",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "update",
+          "first"
+        ],
+        [
+          "update",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "system-update"
+        ],
+        [
+          "late",
+          "first"
+        ],
+        [
+          "late",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "frame-1",
+          "return",
+          "undefined"
+        ],
+        [
+          "update",
+          "first"
+        ],
+        [
+          "update",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "system-update"
+        ],
+        [
+          "late",
+          "first"
+        ],
+        [
+          "late",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "frame-2",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "after-first-frame": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 124928,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "frames"
+        },
+        "after-second-frame": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 124928,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "frames"
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\frame-late-error.player.log",
+        "logSHA256": "d41b368f51a0b915983be4ec51da84ddaed8c0b5454c08e47d6e1274645cea4a"
+      }
+    },
+    {
+      "case": "frame-add-during-update",
+      "status": "observed",
+      "trace": [
+        [
+          "start",
+          "first"
+        ],
+        [
+          "start",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "update",
+          "first"
+        ],
+        [
+          "update",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "system-update"
+        ],
+        [
+          "late",
+          "first"
+        ],
+        [
+          "late",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "spawn-start",
+          "frames",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "frame-1",
+          "return",
+          "undefined"
+        ],
+        [
+          "update",
+          "first"
+        ],
+        [
+          "update",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "spawn-update",
+          "frames",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "system-update"
+        ],
+        [
+          "late",
+          "first"
+        ],
+        [
+          "late",
+          "last",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "spawn-late",
+          "frames",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 124928,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "frames"
+          }
+        ],
+        [
+          "frame-2",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "after-first-frame": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 124928,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "frames"
+        },
+        "after-second-frame": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 124928,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "frames"
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\frame-add-during-update.player.log",
+        "logSHA256": "543b94ae01dd0751acda165e1e44c2271688b0c3f2f7beda5f4e26cbdd020718"
+      }
+    },
+    {
+      "case": "component-timers",
+      "status": "observed",
+      "trace": [
+        [
+          "added",
+          true
+        ],
+        [
+          "preload",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "load",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "enable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "disable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": false,
+            "enabledInHierarchy": false,
+            "node": "component"
+          }
+        ],
+        [
+          "enable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "disable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 59396,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "destroy",
+          "script",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "removed",
+          false
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "component"
+        },
+        "scheduled": true,
+        "paused": true,
+        "resumed": true,
+        "scheduledAfterDestroy": false
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\component-timers.player.log",
+        "logSHA256": "d02c157d471f016cd82faf16eed33b4205ecbeb5745d33ce8ceb33729ac9e731"
+      }
+    },
+    {
+      "case": "node-destroy-order",
+      "status": "observed",
+      "trace": [
+        [
+          "disable",
+          "parent-component",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "parent"
+          }
+        ],
+        [
+          "disable",
+          "child-component",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "child"
+          }
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "node-event",
+          "parent",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 132,
+            "active": false,
+            "activeInHierarchy": false,
+            "parent": "R1 baseline",
+            "children": [
+              "child"
+            ],
+            "components": [
+              "parent-component"
+            ]
+          }
+        ],
+        [
+          "node-event",
+          "child"
+        ],
+        [
+          "destroy",
+          "child-component",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "child"
+          }
+        ],
+        [
+          "destroy",
+          "parent-component",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "parent"
+          }
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4,
+          "active": false,
+          "activeInHierarchy": false,
+          "parent": "R1 baseline",
+          "children": [
+            "child"
+          ],
+          "components": [
+            "parent-component"
+          ]
+        },
+        "parent-result": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 133,
+          "active": false,
+          "activeInHierarchy": false,
+          "parent": null,
+          "children": null,
+          "components": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          }
+        },
+        "child-result": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 129,
+          "active": true,
+          "activeInHierarchy": false,
+          "parent": null,
+          "children": null,
+          "components": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          }
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\node-destroy-order.player.log",
+        "logSHA256": "c7faead36aac2dbde010fc08b2de1b8d341f2404f999b167dd0fd66c1c99bd45"
+      }
+    },
+    {
+      "case": "node-destroy-event-error",
+      "status": "observed",
+      "trace": [
+        [
+          "disable",
+          "parent-component",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "parent"
+          }
+        ],
+        [
+          "disable",
+          "child-component",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "child"
+          }
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "node-event",
+          "parent",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 132,
+            "active": false,
+            "activeInHierarchy": false,
+            "parent": "R1 baseline",
+            "children": [
+              "child"
+            ],
+            "components": [
+              "parent-component"
+            ]
+          }
+        ],
+        [
+          "flush",
+          "throw",
+          "sentinel"
+        ]
+      ],
+      "states": {
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4,
+          "active": false,
+          "activeInHierarchy": false,
+          "parent": "R1 baseline",
+          "children": [
+            "child"
+          ],
+          "components": [
+            "parent-component"
+          ]
+        },
+        "parent-result": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 132,
+          "active": false,
+          "activeInHierarchy": false,
+          "parent": "R1 baseline",
+          "children": [
+            "child"
+          ],
+          "components": [
+            "parent-component"
+          ]
+        },
+        "child-result": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": true,
+          "activeInHierarchy": false,
+          "parent": "parent",
+          "children": [],
+          "components": [
+            "child-component"
+          ]
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\node-destroy-event-error.player.log",
+        "logSHA256": "8ceabee4d3a6ae26712e0d98b46684caf6c8836a2a55e4b6bec2e846743b7bc9"
+      }
+    },
+    {
+      "case": "node-destroy-mutates-children",
+      "status": "observed",
+      "trace": [
+        [
+          "disable",
+          "parent-component",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "parent"
+          }
+        ],
+        [
+          "disable",
+          "child-component",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "child"
+          }
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "node-event",
+          "parent",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 132,
+            "active": false,
+            "activeInHierarchy": false,
+            "parent": "R1 baseline",
+            "children": [
+              "child"
+            ],
+            "components": [
+              "parent-component"
+            ]
+          }
+        ],
+        [
+          "node-event",
+          "child"
+        ],
+        [
+          "destroy",
+          "child-component",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "child"
+          }
+        ],
+        [
+          "destroy",
+          "parent-component",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "parent"
+          }
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4,
+          "active": false,
+          "activeInHierarchy": false,
+          "parent": "R1 baseline",
+          "children": [
+            "child"
+          ],
+          "components": [
+            "parent-component"
+          ]
+        },
+        "parent-result": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 133,
+          "active": false,
+          "activeInHierarchy": false,
+          "parent": null,
+          "children": null,
+          "components": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          }
+        },
+        "child-result": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 129,
+          "active": true,
+          "activeInHierarchy": false,
+          "parent": null,
+          "children": null,
+          "components": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          }
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\node-destroy-mutates-children.player.log",
+        "logSHA256": "7fed38372455648bb9aaeb7209edabb9108b90f35c0c5bbec0ee47a0d0a11d9a"
+      }
+    },
+    {
+      "case": "scene-destroy",
+      "status": "observed",
+      "trace": [
+        [
+          "load",
+          "scene-child",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "scene-child"
+          }
+        ],
+        [
+          "enable",
+          "scene-child",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "scene-child"
+          }
+        ],
+        [
+          "disable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "scene-child"
+          }
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "destroy",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "scene-child"
+          }
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4,
+          "active": false,
+          "activeInHierarchy": false,
+          "parent": null,
+          "children": [
+            "scene-child"
+          ],
+          "components": []
+        },
+        "old-scene": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 133,
+          "active": false,
+          "activeInHierarchy": false,
+          "parent": null,
+          "children": null,
+          "components": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          }
+        },
+        "child": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 129,
+          "active": false,
+          "activeInHierarchy": false,
+          "parent": null,
+          "children": null,
+          "components": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          }
+        },
+        "currentScene": null
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\scene-destroy.player.log",
+        "logSHA256": "c6b63e3663a2b4de19a8f509ffe0ca6b8d2875b61901166af5e804fba4a26465"
+      }
+    },
+    {
+      "case": "scene-replace",
+      "status": "observed",
+      "trace": [
+        [
+          "load",
+          "scene-child",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "scene-child"
+          }
+        ],
+        [
+          "enable",
+          "scene-child",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "scene-child"
+          }
+        ],
+        [
+          "disable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "scene-child"
+          }
+        ],
+        [
+          "destroy",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": false,
+            "node": "scene-child"
+          }
+        ],
+        [
+          "replace",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "old-scene": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 133,
+          "active": false,
+          "activeInHierarchy": false,
+          "parent": null,
+          "children": null,
+          "components": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          }
+        },
+        "child": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 129,
+          "active": false,
+          "activeInHierarchy": false,
+          "parent": null,
+          "children": null,
+          "components": {
+            "threw": "Cannot read properties of null (reading 'length')"
+          }
+        },
+        "currentScene": "replacement"
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\scene-replace.player.log",
+        "logSHA256": "f830d90237975517f495e069376c8a77c1daeb6b098e9201b4c38bd7197636ef"
+      }
+    },
+    {
+      "case": "clone-lifecycle",
+      "status": "observed",
+      "trace": [
+        [
+          "load",
+          "source",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "source"
+          }
+        ],
+        [
+          "enable",
+          "source",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "source"
+          }
+        ],
+        [
+          "start",
+          "source",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "source"
+          }
+        ],
+        [
+          "system-update"
+        ],
+        [
+          "frame",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "clone-before-mount": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": false,
+          "activeInHierarchy": false,
+          "parent": null,
+          "children": [],
+          "components": [
+            "Probe"
+          ]
+        },
+        "clone-after-activate": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": true,
+          "activeInHierarchy": true,
+          "parent": "R1 baseline",
+          "children": [],
+          "components": [
+            "Probe"
+          ]
+        },
+        "identities": {
+          "nodeDistinct": true,
+          "scriptDistinct": true
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\clone-lifecycle.player.log",
+        "logSHA256": "9d91afc7de02225f2e2ab9fe1d61496ca411c43806a677ab57127a7ab5c60831"
+      }
+    },
+    {
+      "case": "prefab-instantiate",
+      "status": "observed",
+      "trace": [
+        [
+          "load",
+          "source",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "source"
+          }
+        ],
+        [
+          "enable",
+          "source",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "source"
+          }
+        ],
+        [
+          "start",
+          "source",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 59392,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "source"
+          }
+        ],
+        [
+          "system-update"
+        ],
+        [
+          "frame",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "clone-before-mount": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": false,
+          "activeInHierarchy": false,
+          "parent": null,
+          "children": [],
+          "components": [
+            "Probe"
+          ]
+        },
+        "clone-after-activate": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": true,
+          "activeInHierarchy": true,
+          "parent": "R1 baseline",
+          "children": [],
+          "components": [
+            "Probe"
+          ]
+        },
+        "identities": {
+          "nodeDistinct": true,
+          "scriptDistinct": true
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\prefab-instantiate.player.log",
+        "logSHA256": "453e87e67c372d27e55fcca7fb3e64beb72bd03d16389c9952a5c65fba56ac1b"
+      }
+    },
+    {
+      "case": "asset-shared-reference",
+      "status": "observed",
+      "trace": [],
+      "states": {
+        "after-one-owner": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "texture-after-one": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "shared": true,
+        "after-both-owners": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "texture-after-both": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-shared-reference.player.log",
+        "logSHA256": "84eb190fe4cbfab081f406eeb45006d649010db0c6a2cfc009b01a85dbbdac2f"
+      }
+    },
+    {
+      "case": "asset-Asset",
+      "status": "observed",
+      "trace": [
+        [
+          "addRef",
+          "return",
+          1
+        ],
+        [
+          "decRef-no-auto",
+          "return",
+          0
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ],
+        [
+          "destroy-after",
+          "return",
+          false
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "refInitial": 0,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-Asset.player.log",
+        "logSHA256": "555132a3ac6ca5f8e28862eaad09638e1f7b5bbc08c13cc9d1c683add9a8835f"
+      }
+    },
+    {
+      "case": "asset-BufferAsset",
+      "status": "observed",
+      "trace": [
+        [
+          "addRef",
+          "return",
+          1
+        ],
+        [
+          "decRef-no-auto",
+          "return",
+          0
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ],
+        [
+          "destroy-after",
+          "return",
+          false
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "refInitial": 0,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-BufferAsset.player.log",
+        "logSHA256": "6ed3ec154d2187c1bd907fdabe834379c5710408c3282c74241e3401fca5d645"
+      }
+    },
+    {
+      "case": "asset-TextAsset",
+      "status": "observed",
+      "trace": [
+        [
+          "addRef",
+          "return",
+          1
+        ],
+        [
+          "decRef-no-auto",
+          "return",
+          0
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ],
+        [
+          "destroy-after",
+          "return",
+          false
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "refInitial": 0,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-TextAsset.player.log",
+        "logSHA256": "0de44972cb4734350f248b049824ac68a9493df90f898cc4ee64ffbb476cbf06"
+      }
+    },
+    {
+      "case": "asset-JsonAsset",
+      "status": "observed",
+      "trace": [
+        [
+          "addRef",
+          "return",
+          1
+        ],
+        [
+          "decRef-no-auto",
+          "return",
+          0
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ],
+        [
+          "destroy-after",
+          "return",
+          false
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "refInitial": 0,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-JsonAsset.player.log",
+        "logSHA256": "d7c5bd91ff1f86830e126912e7243be63118225f73a1c5250420aac69206c108"
+      }
+    },
+    {
+      "case": "asset-ImageAsset",
+      "status": "observed",
+      "trace": [
+        [
+          "addRef",
+          "return",
+          1
+        ],
+        [
+          "decRef-no-auto",
+          "return",
+          0
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ],
+        [
+          "destroy-after",
+          "return",
+          false
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "refInitial": 0,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-ImageAsset.player.log",
+        "logSHA256": "2bbd1fd4fa3a594b1b44ab1979e0a161aab2839af4984af01b9f755ee1d9b7a9"
+      }
+    },
+    {
+      "case": "asset-TextureBase",
+      "status": "unavailable",
+      "reason": "Not exported by the selected feature build",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-TextureBase.player.log",
+        "logSHA256": "ef83e9647bffdb92a35fb2cb102af42f8fa9d53d3d5d5b5f14b85ac8d7313b4c"
+      }
+    },
+    {
+      "case": "asset-SimpleTexture",
+      "status": "unavailable",
+      "reason": "Not exported by the selected feature build",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-SimpleTexture.player.log",
+        "logSHA256": "48f5b66bef8c11f0cec9ef686693de453dfca2ccad527b5fd4d73b5cf290ca3b"
+      }
+    },
+    {
+      "case": "asset-Texture2D",
+      "status": "observed",
+      "trace": [
+        [
+          "addRef",
+          "return",
+          1
+        ],
+        [
+          "decRef-no-auto",
+          "return",
+          0
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ],
+        [
+          "destroy-after",
+          "return",
+          false
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "refInitial": 0,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-Texture2D.player.log",
+        "logSHA256": "afb65f45b1476548d708ff517da43e320c117afefb324fdfc823a4c60e221029"
+      }
+    },
+    {
+      "case": "asset-TextureCube",
+      "status": "observed",
+      "trace": [
+        [
+          "addRef",
+          "return",
+          1
+        ],
+        [
+          "decRef-no-auto",
+          "return",
+          0
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ],
+        [
+          "destroy-after",
+          "return",
+          false
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "refInitial": 0,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-TextureCube.player.log",
+        "logSHA256": "919784920cdf0599a8b345b4890979f8b49a0e206edae9a4b450be80d6439577"
+      }
+    },
+    {
+      "case": "asset-RenderTexture",
+      "status": "observed",
+      "trace": [
+        [
+          "addRef",
+          "return",
+          1
+        ],
+        [
+          "decRef-no-auto",
+          "return",
+          0
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ],
+        [
+          "destroy-after",
+          "return",
+          false
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "refInitial": 0,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-RenderTexture.player.log",
+        "logSHA256": "d2cfd00ebd21231f8e7fc0b92c977a68be4cecfe652afecce9f626490158821b"
+      }
+    },
+    {
+      "case": "asset-SpriteFrame",
+      "status": "observed",
+      "trace": [
+        [
+          "addRef",
+          "return",
+          1
+        ],
+        [
+          "decRef-no-auto",
+          "return",
+          0
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ],
+        [
+          "destroy-after",
+          "return",
+          false
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "refInitial": 0,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-SpriteFrame.player.log",
+        "logSHA256": "1cfa49cfa9ac4df47cdbf06bd32c5985335d494774bd3b4c1b7f524303939a8b"
+      }
+    },
+    {
+      "case": "asset-SpriteAtlas",
+      "status": "observed",
+      "trace": [
+        [
+          "addRef",
+          "return",
+          1
+        ],
+        [
+          "decRef-no-auto",
+          "return",
+          0
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ],
+        [
+          "destroy-after",
+          "return",
+          false
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "refInitial": 0,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-SpriteAtlas.player.log",
+        "logSHA256": "a0d0e6dc6c3c3b91a9094a6f0d8d64f8e344c12c3ca9390b1e1f9cca25727b57"
+      }
+    },
+    {
+      "case": "asset-Font",
+      "status": "observed",
+      "trace": [
+        [
+          "addRef",
+          "return",
+          1
+        ],
+        [
+          "decRef-no-auto",
+          "return",
+          0
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ],
+        [
+          "destroy-after",
+          "return",
+          false
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "refInitial": 0,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-Font.player.log",
+        "logSHA256": "55d5ec276433bd5e3ae5c50aa69345c28beb2f58613915d4cb3867a60d3c618d"
+      }
+    },
+    {
+      "case": "asset-TTFFont",
+      "status": "observed",
+      "trace": [
+        [
+          "addRef",
+          "return",
+          1
+        ],
+        [
+          "decRef-no-auto",
+          "return",
+          0
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ],
+        [
+          "destroy-after",
+          "return",
+          false
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "refInitial": 0,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-TTFFont.player.log",
+        "logSHA256": "b162b0375fdb127b74eba68a95f5be9a7f792b3d69f3906cbe02110630273e69"
+      }
+    },
+    {
+      "case": "asset-BitmapFont",
+      "status": "observed",
+      "trace": [
+        [
+          "addRef",
+          "return",
+          1
+        ],
+        [
+          "decRef-no-auto",
+          "return",
+          0
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ],
+        [
+          "destroy-after",
+          "return",
+          false
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "refInitial": 0,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-BitmapFont.player.log",
+        "logSHA256": "6e86d7a036d5b721f1b0875ab8bb0c6be029796caa4f10d4c49e41edb6e8ef24"
+      }
+    },
+    {
+      "case": "asset-LabelAtlas",
+      "status": "observed",
+      "trace": [
+        [
+          "addRef",
+          "return",
+          1
+        ],
+        [
+          "decRef-no-auto",
+          "return",
+          0
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ],
+        [
+          "destroy-after",
+          "return",
+          false
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "refInitial": 0,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-LabelAtlas.player.log",
+        "logSHA256": "a7ca94378e0046e01ecd7e36f22ae4e22352fd51d666e23f5b08baf75436094d"
+      }
+    },
+    {
+      "case": "asset-Material",
+      "status": "observed",
+      "trace": [
+        [
+          "addRef",
+          "return",
+          1
+        ],
+        [
+          "decRef-no-auto",
+          "return",
+          0
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ],
+        [
+          "destroy-after",
+          "return",
+          false
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "refInitial": 0,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-Material.player.log",
+        "logSHA256": "4ce7227bf75ff0d4cfe8de9b72a781dd7a94b6cdb2a42d8890f2868db7d29939"
+      }
+    },
+    {
+      "case": "asset-MaterialInstance",
+      "status": "unavailable",
+      "reason": "Not exported by the selected feature build",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-MaterialInstance.player.log",
+        "logSHA256": "b82fe27394b0e70995de33cf82e7c2dddb64fb2652cefd75698ee0c9534eb20a"
+      }
+    },
+    {
+      "case": "asset-EffectAsset",
+      "status": "observed",
+      "trace": [
+        [
+          "addRef",
+          "return",
+          1
+        ],
+        [
+          "decRef-no-auto",
+          "return",
+          0
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ],
+        [
+          "destroy-after",
+          "return",
+          false
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "refInitial": 0,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-EffectAsset.player.log",
+        "logSHA256": "a20afb9bdda860a65d7d755a4167c99818efe96e1a220bb7a9195f7274d531c9"
+      }
+    },
+    {
+      "case": "asset-Prefab",
+      "status": "observed",
+      "trace": [
+        [
+          "addRef",
+          "return",
+          1
+        ],
+        [
+          "decRef-no-auto",
+          "return",
+          0
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ],
+        [
+          "destroy-after",
+          "return",
+          false
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "refInitial": 0,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-Prefab.player.log",
+        "logSHA256": "05cbb6b8dbbfeaa06fe5ea992d7779e00c2f4ceb217671cdd4e92c9c728930ed"
+      }
+    },
+    {
+      "case": "asset-SceneAsset",
+      "status": "observed",
+      "trace": [
+        [
+          "addRef",
+          "return",
+          1
+        ],
+        [
+          "decRef-no-auto",
+          "return",
+          0
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ],
+        [
+          "destroy-after",
+          "return",
+          false
+        ]
+      ],
+      "states": {
+        "initial": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0
+        },
+        "refInitial": 0,
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 4
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 5
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\asset-SceneAsset.player.log",
+        "logSHA256": "08c2829e1bd5efee92115aec5d4f1fab99b26336a4fb1171200cdc79afa8387a"
+      }
+    },
+    {
+      "case": "builtin-UITransform",
+      "status": "observed",
+      "trace": [
+        [
+          "destroy",
+          "return",
+          true
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "builtin"
+        },
+        "disabled": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 57344,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "remainingTypes": []
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\builtin-UITransform.player.log",
+        "logSHA256": "9f78863ec62055728976a994fb7697dcad32cdb28b1a68a505bf5499a2e2e9ee"
+      }
+    },
+    {
+      "case": "builtin-UIOpacity",
+      "status": "observed",
+      "trace": [
+        [
+          "destroy",
+          "return",
+          true
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "builtin"
+        },
+        "disabled": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 57344,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "remainingTypes": []
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\builtin-UIOpacity.player.log",
+        "logSHA256": "018df4e61dcc67b3f84652a49b8359b243216a3f7e3f935f2edd4c1d012512a6"
+      }
+    },
+    {
+      "case": "builtin-Sprite",
+      "status": "observed",
+      "trace": [
+        [
+          "destroy",
+          "return",
+          true
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "builtin"
+        },
+        "disabled": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 57344,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "remainingTypes": [
+          "cc.UITransform"
+        ]
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\builtin-Sprite.player.log",
+        "logSHA256": "5ec8265f372d807b3ad5ca85225d727d61ed6e72c5cd69a3ab828770f5c8b9bf"
+      }
+    },
+    {
+      "case": "builtin-Label",
+      "status": "observed",
+      "trace": [
+        [
+          "destroy",
+          "return",
+          true
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "builtin"
+        },
+        "disabled": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 57344,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "remainingTypes": [
+          "cc.UITransform"
+        ]
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\builtin-Label.player.log",
+        "logSHA256": "bde222f924ba93ca6e57b07568dac62aa3de8dfbeb1e65ec762b155c6050a299"
+      }
+    },
+    {
+      "case": "builtin-Graphics",
+      "status": "observed",
+      "trace": [
+        [
+          "destroy",
+          "return",
+          true
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "builtin"
+        },
+        "disabled": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 57344,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "remainingTypes": [
+          "cc.UITransform"
+        ]
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\builtin-Graphics.player.log",
+        "logSHA256": "f211c6f24d865c86773641bc813075af42ada7d2a421a699dc79a75a61e897a7"
+      }
+    },
+    {
+      "case": "builtin-Mask",
+      "status": "observed",
+      "trace": [
+        [
+          "destroy",
+          "return",
+          true
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "builtin"
+        },
+        "disabled": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 57344,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "remainingTypes": [
+          "cc.UITransform"
+        ]
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\builtin-Mask.player.log",
+        "logSHA256": "18270ddc95df52737685c358bae4ffc4fb89c50709f285fa87b457d42d01d726"
+      }
+    },
+    {
+      "case": "builtin-RichText",
+      "status": "observed",
+      "trace": [
+        [
+          "destroy",
+          "return",
+          true
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "builtin"
+        },
+        "disabled": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 57344,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "remainingTypes": [
+          "cc.UITransform"
+        ]
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\builtin-RichText.player.log",
+        "logSHA256": "565f7eda31b8ac7458d0abd984501486e19db30b74e7aaf2aa547670b3c03e42"
+      }
+    },
+    {
+      "case": "builtin-Camera",
+      "status": "observed",
+      "trace": [
+        [
+          "destroy",
+          "return",
+          true
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "builtin"
+        },
+        "disabled": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 57344,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "remainingTypes": []
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\builtin-Camera.player.log",
+        "logSHA256": "17cc1bcccd060632bc2df8c972a67efd984264ac4bfad7a83bb03cf7d97c0c4e"
+      }
+    },
+    {
+      "case": "builtin-RenderRoot2D",
+      "status": "observed",
+      "trace": [
+        [
+          "destroy",
+          "return",
+          true
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "builtin"
+        },
+        "disabled": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 57344,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "remainingTypes": [
+          "cc.UITransform"
+        ]
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\builtin-RenderRoot2D.player.log",
+        "logSHA256": "8f8058ab58c3888c08d3f537fdeca202f26c7841ca6fe2f7e56aaa796d0ce6dd"
+      }
+    },
+    {
+      "case": "builtin-Canvas",
+      "status": "observed",
+      "trace": [
+        [
+          "destroy",
+          "return",
+          true
+        ],
+        [
+          "flush",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "builtin"
+        },
+        "disabled": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 57344,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "builtin"
+        },
+        "committed": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "remainingTypes": [
+          "cc.UITransform"
+        ]
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-main\\builtin-Canvas.player.log",
+        "logSHA256": "27c85c4f95482082196101119b3ead01bf44df1ae1dc3c10f64ee2de0fa90ad5"
+      }
+    }
+  ],
+  "completed": true,
+  "backend": "Windows Native V8",
+  "player": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\native-2d-m6-gpu.exe",
+    "sha256": "af5dc64a6161379e6f37a3b48a18864c697bef9c04d11af6500b7b814bdc5783"
+  },
+  "engine": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-pre-data\\src\\cocos-js\\cc.js",
+    "sha256": "a943c9a2656e8606634bf6ba8fa35b3926a176e8461c2c71c2e220542a043bd2"
+  },
+  "executionFailed": false,
+  "finishedUTC": "2026-12-02T11:33:48.211Z"
+}

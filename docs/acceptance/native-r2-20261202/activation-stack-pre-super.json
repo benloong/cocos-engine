@@ -1,0 +1,262 @@
+{
+  "sourceCommit": "922e30761c46dfbaa220779c598e474f5bb3c611",
+  "productTree": "370b05acbc0622e34bc7ef4992fa55da7a2a5153",
+  "productDiff": "",
+  "command": [
+    "native",
+    "native/tests/2d-poc/build/r2-active-stack-super",
+    "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "native/tests/2d-poc/build/r2-pre-data",
+    "--extension=ccobject-script-pre-destroy-fixture.js"
+  ],
+  "fixture": {
+    "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "fbf2f6a00c2ff7a07ffa715217499eb756fabc9a7482864b483096f9e3dc9a72",
+    "extension": "native\\tests\\2d-poc\\ccobject-script-pre-destroy-fixture.js",
+    "extensionSHA256": "e2f53ba5a6bdd799cd4860411033be0ee9f590b7d0bf1f79bd9cfb9ac161ce16"
+  },
+  "runnerSHA256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43",
+  "startedUTC": "2026-12-02T11:30:30.692Z",
+  "cases": [
+    {
+      "case": "script-pre-before-super",
+      "status": "observed",
+      "trace": [
+        [
+          "enter",
+          {
+            "attached": true,
+            "owner": true,
+            "valid": true,
+            "scheduled": true
+          }
+        ],
+        [
+          "first",
+          "sentinel"
+        ],
+        [
+          "enter",
+          {
+            "attached": true,
+            "owner": true,
+            "valid": true,
+            "scheduled": true
+          }
+        ],
+        [
+          "destroy",
+          {
+            "attached": true,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "removed",
+          {
+            "attached": false,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "leave",
+          {
+            "attached": false,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "retry",
+          "returned"
+        ]
+      ],
+      "states": {
+        "first": {
+          "attached": true,
+          "owner": true,
+          "valid": true,
+          "scheduled": true
+        },
+        "retry": {
+          "attached": false,
+          "owner": false,
+          "valid": false,
+          "scheduled": false
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-super\\script-pre-before-super.player.log",
+        "logSHA256": "34a5480f4f813e278099d886c5c30a6dacac8c118b75412cae05421e11c90799"
+      }
+    },
+    {
+      "case": "script-pre-after-super",
+      "status": "observed",
+      "trace": [
+        [
+          "enter",
+          {
+            "attached": true,
+            "owner": true,
+            "valid": true,
+            "scheduled": true
+          }
+        ],
+        [
+          "destroy",
+          {
+            "attached": true,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "removed",
+          {
+            "attached": false,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "leave",
+          {
+            "attached": false,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "first",
+          "sentinel"
+        ],
+        [
+          "enter",
+          {
+            "attached": false,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "destroy",
+          {
+            "attached": false,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "leave",
+          {
+            "attached": false,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "retry",
+          "returned"
+        ]
+      ],
+      "states": {
+        "first": {
+          "attached": false,
+          "owner": true,
+          "valid": true,
+          "scheduled": false
+        },
+        "retry": {
+          "attached": false,
+          "owner": false,
+          "valid": false,
+          "scheduled": false
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-super\\script-pre-after-super.player.log",
+        "logSHA256": "09169f482c8b32a3ed6ff3136629f42180fef4aee4acddee47b17ed4a48a5199"
+      }
+    },
+    {
+      "case": "script-pre-no-super",
+      "status": "observed",
+      "trace": [
+        [
+          "enter",
+          {
+            "attached": true,
+            "owner": true,
+            "valid": true,
+            "scheduled": true
+          }
+        ],
+        [
+          "leave",
+          {
+            "attached": true,
+            "owner": true,
+            "valid": true,
+            "scheduled": true
+          }
+        ],
+        [
+          "first",
+          "returned"
+        ],
+        [
+          "retry",
+          "returned"
+        ]
+      ],
+      "states": {
+        "first": {
+          "attached": true,
+          "owner": false,
+          "valid": false,
+          "scheduled": true
+        },
+        "retry": {
+          "attached": true,
+          "owner": false,
+          "valid": false,
+          "scheduled": true
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-active-stack-super\\script-pre-no-super.player.log",
+        "logSHA256": "c2a649890009c1a38564513bf98409d5747cf106bc11893bceeafc95d04615ec"
+      }
+    }
+  ],
+  "completed": true,
+  "backend": "Windows Native V8",
+  "player": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\native-2d-m6-gpu.exe",
+    "sha256": "af5dc64a6161379e6f37a3b48a18864c697bef9c04d11af6500b7b814bdc5783"
+  },
+  "engine": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-pre-data\\src\\cocos-js\\cc.js",
+    "sha256": "a943c9a2656e8606634bf6ba8fa35b3926a176e8461c2c71c2e220542a043bd2"
+  },
+  "executionFailed": false,
+  "finishedUTC": "2026-12-02T11:30:39.163Z"
+}

@@ -1,0 +1,194 @@
+{
+  "sourceCommit": "d3379d73cac037d943b6723520e978ae0f28bef1",
+  "productTree": "d17de894470181cf34915e4ef29e9d0c21ed68c6",
+  "productDiff": "",
+  "command": [
+    "native",
+    "native/tests/2d-poc/build/r2-pre-legacy",
+    "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "native/tests/2d-poc/build/r2-node-list-data",
+    "--case=component-normal-destroy"
+  ],
+  "fixture": {
+    "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd"
+  },
+  "runnerSHA256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43",
+  "startedUTC": "2026-12-02T11:17:22.655Z",
+  "cases": [
+    {
+      "case": "component-normal-destroy",
+      "status": "observed",
+      "trace": [
+        [
+          "added",
+          true
+        ],
+        [
+          "preload",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "load",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 40960,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "enable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": true,
+            "flags": 57344,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "disable",
+          "script",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 59396,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "destroy-first",
+          "return",
+          true
+        ],
+        [
+          "destroy-repeat",
+          "return",
+          false
+        ],
+        [
+          "destroy",
+          "script",
+          {
+            "valid": true,
+            "strictValid": false,
+            "flags": 57348,
+            "enabled": true,
+            "enabledInHierarchy": true,
+            "node": "component"
+          }
+        ],
+        [
+          "removed",
+          false
+        ],
+        [
+          "flush-first",
+          "return",
+          "undefined"
+        ],
+        [
+          "flush-retry",
+          "return",
+          "undefined"
+        ]
+      ],
+      "states": {
+        "mounted": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "enabled": true,
+          "enabledInHierarchy": false,
+          "node": "component"
+        },
+        "active": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 59392,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "pending": {
+          "valid": true,
+          "strictValid": false,
+          "flags": 57348,
+          "enabled": true,
+          "enabledInHierarchy": true,
+          "node": "component"
+        },
+        "first": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "nodeFirst": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": true,
+          "activeInHierarchy": true,
+          "parent": "R1 baseline",
+          "children": [],
+          "components": []
+        },
+        "retry": {
+          "valid": false,
+          "strictValid": false,
+          "flags": 57349,
+          "enabled": true,
+          "enabledInHierarchy": null,
+          "node": null
+        },
+        "nodeRetry": {
+          "valid": true,
+          "strictValid": true,
+          "flags": 0,
+          "active": true,
+          "activeInHierarchy": true,
+          "parent": "R1 baseline",
+          "children": [],
+          "components": []
+        }
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "log": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-pre-legacy\\component-normal-destroy.player.log",
+        "logSHA256": "402ae13a671b8cf1c8492b2d9a8fcea8db43437a676941bc1240a80f1dba5280"
+      }
+    }
+  ],
+  "completed": true,
+  "backend": "Windows Native V8",
+  "player": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\native-2d-m6-gpu.exe",
+    "sha256": "62f6ddeff15edaee80789cea8f486f6c17e9a5cf18eaf9f8c6a59b37c0119d26"
+  },
+  "engine": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-node-list-data\\src\\cocos-js\\cc.js",
+    "sha256": "b7d726c985192086d33fbabf3941c71e1ae71d8c6bfc7b48e772c5d734e75ad1"
+  },
+  "executionFailed": false,
+  "finishedUTC": "2026-12-02T11:17:25.701Z"
+}

@@ -1,0 +1,42 @@
+{
+  "fixtureSHA256": "ae8bbfa2b6dc46686f2f3ba01569b20490200c95870d3bbf55a8604e7a6cee1b",
+  "counts": {
+    "equal": 8,
+    "different": 0
+  },
+  "cases": [
+    {
+      "case": "asset-MaterialInstance",
+      "differences": []
+    },
+    {
+      "case": "asset-TextureBase-inherited",
+      "differences": []
+    },
+    {
+      "case": "asset-SimpleTexture-inherited",
+      "differences": []
+    },
+    {
+      "case": "builtin-Widget",
+      "differences": []
+    },
+    {
+      "case": "builtin-Button",
+      "differences": []
+    },
+    {
+      "case": "builtin-Toggle",
+      "differences": []
+    },
+    {
+      "case": "builtin-ToggleContainer",
+      "differences": []
+    },
+    {
+      "case": "object-retained-name",
+      "differences": []
+    }
+  ],
+  "lifecycleAligned": false
+}

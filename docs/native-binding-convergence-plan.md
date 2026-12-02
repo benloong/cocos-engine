@@ -37,6 +37,13 @@ R2 继续推进帧调度注册与回调的所有权、显式类型元数据、�
 - `716e79ea0e` 由构造过程确定 Scene 身份，Node 激活通过 UIRenderer 的原生类型查询更新渲染数据。未加载的当前 Scene、另一个 Scene 和普通父节点分别验证常驻注册成功、3802、3801。SWIG 生成文件未导出这两个内部查询。Component ON/OFF 各运行 `cc2d_director_state`、`cc2d_component_model`、`cc2d_callback_contract`、`cc2d_node_clone_core`、`cc2d_prefab_core` 和 `cc2d_native_poc --component-object-model`，退出码均为 0。Windows Release 72 项主表仍为 64 同、5 异、3 项双方入口不可用；RTTI 诊断由 21 减至 18，Exception 诊断 28，仍有原有 Curve 编译错误。[主表](acceptance/native-r2-20261202/scene-kind-comparison.json) · [编译诊断](acceptance/native-r2-20261202/core-language-scene.json)
 - 用 `ccobject-script-pre-destroy-fixture.js` 补测三种用户覆盖。Web 在 super 前抛错时保留定时器、挂载与 owner；在 super 后抛错时已经取消定时器并移除挂载，仍可访问 owner，重试不会重复发送移除事件；省略 super 时默认字段清理清空 owner，Node 数组和定时器仍保留。该节点 Native 三项均有差异。[冻结 Web](acceptance/native-r2-20261202/pre-super-web.json) · [改动前玩家](acceptance/native-r2-20261202/pre-super-before-native.json)
 
+**R2 用户预销毁、激活失败与真实构建（2026-12-02）**
+
+- `d3379d73ca` 经 SWIG 绑定现有脚本方法 `Component.prototype._onPreDestroy`。ScriptComponent 将控制交给用户覆盖；用户调用 super 时 C++ 才取消定时器、调用 onDestroy、解除挂载并通知监听器。用户方法成功返回后再处理字段。旧 SDK 的单参数安装路径仍可运行。[旧 SDK 普通销毁](acceptance/native-r2-20261202/pre-destroy-legacy-sdk.json)
+- `c6dd786ccd` 覆盖省略 super 的所有权。组件逻辑销毁后 Node 仍持有其槽位；Node 自身销毁提交后，外部持有的组件引用计数由 2 降至 1。无 VM 清理合同直接检查两步引用变化。三种用户覆盖逐字段符合 Web，72 个 Release 玩家进程全部正常退出，主表提升到 **65 同、4 异、3 个双方入口不可用**；8 个补充公开类型全部一致。[三种覆盖](acceptance/native-r2-20261202/pre-super-native.json) · [主表](acceptance/native-r2-20261202/pre-destroy-comparison.json) · [公开类型](acceptance/native-r2-20261202/pre-destroy-public-comparison.json)
+- `922e30761c` 将未完成的激活任务及队列留在 Native。无 VM 合同实测批量 onEnable 失败后栈深为 1，停用再激活后仍为 1，reset 后为 0，保留的组件引用也已释放；回调内 reset 后当前批次的另一个组件仍执行。完整玩家重复上项 83 个用例。剩余 4 项中，两项仅是夹具读取的私有 TS 激活栈深度，另两项为 R4 的 Material 和 Mask；私有 TS 数组未反映 C++ 栈，不将这两项填成一致。[原始主表](acceptance/native-r2-20261202/activation-stack-native.json) · [比较](acceptance/native-r2-20261202/activation-stack-comparison.json)
+- 本组行为实测使用 MSVC Release、Windows V8、Component/Director ON，已有玩家缓存的 Release 编译参数含 `RECORD_JSB_INVOKING`。SDK 为 2622569 字节，指纹 `0x8c9001b2e79224f7`，现有指纹检查返回 1。另建 Ninja Release 工作目录，直接以 `/GR- /EHs-c- /D_HAS_EXCEPTIONS=0 /we4530 /we4541` 构建完整 `native-2d-m6-gpu`。编译在 base/Scheduler.cpp、core/event/EventTarget.h 和 platform/BasePlatform.h 报错，尚未链接。BasePlatform.h 与原始提交一致。完整玩家语言门禁仍开放。[实际目标、编译选项和首批诊断](acceptance/native-r2-20261202/strict-player-build.json)
+
 ## 原始版本与对比口径（2026-12-02 统一）
 
 所有计划统一以提交 `d0a2554f5`（完整 SHA：`d0a2554f5c7bf049d234e2905e4048cd3154c01e`，Windows M0–M6 签收节点）为唯一原始版本。R0–R8、生命周期、整帧、2D、Prefab、输入及 Widget 的后续实施与约束审计均适用；此前使用其他提交作为“原始引擎/原始 se”的比较口径由此替代。

@@ -1,0 +1,417 @@
+{
+  "source": {
+    "web": "91d4450df89f1a349ccaf34ab49dfc8109f8ca29",
+    "native": "922e30761c46dfbaa220779c598e474f5bb3c611"
+  },
+  "fixtureSHA256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+  "scope": "Observed script-visible behavior and separately labelled internal diagnostic state; not lifecycle acceptance",
+  "counts": {
+    "equal": 65,
+    "different": 4,
+    "unavailable-both": 3
+  },
+  "cases": [
+    {
+      "case": "object-initial-request",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "object-immediate-fields",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "object-pre-error-retry",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "object-destruct-error-retry",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "object-fixed-batch",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "object-nested-flush",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "object-immediate-queued",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-construction",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-constructor-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-mount-events",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-disabled-load",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-unloaded-destroy",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-normal-destroy",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-destroy-error-retry",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-pre-error-retry",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-disable-error-request",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-disable-error-immediate",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-removed-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-self-disable",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "activation-preload-batch-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "activation-preload-direct-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "activation-load-batch-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "activation-load-direct-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "activation-enable-batch-error",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.states.afterFailure.taskDepth",
+          "web": 1,
+          "native": 0
+        },
+        {
+          "field": "$.states.afterRecovery.taskDepth",
+          "web": 1,
+          "native": 0
+        }
+      ]
+    },
+    {
+      "case": "activation-enable-direct-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "activation-cancel",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "activation-enable-error-recovery",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.states.afterFailure.taskDepth",
+          "web": 1,
+          "native": 0
+        },
+        {
+          "field": "$.states.afterRecovery.taskDepth",
+          "web": 1,
+          "native": 0
+        }
+      ]
+    },
+    {
+      "case": "frame-normal-order",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "frame-start-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "frame-update-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "frame-late-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "frame-add-during-update",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "component-timers",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "node-destroy-order",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "node-destroy-event-error",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "node-destroy-mutates-children",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "scene-destroy",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "scene-replace",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "clone-lifecycle",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "prefab-instantiate",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-shared-reference",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-Asset",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-BufferAsset",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-TextAsset",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-JsonAsset",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-ImageAsset",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-TextureBase",
+      "status": "unavailable-both",
+      "differences": []
+    },
+    {
+      "case": "asset-SimpleTexture",
+      "status": "unavailable-both",
+      "differences": []
+    },
+    {
+      "case": "asset-Texture2D",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-TextureCube",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-RenderTexture",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-SpriteFrame",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-SpriteAtlas",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-Font",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-TTFFont",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-BitmapFont",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-LabelAtlas",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-Material",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.trace.5.1",
+          "web": "throw",
+          "native": "return"
+        },
+        {
+          "field": "$.trace.5.2",
+          "web": "Cannot set properties of null (setting 'length')",
+          "native": false
+        }
+      ]
+    },
+    {
+      "case": "asset-MaterialInstance",
+      "status": "unavailable-both",
+      "differences": []
+    },
+    {
+      "case": "asset-EffectAsset",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-Prefab",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "asset-SceneAsset",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "builtin-UITransform",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "builtin-UIOpacity",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "builtin-Sprite",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "builtin-Label",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "builtin-Graphics",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "builtin-Mask",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.states.remainingTypes.1",
+          "web": "cc.Graphics",
+          "native": "<missing>"
+        }
+      ]
+    },
+    {
+      "case": "builtin-RichText",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "builtin-Camera",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "builtin-RenderRoot2D",
+      "status": "equal",
+      "differences": []
+    },
+    {
+      "case": "builtin-Canvas",
+      "status": "equal",
+      "differences": []
+    }
+  ],
+  "architectureAccepted": false,
+  "lifecycleAligned": false,
+  "realNonV8Validated": false
+}
