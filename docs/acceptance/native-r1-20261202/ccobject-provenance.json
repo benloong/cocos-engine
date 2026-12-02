@@ -1,0 +1,109 @@
+{
+  "date": "2026-12-02",
+  "sourceCommit": "91d4450df89f1a349ccaf34ab49dfc8109f8ca29",
+  "nativeProductTree": "a45b4c8efdad11727e0b65cf4e9dd8a977859cb3",
+  "fixture": {
+    "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd"
+  },
+  "webRepeatIdentical": true,
+  "playerBuilds": [
+    {
+      "sourceCommit": "468abec5d0fad8179b2d8480e978c2a3cdce5132",
+      "nativeTree": "a45b4c8efdad11727e0b65cf4e9dd8a977859cb3",
+      "command": "call \"C:/Program Files/Microsoft Visual Studio/18/Community/VC/Auxiliary/Build/vcvars64.bat\" >nul && cmake -S \"native/tests/2d-poc/build/graphics-gpu-project/native/engine/win64\" -B \"native/tests/2d-poc/build/component-lifecycle-player-release\" -DCC_NATIVE_COMPONENT_API=ON -DCC_NATIVE_DIRECTOR=ON -DCC_DEBUG_FORCE=OFF \"-DCMAKE_CXX_FLAGS_RELEASE:STRING=/O2 /Ob2 /DNDEBUG /DRECORD_JSB_INVOKING\" \"-DCMAKE_PROJECT_INCLUDE:FILEPATH=C:/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/component-perf-player.cmake\" && cmake --build \"native/tests/2d-poc/build/component-lifecycle-player-release\" --target native-2d-m6-gpu -j 6",
+      "cache": "native/tests/2d-poc/build/component-lifecycle-player-release",
+      "component": "ON",
+      "director": "ON",
+      "diagnostic": true,
+      "startedUTC": "2026-12-01T06:38:40.3160205Z",
+      "finishedUTC": "2026-12-01T06:38:44.9986979Z",
+      "exitCode": 0,
+      "player": "3672eb9fe8305c7fa60cdddcc8812d0a31fff9f0014b93b2d226b5bdf0860080"
+    },
+    {
+      "sourceCommit": "468abec5d0fad8179b2d8480e978c2a3cdce5132",
+      "nativeTree": "a45b4c8efdad11727e0b65cf4e9dd8a977859cb3",
+      "command": "call \"C:/Program Files/Microsoft Visual Studio/18/Community/VC/Auxiliary/Build/vcvars64.bat\" >nul && cmake -S \"native/tests/2d-poc/build/graphics-gpu-project/native/engine/win64\" -B \"native/tests/2d-poc/build/frame-probe-release\" -DCC_NATIVE_COMPONENT_API=OFF -DCC_NATIVE_DIRECTOR=OFF -DCC_DEBUG_FORCE=OFF \"-DCMAKE_CXX_FLAGS_RELEASE:STRING=/O2 /Ob2 /DNDEBUG /DRECORD_JSB_INVOKING\" \"-DCMAKE_PROJECT_INCLUDE:FILEPATH=C:/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/component-perf-player.cmake\" && cmake --build \"native/tests/2d-poc/build/frame-probe-release\" --target native-2d-m6-gpu -j 6",
+      "cache": "native/tests/2d-poc/build/frame-probe-release",
+      "component": "OFF",
+      "director": "OFF",
+      "diagnostic": true,
+      "startedUTC": "2026-12-01T06:38:46.8128647Z",
+      "finishedUTC": "2026-12-01T06:38:56.0588860Z",
+      "exitCode": 0,
+      "player": "d299f1a20c3f6bcdc376c4c7d69782d9fd6bf1c38efa42c227e713e870d67322"
+    }
+  ],
+  "reusedNativeSourceCommit": "468abec5d0fad8179b2d8480e978c2a3cdce5132",
+  "runtimeSourceDiff": "",
+  "startupFailures": [
+    "Sandboxed Chrome crashpad launch failed before HTTP requests; successful browser runs used an unrestricted hidden process",
+    "Initial deep-path core probe target exceeded MSVC path limit; shortened test filename/target rebuilt successfully",
+    "Initial observer queried cleared Node fields without recording the thrown read; corrected observer and reran the full Native capture"
+  ],
+  "openGates": [
+    "lifecycle parity: observed differences remain",
+    "Debug and real non-V8",
+    "per-subclass targeted exception/resource cases",
+    "VM compile isolation and RTTI/Exception removal"
+  ],
+  "artifacts": [
+    {
+      "name": "ccobject-build-and-infrastructure-logs.json.gz",
+      "sha256": "3d115428873d3051f5c41223afa710e008d47887dfce3bb0a609ac21614ff68a"
+    },
+    {
+      "name": "ccobject-comparison-off.json",
+      "sha256": "a0b6daf79c2040b69dca242e911d3dd1e81b0231fde6f46d4838dbfd33783674"
+    },
+    {
+      "name": "ccobject-comparison.json",
+      "sha256": "b387746750d17524bac397f656e29eb3f7c01c2c8213b5a182ab5dc958ac0c61"
+    },
+    {
+      "name": "ccobject-core.json",
+      "sha256": "86b40ce7327eb923119f9e6528b37f344f80e9d0c03abdabfd53cd8a8830f060"
+    },
+    {
+      "name": "ccobject-inventory.json",
+      "sha256": "334b1c5e6476760e3674c12dad4c5fccdbbed82a7148daf8b715f788450c4b34"
+    },
+    {
+      "name": "ccobject-native-off-logs.json.gz",
+      "sha256": "062d955ecf04270749620b502ad8d1ee749a4c2b387f97f5b5eeb49f495047e3"
+    },
+    {
+      "name": "ccobject-native-off.json",
+      "sha256": "f1185de6a40255e704c684d568ffb3c9e17f06324ce5e5751d0d8b5a69af09a1"
+    },
+    {
+      "name": "ccobject-native-release-logs.json.gz",
+      "sha256": "053b22fccef4677be9bb166cdf2e9c945d52f4c92052c905ac908612a98297a7"
+    },
+    {
+      "name": "ccobject-native-release.json",
+      "sha256": "c729f53a84b09e77d1717c3f45c5e40797d5a5070947634b5df71bb1d69268f9"
+    },
+    {
+      "name": "ccobject-web-build.json",
+      "sha256": "c526b025a61d3ee86da55b12ef50e5a62f9e4d9ca89b2ede80b99a6c0d7768ae"
+    },
+    {
+      "name": "ccobject-web-release-logs.json.gz",
+      "sha256": "9e1a3a1f6589c00241178bd2664a9b0314b44ca554be8598a083df256b7b4593"
+    },
+    {
+      "name": "ccobject-web-release-repeat-logs.json.gz",
+      "sha256": "8d61800404b41c346677aa7281b35487922175c62a85d58e45ee6af31e2a88f0"
+    },
+    {
+      "name": "ccobject-web-release.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    },
+    {
+      "name": "ccobject-web-repeat.json",
+      "sha256": "191c8126d9d2e48f486327782b77dc561e533b0535a7fc4d684dba86e91052d8"
+    }
+  ]
+}

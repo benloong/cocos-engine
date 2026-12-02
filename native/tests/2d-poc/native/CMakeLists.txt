@@ -12,6 +12,8 @@ set(USE_MODULES OFF)
 include(${CMAKE_CURRENT_LIST_DIR}/../../../CMakeLists.txt)
 
 add_executable(cc2d_native_poc main.cpp)
+add_executable(cc2d_object_baseline ../test-object-baseline.cpp)
+target_link_libraries(cc2d_object_baseline PRIVATE cocos_engine)
 add_executable(cc2d_runtime_events ../test-runtime-events.cpp)
 add_executable(cc2d_director_state ../test-director-state.cpp)
 target_link_libraries(cc2d_director_state PRIVATE cocos_engine)

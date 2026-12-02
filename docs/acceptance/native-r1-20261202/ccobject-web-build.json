@@ -1,0 +1,55 @@
+{
+  "sourceCommit": "91d4450df89f1a349ccaf34ab49dfc8109f8ca29",
+  "productTree": "a45b4c8efdad11727e0b65cf4e9dd8a977859cb3",
+  "productDiff": "",
+  "command": [
+    "build-web",
+    "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk"
+  ],
+  "fixture": {
+    "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "81b141ab9407a8e722f60bde86f0d5f7502552e1acd37cf15c1697b6ae29ad1d"
+  },
+  "runnerSHA256": "3c15d01292aeb769a4edae4d8bbbabb3e79de374e27344e22d77986981db9824",
+  "startedUTC": "2026-12-02T02:27:01.314Z",
+  "cases": [],
+  "completed": true,
+  "options": {
+    "engine": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4",
+    "out": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-lifecycle-20261202\\web-release-sdk\\engine",
+    "platform": "HTML5",
+    "mode": "BUILD",
+    "features": [
+      "base",
+      "gfx-webgl",
+      "2d",
+      "rich-text",
+      "graphics",
+      "mask",
+      "ui",
+      "affine-transform",
+      "custom-pipeline",
+      "custom-pipeline-builtin-scripts"
+    ],
+    "flags": {
+      "DEBUG": false,
+      "SUPPORT_JIT": true,
+      "NET_MODE": 0,
+      "SERVER_MODE": false,
+      "NATIVE_CODE_BUNDLE_MODE": 1
+    },
+    "moduleFormat": "system",
+    "compress": false,
+    "sourceMap": false,
+    "inlineEnum": true,
+    "nativeCodeBundleMode": "wasm",
+    "targets": "chrome 80",
+    "preserveType": false,
+    "loose": true
+  },
+  "engine": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r1-lifecycle-20261202\\web-release-sdk\\engine\\cc.js",
+    "sha256": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d"
+  },
+  "finishedUTC": "2026-12-02T02:28:09.747Z"
+}

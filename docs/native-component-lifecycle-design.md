@@ -28,7 +28,7 @@
 | 生成绑定为主，manual 仅窄适配 | 未满足，R3 起 |
 | 真实非 V8 后端闭环 | 未取证，R3 |
 | 可复跑的回归套件 | 未满足：`native/tests/unit-test/src/component_test.cpp` 仍整体在注释块中，2d-poc 用例依赖冻结材料且未接入仓库的 ON/OFF 持续验证 |
-| 整个 CCObject 对象系统生命周期与 Web 一致 | 已决定，未实现完整对齐；覆盖基类及受支持的 Node/Scene/Component/Asset 子类，先补 Web 基线与 Native 差分用例，见 §6.0、§6.6；onDestroy 是其中一项 |
+| 整个 CCObject 对象系统生命周期与 Web 一致 | 未对齐；2026-12-02 已采集 72 项 Web/Native ON/OFF 基线、完整 Web 复跑和无 VM C++ 基类探针，ON 有 17 项差异；逐子类及其他配置仍开放，见 [R1 实测记录](native-r1-script-contract.md#ccobject-全对象系统的-web-实测基线与-native-差异2026-12-02)、§6.0、§6.6 |
 
 P2 实现基线为 v4 提交 `52f799d64d`（2026-11-25）。P3 本地验收记录见第 11 节。第 2 节记录当前运行路径，第 3–10 节描述目标职责，第 11 节列出各阶段的交付与验收。整帧目标及阶段依赖见[总计划](native-frame-runtime-plan.md)。
 
@@ -323,14 +323,14 @@ startPhase 保留当前补调新组件 start 的处理边界；不能随意改�
 
 **约束。** 沿用原始 se 协议（[R1 文档](native-r1-script-contract.md)）：JS 异常由引擎挂起，适配调用返回 `false`，C++ 不新增 se 类型来区分"调用失败"与"脚本异常"，也不保存或重抛异常值。因此"哪些 hook 吞掉异常继续、哪些中止并向调用方传播"由 JS 适配层（[component.jsb.ts](../cocos/scene-graph/component.jsb.ts) 的 dispatch）和 C++ 对返回值的处理共同决定，必须逐 hook 对照原 TS 行为，不能一律重试或一律吞掉。C++ 回调不依赖跨 JSB 栈展开 C++ 异常；临时引用必须安全释放，激活栈、迭代状态、标志和部分清理结果按 Web 实际路径保留或恢复，不能无条件复原业务状态。
 
-**逐 hook 对照（2026-12-01，源码比对，未逐项运行验证）。** TS 列指非 EDITOR/NODEJS 的运行时路径：[node-activator.ts](../cocos/scene-graph/node-activator.ts) 的 `tryCatchFunctor_EDITOR` 保护只在 `EDITOR || NODEJS` 下生效，[component-scheduler.ts](../cocos/scene-graph/component-scheduler.ts) 的 `createInvokeImpl` 保护对批量队列始终生效。
+**逐 hook 对照（2026-12-01 源码比对，2026-12-02 以 [R1 运行时基线](native-r1-script-contract.md)补实测）。** TS 列指非 EDITOR/NODEJS 的运行时路径：[node-activator.ts](../cocos/scene-graph/node-activator.ts) 的 `tryCatchFunctor_EDITOR` 保护只在 `EDITOR || NODEJS` 下生效，[component-scheduler.ts](../cocos/scene-graph/component-scheduler.ts) 的 `createInvokeImpl` 保护对批量队列始终生效。实测覆盖具体用例，不替代所有入口验收。
 
 | hook / 路径 | TS 运行时 | Native 现状 | 判定 |
 | --- | --- | --- | --- |
 | start、update、lateUpdate（帧队列） | `createInvokeImpl` 捕获，`cc._throw` 上报，start 补写 IsStartCalled，继续下一个组件 | 适配 dispatch/`invokeBatch` 内捕获并 `cc._throw`，C++ 忽略返回值，start 标志仍由调度器写入 | 一致 |
 | 批量 preload、onLoad | invoker 捕获并上报，onLoad 补写 IsOnLoadCalled，继续 | dispatch 在批量标志为真时捕获、`cc._throw`、返回 `true`；`NodeActivator` 在返回成功后补写 IsOnLoadCalled | 一致 |
 | 直接（非批量）preload、onLoad | 不捕获，异常传给调用方，onLoad 不补写标志 | dispatch 记录到调用方的错误槽并返回 `false`；C++ 中止并向上返回，标志不补写 | 一致意图，缺逐路径异常注入用例 |
-| 批量 onEnable | 不捕获，异常中止剩余任务并传给调用方 | 不在 dispatch 的上报白名单，返回 `false`，中止并向上返回；Native 额外恢复激活栈 | **偏离，纳入全生命周期对齐**；用例必须覆盖失败后再次激活/停用，不能以更安全豁免 |
+| 批量 onEnable | 不捕获，异常中止剩余任务并传给调用方 | 实测 active 写入上报错误后返回，未向调用方抛出 sentinel；ON 的 TS 激活栈深度为 0，Web 为 1，不能把未使用的 TS 栈当作 C++ 栈状态 | **实测偏离**；恢复启停与错误传播均保留原始轨迹，纳入全生命周期对齐，不再采用此前“一致意图”的判断 |
 | 直接 onEnable、onDisable | 不捕获 | 同上，返回 `false` 并传播；销毁期的 onDisable 失败被 C++ 忽略（`destroying` 分支） | 待核对销毁期失败的错误是否仍会被传播或丢失 |
 | onDestroy | 不捕获。`_onPreDestroy` 内 `destroyComp` 抛出后，组件未从节点移除、未设 Destroyed、仍留在延迟队列；`_deferredDestroy` 循环中止，队列不清空，异常传给调用提交的一方，下次提交会再次尝试该对象（源码推演，待注入用例确认是否重复调用 onDestroy） | 现状：dispatch 捕获、`cc._throw`、返回 `true`，销毁继续；`Component::onPreDestroy` 还有一个 C++ `catch(...)` 并忽略返回值 | **偏离，决定：与 Web 一致**（2026-12-01）。实现要求见下 |
 

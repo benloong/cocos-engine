@@ -1,0 +1,1741 @@
+{
+  "scope": "CCObject family in core/data, scene-graph, asset/assets, 2d, ui, plus MaterialInstance; optional other modules not enumerated",
+  "caveat": "Class tags and explicit historical exclusions are reported; a missing native class or case is an open gap, not proof of unsupported public API. Private service classes are not exported for this audit.",
+  "rows": [
+    {
+      "name": "CCObject",
+      "ts": "cocos/core/data/object.ts",
+      "line": 172,
+      "tags": [
+        "en",
+        "zh",
+        "private"
+      ],
+      "native": [
+        {
+          "name": "CCObject",
+          "parent": "RefCounted",
+          "header": "native/cocos/core/data/Object.h"
+        }
+      ],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "object-initial-request",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "object-immediate-fields",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "object-pre-error-retry",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "object-destruct-error-retry",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "object-fixed-batch",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "object-nested-flush",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "object-immediate-queued",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Component",
+      "ts": "cocos/scene-graph/component.ts",
+      "line": 57,
+      "parent": "CCObject",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "Component",
+          "parent": "CCObject",
+          "header": "native/cocos/core/component/Component.h"
+        }
+      ],
+      "jsb": "cocos/scene-graph/component.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "component-construction",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "component-constructor-error",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "component-mount-events",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "component-disabled-load",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "component-unloaded-destroy",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "component-normal-destroy",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "component-destroy-error-retry",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "component-pre-error-retry",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "component-disable-error-request",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "component-disable-error-immediate",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "component-removed-error",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "component-self-disable",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "activation-preload-batch-error",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "activation-preload-direct-error",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "activation-load-batch-error",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "activation-load-direct-error",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "activation-enable-batch-error",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "activation-enable-direct-error",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "activation-cancel",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "activation-enable-error-recovery",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "frame-normal-order",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "frame-start-error",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "frame-update-error",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "frame-late-error",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "frame-add-during-update",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "component-timers",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "PrivateNode",
+      "ts": "cocos/scene-graph/deprecated.ts",
+      "line": 308,
+      "parent": "Node",
+      "tags": [
+        "internal",
+        "deprecated"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "excluded-by-existing-scope-or-class-tag",
+      "cases": [],
+      "coverage": "excluded",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Node",
+      "ts": "cocos/scene-graph/node.ts",
+      "line": 111,
+      "parent": "CCObject",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "Node",
+          "parent": "CCObject",
+          "header": "native/cocos/core/scene-graph/Node.h"
+        }
+      ],
+      "jsb": "cocos/scene-graph/node.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "node-destroy-order",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "node-destroy-event-error",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "node-destroy-mutates-children",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Prefab",
+      "ts": "cocos/scene-graph/prefab/prefab.legacy.ts",
+      "line": 74,
+      "parent": "Asset",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "Prefab",
+          "parent": "Asset",
+          "header": "native/cocos/core/assets/Prefab.h"
+        }
+      ],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-Prefab",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Prefab",
+      "ts": "cocos/scene-graph/prefab/prefab.ts",
+      "line": 74,
+      "parent": "Asset",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "Prefab",
+          "parent": "Asset",
+          "header": "native/cocos/core/assets/Prefab.h"
+        }
+      ],
+      "jsb": "cocos/scene-graph/prefab/prefab.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-Prefab",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Scene",
+      "ts": "cocos/scene-graph/scene.ts",
+      "line": 44,
+      "parent": "Node",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "Scene",
+          "parent": "Node",
+          "header": "native/cocos/core/scene-graph/Scene.h"
+        }
+      ],
+      "jsb": "cocos/scene-graph/scene.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "scene-destroy",
+          "web": "observed",
+          "native": "observed"
+        },
+        {
+          "name": "scene-replace",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Asset",
+      "ts": "cocos/asset/assets/asset.ts",
+      "line": 55,
+      "parent": "CCObject",
+      "tags": [
+        "en",
+        "zh",
+        "class",
+        "extends"
+      ],
+      "native": [
+        {
+          "name": "Asset",
+          "parent": "CCObject",
+          "header": "native/cocos/core/assets/Asset.h"
+        }
+      ],
+      "jsb": "cocos/asset/assets/asset.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-Asset",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "BufferAsset",
+      "ts": "cocos/asset/assets/buffer-asset.ts",
+      "line": 36,
+      "parent": "Asset",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "BufferAsset",
+          "parent": "Asset",
+          "header": "native/cocos/core/assets/BufferAsset.h"
+        }
+      ],
+      "jsb": "cocos/asset/assets/buffer-asset.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-BufferAsset",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "EffectAsset",
+      "ts": "cocos/asset/assets/effect-asset.ts",
+      "line": 219,
+      "parent": "Asset",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "EffectAsset",
+          "parent": "Asset",
+          "header": "native/cocos/core/assets/EffectAsset.h"
+        }
+      ],
+      "jsb": "cocos/asset/assets/effect-asset.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-EffectAsset",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "ImageAsset",
+      "ts": "cocos/asset/assets/image-asset.ts",
+      "line": 181,
+      "parent": "Asset",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "ImageAsset",
+          "parent": "Asset",
+          "header": "native/cocos/core/assets/ImageAsset.h"
+        }
+      ],
+      "jsb": "cocos/asset/assets/image-asset.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-ImageAsset",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "JsonAsset",
+      "ts": "cocos/asset/assets/json-asset.ts",
+      "line": 34,
+      "parent": "Asset",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-JsonAsset",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Material",
+      "ts": "cocos/asset/assets/material.ts",
+      "line": 87,
+      "parent": "Asset",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "Material",
+          "parent": "Asset",
+          "header": "native/cocos/core/assets/Material.h"
+        }
+      ],
+      "jsb": "cocos/asset/assets/material.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-Material",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "RenderTexture",
+      "ts": "cocos/asset/assets/render-texture.ts",
+      "line": 74,
+      "parent": "TextureBase",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "RenderTexture",
+          "parent": "TextureBase",
+          "header": "native/cocos/core/assets/RenderTexture.h"
+        }
+      ],
+      "jsb": "cocos/asset/assets/render-texture.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-RenderTexture",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "SceneAsset",
+      "ts": "cocos/asset/assets/scene-asset.ts",
+      "line": 36,
+      "parent": "Asset",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "SceneAsset",
+          "parent": "Asset",
+          "header": "native/cocos/core/assets/SceneAsset.h"
+        }
+      ],
+      "jsb": "cocos/asset/assets/scene-asset.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-SceneAsset",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Script",
+      "ts": "cocos/asset/assets/scripts.ts",
+      "line": 34,
+      "parent": "Asset",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "JavaScript",
+      "ts": "cocos/asset/assets/scripts.ts",
+      "line": 46,
+      "parent": "Script",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "TypeScript",
+      "ts": "cocos/asset/assets/scripts.ts",
+      "line": 58,
+      "parent": "Script",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "SimpleTexture",
+      "ts": "cocos/asset/assets/simple-texture.ts",
+      "line": 60,
+      "parent": "TextureBase",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "SimpleTexture",
+          "parent": "TextureBase",
+          "header": "native/cocos/core/assets/SimpleTexture.h"
+        }
+      ],
+      "jsb": "cocos/asset/assets/simple-texture.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-SimpleTexture",
+          "web": "unavailable",
+          "native": "unavailable"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "TextAsset",
+      "ts": "cocos/asset/assets/text-asset.ts",
+      "line": 34,
+      "parent": "Asset",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "TextAsset",
+          "parent": "Asset",
+          "header": "native/cocos/core/assets/TextAsset.h"
+        }
+      ],
+      "jsb": "cocos/asset/assets/text-asset.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-TextAsset",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Texture2D",
+      "ts": "cocos/asset/assets/texture-2d.ts",
+      "line": 84,
+      "parent": "SimpleTexture",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "Texture2D",
+          "parent": "SimpleTexture",
+          "header": "native/cocos/core/assets/Texture2D.h"
+        }
+      ],
+      "jsb": "cocos/asset/assets/texture-2d.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-Texture2D",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "TextureBase",
+      "ts": "cocos/asset/assets/texture-base.ts",
+      "line": 41,
+      "parent": "Asset",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "TextureBase",
+          "parent": "Asset",
+          "header": "native/cocos/core/assets/TextureBase.h"
+        }
+      ],
+      "jsb": "cocos/asset/assets/texture-base.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-TextureBase",
+          "web": "unavailable",
+          "native": "unavailable"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "TextureCube",
+      "ts": "cocos/asset/assets/texture-cube.ts",
+      "line": 118,
+      "parent": "SimpleTexture",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "TextureCube",
+          "parent": "SimpleTexture",
+          "header": "native/cocos/core/assets/TextureCube.h"
+        }
+      ],
+      "jsb": "cocos/asset/assets/texture-cube.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-TextureCube",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "LetterRenderTexture",
+      "ts": "cocos/2d/assembler/label/font-utils.ts",
+      "line": 220,
+      "parent": "Texture2D",
+      "tags": [],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "BitmapFont",
+      "ts": "cocos/2d/assets/bitmap-font.ts",
+      "line": 121,
+      "parent": "Font",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "BitmapFontAsset",
+          "parent": "FontAsset",
+          "header": "native/cocos/2d/assets/BitmapFont.h"
+        }
+      ],
+      "jsb": "cocos/2d/assets/bitmap-font.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-BitmapFont",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Font",
+      "ts": "cocos/2d/assets/font.ts",
+      "line": 34,
+      "parent": "Asset",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "FontAsset",
+          "parent": "Asset",
+          "header": "native/cocos/2d/assets/Font.h"
+        }
+      ],
+      "jsb": "cocos/2d/assets/font.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-Font",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "LabelAtlas",
+      "ts": "cocos/2d/assets/label-atlas.ts",
+      "line": 34,
+      "parent": "BitmapFont",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "LabelAtlas",
+          "parent": "BitmapFontAsset",
+          "header": "native/cocos/2d/assets/LabelAtlas.h"
+        }
+      ],
+      "jsb": "cocos/2d/assets/label-atlas.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-LabelAtlas",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "LetterRenderTexture",
+      "ts": "cocos/2d/assets/letter-render-texture.ts",
+      "line": 31,
+      "parent": "Texture2D",
+      "tags": [],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "SpriteAtlas",
+      "ts": "cocos/2d/assets/sprite-atlas.ts",
+      "line": 48,
+      "parent": "Asset",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "SpriteAtlas",
+          "parent": "Asset",
+          "header": "native/cocos/2d/assets/SpriteAtlas.h"
+        }
+      ],
+      "jsb": "cocos/2d/assets/sprite-atlas.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-SpriteAtlas",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "SpriteFrame",
+      "ts": "cocos/2d/assets/sprite-frame.ts",
+      "line": 250,
+      "parent": "Asset",
+      "tags": [
+        "en",
+        "zh",
+        "example"
+      ],
+      "native": [
+        {
+          "name": "SpriteFrame",
+          "parent": "Asset",
+          "header": "native/cocos/2d/assets/SpriteFrame.h"
+        }
+      ],
+      "jsb": "cocos/2d/assets/sprite-frame.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-SpriteFrame",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "TTFFont",
+      "ts": "cocos/2d/assets/ttf-font.ts",
+      "line": 34,
+      "parent": "Font",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "TTFFont",
+          "parent": "FontAsset",
+          "header": "native/cocos/2d/assets/TTFFont.h"
+        }
+      ],
+      "jsb": "cocos/2d/assets/ttf-font.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-TTFFont",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Graphics",
+      "ts": "cocos/2d/components/graphics.ts",
+      "line": 70,
+      "parent": "UIRenderer",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "Graphics",
+          "parent": "UIRenderer",
+          "header": "native/cocos/2d/components/Graphics.h"
+        }
+      ],
+      "jsb": "cocos/2d/components/graphics.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "builtin-Graphics",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "LabelOutline",
+      "ts": "cocos/2d/components/label-outline.ts",
+      "line": 40,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh",
+        "deprecated"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "excluded-by-existing-scope-or-class-tag",
+      "cases": [],
+      "coverage": "excluded",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "LabelShadow",
+      "ts": "cocos/2d/components/label-shadow.ts",
+      "line": 37,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh",
+        "deprecated"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "excluded-by-existing-scope-or-class-tag",
+      "cases": [],
+      "coverage": "excluded",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Label",
+      "ts": "cocos/2d/components/label.ts",
+      "line": 176,
+      "parent": "UIRenderer",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "Label",
+          "parent": "UIRenderer",
+          "header": "native/cocos/2d/components/Label.h"
+        }
+      ],
+      "jsb": "cocos/2d/components/label.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "builtin-Label",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Mask",
+      "ts": "cocos/2d/components/mask.ts",
+      "line": 111,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "Mask",
+          "parent": "UIRenderer",
+          "header": "native/cocos/2d/components/Mask.h"
+        }
+      ],
+      "jsb": "cocos/2d/components/mask.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "builtin-Mask",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "RichText",
+      "ts": "cocos/2d/components/rich-text.ts",
+      "line": 151,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "RichText",
+          "parent": "UIRenderer",
+          "header": "native/cocos/2d/components/RichText.h"
+        }
+      ],
+      "jsb": "cocos/2d/components/rich-text.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "builtin-RichText",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Sprite",
+      "ts": "cocos/2d/components/sprite.ts",
+      "line": 167,
+      "parent": "UIRenderer",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "Sprite",
+          "parent": "UIRenderer",
+          "header": "native/cocos/2d/components/Sprite.h"
+        }
+      ],
+      "jsb": "cocos/2d/components/sprite.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "builtin-Sprite",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "UIMeshRenderer",
+      "ts": "cocos/2d/components/ui-mesh-renderer.ts",
+      "line": 53,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh",
+        "deprecated"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "excluded-by-existing-scope-or-class-tag",
+      "cases": [],
+      "coverage": "excluded",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "UIOpacity",
+      "ts": "cocos/2d/components/ui-opacity.ts",
+      "line": 39,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "UIOpacity",
+          "parent": "Component",
+          "header": "native/cocos/2d/framework/UIOpacity.h"
+        }
+      ],
+      "jsb": "cocos/2d/components/ui-opacity.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "builtin-UIOpacity",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "UIStaticBatch",
+      "ts": "cocos/2d/components/ui-static-batch.ts",
+      "line": 53,
+      "parent": "UIRenderer",
+      "tags": [
+        "en",
+        "zh",
+        "deprecated"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "excluded-by-existing-scope-or-class-tag",
+      "cases": [],
+      "coverage": "excluded",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Canvas",
+      "ts": "cocos/2d/framework/canvas.ts",
+      "line": 53,
+      "parent": "RenderRoot2D",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "Canvas",
+          "parent": "Component",
+          "header": "native/cocos/2d/framework/Canvas.h"
+        }
+      ],
+      "jsb": "cocos/2d/framework/canvas.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "builtin-Canvas",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "RenderRoot2D",
+      "ts": "cocos/2d/framework/render-root-2d.ts",
+      "line": 36,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "RenderRoot2D",
+          "parent": "Component",
+          "header": "native/cocos/2d/framework/RenderRoot2D.h"
+        }
+      ],
+      "jsb": "cocos/2d/framework/render-root-2d.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "builtin-RenderRoot2D",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "UIComponent",
+      "ts": "cocos/2d/framework/ui-component.ts",
+      "line": 40,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh",
+        "deprecated"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "excluded-by-existing-scope-or-class-tag",
+      "cases": [],
+      "coverage": "excluded",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "UIRenderer",
+      "ts": "cocos/2d/framework/ui-renderer.ts",
+      "line": 116,
+      "parent": "Renderer",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "UIRenderer",
+          "parent": "Component",
+          "header": "native/cocos/2d/framework/UIRenderer.h"
+        }
+      ],
+      "jsb": "cocos/2d/framework/ui-renderer.jsb.ts",
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "inherited-through-concrete-renderers",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "UISkew",
+      "ts": "cocos/2d/framework/ui-skew.ts",
+      "line": 39,
+      "parent": "Component",
+      "tags": [],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "UITransform",
+      "ts": "cocos/2d/framework/ui-transform.ts",
+      "line": 49,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "UITransform",
+          "parent": "Component",
+          "header": "native/cocos/2d/framework/UITransform.h"
+        }
+      ],
+      "jsb": "cocos/2d/framework/ui-transform.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "builtin-UITransform",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "DynamicAtlasTexture",
+      "ts": "cocos/2d/utils/dynamic-atlas/atlas.ts",
+      "line": 229,
+      "parent": "Texture2D",
+      "tags": [],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "BlockInputEvents",
+      "ts": "cocos/ui/block-input-events.ts",
+      "line": 48,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Button",
+      "ts": "cocos/ui/button.ts",
+      "line": 171,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh",
+        "example"
+      ],
+      "native": [
+        {
+          "name": "Button",
+          "parent": "Component",
+          "header": "native/cocos/2d/framework/Button.h"
+        }
+      ],
+      "jsb": "cocos/ui/button.jsb.ts",
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "EditBox",
+      "ts": "cocos/ui/editbox/edit-box.ts",
+      "line": 71,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Layout",
+      "ts": "cocos/ui/layout.ts",
+      "line": 208,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "PageViewIndicator",
+      "ts": "cocos/ui/page-view-indicator.ts",
+      "line": 71,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "PageView",
+      "ts": "cocos/ui/page-view.ts",
+      "line": 99,
+      "parent": "ScrollView",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "ProgressBar",
+      "ts": "cocos/ui/progress-bar.ts",
+      "line": 96,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh",
+        "example"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "SafeArea",
+      "ts": "cocos/ui/safe-area.ts",
+      "line": 56,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "ScrollBar",
+      "ts": "cocos/ui/scroll-bar.ts",
+      "line": 81,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "ScrollView",
+      "ts": "cocos/ui/scroll-view.ts",
+      "line": 231,
+      "parent": "ViewGroup",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Slider",
+      "ts": "cocos/ui/slider.ts",
+      "line": 75,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "SubContextView",
+      "ts": "cocos/ui/sub-context-view.ts",
+      "line": 65,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "ToggleContainer",
+      "ts": "cocos/ui/toggle-container.ts",
+      "line": 43,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "ToggleContainer",
+          "parent": "Component",
+          "header": "native/cocos/2d/framework/ToggleContainer.h"
+        }
+      ],
+      "jsb": "cocos/ui/toggle-container.jsb.ts",
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Toggle",
+      "ts": "cocos/ui/toggle.ts",
+      "line": 48,
+      "parent": "Button",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "Toggle",
+          "parent": "Button",
+          "header": "native/cocos/2d/framework/Toggle.h"
+        }
+      ],
+      "jsb": "cocos/ui/toggle.jsb.ts",
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "UICoordinateTracker",
+      "ts": "cocos/ui/ui-coordinate-tracker.ts",
+      "line": 39,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "ViewGroup",
+      "ts": "cocos/ui/view-group.ts",
+      "line": 44,
+      "parent": "Component",
+      "tags": [],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Widget",
+      "ts": "cocos/ui/widget.ts",
+      "line": 221,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "Widget",
+          "parent": "Component",
+          "header": "native/cocos/2d/framework/Widget.h"
+        }
+      ],
+      "jsb": "cocos/ui/widget.jsb.ts",
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "MaterialInstance",
+      "ts": "cocos/render-scene/core/material-instance.ts",
+      "line": 41,
+      "parent": "Material",
+      "tags": [
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "MaterialInstance",
+          "parent": "Material",
+          "header": "native/cocos/renderer/core/MaterialInstance.h"
+        }
+      ],
+      "jsb": "cocos/render-scene/core/material-instance.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "asset-MaterialInstance",
+          "web": "unavailable",
+          "native": "unavailable"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Renderer",
+      "ts": "cocos/misc/renderer.ts",
+      "line": 55,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [],
+      "jsb": null,
+      "scope": "in-scope",
+      "cases": [],
+      "coverage": "targeted-cases-open",
+      "allLifecyclePathsAccepted": false
+    },
+    {
+      "name": "Camera",
+      "ts": "cocos/misc/camera-component.ts",
+      "line": 102,
+      "parent": "Component",
+      "tags": [
+        "en",
+        "zh"
+      ],
+      "native": [
+        {
+          "name": "CameraComponent",
+          "parent": "Component",
+          "header": "native/cocos/2d/framework/CameraComponent.h"
+        }
+      ],
+      "jsb": "cocos/misc/camera-component.jsb.ts",
+      "scope": "in-scope",
+      "cases": [
+        {
+          "name": "builtin-Camera",
+          "web": "observed",
+          "native": "observed"
+        }
+      ],
+      "coverage": "see-case-status",
+      "allLifecyclePathsAccepted": false
+    }
+  ],
+  "nativeOnlyOrUnmapped": [
+    {
+      "name": "BitmapFont",
+      "parent": "Font",
+      "header": "native/cocos/core/assets/BitmapFont.h"
+    },
+    {
+      "name": "Font",
+      "parent": "Asset",
+      "header": "native/cocos/core/assets/Font.h"
+    },
+    {
+      "name": "FreeTypeFont",
+      "parent": "Font",
+      "header": "native/cocos/core/assets/FreeTypeFont.h"
+    },
+    {
+      "name": "ScriptComponent",
+      "parent": "Component",
+      "header": "native/cocos/core/component/ScriptComponent.h"
+    },
+    {
+      "name": "RenderEntity",
+      "parent": "Node",
+      "header": "native/cocos/2d/renderer/RenderEntity.h"
+    }
+  ]
+}

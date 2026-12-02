@@ -2,6 +2,8 @@
 
 2026-12-01。R1 第一批：先建立可测量的隔离门禁和基线，再按实测缺口排实现顺序。R1 的合同/接口实现尚未开始；运行时代码未改。R0 仅剩真实非 V8 环境取证，按[总计划](native-binding-convergence-plan.md)不阻止 R1。
 
+2026-12-02 补充 CCObject 全对象系统的 Web 运行时实测基线、Native ON/OFF 对照及无 VM C++ 基类探针，见下节。基线采集完成不等于生命周期已对齐，也不关闭 R1 的合同/隔离、R2 的行为或真实非 V8 门禁；本轮仅新增测试与证据，运行时未改。
+
 ## 本批交付
 
 [check-core-isolation.cjs](../native/tests/2d-poc/check-core-isolation.cjs) 用已配置 build.ninja 中的真实 DEFINES/INCLUDES 编译 `native/cocos/core/**/*.cpp` 全部64个翻译单元，但关闭 RTTI 和 C++ 异常：
@@ -33,6 +35,54 @@ node native/tests/2d-poc/check-core-isolation.cjs <已配置的 2d-poc 构建目
 
 - C4541 只对多态类型报告，对非多态类型的 `typeid` 以及 `static_cast` 误用不报告；`dynamic_cast` 的替代方案仍须按 R2 的显式类型元数据设计，不能用 `static_cast` 机械替换。
 - 现有 `catch(...)` 里不少是对未被抛出的异常的防御（核心回调不抛 C++ 异常，绑定侧 JS 异常以 `bool` 返回）。删除前要逐处确认没有丢掉回滚或引用释放；这属于 R2，此处只计数。
+
+## CCObject 全对象系统的 Web 实测基线与 Native 差异（2026-12-02）
+
+本轮先覆盖整个对象系统的基本路径，并列出逐子类尚缺的专项；不是只测试 onDestroy，也不声称穷尽所有路径。[源码清单](acceptance/native-r1-20261202/ccobject-inventory.json)枚举当前 core/data、scene-graph、asset/assets、2d、ui 及 Renderer/Camera/MaterialInstance 依赖中的 68 个 TS 类声明（含内部类和同名声明），记录 Native 对应类、薄壳、用例、排除项和待补项；另列未映射的 Native 类型。未找到 C++ 类不自动表示缺少功能，仍须核对别名、继承与内部实现。
+
+同一份 [fixture](../native/tests/2d-poc/ccobject-lifecycle-baseline-fixture.js) 分别运行在新编译的 HTML5 Release 和 Windows MSVC x64/V8 Release Native ON/OFF。每个用例独立浏览器文档或播放器进程，避免失败队列与任务栈污染后续用例。Web 使用 BUILD/HTML5、DEBUG=false 的真实播放器构建，没有 Jest/TEST/NODEJS 的替代运行环境。Native 复用 R0 构建产物，已核对运行时源码相对被测提交无差异；构建命令、源码树、播放器/SDK/fixture 哈希见[溯源记录](acceptance/native-r1-20261202/ccobject-provenance.json)。Native 产物带既有诊断插桩，本轮不作性能比较。
+
+| 采集/对照 | 实测结果 |
+| --- | --- |
+| Web Release | 72 项：69 项取得轨迹，3 项所选根命名空间构造入口未找到；[原始结果](acceptance/native-r1-20261202/ccobject-web-release.json) |
+| Web 全量复跑 | 72 项结果逐项相同；[复跑结果](acceptance/native-r1-20261202/ccobject-web-repeat.json) |
+| Native ON | 72 项进程均正常退出；52 项与 Web 相同、17 项不同、3 项未覆盖构造入口；[结果](acceptance/native-r1-20261202/ccobject-native-release.json)、[完整字段差分](acceptance/native-r1-20261202/ccobject-comparison.json) |
+| Native OFF | 63 项相同、6 项不同、3 项未覆盖构造入口；[结果](acceptance/native-r1-20261202/ccobject-native-off.json)、[完整差分](acceptance/native-r1-20261202/ccobject-comparison-off.json)。OFF 仅用于归因，不代替 Web 基准 |
+| C++ 基类探针 | 真实引擎链接、未启动 VM，4 条记录；[结果](acceptance/native-r1-20261202/ccobject-core.json)。不是无 VM 编译隔离，也没有签收禁用 RTTI/Exception |
+
+已采集构造/挂载、初始/待销毁/已销毁状态、普通/严格有效性、立即/延迟销毁、固定批次与嵌套提交、字段与资源清理、激活启停、执行排序、帧内新增、定时器、节点树、Scene 替换、克隆/Prefab、共享资源、Asset 子类和十个直接绑定内置组件。记录包含实际错误身份、回调中状态、失败后再次操作与队列重试。逐项结果相同只覆盖该场景，不代表该类的全部生命周期已签收。
+
+当前差异清单（全部保持开放，不修运行时）：
+
+| 项 | 实测事实与处理位置 |
+| --- | --- |
+| C++ CCObject 请求返回值 | 无 VM 探针：重复 destroy、提交后再次 destroy 都返回 true；Web 均为 false。R2 先修基类契约，不据公开薄壳的返回值正确认定 C++ 已正确。 |
+| C++ 基类失败/清理协议 | onPreDestroy 返回 false 仍设 Destroyed，destroyImmediate 不调用覆写的 destruct；探针记录保留。R1/R2 定义失败和逻辑清理合同，物理析构仍由 IntrusivePtr 决定，不能混为同一步。 |
+| 对象前置/字段清理异常 | object-pre-error-retry、object-destruct-error-retry：Web 中止提交、保留失败项和后续项，下一次重试；ON 上报后继续并标为销毁。R1 结果合同、R2 队列。 |
+| 嵌套延迟提交 | object-nested-flush：Web 再进入同一待销毁项；ON 直接阻止嵌套 flush。R2 按有界重入实测对齐，不能默认全局 guard 等价。 |
+| Component 的销毁与扩展清理 | onDestroy、覆写 _onPreDestroy、COMPONENT_REMOVED 抛出后的清理、数组、标志和重试与 Web 不同；覆写前置钩子的调用顺序也不同。R2 对齐完整事务，不只改 dispatch。 |
+| 销毁期间 onDisable | destroy 请求及立即销毁中的失败被 ON 忽略，Web 向调用方传播；完成标志和后续 onDestroy 也随之不同。R1/R2 修正结果传播。 |
+| 批量 onEnable | activation-enable-batch-error、activation-enable-error-recovery：Web 的 active 写入抛出原 sentinel，ON 仅上报并返回；推翻此前“返回 false 并向上返回”的一致意图判断。JS 激活栈深度也记录了 1/0 的差异，但 ON 的 TS 栈不是 C++ 栈，不能据此认定原生栈状态。 |
+| Node 销毁事件与子树变更 | NODE_DESTROYED 抛出时 ON 继续；事件中移走子节点时，两端后续子树销毁轨迹和状态不同。R2 稳定保活不能擅自改变 Web 的遍历边界和异常行为。 |
+| 已销毁 Node/Scene 的读取 | active/activeInHierarchy 的返回/抛出、getComponents 的错误/空数组不同。ON/OFF 都存在；R2/R5 明确对齐，不能归为本轮新增问题。 |
+| Material 重复销毁 | 提交后 Web 抛出清理字段错误，ON/OFF 返回 false。R4 保留实际 Web 基准，不在迁移中静默修复 Web。 |
+| Mask 的依赖组件清理 | 销毁 Mask 后 Web 保留的 Graphics 与 ON/OFF 剩余组件不同。R4 核对依赖组件的归属和清理时点。 |
+
+17 个差异场景中，6 个在 OFF 也有差异，11 个只在 ON 出现；同一场景中还可能同时存在共性与 ON 额外差异，完整字段记录不折叠。基类探针属于另一条证据路径，不混入 72 项公开入口的相同/不同计数。
+
+3 项构造入口未覆盖分别是 TextureBase、SimpleTexture 和 MaterialInstance；前两者已通过 Texture2D 的继承路径间接执行，MaterialInstance 还须通过 renderer 命名空间补采，不能记为引擎不支持该类型。清单中无独立场景的 UI 控件、内部字体/图集资源、逐子类异常、资源管理器自动释放、跨语言 GC/循环、reset/purge/VM 重启、Debug 与真实非 V8 继续开放。历史证据仍有效，但不能补记成本轮实测。
+
+复现入口为 [runner](../native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs)，所有输出使用新目录，防止覆盖证据：
+
+~~~powershell
+node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs build-web native/tests/2d-poc/build/<新目录>/web-sdk
+node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs web native/tests/2d-poc/build/<新目录>/web <web-sdk/engine/cc.js>
+node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native native/tests/2d-poc/build/<新目录>/native <player.exe> <data目录>
+node native/tests/2d-poc/verify-ccobject-lifecycle-baseline.cjs <web/results.json> <native/results.json> <差分.json>
+node --test native/tests/2d-poc/test-ccobject-baseline-report.cjs
+~~~
+
+比较工具允许报告真实差异，但拒绝缺项、夹具错误、异常退出与 fixture 不一致。4 项报告门禁/负校准测试通过；未改变正常路径来让已有差异通过。原始浏览器和播放器日志按配置压缩保存为本目录 ccobject-*-logs.json.gz；构建、首次浏览器启动失败、深路径编译失败及修复后的记录保存在 ccobject-build-and-infrastructure-logs.json.gz。C++ 探针目标 cc2d_object_baseline 在现有 PoC native/CMakeLists.txt 注册，clang-format 12.0.1 已执行。
 
 ## 约束：沿用原始 se，不新增功能
 

@@ -1,0 +1,36 @@
+{
+  "sourceCommit": "91d4450df89f1a349ccaf34ab49dfc8109f8ca29",
+  "backend": "MSVC x64 Release, real engine linked, VM not initialized",
+  "compileIsolation": false,
+  "rttiAndExceptionsDisabled": false,
+  "cases": [
+    {
+      "case": "core-request",
+      "first": true,
+      "repeat": true,
+      "pendingValid": true,
+      "pendingStrictValid": false,
+      "after": true,
+      "valid": false,
+      "preCalls": 1,
+      "destructCalls": 0,
+      "nameCleared": false,
+      "physicallyReleased": false
+    },
+    {
+      "case": "core-external-reference",
+      "releasedAfterLastReference": true
+    },
+    {
+      "case": "core-pre-false",
+      "valid": false,
+      "preCalls": 1,
+      "destructCalls": 0
+    },
+    {
+      "case": "core-immediate-queued",
+      "valid": false,
+      "preCalls": 1
+    }
+  ]
+}
