@@ -79,6 +79,10 @@ void componentQuery() {
     cc::Prefab prefab;
     cc::Scene scene;
     const cc::CCObject *sceneObject = &scene;
+    const cc::CCObject *ordinaryNode = &host;
+    check(cc::Node::isNode(ordinaryNode) && !cc::Node::isNode(sceneObject) && !cc::Node::isNode(&prefab) &&
+              !cc::Node::isNode(static_cast<const cc::CCObject *>(nullptr)),
+          "the native normal-node predicate accepts const erased nodes and excludes scenes, assets and null");
     check(cc::CCObject::cast<const cc::Node>(sceneObject) == &scene && cc::CCObject::cast<const cc::Scene>(sceneObject) == &scene,
           "an erased const scene retains its node ancestry");
     check(!cc::CCObject::cast<cc::Scene>(&host) && !cc::CCObject::cast<cc::Node>(&plain) && !cc::CCObject::cast<cc::Component>(&prefab),

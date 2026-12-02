@@ -70,6 +70,11 @@ CC_DEFINE_OBJECT_CLASS(Node, CCObject);
 
 bool Node::isSceneRoot() const { return _exactClass == &Scene::CLASS; }
 
+bool Node::isOrdinaryNode(const CCObject *object) {
+    const auto *node = CCObject::cast<const Node>(object);
+    return node && &node->getObjectClass() != &Scene::CLASS;
+}
+
 Node::Node() : Node(EMPTY_NODE_NAME) {
 }
 

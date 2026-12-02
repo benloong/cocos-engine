@@ -780,6 +780,7 @@ private:
     friend class Scene;
 
 #ifndef SWIG
+    static bool isOrdinaryNode(const CCObject *object);
     bool hasSameCloneClass(const Node &other) const { return _exactClass && _exactClass == other._exactClass; }
 #endif
 
@@ -788,7 +789,12 @@ private:
 
 template <typename T>
 bool Node::isNode(T *obj) {
-    return dynamic_cast<Node *>(obj) != nullptr && dynamic_cast<Scene *>(obj) == nullptr;
+    if constexpr (std::is_base_of_v<CCObject, T>) {
+        return isOrdinaryNode(obj);
+    } else {
+        // Preserve the original cross-cast for external polymorphic interfaces.
+        return dynamic_cast<Node *>(obj) != nullptr && dynamic_cast<Scene *>(obj) == nullptr;
+    }
 }
 
 } // namespace cc
