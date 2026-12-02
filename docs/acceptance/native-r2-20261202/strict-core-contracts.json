@@ -1,0 +1,283 @@
+{
+  "source": "39d6034532a98d5653085f9494aa24fe0cb5a0ed",
+  "productTree": "4d358414f0fb7467161e5b373199ddc2d05fe3fc",
+  "strictCompileFlags": [
+    "/GR-",
+    "/EHs-c-",
+    "/D_HAS_EXCEPTIONS=0",
+    "/we4530",
+    "/we4541"
+  ],
+  "configurations": [
+    {
+      "componentAPI": "ON",
+      "director": "OFF",
+      "configure": "cmd /d /c 'call \"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Auxiliary\\Build\\vcvars64.bat\" >nul && cmake -G Ninja -S native/tests/2d-poc/native -B native/tests/2d-poc/build/r2-strict-contracts-on -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release -DCC_NATIVE_COMPONENT_API=ON -DCC_NATIVE_DIRECTOR=OFF \"-DCMAKE_CXX_FLAGS=/DWIN32 /D_WINDOWS /GR- /EHs-c- /D_HAS_EXCEPTIONS=0 /we4530 /we4541\"' > native/tests/2d-poc/build/r2-strict-contracts-on-configure.log 2>&1; exit $LASTEXITCODE",
+      "normalReleaseBuild": "native/tests/2d-poc/build/native-director-stage3/frame-runtime-cohort-after-prefab/core",
+      "objectsLogSHA256": "15f7402d83205b3f34ada374b9f18ce349c0f2cd05663ea45d98d0ae1f33ec62",
+      "checks": [
+        {
+          "target": "cc2d_object_baseline",
+          "strictObject": "CMakeFiles/cc2d_object_baseline.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-object-baseline.cpp.obj",
+          "strictObjectSHA256": "ae62f0a61bb15ea72aeb9135136d013e6e7ff42fb9a2ca3b54b58401a3f22994",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "a191876d255fb87a4909c95c35416f63c319f11809b22c32c359afc59e95ec58",
+          "releaseLogSHA256": "2584785791cbea851f647c554c5905097dca3f0ca166429bef42c42da2e27547",
+          "results": [
+            "R1_CORE_LIFECYCLE {\"case\":\"core-request\",\"first\":true,\"repeat\":false,\"pendingValid\":true,\"pendingStrictValid\":false,\"after\":false,\"valid\":false,\"preCalls\":1,\"destructCalls\":1,\"nameCleared\":true,\"physicallyReleased\":false}",
+            "R1_CORE_LIFECYCLE {\"case\":\"core-external-reference\",\"releasedAfterLastReference\":true}",
+            "R1_CORE_LIFECYCLE {\"case\":\"core-pre-false\",\"valid\":true,\"preCalls\":1,\"destructCalls\":0}",
+            "R1_CORE_LIFECYCLE {\"case\":\"core-immediate-queued\",\"valid\":false,\"preCalls\":1}"
+          ]
+        },
+        {
+          "target": "cc2d_callback_contract",
+          "strictObject": "CMakeFiles/cc2d_callback_contract.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-callback-contract.cpp.obj",
+          "strictObjectSHA256": "aabc533402e173959d31a4084f652c8765ba7e6ea7f96ddda8bbe8f7408a967b",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "71ac6cf6172b6ec4d166d63cb620b27ae6cc5b529b142805d42f0d6eb643f4e0",
+          "releaseLogSHA256": "5c454153cb86e0fde88bd8790a7ceb842a1fc7934b004f8bceeff02c4a407e58",
+          "results": [
+            "CALLBACK_CONTRACT_OK activation=5 frame=7 query=4 interruption=12 VM=not-started"
+          ]
+        },
+        {
+          "target": "cc2d_cleanup_contract",
+          "strictObject": "CMakeFiles/cc2d_cleanup_contract.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-cleanup-contract.cpp.obj",
+          "strictObjectSHA256": "440b2ce8702a3dfa6952f27f10e03f7d56d7d9e1f0aaca2456a4d12a8b1ee59a",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "8f801ff7b373e9d7b07e979b53bab26369497f364abe76ab60b4066f5273e7ff",
+          "releaseLogSHA256": "92fe1caddde176609f62c738d01cbc328412dc976eadc6501e8b603f693b3d72",
+          "results": [
+            "CLEANUP_RESULT_CONTRACT_OK object=1 component=5 node=3 failedParent=2 fifo=1 detached=1 director=1 VM=not-started"
+          ]
+        },
+        {
+          "target": "cc2d_component_model",
+          "strictObject": "CMakeFiles/cc2d_component_model.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-component-model.cpp.obj",
+          "strictObjectSHA256": "ef455552a31efc9e9a3b4316172e6f7ff5c908192b1cf84da44dfd986d44fddd",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "b3a089e2c6d60cc7cce9407b2c79d958012697e4c56c7ca004c50cb770095f4d",
+          "releaseLogSHA256": "08a9ea7278b59f256574ca8fdc2e75e718e0046b3f90b366c9c65ae8eff7a2a6",
+          "results": [
+            "COMPONENT_MODEL_VERIFIED cycles=100 mode=ON vm=false"
+          ]
+        },
+        {
+          "target": "cc2d_node_lifetime",
+          "strictObject": "CMakeFiles/cc2d_node_lifetime.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-node-lifetime.cpp.obj",
+          "strictObjectSHA256": "a576aafca6b1c7d85aea2ffd627c15b75fa96f2b4e9e187a6cf3d6fd392b0601",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "ce49855540435ee9b6baa164765ca346ea0cd3ea61edbf0958d54bc74297e9e4",
+          "releaseLogSHA256": "47254a7913bc76f67b05e4bf5d2d5bdae81d93efc61451a369921fd3b5edcf82",
+          "results": [
+            "NODE_LIFETIME_VERIFIED cycles=100 vm=false"
+          ]
+        },
+        {
+          "target": "cc2d_node_clone_core",
+          "strictObject": "CMakeFiles/cc2d_node_clone_core.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-node-clone-core.cpp.obj",
+          "strictObjectSHA256": "b962808b8aa228b26adbb40ae7ae6a79a5269731e95752b1940b7bdd3ab4aea0",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "0903d2e0e053dd5df1a5d315d9716545a7d96f717f33c7672b352b06699b9ada",
+          "releaseLogSHA256": "0e9a71e53c5082dda875cdf50b5649988d9037c3258888fc7ef4f4638ba1e0a4",
+          "results": [
+            "NODE_CLONE_CORE_VERIFIED cycles=50 vm=false"
+          ]
+        },
+        {
+          "target": "cc2d_prefab_core",
+          "strictObject": "CMakeFiles/cc2d_prefab_core.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-prefab-core.cpp.obj",
+          "strictObjectSHA256": "0434a75b2a7b6844f0eeed102262c1f6f7b8cb48a615970ab563efb36c2fe239",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "fc43979914628c670ead3eae4cf5532412e67b3a274bfbc39b009ab298e4461e",
+          "releaseLogSHA256": "7307e1538351df28208e574deb36842582c4d7b0bc9f43778fd52356e08a4dec",
+          "results": [
+            "PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50 automaticRuntimeCycles=50 preparedGraphCycles=50 sharedRegistryCycles=50 sharedKernelCycles=50 topologyCycles=50 componentTopologyCycles=50 sourceDiscoveryCycles=50 precollectedCycles=50 discoveryDepth=20000 batchDepth=20000"
+          ]
+        },
+        {
+          "target": "cc2d_runtime_events",
+          "strictObject": "CMakeFiles/cc2d_runtime_events.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-runtime-events.cpp.obj",
+          "strictObjectSHA256": "af06c6068e72e903f49f2ecce584f5be71dd010f0bbd54cc75b487332099523c",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "b1a7b455a6036c050a47bfb89138126733fa905b12f0ab01fe4a39c0218bd961",
+          "releaseLogSHA256": "f57663e6c85da9ffde28182085750d76aed55c7ef9b121a95a0c8a3b888e0f55",
+          "results": [
+            "NATIVE_RUNTIME_EVENTS_OK"
+          ]
+        },
+        {
+          "target": "cc2d_director_state",
+          "strictObject": "CMakeFiles/cc2d_director_state.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-director-state.cpp.obj",
+          "strictObjectSHA256": "9d9fd9733e64af40a22aeff41f149f8a8f6afb76a003f04c6ed70111e1188159",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "b67c702738fc6fa39296e16a3ee4d7658cc79668e29c929520e94083f57b3c47",
+          "releaseLogSHA256": "6c0bc655ab219bd208592f9af927db80338ab34ecbd29d0afcfdf664488d9c84",
+          "results": [
+            "NATIVE_ROOT_OWNERSHIP_OK",
+            "NATIVE_DIRECTOR_STATE_OK"
+          ]
+        },
+        {
+          "target": "cc2d_pointer_dispatcher",
+          "strictObject": "CMakeFiles/cc2d_pointer_dispatcher.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-pointer-dispatcher.cpp.obj",
+          "strictObjectSHA256": "7ef27d1b1d92cf6db3f5a95ea07f31311f98cba01a9b806c535f60367ffb44b1",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "bb8ae35742eb790f478e06712ed24419b63593b40de3978c889c6ec81e47037c",
+          "releaseLogSHA256": "d162ec61007def56e72fe5f97e1a98a1d5131a9d94245c6090d017e371836fb5",
+          "results": [
+            "NATIVE_POINTER_DISPATCHER_OK"
+          ]
+        },
+        {
+          "target": "cc2d_node_pointer",
+          "strictObject": "CMakeFiles/cc2d_node_pointer.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-node-pointer.cpp.obj",
+          "strictObjectSHA256": "6a4226d5f07b7be0bc12d7c3384de85964933a2967eb1304345b702350bab240",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "f917d8e253fdb22de79f70d6a6a451df82d3f19c6a05b1109752c4eb239c137e",
+          "releaseLogSHA256": "de9e9a813ab6742eac12f82491c1ba55e68efad4b4e8aba1031f47b79b916d56",
+          "results": [
+            "NATIVE_NODE_POINTER_OK noVM=true"
+          ]
+        }
+      ],
+      "strictBuild": "cmake --build native/tests/2d-poc/build/r2-strict-contracts-on --target CMakeFiles/cc2d_object_baseline.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-object-baseline.cpp.obj CMakeFiles/cc2d_callback_contract.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-callback-contract.cpp.obj CMakeFiles/cc2d_cleanup_contract.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-cleanup-contract.cpp.obj CMakeFiles/cc2d_component_model.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-component-model.cpp.obj CMakeFiles/cc2d_node_lifetime.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-node-lifetime.cpp.obj CMakeFiles/cc2d_node_clone_core.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-node-clone-core.cpp.obj CMakeFiles/cc2d_prefab_core.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-prefab-core.cpp.obj CMakeFiles/cc2d_runtime_events.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-runtime-events.cpp.obj CMakeFiles/cc2d_director_state.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-director-state.cpp.obj CMakeFiles/cc2d_pointer_dispatcher.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-pointer-dispatcher.cpp.obj CMakeFiles/cc2d_node_pointer.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-node-pointer.cpp.obj -j 5 -- -k 0"
+    },
+    {
+      "componentAPI": "OFF",
+      "director": "OFF",
+      "configure": "cmd /d /c 'call \"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Auxiliary\\Build\\vcvars64.bat\" >nul && cmake -G Ninja -S native/tests/2d-poc/native -B native/tests/2d-poc/build/r2-strict-contracts-off -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release -DCC_NATIVE_COMPONENT_API=OFF -DCC_NATIVE_DIRECTOR=OFF \"-DCMAKE_CXX_FLAGS=/DWIN32 /D_WINDOWS /GR- /EHs-c- /D_HAS_EXCEPTIONS=0 /we4530 /we4541\"' > native/tests/2d-poc/build/r2-strict-contracts-off-configure.log 2>&1; exit $LASTEXITCODE",
+      "normalReleaseBuild": "native/tests/2d-poc/build/component-enable-release",
+      "objectsLogSHA256": "9b22ea36698b03539801d8a15aeb370ea6c94332ee2f288c2f3ad568fad5f49d",
+      "checks": [
+        {
+          "target": "cc2d_object_baseline",
+          "strictObject": "CMakeFiles/cc2d_object_baseline.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-object-baseline.cpp.obj",
+          "strictObjectSHA256": "0695b43cdb9548d16be06d80e3ebc0e9dbbfabe75ae9b4056b261f1f8fd2412c",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "a191876d255fb87a4909c95c35416f63c319f11809b22c32c359afc59e95ec58",
+          "releaseLogSHA256": "2584785791cbea851f647c554c5905097dca3f0ca166429bef42c42da2e27547",
+          "results": [
+            "R1_CORE_LIFECYCLE {\"case\":\"core-request\",\"first\":true,\"repeat\":false,\"pendingValid\":true,\"pendingStrictValid\":false,\"after\":false,\"valid\":false,\"preCalls\":1,\"destructCalls\":1,\"nameCleared\":true,\"physicallyReleased\":false}",
+            "R1_CORE_LIFECYCLE {\"case\":\"core-external-reference\",\"releasedAfterLastReference\":true}",
+            "R1_CORE_LIFECYCLE {\"case\":\"core-pre-false\",\"valid\":true,\"preCalls\":1,\"destructCalls\":0}",
+            "R1_CORE_LIFECYCLE {\"case\":\"core-immediate-queued\",\"valid\":false,\"preCalls\":1}"
+          ]
+        },
+        {
+          "target": "cc2d_callback_contract",
+          "strictObject": "CMakeFiles/cc2d_callback_contract.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-callback-contract.cpp.obj",
+          "strictObjectSHA256": "d66c4b2482ef57779d11bb7b15849cef0fc8be69261d7e197e624dc4cb89f25d",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "b1ffe65266ae7eb7a57c29fb331bbd79643ac8a12569e30310394b115d1a68bd",
+          "releaseLogSHA256": "5c454153cb86e0fde88bd8790a7ceb842a1fc7934b004f8bceeff02c4a407e58",
+          "results": [
+            "CALLBACK_CONTRACT_OK activation=5 frame=7 query=4 interruption=12 VM=not-started"
+          ]
+        },
+        {
+          "target": "cc2d_cleanup_contract",
+          "strictObject": "CMakeFiles/cc2d_cleanup_contract.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-cleanup-contract.cpp.obj",
+          "strictObjectSHA256": "63c52988dc122cc6c8ddc9bf6d77b29056e1f48c96a6f320660a31a72e91bd76",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "6cfb510ca4dd90f6c7fd0ea19516b88ff7328734529bcb2cdc5604faa1c5e2b2",
+          "releaseLogSHA256": "92fe1caddde176609f62c738d01cbc328412dc976eadc6501e8b603f693b3d72",
+          "results": [
+            "CLEANUP_RESULT_CONTRACT_OK object=1 component=5 node=3 failedParent=2 fifo=1 detached=1 director=1 VM=not-started"
+          ]
+        },
+        {
+          "target": "cc2d_component_model",
+          "strictObject": "CMakeFiles/cc2d_component_model.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-component-model.cpp.obj",
+          "strictObjectSHA256": "48bea216197b79e8425ff3052c7809d9cd48601117db1f92d8a94a01acf6ab32",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "a6533546428f2ecbcad851534c8dbd13502806bbeb238b74b7b0fe9376a99923",
+          "releaseLogSHA256": "464b5eef05baf7bae50b9026c5f51b06e8d79505d40acce2849c5dc915567333",
+          "results": [
+            "COMPONENT_MODEL_VERIFIED cycles=100 mode=OFF vm=false"
+          ]
+        },
+        {
+          "target": "cc2d_node_lifetime",
+          "strictObject": "CMakeFiles/cc2d_node_lifetime.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-node-lifetime.cpp.obj",
+          "strictObjectSHA256": "97afcc54a5bd570e5db7ca1fe03265e1e77523013897a01e66bb5195dee2c013",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "69625391e6e071632e5c9641c8acc9af72665165a440039ede4feb4468f9be4b",
+          "releaseLogSHA256": "47254a7913bc76f67b05e4bf5d2d5bdae81d93efc61451a369921fd3b5edcf82",
+          "results": [
+            "NODE_LIFETIME_VERIFIED cycles=100 vm=false"
+          ]
+        },
+        {
+          "target": "cc2d_node_clone_core",
+          "strictObject": "CMakeFiles/cc2d_node_clone_core.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-node-clone-core.cpp.obj",
+          "strictObjectSHA256": "6ac39b9471a5f6ad1a529bfacb9f8475a30d85e0d6b46167480355b4a789f5ed",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "29d3267061c3d78a31f31557424a75445b52facbc13130d3cfee3cf134d537b9",
+          "releaseLogSHA256": "0e9a71e53c5082dda875cdf50b5649988d9037c3258888fc7ef4f4638ba1e0a4",
+          "results": [
+            "NODE_CLONE_CORE_VERIFIED cycles=50 vm=false"
+          ]
+        },
+        {
+          "target": "cc2d_prefab_core",
+          "strictObject": "CMakeFiles/cc2d_prefab_core.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-prefab-core.cpp.obj",
+          "strictObjectSHA256": "0f41a8126106c0c3c863492ffa54d3d78bff07184f9b5aec7a4d10e3ba367af2",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "64591ad9ab6bb2bd37255179b8cb7327578478f7ce88796732d0646f2ea34249",
+          "releaseLogSHA256": "7307e1538351df28208e574deb36842582c4d7b0bc9f43778fd52356e08a4dec",
+          "results": [
+            "PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50 automaticRuntimeCycles=50 preparedGraphCycles=50 sharedRegistryCycles=50 sharedKernelCycles=50 topologyCycles=50 componentTopologyCycles=50 sourceDiscoveryCycles=50 precollectedCycles=50 discoveryDepth=20000 batchDepth=20000"
+          ]
+        },
+        {
+          "target": "cc2d_runtime_events",
+          "strictObject": "CMakeFiles/cc2d_runtime_events.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-runtime-events.cpp.obj",
+          "strictObjectSHA256": "52b2f222ae61ffbb87a7440559fe357079759c95f4164f2b559cfd3e58b922a4",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "ffe9bc4954764c7cb31fc319d065c857ee66265fa375192b71e74aa6d2d1c9c7",
+          "releaseLogSHA256": "f57663e6c85da9ffde28182085750d76aed55c7ef9b121a95a0c8a3b888e0f55",
+          "results": [
+            "NATIVE_RUNTIME_EVENTS_OK"
+          ]
+        },
+        {
+          "target": "cc2d_director_state",
+          "strictObject": "CMakeFiles/cc2d_director_state.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-director-state.cpp.obj",
+          "strictObjectSHA256": "681ac0f7e0d218fb68d29fd77a3db454cf331d48f0dac15252e2229adc6ceacb",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "ff3a21077d58f8d2f14fa40c2ff6b893f0e74744f0042dbb10f15589049e9274",
+          "releaseLogSHA256": "6c0bc655ab219bd208592f9af927db80338ab34ecbd29d0afcfdf664488d9c84",
+          "results": [
+            "NATIVE_ROOT_OWNERSHIP_OK",
+            "NATIVE_DIRECTOR_STATE_OK"
+          ]
+        },
+        {
+          "target": "cc2d_pointer_dispatcher",
+          "strictObject": "CMakeFiles/cc2d_pointer_dispatcher.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-pointer-dispatcher.cpp.obj",
+          "strictObjectSHA256": "5540a4f649304f419fa5759fa688f65da5bb60f33769c39daee3816371be40e8",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "36d668325173a2d938c0ae0d623f47d2abfed589f060571600c71d017193f453",
+          "releaseLogSHA256": "d162ec61007def56e72fe5f97e1a98a1d5131a9d94245c6090d017e371836fb5",
+          "results": [
+            "NATIVE_POINTER_DISPATCHER_OK"
+          ]
+        },
+        {
+          "target": "cc2d_node_pointer",
+          "strictObject": "CMakeFiles/cc2d_node_pointer.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-node-pointer.cpp.obj",
+          "strictObjectSHA256": "ed1b7fb8d6364a4a8c96f177672b6236622b1794c37a4ef033373af38636733a",
+          "releaseExit": 0,
+          "releaseExecutableSHA256": "beeaf43ef30d973c023f84ed6fdaca3a0523a32442fc525cfc4bc82f3ce7affd",
+          "releaseLogSHA256": "de9e9a813ab6742eac12f82491c1ba55e68efad4b4e8aba1031f47b79b916d56",
+          "results": [
+            "NATIVE_NODE_POINTER_OK noVM=true"
+          ]
+        }
+      ],
+      "strictBuild": "cmake --build native/tests/2d-poc/build/r2-strict-contracts-off --target CMakeFiles/cc2d_object_baseline.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-object-baseline.cpp.obj CMakeFiles/cc2d_callback_contract.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-callback-contract.cpp.obj CMakeFiles/cc2d_cleanup_contract.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-cleanup-contract.cpp.obj CMakeFiles/cc2d_component_model.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-component-model.cpp.obj CMakeFiles/cc2d_node_lifetime.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-node-lifetime.cpp.obj CMakeFiles/cc2d_node_clone_core.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-node-clone-core.cpp.obj CMakeFiles/cc2d_prefab_core.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-prefab-core.cpp.obj CMakeFiles/cc2d_runtime_events.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-runtime-events.cpp.obj CMakeFiles/cc2d_director_state.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-director-state.cpp.obj CMakeFiles/cc2d_pointer_dispatcher.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-pointer-dispatcher.cpp.obj CMakeFiles/cc2d_node_pointer.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/tests/2d-poc/test-node-pointer.cpp.obj -j 5 -- -k 0"
+    }
+  ]
+}
