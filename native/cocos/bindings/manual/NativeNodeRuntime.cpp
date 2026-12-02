@@ -13738,8 +13738,16 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!get(setup, "nativeDestruction", value)) return false;
         Value runtimeViews;
         if (!get(setup, "runtimeViews", runtimeViews)) return false;
-        if (truth(runtimeViews) && (!installMember(proto, snapshot, "active", BIT_GET, 0, true, NODE_ACTIVE_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 2)}, false, true) || !installMember(proto, snapshot, "_parent", NODE_PARENT_GET, 0, true, NODE_PARENT_SET, {}, false, true) || !installMember(proto, snapshot, "prefab", SYSTEM_GET, 0, true, NO_SETTER, {key("_prefab")}, false, true) || !installMember(proto, snapshot, "_siblingIndex", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedInt32Arr"), v8::Integer::New(isolate(), 0)}, false, true))) return false;
         if (truth(runtimeViews)) {
+            Value activeDescriptor, activeGetter, nativeActive;
+            if (!get(snapshot, "active", activeDescriptor)) return false;
+            bool boundActivation = false;
+            if (activeDescriptor->IsObject()) {
+                if (!get(activeDescriptor, "get", activeGetter) || !get(proto, "isActive", nativeActive)) return false;
+                boundActivation = activeGetter->IsFunction() && activeGetter->StrictEquals(nativeActive);
+            }
+            if (!boundActivation && !installMember(proto, snapshot, "active", BIT_GET, 0, true, NODE_ACTIVE_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 2)}, false, true)) return false;
+            if (!installMember(proto, snapshot, "_parent", NODE_PARENT_GET, 0, true, NODE_PARENT_SET, {}, false, true) || !installMember(proto, snapshot, "prefab", SYSTEM_GET, 0, true, NO_SETTER, {key("_prefab")}, false, true) || !installMember(proto, snapshot, "_siblingIndex", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedInt32Arr"), v8::Integer::New(isolate(), 0)}, false, true)) return false;
             Value identity, current, expected, selected, getter, setter, configurable, enumerable;
             if (!get(snapshot, "id", identity)) return false;
             if (identity->IsObject() && proto->GetOwnPropertyDescriptor(context(), key("id")).ToLocal(&current) && current->IsObject() && own(identity.As<v8::Object>(), "set", expected) && own(current.As<v8::Object>(), "set", selected) && expected->StrictEquals(selected)) {
@@ -13757,7 +13765,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
             if (!get(setup, "componentsView", view)) return false;
             if (view->IsObject() && (!get(view, "cache", cache) || !get(view, "native", enabled) || !installMember(proto, snapshot, "components", COMPONENT_PUBLIC_VIEW, 0, true, NO_SETTER, {cache, enabled}, false, true))) return false;
             for (const char* name : {"activeInHierarchy", "_activeInHierarchy"})
-                if (!installMember(proto, snapshot, name, BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 1)}, false, true)) return false;
+                if (!boundActivation && !installMember(proto, snapshot, name, BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 1)}, false, true)) return false;
             if (!installMember(proto, snapshot, "_layer", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedUint32Arr"), v8::Integer::New(isolate(), 1)}) || !installMember(proto, snapshot, "_active", BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 2)})) return false;
             if (!installMember(proto, snapshot, "_static", BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 4)}) ||
                 !installMember(proto, snapshot, "_skewType", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 1)})) return false;

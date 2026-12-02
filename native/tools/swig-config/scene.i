@@ -351,6 +351,7 @@ using namespace cc;
 %attribute(cc::PassInstance, cc::scene::Pass*, parent, getParent);
 
 %attribute(cc::Node, ccstd::string &, uuid, getUuid);
+%attribute(cc::Node, bool, activeInHierarchy, isActiveInHierarchy, setActiveInHierarchy);
 %attribute(cc::Node, float, angle, getAngle, setAngle);
 %attribute_writeonly(cc::Node, Mat4&, matrix, setMatrix);
 %attribute(cc::Node, uint32_t, hasChangedFlags, getChangedFlags, setChangedFlags);

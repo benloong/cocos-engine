@@ -1250,7 +1250,8 @@ Object.defineProperty(nodeProto, '_mat', {
     },
 });
 
-Object.defineProperty(nodeProto, 'activeInHierarchy', {
+const hierarchyActivation = Object.getOwnPropertyDescriptor(nodeProto, 'activeInHierarchy');
+if (!hierarchyActivation) Object.defineProperty(nodeProto, 'activeInHierarchy', {
     configurable: true,
     enumerable: true,
     get(): Readonly<Boolean> {
@@ -1261,7 +1262,7 @@ Object.defineProperty(nodeProto, 'activeInHierarchy', {
     },
 });
 
-Object.defineProperty(nodeProto, '_activeInHierarchy', {
+Object.defineProperty(nodeProto, '_activeInHierarchy', hierarchyActivation || {
     configurable: true,
     enumerable: true,
     get(): Readonly<Boolean> {
@@ -1371,9 +1372,7 @@ Object.defineProperty(nodeProto, '_active', {
 Object.defineProperty(nodeProto, 'active', {
     configurable: true,
     enumerable: true,
-    get(): Readonly<Boolean> {
-        return (this._sharedUint8Arr[0] & 0x02) !== 0; // Uint8, 0:1, active
-    },
+    get: nodeProto.isActive,
     set(v) {
         this.setActive(!!v);
     },
