@@ -292,7 +292,7 @@ Node *NodeCloneContext::cloneGraph(const Node *source, bool dontSyncChildPrefab,
     if (!includeNode(source)) return nullptr;
     if (rootToRedirect) {
         if (!rootToRedirect->getRefCount() || !isObjectValid(rootToRedirect, true) || !!(rootToRedirect->_objFlags & CCObject::Flags::DESTROYING) ||
-            (source->_exactClass != &Node::NODE_CLASS && !source->hasSameCloneClass(*rootToRedirect)) || source->isChildOf(rootToRedirect)) {
+            (source->_exactClass != &Node::CLASS && !source->hasSameCloneClass(*rootToRedirect)) || source->isChildOf(rootToRedirect)) {
             _error = Error::INVALID_REDIRECT_ROOT;
             return nullptr;
         }

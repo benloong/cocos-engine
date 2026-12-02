@@ -32,6 +32,7 @@
 #include "core/platform/Debug.h"
 
 namespace cc {
+detail::ObjectClass CCObject::CLASS{nullptr};
 
 namespace {
 struct ScriptRequest {

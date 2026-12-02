@@ -53,7 +53,7 @@ void collectRoots(v8::Isolate *isolate, v8::GCType, v8::GCCallbackFlags) {
     for (const auto &entry : owners) {
         auto &owner = *entry.second;
         if (owner.weak.IsEmpty() || owner.wrapper->getPrivateData() != owner.native) continue;
-        if (auto *prefab = dynamic_cast<Prefab *>(owner.native)) {
+        if (auto *prefab = CCObject::cast<Prefab>(owner.native)) {
             if (prefab->getData()) ++templates[prefab->getData()];
         }
     }
@@ -61,11 +61,11 @@ void collectRoots(v8::Isolate *isolate, v8::GCType, v8::GCCallbackFlags) {
         auto &owner = *entry.second;
         if (owner.weak.IsEmpty() || owner.wrapper->getPrivateData() != owner.native) continue;
         unsigned internal = 1; // The binding wrapper's native claim.
-        if (auto *node = dynamic_cast<Node *>(owner.native)) {
+        if (auto *node = CCObject::cast<Node>(owner.native)) {
             if (node->getParent()) ++internal;
             const auto found = templates.find(node);
             if (found != templates.end()) internal += found->second;
-        } else if (auto *component = dynamic_cast<Component *>(owner.native)) {
+        } else if (auto *component = CCObject::cast<Component>(owner.native)) {
             if (component->getNode()) ++internal;
         }
         setRoot(owner, owner.native->getRefCount() > internal);

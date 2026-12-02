@@ -46,7 +46,7 @@ void inverseFor(Node* node, Node* target, double* translate, double* scale) {
     scale[0] = sx != 0 ? 1 / sx : 1; scale[1] = sy != 0 ? 1 / sy : 1;
 }
 double dimension(Node* node, bool width) {
-    if (dynamic_cast<Scene*>(node)) return width ? manager().getVisibleWidth() : manager().getVisibleHeight();
+    if (node && node->isSceneRoot()) return width ? manager().getVisibleWidth() : manager().getVisibleHeight();
     auto* layout = node ? node->getComponent<UITransform>() : nullptr;
     return layout ? (width ? layout->getWidth() : layout->getHeight()) : 0;
 }
@@ -63,7 +63,7 @@ uint64_t Widget::listen(Node* node, const char* event, unsigned operation) {
         bool invoke(const RuntimeEventTarget::Event& event) override {
             if (operation == 2) {
                 const auto* old = std::get_if<CCObject*>(&event.arguments[0]);
-                owner->parentChanged(old ? dynamic_cast<Node*>(*old) : nullptr);
+                owner->parentChanged(old ? cc::CCObject::cast<Node>(*old) : nullptr);
             }
             else if (operation == 1) owner->setDirty();
             else owner->dirtyByMode();
@@ -215,7 +215,7 @@ void Widget::align() {
     if (!target && host) target = host->getParent();
     if (!host || !layout || !target) return;
     auto* targetLayout = target->getComponent<UITransform>();
-    const bool scene = dynamic_cast<Scene*>(target) != nullptr;
+    const bool scene = target && target->isSceneRoot();
     const bool root = scene || !targetLayout;
     const bool keepSelf = getRefCount() != 0, keepHost = host->getRefCount() != 0;
     const bool keepLayout = layout->getRefCount() != 0, keepTarget = targetLayout && targetLayout->getRefCount() != 0;

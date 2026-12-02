@@ -145,6 +145,9 @@ public:
 #endif
 
 protected:
+#ifndef SWIG
+    CC_DECLARE_OBJECT_CLASS(Prefab)
+#endif
     bool onPreDestroy() override;
 
 private:

@@ -28,6 +28,7 @@
 #include "core/utils/Path.h"
 
 namespace cc {
+CC_DEFINE_OBJECT_CLASS(Asset, CCObject);
 
 //cjh TODO:
 ccstd::string getAssetUrlWithUuid(const ccstd::string &uuid, bool isNative, const ccstd::string &nativeExt, const ccstd::string &nativeName = "") { //NOLINT

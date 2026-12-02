@@ -66,13 +66,14 @@ constexpr uint32_t NODE_SHARED_MEMORY_BYTE_LENGTH = 36;
 Node::ChildrenViewObserver childrenViewObserver{nullptr};
 } // namespace
 
-detail::ObjectClass Node::NODE_CLASS{nullptr};
-detail::ObjectClass Node::SCENE_CLASS{&NODE_CLASS};
+CC_DEFINE_OBJECT_CLASS(Node, CCObject);
+
+bool Node::isSceneRoot() const { return _exactClass == &Scene::CLASS; }
 
 Node::Node() : Node(EMPTY_NODE_NAME) {
 }
 
-Node::Node(const ccstd::string &name) : ExactObjectClass(NODE_CLASS) {
+Node::Node(const ccstd::string &name) : ExactObjectClass(CLASS) {
     _activeInHierarchy = 0;
     _active = 1;
     _isStatic = 0;
@@ -344,7 +345,7 @@ Node *Node::instantiate(Node *source, bool isSyncedNode) {
 }
 
 Node *Node::createCloneInstance() const {
-    if (_exactClass != &NODE_CLASS) return nullptr;
+    if (_exactClass != &CLASS) return nullptr;
 #if !defined(CC_NATIVE_COMPONENT_API)
     if (!_uiComponents.empty()) return nullptr;
 #endif

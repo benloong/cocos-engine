@@ -126,6 +126,9 @@ public:
     ccstd::string toString() const override { return _nativeUrl; }
 
 protected:
+#ifndef SWIG
+    CC_DECLARE_OBJECT_CLASS(Asset)
+#endif
     /**
      * @en
      * Set native file name for this asset.

@@ -14,10 +14,11 @@
 #include "core/scene-graph/NodeScriptTransformState.h"
 
 namespace cc {
+CC_DEFINE_OBJECT_CLASS(Prefab, Asset);
 struct Prefab::Cache {
     Node *root;
-    void *metadata;
-    CacheCleanup cleanup;
+    void *metadata{nullptr};
+    CacheCleanup cleanup{nullptr};
     size_t references{1};
     NodeCloneContext::Patches patches;
     CacheProgram program;
@@ -31,6 +32,20 @@ struct Prefab::Cache {
         }
     }
 };
+
+namespace {
+struct CacheClaim {
+    Prefab::Cache *cache;
+    ~CacheClaim() { Prefab::releaseCache(cache); }
+};
+struct PendingMetadata {
+    void *data;
+    Prefab::CacheCleanup cleanup;
+    ~PendingMetadata() {
+        if (cleanup) cleanup(data);
+    }
+};
+} // namespace
 
 Prefab::Prefab() = default;
 Prefab::~Prefab() {
@@ -79,12 +94,10 @@ void Prefab::clearCacheOwners(Cache *cache) {
 }
 
 Prefab::Cache *Prefab::createCache(void *metadata, CacheCleanup cleanup, CacheProgram program, CacheInstantiate instantiate) {
-    try {
-        return new Cache{nullptr, metadata, cleanup, 1, {}, std::move(program), instantiate};
-    } catch (...) {
-        if (cleanup) cleanup(metadata);
-        throw;
-    }
+    PendingMetadata pending{metadata, cleanup};
+    auto *cache = new Cache{nullptr, metadata, cleanup, 1, {}, std::move(program), instantiate};
+    pending.cleanup = nullptr;
+    return cache;
 }
 
 Prefab::CacheContext::CacheContext(NodeCloneContext &graph, size_t size)
@@ -101,7 +114,7 @@ CCObject *Prefab::CacheContext::resolve(uint32_t index) const {
 bool Prefab::writeCacheField(const CacheContext &context, uint32_t index, CacheNativeField field, double scalar) {
     auto *instance = context.resolve(index);
     if (field >= CacheNativeField::NODE_POSITION_X && field <= CacheNativeField::NODE_SCALE_Z) {
-        auto *node = dynamic_cast<Node *>(instance);
+        auto *node = cc::CCObject::cast<Node>(instance);
         if (!node) return false;
         const auto coordinate = static_cast<uint32_t>(field) - static_cast<uint32_t>(CacheNativeField::NODE_POSITION_X);
         // Match the double-precision script view. Batch creation commits this
@@ -111,14 +124,14 @@ bool Prefab::writeCacheField(const CacheContext &context, uint32_t index, CacheN
                (!std::isfinite(scalar) || scalar < 0 || scalar > UINT32_MAX || std::trunc(scalar) != scalar))
         return false;
     else if (field == CacheNativeField::COMPONENT_ENABLED || field == CacheNativeField::COMPONENT_FLAGS) {
-        auto *component = dynamic_cast<Component *>(instance);
+        auto *component = cc::CCObject::cast<Component>(instance);
         if (!component) return false;
         if (field == CacheNativeField::COMPONENT_ENABLED)
             component->setEnabled(scalar != 0);
         else
             component->setObjectFlags(static_cast<uint32_t>(scalar));
     } else {
-        auto *node = dynamic_cast<Node *>(instance);
+        auto *node = cc::CCObject::cast<Node>(instance);
         if (!node) return false;
         switch (field) {
             case CacheNativeField::NODE_ACTIVE: node->_active = scalar != 0; break;
@@ -140,53 +153,46 @@ bool Prefab::executeCache(Cache *cache, const CacheAdapter &adapter, NodeCloneCo
     if (!cache || cache->program.empty() || !adapter.construct || !adapter.prepare || !adapter.assign) return false;
     // A callback may release its owner's last external cache claim.
     retainCache(cache);
-    bool complete = false;
-    try {
-        const auto &program = cache->program;
-        NodeCloneContext local;
-        CacheContext instances(graph ? *graph : local, program.size());
-        struct Execution {
-            const CacheProgram &program;
-            const CacheAdapter &adapter;
-            CacheContext &instances;
-        } execution{program, adapter, instances};
-        const NodeCloneProgram::Schema schema{
-            &execution, program.size(),
-            [](void *data, uint32_t object) { return static_cast<Execution *>(data)->program[object].fields.size(); },
-            [](void *data, uint32_t object, uint32_t field) { return static_cast<Execution *>(data)->program[object].fields[field].references.size(); },
-            [](void *data, uint32_t object, uint32_t field, uint32_t member) { return static_cast<Execution *>(data)->program[object].fields[field].references[member]; }};
-        const NodeCloneProgram::Adapter operations{
-            &execution,
-            [](void *data, uint32_t object) {
-                auto &execution = *static_cast<Execution *>(data);
-                return execution.adapter.construct(execution.adapter.data, object, execution.instances);
-            },
-            [](void *data, uint32_t object, uint32_t field) {
-                const auto &adapter = static_cast<Execution *>(data)->adapter;
-                return adapter.prepare(adapter.data, object, field);
-            },
-            [](void *data, uint32_t object, uint32_t index, uint32_t member) {
-                auto &execution = *static_cast<Execution *>(data);
-                const auto &adapter = execution.adapter;
-                const auto &instruction = execution.program[object].fields[index];
-                const auto &references = instruction.references;
-                const auto field = instruction.members.empty() ? instruction.native : instruction.members.size() == references.size() ? instruction.members[member].native
-                                                                                                                                      : CacheNativeField::NONE;
-                const auto scalar = instruction.members.empty() ? instruction.scalar : instruction.members.size() == references.size() ? instruction.members[member].scalar
-                                                                                                                                       : 0;
-                const bool native = references[member] == NO_CACHE_REFERENCE && field != CacheNativeField::NONE && adapter.canWriteNative &&
-                                    adapter.canWriteNative(adapter.data, object, index, field, execution.instances) &&
-                                    writeCacheField(execution.instances, object, field, scalar);
-                if (native) return !adapter.afterNativeWrite || adapter.afterNativeWrite(adapter.data);
-                return adapter.assign(adapter.data, object, index, member);
-            }};
-        complete = NodeCloneProgram::execute(schema, operations);
-    } catch (...) {
-        releaseCache(cache);
-        throw;
-    }
-    releaseCache(cache);
-    return complete;
+    CacheClaim claim{cache};
+    const auto &program = cache->program;
+    NodeCloneContext local;
+    CacheContext instances(graph ? *graph : local, program.size());
+    struct Execution {
+        const CacheProgram &program;
+        const CacheAdapter &adapter;
+        CacheContext &instances;
+    } execution{program, adapter, instances};
+    const NodeCloneProgram::Schema schema{
+        &execution, program.size(),
+        [](void *data, uint32_t object) { return static_cast<Execution *>(data)->program[object].fields.size(); },
+        [](void *data, uint32_t object, uint32_t field) { return static_cast<Execution *>(data)->program[object].fields[field].references.size(); },
+        [](void *data, uint32_t object, uint32_t field, uint32_t member) { return static_cast<Execution *>(data)->program[object].fields[field].references[member]; }};
+    const NodeCloneProgram::Adapter operations{
+        &execution,
+        [](void *data, uint32_t object) {
+            auto &execution = *static_cast<Execution *>(data);
+            return execution.adapter.construct(execution.adapter.data, object, execution.instances);
+        },
+        [](void *data, uint32_t object, uint32_t field) {
+            const auto &adapter = static_cast<Execution *>(data)->adapter;
+            return adapter.prepare(adapter.data, object, field);
+        },
+        [](void *data, uint32_t object, uint32_t index, uint32_t member) {
+            auto &execution = *static_cast<Execution *>(data);
+            const auto &adapter = execution.adapter;
+            const auto &instruction = execution.program[object].fields[index];
+            const auto &references = instruction.references;
+            const auto field = instruction.members.empty() ? instruction.native : instruction.members.size() == references.size() ? instruction.members[member].native
+                                                                                                                                  : CacheNativeField::NONE;
+            const auto scalar = instruction.members.empty() ? instruction.scalar : instruction.members.size() == references.size() ? instruction.members[member].scalar
+                                                                                                                                   : 0;
+            const bool native = references[member] == NO_CACHE_REFERENCE && field != CacheNativeField::NONE && adapter.canWriteNative &&
+                                adapter.canWriteNative(adapter.data, object, index, field, execution.instances) &&
+                                writeCacheField(execution.instances, object, field, scalar);
+            if (native) return !adapter.afterNativeWrite || adapter.afterNativeWrite(adapter.data);
+            return adapter.assign(adapter.data, object, index, member);
+        }};
+    return NodeCloneProgram::execute(schema, operations);
 }
 
 void Prefab::retainCache(Cache *cache) {
@@ -203,58 +209,43 @@ void Prefab::releaseCache(Cache *cache) {
 
 Node *Prefab::instantiateCache(Cache *cache, NodeCloneContext &context, Node *rootToRedirect) {
     if (!cache || (!cache->root && (!cache->instantiate || context.hasAdapter() || rootToRedirect || context._used))) return nullptr;
-    ++cache->references;
-    auto *previous = context._snapshotMetadata;
-    auto *previousPatches = context._patches;
+    retainCache(cache);
+    CacheClaim claim{cache};
+    struct RestoreContext {
+        NodeCloneContext &context;
+        void *metadata;
+        const NodeCloneContext::Patches *patches;
+        ~RestoreContext() {
+            context._snapshotMetadata = metadata;
+            context._patches = patches;
+        }
+    } restore{context, context._snapshotMetadata, context._patches};
     context._snapshotMetadata = cache->metadata;
     context._patches = &cache->patches;
-    Node *result = nullptr;
-    try {
-        if (cache->root)
-            result = context.cloneGraph(cache->root, false, true, rootToRedirect);
-        else {
-            context._used = true;
-            result = cache->instantiate(cache, context);
-            if (result && !context.prepareResult(result, _scriptRuntime ? _scriptRuntime->prepare : nullptr)) {
-                if (result->getRefCount()) result->release();
-                result = nullptr;
-            }
-            if (result) {
-                result->onBatchCreated(false);
-                context._committed = true;
-            }
-        }
-    } catch (...) {
-        if (result && !cache->root) result->release();
-        context._snapshotMetadata = previous;
-        context._patches = previousPatches;
-        releaseCache(cache);
-        throw;
-    }
-    context._snapshotMetadata = previous;
-    context._patches = previousPatches;
-    releaseCache(cache);
+    if (cache->root) return context.cloneGraph(cache->root, false, true, rootToRedirect);
+
+    context._used = true;
+    auto *result = cache->instantiate(cache, context);
+    if (!result) return nullptr;
+    IntrusivePtr<Node> owned;
+    if (result->getRefCount()) owned.swap(&result);
+    auto *node = owned ? owned.get() : result;
+    if (!context.prepareResult(node, _scriptRuntime ? _scriptRuntime->prepare : nullptr)) return nullptr;
+    node->onBatchCreated(false);
+    context._committed = true;
+    if (owned) owned.swap(&result);
     return result;
 }
 
 bool Prefab::compileCreateFunction() {
     if (!isObjectValid(this)) return false;
     if (_scriptRuntime && _scriptRuntime->compile) {
-        const bool retained = getRefCount() != 0;
-        if (retained) addRef();
-        bool handled = false, compiled;
-        try {
-            compiled = _scriptRuntime->compile(this, handled) && isObjectValid(this);
-            if (!handled) {
-                NodeCloneContext capture;
-                compiled = compileCreateFunction(capture, nullptr, nullptr);
-            }
-        } catch (...) {
-            if (retained) release();
-            throw;
-        }
-        if (retained) release();
-        return compiled;
+        IntrusivePtr<Prefab> owner(getRefCount() ? this : nullptr);
+        bool handled = false;
+        const bool compiled = _scriptRuntime->compile(this, handled) && isObjectValid(this);
+        if (handled) return compiled;
+        NodeCloneContext capture;
+        return compileCreateFunction(capture, nullptr, nullptr);
     }
     NodeCloneContext capture;
     return compileCreateFunction(capture, nullptr, nullptr);
@@ -265,41 +256,19 @@ bool Prefab::compileCreateFunction(NodeCloneContext &capture, void *metadata, Ca
         if (cleanup) cleanup(metadata);
         return false;
     }
-    const bool retained = getRefCount() != 0;
-    if (retained) addRef();
-    bool compiled = false;
-    Node *snapshot = nullptr;
-    try {
-        snapshot = capture.capture(_data);
-        if (snapshot && isObjectValid(this)) {
-            auto *next = new Cache{snapshot, metadata, cleanup, 1, std::move(capture._capturedPatches)};
-            snapshot = nullptr;
-            cleanup = nullptr;
-            try {
-                setCache(next);
-            } catch (...) {
-                releaseCache(next);
-                throw;
-            }
-            releaseCache(next);
-            compiled = true;
-        }
-    } catch (...) {
-        if (snapshot) {
-            snapshot->destroyImmediate();
-            snapshot->release();
-        }
-        if (cleanup) cleanup(metadata);
-        if (retained) release();
-        throw;
-    }
-    if (snapshot) {
+    IntrusivePtr<Prefab> owner(getRefCount() ? this : nullptr);
+    CacheClaim next{createCache(metadata, cleanup)};
+    next.cache->root = capture.capture(_data);
+    if (!next.cache->root) return false;
+    if (!isObjectValid(this)) {
+        IntrusivePtr<Node> snapshot;
+        snapshot.swap(&next.cache->root);
         snapshot->destroyImmediate();
-        snapshot->release();
+        return false;
     }
-    if (cleanup) cleanup(metadata);
-    if (retained) release();
-    return compiled;
+    next.cache->patches.swap(capture._capturedPatches);
+    setCache(next.cache);
+    return true;
 }
 
 void Prefab::setData(Node *data) {
@@ -327,18 +296,10 @@ Node *Prefab::instantiate(NodeCloneContext &context) {
     if (!isObjectValid(this) || context._used) return nullptr;
     // Native callers may use a stack Asset. Retain only an existing heap
     // ownership claim across script constructors and reentrant callbacks.
-    const bool retained = getRefCount() != 0;
-    if (retained) addRef();
-    Node *result = nullptr;
-    try {
-        const auto operation = [](Prefab *prefab, NodeCloneContext &graph) { return prefab->instantiateGraph(graph); };
-        result = _scriptRuntime && _scriptRuntime->run && !context.hasAdapter() ? _scriptRuntime->run(this, context, operation) : operation(this, context);
-        if (result) ++_instantiatedTimes;
-    } catch (...) {
-        if (retained) release();
-        throw;
-    }
-    if (retained) release();
+    IntrusivePtr<Prefab> owner(getRefCount() ? this : nullptr);
+    const auto operation = [](Prefab *prefab, NodeCloneContext &graph) { return prefab->instantiateGraph(graph); };
+    auto *result = _scriptRuntime && _scriptRuntime->run && !context.hasAdapter() ? _scriptRuntime->run(this, context, operation) : operation(this, context);
+    if (result) ++_instantiatedTimes;
     return result;
 }
 

@@ -3635,7 +3635,8 @@ bool nativeCloneValue(cc::CCObject* object, Value& result) {
     se::Value value;
     // Unexported C++ Node subclasses keep their native type and share the
     // public Node projection, just like other native-created Node wrappers.
-    const bool ok = dynamic_cast<cc::Node*>(object) ? native_ptr_to_seval(static_cast<cc::Node*>(object), &value) : native_ptr_to_seval(object, &value);
+    auto* node = cc::CCObject::cast<cc::Node>(object);
+    const bool ok = node ? native_ptr_to_seval(node, &value) : native_ptr_to_seval(object, &value);
     if (!ok || !value.isObject()) return false;
     result = js(value);
     return true;
@@ -3660,7 +3661,7 @@ bool prepareNativeClone(void*, cc::NodeCloneContext& context) {
     return context.visitObjects(nullptr, [](void*, const cc::CCObject* source, cc::CCObject* target) {
         Value wrapper;
         if (!nativeCloneValue(target, wrapper)) return false;
-        if (dynamic_cast<const cc::Node*>(source)) {
+        if (cc::CCObject::cast<const cc::Node>(source)) {
             Value ignored;
             return dynamic(wrapper, "_shellState", {v8::Integer::New(isolate(), 0), undefined()}, ignored) && dynamic(wrapper, "_shellState", {v8::Integer::New(isolate(), 1), undefined()}, ignored);
         }
@@ -8400,7 +8401,7 @@ cc::Node* prepareNativePrefabNode(Value value) {
 bool prefabNativeField(Value receiver, Value name, cc::Prefab::CacheNativeField field, cc::CCObject* instance) {
     using Native = cc::Prefab::CacheNativeField;
     if (field >= Native::NODE_POSITION_X && field <= Native::NODE_SCALE_Z) {
-        auto* node = dynamic_cast<cc::Node*>(instance);
+        auto* node = cc::CCObject::cast<cc::Node>(instance);
         if (!node || !node->peekScriptTransformState()) return false;
         const auto coordinate = static_cast<uint32_t>(field) - static_cast<uint32_t>(Native::NODE_POSITION_X);
         const uint32_t offset = coordinate < 3 ? 0 : coordinate < 7 ? 3
@@ -8417,7 +8418,7 @@ bool prefabNativeField(Value receiver, Value name, cc::Prefab::CacheNativeField 
                view->Buffer()->GetBackingStore()->Data() == node->peekScriptTransformState()->values;
     }
     if (field == Native::COMPONENT_ENABLED || field == Native::COMPONENT_FLAGS) {
-        auto* component = dynamic_cast<cc::Component*>(instance);
+        auto* component = cc::CCObject::cast<cc::Component>(instance);
         if (!component || prefabNativeObject(receiver) != component) return false;
         Value setter;
         if (!passiveProperty(receiver, name, "set", setter)) return false;
@@ -8428,7 +8429,7 @@ bool prefabNativeField(Value receiver, Value name, cc::Prefab::CacheNativeField 
                passiveProperty(method, key("call"), "value", invoker) && invoker->StrictEquals(js(callBuiltin)) &&
                passiveProperty(context()->Global(), key("Boolean"), "value", boolean) && boolean->StrictEquals(js(booleanBuiltin));
     }
-    auto* node = dynamic_cast<cc::Node*>(instance);
+    auto* node = cc::CCObject::cast<cc::Node>(instance);
     if (!node || prefabNativeObject(receiver) != node) return false;
     Method operation = BUFFER_SET;
     const char* bufferName = nullptr;

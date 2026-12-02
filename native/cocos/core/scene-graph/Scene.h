@@ -52,6 +52,10 @@ public:
     bool destroy() override;
 
 protected:
+#ifndef SWIG
+    friend class Node;
+    CC_DECLARE_OBJECT_CLASS(Scene)
+#endif
     void updateScene() override { _scene = this; }
 
     IntrusivePtr<scene::RenderScene> _renderScene;

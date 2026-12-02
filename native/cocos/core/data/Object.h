@@ -29,6 +29,10 @@
 #include "base/Macros.h"
 #include "base/RefCounted.h"
 #include "base/TypeDef.h"
+#ifndef SWIG
+    #include <type_traits>
+    #include "core/data/ObjectClass.h"
+#endif
 
 namespace se {
 class Object;
@@ -121,6 +125,23 @@ public:
     };
 
     static bool deferredDestroy();
+
+#ifndef SWIG
+    template <class T>
+    static T* cast(std::conditional_t<std::is_const_v<T>, const CCObject*, CCObject*> object) {
+        using Type = std::remove_cv_t<T>;
+        if constexpr (std::is_base_of_v<Type, CCObject>) {
+            return object;
+        } else {
+            static_assert(std::is_same_v<Type, typename Type::RegisteredObject>, "Declare the queried native object class");
+            if (!object) return nullptr;
+            for (auto* type = &object->getObjectClass(); type; type = type->parent) {
+                if (type == &Type::CLASS) return static_cast<T*>(object);
+            }
+            return nullptr;
+        }
+    }
+#endif
 
     explicit CCObject(ccstd::string name = "");
     ~CCObject() override;
@@ -226,6 +247,11 @@ public:
     inline se::Object* getScriptObject() const { return _scriptObject; }
 
 protected:
+#ifndef SWIG
+    using RegisteredObject = CCObject;
+    static detail::ObjectClass CLASS;
+    virtual const detail::ObjectClass& getObjectClass() const { return CLASS; }
+#endif
     // Separate completion from legacy hook return values (Node returns
     // whether its parent is destroying it). Not a script-facing API.
     virtual bool onPreDestroyResult() {
@@ -293,3 +319,14 @@ inline CCObject::Flags CCObject::getHideFlags() const {
 bool isObjectValid(CCObject* value, bool strictMode = false);
 
 } // namespace cc
+
+#ifndef SWIG
+    #define CC_DECLARE_OBJECT_CLASS(Cls)      \
+        friend class cc::CCObject;            \
+        using RegisteredObject = Cls;         \
+        static cc::detail::ObjectClass CLASS; \
+        const cc::detail::ObjectClass& getObjectClass() const override { return CLASS; }
+    #define CC_DEFINE_OBJECT_CLASS(Cls, Base)                                      \
+        static_assert(std::is_base_of_v<Base, Cls> && !std::is_same_v<Base, Cls>); \
+        cc::detail::ObjectClass Cls::CLASS { &Base::CLASS, std::is_final_v<Cls> }
+#endif

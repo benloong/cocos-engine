@@ -154,7 +154,7 @@ public:
     Node();
     explicit Node(const ccstd::string &name);
     ~Node() override;
-    bool isSceneRoot() const { return _exactClass == &SCENE_CLASS; }
+    bool isSceneRoot() const;
 
     virtual void onPostActivated(bool active) {}
 
@@ -630,6 +630,7 @@ public:
 
 protected:
 #ifndef SWIG
+    CC_DECLARE_OBJECT_CLASS(Node)
     using CloneClass = detail::ObjectClass;
 #endif
     virtual Node *createCloneInstance() const;
@@ -779,8 +780,6 @@ private:
     friend class Scene;
 
 #ifndef SWIG
-    static detail::ObjectClass NODE_CLASS;
-    static detail::ObjectClass SCENE_CLASS;
     bool hasSameCloneClass(const Node &other) const { return _exactClass && _exactClass == other._exactClass; }
 #endif
 

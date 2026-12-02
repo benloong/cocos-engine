@@ -105,23 +105,6 @@ public:
     void markScriptTimerTarget(const ccstd::string &key = {});
     bool isScriptTimerTarget() const { return _scriptTimerTarget; }
     const ccstd::string &getTimerTargetKey() const { return _timerTargetKey ? *_timerTargetKey : _componentId; }
-#ifndef SWIG
-    template <class T>
-    static T *cast(Component *component) {
-        using Type = std::remove_cv_t<T>;
-        if constexpr (std::is_base_of_v<Type, Component>) {
-            return component;
-        } else {
-            static_assert(std::is_same_v<Type, typename Type::RegisteredComponent>,
-                          "Declare the queried native component class with CC_DECLARE_COMPONENT_CLASS");
-            if (!component) return nullptr;
-            for (auto *type = &component->getComponentClass(); type; type = type->parent) {
-                if (type == &Type::CLASS) return static_cast<T *>(component);
-            }
-            return nullptr;
-        }
-    }
-#endif
     Kind getKind() const { return _kind; }
     virtual uint8_t getLifecycleHooks() const { return 0; }
     virtual int32_t getExecutionOrder() const { return 0; }
@@ -146,10 +129,7 @@ public:
 
 protected:
 #ifndef SWIG
-    using ComponentClass = detail::ObjectClass;
-    using RegisteredComponent = Component;
-    static ComponentClass CLASS;
-    virtual const ComponentClass &getComponentClass() const { return CLASS; }
+    CC_DECLARE_OBJECT_CLASS(Component)
 #endif
     virtual Component *createCloneInstance() const;
     uint32_t getClonePatch() const;
@@ -185,8 +165,8 @@ protected:
 
 private:
 #ifndef SWIG
-    const ComponentClass *getExactCloneClass() const {
-        const auto &declared = getComponentClass();
+    const detail::ObjectClass *getExactCloneClass() const {
+        const auto &declared = getObjectClass();
         return declared.isFinal || &declared == _exactClass ? &declared : nullptr;
     }
 #endif
@@ -210,12 +190,6 @@ private:
 // Each queryable C++ class owns a single descriptor in its implementation.
 // Keep these declarations in the protected section of the component.
 #ifndef SWIG
-    #define CC_DECLARE_COMPONENT_CLASS(Cls) \
-        friend class cc::Component;         \
-        using RegisteredComponent = Cls;    \
-        static ComponentClass CLASS;        \
-        const ComponentClass &getComponentClass() const override { return CLASS; }
-    #define CC_DEFINE_COMPONENT_CLASS(Cls, Base)                                   \
-        static_assert(std::is_base_of_v<Base, Cls> && !std::is_same_v<Base, Cls>); \
-        cc::Component::ComponentClass Cls::CLASS { &Base::CLASS, std::is_final_v<Cls> }
+    #define CC_DECLARE_COMPONENT_CLASS(Cls)      CC_DECLARE_OBJECT_CLASS(Cls)
+    #define CC_DEFINE_COMPONENT_CLASS(Cls, Base) CC_DEFINE_OBJECT_CLASS(Cls, Base)
 #endif

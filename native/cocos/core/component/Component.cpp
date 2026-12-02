@@ -37,7 +37,7 @@
 
 namespace cc {
 
-Component::ComponentClass Component::CLASS{nullptr};
+CC_DEFINE_OBJECT_CLASS(Component, CCObject);
 CC_DEFINE_COMPONENT_CLASS(ScriptComponent, Component);
 
 Component *Component::createCloneInstance() const {

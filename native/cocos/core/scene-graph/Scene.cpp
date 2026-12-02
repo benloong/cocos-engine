@@ -30,9 +30,10 @@
 #include "engine/EngineEvents.h"
 
 namespace cc {
+CC_DEFINE_OBJECT_CLASS(Scene, Node);
 
 Scene::Scene(const ccstd::string &name)
-: ExactObjectClass(SCENE_CLASS), Node(name) {
+: ExactObjectClass(CLASS), Node(name) {
     // _activeInHierarchy is initalized to 'false', so doesn't need to set it to false again
     //    _activeInHierarchy = false;
     if (Root::getInstance() != nullptr) {
