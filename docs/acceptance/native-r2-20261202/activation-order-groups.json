@@ -1,0 +1,94 @@
+{
+  "source": "8d4534ac53123f3d05bfa1ab391560fcd66ef06b",
+  "player": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\native-2d-m6-gpu.exe",
+    "sha256": "801c99010fc12ac466a7452f76f2e3dbd1354e64777b118d925f8a48bc47b4b1"
+  },
+  "sdk": {
+    "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r2-pre-data\\src\\cocos-js\\cc.js",
+    "sha256": "a943c9a2656e8606634bf6ba8fa35b3926a176e8461c2c71c2e220542a043bd2"
+  },
+  "runs": [
+    {
+      "tag": "main",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-ordered-main",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-pre-data"
+      ],
+      "resultsSHA256": "46135c5df3410c700b6e961562efc806d3373f35fea7c83dc3c696ddbfe41423",
+      "fixtureSHA256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+      "count": 72,
+      "allExitZero": true,
+      "counts": {
+        "equal": 65,
+        "different": 4,
+        "unavailable-both": 3
+      },
+      "different": [
+        "activation-enable-batch-error",
+        "activation-enable-error-recovery",
+        "asset-Material",
+        "builtin-Mask"
+      ]
+    },
+    {
+      "tag": "public",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-ordered-public",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-pre-data",
+        "--extension=ccobject-lifecycle-public-types-fixture.js"
+      ],
+      "resultsSHA256": "f4188f80675ef93fceb883b48dcf61d0a90118bda73f476c827786044dc7c704",
+      "fixtureSHA256": "ae8bbfa2b6dc46686f2f3ba01569b20490200c95870d3bbf55a8604e7a6cee1b",
+      "count": 8,
+      "allExitZero": true,
+      "counts": {
+        "equal": 8,
+        "different": 0
+      }
+    },
+    {
+      "tag": "pre",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-ordered-pre",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-pre-data",
+        "--extension=ccobject-script-pre-destroy-fixture.js"
+      ],
+      "resultsSHA256": "45b4f19d062ace26630362cfba9e20b8d91e4c7a0a9046bfc116f3da1686bc4d",
+      "fixtureSHA256": "fbf2f6a00c2ff7a07ffa715217499eb756fabc9a7482864b483096f9e3dc9a72",
+      "count": 3,
+      "allExitZero": true,
+      "counts": {
+        "equal": 3,
+        "different": 0
+      }
+    }
+  ],
+  "coreConfigurations": [
+    {
+      "build": "component-enable-release",
+      "target": "cc2d_callback_contract",
+      "exit": 0,
+      "sha256": "215ce54f2edf697b3664ca1f6a42b2dead14bb33d75e04db3080602c767aa107"
+    },
+    {
+      "build": "native-director-stage3/frame-runtime-cohort-after-prefab/core",
+      "target": "cc2d_callback_contract",
+      "exit": 0,
+      "sha256": "87d6f2b5fd5ecaa3cfe0541632a2dabdfd2ebe61baa12dfd7c8b2aa00bee52a7"
+    }
+  ],
+  "strict": {
+    "target": "CMakeFiles/cocos_engine.dir/C_/Users/wangbenlong/Works/cocos-engine-worktrees/v4/native/cocos/core/component/NodeActivator.cpp.obj",
+    "build": "r2-strict-player",
+    "exit": 0,
+    "sha256": "d5bc86871208c5ba6725db00fb333dc4e5d490eeba52083d00a1b1a2dab6e917"
+  },
+  "fullStrictPlayerAccepted": false
+}

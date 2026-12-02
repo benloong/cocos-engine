@@ -50,6 +50,10 @@ R2 继续推进帧调度注册与回调的所有权、显式类型元数据、�
 - 在真实严格玩家构建图中单独编译 Object、NodeActivator、ComponentScheduler、NodeCloneTopology、RuntimeEventTarget，5 个目标文件均生成。对同一目标执行 `cmake --build ... --target native-2d-m6-gpu -- -k 0`，72 个翻译单元失败，372 条错误按文件、行号、错误代码去重后为 131 处。对象系统仍有 Component/Node 克隆、泛型组件查询和克隆结果类型校验等 RTTI；原始 Platform 的两个 getInterface 模板也会实例化 RTTI。完整玩家未链接。[实际编译目标、失败位置和对象文件哈希](acceptance/native-r2-20261202/strict-player-all-diagnostics.json)
 - 普通 Windows Release 玩家再次运行全部 83 个用例，退出码均为 0。主表 65 同、4 异、3 个双方入口不可用，公开类型 8/8、用户覆盖预销毁 3/3 一致。当前仍按原计划保留完整语言门禁；上述局部成功和私有 TS 激活栈的观测差异分别记录。[主表](acceptance/native-r2-20261202/event-comparison.json) · [公开类型](acceptance/native-r2-20261202/event-public-comparison.json) · [预销毁](acceptance/native-r2-20261202/event-pre-super-native.json)
 
+**R2 激活优先级分组的引用寿命（2026-12-02）**
+
+`8d4534ac53` 对齐 Web 的 OneOffInvoker。onLoad 和 onEnable 分别按负、零、正执行顺序分组；一组返回就释放该组的引用。正顺序组中途失败时，该组已访问及待访问的组件仍被激活任务持有。后续失活会取消待执行项，reset 释放最后的任务引用。ON/OFF 回调合同对两种 hook 分别验证调用顺序和各步引用计数。严格玩家构建图中的 NodeActivator 重新编译成功。普通 Windows Release 重跑 83 个进程，全部正常退出；主表逐字段差异与上一节点相同（65 同、4 异、3 个双方入口不可用），补充公开入口 8/8、用户预销毁 3/3 一致。[构建、运行命令及哈希](acceptance/native-r2-20261202/activation-order-groups.json)
+
 ## 原始版本与对比口径（2026-12-02 统一）
 
 所有计划统一以提交 `d0a2554f5`（完整 SHA：`d0a2554f5c7bf049d234e2905e4048cd3154c01e`，Windows M0–M6 签收节点）为唯一原始版本。R0–R8、生命周期、整帧、2D、Prefab、输入及 Widget 的后续实施与约束审计均适用；此前使用其他提交作为“原始引擎/原始 se”的比较口径由此替代。
@@ -194,7 +198,7 @@ Native 内部通过 C++ 对象直接调用。用户通过生成绑定访问同�
 - **智能指针选择。** RefCounted 对象的 owning 关系优先使用 IntrusivePtr，不使用 shared_ptr 或 shared_ptr 自定义 deleter 再包一层计数。非 RefCounted 的独占对象可用 unique_ptr，共享对象可用 shared_ptr/weak_ptr；不因其为标准库类型而要求替换。`shared_ptr<vector<IntrusivePtr<Pass>>>` 共享的是非 RefCounted 容器，不等于 `shared_ptr<Pass>`。弱关系仍不得为方便查询升级为强引用。
 - **检查门禁。** 编译禁用 RTTI 和 C++ 异常，检查实际编译命令及继承的开启选项；Clang/GCC 验证 `-fno-rtti -fno-exceptions`，MSVC 关闭 `/GR` 和 C++ 异常展开并确认选项生效。配合源码/AST 检查生成代码、宏和模板展开，不能只搜索业务 cpp；对 shared_ptr 的别名、工厂和包装解析实际 pointee 类型，禁止其管理 RefCounted 子类，不禁止合适的非 RefCounted 用途。
 
-当前 Node 仍为原始 `Component *` 数组，Component/Node 查询和克隆代码中仍有 RTTI 与 C++ 捕获路径。R0 已登记首批源码差距及替代方案；R1 的结果合同和 R2 的所有权迁移完成后才能签收，不宣称这些约束已经落实到代码。
+R0 审计时 Node 使用 `Component *` 数组。R2 提交 `c886b62c7a` 已将挂载槽位改为 `IntrusivePtr<Component>`，激活、调度、卸载及克隆的引用寿命已有回归测试。泛型组件查询、Node 与 Component 的精确克隆类型校验，以及完整玩家依赖中的 RTTI 和异常仍由 R2 构建门禁跟踪。见[完整构建诊断](acceptance/native-r2-20261202/strict-player-all-diagnostics.json)。
 
 ## 脚本边界先定义的合同
 
