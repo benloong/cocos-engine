@@ -1,7 +1,6 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include <cstdio>
 #include <cstdlib>
-#include <stdexcept>
 #include <unordered_map>
 #include "2d/components/Sprite.h"
 #include "2d/framework/Button.h"
@@ -35,7 +34,7 @@ struct CountedNode final : cc::Node {
 };
 struct RuntimeState {
     int runs{0}, compiles{0}, clones{0}, prepares{0};
-    bool throwPrepare{false};
+    bool rejectPreparation{false};
 };
 RuntimeState *runtimeState{nullptr};
 void precollectedConstructionOrder() {
@@ -174,7 +173,7 @@ void topologyProjection() {
         cc::Node *current{nullptr};
         cc::Node *restage{nullptr};
         int finishes{0};
-        bool throws{false};
+        bool rejectProjection{false};
         cc::Node *retireRoot{nullptr}, *retireA{nullptr}, *retireB{nullptr};
         std::vector<ccstd::string> order;
         std::vector<uint32_t> reads;
@@ -210,7 +209,7 @@ void topologyProjection() {
         [](void *data, cc::Node *node) {
             auto &state = *static_cast<State *>(data);
             state.order.push_back(node->getName());
-            if (state.throws) throw std::runtime_error("original topology projection");
+            if (state.rejectProjection) return false;
             if (node == state.retireRoot) {
                 state.retireA->release();
                 state.retireB->release();
@@ -249,13 +248,10 @@ void topologyProjection() {
         root._setChildren(nullptr, 0);
         state = {};
         state.staged[&root] = {a};
-        state.throws = true;
-        try {
-            Topology::import(&root, projection);
-            check(false, "missing topology projection exception");
-        } catch (const std::runtime_error &error) {
-            check(ccstd::string(error.what()) == "original topology projection" && root.getChildren()[0].get() == a, "original projection exception preserves already-committed topology");
-        }
+        state.rejectProjection = true;
+        check(Topology::import(&root, projection) == Topology::Error::PROJECTION_FAILED &&
+                  root.getChildren().size() == 1 && root.getChildren()[0].get() == a,
+              "projection failure preserves already-committed topology");
         root._setChildren(nullptr, 0);
         check(a->getRefCount() == 1 && b->getRefCount() == 1, "projection failure balances all leases");
         a->destroyImmediate();
@@ -316,7 +312,7 @@ void componentTopologyTransaction() {
                     inside = index < state.next.size();
                     if (!inside) return true;
                     if (index == 2 && state.failure == 1) return false;
-                    if (index == 2 && state.failure == 2) throw std::runtime_error("original component topology");
+                    if (index == 1 && state.failure == 2) return false;
                     return state.node->attachComponent(state.next[index]);
                 },
                 [](void *data) { return static_cast<State *>(data)->failure != 3; },
@@ -332,12 +328,7 @@ void componentTopologyTransaction() {
                     return true;
                 },
                 [](void *data, bool restored) { static_cast<State *>(data)->restored = restored; }};
-            try {
-                check(Topology::replaceComponents(projection) == (failure == 0), "component transaction completion follows projection results");
-                check(failure != 2, "missing component transaction exception");
-            } catch (const std::runtime_error &error) {
-                check(failure == 2 && ccstd::string(error.what()) == "original component topology", "rollback preserves original C++ exception");
-            }
+            check(Topology::replaceComponents(projection) == (failure == 0), "component transaction completion follows projection results");
             const auto &expected = failure ? state.previous : state.next;
             check(std::equal(node.getComponents().begin(), node.getComponents().end(), expected.begin(), expected.end()) && components[0]->getNode() == &node, "prefix retained and failed suffix fully restored");
             check(state.rollback == (failure ? 1 : 0) && state.restored == (failure != 0), "rollback executes once after mount or completion failure");
@@ -357,7 +348,7 @@ void sharedGraphKernel() {
         std::vector<int> trace;
         bool invalidReference{false};
         bool emptyMembers{false};
-        bool throws{false};
+        bool rejectAssignment{false};
     } state;
     const Program::Schema schema{
         &state, 3,
@@ -379,8 +370,7 @@ void sharedGraphKernel() {
         [](void *data, uint32_t object, uint32_t field, uint32_t member) {
             auto &state = *static_cast<State *>(data);
             state.trace.push_back(300 + object * 100 + field * 10 + member);
-            if (state.throws) throw std::runtime_error("original shared kernel assignment");
-            return true;
+            return !state.rejectAssignment;
         }};
     const std::vector<int> expected{102, 220, 100, 200, 300, 500, 501, 221, 101, 510};
     for (int cycle = 0; cycle < 50; ++cycle) {
@@ -395,13 +385,10 @@ void sharedGraphKernel() {
     state.trace.clear();
     check(!Program::execute(schema, adapter, 2) && state.trace == std::vector<int>{102, 220}, "empty field is rejected after preparation and before dependencies");
     state.emptyMembers = false;
-    state.throws = true;
-    try {
-        Program::execute(schema, adapter, 2);
-        check(false, "missing shared kernel exception");
-    } catch (const std::runtime_error &error) {
-        check(ccstd::string(error.what()) == "original shared kernel assignment", "shared kernel preserves original exceptions");
-    }
+    state.rejectAssignment = true;
+    state.trace.clear();
+    check(!Program::execute(schema, adapter, 2) && state.trace == std::vector<int>(expected.begin(), expected.begin() + 5),
+          "first failed assignment stops the shared kernel at the failing member");
     auto invalid = schema;
     invalid.objects = 0;
     state.trace.clear();
@@ -426,7 +413,7 @@ void sharedObjectRegistry() {
             cc::Node *extra;
             cc::NodeCloneContext *graph;
             size_t first;
-            bool throws{false};
+            bool rejectConstructor{false};
         };
         {
             cc::NodeCloneContext graph;
@@ -445,8 +432,7 @@ void sharedObjectRegistry() {
                     auto *object = index == 1 ? state.extra : state.root;
                     check(instances.bind(index, object) && instances.bind(index, object), "cached aliases bind without replacing identity");
                     check(instances.resolve(index) == state.graph->resolveInstance(state.first + index) && state.graph->containsInstance(object), "cache and source graph use the caller's same registry");
-                    if (state.throws && index == 1) throw std::runtime_error("shared registry constructor");
-                    return true;
+                    return !(state.rejectConstructor && index == 1);
                 },
                 [](void *, uint32_t, uint32_t) { return true; },
                 [](void *, uint32_t, uint32_t, uint32_t) { return true; }};
@@ -454,13 +440,9 @@ void sharedObjectRegistry() {
             check(graph.getInstanceCount() == state.first + 3 && root->getRefCount() == rootReferences && extra->getRefCount() == 2, "aliases share one transaction claim and survive the cache call");
             check(graph.resolve(source) == root && graph.resolve(source->getComponents()[0]) == root->getComponents()[0], "cached rows do not overwrite source mappings");
             state.first = graph.getInstanceCount();
-            state.throws = true;
-            try {
-                Prefab::executeCache(cache, adapter, &graph);
-                check(false, "missing shared registry exception");
-            } catch (const std::runtime_error &error) {
-                check(ccstd::string(error.what()) == "shared registry constructor", "shared map preserves original exception");
-            }
+            state.rejectConstructor = true;
+            check(!Prefab::executeCache(cache, adapter, &graph) && graph.resolveInstance(state.first + 1) == extra,
+                  "failed constructor keeps the caller's existing registry claims");
             check(root->getRefCount() == rootReferences && extra->getRefCount() == 2 && Prefab::getCacheReferenceCount(cache) == 1, "failed execution preserves graph claims and balances cache");
             root->destroyImmediate();
             root->release();
@@ -495,8 +477,7 @@ void automaticRuntime() {
             adapter.prepare = [](void *, cc::NodeCloneContext &graph) {
                 ++runtimeState->prepares;
                 check(graph.hasAdapter(), "automatic adapter is present only while cloning");
-                if (runtimeState->throwPrepare) throw std::runtime_error("original automatic adapter");
-                return true;
+                return !runtimeState->rejectPreparation;
             };
             return context.cloneWithAdapter(source, adapter);
         }};
@@ -536,7 +517,7 @@ void automaticRuntime() {
     }
     RuntimeState state;
     runtimeState = &state;
-    state.throwPrepare = true;
+    state.rejectPreparation = true;
     auto *source = new cc::Node();
     source->addRef();
     Prefab prefab;
@@ -544,12 +525,9 @@ void automaticRuntime() {
     prefab.setOptimizationPolicy(Prefab::OptimizationPolicy::SINGLE_INSTANCE);
     {
         cc::NodeCloneContext graph;
-        try {
-            prefab.instantiate(graph);
-            check(false, "missing automatic adapter exception");
-        } catch (const std::runtime_error &error) {
-            check(ccstd::string(error.what()) == "original automatic adapter" && !graph.hasAdapter() && prefab.getInstantiationCount() == 0, "adapter exception restores scope and preserves original failure");
-        }
+        check(!prefab.instantiate(graph) && graph.getError() == cc::NodeCloneContext::Error::COPY_FAILED &&
+                  !graph.hasAdapter() && prefab.getInstantiationCount() == 0,
+              "automatic preparation failure restores the adapter scope and count");
     }
     check(source->getRefCount() == 2, "failed automatic transaction balances source claims");
     prefab.destruct();
@@ -561,7 +539,7 @@ void automaticRuntime() {
 struct PreparedState {
     int destroyed{0};
     bool reject{false};
-    bool throws{false};
+    bool rejectChild{false};
     std::vector<ccstd::string> order;
 };
 PreparedState *preparedState{nullptr};
@@ -571,9 +549,9 @@ void preparedGraphs() {
     const Prefab::ScriptRuntime runtime{nullptr, nullptr, nullptr, [](cc::Node *node) {
                                             auto &state = *preparedState;
                                             state.order.push_back(node->getName());
+                                            if (state.rejectChild && node->getName() == "child") return false;
                                             if (node->getName() == "root") {
                                                 check(node->getChildren()[0]->getName() == "child:ready", "core prepares children before parent projections");
-                                                if (state.throws) throw std::runtime_error("original graph projection");
                                                 if (state.reject) return false;
                                             }
                                             node->setName(node->getName() + ":ready");
@@ -609,15 +587,13 @@ void preparedGraphs() {
         check(!Prefab::instantiateCache(cache, context) && context.getError() == cc::NodeCloneContext::Error::COPY_FAILED, "failed projection never publishes a graph");
     }
     state.reject = false;
-    state.throws = true;
+    state.rejectChild = true;
+    state.order.clear();
     {
         cc::NodeCloneContext context;
-        try {
-            Prefab::instantiateCache(cache, context);
-            check(false, "missing graph projection exception");
-        } catch (const std::runtime_error &error) {
-            check(ccstd::string(error.what()) == "original graph projection", "projection exception preserved");
-        }
+        check(!Prefab::instantiateCache(cache, context) && context.getError() == cc::NodeCloneContext::Error::COPY_FAILED &&
+                  state.order == std::vector<ccstd::string>{"child"},
+              "failed child projection stops before preparing its parent");
     }
     check(state.destroyed == 104 && Prefab::getCacheReferenceCount(cache) == 1, "failed projection balances all nodes and cache claims");
     Prefab::releaseCache(cache);
@@ -628,7 +604,14 @@ void preparedGraphs() {
     source->setPosition(13, 17, 19);
     source->setScale(2, 3, 4);
     cc::NodeCloneContext::Adapter adapter;
-    adapter.prepare = [](void *, cc::NodeCloneContext &context) { return context.visitObjects(nullptr, [](void *, const cc::CCObject *, cc::CCObject *target) {auto *node=dynamic_cast<cc::Node*>(target);if(node)for(double &value:node->getScriptTransformState()->values)value=999;return true; }); };
+    adapter.prepare = [](void *, cc::NodeCloneContext &context) {
+        return context.visitObjects(nullptr, [](void *, const cc::CCObject *, cc::CCObject *target) {
+            if (auto *node = cc::CCObject::cast<cc::Node>(target)) {
+                for (double &value : node->getScriptTransformState()->values) value = 999;
+            }
+            return true;
+        });
+    };
     {
         cc::NodeCloneContext context(adapter);
         auto *node = context.clone(source);
@@ -644,13 +627,13 @@ void cacheOwnersAndBackend() {
     struct State {
         int retired{0};
         int invoked{0};
-        bool throws{false};
+        bool rejectBackend{false};
     } state;
     auto *cache = Prefab::createCache(
         &state, [](void *data) noexcept { ++static_cast<State *>(data)->retired; }, {}, [](Prefab::Cache *, cc::NodeCloneContext &context) -> cc::Node * {
         auto &state = *static_cast<State *>(context.getSnapshotMetadata());
         ++state.invoked;
-        if (state.throws) throw std::runtime_error("original cache backend");
+        if (state.rejectBackend) return nullptr;
         auto *node = new cc::Node("cached backend"); node->addRef(); return node; });
     Prefab first, second;
     first.setCache(cache);
@@ -666,15 +649,10 @@ void cacheOwnersAndBackend() {
         node->destroyImmediate();
         node->release();
     }
-    state.throws = true;
+    state.rejectBackend = true;
     {
         cc::NodeCloneContext context;
-        try {
-            Prefab::instantiateCache(cache, context);
-            check(false, "missing cache backend exception");
-        } catch (const std::runtime_error &error) {
-            check(ccstd::string(error.what()) == "original cache backend" && !context.getSnapshotMetadata(), "backend exception preserves metadata and identity");
-        }
+        check(!Prefab::instantiateCache(cache, context) && !context.getSnapshotMetadata(), "failed backend restores snapshot metadata");
     }
     check(Prefab::getCacheReferenceCount(cache) == 3 && state.invoked == 51, "backend calls release in-flight claims");
     first.setCache(nullptr);
@@ -709,7 +687,7 @@ void cachedInstructionOrder() {
         [](void *data, uint32_t object, Prefab::CacheContext &) {
             auto &state = *static_cast<State *>(data);
             state.trace.push_back(100 + object);
-            if (object == 1 && state.failure == 1) throw std::runtime_error("original ordered constructor");
+            if (object == 1 && state.failure == 1) return false;
             if (object == 1 && state.reenter) {
                 state.reenter = false;
                 const auto before = state.trace;
@@ -727,7 +705,7 @@ void cachedInstructionOrder() {
         [](void *data, uint32_t object, uint32_t field, uint32_t member) {
             auto &state = *static_cast<State *>(data);
             state.trace.push_back(300 + object * 100 + field * 10 + member);
-            if (state.failure == 3 && object == 1) throw std::runtime_error("original ordered assignment");
+            if (state.failure == 3 && object == 1) return false;
             if (state.released && object == 0 && field == 0) {
                 state.released = false;
                 Prefab::releaseCache(state.cache);
@@ -745,11 +723,9 @@ void cachedInstructionOrder() {
     for (int failure = 1; failure <= 3; ++failure) {
         state.failure = failure;
         state.trace.clear();
-        try {
-            check(!Prefab::executeCache(state.cache, state.adapter) && failure == 2, "prepare failure stops execution");
-        } catch (const std::runtime_error &error) {
-            check(ccstd::string(error.what()) == (failure == 1 ? "original ordered constructor" : "original ordered assignment"), "ordered execution preserves exception");
-        }
+        check(!Prefab::executeCache(state.cache, state.adapter) &&
+                  state.trace == std::vector<int>(expected.begin(), expected.begin() + 2 + failure),
+              "constructor, preparation and assignment failures stop at the failing operation");
         check(Prefab::getCacheReferenceCount(state.cache) == 1 && state.cleanups == 0, "failure balances in-flight claim");
     }
     state.failure = 0;
@@ -779,7 +755,7 @@ void cachedNativeFields() {
         int constructors{0};
         int assignments{0};
         bool eligible{true};
-        bool throws{false};
+        bool rejectConstructor{false};
     } state{root, script};
     Prefab::CacheAdapter adapter{
         &state,
@@ -799,8 +775,7 @@ void cachedNativeFields() {
             const auto skew = cc::NodeCloneContext::SKEW_TYPE | cc::NodeCloneContext::SKEW_X | cc::NodeCloneContext::SKEW_Y;
             if (state.eligible) check(!state.root->isActive() && state.root->isStatic() && state.root->getLayer() == 7 && (state.root->clonePatch() & skew) == skew, "native fields written before dependent user constructor");
             if (!context.bind(1, state.script)) return false;
-            if (state.throws) throw std::runtime_error("original mapped constructor");
-            return true;
+            return !state.rejectConstructor;
         },
         [](void *, uint32_t, uint32_t) { return true; },
         [](void *data, uint32_t, uint32_t field, uint32_t) {
@@ -824,14 +799,9 @@ void cachedNativeFields() {
     state.assignments = 0;
     check(Prefab::executeCache(cache, adapter) && state.assignments == 7, "projection overrides retain adapter assignments");
     state.eligible = true;
-    state.throws = true;
-    try {
-        Prefab::executeCache(cache, adapter);
-        check(false, "missing mapped constructor exception");
-    } catch (const std::runtime_error &error) {
-        check(ccstd::string(error.what()) == "original mapped constructor", "mapped execution preserves original exception");
-    }
-    check(root->getRefCount() == 1 && script->getRefCount() == 1, "exception releases every mapped identity");
+    state.rejectConstructor = true;
+    check(!Prefab::executeCache(cache, adapter), "mapped constructor rejects the cache operation");
+    check(root->getRefCount() == 1 && script->getRefCount() == 1, "failed constructor releases every mapped identity");
     Prefab::releaseCache(cache);
     root->destroyImmediate();
     root->release();
@@ -863,7 +833,11 @@ void cachedTransformMembers() {
         &state,
         [](void *data, uint32_t index, Prefab::CacheContext &context) { return context.bind(index, static_cast<State *>(data)->root); },
         [](void *data, uint32_t, uint32_t) { ++static_cast<State*>(data)->prepares; return true; },
-        [](void *data, uint32_t, uint32_t, uint32_t member) {auto& state=*static_cast<State*>(data);++state.assignments; if(state.failed && member==3)throw std::runtime_error("original transform setter");return true; },
+        [](void *data, uint32_t, uint32_t, uint32_t member) {
+            auto &state = *static_cast<State *>(data);
+            ++state.assignments;
+            return !(state.failed && member == 3);
+        },
         [](void *data, uint32_t, uint32_t, Native, const Prefab::CacheContext &) { return static_cast<State *>(data)->eligible; },
         [](void *data) {++static_cast<State*>(data)->writes;return true; }};
     auto *cache = Prefab::createCache(nullptr, nullptr, program);
@@ -878,12 +852,8 @@ void cachedTransformMembers() {
     check(Prefab::executeCache(cache, adapter) && state.assignments == 10, "member overrides fall back in original order");
     state.failed = true;
     state.assignments = 0;
-    try {
-        Prefab::executeCache(cache, adapter);
-        check(false, "missing transform setter exception");
-    } catch (const std::runtime_error &error) {
-        check(ccstd::string(error.what()) == "original transform setter" && state.assignments == 4 && root->getRefCount() == 1, "original member exception stops subsequent writes and releases identity");
-    }
+    check(!Prefab::executeCache(cache, adapter) && state.assignments == 4 && root->getRefCount() == 1,
+          "failed member assignment stops subsequent writes and releases identity");
     Prefab::releaseCache(cache);
     root->destroyImmediate();
     root->release();
@@ -1237,7 +1207,7 @@ struct AdapterState {
     cc::Prefab *prefab;
     cc::Node *replacement{nullptr};
     bool releaseOwner{false};
-    bool throwError{false};
+    bool rejectPreparation{false};
     int prepared{0};
     int copied{0};
 };
@@ -1245,7 +1215,7 @@ bool prepare(void *data, cc::NodeCloneContext &) {
     auto &state = *static_cast<AdapterState *>(data);
     ++state.prepared;
     if (state.replacement) state.prefab->setData(state.replacement);
-    if (state.throwError) throw std::runtime_error("original adapter error");
+    if (state.rejectPreparation) return false;
     if (state.releaseOwner) state.prefab->release();
     return true;
 }
@@ -1273,18 +1243,16 @@ void scriptsAndReentrancy() {
         clone->destroyImmediate();
         clone->release();
     }
-    state.throwError = true;
-    try {
+    state.rejectPreparation = true;
+    {
         cc::NodeCloneContext context({&state, copy, nullptr, prepare});
-        prefab->instantiate(context);
-        check(false, "missing adapter exception");
-    } catch (const std::runtime_error &error) {
-        check(ccstd::string(error.what()) == "original adapter error", "original adapter exception");
+        check(!prefab->instantiate(context) && context.getError() == cc::NodeCloneContext::Error::COPY_FAILED,
+              "prepare rejection fails the transaction");
     }
     check(prefab->getRefCount() == 1 && prefab->getInstantiationCount() == 1 && root->getRefCount() == 2 && script->getRefCount() == scriptRefs, "failed transaction releases temporary claims");
     auto *replacement = new cc::Node("replacement");
     replacement->addRef();
-    state.throwError = false;
+    state.rejectPreparation = false;
     state.replacement = replacement;
     state.releaseOwner = true;
     {
@@ -1310,8 +1278,7 @@ struct ScriptSnapshot {
     const std::unordered_map<const cc::ScriptComponent *, int> *source;
     std::unordered_map<const cc::ScriptComponent *, Field> fields;
     int *released;
-    bool fail{false};
-    bool throws{false};
+    const cc::ScriptComponent *rejectSource{nullptr};
 };
 void releaseSnapshot(void *data) noexcept {
     auto *snapshot = static_cast<ScriptSnapshot *>(data);
@@ -1324,8 +1291,7 @@ cc::NodeCloneContext::Adapter snapshotAdapter(ScriptSnapshot *snapshot) {
     adapter.capture = [](void *data, const cc::ScriptComponent *source, cc::ScriptComponent *target, cc::NodeCloneContext &context) {
         auto &snapshot = *static_cast<ScriptSnapshot *>(data);
         snapshot.fields.emplace(target, ScriptSnapshot::Field{snapshot.source->at(source), context.resolve(source->getNode())});
-        if (snapshot.throws) throw std::runtime_error("original snapshot error");
-        return !snapshot.fail;
+        return source != snapshot.rejectSource;
     };
     adapter.create = [](void *, const cc::ScriptComponent *, cc::NodeCloneContext &) -> cc::ScriptComponent * {
         check(false, "capture must not call user component constructor");
@@ -1362,16 +1328,16 @@ void scriptCache() {
         std::vector<int> copied;
         std::vector<ccstd::string> constructed;
         cc::Prefab *retire{nullptr};
-        bool throws{false};
-        bool copyThrows{false};
+        bool rejectConstructor{false};
+        bool rejectFieldCopy{false};
         int nodeConstructors{0};
     } state;
     cc::NodeCloneContext::Adapter adapter;
     adapter.data = &state;
-    adapter.create = [](void *data, const cc::ScriptComponent *source, cc::NodeCloneContext &context) {
+    adapter.create = [](void *data, const cc::ScriptComponent *source, cc::NodeCloneContext &context) -> cc::ScriptComponent * {
         auto &state = *static_cast<State *>(data);
         check(context.getSnapshotMetadata() != nullptr, "cache metadata available during constructor");
-        if (state.throws) throw std::runtime_error("original cached constructor error");
+        if (state.rejectConstructor) return nullptr;
         state.constructed.push_back(source->getScriptClassId());
         if (state.retire) state.retire->destruct();
         auto *result = cc::Component::create<cc::ScriptComponent>(source->getScriptClassId(), 0, 0);
@@ -1386,8 +1352,7 @@ void scriptCache() {
         check(context.resolve(field.owner) == target->getNode(), "captured script reference remaps to actual native owner");
         auto &state = *static_cast<State *>(data);
         state.copied.push_back(field.value);
-        if (state.copyThrows) throw std::runtime_error("original cached field error");
-        return true;
+        return !state.rejectFieldCopy;
     };
     for (int i = 0; i < 50; ++i) {
         cc::NodeCloneContext context(adapter);
@@ -1422,31 +1387,23 @@ void scriptCache() {
             handled = false;
             return nullptr;
         };
-        state.throws = true;
+        state.rejectConstructor = true;
         {
             cc::NodeCloneContext context(redirectedAdapter);
-            try {
-                cc::Prefab::instantiateCache(cache, context, root);
-                check(false, "missing redirect constructor error");
-            } catch (const std::runtime_error &error) {
-                check(ccstd::string(error.what()) == "original cached constructor error" && !context.getSnapshotMetadata() && !context.appliesPatches(), "redirect constructor exception preserved");
-            }
+            check(!cc::Prefab::instantiateCache(cache, context, root) && !context.getSnapshotMetadata() && !context.appliesPatches(),
+                  "redirect constructor failure restores snapshot and patch scope");
         }
         check(destroyed == 0 && root->getRefCount() == references && oldChild->getParent() == root && oldComponent->getNode() == root, "first child constructor failure leaves caller root topology untouched");
-        state.throws = false;
-        state.copyThrows = true;
+        state.rejectConstructor = false;
+        state.rejectFieldCopy = true;
         {
             cc::NodeCloneContext context(redirectedAdapter);
-            try {
-                cc::Prefab::instantiateCache(cache, context, root);
-                check(false, "missing redirect field error");
-            } catch (const std::runtime_error &error) {
-                check(ccstd::string(error.what()) == "original cached field error", "redirect field exception preserved");
-            }
+            check(!cc::Prefab::instantiateCache(cache, context, root) && context.getError() == cc::NodeCloneContext::Error::COPY_FAILED,
+                  "redirect field copy rejection fails the transaction");
         }
         check(destroyed == 0 && cc::isObjectValid(root) && root->getParent() == parent && root->getChildren().empty() && root->getComponents().empty(), "failed field copy removes new graph but never destroys reused root");
         check(!oldChild->getParent() && !oldComponent->getNode() && cc::isObjectValid(oldChild) && cc::isObjectValid(oldComponent), "replacement does not logically destroy independently retained old topology");
-        state.copyThrows = false;
+        state.rejectFieldCopy = false;
         state.constructed.clear();
         state.copied.clear();
         state.nodeConstructors = 0;
@@ -1470,28 +1427,22 @@ void scriptCache() {
         parent->destroyImmediate();
         parent->release();
     }
-    for (const bool throws : {false, true}) {
-        auto *failed = new ScriptSnapshot{&fields, {}, &released, !throws, throws};
+    const auto *publishedCache = prefab.getCache();
+    for (const auto *rejectSource : {first, second}) {
+        auto *failed = new ScriptSnapshot{&fields, {}, &released, rejectSource};
         cc::NodeCloneContext capture(snapshotAdapter(failed));
-        try {
-            check(!prefab.compileCreateFunction(capture, failed, releaseSnapshot), "failed snapshot rejected");
-            check(!throws, "missing snapshot exception");
-        } catch (const std::runtime_error &error) {
-            check(throws && ccstd::string(error.what()) == "original snapshot error", "snapshot exception preserved");
-        }
+        check(!prefab.compileCreateFunction(capture, failed, releaseSnapshot) && capture.getError() == cc::NodeCloneContext::Error::COPY_FAILED &&
+                  prefab.getCache() == publishedCache,
+              "rejecting either component's snapshot preserves the published cache");
     }
     check(released == 2 && prefab.getInstantiationCount() == 50, "failed capture cleans metadata once and preserves successful count");
-    state.throws = true;
+    state.rejectConstructor = true;
     {
         cc::NodeCloneContext context(adapter);
-        try {
-            prefab.instantiate(context);
-            check(false, "missing cached constructor exception");
-        } catch (const std::runtime_error &error) {
-            check(ccstd::string(error.what()) == "original cached constructor error" && !context.getSnapshotMetadata() && !context.appliesPatches(), "constructor exception and metadata scope preserved");
-        }
+        check(!prefab.instantiate(context) && !context.getSnapshotMetadata() && !context.appliesPatches(),
+              "cached constructor failure restores snapshot and patch scope");
     }
-    state.throws = false;
+    state.rejectConstructor = false;
     auto *kept = prefab.retainCache();
     state.retire = &prefab;
     {
