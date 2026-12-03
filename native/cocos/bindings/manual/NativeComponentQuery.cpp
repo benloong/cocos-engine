@@ -1,5 +1,6 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/NativeComponentQuery.h"
+#include "bindings/manual/ScriptValueSlots.h"
 
 namespace cc {
 namespace bindings {
@@ -7,33 +8,14 @@ namespace {
 
 // The packet is private to the bound Node method. No function or script
 // object is cached across VM lifetimes.
-struct Query {
-    explicit Query(se::Object *packet) : packet(packet) {}
-
-    bool function(const char *name, se::Value &value) const {
-        return packet->getProperty(name, &value) && value.isObject() && value.toObject()->isFunction();
-    }
-
-    bool initialize() {
-        return function("get", get) && function("apply", apply) && function("bind", bind);
-    }
+struct Query : ScriptValueSlots {
+    using ScriptValueSlots::ScriptValueSlots;
 
     bool prepareMatcher(const se::Value &type) {
         se::Value prototype;
         return function("ordinary", ordinary) && packet->getProperty("matcherArgs", &prototype) &&
                call("create", {prototype}, &matcherArgs) && matcherArgs.isObject() &&
                matcherArgs.toObject()->defineOwnProperty("0", type);
-    }
-
-    bool call(const char *name, const se::ValueArray &args, se::Value *result = nullptr) const {
-        se::Value method;
-        return function(name, method) && method.toObject()->call(args, nullptr, result);
-    }
-
-    bool propertyTarget(const se::Value &receiver, se::Value &target) const {
-        if (!receiver.isObject() && !receiver.isNullOrUndefined()) return call("box", {receiver}, &target);
-        target = receiver;
-        return true;
     }
 
     bool hasIndex(const se::Value &view, double index, bool &inside) const {
@@ -47,28 +29,6 @@ struct Query {
         if (!call("inside", {view, se::Value(index)}, &value) || !value.isBoolean()) return false;
         inside = value.toBoolean();
         return true;
-    }
-
-    // Invoke a bound intrinsic inside map/some on a private one-element
-    // array-like object. Its raw result stays in the VM until it is packed
-    // in an array or converted by ECMAScript ToBoolean.
-    bool evaluate(const se::Value &function, const se::ValueArray &boundArgs,
-                  const char *operation, se::Value &result) const {
-        se::Value callback;
-        return bind.toObject()->call(boundArgs, function.toObject(), &callback) && callback.isObject() &&
-               call(operation, {callback}, &result);
-    }
-
-    bool readSlot(const se::Value &target, const se::Value &key, const se::Value &receiver, se::Value &slot) const {
-        return evaluate(get, {se::Value::Undefined, target, key, receiver}, "capture", slot) && slot.isObject();
-    }
-
-    // A fresh argument array can contain a Symbol or a BigInt wider than
-    // se::Value. Copy its own data descriptor without converting the value.
-    bool copyArgument(const se::Value &source, const se::Value &target, const char *index) const {
-        se::Value descriptor;
-        return call("descriptor", {source, se::Value("0")}, &descriptor) &&
-               call("define", {target, se::Value(index), descriptor});
     }
 
     bool match(const se::Value &slot, const se::Value &type, bool exact, bool &matches) const {
@@ -102,10 +62,6 @@ struct Query {
         return true;
     }
 
-    se::Object *packet;
-    se::Value get;
-    se::Value apply;
-    se::Value bind;
     se::Value ordinary;
     se::Value matcherArgs;
 };

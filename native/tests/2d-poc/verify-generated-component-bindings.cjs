@@ -20,8 +20,9 @@ for (const unit of ['2d', 'scene']) {
     const rules = path.join(__dirname, '../../tools/swig-config', unit + '.i');
     assert.doesNotMatch(fs.readFileSync(rules, 'utf8'), backendAccess, rules);
 }
-for (const suffix of ['h', 'cpp']) {
-    const source = path.join(__dirname, '../../cocos/bindings/manual/NativeComponentQuery.' + suffix);
+for (const unit of ['NativeComponentQuery.h', 'NativeComponentQuery.cpp', 'NativeScriptComponentConstructor.h',
+    'NativeScriptComponentConstructor.cpp', 'ScriptValueSlots.h']) {
+    const source = path.join(__dirname, '../../cocos/bindings/manual', unit);
     assert.doesNotMatch(fs.readFileSync(source, 'utf8'), backendAccess, source);
 }
 
@@ -47,6 +48,7 @@ assert.ok(!generated.includes('js_register_cc_ScriptComponent('));
 assert.ok(!scene.includes('js_cc_Node_attachComponent('));
 assert.ok(!scene.includes('js_cc_Node_setComponentAddedCallback('));
 assert.match(scene, /cls->defineStaticFunction\("_createScriptComponent",/);
+assert.match(scene, /return cc::bindings::constructScriptComponent\(/);
 assert.match(scene, /cls->defineStaticFunction\("_componentBindingInfo",/);
 assert.match(scene, /return cc::bindings::getComponentBindingInfo\(s.args\(\)\[0\], s.rval\(\)\);/);
 assert.match(scene, /cls->defineStaticFunction\("_findComponents",/);

@@ -2,12 +2,30 @@
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const [playerArg, dataArg, outputArg, mode, profile] = process.argv.slice(2); assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF'].includes(mode));
-assert.ok(profile === undefined || ['--no-coverage', '--baseline'].includes(profile));
+assert.ok(profile === undefined || ['--no-coverage', '--baseline', '--verify-generated'].includes(profile));
 const player = path.resolve(playerArg), data = path.resolve(dataArg), hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const run = fs.mkdtempSync(path.join(__dirname, 'build/script-component-constructor-')), resources = path.join(run, 'Resources'); fs.cpSync(data, resources, { recursive: true });
 for (const name of fs.readdirSync(path.dirname(player))) if (name.endsWith('.dll') || name === path.basename(player)) fs.copyFileSync(path.join(path.dirname(player), name), path.join(run, name));
 const writable = path.join(run, 'writable'); fs.mkdirSync(writable);
-const fixture = path.join(__dirname, 'script-component-constructor-fixture.js'), entry = path.join(resources, 'main.js'), main = fs.readFileSync(entry, 'utf8'), hook = 'return application.init(cc);';
+const fixture = path.join(__dirname, 'script-component-constructor-fixture.js'), entry = path.join(resources, 'main.js'), hook = 'return application.init(cc);';
+let main = fs.readFileSync(entry, 'utf8');
+if (profile === '--verify-generated') {
+    const preImport = "return System.import('cc').then((cc) => {";
+    assert.equal(main.split(preImport).length, 2);
+    main = main.replace(preImport, () => `{
+        const seen = new Set();
+        jsb.Node._createScriptComponent = new Proxy(jsb.Node._createScriptComponent, {
+            apply(target, receiver, args) {
+                if (!seen.has(args.length)) {
+                    seen.add(args.length);
+                    console.log('R3_SCRIPT_FACTORY_ARITY ' + args.length);
+                }
+                return Reflect.apply(target, receiver, args);
+            },
+        });
+    }
+    ` + preImport);
+}
 assert.equal(main.split(hook).length, 2);
 fs.writeFileSync(entry, main.replace(hook, () => [fs.readFileSync(fixture, 'utf8'), 'application.showFPS = false;',
     'jsb.fileUtils.setWritablePath(' + JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');',
@@ -29,7 +47,9 @@ for (const line of log.split(/\r?\n/)) {
 }
 assert.equal(pending, false); assert.equal(records.length, profile === '--no-coverage' ? 0 : samples.length * samples[0].observations.length);
 for (const [index, record] of records.entries()) record.operation = samples[0].observations[index % samples[0].observations.length];
-if (mode === 'ON' && profile === undefined) {
+const factoryCalls = [...log.matchAll(/R3_SCRIPT_FACTORY_ARITY (\d+)/g)].map(match => Number(match[1]));
+if (profile === '--verify-generated') assert.deepEqual(factoryCalls, [6, 2, 6, 2]);
+if (mode === 'ON' && (profile === undefined || profile === '--verify-generated')) {
     for (const operation of ['base', 'registered', 'derived', 'anonymous', 'anonymous-again', 'new-target', 'id-setter', 'execution-order', 'prototype-error', 'order-error', 'constructor-error', 'recovery', 'default-fields', 'no-new']) {
         const rows = records.filter(record => record.operation === operation);
         assert.equal(rows.length, 2, operation);
@@ -37,6 +57,6 @@ if (mode === 'ON' && profile === undefined) {
             .flatMap(script => script.functions.filter(fn => fn.ranges.some(range => range.count > 0))).length, 0, operation);
     }
 }
-fs.writeFileSync(path.resolve(outputArg), JSON.stringify({ samples, records, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')),
+fs.writeFileSync(path.resolve(outputArg), JSON.stringify({ samples, records, factoryCalls, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')),
     fixture: hash(fixture), runner: hash(__filename), logFile, log: hash(logFile), coverageObserved: profile !== '--no-coverage', diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
 console.log('SCRIPT_COMPONENT_CONSTRUCTOR_VERIFIED mode=' + mode);

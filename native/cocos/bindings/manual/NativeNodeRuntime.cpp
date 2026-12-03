@@ -24,6 +24,7 @@
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeCallbackStorage.h"
     #include "bindings/manual/NativeComponentQuery.h"
+    #include "bindings/manual/NativeScriptComponentConstructor.h"
     #include "bindings/manual/NativeCallbackTarget.h"
     #include "bindings/manual/NativeComponentOwnership.h"
     #include "bindings/manual/NativeEventScope.h"
@@ -659,7 +660,6 @@ se::Value cloneUIClass, cloneUIFactories;
 se::Value cloneComponentFactories;
 se::Value componentClasses, componentRestore, componentRestoreScope;
 se::Value prefabRuntime;
-uint64_t nativeAnonymousClass{0};
 se::Value colorBindings, colorWrites;
 se::Value maskFieldGet, maskFieldSet;
 se::Value renderEntityClass;
@@ -1971,7 +1971,7 @@ bool scriptComponentConstruct(Object data, const Arguments& arguments, Value& re
     if (!truth(id)) {
         if (!get(setup, "anonymousClasses", classes) || !dynamic(classes, "get", {ctor}, id)) return false;
         if (!truth(id)) {
-            const auto name = std::string("UnregisteredScript.Native.") + std::to_string(++nativeAnonymousClass);
+            const auto name = cc::bindings::nextScriptComponentClassId();
             id = key(name.c_str());
             if (!dynamic(classes, "set", {ctor, id}, ignored)) return false;
         }
@@ -11897,7 +11897,7 @@ void initialize() {
         for (auto& value : runtimeGetters) value.setUndefined();
         for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &cloneChildrenCallback, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentRestore, &componentRestoreScope}) value->setUndefined();
-        nativeAnonymousClass = 0;
+        cc::bindings::resetScriptComponentClassIds();
         fieldCleanupJIT = true;
         nativeWindowResizeReady = false;
         nativeWindowResizeForced = false;
@@ -12213,8 +12213,17 @@ bool installScriptComponentConstructor(Value setup, Object packet) {
     if (!get(setup, "type", type) || !type->IsFunction() || !get(type, "prototype", prototype) || !prototype->IsObject()) return false;
     const auto handler = v8::Object::New(isolate());
     v8::Local<v8::Proxy> proxy;
-    if (!make(SCRIPT_COMPONENT_CONSTRUCT, "construct", 3, {setup}, handlerMethod) ||
-        !make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key("Component")}, applyMethod) ||
+    Value operations;
+    if (!get(setup, "operations", operations)) return false;
+    if (operations->IsObject()) {
+        Value node, factory, bind, install;
+        if (!globalNode(node) || !get(node, "_createScriptComponent", factory) ||
+            !get(operations, "bind", bind) || !get(packet, "installBoundState", install) ||
+            !call(bind, factory, {undefined(), setup, js(componentClasses), install}, handlerMethod)) return false;
+    } else if (!make(SCRIPT_COMPONENT_CONSTRUCT, "construct", 3, {setup}, handlerMethod)) {
+        return false;
+    }
+    if (!make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key("Component")}, applyMethod) ||
         !handler->CreateDataProperty(context(), key("construct"), handlerMethod).FromMaybe(false) ||
         !handler->CreateDataProperty(context(), key("apply"), applyMethod).FromMaybe(false) ||
         !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;

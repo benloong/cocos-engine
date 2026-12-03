@@ -265,6 +265,7 @@ if (nativeComponentAPI) {
 
 // References assigned by the deserializer remain accessible until Node commits its list.
 const restoredNodes = new WeakMap<Component, Component['node']>();
+const constructorSeed = Object.freeze({ 0: undefined, length: 1 });
 const nativeComponentState = jsb.Node._installNativeShell?.length === 5
     ? jsb.Node._installNativeShell(undefined, { componentState: {
         nativeNamespace: n2d, restoredNodes, activationState, nativeActivation, nativeFlagAccessors,
@@ -276,6 +277,15 @@ const nativeComponentState = jsb.Node._installNativeShell?.length === 5
             type: Component, base: Object.getPrototypeOf(Component), anonymousClasses,
             ids: _idToClass, names: _nameToClass,
             extras: EDITOR || NODEJS ? editorExtrasTag : undefined,
+            operations: {
+                get: Reflect.get, set: Reflect.set, apply: Reflect.apply, construct: Reflect.construct,
+                bind: Function.prototype.bind, boolean: Boolean, isUndefined: Object.is.bind(null, undefined),
+                capture: Array.prototype.map.bind(constructorSeed), truth: Array.prototype.some.bind(constructorSeed),
+                descriptor: Object.getOwnPropertyDescriptor, define: Object.defineProperty, defineData: Reflect.defineProperty,
+                reject: (message: string, type?: Function) => { throw new TypeError(type ? type.name + message : message); },
+                primitiveMethodTruthy: ([value], key, arg) => !!value[key](arg),
+                primitiveProperty: ([value], key) => [value[key]],
+            },
         },
     } }) : undefined;
 export function installBoundState (instance: Component): void {
