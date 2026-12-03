@@ -24,11 +24,11 @@ struct SpriteShellOperations {
     const se::Value &getPrototype;
     const se::Value &construct;
     const se::Value &color;
-    bool (*installColor)(const se::Value &receiver);
-    bool (*installState)(const se::Value &receiver);
+    bool (*installColor)(const se::Value &receiverSlot);
+    bool (*installState)(const se::Value &receiverSlot);
     bool (*raiseTypeError)(const char *message);
 };
 
 bool installSpriteShellConstructor(const se::Value &prototype, const se::Value &descriptors, const se::Value &metadata,
-                                   const se::Value &fallback, const SpriteShellOperations &adapters);
+                                   const SpriteShellOperations &adapters);
 } // namespace cc::bindings

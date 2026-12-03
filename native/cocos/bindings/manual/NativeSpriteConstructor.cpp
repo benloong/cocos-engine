@@ -581,9 +581,13 @@ bool createSpriteFrameDescriptor(Value &descriptor) {
 
 namespace {
 
+bool selectSpriteMethod(const Value &owner, const char *name, Value &method);
+bool captureSpriteReceiver(const Value &invocation, Value &owner);
+bool writeSpriteField(const Value &owner, const char *field, const Value &value, bool (*raise)(const char *));
+
 struct SpriteShell : ScriptValueSlots {
-    SpriteShell(const Value &operations, const SpriteShellOperations &adapters)
-    : ScriptValueSlots(operations.toObject()), adapters(adapters) {}
+    SpriteShell(const Value &operations, const SpriteShellOperations &adapters, const Value &receiver, const Value &receiverSlot)
+    : ScriptValueSlots(operations.toObject()), adapters(adapters), receiver(receiver), receiverSlot(receiverSlot) {}
 
     bool read(const Value &owner, const char *name, Value &value) const {
         Value target;
@@ -608,6 +612,56 @@ struct SpriteShell : ScriptValueSlots {
         return set.toObject()->call({owner, Value(name), value}, nullptr, &result) && written(result);
     }
 
+    bool readReceiver(const char *name, Value &value) const {
+        return receiver.isObject() ? read(receiver, name, value) : selectSpriteMethod(receiverSlot, name, value);
+    }
+
+    bool writeReceiver(const char *name, const Value &value) const {
+        if (receiver.isObject()) return write(receiver, name, value);
+        se::HandleObject slot(se::Object::createArrayObject(1));
+        return slot && slot->defineOwnProperty("0", value) && writeReceiverSlot(name, Value(slot));
+    }
+
+    bool writeReceiverSlot(const char *name, const Value &slot) const {
+        return receiver.isObject() ? writeSlot(slot, receiver, name)
+                                   : writeSpriteField(receiverSlot, name, slot, adapters.raiseTypeError);
+    }
+
+    bool invokeWithReceiver(const Value &owner, const Value &method, const se::ValueArray &rest = {}) const {
+        if (receiver.isObject()) {
+            se::ValueArray args{receiver};
+            for (const auto &arg : rest) {
+                args.emplace_back(arg);
+            }
+            return invoke(owner, method, args);
+        }
+        if (!method.isObject() || !method.toObject()->isFunction()) return adapters.raiseTypeError("Node runtime method is not callable");
+        if (rest.empty()) return apply.toObject()->call({method, owner, receiverSlot}, nullptr);
+        se::HandleObject args(se::Object::createArrayObject(rest.size() + 1));
+        if (!args || !copySpriteValue(receiverSlot, "0", Value(args), "0")) return false;
+        for (uint32_t i = 0; i < rest.size(); ++i) {
+            if (!args->setArrayElement(i + 1, rest[i])) return false;
+        }
+        return apply.toObject()->call({method, owner, Value(args)}, nullptr);
+    }
+
+    bool callReceiverMethod(const Value &method) const {
+        if (receiver.isObject()) return invoke(receiver, method, {});
+        if (!method.isObject() || !method.toObject()->isFunction()) return adapters.raiseTypeError("Node runtime method is not callable");
+        se::HandleObject call(se::Object::createArrayObject(3));
+        return call && call->defineOwnProperty("0", method) && copySpriteValue(receiverSlot, "0", Value(call), "1") &&
+               call->defineOwnProperty("2", frame.emptyArguments) && apply.toObject()->call({apply, Value::Undefined, Value(call)}, nullptr);
+    }
+
+    bool assignBorrowed(const Value &object, const Value &assign, const Value &metadata) const {
+        Value methods;
+        if (!captureField(metadata, "calls", methods)) return false;
+        if (!assign.isObject() || !assign.toObject()->isFunction()) return adapters.raiseTypeError("Node runtime method is not callable");
+        se::HandleObject args(se::Object::createArrayObject(2));
+        return args && copySpriteValue(receiverSlot, "0", Value(args), "0") && copySpriteValue(methods, "0", Value(args), "1") &&
+               apply.toObject()->call({assign, object, Value(args)}, nullptr);
+    }
+
     bool captureField(const Value &from, const char *key, Value &slot) const {
         Value target;
         // Field overrides can return script values wider than se::Value.
@@ -620,9 +674,9 @@ struct SpriteShell : ScriptValueSlots {
                apply.toObject()->call({setter, Value::Undefined, slot}, nullptr, &result) && written(result);
     }
 
-    bool copy(const Value &from, const char *key, const Value &owner, const char *field) const {
+    bool copyToReceiver(const Value &from, const char *key, const char *field) const {
         Value slot;
-        return captureField(from, key, slot) && writeSlot(slot, owner, field);
+        return captureField(from, key, slot) && writeReceiverSlot(field, slot);
     }
 
     bool written(const Value &result) const {
@@ -657,11 +711,11 @@ struct SpriteShell : ScriptValueSlots {
         return write(result, "x", Value(0)) && write(result, "y", Value(0));
     }
 
-    bool installAtlas(const Value &global, const Value &receiver) const {
+    bool installAtlas(const Value &global) const {
         Value descriptor, object, define;
         return createSpriteAtlasDescriptor(descriptor) &&
                read(global, "Object", object) && read(object, "defineProperty", define) &&
-               invoke(object, define, {receiver, Value("_atlas"), descriptor});
+               invokeWithReceiver(object, define, {Value("_atlas"), descriptor});
     }
 
     bool initializeRenderEntity(const Value &metadata, const Value &type, const Value &entity) const {
@@ -686,7 +740,7 @@ struct SpriteShell : ScriptValueSlots {
                read(entity, "initSharedBuffer", init) && invoke(entity, init, {});
     }
 
-    bool installRenderEntity(const Value &global, const Value &info, const Value &metadata, const Value &receiver) const {
+    bool installRenderEntity(const Value &global, const Value &info, const Value &metadata) const {
         Value constructor, target, object, create, prototype, native, reflect, construct, type;
         if (!read(metadata, "entity", constructor) || !createEmptySpriteFunction("BoundRenderEntity", target) ||
             !read(global, "Object", object) || !read(object, "create", create) ||
@@ -705,91 +759,85 @@ struct SpriteShell : ScriptValueSlots {
             return args && args->defineOwnProperty("0", constructor) && args->defineOwnProperty("1", type) &&
                    args->defineOwnProperty("2", target) &&
                    evaluate(apply, {Value::Undefined, construct, reflect, Value(args)}, "capture", result) &&
-                   writeSlot(result, receiver, "_renderEntity");
+                   writeReceiverSlot("_renderEntity", result);
         }
         Value entity;
         return read(target, "prototype", prototype) &&
                call("create", {prototype.isObject() ? prototype : adapters.objectPrototype}, &entity) &&
-               initializeRenderEntity(metadata, type, entity) && write(receiver, "_renderEntity", entity);
+               initializeRenderEntity(metadata, type, entity) && writeReceiver("_renderEntity", entity);
     }
 
     const SpriteShellOperations &adapters;
+    const Value &receiver;
+    const Value &receiverSlot;
     Value set;
 };
 
-bool initializeSpriteShell(const Value &operations, const Value &receiver, const Value &metadata,
+bool initializeSpriteShell(const Value &operations, const Value &receiver, const Value &receiverSlot, const Value &metadata,
                            const SpriteShellOperations &adapters) {
-    SpriteShell shell(operations, adapters);
+    SpriteShell shell(operations, adapters, receiver, receiverSlot);
     const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
     Value initialized, method, slot, binding, node, info, object, value, facade;
-    se::HandleObject arguments(se::Object::createArrayObject(1));
-    if (!arguments || !arguments->defineOwnProperty("0", receiver) || !shell.initialize() || !shell.function("set", shell.set) ||
+    if (!shell.initialize() || !shell.function("set", shell.set) ||
         !shell.read(metadata, "initialized", initialized) || !shell.read(initialized, "has", method)) return false;
-    const Value args(arguments);
     bool present = false;
-    if (!shell.test(initialized, method, args, slot, present)) return false;
+    if (!shell.test(initialized, method, receiverSlot, slot, present)) return false;
     if (present) return true;
     if (!shell.read(global, "jsb", binding) || !shell.read(binding, "Node", node) ||
-        !shell.read(node, "_componentBindingInfo", method) || !shell.test(node, method, args, slot, present)) return false;
+        !shell.read(node, "_componentBindingInfo", method) || !shell.test(node, method, receiverSlot, slot, present)) return false;
     if (!present) {
         return shell.read(global, "Object", object) && shell.read(object, "assign", method) &&
-               shell.read(metadata, "calls", value) && shell.invoke(object, method, {receiver, value});
+               shell.assignBorrowed(object, method, metadata);
     }
-    if (!slot.toObject()->getArrayElement(0, &info) || !shell.read(initialized, "add", method) || !shell.invoke(initialized, method, {receiver}) ||
+    if (!slot.toObject()->getArrayElement(0, &info) || !shell.read(initialized, "add", method) || !shell.invokeWithReceiver(initialized, method) ||
         !shell.read(global, "Object", object) || !shell.read(object, "create", method) || !shell.read(metadata, "methods", value) ||
-        !shell.invoke(object, method, {value}, &facade) || !shell.write(receiver, "_native", facade) ||
-        !shell.read(receiver, "_native", facade) || !shell.write(facade, "receiver", receiver) ||
-        !shell.copy(info, "id", receiver, "_id") || !shell.write(receiver, "_objFlags", Value(0)) ||
-        !shell.write(receiver, "_name", Value("")) || !shell.write(receiver, "_sceneGetter", Value::Null) ||
-        !shell.write(receiver, "__prefab", Value::Null)) return false;
+        !shell.invoke(object, method, {value}, &facade) || !shell.writeReceiver("_native", facade) ||
+        !shell.readReceiver("_native", facade) ||
+        !(receiver.isObject() ? shell.write(facade, "receiver", receiver) : shell.writeSlot(receiverSlot, facade, "receiver")) ||
+        !shell.copyToReceiver(info, "id", "_id") || !shell.writeReceiver("_objFlags", Value(0)) ||
+        !shell.writeReceiver("_name", Value("")) || !shell.writeReceiver("_sceneGetter", Value::Null) ||
+        !shell.writeReceiver("__prefab", Value::Null)) return false;
     for (const char *field : {"_materials", "_materialInstances"}) {
         se::HandleObject array(se::Object::createArrayObject(0));
-        if (!array || !shell.write(receiver, field, Value(array))) return false;
+        if (!array || !shell.writeReceiver(field, Value(array))) return false;
     }
-    if (!shell.installAtlas(global, receiver)) return false;
+    if (!shell.installAtlas(global)) return false;
     for (const char *field : {"_mask", "_atlas", "_customMaterial"}) {
-        if (!shell.write(receiver, field, Value::Null)) return false;
+        if (!shell.writeReceiver(field, Value::Null)) return false;
     }
     Value frameDescriptor;
     if (!shell.read(global, "Object", object) || !shell.read(object, "defineProperty", method) || !createSpriteFrameDescriptor(frameDescriptor) ||
-        !shell.invoke(object, method, {receiver, Value("_spriteFrame"), frameDescriptor}) || !adapters.installColor(receiver) ||
-        !shell.copy(metadata, "src", receiver, "_srcBlendFactor") || !shell.copy(metadata, "dst", receiver, "_dstBlendFactor")) return false;
+        !shell.invokeWithReceiver(object, method, {Value("_spriteFrame"), frameDescriptor}) || !adapters.installColor(receiverSlot) ||
+        !shell.copyToReceiver(metadata, "src", "_srcBlendFactor") || !shell.copyToReceiver(metadata, "dst", "_dstBlendFactor")) return false;
     for (const char *field : {"_internalId", "_dirtyVersion", "_instanceMaterialType", "_flagChangedVersion"}) {
-        if (!shell.write(receiver, field, Value(-1))) return false;
+        if (!shell.writeReceiver(field, Value(-1))) return false;
     }
     for (const char *field : {"_renderData", "_assembler", "_postAssembler", "_lastParent"}) {
-        if (!shell.write(receiver, field, Value::Null)) return false;
+        if (!shell.writeReceiver(field, Value::Null)) return false;
     }
-    if (!shell.write(receiver, "_renderFlag", Value(true))) return false;
+    if (!shell.writeReceiver("_renderFlag", Value(true))) return false;
     for (const auto &field : {std::pair{"fillRange", "_fillRange"}, std::pair{"fillStart", "_fillStart"}, std::pair{"fillType", "_fillType"},
                               std::pair{"type", "_type"}, std::pair{"priority", "_priority"}, std::pair{"sizeMode", "_sizeMode"}}) {
-        if (!shell.copy(info, field.first, receiver, field.second)) return false;
+        if (!shell.copyToReceiver(info, field.first, field.second)) return false;
     }
     Value type;
-    return shell.write(receiver, "_isTrimmedMode", Value(true)) && shell.write(receiver, "_useGrayscale", Value(false)) &&
-           shell.read(metadata, "vec2", type) && shell.createFillCenter(type, value) && shell.write(receiver, "_fillCenter", value) &&
-           shell.write(receiver, "_fillCenterView", Value::Null) &&
-           shell.installRenderEntity(global, info, metadata, receiver) && shell.read(receiver, "_bindFillCenter", method) &&
-           shell.invoke(receiver, method, {}) && adapters.installState(receiver);
+    return shell.writeReceiver("_isTrimmedMode", Value(true)) && shell.writeReceiver("_useGrayscale", Value(false)) &&
+           shell.read(metadata, "vec2", type) && shell.createFillCenter(type, value) && shell.writeReceiver("_fillCenter", value) &&
+           shell.writeReceiver("_fillCenterView", Value::Null) &&
+           shell.installRenderEntity(global, info, metadata) && shell.readReceiver("_bindFillCenter", method) &&
+           shell.callReceiverMethod(method) && adapters.installState(receiverSlot);
 }
 
 bool dispatchSpriteShell(se::State &state) {
     const auto &args = state.args();
-    if (args.size() != 5 || !args[4].isObject() || !shellAdapters) return false;
+    if (args.size() != 4 || !args[3].isObject() || !shellAdapters) return false;
     const Value &metadata = args[0];
-    const Value &fallback = args[1];
-    const Value &invocation = args[4];
-    Value operations, receiver;
+    const Value &invocation = args[3];
+    Value operations, receiver, receiverSlot;
     if (!frame.get.toObject()->call({metadata, Value("operations")}, nullptr, &operations) ||
-        !invocation.toObject()->getArrayElement(1, &receiver)) return false;
-    if (receiver.isObject()) {
-        return initializeSpriteShell(operations.isObject() ? operations : legacyShellOperations, receiver, metadata, *shellAdapters);
-    }
-    // Keep the original primitive receiver for borrowed calls.
-    se::HandleObject call(se::Object::createArrayObject(3));
-    return call && call->defineOwnProperty("0", fallback) && copySpriteValue(invocation, "1", Value(call), "1") &&
-           call->defineOwnProperty("2", frame.emptyArguments) &&
-           spriteAccessors.apply.toObject()->call({spriteAccessors.apply, Value::Undefined, Value(call)}, nullptr);
+        !captureSpriteReceiver(invocation, receiverSlot) || !receiverSlot.toObject()->getArrayElement(0, &receiver)) return false;
+    const auto &selected = receiver.isObject() && operations.isObject() ? operations : legacyShellOperations;
+    return initializeSpriteShell(selected, receiver, receiverSlot, metadata, *shellAdapters);
 }
 SE_BIND_FUNC(dispatchSpriteShell)
 
@@ -1556,7 +1604,7 @@ bool installSpriteCenterMethods(const Value &prototype, const Value &descriptors
 }
 
 bool installSpriteShellConstructor(const Value &prototype, const Value &descriptors, const Value &metadata,
-                                   const Value &fallback, const SpriteShellOperations &adapters) {
+                                   const SpriteShellOperations &adapters) {
     const Value name("_ctor");
     Value current;
     if (!getReplaceableSpriteMethod(prototype, descriptors, name, current)) return false;
@@ -1565,7 +1613,7 @@ bool installSpriteShellConstructor(const Value &prototype, const Value &descript
     if (!facade.create.toObject()->call({Value::Null}, nullptr, &reader) ||
         !reader.toObject()->defineFunction("apply", _SE(dispatchSpriteShell)) ||
         !reader.toObject()->getProperty("apply", &prepare) ||
-        !spriteAccessors.bind.toObject()->call({Value::Undefined, metadata, fallback}, prepare.toObject(), &bound) ||
+        !spriteAccessors.bind.toObject()->call({Value::Undefined, metadata}, prepare.toObject(), &bound) ||
         !reader.toObject()->defineOwnProperty("apply", bound)) return false;
     se::HandleObject invoke(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {spriteAccessors.getterTarget, reader}));
     if (!invoke || !createSpriteCall(Value(invoke), replacement) || !current.toObject()->defineOwnProperty("value", replacement)) return false;

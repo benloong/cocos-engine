@@ -519,6 +519,7 @@ function installSpriteInitFixture(cc, mode, override) {
             if (state.sprite) (() => {
                 const ops = descriptor(state.sprite, 'operations'), assign = Object.assign;
                 const labels = [];
+                const wideReceiver = (1n << 205n) + 7n;
                 function AlternateSpriteShell() {}
                 const target = new Proxy(AlternateSpriteShell, {
                     get (ctorTarget, name, receiver) {
@@ -534,12 +535,80 @@ function installSpriteInitFixture(cc, mode, override) {
                     } });
                     Object.assign = function (object, methods) {
                         check(this === Object && methods === state.sprite.calls, 'Sprite shell borrowed assign arguments');
-                        labels.push(object === sentinel ? 'symbol' : object === null ? 'null' : object === undefined ? 'undefined' : 'object');
+                        const label = object === sentinel ? 'symbol' : object === wideReceiver ? 'wide'
+                            : Object.is(object, -0) ? '-0' : object === null ? 'null' : object === undefined ? 'undefined' : 'object';
+                        labels.push(label);
                         return {};
                     };
-                    for (const [receiver, name] of [[sentinel, 'symbol'], [null, 'null'], [undefined, 'undefined']]) {
+                    for (const [receiver, name] of [[sentinel, 'symbol'], [wideReceiver, 'wide'], [-0, '-0'], [null, 'null'], [undefined, 'undefined']]) {
                         check(call('spriteShellReceiver:' + name, () => Reflect.apply(ctor, receiver, [])) === undefined, 'Sprite shell borrowed result');
                         equal(labels.splice(0), ['operations', name], 'Sprite shell borrowed order');
+                    }
+                    const calls = descriptor(state.sprite, 'calls');
+                    try {
+                        define(state.sprite, 'calls', { configurable: true, get () { return wideReceiver; } });
+                        check(call('spriteShellReceiver:assignSource', () => Reflect.apply(ctor, sentinel, [])) === undefined,
+                            'Sprite shell forwards the raw borrowed assignment source');
+                        equal(labels.splice(0), ['operations', 'symbol'], 'Sprite shell raw assignment order');
+                    } finally {
+                        define(state.sprite, 'calls', calls);
+                    }
+                    const initialized = state.sprite.initialized;
+                    const oldHas = descriptor(initialized, 'has'), oldAdd = descriptor(initialized, 'add');
+                    const bindingInfo = descriptor(jsb.Node, '_componentBindingInfo');
+                    try {
+                        define(initialized, 'has', { configurable: true, value (value) {
+                            check(this === initialized && arguments.length === 1 && value === wideReceiver, 'Sprite initialized lookup preserves receiver');
+                            labels.push('has');
+                            return sentinel;
+                        } });
+                        check(call('spriteShellReceiver:initialized', () => Reflect.apply(ctor, wideReceiver, [])) === undefined,
+                            'Sprite shell skips an initialized receiver');
+                        equal(labels.splice(0), ['operations', 'has'], 'Sprite shell does not query an initialized receiver');
+                        define(initialized, 'has', { configurable: true, value: () => false });
+                        define(jsb.Node, '_componentBindingInfo', { ...bindingInfo, value (value) {
+                            check(this === jsb.Node && arguments.length === 1 && value === wideReceiver, 'Sprite binding info preserves receiver');
+                            labels.push('info');
+                            return { id: 'borrowed' };
+                        } });
+                        define(initialized, 'add', { configurable: true, value (value) {
+                            check(this === initialized && arguments.length === 1 && value === wideReceiver, 'Sprite initialized insertion preserves receiver');
+                            labels.push('add');
+                            throw sentinel;
+                        } });
+                        check(attempt('spriteShellReceiver:bindingError', () => Reflect.apply(ctor, wideReceiver, [])).error === sentinel,
+                            'Sprite shell preserves the binding error');
+                        equal(labels.splice(0), ['operations', 'info', 'add'], 'Sprite shell stops at initialized insertion');
+                        define(initialized, 'add', { configurable: true, value (value) {
+                            check(value === wideReceiver, 'Sprite borrowed insertion value');
+                            labels.push('add');
+                        } });
+                        const primitivePrototype = BigInt.prototype;
+                        const native = descriptor(primitivePrototype, '_native'), id = descriptor(primitivePrototype, '_id');
+                        let borrowedFacade;
+                        try {
+                            define(primitivePrototype, '_native', {
+                                configurable: true,
+                                get () { 'use strict'; check(this === wideReceiver, 'Sprite borrowed native getter'); labels.push('native-get'); return borrowedFacade; },
+                                set (value) { 'use strict'; check(this === wideReceiver, 'Sprite borrowed native setter'); labels.push('native-set'); borrowedFacade = value; },
+                            });
+                            define(primitivePrototype, '_id', { configurable: true, set (value) {
+                                'use strict';
+                                check(this === wideReceiver && value === 'borrowed' && borrowedFacade.receiver === wideReceiver, 'Sprite borrowed facade identity');
+                                labels.push('id');
+                                throw sentinel;
+                            } });
+                            check(attempt('spriteShellReceiver:writeError', () => Reflect.apply(ctor, wideReceiver, [])).error === sentinel,
+                                'Sprite shell preserves the field setter error');
+                            equal(labels.splice(0), ['operations', 'info', 'add', 'native-set', 'native-get', 'id'], 'Sprite borrowed facade write order');
+                        } finally {
+                            if (native) define(primitivePrototype, '_native', native); else Reflect.deleteProperty(primitivePrototype, '_native');
+                            if (id) define(primitivePrototype, '_id', id); else Reflect.deleteProperty(primitivePrototype, '_id');
+                        }
+                    } finally {
+                        if (oldHas) define(initialized, 'has', oldHas); else Reflect.deleteProperty(initialized, 'has');
+                        if (oldAdd) define(initialized, 'add', oldAdd); else Reflect.deleteProperty(initialized, 'add');
+                        define(jsb.Node, '_componentBindingInfo', bindingInfo);
                     }
                     const constructed = call('spriteShellConstruct', () => Reflect.construct(ctor, [], target));
                     check(Object.getPrototypeOf(constructed) === AlternateSpriteShell.prototype, 'Sprite shell constructed receiver');

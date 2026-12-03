@@ -256,7 +256,6 @@ enum Method { FIELD,
               ENTITY_SHARED_BUFFER,
               MASK_FIELD_GET,
               MASK_FIELD_SET,
-              SPRITE_LEGACY_CTOR,
               MATERIAL_BIND,
               MATERIAL_SYNC,
               MATERIAL_RELEASE,
@@ -1662,45 +1661,22 @@ bool installSpriteShell(Value prototype, Value descriptors, Value setup) {
         reflectPrototype,
         reflectConstruct,
         componentColor,
-        [](const se::Value& wrapper) { return rendererColorView(js(wrapper)); },
-        [](const se::Value& wrapper) { return installComponentState(js(wrapper)); },
+        [](const se::Value& slot) {
+            Value receiver;
+            return js(slot).As<v8::Object>()->Get(context(), 0).ToLocal(&receiver) && rendererColorView(receiver);
+        },
+        [](const se::Value& slot) {
+            Value receiver;
+            return js(slot).As<v8::Object>()->Get(context(), 0).ToLocal(&receiver) && installComponentState(receiver);
+        },
         fail,
     };
-    Value legacy;
-    if (!make(SPRITE_LEGACY_CTOR, "", 0, {setup}, legacy, false, true, false)) return false;
-    se::Value owner, snapshot, metadata, fallback;
+    se::Value owner, snapshot, metadata;
     root(prototype, owner);
     root(descriptors, snapshot);
     root(setup, metadata);
-    root(legacy, fallback);
-    return cc::bindings::installSpriteShellConstructor(owner, snapshot, metadata, fallback, adapters) &&
+    return cc::bindings::installSpriteShellConstructor(owner, snapshot, metadata, adapters) &&
            cc::bindings::installSpriteCenterMethods(owner, snapshot);
-}
-bool initializeLegacySprite(Value receiver, Value metadata) {
-    Value initialized, info, object, method, facade, value, ignored;
-    if (!get(metadata, "initialized", initialized) || !dynamic(initialized, "has", {receiver}, value)) return false;
-    if (truth(value)) return true;
-    if (!input("_componentBindingInfo", {receiver}, info)) return false;
-    if (!truth(info)) return objectMethod("assign", object, method) && get(metadata, "calls", value) && call(method, object, {receiver, value}, ignored);
-    if (!dynamic(initialized, "add", {receiver}, ignored) || !objectMethod("create", object, method) || !get(metadata, "methods", value) || !call(method, object, {value}, facade) || !set(receiver, "_native", facade) || !get(receiver, "_native", facade) || !set(facade, "receiver", receiver) || !get(info, "id", value) || !set(receiver, "_id", value) || !set(receiver, "_objFlags", v8::Integer::New(isolate(), 0)) || !set(receiver, "_name", key("")) || !set(receiver, "_sceneGetter", v8::Null(isolate())) || !set(receiver, "__prefab", v8::Null(isolate())) || !set(receiver, "_materials", v8::Array::New(isolate())) || !set(receiver, "_materialInstances", v8::Array::New(isolate()))) return false;
-    se::Value atlasDescriptor;
-    if (!cc::bindings::createSpriteAtlasDescriptor(atlasDescriptor) ||
-        !define(receiver, key("_atlas"), js(atlasDescriptor).As<v8::Object>())) return false;
-    for (const char* name : {"_mask", "_atlas", "_customMaterial"})
-        if (!set(receiver, name, v8::Null(isolate()))) return false;
-    if (!objectMethod("defineProperty", object, method)) return false;
-    se::Value frameDescriptor;
-    if (!cc::bindings::createSpriteFrameDescriptor(frameDescriptor) ||
-        !call(method, object, {receiver, key("_spriteFrame"), js(frameDescriptor)}, ignored) || !rendererColorView(receiver) || !get(metadata, "src", value) || !set(receiver, "_srcBlendFactor", value) || !get(metadata, "dst", value) || !set(receiver, "_dstBlendFactor", value)) return false;
-    for (const char* name : {"_internalId", "_dirtyVersion", "_instanceMaterialType", "_flagChangedVersion"})
-        if (!set(receiver, name, v8::Integer::New(isolate(), -1))) return false;
-    for (const char* name : {"_renderData", "_assembler", "_postAssembler", "_lastParent"})
-        if (!set(receiver, name, v8::Null(isolate()))) return false;
-    if (!set(receiver, "_renderFlag", v8::True(isolate()))) return false;
-    for (const auto& field : {std::pair<const char*, const char*>{"_fillRange", "fillRange"}, {"_fillStart", "fillStart"}, {"_fillType", "fillType"}, {"_type", "type"}, {"_priority", "priority"}})
-        if (!get(info, field.second, value) || !set(receiver, field.first, value)) return false;
-    if (!get(info, "sizeMode", value) || !set(receiver, "_sizeMode", value) || !set(receiver, "_isTrimmedMode", v8::True(isolate())) || !set(receiver, "_useGrayscale", v8::False(isolate())) || !get(metadata, "vec2", value) || !componentValue(value, value) || !set(value, "x", v8::Integer::New(isolate(), 0)) || !set(value, "y", v8::Integer::New(isolate(), 0)) || !set(receiver, "_fillCenter", value) || !set(receiver, "_fillCenterView", v8::Null(isolate())) || !rendererEntity(info, metadata, value) || !set(receiver, "_renderEntity", value) || !dynamic(receiver, "_bindFillCenter", {}, ignored)) return false;
-    return installComponentState(receiver);
 }
 bool initializeUITransform(Value receiver) {
     Value size, anchor, ignored;
@@ -11378,7 +11354,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         Value invoker;
         return capture(1, method) && get(method, "call", invoker) && invokeCall(method, invoker, receiver, {}, result);
     }
-    if (kind == SPRITE_LEGACY_CTOR) return capture(1, value) && initializeLegacySprite(receiver, value);
     if (kind == COLOR_OWNER_GET) return get(receiver, "_colorValue", result);
     if (kind == COLOR_PUBLIC_GET) return get(receiver, "_color", result);
     if (kind == COLOR_PUBLIC_SET) return set(receiver, "_color", arg(0));
