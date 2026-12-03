@@ -1160,13 +1160,22 @@ bool assignActivationError(Value caller, Value thrown) {
     // inherited setter, a Proxy trap, or a readonly property failure.
     return cc::bindings::assignComponentActivationError(target, errorSource);
 }
-bool invokeActivationHookWithCaller(const se::Value& receiver, const char* name) {
+bool invokeActivationHookWithCaller(const se::Value& receiver, const char* name, cc::bindings::ComponentActivationHookMode mode) {
     v8::TryCatch catcher(isolate());
-    const bool ok = cc::bindings::invokeComponentActivationHook(receiver, name, fail);
+    const bool ok = cc::bindings::invokeComponentActivationHook(receiver, name, mode, fail);
     if (!catcher.HasCaught()) return ok;
 
     const auto thrown = catcher.Exception();
     catcher.Reset();
+    if (mode == cc::bindings::ComponentActivationHookMode::REPORT_FAILURE) {
+        const auto args = v8::Array::New(isolate(), 1);
+        if (!args->CreateDataProperty(context(), 0, thrown).FromMaybe(false)) return false;
+        se::Value supplied;
+        root(args, supplied);
+        const bool reported = cc::bindings::reportComponentActivationFailure(componentState, supplied, fail);
+        if (catcher.HasCaught()) catcher.ReThrow();
+        return reported;
+    }
     Value state, caller;
     // Deliver the exception before the activator unwinds its current transition.
     if (get(js(componentState), "activationState", state) && get(state, "caller", caller)) {
@@ -13599,7 +13608,11 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             Value owner, snapshot;
             if (!get(activation, "prototype", owner) || !owner->IsObject() || !get(activation, "descriptors", snapshot) || !snapshot->IsObject() ||
                 !installMember(owner.As<v8::Object>(), snapshot.As<v8::Object>(), "activateComp", COMPONENT_ACTIVATE, 1, false, NO_SETTER, {}, true, true)) return false;
-            cc::bindings::configureComponentActivationHooks(invokeActivationHookWithCaller);
+            Value dispatch;
+            if (!get(setup, "dispatch", dispatch)) return false;
+            se::Value dispatcher;
+            if (dispatch->IsFunction()) root(dispatch, dispatcher);
+            cc::bindings::configureComponentActivationHooks(dispatcher, invokeActivationHookWithCaller);
         }
         if (!get(setup, "prototype", prototype)) return false;
         if (prototype->IsObject()) {

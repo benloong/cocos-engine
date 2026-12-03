@@ -1441,11 +1441,19 @@ bool notifyComponent(cc::Component *component, ActivationEvent event, bool value
     const auto found = mountedReceivers.find(component);
     if (found == mountedReceivers.end()) return true;
     #if defined(CC_NATIVE_DIRECTOR)
-    const bool reportsBatchError = value && (event == ActivationEvent::PRELOAD || event == ActivationEvent::LOAD);
-    if (activationEventCodes && !reportsBatchError && event <= ActivationEvent::DISABLE) {
+    if (activationEventCodes && event <= ActivationEvent::DESTROY) {
         se::AutoHandleScope scope;
+        using Mode = cc::bindings::ComponentActivationHookMode;
+        Mode mode = Mode::REQUIRED;
+        const char *name = activationEventName(event);
+        if (event == ActivationEvent::DESTROY) {
+            name = "internalOnDestroy";
+            mode = Mode::OPTIONAL;
+        } else if (value && (event == ActivationEvent::PRELOAD || event == ActivationEvent::LOAD)) {
+            mode = Mode::REPORT_FAILURE;
+        }
         bool handled = false;
-        const bool ok = cc::bindings::dispatchComponentActivationHook(found->second, activationEventName(event), handled);
+        const bool ok = cc::bindings::dispatchComponentActivationHook(activationCallback, found->second, name, mode, handled);
         if (handled) return ok;
     }
     #endif
@@ -1498,9 +1506,6 @@ bool installComponentActivation(se::State &s) {
     // properties: original se cannot distinguish missing from failed lookup.
     activationEventCodes = args.size() == 3 && args[1].toDouble() == 1;
     tracksComponentTimers = args.size() == 3 && args[2].toBoolean();
-    #if defined(CC_NATIVE_DIRECTOR)
-    cc::bindings::configureComponentActivationHooks(nullptr);
-    #endif
     activationCallback.setObject(args[0].toObject(), true);
     cc::ScriptComponent::setActivationCallback(invokeScriptActivation);
     cc::NodeActivator::setRuntime(&activator);

@@ -39,8 +39,8 @@ struct FlagAccessors {
     se::Value generated;
     se::Value generatedActivation;
     bool (*activate)(se::State &){nullptr};
-    bool (*invokeActivationHook)(const se::Value &, const char *){nullptr};
-    bool dispatchActivationHooks{false};
+    se::Value activationDispatcher;
+    ComponentActivationHook invokeActivationHook{nullptr};
     se::Value activationState;
     se::Value callerReader;
     se::Value callerWriter;
@@ -645,35 +645,31 @@ bool rememberComponentActivation(se::Object *node, bool (*callback)(se::State &)
     return getFunction(node, "_componentActivation", accessors.generatedActivation);
 }
 
-void configureComponentActivationHooks(bool (*invoke)(const Value &, const char *)) {
+void configureComponentActivationHooks(const Value &dispatcher, ComponentActivationHook invoke) {
+    accessors.activationDispatcher = dispatcher;
     accessors.invokeActivationHook = invoke;
 }
 
-namespace {
-class ActivationHookScope {
-public:
-    explicit ActivationHookScope(bool dispatch) : _previous(accessors.dispatchActivationHooks) {
-        accessors.dispatchActivationHooks = dispatch;
-    }
-    ~ActivationHookScope() {
-        accessors.dispatchActivationHooks = _previous;
-    }
-
-private:
-    bool _previous;
-};
-} // namespace
-
-bool dispatchComponentActivationHook(const Value &receiver, const char *name, bool &handled) {
-    handled = accessors.dispatchActivationHooks && accessors.invokeActivationHook;
-    if (!handled) return true;
-    // Any activation entered by a user getter or hook has its own call context.
-    ActivationHookScope scope(false);
-    return accessors.invokeActivationHook(receiver, name);
+bool dispatchComponentActivationHook(const Value &dispatcher, const Value &receiver, const char *name,
+                                     ComponentActivationHookMode mode, bool &handled) {
+    handled = accessors.invokeActivationHook && accessors.activationDispatcher.isObject() && dispatcher.isObject() &&
+              dispatcher.toObject()->strictEquals(accessors.activationDispatcher.toObject());
+    return !handled || accessors.invokeActivationHook(receiver, name, mode);
 }
 
-bool invokeComponentActivationHook(const Value &receiver, const char *name, bool (*raiseTypeError)(const char *)) {
+bool invokeComponentActivationHook(const Value &receiver, const char *name, ComponentActivationHookMode mode,
+                                   bool (*raiseTypeError)(const char *)) {
     Value method;
+    if (mode == ComponentActivationHookMode::OPTIONAL) {
+        Value slot, absent;
+        if (!captureProperty(receiver, name, slot) || !slot.toObject()->getArrayElement(0, &method)) return false;
+        if (method.isNull()) return true;
+        if (method.isUndefined()) {
+            if (!accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, slot}, nullptr, &absent)) return false;
+            if (absent.toBoolean()) return true;
+        }
+        // The shipped optional callback checks the property, then reads the selected method again.
+    }
     if (!readProperty(receiver, name, method)) return false;
     if (!method.isObject() || !method.toObject()->isFunction()) {
         return raiseTypeError((ccstd::string("receiver.") + name + " is not a function").c_str());
@@ -683,6 +679,13 @@ bool invokeComponentActivationHook(const Value &receiver, const char *name, bool
 
 bool assignComponentActivationError(const Value &caller, const Value &errorSource) {
     return accessors.assign.toObject()->call({caller, errorSource}, nullptr);
+}
+
+bool reportComponentActivationFailure(const Value &state, const Value &arguments, bool (*raiseTypeError)(const char *)) {
+    Value reporter, method;
+    if (!readProperty(state, "legacy", reporter) || !readProperty(reporter, "_throw", method)) return false;
+    if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("legacyCC._throw is not a function");
+    return accessors.reflectApply.toObject()->call({method, reporter, arguments}, nullptr);
 }
 
 ComponentFlagInstallResult installComponentFlagProperty(const se::Value &receiver) {
@@ -903,7 +906,6 @@ bool dispatchComponentActivation(const Value &arguments, ComponentAccessorValue 
             if (!arguments.toObject()->getArrayElement(i, &values[i])) return false;
         }
         se::State state(nullptr, values);
-        ActivationHookScope scope(true);
         accessors.activate(state);
         returned.value = state.rval();
         return true;

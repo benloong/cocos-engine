@@ -151,6 +151,57 @@ function installNodeAddComponentFixture(cc, mode) {
             } finally {
                 activationHost.off(cc.Node.EventType.COMPONENT_ADDED, overwrite);
             }
+            class BatchHook extends cc.Component {
+                __preload() { trace.push('preload'); throw raw; }
+                onLoad() { trace.push('load'); throw raw; }
+                onEnable() { trace.push('enable'); }
+            }
+            const batchHost = node('batch hooks');
+            director.getScene().addChild(batchHost);
+            batchHost.addComponent(BatchHook);
+            const reportActivation = cc.cclegacy._throw;
+            try {
+                cc.cclegacy._throw = function (error) {
+                    check(this === cc.cclegacy && error === raw, 'batch reports the original hook error');
+                    trace.push('reported');
+                };
+                call('activation-hook-batch-report', () => { batchHost.active = true; });
+                check(trace.join() === 'preload,reported,load,reported,enable', 'batch reports each failure before continuing');
+                sample('activation-hook-batch-report');
+                const failedBatch = node('failed batch reporter');
+                director.getScene().addChild(failedBatch);
+                failedBatch.addComponent(BatchHook);
+                cc.cclegacy._throw = function (error) {
+                    check(this === cc.cclegacy && error === raw, 'failing reporter sees the original hook error');
+                    trace.push('reporter throws');
+                    throw replacement;
+                };
+                check(attempt('activation-hook-reporter-error', () => { failedBatch.active = true; }).error === replacement &&
+                    trace.join() === 'preload,reporter throws', 'throwing reporter stops the batch with its own error');
+                sample('activation-hook-reporter-error');
+            } finally {
+                cc.cclegacy._throw = reportActivation;
+            }
+            class DestroyHook extends cc.Component {
+                onDestroy() { throw Error('the live internal hook must be selected'); }
+            }
+            const destroyable = activationHost.addComponent(DestroyHook);
+            let destroyFails = true;
+            Object.defineProperty(destroyable, 'internalOnDestroy', { configurable: true, get() {
+                trace.push('destroy lookup');
+                return function () {
+                    check(this === destroyable && arguments.length === 0, 'destroy hook receiver and arity');
+                    trace.push('destroy');
+                    if (destroyFails) throw raw;
+                };
+            } });
+            check(attempt('activation-hook-destroy-error', () => destroyable._destroyImmediate()).error === raw &&
+                trace.join() === 'destroy lookup,destroy lookup,destroy', 'destroy selects the method after the optional check and propagates failure');
+            sample('activation-hook-destroy-error');
+            destroyFails = false;
+            call('activation-hook-destroy-retry', () => destroyable._destroyImmediate());
+            check(trace.join() === 'destroy lookup,destroy lookup,destroy', 'destroy retry uses the live method');
+            sample('activation-hook-destroy-retry');
             const frameHost = node('frame hook query');
             frameHost.active = true;
             director.getScene().addChild(frameHost);

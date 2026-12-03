@@ -19,9 +19,17 @@ bool rememberComponentGetters(se::Object *prototype);
 bool installComponentHierarchyGetter(const se::Value &prototype, const se::Value &descriptors);
 bool isComponentHierarchyGetter(const se::Value &getter);
 bool rememberComponentActivation(se::Object *node, bool (*callback)(se::State &));
-void configureComponentActivationHooks(bool (*invoke)(const se::Value &, const char *));
-bool dispatchComponentActivationHook(const se::Value &receiver, const char *name, bool &handled);
-bool invokeComponentActivationHook(const se::Value &receiver, const char *name, bool (*raiseTypeError)(const char *));
+enum class ComponentActivationHookMode { REQUIRED,
+                                         REPORT_FAILURE,
+                                         OPTIONAL };
+using ComponentActivationHook = bool (*)(const se::Value &, const char *, ComponentActivationHookMode);
+void configureComponentActivationHooks(const se::Value &dispatcher, ComponentActivationHook invoke);
+bool dispatchComponentActivationHook(const se::Value &dispatcher, const se::Value &receiver, const char *name,
+                                     ComponentActivationHookMode mode, bool &handled);
+bool invokeComponentActivationHook(const se::Value &receiver, const char *name, ComponentActivationHookMode mode,
+                                   bool (*raiseTypeError)(const char *));
+bool reportComponentActivationFailure(const se::Value &state, const se::Value &arguments,
+                                      bool (*raiseTypeError)(const char *));
 bool assignComponentActivationError(const se::Value &caller, const se::Value &errorSource);
 enum class ComponentFlagInstallResult { INSTALLED,
                                         NOT_CALLABLE,
