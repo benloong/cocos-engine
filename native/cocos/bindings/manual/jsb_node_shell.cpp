@@ -24,6 +24,7 @@ namespace {
 const char* const runtimeFields[]{"_eventProcessor", "_uiProps", "_lpos", "_lrot", "_lscale", "_euler",
                                   "_sharedUint32Arr", "_sharedInt32Arr", "_sharedUint8Arr", "_sharedFloat32Arr"};
 std::vector<se::Value> runtimeGetters;
+se::Value runtimeAccessorDescriptors;
 se::Value defaultOrderMethod;
 se::Value orderCallback;
 se::Value nativeDestructMethod, fieldDestructMethod, processorDestructMethod, legacyProcessorDestruct, hookCallback;
@@ -40,6 +41,7 @@ struct NodeShellState {
     se::Value create;
     se::Value reflectGet;
     se::Value descriptor;
+    se::Value defineProperties;
     se::Value assign;
     se::Value isExtensible;
 
@@ -51,6 +53,7 @@ struct NodeShellState {
             !global->getProperty("Reflect", &reflect) || !reflect.isObject() ||
             !reflect.toObject()->getProperty("get", &reflectGet) || !reflectGet.isObject() ||
             !object.toObject()->getProperty("getOwnPropertyDescriptor", &descriptor) || !descriptor.isObject() ||
+            !object.toObject()->getProperty("defineProperties", &defineProperties) || !defineProperties.isObject() ||
             !object.toObject()->getProperty("assign", &assign) || !assign.isObject() ||
             !object.toObject()->getProperty("isExtensible", &isExtensible) || !isExtensible.isObject() ||
             !object.toObject()->getProperty("create", &create) || !create.isObject()) return false;
@@ -90,12 +93,6 @@ NodeShellState shell;
 
 v8::Local<v8::String> key(const char* name) {
     return v8::String::NewFromUtf8(v8::Isolate::GetCurrent(), name, v8::NewStringType::kInternalized).ToLocalChecked();
-}
-v8::Local<v8::Value> jsValue(const se::Value& value) {
-    auto* isolate = v8::Isolate::GetCurrent();
-    v8::Local<v8::Value> result;
-    se::internal::seToJsValue(isolate, value, &result);
-    return result;
 }
 bool reportShellError(v8::Local<v8::Value> error) {
     auto* isolate = v8::Isolate::GetCurrent();
@@ -154,9 +151,8 @@ bool ensureChildren(se::Object *owner, se::Value &value) {
 void setNodeReference(se::Object* owner, const char* name, Node* node) {
     se::Value value;
     native_ptr_to_seval(node, &value);
-    auto* isolate = v8::Isolate::GetCurrent();
-    v8::TryCatch catcher(isolate);
-    if (!owner->_getJSObject()->CreateDataProperty(isolate->GetCurrentContext(), key(name), jsValue(value)).FromMaybe(false)) reportCaught(catcher);
+    v8::TryCatch catcher(v8::Isolate::GetCurrent());
+    if (!owner->defineOwnProperty(name, value)) reportCaught(catcher);
 }
 bool getChildrenView(se::State& state) {
     auto* node = static_cast<Node*>(state.nativeThisObject());
@@ -299,6 +295,20 @@ SE_BIND_FUNC(shellReleased)
 bool runtimeScene(se::State& state) {
     return nativevalue_to_se(static_cast<Node*>(state.nativeThisObject())->getScene(), state.rval());
 }
+bool describeRuntimeViews(const std::vector<se::Value> &getters, se::Value &descriptors) {
+    se::Value views;
+    if (!shell.createTable(views)) return false;
+    for (size_t i = 0; i < getters.size(); ++i) {
+        se::Value descriptor;
+        if (!shell.createTable(descriptor) ||
+            !descriptor.toObject()->defineOwnProperty("get", getters[i]) ||
+            !descriptor.toObject()->defineOwnProperty("enumerable", se::Value(true)) ||
+            !descriptor.toObject()->defineOwnProperty("configurable", se::Value(true)) ||
+            !views.toObject()->defineOwnProperty(runtimeFields[i], descriptor)) return false;
+    }
+    descriptors.setObject(views.toObject(), true);
+    return true;
+}
 bool installShell(se::State& state) {
     if (state.args().size() == 2) {
         if (state.args()[1].isObject()) {
@@ -330,6 +340,8 @@ bool installShell(se::State& state) {
         if (!state.args()[0].toObject()->getProperty(name, &value) || !value.isObject() || !value.toObject()->isFunction()) return false;
         getters.emplace_back(value.toObject(), true);
     }
+    se::Value descriptors;
+    if (!describeRuntimeViews(getters, descriptors)) return false;
     se::Value method, callback;
     if (!state.args()[0].toObject()->getProperty("orderMethod", &method) || !method.isObject() || !method.toObject()->isFunction() || !state.args()[0].toObject()->getProperty("orderCallback", &callback) || !callback.isObject() || !callback.toObject()->isFunction()) return false;
     defaultOrderMethod.setObject(method.toObject(), true);
@@ -348,6 +360,7 @@ bool installShell(se::State& state) {
     }
     nativeCleanup = cleanup;
     runtimeGetters = std::move(getters);
+    runtimeAccessorDescriptors = std::move(descriptors);
     return true;
 }
 SE_BIND_FUNC(installShell)
@@ -386,30 +399,26 @@ bool initializeNativeNodeShell(se::Object* object) {
     if (!hasNativeNodeShell() || (object->_getClass() != __jsb_cc_Node_class && object->_getClass() != __jsb_cc_Scene_class)) return false;
     auto* node = static_cast<Node*>(object->getPrivateData());
     node->ensureRuntimeChildSignals();
-    auto* isolate = v8::Isolate::GetCurrent();
-    const auto context = isolate->GetCurrentContext();
-    const auto target = object->_getJSObject();
     // Publish the owning array before recursively exposing parents or children.
     se::Value childView;
-    if (!ensureChildren(object, childView)) return false;
-    for (size_t i = 0; i < runtimeGetters.size(); ++i) {
-        target->SetAccessorProperty(key(runtimeFields[i]), runtimeGetters[i].toObject()->_getJSObject().As<v8::Function>());
-    }
-    const auto set = [&](const char* name, v8::Local<v8::Value> value) { target->CreateDataProperty(context, key(name), value).Check(); };
-    set("__nativeRefs", v8::Object::New(isolate));
-    set("__jsb_ref_id", v8::Undefined(isolate));
-    set("_iN$t", v8::Null(isolate));
-    auto extras = v8::Object::New(isolate);
-    extras->CreateDataProperty(context, key("editorOnly"), v8::True(isolate)).Check();
-    set("__editorExtras__", extras);
-    set("_prefab", v8::Null(isolate));
-    set("_originalSceneId", key(""));
-    set("_registeredNodeEventTypeMask", v8::Integer::New(isolate, 0));
+    if (!ensureChildren(object, childView) ||
+        !shell.defineProperties.toObject()->call({se::Value(object), runtimeAccessorDescriptors}, nullptr)) return false;
+    se::HandleObject refs(se::Object::createPlainObject());
+    se::HandleObject extras(se::Object::createPlainObject());
+    if (!refs || !extras ||
+        !object->defineOwnProperty("__nativeRefs", se::Value(refs)) ||
+        !object->defineOwnProperty("__jsb_ref_id", se::Value::Undefined) ||
+        !object->defineOwnProperty("_iN$t", se::Value::Null) ||
+        !extras->defineOwnProperty("editorOnly", se::Value(true)) ||
+        !object->defineOwnProperty("__editorExtras__", se::Value(extras)) ||
+        !object->defineOwnProperty("_prefab", se::Value::Null) ||
+        !object->defineOwnProperty("_originalSceneId", se::Value("")) ||
+        !object->defineOwnProperty("_registeredNodeEventTypeMask", se::Value(0))) return false;
     if (object->_getClass() == __jsb_cc_Scene_class) {
-        set("_inited", v8::False(isolate));
-        set("_renderSceneInternal", v8::Null(isolate));
-        set("_globalRef", v8::Null(isolate));
-        set("_prefabSyncedInLiveReload", v8::False(isolate));
+        if (!object->defineOwnProperty("_inited", se::Value(false)) ||
+            !object->defineOwnProperty("_renderSceneInternal", se::Value::Null) ||
+            !object->defineOwnProperty("_globalRef", se::Value::Null) ||
+            !object->defineOwnProperty("_prefabSyncedInLiveReload", se::Value(false))) return false;
     }
     installListeners(node);
     setNodeReference(object, "_parentRef", node->getParent());
@@ -552,6 +561,7 @@ bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
         Director::getInstance()->getPointerEvents().setHovered(nullptr);
         Director::getInstance()->getPointerEvents().setHoverObserver(nullptr);
         runtimeGetters.clear();
+        runtimeAccessorDescriptors.setUndefined();
         defaultOrderMethod.setUndefined();
         orderCallback.setUndefined();
         nativeDestructMethod.setUndefined();

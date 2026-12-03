@@ -27,6 +27,28 @@ function installNodeRuntimeFixture(cc, mode, override) {
         if (override) define(shared.prototype, 'cachedCameraPriority', { configurable: true, get() { return this.__priority; }, set(value) { ++writes; this.__priority = value; } });
         call('newNode', fresh); const node = mode === 'OFF' ? fresh() : call('nativeNode', () => { const value = nativeNodeShellProbe(true); nodes.push(value); return value; }), lazy = descriptor(node, '_eventProcessor').get;
         check(!!lazy === (mode !== 'OFF'), 'lazy shell profile');
+        if (native) {
+            const scene = call('nativeScene', () => { const value = nativeNodeShellProbe('scene'); nodes.push(value); return value; });
+            const runtime = ['_eventProcessor', '_uiProps', '_lpos', '_lrot', '_lscale', '_euler',
+                '_sharedUint32Arr', '_sharedInt32Arr', '_sharedUint8Arr', '_sharedFloat32Arr'];
+            for (const field of runtime) {
+                const current = descriptor(node, field), sceneView = descriptor(scene, field);
+                check(typeof current.get === 'function' && current.set === undefined &&
+                    current.enumerable && current.configurable && sceneView.get === current.get, 'lazy descriptor ' + field);
+            }
+            const data = ['__nativeRefs', '__jsb_ref_id', '_iN$t', '__editorExtras__', '_prefab', '_originalSceneId', '_registeredNodeEventTypeMask'];
+            for (const field of [...data, '_parentRef', '_scene']) {
+                const current = descriptor(node, field);
+                check(current && current.enumerable && current.writable && current.configurable &&
+                    Object.hasOwn(current, 'value'), 'native Node data descriptor ' + field);
+            }
+            check(node.__nativeRefs !== scene.__nativeRefs && node.__editorExtras__ !== scene.__editorExtras__ &&
+                node.__editorExtras__.editorOnly && scene.__editorExtras__.editorOnly, 'per-shell metadata');
+            const child = scene.children[0];
+            check(child._parentRef === scene && child._scene === scene && scene.children[0] === child &&
+                node.children[0]._parentRef === node, 'wrapper graph references');
+            cases.shellDescriptors = runtime.length + data.length + 2;
+        }
         const processor = call('firstProcessor', () => node._eventProcessor);
         check(processor.node === node && processor instanceof ctor && processor.cachedCameraPriority === 0 && processor._isEnabled === false, 'initial processor state');
         const proto = Object.getPrototypeOf(processor), shapes = ['isEnabled', 'setEnabled', 'reattach', 'destroy'].map(name => {
