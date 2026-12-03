@@ -617,7 +617,11 @@ C++ 帧批次在创建接收者快照时，通过 se [预绑定属性读取的�
 
 组件模块的 [installBoundState 与 clearRestoredNode](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L1028)改由现有 se 创建，移除 `COMPONENT_INSTALL` 与 `COMPONENT_CLEAR` 分派。辅助函数按原有顺序分派普通调用及构造调用，保留 `newTarget` 的原型读、原始参数和异常。两版 SDK 各两个 VM 共 96 个观测区间逐项一致，默认状态访问器另对照 80 个区间。两版 SDK 各 326 个 Sprite 初始化区间及三种 Windows Release 配置的组合生命周期检查也通过。私有辅助函数的 `Function.prototype.toString` 采用 Proxy 的匿名 native 显示，`name`、`length` 与原型描述符另有断言。当前模块在 NativeNodeRuntime 保留启动时的元数据和 se 对象交接。[组件状态辅助入口验收](acceptance/native-r3-20261203/component-state-helper-entrypoints.json)
 
-兼容组件的 `node`、`enabled` 和 `enabledInHierarchy` getter/setter 改用[原有 se 安装和调用](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L945)，移除 NativeNodeRuntime 的六个访问器分派。Prefab 通过私有弱表识别原生 `enabled` setter。当前及上一版 SDK 的借用访问器各对照 110 个区间，当前版的默认访问器和 Prefab setter 另对照 80 和 20 个区间，结果与基线一致且区间内均未执行引擎 JS。覆盖原始值接收者、动态 `.call`、异常和字段写回。三种 Windows Release 配置各对照 47 条组合生命周期记录。新增访问器代码通过禁用 C++ RTTI 和异常的定向编译。[兼容访问器验收](acceptance/native-r3-20261203/compat-component-accessors.json)
+兼容组件的 `node`、`_enabled` 和 `enabled` getter/setter 改用[原有 se 安装和调用](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L945)，移除 NativeNodeRuntime 的六个访问器分派。Prefab 通过私有弱表识别原生 `enabled` setter。当前及上一版 SDK 的借用访问器各对照 110 个区间，当前版的默认访问器和 Prefab setter 另对照 80 和 20 个区间，结果与基线一致且区间内均未执行引擎 JS。覆盖原始值接收者、动态 `.call`、异常和字段写回。三种 Windows Release 配置各对照 47 条组合生命周期记录。新增访问器代码通过禁用 C++ RTTI 和异常的定向编译。[兼容访问器验收](acceptance/native-r3-20261203/compat-component-accessors.json)
+
+剩余生命周期后端调用集中在两类入口。帧钩子、激活和旧版 SDK 清理通过外层捕获保留原始异常，包含嵌套生成绑定返回 `undefined` 时的异常。现有 `se::Object::call` 返回调用结果和成功状态，`ScriptEngine` 的异常回调仅提供位置、消息和栈文本。评估替代实现时需覆盖原始抛出值、清理期间的替代异常及失败后的状态。[帧钩子与激活边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L1157) [旧版清理边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L13929) [现有异常回调](../native/cocos/bindings/jswrapper/v8/ScriptEngine.h#L277)
+
+Node、Component 的外部持有保护和 Prefab 计划都在 GC 开始前更新包装根。现有 se 的 GC 状态查询和主动收集入口不能覆盖脚本 VM 自行触发的收集。替代路径必须在该类收集发生前正确保活外部持有的包装，并允许解除持有后的图正常回收。[包装持有保护](../native/cocos/bindings/manual/NativeComponentOwnership.cpp#L81) [Prefab 计划](../native/cocos/bindings/manual/NativePrefabPlan.cpp#L53)
 
 ## 生成绑定与公开 API
 
