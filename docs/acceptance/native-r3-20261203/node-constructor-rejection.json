@@ -1,0 +1,225 @@
+{
+  "product": "241e249bbd",
+  "reference": "1e1ef07dc0",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "player": "a68a7673d480d5e7bb5e230ff4c208544b0bbc0f5fab5d1923ed69de5725f5d2",
+      "publicProperties": 296,
+      "reports": {
+        "gen": {
+          "file": "r3-constructor-rejection-gen-0/results.json",
+          "sha256": "6e0a5132a37e9b1c44ea0ca95aab6720dfb9b8f587ccab88621b45cc4cd451c9",
+          "reference": {
+            "file": "r3-debug-append-gen-0/results.json",
+            "sha256": "7fc36c8593e6b5a49d6e418429179fa2ef74b60b36b26a35b4d4de0c23fb263c"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-constructor-rejection-query-0/results.json",
+          "sha256": "329d388ab5c438c0b56a62a9b933f8f87e64508c66a58117dc7c2cf4d5228751",
+          "reference": {
+            "file": "r3-debug-append-query-0/results.json",
+            "sha256": "51652a6d722164216b73a2c500642784108d066052882f28f158898e518adcfe"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-constructor-rejection-surface-0/results.json",
+          "sha256": "a112595bdb16f13a839cb6dbf6402f08ca54770951ec41e89c5092211be02beb",
+          "reference": {
+            "file": "r3-debug-append-surface-0/results.json",
+            "sha256": "6f8eaf204c10460bc77443d7955e976be7958925efc0bf5389eb0eb799915905"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-constructor-rejection-full-0/results.json",
+          "sha256": "d9c8657276a32260477007e04a34626379b29393924df55f854ed8ff55e2775a",
+          "reference": {
+            "file": "r3-debug-append-full-0/results.json",
+            "sha256": "e145f304c3c62b15f843ff1bbe2ad5b620dc37f5120c6707d1d51f7c6df5f269"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "player": "e2fd856b3cbd5b0b0aefdf8f1cf12e9aaa3c887235b85b4e6613ee071bcfd56c",
+      "publicProperties": 271,
+      "reports": {
+        "gen": {
+          "file": "r3-constructor-rejection-gen-1/results.json",
+          "sha256": "295d0e1b63edd08ee250a05e5a43b645baa33a60a06825e5300174765cdccc43",
+          "reference": {
+            "file": "r3-debug-append-gen-1/results.json",
+            "sha256": "c6d64e637609cd3b8f4ce6a1692f1525bb68f31ef347b9c2fcdd2a4be24b5dcb"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-constructor-rejection-query-1/results.json",
+          "sha256": "b5be509183334269245bb98c081ca4f1c357f1dad13403a125995b131fbf24b4",
+          "reference": {
+            "file": "r3-debug-append-query-1/results.json",
+            "sha256": "7dafece567088a5782fc28b0e247a39ba6a40e08a343e1e860fdf51b420ca75c"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-constructor-rejection-surface-1/results.json",
+          "sha256": "12d36e1d2ab8c7878d0271306a14b127bb429445f184c2100e6bef8f9f71544b",
+          "reference": {
+            "file": "r3-debug-append-surface-1/results.json",
+            "sha256": "f95f34783721f60f401aa5028f92a4ecd36696011e0cc5da4aa048e89c63ecc0"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-constructor-rejection-full-1/results.json",
+          "sha256": "3f1377994f2c3527ca1ea8205cf583c1ed5867e36b8094d929971a438cf2bdfa",
+          "reference": {
+            "file": "r3-debug-append-full-1/results.json",
+            "sha256": "73d318b3fb92bac2ba9ce10eeb2c079cdb4becfffafb6e94051181fd961fa58c"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "frame-probe-release",
+      "player": "43b89ee9ea80cc26cb12c83d6c435e1102c615eaad2368c731afb0a3b27de860",
+      "publicProperties": 251,
+      "reports": {
+        "gen": {
+          "file": "r3-constructor-rejection-gen-2/results.json",
+          "sha256": "57b357b8183fce80415cb803192507e7bc54bc7d1f49bf8d0c64ef447458c4c0",
+          "reference": {
+            "file": "r3-debug-append-gen-2/results.json",
+            "sha256": "d9bb54a9f081e254682e4972a668588b72e64fea009dc9416b0e6873d11c9ca3"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-constructor-rejection-query-2/results.json",
+          "sha256": "2d1082efb5a701259ae8d50d8640259bc8e59d6bdf2e2e2fcd2f75c55347d03e",
+          "reference": {
+            "file": "r3-debug-append-query-2/results.json",
+            "sha256": "ad291fc4bd4d16bce3631df15f61f3282ee2aadff8d6c83251e8862954e8aa99"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-constructor-rejection-surface-2/results.json",
+          "sha256": "ca981eea49eaf9f8a8cca9ae4a1c222bccf27abe25dc8173e973252b979eb603",
+          "reference": {
+            "file": "r3-debug-append-surface-2/results.json",
+            "sha256": "ce732c946c865b02797a224a209d1042ac9800cbef438a04a54856fcaaf2ee6a"
+          },
+          "cases": 1,
+          "observed": 1
+        }
+      }
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "fixtures": [
+    {
+      "suite": "current",
+      "file": "r3-constructor-rejection-current-after.json",
+      "sha256": "1fd6375be6386433432f4674c8b4dfd4cd138c10442e7ba18f975f29ec45e91f",
+      "reference": {
+        "file": "r3-constructor-rejection-current-before.json",
+        "sha256": "aceda5f2b5745a3189089b1a2a9a97164d47e272054821fd5100fae71b7c894c"
+      },
+      "vms": 2,
+      "scopes": 98,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+      "fixture": "107c678321b6f4452a8f6870503744cb3e65a69b87516d23304dc023b99739b1"
+    },
+    {
+      "suite": "prior",
+      "file": "r3-constructor-rejection-prior-after.json",
+      "sha256": "10288f891ad3b54bc810b603b0955d0f9a80f52e2467ff08c0cb5d32af218213",
+      "reference": {
+        "file": "r3-constructor-rejection-prior-before.json",
+        "sha256": "985cffa4607c5371b5d5f59df0a9b7accfd4c468c9d731cce518180e7d11deba"
+      },
+      "vms": 2,
+      "scopes": 98,
+      "sdk": "c2775bf5bafb0bb2ffa9e8c1f105c5126d1e7795dfeb1da7fd5c51d062625101",
+      "fixture": "107c678321b6f4452a8f6870503744cb3e65a69b87516d23304dc023b99739b1"
+    },
+    {
+      "suite": "restore",
+      "file": "r3-constructor-rejection-restore-after.json",
+      "sha256": "3401ae61c70ed1591531c412aa10f12f84c35f2fc846068685afa65641b8df9e",
+      "reference": {
+        "file": "r3-restore-diagnostic-current-after.json",
+        "sha256": "ae0a6d85bd7ae553fee48189c9bb4362c0fec4b16cf1ee49a2a0bddb0a5ab318"
+      },
+      "vms": 2,
+      "scopes": 146,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+      "fixture": "c3748f9efe9a14b1d26103220d12167755fce188f5b4a094cdaa4f48041b68ff"
+    }
+  ],
+  "strictExecution": {
+    "removedFromBothVMs": [
+      "wrong-return",
+      "wrong-return-error-constructor",
+      "wrong-return-error-lookup"
+    ],
+    "remainingOperation": "active-and-reentrant",
+    "functionsPerVM": [
+      "dispatch",
+      "dispatch"
+    ],
+    "branches": [
+      "frame hook query",
+      "onLoad",
+      "onEnable"
+    ],
+    "strictCommand": "run-node-add-component.cjs <player> <SDK data> <output> ON",
+    "log": {
+      "file": "r3-constructor-rejection-direct.log",
+      "sha256": "7ce3b3f794886d4914827f4b22b997c0fdf7ba377c8a223acf464952c468b1a7"
+    }
+  },
+  "strictCompile": {
+    "unit": "native/cocos/bindings/manual/NativeComponentMount.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-",
+      "/DCC_NATIVE_DIRECTOR=1"
+    ],
+    "response": {
+      "file": "r3-node-add-se-strict/mount.rsp",
+      "sha256": "932eff74afd05868f951a63c2d4ae34f3c4045c747d78e4d9bc3574d144a4923"
+    },
+    "file": "r3-constructor-rejection-strict.log",
+    "sha256": "3b441f1f83ca9014955791495bec8ac06e5e6ca4fd8bfbf3de372c97f9fcaacf"
+  },
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "restore": "run-node-component-restore.cjs <player> <SDK data> <output> ON",
+    "addition": "run-node-add-component.cjs <player> <SDK data> <output> ON [--baseline]"
+  },
+  "remainingAdapter": "Current object-result construction no longer enters the JS rejection helper. NativeNodeRuntime still delivers the original thrown value through the backend and retains the legacy compatibility path."
+}
