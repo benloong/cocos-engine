@@ -8318,7 +8318,10 @@ bool cameraShellCall(Method kind, Object data, Value receiver, const Arguments& 
 const cc::bindings::WritableComponentAdapters& writableComponentAdapters() {
     static const cc::bindings::WritableComponentAdapters adapters{
         componentClassOperations, callBuiltin,
-        [](const se::Value& node) { return restoreCommit(js(node)); },
+        [](const se::Value& slot) {
+            Value node;
+            return restoreSlotValue(slot, node) && restoreCommit(node);
+        },
         iterateRestoredValues, fail,
     };
     return adapters;
@@ -8328,13 +8331,10 @@ bool installWritableComponentView(Object prototype, Object descriptors) {
     if (!componentClassOperations.isObject()) {
         return installMember(prototype, descriptors, "getWritableComponents", COMPONENT_WRITABLE, 0, false, NO_SETTER, {}, false, true);
     }
-    Value fallback;
-    if (!make(COMPONENT_WRITABLE, "", 0, {}, fallback, true, true, false)) return false;
-    se::Value owner, snapshot, target;
+    se::Value owner, snapshot;
     root(prototype, owner);
     root(descriptors, snapshot);
-    root(fallback, target);
-    return cc::bindings::installWritableComponentList(owner, snapshot, target, writableComponentAdapters());
+    return cc::bindings::installWritableComponentList(owner, snapshot, writableComponentAdapters());
 }
 
 bool componentRestoreCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
@@ -8406,18 +8406,6 @@ bool componentRestoreCall(Method kind, Object data, Value receiver, const Argume
         return true;
     }
     if (kind == COMPONENT_WRITABLE) {
-        if (receiver->IsObject() && componentClassOperations.isObject()) {
-            v8::TryCatch catcher(isolate());
-            se::Value node;
-            root(receiver, node);
-            cc::bindings::ComponentListResult returned;
-            const bool ok = cc::bindings::getWritableComponentList(node, writableComponentAdapters(), returned);
-            if (catcher.HasCaught()) catcher.ReThrow();
-            if (!ok) return false;
-            if (returned.slot.isObject()) return restoreSlotValue(returned.slot, result);
-            se::internal::seToJsValue(isolate(), returned.value, &result);
-            return true;
-        }
         if (!dynamic(receiver, "_shellState", {v8::Integer::New(isolate(), 0)}, result)) return false;
         if (truth(result)) return true;
         if (!dynamic(receiver, "_readComponents", {}, result)) return false;

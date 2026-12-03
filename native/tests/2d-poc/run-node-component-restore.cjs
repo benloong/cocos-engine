@@ -21,7 +21,8 @@ try { result = spawnSync(path.join(run, path.basename(player)), [], { cwd: run, 
 finally { fs.closeSync(fd); }
 if (result.error) throw result.error; assert.equal(result.status, 0, logFile);
 const log = fs.readFileSync(logFile, 'utf8'); assert.ok(!/NODE_RESTORE_FAILED|FRAME_COVERAGE_ERROR/.test(log), /NODE_RESTORE_FAILED[^\r\n]*/.exec(log)?.[0] || logFile);
-const samples = [...log.matchAll(/NODE_RESTORE (\{.*\})/g)].map(match => JSON.parse(match[1])); assert.equal(samples.length, mode === 'ON' ? 2 : 1);
+const samples = [...log.matchAll(/NODE_RESTORE (\{.*\})/g)].map(match => JSON.parse(fs.readFileSync(JSON.parse(match[1]).sampleFile, 'utf8')));
+assert.equal(samples.length, mode === 'ON' ? 2 : 1);
 if (samples.length === 2) assert.deepEqual({ ...samples[0], restarted: true }, samples[1]);
 const records = []; let pending = false;
 for (const line of log.split(/\r?\n/)) {

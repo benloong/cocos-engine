@@ -109,13 +109,12 @@ bool snapshotRestoredComponentList(const se::Value &node, const ComponentSnapsho
 struct WritableComponentAdapters {
     const se::Value &operations;
     const se::Value &functionCall;
-    bool (*commit)(const se::Value &node);
+    bool (*commit)(const se::Value &nodeSlot);
     IterateRestoredValues iterate;
     bool (*raiseTypeError)(const char *message);
 };
 
-bool getWritableComponentList(const se::Value &node, const WritableComponentAdapters &adapters, ComponentListResult &result);
-bool installWritableComponentList(const se::Value &prototype, const se::Value &descriptors, const se::Value &legacy,
+bool installWritableComponentList(const se::Value &prototype, const se::Value &descriptors,
                                   const WritableComponentAdapters &adapters);
 
 } // namespace cc::bindings

@@ -236,6 +236,9 @@ function installNodeComponentRestoreFixture(cc, mode) {
             if (previousNumberState) Object.defineProperty(Number.prototype, '_shellState', previousNumberState);
             else Reflect.deleteProperty(Number.prototype, '_shellState');
         }
+        const nullReceiver = attempt('writable-null-receiver', () => Reflect.apply(readWritable, null, []));
+        check(nullReceiver.error instanceof TypeError, 'null receiver still fails ToObject');
+        results.push({ writableNullReceiver: nullReceiver.error.message });
         function ViewTarget() {}
         const constructed = {};
         ViewTarget.prototype._shellState = function (slot) {
@@ -244,6 +247,19 @@ function installNodeComponentRestoreFixture(cc, mode) {
         };
         check(call('writable-construct-view', () => Reflect.construct(readWritable, [], ViewTarget)) === constructed,
             'constructible writable view returns the staged object');
+        let targetReads = 0;
+        const primitiveTarget = new Proxy(ViewTarget, { get(target, key, receiver) {
+            if (key === 'prototype') { ++targetReads; return primitivePrototype; }
+            return Reflect.get(target, key, receiver);
+        } });
+        const primitivePrototype = { _shellState() { return wide; } };
+        const primitiveResult = call('writable-construct-primitive-result', () => Reflect.construct(readWritable, [], primitiveTarget));
+        check(Object.getPrototypeOf(primitiveResult) === primitivePrototype && targetReads === 1,
+            'construction reads newTarget.prototype once and keeps the instance when the staged result is primitive');
+        const prototypeConstructor = readWritable.prototype.constructor;
+        check(prototypeConstructor !== readWritable && prototypeConstructor.prototype === readWritable.prototype &&
+            call('writable-prototype-constructor', () => Reflect.apply(prototypeConstructor, { _shellState() { return constructed; } }, [])) === constructed,
+            'the prototype constructor exposes the same view behavior');
         const descriptors = ['push', 'splice'].map(name => { const value = Object.getOwnPropertyDescriptor(writable, name); return [value.enumerable, value.writable, value.configurable, value.value.length, value.value.name]; });
         for (const method of [writable.push, writable.splice]) {
             check(Object.getPrototypeOf(method) === Function.prototype && !Object.hasOwn(method, 'prototype'), 'writable edits retain their function shape');
@@ -372,7 +388,9 @@ function installNodeComponentRestoreFixture(cc, mode) {
         for (let i = 0; i < 5; ++i) { await new Promise(resolve => director.once(E.END_FRAME, resolve)); jsb.garbageCollect(); }
         check(!weak.deref(), 'restore scope releases receiver'); results.push({ scopeCollected: true });
         director.resume();
-        console.log('NODE_RESTORE ' + JSON.stringify({ native, restarted, observations, results, classResults }));
+        const sampleFile = jsb.fileUtils.getWritablePath() + (restarted ? 'restore-sample-2.json' : 'restore-sample-1.json');
+        jsb.fileUtils.writeStringToFile(JSON.stringify({ native, restarted, observations, results, classResults }), sampleFile);
+        console.log('NODE_RESTORE ' + JSON.stringify({ sampleFile }));
         if (native && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(E.END_FRAME, () => __restartVM()); }
         else cc.game.end();
     }

@@ -36,6 +36,8 @@ struct AdditionIntrinsics {
     Value regexp;
     Value int32ArrayOf;
     Value resultProjection;
+    Value object;
+    Value construct;
     Value undefinedArgument;
     Value emptyArguments;
     Value stagedState;
@@ -57,6 +59,7 @@ bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const
         !staged || !staged->defineOwnProperty("0", Value(0)) || !cached || !cached->defineOwnProperty("0", Value(1)) ||
         !global->getProperty("Reflect", &reflect) || !reflect.isObject() ||
         !reflect.toObject()->getProperty("get", &addition.get) || !reflect.toObject()->getProperty("apply", &apply) ||
+        !reflect.toObject()->getProperty("construct", &addition.construct) ||
         !reflect.toObject()->getProperty("defineProperty", &addition.define) ||
         !global->getProperty("Proxy", &addition.proxy) || !object.toObject()->getProperty("create", &addition.create) ||
         !global->getProperty("String", &string) || !string.isObject() ||
@@ -75,6 +78,7 @@ bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const
         !createCallProjection(bind, apply, addition.get, call, addition.create, addition.proxy, reduce, addition.resultProjection)) return false;
     addition.bind = bind;
     addition.sameValue = same;
+    addition.object = object;
     addition.unaryTarget = unary;
     addition.emptyArguments.setObject(empty, true);
     addition.undefinedArgument.setObject(missing, true);
@@ -487,7 +491,7 @@ bool makeArgumentArray(const se::ValueArray &values, Value &result) {
     return true;
 }
 
-bool callSlotMember(const ComponentAddition &ops, const Value &receiverSlot, const char *name,
+bool callSlotMember(const ComponentCalls &ops, const Value &receiverSlot, const char *name,
                           const Value &arguments, const char *projection, Value &result) {
     Value receiver, methodSlot, method;
     return receiverSlot.toObject()->getArrayElement(0, &receiver) &&
@@ -613,23 +617,28 @@ bool addRequiredComponentCallback(se::State &state) {
 }
 SE_BIND_FUNC(addRequiredComponentCallback)
 
-bool bindComponentCallback(const Value &callback, const Value &captures, const Value &target, Value &result, bool project) {
-    Value handler, reader, bound;
+bool makeComponentTrap(const Value &callback, const Value &captures, bool project, Value &trap) {
+    Value reader, bound;
     const se::ValueArray bindArgs{Value::Undefined, captures};
-    if (!addition.create.toObject()->call({Value::Null}, nullptr, &handler) ||
-        !addition.create.toObject()->call({Value::Null}, nullptr, &reader) ||
+    if (!addition.create.toObject()->call({Value::Null}, nullptr, &reader) ||
         !addition.bind.toObject()->call(bindArgs, callback.toObject(), &bound) ||
         !reader.toObject()->defineOwnProperty("apply", bound)) return false;
     // The inner trap keeps the outer receiver and argument array in the VM.
     se::HandleObject invoke(se::Object::createObjectWithConstructor(addition.proxy.toObject(), {addition.unaryTarget, reader}));
     if (!invoke) return false;
-    Value trap(invoke);
+    trap.setObject(invoke, true);
     if (project) {
         se::HandleObject projection(se::Object::createObjectWithConstructor(addition.proxy.toObject(), {trap, addition.resultProjection}));
         if (!projection) return false;
         trap.setObject(projection, true);
     }
-    if (!handler.toObject()->defineOwnProperty("apply", trap)) return false;
+    return true;
+}
+
+bool bindComponentCallback(const Value &callback, const Value &captures, const Value &target, Value &result, bool project) {
+    Value handler, trap;
+    if (!addition.create.toObject()->call({Value::Null}, nullptr, &handler) || !makeComponentTrap(callback, captures, project, trap) ||
+        !handler.toObject()->defineOwnProperty("apply", trap)) return false;
     se::HandleObject proxy(se::Object::createObjectWithConstructor(addition.proxy.toObject(), {target, handler}));
     if (!proxy) return false;
     result.setObject(proxy, true);
@@ -1387,16 +1396,17 @@ bool snapshotRestoredComponentList(const Value &node, const ComponentSnapshotAda
 }
 
 namespace {
-bool editWritableComponentList(const Value &node, const Value &viewSlot, const char *edit, const Value &arguments,
+bool getWritableComponentList(const Value &nodeSlot, const WritableComponentAdapters &adapters, ComponentListResult &result);
+bool editWritableComponentList(const Value &nodeSlot, const Value &viewSlot, const char *edit, const Value &arguments,
                                const WritableComponentAdapters &adapters, Value &resultSlot);
 
 bool dispatchWritableComponentEdit(se::State &state) {
     const auto &args = state.args();
     if (args.size() != 4 || !args[0].isObject() || !args[3].isObject() || !writableAdapters) return false;
-    Value node, view, edit, arguments, result;
-    return args[0].toObject()->getArrayElement(0, &node) && args[0].toObject()->getArrayElement(1, &view) &&
+    Value nodeSlot, view, edit, arguments, result;
+    return args[0].toObject()->getArrayElement(0, &nodeSlot) && args[0].toObject()->getArrayElement(1, &view) &&
            args[0].toObject()->getArrayElement(2, &edit) && args[3].toObject()->getArrayElement(2, &arguments) &&
-           editWritableComponentList(node, view, edit.toString().c_str(), arguments, *writableAdapters, result) &&
+           editWritableComponentList(nodeSlot, view, edit.toString().c_str(), arguments, *writableAdapters, result) &&
            projectSlotValue(addition.get, result, state.rval());
 }
 SE_BIND_FUNC(dispatchWritableComponentEdit)
@@ -1404,21 +1414,34 @@ SE_BIND_FUNC(dispatchWritableComponentEdit)
 bool dispatchWritableComponentView(se::State &state) {
     const auto &args = state.args();
     if (args.size() != 4 || !args[3].isObject() || !writableAdapters) return false;
-    Value node;
-    if (!args[3].toObject()->getArrayElement(1, &node)) return false;
-    if (!node.isObject()) {
-        // Project the original target, receiver and arguments as a single call.
-        state.rval() = args[3];
-        return true;
-    }
+    Value nodeSlot;
     ComponentListResult result;
-    return getWritableComponentList(node, *writableAdapters, result) && ensureComponentSlot(result) &&
+    return makeArgumentArray({Value::Undefined}, nodeSlot) && copyAdditionValue(args[3], "1", nodeSlot, "0") &&
+           getWritableComponentList(nodeSlot, *writableAdapters, result) && ensureComponentSlot(result) &&
            projectSlotValue(addition.get, result.slot, state.rval());
 }
 SE_BIND_FUNC(dispatchWritableComponentView)
+
+bool constructWritableComponentView(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 4 || !args[3].isObject() || !writableAdapters) return false;
+    Value newTarget, receiver, receiverSlot, returned;
+    ComponentListResult result;
+    if (!args[3].toObject()->getArrayElement(2, &newTarget) ||
+        !addition.construct.toObject()->call({addition.object, addition.emptyArguments, newTarget}, nullptr, &receiver) ||
+        !makeArgumentArray({receiver}, receiverSlot) || !getWritableComponentList(receiverSlot, *writableAdapters, result) ||
+        !ensureComponentSlot(result) || !result.slot.toObject()->getArrayElement(0, &returned)) return false;
+    return projectSlotValue(addition.get, returned.isObject() ? result.slot : receiverSlot, state.rval());
+}
+SE_BIND_FUNC(constructWritableComponentView)
+
+bool writableComponentViewTarget(se::State &) {
+    return writableAdapters && writableAdapters->raiseTypeError("Node writable view invocation requires its bound method");
+}
+SE_BIND_FUNC(writableComponentViewTarget)
 } // namespace
 
-bool installWritableComponentList(const Value &prototype, const Value &descriptors, const Value &legacy,
+bool installWritableComponentList(const Value &prototype, const Value &descriptors,
                                   const WritableComponentAdapters &adapters) {
     const Value name("getWritableComponents");
     Value actual;
@@ -1427,22 +1450,38 @@ bool installWritableComponentList(const Value &prototype, const Value &descripto
     if (!replaceable) return true;
 
     se::HandleObject functions(se::Object::createPlainObject());
-    Value callback, replacement, installed;
+    Value callback, constructor, target, handler, apply, construct, instancePrototype, installed;
     if (!functions || !functions->defineFunction("view", _SE(dispatchWritableComponentView)) ||
-        !functions->getProperty("view", &callback) || !bindComponentCallback(callback, Value::Undefined, legacy, replacement, true) ||
-        !actual.toObject()->defineOwnProperty("value", replacement)) return false;
+        !functions->defineFunction("construct", _SE(constructWritableComponentView)) ||
+        !functions->defineFunction("target", _SE(writableComponentViewTarget)) || !functions->getProperty("target", &target) ||
+        !functions->getProperty("view", &callback) || !functions->getProperty("construct", &constructor) ||
+        !target.toObject()->defineOwnProperty("name", Value(""), false, false, true) ||
+        !target.toObject()->getProperty("prototype", &instancePrototype) || !instancePrototype.isObject() ||
+        !makeComponentTrap(callback, Value::Undefined, true, apply) || !makeComponentTrap(constructor, Value::Undefined, true, construct) ||
+        !addition.create.toObject()->call({Value::Null}, nullptr, &handler) ||
+        !handler.toObject()->defineOwnProperty("apply", apply) || !handler.toObject()->defineOwnProperty("construct", construct)) return false;
+
+    se::HandleObject proxy(se::Object::createObjectWithConstructor(addition.proxy.toObject(), {target, handler}));
+    se::HandleObject prototypeConstructor(se::Object::createObjectWithConstructor(addition.proxy.toObject(), {target, handler}));
+    if (!proxy || !prototypeConstructor || !instancePrototype.toObject()->defineOwnProperty("constructor", Value(prototypeConstructor), true, false, true) ||
+        !actual.toObject()->defineOwnProperty("value", Value(proxy))) return false;
     writableAdapters = &adapters;
     return addition.define.toObject()->call({prototype, name, actual}, nullptr, &installed) && installed.toBoolean();
 }
 
-bool getWritableComponentList(const Value &node, const WritableComponentAdapters &adapters, ComponentListResult &result) {
+namespace {
+bool getWritableComponentList(const Value &nodeSlot, const WritableComponentAdapters &adapters, ComponentListResult &result) {
     ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
+    Value node;
     bool staged = false;
-    if (!ops.setup() || !readComponentState(ops, node, 0, result) || !componentStateTruthy(ops, result, staged)) return false;
+    if (!ops.setup() || !nodeSlot.toObject()->getArrayElement(0, &node)) return false;
+    if (node.isObject()) {
+        if (!readComponentState(ops, node, 0, result) || !componentStateTruthy(ops, result, staged)) return false;
+    } else if (!callSlotMember(ops, nodeSlot, "_shellState", addition.stagedState, "capture", result.slot) ||
+               !ops.unpack(result.slot, result.value, staged)) return false;
     if (staged) return true;
     result = {};
-    if (!captureComponentCall(ops, node, "_readComponents", addition.emptyArguments, result.slot)) return false;
-    writableAdapters = &adapters;
+    if (!callSlotMember(ops, nodeSlot, "_readComponents", addition.emptyArguments, "capture", result.slot)) return false;
     se::HandleObject functions(se::Object::createPlainObject());
     Value callback;
     if (!functions || !functions->defineFunction("edit", _SE(dispatchWritableComponentEdit)) || !functions->getProperty("edit", &callback)) return false;
@@ -1452,7 +1491,7 @@ bool getWritableComponentList(const Value &node, const WritableComponentAdapters
         Value object, define, method, captures, ignored;
         se::HandleObject descriptor(se::Object::createPlainObject());
         se::HandleObject arguments(se::Object::createArrayObject(3));
-        if (!descriptor || !arguments || !makeArgumentArray({node, result.slot, Value(edit)}, captures) ||
+        if (!descriptor || !arguments || !makeArgumentArray({nodeSlot, result.slot, Value(edit)}, captures) ||
             !createComponentCallback(callback, captures, "value", method, 0, true) ||
             !descriptor->defineOwnProperty("value", method) || !ops.read(global, "Object", object) ||
             !ops.read(object, "defineProperty", define) || !copyAdditionValue(result.slot, "0", Value(arguments), "0") ||
@@ -1462,7 +1501,6 @@ bool getWritableComponentList(const Value &node, const WritableComponentAdapters
     return true;
 }
 
-namespace {
 bool readWritableMember(const ComponentCalls &ops, const Value &ownerSlot, const char *name, Value &slot) {
     Value owner;
     if (!ownerSlot.toObject()->getArrayElement(0, &owner)) return false;
@@ -1502,18 +1540,19 @@ bool refreshWritableComponentList(const ComponentCalls &ops, const Value &global
     return direct ? ops.invokeWithSlots(splice, view, viewSlot, append.arguments, nullptr, ignored)
                   : ops.invokeWithSlots(invoker, splice, spliceSlot, append.arguments, nullptr, ignored);
 }
-bool editWritableComponentList(const Value &node, const Value &viewSlot, const char *edit, const Value &arguments,
+bool editWritableComponentList(const Value &nodeSlot, const Value &viewSlot, const char *edit, const Value &arguments,
                                const WritableComponentAdapters &adapters, Value &resultSlot) {
     ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
     const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
     se::HandleObject invocation(se::Object::createArrayObject(3));
-    Value next, reflect, apply, method;
-    return invocation && ops.initialize() && captureComponentCall(ops, node, "_readComponents", addition.emptyArguments, next) &&
+    Value next, reflect, apply, method, staged, ignored;
+    return invocation && ops.initialize() && callSlotMember(ops, nodeSlot, "_readComponents", addition.emptyArguments, "capture", next) &&
            ops.read(global, "Reflect", reflect) && ops.read(reflect, "apply", apply) && readArrayMethod(ops, global, edit, method) &&
            copyAdditionValue(method, "0", Value(invocation), "0") && copyAdditionValue(next, "0", Value(invocation), "1") &&
            invocation->defineOwnProperty("2", arguments) &&
            ops.invokeWithSlots(apply, reflect, Value::Undefined, Value(invocation), "capture", resultSlot) &&
-           storeComponentState(ops, node, 0, next) && adapters.commit(node) &&
+           makeArgumentArray({Value(0), Value::Undefined}, staged) && copyAdditionValue(next, "0", staged, "1") &&
+           callSlotMember(ops, nodeSlot, "_shellState", staged, nullptr, ignored) && adapters.commit(nodeSlot) &&
            refreshWritableComponentList(ops, global, viewSlot, next, adapters);
 }
 } // namespace
