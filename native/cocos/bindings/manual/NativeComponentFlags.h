@@ -46,7 +46,7 @@ bool getComponentEnabled(const se::Value &receiver, bool inHierarchy, ComponentA
 bool prepareComponentEnabledWrite(const se::Value &receiver, const se::Value &arguments,
                                   se::Value &activationArguments, bool (*raiseTypeError)(const char *message));
 struct ComponentActivationScope {
-    se::Value state;
+    se::Value callerWriter;
     se::Value previous;
     se::Value envelope;
 };

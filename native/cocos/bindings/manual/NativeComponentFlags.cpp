@@ -29,6 +29,9 @@ struct FlagAccessors {
     se::Value generated;
     se::Value generatedActivation;
     bool (*activate)(se::State &){nullptr};
+    se::Value activationState;
+    se::Value callerReader;
+    se::Value callerWriter;
     se::Value reflectGet;
     se::Value reflectSet;
     se::Value reflectApply;
@@ -236,13 +239,6 @@ bool sameEnabledValue(const ComponentAccessorValue &current, const Value &slot, 
         !identical.isBoolean()) return false;
     same = identical.toBoolean();
     return true;
-}
-
-bool writeActivationCaller(const Value &state, const Value &callerSlot, bool (*raiseTypeError)(const char *)) {
-    Value setter, written;
-    if (!accessors.bind.toObject()->call({Value::Undefined, state, Value("caller")}, accessors.reflectSet.toObject(), &setter) ||
-        !accessors.reflectApply.toObject()->call({setter, Value::Undefined, callerSlot}, nullptr, &written)) return false;
-    return (written.isBoolean() && written.toBoolean()) || raiseTypeError("Readonly Node runtime field");
 }
 
 bool nodeValueTruthy(const ComponentAccessorValue &node, bool &truthy) {
@@ -527,13 +523,27 @@ bool prepareComponentEnabledWrite(const Value &receiver, const Value &arguments,
 
 bool beginComponentActivation(const Value &componentState, ComponentActivationScope &scope,
                               bool (*raiseTypeError)(const char *)) {
-    if (!readProperty(componentState, "activationState", scope.state) ||
-        !captureProperty(scope.state, "caller", scope.previous)) return false;
+    Value state, reader;
+    if (!readProperty(componentState, "activationState", state)) return false;
+    if (state.isObject() && accessors.activationState.isObject() && state.toObject()->strictEquals(accessors.activationState.toObject())) {
+        reader = accessors.callerReader;
+        scope.callerWriter = accessors.callerWriter;
+    } else {
+        if (!accessors.bind.toObject()->call({Value::Undefined, state, Value("caller"), state}, accessors.reflectGet.toObject(), &reader) ||
+            !accessors.bind.toObject()->call({Value::Undefined, state, Value("caller")}, accessors.reflectSet.toObject(), &scope.callerWriter)) return false;
+        if (state.isObject() && !state.toObject()->isProxy() && !accessors.activationState.isObject()) {
+            // Bind the state object only. Both functions still use its live caller descriptor.
+            accessors.activationState = state;
+            accessors.callerReader = reader;
+            accessors.callerWriter = scope.callerWriter;
+        }
+    }
+    if (!accessors.captureValue.toObject()->call({reader}, nullptr, &scope.previous)) return false;
     se::HandleObject envelope(se::Object::createPlainObject());
     if (!envelope) return false;
     scope.envelope.setObject(envelope, true);
     Value written;
-    if (!accessors.reflectSet.toObject()->call({scope.state, Value("caller"), scope.envelope}, nullptr, &written)) return false;
+    if (!scope.callerWriter.toObject()->call({scope.envelope}, nullptr, &written)) return false;
     return (written.isBoolean() && written.toBoolean()) || raiseTypeError("Readonly Node runtime field");
 }
 
@@ -572,7 +582,9 @@ bool readComponentActivationResult(const ComponentActivationScope &scope, const 
 }
 
 bool restoreComponentActivation(const ComponentActivationScope &scope, bool (*raiseTypeError)(const char *)) {
-    return writeActivationCaller(scope.state, scope.previous, raiseTypeError);
+    Value written;
+    if (!accessors.reflectApply.toObject()->call({scope.callerWriter, Value::Undefined, scope.previous}, nullptr, &written)) return false;
+    return (written.isBoolean() && written.toBoolean()) || raiseTypeError("Readonly Node runtime field");
 }
 
 bool getComponentNode(const Value &state, const Value &native, const Value &receiver,
