@@ -67,19 +67,21 @@ function installPrefabComponentFieldsFixture(cc, setterIdentity) {
                 if (mode === 'method-getter') Object.defineProperty(native, 'setEnabled', { configurable: true, get() { if (recording) trace.push('get-method'); return method; } });
                 if (mode === 'call') Object.defineProperty(method, 'call', { configurable: true, value(receiver, value) { if (recording) trace.push('call:' + value); return Reflect.apply(method, receiver, [value]); } });
                 if (mode === 'call-getter') Object.defineProperty(method, 'call', { configurable: true, get() { if (recording) trace.push('get-call'); return builtinCall; } });
-                if (mode === 'mounted-error' || mode === 'mounted-report') cc.cclegacy._throw = error => { check(error === raw, 'original lifecycle exception'); trace.push('report'); if (mode === 'mounted-error') throw error; };
+                const disableFailed = mode === 'mounted-error' || mode === 'mounted-report';
+                if (disableFailed) cc.cclegacy._throw = error => { check(error === raw, 'original lifecycle exception'); trace.push('report'); if (mode === 'mounted-error') throw error; };
                 recording = true; let value, thrown;
                 try { value = asset._createFunction(); } catch (error) { thrown = error; } finally { recording = false; restore(); }
-                check(thrown === (mode.endsWith('-error') ? raw : undefined), 'original constructor or setter exception');
+                check(thrown === (disableFailed || mode.endsWith('-error') ? raw : undefined), 'original constructor or setter exception');
                 if (value) {
                     check(value === current && value instanceof User && value.peer === value && constructors === 1, 'actual ScriptComponent identity and cycle');
                     check(!value._enabled && (value._objFlags & 8) !== 0, 'component state copied');
-                    if (mode === 'mounted' || mode === 'mounted-report') check(value.node === live && (value._objFlags & 0x4000) !== 0 && trace.join(',') === (mode === 'mounted' ? 'ctor,load,enable,disable' : 'ctor,load,enable,disable,report'), 'runtime flags and original activation order');
+                    if (mode === 'mounted') check(value.node === live && (value._objFlags & 0x4000) !== 0 && trace.join() === 'ctor,load,enable,disable', 'runtime flags and original activation order');
                     else check(value.node === null, 'fresh component stays unattached');
                 }
                 if (mode === 'flags-error') check(current._enabled, 'flags error stops subsequent enabled write');
                 if (mode === 'proxy-flags') check(trace.join() === 'ctor,proxy-flags', 'wrapped setter invoked exactly once');
-                if (mode === 'mounted-error') check(current.peer === null && !current._enabled && trace.join(',') === 'ctor,load,enable,disable,report', 'native lifecycle exception stops later fields');
+                // Release propagates onDisable to the caller before reporting or writing later fields.
+                if (disableFailed) check(current.peer === null && !current._enabled && trace.join() === 'ctor,load,enable,disable', 'native lifecycle exception stops later fields');
                 results.push({ mode, trace: trace.slice(), constructors, failed: !!thrown });
             });
         }
