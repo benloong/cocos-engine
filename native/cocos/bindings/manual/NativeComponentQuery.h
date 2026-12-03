@@ -6,6 +6,10 @@
 namespace cc {
 namespace bindings {
 
+#if defined(CC_NATIVE_COMPONENT_API)
+bool initializeComponentViews();
+bool rememberComponentView(const se::Value &view);
+#endif
 bool validateScriptComponentBase(const se::Value &classes, const se::Value &operations, const se::Value &type,
                                  const char *const *names, size_t count);
 

@@ -4,6 +4,11 @@
 
 #include <string_view>
 
+#if defined(CC_NATIVE_COMPONENT_API)
+    #include "2d/components/Sprite.h"
+    #include "bindings/auto/jsb_scene_auto.h"
+#endif
+
 namespace cc {
 namespace bindings {
 namespace {
@@ -68,7 +73,96 @@ struct Query : ScriptValueSlots {
     se::Value matcherArgs;
 };
 
+#if defined(CC_NATIVE_COMPONENT_API)
+struct ComponentViews {
+    se::Value snapshots;
+    se::Value add;
+    se::Value has;
+};
+ComponentViews componentViews;
+
+// A script can edit the visible snapshot without changing Node ownership.
+// Validate its data slots up to the native match. Accessors and holes resume
+// the ordinary lookup at their own index, retaining all earlier observations.
+bool findOwnedSprite(const Query &query, const se::Value &receiver, const se::Value &view,
+                     const se::Value &type, double &index, se::Value &result, bool &handled) {
+    handled = false;
+    if (!componentViews.snapshots.isObject() || !receiver.isObject() || !type.isObject() || !view.isObject()) return true;
+    auto *cls = receiver.toObject()->_getClass();
+    if (!cls || (cls != __jsb_cc_Node_class && cls != __jsb_cc_Scene_class)) return true;
+    se::Value sprite;
+    if (!query.packet->getProperty("sprite", &sprite) || !sprite.isObject() || !type.toObject()->strictEquals(sprite.toObject())) return true;
+    se::Value known;
+    if (!componentViews.has.toObject()->call({view}, componentViews.snapshots.toObject(), &known)) return false;
+    if (!known.toBoolean()) return true;
+    IntrusivePtr<Node> node(static_cast<Node *>(receiver.toObject()->getPrivateData()));
+    if (!node) return true;
+    se::Value describe, hasOwn;
+    if (!query.function("describe", describe) || !query.function("hasOwn", hasOwn)) return false;
+    const auto version = node->getComponentVersion();
+    IntrusivePtr<Sprite> match(node->getComponent<Sprite>());
+    while (node->getComponentVersion() == version) {
+        uint32_t length = 0;
+        if (!view.toObject()->getArrayLength(&length)) return false;
+        if (length != node->getComponents().size()) return true;
+        if (index >= length) {
+            handled = true;
+            return true;
+        }
+        se::Value descriptor, data, item;
+        if (!describe.toObject()->call({view, se::Value(index)}, nullptr, &descriptor)) return false;
+        if (!descriptor.isObject()) return true;
+        if (!hasOwn.toObject()->call({descriptor, se::Value("value")}, nullptr, &data)) return false;
+        if (!data.toBoolean()) return true;
+        if (!descriptor.toObject()->getProperty("value", &item)) return false;
+        if (node->getComponentVersion() != version || !item.isObject()) return true;
+        auto *member = node->getComponents()[static_cast<uint32_t>(index)].get();
+        auto *wrapper = se::NativePtrToObjectMap::findFirst(member);
+        if (!wrapper || !wrapper->strictEquals(item.toObject())) return true;
+        const se::Value component(wrapper);
+
+        // Constructor overrides are observable, including on script components
+        // before the Sprite. Read once and continue from the following index.
+        const bool selected = member == match.get();
+        se::Value constructor;
+        if (!query.get.toObject()->call({component, se::Value("constructor")}, nullptr, &constructor)) return false;
+        ++index;
+        const bool visibleMatch = constructor.isObject() && constructor.toObject()->strictEquals(type.toObject());
+        if (selected && !visibleMatch) return true;
+        if (selected || visibleMatch) {
+            se::HandleObject slot(se::Object::createArrayObject(1));
+            if (!slot || !slot->defineOwnProperty("0", component)) return false;
+            result.setObject(slot, true);
+            handled = true;
+            return true;
+        }
+    }
+    return true;
+}
+#endif
+
 } // namespace
+
+#if defined(CC_NATIVE_COMPONENT_API)
+bool initializeComponentViews() {
+    if (componentViews.snapshots.isObject()) return true;
+    auto *engine = se::ScriptEngine::getInstance();
+    se::Value weakSet;
+    if (!engine->getGlobalObject()->getProperty("WeakSet", &weakSet) || !weakSet.isObject()) return false;
+    se::HandleObject set(se::Object::createObjectWithConstructor(weakSet.toObject()));
+    se::Value add, has;
+    if (!set || !set->getProperty("add", &add) || !set->getProperty("has", &has)) return false;
+    componentViews.add = add;
+    componentViews.has = has;
+    componentViews.snapshots.setObject(set, true);
+    engine->addBeforeCleanupHook([] { componentViews = {}; });
+    return true;
+}
+
+bool rememberComponentView(const se::Value &view) {
+    return !componentViews.snapshots.isObject() || componentViews.add.toObject()->call({view}, componentViews.snapshots.toObject());
+}
+#endif
 
 bool validateScriptComponentBase(const se::Value &classes, const se::Value &operations, const se::Value &type,
                                  const char *const *names, size_t count) {
@@ -215,9 +309,17 @@ bool findComponentsInView(const se::Value &intrinsics, const se::Value &node,
     se::Value exact;
     if (!query.propertyTarget(type, target) ||
         !query.evaluate(query.get, {se::Value::Undefined, target, se::Value("_sealed"), type}, "truth", exact) || !exact.isBoolean()) return false;
+    double index = 0;
+#if defined(CC_NATIVE_COMPONENT_API)
+    if (output == nullptr && exact.toBoolean()) {
+        bool handled = false;
+        if (!findOwnedSprite(query, node, view, type, index, result, handled)) return false;
+        if (handled) return true;
+    }
+#endif
     if (!exact.toBoolean() && !query.prepareMatcher(type)) return false;
     if (!query.propertyTarget(view, target)) return false;
-    for (double index = 0;; ++index) {
+    for (;; ++index) {
         bool inside = false;
         if (!query.hasIndex(view, index, inside)) return false;
         if (!inside) return true;

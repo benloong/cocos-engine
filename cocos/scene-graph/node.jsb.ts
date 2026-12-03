@@ -787,6 +787,8 @@ const hasGeneratedFindComponents = typeof generatedFindComponents === 'function'
 // binding owns the traversal. These intrinsics also work with user proxies.
 const queryIntrinsics = {
     ...componentMatchIntrinsics, box: Object, rejectComponentInstance,
+    sprite: n2d.Sprite, describe: Object.getOwnPropertyDescriptor,
+    hasOwn: Function.prototype.call.bind(Object.prototype.hasOwnProperty),
     inside: (view, index) => index < view.length,
     exactPrimitive: (slot, type) => slot[0].constructor === type,
     otherMatcher: (method, type, slot) => {

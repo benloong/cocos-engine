@@ -7,7 +7,7 @@ const { execFileSync } = require('node:child_process');
 
 const [player, data, output, mode = 'slots'] = process.argv.slice(2);
 assert.ok(player && data && output, 'Expected player, SDK data and fresh PoC output directory');
-assert.ok(['slots', 'tree'].includes(mode));
+assert.ok(['slots', 'tree', 'owned'].includes(mode));
 const out = path.resolve(output);
 assert.ok(out.startsWith(path.join(__dirname, 'build') + path.sep));
 fs.mkdirSync(out);
@@ -19,7 +19,21 @@ const beforeSDK = "return System.import('cc').then((cc) => {";
 assert.equal(source.split(beforeSDK).length, 2);
 // Intercept the SWIG entry before node.jsb binds its private packet. Only the
 // borrowed receiver in this case has the fixture's Symbol in its first slot.
-const intercept = mode === 'tree' ? `
+const intercept = mode === 'owned' ? `
+    const generated = jsb.Node._findComponent;
+    jsb.Node._findComponent = function (...args) {
+        if (args.length !== 3 || !['owned-sprite-query', 'miss'].includes(args[1]?.name) || args[2] !== n2d.Sprite) {
+            return Reflect.apply(generated, this, args);
+        }
+        const operations = args[0];
+        let descriptors = 0, captures = 0;
+        args[0] = { ...operations,
+            describe(...input) { ++descriptors; return operations.describe(...input); },
+            capture(...input) { ++captures; return operations.capture(...input); },
+        };
+        try { return Reflect.apply(generated, this, args); }
+        finally { console.log('R3_OWNED_QUERY ' + JSON.stringify([args[1].name, descriptors, captures])); }
+    };` : mode === 'tree' ? `
     for (const name of ['_findComponent', '_findComponents', '_findChildComponent', '_findChildComponents']) {
         const generated = jsb.Node[name];
         if (typeof generated !== 'function') throw Error('Missing generated ' + name);
@@ -54,14 +68,22 @@ fs.writeFileSync(main, source.replace(beforeSDK, () => intercept + '\n' + before
 
 const run = path.join(out, 'run');
 execFileSync(process.execPath, [path.join(__dirname, 'run-ccobject-lifecycle-baseline.cjs'),
-    'native', run, path.resolve(player), instrumented, '--extension=ccobject-component-query-fixture.js',
-    '--case=' + (mode === 'tree' ? 'component-query-inheritance' : 'component-query-borrowed-values')], { stdio: 'inherit' });
+    'native', run, path.resolve(player), instrumented,
+    '--extension=' + (mode === 'owned' ? 'ccobject-owned-sprite-query-fixture.js' : 'ccobject-component-query-fixture.js'),
+    '--case=' + ({ owned: 'owned-sprite-query', tree: 'component-query-inheritance', slots: 'component-query-borrowed-values' }[mode])], { stdio: 'inherit' });
 const report = JSON.parse(fs.readFileSync(path.join(run, 'results.json')));
 assert.ok(report.completed && !report.executionFailed);
 const [sample] = report.cases;
 const log = fs.readFileSync(sample.process.log, 'utf8');
 let calls;
-if (mode === 'tree') {
+if (mode === 'owned') {
+    assert.ok(Object.values(sample.states).every(value => value === true));
+    calls = [...log.matchAll(/R3_OWNED_QUERY (\[[^\r\n]*\])/g)].map(match => JSON.parse(match[1]));
+    assert.equal(calls.length, 10);
+    for (const i of [0, 1, 2, 4, 9]) assert.ok(calls[i][1] > 0 && calls[i][2] === 0, JSON.stringify(calls));
+    for (const i of [3, 5, 6, 7, 8]) assert.ok(calls[i][2] > 0, JSON.stringify(calls));
+    assert.equal(calls[7][1], 0, 'Proxy lookup must skip descriptor inspection');
+} else if (mode === 'tree') {
     assert.deepEqual(sample.states.subtree, ['first', 'second', 'child', 'grandchild', 'sibling']);
     assert.equal(sample.states.firstChild, true);
     const list = [...log.matchAll(/R3_QUERY_PUBLIC (\[[^\r\n]*\])/g)].map(match => JSON.parse(match[1]));

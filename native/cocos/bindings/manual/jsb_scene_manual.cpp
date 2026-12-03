@@ -27,6 +27,7 @@
 #include "application/ApplicationManager.h"
 #include "bindings/auto/jsb_gfx_auto.h"
 #include "bindings/auto/jsb_scene_auto.h"
+#include "bindings/manual/NativeComponentQuery.h"
 #include "bindings/manual/NativeComponentOwnership.h"
 #include "bindings/manual/NativeComponentCleanup.h"
 #include "bindings/manual/NativeLegacyNodeQueries.h"
@@ -1981,6 +1982,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     se::Value nodeVal;
     jsbVal.toObject()->getProperty("Node", &nodeVal);
 #if defined(CC_NATIVE_COMPONENT_API)
+    if (!cc::bindings::initializeComponentViews()) return false;
     // Static functions generated on the class template acquire the property name.
     // Keep the descriptor of the existing anonymous function used by older SDKs.
     for (const char *name : {"_componentBindingInfo", "_componentFlags"}) {
