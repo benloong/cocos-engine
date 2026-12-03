@@ -1415,17 +1415,6 @@ bool bindMaterials(Value owner) {
     root(slot, receiver);
     return cc::bindings::bindRendererMaterialViews(receiver, fail);
 }
-bool visitRendererScriptValues(const se::Value& iterableSlot, const std::function<bool(const se::Value&)>& visit) {
-    Value iterable;
-    if (!js(iterableSlot).As<v8::Object>()->Get(context(), 0).ToLocal(&iterable)) return false;
-    return each(iterable, [&](Value value) {
-        const auto slot = v8::Array::New(isolate(), 1);
-        if (!slot->CreateDataProperty(context(), 0, value).FromMaybe(false)) return false;
-        se::Value observed;
-        root(slot, observed);
-        return visit(observed);
-    });
-}
 bool runRendererCleanup(const std::function<bool()>& body, const std::function<bool()>& cleanup) {
     v8::TryCatch catcher(isolate());
     const bool ok = body();
@@ -2020,7 +2009,7 @@ bool packRestoreValue(Value value, se::Value& slot) {
     root(array, slot);
     return true;
 }
-bool visitRestoreIteratorValue(void* data, bool (*visit)(void*), bool (*close)(void*)) {
+bool visitScriptIteratorValue(void* data, bool (*visit)(void*), bool (*close)(void*)) {
     v8::TryCatch catcher(isolate());
     if (visit(data)) return true;
     if (catcher.HasCaught()) {
@@ -2067,7 +2056,7 @@ bool restoreCommitThroughSe(Value node, v8::TryCatch& catcher, const se::Value* 
             inside = !unordered && order < 0;
             return true;
         },
-        visitRestoreIteratorValue, &exception, RestoreException::save, RestoreException::raise,
+        visitScriptIteratorValue, &exception, RestoreException::save, RestoreException::raise,
     };
     se::Value owner;
     root(node, owner);
@@ -2248,7 +2237,7 @@ bool restoreTransactionThroughSe(const se::Value& restore, se::Value& returned) 
     v8::TryCatch catcher(isolate());
     RestoreException exception{catcher, {}};
     const cc::bindings::ComponentRestoreScopeAdapters adapters{
-        componentClassOperations, reflectConstruct, legacy, componentRestoreScope, visitRestoreIteratorValue,
+        componentClassOperations, reflectConstruct, legacy, componentRestoreScope, visitScriptIteratorValue,
         [](const se::Value& slot) {
             Value node;
             return restoreSlotValue(slot, node) && restoreCommit(node);
@@ -2256,10 +2245,6 @@ bool restoreTransactionThroughSe(const se::Value& restore, se::Value& returned) 
         [](const se::Value& nodeSlot, const se::Value& previousSlot) {
             Value node, previous;
             return restoreSlotValue(nodeSlot, node) && restoreSlotValue(previousSlot, previous) && restoreScopeEntryLegacy(node, previous);
-        },
-        [](const se::Value& gameSlot, const se::Value& cloningSlot) {
-            Value game, cloning;
-            return restoreSlotValue(gameSlot, game) && restoreSlotValue(cloningSlot, cloning) && set(game, "_isCloning", cloning);
         },
         fail, &exception, RestoreException::save, RestoreException::raise,
     };
@@ -8321,7 +8306,7 @@ const cc::bindings::WritableComponentAdapters& writableComponentAdapters() {
             Value node;
             return restoreSlotValue(slot, node) && restoreCommit(node);
         },
-        visitRestoreIteratorValue, fail,
+        visitScriptIteratorValue, fail,
     };
     return adapters;
 }
@@ -13499,7 +13484,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!get(setup, "views", value) || !value->IsObject()) return false;
         root(value, materialViews);
         se::Value bind, sync, release;
-        if (!cc::bindings::configureRendererMaterialCallbacks(materialViews, visitRendererScriptValues, bind, sync, release, fail)) return false;
+        if (!cc::bindings::configureRendererMaterialCallbacks(materialViews, cc::bindings::visitScriptIterable, visitScriptIteratorValue, bind, sync, release, fail)) return false;
         const auto packet = v8::Object::New(isolate());
         if (!packet->CreateDataProperty(context(), key("bind"), js(bind)).FromMaybe(false) ||
             !packet->CreateDataProperty(context(), key("sync"), js(sync)).FromMaybe(false) ||

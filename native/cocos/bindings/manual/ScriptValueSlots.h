@@ -5,6 +5,11 @@
 
 namespace cc::bindings {
 
+using VisitScriptIteratorValue = bool (*)(void *data, bool (*visit)(void *), bool (*close)(void *));
+
+bool visitScriptIterable(const se::Value &operations, const se::Value &iterableSlot, VisitScriptIteratorValue guard,
+                         bool (*raiseTypeError)(const char *), void *data, bool (*visit)(void *, const se::Value &));
+
 // Execute an invocation record and its returned record entirely in the VM.
 // The second call can return values that se::Value cannot represent.
 inline bool createCallProjection(const se::Value &bind, const se::Value &apply, const se::Value &get,

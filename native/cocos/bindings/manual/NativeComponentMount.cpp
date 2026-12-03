@@ -38,6 +38,7 @@ struct AdditionIntrinsics {
     Value resultProjection;
     Value object;
     Value construct;
+    Value set;
     Value iteratorKey;
     Value undefinedArgument;
     Value emptyArguments;
@@ -63,6 +64,7 @@ bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const
         !global->getProperty("Reflect", &reflect) || !reflect.isObject() ||
         !reflect.toObject()->getProperty("get", &addition.get) || !reflect.toObject()->getProperty("apply", &apply) ||
         !reflect.toObject()->getProperty("construct", &addition.construct) ||
+        !reflect.toObject()->getProperty("set", &addition.set) ||
         !reflect.toObject()->getProperty("defineProperty", &addition.define) ||
         !global->getProperty("Proxy", &addition.proxy) || !object.toObject()->getProperty("create", &addition.create) ||
         !global->getProperty("String", &string) || !string.isObject() ||
@@ -536,7 +538,7 @@ bool closeRestoreIterator(const ComponentCalls &ops, const Value &iterator, bool
            (returned.isObject() || ops.raise("Invalid Node runtime iterator return"));
 }
 
-bool iterateRestoredValues(const ComponentCalls &ops, const Value &source, VisitRestoreIteratorValue guard,
+bool iterateRestoredValues(const ComponentCalls &ops, const Value &source, VisitScriptIteratorValue guard,
                            void *data, bool (*visit)(void *, const Value &), uint32_t limit = 0) {
     Value iterator, next;
     if (!openRestoreIterator(ops, source, iterator) || !ops.read(iterator, "next", next)) return false;
@@ -1076,7 +1078,7 @@ bool updateRestoredNode(const ComponentCalls &ops, const Value &node, const Valu
            ops.invokeWithSlots(method, node, Value::Undefined, Value(arguments), nullptr, ignored);
 }
 
-bool updateRestoredList(const ComponentCalls &ops, const Value &node, const Value &listSlot, bool restore, VisitRestoreIteratorValue guard) {
+bool updateRestoredList(const ComponentCalls &ops, const Value &node, const Value &listSlot, bool restore, VisitScriptIteratorValue guard) {
     struct Update {
         const ComponentCalls &ops;
         const Value &node;
@@ -1276,6 +1278,18 @@ struct RestoreScope {
         return same || (updateRestoredList(ops, node, currentSlot, false, adapters.visit) && updateRestoredList(ops, node, entry.previous, true, adapters.visit));
     }
 };
+
+bool restoreCloning(const ComponentCalls &ops, const Value &gameSlot, const Value &previous) {
+    Value game, target, arguments, written;
+    if (!gameSlot.toObject()->getArrayElement(0, &game)) return false;
+    target = game;
+    if (!game.isObject() && !ops.apply.toObject()->call({box, Value::Undefined, gameSlot}, nullptr, &target)) return false;
+    return makeArgumentArray({target, Value("_isCloning"), Value::Undefined, game}, arguments) &&
+           copyAdditionValue(previous, "0", arguments, "2") &&
+           (game.isObject() || copyAdditionValue(gameSlot, "0", arguments, "3")) &&
+           ops.apply.toObject()->call({addition.set, Value::Undefined, arguments}, nullptr, &written) &&
+           (written.toBoolean() || ops.raise("Readonly Node runtime field"));
+}
 } // namespace
 
 bool runComponentRestoreScope(const Value &restore, const ComponentRestoreScopeAdapters &adapters, Value &resultSlot) {
@@ -1308,9 +1322,15 @@ bool runComponentRestoreScope(const Value &restore, const ComponentRestoreScopeA
             })) adapters.saveException(adapters.exception);
     }
     adapters.scope = outer;
-    if (!ops.member(adapters.legacy, Value::Undefined, "game", gameSlot) || !adapters.restoreCloning(gameSlot, wasCloning)) return false;
+    if (!ops.member(adapters.legacy, Value::Undefined, "game", gameSlot) || !restoreCloning(ops, gameSlot, wasCloning)) return false;
     adapters.restoreException(adapters.exception, true);
     return ok;
+}
+
+bool visitScriptIterable(const Value &operations, const Value &iterableSlot, VisitScriptIteratorValue guard,
+                         bool (*raiseTypeError)(const char *), void *data, bool (*visit)(void *, const Value &)) {
+    ComponentCalls ops(operations, raiseTypeError);
+    return ops.initialize() && iterateRestoredValues(ops, iterableSlot, guard, data, visit);
 }
 
 namespace {

@@ -126,6 +126,25 @@ function installNodeComponentRestoreFixture(cc, mode) {
         } finally {
             game._isCloning = originalCloning;
         }
+        const cloningDescriptor = Object.getOwnPropertyDescriptor(game, '_isCloning');
+        const cloningWriteError = Symbol('cloning write failure');
+        try {
+            Object.defineProperty(game, '_isCloning', { configurable: true, get() { return wide; }, set(value) {
+                check(this === game && value === wide, 'cloning write retains its receiver and original value');
+                trace.push('write');
+                throw cloningWriteError;
+            } });
+            const failure = attempt('scope-cloning-write-error', () => scope(() => { throw sentinel; }));
+            check(failure.error === cloningWriteError && trace.join() === 'write', 'cloning write error replaces the callback failure');
+            results.push({ cloningWrite: trace.splice(0) });
+            Object.defineProperty(game, '_isCloning', { configurable: true, writable: false, value: originalCloning });
+            const readonly = attempt('scope-cloning-readonly', () => scope(() => true));
+            check(readonly.error instanceof TypeError, 'readonly cloning state prevents returning a scope result');
+            results.push({ cloningReadonly: readonly.error.message });
+        } finally {
+            if (cloningDescriptor) Object.defineProperty(game, '_isCloning', cloningDescriptor);
+            else Reflect.deleteProperty(game, '_isCloning');
+        }
 
         const scopeDescriptor = Object.getOwnPropertyDescriptor(cc.Node, '_withComponentRestore');
         results.push({ scopeSurface: [scopeDescriptor.enumerable, scopeDescriptor.configurable, scopeDescriptor.writable,

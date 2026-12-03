@@ -82,7 +82,8 @@ RendererColorViewTypes colorViewTypes;
 Value colorViewBindings;
 Value colorViewWrites;
 Value materialViewBindings;
-RendererScriptIterator visitMaterialSlots = nullptr;
+decltype(&visitScriptIterable) iterateMaterialValues = nullptr;
+VisitScriptIteratorValue guardMaterialIterator = nullptr;
 RendererCleanupBoundary runSpriteCleanup = nullptr;
 const SpriteShellOperations *shellAdapters = nullptr;
 Value legacyShellOperations;
@@ -558,7 +559,8 @@ bool registerSpriteConstructor(se::Object *global) {
         colorViewBindings.setUndefined();
         colorViewWrites.setUndefined();
         materialViewBindings.setUndefined();
-        visitMaterialSlots = nullptr;
+        iterateMaterialValues = nullptr;
+        guardMaterialIterator = nullptr;
         runSpriteCleanup = nullptr;
         frame = {};
         spriteAccessors = {};
@@ -574,7 +576,8 @@ bool registerSpriteConstructor(se::Object *global) {
         !operations->defineOwnProperty("get", get) || !operations->defineOwnProperty("set", facade.set) ||
         !operations->defineOwnProperty("apply", spriteAccessors.apply) || !operations->defineOwnProperty("bind", bind) ||
         !operations->defineOwnProperty("box", object) || !operations->defineOwnProperty("create", create) ||
-        !operations->defineOwnProperty("capture", frame.capture) || !operations->defineOwnProperty("boolean", boolean)) return false;
+        !operations->defineOwnProperty("capture", frame.capture) || !operations->defineOwnProperty("truth", frame.truth) ||
+        !operations->defineOwnProperty("boolean", boolean)) return false;
     legacyShellOperations.setObject(operations, true);
     return traps->defineOwnProperty("published", published) && prototype.toObject()->setProperty("constructor", published) &&
            ns.toObject()->setProperty("Sprite", published);
@@ -1392,12 +1395,18 @@ bool bindMaterialViews(const Value &owner) {
     return syncMaterialViews(owner);
 }
 
+template <class Visitor>
+bool visitMaterialSlots(const Value &iterable, Visitor visitor) {
+    return iterateMaterialValues(legacyShellOperations, iterable, guardMaterialIterator, spriteAccessors.raisePublicTypeError,
+                                 &visitor, [](void *data, const Value &value) { return (*static_cast<Visitor *>(data))(value); });
+}
+
 bool releaseMaterialViews(const Value &owner) {
     Value shared, instances;
     se::HandleObject sources(se::Object::createArrayObject(2));
     se::HandleObject iterable(se::Object::createArrayObject(1));
     se::HandleObject nullOwner(se::Object::createArrayObject(1));
-    if (!visitMaterialSlots || !sources || !iterable || !nullOwner ||
+    if (!iterateMaterialValues || !guardMaterialIterator || !legacyShellOperations.isObject() || !sources || !iterable || !nullOwner ||
         !captureSpriteProperty(owner, "_materials", shared) || !captureSpriteProperty(owner, "_materialInstances", instances) ||
         !copySpriteValue(shared, "0", Value(sources), "0") || !copySpriteValue(instances, "0", Value(sources), "1") ||
         !iterable->defineOwnProperty("0", Value(sources)) || !nullOwner->defineOwnProperty("0", Value::Null)) return false;
@@ -2317,12 +2326,13 @@ bool bindRendererMaterialViews(const Value &ownerSlot, bool (*raiseTypeError)(co
     return bindMaterialViews(ownerSlot);
 }
 
-bool configureRendererMaterialCallbacks(const Value &views, RendererScriptIterator iterate,
+bool configureRendererMaterialCallbacks(const Value &views, decltype(&visitScriptIterable) iterate, VisitScriptIteratorValue guard,
                                        Value &bind, Value &sync, Value &release, bool (*raiseTypeError)(const char *)) {
     se::HandleObject slot(se::Object::createArrayObject(1));
     if (!slot || !slot->defineOwnProperty("0", views)) return false;
     materialViewBindings.setObject(slot, true);
-    visitMaterialSlots = iterate;
+    iterateMaterialValues = iterate;
+    guardMaterialIterator = guard;
     spriteAccessors.raisePublicTypeError = raiseTypeError;
     return createRendererOperationCallback(_SE(dispatchMaterialView), static_cast<uint32_t>(MaterialViewOperation::BIND),
                                            "bindNativeMaterialSlots", 1, bind) &&

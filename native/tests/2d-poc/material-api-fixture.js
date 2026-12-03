@@ -406,9 +406,22 @@ function installMaterialAPIFixture(cc, mode, override) {
             let failed = attempt('materialReleaseError', () => functions.release(owner)); backend.resizeMaterials = resize;
             check(failed.threw && failed.error === sentinel && instance._owner === null && binding.owner === null && owner._materials.length === 1 && owner._materialInstances.length === 1, 'release partial state');
             const bad = { get _owner() { order.push('owner'); throw sentinel; } };
-            owner._materialInstances = { [Symbol.iterator]() { let first = true; return { next() { if (first) { first = false; return { value: bad, done: false }; } return { done: true }; }, return() { order.push('return'); return { done: true }; } }; } };
+            const closeError = Symbol('material iterator close');
+            owner._materialInstances = { [Symbol.iterator]() { let first = true; return { next() { if (first) { first = false; return { value: bad, done: false }; } return { done: true }; }, return() { order.push('return'); throw closeError; } }; } };
             failed = attempt('materialIteratorError', () => functions.release(owner));
             check(failed.threw && failed.error === sentinel, 'raw iterator error'); equal(order.splice(0), ['owner', 'return'], 'iterator close');
+            owner._materialInstances = { [Symbol.iterator]() {
+                const iterator = {
+                    get next() { order.push('get-next'); return function () {
+                        check(this === iterator && arguments.length === 0, 'material next receiver');
+                        order.push('next'); throw sentinel;
+                    }; },
+                    return() { order.push('return'); return {}; },
+                };
+                return iterator;
+            } };
+            failed = attempt('materialIteratorNextError', () => functions.release(owner));
+            check(failed.error === sentinel, 'raw next error'); equal(order.splice(0), ['get-next', 'next'], 'next failure does not close');
             const noBackend = { _native: null, _materials: [materialA], _materialInstances: [] };
             call('materialNullRelease', () => functions.release(noBackend)); check(noBackend._materials.length === 0, 'null backend release');
             const lengths = [], sharedTarget = [], instanceTarget = [];

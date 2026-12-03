@@ -2,6 +2,7 @@
 #pragma once
 
 #include "bindings/jswrapper/SeApi.h"
+#include "bindings/manual/ScriptValueSlots.h"
 #include <cstddef>
 
 namespace cc::bindings {
@@ -53,15 +54,13 @@ struct ComponentRestoreAdapters {
 
 bool mountRestoredComponent(const se::Value &node, const se::Value &component, const ComponentRestoreAdapters &adapters);
 
-using VisitRestoreIteratorValue = bool (*)(void *data, bool (*visit)(void *), bool (*close)(void *));
-
 struct ComponentReplacementAdapters {
     const ComponentRestoreAdapters &mount;
     const se::Value &construct;
     bool (*invalid)(const se::Value &node);
     bool (*legacyMount)(const se::Value &node, const se::Value &componentSlot);
     bool (*inside)(const se::Value &lengthSlot, uint32_t index, bool &result);
-    VisitRestoreIteratorValue visit;
+    VisitScriptIteratorValue visit;
     void *exception;
     void (*saveException)(void *exception);
     void (*restoreException)(void *exception, bool restored);
@@ -74,10 +73,9 @@ struct ComponentRestoreScopeAdapters {
     const se::Value &construct;
     const se::Value &legacy;
     se::Value &scope;
-    VisitRestoreIteratorValue visit;
+    VisitScriptIteratorValue visit;
     bool (*commit)(const se::Value &nodeSlot);
     bool (*legacyRollback)(const se::Value &nodeSlot, const se::Value &previousSlot);
-    bool (*restoreCloning)(const se::Value &gameSlot, const se::Value &valueSlot);
     bool (*raiseTypeError)(const char *message);
     void *exception;
     void (*saveException)(void *exception);
@@ -111,7 +109,7 @@ struct WritableComponentAdapters {
     const se::Value &operations;
     const se::Value &functionCall;
     bool (*commit)(const se::Value &nodeSlot);
-    VisitRestoreIteratorValue visit;
+    VisitScriptIteratorValue visit;
     bool (*raiseTypeError)(const char *message);
 };
 
