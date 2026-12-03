@@ -1732,7 +1732,6 @@ bool initializeSprite(Value receiver, Value metadata) {
             objectPrototype,
             reflectPrototype,
             reflectConstruct,
-            [](const se::Value& wrapper) { return accessor(js(wrapper), key("_atlas"), SPRITE_ATLAS_GET, SPRITE_ATLAS_SET, {}); },
             [](const se::Value& wrapper) { return rendererColorView(js(wrapper)); },
             [](const se::Value& info, const se::Value& setup, se::Value& output) {
                 Value entity;

@@ -282,6 +282,45 @@ function installSpriteInitFixture(cc, mode, override) {
             const ctor = cc.Sprite.prototype._ctor, frame = descriptor(sprite, '_spriteFrame');
             check(sprite._fillCenterView === center && center instanceof cc.Vec2 && facade.receiver === sprite && frame.enumerable && frame.configurable, 'sprite initialization');
             check(source(ctor) === native && source(cc.Sprite.prototype._bindFillCenter) === native && source(cc.Sprite.prototype._releaseFillCenterView) === native && source(frame.get) === native, 'sprite native kernels');
+            if (native && state.sprite) {
+                const access = descriptor(sprite, '_atlas');
+                check(access.enumerable && access.configurable && access.get.name === 'get' && access.get.length === 0 &&
+                    access.set.name === 'set' && access.set.length === 1, 'atlas descriptor');
+                check(attempt('atlasConstructGetter', () => Reflect.construct(access.get, [])).error instanceof TypeError, 'atlas getter is nonconstructible');
+                check(attempt('atlasConstructSetter', () => Reflect.construct(access.set, [])).error instanceof TypeError, 'atlas setter is nonconstructible');
+                const asset = new cc.SpriteAtlas();
+                check(call('atlasEmpty', () => sprite.spriteAtlas) === null, 'atlas initial value');
+                call('atlasAssign', () => { sprite.spriteAtlas = asset; });
+                check(call('atlasIdentity', () => sprite.spriteAtlas) === asset, 'atlas wrapper identity');
+                call('atlasClear', () => { sprite.spriteAtlas = null; });
+                check(sprite.spriteAtlas === null, 'atlas cleared');
+                const other = {}, wide = (1n << 193n) + 3n;
+                check(call('atlasBorrowGet', () => Reflect.apply(access.get, other, [])) === undefined, 'borrowed atlas getter');
+                call('atlasBorrowSet', () => Reflect.apply(access.set, other, [wide]));
+                equal(Object.keys(other), ['_atlas'], 'borrowed atlas property');
+                check(other._atlas === wide && descriptor(other, '_atlas').writable && descriptor(other, '_atlas').configurable, 'borrowed atlas original value');
+                call('atlasBorrowNoArgs', () => Reflect.apply(access.set, other, []));
+                check(Object.hasOwn(other, '_atlas') && other._atlas === undefined, 'borrowed atlas missing argument');
+                const proxy = new Proxy({}, { defineProperty(_target, key, desc) {
+                    check(key === '_atlas' && desc.value === sentinel && desc.enumerable && desc.configurable && desc.writable, 'atlas define trap arguments');
+                    throw sentinel;
+                } });
+                check(attempt('atlasBorrowProxyError', () => Reflect.apply(access.set, proxy, [sentinel])).error === sentinel, 'atlas proxy original error');
+                const globalAtlas = descriptor(globalThis, '_atlas');
+                try {
+                    call('atlasBorrowSymbolReceiver', () => Reflect.apply(access.set, sentinel, [wide]));
+                    check(descriptor(globalThis, '_atlas')?.value === globalAtlas?.value, 'Symbol receiver does not assign globally');
+                    call('atlasBorrowNullReceiver', () => Reflect.apply(access.set, null, [sentinel]));
+                    check(globalThis._atlas === sentinel, 'null atlas receiver uses global');
+                    call('atlasBorrowUndefinedReceiver', () => Reflect.apply(access.set, undefined, [wide]));
+                    check(globalThis._atlas === wide, 'undefined atlas receiver uses global');
+                } finally {
+                    if (globalAtlas) define(globalThis, '_atlas', globalAtlas);
+                    else Reflect.deleteProperty(globalThis, '_atlas');
+                }
+                asset._destroyImmediate();
+                cases.spriteAtlas = true;
+            }
             sprite.playerField = 157;
             call('spriteRepeat', () => Reflect.apply(ctor, sprite, []));
             check(sprite._fillCenter === center && sprite._native === facade && sprite.playerField === 157, 'repeat identity');

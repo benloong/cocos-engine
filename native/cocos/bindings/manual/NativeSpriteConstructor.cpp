@@ -5,10 +5,133 @@
 #include <utility>
 
 #if defined(CC_NATIVE_COMPONENT_API)
+    #include "2d/assets/SpriteAtlas.h"
+    #include "2d/components/Sprite.h"
+    #include "bindings/auto/jsb_assets_auto.h"
+    #include "bindings/manual/jsb_conversions.h"
+    #include "bindings/manual/jsb_scene_manual.h"
+
 namespace cc::bindings {
 namespace {
 
 constexpr char SUBCLASS_MESSAGE[] = " cannot extend native cc.Sprite. Use composition with node.getComponent(Sprite).";
+
+using se::Value;
+
+struct SpriteAtlasAccessors {
+    Value proxy;
+    Value bind;
+    Value describe;
+    Value define;
+    Value apply;
+    Value isUndefined;
+    Value raise;
+    Value getterTarget;
+    Value setterTarget;
+    Value getterHandler;
+    Value setterHandler;
+};
+
+SpriteAtlasAccessors atlas;
+
+cc::Sprite *boundSprite(const Value &receiver) {
+    return cc::Component::cast<cc::Sprite>(boundComponent(receiver));
+}
+
+bool readSpriteAtlas(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 3) return false;
+    auto *sprite = boundSprite(args[1]);
+    if (!sprite) return true;
+    auto *asset = sprite->getAtlas();
+    if (!asset) {
+        state.rval().setNull();
+        return true;
+    }
+    if (auto *wrapper = se::NativePtrToObjectMap::findFirst(asset)) {
+        state.rval().setObject(wrapper);
+        return true;
+    }
+    // SpriteAtlas is final and has exactly one generated class.
+    return native_ptr_to_seval(asset, __jsb_cc_SpriteAtlas_class, &state.rval()) && state.rval().isObject();
+}
+SE_BIND_FUNC(readSpriteAtlas)
+
+bool writeSpriteAtlas(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 3 || !args[2].isObject()) return false;
+    Value receiver, values;
+    // Preserve the receiver in the VM. A Symbol and undefined both become
+    // undefined in se::Value, but only nullish receivers use the global object.
+    const Value &invocation = args[2];
+    if (!invocation.toObject()->getArrayElement(1, &receiver) ||
+        !invocation.toObject()->getArrayElement(2, &values) || !values.isObject()) return false;
+    if (auto *sprite = boundSprite(receiver)) {
+        Value input;
+        uint32_t count = 0;
+        cc::SpriteAtlas *asset = nullptr;
+        if (!values.toObject()->getArrayLength(&count) || (count > 0 && !values.toObject()->getArrayElement(0, &input))) return false;
+        if (!sevalue_to_native(input, &asset, nullptr)) return atlas.raise.toObject()->call({Value("Sprite atlas must be a native SpriteAtlas")}, nullptr);
+        sprite->setAtlas(asset);
+        return true;
+    }
+    if (receiver.isUndefined()) {
+        Value raw, absent;
+        se::HandleObject slot(se::Object::createArrayObject(1));
+        if (!slot || !atlas.describe.toObject()->call({invocation, Value("1")}, nullptr, &raw) ||
+            !atlas.define.toObject()->call({Value(slot), Value("0"), raw}, nullptr, &absent) || !absent.toBoolean() ||
+            !atlas.apply.toObject()->call({atlas.isUndefined, Value::Undefined, Value(slot)}, nullptr, &absent)) return false;
+        if (!absent.toBoolean()) return true;
+    } else if (!receiver.isObject() && !receiver.isNull()) {
+        // The old callback assigned an own property on a transient primitive wrapper.
+        return true;
+    }
+    if (!receiver.isObject()) receiver.setObject(se::ScriptEngine::getInstance()->getGlobalObject());
+    Value descriptor, written;
+    if (!atlas.describe.toObject()->call({values, Value("0")}, nullptr, &descriptor)) return false;
+    if (descriptor.isUndefined()) {
+        se::HandleObject empty(se::Object::createPlainObject());
+        if (!empty || !empty->defineOwnProperty("value", Value::Undefined) || !empty->defineOwnProperty("writable", Value(true)) ||
+            !empty->defineOwnProperty("enumerable", Value(true)) || !empty->defineOwnProperty("configurable", Value(true))) return false;
+        descriptor.setObject(empty, true);
+    }
+    return atlas.define.toObject()->call({receiver, Value("_atlas"), descriptor}, nullptr, &written) && written.toBoolean();
+}
+SE_BIND_FUNC(writeSpriteAtlas)
+
+bool initializeSpriteAtlasAccessors(se::Object *global, const Value &proxy, const Value &bind, const Value &create,
+                                   const Value &describe, const Value &raise) {
+    Value object, prototype, reflect, same, writer;
+    atlas.proxy = proxy;
+    atlas.bind = bind;
+    atlas.describe = describe;
+    atlas.raise = raise;
+    if (!global->getProperty("Object", &object) || !object.toObject()->getProperty("prototype", &prototype) ||
+        !prototype.toObject()->getProperty("valueOf", &atlas.getterTarget) ||
+        !prototype.toObject()->getProperty("isPrototypeOf", &atlas.setterTarget) ||
+        !global->getProperty("Reflect", &reflect) || !reflect.toObject()->getProperty("defineProperty", &atlas.define) ||
+        !reflect.toObject()->getProperty("apply", &atlas.apply) || !object.toObject()->getProperty("is", &same) ||
+        !bind.toObject()->call({Value::Undefined, Value::Undefined}, same.toObject(), &atlas.isUndefined) ||
+        !create.toObject()->call({Value::Null}, nullptr, &atlas.getterHandler) ||
+        !create.toObject()->call({Value::Null}, nullptr, &atlas.setterHandler) ||
+        !create.toObject()->call({Value::Null}, nullptr, &writer) ||
+        !atlas.getterHandler.toObject()->defineFunction("apply", _SE(readSpriteAtlas)) ||
+        !writer.toObject()->defineFunction("apply", _SE(writeSpriteAtlas))) return false;
+    // The inner Proxy supplies the original receiver and setter arguments
+    // together without converting their elements at the se boundary.
+    se::HandleObject setter(se::Object::createObjectWithConstructor(proxy.toObject(), {atlas.setterTarget, writer}));
+    return setter && atlas.setterHandler.toObject()->defineOwnProperty("apply", Value(setter));
+}
+
+bool createSpriteAtlasAccessor(const Value &builtin, const Value &handler, const char *name, Value &result) {
+    Value target;
+    if (!atlas.bind.toObject()->call({Value::Undefined}, builtin.toObject(), &target) ||
+        !target.toObject()->defineOwnProperty("name", Value(name), false, false, true)) return false;
+    se::HandleObject proxy(se::Object::createObjectWithConstructor(atlas.proxy.toObject(), {target, handler}));
+    if (!proxy) return false;
+    result.setObject(proxy, true);
+    return true;
+}
 
 bool reject(se::Object *handler, const se::Value &target) {
     se::Value name("");
@@ -70,13 +193,13 @@ bool registerSpriteConstructor(se::Object *global) {
     se::HandleObject proxy(se::Object::createObjectWithConstructor(proxyType.toObject(), {sprite, handler}));
     if (!proxy) return false;
     const se::Value published(proxy);
-    return traps->defineOwnProperty("published", published) && prototype.toObject()->setProperty("constructor", published) &&
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] { atlas = {}; });
+    return initializeSpriteAtlasAccessors(global, proxyType, bind, create, describe, raise) &&
+           traps->defineOwnProperty("published", published) && prototype.toObject()->setProperty("constructor", published) &&
            ns.toObject()->setProperty("Sprite", published);
 }
 
 namespace {
-
-using se::Value;
 
 struct SpriteShell : ScriptValueSlots {
     SpriteShell(const Value &operations, const SpriteShellOperations &adapters)
@@ -141,6 +264,17 @@ struct SpriteShell : ScriptValueSlots {
         return write(result, "x", Value(0)) && write(result, "y", Value(0));
     }
 
+    bool installAtlas(const Value &global, const Value &receiver) const {
+        se::HandleObject descriptor(se::Object::createPlainObject());
+        Value getter, setter, object, define;
+        return descriptor && createSpriteAtlasAccessor(atlas.getterTarget, atlas.getterHandler, "get", getter) &&
+               createSpriteAtlasAccessor(atlas.setterTarget, atlas.setterHandler, "set", setter) &&
+               descriptor->defineOwnProperty("get", getter) && descriptor->defineOwnProperty("set", setter) &&
+               descriptor->defineOwnProperty("configurable", Value(true)) && descriptor->defineOwnProperty("enumerable", Value(true)) &&
+               read(global, "Object", object) && read(object, "defineProperty", define) &&
+               invoke(object, define, {receiver, Value("_atlas"), Value(descriptor)});
+    }
+
     const SpriteShellOperations &adapters;
     Value set;
 };
@@ -176,7 +310,7 @@ bool initializeSpriteShell(const Value &operations, const Value &receiver, const
         se::HandleObject array(se::Object::createArrayObject(0));
         if (!array || !shell.write(receiver, field, Value(array))) return false;
     }
-    if (!adapters.installAtlas(receiver)) return false;
+    if (!shell.installAtlas(global, receiver)) return false;
     for (const char *field : {"_mask", "_atlas", "_customMaterial"}) {
         if (!shell.write(receiver, field, Value::Null)) return false;
     }
