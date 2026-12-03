@@ -56,11 +56,6 @@ public:
     inline const UintList &getLightIndexOffsets() const { return _lightIndexOffsets; }
     inline const UintList &getLightIndices() const { return _lightIndices; }
 
-protected:
-#ifndef SWIG
-    CC_DECLARE_OBJECT_CLASS(DeferredPipeline)
-#endif
-
 private:
     bool activeRenderer(gfx::Swapchain *swapchain);
 

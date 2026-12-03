@@ -28,11 +28,6 @@
 #include "2d/assets/Font.h"
 namespace cc {
 class TTFFont final : public FontAsset {
-#ifndef SWIG
-protected:
-    CC_DECLARE_OBJECT_CLASS(TTFFont)
-#endif
-
 public:
     ~TTFFont() override;
     const std::string &getFontFamily() const { return _family; }

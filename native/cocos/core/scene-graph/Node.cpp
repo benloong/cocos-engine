@@ -71,11 +71,6 @@ CC_DEFINE_OBJECT_CLASS(Node, CCObject);
 
 bool Node::isSceneRoot() const { return _exactClass == &Scene::CLASS; }
 
-bool Node::isOrdinaryNode(const CCObject *object) {
-    const auto *node = CCObject::cast<const Node>(object);
-    return node && &node->getObjectClass() != &Scene::CLASS;
-}
-
 Node::Node() : Node(EMPTY_NODE_NAME) {
 }
 
@@ -458,7 +453,8 @@ bool Node::copyCloneState(Node &target, NodeCloneContext &context) const {
 
 void Node::onHierarchyChangedBase(Node *oldParent) { // NOLINT(misc-unused-parameters)
     Node *newParent = _parent;
-    if (isPersistNode() && (!newParent || !newParent->isSceneRoot())) {
+    auto *scene = dynamic_cast<Scene *>(newParent);
+    if (isPersistNode() && scene == nullptr) {
         emit<RemovePersistRootNode>();
 #if CC_EDITOR
         debug::warnID(1623);

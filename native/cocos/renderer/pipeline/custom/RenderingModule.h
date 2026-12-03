@@ -29,8 +29,6 @@ namespace cc {
 
 namespace render {
 
-class NativePipeline;
-NativePipeline* createNativePipeline();
 ProgramLibrary* getProgramLibrary();
 RenderingModule* getRenderingModule();
 

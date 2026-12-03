@@ -54,7 +54,6 @@ class SwapChain;
 class Device;
 } // namespace gfx
 namespace render {
-class NativePipeline;
 class PipelineRuntime;
 class Pipeline;
 } // namespace render
@@ -261,9 +260,6 @@ public:
      * 自定义渲染管线
      */
     render::Pipeline *getCustomPipeline() const;
-#ifndef SWIGCOCOS
-    render::NativePipeline *getNativePipeline() const { return _nativePipeline; }
-#endif
 
     /**
      * @zh
@@ -397,7 +393,6 @@ private:
     ccstd::vector<IntrusivePtr<scene::RenderWindow>> _renderWindows;
     pipeline::RenderPipeline *_pipeline{nullptr}; // Active legacy pipeline, owned by the runtime bridge.
     std::unique_ptr<render::PipelineRuntime> _pipelineRuntime;
-    render::NativePipeline *_nativePipeline{nullptr}; // Borrowed from _pipelineRuntime for a custom pipeline.
     //    IntrusivePtr<DataPoolManager>                  _dataPoolMgr;
     ccstd::vector<IntrusivePtr<scene::RenderScene>> _scenes;
     std::unique_ptr<pipeline::DebugView> _debugView;

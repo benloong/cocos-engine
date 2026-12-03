@@ -54,7 +54,7 @@ uint32_t materialVariant(TextureBase *texture) {
     if (!texture) return 0;
     const auto format = texture->getPixelFormat();
     const bool separate = format == PixelFormat::RGBA_ETC1 || format == PixelFormat::RGB_A_PVRTC_4BPPV1 || format == PixelFormat::RGB_A_PVRTC_2BPPV1;
-    return (separate ? 1U : 0U) | (CCObject::cast<RenderTexture>(texture) ? 2U : 0U);
+    return (separate ? 1U : 0U) | (dynamic_cast<RenderTexture *>(texture) ? 2U : 0U);
 }
 
 } // namespace
@@ -301,7 +301,7 @@ Material *Sprite::getBuiltinMaterial() const {
     const std::string name = separateAlpha ? (_grayscale ? "ui-sprite-gray-alpha-sep-material" : "ui-sprite-alpha-sep-material")
                                           : (_grayscale ? "ui-sprite-gray-material" : "ui-sprite-material");
     auto *parent = resources->get<Material>(name);
-    if (!parent || !CCObject::cast<RenderTexture>(_texture.get())) return parent;
+    if (!parent || !dynamic_cast<RenderTexture *>(_texture.get())) return parent;
     const std::string rtName = "rt-" + name;
     auto *material = resources->get<Material>(rtName);
     const bool created = material == nullptr;

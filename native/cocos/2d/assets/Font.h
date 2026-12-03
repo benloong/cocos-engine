@@ -41,9 +41,6 @@ public:
     bool destroy() override;
     void destruct() override;
 protected:
-#ifndef SWIG
-    CC_DECLARE_OBJECT_CLASS(FontAsset)
-#endif
     void notifyFontChanged() { ++_revision; emit<FontChanged>(); }
     uint32_t _revision{0};
     bool _released{false};

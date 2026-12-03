@@ -129,7 +129,7 @@ void RenderWindow::destroy() {
     // Queue their destruction before releasing the textures on the device thread.
     auto *root = Root::getInstance();
     if (!_swapchain && _frameBuffer && root) {
-        if (auto *pipeline = root->getNativePipeline()) {
+        if (auto *pipeline = dynamic_cast<render::NativePipeline *>(root->getPipeline())) {
             auto &graph = pipeline->resourceGraph;
             for (auto *texture : _colorTextures) {
                 graph.invalidatePersistentRenderPassAndFramebuffer(texture);

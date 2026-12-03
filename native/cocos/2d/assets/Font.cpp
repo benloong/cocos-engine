@@ -36,9 +36,6 @@
 #include <cstdlib>
 #include <limits>
 namespace cc {
-CC_DEFINE_OBJECT_CLASS(FontAsset, Asset);
-CC_DEFINE_OBJECT_CLASS(BitmapFontAsset, FontAsset);
-CC_DEFINE_OBJECT_CLASS(TTFFont, FontAsset);
 namespace {
 std::atomic<uint64_t> nextFontIdentity{0};
 uint64_t kerningKey(int32_t left, int32_t right) {

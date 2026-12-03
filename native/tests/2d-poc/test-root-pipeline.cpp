@@ -28,7 +28,7 @@ public:
         auto *root = cc::Root::getInstance();
         check(swapchain && root->getMainWindow()->getSwapchain() == swapchain, "activation swapchain");
         check(root->getPipeline() == this->getPipelineRuntime() && root->getPipeline(), "installed bridge during activate");
-        check(!root->getCustomPipeline() && !root->getNativePipeline(), "legacy bridge classified as custom");
+        check(!root->getCustomPipeline(), "legacy bridge classified as custom");
         return false;
     }
     bool destroy() override {

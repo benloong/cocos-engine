@@ -47,8 +47,6 @@
 namespace cc {
 namespace pipeline {
 
-CC_DEFINE_OBJECT_CLASS(RenderPipeline, Asset);
-
 #if CC_USE_DEBUG_RENDERER
 DebugRendererRenderCommand::DebugRendererRenderCommand(PipelineSceneData *sceneData)
 : _sceneData(sceneData) {

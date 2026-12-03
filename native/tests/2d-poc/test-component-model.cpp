@@ -3,8 +3,6 @@
 #include <cstdlib>
 #include <type_traits>
 #include <utility>
-#include "2d/assets/LabelAtlas.h"
-#include "2d/assets/TTFFont.h"
 #include "2d/components/Sprite.h"
 #include "2d/framework/Canvas.h"
 #include "2d/framework/Toggle.h"
@@ -12,8 +10,6 @@
 #include "2d/framework/UITransform.h"
 #include "bindings/jswrapper/SeApi.h"
 #include "core/assets/Prefab.h"
-#include "core/assets/RenderTexture.h"
-#include "core/assets/Texture2D.h"
 #include "core/component/NodeActivator.h"
 #include "core/component/ScriptComponent.h"
 #include "core/scene-graph/Node.h"
@@ -68,31 +64,6 @@ struct DerivedExtension : Extension {
 };
 CC_DEFINE_COMPONENT_CLASS(DerivedExtension, Extension);
 
-void rendererAssetQuery() {
-    cc::LabelAtlas atlas;
-    cc::TTFFont ttf;
-    cc::Texture2D regular;
-    cc::RenderTexture target;
-    const cc::Asset *font = &atlas;
-    check(cc::CCObject::cast<const cc::BitmapFontAsset>(font) == &atlas &&
-              cc::CCObject::cast<const cc::FontAsset>(font) == &atlas &&
-              !cc::CCObject::cast<const cc::TTFFont>(font),
-          "atlas uses bitmap glyphs and inherits Font");
-    font = &ttf;
-    check(cc::CCObject::cast<const cc::TTFFont>(font) == &ttf &&
-              cc::CCObject::cast<const cc::FontAsset>(font) == &ttf &&
-              !cc::CCObject::cast<const cc::BitmapFontAsset>(font),
-          "TTF and bitmap are distinct font types");
-    cc::TextureBase *texture = &regular;
-    check(!cc::CCObject::cast<cc::RenderTexture>(texture) && cc::CCObject::cast<const cc::TextureBase>(&regular) == &regular,
-          "ordinary texture uses the regular material variant");
-    texture = &target;
-    check(cc::CCObject::cast<cc::RenderTexture>(texture) == &target &&
-              cc::CCObject::cast<const cc::Asset>(texture) == &target &&
-              !cc::CCObject::cast<cc::RenderTexture>(nullptr),
-          "render-target identity survives an Asset or TextureBase view");
-}
-
 void componentQuery() {
     struct UnregisteredLeaf final : DerivedExtension {};
     struct NumericAlias final : cc::Component {
@@ -108,10 +79,6 @@ void componentQuery() {
     cc::Prefab prefab;
     cc::Scene scene;
     const cc::CCObject *sceneObject = &scene;
-    const cc::CCObject *ordinaryNode = &host;
-    check(cc::Node::isNode(ordinaryNode) && !cc::Node::isNode(sceneObject) && !cc::Node::isNode(&prefab) &&
-              !cc::Node::isNode(static_cast<const cc::CCObject *>(nullptr)),
-          "the native normal-node predicate accepts const erased nodes and excludes scenes, assets and null");
     check(cc::CCObject::cast<const cc::Node>(sceneObject) == &scene && cc::CCObject::cast<const cc::Scene>(sceneObject) == &scene,
           "an erased const scene retains its node ancestry");
     check(!cc::CCObject::cast<cc::Scene>(&host) && !cc::CCObject::cast<cc::Node>(&plain) && !cc::CCObject::cast<cc::Component>(&prefab),
@@ -214,7 +181,6 @@ void legacyModel() {
 int main() {
     check(!se::ScriptEngine::getInstance()->isValid(), "no VM");
     componentQuery();
-    rendererAssetQuery();
     for (unsigned cycle = 0; cycle < 100; ++cycle) {
 #if defined(CC_NATIVE_COMPONENT_API)
         nativeModel();
