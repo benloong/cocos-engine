@@ -1,4 +1,4 @@
-ccObjectLifecycleCaseNames = () => ['generated-component-lifecycle', 'generated-native-construction'];
+ccObjectLifecycleCaseNames = () => ['generated-component-lifecycle', 'generated-native-construction', 'generated-script-construction'];
 
 runCCObjectLifecycleCase = function (cc, name) {
     const { director, Node, Sprite, Component } = cc;
@@ -6,6 +6,34 @@ runCCObjectLifecycleCase = function (cc, name) {
     node.active = false;
     director.getScene().addChild(node);
     director.pause();
+
+    if (name === 'generated-script-construction') {
+        const sentinel = Symbol('user constructor failed');
+        const trace = [];
+        let fail = true;
+        class Script extends Component {
+            constructor(...args) {
+                super();
+                trace.push(['constructor', new.target === selected, args.length]);
+                if (fail) throw sentinel;
+            }
+        }
+        const selected = new Proxy(Script, {
+            construct(target, args, newTarget) {
+                trace.push(['construct', newTarget === selected, args.length]);
+                return Reflect.construct(target, args, newTarget);
+            },
+        });
+        let original = false;
+        try { node.addComponent(selected); } catch (error) { original = error === sentinel; }
+        const afterFailure = node.getComponents(Script).length;
+        fail = false;
+        const instance = node.addComponent(selected);
+        return { case: name, status: 'observed', trace, states: {
+            original, afterFailure, owner: instance.node === node,
+            same: node.getComponent(Script) === instance && node.getComponent(selected) === instance,
+        } };
+    }
 
     if (name === 'generated-native-construction') {
         class DerivedSprite extends Sprite {}

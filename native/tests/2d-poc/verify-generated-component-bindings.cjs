@@ -66,8 +66,15 @@ const construction = observed(native, 'generated-native-construction');
 assert.equal(construction.process.exitCode, 0);
 assert.deepEqual(construction.states, { detached: true, unique: true, same: true,
     directSubclassRejected: true, mountSubclassRejected: true });
+const scriptConstruction = observed(native, 'generated-script-construction');
+assert.deepEqual(scriptConstruction.trace, [
+    ['construct', true, 0], ['constructor', true, 0],
+    ['construct', true, 0], ['constructor', true, 0],
+]);
+assert.deepEqual(scriptConstruction.states, { original: true, afterFailure: 0, owner: true, same: true });
 console.log(JSON.stringify({
     source: native.sourceCommit, player: native.player.sha256, nativeSdk: native.engine.sha256, webSdk: web.engine.sha256,
     fixture: native.fixture.sha256, generated2d: sha256(generated), generatedScene: sha256(scene),
     methods, trace: mixed.trace, mixed: mixed.states, construction: construction.states,
+    scriptConstruction: scriptConstruction.states,
 }, null, 2));

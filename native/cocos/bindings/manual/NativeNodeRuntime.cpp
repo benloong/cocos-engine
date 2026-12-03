@@ -9353,8 +9353,15 @@ bool nodeAddComponent(Value setup, Value receiver, Value argument, Value& result
     if (!directComponentName(type, direct)) return false;
     if (truth(direct)) {
         if (!input("_createUIComponent", {direct}, result)) return false;
-    } else if (!construct(type, {}, type, result))
-        return false;
+    } else {
+        // addComponent invokes the selected constructor with no arguments and
+        // its own newTarget, including when it is a user's script class.
+        se::Value constructor;
+        root(type, constructor);
+        se::HandleObject instance(se::Object::createObjectWithConstructor(constructor.toObject()));
+        if (!instance) return false;
+        result = js(se::Value(instance));
+    }
     if (!result->InstanceOf(context(), type.As<v8::Object>()).To(&matches)) return false;
     if (!matches) {
         Value factory, thrown;
