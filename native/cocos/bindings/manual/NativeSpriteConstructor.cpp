@@ -934,11 +934,16 @@ bool createCenterAccessor(const Value &owner, const Value &center, const Value &
         !facade.create.toObject()->call({Value::Null}, nullptr, &getterHandler) ||
         !facade.create.toObject()->call({Value::Null}, nullptr, &setterHandler)) return false;
     se::HandleObject project(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {boundRead, facade.projection}));
-    return project && getterHandler.toObject()->defineOwnProperty("apply", Value(project)) &&
-           setterHandler.toObject()->defineOwnProperty("apply", boundWrite) &&
-           createSpriteAccessor(spriteAccessors.getterTarget, getterHandler, "get", getter) &&
-           createSpriteAccessor(spriteAccessors.setterTarget, setterHandler, "set", setter) &&
-           createSpriteDescriptor(getter, setter, descriptor);
+    se::HandleObject property(se::Object::createPlainObject());
+    // The live Object.defineProperties can observe descriptor key order.
+    if (!project || !property || !getterHandler.toObject()->defineOwnProperty("apply", Value(project)) ||
+        !setterHandler.toObject()->defineOwnProperty("apply", boundWrite) ||
+        !createSpriteAccessor(spriteAccessors.getterTarget, getterHandler, "get", getter) ||
+        !createSpriteAccessor(spriteAccessors.setterTarget, setterHandler, "set", setter) ||
+        !property->defineOwnProperty("configurable", Value(true)) || !property->defineOwnProperty("enumerable", Value(true)) ||
+        !property->defineOwnProperty("get", getter) || !property->defineOwnProperty("set", setter)) return false;
+    descriptor.setObject(property, true);
+    return true;
 }
 
 bool selectSpriteDefineProperties(Value &object, Value &method) {

@@ -488,7 +488,20 @@ function installSpriteInitFixture(cc, mode, override) {
                     trace.push('native');
                     return ++accesses === 1 ? true : backend;
                 } });
-                const value = call('centerRawBind', () => Reflect.apply(bind, local, []));
+                const defineProperties = Object.defineProperties, descriptorKeys = [];
+                let value;
+                try {
+                    Object.defineProperties = function (target, definitions) {
+                        check(this === Object && target === local._fillCenter, 'center defineProperties receiver and target');
+                        descriptorKeys.push(Object.keys(definitions.x), Object.keys(definitions.y));
+                        return Reflect.apply(defineProperties, this, [target, definitions]);
+                    };
+                    value = call('centerRawBind', () => Reflect.apply(bind, local, []));
+                } finally {
+                    Object.defineProperties = defineProperties;
+                }
+                equal(descriptorKeys, [['configurable', 'enumerable', 'get', 'set'], ['configurable', 'enumerable', 'get', 'set']],
+                    'center descriptor key order');
                 check(call('centerNativeSelection', () => value.x) === wide, 'center native result remains raw');
                 equal(trace, ['native', 'native', 'method', 'call'], 'center getter repeats native lookup');
                 define(local, '_native', { value: null });
