@@ -1,0 +1,236 @@
+{
+  "product": "870d7aef48",
+  "reference": "5ac7bb7d0b",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "reports": {
+        "gen": {
+          "file": "r3-sprite-render-entity-verified-gen-0/results.json",
+          "sha256": "a06035650ae054c3eff9291d2607af481da957bd6ce6d98df5fc01438a002774",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-sprite-render-entity-verified-query-0/results.json",
+          "sha256": "b321b82b152a2562a2723c50b59d49367709e9c124989eb2608bcfefe03c5502",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-sprite-render-entity-verified-surface-0/results.json",
+          "sha256": "136d6a6dfbd21adea634af25e9043bc252a9e751b3d80fbecbb9e621169af187",
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-sprite-render-entity-verified-full-0/results.json",
+          "sha256": "af95b9c42efd45432df14ad18251670f72ce71d93efa25c4671eb9f255928ecd",
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "5687bc25f4a5828ac8987eceb961d080d15606fb499eaa12189682b6fa705bcb",
+      "publicProperties": 296
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "reports": {
+        "gen": {
+          "file": "r3-sprite-render-entity-verified-gen-1/results.json",
+          "sha256": "de910b04d89ba19701f02586bca46a8123fee7a222095f573519e8f60462f8ea",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-sprite-render-entity-verified-query-1/results.json",
+          "sha256": "3003d11d8ff6a6bf8992c7c35b38a87cea9a7d22f6519137412c365542c029c4",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-sprite-render-entity-verified-surface-1/results.json",
+          "sha256": "5130d5c8c33f9999d98c9de4adbcf553fbc01ea5bf4b7225e3bfcb139b3a83de",
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-sprite-render-entity-verified-full-1/results.json",
+          "sha256": "071231cb37b39e4be456e11e7d6d1bca91fa40e4e8c3fa5e51e7648731b1d894",
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "f5415a428089d2af11b16d2636af204a01a8d888ad80f5b97f3bb2ebb4d21d96",
+      "publicProperties": 271
+    },
+    {
+      "build": "frame-probe-release",
+      "reports": {
+        "gen": {
+          "file": "r3-sprite-render-entity-verified-gen-2/results.json",
+          "sha256": "8b020502db222af798d7ae2aaa13e3b3fbca003582798f796b0890d7c85d9d9a",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-sprite-render-entity-verified-query-2/results.json",
+          "sha256": "6591874fa5944a1f31b46c6cb62696d82975ed07c6dbfbc951e09b38aa06d4bf",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-sprite-render-entity-verified-surface-2/results.json",
+          "sha256": "68381e71b624b0f907e1348b16111cc2df649ca18ab575794fd1b67fe9049e3f",
+          "cases": 1,
+          "observed": 1
+        }
+      },
+      "player": "aee29082fed765492fa14eb7242e7f86db946401e63cffba67719dcea5ee3507",
+      "publicProperties": 251
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+  "spriteFixtures": [
+    {
+      "profile": "current SDK constructor",
+      "file": "r3-sprite-render-entity-final-0.json",
+      "sha256": "a536dbd1203b438d8e7079529b93b3ce901eed6a979f27d25e724d4312ccd31d",
+      "reference": {
+        "file": "r3-sprite-render-entity-reference-0.json",
+        "sha256": "8761217d83e680eceabbd3437dadf0bb2933ecf05b6d35573bcd22cc682e712a"
+      },
+      "vmRuns": 2,
+      "scopes": 300,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+      "operations": true
+    },
+    {
+      "profile": "previous SDK constructor",
+      "file": "r3-sprite-render-entity-final-1.json",
+      "sha256": "23552634b62a77ab3ce4f291211f71c02b427a60045e39ed223b2e72fbece8d4",
+      "reference": {
+        "file": "r3-sprite-render-entity-reference-1.json",
+        "sha256": "3e045104be054679628bbe6b17211c3b0bcb17b7df7512c715ad91baef5b9c65"
+      },
+      "vmRuns": 2,
+      "scopes": 300,
+      "sdk": "c2775bf5bafb0bb2ffa9e8c1f105c5126d1e7795dfeb1da7fd5c51d062625101",
+      "operations": false
+    },
+    {
+      "profile": "public Sprite API",
+      "file": "r3-sprite-render-entity-public.json",
+      "sha256": "6d7ae82e90feabf958a0dde41489bf6b8d83db042c6dc9d29d90905f9db8abaa",
+      "reference": {
+        "file": "r3-sprite-shell-dispatch-public.json",
+        "sha256": "32c0ded04f08d5e409929ecb21c80cc892d789cb129d04062a5da195cb6bff85"
+      },
+      "vmRuns": 2,
+      "scopes": 320,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+      "operations": null
+    }
+  ],
+  "extra": [
+    {
+      "fixture": "restoration",
+      "file": "r3-sprite-render-entity-restoration.json",
+      "sha256": "bb7ef39ea86e4ea78ab98a2e19f7e15ebbef73fdc35ae44be7dfeee78a24a7c1",
+      "reference": {
+        "file": "r3-sprite-shell-dispatch-restoration.json",
+        "sha256": "5df3b879b580302659eb9a82f5066bf79d4ba7a5aa9bfb1d1a4d1905ed7ece23"
+      },
+      "vms": 2,
+      "scopes": 186,
+      "engineHits": []
+    },
+    {
+      "fixture": "node mounting",
+      "file": "r3-sprite-render-entity-add.json",
+      "sha256": "cc41ef65e8fb21a349f6e6197eb7edaadb9ac733a884255577878ebf4f04aae4",
+      "reference": {
+        "file": "r3-sprite-shell-dispatch-add.json",
+        "sha256": "b4976c3cb1a77bc90979e98b9396b05fe0cf2dfce9c1f070225ee9dd11dc8d90"
+      },
+      "vms": 2,
+      "scopes": 52,
+      "engineHits": [
+        "active-and-reentrant",
+        "empty-name",
+        "unknown-name",
+        "wrong-return",
+        "active-and-reentrant",
+        "empty-name",
+        "unknown-name",
+        "wrong-return"
+      ]
+    }
+  ],
+  "ownership": {
+    "file": "r3-sprite-render-entity-ownership.json",
+    "sha256": "611605370ba112690a24640a0d6f49e96ff8c4f8ef5b32400f2174dfe2ed5d51",
+    "reference": {
+      "file": "r3-sprite-shell-dispatch-ownership.json",
+      "sha256": "62eb737e6392c8263dba373a13068af66c587fa336f25d4e9683ea94845d58a7"
+    },
+    "vms": 2,
+    "checks": [
+      11,
+      11
+    ]
+  },
+  "strictCompile": {
+    "unit": "native/cocos/bindings/manual/NativeSpriteConstructor.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "file": "r3-sprite-render-entity-strict/entity.log",
+    "sha256": "b44512d5a8556d8cf07071b15983bc1d9368cff80fca6f575bbb36d5b8d66ea7"
+  },
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "spriteInit": "run-sprite-init.cjs <player> <SDK data> <output> ON --prototype-getter",
+    "spritePublic": "run-sprite-public-api.cjs <player> <SDK data> <output> ON"
+  },
+  "timing": {
+    "constructsPerSample": 128,
+    "samplesPerProcess": 9,
+    "rows": [
+      {
+        "label": "before",
+        "run": 1,
+        "medianMs": 28.139,
+        "file": "r3-sprite-render-entity-perf-before-1/timing.log",
+        "sha256": "0a5c1a03bf98a791ec7149894daaea1bbbd8eca3b241a0a9d0a4b806050a13b2"
+      },
+      {
+        "label": "before",
+        "run": 2,
+        "medianMs": 27.427,
+        "file": "r3-sprite-render-entity-perf-before-2/timing.log",
+        "sha256": "8299131b184ed01cd179de4c1ae09e770ebbf27859a30893ab096ff6a69f59d1"
+      },
+      {
+        "label": "after",
+        "run": 1,
+        "medianMs": 29.63,
+        "file": "r3-sprite-render-entity-perf-after-1/timing.log",
+        "sha256": "603818ea922cb0c7a8042994092dfb3afebeceefffe4f2bef444b55a4df30ebc"
+      },
+      {
+        "label": "after",
+        "run": 2,
+        "medianMs": 29.711,
+        "file": "r3-sprite-render-entity-perf-after-2/timing.log",
+        "sha256": "d4e63de2ab475f222cbc9e8c42714be63368e221e8288a550a99693fdc35b199"
+      }
+    ]
+  }
+}
