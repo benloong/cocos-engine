@@ -405,7 +405,6 @@ if (nativeDestruction) {
                 if (!(owner._objFlags & Destroying)) owner.emit(NodeEventType.COMPONENT_REMOVED, receiver);
             }
             if (event === 'release') {
-                clearRestoredNode(receiver);
                 receiver._destruct();
             }
             break;

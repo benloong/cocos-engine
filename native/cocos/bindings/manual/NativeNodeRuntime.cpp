@@ -1299,7 +1299,9 @@ bool releaseComponent(se::Object* wrapper, Value owner, bool onlyRemove) {
         if (ok) ok = flags->Int32Value(context()).To(&bits);
         if (ok && !(bits & static_cast<int32_t>(cc::CCObject::Flags::DESTROYING))) ok = dynamic(owner, "emit", {key("component-removed"), receiver}, ignored);
     }
-    if (ok && !onlyRemove) ok = clearRestoredComponent(receiver) && invokeComponentCleanupHook(wrapper, "_destruct");
+    // The public node field is still readable after removal. The default
+    // field destructor clears it; an override or a failed lookup can keep it.
+    if (ok && !onlyRemove) ok = invokeComponentCleanupHook(wrapper, "_destruct");
     if (!ok && catcher.HasCaught()) catcher.ReThrow();
     return ok;
 }
