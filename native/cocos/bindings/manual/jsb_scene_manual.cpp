@@ -1603,6 +1603,10 @@ SE_BIND_FUNC(componentFramePhase)
 
 bool componentActivation(se::State &s) {
     const auto &args = s.args();
+    if (args.empty()) {
+        activator.reset();
+        return true;
+    }
     if (args.size() != 3 || !args[2].isBoolean()) return false;
     auto *component = boundComponent(args[0]);
     if (args[2].toBoolean() && (!component || !args[1].isBoolean())) return false;

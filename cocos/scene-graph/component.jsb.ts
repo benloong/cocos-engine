@@ -215,6 +215,11 @@ if (nativeActivation) {
         throw new Error('Native component activation registration failed');
     }
     nativeFlagAccessors = typeof jsb.Node._componentFlags === 'function';
+    const reset = NodeActivator.prototype.reset;
+    NodeActivator.prototype.reset = function () {
+        reset.call(this);
+        if (this === legacyCC.director?._nodeActivator) jsb.Node._componentActivation();
+    };
     NodeActivator.prototype.activateNode = function (node, active) {
         activate(node, active);
         node.emit(NodeEventType.ACTIVE_IN_HIERARCHY_CHANGED, node);

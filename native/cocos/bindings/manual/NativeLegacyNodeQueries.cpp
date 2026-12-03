@@ -54,10 +54,12 @@ void findComponents(const v8::FunctionCallbackInfo<v8::Value>& info) {
             if (!component->InstanceOf(context(), info[1].As<v8::Object>()).To(&matches)) return;
         }
         if (!matches) continue;
-        Value flags;
-        int32_t bits;
-        if (!get(component, "_objFlags", flags) || !flags->Int32Value(context()).To(&bits)) return;
-        if (bits & static_cast<int32_t>(cc::CCObject::Flags::DESTROYED)) continue;
+        if (!nativeAPI->IsTrue()) {
+            Value flags;
+            int32_t bits;
+            if (!get(component, "_objFlags", flags) || !flags->Int32Value(context()).To(&bits)) return;
+            if (bits & static_cast<int32_t>(cc::CCObject::Flags::DESTROYED)) continue;
+        }
         if (!multiple) {
             info.GetReturnValue().Set(component);
             return;
