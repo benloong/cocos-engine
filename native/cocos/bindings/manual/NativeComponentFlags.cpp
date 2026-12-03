@@ -55,6 +55,7 @@ struct FlagAccessors {
     se::Value getterHandler;
     se::Value setterHandler;
     se::Value setters;
+    se::Value localEnabledGetters;
     se::Value weakGet;
     se::Value weakSet;
 };
@@ -254,6 +255,8 @@ bool makeStateDescriptor(ComponentStateProperty kind, const se::Value &native, b
         !descriptor->defineOwnProperty("configurable", se::Value(true)) ||
         (enumerable && !descriptor->defineOwnProperty("enumerable", se::Value(true))) ||
         !descriptor->defineOwnProperty("get", getter) || !descriptor->defineOwnProperty("set", setter)) return false;
+    if (kind == ComponentStateProperty::LOCAL_ENABLED &&
+        !accessors.weakSet.toObject()->call({getter, native}, accessors.localEnabledGetters.toObject())) return false;
     result.setObject(descriptor, true);
     return true;
 }
@@ -296,8 +299,10 @@ bool initializeComponentFlagAccessors(se::Object *node) {
     accessors.box = object;
     accessors.sameValue = same;
     se::HandleObject map(se::Object::createObjectWithConstructor(weakMap.toObject()));
-    if (!map || !getFunction(map, "set", accessors.weakSet) || !getFunction(map, "get", accessors.weakGet)) return false;
+    se::HandleObject localEnabled(se::Object::createObjectWithConstructor(weakMap.toObject()));
+    if (!map || !localEnabled || !getFunction(map, "set", accessors.weakSet) || !getFunction(map, "get", accessors.weakGet)) return false;
     accessors.setters.setObject(map, true);
+    accessors.localEnabledGetters.setObject(localEnabled, true);
     return true;
 }
 
@@ -427,13 +432,29 @@ bool getLocalComponentEnabled(const Value &native, const Value &receiver,
     return readComponentGetter(accessors.localEnabled, native, receiver, result, raiseTypeError);
 }
 
-bool getComponentEnabled(const Value &receiver, bool inHierarchy, ComponentAccessorValue &result) {
-    result.captured = true;
-    if (!captureProperty(receiver, "_enabled", result.value)) return false;
+bool getComponentEnabled(const Value &receiver, bool inHierarchy, ComponentAccessorValue &result, bool (*raiseTypeError)(const char *)) {
+    Value native;
+    if (!receiver.toObject()->isProxy()) {
+        // Only a still-installed engine getter can reuse its original native
+        // prototype. An override or inherited accessor takes the live read.
+        Value descriptor, own, getter;
+        if (!accessors.descriptor.toObject()->call({receiver, Value("_enabled")}, nullptr, &descriptor)) return false;
+        if (descriptor.isObject() &&
+            (!accessors.hasOwn.toObject()->call({Value("get")}, descriptor.toObject(), &own) ||
+             (own.isBoolean() && own.toBoolean() && !descriptor.toObject()->getProperty("get", &getter)))) return false;
+        if (getter.isObject() && !accessors.weakGet.toObject()->call({getter}, accessors.localEnabledGetters.toObject(), &native)) return false;
+    }
+    if (native.isObject()) {
+        if (!getLocalComponentEnabled(native, receiver, result, raiseTypeError)) return false;
+    } else {
+        result.captured = true;
+        if (!captureProperty(receiver, "_enabled", result.value)) return false;
+    }
     if (!inHierarchy) return true;
-    bool truthy = false;
-    if (!slotTruthy(result.value, truthy)) return false;
+    bool truthy = result.value.isBoolean() && result.value.toBoolean();
+    if (result.captured && !slotTruthy(result.value, truthy)) return false;
     if (!truthy) return true;
+    result.captured = true;
     if (!captureProperty(receiver, "node", result.value) || !slotTruthy(result.value, truthy)) return false;
     if (!truthy) return true;
     // The short-circuit expression reads node again before accessing the owner.

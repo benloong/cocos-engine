@@ -40,7 +40,8 @@ bool getComponentNode(const se::Value &state, const se::Value &native, const se:
                       ComponentAccessorValue &result, bool (*raiseTypeError)(const char *message));
 bool getLocalComponentEnabled(const se::Value &native, const se::Value &receiver,
                               ComponentAccessorValue &result, bool (*raiseTypeError)(const char *message));
-bool getComponentEnabled(const se::Value &receiver, bool inHierarchy, ComponentAccessorValue &result);
+bool getComponentEnabled(const se::Value &receiver, bool inHierarchy, ComponentAccessorValue &result,
+                         bool (*raiseTypeError)(const char *message));
 bool setComponentNode(const se::Value &state, const se::Value &native, const se::Value &receiver,
                       const se::Value &arguments, bool (*raiseTypeError)(const char *message),
                       bool (*raiseError)(const char *message));

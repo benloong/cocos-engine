@@ -125,6 +125,13 @@ runCCObjectLifecycleCase = function (cc, name) {
         } finally {
             defineOne(native, 'isEnabled', enabledMethod);
         }
+        const localEnabled = describe(member, '_enabled');
+        try {
+            defineOne(member, '_enabled', { configurable: true, get () { return raw; } });
+            states.replacementEnabled = member.enabled === raw;
+        } finally {
+            defineOne(member, '_enabled', localEnabled);
+        }
         const hierarchy = describe(cc.Component.prototype, 'enabledInHierarchy').get;
         let reads = 0;
         const fake = {

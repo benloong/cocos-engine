@@ -11635,7 +11635,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         se::Value target;
         root(receiver, target);
         cc::bindings::ComponentAccessorValue enabled;
-        return cc::bindings::getComponentEnabled(target, kind == COMPONENT_HIERARCHY_GET, enabled) && projectComponentAccessor(enabled, result);
+        return cc::bindings::getComponentEnabled(target, kind == COMPONENT_HIERARCHY_GET, enabled, fail) && projectComponentAccessor(enabled, result);
     }
     if (kind == COMPONENT_HIERARCHY_GET) {
         if (!get(receiver, "_enabled", result)) return false;
