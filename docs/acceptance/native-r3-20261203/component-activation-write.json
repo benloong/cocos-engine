@@ -414,5 +414,83 @@
   "commands": {
     "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
     "ownership": "run-component-ownership.cjs <player> <SDK data> <output>"
+  },
+  "callerAccessorReuse": {
+    "product": "efcbe7dd91",
+    "reports": [
+      {
+        "build": "component-lifecycle-player-release",
+        "file": "r3-activation-state-cache-gen-0/results.json",
+        "sha256": "978da333e48105eb605241abd3e4cf8dba2055cad1c335126d5a0684b0bbf513",
+        "cases": 4,
+        "player": "57fe4a1665f6b8f539425fa4b6b71889b36dd39565596af0184770e27f36c5f5"
+      },
+      {
+        "build": "gpu-win-trace-lifecycle-release",
+        "file": "r3-activation-state-cache-gen-1/results.json",
+        "sha256": "19ea70cff74bce32098c256dda6e2f3775776582c647a4dec97395ddc6b250e6",
+        "cases": 4,
+        "player": "ff99dc5b8aa4881fc6a046b8c7303aba3a6eaf31969b9f5b826fe9c45f5ad50a"
+      },
+      {
+        "build": "frame-probe-release",
+        "file": "r3-activation-state-cache-gen-2/results.json",
+        "sha256": "4618f4951de083e795f8aa6c7b7ade94f2d45131c9e937d507a7594feb2a8db2",
+        "cases": 4,
+        "player": "77f707c6b30aecb6a871a88df5b4af0754a5a0142d40ede50dc9f260c7f23a60"
+      }
+    ],
+    "timing": [
+      {
+        "name": "before",
+        "process": 1,
+        "writesPerSample": 2000,
+        "medianMs": 26.37,
+        "file": "r3-activation-state-cache-before-1/timing.log",
+        "sha256": "c794d3bcf60398c677549f483a50d4b76278af9a39fc3e13317c05642cb141f0"
+      },
+      {
+        "name": "before",
+        "process": 2,
+        "writesPerSample": 2000,
+        "medianMs": 25.388,
+        "file": "r3-activation-state-cache-before-2/timing.log",
+        "sha256": "d556418ac09051aec9b5977dda8a6ff9690b0f5efdc13fff3a54ba76ea6e2fdc"
+      },
+      {
+        "name": "after",
+        "process": 1,
+        "writesPerSample": 2000,
+        "medianMs": 22.851,
+        "file": "r3-activation-state-cache-after-1/timing.log",
+        "sha256": "5ba84e5e899f9245c68eff9ec2187d4804792e38ad32a1c7a9051d8bd3a1e597"
+      },
+      {
+        "name": "after",
+        "process": 2,
+        "writesPerSample": 2000,
+        "medianMs": 23.002,
+        "file": "r3-activation-state-cache-after-2/timing.log",
+        "sha256": "5a514660f671456599e27bcc56ad3add57a154540f595d29a3cf008c6b46e6ba"
+      }
+    ],
+    "activation": {
+      "file": "r3-activation-state-cache-specific/results.json",
+      "sha256": "f714c1cb207406050a90c25026ab982afb01f07625dba87e65aa0631f1f68337"
+    },
+    "reentry": {
+      "file": "r3-activation-scope-cache-final/probe.log",
+      "sha256": "7764fb69c475e10c0f16b465d58bc0e0d096763528feb1db5f04d4b5c54652aa"
+    },
+    "vmRestart": {
+      "file": "r3-activation-state-cache-add.json",
+      "sha256": "b38273ec708dfab2e211451bf608156f865b7019be2acc8da1611a79dcc3b6f1",
+      "vms": 2,
+      "scopes": 52
+    },
+    "strictCompile": {
+      "file": "r3-activation-state-cache-strict/state.log",
+      "sha256": "2a96e55f25776a94fe19408232028ca820c3d564dbc774aa4a93714ce9ccfaf8"
+    }
   }
 }
