@@ -1,0 +1,256 @@
+{
+  "product": "c73c5abd64",
+  "reference": "df48e304d9",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "player": "aa2480d47d29e523da171ed96e8d26dcff2b392e4a39581ca3817e0c95233074",
+      "publicProperties": 296,
+      "reports": {
+        "gen": {
+          "file": "r3-restore-diagnostic-gen-0/results.json",
+          "sha256": "2dddc318544e9c93639a6cdc2310bcb7827a5de15373c043ba2417c31ef5d842",
+          "reference": {
+            "file": "r3-slot-replacement-gen-0/results.json",
+            "sha256": "73ef603a9168a6a608ad6cf0cf7367911cedbbd4e9bb20244f8a3e2e35ccc159"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-restore-diagnostic-query-0/results.json",
+          "sha256": "3186beb8f4eee180db57c45f63e158995d0e1d37bd8d177edf55a7c34dfc4e95",
+          "reference": {
+            "file": "r3-slot-replacement-query-0/results.json",
+            "sha256": "2a1b656d1022d26bf48ed8f7ab8aa63b70d54f32797e3b1042355ddd20fef5f6"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-restore-diagnostic-surface-0/results.json",
+          "sha256": "7b10b7a472d00422c790e422e092eb8ea83e844dddeef08faa15980a655b9a40",
+          "reference": {
+            "file": "r3-slot-replacement-surface-0/results.json",
+            "sha256": "e328ffb80750ab963f828195b7347706f13b59c5d9d6e3f5ecd0bc7ca8e8d153"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-restore-diagnostic-full-0/results.json",
+          "sha256": "e600ad356892d28f8a9d75882b8c8d79b1eb00742dfa5040d27946fbda8ede00",
+          "reference": {
+            "file": "r3-slot-replacement-full-0/results.json",
+            "sha256": "d0df40bce9c787aad301ccce824b601fe7747adc3c58a169c15e2fb535515a01"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "player": "a72bd9d439e2babb3469c5f2aa2d8c4e38a143d04a9b1f38fad581c3135cfef6",
+      "publicProperties": 271,
+      "reports": {
+        "gen": {
+          "file": "r3-restore-diagnostic-gen-1/results.json",
+          "sha256": "5e8e3d97fd0e3b5ab05ebe10cbc8c848c974a4228710f9e421fc3ba455534daa",
+          "reference": {
+            "file": "r3-slot-replacement-gen-1/results.json",
+            "sha256": "11c09d5b464d186c0b2e307de3cb2019f6e6263c805886617bf5db76499cbbc8"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-restore-diagnostic-query-1/results.json",
+          "sha256": "b57be59dc467aae4d7b3b8b4ea10dcae4df067d83111ff7e6b03be25a4b77867",
+          "reference": {
+            "file": "r3-slot-replacement-query-1/results.json",
+            "sha256": "f542cd61b7dbdecb617d76c3ae79e0567236ffcd5da0383b6c12c38d8356fec5"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-restore-diagnostic-surface-1/results.json",
+          "sha256": "f60bbf9a7fd063fbab9af2da105538a5aea5cba496063bbc9d1e44a5a9614f79",
+          "reference": {
+            "file": "r3-slot-replacement-surface-1/results.json",
+            "sha256": "d06af7ef0fd8d3a67de3c7acde51778720f082483051389724918a56e9d210eb"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-restore-diagnostic-full-1/results.json",
+          "sha256": "5941e03876bb58051db3b9b0f508ddf5c552d85fbf6b85dcc5d16a2076f1f860",
+          "reference": {
+            "file": "r3-slot-replacement-full-1/results.json",
+            "sha256": "421805177621c36fa92bf6f4e12bb0e375482674361491c7add94da1a244f187"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "frame-probe-release",
+      "player": "edbd8aa633ac8820034e9ff9c2660c2dfff5f05d0b472ccde8f24a32b4732210",
+      "publicProperties": 251,
+      "reports": {
+        "gen": {
+          "file": "r3-restore-diagnostic-gen-2/results.json",
+          "sha256": "c9c54597cf8e8466011077548d3c81b3d347802e1db7791718c4a0419e827ef5",
+          "reference": {
+            "file": "r3-slot-replacement-gen-2/results.json",
+            "sha256": "b33ddc5cc906707254d502b9de8b78e0405f3f911b0535de4ffce9551638157f"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-restore-diagnostic-query-2/results.json",
+          "sha256": "7ebb2b464cd4ea734563344dd19768db7aae421ef02eb288ac56e3ef565f727a",
+          "reference": {
+            "file": "r3-slot-replacement-query-2/results.json",
+            "sha256": "888870faec50da89240326b27fb8590252062123f49522e7ebfcc21ac575fc0f"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-restore-diagnostic-surface-2/results.json",
+          "sha256": "ea27665b790b016678a550429b897d90b36c86644bd74d2cc7ebe88b91dba993",
+          "reference": {
+            "file": "r3-slot-replacement-surface-2/results.json",
+            "sha256": "361a45ed81534957141be8eb5a974c9fd368bb98f6e44cdbf54233308b18cba4"
+          },
+          "cases": 1,
+          "observed": 1
+        }
+      }
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "fixtures": [
+    {
+      "profile": "Node component restoration, current SDK",
+      "file": "r3-restore-diagnostic-current-after.json",
+      "sha256": "ae0a6d85bd7ae553fee48189c9bb4362c0fec4b16cf1ee49a2a0bddb0a5ab318",
+      "reference": {
+        "file": "r3-restore-diagnostic-current-before.json",
+        "sha256": "8d127d9b617445b19625deba67a8e1d76694e8c8f0e22eaf3c6beef8ef76bba4"
+      },
+      "fixture": "c3748f9efe9a14b1d26103220d12167755fce188f5b4a094cdaa4f48041b68ff",
+      "vms": 2,
+      "scopes": 146,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "Node component restoration, previous SDK",
+      "file": "r3-restore-diagnostic-prior-after.json",
+      "sha256": "f11ebe4b1e42c5bd77358abebd9c4efa5886ab67608c790f32339bc99b85e3aa",
+      "reference": {
+        "file": "r3-restore-diagnostic-prior-before.json",
+        "sha256": "e168390ec949fb6e3b69e466a84aa090f57c59a9beb65d3f00cf273e5c1360fb"
+      },
+      "fixture": "c3748f9efe9a14b1d26103220d12167755fce188f5b4a094cdaa4f48041b68ff",
+      "vms": 2,
+      "scopes": 146,
+      "sdk": "c2775bf5bafb0bb2ffa9e8c1f105c5126d1e7795dfeb1da7fd5c51d062625101"
+    },
+    {
+      "profile": "Prefab component replacement and rollback",
+      "file": "r3-restore-diagnostic-prefab-after.json",
+      "sha256": "ecfbc342ea5065ccd218d130a07800a2b4a15c57a775919f1f731b8bed2c4c6c",
+      "reference": {
+        "file": "r3-restore-diagnostic-prefab-before.json",
+        "sha256": "2117a7e6d1d3717ca3ff67f1d42283d343faccbf92b897de0c68bcd1fe2ab21e"
+      },
+      "fixture": "63dd2aa4f52f594540b6313239dc6d08cbe399d03b9c67f02d0caa2cdc967f63",
+      "vms": 2,
+      "scopes": 42,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "Prefab component fields",
+      "file": "r3-restore-diagnostic-fields-after.json",
+      "sha256": "fe12dd8dbdee238bcc22b45b88aac5f260e95b02f854d18b4070e7dfca60eb53",
+      "reference": {
+        "file": "r3-restore-diagnostic-fields-before.json",
+        "sha256": "560f510aa82cabcd048372128fcda127e2f377a81384feb1832560195d3dd723"
+      },
+      "fixture": "202131c1d19b7e993ea12979dad47ecd9e37ca86217d238e8dba532e7b949040",
+      "vms": 2,
+      "scopes": 38,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "Node addComponent including Editor setup",
+      "file": "r3-restore-diagnostic-addition-after.json",
+      "sha256": "cfee785ef1e1be2c54a64ea589dbc4826f4016b167d7d5ba97b97f57839f7bf8",
+      "reference": {
+        "file": "r3-restore-diagnostic-addition-before.json",
+        "sha256": "8e3b22676bc958968dbc5f52c21b5bb19679b316702cd29d514db72c54929885"
+      },
+      "fixture": "8203effb31d2a2181b0414762e12d7f2b97459024332f8f963fe447899a75a1c",
+      "vms": 2,
+      "scopes": 88,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    }
+  ],
+  "ownership": [
+    {
+      "suite": "component-ownership",
+      "file": "r3-restore-diagnostic-component-ownership-after.json",
+      "sha256": "4985437dd83a3f570f149e48c33f6cd79c43829057b1e39decb8effb02c2e67c",
+      "reference": {
+        "file": "r3-restore-diagnostic-component-ownership-before.json",
+        "sha256": "f88b48b3fde9e0cc9c234b438001b4d78f6a46738c44ef6f6149d53903b9c9cb"
+      },
+      "vms": 2,
+      "casesPerVM": 11
+    },
+    {
+      "suite": "prefab-ownership",
+      "file": "r3-restore-diagnostic-prefab-ownership-after.json",
+      "sha256": "9ab94288a533071271893361005cba0f924046840f8f8feaee1aafcf46d47ed5",
+      "reference": {
+        "file": "r3-restore-diagnostic-prefab-ownership-before.json",
+        "sha256": "d772d3f6b5e37d011922cacd51875a270f241b7e18cff8763e8bee6fc841da47"
+      },
+      "vms": 2,
+      "casesPerVM": 4
+    }
+  ],
+  "strictCompile": {
+    "unit": "native/cocos/bindings/manual/NativeComponentMount.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-",
+      "/DCC_NATIVE_DIRECTOR=1"
+    ],
+    "response": {
+      "file": "r3-node-add-se-strict/mount.rsp",
+      "sha256": "932eff74afd05868f951a63c2d4ae34f3c4045c747d78e4d9bc3574d144a4923"
+    },
+    "file": "r3-restore-diagnostic-strict.log",
+    "sha256": "98dc1424f4902d5d525fe3ae3d580ef2004b391bcfa4541e25f98c0ae1a857a4"
+  },
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "restore": "run-node-component-restore.cjs <player> <SDK data> <output> ON",
+    "prefab": "run-prefab-topology.cjs <player> <SDK data> <output> ON --baseline",
+    "fields": "run-prefab-component-fields.cjs <player> <SDK data> <output> ON --baseline",
+    "addition": "run-node-add-component.cjs <player> <SDK data> <output> ON --baseline",
+    "ownership": "run-{component,prefab-plan}-ownership.cjs <player> <SDK data> <output>"
+  },
+  "remainingAdapter": "Current SDK restore diagnostics use se for message construction and the live Error constructor. NativeNodeRuntime still captures exceptions for rollback and throws the original script value. Legacy SDKs retain manual restoration."
+}
