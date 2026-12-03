@@ -422,9 +422,54 @@ function installSpritePublicAPIFixture(cc, mode) {
             check(write.name === 'writeNativeColor' && write.length === 2 &&
                 detach.name === 'detachNativeColor' && detach.length === 1, 'color callback signatures');
             packed = 0x05040302;
-            const standalone = create({ _native: colorBackend });
+            const TypedBytes = globalThis.Uint8ClampedArray;
+            function ColorBytes (length) {
+                trace.push(['allocate-bytes', new.target === ColorBytes, length]);
+                return new TypedBytes(length);
+            }
+            let standalone;
+            try {
+                globalThis.Uint8ClampedArray = ColorBytes;
+                standalone = call('color-view-create-with-constructor', () => create({ _native: colorBackend }));
+            } finally {
+                globalThis.Uint8ClampedArray = TypedBytes;
+            }
+            check(standalone instanceof cc.Color && JSON.stringify(trace) === JSON.stringify([
+                ['allocate-bytes', true, 4], ['allocate-bytes', true, 4],
+            ]), 'color creation uses the live typed array constructor in order');
+            save('color-view-create-with-constructor');
             const binding = bindings.get(standalone);
             const bytes = binding.bytes;
+            const typedProxy = standalone._data;
+            const property = Symbol('raw color view property');
+            const get = Reflect.get;
+            try {
+                Reflect.get = function (target, key, receiver) {
+                    if (target === bytes && key === property) {
+                        check(this === Reflect && receiver === bytes, 'dynamic Reflect.get receives the typed target');
+                        return wide;
+                    }
+                    return arguments.length === 2 ? get(target, key) : get(target, key, receiver);
+                };
+                check(call('color-view-proxy-raw-get', () => typedProxy[property]) === wide && trace.join() === 'bits',
+                    'proxy trap returns the original Reflect result after one synchronization');
+                save('color-view-proxy-raw-get');
+            } finally {
+                Reflect.get = get;
+            }
+            Object.defineProperty(bytes, property, { configurable: true, value (first, second) {
+                check(this === bytes && arguments.length === 2 && first === raw && second === wide,
+                    'wrapped byte method keeps raw arguments and the typed receiver');
+                trace.push('method');
+                return wide;
+            } });
+            check(call('color-view-proxy-raw-method', () => Reflect.apply(typedProxy[property], null, [raw, wide])) === wide &&
+                trace.join() === 'bits,bits,method', 'proxy byte method preserves the original return');
+            save('color-view-proxy-raw-method');
+            check(call('color-view-proxy-fill', () => typedProxy.fill(7)) === typedProxy &&
+                JSON.stringify(trace) === JSON.stringify(['bits', 'bits', 'select-rgba', [7, 7, 7, 7]]),
+                'byte method returning the backing array returns the proxy and publishes');
+            save('color-view-proxy-fill');
             Object.defineProperty(binding, 'bytes', { configurable: true, get () { trace.push('bytes'); return bytes; } });
             check(call('color-view-observed-byte-storage', () => standalone.r) === 2 &&
                 trace.join() === 'bits,bytes,bytes,bytes,bytes', 'observable storage is read for every channel');

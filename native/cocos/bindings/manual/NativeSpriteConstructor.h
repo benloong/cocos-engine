@@ -12,9 +12,15 @@ bool installSpriteAtlasMethod(const se::Value &prototype, const se::Value &descr
 bool installSpriteMaterialSync(const se::Value &prototype, const se::Value &descriptors, bool (*raiseTypeError)(const char *));
 bool installSpriteMaterialRefresh(const se::Value &prototype, const se::Value &descriptors, bool (*raiseTypeError)(const char *));
 bool syncRendererMaterialViews(const se::Value &ownerSlot, bool (*raiseTypeError)(const char *));
-bool syncRendererColorView(const se::Value &bindingSlot, bool (*raiseTypeError)(const char *));
-bool publishRendererColorView(const se::Value &bindingSlot, bool (*raiseTypeError)(const char *));
-bool createRendererColorCallbacks(const se::Value &bindings, se::Value &write, se::Value &detach, bool (*raiseTypeError)(const char *));
+struct RendererColorViewTypes {
+    se::Value color;
+    se::Value base;
+    se::Value objectPrototype;
+    se::Value getPrototype;
+};
+bool configureRendererColorViews(const RendererColorViewTypes &types, const se::Value &bindings, const se::Value &writes,
+                                 se::Value &create, se::Value &write, se::Value &detach, bool (*raiseTypeError)(const char *));
+bool installRendererColorView(const se::Value &ownerSlot);
 bool installSpriteFieldAccessors(const se::Value &prototype, const se::Value &descriptors, const se::Value &metadata,
                                  const char *name, const char *field, const char *backend, bool (*raiseTypeError)(const char *),
                                  bool (*missingMath)());
@@ -27,7 +33,6 @@ struct SpriteShellOperations {
     const se::Value &getPrototype;
     const se::Value &construct;
     const se::Value &color;
-    bool (*installColor)(const se::Value &receiverSlot);
     bool (*installState)(const se::Value &receiverSlot);
     bool (*raiseTypeError)(const char *message);
 };

@@ -243,10 +243,6 @@ enum Method { FIELD,
               COLOR_FACTORY,
               COLOR_FROM_HEX,
               RECT_CLONE,
-              COLOR_VIEW_CREATE,
-              COLOR_VIEW_GET,
-              COLOR_VIEW_SET,
-              COLOR_VIEW_METHOD,
               COLOR_OWNER_GET,
               COLOR_OWNER_SET,
               COLOR_PUBLIC_GET,
@@ -641,7 +637,6 @@ se::Value cloneUIClass, cloneUIFactories;
 se::Value cloneComponentFactories;
 se::Value componentClasses, componentClassOperations, componentRestore, componentRestoreScope;
 se::Value prefabRuntime;
-se::Value colorBindings, colorWrites;
 se::Value maskFieldGet, maskFieldSet;
 se::Value renderEntityClass;
 se::Value materialViews;
@@ -1369,27 +1364,6 @@ bool initializeColor(Value receiver, const Arguments& arguments) {
 bool colorValue(const Arguments& arguments, Value& result) {
     return componentValue(js(componentColor), result) && initializeColor(result, arguments);
 }
-bool callColorView(Value binding, bool (*operation)(const se::Value&, bool (*)(const char*))) {
-    const auto slot = v8::Array::New(isolate(), 1);
-    if (!slot->CreateDataProperty(context(), 0, binding).FromMaybe(false)) return false;
-    se::Value wrapper;
-    root(slot, wrapper);
-    return operation(wrapper, fail);
-}
-bool syncColorView(Value binding) {
-    return callColorView(binding, cc::bindings::syncRendererColorView);
-}
-bool publishColorView(Value binding) {
-    return callColorView(binding, cc::bindings::publishRendererColorView);
-}
-bool colorData(Value view, Value bytes) {
-    Value object, method, ignored;
-    if (!objectMethod("defineProperty", object, method)) return false;
-    const auto property = descriptor();
-    property->CreateDataProperty(context(), key("writable"), v8::True(isolate())).Check();
-    property->CreateDataProperty(context(), key("value"), bytes).Check();
-    return call(method, object, {view, key("_data"), property}, ignored);
-}
 bool initializeRect(Value result, const Arguments& arguments) {
     const auto first = arguments.empty() ? undefined() : arguments[0];
     uint32_t index = 0;
@@ -1559,10 +1533,11 @@ bool cloneColor(const char* name, Value& result) {
     return get(js(componentColor), name, color) && dynamic(color, "clone", {}, result);
 }
 bool rendererColorView(Value receiver) {
-    Value create, color;
-    // A wrapper can first be exposed after C++ configured the component.
-    // Attach a native view without publishing constructor defaults to it.
-    return make(COLOR_VIEW_CREATE, "nativeColorView", 1, {}, create) && call(create, undefined(), {receiver}, color) && set(receiver, "_colorValue", color);
+    const auto slot = v8::Array::New(isolate(), 1);
+    if (!slot->CreateDataProperty(context(), 0, receiver).FromMaybe(false)) return false;
+    se::Value owner;
+    root(slot, owner);
+    return cc::bindings::installRendererColorView(owner);
 }
 bool entitySharedBuffer(Value receiver) {
     Value native, buffer, type, view;
@@ -1650,10 +1625,6 @@ bool installSpriteShell(Value prototype, Value descriptors, Value setup) {
         reflectPrototype,
         reflectConstruct,
         componentColor,
-        [](const se::Value& slot) {
-            Value receiver;
-            return js(slot).As<v8::Object>()->Get(context(), 0).ToLocal(&receiver) && rendererColorView(receiver);
-        },
         [](const se::Value& slot) {
             se::Value target;
             if (!slot.toObject()->getArrayElement(0, &target)) return false;
@@ -11377,34 +11348,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (kind == MASK_FIELD_GET && result->IsNullOrUndefined()) result = v8::Integer::New(isolate(), 0);
         return true;
     }
-    if (kind == COLOR_VIEW_CREATE) {
-        Value bytes, type, proxy;
-        if (!colorValue({}, result) || !colorBytes(bytes)) return false;
-        const auto binding = v8::Object::New(isolate()), box = v8::Object::New(isolate());
-        binding->CreateDataProperty(context(), key("owner"), arg(0)).Check();
-        binding->CreateDataProperty(context(), key("bytes"), bytes).Check();
-        if (!get(context()->Global(), "Proxy", type) || !get(binding, "bytes", bytes)) return false;
-        const auto handler = v8::Object::New(isolate());
-        if (!make(COLOR_VIEW_GET, "get", 2, {binding, box}, method) || !handler->CreateDataProperty(context(), key("get"), method).FromMaybe(false) || !make(COLOR_VIEW_SET, "set", 3, {binding}, method) || !handler->CreateDataProperty(context(), key("set"), method).FromMaybe(false) || !construct(type, {bytes, handler}, type, proxy) || !box->CreateDataProperty(context(), key("proxy"), proxy).FromMaybe(false)) return false;
-        return colorData(result, proxy) && dynamic(js(colorBindings), "set", {result, binding}, ignored);
-    }
-    if (kind == COLOR_VIEW_GET || kind == COLOR_VIEW_SET) {
-        Value binding, reflect;
-        if (!capture(1, binding) || !syncColorView(binding) || !get(context()->Global(), "Reflect", reflect) || !get(reflect, kind == COLOR_VIEW_GET ? "get" : "set", method)) return false;
-        if (kind == COLOR_VIEW_SET) return call(method, reflect, {arg(0), arg(1), arg(2), arg(0)}, result) && (!truth(result) || publishColorView(binding));
-        if (!call(method, reflect, {arg(0), arg(1), arg(0)}, result)) return false;
-        if (!result->IsObject() || !result.As<v8::Object>()->IsCallable() || arg(1)->StrictEquals(key("constructor"))) return true;
-        Value box;
-        return capture(2, box) && make(COLOR_VIEW_METHOD, "", 0, {binding, arg(0), result, arg(1), box}, result);
-    }
-    if (kind == COLOR_VIEW_METHOD) {
-        Value binding, target, selected, property, box, reflect, has, stringType, converted, writes;
-        if (!capture(1, binding) || !capture(2, target) || !capture(3, selected) || !capture(4, property) || !capture(5, box) || !syncColorView(binding) || !get(context()->Global(), "Reflect", reflect) || !get(reflect, "apply", method)) return false;
-        const auto args = v8::Array::New(isolate(), static_cast<int>(arguments.size()));
-        for (uint32_t i = 0; i < arguments.size(); ++i) args->CreateDataProperty(context(), i, arguments[i]).Check();
-        if (!call(method, reflect, {selected, target, args}, result) || !get(js(colorWrites), "has", has) || !get(context()->Global(), "String", stringType) || !call(stringType, undefined(), {property}, converted) || !call(has, js(colorWrites), {converted}, writes) || (truth(writes) && !publishColorView(binding))) return false;
-        return !result->StrictEquals(target) || get(box, "proxy", result);
-    }
     if (kind == COLOR_CONSTRUCT) {
         Value base, parent;
         if (!capture(1, base) || !call(js(reflectPrototype), undefined(), {arg(0)}, parent)) return false;
@@ -12027,7 +11970,7 @@ void initialize() {
         nativeMethods.clear();
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &cloneChildrenCallback, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &cloneChildrenCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         cc::bindings::resetScriptComponentClassIds();
         fieldCleanupJIT = true;
@@ -13638,15 +13581,14 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (!get(metadata, "colorView", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "valueTypes", value) || !configureComponentValues(value) || !get(setup, "bindings", value) || !value->IsObject()) return false;
-        root(value, colorBindings);
+        se::Value bindings, writes, create, write, detach;
+        root(value, bindings);
         if (!get(setup, "writes", value) || !value->IsObject()) return false;
-        root(value, colorWrites);
+        root(value, writes);
         const auto packet = v8::Object::New(isolate());
-        Value create;
-        se::Value write, detach;
-        if (!make(COLOR_VIEW_CREATE, "nativeColorView", 1, {}, create, true) ||
-            !cc::bindings::createRendererColorCallbacks(colorBindings, write, detach, fail) ||
-            !packet->CreateDataProperty(context(), key("create"), create).FromMaybe(false) ||
+        const cc::bindings::RendererColorViewTypes colorTypes{componentColor, componentValueType, objectPrototype, reflectPrototype};
+        if (!cc::bindings::configureRendererColorViews(colorTypes, bindings, writes, create, write, detach, fail) ||
+            !packet->CreateDataProperty(context(), key("create"), js(create)).FromMaybe(false) ||
             !packet->CreateDataProperty(context(), key("write"), js(write)).FromMaybe(false) ||
             !packet->CreateDataProperty(context(), key("detach"), js(detach)).FromMaybe(false)) return false;
         response = packet;
