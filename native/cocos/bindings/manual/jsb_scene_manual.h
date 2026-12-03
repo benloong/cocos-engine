@@ -53,6 +53,7 @@ bool getComponentBindingInfo(const se::Value &receiver, se::Value &result);
 bool mountComponent(Node *node, const se::Value &receiver, int32_t hooks, bool &attached);
     #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
 bool requestNodeDestruction(se::State &state);
+bool destroyNode(se::State &state);
     #endif
 } // namespace bindings
 } // namespace cc

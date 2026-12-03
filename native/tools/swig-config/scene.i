@@ -768,6 +768,9 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
     cc::bindings::requestNodeDestruction(s);
     return true;
 }
+%exception cc::Node::_destroyNode {
+    return cc::bindings::destroyNode(s);
+}
 %exception cc::Node::_createScriptComponent(const se::Value &setup, const se::Value &classes, const se::Value &install, const se::Value &target, const se::Value &arguments, const se::Value &newTarget) {
     return cc::bindings::constructScriptComponent(s.args()[0], s.args()[1], s.args()[2],
                                                   s.args()[3], s.args()[4], s.args()[5], s.rval());
@@ -830,6 +833,7 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
     void _readComponents(const se::Value &cachedVersion = se::Value::Undefined);
     void _mountComponent(const se::Value &receiver, int32_t mountHooks);
     bool _unmountComponent(const se::Value &receiver);
+    void _destroyNode(const se::Value &immediate);
     static void _requestDestruction();
     static void _requestDestruction(const se::Value &receiver, const se::Value &immediate);
 }

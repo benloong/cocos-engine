@@ -284,6 +284,65 @@ function installComponentPublicAPIFixture(cc, mode, legacyCleanup = false) {
             } finally {
                 Object.defineProperty(nodeType, '_requestDestruction', descriptor);
             }
+            const nodeProto = cc.Node.prototype;
+            const destroyNode = nodeProto.destroy, destroyNodeNow = nodeProto._destroyImmediate;
+            const nodeEntry = nodeProto._destroyNode;
+            results.push({ nodeDestroyShape: [destroyNode, destroyNodeNow, nodeEntry].map(fn => ({
+                name: fn.name, length: fn.length, hasConstructor: fn.prototype?.constructor === fn,
+            })) });
+            const deferredNode = new cc.Node('deferred Node request');
+            const immediateNode = new cc.Scene('immediate Scene request');
+            call('node-destroy-binding', () => {
+                check(nodeEntry.call(deferredNode, false) === true && nodeEntry.call(deferredNode, false) === false, 'Node queue and duplicate');
+                check(cc.isValid(deferredNode) && !cc.isValid(deferredNode, true), 'Node remains until flush');
+                check(request() === undefined && !cc.isValid(deferredNode), 'flush destroys the queued Node');
+                check(nodeEntry.call(immediateNode, true) === undefined && !cc.isValid(immediateNode), 'Scene inherits Node immediate request');
+            }); save('node-destroy-binding');
+            const rawNode = Object.getOwnPropertyDescriptor(BigInt.prototype, '_destroyNode');
+            let boxedNode = false;
+            const checkNodeReceiver = receiver => boxedNode ? typeof receiver === 'object' && receiver.valueOf() === wide : receiver === wide;
+            try {
+                Object.defineProperty(BigInt.prototype, '_destroyNode', { configurable: true, get() {
+                    'use strict';
+                    check(checkNodeReceiver(this), 'node getter receives the expected receiver');
+                    trace.push('get');
+                    return function (immediate) {
+                        'use strict';
+                        check(checkNodeReceiver(this) && arguments.length === 1, 'node method receiver and arity');
+                        trace.push(immediate ? 'immediate' : 'deferred');
+                        return raw;
+                    };
+                } });
+                call('node-destroy-borrowed', () => {
+                    check(destroyNode.call(wide, token) === raw && destroyNodeNow.call(wide, token) === undefined,
+                        'node destroy returns raw value and immediate discards it');
+                });
+                check(trace.join() === 'get,deferred,get,immediate', 'single lookup for each node destroy'); save('node-destroy-borrowed');
+                boxedNode = true;
+                call('node-destroy-constructor-alias', () => {
+                    check(destroyNode.prototype.constructor.call(wide) === raw, 'underlying constructor call boxes its receiver');
+                    check(destroyNodeNow.prototype.constructor.call(wide) === undefined, 'underlying immediate constructor ignores the result');
+                });
+                check(trace.join() === 'get,deferred,get,immediate', 'constructor aliases each make a single call');
+                save('node-destroy-constructor-alias');
+            } finally {
+                if (rawNode) Object.defineProperty(BigInt.prototype, '_destroyNode', rawNode); else delete BigInt.prototype._destroyNode;
+            }
+            call('node-destroy-construct', () => {
+                let constructed;
+                function Target() {}
+                Target.prototype._destroyNode = function (immediate) {
+                    check(arguments.length === 1, 'constructed node destroy arity');
+                    constructed = this;
+                    return immediate ? raw : token;
+                };
+                check(Reflect.construct(destroyNode, [wide], Target) === token &&
+                    Object.getPrototypeOf(constructed) === Target.prototype, 'node constructor honors object result and newTarget');
+                check(Reflect.construct(destroyNodeNow, [wide], Target) === constructed &&
+                    Object.getPrototypeOf(constructed) === Target.prototype, 'immediate node constructor returns the allocated receiver');
+            }); save('node-destroy-construct');
+            check(attempt('node-destroy-lookup-error', () => destroyNode.call({ get _destroyNode() { throw wide; } })).error === wide,
+                'node destroy preserves the lookup exception'); save('node-destroy-lookup-error');
             if (legacyCleanup) {
                 let flags = wide;
                 const wrapper = {

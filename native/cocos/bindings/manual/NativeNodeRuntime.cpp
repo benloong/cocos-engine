@@ -527,8 +527,6 @@ enum Method { FIELD,
               DIRECTOR_CONSTRUCTOR_CALL,
               ID_BOOTSTRAP,
               SCHEDULER_MAP,
-              NODE_PUBLIC_DESTROY,
-              NODE_PUBLIC_IMMEDIATE,
               NODE_DESTROY_CHILDREN,
               SCHEDULER_UNSCHEDULE_ALL,
               SCHEDULER_UNSCHEDULE_PRIORITY,
@@ -10067,11 +10065,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
             if (!args->CreateDataProperty(context(), i, arguments[i]).FromMaybe(false)) return false;
         return dynamic(value, "apply", {receiver, args}, result);
     }
-    if (kind == NODE_PUBLIC_DESTROY || kind == NODE_PUBLIC_IMMEDIATE) {
-        if (!dynamic(receiver, "_destroyNode", {v8::Boolean::New(isolate(), kind == NODE_PUBLIC_IMMEDIATE)}, value)) return false;
-        if (kind == NODE_PUBLIC_DESTROY) result = value;
-        return true;
-    }
     if (kind == NODE_DESTROY_CHILDREN) {
         Value children, child, length;
         if (!get(receiver, "_children", children) || !get(children, "length", length)) return false;
@@ -13627,7 +13620,13 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             Value sync;
             if (!get(batch, "sync", sync) || !tagAssetMethod(sync, NODE_SYNC, {}) || !installMember(proto, snapshot, "_onBatchCreated", NODE_BATCH, 1, false, NO_SETTER, {batch}, false, true)) return false;
         }
-        if (truth(value) && (!installMember(proto, snapshot, "destroy", NODE_PUBLIC_DESTROY, 0, false, NO_SETTER, {}, false, true) || !installMember(proto, snapshot, "_destroyImmediate", NODE_PUBLIC_IMMEDIATE, 0, false, NO_SETTER, {}, false, true) || !installMember(proto, snapshot, "destroyAllChildren", NODE_DESTROY_CHILDREN, 0, false, NO_SETTER, {}, true, true))) return false;
+        if (truth(value)) {
+            se::Value owner, members;
+            root(prototype, owner);
+            root(descriptors, members);
+            if (!cc::bindings::installNodeDestructionShell(owner, members, componentStateOperations()) ||
+                !installMember(proto, snapshot, "destroyAllChildren", NODE_DESTROY_CHILDREN, 0, false, NO_SETTER, {}, true, true)) return false;
+        }
         const struct {
             const char* name;
             Method kind;

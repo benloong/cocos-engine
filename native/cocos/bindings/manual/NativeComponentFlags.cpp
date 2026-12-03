@@ -1194,44 +1194,59 @@ bool installComponentPublicAdapters(const Value &prototype, const Value &descrip
 }
 
 namespace {
-bool prepareDestructionRequest(const Value &receiver, bool immediate, Value &invocation,
-                               bool (*raiseTypeError)(const char *)) {
-    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
-    Value ns, node, slot, method;
-    if (!captureProperty(global, "jsb", ns) || !captureStrictProperty(ns, "Node", node, raiseTypeError) ||
-        !captureStrictProperty(node, "_requestDestruction", slot, raiseTypeError) ||
-        !slot.toObject()->getArrayElement(0, &method)) return false;
-    if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
-    se::HandleObject arguments(se::Object::createArrayObject(2));
-    return arguments && arguments->defineOwnProperty("0", receiver) &&
-           arguments->defineOwnProperty("1", Value(immediate)) &&
-           makeStrictCall(method, node, Value(arguments), invocation);
-}
+enum class DestructionReceiver { COMPONENT, NODE, NODE_CONSTRUCTOR_ALIAS };
 
-bool readDestructionReceiver(const Value &invocation, Value &receiver) {
-    if (!invocation.toObject()->getArrayElement(1, &receiver)) return false;
+bool readDestructionReceiver(const Value &slot, Value &receiver) {
+    if (!slot.toObject()->getArrayElement(0, &receiver)) return false;
     if (receiver.isObject()) return true;
-    se::HandleObject slot(se::Object::createArrayObject(1));
     Value undefined(false);
-    if (!slot || !copyArgument(invocation, "1", Value(slot), "0") ||
-        (receiver.isUndefined() &&
-         !accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, Value(slot)}, nullptr, &undefined))) return false;
+    if (receiver.isUndefined() &&
+        !accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, slot}, nullptr, &undefined)) return false;
     // The original non-strict native callback boxes primitives and receives
     // the VM global object for undefined or null.
     if (receiver.isNull() || undefined.toBoolean()) {
         receiver.setObject(se::ScriptEngine::getInstance()->getGlobalObject());
         return true;
     }
-    return accessors.reflectApply.toObject()->call({accessors.box, Value::Undefined, Value(slot)}, nullptr, &receiver);
+    return accessors.reflectApply.toObject()->call({accessors.box, Value::Undefined, slot}, nullptr, &receiver);
+}
+
+bool prepareDestructionRequest(const Value &receiver, bool immediate, DestructionReceiver kind, Value &invocation,
+                               bool (*raiseTypeError)(const char *)) {
+    const bool isComponent = kind == DestructionReceiver::COMPONENT;
+    const char *methodName = isComponent ? "_requestDestruction" : "_destroyNode";
+    Value target = receiver;
+    Value arguments, slot, method;
+    if (!isComponent) {
+        if (!makeValueSlot(Value(immediate), arguments)) return false;
+        if (kind == DestructionReceiver::NODE_CONSTRUCTOR_ALIAS) {
+            Value boxed;
+            if (!readDestructionReceiver(receiver, boxed) || !makeValueSlot(boxed, target)) return false;
+        }
+    } else {
+        const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+        se::HandleObject pair(se::Object::createArrayObject(2));
+        Value boxed, ns;
+        if (!pair || !readDestructionReceiver(receiver, boxed) ||
+            !captureProperty(global, "jsb", ns) || !captureStrictProperty(ns, "Node", target, raiseTypeError) ||
+            !pair->defineOwnProperty("0", boxed) || !pair->defineOwnProperty("1", Value(immediate))) return false;
+        arguments.setObject(pair, true);
+    }
+    if (!captureStrictProperty(target, methodName, slot, raiseTypeError) ||
+        !slot.toObject()->getArrayElement(0, &method)) return false;
+    if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+    return makeStrictCall(method, target, arguments, invocation);
 }
 
 bool applyDestructionShell(se::State &state) {
     const auto &args = state.args();
-    if (args.size() != 4 || !args[3].isObject() || !accessors.stateOperations) return false;
-    Value receiver, invocation;
+    if (args.size() != 5 || !args[4].isObject() || !accessors.stateOperations) return false;
+    se::HandleObject receiver(se::Object::createArrayObject(1));
+    Value invocation;
     const bool immediate = args[0].toBoolean();
-    if (!readDestructionReceiver(args[3], receiver) ||
-        !prepareDestructionRequest(receiver, immediate, invocation, accessors.stateOperations->raiseTypeError)) return false;
+    const auto kind = static_cast<DestructionReceiver>(args[1].toUint32());
+    if (!receiver || !copyArgument(args[4], "1", Value(receiver), "0") ||
+        !prepareDestructionRequest(Value(receiver), immediate, kind, invocation, accessors.stateOperations->raiseTypeError)) return false;
     if (!immediate) {
         state.rval() = invocation;
         return true;
@@ -1244,12 +1259,14 @@ SE_BIND_FUNC(applyDestructionShell)
 
 bool constructDestructionShell(se::State &state) {
     const auto &args = state.args();
-    if (args.size() != 4 || !accessors.stateOperations) return false;
+    if (args.size() != 5 || !accessors.stateOperations) return false;
     const bool immediate = args[0].toBoolean();
+    const auto kind = static_cast<DestructionReceiver>(args[1].toUint32());
     se::HandleObject empty(se::Object::createArrayObject(0));
-    Value invocation, returned;
-    if (!empty || !accessors.reflectConstruct.toObject()->call({args[1], Value(empty), args[3]}, nullptr, &state.rval()) ||
-        !prepareDestructionRequest(state.rval(), immediate, invocation, accessors.stateOperations->raiseTypeError) ||
+    Value invocation, receiver, returned;
+    if (!empty || !accessors.reflectConstruct.toObject()->call({args[2], Value(empty), args[4]}, nullptr, &state.rval()) ||
+        !makeValueSlot(state.rval(), receiver) ||
+        !prepareDestructionRequest(receiver, immediate, kind, invocation, accessors.stateOperations->raiseTypeError) ||
         !accessors.reflectApply.toObject()->call({accessors.reflectApply, Value::Undefined, invocation}, nullptr,
                                                 immediate ? nullptr : &returned)) return false;
     if (returned.isObject()) state.rval() = returned;
@@ -1259,10 +1276,23 @@ SE_BIND_FUNC(constructDestructionShell)
 
 bool emptyDestructionShell(se::State &) { return true; }
 SE_BIND_FUNC(emptyDestructionShell)
-} // namespace
 
-bool installComponentDestructionShell(const Value &prototype, const Value &descriptors, const Value &setup,
-                                      const ComponentStateOperations &operations) {
+bool createDestructionProxy(const Value &target, const Value &apply, const Value &construct,
+                            bool immediate, DestructionReceiver receiver, Value &result) {
+    Value bound, handler, constructTrap;
+    const se::ValueArray arguments{Value::Undefined, Value(immediate), Value(static_cast<uint32_t>(receiver))};
+    if (!accessors.bind.toObject()->call(arguments, apply.toObject(), &bound) ||
+        !createProjectedGetterHandler(bound, handler) ||
+        !accessors.bind.toObject()->call(arguments, construct.toObject(), &constructTrap) ||
+        !handler.toObject()->defineOwnProperty("construct", constructTrap)) return false;
+    se::HandleObject proxy(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {target, handler}));
+    if (!proxy) return false;
+    result.setObject(proxy, true);
+    return true;
+}
+
+bool installDestructionShells(const Value &prototype, const Value &descriptors, const Value *componentSetup,
+                              const ComponentStateOperations &operations) {
     accessors.stateOperations = &operations;
     se::HandleObject callbacks(se::Object::createPlainObject());
     Value apply, construct;
@@ -1276,26 +1306,39 @@ bool installComponentDestructionShell(const Value &prototype, const Value &descr
         if (!callbacks->defineFunction(name, _SE(emptyDestructionShell)) || !getFunction(callbacks, name, target) ||
             !target.toObject()->defineOwnProperty("name", Value(""), false, false, true)) return false;
         if (!preDestroy) {
-            Value bound, handler, constructTrap, instancePrototype;
-            const se::ValueArray arguments{Value::Undefined, Value(immediate)};
-            if (!accessors.bind.toObject()->call(arguments, apply.toObject(), &bound) ||
-                !createProjectedGetterHandler(bound, handler) ||
-                !accessors.bind.toObject()->call(arguments, construct.toObject(), &constructTrap) ||
-                !handler.toObject()->defineOwnProperty("construct", constructTrap) ||
+            const auto receiver = componentSetup ? DestructionReceiver::COMPONENT : DestructionReceiver::NODE;
+            Value proxy, alias, instancePrototype;
+            if (!createDestructionProxy(target, apply, construct, immediate, receiver, proxy) ||
                 !readProperty(target, "prototype", instancePrototype) || !instancePrototype.isObject()) return false;
-            se::HandleObject proxy(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {target, handler}));
-            if (!proxy || !instancePrototype.toObject()->defineOwnProperty("constructor", Value(proxy), true, false, true)) return false;
-            target.setObject(proxy, true);
+            alias = proxy;
+            // The original Node proxy exposed its non-strict target as the
+            // prototype constructor. Component exposed the function itself.
+            if (!componentSetup &&
+                !createDestructionProxy(target, apply, construct, immediate, DestructionReceiver::NODE_CONSTRUCTOR_ALIAS, alias)) return false;
+            if (!instancePrototype.toObject()->defineOwnProperty("constructor", alias, true, false, true)) return false;
+            target = proxy;
         }
         Value defined;
         return descriptor.toObject()->defineOwnProperty("value", target) &&
                accessors.reflectDefine.toObject()->call({prototype, Value(name), descriptor}, nullptr, &defined) &&
                defined.isBoolean() && defined.toBoolean();
     };
+    if (!install("destroy", false, false) || !install("_destroyImmediate", true, false)) return false;
+    if (!componentSetup) return true;
     Value preDestroy;
-    return install("destroy", false, false) && install("_destroyImmediate", true, false) &&
-           readProperty(setup, "nativePreDestroy", preDestroy) &&
+    return readProperty(*componentSetup, "nativePreDestroy", preDestroy) &&
            ((preDestroy.isObject() && preDestroy.toObject()->isFunction()) || install("_onPreDestroy", false, true));
+}
+} // namespace
+
+bool installComponentDestructionShell(const Value &prototype, const Value &descriptors, const Value &setup,
+                                      const ComponentStateOperations &operations) {
+    return installDestructionShells(prototype, descriptors, &setup, operations);
+}
+
+bool installNodeDestructionShell(const Value &prototype, const Value &descriptors,
+                                 const ComponentStateOperations &operations) {
+    return installDestructionShells(prototype, descriptors, nullptr, operations);
 }
 
 bool getComponentClassName(const Value &input, Value &result, bool (*raiseTypeError)(const char *)) {

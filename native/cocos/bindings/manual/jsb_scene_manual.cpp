@@ -1895,23 +1895,6 @@ bool installDestruction(se::State &s) {
 }
 SE_BIND_FUNC(installDestruction)
 
-bool destroyNode(se::State &s) {
-    auto *node = SE_THIS_OBJECT<cc::Node>(s);
-    if (!node || !cc::deferred::runtime() || s.args().size() != 1 || !s.args()[0].isBoolean()) return false;
-    const bool immediate = s.args()[0].toBoolean();
-    if (!node->isValid() || cc::deferred::isCommitting(node) || (!immediate && !cc::isObjectValid(node, true))) {
-        s.rval().setBoolean(false);
-        return true;
-    }
-    if (pendingNodes.find(node) == pendingNodes.end()) pendingNodes.emplace(node, se::Value(s.thisObject(), true));
-    if (immediate)
-        return node->destroyImmediate();
-    else
-        s.rval().setBoolean(node->destroy());
-    return true;
-}
-SE_BIND_FUNC(destroyNode)
-
 template <class T>
 bool createBoundComponent(se::State &s) {
     auto *component = cc::Component::create<T>();
@@ -1958,6 +1941,22 @@ bool retainMountedReceiver(cc::Component *component, se::Object *receiver) {
     return true;
 }
 } // namespace
+
+bool cc::bindings::destroyNode(se::State &s) {
+    auto *node = SE_THIS_OBJECT<cc::Node>(s);
+    if (!node || !cc::deferred::runtime() || s.args().size() != 1 || !s.args()[0].isBoolean()) return false;
+    const bool immediate = s.args()[0].toBoolean();
+    if (!node->isValid() || cc::deferred::isCommitting(node) || (!immediate && !cc::isObjectValid(node, true))) {
+        s.rval().setBoolean(false);
+        return true;
+    }
+    if (pendingNodes.find(node) == pendingNodes.end()) pendingNodes.emplace(node, se::Value(s.thisObject(), true));
+    if (immediate)
+        return node->destroyImmediate();
+    else
+        s.rval().setBoolean(node->destroy());
+    return true;
+}
 
 bool cc::bindings::requestNodeDestruction(se::State &s) {
     if (!cc::deferred::runtime()) return false;
@@ -2115,6 +2114,9 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     jsbVal.toObject()->getProperty("Node", &nodeVal);
 #if defined(CC_NATIVE_COMPONENT_API)
     if (!cc::bindings::initializeComponentViews()) return false;
+    se::Value nodeDestruction;
+    if (!__jsb_cc_Node_proto->getProperty("_destroyNode", &nodeDestruction) || !nodeDestruction.isObject() ||
+        !nodeDestruction.toObject()->defineOwnProperty("name", se::Value(""), false, false, true)) return false;
     // Static functions generated on the class template acquire the property name.
     // Keep the descriptor of the existing anonymous function used by older SDKs.
     for (const char *name : {"_componentBindingInfo", "_componentFlags", "_requestDestruction"}) {
@@ -2240,10 +2242,8 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     nodeVal.toObject()->defineFunction("_componentActivation", _SE(componentActivation));
     nodeVal.toObject()->defineFunction("_createUIComponent", _SE(createUIComponent));
     nodeVal.toObject()->defineFunction("_createSpriteComponent", _SE(createSpriteComponent));
-    __jsb_cc_Node_proto->defineFunction("_destroyNode", _SE(destroyNode));
     #if defined(CC_NATIVE_DIRECTOR)
     if (!cc::bindings::rememberComponentActivation(nodeVal.toObject(), componentActivation)) return false;
-    if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_destroyNode", destroyNode, true)) return false;
     #endif
 #endif
     nodeVal.toObject()->defineFunction("_setTempFloatArray", _SE(js_scene_Node_setTempFloatArray));
