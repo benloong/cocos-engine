@@ -3904,6 +3904,10 @@ bool copyNativeCloneComponent(void* data, const cc::Component* source, cc::Compo
     if (!nativeCloneValue(target, to)) return false;
     auto* wrapper = se::internal::getPrivate(isolate(), to);
     if (!retain_native_cloned_component(target, wrapper)) return false;
+    if (auto* sprite = cc::Component::cast<cc::Sprite>(target)) {
+        auto* original = se::NativePtrToObjectMap::findFirst(const_cast<cc::Component*>(source));
+        if (!cc::bindings::synchronizeClonedSprite(*sprite, original, wrapper)) return false;
+    }
     if (!copyNativeCloneViews(target, to)) return false;
     const auto from = nativeCloneSource(source);
     if (!from->IsObject()) return true;

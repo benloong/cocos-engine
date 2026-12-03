@@ -253,8 +253,18 @@ function installComponentLifecycle(cc, componentAPI, requireActivation, verifyFr
             checks.inheritedOrder = inheritedMatches.length === 2 && inheritedMatches[0] === s && inheritedMatches[1] === child;
             const frameAsset = new cc.SpriteFrame();
             c.spriteFrame = frameAsset;
+            c.type = Sprite.Type.FILLED;
+            c.fillType = Sprite.FillType.VERTICAL;
+            c.fillStart = 0.1;
+            c.fillRange = 0.3;
+            c.sizeMode = Sprite.SizeMode.CUSTOM;
+            c.trim = false;
+            c.grayscale = true;
             const copy = cc.instantiate(host);
-            checks.assetIdentity = copy.getComponent(Sprite).spriteFrame === frameAsset && copy.getComponent(Sprite) !== c;
+            const copiedSprite = copy.getComponent(Sprite);
+            checks.assetIdentity = copiedSprite.spriteFrame === frameAsset && copiedSprite !== c;
+            checks.cloneSpriteFields = ['type', 'fillType', 'fillStart', 'fillRange', 'sizeMode', 'trim', 'grayscale']
+                .every(field => copiedSprite[field] === c[field]);
             copy.destroy();
             const before = host._readComponents().length;
             class Broken extends Component { constructor() { super(); throw Error('constructor failed'); } }

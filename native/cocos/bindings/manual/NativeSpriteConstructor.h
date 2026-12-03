@@ -6,8 +6,13 @@
 
 #include <functional>
 
+namespace cc {
+class Sprite;
+}
+
 namespace cc::bindings {
 bool registerSpriteConstructor(se::Object *global);
+bool synchronizeClonedSprite(const Sprite &sprite, se::Object *source, se::Object *wrapper);
 bool configureSpriteBackendFacade(const se::Value &calls, const se::Value &backend);
 bool installSpriteCenterMethods(const se::Value &prototype, const se::Value &descriptors);
 bool installSpriteAtlasMethod(const se::Value &prototype, const se::Value &descriptors, const se::Value &metadata,

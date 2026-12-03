@@ -595,6 +595,8 @@ R3 保持实施中。Sprite 销毁的异常保存与重抛仍由 NativeNodeRunti
 
 组合夹具按 Web 实测修正继承查询的断言时机。已注册基类在派生类注册前保持封闭，只返回精确类型。派生类注册后，首项和多项查询涵盖派生实例，并保持组件顺序。HTML5 Chromium 和三种 Windows Release 配置的查询结果一致。修正后的组合夹具在两个玩家上通过了原生数组顺序、继承查询与其他组件 API 断言，随后仍在 `reference-ready-at-onLoad` 失败。诊断确认源 Sprite 的 `fillRange` 为 0.375，克隆后变为 0，两个组件引用均指向正确的克隆 Sprite。这一字段差异保留为未通过项。[注册前后查询和 Prefab 诊断](acceptance/native-r3-20261203/component-query-registration-order.json)
 
+Sprite 克隆完成原生状态复制后，通过原有 se 更新已经创建的 JSB 字段。此前 C++ 克隆的 `fillRange` 已是 0.375，JSB 字段仍保留构造时的 0。填充起点和范围在源 JS 数值与 Native 存储一致时保留原有 Number 精度。两个 SDK 的 Director 开启配置均通过七个 Sprite 字段、资源身份和 `reference-ready-at-onLoad`，仅组件配置通过整个夹具。独立帧分派检查通过。旧组合夹具在 Director 开启时仍依赖 TS 调度器的阶段标记，整项退出码保持失败，待接入对应的 Native 阶段观测。同步实现通过禁用 C++ RTTI 和异常的单独编译，内部访问器未新增脚本导出。[Sprite 克隆字段与帧检查](acceptance/native-r3-20261203/sprite-clone-shell-fields.json)
+
 ## 生成绑定与公开 API
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。

@@ -1,0 +1,187 @@
+{
+  "base": "native/tests/2d-poc/build",
+  "source": [
+    {
+      "file": "native/cocos/2d/components/Sprite.h",
+      "sha256": "363c19397ff00305b2302b58a984705b7ec58193a312bfa6fae78cc1fc38d990"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeNodeRuntime.cpp",
+      "sha256": "2c068e5f3045998f66efc3add91d24784138677077bfa4d178ae7786d833e8de"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeSpriteConstructor.cpp",
+      "sha256": "c5ca12a2dc8b95fcad195647d9c70d6d9af20a954f622e7f9316d5d958cc0b2e"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeSpriteConstructor.h",
+      "sha256": "a63e3007c407421916b21f8f9eaccc511b9e24a7c5103536a5ac85964cef8d39"
+    },
+    {
+      "file": "native/tests/2d-poc/component-lifecycle-fixture.js",
+      "sha256": "792df7a64510b4945fed075f7edeb801e74d20dc8b26eaf0f285424091851f05"
+    },
+    {
+      "file": "native/tests/2d-poc/verify-component-lifecycle.cjs",
+      "sha256": "3b2b26dcf8b3181d69ef2cf37b496e399cca6a7327f83f8866ddf63e100a820b"
+    }
+  ],
+  "prior": {
+    "file": "frame-baseline-YHxVdw/player.log",
+    "sha256": "9083e6ed7f787cf0668308fdc9f8a5cb6b6f030e2fed1b34e3402fbd4b6a0481",
+    "clone": {
+      "source": 0.375,
+      "clone": 0,
+      "peer": true,
+      "nativeSource": 0.375,
+      "nativeClone": 0.375,
+      "serialized": true
+    },
+    "load": {
+      "peer": true,
+      "lookup": true,
+      "range": 0
+    }
+  },
+  "builds": [
+    {
+      "label": "native-current",
+      "file": "frame-baseline-F7Ivun/player.log",
+      "sha256": "0c3022c0266089876f332c9ced9e19c5a81f4fd0424df7284e7887d9794d607f",
+      "binary": {
+        "file": "component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "sha256": "6cdf212b2148f98971d7b648d3772c578dc714b3db6b8f5f9151cd92a3ec76df"
+      },
+      "engine": {
+        "file": "r3-live-frame-release-data/src/cocos-js/cc.js",
+        "sha256": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5"
+      },
+      "option": "--component-scheduler",
+      "exit": 1,
+      "api": {
+        "directBinding": true,
+        "scriptIdentity": true,
+        "sealedQuery": true,
+        "ordered": true,
+        "nativeId": true,
+        "scriptId": true,
+        "serializedType": true,
+        "registration": true,
+        "className": true,
+        "construction": true,
+        "factory": true,
+        "prefabOverride": true,
+        "inheritedOrder": true,
+        "assetIdentity": true,
+        "cloneSpriteFields": true,
+        "rollback": true,
+        "restoreRollback": true
+      },
+      "checks": 14,
+      "outstandingAssertion": "The combined fixture wraps TypeScript scheduler phases. When Director runs the C++ scheduler, the old phase labels remain before-update. The callback order and phase behavior were also exercised by the independent frame-dispatch fixture."
+    },
+    {
+      "label": "native-previous-sdk",
+      "file": "frame-baseline-PO8OI5/player.log",
+      "sha256": "4ce9858bc48b7c310e993080c9ffd6df6785ce62107cf90289d5010e94ae61a6",
+      "binary": {
+        "file": "component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "sha256": "6cdf212b2148f98971d7b648d3772c578dc714b3db6b8f5f9151cd92a3ec76df"
+      },
+      "engine": {
+        "file": "r3-sprite-shell-final-data/src/cocos-js/cc.js",
+        "sha256": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+      },
+      "option": "--component-scheduler",
+      "exit": 1,
+      "api": {
+        "directBinding": true,
+        "scriptIdentity": true,
+        "sealedQuery": true,
+        "ordered": true,
+        "nativeId": true,
+        "scriptId": true,
+        "serializedType": true,
+        "registration": true,
+        "className": true,
+        "construction": true,
+        "factory": true,
+        "prefabOverride": true,
+        "inheritedOrder": true,
+        "assetIdentity": true,
+        "cloneSpriteFields": true,
+        "rollback": true,
+        "restoreRollback": true
+      },
+      "checks": 14,
+      "outstandingAssertion": "The combined fixture wraps TypeScript scheduler phases. When Director runs the C++ scheduler, the old phase labels remain before-update. The callback order and phase behavior were also exercised by the independent frame-dispatch fixture."
+    },
+    {
+      "label": "component-only",
+      "file": "frame-baseline-vH2lLz/player.log",
+      "sha256": "5dc5f1c7dd04e8ccea453f82fe91e9c6387079075c8c943eda15ee3b97905a5d",
+      "binary": {
+        "file": "gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "sha256": "fcd615d79ea8e60e1006b30800b0ea2b03363602b04968551edc84568257e740"
+      },
+      "engine": {
+        "file": "r3-live-frame-release-data/src/cocos-js/cc.js",
+        "sha256": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5"
+      },
+      "option": "--component-api",
+      "exit": 0,
+      "api": {
+        "directBinding": true,
+        "scriptIdentity": true,
+        "sealedQuery": true,
+        "ordered": true,
+        "nativeId": true,
+        "scriptId": true,
+        "serializedType": true,
+        "registration": true,
+        "className": true,
+        "construction": true,
+        "factory": true,
+        "prefabOverride": true,
+        "inheritedOrder": true,
+        "assetIdentity": true,
+        "cloneSpriteFields": true,
+        "rollback": true,
+        "restoreRollback": true
+      },
+      "checks": 14
+    }
+  ],
+  "compile": {
+    "file": "r3-sprite-clone-shell-verified-build.log",
+    "sha256": "a51ad03d5348e37a7eec3cde01d77886d5503f1d7167614e90c345057dbdb140"
+  },
+  "strict": {
+    "file": "r3-sprite-clone-shell-verified-strict.log",
+    "sha256": "e068f974e73a8a9973bd7fd450200f564c51083422bed03a6a76b89678682434",
+    "args": {
+      "file": "r3-sprite-clone-shell-strict.rsp",
+      "sha256": "a13e991c1166c6a246921dd9599a331fbd32d9a0abddadb0570493a9900b3dbc"
+    }
+  },
+  "generated": [
+    {
+      "file": "component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_2d_auto.h",
+      "sha256": "cac2d7e74a8072703eb6a6afbbce86bc749e1d61db14fcc33f1bdc3ab146afc1"
+    },
+    {
+      "file": "component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_2d_auto.cpp",
+      "sha256": "6e46e406118981c19615defb871d8da4cd3298251307c04d5f37d2f10e825c3a"
+    }
+  ],
+  "frame": {
+    "file": "r3-sprite-clone-shell-frame.json",
+    "sha256": "1500a46ed67847d4e2679db237b81e164594a12fb47b66663bb9539887f3fc6e",
+    "trace": {
+      "file": "frame-baseline-9wVuvb/player.log",
+      "sha256": "e8a43c71662c5736fa73ee512796d215a9bab4893fc15be195b81512eaa8e9ab"
+    },
+    "exit": 0
+  },
+  "command": "node native/tests/2d-poc/run-frame-baseline.cjs <player> <SDK data> <output> <option>"
+}

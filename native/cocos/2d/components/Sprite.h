@@ -112,6 +112,8 @@ public:
 #ifndef SWIG
     int32_t getType() const { return _type; }
     int32_t getFillType() const { return _fillType; }
+    bool isTrimmed() const { return _trim; }
+    bool isGrayscale() const { return _grayscale; }
 #endif
     void setSizeMode(int32_t sizeMode);
     RenderEntity *getRenderEntity() const override { return _entity.get(); }

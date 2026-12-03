@@ -882,11 +882,11 @@ bool dispatchSpriteShell(se::State &state) {
 }
 SE_BIND_FUNC(dispatchSpriteShell)
 
-bool readOwnSpriteMethod(const Value &descriptor, Value &method) {
+bool readOwnSpriteValue(const Value &descriptor, Value &value) {
     if (!descriptor.isObject()) return true;
     Value own;
     if (!facade.hasOwn.toObject()->call({Value("value")}, descriptor.toObject(), &own)) return false;
-    return !own.toBoolean() || descriptor.toObject()->getProperty("value", &method);
+    return !own.toBoolean() || descriptor.toObject()->getProperty("value", &value);
 }
 
 bool getReplaceableSpriteMethod(const Value &prototype, const Value &descriptors, const Value &name, Value &current) {
@@ -894,7 +894,7 @@ bool getReplaceableSpriteMethod(const Value &prototype, const Value &descriptors
     if (!frame.get.toObject()->call({descriptors, name}, nullptr, &expected)) return false;
     if (!expected.isObject()) return true;
     if (!spriteAccessors.describe.toObject()->call({prototype, name}, nullptr, &actual) ||
-        !readOwnSpriteMethod(expected, original) || !readOwnSpriteMethod(actual, selected)) return false;
+        !readOwnSpriteValue(expected, original) || !readOwnSpriteValue(actual, selected)) return false;
     if (!original.isObject() || !selected.isObject() || !original.toObject()->strictEquals(selected.toObject())) return true;
     if (!actual.toObject()->getProperty("configurable", &configurable)) return false;
     if (configurable.toBoolean()) current = actual;
@@ -2410,6 +2410,39 @@ bool installSpriteCenterMethods(const Value &prototype, const Value &descriptors
            functions.toObject()->defineFunction("set", _SE(writeSpriteCenter)) && functions.toObject()->getProperty("set", &spriteAccessors.centerSet) &&
            installSpriteCenterMethod(prototype, descriptors, "_bindFillCenter", true) &&
            installSpriteCenterMethod(prototype, descriptors, "_releaseFillCenterView", false);
+}
+
+bool synchronizeClonedSprite(const Sprite &sprite, se::Object *source, se::Object *wrapper) {
+    // Clone preparation creates the wrapper before copyCloneState runs.
+    // Refresh the serialized scalar fields from the finished native clone.
+    const Value receiver(wrapper);
+    const struct {
+        const char *name;
+        Value value;
+        bool preservePrecision{false};
+    } fields[]{
+        {"_type", Value(sprite.getType())},
+        {"_fillType", Value(sprite.getFillType())},
+        {"_fillStart", Value(sprite.getFillStart()), true},
+        {"_fillRange", Value(sprite.getFillRange()), true},
+        {"_sizeMode", Value(sprite.getSizeMode())},
+        {"_isTrimmedMode", Value(sprite.isTrimmed())},
+        {"_useGrayscale", Value(sprite.isGrayscale())},
+    };
+    for (const auto &field : fields) {
+        const Value name(field.name);
+        Value value = field.value;
+        if (source && field.preservePrecision) {
+            // Preserve the JS Number when it represents the same native float.
+            Value descriptor, original;
+            if (!spriteAccessors.describe.toObject()->call({Value(source), name}, nullptr, &descriptor) ||
+                !readOwnSpriteValue(descriptor, original)) return false;
+            if (original.isNumber() && static_cast<float>(original.toDouble()) == value.toDouble()) value = original;
+        }
+        Value written;
+        if (!facade.set.toObject()->call({receiver, name, value}, nullptr, &written) || !written.toBoolean()) return false;
+    }
+    return true;
 }
 
 bool installSpriteShellConstructor(const Value &prototype, const Value &descriptors, const Value &metadata,
