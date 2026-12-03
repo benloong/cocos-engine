@@ -36,6 +36,7 @@ struct SpriteAccessors {
     Value centerSet;
     bool (*raisePublicTypeError)(const char *){nullptr};
     bool (*missingMath)(){nullptr};
+    bool (*warnMissingAtlas)(unsigned){nullptr};
 };
 
 SpriteAccessors spriteAccessors;
@@ -1081,6 +1082,42 @@ bool writeSpriteClampedField(se::State &state) {
 }
 SE_BIND_FUNC(writeSpriteClampedField)
 
+bool changeSpriteFrameFromAtlas(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 4 || !args[0].isObject() || !args[3].isObject()) return false;
+    const auto &setup = args[0];
+    const auto &invocation = args[3];
+    Value owner, atlas, method, input, next;
+    bool hasAtlas = false;
+    if (!captureSpriteReceiver(invocation, owner) || !spritePropertyTruthy(owner, "_atlas", hasAtlas)) return false;
+    if (hasAtlas) {
+        return captureSpriteProperty(owner, "_atlas", atlas) && selectSpriteMethod(atlas, "getSpriteFrame", method) &&
+               firstSpriteArgument(invocation, input) && captureSpritePublicCall(atlas, method, input, next) &&
+               writeSpriteField(owner, "spriteFrame", next, spriteAccessors.raisePublicTypeError);
+    }
+
+    constexpr unsigned MISSING_ATLAS = 16377;
+    bool debug = false;
+    if (!spritePropertyTruthy(setup, "debug", debug)) return false;
+    if (!debug) return spriteAccessors.warnMissingAtlas(MISSING_ATLAS);
+    se::HandleObject warning(se::Object::createArrayObject(1));
+    return selectSpriteMethod(setup, "warn", method) && warning && warning->defineOwnProperty("0", Value(MISSING_ATLAS)) &&
+           invokeSpritePublicMethod(frame.undefinedArgument, method, Value(warning));
+}
+SE_BIND_FUNC(changeSpriteFrameFromAtlas)
+
+bool changeSpriteMaterialForDefine(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 3 || !args[2].isObject()) return false;
+    Value owner, backend, receiver, method;
+    bool absent = false;
+    if (!captureSpriteReceiver(args[2], owner) || !captureSpriteProperty(owner, "_native", backend) ||
+        !backend.toObject()->getArrayElement(0, &receiver) || !spriteValueIsNullish(backend, receiver, absent)) return false;
+    return absent || (selectSpriteMethod(backend, "refreshMaterial", method) &&
+                      invokeSpritePublicMethod(backend, method, frame.emptyArguments));
+}
+SE_BIND_FUNC(changeSpriteMaterialForDefine)
+
 bool createSpritePublicFieldAccessor(const Value &metadata, const char *name, const char *field, const char *backend, bool getter, Value &result) {
     Value reader, callback, bound, handler;
     const auto &target = getter ? spriteAccessors.getterTarget : spriteAccessors.setterTarget;
@@ -1306,6 +1343,46 @@ bool installSpriteFieldAccessors(const Value &prototype, const Value &descriptor
             (!createSpritePublicFieldAccessor(metadata, name, field, backend, false, replacement) || !current.toObject()->defineOwnProperty("set", replacement))) return false;
     }
     return spriteAccessors.define.toObject()->call({prototype, key, current}, nullptr, &installed) && installed.toBoolean();
+}
+
+namespace {
+
+bool installSpritePublicMethod(const Value &prototype, const Value &descriptors, bool atlas, const Value &metadata,
+                               bool (*raiseTypeError)(const char *)) {
+    const char *name = atlas ? "changeSpriteFrameFromAtlas" : "changeMaterialForDefine";
+    const Value key(name);
+    Value current, reader, handler, replacement, installed;
+    if (!getReplaceableSpriteMethod(prototype, descriptors, key, current)) return false;
+    if (!current.isObject()) return true;
+    spriteAccessors.raisePublicTypeError = raiseTypeError;
+    const auto &target = atlas ? spriteAccessors.setterTarget : spriteAccessors.getterTarget;
+    if (!facade.create.toObject()->call({Value::Null}, nullptr, &reader) ||
+        !reader.toObject()->defineFunction("apply", atlas ? _SE(changeSpriteFrameFromAtlas) : _SE(changeSpriteMaterialForDefine)) ||
+        !facade.create.toObject()->call({Value::Null}, nullptr, &handler)) return false;
+    if (atlas) {
+        se::HandleObject setup(se::Object::createArrayObject(1));
+        Value callback, bound;
+        if (!setup || !setup->defineOwnProperty("0", metadata) ||
+            !reader.toObject()->getProperty("apply", &callback) ||
+            !spriteAccessors.bind.toObject()->call({Value::Undefined, Value(setup)}, callback.toObject(), &bound) ||
+            !reader.toObject()->defineOwnProperty("apply", bound)) return false;
+    }
+    se::HandleObject prepare(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {target, reader}));
+    return prepare && handler.toObject()->defineOwnProperty("apply", Value(prepare)) &&
+           createSpriteAccessor(target, handler, name, replacement) && current.toObject()->defineOwnProperty("value", replacement) &&
+           spriteAccessors.define.toObject()->call({prototype, key, current}, nullptr, &installed) && installed.toBoolean();
+}
+
+} // namespace
+
+bool installSpriteAtlasMethod(const Value &prototype, const Value &descriptors, const Value &metadata,
+                              bool (*raiseTypeError)(const char *), bool (*warnMissingAtlas)(unsigned)) {
+    spriteAccessors.warnMissingAtlas = warnMissingAtlas;
+    return installSpritePublicMethod(prototype, descriptors, true, metadata, raiseTypeError);
+}
+
+bool installSpriteMaterialRefresh(const Value &prototype, const Value &descriptors, bool (*raiseTypeError)(const char *)) {
+    return installSpritePublicMethod(prototype, descriptors, false, Value::Undefined, raiseTypeError);
 }
 
 bool installSpriteCenterMethods(const Value &prototype, const Value &descriptors) {

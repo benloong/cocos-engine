@@ -251,9 +251,46 @@ function installSpritePublicAPIFixture(cc, mode) {
         const atlasOwner = { get _atlas() { trace.push('atlas'); return { get getSpriteFrame() { trace.push('select-frame'); return function (name) { trace.push(['frame-call', name]); return token; }; } }; },
             set spriteFrame(value) { trace.push(['frame-write', value === token]); } };
         call('atlas-selected', () => proto.changeSpriteFrameFromAtlas.call(atlasOwner, 'selected')); save('atlas-selected');
+        const liveAtlas = {
+            getSpriteFrame (name) {
+                check(this === liveAtlas && arguments.length === 1 && name === wide, 'atlas receives the raw first argument');
+                trace.push('raw-frame');
+                return wide;
+            },
+        };
+        let atlasReads = 0;
+        const rawAtlasOwner = {
+            get _atlas () { return atlasReads++ === 0 ? {} : liveAtlas; },
+            set spriteFrame (value) { check(value === wide, 'atlas writes the raw frame'); trace.push('raw-frame-write'); },
+        };
+        check(call('atlas-raw-frame', () => proto.changeSpriteFrameFromAtlas.call(rawAtlasOwner, wide, token)) === undefined &&
+            atlasReads === 2 && trace.join() === 'raw-frame,raw-frame-write', 'atlas selects the second read and writes through the public setter');
+        save('atlas-raw-frame');
         Object.defineProperty(atlasOwner, 'spriteFrame', { set() { throw raw; } });
         check(attempt('atlas-write-error', () => proto.changeSpriteFrameFromAtlas.call(atlasOwner, 'selected')).error === raw, 'atlas raw setter error'); save('atlas-error');
         const state = globalThis.__spriteDiagnosticState;
+        if (metadata) {
+            const debug = Object.getOwnPropertyDescriptor(metadata, 'debug');
+            const warn = Object.getOwnPropertyDescriptor(metadata, 'warn');
+            try {
+                Object.defineProperty(metadata, 'debug', { configurable: true, get () { trace.push('debug'); return true; } });
+                Object.defineProperty(metadata, 'warn', { configurable: true, get () {
+                    trace.push('warn');
+                    return function (id) {
+                        'use strict';
+                        check(this === undefined && arguments.length === 1 && id === 16377, 'warning uses the original receiver and ID');
+                        trace.push('warn-call');
+                        return wide;
+                    };
+                } });
+                check(call('atlas-debug-warning', () => proto.changeSpriteFrameFromAtlas.call({ _atlas: null })) === undefined &&
+                    trace.join() === 'debug,warn,warn-call', 'atlas warning return is ignored');
+                save('atlas-debug-warning');
+            } finally {
+                Object.defineProperty(metadata, 'debug', debug);
+                Object.defineProperty(metadata, 'warn', warn);
+            }
+        }
         if (state) {
             call('atlas-default-warning', () => proto.changeSpriteFrameFromAtlas.call({ _atlas: null }, 'unused'));
             const previous = state.ccWarn;
@@ -280,6 +317,22 @@ function installSpritePublicAPIFixture(cc, mode) {
         changed._customMaterial = token; changed._mask = { setType(value) { trace.push(['changed-mask', value]); } };
         call('material-reread-after-backend', () => proto._syncMaterial.call(changed)); save('material-reread');
         check(call('material-refresh', () => proto.changeMaterialForDefine.call(make())) === undefined, 'deprecated retained API return'); save('refresh');
+        const originalRefresh = Object.getOwnPropertyDescriptor(Symbol.prototype, 'refreshMaterial');
+        try {
+            Object.defineProperty(Symbol.prototype, 'refreshMaterial', {
+                configurable: true,
+                value () {
+                    'use strict';
+                    check(this === raw && arguments.length === 0, 'refresh receives the original Symbol');
+                    return wide;
+                },
+            });
+            check(call('material-refresh-primitive', () => proto.changeMaterialForDefine.call({ _native: raw }, wide)) === undefined,
+                'refresh keeps the primitive backend and ignores the return');
+        } finally {
+            if (originalRefresh) Object.defineProperty(Symbol.prototype, 'refreshMaterial', originalRefresh);
+            else delete Symbol.prototype.refreshMaterial;
+        }
         const host = new cc.Node('real-sprite-material'); host.active = false;
         const sprite = host.addComponent(cc.Sprite), actualMaterial = call('real-material-new', () => new cc.Material());
         call('real-material-set', () => { sprite.customMaterial = actualMaterial; });

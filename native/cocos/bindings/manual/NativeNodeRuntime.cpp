@@ -162,10 +162,8 @@ enum Method { FIELD,
               VEC3_STATIC_OPERATION,
               VEC3_INTERPOLATION,
               SPRITE_PUBLIC_GET,
-              SPRITE_PUBLIC_ATLAS,
               SPRITE_PUBLIC_MATERIAL_SET,
               SPRITE_PUBLIC_MATERIAL_SYNC,
-              SPRITE_PUBLIC_REFRESH,
               LABEL_PUBLIC_GET,
               LABEL_PUBLIC_FIELD_SET,
               LABEL_PUBLIC_BACKEND_GET,
@@ -7378,15 +7376,6 @@ bool spritePublicCall(Method kind, Object data, Value receiver, const Arguments&
     const Value input = arguments.empty() ? undefined() : arguments[0];
     result = undefined();
     if (kind == SPRITE_PUBLIC_GET) return get(receiver, field, result);
-    if (kind == SPRITE_PUBLIC_ATLAS) {
-        if (!get(receiver, "_atlas", value)) return false;
-        if (!truth(value)) {
-            if (!get(setup, "debug", value)) return false;
-            if (!truth(value)) return nativeReleaseWarning(16377, {});
-            return get(setup, "warn", method) && call(method, undefined(), {v8::Integer::New(isolate(), 16377)}, ignored);
-        }
-        return get(receiver, "_atlas", native) && dynamic(native, "getSpriteFrame", {input}, value) && set(receiver, "spriteFrame", value);
-    }
     if (kind == SPRITE_PUBLIC_MATERIAL_SET) return set(receiver, "_customMaterial", input) && dynamic(receiver, "_syncMaterial", {}, ignored);
     if (kind == SPRITE_PUBLIC_MATERIAL_SYNC) {
         if (!get(receiver, "_native", native)) return false;
@@ -7397,10 +7386,6 @@ bool spritePublicCall(Method kind, Object data, Value receiver, const Arguments&
             if (!value->IsNullOrUndefined() && !dynamic(value, "setType", {v8::Integer::New(isolate(), 3)}, ignored)) return false;
         }
         return syncMaterials(receiver);
-    }
-    if (kind == SPRITE_PUBLIC_REFRESH) {
-        if (!get(receiver, "_native", native)) return false;
-        return native->IsNullOrUndefined() || dynamic(native, "refreshMaterial", {}, ignored);
     }
     return false;
 }
@@ -7438,9 +7423,10 @@ bool installSpritePublic(Object prototype, Object descriptors, Value setup) {
         }
         if (!installMember(prototype, descriptors, entry.name, SPRITE_PUBLIC_GET, 0, true, entry.setter, {setup, key(entry.field)}, true, true)) return false;
     }
-    for (const auto& entry : {std::pair<const char*, Method>{"changeSpriteFrameFromAtlas", SPRITE_PUBLIC_ATLAS}, {"_syncMaterial", SPRITE_PUBLIC_MATERIAL_SYNC}, {"changeMaterialForDefine", SPRITE_PUBLIC_REFRESH}})
-        if (!installMember(prototype, descriptors, entry.first, entry.second, entry.second == SPRITE_PUBLIC_ATLAS ? 1 : 0, false, NO_SETTER, {setup, undefined(), undefined()}, true, true)) return false;
-    return true;
+    return cc::bindings::installSpriteAtlasMethod(owner, snapshot, metadata, fail,
+                                                [](unsigned id) { return nativeReleaseWarning(id, {}); }) &&
+           installMember(prototype, descriptors, "_syncMaterial", SPRITE_PUBLIC_MATERIAL_SYNC, 0, false, NO_SETTER, {setup, undefined(), undefined()}, true, true) &&
+           cc::bindings::installSpriteMaterialRefresh(owner, snapshot, fail);
 }
 bool installWidgetPublic(Object prototype, Object descriptors) {
     const auto adapt = [&](Value original, Method kind, const Arguments& captures, int length, Value& result) {
@@ -12108,7 +12094,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= VEC3_CONSTRUCT && kind <= VEC3_STATIC_STRICT_EQUALS) return vec3ValueCall(kind, data, receiver, arguments, result);
     if (kind == VEC3_STATIC_OPERATION) return vec3StaticCall(data, arguments, result);
     if (kind == VEC3_INTERPOLATION) return vec3InterpolationCall(data, arguments, result);
-    if (kind >= SPRITE_PUBLIC_GET && kind <= SPRITE_PUBLIC_REFRESH) return spritePublicCall(kind, data, receiver, arguments, result);
+    if (kind >= SPRITE_PUBLIC_GET && kind <= SPRITE_PUBLIC_MATERIAL_SYNC) return spritePublicCall(kind, data, receiver, arguments, result);
     if (kind >= LABEL_PUBLIC_GET && kind <= LABEL_PUBLIC_EMPTY_GET) return labelPublicCall(kind, data, receiver, arguments, result);
     if (kind >= GRAPHICS_PUBLIC_GET && kind <= GRAPHICS_PUBLIC_WARN) return graphicsPublicCall(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_SNAPSHOT && componentRestore.isObject()) return restoreSnapshot(receiver, result);
