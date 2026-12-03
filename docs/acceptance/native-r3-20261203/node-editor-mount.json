@@ -1,0 +1,200 @@
+{
+  "product": "d38c758192",
+  "reference": "1741ebb96b",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "player": "91e889d1722b622d73c015e4d71af47ee7ac4a0adb1d4bc6bb0da3acae0554be",
+      "publicProperties": 296,
+      "reports": {
+        "gen": {
+          "file": "r3-editor-add-gen-0/results.json",
+          "sha256": "8dadd93a97548c9ddabed30fe91a6c659ea9454a45d136145aaacd2f164feaec",
+          "reference": {
+            "file": "r3-add-diagnostic-gen-0/results.json",
+            "sha256": "8efea978d54f58685e1e32460e657358096deb8cfd287ae390860d3d07e7611f"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-editor-add-query-0/results.json",
+          "sha256": "4ebcdc3437fac4a8946847882ab4455060d7cc56a904c7d98de3d6f51f9053a3",
+          "reference": {
+            "file": "r3-add-diagnostic-query-0/results.json",
+            "sha256": "078fd3fb4da92a9fe63ed50e88f62a04c7a2ccf14fe360ce546aa54e08eb3501"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-editor-add-surface-0/results.json",
+          "sha256": "1f99d33ee2fb26c7467f2faa39638b809fd4c2b8f8e4e466ab6873143e6dd672",
+          "reference": {
+            "file": "r3-add-diagnostic-surface-0/results.json",
+            "sha256": "c652b198e0b34e9871122d6fee8aa2e411f4d5f0ae55c97a7d1d9cfba950c5b0"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-editor-add-full-0/results.json",
+          "sha256": "a5fc863623c65ef9ef40a41a4acbb98a84e84235d60f87674fd0fa5948cc008e",
+          "reference": {
+            "file": "r3-add-diagnostic-full-0/results.json",
+            "sha256": "184e52dd248e976fd79ee7efb416543fb14b53d3fbdc95d0a3d143dbcc9ec8b9"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "player": "0fb723888709e32be8bbe0eb51e7c986536167b172fc454e17265912e730d8b9",
+      "publicProperties": 271,
+      "reports": {
+        "gen": {
+          "file": "r3-editor-add-gen-1/results.json",
+          "sha256": "b3615e12178511702abdb48db2e4c020871934b9f4e3c2827a58dad5c48ddbc2",
+          "reference": {
+            "file": "r3-add-diagnostic-gen-1/results.json",
+            "sha256": "51b5c61f34d2f918d1f8d255110e3c08004c1c4c0dfadd0947d8a9b2eabbfdfa"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-editor-add-query-1/results.json",
+          "sha256": "13f4cbd941bdb9941f654257483faaa699684ef8a56ea9c3d3685c50f73a1812",
+          "reference": {
+            "file": "r3-add-diagnostic-query-1/results.json",
+            "sha256": "63e49d52f06ab7a4e3528aaf52bf02e58acc7e660103feb25229cdd8e54caae9"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-editor-add-surface-1/results.json",
+          "sha256": "4609bf86206d3798b47620cb01e7e25d9db6c32131faa43958afe9743bf08167",
+          "reference": {
+            "file": "r3-add-diagnostic-surface-1/results.json",
+            "sha256": "c1a3db9a9c69f30da0fca35bd72dd6b02236e72b2ad9eea7cc52832c58ff2b7e"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-editor-add-full-1/results.json",
+          "sha256": "f6cfc8cf0b946d4ef27b7319f2dec911a3d6b6022012eec190c42973e2ad593c",
+          "reference": {
+            "file": "r3-add-diagnostic-full-1/results.json",
+            "sha256": "4ecc227628bdced8f267439a02070b4da8564031320224cdd94b8552fca227cf"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "frame-probe-release",
+      "player": "d3f9be7c0d6b2db20106aab988292134ec3cd0fb9891bfd82fda8a7db121453b",
+      "publicProperties": 251,
+      "reports": {
+        "gen": {
+          "file": "r3-editor-add-gen-2/results.json",
+          "sha256": "e54fc4ac2c134a9796aa8231f497403a8274f23c063afb3c003a998be575114b",
+          "reference": {
+            "file": "r3-add-diagnostic-gen-2/results.json",
+            "sha256": "25dfd11b713a7fbf3eb82cf707bf8a319681b623af2bfeab0b37c1740ce091c7"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-editor-add-query-2/results.json",
+          "sha256": "c3ff9df2fd0095ba210947db1d304591c7f848a69a5f5e9d9583e27c9bf2421b",
+          "reference": {
+            "file": "r3-add-diagnostic-query-2/results.json",
+            "sha256": "d43c46c62f0c26918ba64018e6fd05d1b4b855ccb02f39f8b55d84bf0f597033"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-editor-add-surface-2/results.json",
+          "sha256": "8a647f1e7e5bd9afa03aebbf9ea62c209e6b36061ca67f5e3469309e2b950e2a",
+          "reference": {
+            "file": "r3-add-diagnostic-surface-2/results.json",
+            "sha256": "db2d0bdf189cfab1a236228bb4a392e7a38786da1bf723e90bea5b95c732df2c"
+          },
+          "cases": 1,
+          "observed": 1
+        }
+      }
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "fixtures": [
+    {
+      "profile": "Node addComponent, current SDK",
+      "file": "r3-editor-add-after.json",
+      "sha256": "d8dc017eb19f2e7579c885f7cf53e47a18f474b45a55a8b5ebf8f789600e1eb4",
+      "reference": {
+        "file": "r3-editor-add-before.json",
+        "sha256": "4c1675ca66d6c604178f9bc53a3d4e6ba7b50c397b65396bdbdaf38d0091ec07"
+      },
+      "fixture": "8203effb31d2a2181b0414762e12d7f2b97459024332f8f963fe447899a75a1c",
+      "vms": 2,
+      "scopes": 88,
+      "editorScopes": 8,
+      "engineCalls": [],
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "Node addComponent, previous SDK",
+      "file": "r3-editor-add-previous-after.json",
+      "sha256": "4597c1f816817a06152fe847d4a88431428ee7efe4edbfa17a299abc7f1b57ad",
+      "reference": {
+        "file": "r3-editor-add-previous-before.json",
+        "sha256": "ecbe80375c7e70063781315c2331e6291e08dbdb3aab4436b6a0a9c877c650f3"
+      },
+      "fixture": "8203effb31d2a2181b0414762e12d7f2b97459024332f8f963fe447899a75a1c",
+      "vms": 2,
+      "scopes": 88,
+      "editorScopes": 8,
+      "engineCalls": [],
+      "sdk": "c2775bf5bafb0bb2ffa9e8c1f105c5126d1e7795dfeb1da7fd5c51d062625101"
+    }
+  ],
+  "ownership": {
+    "file": "r3-editor-add-ownership-after.json",
+    "sha256": "db44451b7c77836cd7827e5fea786a392003612d72761b3801fb23a0f00e99b4",
+    "reference": {
+      "file": "r3-editor-add-ownership-before.json",
+      "sha256": "401154260b83aa55a0a53c2e61c9bc4780f418cd6ed609b960ac19c046345f99"
+    },
+    "fixture": "14427ea3b3fd69f2890c6bfa4639d8a08e38e8949e5933e0b1dffe2747c25b6f",
+    "vms": 2,
+    "cases": 11
+  },
+  "strictCompile": {
+    "unit": "native/cocos/bindings/manual/NativeComponentMount.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "file": "r3-editor-add-strict.log",
+    "sha256": "520100ce5c484fa2a6ea2fb22379bd5ae9552b3636729f06188c8905f442e506"
+  },
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "editor": "run-node-add-component.cjs <player> <SDK data> <output> ON --baseline",
+    "ownership": "run-component-ownership.cjs <player> <SDK data> <output>"
+  },
+  "remainingAdapter": "The fixture enables Editor behavior by replacing the Editor metadata in the Windows Release player. The default Editor branch shares the se addComponent path. NativeNodeRuntime retains legacy fallback for primitive receivers, absent class metadata, or nonstandard validation inputs. The existing adapter throws the raw exception returned by the Editor Error factory."
+}
