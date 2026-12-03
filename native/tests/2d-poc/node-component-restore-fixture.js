@@ -126,6 +126,59 @@ function installNodeComponentRestoreFixture(cc, mode) {
         } finally {
             game._isCloning = originalCloning;
         }
+
+        const shellState = host._shellState;
+        const cached = [];
+        Object.defineProperty(cached, 'version', { get () { trace.push('version'); return property; } });
+        const fresh = [];
+        let snapshot = cached;
+        host._shellState = function (slot, value) {
+            if (slot !== 1) return Reflect.apply(shellState, this, arguments);
+            check(this === host, 'snapshot cache receiver');
+            trace.push(arguments.length === 1 ? 'cache-read' : 'cache-write');
+            if (arguments.length === 1) return snapshot;
+            check(value === fresh, 'the exact fresh list is cached');
+            snapshot = value;
+        };
+        host._readComponents = function (version) {
+            check(this === host && arguments.length === 1 && version === property, 'read receives the raw snapshot version');
+            trace.push('read');
+            return 0n;
+        };
+        try {
+            check(call('snapshot-raw-version', () => host._components) === cached && trace.join() === 'cache-read,version,read', 'falsy fresh result reuses the cached snapshot');
+            results.push({ cachedSnapshot: trace.splice(0) });
+            fresh.filter = function (predicate) {
+                check(this === fresh && predicate.name === '' && predicate.length === 1, 'snapshot filter receiver and shape');
+                const renderRoot = { constructor: cc.RenderRoot2D, _native: { isCanvasDependency () { return wide; } } };
+                check(!predicate(renderRoot) && predicate(a), 'filter excludes only the Canvas-dependent root');
+                trace.push('filter');
+                return wide;
+            };
+            host._readComponents = () => fresh;
+            game._isCloning = true;
+            check(call('snapshot-raw-filter-result', () => host._components) === wide &&
+                trace.join() === 'cache-read,version,cache-write,filter', 'cache is published before filtering and result remains raw');
+            results.push({ filteredSnapshot: trace.splice(0) });
+        } finally {
+            delete host._shellState;
+            delete host._readComponents;
+            game._isCloning = originalCloning;
+        }
+
+        const stagedHost = node('raw staging');
+        let rawStaged;
+        stagedHost._shellState = function (slot, value) {
+            if (slot !== 0) return Reflect.apply(shellState, this, arguments);
+            if (arguments.length === 1) return rawStaged;
+            rawStaged = value;
+        };
+        const stagedFailure = attempt('scope-raw-staged-value', () => scope(() => {
+            stagedHost._components = wide;
+            check(stagedHost._components === wide, 'registered staging preserves the raw value');
+            throw sentinel;
+        }));
+        check(stagedFailure.error === sentinel && rawStaged === undefined, 'rollback clears raw staging and retains the exception');
         const writable = call('writable-view', () => host.getWritableComponents());
         const descriptors = ['push', 'splice'].map(name => { const value = Object.getOwnPropertyDescriptor(writable, name); return [value.enumerable, value.writable, value.configurable, value.value.length, value.value.name]; });
         check(call('writable-remove', () => writable.splice(1, 1))[0] === b && b.node === null && writable.length === 1, 'writable splice');

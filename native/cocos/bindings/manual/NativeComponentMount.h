@@ -85,4 +85,18 @@ struct ComponentRestoreScopeAdapters {
 
 bool runComponentRestoreScope(const se::Value &restore, const ComponentRestoreScopeAdapters &adapters, se::Value &resultSlot);
 
+struct ComponentSnapshotAdapters {
+    const se::Value &operations;
+    const se::Value &scope;
+    const se::Value &legacy;
+    const se::Value &serialization;
+    const se::Value &restore;
+    bool (*commit)(const se::Value &node);
+    bool (*raiseTypeError)(const char *message);
+};
+
+bool registerRestoredComponentList(const se::Value &node, const se::Value &listSlot, const ComponentSnapshotAdapters &adapters);
+bool readRestoredComponentList(const se::Value &node, const ComponentSnapshotAdapters &adapters, se::Value &resultSlot);
+bool snapshotRestoredComponentList(const se::Value &node, const ComponentSnapshotAdapters &adapters, se::Value &resultSlot);
+
 } // namespace cc::bindings

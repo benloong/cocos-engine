@@ -1914,7 +1914,7 @@ bool runtimeViews(Value owner) {
     return optional(owner, "_rememberShellViews", {}, ignored);
 }
 bool loopLength(Value list, uint32_t index, bool& inside);
-bool restoreRead(Value node, Value& result) {
+bool restoreReadLegacy(Value node, Value& result) {
     Value cached, version, fresh, ignored;
     if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 1)}, cached)) return false;
     version = undefined();
@@ -2274,7 +2274,25 @@ bool restoreCommit(Value node) {
     return ok;
 }
 Value restoreScope() { return componentRestoreScope.isObject() ? js(componentRestoreScope) : undefined(); }
+const cc::bindings::ComponentSnapshotAdapters& componentSnapshotAdapters() {
+    static const cc::bindings::ComponentSnapshotAdapters adapters{
+        componentClassOperations, componentRestoreScope, legacy, serializationState, componentRestore,
+        [](const se::Value& node) { return restoreCommit(js(node)); }, fail,
+    };
+    return adapters;
+}
+bool restoreRead(Value node, Value& result) {
+    if (!node->IsObject() || !componentClassOperations.isObject()) return restoreReadLegacy(node, result);
+    se::Value owner, returned;
+    root(node, owner);
+    return cc::bindings::readRestoredComponentList(owner, componentSnapshotAdapters(), returned) && restoreSlotValue(returned, result);
+}
 bool restoreSet(Value node, Value components) {
+    if (node->IsObject() && componentClassOperations.isObject()) {
+        se::Value owner, staged;
+        root(node, owner);
+        return packRestoreValue(components, staged) && cc::bindings::registerRestoredComponentList(owner, staged, componentSnapshotAdapters());
+    }
     Value ignored, has, previous;
     if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0), components}, ignored)) return false;
     const auto scope = restoreScope();
@@ -2283,6 +2301,11 @@ bool restoreSet(Value node, Value components) {
     return truth(has) || (dynamic(node, "_readComponents", {}, previous) && dynamic(scope, "set", {node, previous}, ignored));
 }
 bool restoreSnapshot(Value node, Value& result) {
+    if (canRestoreComponentsThroughSe(node) && legacy.isObject() && serializationState.isObject()) {
+        se::Value owner, returned;
+        root(node, owner);
+        return cc::bindings::snapshotRestoredComponentList(owner, componentSnapshotAdapters(), returned) && restoreSlotValue(returned, result);
+    }
     Value staged, has, game, cloning, active, method;
     if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0)}, staged)) return false;
     if (truth(staged)) {
@@ -2300,7 +2323,7 @@ bool restoreSnapshot(Value node, Value& result) {
             return true;
         }
     }
-    if (!restoreCommit(node) || !restoreRead(node, result) || !get(js(serializationState), "node", active)) return false;
+    if (!restoreCommit(node) || !restoreReadLegacy(node, result) || !get(js(serializationState), "node", active)) return false;
     if (!node->StrictEquals(active)) {
         if (!get(js(legacy), "game", game)) return false;
         cloning = undefined();
