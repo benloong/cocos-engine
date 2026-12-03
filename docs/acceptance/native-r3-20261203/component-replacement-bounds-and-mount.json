@@ -1,0 +1,231 @@
+{
+  "product": "df48e304d9",
+  "reference": "512e974abf",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "player": "c3a7016d170ac54104fc1e752454989aa3ec42019112df64c7b2b81f8e0acc00",
+      "publicProperties": 296,
+      "reports": {
+        "gen": {
+          "file": "r3-slot-replacement-gen-0/results.json",
+          "sha256": "73ef603a9168a6a608ad6cf0cf7367911cedbbd4e9bb20244f8a3e2e35ccc159",
+          "reference": {
+            "file": "r3-shared-se-iterator-gen-0/results.json",
+            "sha256": "186992cbaf4fef457ec46d436aaa61c2761d3bac94052978bfdf2a70e2b655f5"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-slot-replacement-query-0/results.json",
+          "sha256": "2a1b656d1022d26bf48ed8f7ab8aa63b70d54f32797e3b1042355ddd20fef5f6",
+          "reference": {
+            "file": "r3-shared-se-iterator-query-0/results.json",
+            "sha256": "aadc654115c9935d1ac5acea31da81121999142b47727b7d3901d09e3e8fa18b"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-slot-replacement-surface-0/results.json",
+          "sha256": "e328ffb80750ab963f828195b7347706f13b59c5d9d6e3f5ecd0bc7ca8e8d153",
+          "reference": {
+            "file": "r3-shared-se-iterator-surface-0/results.json",
+            "sha256": "0ac9a070b9262d53394ca83ad37b48f3ec8b6797d70300b8bc4882f2a12238bb"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-slot-replacement-full-0/results.json",
+          "sha256": "d0df40bce9c787aad301ccce824b601fe7747adc3c58a169c15e2fb535515a01",
+          "reference": {
+            "file": "r3-shared-se-iterator-full-0/results.json",
+            "sha256": "fe5680e33387189b4bd9f2812a97a705a2cd8a749c40bebe4564dca7d83c4976"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "player": "98f2def384e934c96861080bf7fa0106418ddd2a8ed09fe963d49735fc04047a",
+      "publicProperties": 271,
+      "reports": {
+        "gen": {
+          "file": "r3-slot-replacement-gen-1/results.json",
+          "sha256": "11c09d5b464d186c0b2e307de3cb2019f6e6263c805886617bf5db76499cbbc8",
+          "reference": {
+            "file": "r3-shared-se-iterator-gen-1/results.json",
+            "sha256": "f5687a185475fb604d313fa328aa5763ba7ab25603cee25a019d9fbebe451856"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-slot-replacement-query-1/results.json",
+          "sha256": "f542cd61b7dbdecb617d76c3ae79e0567236ffcd5da0383b6c12c38d8356fec5",
+          "reference": {
+            "file": "r3-shared-se-iterator-query-1/results.json",
+            "sha256": "2a7f5a2b9d199ee69880b2fe8b0627d6a53b006b7c30a16d6c1c020f1e89fb58"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-slot-replacement-surface-1/results.json",
+          "sha256": "d06af7ef0fd8d3a67de3c7acde51778720f082483051389724918a56e9d210eb",
+          "reference": {
+            "file": "r3-shared-se-iterator-surface-1/results.json",
+            "sha256": "f6951231e0355dcb7fcde2841e51878da78554cf77402eef0e9d72a6bde8d26f"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-slot-replacement-full-1/results.json",
+          "sha256": "421805177621c36fa92bf6f4e12bb0e375482674361491c7add94da1a244f187",
+          "reference": {
+            "file": "r3-shared-se-iterator-full-1/results.json",
+            "sha256": "1a47829a19614c467d1567856e57f88e9c253d9c8ed54389949ab784df3ea384"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "frame-probe-release",
+      "player": "31f7e69a2956cc8f935fdd8b44e10b90a053da5061874828c24f86b91ad815c5",
+      "publicProperties": 251,
+      "reports": {
+        "gen": {
+          "file": "r3-slot-replacement-gen-2/results.json",
+          "sha256": "b33ddc5cc906707254d502b9de8b78e0405f3f911b0535de4ffce9551638157f",
+          "reference": {
+            "file": "r3-shared-se-iterator-gen-2/results.json",
+            "sha256": "7311e133c2d0a0d3227c20eab8e867a99cbc87d54baf60273e89da88da9fcd33"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-slot-replacement-query-2/results.json",
+          "sha256": "888870faec50da89240326b27fb8590252062123f49522e7ebfcc21ac575fc0f",
+          "reference": {
+            "file": "r3-shared-se-iterator-query-2/results.json",
+            "sha256": "f34a8971fb1158629ba7860ce6eb10f2da08f311b7bf1dc3adb4bad090806deb"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-slot-replacement-surface-2/results.json",
+          "sha256": "361a45ed81534957141be8eb5a974c9fd368bb98f6e44cdbf54233308b18cba4",
+          "reference": {
+            "file": "r3-shared-se-iterator-surface-2/results.json",
+            "sha256": "0953f2658c26c5ab9e9a155ece6cc5ea42fdcd4dcdd11a3e9ba0815b2659bac4"
+          },
+          "cases": 1,
+          "observed": 1
+        }
+      }
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "fixtures": [
+    {
+      "profile": "Node component restoration, current SDK",
+      "file": "r3-slot-replacement-after.json",
+      "sha256": "ef797fcf8b5e2e29dab1fb87458012fc66bfbd3c84cd3274dd74835104c3faad",
+      "reference": {
+        "file": "r3-slot-replacement-before.json",
+        "sha256": "afba7141cadbdeac407c2ba9f0885753c7efefc4419f1a44cd23c36af17f4bea"
+      },
+      "fixture": "26a2044af7d7c25529cb1d3db521cc74abbc3a03a820f8f72f0c3fa4d0b3c501",
+      "vms": 2,
+      "scopes": 140,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "Node component restoration, previous SDK",
+      "file": "r3-slot-replacement-previous-after.json",
+      "sha256": "9bdc1a883372d124b82e60b03fe7bf270317acf5261fb4777c0d0a85a4caf726",
+      "reference": {
+        "file": "r3-slot-replacement-previous-before.json",
+        "sha256": "eefd325f26f58b6931abc79272f79f3c0b954ab09e16c1396aebeff2884e5e9c"
+      },
+      "fixture": "26a2044af7d7c25529cb1d3db521cc74abbc3a03a820f8f72f0c3fa4d0b3c501",
+      "vms": 2,
+      "scopes": 140,
+      "sdk": "c2775bf5bafb0bb2ffa9e8c1f105c5126d1e7795dfeb1da7fd5c51d062625101"
+    },
+    {
+      "profile": "Prefab component replacement and rollback",
+      "file": "r3-slot-replacement-prefab-after.json",
+      "sha256": "cbdfaef643bf147e6cc5f4b4f2320f61fbce6c66c4444e5067cfd7da943ea15e",
+      "reference": {
+        "file": "r3-slot-replacement-prefab-before.json",
+        "sha256": "ca0a003ba859d922e268ceddb6ff9b975d010ba4260913271f623ec8ebc46082"
+      },
+      "fixture": "63dd2aa4f52f594540b6313239dc6d08cbe399d03b9c67f02d0caa2cdc967f63",
+      "vms": 2,
+      "scopes": 42,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "Prefab component fields",
+      "file": "r3-slot-replacement-fields-after.json",
+      "sha256": "8731eddcb8b3eb556b7a219e9590eaf578dc398bab4ee101d7e953232b97f05c",
+      "reference": {
+        "file": "r3-slot-replacement-fields-before.json",
+        "sha256": "fc45839559129a2c3959049008569acc739d83cb9f2b2c48776288751ec89999"
+      },
+      "fixture": "202131c1d19b7e993ea12979dad47ecd9e37ca86217d238e8dba532e7b949040",
+      "vms": 2,
+      "scopes": 38,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "Node addComponent including Editor setup",
+      "file": "r3-slot-replacement-addition-after.json",
+      "sha256": "7679b05c016243a383b6bb7d7247ff04b5920bc7e807aa4aeccd7c6dc6a356d5",
+      "reference": {
+        "file": "r3-slot-replacement-addition-before.json",
+        "sha256": "d7c14199a640eb985acec9451df559ab9fc072a8acefbda26c0deea0b0d783e3"
+      },
+      "fixture": "8203effb31d2a2181b0414762e12d7f2b97459024332f8f963fe447899a75a1c",
+      "vms": 2,
+      "scopes": 88,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    }
+  ],
+  "strictCompile": {
+    "unit": "native/cocos/bindings/manual/NativeComponentMount.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-",
+      "/DCC_NATIVE_DIRECTOR=1"
+    ],
+    "response": {
+      "file": "r3-node-add-se-strict/mount.rsp",
+      "sha256": "932eff74afd05868f951a63c2d4ae34f3c4045c747d78e4d9bc3574d144a4923"
+    },
+    "file": "r3-slot-replacement-strict.log",
+    "sha256": "a4d539982c35c00580fb8e6db0efc9b66925b439a8b990c822989594f037d156"
+  },
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "restore": "run-node-component-restore.cjs <player> <SDK data> <output> ON",
+    "prefab": "run-prefab-topology.cjs <player> <SDK data> <output> ON --baseline",
+    "fields": "run-prefab-component-fields.cjs <player> <SDK data> <output> ON --baseline",
+    "addition": "run-node-add-component.cjs <player> <SDK data> <output> ON --baseline"
+  },
+  "remainingAdapter": "The active replacement path compares uint32 indices in C++ after preserving JavaScript number conversion and passes primitive mounting arguments through se. Legacy SDKs retain the original manual restore path. NativeNodeRuntime still creates replacement errors and captures exceptions during rollback."
+}
