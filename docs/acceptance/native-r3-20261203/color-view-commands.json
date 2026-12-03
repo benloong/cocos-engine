@@ -1,0 +1,289 @@
+{
+  "product": "149ca51645",
+  "reference": "2cb3f426c8",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "reports": {
+        "gen": {
+          "file": "r3-color-view-commands-gen-0/results.json",
+          "sha256": "1743c29d62ec6d7c107eb1fa663fc8919d413ab72affec1290a5d70efa7f18c7",
+          "reference": {
+            "file": "r3-color-channels-gen-0/results.json",
+            "sha256": "c1dfc06015613bdc6d2b8b0fb6bbcc5fb128b7c6fc2e758b5849bdf43ae5e7d8"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-color-view-commands-query-0/results.json",
+          "sha256": "bad1003296947e255ce8830385e81dbedab1655725c5a1e9c074d35e2cb9cdfe",
+          "reference": {
+            "file": "r3-color-channels-query-0/results.json",
+            "sha256": "665c6a204ae30884478483a03a85f9e8ed07aaec76d9d23ee6eb5ef353241de8"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-color-view-commands-surface-0/results.json",
+          "sha256": "a3bb602d1818c0c390d1f3b3c46100bb11d695e329ffd73add8d6d8d3eb1c5e4",
+          "reference": {
+            "file": "r3-color-channels-surface-0/results.json",
+            "sha256": "25d7b782dd00d9deb1290bfea503bfb2b3364ba1e0473a3892b4d33a50d88902"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-color-view-commands-full-0/results.json",
+          "sha256": "ff889b0e91625c5cac42a01df8489ef85f32db4f70d48b85dd6222ea6acb40eb",
+          "reference": {
+            "file": "r3-color-channels-full-0/results.json",
+            "sha256": "33d2162a860eef4b4b4b2c78f66fffe36e4382d126ed6804a95611d1fbc35efb"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "8391dfa869dc83473b8b5b34521f7a8341a714b85a7a51e1f4d33a8a465fd24f",
+      "publicProperties": 296
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "reports": {
+        "gen": {
+          "file": "r3-color-view-commands-gen-1/results.json",
+          "sha256": "a1ec1e1cebd7bbf51ddeae9eabd6234362074a352799c81c2b2bd68aa29e2f1e",
+          "reference": {
+            "file": "r3-color-channels-gen-1/results.json",
+            "sha256": "bbfad9b6f6fdc0925faaa6e60b7a9cc289d744d733e19f5d095900c9b088d583"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-color-view-commands-query-1/results.json",
+          "sha256": "cb2d0865d07fdcbbec762d897ca2fed17959723cf71a4e86734f36fcf1d38a74",
+          "reference": {
+            "file": "r3-color-channels-query-1/results.json",
+            "sha256": "395d6f4ec2c55d409b0a731dbc61b85a39a1921b16a7fc029cbc601ab767d354"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-color-view-commands-surface-1/results.json",
+          "sha256": "b08ebcf6b6f11ea66d4476e8ac78eec3144e21127be227add23941655bcb0bba",
+          "reference": {
+            "file": "r3-color-channels-surface-1/results.json",
+            "sha256": "eb54824cf6482391127bcb0a4f68601bce2d97973fc8499f8ee065cf347c2434"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-color-view-commands-full-1/results.json",
+          "sha256": "64bd71917afae000b72d0495b836de75e10fbe938528fc5064a01f07a18f9247",
+          "reference": {
+            "file": "r3-color-channels-full-1/results.json",
+            "sha256": "01bae9f2b5179a6246f349cd7c98f59a3ae93607e8fb7b3b73d222bf9389c9ba"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "2cb3bed44c7903a20c30c377a2f79b13b82b10f73ed7c8a98af93124f3cee296",
+      "publicProperties": 271
+    },
+    {
+      "build": "frame-probe-release",
+      "reports": {
+        "gen": {
+          "file": "r3-color-view-commands-gen-2/results.json",
+          "sha256": "09e6313610bf5ac62658d741d90c0b1a8acf5fea3d564a246447650e46bb3ef3",
+          "reference": {
+            "file": "r3-color-channels-gen-2/results.json",
+            "sha256": "8907f197ff8c31f0d09fdc432de348777e2ee63b5501e00bfe51a7be90e3bb07"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-color-view-commands-query-2/results.json",
+          "sha256": "65fcd95cf1ffe10da5747c9307a353b025949ac312ccefdff9fe334e9d9da6bc",
+          "reference": {
+            "file": "r3-color-channels-query-2/results.json",
+            "sha256": "32bac03d53bf64c744f297f250cb3c348964bc0b8035f976ff83233d9684beb9"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-color-view-commands-surface-2/results.json",
+          "sha256": "791062d6a06b03c7586dfe91ff41a28f7d3e8a857a644c8eb7813658bc13be80",
+          "reference": {
+            "file": "r3-color-channels-surface-2/results.json",
+            "sha256": "2b3d619bd5e4d24f61b1f122b123b1a416d1a1a16a62b14f68cede3a99ef5735"
+          },
+          "cases": 1,
+          "observed": 1
+        }
+      },
+      "player": "ce69207b41ba38d1dcdcb00a4a3efc16a7449e8d81ff071551ee83e9bb3b31ad",
+      "publicProperties": 251
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "fixtures": [
+    {
+      "profile": "Sprite public API, current SDK",
+      "file": "r3-color-view-commands-public-0-after.json",
+      "sha256": "a60cb6e7fddaeb2a34009619f9d0d0ec5b5378177de9ffff4ad18dee42abd61c",
+      "reference": {
+        "file": "r3-color-view-commands-public-0-before.json",
+        "sha256": "189ce70190e6a280c8851945e89e8c0ead1bbc1de99d94fa4bcafb9b120e37a2"
+      },
+      "fixture": "6157c1db88023121c082aa6795d95b86755b1af35926d20aab92c8319776ce0a",
+      "vms": 2,
+      "scopes": 368,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "Sprite public API, previous SDK",
+      "file": "r3-color-view-commands-public-1-after.json",
+      "sha256": "c3a25d815c03c628c25fdc4cf8e229fbc089ea1a8cbea10aab0cb5f9110600ab",
+      "reference": {
+        "file": "r3-color-view-commands-public-1-before.json",
+        "sha256": "dab03140894d47b5112951647f2b1fe5018c9296d360d374ca1cc1c3703c0df3"
+      },
+      "fixture": "6157c1db88023121c082aa6795d95b86755b1af35926d20aab92c8319776ce0a",
+      "vms": 2,
+      "scopes": 368,
+      "sdk": "c2775bf5bafb0bb2ffa9e8c1f105c5126d1e7795dfeb1da7fd5c51d062625101"
+    },
+    {
+      "profile": "Sprite construction, current SDK",
+      "file": "r3-color-view-commands-ctor-0-after.json",
+      "sha256": "e5cbc701e3f173f766ecafe596cc451515df532382cd96bf8d232b9f2526b263",
+      "reference": {
+        "file": "r3-color-channels-ctor-0-after.json",
+        "sha256": "ea4631c0e4b1451dda2a3a51edf3c8162d6fc2ee35750ee7ec005d10a105064c"
+      },
+      "fixture": "3a66aeba7cbaa2457f6c1b7bc0cdf242dfcab015b204e990248daf3dfdfcc6e6",
+      "vms": 2,
+      "scopes": 326,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "Sprite construction, previous SDK",
+      "file": "r3-color-view-commands-ctor-1-after.json",
+      "sha256": "39b8cfaee649ef5d8ba7b0eb02263737e01737c25c1d61fa8fac62629d0eb3df",
+      "reference": {
+        "file": "r3-color-channels-ctor-1-after.json",
+        "sha256": "873b9299ce674e967577bf38f0f1f4773722d0ee327a367688f8b0122712f1e1"
+      },
+      "fixture": "3a66aeba7cbaa2457f6c1b7bc0cdf242dfcab015b204e990248daf3dfdfcc6e6",
+      "vms": 2,
+      "scopes": 326,
+      "sdk": "c2775bf5bafb0bb2ffa9e8c1f105c5126d1e7795dfeb1da7fd5c51d062625101"
+    },
+    {
+      "profile": "Renderer restoration",
+      "file": "r3-color-view-commands-restore-after.json",
+      "sha256": "dd7bf6a886b8c723e3bb039003f2d4843327bfb7025a906e299c591ff146588e",
+      "reference": {
+        "file": "r3-color-channels-restore-after.json",
+        "sha256": "610eb94cec3d671234fb4d672dca333de418f9c56c78b3fd2a833fa0f66d9c7a"
+      },
+      "fixture": "3604dee89691d0724f69a902f7df88d27684672e908dc034c4b6d76317826f96",
+      "vms": 2,
+      "scopes": 186,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    }
+  ],
+  "removedDispatchers": [
+    "COLOR_VIEW_WRITE",
+    "COLOR_VIEW_DETACH"
+  ],
+  "strictCompile": [
+    {
+      "unit": "native/cocos/bindings/manual/NativeSpriteConstructor.cpp",
+      "flags": [
+        "/GR-",
+        "/EHs-c-"
+      ],
+      "file": "r3-sprite-center-strict/color-view-commands.log",
+      "sha256": "b44512d5a8556d8cf07071b15983bc1d9368cff80fca6f575bbb36d5b8d66ea7"
+    }
+  ],
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "fields": "run-sprite-public-api.cjs <player> <SDK data> <output> ON",
+    "constructor": "CC_NATIVE_FRAME_COVERAGE=1 run-sprite-init.cjs <player> <SDK data> <output> ON --prototype-getter",
+    "restore": "run-renderer-restoration.cjs <player> <SDK data> <output> ON"
+  },
+  "timing": {
+    "operationsPerSample": 2000,
+    "samplesPerProcess": 9,
+    "order": [
+      "inactive Sprite color.r read",
+      "inactive Sprite color.r write",
+      "inactive Sprite color assignment"
+    ],
+    "rows": [
+      {
+        "label": "before",
+        "run": 1,
+        "medianMs": [
+          53.054,
+          95.329,
+          93.899
+        ],
+        "file": "r3-color-view-commands-perf/before-1.log",
+        "sha256": "ecc8ab84e8f126aadf4763bd8b6fee2a3af868ed82317d649ec8f06b835ed95a"
+      },
+      {
+        "label": "before",
+        "run": 2,
+        "medianMs": [
+          50.17,
+          88.764,
+          88.948
+        ],
+        "file": "r3-color-view-commands-perf/before-2.log",
+        "sha256": "430f0561d77d468a893521eb06820c44cce9f0801dc159fe83b434c8d3da63b0"
+      },
+      {
+        "label": "after",
+        "run": 1,
+        "medianMs": [
+          36.679,
+          61.081,
+          63.321
+        ],
+        "file": "r3-color-view-commands-perf/after-1.log",
+        "sha256": "72d45f9e5e904e4162b1639d34e21b5d0d64a5d1fe6615c263bb059efabc9247"
+      },
+      {
+        "label": "after",
+        "run": 2,
+        "medianMs": [
+          37.107,
+          62.526,
+          63.366
+        ],
+        "file": "r3-color-view-commands-perf/after-2.log",
+        "sha256": "3ed1180df6731b7da998dc2ca3f1dad242ec71d0e671bd9255a917c5b97d0f8c"
+      }
+    ]
+  },
+  "benchmark": {
+    "file": "r3-color-view-commands-timing.cjs",
+    "sha256": "9c464f728b8bcc379dcc2cd23a21b23a08172bd094d60b27a06db9ec80c2ef6d"
+  }
+}
