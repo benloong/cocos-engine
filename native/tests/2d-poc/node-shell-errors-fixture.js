@@ -165,6 +165,76 @@ function installNodeShellErrorsFixture(cc, mode, legacyHost, retryCleanup = fals
                 proxy.proxyField = 9;
                 call('node-fields-proxy-attrs', () => proxy._destroyImmediate());
                 results.push({ proxyField: proxy.proxyField, proxyTrace: trace.splice(0) });
+
+                const dispatch = new cc.Node('destruction dispatch');
+                const destruct = dispatch.destruct, fields = dispatch._destruct;
+                const input = dispatch._eventProcessor, destroyInput = input.destroy;
+                const selected = { call(receiver) {
+                    check(this === selected && receiver === dispatch, 'destruct override call receiver and argument');
+                    trace.push('destruct-call');
+                    destruct.call(receiver);
+                } };
+                Object.defineProperty(input, 'destroy', { configurable: true, get() {
+                    trace.push('input-get');
+                    return function () {
+                        check(this === input, 'processor destroy receiver');
+                        trace.push('input-call');
+                        destroyInput.call(this);
+                    };
+                } });
+                Object.defineProperty(dispatch, 'destruct', { configurable: true, get() {
+                    trace.push('destruct-get'); return selected;
+                } });
+                Object.defineProperty(dispatch, '_destruct', { configurable: true, get() {
+                    trace.push('fields-get');
+                    return function () {
+                        check(this === dispatch, 'field cleanup receiver');
+                        trace.push('fields-call'); fields.call(this);
+                    };
+                } });
+                call('node-cleanup-method-selection', () => dispatch._destroyImmediate());
+                check(trace.join() === 'input-get,input-call,destruct-get,destruct-call,fields-get,fields-call' &&
+                    !cc.isValid(dispatch) && reports.length === 0, 'selected cleanup methods run in phase order');
+                trace.length = 0;
+
+                const absent = new cc.Node('absent destruct');
+                Object.defineProperty(absent, 'destruct', { configurable: true, value: undefined });
+                call('node-cleanup-undefined-method', () => absent._destroyImmediate());
+                check(!cc.isValid(absent) && reports.length === 0, 'undefined skips optional destruct');
+
+                const invalidMethod = new cc.Node('invalid destruct');
+                Object.defineProperty(invalidMethod, 'destruct', { configurable: true, value: token });
+                call('node-cleanup-symbol-method', () => invalidMethod._destroyImmediate());
+                check(cc.isValid(invalidMethod) && reports.length === 1 && reports.pop() instanceof TypeError,
+                    'Symbol selects the invalid hook path and leaves the Node retryable');
+                delete invalidMethod.destruct;
+                call('node-cleanup-symbol-method-retry', () => invalidMethod._destroyImmediate());
+                check(!cc.isValid(invalidMethod) && reports.length === 0, 'retry after invalid destructor');
+
+                const inputFailure = new cc.Node('input cleanup failure');
+                const failingInput = inputFailure._eventProcessor;
+                Object.defineProperty(failingInput, 'destroy', { configurable: true, get() { throw raw; } });
+                call('node-cleanup-input-lookup-error', () => inputFailure._destroyImmediate());
+                check(cc.isValid(inputFailure) && reports.length === 1 && reports.pop() === raw, 'input lookup reports original value');
+                delete failingInput.destroy;
+                call('node-cleanup-input-lookup-retry', () => inputFailure._destroyImmediate());
+                check(!cc.isValid(inputFailure) && reports.length === 0, 'retry after input lookup throws');
+
+                const siblings = new cc.Node('siblings'), moved = new cc.Node('moved'), other = new cc.Node('other');
+                siblings.addChild(moved); siblings.addChild(other);
+                const orderInput = moved._eventProcessor;
+                Object.defineProperty(orderInput, 'onUpdatingSiblingIndex', { configurable: true, get() {
+                    trace.push('order-get');
+                    return function () {
+                        check(this === orderInput && siblings.children[1] === moved, 'published view and input receiver');
+                        trace.push('order-call');
+                    };
+                } });
+                call('node-sibling-method-selection', () => moved.setSiblingIndex(1));
+                check(trace.join() === 'order-get,order-get,order-call' && reports.length === 0, 'input order reads the selected hook twice');
+                trace.length = 0;
+                delete orderInput.onUpdatingSiblingIndex;
+                siblings._destroyImmediate();
             }
             const healthy = new cc.Node('healthy-after-failure'), healthyChild = new cc.Node('healthy-child');
             call('healthy-after-errors', () => healthy.addChild(healthyChild));

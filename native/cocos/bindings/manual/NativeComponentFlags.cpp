@@ -2169,6 +2169,25 @@ bool resetNodeShellFields(const Value &owner, const Value &runtimeViews, const c
            cleanup.execute(rules);
 }
 
+bool readOptionalNodeDestruct(const Value &owner, Value &method, bool &missing) {
+    Value slot, undefined;
+    if (!captureProperty(owner, "destruct", slot) || !slot.toObject()->getArrayElement(0, &method)) return false;
+    if (method.isUndefined() &&
+        !accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, slot}, nullptr, &undefined)) return false;
+    // A raw Symbol can appear as undefined in se::Value, but it still
+    // selects the overridden-method path.
+    missing = method.isNull() || (undefined.isBoolean() && undefined.toBoolean());
+    return true;
+}
+
+bool readNodeProcessorCleanupFlags(const Value &processor, bool &hasState) {
+    for (const auto *name : {"shouldHandleEventTouch", "shouldHandleEventMouse", "_dispatchingTouch"}) {
+        if (!testProperty(processor, name, hasState)) return false;
+        if (hasState) break;
+    }
+    return true;
+}
+
 bool createFieldDestructor(bool strictReceiver, bool (*raiseTypeError)(const char *), Value &result) {
     accessors.raiseFieldTypeError = raiseTypeError;
     se::HandleObject callbacks(se::Object::createPlainObject());

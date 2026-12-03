@@ -228,12 +228,13 @@ bool hoveredNode(se::State& state) {
     return true;
 }
 SE_BIND_FUNC(hoveredNode)
-bool invokeHook(v8::Local<v8::Object> receiver, v8::Local<v8::Value> method, bool argument = false) {
-    se::Value target, callback, result;
-    auto* isolate = v8::Isolate::GetCurrent();
-    se::internal::jsToSeValue(isolate, receiver, &target);
-    se::internal::jsToSeValue(isolate, method, &callback);
-    return hookCallback.toObject()->call({target, callback, se::Value(argument)}, nullptr, &result) && result.isBoolean() && result.toBoolean();
+bool matchesShellMethod(const se::Value &method, const se::Value &expected) {
+    return method.isObject() && expected.isObject() && method.toObject()->strictEquals(expected.toObject());
+}
+bool invokeHook(const se::Value &receiver, const se::Value &method) {
+    se::Value result;
+    return hookCallback.toObject()->call({receiver, method, se::Value(false)}, nullptr, &result) &&
+           result.isBoolean() && result.toBoolean();
 }
 bool resetFields(Node* node) {
     auto *peer = wrapper(node);
@@ -250,29 +251,21 @@ bool cleanProcessor(Node* node) {
     auto& input = Director::getInstance()->getPointerEvents();
     if (input.hovered() == node) input.setHovered(nullptr);
     if (peer) {
-        auto* isolate = v8::Isolate::GetCurrent();
-        const auto context = isolate->GetCurrentContext();
-        v8::TryCatch catcher(isolate);
+        v8::TryCatch catcher(v8::Isolate::GetCurrent());
         se::Value view;
         if (!shell.read(peer, "processor", view)) {
             return reportCaught(catcher);
         }
         if (view.isObject()) {
-            const auto processor = view.toObject()->_getJSObject();
             bool handled;
             const bool completed = clean_native_pointer_processor(node, view.toObject(), handled);
             if (catcher.HasCaught()) return reportCaught(catcher);
             if (handled) return completed;
-            for (auto* field : {"shouldHandleEventTouch", "shouldHandleEventMouse", "_dispatchingTouch"}) {
-                v8::Local<v8::Value> value;
-                if (!processor->Get(context, key(field)).ToLocal(&value)) {
-                    return reportCaught(catcher);
-                }
-                if (value->BooleanValue(isolate)) {
-                    const bool completed = invokeHook(processor, legacyProcessorDestruct.toObject()->_getJSObject());
-                    if (catcher.HasCaught()) return reportCaught(catcher);
-                    return completed;
-                }
+            bool hasState = false;
+            if (!readNodeProcessorCleanupFlags(view, hasState)) return reportCaught(catcher);
+            if (hasState) {
+                const bool completed = invokeHook(view, legacyProcessorDestruct);
+                return catcher.HasCaught() ? reportCaught(catcher) : completed;
             }
         }
     }
@@ -470,14 +463,11 @@ bool notifyNativeInputOrder(Node* node) {
     auto* owner = wrapper(node);
     if (!owner) return true;
     se::AutoHandleScope scope;
-    auto* isolate = v8::Isolate::GetCurrent();
-    const auto context = isolate->GetCurrentContext();
-    v8::Local<v8::Value> method;
-    se::Value value, result;
+    se::Value value, method, result;
     if (!shell.read(owner, "processor", value)) return false;
     if (!value.isObject()) return true;
-    if (!value.toObject()->_getJSObject()->Get(context, key("onUpdatingSiblingIndex")).ToLocal(&method)) return false;
-    if (method->StrictEquals(defaultOrderMethod.toObject()->_getJSObject())) return true;
+    if (!shell.reflectGet.toObject()->call({value, se::Value("onUpdatingSiblingIndex")}, nullptr, &method)) return false;
+    if (matchesShellMethod(method, defaultOrderMethod)) return true;
     return orderCallback.toObject()->call({value}, nullptr, &result) && result.isBoolean() && result.toBoolean();
 }
 void releaseNativeNodeShell(Node* node) {
@@ -494,21 +484,17 @@ bool destroyNativeNodeInput(Node* node) {
     if (owner) {
         se::AutoHandleScope scope;
         se::Value retained(owner, true);
-        auto* isolate = v8::Isolate::GetCurrent();
-        const auto context = isolate->GetCurrentContext();
-        v8::TryCatch catcher(isolate);
-        v8::Local<v8::Value> method;
-        se::Value view;
+        v8::TryCatch catcher(v8::Isolate::GetCurrent());
+        se::Value view, method;
         if (!shell.read(owner, "processor", view)) {
             return reportCaught(catcher);
         }
         if (view.isObject()) {
-            const auto processor = view.toObject()->_getJSObject();
-            if (!processor->Get(context, key("destroy")).ToLocal(&method)) {
+            if (!shell.reflectGet.toObject()->call({view, se::Value("destroy")}, nullptr, &method)) {
                 return reportCaught(catcher);
             }
-            if (!method->StrictEquals(processorDestructMethod.toObject()->_getJSObject())) {
-                const bool completed = invokeHook(processor, method);
+            if (!matchesShellMethod(method, processorDestructMethod)) {
+                const bool completed = invokeHook(view, method);
                 if (catcher.HasCaught()) return reportCaught(catcher);
                 return completed;
             }
@@ -524,27 +510,25 @@ bool destructNativeNodeShell(Node* node) {
     }
     se::AutoHandleScope scope;
     se::Value retained(owner, true);
-    auto* isolate = v8::Isolate::GetCurrent();
-    const auto context = isolate->GetCurrentContext();
-    v8::TryCatch catcher(isolate);
-    const auto target = owner->_getJSObject();
+    v8::TryCatch catcher(v8::Isolate::GetCurrent());
     if (!shell.write(owner, "state", se::Value::Undefined)) return reportCaught(catcher);
-    v8::Local<v8::Value> method;
-    if (!target->Get(context, key("destruct")).ToLocal(&method)) {
+    se::Value method;
+    bool missing = false;
+    if (!readOptionalNodeDestruct(retained, method, missing)) {
         return reportCaught(catcher);
     }
-    if (method->StrictEquals(nativeDestructMethod.toObject()->_getJSObject()))
+    if (matchesShellMethod(method, nativeDestructMethod))
         node->destruct();
-    else if (!method->IsNullOrUndefined() && !invokeHook(target, method)) {
+    else if (!missing && !invokeHook(retained, method)) {
         if (catcher.HasCaught()) return reportCaught(catcher);
         return false;
     }
-    if (!target->Get(context, key("_destruct")).ToLocal(&method)) {
+    if (!shell.reflectGet.toObject()->call({retained, se::Value("_destruct")}, nullptr, &method)) {
         return reportCaught(catcher);
     }
-    if (method->StrictEquals(fieldDestructMethod.toObject()->_getJSObject())) {
+    if (matchesShellMethod(method, fieldDestructMethod)) {
         if (!resetFields(node)) return false;
-    } else if (!invokeHook(target, method)) {
+    } else if (!invokeHook(retained, method)) {
         if (catcher.HasCaught()) return reportCaught(catcher);
         return false;
     }
