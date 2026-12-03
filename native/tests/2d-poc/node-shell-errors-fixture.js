@@ -104,6 +104,68 @@ function installNodeShellErrorsFixture(cc, mode, legacyHost, retryCleanup = fals
                 check(trace.splice(0).join() === 'destruct', 'cleanup getter read once');
                 checkFailedCleanup(node);
             }
+            if (native && retryCleanup) {
+                const textKey = '\uD800', objectKey = '\uFFFD', token = Symbol('field-key');
+                class FieldRules {}
+                FieldRules.__ctors__ = true;
+                FieldRules.__props__ = ['fromParent', 'missing', 'ignoredSymbol', '_id'];
+                FieldRules.__attrs__ = Object.assign(Object.create({ fromParent: null }), { missing: undefined, ignoredSymbol: token, _id: '' });
+                const make = () => {
+                    const node = new cc.Node('field rules');
+                    Object.defineProperty(node, 'constructor', { configurable: true, value: FieldRules });
+                    node[textKey] = 'reset'; node[objectKey] = {}; node[token] = {};
+                    node.missing = 1; node.ignoredSymbol = 2;
+                    Object.defineProperty(node, 'readonly', { enumerable: true, value: 'keep' });
+                    return node;
+                };
+                const first = make(), id = first.uuid;
+                call('node-fields-compile', () => first._destroyImmediate());
+                check(first[textKey] === '' && first[objectKey] === null && first[token] !== null && first.uuid === id &&
+                    first.fromParent === null && first.missing === undefined && first.ignoredSymbol === 2 &&
+                    first.readonly === 'keep' && first._components === null && !cc.isValid(first), 'default field rules and descriptors');
+                const cached = make();
+                cached.addedAfterCompile = {};
+                call('node-fields-cached', () => cached._destroyImmediate());
+                check(cached[textKey] === '' && cached[objectKey] === null && cached.addedAfterCompile !== null, 'cached plan belongs to the constructor');
+
+                const raw = Symbol('field-read'), failing = make();
+                class RetryFieldRules {}
+                Object.defineProperty(failing, 'constructor', { configurable: true, value: RetryFieldRules });
+                Object.defineProperty(failing, 'retryField', { configurable: true, enumerable: true, get() { throw raw; } });
+                call('node-fields-compile-error', () => failing._destroyImmediate());
+                check(reports.length === 1 && reports.pop() === raw && cc.isValid(failing), 'failed compile preserves value and validity');
+                Object.defineProperty(failing, 'retryField', { configurable: true, enumerable: true, writable: true, value: 'retry' });
+                call('node-fields-compile-retry', () => failing._destroyImmediate());
+                check(failing.retryField === '' && !cc.isValid(failing), 'failed compile leaves no cached plan');
+
+                class CustomFields {}
+                const custom = make();
+                Object.defineProperty(custom, 'constructor', { configurable: true, value: CustomFields });
+                Object.defineProperty(CustomFields, '__destruct__', { get() {
+                    trace.push('get');
+                    return function (receiver) {
+                        'use strict';
+                        check(this === undefined && receiver === custom, 'custom cleanup receiver and argument');
+                        trace.push('call');
+                    };
+                } });
+                call('node-fields-custom', () => custom._destroyImmediate());
+                check(trace.splice(0).join() === 'get,call' && custom[textKey] === 'reset', 'custom cleanup bypasses default plan');
+
+                const proxy = make();
+                class ProxyAttrs {}
+                ProxyAttrs.__ctors__ = true; ProxyAttrs.__props__ = ['proxyField'];
+                const original = Object.create({ proxyField: null });
+                ProxyAttrs.__attrs__ = new Proxy(original, {
+                    getPrototypeOf(target) { trace.push('prototype'); return Reflect.getPrototypeOf(target); },
+                    getOwnPropertyDescriptor(target, key) { trace.push('descriptor:' + key); return Reflect.getOwnPropertyDescriptor(target, key); },
+                    get(target, key, receiver) { trace.push('get:' + key); return Reflect.get(target, key, receiver); },
+                });
+                Object.defineProperty(proxy, 'constructor', { configurable: true, value: ProxyAttrs });
+                proxy.proxyField = 9;
+                call('node-fields-proxy-attrs', () => proxy._destroyImmediate());
+                results.push({ proxyField: proxy.proxyField, proxyTrace: trace.splice(0) });
+            }
             const healthy = new cc.Node('healthy-after-failure'), healthyChild = new cc.Node('healthy-child');
             call('healthy-after-errors', () => healthy.addChild(healthyChild));
             check(healthy.children[0] === healthyChild && reports.length === 0, 'error context restored'); healthy._destroyImmediate();

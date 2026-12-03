@@ -63,6 +63,8 @@ bool configureFieldCleanup(const se::Value &setup, const se::Value &legacy, bool
 bool getFieldClassAttrs(const se::Value &ctor, se::Value &result);
 bool createFieldDestructor(bool strictReceiver, bool (*raiseTypeError)(const char *), se::Value &result);
 bool installObjectFieldDestructor(const se::Value &prototype, const se::Value &descriptors, bool (*raiseTypeError)(const char *));
+bool resetNodeShellFields(const se::Value &owner, const se::Value &runtimeViews, const char *const *runtimeNames,
+                          const std::vector<se::Value> &runtimeGetters, const se::Value &hook, bool &invokedCustom);
 bool visitFieldKeys(const se::Value &receiver, const std::function<bool(const se::Value &)> &visit);
 bool createFieldCleanupExecutor(const se::Value &plan, bool enumerate, se::Value &result);
 bool installComponentStateProperties(const se::Value &state, const se::Value &receiver,

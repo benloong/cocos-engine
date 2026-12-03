@@ -9,6 +9,7 @@
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include "bindings/auto/jsb_scene_auto.h"
     #include "bindings/jswrapper/v8/Utils.h"
+    #include "bindings/manual/NativeComponentFlags.h"
     #include "bindings/manual/NativeComponentMount.h"
     #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/jsb_conversions.h"
@@ -90,7 +91,6 @@ NodeShellState shell;
 v8::Local<v8::String> key(const char* name) {
     return v8::String::NewFromUtf8(v8::Isolate::GetCurrent(), name, v8::NewStringType::kInternalized).ToLocalChecked();
 }
-v8::Local<v8::Private> privateKey(const char* name) { return v8::Private::ForApi(v8::Isolate::GetCurrent(), key(name)); }
 v8::Local<v8::Value> jsValue(const se::Value& value) {
     auto* isolate = v8::Isolate::GetCurrent();
     v8::Local<v8::Value> result;
@@ -181,18 +181,17 @@ bool rememberProcessor(se::State& state) {
 }
 SE_BIND_FUNC(rememberProcessor)
 bool rememberViews(se::State& state) {
-    auto* isolate = v8::Isolate::GetCurrent();
-    const auto context = isolate->GetCurrentContext();
-    const auto owner = state.thisObject()->_getJSObject();
-    auto table = v8::Object::New(isolate);
-    for (auto* name : runtimeFields) {
-        v8::Local<v8::Value> descriptor;
-        if (!owner->GetOwnPropertyDescriptor(context, key(name)).ToLocal(&descriptor)) return false;
-        v8::Local<v8::Value> getter;
-        if (descriptor->IsObject() && descriptor.As<v8::Object>()->Get(context, key("get")).ToLocal(&getter) && getter->IsFunction())
-            table->CreateDataProperty(context, key(name), descriptor).Check();
+    const se::Value owner(state.thisObject());
+    se::HandleObject table(se::Object::createPlainObject());
+    if (!table) return false;
+    for (const auto *name : runtimeFields) {
+        se::Value descriptor, getter;
+        if (!shell.descriptor.toObject()->call({owner, se::Value(name)}, nullptr, &descriptor)) return false;
+        if (!descriptor.isObject()) continue;
+        if (!shell.reflectGet.toObject()->call({descriptor, se::Value("get")}, nullptr, &getter)) return false;
+        if (getter.isObject() && getter.toObject()->isFunction() && !table->defineOwnProperty(name, descriptor)) return false;
     }
-    return owner->SetPrivate(context, privateKey("cc.node-runtime-views"), table).FromMaybe(false);
+    return shell.write(state.thisObject(), "runtimeViews", se::Value(table));
 }
 SE_BIND_FUNC(rememberViews)
 bool shellState(se::State& state) {
@@ -236,134 +235,15 @@ bool invokeHook(v8::Local<v8::Object> receiver, v8::Local<v8::Value> method, boo
     se::internal::jsToSeValue(isolate, method, &callback);
     return hookCallback.toObject()->call({target, callback, se::Value(argument)}, nullptr, &result) && result.isBoolean() && result.toBoolean();
 }
-bool ownedRuntimeAccessor(v8::Local<v8::Object> owner, v8::Local<v8::String> name, v8::Local<v8::Object> descriptor) {
-    auto* isolate = v8::Isolate::GetCurrent();
-    const auto context = isolate->GetCurrentContext();
-    v8::Local<v8::Value> getter, getterDescriptor;
-    if (!descriptor->GetOwnPropertyDescriptor(context, key("get")).ToLocal(&getterDescriptor) || !getterDescriptor->IsObject() || !descriptor->Get(context, key("get")).ToLocal(&getter) || !getter->IsFunction()) return false;
-    for (size_t i = 0; i < runtimeGetters.size(); ++i) {
-        if (name->StrictEquals(key(runtimeFields[i])) && getter->StrictEquals(runtimeGetters[i].toObject()->_getJSObject())) return true;
-    }
-    v8::Local<v8::Value> table, entry, original;
-    return owner->GetPrivate(context, privateKey("cc.node-runtime-views")).ToLocal(&table) && table->IsObject() && table.As<v8::Object>()->Get(context, name).ToLocal(&entry) && entry->IsObject() && entry.As<v8::Object>()->Get(context, key("get")).ToLocal(&original) && getter->StrictEquals(original);
-}
 bool resetFields(Node* node) {
-    auto* peer = wrapper(node);
+    auto *peer = wrapper(node);
     if (!peer) return true;
-    auto* isolate = v8::Isolate::GetCurrent();
-    const auto context = isolate->GetCurrentContext();
-    v8::TryCatch catcher(isolate);
-    const auto owner = peer->_getJSObject();
-    v8::Local<v8::Value> ctorValue, cached;
-    if (!owner->Get(context, key("constructor")).ToLocal(&ctorValue)) return reportCaught(catcher);
-    if (!ctorValue->IsObject()) return reportReadOnlyView();
-    const auto ctor = ctorValue.As<v8::Object>();
-    v8::Local<v8::Value> customDescriptor;
-    if (!ctor->GetOwnPropertyDescriptor(context, key("__destruct__")).ToLocal(&customDescriptor)) return reportCaught(catcher);
-    if (customDescriptor->IsObject()) {
-        v8::Local<v8::Value> custom;
-        if (!ctor->Get(context, key("__destruct__")).ToLocal(&custom)) return reportCaught(catcher);
-        return invokeHook(owner, custom, true);
-    }
-    if (!ctor->GetPrivate(context, privateKey("cc.node-destruct-rules")).ToLocal(&cached)) return reportCaught(catcher);
-    if (!cached->IsObject()) {
-        const auto rules = v8::Object::New(isolate);
-        v8::Local<v8::Array> names;
-        if (!owner->GetOwnPropertyNames(context, static_cast<v8::PropertyFilter>(v8::ONLY_ENUMERABLE | v8::SKIP_SYMBOLS)).ToLocal(&names)) return reportCaught(catcher);
-        for (uint32_t i = 0; i < names->Length(); ++i) {
-            v8::Local<v8::Value> name, descriptor, value;
-            if (!names->Get(context, i).ToLocal(&name)) return reportCaught(catcher);
-            if (!name->IsString()) {
-                v8::Local<v8::String> text;
-                if (!name->ToString(context).ToLocal(&text)) return reportCaught(catcher);
-                name = text;
-            }
-            if (name->StrictEquals(key("_id"))) continue;
-            if (!owner->GetOwnPropertyDescriptor(context, name.As<v8::String>()).ToLocal(&descriptor) || !descriptor->IsObject()) return reportCaught(catcher);
-            int kind = 0;
-            if (!ownedRuntimeAccessor(owner, name.As<v8::String>(), descriptor.As<v8::Object>())) {
-                if (!owner->Get(context, name).ToLocal(&value)) return reportCaught(catcher);
-                if (value->IsString())
-                    kind = 1;
-                else if (!value->IsObject() && !value->IsNull())
-                    continue;
-            }
-            rules->CreateDataProperty(context, name.As<v8::String>(), v8::Integer::New(isolate, kind)).Check();
-        }
-        // Preserve explicit cleanup metadata without running the serializer.
-        v8::Local<v8::Value> tag, props, attrs;
-        if (!ctor->GetOwnPropertyDescriptor(context, key("__ctors__")).ToLocal(&tag)) return reportCaught(catcher);
-        if (tag->IsObject() && ctor->Get(context, key("__props__")).ToLocal(&props) && props->IsArray() && ctor->Get(context, key("__attrs__")).ToLocal(&attrs) && attrs->IsObject()) {
-            for (uint32_t i = 0; i < props.As<v8::Array>()->Length(); ++i) {
-                v8::Local<v8::Value> name, value;
-                if (!props.As<v8::Array>()->Get(context, i).ToLocal(&name) || !name->IsString()) continue;
-                if (name->StrictEquals(key("_id"))) continue;
-                bool present = false;
-                auto current = attrs.As<v8::Object>();
-                while (!current.IsEmpty()) {
-                    v8::Local<v8::Value> descriptor;
-                    if (!current->GetOwnPropertyDescriptor(context, name.As<v8::String>()).ToLocal(&descriptor)) return reportCaught(catcher);
-                    if (descriptor->IsObject()) {
-                        present = true;
-                        break;
-                    }
-                    const auto parent = current->GetPrototype();
-                    if (parent.IsEmpty()) return reportCaught(catcher);
-                    current = parent->IsObject() ? parent.As<v8::Object>() : v8::Local<v8::Object>();
-                }
-                if (!present) continue;
-                if (!attrs.As<v8::Object>()->Get(context, name).ToLocal(&value)) return reportCaught(catcher);
-                const int kind = value->IsString() ? 1 : value->IsUndefined()               ? 2
-                                                     : value->IsObject() || value->IsNull() ? 0
-                                                                                            : -1;
-                if (kind >= 0) rules->CreateDataProperty(context, name.As<v8::String>(), v8::Integer::New(isolate, kind)).Check();
-            }
-        }
-        if (catcher.HasCaught()) return reportCaught(catcher);
-        cached = rules;
-        ctor->SetPrivate(context, privateKey("cc.node-destruct-rules"), rules).Check();
-    }
-    v8::Local<v8::Array> names;
-    if (!cached.As<v8::Object>()->GetOwnPropertyNames(context).ToLocal(&names)) return reportCaught(catcher);
-    for (uint32_t i = 0; i < names->Length(); ++i) {
-        v8::Local<v8::Value> name, kind, descriptor;
-        if (!names->Get(context, i).ToLocal(&name)) return reportCaught(catcher);
-        if (!name->IsString()) {
-            v8::Local<v8::String> text;
-            if (!name->ToString(context).ToLocal(&text)) return reportCaught(catcher);
-            name = text;
-        }
-        if (!cached.As<v8::Object>()->Get(context, name).ToLocal(&kind) || !owner->GetOwnPropertyDescriptor(context, name.As<v8::String>()).ToLocal(&descriptor)) return reportCaught(catcher);
-        const auto value = kind.As<v8::Int32>()->Value() == 1   ? v8::Local<v8::Value>(key(""))
-                           : kind.As<v8::Int32>()->Value() == 2 ? v8::Local<v8::Value>(v8::Undefined(isolate))
-                                                                : v8::Local<v8::Value>(v8::Null(isolate));
-        if (descriptor->IsObject() && ownedRuntimeAccessor(owner, name.As<v8::String>(), descriptor.As<v8::Object>())) {
-            // Existing transform-view setters ignore null. Cold views can stay
-            // lazy without constructing an input processor merely to destroy it.
-            if (name->StrictEquals(key("_lpos")) || name->StrictEquals(key("_lrot")) || name->StrictEquals(key("_lscale"))) continue;
-            owner->CreateDataProperty(context, name.As<v8::String>(), value).Check();
-        } else {
-            v8::Local<v8::Value> writable;
-            if (descriptor->IsObject() && descriptor.As<v8::Object>()->Get(context, key("writable")).ToLocal(&writable) && writable->IsBoolean()) {
-                if (writable->IsTrue()) {
-                    v8::Local<v8::Value> enumerable, configurable;
-                    if (!descriptor.As<v8::Object>()->Get(context, key("enumerable")).ToLocal(&enumerable) || !descriptor.As<v8::Object>()->Get(context, key("configurable")).ToLocal(&configurable)) return reportCaught(catcher);
-                    const auto attributes = static_cast<v8::PropertyAttribute>((enumerable->IsTrue() ? 0 : v8::DontEnum) | (configurable->IsTrue() ? 0 : v8::DontDelete));
-                    if (!owner->DefineOwnProperty(context, name.As<v8::String>(), value, attributes).FromMaybe(false) && catcher.HasCaught()) return reportCaught(catcher);
-                }
-            } else if (!owner->Set(context, name, value).FromMaybe(false) && catcher.HasCaught())
-                return reportCaught(catcher);
-        }
-    }
-    #if defined(CC_NATIVE_COMPONENT_API)
-    // The live component list is projected by an inherited accessor. Web
-    // resets its own list field to null when the default destruct completes.
-    const auto field = key("_components");
-    bool hasOwn;
-    if (!owner->HasOwnProperty(context, field).To(&hasOwn)) return reportCaught(catcher);
-    if (!hasOwn && !owner->CreateDataProperty(context, field, v8::Null(isolate)).FromMaybe(false) && catcher.HasCaught()) return reportCaught(catcher);
-    #endif
-    return true;
+    v8::TryCatch catcher(v8::Isolate::GetCurrent());
+    se::Value views;
+    bool invokedCustom = false;
+    if (shell.read(peer, "runtimeViews", views) &&
+        resetNodeShellFields(se::Value(peer), views, runtimeFields, runtimeGetters, hookCallback, invokedCustom)) return true;
+    return invokedCustom ? false : reportCaught(catcher);
 }
 bool cleanProcessor(Node* node) {
     auto* peer = wrapper(node);

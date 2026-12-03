@@ -69,6 +69,7 @@ struct FlagAccessors {
     se::Value testValue;
     se::Value captureValue;
     se::Value descriptor;
+    se::Value objectKeys;
     se::Value hasOwn;
     se::Value reflectDefine;
     se::Value defineProperty;
@@ -115,6 +116,7 @@ struct FlagAccessors {
     se::Value setters;
     se::Value localEnabledGetters;
     se::Value localEnabledSetters;
+    se::Value nodeFieldRules;
     se::Value weakMap;
     se::Value weakGet;
     se::Value weakSet;
@@ -1076,6 +1078,7 @@ bool initializeComponentFlagAccessors(se::Object *node) {
         !getFunction(reflect.toObject(), "getPrototypeOf", accessors.getPrototypeOf) ||
         !getFunction(reflect.toObject(), "defineProperty", accessors.reflectDefine) ||
         !getFunction(object.toObject(), "getOwnPropertyDescriptor", accessors.descriptor) ||
+        !getFunction(object.toObject(), "keys", accessors.objectKeys) ||
         !getFunction(object.toObject(), "defineProperty", accessors.defineProperty) ||
         !getFunction(prototype.toObject(), "hasOwnProperty", accessors.hasOwn) ||
         !getFunction(object.toObject(), "is", same) ||
@@ -1100,10 +1103,13 @@ bool initializeComponentFlagAccessors(se::Object *node) {
     se::HandleObject map(se::Object::createObjectWithConstructor(weakMap.toObject()));
     se::HandleObject localEnabled(se::Object::createObjectWithConstructor(weakMap.toObject()));
     se::HandleObject localEnabledSetters(se::Object::createObjectWithConstructor(weakMap.toObject()));
-    if (!map || !localEnabled || !localEnabledSetters || !getFunction(map, "set", accessors.weakSet) || !getFunction(map, "get", accessors.weakGet)) return false;
+    se::HandleObject nodeFieldRules(se::Object::createObjectWithConstructor(weakMap.toObject()));
+    if (!map || !localEnabled || !localEnabledSetters || !nodeFieldRules ||
+        !getFunction(map, "set", accessors.weakSet) || !getFunction(map, "get", accessors.weakGet)) return false;
     accessors.setters.setObject(map, true);
     accessors.localEnabledGetters.setObject(localEnabled, true);
     accessors.localEnabledSetters.setObject(localEnabledSetters, true);
+    accessors.nodeFieldRules.setObject(nodeFieldRules, true);
     const auto bindArrayConversion = [&](const char *name, Value &result) {
         Value type, convert;
         return getFunction(global, name, type) && getFunction(type.toObject(), "of", convert) &&
@@ -1976,6 +1982,191 @@ bool configureFieldCleanup(const Value &setup, const Value &legacy, bool (*raise
 
 bool getFieldClassAttrs(const Value &ctor, Value &result) {
     return accessors.fields.setup.isObject() && FieldRules{}.classAttrs(ctor, result);
+}
+
+namespace {
+struct NodeFieldRules {
+    const Value &owner;
+    const Value &runtimeViews;
+    const char *const *runtimeNames;
+    const std::vector<Value> &runtimeGetters;
+
+    // Keep the name in a script array while passing it to the VM. Reading
+    // it as a C++ string would collapse some distinct UTF-16 property keys.
+    bool property(const Value &target, const Value &key, const Value &method, Value &result) const {
+        se::HandleObject args(se::Object::createArrayObject(2));
+        return args && args->defineOwnProperty("0", target) && copySlotValue(key, Value(args), "1") &&
+               accessors.reflectApply.toObject()->call({method, Value::Undefined, Value(args)}, nullptr, &result);
+    }
+
+    bool define(const Value &target, const Value &key, const Value &value, bool enumerable = true,
+                bool configurable = true, bool requireDefinition = false) const {
+        se::HandleObject args(se::Object::createArrayObject(3));
+        se::HandleObject descriptor(se::Object::createPlainObject());
+        Value defined;
+        return args && descriptor && descriptor->defineOwnProperty("value", value) &&
+               descriptor->defineOwnProperty("writable", Value(true)) &&
+               descriptor->defineOwnProperty("enumerable", Value(enumerable)) &&
+               descriptor->defineOwnProperty("configurable", Value(configurable)) &&
+               args->defineOwnProperty("0", target) && copySlotValue(key, Value(args), "1") &&
+               args->defineOwnProperty("2", Value(descriptor)) &&
+               accessors.reflectApply.toObject()->call({accessors.reflectDefine, Value::Undefined, Value(args)}, nullptr, &defined) &&
+               (!requireDefinition || (defined.isBoolean() && defined.toBoolean()));
+    }
+
+    bool ownsView(const Value &key, std::string_view name, const Value &descriptor, bool &owned) const {
+        owned = false;
+        if (!descriptor.isObject()) return true;
+        Value own, getter;
+        const Value get("get");
+        if (!accessors.descriptor.toObject()->call({descriptor, get}, nullptr, &own)) return false;
+        if (!own.isObject()) return true;
+        if (!readProperty(descriptor, "get", getter)) return false;
+        if (!getter.isObject() || !getter.toObject()->isFunction()) return true;
+        for (size_t i = 0; i < runtimeGetters.size(); ++i) {
+            if (name == runtimeNames[i] && getter.toObject()->strictEquals(runtimeGetters[i].toObject())) {
+                owned = true;
+                return true;
+            }
+        }
+        if (!runtimeViews.isObject()) return true;
+        Value saved, original;
+        if (!property(runtimeViews, key, accessors.reflectGet, saved)) return false;
+        if (!saved.isObject()) return true;
+        if (!readProperty(saved, "get", original)) return false;
+        owned = original.isObject() && getter.toObject()->strictEquals(original.toObject());
+        return true;
+    }
+
+    template <typename Visit>
+    bool visitKeys(const Value &target, Visit visit) const {
+        Value keys;
+        uint32_t count = 0;
+        se::HandleObject slot(se::Object::createArrayObject(1));
+        if (!slot || !accessors.objectKeys.toObject()->call({target}, nullptr, &keys) || !keys.isObject() ||
+            !keys.toObject()->getArrayLength(&count)) return false;
+        for (uint32_t i = 0; i < count; ++i) {
+            Value key;
+            const auto index = std::to_string(i);
+            if (!copyArgument(keys, index.c_str(), Value(slot), "0") || !slot->getArrayElement(0, &key) ||
+                !key.isString() || !visit(Value(slot), key.toString())) return false;
+        }
+        return true;
+    }
+
+    bool compile(const Value &ctor, Value &rules) const {
+        se::HandleObject table(se::Object::createPlainObject());
+        if (!table) return false;
+        rules.setObject(table);
+        if (!visitKeys(owner, [&](const Value &key, std::string_view name) {
+                if (name == "_id") return true;
+                Value descriptor, value;
+                bool view = false;
+                if (!property(owner, key, accessors.descriptor, descriptor) || !descriptor.isObject() ||
+                    !ownsView(key, name, descriptor, view)) return false;
+                if (view) return define(rules, key, Value::Null, true, true, true);
+                if (!property(owner, key, accessors.reflectGet, value)) return false;
+                if (value.isString()) return define(rules, key, Value(""), true, true, true);
+                return (!value.isObject() && !value.isNull()) || define(rules, key, Value::Null, true, true, true);
+            })) return false;
+        return addAttrs(ctor, rules);
+    }
+
+    bool addAttrs(const Value &ctor, const Value &rules) const {
+        Value tag, props, attrs;
+        if (!accessors.descriptor.toObject()->call({ctor, Value("__ctors__")}, nullptr, &tag)) return false;
+        if (!tag.isObject()) return true;
+        if (!readProperty(ctor, "__props__", props)) return false;
+        if (!props.isObject() || !props.toObject()->isArray()) return true;
+        if (!readProperty(ctor, "__attrs__", attrs)) return false;
+        if (!attrs.isObject()) return true;
+        for (uint32_t i = 0;; ++i) {
+            uint32_t count = 0;
+            if (!props.toObject()->getArrayLength(&count)) return false;
+            if (i >= count) return true;
+            Value key, name;
+            const auto index = std::to_string(i);
+            if (!captureProperty(props, index.c_str(), key) || !key.toObject()->getArrayElement(0, &name)) return false;
+            if (!name.isString() || name.toString() == "_id") continue;
+            Value current = attrs, descriptor;
+            while (current.isObject()) {
+                if (!property(current, key, accessors.descriptor, descriptor)) return false;
+                // The original lookup reads the proxy's own descriptor but
+                // does not traverse its reported prototype.
+                if (descriptor.isObject() || current.toObject()->isProxy()) break;
+                Value parent;
+                if (!accessors.getPrototypeOf.toObject()->call({current}, nullptr, &parent)) return false;
+                current = parent;
+            }
+            if (!descriptor.isObject()) continue;
+            se::HandleObject args(se::Object::createArrayObject(2));
+            Value raw, value, absent;
+            if (!args || !args->defineOwnProperty("0", attrs) || !copySlotValue(key, Value(args), "1") ||
+                !captureInvocation(accessors.reflectGet, accessors.emptyString, Value(args), raw) ||
+                !raw.toObject()->getArrayElement(0, &value)) return false;
+            if (value.isString() && !define(rules, key, Value(""), true, true, true)) return false;
+            if ((value.isObject() || value.isNull()) && !define(rules, key, Value::Null, true, true, true)) return false;
+            if (value.isUndefined() &&
+                (!accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, raw}, nullptr, &absent) ||
+                 (absent.toBoolean() && !define(rules, key, Value::Undefined, true, true, true)))) return false;
+        }
+    }
+
+    bool execute(const Value &rules) const {
+        if (!visitKeys(rules, [&](const Value &key, std::string_view name) {
+                Value value, descriptor, writable;
+                bool view = false;
+                if (!property(rules, key, accessors.reflectGet, value) ||
+                    !property(owner, key, accessors.descriptor, descriptor) || !ownsView(key, name, descriptor, view)) return false;
+                if (view) {
+                    // The transform setters ignore null, and untouched views stay lazy.
+                    return name == "_lpos" || name == "_lrot" || name == "_lscale" ||
+                           define(owner, key, value, true, true, true);
+                }
+                if (descriptor.isObject() && !readProperty(descriptor, "writable", writable)) return false;
+                if (writable.isBoolean()) {
+                    if (!writable.toBoolean()) return true;
+                    Value enumerable, configurable;
+                    return readProperty(descriptor, "enumerable", enumerable) &&
+                           readProperty(descriptor, "configurable", configurable) &&
+                           define(owner, key, value, enumerable.isBoolean() && enumerable.toBoolean(),
+                                  configurable.isBoolean() && configurable.toBoolean());
+                }
+                se::HandleObject args(se::Object::createArrayObject(3));
+                return args && args->defineOwnProperty("0", owner) && copySlotValue(key, Value(args), "1") &&
+                       args->defineOwnProperty("2", value) &&
+                       accessors.reflectApply.toObject()->call({accessors.reflectSet, Value::Undefined, Value(args)}, nullptr);
+            })) return false;
+        // The inherited accessor projects the C++ component array while live.
+        Value present, key;
+        return accessors.hasOwn.toObject()->call({Value("_components")}, owner.toObject(), &present) &&
+               (present.toBoolean() ||
+                (makeValueSlot(Value("_components"), key) && define(owner, key, Value::Null)));
+    }
+};
+} // namespace
+
+bool resetNodeShellFields(const Value &owner, const Value &runtimeViews, const char *const *runtimeNames,
+                          const std::vector<Value> &runtimeGetters, const Value &hook, bool &invokedCustom) {
+    Value ctor, custom, rules;
+    if (!readProperty(owner, "constructor", ctor) || !ctor.isObject() ||
+        !accessors.descriptor.toObject()->call({ctor, Value("__destruct__")}, nullptr, &custom)) return false;
+    if (custom.isObject()) {
+        se::HandleObject arguments(se::Object::createArrayObject(3));
+        Value selected, result;
+        if (!arguments || !captureProperty(ctor, "__destruct__", selected) ||
+            !arguments->defineOwnProperty("0", owner) || !copySlotValue(selected, Value(arguments), "1") ||
+            !arguments->defineOwnProperty("2", Value(true))) return false;
+        invokedCustom = true;
+        return accessors.reflectApply.toObject()->call({hook, Value::Undefined, Value(arguments)}, nullptr, &result) &&
+               result.isBoolean() && result.toBoolean();
+    }
+    const NodeFieldRules cleanup{owner, runtimeViews, runtimeNames, runtimeGetters};
+    const auto &cache = accessors.nodeFieldRules;
+    return accessors.weakGet.toObject()->call({ctor}, cache.toObject(), &rules) &&
+           (rules.isObject() ||
+            (cleanup.compile(ctor, rules) && accessors.weakSet.toObject()->call({ctor, rules}, cache.toObject()))) &&
+           cleanup.execute(rules);
 }
 
 bool createFieldDestructor(bool strictReceiver, bool (*raiseTypeError)(const char *), Value &result) {
