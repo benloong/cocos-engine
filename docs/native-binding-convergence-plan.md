@@ -505,7 +505,9 @@ Node 查询曾试行两个生成绑定。逐项读为 se::Value 的版本（`52b
 
 `59150c2f09` 将 [Node 恢复单个组件时的挂载选择](../native/cocos/bindings/manual/NativeComponentMount.cpp#L643)迁到 se，覆盖 `_restoreNativeProperties.call` 的调用顺序、失败后未挂载以及重试。两版 SDK 各复测两个 VM 的 68 个区间，Prefab 挂载顺序另检查 16 个区间。三种 Windows Release 配置通过生成绑定、查询和公开面检查，两种启用配置各复跑 72 项生命周期，其中 69 项与上一节点一致，3 项 Asset 缺少测试入口。Prefab setter 身份专项通过，完整 Prefab 字段专项在迁移前后均失败于 `native lifecycle exception stops later fields`，涉及抛错后是否停止写入后续字段。[恢复挂载验收](acceptance/native-r3-20261203/component-mount-restore.json)
 
-R3 保持实施中。Sprite 借用 `_ctor` 时的原始值接收者、公开属性和颜色访问器仍通过 NativeNodeRuntime。Node 的错误诊断、Editor 兼容分支、待恢复组件事务及外部持有包装的 GC 通知仍待迁移。Component 实例 setter 和激活调用的脚本异常边界仍经过 NativeNodeRuntime。缺少新元数据的 SDK 使用原入口。原生数组查询覆盖封闭 Sprite 的首项查找，开放脚本类型及多项查询继续按脚本可见数组遍历。
+`053218ae6a` 将 [待恢复组件列表的暂存读取、去重检查、验证调用和成功清除](../native/cocos/bindings/manual/NativeComponentMount.cpp#L667)迁到 se。Prefab 专项在两个 VM 共对照 28 个区间，覆盖先迭代 `Set` 再读取 `some`、脚本 getter 抛出的原值、失败后重试及重复列表清除。两版 SDK 的组件挂载专项各 68 个区间与上一节点一致。三种 Windows Release 配置通过生成绑定、查询和公开面检查。两种启用配置各复跑 72 项生命周期，其中 69 项与上一节点一致，3 项 Asset 缺少测试入口。Prefab setter 身份专项一致，完整 Prefab 字段专项仍命中原失败断言。`some` 逐项谓词、错误诊断及事务提交和回滚仍经 NativeNodeRuntime。[暂存验证验收](acceptance/native-r3-20261203/component-replacement-preparation.json)
+
+R3 保持实施中。Sprite 借用 `_ctor` 时的原始值接收者、公开属性和颜色访问器仍通过 NativeNodeRuntime。Node 的错误诊断、Editor 兼容分支、恢复事务的逐项谓词及提交回滚、外部持有包装的 GC 通知仍待迁移。Component 实例 setter 和激活调用的脚本异常边界仍经过 NativeNodeRuntime。缺少新元数据的 SDK 使用原入口。原生数组查询覆盖封闭 Sprite 的首项查找，开放脚本类型及多项查询继续按脚本可见数组遍历。
 
 ## 生成绑定与公开 API
 
