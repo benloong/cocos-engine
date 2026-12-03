@@ -1,0 +1,336 @@
+{
+  "base": "native/tests/2d-poc/build",
+  "baseline": "77fe032a7a",
+  "source": [
+    {
+      "file": "native/cocos/bindings/manual/NativeEventScope.cpp",
+      "sha256": "912b70eeec6afe06892d6360ecaaad0cbe4853c95786def0f8af4e7102df608c"
+    },
+    {
+      "file": "native/tests/2d-poc/event-bridge-fixture.js",
+      "sha256": "3bec94b9f855fd61f9838b5f956ea320cb9c06e93165ee89a447798b4ba5d119"
+    }
+  ],
+  "referencePlayer": {
+    "file": "r3-event-scope-se-reference/native-2d-m6-gpu.exe",
+    "sha256": "d02cdb75644a5f6cbb9784383b6a22e01d28b1efb2866010bf37f3776f451937"
+  },
+  "candidatePlayer": {
+    "file": "component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "sha256": "aed79ff608f5a5662859257b695ada30e67940f7013e2b65764a1f10d6ad4abf"
+  },
+  "suites": [
+    {
+      "sdk": "r3-live-frame-release-data",
+      "runner": "native/tests/2d-poc/run-event-bridge.cjs",
+      "options": "ON",
+      "traceEnv": "CC_NATIVE_FRAME_COVERAGE=1",
+      "reference": {
+        "file": "r3-event-scope-se-before-current.json",
+        "sha256": "e3be39f6af18f522fea38e7e7a9181b81a1935fc0071a04fad924442ad2d8fc7"
+      },
+      "candidate": {
+        "file": "r3-event-scope-se-after-current.json",
+        "sha256": "3813ddbb09fbd89b026988e8a6c4239c00172a93b64d80d35ea76914b5fa8e5f"
+      },
+      "referenceRaw": {
+        "file": "event-bridge-dExgvS/player.log",
+        "sha256": "a6ef354db9b975d668f87b1259aebb8104e3f3b366fdfdadcfd6bf670c2dbf48"
+      },
+      "candidateRaw": {
+        "file": "event-bridge-JkexwO/player.log",
+        "sha256": "ea2c33b9cff10af19965bcd3a11467243f6b79600be61af3102a373aaea43a60"
+      },
+      "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "sessions": 2,
+      "scopes": 16,
+      "engineScriptScopes": []
+    },
+    {
+      "sdk": "r3-sprite-shell-final-data",
+      "runner": "native/tests/2d-poc/run-event-bridge.cjs",
+      "options": "ON",
+      "traceEnv": "CC_NATIVE_FRAME_COVERAGE=1",
+      "reference": {
+        "file": "r3-event-scope-se-before-previous.json",
+        "sha256": "e2b1a32774b20a643d5989dbf8dbeb122cc10d4b857a3094937ed448376fa1b0"
+      },
+      "candidate": {
+        "file": "r3-event-scope-se-after-previous.json",
+        "sha256": "f3872f65803c579beb83e930ed219e61a4b9f6d0adb9515cefbcd11227ecb9fd"
+      },
+      "referenceRaw": {
+        "file": "event-bridge-MrxRVI/player.log",
+        "sha256": "833d3793f4341e2f2a57d6d0a682277dc97307c583365ae923b5f85929931ace"
+      },
+      "candidateRaw": {
+        "file": "event-bridge-Uhu4Fv/player.log",
+        "sha256": "79c8330f4950aad9f1c7b1b85c747377da842ee298e1f0c6bf55f5e9f19690be"
+      },
+      "engineJS": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+      "sessions": 2,
+      "scopes": 16,
+      "engineScriptScopes": []
+    },
+    {
+      "sdk": "r3-live-frame-release-data",
+      "runner": "native/tests/2d-poc/run-node-shell-errors.cjs",
+      "options": "ON --retry-cleanup",
+      "traceEnv": "CC_NATIVE_FRAME_COVERAGE=1",
+      "reference": {
+        "file": "r3-event-scope-se-before-shell.json",
+        "sha256": "a95aa95151f644d59336f6ecd005e46886adee66629e627fb24b92c358e32750"
+      },
+      "candidate": {
+        "file": "r3-event-scope-se-after-shell.json",
+        "sha256": "e8770d06c592a3b91766eb184cd12d2dec64b5375c27ff5db05434054aff6a3b"
+      },
+      "referenceRaw": {
+        "file": "node-shell-errors-J3HvW1/player.log",
+        "sha256": "c06b690a73f380e17a0e9097d94088bd8d08374e0b281b04d0be5dc92495f4fa"
+      },
+      "candidateRaw": {
+        "file": "node-shell-errors-IxHWEt/player.log",
+        "sha256": "b32caad255b0811ad3e885686b412671e329047f6aebda54674dec94e6bd477f"
+      },
+      "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "sessions": 2,
+      "scopes": 84,
+      "engineScriptScopes": [
+        "node-fields-custom",
+        "node-cleanup-method-selection",
+        "node-cleanup-symbol-method",
+        "node-sibling-method-selection",
+        "node-fields-custom",
+        "node-cleanup-method-selection",
+        "node-cleanup-symbol-method",
+        "node-sibling-method-selection"
+      ]
+    },
+    {
+      "sdk": "r3-live-frame-release-data",
+      "runner": "native/tests/2d-poc/run-pointer-ingress.cjs",
+      "options": "ON",
+      "traceEnv": "CC_NATIVE_FRAME_COVERAGE=1",
+      "reference": {
+        "file": "r3-event-scope-se-before-pointer.json",
+        "sha256": "8c160f290868e6b4790e9943784a5a8a7b9d2fc32eefb80c080ee5cf215a3363"
+      },
+      "candidate": {
+        "file": "r3-event-scope-se-after-pointer.json",
+        "sha256": "ba9f30d34aac927b297221da235446cdaace462b871c2674d91d2c985d88e077"
+      },
+      "referenceRaw": {
+        "file": "pointer-ingress-mpOzpC/player.log",
+        "sha256": "c43628d03188686382eb0131567180db0c7eba4f9ed73c39f3ae93bede4ae37d"
+      },
+      "candidateRaw": {
+        "file": "pointer-ingress-0MK7L8/player.log",
+        "sha256": "1d0278700ca328d0cd7a694bf09d8aef99364d3466422563410b4e201ab3a0fd"
+      },
+      "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "sessions": 2,
+      "scopes": 96,
+      "osSamples": 2,
+      "engineScriptScopes": []
+    },
+    {
+      "sdk": "r3-live-frame-release-data",
+      "runner": "native/tests/2d-poc/run-input-callback.cjs",
+      "options": "ON",
+      "traceEnv": "CC_NATIVE_FRAME_COVERAGE=1",
+      "reference": {
+        "file": "r3-event-scope-se-before-input.json",
+        "sha256": "dd79e8fc21e5513147fdb7af9b27d8685b280eb15bc7d471b19b33c78b0b5cfd"
+      },
+      "candidate": {
+        "file": "r3-event-scope-se-after-input.json",
+        "sha256": "8ca28df508d7d4f89578746e761d0165a1da6525329e4697dc9d10845bba81db"
+      },
+      "referenceRaw": {
+        "file": "input-callback-AZuF8l/player.log",
+        "sha256": "1d808746d93539d9328e84d8e19a5abfe9ec1bc92f557fb4d507fd1da71bd4a9"
+      },
+      "candidateRaw": {
+        "file": "input-callback-4KT1zX/player.log",
+        "sha256": "544febdd2b18392df626597726704f5603727dcd3a15a556de7e40de8a414c5d"
+      },
+      "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "sessions": 2,
+      "scopes": 74,
+      "engineScriptScopes": [],
+      "inputExceptionEntryDeltasPerSession": [
+        {
+          "operation": "error0",
+          "reference": 31,
+          "candidate": 41
+        },
+        {
+          "operation": "error1",
+          "reference": 31,
+          "candidate": 41
+        },
+        {
+          "operation": "error2",
+          "reference": 31,
+          "candidate": 41
+        },
+        {
+          "operation": "error3",
+          "reference": 31,
+          "candidate": 41
+        },
+        {
+          "operation": "error4",
+          "reference": 31,
+          "candidate": 41
+        },
+        {
+          "operation": "error5",
+          "reference": 31,
+          "candidate": 41
+        },
+        {
+          "operation": "error6",
+          "reference": 31,
+          "candidate": 41
+        },
+        {
+          "operation": "error7",
+          "reference": 31,
+          "candidate": 41
+        },
+        {
+          "operation": "error8",
+          "reference": 31,
+          "candidate": 41
+        },
+        {
+          "operation": "applyGetterError",
+          "reference": 30,
+          "candidate": 40
+        },
+        {
+          "operation": "nodeError",
+          "reference": 38,
+          "candidate": 48
+        }
+      ]
+    }
+  ],
+  "strictCompile": {
+    "flags": [
+      "/DCC_NATIVE_DIRECTOR=1",
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "responseFile": {
+      "file": "r3-event-scope-se-strict.rsp",
+      "sha256": "e29a967ae4fd23debcd97b05824a54a7bf0ef265c8aa6cbfc3fc49e2593dbc40"
+    },
+    "output": {
+      "file": "r3-event-scope-se-strict.log",
+      "sha256": "7ff6d23f171efc9d9e00c857b3f5c16661ec06bbf62bf5768b9c448392e614a0"
+    },
+    "object": {
+      "file": "r3-event-scope-se-strict.obj",
+      "sha256": "5f2acf1b9872ea7ed56dc3b8e522a622c275598bc52c7753183d84f082ac6d26"
+    }
+  },
+  "combinationSdk": "r3-live-frame-release-data",
+  "combinationRunner": "native/tests/2d-poc/run-frame-baseline.cjs",
+  "builds": [
+    {
+      "mode": "director",
+      "options": "--component-scheduler",
+      "player": {
+        "file": "component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "sha256": "aed79ff608f5a5662859257b695ada30e67940f7013e2b65764a1f10d6ad4abf"
+      },
+      "build": {
+        "file": "r3-event-scope-se-director-build.log",
+        "sha256": "06ec93045bdbf9ed4ddbd3997579a46e9f8b0f845922cb18f79e2b1e55b60809"
+      },
+      "reference": {
+        "file": "r3-node-cleanup-dispatch-complete-director.json",
+        "sha256": "80d113532fbfeb9382d25ecc0874b4bde8518daddd3dc6b4958840a95b380c5e"
+      },
+      "candidate": {
+        "file": "r3-event-scope-se-complete-director.json",
+        "sha256": "59d9beab969f83dc72e501434e25ba0232c989725fab34d9a8f85767f73b97de"
+      },
+      "candidateRaw": {
+        "file": "frame-baseline-MGf83x/player.log",
+        "sha256": "cb6e0ee8e2b177d566c3a6d90d9d2fa3cad883dcbc851c2f0063d2cb8e8a1002"
+      },
+      "entries": 47,
+      "apiChecks": 17
+    },
+    {
+      "mode": "component",
+      "options": "--component-api",
+      "player": {
+        "file": "gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "sha256": "7e3f5df45b2d00caad966216d061e496e005b50dcd7065637d8002ba65a69acc"
+      },
+      "build": {
+        "file": "r3-event-scope-se-component-build.log",
+        "sha256": "069d3fdf8c678dc965a97bb9c32506226b4252b2f2a4532be80b583aa629132b"
+      },
+      "reference": {
+        "file": "r3-node-cleanup-dispatch-complete-component.json",
+        "sha256": "4c04402cfd01167c3972e8f13b92a9c78a8f11914e47471ebd0bd5ee589a9f16"
+      },
+      "candidate": {
+        "file": "r3-event-scope-se-complete-component.json",
+        "sha256": "75c30738fd24fbccba48e4d203e517b69956fe01186b687d20a75ce317b881ad"
+      },
+      "candidateRaw": {
+        "file": "frame-baseline-fPCg36/player.log",
+        "sha256": "032636984f99774243a1bf89f46753b9fae6d70b573c7afc94056cf06f80b823"
+      },
+      "entries": 47,
+      "apiChecks": 17
+    },
+    {
+      "mode": "fallback",
+      "options": "--component-scheduler-reference",
+      "player": {
+        "file": "frame-probe-release/native-2d-m6-gpu.exe",
+        "sha256": "1006a762932b75241ea333e60c0ef95137384d1b68bc138ebec58dff02dae75d"
+      },
+      "build": {
+        "file": "r3-event-scope-se-fallback-build.log",
+        "sha256": "62aa6d0e0eb2e63c9d5bdefc6ae68f0775d7e09c1952191519e25da7c5836d6b"
+      },
+      "reference": {
+        "file": "r3-node-cleanup-dispatch-complete-fallback.json",
+        "sha256": "b199c638a75174a424a4fb8c9981e4ccaca775603bdd386f5a5eb8ab58fbd67b"
+      },
+      "candidate": {
+        "file": "r3-event-scope-se-complete-fallback.json",
+        "sha256": "89e730213737b0bb822f8a07d2710a7a86af9ce5ac0aac49e8346760a545ca54"
+      },
+      "candidateRaw": {
+        "file": "frame-baseline-dj0EQR/player.log",
+        "sha256": "725296db9eca5f475208aaff5b1c6ecc62907a6c975e58dfc37d1f27ad4e58ce"
+      },
+      "entries": 47,
+      "apiChecks": 0
+    }
+  ],
+  "rejectedHotPathCandidate": {
+    "reason": "Moving the ordinary scope property operations added VM entries without executing engine JS.",
+    "remainingAfterDirectSePropertyReadAndExistingOwnDescriptorProbe": {
+      "pointer": {
+        "file": "pointer-ingress-Zvq8mM/player.log",
+        "sha256": "491dc12bb78c09aa66f7438c11c3660de959b72d80b0471553619061e5859242"
+      },
+      "input": {
+        "file": "input-callback-Frj50X/player.log",
+        "sha256": "98f383db1e12007397604469dd8759d47b79e1ac0a846c308a83fa57f0ba3e2d"
+      }
+    },
+    "finalBehavior": "The existing backend frame entry, restore, and property probe are retained. Only error delivery uses the new slot operations."
+  }
+}

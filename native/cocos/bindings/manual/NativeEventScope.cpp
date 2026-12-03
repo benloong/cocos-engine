@@ -6,22 +6,77 @@
 #include "bindings/jswrapper/v8/Utils.h"
 #include <vector>
 namespace {
+using se::Value;
 se::Value context;
 se::Value primitiveIdentities;
 uint64_t nextIdentity{0};
 std::vector<se::Value> frames;
 size_t depth{0};
 auto key(const char* value) { return v8::String::NewFromUtf8(v8::Isolate::GetCurrent(), value).ToLocalChecked(); }
-bool forward(v8::Local<v8::Value> error, v8::Local<v8::Value> caller) {
-    auto* isolate = v8::Isolate::GetCurrent(); const auto current = isolate->GetCurrentContext();
-    if (caller->IsObject()) return caller.As<v8::Object>()->CreateDataProperty(current, key("error"), error).FromMaybe(false);
-    v8::Local<v8::Value> reporter, method, ignored;
-    if (!context.isObject() || !context.toObject()->_getJSObject()->Get(current, key("reporter")).ToLocal(&reporter) || !reporter->IsObject()) {
-        if (!current->Global()->Get(current, key("cc")).ToLocal(&reporter) || !reporter->IsObject()) return false;
+struct EventScopeProperties {
+    Value get;
+    Value apply;
+    Value define;
+    Value descriptor;
+    Value setPrototype;
+    Value bind;
+    Value capture;
+
+    bool initialize() {
+        auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
+        Value reflect, object, function, functionProto, array, arrayProto, map;
+        se::HandleObject seed(se::Object::createPlainObject());
+        return seed && seed->defineOwnProperty("0", Value::Undefined) &&
+               seed->defineOwnProperty("length", Value(1)) &&
+               global->getProperty("Reflect", &reflect) && reflect.isObject() &&
+               global->getProperty("Object", &object) && object.isObject() &&
+               global->getProperty("Function", &function) && function.isObject() &&
+               global->getProperty("Array", &array) && array.isObject() &&
+               function.toObject()->getProperty("prototype", &functionProto) && functionProto.isObject() &&
+               array.toObject()->getProperty("prototype", &arrayProto) && arrayProto.isObject() &&
+               functionProto.toObject()->getProperty("bind", &bind) && bind.isObject() &&
+               arrayProto.toObject()->getProperty("map", &map) && map.isObject() &&
+               reflect.toObject()->getProperty("get", &get) && get.isObject() &&
+               reflect.toObject()->getProperty("apply", &apply) && apply.isObject() &&
+               reflect.toObject()->getProperty("defineProperty", &define) && define.isObject() &&
+               reflect.toObject()->getProperty("setPrototypeOf", &setPrototype) && setPrototype.isObject() &&
+               object.toObject()->getProperty("getOwnPropertyDescriptor", &descriptor) && descriptor.isObject() &&
+               bind.toObject()->call({Value(seed)}, map.toObject(), &capture);
     }
-    if (!reporter.As<v8::Object>()->Get(current, key("_throw")).ToLocal(&method)) return false;
-    if (!method->IsFunction()) { isolate->ThrowException(v8::Exception::TypeError(key("Event error reporter is not callable"))); return false; }
-    return method.As<v8::Function>()->Call(current, reporter, 1, &error).ToLocal(&ignored);
+
+    bool read(const Value &target, const char *name, Value &value) const {
+        return get.toObject()->call({target, Value(name)}, nullptr, &value);
+    }
+
+    bool readSlot(const Value &target, const char *name, Value &slot) const {
+        Value getter;
+        return bind.toObject()->call({Value::Undefined, target, Value(name)}, get.toObject(), &getter) &&
+               capture.toObject()->call({getter}, nullptr, &slot) && slot.isObject();
+    }
+
+    bool writeSlot(const Value &target, const char *name, const Value &slot) const {
+        Value entry, written;
+        return descriptor.toObject()->call({slot, Value("0")}, nullptr, &entry) &&
+               setPrototype.toObject()->call({entry, Value::Null}, nullptr) &&
+               define.toObject()->call({target, Value(name), entry}, nullptr, &written) &&
+               written.isBoolean() && written.toBoolean();
+    }
+};
+EventScopeProperties properties;
+
+bool forward(const Value &error, const Value &caller) {
+    if (caller.isObject()) return properties.writeSlot(caller, "error", error);
+    Value reporter, method;
+    if (!context.isObject() || !properties.read(context, "reporter", reporter) || !reporter.isObject()) {
+        const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+        if (!properties.read(global, "cc", reporter) || !reporter.isObject()) return false;
+    }
+    if (!properties.read(reporter, "_throw", method)) return false;
+    if (!method.isObject() || !method.toObject()->isFunction()) {
+        v8::Isolate::GetCurrent()->ThrowException(v8::Exception::TypeError(key("Event error reporter is not callable")));
+        return false;
+    }
+    return properties.apply.toObject()->call({method, reporter, error}, nullptr);
 }
 bool identityValue(v8::Local<v8::Value> value, v8::Local<v8::Value>& id) {
     auto* isolate = v8::Isolate::GetCurrent(); const auto current = isolate->GetCurrentContext();
@@ -67,9 +122,11 @@ void invokeScript(const v8::FunctionCallbackInfo<v8::Value>& args) {
     }
     if (!catcher.HasCaught()) return;
     const auto error = catcher.Exception(); catcher.Reset();
-    v8::Local<v8::Value> caller = v8::Undefined(isolate);
-    if (!context.isObject() || !context.toObject()->_getJSObject()->Get(isolate->GetCurrentContext(), key("caller")).ToLocal(&caller)
-        || !forward(error, caller)) {
+    Value caller, slot;
+    const auto arguments = v8::Array::New(isolate, 1);
+    if (!arguments->CreateDataProperty(isolate->GetCurrentContext(), 0, error).FromMaybe(false)) return;
+    se::internal::jsToSeValue(isolate, arguments, &slot);
+    if (!context.isObject() || !properties.read(context, "caller", caller) || !forward(slot, caller)) {
         if (catcher.HasCaught()) catcher.ReThrow(); return;
     }
     args.GetReturnValue().Set(false);
@@ -137,10 +194,9 @@ bool native_event_invoke(v8::Local<v8::Value> receiver, v8::Local<v8::Value> met
     return ok;
 }
 bool capture_native_event_error(se::Object* envelope) {
-    auto* isolate = v8::Isolate::GetCurrent(); const auto current = isolate->GetCurrentContext();
-    v8::Local<v8::Value> error, caller = v8::Undefined(isolate);
-    if (!envelope || !envelope->_getJSObject()->Get(current, key("error")).ToLocal(&error)) return false;
-    if (context.isObject() && !context.toObject()->_getJSObject()->Get(current, key("caller")).ToLocal(&caller)) return false;
+    Value error, caller;
+    if (!envelope || !properties.readSlot(Value(envelope), "error", error)) return false;
+    if (context.isObject() && !properties.read(context, "caller", caller)) return false;
     return forward(error, caller);
 }
 struct NativeEventScope::State { size_t index; se::Value previous; bool restored{false}; };
@@ -173,10 +229,11 @@ bool NativeEventScope::failed() const {
 }
 bool NativeEventScope::forwardError() {
     if (!failed()) return false;
-    auto* isolate = v8::Isolate::GetCurrent(); v8::Local<v8::Value> value, previous;
-    if (!frame()->_getJSObject()->Get(isolate->GetCurrentContext(), key("error")).ToLocal(&value)) return false;
-    restore(); se::internal::seToJsValue(isolate, _state->previous, &previous);
-    forward(value, previous); return true;
+    Value value;
+    if (!properties.readSlot(Value(frame()), "error", value)) return false;
+    restore();
+    forward(value, _state->previous);
+    return true;
 }
 void NativeEventScope::restore() {
     if (!_state || _state->restored) return;
@@ -192,8 +249,10 @@ NativeEventScope::~NativeEventScope() {
     --depth; delete _state;
 }
 bool register_native_event_scope(se::Object* directorClass) {
+    if (!properties.initialize()) return false;
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         frames.clear(); context.setUndefined(); primitiveIdentities.setUndefined(); nextIdentity = 0; depth = 0;
+        properties = {};
     });
     return directorClass->defineFunction("_installNativeEventContext", _SE(install));
 }

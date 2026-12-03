@@ -63,6 +63,35 @@ function installEventBridgeFixture(cc, mode) {
                 check(caught && Object.is(error, value) && context.caller === sentinel, 'direct error and restore ' + i);
             }
             observe('invokeError', 'invokeScriptEvent', [function selectedBridgeMeasuredThrow() { throw large; }]);
+            if (native) {
+                const caller = Object.getOwnPropertyDescriptor(context, 'caller');
+                const written = [];
+                const receiver = new Proxy({}, {
+                    defineProperty(target, name, descriptor) {
+                        written.push(name);
+                        check(name === 'error' && Object.is(descriptor.value, large) && descriptor.writable &&
+                            descriptor.enumerable && descriptor.configurable, 'raw error data descriptor');
+                        return Reflect.defineProperty(target, name, descriptor);
+                    },
+                });
+                let reads = 0;
+                Object.defineProperty(context, 'caller', { configurable: true, get() {
+                    check(this === context, 'event caller lookup receiver'); ++reads; return receiver;
+                } });
+                try {
+                    observe('invokeErrorWithCallerGetter', 'invokeScriptEvent', [function selectedBridgeRawError() { throw large; }]);
+                    check(reads === 1 && written.join() === 'error' && receiver.error === large, 'caller selection and raw error write');
+                } finally {
+                    Object.defineProperty(context, 'caller', caller);
+                }
+                const oldGet = Object.getOwnPropertyDescriptor(Object.prototype, 'get');
+                try {
+                    Object.defineProperty(Object.prototype, 'get', { configurable: true, value() {} });
+                    check(invoke(() => { throw symbol; }) === false && sentinel.error === symbol, 'data descriptor ignores inherited getter');
+                } finally {
+                    if (oldGet) Object.defineProperty(Object.prototype, 'get', oldGet); else delete Object.prototype.get;
+                }
+            }
             const trace = [];
             call(function selectedBridgeOuter() {
                 const outer = context.caller;
