@@ -327,6 +327,17 @@ bool readComponentFrameHooks(const Value &receiver, uint8_t &hooks) {
     return true;
 }
 
+bool readLiveComponentFrameHooks(const Value &receiver, uint8_t &hooks) {
+    uint8_t found = 0;
+    for (const auto &entry : frameGetters) {
+        Value method;
+        if (!addition.get.toObject()->call({receiver, Value(entry.property)}, nullptr, &method)) return false;
+        if (method.isObject() && method.toObject()->isFunction()) found |= entry.hook;
+    }
+    hooks = found;
+    return true;
+}
+
 bool resolveNamedComponent(const Value &operations, const Value &registry, const Value &nameSlot, Value &constructor, bool &found) {
     ClassLookup lookup(operations.toObject());
     Value read, result;

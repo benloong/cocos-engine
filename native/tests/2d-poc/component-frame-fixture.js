@@ -137,7 +137,66 @@ function verifyComponentFrames(cc, requireNative) {
     if (requireNative) checks.scriptRunMutations = verifyScriptRunMutations(cc, scheduler, dt);
     if (requireNative) checks.timerRegistration = verifyTimerRegistration(cc);
     if (requireNative) checks.frameHookDispatch = verifyFrameHookDispatch(cc, scheduler, dt);
+    if (requireNative) checks.frameHookQuery = verifyFrameHookQuery(cc, scheduler, dt);
     console.log('COMPONENT_FRAMES ' + JSON.stringify(checks));
+}
+
+function verifyFrameHookQuery(cc, scheduler, dt) {
+    const calls = [];
+    const failure = Symbol('frame hook lookup');
+    const reporter = cc.cclegacy._throw;
+    const host = new cc.Node('Frame hook lookup');
+    class Member extends cc.Component {}
+    cc._decorator.ccclass('FrameHookQueryMember')(Member);
+    try {
+        scheduler.unscheduleAll();
+        host.active = false;
+        cc.director.getScene().addChild(host);
+        const receiver = host.addComponent(Member);
+        let fail = true;
+        for (const hook of ['Start', 'Update', 'LateUpdate']) {
+            Object.defineProperty(receiver, 'internal' + hook, {
+                get() {
+                    if (this !== receiver) throw Error('frame query getter receiver');
+                    calls.push('get.' + hook);
+                    if (fail && hook === 'Update') throw failure;
+                    return function () {
+                        if (this !== receiver) throw Error('frame query callback receiver');
+                        calls.push('call.' + hook);
+                    };
+                },
+            });
+        }
+        cc.cclegacy._throw = function (error) {
+            if (this !== cc.cclegacy || error !== failure) throw error;
+            calls.push('reported');
+        };
+        const run = () => {
+            for (const hook of [8, 16, 32]) jsb.Node._componentFramePhase(hook, dt);
+        };
+        const activation = { invoke() { host.active = true; } };
+        const enable = (scenario) => {
+            console.log('COMPONENT_FRAME_QUERY_SCOPE ' + scenario);
+            if (typeof runNativePointerCallback === 'function') {
+                if (!runNativePointerCallback(activation, 'invoke', [], activation)) throw Error('frame query ' + scenario);
+            } else {
+                activation.invoke();
+            }
+        };
+        enable('reported-error');
+        run();
+        const skipsIncompleteResult = calls.join() === 'get.Start,get.Update,reported';
+        calls.length = 0;
+        host.active = false;
+        fail = false;
+        enable('retry');
+        run();
+        return skipsIncompleteResult && calls.join() === 'get.Start,get.Update,get.LateUpdate,get.Start,call.Start,get.Update,call.Update,get.LateUpdate,call.LateUpdate';
+    } finally {
+        cc.cclegacy._throw = reporter;
+        host.destroy();
+        scheduler.unscheduleAll();
+    }
 }
 
 function verifyFrameHookDispatch(cc, scheduler, dt) {

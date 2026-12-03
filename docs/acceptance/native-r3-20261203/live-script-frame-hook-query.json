@@ -1,0 +1,762 @@
+{
+  "base": "native/tests/2d-poc/build",
+  "reference": "5d4298b45c",
+  "source": [
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentMount.cpp",
+      "sha256": "de6f8992d012a7a596183bd5d84d0aedef1ea58524e49e468cbebeb386717871"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentMount.h",
+      "sha256": "d3ba1af1a8e6d93b7127e3e4dab41fe7ed734d787cc6f7bf7887322b4c5f08dd"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeNodeRuntime.cpp",
+      "sha256": "f602b335d92904697a655da7aae0f9e19ed9939b85550f76030d45e4ab5ad82b"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_scene_manual.cpp",
+      "sha256": "50f54846b579bc8845e739de10942d1a3349e139db5e2c508e97a6128dae1165"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_scene_manual.h",
+      "sha256": "32965898b7d97490a45918fea7652eda1a258fed3f363dda528358b3adb05653"
+    },
+    {
+      "file": "native/tests/2d-poc/component-frame-fixture.js",
+      "sha256": "6c993f3214918d8a9bd8d65d17d8438f79954032ec21f10cb0a69fe5e0f9918b"
+    },
+    {
+      "file": "native/tests/2d-poc/run-frame-baseline.cjs",
+      "sha256": "928da111685f686664a83feb3b24856f8701e02b25eb4c1cd61480e776cb1049"
+    }
+  ],
+  "observation": [
+    {
+      "sdk": "current",
+      "engine": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "player": "df24e1784a1c03f4b8923f9da75f193215ec27b52f7b4c20c8f239a9ace39ae2",
+      "sessions": 2,
+      "checks": {
+        "paused": true,
+        "orderedPhases": true,
+        "deltaAndReceiver": true,
+        "replacedAndContinued": true,
+        "reset": true,
+        "startOnce": true,
+        "deferredStart": true,
+        "nextUpdate": true,
+        "directorReset": true,
+        "scriptRunMutations": true,
+        "timerRegistration": true,
+        "frameHookDispatch": true,
+        "frameHookQuery": true
+      },
+      "precise": {
+        "file": "r3-live-frame-hook-query-exact.json",
+        "sha256": "a63145d41eac37f915c5757cb01404574f4872810fbf3753bf0377308237fc48",
+        "raw": {
+          "file": "frame-baseline-GMNDFV/player.log",
+          "sha256": "518779bae1853bbefce199200609aa84f38269031c9bb2ae62365a41f4fbf212"
+        },
+        "queries": [
+          {
+            "scenario": "reported-error",
+            "engine": []
+          },
+          {
+            "scenario": "retry",
+            "engine": []
+          },
+          {
+            "scenario": "reported-error",
+            "engine": []
+          },
+          {
+            "scenario": "retry",
+            "engine": []
+          }
+        ],
+        "dispatch": [
+          {
+            "scenario": "start",
+            "engine": []
+          },
+          {
+            "scenario": "update",
+            "engine": []
+          },
+          {
+            "scenario": "lateUpdate",
+            "engine": []
+          },
+          {
+            "scenario": "start",
+            "engine": []
+          },
+          {
+            "scenario": "update",
+            "engine": []
+          },
+          {
+            "scenario": "lateUpdate",
+            "engine": []
+          }
+        ]
+      },
+      "combined": {
+        "file": "r3-live-frame-hook-query-complete.json",
+        "sha256": "4c0f6a4c0377708ea85859720791273dec296e50a979612a932b83bc7149f2d4",
+        "entries": 47
+      }
+    },
+    {
+      "sdk": "previous",
+      "engine": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+      "player": "df24e1784a1c03f4b8923f9da75f193215ec27b52f7b4c20c8f239a9ace39ae2",
+      "sessions": 2,
+      "checks": {
+        "paused": true,
+        "orderedPhases": true,
+        "deltaAndReceiver": true,
+        "replacedAndContinued": true,
+        "reset": true,
+        "startOnce": true,
+        "deferredStart": true,
+        "nextUpdate": true,
+        "directorReset": true,
+        "scriptRunMutations": true,
+        "timerRegistration": true,
+        "frameHookDispatch": true,
+        "frameHookQuery": true
+      },
+      "precise": {
+        "file": "r3-live-frame-hook-query-exact-previous.json",
+        "sha256": "2681aa590d6fb59ea7cd12a4f36a50420fec49f7200e06966f9bf037d5c30a01",
+        "raw": {
+          "file": "frame-baseline-mDfZfB/player.log",
+          "sha256": "9f4ad0aa5116d8dcb7cae991f251f984df17dcf0081d3d26ccdfefc6f79f9394"
+        },
+        "queries": [
+          {
+            "scenario": "reported-error",
+            "engine": [
+              {
+                "url": "src/cocos-js/cc.js",
+                "name": "dispatch"
+              }
+            ]
+          },
+          {
+            "scenario": "retry",
+            "engine": [
+              {
+                "url": "src/cocos-js/cc.js",
+                "name": "dispatch"
+              }
+            ]
+          },
+          {
+            "scenario": "reported-error",
+            "engine": [
+              {
+                "url": "src/cocos-js/cc.js",
+                "name": "dispatch"
+              }
+            ]
+          },
+          {
+            "scenario": "retry",
+            "engine": [
+              {
+                "url": "src/cocos-js/cc.js",
+                "name": "dispatch"
+              }
+            ]
+          }
+        ],
+        "dispatch": [
+          {
+            "scenario": "start",
+            "engine": [
+              {
+                "url": "src/cocos-js/cc.js",
+                "name": "dispatch"
+              }
+            ]
+          },
+          {
+            "scenario": "update",
+            "engine": [
+              {
+                "url": "src/cocos-js/cc.js",
+                "name": ""
+              }
+            ]
+          },
+          {
+            "scenario": "lateUpdate",
+            "engine": [
+              {
+                "url": "src/cocos-js/cc.js",
+                "name": ""
+              }
+            ]
+          },
+          {
+            "scenario": "start",
+            "engine": [
+              {
+                "url": "src/cocos-js/cc.js",
+                "name": "dispatch"
+              }
+            ]
+          },
+          {
+            "scenario": "update",
+            "engine": [
+              {
+                "url": "src/cocos-js/cc.js",
+                "name": ""
+              }
+            ]
+          },
+          {
+            "scenario": "lateUpdate",
+            "engine": [
+              {
+                "url": "src/cocos-js/cc.js",
+                "name": ""
+              }
+            ]
+          }
+        ]
+      },
+      "combined": {
+        "file": "r3-live-frame-hook-query-complete-previous.json",
+        "sha256": "d2e8e0f2d50453cbfcc58f35d809a377674f4ce719fd51424aa88fcd63a8048b",
+        "entries": 47
+      }
+    }
+  ],
+  "release": {
+    "config": {
+      "order": [
+        "builtins",
+        "scripts",
+        "mixed"
+      ],
+      "warmup": 32,
+      "frames": 96,
+      "nodes": 256,
+      "toggleEvery": 8
+    },
+    "fixture": "aa2d3747fcf253c8af729583aec1cba86d3078b6b35d5a4c115348271c08cc65",
+    "renderer": "PVRVFrame 10.8 - None (Host : NVIDIA GeForce RTX 4080/PCIe/SSE2) (SDK Build: 18.1@5086772)",
+    "runs": [
+      {
+        "label": "before-1",
+        "measurements": {
+          "file": "r3-live-frame-hook-query-untraced-before-1.json",
+          "sha256": "06977fc581bb3a80936f8041661a11ea87fe2c3379095f86a81d4e4c38eeaf74"
+        },
+        "raw": {
+          "file": "r3-frame-untraced-perf-Mqgn0N/player.log",
+          "sha256": "0f1a02c4fab9b71ef93c348811d9ccf12eb6689326c7fa930e23e50f649eb837"
+        },
+        "mount": {
+          "file": "r3-live-frame-hook-query-micro-before-1.json",
+          "sha256": "dd0050debb3e8981f5ff52d6d4cd442750104408dfb21f210a7612ca7cb6368e",
+          "raw": {
+            "file": "r3-frame-query-bench-91N7s0/player.log",
+            "sha256": "9c52fe03fe68f70b595126b2c58e0522d1e47820551334f6a94785fc9ad8e7ba"
+          },
+          "medianMs": 75.48599999999988,
+          "batch": 128,
+          "samples": [
+            74.31600000000026,
+            75.48599999999988,
+            77.30699999999979,
+            73.20800000000008,
+            74.29700000000003,
+            73.66800000000012,
+            76.46600000000035,
+            75.61400000000003,
+            75.92799999999988
+          ]
+        },
+        "binary": "f21911cb13f5edbb05d2c8c8f95128a0e1dff994b2f1e06ca8c6cd9c779b1c4e"
+      },
+      {
+        "label": "after-1",
+        "measurements": {
+          "file": "r3-live-frame-hook-query-untraced-after-1.json",
+          "sha256": "e97d9b42f8096401ce38ab287601a6c1fc2b44ab19a2ec8cd01f048e02800a9d"
+        },
+        "raw": {
+          "file": "r3-frame-untraced-perf-IqnUj6/player.log",
+          "sha256": "d49b20832d4a8327d022faebff6e76b407aff7e6719317036d1937e6b7e1836d"
+        },
+        "mount": {
+          "file": "r3-live-frame-hook-query-micro-after-1.json",
+          "sha256": "fc220ed3816a4dd0c9cf61c2dc6c2395351fee944af5fc782e018eefa52a1049",
+          "raw": {
+            "file": "r3-frame-query-bench-eK3kVG/player.log",
+            "sha256": "ae259a64bb97b2c28a872a82596ae261aed524a6df4dd0c86d442d9ccb698dc5"
+          },
+          "medianMs": 74.02799999999979,
+          "batch": 128,
+          "samples": [
+            73.21900000000005,
+            74.79500000000007,
+            74.02799999999979,
+            76.1840000000002,
+            73.49800000000005,
+            71.72800000000007,
+            72.88400000000001,
+            74.17199999999957,
+            76.29899999999998
+          ]
+        },
+        "binary": "f4525809aebdf7bc9743dc5603ca78576083a7739937c62453d797f03d645526"
+      },
+      {
+        "label": "after-2",
+        "measurements": {
+          "file": "r3-live-frame-hook-query-untraced-after-2.json",
+          "sha256": "ec824a0fef64c1b16cc8fc5582570aa2a6677cca517e0e89cfb4f41fde1aed8f"
+        },
+        "raw": {
+          "file": "r3-frame-untraced-perf-ikSkSl/player.log",
+          "sha256": "fe6fd3e68015a7c69c5949b712506612035986b17e7774b9d04259fc3718fe05"
+        },
+        "mount": {
+          "file": "r3-live-frame-hook-query-micro-after-2.json",
+          "sha256": "1e1c05192f4dbc796d89e52ef34fe63b3e5ed85a4043becf5878b096245bd62e",
+          "raw": {
+            "file": "r3-frame-query-bench-KibkWO/player.log",
+            "sha256": "21e94dc11c6cc131b2fb96acd9003ad20952d7665d9a0b157761e43c15f9f119"
+          },
+          "medianMs": 71.98099999999977,
+          "batch": 128,
+          "samples": [
+            71.98099999999977,
+            72.45800000000008,
+            71.92799999999988,
+            70.84900000000016,
+            73.80000000000018,
+            71.68100000000004,
+            70.4670000000001,
+            74.0630000000001,
+            73.79400000000032
+          ]
+        },
+        "binary": "f4525809aebdf7bc9743dc5603ca78576083a7739937c62453d797f03d645526"
+      },
+      {
+        "label": "before-2",
+        "measurements": {
+          "file": "r3-live-frame-hook-query-untraced-before-2.json",
+          "sha256": "2cd38463bf01a942d3d80f91333c909c040688ab7930bbb3eab773e67e81f75a"
+        },
+        "raw": {
+          "file": "r3-frame-untraced-perf-Gs3jlq/player.log",
+          "sha256": "f5c61fd16b58c6bc7d4cc61f3d76140752f75b967801f6f0ccb3f85327191177"
+        },
+        "mount": {
+          "file": "r3-live-frame-hook-query-micro-before-2.json",
+          "sha256": "0b6828375724c4d285b6f027580268e12b4891263551dc594d84111263101aed",
+          "raw": {
+            "file": "r3-frame-query-bench-BV4oS4/player.log",
+            "sha256": "8c9d4f2f1e0db9f585186ae32b03e498f7e1aebc3ab0e2507fedea4c2ca73ccf"
+          },
+          "medianMs": 75.30799999999999,
+          "batch": 128,
+          "samples": [
+            78.64300000000003,
+            74.66800000000012,
+            74.04199999999992,
+            78.05699999999979,
+            73.7470000000003,
+            75.10799999999972,
+            75.30799999999999,
+            75.58199999999988,
+            76.61699999999973
+          ]
+        },
+        "binary": "f21911cb13f5edbb05d2c8c8f95128a0e1dff994b2f1e06ca8c6cd9c779b1c4e"
+      }
+    ],
+    "scenarios": [
+      {
+        "scenario": "builtins/steady",
+        "callbacks": {
+          "start": 0,
+          "update": 0,
+          "late": 0,
+          "enable": 0,
+          "disable": 0
+        },
+        "rows": [
+          {
+            "label": "before-1",
+            "frameP50Ms": 0.0615,
+            "frameP95Ms": 0.158,
+            "cpuMsPerFrame": 0.9766,
+            "mainThreadKCyclesPerFrame": 3686.9075,
+            "privateMiB": 238.25,
+            "usedV8MiB": 17.3003,
+            "estimatedV8BytesPerFrame": 2145.7083,
+            "gcCount": 0
+          },
+          {
+            "label": "after-1",
+            "frameP50Ms": 0.065,
+            "frameP95Ms": 0.196,
+            "cpuMsPerFrame": 0.9766,
+            "mainThreadKCyclesPerFrame": 3878.2906,
+            "privateMiB": 179.4375,
+            "usedV8MiB": 17.2849,
+            "estimatedV8BytesPerFrame": 2006.3333,
+            "gcCount": 0
+          },
+          {
+            "label": "after-2",
+            "frameP50Ms": 0.062,
+            "frameP95Ms": 0.182,
+            "cpuMsPerFrame": 0.3255,
+            "mainThreadKCyclesPerFrame": 3939.836,
+            "privateMiB": 180.3945,
+            "usedV8MiB": 17.3188,
+            "estimatedV8BytesPerFrame": 2108.75,
+            "gcCount": 0
+          },
+          {
+            "label": "before-2",
+            "frameP50Ms": 0.063,
+            "frameP95Ms": 0.192,
+            "cpuMsPerFrame": 1.6276,
+            "mainThreadKCyclesPerFrame": 3913.781,
+            "privateMiB": 182.1797,
+            "usedV8MiB": 17.2834,
+            "estimatedV8BytesPerFrame": 1974.4167,
+            "gcCount": 0
+          }
+        ]
+      },
+      {
+        "scenario": "builtins/toggle",
+        "callbacks": {
+          "start": 0,
+          "update": 0,
+          "late": 0,
+          "enable": 0,
+          "disable": 0
+        },
+        "rows": [
+          {
+            "label": "before-1",
+            "frameP50Ms": 0.186,
+            "frameP95Ms": 0.786,
+            "cpuMsPerFrame": 1.1393,
+            "mainThreadKCyclesPerFrame": 4159.8769,
+            "privateMiB": 236.793,
+            "usedV8MiB": 17.2467,
+            "estimatedV8BytesPerFrame": 1661.0417,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.7775
+          },
+          {
+            "label": "after-1",
+            "frameP50Ms": 0.181,
+            "frameP95Ms": 0.785,
+            "cpuMsPerFrame": 0.8138,
+            "mainThreadKCyclesPerFrame": 4020.191,
+            "privateMiB": 177.9844,
+            "usedV8MiB": 17.2436,
+            "estimatedV8BytesPerFrame": 1661.0417,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.776
+          },
+          {
+            "label": "after-2",
+            "frameP50Ms": 0.1815,
+            "frameP95Ms": 0.784,
+            "cpuMsPerFrame": 1.1393,
+            "mainThreadKCyclesPerFrame": 3690.7137,
+            "privateMiB": 178.6914,
+            "usedV8MiB": 17.3509,
+            "estimatedV8BytesPerFrame": 1661.1667,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.7655
+          },
+          {
+            "label": "before-2",
+            "frameP50Ms": 0.163,
+            "frameP95Ms": 0.724,
+            "cpuMsPerFrame": 1.1393,
+            "mainThreadKCyclesPerFrame": 4033.7065,
+            "privateMiB": 180.7266,
+            "usedV8MiB": 17.2439,
+            "estimatedV8BytesPerFrame": 1661.1667,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.395
+          }
+        ]
+      },
+      {
+        "scenario": "scripts/steady",
+        "callbacks": {
+          "start": 0,
+          "update": 24576,
+          "late": 24576,
+          "enable": 0,
+          "disable": 0
+        },
+        "rows": [
+          {
+            "label": "before-1",
+            "frameP50Ms": 2.088,
+            "frameP95Ms": 3.624,
+            "cpuMsPerFrame": 2.7669,
+            "mainThreadKCyclesPerFrame": 8148.6437,
+            "privateMiB": 238.5273,
+            "usedV8MiB": 21.3185,
+            "estimatedV8BytesPerFrame": 31337.125,
+            "gcCount": 0
+          },
+          {
+            "label": "after-1",
+            "frameP50Ms": 2.682,
+            "frameP95Ms": 3.797,
+            "cpuMsPerFrame": 3.0924,
+            "mainThreadKCyclesPerFrame": 10074.0813,
+            "privateMiB": 179.8086,
+            "usedV8MiB": 21.1463,
+            "estimatedV8BytesPerFrame": 31336.6667,
+            "gcCount": 0
+          },
+          {
+            "label": "after-2",
+            "frameP50Ms": 3.005,
+            "frameP95Ms": 3.713,
+            "cpuMsPerFrame": 2.7669,
+            "mainThreadKCyclesPerFrame": 11304.5509,
+            "privateMiB": 180.8945,
+            "usedV8MiB": 21.4308,
+            "estimatedV8BytesPerFrame": 31337.125,
+            "gcCount": 0
+          },
+          {
+            "label": "before-2",
+            "frameP50Ms": 2.9205,
+            "frameP95Ms": 4.192,
+            "cpuMsPerFrame": 4.2318,
+            "mainThreadKCyclesPerFrame": 11105.4487,
+            "privateMiB": 183.0742,
+            "usedV8MiB": 21.1562,
+            "estimatedV8BytesPerFrame": 31337.125,
+            "gcCount": 0
+          }
+        ]
+      },
+      {
+        "scenario": "scripts/toggle",
+        "callbacks": {
+          "start": 0,
+          "update": 24576,
+          "late": 24576,
+          "enable": 3072,
+          "disable": 3072
+        },
+        "rows": [
+          {
+            "label": "before-1",
+            "frameP50Ms": 2.207,
+            "frameP95Ms": 9.566,
+            "cpuMsPerFrame": 3.0924,
+            "mainThreadKCyclesPerFrame": 10968.661,
+            "privateMiB": 237.2031,
+            "usedV8MiB": 24.4332,
+            "estimatedV8BytesPerFrame": 65645.0833,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 8.5985
+          },
+          {
+            "label": "after-1",
+            "frameP50Ms": 2.938,
+            "frameP95Ms": 7.479,
+            "cpuMsPerFrame": 3.9063,
+            "mainThreadKCyclesPerFrame": 11976.3729,
+            "privateMiB": 178.168,
+            "usedV8MiB": 21.0393,
+            "estimatedV8BytesPerFrame": 37298.9167,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 6.9555
+          },
+          {
+            "label": "after-2",
+            "frameP50Ms": 2.6505,
+            "frameP95Ms": 7.085,
+            "cpuMsPerFrame": 2.6042,
+            "mainThreadKCyclesPerFrame": 10980.9729,
+            "privateMiB": 179.5703,
+            "usedV8MiB": 21.2427,
+            "estimatedV8BytesPerFrame": 39348.5417,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 6.8645
+          },
+          {
+            "label": "before-2",
+            "frameP50Ms": 2.3825,
+            "frameP95Ms": 10.417,
+            "cpuMsPerFrame": 3.9063,
+            "mainThreadKCyclesPerFrame": 11853.5849,
+            "privateMiB": 182.25,
+            "usedV8MiB": 24.2468,
+            "estimatedV8BytesPerFrame": 63597.8333,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 9.813
+          }
+        ]
+      },
+      {
+        "scenario": "mixed/steady",
+        "callbacks": {
+          "start": 0,
+          "update": 12288,
+          "late": 12288,
+          "enable": 0,
+          "disable": 0
+        },
+        "rows": [
+          {
+            "label": "before-1",
+            "frameP50Ms": 0.6425,
+            "frameP95Ms": 1.888,
+            "cpuMsPerFrame": 1.9531,
+            "mainThreadKCyclesPerFrame": 5633.9143,
+            "privateMiB": 238.8828,
+            "usedV8MiB": 19.2514,
+            "estimatedV8BytesPerFrame": 16496.4167,
+            "gcCount": 0
+          },
+          {
+            "label": "after-1",
+            "frameP50Ms": 0.4945,
+            "frameP95Ms": 1.742,
+            "cpuMsPerFrame": 1.4648,
+            "mainThreadKCyclesPerFrame": 5109.2941,
+            "privateMiB": 179.75,
+            "usedV8MiB": 19.2554,
+            "estimatedV8BytesPerFrame": 16496.4167,
+            "gcCount": 0
+          },
+          {
+            "label": "after-2",
+            "frameP50Ms": 1.664,
+            "frameP95Ms": 2.171,
+            "cpuMsPerFrame": 2.2786,
+            "mainThreadKCyclesPerFrame": 6981.0906,
+            "privateMiB": 181.3477,
+            "usedV8MiB": 19.3394,
+            "estimatedV8BytesPerFrame": 16496.4167,
+            "gcCount": 0
+          },
+          {
+            "label": "before-2",
+            "frameP50Ms": 1.65,
+            "frameP95Ms": 2.183,
+            "cpuMsPerFrame": 2.1159,
+            "mainThreadKCyclesPerFrame": 7543.0274,
+            "privateMiB": 183.9961,
+            "usedV8MiB": 19.2546,
+            "estimatedV8BytesPerFrame": 16496.4167,
+            "gcCount": 0
+          }
+        ]
+      },
+      {
+        "scenario": "mixed/toggle",
+        "callbacks": {
+          "start": 0,
+          "update": 12288,
+          "late": 12288,
+          "enable": 1536,
+          "disable": 1536
+        },
+        "rows": [
+          {
+            "label": "before-1",
+            "frameP50Ms": 1.627,
+            "frameP95Ms": 8.586,
+            "cpuMsPerFrame": 3.418,
+            "mainThreadKCyclesPerFrame": 9652.5495,
+            "privateMiB": 238.8828,
+            "usedV8MiB": 20.749,
+            "estimatedV8BytesPerFrame": 32511,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 8.4105
+          },
+          {
+            "label": "after-1",
+            "frameP50Ms": 0.4545,
+            "frameP95Ms": 2.249,
+            "cpuMsPerFrame": 1.9531,
+            "mainThreadKCyclesPerFrame": 5460.9991,
+            "privateMiB": 179.75,
+            "usedV8MiB": 19.1604,
+            "estimatedV8BytesPerFrame": 19389.8333,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 1.329
+          },
+          {
+            "label": "after-2",
+            "frameP50Ms": 1.667,
+            "frameP95Ms": 5.05,
+            "cpuMsPerFrame": 2.6042,
+            "mainThreadKCyclesPerFrame": 8885.4613,
+            "privateMiB": 181.3477,
+            "usedV8MiB": 19.194,
+            "estimatedV8BytesPerFrame": 19389.8333,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 4.707
+          },
+          {
+            "label": "before-2",
+            "frameP50Ms": 1.6245,
+            "frameP95Ms": 8.462,
+            "cpuMsPerFrame": 2.7669,
+            "mainThreadKCyclesPerFrame": 9139.7889,
+            "privateMiB": 183.9961,
+            "usedV8MiB": 20.9649,
+            "estimatedV8BytesPerFrame": 32511,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 8.165
+          }
+        ]
+      }
+    ],
+    "commands": {
+      "full": "run-r3-frame-untraced-perf.cjs <player> <current SDK data> <output> native",
+      "mount": "run-r3-frame-query-bench.cjs <player> <current SDK data> <output>"
+    }
+  },
+  "traceBuild": {
+    "file": "r3-frame-hook-query-trace-build.log",
+    "sha256": "60c7c6887059a287ae98594e2b48c58957e389f110cbf3efb47a95c5e2009683"
+  },
+  "releaseBuild": {
+    "file": "r3-frame-hook-query-release-build.log",
+    "sha256": "ef89ac655c50a2dceb9d10ece5d476e1adc9b5a606f5afc3193defde02a6f124"
+  },
+  "strict": {
+    "file": "r3-live-frame-query-strict.log",
+    "sha256": "e17e176d4ddd4f92e61dabd07ee1df2765cbcc0467419dc888b49aa3a87f5381",
+    "arguments": {
+      "file": "r3-live-frame-query-strict.rsp",
+      "sha256": "446f3b779b509809bd40603b0dc0850e826e20330e01b3991a30a8a9a23188a8"
+    }
+  },
+  "remaining": "The shared raw error boundary still uses V8. The installed standard internal hook getters still forward through NativeNodeRuntime SYSTEM_GET. Previous SDKs or a different frame dispatcher retain the existing descriptor / compatibility path."
+}

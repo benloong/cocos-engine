@@ -183,20 +183,25 @@ async function main() {
         const checks = verifyFrameChecks(samples[0][0], true);
         assert.deepEqual(verifyFrameChecks(samples[1][0], true), checks);
         const dispatch = [];
-        let phase;
+        const queries = [];
+        let scope;
         for (const line of log.split(/\r?\n/)) {
-            const marker = /COMPONENT_FRAME_DISPATCH_SCOPE (\S+)/.exec(line);
-            if (marker) phase = marker[1];
-            if (line.startsWith('FRAME_COVERAGE ') && phase) {
+            const marker = /COMPONENT_FRAME_(DISPATCH|QUERY)_SCOPE (\S+)/.exec(line);
+            if (marker) scope = { kind: marker[1], name: marker[2] };
+            if (line.startsWith('FRAME_COVERAGE ') && scope) {
                 const event = JSON.parse(line.slice('FRAME_COVERAGE '.length));
                 if (event.kind === 'callback-after') {
-                    dispatch.push({ phase, scripts: event.scripts });
-                    phase = undefined;
+                    if (scope.kind === 'DISPATCH') dispatch.push({ phase: scope.name, scripts: event.scripts });
+                    else queries.push({ scenario: scope.name, scripts: event.scripts });
+                    scope = undefined;
                 }
             }
         }
-        if (coverage) assert.deepEqual(dispatch.map(row => row.phase), ['start', 'update', 'lateUpdate', 'start', 'update', 'lateUpdate']);
-        fs.writeFileSync(output, JSON.stringify({ checks, dispatch, sessions: samples.length, player: hash(player), fixture: hash(fixture),
+        if (coverage) {
+            assert.deepEqual(dispatch.map(row => row.phase), ['start', 'update', 'lateUpdate', 'start', 'update', 'lateUpdate']);
+            assert.deepEqual(queries.map(row => row.scenario), ['reported-error', 'retry', 'reported-error', 'retry']);
+        }
+        fs.writeFileSync(output, JSON.stringify({ checks, dispatch, queries, sessions: samples.length, player: hash(player), fixture: hash(fixture),
             engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), logFile: logfile }, null, 2) + '\n');
         console.log('Verified frame dispatch', output);
         return;
@@ -337,7 +342,7 @@ function verifyFrameChecks(log, activation) {
     assert.ok(checks, 'missing frame scheduler results');
     const required = ['paused', 'orderedPhases', 'deltaAndReceiver', 'replacedAndContinued', 'reset', 'startOnce',
         'deferredStart', 'nextUpdate', 'directorReset'];
-    if (activation) required.push('scriptRunMutations', 'timerRegistration', 'frameHookDispatch');
+    if (activation) required.push('scriptRunMutations', 'timerRegistration', 'frameHookDispatch', 'frameHookQuery');
     for (const name of required) assert.equal(checks[name], true, name);
     return checks;
 }

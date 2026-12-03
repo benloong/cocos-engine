@@ -1105,6 +1105,7 @@ se::Value frameBatchCallback;
 se::Value sdkFrameCallback;
 se::Value sdkFrameBatchCallback;
 cc::bindings::ScriptFrameHook scriptFrameHook{nullptr};
+cc::bindings::ScriptFrameHookQuery scriptFrameHookQuery{nullptr};
 size_t *enteredNativeFrameCallbacks{nullptr};
 
 bool useNativeFrameCallback() {
@@ -1596,6 +1597,11 @@ bool scriptFrameHooks(const cc::ScriptComponent *component, uint8_t &result) {
     result = 0;
     se::AutoHandleScope scope;
     #if defined(CC_NATIVE_DIRECTOR)
+    if (useNativeFrameCallback()) {
+        // Hold the receiver while a getter can synchronously remove its component.
+        const se::Value receiver(found->second.toObject(), true);
+        return scriptFrameHookQuery(receiver, result);
+    }
     if (cc::bindings::readComponentFrameHooks(found->second, result)) return true;
     #endif
     se::Value hooks;
@@ -1970,10 +1976,12 @@ bool retainMountedReceiver(cc::Component *component, se::Object *receiver) {
 } // namespace
 
     #if defined(CC_NATIVE_DIRECTOR)
-void cc::bindings::configureScriptFrameHooks(const se::Value &dispatcher, const se::Value &batchDispatcher, ScriptFrameHook invoke) {
+void cc::bindings::configureScriptFrameHooks(const se::Value &dispatcher, const se::Value &batchDispatcher,
+                                             ScriptFrameHook invoke, ScriptFrameHookQuery query) {
     sdkFrameCallback = dispatcher;
     sdkFrameBatchCallback = batchDispatcher;
     scriptFrameHook = invoke;
+    scriptFrameHookQuery = query;
 }
     #endif
 
@@ -2206,7 +2214,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         cc::ScriptComponent::setFrameCallbacks({});
         frameCallback.setUndefined();
     #if defined(CC_NATIVE_DIRECTOR)
-        cc::bindings::configureScriptFrameHooks(se::Value::Undefined, se::Value::Undefined, nullptr);
+        cc::bindings::configureScriptFrameHooks(se::Value::Undefined, se::Value::Undefined, nullptr, nullptr);
         enteredNativeFrameCallbacks = nullptr;
     #endif
         cc::ScriptComponent::setActivationCallback(nullptr);

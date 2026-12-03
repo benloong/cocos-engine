@@ -599,6 +599,10 @@ Sprite 克隆完成原生状态复制后，通过原有 se 更新已经创建的
 
 Windows Release 验收版的组合夹具已接入 Director 的真实 C++ 阶段日志。两版 SDK 在 Director 开启配置下各通过 47 条记录，包含 29 条生命周期回调，且逐条与历史磁盘 Prefab 基线一致。仅组件开启和回退配置的组合检查也通过。手工改动阶段标记的负向对照被校验器拒绝，关闭调用计数的发布二进制未包含新日志标记。[组合生命周期和阶段观测验收](acceptance/native-r3-20261203/native-component-phase-observation.json)
 
+当前 SDK 的 [帧钩子查询](../native/cocos/bindings/manual/NativeComponentMount.cpp#L330)直接通过 se 顺序读取 `internalStart`、`internalUpdate` 和 `internalLateUpdate`。读取失败时丢弃整组结果，并沿用[原始异常上报边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L1171)。两版 SDK 的两个 VM 均通过 getter 接收者、异常 Symbol 身份、停止读取和重新启用检查。当前 SDK 的四个查询区间与六个帧回调区间未执行引擎 JS，旧 SDK 每个区间均经过一次兼容分派。两版 SDK 也通过磁盘 Prefab 组合验证，47 条记录与上一个节点一致。标准内部钩子 getter 的 `SYSTEM_GET` 和原始异常边界仍直接使用 V8，继续列入待迁移路径。
+
+关闭调用计数后，使用同一 SDK 和 P7 场景，以变更前、变更后、变更后、变更前的顺序运行四个 Windows Release 进程。回调计数完全一致。启停帧单独计算的中位数，纯脚本场景从 8.60–9.81 ms 降至 6.86–6.96 ms，混合场景从 8.17–8.41 ms 降至 1.33–4.71 ms。另测每批 128 次脚本组件挂载，进程中位数从 75.31–75.49 ms 降至 71.98–74.03 ms。稳态帧未显示改善，回调分派的开销仍待收敛。[钩子查询、精确执行和性能验收](acceptance/native-r3-20261203/live-script-frame-hook-query.json)
+
 ## 生成绑定与公开 API
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。

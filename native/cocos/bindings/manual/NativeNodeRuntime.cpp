@@ -1168,15 +1168,23 @@ bool reportComponentHookError(Value thrown) {
     root(args, supplied);
     return cc::bindings::reportComponentActivationFailure(componentState, supplied, fail);
 }
-bool invokeFrameHookWithReporter(const se::Value& receiver, const char* name, const se::ValueArray& arguments) {
+template <class Work>
+bool withFrameHookErrorReporter(Work work) {
     v8::TryCatch catcher(isolate());
-    const bool ok = cc::bindings::invokeComponentHook(receiver, name, arguments, fail);
+    const bool ok = work();
     if (!catcher.HasCaught()) return ok;
     const auto thrown = catcher.Exception();
     catcher.Reset();
     const bool reported = reportComponentHookError(thrown);
     if (catcher.HasCaught()) catcher.ReThrow();
     return reported;
+}
+bool invokeFrameHookWithReporter(const se::Value& receiver, const char* name, const se::ValueArray& arguments) {
+    return withFrameHookErrorReporter([&] { return cc::bindings::invokeComponentHook(receiver, name, arguments, fail); });
+}
+bool queryFrameHooksWithReporter(const se::Value& receiver, uint8_t& hooks) {
+    hooks = 0;
+    return withFrameHookErrorReporter([&] { return cc::bindings::readLiveComponentFrameHooks(receiver, hooks); });
 }
 bool invokeActivationHookWithCaller(const se::Value& receiver, const char* name, cc::bindings::ComponentActivationHookMode mode) {
     v8::TryCatch catcher(isolate());
@@ -13625,7 +13633,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         se::Value frames, batchFrames;
         if (frameDispatch->IsFunction()) root(frameDispatch, frames);
         if (frameBatchDispatch->IsFunction()) root(frameBatchDispatch, batchFrames);
-        cc::bindings::configureScriptFrameHooks(frames, batchFrames, invokeFrameHookWithReporter);
+        cc::bindings::configureScriptFrameHooks(frames, batchFrames, invokeFrameHookWithReporter, queryFrameHooksWithReporter);
         Value activation, nativeActivation;
         if (!get(setup, "activation", activation) || !get(setup, "nativeActivation", nativeActivation)) return false;
         if (truth(nativeActivation) && activation->IsObject()) {
