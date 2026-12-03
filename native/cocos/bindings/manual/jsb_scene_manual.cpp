@@ -28,6 +28,7 @@
 #include "bindings/auto/jsb_gfx_auto.h"
 #include "bindings/auto/jsb_scene_auto.h"
 #include "bindings/manual/NativeComponentOwnership.h"
+#include "bindings/manual/NativeComponentCleanup.h"
 #include "bindings/manual/NativeLegacyNodeQueries.h"
 #include "bindings/manual/NativeNodeRuntime.h"
 #include "bindings/manual/NativeRichTextInput.h"
@@ -1698,7 +1699,9 @@ bool notifyDestruction(const se::Value &receiver, const char *event, se::Object 
     se::AutoHandleScope scope;
     #if defined(CC_NATIVE_DIRECTOR)
     bool handled;
-    const bool completed = finish_native_component_wrapper(receiver.toObject(), event, owner, handled);
+    bool completed = cc::bindings::dispatchComponentCleanup(receiver.toObject(), event, owner, handled);
+    if (handled) return completed;
+    completed = finish_native_component_wrapper(receiver.toObject(), event, owner, handled);
     if (handled) return completed;
     #endif
     return destructionCallback.isObject() && destructionCallback.toObject()->call({receiver, se::Value(event), owner ? se::Value(owner) : se::Value::Null}, nullptr);
@@ -1928,6 +1931,7 @@ bool emit_native_director_event(v8::Local<v8::Value> method, v8::Local<v8::Value
 
 #if defined(CC_NATIVE_DIRECTOR)
 bool register_native_component_state_methods() {
+    if (!cc::bindings::rememberComponentPreDestroy(__jsb_cc_Component_proto)) return false;
     se::Value method;
     if (!__jsb_cc_Component_proto || !__jsb_cc_Component_proto->getProperty("setEnabled", &method) || !method.isObject() || !cc::bindings::markComponentPrefabSetter(method, cc::Prefab::CacheNativeField::COMPONENT_ENABLED)) return false;
     return __jsb_cc_Component_proto && register_native_node_runtime_method(__jsb_cc_Component_proto, "getNode", runtimeComponentNode, true, componentReceiver) && register_native_node_runtime_method(__jsb_cc_Component_proto, "isEnabled", runtimeComponentEnabled, true, componentReceiver) && register_native_node_runtime_method(__jsb_cc_Component_proto, "setEnabled", runtimeSetComponentEnabled, true, componentReceiver);

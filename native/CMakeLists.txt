@@ -2318,6 +2318,8 @@ cocos_source_files(
     cocos/bindings/manual/NativeComponentQuery.h
     cocos/bindings/manual/NativeComponentQuery.cpp
     cocos/bindings/manual/NativeComponentFlags.cpp
+    cocos/bindings/manual/NativeComponentCleanup.cpp
+    cocos/bindings/manual/NativeComponentCleanup.h
     cocos/bindings/manual/NativeComponentFlags.h
     cocos/bindings/manual/ScriptValueSlots.h
     cocos/bindings/manual/NativeScriptComponentConstructor.h
@@ -3557,6 +3559,7 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/NativeCallbackStorage.cpp
                         ${CWD}/cocos/bindings/manual/NativeComponentOwnership.cpp
                         ${CWD}/cocos/bindings/manual/NativeComponentFlags.cpp
+                        ${CWD}/cocos/bindings/manual/NativeComponentCleanup.cpp
                         ${CWD}/cocos/bindings/manual/NativePrefabPlan.cpp
                         ${CWD}/cocos/bindings/manual/NativePointerSourceMethods.cpp
                         ${CWD}/cocos/bindings/manual/NativeScreenAdapter.cpp

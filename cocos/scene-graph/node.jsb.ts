@@ -1867,6 +1867,7 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
     if (nativeNodeRuntime) Object.assign(getters, nodeRuntime.getters);
     else nodeRuntime.installGetters(getters, runtimeFields);
     if (nativeNodeEvents) {
+        const BuiltinTypeError = TypeError;
         const native = jsb.Node._installNativeShell(getters, {
             cloneDefaults: { node: Node, math: [Vec2, Vec3, Quat, Size] },
             mask: Object.getOwnPropertyDescriptor(nodeProto, '_eventMask'),
@@ -1886,7 +1887,9 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
                 batch: { components: nativeComponentAPI, commit: commitComponents, sync: syncNodeValues, active: ACTIVE_ON, trs: TRANSFORMBIT_TRS, events: NodeEventType },
                 staticDescriptors: Object.getOwnPropertyDescriptors(NodeCls), classRegistry: _nameToClass, serialization: serializationState },
             ui: { prototype: NodeUIProperties.prototype, descriptors: Object.getOwnPropertyDescriptors(NodeUIProperties.prototype), warnID },
-            componentCleanup: { prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype), nativePreDestroy },
+            componentCleanup: { prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype), nativePreDestroy,
+                operations: { ...componentMatchIntrinsics, int32: Int32Array.of.bind(Int32Array),
+                    invalidMethod: () => { throw new BuiltinTypeError('Node runtime method is not callable'); } } },
             fieldCleanup: { prototype: Component.prototype, descriptor: Object.getOwnPropertyDescriptor(CCObject.prototype, '_destruct'),
                 classes: CCClass, classTest: CCClass._isCCClass, inheritance: CCClass.getInheritanceChain,
                 attrs: cclegacy.Class.Attr, getAttrs: cclegacy.Class.Attr.getClassAttrs, helpers: js, value: js.value, jit: SUPPORT_JIT },

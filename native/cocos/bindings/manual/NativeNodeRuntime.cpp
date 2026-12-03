@@ -24,6 +24,7 @@
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeCallbackStorage.h"
     #include "bindings/manual/NativeComponentFlags.h"
+    #include "bindings/manual/NativeComponentCleanup.h"
     #include "bindings/manual/NativeComponentQuery.h"
     #include "bindings/manual/NativeScriptComponentConstructor.h"
     #include "bindings/manual/NativeCallbackTarget.h"
@@ -13276,6 +13277,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (value->IsObject()) {
             if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_destroyImmediate", OBJECT_DESTROY_IMMEDIATE, 0, false, NO_SETTER, {value}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_destruct", COMPONENT_FIELD_DESTRUCT, 0, false, NO_SETTER, {}, true, true)) return false;
             nativeObjectCleanup = true;
+            cc::bindings::enableImmediateObjectCleanup();
         }
     }
     if (!get(metadata, "assetServices", setup)) return false;
@@ -13616,6 +13618,13 @@ bool configure_native_node_views(Object metadata, Value& response) {
         if (!get(setup, "nativePreDestroy", value)) return false;
         if (!value->IsFunction() && !installMember(proto, snapshot, "_onPreDestroy", COMPONENT_PRE_DESTROY, 0, false, NO_SETTER, {})) return false;
         nativeComponentCleanup = true;
+        Value operations;
+        if (!get(setup, "operations", operations)) return false;
+        if (operations->IsObject()) {
+            se::Value intrinsics;
+            root(operations, intrinsics);
+            if (!cc::bindings::installComponentCleanup(intrinsics, componentState)) return false;
+        }
     }
     if (!get(metadata, "uiComponent", setup)) return false;
     if (setup->IsObject()) {
