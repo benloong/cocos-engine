@@ -13896,30 +13896,35 @@ bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se
     const std::string name(stage);
     handled = (nativeObjectCleanup && name == "immediate") || (nativeComponentCleanup && (name == "timers" || name == "preDestroy" || name == "release" || name == "removed" || name == "destruct"));
     if (!handled) return true;
+    v8::TryCatch catcher(isolate());
+    bool ok;
     if (name == "timers" || name == "preDestroy") {
         const char *property = name == "timers" ? "unscheduleAllCallbacks" : "_onPreDestroy";
         se::Value method;
         // Reflect.get performs one observable read, including through a Proxy
         // prototype. Calling the selected function keeps the hook's receiver.
-        if (!reflectGet.toObject()->call({se::Value(receiver), se::Value(property)}, nullptr, &method)) return false;
-        if (!method.isObject() || !method.toObject()->isFunction()) return fail("Node runtime method is not callable");
-        return method.toObject()->call({}, receiver);
+        ok = reflectGet.toObject()->call({se::Value(receiver), se::Value(property)}, nullptr, &method);
+        if (ok) {
+            ok = method.isObject() && method.toObject()->isFunction()
+                     ? method.toObject()->call({}, receiver)
+                     : fail("Node runtime method is not callable");
+        }
+    } else {
+        Value ignored;
+        const auto target = receiver->_getJSObject();
+        if (name == "immediate") {
+            Value flags;
+            int32_t bits;
+            ok = get(target, "_objFlags", flags) && flags->Int32Value(context()).To(&bits);
+            if (ok && !(bits & 1)) ok = dynamic(target, "_destroyImmediate", {}, ignored);
+        } else if (name == "destruct") {
+            Value nodes;
+            ok = !owner || (get(js(componentState), "restoredNodes", nodes) && dynamic(nodes, "set", {target, owner->_getJSObject()}, ignored));
+            if (ok) ok = dynamic(target, "_destruct", {}, ignored);
+        } else {
+            ok = releaseComponent(target, owner ? Value(owner->_getJSObject()) : Value(v8::Null(isolate())), name == "removed");
+        }
     }
-    v8::TryCatch catcher(isolate());
-    Value ignored;
-    const auto target = receiver->_getJSObject();
-    bool ok;
-    if (name == "immediate") {
-        Value flags;
-        int32_t bits;
-        ok = get(target, "_objFlags", flags) && flags->Int32Value(context()).To(&bits);
-        if (ok && !(bits & 1)) ok = dynamic(target, "_destroyImmediate", {}, ignored);
-    } else if (name == "destruct") {
-        Value nodes;
-        ok = !owner || (get(js(componentState), "restoredNodes", nodes) && dynamic(nodes, "set", {target, owner->_getJSObject()}, ignored));
-        if (ok) ok = dynamic(target, "_destruct", {}, ignored);
-    } else
-        ok = releaseComponent(target, owner ? Value(owner->_getJSObject()) : Value(v8::Null(isolate())), name == "removed");
     // A generated void binding can return undefined while a nested user hook
     // has thrown. Preserve that exception across the whole cleanup stage.
     if (catcher.HasCaught()) {
