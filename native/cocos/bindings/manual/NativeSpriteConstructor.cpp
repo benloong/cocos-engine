@@ -199,6 +199,17 @@ bool registerSpriteConstructor(se::Object *global) {
            ns.toObject()->setProperty("Sprite", published);
 }
 
+bool createSpriteAtlasDescriptor(Value &descriptor) {
+    se::HandleObject property(se::Object::createPlainObject());
+    Value getter, setter;
+    if (!property || !createSpriteAtlasAccessor(atlas.getterTarget, atlas.getterHandler, "get", getter) ||
+        !createSpriteAtlasAccessor(atlas.setterTarget, atlas.setterHandler, "set", setter) ||
+        !property->defineOwnProperty("get", getter) || !property->defineOwnProperty("set", setter) ||
+        !property->defineOwnProperty("configurable", Value(true)) || !property->defineOwnProperty("enumerable", Value(true))) return false;
+    descriptor.setObject(property, true);
+    return true;
+}
+
 namespace {
 
 struct SpriteShell : ScriptValueSlots {
@@ -265,14 +276,10 @@ struct SpriteShell : ScriptValueSlots {
     }
 
     bool installAtlas(const Value &global, const Value &receiver) const {
-        se::HandleObject descriptor(se::Object::createPlainObject());
-        Value getter, setter, object, define;
-        return descriptor && createSpriteAtlasAccessor(atlas.getterTarget, atlas.getterHandler, "get", getter) &&
-               createSpriteAtlasAccessor(atlas.setterTarget, atlas.setterHandler, "set", setter) &&
-               descriptor->defineOwnProperty("get", getter) && descriptor->defineOwnProperty("set", setter) &&
-               descriptor->defineOwnProperty("configurable", Value(true)) && descriptor->defineOwnProperty("enumerable", Value(true)) &&
+        Value descriptor, object, define;
+        return createSpriteAtlasDescriptor(descriptor) &&
                read(global, "Object", object) && read(object, "defineProperty", define) &&
-               invoke(object, define, {receiver, Value("_atlas"), Value(descriptor)});
+               invoke(object, define, {receiver, Value("_atlas"), descriptor});
     }
 
     const SpriteShellOperations &adapters;

@@ -5,6 +5,7 @@
 
 namespace cc::bindings {
 bool registerSpriteConstructor(se::Object *global);
+bool createSpriteAtlasDescriptor(se::Value &descriptor);
 
 struct SpriteShellOperations {
     const se::Value &valueType;

@@ -320,6 +320,7 @@ function installSpriteInitFixture(cc, mode, override) {
                 }
                 asset._destroyImmediate();
                 cases.spriteAtlas = true;
+                cases.spriteAtlasOperations = !!state.sprite.operations;
             }
             sprite.playerField = 157;
             call('spriteRepeat', () => Reflect.apply(ctor, sprite, []));

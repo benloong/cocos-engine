@@ -269,8 +269,6 @@ enum Method { FIELD,
               SPRITE_CTOR,
               SPRITE_FRAME_GET,
               SPRITE_FRAME_SET,
-              SPRITE_ATLAS_GET,
-              SPRITE_ATLAS_SET,
               SPRITE_CENTER_BIND,
               SPRITE_CENTER_RELEASE,
               SPRITE_CENTER_GET,
@@ -1754,7 +1752,9 @@ bool initializeSprite(Value receiver, Value metadata) {
     if (!input("_componentBindingInfo", {receiver}, info)) return false;
     if (!truth(info)) return objectMethod("assign", object, method) && get(metadata, "calls", value) && call(method, object, {receiver, value}, ignored);
     if (!dynamic(initialized, "add", {receiver}, ignored) || !objectMethod("create", object, method) || !get(metadata, "methods", value) || !call(method, object, {value}, facade) || !set(receiver, "_native", facade) || !get(receiver, "_native", facade) || !set(facade, "receiver", receiver) || !get(info, "id", value) || !set(receiver, "_id", value) || !set(receiver, "_objFlags", v8::Integer::New(isolate(), 0)) || !set(receiver, "_name", key("")) || !set(receiver, "_sceneGetter", v8::Null(isolate())) || !set(receiver, "__prefab", v8::Null(isolate())) || !set(receiver, "_materials", v8::Array::New(isolate())) || !set(receiver, "_materialInstances", v8::Array::New(isolate()))) return false;
-    if (!accessor(receiver, key("_atlas"), SPRITE_ATLAS_GET, SPRITE_ATLAS_SET, {})) return false;
+    se::Value atlasDescriptor;
+    if (!cc::bindings::createSpriteAtlasDescriptor(atlasDescriptor) ||
+        !define(receiver, key("_atlas"), js(atlasDescriptor).As<v8::Object>())) return false;
     for (const char* name : {"_mask", "_atlas", "_customMaterial"})
         if (!set(receiver, name, v8::Null(isolate()))) return false;
     if (!objectMethod("defineProperty", object, method)) return false;
@@ -9539,24 +9539,6 @@ bool nodeAddComponent(Value setup, Value receiver, Value argument, Value& result
     }
     return true;
 }
-bool spriteAtlasCall(Method kind, Value receiver, Value value, Value& result) {
-    auto* wrapper = se::internal::getPrivate(isolate(), receiver);
-    auto* sprite = wrapper ? cc::Component::cast<cc::Sprite>(get_native_bound_component(wrapper)) : nullptr;
-    if (!sprite) {
-        if (kind == SPRITE_ATLAS_GET) {
-            result = undefined();
-            return true;
-        }
-        return receiver->IsObject() && receiver.As<v8::Object>()->CreateDataProperty(context(), key("_atlas"), value).FromMaybe(false);
-    }
-    if (kind == SPRITE_ATLAS_GET) return nativeCloneAsset(sprite->getAtlas(), result);
-    se::Value input;
-    se::internal::jsToSeValue(isolate(), value, &input);
-    cc::SpriteAtlas* atlas = nullptr;
-    if (!sevalue_to_native(input, &atlas, nullptr)) return fail("Sprite atlas must be a native SpriteAtlas");
-    sprite->setAtlas(atlas);
-    return true;
-}
 bool runBody(Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
     Value kindValue;
@@ -11319,7 +11301,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return capture(1, method) && get(method, "call", invoker) && invokeCall(method, invoker, receiver, {}, result);
     }
     if (kind == SPRITE_CTOR) return capture(1, value) && initializeSprite(receiver, value);
-    if (kind == SPRITE_ATLAS_GET || kind == SPRITE_ATLAS_SET) return spriteAtlasCall(kind, receiver, arg(0), result);
     if (kind == SPRITE_FRAME_GET || kind == SPRITE_FRAME_SET) {
         if (!get(receiver, "_native", value)) return false;
         if (value->IsNullOrUndefined()) {
