@@ -473,6 +473,43 @@ function installSpriteInitFixture(cc, mode, override) {
             call('releaseSelection', () => Reflect.apply(cc.Sprite.prototype._releaseFillCenterView, selectedOwner, []));
             define(Object, 'defineProperties', defineProperties);
             equal(order.splice(0), ['define:get', 'x', 'define:call'], 'release callee before coordinate reads');
+            if (state.sprite) (() => {
+                const ops = descriptor(state.sprite, 'operations'), assign = Object.assign;
+                const labels = [];
+                function AlternateSpriteShell() {}
+                const target = new Proxy(AlternateSpriteShell, {
+                    get (ctorTarget, name, receiver) {
+                        if (name === 'prototype') labels.push('prototype');
+                        return Reflect.get(ctorTarget, name, receiver);
+                    },
+                });
+                try {
+                    define(state.sprite, 'operations', { configurable: true, get () {
+                        check(this === state.sprite, 'Sprite operations getter receiver');
+                        labels.push('operations');
+                        return ops?.value;
+                    } });
+                    Object.assign = function (object, methods) {
+                        check(this === Object && methods === state.sprite.calls, 'Sprite shell borrowed assign arguments');
+                        labels.push(object === sentinel ? 'symbol' : object === null ? 'null' : object === undefined ? 'undefined' : 'object');
+                        return {};
+                    };
+                    for (const [receiver, name] of [[sentinel, 'symbol'], [null, 'null'], [undefined, 'undefined']]) {
+                        check(call('spriteShellReceiver:' + name, () => Reflect.apply(ctor, receiver, [])) === undefined, 'Sprite shell borrowed result');
+                        equal(labels.splice(0), ['operations', name], 'Sprite shell borrowed order');
+                    }
+                    const constructed = call('spriteShellConstruct', () => Reflect.construct(ctor, [], target));
+                    check(Object.getPrototypeOf(constructed) === AlternateSpriteShell.prototype, 'Sprite shell constructed receiver');
+                    equal(labels.splice(0), ['prototype', 'operations', 'object'], 'Sprite shell constructed order');
+                    define(state.sprite, 'operations', { configurable: true, get () { throw sentinel; } });
+                    check(attempt('spriteShellOperationsError', () => Reflect.apply(ctor, {}, [])).error === sentinel, 'Sprite shell packet error identity');
+                    check(labels.length === 0, 'Sprite shell stops before borrowed work');
+                } finally {
+                    Object.assign = assign;
+                    if (ops) define(state.sprite, 'operations', ops); else Reflect.deleteProperty(state.sprite, 'operations');
+                }
+                cases.spriteShellCall = true;
+            })();
             if (state.sprite) {
                 const infoDescriptor = descriptor(jsb.Node, '_componentBindingInfo');
                 const wideId = (1n << 211n) + 19n;

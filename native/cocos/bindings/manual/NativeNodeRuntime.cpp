@@ -266,7 +266,7 @@ enum Method { FIELD,
               ENTITY_SHARED_BUFFER,
               MASK_FIELD_GET,
               MASK_FIELD_SET,
-              SPRITE_CTOR,
+              SPRITE_LEGACY_CTOR,
               SPRITE_CENTER_BIND,
               SPRITE_CENTER_RELEASE,
               SPRITE_CENTER_GET,
@@ -1718,31 +1718,32 @@ bool initializeRenderer(Value receiver, Value info, Value type, Value metadata) 
     }
     return get(metadata, "initialize", method) && call(method, undefined(), {receiver}, ignored);
 }
-bool initializeSprite(Value receiver, Value metadata) {
-    Value operations;
-    if (!get(metadata, "operations", operations)) return false;
-    if (operations->IsObject() && receiver->IsObject()) {
-        static const cc::bindings::SpriteShellOperations adapters{
-            componentValueType,
-            objectPrototype,
-            reflectPrototype,
-            reflectConstruct,
-            [](const se::Value& wrapper) { return rendererColorView(js(wrapper)); },
-            [](const se::Value& info, const se::Value& setup, se::Value& output) {
-                Value entity;
-                if (!rendererEntity(js(info), js(setup), entity)) return false;
-                root(entity, output);
-                return true;
-            },
-            [](const se::Value& wrapper) { return installComponentState(js(wrapper)); },
-            fail,
-        };
-        se::Value packet, wrapper, setup;
-        root(operations, packet);
-        root(receiver, wrapper);
-        root(metadata, setup);
-        return cc::bindings::initializeSpriteShell(packet, wrapper, setup, adapters);
-    }
+bool installSpriteShell(Value prototype, Value descriptors, Value setup) {
+    static const cc::bindings::SpriteShellOperations adapters{
+        componentValueType,
+        objectPrototype,
+        reflectPrototype,
+        reflectConstruct,
+        [](const se::Value& wrapper) { return rendererColorView(js(wrapper)); },
+        [](const se::Value& info, const se::Value& metadata, se::Value& output) {
+            Value entity;
+            if (!rendererEntity(js(info), js(metadata), entity)) return false;
+            root(entity, output);
+            return true;
+        },
+        [](const se::Value& wrapper) { return installComponentState(js(wrapper)); },
+        fail,
+    };
+    Value legacy;
+    if (!make(SPRITE_LEGACY_CTOR, "", 0, {setup}, legacy, false, true, false)) return false;
+    se::Value owner, snapshot, metadata, fallback;
+    root(prototype, owner);
+    root(descriptors, snapshot);
+    root(setup, metadata);
+    root(legacy, fallback);
+    return cc::bindings::installSpriteShellConstructor(owner, snapshot, metadata, fallback, adapters);
+}
+bool initializeLegacySprite(Value receiver, Value metadata) {
     Value initialized, info, object, method, facade, value, ignored;
     if (!get(metadata, "initialized", initialized) || !dynamic(initialized, "has", {receiver}, value)) return false;
     if (truth(value)) return true;
@@ -11296,7 +11297,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         Value invoker;
         return capture(1, method) && get(method, "call", invoker) && invokeCall(method, invoker, receiver, {}, result);
     }
-    if (kind == SPRITE_CTOR) return capture(1, value) && initializeSprite(receiver, value);
+    if (kind == SPRITE_LEGACY_CTOR) return capture(1, value) && initializeLegacySprite(receiver, value);
     if (kind == SPRITE_CENTER_BIND) {
         if (!get(receiver, "_fillCenter", result) || !get(receiver, "_fillCenterView", value)) return false;
         if (value->StrictEquals(result)) return true;
@@ -13612,7 +13613,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             root(type, renderEntityClass);
         }
         const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
-        if (!installMember(proto, snapshot, "_ctor", SPRITE_CTOR, 0, false, NO_SETTER, {setup}, false, true) || !installMember(proto, snapshot, "_bindFillCenter", SPRITE_CENTER_BIND, 0, false, NO_SETTER, {}, true, true) || !installMember(proto, snapshot, "_releaseFillCenterView", SPRITE_CENTER_RELEASE, 0, false, NO_SETTER, {}, true, true)) return false;
+        if (!installSpriteShell(prototype, descriptors, setup) || !installMember(proto, snapshot, "_bindFillCenter", SPRITE_CENTER_BIND, 0, false, NO_SETTER, {}, true, true) || !installMember(proto, snapshot, "_releaseFillCenterView", SPRITE_CENTER_RELEASE, 0, false, NO_SETTER, {}, true, true)) return false;
         Value home;
         if (!get(setup, "home", home) || !installRendererRestoration(prototype, descriptors, key("Sprite"), undefined(), home)) return false;
         Value api;

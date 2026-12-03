@@ -60,6 +60,8 @@ struct SpriteFacade {
 };
 
 SpriteFacade facade;
+const SpriteShellOperations *shellAdapters = nullptr;
+Value legacyShellOperations;
 
 bool copySpriteValue(const Value &source, const char *sourceIndex, const Value &target, const char *targetIndex) {
     Value descriptor, defined;
@@ -117,7 +119,7 @@ bool prepareSpriteBackendCall(se::State &state) {
 }
 SE_BIND_FUNC(prepareSpriteBackendCall)
 
-bool constructSpriteBackendCall(se::State &state) {
+bool constructSpriteCall(se::State &state) {
     const auto &args = state.args();
     if (args.size() != 4) return false;
     Value instance, returned;
@@ -127,28 +129,22 @@ bool constructSpriteBackendCall(se::State &state) {
     state.rval() = returned.isObject() ? returned : instance;
     return true;
 }
-SE_BIND_FUNC(constructSpriteBackendCall)
+SE_BIND_FUNC(constructSpriteCall)
 
-bool emptySpriteBackendCall(se::State &) {
+bool emptySpriteCall(se::State &) {
     return true;
 }
-SE_BIND_FUNC(emptySpriteBackendCall)
+SE_BIND_FUNC(emptySpriteCall)
 
-bool createSpriteBackendCall(const Value &method, Value &result) {
-    Value functions, reader, handler, target, prepare, boundConstructor;
+bool createSpriteCall(const Value &invoke, Value &result) {
+    Value functions, handler, target, boundConstructor;
     if (!facade.create.toObject()->call({Value::Null}, nullptr, &functions) ||
-        !facade.create.toObject()->call({Value::Null}, nullptr, &reader) ||
         !facade.create.toObject()->call({Value::Null}, nullptr, &handler) ||
-        !functions.toObject()->defineFunction("target", _SE(emptySpriteBackendCall)) ||
+        !functions.toObject()->defineFunction("target", _SE(emptySpriteCall)) ||
         !functions.toObject()->getProperty("target", &target) ||
         !target.toObject()->defineOwnProperty("name", Value(""), false, false, true) ||
-        !spriteAccessors.bind.toObject()->call({Value::Undefined, method}, facade.prepare.toObject(), &prepare) ||
-        !reader.toObject()->defineOwnProperty("apply", prepare)) return false;
-    se::HandleObject select(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {spriteAccessors.getterTarget, reader}));
-    if (!select) return false;
-    se::HandleObject invoke(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {Value(select), facade.projection}));
-    if (!invoke || !spriteAccessors.bind.toObject()->call({Value::Undefined, Value(invoke)}, facade.invokeConstructor.toObject(), &boundConstructor) ||
-        !handler.toObject()->defineOwnProperty("apply", Value(invoke)) ||
+        !spriteAccessors.bind.toObject()->call({Value::Undefined, invoke}, facade.invokeConstructor.toObject(), &boundConstructor) ||
+        !handler.toObject()->defineOwnProperty("apply", invoke) ||
         !handler.toObject()->defineOwnProperty("construct", boundConstructor)) return false;
     se::HandleObject wrapper(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {target, handler}));
     if (!wrapper) return false;
@@ -157,6 +153,17 @@ bool createSpriteBackendCall(const Value &method, Value &result) {
         !prototype.toObject()->defineOwnProperty("constructor", Value(wrapper), true, false, true)) return false;
     result.setObject(wrapper, true);
     return true;
+}
+
+bool createSpriteBackendCall(const Value &method, Value &result) {
+    Value reader, prepare;
+    if (!facade.create.toObject()->call({Value::Null}, nullptr, &reader) ||
+        !spriteAccessors.bind.toObject()->call({Value::Undefined, method}, facade.prepare.toObject(), &prepare) ||
+        !reader.toObject()->defineOwnProperty("apply", prepare)) return false;
+    se::HandleObject select(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {spriteAccessors.getterTarget, reader}));
+    if (!select) return false;
+    se::HandleObject invoke(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {Value(select), facade.projection}));
+    return invoke && createSpriteCall(Value(invoke), result);
 }
 
 bool initializeSpriteFacade(const Value &object, const Value &reflect, const Value &create, const Value &construct) {
@@ -171,7 +178,7 @@ bool initializeSpriteFacade(const Value &object, const Value &reflect, const Val
            create.toObject()->call({Value::Null}, nullptr, &callbacks) &&
            callbacks.toObject()->defineFunction("prepare", _SE(prepareSpriteBackendCall)) &&
            callbacks.toObject()->getProperty("prepare", &facade.prepare) &&
-           callbacks.toObject()->defineFunction("construct", _SE(constructSpriteBackendCall)) &&
+           callbacks.toObject()->defineFunction("construct", _SE(constructSpriteCall)) &&
            callbacks.toObject()->getProperty("construct", &facade.invokeConstructor);
 }
 
@@ -475,14 +482,25 @@ bool registerSpriteConstructor(se::Object *global) {
     if (!proxy) return false;
     const se::Value published(proxy);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
+        shellAdapters = nullptr;
+        legacyShellOperations.setUndefined();
         facade = {};
         frame = {};
         spriteAccessors = {};
     });
-    return initializeSpriteAtlasAccessors(global, proxyType, bind, create, describe, raise) &&
-           initializeSpriteFrameAccessors(global, get, object, create) &&
-           initializeSpriteFacade(object, reflect, create, construct) &&
-           traps->defineOwnProperty("published", published) && prototype.toObject()->setProperty("constructor", published) &&
+    if (!initializeSpriteAtlasAccessors(global, proxyType, bind, create, describe, raise) ||
+        !initializeSpriteFrameAccessors(global, get, object, create) ||
+        !initializeSpriteFacade(object, reflect, create, construct)) return false;
+    // SDKs predating the operations packet use the same shell with captured intrinsics.
+    se::HandleObject operations(se::Object::createPlainObject());
+    Value boolean;
+    if (!operations || !global->getProperty("Boolean", &boolean) ||
+        !operations->defineOwnProperty("get", get) || !operations->defineOwnProperty("set", facade.set) ||
+        !operations->defineOwnProperty("apply", spriteAccessors.apply) || !operations->defineOwnProperty("bind", bind) ||
+        !operations->defineOwnProperty("box", object) || !operations->defineOwnProperty("create", create) ||
+        !operations->defineOwnProperty("capture", frame.capture) || !operations->defineOwnProperty("boolean", boolean)) return false;
+    legacyShellOperations.setObject(operations, true);
+    return traps->defineOwnProperty("published", published) && prototype.toObject()->setProperty("constructor", published) &&
            ns.toObject()->setProperty("Sprite", published);
 }
 
@@ -599,8 +617,6 @@ struct SpriteShell : ScriptValueSlots {
     Value set;
 };
 
-} // namespace
-
 bool initializeSpriteShell(const Value &operations, const Value &receiver, const Value &metadata,
                            const SpriteShellOperations &adapters) {
     SpriteShell shell(operations, adapters);
@@ -655,6 +671,58 @@ bool initializeSpriteShell(const Value &operations, const Value &receiver, const
            shell.write(receiver, "_fillCenterView", Value::Null) && adapters.createRenderEntity(info, metadata, value) &&
            shell.write(receiver, "_renderEntity", value) && shell.read(receiver, "_bindFillCenter", method) &&
            shell.invoke(receiver, method, {}) && adapters.installState(receiver);
+}
+
+bool dispatchSpriteShell(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 5 || !args[4].isObject() || !shellAdapters) return false;
+    const Value &metadata = args[0];
+    const Value &fallback = args[1];
+    const Value &invocation = args[4];
+    Value operations, receiver;
+    if (!frame.get.toObject()->call({metadata, Value("operations")}, nullptr, &operations) ||
+        !invocation.toObject()->getArrayElement(1, &receiver)) return false;
+    if (receiver.isObject()) {
+        return initializeSpriteShell(operations.isObject() ? operations : legacyShellOperations, receiver, metadata, *shellAdapters);
+    }
+    // Keep the original primitive receiver for borrowed calls.
+    se::HandleObject call(se::Object::createArrayObject(3));
+    return call && call->defineOwnProperty("0", fallback) && copySpriteValue(invocation, "1", Value(call), "1") &&
+           call->defineOwnProperty("2", frame.emptyArguments) &&
+           spriteAccessors.apply.toObject()->call({spriteAccessors.apply, Value::Undefined, Value(call)}, nullptr);
+}
+SE_BIND_FUNC(dispatchSpriteShell)
+
+bool readOwnSpriteMethod(const Value &descriptor, Value &method) {
+    if (!descriptor.isObject()) return true;
+    Value own;
+    if (!facade.hasOwn.toObject()->call({Value("value")}, descriptor.toObject(), &own)) return false;
+    return !own.toBoolean() || descriptor.toObject()->getProperty("value", &method);
+}
+
+} // namespace
+
+bool installSpriteShellConstructor(const Value &prototype, const Value &descriptors, const Value &metadata,
+                                   const Value &fallback, const SpriteShellOperations &adapters) {
+    const Value name("_ctor");
+    Value expected, current, original, selected, configurable;
+    if (!frame.get.toObject()->call({descriptors, name}, nullptr, &expected)) return false;
+    if (!expected.isObject()) return true;
+    if (!spriteAccessors.describe.toObject()->call({prototype, name}, nullptr, &current) ||
+        !readOwnSpriteMethod(expected, original) || !readOwnSpriteMethod(current, selected)) return false;
+    if (!original.isObject() || !selected.isObject() || !original.toObject()->strictEquals(selected.toObject())) return true;
+    if (!current.toObject()->getProperty("configurable", &configurable)) return false;
+    if (!configurable.toBoolean()) return true;
+    Value reader, prepare, bound, replacement, installed;
+    if (!facade.create.toObject()->call({Value::Null}, nullptr, &reader) ||
+        !reader.toObject()->defineFunction("apply", _SE(dispatchSpriteShell)) ||
+        !reader.toObject()->getProperty("apply", &prepare) ||
+        !spriteAccessors.bind.toObject()->call({Value::Undefined, metadata, fallback}, prepare.toObject(), &bound) ||
+        !reader.toObject()->defineOwnProperty("apply", bound)) return false;
+    se::HandleObject invoke(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {spriteAccessors.getterTarget, reader}));
+    if (!invoke || !createSpriteCall(Value(invoke), replacement) || !current.toObject()->defineOwnProperty("value", replacement)) return false;
+    shellAdapters = &adapters;
+    return spriteAccessors.define.toObject()->call({prototype, name, current}, nullptr, &installed) && installed.toBoolean();
 }
 
 } // namespace cc::bindings

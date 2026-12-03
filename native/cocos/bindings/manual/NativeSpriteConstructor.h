@@ -20,6 +20,6 @@ struct SpriteShellOperations {
     bool (*raiseTypeError)(const char *message);
 };
 
-bool initializeSpriteShell(const se::Value &operations, const se::Value &receiver, const se::Value &metadata,
-                           const SpriteShellOperations &adapters);
+bool installSpriteShellConstructor(const se::Value &prototype, const se::Value &descriptors, const se::Value &metadata,
+                                   const se::Value &fallback, const SpriteShellOperations &adapters);
 } // namespace cc::bindings
