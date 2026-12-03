@@ -1,0 +1,270 @@
+{
+  "product": "8a611eb893",
+  "reference": "27fa9ce1de",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "player": "63c720dcd32c624f7deb27f6ed399775e51d0f94c6f0e7a3daaa8b1cf5213d7b",
+      "publicProperties": 296,
+      "reports": {
+        "gen": {
+          "file": "r3-add-diagnostic-gen-0/results.json",
+          "sha256": "8efea978d54f58685e1e32460e657358096deb8cfd287ae390860d3d07e7611f",
+          "reference": {
+            "file": "r3-component-writable-gen-0/results.json",
+            "sha256": "1f2d7465a6e9dc3068b6e78ef4e83abc805190c2bc183630be234144f5d9cac0"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-add-diagnostic-query-0/results.json",
+          "sha256": "078fd3fb4da92a9fe63ed50e88f62a04c7a2ccf14fe360ce546aa54e08eb3501",
+          "reference": {
+            "file": "r3-component-writable-query-0/results.json",
+            "sha256": "b21f96761b2c412e7e4f61f17a2028aff236a288301d0c723965b825a1a38336"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-add-diagnostic-surface-0/results.json",
+          "sha256": "c652b198e0b34e9871122d6fee8aa2e411f4d5f0ae55c97a7d1d9cfba950c5b0",
+          "reference": {
+            "file": "r3-component-writable-surface-0/results.json",
+            "sha256": "31998c58c64f801a93abbf08d7ad256f8f26e25d0f99e7580936f21f1d4cf628"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-add-diagnostic-full-0/results.json",
+          "sha256": "184e52dd248e976fd79ee7efb416543fb14b53d3fbdc95d0a3d143dbcc9ec8b9",
+          "reference": {
+            "file": "r3-component-writable-full-0/results.json",
+            "sha256": "8de2491d792ee731c8cf4af3b8c5e8dd384fedda3110b94e806efede87efa14c"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "player": "29dc1bd988efb18bea2ccff5d7ce7431826250c8417f3b479ce4510977521067",
+      "publicProperties": 271,
+      "reports": {
+        "gen": {
+          "file": "r3-add-diagnostic-gen-1/results.json",
+          "sha256": "51b5c61f34d2f918d1f8d255110e3c08004c1c4c0dfadd0947d8a9b2eabbfdfa",
+          "reference": {
+            "file": "r3-component-writable-gen-1/results.json",
+            "sha256": "bdecd7546fae5098ca282ee41e20cb0bfbeb0d4fb3f6e50d257399cdfe636c31"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-add-diagnostic-query-1/results.json",
+          "sha256": "63e49d52f06ab7a4e3528aaf52bf02e58acc7e660103feb25229cdd8e54caae9",
+          "reference": {
+            "file": "r3-component-writable-query-1/results.json",
+            "sha256": "49ed47c81e1c70e2320b34ce124b07729b8ffacc8d30b9342ffa70f6cda82ce3"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-add-diagnostic-surface-1/results.json",
+          "sha256": "c1a3db9a9c69f30da0fca35bd72dd6b02236e72b2ad9eea7cc52832c58ff2b7e",
+          "reference": {
+            "file": "r3-component-writable-surface-1/results.json",
+            "sha256": "a9f80ce5aeef9abd1b8f28646df32267bc642d627cc554968bca3977cebc13ed"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-add-diagnostic-full-1/results.json",
+          "sha256": "4ecc227628bdced8f267439a02070b4da8564031320224cdd94b8552fca227cf",
+          "reference": {
+            "file": "r3-component-writable-full-1/results.json",
+            "sha256": "6676d801b4b29e1c5532d8e7270df7e9b2182886727a64ec37574f41b64e7362"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "frame-probe-release",
+      "player": "9818b3a918bbb6b8e75ba07df9d630ee272ec4afaaf56ec4a6062da322650a4f",
+      "publicProperties": 251,
+      "reports": {
+        "gen": {
+          "file": "r3-add-diagnostic-gen-2/results.json",
+          "sha256": "25dfd11b713a7fbf3eb82cf707bf8a319681b623af2bfeab0b37c1740ce091c7",
+          "reference": {
+            "file": "r3-component-writable-gen-2/results.json",
+            "sha256": "6a7f7b2899cdb3757972a142664c00135fa05e4a2ace25a057503786530c57ba"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-add-diagnostic-query-2/results.json",
+          "sha256": "d43c46c62f0c26918ba64018e6fd05d1b4b855ccb02f39f8b55d84bf0f597033",
+          "reference": {
+            "file": "r3-component-writable-query-2/results.json",
+            "sha256": "3c0dae818a61f67570264e7a9e444d2cf4c36d09126ee80954787b7885070790"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-add-diagnostic-surface-2/results.json",
+          "sha256": "db2d0bdf189cfab1a236228bb4a392e7a38786da1bf723e90bea5b95c732df2c",
+          "reference": {
+            "file": "r3-component-writable-surface-2/results.json",
+            "sha256": "d3eeea9a220e10b5999e2a43f8a2a3fbcbc8ab28c9914891ebc1f4f4bdec26b6"
+          },
+          "cases": 1,
+          "observed": 1
+        }
+      }
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "fixtures": [
+    {
+      "profile": "Node addComponent, current SDK",
+      "file": "r3-add-diagnostic-after.json",
+      "sha256": "d25c506ac011e5c5da538669905f3ae6362e25d0838b8fcef8d4e3a24852f2cf",
+      "reference": {
+        "file": "r3-add-diagnostic-before.json",
+        "sha256": "a179a86309191b6b5096340782e723141a0a11733d7251b9b926d3585b92a49d"
+      },
+      "fixture": "669686b5a66d70966143c7c8c6adca9fb1ca248789dc9fa4b37ad8883196ebb1",
+      "vms": 2,
+      "scopes": 80,
+      "diagnosticScopes": 12,
+      "engineCalls": [
+        {
+          "operation": "diagnostic-raw-release-string",
+          "script": "src/cocos-js/cc.js",
+          "function": "peek"
+        },
+        {
+          "operation": "diagnostic-release-coercion-error",
+          "script": "src/cocos-js/cc.js",
+          "function": "peek"
+        },
+        {
+          "operation": "diagnostic-debug-format",
+          "script": "src/cocos-js/cc.js",
+          "function": "peek"
+        },
+        {
+          "operation": "diagnostic-debug-append",
+          "script": "src/cocos-js/cc.js",
+          "function": "peek"
+        },
+        {
+          "operation": "diagnostic-raw-release-string",
+          "script": "src/cocos-js/cc.js",
+          "function": "peek"
+        },
+        {
+          "operation": "diagnostic-release-coercion-error",
+          "script": "src/cocos-js/cc.js",
+          "function": "peek"
+        },
+        {
+          "operation": "diagnostic-debug-format",
+          "script": "src/cocos-js/cc.js",
+          "function": "peek"
+        },
+        {
+          "operation": "diagnostic-debug-append",
+          "script": "src/cocos-js/cc.js",
+          "function": "peek"
+        }
+      ],
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "Node addComponent, previous SDK",
+      "file": "r3-add-diagnostic-previous-after.json",
+      "sha256": "f1220ec9537b65c26a717934c60293e4f6c46e1978f487ca0e55efb71d59e9d6",
+      "reference": {
+        "file": "r3-add-diagnostic-previous-before.json",
+        "sha256": "244839d978449b3be1f2372c71b3be5ee0e0f223c15fc83287c5f8a32dc24baf"
+      },
+      "fixture": "669686b5a66d70966143c7c8c6adca9fb1ca248789dc9fa4b37ad8883196ebb1",
+      "vms": 2,
+      "scopes": 80,
+      "diagnosticScopes": 12,
+      "engineCalls": [
+        {
+          "operation": "diagnostic-raw-release-string",
+          "script": "src/cocos-js/cc.js",
+          "function": "peek"
+        },
+        {
+          "operation": "diagnostic-release-coercion-error",
+          "script": "src/cocos-js/cc.js",
+          "function": "peek"
+        },
+        {
+          "operation": "diagnostic-debug-format",
+          "script": "src/cocos-js/cc.js",
+          "function": "peek"
+        },
+        {
+          "operation": "diagnostic-debug-append",
+          "script": "src/cocos-js/cc.js",
+          "function": "peek"
+        },
+        {
+          "operation": "diagnostic-raw-release-string",
+          "script": "src/cocos-js/cc.js",
+          "function": "peek"
+        },
+        {
+          "operation": "diagnostic-release-coercion-error",
+          "script": "src/cocos-js/cc.js",
+          "function": "peek"
+        },
+        {
+          "operation": "diagnostic-debug-format",
+          "script": "src/cocos-js/cc.js",
+          "function": "peek"
+        },
+        {
+          "operation": "diagnostic-debug-append",
+          "script": "src/cocos-js/cc.js",
+          "function": "peek"
+        }
+      ],
+      "sdk": "c2775bf5bafb0bb2ffa9e8c1f105c5126d1e7795dfeb1da7fd5c51d062625101"
+    }
+  ],
+  "strictCompile": {
+    "unit": "native/cocos/bindings/manual/NativeComponentMount.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "file": "r3-add-diagnostic-strict.log",
+    "sha256": "520100ce5c484fa2a6ea2fb22379bd5ae9552b3636729f06188c8905f442e506"
+  },
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "diagnostic": "run-node-add-component.cjs <player> <SDK data> <output> ON --baseline"
+  },
+  "remainingAdapter": "NativeNodeRuntime adapts raw JavaScript addition for the debug message fallback and throws the exact result returned by the TypeError factory. The legacy entry still handles Editor, primitive receivers, or absent class operations. The existing requiring-frame peek remains a script call."
+}
