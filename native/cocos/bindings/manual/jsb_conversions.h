@@ -41,7 +41,6 @@
 #include "bindings/jswrapper/SeApi.h"
 #include "bindings/manual/jsb_classtype.h"
 #include "bindings/manual/jsb_node_shell.h"
-#include "boost/current_function.hpp"
 #include "core/component/Component.h"
 #include "core/data/JSBNativeDataHolder.h"
 #include "jsb_conversions_spec.h"
@@ -593,7 +592,7 @@ struct is_variant<ccstd::variant<Args...>> : std::true_type {}; // NOLINT
 template <typename T>
 inline typename std::enable_if_t<!std::is_enum<T>::value && !std::is_pointer<T>::value && !is_jsb_object_v<T>, bool>
 sevalue_to_native(const se::Value & /*from*/, T * /*to*/, se::Object * /*unused*/) { // NOLINT(readability-identifier-naming)
-    SE_LOGE("Missing conversion implementation in %s\n", BOOST_CURRENT_FUNCTION);
+    SE_LOGE("Missing conversion impl `sevalue_to_native` for type [[%s]]\n", typeid(T).name());
     static_assert(!is_variant<T>::value, "should not match cc::variant");
     static_assert((std::is_same<T, void>::value), "Type incorrect or implementation not found!");
     return false;
@@ -811,7 +810,7 @@ bool sevalue_to_native(const se::Value &from, ccstd::vector<T> *to, se::Object *
         for (uint32_t i = 0; i < len; i++) {
             array->getArrayElement(i, &tmp);
             if (!sevalue_to_native(tmp, to->data() + i, ctx)) {
-                SE_LOGE("Vector conversion failed at index %u in %s\n", i, BOOST_CURRENT_FUNCTION);
+                SE_LOGE("vector %s convert error at %d\n", typeid(T).name(), i);
             }
         }
         return true;

@@ -16,12 +16,7 @@
 #if !defined(CCSTD_FUNCTIONAL_HASH_HASH_HPP)
 #define CCSTD_FUNCTIONAL_HASH_HASH_HPP
 
-#include <boost/config.hpp>
-#if defined(BOOST_NO_RTTI)
-#include <boost/container_hash/detail/hash_float.hpp>
-#else
-#include <boost/container_hash/hash.hpp>
-#endif
+#include "boost/container_hash/hash.hpp"
 
 #include "base/std/hash/hash_fwd.hpp"
 #include <functional>
@@ -40,7 +35,7 @@
 #include <boost/type_traits/is_pointer.hpp>
 #endif
 
-#if !defined(BOOST_NO_CXX11_HDR_TYPEINDEX) && !defined(BOOST_NO_RTTI)
+#if !defined(BOOST_NO_CXX11_HDR_TYPEINDEX)
 #include <typeindex>
 #endif
 
@@ -262,7 +257,7 @@ namespace ccstd
     hash_t hash_value(std::variant<Types...> const&);
 #endif
 
-#if !defined(BOOST_NO_CXX11_HDR_TYPEINDEX) && !defined(BOOST_NO_RTTI)
+#if !defined(BOOST_NO_CXX11_HDR_TYPEINDEX)
     hash_t hash_value(std::type_index);
 #endif
 
@@ -545,7 +540,7 @@ namespace ccstd
 #endif
 
 
-#if !defined(BOOST_NO_CXX11_HDR_TYPEINDEX) && !defined(BOOST_NO_RTTI)
+#if !defined(BOOST_NO_CXX11_HDR_TYPEINDEX)
     inline hash_t hash_value(std::type_index v)
     {
         size_t hash = v.hash_code();
@@ -696,7 +691,7 @@ namespace ccstd
     CCSTD_HASH_SPECIALIZE(std::monostate)
 #endif
 
-#if !defined(BOOST_NO_CXX11_HDR_TYPEINDEX) && !defined(BOOST_NO_RTTI)
+#if !defined(BOOST_NO_CXX11_HDR_TYPEINDEX)
     CCSTD_HASH_SPECIALIZE(std::type_index)
 #endif
 

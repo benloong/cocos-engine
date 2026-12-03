@@ -213,21 +213,6 @@ void legacyModel() {
 } // namespace
 int main() {
     check(!se::ScriptEngine::getInstance()->isValid(), "no VM");
-#if CC_REF_LEAK_DETECTION
-    {
-        cc::IntrusivePtr<cc::Node> host(new cc::Node("leak report"));
-        cc::IntrusivePtr<cc::ScriptComponent> external(host->addScriptComponent("DiagnosticProbe"));
-        check(external && external->getRefCount() == 2, "Node and caller own the script component");
-        std::puts("LEAK_REPORT_MOUNTED");
-        cc::RefCounted::printLeaks();
-        check(host->removeComponent(external.get()) && external->getRefCount() == 1, "caller owns the detached script component");
-        std::puts("LEAK_REPORT_DETACHED");
-        cc::RefCounted::printLeaks();
-    }
-    std::puts("LEAK_REPORT_RELEASED");
-    cc::RefCounted::printLeaks();
-    std::puts("LEAK_REPORT_END");
-#endif
     componentQuery();
     rendererAssetQuery();
     for (unsigned cycle = 0; cycle < 100; ++cycle) {

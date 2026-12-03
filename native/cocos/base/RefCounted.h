@@ -28,9 +28,7 @@
 
 #include "base/Macros.h"
 
-#ifndef CC_REF_LEAK_DETECTION
-    #define CC_REF_LEAK_DETECTION 0
-#endif
+#define CC_REF_LEAK_DETECTION 0
 
 namespace cc {
 
@@ -87,7 +85,7 @@ protected:
     /**
      * Constructor
      *
-     * The Ref's reference count is 0 after construction.
+     * The Ref's reference count is 1 after construction.
      */
     RefCounted();
 
@@ -96,10 +94,7 @@ protected:
 
     // Memory leak diagnostic data (only included when CC_REF_LEAK_DETECTION is defined and its value isn't zero)
 #if CC_REF_LEAK_DETECTION
-    virtual const char *getLeakTypeName() const { return "RefCounted"; }
-
 public:
-    // Inspect counts after all threads have stopped changing object lifetimes.
     static void printLeaks();
 #endif
 };

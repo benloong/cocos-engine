@@ -28,7 +28,6 @@
 
 #if CC_REF_LEAK_DETECTION
     #include <algorithm> // std::find
-    #include <mutex>
     #include "base/Log.h"
     #include "base/std/container/list.h"
 #endif
@@ -71,30 +70,19 @@ unsigned int RefCounted::getRefCount() const {
 
 #if CC_REF_LEAK_DETECTION
 
-namespace {
-struct RefAllocations {
-    std::mutex mutex;
-    ccstd::list<RefCounted *> objects;
-};
-
-RefAllocations &getRefAllocations() {
-    static RefAllocations records;
-    return records;
-}
-} // namespace
+static ccstd::list<RefCounted *> __refAllocationList;
 
 void RefCounted::printLeaks() {
-    auto &records = getRefAllocations();
-    std::lock_guard<std::mutex> lock(records.mutex);
-    if (records.objects.empty()) {
+    // Dump Ref object memory leaks
+    if (__refAllocationList.empty()) {
         CC_LOG_INFO("[memory] All Ref objects successfully cleaned up (no leaks detected).\n");
     } else {
-        CC_LOG_INFO("[memory] WARNING: %zu Ref objects still active in memory.\n", records.objects.size());
+        CC_LOG_INFO("[memory] WARNING: %d Ref objects still active in memory.\n", (int)__refAllocationList.size());
 
-        for (const auto *ref : records.objects) {
+        for (const auto &ref : __refAllocationList) {
             CC_ASSERT(ref);
-            CC_LOG_INFO("[memory] LEAK: Ref object '%s' at %p still active with reference count %u.\n",
-                        ref->getLeakTypeName(), static_cast<const void *>(ref), ref->getRefCount());
+            const char *type = typeid(*ref).name();
+            CC_LOG_INFO("[memory] LEAK: Ref object '%s' still active with reference count %d.\n", (type ? type : ""), ref->getRefCount());
         }
     }
 }
@@ -102,21 +90,18 @@ void RefCounted::printLeaks() {
 static void trackRef(RefCounted *ref) {
     CC_ASSERT(ref);
 
-    auto &records = getRefAllocations();
-    std::lock_guard<std::mutex> lock(records.mutex);
-    records.objects.push_back(ref);
+    // Create memory allocation record.
+    __refAllocationList.push_back(ref);
 }
 
 static void untrackRef(RefCounted *ref) {
-    auto &records = getRefAllocations();
-    std::lock_guard<std::mutex> lock(records.mutex);
-    auto iter = std::find(records.objects.begin(), records.objects.end(), ref);
-    if (iter == records.objects.end()) {
-        CC_LOG_INFO("[memory] CORRUPTION: Attempting to free RefCounted at %p with invalid ref tracking record.\n", static_cast<void *>(ref));
+    auto iter = std::find(__refAllocationList.begin(), __refAllocationList.end(), ref);
+    if (iter == __refAllocationList.end()) {
+        CC_LOG_INFO("[memory] CORRUPTION: Attempting to free (%s) with invalid ref tracking record.\n", typeid(*ref).name());
         return;
     }
 
-    records.objects.erase(iter);
+    __refAllocationList.erase(iter);
 }
 
 #endif // #if CC_REF_LEAK_DETECTION

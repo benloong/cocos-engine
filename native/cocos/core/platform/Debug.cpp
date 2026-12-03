@@ -75,43 +75,70 @@ ccstd::string getTypedFormatter(DebugMode mode, uint32_t id) {
     return msg;
 }
 
-bool detail::LogMessage::append(const ccstd::string &value) {
-    const auto pos = _message.find('%');
-    if (pos != ccstd::string::npos && pos + 1 < _message.size() &&
-        (_message[pos + 1] == 'd' || _message[pos + 1] == 's' || _message[pos + 1] == 'f')) {
-        _message.replace(pos, 2, value);
-    } else {
-        _message += ' ';
-        _message += value;
-    }
-    ++_parameterIndex;
-    return true;
-}
-
-bool detail::LogMessage::append(const ccstd::any &value) {
-    if (const auto *text = ccstd::any_cast<ccstd::string>(&value)) return append(*text);
-    if (const auto *number = ccstd::any_cast<int>(&value)) return append(*number);
-    if (const auto *number = ccstd::any_cast<unsigned int>(&value)) return append(*number);
-    if (const auto *number = ccstd::any_cast<float>(&value)) return append(*number);
-    if (const auto *text = ccstd::any_cast<const char *>(&value)) return append(*text);
-    return invalidParameter();
-}
-
-bool detail::LogMessage::invalidParameter() const {
-    CC_LOG_ERROR("DebugInfos: unsupported parameter in format \"%s\", parameter index: %d", _format.c_str(), _parameterIndex);
-    return false;
-}
-
-void detail::LogMessage::write(DebugMode mode) const {
-    cc::Log::logMessage(cc::LogType::KERNEL, getLogLevel(mode), "%s %s", getPrefixTag(mode).c_str(), _message.c_str());
-}
-
 void printLog(DebugMode mode, const ccstd::string &fmt, ccstd::any *arr, int paramsLength) {
-    detail::LogMessage message(fmt);
-    for (int i = 1; i <= paramsLength; ++i) {
-        if (!message.append(arr[i])) return;
+    ccstd::string msg = fmt;
+    const ccstd::string &prefix = getPrefixTag(mode);
+    LogLevel logLevel = getLogLevel(mode);
+
+    size_t pos;
+    for (int i = 1; i <= paramsLength; i++) {
+        pos = msg.find('%');
+        bool needToReplace = false;
+        if (pos != ccstd::string::npos && pos != (msg.length() - 1) && (msg[pos + 1] == 'd' || msg[pos + 1] == 's' || msg[pos + 1] == 'f')) {
+            needToReplace = true;
+        }
+        const auto &elemTypeId = arr[i].type();
+        if (elemTypeId == typeid(const ccstd::string)) {
+            const auto s = ccstd::any_cast<const ccstd::string>(arr[i]);
+            if (needToReplace) {
+                msg.replace(pos, 2, s);
+            } else {
+                msg += " " + s;
+            }
+        } else if (elemTypeId == typeid(ccstd::string)) {
+            auto s = ccstd::any_cast<ccstd::string>(arr[i]);
+            if (needToReplace) {
+                msg.replace(pos, 2, s);
+            } else {
+                msg += " " + s;
+            }
+        } else if (elemTypeId == typeid(int)) {
+            int value = ccstd::any_cast<int>(arr[i]);
+            if (needToReplace) {
+                msg.replace(pos, 2, std::to_string(value));
+            } else {
+                msg += " " + std::to_string(value);
+            }
+        } else if (elemTypeId == typeid(unsigned int)) {
+            auto value = ccstd::any_cast<unsigned int>(arr[i]);
+            if (needToReplace) {
+                msg.replace(pos, 2, std::to_string(value));
+            } else {
+                msg += " " + std::to_string(value);
+            }
+
+        } else if (elemTypeId == typeid(float)) {
+            auto value = ccstd::any_cast<float>(arr[i]);
+            if (needToReplace) {
+                msg.replace(pos, 2, std::to_string(value));
+            } else {
+                msg += " " + std::to_string(value);
+            }
+        } else if (elemTypeId == typeid(const char *)) {
+            ccstd::string s = ccstd::any_cast<const char *>(arr[i]);
+            if (needToReplace) {
+                msg.replace(pos, 2, s);
+            } else {
+                msg += " " + s;
+            }
+        } else {
+            CC_LOG_ERROR("DebugInfos: unsupport params data type: '%s'", elemTypeId.name());
+            CC_LOG_ERROR(" fmt: \"%s\", parameter index: %d", fmt.c_str(), i);
+            return;
+        }
     }
-    message.write(mode);
+
+    cc::Log::logMessage(cc::LogType::KERNEL, logLevel, "%s %s", prefix.c_str(), msg.c_str());
 }
 
 } // namespace debug
