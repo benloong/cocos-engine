@@ -1278,8 +1278,17 @@ bool clearRestoredComponent(Value receiver) {
     Value map, ignored;
     return get(js(componentState), "restoredNodes", map) && dynamic(map, "delete", {receiver}, ignored);
 }
-bool releaseComponent(Value receiver, Value owner, bool onlyRemove = false) {
+bool invokeComponentCleanupHook(se::Object* receiver, const char* property) {
+    se::Value method;
+    // Reflect.get reads even a Proxy prototype exactly once. Invoke the selected
+    // function with the original wrapper so a borrowed hook sees the same this.
+    if (!reflectGet.toObject()->call({se::Value(receiver), se::Value(property)}, nullptr, &method)) return false;
+    if (!method.isObject() || !method.toObject()->isFunction()) return fail("Node runtime method is not callable");
+    return method.toObject()->call({}, receiver);
+}
+bool releaseComponent(se::Object* wrapper, Value owner, bool onlyRemove) {
     v8::TryCatch catcher(isolate());
+    const auto receiver = wrapper->_getJSObject();
     Value ignored, flags;
     bool ok = true;
     if (truth(owner)) {
@@ -1290,7 +1299,7 @@ bool releaseComponent(Value receiver, Value owner, bool onlyRemove = false) {
         if (ok) ok = flags->Int32Value(context()).To(&bits);
         if (ok && !(bits & static_cast<int32_t>(cc::CCObject::Flags::DESTROYING))) ok = dynamic(owner, "emit", {key("component-removed"), receiver}, ignored);
     }
-    if (ok && !onlyRemove) ok = clearRestoredComponent(receiver) && dynamic(receiver, "_destruct", {}, ignored);
+    if (ok && !onlyRemove) ok = clearRestoredComponent(receiver) && invokeComponentCleanupHook(wrapper, "_destruct");
     if (!ok && catcher.HasCaught()) catcher.ReThrow();
     return ok;
 }
@@ -13958,16 +13967,7 @@ bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se
     v8::TryCatch catcher(isolate());
     bool ok;
     if (name == "timers" || name == "preDestroy") {
-        const char* property = name == "timers" ? "unscheduleAllCallbacks" : "_onPreDestroy";
-        se::Value method;
-        // Reflect.get performs one observable read, including through a Proxy
-        // prototype. Calling the selected function keeps the hook's receiver.
-        ok = reflectGet.toObject()->call({se::Value(receiver), se::Value(property)}, nullptr, &method);
-        if (ok) {
-            ok = method.isObject() && method.toObject()->isFunction()
-                     ? method.toObject()->call({}, receiver)
-                     : fail("Node runtime method is not callable");
-        }
+        ok = invokeComponentCleanupHook(receiver, name == "timers" ? "unscheduleAllCallbacks" : "_onPreDestroy");
     } else {
         Value ignored;
         const auto target = receiver->_getJSObject();
@@ -13975,13 +13975,13 @@ bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se
             Value flags;
             int32_t bits;
             ok = get(target, "_objFlags", flags) && flags->Int32Value(context()).To(&bits);
-            if (ok && !(bits & 1)) ok = dynamic(target, "_destroyImmediate", {}, ignored);
+            if (ok && !(bits & 1)) ok = invokeComponentCleanupHook(receiver, "_destroyImmediate");
         } else if (name == "destruct") {
             Value nodes;
             ok = !owner || (get(js(componentState), "restoredNodes", nodes) && dynamic(nodes, "set", {target, owner->_getJSObject()}, ignored));
-            if (ok) ok = dynamic(target, "_destruct", {}, ignored);
+            if (ok) ok = invokeComponentCleanupHook(receiver, "_destruct");
         } else {
-            ok = releaseComponent(target, owner ? Value(owner->_getJSObject()) : Value(v8::Null(isolate())), name == "removed");
+            ok = releaseComponent(receiver, owner ? Value(owner->_getJSObject()) : Value(v8::Null(isolate())), name == "removed");
         }
     }
     // A generated void binding can return undefined while a nested user hook
