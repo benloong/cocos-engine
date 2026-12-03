@@ -13899,7 +13899,7 @@ bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se
     v8::TryCatch catcher(isolate());
     bool ok;
     if (name == "timers" || name == "preDestroy") {
-        const char *property = name == "timers" ? "unscheduleAllCallbacks" : "_onPreDestroy";
+        const char* property = name == "timers" ? "unscheduleAllCallbacks" : "_onPreDestroy";
         se::Value method;
         // Reflect.get performs one observable read, including through a Proxy
         // prototype. Calling the selected function keeps the hook's receiver.
