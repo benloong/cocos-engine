@@ -593,7 +593,6 @@ se::Value sharedProcessor, processorConstructor, uiProperties, vec3, quat, value
 se::Value reflectGet, reflectSet, reflectConstruct, reflectExtensible, reflectPreventExtensions, defineProperty, objectPrototype, arrayForEach, arrayIncludes;
 se::Value legacy, nodeCtorFunction, viewNodeClass, classRegistry, serializationState, uiWarning, applyBuiltin, sceneNodeClass, legacySceneCtor;
 se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin, booleanBuiltin;
-se::Value fieldCleanup, originalClassTest, originalAttrsGet, originalInheritance, originalValue;
 se::Value reflectPrototype, directorAllocator, directorServices;
 se::Value componentColor, componentRect, componentValueType;
 se::Value controlMetadata, controlEmitEvents;
@@ -632,7 +631,6 @@ std::vector<NativeGeometryView> nativeGeometryViews;
 bool builtinPipelineObserverCleanup{false};
 bool nativeWindowResizeReady{false};
 bool nativeWindowResizeForced{false};
-bool fieldCleanupJIT = true;
 bool nativeUILayoutSignals = false;
 bool nativeComponentCleanup = false;
 bool nativeObjectCleanup = false;
@@ -2253,17 +2251,6 @@ bool forIn(Value receiver, const std::function<bool(Value)>& body) {
     }
     return true;
 }
-bool fieldValue(Value owner, Value name, Value value, bool writable, bool supplied) {
-    Value helpers, method, object, defineMethod, ignored;
-    if (!get(js(fieldCleanup), "helpers", helpers) || !get(helpers, "value", method)) return false;
-    if (!method->StrictEquals(js(originalValue))) return call(method, helpers, supplied ? Arguments{owner, name, value, v8::Boolean::New(isolate(), writable)} : Arguments{owner, name, value}, ignored);
-    if (!objectMethod("defineProperty", object, defineMethod)) return false;
-    const auto property = descriptor();
-    property->CreateDataProperty(context(), key("value"), value).Check();
-    property->CreateDataProperty(context(), key("enumerable"), undefined()).Check();
-    property->CreateDataProperty(context(), key("writable"), supplied ? Value(v8::Boolean::New(isolate(), writable)) : undefined()).Check();
-    return call(defineMethod, object, {owner, name, property}, ignored);
-}
 bool classOwn(Value ctor, const char* name, Value& result, bool optionalCall = false) {
     result = undefined();
     if (optionalCall && ctor->IsNullOrUndefined()) return true;
@@ -2271,152 +2258,10 @@ bool classOwn(Value ctor, const char* name, Value& result, bool optionalCall = f
     if (!get(ctor, "hasOwnProperty", method)) return false;
     return optionalCall && method->IsNullOrUndefined() ? true : call(method, ctor, {key(name)}, result);
 }
-bool classInheritance(Value ctor, Value& result) {
-    Value classes, method, object;
-    if (!get(js(legacy), "Class", classes) || !get(classes, "getInheritanceChain", method)) return false;
-    if (!method->StrictEquals(js(originalInheritance))) return call(method, classes, {ctor}, result);
-    auto chain = v8::Array::New(isolate());
-    while (true) {
-        Value prototype, parent;
-        if (!get(ctor, "prototype", prototype)) return false;
-        parent = prototype;
-        if (truth(prototype)) {
-            Value selected, ignored;
-            if (!objectMethod("getPrototypeOf", object, selected) || !call(selected, object, {prototype}, parent)) return false;
-        }
-        ctor = parent;
-        if (truth(parent) && !get(parent, "constructor", ctor)) return false;
-        if (!truth(ctor)) break;
-        if (!get(context()->Global(), "Object", object)) return false;
-        if (!ctor->StrictEquals(object) && !chain->CreateDataProperty(context(), chain->Length(), ctor).FromMaybe(false)) return false;
-    }
-    result = chain;
-    return true;
-}
-bool createClassAttrs(Value owner, Value parent, Value& result) {
-    result = v8::Object::New(isolate());
-    if (truth(parent)) {
-        Value object, method;
-        if (!objectMethod("create", object, method) || !call(method, object, {parent}, result)) return false;
-    }
-    return fieldValue(owner, key("__attrs__"), result, false, false);
-}
 bool classAttrs(Value ctor, Value& result) {
-    Value classes, attrs, method, present;
-    if (!get(js(legacy), "Class", classes) || !get(classes, "Attr", attrs) || !get(attrs, "getClassAttrs", method)) return false;
-    if (!method->StrictEquals(js(originalAttrsGet))) return call(method, attrs, {ctor}, result);
-    if (!classOwn(ctor, "__attrs__", present)) return false;
-    if (truth(present)) {
-        if (!get(ctor, "__attrs__", result)) return false;
-        if (truth(result)) return true;
-    }
-    if (!ctor->IsFunction()) {
-        Value parent;
-        return get(ctor, "constructor", parent) && classAttrs(parent, result) && createClassAttrs(ctor, result, result);
-    }
-    Value chain, length;
-    if (!classInheritance(ctor, chain) || !get(chain, "length", length)) return false;
-    double count;
-    if (!length->NumberValue(context()).To(&count)) return false;
-    for (double i = count - 1; i >= 0; --i) {
-        Value base, inherited, parent, ignored;
-        if (!get(chain, v8::Number::New(isolate(), i), base) || !classOwn(base, "__attrs__", present)) return false;
-        inherited = present;
-        if (truth(present) && !get(base, "__attrs__", inherited)) return false;
-        if (!truth(inherited)) {
-            if (!get(chain, v8::Number::New(isolate(), i + 1), parent)) return false;
-            inherited = parent;
-            if (truth(parent) && !get(parent, "__attrs__", inherited)) return false;
-            if (!createClassAttrs(base, inherited, ignored)) return false;
-        }
-    }
-    Value parent, inherited;
-    if (!get(chain, "0", parent)) return false;
-    inherited = parent;
-    return (!truth(parent) || get(parent, "__attrs__", inherited)) && createClassAttrs(ctor, inherited, result) && get(ctor, "__attrs__", result);
-}
-bool compileFieldCleanup(Value receiver, Value ctor, Value& result) {
-    Value type, classResult, classes, method, ignored;
-    bool skipId = false;
-    for (const char* name : {"Node", "Component"}) {
-        if (!get(js(legacy), name, type) || !type->IsObject()) return fail("Invalid cleanup base class");
-        if (!receiver->InstanceOf(context(), type.As<v8::Object>()).To(&skipId)) return false;
-        if (skipId) break;
-    }
-    const auto rules = v8::Object::New(isolate());
-    const auto addRule = [&](Value name, Value value, bool fromAttrs) {
-        Value reset;
-        if (value->IsString())
-            reset = key("");
-        else if (value->IsObject() || value->IsNull())
-            reset = v8::Null(isolate());
-        else if (fromAttrs && value->IsUndefined())
-            reset = undefined();
-        else
-            return true;
-        v8::Local<v8::Name> property;
-        return native_pointer_property_key(name, property) && set(rules, property, reset);
-    };
-    se::Value receiverSlot, rulesSlot;
-    if (!captureComponentScriptValue(receiver, receiverSlot) ||
-        !cc::bindings::visitFieldKeys(receiverSlot, [&](const se::Value& keySlot) {
-            Value name, method, own, value;
-            if (!restoreSlotValue(keySlot, name) || !get(receiver, "hasOwnProperty", method) ||
-                !call(method, receiver, {name}, own)) return false;
-            if (!truth(own) || (skipId && name->StrictEquals(key("_id")))) return true;
-            return get(receiver, name, value) && addRule(name, value, false);
-        })) return false;
-    if (!get(js(fieldCleanup), "classes", classes) || !get(classes, "_isCCClass", method)) return false;
-    if (method->StrictEquals(js(originalClassTest))) {
-        if (!classOwn(ctor, "__ctors__", classResult, true)) return false;
-    } else if (!call(method, classes, {ctor}, classResult))
-        return false;
-    if (truth(classResult)) {
-        Value attrs, props;
-        if (!classAttrs(ctor, attrs) || !get(ctor, "__props__", props)) return false;
-        for (uint32_t i = 0;; ++i) {
-            bool inside;
-            Value name, text, value;
-            if (!loopLength(props, i, inside)) return false;
-            if (!inside) break;
-            if (!get(props, v8::Integer::NewFromUnsigned(isolate(), i), name)) return false;
-            v8::Local<v8::String> string;
-            if (!name->ToString(context()).ToLocal(&string)) return false;
-            text = string;
-            Object object;
-            if (!attrs->ToObject(context()).ToLocal(&object)) return false;
-            bool present;
-            if (!object->Has(context(), string).To(&present)) return false;
-            if (!present || (skipId && name->StrictEquals(key("_id")))) continue;
-            if (!get(attrs, text, value) || !addRule(name, value, true)) return false;
-        }
-    }
-    se::Value rulesPlan, executor;
-    if (fieldCleanupJIT) {
-        auto plan = v8::Array::New(isolate());
-        if (!captureComponentScriptValue(rules, rulesSlot) ||
-            !cc::bindings::visitFieldKeys(rulesSlot, [&](const se::Value& keySlot) {
-                Value name, value;
-                if (!restoreSlotValue(keySlot, name) || !get(rules, name, value)) return false;
-                auto pair = v8::Array::New(isolate(), 2);
-                return pair->CreateDataProperty(context(), 0, name).FromMaybe(false) &&
-                       pair->CreateDataProperty(context(), 1, value).FromMaybe(false) &&
-                       plan->CreateDataProperty(context(), plan->Length(), pair).FromMaybe(false);
-            })) return false;
-        root(plan, rulesPlan);
-    } else {
-        root(rules, rulesPlan);
-    }
-    if (!cc::bindings::createFieldCleanupExecutor(rulesPlan, !fieldCleanupJIT, executor)) return false;
-    result = js(executor);
-    return true;
-}
-bool compileAndCacheFieldDestructor(const se::Value& receiverSlot, const se::Value& ctorSlot, se::Value& method) {
-    Value receiver, ctor, compiled;
-    if (!restoreSlotValue(receiverSlot, receiver) || !restoreSlotValue(ctorSlot, ctor) ||
-        !compileFieldCleanup(receiver, ctor, compiled) || !fieldValue(ctor, key("__destruct__"), compiled, true, true)) return false;
-    root(compiled, method);
-    return true;
+    se::Value ctorSlot, attrsSlot;
+    return captureComponentScriptValue(ctor, ctorSlot) &&
+           cc::bindings::getFieldClassAttrs(ctorSlot, attrsSlot) && restoreSlotValue(attrsSlot, result);
 }
 
 bool findComponents(Value node, Value type, Value output, bool many, Value& result) {
@@ -11601,10 +11446,9 @@ void initialize() {
         nativeMethods.clear();
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &cloneChildrenCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &cloneChildrenCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         cc::bindings::resetScriptComponentClassIds();
-        fieldCleanupJIT = true;
         nativeWindowResizeReady = false;
         nativeWindowResizeForced = false;
         nativeUILayoutSignals = false;
@@ -12936,7 +12780,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             root(prototype, object);
             root(descriptors, members);
             if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_destroyImmediate", OBJECT_DESTROY_IMMEDIATE, 0, false, NO_SETTER, {value}, true, true) ||
-                !cc::bindings::installObjectFieldDestructor(object, members, compileAndCacheFieldDestructor, fail)) return false;
+                !cc::bindings::installObjectFieldDestructor(object, members, fail)) return false;
             nativeObjectCleanup = true;
             cc::bindings::enableImmediateObjectCleanup();
         }
@@ -13218,20 +13062,16 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     }
     if (!get(metadata, "fieldCleanup", setup)) return false;
     if (setup->IsObject()) {
-        root(setup, fieldCleanup);
-        for (const auto& entry : {std::pair<const char*, se::Value*>{"classTest", &originalClassTest}, {"getAttrs", &originalAttrsGet}, {"inheritance", &originalInheritance}, {"value", &originalValue}}) {
-            if (!get(setup, entry.first, value) || !value->IsFunction()) return false;
-            root(value, *entry.second);
-        }
+        se::Value fieldMetadata;
+        root(setup, fieldMetadata);
+        if (!cc::bindings::configureFieldCleanup(fieldMetadata, legacy, fail)) return false;
         Value expected, original, actual;
-        if (!get(setup, "jit", value)) return false;
-        fieldCleanupJIT = truth(value);
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptor", expected) || !expected->IsObject() || !own(expected.As<v8::Object>(), "value", original)) return false;
         if (passive(prototype, "_destruct", actual) && actual->StrictEquals(original)) {
             Value configurable, enumerable, writable;
             se::Value destructor;
             if (!get(expected, "configurable", configurable) || !get(expected, "enumerable", enumerable) || !get(expected, "writable", writable) ||
-                !cc::bindings::createFieldDestructor(false, compileAndCacheFieldDestructor, fail, destructor)) return false;
+                !cc::bindings::createFieldDestructor(false, fail, destructor)) return false;
             value = js(destructor);
             const auto attributes = static_cast<v8::PropertyAttribute>((truth(enumerable) ? 0 : v8::DontEnum) | (truth(configurable) ? 0 : v8::DontDelete) | (truth(writable) ? 0 : v8::ReadOnly));
             if (!prototype.As<v8::Object>()->DefineOwnProperty(context(), key("_destruct"), value, attributes).FromMaybe(false)) return false;

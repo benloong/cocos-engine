@@ -59,10 +59,10 @@ bool installComponentDestructionShell(const se::Value &prototype, const se::Valu
                                       const ComponentStateOperations &operations);
 bool installNodeDestructionShell(const se::Value &prototype, const se::Value &descriptors,
                                  const ComponentStateOperations &operations);
-using CompileFieldDestructor = bool (*)(const se::Value &, const se::Value &, se::Value &);
-bool createFieldDestructor(bool strictReceiver, CompileFieldDestructor compile, bool (*raiseTypeError)(const char *), se::Value &result);
-bool installObjectFieldDestructor(const se::Value &prototype, const se::Value &descriptors,
-                                  CompileFieldDestructor compile, bool (*raiseTypeError)(const char *));
+bool configureFieldCleanup(const se::Value &setup, const se::Value &legacy, bool (*raiseTypeError)(const char *));
+bool getFieldClassAttrs(const se::Value &ctor, se::Value &result);
+bool createFieldDestructor(bool strictReceiver, bool (*raiseTypeError)(const char *), se::Value &result);
+bool installObjectFieldDestructor(const se::Value &prototype, const se::Value &descriptors, bool (*raiseTypeError)(const char *));
 bool visitFieldKeys(const se::Value &receiver, const std::function<bool(const se::Value &)> &visit);
 bool createFieldCleanupExecutor(const se::Value &plan, bool enumerate, se::Value &result);
 bool installComponentStateProperties(const se::Value &state, const se::Value &receiver,

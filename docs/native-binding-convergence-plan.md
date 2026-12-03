@@ -643,6 +643,8 @@ Object 和 Component 的默认字段销毁入口改用 se 查找和调用构造�
 
 首次收集字段规则、生成 JIT 清理步骤及非 JIT 执行共用 [se 字段枚举](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L1593)。枚举每次访问前重新读取描述符，保留非枚举自有属性对原型的遮蔽，忽略已删除的属性并保留原始 UTF-16 键。非 JIT 路径继续在缓存执行时读取继承规则并严格写入。两版 SDK 的 JIT 和强制非 JIT 分别各对照 52 和 50 个区间，均与基线一致且区间内未执行引擎 JS。对象提交专项对照 626 个区间，三种 Windows Release 配置各对照 47 条组合生命周期记录。se 改动通过禁用 C++ RTTI 和异常的定向编译。字段类型判定与类属性解析仍由原有规则编译路径处理。[字段枚举验收](acceptance/native-r3-20261203/field-rule-enumeration.json)
 
+首次生成字段清理规则、查询类属性及发布构造器缓存改用原有 se。Prefab 的类属性查询复用此实现，调用点仍通过现有参数封装交换原值。两版 SDK 的 JIT 和强制非 JIT 分别各对照 62 和 60 个区间，区间内均未执行引擎 JS。新增用例覆盖两种属性键转换、继承查询覆盖、类属性查询抛错、自定义实例匹配及 `_id` 保留。在内部匹配器被覆盖为不可调用值时，两版均抛出 `TypeError` 且不发布缓存，错误消息的差异记入验收。对象提交专项对照 626 个区间。三种 Windows Release 配置各对照 47 条组合生命周期记录，se 改动通过禁用 C++ RTTI 和异常的定向编译。[字段规则生成验收](acceptance/native-r3-20261203/field-rule-metadata.json)
+
 剩余生命周期后端调用集中在两类入口。帧钩子、激活和旧版 SDK 清理通过外层捕获保留原始异常，包含嵌套生成绑定返回 `undefined` 时的异常。现有 `se::Object::call` 返回调用结果和成功状态，`ScriptEngine` 的异常回调仅提供位置、消息和栈文本。评估替代实现时需覆盖原始抛出值、清理期间的替代异常及失败后的状态。[帧钩子与激活边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L1157) [旧版清理边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L13794) [现有异常回调](../native/cocos/bindings/jswrapper/v8/ScriptEngine.h#L277)
 
 Node、Component 的外部持有保护和 Prefab 计划都在 GC 开始前更新包装根。现有 se 的 GC 状态查询和主动收集入口不能覆盖脚本 VM 自行触发的收集。替代路径必须在该类收集发生前正确保活外部持有的包装，并允许解除持有后的图正常回收。[包装持有保护](../native/cocos/bindings/manual/NativeComponentOwnership.cpp#L81) [Prefab 计划](../native/cocos/bindings/manual/NativePrefabPlan.cpp#L53)

@@ -132,6 +132,16 @@ function installComponentFieldsFixture(cc, mode, override, nonJit) {
         const keyObject = { [Symbol.toPrimitive](hint) { order.push(hint); return 'value'; } }, keyCase = make('AttributeKey');
         keyCase.constructor.__ctors__ = true; keyCase.constructor.__props__ = [keyObject]; keyCase.constructor.__attrs__ = { value: null };
         call('attributeKey', () => destruct(keyCase)); check(keyCase.value === null && order.join() === 'string,string', 'attribute key conversions'); order.length = 0;
+        const ordinaryKey = {
+            toString() { order.push('toString'); return 'value'; },
+            valueOf() { throw new Error('string hint skipped toString'); },
+        };
+        const ordinary = make('OrdinaryAttributeKey');
+        ordinary.constructor.__ctors__ = true;
+        ordinary.constructor.__props__ = [ordinaryKey];
+        ordinary.constructor.__attrs__ = { value: null };
+        call('ordinaryAttributeKey', () => destruct(ordinary));
+        check(ordinary.value === null && order.join() === 'toString,toString', 'ordinary string hint'); order.length = 0;
         const missing = make('MissingAttributes', { text: 'value' }); missing.constructor.__ctors__ = true; missing.constructor.__props__ = [];
         call('createAttributes', () => destruct(missing)); check(Object.hasOwn(missing.constructor, '__attrs__') && missing.text === '', 'missing attributes creation');
         class AttributeParent {} class AttributeChild extends AttributeParent {}
@@ -145,6 +155,54 @@ function installComponentFieldsFixture(cc, mode, override, nonJit) {
             define(globalThis.cc.Class, '_isCCClass', { configurable: true, writable: true, value(ctor) { check(this === globalThis.cc.Class && ctor === alternate.constructor, 'actual class test'); order.push('class'); return false; } });
             call('actualClassTest', () => destruct(alternate)); check(alternate.value === 7 && order.join() === 'class', 'class test override'); order.length = 0;
         } finally { define(globalThis.cc.Class, '_isCCClass', classTest); }
+        const classes = globalThis.cc.Class;
+        const oldInheritance = descriptor(classes, 'getInheritanceChain'), oldAttr = descriptor(classes, 'Attr');
+        const overridden = make('OverriddenInheritance'), overriddenCtor = overridden.constructor;
+        overriddenCtor.__ctors__ = true; overriddenCtor.__props__ = ['payload'];
+        try {
+            define(classes, 'getInheritanceChain', { ...oldInheritance, value(ctor) {
+                check(this === classes && ctor === overriddenCtor, 'actual inheritance receiver and arguments');
+                order.push('inheritance');
+                return [{ __attrs__: { payload: null } }];
+            } });
+            call('actualInheritance', () => destruct(overridden));
+            check(overridden.payload === null && order.join() === 'inheritance', 'inheritance override'); order.length = 0;
+            const failure = make('OverriddenGetAttrs'), ctor = failure.constructor;
+            ctor.__ctors__ = true; ctor.__props__ = [];
+            const attrAPI = { getClassAttrs(value) {
+                check(this === attrAPI && value === ctor, 'actual getClassAttrs receiver and arguments');
+                throw sentinel;
+            } };
+            define(classes, 'Attr', { ...oldAttr, value: attrAPI });
+            check(attempt('actualGetAttrsFailure', () => destruct(failure)).error === sentinel &&
+                !Object.hasOwn(ctor, '__destruct__'), 'attribute error leaves no cache');
+        } finally {
+            define(classes, 'getInheritanceChain', oldInheritance);
+            define(classes, 'Attr', oldAttr);
+        }
+        if (native) {
+            const oldNode = descriptor(cc.Node, Symbol.hasInstance);
+            const matched = make('CustomCleanupInstance', { _id: 'retained', payload: {} });
+            try {
+                define(cc.Node, Symbol.hasInstance, { configurable: true, get() {
+                    order.push('get');
+                    return function (target) {
+                        check(this === cc.Node && target === matched, 'instance predicate receiver and argument');
+                        order.push('match');
+                        return large;
+                    };
+                } });
+                call('actualCleanupInstance', () => destruct(matched));
+                check(matched._id === 'retained' && matched.payload === null && order.join() === 'get,match', 'instance override');
+                order.length = 0;
+                define(cc.Node, Symbol.hasInstance, { configurable: true, value: 7 });
+                const invalid = make('InvalidCleanupInstance');
+                const error = attempt('invalidCleanupInstance', () => destruct(invalid)).error;
+                check(error instanceof TypeError && !Object.hasOwn(invalid.constructor, '__destruct__'), 'invalid matcher leaves no cache');
+            } finally {
+                if (oldNode) define(cc.Node, Symbol.hasInstance, oldNode); else delete cc.Node[Symbol.hasInstance];
+            }
+        }
         const inherited = make('InheritedEnumeration', { own: {} }); inherited.constructor.prototype.inherited = {};
         define(inherited, 'shadow', { value: {}, enumerable: false, writable: true }); inherited.constructor.prototype.shadow = {};
         call('enumeration', () => destruct(inherited)); check(inherited.own === null && !Object.hasOwn(inherited, 'inherited') && inherited.shadow !== null, 'own filter and shadow');

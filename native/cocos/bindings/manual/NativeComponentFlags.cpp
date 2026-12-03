@@ -36,6 +36,16 @@ struct StateGetterHandler {
     se::Value handler;
 };
 
+struct FieldCleanupMetadata {
+    se::Value setup;
+    se::Value legacy;
+    se::Value classTest;
+    se::Value attrs;
+    se::Value inheritance;
+    se::Value value;
+    bool jit{true};
+};
+
 enum class StateGetter { NODE, LOCAL_ENABLED, ENABLED, OBJECT_FLAGS, HIERARCHY, LIFECYCLE, RAW_NODE, RAW_LOCAL_ENABLED };
 enum class ComponentStateProperty { NODE, LOCAL_ENABLED, OBJECT_FLAGS, ENABLED, RAW_NODE, RAW_LOCAL_ENABLED };
 
@@ -71,6 +81,8 @@ struct FlagAccessors {
     se::Value concat;
     se::Value regexp;
     se::Value toPrimitive;
+    se::Value hasInstanceKey;
+    se::Value ordinaryHasInstance;
     se::Value readClassName;
     se::Value emptyString;
     se::Value isUndefined;
@@ -108,7 +120,7 @@ struct FlagAccessors {
     se::Value weakSet;
     const ComponentStateOperations *stateOperations{nullptr};
     bool (*throwScriptValue)(const se::Value &){nullptr};
-    CompileFieldDestructor compileFieldDestructor{nullptr};
+    FieldCleanupMetadata fields;
     bool (*raiseFieldTypeError)(const char *){nullptr};
     bool (*raiseFlagTypeError)(const char *){nullptr};
     const se::Value *helperState{nullptr};
@@ -539,7 +551,9 @@ bool capturePrimitiveValue(const Value &slot, const char *hint, Value &primitive
                primitive.toObject()->getArrayElement(0, &returned) &&
                (!returned.isObject() || raiseTypeError("Cannot convert object to primitive value"));
     }
-    for (const char *name : {"valueOf", "toString"}) {
+    const bool stringHint = std::string_view(hint) == "string";
+    const char *methods[] = {stringHint ? "toString" : "valueOf", stringHint ? "valueOf" : "toString"};
+    for (const char *name : methods) {
         Value selected, returned;
         if (!captureStrictProperty(slot, name, methodSlot, raiseTypeError) ||
             !methodSlot.toObject()->getArrayElement(0, &selected)) return false;
@@ -885,22 +899,33 @@ bool initializeGetterProjection(const Value &arrayPrototype) {
     return se::ScriptEngine::getInstance()->evalString(raise, 0, &accessors.raiseTypeError, "jsb/component-accessor-error.js");
 }
 
-bool initializeComponentNames(se::Object *global) {
-    se::HandleObject callbacks(se::Object::createPlainObject());
+bool captureBuiltinSymbol(const Value &symbol, const char *name, Value &result) {
     se::HandleObject key(se::Object::createArrayObject(1));
-    Value string, prototype, symbol, descriptor, defined;
-    if (!callbacks || !key || !getFunction(global, "String", string) ||
+    Value descriptor, defined;
+    if (!key || !accessors.descriptor.toObject()->call({symbol, Value(name)}, nullptr, &descriptor) ||
+        !accessors.reflectDefine.toObject()->call({Value(key), Value("0"), descriptor}, nullptr, &defined) ||
+        !defined.isBoolean() || !defined.toBoolean()) return false;
+    result.setObject(key, true);
+    return true;
+}
+
+bool initializeComponentNames(se::Object *global, const Value &functionPrototype) {
+    se::HandleObject callbacks(se::Object::createPlainObject());
+    se::HandleObject arguments(se::Object::createArrayObject(2));
+    Value string, prototype, symbol;
+    if (!callbacks || !arguments || !getFunction(global, "String", string) ||
         !string.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
         !getFunction(prototype.toObject(), "concat", accessors.concat) ||
         !getFunction(global, "Number", accessors.number) || !getFunction(global, "RegExp", accessors.regexp) ||
         !getFunction(global, "Symbol", symbol) ||
-        !accessors.descriptor.toObject()->call({symbol, Value("toPrimitive")}, nullptr, &descriptor) ||
-        !accessors.reflectDefine.toObject()->call({Value(key), Value("0"), descriptor}, nullptr, &defined) ||
-        !defined.isBoolean() || !defined.toBoolean() ||
+        !captureBuiltinSymbol(symbol, "toPrimitive", accessors.toPrimitive) ||
+        !captureBuiltinSymbol(symbol, "hasInstance", accessors.hasInstanceKey) ||
+        !arguments->defineOwnProperty("0", functionPrototype) || !copySlotValue(accessors.hasInstanceKey, Value(arguments), "1") ||
+        !accessors.reflectApply.toObject()->call({accessors.reflectGet, Value::Undefined, Value(arguments)}, nullptr, &accessors.ordinaryHasInstance) ||
+        !accessors.ordinaryHasInstance.isObject() || !accessors.ordinaryHasInstance.toObject()->isFunction() ||
         !callbacks->defineFunction("captureClassName", _SE(captureClassNameCallback)) ||
         !getFunction(callbacks, "captureClassName", accessors.readClassName) ||
         !makeValueSlot(Value(""), accessors.emptyString)) return false;
-    accessors.toPrimitive.setObject(key, true);
     return true;
 }
 
@@ -1036,10 +1061,10 @@ bool initializeComponentFlagAccessors(se::Object *node) {
     auto *engine = se::ScriptEngine::getInstance();
     auto *global = engine->getGlobalObject();
     engine->addBeforeCleanupHook([] { accessors = {}; });
-    se::Value function, prototype, object, reflect, getter, setter, weakMap, array, arrayPrototype, some, mapValue, same;
-    if (!getFunction(global, "Function", function) || !function.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
-        !getFunction(prototype.toObject(), "bind", accessors.bind) || !getFunction(global, "Proxy", accessors.proxy) ||
-        !getFunction(prototype.toObject(), "call", accessors.callFunction) || !getFunction(global, "Boolean", accessors.boolean) ||
+    se::Value function, functionPrototype, prototype, object, reflect, getter, setter, weakMap, array, arrayPrototype, some, mapValue, same;
+    if (!getFunction(global, "Function", function) || !function.toObject()->getProperty("prototype", &functionPrototype) || !functionPrototype.isObject() ||
+        !getFunction(functionPrototype.toObject(), "bind", accessors.bind) || !getFunction(global, "Proxy", accessors.proxy) ||
+        !getFunction(functionPrototype.toObject(), "call", accessors.callFunction) || !getFunction(global, "Boolean", accessors.boolean) ||
         !getFunction(global, "Object", object) || !object.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
         !getFunction(node, "_componentFlags", accessors.generated) || !global->getProperty("Reflect", &reflect) || !reflect.isObject() ||
         !getFunction(reflect.toObject(), "get", accessors.reflectGet) || !bindTarget(accessors.reflectGet, accessors.frameLookup) ||
@@ -1086,7 +1111,7 @@ bool initializeComponentFlagAccessors(se::Object *node) {
     };
     return bindArrayConversion("Int32Array", accessors.int32) &&
            bindArrayConversion("Float64Array", accessors.float64) &&
-           initializeGetterProjection(arrayPrototype) && initializeComponentNames(global);
+           initializeGetterProjection(arrayPrototype) && initializeComponentNames(global, functionPrototype);
 }
 
 bool createComponentCleanupIntrinsics(Value &result) {
@@ -1475,9 +1500,11 @@ bool installNodeDestructionShell(const Value &prototype, const Value &descriptor
 }
 
 namespace {
+bool compileAndCacheFieldDestructor(const Value &receiver, const Value &ctor, Value &method);
+
 bool dispatchFieldDestructor(se::State &state) {
     const auto &args = state.args();
-    if (args.size() != 4 || !args[3].isObject() || !accessors.compileFieldDestructor || !accessors.raiseFieldTypeError) return false;
+    if (args.size() != 4 || !args[3].isObject() || !accessors.raiseFieldTypeError) return false;
     const auto raiseTypeError = accessors.raiseFieldTypeError;
     se::HandleObject rawReceiver(se::Object::createArrayObject(1));
     Value receiver, boxed, ctor, object, prototype, own, invoker, present;
@@ -1510,7 +1537,7 @@ bool dispatchFieldDestructor(se::State &state) {
     if (cached) {
         Value slot;
         if (!captureStrictProperty(ctor, "__destruct__", slot, raiseTypeError) || !slot.toObject()->getArrayElement(0, &method)) return false;
-    } else if (!accessors.compileFieldDestructor(receiver, ctor, method)) {
+    } else if (!compileAndCacheFieldDestructor(receiver, ctor, method)) {
         return false;
     }
     if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
@@ -1638,8 +1665,320 @@ bool visitFieldKeys(const Value &receiver, const std::function<bool(const Value 
     return true;
 }
 
-bool createFieldDestructor(bool strictReceiver, CompileFieldDestructor compile, bool (*raiseTypeError)(const char *), Value &result) {
-    accessors.compileFieldDestructor = compile;
+namespace {
+struct FieldRules {
+    bool (*raise)(const char *) = accessors.raiseFieldTypeError;
+
+    bool nullish(const Value &slot, bool &result) const {
+        Value value, absent(false);
+        if (!slot.toObject()->getArrayElement(0, &value) ||
+            (value.isUndefined() &&
+             !accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, slot}, nullptr, &absent))) return false;
+        result = value.isNull() || absent.toBoolean();
+        return true;
+    }
+
+    bool member(const Value &owner, const Value &key, Value &result) const {
+        Value target;
+        bool absent = false;
+        if (!fieldTarget(owner, target, absent)) return false;
+        if (absent) return raise("Cannot convert undefined or null to object");
+        se::HandleObject args(se::Object::createArrayObject(3));
+        return args && args->defineOwnProperty("0", target) && copySlotValue(key, Value(args), "1") &&
+               copySlotValue(owner, Value(args), "2") &&
+               captureInvocation(accessors.reflectGet, accessors.emptyString, Value(args), result);
+    }
+
+    bool index(const Value &owner, double indexValue, Value &result) const {
+        Value key;
+        return makeValueSlot(Value(indexValue), key) && member(owner, key, result);
+    }
+
+    bool invoke(const Value &receiver, const Value &slot, const Value &args, Value &result) const {
+        Value fn;
+        if (!slot.toObject()->getArrayElement(0, &fn)) return false;
+        if (!fn.isObject() || !fn.toObject()->isFunction()) return raise("Node runtime method is not callable");
+        return captureInvocation(fn, receiver, args, result);
+    }
+
+    bool sameFunction(const Value &slot, const Value &expected) const {
+        Value fn;
+        return slot.toObject()->getArrayElement(0, &fn) && fn.isObject() && expected.isObject() &&
+               fn.toObject()->strictEquals(expected.toObject());
+    }
+
+    bool own(const Value &owner, const Value &key, bool &present, bool optional = false) const {
+        present = false;
+        Value method, result;
+        bool absent = false;
+        if (optional) {
+            if (!nullish(owner, absent)) return false;
+            if (absent) return true;
+        }
+        if (!captureStrictProperty(owner, "hasOwnProperty", method, raise)) return false;
+        if (optional) {
+            if (!nullish(method, absent)) return false;
+            if (absent) return true;
+        }
+        return invoke(owner, method, key, result) && slotTruthy(result, present);
+    }
+
+    bool objectSlot(Value &object) const {
+        const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+        return captureProperty(global, "Object", object);
+    }
+
+    bool classValue(const Value &owner, const char *key, const Value &value, bool writable) const {
+        Value helpers, method, ignored;
+        if (!captureProperty(accessors.fields.setup, "helpers", helpers) ||
+            !captureStrictProperty(helpers, "value", method, raise)) return false;
+        if (!sameFunction(method, accessors.fields.value)) {
+            se::HandleObject arguments(se::Object::createArrayObject(writable ? 4 : 3));
+            return arguments && copySlotValue(owner, Value(arguments), "0") && arguments->defineOwnProperty("1", Value(key)) &&
+                   copySlotValue(value, Value(arguments), "2") && (!writable || arguments->defineOwnProperty("3", Value(true))) &&
+                   invoke(helpers, method, Value(arguments), ignored);
+        }
+        se::HandleObject descriptor(se::Object::createPlainObject());
+        se::HandleObject arguments(se::Object::createArrayObject(3));
+        Value object;
+        return descriptor && arguments && copySlotValue(owner, Value(arguments), "0") &&
+               arguments->defineOwnProperty("1", Value(key)) && arguments->defineOwnProperty("2", Value(descriptor)) &&
+               descriptor->defineOwnProperty("configurable", Value(true)) && copySlotValue(value, Value(descriptor), "value") &&
+               descriptor->defineOwnProperty("enumerable", Value::Undefined) &&
+               descriptor->defineOwnProperty("writable", writable ? Value(true) : Value::Undefined) &&
+               objectSlot(object) && captureNamedInvocation(object, "defineProperty", Value(arguments), ignored, raise);
+    }
+
+    bool inheritance(Value ctor, Value &result) const {
+        Value classes, method;
+        if (!captureProperty(accessors.fields.legacy, "Class", classes) ||
+            !captureStrictProperty(classes, "getInheritanceChain", method, raise)) return false;
+        if (!sameFunction(method, accessors.fields.inheritance)) return invoke(classes, method, ctor, result);
+        se::HandleObject chain(se::Object::createArrayObject(0));
+        if (!chain) return false;
+        uint32_t count = 0;
+        while (true) {
+            Value prototype, parent, object;
+            bool present = false, same = false;
+            if (!captureStrictProperty(ctor, "prototype", prototype, raise) || !slotTruthy(prototype, present)) return false;
+            parent = prototype;
+            if (present && (!objectSlot(object) ||
+                            !captureNamedInvocation(object, "getPrototypeOf", prototype, parent, raise))) return false;
+            ctor = parent;
+            if (!slotTruthy(parent, present)) return false;
+            if (present && !captureStrictProperty(parent, "constructor", ctor, raise)) return false;
+            if (!slotTruthy(ctor, present)) return false;
+            if (!present) return makeValueSlot(Value(chain), result);
+            if (!objectSlot(object) || !sameEnabledValue({ctor, true}, object, same)) return false;
+            if (!same) {
+                const auto index = std::to_string(count++);
+                if (!copySlotValue(ctor, Value(chain), index.c_str())) return false;
+            }
+        }
+    }
+
+    bool allocateAttrs(const Value &owner, const Value &parent, Value &result) const {
+        bool inherited = false;
+        if (!slotTruthy(parent, inherited)) return false;
+        if (inherited) {
+            Value object;
+            if (!objectSlot(object) || !captureNamedInvocation(object, "create", parent, result, raise)) return false;
+        } else {
+            se::HandleObject plain(se::Object::createPlainObject());
+            if (!plain || !makeValueSlot(Value(plain), result)) return false;
+        }
+        return classValue(owner, "__attrs__", result, false);
+    }
+
+    bool classAttrs(const Value &ctor, Value &result) const {
+        Value classes, attrs, method, key, constructor;
+        bool present = false;
+        if (!captureProperty(accessors.fields.legacy, "Class", classes) ||
+            !captureStrictProperty(classes, "Attr", attrs, raise) ||
+            !captureStrictProperty(attrs, "getClassAttrs", method, raise)) return false;
+        if (!sameFunction(method, accessors.fields.attrs)) return invoke(attrs, method, ctor, result);
+        if (!makeValueSlot(Value("__attrs__"), key) || !own(ctor, key, present)) return false;
+        if (present) {
+            if (!captureStrictProperty(ctor, "__attrs__", result, raise) || !slotTruthy(result, present)) return false;
+            if (present) return true;
+        }
+        if (!ctor.toObject()->getArrayElement(0, &constructor)) return false;
+        if (!constructor.isObject() || !constructor.toObject()->isFunction()) {
+            Value parent, inherited;
+            return captureStrictProperty(ctor, "constructor", parent, raise) &&
+                   classAttrs(parent, inherited) && allocateAttrs(ctor, inherited, result);
+        }
+        Value chain, length, converted, count;
+        if (!inheritance(ctor, chain) || !captureStrictProperty(chain, "length", length, raise) ||
+            !accessors.reflectApply.toObject()->call({accessors.float64, Value::Undefined, length}, nullptr, &converted) ||
+            !readProperty(converted, "0", count) || !count.isNumber()) return false;
+        for (double i = count.toDouble() - 1; i >= 0; --i) {
+            Value base, inherited, parent, ignored;
+            if (!index(chain, i, base) || !own(base, key, present)) return false;
+            if (!present && !makeValueSlot(Value(false), inherited)) return false;
+            if (present && !captureStrictProperty(base, "__attrs__", inherited, raise)) return false;
+            if (!slotTruthy(inherited, present)) return false;
+            if (!present && (!index(chain, i + 1, parent) || !parentAttrs(parent, inherited) ||
+                            !allocateAttrs(base, inherited, ignored))) return false;
+        }
+        Value parent, inherited;
+        return index(chain, 0, parent) && parentAttrs(parent, inherited) &&
+               allocateAttrs(ctor, inherited, result) && captureStrictProperty(ctor, "__attrs__", result, raise);
+    }
+
+    bool parentAttrs(const Value &parent, Value &result) const {
+        bool present = false;
+        if (!slotTruthy(parent, present)) return false;
+        result = parent;
+        return !present || captureStrictProperty(parent, "__attrs__", result, raise);
+    }
+
+    bool instanceOf(const Value &receiver, const char *name, bool &matches) const {
+        Value type, declaration, method, selected, result;
+        bool absent = false;
+        if (!captureProperty(accessors.fields.legacy, name, declaration) ||
+            !declaration.toObject()->getArrayElement(0, &type)) return false;
+        if (!type.isObject()) return raise("Invalid cleanup base class");
+        if (!member(declaration, accessors.hasInstanceKey, method) || !nullish(method, absent)) return false;
+        if (absent) {
+            if (!type.toObject()->isFunction()) return raise("Right-hand side of 'instanceof' is not callable");
+            selected = accessors.ordinaryHasInstance;
+        } else {
+            if (!method.toObject()->getArrayElement(0, &selected)) return false;
+            if (!selected.isObject() || !selected.toObject()->isFunction()) {
+                // Let the VM raise the TypeError without coercing the invalid matcher.
+                return accessors.reflectApply.toObject()->call({accessors.testValue, Value::Undefined, method}, nullptr, &result);
+            }
+        }
+        return captureInvocation(selected, declaration, receiver, result) && slotTruthy(result, matches);
+    }
+
+    bool record(const Value &rules, const Value &key, const Value &slot, bool fromAttrs) const {
+        Value value, replacement;
+        if (!slot.toObject()->getArrayElement(0, &value)) return false;
+        if (value.isString()) {
+            replacement.setString("");
+        } else if (value.isNull() || value.isObject()) {
+            replacement.setNull();
+        } else {
+            Value absent;
+            if (!fromAttrs || !value.isUndefined()) return true;
+            if (!accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, slot}, nullptr, &absent)) return false;
+            if (!absent.toBoolean()) return true;
+        }
+        se::HandleObject arguments(se::Object::createArrayObject(3));
+        Value property, written;
+        if (!arguments || !capturePrimitiveValue(key, "string", property, raise) ||
+            !arguments->defineOwnProperty("0", rules) || !copySlotValue(property, Value(arguments), "1") ||
+            !arguments->defineOwnProperty("2", replacement) ||
+            !accessors.reflectApply.toObject()->call({accessors.reflectSet, Value::Undefined, Value(arguments)}, nullptr, &written)) return false;
+        return (written.isBoolean() && written.toBoolean()) || raise("Readonly Node runtime field");
+    }
+
+    bool isId(const Value &slot) const {
+        Value key;
+        return slot.toObject()->getArrayElement(0, &key) && key.isString() && key.toString() == "_id";
+    }
+
+    bool classIsDecorated(const Value &ctor, bool &result) const {
+        Value classes, method, args, value;
+        if (!captureProperty(accessors.fields.setup, "classes", classes) ||
+            !captureStrictProperty(classes, "_isCCClass", method, raise)) return false;
+        if (sameFunction(method, accessors.fields.classTest)) {
+            return makeValueSlot(Value("__ctors__"), args) && own(ctor, args, result, true);
+        }
+        return invoke(classes, method, ctor, value) && slotTruthy(value, result);
+    }
+
+    bool indexBefore(const Value &list, uint32_t i, bool &inside) const {
+        Value length, primitive, number;
+        if (!captureStrictProperty(list, "length", length, raise) ||
+            !capturePrimitiveValue(length, "number", primitive, raise) ||
+            !accessors.reflectApply.toObject()->call({accessors.number, Value::Undefined, primitive}, nullptr, &number) ||
+            !number.isNumber()) return false;
+        // Indexes fit exactly in Number. Wider BigInts cannot be close to this boundary.
+        inside = static_cast<double>(i) < number.toDouble();
+        return true;
+    }
+
+    bool applyAttrs(const Value &ctor, const Value &rules, bool skipId) const {
+        Value attrs, props;
+        if (!classAttrs(ctor, attrs) || !captureStrictProperty(ctor, "__props__", props, raise)) return false;
+        for (uint32_t i = 0;; ++i) {
+            bool inside = false;
+            if (!indexBefore(props, i, inside)) return false;
+            if (!inside) return true;
+            Value key, text, target, present, value;
+            bool absent = false;
+            se::HandleObject args(se::Object::createArrayObject(2));
+            if (!args || !index(props, i, key) || !captureInvocation(accessors.concat, accessors.emptyString, key, text) ||
+                !fieldTarget(attrs, target, absent)) return false;
+            if (absent) return raise("Cannot convert undefined or null to object");
+            if (!args->defineOwnProperty("0", target) || !copySlotValue(text, Value(args), "1") ||
+                !accessors.reflectApply.toObject()->call({accessors.reflectHas, Value::Undefined, Value(args)}, nullptr, &present) ||
+                !present.isBoolean()) return false;
+            if (!present.toBoolean() || (skipId && isId(key))) continue;
+            if (!member(attrs, text, value) || !record(rules, key, value, true)) return false;
+        }
+    }
+};
+
+bool compileAndCacheFieldDestructor(const Value &receiver, const Value &ctor, Value &method) {
+    const FieldRules compiler;
+    bool skipId = false;
+    if (!compiler.instanceOf(receiver, "Node", skipId) ||
+        (!skipId && !compiler.instanceOf(receiver, "Component", skipId))) return false;
+    se::HandleObject rules(se::Object::createPlainObject());
+    Value rulesSlot, plan, methodSlot;
+    bool decorated = false;
+    if (!rules || !makeValueSlot(Value(rules), rulesSlot) ||
+        !visitFieldKeys(receiver, [&](const Value &key) {
+            Value value;
+            bool own = false;
+            return compiler.own(receiver, key, own) &&
+                   (!own || (skipId && compiler.isId(key)) ||
+                    (compiler.member(receiver, key, value) && compiler.record(Value(rules), key, value, false)));
+        }) || !compiler.classIsDecorated(ctor, decorated) ||
+        (decorated && !compiler.applyAttrs(ctor, Value(rules), skipId))) return false;
+    if (accessors.fields.jit) {
+        se::HandleObject list(se::Object::createArrayObject(0));
+        uint32_t count = 0;
+        if (!list || !visitFieldKeys(rulesSlot, [&](const Value &key) {
+                se::HandleObject pair(se::Object::createArrayObject(2));
+                Value value;
+                const auto index = std::to_string(count++);
+                return pair && compiler.member(rulesSlot, key, value) && copySlotValue(key, Value(pair), "0") &&
+                       copySlotValue(value, Value(pair), "1") && list->defineOwnProperty(index.c_str(), Value(pair));
+            })) return false;
+        plan.setObject(list, true);
+    } else {
+        plan.setObject(rules, true);
+    }
+    return createFieldCleanupExecutor(plan, !accessors.fields.jit, method) && makeValueSlot(method, methodSlot) &&
+           compiler.classValue(ctor, "__destruct__", methodSlot, true);
+}
+} // namespace
+
+bool configureFieldCleanup(const Value &setup, const Value &legacy, bool (*raiseTypeError)(const char *)) {
+    auto &metadata = accessors.fields;
+    metadata.setup = setup;
+    metadata.legacy = legacy;
+    accessors.raiseFieldTypeError = raiseTypeError;
+    const auto captureMethod = [&](const char *name, Value &method) {
+        return readProperty(setup, name, method) && method.isObject() && method.toObject()->isFunction();
+    };
+    return captureMethod("classTest", metadata.classTest) &&
+           captureMethod("getAttrs", metadata.attrs) &&
+           captureMethod("inheritance", metadata.inheritance) &&
+           captureMethod("value", metadata.value) &&
+           testProperty(setup, "jit", metadata.jit);
+}
+
+bool getFieldClassAttrs(const Value &ctor, Value &result) {
+    return accessors.fields.setup.isObject() && FieldRules{}.classAttrs(ctor, result);
+}
+
+bool createFieldDestructor(bool strictReceiver, bool (*raiseTypeError)(const char *), Value &result) {
     accessors.raiseFieldTypeError = raiseTypeError;
     se::HandleObject callbacks(se::Object::createPlainObject());
     Value callback, bound, handler;
@@ -1650,12 +1989,12 @@ bool createFieldDestructor(bool strictReceiver, CompileFieldDestructor compile, 
 }
 
 bool installObjectFieldDestructor(const Value &prototype, const Value &descriptors,
-                                  CompileFieldDestructor compile, bool (*raiseTypeError)(const char *)) {
+                                  bool (*raiseTypeError)(const char *)) {
     Value descriptor;
     if (!selectComponentMember(prototype, descriptors, "_destruct", "value", descriptor)) return false;
     if (!descriptor.isObject()) return true;
     Value method, defined;
-    return createFieldDestructor(true, compile, raiseTypeError, method) &&
+    return createFieldDestructor(true, raiseTypeError, method) &&
            descriptor.toObject()->defineOwnProperty("value", method) &&
            accessors.reflectDefine.toObject()->call({prototype, Value("_destruct"), descriptor}, nullptr, &defined) &&
            defined.isBoolean() && defined.toBoolean();
