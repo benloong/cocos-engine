@@ -1,0 +1,265 @@
+{
+  "product": "5c45a6c5f2",
+  "reference": "628fc5f5fb",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "player": "6d7b76ef28deabfae6ad0383bf595e73302f2b349eb7f18529b69f42ce596742",
+      "publicProperties": 296,
+      "reports": {
+        "gen": {
+          "file": "r3-node-active-gen-0/results.json",
+          "sha256": "63ecd378445726d83efc7a83eba21f632285af58b5c62b7d496551c12f44133e",
+          "reference": {
+            "file": "r3-activation-batch-final-gen-0/results.json",
+            "sha256": "ed919034a05037fb96307758c4f72096018d14a0d90ac72ee2d0dc160f036c5b"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-node-active-query-0/results.json",
+          "sha256": "c3fb15f2b26d25bdde864ad7261e461b5b2ab9e424c34983925dbdfeab7923e1",
+          "reference": {
+            "file": "r3-activation-batch-final-query-0/results.json",
+            "sha256": "d8a5f4177e1887f877d5a1ec2050a3987a6fe7b1c86082e353cf7c1b2319b69f"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-node-active-surface-0/results.json",
+          "sha256": "d464a80560af98ff70fdf917dbef544c42633a5205a9fdbd036bdf7a4dc3607a",
+          "reference": {
+            "file": "r3-activation-batch-final-surface-0/results.json",
+            "sha256": "1dfd991a10ad987c22f8407d48f6d79958ce3fbeba63833f55d321b3755f7443"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-node-active-full-0/results.json",
+          "sha256": "a94159b1a5c2436f310e86d13ac0d711e29ac24f2c7420b1cb71a80f8e79f8ea",
+          "reference": {
+            "file": "r3-activation-batch-final-full-0/results.json",
+            "sha256": "0e184bbd36ee3a0fba7ac7d6523c3c25fad1e43e67b134b39e0d915fa47766b8"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "player": "8def9c152799e098b52258937f2f53b7510761d3741dc314f4668d8f34ad3977",
+      "publicProperties": 271,
+      "reports": {
+        "gen": {
+          "file": "r3-node-active-gen-1/results.json",
+          "sha256": "3fcf9453f34573aff6f219f7d0f6ded0ec77bce286006c786c6dc915a6b7383f",
+          "reference": {
+            "file": "r3-activation-batch-final-gen-1/results.json",
+            "sha256": "933f4218b7fe9901fa32a4b6b68ec4918b2a68facad5e8bbf4b75d92393ccfa4"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-node-active-query-1/results.json",
+          "sha256": "d9df6a468dd255ec3c85bd2e64b226bbd779c8e80050736e320d2877b886bf65",
+          "reference": {
+            "file": "r3-activation-batch-final-query-1/results.json",
+            "sha256": "29023305c1a2db38d8146fa4e87f3297d6c993985c917c37d7875c3c06d1d283"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-node-active-surface-1/results.json",
+          "sha256": "3925c060c28d3794cc9ee7350f4d72ebafe648fd879eca3caaa01f81813fed78",
+          "reference": {
+            "file": "r3-activation-batch-final-surface-1/results.json",
+            "sha256": "a2c069e6868d097fc09b81a0c665afcf2872c9b18e9061396efb1250aa000101"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-node-active-full-1/results.json",
+          "sha256": "71be13d5d41d2f925572b046352357bee361dd7c04014d069c88b1183ba2ab20",
+          "reference": {
+            "file": "r3-activation-batch-final-full-1/results.json",
+            "sha256": "3fd6c907e959c886b40bce3f72ef1c17d0e66fe32b271d273432b4111fdc9453"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "frame-probe-release",
+      "player": "1b6d76ca181d1307f5655f21d7c36e871f87a76a23a8e02fc1ae2fe8c2c33551",
+      "publicProperties": 251,
+      "reports": {
+        "gen": {
+          "file": "r3-node-active-gen-2/results.json",
+          "sha256": "3dfb704075c9a79c171b63c9e545bf3f55170322bcf7b1198f1ffc571795987d",
+          "reference": {
+            "file": "r3-activation-batch-final-gen-2/results.json",
+            "sha256": "7dec8084e62bca97f92fe9108bad537ee2176c88bc719e84cdc7680012186df3"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-node-active-query-2/results.json",
+          "sha256": "b5dacd2ceaede35292bbee8c953966639f4652b499698c9eae21872efbee1bca",
+          "reference": {
+            "file": "r3-activation-batch-final-query-2/results.json",
+            "sha256": "5f82d4653ae80b73179c7c521b3de36fc2a8c0f274081e1e1591d79ca7f327ba"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-node-active-surface-2/results.json",
+          "sha256": "1623596f7d123390d09d9b5e777df2a7f16d146f3e280050018b1499254c1f55",
+          "reference": {
+            "file": "r3-activation-batch-final-surface-2/results.json",
+            "sha256": "3692cfaaaad68fcd6c79e2cf08731a40c37e94dff5c0cb6ef8e3767346bfe894"
+          },
+          "cases": 1,
+          "observed": 1
+        }
+      }
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "fixtures": [
+    {
+      "suite": "current",
+      "file": "r3-node-active-current-after.json",
+      "sha256": "fa0cb94c3816257a46c189cdedaf17841a3820902d3230e98b67e708ba0f2e8a",
+      "reference": {
+        "file": "r3-node-active-current-before.json",
+        "sha256": "1e0c3db2d0956b5100bc1f5e8b9c96d3a241a3a0b22c68443968bbb23670ea3c"
+      },
+      "vms": 2,
+      "scopes": 130,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+      "fixture": "ac388ba5044a06ccd9f0af371535c9ad265e4aeb64042842e7a215969c37dc50"
+    },
+    {
+      "suite": "prior",
+      "file": "r3-node-active-prior-after.json",
+      "sha256": "51af00880b4a429b4dbe11c0679b35c6b7ccb611bed563d42d0d12c1bed83bf7",
+      "reference": {
+        "file": "r3-node-active-prior-before.json",
+        "sha256": "a2ac2903b18c0d1a74d84269df390fd0db941e633ee0e69bb154e758b2f91775"
+      },
+      "vms": 2,
+      "scopes": 130,
+      "sdk": "c2775bf5bafb0bb2ffa9e8c1f105c5126d1e7795dfeb1da7fd5c51d062625101",
+      "fixture": "ac388ba5044a06ccd9f0af371535c9ad265e4aeb64042842e7a215969c37dc50"
+    },
+    {
+      "suite": "restore",
+      "file": "r3-node-active-restore-after.json",
+      "sha256": "320ccc18696ccd7f00327db955a51e463f6cb92538225b23393383881c665e44",
+      "reference": {
+        "file": "r3-activation-batch-final-restore-after.json",
+        "sha256": "ce0eb899699948fce7fee006913a06feb23660d0ad67897d3cb287f2984a0b5e"
+      },
+      "vms": 2,
+      "scopes": 146,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+      "fixture": "c3748f9efe9a14b1d26103220d12167755fce188f5b4a094cdaa4f48041b68ff"
+    }
+  ],
+  "strictExecution": {
+    "addComponentPassed": true,
+    "vmsPerSDK": 2,
+    "removedSetterOffset": 1209290,
+    "checkedOperations": [
+      "node-active-raw-coercion",
+      "node-active-primitive-receiver",
+      "node-active-method-getter-error",
+      "node-active-null-receiver",
+      "node-active-undefined-receiver",
+      "node-active-invalid-method",
+      "activation-hook-batch-report",
+      "activation-hook-reporter-error",
+      "scope-releases-node"
+    ]
+  },
+  "activationDepth": {
+    "file": "r3-node-active-depth/results.json",
+    "sha256": "858e0a7d466dc4383efe2629e272cad082a4d40e77bc224d3f353d395a6c5275",
+    "reference": {
+      "file": "r3-activation-batch-final-depth/results.json",
+      "sha256": "c2c2c5d027a06e1f5e67741bb9ca0840c1afffada36dd43dee36855a57606115"
+    },
+    "cases": 3
+  },
+  "microbenchmark": {
+    "scenario": "128 scene Nodes without components, one deactivation and one activation per Node in each timed batch",
+    "runner": {
+      "file": "run-r3-node-active-bench.cjs",
+      "sha256": "8e033be92480bb6ebef88330e8d12d92a7bda032be40a4c5f84c4d4196064062"
+    },
+    "processes": [
+      {
+        "label": "before-1",
+        "file": "r3-node-active-bench-before-1.json",
+        "sha256": "8b1af75688152a5e74426d8dcbdde2597fc11634b00aff9122ed1d6c903571cc",
+        "medianMs": 0.09100000000034925,
+        "writesPerBatch": 256
+      },
+      {
+        "label": "after-1",
+        "file": "r3-node-active-bench-after-1.json",
+        "sha256": "66f05f85c72aa356e7bdbbff35767912e103414af0e0386baa38a2e92f95e103",
+        "medianMs": 1.113999999999578,
+        "writesPerBatch": 256
+      },
+      {
+        "label": "after-2",
+        "file": "r3-node-active-bench-after-2.json",
+        "sha256": "3f14e6230708ea86524b54888d4bb5c634b16e4c7f4890cf9e96d9c41f2e4195",
+        "medianMs": 1.1269999999999527,
+        "writesPerBatch": 256
+      },
+      {
+        "label": "before-2",
+        "file": "r3-node-active-bench-before-2.json",
+        "sha256": "87fb062fb405f5913b5cbf2a6787aad5e0f5b48ae1d7a59e819c38c817be53d8",
+        "medianMs": 0.0909999999998945,
+        "writesPerBatch": 256
+      }
+    ]
+  },
+  "strictCompile": {
+    "unit": "native/cocos/bindings/manual/NativeComponentMount.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-",
+      "/DCC_NATIVE_DIRECTOR=1"
+    ],
+    "response": {
+      "file": "r3-node-active-strict/mount.rsp",
+      "sha256": "064433b34625d23bc304d0c1e6b67869a1704e8c28dafb0721a02b22bab70d2f"
+    },
+    "file": "r3-node-active-final-strict.log",
+    "sha256": "b2f662efe623ad1f8a5830e1782c454a2c7934e49baa74ada2e22cfba167ff15"
+  },
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "restore": "run-node-component-restore.cjs <player> <SDK data> <output> ON",
+    "addition": "run-node-add-component.cjs <player> <SDK data> <output> ON [--baseline]"
+  },
+  "remainingAdapter": "The active setter calls the selected setActive through se. The getter and original shared-buffer access remain unchanged. Frame invocation and the raw exception boundary remain open."
+}

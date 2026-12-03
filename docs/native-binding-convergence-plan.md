@@ -581,6 +581,8 @@ Node 查询曾试行两个生成绑定。逐项读为 se::Value 的版本（`52b
 
 `628fc5f5fb` 将[直接、批量和销毁钩子的分派](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L653)统一接入 se。通过 SDK 交付的分派函数身份确认标准路径，替换或旧协议继续调用各自注册的分派函数。批量 preload/load 报告原异常后继续，报告器抛错则停止。销毁保留可选检查、方法重读、失败停止及重试顺序。两版 SDK 各 118 个区间行为一致，新增四个批量和销毁用例在两个 VM 中都退出旧激活分派。严格 `Node.addComponent` 检查继续通过。批量用例的跟踪仍有 [`Node.active` setter](../cocos/scene-graph/node.jsb.ts#L1488)。三种 Windows Release 配置通过生成绑定、Node 查询和公开面检查。两种启用配置各运行 72 项生命周期，69 项与基线一致，3 项 Asset 缺少入口。激活深度的直接、批量和嵌套对照通过。[批量激活和销毁验收](acceptance/native-r3-20261203/script-component-batch-activation.json)
 
+`5c45a6c5f2` 将 [`Node.active` 的标准写入入口](../native/cocos/bindings/manual/NativeComponentMount.cpp#L1025)接入 se。读取并调用实际选中的 `setActive`，保留 `!!value` 的布尔转换、借用接收者、参数数目及原始异常。getter 与共享缓冲区沿用原实现。两版 SDK 各 130 个挂载区间行为一致。两个 VM 中，直接 setter、批量激活及组件恢复相关区间退出原引擎 JS setter。三种 Windows Release 配置通过生成绑定、Node 查询和公开面检查。两种启用配置各运行 72 项生命周期，69 项与基线一致，3 项 Asset 缺少入口。直接、批量和嵌套激活深度一致。128 个无组件节点各启停一次的局部计时，每版两个进程，进程内中位数由 0.091 ms 增至 1.114–1.127 ms。该计时仅覆盖属性写入和原生节点启停，需要继续降低公共 setter 的回桥开销。[Node.active 验收](acceptance/native-r3-20261203/node-active-setter.json)
+
 R3 保持实施中。Sprite 销毁的异常保存与重抛仍由 NativeNodeRuntime 提供后端适配。公共 Color 值类型沿用既有实现。Node 可写视图的 V8 兼容入口供缺少类操作元数据的 SDK 使用。恢复及材质迭代的 V8 异常边界在访问项抛出后暂存原异常、调用 se 关闭迭代器并重抛原值。`addComponent` 借用到原始值、缺少元数据或缺少标准构造校验输入时仍走旧适配。外部持有包装的 GC 通知仍待迁移。恢复作用域的底层适配仍处理异常捕获重抛及兼容回滚。[单 Node 替换事务](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L2047)仍由 NativeNodeRuntime 捕获和重抛回滚中的异常，[原始值抛出](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L2006)仍使用 V8。Component 的原始值实例安装、旧标志位描述符及激活调用的脚本异常边界仍经过 NativeNodeRuntime。缺少新元数据的 SDK 使用原入口。原生数组查询覆盖封闭 Sprite 的首项查找，开放脚本类型及多项查询继续按脚本可见数组遍历。
 
 ## 生成绑定与公开 API
