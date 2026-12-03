@@ -74,6 +74,7 @@ using namespace cc;
 %{
 #include "bindings/manual/jsb_scene_manual.h"
 #include "bindings/manual/NativeComponentQuery.h"
+#include "bindings/manual/NativeComponentFlags.h"
 #include "bindings/manual/NativeScriptComponentConstructor.h"
 #include "core/component/ScriptComponent.h"
 static cc::ScriptComponent *cc_Node__createScriptComponent(const ccstd::string &classId, int32_t order) {
@@ -758,6 +759,9 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 %exception cc::Node::_componentBindingInfo {
     return cc::bindings::getComponentBindingInfo(s.args()[0], s.rval());
 }
+%exception cc::Node::_componentFlags {
+    return cc::bindings::componentFlags(s);
+}
 %exception cc::Node::_createScriptComponent(const se::Value &setup, const se::Value &classes, const se::Value &install, const se::Value &target, const se::Value &arguments, const se::Value &newTarget) {
     return cc::bindings::constructScriptComponent(s.args()[0], s.args()[1], s.args()[2],
                                                   s.args()[3], s.args()[4], s.args()[5], s.rval());
@@ -805,6 +809,7 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
     static cc::ScriptComponent *_createScriptComponent(const ccstd::string &scriptClassId, int32_t scriptOrder);
     static void _createScriptComponent(const se::Value &setup, const se::Value &classes, const se::Value &install, const se::Value &target, const se::Value &arguments, const se::Value &newTarget);
     static void _componentBindingInfo(const se::Value &receiver);
+    static void _componentFlags(const se::Value &receiver, const se::Value &value = se::Value::Undefined);
     static void _findComponents(const se::Value &intrinsics, const se::Value &node, const se::Value &type, const se::Value &output = se::Value::Undefined);
     static void _findComponents(const se::Value &intrinsics, bool descendants, const se::Value &target, const se::Value &receiver, const se::Value &arguments);
     static void _findComponent(const se::Value &intrinsics, const se::Value &node, const se::Value &type);

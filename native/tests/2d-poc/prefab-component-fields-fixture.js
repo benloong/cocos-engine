@@ -1,4 +1,4 @@
-function installPrefabComponentFieldsFixture(cc) {
+function installPrefabComponentFieldsFixture(cc, setterIdentity) {
     const { director, DirectorEvent: E } = cc, load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load; director.runSceneImmediate(new cc.Scene('Prefab component fields'), unloaded, launched);
@@ -20,6 +20,16 @@ function installPrefabComponentFieldsFixture(cc) {
                 if (!recording) return;
                 current = this; ++constructors; trace.push('ctor');
                 if (mode === 'constructor-error') throw raw;
+                if (mode === 'proxy-flags' || mode === 'bound-flags') {
+                    const descriptor = Object.getOwnPropertyDescriptor(this, '_objFlags');
+                    const set = mode === 'bound-flags' ? descriptor.set.bind(this) : new Proxy(descriptor.set, {
+                        apply(target, receiver, args) {
+                            trace.push('proxy-flags');
+                            return Reflect.apply(target, receiver, args);
+                        },
+                    });
+                    Object.defineProperty(this, '_objFlags', { ...descriptor, set });
+                }
                 for (const field of ['_enabled', '_objFlags']) {
                     if (mode !== (field === '_enabled' ? 'own-enabled' : 'own-flags') && mode !== (field === '_enabled' ? 'enabled-error' : 'flags-error')) continue;
                     const property = Object.getOwnPropertyDescriptor(this, field);
@@ -46,7 +56,9 @@ function installPrefabComponentFieldsFixture(cc) {
             Object.defineProperty(cc.cclegacy, '_throw', originalThrow);
         };
         director.pause(); call('compile', () => asset.compileCreateFunction());
-        for (mode of ['normal', 'own-enabled', 'own-flags', 'boolean', 'method', 'method-getter', 'call', 'call-getter', 'boolean-getter', 'gc', 'mounted', 'mounted-error', 'mounted-report', 'constructor-error', 'flags-error', 'enabled-error', 'recover']) {
+        const modes = setterIdentity ? ['normal', 'own-enabled', 'own-flags', 'proxy-flags', 'bound-flags', 'gc', 'flags-error', 'recover']
+            : ['normal', 'own-enabled', 'own-flags', 'boolean', 'method', 'method-getter', 'call', 'call-getter', 'boolean-getter', 'gc', 'mounted', 'mounted-error', 'mounted-report', 'constructor-error', 'flags-error', 'enabled-error', 'recover'];
+        for (mode of modes) {
             call(mode, () => {
                 trace.length = 0; constructors = 0;
                 if (mode === 'boolean') globalThis.Boolean = value => { if (recording) trace.push('boolean:' + value); return boolean(value); };
@@ -66,6 +78,7 @@ function installPrefabComponentFieldsFixture(cc) {
                     else check(value.node === null, 'fresh component stays unattached');
                 }
                 if (mode === 'flags-error') check(current._enabled, 'flags error stops subsequent enabled write');
+                if (mode === 'proxy-flags') check(trace.join() === 'ctor,proxy-flags', 'wrapped setter invoked exactly once');
                 if (mode === 'mounted-error') check(current.peer === null && !current._enabled && trace.join(',') === 'ctor,load,enable,disable,report', 'native lifecycle exception stops later fields');
                 results.push({ mode, trace: trace.slice(), constructors, failed: !!thrown });
             });

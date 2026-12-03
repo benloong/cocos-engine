@@ -60,7 +60,7 @@
     #include "2d/framework/ToggleContainer.h"
     #include "2d/framework/Widget.h"
     #include "bindings/jswrapper/v8/Utils.h"
-    #include "bindings/manual/NativePrefabPlan.h"
+    #include "bindings/manual/NativeComponentFlags.h"
     #include "core/scene-graph/NodeEventProcessor.h"
     #include "core/scene-graph/NodeScriptTransformState.h"
 #endif
@@ -1830,51 +1830,6 @@ bool requestDestruction(se::State &s) {
 }
 SE_BIND_FUNC(requestDestruction)
 
-bool componentFlagsValue(cc::Component *component, const se::Value *value, se::Value &result) {
-    if (value) {
-        if (!value->isNumber()) return false;
-        component->setObjectFlags(value->toUint32());
-    }
-    result.setUint32(static_cast<uint32_t>(component->_objFlags));
-    return true;
-}
-    #if defined(CC_NATIVE_DIRECTOR)
-bool componentFlagsGet(se::State &state) {
-    auto *component = boundComponent(se::Value(state.thisObject()));
-    return component && componentFlagsValue(component, nullptr, state.rval());
-}
-SE_BIND_FUNC(componentFlagsGet)
-bool componentFlagsSet(se::State &state) {
-    auto *component = boundComponent(se::Value(state.thisObject()));
-    return component && !state.args().empty() && componentFlagsValue(component, &state.args()[0], state.rval());
-}
-SE_BIND_FUNC(componentFlagsSet)
-    #endif
-bool componentFlags(se::State &s) {
-    const auto &args = s.args();
-    if (args.empty() || args.size() > 2) return false;
-    auto *component = boundComponent(args[0]);
-    if (!component) return false;
-    if (args.size() == 2 && args[1].isString() && args[1].toString() == "accessors") {
-    #if defined(CC_NATIVE_DIRECTOR)
-        auto *isolate = v8::Isolate::GetCurrent();
-        const auto context = isolate->GetCurrentContext();
-        const auto descriptor = v8::Object::New(isolate);
-        const auto getter = v8::Function::New(context, _SE(componentFlagsGet), {}, 0, v8::ConstructorBehavior::kThrow).ToLocalChecked();
-        const auto setter = v8::Function::New(context, _SE(componentFlagsSet), {}, 1, v8::ConstructorBehavior::kThrow).ToLocalChecked();
-        if (!cc::bindings::markNativePrefabSetter(setter, cc::Prefab::CacheNativeField::COMPONENT_FLAGS)) return false;
-        descriptor->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "get"), getter).Check();
-        descriptor->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "set"), setter).Check();
-        se::internal::jsToSeValue(isolate, descriptor, &s.rval());
-    #else
-        s.rval().setUndefined();
-    #endif
-        return true;
-    }
-    return componentFlagsValue(component, args.size() == 2 ? &args[1] : nullptr, s.rval());
-}
-SE_BIND_FUNC(componentFlags)
-
 template <class T>
 bool createBoundComponent(se::State &s) {
     auto *component = cc::Component::create<T>();
@@ -1974,7 +1929,7 @@ bool emit_native_director_event(v8::Local<v8::Value> method, v8::Local<v8::Value
 #if defined(CC_NATIVE_DIRECTOR)
 bool register_native_component_state_methods() {
     se::Value method;
-    if (!__jsb_cc_Component_proto || !__jsb_cc_Component_proto->getProperty("setEnabled", &method) || !method.isObject() || !cc::bindings::markNativePrefabSetter(method.toObject()->_getJSObject(), cc::Prefab::CacheNativeField::COMPONENT_ENABLED)) return false;
+    if (!__jsb_cc_Component_proto || !__jsb_cc_Component_proto->getProperty("setEnabled", &method) || !method.isObject() || !cc::bindings::markComponentPrefabSetter(method, cc::Prefab::CacheNativeField::COMPONENT_ENABLED)) return false;
     return __jsb_cc_Component_proto && register_native_node_runtime_method(__jsb_cc_Component_proto, "getNode", runtimeComponentNode, true, componentReceiver) && register_native_node_runtime_method(__jsb_cc_Component_proto, "isEnabled", runtimeComponentEnabled, true, componentReceiver) && register_native_node_runtime_method(__jsb_cc_Component_proto, "setEnabled", runtimeSetComponentEnabled, true, componentReceiver);
 }
 #endif
@@ -2042,9 +1997,14 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
 #if defined(CC_NATIVE_COMPONENT_API)
     // Static functions generated on the class template acquire the property name.
     // Keep the descriptor of the existing anonymous function used by older SDKs.
-    se::Value infoMethod;
-    if (!nodeVal.toObject()->getProperty("_componentBindingInfo", &infoMethod) || !infoMethod.isObject() ||
-        !infoMethod.toObject()->defineOwnProperty("name", se::Value(""), false, false, true)) return false;
+    for (const char *name : {"_componentBindingInfo", "_componentFlags"}) {
+        se::Value method;
+        if (!nodeVal.toObject()->getProperty(name, &method) || !method.isObject() ||
+            !method.toObject()->defineOwnProperty("name", se::Value(""), false, false, true)) return false;
+    }
+    #if defined(CC_NATIVE_DIRECTOR)
+    if (!cc::bindings::initializeComponentFlagAccessors()) return false;
+    #endif
 #endif
 #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8 && !defined(CC_NATIVE_DIRECTOR)
     if (!register_legacy_node_queries(nodeVal.toObject())) return false;
@@ -2153,12 +2113,11 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     nodeVal.toObject()->defineFunction("_installComponentFrames", _SE(installComponentFrames));
     nodeVal.toObject()->defineFunction("_componentFramePhase", _SE(componentFramePhase));
     nodeVal.toObject()->defineFunction("_componentActivation", _SE(componentActivation));
-    nodeVal.toObject()->defineFunction("_componentFlags", _SE(componentFlags));
     nodeVal.toObject()->defineFunction("_createUIComponent", _SE(createUIComponent));
     nodeVal.toObject()->defineFunction("_createSpriteComponent", _SE(createSpriteComponent));
     __jsb_cc_Node_proto->defineFunction("_destroyNode", _SE(destroyNode));
     #if defined(CC_NATIVE_DIRECTOR)
-    if (!register_native_node_runtime_method(nodeVal.toObject(), "_componentFlags", componentFlags) || !register_native_node_runtime_method(nodeVal.toObject(), "_componentActivation", componentActivation)) return false;
+    if (!register_native_node_runtime_method(nodeVal.toObject(), "_componentActivation", componentActivation)) return false;
     if (!register_native_node_runtime_method(nodeVal.toObject(), "_requestDestruction", requestDestruction)) return false;
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_destroyNode", destroyNode, true)) return false;
     #endif

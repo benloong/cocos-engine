@@ -637,13 +637,6 @@ void execute(const v8::FunctionCallbackInfo<v8::Value> &arguments) {
     if (executeProgram(data, arguments.Length() ? arguments[0] : undefined(), cache, result, nullptr)) arguments.GetReturnValue().Set(result);
 }
 } // namespace
-bool markNativePrefabSetter(Value method, Prefab::CacheNativeField field) {
-    return method->IsFunction() && !method->IsProxy() && method.As<v8::Object>()->SetPrivate(context(), v8::Private::ForApi(isolate(), key("cc.prefab.native.setter")), number(static_cast<uint32_t>(field))).FromMaybe(false);
-}
-bool isNativePrefabSetter(Value method, Prefab::CacheNativeField field) {
-    Value stored;
-    return method->IsFunction() && !method->IsProxy() && method.As<v8::Object>()->GetPrivate(context(), v8::Private::ForApi(isolate(), key("cc.prefab.native.setter"))).ToLocal(&stored) && stored->StrictEquals(number(static_cast<uint32_t>(field)));
-}
 bool bindNativePrefabCache(Prefab *prefab, Value function) {
     if (!prefab) return true;
     PrefabCacheClaim claim{retainNativePrefabPlan(function)};

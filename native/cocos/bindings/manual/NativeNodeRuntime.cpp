@@ -23,6 +23,7 @@
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeCallbackStorage.h"
+    #include "bindings/manual/NativeComponentFlags.h"
     #include "bindings/manual/NativeComponentQuery.h"
     #include "bindings/manual/NativeScriptComponentConstructor.h"
     #include "bindings/manual/NativeCallbackTarget.h"
@@ -8431,10 +8432,16 @@ bool prefabNativeField(Value receiver, Value name, cc::Prefab::CacheNativeField 
         if (!component || prefabNativeObject(receiver) != component) return false;
         Value setter;
         if (!passiveProperty(receiver, name, "set", setter)) return false;
-        if (field == Native::COMPONENT_FLAGS) return cc::bindings::isNativePrefabSetter(setter, field);
+        const auto isComponentSetter = [field](Value function) {
+            if (!function->IsFunction()) return false;
+            se::Value wrapper;
+            root(function, wrapper);
+            return cc::bindings::isComponentPrefabSetter(wrapper, field);
+        };
+        if (field == Native::COMPONENT_FLAGS) return isComponentSetter(setter);
         Value data, kind, native, method, invoker, boolean;
         return tagged(setter, data) && data->IsArray() && get(data, "0", kind) && kind->StrictEquals(v8::Integer::New(isolate(), COMPONENT_ENABLED_SET)) &&
-               get(data, "1", native) && passiveProperty(native, key("setEnabled"), "value", method) && cc::bindings::isNativePrefabSetter(method, field) &&
+               get(data, "1", native) && passiveProperty(native, key("setEnabled"), "value", method) && isComponentSetter(method) &&
                passiveProperty(method, key("call"), "value", invoker) && invoker->StrictEquals(js(callBuiltin)) &&
                passiveProperty(context()->Global(), key("Boolean"), "value", boolean) && boolean->StrictEquals(js(booleanBuiltin));
     }

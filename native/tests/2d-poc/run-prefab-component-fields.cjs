@@ -2,7 +2,7 @@
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const [playerArg, dataArg, outputArg, mode, profile] = process.argv.slice(2); assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF'].includes(mode));
-assert.ok(profile === undefined || ['--no-coverage', '--baseline'].includes(profile));
+assert.ok(profile === undefined || ['--no-coverage', '--baseline', '--setter-identity'].includes(profile));
 const player = path.resolve(playerArg), data = path.resolve(dataArg), hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const run = fs.mkdtempSync(path.join(__dirname, 'build/prefab-component-fields-')), resources = path.join(run, 'Resources'); fs.cpSync(data, resources, { recursive: true });
 for (const name of fs.readdirSync(path.dirname(player))) if (name.endsWith('.dll') || name === path.basename(player)) fs.copyFileSync(path.join(path.dirname(player), name), path.join(run, name));
@@ -11,7 +11,7 @@ const fixture = path.join(__dirname, 'prefab-component-fields-fixture.js'), entr
 assert.equal(main.split(hook).length, 2);
 fs.writeFileSync(entry, main.replace(hook, () => [fs.readFileSync(fixture, 'utf8'), 'application.showFPS = false;',
     'jsb.fileUtils.setWritablePath(' + JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');',
-    'installPrefabComponentFieldsFixture(cc);', hook].join('\n')));
+    'installPrefabComponentFieldsFixture(cc, ' + (profile === '--setter-identity') + ');', hook].join('\n')));
 const logFile = path.join(run, 'player.log'); console.log('Prefab patch reference log:', logFile);
 const fd = fs.openSync(logFile, 'w'); let result;
 try { result = spawnSync(path.join(run, path.basename(player)), [], { cwd: run, windowsHide: true, timeout: 120000,
@@ -33,7 +33,7 @@ assert.equal(pending, false); assert.equal(records.length, profile === '--no-cov
 for (const [index, record] of records.entries()) record.operation = samples[0].observations[index % samples[0].observations.length];
 if (profile !== '--no-coverage' && profile !== '--baseline') {
     for (const row of records) {
-        const expected = row.operation === 'compile' || row.operation === 'constructor-error' || row.operation === 'flags-error' ? [] : row.operation === 'native-types' ? Array(14).fill([7,8]).flat().sort((a,b)=>a-b) : ['normal','gc','recover','mounted','mounted-error','mounted-report'].includes(row.operation) ? [7,8] : row.operation === 'own-flags' ? [7] : [8];
+        const expected = row.operation === 'compile' || row.operation === 'constructor-error' || row.operation === 'flags-error' ? [] : row.operation === 'native-types' ? Array(14).fill([7,8]).flat().sort((a,b)=>a-b) : ['normal','gc','recover','mounted','mounted-error','mounted-report'].includes(row.operation) ? [7,8] : ['own-flags', 'proxy-flags', 'bound-flags'].includes(row.operation) ? [7] : [8];
         assert.deepEqual(row.nativeWrites.slice().sort((a,b)=>a-b), expected, row.operation + ' actual core writes');
     }
 }
