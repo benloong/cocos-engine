@@ -211,6 +211,19 @@ function installComponentPublicAPIFixture(cc, mode) {
             check(proto._getRenderScene.call({ node: { scene: { renderScene: raw } } }) === raw, 'render scene raw property');
         }); save('render-scene-raw');
         check(attempt('render-scene-error', () => proto._getRenderScene.call({ get _sceneGetter() { throw raw; } })).error === raw, 'original scene getter error'); save('render-scene-error');
+        if (native) {
+            const request = jsb.Node._requestDestruction;
+            const descriptor = Object.getOwnPropertyDescriptor(jsb.Node, '_requestDestruction');
+            check(descriptor.value === request && descriptor.writable && descriptor.configurable &&
+                request.name === '' && request.length === 0 && request.prototype.constructor === request, 'native destruction entry shape');
+            const deferred = new User(), immediate = new User();
+            call('request-destruction', () => {
+                check(request(deferred, false) === true && request(deferred, false) === false, 'deferred request and duplicate');
+                check(cc.isValid(deferred) && !cc.isValid(deferred, true), 'deferred invalidation before flush');
+                check(request() === undefined && !cc.isValid(deferred), 'zero-argument flush');
+                check(request(immediate, true) === undefined && !cc.isValid(immediate), 'two-argument immediate request');
+            }); save('request-destruction');
+        }
         detached._destroyImmediate(); host._destroyImmediate(); driver.action = driver.result = null; director.resume();
         const sampleFile = jsb.fileUtils.getWritablePath() + (restarted ? 'sample-2.json' : 'sample-1.json');
         jsb.fileUtils.writeStringToFile(JSON.stringify({ native, restarted, observations, results }), sampleFile);

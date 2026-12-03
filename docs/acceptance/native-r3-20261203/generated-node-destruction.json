@@ -1,0 +1,191 @@
+{
+  "base": "native/tests/2d-poc/build",
+  "baseline": "11e1efc0bc",
+  "source": [
+    {
+      "file": "native/tools/swig-config/scene.i",
+      "sha256": "7a33ed5f3fdf8b821823770109a7580ccce261625e8c41c1c1d536bac9c0bd47"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_scene_manual.cpp",
+      "sha256": "155f1344c1f437e98a212298f0b543dd68b26581ad4f64bea40d9a0e45568e84"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_scene_manual.h",
+      "sha256": "8ff230244036c8538a04fb0ab2855f7fdb25cdabea41c3db8a4e9283fae9e52b"
+    },
+    {
+      "file": "native/tests/2d-poc/component-public-api-fixture.js",
+      "sha256": "ff86c1dcbdf566759eb61dc0a536f3d07aa13e0384396ea64a1213e8fe5f48c0"
+    }
+  ],
+  "referencePlayer": {
+    "file": "r3-destruction-binding-reference/native-2d-m6-gpu.exe",
+    "sha256": "c3c01704253da0eebcf3c5a409a45a9e5f1e75510027416dac1a82f1b46120de"
+  },
+  "candidatePlayer": {
+    "file": "component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "sha256": "128304cfa94d2b56abb7695e8e5811afc7a1d33ff1d19a869471794d667fae0a"
+  },
+  "suites": [
+    {
+      "sdk": "r3-live-frame-release-data",
+      "runner": "native/tests/2d-poc/run-component-public-api.cjs",
+      "options": "ON",
+      "reference": {
+        "file": "r3-destruction-binding-before-current.json",
+        "sha256": "e31ac78325ebb19a22df1cfc540e80b1fd1155386be5c13a94c07e43a3186474"
+      },
+      "candidate": {
+        "file": "r3-destruction-binding-after-current.json",
+        "sha256": "40372472be412cdba36399861e387785b1ffcd3c7548dfbe16defefaed369b3d"
+      },
+      "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "referenceRaw": {
+        "file": "component-public-api-Rr9ihq/player.log",
+        "sha256": "348813847db177eae5a4c840a6fc0ceb3f629c16908c8c296e26a8804feda014"
+      },
+      "candidateRaw": {
+        "file": "component-public-api-5o48FV/player.log",
+        "sha256": "e749c39b754a8fcb022d44517648e6c4e85518ba43a6122068a2b9ca8c240b15"
+      },
+      "sessions": 2,
+      "scopes": 114,
+      "engineScriptScopes": []
+    },
+    {
+      "sdk": "r3-sprite-shell-final-data",
+      "runner": "native/tests/2d-poc/run-component-public-api.cjs",
+      "options": "ON",
+      "reference": {
+        "file": "r3-destruction-binding-before-previous.json",
+        "sha256": "134d749fa1f876a0f1532fc8b6193292d1af5fe0d87106501ea9975cdb0ee0ed"
+      },
+      "candidate": {
+        "file": "r3-destruction-binding-after-previous.json",
+        "sha256": "fe58f03ea7d2d5745a9ab7233b3358f857596d84540ea2fc0c72d6b181cf6b1d"
+      },
+      "engineJS": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+      "referenceRaw": {
+        "file": "component-public-api-4Buvny/player.log",
+        "sha256": "20703f20bffbea028e5ed0d28ee78f337559c1c90e742adf7eb99661f4cf0456"
+      },
+      "candidateRaw": {
+        "file": "component-public-api-8Y5kWZ/player.log",
+        "sha256": "08d0fd24e8ad2b4e2ea57d54ad78f8023cc048da016a3bc445fc07d6de2dd0ed"
+      },
+      "sessions": 2,
+      "scopes": 114,
+      "engineScriptScopes": []
+    }
+  ],
+  "combinationRunner": "native/tests/2d-poc/run-frame-baseline.cjs",
+  "combinationSdk": "r3-live-frame-release-data",
+  "builds": [
+    {
+      "mode": "director",
+      "player": {
+        "file": "component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "sha256": "128304cfa94d2b56abb7695e8e5811afc7a1d33ff1d19a869471794d667fae0a"
+      },
+      "generationLog": {
+        "file": "r3-destruction-binding-director-build.log",
+        "sha256": "3d93fcaf409bc5bc2e387c30c00695d3905932db46ef8e90a928f0fd3c1c105a"
+      },
+      "build": {
+        "file": "r3-destruction-binding-director-final.log",
+        "sha256": "01a6944936d4cccb070bc82422f900432b7fefb6c3e415c40ac600b2787e4094"
+      },
+      "generated": {
+        "file": "component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+        "sha256": "164db7f7780a206ec2def9283c71b851ab5d2c74d85542e8d6e2a4a5d2bedffa"
+      },
+      "registrations": 1,
+      "options": "--component-scheduler",
+      "reference": {
+        "file": "r3-component-name-complete-director.json",
+        "sha256": "93f258b8c27c3953f9e20f4e2fd8015f9b05c56ffed9f186ce872bff838a474f"
+      },
+      "candidate": {
+        "file": "r3-destruction-binding-complete-director.json",
+        "sha256": "68428eb798afba4b469fb8b88128f20cd9db229436a18d65f40ecb909dcf6ca5"
+      },
+      "candidateRaw": {
+        "file": "frame-baseline-dn4XlF/player.log",
+        "sha256": "d6ddd4816fa34c390289e5e7fd00035ebdf007c60bce7e150922ef871fc248b6"
+      },
+      "entries": 47,
+      "apiChecks": 17
+    },
+    {
+      "mode": "component",
+      "player": {
+        "file": "gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "sha256": "7a8e319993ce769d0e2a2451f0549a0c3ef0745c69e59006bd06db10266ad01f"
+      },
+      "generationLog": {
+        "file": "r3-destruction-binding-component-build.log",
+        "sha256": "ec7b3af66c3d77105625cf996913838545fa43165b683434b8fe997454e63057"
+      },
+      "build": {
+        "file": "r3-destruction-binding-component-final.log",
+        "sha256": "358c78ce62224d230a04f56ae58717e2230fcd6cd4227cc9e801db15abcdf1dd"
+      },
+      "generated": {
+        "file": "gpu-win-trace-lifecycle-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+        "sha256": "164db7f7780a206ec2def9283c71b851ab5d2c74d85542e8d6e2a4a5d2bedffa"
+      },
+      "registrations": 1,
+      "options": "--component-api",
+      "reference": {
+        "file": "r3-component-name-complete-component.json",
+        "sha256": "de6107457f4ebd45b91b755f750ffba9997c7dd716c906aecdf0581182d1ce6f"
+      },
+      "candidate": {
+        "file": "r3-destruction-binding-complete-component.json",
+        "sha256": "d52eb3170a06f93ff547dbcddb38b320183cc40d29cfe0f2c6a137964d3e9c7d"
+      },
+      "candidateRaw": {
+        "file": "frame-baseline-mWJAzE/player.log",
+        "sha256": "54bfd1e3c284ab8cf1d0760c424f6a15cbffc3fa45023742e4d7552a7d9525c9"
+      },
+      "entries": 47,
+      "apiChecks": 17
+    },
+    {
+      "mode": "fallback",
+      "player": {
+        "file": "frame-probe-release/native-2d-m6-gpu.exe",
+        "sha256": "7952445209f0a2799922df466cb17a554c6394b68ca7ce16cd9c11179d231693"
+      },
+      "generationLog": {
+        "file": "r3-destruction-binding-fallback-build.log",
+        "sha256": "d41a64a95964b2258c775d0163e9209622d55096aca3cc0939856c44407dd7ec"
+      },
+      "build": {
+        "file": "r3-destruction-binding-fallback-final.log",
+        "sha256": "4a6be08b3a00b1dcb170d9cb66589a7f45de515a16858ce98d6ab0750b727da3"
+      },
+      "generated": {
+        "file": "frame-probe-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+        "sha256": "78010ff3ccdeb0c629a795e4549b3ff9a92a7e65ef75c2adaa96d7dd39c44044"
+      },
+      "registrations": 0,
+      "options": "--component-scheduler-reference",
+      "reference": {
+        "file": "r3-component-name-complete-fallback.json",
+        "sha256": "aa8b4c7d54a664b15c37bed43b2008b79491ae10cb2cfe3720b344d9f4f5ab6e"
+      },
+      "candidate": {
+        "file": "r3-destruction-binding-complete-fallback.json",
+        "sha256": "e97a2986992245205f0ddbeee67befe789e990a8503bcf323adaa27db63b524c"
+      },
+      "candidateRaw": {
+        "file": "frame-baseline-S5opsI/player.log",
+        "sha256": "c6fbccd4dd1ce873bc2532ce9c6baae2df2f0756023e2b62165b03a1236fca61"
+      },
+      "entries": 47,
+      "apiChecks": 0
+    }
+  ]
+}

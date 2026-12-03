@@ -762,6 +762,9 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 %exception cc::Node::_componentFlags {
     return cc::bindings::componentFlags(s);
 }
+%exception cc::Node::_requestDestruction {
+    return cc::bindings::requestNodeDestruction(s);
+}
 %exception cc::Node::_createScriptComponent(const se::Value &setup, const se::Value &classes, const se::Value &install, const se::Value &target, const se::Value &arguments, const se::Value &newTarget) {
     return cc::bindings::constructScriptComponent(s.args()[0], s.args()[1], s.args()[2],
                                                   s.args()[3], s.args()[4], s.args()[5], s.rval());
@@ -824,6 +827,7 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
     void _readComponents(const se::Value &cachedVersion = se::Value::Undefined);
     void _mountComponent(const se::Value &receiver, int32_t mountHooks);
     bool _unmountComponent(const se::Value &receiver);
+    static void _requestDestruction(const se::Value &receiver = se::Value::Undefined, const se::Value &immediate = se::Value::Undefined);
 }
 #endif
 %include "core/scene-graph/Node.h"

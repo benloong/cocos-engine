@@ -1912,32 +1912,6 @@ bool destroyNode(se::State &s) {
 }
 SE_BIND_FUNC(destroyNode)
 
-bool requestDestruction(se::State &s) {
-    if (!cc::deferred::runtime()) return false;
-    const auto &args = s.args();
-    if (args.empty()) {
-        return cc::deferred::flush();
-    }
-    if (args.size() != 2 || !args[0].isObject() || !args[1].isBoolean()) return false;
-    if (auto *component = boundComponent(args[0])) {
-        // A standalone script can request destruction before it ever mounts.
-        if (cc::isObjectValid(component, true) && !cc::deferred::isCommitting(component) &&
-            mountedReceivers.find(component) == mountedReceivers.end()) {
-            mountedReceivers.emplace(component, se::Value(args[0].toObject(), true));
-        }
-        if (args[1].toBoolean())
-            return component->destroyImmediate();
-        else
-            s.rval().setBoolean(component->destroy());
-    } else {
-        if (args[1].toBoolean()) return false;
-        se::Value receiver(args[0].toObject(), true);
-        cc::deferred::enqueueScript([receiver]() { return notifyDestruction(receiver, "immediate"); });
-    }
-    return true;
-}
-SE_BIND_FUNC(requestDestruction)
-
 template <class T>
 bool createBoundComponent(se::State &s) {
     auto *component = cc::Component::create<T>();
@@ -1984,6 +1958,31 @@ bool retainMountedReceiver(cc::Component *component, se::Object *receiver) {
     return true;
 }
 } // namespace
+
+bool cc::bindings::requestNodeDestruction(se::State &s) {
+    if (!cc::deferred::runtime()) return false;
+    const auto &args = s.args();
+    if (args.empty()) {
+        return cc::deferred::flush();
+    }
+    if (args.size() != 2 || !args[0].isObject() || !args[1].isBoolean()) return false;
+    if (auto *component = boundComponent(args[0])) {
+        // A standalone script can request destruction before it ever mounts.
+        if (cc::isObjectValid(component, true) && !cc::deferred::isCommitting(component) &&
+            mountedReceivers.find(component) == mountedReceivers.end()) {
+            mountedReceivers.emplace(component, se::Value(args[0].toObject(), true));
+        }
+        if (args[1].toBoolean())
+            return component->destroyImmediate();
+        else
+            s.rval().setBoolean(component->destroy());
+    } else {
+        if (args[1].toBoolean()) return false;
+        se::Value receiver(args[0].toObject(), true);
+        cc::deferred::enqueueScript([receiver]() { return notifyDestruction(receiver, "immediate"); });
+    }
+    return true;
+}
 
     #if defined(CC_NATIVE_DIRECTOR)
 void cc::bindings::configureScriptFrameHooks(const se::Value &dispatcher, const se::Value &batchDispatcher,
@@ -2118,7 +2117,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     if (!cc::bindings::initializeComponentViews()) return false;
     // Static functions generated on the class template acquire the property name.
     // Keep the descriptor of the existing anonymous function used by older SDKs.
-    for (const char *name : {"_componentBindingInfo", "_componentFlags"}) {
+    for (const char *name : {"_componentBindingInfo", "_componentFlags", "_requestDestruction"}) {
         se::Value method;
         if (!nodeVal.toObject()->getProperty(name, &method) || !method.isObject() ||
             !method.toObject()->defineOwnProperty("name", se::Value(""), false, false, true)) return false;
@@ -2234,7 +2233,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         mountedReceivers.clear();
     });
     nodeVal.toObject()->defineFunction("_installDestruction", _SE(installDestruction));
-    nodeVal.toObject()->defineFunction("_requestDestruction", _SE(requestDestruction));
     nodeVal.toObject()->defineFunction("_installComponentActivation", _SE(installComponentActivation));
     nodeVal.toObject()->defineFunction("_trackComponentTimers", _SE(trackComponentTimers));
     nodeVal.toObject()->defineFunction("_installComponentFrames", _SE(installComponentFrames));
@@ -2245,7 +2243,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     __jsb_cc_Node_proto->defineFunction("_destroyNode", _SE(destroyNode));
     #if defined(CC_NATIVE_DIRECTOR)
     if (!cc::bindings::rememberComponentActivation(nodeVal.toObject(), componentActivation)) return false;
-    if (!register_native_node_runtime_method(nodeVal.toObject(), "_requestDestruction", requestDestruction)) return false;
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_destroyNode", destroyNode, true)) return false;
     #endif
 #endif
