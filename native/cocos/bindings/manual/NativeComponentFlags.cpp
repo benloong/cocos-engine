@@ -21,6 +21,8 @@ bool readOrWriteFlags(Component *component, const se::Value *value, se::Value &r
 struct FlagAccessors {
     se::Value generated;
     se::Value reflectGet;
+    se::Value reflectSet;
+    se::Value testValue;
     se::Value create;
     se::Value assign;
     se::Value setPrototypeOf;
@@ -96,6 +98,30 @@ bool createFlagDescriptor(se::Value &result, bool instanceProperty = false) {
     result.setObject(descriptor);
     return true;
 }
+
+bool readProperty(const se::Value &owner, const char *name, se::Value &result) {
+    return accessors.reflectGet.toObject()->call({owner, se::Value(name)}, nullptr, &result);
+}
+
+bool testProperty(const se::Value &owner, const char *name, bool &enabled) {
+    se::Value getter, result;
+    if (!accessors.bind.toObject()->call({se::Value::Undefined, owner, se::Value(name), owner}, accessors.reflectGet.toObject(), &getter) ||
+        !accessors.testValue.toObject()->call({getter}, nullptr, &result) || !result.isBoolean()) return false;
+    enabled = result.toBoolean();
+    return true;
+}
+
+bool makeStateDescriptor(ComponentStateProperty kind, const se::Value &native, bool enumerable,
+                         const ComponentStateOperations &operations, se::Value &result) {
+    se::HandleObject descriptor(se::Object::createPlainObject());
+    se::Value getter, setter;
+    if (!descriptor || !operations.createAccessors(kind, native, getter, setter) ||
+        !descriptor->defineOwnProperty("configurable", se::Value(true)) ||
+        (enumerable && !descriptor->defineOwnProperty("enumerable", se::Value(true))) ||
+        !descriptor->defineOwnProperty("get", getter) || !descriptor->defineOwnProperty("set", setter)) return false;
+    result.setObject(descriptor, true);
+    return true;
+}
     #endif
 } // namespace
 
@@ -104,18 +130,25 @@ bool initializeComponentFlagAccessors(se::Object *node) {
     auto *engine = se::ScriptEngine::getInstance();
     auto *global = engine->getGlobalObject();
     engine->addBeforeCleanupHook([] { accessors = {}; });
-    se::Value function, prototype, object, reflect, getter, setter, weakMap;
+    se::Value function, prototype, object, reflect, getter, setter, weakMap, array, arrayPrototype, some;
     if (!getFunction(global, "Function", function) || !function.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
         !getFunction(prototype.toObject(), "bind", accessors.bind) || !getFunction(global, "Proxy", accessors.proxy) ||
         !getFunction(global, "Object", object) || !object.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
         !getFunction(node, "_componentFlags", accessors.generated) || !global->getProperty("Reflect", &reflect) || !reflect.isObject() ||
         !getFunction(reflect.toObject(), "get", accessors.reflectGet) ||
+        !getFunction(reflect.toObject(), "set", accessors.reflectSet) ||
         !getFunction(object.toObject(), "create", accessors.create) || !getFunction(object.toObject(), "assign", accessors.assign) ||
         !getFunction(object.toObject(), "setPrototypeOf", accessors.setPrototypeOf) ||
         !getFunction(prototype.toObject(), "valueOf", getter) || !bindTarget(getter, accessors.getterTarget) ||
         !getFunction(prototype.toObject(), "isPrototypeOf", setter) || !bindTarget(setter, accessors.setterTarget) ||
         !makeHandler(accessors.create, false, accessors.getterHandler) || !makeHandler(accessors.create, true, accessors.setterHandler) ||
-        !getFunction(global, "WeakMap", weakMap)) return false;
+        !getFunction(global, "WeakMap", weakMap) || !getFunction(global, "Array", array) ||
+        !array.toObject()->getProperty("prototype", &arrayPrototype) || !arrayPrototype.isObject() ||
+        !getFunction(arrayPrototype.toObject(), "some", some)) return false;
+    // Run ToBoolean inside the VM when an observed metadata getter returns a raw value.
+    se::HandleObject seed(se::Object::createArrayObject(1));
+    if (!seed || !seed->defineOwnProperty("0", se::Value::Undefined) ||
+        !accessors.bind.toObject()->call({se::Value(seed)}, some.toObject(), &accessors.testValue)) return false;
     accessors.objectPrototype = prototype;
     se::HandleObject map(se::Object::createObjectWithConstructor(weakMap.toObject()));
     if (!map || !getFunction(map, "set", accessors.weakSet) || !getFunction(map, "get", accessors.weakGet)) return false;
@@ -125,13 +158,10 @@ bool initializeComponentFlagAccessors(se::Object *node) {
 
 ComponentFlagInstallResult installComponentFlagProperty(const se::Value &receiver) {
     using Result = ComponentFlagInstallResult;
-    const auto read = [](const se::Value &owner, const char *name, se::Value &result) {
-        return accessors.reflectGet.toObject()->call({owner, se::Value(name)}, nullptr, &result);
-    };
     se::Value global(se::ScriptEngine::getInstance()->getGlobalObject());
     se::Value object, define, ns, node, factory, descriptor;
-    if (!read(global, "Object", object) || !read(object, "defineProperty", define) ||
-        !read(global, "jsb", ns) || !read(ns, "Node", node) || !read(node, "_componentFlags", factory)) return Result::SCRIPT_ERROR;
+    if (!readProperty(global, "Object", object) || !readProperty(object, "defineProperty", define) ||
+        !readProperty(global, "jsb", ns) || !readProperty(ns, "Node", node) || !readProperty(node, "_componentFlags", factory)) return Result::SCRIPT_ERROR;
     if (!factory.isObject() || !factory.toObject()->isFunction()) return Result::NOT_CALLABLE;
     if (factory.toObject()->strictEquals(accessors.generated.toObject()) && boundComponent(receiver)) {
         if (!createFlagDescriptor(descriptor, true)) return Result::SCRIPT_ERROR;
@@ -149,6 +179,48 @@ ComponentFlagInstallResult installComponentFlagProperty(const se::Value &receive
     }
     if (!define.isObject() || !define.toObject()->isFunction()) return Result::NOT_CALLABLE;
     return define.toObject()->call({receiver, se::Value("_objFlags"), descriptor}, object.toObject()) ? Result::INSTALLED : Result::SCRIPT_ERROR;
+}
+
+bool installComponentStateProperties(const se::Value &state, const se::Value &receiver,
+                                     const ComponentStateOperations &operations) {
+    using Property = ComponentStateProperty;
+    const se::Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    const auto call = [&](const se::Value &owner, const se::Value &method, const se::ValueArray &args) {
+        if (!method.isObject() || !method.toObject()->isFunction()) return operations.raiseTypeError("Node runtime method is not callable");
+        return method.toObject()->call(args, owner.toObject());
+    };
+    se::Value initial, native, object, define, property;
+    if (!readProperty(receiver, "_enabled", initial) || !readProperty(state, "nativeNamespace", native) ||
+        !readProperty(native, "Component", native) || !readProperty(native, "prototype", native)) return false;
+    se::HandleObject descriptors(se::Object::createPlainObject());
+    if (!descriptors || !makeStateDescriptor(Property::NODE, native, true, operations, property) ||
+        !descriptors->defineOwnProperty("node", property) ||
+        !makeStateDescriptor(Property::LOCAL_ENABLED, native, true, operations, property) ||
+        !descriptors->defineOwnProperty("_enabled", property) ||
+        !readProperty(global, "Object", object) || !readProperty(object, "defineProperties", define) ||
+        !call(object, define, {receiver, se::Value(descriptors)})) return false;
+    bool activation = false;
+    if (!testProperty(state, "nativeActivation", activation)) return false;
+    if (activation) {
+        bool nativeFlags = false;
+        if (!testProperty(state, "nativeFlagAccessors", nativeFlags)) return false;
+        if (nativeFlags) {
+            const auto installed = installComponentFlagProperty(receiver);
+            if (installed == ComponentFlagInstallResult::NOT_CALLABLE) return operations.raiseTypeError("Node runtime method is not callable");
+            if (installed != ComponentFlagInstallResult::INSTALLED) return false;
+        } else if (!readProperty(global, "Object", object) || !readProperty(object, "defineProperty", define) ||
+                   !makeStateDescriptor(Property::OBJECT_FLAGS, se::Value::Undefined, true, operations, property) ||
+                   !call(object, define, {receiver, se::Value("_objFlags"), property})) {
+            return false;
+        }
+        if (!readProperty(global, "Object", object) || !readProperty(object, "defineProperty", define) ||
+            !makeStateDescriptor(Property::ENABLED, se::Value::Undefined, false, operations, property) ||
+            !call(object, define, {receiver, se::Value("enabled"), property})) return false;
+    }
+    if (!initial.isBoolean() || initial.toBoolean()) return true;
+    se::Value written;
+    if (!accessors.reflectSet.toObject()->call({receiver, se::Value("_enabled"), se::Value(false)}, nullptr, &written)) return false;
+    return (written.isBoolean() && written.toBoolean()) || operations.raiseTypeError("Readonly Node runtime field");
 }
 
 bool markComponentPrefabSetter(const se::Value &setter, Prefab::CacheNativeField field) {

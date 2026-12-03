@@ -1259,6 +1259,44 @@ bool copyEnumerable(Value source, Object target) {
     return true;
 }
 bool installComponentState(Value receiver) {
+    if (receiver->IsObject()) {
+        using Property = cc::bindings::ComponentStateProperty;
+        static const cc::bindings::ComponentStateOperations operations{
+            [](Property kind, const se::Value& native, se::Value& getter, se::Value& setter) {
+                Method read, write;
+                Arguments captures;
+                switch (kind) {
+                    case Property::NODE:
+                        read = COMPONENT_NODE_GET;
+                        write = COMPONENT_NODE_SET;
+                        captures.emplace_back(js(native));
+                        break;
+                    case Property::LOCAL_ENABLED:
+                        read = COMPONENT_ENABLED_GET;
+                        write = COMPONENT_ENABLED_SET;
+                        captures.emplace_back(js(native));
+                        break;
+                    case Property::OBJECT_FLAGS:
+                        read = COMPONENT_FLAGS_GET;
+                        write = COMPONENT_FLAGS_SET;
+                        break;
+                    case Property::ENABLED:
+                        read = COMPONENT_EFFECTIVE_GET;
+                        write = COMPONENT_EFFECTIVE_SET;
+                        break;
+                }
+                Value getMethod, setMethod;
+                if (!make(read, "get", 0, captures, getMethod) || !make(write, "set", 1, captures, setMethod)) return false;
+                root(getMethod, getter);
+                root(setMethod, setter);
+                return true;
+            },
+            fail,
+        };
+        se::Value target;
+        root(receiver, target);
+        return cc::bindings::installComponentStateProperties(componentState, target, operations);
+    }
     Value enabled, activation, flags, ignored, object, method, property, native;
     if (!get(receiver, "_enabled", enabled) || !get(js(componentState), "nativeNamespace", native) || !get(native, "Component", native) || !get(native, "prototype", native)) return false;
     const auto properties = v8::Object::New(isolate());

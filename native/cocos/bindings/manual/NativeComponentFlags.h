@@ -19,6 +19,16 @@ enum class ComponentFlagInstallResult { INSTALLED,
                                         NOT_CALLABLE,
                                         SCRIPT_ERROR };
 ComponentFlagInstallResult installComponentFlagProperty(const se::Value &receiver);
+enum class ComponentStateProperty { NODE,
+                                    LOCAL_ENABLED,
+                                    OBJECT_FLAGS,
+                                    ENABLED };
+struct ComponentStateOperations {
+    bool (*createAccessors)(ComponentStateProperty kind, const se::Value &native, se::Value &getter, se::Value &setter);
+    bool (*raiseTypeError)(const char *message);
+};
+bool installComponentStateProperties(const se::Value &state, const se::Value &receiver,
+                                     const ComponentStateOperations &operations);
 bool markComponentPrefabSetter(const se::Value &setter, Prefab::CacheNativeField field);
 bool isComponentPrefabSetter(const se::Value &setter, Prefab::CacheNativeField field);
 
