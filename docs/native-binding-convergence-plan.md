@@ -589,6 +589,10 @@ Node 查询曾试行两个生成绑定。逐项读为 se::Value 的版本（`52b
 
 R3 保持实施中。Sprite 销毁的异常保存与重抛仍由 NativeNodeRuntime 提供后端适配。公共 Color 值类型沿用既有实现。Node 可写视图的 V8 兼容入口供缺少类操作元数据的 SDK 使用。恢复及材质迭代的 V8 异常边界在访问项抛出后暂存原异常、调用 se 关闭迭代器并重抛原值。`addComponent` 借用到原始值、缺少元数据或缺少标准构造校验输入时仍走旧适配。外部持有包装的 GC 通知仍待迁移。恢复作用域的底层适配仍处理异常捕获重抛及兼容回滚。[单 Node 替换事务](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L2047)仍由 NativeNodeRuntime 捕获和重抛回滚中的异常，[原始值抛出](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L2006)仍使用 V8。Component 的原始值实例安装、旧标志位描述符及激活调用的脚本异常边界仍经过 NativeNodeRuntime。缺少新元数据的 SDK 使用原入口。原生数组查询覆盖封闭 Sprite 的首项查找，开放脚本类型及多项查询继续按脚本可见数组遍历。
 
+`a80baa1bb1` 在 [C++ 中缓存当前批次的脚本接收者](../native/cocos/bindings/manual/jsb_scene_manual.cpp#L1625)。回调重入清理缓存时，正在执行的批次仍持有其接收者，旧分派保留 JS 数组。两版 SDK 的首次 VM 与重建后帧检查均与上一节点一致，当前 SDK 的六个帧回调区间未执行引擎 JS。三种 Windows Release 配置的生成绑定、查询和公开面通过对照，启用配置各 69 项生命周期与上一节点一致，各有 3 项 Asset 缺少测试入口。134 个挂载区间、146 个恢复区间和 3 项激活深度检查与上一节点一致。
+
+使用关闭调用计数的同一个 Windows Release 二进制，按旧分派、原生分派、原生分派、旧分派顺序启动四个独立进程。旧分派复测只在 SDK 初始化时移除两个分派身份，调度器、SDK 模块、渲染场景和回调计数相同。256 个节点同一组 P7 场景中，稳态帧时的进程内中位数分别为纯内置 0.065–0.069 ms 与 0.062–0.066 ms，纯脚本 1.081–1.131 ms 与 2.471–2.977 ms，混合 0.187–0.660 ms 与 1.619–1.636 ms。这组对照衡量两条完整分派路径的差异，尚未单独测量接收者缓存的收益。纯脚本及混合场景的分派开销仍待收敛。[接收者缓存与发布版性能验收](acceptance/native-r3-20261203/script-frame-native-receiver-cache.json)
+
 ## 生成绑定与公开 API
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。

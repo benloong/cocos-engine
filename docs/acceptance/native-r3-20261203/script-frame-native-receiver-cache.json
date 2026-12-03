@@ -1,0 +1,652 @@
+{
+  "product": "a80baa1bb1",
+  "reference": "71f8baf04d",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "player": "a055c17bccc1911f73013556756033f9776aca5b8b3be9255bc12929755f55ca",
+      "publicProperties": 296,
+      "reports": {
+        "gen": {
+          "file": "r3-frame-native-receivers-gen-0/results.json",
+          "sha256": "942a850de217fc8c5eddda8d33d0c3bc01c07f6b8a13376c9fb2eacfb9913bcb",
+          "reference": {
+            "file": "r3-live-frame-final-gen-0/results.json",
+            "sha256": "162798671f47ed8c8adf26fb560204937d247fdee3c805f43d928ef830ad6739"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-frame-native-receivers-query-0/results.json",
+          "sha256": "3b04c6d67f1a274557a2162c782d5026bdf95a042cd035d678858fb6236adc10",
+          "reference": {
+            "file": "r3-live-frame-final-query-0/results.json",
+            "sha256": "71658ec65f9902a478c83d79830dbbc40cf3456ad1f455a8688a66fcd4ecc3e4"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-frame-native-receivers-surface-0/results.json",
+          "sha256": "698842ba0edb9ab8e6fcd3fa628c432c4d3ced825f165dafe03872cb40e94801",
+          "reference": {
+            "file": "r3-live-frame-final-surface-0/results.json",
+            "sha256": "68f4e6a6d846c176c3ec22676714f9164849a6e7200f6b3030706447435f32ac"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-frame-native-receivers-full-0/results.json",
+          "sha256": "698326549e071d6d50ffa49d0077f90e7ce9573c344b6eccab3f9ddccfd7a00e",
+          "reference": {
+            "file": "r3-live-frame-final-full-0/results.json",
+            "sha256": "5534a28aa4514589e365ebd5bf74e224e20d0c7b0a7dfbbdb1e4e4d007dcdf82"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "player": "14fc7e290beb6452a1020f9afdbfdcaa515d19ab3a701628e1a9d3d1ab78a1a9",
+      "publicProperties": 271,
+      "reports": {
+        "gen": {
+          "file": "r3-frame-native-receivers-gen-1/results.json",
+          "sha256": "7efbe841441e615f00142fb49d9540ad774cd695e3a0057d84c3c341d7541bb6",
+          "reference": {
+            "file": "r3-live-frame-final-gen-1/results.json",
+            "sha256": "36cc271e33ba7fc376d3163c18601a9198c1e72cc8b8f59fe1be32b6f0943664"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-frame-native-receivers-query-1/results.json",
+          "sha256": "54bbe12ff15dcd91cd0b7be738fbdd6258d6f1a875c8fb60bd6a903928de5b97",
+          "reference": {
+            "file": "r3-live-frame-final-query-1/results.json",
+            "sha256": "38fdab5e07724aeda01e020a6f16f4cd38cd58732fa5312769624dc08b7ea82b"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-frame-native-receivers-surface-1/results.json",
+          "sha256": "468cfd5e0e186ef43cd716ceb515d9ae734863ca1d496192e315d87e2ff29414",
+          "reference": {
+            "file": "r3-live-frame-final-surface-1/results.json",
+            "sha256": "7852ed2ab5642be384cb71203b47a654c87b8fcf709cd1a435879d25cf5d24ac"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-frame-native-receivers-full-1/results.json",
+          "sha256": "370e91e59d7fc9ad2a9ca20f7cb2330c324970f8eeace724826e0b3c7e145b82",
+          "reference": {
+            "file": "r3-live-frame-final-full-1/results.json",
+            "sha256": "c42b6d60e94a62ab59f62caca8cf14785d84fe879e06877770bb10f3bf2bbcf1"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "frame-probe-release",
+      "player": "1a597f89239ea116d4afaa8880ce800057c3e66ad0c4b55a9e66039ab018d922",
+      "publicProperties": 251,
+      "reports": {
+        "gen": {
+          "file": "r3-frame-native-receivers-gen-2/results.json",
+          "sha256": "b0203f5e8100b145d62f08cd12a7423e4de371586e1ccfdab2b6ad1ed24792ff",
+          "reference": {
+            "file": "r3-live-frame-final-gen-2/results.json",
+            "sha256": "0e7b2b12023496c66471c5cddb9fd4214c5fe8725ef5836736b179629727576f"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-frame-native-receivers-query-2/results.json",
+          "sha256": "09bde5a8e1b08650b4f0d8468ef235ed23475299fb6edeca12e886274bbdd04c",
+          "reference": {
+            "file": "r3-live-frame-final-query-2/results.json",
+            "sha256": "e5574c860f25c0cfc81c041382ba06cf24995ffbe2c137372796363d029d0516"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-frame-native-receivers-surface-2/results.json",
+          "sha256": "92189db1a47efafe64274076e9654f92383638e84b7a9ae368441d85a89268e4",
+          "reference": {
+            "file": "r3-live-frame-final-surface-2/results.json",
+            "sha256": "08f6aec8e53b2be2daf9755df692fc9d5da13eb8da8e92d34144ac17bdf60f57"
+          },
+          "cases": 1,
+          "observed": 1
+        }
+      }
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "fixtures": [
+    {
+      "suite": "addition",
+      "file": "r3-frame-native-receivers-addition.json",
+      "sha256": "0afe1a7cbddffe196335930c80a5b3dbbdedbcb24e6c71ad97b90c7f0712b7d9",
+      "reference": {
+        "file": "r3-live-frame-release-addition-after.json",
+        "sha256": "81760867e59f796a3c7819af718906a42601d9b8cfd2ab98679580ca55003298"
+      },
+      "vms": 2,
+      "scopes": 134,
+      "sdk": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "fixture": "d4a44189014fc0ac5753021e526ea17e0e9fd72123fe042f5e9cc7250b255084"
+    },
+    {
+      "suite": "restore",
+      "file": "r3-frame-native-receivers-restore.json",
+      "sha256": "a77984317c6ba6cdff33db588d57b20535fbd5ae88c7ff128f4dbf3a2766b08d",
+      "reference": {
+        "file": "r3-live-frame-release-restore-after.json",
+        "sha256": "01f5d89ff25aab0557d7b8358cd5b8539dd4c77dc2a3c63d6370a8afbcc6d060"
+      },
+      "vms": 2,
+      "scopes": 146,
+      "sdk": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "fixture": "c3748f9efe9a14b1d26103220d12167755fce188f5b4a094cdaa4f48041b68ff"
+    }
+  ],
+  "strictExecution": [
+    {
+      "sdk": "release",
+      "file": "r3-frame-native-receivers-frame-release.json",
+      "sha256": "178c33db7cf377f05ce69658e19f2e7d01744001bb563d291d12f5ded5339735",
+      "reference": {
+        "file": "r3-live-frame-release-restart-after.json",
+        "sha256": "12776b27a4e32c98969c9c22421b17a46f58b51afb4ab47a323218031262a595"
+      },
+      "sessions": 2,
+      "dispatchPhases": [
+        "start",
+        "update",
+        "lateUpdate",
+        "start",
+        "update",
+        "lateUpdate"
+      ],
+      "checks": {
+        "paused": true,
+        "orderedPhases": true,
+        "deltaAndReceiver": true,
+        "replacedAndContinued": true,
+        "reset": true,
+        "startOnce": true,
+        "deferredStart": true,
+        "nextUpdate": true,
+        "directorReset": true,
+        "scriptRunMutations": true,
+        "timerRegistration": true,
+        "frameHookDispatch": true
+      },
+      "engineFunctionsPerPhase": 0
+    },
+    {
+      "sdk": "previous",
+      "file": "r3-frame-native-receivers-frame-previous.json",
+      "sha256": "e316bc45f6744539aaa616fb77bfde5d7a87a7047887ea41d57d9043de92fec1",
+      "reference": {
+        "file": "r3-live-frame-previous-restart-after.json",
+        "sha256": "0fe1938bc546865ac97515c44bd0b6cc7625d5c38ff14f088eefab873614b5e0"
+      },
+      "sessions": 2,
+      "dispatchPhases": [
+        "start",
+        "update",
+        "lateUpdate",
+        "start",
+        "update",
+        "lateUpdate"
+      ],
+      "checks": {
+        "paused": true,
+        "orderedPhases": true,
+        "deltaAndReceiver": true,
+        "replacedAndContinued": true,
+        "reset": true,
+        "startOnce": true,
+        "deferredStart": true,
+        "nextUpdate": true,
+        "directorReset": true,
+        "scriptRunMutations": true,
+        "timerRegistration": true,
+        "frameHookDispatch": true
+      },
+      "engineFunctionsPerPhase": 1
+    }
+  ],
+  "activationDepth": {
+    "file": "r3-frame-native-receivers-depth/results.json",
+    "sha256": "4de5d54826c88e4f4c1343a3bc90f429f57012adf2b0f03b8af2c9864555a3e3",
+    "reference": {
+      "file": "r3-live-frame-final-depth/results.json",
+      "sha256": "5b0bc34e7f5127cc35ffd041b9fb8e781399f3f2bca131f85a44b1ec3e5e29b3"
+    },
+    "cases": 3
+  },
+  "sameBinaryPerf": {
+    "platform": "Windows Release",
+    "design": "Sequential ABBA in four fresh players. Legacy selection clears only the two frame function identities in the SDK install packet during startup. Both branches use the same C++ scheduler and the same binary, SDK bundle, GPU fixture and scene sizes.",
+    "cache": {
+      "file": "r3-frame-release-no-trace-release/CMakeCache.txt",
+      "sha256": "3591415b555839554f9de4e0defe033382affbf64947cd55dfbf8c6db3126840"
+    },
+    "cacheSeed": {
+      "file": "r3-frame-release-no-trace-initial.cmake",
+      "sha256": "9743e023bdad67712a5e0546de611cc603f1241d5d02f07745631a110ee77d7d"
+    },
+    "compile": {
+      "file": "r3-frame-release-no-trace-final-build.log",
+      "sha256": "4dc17c42a2e90be6d0a154ffd0494b27d496ff00b956a16d5a607ccf98411c8a"
+    },
+    "runner": {
+      "file": "run-r3-frame-untraced-perf.cjs",
+      "sha256": "ec949e6d54c96c5d278beb89349519ba71878987441339acece3af692e57e0d4"
+    },
+    "fixture": "aa2d3747fcf253c8af729583aec1cba86d3078b6b35d5a4c115348271c08cc65",
+    "renderer": "PVRVFrame 10.8 - None (Host : NVIDIA GeForce RTX 4080/PCIe/SSE2) (SDK Build: 18.1@5086772)",
+    "binary": "e4b6064978e22f7c2572d22db7537d46d065b1919a0ec2eeea8839c64cc9dc7f",
+    "config": {
+      "order": [
+        "builtins",
+        "scripts",
+        "mixed"
+      ],
+      "warmup": 32,
+      "frames": 96,
+      "nodes": 256,
+      "toggleEvery": 8
+    },
+    "runs": [
+      {
+        "label": "legacy-1",
+        "file": "r3-frame-native-receivers-untraced-legacy-1.json",
+        "sha256": "492e022f8b46421977a637a9c3de28aa68ddb7bc9899a5da133e444e3e228628"
+      },
+      {
+        "label": "native-1",
+        "file": "r3-frame-native-receivers-untraced-native-1.json",
+        "sha256": "7a0c4ee53b94d7086b916a9f5703af418c5b3d3c541541e17361621d363442ee"
+      },
+      {
+        "label": "native-2",
+        "file": "r3-frame-native-receivers-untraced-native-2.json",
+        "sha256": "d2137c75a3b64d97d6510d00e839e1873ecbbe4b7c17910dce8baa8c62e3d144"
+      },
+      {
+        "label": "legacy-2",
+        "file": "r3-frame-native-receivers-untraced-legacy-2.json",
+        "sha256": "4a962323ac6155bdc54e4366522cad35cce26f191c9b5970bb364a1f82fcc645"
+      }
+    ],
+    "scenarios": [
+      {
+        "scenario": "builtins/steady",
+        "callbacks": {
+          "start": 0,
+          "update": 0,
+          "late": 0,
+          "enable": 0,
+          "disable": 0
+        },
+        "legacy": [
+          {
+            "frameP50Ms": 0.069,
+            "frameP95Ms": 0.173,
+            "cpuMsPerFrame": 1.4648,
+            "mainThreadKCyclesPerFrame": 3740.2604,
+            "privateMiB": 238.1094,
+            "usedV8MiB": 17.3272,
+            "estimatedV8BytesPerFrame": 2229.3333,
+            "gcCount": 0
+          },
+          {
+            "frameP50Ms": 0.065,
+            "frameP95Ms": 0.167,
+            "cpuMsPerFrame": 0.9766,
+            "mainThreadKCyclesPerFrame": 3814.3064,
+            "privateMiB": 180.5898,
+            "usedV8MiB": 17.3053,
+            "estimatedV8BytesPerFrame": 2169.1667,
+            "gcCount": 0
+          }
+        ],
+        "native": [
+          {
+            "frameP50Ms": 0.066,
+            "frameP95Ms": 0.109,
+            "cpuMsPerFrame": 0.9766,
+            "mainThreadKCyclesPerFrame": 3928.0866,
+            "privateMiB": 179.4297,
+            "usedV8MiB": 17.2728,
+            "estimatedV8BytesPerFrame": 1985.5833,
+            "gcCount": 0
+          },
+          {
+            "frameP50Ms": 0.062,
+            "frameP95Ms": 0.163,
+            "cpuMsPerFrame": 1.6276,
+            "mainThreadKCyclesPerFrame": 3884.6424,
+            "privateMiB": 182.0352,
+            "usedV8MiB": 17.3025,
+            "estimatedV8BytesPerFrame": 2198,
+            "gcCount": 0
+          }
+        ]
+      },
+      {
+        "scenario": "builtins/toggle",
+        "callbacks": {
+          "start": 0,
+          "update": 0,
+          "late": 0,
+          "enable": 0,
+          "disable": 0
+        },
+        "legacy": [
+          {
+            "frameP50Ms": 0.1785,
+            "frameP95Ms": 0.802,
+            "cpuMsPerFrame": 1.3021,
+            "mainThreadKCyclesPerFrame": 4003.1152,
+            "privateMiB": 235.9063,
+            "usedV8MiB": 17.2506,
+            "estimatedV8BytesPerFrame": 1661.1667,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.7355
+          },
+          {
+            "frameP50Ms": 0.1605,
+            "frameP95Ms": 0.784,
+            "cpuMsPerFrame": 1.1393,
+            "mainThreadKCyclesPerFrame": 3954.8611,
+            "privateMiB": 179.6289,
+            "usedV8MiB": 17.4783,
+            "estimatedV8BytesPerFrame": 1661.1667,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.6455
+          }
+        ],
+        "native": [
+          {
+            "frameP50Ms": 0.068,
+            "frameP95Ms": 0.277,
+            "cpuMsPerFrame": 1.3021,
+            "mainThreadKCyclesPerFrame": 3948.3311,
+            "privateMiB": 177.9766,
+            "usedV8MiB": 17.233,
+            "estimatedV8BytesPerFrame": 1661.1667,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.257
+          },
+          {
+            "frameP50Ms": 0.063,
+            "frameP95Ms": 0.253,
+            "cpuMsPerFrame": 1.3021,
+            "mainThreadKCyclesPerFrame": 3738.2061,
+            "privateMiB": 180.3242,
+            "usedV8MiB": 17.2325,
+            "estimatedV8BytesPerFrame": 1661.1667,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 0.25
+          }
+        ]
+      },
+      {
+        "scenario": "scripts/steady",
+        "callbacks": {
+          "start": 0,
+          "update": 24576,
+          "late": 24576,
+          "enable": 0,
+          "disable": 0
+        },
+        "legacy": [
+          {
+            "frameP50Ms": 1.1305,
+            "frameP95Ms": 1.552,
+            "cpuMsPerFrame": 2.2786,
+            "mainThreadKCyclesPerFrame": 6893.846,
+            "privateMiB": 238.5039,
+            "usedV8MiB": 18.5911,
+            "estimatedV8BytesPerFrame": 9855.4167,
+            "gcCount": 0
+          },
+          {
+            "frameP50Ms": 1.08,
+            "frameP95Ms": 1.441,
+            "cpuMsPerFrame": 1.7904,
+            "mainThreadKCyclesPerFrame": 5760.7044,
+            "privateMiB": 182.1406,
+            "usedV8MiB": 18.7684,
+            "estimatedV8BytesPerFrame": 9855.4167,
+            "gcCount": 0
+          }
+        ],
+        "native": [
+          {
+            "frameP50Ms": 2.471,
+            "frameP95Ms": 3.504,
+            "cpuMsPerFrame": 2.4414,
+            "mainThreadKCyclesPerFrame": 9247.9579,
+            "privateMiB": 180.5703,
+            "usedV8MiB": 21.1117,
+            "estimatedV8BytesPerFrame": 31337.125,
+            "gcCount": 0
+          },
+          {
+            "frameP50Ms": 2.9765,
+            "frameP95Ms": 3.932,
+            "cpuMsPerFrame": 3.0924,
+            "mainThreadKCyclesPerFrame": 11594.4328,
+            "privateMiB": 182.4453,
+            "usedV8MiB": 21.3679,
+            "estimatedV8BytesPerFrame": 31337,
+            "gcCount": 0
+          }
+        ]
+      },
+      {
+        "scenario": "scripts/toggle",
+        "callbacks": {
+          "start": 0,
+          "update": 24576,
+          "late": 24576,
+          "enable": 3072,
+          "disable": 3072
+        },
+        "legacy": [
+          {
+            "frameP50Ms": 0.536,
+            "frameP95Ms": 8.144,
+            "cpuMsPerFrame": 1.9531,
+            "mainThreadKCyclesPerFrame": 7609.2229,
+            "privateMiB": 236.8633,
+            "usedV8MiB": 21.9587,
+            "estimatedV8BytesPerFrame": 45241.2917,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 6.943
+          },
+          {
+            "frameP50Ms": 0.3,
+            "frameP95Ms": 4.542,
+            "cpuMsPerFrame": 1.7904,
+            "mainThreadKCyclesPerFrame": 5501.4313,
+            "privateMiB": 180.5,
+            "usedV8MiB": 21.8174,
+            "estimatedV8BytesPerFrame": 43696.7083,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 4.484
+          }
+        ],
+        "native": [
+          {
+            "frameP50Ms": 2.6175,
+            "frameP95Ms": 9.912,
+            "cpuMsPerFrame": 3.2552,
+            "mainThreadKCyclesPerFrame": 12609.2761,
+            "privateMiB": 179.5703,
+            "usedV8MiB": 24.238,
+            "estimatedV8BytesPerFrame": 63514.4167,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 9.61
+          },
+          {
+            "frameP50Ms": 2.697,
+            "frameP95Ms": 11.032,
+            "cpuMsPerFrame": 4.3945,
+            "mainThreadKCyclesPerFrame": 13463.1744,
+            "privateMiB": 181.3711,
+            "usedV8MiB": 24.4311,
+            "estimatedV8BytesPerFrame": 65622.2917,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 10.8085
+          }
+        ]
+      },
+      {
+        "scenario": "mixed/steady",
+        "callbacks": {
+          "start": 0,
+          "update": 12288,
+          "late": 12288,
+          "enable": 0,
+          "disable": 0
+        },
+        "legacy": [
+          {
+            "frameP50Ms": 0.1865,
+            "frameP95Ms": 0.688,
+            "cpuMsPerFrame": 1.6276,
+            "mainThreadKCyclesPerFrame": 3968.4333,
+            "privateMiB": 238.3125,
+            "usedV8MiB": 17.9522,
+            "estimatedV8BytesPerFrame": 5768,
+            "gcCount": 0
+          },
+          {
+            "frameP50Ms": 0.66,
+            "frameP95Ms": 0.82,
+            "cpuMsPerFrame": 1.4648,
+            "mainThreadKCyclesPerFrame": 4057.4579,
+            "privateMiB": 181.8828,
+            "usedV8MiB": 17.9538,
+            "estimatedV8BytesPerFrame": 5768.125,
+            "gcCount": 0
+          }
+        ],
+        "native": [
+          {
+            "frameP50Ms": 1.6185,
+            "frameP95Ms": 2.277,
+            "cpuMsPerFrame": 1.7904,
+            "mainThreadKCyclesPerFrame": 7384.0052,
+            "privateMiB": 180.8516,
+            "usedV8MiB": 19.2469,
+            "estimatedV8BytesPerFrame": 16496.4167,
+            "gcCount": 0
+          },
+          {
+            "frameP50Ms": 1.6355,
+            "frameP95Ms": 2.314,
+            "cpuMsPerFrame": 1.9531,
+            "mainThreadKCyclesPerFrame": 7655.761,
+            "privateMiB": 183.1797,
+            "usedV8MiB": 19.2503,
+            "estimatedV8BytesPerFrame": 16496.4167,
+            "gcCount": 0
+          }
+        ]
+      },
+      {
+        "scenario": "mixed/toggle",
+        "callbacks": {
+          "start": 0,
+          "update": 12288,
+          "late": 12288,
+          "enable": 1536,
+          "disable": 1536
+        },
+        "legacy": [
+          {
+            "frameP50Ms": 0.492,
+            "frameP95Ms": 4.198,
+            "cpuMsPerFrame": 1.7904,
+            "mainThreadKCyclesPerFrame": 5867.8373,
+            "privateMiB": 238.3125,
+            "usedV8MiB": 19.7363,
+            "estimatedV8BytesPerFrame": 22387.8333,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 3.3525
+          },
+          {
+            "frameP50Ms": 0.64,
+            "frameP95Ms": 8.813,
+            "cpuMsPerFrame": 2.4414,
+            "mainThreadKCyclesPerFrame": 7005.6502,
+            "privateMiB": 181.8828,
+            "usedV8MiB": 19.7382,
+            "estimatedV8BytesPerFrame": 22387.8333,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 8.7
+          }
+        ],
+        "native": [
+          {
+            "frameP50Ms": 1.3435,
+            "frameP95Ms": 7.261,
+            "cpuMsPerFrame": 1.9531,
+            "mainThreadKCyclesPerFrame": 7918.2527,
+            "privateMiB": 180.8516,
+            "usedV8MiB": 20.7409,
+            "estimatedV8BytesPerFrame": 32510.6667,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 6.9175
+          },
+          {
+            "frameP50Ms": 1.6105,
+            "frameP95Ms": 8.432,
+            "cpuMsPerFrame": 2.1159,
+            "mainThreadKCyclesPerFrame": 9757.1511,
+            "privateMiB": 183.1797,
+            "usedV8MiB": 20.8358,
+            "estimatedV8BytesPerFrame": 32511,
+            "gcCount": 0,
+            "toggleFrameP50Ms": 8.179
+          }
+        ]
+      }
+    ]
+  },
+  "sdk": {
+    "file": "r3-live-frame-release-sdk/cc.js",
+    "sha256": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5"
+  },
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "restore": "run-node-component-restore.cjs <player> <SDK data> <output> ON",
+    "addition": "run-node-add-component.cjs <player> <SDK data> <output> ON [--baseline]",
+    "performance": "run-r3-frame-untraced-perf.cjs <untraced Windows Release player> <current SDK data> <output> <legacy|native>"
+  },
+  "remainingAdapter": "The native batch owns a C++ receiver snapshot. Legacy callback dispatch keeps the JavaScript receiver array. The native per-hook property lookup and original script failure transport are unchanged."
+}
