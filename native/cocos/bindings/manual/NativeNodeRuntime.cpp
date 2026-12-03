@@ -210,7 +210,6 @@ enum Method { FIELD,
               COMPONENT_NODE_SET,
               COMPONENT_ENABLED_GET,
               COMPONENT_ENABLED_SET,
-              COMPONENT_HIERARCHY_GET,
               RICH_PRE_DESTROY,
               LABEL_PRE_DESTROY,
               RICH_LISTEN_ADD,
@@ -11617,18 +11616,11 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         }
         return componentCall(value, "isEnabled", receiver, {}, result);
     }
-    if ((kind == COMPONENT_EFFECTIVE_GET || kind == COMPONENT_HIERARCHY_GET) && receiver->IsObject()) {
+    if (kind == COMPONENT_EFFECTIVE_GET && receiver->IsObject()) {
         se::Value target;
         root(receiver, target);
         cc::bindings::ComponentAccessorValue enabled;
-        return cc::bindings::getComponentEnabled(target, kind == COMPONENT_HIERARCHY_GET, enabled, fail) && projectComponentAccessor(enabled, result);
-    }
-    if (kind == COMPONENT_HIERARCHY_GET) {
-        if (!get(receiver, "_enabled", result)) return false;
-        if (!truth(result)) return true;
-        if (!get(receiver, "node", result)) return false;
-        if (!truth(result)) return true;
-        return get(receiver, "node", value) && get(value, "activeInHierarchy", result);
+        return cc::bindings::getComponentEnabled(target, false, enabled, fail) && projectComponentAccessor(enabled, result);
     }
     if (kind == COMPONENT_ENABLED_SET) {
         if (!capture(1, value)) return false;
@@ -13731,8 +13723,11 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!get(setup, "prototype", prototype)) return false;
         if (prototype->IsObject()) {
             if (!get(setup, "descriptors", descriptors) || !descriptors->IsObject() ||
-                !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "uuid", SYSTEM_GET, 0, true, NO_SETTER, {key("_id")}, true, true) ||
-                !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "enabledInHierarchy", COMPONENT_HIERARCHY_GET, 0, true, NO_SETTER, {}, true, true) ||
+                !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "uuid", SYSTEM_GET, 0, true, NO_SETTER, {key("_id")}, true, true)) return false;
+            se::Value componentPrototype, componentDescriptors;
+            root(prototype, componentPrototype);
+            root(descriptors, componentDescriptors);
+            if (!cc::bindings::installComponentHierarchyGetter(componentPrototype, componentDescriptors) ||
                 !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "internalOnDestroy", SYSTEM_GET, 0, true, NO_SETTER, {key("onDestroy")}, true, true)) return false;
             Value api;
             if (!get(setup, "api", api)) return false;
@@ -14205,16 +14200,8 @@ bool get_native_node_runtime_field(Value receiver, const char* name, Value& resu
     return invoke_native_node_runtime_method(receiver, getter, {}, result, handled);
 }
 bool is_native_component_hierarchy_getter(Value method) {
-    Value data, kind;
-    if (method->IsProxy()) {
-        for (const auto& entry : strictMethods)
-            if (method->StrictEquals(js(entry.function))) {
-                data = js(entry.data);
-                break;
-            }
-        if (data.IsEmpty()) return false;
-    } else if (!tagged(method, data))
-        return false;
-    return data->IsArray() && data.As<v8::Array>()->Get(context(), 0).ToLocal(&kind) && kind->StrictEquals(v8::Integer::New(isolate(), COMPONENT_HIERARCHY_GET));
+    se::Value getter;
+    root(method, getter);
+    return cc::bindings::isComponentHierarchyGetter(getter);
 }
 #endif

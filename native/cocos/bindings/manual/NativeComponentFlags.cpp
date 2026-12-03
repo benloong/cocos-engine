@@ -32,6 +32,8 @@ struct StateGetterHandler {
     se::Value handler;
 };
 
+enum class StateGetter { NODE, LOCAL_ENABLED, ENABLED, HIERARCHY };
+
 struct FlagAccessors {
     se::Value generated;
     se::Value generatedActivation;
@@ -70,7 +72,8 @@ struct FlagAccessors {
     se::Value prepareGetter;
     se::Value projectionHandler;
     se::Value raiseTypeError;
-    std::array<StateGetterHandler, 4> stateGetterHandlers;
+    std::array<StateGetterHandler, 3> stateGetterHandlers;
+    se::Value hierarchyGetter;
     se::Value trueProjection;
     se::Value falseProjection;
     se::Value nullProjection;
@@ -315,6 +318,28 @@ bool readAccessorReceiver(const Value &arguments, Value &receiver) {
     return accessors.reflectApply.toObject()->call({accessors.box, Value::Undefined, Value(slot)}, nullptr, &receiver) && receiver.isObject();
 }
 
+bool readStrictHierarchy(const Value &arguments, ComponentAccessorValue &result) {
+    Value receiver;
+    if (!arguments.toObject()->getArrayElement(1, &receiver)) return false;
+    if (receiver.isObject()) return getComponentEnabled(receiver, true, result, raiseAccessorTypeError);
+    se::HandleObject owner(se::Object::createArrayObject(1));
+    if (!owner || !copyArgument(arguments, "1", Value(owner), "0")) return false;
+    Value nullish;
+    if (receiver.isNull()) return raiseAccessorTypeError("Cannot convert undefined or null to object");
+    if (receiver.isUndefined()) {
+        if (!accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, Value(owner)}, nullptr, &nullish)) return false;
+        if (nullish.toBoolean()) return raiseAccessorTypeError("Cannot convert undefined or null to object");
+    }
+    result.captured = true;
+    bool truthy = false;
+    if (!capturePropertyFromSlot(Value(owner), "_enabled", result.value) || !slotTruthy(result.value, truthy)) return false;
+    if (!truthy) return true;
+    if (!capturePropertyFromSlot(Value(owner), "node", result.value) || !slotTruthy(result.value, truthy)) return false;
+    if (!truthy) return true;
+    Value node;
+    return capturePropertyFromSlot(Value(owner), "node", node) && capturePropertyFromSlot(node, "activeInHierarchy", result.value);
+}
+
 bool projectStateGetter(ComponentAccessorValue &value, Value &result) {
     if (!value.captured) {
         if (value.value.isBoolean() && accessors.trueProjection.isObject()) {
@@ -339,26 +364,29 @@ bool projectStateGetter(ComponentAccessorValue &value, Value &result) {
 }
 
 bool prepareStateGetter(se::State &s) {
-    using Property = ComponentStateProperty;
     const auto &args = s.args();
     if (args.size() != 4 || !args[0].isObject() || !args[3].isObject()) return false;
     auto *packet = args[0].toObject();
     Value receiver, kind, native, state;
-    if (!readAccessorReceiver(args[3], receiver) || !packet->getProperty("kind", &kind) ||
-        !packet->getProperty("native", &native) || !packet->getProperty("state", &state)) return false;
+    if (!packet->getProperty("kind", &kind)) return false;
+    const auto property = static_cast<StateGetter>(kind.toUint32());
+    if (property != StateGetter::HIERARCHY && !readAccessorReceiver(args[3], receiver)) return false;
     ComponentAccessorValue value;
-    switch (static_cast<Property>(kind.toUint32())) {
-        case Property::NODE:
-            if (!getComponentNode(state, native, receiver, value, raiseAccessorTypeError)) return false;
+    switch (property) {
+        case StateGetter::NODE:
+            if (!packet->getProperty("native", &native) || !packet->getProperty("state", &state) ||
+                !getComponentNode(state, native, receiver, value, raiseAccessorTypeError)) return false;
             break;
-        case Property::LOCAL_ENABLED:
-            if (!getLocalComponentEnabled(native, receiver, value, raiseAccessorTypeError)) return false;
+        case StateGetter::LOCAL_ENABLED:
+            if (!packet->getProperty("native", &native) ||
+                !getLocalComponentEnabled(native, receiver, value, raiseAccessorTypeError)) return false;
             break;
-        case Property::ENABLED:
+        case StateGetter::ENABLED:
             if (!getComponentEnabled(receiver, false, value, raiseAccessorTypeError)) return false;
             break;
-        case Property::OBJECT_FLAGS:
-            return false;
+        case StateGetter::HIERARCHY:
+            if (!readStrictHierarchy(args[3], value)) return false;
+            break;
     }
     // Return an invocation record. Reflect.get then projects the raw result
     // inside the VM, including symbols and BigInts wider than se::Value.
@@ -392,7 +420,7 @@ bool initializeGetterProjection(const Value &arrayPrototype) {
     return se::ScriptEngine::getInstance()->evalString(raise, 0, &accessors.raiseTypeError, "jsb/component-accessor-error.js");
 }
 
-bool createStateGetterHandler(ComponentStateProperty kind, const Value &state, const Value &native, Value &handler) {
+bool createStateGetterHandler(StateGetter kind, const Value &state, const Value &native, Value &handler) {
     se::HandleObject packet(se::Object::createPlainObject());
     Value call, trap;
     if (!packet || !packet->defineOwnProperty("kind", Value(static_cast<uint32_t>(kind))) ||
@@ -408,9 +436,18 @@ bool createStateGetterHandler(ComponentStateProperty kind, const Value &state, c
            handler.toObject()->defineOwnProperty("apply", Value(projection));
 }
 
-bool createStateGetter(ComponentStateProperty kind, const Value &state, const Value &native, Value &getter) {
+bool instantiateStateGetter(const Value &handler, const char *name, Value &getter) {
+    Value target;
+    if (!bindTarget(accessors.getterTarget, target) || !target.toObject()->defineOwnProperty("name", Value(name), false, false, true)) return false;
+    se::HandleObject proxy(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {target, handler}));
+    if (!proxy) return false;
+    getter.setObject(proxy, true);
+    return true;
+}
+
+bool createStateGetter(StateGetter kind, const Value &state, const Value &native, Value &getter) {
     auto &entry = accessors.stateGetterHandlers[static_cast<size_t>(kind)];
-    Value handler, target;
+    Value handler;
     const bool sameNative = native.isObject() && entry.native.isObject()
                                 ? native.toObject()->strictEquals(entry.native.toObject())
                                 : native.isUndefined() && entry.native.isUndefined();
@@ -420,11 +457,7 @@ bool createStateGetter(ComponentStateProperty kind, const Value &state, const Va
         if (!createStateGetterHandler(kind, state, native, handler)) return false;
         if (!entry.handler.isObject()) entry = {state, native, handler};
     }
-    if (!bindTarget(accessors.getterTarget, target) || !target.toObject()->defineOwnProperty("name", Value("get"), false, false, true)) return false;
-    se::HandleObject proxy(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {target, handler}));
-    if (!proxy) return false;
-    getter.setObject(proxy, true);
-    return true;
+    return instantiateStateGetter(handler, "get", getter);
 }
 
 bool testProperty(const se::Value &owner, const char *name, bool &enabled) {
@@ -439,7 +472,10 @@ bool makeStateDescriptor(ComponentStateProperty kind, const Value &state, const 
                          const ComponentStateOperations &operations, se::Value &result) {
     se::HandleObject descriptor(se::Object::createPlainObject());
     se::Value getter, setter;
-    if (!descriptor || (kind != ComponentStateProperty::OBJECT_FLAGS && !createStateGetter(kind, state, native, getter)) ||
+    if (!descriptor ||
+        (kind == ComponentStateProperty::NODE && !createStateGetter(StateGetter::NODE, state, native, getter)) ||
+        (kind == ComponentStateProperty::LOCAL_ENABLED && !createStateGetter(StateGetter::LOCAL_ENABLED, state, native, getter)) ||
+        (kind == ComponentStateProperty::ENABLED && !createStateGetter(StateGetter::ENABLED, state, native, getter)) ||
         !operations.createAccessors(kind, native, getter, setter) ||
         !descriptor->defineOwnProperty("configurable", se::Value(true)) ||
         (enumerable && !descriptor->defineOwnProperty("enumerable", se::Value(true))) ||
@@ -499,6 +535,36 @@ bool initializeComponentFlagAccessors(se::Object *node) {
 bool rememberComponentGetters(se::Object *prototype) {
     return getFunction(prototype, accessors.node.name, accessors.node.generated) &&
            getFunction(prototype, accessors.localEnabled.name, accessors.localEnabled.generated);
+}
+
+bool installComponentHierarchyGetter(const Value &prototype, const Value &descriptors) {
+    const Value name("enabledInHierarchy");
+    Value expected, current, original, selected, configurable, own;
+    if (!readProperty(descriptors, "enabledInHierarchy", expected)) return false;
+    if (!expected.isObject()) return true;
+    if (!accessors.descriptor.toObject()->call({prototype, name}, nullptr, &current)) return false;
+    if (!current.isObject()) return true;
+    if (!accessors.hasOwn.toObject()->call({Value("get")}, expected.toObject(), &own)) return false;
+    if (!own.toBoolean()) return true;
+    if (!accessors.hasOwn.toObject()->call({Value("get")}, current.toObject(), &own)) return false;
+    if (!own.toBoolean()) return true;
+    if (!expected.toObject()->getProperty("get", &original) || !current.toObject()->getProperty("get", &selected)) return false;
+    if (!original.isObject() || !selected.isObject() || !original.toObject()->strictEquals(selected.toObject())) return true;
+    if (!current.toObject()->getProperty("configurable", &configurable)) return false;
+    if (!configurable.toBoolean()) return true;
+    Value handler, getter, installed;
+    if (!createStateGetterHandler(StateGetter::HIERARCHY, Value::Undefined, Value::Undefined, handler) ||
+        !instantiateStateGetter(handler, "get enabledInHierarchy", getter) ||
+        !current.toObject()->defineOwnProperty("get", getter) ||
+        !accessors.reflectDefine.toObject()->call({prototype, name, current}, nullptr, &installed) ||
+        !installed.toBoolean()) return false;
+    accessors.hierarchyGetter = getter;
+    return true;
+}
+
+bool isComponentHierarchyGetter(const se::Value &getter) {
+    return getter.isObject() && accessors.hierarchyGetter.isObject() &&
+           getter.toObject()->strictEquals(accessors.hierarchyGetter.toObject());
 }
 
 bool rememberComponentActivation(se::Object *node, bool (*callback)(se::State &)) {

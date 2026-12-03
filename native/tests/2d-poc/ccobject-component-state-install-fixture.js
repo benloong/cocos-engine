@@ -159,6 +159,26 @@ runCCObjectLifecycleCase = function (cc, name) {
         };
         states.rawHierarchy = Reflect.apply(hierarchy, fake, []) === raw;
         states.falsyHierarchy = Object.is(Reflect.apply(hierarchy, { _enabled: -0 }, []), -0);
+        const primitiveEnabled = describe(Symbol.prototype, '_enabled');
+        try {
+            defineOne(Symbol.prototype, '_enabled', { configurable: true, get () {
+                'use strict';
+                trace.push(['hierarchy primitive', this === raw]);
+                return 0n;
+            } });
+            states.strictHierarchyReceiver = Reflect.apply(hierarchy, raw, []) === 0n;
+        } finally {
+            if (primitiveEnabled) defineOne(Symbol.prototype, '_enabled', primitiveEnabled);
+            else Reflect.deleteProperty(Symbol.prototype, '_enabled');
+        }
+        states.nullishHierarchyErrors = [null, undefined].map((receiver) => {
+            try {
+                Reflect.apply(hierarchy, receiver, []);
+            } catch (error) {
+                return [error.name, error.message];
+            }
+            return [];
+        });
         try {
             Reflect.apply(hierarchy, { _enabled: true, get node () { throw sentinel; } }, []);
         } catch (error) {
