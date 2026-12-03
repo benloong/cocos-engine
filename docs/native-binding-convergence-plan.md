@@ -477,7 +477,9 @@ Node 查询曾试行两个生成绑定。逐项读为 se::Value 的版本（`52b
 
 `862be303ca` 将 Component 的 [node 读取](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L396)和[暂存写入](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L411)移到原有 se。所选方法为生成的 `getNode` 且 `.call` 保持原函数时，直接返回该方法提供的 Node 包装。脚本覆盖的值通过私有 VM 数组转发。专项覆盖挂载时的身份、重新赋值错误、未挂载时的 `null`、Symbol 与宽 BigInt 的暂存和原始异常。两个 VM 生命周期均验证了通过公开 `node` 读取后再卸载时，原 Node 可以被 GC 回收。4,000 次独立的已挂载 Node 读取，中位耗时由 6.10–6.31 ms 增至 10.36–10.40 ms，每版两个进程。[节点访问器验收](acceptance/native-r3-20261203/component-node-accessor.json)
 
-R3 保持实施中。Sprite 的 `_ctor` 分派、atlas 和颜色访问器、RenderEntity 创建与填充中心绑定仍通过 NativeNodeRuntime。Node 挂载入口的包装、错误诊断、旧内置工厂分派、Component 访问器创建和剩余访问器调用，以及外部持有包装的 GC 通知仍待迁移。`node` 访问器的入口和结果投影仍经过 NativeNodeRuntime。缺少新元数据的 SDK 使用原入口。原生数组查询覆盖封闭 Sprite 的首项查找，开放脚本类型及多项查询继续按脚本可见数组遍历。
+`fd78442752` 将 Component 的 [`_enabled` 读取](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L425)与 [`enabled`、`enabledInHierarchy` 读取](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L430)移到原有 se。原生 `isEnabled` 走生成方法，覆盖方法的结果继续通过 VM 私有数组传递。对照用例验证了层级状态读取 `node` 的两次顺序、短路时的 `-0`、脚本覆盖的原值和异常。每项 2,000 次读取且每版两个进程的微基准中，`_enabled` 的中位耗时由 3.19–3.24 ms 增至 5.30–5.95 ms，`enabled` 由 4.78–4.89 ms 增至 9.89–10.00 ms，`enabledInHierarchy` 由 20.34–20.88 ms 增至 30.88–31.27 ms。[启用状态读取验收](acceptance/native-r3-20261203/component-enabled-read.json)
+
+R3 保持实施中。Sprite 的 `_ctor` 分派、atlas 和颜色访问器、RenderEntity 创建与填充中心绑定仍通过 NativeNodeRuntime。Node 挂载入口的包装、错误诊断、旧内置工厂分派、Component 访问器创建及 `enabled` 写入分派，以及外部持有包装的 GC 通知仍待迁移。Component 访问器的入口和原值投影仍经过 NativeNodeRuntime。缺少新元数据的 SDK 使用原入口。原生数组查询覆盖封闭 Sprite 的首项查找，开放脚本类型及多项查询继续按脚本可见数组遍历。
 
 ## 生成绑定与公开 API
 
