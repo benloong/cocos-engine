@@ -1,0 +1,240 @@
+{
+  "product": "59150c2f09",
+  "reference": "1971f1157c",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "reports": {
+        "gen": {
+          "file": "r3-node-restore-mount-verified-gen-0/results.json",
+          "sha256": "173368411fefd79812224cbaec54d9fed1340f9a18cadabe25f88cd10836e6ef",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-node-restore-mount-verified-query-0/results.json",
+          "sha256": "c072f2838846ed3b8f39824d1fcc4de08126e3ab8d4891d92af068b4b54e9b98",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-node-restore-mount-verified-surface-0/results.json",
+          "sha256": "6c3bae6288c33e208e7b06b8ed881a7c20a4666e26dd03e5f00e940cc4372964",
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-node-restore-mount-verified-full-0/results.json",
+          "sha256": "db7b6dc94c5b4bdd583e6560a265ae16c2abc072f0ddf15cf1762d418b9e80e8",
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "24dd6a71fbc4c69b103e673fffd9c38bb1d8a577e501d39c7cf220e6cb3d927c",
+      "publicProperties": 296
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "reports": {
+        "gen": {
+          "file": "r3-node-restore-mount-verified-gen-1/results.json",
+          "sha256": "5b189a7884299c38a6c1e75cf827593ca7f9a2ea82e31fc111635931d1f2fc3f",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-node-restore-mount-verified-query-1/results.json",
+          "sha256": "cb7cedb4d267a3dbefe731a949315543b4d02a9fa2c54269d11a0f0da941fe42",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-node-restore-mount-verified-surface-1/results.json",
+          "sha256": "40fcdf9120956454cd4697330e38f26e791a84df2e7e63386b06179dfe45f09f",
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-node-restore-mount-verified-full-1/results.json",
+          "sha256": "0b3eebec1a56abe4277a54e872fa4ea6a22d5deefd08042eb51f055bc06c465b",
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "490544f576430ae3802c426a8d290e1a980d54924c8f0b91ccd08ae7396afaf0",
+      "publicProperties": 271
+    },
+    {
+      "build": "frame-probe-release",
+      "reports": {
+        "gen": {
+          "file": "r3-node-restore-mount-verified-gen-2/results.json",
+          "sha256": "66a4992fed7f60fc6991ccda32fd744a25403f1c32e3a8b0d585ec6183f4916c",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-node-restore-mount-verified-query-2/results.json",
+          "sha256": "000f6a9f1d0642cde787d4b34ec4707beba49e94d0866855e6215e5ce654fb11",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-node-restore-mount-verified-surface-2/results.json",
+          "sha256": "49f5dc939e62fd1c0781f67c085c0c479d979986e422a4b4afb4e4d026e05a96",
+          "cases": 1,
+          "observed": 1
+        }
+      },
+      "player": "6894c88e40f11f3f55a367a8bb1428991b99f8b0030c063d93a4d64b0800e176",
+      "publicProperties": 251
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+  "fixtures": [
+    {
+      "profile": "current SDK addition",
+      "file": "r3-node-restore-mount-add-tuned.json",
+      "sha256": "fed51168aa1cb943670c2a43df1fd2d64827ff1bf6bd9226e880ee30eabe39e1",
+      "reference": {
+        "file": "r3-node-restore-mount-add-reference.json",
+        "sha256": "dcd14a43ba440dd44a383b498cff1138adca98d7d73542e128b621bb842d47f5"
+      },
+      "vms": 2,
+      "scopes": 68,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "previous SDK addition",
+      "file": "r3-node-restore-mount-legacy-tuned.json",
+      "sha256": "dd6f6ceffc0cc7f1f91e57c216fd5a74937daa781e13bf1b19c1b28fcee9b1e0",
+      "reference": {
+        "file": "r3-node-restore-mount-legacy-reference.json",
+        "sha256": "8e2b92c15291b9117d02824b8417891dc07bb58d2a08f49bd264dab693f02e68"
+      },
+      "vms": 2,
+      "scopes": 68,
+      "sdk": "c2775bf5bafb0bb2ffa9e8c1f105c5126d1e7795dfeb1da7fd5c51d062625101"
+    },
+    {
+      "profile": "Prefab mount order",
+      "file": "r3-node-restore-mount-prefab-tuned.json",
+      "sha256": "64a558f2e53db77b2638d7575342f3dd87fff6d715cf07e6409a4c30ee0d0283",
+      "reference": {
+        "file": "r3-node-restore-mount-prefab-reference.json",
+        "sha256": "3b5b07e9da55cbbecc704724258a227b498691c90dca4891809c440a568fef51"
+      },
+      "vms": 2,
+      "scopes": 16,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    }
+  ],
+  "prefabFieldsBaselineFailure": {
+    "assertion": "native lifecycle exception stops later fields",
+    "before": {
+      "file": "prefab-component-fields-SRDAyB/player.log",
+      "sha256": "161bf2758cb004d1f99f4a5ce931032a38fb7d043426c345711e2be6bfb56db1"
+    },
+    "after": {
+      "file": "prefab-component-fields-bX6ZaB/player.log",
+      "sha256": "f50e0971a06ad381122fe91e110ab9848221f198fe9cc5c9098aac387bb878f8"
+    }
+  },
+  "prefabSetterIdentity": {
+    "file": "r3-node-restore-mount-setter.json",
+    "sha256": "37094a5f9712f4464e05afac121aa8d8f284c7fc8b39780bee25fe01516eee63",
+    "reference": {
+      "file": "r3-node-restore-mount-setter-reference.json",
+      "sha256": "7fc1a5218c52b41a085afb50c939f30e11ac8c1c8be2831370e9fef80ce2a875"
+    },
+    "vms": 2,
+    "scopes": 20
+  },
+  "ownership": {
+    "file": "r3-node-restore-mount-ownership.json",
+    "sha256": "29bfbca1e4b4757f24e94c63393da69c62486e9a2588346a0d98b141b3ae0f57",
+    "reference": {
+      "file": "r3-node-add-se-ownership.json",
+      "sha256": "cdff4229ea11c7a8a341c2646e27ab6ac9c759620c12f411895590e252d746e8"
+    },
+    "vms": 2,
+    "checks": [
+      11,
+      11
+    ]
+  },
+  "strictCompile": {
+    "unit": "native/cocos/bindings/manual/NativeComponentMount.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "file": "r3-node-add-se-strict/restore-final.log",
+    "sha256": "520100ce5c484fa2a6ea2fb22379bd5ae9552b3636729f06188c8905f442e506"
+  },
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "spriteInit": "run-sprite-init.cjs <player> <SDK data> <output> ON --prototype-getter",
+    "spritePublic": "run-sprite-public-api.cjs <player> <SDK data> <output> ON"
+  },
+  "timing": {
+    "mountsPerSample": 128,
+    "order": [
+      "constructor",
+      "name",
+      "Sprite"
+    ],
+    "samplesPerProcess": 9,
+    "rows": [
+      {
+        "label": "before",
+        "run": 1,
+        "medianMs": [
+          74.63,
+          77.676,
+          129.219
+        ],
+        "file": "r3-node-restore-mount-tuned-before-1/timing.log",
+        "sha256": "54ef7f2e9017e2e675f71b83c7b13cb16f338ce453674af5e39dca7354015207"
+      },
+      {
+        "label": "before",
+        "run": 2,
+        "medianMs": [
+          74.259,
+          77.278,
+          129.994
+        ],
+        "file": "r3-node-restore-mount-tuned-before-2/timing.log",
+        "sha256": "5e2652f882ec291811a93042e6d54471770feaff92b8b2584806aeada177ab47"
+      },
+      {
+        "label": "after",
+        "run": 1,
+        "medianMs": [
+          75.868,
+          81.215,
+          134.493
+        ],
+        "file": "r3-node-restore-mount-tuned-after-1/timing.log",
+        "sha256": "f74828877a70d1d6f0093e815b34a167bc814dfeeee185795eeee76309a72727"
+      },
+      {
+        "label": "after",
+        "run": 2,
+        "medianMs": [
+          77.521,
+          75.775,
+          130.529
+        ],
+        "file": "r3-node-restore-mount-tuned-after-2/timing.log",
+        "sha256": "e8ee938d476afd98b7f9c6c6d61e4ec28b71892d05113c1b2c07c77fca645452"
+      }
+    ]
+  }
+}
