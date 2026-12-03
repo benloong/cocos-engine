@@ -44,6 +44,51 @@ runCCObjectLifecycleCase = function (cc, name) {
         states.disabled = member._enabled === false && member.enabled === false;
         member.enabled = true;
         states.enabled = member._enabled === true && member.enabled === true;
+        const native = n2d.Component.prototype;
+        const method = describe(native, 'setEnabled');
+        const builtinBoolean = Boolean;
+        const raw = Symbol('enabled input');
+        const primitive = Symbol('selected method');
+        const coerced = (1n << 207n) + 13n;
+        const alternate = function () { throw new Error('overridden call must be used'); };
+        defineOne(alternate, 'call', { configurable: true, get () {
+            trace.push(['call lookup', this === alternate]);
+            return function (receiver, value) {
+                trace.push(['call result', this === alternate, receiver === member, value === coerced]);
+            };
+        } });
+        const setter = describe(member, '_enabled').set;
+        const primitiveCall = describe(Symbol.prototype, 'call');
+        try {
+            defineOne(native, 'setEnabled', { ...method, value: alternate });
+            globalThis.Boolean = function (value) {
+                trace.push(['boolean', value === raw]);
+                return coerced;
+            };
+            Reflect.apply(setter, member, [raw]);
+            globalThis.Boolean = function () { throw sentinel; };
+            try {
+                Reflect.apply(setter, member, [raw]);
+            } catch (error) {
+                states.originalCoercionError = error === sentinel;
+            }
+            defineOne(Symbol.prototype, 'call', { configurable: true, get () {
+                'use strict';
+                trace.push(['primitive lookup', this === primitive]);
+                return function (receiver, value) {
+                    'use strict';
+                    trace.push(['primitive call', this === primitive, receiver === member, value === true]);
+                };
+            } });
+            globalThis.Boolean = builtinBoolean;
+            defineOne(native, 'setEnabled', { ...method, value: primitive });
+            Reflect.apply(setter, member, [raw]);
+        } finally {
+            globalThis.Boolean = builtinBoolean;
+            defineOne(native, 'setEnabled', method);
+            if (primitiveCall) defineOne(Symbol.prototype, 'call', primitiveCall);
+            else Reflect.deleteProperty(Symbol.prototype, 'call');
+        }
     } finally {
         Object.defineProperties = defineMany;
         Object.defineProperty = defineOne;

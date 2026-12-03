@@ -22,7 +22,15 @@ struct FlagAccessors {
     se::Value generated;
     se::Value reflectGet;
     se::Value reflectSet;
+    se::Value reflectApply;
     se::Value testValue;
+    se::Value captureValue;
+    se::Value descriptor;
+    se::Value reflectDefine;
+    se::Value callFunction;
+    se::Value boolean;
+    se::Value box;
+    se::Value isUndefined;
     se::Value create;
     se::Value assign;
     se::Value setPrototypeOf;
@@ -130,13 +138,18 @@ bool initializeComponentFlagAccessors(se::Object *node) {
     auto *engine = se::ScriptEngine::getInstance();
     auto *global = engine->getGlobalObject();
     engine->addBeforeCleanupHook([] { accessors = {}; });
-    se::Value function, prototype, object, reflect, getter, setter, weakMap, array, arrayPrototype, some;
+    se::Value function, prototype, object, reflect, getter, setter, weakMap, array, arrayPrototype, some, mapValue, same;
     if (!getFunction(global, "Function", function) || !function.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
         !getFunction(prototype.toObject(), "bind", accessors.bind) || !getFunction(global, "Proxy", accessors.proxy) ||
+        !getFunction(prototype.toObject(), "call", accessors.callFunction) || !getFunction(global, "Boolean", accessors.boolean) ||
         !getFunction(global, "Object", object) || !object.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
         !getFunction(node, "_componentFlags", accessors.generated) || !global->getProperty("Reflect", &reflect) || !reflect.isObject() ||
         !getFunction(reflect.toObject(), "get", accessors.reflectGet) ||
         !getFunction(reflect.toObject(), "set", accessors.reflectSet) ||
+        !getFunction(reflect.toObject(), "apply", accessors.reflectApply) ||
+        !getFunction(reflect.toObject(), "defineProperty", accessors.reflectDefine) ||
+        !getFunction(object.toObject(), "getOwnPropertyDescriptor", accessors.descriptor) ||
+        !getFunction(object.toObject(), "is", same) ||
         !getFunction(object.toObject(), "create", accessors.create) || !getFunction(object.toObject(), "assign", accessors.assign) ||
         !getFunction(object.toObject(), "setPrototypeOf", accessors.setPrototypeOf) ||
         !getFunction(prototype.toObject(), "valueOf", getter) || !bindTarget(getter, accessors.getterTarget) ||
@@ -144,12 +157,15 @@ bool initializeComponentFlagAccessors(se::Object *node) {
         !makeHandler(accessors.create, false, accessors.getterHandler) || !makeHandler(accessors.create, true, accessors.setterHandler) ||
         !getFunction(global, "WeakMap", weakMap) || !getFunction(global, "Array", array) ||
         !array.toObject()->getProperty("prototype", &arrayPrototype) || !arrayPrototype.isObject() ||
-        !getFunction(arrayPrototype.toObject(), "some", some)) return false;
+        !getFunction(arrayPrototype.toObject(), "some", some) || !getFunction(arrayPrototype.toObject(), "map", mapValue)) return false;
     // Run ToBoolean inside the VM when an observed metadata getter returns a raw value.
-    se::HandleObject seed(se::Object::createArrayObject(1));
-    if (!seed || !seed->defineOwnProperty("0", se::Value::Undefined) ||
-        !accessors.bind.toObject()->call({se::Value(seed)}, some.toObject(), &accessors.testValue)) return false;
+    se::HandleObject seed(se::Object::createPlainObject());
+    if (!seed || !seed->defineOwnProperty("length", se::Value(1)) || !seed->defineOwnProperty("0", se::Value::Undefined) ||
+        !accessors.bind.toObject()->call({se::Value(seed)}, some.toObject(), &accessors.testValue) ||
+        !accessors.bind.toObject()->call({se::Value(seed)}, mapValue.toObject(), &accessors.captureValue) ||
+        !accessors.bind.toObject()->call({se::Value::Undefined, se::Value::Undefined}, same.toObject(), &accessors.isUndefined)) return false;
     accessors.objectPrototype = prototype;
+    accessors.box = object;
     se::HandleObject map(se::Object::createObjectWithConstructor(weakMap.toObject()));
     if (!map || !getFunction(map, "set", accessors.weakSet) || !getFunction(map, "get", accessors.weakGet)) return false;
     accessors.setters.setObject(map, true);
@@ -221,6 +237,62 @@ bool installComponentStateProperties(const se::Value &state, const se::Value &re
     se::Value written;
     if (!accessors.reflectSet.toObject()->call({receiver, se::Value("_enabled"), se::Value(false)}, nullptr, &written)) return false;
     return (written.isBoolean() && written.toBoolean()) || operations.raiseTypeError("Readonly Node runtime field");
+}
+
+bool setLocalComponentEnabled(const se::Value &native, const se::Value &receiver, const se::Value &arguments,
+                              bool (*raiseTypeError)(const char *message)) {
+    using se::Value;
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    Value methodSlot, method, invoker, boolean, reader;
+    if (!accessors.bind.toObject()->call({Value::Undefined, native, Value("setEnabled"), native}, accessors.reflectGet.toObject(), &reader) ||
+        !accessors.captureValue.toObject()->call({reader}, nullptr, &methodSlot) ||
+        !methodSlot.toObject()->getArrayElement(0, &method)) return false;
+    if (method.isObject()) {
+        if (!readProperty(method, "call", invoker)) return false;
+    } else {
+        Value boxed;
+        if (method.isNull()) return readProperty(method, "call", invoker);
+        if (method.isUndefined()) {
+            Value absent;
+            if (!accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, methodSlot}, nullptr, &absent)) return false;
+            if (absent.isBoolean() && absent.toBoolean()) return readProperty(method, "call", invoker);
+        }
+        if (!accessors.reflectApply.toObject()->call({accessors.box, Value::Undefined, methodSlot}, nullptr, &boxed) ||
+            !accessors.bind.toObject()->call({Value::Undefined, boxed, Value("call")}, accessors.reflectGet.toObject(), &reader) ||
+            !accessors.reflectApply.toObject()->call({reader, Value::Undefined, methodSlot}, nullptr, &invoker)) return false;
+    }
+    if (!readProperty(global, "Boolean", boolean)) return false;
+    if (!boolean.isObject() || !boolean.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+
+    const bool originalCall = invoker.isObject() && invoker.toObject()->strictEquals(accessors.callFunction.toObject());
+    const auto &selected = originalCall ? method : invoker;
+    const auto &target = originalCall ? receiver : method;
+    // Resolve the two methods before coercing the input. An overridden Boolean
+    // may return an arbitrary script value which must reach the selected call.
+    Value values;
+    if (boolean.toObject()->strictEquals(accessors.boolean.toObject()) && originalCall) {
+        Value enabled;
+        if (!accessors.reflectApply.toObject()->call({boolean, Value::Undefined, arguments}, nullptr, &enabled)) return false;
+        if (!selected.isObject() || !selected.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+        return selected.toObject()->call({enabled}, target.toObject());
+    }
+    Value callback;
+    if (!accessors.bind.toObject()->call({Value::Undefined, boolean, Value::Undefined, arguments}, accessors.reflectApply.toObject(), &callback) ||
+        !accessors.captureValue.toObject()->call({callback}, nullptr, &values)) return false;
+    if (!selected.isObject() || !selected.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+    if (originalCall) return accessors.reflectApply.toObject()->call({selected, target, values}, nullptr);
+
+    se::HandleObject callArgs(se::Object::createArrayObject(2));
+    Value descriptor, defined;
+    if (!callArgs || !callArgs->defineOwnProperty("0", receiver) ||
+        !accessors.descriptor.toObject()->call({values, Value("0")}, nullptr, &descriptor) ||
+        !accessors.reflectDefine.toObject()->call({Value(callArgs), Value("1"), descriptor}, nullptr, &defined) ||
+        !defined.isBoolean() || !defined.toBoolean()) return false;
+    if (method.isObject()) return accessors.reflectApply.toObject()->call({selected, target, Value(callArgs)}, nullptr);
+    // Use the original primitive as this when its prototype supplies a custom .call.
+    Value bound;
+    return accessors.reflectApply.toObject()->call({accessors.bind, selected, methodSlot}, nullptr, &bound) &&
+           accessors.reflectApply.toObject()->call({bound, Value::Undefined, Value(callArgs)}, nullptr);
 }
 
 bool markComponentPrefabSetter(const se::Value &setter, Prefab::CacheNativeField field) {

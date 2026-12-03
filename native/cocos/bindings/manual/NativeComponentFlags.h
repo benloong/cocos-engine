@@ -29,6 +29,8 @@ struct ComponentStateOperations {
 };
 bool installComponentStateProperties(const se::Value &state, const se::Value &receiver,
                                      const ComponentStateOperations &operations);
+bool setLocalComponentEnabled(const se::Value &native, const se::Value &receiver, const se::Value &arguments,
+                              bool (*raiseTypeError)(const char *message));
 bool markComponentPrefabSetter(const se::Value &setter, Prefab::CacheNativeField field);
 bool isComponentPrefabSetter(const se::Value &setter, Prefab::CacheNativeField field);
 

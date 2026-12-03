@@ -11610,8 +11610,18 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return get(receiver, "node", value) && get(value, "activeInHierarchy", result);
     }
     if (kind == COMPONENT_ENABLED_SET) {
+        if (!capture(1, value)) return false;
+        if (receiver->IsObject() && value->IsObject()) {
+            se::Value native, target, supplied;
+            const auto args = v8::Array::New(isolate(), 1);
+            if (!args->CreateDataProperty(context(), 0, arg(0)).FromMaybe(false)) return false;
+            root(value, native);
+            root(receiver, target);
+            root(args, supplied);
+            return cc::bindings::setLocalComponentEnabled(native, target, supplied, fail);
+        }
         Value invoker;
-        return capture(1, value) && selectComponentCall(value, "setEnabled", method, invoker) && booleanValue(arg(0), other) && invokeCall(method, invoker, receiver, {other}, ignored);
+        return selectComponentCall(value, "setEnabled", method, invoker) && booleanValue(arg(0), other) && invokeCall(method, invoker, receiver, {other}, ignored);
     }
     if (kind == COMPONENT_EFFECTIVE_GET) return get(receiver, "_enabled", result);
     if (kind == COMPONENT_EFFECTIVE_SET) {
