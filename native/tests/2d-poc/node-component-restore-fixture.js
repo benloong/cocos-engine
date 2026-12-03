@@ -214,6 +214,36 @@ function installNodeComponentRestoreFixture(cc, mode) {
         }));
         check(stagedFailure.error === sentinel && rawStaged === undefined, 'rollback clears raw staging and retains the exception');
         const writable = call('writable-view', () => host.getWritableComponents());
+        const writableDescriptor = Object.getOwnPropertyDescriptor(cc.Node.prototype, 'getWritableComponents');
+        const readWritable = writableDescriptor.value;
+        results.push({ writableGetter: [writableDescriptor.enumerable, writableDescriptor.configurable, writableDescriptor.writable,
+            readWritable.name, readWritable.length, Reflect.ownKeys(readWritable).map(String), Function.prototype.toString.call(readWritable)] });
+        check(call('writable-borrowed-view', () => Reflect.apply(readWritable, { _shellState(slot) {
+            check(slot === 0, 'borrowed writable view probes the staged slot');
+            return wide;
+        } }, [])) === wide, 'borrowed writable view retains the raw staged value');
+        check(attempt('writable-view-raw-error', () => Reflect.apply(readWritable, { _shellState() { throw sentinel; } }, [])).error === sentinel,
+            'writable view propagates the original staged getter exception');
+        const previousNumberState = Object.getOwnPropertyDescriptor(Number.prototype, '_shellState');
+        Object.defineProperty(Number.prototype, '_shellState', { configurable: true, value(slot) {
+            'use strict';
+            check(this === 42 && slot === 0, 'borrowed writable view uses the primitive receiver');
+            return sentinel;
+        } });
+        try {
+            check(call('writable-primitive-view', () => Reflect.apply(readWritable, 42, [])) === sentinel, 'primitive receiver returns the raw staged symbol');
+        } finally {
+            if (previousNumberState) Object.defineProperty(Number.prototype, '_shellState', previousNumberState);
+            else Reflect.deleteProperty(Number.prototype, '_shellState');
+        }
+        function ViewTarget() {}
+        const constructed = {};
+        ViewTarget.prototype._shellState = function (slot) {
+            check(slot === 0 && Object.getPrototypeOf(this) === ViewTarget.prototype, 'writable view uses the supplied newTarget');
+            return constructed;
+        };
+        check(call('writable-construct-view', () => Reflect.construct(readWritable, [], ViewTarget)) === constructed,
+            'constructible writable view returns the staged object');
         const descriptors = ['push', 'splice'].map(name => { const value = Object.getOwnPropertyDescriptor(writable, name); return [value.enumerable, value.writable, value.configurable, value.value.length, value.value.name]; });
         for (const method of [writable.push, writable.splice]) {
             check(Object.getPrototypeOf(method) === Function.prototype && !Object.hasOwn(method, 'prototype'), 'writable edits retain their function shape');

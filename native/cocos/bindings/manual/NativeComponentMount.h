@@ -115,5 +115,7 @@ struct WritableComponentAdapters {
 };
 
 bool getWritableComponentList(const se::Value &node, const WritableComponentAdapters &adapters, ComponentListResult &result);
+bool installWritableComponentList(const se::Value &prototype, const se::Value &descriptors, const se::Value &legacy,
+                                  const WritableComponentAdapters &adapters);
 
 } // namespace cc::bindings

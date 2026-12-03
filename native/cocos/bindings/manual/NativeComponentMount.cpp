@@ -613,17 +613,13 @@ bool addRequiredComponentCallback(se::State &state) {
 }
 SE_BIND_FUNC(addRequiredComponentCallback)
 
-bool createComponentCallback(const Value &callback, const Value &captures, const char *name, Value &result, uint32_t length = 1, bool project = false) {
-    Value handler, reader, bound, target;
-    // Each callable has its own nonconstructible target and receives a VM-owned argument array.
+bool bindComponentCallback(const Value &callback, const Value &captures, const Value &target, Value &result, bool project) {
+    Value handler, reader, bound;
     const se::ValueArray bindArgs{Value::Undefined, captures};
     if (!addition.create.toObject()->call({Value::Null}, nullptr, &handler) ||
         !addition.create.toObject()->call({Value::Null}, nullptr, &reader) ||
         !addition.bind.toObject()->call(bindArgs, callback.toObject(), &bound) ||
-        !reader.toObject()->defineOwnProperty("apply", bound) ||
-        !addition.bind.toObject()->call({Value::Undefined}, addition.unaryTarget.toObject(), &target) ||
-        !target.toObject()->defineOwnProperty("name", Value(name), false, false, true) ||
-        (length != 1 && !target.toObject()->defineOwnProperty("length", Value(length), false, false, true))) return false;
+        !reader.toObject()->defineOwnProperty("apply", bound)) return false;
     // The inner trap keeps the outer receiver and argument array in the VM.
     se::HandleObject invoke(se::Object::createObjectWithConstructor(addition.proxy.toObject(), {addition.unaryTarget, reader}));
     if (!invoke) return false;
@@ -638,6 +634,14 @@ bool createComponentCallback(const Value &callback, const Value &captures, const
     if (!proxy) return false;
     result.setObject(proxy, true);
     return true;
+}
+
+bool createComponentCallback(const Value &callback, const Value &captures, const char *name, Value &result, uint32_t length = 1, bool project = false) {
+    Value target;
+    return addition.bind.toObject()->call({Value::Undefined}, addition.unaryTarget.toObject(), &target) &&
+           target.toObject()->defineOwnProperty("name", Value(name), false, false, true) &&
+           (length == 1 || target.toObject()->defineOwnProperty("length", Value(length), false, false, true)) &&
+           bindComponentCallback(callback, captures, target, result, project);
 }
 
 bool addRequiredComponents(const ComponentAddition &ops, const Value &node, const Value &type) {
@@ -784,19 +788,27 @@ bool readAdditionDescriptor(const Value &descriptor, Value &method) {
     return addition.hasOwn.toObject()->call({Value("value")}, descriptor.toObject(), &own) &&
            (!own.toBoolean() || descriptor.toObject()->getProperty("value", &method));
 }
+
+bool readReplaceableNodeMethod(const Value &prototype, const Value &descriptors, const Value &name, Value &actual, bool &replaceable) {
+    Value expected, previous, current, configurable;
+    if (!addition.get.toObject()->call({descriptors, name}, nullptr, &expected)) return false;
+    if (!expected.isObject()) return true;
+    if (!addition.describe.toObject()->call({prototype, name}, nullptr, &actual) ||
+        !readAdditionDescriptor(expected, previous) || !readAdditionDescriptor(actual, current)) return false;
+    if (!sameComponentMethod(previous, current)) return true;
+    if (!actual.toObject()->getProperty("configurable", &configurable)) return false;
+    replaceable = configurable.toBoolean();
+    return true;
+}
 } // namespace
 
 bool installNodeComponentAddition(const Value &prototype, const Value &descriptors, const Value &setup,
                                   const NodeAdditionAdapters &adapters) {
     const Value name("addComponent");
-    Value expected, actual, previous, current, configurable;
-    if (!addition.get.toObject()->call({descriptors, name}, nullptr, &expected)) return false;
-    if (!expected.isObject()) return true;
-    if (!addition.describe.toObject()->call({prototype, name}, nullptr, &actual) ||
-        !readAdditionDescriptor(expected, previous) || !readAdditionDescriptor(actual, current)) return false;
-    if (!previous.isObject() || !current.isObject() || !previous.toObject()->strictEquals(current.toObject())) return true;
-    if (!actual.toObject()->getProperty("configurable", &configurable)) return false;
-    if (!configurable.toBoolean()) return true;
+    Value actual;
+    bool replaceable = false;
+    if (!readReplaceableNodeMethod(prototype, descriptors, name, actual, replaceable)) return false;
+    if (!replaceable) return true;
     se::HandleObject functions(se::Object::createPlainObject());
     Value callback, replacement, installed;
     if (!functions || !functions->defineFunction("addComponent", _SE(dispatchNodeAddition)) ||
@@ -1388,7 +1400,40 @@ bool dispatchWritableComponentEdit(se::State &state) {
            projectSlotValue(addition.get, result, state.rval());
 }
 SE_BIND_FUNC(dispatchWritableComponentEdit)
+
+bool dispatchWritableComponentView(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 4 || !args[3].isObject() || !writableAdapters) return false;
+    Value node;
+    if (!args[3].toObject()->getArrayElement(1, &node)) return false;
+    if (!node.isObject()) {
+        // Project the original target, receiver and arguments as a single call.
+        state.rval() = args[3];
+        return true;
+    }
+    ComponentListResult result;
+    return getWritableComponentList(node, *writableAdapters, result) && ensureComponentSlot(result) &&
+           projectSlotValue(addition.get, result.slot, state.rval());
+}
+SE_BIND_FUNC(dispatchWritableComponentView)
 } // namespace
+
+bool installWritableComponentList(const Value &prototype, const Value &descriptors, const Value &legacy,
+                                  const WritableComponentAdapters &adapters) {
+    const Value name("getWritableComponents");
+    Value actual;
+    bool replaceable = false;
+    if (!readReplaceableNodeMethod(prototype, descriptors, name, actual, replaceable)) return false;
+    if (!replaceable) return true;
+
+    se::HandleObject functions(se::Object::createPlainObject());
+    Value callback, replacement, installed;
+    if (!functions || !functions->defineFunction("view", _SE(dispatchWritableComponentView)) ||
+        !functions->getProperty("view", &callback) || !bindComponentCallback(callback, Value::Undefined, legacy, replacement, true) ||
+        !actual.toObject()->defineOwnProperty("value", replacement)) return false;
+    writableAdapters = &adapters;
+    return addition.define.toObject()->call({prototype, name, actual}, nullptr, &installed) && installed.toBoolean();
+}
 
 bool getWritableComponentList(const Value &node, const WritableComponentAdapters &adapters, ComponentListResult &result) {
     ComponentCalls ops(adapters.operations, adapters.raiseTypeError);

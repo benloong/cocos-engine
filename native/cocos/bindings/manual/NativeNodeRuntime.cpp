@@ -8324,6 +8324,19 @@ const cc::bindings::WritableComponentAdapters& writableComponentAdapters() {
     return adapters;
 }
 
+bool installWritableComponentView(Object prototype, Object descriptors) {
+    if (!componentClassOperations.isObject()) {
+        return installMember(prototype, descriptors, "getWritableComponents", COMPONENT_WRITABLE, 0, false, NO_SETTER, {}, false, true);
+    }
+    Value fallback;
+    if (!make(COMPONENT_WRITABLE, "", 0, {}, fallback, true, true, false)) return false;
+    se::Value owner, snapshot, target;
+    root(prototype, owner);
+    root(descriptors, snapshot);
+    root(fallback, target);
+    return cc::bindings::installWritableComponentList(owner, snapshot, target, writableComponentAdapters());
+}
+
 bool componentRestoreCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
@@ -13877,7 +13890,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 Value original, body, proxy;
                 if (!get(restore, entry.first, original) || !make(entry.second, "", entry.second == COMPONENT_RESTORE_MOUNT ? 2 : 1, {}, body, true) || !publicUtilityProxy(original, body, proxy) || !tagAssetMethod(original, entry.second, {}) || !methods->CreateDataProperty(context(), key(entry.first), proxy).FromMaybe(false)) return false;
             }
-            if (!packet->CreateDataProperty(context(), key("restore"), methods).FromMaybe(false) || !installMember(type.As<v8::Object>(), statics.As<v8::Object>(), "_withComponentRestore", COMPONENT_RESTORE_SCOPE, 1, false, NO_SETTER, {}, false, true) || !installMember(proto, snapshot, "getWritableComponents", COMPONENT_WRITABLE, 0, false, NO_SETTER, {}, false, true) || !installMember(proto, snapshot, "_instantiate", NODE_INSTANTIATE, 2, false, NO_SETTER, {}, false, true)) return false;
+            if (!packet->CreateDataProperty(context(), key("restore"), methods).FromMaybe(false) || !installMember(type.As<v8::Object>(), statics.As<v8::Object>(), "_withComponentRestore", COMPONENT_RESTORE_SCOPE, 1, false, NO_SETTER, {}, false, true) || !installWritableComponentView(proto, snapshot) || !installMember(proto, snapshot, "_instantiate", NODE_INSTANTIATE, 2, false, NO_SETTER, {}, false, true)) return false;
             response = packet;
         }
         Value componentDescriptor, componentGetter;
