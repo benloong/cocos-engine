@@ -93,6 +93,9 @@ function installComponentPublicAPIFixture(cc, mode) {
             }); save(name);
         }
         const enabled = Object.getOwnPropertyDescriptor(proto, 'enabled');
+        check(enabled.get.name === 'get enabled' && enabled.set.name === 'set enabled' &&
+            enabled.get.length === 0 && enabled.set.length === 1 && enabled.configurable && !enabled.enumerable,
+        'prototype enabled accessor shape');
         const local = { _enabled: true, get node() { trace.push('node'); return { get activeInHierarchy() { trace.push('active'); return false; } }; } };
         call('enabled-same', () => { check(enabled.set.call(local, true) === undefined && enabled.get.call(local), 'same enabled return and state'); }); check(!trace.length, 'same enabled short-circuit'); save('enabled-same');
         call('enabled-local', () => { check(enabled.set.call(local, token) === undefined && local._enabled === token, 'unmounted borrowed setter retains value'); }); check(trace.join() === 'node,active', 'enabled write before active read'); save('enabled-local');
@@ -107,9 +110,50 @@ function installComponentPublicAPIFixture(cc, mode) {
         } finally {
             for (const name of ['enableComp', 'disableComp']) { if (descriptors[name]) Object.defineProperty(scheduler, name, descriptors[name]); else delete scheduler[name]; }
         }
+        call('enabled-raw-equality', () => {
+            const wideZero = 1n << 220n;
+            const value = { _enabled: 0n, get node() { trace.push('node'); return { activeInHierarchy: false }; } };
+            check(enabled.set.call(value, wideZero, raw) === undefined && enabled.get.call(value) === wideZero, 'wide value differs from zero');
+            check(enabled.set.call(value, wideZero) === undefined, 'identical wide value');
+            value._enabled = -0;
+            check(enabled.set.call(value, 0) === undefined && Object.is(value._enabled, -0), 'signed zero compares equal');
+            value._enabled = NaN;
+            check(enabled.set.call(value, NaN) === undefined && Number.isNaN(value._enabled), 'NaN still writes');
+        });
+        check(trace.join() === 'node,node', 'strict equality determines writes'); save('enabled-raw-equality');
+        const priorEnabled = Object.getOwnPropertyDescriptor(Symbol.prototype, '_enabled');
+        const priorNode = Object.getOwnPropertyDescriptor(Symbol.prototype, 'node');
+        try {
+            Object.defineProperty(Symbol.prototype, '_enabled', { configurable: true,
+                get() { 'use strict'; check(this === raw, 'strict borrowed getter'); trace.push('get'); return false; },
+                set(value) { 'use strict'; check(this === raw && value === wide, 'strict borrowed setter and value'); trace.push('set'); },
+            });
+            Object.defineProperty(Symbol.prototype, 'node', { configurable: true, get() {
+                'use strict'; check(this === raw, 'strict borrowed node lookup'); trace.push('node'); return { activeInHierarchy: false };
+            } });
+            call('enabled-primitive', () => {
+                check(enabled.get.call(raw) === false && enabled.set.call(raw, wide) === undefined, 'primitive enabled accessor');
+            });
+            check(trace.join() === 'get,get,set,node', 'borrowed setter before node lookup'); save('enabled-primitive');
+        } finally {
+            if (priorEnabled) Object.defineProperty(Symbol.prototype, '_enabled', priorEnabled); else delete Symbol.prototype._enabled;
+            if (priorNode) Object.defineProperty(Symbol.prototype, 'node', priorNode); else delete Symbol.prototype.node;
+        }
+        const blocked = { get _enabled() { return false; }, get node() { check(false, 'readonly setter reads node'); } };
+        const blockedError = attempt('enabled-readonly', () => enabled.set.call(blocked, true)).error;
+        check(blockedError instanceof TypeError && blockedError.message === 'Readonly Node runtime field', 'strict readonly error');
+        save('enabled-readonly');
         const flags = Object.getOwnPropertyDescriptor(proto, '_isOnLoadCalled').get;
         call('load-state', () => { check(flags.call({ _objFlags: { [Symbol.toPrimitive](hint) { trace.push(hint); return 0x4001; } } }) === 0x4000, 'load mask and coercion'); }); check(trace.join() === 'number', 'bitwise number hint'); save('load-state');
-        check(attempt('load-state-error', () => flags.call({ _objFlags: 1n })).error instanceof TypeError, 'mixed BigInt bitwise error'); save('load-state-error');
+        const bigintError = attempt('load-state-error', () => flags.call({ _objFlags: 1n })).error;
+        check(bigintError instanceof TypeError, 'mixed BigInt bitwise error'); trace.push(bigintError.message); save('load-state-error');
+        call('load-state-wrap', () => {
+            check(flags.call({ _objFlags: 2 ** 32 + 0x4000 + 0.75 }) === 0x4000 &&
+                flags.call({ _objFlags: -0x4000 }) === 0x4000 &&
+                flags.call({ _objFlags: Infinity }) === 0, 'ToInt32 wrapping and truncation');
+        }); save('load-state-wrap');
+        check(attempt('load-state-coercion-error', () => flags.call({ _objFlags: { valueOf() { throw raw; } } })).error === raw,
+            'original conversion exception'); save('load-state-coercion-error');
         call('script-asset', () => { check(Object.getOwnPropertyDescriptor(proto, '__scriptAsset').get.call(null) === null, 'script asset placeholder'); }); save('script-asset');
         call('render-scene', () => { check(proto._getRenderScene.call({ node: { scene: { renderScene: token } } }) === token, 'node render scene'); }); save('render-scene');
         let reads = 0;

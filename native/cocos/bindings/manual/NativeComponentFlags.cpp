@@ -4,6 +4,7 @@
 
 #if defined(CC_NATIVE_COMPONENT_API)
     #include <array>
+    #include <string_view>
     #include "bindings/manual/NativeComponentMount.h"
     #include "bindings/manual/jsb_scene_manual.h"
     #include "core/component/Component.h"
@@ -60,6 +61,7 @@ struct FlagAccessors {
     se::Value callFunction;
     se::Value boolean;
     se::Value box;
+    se::Value int32;
     se::Value isUndefined;
     se::Value sameValue;
     ComponentGetter node{"getNode"};
@@ -403,6 +405,18 @@ bool makeStrictCall(const Value &method, const Value &receiverSlot, const Value 
     return true;
 }
 
+bool writeStrictProperty(const Value &receiver, const char *name, const Value &value,
+                         bool (*raiseTypeError)(const char *)) {
+    se::HandleObject arguments(se::Object::createArrayObject(4));
+    Value target, written;
+    if (!arguments ||
+        !accessors.reflectApply.toObject()->call({accessors.box, Value::Undefined, receiver}, nullptr, &target) ||
+        !arguments->defineOwnProperty("0", target) || !arguments->defineOwnProperty("1", Value(name)) ||
+        !copySlotValue(value, Value(arguments), "2") || !copySlotValue(receiver, Value(arguments), "3") ||
+        !accessors.reflectApply.toObject()->call({accessors.reflectSet, Value::Undefined, Value(arguments)}, nullptr, &written)) return false;
+    return (written.isBoolean() && written.toBoolean()) || raiseTypeError("Readonly Node runtime field");
+}
+
 bool makeRestoredStateCall(const Value &state, const char *name, const Value &arguments, Value &invocation,
                            bool (*raiseTypeError)(const char *)) {
     Value map, slot, method;
@@ -536,6 +550,18 @@ bool prepareComponentForwarding(se::State &s) {
     se::HandleObject receiver(se::Object::createArrayObject(1));
     Value target, slot, method, parameters;
     if (!receiver || !copyArgument(args[3], "1", Value(receiver), "0")) return false;
+    if (name == "enabled") {
+        return captureStrictProperty(Value(receiver), "_enabled", slot, raiseTypeError) &&
+               projectSlotValue(accessors.reflectGet, slot, s.rval());
+    }
+    if (name == "_isOnLoadCalled") {
+        Value converted, flags;
+        if (!captureStrictProperty(Value(receiver), "_objFlags", slot, raiseTypeError) ||
+            !accessors.reflectApply.toObject()->call({accessors.int32, Value::Undefined, slot}, nullptr, &converted) ||
+            !readProperty(converted, "0", flags) || !flags.isNumber()) return false;
+        ComponentAccessorValue loaded{Value(flags.toInt32() & static_cast<int32_t>(CCObject::Flags::IS_ON_LOAD_CALLED))};
+        return projectStateGetter(loaded, s.rval());
+    }
     if (name == "_getRenderScene") {
         bool overridden = false;
         if (!captureStrictProperty(Value(receiver), "_sceneGetter", slot, raiseTypeError) ||
@@ -562,6 +588,40 @@ bool prepareComponentForwarding(se::State &s) {
     return makeStrictCall(method, target, parameters, s.rval());
 }
 SE_BIND_FUNC(prepareComponentForwarding)
+
+bool writeDefaultComponentEnabled(se::State &s) {
+    const auto &args = s.args();
+    if (args.size() != 4 || !args[0].isObject() || !args[3].isObject() || !accessors.stateOperations) return false;
+    const auto raiseTypeError = accessors.stateOperations->raiseTypeError;
+    se::HandleObject receiver(se::Object::createArrayObject(1));
+    Value supplied, enabled, current, node, active;
+    bool same = false;
+    bool inHierarchy = false;
+    if (!receiver || !copyArgument(args[3], "1", Value(receiver), "0") ||
+        !args[3].toObject()->getArrayElement(2, &supplied) || !supplied.isObject() ||
+        !firstSetterArgument(supplied, enabled) ||
+        !captureStrictProperty(Value(receiver), "_enabled", current, raiseTypeError) ||
+        !sameEnabledValue({current, true}, enabled, same)) return false;
+    if (same) return true;
+    if (!writeStrictProperty(Value(receiver), "_enabled", enabled, raiseTypeError) ||
+        !captureStrictProperty(Value(receiver), "node", node, raiseTypeError) ||
+        !captureStrictProperty(node, "activeInHierarchy", active, raiseTypeError) ||
+        !slotTruthy(active, inHierarchy)) return false;
+    if (!inHierarchy) return true;
+
+    Value legacy, director, scheduler, slot, method, invocation;
+    bool enabling = false;
+    if (!captureProperty(args[0], "legacy", legacy) ||
+        !captureStrictProperty(legacy, "director", director, raiseTypeError) ||
+        !captureStrictProperty(director, "_compScheduler", scheduler, raiseTypeError) ||
+        !slotTruthy(enabled, enabling) ||
+        !captureStrictProperty(scheduler, enabling ? "enableComp" : "disableComp", slot, raiseTypeError) ||
+        !slot.toObject()->getArrayElement(0, &method)) return false;
+    if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+    return makeStrictCall(method, scheduler, Value(receiver), invocation) &&
+           accessors.reflectApply.toObject()->call({accessors.reflectApply, Value::Undefined, invocation}, nullptr);
+}
+SE_BIND_FUNC(writeDefaultComponentEnabled)
 
 bool prepareStateSetter(se::State &s) {
     using Property = ComponentStateProperty;
@@ -623,22 +683,28 @@ bool initializeGetterProjection(const Value &arrayPrototype) {
     return se::ScriptEngine::getInstance()->evalString(raise, 0, &accessors.raiseTypeError, "jsb/component-accessor-error.js");
 }
 
-bool createStateSetterHandler(ComponentStateProperty kind, const Value &state, const Value &native, Value &handler) {
-    se::HandleObject packet(se::Object::createPlainObject());
-    Value call, trap;
-    if (!packet || !packet->defineOwnProperty("kind", Value(static_cast<uint32_t>(kind))) ||
-        !packet->defineOwnProperty("native", native) || !packet->defineOwnProperty("state", state) ||
-        !accessors.bind.toObject()->call({Value::Undefined, Value(packet)}, accessors.prepareSetter.toObject(), &call) ||
-        !accessors.create.toObject()->call({Value::Null}, nullptr, &trap) || !trap.toObject()->defineOwnProperty("apply", call)) return false;
+bool createStrictSetterHandler(const Value &call, Value &handler) {
+    Value trap;
+    if (!accessors.create.toObject()->call({Value::Null}, nullptr, &trap) ||
+        !trap.toObject()->defineOwnProperty("apply", call)) return false;
     se::HandleObject prepare(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {accessors.setterTarget, trap}));
     return prepare && accessors.create.toObject()->call({Value::Null}, nullptr, &handler) &&
            handler.toObject()->defineOwnProperty("apply", Value(prepare));
 }
 
-bool instantiateStateSetter(const Value &handler, Value &setter) {
+bool createStateSetterHandler(ComponentStateProperty kind, const Value &state, const Value &native, Value &handler) {
+    se::HandleObject packet(se::Object::createPlainObject());
+    Value call;
+    return packet && packet->defineOwnProperty("kind", Value(static_cast<uint32_t>(kind))) &&
+           packet->defineOwnProperty("native", native) && packet->defineOwnProperty("state", state) &&
+           accessors.bind.toObject()->call({Value::Undefined, Value(packet)}, accessors.prepareSetter.toObject(), &call) &&
+           createStrictSetterHandler(call, handler);
+}
+
+bool instantiateStateSetter(const Value &handler, Value &setter, const char *name = "set") {
     Value target;
     if (!bindTarget(accessors.setterTarget, target) ||
-        !target.toObject()->defineOwnProperty("name", Value("set"), false, false, true)) return false;
+        !target.toObject()->defineOwnProperty("name", Value(name), false, false, true)) return false;
     se::HandleObject proxy(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {target, handler}));
     if (!proxy) return false;
     setter.setObject(proxy, true);
@@ -798,22 +864,34 @@ bool rememberComponentGetters(se::Object *prototype) {
 }
 
 namespace {
-bool selectComponentMember(const Value &prototype, const Value &descriptors, const char *property,
-                           const char *slot, Value &selectedDescriptor) {
-    const Value name(property);
-    Value expected, current, original, selected, configurable, own;
-    if (!readProperty(descriptors, property, expected)) return false;
-    if (!expected.isObject()) return true;
-    if (!accessors.descriptor.toObject()->call({prototype, name}, nullptr, &current)) return false;
-    if (!current.isObject()) return true;
+bool matchesComponentSlot(const Value &expected, const Value &current, const char *slot, bool &matches) {
+    Value own, original, selected;
+    matches = false;
     if (!accessors.hasOwn.toObject()->call({Value(slot)}, expected.toObject(), &own)) return false;
     if (!own.toBoolean()) return true;
     if (!accessors.hasOwn.toObject()->call({Value(slot)}, current.toObject(), &own)) return false;
     if (!own.toBoolean()) return true;
     if (!expected.toObject()->getProperty(slot, &original) || !current.toObject()->getProperty(slot, &selected)) return false;
-    if (!original.isObject() || !selected.isObject() || !original.toObject()->strictEquals(selected.toObject())) return true;
+    matches = original.isObject() && selected.isObject() && original.toObject()->strictEquals(selected.toObject());
+    return true;
+}
+
+bool selectComponentMember(const Value &prototype, const Value &descriptors, const char *property,
+                           const char *slot, Value &selectedDescriptor, Value *expectedDescriptor = nullptr) {
+    const Value name(property);
+    Value expected, current, configurable;
+    if (!readProperty(descriptors, property, expected)) return false;
+    if (!expected.isObject()) return true;
+    if (!accessors.descriptor.toObject()->call({prototype, name}, nullptr, &current)) return false;
+    if (!current.isObject()) return true;
+    bool matches = false;
+    if (!matchesComponentSlot(expected, current, slot, matches)) return false;
+    if (!matches) return true;
     if (!current.toObject()->getProperty("configurable", &configurable)) return false;
-    if (configurable.isBoolean() && configurable.toBoolean()) selectedDescriptor = current;
+    if (configurable.isBoolean() && configurable.toBoolean()) {
+        selectedDescriptor = current;
+        if (expectedDescriptor) *expectedDescriptor = expected;
+    }
     return true;
 }
 
@@ -834,30 +912,45 @@ bool installComponentGetter(const Value &prototype, const Value &descriptors, co
 }
 } // namespace
 
-bool installComponentForwarding(const Value &prototype, const Value &descriptors,
-                                const ComponentStateOperations &operations) {
+bool installComponentPublicAdapters(const Value &prototype, const Value &descriptors, const Value &state,
+                                    const ComponentStateOperations &operations) {
     accessors.stateOperations = &operations;
     se::HandleObject callbacks(se::Object::createPlainObject());
-    Value prepare;
+    Value prepare, write, type, convert;
+    auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
     if (!callbacks || !callbacks->defineFunction("prepare", _SE(prepareComponentForwarding)) ||
-        !getFunction(callbacks, "prepare", prepare)) return false;
+        !callbacks->defineFunction("writeEnabled", _SE(writeDefaultComponentEnabled)) ||
+        !getFunction(callbacks, "prepare", prepare) || !getFunction(callbacks, "writeEnabled", write) ||
+        !getFunction(global, "Int32Array", type) || !getFunction(type.toObject(), "of", convert) ||
+        !accessors.bind.toObject()->call({type}, convert.toObject(), &accessors.int32)) return false;
     const auto install = [&](const char *name, const char *slot, const char *displayName, uint32_t length) {
-        Value descriptor;
-        if (!selectComponentMember(prototype, descriptors, name, slot, descriptor)) return false;
+        const bool enabled = std::string_view(name) == "enabled";
+        Value descriptor, expected;
+        if (!selectComponentMember(prototype, descriptors, name, slot, descriptor, enabled ? &expected : nullptr)) return false;
         if (!descriptor.isObject()) return true;
         Value bound, handler, replacement, defined;
-        return accessors.bind.toObject()->call({Value::Undefined, Value(name)}, prepare.toObject(), &bound) &&
-               createProjectedGetterHandler(bound, handler) &&
-               instantiateStateGetter(handler, displayName, replacement, length) &&
-               descriptor.toObject()->defineOwnProperty(slot, replacement) &&
-               accessors.reflectDefine.toObject()->call({prototype, Value(name), descriptor}, nullptr, &defined) &&
+        if (!accessors.bind.toObject()->call({Value::Undefined, Value(name)}, prepare.toObject(), &bound) ||
+            !createProjectedGetterHandler(bound, handler) ||
+            !instantiateStateGetter(handler, displayName, replacement, length) ||
+            !descriptor.toObject()->defineOwnProperty(slot, replacement)) return false;
+        if (enabled) {
+            bool matched = false;
+            if (!matchesComponentSlot(expected, descriptor, "set", matched)) return false;
+            if (matched && (!accessors.bind.toObject()->call({Value::Undefined, state}, write.toObject(), &bound) ||
+                            !createStrictSetterHandler(bound, handler) ||
+                            !instantiateStateSetter(handler, replacement, "set enabled") ||
+                            !descriptor.toObject()->defineOwnProperty("set", replacement))) return false;
+        }
+        return accessors.reflectDefine.toObject()->call({prototype, Value(name), descriptor}, nullptr, &defined) &&
                defined.isBoolean() && defined.toBoolean();
     };
     for (const char *name : {"addComponent", "getComponent", "getComponents", "getComponentInChildren", "getComponentsInChildren"}) {
         if (!install(name, "value", name, 1)) return false;
     }
     return install("_getRenderScene", "value", "_getRenderScene", 0) &&
-           install("__scriptAsset", "get", "get __scriptAsset", 0);
+           install("__scriptAsset", "get", "get __scriptAsset", 0) &&
+           install("enabled", "get", "get enabled", 0) &&
+           install("_isOnLoadCalled", "get", "get _isOnLoadCalled", 0);
 }
 
 bool installComponentHierarchyGetter(const Value &prototype, const Value &descriptors) {
@@ -951,13 +1044,7 @@ bool deliverComponentActivationError(const Value &state, const Value &thrown,
     if (target.isUndefined() &&
         !accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, caller}, nullptr, &undefined)) return false;
     if (target.isNull() || undefined.toBoolean()) return raiseTypeError("Cannot convert undefined or null to object");
-    se::HandleObject args(se::Object::createArrayObject(4));
-    Value boxed, written;
-    if (!args || !accessors.reflectApply.toObject()->call({accessors.box, Value::Undefined, caller}, nullptr, &boxed) ||
-        !args->defineOwnProperty("0", boxed) || !args->defineOwnProperty("1", Value("error")) ||
-        !copySlotValue(thrown, Value(args), "2") || !copySlotValue(caller, Value(args), "3") ||
-        !accessors.reflectApply.toObject()->call({accessors.reflectSet, Value::Undefined, Value(args)}, nullptr, &written)) return false;
-    return (written.isBoolean() && written.toBoolean()) || raiseTypeError("Readonly Node runtime field");
+    return writeStrictProperty(caller, "error", thrown, raiseTypeError);
 }
 
 bool reportComponentActivationFailure(const Value &state, const Value &arguments, bool (*raiseTypeError)(const char *)) {
