@@ -666,6 +666,15 @@ bool throwAdditionException(const ComponentAddition &ops, const char *name, cons
     return ops.adapters.throwDiagnostic(exception);
 }
 
+bool constructDiagnostic(const ComponentCalls &ops, const char *name, const Value &message, Value &exception) {
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    Value constructor, arguments;
+    return ops.member(global, Value::Undefined, name, constructor) &&
+           makeArgumentArray({Value::Undefined, message, Value::Undefined}, arguments) &&
+           copyAdditionValue(constructor, "0", arguments, "0") && copyAdditionValue(constructor, "0", arguments, "2") &&
+           ops.evaluate(ops.apply, {Value::Undefined, addition.construct, Value::Undefined, arguments}, "capture", exception);
+}
+
 bool nodeAdditionError(const ComponentAddition &ops, const Value &setup, int code, const Value *name = nullptr) {
     bool debug = false;
     Value message;
@@ -848,16 +857,19 @@ bool addNodeComponent(const ComponentAddition &ops, const Value &setup, const Va
         if (!created) return false;
         instance.setObject(created, true);
     }
-    if (!ops.read(setup, "queryIntrinsics", intrinsics)) return false;
+    if (!ops.read(setup, "queryIntrinsics", intrinsics) ||
+        (!instanceSlot.isObject() && !makeArgumentArray({instance}, instanceSlot))) return false;
     if (!intrinsics.isObject() || !instance.isObject()) {
-        if (!instanceSlot.isObject()) {
-            se::HandleObject value(se::Object::createArrayObject(1));
-            if (!value || !value->defineOwnProperty("0", instance)) return false;
-            instanceSlot.setObject(value, true);
-        }
         return ops.adapters.finishLegacy(setup, node, type, direct, editor, intrinsics, instanceSlot, result);
     }
-    if (!validateConstructedComponent(intrinsics, instance, type) || !ops.adapters.commitMount(node, instance) ||
+    bool matches = false;
+    if (!matchesComponentInstance(intrinsics, instanceSlot, type, matches)) return false;
+    if (!matches) {
+        Value message, exception;
+        return makeArgumentArray({Value("Component constructor returned a different type")}, message) &&
+               constructDiagnostic(ops, "TypeError", message, exception) && ops.adapters.throwDiagnostic(exception);
+    }
+    if (!ops.adapters.commitMount(node, instance) ||
         !notifyAddedComponent(ops, setup, node, instance, direct, editor)) return false;
     result = instance;
     return true;
@@ -1018,16 +1030,12 @@ bool createRestoredComponentValidator(const Value &node, const ComponentReplacem
 
 bool raiseRestoreDiagnostic(const ComponentCalls &ops, const ComponentRestoreAdapters &adapters, const Value &node,
                             const char *prefix) {
-    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
     const Value beginning(prefix);
-    Value nameSlot, name, primitive, receiver, message, constructor, arguments, exception;
+    Value nameSlot, name, primitive, receiver, message, exception;
     return ops.member(node, Value::Undefined, "name", nameSlot) && nameSlot.toObject()->getArrayElement(0, &name) &&
            getComponentPrimitive(ops, name, nameSlot, "default", primitive) && makeArgumentArray({beginning}, receiver) &&
            ops.invokeWithSlots(addition.concat, beginning, receiver, primitive, "capture", message) &&
-           ops.member(global, Value::Undefined, "Error", constructor) &&
-           makeArgumentArray({Value::Undefined, message, Value::Undefined}, arguments) &&
-           copyAdditionValue(constructor, "0", arguments, "0") && copyAdditionValue(constructor, "0", arguments, "2") &&
-           ops.evaluate(ops.apply, {Value::Undefined, addition.construct, Value::Undefined, arguments}, "capture", exception) &&
+           constructDiagnostic(ops, "Error", message, exception) &&
            adapters.throwScriptValue(exception);
 }
 

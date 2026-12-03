@@ -170,6 +170,31 @@ function installNodeAddComponentFixture(cc, mode) {
         const wrong = attempt('wrong-return', () => host.addComponent(Wrong));
         check(wrong.error instanceof TypeError && wrong.error.message === 'Component constructor returned a different type', 'wrong returned type rejected'); sample('wrong-return');
         const previous = globalThis.TypeError;
+        const wrongResult = {};
+        const errorFactory = new Proxy(previous, {
+            construct(_target, args, newTarget) {
+                trace.push(['construct', args[0], args.length, newTarget === errorFactory]);
+                return wrongResult;
+            },
+        });
+        const beforeWrong = host.getComponents(cc.Component);
+        const errorProperty = Object.getOwnPropertyDescriptor(globalThis, 'TypeError');
+        try {
+            globalThis.TypeError = errorFactory;
+            check(attempt('wrong-return-error-constructor', () => host.addComponent(Wrong)).error === wrongResult, 'wrong return throws the constructed object');
+            check(JSON.stringify(trace) === JSON.stringify([['construct', 'Component constructor returned a different type', 1, true]]),
+                'wrong return constructs the current TypeError with one argument');
+            sample('wrong-return-error-constructor');
+            Object.defineProperty(globalThis, 'TypeError', { configurable: true, get() { trace.push('factory lookup'); throw raw; } });
+            check(attempt('wrong-return-error-lookup', () => host.addComponent(Wrong)).error === raw && trace.join() === 'factory lookup',
+                'wrong return propagates the original TypeError lookup failure');
+            sample('wrong-return-error-lookup');
+        } finally {
+            Object.defineProperty(globalThis, 'TypeError', errorProperty);
+        }
+        const afterWrong = host.getComponents(cc.Component);
+        check(afterWrong.length === beforeWrong.length && afterWrong.every((item, index) => item === beforeWrong[index]),
+            'wrong return leaves the mounted components unchanged');
         globalThis.TypeError = function () { trace.push(new.target ? 'construct-error' : 'call-error'); return raw; };
         let factory;
         try { factory = attempt('error-factory', () => host.addComponent(null)); } finally { globalThis.TypeError = previous; }
