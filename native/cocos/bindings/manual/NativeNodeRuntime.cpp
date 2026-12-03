@@ -1149,6 +1149,25 @@ bool error(const char* message) {
     isolate()->ThrowException(result);
     return false;
 }
+bool invokeActivationHookWithCaller(const se::Value& receiver, const char* name) {
+    v8::TryCatch catcher(isolate());
+    const bool ok = cc::bindings::invokeComponentActivationHook(receiver, name, fail);
+    if (!catcher.HasCaught()) return ok;
+
+    const auto thrown = catcher.Exception();
+    catcher.Reset();
+    Value state, caller;
+    // Deliver the exception before the activator unwinds its current transition.
+    if (get(js(componentState), "activationState", state) && get(state, "caller", caller)) {
+        if (truth(caller)) {
+            if (get(state, "caller", caller)) set(caller, "error", thrown);
+        } else {
+            isolate()->ThrowException(thrown);
+        }
+    }
+    if (catcher.HasCaught()) catcher.ReThrow();
+    return false;
+}
 bool activateComponent(const se::Value& arguments) {
     cc::bindings::ComponentActivationScope scope;
     if (!cc::bindings::beginComponentActivation(componentState, scope, fail)) return false;
@@ -13569,6 +13588,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             Value owner, snapshot;
             if (!get(activation, "prototype", owner) || !owner->IsObject() || !get(activation, "descriptors", snapshot) || !snapshot->IsObject() ||
                 !installMember(owner.As<v8::Object>(), snapshot.As<v8::Object>(), "activateComp", COMPONENT_ACTIVATE, 1, false, NO_SETTER, {}, true, true)) return false;
+            cc::bindings::configureComponentActivationHooks(invokeActivationHookWithCaller);
         }
         if (!get(setup, "prototype", prototype)) return false;
         if (prototype->IsObject()) {

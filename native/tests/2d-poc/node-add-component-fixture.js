@@ -110,6 +110,41 @@ function installNodeAddComponentFixture(cc, mode) {
         call('active-and-reentrant', () => active.addComponent(User));
         check(trace.join() === 'construct,user-added,dependency,dependency-added,load,enable', 'notification, reentry then load/enable'); sample('active-and-reentrant');
         if (native) {
+            const activationHost = node('activation hook');
+            activationHost.active = true;
+            director.getScene().addChild(activationHost);
+            class ActivationHook extends cc.Component {
+                onLoad() { trace.push('load'); throw raw; }
+                onEnable() { trace.push('unexpected enable'); }
+            }
+            check(attempt('activation-hook-error', () => activationHost.addComponent(ActivationHook)).error === raw &&
+                trace.join() === 'load', 'direct activation retains the hook error and stops before enable');
+            sample('activation-hook-error');
+            const errorDescriptor = Object.getOwnPropertyDescriptor(Object.prototype, 'error');
+            const replacement = Symbol('activation error setter');
+            try {
+                Object.defineProperty(Object.prototype, 'error', { configurable: true, set(error) {
+                    check(error === raw, 'activation error setter gets the original error');
+                    trace.push('error setter');
+                    throw replacement;
+                } });
+                check(attempt('activation-hook-error-setter', () => activationHost.addComponent(ActivationHook)).error === replacement &&
+                    trace.join() === 'load,error setter', 'activation error setter runs before propagation');
+                sample('activation-hook-error-setter');
+            } finally {
+                if (errorDescriptor) Object.defineProperty(Object.prototype, 'error', errorDescriptor);
+                else delete Object.prototype.error;
+            }
+            const overwrite = member => { member.onLoad = null; };
+            activationHost.on(cc.Node.EventType.COMPONENT_ADDED, overwrite);
+            try {
+                const changed = attempt('activation-hook-replaced', () => activationHost.addComponent(ActivationHook));
+                check(changed.error instanceof TypeError && changed.error.message === 'receiver.onLoad is not a function' && !trace.length,
+                    'activation uses the value installed by the mount notification');
+                sample('activation-hook-replaced');
+            } finally {
+                activationHost.off(cc.Node.EventType.COMPONENT_ADDED, overwrite);
+            }
             const frameHost = node('frame hook query');
             frameHost.active = true;
             director.getScene().addChild(frameHost);

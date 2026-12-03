@@ -1440,6 +1440,15 @@ bool notifyActivation(const se::Value &target, ActivationEvent event, bool value
 bool notifyComponent(cc::Component *component, ActivationEvent event, bool value) {
     const auto found = mountedReceivers.find(component);
     if (found == mountedReceivers.end()) return true;
+    #if defined(CC_NATIVE_DIRECTOR)
+    const bool reportsBatchError = value && (event == ActivationEvent::PRELOAD || event == ActivationEvent::LOAD);
+    if (activationEventCodes && !reportsBatchError && event <= ActivationEvent::DISABLE) {
+        se::AutoHandleScope scope;
+        bool handled = false;
+        const bool ok = cc::bindings::dispatchComponentActivationHook(found->second, activationEventName(event), handled);
+        if (handled) return ok;
+    }
+    #endif
     return notifyActivation(found->second, event, value);
 }
 
@@ -1489,6 +1498,9 @@ bool installComponentActivation(se::State &s) {
     // properties: original se cannot distinguish missing from failed lookup.
     activationEventCodes = args.size() == 3 && args[1].toDouble() == 1;
     tracksComponentTimers = args.size() == 3 && args[2].toBoolean();
+    #if defined(CC_NATIVE_DIRECTOR)
+    cc::bindings::configureComponentActivationHooks(nullptr);
+    #endif
     activationCallback.setObject(args[0].toObject(), true);
     cc::ScriptComponent::setActivationCallback(invokeScriptActivation);
     cc::NodeActivator::setRuntime(&activator);

@@ -39,6 +39,8 @@ struct FlagAccessors {
     se::Value generated;
     se::Value generatedActivation;
     bool (*activate)(se::State &){nullptr};
+    bool (*invokeActivationHook)(const se::Value &, const char *){nullptr};
+    bool dispatchActivationHooks{false};
     se::Value activationState;
     se::Value callerReader;
     se::Value callerWriter;
@@ -643,6 +645,42 @@ bool rememberComponentActivation(se::Object *node, bool (*callback)(se::State &)
     return getFunction(node, "_componentActivation", accessors.generatedActivation);
 }
 
+void configureComponentActivationHooks(bool (*invoke)(const Value &, const char *)) {
+    accessors.invokeActivationHook = invoke;
+}
+
+namespace {
+class ActivationHookScope {
+public:
+    explicit ActivationHookScope(bool dispatch) : _previous(accessors.dispatchActivationHooks) {
+        accessors.dispatchActivationHooks = dispatch;
+    }
+    ~ActivationHookScope() {
+        accessors.dispatchActivationHooks = _previous;
+    }
+
+private:
+    bool _previous;
+};
+} // namespace
+
+bool dispatchComponentActivationHook(const Value &receiver, const char *name, bool &handled) {
+    handled = accessors.dispatchActivationHooks && accessors.invokeActivationHook;
+    if (!handled) return true;
+    // Any activation entered by a user getter or hook has its own call context.
+    ActivationHookScope scope(false);
+    return accessors.invokeActivationHook(receiver, name);
+}
+
+bool invokeComponentActivationHook(const Value &receiver, const char *name, bool (*raiseTypeError)(const char *)) {
+    Value method;
+    if (!readProperty(receiver, name, method)) return false;
+    if (!method.isObject() || !method.toObject()->isFunction()) {
+        return raiseTypeError((ccstd::string("receiver.") + name + " is not a function").c_str());
+    }
+    return method.toObject()->call({}, receiver.toObject());
+}
+
 ComponentFlagInstallResult installComponentFlagProperty(const se::Value &receiver) {
     using Result = ComponentFlagInstallResult;
     se::Value global(se::ScriptEngine::getInstance()->getGlobalObject());
@@ -861,6 +899,7 @@ bool dispatchComponentActivation(const Value &arguments, ComponentAccessorValue 
             if (!arguments.toObject()->getArrayElement(i, &values[i])) return false;
         }
         se::State state(nullptr, values);
+        ActivationHookScope scope(true);
         accessors.activate(state);
         returned.value = state.rval();
         return true;

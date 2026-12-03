@@ -19,6 +19,9 @@ bool rememberComponentGetters(se::Object *prototype);
 bool installComponentHierarchyGetter(const se::Value &prototype, const se::Value &descriptors);
 bool isComponentHierarchyGetter(const se::Value &getter);
 bool rememberComponentActivation(se::Object *node, bool (*callback)(se::State &));
+void configureComponentActivationHooks(bool (*invoke)(const se::Value &, const char *));
+bool dispatchComponentActivationHook(const se::Value &receiver, const char *name, bool &handled);
+bool invokeComponentActivationHook(const se::Value &receiver, const char *name, bool (*raiseTypeError)(const char *));
 enum class ComponentFlagInstallResult { INSTALLED,
                                         NOT_CALLABLE,
                                         SCRIPT_ERROR };
