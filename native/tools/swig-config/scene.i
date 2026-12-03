@@ -766,6 +766,12 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 %enddef
 CC_NODE_QUERY(_findComponents, findComponentsInView)
 CC_NODE_QUERY(_findChildComponents, findComponentsInChildren)
+%exception cc::Node::_findChildComponent {
+    return cc::bindings::findComponentsInChildren(s.args()[0], s.args()[1], s.args()[2], nullptr, s.rval());
+}
+%exception cc::Node::_findComponents(const se::Value &intrinsics, bool descendants, const se::Value &target, const se::Value &receiver, const se::Value &arguments) {
+    return cc::bindings::getNodeComponentList(s.args()[0], arg2, s.args()[3], s.args()[4], s.rval());
+}
 %typemap(out, func_only=1) cc::ScriptComponent * {
     const bool wrapped = native_ptr_to_seval($1, __jsb_cc_Component_class, &s.rval());
     $1->release();
@@ -783,7 +789,9 @@ CC_NODE_QUERY(_findChildComponents, findComponentsInChildren)
 %extend cc::Node {
     static cc::ScriptComponent *_createScriptComponent(const ccstd::string &scriptClassId, int32_t scriptOrder);
     static void _findComponents(const se::Value &intrinsics, const se::Value &node, const se::Value &type, const se::Value &output = se::Value::Undefined);
+    static void _findComponents(const se::Value &intrinsics, bool descendants, const se::Value &target, const se::Value &receiver, const se::Value &arguments);
     static void _findChildComponents(const se::Value &intrinsics, const se::Value &children, const se::Value &type, const se::Value &output = se::Value::Undefined);
+    static void _findChildComponent(const se::Value &intrinsics, const se::Value &children, const se::Value &type);
     void _readComponents(const se::Value &cachedVersion = se::Value::Undefined);
     void _mountComponent(const se::Value &receiver, int32_t mountHooks);
     bool _unmountComponent(const se::Value &receiver);

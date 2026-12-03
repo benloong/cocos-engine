@@ -5,8 +5,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const [player, data, output] = process.argv.slice(2);
+const [player, data, output, mode = 'slots'] = process.argv.slice(2);
 assert.ok(player && data && output, 'Expected player, SDK data and fresh PoC output directory');
+assert.ok(['slots', 'tree'].includes(mode));
 const out = path.resolve(output);
 assert.ok(out.startsWith(path.join(__dirname, 'build') + path.sep));
 fs.mkdirSync(out);
@@ -18,7 +19,21 @@ const beforeSDK = "return System.import('cc').then((cc) => {";
 assert.equal(source.split(beforeSDK).length, 2);
 // Intercept the SWIG entry before node.jsb binds its private packet. Only the
 // borrowed receiver in this case has the fixture's Symbol in its first slot.
-fs.writeFileSync(main, source.replace(beforeSDK, () => `
+const intercept = mode === 'tree' ? `
+    for (const name of ['_findComponents', '_findChildComponent', '_findChildComponents']) {
+        const generated = jsb.Node[name];
+        if (typeof generated !== 'function') throw Error('Missing generated ' + name);
+        jsb.Node[name] = function (...args) {
+            const result = Reflect.apply(generated, this, args);
+            if (args.length === 5 && args[3].name === 'root' && Array.isArray(result)) {
+                console.log('R3_QUERY_LIST ' + JSON.stringify(args[1]));
+            }
+            if (name !== '_findComponents' && args[1][0]?.name === 'child') {
+                console.log('R3_QUERY_TREE ' + name);
+            }
+            return result;
+        };
+    }` : `
     const generated = jsb.Node._findComponents;
     if (typeof generated !== 'function') throw Error('Missing generated query');
     jsb.Node._findComponents = function (...args) {
@@ -31,18 +46,29 @@ fs.writeFileSync(main, source.replace(beforeSDK, () => `
             console.log('R3_GENERATED_QUERY ' + JSON.stringify({ first, exact }));
         }
         return result;
-    };
-    ${beforeSDK}`));
+    };`;
+fs.writeFileSync(main, source.replace(beforeSDK, () => intercept + '\n' + beforeSDK));
 
 const run = path.join(out, 'run');
 execFileSync(process.execPath, [path.join(__dirname, 'run-ccobject-lifecycle-baseline.cjs'),
     'native', run, path.resolve(player), instrumented, '--extension=ccobject-component-query-fixture.js',
-    '--case=component-query-borrowed-values'], { stdio: 'inherit' });
+    '--case=' + (mode === 'tree' ? 'component-query-inheritance' : 'component-query-borrowed-values')], { stdio: 'inherit' });
 const report = JSON.parse(fs.readFileSync(path.join(run, 'results.json')));
 assert.ok(report.completed && !report.executionFailed);
 const [sample] = report.cases;
-assert.deepEqual(sample.states, { single: true, many: true });
 const log = fs.readFileSync(sample.process.log, 'utf8');
-const calls = [...log.matchAll(/R3_GENERATED_QUERY (\{[^\r\n]*\})/g)].map(match => JSON.parse(match[1]));
-assert.deepEqual(calls, [{ first: true, exact: true }, { first: false, exact: true }]);
+let calls;
+if (mode === 'tree') {
+    assert.deepEqual(sample.states.subtree, ['first', 'second', 'child', 'grandchild', 'sibling']);
+    assert.equal(sample.states.firstChild, true);
+    const list = [...log.matchAll(/R3_QUERY_LIST (true|false)/g)].map(match => JSON.parse(match[1]));
+    const tree = [...log.matchAll(/R3_QUERY_TREE (\w+)/g)].map(match => match[1]);
+    assert.ok(list.includes(true) && list.includes(false));
+    assert.ok(tree.includes('_findChildComponent') && tree.includes('_findChildComponents'));
+    calls = { list, tree };
+} else {
+    assert.deepEqual(sample.states, { single: true, many: true });
+    calls = [...log.matchAll(/R3_GENERATED_QUERY (\{[^\r\n]*\})/g)].map(match => JSON.parse(match[1]));
+    assert.deepEqual(calls, [{ first: true, exact: true }, { first: false, exact: true }]);
+}
 console.log(JSON.stringify({ source: report.sourceCommit, player: report.player.sha256, sdk: report.engine.sha256, calls }));

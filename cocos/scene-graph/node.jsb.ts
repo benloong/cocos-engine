@@ -829,12 +829,14 @@ if (!nativeNodeEvents && runtimeSetup?.length === 0) {
 }
 
 const generatedChildQuery = NodeCls._findChildComponents;
+const generatedFirstChild = NodeCls._findChildComponent;
 const childQueryIntrinsics = {
     ...queryIntrinsics, owner: NodeCls, boolean: Boolean,
     childSlot: (args) => [args[0]._children],
     hasChildren: (slot) => slot[0].length > 0,
 };
-const findChildSlot = typeof generatedChildQuery === 'function' && generatedChildQuery.bind(null, { ...childQueryIntrinsics, first: true });
+const findChildSlot = typeof generatedFirstChild === 'function' ? generatedFirstChild.bind(null, childQueryIntrinsics)
+    : typeof generatedChildQuery === 'function' && generatedChildQuery.bind(null, { ...childQueryIntrinsics, first: true });
 NodeCls._findChildComponent = findChildSlot ? function (children, type) {
     const slot = findChildSlot(children, type);
     return slot === null ? null : slot[0];
@@ -866,6 +868,15 @@ NodeCls._findChildComponents = findChildSlot ? generatedChildQuery.bind(null, ch
         }
     }
 };
+
+// apply receives the actual receiver even when the public method is borrowed.
+// The generated handler returns the same array passed to the static helpers.
+const generatedListAPI = typeof generatedFirstChild === 'function' && hasGeneratedFindComponents;
+if (generatedListAPI) {
+    const listQuery = { ...childQueryIntrinsics, registry: _nameToClass, descriptor: Object.getOwnPropertyDescriptor, define: Object.defineProperty };
+    nodeProto.getComponents = new Proxy(nodeProto.getComponents, { apply: generatedFindComponents.bind(null, listQuery, false) });
+    nodeProto.getComponentsInChildren = new Proxy(nodeProto.getComponentsInChildren, { apply: generatedFindComponents.bind(null, listQuery, true) });
+}
 
 /**
  * @en Determine whether the given object is a normal Node. Will return false if [[Scene]] given.
@@ -1841,7 +1852,7 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
             mask: Object.getOwnPropertyDescriptor(nodeProto, '_eventMask'),
             nodeCtor: Object.getOwnPropertyDescriptor(nodeProto, '_ctor'),
             children: Object.getOwnPropertyDescriptor(nodeProto, '_children'),
-            nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction, findComponentSlot, findChildSlot,
+            nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction, findComponentSlot, findChildSlot, generatedListAPI,
                 runtimeViews: true,
                 componentsView: { cache: publicComponentViews, native: nativeComponentAPI },
                 worldPosition: { vector: Vec3, buffer: _tempFloatArray },

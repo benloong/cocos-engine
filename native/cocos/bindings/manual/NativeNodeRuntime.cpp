@@ -13768,8 +13768,12 @@ bool configure_native_node_views(Object metadata, Value& response) {
             int length;
         } queries[]{
             {"getComponent", GET_COMPONENT, 1}, {"getComponents", GET_COMPONENTS, 1}, {"getComponentInChildren", GET_CHILD_COMPONENT, 1}, {"getComponentsInChildren", GET_CHILD_COMPONENTS, 1}};
-        for (const auto& entry : queries)
+        Value generatedLists;
+        if (!get(setup, "generatedListAPI", generatedLists)) return false;
+        for (const auto& entry : queries) {
+            if (truth(generatedLists) && (entry.kind == GET_COMPONENTS || entry.kind == GET_CHILD_COMPONENTS)) continue;
             if (!installMember(proto, snapshot, entry.name, entry.kind, entry.length, false, NO_SETTER, {})) return false;
+        }
         const struct {
             const char* name;
             Method kind;

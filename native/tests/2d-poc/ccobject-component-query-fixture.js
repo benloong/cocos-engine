@@ -1,7 +1,7 @@
 ccObjectLifecycleCaseNames = () => [
     'component-query-inheritance', 'component-query-live-view', 'component-query-array-like', 'component-query-borrowed-values',
     'component-query-builtin', 'component-query-builtin-matcher', 'component-query-edited-prototype',
-    'component-query-opaque-matcher', 'component-query-string-view', 'component-query-child-dispatch',
+    'component-query-opaque-matcher', 'component-query-string-view', 'component-query-child-dispatch', 'component-query-public-lists',
 ];
 
 runCCObjectLifecycleCase = function (cc, name) {
@@ -28,6 +28,52 @@ runCCObjectLifecycleCase = function (cc, name) {
     component(grandchild, Base, 'grandchild');
     component(sibling, Leaf, 'sibling');
     const labels = values => values.map(value => value.label);
+
+    if (name === 'component-query-public-lists') {
+        const token = Symbol('type or child view');
+        const wide = 1n << 192n;
+        const trace = [];
+        const fake = { get _children() { trace.push('children'); return token; } };
+        const own = Object.getOwnPropertyDescriptor(Node, '_findComponents');
+        const childMethod = Object.getOwnPropertyDescriptor(Node, '_findChildComponents');
+        let previous;
+        let fail = false;
+        try {
+            Object.defineProperty(Node, '_findComponents', { configurable: true, get() {
+                trace.push('own method');
+                return function (node, type, out) {
+                    trace.push([this === Node, node === fake, type === token ? 'symbol' : type === wide ? 'wide' : type === Leaf, arguments.length]);
+                    previous = out;
+                    out.push(first);
+                    return token;
+                };
+            } });
+            Object.defineProperty(Node, '_findChildComponents', { configurable: true, get() {
+                trace.push('child method');
+                if (fail) throw token;
+                return function (view, type, out) {
+                    trace.push([this === Node, view === token, type === wide, out === previous, arguments.length]);
+                    out.push(second);
+                };
+            } });
+            const call = (children, ...args) => Reflect.apply(Node.prototype[children ? 'getComponentsInChildren' : 'getComponents'], fake, args);
+            const empty = [[], [0n], [''], [null], ['R3QueryLeaf\0suffix']].every(args => call(true, ...args).length === 0);
+            const named = call(false, 'R3QueryLeaf');
+            const symbols = call(false, token, 'unused');
+            fail = true;
+            let original = false;
+            try { call(true, wide); } catch (error) { original = error === token; }
+            fail = false;
+            const combined = call(true, wide);
+            return { case: name, status: 'observed', trace, states: {
+                empty, named: named[0] === first, symbols: symbols[0] === first,
+                original, combined: combined === previous && combined[0] === first && combined[1] === second,
+            } };
+        } finally {
+            Object.defineProperty(Node, '_findComponents', own);
+            Object.defineProperty(Node, '_findChildComponents', childMethod);
+        }
+    }
 
     if (name === 'component-query-child-dispatch') {
         const trace = [];

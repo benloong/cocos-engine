@@ -52,6 +52,14 @@ struct Query {
         return evaluate(get, {se::Value::Undefined, target, key, receiver}, "capture", slot) && slot.isObject();
     }
 
+    // A fresh argument array can contain a Symbol or a BigInt wider than
+    // se::Value. Copy its own data descriptor without converting the value.
+    bool copyArgument(const se::Value &source, const se::Value &target, const char *index) const {
+        se::Value descriptor;
+        return call("descriptor", {source, se::Value("0")}, &descriptor) &&
+               call("define", {target, se::Value(index), descriptor});
+    }
+
     bool match(const se::Value &slot, const se::Value &type, bool exact, bool &matches) const {
         se::Value value;
         if (exact) {
@@ -92,6 +100,53 @@ struct Query {
 };
 
 } // namespace
+
+bool getNodeComponentList(const se::Value &intrinsics, bool descendants, const se::Value &receiver,
+                          const se::Value &arguments, se::Value &result) {
+    if (!intrinsics.isObject() || !arguments.isObject() || !arguments.toObject()->isArray()) return false;
+    se::HandleObject output(se::Object::createArrayObject(0));
+    if (!output) return false;
+    result.setObject(output);
+    Query query(intrinsics.toObject());
+    se::Value owner;
+    se::Value boolean;
+    if (!query.packet->getProperty("owner", &owner) || !owner.isObject() || !query.function("get", query.get) ||
+        !query.function("apply", query.apply) || !query.function("boolean", boolean) || !query.function("bind", query.bind)) return false;
+    uint32_t argc = 0;
+    if (!arguments.toObject()->getArrayLength(&argc)) return false;
+    if (argc == 0) return true;
+    se::Value type;
+    se::Value slot = arguments;
+    if (!arguments.toObject()->getArrayElement(0, &type)) return false;
+    se::Value truth;
+    if (!type.isObject()) {
+        if (!query.readSlot(arguments, se::Value("0"), arguments, slot) ||
+            !query.apply.toObject()->call({boolean, se::Value::Undefined, slot}, nullptr, &truth) || !truth.isBoolean()) return false;
+        if (!truth.toBoolean()) return true;
+    }
+    se::HandleObject callArgs(se::Object::createArrayObject(3));
+    if (!callArgs) return false;
+    const se::Value args(callArgs);
+    if (type.isString()) {
+        se::HandleObject lookup(se::Object::createArrayObject(2));
+        se::Value registry;
+        if (!lookup || !query.packet->getProperty("registry", &registry) ||
+            !lookup->defineOwnProperty("0", registry) || !query.copyArgument(arguments, se::Value(lookup), "1") ||
+            !query.evaluate(query.apply, {se::Value::Undefined, query.get, se::Value::Undefined, se::Value(lookup)}, "capture", slot) || !slot.isObject() ||
+            !query.apply.toObject()->call({boolean, se::Value::Undefined, slot}, nullptr, &truth) || !truth.isBoolean()) return false;
+        if (!truth.toBoolean()) return true;
+    }
+    se::Value method;
+    if (!callArgs->defineOwnProperty("0", receiver) || !query.copyArgument(slot, args, "1") ||
+        !callArgs->defineOwnProperty("2", result) || !query.call("get", {owner, se::Value("_findComponents")}, &method) ||
+        !query.apply.toObject()->call({method, owner, args}, nullptr)) return false;
+    if (!descendants) return true;
+    se::Value target;
+    se::Value children;
+    return query.call("get", {owner, se::Value("_findChildComponents")}, &method) &&
+           query.propertyTarget(receiver, target) && query.readSlot(target, se::Value("_children"), receiver, children) &&
+           query.copyArgument(children, args, "0") && query.apply.toObject()->call({method, owner, args}, nullptr);
+}
 
 bool findComponentsInView(const se::Value &intrinsics, const se::Value &node,
                           const se::Value &type, const se::Value *output, se::Value &result) {
