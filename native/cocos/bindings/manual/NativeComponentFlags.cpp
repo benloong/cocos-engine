@@ -45,6 +45,7 @@ struct FlagAccessors {
     se::Value callerReader;
     se::Value callerWriter;
     se::Value reflectGet;
+    se::Value frameLookup;
     se::Value reflectSet;
     se::Value reflectApply;
     se::Value reflectHas;
@@ -630,7 +631,7 @@ bool initializeComponentFlagAccessors(se::Object *node) {
         !getFunction(prototype.toObject(), "call", accessors.callFunction) || !getFunction(global, "Boolean", accessors.boolean) ||
         !getFunction(global, "Object", object) || !object.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
         !getFunction(node, "_componentFlags", accessors.generated) || !global->getProperty("Reflect", &reflect) || !reflect.isObject() ||
-        !getFunction(reflect.toObject(), "get", accessors.reflectGet) ||
+        !getFunction(reflect.toObject(), "get", accessors.reflectGet) || !bindTarget(accessors.reflectGet, accessors.frameLookup) ||
         !getFunction(reflect.toObject(), "set", accessors.reflectSet) ||
         !getFunction(reflect.toObject(), "apply", accessors.reflectApply) ||
         !getFunction(reflect.toObject(), "has", accessors.reflectHas) ||
@@ -746,10 +747,15 @@ bool invokeComponentActivationHook(const Value &receiver, const char *name, Comp
     return invokeComponentHook(receiver, name, {}, raiseTypeError);
 }
 
+bool bindComponentHookReader(const Value &receiver, const Value &name, Value &reader) {
+    return accessors.bind.toObject()->call({Value::Undefined, receiver, name}, accessors.frameLookup.toObject(), &reader) &&
+           reader.isObject();
+}
+
 bool invokeComponentHook(const Value &receiver, const char *name, const se::ValueArray &arguments,
-                         bool (*raiseTypeError)(const char *)) {
+                         bool (*raiseTypeError)(const char *), const Value *reader) {
     Value method;
-    if (!readProperty(receiver, name, method)) return false;
+    if (reader ? !reader->toObject()->call({}, nullptr, &method) : !readProperty(receiver, name, method)) return false;
     if (!method.isObject() || !method.toObject()->isFunction()) {
         return raiseTypeError((ccstd::string("receiver.") + name + " is not a function").c_str());
     }

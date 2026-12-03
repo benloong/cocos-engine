@@ -31,7 +31,8 @@ bool dispatchComponentActivationHook(const se::Value &dispatcher, const se::Valu
 bool invokeComponentActivationHook(const se::Value &receiver, const char *name, ComponentActivationHookMode mode,
                                    bool (*raiseTypeError)(const char *));
 bool invokeComponentHook(const se::Value &receiver, const char *name, const se::ValueArray &arguments,
-                         bool (*raiseTypeError)(const char *));
+                         bool (*raiseTypeError)(const char *), const se::Value *reader = nullptr);
+bool bindComponentHookReader(const se::Value &receiver, const se::Value &name, se::Value &reader);
 bool reportComponentActivationFailure(const se::Value &state, const se::Value &arguments,
                                       bool (*raiseTypeError)(const char *));
 bool assignComponentActivationError(const se::Value &caller, const se::Value &errorSource);

@@ -1123,6 +1123,7 @@ struct ScriptRunReceivers final : cc::RefCounted {
     se::Value array;
     #if defined(CC_NATIVE_DIRECTOR)
     se::ValueArray native;
+    se::ValueArray readers;
     #endif
 };
 // One receiver snapshot per contiguous run and phase. The scheduler owns membership.
@@ -1618,9 +1619,9 @@ bool invokeScriptFrame(cc::ScriptComponent *component, cc::Component::Hook hook,
     if (useNativeFrameCallback()) {
         const se::Value receiver(found->second.toObject(), true);
         switch (hook) {
-            case cc::Component::START: return scriptFrameHook(receiver, "internalStart", {});
-            case cc::Component::UPDATE: return scriptFrameHook(receiver, "internalUpdate", {se::Value(dt)});
-            case cc::Component::LATE_UPDATE: return scriptFrameHook(receiver, "internalLateUpdate", {se::Value(dt)});
+            case cc::Component::START: return scriptFrameHook(receiver, "internalStart", {}, nullptr);
+            case cc::Component::UPDATE: return scriptFrameHook(receiver, "internalUpdate", {se::Value(dt)}, nullptr);
+            case cc::Component::LATE_UPDATE: return scriptFrameHook(receiver, "internalLateUpdate", {se::Value(dt)}, nullptr);
             default: return false;
         }
     }
@@ -1633,6 +1634,7 @@ cc::ComponentScheduler::BatchResult invokeScriptBatch(cc::Component *const *comp
     se::AutoHandleScope scope;
     #if defined(CC_NATIVE_DIRECTOR)
     const auto invoke = useNativeFrameBatch() ? scriptFrameHook : nullptr;
+    const char *method = hook == cc::Component::UPDATE ? "internalUpdate" : "internalLateUpdate";
     struct NativeFrameBatch {
         size_t entered{0};
         ~NativeFrameBatch() {
@@ -1662,6 +1664,15 @@ cc::ComponentScheduler::BatchResult invokeScriptBatch(cc::Component *const *comp
     #if defined(CC_NATIVE_DIRECTOR)
         if (invoke) {
             snapshot->native = std::move(receivers);
+            const se::Value name(method);
+            snapshot->readers.reserve(count);
+            for (const auto &receiver : snapshot->native) {
+                if (!frameScheduler.hasActiveScriptRun()) return Result::CANCELLED;
+                // Bind the receiver and key. Each call still reads the live property.
+                se::Value reader;
+                if (!cc::bindings::bindComponentHookReader(receiver, name, reader)) return Result::FAILED;
+                snapshot->readers.emplace_back(std::move(reader));
+            }
         } else
     #endif
         {
@@ -1681,12 +1692,11 @@ cc::ComponentScheduler::BatchResult invokeScriptBatch(cc::Component *const *comp
     }
     #if defined(CC_NATIVE_DIRECTOR)
     if (invoke) {
-        const char *method = hook == cc::Component::UPDATE ? "internalUpdate" : "internalLateUpdate";
         const se::ValueArray arguments{se::Value(dt)};
         for (size_t i = 0; i < count; ++i) {
             if (!frameScheduler.hasActiveScriptRun()) return Result::CANCELLED;
             batch.entered = i + 1;
-            if (!invoke(snapshot->native[i], method, arguments)) return Result::FAILED;
+            if (!invoke(snapshot->native[i], method, arguments, &snapshot->readers[i])) return Result::FAILED;
             if (batch.entered == 0) return Result::CANCELLED;
         }
         return Result::COMPLETED;

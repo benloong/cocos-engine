@@ -1179,8 +1179,8 @@ bool withFrameHookErrorReporter(Work work) {
     if (catcher.HasCaught()) catcher.ReThrow();
     return reported;
 }
-bool invokeFrameHookWithReporter(const se::Value& receiver, const char* name, const se::ValueArray& arguments) {
-    return withFrameHookErrorReporter([&] { return cc::bindings::invokeComponentHook(receiver, name, arguments, fail); });
+bool invokeFrameHookWithReporter(const se::Value& receiver, const char* name, const se::ValueArray& arguments, const se::Value* reader) {
+    return withFrameHookErrorReporter([&] { return cc::bindings::invokeComponentHook(receiver, name, arguments, fail, reader); });
 }
 bool queryFrameHooksWithReporter(const se::Value& receiver, uint8_t& hooks) {
     hooks = 0;

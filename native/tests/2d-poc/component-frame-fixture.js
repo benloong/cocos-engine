@@ -261,6 +261,8 @@ function verifyFrameHookQuery(cc, scheduler, dt) {
 function verifyFrameHookDispatch(cc, scheduler, dt) {
     const calls = [];
     const failure = Symbol('script frame failure');
+    const getLength = Object.getOwnPropertyDescriptor(Reflect.get, 'length');
+    let second;
     class Member extends cc.Component {
         start() {
             if (arguments.length !== 0) throw Error('start arity');
@@ -269,7 +271,17 @@ function verifyFrameHookDispatch(cc, scheduler, dt) {
         update(elapsed) {
             if (arguments.length !== 1 || elapsed !== dt) throw Error('update delta');
             calls.push('update.' + this.tag);
-            if (this.tag === 'A') throw failure;
+            if (this.tag === 'A') {
+                Object.defineProperty(second, 'internalUpdate', {
+                    configurable: true,
+                    get() {
+                        if (this !== second) throw Error('live frame getter receiver');
+                        calls.push('lookup.B');
+                        return Member.prototype.update;
+                    },
+                });
+                throw failure;
+            }
         }
         lateUpdate(elapsed) {
             if (arguments.length !== 1 || elapsed !== dt) throw Error('late update delta');
@@ -282,11 +294,17 @@ function verifyFrameHookDispatch(cc, scheduler, dt) {
     try {
         scheduler.unscheduleAll();
         cc.director.getScene().addChild(host);
-        for (const tag of ['A', 'B']) host.addComponent(Member).tag = tag;
+        host.addComponent(Member).tag = 'A';
+        second = host.addComponent(Member);
+        second.tag = 'B';
         cc.cclegacy._throw = function (error) {
             if (this !== cc.cclegacy || error !== failure) throw error;
             calls.push('reported');
         };
+        Object.defineProperty(Reflect.get, 'length', { configurable: true, get() {
+            calls.push('reflect-length');
+            return getLength.value;
+        } });
         for (const [hook, name] of [[8, 'start'], [16, 'update'], [32, 'lateUpdate']]) {
             const driver = { invoke() { jsb.Node._componentFramePhase(hook, dt); } };
             console.log('COMPONENT_FRAME_DISPATCH_SCOPE ' + name);
@@ -296,8 +314,9 @@ function verifyFrameHookDispatch(cc, scheduler, dt) {
                 driver.invoke();
             }
         }
-        return calls.join() === 'start.A,start.B,update.A,reported,update.B,late.A,late.B';
+        return calls.join() === 'start.A,start.B,update.A,reported,lookup.B,update.B,late.A,late.B';
     } finally {
+        Object.defineProperty(Reflect.get, 'length', getLength);
         cc.cclegacy._throw = reporter;
         host.destroy();
         scheduler.unscheduleAll();

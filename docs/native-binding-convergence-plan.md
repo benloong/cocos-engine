@@ -607,6 +607,10 @@ Windows Release 验收版的组合夹具已接入 Director 的真实 C++ 阶段�
 
 Windows Release 在关闭调用计数时对照直接分派、按次构造记录、弱键缓存及绑定参数版本。最终版与直接分派的四轮对照中，纯脚本稳态的帧时中位数由 2.92–2.97 ms 增至 4.00–4.60 ms，混合稳态由 1.61–1.63 ms 增至 2.01–2.40 ms。纯脚本启停帧中位数由 7.51–7.68 ms 降至 3.89–5.76 ms，回调计数一致。稳态分派的性能回归保留为待处理项。[标准生命周期 getter 行为与性能验收](acceptance/native-r3-20261203/standard-component-lifecycle-getters.json)
 
+C++ 帧批次在创建接收者快照时，通过 se [预绑定属性读取的接收者和字段名](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L750)。每次分派仍实时读取属性。取消或重入时，当前批次继续持有快照，既有游标与回调顺序保持。两版 SDK 的 VM 重建专项验证同一批次中前一个组件替换后一个组件的 getter、接收者、异常原值以及快照建立时不读取用户覆盖的 `Reflect.get.length`。当前 SDK 的十个查询和分派区间均未执行引擎 JS。Windows Release 的磁盘 Prefab 组合检查逐条对照 47 条记录一致。
+
+关闭调用计数后，用同一 SDK 和 P7 场景顺序执行两轮基线和两轮候选，六组回调计数一致。纯脚本稳态帧的中位数由约 3.89 ms 降至 1.23–3.16 ms，主线程每帧周期数由约 14.92–14.94 百万降至 7.61–12.34 百万。纯脚本启停帧的中位数由 7.31–7.68 ms 降至 3.27–6.19 ms。混合场景的稳态区间重叠，暂未确认改善。此项以迁移标准 getter 后的源码为基线，发布门禁仍待独立签收。[帧批次属性读取与复测](acceptance/native-r3-20261203/frame-batch-property-readers.json)
+
 ## 生成绑定与公开 API
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。
