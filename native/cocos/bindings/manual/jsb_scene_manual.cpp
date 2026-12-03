@@ -1991,7 +1991,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
             !method.toObject()->defineOwnProperty("name", se::Value(""), false, false, true)) return false;
     }
     #if defined(CC_NATIVE_DIRECTOR)
-    if (!cc::bindings::initializeComponentFlagAccessors()) return false;
+    if (!cc::bindings::initializeComponentFlagAccessors(nodeVal.toObject())) return false;
     #endif
 #endif
 #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8 && !defined(CC_NATIVE_DIRECTOR)

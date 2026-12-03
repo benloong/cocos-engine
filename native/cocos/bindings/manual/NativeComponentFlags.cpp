@@ -19,6 +19,12 @@ bool readOrWriteFlags(Component *component, const se::Value *value, se::Value &r
 
     #if defined(CC_NATIVE_DIRECTOR)
 struct FlagAccessors {
+    se::Value generated;
+    se::Value reflectGet;
+    se::Value create;
+    se::Value assign;
+    se::Value setPrototypeOf;
+    se::Value objectPrototype;
     se::Value bind;
     se::Value proxy;
     se::Value getterTarget;
@@ -77,10 +83,13 @@ bool makeAccessor(const se::Value &builtin, const se::Value &handler, se::Value 
     return true;
 }
 
-bool createFlagDescriptor(se::Value &result) {
+bool createFlagDescriptor(se::Value &result, bool instanceProperty = false) {
     se::Value getter, setter;
     se::HandleObject descriptor(se::Object::createPlainObject());
-    if (!descriptor || !makeAccessor(accessors.getterTarget, accessors.getterHandler, getter) ||
+    if (!descriptor) return false;
+    if (instanceProperty && (!descriptor->defineOwnProperty("configurable", se::Value(true)) ||
+                             !descriptor->defineOwnProperty("enumerable", se::Value(true)))) return false;
+    if (!makeAccessor(accessors.getterTarget, accessors.getterHandler, getter) ||
         !makeAccessor(accessors.setterTarget, accessors.setterHandler, setter) ||
         !markComponentPrefabSetter(setter, Prefab::CacheNativeField::COMPONENT_FLAGS) ||
         !descriptor->defineOwnProperty("get", getter) || !descriptor->defineOwnProperty("set", setter)) return false;
@@ -91,23 +100,55 @@ bool createFlagDescriptor(se::Value &result) {
 } // namespace
 
     #if defined(CC_NATIVE_DIRECTOR)
-bool initializeComponentFlagAccessors() {
+bool initializeComponentFlagAccessors(se::Object *node) {
     auto *engine = se::ScriptEngine::getInstance();
     auto *global = engine->getGlobalObject();
     engine->addBeforeCleanupHook([] { accessors = {}; });
-    se::Value function, prototype, object, create, getter, setter, weakMap;
+    se::Value function, prototype, object, reflect, getter, setter, weakMap;
     if (!getFunction(global, "Function", function) || !function.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
         !getFunction(prototype.toObject(), "bind", accessors.bind) || !getFunction(global, "Proxy", accessors.proxy) ||
         !getFunction(global, "Object", object) || !object.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
-        !getFunction(object.toObject(), "create", create) ||
+        !getFunction(node, "_componentFlags", accessors.generated) || !global->getProperty("Reflect", &reflect) || !reflect.isObject() ||
+        !getFunction(reflect.toObject(), "get", accessors.reflectGet) ||
+        !getFunction(object.toObject(), "create", accessors.create) || !getFunction(object.toObject(), "assign", accessors.assign) ||
+        !getFunction(object.toObject(), "setPrototypeOf", accessors.setPrototypeOf) ||
         !getFunction(prototype.toObject(), "valueOf", getter) || !bindTarget(getter, accessors.getterTarget) ||
         !getFunction(prototype.toObject(), "isPrototypeOf", setter) || !bindTarget(setter, accessors.setterTarget) ||
-        !makeHandler(create, false, accessors.getterHandler) || !makeHandler(create, true, accessors.setterHandler) ||
+        !makeHandler(accessors.create, false, accessors.getterHandler) || !makeHandler(accessors.create, true, accessors.setterHandler) ||
         !getFunction(global, "WeakMap", weakMap)) return false;
+    accessors.objectPrototype = prototype;
     se::HandleObject map(se::Object::createObjectWithConstructor(weakMap.toObject()));
     if (!map || !getFunction(map, "set", accessors.weakSet) || !getFunction(map, "get", accessors.weakGet)) return false;
     accessors.setters.setObject(map, true);
     return true;
+}
+
+ComponentFlagInstallResult installComponentFlagProperty(const se::Value &receiver) {
+    using Result = ComponentFlagInstallResult;
+    const auto read = [](const se::Value &owner, const char *name, se::Value &result) {
+        return accessors.reflectGet.toObject()->call({owner, se::Value(name)}, nullptr, &result);
+    };
+    se::Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    se::Value object, define, ns, node, factory, descriptor;
+    if (!read(global, "Object", object) || !read(object, "defineProperty", define) ||
+        !read(global, "jsb", ns) || !read(ns, "Node", node) || !read(node, "_componentFlags", factory)) return Result::SCRIPT_ERROR;
+    if (!factory.isObject() || !factory.toObject()->isFunction()) return Result::NOT_CALLABLE;
+    if (factory.toObject()->strictEquals(accessors.generated.toObject()) && boundComponent(receiver)) {
+        if (!createFlagDescriptor(descriptor, true)) return Result::SCRIPT_ERROR;
+    } else {
+        // Copy enumerable own properties, including symbols, without running
+        // setters inherited by the destination. The object passed to the live
+        // Object.defineProperty has the normal descriptor prototype.
+        se::Value source;
+        if (!factory.toObject()->call({receiver, se::Value("accessors")}, node.toObject(), &source) ||
+            !accessors.create.toObject()->call({se::Value::Null}, nullptr, &descriptor) || !descriptor.isObject() ||
+            !descriptor.toObject()->defineOwnProperty("configurable", se::Value(true)) ||
+            !descriptor.toObject()->defineOwnProperty("enumerable", se::Value(true)) ||
+            !accessors.assign.toObject()->call({descriptor, source}, nullptr) ||
+            !accessors.setPrototypeOf.toObject()->call({descriptor, accessors.objectPrototype}, nullptr)) return Result::SCRIPT_ERROR;
+    }
+    if (!define.isObject() || !define.toObject()->isFunction()) return Result::NOT_CALLABLE;
+    return define.toObject()->call({receiver, se::Value("_objFlags"), descriptor}, object.toObject()) ? Result::INSTALLED : Result::SCRIPT_ERROR;
 }
 
 bool markComponentPrefabSetter(const se::Value &setter, Prefab::CacheNativeField field) {

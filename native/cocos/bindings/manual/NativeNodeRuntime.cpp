@@ -1262,16 +1262,17 @@ bool installComponentState(Value receiver) {
     const auto properties = v8::Object::New(isolate());
     if (!describeAccessor(properties, "node", COMPONENT_NODE_GET, COMPONENT_NODE_SET, {native}, true) || !describeAccessor(properties, "_enabled", COMPONENT_ENABLED_GET, COMPONENT_ENABLED_SET, {native}, true) || !defineAll(receiver, properties) || !get(js(componentState), "nativeActivation", activation)) return false;
     if (truth(activation)) {
-        if (!objectMethod("defineProperty", object, method) || !get(js(componentState), "nativeFlagAccessors", flags)) return false;
-        auto flag = descriptor(true);
+        if (!get(js(componentState), "nativeFlagAccessors", flags)) return false;
         if (truth(flags)) {
-            if (!input("_componentFlags", {receiver, key("accessors")}, property) || !copyEnumerable(property, flag)) return false;
+            se::Value target;
+            root(receiver, target);
+            const auto installed = cc::bindings::installComponentFlagProperty(target);
+            if (installed == cc::bindings::ComponentFlagInstallResult::NOT_CALLABLE) return fail("Node runtime method is not callable");
+            if (installed != cc::bindings::ComponentFlagInstallResult::INSTALLED) return false;
         } else {
             const auto descriptions = v8::Object::New(isolate());
-            if (!describeAccessor(descriptions, "_objFlags", COMPONENT_FLAGS_GET, COMPONENT_FLAGS_SET, {}, true) || !get(descriptions, "_objFlags", property)) return false;
-            flag = property.As<v8::Object>();
+            if (!objectMethod("defineProperty", object, method) || !describeAccessor(descriptions, "_objFlags", COMPONENT_FLAGS_GET, COMPONENT_FLAGS_SET, {}, true) || !get(descriptions, "_objFlags", property) || !call(method, object, {receiver, key("_objFlags"), property}, ignored)) return false;
         }
-        if (!call(method, object, {receiver, key("_objFlags"), flag}, ignored)) return false;
         const auto descriptions = v8::Object::New(isolate());
         if (!objectMethod("defineProperty", object, method) || !describeAccessor(descriptions, "enabled", COMPONENT_EFFECTIVE_GET, COMPONENT_EFFECTIVE_SET, {}, false) || !get(descriptions, "enabled", property) || !call(method, object, {receiver, key("enabled"), property}, ignored)) return false;
     }

@@ -14,7 +14,11 @@ bool componentFlags(se::State &s);
 
 namespace cc::bindings {
 
-bool initializeComponentFlagAccessors();
+bool initializeComponentFlagAccessors(se::Object *node);
+enum class ComponentFlagInstallResult { INSTALLED,
+                                        NOT_CALLABLE,
+                                        SCRIPT_ERROR };
+ComponentFlagInstallResult installComponentFlagProperty(const se::Value &receiver);
 bool markComponentPrefabSetter(const se::Value &setter, Prefab::CacheNativeField field);
 bool isComponentPrefabSetter(const se::Value &setter, Prefab::CacheNativeField field);
 
