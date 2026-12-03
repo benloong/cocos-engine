@@ -28,6 +28,7 @@
     #include "bindings/manual/NativeComponentMount.h"
     #include "bindings/manual/NativeComponentQuery.h"
     #include "bindings/manual/NativeScriptComponentConstructor.h"
+    #include "bindings/manual/NativeSpriteConstructor.h"
     #include "bindings/manual/NativeCallbackTarget.h"
     #include "bindings/manual/NativeComponentOwnership.h"
     #include "bindings/manual/NativeEventScope.h"
@@ -1695,6 +1696,31 @@ bool initializeRenderer(Value receiver, Value info, Value type, Value metadata) 
     return get(metadata, "initialize", method) && call(method, undefined(), {receiver}, ignored);
 }
 bool initializeSprite(Value receiver, Value metadata) {
+    Value operations;
+    if (!get(metadata, "operations", operations)) return false;
+    if (operations->IsObject() && receiver->IsObject()) {
+        static const cc::bindings::SpriteShellOperations adapters{
+            componentValueType,
+            objectPrototype,
+            reflectPrototype,
+            reflectConstruct,
+            [](const se::Value& wrapper) { return accessor(js(wrapper), key("_atlas"), SPRITE_ATLAS_GET, SPRITE_ATLAS_SET, {}); },
+            [](const se::Value& wrapper) { return rendererColorView(js(wrapper)); },
+            [](const se::Value& info, const se::Value& setup, se::Value& output) {
+                Value entity;
+                if (!rendererEntity(js(info), js(setup), entity)) return false;
+                root(entity, output);
+                return true;
+            },
+            [](const se::Value& wrapper) { return installComponentState(js(wrapper)); },
+            fail,
+        };
+        se::Value packet, wrapper, setup;
+        root(operations, packet);
+        root(receiver, wrapper);
+        root(metadata, setup);
+        return cc::bindings::initializeSpriteShell(packet, wrapper, setup, spriteFrameGet, spriteFrameSet, adapters);
+    }
     Value initialized, info, object, method, facade, value, ignored;
     if (!get(metadata, "initialized", initialized) || !dynamic(initialized, "has", {receiver}, value)) return false;
     if (truth(value)) return true;

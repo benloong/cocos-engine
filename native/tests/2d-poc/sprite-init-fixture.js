@@ -328,6 +328,31 @@ function installSpriteInitFixture(cc, mode, override) {
             define(Object, 'defineProperties', defineProperties);
             equal(order.splice(0), ['define:get', 'x', 'define:call'], 'release callee before coordinate reads');
             if (state.sprite) {
+                const infoDescriptor = descriptor(jsb.Node, '_componentBindingInfo');
+                const wideId = (1n << 211n) + 19n;
+                let actualId, checkedReads = 0, overridden;
+                try {
+                    define(jsb.Node, '_componentBindingInfo', {
+                        ...infoDescriptor,
+                        value (receiver) {
+                            const info = Reflect.apply(infoDescriptor.value, this, [receiver]);
+                            if (!info) return info;
+                            actualId = info.id;
+                            return define(info, 'id', { configurable: true, get () {
+                                ++checkedReads;
+                                return wideId;
+                            } });
+                        },
+                    });
+                    overridden = call('spriteRawId', () => new cc.Sprite());
+                    check(overridden._id === wideId && checkedReads === 1, 'raw binding info field and single getter read');
+                } finally {
+                    define(jsb.Node, '_componentBindingInfo', infoDescriptor);
+                    if (overridden) {
+                        overridden._id = actualId;
+                        overridden._destroyImmediate();
+                    }
+                }
                 const fake = {}, assign = Object.assign;
                 Object.assign = function (target, source) { check(target === fake && source === state.sprite.calls, 'actual borrowed assign'); order.push('assign'); return assign(target, source); };
                 call('spriteBorrow', () => Reflect.apply(ctor, fake, [])); Object.assign = assign;

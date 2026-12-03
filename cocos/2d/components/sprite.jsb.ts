@@ -426,6 +426,10 @@ function installBoundSprite (): typeof TSSprite {
             entity: RenderEntity, nativeEntity: NativeRenderEntity, type: RenderEntityType.STATIC,
             entityDescriptors: Object.getOwnPropertyDescriptors(RenderEntity.prototype), vec2: Vec2,
             src: BlendFactor.SRC_ALPHA, dst: BlendFactor.ONE_MINUS_SRC_ALPHA,
+            operations: {
+                get: Reflect.get, set: Reflect.set, apply: Reflect.apply, bind: Function.prototype.bind, box: Object, create: Object.create,
+                capture: Array.prototype.map.bind(Object.freeze({ 0: 0, length: 1 })), boolean: Boolean,
+            },
             api: { editor: EDITOR, debug: DEBUG, events: SpriteEventType, warn: warnID },
         } });
     }
