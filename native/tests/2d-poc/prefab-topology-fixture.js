@@ -107,6 +107,53 @@ function installPrefabTopologyFixture(cc) {
             else delete cc.Component[Symbol.hasInstance];
         }
         check(call('component-validation-matcher-retry', () => stagedOwner._components)[0] === incoming, 'matcher failure retains staged component');
+
+        const rollbackOwner = node('rollback components');
+        const prefix = rollbackOwner.addComponent(cc.UITransform);
+        const previous = rollbackOwner.addComponent(cc.UIOpacity);
+        const replacementOpacity = new cc.UIOpacity();
+        const rejected = new cc.Widget();
+        const mount = rollbackOwner._mountComponent;
+        const unmount = rollbackOwner._unmountComponent;
+        rollbackOwner._mountComponent = function (component, hooks) {
+            const label = component === previous ? 'previous' : component === replacementOpacity ? 'replacement' : 'rejected';
+            trace.push('mount:' + label + ':' + hooks);
+            if (component === rejected) throw raw;
+            return mount.call(this, component, hooks);
+        };
+        rollbackOwner._unmountComponent = function (component) {
+            trace.push(component === previous ? 'unmount:previous' : 'unmount:replacement');
+            return unmount.call(this, component);
+        };
+        rollbackOwner._components = [prefix, replacementOpacity, rejected];
+        check(attempt('component-replacement-rollback', () => rollbackOwner._components).error === raw,
+            'rollback rethrows the original mount failure');
+        const afterFailure = call('component-replacement-rollback-state', () => rollbackOwner._components);
+        check(afterFailure.length === 2 && afterFailure[0] === prefix && afterFailure[1] === previous &&
+            previous.node === rollbackOwner && replacementOpacity.node === null && rejected.node === null, 'rollback restores the old list and ownership');
+        check(trace.join() === 'unmount:previous,mount:replacement:0,mount:rejected:0,unmount:replacement,mount:previous:-1',
+            'rollback keeps the prefix and restores the old suffix with the captured hooks');
+        results.push({ mode: 'component-replacement-rollback', trace: trace.splice(0) });
+
+        const completion = [prefix, replacementOpacity];
+        let iterations = 0;
+        completion[Symbol.iterator] = function () {
+            if (++iterations === 1) return Array.prototype[Symbol.iterator].call(this);
+            return {
+                next () { return { value: { get constructor () { trace.push('complete'); throw raw; } }, done: false }; },
+                return () { trace.push('close'); throw Error('iterator close error'); },
+            };
+        };
+        rollbackOwner._components = completion;
+        check(attempt('component-replacement-completion-error', () => rollbackOwner._components).error === raw,
+            'iterator close preserves the original completion error');
+        check(call('component-replacement-completion-state', () => rollbackOwner._components)[1] === previous && replacementOpacity.node === null,
+            'completion error rolls back the replacement');
+        check(trace.join() === 'unmount:previous,mount:replacement:0,complete,close,unmount:replacement,mount:previous:-1',
+            'iterator closes before the completed attachment is rolled back');
+        results.push({ mode: 'component-replacement-completion-error', trace: trace.splice(0) });
+        replacementOpacity.destroy();
+        rejected.destroy();
         driver.action=driver.result=null;
         for(const value of nodes.reverse())value._destroyImmediate();director.resume();
         const sampleFile=jsb.fileUtils.getWritablePath()+(restarted?'sample-2.json':'sample-1.json');jsb.fileUtils.writeStringToFile(JSON.stringify({restarted,results,observations}),sampleFile);console.log('PREFAB_TOPOLOGY '+JSON.stringify({sampleFile}));

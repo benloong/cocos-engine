@@ -2,6 +2,7 @@
 #include "bindings/manual/NativeComponentMount.h"
 
 #if defined(CC_NATIVE_DIRECTOR)
+    #include <string>
     #include <string_view>
     #include <utility>
     #include "bindings/manual/NativeComponentQuery.h"
@@ -9,6 +10,7 @@
     #include "bindings/manual/jsb_scene_manual.h"
     #include "core/component/Component.h"
     #include "core/scene-graph/Node.h"
+    #include "core/scene-graph/NodeCloneTopology.h"
 
 namespace cc::bindings {
 namespace {
@@ -672,7 +674,7 @@ bool createRestoredComponentValidator(const Value &node, const ComponentReplacem
     se::HandleObject captures(se::Object::createArrayObject(3));
     Value callback;
     return functions && captures && captures->defineOwnProperty("0", node) &&
-           captures->defineOwnProperty("1", adapters.operations) && captures->defineOwnProperty("2", adapters.restore) &&
+           captures->defineOwnProperty("1", adapters.mount.operations) && captures->defineOwnProperty("2", adapters.mount.restore) &&
            functions->defineFunction("reject", _SE(rejectRestoredComponent)) && functions->getProperty("reject", &callback) &&
            createUnaryCallback(callback, Value(captures), "", validator);
 }
@@ -702,13 +704,13 @@ bool mountRestoredComponent(const Value &node, const Value &component, const Com
     return attached ? adapters.clearOwner(component) : adapters.rejectedMount(node);
 }
 
-bool prepareComponentReplacement(const Value &node, const ComponentReplacementAdapters &adapters,
+namespace {
+bool prepareComponentReplacement(const ComponentCalls &ops, const Value &node, const ComponentReplacementAdapters &adapters,
                                  Value &stagedSlot, Value &previousSlot, bool &pending, bool &valid) {
-    ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
     Value method, staged;
     se::HandleObject stateArguments(se::Object::createArrayObject(1));
     if (!stateArguments || !stateArguments->defineOwnProperty("0", Value(0)) ||
-        !ops.setup() || !ops.read(node, "_shellState", method) ||
+        !ops.read(node, "_shellState", method) ||
         !ops.invokeWithSlots(method, node, Value::Undefined, Value(stateArguments), "capture", stagedSlot) ||
         !ops.unpack(stagedSlot, staged, pending)) return false;
     if (!pending) return true;
@@ -735,6 +737,138 @@ bool prepareComponentReplacement(const Value &node, const ComponentReplacementAd
         !ops.invokeWithSlots(method, staged, stagedSlot, Value(someArguments), "truth", invalid)) return false;
     valid = !invalid.toBoolean();
     return !valid || ops.invokeNamed(node, "_shellState", {Value(0), Value::Undefined});
+}
+
+struct ReplacementList {
+    Value slot;
+    Value value;
+};
+
+struct ComponentReplacement {
+    const Value &node;
+    const ComponentReplacementAdapters &adapters;
+    const ComponentCalls &ops;
+    ReplacementList staged;
+    ReplacementList previous;
+
+    bool begin(bool &pending) {
+        bool valid = false;
+        if (!prepareComponentReplacement(ops, node, adapters, staged.slot, previous.slot, pending, valid)) return false;
+        if (!pending) return true;
+        if (!valid) return adapters.invalid(node);
+        return staged.slot.toObject()->getArrayElement(0, &staged.value) && previous.slot.toObject()->getArrayElement(0, &previous.value);
+    }
+
+    bool inside(const ReplacementList &list, uint32_t index, bool &result) const {
+        Value lengthSlot, length;
+        if (list.value.isObject() && list.value.toObject()->isArray() && !list.value.toObject()->isProxy()) {
+            uint32_t count = 0;
+            if (!list.value.toObject()->getArrayLength(&count)) return false;
+            result = index < count;
+            return true;
+        }
+        if (!ops.member(list.value, list.slot, "length", lengthSlot) || !lengthSlot.toObject()->getArrayElement(0, &length)) return false;
+        if (!length.isNumber()) return adapters.inside(lengthSlot, index, result);
+        result = index < length.toDouble();
+        return true;
+    }
+
+    bool item(const ReplacementList &list, uint32_t index, Value &slot) const {
+        if (list.value.isObject()) return ops.readSlot(list.value, Value(index), list.value, slot);
+        const auto key = std::to_string(index);
+        return ops.member(list.value, list.slot, key.c_str(), slot);
+    }
+
+    bool samePrefix(uint32_t index, bool &present, bool &equal) const {
+        if (!inside(previous, index, present)) return false;
+        if (!present) return true;
+        Value oldSlot, old, nextSlot, next;
+        return item(previous, index, oldSlot) && oldSlot.toObject()->getArrayElement(0, &old) &&
+               item(staged, index, nextSlot) && nextSlot.toObject()->getArrayElement(0, &next) &&
+               sameComponentDeclaration(ops, old, oldSlot, next, nextSlot, equal);
+    }
+
+    bool updateNode(const char *name, const Value &componentSlot, bool restore = false) const {
+        Value method, ignored;
+        if (!ops.read(node, name, method)) return false;
+        if (!restore) return ops.invokeWithSlots(method, node, Value::Undefined, componentSlot, nullptr, ignored);
+        se::HandleObject arguments(se::Object::createArrayObject(2));
+        return arguments && copyAdditionValue(componentSlot, "0", Value(arguments), "0") && arguments->defineOwnProperty("1", Value(-1)) &&
+               ops.invokeWithSlots(method, node, Value::Undefined, Value(arguments), nullptr, ignored);
+    }
+
+    bool updateSuffix(uint32_t prefix, bool restore) {
+        se::HandleObject arguments(se::Object::createArrayObject(1));
+        Value methodSlot, method, suffix;
+        if (!arguments || !arguments->defineOwnProperty("0", Value(prefix)) ||
+            !ops.member(previous.value, previous.slot, "slice", methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method) ||
+            !ops.invokeWithSlots(method, previous.value, previous.slot, Value(arguments), "capture", suffix)) return false;
+        struct Suffix {
+            const ComponentReplacement &replacement;
+            bool restore;
+        } state{*this, restore};
+        return adapters.iterate(suffix, &state, [](void *data, const Value &componentSlot) {
+            const auto &suffix = *static_cast<Suffix *>(data);
+            return suffix.replacement.updateNode(suffix.restore ? "_mountComponent" : "_unmountComponent", componentSlot, suffix.restore);
+        });
+    }
+
+    bool mount(uint32_t index, bool &present) const {
+        if (!inside(staged, index, present)) return false;
+        if (!present) return true;
+        Value slot, component;
+        if (!item(staged, index, slot) || !slot.toObject()->getArrayElement(0, &component)) return false;
+        if (!component.isObject()) return adapters.legacyMount(node, slot);
+        return mountRestoredComponent(node, component, adapters.mount);
+    }
+
+    bool complete(const Value &componentSlot) const {
+        Value component, typeSlot, type, namespaceSlot, classes, canvasSlot, canvas;
+        bool isCanvas = false;
+        if (!componentSlot.toObject()->getArrayElement(0, &component) || !ops.member(component, componentSlot, "constructor", typeSlot) ||
+            !typeSlot.toObject()->getArrayElement(0, &type) || !ops.member(adapters.mount.restore, Value::Undefined, "namespace", namespaceSlot) ||
+            !namespaceSlot.toObject()->getArrayElement(0, &classes) || !ops.member(classes, namespaceSlot, "Canvas", canvasSlot) ||
+            !canvasSlot.toObject()->getArrayElement(0, &canvas) || !sameComponentDeclaration(ops, type, typeSlot, canvas, canvasSlot, isCanvas)) return false;
+        if (!isCanvas) return true;
+        Value nativeSlot, native, methodSlot, method, ignored;
+        return ops.member(component, componentSlot, "_native", nativeSlot) && nativeSlot.toObject()->getArrayElement(0, &native) &&
+               ops.member(native, nativeSlot, "ensureRenderRoot", methodSlot) && methodSlot.toObject()->getArrayElement(0, &method) &&
+               ops.invokeWithSlots(method, native, nativeSlot, addition.emptyArguments, nullptr, ignored);
+    }
+};
+} // namespace
+
+bool replaceRestoredComponents(const Value &node, const ComponentReplacementAdapters &adapters) {
+    ComponentCalls ops(adapters.mount.operations, adapters.mount.raiseTypeError);
+    if (!ops.setup()) return false;
+    ComponentReplacement state{node, adapters, ops, {}, {}};
+    const NodeCloneTopology::Components projection{
+        &state,
+        [](void *data, bool &pending) { return static_cast<ComponentReplacement *>(data)->begin(pending); },
+        [](void *data, uint32_t index, bool &inside, bool &equal) { return static_cast<const ComponentReplacement *>(data)->samePrefix(index, inside, equal); },
+        [](void *data, uint32_t prefix) { return static_cast<ComponentReplacement *>(data)->updateSuffix(prefix, false); },
+        [](void *data, uint32_t index, bool &inside) { return static_cast<const ComponentReplacement *>(data)->mount(index, inside); },
+        [](void *data) {
+            auto &state = *static_cast<ComponentReplacement *>(data);
+            return state.adapters.iterate(state.staged.slot, data, [](void *data, const Value &componentSlot) {
+                return static_cast<const ComponentReplacement *>(data)->complete(componentSlot);
+            });
+        },
+        [](void *data) {
+            const auto &adapters = static_cast<const ComponentReplacement *>(data)->adapters;
+            adapters.saveException(adapters.exception);
+        },
+        [](void *data, uint32_t index) {
+            const auto &state = *static_cast<const ComponentReplacement *>(data);
+            Value componentSlot;
+            return state.item(state.staged, index, componentSlot) && state.updateNode("_unmountComponent", componentSlot);
+        },
+        [](void *data, uint32_t prefix) { return static_cast<ComponentReplacement *>(data)->updateSuffix(prefix, true); },
+        [](void *data, bool restored) {
+            const auto &adapters = static_cast<const ComponentReplacement *>(data)->adapters;
+            adapters.restoreException(adapters.exception, restored);
+        }};
+    return NodeCloneTopology::replaceComponents(projection);
 }
 
 } // namespace cc::bindings

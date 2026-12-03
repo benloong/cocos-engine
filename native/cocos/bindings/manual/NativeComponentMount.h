@@ -52,13 +52,17 @@ struct ComponentRestoreAdapters {
 bool mountRestoredComponent(const se::Value &node, const se::Value &component, const ComponentRestoreAdapters &adapters);
 
 struct ComponentReplacementAdapters {
-    const se::Value &operations;
+    const ComponentRestoreAdapters &mount;
     const se::Value &construct;
-    const se::Value &restore;
-    bool (*raiseTypeError)(const char *message);
+    bool (*invalid)(const se::Value &node);
+    bool (*legacyMount)(const se::Value &node, const se::Value &componentSlot);
+    bool (*inside)(const se::Value &lengthSlot, uint32_t index, bool &result);
+    bool (*iterate)(const se::Value &listSlot, void *data, bool (*visit)(void *, const se::Value &));
+    void *exception;
+    void (*saveException)(void *exception);
+    void (*restoreException)(void *exception, bool restored);
 };
 
-bool prepareComponentReplacement(const se::Value &node, const ComponentReplacementAdapters &adapters,
-                                 se::Value &stagedSlot, se::Value &previousSlot, bool &pending, bool &valid);
+bool replaceRestoredComponents(const se::Value &node, const ComponentReplacementAdapters &adapters);
 
 } // namespace cc::bindings

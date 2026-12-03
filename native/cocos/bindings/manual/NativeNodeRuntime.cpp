@@ -2072,19 +2072,24 @@ bool rejectComponentMount(Value node) {
     isolate()->ThrowException(thrown);
     return false;
 }
+const cc::bindings::ComponentRestoreAdapters& componentRestoreAdapters() {
+    static const cc::bindings::ComponentRestoreAdapters adapters{
+        componentClassOperations, componentClasses, componentRestore, reflectGet, callBuiltin,
+        [](const se::Value& owner) { return rejectComponentMount(js(owner)); },
+        [](const se::Value& wrapper) { return clearRestoredComponent(js(wrapper)); },
+        fail,
+    };
+    return adapters;
+}
+bool canRestoreComponentsThroughSe(Value node) {
+    return node->IsObject() && componentClassOperations.isObject() && componentClasses.isObject() && componentRestore.isObject();
+}
 bool restoreMount(Value node, Value component) {
-    if (componentClassOperations.isObject() && componentClasses.isObject() && componentRestore.isObject() &&
-        node->IsObject() && component->IsObject()) {
-        static const cc::bindings::ComponentRestoreAdapters adapters{
-            componentClassOperations, componentClasses, componentRestore, reflectGet, callBuiltin,
-            [](const se::Value& owner) { return rejectComponentMount(js(owner)); },
-            [](const se::Value& wrapper) { return clearRestoredComponent(js(wrapper)); },
-            fail,
-        };
+    if (canRestoreComponentsThroughSe(node) && component->IsObject()) {
         se::Value owner, wrapper;
         root(node, owner);
         root(component, wrapper);
-        return cc::bindings::mountRestoredComponent(owner, wrapper, adapters);
+        return cc::bindings::mountRestoredComponent(owner, wrapper, componentRestoreAdapters());
     }
     Value type, method, ignored, candidate, direct;
     if (!get(component, "constructor", type) || !get(js(componentRestore), "assert", method) || !call(method, undefined(), {type}, ignored) || !get(component, "constructor", type)) return false;
@@ -2135,8 +2140,63 @@ bool restoreInvalid(Value node) {
     isolate()->ThrowException(thrown);
     return false;
 }
+bool restoreSlotValue(const se::Value& slot, Value& value) {
+    return get(js(slot), v8::Integer::New(isolate(), 0), value);
+}
+bool restoreCommitThroughSe(Value node, v8::TryCatch& catcher) {
+    struct Exception {
+        v8::TryCatch& catcher;
+        Value thrown;
+    } exception{catcher, {}};
+    const cc::bindings::ComponentReplacementAdapters adapters{
+        componentRestoreAdapters(), reflectConstruct,
+        [](const se::Value& node) { return restoreInvalid(js(node)); },
+        [](const se::Value& node, const se::Value& slot) {
+            Value component;
+            return restoreSlotValue(slot, component) && restoreMount(js(node), component);
+        },
+        [](const se::Value& slot, uint32_t index, bool& inside) {
+            Value length;
+            int order;
+            bool unordered;
+            if (!restoreSlotValue(slot, length) || !compare_native_pointer_values(v8::Number::New(isolate(), index), length, order, unordered)) return false;
+            inside = !unordered && order < 0;
+            return true;
+        },
+        [](const se::Value& slot, void* data, bool (*visit)(void*, const se::Value&)) {
+            Value iterable;
+            return restoreSlotValue(slot, iterable) && each(iterable, [&](Value value) {
+                const auto array = v8::Array::New(isolate(), 1);
+                if (!array->CreateDataProperty(context(), 0, value).FromMaybe(false)) return false;
+                se::Value argument;
+                root(array, argument);
+                return visit(data, argument);
+            });
+        },
+        &exception,
+        [](void* data) {
+            auto& exception = *static_cast<Exception*>(data);
+            if (exception.catcher.HasCaught()) {
+                exception.thrown = exception.catcher.Exception();
+                exception.catcher.Reset();
+            }
+        },
+        [](void* data, bool restored) {
+            const auto& exception = *static_cast<Exception*>(data);
+            if (restored && !exception.thrown.IsEmpty()) isolate()->ThrowException(exception.thrown);
+        },
+    };
+    se::Value owner;
+    root(node, owner);
+    return cc::bindings::replaceRestoredComponents(owner, adapters);
+}
 bool restoreCommit(Value node) {
     v8::TryCatch catcher(isolate());
+    if (canRestoreComponentsThroughSe(node)) {
+        const bool ok = restoreCommitThroughSe(node, catcher);
+        if (catcher.HasCaught()) catcher.ReThrow();
+        return ok;
+    }
     struct Projection {
         Value node, staged, previous, thrown;
         v8::TryCatch& catcher;
@@ -2145,19 +2205,6 @@ bool restoreCommit(Value node) {
         &projection,
         [](void* data, bool& pending) {
             auto& p = *static_cast<Projection*>(data);
-            if (p.node->IsObject() && componentClassOperations.isObject() && componentRestore.isObject()) {
-                static const cc::bindings::ComponentReplacementAdapters adapters{
-                    componentClassOperations, reflectConstruct, componentRestore, fail,
-                };
-                se::Value node, staged, previous;
-                bool valid = false;
-                root(p.node, node);
-                if (!cc::bindings::prepareComponentReplacement(node, adapters, staged, previous, pending, valid)) return false;
-                if (!pending) return true;
-                if (!valid) return restoreInvalid(p.node);
-                const auto first = v8::Integer::New(isolate(), 0);
-                return get(js(staged), first, p.staged) && get(js(previous), first, p.previous);
-            }
             Value unique, size, length, method, invalid, ignored;
             if (!dynamic(p.node, "_shellState", {v8::Integer::New(isolate(), 0)}, p.staged)) return false;
             pending = truth(p.staged);
