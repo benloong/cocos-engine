@@ -1,0 +1,294 @@
+{
+  "product": "edcb85e469b7bd65e5a85fbfa5a498878019a160",
+  "reference": "271b7bcb38",
+  "scope": "First sealed Sprite match on a Node or Scene with a known component snapshot. The backend still extracts the first result.",
+  "buildRoot": "native/tests/2d-poc/build/",
+  "runner": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <sdk-data> [--extension=<fixture>]",
+  "builds": [
+    {
+      "name": "component-lifecycle-player-release",
+      "checks": {
+        "owned": {
+          "cases": 1,
+          "report": "r3-array-verified-owned-0/results.json",
+          "sha256": "fa38161e95daa72e0892bbc627b1bc7f2a51c6873903dfe8c18a9e91a52a66e8",
+          "reference": "r3-array-web-real/results.json",
+          "referenceSHA256": "8fbdc0bbc97d83452a0eb1bb3da825be67c41107557171717fd1c083562e59e4"
+        },
+        "gen": {
+          "cases": 4,
+          "report": "r3-array-verified-gen-0/results.json",
+          "sha256": "e00377803418d74c515a7698af791caa9c76e2ea52b292b954a8f12770959b9c",
+          "reference": "r3-sprite-verified-gen-0/results.json",
+          "referenceSHA256": "7c79514b27f617e7c21d270509a3307988034cac5a287bb9bbea956ce55d0dc5"
+        },
+        "query": {
+          "cases": 12,
+          "report": "r3-array-verified-query-0/results.json",
+          "sha256": "98b4e1535a7c4afdb82a417b9a69ec112751b51046d99888d3b5dd67af7aec19",
+          "reference": "r3-public-first-web/results.json",
+          "referenceSHA256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+        },
+        "surface": {
+          "cases": 1,
+          "report": "r3-array-verified-surface-0/results.json",
+          "sha256": "dc58eb4707c48ecc24cc33f78c79cbf9c7c146b149230ce0e36995ac98d5096e",
+          "reference": "r3-sprite-verified-surface-0/results.json",
+          "referenceSHA256": "9b3dad76add8b3684f4f8673297d8425a9d827f648973977b6d55875c76e76f5"
+        },
+        "full": {
+          "cases": 72,
+          "report": "r3-array-verified-full-0/results.json",
+          "sha256": "599181d0c1bba2fc6112777ccd1f6f7e34877f837ba0c8ed4b9d213f662a5e53",
+          "reference": "r3-sprite-verified-full-0/results.json",
+          "referenceSHA256": "26efa68c1b38a41997a1c3cef4c4fd76902d66e892dd000c6b2ef36eceb6495d",
+          "unavailable": [
+            "asset-TextureBase",
+            "asset-SimpleTexture",
+            "asset-MaterialInstance"
+          ]
+        }
+      },
+      "player": "93140f22e49b9d245c881a244d907c301b64ae321d4a546e8b3a3fe9c27c051a",
+      "publicProperties": 296,
+      "regeneratedScene": {
+        "jsb_scene_auto.cpp": "f1f5b01d4ea342de9a7eb66eed2f4138a6e27886b265f6ee282584d0c7ce42ea",
+        "jsb_scene_auto.h": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+      },
+      "bindingVerification": "335570206eb14ff98ae032dfe83aeb883aab6581b4e33790529ac9ff605e1783"
+    },
+    {
+      "name": "gpu-win-trace-lifecycle-release",
+      "checks": {
+        "owned": {
+          "cases": 1,
+          "report": "r3-array-verified-owned-1/results.json",
+          "sha256": "d08d4660360c17a46f8702376eb98838feb6480b5057f4f486c1fe07d66268cc",
+          "reference": "r3-array-web-real/results.json",
+          "referenceSHA256": "8fbdc0bbc97d83452a0eb1bb3da825be67c41107557171717fd1c083562e59e4"
+        },
+        "gen": {
+          "cases": 4,
+          "report": "r3-array-verified-gen-1/results.json",
+          "sha256": "d082b2f949bf048ad05092eb061f70a38d05ef87dae8055b02bf91a936a6e8c1",
+          "reference": "r3-sprite-verified-gen-1/results.json",
+          "referenceSHA256": "d10ef1ab9f09f9d5c3cd495c76309de6d005c24728aed4d4ce22de4f49015785"
+        },
+        "query": {
+          "cases": 12,
+          "report": "r3-array-verified-query-1/results.json",
+          "sha256": "2bd9c8337ca3fd185f59796beb4b6c29cff13fc2e1207090e7d07d7f3a88969a",
+          "reference": "r3-public-first-web/results.json",
+          "referenceSHA256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+        },
+        "surface": {
+          "cases": 1,
+          "report": "r3-array-verified-surface-1/results.json",
+          "sha256": "db2d514a8a9e7e38acbb519ad8e8e53c0fd78c451e10c7bbbf39382033ca831e",
+          "reference": "r3-sprite-verified-surface-1/results.json",
+          "referenceSHA256": "70db709858dcea55da5b5d53f52c921780face637e8af27094a67726a3aed050"
+        },
+        "full": {
+          "cases": 72,
+          "report": "r3-array-verified-full-1/results.json",
+          "sha256": "dec5dc36760bffa16c172954b0020e1f0b7650f3eedcf05325bad85da381c8ba",
+          "reference": "r3-sprite-verified-full-1/results.json",
+          "referenceSHA256": "96fce0df8598b33909e5a227dc10223bc3a77cbadd59500c014bb71f56d1b7c9",
+          "unavailable": [
+            "asset-TextureBase",
+            "asset-SimpleTexture",
+            "asset-MaterialInstance"
+          ]
+        }
+      },
+      "player": "3337752cc22ce33aa696979ea62fa00b9f93c92e397b609f51e5f5a012df6851",
+      "publicProperties": 271,
+      "regeneratedScene": {
+        "jsb_scene_auto.cpp": "f1f5b01d4ea342de9a7eb66eed2f4138a6e27886b265f6ee282584d0c7ce42ea",
+        "jsb_scene_auto.h": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+      },
+      "bindingVerification": "0aebd6a2f8e69055ebe646da2c12b5d34e326e59a3669687bbae30ae18fcaf94"
+    },
+    {
+      "name": "frame-probe-release",
+      "checks": {
+        "owned": {
+          "cases": 1,
+          "report": "r3-array-verified-owned-2/results.json",
+          "sha256": "8ee3e32082594a2d93812bffbd42fc99ceacdb05851fc085453074dff0bc6b2c",
+          "reference": "r3-array-web-real/results.json",
+          "referenceSHA256": "8fbdc0bbc97d83452a0eb1bb3da825be67c41107557171717fd1c083562e59e4"
+        },
+        "gen": {
+          "cases": 4,
+          "report": "r3-array-verified-gen-2/results.json",
+          "sha256": "ab3a898482da8a01158c15f753760b8e129ace5dd64f6721606020f41b1058df",
+          "reference": "r3-sprite-verified-gen-2/results.json",
+          "referenceSHA256": "570423864d111efb7c650436a9273c48c41c933f00daabc3317ea9d0269c7539"
+        },
+        "query": {
+          "cases": 12,
+          "report": "r3-array-verified-query-2/results.json",
+          "sha256": "1ffadbe62d70bf85fec3fe46448c8fd8357ee521ed7a025cd025dbae42e3eb2f",
+          "reference": "r3-public-first-web/results.json",
+          "referenceSHA256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+        },
+        "surface": {
+          "cases": 1,
+          "report": "r3-array-verified-surface-2/results.json",
+          "sha256": "eeb9ce0b02ccd17626b3d604be6c7795ec56a21a39510e9e0586bf8258b9eda2",
+          "reference": "r3-sprite-verified-surface-2/results.json",
+          "referenceSHA256": "0cb99d9e4904b44f59ae7b459d92c41a0b2b534a5584c02984ff84929b44da33"
+        }
+      },
+      "player": "9933f244de9d62a03152437e46171215fd90a169dfae72ac803648523e88dfc1",
+      "publicProperties": 251,
+      "regeneratedScene": {
+        "jsb_scene_auto.cpp": "78010ff3ccdeb0c629a795e4549b3ff9a92a7e65ef75c2adaa96d7dd39c44044",
+        "jsb_scene_auto.h": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+      }
+    }
+  ],
+  "sdk": "f04c1bcbf3f0371f6736946af460453094b580258a219792a0e10ac0cb82d493",
+  "fixture": "850c19bb5aeb54759921da6ee8415a13192edf103f40e9177632310ef397542e",
+  "observations": {
+    "case": "owned-sprite-query",
+    "status": "observed",
+    "states": {
+      "sealed": true,
+      "ordinary": true,
+      "named": true,
+      "missing": true,
+      "reordered": true,
+      "originalError": true,
+      "hiddenFirst": true,
+      "reentrant": true,
+      "proxy": true,
+      "getter": true,
+      "retry": true
+    },
+    "trace": [
+      "constructor",
+      "prefix",
+      "hidden",
+      "mount",
+      "length",
+      "0",
+      "length",
+      "1",
+      "length",
+      "2",
+      "index"
+    ]
+  },
+  "route": [
+    [
+      "owned-sprite-query",
+      3,
+      0
+    ],
+    [
+      "owned-sprite-query",
+      3,
+      0
+    ],
+    [
+      "miss",
+      1,
+      0
+    ],
+    [
+      "owned-sprite-query",
+      3,
+      1
+    ],
+    [
+      "owned-sprite-query",
+      1,
+      0
+    ],
+    [
+      "owned-sprite-query",
+      3,
+      1
+    ],
+    [
+      "owned-sprite-query",
+      1,
+      2
+    ],
+    [
+      "owned-sprite-query",
+      0,
+      3
+    ],
+    [
+      "owned-sprite-query",
+      0,
+      1
+    ],
+    [
+      "owned-sprite-query",
+      3,
+      0
+    ]
+  ],
+  "routeColumns": [
+    "Node name",
+    "index descriptors read",
+    "general script slot captures"
+  ],
+  "timing": {
+    "scope": "Generated three-argument lookup, component-lifecycle-player-release, no execution instrumentation. One warm-up pair and seven alternating pairs of 400 calls. Each call checks Sprite wrapper identity. Control disables only the native Sprite selection in the query packet.",
+    "columns": [
+      "native array ms",
+      "control ms"
+    ],
+    "pairs": [
+      [
+        6.927,
+        6.878
+      ],
+      [
+        6.694,
+        6.865
+      ],
+      [
+        6.603,
+        10.337
+      ],
+      [
+        6.553,
+        7.408
+      ],
+      [
+        7.174,
+        7.097
+      ],
+      [
+        6.89,
+        6.969
+      ],
+      [
+        6.767,
+        7.127
+      ]
+    ],
+    "medianMs": [
+      6.767,
+      7.097
+    ]
+  },
+  "strictCompile": {
+    "file": "NativeComponentQuery.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "exitCode": 0
+  },
+  "runtimeChecks": {
+    "cleanup": "09b3d42d3922863029c6dfb6afc9d8706e50805d06535af38f97d1b6731144af",
+    "ownership": "dd66980df38441cc13a6b54a82e370efe8ed42972f5c7cbbff92bff530759c4c"
+  }
+}
