@@ -4,6 +4,7 @@
 
 #if defined(CC_NATIVE_COMPONENT_API)
     #include <array>
+    #include "bindings/manual/NativeComponentMount.h"
     #include "bindings/manual/jsb_scene_manual.h"
     #include "core/component/Component.h"
 
@@ -48,6 +49,7 @@ struct FlagAccessors {
     se::Value frameLookup;
     se::Value reflectSet;
     se::Value reflectApply;
+    se::Value reflectConstruct;
     se::Value reflectHas;
     se::Value testValue;
     se::Value captureValue;
@@ -92,6 +94,8 @@ struct FlagAccessors {
     se::Value weakSet;
     const ComponentStateOperations *stateOperations{nullptr};
     bool (*raiseFlagTypeError)(const char *){nullptr};
+    const se::Value *helperState{nullptr};
+    const se::Value *helperClassOperations{nullptr};
 };
 
 FlagAccessors accessors;
@@ -678,6 +682,7 @@ bool initializeComponentFlagAccessors(se::Object *node) {
         !getFunction(reflect.toObject(), "get", accessors.reflectGet) || !bindTarget(accessors.reflectGet, accessors.frameLookup) ||
         !getFunction(reflect.toObject(), "set", accessors.reflectSet) ||
         !getFunction(reflect.toObject(), "apply", accessors.reflectApply) ||
+        !getFunction(reflect.toObject(), "construct", accessors.reflectConstruct) ||
         !getFunction(reflect.toObject(), "has", accessors.reflectHas) ||
         !getFunction(reflect.toObject(), "defineProperty", accessors.reflectDefine) ||
         !getFunction(object.toObject(), "getOwnPropertyDescriptor", accessors.descriptor) ||
@@ -969,6 +974,84 @@ bool installBorrowedComponentStateProperties(const Value &state, const Value &re
         !args->defineOwnProperty("2", Value(false)) || !copySlotValue(receiverSlot, Value(args), "3") ||
         !accessors.reflectApply.toObject()->call({accessors.reflectSet, Value::Undefined, Value(args)}, nullptr, &written)) return false;
     return (written.isBoolean() && written.toBoolean()) || operations.raiseTypeError("Readonly Node runtime field");
+}
+
+bool clearComponentStateSlot(const Value &state, const Value &classOperations, const Value &slot,
+                             bool (*raiseTypeError)(const char *)) {
+    Value receiver;
+    if (!slot.toObject()->getArrayElement(0, &receiver)) return false;
+    if (receiver.isObject() && classOperations.isObject() && state.isObject()) {
+        return clearRestoredComponentNode(classOperations, state, receiver);
+    }
+    Value map, methodSlot, method, invocation;
+    if (!captureProperty(state, "restoredNodes", map) ||
+        !captureStrictProperty(map, "delete", methodSlot, raiseTypeError) ||
+        !methodSlot.toObject()->getArrayElement(0, &method)) return false;
+    if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+    return makeStrictCall(method, map, slot, invocation) &&
+           accessors.reflectApply.toObject()->call({accessors.reflectApply, Value::Undefined, invocation}, nullptr);
+}
+
+namespace {
+bool dispatchStateHelper(const Value &arguments, bool install) {
+    Value slot, receiver;
+    if (!arguments.isObject() || !firstSetterArgument(arguments, slot)) return false;
+    const auto &state = *accessors.helperState;
+    const auto &operations = *accessors.stateOperations;
+    if (!install) return clearComponentStateSlot(state, *accessors.helperClassOperations, slot, operations.raiseTypeError);
+    if (!slot.toObject()->getArrayElement(0, &receiver)) return false;
+    return receiver.isObject() ? installComponentStateProperties(state, receiver, operations)
+                               : installBorrowedComponentStateProperties(state, slot, operations);
+}
+
+bool stateHelperTarget(se::State &) { return true; }
+SE_BIND_FUNC(stateHelperTarget)
+
+bool applyStateHelper(se::State &state) {
+    const auto &args = state.args();
+    return args.size() == 4 && dispatchStateHelper(args[3], args[0].toBoolean());
+}
+SE_BIND_FUNC(applyStateHelper)
+
+bool constructStateHelper(se::State &state) {
+    const auto &args = state.args();
+    se::HandleObject empty(se::Object::createArrayObject(0));
+    // Allocate with newTarget before running the installer, as the ordinary
+    // native constructor did before entering its callback.
+    return args.size() == 4 && empty &&
+           accessors.reflectConstruct.toObject()->call({args[1], Value(empty), args[3]}, nullptr, &state.rval()) &&
+           dispatchStateHelper(args[2], args[0].toBoolean());
+}
+SE_BIND_FUNC(constructStateHelper)
+} // namespace
+
+bool installComponentStateHelpers(const Value &packet, const Value &state, const Value &classOperations,
+                                  const ComponentStateOperations &operations) {
+    accessors.helperState = &state;
+    accessors.helperClassOperations = &classOperations;
+    accessors.stateOperations = &operations;
+    Value functions, apply, construct;
+    if (!accessors.create.toObject()->call({Value::Null}, nullptr, &functions) ||
+        !functions.toObject()->defineFunction("apply", _SE(applyStateHelper)) ||
+        !functions.toObject()->defineFunction("construct", _SE(constructStateHelper)) ||
+        !getFunction(functions.toObject(), "apply", apply) || !getFunction(functions.toObject(), "construct", construct)) return false;
+    const auto publish = [&](const char *name, bool install) {
+        Value target, prototype, handler, applyTrap, constructTrap;
+        const se::ValueArray bound{Value::Undefined, Value(install)};
+        if (!functions.toObject()->defineFunction(name, _SE(stateHelperTarget)) || !getFunction(functions.toObject(), name, target) ||
+            !target.toObject()->defineOwnProperty("name", Value(name), false, false, true) ||
+            !target.toObject()->defineOwnProperty("length", Value(1), false, false, true) ||
+            !target.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
+            !accessors.bind.toObject()->call(bound, apply.toObject(), &applyTrap) ||
+            !accessors.bind.toObject()->call(bound, construct.toObject(), &constructTrap) ||
+            !accessors.create.toObject()->call({Value::Null}, nullptr, &handler) ||
+            !handler.toObject()->defineOwnProperty("apply", applyTrap) ||
+            !handler.toObject()->defineOwnProperty("construct", constructTrap)) return false;
+        se::HandleObject proxy(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {target, handler}));
+        return proxy && prototype.toObject()->defineOwnProperty("constructor", Value(proxy), true, false, true) &&
+               packet.toObject()->defineOwnProperty(name, Value(proxy));
+    };
+    return publish("installBoundState", true) && publish("clearRestoredNode", false);
 }
 
 bool getLocalEnabledSetterPrototype(const Value &setter, Value &prototype) {

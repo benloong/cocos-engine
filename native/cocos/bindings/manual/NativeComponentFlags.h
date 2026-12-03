@@ -55,6 +55,10 @@ bool installComponentStateProperties(const se::Value &state, const se::Value &re
                                      const ComponentStateOperations &operations);
 bool installBorrowedComponentStateProperties(const se::Value &state, const se::Value &receiverSlot,
                                              const ComponentStateOperations &operations);
+bool installComponentStateHelpers(const se::Value &packet, const se::Value &state,
+                                  const se::Value &classOperations, const ComponentStateOperations &operations);
+bool clearComponentStateSlot(const se::Value &state, const se::Value &classOperations,
+                             const se::Value &slot, bool (*raiseTypeError)(const char *));
 bool getLocalEnabledSetterPrototype(const se::Value &setter, se::Value &prototype);
 bool setLocalComponentEnabled(const se::Value &native, const se::Value &receiver, const se::Value &arguments,
                               bool (*raiseTypeError)(const char *message));

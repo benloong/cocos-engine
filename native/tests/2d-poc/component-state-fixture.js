@@ -180,9 +180,53 @@ function installComponentStateFixture(cc, mode, override, accessorsOnly) {
                 check(order.join() === 'has,get', 'proxy error lookup order');
             }
             if (helpers) {
+                const install = state.helpers.installBoundState;
+                const clear = state.helpers.clearRestoredNode;
+                for (const [helper, name] of [[install, 'installBoundState'], [clear, 'clearRestoredNode']]) {
+                    const prototype = descriptor(helper, 'prototype');
+                    check(helper.name === name && helper.length === 1 && prototype.writable && !prototype.enumerable &&
+                        !prototype.configurable && prototype.value.constructor === helper, name + ' function shape');
+                    check(Function.prototype.toString.call(helper).includes('[native code]'), name + ' native shape');
+                }
+                console.log('COMPONENT_STATE_HELPER_SOURCE ' + JSON.stringify([install, clear].map(
+                    helper => Function.prototype.toString.call(helper),
+                )));
                 standalone._enabled = false;
-                call('installState', () => state.helpers.installBoundState(standalone)); check(!standalone._enabled, 'reinstall disabled state');
-                standalone.node = host; call('clearRestoredState', () => state.helpers.clearRestoredNode(standalone)); check(standalone.node === null, 'native clear helper');
+                check(call('installState', () => Reflect.apply(install, { unused: true }, [standalone, large])) === undefined &&
+                    !standalone._enabled, 'reinstall disabled state');
+                const allocated = call('constructInstallState', () => Reflect.construct(install, [standalone]));
+                check(Object.getPrototypeOf(allocated) === install.prototype && !standalone._enabled, 'construct installer');
+                standalone.node = host;
+                check(call('clearRestoredState', () => clear(standalone)) === undefined && standalone.node === null, 'native clear helper');
+                const deletion = descriptor(state.map, 'delete');
+                const visits = [];
+                try {
+                    define(state.map, 'delete', { configurable: true, value(value) {
+                        check(this === state.map && arguments.length === 1, 'clear helper receiver and arity');
+                        visits.push(value);
+                        if (value === symbol) throw sentinel;
+                        return large;
+                    } });
+                    check(call('clearRestoredWide', () => Reflect.apply(clear, symbol, [large, 'ignored'])) === undefined &&
+                        call('clearRestoredNoArgument', () => clear()) === undefined, 'clear helper discard result');
+                    const prototype = {};
+                    const newTarget = new Proxy(function StateHelperTarget() {}, {
+                        get(target, key, receiver) {
+                            if (key !== 'prototype') return Reflect.get(target, key, receiver);
+                            visits.push('prototype');
+                            return prototype;
+                        },
+                    });
+                    const cleared = call('constructClearRestored', () => Reflect.construct(clear, [large], newTarget));
+                    check(Object.getPrototypeOf(cleared) === prototype, 'clear helper construct prototype');
+                    check(attempt('clearRestoredRawError', () => clear(symbol)).error === sentinel, 'clear helper raw error');
+                    check(visits.length === 5 && visits[0] === large && visits[1] === undefined &&
+                        visits[2] === 'prototype' && visits[3] === large && visits[4] === symbol, 'clear helper effect order');
+                    cases.helpers = true;
+                } finally {
+                    if (deletion) define(state.map, 'delete', deletion);
+                    else delete state.map.delete;
+                }
                 standalone._enabled = true;
             }
             if (accessorsOnly) {

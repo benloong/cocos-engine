@@ -546,8 +546,6 @@ enum Method { FIELD,
               UI_SCALAR_GET,
               UI_SCALAR_SET,
               UI_PRE_DESTROY,
-              COMPONENT_INSTALL,
-              COMPONENT_CLEAR,
               COMPONENT_DESTROY,
               COMPONENT_DESTROY_IMMEDIATE,
               COMPONENT_PRE_DESTROY,
@@ -1342,8 +1340,11 @@ bool clearRestoredComponent(Value receiver) {
         root(receiver, component);
         return cc::bindings::clearRestoredComponentNode(componentClassOperations, componentState, component);
     }
-    Value map, ignored;
-    return get(js(componentState), "restoredNodes", map) && dynamic(map, "delete", {receiver}, ignored);
+    const auto arguments = v8::Array::New(isolate(), 1);
+    if (!arguments->CreateDataProperty(context(), 0, receiver).FromMaybe(false)) return false;
+    se::Value slot;
+    root(arguments, slot);
+    return cc::bindings::clearComponentStateSlot(componentState, componentClassOperations, slot, fail);
 }
 bool invokeComponentCleanupHook(se::Object* receiver, const char* property) {
     se::Value method;
@@ -11467,8 +11468,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         }
         return true;
     }
-    if (kind == COMPONENT_INSTALL) return installComponentState(arg(0));
-    if (kind == COMPONENT_CLEAR) return clearRestoredComponent(arg(0));
     if (kind == COMPONENT_DESTROY || kind == COMPONENT_DESTROY_IMMEDIATE) return input("_requestDestruction", {receiver, v8::Boolean::New(isolate(), kind == COMPONENT_DESTROY_IMMEDIATE)}, kind == COMPONENT_DESTROY ? result : ignored);
     if (kind == COMPONENT_PRE_DESTROY) return true;
     if (kind == COMPONENT_NODE_GET || kind == COMPONENT_NODE_SET) {
@@ -13668,8 +13667,9 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!get(setup, "requestInstallers", value)) return false;
         if (truth(value)) {
             const auto packet = v8::Object::New(isolate());
-            if (!make(COMPONENT_INSTALL, "installBoundState", 1, {}, value, true) || !packet->CreateDataProperty(context(), key("installBoundState"), value).FromMaybe(false)) return false;
-            if (!make(COMPONENT_CLEAR, "clearRestoredNode", 1, {}, value, true) || !packet->CreateDataProperty(context(), key("clearRestoredNode"), value).FromMaybe(false)) return false;
+            se::Value helpers;
+            root(packet, helpers);
+            if (!cc::bindings::installComponentStateHelpers(helpers, componentState, componentClassOperations, componentStateOperations())) return false;
             Value construction;
             if (!get(setup, "construction", construction)) return false;
             if (construction->IsObject() && !installScriptComponentConstructor(construction, packet)) return false;
