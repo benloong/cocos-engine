@@ -294,13 +294,12 @@ export function installBoundState (instance: Component): void {
         },
     });
     if (nativeActivation) {
-        Object.defineProperty(instance, '_objFlags', nativeFlagAccessors ? {
-            configurable: true, enumerable: true, ...jsb.Node._componentFlags(instance, 'accessors'),
-        } : {
-            configurable: true, enumerable: true,
+        const nativeAccessors = nativeFlagAccessors && jsb.Node._componentFlags(instance, 'accessors');
+        const accessors = nativeAccessors || {
             get () { return jsb.Node._componentFlags(this); },
             set (value) { jsb.Node._componentFlags(this, value); },
-        });
+        };
+        Object.defineProperty(instance, '_objFlags', { configurable: true, enumerable: true, ...accessors });
         // Serialized values and user writes before attachment only set local state.
         Object.defineProperty(instance, 'enabled', {
             configurable: true,

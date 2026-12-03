@@ -1792,8 +1792,8 @@ bool componentFlags(se::State &s) {
     if (args.empty() || args.size() > 2) return false;
     auto *component = boundComponent(args[0]);
     if (!component) return false;
-    #if defined(CC_NATIVE_DIRECTOR)
     if (args.size() == 2 && args[1].isString() && args[1].toString() == "accessors") {
+    #if defined(CC_NATIVE_DIRECTOR)
         auto *isolate = v8::Isolate::GetCurrent();
         const auto context = isolate->GetCurrentContext();
         const auto descriptor = v8::Object::New(isolate);
@@ -1803,9 +1803,11 @@ bool componentFlags(se::State &s) {
         descriptor->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "get"), getter).Check();
         descriptor->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "set"), setter).Check();
         se::internal::jsToSeValue(isolate, descriptor, &s.rval());
+    #else
+        s.rval().setUndefined();
+    #endif
         return true;
     }
-    #endif
     return componentFlagsValue(component, args.size() == 2 ? &args[1] : nullptr, s.rval());
 }
 SE_BIND_FUNC(componentFlags)
