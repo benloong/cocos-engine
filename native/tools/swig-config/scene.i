@@ -745,8 +745,18 @@ static cc::ScriptComponent *cc_Node__createScriptComponent(const ccstd::string &
     $1->release();
     if (!wrapped) return false;
 }
+// Keep Node ownership alive while conversion runs wrapper constructors. A
+// constructor may reenter the same Node and replace its component array.
+%exception cc::Node::_readComponents {
+    const auto version = static_cast<double>(arg1->getComponentVersion());
+    if (s.args().size() == 1 && s.args()[0].isNumber() && s.args()[0].toDouble() == version) return true;
+    const auto owned = arg1->getComponents();
+    const ccstd::vector<cc::Component *> components(owned.begin(), owned.end());
+    return std_vector_to_seval(components, &s.rval()) && s.rval().toObject()->setProperty("version", se::Value(version));
+}
 %extend cc::Node {
     static cc::ScriptComponent *_createScriptComponent(const ccstd::string &scriptClassId, int32_t scriptOrder);
+    void _readComponents(const se::Value &cachedVersion = se::Value::Undefined);
 }
 #endif
 %include "core/scene-graph/Node.h"

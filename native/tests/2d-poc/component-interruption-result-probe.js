@@ -29,9 +29,15 @@
         };
         jsb.Node._installComponentFrames(dispatch, dispatch.invokeBatch);
         const owner = new jsb.Node('interruption ' + hook + operation);
+        const empty = owner._readComponents();
+        check(empty.length === 0 && owner._readComponents(empty.version) === undefined, 'empty snapshot cache hit');
         const first = jsb.Node._createScriptComponent('InterruptA', 0);
         const second = jsb.Node._createScriptComponent('InterruptB', 0);
         check(owner._mountComponent(first, 16 | 32) && owner._mountComponent(second, 16 | 32), 'mount interruption targets');
+        const mounted = owner._readComponents(empty.version);
+        check(mounted.length === 2 && mounted[0] === first && mounted[1] === second, 'version miss returns the mounted receivers');
+        mounted.reverse();
+        check(owner._readComponents(undefined)[0] === first && owner._readComponents(mounted.version) === undefined, 'snapshot edits leave Node order and version intact');
         check(jsb.Node._componentActivation(owner, true, false), 'activate interruption targets');
         jsb.Node._componentFramePhase(8);
         let caught;

@@ -1943,18 +1943,6 @@ bool unmountComponent(se::State &s) {
 }
 SE_BIND_FUNC(unmountComponent)
 
-bool readComponents(se::State &s) {
-    auto *node = static_cast<cc::Node *>(s.nativeThisObject());
-    if (!node) return false;
-    const double version = static_cast<double>(node->getComponentVersion());
-    if (s.args().size() == 1 && s.args()[0].isNumber() && s.args()[0].toDouble() == version) return true;
-    // First exposure of a native-created Sprite runs its JS _ctor. A reentrant
-    // mount or removal must not invalidate the iterator or its receivers.
-    const auto owned = node->getComponents();
-    const ccstd::vector<cc::Component *> components(owned.begin(), owned.end());
-    return std_vector_to_seval(components, &s.rval()) && s.rval().toObject()->setProperty("version", se::Value(version));
-}
-SE_BIND_FUNC(readComponents)
 } // namespace
 
     #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
@@ -2170,9 +2158,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     __jsb_cc_Node_proto->defineFunction("_destroyNode", _SE(destroyNode));
     __jsb_cc_Node_proto->defineFunction("_mountComponent", _SE(mountComponent));
     __jsb_cc_Node_proto->defineFunction("_unmountComponent", _SE(unmountComponent));
-    __jsb_cc_Node_proto->defineFunction("_readComponents", _SE(readComponents));
     #if defined(CC_NATIVE_DIRECTOR)
-    if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_readComponents", readComponents, true)) return false;
     if (!register_native_node_runtime_method(nodeVal.toObject(), "_componentBindingInfo", componentBindingInfo) || !register_native_node_runtime_method(nodeVal.toObject(), "_componentFlags", componentFlags) || !register_native_node_runtime_method(nodeVal.toObject(), "_componentActivation", componentActivation)) return false;
     if (!register_native_node_runtime_method(nodeVal.toObject(), "_requestDestruction", requestDestruction)) return false;
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_destroyNode", destroyNode, true)) return false;
