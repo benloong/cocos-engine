@@ -19,6 +19,7 @@ using se::Value;
 Value generatedMount;
 Value generatedRead;
 Value nativeShellState;
+Value nativeSetActive;
 Value box;
 Value isUndefined;
 
@@ -29,6 +30,8 @@ struct AdditionIntrinsics {
     Value proxy;
     Value unaryTarget;
     Value get;
+    Value apply;
+    Value boolean;
     Value getPrototype;
     Value bind;
     Value hasOwn;
@@ -68,7 +71,7 @@ bool (*snapshotTypeError)(const char *) = nullptr;
 bool (*nodeActiveTypeError)(const char *) = nullptr;
 
 bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const Value &prototype, const Value &bind, const Value &same) {
-    Value reflect, unary, string, stringPrototype, int32Array, arrayOf, array, arrayPrototype, reduce, call, apply;
+    Value reflect, unary, string, stringPrototype, int32Array, arrayOf, array, arrayPrototype, reduce, call;
     se::HandleObject empty(se::Object::createArrayObject(0));
     se::HandleObject missing(se::Object::createArrayObject(1));
     se::HandleObject staged(se::Object::createArrayObject(1));
@@ -78,7 +81,8 @@ bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const
     if (!empty || !missing || !missing->defineOwnProperty("0", Value::Undefined) ||
         !staged || !staged->defineOwnProperty("0", Value(0)) || !cached || !cached->defineOwnProperty("0", Value(1)) ||
         !global->getProperty("Reflect", &reflect) || !reflect.isObject() ||
-        !reflect.toObject()->getProperty("get", &addition.get) || !reflect.toObject()->getProperty("apply", &apply) ||
+        !reflect.toObject()->getProperty("get", &addition.get) || !reflect.toObject()->getProperty("apply", &addition.apply) ||
+        !global->getProperty("Boolean", &addition.boolean) ||
         !reflect.toObject()->getProperty("getPrototypeOf", &addition.getPrototype) ||
         !reflect.toObject()->getProperty("construct", &addition.construct) ||
         !reflect.toObject()->getProperty("set", &addition.set) ||
@@ -97,7 +101,7 @@ bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const
         !global->getProperty("Array", &array) || !array.isObject() ||
         !array.toObject()->getProperty("prototype", &arrayPrototype) || !arrayPrototype.isObject() ||
         !arrayPrototype.toObject()->getProperty("reduce", &reduce) || !bind.toObject()->getProperty("call", &call) ||
-        !createCallProjection(bind, apply, addition.get, call, addition.create, addition.proxy, reduce, addition.resultProjection)) return false;
+        !createCallProjection(bind, addition.apply, addition.get, call, addition.create, addition.proxy, reduce, addition.resultProjection)) return false;
     Value symbol, iteratorDescriptor, primitiveDescriptor, defined;
     if (!iteratorKey || !toPrimitiveKey || !global->getProperty("Number", &addition.number) || !addition.number.isObject() ||
         !global->getProperty("Symbol", &symbol) || !symbol.isObject() ||
@@ -148,6 +152,26 @@ bool readMethod(const ScriptValueSlots &ops, const Value &owner, const char *nam
     return false;
 }
 
+bool slotValueTruthy(const Value &value, const Value &slot, const Value &apply, const Value &boolean, bool &present) {
+    if (value.isObject() || value.isNull()) {
+        present = value.isObject();
+        return true;
+    }
+    if (value.isBoolean()) {
+        present = value.toBoolean();
+        return true;
+    }
+    if (value.isNumber()) {
+        const double number = value.toDouble();
+        present = number != 0 && !std::isnan(number);
+        return true;
+    }
+    Value truth;
+    if (!apply.toObject()->call({boolean, Value::Undefined, slot}, nullptr, &truth) || !truth.isBoolean()) return false;
+    present = truth.toBoolean();
+    return true;
+}
+
 struct ClassLookup : ScriptValueSlots {
     using ScriptValueSlots::ScriptValueSlots;
 
@@ -161,23 +185,7 @@ struct ClassLookup : ScriptValueSlots {
     }
 
     bool valueTruthy(const Value &value, const Value &slot, bool &present) const {
-        if (value.isObject() || value.isNull()) {
-            present = value.isObject();
-            return true;
-        }
-        if (value.isBoolean()) {
-            present = value.toBoolean();
-            return true;
-        }
-        if (value.isNumber()) {
-            const double number = value.toDouble();
-            present = number != 0 && !std::isnan(number);
-            return true;
-        }
-        Value truth;
-        if (!apply.toObject()->call({boolean, Value::Undefined, slot}, nullptr, &truth) || !truth.isBoolean()) return false;
-        present = truth.toBoolean();
-        return true;
+        return slotValueTruthy(value, slot, apply, boolean, present);
     }
 
     bool member(const Value &owner, const Value &ownerSlot, const char *name, Value &result) const {
@@ -220,6 +228,7 @@ bool initializeComponentMount(se::Object *prototype) {
         generatedMount.setUndefined();
         generatedRead.setUndefined();
         nativeShellState.setUndefined();
+        nativeSetActive.setUndefined();
         box.setUndefined();
         isUndefined.setUndefined();
         addition = {};
@@ -247,6 +256,10 @@ bool initializeComponentMount(se::Object *prototype) {
 
 bool rememberComponentShellState(se::Object *prototype) {
     return prototype->getProperty("_shellState", &nativeShellState) && nativeShellState.isObject() && nativeShellState.toObject()->isFunction();
+}
+
+bool rememberNodeSetActive(se::Object *prototype) {
+    return prototype->getProperty("setActive", &nativeSetActive) && nativeSetActive.isObject() && nativeSetActive.toObject()->isFunction();
 }
 
 void rememberComponentFrameGetter(const char *name, const Value &getter) {
@@ -980,13 +993,13 @@ bool dispatchNodeActiveSetter(se::State &state) {
     const Value &invocation = args[3];
     ComponentCalls ops(args[0], nodeActiveTypeError);
     Value receiver, receiverSlot, method, arguments, input, value, ignored;
-    if (!ops.setup() || !invocation.toObject()->getArrayElement(1, &receiver)) return false;
+    if (!invocation.toObject()->getArrayElement(1, &receiver)) return false;
     if (receiver.isObject()) {
-        if (!ops.read(receiver, "setActive", method)) return false;
+        if (!addition.get.toObject()->call({receiver, Value("setActive")}, nullptr, &method)) return false;
     } else {
         Value methodSlot;
         bool nullish = false;
-        if (!makeArgumentArray({Value::Undefined}, receiverSlot) || !copyAdditionValue(invocation, "1", receiverSlot, "0") ||
+        if (!ops.setup() || !makeArgumentArray({Value::Undefined}, receiverSlot) || !copyAdditionValue(invocation, "1", receiverSlot, "0") ||
             !isNullishSlot(ops, receiver, receiverSlot, nullish)) return false;
         if (nullish) {
             return ops.raise(receiver.isNull() ? "Cannot read properties of null (reading 'setActive')"
@@ -996,9 +1009,17 @@ bool dispatchNodeActiveSetter(se::State &state) {
     }
     if (!method.isObject() || !method.toObject()->isFunction()) return ops.raise("this.setActive is not a function");
     bool enabled = false;
-    return invocation.toObject()->getArrayElement(2, &arguments) && arguments.isObject() && copyFirstArgument(arguments, input) &&
-           ops.unpack(input, value, enabled) && makeArgumentArray({Value(enabled)}, arguments) &&
-           ops.invokeWithSlots(method, receiver, receiverSlot, arguments, nullptr, ignored);
+    if (!invocation.toObject()->getArrayElement(2, &arguments) || !arguments.isObject() || !copyFirstArgument(arguments, input) ||
+        !input.toObject()->getArrayElement(0, &value) || !slotValueTruthy(value, input, addition.apply, addition.boolean, enabled)) return false;
+    if (receiver.isObject()) {
+        auto *node = sameComponentMethod(method, nativeSetActive) ? boundNode(receiver) : nullptr;
+        if (node) {
+            node->setActive(enabled);
+            return true;
+        }
+        return method.toObject()->call({Value(enabled)}, receiver.toObject());
+    }
+    return makeArgumentArray({Value(enabled)}, arguments) && ops.invokeWithSlots(method, receiver, receiverSlot, arguments, nullptr, ignored);
 }
 SE_BIND_FUNC(dispatchNodeActiveSetter)
 

@@ -169,6 +169,21 @@ function installNodeAddComponentFixture(cc, mode) {
                 check(rejected.error instanceof TypeError && rejected.error.message === message, name);
                 results.push({ name, error: rejected.error.message });
             }
+            const actualNode = node('node active method replacement');
+            Object.defineProperty(actualNode, 'setActive', { configurable: true, get() {
+                check(this === actualNode, 'Node override lookup receiver');
+                trace.push('node lookup');
+                return function (enabled) {
+                    check(this === actualNode && enabled === true && arguments.length === 1, 'Node override call receiver');
+                    trace.push('node override');
+                };
+            } });
+            call('node-active-replaced-native-method', () => { actualNode.active = true; });
+            check(!actualNode.active && trace.join() === 'node lookup,node override', 'Node.active uses the live override');
+            delete actualNode.setActive;
+            call('node-active-original-native-method', () => { actualNode.active = true; });
+            check(actualNode.active, 'Node.active uses the original method after removing the override');
+            sample('node-active-replaced-native-method');
             const activationHost = node('activation hook');
             activationHost.active = true;
             director.getScene().addChild(activationHost);

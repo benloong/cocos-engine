@@ -2039,6 +2039,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
                                                   registerOnLayerChanged, registerOnSiblingOrderChanged, registerOnLightProbeBakingChanged};
     if (!register_node_events(nodeVal.toObject(), nodeListeners)) return false;
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_initAndReturnSharedBuffer", js_cc_Node_initAndReturnSharedBuffer, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_getLocalTransformBuffer", getNodeLocalTransformBuffer, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "setActive", runtimeSetNodeActive, true)) return false;
+    if (!cc::bindings::rememberNodeSetActive(__jsb_cc_Node_proto)) return false;
     if (!cc::bindings::registerNativeNodeShell(nodeVal.toObject(), [](cc::Node *node) { js_scene_Node_registerListeners(node); })) return false;
     se::Value directorVal;
     jsbVal.toObject()->getProperty("Director", &directorVal);
