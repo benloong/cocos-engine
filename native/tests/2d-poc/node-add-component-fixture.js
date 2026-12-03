@@ -131,6 +131,12 @@ function installNodeAddComponentFixture(cc, mode) {
                 check(attempt('activation-hook-error-setter', () => activationHost.addComponent(ActivationHook)).error === replacement &&
                     trace.join() === 'load,error setter', 'activation error setter runs before propagation');
                 sample('activation-hook-error-setter');
+                Object.defineProperty(Object.prototype, 'error', { configurable: true, get() { return undefined; }, set: undefined });
+                const readonly = attempt('activation-hook-error-readonly', () => activationHost.addComponent(ActivationHook));
+                check(readonly.error instanceof TypeError && readonly.error.message.includes('which has only a getter') &&
+                    trace.join() === 'load', 'activation preserves a strict error assignment failure');
+                results.push({ name: 'activation-hook-error-readonly', error: readonly.error.message });
+                sample('activation-hook-error-readonly');
             } finally {
                 if (errorDescriptor) Object.defineProperty(Object.prototype, 'error', errorDescriptor);
                 else delete Object.prototype.error;

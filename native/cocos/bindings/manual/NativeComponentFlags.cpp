@@ -681,6 +681,10 @@ bool invokeComponentActivationHook(const Value &receiver, const char *name, bool
     return method.toObject()->call({}, receiver.toObject());
 }
 
+bool assignComponentActivationError(const Value &caller, const Value &errorSource) {
+    return accessors.assign.toObject()->call({caller, errorSource}, nullptr);
+}
+
 ComponentFlagInstallResult installComponentFlagProperty(const se::Value &receiver) {
     using Result = ComponentFlagInstallResult;
     se::Value global(se::ScriptEngine::getInstance()->getGlobalObject());

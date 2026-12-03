@@ -22,6 +22,7 @@ bool rememberComponentActivation(se::Object *node, bool (*callback)(se::State &)
 void configureComponentActivationHooks(bool (*invoke)(const se::Value &, const char *));
 bool dispatchComponentActivationHook(const se::Value &receiver, const char *name, bool &handled);
 bool invokeComponentActivationHook(const se::Value &receiver, const char *name, bool (*raiseTypeError)(const char *));
+bool assignComponentActivationError(const se::Value &caller, const se::Value &errorSource);
 enum class ComponentFlagInstallResult { INSTALLED,
                                         NOT_CALLABLE,
                                         SCRIPT_ERROR };

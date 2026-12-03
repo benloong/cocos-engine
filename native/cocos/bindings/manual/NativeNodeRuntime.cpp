@@ -1149,6 +1149,17 @@ bool error(const char* message) {
     isolate()->ThrowException(result);
     return false;
 }
+bool assignActivationError(Value caller, Value thrown) {
+    if (!caller->IsObject()) return set(caller, "error", thrown);
+    const auto source = v8::Object::New(isolate());
+    if (!source->CreateDataProperty(context(), key("error"), thrown).FromMaybe(false)) return false;
+    se::Value target, errorSource;
+    root(caller, target);
+    root(source, errorSource);
+    // Object.assign uses strict assignment for the error field, including an
+    // inherited setter, a Proxy trap, or a readonly property failure.
+    return cc::bindings::assignComponentActivationError(target, errorSource);
+}
 bool invokeActivationHookWithCaller(const se::Value& receiver, const char* name) {
     v8::TryCatch catcher(isolate());
     const bool ok = cc::bindings::invokeComponentActivationHook(receiver, name, fail);
@@ -1160,7 +1171,7 @@ bool invokeActivationHookWithCaller(const se::Value& receiver, const char* name)
     // Deliver the exception before the activator unwinds its current transition.
     if (get(js(componentState), "activationState", state) && get(state, "caller", caller)) {
         if (truth(caller)) {
-            if (get(state, "caller", caller)) set(caller, "error", thrown);
+            if (get(state, "caller", caller)) assignActivationError(caller, thrown);
         } else {
             isolate()->ThrowException(thrown);
         }
