@@ -2238,7 +2238,7 @@ bool restoreScopeEntryLegacy(Value node, Value previous) {
     }
     return same || (each(current, [&](Value component) { return dynamic(node, "_unmountComponent", {component}, ignored); }) && each(previous, [&](Value component) { return dynamic(node, "_mountComponent", {component, v8::Integer::New(isolate(), -1)}, ignored); }));
 }
-bool restoreTransactionThroughSe(Value restore, Value& result) {
+bool restoreTransactionThroughSe(const se::Value& restore, se::Value& returned) {
     v8::TryCatch catcher(isolate());
     RestoreException exception{catcher, {}};
     const cc::bindings::ComponentRestoreScopeAdapters adapters{
@@ -2261,14 +2261,11 @@ bool restoreTransactionThroughSe(Value restore, Value& result) {
         },
         fail, &exception, RestoreException::save, RestoreException::raise,
     };
-    se::Value callable, returned;
-    root(restore, callable);
-    const bool ok = cc::bindings::runComponentRestoreScope(callable, adapters, returned) && restoreSlotValue(returned, result);
+    const bool ok = cc::bindings::runComponentRestoreScope(restore, adapters, returned);
     if (catcher.HasCaught()) catcher.ReThrow();
     return ok;
 }
 bool restoreTransaction(Value restore, Value& result) {
-    if (restore->IsObject() && componentClassOperations.isObject() && legacy.isObject()) return restoreTransactionThroughSe(restore, result);
     const auto outer = restoreScope();
     Value scope, constructor, game, wasCloning;
     if (!get(context()->Global(), "Map", constructor) || !construct(constructor, {}, constructor, scope) || !get(js(legacy), "game", game) || !get(game, "_isCloning", wasCloning)) return false;
@@ -8337,6 +8334,16 @@ bool installWritableComponentView(Object prototype, Object descriptors) {
     return cc::bindings::installWritableComponentList(owner, snapshot, writableComponentAdapters());
 }
 
+bool installRestoreScope(Object type, Object descriptors) {
+    if (!componentClassOperations.isObject() || !legacy.isObject()) {
+        return installMember(type, descriptors, "_withComponentRestore", COMPONENT_RESTORE_SCOPE, 1, false, NO_SETTER, {}, false, true);
+    }
+    se::Value owner, snapshot;
+    root(type, owner);
+    root(descriptors, snapshot);
+    return cc::bindings::installComponentRestoreScope(owner, snapshot, restoreTransactionThroughSe);
+}
+
 bool componentRestoreCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
@@ -13878,7 +13885,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 Value original, body, proxy;
                 if (!get(restore, entry.first, original) || !make(entry.second, "", entry.second == COMPONENT_RESTORE_MOUNT ? 2 : 1, {}, body, true) || !publicUtilityProxy(original, body, proxy) || !tagAssetMethod(original, entry.second, {}) || !methods->CreateDataProperty(context(), key(entry.first), proxy).FromMaybe(false)) return false;
             }
-            if (!packet->CreateDataProperty(context(), key("restore"), methods).FromMaybe(false) || !installMember(type.As<v8::Object>(), statics.As<v8::Object>(), "_withComponentRestore", COMPONENT_RESTORE_SCOPE, 1, false, NO_SETTER, {}, false, true) || !installWritableComponentView(proto, snapshot) || !installMember(proto, snapshot, "_instantiate", NODE_INSTANTIATE, 2, false, NO_SETTER, {}, false, true)) return false;
+            if (!packet->CreateDataProperty(context(), key("restore"), methods).FromMaybe(false) || !installRestoreScope(type.As<v8::Object>(), statics.As<v8::Object>()) || !installWritableComponentView(proto, snapshot) || !installMember(proto, snapshot, "_instantiate", NODE_INSTANTIATE, 2, false, NO_SETTER, {}, false, true)) return false;
             response = packet;
         }
         Value componentDescriptor, componentGetter;

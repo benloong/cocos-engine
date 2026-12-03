@@ -127,6 +127,44 @@ function installNodeComponentRestoreFixture(cc, mode) {
             game._isCloning = originalCloning;
         }
 
+        const scopeDescriptor = Object.getOwnPropertyDescriptor(cc.Node, '_withComponentRestore');
+        results.push({ scopeSurface: [scopeDescriptor.enumerable, scopeDescriptor.configurable, scopeDescriptor.writable,
+            scope.name, scope.length, Reflect.ownKeys(scope).map(String), Function.prototype.toString.call(scope)] });
+        const scopeValue = {};
+        check(call('scope-borrowed-entry', () => Reflect.apply(scope.prototype.constructor, wide, [function () {
+            'use strict';
+            check(this === undefined, 'restore callback receives undefined');
+            return sentinel;
+        }])) === sentinel, 'borrowed scope entry returns the original symbol');
+        function ScopeTarget() {}
+        const scopePrototype = {};
+        const scopeNewTarget = new Proxy(ScopeTarget, { get(target, key, receiver) {
+            if (key === 'prototype') { trace.push('prototype'); return scopePrototype; }
+            return Reflect.get(target, key, receiver);
+        } });
+        check(call('scope-construct-object', () => Reflect.construct(scope, [() => { trace.push('callback'); return scopeValue; }], scopeNewTarget)) === scopeValue &&
+            trace.join() === 'prototype,callback', 'constructor uses the callback object return and resolves newTarget first');
+        trace.length = 0;
+        const scopeInstance = call('scope-construct-primitive', () => Reflect.construct(scope, [() => { trace.push('callback'); return wide; }], scopeNewTarget));
+        check(Object.getPrototypeOf(scopeInstance) === scopePrototype && trace.join() === 'prototype,callback',
+            'constructor keeps the instance when the callback returns a primitive');
+        trace.length = 0;
+        const missingCallback = attempt('scope-missing-callback', () => scope());
+        check(missingCallback.error instanceof TypeError && game._isCloning === originalCloning, 'missing callback and cloning state');
+        const OriginalMap = globalThis.Map;
+        try {
+            globalThis.Map = class extends OriginalMap {
+                constructor() { super(); trace.push('map'); }
+                [Symbol.iterator]() { trace.push('rollback'); return super[Symbol.iterator](); }
+            };
+            const invalidCallback = attempt('scope-primitive-callback', () => scope(wide));
+            check(invalidCallback.error instanceof TypeError && invalidCallback.error.message === missingCallback.error.message &&
+                trace.join() === 'map,rollback' && game._isCloning === originalCloning, 'primitive callback still enters scope and rolls back');
+        } finally {
+            globalThis.Map = OriginalMap;
+        }
+        results.push({ scopeInvalidCallback: missingCallback.error.message, sequence: trace.splice(0) });
+
         const shellState = host._shellState;
         const cached = [];
         Object.defineProperty(cached, 'version', { get () { trace.push('version'); return property; } });

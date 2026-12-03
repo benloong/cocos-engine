@@ -86,6 +86,8 @@ struct ComponentRestoreScopeAdapters {
 };
 
 bool runComponentRestoreScope(const se::Value &restore, const ComponentRestoreScopeAdapters &adapters, se::Value &resultSlot);
+using RunComponentRestoreScope = bool (*)(const se::Value &restore, se::Value &resultSlot);
+bool installComponentRestoreScope(const se::Value &owner, const se::Value &descriptors, RunComponentRestoreScope restore);
 
 struct ComponentSnapshotAdapters {
     const se::Value &operations;
