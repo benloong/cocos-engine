@@ -1,0 +1,248 @@
+{
+  "product": "58c7529a41d40286f530adcd7f69e5e9763a5ce0",
+  "reference": "305c974c0392944d397ffcb50222effc5219e893",
+  "scope": "Class registry and live parent-constructor walk in the current Director SDK. The addComponent entry still passes the unconverted script key in a slot. Old SDKs without class operations keep the previous resolver.",
+  "buildRoot": "native/tests/2d-poc/build",
+  "runner": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK-data> [--extension=<fixture>]",
+  "webLookup": {
+    "report": "r3-class-verified-web/results.json",
+    "sha256": "480fe175cf5b91264e5e2fe516891df315d6d6c5b1c8507d11240141d831b740",
+    "sdk": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d"
+  },
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "checks": {
+        "lookup": {
+          "cases": 1,
+          "report": "r3-class-verified-lookup-0/results.json",
+          "sha256": "e45622e8c802d158d32762b989bb138d115f08907e2d455ae3ccc7ab909751d2",
+          "reference": "r3-class-lookup-reference-0/results.json",
+          "referenceSHA256": "1b60ee6ce529850429daa640d069e67c1165e3912fc9ddea6092aeb691b1f7bb"
+        },
+        "gen": {
+          "cases": 4,
+          "report": "r3-class-verified-gen-0/results.json",
+          "sha256": "9ede53d21c0206e0d2f443c857df21c3d46c8f7a6a943c90c926d825f889375f",
+          "reference": "r3-direct-mount-gen-0/results.json",
+          "referenceSHA256": "2ee6d22108c900250ad5e91d490d6a4c1cbc551e70533f5593d2cf93de46aa13"
+        },
+        "surface": {
+          "cases": 1,
+          "report": "r3-class-verified-surface-0/results.json",
+          "sha256": "49e4b34252eacd32ec4492b39c4afa293ccc525b9712599341655bc081cb538d",
+          "reference": "r3-direct-mount-surface-0/results.json",
+          "referenceSHA256": "55d31cfd552d70b264bc69d181433ed779c4c088bf300198768da9058b632645"
+        },
+        "query": {
+          "cases": 12,
+          "report": "r3-class-verified-query-0/results.json",
+          "sha256": "f3f95e70ddfbf0d0e987b8b98cee07fa2c71e8c9a9c18f673ab9020633847e91",
+          "reference": "r3-public-first-web/results.json",
+          "referenceSHA256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+        },
+        "full": {
+          "cases": 72,
+          "report": "r3-class-verified-full-0/results.json",
+          "sha256": "8c469d88643df2dc7447787e6bf1c3f9fc2cc863a5d608714605d23316cb64b3",
+          "reference": "r3-direct-mount-full-0/results.json",
+          "referenceSHA256": "b9afcdb91b18c9c2f81ca332cdf6bdd5f0375a624c898364306f87bd7560fcc2"
+        }
+      },
+      "webDifferences": {
+        "nullNamespace": {
+          "native": [
+            "TypeError",
+            "Cannot convert undefined or null to object"
+          ],
+          "web": [
+            "TypeError",
+            "Cannot read properties of null (reading 'getPrototypeOf')"
+          ]
+        },
+        "invalidMethod": {
+          "native": [
+            true,
+            "Node runtime method is not callable"
+          ],
+          "web": [
+            true,
+            "Object.getPrototypeOf is not a function"
+          ]
+        }
+      },
+      "player": "cdfde0bcf58c8a9d3e3831bd8ee92925b3d1e5fd6e3e47795e564b93db1d6ec4",
+      "publicProperties": 296,
+      "unavailable": [
+        "asset-TextureBase",
+        "asset-SimpleTexture",
+        "asset-MaterialInstance"
+      ],
+      "generatedBindings": "db28ed3ca5b62d791fa8f23f1832a88fdc08f88696751a23fb7b50865cd784cb"
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "checks": {
+        "lookup": {
+          "cases": 1,
+          "report": "r3-class-verified-lookup-1/results.json",
+          "sha256": "930e6440b657f88317185c61c88a3e9a1850e6bf9738c60d09529701a9dfdf54",
+          "reference": "r3-class-lookup-reference-1/results.json",
+          "referenceSHA256": "dd73b696fa5845f45a5a57a99fc16e978f896bd5b5420aacc6bf6a1bdfbd068e"
+        },
+        "gen": {
+          "cases": 4,
+          "report": "r3-class-verified-gen-1/results.json",
+          "sha256": "fbe61d9e2becc2fe77c796137c66ac7b1b828285e941fe291b270d0331cc74bb",
+          "reference": "r3-direct-mount-gen-1/results.json",
+          "referenceSHA256": "ecc0a202ca84b7291d3b18d85afb67fdc50e8b2397a15749374ee14cfe9656e2"
+        },
+        "surface": {
+          "cases": 1,
+          "report": "r3-class-verified-surface-1/results.json",
+          "sha256": "6bf0fe0f7baf845e13d37752fe58373415cc2e90432059ec35b5b941563fc330",
+          "reference": "r3-direct-mount-surface-1/results.json",
+          "referenceSHA256": "b6edabd845d1259f058addde534caa49440886a7aea5cc054f477ad87fc46771"
+        },
+        "query": {
+          "cases": 12,
+          "report": "r3-class-verified-query-1/results.json",
+          "sha256": "695e495a52a1d92ca8efb10c5ceb689dc868d9b4c33baa7d22bf414e74349e3c",
+          "reference": "r3-public-first-web/results.json",
+          "referenceSHA256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+        },
+        "full": {
+          "cases": 72,
+          "report": "r3-class-verified-full-1/results.json",
+          "sha256": "cf05ed05ebd37a0f285412b1a25d216e8c1543cb78e7e3e707b41e0ea31cc2f5",
+          "reference": "r3-direct-mount-full-1/results.json",
+          "referenceSHA256": "2d843583ddc59b6627ce50db9a498f2c9f7bd91c24373b1b8897def9e792eff7"
+        }
+      },
+      "webDifferences": {},
+      "player": "ba8d85685898fb78d82deee3deff73809946c2f57ff381c9c07b0cfddb44be9a",
+      "publicProperties": 271,
+      "unavailable": [
+        "asset-TextureBase",
+        "asset-SimpleTexture",
+        "asset-MaterialInstance"
+      ],
+      "generatedBindings": "6b4dc9a898269a0df50b6a7145d9c8d2b4b855a1bb03a74231417e8e6826986c"
+    },
+    {
+      "build": "frame-probe-release",
+      "checks": {
+        "lookup": {
+          "cases": 1,
+          "report": "r3-class-verified-lookup-2/results.json",
+          "sha256": "d170166501ab133bbec2df95448b1134bbb1fc766366d2c483cad23da118b75b",
+          "reference": "r3-class-lookup-reference-2/results.json",
+          "referenceSHA256": "dd73b696fa5845f45a5a57a99fc16e978f896bd5b5420aacc6bf6a1bdfbd068e"
+        },
+        "gen": {
+          "cases": 4,
+          "report": "r3-class-verified-gen-2/results.json",
+          "sha256": "cde5179fd81d8047ed8b346ff3cf060fed54bd4686a3cb33ff587034ccfa8f34",
+          "reference": "r3-direct-mount-gen-2/results.json",
+          "referenceSHA256": "003b4be30a4dfdbbd50bc360a0c2071b15d194d662647026abe3e43fd387568b"
+        },
+        "surface": {
+          "cases": 1,
+          "report": "r3-class-verified-surface-2/results.json",
+          "sha256": "17fa61a6088529ea75c1792b1855f8c44d09bed6c02b8e83a7c0dc8548d280e3",
+          "reference": "r3-direct-mount-surface-2/results.json",
+          "referenceSHA256": "02bf60b57c3bea50b69738291aa027fa84035c4e81fe254f6c9dd2cd02f56264"
+        },
+        "query": {
+          "cases": 12,
+          "report": "r3-class-verified-query-2/results.json",
+          "sha256": "ad21b4c95e86422888b180d55b612af0309f98cbd4fdb388a45337461095dade",
+          "reference": "r3-public-first-web/results.json",
+          "referenceSHA256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+        }
+      },
+      "webDifferences": {},
+      "player": "1f9d92a0ac73a6c36bf2ccda355987fe157c6bf05a8abf8a677d882bfb90e8cd",
+      "publicProperties": 251
+    }
+  ],
+  "nativeSDK": "f04c1bcbf3f0371f6736946af460453094b580258a219792a0e10ac0cb82d493",
+  "fixture": "589deab71c842d97943d5f9e196ef60a7ce10aa9e320a98d46df3a1c91241430",
+  "execution": {
+    "add": {
+      "samples": 2,
+      "intervals": 52,
+      "nonMainScriptIntervals": 8,
+      "operations": [
+        "active-and-reentrant",
+        "empty-name",
+        "unknown-name",
+        "wrong-return"
+      ],
+      "report": "r3-class-lookup-node-add-final.json",
+      "sha256": "eb4cd3f584405e14b21f966cc11ad74d3d2e2cdf76d3c60eed23b02a87ab73f0",
+      "reference": "r3-se-class-add-1.json",
+      "referenceSHA256": "bce60fa9a43c8384793524d3f9ff800ccc48e3875e9d492f2acd81aec6844bdb"
+    },
+    "prefab": {
+      "samples": 2,
+      "intervals": 50,
+      "nonMainScriptIntervals": 0,
+      "operations": [],
+      "report": "r3-class-lookup-prefab.json",
+      "sha256": "132f8182280bbcb3c649d56295528081600896455a2262e670297126625ef490",
+      "reference": "r3-se-owned-mount-prefab-script-construction.json",
+      "referenceSHA256": "96a207a3cbd5c04219d17fcaebe38a3f5d348093bda4b5f0d18110f5f02c1df8"
+    }
+  },
+  "timing": {
+    "scope": "Full Node.addComponent in Windows Release, inactive node, 64 instances of a class derived from a user parent per interval. Constructor and class-name selectors were timed alternately after warm-up; seven pairs per process. Destruction excluded. Two runs per build.",
+    "columns": [
+      "constructor ms",
+      "registered name ms"
+    ],
+    "runs": [
+      {
+        "tag": "new-1",
+        "medians": [
+          35.762,
+          35.871
+        ],
+        "sha256": "b0ba750951858c48e4400ec3311c7a40ddc8ad7148f3d64d5545d3b355383b66"
+      },
+      {
+        "tag": "old-1",
+        "medians": [
+          34.094,
+          34.162
+        ],
+        "sha256": "82a3ac1bdd6af58a2605de09aa94e33c492e33b772a1db50b4021ba813309918"
+      },
+      {
+        "tag": "old-2",
+        "medians": [
+          33.377,
+          34.241
+        ],
+        "sha256": "368b04e732413053ff7aa884236ca79fc645c47d53b3dcca84011c3b623ca3b7"
+      },
+      {
+        "tag": "new-2",
+        "medians": [
+          34.45,
+          34.56
+        ],
+        "sha256": "7cf4721a681a088c1a51671a33c1a7ca3c8f7e70562cfdee5839efc969e23a64"
+      }
+    ]
+  },
+  "strictCompile": {
+    "unit": "NativeComponentMount.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "logSHA256": "4a2c6c93c05f92def7700b3da9c253ffd44a4610ecbf774165e3f9c44b685214"
+  },
+  "format": "clang-format 12 --dry-run --Werror"
+}
