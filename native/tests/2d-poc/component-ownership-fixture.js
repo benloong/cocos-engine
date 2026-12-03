@@ -60,6 +60,17 @@ function installComponentOwnershipFixture(cc) {
         scriptHeld.component.node._destroyImmediate(); await collect();
         check(!scriptHeld.component.node && !scriptHeld.refs[0].deref(), 'destroy detaches private ownership without retaining Node');
         scriptHeld.component = null; await collect(); check(gone(scriptHeld.refs), 'held script released');
+        function unmounted(readOwner) {
+            const node = new cc.Node('unmounted owner');
+            const user = node.addComponent(User);
+            if (readOwner) check(n2d.Component.prototype.getNode.call(user) === node, 'bound owner identity');
+            check(node._unmountComponent(user), 'unmount');
+            return { user, owner: new WeakRef(node) };
+        }
+        const control = unmounted(false), queried = unmounted(true);
+        await collect();
+        check(!control.owner.deref() && !control.user.node, 'unmounted control releases Node');
+        check(!queried.owner.deref() && !queried.user.node, 'generated getNode releases unmounted Node');
         results.push('script-held-destroy');
         const cleared = retained('prefab'); await collect(); nativeOwnershipClaim('clearData', cleared.claim); await collect();
         check(!cleared.refs[0].deref() && !cleared.refs[1].deref() && cleared.refs[2].deref(), 'C++ data detach releases template graph while retaining Asset');

@@ -1052,24 +1052,6 @@ using cc::bindings::boundComponent;
 ccstd::unordered_map<const cc::Component *, se::Value> mountedReceivers;
 
     #if defined(CC_NATIVE_DIRECTOR)
-bool componentReceiver(se::Object *object) {
-    return boundComponent(se::Value(object)) != nullptr;
-}
-bool runtimeComponentNode(se::State &state) {
-    if (!state.args().empty()) return false;
-    return nativevalue_to_se(boundComponent(se::Value(state.thisObject()))->getNode(), state.rval());
-}
-bool runtimeComponentEnabled(se::State &state) {
-    if (!state.args().empty()) return false;
-    state.rval().setBoolean(boundComponent(se::Value(state.thisObject()))->isEnabled());
-    return true;
-}
-bool runtimeSetComponentEnabled(se::State &state) {
-    bool value;
-    if (state.args().size() != 1 || !sevalue_to_native(state.args()[0], &value)) return false;
-    boundComponent(se::Value(state.thisObject()))->setEnabled(value);
-    return true;
-}
 bool runtimeSetNodeActive(se::State &state) {
     bool value;
     if (state.args().size() != 1 || !sevalue_to_native(state.args()[0], &value)) return false;
@@ -1933,8 +1915,8 @@ bool emit_native_director_event(v8::Local<v8::Value> method, v8::Local<v8::Value
 bool register_native_component_state_methods() {
     if (!cc::bindings::rememberComponentPreDestroy(__jsb_cc_Component_proto)) return false;
     se::Value method;
-    if (!__jsb_cc_Component_proto || !__jsb_cc_Component_proto->getProperty("setEnabled", &method) || !method.isObject() || !cc::bindings::markComponentPrefabSetter(method, cc::Prefab::CacheNativeField::COMPONENT_ENABLED)) return false;
-    return __jsb_cc_Component_proto && register_native_node_runtime_method(__jsb_cc_Component_proto, "getNode", runtimeComponentNode, true, componentReceiver) && register_native_node_runtime_method(__jsb_cc_Component_proto, "isEnabled", runtimeComponentEnabled, true, componentReceiver) && register_native_node_runtime_method(__jsb_cc_Component_proto, "setEnabled", runtimeSetComponentEnabled, true, componentReceiver);
+    return __jsb_cc_Component_proto->getProperty("setEnabled", &method) && method.isObject() &&
+           cc::bindings::markComponentPrefabSetter(method, cc::Prefab::CacheNativeField::COMPONENT_ENABLED);
 }
 #endif
 bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier-naming)

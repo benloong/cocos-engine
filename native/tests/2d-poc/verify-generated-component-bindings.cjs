@@ -41,6 +41,11 @@ for (const [name, parent] of [['Component', 'CCObject'], ['UIRenderer', 'Compone
 }
 const methods = [...component.matchAll(/cls->define(?:Static)?(?:Function|Property)\("([^"]+)"/g)]
     .map(match => match[1]).sort();
+const manualScene = fs.readFileSync(path.join(__dirname, '../../cocos/bindings/manual/jsb_scene_manual.cpp'), 'utf8');
+for (const name of ['getNode', 'isEnabled', 'setEnabled']) {
+    assert.ok(component.includes('_SE(js_cc_Component_' + name + ')'), name);
+    assert.doesNotMatch(manualScene, new RegExp('register_native_node_runtime_method\\([^,]+,\\s*"' + name + '"'));
+}
 assert.deepEqual(methods, ['__isJSB', '_onPreDestroy', 'getNode', 'getTypeId', 'isEnabled',
     'onAttach', 'onDetach', 'onDisable', 'onEnable', 'onNodeDestroyed', 'setEnabled', 'setNode'].sort());
 assert.match(generated, /new cc::Sprite\(\)/);

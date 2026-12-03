@@ -32,6 +32,10 @@ class Object;
 
 bool register_all_scene_manual(se::Object *obj);
 
+#if defined(CC_NATIVE_DIRECTOR)
+bool register_native_component_state_methods();
+#endif
+
 #if defined(CC_NATIVE_COMPONENT_API)
 namespace cc {
 class Component;
