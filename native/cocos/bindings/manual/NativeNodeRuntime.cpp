@@ -557,10 +557,7 @@ enum Method { FIELD,
               CANVAS_LISTEN_GET,
               CANVAS_LISTEN_SET,
               COMPONENT_NAME_GET,
-              COMPONENT_NODE_CALL,
               COMPONENT_DEFAULT_ENABLED_SET,
-              COMPONENT_RENDER_SCENE,
-              COMPONENT_SCRIPT_ASSET,
               COMPONENT_LOAD_STATE,
               PREFAB_CTOR,
               PREFAB_DATA_GET,
@@ -9156,27 +9153,14 @@ bool prefabCall(Method kind, Object data, Value receiver, const Arguments& argum
     if (!get(receiver, "data", node) || !get(setup, "utils", value) || !dynamic(value, "expandNestedPrefabInstanceNode", {node}, ignored) || !dynamic(value, "applyTargetOverrides", {node}, ignored) || !cloneUpdateChildren(node)) return false;
     return get(receiver, "data", node) && make(PREFAB_SYNC_NODE, "", 1, {setup}, method) && dynamic(node, "walk", {method}, ignored);
 }
-bool componentPublicCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+bool componentPublicCall(Method kind, Value receiver, const Arguments& arguments, Value& result) {
     Value value, method, node;
     result = undefined();
-    if (kind == COMPONENT_SCRIPT_ASSET) {
-        result = v8::Null(isolate());
-        return true;
-    }
     if (kind == COMPONENT_LOAD_STATE) {
         int32_t flags;
         if (!get(receiver, "_objFlags", value) || !value->Int32Value(context()).To(&flags)) return false;
         result = v8::Integer::New(isolate(), flags & (1 << 14));
         return true;
-    }
-    if (kind == COMPONENT_NODE_CALL) {
-        return data->Get(context(), 1).ToLocal(&method) && get(receiver, "node", node) && get(node, method, method) &&
-               call(method, node, {arguments.empty() ? undefined() : arguments[0]}, result);
-    }
-    if (kind == COMPONENT_RENDER_SCENE) {
-        if (!get(receiver, "_sceneGetter", value)) return false;
-        if (truth(value)) return dynamic(receiver, "_sceneGetter", {}, result);
-        return get(receiver, "node", node) && get(node, "scene", value) && get(value, "renderScene", result);
     }
     if (kind == COMPONENT_DEFAULT_ENABLED_SET) {
         Value ignored;
@@ -11750,7 +11734,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     }
     if (kind == SCRIPT_COMPONENT_CONSTRUCT) return scriptComponentConstruct(data, arguments, result);
     if (kind >= PREFAB_CTOR && kind <= PREFAB_CONSTRUCT) return prefabCall(kind, data, receiver, arguments, result);
-    if (kind >= COMPONENT_NAME_GET && kind <= COMPONENT_LOAD_STATE) return componentPublicCall(kind, data, receiver, arguments, result);
+    if (kind >= COMPONENT_NAME_GET && kind <= COMPONENT_LOAD_STATE) return componentPublicCall(kind, receiver, arguments, result);
     if (kind >= CANVAS_RESIZE && kind <= CANVAS_LISTEN_SET) return canvasViewCall(kind, data, receiver, arguments, result);
     if (kind >= RENDERER_SHELL_PRE_DESTROY && kind <= GRAPHICS_MASK_SET) return rendererShellCleanup(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_ACTIVATE) return activateComponent(arguments.empty() ? undefined() : arguments[0], undefined(), false);
@@ -13512,11 +13496,8 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
                 if (!installMember(proto, snapshot, "name", COMPONENT_NAME_GET, 0, true, SYSTEM_SET, {key("_name")}, true, true) ||
                     !installMember(proto, snapshot, "enabled", SYSTEM_GET, 0, true, COMPONENT_DEFAULT_ENABLED_SET, {key("_enabled")}, true, true) ||
-                    !installMember(proto, snapshot, "__scriptAsset", COMPONENT_SCRIPT_ASSET, 0, true, NO_SETTER, {}, true, true) ||
                     !installMember(proto, snapshot, "_isOnLoadCalled", COMPONENT_LOAD_STATE, 0, true, NO_SETTER, {}, true, true) ||
-                    !installMember(proto, snapshot, "_getRenderScene", COMPONENT_RENDER_SCENE, 0, false, NO_SETTER, {}, true, true)) return false;
-                for (const char* name : {"addComponent", "getComponent", "getComponents", "getComponentInChildren", "getComponentsInChildren"})
-                    if (!installMember(proto, snapshot, name, COMPONENT_NODE_CALL, 1, false, NO_SETTER, {key(name)}, true, true)) return false;
+                    !cc::bindings::installComponentForwarding(componentPrototype, componentDescriptors, componentStateOperations())) return false;
                 for (const auto& entry : {std::pair<const char*, const char*>{"internalUpdate", "update"}, {"internalLateUpdate", "lateUpdate"}, {"internalPreload", "__preload"}, {"internalOnLoad", "onLoad"}, {"internalStart", "start"}, {"internalOnEnable", "onEnable"}, {"internalOnDisable", "onDisable"}}) {
                     se::Value installed;
                     if (!cc::bindings::installComponentLifecycleGetter(componentPrototype, componentDescriptors, entry.first, entry.second, installed)) return false;

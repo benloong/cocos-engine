@@ -524,6 +524,45 @@ bool firstSetterArgument(const Value &arguments, Value &first) {
     return true;
 }
 
+bool prepareComponentForwarding(se::State &s) {
+    const auto &args = s.args();
+    if (args.size() != 4 || !args[0].isString() || !args[3].isObject()) return false;
+    const auto name = args[0].toString();
+    if (name == "__scriptAsset") {
+        s.rval() = accessors.nullProjection;
+        return true;
+    }
+    const auto raiseTypeError = accessors.stateOperations ? accessors.stateOperations->raiseTypeError : raiseAccessorTypeError;
+    se::HandleObject receiver(se::Object::createArrayObject(1));
+    Value target, slot, method, parameters;
+    if (!receiver || !copyArgument(args[3], "1", Value(receiver), "0")) return false;
+    if (name == "_getRenderScene") {
+        bool overridden = false;
+        if (!captureStrictProperty(Value(receiver), "_sceneGetter", slot, raiseTypeError) ||
+            !slotTruthy(slot, overridden)) return false;
+        if (!overridden) {
+            return captureStrictProperty(Value(receiver), "node", target, raiseTypeError) &&
+                   captureStrictProperty(target, "scene", slot, raiseTypeError) &&
+                   captureStrictProperty(slot, "renderScene", target, raiseTypeError) &&
+                   projectSlotValue(accessors.reflectGet, target, s.rval());
+        }
+        target.setObject(receiver, true);
+        se::HandleObject empty(se::Object::createArrayObject(0));
+        if (!empty) return false;
+        parameters.setObject(empty, true);
+    } else {
+        Value supplied;
+        if (!captureStrictProperty(Value(receiver), "node", target, raiseTypeError) ||
+            !args[3].toObject()->getArrayElement(2, &supplied) || !supplied.isObject() ||
+            !firstSetterArgument(supplied, parameters)) return false;
+    }
+    if (!captureStrictProperty(target, name == "_getRenderScene" ? "_sceneGetter" : name.c_str(), slot, raiseTypeError) ||
+        !slot.toObject()->getArrayElement(0, &method)) return false;
+    if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+    return makeStrictCall(method, target, parameters, s.rval());
+}
+SE_BIND_FUNC(prepareComponentForwarding)
+
 bool prepareStateSetter(se::State &s) {
     using Property = ComponentStateProperty;
     const auto &args = s.args();
@@ -650,9 +689,11 @@ bool createStateGetterHandler(StateGetter kind, const Value &state, const Value 
     return createProjectedGetterHandler(call, handler);
 }
 
-bool instantiateStateGetter(const Value &handler, const char *name, Value &getter) {
+bool instantiateStateGetter(const Value &handler, const char *name, Value &getter, uint32_t length = 0) {
     Value target;
-    if (!bindTarget(accessors.getterTarget, target) || !target.toObject()->defineOwnProperty("name", Value(name), false, false, true)) return false;
+    if (!bindTarget(accessors.getterTarget, target) ||
+        !target.toObject()->defineOwnProperty("name", Value(name), false, false, true) ||
+        (length != 0 && !target.toObject()->defineOwnProperty("length", Value(length), false, false, true))) return false;
     se::HandleObject proxy(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {target, handler}));
     if (!proxy) return false;
     getter.setObject(proxy, true);
@@ -757,33 +798,67 @@ bool rememberComponentGetters(se::Object *prototype) {
 }
 
 namespace {
-bool installComponentGetter(const Value &prototype, const Value &descriptors, const char *property,
-                            StateGetter kind, const Value &field, Value &installed) {
+bool selectComponentMember(const Value &prototype, const Value &descriptors, const char *property,
+                           const char *slot, Value &selectedDescriptor) {
     const Value name(property);
     Value expected, current, original, selected, configurable, own;
     if (!readProperty(descriptors, property, expected)) return false;
     if (!expected.isObject()) return true;
     if (!accessors.descriptor.toObject()->call({prototype, name}, nullptr, &current)) return false;
     if (!current.isObject()) return true;
-    if (!accessors.hasOwn.toObject()->call({Value("get")}, expected.toObject(), &own)) return false;
+    if (!accessors.hasOwn.toObject()->call({Value(slot)}, expected.toObject(), &own)) return false;
     if (!own.toBoolean()) return true;
-    if (!accessors.hasOwn.toObject()->call({Value("get")}, current.toObject(), &own)) return false;
+    if (!accessors.hasOwn.toObject()->call({Value(slot)}, current.toObject(), &own)) return false;
     if (!own.toBoolean()) return true;
-    if (!expected.toObject()->getProperty("get", &original) || !current.toObject()->getProperty("get", &selected)) return false;
+    if (!expected.toObject()->getProperty(slot, &original) || !current.toObject()->getProperty(slot, &selected)) return false;
     if (!original.isObject() || !selected.isObject() || !original.toObject()->strictEquals(selected.toObject())) return true;
     if (!current.toObject()->getProperty("configurable", &configurable)) return false;
-    if (!configurable.toBoolean()) return true;
+    if (configurable.isBoolean() && configurable.toBoolean()) selectedDescriptor = current;
+    return true;
+}
+
+bool installComponentGetter(const Value &prototype, const Value &descriptors, const char *property,
+                            StateGetter kind, const Value &field, Value &installed) {
+    Value current;
+    if (!selectComponentMember(prototype, descriptors, property, "get", current)) return false;
+    if (!current.isObject()) return true;
     Value handler, getter, defined;
     const ccstd::string getterName = ccstd::string("get ") + property;
     if (!createStateGetterHandler(kind, Value::Undefined, field, handler) ||
         !instantiateStateGetter(handler, getterName.c_str(), getter) ||
         !current.toObject()->defineOwnProperty("get", getter) ||
-        !accessors.reflectDefine.toObject()->call({prototype, name, current}, nullptr, &defined) ||
+        !accessors.reflectDefine.toObject()->call({prototype, Value(property), current}, nullptr, &defined) ||
         !defined.toBoolean()) return false;
     installed = getter;
     return true;
 }
 } // namespace
+
+bool installComponentForwarding(const Value &prototype, const Value &descriptors,
+                                const ComponentStateOperations &operations) {
+    accessors.stateOperations = &operations;
+    se::HandleObject callbacks(se::Object::createPlainObject());
+    Value prepare;
+    if (!callbacks || !callbacks->defineFunction("prepare", _SE(prepareComponentForwarding)) ||
+        !getFunction(callbacks, "prepare", prepare)) return false;
+    const auto install = [&](const char *name, const char *slot, const char *displayName, uint32_t length) {
+        Value descriptor;
+        if (!selectComponentMember(prototype, descriptors, name, slot, descriptor)) return false;
+        if (!descriptor.isObject()) return true;
+        Value bound, handler, replacement, defined;
+        return accessors.bind.toObject()->call({Value::Undefined, Value(name)}, prepare.toObject(), &bound) &&
+               createProjectedGetterHandler(bound, handler) &&
+               instantiateStateGetter(handler, displayName, replacement, length) &&
+               descriptor.toObject()->defineOwnProperty(slot, replacement) &&
+               accessors.reflectDefine.toObject()->call({prototype, Value(name), descriptor}, nullptr, &defined) &&
+               defined.isBoolean() && defined.toBoolean();
+    };
+    for (const char *name : {"addComponent", "getComponent", "getComponents", "getComponentInChildren", "getComponentsInChildren"}) {
+        if (!install(name, "value", name, 1)) return false;
+    }
+    return install("_getRenderScene", "value", "_getRenderScene", 0) &&
+           install("__scriptAsset", "get", "get __scriptAsset", 0);
+}
 
 bool installComponentHierarchyGetter(const Value &prototype, const Value &descriptors) {
     return installComponentGetter(prototype, descriptors, "enabledInHierarchy", StateGetter::HIERARCHY,

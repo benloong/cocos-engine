@@ -621,6 +621,8 @@ C++ 帧批次在创建接收者快照时，通过 se [预绑定属性读取的�
 
 激活失败后，由 [se 调用者查找与写回](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L849) 保留两次读取 `caller` 的顺序。第二次读取决定写回的接收者，严格写回保留原始异常和 setter 抛出的替代异常。帧钩子与激活共用装入原始异常的参数槽。两版 SDK 各对照 118 个区间，覆盖宽 BigInt 接收者和异常、无调用者和写回失败，区间内均未执行引擎 JS。Node 挂载及重入的 134 个区间与基线一致。三种 Windows Release 配置各对照 47 条组合生命周期记录，se 改动通过禁用 C++ RTTI 和异常的定向编译。[激活异常交付验收](acceptance/native-r3-20261203/activation-caller-error-delivery.json)
 
+Component 的五个 Node 转发方法、`_getRenderScene` 和 `__scriptAsset` 改用 [se 分派](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L527)。Node 转发只传第一个实参，保留动态方法查找、原始接收者和返回值。渲染场景读取仍按原顺序处理两次 `_sceneGetter` 读取或依次访问 `node.scene.renderScene`。两版 SDK 各对照 92 个区间，结果与各自的基线一致，区间内均未执行引擎 JS。用例覆盖公开函数描述符、原生组件查询与添加、Symbol 和宽 BigInt 的借用接收者及原始结果。三种 Windows Release 配置各对照 47 条组合生命周期记录，se 改动通过禁用 C++ RTTI 和异常的定向编译。[Component 转发验收](acceptance/native-r3-20261203/component-node-forwarding.json)
+
 剩余生命周期后端调用集中在两类入口。帧钩子、激活和旧版 SDK 清理通过外层捕获保留原始异常，包含嵌套生成绑定返回 `undefined` 时的异常。现有 `se::Object::call` 返回调用结果和成功状态，`ScriptEngine` 的异常回调仅提供位置、消息和栈文本。评估替代实现时需覆盖原始抛出值、清理期间的替代异常及失败后的状态。[帧钩子与激活边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L1157) [旧版清理边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L13929) [现有异常回调](../native/cocos/bindings/jswrapper/v8/ScriptEngine.h#L277)
 
 Node、Component 的外部持有保护和 Prefab 计划都在 GC 开始前更新包装根。现有 se 的 GC 状态查询和主动收集入口不能覆盖脚本 VM 自行触发的收集。替代路径必须在该类收集发生前正确保活外部持有的包装，并允许解除持有后的图正常回收。[包装持有保护](../native/cocos/bindings/manual/NativeComponentOwnership.cpp#L81) [Prefab 计划](../native/cocos/bindings/manual/NativePrefabPlan.cpp#L53)

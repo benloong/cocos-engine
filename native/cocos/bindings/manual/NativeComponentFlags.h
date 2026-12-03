@@ -46,6 +46,8 @@ struct ComponentStateOperations {
     bool (*raiseError)(const char *message);
     bool (*activate)(const se::Value &arguments);
 };
+bool installComponentForwarding(const se::Value &prototype, const se::Value &descriptors,
+                                const ComponentStateOperations &operations);
 bool installComponentStateProperties(const se::Value &state, const se::Value &receiver,
                                      const ComponentStateOperations &operations);
 bool installBorrowedComponentStateProperties(const se::Value &state, const se::Value &receiverSlot,

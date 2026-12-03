@@ -7,7 +7,7 @@ function installComponentPublicAPIFixture(cc, mode) {
     async function run() {
         const native = mode === 'ON', observations = [], results = [], trace = [], proto = cc.Component.prototype;
         const marker = jsb.fileUtils.getWritablePath() + 'component-api-restarted', restarted = jsb.fileUtils.isFileExist(marker);
-        const raw = Symbol('component API error'), token = {}; director.pause();
+        const raw = Symbol('component API error'), token = {}, wide = (1n << 218n) + 29n; director.pause();
         const check = (value, message) => { if (!value) throw Error(message); };
         const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { threw: true, error }; } } };
         const attempt = (name, action) => { observations.push(name); driver.action = action; check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
@@ -32,6 +32,9 @@ function installComponentPublicAPIFixture(cc, mode) {
         check(attempt('name-error', () => getter.call({ get _name() { throw raw; } })).error === raw, 'original name getter exception'); save('name-error');
         const methods = ['addComponent', 'getComponent', 'getComponents', 'getComponentInChildren', 'getComponentsInChildren'];
         for (const name of methods) {
+            const method = Object.getOwnPropertyDescriptor(proto, name);
+            check(method.value.name === name && method.value.length === 1 && method.writable && method.configurable &&
+                !method.enumerable && !Object.hasOwn(method.value, 'prototype'), 'forwarder shape ' + name);
             call(name, () => {
                 const value = proto[name].call(user, name === 'addComponent' ? cc.UIOpacity : cc.Sprite, 'ignored');
                 if (name === 'addComponent') check(value instanceof cc.UIOpacity && value.node === host, 'added native component');
@@ -46,6 +49,39 @@ function installComponentPublicAPIFixture(cc, mode) {
                 check(proto[name].call({ get node() { trace.push('node'); return target; } }, token, raw) === token, 'actual override result');
             }); check(trace.join() === 'node,method,invoke', 'forward lookup order'); save(name + '-override');
             check(attempt(name + '-error', () => proto[name].call({ node: { get [name]() { throw raw; } } }, token)).error === raw, 'original method getter exception'); save(name + '-error');
+            call(name + '-raw', () => {
+                const target = { [name](value) {
+                    check(this === target && arguments.length === 1 && value === wide, 'raw argument and receiver');
+                    return raw;
+                } };
+                check(proto[name].call({ node: target }, wide) === raw, 'raw result');
+                const empty = { [name](value) { check(arguments.length === 1 && value === undefined, 'missing first argument'); return wide; } };
+                check(proto[name].call({ node: empty }) === wide, 'wide result');
+            }); save(name + '-raw');
+        }
+        const oldNode = Object.getOwnPropertyDescriptor(BigInt.prototype, 'node');
+        const oldMethod = Object.getOwnPropertyDescriptor(Symbol.prototype, 'getComponent');
+        try {
+            Object.defineProperty(BigInt.prototype, 'node', { configurable: true, get() {
+                'use strict';
+                check(this === wide, 'borrowed receiver on node lookup'); trace.push('node'); return raw;
+            } });
+            Object.defineProperty(Symbol.prototype, 'getComponent', { configurable: true, get() {
+                'use strict';
+                check(this === raw, 'borrowed receiver on method lookup'); trace.push('lookup');
+                return function (arg) {
+                    'use strict';
+                    check(this === raw && arg === wide && arguments.length === 1, 'borrowed receiver and argument');
+                    trace.push('call'); return wide;
+                };
+            } });
+            call('forward-primitive-receivers', () => {
+                check(proto.getComponent.call(wide, wide) === wide, 'forward borrowed call preserves raw result');
+            });
+            check(trace.join() === 'node,lookup,call', 'primitive lookup and call order'); save('forward-primitive-receivers');
+        } finally {
+            if (oldNode) Object.defineProperty(BigInt.prototype, 'node', oldNode); else delete BigInt.prototype.node;
+            if (oldMethod) Object.defineProperty(Symbol.prototype, 'getComponent', oldMethod); else delete Symbol.prototype.getComponent;
         }
         for (const [name, field] of [['internalUpdate', 'update'], ['internalLateUpdate', 'lateUpdate'], ['internalPreload', '__preload'], ['internalOnLoad', 'onLoad'], ['internalStart', 'start'], ['internalOnEnable', 'onEnable'], ['internalOnDisable', 'onDisable'], ['internalOnDestroy', 'onDestroy']]) {
             const read = Object.getOwnPropertyDescriptor(proto, name).get;
@@ -79,6 +115,11 @@ function installComponentPublicAPIFixture(cc, mode) {
         let reads = 0;
         const sceneReceiver = { get _sceneGetter() { ++reads; trace.push('scene-getter'); return function () { check(this === sceneReceiver, 'scene getter this'); return token; }; } };
         call('render-scene-override', () => { check(proto._getRenderScene.call(sceneReceiver) === token && reads === 2, 'scene override re-read'); }); save('render-scene-override');
+        call('render-scene-raw', () => {
+            const receiver = { _sceneGetter() { check(this === receiver && arguments.length === 0, 'render override receiver and arity'); return wide; } };
+            check(proto._getRenderScene.call(receiver, raw) === wide, 'render override raw result');
+            check(proto._getRenderScene.call({ node: { scene: { renderScene: raw } } }) === raw, 'render scene raw property');
+        }); save('render-scene-raw');
         check(attempt('render-scene-error', () => proto._getRenderScene.call({ get _sceneGetter() { throw raw; } })).error === raw, 'original scene getter error'); save('render-scene-error');
         detached._destroyImmediate(); host._destroyImmediate(); driver.action = driver.result = null; director.resume();
         const sampleFile = jsb.fileUtils.getWritablePath() + (restarted ? 'sample-2.json' : 'sample-1.json');
