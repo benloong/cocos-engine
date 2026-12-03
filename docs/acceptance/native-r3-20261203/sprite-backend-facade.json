@@ -1,0 +1,242 @@
+{
+  "product": "16879c7ec8",
+  "reference": "e3add80663",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "reports": {
+        "gen": {
+          "file": "r3-sprite-facade-verified-gen-0/results.json",
+          "sha256": "5d7ac845f2daefb21138ae1a457ebe16db17002f222cd908f556c86fba737eab",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-sprite-facade-verified-query-0/results.json",
+          "sha256": "45b608f30183ef15e5c484f229c0a86c1d7f9409a5e688d48ea666cb4ac1d6d7",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-sprite-facade-verified-surface-0/results.json",
+          "sha256": "132cbbdfbf026a9d58f55fe164c68d076ebc85778779e8431ca929547f3ca2f8",
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-sprite-facade-verified-full-0/results.json",
+          "sha256": "bbc7d671b74e33d803a6575cc95c60fd30bbc0dc15c39e25675739a81f5decb4",
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "572608be1ba24778b452721a4f77c5181ac98b1be6fc58a47009ec1bb9d87280",
+      "publicProperties": 296
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "reports": {
+        "gen": {
+          "file": "r3-sprite-facade-verified-gen-1/results.json",
+          "sha256": "32d8a7b182cc91ef9fc486185074d4757acb47ad22f5541b6bf180dc2e053e8e",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-sprite-facade-verified-query-1/results.json",
+          "sha256": "7dd82cf2a9d839c85117c9ad5519f9b1847e36f570299dab179e95fdff50bdba",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-sprite-facade-verified-surface-1/results.json",
+          "sha256": "852d4abd7b1933299a38315db929d2efeae6c4501a3f52a7931949d292f5b888",
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-sprite-facade-verified-full-1/results.json",
+          "sha256": "897fe6529df7fdbd07370b0cb7e523a519a548adf7582bebefb025827c592dba",
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "dc19e2ab4cdffac868ad8adce5200632633b5ecb1195573195c1b5a30846d016",
+      "publicProperties": 271
+    },
+    {
+      "build": "frame-probe-release",
+      "reports": {
+        "gen": {
+          "file": "r3-sprite-facade-verified-gen-2/results.json",
+          "sha256": "4ee19ee95641854149db7133950e7a206971dea7b257d7cb563e46ff98106fb0",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-sprite-facade-verified-query-2/results.json",
+          "sha256": "4b9d6abab237504f32dee30ceb6ebb2779b7576639096051b9c43687294aa621",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-sprite-facade-verified-surface-2/results.json",
+          "sha256": "8aa54b0c8ca1564cc8abd1d6602e5520a0c0b51fbf525c742377fcb6a6d171c5",
+          "cases": 1,
+          "observed": 1
+        }
+      },
+      "player": "4860726def0d09322754433e3474e0eeaa5f7384a9199fcfd7c2dac15bff3f1d",
+      "publicProperties": 251
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+  "spriteFixtures": [
+    {
+      "profile": "current SDK constructor",
+      "file": "r3-sprite-facade-tuned-0.json",
+      "sha256": "f94f3db1fd5210d293b291558a0a46f489f836117197c555db790a0ac45240cb",
+      "reference": {
+        "file": "r3-sprite-facade-reference-0.json",
+        "sha256": "3cedd730a54a36a8773ea8871243c55c62b11912264132b6e6ca33bbb2ccc8d2"
+      },
+      "vmRuns": 2,
+      "scopes": 288,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "previous SDK constructor",
+      "file": "r3-sprite-facade-tuned-1.json",
+      "sha256": "210d9af6f99d486122a85400021b227d6447d1035b4c446555df54ab4dbf4173",
+      "reference": {
+        "file": "r3-sprite-facade-reference-1.json",
+        "sha256": "820dca1f74caf6c3879e4c3077f26941d231ceb3a559c101ec265ced28daa7eb"
+      },
+      "vmRuns": 2,
+      "scopes": 288,
+      "sdk": "c2775bf5bafb0bb2ffa9e8c1f105c5126d1e7795dfeb1da7fd5c51d062625101"
+    },
+    {
+      "profile": "public Sprite API",
+      "file": "r3-sprite-facade-tuned-public.json",
+      "sha256": "eb2b199e1155d0923c8dff8cbbaf30ce728b65b0a4460c156a62f49a25469bdd",
+      "reference": {
+        "file": "r3-sprite-frame-accessor-tuned-public.json",
+        "sha256": "918ac40b28550bc8487ae11f21d7b96611ef3f6cad0d629a536496e313a0e2fc"
+      },
+      "vmRuns": 2,
+      "scopes": 320,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    }
+  ],
+  "receiverRegression": {
+    "affected": "e3add80663",
+    "file": "r3-sprite-facade-prior-receiver.log",
+    "sha256": "aaa4d3bd3c89aa4d711540c912afdae36c4ccdeb810c324248031bb152679a62",
+    "fixedBy": "16879c7ec8"
+  },
+  "extra": [
+    {
+      "fixture": "restoration",
+      "file": "r3-sprite-facade-restoration.json",
+      "sha256": "cfd357f4c38f2dda49a1f2de07a345936e550cf712afd19344847de9f7f056cd",
+      "reference": {
+        "file": "r3-sprite-facade-restoration-reference.json",
+        "sha256": "96795df9e03c6395fd4b3bf29986018ecbd5f1142f52898f09e55a8cd7de16a4"
+      },
+      "vms": 2,
+      "scopes": 186,
+      "engineHits": []
+    },
+    {
+      "fixture": "node mounting",
+      "file": "r3-sprite-facade-add.json",
+      "sha256": "139a5c00375064b0b237e05e171ef9a5ad4408a5185025acba895725d0b63bdf",
+      "reference": {
+        "file": "r3-sprite-frame-accessor-add.json",
+        "sha256": "7145e6f5c1839e94c572fbe1cdc1a89bcad9630992feebf781d06a8132c61913"
+      },
+      "vms": 2,
+      "scopes": 52,
+      "engineHits": [
+        "active-and-reentrant",
+        "empty-name",
+        "unknown-name",
+        "wrong-return",
+        "active-and-reentrant",
+        "empty-name",
+        "unknown-name",
+        "wrong-return"
+      ]
+    }
+  ],
+  "strictCompile": {
+    "unit": "native/cocos/bindings/manual/NativeSpriteConstructor.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "file": "r3-sprite-facade-strict/final.log",
+    "sha256": "b44512d5a8556d8cf07071b15983bc1d9368cff80fca6f575bbb36d5b8d66ea7"
+  },
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "spriteInit": "run-sprite-init.cjs <player> <SDK data> <output> ON --prototype-getter",
+    "spritePublic": "run-sprite-public-api.cjs <player> <SDK data> <output> ON"
+  },
+  "timing": {
+    "operations": [
+      "read",
+      "write"
+    ],
+    "operationsPerSample": 2000,
+    "samplesPerProcess": 9,
+    "rows": [
+      {
+        "label": "before",
+        "run": 1,
+        "medianMs": [
+          11.642,
+          9.912
+        ],
+        "file": "r3-sprite-facade-perf-before-1/timing.log",
+        "sha256": "ce5f7e8cfec1ec5977430271d061c932050c6795d65181875c1fe9743dfece3c"
+      },
+      {
+        "label": "before",
+        "run": 2,
+        "medianMs": [
+          11.496,
+          9.872
+        ],
+        "file": "r3-sprite-facade-perf-before-2/timing.log",
+        "sha256": "d49a3ca87049c92bbf39770b5af578727b94f7df5d0883738f620ee410c82fa4"
+      },
+      {
+        "label": "after",
+        "run": 1,
+        "medianMs": [
+          15.729,
+          14.169
+        ],
+        "file": "r3-sprite-facade-perf-after-1/timing.log",
+        "sha256": "98340e1a8f8c0c239cb35e765b39d27544e1a44df26e0cb302a70b735735d8ab"
+      },
+      {
+        "label": "after",
+        "run": 2,
+        "medianMs": [
+          15.571,
+          13.952
+        ],
+        "file": "r3-sprite-facade-perf-after-2/timing.log",
+        "sha256": "810ac63341ceca72e8aa6d1acb754598d1beb9af0cd067492bdfde50245e29af"
+      }
+    ]
+  }
+}
