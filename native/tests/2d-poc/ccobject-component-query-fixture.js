@@ -1,4 +1,7 @@
-ccObjectLifecycleCaseNames = () => ['component-query-inheritance', 'component-query-live-view', 'component-query-array-like', 'component-query-borrowed-values'];
+ccObjectLifecycleCaseNames = () => [
+    'component-query-inheritance', 'component-query-live-view', 'component-query-array-like', 'component-query-borrowed-values',
+    'component-query-builtin', 'component-query-builtin-matcher', 'component-query-edited-prototype',
+];
 
 runCCObjectLifecycleCase = function (cc, name) {
     const { Node, Component } = cc;
@@ -24,6 +27,51 @@ runCCObjectLifecycleCase = function (cc, name) {
     component(grandchild, Base, 'grandchild');
     component(sibling, Leaf, 'sibling');
     const labels = values => values.map(value => value.label);
+
+    if (name.startsWith('component-query-builtin') || name === 'component-query-edited-prototype') {
+        const sprite = component(root, cc.Sprite, 'sprite');
+        if (name === 'component-query-builtin') {
+            return { case: name, status: 'observed', states: {
+                first: root.getComponent(cc.Sprite) === sprite,
+                named: root.getComponent('cc.Sprite') === sprite,
+                base: root.getComponent(cc.UIRenderer) === sprite,
+                all: labels(root.getComponents(cc.Sprite)),
+            } };
+        }
+        if (name === 'component-query-edited-prototype') {
+            const proto = Object.getPrototypeOf(first);
+            Object.setPrototypeOf(first, cc.Sprite.prototype);
+            try {
+                return { case: name, status: 'observed', states: {
+                    first: root.getComponent(cc.Sprite) === first,
+                    all: root.getComponents(cc.Sprite).map(value => value === first ? 'script' : 'sprite'),
+                } };
+            } finally { Object.setPrototypeOf(first, proto); }
+        }
+        const original = Object.getOwnPropertyDescriptor(cc.Sprite, Symbol.hasInstance);
+        const trace = [];
+        const error = Symbol('native constructor matcher');
+        Object.defineProperty(cc.Sprite, Symbol.hasInstance, {
+            configurable: true,
+            get() {
+                trace.push('get');
+                return function (value) {
+                    trace.push([this === cc.Sprite, arguments.length, value === first ? 'first' : 'other']);
+                    if (value !== first) throw error;
+                    return Symbol('truthy result');
+                };
+            },
+        });
+        try {
+            const matched = root.getComponent(cc.Sprite) === first;
+            let caught = false;
+            try { root.getComponents(cc.Sprite); } catch (thrown) { caught = thrown === error; }
+            return { case: name, status: 'observed', trace, states: { matched, caught } };
+        } finally {
+            if (original) Object.defineProperty(cc.Sprite, Symbol.hasInstance, original);
+            else delete cc.Sprite[Symbol.hasInstance];
+        }
+    }
 
     if (name === 'component-query-inheritance') {
         return { case: name, status: 'observed', states: {
