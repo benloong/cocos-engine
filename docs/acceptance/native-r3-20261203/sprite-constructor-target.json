@@ -1,0 +1,316 @@
+{
+  "product": "271b7bcb38ef7e3ab6280e4903175c4dff15f43a",
+  "reference": "96f02f6b5d6abb410265f1dfa3aaaa9b5ddf0e1e",
+  "sdk": "9076bc0df74e556fbbc38d5aa24780bc5e62052b0298eca8c07b6803948a9184",
+  "buildRoot": "native/tests/2d-poc/build/",
+  "buildCommand": "cmake --build <Release build> --target native-2d-m6-gpu",
+  "baselineRunner": "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK-data> [--extension=<fixture>]",
+  "comparison": "All case fields except process metadata. Enabled generated bindings additionally passed verify-generated-component-bindings.cjs against the Web mixed scene and the earlier property surface.",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "player": "bd4afa44ccddc107e59e21bce855448003db52aa3fa3eee3258681272985d76a",
+      "checks": {
+        "target": {
+          "path": "r3-sprite-verified-target-0/results.json",
+          "sha256": "f29d0528db0cb3e7960fe8c325e03c57a908c7a73f98c5653f27c2737e0b02ea",
+          "reference": "r3-sprite-target-before-0/results.json",
+          "referenceSHA256": "6edd6354529b01c2632b0c91e6a8c4454eb122d718ec3e3fd769705ad172669d",
+          "cases": 1,
+          "unavailable": []
+        },
+        "gen": {
+          "path": "r3-sprite-verified-gen-0/results.json",
+          "sha256": "7c79514b27f617e7c21d270509a3307988034cac5a287bb9bbea956ce55d0dc5",
+          "reference": "r3-state-verified-gen-0/results.json",
+          "referenceSHA256": "cae3c6d8711b681fcaae8f5988be2c7ff0bdf712f0f7f22ab9f606e84561b762",
+          "cases": 4,
+          "unavailable": []
+        },
+        "surface": {
+          "path": "r3-sprite-verified-surface-0/results.json",
+          "sha256": "9b3dad76add8b3684f4f8673297d8425a9d827f648973977b6d55875c76e76f5",
+          "reference": "r3-state-verified-surface-0/results.json",
+          "referenceSHA256": "e601522d1ff9ba5f1e7cdf6a28920ee77cccb509c9066c8394d9d8b94f9fc001",
+          "cases": 1,
+          "unavailable": []
+        },
+        "query": {
+          "path": "r3-sprite-verified-query-0/results.json",
+          "sha256": "04759846347fdad65805b8bb6033741ae69edfb308a4da69550c0ff9ba0cc3e5",
+          "reference": "r3-public-first-web/results.json",
+          "referenceSHA256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2",
+          "cases": 12,
+          "unavailable": []
+        },
+        "full": {
+          "path": "r3-sprite-verified-full-0/results.json",
+          "sha256": "26efa68c1b38a41997a1c3cef4c4fd76902d66e892dd000c6b2ef36eceb6495d",
+          "reference": "r3-owner-state-full-check-0/results.json",
+          "referenceSHA256": "4704aacb98ee348a45e1a72fc96ee4a8d41c6394b57fd4c72f0aa0b8aefe7610",
+          "cases": 72,
+          "unavailable": [
+            "asset-TextureBase",
+            "asset-SimpleTexture",
+            "asset-MaterialInstance"
+          ]
+        }
+      },
+      "target": {
+        "exported": true,
+        "direct": [
+          true,
+          true,
+          true
+        ],
+        "bound": [
+          true,
+          true,
+          true
+        ],
+        "derived": [
+          true,
+          "Derived cannot extend native cc.Sprite. Use composition with node.getComponent(Sprite)."
+        ],
+        "alias": [
+          true,
+          true,
+          true
+        ],
+        "thrown": "original",
+        "called": [
+          true,
+          " cannot extend native cc.Sprite. Use composition with node.getComponent(Sprite)."
+        ],
+        "retry": [
+          true,
+          true,
+          true
+        ]
+      },
+      "trace": [
+        "prototype",
+        "throw"
+      ],
+      "dependencyVerifier": "r3-sprite-verified-deps-0.json",
+      "publicProperties": 296
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "player": "5a61aecc099be46c6db6623da13240f2c3c860ea5e9a56b75695d0e0873623c4",
+      "checks": {
+        "target": {
+          "path": "r3-sprite-verified-target-1/results.json",
+          "sha256": "19bf8cd7c013fdbd72334167facc42176ebb3ab5b2d7af80f5e1ae28a53b5291",
+          "reference": "r3-sprite-target-before-1/results.json",
+          "referenceSHA256": "408c444e694001f4268dc0ca49dc922a3824a2a046527bfb62b9034780840956",
+          "cases": 1,
+          "unavailable": []
+        },
+        "gen": {
+          "path": "r3-sprite-verified-gen-1/results.json",
+          "sha256": "d10ef1ab9f09f9d5c3cd495c76309de6d005c24728aed4d4ce22de4f49015785",
+          "reference": "r3-state-verified-gen-1/results.json",
+          "referenceSHA256": "2a4e28caabf59e871682bb5c40bc23ed966b97d6fa8c9d7099fdb339b3d197c8",
+          "cases": 4,
+          "unavailable": []
+        },
+        "surface": {
+          "path": "r3-sprite-verified-surface-1/results.json",
+          "sha256": "70db709858dcea55da5b5d53f52c921780face637e8af27094a67726a3aed050",
+          "reference": "r3-state-verified-surface-1/results.json",
+          "referenceSHA256": "dd95f8ec582abd6a55f0b9ab8b81b1df527f7a2dd7b6e451a5a2ffc6093e16b0",
+          "cases": 1,
+          "unavailable": []
+        },
+        "query": {
+          "path": "r3-sprite-verified-query-1/results.json",
+          "sha256": "a2186b35370dab85b155bbbf53d47a16e6cc78fc0c3467a63951467b3e68e729",
+          "reference": "r3-public-first-web/results.json",
+          "referenceSHA256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2",
+          "cases": 12,
+          "unavailable": []
+        },
+        "full": {
+          "path": "r3-sprite-verified-full-1/results.json",
+          "sha256": "96fce0df8598b33909e5a227dc10223bc3a77cbadd59500c014bb71f56d1b7c9",
+          "reference": "r3-owner-state-full-check-1/results.json",
+          "referenceSHA256": "f539ade3de363788c2c7b24d978f96aaa38909aeb1e9c3831a2da91b50dff5f9",
+          "cases": 72,
+          "unavailable": [
+            "asset-TextureBase",
+            "asset-SimpleTexture",
+            "asset-MaterialInstance"
+          ]
+        }
+      },
+      "target": {
+        "exported": true,
+        "direct": [
+          true,
+          true,
+          true
+        ],
+        "bound": [
+          true,
+          true,
+          true
+        ],
+        "derived": [
+          true,
+          "Derived cannot extend native cc.Sprite. Use composition with node.getComponent(Sprite)."
+        ],
+        "alias": [
+          true,
+          true,
+          true
+        ],
+        "thrown": "original",
+        "called": [
+          true,
+          " cannot extend native cc.Sprite. Use composition with node.getComponent(Sprite)."
+        ],
+        "retry": [
+          true,
+          true,
+          true
+        ]
+      },
+      "trace": [
+        "prototype",
+        "throw"
+      ],
+      "dependencyVerifier": "r3-sprite-verified-deps-1.json",
+      "publicProperties": 271
+    },
+    {
+      "build": "frame-probe-release",
+      "player": "a2441f8fb1392ede78a90269296671291dfbf04dce98284ef3313f381b146f06",
+      "checks": {
+        "target": {
+          "path": "r3-sprite-verified-target-2/results.json",
+          "sha256": "21e32aa35add977263148177dd9ea265d8df2292ed771048024c368f9b47ea6f",
+          "reference": "r3-sprite-target-before-2/results.json",
+          "referenceSHA256": "50e0a6ab8a4ebbbefd4bf7c78cf4bf59b3cf962cf7741501f678f37ae2d77450",
+          "cases": 1,
+          "unavailable": []
+        },
+        "gen": {
+          "path": "r3-sprite-verified-gen-2/results.json",
+          "sha256": "570423864d111efb7c650436a9273c48c41c933f00daabc3317ea9d0269c7539",
+          "reference": "r3-state-verified-gen-2/results.json",
+          "referenceSHA256": "b183f76ab10481fa1b40f87a13c42b91d590cb0f244c422520aba13ba123e5c7",
+          "cases": 4,
+          "unavailable": []
+        },
+        "surface": {
+          "path": "r3-sprite-verified-surface-2/results.json",
+          "sha256": "0cb99d9e4904b44f59ae7b459d92c41a0b2b534a5584c02984ff84929b44da33",
+          "reference": "r3-state-verified-surface-2/results.json",
+          "referenceSHA256": "f9bf4a26fc560c780392c8a781a4eb21c9eab3c991ebf271ec30622991825748",
+          "cases": 1,
+          "unavailable": []
+        },
+        "query": {
+          "path": "r3-sprite-verified-query-2/results.json",
+          "sha256": "bac77e0a57e9f18cc61b52951cb6adc393a858e9a6016d911c764f4e53910dca",
+          "reference": "r3-public-first-web/results.json",
+          "referenceSHA256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2",
+          "cases": 12,
+          "unavailable": []
+        }
+      },
+      "target": {
+        "exported": false,
+        "direct": [
+          true,
+          true,
+          true
+        ],
+        "bound": [
+          true,
+          true,
+          true
+        ],
+        "derived": [
+          true,
+          true,
+          true
+        ],
+        "alias": [
+          true,
+          true,
+          true
+        ],
+        "thrown": "original",
+        "called": [
+          true,
+          "Class constructor Sprite cannot be invoked without 'new'"
+        ],
+        "retry": [
+          true,
+          true,
+          true
+        ]
+      },
+      "trace": [
+        "constructor getter",
+        "prototype",
+        "throw"
+      ]
+    }
+  ],
+  "probes": [
+    {
+      "runner": "run-sprite-init.cjs ON",
+      "path": "r3-sprite-guard-probe-0.json",
+      "sha256": "bcb9709ff44e3e811cb5d3d1723c411049ac46e48d96638bc80f3e26a1f6c461",
+      "runs": 2,
+      "operations": 116,
+      "coverageIntervals": 232,
+      "observedScriptURLs": [
+        "main.js"
+      ]
+    },
+    {
+      "runner": "run-sprite-init.cjs ON --prototype-getter",
+      "path": "r3-sprite-guard-probe-1.json",
+      "sha256": "0cfc22b4fa72933ea744c7afdc080bd299ffdb814e9dd08385cb0f50544d1e9e",
+      "runs": 2,
+      "operations": 116,
+      "coverageIntervals": 232,
+      "observedScriptURLs": [
+        "main.js"
+      ]
+    },
+    {
+      "runner": "run-sprite-public-api.cjs ON",
+      "path": "r3-sprite-guard-probe-2.json",
+      "sha256": "7471098a9f3b7eddfecf9e7ce7de27af2f5a31e69a6aec613bc224c4a030f581",
+      "runs": 2,
+      "operations": 160,
+      "coverageIntervals": 320,
+      "observedScriptURLs": [
+        "main.js"
+      ]
+    },
+    {
+      "runner": "run-component-ownership.cjs",
+      "path": "r3-sprite-guard-probe-3.json",
+      "sha256": "6a3201327db705e904f8d035001379de7d199e37848d9ff8ffe14055ccc93520",
+      "runs": 2,
+      "operations": 11
+    }
+  ],
+  "strictCompile": {
+    "source": "NativeSpriteConstructor.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "rsp": "component-lifecycle-player-release/r3-sprite-guard-strict.rsp",
+    "exit": 0
+  },
+  "format": "clang-format 12 --dry-run --Werror on the two new binding files",
+  "contract": "The generated allocation runs after the newTarget prototype check. The proxy is published before engine scripts load. A captured TypeError helper is compiled once per VM and called only on rejection. Initialization and rendering still use initializeSprite in the Director configuration."
+}
