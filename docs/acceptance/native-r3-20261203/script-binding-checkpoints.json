@@ -1,0 +1,333 @@
+{
+  "scope": "R3 script allocation, activation transport, frame batches and Node query reference behavior",
+  "baseline": "d0a2554f5",
+  "source": "b4af5f11ce667750b686227cbab742ae91b4e7bc",
+  "checkpoints": [
+    "0a379eacfc",
+    "a82e9eb197",
+    "148aef2f6b",
+    "b4af5f11ce"
+  ],
+  "queryWeb": {
+    "command": [
+      "web",
+      "native/tests/2d-poc/build/r3-query-contract-web-run",
+      "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+      "--extension=ccobject-component-query-fixture.js"
+    ],
+    "fixture": "76c6d3cc17a99a607ebf10658dc5de09731e0dddad71c193d62fd804c180d4e0",
+    "resultsSHA256": "c1795add51c4fbec375a8fc8a6e1391d213873ab2b1f657a44e9e8d1b39699d8",
+    "cases": [
+      {
+        "case": "component-query-inheritance",
+        "status": "observed",
+        "states": {
+          "first": true,
+          "named": true,
+          "slots": [
+            "first",
+            "second"
+          ],
+          "firstChild": true,
+          "subtree": [
+            "first",
+            "second",
+            "child",
+            "grandchild",
+            "sibling"
+          ],
+          "missing": true,
+          "leafChildren": true
+        }
+      },
+      {
+        "case": "component-query-live-view",
+        "status": "observed",
+        "trace": [
+          "first",
+          "second"
+        ],
+        "states": {
+          "original": true,
+          "recovered": true,
+          "slots": [
+            "first",
+            "second"
+          ]
+        }
+      }
+    ]
+  },
+  "samples": [
+    {
+      "configuration": "component-lifecycle-player-release",
+      "query": {
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-query-contract-0",
+          "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data",
+          "--extension=ccobject-component-query-fixture.js"
+        ],
+        "source": "b4af5f11ce667750b686227cbab742ae91b4e7bc",
+        "player": "5a5d03c0cb49eb6f2a9b5ca8c9029041e5fa059ddcc099932d0cc29ee357b00f",
+        "resultsSHA256": "32bc8aace900bf66765a6c658f4d51264c3dd2b70af596c44f51534ace5b7b00"
+      },
+      "lifecycle": {
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-cleanup-full-0",
+          "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data"
+        ],
+        "baseline": "r2-incremental-recheck-on-main",
+        "baselineSource": "1dfb4460b63c9ead1cc7fd24915e116b7d85f347",
+        "baselineSHA256": "b3cac4b9eaced49738b276756df1b115be92bab10835b7f897cd2e2e57a8ba53",
+        "player": "5a5d03c0cb49eb6f2a9b5ca8c9029041e5fa059ddcc099932d0cc29ee357b00f",
+        "resultsSHA256": "ed06f51d1d7d35e6d5c595307ac5adb06ddc079a267fb7c6c727e3fbe76fef00",
+        "cases": 72,
+        "observed": 69,
+        "unavailable": [
+          "asset-TextureBase",
+          "asset-SimpleTexture",
+          "asset-MaterialInstance"
+        ],
+        "behaviorDifferences": 0
+      },
+      "mixed": {
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-cleanup-mixed-0",
+          "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data",
+          "--extension=ccobject-generated-component-fixture.js"
+        ],
+        "webReference": "r3-web-mixed-release",
+        "trace": [
+          "constructor",
+          "preload",
+          "load",
+          "enable",
+          "start",
+          "update",
+          "lateUpdate",
+          "disable",
+          "enable",
+          "update",
+          "lateUpdate",
+          "disable",
+          "destroy"
+        ],
+        "states": {
+          "sprite": true,
+          "user": true,
+          "owner": true,
+          "slots": [
+            "sprite",
+            "user"
+          ],
+          "retired": true
+        },
+        "construction": {
+          "detached": true,
+          "unique": true,
+          "same": true,
+          "directSubclassRejected": true,
+          "mountSubclassRejected": true
+        },
+        "generatedScene": "d939c7bc2d5511be8fb0fd6ef00c7c462e01dca3bca45e63e4e7fb2dae1b69d3",
+        "generated2d": "6e46e406118981c19615defb871d8da4cd3298251307c04d5f37d2f10e825c3a",
+        "sdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1"
+      },
+      "transports": [
+        {
+          "source": "148aef2f6b",
+          "probe": "component-registration-result-probe.js",
+          "probeSHA256": "c92a1a4f8fba5c7be00461c41dfe4a3ddd50018cea38300805f5becb5272a920",
+          "runnerSHA256": "7d3cdda547d9331b959f8c95f4343f2b7c965def4f8ef3c5558d24a1438536d1",
+          "player": "e4d31774e30ab97b2a3df60911b2d2a13105628bdd8d658af9878da36ce25dd4",
+          "processes": 2,
+          "markers": [
+            "COMPONENT_REGISTRATION_RESULT_OK cases=18 optionalReads=0 originalSymbol=true preservedCallbacks=true legacy=true"
+          ],
+          "reportSHA256": "7edb0c7813fcbac0bd5b238bbc1dafb8a44dbfbfa6d419c1e9c47cb0af29c292"
+        },
+        {
+          "source": "148aef2f6b",
+          "probe": "component-cleanup-result-probe.js",
+          "probeSHA256": "8ffa7a0afc1fca86c0b29b89ab7cc21101d6fa3bf68649e142d09c38e2a56c4d",
+          "runnerSHA256": "7d3cdda547d9331b959f8c95f4343f2b7c965def4f8ef3c5558d24a1438536d1",
+          "player": "e4d31774e30ab97b2a3df60911b2d2a13105628bdd8d658af9878da36ce25dd4",
+          "processes": 2,
+          "markers": [
+            "COMPONENT_CLEANUP_RESULT_OK originalError=true completion=false stops=true retries=true fifo=true voidAPI=true"
+          ],
+          "reportSHA256": "909d22e3067739a81646080fa862c14eaf7cab9591270b640046e8dba64492e1"
+        },
+        {
+          "source": "148aef2f6b",
+          "probe": "component-interruption-result-probe.js",
+          "probeSHA256": "b50da2f2e3a1f40ed55234a84bc8da63fc0d05325ff8a4f48e9dc76d1e8e58dd",
+          "runnerSHA256": "7d3cdda547d9331b959f8c95f4343f2b7c965def4f8ef3c5558d24a1438536d1",
+          "player": "e4d31774e30ab97b2a3df60911b2d2a13105628bdd8d658af9878da36ce25dd4",
+          "processes": 2,
+          "markers": [
+            "COMPONENT_INTERRUPTION_RESULT_OK cases=10 originalSymbol=true noPollAfterFailure=true noReplay=true recovery=true"
+          ],
+          "reportSHA256": "6ba207c855c2058ba9d62f1eca5d9fee2bc9c58aeed3785e8bd777ce7a215281"
+        }
+      ]
+    },
+    {
+      "configuration": "gpu-win-trace-lifecycle-release",
+      "query": {
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-query-contract-1",
+          "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data",
+          "--extension=ccobject-component-query-fixture.js"
+        ],
+        "source": "b4af5f11ce667750b686227cbab742ae91b4e7bc",
+        "player": "08b57dd115bd5365484bf25211ddba3a9a5691a58b55e2a8c5457562545ec263",
+        "resultsSHA256": "19e069474ae9e086e8b2582ec60dd8de5ec92aee79fbe71d25c2b72d78f5ab92"
+      },
+      "lifecycle": {
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-cleanup-full-1",
+          "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data"
+        ],
+        "baseline": "r2-incremental-recheck-generic-main",
+        "baselineSource": "1dfb4460b63c9ead1cc7fd24915e116b7d85f347",
+        "baselineSHA256": "2e14d7f31965369162591132c68324e453c07d502a236eefc23d05206d5eaacb",
+        "player": "08b57dd115bd5365484bf25211ddba3a9a5691a58b55e2a8c5457562545ec263",
+        "resultsSHA256": "541d37d8b080f8cfc9f9bd780db776ef52b15d424840400907aeb5d160c88981",
+        "cases": 72,
+        "observed": 69,
+        "unavailable": [
+          "asset-TextureBase",
+          "asset-SimpleTexture",
+          "asset-MaterialInstance"
+        ],
+        "behaviorDifferences": 0
+      },
+      "mixed": {
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-cleanup-mixed-1",
+          "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data",
+          "--extension=ccobject-generated-component-fixture.js"
+        ],
+        "webReference": "r3-web-mixed-release",
+        "trace": [
+          "constructor",
+          "preload",
+          "load",
+          "enable",
+          "start",
+          "update",
+          "lateUpdate",
+          "disable",
+          "enable",
+          "update",
+          "lateUpdate",
+          "disable",
+          "destroy"
+        ],
+        "states": {
+          "sprite": true,
+          "user": true,
+          "owner": true,
+          "slots": [
+            "sprite",
+            "user"
+          ],
+          "retired": true
+        },
+        "construction": {
+          "detached": true,
+          "unique": true,
+          "same": true,
+          "directSubclassRejected": true,
+          "mountSubclassRejected": true
+        },
+        "generatedScene": "d939c7bc2d5511be8fb0fd6ef00c7c462e01dca3bca45e63e4e7fb2dae1b69d3",
+        "generated2d": "6e46e406118981c19615defb871d8da4cd3298251307c04d5f37d2f10e825c3a",
+        "sdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1"
+      },
+      "transports": [
+        {
+          "source": "148aef2f6b",
+          "probe": "component-registration-result-probe.js",
+          "probeSHA256": "c92a1a4f8fba5c7be00461c41dfe4a3ddd50018cea38300805f5becb5272a920",
+          "runnerSHA256": "7d3cdda547d9331b959f8c95f4343f2b7c965def4f8ef3c5558d24a1438536d1",
+          "player": "08b57dd115bd5365484bf25211ddba3a9a5691a58b55e2a8c5457562545ec263",
+          "processes": 2,
+          "markers": [
+            "COMPONENT_REGISTRATION_RESULT_OK cases=18 optionalReads=0 originalSymbol=true preservedCallbacks=true legacy=true"
+          ],
+          "reportSHA256": "0516a7a4aaa0f04e394be642fbee16a2f80b4ee44bb5aaf6e531fe12e8b68961"
+        },
+        {
+          "source": "148aef2f6b",
+          "probe": "component-cleanup-result-probe.js",
+          "probeSHA256": "8ffa7a0afc1fca86c0b29b89ab7cc21101d6fa3bf68649e142d09c38e2a56c4d",
+          "runnerSHA256": "7d3cdda547d9331b959f8c95f4343f2b7c965def4f8ef3c5558d24a1438536d1",
+          "player": "08b57dd115bd5365484bf25211ddba3a9a5691a58b55e2a8c5457562545ec263",
+          "processes": 2,
+          "markers": [
+            "COMPONENT_CLEANUP_RESULT_OK originalError=true completion=false stops=true retries=true fifo=true voidAPI=true"
+          ],
+          "reportSHA256": "542d79a8fc13ccd48ea347763d88af9fbb67fc40c5bd1f79dd7ea0eddaeadfb3"
+        },
+        {
+          "source": "148aef2f6b",
+          "probe": "component-interruption-result-probe.js",
+          "probeSHA256": "b50da2f2e3a1f40ed55234a84bc8da63fc0d05325ff8a4f48e9dc76d1e8e58dd",
+          "runnerSHA256": "7d3cdda547d9331b959f8c95f4343f2b7c965def4f8ef3c5558d24a1438536d1",
+          "player": "08b57dd115bd5365484bf25211ddba3a9a5691a58b55e2a8c5457562545ec263",
+          "processes": 2,
+          "markers": [
+            "COMPONENT_INTERRUPTION_RESULT_OK cases=10 originalSymbol=true noPollAfterFailure=true noReplay=true recovery=true"
+          ],
+          "reportSHA256": "86d10f3eb2ec5ea085aa8df4f5733e639e8f18ee5d67f63ef73544378f6a9ca0"
+        }
+      ]
+    },
+    {
+      "configuration": "frame-probe-release",
+      "query": {
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-query-contract-2",
+          "native/tests/2d-poc/build/frame-probe-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data",
+          "--extension=ccobject-component-query-fixture.js"
+        ],
+        "source": "b4af5f11ce667750b686227cbab742ae91b4e7bc",
+        "player": "30b1aafa2d667cd06d6986a09e0b4f936c98ab1bc9e231085f3594e80d62def5",
+        "resultsSHA256": "f3f00d9912140fa5205affdb0c3e8b18bfe3ea132d61eab190aa15433f3ec661"
+      },
+      "exportsScriptFactory": false
+    }
+  ],
+  "regression": {
+    "intermediateSource": "148aef2f6b",
+    "configuration": "component-lifecycle-player-release",
+    "cases": [
+      "component-destroy-error-retry",
+      "component-disable-error-request",
+      "component-disable-error-immediate"
+    ],
+    "effect": "First cleanup retired the component despite an exception from a user hook.",
+    "fixedBy": "b4af5f11ce"
+  },
+  "remaining": [
+    "Node query dispatch and native type matching",
+    "Sprite shell construction, subclass rejection and wrapper ownership",
+    "Script construction, flag accessors and remaining wrapper cleanup"
+  ]
+}
