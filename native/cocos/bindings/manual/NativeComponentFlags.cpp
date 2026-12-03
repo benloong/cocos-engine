@@ -368,33 +368,38 @@ bool projectStateGetter(ComponentAccessorValue &value, Value &result) {
     return projectSlotValue(accessors.reflectGet, value.value, result);
 }
 
-bool captureFlagMember(const Value &owner, const char *name, Value &result) {
+bool captureStrictProperty(const Value &owner, const char *name, Value &result,
+                           bool (*raiseTypeError)(const char *)) {
     Value receiver;
     if (!owner.toObject()->getArrayElement(0, &receiver)) return false;
     if (receiver.isObject()) return captureProperty(receiver, name, result);
     Value undefined(false);
     if (receiver.isUndefined() &&
         !accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, owner}, nullptr, &undefined)) return false;
-    if (receiver.isNull() || undefined.toBoolean()) return accessors.raiseFlagTypeError("Cannot convert undefined or null to object");
+    if (receiver.isNull() || undefined.toBoolean()) return raiseTypeError("Cannot convert undefined or null to object");
     return capturePropertyFromSlot(owner, name, result);
+}
+
+bool makeStrictCall(const Value &method, const Value &receiverSlot, const Value &arguments, Value &result) {
+    se::HandleObject call(se::Object::createArrayObject(3));
+    if (!call || !call->defineOwnProperty("0", method) ||
+        !copySlotValue(receiverSlot, Value(call), "1") || !call->defineOwnProperty("2", arguments)) return false;
+    result.setObject(call, true);
+    return true;
 }
 
 bool prepareLegacyFlagCall(const Value &receiver, const Value *value, Value &result) {
     const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
     Value ns, node, slot, method;
     if (!captureProperty(global, "jsb", ns) ||
-        !captureFlagMember(ns, "Node", node) ||
-        !captureFlagMember(node, "_componentFlags", slot) ||
+        !captureStrictProperty(ns, "Node", node, accessors.raiseFlagTypeError) ||
+        !captureStrictProperty(node, "_componentFlags", slot, accessors.raiseFlagTypeError) ||
         !slot.toObject()->getArrayElement(0, &method)) return false;
     if (!method.isObject() || !method.toObject()->isFunction()) return accessors.raiseFlagTypeError("Node runtime method is not callable");
     se::HandleObject arguments(se::Object::createArrayObject(value ? 2 : 1));
-    se::HandleObject call(se::Object::createArrayObject(3));
-    if (!arguments || !call || !arguments->defineOwnProperty("0", receiver) ||
-        (value && !copySlotValue(*value, Value(arguments), "1")) ||
-        !call->defineOwnProperty("0", method) || !copyArgument(node, "0", Value(call), "1") ||
-        !call->defineOwnProperty("2", Value(arguments))) return false;
-    result.setObject(call, true);
-    return true;
+    return arguments && arguments->defineOwnProperty("0", receiver) &&
+           (!value || copySlotValue(*value, Value(arguments), "1")) &&
+           makeStrictCall(method, node, Value(arguments), result);
 }
 
 bool projectLifecycleGetter(const Value &invocation, const Value &cache, const Value &field, Value &result) {
@@ -647,7 +652,7 @@ bool makeStateDescriptor(ComponentStateProperty kind, const Value &state, const 
         (kind == ComponentStateProperty::NODE && !createStateGetter(StateGetter::NODE, state, native, getter)) ||
         (kind == ComponentStateProperty::LOCAL_ENABLED && !createStateGetter(StateGetter::LOCAL_ENABLED, state, native, getter)) ||
         (kind == ComponentStateProperty::ENABLED && !createStateGetter(StateGetter::ENABLED, state, native, getter)) ||
-        !(useNativeSetter ? createStateSetter(kind, state, native, setter) : operations.createAccessors(kind, native, getter, setter)) ||
+        !(useNativeSetter ? createStateSetter(kind, state, native, setter) : operations.createAccessors(kind, native, nullptr, getter, setter)) ||
         !descriptor->defineOwnProperty("configurable", se::Value(true)) ||
         (enumerable && !descriptor->defineOwnProperty("enumerable", se::Value(true))) ||
         !descriptor->defineOwnProperty("get", getter) || !descriptor->defineOwnProperty("set", setter)) return false;
@@ -837,6 +842,7 @@ ComponentFlagInstallResult installComponentFlagProperty(const se::Value &receive
     return define.toObject()->call({receiver, se::Value("_objFlags"), descriptor}, object.toObject()) ? Result::INSTALLED : Result::SCRIPT_ERROR;
 }
 
+namespace {
 bool createLegacyComponentFlagDescriptor(const Value &state, bool (*raiseTypeError)(const char *), Value &result) {
     accessors.raiseFlagTypeError = raiseTypeError;
     se::HandleObject descriptor(se::Object::createPlainObject());
@@ -850,6 +856,7 @@ bool createLegacyComponentFlagDescriptor(const Value &state, bool (*raiseTypeErr
     result.setObject(descriptor, true);
     return true;
 }
+} // namespace
 
 bool installComponentStateProperties(const se::Value &state, const se::Value &receiver,
                                      const ComponentStateOperations &operations) {
@@ -891,6 +898,76 @@ bool installComponentStateProperties(const se::Value &state, const se::Value &re
     if (!initial.isBoolean() || initial.toBoolean()) return true;
     se::Value written;
     if (!accessors.reflectSet.toObject()->call({receiver, se::Value("_enabled"), se::Value(false)}, nullptr, &written)) return false;
+    return (written.isBoolean() && written.toBoolean()) || operations.raiseTypeError("Readonly Node runtime field");
+}
+
+bool installBorrowedComponentStateProperties(const Value &state, const Value &receiverSlot,
+                                             const ComponentStateOperations &operations) {
+    using Property = ComponentStateProperty;
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    const auto strictRead = [&](const Value &owner, const char *name, Value &result) {
+        return captureStrictProperty(owner, name, result, operations.raiseTypeError);
+    };
+    const auto describe = [&](Property kind, const Value *native, bool enumerable, Value &result) {
+        se::HandleObject descriptor(se::Object::createPlainObject());
+        Value getter, setter;
+        if (!descriptor || !operations.createAccessors(kind, Value::Undefined, native, getter, setter) ||
+            !descriptor->defineOwnProperty("configurable", Value(true)) ||
+            (enumerable && !descriptor->defineOwnProperty("enumerable", Value(true))) ||
+            !descriptor->defineOwnProperty("get", getter) || !descriptor->defineOwnProperty("set", setter)) return false;
+        result.setObject(descriptor, true);
+        return true;
+    };
+    Value object, method;
+    const auto lookupDefinition = [&](const char *name) {
+        Value slot;
+        return captureProperty(global, "Object", object) && strictRead(object, name, slot) &&
+               slot.toObject()->getArrayElement(0, &method);
+    };
+    const auto define = [&](const char *name, const Value &descriptor) {
+        if (!method.isObject() || !method.toObject()->isFunction()) return operations.raiseTypeError("Node runtime method is not callable");
+        se::HandleObject args(se::Object::createArrayObject(name ? 3 : 2));
+        Value call;
+        return args && copySlotValue(receiverSlot, Value(args), "0") &&
+               (!name || args->defineOwnProperty("1", Value(name))) &&
+               args->defineOwnProperty(name ? "2" : "1", descriptor) &&
+               makeStrictCall(method, object, Value(args), call) &&
+               accessors.reflectApply.toObject()->call({accessors.reflectApply, Value::Undefined, call}, nullptr);
+    };
+    Value initialSlot, initial, ns, type, native, property;
+    if (!strictRead(receiverSlot, "_enabled", initialSlot) || !initialSlot.toObject()->getArrayElement(0, &initial) ||
+        !captureProperty(state, "nativeNamespace", ns) || !strictRead(ns, "Component", type) ||
+        !strictRead(type, "prototype", native)) return false;
+    se::HandleObject descriptors(se::Object::createPlainObject());
+    if (!descriptors || !describe(Property::NODE, &native, true, property) ||
+        !descriptors->defineOwnProperty("node", property) ||
+        !describe(Property::LOCAL_ENABLED, &native, true, property) ||
+        !descriptors->defineOwnProperty("_enabled", property) ||
+        !lookupDefinition("defineProperties") || !define(nullptr, Value(descriptors))) return false;
+    bool activation = false;
+    if (!testProperty(state, "nativeActivation", activation)) return false;
+    if (activation) {
+        bool flags = false;
+        if (!testProperty(state, "nativeFlagAccessors", flags)) return false;
+        if (flags) {
+            Value converted;
+            if (!receiverSlot.toObject()->getArrayElement(0, &converted)) return false;
+            const auto installed = installComponentFlagProperty(converted);
+            if (installed == ComponentFlagInstallResult::NOT_CALLABLE) return operations.raiseTypeError("Node runtime method is not callable");
+            if (installed != ComponentFlagInstallResult::INSTALLED) return false;
+        } else if (!lookupDefinition("defineProperty") ||
+                   !createLegacyComponentFlagDescriptor(state, operations.raiseTypeError, property) ||
+                   !define("_objFlags", property)) return false;
+        if (!lookupDefinition("defineProperty") || !describe(Property::ENABLED, nullptr, false, property) ||
+            !define("enabled", property)) return false;
+    }
+    if (!initial.isBoolean() || initial.toBoolean()) return true;
+    se::HandleObject args(se::Object::createArrayObject(4));
+    Value boxed, written;
+    if (!args || !accessors.reflectApply.toObject()->call({accessors.box, Value::Undefined, receiverSlot}, nullptr, &boxed) ||
+        !args->defineOwnProperty("0", boxed) || !args->defineOwnProperty("1", Value("_enabled")) ||
+        !args->defineOwnProperty("2", Value(false)) || !copySlotValue(receiverSlot, Value(args), "3") ||
+        !accessors.reflectApply.toObject()->call({accessors.reflectSet, Value::Undefined, Value(args)}, nullptr, &written)) return false;
     return (written.isBoolean() && written.toBoolean()) || operations.raiseTypeError("Readonly Node runtime field");
 }
 

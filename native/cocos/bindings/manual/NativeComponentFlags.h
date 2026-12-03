@@ -40,19 +40,21 @@ enum class ComponentFlagInstallResult { INSTALLED,
                                         NOT_CALLABLE,
                                         SCRIPT_ERROR };
 ComponentFlagInstallResult installComponentFlagProperty(const se::Value &receiver);
-bool createLegacyComponentFlagDescriptor(const se::Value &state, bool (*raiseTypeError)(const char *), se::Value &descriptor);
 enum class ComponentStateProperty { NODE,
                                     LOCAL_ENABLED,
                                     OBJECT_FLAGS,
                                     ENABLED };
 struct ComponentStateOperations {
-    bool (*createAccessors)(ComponentStateProperty kind, const se::Value &native, se::Value &getter, se::Value &setter);
+    bool (*createAccessors)(ComponentStateProperty kind, const se::Value &native, const se::Value *nativeSlot,
+                            se::Value &getter, se::Value &setter);
     bool (*raiseTypeError)(const char *message);
     bool (*raiseError)(const char *message);
     bool (*activate)(const se::Value &arguments);
 };
 bool installComponentStateProperties(const se::Value &state, const se::Value &receiver,
                                      const ComponentStateOperations &operations);
+bool installBorrowedComponentStateProperties(const se::Value &state, const se::Value &receiverSlot,
+                                             const ComponentStateOperations &operations);
 bool getLocalEnabledSetterPrototype(const se::Value &setter, se::Value &prototype);
 bool setLocalComponentEnabled(const se::Value &native, const se::Value &receiver, const se::Value &arguments,
                               bool (*raiseTypeError)(const char *message));

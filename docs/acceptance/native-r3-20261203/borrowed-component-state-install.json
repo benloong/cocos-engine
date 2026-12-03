@@ -1,0 +1,216 @@
+{
+  "base": "native/tests/2d-poc/build",
+  "baseline": "94329b4b86",
+  "source": [
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentFlags.cpp",
+      "sha256": "e8b13815cb05a7c4995caef04d6722455f237abb8877f284cfa5220e42c3783d"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentFlags.h",
+      "sha256": "e0321d96a29ab3e498c0314bec4e673107885ebed46a5717c4235653d21648ae"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeNodeRuntime.cpp",
+      "sha256": "7203c8dc8090fb01db18030c537ac161ebbec33e15f53a31f2614e5569dc81c1"
+    },
+    {
+      "file": "native/tests/2d-poc/component-state-fixture.js",
+      "sha256": "40259d30c314b1af09981bb041c798bfd30acb1389fb4604a8d1709611ae4924"
+    }
+  ],
+  "profiles": [
+    {
+      "candidate": "accepted",
+      "file": "r3-borrowed-state-accepted.json",
+      "sha256": "560ce0eb1a28a3ff3ec35733e9d9f02fa349f0a7dc0a75f8588ccb99887299e9",
+      "reference": {
+        "file": "r3-borrowed-state-reference.json",
+        "sha256": "a318c9966dab4aa822f8b71290f9b1c24e94dba45ca28ba1b1ff160516c63737"
+      },
+      "raw": {
+        "file": "component-state-TiTs4t/player.log",
+        "sha256": "6977b708f6812886b7179875eff32399512eddfb7ae82af525d61589b24fa930"
+      },
+      "referenceRaw": {
+        "file": "component-state-r4krCm/player.log",
+        "sha256": "7777ffac034747cab229db732c39d3357433b9fbe1ff2f14a420ea9e1b27e49f"
+      },
+      "player": "7243e7eb4c90dd9c59fa190cf82da022f066e4f1ac570aeb2bf82bc564b3a190",
+      "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "sessions": 2,
+      "scopes": 86,
+      "explicitEngineCalls": []
+    },
+    {
+      "candidate": "accepted-previous",
+      "file": "r3-borrowed-state-accepted-previous.json",
+      "sha256": "82953ae15cb080efa878953546272a44082f7800e7b0a52b287e6a6f48358354",
+      "reference": {
+        "file": "r3-borrowed-state-reference.json",
+        "sha256": "a318c9966dab4aa822f8b71290f9b1c24e94dba45ca28ba1b1ff160516c63737"
+      },
+      "raw": {
+        "file": "component-state-S87PBu/player.log",
+        "sha256": "4ebb5bb23516c0d370bf5749ba3c40ef6fb0c3165113aefeb38a03990ebba7c9"
+      },
+      "referenceRaw": {
+        "file": "component-state-r4krCm/player.log",
+        "sha256": "7777ffac034747cab229db732c39d3357433b9fbe1ff2f14a420ea9e1b27e49f"
+      },
+      "player": "7243e7eb4c90dd9c59fa190cf82da022f066e4f1ac570aeb2bf82bc564b3a190",
+      "engineJS": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+      "sessions": 2,
+      "scopes": 86,
+      "explicitEngineCalls": []
+    },
+    {
+      "candidate": "sprite-accepted-current",
+      "file": "r3-borrowed-state-sprite-accepted-current.json",
+      "sha256": "176d109af18ae1998a8723b713e4f0eb1c9e1d86cd6496356d64a397575dbf9d",
+      "reference": {
+        "file": "r3-borrowed-state-sprite-reference-current.json",
+        "sha256": "8fde0bf4445bdb315f21c5b1c2d4c0efb6c1d950a6c0591f629ce5f9baff4ffa"
+      },
+      "raw": {
+        "file": "sprite-init-fhgGp0/player.log",
+        "sha256": "95e64984b163b30b1509efc3f916294f70cb4d93098194686c0e92c5be7b11a7"
+      },
+      "referenceRaw": {
+        "file": "sprite-init-hXzu7f/player.log",
+        "sha256": "6aafd625e7e4f9796317caedb9416375d67ff6b53d4c066bf35a51f335477982"
+      },
+      "player": "7243e7eb4c90dd9c59fa190cf82da022f066e4f1ac570aeb2bf82bc564b3a190",
+      "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "sessions": 2,
+      "scopes": 326,
+      "explicitEngineCalls": [
+        "spriteEntityConstructOverride",
+        "spriteEntityConstructOverride"
+      ]
+    },
+    {
+      "candidate": "sprite-accepted-previous",
+      "file": "r3-borrowed-state-sprite-accepted-previous.json",
+      "sha256": "4885dbf9d7c8d8327c1e1a9f85babd557b1fc0a937403228c233e6162937726b",
+      "reference": {
+        "file": "r3-borrowed-state-sprite-reference-previous.json",
+        "sha256": "b4f64b34d8e73c2033e45bb3115d07caca74d43f6eb4aa17be80dc59f3adc6ef"
+      },
+      "raw": {
+        "file": "sprite-init-HpvPHu/player.log",
+        "sha256": "423f372aeab6d8fd012138dab30154aed76ca30ba8b93bda333b4b0670a8a061"
+      },
+      "referenceRaw": {
+        "file": "sprite-init-KqtRF6/player.log",
+        "sha256": "405e9e9c6f136e76a2d90aef1186a39a60923ee75aca11cdc383f7356eeff225"
+      },
+      "player": "7243e7eb4c90dd9c59fa190cf82da022f066e4f1ac570aeb2bf82bc564b3a190",
+      "engineJS": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+      "sessions": 2,
+      "scopes": 326,
+      "explicitEngineCalls": [
+        "spriteEntityConstructOverride",
+        "spriteEntityConstructOverride"
+      ]
+    }
+  ],
+  "complete": [
+    {
+      "config": "director",
+      "file": "r3-borrowed-state-complete-director.json",
+      "sha256": "e4813d6e8543197f6607d0ecd6f3c7c453dd13bfe03070c3d72d25fab69dceb5",
+      "log": {
+        "file": "frame-baseline-PJLK0L/player.log",
+        "sha256": "145d69c727a41659b9bdfc4ae9c996dcd187a3b16c0b3812378b0f25449afea9"
+      },
+      "reference": {
+        "file": "r3-legacy-flags-complete.json",
+        "sha256": "4303b46350217768d2b67c639f0bd5320eef6cb17c1e8e54e5d1e05278f71cb1"
+      },
+      "entries": 47,
+      "hashes": {
+        "player": "7243e7eb4c90dd9c59fa190cf82da022f066e4f1ac570aeb2bf82bc564b3a190",
+        "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+        "fixture": "792df7a64510b4945fed075f7edeb801e74d20dc8b26eaf0f285424091851f05",
+        "frameFixture": "edacf36263e7a13947dde90b3dcee6195d4bf8a8db8d180362ce57c0fc6625bc",
+        "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba"
+      }
+    },
+    {
+      "config": "component",
+      "file": "r3-borrowed-state-complete-component.json",
+      "sha256": "4a058b3bc2a3e9311e85d4bb2603a3c6c707ba0ef1f211c88d59cf67ee110ea4",
+      "log": {
+        "file": "frame-baseline-sklQdo/player.log",
+        "sha256": "87249f65c77e5c7d7bbf4b71f06c9722c7b9725584211fb49e1aadbbe097afad"
+      },
+      "reference": {
+        "file": "r3-legacy-flags-complete-component-only.json",
+        "sha256": "191030e01afbd9508c1ebc0aef4b6e86cecb8e11323a66d34dcc4e6429a56214"
+      },
+      "entries": 47,
+      "hashes": {
+        "player": "dbbddd1dae0b2582daa6e59a78f93c6e6bbe4e50d0bc7ca5dcb3fc0e9d261729",
+        "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+        "fixture": "792df7a64510b4945fed075f7edeb801e74d20dc8b26eaf0f285424091851f05",
+        "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba"
+      }
+    },
+    {
+      "config": "fallback",
+      "file": "r3-borrowed-state-complete-fallback.json",
+      "sha256": "2a1142054bd1b75692f22282f50a0193620595e705fde67bc0cd086145f2a385",
+      "log": {
+        "file": "frame-baseline-rG4dyi/player.log",
+        "sha256": "2b9f0a0757f04cf830fa1bf7a75709f71bef26234ef9cda7fea493a699e46c01"
+      },
+      "reference": {
+        "file": "r3-legacy-flags-complete-fallback.json",
+        "sha256": "468c10f2b437602fe925861894d352651407826e5f98104656fd9c96ad75c785"
+      },
+      "entries": 47,
+      "hashes": {
+        "player": "76c1f22368e8825c0e29349ca2ddc3739a7e8aa58953529930fb5cdbf60655cd",
+        "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+        "fixture": "792df7a64510b4945fed075f7edeb801e74d20dc8b26eaf0f285424091851f05",
+        "frameFixture": "edacf36263e7a13947dde90b3dcee6195d4bf8a8db8d180362ce57c0fc6625bc",
+        "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba"
+      }
+    }
+  ],
+  "build": {
+    "director": {
+      "file": "r3-borrowed-state-accepted-director-build.log",
+      "sha256": "1c5bc050993708c13f1b2bf6508b391627703b99d683072e2354b1e2fd92c056"
+    },
+    "component": {
+      "file": "r3-borrowed-state-final-component-build.log",
+      "sha256": "b43f472c01ca071f04f7d345c6c45ee0d8e01ec959704570e51710a4c88af34d"
+    },
+    "fallback": {
+      "file": "r3-borrowed-state-accepted-fallback-build.log",
+      "sha256": "bcb083f10ecb65a24e03fab9491d64d850b21e0e9f02ead415d60abf33e0f84f"
+    },
+    "strict": {
+      "file": "r3-borrowed-state-final-strict.log",
+      "sha256": "ca048ff8bcbfeae5f4660b874fe41d7a1fe15b4792ccc4340830f6e55f29756a"
+    },
+    "strictArguments": {
+      "file": "r3-borrowed-state-strict.rsp",
+      "sha256": "55efc1941e60375b8cd70df2a8f16623ea6f8c0fae740e012269043c4732ab11"
+    }
+  },
+  "commands": {
+    "state": "CC_NATIVE_FRAME_COVERAGE=1 node native/tests/2d-poc/run-component-state.cjs <player> <SDK data> <output> ON --prototype-getter --accessors-only",
+    "sprite": "CC_NATIVE_FRAME_COVERAGE=1 node native/tests/2d-poc/run-sprite-init.cjs <player> <SDK data> <output> ON --prototype-getter",
+    "complete": "node native/tests/2d-poc/run-frame-baseline.cjs <player> <SDK data> <output> <configuration option>"
+  },
+  "correctedDuringVerification": {
+    "file": "component-state-f6HIoT/player.log",
+    "sha256": "3e152604bf83534758207b46142a535e320f9a64ffdedc2564da29e6e5c690fc",
+    "windowsExitCode": 3221225477,
+    "correction": "Read the original prototype from the private slot before selecting the existing object-only conversion."
+  },
+  "adapterBoundary": "NativeNodeRuntime packages the raw public helper argument and provides existing accessor callbacks and diagnostics. Borrowed Sprite shells pass their original slot directly to se. Property installation and restoring disabled state are performed through se."
+}

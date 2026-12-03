@@ -114,11 +114,17 @@ function installComponentStateFixture(cc, mode, override, accessorsOnly) {
                 }
                 const defineOne = descriptor(Object, 'defineProperty');
                 const defineMany = descriptor(Object, 'defineProperties');
+                const primitiveEnabled = descriptor(BigInt.prototype, '_enabled');
                 const installation = [];
                 try {
+                    define(BigInt.prototype, '_enabled', { configurable: true,
+                        get() { 'use strict'; check(this === large, 'borrowed initial receiver'); installation.push('read'); return false; },
+                        set(value) { 'use strict'; check(this === large && value === false, 'borrowed restore receiver'); installation.push('restore'); },
+                    });
                     define(Object, 'defineProperties', { ...defineMany, value(target, properties) {
                         if (target !== large) return Reflect.apply(defineMany.value, this, [target, properties]);
-                        check(this === Object && properties.node && properties._enabled, 'legacy flags primitive initial state');
+                        check(this === Object && Object.keys(properties).join() === 'node,_enabled' &&
+                            Object.keys(properties.node).join() === 'configurable,enumerable,get,set', 'legacy flags primitive initial state');
                         installation.push('initial');
                         return target;
                     } });
@@ -130,12 +136,19 @@ function installComponentStateFixture(cc, mode, override, accessorsOnly) {
                         return target;
                     } });
                     call('legacyFlagsPrimitiveInstall', () => state.helpers.installBoundState(large));
-                    check(installation.join() === 'initial,_objFlags,enabled', 'legacy flags primitive installation order');
+                    check(installation.join() === 'read,initial,_objFlags,enabled,restore', 'legacy flags primitive installation order');
                     cases.legacyFlagInstall = installation;
+                    define(Object, 'defineProperties', { configurable: true, get() { throw sentinel; } });
+                    check(attempt('primitiveInstallDefinitionError', () => state.helpers.installBoundState(large)).error === sentinel, 'borrowed definition lookup error');
+                    check(installation.pop() === 'read', 'borrowed lookup failure order');
                 } finally {
                     define(Object, 'defineProperty', defineOne);
                     define(Object, 'defineProperties', defineMany);
+                    if (primitiveEnabled) define(BigInt.prototype, '_enabled', primitiveEnabled);
+                    else delete BigInt.prototype._enabled;
                 }
+                const absent = attempt('primitiveInstallNullReceiver', () => state.helpers.installBoundState(null)).error;
+                check(absent instanceof TypeError && absent.message === 'Cannot convert undefined or null to object', 'null borrowed installer receiver');
             }
             const activation = jsb.Node._componentActivation;
             try {

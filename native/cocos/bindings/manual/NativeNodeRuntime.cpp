@@ -1266,22 +1266,20 @@ bool copyEnumerable(Value source, Object target) {
     }
     return true;
 }
-bool installComponentState(const se::Value& receiver) {
+const cc::bindings::ComponentStateOperations& componentStateOperations() {
     using Property = cc::bindings::ComponentStateProperty;
     static const cc::bindings::ComponentStateOperations operations{
-        [](Property kind, const se::Value& native, se::Value& getter, se::Value& setter) {
+        [](Property kind, const se::Value& native, const se::Value* nativeSlot, se::Value& getter, se::Value& setter) {
             Method read, write;
             Arguments captures;
             switch (kind) {
                 case Property::NODE:
                     read = COMPONENT_NODE_GET;
                     write = COMPONENT_NODE_SET;
-                    captures.emplace_back(js(native));
                     break;
                 case Property::LOCAL_ENABLED:
                     read = COMPONENT_ENABLED_GET;
                     write = COMPONENT_ENABLED_SET;
-                    captures.emplace_back(js(native));
                     break;
                 case Property::OBJECT_FLAGS:
                     return false;
@@ -1289,6 +1287,15 @@ bool installComponentState(const se::Value& receiver) {
                     read = COMPONENT_EFFECTIVE_GET;
                     write = COMPONENT_EFFECTIVE_SET;
                     break;
+            }
+            if (kind == Property::NODE || kind == Property::LOCAL_ENABLED) {
+                Value prototype;
+                if (nativeSlot) {
+                    if (!js(*nativeSlot).As<v8::Object>()->Get(context(), 0).ToLocal(&prototype)) return false;
+                } else {
+                    prototype = js(native);
+                }
+                captures.emplace_back(prototype);
             }
             Value getMethod, setMethod;
             if (!getter.isObject()) {
@@ -1303,7 +1310,11 @@ bool installComponentState(const se::Value& receiver) {
         error,
         [](const se::Value& arguments) { return activateComponent(arguments); },
     };
-    return cc::bindings::installComponentStateProperties(componentState, receiver, operations);
+    return operations;
+}
+
+bool installComponentState(const se::Value& receiver) {
+    return cc::bindings::installComponentStateProperties(componentState, receiver, componentStateOperations());
 }
 
 bool installComponentState(Value receiver) {
@@ -1312,28 +1323,18 @@ bool installComponentState(Value receiver) {
         root(receiver, target);
         return installComponentState(target);
     }
-    Value enabled, activation, flags, ignored, object, method, property, native;
-    if (!get(receiver, "_enabled", enabled) || !get(js(componentState), "nativeNamespace", native) || !get(native, "Component", native) || !get(native, "prototype", native)) return false;
-    const auto properties = v8::Object::New(isolate());
-    if (!describeAccessor(properties, "node", COMPONENT_NODE_GET, COMPONENT_NODE_SET, {native}, true) || !describeAccessor(properties, "_enabled", COMPONENT_ENABLED_GET, COMPONENT_ENABLED_SET, {native}, true) || !defineAll(receiver, properties) || !get(js(componentState), "nativeActivation", activation)) return false;
-    if (truth(activation)) {
-        if (!get(js(componentState), "nativeFlagAccessors", flags)) return false;
-        if (truth(flags)) {
-            se::Value target;
-            root(receiver, target);
-            const auto installed = cc::bindings::installComponentFlagProperty(target);
-            if (installed == cc::bindings::ComponentFlagInstallResult::NOT_CALLABLE) return fail("Node runtime method is not callable");
-            if (installed != cc::bindings::ComponentFlagInstallResult::INSTALLED) return false;
-        } else {
-            se::Value descriptor;
-            if (!objectMethod("defineProperty", object, method) ||
-                !cc::bindings::createLegacyComponentFlagDescriptor(componentState, fail, descriptor) ||
-                !call(method, object, {receiver, key("_objFlags"), js(descriptor)}, ignored)) return false;
-        }
-        const auto descriptions = v8::Object::New(isolate());
-        if (!objectMethod("defineProperty", object, method) || !describeAccessor(descriptions, "enabled", COMPONENT_EFFECTIVE_GET, COMPONENT_EFFECTIVE_SET, {}, false) || !get(descriptions, "enabled", property) || !call(method, object, {receiver, key("enabled"), property}, ignored)) return false;
-    }
-    return !enabled->IsFalse() || set(receiver, "_enabled", v8::False(isolate()));
+    const auto arguments = v8::Array::New(isolate(), 1);
+    if (!arguments->CreateDataProperty(context(), 0, receiver).FromMaybe(false)) return false;
+    se::Value slot;
+    root(arguments, slot);
+    return cc::bindings::installBorrowedComponentStateProperties(componentState, slot, componentStateOperations());
+}
+
+bool installComponentStateSlot(const se::Value& slot) {
+    se::Value receiver;
+    if (!slot.toObject()->getArrayElement(0, &receiver)) return false;
+    return receiver.isObject() ? installComponentState(receiver)
+                               : cc::bindings::installBorrowedComponentStateProperties(componentState, slot, componentStateOperations());
 }
 bool clearRestoredComponent(Value receiver) {
     if (receiver->IsObject() && componentClassOperations.isObject() && componentState.isObject()) {
@@ -1663,13 +1664,7 @@ bool installSpriteShell(Value prototype, Value descriptors, Value setup) {
         reflectPrototype,
         reflectConstruct,
         componentColor,
-        [](const se::Value& slot) {
-            se::Value target;
-            if (!slot.toObject()->getArrayElement(0, &target)) return false;
-            if (target.isObject()) return installComponentState(target);
-            Value receiver;
-            return js(slot).As<v8::Object>()->Get(context(), 0).ToLocal(&receiver) && installComponentState(receiver);
-        },
+        installComponentStateSlot,
         fail,
     };
     se::Value owner, snapshot, metadata;
