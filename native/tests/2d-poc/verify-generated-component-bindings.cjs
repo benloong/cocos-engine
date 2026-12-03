@@ -51,7 +51,9 @@ assert.match(scene, /cls->defineStaticFunction\("_findComponents",/);
 assert.match(scene, /return cc::bindings::findComponentsInView\(/);
 assert.match(scene, /cls->defineStaticFunction\("_findChildComponents",/);
 assert.match(scene, /return cc::bindings::findComponentsInChildren\(/);
-assert.match(scene, /return cc::bindings::getNodeComponentList\(/);
+for (const first of ['true', 'false']) {
+    assert.ok(scene.includes('return cc::bindings::queryNodeComponents(s.args()[0], ' + first + ', arg2,'));
+}
 assert.match(scene, /cls->defineFunction\("_readComponents",/);
 assert.match(scene, /cls->defineFunction\("_mountComponent",/);
 assert.match(scene, /cls->defineFunction\("_unmountComponent",/);

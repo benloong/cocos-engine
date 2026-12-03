@@ -10,8 +10,8 @@ bool findComponentsInView(const se::Value &intrinsics, const se::Value &node,
                           const se::Value &type, const se::Value *output, se::Value &result);
 bool findComponentsInChildren(const se::Value &intrinsics, const se::Value &children,
                               const se::Value &type, const se::Value *output, se::Value &result);
-bool getNodeComponentList(const se::Value &intrinsics, bool descendants, const se::Value &receiver,
-                          const se::Value &arguments, se::Value &result);
+bool queryNodeComponents(const se::Value &intrinsics, bool first, bool descendants, const se::Value &receiver,
+                         const se::Value &arguments, se::Value &result);
 
 } // namespace bindings
 } // namespace cc

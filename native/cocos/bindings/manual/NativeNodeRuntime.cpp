@@ -11634,6 +11634,18 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return set(receiver, "_native", v8::Null(isolate()));
     }
     if (kind == COMPONENT_SNAPSHOT) return capture(1, value) && componentSnapshot(receiver, value, result);
+    if (kind == GET_COMPONENT || kind == GET_CHILD_COMPONENT || kind == FIND_COMPONENT || kind == FIND_CHILD_COMPONENT) {
+        Value findSlot;
+        if (!capture(1, findSlot)) return false;
+        if (findSlot->IsFunction()) {
+            const bool instance = kind == GET_COMPONENT || kind == GET_CHILD_COMPONENT;
+            Value slot;
+            if (!call(findSlot, receiver, instance ? Arguments{arg(0)} : Arguments{arg(0), arg(1)}, slot)) return false;
+            if (!slot->IsNull()) return get(slot, "0", result);
+            result = slot;
+            return true;
+        }
+    }
     if (kind >= GET_COMPONENT && kind <= GET_CHILD_COMPONENTS) {
         Value type = arg(0), output;
         if (!truth(type))
@@ -11656,17 +11668,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
             if (!many) result = value;
         }
         return true;
-    }
-    if (kind == FIND_COMPONENT || kind == FIND_CHILD_COMPONENT) {
-        Value findSlot;
-        if (!capture(1, findSlot)) return false;
-        if (findSlot->IsFunction()) {
-            Value slot;
-            if (!call(findSlot, undefined(), {arg(0), arg(1)}, slot)) return false;
-            if (!slot->IsNull()) return get(slot, "0", result);
-            result = slot;
-            return true;
-        }
     }
     if (kind == FIND_COMPONENT || kind == FIND_COMPONENTS) return findComponents(arg(0), arg(1), arg(2), kind == FIND_COMPONENTS, result);
     if (kind == FIND_CHILD_COMPONENT || kind == FIND_CHILD_COMPONENTS) return findChildComponents(arg(0), arg(1), arg(2), kind == FIND_CHILD_COMPONENTS, result);
@@ -13768,11 +13769,14 @@ bool configure_native_node_views(Object metadata, Value& response) {
             int length;
         } queries[]{
             {"getComponent", GET_COMPONENT, 1}, {"getComponents", GET_COMPONENTS, 1}, {"getComponentInChildren", GET_CHILD_COMPONENT, 1}, {"getComponentsInChildren", GET_CHILD_COMPONENTS, 1}};
-        Value generatedLists;
-        if (!get(setup, "generatedListAPI", generatedLists)) return false;
+        Value generatedLists, publicSlot, publicChildSlot;
+        if (!get(setup, "generatedListAPI", generatedLists) || !get(setup, "publicComponentSlot", publicSlot) || !get(setup, "publicChildSlot", publicChildSlot)) return false;
         for (const auto& entry : queries) {
             if (truth(generatedLists) && (entry.kind == GET_COMPONENTS || entry.kind == GET_CHILD_COMPONENTS)) continue;
-            if (!installMember(proto, snapshot, entry.name, entry.kind, entry.length, false, NO_SETTER, {})) return false;
+            Arguments captures;
+            if (entry.kind == GET_COMPONENT) captures.emplace_back(publicSlot);
+            if (entry.kind == GET_CHILD_COMPONENT) captures.emplace_back(publicChildSlot);
+            if (!installMember(proto, snapshot, entry.name, entry.kind, entry.length, false, NO_SETTER, captures)) return false;
         }
         const struct {
             const char* name;

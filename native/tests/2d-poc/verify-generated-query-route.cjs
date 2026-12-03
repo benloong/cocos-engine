@@ -20,33 +20,36 @@ assert.equal(source.split(beforeSDK).length, 2);
 // Intercept the SWIG entry before node.jsb binds its private packet. Only the
 // borrowed receiver in this case has the fixture's Symbol in its first slot.
 const intercept = mode === 'tree' ? `
-    for (const name of ['_findComponents', '_findChildComponent', '_findChildComponents']) {
+    for (const name of ['_findComponent', '_findComponents', '_findChildComponent', '_findChildComponents']) {
         const generated = jsb.Node[name];
         if (typeof generated !== 'function') throw Error('Missing generated ' + name);
         jsb.Node[name] = function (...args) {
             const result = Reflect.apply(generated, this, args);
-            if (args.length === 5 && args[3].name === 'root' && Array.isArray(result)) {
-                console.log('R3_QUERY_LIST ' + JSON.stringify(args[1]));
+            if (args.length === 5 && args[3].name === 'root') {
+                console.log('R3_QUERY_PUBLIC ' + JSON.stringify([name, args[1]]));
             }
-            if (name !== '_findComponents' && args[1][0]?.name === 'child') {
+            if (name.startsWith('_findChild') && args[1][0]?.name === 'child') {
                 console.log('R3_QUERY_TREE ' + name);
             }
             return result;
         };
     }` : `
-    const generated = jsb.Node._findComponents;
-    if (typeof generated !== 'function') throw Error('Missing generated query');
-    jsb.Node._findComponents = function (...args) {
+    for (const name of ['_findComponent', '_findComponents']) {
+      const generated = jsb.Node[name];
+      if (typeof generated !== 'function') throw Error('Missing generated ' + name);
+      jsb.Node[name] = function (...args) {
         const result = Reflect.apply(generated, this, args);
+        if (args.length === 5) return result;
         const input = args[1];
         const view = Object.getOwnPropertyDescriptor(input, '_components')?.value;
         if (Array.isArray(view) && typeof view[0] === 'symbol') {
-            const first = args.length === 3;
+            const first = name === '_findComponent';
             const exact = first ? result[0] === view[1] : result === undefined && args[3][0] === view[1];
             console.log('R3_GENERATED_QUERY ' + JSON.stringify({ first, exact }));
         }
         return result;
-    };`;
+      };
+    }`;
 fs.writeFileSync(main, source.replace(beforeSDK, () => intercept + '\n' + beforeSDK));
 
 const run = path.join(out, 'run');
@@ -61,9 +64,11 @@ let calls;
 if (mode === 'tree') {
     assert.deepEqual(sample.states.subtree, ['first', 'second', 'child', 'grandchild', 'sibling']);
     assert.equal(sample.states.firstChild, true);
-    const list = [...log.matchAll(/R3_QUERY_LIST (true|false)/g)].map(match => JSON.parse(match[1]));
+    const list = [...log.matchAll(/R3_QUERY_PUBLIC (\[[^\r\n]*\])/g)].map(match => JSON.parse(match[1]));
     const tree = [...log.matchAll(/R3_QUERY_TREE (\w+)/g)].map(match => match[1]);
-    assert.ok(list.includes(true) && list.includes(false));
+    for (const method of ['_findComponent', '_findComponents']) {
+        for (const descendants of [true, false]) assert.ok(list.some(([name, child]) => name === method && child === descendants));
+    }
     assert.ok(tree.includes('_findChildComponent') && tree.includes('_findChildComponents'));
     calls = { list, tree };
 } else {

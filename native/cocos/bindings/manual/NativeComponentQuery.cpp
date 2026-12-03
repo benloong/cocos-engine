@@ -101,12 +101,16 @@ struct Query {
 
 } // namespace
 
-bool getNodeComponentList(const se::Value &intrinsics, bool descendants, const se::Value &receiver,
-                          const se::Value &arguments, se::Value &result) {
+bool queryNodeComponents(const se::Value &intrinsics, bool first, bool descendants, const se::Value &receiver,
+                         const se::Value &arguments, se::Value &result) {
     if (!intrinsics.isObject() || !arguments.isObject() || !arguments.toObject()->isArray()) return false;
-    se::HandleObject output(se::Object::createArrayObject(0));
-    if (!output) return false;
-    result.setObject(output);
+    if (first) {
+        result.setNull();
+    } else {
+        se::HandleObject output(se::Object::createArrayObject(0));
+        if (!output) return false;
+        result.setObject(output, true);
+    }
     Query query(intrinsics.toObject());
     se::Value owner;
     se::Value boolean;
@@ -124,7 +128,7 @@ bool getNodeComponentList(const se::Value &intrinsics, bool descendants, const s
             !query.apply.toObject()->call({boolean, se::Value::Undefined, slot}, nullptr, &truth) || !truth.isBoolean()) return false;
         if (!truth.toBoolean()) return true;
     }
-    se::HandleObject callArgs(se::Object::createArrayObject(3));
+    se::HandleObject callArgs(se::Object::createArrayObject(first ? 2 : 3));
     if (!callArgs) return false;
     const se::Value args(callArgs);
     if (type.isString()) {
@@ -136,16 +140,22 @@ bool getNodeComponentList(const se::Value &intrinsics, bool descendants, const s
             !query.apply.toObject()->call({boolean, se::Value::Undefined, slot}, nullptr, &truth) || !truth.isBoolean()) return false;
         if (!truth.toBoolean()) return true;
     }
+    if (!query.copyArgument(slot, args, "1") || (!first && !callArgs->defineOwnProperty("2", result))) return false;
+    const auto invoke = [&](const se::Value &method) {
+        if (!first) return query.apply.toObject()->call({method, owner, args}, nullptr);
+        return query.evaluate(query.apply, {se::Value::Undefined, method, owner, args}, "capture", result) && result.isObject();
+    };
     se::Value method;
-    if (!callArgs->defineOwnProperty("0", receiver) || !query.copyArgument(slot, args, "1") ||
-        !callArgs->defineOwnProperty("2", result) || !query.call("get", {owner, se::Value("_findComponents")}, &method) ||
-        !query.apply.toObject()->call({method, owner, args}, nullptr)) return false;
+    if (!descendants || !first) {
+        if (!callArgs->defineOwnProperty("0", receiver) ||
+            !query.call("get", {owner, se::Value(first ? "_findComponent" : "_findComponents")}, &method) || !invoke(method)) return false;
+    }
     if (!descendants) return true;
     se::Value target;
     se::Value children;
-    return query.call("get", {owner, se::Value("_findChildComponents")}, &method) &&
+    return query.call("get", {owner, se::Value(first ? "_findChildComponent" : "_findChildComponents")}, &method) &&
            query.propertyTarget(receiver, target) && query.readSlot(target, se::Value("_children"), receiver, children) &&
-           query.copyArgument(children, args, "0") && query.apply.toObject()->call({method, owner, args}, nullptr);
+           query.copyArgument(children, args, "0") && invoke(method);
 }
 
 bool findComponentsInView(const se::Value &intrinsics, const se::Value &node,

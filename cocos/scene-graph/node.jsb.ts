@@ -756,6 +756,7 @@ nodeProto._onLightProbeBakingChanged = function () {
 
 // Static functions.
 
+const generatedFirstComponent = NodeCls._findComponent;
 NodeCls._findComponent = function (node, constructor) {
     const cls = constructor;
     const comps = node._components;
@@ -795,7 +796,8 @@ const queryIntrinsics = {
         return Function.prototype[Symbol.hasInstance].call(type, slot[0]);
     },
 };
-const findComponentSlot = hasGeneratedFindComponents && generatedFindComponents.bind(null, { ...queryIntrinsics, first: true });
+const findComponentSlot = typeof generatedFirstComponent === 'function' ? generatedFirstComponent.bind(null, queryIntrinsics)
+    : hasGeneratedFindComponents && generatedFindComponents.bind(null, { ...queryIntrinsics, first: true });
 if (findComponentSlot) {
     NodeCls._findComponent = function (node, type) {
         const slot = findComponentSlot(node, type);
@@ -872,10 +874,22 @@ NodeCls._findChildComponents = findChildSlot ? generatedChildQuery.bind(null, ch
 // apply receives the actual receiver even when the public method is borrowed.
 // The generated handler returns the same array passed to the static helpers.
 const generatedListAPI = typeof generatedFirstChild === 'function' && hasGeneratedFindComponents;
+let publicComponentSlot;
+let publicChildSlot;
 if (generatedListAPI) {
     const listQuery = { ...childQueryIntrinsics, registry: _nameToClass, descriptor: Object.getOwnPropertyDescriptor, define: Object.defineProperty };
     nodeProto.getComponents = new Proxy(nodeProto.getComponents, { apply: generatedFindComponents.bind(null, listQuery, false) });
     nodeProto.getComponentsInChildren = new Proxy(nodeProto.getComponentsInChildren, { apply: generatedFindComponents.bind(null, listQuery, true) });
+    if (typeof generatedFirstComponent === 'function') {
+        publicComponentSlot = new Proxy(nodeProto.getComponent, { apply: generatedFirstComponent.bind(null, listQuery, false) });
+        publicChildSlot = new Proxy(nodeProto.getComponentInChildren, { apply: generatedFirstComponent.bind(null, listQuery, true) });
+        const unpack = (query) => function (type) {
+            const slot = Reflect.apply(query, this, [type]);
+            return slot === null ? null : slot[0];
+        };
+        nodeProto.getComponent = unpack(publicComponentSlot);
+        nodeProto.getComponentInChildren = unpack(publicChildSlot);
+    }
 }
 
 /**
@@ -1852,7 +1866,8 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
             mask: Object.getOwnPropertyDescriptor(nodeProto, '_eventMask'),
             nodeCtor: Object.getOwnPropertyDescriptor(nodeProto, '_ctor'),
             children: Object.getOwnPropertyDescriptor(nodeProto, '_children'),
-            nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction, findComponentSlot, findChildSlot, generatedListAPI,
+            nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction,
+                findComponentSlot, findChildSlot, generatedListAPI, publicComponentSlot, publicChildSlot,
                 runtimeViews: true,
                 componentsView: { cache: publicComponentViews, native: nativeComponentAPI },
                 worldPosition: { vector: Vec3, buffer: _tempFloatArray },

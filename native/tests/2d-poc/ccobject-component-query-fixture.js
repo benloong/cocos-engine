@@ -2,6 +2,7 @@ ccObjectLifecycleCaseNames = () => [
     'component-query-inheritance', 'component-query-live-view', 'component-query-array-like', 'component-query-borrowed-values',
     'component-query-builtin', 'component-query-builtin-matcher', 'component-query-edited-prototype',
     'component-query-opaque-matcher', 'component-query-string-view', 'component-query-child-dispatch', 'component-query-public-lists',
+    'component-query-public-first',
 ];
 
 runCCObjectLifecycleCase = function (cc, name) {
@@ -28,6 +29,36 @@ runCCObjectLifecycleCase = function (cc, name) {
     component(grandchild, Base, 'grandchild');
     component(sibling, Leaf, 'sibling');
     const labels = values => values.map(value => value.label);
+
+    if (name === 'component-query-public-first') {
+        const type = Symbol('selector');
+        const wide = 1n << 192n;
+        const values = [undefined, null, 0, '', type, wide];
+        const trace = [];
+        const fake = { get _children() { trace.push('children'); return wide; } };
+        const states = {};
+        for (const childQuery of [false, true]) {
+            const key = childQuery ? '_findChildComponent' : '_findComponent';
+            const method = Node.prototype[childQuery ? 'getComponentInChildren' : 'getComponent'];
+            const original = Object.getOwnPropertyDescriptor(Node, key);
+            let next;
+            try {
+                Object.defineProperty(Node, key, { configurable: true, get() {
+                    trace.push('method');
+                    return function (input, selector) {
+                        trace.push([this === Node, input === (childQuery ? wide : fake), selector === type, arguments.length]);
+                        return next;
+                    };
+                } });
+                states[key] = values.every(value => {
+                    next = value;
+                    return Reflect.apply(method, fake, [type, 'unused']) === value;
+                });
+                states[key + 'Missing'] = Reflect.apply(method, fake, ['R3QueryLeaf\0suffix']) === null;
+            } finally { Object.defineProperty(Node, key, original); }
+        }
+        return { case: name, status: 'observed', trace, states };
+    }
 
     if (name === 'component-query-public-lists') {
         const token = Symbol('type or child view');
