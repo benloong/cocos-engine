@@ -267,8 +267,6 @@ enum Method { FIELD,
               MASK_FIELD_GET,
               MASK_FIELD_SET,
               SPRITE_CTOR,
-              SPRITE_FRAME_GET,
-              SPRITE_FRAME_SET,
               SPRITE_CENTER_BIND,
               SPRITE_CENTER_RELEASE,
               SPRITE_CENTER_GET,
@@ -664,7 +662,6 @@ se::Value prefabRuntime;
 se::Value colorBindings, colorWrites;
 se::Value maskFieldGet, maskFieldSet;
 se::Value renderEntityClass;
-se::Value spriteFrameGet, spriteFrameSet;
 se::Value materialViews;
 se::Value assetManagement, releaseTemps;
 se::Value schedulerRuntime, schedulerClass, directorScheduler, nativeDirector, directorRootView;
@@ -1744,7 +1741,7 @@ bool initializeSprite(Value receiver, Value metadata) {
         root(operations, packet);
         root(receiver, wrapper);
         root(metadata, setup);
-        return cc::bindings::initializeSpriteShell(packet, wrapper, setup, spriteFrameGet, spriteFrameSet, adapters);
+        return cc::bindings::initializeSpriteShell(packet, wrapper, setup, adapters);
     }
     Value initialized, info, object, method, facade, value, ignored;
     if (!get(metadata, "initialized", initialized) || !dynamic(initialized, "has", {receiver}, value)) return false;
@@ -1758,10 +1755,9 @@ bool initializeSprite(Value receiver, Value metadata) {
     for (const char* name : {"_mask", "_atlas", "_customMaterial"})
         if (!set(receiver, name, v8::Null(isolate()))) return false;
     if (!objectMethod("defineProperty", object, method)) return false;
-    const auto property = descriptor(true);
-    property->CreateDataProperty(context(), key("get"), js(spriteFrameGet)).Check();
-    property->CreateDataProperty(context(), key("set"), js(spriteFrameSet)).Check();
-    if (!call(method, object, {receiver, key("_spriteFrame"), property}, ignored) || !rendererColorView(receiver) || !get(metadata, "src", value) || !set(receiver, "_srcBlendFactor", value) || !get(metadata, "dst", value) || !set(receiver, "_dstBlendFactor", value)) return false;
+    se::Value frameDescriptor;
+    if (!cc::bindings::createSpriteFrameDescriptor(frameDescriptor) ||
+        !call(method, object, {receiver, key("_spriteFrame"), js(frameDescriptor)}, ignored) || !rendererColorView(receiver) || !get(metadata, "src", value) || !set(receiver, "_srcBlendFactor", value) || !get(metadata, "dst", value) || !set(receiver, "_dstBlendFactor", value)) return false;
     for (const char* name : {"_internalId", "_dirtyVersion", "_instanceMaterialType", "_flagChangedVersion"})
         if (!set(receiver, name, v8::Integer::New(isolate(), -1))) return false;
     for (const char* name : {"_renderData", "_assembler", "_postAssembler", "_lastParent"})
@@ -11301,16 +11297,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return capture(1, method) && get(method, "call", invoker) && invokeCall(method, invoker, receiver, {}, result);
     }
     if (kind == SPRITE_CTOR) return capture(1, value) && initializeSprite(receiver, value);
-    if (kind == SPRITE_FRAME_GET || kind == SPRITE_FRAME_SET) {
-        if (!get(receiver, "_native", value)) return false;
-        if (value->IsNullOrUndefined()) {
-            if (kind == SPRITE_FRAME_GET) result = v8::Null(isolate());
-            return true;
-        }
-        if (!dynamic(value, kind == SPRITE_FRAME_GET ? "getFrame" : "setFrame", kind == SPRITE_FRAME_GET ? Arguments{} : Arguments{arg(0)}, kind == SPRITE_FRAME_GET ? result : ignored)) return false;
-        if (kind == SPRITE_FRAME_GET && result->IsNullOrUndefined()) result = v8::Null(isolate());
-        return true;
-    }
     if (kind == SPRITE_CENTER_BIND) {
         if (!get(receiver, "_fillCenter", result) || !get(receiver, "_fillCenterView", value)) return false;
         if (value->StrictEquals(result)) return true;
@@ -12044,7 +12030,7 @@ void initialize() {
         nativeMethods.clear();
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &cloneChildrenCallback, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &cloneChildrenCallback, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         cc::bindings::resetScriptComponentClassIds();
         fieldCleanupJIT = true;
@@ -13624,12 +13610,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             Value entityPrototype, entityDescriptors;
             if (!get(setup, "entity", type) || !type->IsFunction() || !get(type, "prototype", entityPrototype) || !entityPrototype->IsObject() || !get(setup, "entityDescriptors", entityDescriptors) || !entityDescriptors->IsObject() || !installMember(entityPrototype.As<v8::Object>(), entityDescriptors.As<v8::Object>(), "initSharedBuffer", ENTITY_SHARED_BUFFER, 0, false, NO_SETTER, {}, true, true)) return false;
             root(type, renderEntityClass);
-        }
-        if (!spriteFrameGet.isObject()) {
-            if (!make(SPRITE_FRAME_GET, "get", 0, {}, value, false, true)) return false;
-            root(value, spriteFrameGet);
-            if (!make(SPRITE_FRAME_SET, "set", 1, {}, value, false, true)) return false;
-            root(value, spriteFrameSet);
         }
         const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
         if (!installMember(proto, snapshot, "_ctor", SPRITE_CTOR, 0, false, NO_SETTER, {setup}, false, true) || !installMember(proto, snapshot, "_bindFillCenter", SPRITE_CENTER_BIND, 0, false, NO_SETTER, {}, true, true) || !installMember(proto, snapshot, "_releaseFillCenterView", SPRITE_CENTER_RELEASE, 0, false, NO_SETTER, {}, true, true)) return false;

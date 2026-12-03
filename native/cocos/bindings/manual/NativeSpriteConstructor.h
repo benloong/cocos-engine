@@ -6,6 +6,7 @@
 namespace cc::bindings {
 bool registerSpriteConstructor(se::Object *global);
 bool createSpriteAtlasDescriptor(se::Value &descriptor);
+bool createSpriteFrameDescriptor(se::Value &descriptor);
 
 struct SpriteShellOperations {
     const se::Value &valueType;
@@ -19,5 +20,5 @@ struct SpriteShellOperations {
 };
 
 bool initializeSpriteShell(const se::Value &operations, const se::Value &receiver, const se::Value &metadata,
-                           const se::Value &frameGetter, const se::Value &frameSetter, const SpriteShellOperations &adapters);
+                           const SpriteShellOperations &adapters);
 } // namespace cc::bindings

@@ -18,7 +18,7 @@ constexpr char SUBCLASS_MESSAGE[] = " cannot extend native cc.Sprite. Use compos
 
 using se::Value;
 
-struct SpriteAtlasAccessors {
+struct SpriteAccessors {
     Value proxy;
     Value bind;
     Value describe;
@@ -32,7 +32,143 @@ struct SpriteAtlasAccessors {
     Value setterHandler;
 };
 
-SpriteAtlasAccessors atlas;
+SpriteAccessors spriteAccessors;
+
+struct SpriteFrameAccessors {
+    Value get;
+    Value box;
+    Value capture;
+    Value emptyArguments;
+    Value undefinedArgument;
+    Value nullProjection;
+    Value getter;
+    Value setter;
+};
+
+SpriteFrameAccessors frame;
+
+bool copySpriteValue(const Value &source, const char *sourceIndex, const Value &target, const char *targetIndex) {
+    Value descriptor, defined;
+    return spriteAccessors.describe.toObject()->call({source, Value(sourceIndex)}, nullptr, &descriptor) &&
+           spriteAccessors.define.toObject()->call({target, Value(targetIndex), descriptor}, nullptr, &defined) && defined.toBoolean();
+}
+
+bool spriteValueIsNullish(const Value &slot, const Value &value, bool &nullish) {
+    nullish = value.isNull();
+    if (!value.isUndefined()) return true;
+    Value result;
+    if (!spriteAccessors.apply.toObject()->call({spriteAccessors.isUndefined, Value::Undefined, slot}, nullptr, &result)) return false;
+    nullish = result.toBoolean();
+    return true;
+}
+
+bool getFramePropertyArguments(const Value &slot, const char *name, Value &result) {
+    Value receiver;
+    bool nullish = false;
+    if (!slot.toObject()->getArrayElement(0, &receiver) || !spriteValueIsNullish(slot, receiver, nullish)) return false;
+    if (nullish) {
+        // Object.prototype.valueOf rejects a nullish receiver with the original ToObject error.
+        return spriteAccessors.apply.toObject()->call({spriteAccessors.getterTarget, receiver, frame.emptyArguments}, nullptr);
+    }
+    Value target = receiver;
+    if (!target.isObject() && !spriteAccessors.apply.toObject()->call({frame.box, Value::Undefined, slot}, nullptr, &target)) return false;
+    se::HandleObject args(se::Object::createArrayObject(3));
+    if (!args || !args->defineOwnProperty("0", target) || !args->defineOwnProperty("1", Value(name)) ||
+        !copySpriteValue(slot, "0", Value(args), "2")) return false;
+    result.setObject(args, true);
+    return true;
+}
+
+struct FrameBackend {
+    Value slot;
+    Value receiver;
+    Value method;
+    bool absent{false};
+};
+
+bool selectFrameBackend(const Value &invocation, const char *name, FrameBackend &backend) {
+    Value receiver, reader;
+    if (!invocation.toObject()->getArrayElement(1, &receiver)) return false;
+    if (receiver.isObject()) {
+        if (!spriteAccessors.bind.toObject()->call({Value::Undefined, receiver, Value("_native")}, frame.get.toObject(), &reader)) return false;
+    } else {
+        se::HandleObject slot(se::Object::createArrayObject(1));
+        Value args;
+        if (!slot || !copySpriteValue(invocation, "1", Value(slot), "0") ||
+            !getFramePropertyArguments(Value(slot), "_native", args) ||
+            !spriteAccessors.bind.toObject()->call({Value::Undefined, frame.get, Value::Undefined, args}, spriteAccessors.apply.toObject(), &reader)) return false;
+    }
+    if (!frame.capture.toObject()->call({reader}, nullptr, &backend.slot) || !backend.slot.toObject()->getArrayElement(0, &backend.receiver) ||
+        !spriteValueIsNullish(backend.slot, backend.receiver, backend.absent)) return false;
+    if (backend.absent) return true;
+    if (backend.receiver.isObject()) {
+        if (!frame.get.toObject()->call({backend.receiver, Value(name)}, nullptr, &backend.method)) return false;
+    } else {
+        Value args;
+        if (!getFramePropertyArguments(backend.slot, name, args) ||
+            !spriteAccessors.apply.toObject()->call({frame.get, Value::Undefined, args}, nullptr, &backend.method)) return false;
+    }
+    return (backend.method.isObject() && backend.method.toObject()->isFunction()) ||
+           spriteAccessors.raise.toObject()->call({Value("Node runtime method is not callable")}, nullptr);
+}
+
+bool frameCallArguments(const FrameBackend &backend, const Value &args, Value &result) {
+    se::HandleObject call(se::Object::createArrayObject(3));
+    if (!call || !call->defineOwnProperty("0", backend.method) || !copySpriteValue(backend.slot, "0", Value(call), "1") ||
+        !call->defineOwnProperty("2", args)) return false;
+    result.setObject(call, true);
+    return true;
+}
+
+bool readSpriteFrame(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 3 || !args[2].isObject()) return false;
+    FrameBackend backend;
+    Value reader, value, slot;
+    if (!selectFrameBackend(args[2], "getFrame", backend)) return false;
+    if (!backend.absent) {
+        if (backend.receiver.isObject()) {
+            if (!spriteAccessors.bind.toObject()->call({Value::Undefined, backend.method, backend.receiver, frame.emptyArguments},
+                                                       spriteAccessors.apply.toObject(), &reader)) return false;
+        } else {
+            Value call;
+            if (!frameCallArguments(backend, frame.emptyArguments, call) ||
+                !spriteAccessors.bind.toObject()->call({Value::Undefined, spriteAccessors.apply, Value::Undefined, call},
+                                                       spriteAccessors.apply.toObject(), &reader)) return false;
+        }
+        if (!frame.capture.toObject()->call({reader}, nullptr, &slot) || !slot.toObject()->getArrayElement(0, &value) ||
+            !spriteValueIsNullish(slot, value, backend.absent)) return false;
+    }
+    if (backend.absent) {
+        state.rval() = frame.nullProjection;
+        return true;
+    }
+    return projectSlotValue(frame.get, slot, state.rval());
+}
+SE_BIND_FUNC(readSpriteFrame)
+
+bool writeSpriteFrame(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 3 || !args[2].isObject()) return false;
+    FrameBackend backend;
+    Value values, call;
+    if (!selectFrameBackend(args[2], "setFrame", backend)) return false;
+    if (backend.absent) return true;
+    uint32_t length = 0;
+    if (!args[2].toObject()->getArrayElement(2, &values) || !values.toObject()->getArrayLength(&length)) return false;
+    if (length == 0) values = frame.undefinedArgument;
+    if (length > 1) {
+        se::HandleObject first(se::Object::createArrayObject(1));
+        if (!first || !copySpriteValue(values, "0", Value(first), "0")) return false;
+        values.setObject(first, true);
+    }
+    if (backend.receiver.isObject()) {
+        return spriteAccessors.apply.toObject()->call({backend.method, backend.receiver, values}, nullptr);
+    }
+    return frameCallArguments(backend, values, call) &&
+           spriteAccessors.apply.toObject()->call({spriteAccessors.apply, Value::Undefined, call}, nullptr);
+}
+SE_BIND_FUNC(writeSpriteFrame)
 
 cc::Sprite *boundSprite(const Value &receiver) {
     return cc::Component::cast<cc::Sprite>(boundComponent(receiver));
@@ -71,16 +207,16 @@ bool writeSpriteAtlas(se::State &state) {
         uint32_t count = 0;
         cc::SpriteAtlas *asset = nullptr;
         if (!values.toObject()->getArrayLength(&count) || (count > 0 && !values.toObject()->getArrayElement(0, &input))) return false;
-        if (!sevalue_to_native(input, &asset, nullptr)) return atlas.raise.toObject()->call({Value("Sprite atlas must be a native SpriteAtlas")}, nullptr);
+        if (!sevalue_to_native(input, &asset, nullptr)) return spriteAccessors.raise.toObject()->call({Value("Sprite atlas must be a native SpriteAtlas")}, nullptr);
         sprite->setAtlas(asset);
         return true;
     }
     if (receiver.isUndefined()) {
         Value raw, absent;
         se::HandleObject slot(se::Object::createArrayObject(1));
-        if (!slot || !atlas.describe.toObject()->call({invocation, Value("1")}, nullptr, &raw) ||
-            !atlas.define.toObject()->call({Value(slot), Value("0"), raw}, nullptr, &absent) || !absent.toBoolean() ||
-            !atlas.apply.toObject()->call({atlas.isUndefined, Value::Undefined, Value(slot)}, nullptr, &absent)) return false;
+        if (!slot || !spriteAccessors.describe.toObject()->call({invocation, Value("1")}, nullptr, &raw) ||
+            !spriteAccessors.define.toObject()->call({Value(slot), Value("0"), raw}, nullptr, &absent) || !absent.toBoolean() ||
+            !spriteAccessors.apply.toObject()->call({spriteAccessors.isUndefined, Value::Undefined, Value(slot)}, nullptr, &absent)) return false;
         if (!absent.toBoolean()) return true;
     } else if (!receiver.isObject() && !receiver.isNull()) {
         // The old callback assigned an own property on a transient primitive wrapper.
@@ -88,49 +224,81 @@ bool writeSpriteAtlas(se::State &state) {
     }
     if (!receiver.isObject()) receiver.setObject(se::ScriptEngine::getInstance()->getGlobalObject());
     Value descriptor, written;
-    if (!atlas.describe.toObject()->call({values, Value("0")}, nullptr, &descriptor)) return false;
+    if (!spriteAccessors.describe.toObject()->call({values, Value("0")}, nullptr, &descriptor)) return false;
     if (descriptor.isUndefined()) {
         se::HandleObject empty(se::Object::createPlainObject());
         if (!empty || !empty->defineOwnProperty("value", Value::Undefined) || !empty->defineOwnProperty("writable", Value(true)) ||
             !empty->defineOwnProperty("enumerable", Value(true)) || !empty->defineOwnProperty("configurable", Value(true))) return false;
         descriptor.setObject(empty, true);
     }
-    return atlas.define.toObject()->call({receiver, Value("_atlas"), descriptor}, nullptr, &written) && written.toBoolean();
+    return spriteAccessors.define.toObject()->call({receiver, Value("_atlas"), descriptor}, nullptr, &written) && written.toBoolean();
 }
 SE_BIND_FUNC(writeSpriteAtlas)
 
 bool initializeSpriteAtlasAccessors(se::Object *global, const Value &proxy, const Value &bind, const Value &create,
                                    const Value &describe, const Value &raise) {
     Value object, prototype, reflect, same, writer;
-    atlas.proxy = proxy;
-    atlas.bind = bind;
-    atlas.describe = describe;
-    atlas.raise = raise;
+    spriteAccessors.proxy = proxy;
+    spriteAccessors.bind = bind;
+    spriteAccessors.describe = describe;
+    spriteAccessors.raise = raise;
     if (!global->getProperty("Object", &object) || !object.toObject()->getProperty("prototype", &prototype) ||
-        !prototype.toObject()->getProperty("valueOf", &atlas.getterTarget) ||
-        !prototype.toObject()->getProperty("isPrototypeOf", &atlas.setterTarget) ||
-        !global->getProperty("Reflect", &reflect) || !reflect.toObject()->getProperty("defineProperty", &atlas.define) ||
-        !reflect.toObject()->getProperty("apply", &atlas.apply) || !object.toObject()->getProperty("is", &same) ||
-        !bind.toObject()->call({Value::Undefined, Value::Undefined}, same.toObject(), &atlas.isUndefined) ||
-        !create.toObject()->call({Value::Null}, nullptr, &atlas.getterHandler) ||
-        !create.toObject()->call({Value::Null}, nullptr, &atlas.setterHandler) ||
+        !prototype.toObject()->getProperty("valueOf", &spriteAccessors.getterTarget) ||
+        !prototype.toObject()->getProperty("isPrototypeOf", &spriteAccessors.setterTarget) ||
+        !global->getProperty("Reflect", &reflect) || !reflect.toObject()->getProperty("defineProperty", &spriteAccessors.define) ||
+        !reflect.toObject()->getProperty("apply", &spriteAccessors.apply) || !object.toObject()->getProperty("is", &same) ||
+        !bind.toObject()->call({Value::Undefined, Value::Undefined}, same.toObject(), &spriteAccessors.isUndefined) ||
+        !create.toObject()->call({Value::Null}, nullptr, &spriteAccessors.getterHandler) ||
+        !create.toObject()->call({Value::Null}, nullptr, &spriteAccessors.setterHandler) ||
         !create.toObject()->call({Value::Null}, nullptr, &writer) ||
-        !atlas.getterHandler.toObject()->defineFunction("apply", _SE(readSpriteAtlas)) ||
+        !spriteAccessors.getterHandler.toObject()->defineFunction("apply", _SE(readSpriteAtlas)) ||
         !writer.toObject()->defineFunction("apply", _SE(writeSpriteAtlas))) return false;
     // The inner Proxy supplies the original receiver and setter arguments
     // together without converting their elements at the se boundary.
-    se::HandleObject setter(se::Object::createObjectWithConstructor(proxy.toObject(), {atlas.setterTarget, writer}));
-    return setter && atlas.setterHandler.toObject()->defineOwnProperty("apply", Value(setter));
+    se::HandleObject setter(se::Object::createObjectWithConstructor(proxy.toObject(), {spriteAccessors.setterTarget, writer}));
+    return setter && spriteAccessors.setterHandler.toObject()->defineOwnProperty("apply", Value(setter));
 }
 
-bool createSpriteAtlasAccessor(const Value &builtin, const Value &handler, const char *name, Value &result) {
+bool createSpriteAccessor(const Value &builtin, const Value &handler, const char *name, Value &result) {
     Value target;
-    if (!atlas.bind.toObject()->call({Value::Undefined}, builtin.toObject(), &target) ||
+    if (!spriteAccessors.bind.toObject()->call({Value::Undefined}, builtin.toObject(), &target) ||
         !target.toObject()->defineOwnProperty("name", Value(name), false, false, true)) return false;
-    se::HandleObject proxy(se::Object::createObjectWithConstructor(atlas.proxy.toObject(), {target, handler}));
+    se::HandleObject proxy(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {target, handler}));
     if (!proxy) return false;
     result.setObject(proxy, true);
     return true;
+}
+
+bool initializeSpriteFrameAccessors(se::Object *global, const Value &get, const Value &box, const Value &create) {
+    frame.get = get;
+    frame.box = box;
+    Value array, prototype, map, reduce, call, projection, reader, writer, getter, setter;
+    se::HandleObject seed(se::Object::createPlainObject());
+    se::HandleObject emptyArguments(se::Object::createArrayObject(0));
+    se::HandleObject undefinedArgument(se::Object::createArrayObject(1));
+    se::HandleObject nullValue(se::Object::createArrayObject(1));
+    if (!seed || !emptyArguments || !undefinedArgument || !nullValue ||
+        !seed->defineOwnProperty("length", Value(1)) || !seed->defineOwnProperty("0", Value::Undefined) ||
+        !undefinedArgument->defineOwnProperty("0", Value::Undefined) ||
+        !nullValue->defineOwnProperty("0", Value::Null) ||
+        !global->getProperty("Array", &array) || !array.toObject()->getProperty("prototype", &prototype) ||
+        !prototype.toObject()->getProperty("map", &map) || !prototype.toObject()->getProperty("reduce", &reduce) ||
+        !spriteAccessors.bind.toObject()->getProperty("call", &call) ||
+        !spriteAccessors.bind.toObject()->call({Value(seed)}, map.toObject(), &frame.capture) ||
+        !projectSlotValue(get, Value(nullValue), frame.nullProjection) ||
+        !createCallProjection(spriteAccessors.bind, spriteAccessors.apply, get, call, create, spriteAccessors.proxy, reduce, projection) ||
+        !create.toObject()->call({Value::Null}, nullptr, &reader) || !reader.toObject()->defineFunction("apply", _SE(readSpriteFrame)) ||
+        !create.toObject()->call({Value::Null}, nullptr, &writer) || !writer.toObject()->defineFunction("apply", _SE(writeSpriteFrame)) ||
+        !create.toObject()->call({Value::Null}, nullptr, &getter) || !create.toObject()->call({Value::Null}, nullptr, &setter)) return false;
+    frame.emptyArguments.setObject(emptyArguments, true);
+    frame.undefinedArgument.setObject(undefinedArgument, true);
+    se::HandleObject prepare(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {spriteAccessors.getterTarget, reader}));
+    se::HandleObject write(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {spriteAccessors.setterTarget, writer}));
+    if (!prepare || !write) return false;
+    se::HandleObject read(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {Value(prepare), projection}));
+    return read && getter.toObject()->defineOwnProperty("apply", Value(read)) && setter.toObject()->defineOwnProperty("apply", Value(write)) &&
+           createSpriteAccessor(spriteAccessors.getterTarget, getter, "get", frame.getter) &&
+           createSpriteAccessor(spriteAccessors.setterTarget, setter, "set", frame.setter);
 }
 
 bool reject(se::Object *handler, const se::Value &target) {
@@ -193,21 +361,33 @@ bool registerSpriteConstructor(se::Object *global) {
     se::HandleObject proxy(se::Object::createObjectWithConstructor(proxyType.toObject(), {sprite, handler}));
     if (!proxy) return false;
     const se::Value published(proxy);
-    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] { atlas = {}; });
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
+        frame = {};
+        spriteAccessors = {};
+    });
     return initializeSpriteAtlasAccessors(global, proxyType, bind, create, describe, raise) &&
+           initializeSpriteFrameAccessors(global, get, object, create) &&
            traps->defineOwnProperty("published", published) && prototype.toObject()->setProperty("constructor", published) &&
            ns.toObject()->setProperty("Sprite", published);
 }
 
-bool createSpriteAtlasDescriptor(Value &descriptor) {
+bool createSpriteDescriptor(const Value &getter, const Value &setter, Value &descriptor) {
     se::HandleObject property(se::Object::createPlainObject());
-    Value getter, setter;
-    if (!property || !createSpriteAtlasAccessor(atlas.getterTarget, atlas.getterHandler, "get", getter) ||
-        !createSpriteAtlasAccessor(atlas.setterTarget, atlas.setterHandler, "set", setter) ||
-        !property->defineOwnProperty("get", getter) || !property->defineOwnProperty("set", setter) ||
+    if (!property || !property->defineOwnProperty("get", getter) || !property->defineOwnProperty("set", setter) ||
         !property->defineOwnProperty("configurable", Value(true)) || !property->defineOwnProperty("enumerable", Value(true))) return false;
     descriptor.setObject(property, true);
     return true;
+}
+
+bool createSpriteAtlasDescriptor(Value &descriptor) {
+    Value getter, setter;
+    return createSpriteAccessor(spriteAccessors.getterTarget, spriteAccessors.getterHandler, "get", getter) &&
+           createSpriteAccessor(spriteAccessors.setterTarget, spriteAccessors.setterHandler, "set", setter) &&
+           createSpriteDescriptor(getter, setter, descriptor);
+}
+
+bool createSpriteFrameDescriptor(Value &descriptor) {
+    return createSpriteDescriptor(frame.getter, frame.setter, descriptor);
 }
 
 namespace {
@@ -289,7 +469,7 @@ struct SpriteShell : ScriptValueSlots {
 } // namespace
 
 bool initializeSpriteShell(const Value &operations, const Value &receiver, const Value &metadata,
-                           const Value &frameGetter, const Value &frameSetter, const SpriteShellOperations &adapters) {
+                           const SpriteShellOperations &adapters) {
     SpriteShell shell(operations, adapters);
     const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
     Value initialized, method, slot, binding, node, info, object, value, facade;
@@ -321,11 +501,9 @@ bool initializeSpriteShell(const Value &operations, const Value &receiver, const
     for (const char *field : {"_mask", "_atlas", "_customMaterial"}) {
         if (!shell.write(receiver, field, Value::Null)) return false;
     }
-    se::HandleObject frame(se::Object::createPlainObject());
-    if (!shell.read(global, "Object", object) || !shell.read(object, "defineProperty", method) || !frame ||
-        !frame->defineOwnProperty("configurable", Value(true)) || !frame->defineOwnProperty("enumerable", Value(true)) ||
-        !frame->defineOwnProperty("get", frameGetter) || !frame->defineOwnProperty("set", frameSetter) ||
-        !shell.invoke(object, method, {receiver, Value("_spriteFrame"), Value(frame)}) || !adapters.installColor(receiver) ||
+    Value frameDescriptor;
+    if (!shell.read(global, "Object", object) || !shell.read(object, "defineProperty", method) || !createSpriteFrameDescriptor(frameDescriptor) ||
+        !shell.invoke(object, method, {receiver, Value("_spriteFrame"), frameDescriptor}) || !adapters.installColor(receiver) ||
         !shell.copy(metadata, "src", receiver, "_srcBlendFactor") || !shell.copy(metadata, "dst", receiver, "_dstBlendFactor")) return false;
     for (const char *field : {"_internalId", "_dirtyVersion", "_instanceMaterialType", "_flagChangedVersion"}) {
         if (!shell.write(receiver, field, Value(-1))) return false;

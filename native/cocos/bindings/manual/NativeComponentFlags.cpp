@@ -1,5 +1,6 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/NativeComponentFlags.h"
+#include "bindings/manual/ScriptValueSlots.h"
 
 #if defined(CC_NATIVE_COMPONENT_API)
     #include <array>
@@ -354,13 +355,7 @@ bool projectStateGetter(ComponentAccessorValue &value, Value &result) {
         if (!slot || !slot->defineOwnProperty("0", value.value)) return false;
         value.value.setObject(slot, true);
     }
-    se::HandleObject readArgs(se::Object::createArrayObject(2));
-    se::HandleObject record(se::Object::createArrayObject(3));
-    if (!readArgs || !record || !readArgs->defineOwnProperty("0", value.value) || !readArgs->defineOwnProperty("1", Value("0")) ||
-        !record->defineOwnProperty("0", accessors.reflectGet) || !record->defineOwnProperty("1", Value::Undefined) ||
-        !record->defineOwnProperty("2", Value(readArgs))) return false;
-    result.setObject(record, true);
-    return true;
+    return projectSlotValue(accessors.reflectGet, value.value, result);
 }
 
 bool prepareStateGetter(se::State &s) {
@@ -395,19 +390,10 @@ bool prepareStateGetter(se::State &s) {
 SE_BIND_FUNC(prepareStateGetter)
 
 bool initializeGetterProjection(const Value &arrayPrototype) {
-    Value reduce, invoke, handler, steps, reducer, trap;
+    Value reduce;
     if (!getFunction(arrayPrototype.toObject(), "reduce", reduce) ||
-        !accessors.bind.toObject()->call({Value::Undefined, accessors.reflectApply, Value::Undefined}, accessors.reflectApply.toObject(), &invoke) ||
-        !bindTarget(invoke, handler) || !bindTarget(accessors.reflectGet, steps) ||
-        !steps.toObject()->defineOwnProperty("length", Value(2), false, false, true) ||
-        !steps.toObject()->defineOwnProperty("0", Value(0)) || !steps.toObject()->defineOwnProperty("1", Value(1)) ||
-        !accessors.bind.toObject()->call({reduce}, accessors.callFunction.toObject(), &reducer) ||
-        !accessors.create.toObject()->call({Value::Null}, nullptr, &trap) || !trap.toObject()->defineOwnProperty("apply", reducer)) return false;
-    se::HandleObject apply(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {steps, trap}));
-    if (!apply || !handler.toObject()->defineOwnProperty("apply", Value(apply))) return false;
-    // The reducer applies the preparation record, then its returned record.
-    // Both steps run inside the VM, with no script trampoline per access.
-    accessors.projectionHandler = handler;
+        !createCallProjection(accessors.bind, accessors.reflectApply, accessors.reflectGet, accessors.callFunction,
+                              accessors.create, accessors.proxy, reduce, accessors.projectionHandler)) return false;
     se::HandleObject functions(se::Object::createPlainObject());
     ComponentAccessorValue yes{Value(true)}, no{Value(false)}, null{Value::Null};
     Value trueProjection, falseProjection;

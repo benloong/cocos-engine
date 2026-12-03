@@ -346,6 +346,48 @@ function installSpriteInitFixture(cc, mode, override) {
             const selectedFrame = {}, frameOwner = { _native: { getFrame() { order.push('get'); return selectedFrame; }, setFrame(value) { check(value === selectedFrame, 'frame value'); order.push('set'); } } };
             check(call('frameSelectedGet', () => Reflect.apply(frame.get, frameOwner, [])) === selectedFrame, 'selected frame getter');
             call('frameSelectedSet', () => Reflect.apply(frame.set, frameOwner, [selectedFrame])); equal(order.splice(0), ['get', 'set'], 'selected frame methods');
+            if (native && state.sprite) {
+                const wideFrame = (1n << 190n) + 51n;
+                let frameValue = wideFrame;
+                const backend = {
+                    get getFrame () {
+                        order.push('get:select');
+                        return function () { check(this === backend && arguments.length === 0, 'frame getter call shape'); order.push('get:call'); return frameValue; };
+                    },
+                    get setFrame () {
+                        order.push('set:select');
+                        return function (value) { check(this === backend && arguments.length === 1, 'frame setter call shape'); order.push('set:call'); frameValue = value; };
+                    },
+                };
+                const owner = { get _native () { order.push('backend'); return backend; } };
+                check(call('frameWideGet', () => Reflect.apply(frame.get, owner, [])) === wideFrame, 'raw frame getter');
+                call('frameWideSet', () => Reflect.apply(frame.set, owner, [wideFrame, sentinel]));
+                check(frameValue === wideFrame, 'raw first frame setter argument');
+                call('frameMissingSet', () => Reflect.apply(frame.set, owner, []));
+                check(frameValue === undefined && call('frameUndefinedGet', () => Reflect.apply(frame.get, owner, [])) === null, 'undefined frame normalization');
+                frameValue = sentinel;
+                check(call('frameSymbolGet', () => Reflect.apply(frame.get, owner, [])) === sentinel, 'symbol frame getter');
+                equal(order.splice(0), ['backend', 'get:select', 'get:call', 'backend', 'set:select', 'set:call',
+                    'backend', 'set:select', 'set:call', 'backend', 'get:select', 'get:call', 'backend', 'get:select', 'get:call'], 'frame selection order');
+                const primitiveBackend = Symbol('backend'), primitiveOwner = Symbol('owner');
+                const previousNative = descriptor(Symbol.prototype, '_native'), previousGet = descriptor(Symbol.prototype, 'getFrame');
+                try {
+                    define(Symbol.prototype, '_native', { configurable: true, get () {
+                        'use strict'; check(this === primitiveOwner, 'strict primitive frame receiver'); return primitiveBackend;
+                    } });
+                    define(Symbol.prototype, 'getFrame', { configurable: true, get () {
+                        'use strict'; check(this === primitiveBackend, 'strict frame method getter receiver');
+                        return function () { 'use strict'; check(this === primitiveBackend, 'strict frame method call receiver'); return wideFrame; };
+                    } });
+                    check(call('framePrimitiveReceiver', () => Reflect.apply(frame.get, primitiveOwner, [])) === wideFrame, 'primitive frame result');
+                } finally {
+                    if (previousNative) define(Symbol.prototype, '_native', previousNative); else Reflect.deleteProperty(Symbol.prototype, '_native');
+                    if (previousGet) define(Symbol.prototype, 'getFrame', previousGet); else Reflect.deleteProperty(Symbol.prototype, 'getFrame');
+                }
+                check(attempt('frameNullReceiver', () => Reflect.apply(frame.get, null, [])).error?.message === 'Cannot convert undefined or null to object', 'strict frame null error');
+                check(attempt('frameMethodError', () => Reflect.apply(frame.set, { _native: { setFrame () { throw sentinel; } } }, [])).error === sentinel, 'frame callback original error');
+                cases.spriteFrame = true;
+            }
             const local = { _native: null, _fillCenter: new cc.Vec2(3, 5), _fillCenterView: null, _releaseFillCenterView: cc.Sprite.prototype._releaseFillCenterView };
             let view = call('localBind', () => Reflect.apply(cc.Sprite.prototype._bindFillCenter, local, []));
             call('localX', () => { view.x = 7; }); call('localY', () => { view.y = 11; });

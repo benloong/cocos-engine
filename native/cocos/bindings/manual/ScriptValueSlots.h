@@ -5,6 +5,35 @@
 
 namespace cc::bindings {
 
+// Execute an invocation record and its returned record entirely in the VM.
+// The second call can return values that se::Value cannot represent.
+inline bool createCallProjection(const se::Value &bind, const se::Value &apply, const se::Value &get,
+                                 const se::Value &call, const se::Value &create, const se::Value &proxy,
+                                 const se::Value &reduce, se::Value &handler) {
+    using se::Value;
+    Value invoke, steps, reducer, trap;
+    if (!bind.toObject()->call({Value::Undefined, apply, Value::Undefined}, apply.toObject(), &invoke) ||
+        !bind.toObject()->call({Value::Undefined}, invoke.toObject(), &handler) ||
+        !bind.toObject()->call({Value::Undefined}, get.toObject(), &steps) ||
+        !steps.toObject()->defineOwnProperty("length", Value(2), false, false, true) ||
+        !steps.toObject()->defineOwnProperty("0", Value(0)) || !steps.toObject()->defineOwnProperty("1", Value(1)) ||
+        !bind.toObject()->call({reduce}, call.toObject(), &reducer) ||
+        !create.toObject()->call({Value::Null}, nullptr, &trap) || !trap.toObject()->defineOwnProperty("apply", reducer)) return false;
+    se::HandleObject iterator(se::Object::createObjectWithConstructor(proxy.toObject(), {steps, trap}));
+    return iterator && handler.toObject()->defineOwnProperty("apply", Value(iterator));
+}
+
+inline bool projectSlotValue(const se::Value &get, const se::Value &slot, se::Value &result) {
+    using se::Value;
+    se::HandleObject arguments(se::Object::createArrayObject(2));
+    se::HandleObject call(se::Object::createArrayObject(3));
+    if (!arguments || !call || !arguments->defineOwnProperty("0", slot) || !arguments->defineOwnProperty("1", Value("0")) ||
+        !call->defineOwnProperty("0", get) || !call->defineOwnProperty("1", Value::Undefined) ||
+        !call->defineOwnProperty("2", Value(arguments))) return false;
+    result.setObject(call, true);
+    return true;
+}
+
 // Keep script values that se cannot represent in one-element script arrays.
 struct ScriptValueSlots {
     explicit ScriptValueSlots(se::Object *packet) : packet(packet) {}
