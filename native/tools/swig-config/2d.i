@@ -49,7 +49,7 @@
 
 template <class T>
 static bool constructManagedComponent(se::State &s) {
-#if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+#if defined(CC_NATIVE_COMPONENT_API)
     auto *component = cc::Component::create<T>();
     s.thisObject()->setPrivateObject(JSB_MAKE_PRIVATE_OBJECT_WITH_INSTANCE(component));
     component->release();

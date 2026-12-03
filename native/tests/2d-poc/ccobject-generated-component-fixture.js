@@ -71,7 +71,7 @@ runCCObjectLifecycleCase = function (cc, name) {
     node.active = true;
     frame();
     node.destroy();
-    cc.Object._deferredDestroy();
+    (cc.Object || globalThis.cc.Object)._deferredDestroy();
     states.retired = !node.isValid && !sprite.isValid && !user.isValid;
     return { case: name, status: 'observed', trace, states };
 };
