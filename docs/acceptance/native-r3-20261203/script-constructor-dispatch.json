@@ -1,0 +1,412 @@
+{
+  "original": "d0a2554f5",
+  "checkpoints": [
+    "21a97554d6",
+    "efd5b44635"
+  ],
+  "root": "native/tests/2d-poc/build",
+  "buildCommand": "vcvars64.bat && cmake --build <Release cache> --target native-2d-m6-gpu -j 8",
+  "sdkOptions": "generated-node-queries.json#nativeSDK.options",
+  "typecheck": "node node_modules/typescript/bin/tsc --noEmit --pretty false",
+  "builds": [
+    {
+      "cache": "component-lifecycle-player-release",
+      "source": "efd5b44635ad638b4aaa82ba5f4197d8931893e0",
+      "player": "17bc79b65aa5c51b133ba0ae4ffee13acce7c626da2f73f4b838cd001cefe456",
+      "sdk": "b9f31418e8bfd79498b48c4716b1be61680524823b0c809b44995dbf255d2499",
+      "buildLog": {
+        "file": "r3-ctor-install-build-0.log",
+        "sha256": "8d529ee4c4e68c3a56ef3417ee8fcb8ebbe1c48791f9e9d3aed4163268ffb905"
+      },
+      "constructor": {
+        "before": {
+          "file": "r3-ctor-before-0/results.json",
+          "sha256": "2941bd5f4dfc61df4e4550a4af7f90c2aebcae886e464815175c40c3fcf58732"
+        },
+        "after": {
+          "file": "r3-entry-out-0/results.json",
+          "sha256": "d8a5df7411a3db31ea1c1eab35157d75196c4da96860fe6aa2d857087d79f990"
+        },
+        "legacySdk": {
+          "file": "r3-entry-legacy-0/results.json",
+          "sha256": "c77b09663b9cfc6dc5719fbb2b0bfae7387b2b80d710f3d17667d1042744e589"
+        },
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-entry-out-0",
+          "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-ctor-data",
+          "--extension=ccobject-script-constructor-fixture.js"
+        ],
+        "observation": {
+          "case": "script-constructor-boundary",
+          "status": "observed",
+          "states": {
+            "prototype": true,
+            "raw": true,
+            "stableId": true,
+            "newTarget": true,
+            "replaced": true,
+            "retry": true
+          },
+          "trace": [
+            "getPrototypeOf",
+            "prototype",
+            "_executionOrder",
+            "id",
+            "order",
+            "prototype",
+            "replacement"
+          ]
+        }
+      },
+      "surface": {
+        "before": {
+          "file": "r3-query-api-surface-0/results.json",
+          "sha256": "609cf27428870c6cbf549be4b844be26ad47ff17334245e9793c8cadc7e7894f"
+        },
+        "after": {
+          "file": "r3-entry-surface-0/results.json",
+          "sha256": "c904a83b316fffe18c49f244d6046b0dbab0d4c9c4866245a75af68b53e9bd04"
+        },
+        "properties": 296
+      },
+      "mixed": {
+        "actual": {
+          "file": "r3-entry-gen-0/results.json",
+          "sha256": "d531936f293992788e3267f5c5eb3383b3f05d7276ae8bd366140caf8ac66eb8"
+        },
+        "web": {
+          "file": "r3-add-check-web/results.json",
+          "sha256": "524e469bca769428e5197f98aa69454c8df6d2fd082fc03dde44c697e8b70628"
+        },
+        "verified": [
+          "generated-component-lifecycle",
+          "generated-native-construction",
+          "generated-script-construction",
+          "generated-component-instance-check"
+        ]
+      },
+      "queries": {
+        "actual": {
+          "file": "r3-entry-query-0/results.json",
+          "sha256": "b135c35d693b86f98a776c20fe11a97b3b8b004decb20ebe9741d39ee9f645df"
+        },
+        "web": {
+          "file": "r3-public-first-web/results.json",
+          "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+        },
+        "matched": 12
+      },
+      "lifecycle": {
+        "actual": {
+          "file": "r3-entry-full-0/results.json",
+          "sha256": "1ca9b681ea66d48caa1261a851772b1281bfe34240c88d9e061ce409352cb237"
+        },
+        "before": {
+          "file": "r3-query-api-full-0/results.json",
+          "sha256": "95af1d810e5211194e91a68ea3832b3fe8900bc235a75c0945ebf51ce45f9096"
+        },
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-entry-full-0",
+          "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-ctor-data"
+        ],
+        "matched": 72,
+        "unavailable": [
+          "asset-TextureBase",
+          "asset-SimpleTexture",
+          "asset-MaterialInstance"
+        ]
+      },
+      "interface": {
+        "file": "r3-entry-interface-0.json",
+        "sha256": "8f0a1b024d5b117e46fdab8d9af4a920f38caed41f061be75f4fc5878f6fbe25"
+      }
+    },
+    {
+      "cache": "gpu-win-trace-lifecycle-release",
+      "source": "efd5b44635ad638b4aaa82ba5f4197d8931893e0",
+      "player": "d6aa2b21025472fbc2bedda47585f58b9a3f4e4011530a2e016ffbbc0a933e43",
+      "sdk": "b9f31418e8bfd79498b48c4716b1be61680524823b0c809b44995dbf255d2499",
+      "buildLog": {
+        "file": "r3-ctor-install-build-1.log",
+        "sha256": "3c335bb14c2f98186ce3648016dc0f2236b3b1dde1784773e7194b6f89b7cddb"
+      },
+      "constructor": {
+        "before": {
+          "file": "r3-ctor-before-1/results.json",
+          "sha256": "e6cadfcd4569e208ff5ff02afaf79334f68bba15343c2a59668c7c2e51adba93"
+        },
+        "after": {
+          "file": "r3-entry-out-1/results.json",
+          "sha256": "8af3be85867e8adc2f75cf71e66eb7fbd65a23e461f14f3352a32ec44b608184"
+        },
+        "legacySdk": {
+          "file": "r3-entry-legacy-1/results.json",
+          "sha256": "5f21f2f8f7c62b57c35559f4fb4cc89c1bfb8025f320bd31f25b975f10be034d"
+        },
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-entry-out-1",
+          "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-ctor-data",
+          "--extension=ccobject-script-constructor-fixture.js"
+        ],
+        "observation": {
+          "case": "script-constructor-boundary",
+          "status": "observed",
+          "states": {
+            "prototype": true,
+            "raw": true,
+            "stableId": true,
+            "newTarget": true,
+            "replaced": true,
+            "retry": true
+          },
+          "trace": [
+            "prototype",
+            "prototype",
+            "_executionOrder",
+            "prototype",
+            "id",
+            "order",
+            "prototype",
+            "replacement"
+          ]
+        }
+      },
+      "surface": {
+        "before": {
+          "file": "r3-query-api-surface-1/results.json",
+          "sha256": "4b4305e15f45f44a567a7e738a7e1f28aa940517421d67adbb2bf894bbab4c78"
+        },
+        "after": {
+          "file": "r3-entry-surface-1/results.json",
+          "sha256": "0169a5a86f1f73e5a23e5507da25ddbb5e56812e79f28929541389371b1183b9"
+        },
+        "properties": 271
+      },
+      "mixed": {
+        "actual": {
+          "file": "r3-entry-gen-1/results.json",
+          "sha256": "f477ad6249a77a651d27ed6eddba10f15bc51d4c0d6a36217a8e07eb8319aee4"
+        },
+        "web": {
+          "file": "r3-add-check-web/results.json",
+          "sha256": "524e469bca769428e5197f98aa69454c8df6d2fd082fc03dde44c697e8b70628"
+        },
+        "verified": [
+          "generated-component-lifecycle",
+          "generated-native-construction",
+          "generated-script-construction",
+          "generated-component-instance-check"
+        ]
+      },
+      "queries": {
+        "actual": {
+          "file": "r3-entry-query-1/results.json",
+          "sha256": "12cf8ea6d5bee850c9a7d62775a160b77d9b5c5479915c0530c322e2b732f389"
+        },
+        "web": {
+          "file": "r3-public-first-web/results.json",
+          "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+        },
+        "matched": 12
+      },
+      "lifecycle": {
+        "actual": {
+          "file": "r3-entry-full-1/results.json",
+          "sha256": "c215ce0093b4e162b9fe6d42032feb9f5c17dab1529d965958034409a464058e"
+        },
+        "before": {
+          "file": "r3-query-api-full-1/results.json",
+          "sha256": "3d488a272b008e14509a5a6ac295ed20b1b845a8020c2bc54e4052977e08d215"
+        },
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-entry-full-1",
+          "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-ctor-data"
+        ],
+        "matched": 72,
+        "unavailable": [
+          "asset-TextureBase",
+          "asset-SimpleTexture",
+          "asset-MaterialInstance"
+        ]
+      },
+      "interface": {
+        "file": "r3-entry-interface-1.json",
+        "sha256": "d319ecb361c21950fa8eab9c9289c66195f8f828323a92df764e996b81890fb1"
+      }
+    },
+    {
+      "cache": "frame-probe-release",
+      "source": "efd5b44635ad638b4aaa82ba5f4197d8931893e0",
+      "player": "b59f20e96e3cd1384a0bd28e91dba874454778a0abfdf0933fe278a66155365a",
+      "sdk": "b9f31418e8bfd79498b48c4716b1be61680524823b0c809b44995dbf255d2499",
+      "buildLog": {
+        "file": "r3-ctor-install-build-2.log",
+        "sha256": "ac3798b9c97c6ec80b338556f3fe0d93612f4303ddf8cbfe4949e4af88d6b91f"
+      },
+      "constructor": {
+        "before": {
+          "file": "r3-ctor-before-2/results.json",
+          "sha256": "8e31eb5087eac4978e246b96edca244cfc68d6f14b02708ef01232045caaa248"
+        },
+        "after": {
+          "file": "r3-entry-out-2/results.json",
+          "sha256": "5333e1ab9bed5273536f2fe47ff7448e257ec001e02ccb5b476418c4c06fb058"
+        },
+        "legacySdk": {
+          "file": "r3-entry-legacy-2/results.json",
+          "sha256": "ff2d99720fc73f3f4ecb7827d197bbc09aaf39d010835f066de56954f935da4b"
+        },
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-entry-out-2",
+          "native/tests/2d-poc/build/frame-probe-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-ctor-data",
+          "--extension=ccobject-script-constructor-fixture.js"
+        ],
+        "observation": {
+          "case": "script-constructor-boundary",
+          "status": "observed",
+          "states": {
+            "prototype": true,
+            "newTarget": true,
+            "replaced": true,
+            "retry": true
+          },
+          "trace": [
+            "prototype",
+            "prototype",
+            "replacement"
+          ]
+        }
+      },
+      "surface": {
+        "before": {
+          "file": "r3-query-api-surface-2/results.json",
+          "sha256": "38b3d1ea8f6c1ec821ac00c671826f807e04a757cf98b861f6ca4431417d18e6"
+        },
+        "after": {
+          "file": "r3-entry-surface-2/results.json",
+          "sha256": "900a5fb660dcf2c883c8a9205742f439d01689f784e740a7a0e657d9748a4db4"
+        },
+        "properties": 251
+      },
+      "mixed": {
+        "actual": {
+          "file": "r3-entry-gen-2/results.json",
+          "sha256": "1a60ba437b25e08d492a45096482e8b110607004a0a21a0130d8b03dfbe47d11"
+        },
+        "web": {
+          "file": "r3-add-check-web/results.json",
+          "sha256": "524e469bca769428e5197f98aa69454c8df6d2fd082fc03dde44c697e8b70628"
+        },
+        "verified": [
+          "generated-component-lifecycle"
+        ]
+      },
+      "queries": {
+        "actual": {
+          "file": "r3-entry-query-2/results.json",
+          "sha256": "d66a97977104c7c2d9da815a9119d2e220e3665eebf75bd60b4f1d20eebfd908"
+        },
+        "web": {
+          "file": "r3-public-first-web/results.json",
+          "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+        },
+        "matched": 12
+      }
+    }
+  ],
+  "execution": {
+    "command": "node native/tests/2d-poc/run-script-component-constructor.cjs <player> <sdk-data> <report.json> ON --verify-generated",
+    "strictRun": {
+      "file": "r3-ctor-install-observed.json",
+      "sha256": "9b8af83ac72b5bade6eff174bb93e4bf4484b6ad99fe275de798059179e17ab8"
+    },
+    "baseline": {
+      "file": "r3-ctor-install-before.json",
+      "sha256": "19f79c58caba61a6cef95f2e70a7729c23ce9e439ce7961433a55b12750cd53d"
+    },
+    "negativeControl": {
+      "file": "r3-ctor-old-observe.log",
+      "sha256": "557897ed7dd6189e2543a8b83a0548a1f44cf1a85bab9ac5ac35982c5efe7124"
+    },
+    "foundArity": [
+      6,
+      2,
+      6,
+      2
+    ],
+    "oldArity": [
+      2,
+      2
+    ],
+    "opsPerVm": [
+      "base",
+      "registered",
+      "derived",
+      "anonymous",
+      "anonymous-again",
+      "new-target",
+      "id-setter",
+      "execution-order",
+      "prototype-error",
+      "order-error",
+      "constructor-error",
+      "recovery",
+      "mounted",
+      "default-fields",
+      "no-new"
+    ],
+    "failedCollected": [
+      1,
+      1
+    ],
+    "engineHits": [],
+    "windowsWithUserCode": 30
+  },
+  "sceneRegeneration": [
+    {
+      "build": "component-lifecycle-player-release",
+      "file": "jsb_scene_auto.cpp",
+      "sha256": "9a3f10b453430b355337d09a2a9539785294f2e196da88cb778148214649548b"
+    },
+    {
+      "build": "component-lifecycle-player-release",
+      "file": "jsb_scene_auto.h",
+      "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "file": "jsb_scene_auto.cpp",
+      "sha256": "9a3f10b453430b355337d09a2a9539785294f2e196da88cb778148214649548b"
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "file": "jsb_scene_auto.h",
+      "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+    },
+    {
+      "build": "frame-probe-release",
+      "file": "jsb_scene_auto.cpp",
+      "sha256": "78010ff3ccdeb0c629a795e4549b3ff9a92a7e65ef75c2adaa96d7dd39c44044"
+    },
+    {
+      "build": "frame-probe-release",
+      "file": "jsb_scene_auto.h",
+      "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+    }
+  ],
+  "remaining": [
+    "installBoundState/Component accessors still enter the old native installer.",
+    "Old SDK and component-only configurations retain their declared constructor paths.",
+    "The generated overload dispatcher logs a wrong-arity diagnostic after a script exception. Original thrown values are preserved."
+  ]
+}
