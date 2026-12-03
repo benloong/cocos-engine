@@ -9350,11 +9350,9 @@ bool nodeAddComponent(Value setup, Value receiver, Value argument, Value& result
         } else if (!nodeRequiredComponent(receiver, required))
             return false;
     }
-    Value direct, sprite;
-    if (!directComponentName(type, direct) || !directComponentType("Sprite", sprite)) return false;
-    if (type->StrictEquals(sprite)) {
-        if (!input("_createSpriteComponent", {}, result)) return false;
-    } else if (truth(direct)) {
+    Value direct;
+    if (!directComponentName(type, direct)) return false;
+    if (truth(direct)) {
         if (!input("_createUIComponent", {direct}, result)) return false;
     } else if (!construct(type, {}, type, result))
         return false;

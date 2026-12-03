@@ -296,8 +296,7 @@ nodeProto.addComponent = function (typeOrClassName) {
 
     const directUI = directUIComponentName(constructor);
     let component: Component;
-    if (nativeComponentAPI && constructor === n2d.Sprite) component = jsb.Node._createSpriteComponent();
-    else if (directUI) component = jsb.Node._createUIComponent(directUI);
+    if (directUI) component = jsb.Node._createUIComponent(directUI);
     else component = new constructor();
     if (nativeComponentAPI) {
         if (!(component instanceof constructor)) throw new TypeError('Component constructor returned a different type');

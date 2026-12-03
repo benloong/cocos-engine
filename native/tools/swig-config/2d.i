@@ -445,10 +445,6 @@ public:
 %import "2d/assets/Font.h"
 %import "2d/assets/TTFFont.h"
 %import "2d/assets/BitmapFont.h"
-%exception cc::Sprite::Sprite() {
-    if (constructManagedComponent<cc::Sprite>(s)) return true;
-    $action
-}
 %include "2d/components/Sprite.h"
 %exception cc::Label::Label() {
     if (constructManagedComponent<cc::Label>(s)) return true;
