@@ -10,6 +10,7 @@ bool componentFlags(se::State &s);
 } // namespace cc::bindings
 
 #if defined(CC_NATIVE_DIRECTOR)
+    #include <functional>
     #include "core/assets/Prefab.h"
 
 namespace cc::bindings {
@@ -62,7 +63,8 @@ using CompileFieldDestructor = bool (*)(const se::Value &, const se::Value &, se
 bool createFieldDestructor(bool strictReceiver, CompileFieldDestructor compile, bool (*raiseTypeError)(const char *), se::Value &result);
 bool installObjectFieldDestructor(const se::Value &prototype, const se::Value &descriptors,
                                   CompileFieldDestructor compile, bool (*raiseTypeError)(const char *));
-bool createFieldCleanupExecutor(const se::Value &plan, se::Value &result);
+bool visitFieldKeys(const se::Value &receiver, const std::function<bool(const se::Value &)> &visit);
+bool createFieldCleanupExecutor(const se::Value &plan, bool enumerate, se::Value &result);
 bool installComponentStateProperties(const se::Value &state, const se::Value &receiver,
                                      const ComponentStateOperations &operations);
 bool installBorrowedComponentStateProperties(const se::Value &state, const se::Value &receiverSlot,

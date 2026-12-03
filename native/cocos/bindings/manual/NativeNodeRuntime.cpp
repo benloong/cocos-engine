@@ -538,7 +538,6 @@ enum Method { FIELD,
               UI_SCALAR_SET,
               UI_PRE_DESTROY,
               BOUND_RENDER_ENTITY_CONSTRUCTOR,
-              DESTRUCT_ENUMERATED_FIELDS,
               NODE_ADD_REQUIRED,
               COMPONENT_ACTIVATE,
               RENDERER_SHELL_PRE_DESTROY,
@@ -2358,9 +2357,12 @@ bool compileFieldCleanup(Value receiver, Value ctor, Value& result) {
         v8::Local<v8::Name> property;
         return native_pointer_property_key(name, property) && set(rules, property, reset);
     };
-    if (!forIn(receiver, [&](Value name) {
-            Value method, own, value;
-            if (!get(receiver, "hasOwnProperty", method) || !call(method, receiver, {name}, own)) return false;
+    se::Value receiverSlot, rulesSlot;
+    if (!captureComponentScriptValue(receiver, receiverSlot) ||
+        !cc::bindings::visitFieldKeys(receiverSlot, [&](const se::Value& keySlot) {
+            Value name, method, own, value;
+            if (!restoreSlotValue(keySlot, name) || !get(receiver, "hasOwnProperty", method) ||
+                !call(method, receiver, {name}, own)) return false;
             if (!truth(own) || (skipId && name->StrictEquals(key("_id")))) return true;
             return get(receiver, name, value) && addRule(name, value, false);
         })) return false;
@@ -2389,19 +2391,23 @@ bool compileFieldCleanup(Value receiver, Value ctor, Value& result) {
             if (!get(attrs, text, value) || !addRule(name, value, true)) return false;
         }
     }
-    if (!fieldCleanupJIT) return make(DESTRUCT_ENUMERATED_FIELDS, "", 1, {rules}, result);
-    auto plan = v8::Array::New(isolate());
-    if (!forIn(rules, [&](Value name) {
-            Value value;
-            if (!get(rules, name, value)) return false;
-            auto pair = v8::Array::New(isolate(), 2);
-            pair->CreateDataProperty(context(), 0, name).Check();
-            pair->CreateDataProperty(context(), 1, value).Check();
-            return plan->CreateDataProperty(context(), plan->Length(), pair).FromMaybe(false);
-        })) return false;
     se::Value rulesPlan, executor;
-    root(plan, rulesPlan);
-    if (!cc::bindings::createFieldCleanupExecutor(rulesPlan, executor)) return false;
+    if (fieldCleanupJIT) {
+        auto plan = v8::Array::New(isolate());
+        if (!captureComponentScriptValue(rules, rulesSlot) ||
+            !cc::bindings::visitFieldKeys(rulesSlot, [&](const se::Value& keySlot) {
+                Value name, value;
+                if (!restoreSlotValue(keySlot, name) || !get(rules, name, value)) return false;
+                auto pair = v8::Array::New(isolate(), 2);
+                return pair->CreateDataProperty(context(), 0, name).FromMaybe(false) &&
+                       pair->CreateDataProperty(context(), 1, value).FromMaybe(false) &&
+                       plan->CreateDataProperty(context(), plan->Length(), pair).FromMaybe(false);
+            })) return false;
+        root(plan, rulesPlan);
+    } else {
+        root(rules, rulesPlan);
+    }
+    if (!cc::bindings::createFieldCleanupExecutor(rulesPlan, !fieldCleanupJIT, executor)) return false;
     result = js(executor);
     return true;
 }
@@ -11184,10 +11190,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
             coordinates.push_back(value);
         }
         return rectValue(coordinates, result);
-    }
-    if (kind == DESTRUCT_ENUMERATED_FIELDS) {
-        if (!capture(1, value)) return false;
-        return forIn(value, [&](Value name) { Value scalar; return get(value, name, scalar) && set(arg(0), name, scalar); });
     }
     if (kind == BOUND_RENDER_ENTITY_CONSTRUCTOR) return true;
     if (kind == UI_CTOR) {

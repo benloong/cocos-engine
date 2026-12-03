@@ -1,8 +1,9 @@
-function installComponentFieldsObserver(override) {
+function installComponentFieldsObserver(override, nonJit) {
     const setup = jsb.Node._installNativeShell, state = globalThis.__componentFields = { reads: 0, probed: false };
     if (setup?.length !== 5) return;
     const wrapped = function (...args) {
         if (args[1]?.fieldCleanup) {
+            if (nonJit) args[1] = { ...args[1], fieldCleanup: { ...args[1].fieldCleanup, jit: false } };
             state.metadata = args[1].fieldCleanup;
             if (override) {
                 const classes = args[1].fieldCleanup.classes;
@@ -19,7 +20,7 @@ function installComponentFieldsObserver(override) {
     };
     Object.defineProperty(wrapped, 'length', { value: setup.length }); jsb.Node._installNativeShell = wrapped;
 }
-function installComponentFieldsFixture(cc, mode, override) {
+function installComponentFieldsFixture(cc, mode, override, nonJit) {
     const { director, DirectorEvent: E } = cc, native = mode === 'ON', restart = ['ON', 'OLD'].includes(mode), load = director.loadScene;
     const check = (value, name) => { if (!value) throw Error(name); };
     director.loadScene = function (_name, launched, unloaded) {
@@ -37,6 +38,7 @@ function installComponentFieldsFixture(cc, mode, override) {
         const selected = cc.Component.prototype._destruct;
         check(Function.prototype.toString.call(selected).includes('[native code]') === native, 'native field method');
         check(!state.probed, 'metadata getter not probed');
+        if (nonJit) check(state.metadata?.jit === false, 'forced non-JIT field cleanup');
         const destruct = value => Reflect.apply(selected, value, []);
         const make = (name, fields = {}) => { const ctor = { [name]: function () {} }[name]; return Object.assign(Object.create(ctor.prototype), fields); };
         const first = make('FieldKinds', { text: 'text', payload: {}, action() {}, nil: null, number: 7, flag: true, absent: undefined, wide: large, token: sentinel });
@@ -73,7 +75,28 @@ function installComponentFieldsFixture(cc, mode, override) {
         }
         const readonly = make('ReadonlyFields');
         define(readonly, 'fixed', { enumerable: true, value: 'keep' }); define(readonly, 'getter', { enumerable: true, get() { return symbol; } });
-        call('readonly', () => destruct(readonly)); check(readonly.fixed === 'keep' && readonly.getter === symbol, 'sloppy readonly writes');
+        if (nonJit) {
+            const error = attempt('readonly', () => destruct(readonly)).error;
+            check(error instanceof TypeError && error.message === 'Readonly Node runtime field', 'strict non-JIT write');
+        } else {
+            call('readonly', () => destruct(readonly));
+        }
+        check(readonly.fixed === 'keep' && readonly.getter === symbol, 'readonly values preserved');
+        if (nonJit) {
+            const name = '\uD800', value = make('EnumeratedFieldRules', { [name]: {} });
+            call('enumeratedRulesCompile', () => destruct(value));
+            check(value[name] === null && value.constructor.__destruct__.name === '' &&
+                !Object.hasOwn(value.constructor.__destruct__, 'prototype'), 'non-JIT raw key and function shape');
+            const rule = 'lateFieldCleanupRule', oldRule = descriptor(Object.prototype, rule);
+            try {
+                define(Object.prototype, rule, { configurable: true, writable: true, enumerable: true, value: 'late' });
+                define(value, rule, { configurable: true, value: 'untouched', writable: true });
+                call('enumeratedRulesCached', () => destruct(value));
+                check(value[rule] === 'late', 'non-JIT cached cleanup reads inherited rules at execution');
+            } finally {
+                if (oldRule) define(Object.prototype, rule, oldRule); else delete Object.prototype[rule];
+            }
+        }
         const order = [], access = make('AccessorFields');
         define(access, 'value', { enumerable: true, get() { order.push('get'); return {}; }, set(value) { check(value === null, 'accessor reset'); order.push('set'); } });
         call('accessorFirst', () => destruct(access)); call('accessorCached', () => destruct(access)); check(order.join() === 'get,set,set', 'accessor/cache order'); cases.accessorOrder = order.splice(0);
@@ -134,6 +157,19 @@ function installComponentFieldsFixture(cc, mode, override) {
         const deletion = make('DeletedEnumeration', { first: {}, second: {} });
         define(deletion, 'first', { enumerable: true, configurable: true, get() { delete this.second; return {}; }, set() {} });
         call('deletedKey', () => destruct(deletion)); check(!Object.hasOwn(deletion, 'second'), 'deleted key skipped');
+        const inheritedAfterDelete = make('InheritedAfterDelete', { first: {}, second: {} });
+        inheritedAfterDelete.constructor.prototype.second = {};
+        inheritedAfterDelete.hasOwnProperty = function (name) {
+            return name === 'second' || Reflect.apply(Object.prototype.hasOwnProperty, this, [name]);
+        };
+        define(inheritedAfterDelete, 'first', { enumerable: true, configurable: true,
+            get() { delete this.second; return {}; }, set() {},
+        });
+        call('deletedKeyExposesAncestor', () => destruct(inheritedAfterDelete));
+        check(Object.hasOwn(inheritedAfterDelete, 'second') && inheritedAfterDelete.second === null, 'deleted key does not shadow its ancestor');
+        const distinctKeys = make('DistinctUTF16Fields', { ['\uD800']: 'one', ['\uFFFD']: {} });
+        call('distinctUTF16Keys', () => destruct(distinctKeys));
+        check(distinctKeys['\uD800'] === '' && distinctKeys['\uFFFD'] === null, 'enumeration keeps both raw UTF-16 keys');
         const protoName = make('ProtoRule', { text: 'value' }); define(protoName, '__proto__', { enumerable: true, writable: true, value: {} });
         call('protoKey', () => destruct(protoName)); check(protoName.text === '' && protoName.__proto__ !== null, 'rule object proto setter semantics');
         const base = {}, proxyTarget = make('ProxyFields', { value: {} }); Object.setPrototypeOf(proxyTarget.constructor.prototype, base);

@@ -54,6 +54,8 @@ struct FlagAccessors {
     se::Value reflectApply;
     se::Value reflectConstruct;
     se::Value reflectHas;
+    se::Value ownKeys;
+    se::Value getPrototypeOf;
     se::Value testValue;
     se::Value captureValue;
     se::Value descriptor;
@@ -1045,6 +1047,8 @@ bool initializeComponentFlagAccessors(se::Object *node) {
         !getFunction(reflect.toObject(), "apply", accessors.reflectApply) ||
         !getFunction(reflect.toObject(), "construct", accessors.reflectConstruct) ||
         !getFunction(reflect.toObject(), "has", accessors.reflectHas) ||
+        !getFunction(reflect.toObject(), "ownKeys", accessors.ownKeys) ||
+        !getFunction(reflect.toObject(), "getPrototypeOf", accessors.getPrototypeOf) ||
         !getFunction(reflect.toObject(), "defineProperty", accessors.reflectDefine) ||
         !getFunction(object.toObject(), "getOwnPropertyDescriptor", accessors.descriptor) ||
         !getFunction(object.toObject(), "defineProperty", accessors.defineProperty) ||
@@ -1514,21 +1518,31 @@ bool dispatchFieldDestructor(se::State &state) {
 }
 SE_BIND_FUNC(dispatchFieldDestructor)
 
+bool fieldTarget(const Value &slot, Value &target, bool &nullish) {
+    if (!slot.toObject()->getArrayElement(0, &target)) return false;
+    Value absent(false);
+    if (target.isUndefined() &&
+        !accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, slot}, nullptr, &absent)) return false;
+    nullish = target.isNull() || absent.toBoolean();
+    return nullish || target.isObject() ||
+           accessors.reflectApply.toObject()->call({accessors.box, Value::Undefined, slot}, nullptr, &target);
+}
+
+bool prepareFieldWrite(const Value &receiver, const Value &write) {
+    Value target;
+    bool nullish = false;
+    if (!fieldTarget(receiver, target, nullish)) return false;
+    if (nullish) return accessors.raiseFieldTypeError("Cannot convert undefined or null to object");
+    return write.toObject()->defineOwnProperty("0", target) && copySlotValue(receiver, write, "3");
+}
+
 bool applyFieldCleanupPlan(const Value &plan, const Value &arguments) {
     uint32_t count = 0;
     if (!plan.toObject()->getArrayLength(&count)) return false;
     if (count == 0) return true;
-    Value receiver, target;
-    if (!firstSetterArgument(arguments, receiver) || !receiver.toObject()->getArrayElement(0, &target)) return false;
-    if (!target.isObject()) {
-        Value absent(false);
-        if (target.isUndefined() &&
-            !accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, receiver}, nullptr, &absent)) return false;
-        if (target.isNull() || absent.toBoolean()) return accessors.raiseFieldTypeError("Cannot convert undefined or null to object");
-        if (!accessors.reflectApply.toObject()->call({accessors.box, Value::Undefined, receiver}, nullptr, &target)) return false;
-    }
+    Value receiver;
     se::HandleObject write(se::Object::createArrayObject(4));
-    if (!write || !write->defineOwnProperty("0", target) || !copySlotValue(receiver, Value(write), "3")) return false;
+    if (!write || !firstSetterArgument(arguments, receiver) || !prepareFieldWrite(receiver, Value(write))) return false;
     for (uint32_t i = 0; i < count; ++i) {
         Value rule;
         if (!plan.toObject()->getArrayElement(i, &rule) ||
@@ -1552,7 +1566,77 @@ bool constructFieldCleanupPlan(se::State &state) {
            applyFieldCleanupPlan(args[0], args[2]);
 }
 SE_BIND_FUNC(constructFieldCleanupPlan)
+
+bool callEnumeratedFieldCleanup(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 4 || !args[0].isObject() || !args[3].isObject()) return false;
+    se::HandleObject read(se::Object::createArrayObject(2));
+    se::HandleObject write(se::Object::createArrayObject(4));
+    Value receiver, rules;
+    if (!read || !write || !firstSetterArgument(args[3], receiver) || !makeValueSlot(args[0], rules) ||
+        !read->defineOwnProperty("0", args[0])) return false;
+    bool prepared = false;
+    return visitFieldKeys(rules, [&](const Value &key) {
+        Value value, written;
+        if (!copySlotValue(key, Value(read), "1") ||
+            !captureInvocation(accessors.reflectGet, accessors.emptyString, Value(read), value)) return false;
+        if (!prepared && !prepareFieldWrite(receiver, Value(write))) return false;
+        prepared = true;
+        if (!copySlotValue(key, Value(write), "1") || !copySlotValue(value, Value(write), "2") ||
+            !accessors.reflectApply.toObject()->call({accessors.reflectSet, Value::Undefined, Value(write)}, nullptr, &written)) return false;
+        return (written.isBoolean() && written.toBoolean()) || accessors.raiseFieldTypeError("Readonly Node runtime field");
+    });
+}
+SE_BIND_FUNC(callEnumeratedFieldCleanup)
 } // namespace
+
+bool visitFieldKeys(const Value &receiver, const std::function<bool(const Value &)> &visit) {
+    Value object;
+    bool nullish = false;
+    if (!fieldTarget(receiver, object, nullish)) return false;
+    if (nullish) return true;
+
+    Value visited, marker;
+    se::HandleObject arguments(se::Object::createArrayObject(2));
+    se::HandleObject mark(se::Object::createArrayObject(3));
+    se::HandleObject keySlot(se::Object::createArrayObject(1));
+    if (!arguments || !mark || !keySlot ||
+        !accessors.create.toObject()->call({Value::Null}, nullptr, &visited) ||
+        !accessors.create.toObject()->call({Value::Null}, nullptr, &marker) ||
+        !marker.toObject()->defineOwnProperty("value", Value(true)) ||
+        !mark->defineOwnProperty("0", visited) || !mark->defineOwnProperty("2", marker)) return false;
+    while (object.isObject()) {
+        Value keys;
+        uint32_t count = 0;
+        if (!accessors.ownKeys.toObject()->call({object}, nullptr, &keys) ||
+            !keys.isObject() || !keys.toObject()->getArrayLength(&count)) return false;
+        for (uint32_t i = 0; i < count; ++i) {
+            Value key, redundant, descriptor, enumerable, stored;
+            if (!keys.toObject()->getArrayElement(i, &key)) return false;
+            if (!key.isString()) continue;
+            const auto index = std::to_string(i);
+            if (!copyArgument(keys, index.c_str(), Value(keySlot), "0") ||
+                !arguments->defineOwnProperty("0", visited) || !copySlotValue(Value(keySlot), Value(arguments), "1") ||
+                !accessors.reflectApply.toObject()->call({accessors.reflectHas, Value::Undefined, Value(arguments)}, nullptr, &redundant) ||
+                !redundant.isBoolean()) return false;
+            if (redundant.toBoolean()) continue;
+            if (!arguments->defineOwnProperty("0", object) ||
+                !accessors.reflectApply.toObject()->call({accessors.descriptor, Value::Undefined, Value(arguments)}, nullptr, &descriptor)) return false;
+            // A deleted key does not shadow its inherited counterpart.
+            // A non-enumerable key does, even though it is not visited.
+            if (!descriptor.isObject()) continue;
+            if (!copySlotValue(Value(keySlot), Value(mark), "1") ||
+                !accessors.reflectApply.toObject()->call({accessors.reflectDefine, Value::Undefined, Value(mark)}, nullptr, &stored) ||
+                !stored.isBoolean() || !stored.toBoolean() ||
+                !readProperty(descriptor, "enumerable", enumerable)) return false;
+            if (enumerable.toBoolean() && !visit(Value(keySlot))) return false;
+        }
+        Value parent;
+        if (!accessors.getPrototypeOf.toObject()->call({object}, nullptr, &parent)) return false;
+        object = parent;
+    }
+    return true;
+}
 
 bool createFieldDestructor(bool strictReceiver, CompileFieldDestructor compile, bool (*raiseTypeError)(const char *), Value &result) {
     accessors.compileFieldDestructor = compile;
@@ -1577,21 +1661,23 @@ bool installObjectFieldDestructor(const Value &prototype, const Value &descripto
            defined.isBoolean() && defined.toBoolean();
 }
 
-bool createFieldCleanupExecutor(const Value &plan, Value &result) {
+bool createFieldCleanupExecutor(const Value &plan, bool enumerate, Value &result) {
     se::HandleObject callbacks(se::Object::createPlainObject());
     Value apply, construct, target, handler, applied, constructed, prototype;
     const se::ValueArray arguments{Value::Undefined, plan};
-    if (!callbacks || !callbacks->defineFunction("apply", _SE(callFieldCleanupPlan)) ||
-        !callbacks->defineFunction("construct", _SE(constructFieldCleanupPlan)) ||
+    if (!callbacks || !callbacks->defineFunction("apply", enumerate ? _SE(callEnumeratedFieldCleanup) : _SE(callFieldCleanupPlan)) ||
+        !getFunction(callbacks, "apply", apply) ||
+        !accessors.bind.toObject()->call(arguments, apply.toObject(), &applied) ||
+        !accessors.create.toObject()->call({Value::Null}, nullptr, &handler) ||
+        !handler.toObject()->defineOwnProperty("apply", applied)) return false;
+    if (enumerate) return instantiateStateGetter(handler, "", result, 1);
+    if (!callbacks->defineFunction("construct", _SE(constructFieldCleanupPlan)) ||
         !callbacks->defineFunction("target", _SE(emptyDestructionShell)) ||
-        !getFunction(callbacks, "apply", apply) || !getFunction(callbacks, "construct", construct) ||
+        !getFunction(callbacks, "construct", construct) ||
         !getFunction(callbacks, "target", target) ||
         !target.toObject()->defineOwnProperty("name", Value("anonymous"), false, false, true) ||
         !target.toObject()->defineOwnProperty("length", Value(1), false, false, true) ||
-        !accessors.bind.toObject()->call(arguments, apply.toObject(), &applied) ||
         !accessors.bind.toObject()->call(arguments, construct.toObject(), &constructed) ||
-        !accessors.create.toObject()->call({Value::Null}, nullptr, &handler) ||
-        !handler.toObject()->defineOwnProperty("apply", applied) ||
         !handler.toObject()->defineOwnProperty("construct", constructed) ||
         !readProperty(target, "prototype", prototype) || !prototype.isObject()) return false;
     se::HandleObject proxy(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {target, handler}));
