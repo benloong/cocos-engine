@@ -2,7 +2,7 @@ ccObjectLifecycleCaseNames = () => [
     'component-query-inheritance', 'component-query-live-view', 'component-query-array-like', 'component-query-borrowed-values',
     'component-query-builtin', 'component-query-builtin-matcher', 'component-query-edited-prototype',
     'component-query-opaque-matcher', 'component-query-string-view', 'component-query-child-dispatch', 'component-query-public-lists',
-    'component-query-public-first',
+    'component-query-public-first', 'component-query-registration-order',
 ];
 
 runCCObjectLifecycleCase = function (cc, name) {
@@ -216,6 +216,25 @@ runCCObjectLifecycleCase = function (cc, name) {
             if (original) Object.defineProperty(cc.Sprite, Symbol.hasInstance, original);
             else delete cc.Sprite[Symbol.hasInstance];
         }
+    }
+
+    if (name === 'component-query-registration-order') {
+        class Registered extends Component {}
+        cc._decorator.ccclass('R3QueryRegistered')(Registered);
+        class Unregistered extends Registered {}
+        const base = root.addComponent(Registered);
+        const derived = root.addComponent(Unregistered);
+        const derivedOnly = child.addComponent(Unregistered);
+        const before = root.getComponents(Registered);
+        const sealedQuery = before.length === 1 && before[0] === base
+            && child.getComponent(Registered) === null && derived instanceof Registered;
+        cc._decorator.ccclass('R3QueryDerived')(Unregistered);
+        const after = root.getComponents(Registered);
+        return { case: name, status: 'observed', states: {
+            sealedQuery,
+            registeredOrder: after.length === 2 && after[0] === base && after[1] === derived,
+            inheritsAfterRegistration: child.getComponent(Registered) === derivedOnly,
+        } };
     }
 
     if (name === 'component-query-inheritance') {

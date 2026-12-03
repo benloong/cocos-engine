@@ -1,0 +1,171 @@
+{
+  "buildRoot": "native/tests/2d-poc/build",
+  "product": "a80baa1bb1",
+  "testSource": [
+    {
+      "file": "ccobject-component-query-fixture.js",
+      "sha256": "5e2f9499c3b1c5443440675d7086d2b7d2f4eaed35d95b01e2ad8253890c2efd"
+    },
+    {
+      "file": "component-lifecycle-fixture.js",
+      "sha256": "1c73954e0284f095aed155add97f083ca9bf22a172681f461f3bc2ad6daa3e78"
+    },
+    {
+      "file": "verify-component-lifecycle.cjs",
+      "sha256": "ecd0b246d163c249a5956c8d60c0a03ba6be71c15bc45533c21c306f0452954a"
+    }
+  ],
+  "query": {
+    "expected": {
+      "sealedQuery": true,
+      "registeredOrder": true,
+      "inheritsAfterRegistration": true
+    },
+    "runs": [
+      {
+        "file": "r3-registered-inheritance-web-chromium/results.json",
+        "sha256": "3de04bb3ad3ef505d068a50fa2669e4f2a43418811b8c6447cfdef300bdb1b0a",
+        "platform": "HTML5 Chromium",
+        "command": [
+          "web",
+          "native/tests/2d-poc/build/r3-registered-inheritance-web-chromium",
+          "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+          "--extension=ccobject-component-query-fixture.js",
+          "--case=component-query-registration-order"
+        ],
+        "engine": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d",
+        "fixture": "5e2f9499c3b1c5443440675d7086d2b7d2f4eaed35d95b01e2ad8253890c2efd"
+      },
+      {
+        "file": "r3-registered-inheritance-native/results.json",
+        "sha256": "689d81ef09ce3b50e663d59ea594daeae8e90d221bfa599f6992a3924fa7ebf9",
+        "platform": "Windows Release",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-registered-inheritance-native",
+          "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-live-frame-release-data",
+          "--extension=ccobject-component-query-fixture.js",
+          "--case=component-query-registration-order"
+        ],
+        "player": "a055c17bccc1911f73013556756033f9776aca5b8b3be9255bc12929755f55ca",
+        "engine": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+        "fixture": "5e2f9499c3b1c5443440675d7086d2b7d2f4eaed35d95b01e2ad8253890c2efd"
+      },
+      {
+        "file": "r3-registered-inheritance-native-1/results.json",
+        "sha256": "15443c924b8174f992b0379bcb7a4c29b831b594e30183600ca7333ea44a5fa0",
+        "platform": "Windows Release",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-registered-inheritance-native-1",
+          "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-live-frame-release-data",
+          "--extension=ccobject-component-query-fixture.js",
+          "--case=component-query-registration-order"
+        ],
+        "player": "14fc7e290beb6452a1020f9afdbfdcaa515d19ab3a701628e1a9d3d1ab78a1a9",
+        "engine": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+        "fixture": "5e2f9499c3b1c5443440675d7086d2b7d2f4eaed35d95b01e2ad8253890c2efd"
+      },
+      {
+        "file": "r3-registered-inheritance-native-2/results.json",
+        "sha256": "845b88cd007b1b41f66868731547713eafacfbfbf08ca0437d0a9a233fb8e67a",
+        "platform": "Windows Release",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-registered-inheritance-native-2",
+          "native/tests/2d-poc/build/frame-probe-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-live-frame-release-data",
+          "--extension=ccobject-component-query-fixture.js",
+          "--case=component-query-registration-order"
+        ],
+        "player": "1a597f89239ea116d4afaa8880ce800057c3e66ad0c4b55a9e66039ab018d922",
+        "engine": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+        "fixture": "5e2f9499c3b1c5443440675d7086d2b7d2f4eaed35d95b01e2ad8253890c2efd"
+      }
+    ]
+  },
+  "combined": {
+    "commands": [
+      [
+        "native/tests/2d-poc/run-frame-baseline.cjs",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r3-live-frame-release-data",
+        "native/tests/2d-poc/build/r3-registered-inheritance-composite-0.json",
+        "--component-scheduler"
+      ],
+      [
+        "native/tests/2d-poc/run-frame-baseline.cjs",
+        "native/tests/2d-poc/build/r3-frame-native-receivers-reference/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r3-live-frame-release-data",
+        "native/tests/2d-poc/build/r3-registered-inheritance-composite-1.json",
+        "--component-scheduler"
+      ]
+    ],
+    "runs": [
+      {
+        "file": "frame-baseline-9xhS2O/player.log",
+        "sha256": "4b08506842ac44160dac76fbf283a1152b6a9bd3827e9092d6ced0f66ca90954",
+        "player": "a80baa1bb1",
+        "api": {
+          "directBinding": true,
+          "scriptIdentity": true,
+          "sealedQuery": true,
+          "ordered": true,
+          "nativeId": true,
+          "scriptId": true,
+          "serializedType": true,
+          "registration": true,
+          "className": true,
+          "construction": true,
+          "factory": true,
+          "prefabOverride": true,
+          "inheritedOrder": true,
+          "assetIdentity": true,
+          "rollback": true,
+          "restoreRollback": true
+        },
+        "failed": "reference-ready-at-onLoad"
+      },
+      {
+        "file": "frame-baseline-v22EK3/player.log",
+        "sha256": "cc05376d899f8f11f659d425f4f19b8e51dfbc06e9b1ff060324095dbc20fae8",
+        "player": "71f8baf04d",
+        "api": {
+          "directBinding": true,
+          "scriptIdentity": true,
+          "sealedQuery": true,
+          "ordered": true,
+          "nativeId": true,
+          "scriptId": true,
+          "serializedType": true,
+          "registration": true,
+          "className": true,
+          "construction": true,
+          "factory": true,
+          "prefabOverride": true,
+          "inheritedOrder": true,
+          "assetIdentity": true,
+          "rollback": true,
+          "restoreRollback": true
+        },
+        "failed": "reference-ready-at-onLoad"
+      }
+    ],
+    "diagnostic": {
+      "file": "frame-baseline-mIYFJN/player.log",
+      "sha256": "8f999b16943fa6d1836c8326934b9ebcc1cd282bd6df2b83f642d384df47f61d",
+      "clone": {
+        "source": 0.375,
+        "clone": 0,
+        "peer": true
+      },
+      "load": {
+        "peer": true,
+        "lookup": true,
+        "range": 0
+      }
+    }
+  }
+}

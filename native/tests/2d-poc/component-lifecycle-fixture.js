@@ -217,11 +217,15 @@ function installComponentLifecycle(cc, componentAPI, requireActivation, verifyFr
             const child = host.addComponent(Child);
             const first = c.uuid;
             c._ctor();
+            const inventory = host._readComponents();
+            const visible = host.components;
+            const sealedMatches = host.getComponents(Added);
             const checks = {
                 directBinding: Sprite === n2d.Sprite && c instanceof Sprite && c instanceof cc.UIRenderer && c instanceof Component,
                 scriptIdentity: host._readComponents().includes(s) && host.getComponent('LifecycleAdded') === s,
-                ordered: host._readComponents().every((entry, i) => entry === host.components[i])
-                    && host.getComponents(Added)[1] === child && host.getComponent(cc.UIRenderer) === c,
+                sealedQuery: sealedMatches.length === 1 && sealedMatches[0] === s && child instanceof Added,
+                ordered: inventory.length === visible.length && inventory.every((entry, i) => entry === visible[i])
+                    && host.getComponent(cc.UIRenderer) === c,
                 nativeId: !!first && first === c.uuid && jsb.Node._componentBindingInfo(c).id === first,
                 scriptId: s.uuid === jsb.Node._componentBindingInfo(s).id && s.uuid !== child.uuid,
                 serializedType: cc.js.getClassByName('cc.Sprite') === Sprite,
@@ -245,6 +249,8 @@ function installComponentLifecycle(cc, componentAPI, requireActivation, verifyFr
             checks.prefabOverride = checks.prefabOverride && !host._readComponents().includes(pending) && pending.node == null;
             // Cloning uses class registration to enumerate serialized fields.
             _decorator.ccclass('LifecycleChild')(Child);
+            const inheritedMatches = host.getComponents(Added);
+            checks.inheritedOrder = inheritedMatches.length === 2 && inheritedMatches[0] === s && inheritedMatches[1] === child;
             const frameAsset = new cc.SpriteFrame();
             c.spriteFrame = frameAsset;
             const copy = cc.instantiate(host);

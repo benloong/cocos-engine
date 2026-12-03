@@ -593,6 +593,8 @@ R3 保持实施中。Sprite 销毁的异常保存与重抛仍由 NativeNodeRunti
 
 使用关闭调用计数的同一个 Windows Release 二进制，按旧分派、原生分派、原生分派、旧分派顺序启动四个独立进程。旧分派复测只在 SDK 初始化时移除两个分派身份，调度器、SDK 模块、渲染场景和回调计数相同。256 个节点同一组 P7 场景中，稳态帧时的进程内中位数分别为纯内置 0.065–0.069 ms 与 0.062–0.066 ms，纯脚本 1.081–1.131 ms 与 2.471–2.977 ms，混合 0.187–0.660 ms 与 1.619–1.636 ms。这组对照衡量两条完整分派路径的差异，尚未单独测量接收者缓存的收益。纯脚本及混合场景的分派开销仍待收敛。[接收者缓存与发布版性能验收](acceptance/native-r3-20261203/script-frame-native-receiver-cache.json)
 
+组合夹具按 Web 实测修正继承查询的断言时机。已注册基类在派生类注册前保持封闭，只返回精确类型。派生类注册后，首项和多项查询涵盖派生实例，并保持组件顺序。HTML5 Chromium 和三种 Windows Release 配置的查询结果一致。修正后的组合夹具在两个玩家上通过了原生数组顺序、继承查询与其他组件 API 断言，随后仍在 `reference-ready-at-onLoad` 失败。诊断确认源 Sprite 的 `fillRange` 为 0.375，克隆后变为 0，两个组件引用均指向正确的克隆 Sprite。这一字段差异保留为未通过项。[注册前后查询和 Prefab 诊断](acceptance/native-r3-20261203/component-query-registration-order.json)
+
 ## 生成绑定与公开 API
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。

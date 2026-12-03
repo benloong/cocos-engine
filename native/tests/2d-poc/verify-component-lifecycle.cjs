@@ -24,7 +24,7 @@ module.exports = function verifyLifecycle(log, componentAPI = false, requireActi
     if (componentAPI) {
         api = JSON.parse(/COMPONENT_API (\{.*\})/.exec(log)?.[1] || 'null');
         assert.ok(api, 'missing component API results');
-        for (const name of ['directBinding', 'scriptIdentity', 'ordered', 'nativeId', 'scriptId', 'serializedType',
+        for (const name of ['directBinding', 'scriptIdentity', 'ordered', 'sealedQuery', 'inheritedOrder', 'nativeId', 'scriptId', 'serializedType',
             'registration', 'className', 'construction', 'factory', 'prefabOverride', 'assetIdentity', 'rollback', 'restoreRollback']) assert.equal(api[name], true, name);
     }
     const entries = [];
