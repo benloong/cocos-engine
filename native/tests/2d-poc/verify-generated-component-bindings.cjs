@@ -43,6 +43,9 @@ assert.ok(!generated.includes('js_register_cc_ScriptComponent('));
 assert.ok(!scene.includes('js_cc_Node_attachComponent('));
 assert.ok(!scene.includes('js_cc_Node_setComponentAddedCallback('));
 assert.match(scene, /cls->defineStaticFunction\("_createScriptComponent",/);
+for (const name of ['_findComponent', '_findComponents']) {
+    assert.ok(scene.includes('cls->defineStaticFunction("' + name + '",'), name);
+}
 assert.match(scene, /cc::Component::create<cc::ScriptComponent>\(classId, 0, order\)/);
 assert.match(scene, /native_ptr_to_seval\(result, __jsb_cc_Component_class, &s\.rval\(\)\);\s+result->release\(\);\s+if \(!wrapped\) return false;/);
 assert.ok(!scene.includes('js_register_cc_ScriptComponent('));

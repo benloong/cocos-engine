@@ -1,4 +1,4 @@
-ccObjectLifecycleCaseNames = () => ['component-query-inheritance', 'component-query-live-view'];
+ccObjectLifecycleCaseNames = () => ['component-query-inheritance', 'component-query-live-view', 'component-query-array-like'];
 
 runCCObjectLifecycleCase = function (cc, name) {
     const { Node, Component } = cc;
@@ -35,6 +35,27 @@ runCCObjectLifecycleCase = function (cc, name) {
             missing: root.getComponent('R3QueryMissing') === null && root.getComponents('R3QueryMissing').length === 0,
             leafChildren: sibling.getComponentInChildren(Base) === null,
         } };
+    }
+
+    if (name === 'component-query-array-like') {
+        const trace = [];
+        const entries = [first];
+        const view = new Proxy(entries, {
+            get(array, key, receiver) {
+                trace.push(String(key));
+                if (key === '0') array.push(second);
+                return Reflect.get(array, key, receiver);
+            },
+        });
+        const previous = Object.getOwnPropertyDescriptor(root, '_components');
+        Object.defineProperty(root, '_components', { configurable: true, value: view });
+        try {
+            const slots = labels(root.getComponents(Base));
+            return { case: name, status: 'observed', trace, states: { slots } };
+        } finally {
+            if (previous) Object.defineProperty(root, '_components', previous);
+            else delete root._components;
+        }
     }
 
     // JS class matching can reenter the same Node or throw an arbitrary value.

@@ -76,6 +76,76 @@ using namespace cc;
 static cc::ScriptComponent *cc_Node__createScriptComponent(const ccstd::string &classId, int32_t order) {
     return cc::Component::create<cc::ScriptComponent>(classId, 0, order);
 }
+
+struct ComponentQueryResult {
+    bool ok{false};
+    se::Value value;
+};
+
+// The ordinary view is the versioned Node snapshot. A script may supply an
+// array-like view during restoration or override the matching and output hooks.
+static bool queryOperation(se::Object *operations, const char *name, se::Value &function) {
+    return operations->getProperty(name, &function) && function.isObject() && function.toObject()->isFunction();
+}
+
+static ComponentQueryResult findInComponentView(const se::Value &operations, const se::Value &node,
+                                               const se::Value &type, const se::Value *output) {
+    ComponentQueryResult result;
+    if (!operations.isObject()) return result;
+    auto *ops = operations.toObject();
+    se::Value view;
+    const auto *cls = node.isObject() ? node.toObject()->_getClass() : nullptr;
+    if (cls && (cls == __jsb_cc_Node_class || cls == __jsb_cc_Scene_class)) {
+        if (!node.toObject()->getProperty("_components", &view)) return result;
+    } else {
+        se::Value read;
+        if (!queryOperation(ops, "view", read) || !read.toObject()->call({node}, nullptr, &view)) return result;
+    }
+    const bool array = view.isObject() && view.toObject()->isArray();
+    se::Value matches;
+    if (!queryOperation(ops, "matches", matches)) return result;
+    for (double i = 0;; ++i) {
+        se::Value item;
+        if (array) {
+            uint32_t length = 0;
+            if (!view.toObject()->getArrayLength(&length)) return result;
+            if (i >= length) break;
+            if (!view.toObject()->getArrayElement(static_cast<uint32_t>(i), &item)) return result;
+        } else {
+            se::Value inside;
+            const se::ValueArray args{view, se::Value(i)};
+            se::Value hasIndex;
+            if (!queryOperation(ops, "hasIndex", hasIndex) ||
+                !hasIndex.toObject()->call(args, nullptr, &inside) || !inside.isBoolean()) return result;
+            if (!inside.toBoolean()) break;
+            se::Value at;
+            if (!queryOperation(ops, "at", at) || !at.toObject()->call(args, nullptr, &item)) return result;
+        }
+        se::Value matched;
+        if (!matches.toObject()->call({item, type}, nullptr, &matched) || !matched.isBoolean()) return result;
+        if (!matched.toBoolean()) continue;
+        if (!output) {
+            result.value = item;
+            result.ok = true;
+            return result;
+        }
+        se::Value append;
+        if (!queryOperation(ops, "append", append) || !append.toObject()->call({*output, item}, nullptr)) return result;
+    }
+    if (!output) result.value.setNull();
+    result.ok = true;
+    return result;
+}
+
+static ComponentQueryResult cc_Node__findComponent(const se::Value &operations, const se::Value &node,
+                                                  const se::Value &type) {
+    return findInComponentView(operations, node, type, nullptr);
+}
+
+static ComponentQueryResult cc_Node__findComponents(const se::Value &operations, const se::Value &node,
+                                                   const se::Value &type, const se::Value &output) {
+    return findInComponentView(operations, node, type, &output);
+}
 %}
 #endif
 
@@ -745,8 +815,14 @@ static cc::ScriptComponent *cc_Node__createScriptComponent(const ccstd::string &
     $1->release();
     if (!wrapped) return false;
 }
+%typemap(out, func_only=1) ComponentQueryResult {
+    if (!$1.ok) return false;
+    s.rval() = $1.value;
+}
 %extend cc::Node {
     static cc::ScriptComponent *_createScriptComponent(const ccstd::string &scriptClassId, int32_t scriptOrder);
+    static ComponentQueryResult _findComponent(const se::Value &operations, const se::Value &node, const se::Value &type);
+    static ComponentQueryResult _findComponents(const se::Value &operations, const se::Value &node, const se::Value &type, const se::Value &output);
 }
 #endif
 %include "core/scene-graph/Node.h"

@@ -13760,8 +13760,12 @@ bool configure_native_node_views(Object metadata, Value& response) {
             int length;
         } helpers[]{
             {"_findComponent", FIND_COMPONENT, 2}, {"_findComponents", FIND_COMPONENTS, 3}, {"_findChildComponent", FIND_CHILD_COMPONENT, 2}, {"_findChildComponents", FIND_CHILD_COMPONENTS, 3}};
-        for (const auto& entry : helpers)
+        Value generatedQueries;
+        if (!get(setup, "generatedComponentQueries", generatedQueries)) return false;
+        for (const auto& entry : helpers) {
+            if (truth(generatedQueries) && (entry.kind == FIND_COMPONENT || entry.kind == FIND_COMPONENTS)) continue;
             if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), entry.name, entry.kind, entry.length, false, NO_SETTER, {})) return false;
+        }
         Value restore;
         if (!get(setup, "restore", restore)) return false;
         if (restore->IsObject()) {
