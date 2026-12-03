@@ -575,6 +575,8 @@ Node 查询曾试行两个生成绑定。逐项读为 se::Value 的版本（`52b
 
 `241e249bbd` 将[构造结果类型不匹配](../native/cocos/bindings/manual/NativeComponentMount.cpp#L867)接入 se。保持原有匹配查询，失败时用当前的 `TypeError` 构造器构造异常。两版 SDK 各 98 个挂载区间行为一致。普通拒绝、构造器覆盖及构造器 getter 抛错各在两个 VM 中退出 `rejectComponentInstance` 的引擎 JS 路径，组件数组保持原样。当前 SDK 的 146 个恢复区间与上次一致。三种 Windows Release 配置通过生成绑定、Node 查询及公开面检查，两种启用配置各运行 72 项生命周期，69 项一致，3 项 Asset 缺少入口。严格执行门禁仍在 `active-and-reentrant` 命中帧钩子查询及 `onLoad`、`onEnable` 的激活分派；执行区间没有进入错误处理分支。[构造结果验收](acceptance/native-r3-20261203/node-constructor-rejection.json)
 
+`8fa8fe3ae3` 将 [ScriptComponent 的普通帧钩子查询](../native/cocos/bindings/manual/NativeComponentMount.cpp#L304)移到 C++，通过 se 读取活动包装的属性描述符。引擎默认 getter 按原名称映射到脚本的 `start`、`update` 和 `lateUpdate`。遇到自定义 getter 或 Proxy 时保留原入口，先前的描述符查询不会执行用户 getter 或 Proxy trap。两版 SDK 各 102 个挂载区间的行为一致，执行跟踪只在重入挂载中少了一处帧钩子查询分派。自定义 getter 仍各执行一次，抛出的原值仍只上报一次。三种 Windows Release 配置通过生成绑定、Node 查询和公开面检查。两种启用配置各运行 72 个生命周期用例，69 项一致，3 项 Asset 缺少入口。`active-and-reentrant` 的严格门禁仍命中 `onLoad` 和 `onEnable` 共用的激活分派。每批 128 次活动节点挂载的局部计时，每版各两个进程，进程内中位数由 79.79–80.32 ms 增至 82.64–82.75 ms。该计时只覆盖挂载。[帧钩子查询验收](acceptance/native-r3-20261203/script-frame-hook-query.json)
+
 R3 保持实施中。Sprite 销毁的异常保存与重抛仍由 NativeNodeRuntime 提供后端适配。公共 Color 值类型沿用既有实现。Node 可写视图的 V8 兼容入口供缺少类操作元数据的 SDK 使用。恢复及材质迭代的 V8 异常边界在访问项抛出后暂存原异常、调用 se 关闭迭代器并重抛原值。`addComponent` 借用到原始值、缺少元数据或缺少标准构造校验输入时仍走旧适配。外部持有包装的 GC 通知仍待迁移。恢复作用域的底层适配仍处理异常捕获重抛及兼容回滚。[单 Node 替换事务](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L2047)仍由 NativeNodeRuntime 捕获和重抛回滚中的异常，[原始值抛出](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L2006)仍使用 V8。Component 的原始值实例安装、旧标志位描述符及激活调用的脚本异常边界仍经过 NativeNodeRuntime。缺少新元数据的 SDK 使用原入口。原生数组查询覆盖封闭 Sprite 的首项查找，开放脚本类型及多项查询继续按脚本可见数组遍历。
 
 ## 生成绑定与公开 API
