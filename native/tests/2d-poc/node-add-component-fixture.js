@@ -235,6 +235,73 @@ function installNodeAddComponentFixture(cc, mode) {
                 legacy.js.formatStr = formatStr;
                 Object.assign(diagnostics, { version, debug, debugInfos, errorID });
             }
+
+            const { editor, editorAPI, editorNotInPreview } = diagnostics;
+            let editorNode = node('editor component');
+            class EditorUser extends cc.Component {
+                constructor() { super(); trace.push('construct'); }
+                resetInEditor() { trace.push('reset'); }
+            }
+            EditorUser._disallowMultiple = true;
+            const checkMultiple = function (type) {
+                check(this === editorNode && type === EditorUser && !this.getComponent(type), 'Editor multiple-component check before construction');
+                trace.push('multiple');
+            };
+            editorNode._checkMultipleComp = checkMultiple;
+            editorNode.on(cc.Node.EventType.COMPONENT_ADDED, component => {
+                check(component.node === editorNode && editorNode.getComponent(EditorUser) === component, 'Editor event observes mounted component');
+                trace.push('event');
+            });
+            let failRegistration = false;
+            const editorNodeAPI = { getNode(id) {
+                check(this === editorNodeAPI && id === editorNode._id, 'Editor Node registration receiver and ID');
+                trace.push('getNode');
+                return editorNode;
+            } };
+            const editorComponentAPI = { add(id, component) {
+                check(this === editorComponentAPI && id === component._id && component.node === editorNode, 'Editor registration sees the mounted component');
+                trace.push('add');
+                if (failRegistration) throw raw;
+            } };
+            try {
+                diagnostics.editor = true;
+                diagnostics.editorNotInPreview = true;
+                diagnostics.editorAPI = { Node: editorNodeAPI, Component: editorComponentAPI };
+                const savedError = globalThis.Error;
+                try {
+                    globalThis.Error = function (message) {
+                        check(!new.target && message === 'isDestroying', 'Editor destruction calls the Error factory');
+                        trace.push('error');
+                        return raw;
+                    };
+                    const destroying = { get _objFlags() {
+                        trace.push('flags');
+                        return { [Symbol.toPrimitive](hint) { trace.push(hint); return 1 << 7; } };
+                    } };
+                    const failure = attempt('editor-destroying-node', () => Reflect.apply(editorNode.addComponent, destroying, [EditorUser]));
+                    check(failure.error === raw && trace.join() === 'flags,number,error', 'Editor rejects destruction before resolving the component');
+                    sample('editor-destroying-node');
+                } finally {
+                    globalThis.Error = savedError;
+                }
+                const bigintFlags = attempt('editor-bigint-flags', () => Reflect.apply(editorNode.addComponent, { _objFlags: wide }, [EditorUser]));
+                check(bigintFlags.error instanceof TypeError && trace.length === 0, 'Editor flag coercion rejects BigInt');
+                results.push({ name: 'editor-bigint-flags', error: bigintFlags.error.message });
+
+                const editorInstance = call('editor-mount-order', () => editorNode.addComponent(EditorUser));
+                check(editorInstance.node === editorNode && trace.join() === 'multiple,construct,getNode,add,event,reset', 'Editor registration and event order');
+                sample('editor-mount-order');
+                editorNode = node('editor registration failure');
+                editorNode._checkMultipleComp = checkMultiple;
+                editorNode.on(cc.Node.EventType.COMPONENT_ADDED, () => trace.push('event'));
+                failRegistration = true;
+                const registration = attempt('editor-registration-error', () => editorNode.addComponent(EditorUser));
+                check(registration.error === raw && editorNode.getComponent(EditorUser)?.node === editorNode && trace.join() === 'multiple,construct,getNode,add',
+                    'Editor registration failure keeps the mounted component and stops later notification');
+                sample('editor-registration-error');
+            } finally {
+                Object.assign(diagnostics, { editor, editorAPI, editorNotInPreview });
+            }
         }
         check(host.getComponent(User) === first, 'source identities survive errors');
         driver.action = driver.result = null;

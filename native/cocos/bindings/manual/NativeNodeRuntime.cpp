@@ -9472,10 +9472,9 @@ bool finishNodeAddition(Value setup, Value receiver, Value editor, Value direct,
     }
     return true;
 }
-bool legacyNodeAddition(Value setup, Value receiver, Value argument, bool editorRead, Value& result) {
+bool legacyNodeAddition(Value setup, Value receiver, Value argument, Value& result) {
     Value editor, value, ignored, type = argument;
-    if (editorRead) editor = v8::True(isolate());
-    else if (!get(setup, "editor", editor)) return false;
+    if (!get(setup, "editor", editor)) return false;
     if (truth(editor)) {
         int32_t flags;
         if (!get(receiver, "_objFlags", value) || !value->Int32Value(context()).To(&flags)) return false;
@@ -9542,13 +9541,13 @@ bool installNodeAddition(Value prototype, Value descriptors, Value setup) {
     static const cc::bindings::NodeAdditionAdapters adapters{
         componentClasses, componentClassOperations, classRegistry, legacy,
         directComponentTypes, std::size(directComponentTypes),
-        [](const se::Value& metadata, const se::Value& invocation, bool editorRead, se::Value& output) {
+        [](const se::Value& metadata, const se::Value& invocation, se::Value& output) {
             Value receiver, values, result, argument = undefined();
             const auto call = js(invocation).As<v8::Array>();
             if (!call->Get(context(), 1).ToLocal(&receiver) || !call->Get(context(), 2).ToLocal(&values)) return false;
             const auto argv = values.As<v8::Array>();
             if (argv->Length() != 0 && !argv->Get(context(), 0).ToLocal(&argument)) return false;
-            if (!legacyNodeAddition(js(metadata), receiver, argument, editorRead, result)) return false;
+            if (!legacyNodeAddition(js(metadata), receiver, argument, result)) return false;
             root(result, output);
             return true;
         },
@@ -9563,13 +9562,13 @@ bool installNodeAddition(Value prototype, Value descriptors, Value setup) {
             return false;
         },
         [](const se::Value& node, const se::Value& component) { return restoreCommit(js(node)) && restoreMount(js(node), js(component)); },
-        [](const se::Value& metadata, const se::Value& node, const se::Value& type, const char* direct,
+        [](const se::Value& metadata, const se::Value& node, const se::Value& type, const char* direct, bool editor,
            const se::Value& intrinsics, const se::Value& instance, se::Value& output) {
             Value result, query;
             se::internal::seToJsValue(isolate(), intrinsics, &query);
             if (!js(instance).As<v8::Array>()->Get(context(), 0).ToLocal(&result) ||
                 !validateAndMountComponent(query, js(node), js(type), result) ||
-                !finishNodeAddition(js(metadata), js(node), v8::False(isolate()), direct ? Value(key(direct)) : undefined(), result)) return false;
+                !finishNodeAddition(js(metadata), js(node), v8::Boolean::New(isolate(), editor), direct ? Value(key(direct)) : undefined(), result)) return false;
             root(result, output);
             return true;
         },
