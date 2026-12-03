@@ -316,6 +316,44 @@ function installSpritePublicAPIFixture(cc, mode) {
             setMaterial(input) { trace.push(['material-input', input === token]); changed._customMaterial = null; } };
         changed._customMaterial = token; changed._mask = { setType(value) { trace.push(['changed-mask', value]); } };
         call('material-reread-after-backend', () => proto._syncMaterial.call(changed)); save('material-reread');
+        const currentMaterials = make();
+        const removedInstance = { _owner: currentMaterials, _subModelIdx: 0 };
+        const nextInstance = { parent: token };
+        currentMaterials._materialInstances[0] = removedInstance;
+        const fakeCount = { valueOf () { trace.push('instance-count-coercion'); return 1; } };
+        const nativeMaterials = {
+            get setMaterial () {
+                trace.push('choose-material');
+                return function (input) {
+                    check(input === wide && this === nativeMaterials && arguments.length === 1, 'material backend sees the original input');
+                    trace.push('set-material');
+                };
+            },
+            getSharedMaterialCount () { trace.push('count-shared'); return 1; },
+            getMaterialInstanceCount () { trace.push('count-instances'); return fakeCount; },
+            getMaterialInstanceSlot (index) { trace.push(['instance', index]); return nextInstance; },
+            getSharedMaterial (index) { trace.push(['shared', index]); return token; },
+        };
+        Object.defineProperty(currentMaterials, '_native', { get () { trace.push('read-native'); return nativeMaterials; } });
+        call('material-refresh-views', () => material.set.call(currentMaterials, wide));
+        check(material.get.call(currentMaterials) === wide && currentMaterials._materials[0] === token &&
+            currentMaterials._materialInstances[0] === nextInstance && removedInstance._owner === null &&
+            nextInstance._owner === currentMaterials && nextInstance._subModelIdx === 0 &&
+            trace.includes('instance-count-coercion'), 'material view preserves identities, owners and numeric coercion');
+        save('material-views');
+        call('material-number-coercion-error', () => {
+            const originalMax = Math.max;
+            try {
+                Math.max = function () { return wide; };
+                const failed = make();
+                let typeError;
+                try { proto._syncMaterial.call(failed); } catch (error) { typeError = error; }
+                check(typeError instanceof TypeError && typeError.message === 'Cannot convert a BigInt value to a number',
+                    'material array bound uses ToNumber on the actual maximum');
+            } finally {
+                Math.max = originalMax;
+            }
+        });
         check(call('material-refresh', () => proto.changeMaterialForDefine.call(make())) === undefined, 'deprecated retained API return'); save('refresh');
         const originalRefresh = Object.getOwnPropertyDescriptor(Symbol.prototype, 'refreshMaterial');
         try {

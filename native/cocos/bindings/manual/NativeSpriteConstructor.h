@@ -9,7 +9,9 @@ bool configureSpriteBackendFacade(const se::Value &calls, const se::Value &backe
 bool installSpriteCenterMethods(const se::Value &prototype, const se::Value &descriptors);
 bool installSpriteAtlasMethod(const se::Value &prototype, const se::Value &descriptors, const se::Value &metadata,
                               bool (*raiseTypeError)(const char *), bool (*warnMissingAtlas)(unsigned));
+bool installSpriteMaterialSync(const se::Value &prototype, const se::Value &descriptors, bool (*raiseTypeError)(const char *));
 bool installSpriteMaterialRefresh(const se::Value &prototype, const se::Value &descriptors, bool (*raiseTypeError)(const char *));
+bool syncRendererMaterialViews(const se::Value &ownerSlot, bool (*raiseTypeError)(const char *));
 bool installSpriteFieldAccessors(const se::Value &prototype, const se::Value &descriptors, const se::Value &metadata,
                                  const char *name, const char *field, const char *backend, bool (*raiseTypeError)(const char *),
                                  bool (*missingMath)());

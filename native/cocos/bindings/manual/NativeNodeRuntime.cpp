@@ -161,9 +161,6 @@ enum Method { FIELD,
               VEC3_STATIC_STRICT_EQUALS,
               VEC3_STATIC_OPERATION,
               VEC3_INTERPOLATION,
-              SPRITE_PUBLIC_GET,
-              SPRITE_PUBLIC_MATERIAL_SET,
-              SPRITE_PUBLIC_MATERIAL_SYNC,
               LABEL_PUBLIC_GET,
               LABEL_PUBLIC_FIELD_SET,
               LABEL_PUBLIC_BACKEND_GET,
@@ -1453,59 +1450,11 @@ bool materialIndexBefore(double index, Value limit, bool& result) {
     return true;
 }
 bool syncMaterials(Value owner) {
-    Value native, count, instanceCount, instances, shared, current, previous, value, other, method, ignored;
-    if (!get(owner, "_native", native) || !dynamic(native, "getSharedMaterialCount", {}, count) || !get(owner, "_native", native) || !dynamic(native, "getMaterialInstanceCount", {}, instanceCount)) return false;
-    for (double i = 0;; ++i) {
-        Value math, length, maximum;
-        bool before;
-        if (!get(context()->Global(), "Math", math) || !get(math, "max", method) || !get(owner, "_materialInstances", instances) || !get(instances, "length", length) || !call(method, math, {instanceCount, length}, maximum) || !materialIndexBefore(i, maximum, before)) return false;
-        if (!before) break;
-        const auto index = v8::Number::New(isolate(), i);
-        if (!materialIndexBefore(i, instanceCount, before)) return false;
-        if (before) {
-            if (!get(owner, "_native", native) || !dynamic(native, "getMaterialInstanceSlot", {index}, current)) return false;
-        } else
-            current = v8::Null(isolate());
-        if (!get(owner, "_materialInstances", instances) || !get(instances, index, previous)) return false;
-        if (truth(previous) && !previous->StrictEquals(current)) {
-            if (!get(previous, "_owner", value)) return false;
-            if (value->StrictEquals(owner)) {
-                if (!get(previous, "_subModelIdx", value)) return false;
-                if (value->StrictEquals(index) && !set(previous, "_owner", v8::Null(isolate()))) return false;
-            }
-        }
-        value = previous->IsNullOrUndefined() ? Value(v8::Null(isolate())) : previous;
-        if (!value->StrictEquals(current) && (!get(owner, "_materialInstances", instances) || !set(instances, index, current))) return false;
-    }
-    if (!get(owner, "_materialInstances", instances) || !set(instances, "length", instanceCount) || !get(owner, "_materials", shared) || !set(shared, "length", count)) return false;
-    for (double i = 0;; ++i) {
-        bool before;
-        if (!materialIndexBefore(i, count, before)) return false;
-        if (!before) break;
-        const auto index = v8::Number::New(isolate(), i);
-        if (!get(owner, "_native", native) || !dynamic(native, "getSharedMaterial", {index}, current) || !get(owner, "_materials", shared) || !get(shared, index, previous)) return false;
-        value = previous->IsNullOrUndefined() ? Value(v8::Null(isolate())) : previous;
-        if (!value->StrictEquals(current) && (!get(owner, "_materials", shared) || !set(shared, index, current))) return false;
-    }
-    for (double i = 0;; ++i) {
-        bool before;
-        if (!materialIndexBefore(i, instanceCount, before)) return false;
-        if (!before) break;
-        const auto index = v8::Number::New(isolate(), i);
-        if (!get(owner, "_materialInstances", instances) || !get(instances, index, current)) return false;
-        if (current->IsNullOrUndefined()) continue;
-        if (!get(current, "parent", value)) return false;
-        if (!truth(value)) continue;
-        if (!get(current, "_owner", value)) return false;
-        if (truth(value)) continue;
-        Value object;
-        if (!objectMethod("assign", object, method)) return false;
-        const auto fields = v8::Object::New(isolate());
-        fields->CreateDataProperty(context(), key("_owner"), owner).Check();
-        fields->CreateDataProperty(context(), key("_subModelIdx"), index).Check();
-        if (!call(method, object, {current, fields}, ignored)) return false;
-    }
-    return true;
+    const auto slot = v8::Array::New(isolate(), 1);
+    if (!slot->CreateDataProperty(context(), 0, owner).FromMaybe(false)) return false;
+    se::Value receiver;
+    root(slot, receiver);
+    return cc::bindings::syncRendererMaterialViews(receiver, fail);
 }
 bool bindMaterials(Value owner) {
     Value value, shared, instances, native, material, ignored;
@@ -7370,25 +7319,6 @@ bool installRendererRestoration(Value prototype, Value descriptors, Value type, 
     }
     return true;
 }
-bool spritePublicCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
-    Value setup, field, value, native, method, ignored;
-    if (!data->Get(context(), 1).ToLocal(&setup) || !data->Get(context(), 2).ToLocal(&field)) return false;
-    const Value input = arguments.empty() ? undefined() : arguments[0];
-    result = undefined();
-    if (kind == SPRITE_PUBLIC_GET) return get(receiver, field, result);
-    if (kind == SPRITE_PUBLIC_MATERIAL_SET) return set(receiver, "_customMaterial", input) && dynamic(receiver, "_syncMaterial", {}, ignored);
-    if (kind == SPRITE_PUBLIC_MATERIAL_SYNC) {
-        if (!get(receiver, "_native", native)) return false;
-        if (!truth(native)) return true;
-        if (!get(receiver, "_native", native) || !get(native, "setMaterial", method) || !get(receiver, "_customMaterial", value) || !call(method, native, {value}, ignored) || !get(receiver, "_customMaterial", value)) return false;
-        if (!truth(value)) {
-            if (!get(receiver, "_mask", value)) return false;
-            if (!value->IsNullOrUndefined() && !dynamic(value, "setType", {v8::Integer::New(isolate(), 3)}, ignored)) return false;
-        }
-        return syncMaterials(receiver);
-    }
-    return false;
-}
 bool installSpritePublic(Object prototype, Object descriptors, Value setup) {
     se::Value owner, snapshot, metadata;
     root(prototype, owner);
@@ -7398,34 +7328,29 @@ bool installSpritePublic(Object prototype, Object descriptors, Value setup) {
         const char* name;
         const char* field;
         const char* backend;
-        Method setter;
     } fields[]{
-        {"spriteAtlas", "_atlas", "", NO_SETTER},
-        {"trim", "_isTrimmedMode", "setTrim", NO_SETTER},
-        {"grayscale", "_useGrayscale", "setGrayscale", NO_SETTER},
-        {"type", "_type", "setType", NO_SETTER},
-        {"fillType", "_fillType", "setFillType", NO_SETTER},
-        {"fillStart", "_fillStart", "setFillStart", NO_SETTER},
-        {"fillRange", "_fillRange", "setFillRange", NO_SETTER},
-        {"sizeMode", "_sizeMode", "setSizeMode", NO_SETTER},
-        {"srcBlendFactor", "_srcBlendFactor", "setSrcBlendFactor", NO_SETTER},
-        {"dstBlendFactor", "_dstBlendFactor", "setDstBlendFactor", NO_SETTER},
-        {"spriteFrame", "_spriteFrame", "", NO_SETTER},
-        {"fillCenter", "", "", NO_SETTER},
-        {"customMaterial", "_customMaterial", "", SPRITE_PUBLIC_MATERIAL_SET}};
+        {"spriteAtlas", "_atlas", ""},
+        {"trim", "_isTrimmedMode", "setTrim"},
+        {"grayscale", "_useGrayscale", "setGrayscale"},
+        {"type", "_type", "setType"},
+        {"fillType", "_fillType", "setFillType"},
+        {"fillStart", "_fillStart", "setFillStart"},
+        {"fillRange", "_fillRange", "setFillRange"},
+        {"sizeMode", "_sizeMode", "setSizeMode"},
+        {"srcBlendFactor", "_srcBlendFactor", "setSrcBlendFactor"},
+        {"dstBlendFactor", "_dstBlendFactor", "setDstBlendFactor"},
+        {"spriteFrame", "_spriteFrame", ""},
+        {"fillCenter", "", ""},
+        {"customMaterial", "_customMaterial", ""}};
     for (const auto& entry : fields) {
-        if (entry.setter == NO_SETTER) {
-            if (!cc::bindings::installSpriteFieldAccessors(owner, snapshot, metadata, entry.name, entry.field, entry.backend, fail, [] {
-                    isolate()->ThrowException(v8::Exception::ReferenceError(key("Math is not defined")));
-                    return false;
-                })) return false;
-            continue;
-        }
-        if (!installMember(prototype, descriptors, entry.name, SPRITE_PUBLIC_GET, 0, true, entry.setter, {setup, key(entry.field)}, true, true)) return false;
+        if (!cc::bindings::installSpriteFieldAccessors(owner, snapshot, metadata, entry.name, entry.field, entry.backend, fail, [] {
+                isolate()->ThrowException(v8::Exception::ReferenceError(key("Math is not defined")));
+                return false;
+            })) return false;
     }
     return cc::bindings::installSpriteAtlasMethod(owner, snapshot, metadata, fail,
                                                 [](unsigned id) { return nativeReleaseWarning(id, {}); }) &&
-           installMember(prototype, descriptors, "_syncMaterial", SPRITE_PUBLIC_MATERIAL_SYNC, 0, false, NO_SETTER, {setup, undefined(), undefined()}, true, true) &&
+           cc::bindings::installSpriteMaterialSync(owner, snapshot, fail) &&
            cc::bindings::installSpriteMaterialRefresh(owner, snapshot, fail);
 }
 bool installWidgetPublic(Object prototype, Object descriptors) {
@@ -12094,7 +12019,6 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= VEC3_CONSTRUCT && kind <= VEC3_STATIC_STRICT_EQUALS) return vec3ValueCall(kind, data, receiver, arguments, result);
     if (kind == VEC3_STATIC_OPERATION) return vec3StaticCall(data, arguments, result);
     if (kind == VEC3_INTERPOLATION) return vec3InterpolationCall(data, arguments, result);
-    if (kind >= SPRITE_PUBLIC_GET && kind <= SPRITE_PUBLIC_MATERIAL_SYNC) return spritePublicCall(kind, data, receiver, arguments, result);
     if (kind >= LABEL_PUBLIC_GET && kind <= LABEL_PUBLIC_EMPTY_GET) return labelPublicCall(kind, data, receiver, arguments, result);
     if (kind >= GRAPHICS_PUBLIC_GET && kind <= GRAPHICS_PUBLIC_WARN) return graphicsPublicCall(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_SNAPSHOT && componentRestore.isObject()) return restoreSnapshot(receiver, result);

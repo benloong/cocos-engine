@@ -34,6 +34,7 @@ struct SpriteAccessors {
     Value setterHandler;
     Value centerGet;
     Value centerSet;
+    Value toMaterialNumber;
     bool (*raisePublicTypeError)(const char *){nullptr};
     bool (*missingMath)(){nullptr};
     bool (*warnMissingAtlas)(unsigned){nullptr};
@@ -529,8 +530,9 @@ bool registerSpriteConstructor(se::Object *global) {
         !initializeSpriteFacade(object, reflect, create, construct)) return false;
     // SDKs predating the operations packet use the same shell with captured intrinsics.
     se::HandleObject operations(se::Object::createPlainObject());
-    Value boolean;
+    Value boolean, math;
     if (!operations || !global->getProperty("Boolean", &boolean) ||
+        !global->getProperty("Math", &math) || !math.toObject()->getProperty("min", &spriteAccessors.toMaterialNumber) ||
         !operations->defineOwnProperty("get", get) || !operations->defineOwnProperty("set", facade.set) ||
         !operations->defineOwnProperty("apply", spriteAccessors.apply) || !operations->defineOwnProperty("bind", bind) ||
         !operations->defineOwnProperty("box", object) || !operations->defineOwnProperty("create", create) ||
@@ -1010,6 +1012,10 @@ bool writeSpritePublicField(se::State &state) {
     const auto &field = args[0].toString();
     if (field.empty()) return writeSpritePublicCenter(owner, value);
     if (!writeSpriteField(owner, field.c_str(), value, spriteAccessors.raisePublicTypeError)) return false;
+    if (field == "_customMaterial") {
+        Value method;
+        return selectSpriteMethod(owner, "_syncMaterial", method) && invokeSpritePublicMethod(owner, method, frame.emptyArguments);
+    }
     const auto &backend = args[1].toString();
     if (backend.empty()) return true;
     FrameBackend selected;
@@ -1117,6 +1123,150 @@ bool changeSpriteMaterialForDefine(se::State &state) {
                       invokeSpritePublicMethod(backend, method, frame.emptyArguments));
 }
 SE_BIND_FUNC(changeSpriteMaterialForDefine)
+
+bool materialSlotIsNullish(const Value &slot, bool &nullish) {
+    Value value;
+    return slot.toObject()->getArrayElement(0, &value) && spriteValueIsNullish(slot, value, nullish);
+}
+
+bool materialIndexBefore(double index, const Value &limit, bool &before) {
+    Value number;
+    if (!limit.toObject()->getArrayElement(0, &number)) return false;
+    // A single argument to the saved Math.min performs ToNumber, including
+    // valueOf on user objects and the original rejection of Symbol and BigInt.
+    if (!number.isNumber() &&
+        !spriteAccessors.apply.toObject()->call({spriteAccessors.toMaterialNumber, Value::Undefined, limit}, nullptr, &number)) return false;
+    before = index < number.toDouble();
+    return true;
+}
+
+bool captureBackendMaterialValue(const Value &owner, const char *name, const Value &args, Value &value) {
+    Value backend, method;
+    return captureSpriteProperty(owner, "_native", backend) && selectSpriteMethod(backend, name, method) &&
+           captureSpritePublicCall(backend, method, args, value);
+}
+
+bool setMaterialViewField(const Value &owner, const char *view, const char *key, const Value &value) {
+    Value target;
+    return captureSpriteProperty(owner, view, target) && writeSpriteField(target, key, value, spriteAccessors.raisePublicTypeError);
+}
+
+bool updateMaterialViewSlot(const Value &owner, const char *view, const char *key, const Value &previous,
+                            const Value &current, const Value &nullSlot) {
+    bool nullish = false, same = false;
+    return materialSlotIsNullish(previous, nullish) && sameSpriteSlots(nullish ? nullSlot : previous, current, same) &&
+           (same || setMaterialViewField(owner, view, key, current));
+}
+
+bool detachMaterialInstance(const Value &owner, const Value &index, const Value &previous,
+                            const Value &current, const Value &nullSlot) {
+    bool truthy = false, same = false;
+    if (!spriteSlotTruthy(previous, truthy)) return false;
+    if (!truthy) return true;
+    if (!sameSpriteSlots(previous, current, same)) return false;
+    if (same) return true;
+    Value previousOwner, previousIndex;
+    if (!captureSpriteProperty(previous, "_owner", previousOwner) || !sameSpriteSlots(previousOwner, owner, same)) return false;
+    if (!same) return true;
+    return captureSpriteProperty(previous, "_subModelIdx", previousIndex) && sameSpriteSlots(previousIndex, index, same) &&
+           (!same || writeSpriteField(previous, "_owner", nullSlot, spriteAccessors.raisePublicTypeError));
+}
+
+bool attachMaterialInstance(const Value &global, const Value &owner, const Value &index, const Value &current) {
+    bool nullish = false, hasParent = false, hasOwner = false;
+    if (!materialSlotIsNullish(current, nullish)) return false;
+    if (nullish) return true;
+    if (!spritePropertyTruthy(current, "parent", hasParent)) return false;
+    if (!hasParent) return true;
+    if (!spritePropertyTruthy(current, "_owner", hasOwner)) return false;
+    if (hasOwner) return true;
+    Value object, assign;
+    se::HandleObject fields(se::Object::createPlainObject());
+    se::HandleObject args(se::Object::createArrayObject(2));
+    return captureSpriteProperty(global, "Object", object) && selectSpriteMethod(object, "assign", assign) && fields && args &&
+           copySpriteValue(owner, "0", Value(fields), "_owner") && copySpriteValue(index, "0", Value(fields), "_subModelIdx") &&
+           copySpriteValue(current, "0", Value(args), "0") && args->defineOwnProperty("1", Value(fields)) &&
+           invokeSpritePublicMethod(object, assign, Value(args));
+}
+
+bool syncMaterialViews(const Value &owner) {
+    constexpr const char *INSTANCES = "_materialInstances";
+    constexpr const char *SHARED = "_materials";
+    se::HandleObject globalSlot(se::Object::createArrayObject(1));
+    se::HandleObject nullSlot(se::Object::createArrayObject(1));
+    se::HandleObject indexSlot(se::Object::createArrayObject(1));
+    se::HandleObject maximumArgs(se::Object::createArrayObject(2));
+    Value sharedCount, instanceCount, view, current, previous;
+    if (!globalSlot || !nullSlot || !indexSlot || !maximumArgs ||
+        !globalSlot->defineOwnProperty("0", Value(se::ScriptEngine::getInstance()->getGlobalObject())) ||
+        !nullSlot->defineOwnProperty("0", Value::Null) ||
+        !captureBackendMaterialValue(owner, "getSharedMaterialCount", frame.emptyArguments, sharedCount) ||
+        !captureBackendMaterialValue(owner, "getMaterialInstanceCount", frame.emptyArguments, instanceCount) ||
+        !copySpriteValue(instanceCount, "0", Value(maximumArgs), "0")) return false;
+
+    const Value nullValue(nullSlot);
+    for (double i = 0;; ++i) {
+        Value math, max, length, maximum;
+        bool before = false;
+        if (!captureSpriteProperty(Value(globalSlot), "Math", math) || !selectSpriteMethod(math, "max", max) ||
+            !captureSpriteProperty(owner, INSTANCES, view) || !captureSpriteProperty(view, "length", length) ||
+            !copySpriteValue(length, "0", Value(maximumArgs), "1") ||
+            !captureSpritePublicCall(math, max, Value(maximumArgs), maximum) || !materialIndexBefore(i, maximum, before)) return false;
+        if (!before) break;
+        const auto key = std::to_string(static_cast<uint64_t>(i));
+        if (!indexSlot->defineOwnProperty("0", Value(i)) || !materialIndexBefore(i, instanceCount, before)) return false;
+        current = nullValue;
+        if (before && !captureBackendMaterialValue(owner, "getMaterialInstanceSlot", Value(indexSlot), current)) return false;
+        if (!captureSpriteProperty(owner, INSTANCES, view) || !captureSpriteProperty(view, key.c_str(), previous) ||
+            !detachMaterialInstance(owner, Value(indexSlot), previous, current, Value(nullSlot)) ||
+            !updateMaterialViewSlot(owner, INSTANCES, key.c_str(), previous, current, Value(nullSlot))) return false;
+    }
+    if (!setMaterialViewField(owner, INSTANCES, "length", instanceCount) || !setMaterialViewField(owner, SHARED, "length", sharedCount)) return false;
+    for (double i = 0;; ++i) {
+        bool before = false;
+        if (!materialIndexBefore(i, sharedCount, before)) return false;
+        if (!before) break;
+        const auto key = std::to_string(static_cast<uint64_t>(i));
+        if (!indexSlot->defineOwnProperty("0", Value(i)) ||
+            !captureBackendMaterialValue(owner, "getSharedMaterial", Value(indexSlot), current) ||
+            !captureSpriteProperty(owner, SHARED, view) || !captureSpriteProperty(view, key.c_str(), previous) ||
+            !updateMaterialViewSlot(owner, SHARED, key.c_str(), previous, current, Value(nullSlot))) return false;
+    }
+    for (double i = 0;; ++i) {
+        bool before = false;
+        if (!materialIndexBefore(i, instanceCount, before)) return false;
+        if (!before) break;
+        const auto key = std::to_string(static_cast<uint64_t>(i));
+        if (!indexSlot->defineOwnProperty("0", Value(i)) ||
+            !captureSpriteProperty(owner, INSTANCES, view) || !captureSpriteProperty(view, key.c_str(), current) ||
+            !attachMaterialInstance(Value(globalSlot), owner, Value(indexSlot), current)) return false;
+    }
+    return true;
+}
+
+bool syncSpriteMaterial(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 3 || !args[2].isObject()) return false;
+    Value owner, backend, method, material;
+    bool installed = false, hasCustomMaterial = false;
+    if (!captureSpriteReceiver(args[2], owner) || !spritePropertyTruthy(owner, "_native", installed)) return false;
+    if (!installed) return true;
+    if (!captureSpriteProperty(owner, "_native", backend) || !selectSpriteMethod(backend, "setMaterial", method) ||
+        !captureSpriteProperty(owner, "_customMaterial", material) || !invokeSpritePublicMethod(backend, method, material) ||
+        !spritePropertyTruthy(owner, "_customMaterial", hasCustomMaterial)) return false;
+    if (!hasCustomMaterial) {
+        Value mask;
+        bool absent = false;
+        if (!captureSpriteProperty(owner, "_mask", mask) || !materialSlotIsNullish(mask, absent)) return false;
+        if (!absent) {
+            se::HandleObject maskType(se::Object::createArrayObject(1));
+            if (!selectSpriteMethod(mask, "setType", method) || !maskType || !maskType->defineOwnProperty("0", Value(3)) ||
+                !invokeSpritePublicMethod(mask, method, Value(maskType))) return false;
+        }
+    }
+    return syncMaterialViews(owner);
+}
+SE_BIND_FUNC(syncSpriteMaterial)
 
 bool createSpritePublicFieldAccessor(const Value &metadata, const char *name, const char *field, const char *backend, bool getter, Value &result) {
     Value reader, callback, bound, handler;
@@ -1347,19 +1497,19 @@ bool installSpriteFieldAccessors(const Value &prototype, const Value &descriptor
 
 namespace {
 
-bool installSpritePublicMethod(const Value &prototype, const Value &descriptors, bool atlas, const Value &metadata,
+bool installSpritePublicMethod(const Value &prototype, const Value &descriptors, const char *name,
+                               decltype(_SE(syncSpriteMaterial)) action, const Value &metadata,
                                bool (*raiseTypeError)(const char *)) {
-    const char *name = atlas ? "changeSpriteFrameFromAtlas" : "changeMaterialForDefine";
     const Value key(name);
     Value current, reader, handler, replacement, installed;
     if (!getReplaceableSpriteMethod(prototype, descriptors, key, current)) return false;
     if (!current.isObject()) return true;
     spriteAccessors.raisePublicTypeError = raiseTypeError;
-    const auto &target = atlas ? spriteAccessors.setterTarget : spriteAccessors.getterTarget;
+    const auto &target = metadata.isObject() ? spriteAccessors.setterTarget : spriteAccessors.getterTarget;
     if (!facade.create.toObject()->call({Value::Null}, nullptr, &reader) ||
-        !reader.toObject()->defineFunction("apply", atlas ? _SE(changeSpriteFrameFromAtlas) : _SE(changeSpriteMaterialForDefine)) ||
+        !reader.toObject()->defineFunction("apply", action) ||
         !facade.create.toObject()->call({Value::Null}, nullptr, &handler)) return false;
-    if (atlas) {
+    if (metadata.isObject()) {
         se::HandleObject setup(se::Object::createArrayObject(1));
         Value callback, bound;
         if (!setup || !setup->defineOwnProperty("0", metadata) ||
@@ -1378,11 +1528,22 @@ bool installSpritePublicMethod(const Value &prototype, const Value &descriptors,
 bool installSpriteAtlasMethod(const Value &prototype, const Value &descriptors, const Value &metadata,
                               bool (*raiseTypeError)(const char *), bool (*warnMissingAtlas)(unsigned)) {
     spriteAccessors.warnMissingAtlas = warnMissingAtlas;
-    return installSpritePublicMethod(prototype, descriptors, true, metadata, raiseTypeError);
+    return installSpritePublicMethod(prototype, descriptors, "changeSpriteFrameFromAtlas", _SE(changeSpriteFrameFromAtlas),
+                                     metadata, raiseTypeError);
+}
+
+bool installSpriteMaterialSync(const Value &prototype, const Value &descriptors, bool (*raiseTypeError)(const char *)) {
+    return installSpritePublicMethod(prototype, descriptors, "_syncMaterial", _SE(syncSpriteMaterial), Value::Undefined, raiseTypeError);
 }
 
 bool installSpriteMaterialRefresh(const Value &prototype, const Value &descriptors, bool (*raiseTypeError)(const char *)) {
-    return installSpritePublicMethod(prototype, descriptors, false, Value::Undefined, raiseTypeError);
+    return installSpritePublicMethod(prototype, descriptors, "changeMaterialForDefine", _SE(changeSpriteMaterialForDefine),
+                                     Value::Undefined, raiseTypeError);
+}
+
+bool syncRendererMaterialViews(const Value &ownerSlot, bool (*raiseTypeError)(const char *)) {
+    spriteAccessors.raisePublicTypeError = raiseTypeError;
+    return syncMaterialViews(ownerSlot);
 }
 
 bool installSpriteCenterMethods(const Value &prototype, const Value &descriptors) {
