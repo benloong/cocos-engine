@@ -377,6 +377,43 @@ function installSpritePublicAPIFixture(cc, mode) {
         check(call('real-material-get', () => sprite.customMaterial) === actualMaterial, 'real material identity');
         call('real-material-clear', () => { sprite.customMaterial = null; }); check(sprite.customMaterial === null, 'real material clear');
         call('real-material-refresh', () => sprite.changeMaterialForDefine());
+        const nativeDescriptor = Object.getOwnPropertyDescriptor(sprite, '_native');
+        const view = sprite.color;
+        let packed = { valueOf () { trace.push('coerce'); return -1.75; } };
+        const colorBackend = {
+            getColorBits () { check(this === colorBackend, 'color fetch receiver'); trace.push('bits'); return packed; },
+            get setColorRGBA () {
+                trace.push('select-rgba');
+                return function (...values) {
+                    check(this === colorBackend, 'color publication receiver');
+                    trace.push(values);
+                };
+            },
+        };
+        try {
+            Object.defineProperty(sprite, '_native', { ...nativeDescriptor, value: colorBackend });
+            check(call('color-view-sync-number', () => view._data[0]) === 255 &&
+                trace.join() === 'bits,coerce,coerce,coerce,coerce', 'color synchronizes ToUint32 for each channel');
+            save('color-view-sync-number');
+            call('color-view-publish-byte', () => { view._data[2] = 9; });
+            check(JSON.stringify(trace) === JSON.stringify(['bits', 'coerce', 'coerce', 'coerce', 'coerce', 'select-rgba', [255, 255, 9, 255]]),
+                'byte write synchronizes before publishing four channels');
+            save('color-view-publish-byte');
+            const source = {};
+            for (const [index, name] of ['r', 'g', 'b', 'a'].entries()) {
+                Object.defineProperty(source, name, { get () { trace.push(name); return index + 1; } });
+            }
+            call('color-view-write-owner', () => { sprite.color = source; });
+            check(sprite.color === view && JSON.stringify(trace) === JSON.stringify(['r', 'g', 'b', 'a', 'select-rgba', [1, 2, 3, 4]]),
+                'assigning color preserves view identity and channel order');
+            save('color-view-write-owner');
+            packed = wide;
+            const error = attempt('color-view-wide-error', () => view._data[0]).error;
+            check(error instanceof TypeError && error.message === 'Cannot convert a BigInt value to a number', 'packed color rejects BigInt');
+            save('color-view-wide-error');
+        } finally {
+            Object.defineProperty(sprite, '_native', nativeDescriptor);
+        }
         host._destroyImmediate(); actualMaterial.destroy();
         driver.action = driver.result = null; director.resume();
         const sampleFile = jsb.fileUtils.getWritablePath() + (restarted ? 'sample-2.json' : 'sample-1.json');

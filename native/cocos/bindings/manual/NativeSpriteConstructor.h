@@ -12,6 +12,9 @@ bool installSpriteAtlasMethod(const se::Value &prototype, const se::Value &descr
 bool installSpriteMaterialSync(const se::Value &prototype, const se::Value &descriptors, bool (*raiseTypeError)(const char *));
 bool installSpriteMaterialRefresh(const se::Value &prototype, const se::Value &descriptors, bool (*raiseTypeError)(const char *));
 bool syncRendererMaterialViews(const se::Value &ownerSlot, bool (*raiseTypeError)(const char *));
+bool syncRendererColorView(const se::Value &bindingSlot, bool (*raiseTypeError)(const char *));
+bool publishRendererColorView(const se::Value &bindingSlot, bool (*raiseTypeError)(const char *));
+bool writeRendererColorView(const se::Value &bindings, const se::Value &arguments, bool (*raiseTypeError)(const char *));
 bool installSpriteFieldAccessors(const se::Value &prototype, const se::Value &descriptors, const se::Value &metadata,
                                  const char *name, const char *field, const char *backend, bool (*raiseTypeError)(const char *),
                                  bool (*missingMath)());

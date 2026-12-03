@@ -1371,32 +1371,18 @@ bool initializeColor(Value receiver, const Arguments& arguments) {
 bool colorValue(const Arguments& arguments, Value& result) {
     return componentValue(js(componentColor), result) && initializeColor(result, arguments);
 }
+bool callColorView(Value binding, bool (*operation)(const se::Value&, bool (*)(const char*))) {
+    const auto slot = v8::Array::New(isolate(), 1);
+    if (!slot->CreateDataProperty(context(), 0, binding).FromMaybe(false)) return false;
+    se::Value wrapper;
+    root(slot, wrapper);
+    return operation(wrapper, fail);
+}
 bool syncColorView(Value binding) {
-    Value owner, native, bits, bytes;
-    if (!get(binding, "owner", owner)) return false;
-    if (owner->IsNullOrUndefined()) return true;
-    if (!get(owner, "_native", native)) return false;
-    if (!truth(native)) return true;
-    if (!get(binding, "owner", owner) || !get(owner, "_native", native) || !dynamic(native, "getColorBits", {}, bits)) return false;
-    for (uint32_t i = 0; i < 4; ++i) {
-        uint32_t packed;
-        if (!get(binding, "bytes", bytes) || !bits->Uint32Value(context()).To(&packed) || !set(bytes, std::to_string(i).c_str(), v8::Integer::NewFromUnsigned(isolate(), (packed >> (8 * i)) & 255))) return false;
-    }
-    return true;
+    return callColorView(binding, cc::bindings::syncRendererColorView);
 }
 bool publishColorView(Value binding) {
-    Value bytes, owner, native, method, value, ignored;
-    if (!get(binding, "bytes", bytes) || !get(binding, "owner", owner)) return false;
-    if (owner->IsNullOrUndefined()) return true;
-    if (!get(owner, "_native", native)) return false;
-    if (native->IsNullOrUndefined()) return true;
-    if (!get(native, "setColorRGBA", method)) return false;
-    Arguments channels;
-    for (uint32_t i = 0; i < 4; ++i) {
-        if (!get(bytes, std::to_string(i).c_str(), value)) return false;
-        channels.push_back(value);
-    }
-    return call(method, native, channels, ignored);
+    return callColorView(binding, cc::bindings::publishRendererColorView);
 }
 bool colorData(Value view, Value bytes, bool binding = false) {
     Value object, method, ignored;
@@ -11423,14 +11409,12 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return !result->StrictEquals(target) || get(box, "proxy", result);
     }
     if (kind == COLOR_VIEW_WRITE) {
-        Value binding, bytes, channel;
-        if (!dynamic(js(colorBindings), "get", {arg(0)}, binding) || !get(binding, "bytes", bytes) || !get(bytes, "set", method)) return false;
-        const auto channels = v8::Array::New(isolate(), 4);
-        uint32_t i = 0;
-        for (const char* name : {"r", "g", "b", "a"}) {
-            if (!get(arg(1), name, channel) || !channels->CreateDataProperty(context(), i++, channel).FromMaybe(false)) return false;
-        }
-        return call(method, bytes, {channels}, ignored) && publishColorView(binding);
+        const auto values = v8::Array::New(isolate(), 2);
+        if (!values->CreateDataProperty(context(), 0, arg(0)).FromMaybe(false) ||
+            !values->CreateDataProperty(context(), 1, arg(1)).FromMaybe(false)) return false;
+        se::Value slots;
+        root(values, slots);
+        return cc::bindings::writeRendererColorView(colorBindings, slots, fail);
     }
     if (kind == COLOR_VIEW_DETACH) {
         Value binding;

@@ -2,6 +2,7 @@
 #include "bindings/manual/NativeSpriteConstructor.h"
 #include "bindings/manual/ScriptValueSlots.h"
 
+#include <cmath>
 #include <string>
 #include <utility>
 
@@ -34,7 +35,7 @@ struct SpriteAccessors {
     Value setterHandler;
     Value centerGet;
     Value centerSet;
-    Value toMaterialNumber;
+    Value toNumber;
     bool (*raisePublicTypeError)(const char *){nullptr};
     bool (*missingMath)(){nullptr};
     bool (*warnMissingAtlas)(unsigned){nullptr};
@@ -532,7 +533,7 @@ bool registerSpriteConstructor(se::Object *global) {
     se::HandleObject operations(se::Object::createPlainObject());
     Value boolean, math;
     if (!operations || !global->getProperty("Boolean", &boolean) ||
-        !global->getProperty("Math", &math) || !math.toObject()->getProperty("min", &spriteAccessors.toMaterialNumber) ||
+        !global->getProperty("Math", &math) || !math.toObject()->getProperty("min", &spriteAccessors.toNumber) ||
         !operations->defineOwnProperty("get", get) || !operations->defineOwnProperty("set", facade.set) ||
         !operations->defineOwnProperty("apply", spriteAccessors.apply) || !operations->defineOwnProperty("bind", bind) ||
         !operations->defineOwnProperty("box", object) || !operations->defineOwnProperty("create", create) ||
@@ -1172,19 +1173,26 @@ bool changeSpriteMaterialForDefine(se::State &state) {
 }
 SE_BIND_FUNC(changeSpriteMaterialForDefine)
 
-bool materialSlotIsNullish(const Value &slot, bool &nullish) {
+bool spriteSlotIsNullish(const Value &slot, bool &nullish) {
     Value value;
     return slot.toObject()->getArrayElement(0, &value) && spriteValueIsNullish(slot, value, nullish);
 }
 
-bool materialIndexBefore(double index, const Value &limit, bool &before) {
-    Value number;
-    if (!limit.toObject()->getArrayElement(0, &number)) return false;
+bool readSpriteNumber(const Value &slot, double &number) {
+    Value value;
+    if (!slot.toObject()->getArrayElement(0, &value)) return false;
     // A single argument to the saved Math.min performs ToNumber, including
     // valueOf on user objects and the original rejection of Symbol and BigInt.
-    if (!number.isNumber() &&
-        !spriteAccessors.apply.toObject()->call({spriteAccessors.toMaterialNumber, Value::Undefined, limit}, nullptr, &number)) return false;
-    before = index < number.toDouble();
+    if (!value.isNumber() &&
+        !spriteAccessors.apply.toObject()->call({spriteAccessors.toNumber, Value::Undefined, slot}, nullptr, &value)) return false;
+    number = value.toDouble();
+    return true;
+}
+
+bool materialIndexBefore(double index, const Value &limit, bool &before) {
+    double number = 0;
+    if (!readSpriteNumber(limit, number)) return false;
+    before = index < number;
     return true;
 }
 
@@ -1202,7 +1210,7 @@ bool setMaterialViewField(const Value &owner, const char *view, const char *key,
 bool updateMaterialViewSlot(const Value &owner, const char *view, const char *key, const Value &previous,
                             const Value &current, const Value &nullSlot) {
     bool nullish = false, same = false;
-    return materialSlotIsNullish(previous, nullish) && sameSpriteSlots(nullish ? nullSlot : previous, current, same) &&
+    return spriteSlotIsNullish(previous, nullish) && sameSpriteSlots(nullish ? nullSlot : previous, current, same) &&
            (same || setMaterialViewField(owner, view, key, current));
 }
 
@@ -1222,7 +1230,7 @@ bool detachMaterialInstance(const Value &owner, const Value &index, const Value 
 
 bool attachMaterialInstance(const Value &global, const Value &owner, const Value &index, const Value &current) {
     bool nullish = false, hasParent = false, hasOwner = false;
-    if (!materialSlotIsNullish(current, nullish)) return false;
+    if (!spriteSlotIsNullish(current, nullish)) return false;
     if (nullish) return true;
     if (!spritePropertyTruthy(current, "parent", hasParent)) return false;
     if (!hasParent) return true;
@@ -1305,7 +1313,7 @@ bool syncSpriteMaterial(se::State &state) {
     if (!hasCustomMaterial) {
         Value mask;
         bool absent = false;
-        if (!captureSpriteProperty(owner, "_mask", mask) || !materialSlotIsNullish(mask, absent)) return false;
+        if (!captureSpriteProperty(owner, "_mask", mask) || !spriteSlotIsNullish(mask, absent)) return false;
         if (!absent) {
             se::HandleObject maskType(se::Object::createArrayObject(1));
             if (!selectSpriteMethod(mask, "setType", method) || !maskType || !maskType->defineOwnProperty("0", Value(3)) ||
@@ -1315,6 +1323,83 @@ bool syncSpriteMaterial(se::State &state) {
     return syncMaterialViews(owner);
 }
 SE_BIND_FUNC(syncSpriteMaterial)
+
+uint32_t colorBitsToUint32(double number) {
+    constexpr double RANGE = 4294967296.0;
+    if (number >= 0 && number < RANGE) return static_cast<uint32_t>(number);
+    if (!std::isfinite(number)) return 0;
+    const double remainder = std::fmod(std::trunc(number), RANGE);
+    return static_cast<uint32_t>(remainder < 0 ? remainder + RANGE : remainder);
+}
+
+bool readColorOwner(const Value &binding, Value &owner, bool &absent) {
+    return captureSpriteProperty(binding, "owner", owner) && spriteSlotIsNullish(owner, absent);
+}
+
+bool syncColorChannels(const Value &binding) {
+    Value owner, backend, method, bits;
+    bool absent = false, hasBackend = false;
+    if (!readColorOwner(binding, owner, absent)) return false;
+    if (absent) return true;
+    if (!spritePropertyTruthy(owner, "_native", hasBackend)) return false;
+    if (!hasBackend) return true;
+    if (!captureSpriteProperty(binding, "owner", owner) || !captureSpriteProperty(owner, "_native", backend) ||
+        !selectSpriteMethod(backend, "getColorBits", method) ||
+        !captureSpritePublicCall(backend, method, frame.emptyArguments, bits)) return false;
+    se::HandleObject channel(se::Object::createArrayObject(1));
+    if (!channel) return false;
+    for (uint32_t i = 0; i < 4; ++i) {
+        Value bytes;
+        double value = 0;
+        const auto index = std::to_string(i);
+        if (!captureSpriteProperty(binding, "bytes", bytes) || !readSpriteNumber(bits, value)) return false;
+        const uint32_t packed = colorBitsToUint32(value);
+        if (!channel->defineOwnProperty("0", Value((packed >> (8 * i)) & 255U)) ||
+            !writeSpriteField(bytes, index.c_str(), Value(channel), spriteAccessors.raisePublicTypeError)) return false;
+    }
+    return true;
+}
+
+bool publishColorChannels(const Value &binding) {
+    Value bytes, owner, backend, method;
+    bool absent = false;
+    if (!captureSpriteProperty(binding, "bytes", bytes) || !readColorOwner(binding, owner, absent)) return false;
+    if (absent) return true;
+    if (!captureSpriteProperty(owner, "_native", backend) || !spriteSlotIsNullish(backend, absent)) return false;
+    if (absent) return true;
+    if (!selectSpriteMethod(backend, "setColorRGBA", method)) return false;
+    se::HandleObject channels(se::Object::createArrayObject(4));
+    if (!channels) return false;
+    for (uint32_t i = 0; i < 4; ++i) {
+        Value channel;
+        const auto index = std::to_string(i);
+        if (!captureSpriteProperty(bytes, index.c_str(), channel) || !copySpriteValue(channel, "0", Value(channels), index.c_str())) return false;
+    }
+    return invokeSpritePublicMethod(backend, method, Value(channels));
+}
+
+bool writeColorChannels(const Value &bindings, const Value &arguments) {
+    se::HandleObject bindingsSlot(se::Object::createArrayObject(1));
+    se::HandleObject color(se::Object::createArrayObject(1));
+    se::HandleObject source(se::Object::createArrayObject(1));
+    se::HandleObject channels(se::Object::createArrayObject(4));
+    Value method, binding, bytes;
+    if (!bindingsSlot || !color || !source || !channels ||
+        !bindingsSlot->defineOwnProperty("0", bindings) || !copySpriteValue(arguments, "0", Value(color), "0") ||
+        !copySpriteValue(arguments, "1", Value(source), "0") || !selectSpriteMethod(Value(bindingsSlot), "get", method) ||
+        !captureSpritePublicCall(Value(bindingsSlot), method, Value(color), binding) ||
+        !captureSpriteProperty(binding, "bytes", bytes) || !selectSpriteMethod(bytes, "set", method)) return false;
+    const char *channelsKeys[]{"r", "g", "b", "a"};
+    for (uint32_t i = 0; i < 4; ++i) {
+        Value channel;
+        const auto index = std::to_string(i);
+        if (!captureSpriteProperty(Value(source), channelsKeys[i], channel) ||
+            !copySpriteValue(channel, "0", Value(channels), index.c_str())) return false;
+    }
+    se::HandleObject values(se::Object::createArrayObject(1));
+    return values && values->defineOwnProperty("0", Value(channels)) &&
+           invokeSpritePublicMethod(bytes, method, Value(values)) && publishColorChannels(binding);
+}
 
 bool createSpritePublicFieldAccessor(const Value &metadata, const char *name, const char *field, const char *backend, bool getter, Value &result) {
     Value reader, callback, bound, handler;
@@ -1592,6 +1677,21 @@ bool installSpriteMaterialRefresh(const Value &prototype, const Value &descripto
 bool syncRendererMaterialViews(const Value &ownerSlot, bool (*raiseTypeError)(const char *)) {
     spriteAccessors.raisePublicTypeError = raiseTypeError;
     return syncMaterialViews(ownerSlot);
+}
+
+bool syncRendererColorView(const Value &bindingSlot, bool (*raiseTypeError)(const char *)) {
+    spriteAccessors.raisePublicTypeError = raiseTypeError;
+    return syncColorChannels(bindingSlot);
+}
+
+bool publishRendererColorView(const Value &bindingSlot, bool (*raiseTypeError)(const char *)) {
+    spriteAccessors.raisePublicTypeError = raiseTypeError;
+    return publishColorChannels(bindingSlot);
+}
+
+bool writeRendererColorView(const Value &bindings, const Value &arguments, bool (*raiseTypeError)(const char *)) {
+    spriteAccessors.raisePublicTypeError = raiseTypeError;
+    return writeColorChannels(bindings, arguments);
 }
 
 bool installSpriteCenterMethods(const Value &prototype, const Value &descriptors) {
