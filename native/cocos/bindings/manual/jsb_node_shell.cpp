@@ -30,10 +30,66 @@ se::Value hoveredPeer;
 bool nativeCleanup{false};
 void (*installListeners)(Node*){nullptr};
 
+// A view can refer back to its Node. Use a weak key so the state does
+// not keep an otherwise unreachable Node and its graph alive.
+struct NodeShellState {
+    se::Value map;
+    se::Value get;
+    se::Value set;
+    se::Value create;
+    se::Value reflectGet;
+    se::Value descriptor;
+    se::Value assign;
+    se::Value isExtensible;
+
+    bool initialize() {
+        auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
+        se::Value weakMap, object, reflect;
+        if (!global->getProperty("WeakMap", &weakMap) || !weakMap.isObject() ||
+            !global->getProperty("Object", &object) || !object.isObject() ||
+            !global->getProperty("Reflect", &reflect) || !reflect.isObject() ||
+            !reflect.toObject()->getProperty("get", &reflectGet) || !reflectGet.isObject() ||
+            !object.toObject()->getProperty("getOwnPropertyDescriptor", &descriptor) || !descriptor.isObject() ||
+            !object.toObject()->getProperty("assign", &assign) || !assign.isObject() ||
+            !object.toObject()->getProperty("isExtensible", &isExtensible) || !isExtensible.isObject() ||
+            !object.toObject()->getProperty("create", &create) || !create.isObject()) return false;
+        se::HandleObject storage(se::Object::createObjectWithConstructor(weakMap.toObject()));
+        if (!storage || !storage->getProperty("get", &get) || !storage->getProperty("set", &set)) return false;
+        map.setObject(storage, true);
+        return true;
+    }
+
+    bool read(se::Object *owner, const char *name, se::Value &value) const {
+        value.setUndefined();
+        se::Value fields;
+        if (!map.isObject()) return true;
+        return get.toObject()->call({se::Value(owner)}, map.toObject(), &fields) &&
+               (!fields.isObject() || readField(fields.toObject(), name, value));
+    }
+
+    bool write(se::Object *owner, const char *name, const se::Value &value) const {
+        const se::Value target(owner);
+        se::Value fields;
+        if (!get.toObject()->call({target}, map.toObject(), &fields)) return false;
+        if (!fields.isObject() && (!createTable(fields) || !set.toObject()->call({target, fields}, map.toObject()))) return false;
+        return fields.toObject()->defineOwnProperty(name, value);
+    }
+
+    bool createTable(se::Value &table) const {
+        return create.toObject()->call({se::Value::Null}, nullptr, &table) && table.isObject();
+    }
+
+    static bool readField(se::Object *fields, const char *name, se::Value &value) {
+        // These tables have null prototypes and only contain own data properties.
+        fields->getProperty(name, &value);
+        return true;
+    }
+};
+NodeShellState shell;
+
 v8::Local<v8::String> key(const char* name) {
     return v8::String::NewFromUtf8(v8::Isolate::GetCurrent(), name, v8::NewStringType::kInternalized).ToLocalChecked();
 }
-v8::Local<v8::Private> childrenKey() { return v8::Private::ForApi(v8::Isolate::GetCurrent(), key("cc.node-children")); }
 v8::Local<v8::Private> privateKey(const char* name) { return v8::Private::ForApi(v8::Isolate::GetCurrent(), key(name)); }
 v8::Local<v8::Value> jsValue(const se::Value& value) {
     auto* isolate = v8::Isolate::GetCurrent();
@@ -62,22 +118,38 @@ bool reportCaught(v8::TryCatch& catcher) {
     if (catcher.HasCaught()) catcher.ReThrow();
     return false;
 }
+bool reportChildrenWriteFailure(const se::Value &array, uint32_t index, bool writingLength, v8::TryCatch &catcher) {
+    if (!catcher.HasCaught()) {
+        se::Value descriptor, writable, length, extensible;
+        if ((writingLength || (shell.isExtensible.toObject()->call({array}, nullptr, &extensible) &&
+                               extensible.isBoolean() && extensible.toBoolean())) &&
+            shell.descriptor.toObject()->call({array, se::Value("length")}, nullptr, &descriptor) &&
+            descriptor.isObject() && descriptor.toObject()->getProperty("writable", &writable) &&
+            writable.isBoolean() && !writable.toBoolean() && descriptor.toObject()->getProperty("value", &length) &&
+            (writingLength || index >= length.toUint32())) {
+            // se can report a rejected index definition without raising the
+            // array-length error. A strict write to the read-only length raises it.
+            se::HandleObject source(se::Object::createPlainObject());
+            if (source && source->defineOwnProperty("length", length)) {
+                shell.assign.toObject()->call({array, se::Value(source)}, nullptr);
+            }
+        }
+    }
+    return reportCaught(catcher);
+}
 se::Object* wrapper(Node* node) {
     const auto* engine = se::ScriptEngine::getInstance();
     return node && se::NativePtrToObjectMap::isValid() && !engine->isInCleanup() && !engine->isGarbageCollecting()
                ? se::NativePtrToObjectMap::findFirst(node)
                : nullptr;
 }
-v8::Local<v8::Array> children(se::Object* owner, bool create) {
-    auto* isolate = v8::Isolate::GetCurrent();
-    const auto context = isolate->GetCurrentContext();
-    v8::Local<v8::Value> value;
-    const auto object = owner->_getJSObject();
-    if (object->GetPrivate(context, childrenKey()).ToLocal(&value) && value->IsArray()) return value.As<v8::Array>();
-    if (!create) return {};
-    auto array = v8::Array::New(isolate);
-    object->SetPrivate(context, childrenKey(), array).Check();
-    return array;
+bool ensureChildren(se::Object *owner, se::Value &value) {
+    if (!shell.read(owner, "children", value)) return false;
+    if (value.isObject()) return true;
+    se::HandleObject array(se::Object::createArrayObject(0));
+    if (!array) return false;
+    value.setObject(array);
+    return shell.write(owner, "children", value);
 }
 void setNodeReference(se::Object* owner, const char* name, Node* node) {
     se::Value value;
@@ -89,34 +161,23 @@ void setNodeReference(se::Object* owner, const char* name, Node* node) {
 bool getChildrenView(se::State& state) {
     auto* node = static_cast<Node*>(state.nativeThisObject());
     if (!node || !state.args().empty()) return false;
-    auto* isolate = v8::Isolate::GetCurrent();
-    v8::Local<v8::Value> cached;
-    if (state.thisObject()->_getJSObject()->GetPrivate(isolate->GetCurrentContext(), childrenKey()).ToLocal(&cached) && cached->IsNull()) {
-        state.rval().setNull();
-        return true;
-    }
-    const bool missing = children(state.thisObject(), false).IsEmpty();
-    auto array = children(state.thisObject(), true);
-    if (missing) synchronizeNativeChildren(node);
-    se::internal::jsToSeValue(v8::Isolate::GetCurrent(), array, &state.rval());
+    auto *owner = state.thisObject();
+    if (!shell.read(owner, "children", state.rval())) return false;
+    if (state.rval().isObject() || state.rval().isNull()) return true;
+    if (!ensureChildren(owner, state.rval())) return false;
+    synchronizeNativeChildren(node);
     return true;
 }
 SE_BIND_FUNC(getChildrenView)
 bool setChildrenView(se::State& state) {
     if (!state.nativeThisObject() || state.args().size() != 1 || (!state.args()[0].isNull() && (!state.args()[0].isObject() || !state.args()[0].toObject()->isArray()))) return false;
-    auto* isolate = v8::Isolate::GetCurrent();
-    const auto target = state.thisObject()->_getJSObject();
-    const auto value = jsValue(state.args()[0]);
-    return target->SetPrivate(isolate->GetCurrentContext(), childrenKey(), value).FromMaybe(false) &&
-           target->SetPrivate(isolate->GetCurrentContext(), privateKey("cc.node-pending-children"), value).FromMaybe(false);
+    return shell.write(state.thisObject(), "children", state.args()[0]) &&
+           shell.write(state.thisObject(), "pending", state.args()[0]);
 }
 SE_BIND_FUNC(setChildrenView)
 bool rememberProcessor(se::State& state) {
     if (state.args().size() != 1 || !state.args()[0].isObject()) return false;
-    auto* isolate = v8::Isolate::GetCurrent();
-    return state.thisObject()->_getJSObject()->SetPrivate(isolate->GetCurrentContext(),
-                                                          v8::Private::ForApi(isolate, key("cc.node-input-processor")), state.args()[0].toObject()->_getJSObject())
-        .FromMaybe(false);
+    return shell.write(state.thisObject(), "processor", state.args()[0]);
 }
 SE_BIND_FUNC(rememberProcessor)
 bool rememberViews(se::State& state) {
@@ -136,22 +197,20 @@ bool rememberViews(se::State& state) {
 SE_BIND_FUNC(rememberViews)
 bool shellState(se::State& state) {
     if (state.args().empty() || !state.args()[0].isNumber() || state.args().size() > 2) return false;
-    auto* isolate = v8::Isolate::GetCurrent();
-    const auto context = isolate->GetCurrentContext();
-    const auto owner = state.thisObject()->_getJSObject();
-    v8::Local<v8::Value> stored;
-    if (!owner->GetPrivate(context, privateKey("cc.node-shell-state")).ToLocal(&stored)) return false;
-    const auto index = state.args()[0].toUint32();
+    auto *owner = state.thisObject();
+    se::Value stored;
+    if (!shell.read(owner, "state", stored)) return false;
+    const auto index = std::to_string(state.args()[0].toUint32());
     if (state.args().size() == 1) {
-        if (!stored->IsObject()) return true;
-        v8::Local<v8::Value> value;
-        if (!stored.As<v8::Object>()->Get(context, index).ToLocal(&value)) return false;
-        se::internal::jsToSeValue(isolate, value, &state.rval());
-        return true;
+        return !stored.isObject() || shell.reflectGet.toObject()->call({stored, se::Value(index)}, nullptr, &state.rval());
     }
-    auto table = stored->IsObject() ? stored.As<v8::Object>() : v8::Object::New(isolate);
-    if (!stored->IsObject()) owner->SetPrivate(context, privateKey("cc.node-shell-state"), table).Check();
-    return table->CreateDataProperty(context, index, jsValue(state.args()[1])).FromMaybe(false);
+    if (!stored.isObject()) {
+        se::HandleObject table(se::Object::createPlainObject());
+        if (!table) return false;
+        stored.setObject(table);
+        if (!shell.write(owner, "state", stored)) return false;
+    }
+    return stored.toObject()->defineOwnProperty(index.c_str(), state.args()[1]);
 }
 SE_BIND_FUNC(shellState)
 bool hoveredNode(se::State& state) {
@@ -314,24 +373,23 @@ bool cleanProcessor(Node* node) {
         auto* isolate = v8::Isolate::GetCurrent();
         const auto context = isolate->GetCurrentContext();
         v8::TryCatch catcher(isolate);
-        v8::Local<v8::Value> processor;
-        if (!peer->_getJSObject()->GetPrivate(context, privateKey("cc.node-input-processor")).ToLocal(&processor)) {
+        se::Value view;
+        if (!shell.read(peer, "processor", view)) {
             return reportCaught(catcher);
         }
-        if (processor->IsObject()) {
-            se::Value view;
-            se::internal::jsToSeValue(isolate, processor, &view);
+        if (view.isObject()) {
+            const auto processor = view.toObject()->_getJSObject();
             bool handled;
             const bool completed = clean_native_pointer_processor(node, view.toObject(), handled);
             if (catcher.HasCaught()) return reportCaught(catcher);
             if (handled) return completed;
             for (auto* field : {"shouldHandleEventTouch", "shouldHandleEventMouse", "_dispatchingTouch"}) {
                 v8::Local<v8::Value> value;
-                if (!processor.As<v8::Object>()->Get(context, key(field)).ToLocal(&value)) {
+                if (!processor->Get(context, key(field)).ToLocal(&value)) {
                     return reportCaught(catcher);
                 }
                 if (value->BooleanValue(isolate)) {
-                    const bool completed = invokeHook(processor.As<v8::Object>(), legacyProcessorDestruct.toObject()->_getJSObject());
+                    const bool completed = invokeHook(processor, legacyProcessorDestruct.toObject()->_getJSObject());
                     if (catcher.HasCaught()) return reportCaught(catcher);
                     return completed;
                 }
@@ -359,10 +417,9 @@ bool destroyProcessor(se::State& state) {
 }
 SE_BIND_FUNC(destroyProcessor)
 bool shellReleased(se::State& state) {
-    auto* isolate = v8::Isolate::GetCurrent();
-    v8::Local<v8::Value> value;
-    if (!state.thisObject()->_getJSObject()->GetPrivate(isolate->GetCurrentContext(), privateKey("cc.node-shell-released")).ToLocal(&value)) return false;
-    state.rval().setBoolean(value->IsTrue());
+    se::Value value;
+    if (!shell.read(state.thisObject(), "released", value)) return false;
+    state.rval().setBoolean(value.isBoolean() && value.toBoolean());
     return true;
 }
 SE_BIND_FUNC(shellReleased)
@@ -430,22 +487,26 @@ bool getPendingNativeNodeChildrenView(Node* node, se::Value& value) {
     value.setUndefined();
     auto* owner = wrapper(node);
     if (!owner) return true;
-    auto* isolate = v8::Isolate::GetCurrent();
-    v8::Local<v8::Value> pending;
-    if (!owner->_getJSObject()->GetPrivate(isolate->GetCurrentContext(), privateKey("cc.node-pending-children")).ToLocal(&pending)) return false;
-    se::internal::jsToSeValue(isolate, pending, &value);
-    if (value.isObject()) value.setObject(value.toObject(), true);
+    se::Value pending;
+    if (!shell.read(owner, "pending", pending)) return false;
+    value = pending.isObject() ? se::Value(pending.toObject(), true) : pending;
     return true;
 }
 
 bool finishNativeNodeChildrenView(Node* node, const se::Value& value) {
     auto* owner = wrapper(node);
     if (!owner) return true;
-    auto* isolate = v8::Isolate::GetCurrent();
-    const auto context = isolate->GetCurrentContext();
-    v8::Local<v8::Value> pending;
-    if (!owner->_getJSObject()->GetPrivate(context, privateKey("cc.node-pending-children")).ToLocal(&pending)) return false;
-    return !pending->StrictEquals(jsValue(value)) || owner->_getJSObject()->SetPrivate(context, privateKey("cc.node-pending-children"), v8::Undefined(isolate)).FromMaybe(false);
+    se::Value pending;
+    if (!shell.read(owner, "pending", pending)) return false;
+    const bool same = pending.isObject() ? value.isObject() && pending.toObject()->strictEquals(value.toObject())
+                                        : pending.getType() == value.getType();
+    return !same || shell.write(owner, "pending", se::Value::Undefined);
+}
+
+bool getNativeNodeProcessor(Node* node, se::Value& value) {
+    value.setUndefined();
+    auto *owner = wrapper(node);
+    return !owner || shell.read(owner, "processor", value);
 }
 
 bool initializeNativeNodeShell(se::Object* object) {
@@ -456,7 +517,8 @@ bool initializeNativeNodeShell(se::Object* object) {
     const auto context = isolate->GetCurrentContext();
     const auto target = object->_getJSObject();
     // Publish the owning array before recursively exposing parents or children.
-    children(object, true);
+    se::Value childView;
+    if (!ensureChildren(object, childView)) return false;
     for (size_t i = 0; i < runtimeGetters.size(); ++i) {
         target->SetAccessorProperty(key(runtimeFields[i]), runtimeGetters[i].toObject()->_getJSObject().As<v8::Function>());
     }
@@ -489,24 +551,26 @@ bool synchronizeNativeChildren(Node* node) {
     if (!owner) return true;
     se::AutoHandleScope scope;
     se::Value retained(owner, true);
-    auto array = children(owner, true);
-    auto* isolate = v8::Isolate::GetCurrent();
-    const auto context = isolate->GetCurrentContext();
-    v8::TryCatch catcher(isolate);
+    v8::TryCatch catcher(v8::Isolate::GetCurrent());
+    se::Value array;
+    if (!ensureChildren(owner, array)) return reportCaught(catcher);
     // A native mutation supersedes a staged serialization view, including
     // when publishing into a frozen script array subsequently fails.
-    if (!owner->_getJSObject()->SetPrivate(context, privateKey("cc.node-pending-children"), v8::Undefined(isolate)).FromMaybe(false)) return reportCaught(catcher);
+    if (!shell.write(owner, "pending", se::Value::Undefined)) return reportCaught(catcher);
     uint32_t index = 0;
     for (const auto& child : node->getChildren()) {
         se::Value value;
         native_ptr_to_seval(child.get(), &value);
-        if (!array->CreateDataProperty(context, index++, jsValue(value)).FromMaybe(false)) return reportCaught(catcher);
+        const auto name = std::to_string(index++);
+        if (!array.toObject()->defineOwnProperty(name.c_str(), value)) {
+            return reportChildrenWriteFailure(array, index - 1, false, catcher);
+        }
     }
     // The array's own length is data, never an inherited setter. Defining it
     // directly also avoids V8's generic Set builtin during native mutations.
-    if (!array->DefineOwnProperty(context, key("length"), v8::Integer::NewFromUnsigned(isolate, index),
-                                  static_cast<v8::PropertyAttribute>(v8::DontEnum | v8::DontDelete))
-             .FromMaybe(false)) return reportCaught(catcher);
+    if (!array.toObject()->defineOwnProperty("length", se::Value(index), true, false, false)) {
+        return reportChildrenWriteFailure(array, index, true, catcher);
+    }
     return true;
 }
 void synchronizeNativeParent(Node* node) {
@@ -528,25 +592,22 @@ bool notifyNativeInputOrder(Node* node) {
     se::AutoHandleScope scope;
     auto* isolate = v8::Isolate::GetCurrent();
     const auto context = isolate->GetCurrentContext();
-    v8::Local<v8::Value> processor, method;
-    if (!owner->_getJSObject()->GetPrivate(context, v8::Private::ForApi(isolate, key("cc.node-input-processor"))).ToLocal(&processor)) return false;
-    if (!processor->IsObject()) return true;
-    if (!processor.As<v8::Object>()->Get(context, key("onUpdatingSiblingIndex")).ToLocal(&method)) return false;
-    if (method->StrictEquals(defaultOrderMethod.toObject()->_getJSObject())) return true;
+    v8::Local<v8::Value> method;
     se::Value value, result;
-    se::internal::jsToSeValue(isolate, processor, &value);
+    if (!shell.read(owner, "processor", value)) return false;
+    if (!value.isObject()) return true;
+    if (!value.toObject()->_getJSObject()->Get(context, key("onUpdatingSiblingIndex")).ToLocal(&method)) return false;
+    if (method->StrictEquals(defaultOrderMethod.toObject()->_getJSObject())) return true;
     return orderCallback.toObject()->call({value}, nullptr, &result) && result.isBoolean() && result.toBoolean();
 }
 void releaseNativeNodeShell(Node* node) {
     auto* owner = wrapper(node);
     if (!owner || !hasNativeNodeShell()) return;
     se::AutoHandleScope scope;
-    auto* isolate = v8::Isolate::GetCurrent();
-    const auto context = isolate->GetCurrentContext();
-    owner->_getJSObject()->SetPrivate(context, childrenKey(), v8::Null(isolate)).Check();
-    owner->_getJSObject()->DeletePrivate(context, v8::Private::ForApi(isolate, key("cc.node-input-processor"))).Check();
-    owner->_getJSObject()->DeletePrivate(context, privateKey("cc.node-shell-state")).Check();
-    owner->_getJSObject()->SetPrivate(context, privateKey("cc.node-shell-released"), v8::True(isolate)).Check();
+    shell.write(owner, "children", se::Value::Null);
+    shell.write(owner, "processor", se::Value::Undefined);
+    shell.write(owner, "state", se::Value::Undefined);
+    shell.write(owner, "released", se::Value(true));
 }
 bool destroyNativeNodeInput(Node* node) {
     auto* owner = wrapper(node);
@@ -556,16 +617,18 @@ bool destroyNativeNodeInput(Node* node) {
         auto* isolate = v8::Isolate::GetCurrent();
         const auto context = isolate->GetCurrentContext();
         v8::TryCatch catcher(isolate);
-        v8::Local<v8::Value> processor, method;
-        if (!owner->_getJSObject()->GetPrivate(context, privateKey("cc.node-input-processor")).ToLocal(&processor)) {
+        v8::Local<v8::Value> method;
+        se::Value view;
+        if (!shell.read(owner, "processor", view)) {
             return reportCaught(catcher);
         }
-        if (processor->IsObject()) {
-            if (!processor.As<v8::Object>()->Get(context, key("destroy")).ToLocal(&method)) {
+        if (view.isObject()) {
+            const auto processor = view.toObject()->_getJSObject();
+            if (!processor->Get(context, key("destroy")).ToLocal(&method)) {
                 return reportCaught(catcher);
             }
             if (!method->StrictEquals(processorDestructMethod.toObject()->_getJSObject())) {
-                const bool completed = invokeHook(processor.As<v8::Object>(), method);
+                const bool completed = invokeHook(processor, method);
                 if (catcher.HasCaught()) return reportCaught(catcher);
                 return completed;
             }
@@ -585,7 +648,7 @@ bool destructNativeNodeShell(Node* node) {
     const auto context = isolate->GetCurrentContext();
     v8::TryCatch catcher(isolate);
     const auto target = owner->_getJSObject();
-    target->DeletePrivate(context, privateKey("cc.node-shell-state")).Check();
+    if (!shell.write(owner, "state", se::Value::Undefined)) return reportCaught(catcher);
     v8::Local<v8::Value> method;
     if (!target->Get(context, key("destruct")).ToLocal(&method)) {
         return reportCaught(catcher);
@@ -609,6 +672,7 @@ bool destructNativeNodeShell(Node* node) {
     return true;
 }
 bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
+    if (!shell.initialize()) return false;
     installListeners = listeners;
     Node::setChildrenViewObserver(synchronizeNativeChildren);
     Director::getInstance()->getPointerEvents().setHoverObserver([](Node* node) {
@@ -634,6 +698,7 @@ bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
         hoveredPeer.setUndefined();
         nativeCleanup = false;
         installListeners = nullptr;
+        shell = {};
     });
     const bool installed = nodeClass->defineFunction("_installNativeShell", _SE(installShell)) && nodeClass->defineFunction("_hoveredNode", _SE(hoveredNode)) && __jsb_cc_Node_proto->defineFunction("_getChildrenView", _SE(getChildrenView)) && __jsb_cc_Node_proto->defineFunction("_rememberShellProcessor", _SE(rememberProcessor)) && __jsb_cc_Node_proto->defineFunction("_rememberShellViews", _SE(rememberViews)) && __jsb_cc_Node_proto->defineFunction("_shellState", _SE(shellState)) && __jsb_cc_Node_proto->defineFunction("_destructShell", _SE(destructFields)) && __jsb_cc_Node_proto->defineFunction("_destroyShellProcessor", _SE(destroyProcessor)) && __jsb_cc_Node_proto->defineFunction("_isShellReleased", _SE(shellReleased)) && __jsb_cc_Node_proto->defineFunction("_setChildrenView", _SE(setChildrenView));
     if (!installed) return false;
@@ -654,6 +719,7 @@ bool registerNativeNodeShell(se::Object*, void (*)(Node*)) { return false; }
 bool synchronizeNativeChildren(Node*) { return true; }
 bool getPendingNativeNodeChildrenView(Node*, se::Value&) { return false; }
 bool finishNativeNodeChildrenView(Node*, const se::Value&) { return false; }
+bool getNativeNodeProcessor(Node*, se::Value&) { return false; }
 void synchronizeNativeParent(Node*) {}
 void synchronizeNativeScene(Node*) {}
 bool notifyNativeInputOrder(Node*) { return true; }

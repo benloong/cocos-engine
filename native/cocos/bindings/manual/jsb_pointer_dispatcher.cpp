@@ -14,6 +14,7 @@
     #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_node_events.h"
+    #include "bindings/manual/jsb_node_shell.h"
     #include "bindings/manual/jsb_pointer_touch_state.h"
     #include "bindings/manual/jsb_touch.h"
     #include "bindings/manual/jsb_touch_manager.h"
@@ -320,12 +321,10 @@ bool finishTouchEnd(Registry::Event& event) {
     return write(view.toObject()->_getJSObject(), "_hitTestWorldPoint", value);
 }
 Object processorObject(cc::Node* node) {
-    const auto peer = nodeObject(node);
-    if (peer.IsEmpty()) return {};
-    Value value;
-    auto* isolate = v8::Isolate::GetCurrent();
-    if (!peer->GetPrivate(isolate->GetCurrentContext(), v8::Private::ForApi(isolate, key("cc.node-input-processor"))).ToLocal(&value)) return {};
-    return value->IsObject() ? value.As<v8::Object>() : Object();
+    se::Value value;
+    return cc::bindings::getNativeNodeProcessor(node, value) && value.isObject()
+               ? value.toObject()->_getJSObject()
+               : Object();
 }
 bool deliverPointer(Registry::Event& event, cc::Node* node) {
     const auto peer = nodeObject(node), processor = processorObject(node);
