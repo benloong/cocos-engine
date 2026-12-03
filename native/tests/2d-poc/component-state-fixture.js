@@ -8,6 +8,13 @@ function installComponentStateObserver(override) {
             if (override) args[1].componentState.nativeFlagAccessors = false;
             if (override) {
                 const proto = args[1].componentState.nativeNamespace.Component.prototype, selected = proto.isEnabled;
+                const namespace = args[1].componentState.nativeNamespace;
+                args[1].componentState.nativeNamespace = new Proxy(namespace, {
+                    get(target, key, receiver) {
+                        if (key === 'Component' && state.borrowedPrototype !== undefined) return { prototype: state.borrowedPrototype };
+                        return Reflect.get(target, key, receiver);
+                    },
+                });
                 Object.defineProperty(proto, 'isEnabled', { configurable: true, writable: true, value: function (...values) {
                     ++state.reads; return Reflect.apply(selected, this, values);
                 } });
@@ -149,6 +156,71 @@ function installComponentStateFixture(cc, mode, override, accessorsOnly) {
                 }
                 const absent = attempt('primitiveInstallNullReceiver', () => state.helpers.installBoundState(null)).error;
                 check(absent instanceof TypeError && absent.message === 'Cannot convert undefined or null to object', 'null borrowed installer receiver');
+                const receiver = {}, key = Symbol('borrowed method'), argument = large + 1n;
+                const restore = [];
+                let descriptors, owner = symbol;
+                const replace = (object, name, property) => {
+                    const previous = descriptor(object, name);
+                    restore.push(() => {
+                        if (previous) define(object, name, previous);
+                        else Reflect.deleteProperty(object, name);
+                    });
+                    define(object, name, { configurable: true, ...property });
+                };
+                try {
+                    replace(state, 'borrowedPrototype', { value: large });
+                    replace(Object, 'defineProperties', { value(target, props) {
+                        if (target !== argument) return Reflect.apply(defineMany.value, this, [target, props]);
+                        descriptors = props;
+                        return target;
+                    } });
+                    replace(Object, 'defineProperty', { value(target, name, prop) {
+                        return target === argument ? target : Reflect.apply(defineOne.value, this, [target, name, prop]);
+                    } });
+                    replace(BigInt.prototype, 'getNode', { get() {
+                        'use strict';
+                        check(this === large, 'raw native prototype receiver');
+                        return function () { check(this === receiver, 'borrowed node method receiver'); return owner; };
+                    } });
+                    replace(BigInt.prototype, 'isEnabled', { get() {
+                        'use strict';
+                        check(this === large, 'raw enabled prototype receiver');
+                        return key;
+                    } });
+                    replace(Symbol.prototype, 'call', { get() {
+                        'use strict';
+                        check(this === key, 'raw method .call lookup receiver');
+                        return function (target) {
+                            'use strict';
+                            check(this === key && target === receiver && arguments.length === 1, 'raw method .call invocation');
+                            return large;
+                        };
+                    } });
+                    replace(BigInt.prototype, 'setEnabled', { get() {
+                        'use strict';
+                        check(this === large, 'raw setter prototype receiver');
+                        return function (value) {
+                            check(this === receiver && value === large && arguments.length === 1, 'raw coerced enable payload');
+                        };
+                    } });
+                    call('compatAccessorsInstall', () => state.helpers.installBoundState(argument));
+                    check(descriptors && descriptors.node && descriptors._enabled, 'compat descriptors installed');
+                    check(call('compatNodeGet', () => descriptors.node.get.call(receiver)) === symbol, 'compat raw node result');
+                    call('compatNodeSet', () => descriptors.node.set.call(receiver, symbol));
+                    const conflict = attempt('compatNodeConflict', () => descriptors.node.set.call(receiver, large)).error;
+                    check(conflict instanceof Error && conflict.message === 'Cannot reassign a mounted Component.node', 'compat node conflict');
+                    owner = null;
+                    check(call('compatNodeRestoredGet', () => descriptors.node.get.call(receiver)) === symbol, 'compat restored node result');
+                    check(call('compatEnabledGet', () => descriptors._enabled.get.call(receiver)) === large, 'compat raw enabled result');
+                    replace(globalThis, 'Boolean', { value(value) {
+                        check(value === symbol, 'compat raw Boolean argument');
+                        return large;
+                    } });
+                    call('compatEnabledSet', () => descriptors._enabled.set.call(receiver, symbol));
+                    cases.compatAccessors = true;
+                } finally {
+                    while (restore.length) restore.pop()();
+                }
             }
             const activation = jsb.Node._componentActivation;
             try {

@@ -196,17 +196,11 @@ enum Method { FIELD,
               SCENE_GLOBAL_GET,
               SCENE_GLOBAL_SET,
               SCENE_RENDER_GET,
-              COMPONENT_NODE_GET,
-              COMPONENT_NODE_SET,
-              COMPONENT_ENABLED_GET,
-              COMPONENT_ENABLED_SET,
               RICH_PRE_DESTROY,
               LABEL_PRE_DESTROY,
               RICH_LISTEN_ADD,
               RICH_LISTEN_REMOVE,
               RICH_LISTEN_CHANGE,
-              COMPONENT_EFFECTIVE_GET,
-              COMPONENT_EFFECTIVE_SET,
               UI_CTOR,
               CONTROL_COLOR_GET,
               CONTROL_COLOR_SET,
@@ -1126,11 +1120,6 @@ bool booleanValue(Value value, Value& result) {
 bool selectComponentCall(Value native, const char* name, Value& method, Value& invoker) {
     return get(native, name, method) && get(method, "call", invoker);
 }
-bool projectComponentAccessor(const cc::bindings::ComponentAccessorValue& value, Value& result) {
-    if (value.captured) return get(js(value.value), "0", result);
-    se::internal::seToJsValue(isolate(), value.value, &result);
-    return true;
-}
 bool invokeCall(Value method, Value invoker, Value receiver, Arguments arguments, Value& result) {
     if (invoker->StrictEquals(js(callBuiltin))) return call(method, receiver, arguments, result);
     arguments.insert(arguments.begin(), receiver);
@@ -1265,45 +1254,7 @@ bool copyEnumerable(Value source, Object target) {
     return true;
 }
 const cc::bindings::ComponentStateOperations& componentStateOperations() {
-    using Property = cc::bindings::ComponentStateProperty;
     static const cc::bindings::ComponentStateOperations operations{
-        [](Property kind, const se::Value& native, const se::Value* nativeSlot, se::Value& getter, se::Value& setter) {
-            Method read, write;
-            Arguments captures;
-            switch (kind) {
-                case Property::NODE:
-                    read = COMPONENT_NODE_GET;
-                    write = COMPONENT_NODE_SET;
-                    break;
-                case Property::LOCAL_ENABLED:
-                    read = COMPONENT_ENABLED_GET;
-                    write = COMPONENT_ENABLED_SET;
-                    break;
-                case Property::OBJECT_FLAGS:
-                    return false;
-                case Property::ENABLED:
-                    read = COMPONENT_EFFECTIVE_GET;
-                    write = COMPONENT_EFFECTIVE_SET;
-                    break;
-            }
-            if (kind == Property::NODE || kind == Property::LOCAL_ENABLED) {
-                Value prototype;
-                if (nativeSlot) {
-                    if (!js(*nativeSlot).As<v8::Object>()->Get(context(), 0).ToLocal(&prototype)) return false;
-                } else {
-                    prototype = js(native);
-                }
-                captures.emplace_back(prototype);
-            }
-            Value getMethod, setMethod;
-            if (!getter.isObject()) {
-                if (!make(read, "get", 0, captures, getMethod)) return false;
-                root(getMethod, getter);
-            }
-            if (!make(write, "set", 1, captures, setMethod)) return false;
-            root(setMethod, setter);
-            return true;
-        },
         fail,
         error,
         [](const se::Value& arguments) { return activateComponent(arguments); },
@@ -8552,16 +8503,9 @@ bool prefabNativeField(Value receiver, Value name, cc::Prefab::CacheNativeField 
         if (!setter->IsFunction()) return false;
         se::Value function, prototype;
         root(setter, function);
-        if (!cc::bindings::getLocalEnabledSetterPrototype(function, prototype)) return false;
-        Value native, method, invoker, boolean;
-        if (prototype.isObject()) {
-            native = js(prototype);
-        } else {
-            Value data, kind;
-            if (!tagged(setter, data) || !data->IsArray() || !get(data, "0", kind) ||
-                !kind->StrictEquals(v8::Integer::New(isolate(), COMPONENT_ENABLED_SET)) || !get(data, "1", native)) return false;
-        }
-        return passiveProperty(native, key("setEnabled"), "value", method) && isComponentSetter(method) &&
+        if (!cc::bindings::getLocalEnabledSetterPrototype(function, prototype) || !prototype.isObject()) return false;
+        Value method, invoker, boolean;
+        return passiveProperty(js(prototype), key("setEnabled"), "value", method) && isComponentSetter(method) &&
                passiveProperty(method, key("call"), "value", invoker) && invoker->StrictEquals(js(callBuiltin)) &&
                passiveProperty(context()->Global(), key("Boolean"), "value", boolean) && boolean->StrictEquals(js(booleanBuiltin));
     }
@@ -11470,80 +11414,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     }
     if (kind == COMPONENT_DESTROY || kind == COMPONENT_DESTROY_IMMEDIATE) return input("_requestDestruction", {receiver, v8::Boolean::New(isolate(), kind == COMPONENT_DESTROY_IMMEDIATE)}, kind == COMPONENT_DESTROY ? result : ignored);
     if (kind == COMPONENT_PRE_DESTROY) return true;
-    if (kind == COMPONENT_NODE_GET || kind == COMPONENT_NODE_SET) {
-        if (!capture(1, value)) return false;
-        if (receiver->IsObject() && value->IsObject()) {
-            se::Value native, target, slot;
-            root(value, native);
-            root(receiver, target);
-            if (kind == COMPONENT_NODE_GET) {
-                cc::bindings::ComponentAccessorValue owner;
-                return cc::bindings::getComponentNode(componentState, native, target, owner, fail) && projectComponentAccessor(owner, result);
-            }
-            const auto args = v8::Array::New(isolate(), 1);
-            if (!args->CreateDataProperty(context(), 0, arg(0)).FromMaybe(false)) return false;
-            root(args, slot);
-            return cc::bindings::setComponentNode(componentState, native, target, slot, fail, error);
-        }
-        if (!componentCall(value, "getNode", receiver, {}, other)) return false;
-        if (kind == COMPONENT_NODE_GET) {
-            if (truth(other)) {
-                result = other;
-                return true;
-            }
-            if (!get(js(componentState), "restoredNodes", value) || !dynamic(value, "get", {receiver}, result)) return false;
-            if (!truth(result)) result = v8::Null(isolate());
-            return true;
-        }
-        if (truth(other) && !arg(0)->StrictEquals(other)) return error("Cannot reassign a mounted Component.node");
-        if (!get(js(componentState), "restoredNodes", value)) return false;
-        return dynamic(value, truth(arg(0)) ? "set" : "delete", truth(arg(0)) ? Arguments{receiver, arg(0)} : Arguments{receiver}, ignored);
-    }
-    if (kind == COMPONENT_ENABLED_GET) {
-        if (!capture(1, value)) return false;
-        if (receiver->IsObject() && value->IsObject()) {
-            se::Value native, target;
-            root(value, native);
-            root(receiver, target);
-            cc::bindings::ComponentAccessorValue enabled;
-            return cc::bindings::getLocalComponentEnabled(native, target, enabled, fail) && projectComponentAccessor(enabled, result);
-        }
-        return componentCall(value, "isEnabled", receiver, {}, result);
-    }
-    if (kind == COMPONENT_EFFECTIVE_GET && receiver->IsObject()) {
-        se::Value target;
-        root(receiver, target);
-        cc::bindings::ComponentAccessorValue enabled;
-        return cc::bindings::getComponentEnabled(target, false, enabled, fail) && projectComponentAccessor(enabled, result);
-    }
-    if (kind == COMPONENT_ENABLED_SET) {
-        if (!capture(1, value)) return false;
-        if (receiver->IsObject() && value->IsObject()) {
-            se::Value native, target, supplied;
-            const auto args = v8::Array::New(isolate(), 1);
-            if (!args->CreateDataProperty(context(), 0, arg(0)).FromMaybe(false)) return false;
-            root(value, native);
-            root(receiver, target);
-            root(args, supplied);
-            return cc::bindings::setLocalComponentEnabled(native, target, supplied, fail);
-        }
-        Value invoker;
-        return selectComponentCall(value, "setEnabled", method, invoker) && booleanValue(arg(0), other) && invokeCall(method, invoker, receiver, {other}, ignored);
-    }
-    if (kind == COMPONENT_EFFECTIVE_GET) return get(receiver, "_enabled", result);
-    if (kind == COMPONENT_EFFECTIVE_SET) {
-        if (receiver->IsObject()) {
-            se::Value target, supplied, activation;
-            const auto args = v8::Array::New(isolate(), 1);
-            if (!args->CreateDataProperty(context(), 0, arg(0)).FromMaybe(false)) return false;
-            root(receiver, target);
-            root(args, supplied);
-            if (!cc::bindings::prepareComponentEnabledWrite(target, supplied, activation, fail)) return false;
-            return !activation.isObject() || activateComponent(activation);
-        }
-        if (!get(receiver, "_enabled", value)) return false;
-        return value->StrictEquals(arg(0)) || (booleanValue(arg(0), other) && activateComponent(receiver, other, true));
-    }
     if (kind == UI_CTOR) {
         Value setup, type;
         if (!capture(3, setup) || !get(setup, "name", type)) return false;

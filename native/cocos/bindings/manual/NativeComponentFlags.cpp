@@ -34,7 +34,8 @@ struct StateGetterHandler {
     se::Value handler;
 };
 
-enum class StateGetter { NODE, LOCAL_ENABLED, ENABLED, OBJECT_FLAGS, HIERARCHY, LIFECYCLE };
+enum class StateGetter { NODE, LOCAL_ENABLED, ENABLED, OBJECT_FLAGS, HIERARCHY, LIFECYCLE, RAW_NODE, RAW_LOCAL_ENABLED };
+enum class ComponentStateProperty { NODE, LOCAL_ENABLED, OBJECT_FLAGS, ENABLED, RAW_NODE, RAW_LOCAL_ENABLED };
 
 struct FlagAccessors {
     se::Value generated;
@@ -165,6 +166,9 @@ bool readProperty(const se::Value &owner, const char *name, se::Value &result) {
 
 using se::Value;
 
+bool captureStrictProperty(const Value &owner, const char *name, Value &result,
+                           bool (*raiseTypeError)(const char *));
+
 bool readCall(const Value &method, const Value &slot, Value &invoker) {
     if (method.isObject() || method.isNull()) return readProperty(method, "call", invoker);
     if (method.isUndefined()) {
@@ -187,9 +191,16 @@ bool captureCall(const Value &method, const Value &receiver, const Value &args, 
 }
 
 bool readComponentGetter(ComponentGetter &getter, const Value &native, const Value &receiver,
-                         ComponentAccessorValue &result, bool (*raiseTypeError)(const char *)) {
+                         ComponentAccessorValue &result, bool (*raiseTypeError)(const char *),
+                         const Value *nativeSlot = nullptr) {
     Value reader, method, methodSlot, invoker;
-    if (!native.toObject()->isProxy()) {
+    if (nativeSlot) {
+        Value callSlot;
+        if (!captureStrictProperty(*nativeSlot, getter.name, methodSlot, raiseTypeError) ||
+            !methodSlot.toObject()->getArrayElement(0, &method) ||
+            !captureStrictProperty(methodSlot, "call", callSlot, raiseTypeError) ||
+            !callSlot.toObject()->getArrayElement(0, &invoker)) return false;
+    } else if (!native.toObject()->isProxy()) {
         // Read an own object-valued data property directly. Other cases keep
         // the original method value in a VM slot.
         Value descriptor, data;
@@ -198,7 +209,7 @@ bool readComponentGetter(ComponentGetter &getter, const Value &native, const Val
             (!accessors.hasOwn.toObject()->call({Value("value")}, descriptor.toObject(), &data) ||
              (data.isBoolean() && data.toBoolean() && !descriptor.toObject()->getProperty("value", &method)))) return false;
     }
-    if (!method.isObject()) {
+    if (!nativeSlot && !method.isObject()) {
         if (getter.lookupOwner.isObject() && native.toObject()->strictEquals(getter.lookupOwner.toObject())) {
             reader = getter.reader;
         } else {
@@ -211,7 +222,7 @@ bool readComponentGetter(ComponentGetter &getter, const Value &native, const Val
         if (!accessors.captureValue.toObject()->call({reader}, nullptr, &methodSlot) ||
             !methodSlot.toObject()->getArrayElement(0, &method)) return false;
     }
-    if (!readCall(method, methodSlot, invoker)) return false;
+    if (!nativeSlot && !readCall(method, methodSlot, invoker)) return false;
     const bool originalCall = invoker.isObject() && invoker.toObject()->strictEquals(accessors.callFunction.toObject());
     if (originalCall && method.isObject() && getter.generated.isObject() &&
         method.toObject()->strictEquals(getter.generated.toObject())) {
@@ -392,6 +403,16 @@ bool makeStrictCall(const Value &method, const Value &receiverSlot, const Value 
     return true;
 }
 
+bool makeRestoredStateCall(const Value &state, const char *name, const Value &arguments, Value &invocation,
+                           bool (*raiseTypeError)(const char *)) {
+    Value map, slot, method;
+    if (!captureProperty(state, "restoredNodes", map) ||
+        !captureStrictProperty(map, name, slot, raiseTypeError) ||
+        !slot.toObject()->getArrayElement(0, &method)) return false;
+    if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+    return makeStrictCall(method, map, arguments, invocation);
+}
+
 bool prepareLegacyFlagCall(const Value &receiver, const Value *value, Value &result) {
     const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
     Value ns, node, slot, method;
@@ -457,18 +478,23 @@ bool prepareStateGetter(se::State &s) {
     if (!packet->getProperty("kind", &kind)) return false;
     const auto property = static_cast<StateGetter>(kind.toUint32());
     if (property != StateGetter::HIERARCHY && !readAccessorReceiver(args[3], receiver)) return false;
+    const auto raiseTypeError = accessors.stateOperations ? accessors.stateOperations->raiseTypeError : raiseAccessorTypeError;
     ComponentAccessorValue value;
     switch (property) {
         case StateGetter::NODE:
+        case StateGetter::RAW_NODE:
             if (!packet->getProperty("native", &native) || !packet->getProperty("state", &state) ||
-                !getComponentNode(state, native, receiver, value, raiseAccessorTypeError)) return false;
+                !getComponentNode(state, native, receiver, value, raiseTypeError,
+                                  property == StateGetter::RAW_NODE ? &native : nullptr)) return false;
             break;
         case StateGetter::LOCAL_ENABLED:
+        case StateGetter::RAW_LOCAL_ENABLED:
             if (!packet->getProperty("native", &native) ||
-                !getLocalComponentEnabled(native, receiver, value, raiseAccessorTypeError)) return false;
+                !getLocalComponentEnabled(native, receiver, value, raiseTypeError,
+                                          property == StateGetter::RAW_LOCAL_ENABLED ? &native : nullptr)) return false;
             break;
         case StateGetter::ENABLED:
-            if (!getComponentEnabled(receiver, false, value, raiseAccessorTypeError)) return false;
+            if (!getComponentEnabled(receiver, false, value, raiseTypeError)) return false;
             break;
         case StateGetter::OBJECT_FLAGS:
             return prepareLegacyFlagCall(receiver, nullptr, s.rval());
@@ -516,11 +542,15 @@ bool prepareStateSetter(se::State &s) {
     const auto &operations = *accessors.stateOperations;
     switch (property) {
         case Property::NODE:
+        case Property::RAW_NODE:
             return packet->getProperty("native", &native) && packet->getProperty("state", &state) &&
-                   setComponentNode(state, native, receiver, first, operations.raiseTypeError, operations.raiseError);
+                   setComponentNode(state, native, receiver, first, operations.raiseTypeError, operations.raiseError,
+                                    property == Property::RAW_NODE ? &native : nullptr);
         case Property::LOCAL_ENABLED:
+        case Property::RAW_LOCAL_ENABLED:
             return packet->getProperty("native", &native) &&
-                   setLocalComponentEnabled(native, receiver, first, operations.raiseTypeError);
+                   setLocalComponentEnabled(native, receiver, first, operations.raiseTypeError,
+                                            property == Property::RAW_LOCAL_ENABLED ? &native : nullptr);
         case Property::ENABLED: {
             Value activation;
             return prepareComponentEnabledWrite(receiver, first, activation, operations.raiseTypeError) &&
@@ -566,9 +596,19 @@ bool createStateSetterHandler(ComponentStateProperty kind, const Value &state, c
            handler.toObject()->defineOwnProperty("apply", Value(prepare));
 }
 
+bool instantiateStateSetter(const Value &handler, Value &setter) {
+    Value target;
+    if (!bindTarget(accessors.setterTarget, target) ||
+        !target.toObject()->defineOwnProperty("name", Value("set"), false, false, true)) return false;
+    se::HandleObject proxy(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {target, handler}));
+    if (!proxy) return false;
+    setter.setObject(proxy, true);
+    return true;
+}
+
 bool createStateSetter(ComponentStateProperty kind, const Value &state, const Value &native, Value &setter) {
     auto &entry = accessors.stateSetterHandlers[static_cast<size_t>(kind)];
-    Value handler, target;
+    Value handler;
     const bool sameNative = native.isObject() && entry.native.isObject()
                                 ? native.toObject()->strictEquals(entry.native.toObject())
                                 : native.isUndefined() && entry.native.isUndefined();
@@ -578,13 +618,9 @@ bool createStateSetter(ComponentStateProperty kind, const Value &state, const Va
         if (!createStateSetterHandler(kind, state, native, handler)) return false;
         if (!entry.handler.isObject()) entry = {state, native, handler};
     }
-    if (!bindTarget(accessors.setterTarget, target) ||
-        !target.toObject()->defineOwnProperty("name", Value("set"), false, false, true)) return false;
-    se::HandleObject proxy(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {target, handler}));
-    if (!proxy) return false;
-    setter.setObject(proxy, true);
-    return kind != ComponentStateProperty::LOCAL_ENABLED ||
-           accessors.weakSet.toObject()->call({setter, native}, accessors.localEnabledSetters.toObject());
+    return instantiateStateSetter(handler, setter) &&
+           (kind != ComponentStateProperty::LOCAL_ENABLED ||
+            accessors.weakSet.toObject()->call({setter, native}, accessors.localEnabledSetters.toObject()));
 }
 
 bool createProjectedGetterHandler(const Value &call, Value &handler) {
@@ -646,24 +682,23 @@ bool testProperty(const se::Value &owner, const char *name, bool &enabled) {
     return true;
 }
 
-bool makeStateDescriptor(ComponentStateProperty kind, const Value &state, const Value &native, bool enumerable,
-                         const ComponentStateOperations &operations, se::Value &result) {
-    using Property = ComponentStateProperty;
-    const bool useNativeSetter = kind == Property::ENABLED || native.isObject();
+bool makeStateDescriptorValue(const Value &getter, const Value &setter, bool enumerable, Value &result) {
     se::HandleObject descriptor(se::Object::createPlainObject());
-    se::Value getter, setter;
-    if (!descriptor ||
-        (kind == ComponentStateProperty::NODE && !createStateGetter(StateGetter::NODE, state, native, getter)) ||
-        (kind == ComponentStateProperty::LOCAL_ENABLED && !createStateGetter(StateGetter::LOCAL_ENABLED, state, native, getter)) ||
-        (kind == ComponentStateProperty::ENABLED && !createStateGetter(StateGetter::ENABLED, state, native, getter)) ||
-        !(useNativeSetter ? createStateSetter(kind, state, native, setter) : operations.createAccessors(kind, native, nullptr, getter, setter)) ||
-        !descriptor->defineOwnProperty("configurable", se::Value(true)) ||
-        (enumerable && !descriptor->defineOwnProperty("enumerable", se::Value(true))) ||
+    if (!descriptor || !descriptor->defineOwnProperty("configurable", Value(true)) ||
+        (enumerable && !descriptor->defineOwnProperty("enumerable", Value(true))) ||
         !descriptor->defineOwnProperty("get", getter) || !descriptor->defineOwnProperty("set", setter)) return false;
-    if (kind == ComponentStateProperty::LOCAL_ENABLED &&
-        !accessors.weakSet.toObject()->call({getter, native}, accessors.localEnabledGetters.toObject())) return false;
     result.setObject(descriptor, true);
     return true;
+}
+
+bool makeStateDescriptor(StateGetter getterKind, ComponentStateProperty setterKind, const Value &state,
+                         const Value &native, bool enumerable, Value &result) {
+    Value getter, setter;
+    return createStateGetter(getterKind, state, native, getter) &&
+           createStateSetter(setterKind, state, native, setter) &&
+           makeStateDescriptorValue(getter, setter, enumerable, result) &&
+           (getterKind != StateGetter::LOCAL_ENABLED ||
+            accessors.weakSet.toObject()->call({getter, native}, accessors.localEnabledGetters.toObject()));
 }
     #endif
 } // namespace
@@ -875,10 +910,11 @@ bool installComponentStateProperties(const se::Value &state, const se::Value &re
     se::Value initial, native, object, define, property;
     if (!readProperty(receiver, "_enabled", initial) || !readProperty(state, "nativeNamespace", native) ||
         !readProperty(native, "Component", native) || !readProperty(native, "prototype", native)) return false;
+    if (!native.isObject()) return operations.raiseTypeError("Node runtime component prototype is not an object");
     se::HandleObject descriptors(se::Object::createPlainObject());
-    if (!descriptors || !makeStateDescriptor(Property::NODE, state, native, true, operations, property) ||
+    if (!descriptors || !makeStateDescriptor(StateGetter::NODE, Property::NODE, state, native, true, property) ||
         !descriptors->defineOwnProperty("node", property) ||
-        !makeStateDescriptor(Property::LOCAL_ENABLED, state, native, true, operations, property) ||
+        !makeStateDescriptor(StateGetter::LOCAL_ENABLED, Property::LOCAL_ENABLED, state, native, true, property) ||
         !descriptors->defineOwnProperty("_enabled", property) ||
         !readProperty(global, "Object", object) || !readProperty(object, "defineProperties", define) ||
         !call(object, define, {receiver, se::Value(descriptors)})) return false;
@@ -897,7 +933,7 @@ bool installComponentStateProperties(const se::Value &state, const se::Value &re
             return false;
         }
         if (!readProperty(global, "Object", object) || !readProperty(object, "defineProperty", define) ||
-            !makeStateDescriptor(Property::ENABLED, state, se::Value::Undefined, false, operations, property) ||
+            !makeStateDescriptor(StateGetter::ENABLED, Property::ENABLED, state, Value::Undefined, false, property) ||
             !call(object, define, {receiver, se::Value("enabled"), property})) return false;
     }
     if (!initial.isBoolean() || initial.toBoolean()) return true;
@@ -913,15 +949,15 @@ bool installBorrowedComponentStateProperties(const Value &state, const Value &re
     const auto strictRead = [&](const Value &owner, const char *name, Value &result) {
         return captureStrictProperty(owner, name, result, operations.raiseTypeError);
     };
-    const auto describe = [&](Property kind, const Value *native, bool enumerable, Value &result) {
-        se::HandleObject descriptor(se::Object::createPlainObject());
-        Value getter, setter;
-        if (!descriptor || !operations.createAccessors(kind, Value::Undefined, native, getter, setter) ||
-            !descriptor->defineOwnProperty("configurable", Value(true)) ||
-            (enumerable && !descriptor->defineOwnProperty("enumerable", Value(true))) ||
-            !descriptor->defineOwnProperty("get", getter) || !descriptor->defineOwnProperty("set", setter)) return false;
-        result.setObject(descriptor, true);
-        return true;
+    const auto describe = [&](StateGetter getterKind, Property setterKind, const Value &native,
+                              bool enumerable, Value &result) {
+        Value getHandler, setHandler, getter, setter;
+        return createStateGetterHandler(getterKind, state, native, getHandler) &&
+               createStateSetterHandler(setterKind, state, native, setHandler) &&
+               instantiateStateGetter(getHandler, "get", getter) && instantiateStateSetter(setHandler, setter) &&
+               makeStateDescriptorValue(getter, setter, enumerable, result) &&
+               (setterKind != Property::LOCAL_ENABLED ||
+                accessors.weakSet.toObject()->call({setter, native}, accessors.localEnabledSetters.toObject()));
     };
     Value object, method;
     const auto lookupDefinition = [&](const char *name) {
@@ -939,14 +975,18 @@ bool installBorrowedComponentStateProperties(const Value &state, const Value &re
                makeStrictCall(method, object, Value(args), call) &&
                accessors.reflectApply.toObject()->call({accessors.reflectApply, Value::Undefined, call}, nullptr);
     };
-    Value initialSlot, initial, ns, type, native, property;
+    Value initialSlot, initial, ns, type, nativeSlot, native, property;
     if (!strictRead(receiverSlot, "_enabled", initialSlot) || !initialSlot.toObject()->getArrayElement(0, &initial) ||
         !captureProperty(state, "nativeNamespace", ns) || !strictRead(ns, "Component", type) ||
-        !strictRead(type, "prototype", native)) return false;
+        !strictRead(type, "prototype", nativeSlot) || !nativeSlot.toObject()->getArrayElement(0, &native)) return false;
+    const bool raw = !native.isObject();
+    const auto &prototype = raw ? nativeSlot : native;
     se::HandleObject descriptors(se::Object::createPlainObject());
-    if (!descriptors || !describe(Property::NODE, &native, true, property) ||
+    if (!descriptors || !describe(raw ? StateGetter::RAW_NODE : StateGetter::NODE,
+                                  raw ? Property::RAW_NODE : Property::NODE, prototype, true, property) ||
         !descriptors->defineOwnProperty("node", property) ||
-        !describe(Property::LOCAL_ENABLED, &native, true, property) ||
+        !describe(raw ? StateGetter::RAW_LOCAL_ENABLED : StateGetter::LOCAL_ENABLED,
+                  raw ? Property::RAW_LOCAL_ENABLED : Property::LOCAL_ENABLED, prototype, true, property) ||
         !descriptors->defineOwnProperty("_enabled", property) ||
         !lookupDefinition("defineProperties") || !define(nullptr, Value(descriptors))) return false;
     bool activation = false;
@@ -963,7 +1003,7 @@ bool installBorrowedComponentStateProperties(const Value &state, const Value &re
         } else if (!lookupDefinition("defineProperty") ||
                    !createLegacyComponentFlagDescriptor(state, operations.raiseTypeError, property) ||
                    !define("_objFlags", property)) return false;
-        if (!lookupDefinition("defineProperty") || !describe(Property::ENABLED, nullptr, false, property) ||
+        if (!lookupDefinition("defineProperty") || !describe(StateGetter::ENABLED, Property::ENABLED, Value::Undefined, false, property) ||
             !define("enabled", property)) return false;
     }
     if (!initial.isBoolean() || initial.toBoolean()) return true;
@@ -983,12 +1023,8 @@ bool clearComponentStateSlot(const Value &state, const Value &classOperations, c
     if (receiver.isObject() && classOperations.isObject() && state.isObject()) {
         return clearRestoredComponentNode(classOperations, state, receiver);
     }
-    Value map, methodSlot, method, invocation;
-    if (!captureProperty(state, "restoredNodes", map) ||
-        !captureStrictProperty(map, "delete", methodSlot, raiseTypeError) ||
-        !methodSlot.toObject()->getArrayElement(0, &method)) return false;
-    if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
-    return makeStrictCall(method, map, slot, invocation) &&
+    Value invocation;
+    return makeRestoredStateCall(state, "delete", slot, invocation, raiseTypeError) &&
            accessors.reflectApply.toObject()->call({accessors.reflectApply, Value::Undefined, invocation}, nullptr);
 }
 
@@ -1059,23 +1095,31 @@ bool getLocalEnabledSetterPrototype(const Value &setter, Value &prototype) {
 }
 
 bool setLocalComponentEnabled(const se::Value &native, const se::Value &receiver, const se::Value &arguments,
-                              bool (*raiseTypeError)(const char *message)) {
+                              bool (*raiseTypeError)(const char *message), const Value *nativeSlot) {
     using se::Value;
     const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
     Value methodSlot, method, invoker, boolean, reader;
-    if (accessors.enabledLookupOwner.isObject() &&
-        native.toObject()->strictEquals(accessors.enabledLookupOwner.toObject())) {
-        reader = accessors.enabledReader;
+    if (nativeSlot) {
+        Value callSlot;
+        if (!captureStrictProperty(*nativeSlot, "setEnabled", methodSlot, raiseTypeError) ||
+            !methodSlot.toObject()->getArrayElement(0, &method) ||
+            !captureStrictProperty(methodSlot, "call", callSlot, raiseTypeError) ||
+            !callSlot.toObject()->getArrayElement(0, &invoker)) return false;
     } else {
-        if (!accessors.bind.toObject()->call({Value::Undefined, native, Value("setEnabled"), native}, accessors.reflectGet.toObject(), &reader)) return false;
-        if (!accessors.enabledLookupOwner.isObject() && !native.toObject()->isProxy() && boundComponent(receiver)) {
-            // Cache only the lookup function. Read the selected method on every write.
-            accessors.enabledLookupOwner = native;
-            accessors.enabledReader = reader;
+        if (accessors.enabledLookupOwner.isObject() &&
+            native.toObject()->strictEquals(accessors.enabledLookupOwner.toObject())) {
+            reader = accessors.enabledReader;
+        } else {
+            if (!accessors.bind.toObject()->call({Value::Undefined, native, Value("setEnabled"), native}, accessors.reflectGet.toObject(), &reader)) return false;
+            if (!accessors.enabledLookupOwner.isObject() && !native.toObject()->isProxy() && boundComponent(receiver)) {
+                // Cache only the lookup function. Read the selected method on every write.
+                accessors.enabledLookupOwner = native;
+                accessors.enabledReader = reader;
+            }
         }
+        if (!accessors.captureValue.toObject()->call({reader}, nullptr, &methodSlot) ||
+            !methodSlot.toObject()->getArrayElement(0, &method) || !readCall(method, methodSlot, invoker)) return false;
     }
-    if (!accessors.captureValue.toObject()->call({reader}, nullptr, &methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method)) return false;
-    if (!readCall(method, methodSlot, invoker)) return false;
     if (!readProperty(global, "Boolean", boolean)) return false;
     if (!boolean.isObject() || !boolean.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
 
@@ -1108,8 +1152,8 @@ bool setLocalComponentEnabled(const se::Value &native, const se::Value &receiver
 }
 
 bool getLocalComponentEnabled(const Value &native, const Value &receiver,
-                              ComponentAccessorValue &result, bool (*raiseTypeError)(const char *message)) {
-    return readComponentGetter(accessors.localEnabled, native, receiver, result, raiseTypeError);
+                              ComponentAccessorValue &result, bool (*raiseTypeError)(const char *message), const Value *nativeSlot) {
+    return readComponentGetter(accessors.localEnabled, native, receiver, result, raiseTypeError, nativeSlot);
 }
 
 bool getComponentEnabled(const Value &receiver, bool inHierarchy, ComponentAccessorValue &result, bool (*raiseTypeError)(const char *)) {
@@ -1232,15 +1276,21 @@ bool restoreComponentActivation(const ComponentActivationScope &scope, bool (*ra
 }
 
 bool getComponentNode(const Value &state, const Value &native, const Value &receiver,
-                      ComponentAccessorValue &result, bool (*raiseTypeError)(const char *message)) {
+                      ComponentAccessorValue &result, bool (*raiseTypeError)(const char *message),
+                      const Value *nativeSlot) {
     bool found = false;
-    if (!readComponentGetter(accessors.node, native, receiver, result, raiseTypeError) || !nodeValueTruthy(result, found)) return false;
+    if (!readComponentGetter(accessors.node, native, receiver, result, raiseTypeError, nativeSlot) || !nodeValueTruthy(result, found)) return false;
     if (found) return true;
     Value restored, lookup;
     se::HandleObject args(se::Object::createArrayObject(1));
-    if (!args || !args->defineOwnProperty("0", receiver) ||
-        !readProperty(state, "restoredNodes", restored) || !readProperty(restored, "get", lookup) ||
-        !captureCall(lookup, restored, Value(args), result.value, raiseTypeError) || !slotTruthy(result.value, found)) return false;
+    if (!args || !args->defineOwnProperty("0", receiver)) return false;
+    if (nativeSlot) {
+        Value invocation;
+        if (!makeRestoredStateCall(state, "get", Value(args), invocation, raiseTypeError) ||
+            !captureCall(accessors.reflectApply, Value::Undefined, invocation, result.value, raiseTypeError)) return false;
+    } else if (!readProperty(state, "restoredNodes", restored) || !readProperty(restored, "get", lookup) ||
+               !captureCall(lookup, restored, Value(args), result.value, raiseTypeError)) return false;
+    if (!slotTruthy(result.value, found)) return false;
     result.captured = found;
     if (!found) result.value.setNull();
     return true;
@@ -1248,10 +1298,10 @@ bool getComponentNode(const Value &state, const Value &native, const Value &rece
 
 bool setComponentNode(const Value &state, const Value &native, const Value &receiver,
                       const Value &arguments, bool (*raiseTypeError)(const char *message),
-                      bool (*raiseError)(const char *message)) {
+                      bool (*raiseError)(const char *message), const Value *nativeSlot) {
     ComponentAccessorValue owner;
     bool mounted = false;
-    if (!readComponentGetter(accessors.node, native, receiver, owner, raiseTypeError) || !nodeValueTruthy(owner, mounted)) return false;
+    if (!readComponentGetter(accessors.node, native, receiver, owner, raiseTypeError, nativeSlot) || !nodeValueTruthy(owner, mounted)) return false;
     if (mounted && !owner.captured) {
         Value argument;
         if (!arguments.toObject()->getArrayElement(0, &argument)) return false;
@@ -1267,6 +1317,14 @@ bool setComponentNode(const Value &state, const Value &native, const Value &rece
     }
     Value restored, method;
     bool present = false;
+    if (nativeSlot) {
+        if (!slotTruthy(arguments, present)) return false;
+        se::HandleObject args(se::Object::createArrayObject(present ? 2 : 1));
+        Value invocation;
+        return args && args->defineOwnProperty("0", receiver) && (!present || copySlotValue(arguments, Value(args), "1")) &&
+               makeRestoredStateCall(state, present ? "set" : "delete", Value(args), invocation, raiseTypeError) &&
+               accessors.reflectApply.toObject()->call({accessors.reflectApply, Value::Undefined, invocation}, nullptr);
+    }
     if (!readProperty(state, "restoredNodes", restored) || !slotTruthy(arguments, present) ||
         !readProperty(restored, present ? "set" : "delete", method)) return false;
     if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");

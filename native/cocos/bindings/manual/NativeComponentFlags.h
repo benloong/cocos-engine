@@ -40,13 +40,7 @@ enum class ComponentFlagInstallResult { INSTALLED,
                                         NOT_CALLABLE,
                                         SCRIPT_ERROR };
 ComponentFlagInstallResult installComponentFlagProperty(const se::Value &receiver);
-enum class ComponentStateProperty { NODE,
-                                    LOCAL_ENABLED,
-                                    OBJECT_FLAGS,
-                                    ENABLED };
 struct ComponentStateOperations {
-    bool (*createAccessors)(ComponentStateProperty kind, const se::Value &native, const se::Value *nativeSlot,
-                            se::Value &getter, se::Value &setter);
     bool (*raiseTypeError)(const char *message);
     bool (*raiseError)(const char *message);
     bool (*activate)(const se::Value &arguments);
@@ -61,15 +55,17 @@ bool clearComponentStateSlot(const se::Value &state, const se::Value &classOpera
                              const se::Value &slot, bool (*raiseTypeError)(const char *));
 bool getLocalEnabledSetterPrototype(const se::Value &setter, se::Value &prototype);
 bool setLocalComponentEnabled(const se::Value &native, const se::Value &receiver, const se::Value &arguments,
-                              bool (*raiseTypeError)(const char *message));
+                              bool (*raiseTypeError)(const char *message), const se::Value *nativeSlot = nullptr);
 struct ComponentAccessorValue {
     se::Value value;
     bool captured{false};
 };
 bool getComponentNode(const se::Value &state, const se::Value &native, const se::Value &receiver,
-                      ComponentAccessorValue &result, bool (*raiseTypeError)(const char *message));
+                      ComponentAccessorValue &result, bool (*raiseTypeError)(const char *message),
+                      const se::Value *nativeSlot = nullptr);
 bool getLocalComponentEnabled(const se::Value &native, const se::Value &receiver,
-                              ComponentAccessorValue &result, bool (*raiseTypeError)(const char *message));
+                              ComponentAccessorValue &result, bool (*raiseTypeError)(const char *message),
+                              const se::Value *nativeSlot = nullptr);
 bool getComponentEnabled(const se::Value &receiver, bool inHierarchy, ComponentAccessorValue &result,
                          bool (*raiseTypeError)(const char *message));
 bool prepareComponentEnabledWrite(const se::Value &receiver, const se::Value &arguments,
@@ -88,7 +84,7 @@ bool readComponentActivationResult(const ComponentActivationScope &scope, const 
 bool restoreComponentActivation(const ComponentActivationScope &scope, bool (*raiseTypeError)(const char *message));
 bool setComponentNode(const se::Value &state, const se::Value &native, const se::Value &receiver,
                       const se::Value &arguments, bool (*raiseTypeError)(const char *message),
-                      bool (*raiseError)(const char *message));
+                      bool (*raiseError)(const char *message), const se::Value *nativeSlot = nullptr);
 bool markComponentPrefabSetter(const se::Value &setter, Prefab::CacheNativeField field);
 bool isComponentPrefabSetter(const se::Value &setter, Prefab::CacheNativeField field);
 
