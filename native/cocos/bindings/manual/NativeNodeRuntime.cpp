@@ -207,8 +207,6 @@ enum Method { FIELD,
               RICH_LISTEN_CHANGE,
               COMPONENT_EFFECTIVE_GET,
               COMPONENT_EFFECTIVE_SET,
-              COMPONENT_FLAGS_GET,
-              COMPONENT_FLAGS_SET,
               UI_CTOR,
               CONTROL_COLOR_GET,
               CONTROL_COLOR_SET,
@@ -1286,9 +1284,7 @@ bool installComponentState(const se::Value& receiver) {
                     captures.emplace_back(js(native));
                     break;
                 case Property::OBJECT_FLAGS:
-                    read = COMPONENT_FLAGS_GET;
-                    write = COMPONENT_FLAGS_SET;
-                    break;
+                    return false;
                 case Property::ENABLED:
                     read = COMPONENT_EFFECTIVE_GET;
                     write = COMPONENT_EFFECTIVE_SET;
@@ -1329,8 +1325,10 @@ bool installComponentState(Value receiver) {
             if (installed == cc::bindings::ComponentFlagInstallResult::NOT_CALLABLE) return fail("Node runtime method is not callable");
             if (installed != cc::bindings::ComponentFlagInstallResult::INSTALLED) return false;
         } else {
-            const auto descriptions = v8::Object::New(isolate());
-            if (!objectMethod("defineProperty", object, method) || !describeAccessor(descriptions, "_objFlags", COMPONENT_FLAGS_GET, COMPONENT_FLAGS_SET, {}, true) || !get(descriptions, "_objFlags", property) || !call(method, object, {receiver, key("_objFlags"), property}, ignored)) return false;
+            se::Value descriptor;
+            if (!objectMethod("defineProperty", object, method) ||
+                !cc::bindings::createLegacyComponentFlagDescriptor(componentState, fail, descriptor) ||
+                !call(method, object, {receiver, key("_objFlags"), js(descriptor)}, ignored)) return false;
         }
         const auto descriptions = v8::Object::New(isolate());
         if (!objectMethod("defineProperty", object, method) || !describeAccessor(descriptions, "enabled", COMPONENT_EFFECTIVE_GET, COMPONENT_EFFECTIVE_SET, {}, false) || !get(descriptions, "enabled", property) || !call(method, object, {receiver, key("enabled"), property}, ignored)) return false;
@@ -11552,8 +11550,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (!get(receiver, "_enabled", value)) return false;
         return value->StrictEquals(arg(0)) || (booleanValue(arg(0), other) && activateComponent(receiver, other, true));
     }
-    if (kind == COMPONENT_FLAGS_GET) return input("_componentFlags", {receiver}, result);
-    if (kind == COMPONENT_FLAGS_SET) return input("_componentFlags", {receiver, arg(0)}, ignored);
     if (kind == UI_CTOR) {
         Value setup, type;
         if (!capture(3, setup) || !get(setup, "name", type)) return false;

@@ -1,8 +1,12 @@
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
-const [playerArg, dataArg, outputArg, mode, profile] = process.argv.slice(2); assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF', 'BEFORE', 'OLD'].includes(mode));
-assert.ok(profile === undefined || profile === '--prototype-getter'); const getterOverride = profile === '--prototype-getter';
+const [playerArg, dataArg, outputArg, mode, ...options] = process.argv.slice(2);
+assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF', 'BEFORE', 'OLD'].includes(mode));
+assert.ok(options.every(option => ['--prototype-getter', '--accessors-only'].includes(option)));
+const getterOverride = options.includes('--prototype-getter');
+const accessorsOnly = options.includes('--accessors-only');
+assert.ok(!accessorsOnly || mode === 'ON');
 const player = path.resolve(playerArg), data = path.resolve(dataArg), output = path.resolve(outputArg), restart = ['ON', 'OLD'].includes(mode);
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const run = fs.mkdtempSync(path.join(__dirname, 'build/component-state-')), resources = path.join(run, 'Resources'); fs.cpSync(data, resources, { recursive: true });
@@ -13,7 +17,7 @@ const early = "return System.import('cc').then((cc) => {"; assert.equal(main.spl
 main = main.replace(early, () => [fs.readFileSync(fixture, 'utf8'), 'installComponentStateObserver(' + getterOverride + ');', early].join('\n'));
 assert.equal(main.split(hook).length, 2); const writable = path.join(run, 'writable'); fs.mkdirSync(writable);
 fs.writeFileSync(entry, main.replace(hook, () => [fs.readFileSync(fixture, 'utf8'), 'jsb.fileUtils.setWritablePath(' + JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');',
-    'application.showFPS = false;', 'installComponentStateFixture(cc, ' + JSON.stringify(mode) + ', ' + getterOverride + ');', hook].join('\n')));
+    'application.showFPS = false;', 'installComponentStateFixture(cc, ' + JSON.stringify(mode) + ', ' + getterOverride + ', ' + accessorsOnly + ');', hook].join('\n')));
 const logFile = path.join(run, 'player.log'); console.log('ComponentState logs:', logFile); const fd = fs.openSync(logFile, 'w'); let result;
 try { result = spawnSync(path.join(run, path.basename(player)), [], { cwd: run, stdio: ['ignore', fd, fd], windowsHide: true,
     timeout: 120000, env: { ...process.env, CC_NATIVE_FRAME_BASELINE: '1' } }); } finally { fs.closeSync(fd); }

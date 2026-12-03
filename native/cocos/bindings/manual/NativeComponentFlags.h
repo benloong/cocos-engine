@@ -40,6 +40,7 @@ enum class ComponentFlagInstallResult { INSTALLED,
                                         NOT_CALLABLE,
                                         SCRIPT_ERROR };
 ComponentFlagInstallResult installComponentFlagProperty(const se::Value &receiver);
+bool createLegacyComponentFlagDescriptor(const se::Value &state, bool (*raiseTypeError)(const char *), se::Value &descriptor);
 enum class ComponentStateProperty { NODE,
                                     LOCAL_ENABLED,
                                     OBJECT_FLAGS,

@@ -28,7 +28,7 @@ function installComponentStateObserver(override) {
     };
     Object.defineProperty(wrapped, 'length', { value: setup.length }); jsb.Node._installNativeShell = wrapped;
 }
-function installComponentStateFixture(cc, mode, override) {
+function installComponentStateFixture(cc, mode, override, accessorsOnly) {
     const { director, DirectorEvent: E } = cc, native = mode === 'ON', restart = ['ON', 'OLD'].includes(mode), load = director.loadScene;
     const check = (value, name) => { if (!value) throw Error(name); };
     director.loadScene = function (_name, launched, unloaded) {
@@ -41,6 +41,15 @@ function installComponentStateFixture(cc, mode, override) {
         const observations = [], cases = {}, nodes = [], symbol = Symbol('value'), sentinel = Symbol('error'), large = (1n << 211n) + 19n;
         const state = globalThis.__componentState, descriptor = Object.getOwnPropertyDescriptor, define = Object.defineProperty;
         const bound = typeof jsb.Node._createScriptComponent === 'function', helpers = !!state.helpers;
+        const finish = (collected) => {
+            const id = restarted ? 1 : 0;
+            jsb.fileUtils.writeStringToFile(JSON.stringify({ mode, override, bound, helpers, cases, collected, observations, getterNotProbed: !state.probed }), marker + '.' + id + '.json');
+            console.log('COMPONENT_STATE ' + JSON.stringify({ id }));
+            if (restart && !restarted) {
+                jsb.fileUtils.writeStringToFile('1', marker);
+                director.once(E.END_FRAME, () => __restartVM());
+            } else cc.game.end();
+        };
         check(helpers === native, 'installer capability'); check(!state.probed, 'metadata not probed');
         const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { threw: true, error }; } } };
         const attempt = (name, action) => { driver.action = action; observations.push(name); check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
@@ -65,6 +74,69 @@ function installComponentStateFixture(cc, mode, override) {
             call('localDisable', () => { standalone._enabled = false; }); check(call('localRead', () => standalone._enabled) === false, 'local disable');
             call('enable', () => { standalone.enabled = true; }); check(call('enabledRead', () => standalone.enabled) === true, 'effective enabled');
             const flags = call('flags', () => standalone._objFlags); call('flagsSet', () => { standalone._objFlags = flags; });
+            if (native && override) {
+                const nodeType = jsb.Node;
+                const entry = descriptor(nodeType, '_componentFlags');
+                const flagProperty = descriptor(standalone, '_objFlags');
+                const trace = [];
+                let selected, rejectLookup = false;
+                try {
+                    define(nodeType, '_componentFlags', { configurable: true, get() {
+                        check(this === nodeType, 'legacy flags lookup receiver');
+                        trace.push('lookup');
+                        if (rejectLookup) throw sentinel;
+                        return selected;
+                    } });
+                    selected = function (target, value) {
+                        check(this === nodeType && target === standalone, 'legacy flags call receiver');
+                        if (arguments.length === 1) { trace.push('read'); return large; }
+                        check(arguments.length === 2 && value === symbol, 'legacy flags raw argument');
+                        trace.push('write');
+                        throw sentinel;
+                    };
+                    check(call('legacyFlagsWideRead', () => standalone._objFlags) === large, 'legacy flags raw result');
+                    check(attempt('legacyFlagsRawWrite', () => { standalone._objFlags = symbol; }).error === sentinel, 'legacy flags write error');
+                    selected = function (target) {
+                        check(this === nodeType && target !== symbol && target.valueOf() === symbol && arguments.length === 1, 'legacy flags boxed receiver');
+                        trace.push('borrowed');
+                        return symbol;
+                    };
+                    check(call('legacyFlagsBorrowedRead', () => flagProperty.get.call(symbol)) === symbol, 'legacy flags borrowed raw result');
+                    selected = null;
+                    const invalid = attempt('legacyFlagsNotCallable', () => standalone._objFlags).error;
+                    check(invalid instanceof TypeError && invalid.message === 'Node runtime method is not callable', 'legacy flags callable check');
+                    rejectLookup = true;
+                    check(attempt('legacyFlagsLookupError', () => standalone._objFlags).error === sentinel, 'legacy flags lookup error');
+                    check(trace.join() === 'lookup,read,lookup,write,lookup,borrowed,lookup,lookup', 'legacy flags lookup order');
+                    cases.legacyFlagCalls = trace;
+                } finally {
+                    define(nodeType, '_componentFlags', entry);
+                }
+                const defineOne = descriptor(Object, 'defineProperty');
+                const defineMany = descriptor(Object, 'defineProperties');
+                const installation = [];
+                try {
+                    define(Object, 'defineProperties', { ...defineMany, value(target, properties) {
+                        if (target !== large) return Reflect.apply(defineMany.value, this, [target, properties]);
+                        check(this === Object && properties.node && properties._enabled, 'legacy flags primitive initial state');
+                        installation.push('initial');
+                        return target;
+                    } });
+                    define(Object, 'defineProperty', { ...defineOne, value(target, key, property) {
+                        if (target !== large) return Reflect.apply(defineOne.value, this, [target, key, property]);
+                        check(this === Object && property.configurable && typeof property.get === 'function' &&
+                            typeof property.set === 'function', 'legacy flags primitive descriptor');
+                        installation.push(key);
+                        return target;
+                    } });
+                    call('legacyFlagsPrimitiveInstall', () => state.helpers.installBoundState(large));
+                    check(installation.join() === 'initial,_objFlags,enabled', 'legacy flags primitive installation order');
+                    cases.legacyFlagInstall = installation;
+                } finally {
+                    define(Object, 'defineProperty', defineOne);
+                    define(Object, 'defineProperties', defineMany);
+                }
+            }
             const activation = jsb.Node._componentActivation;
             try {
                 jsb.Node._componentActivation = function (target, enabled, local) { check(target === standalone && !enabled && local, 'activation args'); throw sentinel; };
@@ -99,6 +171,12 @@ function installComponentStateFixture(cc, mode, override) {
                 call('installState', () => state.helpers.installBoundState(standalone)); check(!standalone._enabled, 'reinstall disabled state');
                 standalone.node = host; call('clearRestoredState', () => state.helpers.clearRestoredNode(standalone)); check(standalone.node === null, 'native clear helper');
                 standalone._enabled = true;
+            }
+            if (accessorsOnly) {
+                cases.state = true;
+                nodes.reverse().forEach(value => value._destroyImmediate());
+                finish();
+                return;
             }
             const trace = [], errors = [], report = globalThis.cc._throw;
             const member = host.addComponent(Probe); member._onPreDestroy = () => trace.push('pre'); member._destruct = () => trace.push('fields');
@@ -145,8 +223,6 @@ function installComponentStateFixture(cc, mode, override) {
         for (let i = 0; i < 5; ++i) { await new Promise(resolve => director.once(E.END_FRAME, resolve)); jsb.garbageCollect(); }
         const collected = !weak.deref(); check(collected, 'unmounted component collection');
         if (override) check(state.writes > 0 && state.reads > 0, 'actual preDestroy getter and bootstrap native override');
-        const id = restarted ? 1 : 0;
-        jsb.fileUtils.writeStringToFile(JSON.stringify({ mode, override, bound, helpers, cases, collected, observations, getterNotProbed: !state.probed }), marker + '.' + id + '.json'); console.log('COMPONENT_STATE ' + JSON.stringify({ id }));
-        if (restart && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(E.END_FRAME, () => __restartVM()); } else cc.game.end();
+        finish(collected);
     }
 }

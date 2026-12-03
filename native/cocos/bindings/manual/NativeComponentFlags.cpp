@@ -33,7 +33,7 @@ struct StateGetterHandler {
     se::Value handler;
 };
 
-enum class StateGetter { NODE, LOCAL_ENABLED, ENABLED, HIERARCHY, LIFECYCLE };
+enum class StateGetter { NODE, LOCAL_ENABLED, ENABLED, OBJECT_FLAGS, HIERARCHY, LIFECYCLE };
 
 struct FlagAccessors {
     se::Value generated;
@@ -78,7 +78,7 @@ struct FlagAccessors {
     se::Value prepareLifecycleGetter;
     se::Value projectionHandler;
     se::Value raiseTypeError;
-    std::array<StateGetterHandler, 3> stateGetterHandlers;
+    std::array<StateGetterHandler, 4> stateGetterHandlers;
     std::array<StateGetterHandler, 4> stateSetterHandlers;
     se::Value hierarchyGetter;
     se::Value trueProjection;
@@ -91,6 +91,7 @@ struct FlagAccessors {
     se::Value weakGet;
     se::Value weakSet;
     const ComponentStateOperations *stateOperations{nullptr};
+    bool (*raiseFlagTypeError)(const char *){nullptr};
 };
 
 FlagAccessors accessors;
@@ -367,6 +368,35 @@ bool projectStateGetter(ComponentAccessorValue &value, Value &result) {
     return projectSlotValue(accessors.reflectGet, value.value, result);
 }
 
+bool captureFlagMember(const Value &owner, const char *name, Value &result) {
+    Value receiver;
+    if (!owner.toObject()->getArrayElement(0, &receiver)) return false;
+    if (receiver.isObject()) return captureProperty(receiver, name, result);
+    Value undefined(false);
+    if (receiver.isUndefined() &&
+        !accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, owner}, nullptr, &undefined)) return false;
+    if (receiver.isNull() || undefined.toBoolean()) return accessors.raiseFlagTypeError("Cannot convert undefined or null to object");
+    return capturePropertyFromSlot(owner, name, result);
+}
+
+bool prepareLegacyFlagCall(const Value &receiver, const Value *value, Value &result) {
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    Value ns, node, slot, method;
+    if (!captureProperty(global, "jsb", ns) ||
+        !captureFlagMember(ns, "Node", node) ||
+        !captureFlagMember(node, "_componentFlags", slot) ||
+        !slot.toObject()->getArrayElement(0, &method)) return false;
+    if (!method.isObject() || !method.toObject()->isFunction()) return accessors.raiseFlagTypeError("Node runtime method is not callable");
+    se::HandleObject arguments(se::Object::createArrayObject(value ? 2 : 1));
+    se::HandleObject call(se::Object::createArrayObject(3));
+    if (!arguments || !call || !arguments->defineOwnProperty("0", receiver) ||
+        (value && !copySlotValue(*value, Value(arguments), "1")) ||
+        !call->defineOwnProperty("0", method) || !copyArgument(node, "0", Value(call), "1") ||
+        !call->defineOwnProperty("2", Value(arguments))) return false;
+    result.setObject(call, true);
+    return true;
+}
+
 bool projectLifecycleGetter(const Value &invocation, const Value &cache, const Value &field, Value &result) {
     Value receiver;
     if (!invocation.toObject()->getArrayElement(1, &receiver)) return false;
@@ -431,6 +461,8 @@ bool prepareStateGetter(se::State &s) {
         case StateGetter::ENABLED:
             if (!getComponentEnabled(receiver, false, value, raiseAccessorTypeError)) return false;
             break;
+        case StateGetter::OBJECT_FLAGS:
+            return prepareLegacyFlagCall(receiver, nullptr, s.rval());
         case StateGetter::HIERARCHY:
             if (!readStrictHierarchy(args[3], value)) return false;
             break;
@@ -460,13 +492,20 @@ bool firstSetterArgument(const Value &arguments, Value &first) {
 bool prepareStateSetter(se::State &s) {
     using Property = ComponentStateProperty;
     const auto &args = s.args();
-    if (args.size() != 4 || !args[0].isObject() || !args[3].isObject() || !accessors.stateOperations) return false;
+    if (args.size() != 4 || !args[0].isObject() || !args[3].isObject()) return false;
     auto *packet = args[0].toObject();
     Value receiver, kind, native, state, arguments, first;
     if (!packet->getProperty("kind", &kind) || !readAccessorReceiver(args[3], receiver) ||
         !args[3].toObject()->getArrayElement(2, &arguments) || !firstSetterArgument(arguments, first)) return false;
+    const auto property = static_cast<Property>(kind.toUint32());
+    if (property == Property::OBJECT_FLAGS) {
+        Value invocation;
+        return prepareLegacyFlagCall(receiver, &first, invocation) &&
+               accessors.reflectApply.toObject()->call({accessors.reflectApply, Value::Undefined, invocation}, nullptr);
+    }
+    if (!accessors.stateOperations) return false;
     const auto &operations = *accessors.stateOperations;
-    switch (static_cast<Property>(kind.toUint32())) {
+    switch (property) {
         case Property::NODE:
             return packet->getProperty("native", &native) && packet->getProperty("state", &state) &&
                    setComponentNode(state, native, receiver, first, operations.raiseTypeError, operations.raiseError);
@@ -601,7 +640,7 @@ bool testProperty(const se::Value &owner, const char *name, bool &enabled) {
 bool makeStateDescriptor(ComponentStateProperty kind, const Value &state, const Value &native, bool enumerable,
                          const ComponentStateOperations &operations, se::Value &result) {
     using Property = ComponentStateProperty;
-    const bool useNativeSetter = kind == Property::ENABLED || (kind != Property::OBJECT_FLAGS && native.isObject());
+    const bool useNativeSetter = kind == Property::ENABLED || native.isObject();
     se::HandleObject descriptor(se::Object::createPlainObject());
     se::Value getter, setter;
     if (!descriptor ||
@@ -798,6 +837,20 @@ ComponentFlagInstallResult installComponentFlagProperty(const se::Value &receive
     return define.toObject()->call({receiver, se::Value("_objFlags"), descriptor}, object.toObject()) ? Result::INSTALLED : Result::SCRIPT_ERROR;
 }
 
+bool createLegacyComponentFlagDescriptor(const Value &state, bool (*raiseTypeError)(const char *), Value &result) {
+    accessors.raiseFlagTypeError = raiseTypeError;
+    se::HandleObject descriptor(se::Object::createPlainObject());
+    Value getter, setter;
+    if (!descriptor ||
+        !createStateGetter(StateGetter::OBJECT_FLAGS, state, Value::Undefined, getter) ||
+        !createStateSetter(ComponentStateProperty::OBJECT_FLAGS, state, Value::Undefined, setter) ||
+        !descriptor->defineOwnProperty("configurable", Value(true)) ||
+        !descriptor->defineOwnProperty("enumerable", Value(true)) ||
+        !descriptor->defineOwnProperty("get", getter) || !descriptor->defineOwnProperty("set", setter)) return false;
+    result.setObject(descriptor, true);
+    return true;
+}
+
 bool installComponentStateProperties(const se::Value &state, const se::Value &receiver,
                                      const ComponentStateOperations &operations) {
     using Property = ComponentStateProperty;
@@ -827,7 +880,7 @@ bool installComponentStateProperties(const se::Value &state, const se::Value &re
             if (installed == ComponentFlagInstallResult::NOT_CALLABLE) return operations.raiseTypeError("Node runtime method is not callable");
             if (installed != ComponentFlagInstallResult::INSTALLED) return false;
         } else if (!readProperty(global, "Object", object) || !readProperty(object, "defineProperty", define) ||
-                   !makeStateDescriptor(Property::OBJECT_FLAGS, state, se::Value::Undefined, true, operations, property) ||
+                   !createLegacyComponentFlagDescriptor(state, operations.raiseTypeError, property) ||
                    !call(object, define, {receiver, se::Value("_objFlags"), property})) {
             return false;
         }

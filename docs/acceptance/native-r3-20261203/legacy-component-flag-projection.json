@@ -1,0 +1,223 @@
+{
+  "base": "native/tests/2d-poc/build",
+  "reference": "f0c4cb039c",
+  "source": [
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentFlags.cpp",
+      "sha256": "19f5a03185ea2d2db294aad4786a8fe705092c44d5ac0e71d5d748c797e34ef1"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentFlags.h",
+      "sha256": "180c8c6b874d34ebd18516a39c247ca05a38a90fe39e315ebd75dce3c46d52d4"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeNodeRuntime.cpp",
+      "sha256": "488558ea5ebf9222d4853b775ae9a87a8c7633b6eda8015405aad19a4522c3e5"
+    },
+    {
+      "file": "native/tests/2d-poc/component-state-fixture.js",
+      "sha256": "ce5c15b7c25a0e619ca34f34774741eb274a1986717dc01e0df07e4b2fd641e5"
+    },
+    {
+      "file": "native/tests/2d-poc/run-component-state.cjs",
+      "sha256": "9024658cea1ad249c916b71cefd9bce2443d80a013b55ef887763347cda09f8a"
+    }
+  ],
+  "profiles": [
+    {
+      "label": "accepted-baseline",
+      "file": "r3-legacy-flags-accepted-baseline.json",
+      "sha256": "57c2a96ae23ec21ee343cec64db41edd8f9aa57378809ab5222334473ce7ed67",
+      "log": {
+        "file": "component-state-icJkKr/player.log",
+        "sha256": "842a5c9716c0b34540100057bd9442761bab5bd8db6a8539ab2ae485c88769fb"
+      },
+      "player": "73432be607022f0bde08e6203e5a4366b6629471a2680888e6646580b4e87162",
+      "engine": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "fixture": "ce5c15b7c25a0e619ca34f34774741eb274a1986717dc01e0df07e4b2fd641e5",
+      "mode": "--prototype-getter --accessors-only",
+      "sessions": 2,
+      "scopes": 82,
+      "scopedEngineFunctions": 0,
+      "flags": [
+        "legacyFlagsWideRead",
+        "legacyFlagsRawWrite",
+        "legacyFlagsBorrowedRead",
+        "legacyFlagsNotCallable",
+        "legacyFlagsLookupError",
+        "legacyFlagsPrimitiveInstall"
+      ]
+    },
+    {
+      "label": "accepted",
+      "file": "r3-legacy-flags-accepted.json",
+      "sha256": "f96c26352e8488c00faf71b8104fb43b7f9e2d4ae70d47876520f9fc55d2e296",
+      "log": {
+        "file": "component-state-oMGSys/player.log",
+        "sha256": "e28a0eeb01352c1bcdd095b5e92671a37178b42690db9f709283d9046ee88eca"
+      },
+      "player": "e2234283a9af196e40d2269f9f88bd9f361ddcec67f0ee3a660de7eb76374812",
+      "engine": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "fixture": "ce5c15b7c25a0e619ca34f34774741eb274a1986717dc01e0df07e4b2fd641e5",
+      "mode": "--prototype-getter --accessors-only",
+      "sessions": 2,
+      "scopes": 82,
+      "scopedEngineFunctions": 0,
+      "flags": [
+        "legacyFlagsWideRead",
+        "legacyFlagsRawWrite",
+        "legacyFlagsBorrowedRead",
+        "legacyFlagsNotCallable",
+        "legacyFlagsLookupError",
+        "legacyFlagsPrimitiveInstall"
+      ]
+    },
+    {
+      "label": "accepted-previous",
+      "file": "r3-legacy-flags-accepted-previous.json",
+      "sha256": "cbe272ca802584d50ceea6885bb1f87c5277f1ca8b55f794859bf32199f1f0a2",
+      "log": {
+        "file": "component-state-9YLJyR/player.log",
+        "sha256": "aa55af7a63972a99dc427705be2f645dbf3248a33cf4f67c37770e545a8cfdb2"
+      },
+      "player": "e2234283a9af196e40d2269f9f88bd9f361ddcec67f0ee3a660de7eb76374812",
+      "engine": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+      "fixture": "ce5c15b7c25a0e619ca34f34774741eb274a1986717dc01e0df07e4b2fd641e5",
+      "mode": "--prototype-getter --accessors-only",
+      "sessions": 2,
+      "scopes": 82,
+      "scopedEngineFunctions": 0,
+      "flags": [
+        "legacyFlagsWideRead",
+        "legacyFlagsRawWrite",
+        "legacyFlagsBorrowedRead",
+        "legacyFlagsNotCallable",
+        "legacyFlagsLookupError",
+        "legacyFlagsPrimitiveInstall"
+      ]
+    },
+    {
+      "label": "accepted-baseline-default",
+      "file": "r3-legacy-flags-accepted-baseline-default.json",
+      "sha256": "2e2c278306c0befc0ebeea0e4fc9179f35c0cb96b501be001b4839dab092e871",
+      "log": {
+        "file": "component-state-lu1747/player.log",
+        "sha256": "0f2565c5b754e8e0b9781b8731b9f3f51bd94be1a6ba651f710cd8e3637eabff"
+      },
+      "player": "73432be607022f0bde08e6203e5a4366b6629471a2680888e6646580b4e87162",
+      "engine": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "fixture": "ce5c15b7c25a0e619ca34f34774741eb274a1986717dc01e0df07e4b2fd641e5",
+      "mode": "--accessors-only",
+      "sessions": 2,
+      "scopes": 70,
+      "scopedEngineFunctions": 0,
+      "flags": []
+    },
+    {
+      "label": "accepted-default",
+      "file": "r3-legacy-flags-accepted-default.json",
+      "sha256": "56aac240d0a6f03164fbbf4c3fdfb7618d2f66038b721c7cef7a1cf9b060545b",
+      "log": {
+        "file": "component-state-NVPEYE/player.log",
+        "sha256": "18ea689ff7213e43d20b57a8e77a649d69eae407ce2055b1c4eb260c5f030533"
+      },
+      "player": "e2234283a9af196e40d2269f9f88bd9f361ddcec67f0ee3a660de7eb76374812",
+      "engine": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "fixture": "ce5c15b7c25a0e619ca34f34774741eb274a1986717dc01e0df07e4b2fd641e5",
+      "mode": "--accessors-only",
+      "sessions": 2,
+      "scopes": 70,
+      "scopedEngineFunctions": 0,
+      "flags": []
+    }
+  ],
+  "combined": [
+    {
+      "tag": "complete",
+      "file": "r3-legacy-flags-complete.json",
+      "sha256": "4303b46350217768d2b67c639f0bd5320eef6cb17c1e8e54e5d1e05278f71cb1",
+      "log": {
+        "file": "frame-baseline-LqgvQ1/player.log",
+        "sha256": "00df73a40f24258208c44ac23402032c3e13806841684c600544a39c2ee08681"
+      },
+      "entries": 47,
+      "hashes": {
+        "player": "e2234283a9af196e40d2269f9f88bd9f361ddcec67f0ee3a660de7eb76374812",
+        "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+        "fixture": "792df7a64510b4945fed075f7edeb801e74d20dc8b26eaf0f285424091851f05",
+        "frameFixture": "edacf36263e7a13947dde90b3dcee6195d4bf8a8db8d180362ce57c0fc6625bc",
+        "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba"
+      }
+    },
+    {
+      "tag": "complete-component-only",
+      "file": "r3-legacy-flags-complete-component-only.json",
+      "sha256": "191030e01afbd9508c1ebc0aef4b6e86cecb8e11323a66d34dcc4e6429a56214",
+      "log": {
+        "file": "frame-baseline-bbHnqb/player.log",
+        "sha256": "c4afd0b5e44894c20acf5f8beba4c2ac264c6e6fc0af93ba92fd80efb8a5567a"
+      },
+      "entries": 47,
+      "hashes": {
+        "player": "292e4a07eb8f85fd9f26027fdbe70f164fb4d17ee1d4f9aea2c8ae13d3f7a93b",
+        "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+        "fixture": "792df7a64510b4945fed075f7edeb801e74d20dc8b26eaf0f285424091851f05",
+        "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba"
+      }
+    },
+    {
+      "tag": "complete-fallback",
+      "file": "r3-legacy-flags-complete-fallback.json",
+      "sha256": "468c10f2b437602fe925861894d352651407826e5f98104656fd9c96ad75c785",
+      "log": {
+        "file": "frame-baseline-AKvaEk/player.log",
+        "sha256": "0ffc0898d806fb9e0f5858107a210fdccb29a6fcd63db51f702a79e8d65e0d30"
+      },
+      "entries": 47,
+      "hashes": {
+        "player": "74c7f4b912cf55d4075355f8f7cc04b5c5a54c71b8ec2e422db682f08093791c",
+        "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+        "fixture": "792df7a64510b4945fed075f7edeb801e74d20dc8b26eaf0f285424091851f05",
+        "frameFixture": "edacf36263e7a13947dde90b3dcee6195d4bf8a8db8d180362ce57c0fc6625bc",
+        "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba"
+      }
+    }
+  ],
+  "commands": {
+    "profile": "CC_NATIVE_FRAME_COVERAGE=1 node native/tests/2d-poc/run-component-state.cjs <player> <SDK data> <output> ON [--prototype-getter] --accessors-only",
+    "combined": "node native/tests/2d-poc/run-frame-baseline.cjs <player> <SDK data> <output> <configuration option>"
+  },
+  "build": {
+    "director": {
+      "file": "r3-legacy-flags-final-build.log",
+      "sha256": "871f85505d6960363f05a90ae0a752ae77f1af14f984c9da55df9406a46a25a3"
+    },
+    "component": {
+      "file": "r3-legacy-flags-component-only-build.log",
+      "sha256": "b7a4b239fb5fe15fde05c155deec3ce66183b8309a29e034329e3c96e9515b5e"
+    },
+    "fallback": {
+      "file": "r3-legacy-flags-fallback-build.log",
+      "sha256": "b71422fa7e7af7ee857ffe8a3bf651ae46c5f03c230fe61efb49738a57380e6c"
+    },
+    "strict": {
+      "file": "r3-legacy-flags-final-strict.log",
+      "sha256": "813d6c2149e57c54bb0358d942cda529b536feb1259c1ee988b1e54168ad30bc"
+    },
+    "strictArguments": {
+      "file": "r3-legacy-flags-strict.rsp",
+      "sha256": "50c2133e25076cd190b7965318408b368574387ca88d1c2a1ab857ecc2c097f6"
+    },
+    "publicBinding": {
+      "file": "component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+      "sha256": "69cbff96ca1ccbc482947e27920f2bef6000b491d515b23b1d654cce7d41b94f"
+    }
+  },
+  "historical": {
+    "file": "component-state-gqtPrH/player.log",
+    "sha256": "57efa1f0fff0bc42a949f09e75d3416e7202c8f4438f0a4ec7133af5e7a30716",
+    "assertion": "cleanup order",
+    "reference": "docs/native-binding-convergence-plan.md",
+    "status": "The historical cleanup fixture expects a component-removed event when an override omits super. The accessor-only profile exercises the independent installation/read/write contract."
+  }
+}
