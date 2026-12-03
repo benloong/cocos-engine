@@ -582,7 +582,6 @@ enum Method { FIELD,
               COMPONENT_FIELD_DESTRUCT,
               DESTRUCT_FIELDS,
               SCRIPT_COMPONENT_CONSTRUCT,
-              NODE_ADD_COMPONENT,
               NODE_ADD_REQUIRED,
               COMPONENT_ACTIVATE,
               RENDERER_SHELL_PRE_DESTROY,
@@ -9386,6 +9385,12 @@ bool nodeAdditionError(Value setup, int code, Value argument = Value()) {
     isolate()->ThrowException(thrown);
     return false;
 }
+bool missingNodeComponent(Value setup, Value name) {
+    Value frame, method, value, ignored;
+    if (!get(js(legacy), "_RF", frame) || !dynamic(frame, "peek", {}, value)) return false;
+    if (truth(value) && (!get(setup, "errorID", method) || !call(method, undefined(), {v8::Integer::New(isolate(), 3808), name}, ignored))) return false;
+    return nodeAdditionError(setup, 3807, name);
+}
 bool nodeComponentClass(Value type, Value component, bool& matches) {
     if (componentClassOperations.isObject() && type->IsFunction() && component->IsFunction()) {
         se::Value candidate, base;
@@ -9417,9 +9422,58 @@ bool nodeRequiredComponent(Value node, Value type) {
     if (!dynamic(node, "getComponent", {type}, found)) return false;
     return truth(found) || dynamic(node, "addComponent", {type}, ignored);
 }
-bool nodeAddComponent(Value setup, Value receiver, Value argument, Value& result) {
+bool validateAndMountComponent(Value intrinsics, Value receiver, Value type, Value& result) {
+    bool matches;
+    if (intrinsics->IsObject() && result->IsObject()) {
+        se::Value packet, instance, constructor;
+        root(intrinsics, packet);
+        root(result, instance);
+        root(type, constructor);
+        if (!cc::bindings::validateConstructedComponent(packet, instance, constructor)) return false;
+    } else {
+        if (!result->InstanceOf(context(), type.As<v8::Object>()).To(&matches)) return false;
+        if (!matches) {
+            Value factory, thrown;
+            if (!get(context()->Global(), "TypeError", factory) || !construct(factory, {key("Component constructor returned a different type")}, factory, thrown)) return false;
+            isolate()->ThrowException(thrown);
+            return false;
+        }
+    }
+    return restoreCommit(receiver) && restoreMount(receiver, result);
+}
+bool finishNodeAddition(Value setup, Value receiver, Value editor, Value direct, Value result) {
+    Value value, ignored;
+    if (direct->StrictEquals(key("Canvas"))) {
+        if (!get(result, "_native", value) || !dynamic(value, "ensureRenderRoot", {}, ignored)) return false;
+    }
+    if (truth(editor)) {
+        Value api, nodeType, componentType, id;
+        if (!get(setup, "editorAPI", api) || !get(api, "Node", nodeType)) return false;
+        if (truth(nodeType)) {
+            if (!get(api, "Component", componentType)) return false;
+            if (truth(componentType)) {
+                if (!get(receiver, "_id", id) || !dynamic(nodeType, "getNode", {id}, value)) return false;
+                if (truth(value) && (!get(result, "_id", id) || !dynamic(componentType, "add", {id, result}, ignored))) return false;
+            }
+        }
+    }
+    if (!dynamic(receiver, "emit", {key("component-added"), result}, ignored) || !get(receiver, "_activeInHierarchy", value)) return false;
+    if (truth(value)) {
+        Value activator;
+        if (!get(js(legacy), "director", activator) || !get(activator, "_nodeActivator", activator) || !dynamic(activator, "activateComp", {result}, ignored)) return false;
+    }
+    if (!get(setup, "editorNotInPreview", value)) return false;
+    if (truth(value)) {
+        Value reset;
+        if (!get(result, "resetInEditor", reset)) return false;
+        if (!reset->IsNullOrUndefined() && !call(reset, result, {}, ignored)) return false;
+    }
+    return true;
+}
+bool legacyNodeAddition(Value setup, Value receiver, Value argument, bool editorRead, Value& result) {
     Value editor, value, ignored, type = argument;
-    if (!get(setup, "editor", editor)) return false;
+    if (editorRead) editor = v8::True(isolate());
+    else if (!get(setup, "editor", editor)) return false;
     if (truth(editor)) {
         int32_t flags;
         if (!get(receiver, "_objFlags", value) || !value->Int32Value(context()).To(&flags)) return false;
@@ -9443,12 +9497,7 @@ bool nodeAddComponent(Value setup, Value receiver, Value argument, Value& result
             if (!get(js(classRegistry), argument, type)) return false;
             found = truth(type);
         }
-        if (!found) {
-            Value frame, method;
-            if (!get(js(legacy), "_RF", frame) || !dynamic(frame, "peek", {}, value)) return false;
-            if (truth(value) && (!get(setup, "errorID", method) || !call(method, undefined(), {v8::Integer::New(isolate(), 3808), argument}, ignored))) return false;
-            return nodeAdditionError(setup, 3807, argument);
-        }
+        if (!found) return missingNodeComponent(setup, argument);
     } else if (!truth(argument))
         return nodeAdditionError(setup, 3804);
     if (!type->IsFunction()) return nodeAdditionError(setup, 3809);
@@ -9484,49 +9533,46 @@ bool nodeAddComponent(Value setup, Value receiver, Value argument, Value& result
         result = js(se::Value(instance));
     }
     Value intrinsics;
-    if (!get(setup, "queryIntrinsics", intrinsics)) return false;
-    if (intrinsics->IsObject() && result->IsObject()) {
-        se::Value packet, instance, constructor;
-        root(intrinsics, packet);
-        root(result, instance);
-        root(type, constructor);
-        if (!cc::bindings::validateConstructedComponent(packet, instance, constructor)) return false;
-    } else {
-        if (!result->InstanceOf(context(), type.As<v8::Object>()).To(&matches)) return false;
-        if (!matches) {
-            Value factory, thrown;
-            if (!get(context()->Global(), "TypeError", factory) || !construct(factory, {key("Component constructor returned a different type")}, factory, thrown)) return false;
-            isolate()->ThrowException(thrown);
-            return false;
-        }
-    }
-    if (!restoreCommit(receiver) || !restoreMount(receiver, result)) return false;
-    if (direct->StrictEquals(key("Canvas"))) {
-        if (!get(result, "_native", value) || !dynamic(value, "ensureRenderRoot", {}, ignored)) return false;
-    }
-    if (truth(editor)) {
-        Value api, nodeType, componentType, id;
-        if (!get(setup, "editorAPI", api) || !get(api, "Node", nodeType)) return false;
-        if (truth(nodeType)) {
-            if (!get(api, "Component", componentType)) return false;
-            if (truth(componentType)) {
-                if (!get(receiver, "_id", id) || !dynamic(nodeType, "getNode", {id}, value)) return false;
-                if (truth(value) && (!get(result, "_id", id) || !dynamic(componentType, "add", {id, result}, ignored))) return false;
-            }
-        }
-    }
-    if (!dynamic(receiver, "emit", {key("component-added"), result}, ignored) || !get(receiver, "_activeInHierarchy", value)) return false;
-    if (truth(value)) {
-        Value activator;
-        if (!get(js(legacy), "director", activator) || !get(activator, "_nodeActivator", activator) || !dynamic(activator, "activateComp", {result}, ignored)) return false;
-    }
-    if (!get(setup, "editorNotInPreview", value)) return false;
-    if (truth(value)) {
-        Value reset;
-        if (!get(result, "resetInEditor", reset)) return false;
-        if (!reset->IsNullOrUndefined() && !call(reset, result, {}, ignored)) return false;
-    }
-    return true;
+    return get(setup, "queryIntrinsics", intrinsics) && validateAndMountComponent(intrinsics, receiver, type, result) &&
+           finishNodeAddition(setup, receiver, editor, direct, result);
+}
+bool installNodeAddition(Value prototype, Value descriptors, Value setup) {
+    static const cc::bindings::NodeAdditionAdapters adapters{
+        componentClasses, componentClassOperations, classRegistry, legacy,
+        directComponentTypes, std::size(directComponentTypes),
+        [](const se::Value& metadata, const se::Value& invocation, bool editorRead, se::Value& output) {
+            Value receiver, values, result, argument = undefined();
+            const auto call = js(invocation).As<v8::Array>();
+            if (!call->Get(context(), 1).ToLocal(&receiver) || !call->Get(context(), 2).ToLocal(&values)) return false;
+            const auto argv = values.As<v8::Array>();
+            if (argv->Length() != 0 && !argv->Get(context(), 0).ToLocal(&argument)) return false;
+            if (!legacyNodeAddition(js(metadata), receiver, argument, editorRead, result)) return false;
+            root(result, output);
+            return true;
+        },
+        [](const se::Value& metadata, int code, const se::Value* slot) {
+            if (!slot) return nodeAdditionError(js(metadata), code);
+            Value name;
+            return js(*slot).As<v8::Array>()->Get(context(), 0).ToLocal(&name) && missingNodeComponent(js(metadata), name);
+        },
+        [](const se::Value& node, const se::Value& component) { return restoreCommit(js(node)) && restoreMount(js(node), js(component)); },
+        [](const se::Value& metadata, const se::Value& node, const se::Value& type, const char* direct,
+           const se::Value& intrinsics, const se::Value& instance, se::Value& output) {
+            Value result, query;
+            se::internal::seToJsValue(isolate(), intrinsics, &query);
+            if (!js(instance).As<v8::Array>()->Get(context(), 0).ToLocal(&result) ||
+                !validateAndMountComponent(query, js(node), js(type), result) ||
+                !finishNodeAddition(js(metadata), js(node), v8::False(isolate()), direct ? Value(key(direct)) : undefined(), result)) return false;
+            root(result, output);
+            return true;
+        },
+        fail,
+    };
+    se::Value owner, snapshot, metadata;
+    root(prototype, owner);
+    root(descriptors, snapshot);
+    root(setup, metadata);
+    return cc::bindings::installNodeComponentAddition(owner, snapshot, metadata, adapters);
 }
 bool runBody(Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
@@ -11916,11 +11962,11 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= CANVAS_RESIZE && kind <= CANVAS_LISTEN_SET) return canvasViewCall(kind, data, receiver, arguments, result);
     if (kind >= RENDERER_SHELL_PRE_DESTROY && kind <= GRAPHICS_MASK_SET) return rendererShellCleanup(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_ACTIVATE) return activateComponent(arguments.empty() ? undefined() : arguments[0], undefined(), false);
-    if (kind == NODE_ADD_COMPONENT || kind == NODE_ADD_REQUIRED) {
+    if (kind == NODE_ADD_REQUIRED) {
         Value setup;
         if (!data->Get(context(), 1).ToLocal(&setup)) return false;
         const auto argument = arguments.empty() ? undefined() : arguments[0];
-        return kind == NODE_ADD_COMPONENT ? nodeAddComponent(setup, receiver, argument, result) : nodeRequiredComponent(setup, argument);
+        return nodeRequiredComponent(setup, argument);
     }
     if (kind >= COMPONENT_RESTORE_SET && kind <= VALUE_TYPE_SET) return componentRestoreCall(kind, data, receiver, arguments, result);
     if (kind >= CAMERA_VIEW_GET && kind <= RECT_FACTORY) return cameraShellCall(kind, data, receiver, arguments, result);
@@ -13824,7 +13870,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!get(setup, "addition", addition)) return false;
         if (addition->IsObject()) {
             if (!get(addition, "components", components)) return false;
-            if (truth(components) && !installMember(proto, snapshot, "addComponent", NODE_ADD_COMPONENT, 1, false, NO_SETTER, {addition}, true, true)) return false;
+            if (truth(components) && !installNodeAddition(prototype, descriptors, addition)) return false;
         }
         if (!get(setup, "nativeDestruction", value)) return false;
         Value runtimeViews;

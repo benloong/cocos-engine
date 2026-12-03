@@ -4,6 +4,7 @@
 #if defined(CC_NATIVE_DIRECTOR)
     #include <string_view>
     #include <utility>
+    #include "bindings/manual/NativeComponentQuery.h"
     #include "bindings/manual/ScriptValueSlots.h"
     #include "bindings/manual/jsb_scene_manual.h"
     #include "core/component/Component.h"
@@ -15,6 +16,64 @@ using se::Value;
 Value generatedMount;
 Value box;
 Value isUndefined;
+
+struct AdditionIntrinsics {
+    Value create;
+    Value describe;
+    Value define;
+    Value proxy;
+    Value unaryTarget;
+    Value get;
+    Value bind;
+    Value hasOwn;
+    Value undefinedArgument;
+    Value emptyArguments;
+};
+
+AdditionIntrinsics addition;
+const NodeAdditionAdapters *additionAdapters = nullptr;
+
+bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const Value &prototype, const Value &bind) {
+    Value reflect, unary;
+    se::HandleObject empty(se::Object::createArrayObject(0));
+    se::HandleObject missing(se::Object::createArrayObject(1));
+    if (!empty || !missing || !missing->defineOwnProperty("0", Value::Undefined) ||
+        !global->getProperty("Reflect", &reflect) || !reflect.isObject() ||
+        !reflect.toObject()->getProperty("get", &addition.get) ||
+        !reflect.toObject()->getProperty("defineProperty", &addition.define) ||
+        !global->getProperty("Proxy", &addition.proxy) || !object.toObject()->getProperty("create", &addition.create) ||
+        !object.toObject()->getProperty("getOwnPropertyDescriptor", &addition.describe) ||
+        !prototype.toObject()->getProperty("hasOwnProperty", &addition.hasOwn) ||
+        !prototype.toObject()->getProperty("isPrototypeOf", &unary)) return false;
+    addition.bind = bind;
+    addition.unaryTarget = unary;
+    addition.emptyArguments.setObject(empty, true);
+    addition.undefinedArgument.setObject(missing, true);
+    return true;
+}
+
+bool copyAdditionValue(const Value &source, const char *from, const Value &target, const char *to) {
+    Value descriptor, written;
+    return addition.describe.toObject()->call({source, Value(from)}, nullptr, &descriptor) && descriptor.isObject() &&
+           addition.define.toObject()->call({target, Value(to), descriptor}, nullptr, &written) && written.toBoolean();
+}
+
+bool copyFirstArgument(const Value &arguments, Value &slot) {
+    uint32_t count = 0;
+    if (!arguments.toObject()->getArrayLength(&count)) return false;
+    if (count == 0) {
+        slot = addition.undefinedArgument;
+        return true;
+    }
+    if (count == 1) {
+        slot = arguments;
+        return true;
+    }
+    se::HandleObject first(se::Object::createArrayObject(1));
+    if (!first || !copyAdditionValue(arguments, "0", Value(first), "0")) return false;
+    slot.setObject(first, true);
+    return true;
+}
 
 bool readMethod(const ScriptValueSlots &ops, const Value &owner, const char *name, Value &method) {
     if (!ops.get.toObject()->call({owner, Value(name)}, nullptr, &method)) return false;
@@ -82,6 +141,8 @@ bool initializeComponentMount(se::Object *prototype) {
         generatedMount.setUndefined();
         box.setUndefined();
         isUndefined.setUndefined();
+        addition = {};
+        additionAdapters = nullptr;
     });
     // Object.prototype.valueOf applies ToObject, including the error for
     // nullish receivers. Bind Function.prototype.call before loading the SDK.
@@ -93,6 +154,7 @@ bool initializeComponentMount(se::Object *prototype) {
            bind.isObject() && bind.toObject()->isFunction() && bind.toObject()->call({valueOf}, call.toObject(), &box) && box.isObject() &&
            object.toObject()->getProperty("is", &is) && is.isObject() &&
            bind.toObject()->call({Value::Undefined, Value::Undefined}, is.toObject(), &isUndefined) && isUndefined.isObject() &&
+           initializeAdditionIntrinsics(engine->getGlobalObject(), object, objectPrototype, bind) &&
            prototype->getProperty("_mountComponent", &generatedMount) && generatedMount.isObject() && generatedMount.toObject()->isFunction();
 }
 
@@ -260,6 +322,249 @@ bool clearRestoredComponentNode(const Value &operations, const Value &state, con
     Value owners, remove;
     return ops.function("get", ops.get) && state.toObject()->getProperty("restoredNodes", &owners) &&
            readMethod(ops, owners, "delete", remove) && remove.toObject()->call({component}, owners.toObject());
+}
+
+namespace {
+struct ComponentAddition : ClassLookup {
+    explicit ComponentAddition(const NodeAdditionAdapters &adapters)
+    : ClassLookup(adapters.operations.toObject()), adapters(adapters) {}
+
+    bool read(const Value &owner, const char *name, Value &result) const {
+        if (owner.isObject()) return get.toObject()->call({owner, Value(name)}, nullptr, &result);
+        Value target;
+        return box.toObject()->call({owner}, nullptr, &target) &&
+               get.toObject()->call({target, Value(name), owner}, nullptr, &result);
+    }
+
+    bool propertyTruthy(const Value &owner, const char *name, bool &truthy) const {
+        if (owner.isObject()) {
+            Value result;
+            if (!evaluate(get, {Value::Undefined, owner, Value(name), owner}, "truth", result)) return false;
+            truthy = result.toBoolean();
+            return true;
+        }
+        Value slot, value;
+        return member(owner, Value::Undefined, name, slot) && unpack(slot, value, truthy);
+    }
+
+    bool invoke(const Value &owner, const Value &method, const se::ValueArray &args) const {
+        if (!method.isObject() || !method.toObject()->isFunction()) return adapters.raiseTypeError("Node runtime method is not callable");
+        if (owner.isObject()) return method.toObject()->call(args, owner.toObject());
+        se::HandleObject values(se::Object::createArrayObject(args.size()));
+        if (!values) return false;
+        for (uint32_t i = 0; i < args.size(); ++i) {
+            if (!values->setArrayElement(i, args[i])) return false;
+        }
+        return apply.toObject()->call({method, owner, Value(values)}, nullptr);
+    }
+
+    bool invokeNamed(const Value &owner, const char *name, const se::ValueArray &args = {}) const {
+        Value method;
+        return read(owner, name, method) && invoke(owner, method, args);
+    }
+
+    bool invokeWithSlots(const Value &method, const Value &receiver, const Value &receiverSlot,
+                         const Value &arguments, const char *projection, Value &result) const {
+        if (!method.isObject() || !method.toObject()->isFunction()) return adapters.raiseTypeError("Node runtime method is not callable");
+        if (receiver.isObject()) {
+            if (projection) return evaluate(apply, {Value::Undefined, method, receiver, arguments}, projection, result);
+            return apply.toObject()->call({method, receiver, arguments}, nullptr);
+        }
+        se::HandleObject callArgs(se::Object::createArrayObject(3));
+        if (!callArgs || !callArgs->defineOwnProperty("0", method) || !copyAdditionValue(receiverSlot, "0", Value(callArgs), "1") ||
+            !callArgs->defineOwnProperty("2", arguments)) return false;
+        if (projection) return evaluate(apply, {Value::Undefined, apply, Value::Undefined, Value(callArgs)}, projection, result);
+        return apply.toObject()->call({apply, Value::Undefined, Value(callArgs)}, nullptr);
+    }
+
+    const NodeAdditionAdapters &adapters;
+};
+
+bool addRequiredComponent(const ComponentAddition &ops, const Value &node, const Value &type) {
+    Value method, found, ignored;
+    return ops.read(node, "getComponent", method) &&
+           ops.invokeWithSlots(method, node, Value::Undefined, type, "truth", found) &&
+           (found.toBoolean() || (ops.read(node, "addComponent", method) &&
+                                  ops.invokeWithSlots(method, node, Value::Undefined, type, nullptr, ignored)));
+}
+
+bool addRequiredComponentCallback(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 4 || !args[3].isObject() || !additionAdapters) return false;
+    ComponentAddition ops(*additionAdapters);
+    Value arguments, type;
+    return ops.setup() && args[3].toObject()->getArrayElement(2, &arguments) && arguments.isObject() &&
+           copyFirstArgument(arguments, type) && addRequiredComponent(ops, args[0], type);
+}
+SE_BIND_FUNC(addRequiredComponentCallback)
+
+bool createAdditionFunction(const Value &callback, const Value &captures, const char *name, Value &result) {
+    Value handler, reader, bound, target;
+    // Each callable has its own nonconstructible target and receives a VM-owned argument array.
+    const se::ValueArray bindArgs{Value::Undefined, captures};
+    if (!addition.create.toObject()->call({Value::Null}, nullptr, &handler) ||
+        !addition.create.toObject()->call({Value::Null}, nullptr, &reader) ||
+        !addition.bind.toObject()->call(bindArgs, callback.toObject(), &bound) ||
+        !reader.toObject()->defineOwnProperty("apply", bound) ||
+        !addition.bind.toObject()->call({Value::Undefined}, addition.unaryTarget.toObject(), &target) ||
+        !target.toObject()->defineOwnProperty("name", Value(name), false, false, true)) return false;
+    // The inner trap keeps the outer receiver and argument array in the VM.
+    se::HandleObject invoke(se::Object::createObjectWithConstructor(addition.proxy.toObject(), {addition.unaryTarget, reader}));
+    if (!invoke || !handler.toObject()->defineOwnProperty("apply", Value(invoke))) return false;
+    se::HandleObject proxy(se::Object::createObjectWithConstructor(addition.proxy.toObject(), {target, handler}));
+    if (!proxy) return false;
+    result.setObject(proxy, true);
+    return true;
+}
+
+bool addRequiredComponents(const ComponentAddition &ops, const Value &node, const Value &type) {
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    Value required, value, array, method, isArray;
+    bool present = false;
+    if (!ops.member(type, Value::Undefined, "_requireComponent", required) || !ops.unpack(required, value, present)) return false;
+    if (!present) return true;
+    Value arraySlot, methodSlot;
+    if (!ops.member(global, Value::Undefined, "Array", arraySlot) || !arraySlot.toObject()->getArrayElement(0, &array) ||
+        !ops.member(array, arraySlot, "isArray", methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method) ||
+        !ops.invokeWithSlots(method, array, arraySlot, required, "truth", isArray)) return false;
+    if (!isArray.toBoolean()) return addRequiredComponent(ops, node, required);
+    se::HandleObject functions(se::Object::createPlainObject());
+    se::HandleObject arguments(se::Object::createArrayObject(1));
+    Value callback, wrapped, ignored;
+    return functions && arguments && functions->defineFunction("required", _SE(addRequiredComponentCallback)) &&
+           functions->getProperty("required", &callback) && createAdditionFunction(callback, node, "", wrapped) &&
+           arguments->defineOwnProperty("0", wrapped) && ops.member(value, required, "forEach", methodSlot) &&
+           methodSlot.toObject()->getArrayElement(0, &method) &&
+           ops.invokeWithSlots(method, value, required, Value(arguments), nullptr, ignored);
+}
+
+bool notifyAddedComponent(const ComponentAddition &ops, const Value &setup, const Value &node, const Value &component, const char *direct) {
+    if (direct && std::string_view(direct) == "Canvas") {
+        Value native;
+        if (!ops.read(component, "_native", native) || !ops.invokeNamed(native, "ensureRenderRoot")) return false;
+    }
+    bool active = false, reset = false;
+    if (!ops.invokeNamed(node, "emit", {Value("component-added"), component}) ||
+        !ops.propertyTruthy(node, "_activeInHierarchy", active)) return false;
+    if (active) {
+        Value director, activator;
+        if (!ops.read(ops.adapters.legacy, "director", director) || !ops.read(director, "_nodeActivator", activator) ||
+            !ops.invokeNamed(activator, "activateComp", {component})) return false;
+    }
+    if (!ops.propertyTruthy(setup, "editorNotInPreview", reset)) return false;
+    if (!reset) return true;
+    Value method, slot, absent;
+    if (!ops.member(component, Value::Undefined, "resetInEditor", slot) || !slot.toObject()->getArrayElement(0, &method)) return false;
+    if (method.isNull()) return true;
+    if (method.isUndefined()) {
+        if (!ops.apply.toObject()->call({isUndefined, Value::Undefined, slot}, nullptr, &absent)) return false;
+        if (absent.toBoolean()) return true;
+    }
+    return ops.invoke(component, method, {});
+}
+
+bool addNodeComponent(const ComponentAddition &ops, const Value &setup, const Value &node,
+                      const Value &slot, Value &result) {
+    Value type;
+    bool present = false;
+    if (!ops.unpack(slot, type, present)) return false;
+    if (type.isString()) {
+        if (!resolveNamedComponent(ops.adapters.operations, ops.adapters.registry, slot, type, present)) return false;
+        if (!present) return ops.adapters.error(setup, 3807, &slot);
+    } else if (!present) {
+        return ops.adapters.error(setup, 3804, nullptr);
+    }
+    if (!type.isObject() || !type.toObject()->isFunction()) return ops.adapters.error(setup, 3809, nullptr);
+    if (!validateScriptComponentBase(ops.adapters.classes, ops.adapters.operations, type,
+                                     ops.adapters.nativeTypes, ops.adapters.nativeTypeCount)) return false;
+    Value base;
+    if (!ops.read(setup, "component", base)) return false;
+    using Match = ComponentClassMatch;
+    switch (matchScriptComponentClass(ops.adapters.operations, type, base)) {
+        case Match::NO_MATCH: return ops.adapters.error(setup, 3810, nullptr);
+        case Match::NOT_CALLABLE: return ops.adapters.raiseTypeError("Node runtime method is not callable");
+        case Match::SCRIPT_ERROR: return false;
+        case Match::MATCH: break;
+    }
+    if (!addRequiredComponents(ops, node, type)) return false;
+    const char *direct = nullptr;
+    if (!resolveDirectComponent(ops.adapters.operations, ops.adapters.classes, type, direct)) return false;
+    Value instanceSlot, instance, intrinsics;
+    if (direct) {
+        const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+        Value binding, bindingSlot, owner, ownerSlot, method, methodSlot;
+        se::HandleObject args(se::Object::createArrayObject(1));
+        if (!args || !args->defineOwnProperty("0", Value(direct)) ||
+            !ops.member(global, Value::Undefined, "jsb", bindingSlot) || !bindingSlot.toObject()->getArrayElement(0, &binding) ||
+            !ops.member(binding, bindingSlot, "Node", ownerSlot) || !ownerSlot.toObject()->getArrayElement(0, &owner) ||
+            !ops.member(owner, ownerSlot, "_createUIComponent", methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method) ||
+            !ops.invokeWithSlots(method, owner, ownerSlot, Value(args), "capture", instanceSlot) ||
+            !instanceSlot.toObject()->getArrayElement(0, &instance)) return false;
+    } else {
+        se::HandleObject created(se::Object::createObjectWithConstructor(type.toObject()));
+        if (!created) return false;
+        instance.setObject(created, true);
+    }
+    if (!ops.read(setup, "queryIntrinsics", intrinsics)) return false;
+    if (!intrinsics.isObject() || !instance.isObject()) {
+        if (!instanceSlot.isObject()) {
+            se::HandleObject value(se::Object::createArrayObject(1));
+            if (!value || !value->defineOwnProperty("0", instance)) return false;
+            instanceSlot.setObject(value, true);
+        }
+        return ops.adapters.finishLegacy(setup, node, type, direct, intrinsics, instanceSlot, result);
+    }
+    if (!validateConstructedComponent(intrinsics, instance, type) || !ops.adapters.commitMount(node, instance) ||
+        !notifyAddedComponent(ops, setup, node, instance, direct)) return false;
+    result = instance;
+    return true;
+}
+
+bool dispatchNodeAddition(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 4 || !args[3].isObject() || !additionAdapters) return false;
+    const auto &setup = args[0];
+    const auto &invocation = args[3];
+    Value node;
+    if (!invocation.toObject()->getArrayElement(1, &node)) return false;
+    const auto &adapters = *additionAdapters;
+    if (!node.isObject() || !adapters.operations.isObject()) return adapters.legacyAdd(setup, invocation, false, state.rval());
+    ComponentAddition ops(adapters);
+    bool editor = false;
+    if (!ops.setup() || !ops.propertyTruthy(setup, "editor", editor)) return false;
+    if (editor) return adapters.legacyAdd(setup, invocation, true, state.rval());
+    Value arguments, slot;
+    return invocation.toObject()->getArrayElement(2, &arguments) && arguments.isObject() && copyFirstArgument(arguments, slot) &&
+           addNodeComponent(ops, setup, node, slot, state.rval());
+}
+SE_BIND_FUNC(dispatchNodeAddition)
+
+bool readAdditionDescriptor(const Value &descriptor, Value &method) {
+    if (!descriptor.isObject()) return true;
+    Value own;
+    return addition.hasOwn.toObject()->call({Value("value")}, descriptor.toObject(), &own) &&
+           (!own.toBoolean() || descriptor.toObject()->getProperty("value", &method));
+}
+} // namespace
+
+bool installNodeComponentAddition(const Value &prototype, const Value &descriptors, const Value &setup,
+                                  const NodeAdditionAdapters &adapters) {
+    const Value name("addComponent");
+    Value expected, actual, previous, current, configurable;
+    if (!addition.get.toObject()->call({descriptors, name}, nullptr, &expected)) return false;
+    if (!expected.isObject()) return true;
+    if (!addition.describe.toObject()->call({prototype, name}, nullptr, &actual) ||
+        !readAdditionDescriptor(expected, previous) || !readAdditionDescriptor(actual, current)) return false;
+    if (!previous.isObject() || !current.isObject() || !previous.toObject()->strictEquals(current.toObject())) return true;
+    if (!actual.toObject()->getProperty("configurable", &configurable)) return false;
+    if (!configurable.toBoolean()) return true;
+    se::HandleObject functions(se::Object::createPlainObject());
+    Value callback, replacement, installed;
+    if (!functions || !functions->defineFunction("addComponent", _SE(dispatchNodeAddition)) ||
+        !functions->getProperty("addComponent", &callback) || !createAdditionFunction(callback, setup, "addComponent", replacement) ||
+        !actual.toObject()->defineOwnProperty("value", replacement)) return false;
+    additionAdapters = &adapters;
+    return addition.define.toObject()->call({prototype, name, actual}, nullptr, &installed) && installed.toBoolean();
 }
 
 } // namespace cc::bindings

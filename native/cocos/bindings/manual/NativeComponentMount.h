@@ -2,6 +2,7 @@
 #pragma once
 
 #include "bindings/jswrapper/SeApi.h"
+#include <cstddef>
 
 namespace cc::bindings {
 
@@ -18,5 +19,23 @@ enum class ComponentClassMatch { MATCH,
 ComponentClassMatch matchScriptComponentClass(const se::Value &operations, const se::Value &type, const se::Value &base);
 bool invokeComponentMount(const se::Value &operations, const se::Value &node, const se::Value &component, uint8_t hooks, bool &attached);
 bool clearRestoredComponentNode(const se::Value &operations, const se::Value &state, const se::Value &component);
+
+struct NodeAdditionAdapters {
+    const se::Value &classes;
+    const se::Value &operations;
+    const se::Value &registry;
+    const se::Value &legacy;
+    const char *const *nativeTypes;
+    size_t nativeTypeCount;
+    bool (*legacyAdd)(const se::Value &setup, const se::Value &invocation, bool editorRead, se::Value &result);
+    bool (*error)(const se::Value &setup, int code, const se::Value *name);
+    bool (*commitMount)(const se::Value &node, const se::Value &component);
+    bool (*finishLegacy)(const se::Value &setup, const se::Value &node, const se::Value &type, const char *direct,
+                         const se::Value &intrinsics, const se::Value &instance, se::Value &result);
+    bool (*raiseTypeError)(const char *message);
+};
+
+bool installNodeComponentAddition(const se::Value &prototype, const se::Value &descriptors, const se::Value &setup,
+                                  const NodeAdditionAdapters &adapters);
 
 } // namespace cc::bindings

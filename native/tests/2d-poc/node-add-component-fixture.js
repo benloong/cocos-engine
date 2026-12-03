@@ -29,6 +29,13 @@ function installNodeAddComponentFixture(cc, mode) {
         const first = call('registered', () => host.addComponent(User));
         check(first instanceof User && trace.join() === 'construct,added', 'inactive construction, mount and notification'); sample('registered');
         call('registered-name', () => host.addComponent('NativeAddUser')); sample('registered-name');
+        const rawName = 'NativeAdd\uD800', replacementName = 'NativeAdd\uFFFD';
+        class RawName extends cc.Component {}
+        class ReplacementName extends cc.Component {}
+        cc._decorator.ccclass(rawName)(RawName);
+        cc._decorator.ccclass(replacementName)(ReplacementName);
+        check(call('registered-raw-name', () => host.addComponent(rawName)) instanceof RawName, 'raw class registry key');
+        check(call('registered-replacement-name', () => host.addComponent(replacementName)) instanceof ReplacementName, 'distinct replacement character key');
         class Anonymous extends cc.Component {}
         const anonymous = call('anonymous', () => host.addComponent(Anonymous));
         check(anonymous.node === host && host.getComponent(Anonymous) === anonymous, 'anonymous query'); sample('anonymous');
@@ -58,7 +65,20 @@ function installNodeAddComponentFixture(cc, mode) {
         const custom = node('custom');
         call('required-override', () => custom.addComponent(Custom)); sample('required-override');
         call('retained-required-callback', () => saved(cc.UITransform));
-        check(custom.getComponent(cc.UITransform), 'retained requirement callback remains valid'); saved = null; sample('retained-required-callback');
+        check(custom.getComponent(cc.UITransform), 'retained requirement callback remains valid'); sample('retained-required-callback');
+        const wide = 1n << 198n;
+        const previousGet = Object.getOwnPropertyDescriptor(custom, 'getComponent');
+        try {
+            Object.defineProperty(custom, 'getComponent', {
+                configurable: true,
+                value(type) { check(this === custom && arguments.length === 1 && type === wide, 'retained callback preserves raw argument'); return true; },
+            });
+            call('retained-raw-requirement', () => saved(wide));
+        } finally {
+            if (previousGet) Object.defineProperty(custom, 'getComponent', previousGet);
+            else Reflect.deleteProperty(custom, 'getComponent');
+            saved = null;
+        }
         class Failed extends cc.Component { constructor() { super(); throw raw; } }
         cc._decorator.ccclass('NativeAddFailed')(Failed);
         check(attempt('constructor-error', () => host.addComponent(Failed)).error === raw && !host.getComponent(Failed), 'original constructor failure before mount'); sample('constructor-error');
@@ -83,7 +103,8 @@ function installNodeAddComponentFixture(cc, mode) {
         call('builtin-sprite', () => builtin.addComponent(cc.Sprite));
         const canvas = call('builtin-canvas', () => builtin.addComponent(cc.Canvas));
         check(canvas.node === builtin && builtin.getComponent(cc.RenderRoot2D), 'Canvas render root dependency'); sample('builtins');
-        for (const [name, value] of [['nil', null], ['undefined', undefined], ['zero', 0], ['not-constructor', {}], ['unrelated', class {}], ['empty-name', ''], ['unknown-name', 'MissingNativeAddClass']]) {
+        for (const [name, value] of [['nil', null], ['undefined', undefined], ['zero', 0], ['zero-bigint', 0n],
+            ['wide-bigint', wide], ['symbol', raw], ['not-constructor', {}], ['unrelated', class {}], ['empty-name', ''], ['unknown-name', 'MissingNativeAddClass']]) {
             const previousJoin = Array.prototype.join;
             if (name === 'unknown-name') {
                 Array.prototype.join = function (...args) {
@@ -94,6 +115,11 @@ function installNodeAddComponentFixture(cc, mode) {
             let outcome;
             try { outcome = attempt(name, () => host.addComponent(value)); } finally { Array.prototype.join = previousJoin; }
             check(outcome.error instanceof TypeError, name + ' rejected'); results.push({ name, error: outcome.error.message });
+            if (name === 'zero-bigint') check(outcome.error.message === results.find(entry => entry.name === 'zero').error, 'falsy BigInt diagnostic');
+            if (name === 'not-constructor') {
+                check(results.find(entry => entry.name === 'wide-bigint').error === outcome.error.message &&
+                    results.find(entry => entry.name === 'symbol').error === outcome.error.message, 'truthy raw values receive non-constructor diagnostic');
+            }
             if (name === 'unknown-name') { check(trace.join() === 'string', 'release error argument uses string coercion'); sample('error-argument'); }
         }
         const badPrototype = new Proxy(User, { get(target, name, receiver) { if (name === 'prototype') throw raw; return Reflect.get(target, name, receiver); } });
