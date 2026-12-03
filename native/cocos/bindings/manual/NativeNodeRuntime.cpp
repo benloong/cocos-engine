@@ -1926,6 +1926,7 @@ bool scriptComponentConstruct(Object data, const Arguments& arguments, Value& re
         !get(info, "id", id) || !result.As<v8::Object>()->CreateDataProperty(context(), key("_id"), id).FromMaybe(false)) return false;
     return true;
 }
+bool throwComponentScriptValue(const se::Value& slot);
 bool rejectComponentMount(Value node) {
     Value name, message, constructor, thrown;
     if (!get(node, "name", name) || !add_native_pointer_values(key("Cannot mount component on "), name, message) || !get(context()->Global(), "Error", constructor) || !construct(constructor, {message}, constructor, thrown)) return false;
@@ -1935,7 +1936,7 @@ bool rejectComponentMount(Value node) {
 const cc::bindings::ComponentRestoreAdapters& componentRestoreAdapters() {
     static const cc::bindings::ComponentRestoreAdapters adapters{
         componentClassOperations, componentClasses, componentRestore, reflectGet, callBuiltin, componentState,
-        [](const se::Value& owner) { return rejectComponentMount(js(owner)); },
+        throwComponentScriptValue,
         fail,
     };
     return adapters;
@@ -2002,6 +2003,11 @@ bool restoreInvalid(Value node) {
 bool restoreSlotValue(const se::Value& slot, Value& value) {
     return get(js(slot), v8::Integer::New(isolate(), 0), value);
 }
+bool throwComponentScriptValue(const se::Value& slot) {
+    Value thrown;
+    if (restoreSlotValue(slot, thrown)) isolate()->ThrowException(thrown);
+    return false;
+}
 bool packRestoreValue(Value value, se::Value& slot) {
     const auto array = v8::Array::New(isolate(), 1);
     if (!array->CreateDataProperty(context(), 0, value).FromMaybe(false)) return false;
@@ -2042,7 +2048,6 @@ bool restoreCommitThroughSe(Value node, v8::TryCatch& catcher, const se::Value* 
     RestoreException exception{catcher, {}};
     const cc::bindings::ComponentReplacementAdapters adapters{
         componentRestoreAdapters(), reflectConstruct,
-        [](const se::Value& node) { return restoreInvalid(js(node)); },
         visitScriptIteratorValue, &exception, RestoreException::save, RestoreException::raise,
     };
     se::Value owner;
@@ -9521,11 +9526,7 @@ bool installNodeAddition(Value prototype, Value descriptors, Value setup) {
             return restoreSlotValue(left, first) && restoreSlotValue(right, second) &&
                 add_native_pointer_values(first, second, sum) && packRestoreValue(sum, output);
         },
-        [](const se::Value& slot) {
-            Value thrown;
-            if (restoreSlotValue(slot, thrown)) isolate()->ThrowException(thrown);
-            return false;
-        },
+        throwComponentScriptValue,
         [](const se::Value& node, const se::Value& component) { return restoreCommit(js(node)) && restoreMount(js(node), js(component)); },
         [](const se::Value& metadata, const se::Value& node, const se::Value& type, const char* direct, bool editor,
            const se::Value& intrinsics, const se::Value& instance, se::Value& output) {

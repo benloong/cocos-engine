@@ -48,7 +48,7 @@ struct ComponentRestoreAdapters {
     const se::Value &getHook;
     const se::Value &call;
     const se::Value &state;
-    bool (*rejectedMount)(const se::Value &node);
+    bool (*throwScriptValue)(const se::Value &exceptionSlot);
     bool (*raiseTypeError)(const char *message);
 };
 
@@ -57,7 +57,6 @@ bool mountRestoredComponent(const se::Value &node, const se::Value &componentSlo
 struct ComponentReplacementAdapters {
     const ComponentRestoreAdapters &mount;
     const se::Value &construct;
-    bool (*invalid)(const se::Value &node);
     VisitScriptIteratorValue visit;
     void *exception;
     void (*saveException)(void *exception);

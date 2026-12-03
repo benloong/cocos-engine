@@ -1011,6 +1011,23 @@ bool createRestoredComponentValidator(const Value &node, const ComponentReplacem
            createComponentCallback(callback, Value(captures), "", validator);
 }
 
+bool getComponentPrimitive(const ComponentCalls &ops, const Value &value, const Value &slot, const char *hintName, Value &primitive);
+
+bool raiseRestoreDiagnostic(const ComponentCalls &ops, const ComponentRestoreAdapters &adapters, const Value &node,
+                            const char *prefix) {
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    const Value beginning(prefix);
+    Value nameSlot, name, primitive, receiver, message, constructor, arguments, exception;
+    return ops.member(node, Value::Undefined, "name", nameSlot) && nameSlot.toObject()->getArrayElement(0, &name) &&
+           getComponentPrimitive(ops, name, nameSlot, "default", primitive) && makeArgumentArray({beginning}, receiver) &&
+           ops.invokeWithSlots(addition.concat, beginning, receiver, primitive, "capture", message) &&
+           ops.member(global, Value::Undefined, "Error", constructor) &&
+           makeArgumentArray({Value::Undefined, message, Value::Undefined}, arguments) &&
+           copyAdditionValue(constructor, "0", arguments, "0") && copyAdditionValue(constructor, "0", arguments, "2") &&
+           ops.evaluate(ops.apply, {Value::Undefined, addition.construct, Value::Undefined, arguments}, "capture", exception) &&
+           adapters.throwScriptValue(exception);
+}
+
 bool readRestoredComponentHooks(const ComponentCalls &ops, const ComponentRestoreAdapters &adapters, const Value &component,
                                 const Value &componentSlot, uint8_t &hooks) {
     if (component.isObject()) return readComponentMountHooks(adapters.getHook, component, hooks);
@@ -1056,7 +1073,7 @@ bool mountRestoredComponent(const Value &node, const Value &componentSlot, const
     }
     bool attached = false;
     if (!mountRestoredComponentValue(ops, adapters, node, component, componentSlot, hooks, attached)) return false;
-    if (!attached) return adapters.rejectedMount(node);
+    if (!attached) return raiseRestoreDiagnostic(ops, adapters, node, "Cannot mount component on ");
 
     Value owners;
     return ops.member(adapters.state, Value::Undefined, "restoredNodes", owners) &&
@@ -1109,27 +1126,27 @@ struct ReplacementList {
     Value value;
 };
 
-bool getReplacementLengthPrimitive(const ComponentCalls &ops, const Value &length, const Value &lengthSlot, Value &primitive) {
-    if (!length.isObject()) {
-        primitive = lengthSlot;
+bool getComponentPrimitive(const ComponentCalls &ops, const Value &value, const Value &slot, const char *hintName, Value &primitive) {
+    if (!value.isObject()) {
+        primitive = slot;
         return true;
     }
     Value methodSlot, method, result;
     bool absent = false;
-    if (!readSymbolMember(ops, length, addition.toPrimitiveKey, methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method) ||
+    if (!readSymbolMember(ops, value, addition.toPrimitiveKey, methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method) ||
         !isNullishSlot(ops, method, methodSlot, absent)) return false;
     if (!absent) {
         if (!method.isObject() || !method.toObject()->isFunction()) return ops.raise("Pointer method is not callable");
         Value hint;
-        return makeArgumentArray({Value("number")}, hint) &&
-               ops.invokeWithSlots(method, length, lengthSlot, hint, "capture", primitive) &&
+        return makeArgumentArray({Value(hintName)}, hint) &&
+               ops.invokeWithSlots(method, value, slot, hint, "capture", primitive) &&
                primitive.toObject()->getArrayElement(0, &result) &&
                (!result.isObject() || ops.raise("Cannot convert object to primitive value"));
     }
     for (const char *name : {"valueOf", "toString"}) {
-        if (!ops.read(length, name, method)) return false;
+        if (!ops.read(value, name, method)) return false;
         if (!method.isObject() || !method.toObject()->isFunction()) continue;
-        if (!ops.invokeWithSlots(method, length, lengthSlot, addition.emptyArguments, "capture", primitive) ||
+        if (!ops.invokeWithSlots(method, value, slot, addition.emptyArguments, "capture", primitive) ||
             !primitive.toObject()->getArrayElement(0, &result)) return false;
         if (!result.isObject()) return true;
     }
@@ -1169,7 +1186,10 @@ struct ComponentReplacement {
         bool valid = false;
         if (!prepareComponentReplacement(ops, node, adapters, preparedSlot, staged.slot, previous.slot, pending, valid)) return false;
         if (!pending) return true;
-        if (!valid) return adapters.invalid(node);
+        if (!valid) {
+            return ops.invokeNamed(node, "_shellState", {Value(0), Value::Undefined}) &&
+                   raiseRestoreDiagnostic(ops, adapters.mount, node, "Invalid restored components on ");
+        }
         return staged.slot.toObject()->getArrayElement(0, &staged.value) && previous.slot.toObject()->getArrayElement(0, &previous.value);
     }
 
@@ -1186,7 +1206,7 @@ struct ComponentReplacement {
             // Every uint32_t is exactly representable. BigInt conversion can only
             // round integers outside the range that can change this comparison.
             Value primitive;
-            if (!getReplacementLengthPrimitive(ops, length, lengthSlot, primitive) ||
+            if (!getComponentPrimitive(ops, length, lengthSlot, "number", primitive) ||
                 !ops.apply.toObject()->call({addition.number, Value::Undefined, primitive}, nullptr, &length) || !length.isNumber()) return false;
         }
         result = index < length.toDouble();

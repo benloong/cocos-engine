@@ -51,6 +51,39 @@ function installNodeComponentRestoreFixture(cc, mode) {
         check(invalid.error?.message === duplicate.error.message, 'invalid component rejection');
         results.push({ duplicate: duplicate.error.message, foreign: foreignError.error.message, invalid: invalid.error.message });
         const sentinel = Symbol('restore failure');
+        const originalError = globalThis.Error;
+        const diagnostic = {};
+        const errorConstructor = new Proxy(originalError, {
+            construct(_target, args, newTarget) {
+                trace.push(['construct', args[0], args.length, newTarget === errorConstructor]);
+                return diagnostic;
+            },
+        });
+        const ownName = Object.getOwnPropertyDescriptor(host, 'name');
+        const originalMount = host._mountComponent;
+        Object.defineProperty(host, 'name', { configurable: true, get() {
+            trace.push('name');
+            return { [Symbol.toPrimitive](hint) { trace.push(hint); return 'raw\0name'; } };
+        } });
+        try {
+            globalThis.Error = errorConstructor;
+            const invalidDiagnostic = attempt('invalid-diagnostic-construction', () => { host._components = [a, a]; return host._components; });
+            check(invalidDiagnostic.error === diagnostic && host._components[0] === a, 'invalid diagnostic clears staged state');
+            host._mountComponent = function (value, hooks) { return value === b ? false : originalMount.call(this, value, hooks); };
+            const mountDiagnostic = attempt('mount-diagnostic-construction', () => { host._components = [b]; return host._components; });
+            check(mountDiagnostic.error === diagnostic && a.node === host && b.node === null, 'mount diagnostic rolls back');
+            Object.defineProperty(host, 'name', { configurable: true, get() { trace.push('throw name'); throw sentinel; } });
+            const nameError = attempt('restore-diagnostic-name-error', () => { host._components = [a, a]; return host._components; });
+            check(nameError.error === sentinel && host._components[0] === a, 'name error precedes diagnostic construction');
+        } finally {
+            globalThis.Error = originalError;
+            delete host._mountComponent;
+            if (ownName) Object.defineProperty(host, 'name', ownName);
+            else delete host.name;
+        }
+        equal(trace, ['name', 'default', ['construct', 'Invalid restored components on raw\0name', 1, true],
+            'name', 'default', ['construct', 'Cannot mount component on raw\0name', 1, true], 'throw name'], 'restore diagnostic order');
+        results.push({ diagnostic: trace.splice(0) });
         const list = [a]; Object.defineProperty(list, 'some', { configurable: true, get() { trace.push('some'); throw sentinel; } });
         const someError = attempt('some-error', () => { host._components = list; return host._components; });
         check(someError.error === sentinel, 'raw some error');
