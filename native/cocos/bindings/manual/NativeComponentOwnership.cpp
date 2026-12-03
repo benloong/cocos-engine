@@ -20,9 +20,48 @@ struct Owner {
 std::unordered_map<CCObject *, Owner *> owners;
 std::unordered_map<Component *, Node *> componentOwners;
 v8::Isolate *installed{nullptr};
-v8::Local<v8::String> key(const char *text) { return v8::String::NewFromUtf8(v8::Isolate::GetCurrent(), text).ToLocalChecked(); }
-v8::Local<v8::Private> privateKey(const char *name) { return v8::Private::ForApi(v8::Isolate::GetCurrent(), key(name)); }
-v8::Local<v8::String> componentKey(Component *component) { return key(component->getComponentId().c_str()); }
+
+// Keys are the actual wrappers. Holding the map never roots a detached graph.
+// A Node maps to its component table, a mounted Component to its Node.
+struct ComponentLinks {
+    se::Value map;
+    se::Value get;
+    se::Value set;
+    se::Value remove;
+
+    bool initialize() {
+        se::Value constructor;
+        if (!se::ScriptEngine::getInstance()->getGlobalObject()->getProperty("WeakMap", &constructor) || !constructor.isObject()) return false;
+        se::HandleObject object(se::Object::createObjectWithConstructor(constructor.toObject()));
+        if (!object || !object->getProperty("get", &get) || !object->getProperty("set", &set) ||
+            !object->getProperty("delete", &remove)) return false;
+        map.setObject(object, true);
+        return true;
+    }
+
+    bool attach(se::Object *node, se::Object *component, const char *id) {
+        const se::Value nodeKey(node, true);
+        const se::Value componentKey(component, true);
+        se::Value table;
+        if (!get.toObject()->call({nodeKey}, map.toObject(), &table)) return false;
+        if (!table.isObject()) {
+            se::HandleObject slots(se::Object::createPlainObject());
+            table.setObject(slots, true);
+            if (!set.toObject()->call({nodeKey, table}, map.toObject())) return false;
+        }
+        if (!table.toObject()->defineOwnProperty(id, componentKey)) return false;
+        if (set.toObject()->call({componentKey, nodeKey}, map.toObject())) return true;
+        table.toObject()->deleteProperty(id);
+        return false;
+    }
+
+    void detach(se::Object *node, se::Object *component, const char *id) {
+        se::Value table;
+        if (node && get.toObject()->call({se::Value(node)}, map.toObject(), &table) && table.isObject()) table.toObject()->deleteProperty(id);
+        if (component) remove.toObject()->call({se::Value(component)}, map.toObject());
+    }
+};
+ComponentLinks links;
 se::Object *find(CCObject *object) { return se::NativePtrToObjectMap::isValid() ? se::NativePtrToObjectMap::findFirst(object) : nullptr; }
 void collected(const v8::WeakCallbackInfo<Owner> &info) {
     auto *owner = info.GetParameter();
@@ -45,8 +84,7 @@ void setRoot(Owner &owner, bool rooted) {
         owner.wrapper->unroot();
     owner.rooted = rooted;
 }
-// Node/Prefab graph edges are V8-private references, not global roots. Only
-// native claims outside that graph keep a wrapper independently reachable.
+// Only native claims outside the Node/Prefab graph root wrappers independently.
 void collectRoots(v8::Isolate *isolate, v8::GCType, v8::GCCallbackFlags) {
     v8::HandleScope scope(isolate);
     std::unordered_map<Node *, unsigned> templates;
@@ -91,19 +129,7 @@ bool rememberNativeComponentOwner(Component *component, se::Object *receiver) {
     if (!node) return true;
     rememberNativeNodeOwner(node);
     auto *wrapper = find(node);
-    if (!wrapper) return false;
-    auto *isolate = v8::Isolate::GetCurrent();
-    const auto context = isolate->GetCurrentContext();
-    const auto object = wrapper->_getJSObject();
-    v8::Local<v8::Value> table;
-    if (!object->GetPrivate(context, privateKey("cc.node.components")).ToLocal(&table)) return false;
-    if (!table->IsObject()) {
-        auto created = v8::Object::New(isolate);
-        if (!created->SetPrototype(context, v8::Null(isolate)).FromMaybe(false) || !object->SetPrivate(context, privateKey("cc.node.components"), created).FromMaybe(false)) return false;
-        table = created;
-    }
-    if (!table.As<v8::Object>()->CreateDataProperty(context, componentKey(component), receiver->_getJSObject()).FromMaybe(false) ||
-        !receiver->_getJSObject()->SetPrivate(context, privateKey("cc.component.node"), object).FromMaybe(false)) return false;
+    if (!wrapper || !links.attach(wrapper, receiver, component->getComponentId().c_str())) return false;
     componentOwners[component] = node;
     return true;
 }
@@ -113,12 +139,7 @@ void forgetNativeComponentOwner(Component *component) {
     auto *engine = se::ScriptEngine::getInstance();
     if (!engine->isInCleanup() && !engine->isGarbageCollecting()) {
         se::AutoHandleScope scope;
-        const auto context = v8::Isolate::GetCurrent()->GetCurrentContext();
-        if (auto *wrapper = find(found->second)) {
-            v8::Local<v8::Value> table;
-            if (wrapper->_getJSObject()->GetPrivate(context, privateKey("cc.node.components")).ToLocal(&table) && table->IsObject()) table.As<v8::Object>()->Delete(context, componentKey(component)).FromMaybe(false);
-        }
-        if (auto *wrapper = find(component)) wrapper->_getJSObject()->DeletePrivate(context, privateKey("cc.component.node")).FromMaybe(false);
+        links.detach(find(found->second), find(component), component->getComponentId().c_str());
     }
     componentOwners.erase(found);
 }
@@ -126,8 +147,12 @@ void rememberNativePrefabOwner(Prefab *prefab, se::Object *receiver) {
     remember(prefab, receiver);
     if (prefab->getData() && find(prefab->getData())) rememberNativeNodeOwner(prefab->getData());
 }
-void initializeNativeComponentOwnership() {
-    if (installed) return;
+bool initializeNativeComponentOwnership() {
+    if (installed) return true;
+    if (!links.initialize()) {
+        links = {};
+        return false;
+    }
     installed = v8::Isolate::GetCurrent();
     installed->AddGCPrologueCallback(collectRoots);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
@@ -140,8 +165,10 @@ void initializeNativeComponentOwnership() {
         }
         owners.clear();
         componentOwners.clear();
+        links = {};
         installed = nullptr;
     });
+    return true;
 }
 } // namespace cc::bindings
 #endif

@@ -15,6 +15,6 @@ bool rememberNativeComponentOwner(Component *component, se::Object *receiver);
 void forgetNativeComponentOwner(Component *component);
 void rememberNativePrefabOwner(Prefab *prefab, se::Object *receiver);
 void rememberNativeNodeOwner(Node *node);
-void initializeNativeComponentOwnership();
+bool initializeNativeComponentOwnership();
 } // namespace cc::bindings
 #endif
