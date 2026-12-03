@@ -1,0 +1,232 @@
+{
+  "product": "628fc5f5fb",
+  "reference": "6193c7805b",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "player": "d27897feeeaa4f935663a584feb83a05aca555912fef40d63fcdea449f2bc14e",
+      "publicProperties": 296,
+      "reports": {
+        "gen": {
+          "file": "r3-activation-batch-final-gen-0/results.json",
+          "sha256": "ed919034a05037fb96307758c4f72096018d14a0d90ac72ee2d0dc160f036c5b",
+          "reference": {
+            "file": "r3-direct-activation-assign-gen-0/results.json",
+            "sha256": "64c56b289a27fb612b8e34649b567b4ffb671f19e717cef435f3023a764c17a4"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-activation-batch-final-query-0/results.json",
+          "sha256": "d8a5f4177e1887f877d5a1ec2050a3987a6fe7b1c86082e353cf7c1b2319b69f",
+          "reference": {
+            "file": "r3-direct-activation-assign-query-0/results.json",
+            "sha256": "bed3d2b208a36ba112271b14dea9eaf2d66b2a85527ffdd3741df5c7289e4872"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-activation-batch-final-surface-0/results.json",
+          "sha256": "1dfd991a10ad987c22f8407d48f6d79958ce3fbeba63833f55d321b3755f7443",
+          "reference": {
+            "file": "r3-direct-activation-assign-surface-0/results.json",
+            "sha256": "3680d45af7d247737012bb81a8ae869ab2b0ffc5d09bf469fca482d74cc5a82c"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-activation-batch-final-full-0/results.json",
+          "sha256": "0e184bbd36ee3a0fba7ac7d6523c3c25fad1e43e67b134b39e0d915fa47766b8",
+          "reference": {
+            "file": "r3-direct-activation-assign-full-0/results.json",
+            "sha256": "9fef86c50560dba09be054591cde8418471bfe756cd44339518c001800d313e1"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "player": "f07a61af4022d0c9c59a8e35886112757940d53c37ca506c5abecc241a38fde6",
+      "publicProperties": 271,
+      "reports": {
+        "gen": {
+          "file": "r3-activation-batch-final-gen-1/results.json",
+          "sha256": "933f4218b7fe9901fa32a4b6b68ec4918b2a68facad5e8bbf4b75d92393ccfa4",
+          "reference": {
+            "file": "r3-direct-activation-assign-gen-1/results.json",
+            "sha256": "c589897fc9dcea3d280cf3a20a04ae58a88f9bad176d3f66677c0fbbcf3b09c9"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-activation-batch-final-query-1/results.json",
+          "sha256": "29023305c1a2db38d8146fa4e87f3297d6c993985c917c37d7875c3c06d1d283",
+          "reference": {
+            "file": "r3-direct-activation-assign-query-1/results.json",
+            "sha256": "c422b2d7067b1b29d379e046709014170b12f8d80022bf97e00c47f06e809be4"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-activation-batch-final-surface-1/results.json",
+          "sha256": "a2c069e6868d097fc09b81a0c665afcf2872c9b18e9061396efb1250aa000101",
+          "reference": {
+            "file": "r3-direct-activation-assign-surface-1/results.json",
+            "sha256": "a0b7602c711b25b19e87e786606d7440195b2c3ab73e3789d0362095dda3030a"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-activation-batch-final-full-1/results.json",
+          "sha256": "3fd6c907e959c886b40bce3f72ef1c17d0e66fe32b271d273432b4111fdc9453",
+          "reference": {
+            "file": "r3-direct-activation-assign-full-1/results.json",
+            "sha256": "76e66a958fac6e01dfe4fd28dcaf7e9f82f526ec3abfa58c9a281cb490f2fc4b"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "frame-probe-release",
+      "player": "84eb1b9f2102ec6b60a1b562191c6262a7276f54a0f07acbb53ee00ba4168b39",
+      "publicProperties": 251,
+      "reports": {
+        "gen": {
+          "file": "r3-activation-batch-final-gen-2/results.json",
+          "sha256": "7dec8084e62bca97f92fe9108bad537ee2176c88bc719e84cdc7680012186df3",
+          "reference": {
+            "file": "r3-direct-activation-assign-gen-2/results.json",
+            "sha256": "e729bd0d6f402744b2edcd73e23078fef5c18e98fce4685808deceea8a13ea39"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-activation-batch-final-query-2/results.json",
+          "sha256": "5f82d4653ae80b73179c7c521b3de36fc2a8c0f274081e1e1591d79ca7f327ba",
+          "reference": {
+            "file": "r3-direct-activation-assign-query-2/results.json",
+            "sha256": "8641dc97403c0f5a872e9f106f0e5b8c00e3b668a7898d4c01f3052d43006c7e"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-activation-batch-final-surface-2/results.json",
+          "sha256": "3692cfaaaad68fcd6c79e2cf08731a40c37e94dff5c0cb6ef8e3767346bfe894",
+          "reference": {
+            "file": "r3-direct-activation-assign-surface-2/results.json",
+            "sha256": "bae8934d70cbe41291761dba6afb1711849b1379d7a0e67f343afdcbd9578fd6"
+          },
+          "cases": 1,
+          "observed": 1
+        }
+      }
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "fixtures": [
+    {
+      "suite": "current",
+      "file": "r3-activation-batch-final-current-after.json",
+      "sha256": "87a353b90fe31d4ca0bf2d1e248010aa2270e52314bb8104ab3a80464ac19fd4",
+      "reference": {
+        "file": "r3-activation-batch-current-before.json",
+        "sha256": "df358ee7892e48b64b29ebfab83f6e56ad4bddda31ab7909a504703994217235"
+      },
+      "vms": 2,
+      "scopes": 118,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+      "fixture": "210be9491fd115912210746e3edb8fd686c09c2e889afc3dfb34def8e668ea29"
+    },
+    {
+      "suite": "prior",
+      "file": "r3-activation-batch-final-prior-after.json",
+      "sha256": "baa5ae2785872d1f268fe5305c7020612a1c6b065720ec33878ed400e9c94279",
+      "reference": {
+        "file": "r3-activation-batch-prior-before.json",
+        "sha256": "23bd37beafc7f3c5153ba59b31f24b6e7027a7b9f6e8eca30d5b08c4c908f448"
+      },
+      "vms": 2,
+      "scopes": 118,
+      "sdk": "c2775bf5bafb0bb2ffa9e8c1f105c5126d1e7795dfeb1da7fd5c51d062625101",
+      "fixture": "210be9491fd115912210746e3edb8fd686c09c2e889afc3dfb34def8e668ea29"
+    },
+    {
+      "suite": "restore",
+      "file": "r3-activation-batch-final-restore-after.json",
+      "sha256": "ce0eb899699948fce7fee006913a06feb23660d0ad67897d3cb287f2984a0b5e",
+      "reference": {
+        "file": "r3-direct-activation-assign-restore-after.json",
+        "sha256": "f9de518232f3ad64430fa7e8cf8fb5e18c4b440d8bddb268e2d0f94f5d5c1e8a"
+      },
+      "vms": 2,
+      "scopes": 146,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+      "fixture": "c3748f9efe9a14b1d26103220d12167755fce188f5b4a094cdaa4f48041b68ff"
+    }
+  ],
+  "strictExecution": {
+    "addComponentPassed": true,
+    "vmsPerSDK": 2,
+    "removedDispatcherOffset": 1017891,
+    "checkedOperations": [
+      "activation-hook-batch-report",
+      "activation-hook-reporter-error",
+      "activation-hook-destroy-error",
+      "activation-hook-destroy-retry"
+    ],
+    "remainingBatchFunction": {
+      "offset": 1209290,
+      "property": "Node.active",
+      "operation": "set"
+    }
+  },
+  "activationDepth": {
+    "file": "r3-activation-batch-final-depth/results.json",
+    "sha256": "c2c2c5d027a06e1f5e67741bb9ca0840c1afffada36dd43dee36855a57606115",
+    "reference": {
+      "file": "r3-direct-activation-assign-depth/results.json",
+      "sha256": "c36df9b98d078a12c15bf61ce42a19c06750157b2479f43b1e414cd444c254be"
+    },
+    "cases": 3
+  },
+  "thinShellTransport": {
+    "file": "r3-activation-batch-transport.log",
+    "sha256": "c40c3943c8620cc77ca031938b6f7373dbd91c2e2b59d66d054b361bef89a569"
+  },
+  "strictCompile": {
+    "unit": "native/cocos/bindings/manual/NativeComponentFlags.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-",
+      "/DCC_NATIVE_DIRECTOR=1"
+    ],
+    "response": {
+      "file": "r3-activation-batch-strict/state.rsp",
+      "sha256": "92f411d77a49a4d7e90542d09344d4cbfbc9c9c3f3add46e8a1f8f4b2f597182"
+    },
+    "file": "r3-activation-batch-final-strict.log",
+    "sha256": "16ef9d8c38f0613364829869d841282b80ef23f63b0c2d5503d1f291e3102a10"
+  },
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "restore": "run-node-component-restore.cjs <player> <SDK data> <output> ON",
+    "addition": "run-node-add-component.cjs <player> <SDK data> <output> ON [--baseline]"
+  },
+  "remainingAdapter": "The registered current SDK dispatcher uses se for ordinary, batch and destroy callbacks. NativeNodeRuntime still catches original exceptions and transports their raw values. Node.active entry, frame invocation and custom or old dispatchers remain separate."
+}
