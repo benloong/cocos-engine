@@ -2145,16 +2145,9 @@ bool restoreCommit(Value node) {
         &projection,
         [](void* data, bool& pending) {
             auto& p = *static_cast<Projection*>(data);
-            if (p.node->IsObject() && componentClassOperations.isObject()) {
+            if (p.node->IsObject() && componentClassOperations.isObject() && componentRestore.isObject()) {
                 static const cc::bindings::ComponentReplacementAdapters adapters{
-                    componentClassOperations, reflectConstruct,
-                    [](const se::Value& node, se::Value& validator) {
-                        Value method;
-                        if (!make(COMPONENT_RESTORE_VALID, "", 1, {js(node)}, method)) return false;
-                        root(method, validator);
-                        return true;
-                    },
-                    fail,
+                    componentClassOperations, reflectConstruct, componentRestore, fail,
                 };
                 se::Value node, staged, previous;
                 bool valid = false;

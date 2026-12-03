@@ -228,16 +228,20 @@ bool validateScriptComponentBase(const se::Value &classes, const se::Value &oper
     return true;
 }
 
-bool validateConstructedComponent(const se::Value &intrinsics, const se::Value &instance,
-                                  const se::Value &constructor) {
+bool matchesComponentInstance(const se::Value &intrinsics, const se::Value &instanceSlot,
+                              const se::Value &constructor, bool &matches) {
     if (!intrinsics.isObject()) return false;
     Query query(intrinsics.toObject());
+    return query.initialize() && query.prepareMatcher(constructor) && query.match(instanceSlot, constructor, false, matches);
+}
+
+bool validateConstructedComponent(const se::Value &intrinsics, const se::Value &instance,
+                                  const se::Value &constructor) {
     se::HandleObject slot(se::Object::createArrayObject(1));
     bool matches = false;
-    if (!slot || !slot->defineOwnProperty("0", instance) || !query.initialize() ||
-        !query.prepareMatcher(constructor) || !query.match(se::Value(slot), constructor, false, matches)) return false;
+    if (!slot || !slot->defineOwnProperty("0", instance) || !matchesComponentInstance(intrinsics, se::Value(slot), constructor, matches)) return false;
     if (matches) return true;
-    query.call("rejectComponentInstance", {});
+    Query(intrinsics.toObject()).call("rejectComponentInstance", {});
     return false;
 }
 

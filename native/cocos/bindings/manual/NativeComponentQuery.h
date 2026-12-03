@@ -16,6 +16,8 @@ bool validateScriptComponentBase(const se::Value &classes, const se::Value &oper
 
 bool validateConstructedComponent(const se::Value &intrinsics, const se::Value &instance,
                                   const se::Value &constructor);
+bool matchesComponentInstance(const se::Value &intrinsics, const se::Value &instanceSlot,
+                              const se::Value &constructor, bool &matches);
 
 bool findComponentsInView(const se::Value &intrinsics, const se::Value &node,
                           const se::Value &type, const se::Value *output, se::Value &result);

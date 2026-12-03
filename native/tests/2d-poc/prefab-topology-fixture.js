@@ -72,6 +72,41 @@ function installPrefabTopologyFixture(cc) {
         check(call('component-validation-cleared', () => stagedOwner._components)[0] === incoming, 'invalid duplicate clears staging');
         existing.destroy();
         results.push({ mode: 'component-validation-duplicate', error: duplicate.error.message });
+
+        const originalMatcher = Object.getOwnPropertyDescriptor(cc.Component, Symbol.hasInstance);
+        const wideValue = (1n << 200n) + 7n;
+        let ownerReads = 0;
+        const scriptCandidate = { get node () {
+            trace.push('owner');
+            return ++ownerReads === 1 ? wideValue : stagedOwner;
+        } };
+        const customList = [incoming];
+        customList.some = function (predicate) {
+            check(this === customList && predicate.name === '' && predicate.length === 1, 'validator has its original shape');
+            check(predicate(wideValue) === true && predicate(scriptCandidate) === false, 'validator preserves a raw argument and checks both owner reads');
+            return false;
+        };
+        try {
+            Object.defineProperty(cc.Component, Symbol.hasInstance, { configurable: true, value (candidate) {
+                check(this === cc.Component && arguments.length === 1, 'custom matcher receives the Component constructor and one argument');
+                if (candidate === wideValue) { trace.push('wide'); return 0n; }
+                check(candidate === scriptCandidate, 'matcher receives the original script candidate');
+                trace.push('candidate');
+                return wideValue;
+            } });
+            stagedOwner._components = customList;
+            check(call('component-validation-matcher', () => stagedOwner._components)[0] === incoming, 'custom validation leaves attached component in place');
+            check(trace.join() === 'wide,candidate,owner,owner', 'custom match and ownership lookup order');
+            results.push({ mode: 'component-validation-matcher', trace: trace.splice(0) });
+
+            Object.defineProperty(cc.Component, Symbol.hasInstance, { configurable: true, get () { throw raw; } });
+            stagedOwner._components = [incoming];
+            check(attempt('component-validation-matcher-error', () => stagedOwner._components).error === raw, 'matcher getter throws its original value');
+        } finally {
+            if (originalMatcher) Object.defineProperty(cc.Component, Symbol.hasInstance, originalMatcher);
+            else delete cc.Component[Symbol.hasInstance];
+        }
+        check(call('component-validation-matcher-retry', () => stagedOwner._components)[0] === incoming, 'matcher failure retains staged component');
         driver.action=driver.result=null;
         for(const value of nodes.reverse())value._destroyImmediate();director.resume();
         const sampleFile=jsb.fileUtils.getWritablePath()+(restarted?'sample-2.json':'sample-1.json');jsb.fileUtils.writeStringToFile(JSON.stringify({restarted,results,observations}),sampleFile);console.log('PREFAB_TOPOLOGY '+JSON.stringify({sampleFile}));

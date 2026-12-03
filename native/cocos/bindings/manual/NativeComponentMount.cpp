@@ -407,7 +407,7 @@ bool addRequiredComponentCallback(se::State &state) {
 }
 SE_BIND_FUNC(addRequiredComponentCallback)
 
-bool createAdditionFunction(const Value &callback, const Value &captures, const char *name, Value &result) {
+bool createUnaryCallback(const Value &callback, const Value &captures, const char *name, Value &result) {
     Value handler, reader, bound, target;
     // Each callable has its own nonconstructible target and receives a VM-owned argument array.
     const se::ValueArray bindArgs{Value::Undefined, captures};
@@ -441,7 +441,7 @@ bool addRequiredComponents(const ComponentAddition &ops, const Value &node, cons
     se::HandleObject arguments(se::Object::createArrayObject(1));
     Value callback, wrapped, ignored;
     return functions && arguments && functions->defineFunction("required", _SE(addRequiredComponentCallback)) &&
-           functions->getProperty("required", &callback) && createAdditionFunction(callback, node, "", wrapped) &&
+           functions->getProperty("required", &callback) && createUnaryCallback(callback, node, "", wrapped) &&
            arguments->defineOwnProperty("0", wrapped) && ops.member(value, required, "forEach", methodSlot) &&
            methodSlot.toObject()->getArrayElement(0, &method) &&
            ops.invokeWithSlots(method, value, required, Value(arguments), nullptr, ignored);
@@ -570,7 +570,7 @@ bool installNodeComponentAddition(const Value &prototype, const Value &descripto
     se::HandleObject functions(se::Object::createPlainObject());
     Value callback, replacement, installed;
     if (!functions || !functions->defineFunction("addComponent", _SE(dispatchNodeAddition)) ||
-        !functions->getProperty("addComponent", &callback) || !createAdditionFunction(callback, setup, "addComponent", replacement) ||
+        !functions->getProperty("addComponent", &callback) || !createUnaryCallback(callback, setup, "addComponent", replacement) ||
         !actual.toObject()->defineOwnProperty("value", replacement)) return false;
     additionAdapters = &adapters;
     return addition.define.toObject()->call({prototype, name, actual}, nullptr, &installed) && installed.toBoolean();
@@ -638,6 +638,44 @@ bool useComponentRestore(const ComponentCalls &ops, const ComponentRestoreAdapte
     }
     return true;
 }
+
+bool rejectRestoredComponent(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 4 || !args[0].isObject() || !args[3].isObject()) return false;
+    auto *captures = args[0].toObject();
+    Value node, operations, restore, arguments;
+    if (!captures->getArrayElement(0, &node) || !captures->getArrayElement(1, &operations) || !operations.isObject() ||
+        !captures->getArrayElement(2, &restore) || !args[3].toObject()->getArrayElement(2, &arguments) || !arguments.isObject()) return false;
+    ClassLookup ops(operations.toObject());
+    Value constructor, componentSlot;
+    if (!ops.setup() || !ops.get.toObject()->call({restore, Value("component")}, nullptr, &constructor)) return false;
+    if (!constructor.isObject()) return true;
+    bool matches = false;
+    if (!copyFirstArgument(arguments, componentSlot) || !matchesComponentInstance(operations, componentSlot, constructor, matches)) return false;
+    if (!matches) {
+        state.rval().setBoolean(true);
+        return true;
+    }
+
+    Value component, ownerSlot, owner;
+    bool attached = false;
+    if (!componentSlot.toObject()->getArrayElement(0, &component) || !ops.member(component, componentSlot, "node", ownerSlot) ||
+        !ops.unpack(ownerSlot, owner, attached)) return false;
+    if (attached && (!ops.member(component, componentSlot, "node", ownerSlot) || !ownerSlot.toObject()->getArrayElement(0, &owner))) return false;
+    state.rval().setBoolean(attached && (!owner.isObject() || !owner.toObject()->strictEquals(node.toObject())));
+    return true;
+}
+SE_BIND_FUNC(rejectRestoredComponent)
+
+bool createRestoredComponentValidator(const Value &node, const ComponentReplacementAdapters &adapters, Value &validator) {
+    se::HandleObject functions(se::Object::createPlainObject());
+    se::HandleObject captures(se::Object::createArrayObject(3));
+    Value callback;
+    return functions && captures && captures->defineOwnProperty("0", node) &&
+           captures->defineOwnProperty("1", adapters.operations) && captures->defineOwnProperty("2", adapters.restore) &&
+           functions->defineFunction("reject", _SE(rejectRestoredComponent)) && functions->getProperty("reject", &callback) &&
+           createUnaryCallback(callback, Value(captures), "", validator);
+}
 } // namespace
 
 bool mountRestoredComponent(const Value &node, const Value &component, const ComponentRestoreAdapters &adapters) {
@@ -692,7 +730,7 @@ bool prepareComponentReplacement(const Value &node, const ComponentReplacementAd
 
     Value validator, methodSlot, invalid;
     se::HandleObject someArguments(se::Object::createArrayObject(1));
-    if (!someArguments || !adapters.makeValidator(node, validator) || !someArguments->defineOwnProperty("0", validator) ||
+    if (!someArguments || !createRestoredComponentValidator(node, adapters, validator) || !someArguments->defineOwnProperty("0", validator) ||
         !ops.member(staged, stagedSlot, "some", methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method) ||
         !ops.invokeWithSlots(method, staged, stagedSlot, Value(someArguments), "truth", invalid)) return false;
     valid = !invalid.toBoolean();

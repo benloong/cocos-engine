@@ -54,7 +54,7 @@ bool mountRestoredComponent(const se::Value &node, const se::Value &component, c
 struct ComponentReplacementAdapters {
     const se::Value &operations;
     const se::Value &construct;
-    bool (*makeValidator)(const se::Value &node, se::Value &validator);
+    const se::Value &restore;
     bool (*raiseTypeError)(const char *message);
 };
 
