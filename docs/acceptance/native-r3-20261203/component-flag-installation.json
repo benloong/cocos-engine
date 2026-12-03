@@ -1,0 +1,199 @@
+{
+  "product": "bd8b70ba9a159dc494d2643d2748d1ad348d299a",
+  "reference": "edcb85e469b7bd65e5a85fbfa5a498878019a160",
+  "scope": "Current Director SDK with native flag accessors installs _objFlags through se. The instance state entry is still manual. Ordinary descriptors are freshly created. Overridden factories copy enumerable own properties with original symbol keys and values.",
+  "runner": "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <output> <player> <sdk-data> [--extension=<fixture>]",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "name": "component-lifecycle-player-release",
+      "checks": {
+        "install": {
+          "cases": 1,
+          "report": "r3-se-flag-install-0/results.json",
+          "sha256": "7d80a580d82dd2144cb2c45fdc08a6ba69f2e8844b71123953928ef3e3d54aeb",
+          "reference": "r3-installflag-oracle-0/results.json",
+          "referenceSHA256": "360b7b21991beaadb744d1ff0d688821e7572e7d22d74af94f6aad6a027a9b0a"
+        },
+        "flags": {
+          "cases": 1,
+          "report": "r3-se-flag-flags-0/results.json",
+          "sha256": "5d16faa921ec16a4f00b6f3ffd0fb73eede9f4c5ed69eb6d00d5ddd458243411",
+          "reference": "r3-flags-out-0/results.json",
+          "referenceSHA256": "eef0cbf8edc43df7ed35e9104bd381dae77feedfc7f311daf56bf9e13948ae73"
+        },
+        "gen": {
+          "cases": 4,
+          "report": "r3-se-flag-gen-0/results.json",
+          "sha256": "20d6b08ccbb02d156b85e9b28e260e509ae3e151bf758e5411445ea68c2f0539",
+          "reference": "r3-array-verified-gen-0/results.json",
+          "referenceSHA256": "e00377803418d74c515a7698af791caa9c76e2ea52b292b954a8f12770959b9c"
+        },
+        "surface": {
+          "cases": 1,
+          "report": "r3-se-flag-surface-0/results.json",
+          "sha256": "282f4b3b88f3c105b4819aa709db8e688c1ed7ef1a281575ef172c4d585a376c",
+          "reference": "r3-array-verified-surface-0/results.json",
+          "referenceSHA256": "dc58eb4707c48ecc24cc33f78c79cbf9c7c146b149230ce0e36995ac98d5096e"
+        },
+        "full": {
+          "cases": 72,
+          "report": "r3-se-flag-full-0/results.json",
+          "sha256": "dd3251a69c0caedc29ae5145443af37aca1f1ba93b0a3deb3d73bbdb778acd93",
+          "reference": "r3-array-verified-full-0/results.json",
+          "referenceSHA256": "599181d0c1bba2fc6112777ccd1f6f7e34877f837ba0c8ed4b9d213f662a5e53",
+          "unavailable": [
+            "asset-TextureBase",
+            "asset-SimpleTexture",
+            "asset-MaterialInstance"
+          ]
+        }
+      },
+      "player": "f91695232e4be2958373a0995a8173712bc427a731601a66935894f783fd8115",
+      "publicProperties": 296,
+      "generatedBindingCheck": {
+        "report": "r3-se-flag-deps-0.json",
+        "sha256": "675434f774e30e0c35513a1a19b5a20b7ce0ce90e2928b906695841fb032cf81"
+      }
+    },
+    {
+      "name": "gpu-win-trace-lifecycle-release",
+      "checks": {
+        "install": {
+          "cases": 1,
+          "report": "r3-se-flag-install-1/results.json",
+          "sha256": "54578dfa6eddab52f4bde3979cfdb3b5272196bbbe87e675c5be00d843a03c35",
+          "reference": "r3-installflag-oracle-1/results.json",
+          "referenceSHA256": "86b6d6742a5cc39e41a0f7cf6fdd6b390c042ec8159c42049ecc7e74fbd1253e"
+        },
+        "flags": {
+          "cases": 1,
+          "report": "r3-se-flag-flags-1/results.json",
+          "sha256": "ff9372713228c12b3d1a17e81a2ebfdf1de71a4dd78d8032c859816715630559",
+          "reference": "r3-flags-out-1/results.json",
+          "referenceSHA256": "55748b943fb639411a71eb6efec077d6506a91f807b7361942f6957154dfdae1"
+        },
+        "gen": {
+          "cases": 4,
+          "report": "r3-se-flag-gen-1/results.json",
+          "sha256": "b6bce34566a290706f5ef9ec9ef9050744ba0638afb4341d2df9881a9412ab77",
+          "reference": "r3-array-verified-gen-1/results.json",
+          "referenceSHA256": "d082b2f949bf048ad05092eb061f70a38d05ef87dae8055b02bf91a936a6e8c1"
+        },
+        "surface": {
+          "cases": 1,
+          "report": "r3-se-flag-surface-1/results.json",
+          "sha256": "5349c84559a73ab6e6ab3b9c7302a84a4bc895fa8f99fcc7d8b548c99bb8a42b",
+          "reference": "r3-array-verified-surface-1/results.json",
+          "referenceSHA256": "db2d514a8a9e7e38acbb519ad8e8e53c0fd78c451e10c7bbbf39382033ca831e"
+        },
+        "full": {
+          "cases": 72,
+          "report": "r3-se-flag-full-1/results.json",
+          "sha256": "5f87a8537399942dbdcc51591ec22e91fc28534ccd678dd6758508a5ee849eda",
+          "reference": "r3-array-verified-full-1/results.json",
+          "referenceSHA256": "dec5dc36760bffa16c172954b0020e1f0b7650f3eedcf05325bad85da381c8ba",
+          "unavailable": [
+            "asset-TextureBase",
+            "asset-SimpleTexture",
+            "asset-MaterialInstance"
+          ]
+        }
+      },
+      "player": "564293cb425c2ed864d84de278dbdc92b9cda79bb0d89128866209bc4d517f3c",
+      "publicProperties": 271,
+      "generatedBindingCheck": {
+        "report": "r3-se-flag-deps-1.json",
+        "sha256": "71f8c00a134fbdcbc40b920ef8e38d411433427383fac5e1623e5ac93a0721bc"
+      }
+    },
+    {
+      "name": "frame-probe-release",
+      "checks": {
+        "install": {
+          "cases": 1,
+          "report": "r3-se-flag-install-2/results.json",
+          "sha256": "8c669482c7883c3bcc11a37e9cc2a31c761d2c6c8409d3371ec88d0df07e420e",
+          "reference": "r3-installflag-oracle-2/results.json",
+          "referenceSHA256": "c783c05ae42b8602139286698396e11b41f64df058c243ea4081d028e553291b"
+        },
+        "flags": {
+          "cases": 1,
+          "report": "r3-se-flag-flags-2/results.json",
+          "sha256": "8962e0c2b312945f89417d6a111b15f3e43c77625f7d21296cd531318bd2f763",
+          "reference": "r3-flags-out-2/results.json",
+          "referenceSHA256": "eed3f518592db6c3f89823d04cf09b02437feb4f1fc85f21b5888c6812c81fbb"
+        },
+        "gen": {
+          "cases": 4,
+          "report": "r3-se-flag-gen-2/results.json",
+          "sha256": "4356fabaaf30e8714acf419065810483d046659ba887614a6e01718a0ee5fa50",
+          "reference": "r3-array-verified-gen-2/results.json",
+          "referenceSHA256": "ab3a898482da8a01158c15f753760b8e129ace5dd64f6721606020f41b1058df"
+        },
+        "surface": {
+          "cases": 1,
+          "report": "r3-se-flag-surface-2/results.json",
+          "sha256": "fd4e3677c264288d32c491418b6ab6aa6918dc8b2d2f36d68a0b5d06acd81ef9",
+          "reference": "r3-array-verified-surface-2/results.json",
+          "referenceSHA256": "eeb9ce0b02ccd17626b3d604be6c7795ec56a21a39510e9e0586bf8258b9eda2"
+        }
+      },
+      "player": "edb6439392801736045bd963d1b152394e03c8c1c62107e6bde0657aac9abb97",
+      "publicProperties": 251
+    }
+  ],
+  "sdk": "f04c1bcbf3f0371f6736946af460453094b580258a219792a0e10ac0cb82d493",
+  "fixture": "4b974e3401aee549f042f53ab8a3446232ace2e2be4714a3d3caa1978a4b7625",
+  "overriddenFactory": {
+    "case": "component-flag-property",
+    "status": "observed",
+    "states": {
+      "originalError": true,
+      "descriptor": true,
+      "keys": [
+        "configurable",
+        "enumerable",
+        "get",
+        "set",
+        "__proto__"
+      ],
+      "retry": true,
+      "invalidFactory": [
+        "TypeError",
+        "Node runtime method is not callable"
+      ]
+    },
+    "trace": [
+      "factory",
+      "symbol",
+      "factory",
+      "symbol",
+      "define"
+    ]
+  },
+  "runtimeChecks": {
+    "cleanup": {
+      "report": "r3-flag-installed-cleanup.json",
+      "sha256": "47683a0db43b895efce2d065f942bb58e9d641ce27194ddb6b401a192988e165"
+    },
+    "ownership": {
+      "report": "r3-flag-installed-ownership.json",
+      "sha256": "c7f71e06e5ac43b1b042ca132ec25805f56d232d209b697174d4a844fad0ee1b"
+    },
+    "prefab": {
+      "report": "r3-flag-installed-prefab.json",
+      "sha256": "b15e92e0409e46b670a61e7145ca56e4ac34e4eb2b551c745ca15ed8a1ac156f"
+    }
+  },
+  "compile": {
+    "unit": "NativeComponentFlags.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "exitCode": 0,
+    "logSHA256": "2a96e55f25776a94fe19408232028ca820c3d564dbc774aa4a93714ce9ccfaf8"
+  },
+  "format": "clang-format 12 --dry-run --Werror NativeComponentFlags.cpp NativeComponentFlags.h"
+}
