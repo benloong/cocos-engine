@@ -42,6 +42,7 @@ SpriteAccessors spriteAccessors;
 struct SpriteFrameAccessors {
     Value get;
     Value box;
+    Value array;
     Value capture;
     Value emptyArguments;
     Value undefinedArgument;
@@ -430,6 +431,7 @@ bool initializeSpriteFrameAccessors(se::Object *global, const Value &get, const 
         !create.toObject()->call({Value::Null}, nullptr, &getter) || !create.toObject()->call({Value::Null}, nullptr, &setter)) return false;
     frame.emptyArguments.setObject(emptyArguments, true);
     frame.undefinedArgument.setObject(undefinedArgument, true);
+    frame.array = array;
     se::HandleObject prepare(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {spriteAccessors.getterTarget, reader}));
     se::HandleObject write(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {spriteAccessors.setterTarget, writer}));
     if (!prepare || !write) return false;
@@ -842,9 +844,9 @@ bool selectSpriteMethod(const Value &owner, const char *name, Value &method) {
            spriteAccessors.apply.toObject()->call({frame.get, Value::Undefined, args}, nullptr, &method);
 }
 
-bool makeSpriteMethodCall(const Value &owner, const Value &method, const Value &arguments, Value &result) {
+bool makeSpriteMethodCall(const Value &owner, const Value &method, const Value &arguments, Value &result, bool (*raise)(const char *) = nullptr) {
     if (!method.isObject() || !method.toObject()->isFunction()) {
-        return spriteAccessors.raise.toObject()->call({Value("Node runtime method is not callable")}, nullptr);
+        return raiseSpriteTypeError("Node runtime method is not callable", raise);
     }
     se::HandleObject call(se::Object::createArrayObject(3));
     Value receiver;
@@ -891,33 +893,54 @@ bool captureSpriteReceiver(const Value &invocation, Value &owner) {
 bool readSpritePublicField(se::State &state) {
     const auto &args = state.args();
     if (args.size() != 4 || !args[0].isString() || !args[3].isObject()) return false;
+    if (args[0].toString().empty()) {
+        Value owner, method;
+        return captureSpriteReceiver(args[3], owner) && selectSpriteMethod(owner, "_bindFillCenter", method) &&
+               makeSpriteMethodCall(owner, method, frame.emptyArguments, state.rval(), spriteAccessors.raisePublicTypeError);
+    }
     Value receiver, arguments;
     if (!args[3].toObject()->getArrayElement(1, &receiver)) return false;
     if (receiver.isObject()) {
-        se::HandleObject values(se::Object::createArrayObject(2));
-        if (!values || !values->defineOwnProperty("0", receiver) || !values->defineOwnProperty("1", args[0])) return false;
-        arguments.setObject(values, true);
+        if (!frame.array.toObject()->call({receiver, args[0]}, nullptr, &arguments)) return false;
     } else {
         Value owner;
         if (!captureSpriteReceiver(args[3], owner) || !getFramePropertyArguments(owner, args[0].toString().c_str(), arguments)) return false;
     }
     // Let the existing call projection return the lookup result directly to
     // the VM, without converting the property value or reading it again.
-    se::HandleObject call(se::Object::createArrayObject(3));
-    if (!call || !call->defineOwnProperty("0", frame.get) || !call->defineOwnProperty("1", Value::Undefined) ||
-        !call->defineOwnProperty("2", arguments)) return false;
-    state.rval().setObject(call, true);
-    return true;
+    return frame.array.toObject()->call({frame.get, Value::Undefined, arguments}, nullptr, &state.rval());
 }
 SE_BIND_FUNC(readSpritePublicField)
+
+bool writeSpritePublicCenter(const Value &owner, const Value &value) {
+    Value backend, method, call;
+    bool hasBackend = false;
+    if (!captureSpriteProperty(owner, "_native", backend) || !spriteSlotTruthy(backend, hasBackend)) return false;
+    if (!hasBackend) {
+        Value center;
+        return captureSpriteProperty(owner, "_fillCenter", center) && selectSpriteMethod(center, "set", method) &&
+               makeSpriteMethodCall(center, method, value, call, spriteAccessors.raisePublicTypeError) && invokeSpriteMethod(call);
+    }
+
+    // Reread the backend before selecting the method. Coordinate access can
+    // throw even when the selected method cannot be called.
+    Value x, y;
+    se::HandleObject arguments(se::Object::createArrayObject(2));
+    return arguments && captureSpriteProperty(owner, "_native", backend) && selectSpriteMethod(backend, "setFillCenter", method) &&
+           captureSpriteProperty(value, "x", x) && captureSpriteProperty(value, "y", y) &&
+           copySpriteValue(x, "0", Value(arguments), "0") && copySpriteValue(y, "0", Value(arguments), "1") &&
+           makeSpriteMethodCall(backend, method, Value(arguments), call, spriteAccessors.raisePublicTypeError) && invokeSpriteMethod(call);
+}
 
 bool writeSpritePublicField(se::State &state) {
     const auto &args = state.args();
     if (args.size() != 5 || !args[0].isString() || !args[1].isString() || !args[4].isObject()) return false;
     const auto &invocation = args[4];
     Value owner, value;
-    if (!captureSpriteReceiver(invocation, owner) || !firstSpriteArgument(invocation, value) ||
-        !writeSpriteField(owner, args[0].toString().c_str(), value, spriteAccessors.raisePublicTypeError)) return false;
+    if (!captureSpriteReceiver(invocation, owner) || !firstSpriteArgument(invocation, value)) return false;
+    const auto &field = args[0].toString();
+    if (field.empty()) return writeSpritePublicCenter(owner, value);
+    if (!writeSpriteField(owner, field.c_str(), value, spriteAccessors.raisePublicTypeError)) return false;
     const auto &backend = args[1].toString();
     if (backend.empty()) return true;
     FrameBackend selected;

@@ -164,8 +164,6 @@ enum Method { FIELD,
               SPRITE_PUBLIC_GET,
               SPRITE_PUBLIC_CLAMP_SET,
               SPRITE_PUBLIC_FRAME_SET,
-              SPRITE_PUBLIC_CENTER_GET,
-              SPRITE_PUBLIC_CENTER_SET,
               SPRITE_PUBLIC_ATLAS,
               SPRITE_PUBLIC_MATERIAL_SET,
               SPRITE_PUBLIC_MATERIAL_SYNC,
@@ -7382,13 +7380,6 @@ bool spritePublicCall(Method kind, Object data, Value receiver, const Arguments&
     const Value input = arguments.empty() ? undefined() : arguments[0];
     result = undefined();
     if (kind == SPRITE_PUBLIC_GET) return get(receiver, field, result);
-    if (kind == SPRITE_PUBLIC_CENTER_GET) return dynamic(receiver, "_bindFillCenter", {}, result);
-    if (kind == SPRITE_PUBLIC_CENTER_SET) {
-        if (!get(receiver, "_native", native)) return false;
-        if (!truth(native)) return get(receiver, "_fillCenter", value) && dynamic(value, "set", {input}, ignored);
-        Value x, y;
-        return get(receiver, "_native", native) && get(native, "setFillCenter", method) && get(input, "x", x) && get(input, "y", y) && call(method, native, {x, y}, ignored);
-    }
     if (kind == SPRITE_PUBLIC_FRAME_SET) {
         if (!get(receiver, "_spriteFrame", value)) return false;
         if (value->StrictEquals(input)) return true;
@@ -7446,16 +7437,15 @@ bool installSpritePublic(Object prototype, Object descriptors, Value setup) {
         {"srcBlendFactor", "_srcBlendFactor", "setSrcBlendFactor", NO_SETTER},
         {"dstBlendFactor", "_dstBlendFactor", "setDstBlendFactor", NO_SETTER},
         {"spriteFrame", "_spriteFrame", "", SPRITE_PUBLIC_FRAME_SET},
-        {"fillCenter", "", "", SPRITE_PUBLIC_CENTER_SET},
+        {"fillCenter", "", "", NO_SETTER},
         {"customMaterial", "_customMaterial", "", SPRITE_PUBLIC_MATERIAL_SET}};
     for (const auto& entry : fields) {
         if (entry.setter == NO_SETTER) {
             if (!cc::bindings::installSpriteFieldAccessors(owner, snapshot, entry.name, entry.field, entry.backend, fail)) return false;
             continue;
         }
-        const auto getter = entry.setter == SPRITE_PUBLIC_CENTER_SET ? SPRITE_PUBLIC_CENTER_GET : SPRITE_PUBLIC_GET;
         const auto lower = v8::Integer::New(isolate(), std::string(entry.name) == "fillRange" ? -1 : 0);
-        if (!installMember(prototype, descriptors, entry.name, getter, 0, true, entry.setter, {setup, key(entry.field), key(entry.backend), lower}, true, true)) return false;
+        if (!installMember(prototype, descriptors, entry.name, SPRITE_PUBLIC_GET, 0, true, entry.setter, {setup, key(entry.field), key(entry.backend), lower}, true, true)) return false;
     }
     for (const auto& entry : {std::pair<const char*, Method>{"changeSpriteFrameFromAtlas", SPRITE_PUBLIC_ATLAS}, {"_syncMaterial", SPRITE_PUBLIC_MATERIAL_SYNC}, {"changeMaterialForDefine", SPRITE_PUBLIC_REFRESH}})
         if (!installMember(prototype, descriptors, entry.first, entry.second, entry.second == SPRITE_PUBLIC_ATLAS ? 1 : 0, false, NO_SETTER, {setup, undefined(), undefined()}, true, true)) return false;

@@ -88,6 +88,23 @@ function installSpritePublicAPIFixture(cc, mode) {
         const readonlyResult = attempt('ordinary-field-readonly', () => trimAccessors.set.call(readonly, true));
         check(readonlyResult.error instanceof TypeError && readonly._isTrimmedMode === false, 'readonly field rejects the write');
         results.push({ name: 'ordinary-field-readonly', error: readonlyResult.error.message });
+
+        const nested = { get _isTrimmedMode () { trace.push('nested'); return wide; } };
+        const reentrant = { get _isTrimmedMode () {
+            trace.push('outer');
+            check(trimAccessors.get.call(nested) === wide, 'nested read preserves its own result');
+            return receiver;
+        } };
+        check(call('ordinary-field-reentrant-read', () => {
+            const originalArray = Object.getOwnPropertyDescriptor(globalThis, 'Array');
+            try {
+                Object.defineProperty(globalThis, 'Array', { configurable: true, get () { throw raw; } });
+                return trimAccessors.get.call(reentrant);
+            } finally {
+                Object.defineProperty(globalThis, 'Array', originalArray);
+            }
+        }) === receiver && trace.join() === 'outer,nested', 'field reads preserve raw returns and ignore the current Array global');
+        save('ordinary-field-reentrant-read');
         for (const name of ['fillStart', 'fillRange']) {
             const descriptor = Object.getOwnPropertyDescriptor(proto, name);
             for (const input of [-Infinity, Infinity, NaN, -0, 0n, 1n, Symbol('clamp'), { valueOf() { trace.push('valueOf'); return 0.25; } }]) {
@@ -124,6 +141,7 @@ function installSpritePublicAPIFixture(cc, mode) {
         const center = Object.getOwnPropertyDescriptor(proto, 'fillCenter');
         const centerOwner = { _bindFillCenter() { trace.push('bind'); return token; } };
         check(call('center-get', () => center.get.call(centerOwner)) === token, 'center selected bind'); save('center-get');
+        check(call('center-get-raw', () => center.get.call({ _bindFillCenter () { return wide; } })) === wide, 'center getter keeps the raw bind result');
         for (const state of [null, undefined, false, 0, backend]) {
             let reads = 0;
             const value = { get _native() { trace.push('native'); ++reads; return state; }, _fillCenter: { set(input) { trace.push(['fallback-set', input === token]); return raw; } } };
@@ -133,6 +151,12 @@ function installSpritePublicAPIFixture(cc, mode) {
         }
         const badCenter = { get x() { trace.push('x'); return 1; }, get y() { trace.push('y'); throw raw; } };
         check(attempt('center-y-error', () => center.set.call({ _native: backend }, badCenter)).error === raw, 'center raw getter error'); save('center-y-error');
+        const centerWithoutMethod = { get setFillCenter () { trace.push('select-invalid-center'); return false; } };
+        check(attempt('center-coordinates-before-call-check', () => center.set.call({ _native: centerWithoutMethod }, {
+            get x () { trace.push('read-x'); return wide; },
+            get y () { trace.push('read-y'); throw raw; },
+        })).error === raw && trace.join() === 'select-invalid-center,read-x,read-y', 'coordinate error precedes rejection of a noncallable backend method');
+        save('center-coordinates-before-call-check');
         const atlasOwner = { get _atlas() { trace.push('atlas'); return { get getSpriteFrame() { trace.push('select-frame'); return function (name) { trace.push(['frame-call', name]); return token; }; } }; },
             set spriteFrame(value) { trace.push(['frame-write', value === token]); } };
         call('atlas-selected', () => proto.changeSpriteFrameFromAtlas.call(atlasOwner, 'selected')); save('atlas-selected');
