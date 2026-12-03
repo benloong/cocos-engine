@@ -547,7 +547,9 @@ Node 查询曾试行两个生成绑定。逐项读为 se::Value 的版本（`52b
 
 `09d7213002` 将 Sprite 和 UIRenderer 的销毁、以及共享材质绑定、同步与释放的入口迁到 se。Sprite 父类或材质清理失败时仍解绑填充中心，解绑抛出的异常继续覆盖先前异常。材质释放保留实例所有者清理、原生槽调整和列表清空顺序。新增覆盖父类失败、材质释放失败、解绑失败以及父类 `.call` 覆盖。销毁和渲染恢复 202 个区间、材质 330 个区间、两版 SDK 各 386 个公开 API 区间及各 326 个构造区间均与上一节点一致。 三种 Windows Release 配置通过生成绑定、Node 查询和公开面检查。两种启用配置各复跑 72 项生命周期，其中 69 项与上一节点一致，3 项 Asset 缺少测试入口。每组 128 次独立 Sprite 即时销毁的进程内中位耗时由 21.00–21.55 ms 增至 23.97–24.12 ms，每版两个进程。[销毁与材质清理验收](acceptance/native-r3-20261203/renderer-cleanup.json)
 
-R3 保持实施中。Sprite 销毁的异常保存与重抛，以及材质释放时的迭代器关闭仍由 NativeNodeRuntime 提供后端适配。公共 Color 值类型沿用既有实现。Node 可写组件列表的编辑、错误诊断、Editor 兼容分支和外部持有包装的 GC 通知仍待迁移。[恢复作用域的底层适配](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L2370)仍处理迭代器关闭、Map 条目解构、原始 `_isCloning` 值写回和异常捕获重抛。单个 Node 的替换事务也仍依赖迭代器、非 Number 长度比较和原始值挂载兼容适配。Component 的原始值实例安装、旧标志位描述符及激活调用的脚本异常边界仍经过 NativeNodeRuntime。缺少新元数据的 SDK 使用原入口。原生数组查询覆盖封闭 Sprite 的首项查找，开放脚本类型及多项查询继续按脚本可见数组遍历。
+`6a1cea6817` 将当前 SDK 的 [Node 可写组件列表](../native/cocos/bindings/manual/NativeComponentMount.cpp#L1216)编辑编排迁到 se。视图优先返回已暂存的列表。`push` 和 `splice` 重新读取组件、应用编辑、同步提交 C++ 组件数组，再原地刷新当前视图。借用编辑方法仍使用原 Node 与视图，保留原始脚本参数和返回值。两版 SDK 各 96 个 Node 恢复区间与上一节点逐项一致，覆盖宽 BigInt 原值、非法索引失败和组件归属。Prefab 替换回滚及字段恢复分别对照 42 和 38 个区间。三种 Windows Release 配置的生成绑定、12 项 Node 查询和公开面与基线一致。两种启用配置各运行 72 项生命周期用例，69 项与上一节点一致，`TextureBase`、`SimpleTexture` 和 `MaterialInstance` 缺少测试入口。`NativeComponentMount.cpp` 通过 MSVC `/GR- /EHs-c-` 定向编译。[可写组件列表验收](acceptance/native-r3-20261203/writable-component-list.json)
+
+R3 保持实施中。Sprite 销毁的异常保存与重抛，以及材质释放时的迭代器关闭仍由 NativeNodeRuntime 提供后端适配。公共 Color 值类型沿用既有实现。[Node 可写视图的 V8 适配](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L8318)负责原有编辑函数创建、原始参数和结果传递、迭代器关闭及异常重抛。Node 挂载错误诊断、Editor 兼容分支和外部持有包装的 GC 通知仍待迁移。[恢复作用域的底层适配](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L2370)仍处理迭代器关闭、Map 条目解构、原始 `_isCloning` 值写回和异常捕获重抛。单个 Node 的替换事务也仍依赖迭代器、非 Number 长度比较和原始值挂载兼容适配。Component 的原始值实例安装、旧标志位描述符及激活调用的脚本异常边界仍经过 NativeNodeRuntime。缺少新元数据的 SDK 使用原入口。原生数组查询覆盖封闭 Sprite 的首项查找，开放脚本类型及多项查询继续按脚本可见数组遍历。
 
 ## 生成绑定与公开 API
 
