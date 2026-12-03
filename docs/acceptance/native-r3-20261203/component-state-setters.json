@@ -1,0 +1,325 @@
+{
+  "product": "eba51cfde4",
+  "reference": "a7fc28960c",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "reports": {
+        "gen": {
+          "file": "r3-component-state-setters-gen-0/results.json",
+          "sha256": "e420eb4bdfe6cac1e6b922ecc0e06187ce154889080a7fa3c3e00411ee7e4fdf",
+          "reference": {
+            "file": "r3-sprite-shell-receiver-gen-0/results.json",
+            "sha256": "73fc7d051dd7124226650c05e757311a2d04dc3df89902fda8e6998e0d8a5b25"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-component-state-setters-query-0/results.json",
+          "sha256": "e3416835957ce526771a96d72efd356ceb7c75e17b048ec6d1cb6b929a279a89",
+          "reference": {
+            "file": "r3-sprite-shell-receiver-query-0/results.json",
+            "sha256": "253f581640a605d09c963ce200f45632af4ecabbf695e7a22ea123f1c1c2b7f3"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-component-state-setters-surface-0/results.json",
+          "sha256": "05f8f19a9ff6b25d655c221cfe77ff7c860fcac492ebd63c8de1db2520ec4d9d",
+          "reference": {
+            "file": "r3-sprite-shell-receiver-surface-0/results.json",
+            "sha256": "14cf1730496cf901deefc4b6b481fc4e494ecd84972e68096c4137b22e683ddc"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-component-state-setters-full-0/results.json",
+          "sha256": "9fb013cb656acdec102b989b570c4294de32519152b7b4116bd5e678638007ab",
+          "reference": {
+            "file": "r3-sprite-shell-receiver-full-0/results.json",
+            "sha256": "9d8d4dc4ff237f7836677b7cd250f7f823cf671ba3172941796c6717ecda0d5e"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "d0ce9f950a8c55d6ca8b289a04e479499bba122c6da3390ad111ba1f75a1d3f6",
+      "publicProperties": 296
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "reports": {
+        "gen": {
+          "file": "r3-component-state-setters-gen-1/results.json",
+          "sha256": "f46cdc95aa20cc54bf955d921dccd1f4681e592fd781b3e3b43fe523e0900021",
+          "reference": {
+            "file": "r3-sprite-shell-receiver-gen-1/results.json",
+            "sha256": "6538cf1ff3ed84fd2478bb21045b56291c376a2e004555ca5f3b5b69e371825b"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-component-state-setters-query-1/results.json",
+          "sha256": "c498263cbfb972cf92f13bce1ed694c21c79e2d4f56fc79c3bfd41c387fb0f8b",
+          "reference": {
+            "file": "r3-sprite-shell-receiver-query-1/results.json",
+            "sha256": "1dadab95e09013abc9fc31183cbc0b79c2d104bb37b2d0fdac57baa33b279a63"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-component-state-setters-surface-1/results.json",
+          "sha256": "ca2c35a598d3b0120ae5a4f00599d7cbd00cf244bda12a01a9fad293b50d84bf",
+          "reference": {
+            "file": "r3-sprite-shell-receiver-surface-1/results.json",
+            "sha256": "f5f4ab71bf909feabc8b4eceda082ffe2a1469901dc5499ba44e5780a0d120c1"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-component-state-setters-full-1/results.json",
+          "sha256": "3d850b825a3b555a60583e1bb69efe72c7d471734b82131119357df467007c24",
+          "reference": {
+            "file": "r3-sprite-shell-receiver-full-1/results.json",
+            "sha256": "7839bd885d690ff7612e9db317d05ce0ea592e0cae1aaa133fbb593fd44b24a2"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "2570780bcb4405be940d55d640009ad40b8411d16b46ba7d8be850032c973f96",
+      "publicProperties": 271
+    },
+    {
+      "build": "frame-probe-release",
+      "reports": {
+        "gen": {
+          "file": "r3-component-state-setters-gen-2/results.json",
+          "sha256": "2efdf6b6b3c7360ec4dc7defe8a564342cadff82df330562307cf4b49859359e",
+          "reference": {
+            "file": "r3-sprite-shell-receiver-gen-2/results.json",
+            "sha256": "014584e322cd626e5e79ce19d83d57e9e305b80a4f631080da78126174bb37bc"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-component-state-setters-query-2/results.json",
+          "sha256": "4c1dd8a7d06aade1042feb8697cd9b4efb6f640e1014bfec6cafc41521687b1d",
+          "reference": {
+            "file": "r3-sprite-shell-receiver-query-2/results.json",
+            "sha256": "6d7d36a0d02572ee016a5abeb6cd1f681f797ca4c3f3e973084ff82830f1d5cf"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-component-state-setters-surface-2/results.json",
+          "sha256": "7d833656aa255e757bbcc56748ad5b5eaf82de303e19a131a6541dd0eebf3bb8",
+          "reference": {
+            "file": "r3-sprite-shell-receiver-surface-2/results.json",
+            "sha256": "45d2c84c6fae7a7b6a26e38012664e4d1b73ef035bdbd22bfaec4a04b30bc05b"
+          },
+          "cases": 1,
+          "observed": 1
+        }
+      },
+      "player": "631a804838413b87317451ce1ebb64fa441c5504100a69f0d4ee3b5bc2aea53f",
+      "publicProperties": 251
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "fixtures": [
+    {
+      "profile": "Sprite public API, current SDK",
+      "file": "r3-component-state-setters-public-0-after.json",
+      "sha256": "a9fff2d5bfa7fc47c9927460ab54f5087b988dfcaa0a8f5538f107f44550a6f1",
+      "reference": {
+        "file": "r3-sprite-shell-receiver-public-0-after.json",
+        "sha256": "606c341838c2e8860343a78c3b0c3aa21e788bb967adb6d9226d21bbaf72a308"
+      },
+      "fixture": "af2a724f8ea46ff2815889aacb61b5e09d58209cd4b5bf64724fd84bca13d194",
+      "vms": 2,
+      "scopes": 354,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "Sprite public API, previous SDK",
+      "file": "r3-component-state-setters-public-1-after.json",
+      "sha256": "2ab9f893bc8179d73ad64256fbc0125b56fdbfefec8c3408834afb5cc650405b",
+      "reference": {
+        "file": "r3-sprite-shell-receiver-public-1-after.json",
+        "sha256": "ab968b9cd08736f6a0303b9fd03f3ba6568ada8091efbb3d457148ba69c0a9d8"
+      },
+      "fixture": "af2a724f8ea46ff2815889aacb61b5e09d58209cd4b5bf64724fd84bca13d194",
+      "vms": 2,
+      "scopes": 354,
+      "sdk": "c2775bf5bafb0bb2ffa9e8c1f105c5126d1e7795dfeb1da7fd5c51d062625101"
+    },
+    {
+      "profile": "Sprite construction, current SDK",
+      "file": "r3-component-state-setters-ctor-0-after.json",
+      "sha256": "18e95740dd11640b6c17f5bed7145d6fefbe85b92432a975509a6c4c51e0de3c",
+      "reference": {
+        "file": "r3-sprite-shell-receiver-ctor-0-after.json",
+        "sha256": "f33c041d27edcff5a7c222f6471733b1a74aaf1e1da4e0ea2845a83481c52091"
+      },
+      "fixture": "3a66aeba7cbaa2457f6c1b7bc0cdf242dfcab015b204e990248daf3dfdfcc6e6",
+      "vms": 2,
+      "scopes": 326,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "Sprite construction, previous SDK",
+      "file": "r3-component-state-setters-ctor-1-after.json",
+      "sha256": "515bd5a9ba20333f4999c4a54f59616c26439c999536c13e4608a26b87b5632a",
+      "reference": {
+        "file": "r3-sprite-shell-receiver-ctor-1-after.json",
+        "sha256": "fbffab0f7a015ae2c0908b811349805856d77bbe2b2b6b801336a26b04472275"
+      },
+      "fixture": "3a66aeba7cbaa2457f6c1b7bc0cdf242dfcab015b204e990248daf3dfdfcc6e6",
+      "vms": 2,
+      "scopes": 326,
+      "sdk": "c2775bf5bafb0bb2ffa9e8c1f105c5126d1e7795dfeb1da7fd5c51d062625101"
+    },
+    {
+      "profile": "Prefab native state fields",
+      "file": "r3-component-state-setters-prefab-after.json",
+      "sha256": "1c4306aa6061357f80fdb973db425d870f7e1d94d3b32f8f5044a0eb19f0f4c0",
+      "reference": {
+        "file": "r3-component-state-setters-prefab-before.json",
+        "sha256": "70f7682260c03e59dc9756c791cd0546f531263d165183a206f420a5dd6af179"
+      },
+      "fixture": "9dd3fc71752e9b9660d22ba045af85017512fb7e858e71f363140e34140c63fa",
+      "vms": 2,
+      "scopes": 28,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "Renderer restoration",
+      "file": "r3-component-state-setters-restore-after.json",
+      "sha256": "6ec7e65eb437711c1f76a9edcddbad7721ddff10b3b685aebe8d68eb0c78ec3d",
+      "reference": {
+        "file": "r3-sprite-shell-receiver-restore-after.json",
+        "sha256": "82fa5816b2dd55276b85737459c7a0147fde5bdba1947b080c97b29cf9383561"
+      },
+      "fixture": "3604dee89691d0724f69a902f7df88d27684672e908dc034c4b6d76317826f96",
+      "vms": 2,
+      "scopes": 186,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    }
+  ],
+  "componentStateCases": [
+    {
+      "suite": "state",
+      "file": "r3-component-state-setters-state-0/results.json",
+      "sha256": "1206face594f13d8a09fe3a95f52c9f0064dc3373de6933440b9e566366615c3",
+      "reference": {
+        "file": "r3-component-state-setters-state-3/results.json",
+        "sha256": "60f605b8a831a19324b753bca18668edef2d1f7716bebd17c584fd39551cb17a"
+      },
+      "cases": 1
+    },
+    {
+      "suite": "flag",
+      "file": "r3-component-state-setters-flag-0/results.json",
+      "sha256": "57641495d74c120ecd5513a9ae73a40bda4bb852519ed98f449437fb88b8039f",
+      "reference": {
+        "file": "r3-component-state-setters-flag-3/results.json",
+        "sha256": "acbe2139b577e3f054b09bcac6d2b21d9353086fce08d5a33bdb1ac32c6e3ba1"
+      },
+      "cases": 1
+    },
+    {
+      "suite": "activation",
+      "file": "r3-component-state-setters-activation-0/results.json",
+      "sha256": "e32a09f412a5382ff9184106ac34f42dc7797595ab40f2ce9648d8e01d7a37ef",
+      "reference": {
+        "file": "r3-component-state-setters-activation-3/results.json",
+        "sha256": "4ecfe2089f76c9668c3c0d24795cd923b0ab34a39fef2494b6063aa79c0e2e70"
+      },
+      "cases": 3
+    }
+  ],
+  "strictCompile": [
+    {
+      "unit": "native/cocos/bindings/manual/NativeComponentFlags.cpp",
+      "flags": [
+        "/GR-",
+        "/EHs-c-"
+      ],
+      "file": "r3-state-getter-strict/state-setters.log",
+      "sha256": "9df5d0970742da7b7aa9a382f73246d7227caba1f9f3c0d4da369dc809ba8e83"
+    }
+  ],
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "fields": "run-sprite-public-api.cjs <player> <SDK data> <output> ON",
+    "constructor": "CC_NATIVE_FRAME_COVERAGE=1 run-sprite-init.cjs <player> <SDK data> <output> ON --prototype-getter",
+    "restore": "run-renderer-restoration.cjs <player> <SDK data> <output> ON"
+  },
+  "timing": {
+    "operationsPerSample": 4000,
+    "samplesPerProcess": 9,
+    "order": [
+      "inactive Sprite local enabled write",
+      "inactive Sprite enabled write"
+    ],
+    "rows": [
+      {
+        "label": "before",
+        "run": 1,
+        "medianMs": [
+          14.522,
+          47.229
+        ],
+        "file": "r3-component-state-setters-perf/before-1.log",
+        "sha256": "c65c69da0a78c8d8994f904af04b6bd01c4c175f68fd5436e3712e0bf6efd5e9"
+      },
+      {
+        "label": "before",
+        "run": 2,
+        "medianMs": [
+          14.475,
+          46.746
+        ],
+        "file": "r3-component-state-setters-perf/before-2.log",
+        "sha256": "c857101fb44a797fc741ed9470b22a38b61f34392c895144902fded6a6581dd6"
+      },
+      {
+        "label": "after",
+        "run": 1,
+        "medianMs": [
+          15.971,
+          49.329
+        ],
+        "file": "r3-component-state-setters-perf/after-1.log",
+        "sha256": "0cfec690e1369ddf9ff5cffbdd0ff7b6efddf0c822c5d07b48040b324eb195cf"
+      },
+      {
+        "label": "after",
+        "run": 2,
+        "medianMs": [
+          17.107,
+          48.767
+        ],
+        "file": "r3-component-state-setters-perf/after-2.log",
+        "sha256": "57b13da3beb4cc6f0a6c881a1f563fd870130e73541be4c6429103db0c18fc85"
+      }
+    ]
+  },
+  "benchmark": {
+    "file": "r3-component-state-setters-timing.cjs",
+    "sha256": "e97819e7f5895530dcc7013d74670f415ebf995c8cbee1191c9295e22d11d108"
+  }
+}
