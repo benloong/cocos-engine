@@ -1526,25 +1526,24 @@ cc::ComponentScheduler::BatchResult invokeScriptBatch(cc::Component *const *comp
     auto found = runs.find(components[0]);
     if (found == runs.end() || found->second.order.size() != count ||
         !std::equal(found->second.order.begin(), found->second.order.end(), components)) {
-        std::vector<v8::Local<v8::Value>> receivers;
+        se::ValueArray receivers;
         receivers.reserve(count);
         for (size_t i = 0; i < count; ++i) {
             const auto receiver = mountedReceivers.find(components[i]);
             if (receiver == mountedReceivers.end()) return Result::UNAVAILABLE;
-            receivers.push_back(receiver->second.toObject()->_getJSObject());
+            receivers.emplace_back(receiver->second.toObject(), true);
         }
-        auto jsArray = v8::Array::New(v8::Isolate::GetCurrent(), receivers.data(), count);
-        auto *array = se::Object::_createJSObject(nullptr, jsArray);
+        se::HandleObject array(se::Object::createArrayObject(count));
         if (!array) return Result::FAILED;
-        // V8 allocation can run finalizers. Reacquire the cache entry only if
-        // the original native queue is still current.
-        if (!frameScheduler.hasActiveScriptRun()) {
-            array->decRef();
-            return Result::CANCELLED;
+        for (size_t i = 0; i < count; ++i) {
+            if (!frameScheduler.hasActiveScriptRun()) return Result::CANCELLED;
+            // Own array entries must not invoke a user setter on Array.prototype.
+            if (!array->defineOwnProperty(std::to_string(i).c_str(), receivers[i])) return Result::FAILED;
         }
+        // Allocation may have invalidated both the queue and the cache iterator.
+        if (!frameScheduler.hasActiveScriptRun()) return Result::CANCELLED;
         found = runs.try_emplace(components[0]).first;
         found->second.array.setObject(array, true);
-        array->decRef();
         found->second.order.assign(components, components + count);
     }
     // The argument list holds the array across a reentrant invalidation.

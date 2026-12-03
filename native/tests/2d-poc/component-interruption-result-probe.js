@@ -35,7 +35,19 @@
         check(jsb.Node._componentActivation(owner, true, false), 'activate interruption targets');
         jsb.Node._componentFramePhase(8);
         let caught;
+        const inherited = Object.getOwnPropertyDescriptor(Array.prototype, '1');
+        Object.defineProperty(Array.prototype, '1', {
+            configurable: true,
+            set(value) {
+                if (value === first || value === second) throw Error('batch construction invoked an inherited index setter');
+                Object.defineProperty(this, '1', { configurable: true, writable: true, enumerable: true, value });
+            },
+        });
         try { jsb.Node._componentFramePhase(hook, 0.1); } catch (error) { caught = error; }
+        finally {
+            if (inherited) Object.defineProperty(Array.prototype, '1', inherited);
+            else delete Array.prototype[1];
+        }
         check(caught === sentinel && polls === 1 && batches === 1 && items === 0 && replacements === 0, 'original interrupt error with no query, replacement or replay');
         check(owner._readComponents().length === 2, 'failed unmount retains the component array');
         failing = action = false;
