@@ -70,6 +70,15 @@
 using namespace cc;
 %}
 
+#ifdef CC_SWIG_COMPONENT_RUNTIME
+%{
+#include "core/component/ScriptComponent.h"
+static cc::ScriptComponent *cc_Node__createScriptComponent(const ccstd::string &classId, int32_t order) {
+    return cc::Component::create<cc::ScriptComponent>(classId, 0, order);
+}
+%}
+#endif
+
 %typemap(out, func_only=1) cc::MaterialProperty %{
 	ccstd::visit(
         [&](auto &param) {
@@ -719,6 +728,27 @@ using namespace cc;
 // Brief: Include header files in which classes and methods will be bound
 %include "core/scene-graph/NodeEnum.h"
 %include "core/scene-graph/Layers.h"
+#ifdef CC_SWIG_COMPONENT_RUNTIME
+// The JS constructor supplies user class identity and order. Return the ordinary
+// Component wrapper so the shell can install the user's prototype on that object.
+%typemap(in) const ccstd::string &scriptClassId (ccstd::string id) {
+    if (!$input.isString()) return false;
+    id = $input.toString();
+    $1 = &id;
+}
+%typemap(in) int32_t scriptOrder {
+    if (!$input.isNumber()) return false;
+    $1 = $input.toInt32();
+}
+%typemap(out, func_only=1) cc::ScriptComponent * {
+    const bool wrapped = native_ptr_to_seval($1, __jsb_cc_Component_class, &s.rval());
+    $1->release();
+    if (!wrapped) return false;
+}
+%extend cc::Node {
+    static cc::ScriptComponent *_createScriptComponent(const ccstd::string &scriptClassId, int32_t scriptOrder);
+}
+#endif
 %include "core/scene-graph/Node.h"
 %include "core/scene-graph/Scene.h"
 %include "core/scene-graph/SceneGlobals.h"

@@ -42,6 +42,10 @@ assert.ok(!generated.includes('constructManagedComponent<cc::Sprite>'));
 assert.ok(!generated.includes('js_register_cc_ScriptComponent('));
 assert.ok(!scene.includes('js_cc_Node_attachComponent('));
 assert.ok(!scene.includes('js_cc_Node_setComponentAddedCallback('));
+assert.match(scene, /cls->defineStaticFunction\("_createScriptComponent",/);
+assert.match(scene, /cc::Component::create<cc::ScriptComponent>\(classId, 0, order\)/);
+assert.match(scene, /native_ptr_to_seval\(result, __jsb_cc_Component_class, &s\.rval\(\)\);\s+result->release\(\);\s+if \(!wrapped\) return false;/);
+assert.ok(!scene.includes('js_register_cc_ScriptComponent('));
 
 const native = JSON.parse(fs.readFileSync(nativeResults));
 const web = JSON.parse(fs.readFileSync(webResults));

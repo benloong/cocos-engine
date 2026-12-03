@@ -328,6 +328,11 @@ function(cc_gen_swig_files cfg_directory output_dir)
 
         set(dep_files)
         get_filename_component(mod_name ${cfg} NAME_WE)
+        set(module_options)
+        if(mod_name STREQUAL "scene" AND CC_NATIVE_COMPONENT_API AND USE_SE_V8 AND NOT USE_SE_JSVM AND NOT USE_SE_NAPI AND NOT USE_SE_SM)
+            # The SDK detects the installed component runtime through its factory.
+            list(APPEND module_options -DCC_SWIG_COMPONENT_RUNTIME)
+        endif()
         set(output_file_tmp ${output_dir}/temp/jsb_${mod_name}_auto.cpp)
         set(output_file ${output_dir}/jsb_${mod_name}_auto.cpp)
 
@@ -342,7 +347,7 @@ function(cc_gen_swig_files cfg_directory output_dir)
                 ${output_file}
             COMMAND ${CMAKE_COMMAND} -E echo "Running swig with config file ${cfg} ..."
             COMMAND ${CMAKE_COMMAND} -E make_directory ${output_dir}/temp
-            COMMAND ${SWIG_EXEC} ${SWIG_ARGS}
+            COMMAND ${SWIG_EXEC} ${module_options} ${SWIG_ARGS}
                 ${output_file_tmp}
                 ${cfg}
             COMMAND

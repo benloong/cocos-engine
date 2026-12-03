@@ -1875,16 +1875,6 @@ bool componentBindingInfo(se::State &s) {
 }
 SE_BIND_FUNC(componentBindingInfo)
 
-bool createScriptComponent(se::State &s) {
-    const auto &args = s.args();
-    if (args.size() != 2 || !args[0].isString() || !args[1].isNumber()) return false;
-    auto *script = cc::Component::create<cc::ScriptComponent>(args[0].toString(), 0, args[1].toInt32());
-    const bool ok = native_ptr_to_seval(script, __jsb_cc_Component_class, &s.rval());
-    script->release();
-    return ok;
-}
-SE_BIND_FUNC(createScriptComponent)
-
 template <class T>
 bool createBoundComponent(se::State &s) {
     auto *component = cc::Component::create<T>();
@@ -2185,7 +2175,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     nodeVal.toObject()->defineFunction("_createUIComponent", _SE(createUIComponent));
     nodeVal.toObject()->defineFunction("_createSpriteComponent", _SE(createSpriteComponent));
     nodeVal.toObject()->defineFunction("_componentBindingInfo", _SE(componentBindingInfo));
-    nodeVal.toObject()->defineFunction("_createScriptComponent", _SE(createScriptComponent));
     __jsb_cc_Node_proto->defineFunction("_destroyNode", _SE(destroyNode));
     __jsb_cc_Node_proto->defineFunction("_mountComponent", _SE(mountComponent));
     __jsb_cc_Node_proto->defineFunction("_unmountComponent", _SE(unmountComponent));
