@@ -13906,7 +13906,12 @@ bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se
         ok = releaseComponent(target, owner ? Value(owner->_getJSObject()) : Value(v8::Null(isolate())), name == "removed");
     else
         ok = dynamic(target, name == "timers" ? "unscheduleAllCallbacks" : "_onPreDestroy", {}, ignored);
-    if (!ok && catcher.HasCaught()) catcher.ReThrow();
+    // A generated void binding can return undefined while a nested user hook
+    // has thrown. Preserve that exception across the whole cleanup stage.
+    if (catcher.HasCaught()) {
+        catcher.ReThrow();
+        return false;
+    }
     return ok;
 }
 bool invoke_native_node_runtime_method(Value receiver, Value method, const Arguments& arguments, Value& result, bool& handled) {
