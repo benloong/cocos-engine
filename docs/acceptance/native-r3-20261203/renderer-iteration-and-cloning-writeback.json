@@ -1,0 +1,246 @@
+{
+  "product": "77ec82995f",
+  "reference": "0a0253dec8",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "player": "f4a8f839780ad5f2eab526dd47bf55fb585e07ba784507233160b3e42e9b053d",
+      "publicProperties": 296,
+      "reports": {
+        "gen": {
+          "file": "r3-shared-se-iterator-gen-0/results.json",
+          "sha256": "186992cbaf4fef457ec46d436aaa61c2761d3bac94052978bfdf2a70e2b655f5",
+          "reference": {
+            "file": "r3-restore-iterator-gen-0/results.json",
+            "sha256": "89845af9ca1585a3816a1fe481cc08783fcdc2212faff2809b8918a5b314dad4"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-shared-se-iterator-query-0/results.json",
+          "sha256": "aadc654115c9935d1ac5acea31da81121999142b47727b7d3901d09e3e8fa18b",
+          "reference": {
+            "file": "r3-restore-iterator-query-0/results.json",
+            "sha256": "71e41ac09780588e213b3bc1e53c70377f7449873bd7fb85f5b595f46c7ddf22"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-shared-se-iterator-surface-0/results.json",
+          "sha256": "0ac9a070b9262d53394ca83ad37b48f3ec8b6797d70300b8bc4882f2a12238bb",
+          "reference": {
+            "file": "r3-restore-iterator-surface-0/results.json",
+            "sha256": "2dafbcfa940a4dc1a1ac35898d61914c8fdc69396ac13285922d16b422289f7e"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-shared-se-iterator-full-0/results.json",
+          "sha256": "fe5680e33387189b4bd9f2812a97a705a2cd8a749c40bebe4564dca7d83c4976",
+          "reference": {
+            "file": "r3-restore-iterator-full-0/results.json",
+            "sha256": "2ef39d3b071b85e7589430525be61c099c7e1c7e79510737eb25f81df27932cf"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "player": "53672bf9ee1d9e0fdc382da5ac91294a9abd8f1375b147cfa3b2545118cd0256",
+      "publicProperties": 271,
+      "reports": {
+        "gen": {
+          "file": "r3-shared-se-iterator-gen-1/results.json",
+          "sha256": "f5687a185475fb604d313fa328aa5763ba7ab25603cee25a019d9fbebe451856",
+          "reference": {
+            "file": "r3-restore-iterator-gen-1/results.json",
+            "sha256": "47d5780a7941b35a229fcdc6079fd191a3f35cc4a1127b7acab0ce1411883f07"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-shared-se-iterator-query-1/results.json",
+          "sha256": "2a7f5a2b9d199ee69880b2fe8b0627d6a53b006b7c30a16d6c1c020f1e89fb58",
+          "reference": {
+            "file": "r3-restore-iterator-query-1/results.json",
+            "sha256": "144c0c778b7c90a9703b6db8b1e776ee2df5958cebec235d12f40b555b73c010"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-shared-se-iterator-surface-1/results.json",
+          "sha256": "f6951231e0355dcb7fcde2841e51878da78554cf77402eef0e9d72a6bde8d26f",
+          "reference": {
+            "file": "r3-restore-iterator-surface-1/results.json",
+            "sha256": "6bd818c712ef7cb7edbb2b66f5606876dbed46175cc93bcd8d75f4912f05b5b8"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-shared-se-iterator-full-1/results.json",
+          "sha256": "1a47829a19614c467d1567856e57f88e9c253d9c8ed54389949ab784df3ea384",
+          "reference": {
+            "file": "r3-restore-iterator-full-1/results.json",
+            "sha256": "22a35a36a9646017f71e2aacfdf0750163055762bf403c5fdccb8cca4f0ca33b"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "frame-probe-release",
+      "player": "94074fa559618d62399034d2c118b5dee682b9476f670fccea9d71df0a5bae51",
+      "publicProperties": 251,
+      "reports": {
+        "gen": {
+          "file": "r3-shared-se-iterator-gen-2/results.json",
+          "sha256": "7311e133c2d0a0d3227c20eab8e867a99cbc87d54baf60273e89da88da9fcd33",
+          "reference": {
+            "file": "r3-restore-iterator-gen-2/results.json",
+            "sha256": "63fca485054de07680eaf1a65d90ba6bd20e6bda390b7ba62a8377fe9374f5a3"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-shared-se-iterator-query-2/results.json",
+          "sha256": "f34a8971fb1158629ba7860ce6eb10f2da08f311b7bf1dc3adb4bad090806deb",
+          "reference": {
+            "file": "r3-restore-iterator-query-2/results.json",
+            "sha256": "5711d720cc3f820d430b1ac1609f426ee3254c1ed3058553575d64fee3ccc123"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-shared-se-iterator-surface-2/results.json",
+          "sha256": "0953f2658c26c5ab9e9a155ece6cc5ea42fdcd4dcdd11a3e9ba0815b2659bac4",
+          "reference": {
+            "file": "r3-restore-iterator-surface-2/results.json",
+            "sha256": "18e7656d053a35dc5c670e9b6af80054e18686086c2432cf177b4e1893e27d0d"
+          },
+          "cases": 1,
+          "observed": 1
+        }
+      }
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "fixtures": [
+    {
+      "profile": "Node component restoration, current SDK",
+      "file": "r3-shared-se-iterator-after.json",
+      "sha256": "f786c8c8d777050ce9f22aea1e6fe8fd1a56405ddc0eb60cc49ec3650b0e20a7",
+      "reference": {
+        "file": "r3-shared-se-iterator-before.json",
+        "sha256": "b5355d5a8629d32629653b4d90dbcec76b62d1fbea31e4f54c235e842d9863d7"
+      },
+      "fixture": "49c7fe084fa5c5923a16b55953c6f8e6ddebe7d48764238576f08d2e2c1bc819",
+      "vms": 2,
+      "scopes": 130,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "Node component restoration, previous SDK",
+      "file": "r3-shared-se-iterator-previous-after.json",
+      "sha256": "fa2d5c93df3babcfe7f709930ba44505060bcf50b50764283d060a1e42a76ff4",
+      "reference": {
+        "file": "r3-shared-se-iterator-previous-before.json",
+        "sha256": "9115d62ef4764e911abec4f667b54a998792922a650d223730d1ac45b273f56a"
+      },
+      "fixture": "49c7fe084fa5c5923a16b55953c6f8e6ddebe7d48764238576f08d2e2c1bc819",
+      "vms": 2,
+      "scopes": 130,
+      "sdk": "c2775bf5bafb0bb2ffa9e8c1f105c5126d1e7795dfeb1da7fd5c51d062625101"
+    },
+    {
+      "profile": "Renderer materials, current SDK",
+      "file": "r3-shared-se-iterator-material-after.json",
+      "sha256": "cbe2be44e5146813ec3725cfb460ba5395dc85f33c6dd7c5b122307055a5521a",
+      "reference": {
+        "file": "r3-shared-se-iterator-material-before.json",
+        "sha256": "2a14cb60f1f1334f7aa426cca12aed44be4e2c4a67dfc4bd6455d2769d74306b"
+      },
+      "fixture": "dcbc323bc91284e3033b76c1d1b5bdaf0c47d712a93667a613e27a40bc165735",
+      "vms": 2,
+      "scopes": 332,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "Renderer materials, previous SDK",
+      "file": "r3-shared-se-iterator-material-previous-after.json",
+      "sha256": "6bbed5f5b913a381220f45a764c7994561591fffc6b5a92a876eb7f1999540d0",
+      "reference": {
+        "file": "r3-shared-se-iterator-material-previous-before.json",
+        "sha256": "bdde6d57fb5a8e786a0a88c6ce2c83154bc3fb5645600344b7c9c5e6b91d315a"
+      },
+      "fixture": "dcbc323bc91284e3033b76c1d1b5bdaf0c47d712a93667a613e27a40bc165735",
+      "vms": 2,
+      "scopes": 332,
+      "sdk": "c2775bf5bafb0bb2ffa9e8c1f105c5126d1e7795dfeb1da7fd5c51d062625101"
+    },
+    {
+      "profile": "Renderer restoration and cleanup",
+      "file": "r3-shared-se-iterator-renderer-after.json",
+      "sha256": "eab7d12ef405b79a0d4f74eecef010b7509a3a293eccf293f39b0f039c0eff0e",
+      "reference": {
+        "file": "r3-shared-se-iterator-renderer-before.json",
+        "sha256": "a02bea157f666b52e62e276f79802e180dad6ced30b63d2af38703369ae3a425"
+      },
+      "fixture": "df86be5fcc175fdb1b96822c155a5543397b3ff20b58c70efbfbe5b130ef1caf",
+      "vms": 2,
+      "scopes": 202,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    }
+  ],
+  "strictCompile": [
+    {
+      "unit": "native/cocos/bindings/manual/NativeComponentMount.cpp",
+      "flags": [
+        "/GR-",
+        "/EHs-c-",
+        "/DCC_NATIVE_DIRECTOR=1"
+      ],
+      "response": {
+        "file": "r3-node-add-se-strict/mount.rsp",
+        "sha256": "932eff74afd05868f951a63c2d4ae34f3c4045c747d78e4d9bc3574d144a4923"
+      },
+      "file": "r3-shared-se-iterator-mount-strict.log",
+      "sha256": "d848ebcc78130a768e73b1ee3e91c0ef71f9e8dc072512fbe4af6f38bdc30bb5"
+    },
+    {
+      "unit": "native/cocos/bindings/manual/NativeSpriteConstructor.cpp",
+      "flags": [
+        "/GR-",
+        "/EHs-c-",
+        "/DCC_NATIVE_DIRECTOR=1"
+      ],
+      "response": {
+        "file": "r3-shared-se-iterator-sprite-strict.rsp",
+        "sha256": "0b594af0ef003938a5260626e837b171faf9ae07f98447a58194b16bf1fe132b"
+      },
+      "file": "r3-shared-se-iterator-sprite-strict.log",
+      "sha256": "9ff0ee143d0a15979d399c49f7d32edb7a338d0a7274b32134de4702607d19ad"
+    }
+  ],
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "restore": "run-node-component-restore.cjs <player> <SDK data> <output> ON",
+    "materials": "CC_NATIVE_FRAME_COVERAGE=1 run-material-api.cjs <player> <SDK data> <output> ON --prototype-getter",
+    "renderer": "run-renderer-restoration.cjs <player> <SDK data> <output> ON"
+  },
+  "remainingAdapter": "Iteration, closing and raw cloning state writeback use se. NativeNodeRuntime still supplies raw exception capture and rethrow for the scope, the iterator visitor and Sprite cleanup. SDKs with no restore metadata can use the original behavior."
+}
