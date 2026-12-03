@@ -162,7 +162,6 @@ enum Method { FIELD,
               VEC3_STATIC_OPERATION,
               VEC3_INTERPOLATION,
               SPRITE_PUBLIC_GET,
-              SPRITE_PUBLIC_SET,
               SPRITE_PUBLIC_CLAMP_SET,
               SPRITE_PUBLIC_FRAME_SET,
               SPRITE_PUBLIC_CENTER_GET,
@@ -7421,40 +7420,39 @@ bool spritePublicCall(Method kind, Object data, Value receiver, const Arguments&
         if (!get(receiver, "_native", native)) return false;
         return native->IsNullOrUndefined() || dynamic(native, "refreshMaterial", {}, ignored);
     }
-    value = input;
-    if (kind == SPRITE_PUBLIC_CLAMP_SET) {
-        Value outer, inner, min, max, lower;
-        if (!assetGlobal("Math", outer) || !get(outer, "min", min) || !assetGlobal("Math", inner) || !get(inner, "max", max) || !data->Get(context(), 4).ToLocal(&lower) || !call(max, inner, {lower, input}, value) || !call(min, outer, {v8::Integer::New(isolate(), 1), value}, value)) return false;
-    }
-    if (!set(receiver, field, value)) return false;
-    if (backend->StrictEquals(key(""))) return true;
-    if (!get(receiver, "_native", native)) return false;
+    Value outer, inner, min, max, lower;
+    if (!assetGlobal("Math", outer) || !get(outer, "min", min) || !assetGlobal("Math", inner) || !get(inner, "max", max) || !data->Get(context(), 4).ToLocal(&lower) || !call(max, inner, {lower, input}, value) || !call(min, outer, {v8::Integer::New(isolate(), 1), value}, value) || !set(receiver, field, value) || !get(receiver, "_native", native)) return false;
     if (native->IsNullOrUndefined()) return true;
-    if (!get(native, backend, method)) return false;
-    if (kind == SPRITE_PUBLIC_CLAMP_SET && !get(receiver, field, value)) return false;
-    return call(method, native, {value}, ignored);
+    return get(native, backend, method) && get(receiver, field, value) && call(method, native, {value}, ignored);
 }
 bool installSpritePublic(Object prototype, Object descriptors, Value setup) {
+    se::Value owner, snapshot;
+    root(prototype, owner);
+    root(descriptors, snapshot);
     const struct {
         const char* name;
         const char* field;
         const char* backend;
         Method setter;
     } fields[]{
-        {"spriteAtlas", "_atlas", "", SPRITE_PUBLIC_SET},
-        {"trim", "_isTrimmedMode", "setTrim", SPRITE_PUBLIC_SET},
-        {"grayscale", "_useGrayscale", "setGrayscale", SPRITE_PUBLIC_SET},
-        {"type", "_type", "setType", SPRITE_PUBLIC_SET},
-        {"fillType", "_fillType", "setFillType", SPRITE_PUBLIC_SET},
+        {"spriteAtlas", "_atlas", "", NO_SETTER},
+        {"trim", "_isTrimmedMode", "setTrim", NO_SETTER},
+        {"grayscale", "_useGrayscale", "setGrayscale", NO_SETTER},
+        {"type", "_type", "setType", NO_SETTER},
+        {"fillType", "_fillType", "setFillType", NO_SETTER},
         {"fillStart", "_fillStart", "setFillStart", SPRITE_PUBLIC_CLAMP_SET},
         {"fillRange", "_fillRange", "setFillRange", SPRITE_PUBLIC_CLAMP_SET},
-        {"sizeMode", "_sizeMode", "setSizeMode", SPRITE_PUBLIC_SET},
-        {"srcBlendFactor", "_srcBlendFactor", "setSrcBlendFactor", SPRITE_PUBLIC_SET},
-        {"dstBlendFactor", "_dstBlendFactor", "setDstBlendFactor", SPRITE_PUBLIC_SET},
+        {"sizeMode", "_sizeMode", "setSizeMode", NO_SETTER},
+        {"srcBlendFactor", "_srcBlendFactor", "setSrcBlendFactor", NO_SETTER},
+        {"dstBlendFactor", "_dstBlendFactor", "setDstBlendFactor", NO_SETTER},
         {"spriteFrame", "_spriteFrame", "", SPRITE_PUBLIC_FRAME_SET},
         {"fillCenter", "", "", SPRITE_PUBLIC_CENTER_SET},
         {"customMaterial", "_customMaterial", "", SPRITE_PUBLIC_MATERIAL_SET}};
     for (const auto& entry : fields) {
+        if (entry.setter == NO_SETTER) {
+            if (!cc::bindings::installSpriteFieldAccessors(owner, snapshot, entry.name, entry.field, entry.backend, fail)) return false;
+            continue;
+        }
         const auto getter = entry.setter == SPRITE_PUBLIC_CENTER_SET ? SPRITE_PUBLIC_CENTER_GET : SPRITE_PUBLIC_GET;
         const auto lower = v8::Integer::New(isolate(), std::string(entry.name) == "fillRange" ? -1 : 0);
         if (!installMember(prototype, descriptors, entry.name, getter, 0, true, entry.setter, {setup, key(entry.field), key(entry.backend), lower}, true, true)) return false;

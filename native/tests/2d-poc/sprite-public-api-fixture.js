@@ -55,6 +55,39 @@ function installSpritePublicAPIFixture(cc, mode) {
             const selected = attempt(name + '-native-read-error', () => descriptor.set.call(nativeFailure, token));
             check(nativeFailure[field] === token && (name === 'spriteAtlas' ? !selected.threw : selected.error === raw), 'partial write before native read');
         }
+
+        const trimAccessors = Object.getOwnPropertyDescriptor(proto, 'trim');
+        const receiver = Symbol('borrowed Sprite receiver');
+        const wide = (1n << 200n) + 17n;
+        const symbolPrototype = Symbol.prototype;
+        const originalField = Object.getOwnPropertyDescriptor(symbolPrototype, '_isTrimmedMode');
+        const originalBackend = Object.getOwnPropertyDescriptor(symbolPrototype, '_native');
+        const borrowedBackend = { setTrim (value) {
+            check(this === borrowedBackend && arguments.length === 1 && value === wide, 'backend keeps the raw value and receiver');
+            trace.push('backend-call');
+        } };
+        try {
+            Object.defineProperty(symbolPrototype, '_isTrimmedMode', { configurable: true,
+                get () { 'use strict'; check(this === receiver, 'getter sees the raw receiver'); trace.push('get-field'); return wide; },
+                set (value) { 'use strict'; check(this === receiver && value === wide, 'setter sees the raw value and receiver'); trace.push('write-field'); },
+            });
+            Object.defineProperty(symbolPrototype, '_native', { configurable: true,
+                get () { 'use strict'; check(this === receiver, 'native property sees the raw receiver'); trace.push('get-backend'); return borrowedBackend; },
+            });
+            check(call('ordinary-field-primitive-get', () => trimAccessors.get.call(receiver)) === wide, 'getter returns the original BigInt');
+            check(call('ordinary-field-primitive-set', () => trimAccessors.set.call(receiver, wide, token)) === undefined, 'setter uses only its first argument');
+            check(trace.join() === 'get-field,write-field,get-backend,backend-call', 'field write precedes the backend read and call');
+            save('ordinary-field-raw-values');
+        } finally {
+            if (originalField) Object.defineProperty(symbolPrototype, '_isTrimmedMode', originalField);
+            else delete symbolPrototype._isTrimmedMode;
+            if (originalBackend) Object.defineProperty(symbolPrototype, '_native', originalBackend);
+            else delete symbolPrototype._native;
+        }
+        const readonly = Object.freeze({ _isTrimmedMode: false });
+        const readonlyResult = attempt('ordinary-field-readonly', () => trimAccessors.set.call(readonly, true));
+        check(readonlyResult.error instanceof TypeError && readonly._isTrimmedMode === false, 'readonly field rejects the write');
+        results.push({ name: 'ordinary-field-readonly', error: readonlyResult.error.message });
         for (const name of ['fillStart', 'fillRange']) {
             const descriptor = Object.getOwnPropertyDescriptor(proto, name);
             for (const input of [-Infinity, Infinity, NaN, -0, 0n, 1n, Symbol('clamp'), { valueOf() { trace.push('valueOf'); return 0.25; } }]) {
