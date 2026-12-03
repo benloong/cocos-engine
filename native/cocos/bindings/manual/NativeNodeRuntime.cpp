@@ -13632,7 +13632,11 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (!get(metadata, "backendFacade", setup)) return false;
     if (setup->IsObject()) {
         Value calls, backend;
-        if (!get(setup, "calls", calls) || !get(setup, "backend", backend) || !configureBackendFacade(calls, backend)) return false;
+        if (!get(setup, "calls", calls) || !get(setup, "backend", backend)) return false;
+        se::Value methods, descriptors;
+        root(calls, methods);
+        root(backend, descriptors);
+        if (!cc::bindings::configureSpriteBackendFacade(methods, descriptors)) return false;
     }
     if (!get(metadata, "colorView", setup)) return false;
     if (setup->IsObject()) {

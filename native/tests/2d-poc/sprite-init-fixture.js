@@ -3,7 +3,10 @@ function installSpriteInitObserver(override) {
     const state = globalThis.__spriteInit = { packets: {}, reads: 0, colorWrites: 0, probed: false };
     if (setup?.length !== 5) return;
     const wrapped = function (...args) {
-        if (args[1]?.backendFacade) state.spriteFacade = true;
+        if (args[1]?.backendFacade) {
+            state.spriteFacade = true;
+            state.spriteBackend = args[1].backendFacade.backend;
+        }
         if (args[1]?.sprite) state.spriteConstructor = true;
         if (args[1]?.sprite) {
             state.sprite = args[1].sprite;
@@ -282,6 +285,67 @@ function installSpriteInitFixture(cc, mode, override) {
             const ctor = cc.Sprite.prototype._ctor, frame = descriptor(sprite, '_spriteFrame');
             check(sprite._fillCenterView === center && center instanceof cc.Vec2 && facade.receiver === sprite && frame.enumerable && frame.configurable, 'sprite initialization');
             check(source(ctor) === native && source(cc.Sprite.prototype._bindFillCenter) === native && source(cc.Sprite.prototype._releaseFillCenterView) === native && source(frame.get) === native, 'sprite native kernels');
+            if (native && state.spriteBackend) ((nativeFacade) => {
+                const method = Object.getPrototypeOf(nativeFacade).getFrame;
+                const backend = state.spriteBackend.getFrame.value;
+                const previousApply = descriptor(backend, 'apply'), wide = (1n << 208n) + 7n;
+                const trace = [], override = {};
+                let expectedReceiver = sentinel, result = wide;
+                check(method.length === 0 && method.name === '' && method.prototype.constructor === method, 'Sprite facade function shape');
+                check(call('spriteFacadeDefault', () => method.call(nativeFacade)) === null, 'generated Sprite frame call');
+                const owner = { get receiver () {
+                    check(this === owner || Object.getPrototypeOf(this) === Alternate.prototype, 'Sprite facade receiver getter this');
+                    trace.push('receiver'); return expectedReceiver;
+                } };
+                function Alternate() {}
+                define(Alternate.prototype, 'receiver', descriptor(owner, 'receiver'));
+                const alternate = new Proxy(Alternate, {
+                    get (target, name, receiver) {
+                        if (name === 'prototype') trace.push('newTarget.prototype');
+                        return Reflect.get(target, name, receiver);
+                    },
+                });
+                try {
+                    define(backend, 'apply', { configurable: true, get () {
+                        trace.push('apply');
+                        return function (receiver, values) {
+                            check(this === backend && receiver === expectedReceiver && values.length === 2 &&
+                                values[0] === wide && values[1] === sentinel, 'Sprite facade raw arguments');
+                            trace.push('call');
+                            return result;
+                        };
+                    } });
+                    check(call('spriteFacadeRawValue', () => method.call(owner, wide, sentinel)) === wide, 'Sprite facade raw return');
+                    equal(trace.splice(0), ['apply', 'receiver', 'call'], 'Sprite facade method selection');
+                    const constructed = call('spriteFacadeConstruct', () => Reflect.construct(method, [wide, sentinel], alternate));
+                    check(Object.getPrototypeOf(constructed) === Alternate.prototype, 'Sprite facade constructor primitive return');
+                    equal(trace.splice(0), ['newTarget.prototype', 'apply', 'receiver', 'call'], 'Sprite facade constructor order');
+                    result = override;
+                    check(call('spriteFacadeConstructObject', () => Reflect.construct(method, [wide, sentinel], alternate)) === override, 'Sprite facade constructor object return');
+                    equal(trace.splice(0), ['newTarget.prototype', 'apply', 'receiver', 'call'], 'Sprite facade object return order');
+                    result = sentinel;
+                    const previousReceiver = descriptor(Symbol.prototype, 'receiver');
+                    try {
+                        define(Symbol.prototype, 'receiver', { configurable: true, get () {
+                            'use strict';
+                            check(typeof this === 'object' && this.valueOf() === sentinel, 'Sprite facade boxes its receiver');
+                            return expectedReceiver;
+                        } });
+                        check(call('spriteFacadeBoxReceiver', () => Reflect.apply(method, sentinel, [wide, sentinel])) === sentinel, 'Sprite facade symbol return');
+                    } finally {
+                        if (previousReceiver) define(Symbol.prototype, 'receiver', previousReceiver);
+                        else Reflect.deleteProperty(Symbol.prototype, 'receiver');
+                    }
+                    equal(trace.splice(0), ['apply', 'call'], 'Sprite facade boxed receiver order');
+                    define(backend, 'apply', { configurable: true, get () { throw sentinel; } });
+                    check(attempt('spriteFacadeApplyError', () => method.call(owner)).error === sentinel && trace.length === 0, 'Sprite facade early apply error');
+                } finally {
+                    if (previousApply) define(backend, 'apply', previousApply);
+                    else Reflect.deleteProperty(backend, 'apply');
+                }
+                cases.spriteFacade = true;
+                nativeFacade = null;
+            })(facade);
             if (native && state.sprite) {
                 const access = descriptor(sprite, '_atlas');
                 check(access.enumerable && access.configurable && access.get.name === 'get' && access.get.length === 0 &&
@@ -359,7 +423,7 @@ function installSpriteInitFixture(cc, mode, override) {
                         return function (value) { check(this === backend && arguments.length === 1, 'frame setter call shape'); order.push('set:call'); frameValue = value; };
                     },
                 };
-                const owner = { get _native () { order.push('backend'); return backend; } };
+                const owner = { get _native () { check(this === owner, 'Sprite frame backend receiver'); order.push('backend'); return backend; } };
                 check(call('frameWideGet', () => Reflect.apply(frame.get, owner, [])) === wideFrame, 'raw frame getter');
                 call('frameWideSet', () => Reflect.apply(frame.set, owner, [wideFrame, sentinel]));
                 check(frameValue === wideFrame, 'raw first frame setter argument');
@@ -463,7 +527,9 @@ function installSpriteInitFixture(cc, mode, override) {
         if (override && state.colorAdjusted) check(state.colorWrites > 0, 'actual channel setter');
         driver.action = driver.result = null;
         for (let i = 0; i < 5; ++i) { await new Promise(resolve => director.once(E.END_FRAME, resolve)); jsb.garbageCollect(); }
-        const collected = weak.every(value => !value.deref()); check(collected, 'wrapper collection'); check(!state.probed, 'metadata not probed');
+        const collected = weak.every(value => !value.deref());
+        if (!collected) throw Error('wrapper collection: ' + weak.flatMap((value, index) => value.deref() ? [index] : []).join(','));
+        check(!state.probed, 'metadata not probed');
         if (override && direct) check(state.reads > 0, 'actual method.apply getter');
         check(!Object.hasOwn(jsb, 'NativeNodeRuntime') && !Object.hasOwn(jsb, 'ScriptComponent'), 'private types');
         for (const name of ['Label', 'Graphics', 'Mask', 'Sprite']) {
