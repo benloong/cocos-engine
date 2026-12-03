@@ -1224,47 +1224,53 @@ bool copyEnumerable(Value source, Object target) {
     }
     return true;
 }
+bool installComponentState(const se::Value& receiver) {
+    using Property = cc::bindings::ComponentStateProperty;
+    static const cc::bindings::ComponentStateOperations operations{
+        [](Property kind, const se::Value& native, se::Value& getter, se::Value& setter) {
+            Method read, write;
+            Arguments captures;
+            switch (kind) {
+                case Property::NODE:
+                    read = COMPONENT_NODE_GET;
+                    write = COMPONENT_NODE_SET;
+                    captures.emplace_back(js(native));
+                    break;
+                case Property::LOCAL_ENABLED:
+                    read = COMPONENT_ENABLED_GET;
+                    write = COMPONENT_ENABLED_SET;
+                    captures.emplace_back(js(native));
+                    break;
+                case Property::OBJECT_FLAGS:
+                    read = COMPONENT_FLAGS_GET;
+                    write = COMPONENT_FLAGS_SET;
+                    break;
+                case Property::ENABLED:
+                    read = COMPONENT_EFFECTIVE_GET;
+                    write = COMPONENT_EFFECTIVE_SET;
+                    break;
+            }
+            Value getMethod, setMethod;
+            if (!getter.isObject()) {
+                if (!make(read, "get", 0, captures, getMethod)) return false;
+                root(getMethod, getter);
+            }
+            if (!make(write, "set", 1, captures, setMethod)) return false;
+            root(setMethod, setter);
+            return true;
+        },
+        fail,
+        error,
+        [](const se::Value& arguments) { return activateComponent(arguments); },
+    };
+    return cc::bindings::installComponentStateProperties(componentState, receiver, operations);
+}
+
 bool installComponentState(Value receiver) {
     if (receiver->IsObject()) {
-        using Property = cc::bindings::ComponentStateProperty;
-        static const cc::bindings::ComponentStateOperations operations{
-            [](Property kind, const se::Value& native, se::Value& getter, se::Value& setter) {
-                Method read, write;
-                Arguments captures;
-                switch (kind) {
-                    case Property::NODE:
-                        read = COMPONENT_NODE_GET;
-                        write = COMPONENT_NODE_SET;
-                        captures.emplace_back(js(native));
-                        break;
-                    case Property::LOCAL_ENABLED:
-                        read = COMPONENT_ENABLED_GET;
-                        write = COMPONENT_ENABLED_SET;
-                        captures.emplace_back(js(native));
-                        break;
-                    case Property::OBJECT_FLAGS:
-                        read = COMPONENT_FLAGS_GET;
-                        write = COMPONENT_FLAGS_SET;
-                        break;
-                    case Property::ENABLED:
-                        read = COMPONENT_EFFECTIVE_GET;
-                        write = COMPONENT_EFFECTIVE_SET;
-                        break;
-                }
-                Value getMethod, setMethod;
-                if (!getter.isObject()) {
-                    if (!make(read, "get", 0, captures, getMethod)) return false;
-                    root(getMethod, getter);
-                }
-                if (!make(write, "set", 1, captures, setMethod)) return false;
-                root(setMethod, setter);
-                return true;
-            },
-            fail,
-        };
         se::Value target;
         root(receiver, target);
-        return cc::bindings::installComponentStateProperties(componentState, target, operations);
+        return installComponentState(target);
     }
     Value enabled, activation, flags, ignored, object, method, property, native;
     if (!get(receiver, "_enabled", enabled) || !get(js(componentState), "nativeNamespace", native) || !get(native, "Component", native) || !get(native, "prototype", native)) return false;
@@ -1666,6 +1672,9 @@ bool installSpriteShell(Value prototype, Value descriptors, Value setup) {
             return js(slot).As<v8::Object>()->Get(context(), 0).ToLocal(&receiver) && rendererColorView(receiver);
         },
         [](const se::Value& slot) {
+            se::Value target;
+            if (!slot.toObject()->getArrayElement(0, &target)) return false;
+            if (target.isObject()) return installComponentState(target);
             Value receiver;
             return js(slot).As<v8::Object>()->Get(context(), 0).ToLocal(&receiver) && installComponentState(receiver);
         },
@@ -8544,9 +8553,19 @@ bool prefabNativeField(Value receiver, Value name, cc::Prefab::CacheNativeField 
             return cc::bindings::isComponentPrefabSetter(wrapper, field);
         };
         if (field == Native::COMPONENT_FLAGS) return isComponentSetter(setter);
-        Value data, kind, native, method, invoker, boolean;
-        return tagged(setter, data) && data->IsArray() && get(data, "0", kind) && kind->StrictEquals(v8::Integer::New(isolate(), COMPONENT_ENABLED_SET)) &&
-               get(data, "1", native) && passiveProperty(native, key("setEnabled"), "value", method) && isComponentSetter(method) &&
+        if (!setter->IsFunction()) return false;
+        se::Value function, prototype;
+        root(setter, function);
+        if (!cc::bindings::getLocalEnabledSetterPrototype(function, prototype)) return false;
+        Value native, method, invoker, boolean;
+        if (prototype.isObject()) {
+            native = js(prototype);
+        } else {
+            Value data, kind;
+            if (!tagged(setter, data) || !data->IsArray() || !get(data, "0", kind) ||
+                !kind->StrictEquals(v8::Integer::New(isolate(), COMPONENT_ENABLED_SET)) || !get(data, "1", native)) return false;
+        }
+        return passiveProperty(native, key("setEnabled"), "value", method) && isComponentSetter(method) &&
                passiveProperty(method, key("call"), "value", invoker) && invoker->StrictEquals(js(callBuiltin)) &&
                passiveProperty(context()->Global(), key("Boolean"), "value", boolean) && boolean->StrictEquals(js(booleanBuiltin));
     }

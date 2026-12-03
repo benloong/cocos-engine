@@ -30,9 +30,12 @@ enum class ComponentStateProperty { NODE,
 struct ComponentStateOperations {
     bool (*createAccessors)(ComponentStateProperty kind, const se::Value &native, se::Value &getter, se::Value &setter);
     bool (*raiseTypeError)(const char *message);
+    bool (*raiseError)(const char *message);
+    bool (*activate)(const se::Value &arguments);
 };
 bool installComponentStateProperties(const se::Value &state, const se::Value &receiver,
                                      const ComponentStateOperations &operations);
+bool getLocalEnabledSetterPrototype(const se::Value &setter, se::Value &prototype);
 bool setLocalComponentEnabled(const se::Value &native, const se::Value &receiver, const se::Value &arguments,
                               bool (*raiseTypeError)(const char *message));
 struct ComponentAccessorValue {

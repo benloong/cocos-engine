@@ -83,6 +83,18 @@ runCCObjectLifecycleCase = function (cc, name) {
             globalThis.Boolean = builtinBoolean;
             defineOne(native, 'setEnabled', { ...method, value: primitive });
             Reflect.apply(setter, member, [raw]);
+            defineOne(native, 'setEnabled', { ...method, value (value) {
+                const receiver = this === globalThis ? 'global'
+                    : Symbol.prototype.valueOf.call(this) === raw ? 'symbol' : 'unexpected';
+                trace.push(['borrowed setter', receiver, value, arguments.length]);
+            } });
+            states.borrowedSetterReturn = Reflect.apply(setter, raw, [coerced, sentinel]) === undefined;
+            Reflect.apply(setter, null, []);
+            try {
+                Reflect.construct(setter, [false]);
+            } catch (error) {
+                states.setterIsNonconstructible = error instanceof TypeError;
+            }
         } finally {
             globalThis.Boolean = builtinBoolean;
             defineOne(native, 'setEnabled', method);
