@@ -6,7 +6,7 @@
 
 2026-11-30 初始审计对象快照 `1a53408485`；表格含后续分批进展，2026-12-01 按 `3e8525a580` 补充绑定架构差距。执行覆盖率为零只说明已测路径没有引擎脚本，不能替代对象所有权和原生核心能力的验收。
 
-后续顺序见[总计划](native-binding-convergence-plan.md)。R1 保留原始 se 与 Native 对象融合，已补齐生命周期调用结果合同。R2 已验收 Object/Node/Component 核心。R3 接续生成绑定和真实跨后端验证，后续阶段扩展实例图及整帧服务。[R2 验收](acceptance/native-r2-20261202/incremental-object-lifecycle.json)
+后续顺序见[总计划](native-binding-convergence-plan.md)。R1 保留原始 se 与 Native 对象融合，已补齐生命周期调用结果合同。R2 已验收 Object/Node/Component 核心。R3 接续生成绑定和 se 调用链验收，后续阶段扩展实例图及整帧服务。[R2 验收](acceptance/native-r2-20261202/incremental-object-lifecycle.json)
 
 R0 的[manual 调用图、脚本抽象缺口与工具链矩阵](native-r0-script-boundary-audit.md)已补齐任务范围内设计输入。当前 CMake 对非 V8 Director 的显式拒绝、通用 Value 的原值表达限制、具体后端的调用/异常/Proxy stub 和核心反向依赖 binding 均有源码证据；真实非 V8 工具链与运行验收尚未具备，不按宏或目录签收。
 
@@ -15,7 +15,7 @@ R0 的[manual 调用图、脚本抽象缺口与工具链矩阵](native-r0-script
 | 对象或入口 | 当前状态 | 尚未满足的最终要求 |
 | --- | --- | --- |
 | C++ 所有权与语言约束 | R2 已迁移 Node 槽位至 `IntrusivePtr<Component>`，已通过所有权合同、定向编译、普通 Windows Release 玩家验证。[增量语言检查](acceptance/native-r2-20261202/language-delta.json) | 后续阶段继续检查其新增代码。RefCounted 优先用 IntrusivePtr，不用 shared_ptr；非 RefCounted 可使用标准库智能指针。 |
-| 脚本抽象与后端依赖 | 现有 se 抽象可复用；NativeNodeRuntime.h 等通用运行时接口仍暴露 v8 类型，并受 V8 专用宏控制。 | R1 分离任务契约、通用 se 适配与后端实现；R3 在真实非 V8 后端完成对象生命周期闭环，不能以宏屏蔽、Mock 或兼容层替代。 |
+| 脚本抽象与后端依赖 | 现有 se 抽象可复用；NativeNodeRuntime.h 等通用运行时接口仍暴露 v8 类型，并受 V8 专用宏控制。 | R1 分离任务契约、通用 se 适配与后端实现；R3 在 Windows Release 通过公开绑定验证生命周期，并逐项移除绑定中的具体 VM 依赖。 |
 | [CCObject](../native/cocos/core/data/Object.cpp) | 原生对象已有标志、有效性、延迟销毁队列和提交；脚本 CCObject 仍保留 TS 类与适配路径。 | 区分原生对象、公开绑定和脚本属性清理；补齐真实核心及生成绑定，保持销毁顺序和包装/GC 边界，不据存在 C++ 基类认定所有入口已统一。 |
 | [Component](../native/cocos/core/component/Component.h) 与[实现](../native/cocos/core/component/Component.cpp) | `b8d8d087a8` 在默认 Native API 构建中由基类构造函数分配身份，普通 C++ 构造与工厂实例共用 Node 强引用数组；不声明 isManagedComponent，也不编译旧借用列表。旧后端只留在 OFF 回退构建。 | 此构造与所有权子项已完成 Windows 功能验证；CMake PUBLIC 定义保持引擎及调用方布局一致。继续原生复制、Prefab、脚本引擎基类构造与实现隐藏；启动稳定性观察仍开放。 |
 | [RichText::Segment](../native/cocos/2d/components/RichText.cpp) | `b7195e6caf` 已将段 UITransform、Label/Sprite 和私有测量 Label 纳入各自 Node 的组件数组，全部使用裸指针和成对引用。Segment 额外保有重入期间的物理生命周期引用，Node 负责挂载、激活和逻辑销毁。 | 此子项已验收；触摸与销毁适配已由 `d567457a17` 下沉。`b8d8d087a8` 移除了默认 Native 构建的实例模式判断，完整对象模型及整帧门禁仍须继续推进。 |

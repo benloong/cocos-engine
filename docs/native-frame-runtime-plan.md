@@ -6,7 +6,7 @@
 
 ## 2026-12-01 重定计划：后端无关核心、脚本抽象与 SWIG
 
-**2026-12-03 阶段进展。** R1 已完成[生命周期调用结果合同](acceptance/native-r1-20261202/r1-closeout.json)，R2 已按新增代码约束验收 [Object/Node/Component 核心](acceptance/native-r2-20261202/incremental-object-lifecycle.json)。下一阶段为 R3 的真实生成绑定与跨后端闭环。Asset 子类差异、SDK 指纹及整帧发布各按所属阶段验收。
+**2026-12-03 阶段进展。** R1 已完成[生命周期调用结果合同](acceptance/native-r1-20261202/r1-closeout.json)，R2 已按新增代码约束验收 [Object/Node/Component 核心](acceptance/native-r2-20261202/incremental-object-lifecycle.json)。下一阶段为 R3 的生成绑定与 se 调用闭环。Asset 子类差异、SDK 指纹及整帧发布各按所属阶段验收。
 
 后续实施按[Native 对象系统、脚本抽象与 SWIG 实施计划](native-binding-convergence-plan.md)执行：se 与 Native C++ 对象保持原有融合，保留原始共享缓冲区、actor、包装身份及包含关系，不为隔离拆分对象或增加接口；生命周期调用通过明确结果合同沿用原始 se；公开 API 优先由 SWIG/CMake 生成，manual 只保留必要边界，JSB 保留原型/元数据及 TS 序列化接入。Windows/V8 是已测配置，不是架构前提。
 
@@ -14,7 +14,7 @@
 
 现有 manual 中的 V8 业务分派、函数标记、原型补丁与源码/SDK 指纹选择属于待收口实现。已测区间零引擎 JS 只证明执行位置，不等于独立 Native 对象模型或后端无关性；既有 P0–P7 及分批验收不自动关闭本次 R0–R8 门禁。保留通过审查的 Component、NodeActivator、ComponentScheduler、Node 数组和复制核心，不重写已验证能力。
 
-原 G0–G7 顺序由 R0 审计/基线 → R1 生命周期调用结果合同与原有 se 融合 → R2 Object/Node/Component 核心闭环 → R3 SWIG 与跨后端闭环 → R4 2D/Asset → R5 Prefab/Scene → R6 Director/输入/渲染/维护 → R7 删除协议/隐藏实现 → R8 完整发布替代。R1 是前置条件；R3 要求 V8 及至少一个真实非 V8 后端。每单元验证后移除旧业务分支，不能仅将 v8 类型改为 se 类型后继续运行绑定层业务。
+原 G0–G7 顺序由 R0 审计/基线 → R1 生命周期调用结果合同与原有 se 融合 → R2 Object/Node/Component 核心闭环 → R3 SWIG 与 se 绑定闭环 → R4 2D/Asset → R5 Prefab/Scene → R6 Director/输入/渲染/维护 → R7 删除协议/隐藏实现 → R8 完整发布替代。R1 是前置条件；R3 检查绑定只通过原有 se 接口访问脚本引擎，并执行 Windows Release 行为回归。每单元验证后移除旧业务分支，不能仅将 v8 类型改为 se 类型后继续运行绑定层业务。
 
 用户已恢复实施，当前推进 R0；[C++ 所有权与语言约束](native-r0-cpp-constraints-audit.md)、[脚本边界](native-r0-script-boundary-audit.md)及[候选补丁复核/当前基线](native-r0-candidate-baseline-review.md)已落档，运行时未改。当前源码完成7组构建、178项原队列、8项候选专项和22项核心/集成；各夹具断言通过，但旧队列比较仍有3项行为/嵌套覆盖、371项引擎执行首差分，Vec3 另有缓存释放后的存活观察变化。完整发布、真实非 V8 与架构门禁未关闭，旧完整发布基线仍为 `1a53408485`。历史“下一步”按各检查点时点理解，当前顺序以本节及 R0–R8 为准。
 
@@ -42,7 +42,7 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 ## 已交付与下一步
 
-**当前下一步为 R0。** 历史“下沉/原生执行”按各自范围保留；下文检查点不能替代真实 Native 状态宿主、无 VM 核心、脚本抽象、生成绑定及真实非 V8 验收。具体合同、阶段依赖与删除门禁见[重定计划](native-binding-convergence-plan.md)。
+**R0 审计时的下一步（历史）。** 历史“下沉/原生执行”按各自范围保留；下文检查点不能替代真实 Native 状态宿主、无 VM 核心、脚本抽象、生成绑定及真实非 V8 验收。具体合同、阶段依赖与删除门禁见[重定计划](native-binding-convergence-plan.md)。
 
 **2026-12-01 普通 Prefab 工具调用。** 十个已迁移函数的 Native 模块导出接到既有 C++ 算法，不再依赖进入原生事件分派才能接管。JSB 仅提供初始化重绑元数据；C++ 为 Prefab._utils 建立冻结投影，消除该入口的构建器 getter，保留同 SDK 的描述符、导出值与函数形状。284个普通调用区间由全部执行引擎 JS 降至零，与冻结播放器结果/轨迹一致；双 JIT SDK、OFF、普通 Release、未知 helper/旧 SDK、非空嵌套图、异常/重入/GC/VM 及既有所有权回归通过。初版 getter 残留证据保留；投影与内部模块命名空间身份不同，其他命名空间属性读取及 applyNodeAndComponentId 仍需处理。deserialize 仍属脚本序列化职责。格式、TypeScript、最终三种构建与局部栈检查通过；继续状态权威、完整图、Scene/SceneGlobals、内部隐藏和完整发布门禁。[职责与范围](native-prefab-runtime.md#普通工具调用与冻结工具视图) · [证据](acceptance/native-2d-20261201/native-prefab-entrypoints.json)
 

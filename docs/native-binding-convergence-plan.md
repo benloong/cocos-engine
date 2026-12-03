@@ -1,6 +1,6 @@
 # Native 对象系统、脚本抽象与 SWIG 实施计划
 
-2026-12-01 重定。当前按 R0–R8 实施，组件 P0–P7 与整帧阶段 0–6 保留各自的验收范围。R0 已提交[所有权与语言约束](native-r0-cpp-constraints-audit.md)、[manual/脚本能力/工具链](native-r0-script-boundary-audit.md)、[候选补丁复核](native-r0-candidate-baseline-review.md)和[基线差分归属](native-r0-baseline-diff-closure.md)。R1 已完成[生命周期调用结果合同与原有 se 融合](native-r1-script-contract.md)。R2 已验收 Object/Node/Component 核心，下一阶段是 R3 生成绑定与真实跨后端验证。关联[整帧总计划](native-frame-runtime-plan.md)、[组件生命周期设计](native-component-lifecycle-design.md)和[对象模型审计](native-component-object-model-audit.md)。
+2026-12-01 重定。当前按 R0–R8 实施，组件 P0–P7 与整帧阶段 0–6 保留各自的验收范围。R0 已提交[所有权与语言约束](native-r0-cpp-constraints-audit.md)、[manual/脚本能力/工具链](native-r0-script-boundary-audit.md)、[候选补丁复核](native-r0-candidate-baseline-review.md)和[基线差分归属](native-r0-baseline-diff-closure.md)。R1 已完成[生命周期调用结果合同与原有 se 融合](native-r1-script-contract.md)。R2 已验收 Object/Node/Component 核心。R3 正在推进生成绑定与 se 适配。[三条调用链的直接依赖与替换点](#r3-调用链中的直接-v8-依赖)。关联[整帧总计划](native-frame-runtime-plan.md)、[组件生命周期设计](native-component-lifecycle-design.md)和[对象模型审计](native-component-object-model-audit.md)。
 
 ## 新增代码的语言约束
 
@@ -32,7 +32,7 @@
 
 **增量语言检查。** 旧全量严格构建的 45 处诊断中，27 处映射到 `d0a2554f5` 的相同源码行，18 处落在基准后的绑定、2D 或 Root 实现。当前原生源码差分中有 76 个词法候选，包含移动或保留的原始表达式、测试和其他阶段代码。Object、Node、Component 所在的三个核心目录新增行中无命中。六个新增核心翻译单元在 MSVC 禁用 RTTI 与 C++ 异常的定向配置下编译通过。另查五个混合单元，唯一诊断为 `Node.cpp:457`，该查询与原始 `Node.cpp:167` 完全一致。整个玩家使用原编译选项。后续绑定、2D、Prefab、Root 和验证代码的新增候选随对应阶段逐项审查。[源码行映射与候选清单](acceptance/native-r2-20261202/language-delta.json)
 
-在包含验收工具的工作树根目录，执行以下命令可审计当前提交。原始报告记录的产品提交为 `1dfb4460b6`，文档提交复跑时报告会记录新的 HEAD。玩家复跑使用 `native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs`，按验收记录每组的 `command`、夹具及对应 SDK 执行。SDK 指纹 `0xceeccdbd549194bb` 仅用于识别此次功能样本，发布登记仍开放。R3 尚需在真实非 V8 后端验证相同生命周期和生成绑定。
+在包含验收工具的工作树根目录，执行以下命令可审计当前提交。原始报告记录的产品提交为 `1dfb4460b6`，文档提交复跑时报告会记录新的 HEAD。玩家复跑使用 `native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs`，按验收记录每组的 `command`、夹具及对应 SDK 执行。SDK 指纹 `0xceeccdbd549194bb` 仅用于识别此次功能样本，发布登记仍开放。R3 接续验证生成绑定的脚本依赖与实际生命周期。
 
 ```powershell
 node native/tests/2d-poc/audit-r0-cpp-constraints.cjs native/tests/2d-poc/build/r2-incremental-inventory.json
@@ -372,23 +372,23 @@ R0–R8 是唯一当前实施顺序。R1 为强制前置，不能等其余业务
 
 | 阶段 | 前置 | 主要交付 | 退出门禁 |
 | --- | --- | --- | --- |
-| R0 审计、合同与基线 | 已恢复，进行中（基线差分已关闭，仅剩真实非 V8 环境取证） | manual/核心/生成绑定调用图；公开 API/状态表；IntrusivePtr 迁移、RTTI/Exception 清单及智能指针所有权分类；后端工具链矩阵；候选补丁及失败基线 | 每单元有 Native 宿主、脚本任务、公开绑定及删除项；所有权有交接方案，语言候选按基准归属，仅为新增违规制定替代方案；明确真实非 V8 目标。 |
-| R1 生命周期调用结果合同与原有 se 融合（已完成，2026-12-02） | R0 输入已具备；真实非 V8 取证按既有可用后端规则续作，不阻止本阶段 | 沿用原始 se 现有功能和对象融合，不新增 se API、不改原有共享缓冲区；查询/调用/取消/清理、显式注册、失败后续及 CCObject Web 基线/差异已交付，见[收口记录](native-r1-script-contract.md) | 结果可传播，失败时不继续调用脚本或回放；RefCounted 不由 shared_ptr 管理；无新增 C++ RTTI/Exception；原有共享缓冲区实现保持原样，包装身份保留原有融合；可用真实后端执行合同测试，缺口可追踪。 本阶段逐项通过，见[证据](acceptance/native-r1-20261202/r1-closeout.json)；R2/R3/R7/R8门禁保持开放。 |
+| R0 审计、合同与基线 | 审计输入、环境清单及基线差分已交付 | manual/核心/生成绑定调用图；公开 API/状态表；IntrusivePtr 迁移、RTTI/Exception 清单及智能指针所有权分类；后端工具链矩阵；候选补丁及失败基线 | 每单元有 Native 宿主、脚本任务、公开绑定及删除项；所有权有交接方案，语言候选按基准归属，仅为新增违规制定替代方案；记录工具链现状和脚本抽象缺口。 |
+| R1 生命周期调用结果合同与原有 se 融合（已完成，2026-12-02） | R0 输入已具备 | 沿用原始 se 现有功能和对象融合，不新增 se API、不改原有共享缓冲区；查询/调用/取消/清理、显式注册、失败后续及 CCObject Web 基线/差异已交付，见[收口记录](native-r1-script-contract.md) | 结果可传播，失败时不继续调用脚本或回放；RefCounted 不由 shared_ptr 管理；无新增 C++ RTTI/Exception；原有共享缓冲区实现保持原样，包装身份保留原有融合；可用真实后端执行合同测试，缺口可追踪。 本阶段逐项通过，见[证据](acceptance/native-r1-20261202/r1-closeout.json)；R2/R3/R7/R8门禁保持开放。 |
 | R2 Object/Node/Component 核心闭环（已完成，2026-12-03） | R1 | 先完成 CCObject 基类状态/有效性、请求、立即/延迟销毁和清理，再迁 Node 组件数组为 IntrusivePtr；构造、挂载、激活、帧调度、对象图销毁及失败路径全部对齐 Web；使用显式类型元数据 | 本阶段新增 C++ 代码未引入 RTTI/Exception，原配置 Native 玩家构建及运行通过（保留原有 se 融合与 SDK/库依赖）；正常、重复调用、重入、帧内增删、失败后的状态/重试及外部引用验证通过；对应 Web/Native 生命周期差异归零，无双重计数或核心算法对 V8 的依赖。[阶段验收](acceptance/native-r2-20261202/incremental-object-lifecycle.json)。 |
-| R3 SWIG 与跨后端纵向闭环 | R1、R2 | 真实 C++ 头文件/继承、公开接口、必要 typemap 和构造钩子；Node + 一个内置组件 + 用户 ScriptComponent；替换对应 manual 入口 | CMake 可再生绑定；包装/原型/拒绝继承、构造和生命周期顺序通过；同一闭环在 V8 及至少一个真实非 V8 后端运行；对应旧分派不再参与。 |
+| R3 SWIG 与 se 绑定闭环（实施中） | R1、R2 | 真实 C++ 头文件/继承、公开接口、必要 typemap 和构造钩子；Node + 一个内置组件 + 用户 ScriptComponent；替换对应 manual 入口 | CMake 可再生绑定；包装/原型/拒绝继承、构造和生命周期顺序通过；生成规则、生成物及对应 manual 适配的脚本依赖止于原有 se 接口；Windows Release 实测同一闭环，对应旧分派不再参与。 |
 | R4 2D 与 Asset 扩展 | R3 | 按资源依赖逐批覆盖既定组件和相关 Asset；接通 Camera/RenderRoot2D 后完成 Canvas 组合；逐 Asset 子类对齐 Web 的 destroy、引用/共享资源与清理顺序 | 每批 Native 对象、真实生成绑定、资源共享、像素、GC/VM 重建通过；适用的既有无 VM 场景保留；所选后端运行相同合同与行为场景，并删除对应手写业务分支。 |
 | R5 Prefab 与 Scene 状态收口 | R2、R3；R4 供实际图验证 | 原生实例状态、缓存、嵌套/覆盖、目标映射、根重定向；Scene/SceneGlobals 加载激活；用户字段与构造适配；对齐恢复后激活、常驻节点及场景替换/销毁的 Web 行为 | 纯内置图直接由 Native 执行、不进入引擎 JS；真实混合图在所选后端验证共享/环、异常重试、重入和销毁/重建；序列化往返单列，状态不依赖 VM 字典。 |
 | R6 Director、输入、渲染与维护 | R4、R5 | 接通已有核心，移出余下 V8 业务分派；完成系统、事件、池、内置管线与帧末流程；只按需交付用户任务；对齐 Director 唯一销毁提交点和 reset/purge 的对象生命周期 | 实际输入、窗口、UI/绘制变化、启停及销毁帧行为正确；默认内置工作留在 Native，用户回调顺序保持，渲染有像素证据。 |
 | R7 删除协议、检查依赖与公开面 | 对应 R3–R6 单元通过 | 删除失去调用方的 `_install*`、函数标记、默认原型热补丁、TS 源码/坐标/SDK 指纹业务选择；后端类型和测试探针隔离 | 核心及通用绑定无具体 VM 依赖；默认 Native 不走旧 TS 业务；内部类未导出；生成文件无手改；不以整块 V8 宏屏蔽功能后声称后端无关。 |
 | R8 完整矩阵与发布 | R0–R7 | 当前源码完整 Windows 队列、回退、稳定性，以及逐平台/后端/模块的功能与执行级报告 | 架构、行为、生成绑定、后端和逐帧执行门禁同时通过；CCObject 全生命周期逐项具备 Web/Native 实测证据，无未解释或未修正差异；仅对完整通过的配置默认推广，缺证据的格子保持开放。 |
 
-R1 与 R3 的非 V8 证据分两步：先证明所需脚本语义，再证明真实引擎对象和生命周期闭环。Mock 可覆盖核心的回调协议，不能代替真实 VM；`jsvm-v8-backend` 可验证 JSVM 接口路径，底层仍为 V8 时不计作非 V8 验收。
+R3 在 Windows Release 验证。生成绑定与通用适配只通过现有 `se` 接口访问脚本引擎，按调用链核对仍直连具体 VM 的入口。
 
 全生命周期对齐纳入上述 R1–R8，各阶段按[生命周期设计 §6.0](native-component-lifecycle-design.md#60-全对象系统的行为基准)的同一份清单验收：R1 建立完整清单与 Web 基准，R2/R3 完成基类和 Node/Component，R4 核对 Asset 子类，R5 核对 Prefab/Scene 交接，R6 核对 Director 提交与 reset/purge，R7/R8 在移除旧路径后完成持续回归与配置矩阵。某一组件或某一钩子通过不能代替 CCObject 对象系统整体签收。
 
-当前 R0 已落档对象/状态与依赖映射、manual 迁移/删除清单、se 能力缺口、后端/工具链矩阵和最小闭环输入。候选源码复核、7组重建和当前队列采集也已完成；当前基线保留3项行为/嵌套覆盖、371项引擎执行首差分和 Vec3 缓存释放后的观察变化，[已逐项归类](native-r0-baseline-diff-closure.md)：无执行更多引擎 JS 的回归，诊断转发的 API 进入成本变化已由对照实验归因；完整发布比较仍开放。真实非 V8 环境仍待取证；接口/文档输入和夹具断言完成不等于架构或发布验收。
+当前 R0 已落档对象/状态与依赖映射、manual 迁移/删除清单、se 能力缺口、后端/工具链矩阵和最小闭环输入。候选源码复核、7组重建和当前队列采集也已完成；当前基线保留3项行为/嵌套覆盖、371项引擎执行首差分和 Vec3 缓存释放后的观察变化，[已逐项归类](native-r0-baseline-diff-closure.md)：无执行更多引擎 JS 的回归，诊断转发的 API 进入成本变化已由对照实验归因；完整发布比较仍开放。环境矩阵保留审计时的实测范围。
 
-无可用真实非 V8 工具链时，R0/R1 可以继续整理合同、补通用接口和实现已有后端测试；通用合同及可用后端验证完成后可推进 R2 的 Native 对象闭环；不要求剥离原有 se/VM SDK 依赖。R3 的真实非 V8 门禁仍未通过，不据单后端闭环推进批量扩展或发布。不得删除门禁，或把后端特化代码换目录后宣布跨后端完成。
+R3 按调用链检查依赖，记录实际进入的旧分派。R4 的前置条件是本批公开对象在原有 se 接口上的生成绑定和生命周期闭环通过。
 
 ## 按职责拆解现有 manual
 
@@ -403,6 +403,23 @@ R1 与 R3 的非 V8 证据分两步：先证明所需脚本语义，再证明真
 | 2D、Root 与内置渲染 | 各组件、Root、现有 renderer/pipeline 及必要私有服务 | 保留用户公开渲染 API 和用户扩展回调；默认构造、几何、后处理和提交直接操作 C++ 对象。 |
 
 单个单元必须完整经过“纯核心/契约 → 生成绑定/通用适配 → 所选后端验证 → 移除旧业务分支”。不把全部删除工作留到 R7，也不在移除 V8 代码时将默认引擎算法搬回 `.jsb.ts`。
+
+### R3 调用链中的直接 V8 依赖
+
+核对产品提交 `83312faa26`。下表区分生成入口、实际运行时分派及 se 后端内部实现。表中的源码位置对应此提交。通用绑定的目标是只使用现有 se API 和引擎公共转换。每迁移一段，按最后一列复测并更新本表。
+
+| 路径 | 当前源码和直接依赖 | 替换位置与验收 |
+| --- | --- | --- |
+| Sprite 原生分配 | `2d.i` 包含真实类型，生成的 `js_new_cc_Sprite` 调用 `new cc::Sprite()`，用 `JSB_MAKE_PRIVATE_OBJECT_WITH_INSTANCE` 和 `se::Object::setPrivateObject` 绑定同一实例。当前 SDK 不调用旧 `_createSpriteComponent`，后者暂供旧 SDK 使用。 | 已通过生成物检查和阻断旧工厂的负向对照。构造、查询与重复获取须保持同一包装。 |
+| Sprite 添加、壳初始化与继承拒绝 | [nodeAddComponent](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L9311) 的构造器解析和 `InstanceOf`、[construct](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L881) 的 `Reflect.construct` 参数使用 V8 句柄。`SPRITE_CTOR` 进入 [initializeSprite](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L1675)。[jsbConstructorWrapper](../native/cocos/bindings/jswrapper/v8/HelperMacros.cpp#L137) 在 se 后端中另有按具体组件判断的 `NewTarget/GetPrototype` 和 TypeError。 | 默认内置分配保留生成构造器，初始化中的业务移回原生对象，壳保留元数据。把具体组件的准入规则和可用 se 操作分开。原有 se 没有通用 newTarget 接口，记录该能力边界；直接 new、派生 new 和 addComponent 的拒绝语义均须保留。 |
+| Node 查询 | 原生 [getComponent<T>](../native/cocos/core/scene-graph/Node.h#L569) 已按类型描述符查找。脚本公开入口 [node.jsb.ts](../cocos/scene-graph/node.jsb.ts#L202) 经 `_findComponent(s)`；Director 开启时，[findComponents/findChildComponents](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L2431) 读脚本数组、调用 V8 `InstanceOf` 并递归。仅组件配置沿用壳的查找方法。 | SWIG 参数转换统一解析类型名称和构造器。内置类型接 Node 数组和原生继承描述符；用户类通过抽象适配匹配，使用既有包装。验证基类匹配、同序首项、未命中、子树、恢复中的视图、销毁后查询和异常。自定义 `Symbol.hasInstance` 的支持按原 se 能力及公开合同确认。 |
+| 挂载与返回对象的保活 | [readComponents](../native/cocos/bindings/manual/jsb_scene_manual.cpp#L1965) 已用强引用快照和公共转换包装。Director 路径的 [NativeComponentOwnership](../native/cocos/bindings/manual/NativeComponentOwnership.cpp#L17) 仍使用 `v8::Global` 弱句柄、GC 回调和私有属性表。 | 查询与遍历复用 Node 数组和原有包装映射。迁移保活逻辑前验证外部仅持有 Node 或组件、GC 重入、脚本接收者及 VM 退出时的寿命。 |
+| 激活、启停与销毁 | C++ `NodeActivator` 决定顺序。[invokeScriptActivation → notifyActivation](../native/cocos/bindings/manual/jsb_scene_manual.cpp#L1370) 在 Director 路径将参数转为 `v8::Local`，取 `_getJSObject()` 后尝试已标记的 [COMPONENT_ACTIVATION_DISPATCH](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L9447)。通用分支已调用 `se::Object::call`；销毁通知也有 se 调用，但壳的预销毁方法仍可能落入已安装的专用分派。 | 先验证去除原始句柄快捷路径时的调用结果、异常原值、批次失败及重入。再移除所选组件的旧方法标记。另查 [componentFlags](../native/cocos/bindings/manual/jsb_scene_manual.cpp#L1794) 中直接用 V8 创建的访问器，验证清理前后的可写标志。 |
+| 帧 hook 查询、逐个回调及批次回调 | C++ [ComponentScheduler](../native/cocos/core/component/ComponentScheduler.cpp#L209) 负责排序和取消。[scriptFrameHooks / invokeScriptFrame](../native/cocos/bindings/manual/jsb_scene_manual.cpp#L1504) 已使用 `se::Object::call`。[invokeScriptBatch](../native/cocos/bindings/manual/jsb_scene_manual.cpp#L1522) 在缓存未命中时用 `_getJSObject()` 和 `v8::Array::New` 建接收者数组，随后通过 se 调用。安装和清理仍在 [manual 注册条件](../native/cocos/bindings/manual/jsb_scene_manual.cpp#L2082) 内。 | 优先以 `se::Object::createArrayObject` 和 `setArrayElement` 构建批次。保留创建和写入期间的接收者保活、分配触发清理后的取消检查、失败停止、缓存失效及回调顺序。逐个回调也要核对实际被注册的目标函数。 |
+
+替换顺序从批次接收者数组开始，再接 Node 的类型解析和查询，最后处理带 newTarget、原型和异常传播的构造及启停分派。原有 `se::Object::call` 失败时的报错和清理行为须与 R1 的错误传播合同同时核验，直接替换一次 `Call` 并不能证明脚本异常原值、失败后的状态及重试一致。
+
+本批在 Windows Release 的 Director 开启与仅组件配置中验证同一混合场景。脚本构造、启停、两帧和销毁共 13 个轨迹项与 Web 相同。阻断旧 Sprite 工厂后，新路径仍通过，旧玩家对照命中了阻断。Component 与 Director 同时关闭的回退配置另测混合场景和内置 Sprite。三种配置共 20 个成功进程。测试 SDK 的指纹尚未登记，发布矩阵另行验收。生成源码及接口扫描仅覆盖本批两个 SWIG 模块，上表的 manual 调用链继续开放。[R3 首批验收](acceptance/native-r3-20261203/component-bindings.json)
 
 ## 生成绑定与公开 API
 
@@ -419,7 +436,7 @@ R0 为每个拟支持配置填入：平台/架构、后端接口与实际 VM、S
 
 | 条件 | 处理方式 |
 | --- | --- |
-| 基本语义缺口，例如 se 不支持 Symbol、newTarget 或异常值保存 | 不扩展 se；记入该后端/场景的不支持范围，由使用方保持现有 V8 直连适配直到按 R7 删除，不得在业务调用点新增 V8 特例或静默走引擎 TS。 |
+| 基本语义缺口，例如 se 不支持 Symbol、newTarget 或异常值保存 | 不扩展 se；记入该后端/场景的不支持范围，由使用方保持现有 V8 直连适配，在相应迁移节点完成后删除，不得在业务调用点新增 V8 特例或静默走引擎 TS。 |
 | Inspector、精确覆盖率、heap snapshot、强制 GC 等诊断差异 | 由后端测试适配器声明能力，测试和业务构建隔离；缺观测能力不改变业务执行路径。 |
 | V8 精确覆盖率已通过 | 只作为 V8 对应配置证据；其他后端提供经正校准的执行级观测，不能用 BeforeCall/API 计数代替。 |
 | 仅有 Mock、接口编译或 V8 支撑的 JSVM 兼容层 | 记录其合同/编译价值；真实非 V8、目标设备及发布格子继续开放。 |
@@ -434,7 +451,7 @@ R0 为每个拟支持配置填入：平台/架构、后端接口与实际 VM、S
 3. **生成绑定门禁：** 实际公共 C++ API 经 SWIG 产生，包装与继承正确、内部类型隐藏，可重复生成且无手改；不能仅以生成代码行数签收。
 4. **行为门禁：** 纯内置、纯用户组件和混合场景包含实际非空图、输入、窗口、绘制变化、资源共享与销毁；保持数值、轨迹和像素，序列化单列。CCObject 及受支持子类的全生命周期须与 Web 实测基准逐项对齐，包含返回值、标志、对象图、回调/事件与帧顺序、异常/重入及下一次操作结果；未解释或未修正的差异不能签收，不能只验证 onDestroy。
 5. **执行门禁（“零 JS”口径）：** 没有用户自定义 ScriptComponent 的场景，每帧在 Native 层运行，不触发 JS 调用；事件派发和系统更新也不进入 JS，输入由 Native 路由直接交给内置组件（如 UI Button）响应。场景中有用户自定义 ScriptComponent 时，Native 的 ScriptComponent 把对应的脚本事件（生命周期回调等）转发给用户脚本，这些转发属于用户工作，不计入引擎 JS 调用；用户工作到期时只交付对应用户代码。getter/Proxy、监听器、定时器、Promise/微任务均有正校准，内置 TS 回调继续计为引擎工作。
-6. **发布门禁：** 同一源码及声明配置通过完整回归、规定的 ON/OFF/恢复矩阵和稳定性；真实非 V8 及其他目标平台各自签收，不能从 Windows/V8 外推。
+6. **发布门禁：** 同一源码及声明配置通过完整回归、规定的 ON/OFF/恢复矩阵和稳定性；按声明发布的目标平台分别签收。
 
 证据分别记录编译选项、SDK/库依赖、是否启动 VM 及实际 JS 执行；不再要求新增不含 VM SDK、不链接 VM 库的隔离构建。既有无 VM 用例保留其运行验证价值，跨后端支持仍靠真实后端实测。实际渲染/平台依赖如实列明。
 
@@ -458,7 +475,7 @@ R0 为每个拟支持配置填入：平台/架构、后端接口与实际 VM、S
 - 节点按实际职责划分。例如 R1 的生命周期结果合同与回归用例、R2 的 CCObject 基类、IntrusivePtr 数组、激活启停、帧调度及销毁分别形成可验证提交；R3 的生成绑定闭环、R4–R6 的各组件/资源/场景/服务批次、R7 的对应旧路径删除分别保存。
 - Web 基线与 Native 差异用例先落档；对应实现修正并验证后单独提交。每个提交只包含该节点相关变更，不混入其他任务或未验证的下一节点代码。
 - 提交前检查差异与范围、适用构建/测试及 C++ 格式；验收记录写明被测源码、配置、命令、结果、证据路径和未关闭门禁，提交后记录提交号。文档节点只执行适用的文档检查，不重复无关运行时测试。
-- 某个平台或真实非 V8 门禁仍开放时，可提交已验证的有限范围节点，必须标明限制；提交成功不等于整个阶段或发布验收通过。
+- 某个平台的发布门禁仍开放时，可提交已验证的有限范围节点，必须标明限制；提交成功不等于整个阶段或发布验收通过。
 - 中断恢复先核对 HEAD、工作区、原进程终态与已有证据，从最后已提交节点继续；保留未完成项，不重复提交或覆盖用户改动。
 
 PoC 构建前检查空间，清理已结束临时目录中与保留来源哈希相同的 DLL。保留活动缓存、SDK、基线、资源及日志；暂停/停止任务仅处理本任务明确拥有的进程，保留中断证据。

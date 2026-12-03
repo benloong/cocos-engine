@@ -1,0 +1,457 @@
+{
+  "source": "83312faa26f5844fcefac199f7dacf24ccc0354d",
+  "scope": "R3 generated Component and Sprite construction checkpoint",
+  "baseline": "d0a2554f5",
+  "web": {
+    "command": [
+      "web",
+      "native/tests/2d-poc/build/r3-web-mixed-release",
+      "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+      "--extension=ccobject-generated-component-fixture.js",
+      "--case=generated-component-lifecycle"
+    ],
+    "resultsSHA256": "c845dcc0f52f19a82cf15370d0f519ea82a0d73f529a4e5a851c68ebd2845481"
+  },
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "flags": [
+        "CC_NATIVE_COMPONENT_API:BOOL=ON",
+        "CC_NATIVE_DIRECTOR:BOOL=ON",
+        "CMAKE_BUILD_TYPE:STRING=Release"
+      ],
+      "command": "cmake --build native/tests/2d-poc/build/component-lifecycle-player-release/ --target native-2d-m6-gpu",
+      "executableSHA256": "922f18f38c2c2df79c586e2f09afb29742b13bd020cb8ac5b226edab594a093a",
+      "buildLogSHA256": "343a09c27cb0d04d1700d292bed7699027cb9d4ae4b7d93c4937a03893e60c3a",
+      "componentHeaderInGenerationDependencies": true
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "flags": [
+        "CC_NATIVE_COMPONENT_API:BOOL=ON",
+        "CC_NATIVE_DIRECTOR:BOOL=OFF",
+        "CMAKE_BUILD_TYPE:STRING=Release"
+      ],
+      "command": "cmake --build native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/ --target native-2d-m6-gpu",
+      "executableSHA256": "8b578c5c58a1a430c1818accc9f7a23dfe96735ca8c8dd3f998daaf7268b2e0a",
+      "buildLogSHA256": "37ac3da19b9a5ed1d8c05c8275f8b36e7ec85140122815cfc77e9121add813d8",
+      "componentHeaderInGenerationDependencies": true
+    },
+    {
+      "build": "frame-probe-release",
+      "flags": [
+        "CC_NATIVE_COMPONENT_API:BOOL=OFF",
+        "CC_NATIVE_DIRECTOR:BOOL=OFF",
+        "CMAKE_BUILD_TYPE:STRING=Release"
+      ],
+      "command": "cmake --build native/tests/2d-poc/build/frame-probe-release/ --target native-2d-m6-gpu",
+      "executableSHA256": "cac20c634e4c1307709f692961525c6ce7916bf8134fea1ae3182be90a03cc1d",
+      "buildLogSHA256": "4808d8d3fc6ec63e63f8167715008e8e6ac405a1dda4b8eb639066a7b1548ac8",
+      "componentHeaderInGenerationDependencies": true
+    }
+  ],
+  "checks": [
+    {
+      "source": "83312faa26f5844fcefac199f7dacf24ccc0354d",
+      "player": "922f18f38c2c2df79c586e2f09afb29742b13bd020cb8ac5b226edab594a093a",
+      "nativeSdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1",
+      "webSdk": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d",
+      "fixture": "4670c6764079b5d8ae0273aa1f0cecb15010151fd23447f5a652ec4b58ca0db1",
+      "generated2d": "6e46e406118981c19615defb871d8da4cd3298251307c04d5f37d2f10e825c3a",
+      "generatedScene": "78010ff3ccdeb0c629a795e4549b3ff9a92a7e65ef75c2adaa96d7dd39c44044",
+      "methods": [
+        "__isJSB",
+        "_onPreDestroy",
+        "getNode",
+        "getTypeId",
+        "isEnabled",
+        "onAttach",
+        "onDetach",
+        "onDisable",
+        "onEnable",
+        "onNodeDestroyed",
+        "setEnabled",
+        "setNode"
+      ],
+      "trace": [
+        "constructor",
+        "preload",
+        "load",
+        "enable",
+        "start",
+        "update",
+        "lateUpdate",
+        "disable",
+        "enable",
+        "update",
+        "lateUpdate",
+        "disable",
+        "destroy"
+      ],
+      "mixed": {
+        "sprite": true,
+        "user": true,
+        "owner": true,
+        "slots": [
+          "sprite",
+          "user"
+        ],
+        "retired": true
+      },
+      "construction": {
+        "detached": true,
+        "unique": true,
+        "same": true,
+        "directSubclassRejected": true,
+        "mountSubclassRejected": true
+      }
+    },
+    {
+      "source": "83312faa26f5844fcefac199f7dacf24ccc0354d",
+      "player": "8b578c5c58a1a430c1818accc9f7a23dfe96735ca8c8dd3f998daaf7268b2e0a",
+      "nativeSdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1",
+      "webSdk": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d",
+      "fixture": "4670c6764079b5d8ae0273aa1f0cecb15010151fd23447f5a652ec4b58ca0db1",
+      "generated2d": "6e46e406118981c19615defb871d8da4cd3298251307c04d5f37d2f10e825c3a",
+      "generatedScene": "78010ff3ccdeb0c629a795e4549b3ff9a92a7e65ef75c2adaa96d7dd39c44044",
+      "methods": [
+        "__isJSB",
+        "_onPreDestroy",
+        "getNode",
+        "getTypeId",
+        "isEnabled",
+        "onAttach",
+        "onDetach",
+        "onDisable",
+        "onEnable",
+        "onNodeDestroyed",
+        "setEnabled",
+        "setNode"
+      ],
+      "trace": [
+        "constructor",
+        "preload",
+        "load",
+        "enable",
+        "start",
+        "update",
+        "lateUpdate",
+        "disable",
+        "enable",
+        "update",
+        "lateUpdate",
+        "disable",
+        "destroy"
+      ],
+      "mixed": {
+        "sprite": true,
+        "user": true,
+        "owner": true,
+        "slots": [
+          "sprite",
+          "user"
+        ],
+        "retired": true
+      },
+      "construction": {
+        "detached": true,
+        "unique": true,
+        "same": true,
+        "directSubclassRejected": true,
+        "mountSubclassRejected": true
+      }
+    }
+  ],
+  "reports": [
+    {
+      "build": "component-lifecycle-player-release",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r3-final-0",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r3-sprite-data",
+        "--extension=ccobject-generated-component-fixture.js"
+      ],
+      "cases": [
+        "generated-component-lifecycle",
+        "generated-native-construction"
+      ],
+      "resultsSHA256": "b52fb03a128642edaaecb2649bbe1713b623040ab5821e4a94287694d6cebce5",
+      "sdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1"
+    },
+    {
+      "build": "component-lifecycle-player-release",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r3-final-0-builtin-Sprite",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r3-sprite-data",
+        "--case=builtin-Sprite"
+      ],
+      "cases": [
+        "builtin-Sprite"
+      ],
+      "resultsSHA256": "9d603024a9f696f24713968305ddb17bb3030a81b72052928ff7368617fbb19f",
+      "sdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1"
+    },
+    {
+      "build": "component-lifecycle-player-release",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r3-final-0-component-constructor-error",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r3-sprite-data",
+        "--case=component-constructor-error"
+      ],
+      "cases": [
+        "component-constructor-error"
+      ],
+      "resultsSHA256": "695230305b56d343ec30853cc6df416c0b34a474a5a98895e53cbc6be26a395a",
+      "sdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1"
+    },
+    {
+      "build": "component-lifecycle-player-release",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r3-final-0-component-destroy-error-retry",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r3-sprite-data",
+        "--case=component-destroy-error-retry"
+      ],
+      "cases": [
+        "component-destroy-error-retry"
+      ],
+      "resultsSHA256": "b45fee51067d26c10b2433081dbea162d4b991c3605bd36868cbeec63967e8d3",
+      "sdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1"
+    },
+    {
+      "build": "component-lifecycle-player-release",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r3-final-0-frame-add-during-update",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r3-sprite-data",
+        "--case=frame-add-during-update"
+      ],
+      "cases": [
+        "frame-add-during-update"
+      ],
+      "resultsSHA256": "7771af2e25a8ea962464c468768054a446b83911df25dda880374c2784b67d06",
+      "sdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1"
+    },
+    {
+      "build": "component-lifecycle-player-release",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r3-final-0-clone-lifecycle",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r3-sprite-data",
+        "--case=clone-lifecycle"
+      ],
+      "cases": [
+        "clone-lifecycle"
+      ],
+      "resultsSHA256": "fd7bd6a2b2703eb484c453d8561263e402510882247d3300643695a8b84c652b",
+      "sdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1"
+    },
+    {
+      "build": "component-lifecycle-player-release",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r3-final-0-prefab-instantiate",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r3-sprite-data",
+        "--case=prefab-instantiate"
+      ],
+      "cases": [
+        "prefab-instantiate"
+      ],
+      "resultsSHA256": "002be0903cfea199853d12545f112b31a2108131ae9c7922ab00d4827082fe47",
+      "sdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1"
+    },
+    {
+      "build": "component-lifecycle-player-release",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r3-final-old-0",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data",
+        "--case=builtin-Sprite"
+      ],
+      "cases": [
+        "builtin-Sprite"
+      ],
+      "resultsSHA256": "b70e5b1b4c94d81fc467aa58f63e64a187fb8849aedc54002213edc44c9e5139",
+      "sdk": "27aa3e5f07b4fb7bb9a32b7cb4f9bfe7487bf880840bc801a531c1037a9192ee"
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r3-final-1",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r3-sprite-data",
+        "--extension=ccobject-generated-component-fixture.js"
+      ],
+      "cases": [
+        "generated-component-lifecycle",
+        "generated-native-construction"
+      ],
+      "resultsSHA256": "effe8884668abe356f65ae612e79df687cf5111d7c6703706adcfeb91a559cd2",
+      "sdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1"
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r3-final-1-builtin-Sprite",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r3-sprite-data",
+        "--case=builtin-Sprite"
+      ],
+      "cases": [
+        "builtin-Sprite"
+      ],
+      "resultsSHA256": "55645f73e4168b72a82a7f22f3d6e493280101d2a7915441f7832bcb12cc0f91",
+      "sdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1"
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r3-final-1-component-constructor-error",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r3-sprite-data",
+        "--case=component-constructor-error"
+      ],
+      "cases": [
+        "component-constructor-error"
+      ],
+      "resultsSHA256": "001598e18fa9ad05990d4d2977ad7fe855ce23f18e9df8b618cf71f84a6bf268",
+      "sdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1"
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r3-final-1-component-destroy-error-retry",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r3-sprite-data",
+        "--case=component-destroy-error-retry"
+      ],
+      "cases": [
+        "component-destroy-error-retry"
+      ],
+      "resultsSHA256": "fc0f1c25b8ab957d88f8954a7a8e0782195625c5806c5bda511025b61c467cba",
+      "sdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1"
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r3-final-1-frame-add-during-update",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r3-sprite-data",
+        "--case=frame-add-during-update"
+      ],
+      "cases": [
+        "frame-add-during-update"
+      ],
+      "resultsSHA256": "9213d9e5b103c56bda93546357ce4049f1afa18388c4c299ce3044534f0492b0",
+      "sdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1"
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r3-final-1-clone-lifecycle",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r3-sprite-data",
+        "--case=clone-lifecycle"
+      ],
+      "cases": [
+        "clone-lifecycle"
+      ],
+      "resultsSHA256": "b46008fd62abf72e4a94ded643ada3c36c5afed14a274468645d6f76afa8e7e2",
+      "sdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1"
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r3-final-1-prefab-instantiate",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r3-sprite-data",
+        "--case=prefab-instantiate"
+      ],
+      "cases": [
+        "prefab-instantiate"
+      ],
+      "resultsSHA256": "b379b1cb7aebcd4e1f0e46947d05e3b10ad681a87ac54319d4abd49ef5634874",
+      "sdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1"
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r3-final-old-1",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data",
+        "--case=builtin-Sprite"
+      ],
+      "cases": [
+        "builtin-Sprite"
+      ],
+      "resultsSHA256": "e8a4925723afa3a46c3632b7e05be66fdc1b8a9f45309cc544fa34a7b294ce1f",
+      "sdk": "27aa3e5f07b4fb7bb9a32b7cb4f9bfe7487bf880840bc801a531c1037a9192ee"
+    },
+    {
+      "build": "frame-probe-release",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r3-final-2",
+        "native/tests/2d-poc/build/frame-probe-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r3-sprite-data",
+        "--extension=ccobject-generated-component-fixture.js",
+        "--case=generated-component-lifecycle"
+      ],
+      "cases": [
+        "generated-component-lifecycle"
+      ],
+      "resultsSHA256": "bb25fda914b831d336d6f1578b874be6bdaf321129f4ba396a619356bfd859b6",
+      "sdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1"
+    },
+    {
+      "build": "frame-probe-release",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r3-final-2-builtin-Sprite",
+        "native/tests/2d-poc/build/frame-probe-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r3-sprite-data",
+        "--case=builtin-Sprite"
+      ],
+      "cases": [
+        "builtin-Sprite"
+      ],
+      "resultsSHA256": "8c8f93fec74479400e52fb037773e265efab08a56fafc724e3bd7ae0d20b2d05",
+      "sdk": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1"
+    }
+  ],
+  "negative": {
+    "playerSHA256": "8597abe3b626b04b6708d239e16017bcb0b08fb874cb3d2a87021a7b8357e30a",
+    "sdk": "27aa3e5f07b4fb7bb9a32b7cb4f9bfe7487bf880840bc801a531c1037a9192ee",
+    "case": "generated-native-construction",
+    "expectedError": "Error: used the old Sprite factory",
+    "resultsSHA256": "dd6e0b4e2a41738e0b511688d764a5ae1bc7c4313f35597df2912f0bf8c29e58"
+  },
+  "sdk": {
+    "bytes": 2623532,
+    "fingerprint": "0x9972c9ad5e70dc00",
+    "registered": false
+  },
+  "remaining": [
+    "Node constructor and query dispatch",
+    "ScriptComponent activation and frame batch adapters",
+    "Sprite wrapper initialization, inheritance checks and ownership"
+  ]
+}

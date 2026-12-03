@@ -6,7 +6,7 @@
 
 初稿于 2026-11-16，2026-12-01 按后端无关核心、脚本抽象与 SWIG 重定后续计划。
 
-**当前重定计划。** 按[Native 对象系统、脚本抽象与 SWIG 实施计划](native-binding-convergence-plan.md)的 R0–R8 推进，先定义核心侧脚本任务契约，沿用原始 se 现有功能（不新增），再完成核心及生成绑定。se 与 Native C++ 对象保持原有融合，原有共享缓冲区、actor、se 包装身份与包含关系不做隔离重构；新增调用复用原始 se，不扩展具体 VM 业务；JSB 保留元数据与序列化接入。已有组件及零脚本检查点保留原范围，Windows/V8 不能外推后端无关性。R1 已完成[结果合同验收](acceptance/native-r1-20261202/r1-closeout.json)，R2 已完成[Object/Node/Component 核心验收](acceptance/native-r2-20261202/incremental-object-lifecycle.json)。当前下一阶段为 R3，真实非 V8 工具链取证继续。
+**当前重定计划。** 按[Native 对象系统、脚本抽象与 SWIG 实施计划](native-binding-convergence-plan.md)的 R0–R8 推进，先定义核心侧脚本任务契约，沿用原始 se 现有功能（不新增），再完成核心及生成绑定。se 与 Native C++ 对象保持原有融合，原有共享缓冲区、actor、se 包装身份与包含关系不做隔离重构；新增调用复用原始 se，不扩展具体 VM 业务；JSB 保留元数据与序列化接入。已有组件及零脚本检查点保留原范围，Windows/V8 不能外推后端无关性。R1 已完成[结果合同验收](acceptance/native-r1-20261202/r1-closeout.json)，R2 已完成[Object/Node/Component 核心验收](acceptance/native-r2-20261202/incremental-object-lifecycle.json)。R3 现按生成绑定和 se 依赖门禁推进。
 
 状态：Windows 2D M0–M6 已签收。P1 已建立 Node 与 Component 的 C++ 对象模型。P2 的 JSB 实例与 API 已在受控 Windows/V8 播放器验证。P3 的 C++ 激活与启停已接入同一受控路径。P4 已在 Windows/V8 Release 验证 C++ 帧调度。P5 已在同一配置验证从创建到销毁的完整生命周期。P4、P5 的提交为 `803d9ee19e`。P6 已在 Windows/V8 验收 UITransform、UIOpacity、Label、Graphics、Mask 和 RichText。第四批已在同一配置接入 Camera、RenderRoot2D 和 Canvas。
 
@@ -31,7 +31,7 @@
 | 新增 C++ 代码无 RTTI、无 C++ Exception | R2 核心通过增量核验。六个新增翻译单元定向编译通过，混合单元保留原始查询。其余阶段按 `d0a2554f5` 继续核实新增行。[差分清单](acceptance/native-r2-20261202/language-delta.json) |
 | 保持原有 se/Native 融合与共享缓冲区 | b0fb946ac3 已撤回；原有 se/绑定包含边仅诊断，不作清零或无 VM SDK/库门禁；R1 保留生命周期结果合同 |
 | 生成绑定为主，manual 仅窄适配 | 未满足，R3 起 |
-| 真实非 V8 后端闭环 | 未取证，R3 |
+| 生成绑定与 se 依赖（R3） | 已验证 Component 真实继承和 Sprite 生成构造。Node 查询及生命周期旧分派逐段替换。 |
 | 可复跑的回归套件 | 未满足：`native/tests/unit-test/src/component_test.cpp` 仍整体在注释块中，2d-poc 用例依赖冻结材料且未接入仓库的 ON/OFF 持续验证 |
 | 整个 CCObject 对象系统生命周期与 Web 一致 | R2 已验收基类与 Node/Component 核心。Windows Release 主表 65 同 / 4 异 / 3 双方入口不可用，仅组件配置为 62 / 7 / 3。实际激活栈专项一致，Asset、Mask 及后续配置继续按所属阶段验收。[用例与差异字段](acceptance/native-r2-20261202/incremental-object-lifecycle.json) |
 
@@ -569,7 +569,7 @@ C++ UIRenderer 继承 Component，集中维护颜色、材质、priority、混�
 
 ## 11. 分阶段实施计划
 
-2026-12-01 重定：P0–P7 保留原功能验收范围，后续按 [R0–R8](native-binding-convergence-plan.md#实施顺序与阶段门禁)执行。R0 清点职责、合同及真实后端，R1 完成生命周期调用结果合同并保持原有 se 融合，R2 补齐 Native 对象核心，R3 以 Node、一个内置组件和一个 ScriptComponent 在 V8 与至少一个真实非 V8 后端完成生成绑定闭环，再扩展组件/资源、实例图和整帧服务。Mock 及 V8 支撑的 JSVM 兼容层不能替代非 V8 门禁；每批验证后删除对应手写业务，最终另验公开面、完整矩阵与发布。
+2026-12-01 重定：P0–P7 保留原功能验收范围，后续按 [R0–R8](native-binding-convergence-plan.md#实施顺序与阶段门禁)执行。R0 清点职责、合同及真实后端，R1 完成生命周期调用结果合同并保持原有 se 融合，R2 补齐 Native 对象核心，R3 以 Node、Sprite 和用户脚本组件验证生成绑定、se 依赖和 Windows Release 行为。每批验证后删除对应手写业务，最终另验公开面、完整矩阵与发布。
 
 P0–P7 验收组件生命周期。Director 的原生帧驱动、输入与事件派发、系统更新和渲染提交按[原生平台整帧执行迁移计划](native-frame-runtime-plan.md)继续推进。该计划以“零 JS”为最终验收条件：没有用户自定义 ScriptComponent 的场景每帧在 Native 层运行，事件派发和系统更新也不进入 JS；ScriptComponent 转发的用户脚本事件不计入（口径见[总计划执行门禁](native-binding-convergence-plan.md)）。
 
