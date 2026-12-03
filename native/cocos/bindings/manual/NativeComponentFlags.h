@@ -17,6 +17,8 @@ namespace cc::bindings {
 bool initializeComponentFlagAccessors(se::Object *node);
 bool rememberComponentGetters(se::Object *prototype);
 bool installComponentHierarchyGetter(const se::Value &prototype, const se::Value &descriptors);
+bool installComponentLifecycleGetter(const se::Value &prototype, const se::Value &descriptors,
+                                    const char *name, const char *field, se::Value &installed);
 bool isComponentHierarchyGetter(const se::Value &getter);
 bool rememberComponentActivation(se::Object *node, bool (*callback)(se::State &));
 enum class ComponentActivationHookMode { REQUIRED,

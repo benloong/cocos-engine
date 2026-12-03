@@ -138,7 +138,66 @@ function verifyComponentFrames(cc, requireNative) {
     if (requireNative) checks.timerRegistration = verifyTimerRegistration(cc);
     if (requireNative) checks.frameHookDispatch = verifyFrameHookDispatch(cc, scheduler, dt);
     if (requireNative) checks.frameHookQuery = verifyFrameHookQuery(cc, scheduler, dt);
+    if (requireNative) checks.lifecycleGetters = verifyLifecycleGetters(cc);
     console.log('COMPONENT_FRAMES ' + JSON.stringify(checks));
+}
+
+function verifyLifecycleGetters(cc) {
+    const token = Symbol('lifecycle getter');
+    const wide = (1n << 197n) + 9n;
+    const checks = [];
+    for (const [name, field] of [
+        ['internalPreload', '__preload'], ['internalOnLoad', 'onLoad'], ['internalOnEnable', 'onEnable'],
+        ['internalStart', 'start'], ['internalUpdate', 'update'], ['internalLateUpdate', 'lateUpdate'],
+        ['internalOnDisable', 'onDisable'], ['internalOnDestroy', 'onDestroy'],
+    ]) {
+        const descriptor = Object.getOwnPropertyDescriptor(cc.Component.prototype, name);
+        const getter = descriptor.get;
+        checks.push(getter.name === 'get ' + name && getter.length === 0 && !('prototype' in getter));
+        checks.push(descriptor.configurable && !descriptor.enumerable && descriptor.set === undefined);
+        const reads = [];
+        let value = wide, fail = false;
+        const receiver = new Proxy({
+            get [field]() {
+                if (this !== receiver) throw Error('lifecycle getter receiver');
+                if (fail) throw token;
+                return value;
+            },
+        }, {
+            get(target, key, self) {
+                reads.push(key);
+                return Reflect.get(target, key, self);
+            },
+            has() { throw Error('unexpected lifecycle has'); },
+        });
+        checks.push(getter.call(receiver) === wide);
+        value = token;
+        checks.push(getter.call(receiver) === token);
+        fail = true;
+        try { getter.call(receiver); checks.push(false); }
+        catch (error) { checks.push(error === token); }
+        checks.push(reads.length === 3 && reads.every(key => key === field));
+    }
+    const update = Object.getOwnPropertyDescriptor(cc.Component.prototype, 'internalUpdate').get;
+    for (const [prototype, primitive] of [[Symbol.prototype, token], [BigInt.prototype, wide], [Number.prototype, -0]]) {
+        const previous = Object.getOwnPropertyDescriptor(prototype, 'update');
+        try {
+            Object.defineProperty(prototype, 'update', { configurable: true, get() {
+                'use strict';
+                checks.push(Object.is(this, primitive));
+                return wide;
+            } });
+            checks.push(update.call(primitive) === wide);
+        } finally {
+            if (previous) Object.defineProperty(prototype, 'update', previous);
+            else delete prototype.update;
+        }
+    }
+    for (const receiver of [null, undefined]) {
+        try { update.call(receiver); checks.push(false); }
+        catch (error) { checks.push(error instanceof TypeError && error.message === 'Cannot convert undefined or null to object'); }
+    }
+    return checks.every(Boolean);
 }
 
 function verifyFrameHookQuery(cc, scheduler, dt) {

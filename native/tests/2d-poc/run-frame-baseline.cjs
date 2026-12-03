@@ -342,7 +342,7 @@ function verifyFrameChecks(log, activation) {
     assert.ok(checks, 'missing frame scheduler results');
     const required = ['paused', 'orderedPhases', 'deltaAndReceiver', 'replacedAndContinued', 'reset', 'startOnce',
         'deferredStart', 'nextUpdate', 'directorReset'];
-    if (activation) required.push('scriptRunMutations', 'timerRegistration', 'frameHookDispatch', 'frameHookQuery');
+    if (activation) required.push('scriptRunMutations', 'timerRegistration', 'frameHookDispatch', 'frameHookQuery', 'lifecycleGetters');
     for (const name of required) assert.equal(checks[name], true, name);
     return checks;
 }

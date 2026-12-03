@@ -33,7 +33,7 @@ struct StateGetterHandler {
     se::Value handler;
 };
 
-enum class StateGetter { NODE, LOCAL_ENABLED, ENABLED, HIERARCHY };
+enum class StateGetter { NODE, LOCAL_ENABLED, ENABLED, HIERARCHY, LIFECYCLE };
 
 struct FlagAccessors {
     se::Value generated;
@@ -74,6 +74,7 @@ struct FlagAccessors {
     se::Value setterHandler;
     se::Value prepareGetter;
     se::Value prepareSetter;
+    se::Value prepareLifecycleGetter;
     se::Value projectionHandler;
     se::Value raiseTypeError;
     std::array<StateGetterHandler, 3> stateGetterHandlers;
@@ -85,6 +86,7 @@ struct FlagAccessors {
     se::Value setters;
     se::Value localEnabledGetters;
     se::Value localEnabledSetters;
+    se::Value weakMap;
     se::Value weakGet;
     se::Value weakSet;
     const ComponentStateOperations *stateOperations{nullptr};
@@ -364,6 +366,49 @@ bool projectStateGetter(ComponentAccessorValue &value, Value &result) {
     return projectSlotValue(accessors.reflectGet, value.value, result);
 }
 
+bool projectLifecycleGetter(const Value &invocation, const Value &cache, const Value &field, Value &result) {
+    Value receiver;
+    if (!invocation.toObject()->getArrayElement(1, &receiver)) return false;
+    const bool objectReceiver = receiver.isObject();
+    if (objectReceiver) {
+        if (!accessors.weakGet.toObject()->call({receiver}, cache.toObject(), &result)) return false;
+        if (result.isObject()) return true;
+    }
+    se::HandleObject arguments(se::Object::createArrayObject(objectReceiver ? 2 : 3));
+    se::HandleObject call(se::Object::createArrayObject(3));
+    if (!arguments || !call) return false;
+    Value function = accessors.reflectGet;
+    if (!objectReceiver) {
+        se::HandleObject slot(se::Object::createArrayObject(1));
+        Value isUndefined(false);
+        if (!slot || !copyArgument(invocation, "1", Value(slot), "0") ||
+            (receiver.isUndefined() &&
+             !accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, Value(slot)}, nullptr, &isUndefined))) return false;
+        if (receiver.isNull() || isUndefined.toBoolean()) {
+            function = accessors.raiseTypeError;
+            if (!arguments->setProperty("length", Value(1)) ||
+                !arguments->defineOwnProperty("0", Value("Cannot convert undefined or null to object"))) return false;
+        } else if (!accessors.reflectApply.toObject()->call({accessors.box, Value::Undefined, Value(slot)}, nullptr, &receiver) ||
+                   !copyArgument(invocation, "1", Value(arguments), "2")) return false;
+    }
+    if (receiver.isObject() &&
+        (!arguments->defineOwnProperty("0", receiver) || !arguments->defineOwnProperty("1", field))) return false;
+    // Leave the property read in the VM, including its return value or exception.
+    if (!call->defineOwnProperty("0", function) || !call->defineOwnProperty("1", Value::Undefined) ||
+        !call->defineOwnProperty("2", Value(arguments))) return false;
+    result.setObject(call, true);
+    // The record contains the receiver and field, but never a property's value.
+    // WeakMap does not keep a receiver alive through its value.
+    return !objectReceiver || accessors.weakSet.toObject()->call({receiver, result}, cache.toObject());
+}
+
+bool prepareLifecycleGetter(se::State &s) {
+    const auto &args = s.args();
+    return args.size() == 5 && args[0].isObject() && args[4].isObject() &&
+           projectLifecycleGetter(args[4], args[0], args[1], s.rval());
+}
+SE_BIND_FUNC(prepareLifecycleGetter)
+
 bool prepareStateGetter(se::State &s) {
     const auto &args = s.args();
     if (args.size() != 4 || !args[0].isObject() || !args[3].isObject()) return false;
@@ -388,6 +433,8 @@ bool prepareStateGetter(se::State &s) {
         case StateGetter::HIERARCHY:
             if (!readStrictHierarchy(args[3], value)) return false;
             break;
+        case StateGetter::LIFECYCLE:
+            return false;
     }
     // Return an invocation record. Reflect.get then projects the raw result
     // inside the VM, including symbols and BigInts wider than se::Value.
@@ -447,6 +494,8 @@ bool initializeGetterProjection(const Value &arrayPrototype) {
     Value trueProjection, falseProjection;
     if (!functions || !functions->defineFunction("prepare", _SE(prepareStateGetter)) ||
         !functions->defineFunction("prepareSetter", _SE(prepareStateSetter)) ||
+        !functions->defineFunction("prepareLifecycle", _SE(prepareLifecycleGetter)) ||
+        !getFunction(functions, "prepareLifecycle", accessors.prepareLifecycleGetter) ||
         !getFunction(functions, "prepareSetter", accessors.prepareSetter) ||
         !getFunction(functions, "prepare", accessors.prepareGetter) || !projectStateGetter(yes, trueProjection) ||
         !projectStateGetter(no, falseProjection) || !projectStateGetter(null, accessors.nullProjection)) return false;
@@ -489,13 +538,10 @@ bool createStateSetter(ComponentStateProperty kind, const Value &state, const Va
            accessors.weakSet.toObject()->call({setter, native}, accessors.localEnabledSetters.toObject());
 }
 
-bool createStateGetterHandler(StateGetter kind, const Value &state, const Value &native, Value &handler) {
-    se::HandleObject packet(se::Object::createPlainObject());
-    Value call, trap;
-    if (!packet || !packet->defineOwnProperty("kind", Value(static_cast<uint32_t>(kind))) ||
-        !packet->defineOwnProperty("native", native) || !packet->defineOwnProperty("state", state) ||
-        !accessors.bind.toObject()->call({Value::Undefined, Value(packet)}, accessors.prepareGetter.toObject(), &call) ||
-        !accessors.create.toObject()->call({Value::Null}, nullptr, &trap) || !trap.toObject()->defineOwnProperty("apply", call)) return false;
+bool createProjectedGetterHandler(const Value &call, Value &handler) {
+    Value trap;
+    if (!accessors.create.toObject()->call({Value::Null}, nullptr, &trap) ||
+        !trap.toObject()->defineOwnProperty("apply", call)) return false;
     // A nested Proxy delivers the original argument array to the se callback.
     se::HandleObject prepare(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {accessors.getterTarget, trap}));
     if (!prepare) return false;
@@ -503,6 +549,20 @@ bool createStateGetterHandler(StateGetter kind, const Value &state, const Value 
     se::HandleObject projection(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {Value(prepare), accessors.projectionHandler}));
     return projection && accessors.create.toObject()->call({Value::Null}, nullptr, &handler) &&
            handler.toObject()->defineOwnProperty("apply", Value(projection));
+}
+
+bool createStateGetterHandler(StateGetter kind, const Value &state, const Value &native, Value &handler) {
+    Value call;
+    if (kind == StateGetter::LIFECYCLE) {
+        se::HandleObject cache(se::Object::createObjectWithConstructor(accessors.weakMap.toObject()));
+        if (!cache || !accessors.bind.toObject()->call({Value::Undefined, Value(cache), native}, accessors.prepareLifecycleGetter.toObject(), &call)) return false;
+    } else {
+        se::HandleObject packet(se::Object::createPlainObject());
+        if (!packet || !packet->defineOwnProperty("kind", Value(static_cast<uint32_t>(kind))) ||
+            !packet->defineOwnProperty("native", native) || !packet->defineOwnProperty("state", state) ||
+            !accessors.bind.toObject()->call({Value::Undefined, Value(packet)}, accessors.prepareGetter.toObject(), &call)) return false;
+    }
+    return createProjectedGetterHandler(call, handler);
 }
 
 bool instantiateStateGetter(const Value &handler, const char *name, Value &getter) {
@@ -595,6 +655,7 @@ bool initializeComponentFlagAccessors(se::Object *node) {
     accessors.objectPrototype = prototype;
     accessors.box = object;
     accessors.sameValue = same;
+    accessors.weakMap = weakMap;
     se::HandleObject map(se::Object::createObjectWithConstructor(weakMap.toObject()));
     se::HandleObject localEnabled(se::Object::createObjectWithConstructor(weakMap.toObject()));
     se::HandleObject localEnabledSetters(se::Object::createObjectWithConstructor(weakMap.toObject()));
@@ -610,10 +671,12 @@ bool rememberComponentGetters(se::Object *prototype) {
            getFunction(prototype, accessors.localEnabled.name, accessors.localEnabled.generated);
 }
 
-bool installComponentHierarchyGetter(const Value &prototype, const Value &descriptors) {
-    const Value name("enabledInHierarchy");
+namespace {
+bool installComponentGetter(const Value &prototype, const Value &descriptors, const char *property,
+                            StateGetter kind, const Value &field, Value &installed) {
+    const Value name(property);
     Value expected, current, original, selected, configurable, own;
-    if (!readProperty(descriptors, "enabledInHierarchy", expected)) return false;
+    if (!readProperty(descriptors, property, expected)) return false;
     if (!expected.isObject()) return true;
     if (!accessors.descriptor.toObject()->call({prototype, name}, nullptr, &current)) return false;
     if (!current.isObject()) return true;
@@ -625,14 +688,25 @@ bool installComponentHierarchyGetter(const Value &prototype, const Value &descri
     if (!original.isObject() || !selected.isObject() || !original.toObject()->strictEquals(selected.toObject())) return true;
     if (!current.toObject()->getProperty("configurable", &configurable)) return false;
     if (!configurable.toBoolean()) return true;
-    Value handler, getter, installed;
-    if (!createStateGetterHandler(StateGetter::HIERARCHY, Value::Undefined, Value::Undefined, handler) ||
-        !instantiateStateGetter(handler, "get enabledInHierarchy", getter) ||
+    Value handler, getter, defined;
+    const ccstd::string getterName = ccstd::string("get ") + property;
+    if (!createStateGetterHandler(kind, Value::Undefined, field, handler) ||
+        !instantiateStateGetter(handler, getterName.c_str(), getter) ||
         !current.toObject()->defineOwnProperty("get", getter) ||
-        !accessors.reflectDefine.toObject()->call({prototype, name, current}, nullptr, &installed) ||
-        !installed.toBoolean()) return false;
-    accessors.hierarchyGetter = getter;
+        !accessors.reflectDefine.toObject()->call({prototype, name, current}, nullptr, &defined) ||
+        !defined.toBoolean()) return false;
+    installed = getter;
     return true;
+}
+} // namespace
+
+bool installComponentHierarchyGetter(const Value &prototype, const Value &descriptors) {
+    return installComponentGetter(prototype, descriptors, "enabledInHierarchy", StateGetter::HIERARCHY,
+                                  Value::Undefined, accessors.hierarchyGetter);
+}
+
+bool installComponentLifecycleGetter(const Value &prototype, const Value &descriptors, const char *name, const char *field, Value &installed) {
+    return installComponentGetter(prototype, descriptors, name, StateGetter::LIFECYCLE, Value(field), installed);
 }
 
 bool isComponentHierarchyGetter(const se::Value &getter) {

@@ -13653,8 +13653,9 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             se::Value componentPrototype, componentDescriptors;
             root(prototype, componentPrototype);
             root(descriptors, componentDescriptors);
+            se::Value destroyGetter;
             if (!cc::bindings::installComponentHierarchyGetter(componentPrototype, componentDescriptors) ||
-                !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "internalOnDestroy", SYSTEM_GET, 0, true, NO_SETTER, {key("onDestroy")}, true, true)) return false;
+                !cc::bindings::installComponentLifecycleGetter(componentPrototype, componentDescriptors, "internalOnDestroy", "onDestroy", destroyGetter)) return false;
             Value api;
             if (!get(setup, "api", api)) return false;
             if (truth(api)) {
@@ -13667,10 +13668,8 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 for (const char* name : {"addComponent", "getComponent", "getComponents", "getComponentInChildren", "getComponentsInChildren"})
                     if (!installMember(proto, snapshot, name, COMPONENT_NODE_CALL, 1, false, NO_SETTER, {key(name)}, true, true)) return false;
                 for (const auto& entry : {std::pair<const char*, const char*>{"internalUpdate", "update"}, {"internalLateUpdate", "lateUpdate"}, {"internalPreload", "__preload"}, {"internalOnLoad", "onLoad"}, {"internalStart", "start"}, {"internalOnEnable", "onEnable"}, {"internalOnDisable", "onDisable"}}) {
-                    Value getter;
-                    if (!installMember(proto, snapshot, entry.first, SYSTEM_GET, 0, true, NO_SETTER, {key(entry.second)}, true, true, false, nullptr, &getter)) return false;
                     se::Value installed;
-                    if (!getter.IsEmpty()) root(getter, installed);
+                    if (!cc::bindings::installComponentLifecycleGetter(componentPrototype, componentDescriptors, entry.first, entry.second, installed)) return false;
                     cc::bindings::rememberComponentFrameGetter(entry.first, installed);
                 }
             }
