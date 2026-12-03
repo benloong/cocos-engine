@@ -9521,11 +9521,6 @@ bool installNodeAddition(Value prototype, Value descriptors, Value setup) {
             root(result, output);
             return true;
         },
-        [](const se::Value& left, const se::Value& right, se::Value& output) {
-            Value first, second, sum;
-            return restoreSlotValue(left, first) && restoreSlotValue(right, second) &&
-                add_native_pointer_values(first, second, sum) && packRestoreValue(sum, output);
-        },
         throwComponentScriptValue,
         [](const se::Value& node, const se::Value& component) { return restoreCommit(js(node)) && restoreMount(js(node), js(component)); },
         [](const se::Value& metadata, const se::Value& node, const se::Value& type, const char* direct, bool editor,

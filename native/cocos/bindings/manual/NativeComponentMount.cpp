@@ -521,6 +521,7 @@ bool callSlotMember(const ComponentCalls &ops, const Value &receiverSlot, const 
 }
 
 bool isNullishSlot(const ComponentCalls &ops, const Value &value, const Value &slot, bool &nullish);
+bool getComponentPrimitive(const ComponentCalls &ops, const Value &value, const Value &slot, const char *hintName, Value &primitive);
 
 bool readSymbolMember(const ComponentCalls &ops, const Value &target, const Value &key, Value &result) {
     Value arguments;
@@ -620,9 +621,13 @@ bool formatDebugDiagnostic(const ComponentAddition &ops, const Value &setup, con
                copyAdditionValue(name, "0", arguments, "1") &&
                callSlotMember(ops, message, "replace", arguments, "capture", message);
     }
-    Value space, prefix;
-    return makeArgumentArray({Value(" ")}, space) && ops.adapters.addDiagnosticValues(message, space, prefix) &&
-           ops.adapters.addDiagnosticValues(prefix, name, message);
+    const Value empty("");
+    Value text, primitive, receiver;
+    // Addition uses the default hint before the literal space makes the result a string.
+    return message.toObject()->getArrayElement(0, &text) && getComponentPrimitive(ops, text, message, "default", primitive) &&
+           makeArgumentArray({empty}, receiver) && makeArgumentArray({Value::Undefined, Value(" "), Value::Undefined}, arguments) &&
+           copyAdditionValue(primitive, "0", arguments, "0") && copyAdditionValue(name, "0", arguments, "2") &&
+           ops.invokeWithSlots(addition.concat, empty, receiver, arguments, "capture", message);
 }
 
 bool buildDebugDiagnostic(const ComponentAddition &ops, const Value &setup, int code, const Value *name, Value &message) {
@@ -1010,8 +1015,6 @@ bool createRestoredComponentValidator(const Value &node, const ComponentReplacem
            functions->defineFunction("reject", _SE(rejectRestoredComponent)) && functions->getProperty("reject", &callback) &&
            createComponentCallback(callback, Value(captures), "", validator);
 }
-
-bool getComponentPrimitive(const ComponentCalls &ops, const Value &value, const Value &slot, const char *hintName, Value &primitive);
 
 bool raiseRestoreDiagnostic(const ComponentCalls &ops, const ComponentRestoreAdapters &adapters, const Value &node,
                             const char *prefix) {

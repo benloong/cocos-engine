@@ -30,7 +30,6 @@ struct NodeAdditionAdapters {
     const char *const *nativeTypes;
     size_t nativeTypeCount;
     bool (*legacyAdd)(const se::Value &setup, const se::Value &invocation, se::Value &result);
-    bool (*addDiagnosticValues)(const se::Value &left, const se::Value &right, se::Value &result);
     bool (*throwDiagnostic)(const se::Value &exception);
     bool (*commitMount)(const se::Value &node, const se::Value &component);
     bool (*finishLegacy)(const se::Value &setup, const se::Value &node, const se::Value &type, const char *direct, bool editor,

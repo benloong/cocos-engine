@@ -207,6 +207,22 @@ function installNodeAddComponentFixture(cc, mode) {
                 results.push({ name: 'diagnostic-debug-append', error: appended.error.message });
                 sample('diagnostic-debug-append');
 
+                for (const value of [null, wide, raw]) {
+                    diagnostics.debugInfos[3807] = { [Symbol.toPrimitive](hint) {
+                        trace.push(hint);
+                        return hint === 'string' ? 'Unregistered' : value;
+                    } };
+                    const coercion = attempt('diagnostic-debug-append-' + typeof value, () => host.addComponent(missing));
+                    if (typeof value === 'symbol') {
+                        check(coercion.error instanceof TypeError && /Symbol/.test(coercion.error.message), 'addition rejects a Symbol');
+                    } else {
+                        check(coercion.error.message === `${value} ${missing}`, 'addition preserves the primitive text');
+                    }
+                    check(trace.join() === 'string,default', 'addition retains the two different coercion hints');
+                    results.push({ name: 'diagnostic-debug-append-' + typeof value, error: coercion.error.message });
+                    sample('diagnostic-debug-append-' + typeof value);
+                }
+
                 legacy._RF.peek = function () { check(this === legacy._RF, 'RF receiver'); trace.push('peek'); return true; };
                 diagnostics.errorID = function (code, name) {
                     'use strict';
