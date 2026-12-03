@@ -1,0 +1,329 @@
+{
+  "product": "d99e9ade7ae35e71ffd8de1a0180b48418fe8823",
+  "reference": "58c7529a41d40286f530adcd7f69e5e9763a5ce0",
+  "buildRoot": "native/tests/2d-poc/build",
+  "scope": "Generated first-result return for the current Node component API. One-time shell negotiation is separate from per-query dispatch. The previous SDK retains its existing entry.",
+  "checks": [
+    {
+      "build": "component-lifecycle-player-release",
+      "reports": {
+        "query": {
+          "file": "r3-first-verified-query-0/results.json",
+          "sha256": "4c1b62ed63c1f0e35b54680f748c5397c5e0522bc1b38e0508e6f1af84ebbcec",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-first-verified-surface-0/results.json",
+          "sha256": "7b42ec59433d02c2ec510762fd5743ed3068e50df65b12d3e2f94248e0bfbe5b",
+          "cases": 1,
+          "observed": 1
+        },
+        "gen": {
+          "file": "r3-first-verified-gen-0/results.json",
+          "sha256": "dfdc4d5379a4e169a5985a517b91dc9cd0a0085f54855210143eb7b56fb6a53a",
+          "cases": 4,
+          "observed": 4
+        },
+        "full": {
+          "file": "r3-first-verified-full-0/results.json",
+          "sha256": "08958e7f1170d535510c03db73dfea6e08b730ac43c6922c8b62147c6dedbc72",
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "1656725fdcee47c7e5abf19b48e6ebd4d7b78226af1a46fee1f5d1f61be4dcbe",
+      "publicProperties": 296,
+      "generatedFirst": true,
+      "generatedScanner": "3da8c268d0c4e4522d587990645c73071267a8bf2fb0890534f069eea67ce7d4",
+      "intercept": {
+        "tree": {
+          "firstReturnCalls": 10,
+          "publicCalls": 7,
+          "subtree": [
+            "_findChildComponent",
+            "_findChildComponents"
+          ]
+        },
+        "owned": [
+          [
+            "owned-sprite-query",
+            3,
+            0
+          ],
+          [
+            "owned-sprite-query",
+            3,
+            0
+          ],
+          [
+            "miss",
+            1,
+            0
+          ],
+          [
+            "owned-sprite-query",
+            3,
+            1
+          ],
+          [
+            "owned-sprite-query",
+            1,
+            0
+          ],
+          [
+            "owned-sprite-query",
+            3,
+            1
+          ],
+          [
+            "owned-sprite-query",
+            1,
+            2
+          ],
+          [
+            "owned-sprite-query",
+            0,
+            3
+          ],
+          [
+            "owned-sprite-query",
+            0,
+            1
+          ],
+          [
+            "owned-sprite-query",
+            3,
+            0
+          ]
+        ],
+        "slots": [
+          {
+            "first": true,
+            "exact": true
+          },
+          {
+            "first": false,
+            "exact": true
+          }
+        ]
+      }
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "reports": {
+        "query": {
+          "file": "r3-first-verified-query-1/results.json",
+          "sha256": "e98daf7ecc62875baeb31dc2a75ebcbd511c900d9682011d97c6b32c09bad61e",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-first-verified-surface-1/results.json",
+          "sha256": "f9ec779c96a2c160f69361c3c3c218043fa1559131dfff307bbdeea2ad30eac4",
+          "cases": 1,
+          "observed": 1
+        },
+        "gen": {
+          "file": "r3-first-verified-gen-1/results.json",
+          "sha256": "6e07b2ca81014a1e5b9997e991e127947a5bdc344f546059bf40b25a00f82855",
+          "cases": 4,
+          "observed": 4
+        },
+        "full": {
+          "file": "r3-first-verified-full-1/results.json",
+          "sha256": "f15e560331a226d9a8b9b45a98f4fd5854867dd3dc988572d049769d1c2cfcde",
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "fc367644d9e10da7cc9908227d53ca89187911f89a40383d8771ded4a121fbe3",
+      "publicProperties": 271,
+      "generatedFirst": true,
+      "generatedScanner": "c03c31c8f2178905117b45fb87e3096c0d74a8790ddc6756cfdf45f4f9fa564b",
+      "intercept": {
+        "tree": {
+          "firstReturnCalls": 12,
+          "publicCalls": 7,
+          "subtree": [
+            "_findChildComponent",
+            "_findChildComponents"
+          ]
+        },
+        "owned": [
+          [
+            "owned-sprite-query",
+            3,
+            0
+          ],
+          [
+            "owned-sprite-query",
+            3,
+            0
+          ],
+          [
+            "miss",
+            1,
+            0
+          ],
+          [
+            "owned-sprite-query",
+            3,
+            1
+          ],
+          [
+            "owned-sprite-query",
+            1,
+            0
+          ],
+          [
+            "owned-sprite-query",
+            3,
+            1
+          ],
+          [
+            "owned-sprite-query",
+            1,
+            2
+          ],
+          [
+            "owned-sprite-query",
+            0,
+            3
+          ],
+          [
+            "owned-sprite-query",
+            0,
+            1
+          ],
+          [
+            "owned-sprite-query",
+            3,
+            0
+          ]
+        ],
+        "slots": [
+          {
+            "first": true,
+            "exact": true
+          },
+          {
+            "first": false,
+            "exact": true
+          }
+        ]
+      }
+    },
+    {
+      "build": "frame-probe-release",
+      "reports": {
+        "query": {
+          "file": "r3-first-verified-query-2/results.json",
+          "sha256": "955c2f9d5a76b26122ea2a459f919ae3961ce25f7c31ae361672b86471a90478",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-first-verified-surface-2/results.json",
+          "sha256": "ace945736aeca14292fd9a49969a21980c4ac2ebff9a0a1aeafff18c67624845",
+          "cases": 1,
+          "observed": 1
+        },
+        "gen": {
+          "file": "r3-first-verified-gen-2/results.json",
+          "sha256": "e28813713994100cc2eb7e4c967d332520b40529a5de13de025a201975719d88",
+          "cases": 4,
+          "observed": 4
+        }
+      },
+      "player": "ac5d32148780f7cc71a18bf09e33e3ef205a42d9ece2a4e5b2462e159de51ce1",
+      "publicProperties": 251,
+      "generatedFirst": false
+    }
+  ],
+  "mixedSDK": [
+    {
+      "build": "component-lifecycle-player-release",
+      "combination": "old-player",
+      "cases": 3
+    },
+    {
+      "build": "component-lifecycle-player-release",
+      "combination": "old-sdk",
+      "cases": 3
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "combination": "old-player",
+      "cases": 3
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "combination": "old-sdk",
+      "cases": 3
+    }
+  ],
+  "throughput": [
+    {
+      "tag": "old",
+      "run": 1,
+      "lookupsPerSample": 500,
+      "samples": 7,
+      "publicMedianMs": 14.687,
+      "staticMedianMs": 8.822
+    },
+    {
+      "tag": "old",
+      "run": 2,
+      "lookupsPerSample": 500,
+      "samples": 7,
+      "publicMedianMs": 14.684,
+      "staticMedianMs": 8.892
+    },
+    {
+      "tag": "new",
+      "run": 1,
+      "lookupsPerSample": 500,
+      "samples": 7,
+      "publicMedianMs": 15.14,
+      "staticMedianMs": 9.554
+    },
+    {
+      "tag": "new",
+      "run": 2,
+      "lookupsPerSample": 500,
+      "samples": 7,
+      "publicMedianMs": 15.414,
+      "staticMedianMs": 9.786
+    }
+  ],
+  "sdk": "c2775bf5bafb0bb2ffa9e8c1f105c5126d1e7795dfeb1da7fd5c51d062625101",
+  "execution": {
+    "file": "r3-first-verified-coverage.json",
+    "sha256": "7497861de169d0c18dd56b8a4a9e664ebd2f49fceac794a1ebadbeeaf8dac60c",
+    "vms": 2,
+    "scopes": 90,
+    "engineHits": [
+      "sceneApplyOverride",
+      "sceneApplyOverride"
+    ]
+  },
+  "strictCompile": {
+    "unit": "NativeComponentQuery.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "logSHA256": "556d5493407962d6b11d655572998ffa3cfc67d540d1dd5d05622293503b4c6e"
+  },
+  "web": {
+    "reference": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "dispatch": "verify-generated-query-route.cjs <player> <SDK data> <output> tree|slots|owned",
+    "execution": "CC_NATIVE_FRAME_COVERAGE=1 run-node-views.cjs <player> <SDK data> <output> ON",
+    "surface": "verify-generated-component-bindings.cjs <enabled build> <gen results> <Web generated results> <previous surface> <current surface>"
+  }
+}
