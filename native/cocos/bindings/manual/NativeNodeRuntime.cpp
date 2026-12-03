@@ -25,6 +25,7 @@
     #include "bindings/manual/NativeCallbackStorage.h"
     #include "bindings/manual/NativeComponentFlags.h"
     #include "bindings/manual/NativeComponentCleanup.h"
+    #include "bindings/manual/NativeComponentMount.h"
     #include "bindings/manual/NativeComponentQuery.h"
     #include "bindings/manual/NativeScriptComponentConstructor.h"
     #include "bindings/manual/NativeCallbackTarget.h"
@@ -1279,6 +1280,11 @@ bool installComponentState(Value receiver) {
     return !enabled->IsFalse() || set(receiver, "_enabled", v8::False(isolate()));
 }
 bool clearRestoredComponent(Value receiver) {
+    if (receiver->IsObject() && componentClassOperations.isObject() && componentState.isObject()) {
+        se::Value component;
+        root(receiver, component);
+        return cc::bindings::clearRestoredComponentNode(componentClassOperations, componentState, component);
+    }
     Value map, ignored;
     return get(js(componentState), "restoredNodes", map) && dynamic(map, "delete", {receiver}, ignored);
 }
@@ -2025,13 +2031,17 @@ bool restoreMount(Value node, Value component) {
             restore = true;
         break;
     }
-    int hooks = 0;
+    uint8_t hooks = 0;
     if (restore) {
         Value prototype, invoker;
         if (!get(type, "prototype", prototype) || !get(prototype, "_restoreNativeProperties", method) || !get(method, "call", invoker) || !invokeCall(method, invoker, component, {}, ignored)) return false;
     } else {
         if (!get(component, "constructor", candidate) || !get(js(componentRestore), "direct", method) || !call(method, undefined(), {candidate}, direct)) return false;
-        if (!truth(direct)) {
+        if (!truth(direct) && component->IsObject()) {
+            se::Value wrapper;
+            root(component, wrapper);
+            if (!cc::bindings::readComponentMountHooks(reflectGet, wrapper, hooks)) return false;
+        } else if (!truth(direct)) {
             const char* const names[]{"__preload", "onLoad", "onEnable", "start", "update", "lateUpdate", "onDisable", "onDestroy"};
             for (int i = 0; i < 8; ++i) {
                 if (!get(component, names[i], method)) return false;
@@ -2039,8 +2049,17 @@ bool restoreMount(Value node, Value component) {
             }
         }
     }
-    if (!dynamic(node, "_mountComponent", {component, v8::Integer::New(isolate(), hooks)}, ignored)) return false;
-    if (!truth(ignored)) {
+    bool attached = false;
+    if (componentClassOperations.isObject() && node->IsObject() && component->IsObject()) {
+        se::Value owner, wrapper;
+        root(node, owner);
+        root(component, wrapper);
+        if (!cc::bindings::invokeComponentMount(componentClassOperations, owner, wrapper, hooks, attached)) return false;
+    } else {
+        if (!dynamic(node, "_mountComponent", {component, v8::Integer::New(isolate(), hooks)}, ignored)) return false;
+        attached = truth(ignored);
+    }
+    if (!attached) {
         Value name, message, constructor, thrown;
         if (!get(node, "name", name) || !add_native_pointer_values(key("Cannot mount component on "), name, message) || !get(context()->Global(), "Error", constructor) || !construct(constructor, {message}, constructor, thrown)) return false;
         isolate()->ThrowException(thrown);
@@ -3798,12 +3817,9 @@ bool copyNativeCloneScript(void* data, const cc::ScriptComponent* source, cc::Sc
     binding.copying = false;
     if (!copied) return false;
     uint8_t hooks = 0;
-    const char* const names[]{"__preload", "onLoad", "onEnable", "start", "update", "lateUpdate", "onDisable", "onDestroy"};
-    for (unsigned i = 0; i < 8; ++i) {
-        Value method;
-        if (!get(to, names[i], method)) return false;
-        if (method->IsFunction()) hooks |= 1U << i;
-    }
+    se::Value wrapper;
+    root(to, wrapper);
+    if (!cc::bindings::readComponentMountHooks(reflectGet, wrapper, hooks)) return false;
     target->setLifecycleHooks(hooks);
     return clearRestoredComponent(to);
 }

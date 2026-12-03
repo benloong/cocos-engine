@@ -63,6 +63,7 @@
     #include "2d/framework/Widget.h"
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeComponentFlags.h"
+    #include "bindings/manual/NativeComponentMount.h"
     #include "core/scene-graph/NodeEventProcessor.h"
     #include "core/scene-graph/NodeScriptTransformState.h"
 #endif
@@ -970,6 +971,14 @@ static bool js_assets_MaterialInstance_registerListeners(se::State &s) // NOLINT
 SE_BIND_FUNC(js_assets_MaterialInstance_registerListeners) // NOLINT(readability-identifier-naming)
 
 #if defined(CC_NATIVE_COMPONENT_API)
+cc::Node *cc::bindings::boundNode(const se::Value &value) {
+    if (!value.isObject()) return nullptr;
+    auto *object = value.toObject();
+    const auto *type = object->_getClass();
+    if (!type || (type != __jsb_cc_Node_class && type != __jsb_cc_Scene_class)) return nullptr;
+    return static_cast<Node *>(object->getPrivateData());
+}
+
 cc::Component *cc::bindings::boundComponent(const se::Value &value) {
     if (!value.isObject()) return nullptr;
     auto *obj = value.toObject();
@@ -1991,7 +2000,8 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
             !method.toObject()->defineOwnProperty("name", se::Value(""), false, false, true)) return false;
     }
     #if defined(CC_NATIVE_DIRECTOR)
-    if (!cc::bindings::initializeComponentFlagAccessors(nodeVal.toObject())) return false;
+    if (!cc::bindings::initializeComponentFlagAccessors(nodeVal.toObject()) ||
+        !cc::bindings::rememberComponentMountMethod(__jsb_cc_Node_proto)) return false;
     #endif
 #endif
 #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8 && !defined(CC_NATIVE_DIRECTOR)
