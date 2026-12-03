@@ -1117,12 +1117,15 @@ bool useNativeFrameBatch() {
            sdkFrameBatchCallback.toObject()->strictEquals(frameBatchCallback.toObject());
 }
     #endif
-struct ScriptRunReceivers {
+struct ScriptRunReceivers final : cc::RefCounted {
     std::vector<cc::Component *> order;
     se::Value array;
+    #if defined(CC_NATIVE_DIRECTOR)
+    se::ValueArray native;
+    #endif
 };
-// One argument array per contiguous run and phase. The scheduler owns membership.
-ccstd::unordered_map<cc::Component *, ScriptRunReceivers> frameReceivers[2];
+// One receiver snapshot per contiguous run and phase. The scheduler owns membership.
+ccstd::unordered_map<cc::Component *, cc::IntrusivePtr<ScriptRunReceivers>> frameReceivers[2];
 void clearFrameReceivers() {
     for (auto &runs : frameReceivers) runs.clear();
 }
@@ -1633,9 +1636,15 @@ cc::ComponentScheduler::BatchResult invokeScriptBatch(cc::Component *const *comp
     if (invoke) enteredNativeFrameCallbacks = &batch.entered;
     #endif
     auto &runs = frameReceivers[hook == cc::Component::UPDATE ? 0 : 1];
-    auto found = runs.find(components[0]);
-    if (found == runs.end() || found->second.order.size() != count ||
-        !std::equal(found->second.order.begin(), found->second.order.end(), components)) {
+    const auto found = runs.find(components[0]);
+    // A running batch keeps its receivers even if a callback invalidates the cache.
+    cc::IntrusivePtr<ScriptRunReceivers> snapshot = found == runs.end() ? nullptr : found->second;
+    bool canReuse = snapshot && snapshot->order.size() == count &&
+                    std::equal(snapshot->order.begin(), snapshot->order.end(), components);
+    #if defined(CC_NATIVE_DIRECTOR)
+    if (canReuse) canReuse = invoke ? !snapshot->native.empty() : snapshot->array.isObject();
+    #endif
+    if (!canReuse) {
         se::ValueArray receivers;
         receivers.reserve(count);
         for (size_t i = 0; i < count; ++i) {
@@ -1643,37 +1652,41 @@ cc::ComponentScheduler::BatchResult invokeScriptBatch(cc::Component *const *comp
             if (receiver == mountedReceivers.end()) return Result::UNAVAILABLE;
             receivers.emplace_back(receiver->second.toObject(), true);
         }
-        se::HandleObject array(se::Object::createArrayObject(count));
-        if (!array) return Result::FAILED;
-        for (size_t i = 0; i < count; ++i) {
-            if (!frameScheduler.hasActiveScriptRun()) return Result::CANCELLED;
-            // Own array entries must not invoke a user setter on Array.prototype.
-            if (!array->defineOwnProperty(std::to_string(i).c_str(), receivers[i])) return Result::FAILED;
+        snapshot.reset(new ScriptRunReceivers());
+    #if defined(CC_NATIVE_DIRECTOR)
+        if (invoke) {
+            snapshot->native = std::move(receivers);
+        } else
+    #endif
+        {
+            se::HandleObject array(se::Object::createArrayObject(count));
+            if (!array) return Result::FAILED;
+            for (size_t i = 0; i < count; ++i) {
+                if (!frameScheduler.hasActiveScriptRun()) return Result::CANCELLED;
+                // Own array entries must not invoke a user setter on Array.prototype.
+                if (!array->defineOwnProperty(std::to_string(i).c_str(), receivers[i])) return Result::FAILED;
+            }
+            snapshot->array.setObject(array, true);
         }
-        // Allocation may have invalidated both the queue and the cache iterator.
+        // Allocation may have invalidated both the queue and the cached snapshot.
         if (!frameScheduler.hasActiveScriptRun()) return Result::CANCELLED;
-        found = runs.try_emplace(components[0]).first;
-        found->second.array.setObject(array, true);
-        found->second.order.assign(components, components + count);
+        snapshot->order.assign(components, components + count);
+        runs.insert_or_assign(components[0], snapshot);
     }
-    // Hold the array across a reentrant invalidation of the receiver cache.
-    const se::Value receiverArray = found->second.array;
     #if defined(CC_NATIVE_DIRECTOR)
     if (invoke) {
         const char *method = hook == cc::Component::UPDATE ? "internalUpdate" : "internalLateUpdate";
         const se::ValueArray arguments{se::Value(dt)};
         for (size_t i = 0; i < count; ++i) {
-            se::Value receiver;
-            if (!receiverArray.toObject()->getArrayElement(i, &receiver) || !receiver.isObject()) return Result::FAILED;
             if (!frameScheduler.hasActiveScriptRun()) return Result::CANCELLED;
             batch.entered = i + 1;
-            if (!invoke(receiver, method, arguments)) return Result::FAILED;
+            if (!invoke(snapshot->native[i], method, arguments)) return Result::FAILED;
             if (batch.entered == 0) return Result::CANCELLED;
         }
         return Result::COMPLETED;
     }
     #endif
-    return frameBatchCallback.toObject()->call({se::Value(static_cast<uint32_t>(hook)), se::Value(dt), receiverArray}, nullptr)
+    return frameBatchCallback.toObject()->call({se::Value(static_cast<uint32_t>(hook)), se::Value(dt), snapshot->array}, nullptr)
                ? Result::COMPLETED
                : Result::FAILED;
 }
