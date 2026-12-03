@@ -664,5 +664,40 @@ bool mountRestoredComponent(const Value &node, const Value &component, const Com
     return attached ? adapters.clearOwner(component) : adapters.rejectedMount(node);
 }
 
+bool prepareComponentReplacement(const Value &node, const ComponentReplacementAdapters &adapters,
+                                 Value &stagedSlot, Value &previousSlot, bool &pending, bool &valid) {
+    ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
+    Value method, staged;
+    se::HandleObject stateArguments(se::Object::createArrayObject(1));
+    if (!stateArguments || !stateArguments->defineOwnProperty("0", Value(0)) ||
+        !ops.setup() || !ops.read(node, "_shellState", method) ||
+        !ops.invokeWithSlots(method, node, Value::Undefined, Value(stateArguments), "capture", stagedSlot) ||
+        !ops.unpack(stagedSlot, staged, pending)) return false;
+    if (!pending) return true;
+
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    Value constructor, unique, size, sizeSlot, length, lengthSlot;
+    se::HandleObject constructArguments(se::Object::createArrayObject(3));
+    if (!constructArguments || !ops.read(node, "_readComponents", method) ||
+        !ops.invokeWithSlots(method, node, Value::Undefined, addition.emptyArguments, "capture", previousSlot) ||
+        !ops.member(global, Value::Undefined, "Set", constructor) ||
+        !constructArguments->defineOwnProperty("1", stagedSlot) ||
+        !copyAdditionValue(constructor, "0", Value(constructArguments), "0") ||
+        !copyAdditionValue(constructor, "0", Value(constructArguments), "2") ||
+        !ops.apply.toObject()->call({adapters.construct, Value::Undefined, Value(constructArguments)}, nullptr, &unique) ||
+        !ops.member(unique, Value::Undefined, "size", sizeSlot) || !sizeSlot.toObject()->getArrayElement(0, &size) ||
+        !ops.member(staged, stagedSlot, "length", lengthSlot) || !lengthSlot.toObject()->getArrayElement(0, &length) ||
+        !sameComponentDeclaration(ops, size, sizeSlot, length, lengthSlot, valid)) return false;
+    if (!valid) return true;
+
+    Value validator, methodSlot, invalid;
+    se::HandleObject someArguments(se::Object::createArrayObject(1));
+    if (!someArguments || !adapters.makeValidator(node, validator) || !someArguments->defineOwnProperty("0", validator) ||
+        !ops.member(staged, stagedSlot, "some", methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method) ||
+        !ops.invokeWithSlots(method, staged, stagedSlot, Value(someArguments), "truth", invalid)) return false;
+    valid = !invalid.toBoolean();
+    return !valid || ops.invokeNamed(node, "_shellState", {Value(0), Value::Undefined});
+}
+
 } // namespace cc::bindings
 #endif

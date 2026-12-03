@@ -2145,6 +2145,26 @@ bool restoreCommit(Value node) {
         &projection,
         [](void* data, bool& pending) {
             auto& p = *static_cast<Projection*>(data);
+            if (p.node->IsObject() && componentClassOperations.isObject()) {
+                static const cc::bindings::ComponentReplacementAdapters adapters{
+                    componentClassOperations, reflectConstruct,
+                    [](const se::Value& node, se::Value& validator) {
+                        Value method;
+                        if (!make(COMPONENT_RESTORE_VALID, "", 1, {js(node)}, method)) return false;
+                        root(method, validator);
+                        return true;
+                    },
+                    fail,
+                };
+                se::Value node, staged, previous;
+                bool valid = false;
+                root(p.node, node);
+                if (!cc::bindings::prepareComponentReplacement(node, adapters, staged, previous, pending, valid)) return false;
+                if (!pending) return true;
+                if (!valid) return restoreInvalid(p.node);
+                const auto first = v8::Integer::New(isolate(), 0);
+                return get(js(staged), first, p.staged) && get(js(previous), first, p.previous);
+            }
             Value unique, size, length, method, invalid, ignored;
             if (!dynamic(p.node, "_shellState", {v8::Integer::New(isolate(), 0)}, p.staged)) return false;
             pending = truth(p.staged);

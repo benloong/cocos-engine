@@ -45,6 +45,33 @@ function installPrefabTopologyFixture(cc) {
         check(mounted.getComponent(cc.UIOpacity).opacity===73&&mounted.children[0].getComponent(cc.UIOpacity).opacity===91,'component projections copied into native graph');
         check(trace.join()==='components,component-child','parent components commit before descendant projections');
         results.push({mode:'components',trace:trace.splice(0),values:[mounted.getComponent(cc.UIOpacity).opacity,mounted.children[0].getComponent(cc.UIOpacity).opacity]});
+        const stagedOwner = node('staged components');
+        const existing = stagedOwner.addComponent(cc.UIOpacity);
+        const incoming = new cc.UIOpacity();
+        const staged = [incoming];
+        Object.defineProperty(staged, Symbol.iterator, { configurable: true, get () {
+            trace.push('iterator');
+            return Array.prototype[Symbol.iterator];
+        } });
+        Object.defineProperty(staged, 'some', { configurable: true, get () {
+            trace.push('some');
+            throw raw;
+        } });
+        stagedOwner._components = staged;
+        check(attempt('component-validation-error', () => stagedOwner._components).error === raw, 'validation throws the raw getter value');
+        check(trace.join() === 'iterator,some' && stagedOwner._readComponents()[0] === existing && incoming.node === null,
+            'validation reads Set before some and preserves the existing component');
+        results.push({ mode: 'component-validation-error', trace: trace.splice(0) });
+        delete staged.some;
+        check(call('component-validation-retry', () => stagedOwner._components)[0] === incoming && incoming.node === stagedOwner && existing.node === null,
+            'retry commits staged replacement');
+        results.push({ mode: 'component-validation-retry', trace: trace.splice(0) });
+        stagedOwner._components = [incoming, incoming];
+        const duplicate = attempt('component-validation-duplicate', () => stagedOwner._components);
+        check(duplicate.threw && duplicate.error.message === 'Invalid restored components on staged components', 'duplicate validation diagnostic');
+        check(call('component-validation-cleared', () => stagedOwner._components)[0] === incoming, 'invalid duplicate clears staging');
+        existing.destroy();
+        results.push({ mode: 'component-validation-duplicate', error: duplicate.error.message });
         driver.action=driver.result=null;
         for(const value of nodes.reverse())value._destroyImmediate();director.resume();
         const sampleFile=jsb.fileUtils.getWritablePath()+(restarted?'sample-2.json':'sample-1.json');jsb.fileUtils.writeStringToFile(JSON.stringify({restarted,results,observations}),sampleFile);console.log('PREFAB_TOPOLOGY '+JSON.stringify({sampleFile}));

@@ -51,4 +51,14 @@ struct ComponentRestoreAdapters {
 
 bool mountRestoredComponent(const se::Value &node, const se::Value &component, const ComponentRestoreAdapters &adapters);
 
+struct ComponentReplacementAdapters {
+    const se::Value &operations;
+    const se::Value &construct;
+    bool (*makeValidator)(const se::Value &node, se::Value &validator);
+    bool (*raiseTypeError)(const char *message);
+};
+
+bool prepareComponentReplacement(const se::Value &node, const ComponentReplacementAdapters &adapters,
+                                 se::Value &stagedSlot, se::Value &previousSlot, bool &pending, bool &valid);
+
 } // namespace cc::bindings
