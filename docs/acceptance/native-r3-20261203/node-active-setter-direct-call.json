@@ -1,0 +1,255 @@
+{
+  "product": "2aba532af0",
+  "reference": "5c45a6c5f2",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "player": "ab3dcb27132c0eaac94739faa79cc647583f41989e7ce343f174fb8327d6ee37",
+      "publicProperties": 296,
+      "reports": {
+        "gen": {
+          "file": "r3-node-active-fast-gen-0/results.json",
+          "sha256": "6c3390a77f4da69474792f0fe21629ab8bd04113d37910375213dde8e8d843ba",
+          "reference": {
+            "file": "r3-node-active-gen-0/results.json",
+            "sha256": "63ecd378445726d83efc7a83eba21f632285af58b5c62b7d496551c12f44133e"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-node-active-fast-query-0/results.json",
+          "sha256": "0d57b4744242ae20b641503e181391cea92ab349ebcfbecebde5028ca537922e",
+          "reference": {
+            "file": "r3-node-active-query-0/results.json",
+            "sha256": "c3fb15f2b26d25bdde864ad7261e461b5b2ab9e424c34983925dbdfeab7923e1"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-node-active-fast-surface-0/results.json",
+          "sha256": "ea14c94df73c1d1e5a1c18dcf2bf6348981df99473dfefaa2d90e62198eb63e1",
+          "reference": {
+            "file": "r3-node-active-surface-0/results.json",
+            "sha256": "d464a80560af98ff70fdf917dbef544c42633a5205a9fdbd036bdf7a4dc3607a"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-node-active-fast-full-0/results.json",
+          "sha256": "b82567c97a5f6115f30a55380dff1c4c4495b7b0a374662b1e0bc7b35a3e63fe",
+          "reference": {
+            "file": "r3-node-active-full-0/results.json",
+            "sha256": "a94159b1a5c2436f310e86d13ac0d711e29ac24f2c7420b1cb71a80f8e79f8ea"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "player": "e8e475ac764246a8ac7c992ca23da7b7bef7e212644c294ab291f28165a9b355",
+      "publicProperties": 271,
+      "reports": {
+        "gen": {
+          "file": "r3-node-active-fast-gen-1/results.json",
+          "sha256": "2a4e8615451b223d1191f437e3f0cc71e4bc2cc9039c834e91a494700e17947e",
+          "reference": {
+            "file": "r3-node-active-gen-1/results.json",
+            "sha256": "3fcf9453f34573aff6f219f7d0f6ded0ec77bce286006c786c6dc915a6b7383f"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-node-active-fast-query-1/results.json",
+          "sha256": "9c48c47cae1ee2bde7ce172efc4703fa6bbe4c36caa38ac70b7cf3f8af2fb147",
+          "reference": {
+            "file": "r3-node-active-query-1/results.json",
+            "sha256": "d9df6a468dd255ec3c85bd2e64b226bbd779c8e80050736e320d2877b886bf65"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-node-active-fast-surface-1/results.json",
+          "sha256": "d5980f61122ea528ae7311f61929f84e0bb59beb645b551e0aa29703b2fb70d8",
+          "reference": {
+            "file": "r3-node-active-surface-1/results.json",
+            "sha256": "3925c060c28d3794cc9ee7350f4d72ebafe648fd879eca3caaa01f81813fed78"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-node-active-fast-full-1/results.json",
+          "sha256": "37343f023e52719601b7f3d508f755ef4971d31f1536a80fd45db871a780fe9b",
+          "reference": {
+            "file": "r3-node-active-full-1/results.json",
+            "sha256": "71be13d5d41d2f925572b046352357bee361dd7c04014d069c88b1183ba2ab20"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      }
+    },
+    {
+      "build": "frame-probe-release",
+      "player": "45a18dfdf12ae904c2e3baf0222b3035212359daaaf7fa06d363dfedaa97707b",
+      "publicProperties": 251,
+      "reports": {
+        "gen": {
+          "file": "r3-node-active-fast-gen-2/results.json",
+          "sha256": "c9cec3ee738010c0a94659fd48f4092d2a8886219a9948f6a22496889df419b0",
+          "reference": {
+            "file": "r3-node-active-gen-2/results.json",
+            "sha256": "3dfb704075c9a79c171b63c9e545bf3f55170322bcf7b1198f1ffc571795987d"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-node-active-fast-query-2/results.json",
+          "sha256": "f269bb10da9873ad6a776b47b670c69272875430655c2924d11bd0fd401125ff",
+          "reference": {
+            "file": "r3-node-active-query-2/results.json",
+            "sha256": "b5dacd2ceaede35292bbee8c953966639f4652b499698c9eae21872efbee1bca"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-node-active-fast-surface-2/results.json",
+          "sha256": "757c913a60909335e525f8c1df42ef266c91fa1cb0f04c20af883a8df24fcb12",
+          "reference": {
+            "file": "r3-node-active-surface-2/results.json",
+            "sha256": "1623596f7d123390d09d9b5e777df2a7f16d146f3e280050018b1499254c1f55"
+          },
+          "cases": 1,
+          "observed": 1
+        }
+      }
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "fixtures": [
+    {
+      "suite": "current",
+      "file": "r3-node-active-fast-current-after.json",
+      "sha256": "b447f5312cca3cb9b5c6476ccd4a4a9247967677f264c83def0ec810c19fed27",
+      "reference": {
+        "file": "r3-node-active-fast-current-before.json",
+        "sha256": "7b5c9c697c5b888a14f607fb32f08e252c9479f3aacbbf9adfced36a7f32707f"
+      },
+      "vms": 2,
+      "scopes": 134,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+      "fixture": "d4a44189014fc0ac5753021e526ea17e0e9fd72123fe042f5e9cc7250b255084"
+    },
+    {
+      "suite": "prior",
+      "file": "r3-node-active-fast-prior-after.json",
+      "sha256": "58b730893eb03b02b87271d1326b52a55ad424836446529e3c0f53f75e2f5e50",
+      "reference": {
+        "file": "r3-node-active-fast-prior-before.json",
+        "sha256": "32a13be55c2360d5768f279be312403f18660d5160d1ba07569926d5848ab574"
+      },
+      "vms": 2,
+      "scopes": 134,
+      "sdk": "c2775bf5bafb0bb2ffa9e8c1f105c5126d1e7795dfeb1da7fd5c51d062625101",
+      "fixture": "d4a44189014fc0ac5753021e526ea17e0e9fd72123fe042f5e9cc7250b255084"
+    },
+    {
+      "suite": "restore",
+      "file": "r3-node-active-fast-restore-after.json",
+      "sha256": "c04e6af428f0183bfe4331edaf1942075e3101dee422c8ac47bd27a85d839019",
+      "reference": {
+        "file": "r3-node-active-restore-after.json",
+        "sha256": "320ccc18696ccd7f00327db955a51e463f6cb92538225b23393383881c665e44"
+      },
+      "vms": 2,
+      "scopes": 146,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+      "fixture": "c3748f9efe9a14b1d26103220d12167755fce188f5b4a094cdaa4f48041b68ff"
+    }
+  ],
+  "strictExecution": {
+    "addComponentPassed": true,
+    "vmsPerSDK": 2,
+    "noNewEngineFunctions": true
+  },
+  "activationDepth": {
+    "file": "r3-node-active-fast-depth/results.json",
+    "sha256": "4b9ce7fee5b66b78a825bd246b7b0b9141101d1eeac957db32de8f5adec9f75e",
+    "reference": {
+      "file": "r3-node-active-depth/results.json",
+      "sha256": "858e0a7d466dc4383efe2629e272cad082a4d40e77bc224d3f353d395a6c5275"
+    },
+    "cases": 3
+  },
+  "microbenchmark": {
+    "scenario": "128 scene Nodes without components, one deactivation and one activation per Node in each timed batch",
+    "runner": {
+      "file": "run-r3-node-active-bench.cjs",
+      "sha256": "8e033be92480bb6ebef88330e8d12d92a7bda032be40a4c5f84c4d4196064062"
+    },
+    "originalJSBaselineMs": 0.09100000000034925,
+    "processes": [
+      {
+        "label": "before-1",
+        "file": "r3-node-active-fast-bench-before-1.json",
+        "sha256": "18838edba84b52c528c916ee36ab2bcaabea3c012f349136c6115aff7e4d7a58",
+        "medianMs": 1.0900000000001455,
+        "writesPerBatch": 256
+      },
+      {
+        "label": "after-1",
+        "file": "r3-node-active-fast-bench-after-1.json",
+        "sha256": "abd21edd17922a5b67dff90f5c3a8babd1903b9443369cfc6c76761a22146220",
+        "medianMs": 0.4940000000001419,
+        "writesPerBatch": 256
+      },
+      {
+        "label": "after-2",
+        "file": "r3-node-active-fast-bench-after-2.json",
+        "sha256": "a79308447da1c96e8dd5c429060cd471ddce646aa02c3572f45f745bbae1b85d",
+        "medianMs": 0.5039999999999054,
+        "writesPerBatch": 256
+      },
+      {
+        "label": "before-2",
+        "file": "r3-node-active-fast-bench-before-2.json",
+        "sha256": "5486020f3eae7b0a4417f33ee1c9382e903815d79f2cef8535926367efa7ebfa",
+        "medianMs": 1.1140000000000327,
+        "writesPerBatch": 256
+      }
+    ]
+  },
+  "strictCompile": {
+    "unit": "native/cocos/bindings/manual/NativeComponentMount.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-",
+      "/DCC_NATIVE_DIRECTOR=1"
+    ],
+    "response": {
+      "file": "r3-node-active-fast-strict/mount.rsp",
+      "sha256": "5afe08367a9493244769bbf1ea7d2e63d4040a68ded11e17eedd006648b4a4ae"
+    },
+    "file": "r3-node-active-fast-strict.log",
+    "sha256": "3eae1e853812fd06f4b418cf95e5b05946f6abedc4926d563941def3bb1b1494"
+  },
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "restore": "run-node-component-restore.cjs <player> <SDK data> <output> ON",
+    "addition": "run-node-add-component.cjs <player> <SDK data> <output> ON [--baseline]"
+  },
+  "remainingAdapter": "The active setter reads the live setActive method once and directly enters Node::setActive only on its original binding and a registered native receiver. The wrapper still costs more than the original JS setter in the microbenchmark. Frame invocation and the raw exception boundary remain open."
+}
