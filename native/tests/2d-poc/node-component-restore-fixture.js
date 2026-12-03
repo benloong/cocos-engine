@@ -166,6 +166,40 @@ function installNodeComponentRestoreFixture(cc, mode) {
             game._isCloning = originalCloning;
         }
 
+        const existingSnapshot = host._components;
+        const generatedRead = host._readComponents;
+        Object.defineProperty(host, '_shellState', { configurable: true, get () { trace.push('shell'); return shellState; } });
+        Object.defineProperty(host, '_readComponents', { configurable: true, get () { trace.push('read'); return generatedRead; } });
+        try {
+            check(call('snapshot-native-method-getters', () => host._components) === existingSnapshot && trace.join() === 'shell,shell,shell,read',
+                'native methods still observe each property lookup and reuse the same snapshot');
+            results.push({ nativeSnapshotGetters: trace.splice(0) });
+        } finally {
+            delete host._shellState;
+            delete host._readComponents;
+        }
+
+        const delayedHost = node('delayed stage');
+        const delayedComponent = component(cc.UIOpacity);
+        let stateReads = 0, stateClears = 0;
+        delayedHost._shellState = function (slot, value) {
+            if (slot !== 0) return Reflect.apply(shellState, this, arguments);
+            if (arguments.length === 1) return ++stateReads === 2 ? [delayedComponent] : undefined;
+            check(value === undefined, 'commit consumes the second probe');
+            ++stateClears;
+        };
+        check(call('snapshot-second-stage-probe', () => delayedHost._components)[0] === delayedComponent &&
+            delayedComponent.node === delayedHost && stateReads === 2 && stateClears === 1,
+            'a replacement supplied only by the commit probe is applied once');
+        stateReads = 0;
+        delayedHost._shellState = function (slot) {
+            if (slot !== 0) return Reflect.apply(shellState, this, arguments);
+            if (++stateReads === 2) throw sentinel;
+        };
+        check(attempt('snapshot-second-stage-error', () => delayedHost._components).error === sentinel && stateReads === 2 && delayedComponent.node === delayedHost,
+            'a failing commit probe preserves the raw error and the attached component');
+        delete delayedHost._shellState;
+
         const stagedHost = node('raw staging');
         let rawStaged;
         stagedHost._shellState = function (slot, value) {

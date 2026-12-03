@@ -2,6 +2,7 @@
 #include "bindings/manual/NativeComponentMount.h"
 
 #if defined(CC_NATIVE_DIRECTOR)
+    #include <cmath>
     #include <string>
     #include <string_view>
     #include <utility>
@@ -16,6 +17,8 @@ namespace cc::bindings {
 namespace {
 using se::Value;
 Value generatedMount;
+Value generatedRead;
+Value nativeShellState;
 Value box;
 Value isUndefined;
 
@@ -103,8 +106,21 @@ struct ClassLookup : ScriptValueSlots {
 
     bool unpack(const Value &slot, Value &value, bool &present) const {
         if (!slot.toObject()->getArrayElement(0, &value)) return false;
-        if (value.isObject()) {
-            present = true;
+        return valueTruthy(value, slot, present);
+    }
+
+    bool valueTruthy(const Value &value, const Value &slot, bool &present) const {
+        if (value.isObject() || value.isNull()) {
+            present = value.isObject();
+            return true;
+        }
+        if (value.isBoolean()) {
+            present = value.toBoolean();
+            return true;
+        }
+        if (value.isNumber()) {
+            const double number = value.toDouble();
+            present = number != 0 && !std::isnan(number);
             return true;
         }
         Value truth;
@@ -151,6 +167,8 @@ bool initializeComponentMount(se::Object *prototype) {
     auto *engine = se::ScriptEngine::getInstance();
     engine->addBeforeCleanupHook([] {
         generatedMount.setUndefined();
+        generatedRead.setUndefined();
+        nativeShellState.setUndefined();
         box.setUndefined();
         isUndefined.setUndefined();
         addition = {};
@@ -168,7 +186,12 @@ bool initializeComponentMount(se::Object *prototype) {
            object.toObject()->getProperty("is", &is) && is.isObject() &&
            bind.toObject()->call({Value::Undefined, Value::Undefined}, is.toObject(), &isUndefined) && isUndefined.isObject() &&
            initializeAdditionIntrinsics(engine->getGlobalObject(), object, objectPrototype, bind, is) &&
-           prototype->getProperty("_mountComponent", &generatedMount) && generatedMount.isObject() && generatedMount.toObject()->isFunction();
+           prototype->getProperty("_mountComponent", &generatedMount) && generatedMount.isObject() && generatedMount.toObject()->isFunction() &&
+           prototype->getProperty("_readComponents", &generatedRead) && generatedRead.isObject() && generatedRead.toObject()->isFunction();
+}
+
+bool rememberComponentShellState(se::Object *prototype) {
+    return prototype->getProperty("_shellState", &nativeShellState) && nativeShellState.isObject() && nativeShellState.toObject()->isFunction();
 }
 
 bool resolveNamedComponent(const Value &operations, const Value &registry, const Value &nameSlot, Value &constructor, bool &found) {
@@ -392,6 +415,40 @@ struct ComponentCalls : ClassLookup {
 
     bool (*raise)(const char *);
 };
+
+bool sameComponentMethod(const Value &method, const Value &original) {
+    return method.isObject() && original.isObject() && method.toObject()->strictEquals(original.toObject());
+}
+
+bool readComponentState(const ComponentCalls &ops, const Value &node, int index, ComponentListResult &result) {
+    Value method;
+    if (!ops.read(node, "_shellState", method)) return false;
+    // The registered native method already converts its result through se.
+    // Keep script overrides in a slot so their raw values survive.
+    if (sameComponentMethod(method, nativeShellState)) return method.toObject()->call({Value(index)}, node.toObject(), &result.value);
+    const Value &arguments = index == 0 ? addition.stagedState : addition.cachedState;
+    return ops.invokeWithSlots(method, node, Value::Undefined, arguments, "capture", result.slot) &&
+           result.slot.toObject()->getArrayElement(0, &result.value);
+}
+
+bool ensureComponentSlot(ComponentListResult &result) {
+    if (result.slot.isObject()) return true;
+    se::HandleObject slot(se::Object::createArrayObject(1));
+    if (!slot || !slot->defineOwnProperty("0", result.value)) return false;
+    result.slot.setObject(slot, true);
+    return true;
+}
+
+bool componentStateTruthy(const ComponentCalls &ops, ComponentListResult &result, bool &truthy) {
+    if (!result.slot.isObject()) {
+        if (result.value.isUndefined()) {
+            truthy = false;
+            return true;
+        }
+        if ((result.value.isString() || result.value.isBigInt()) && !ensureComponentSlot(result)) return false;
+    }
+    return ops.valueTruthy(result.value, result.slot, truthy);
+}
 
 struct ComponentAddition : ComponentCalls {
     explicit ComponentAddition(const NodeAdditionAdapters &adapters)
@@ -716,12 +773,20 @@ bool mountRestoredComponent(const Value &node, const Value &component, const Com
 
 namespace {
 bool prepareComponentReplacement(const ComponentCalls &ops, const Value &node, const ComponentReplacementAdapters &adapters,
-                                 Value &stagedSlot, Value &previousSlot, bool &pending, bool &valid) {
+                                 const Value *preparedSlot, Value &stagedSlot, Value &previousSlot, bool &pending, bool &valid) {
     Value method, staged;
-    if (!ops.read(node, "_shellState", method) ||
-        !ops.invokeWithSlots(method, node, Value::Undefined, addition.stagedState, "capture", stagedSlot) ||
-        !ops.unpack(stagedSlot, staged, pending)) return false;
-    if (!pending) return true;
+    if (preparedSlot) {
+        stagedSlot = *preparedSlot;
+        if (!stagedSlot.toObject()->getArrayElement(0, &staged)) return false;
+        pending = true;
+    } else {
+        ComponentListResult state;
+        if (!readComponentState(ops, node, 0, state) || !componentStateTruthy(ops, state, pending)) return false;
+        if (!pending) return true;
+        if (!ensureComponentSlot(state)) return false;
+        stagedSlot = state.slot;
+        staged = state.value;
+    }
 
     const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
     Value constructor, unique, size, sizeSlot, length, lengthSlot;
@@ -777,12 +842,13 @@ struct ComponentReplacement {
     const Value &node;
     const ComponentReplacementAdapters &adapters;
     const ComponentCalls &ops;
+    const Value *preparedSlot;
     ReplacementList staged;
     ReplacementList previous;
 
     bool begin(bool &pending) {
         bool valid = false;
-        if (!prepareComponentReplacement(ops, node, adapters, staged.slot, previous.slot, pending, valid)) return false;
+        if (!prepareComponentReplacement(ops, node, adapters, preparedSlot, staged.slot, previous.slot, pending, valid)) return false;
         if (!pending) return true;
         if (!valid) return adapters.invalid(node);
         return staged.slot.toObject()->getArrayElement(0, &staged.value) && previous.slot.toObject()->getArrayElement(0, &previous.value);
@@ -851,10 +917,10 @@ struct ComponentReplacement {
 };
 } // namespace
 
-bool replaceRestoredComponents(const Value &node, const ComponentReplacementAdapters &adapters) {
+bool replaceRestoredComponents(const Value &node, const ComponentReplacementAdapters &adapters, const Value *stagedSlot) {
     ComponentCalls ops(adapters.mount.operations, adapters.mount.raiseTypeError);
     if (!ops.setup()) return false;
-    ComponentReplacement state{node, adapters, ops, {}, {}};
+    ComponentReplacement state{node, adapters, ops, stagedSlot, {}, {}};
     const NodeCloneTopology::Components projection{
         &state,
         [](void *data, bool &pending) { return static_cast<ComponentReplacement *>(data)->begin(pending); },
@@ -1022,23 +1088,40 @@ bool isNullishSlot(const ComponentCalls &ops, const Value &value, const Value &s
     return true;
 }
 
-bool readRestoredList(const ComponentCalls &ops, const Value &node, Value &resultSlot) {
-    Value cachedSlot, cached, version = addition.undefinedArgument, freshSlot, fresh;
+bool readRestoredList(const ComponentCalls &ops, const Value &node, ComponentListResult &result) {
+    ComponentListResult cached;
+    Value version = addition.undefinedArgument, method;
     bool nullish = false, present = false;
-    if (!captureComponentCall(ops, node, "_shellState", addition.cachedState, cachedSlot) ||
-        !cachedSlot.toObject()->getArrayElement(0, &cached) || !isNullishSlot(ops, cached, cachedSlot, nullish) ||
-        (!nullish && !ops.member(cached, cachedSlot, "version", version)) ||
-        !captureComponentCall(ops, node, "_readComponents", version, freshSlot) || !ops.unpack(freshSlot, fresh, present)) return false;
-    resultSlot = present ? freshSlot : cachedSlot;
-    return !present || storeComponentState(ops, node, 1, freshSlot);
+    if (!readComponentState(ops, node, 1, cached)) return false;
+    if (!cached.slot.isObject()) nullish = cached.value.isNullOrUndefined();
+    else if (!isNullishSlot(ops, cached.value, cached.slot, nullish)) return false;
+    if (!nullish && ((!cached.value.isObject() && !ensureComponentSlot(cached)) || !ops.member(cached.value, cached.slot, "version", version))) return false;
+    if (!ops.read(node, "_readComponents", method)) return false;
+
+    if (sameComponentMethod(method, generatedRead)) {
+        Value versionValue, fresh;
+        if (!version.toObject()->getArrayElement(0, &versionValue) || !method.toObject()->call({versionValue}, node.toObject(), &fresh)) return false;
+        if (fresh.isUndefined()) {
+            result = cached;
+            return true;
+        }
+        result = {fresh, Value::Undefined};
+        return ops.invokeNamed(node, "_shellState", {Value(1), fresh});
+    }
+
+    ComponentListResult fresh;
+    if (!ops.invokeWithSlots(method, node, Value::Undefined, version, "capture", fresh.slot) || !ops.unpack(fresh.slot, fresh.value, present)) return false;
+    result = present ? fresh : cached;
+    return !present || storeComponentState(ops, node, 1, fresh.slot);
 }
 
 bool isCloningComponents(const ComponentCalls &ops, const Value &legacy, bool &cloning) {
     Value gameSlot, game, flagSlot, flag;
     bool nullish = false;
     cloning = false;
-    return ops.member(legacy, Value::Undefined, "game", gameSlot) && gameSlot.toObject()->getArrayElement(0, &game) &&
-           isNullishSlot(ops, game, gameSlot, nullish) && (nullish || (ops.member(game, gameSlot, "_isCloning", flagSlot) && ops.unpack(flagSlot, flag, cloning)));
+    if (!ops.member(legacy, Value::Undefined, "game", gameSlot) || !gameSlot.toObject()->getArrayElement(0, &game)) return false;
+    if (game.isObject()) return ops.propertyTruthy(game, "_isCloning", cloning);
+    return isNullishSlot(ops, game, gameSlot, nullish) && (nullish || (ops.member(game, gameSlot, "_isCloning", flagSlot) && ops.unpack(flagSlot, flag, cloning)));
 }
 
 bool filterRestoredComponent(se::State &state) {
@@ -1100,29 +1183,34 @@ bool registerRestoredComponentList(const Value &node, const Value &listSlot, con
            ops.read(scope, "set", method) && ops.invokeWithSlots(method, scope, Value::Undefined, Value(arguments), nullptr, ignored);
 }
 
-bool readRestoredComponentList(const Value &node, const ComponentSnapshotAdapters &adapters, Value &resultSlot) {
+bool readRestoredComponentList(const Value &node, const ComponentSnapshotAdapters &adapters, ComponentListResult &result) {
     ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
-    return ops.setup() && readRestoredList(ops, node, resultSlot);
+    return ops.setup() && readRestoredList(ops, node, result);
 }
 
-bool snapshotRestoredComponentList(const Value &node, const ComponentSnapshotAdapters &adapters, Value &resultSlot) {
+bool snapshotRestoredComponentList(const Value &node, const ComponentSnapshotAdapters &adapters, ComponentListResult &result) {
     ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
-    Value stagedSlot, staged, active;
+    ComponentListResult staged;
+    Value active;
     bool pending = false, visible = false;
-    if (!ops.setup() || !captureComponentCall(ops, node, "_shellState", addition.stagedState, stagedSlot) ||
-        !ops.unpack(stagedSlot, staged, pending)) return false;
+    if (!ops.setup() || !readComponentState(ops, node, 0, staged) || !componentStateTruthy(ops, staged, pending)) return false;
     if (pending) {
         const Value scope = adapters.scope;
         if (!scopeContainsNode(ops, scope, node, visible) || (!visible && !isCloningComponents(ops, adapters.legacy, visible))) return false;
         if (visible) {
-            resultSlot = stagedSlot;
+            result = staged;
             return true;
         }
     }
-    if (!adapters.commit(node) || !readRestoredList(ops, node, resultSlot) || !ops.read(adapters.serialization, "node", active)) return false;
+    // The visibility probe can invoke a getter. Keep the independent commit
+    // probe, and carry its exact value into the replacement transaction.
+    ComponentListResult committing;
+    if (!readComponentState(ops, node, 0, committing) || !componentStateTruthy(ops, committing, pending) ||
+        (pending && (!ensureComponentSlot(committing) || !adapters.commit(node, committing.slot))) ||
+        !readRestoredList(ops, node, result) || !ops.read(adapters.serialization, "node", active)) return false;
     bool filtering = active.isObject() && active.toObject()->strictEquals(node.toObject());
     if (!filtering && !isCloningComponents(ops, adapters.legacy, filtering)) return false;
-    return !filtering || filterRestoredList(ops, adapters, resultSlot);
+    return !filtering || (ensureComponentSlot(result) && filterRestoredList(ops, adapters, result.slot));
 }
 
 } // namespace cc::bindings

@@ -9,6 +9,7 @@
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include "bindings/auto/jsb_scene_auto.h"
     #include "bindings/jswrapper/v8/Utils.h"
+    #include "bindings/manual/NativeComponentMount.h"
     #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_pointer_dispatcher.h"
@@ -640,7 +641,7 @@ bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
     auto* isolate = v8::Isolate::GetCurrent();
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_rememberShellProcessor", rememberProcessor, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_rememberShellViews", rememberViews, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_isShellReleased", shellReleased, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_destroyShellProcessor", destroyProcessor, true)) return false;
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "getScene", runtimeScene, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_getChildrenView", getChildrenView, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_setChildrenView", setChildrenView, true)) return false;
-    if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_shellState", shellState, true)) return false;
+    if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_shellState", shellState, true) || !rememberComponentShellState(__jsb_cc_Node_proto)) return false;
     return nodeClass->getProperty("_installNativeShell", &setup) && setup.isObject() && setup.toObject()->_getJSObject()->DefineOwnProperty(isolate->GetCurrentContext(), key("length"), v8::Integer::New(isolate, 5), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
 } // namespace cc::bindings

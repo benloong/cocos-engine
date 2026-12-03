@@ -8,6 +8,7 @@ namespace cc::bindings {
 
 bool readComponentMountHooks(const se::Value &get, const se::Value &component, uint8_t &hooks);
 bool initializeComponentMount(se::Object *prototype);
+bool rememberComponentShellState(se::Object *prototype);
 bool resolveNamedComponent(const se::Value &operations, const se::Value &registry, const se::Value &nameSlot,
                            se::Value &constructor, bool &found);
 bool resolveDirectComponent(const se::Value &operations, const se::Value &classes,
@@ -65,7 +66,7 @@ struct ComponentReplacementAdapters {
     void (*restoreException)(void *exception, bool restored);
 };
 
-bool replaceRestoredComponents(const se::Value &node, const ComponentReplacementAdapters &adapters);
+bool replaceRestoredComponents(const se::Value &node, const ComponentReplacementAdapters &adapters, const se::Value *stagedSlot = nullptr);
 
 struct ComponentRestoreScopeAdapters {
     const se::Value &operations;
@@ -91,12 +92,17 @@ struct ComponentSnapshotAdapters {
     const se::Value &legacy;
     const se::Value &serialization;
     const se::Value &restore;
-    bool (*commit)(const se::Value &node);
+    bool (*commit)(const se::Value &node, const se::Value &stagedSlot);
     bool (*raiseTypeError)(const char *message);
 };
 
 bool registerRestoredComponentList(const se::Value &node, const se::Value &listSlot, const ComponentSnapshotAdapters &adapters);
-bool readRestoredComponentList(const se::Value &node, const ComponentSnapshotAdapters &adapters, se::Value &resultSlot);
-bool snapshotRestoredComponentList(const se::Value &node, const ComponentSnapshotAdapters &adapters, se::Value &resultSlot);
+struct ComponentListResult {
+    se::Value value;
+    se::Value slot;
+};
+
+bool readRestoredComponentList(const se::Value &node, const ComponentSnapshotAdapters &adapters, ComponentListResult &result);
+bool snapshotRestoredComponentList(const se::Value &node, const ComponentSnapshotAdapters &adapters, ComponentListResult &result);
 
 } // namespace cc::bindings
