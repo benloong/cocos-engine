@@ -1,0 +1,307 @@
+{
+  "product": "862be303ca",
+  "reference": "323b14e6cf",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "reports": {
+        "gen": {
+          "file": "r3-owner-accessor-verified-gen-0/results.json",
+          "sha256": "685d7a3f4045cadce36f4c472b6e6002692cfebdc414f7ce691e8bee5f16cdc0",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-owner-accessor-verified-query-0/results.json",
+          "sha256": "451de113471137c0e5baba76cceb4360593f88f122f31b085e101dbaef4184ee",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-owner-accessor-verified-surface-0/results.json",
+          "sha256": "f35b03ac1fc28b4f443c846ef055cabf83bb237779b656a1d1af5640fc7cf2d2",
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-owner-accessor-verified-full-0/results.json",
+          "sha256": "0826e3c254e5042b6807f9b5d5f8cad1b73e7bf1bee4840674ae16c4d7bd3632",
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "24b2304f927464fdb126c7409936eb41ea9e7572ce2f5bcc3cc735249388748e",
+      "publicProperties": 296
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "reports": {
+        "gen": {
+          "file": "r3-owner-accessor-verified-gen-1/results.json",
+          "sha256": "3c7e666c9e92c920b1a5a00b3c65047eb62017c5ad92efbe7eec06e6580569f8",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-owner-accessor-verified-query-1/results.json",
+          "sha256": "d6768c6b485378042e61dd9035778c3584ba58c1be9ce5422dda627cf110dd05",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-owner-accessor-verified-surface-1/results.json",
+          "sha256": "764a114b461c2a8f25d42200e9da4d95b68cb9eb7c0b006e3b83ac386e533624",
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-owner-accessor-verified-full-1/results.json",
+          "sha256": "b5781430667b864f39cf514ab26e63eb576448f38780e553fd7eab47e1928984",
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "3267b100d85f34450795828a56f82c84fb82801c1a130a28c12deb592fbcf99c",
+      "publicProperties": 271
+    },
+    {
+      "build": "frame-probe-release",
+      "reports": {
+        "gen": {
+          "file": "r3-owner-accessor-verified-gen-2/results.json",
+          "sha256": "41aa1aeef66b9f093bcc3155d5807caa0838f33da5959647bd2679b0e07a8c74",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-owner-accessor-verified-query-2/results.json",
+          "sha256": "94f6cc2c1f71a51e218d8e3b89f4bd44ccbb126fdbace93b395df04989a55d6a",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-owner-accessor-verified-surface-2/results.json",
+          "sha256": "cb8b59e1c3262b49ce693ba81bb2b9f1fe2c628d23f8470a64a5ce7ce3db14e2",
+          "cases": 1,
+          "observed": 1
+        }
+      },
+      "player": "b1c3cff42ded6226cee76b8507ba6f86e0bdfdef6cae1024ef070c64e3099fd0",
+      "publicProperties": 251
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+  "install": {
+    "file": "r3-owner-accessor-verified-install-0/results.json",
+    "sha256": "25218f38d6a97d1644f21fcad1173372924b130c064363efcaf94692d9604ac7",
+    "reference": {
+      "file": "r3-owner-accessor-reference/results.json",
+      "sha256": "b5720fc46d6cade6c78c74b5b29ed3c9f00978f8b831e4cdd81b408f9aa9100b"
+    },
+    "sample": {
+      "case": "component-state-install",
+      "status": "observed",
+      "states": {
+        "originalError": true,
+        "emptyBeforeRetry": true,
+        "descriptors": [
+          [
+            "node",
+            "get",
+            0,
+            "set",
+            1,
+            true,
+            true
+          ],
+          [
+            "_enabled",
+            "get",
+            0,
+            "set",
+            1,
+            true,
+            true
+          ],
+          [
+            "_objFlags",
+            "",
+            0,
+            "",
+            1,
+            true,
+            true
+          ],
+          [
+            "enabled",
+            "get",
+            0,
+            "set",
+            1,
+            false,
+            true
+          ]
+        ],
+        "owner": true,
+        "disabled": true,
+        "enabled": true,
+        "originalCoercionError": true,
+        "restoredSymbol": true,
+        "restoredWideValue": true,
+        "restoredCleared": true,
+        "mountedIdentity": true,
+        "nativeWideValue": true,
+        "reassign": [
+          "Error",
+          "Cannot reassign a mounted Component.node"
+        ],
+        "originalNodeError": true
+      },
+      "trace": [
+        [
+          "batch",
+          true,
+          [
+            "node",
+            "_enabled"
+          ]
+        ],
+        [
+          "batch",
+          true,
+          [
+            "node",
+            "_enabled"
+          ]
+        ],
+        [
+          "_objFlags",
+          true,
+          [
+            "configurable",
+            "enumerable",
+            "get",
+            "set"
+          ]
+        ],
+        [
+          "enabled",
+          true,
+          [
+            "configurable",
+            "get",
+            "set"
+          ]
+        ],
+        [
+          "call lookup",
+          true
+        ],
+        [
+          "boolean",
+          true
+        ],
+        [
+          "call result",
+          true,
+          true,
+          true
+        ],
+        [
+          "call lookup",
+          true
+        ],
+        [
+          "primitive lookup",
+          true
+        ],
+        [
+          "primitive call",
+          true,
+          true,
+          true
+        ],
+        [
+          "batch",
+          true,
+          [
+            "node",
+            "_enabled"
+          ]
+        ],
+        [
+          "_objFlags",
+          true,
+          [
+            "configurable",
+            "enumerable",
+            "get",
+            "set"
+          ]
+        ],
+        [
+          "enabled",
+          true,
+          [
+            "configurable",
+            "get",
+            "set"
+          ]
+        ]
+      ]
+    }
+  },
+  "ownership": {
+    "file": "r3-owner-accessor-verified-ownership.json",
+    "sha256": "d625b6e66ad9356c65f4af2e30491f41df83d1a1606aab8a7f6f87b029ad631e",
+    "reference": {
+      "file": "r3-owner-accessor-ownership-reference.json",
+      "sha256": "4793e1d831282dfd7fafa54d6a2c4dc3777ecf173b28e9638b9a8deff072c5ba"
+    },
+    "vms": 2
+  },
+  "timing": {
+    "readsPerSample": 4000,
+    "samplesPerProcess": 9,
+    "rows": [
+      {
+        "label": "old",
+        "run": 1,
+        "medianMs": 6.313
+      },
+      {
+        "label": "old",
+        "run": 2,
+        "medianMs": 6.098
+      },
+      {
+        "label": "new",
+        "run": 1,
+        "medianMs": 10.364
+      },
+      {
+        "label": "new",
+        "run": 2,
+        "medianMs": 10.404
+      }
+    ]
+  },
+  "strictCompile": {
+    "unit": "native/cocos/bindings/manual/NativeComponentFlags.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "file": "r3-owner-accessor-strict/state.log",
+    "sha256": "2a96e55f25776a94fe19408232028ca820c3d564dbc774aa4a93714ce9ccfaf8"
+  },
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "ownership": "run-component-ownership.cjs <player> <SDK data> <output>"
+  }
+}
