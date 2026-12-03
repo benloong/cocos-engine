@@ -1893,6 +1893,14 @@ bool directComponentType(const char* name, Value& result) {
     return get(js(componentClasses), std::string(name) == "Camera" ? "binding" : "namespace", owner) && get(owner, std::string(name) == "Camera" ? "CameraComponent" : name, result);
 }
 bool directComponentName(Value type, Value& result) {
+    if (componentClassOperations.isObject() && type->IsObject()) {
+        se::Value declaration;
+        root(type, declaration);
+        const char* name = nullptr;
+        if (!cc::bindings::resolveDirectComponent(componentClassOperations, componentClasses, declaration, name)) return false;
+        result = name ? Value(key(name)) : undefined();
+        return true;
+    }
     Value binding, node, create, director, capability, candidate;
     result = undefined();
     if (!get(js(componentClasses), "binding", binding) || !get(binding, "Node", node) || !get(node, "_createUIComponent", create)) return false;

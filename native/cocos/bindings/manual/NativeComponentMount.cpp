@@ -2,6 +2,8 @@
 #include "bindings/manual/NativeComponentMount.h"
 
 #if defined(CC_NATIVE_DIRECTOR)
+    #include <string_view>
+    #include <utility>
     #include "bindings/manual/ScriptValueSlots.h"
     #include "bindings/manual/jsb_scene_manual.h"
     #include "core/component/Component.h"
@@ -12,6 +14,7 @@ namespace {
 using se::Value;
 Value generatedMount;
 Value box;
+Value isUndefined;
 
 bool readMethod(const ScriptValueSlots &ops, const Value &owner, const char *name, Value &method) {
     if (!ops.get.toObject()->call({owner, Value(name)}, nullptr, &method)) return false;
@@ -78,15 +81,18 @@ bool initializeComponentMount(se::Object *prototype) {
     engine->addBeforeCleanupHook([] {
         generatedMount.setUndefined();
         box.setUndefined();
+        isUndefined.setUndefined();
     });
     // Object.prototype.valueOf applies ToObject, including the error for
     // nullish receivers. Bind Function.prototype.call before loading the SDK.
-    Value object, objectPrototype, valueOf, call, bind;
+    Value object, objectPrototype, valueOf, call, bind, is;
     return engine->getGlobalObject()->getProperty("Object", &object) && object.isObject() &&
            object.toObject()->getProperty("prototype", &objectPrototype) && objectPrototype.isObject() &&
            objectPrototype.toObject()->getProperty("valueOf", &valueOf) && valueOf.isObject() &&
            valueOf.toObject()->getProperty("call", &call) && call.isObject() && call.toObject()->getProperty("bind", &bind) &&
            bind.isObject() && bind.toObject()->isFunction() && bind.toObject()->call({valueOf}, call.toObject(), &box) && box.isObject() &&
+           object.toObject()->getProperty("is", &is) && is.isObject() &&
+           bind.toObject()->call({Value::Undefined, Value::Undefined}, is.toObject(), &isUndefined) && isUndefined.isObject() &&
            prototype->getProperty("_mountComponent", &generatedMount) && generatedMount.isObject() && generatedMount.toObject()->isFunction();
 }
 
@@ -96,6 +102,93 @@ bool resolveNamedComponent(const Value &operations, const Value &registry, const
     return lookup.setup() && lookup.bind.toObject()->call({Value::Undefined, registry}, lookup.get.toObject(), &read) &&
            lookup.evaluate(lookup.apply, {Value::Undefined, read, Value::Undefined, nameSlot}, "capture", result) &&
            lookup.unpack(result, constructor, found);
+}
+
+bool resolveDirectComponent(const Value &operations, const Value &classes, const Value &type, const char *&name) {
+    name = nullptr;
+    ClassLookup lookup(operations.toObject());
+    Value binding, bindingSlot, node, nodeSlot, factory, factorySlot;
+    bool available = false;
+    if (!lookup.setup() || !lookup.member(classes, Value::Undefined, "binding", bindingSlot) ||
+        !bindingSlot.toObject()->getArrayElement(0, &binding) || !lookup.member(binding, bindingSlot, "Node", nodeSlot) ||
+        !nodeSlot.toObject()->getArrayElement(0, &node) || !lookup.member(node, nodeSlot, "_createUIComponent", factorySlot) ||
+        !lookup.unpack(factorySlot, factory, available)) return false;
+    if (!available) return true;
+
+    // The SDK packet owns the namespace reference. Resolve its constructors
+    // live, so replacing n2d's members is still observable in lookup order.
+    Value nativeNamespace;
+    Value namespaceSlot;
+    const auto match = [&](const char *key, bool &same) {
+        const bool camera = std::string_view(key) == "Camera";
+        if (!camera && !namespaceSlot.isObject() &&
+            (!lookup.member(classes, Value::Undefined, "namespace", namespaceSlot) ||
+             !namespaceSlot.toObject()->getArrayElement(0, &nativeNamespace))) return false;
+        const auto &owner = camera ? binding : nativeNamespace;
+        const auto &slot = camera ? bindingSlot : namespaceSlot;
+        const char *property = camera ? "CameraComponent" : key;
+        Value candidate;
+        if (owner.isObject()) {
+            if (!lookup.get.toObject()->call({owner, Value(property)}, nullptr, &candidate)) return false;
+        } else {
+            Value candidateSlot;
+            if (!lookup.member(owner, slot, property, candidateSlot) || !candidateSlot.toObject()->getArrayElement(0, &candidate)) return false;
+        }
+        same = candidate.isObject() && type.toObject()->strictEquals(candidate.toObject());
+        return true;
+    };
+    const auto supports = [&](const char *key, bool &supported) {
+        Value director, slot, capability;
+        if (!lookup.member(binding, bindingSlot, "Director", slot) || !slot.toObject()->getArrayElement(0, &director)) return false;
+        supported = false;
+        if (director.isNull()) return true;
+        if (director.isUndefined()) {
+            // The slot can also hold a Symbol, which se reads as undefined.
+            Value absent;
+            if (!lookup.apply.toObject()->call({isUndefined, Value::Undefined, slot}, nullptr, &absent)) return false;
+            if (absent.isBoolean() && absent.toBoolean()) return true;
+        }
+        Value capabilitySlot;
+        if (!lookup.member(director, slot, key, capabilitySlot) || !capabilitySlot.toObject()->getArrayElement(0, &capability)) return false;
+        supported = capability.isObject() && capability.toObject()->isFunction();
+        return true;
+    };
+
+    bool same = false;
+    for (const char *key : {"Camera", "Canvas", "RenderRoot2D", "UITransform"}) {
+        if (!match(key, same)) return false;
+        if (same) {
+            name = key;
+            return true;
+        }
+    }
+    for (const auto &entry : {std::pair{"UIRenderer", "_installNativeUIQueue"}, std::pair{"Widget", "_installNativeWidgets"}}) {
+        if (!match(entry.first, same)) return false;
+        if (!same) continue;
+        if (!supports(entry.second, available)) return false;
+        if (available) {
+            name = entry.first;
+            return true;
+        }
+    }
+    if (!supports("_installNativeWidgets", available)) return false;
+    if (available) {
+        for (const char *key : {"Button", "Toggle", "ToggleContainer"}) {
+            if (!match(key, same)) return false;
+            if (same) {
+                name = key;
+                return true;
+            }
+        }
+    }
+    for (const char *key : {"Label", "Mask", "RichText", "Graphics", "UIOpacity"}) {
+        if (!match(key, same)) return false;
+        if (same) {
+            name = key;
+            return true;
+        }
+    }
+    return true;
 }
 
 ComponentClassMatch matchScriptComponentClass(const Value &operations, const Value &type, const Value &base) {

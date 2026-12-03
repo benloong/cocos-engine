@@ -9,6 +9,8 @@ bool readComponentMountHooks(const se::Value &get, const se::Value &component, u
 bool initializeComponentMount(se::Object *prototype);
 bool resolveNamedComponent(const se::Value &operations, const se::Value &registry, const se::Value &nameSlot,
                            se::Value &constructor, bool &found);
+bool resolveDirectComponent(const se::Value &operations, const se::Value &classes,
+                            const se::Value &type, const char *&name);
 enum class ComponentClassMatch { MATCH,
                                  NO_MATCH,
                                  NOT_CALLABLE,
