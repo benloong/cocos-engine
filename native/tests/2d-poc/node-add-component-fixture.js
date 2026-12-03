@@ -109,6 +109,35 @@ function installNodeAddComponentFixture(cc, mode) {
         trace.length = 0;
         call('active-and-reentrant', () => active.addComponent(User));
         check(trace.join() === 'construct,user-added,dependency,dependency-added,load,enable', 'notification, reentry then load/enable'); sample('active-and-reentrant');
+        if (native) {
+            const frameHost = node('frame hook query');
+            frameHost.active = true;
+            director.getScene().addChild(frameHost);
+            class FrameGetter extends cc.Component {
+                get internalStart() { trace.push('start getter'); return undefined; }
+                get internalUpdate() { trace.push('update getter'); return undefined; }
+                get internalLateUpdate() { trace.push('lateUpdate getter'); return undefined; }
+            }
+            call('frame-hook-custom-getters', () => frameHost.addComponent(FrameGetter));
+            check(trace.join() === 'start getter,update getter,lateUpdate getter', 'custom frame getters run once in order');
+            sample('frame-hook-custom-getters');
+            class FrameGetterError extends cc.Component {
+                get internalStart() { trace.push('failing start getter'); throw raw; }
+                get internalUpdate() { throw Error('query should stop'); }
+            }
+            const report = cc.cclegacy._throw;
+            try {
+                cc.cclegacy._throw = function (error) {
+                    check(this === cc.cclegacy && error === raw, 'frame getter retains the original error');
+                    trace.push('reported');
+                };
+                call('frame-hook-getter-error', () => frameHost.addComponent(FrameGetterError));
+                check(trace.join() === 'failing start getter,reported', 'frame query stops and reports the failure once');
+                sample('frame-hook-getter-error');
+            } finally {
+                cc.cclegacy._throw = report;
+            }
+        }
         const builtin = node('builtin');
         call('builtin-transform', () => builtin.addComponent(cc.UITransform));
         call('builtin-sprite', () => builtin.addComponent(cc.Sprite));

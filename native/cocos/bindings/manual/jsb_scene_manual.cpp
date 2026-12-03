@@ -1559,6 +1559,9 @@ bool scriptFrameHooks(const cc::ScriptComponent *component, uint8_t &result) {
     if (found == mountedReceivers.end()) return false;
     result = 0;
     se::AutoHandleScope scope;
+    #if defined(CC_NATIVE_DIRECTOR)
+    if (cc::bindings::readComponentFrameHooks(found->second, result)) return true;
+    #endif
     se::Value hooks;
     if (!frameCallback.isObject() || !frameCallback.toObject()->call({found->second, se::Value(0)}, nullptr, &hooks) || !hooks.isNumber()) return false;
     result = hooks.toUint8();
@@ -1620,6 +1623,9 @@ bool installComponentFrames(se::State &s) {
     const bool explicitMetadata = args.size() == 2;
     if (explicitMetadata && !args[1].isNull() && (!args[1].isObject() || !args[1].toObject()->isFunction())) return true;
     if (!frameScheduler.setScriptBatch({})) return true;
+    #if defined(CC_NATIVE_DIRECTOR)
+    cc::bindings::resetComponentFrameGetters();
+    #endif
     frameCallback.setObject(args[0].toObject(), true);
     frameBatchCallback.setUndefined();
     if (explicitMetadata && args[1].isObject()) {

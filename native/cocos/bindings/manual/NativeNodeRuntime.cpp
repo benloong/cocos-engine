@@ -2861,7 +2861,8 @@ bool schedulerDispatch(Value owner, int operation, Arguments arguments, Value& r
     return false;
 }
 bool installMember(Object prototype, Object descriptors, const char* name, Method kind, int length,
-                   bool getter, Method setter, Arguments captures, bool classMember = false, bool strictReceiver = false, bool arrow = false, const char* functionName = nullptr) {
+                   bool getter, Method setter, Arguments captures, bool classMember = false, bool strictReceiver = false,
+                   bool arrow = false, const char* functionName = nullptr, Value* installedGetter = nullptr) {
     Value expected, current, original, selected, configurable, enumerable, writable, replacement;
     if (!get(descriptors, name, expected)) return false;
     if (!expected->IsObject()) return true;
@@ -2887,7 +2888,9 @@ bool installMember(Object prototype, Object descriptors, const char* name, Metho
     v8::PropertyDescriptor descriptor(replacement, actualSetter);
     descriptor.set_enumerable(truth(enumerable));
     descriptor.set_configurable(true);
-    return prototype->DefineProperty(context(), key(name), descriptor).FromMaybe(false);
+    if (!prototype->DefineProperty(context(), key(name), descriptor).FromMaybe(false)) return false;
+    if (installedGetter) *installedGetter = replacement;
+    return true;
 }
 void retainDirectorRootView(cc::Root* root) {
     se::AutoHandleScope scope;
@@ -13587,8 +13590,13 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                     !installMember(proto, snapshot, "_getRenderScene", COMPONENT_RENDER_SCENE, 0, false, NO_SETTER, {}, true, true)) return false;
                 for (const char* name : {"addComponent", "getComponent", "getComponents", "getComponentInChildren", "getComponentsInChildren"})
                     if (!installMember(proto, snapshot, name, COMPONENT_NODE_CALL, 1, false, NO_SETTER, {key(name)}, true, true)) return false;
-                for (const auto& entry : {std::pair<const char*, const char*>{"internalUpdate", "update"}, {"internalLateUpdate", "lateUpdate"}, {"internalPreload", "__preload"}, {"internalOnLoad", "onLoad"}, {"internalStart", "start"}, {"internalOnEnable", "onEnable"}, {"internalOnDisable", "onDisable"}})
-                    if (!installMember(proto, snapshot, entry.first, SYSTEM_GET, 0, true, NO_SETTER, {key(entry.second)}, true, true)) return false;
+                for (const auto& entry : {std::pair<const char*, const char*>{"internalUpdate", "update"}, {"internalLateUpdate", "lateUpdate"}, {"internalPreload", "__preload"}, {"internalOnLoad", "onLoad"}, {"internalStart", "start"}, {"internalOnEnable", "onEnable"}, {"internalOnDisable", "onDisable"}}) {
+                    Value getter;
+                    if (!installMember(proto, snapshot, entry.first, SYSTEM_GET, 0, true, NO_SETTER, {key(entry.second)}, true, true, false, nullptr, &getter)) return false;
+                    se::Value installed;
+                    if (!getter.IsEmpty()) root(getter, installed);
+                    cc::bindings::rememberComponentFrameGetter(entry.first, installed);
+                }
             }
         }
         if (!get(setup, "requestInstallers", value)) return false;

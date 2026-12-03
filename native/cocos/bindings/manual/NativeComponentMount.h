@@ -10,6 +10,9 @@ namespace cc::bindings {
 bool readComponentMountHooks(const se::Value &get, const se::Value &component, uint8_t &hooks);
 bool initializeComponentMount(se::Object *prototype);
 bool rememberComponentShellState(se::Object *prototype);
+void rememberComponentFrameGetter(const char *name, const se::Value &getter);
+void resetComponentFrameGetters();
+bool readComponentFrameHooks(const se::Value &receiver, uint8_t &hooks);
 bool resolveNamedComponent(const se::Value &operations, const se::Value &registry, const se::Value &nameSlot,
                            se::Value &constructor, bool &found);
 bool resolveDirectComponent(const se::Value &operations, const se::Value &classes,

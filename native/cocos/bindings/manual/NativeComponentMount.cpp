@@ -29,6 +29,7 @@ struct AdditionIntrinsics {
     Value proxy;
     Value unaryTarget;
     Value get;
+    Value getPrototype;
     Value bind;
     Value hasOwn;
     Value sameValue;
@@ -49,6 +50,17 @@ struct AdditionIntrinsics {
 };
 
 AdditionIntrinsics addition;
+struct FrameGetter {
+    const char *property;
+    const char *method;
+    uint8_t hook;
+    Value installed;
+};
+FrameGetter frameGetters[]{
+    {"internalStart", "start", Component::START, {}},
+    {"internalUpdate", "update", Component::UPDATE, {}},
+    {"internalLateUpdate", "lateUpdate", Component::LATE_UPDATE, {}},
+};
 const NodeAdditionAdapters *additionAdapters = nullptr;
 const WritableComponentAdapters *writableAdapters = nullptr;
 RunComponentRestoreScope restoreScopeEntry = nullptr;
@@ -66,6 +78,7 @@ bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const
         !staged || !staged->defineOwnProperty("0", Value(0)) || !cached || !cached->defineOwnProperty("0", Value(1)) ||
         !global->getProperty("Reflect", &reflect) || !reflect.isObject() ||
         !reflect.toObject()->getProperty("get", &addition.get) || !reflect.toObject()->getProperty("apply", &apply) ||
+        !reflect.toObject()->getProperty("getPrototypeOf", &addition.getPrototype) ||
         !reflect.toObject()->getProperty("construct", &addition.construct) ||
         !reflect.toObject()->getProperty("set", &addition.set) ||
         !reflect.toObject()->getProperty("defineProperty", &addition.define) ||
@@ -209,6 +222,7 @@ bool initializeComponentMount(se::Object *prototype) {
         box.setUndefined();
         isUndefined.setUndefined();
         addition = {};
+        resetComponentFrameGetters();
         additionAdapters = nullptr;
         writableAdapters = nullptr;
         restoreScopeEntry = nullptr;
@@ -231,6 +245,71 @@ bool initializeComponentMount(se::Object *prototype) {
 
 bool rememberComponentShellState(se::Object *prototype) {
     return prototype->getProperty("_shellState", &nativeShellState) && nativeShellState.isObject() && nativeShellState.toObject()->isFunction();
+}
+
+void rememberComponentFrameGetter(const char *name, const Value &getter) {
+    for (auto &entry : frameGetters) {
+        if (entry.property == std::string_view(name)) {
+            entry.installed = getter;
+            return;
+        }
+    }
+}
+
+void resetComponentFrameGetters() {
+    for (auto &entry : frameGetters) entry.installed.setUndefined();
+}
+
+namespace {
+// Only inspect descriptors on ordinary objects. A fallback must still see
+// the original receiver without any user getter or Proxy trap having run.
+bool findFrameProperty(Value owner, const char *name, Value &descriptor) {
+    while (owner.isObject()) {
+        if (owner.toObject()->isProxy() || !addition.describe.toObject()->call({owner, Value(name)}, nullptr, &descriptor)) return false;
+        if (descriptor.isObject()) return true;
+        Value prototype;
+        if (!addition.getPrototype.toObject()->call({owner}, nullptr, &prototype)) return false;
+        owner = std::move(prototype);
+    }
+    descriptor.setUndefined();
+    return true;
+}
+
+bool readFrameProperty(const Value &descriptor, const char *name, Value &value, bool &present) {
+    Value own;
+    if (!addition.hasOwn.toObject()->call({Value(name)}, descriptor.toObject(), &own)) return false;
+    present = own.toBoolean();
+    return !present || descriptor.toObject()->getProperty(name, &value);
+}
+
+bool readFrameHook(const Value &receiver, const FrameGetter &entry, bool &callable) {
+    Value descriptor, method, getter;
+    bool data = false;
+    if (!findFrameProperty(receiver, entry.property, descriptor)) return false;
+    if (descriptor.isObject()) {
+        if (!readFrameProperty(descriptor, "value", method, data)) return false;
+        if (!data) {
+            bool hasGetter = false;
+            if (!readFrameProperty(descriptor, "get", getter, hasGetter) || !hasGetter || !getter.isObject() ||
+                !getter.toObject()->strictEquals(entry.installed.toObject()) ||
+                !findFrameProperty(receiver, entry.method, descriptor) ||
+                (descriptor.isObject() && (!readFrameProperty(descriptor, "value", method, data) || !data))) return false;
+        }
+    }
+    callable = method.isObject() && method.toObject()->isFunction();
+    return true;
+}
+} // namespace
+
+bool readComponentFrameHooks(const Value &receiver, uint8_t &hooks) {
+    uint8_t found = 0;
+    for (const auto &entry : frameGetters) {
+        bool callable = false;
+        if (!entry.installed.isObject() || !readFrameHook(receiver, entry, callable)) return false;
+        if (callable) found |= entry.hook;
+    }
+    hooks = found;
+    return true;
 }
 
 bool resolveNamedComponent(const Value &operations, const Value &registry, const Value &nameSlot, Value &constructor, bool &found) {
