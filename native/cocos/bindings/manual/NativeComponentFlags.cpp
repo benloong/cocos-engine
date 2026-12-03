@@ -27,9 +27,12 @@ struct ComponentGetter {
 
 struct FlagAccessors {
     se::Value generated;
+    se::Value generatedActivation;
+    bool (*activate)(se::State &){nullptr};
     se::Value reflectGet;
     se::Value reflectSet;
     se::Value reflectApply;
+    se::Value reflectHas;
     se::Value testValue;
     se::Value captureValue;
     se::Value descriptor;
@@ -211,6 +214,37 @@ bool copySlotValue(const Value &slot, const Value &args, const char *index) {
            defined.isBoolean() && defined.toBoolean();
 }
 
+bool sameEnabledValue(const ComponentAccessorValue &current, const Value &slot, bool &same) {
+    Value value = current.value;
+    Value supplied;
+    if (current.captured && !current.value.toObject()->getArrayElement(0, &value)) return false;
+    if (!slot.toObject()->getArrayElement(0, &supplied)) return false;
+    if (value.isNumber() && supplied.isNumber()) {
+        // Strict equality treats signed zeros as equal and NaN as unequal.
+        same = value.toDouble() == supplied.toDouble();
+        return true;
+    }
+    if (!current.captured && value.isBoolean()) {
+        same = supplied.isBoolean() && value.toBoolean() == supplied.toBoolean();
+        return true;
+    }
+    se::HandleObject pair(se::Object::createArrayObject(2));
+    Value identical;
+    if (!pair || !(current.captured ? copySlotValue(current.value, Value(pair), "0") : pair->defineOwnProperty("0", value)) ||
+        !copySlotValue(slot, Value(pair), "1") ||
+        !accessors.reflectApply.toObject()->call({accessors.sameValue, Value::Undefined, Value(pair)}, nullptr, &identical) ||
+        !identical.isBoolean()) return false;
+    same = identical.toBoolean();
+    return true;
+}
+
+bool writeActivationCaller(const Value &state, const Value &callerSlot, bool (*raiseTypeError)(const char *)) {
+    Value setter, written;
+    if (!accessors.bind.toObject()->call({Value::Undefined, state, Value("caller")}, accessors.reflectSet.toObject(), &setter) ||
+        !accessors.reflectApply.toObject()->call({setter, Value::Undefined, callerSlot}, nullptr, &written)) return false;
+    return (written.isBoolean() && written.toBoolean()) || raiseTypeError("Readonly Node runtime field");
+}
+
 bool nodeValueTruthy(const ComponentAccessorValue &node, bool &truthy) {
     if (node.captured) return slotTruthy(node.value, truthy);
     truthy = node.value.isObject();
@@ -277,6 +311,7 @@ bool initializeComponentFlagAccessors(se::Object *node) {
         !getFunction(reflect.toObject(), "get", accessors.reflectGet) ||
         !getFunction(reflect.toObject(), "set", accessors.reflectSet) ||
         !getFunction(reflect.toObject(), "apply", accessors.reflectApply) ||
+        !getFunction(reflect.toObject(), "has", accessors.reflectHas) ||
         !getFunction(reflect.toObject(), "defineProperty", accessors.reflectDefine) ||
         !getFunction(object.toObject(), "getOwnPropertyDescriptor", accessors.descriptor) ||
         !getFunction(prototype.toObject(), "hasOwnProperty", accessors.hasOwn) ||
@@ -309,6 +344,11 @@ bool initializeComponentFlagAccessors(se::Object *node) {
 bool rememberComponentGetters(se::Object *prototype) {
     return getFunction(prototype, accessors.node.name, accessors.node.generated) &&
            getFunction(prototype, accessors.localEnabled.name, accessors.localEnabled.generated);
+}
+
+bool rememberComponentActivation(se::Object *node, bool (*callback)(se::State &)) {
+    accessors.activate = callback;
+    return getFunction(node, "_componentActivation", accessors.generatedActivation);
 }
 
 ComponentFlagInstallResult installComponentFlagProperty(const se::Value &receiver) {
@@ -460,6 +500,79 @@ bool getComponentEnabled(const Value &receiver, bool inHierarchy, ComponentAcces
     // The short-circuit expression reads node again before accessing the owner.
     Value owner;
     return captureProperty(receiver, "node", owner) && capturePropertyFromSlot(owner, "activeInHierarchy", result.value);
+}
+
+bool prepareComponentEnabledWrite(const Value &receiver, const Value &arguments, Value &activationArguments,
+                                  bool (*raiseTypeError)(const char *)) {
+    ComponentAccessorValue current;
+    bool same = false;
+    if (!getComponentEnabled(receiver, false, current, raiseTypeError) || !sameEnabledValue(current, arguments, same)) return false;
+    if (same) return true;
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    Value boolean, normalized;
+    if (!readProperty(global, "Boolean", boolean)) return false;
+    se::HandleObject args(se::Object::createArrayObject(3));
+    if (!args || !args->defineOwnProperty("0", receiver)) return false;
+    if (boolean.isObject() && boolean.toObject()->strictEquals(accessors.boolean.toObject())) {
+        if (!accessors.reflectApply.toObject()->call({boolean, Value::Undefined, arguments}, nullptr, &normalized) ||
+            !args->defineOwnProperty("1", normalized)) return false;
+    } else if (!captureCall(boolean, Value::Undefined, arguments, normalized, raiseTypeError) ||
+               !copySlotValue(normalized, Value(args), "1")) {
+        return false;
+    }
+    if (!args->defineOwnProperty("2", Value(true))) return false;
+    activationArguments.setObject(args, true);
+    return true;
+}
+
+bool beginComponentActivation(const Value &componentState, ComponentActivationScope &scope,
+                              bool (*raiseTypeError)(const char *)) {
+    if (!readProperty(componentState, "activationState", scope.state) ||
+        !captureProperty(scope.state, "caller", scope.previous)) return false;
+    se::HandleObject envelope(se::Object::createPlainObject());
+    if (!envelope) return false;
+    scope.envelope.setObject(envelope, true);
+    Value written;
+    if (!accessors.reflectSet.toObject()->call({scope.state, Value("caller"), scope.envelope}, nullptr, &written)) return false;
+    return (written.isBoolean() && written.toBoolean()) || raiseTypeError("Readonly Node runtime field");
+}
+
+bool dispatchComponentActivation(const Value &arguments, ComponentAccessorValue &returned, bool (*raiseTypeError)(const char *)) {
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    Value binding, node, method;
+    if (!readProperty(global, "jsb", binding) || !readProperty(binding, "Node", node) ||
+        !readProperty(node, "_componentActivation", method)) return false;
+    const bool native = method.isObject() && accessors.generatedActivation.isObject() &&
+                        method.toObject()->strictEquals(accessors.generatedActivation.toObject());
+    if (native) {
+        se::ValueArray values(3);
+        for (uint32_t i = 0; i < values.size(); ++i) {
+            if (!arguments.toObject()->getArrayElement(i, &values[i])) return false;
+        }
+        se::State state(nullptr, values);
+        accessors.activate(state);
+        returned.value = state.rval();
+        return true;
+    }
+    returned.captured = true;
+    return captureCall(method, node, arguments, returned.value, raiseTypeError);
+}
+
+bool readComponentActivationResult(const ComponentActivationScope &scope, const ComponentAccessorValue &returned,
+                                   Value &thrown, bool &success) {
+    Value hasError;
+    if (!accessors.reflectHas.toObject()->call({scope.envelope, Value("error")}, nullptr, &hasError) ||
+        !hasError.isBoolean()) return false;
+    if (hasError.toBoolean()) return captureProperty(scope.envelope, "error", thrown);
+    if (!returned.captured) {
+        success = returned.value.isBoolean() && returned.value.toBoolean();
+        return true;
+    }
+    return slotTruthy(returned.value, success);
+}
+
+bool restoreComponentActivation(const ComponentActivationScope &scope, bool (*raiseTypeError)(const char *)) {
+    return writeActivationCaller(scope.state, scope.previous, raiseTypeError);
 }
 
 bool getComponentNode(const Value &state, const Value &native, const Value &receiver,

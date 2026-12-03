@@ -2116,7 +2116,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     nodeVal.toObject()->defineFunction("_createSpriteComponent", _SE(createSpriteComponent));
     __jsb_cc_Node_proto->defineFunction("_destroyNode", _SE(destroyNode));
     #if defined(CC_NATIVE_DIRECTOR)
-    if (!register_native_node_runtime_method(nodeVal.toObject(), "_componentActivation", componentActivation)) return false;
+    if (!cc::bindings::rememberComponentActivation(nodeVal.toObject(), componentActivation)) return false;
     if (!register_native_node_runtime_method(nodeVal.toObject(), "_requestDestruction", requestDestruction)) return false;
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_destroyNode", destroyNode, true)) return false;
     #endif

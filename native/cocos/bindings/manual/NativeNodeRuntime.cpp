@@ -1188,49 +1188,21 @@ bool error(const char* message) {
     isolate()->ThrowException(result);
     return false;
 }
-bool setActivationCaller(Value state, Value value) {
-    if (state->IsObject() && !state->IsProxy()) {
-        Value property, writable, enumerable, configurable;
-        if (!state.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("caller")).ToLocal(&property)) return false;
-        if (property->IsObject() && own(property.As<v8::Object>(), "writable", writable) && writable->IsTrue()) {
-            if (!get(property, "enumerable", enumerable) || !get(property, "configurable", configurable)) return false;
-            const auto attributes = static_cast<v8::PropertyAttribute>((truth(enumerable) ? 0 : v8::DontEnum) | (truth(configurable) ? 0 : v8::DontDelete));
-            return state.As<v8::Object>()->DefineOwnProperty(context(), key("caller"), value, attributes).FromMaybe(false);
-        }
-    }
-    return set(state, "caller", value);
-}
-bool hasActivationError(Object envelope, bool& result) {
-    for (Value current = envelope; current->IsObject(); current = current.As<v8::Object>()->GetPrototype()) {
-        const auto object = current.As<v8::Object>();
-        if (object->IsProxy() || object->HasNamedLookupInterceptor()) return envelope->Has(context(), key("error")).To(&result);
-        bool own;
-        if (!object->HasRealNamedProperty(context(), key("error")).To(&own)) return false;
-        if (own) {
-            result = true;
-            return true;
-        }
-    }
-    result = false;
-    return true;
-}
-bool activateComponent(Value receiver, Value enabled, bool changeLocal = true) {
-    Value state, previous, ignored;
-    if (!get(js(componentState), "activationState", state) || !get(state, "caller", previous)) return false;
-    const auto envelope = v8::Object::New(isolate());
-    if (!setActivationCaller(state, envelope)) return false;
+bool activateComponent(const se::Value& arguments) {
+    cc::bindings::ComponentActivationScope scope;
+    if (!cc::bindings::beginComponentActivation(componentState, scope, fail)) return false;
     v8::TryCatch catcher(isolate());
-    bool ok = input("_componentActivation", {receiver, enabled, v8::Boolean::New(isolate(), changeLocal)}, ignored);
-    if (ok) {
-        bool hasError;
-        ok = hasActivationError(envelope, hasError);
-        if (ok && hasError) {
-            Value thrown;
-            ok = get(envelope, "error", thrown);
-            if (ok) isolate()->ThrowException(thrown);
-            ok = false;
-        } else if (ok && !truth(ignored))
-            ok = error("Native component activation failed");
+    cc::bindings::ComponentAccessorValue returned;
+    se::Value reported;
+    bool success = false;
+    bool ok = cc::bindings::dispatchComponentActivation(arguments, returned, fail) && !catcher.HasCaught() &&
+              cc::bindings::readComponentActivationResult(scope, returned, reported, success);
+    if (ok && reported.isObject()) {
+        Value thrown;
+        if (get(js(reported), "0", thrown)) isolate()->ThrowException(thrown);
+        ok = false;
+    } else if (ok && !success) {
+        ok = error("Native component activation failed");
     }
     Value thrown;
     const bool caught = catcher.HasCaught();
@@ -1238,7 +1210,7 @@ bool activateComponent(Value receiver, Value enabled, bool changeLocal = true) {
         thrown = catcher.Exception();
         catcher.Reset();
     }
-    if (!setActivationCaller(state, previous)) {
+    if (!cc::bindings::restoreComponentActivation(scope, fail)) {
         if (catcher.HasCaught()) catcher.ReThrow();
         return false;
     }
@@ -1248,6 +1220,17 @@ bool activateComponent(Value receiver, Value enabled, bool changeLocal = true) {
     }
     return ok;
 }
+
+bool activateComponent(Value receiver, Value enabled, bool changeLocal) {
+    const auto arguments = v8::Array::New(isolate(), 3);
+    if (!arguments->CreateDataProperty(context(), 0, receiver).FromMaybe(false) ||
+        !arguments->CreateDataProperty(context(), 1, enabled).FromMaybe(false) ||
+        !arguments->CreateDataProperty(context(), 2, v8::Boolean::New(isolate(), changeLocal)).FromMaybe(false)) return false;
+    se::Value supplied;
+    root(arguments, supplied);
+    return activateComponent(supplied);
+}
+
 bool copyEnumerable(Value source, Object target) {
     if (source->IsNullOrUndefined()) return true;
     Object boxed;
@@ -11660,8 +11643,17 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     }
     if (kind == COMPONENT_EFFECTIVE_GET) return get(receiver, "_enabled", result);
     if (kind == COMPONENT_EFFECTIVE_SET) {
+        if (receiver->IsObject()) {
+            se::Value target, supplied, activation;
+            const auto args = v8::Array::New(isolate(), 1);
+            if (!args->CreateDataProperty(context(), 0, arg(0)).FromMaybe(false)) return false;
+            root(receiver, target);
+            root(args, supplied);
+            if (!cc::bindings::prepareComponentEnabledWrite(target, supplied, activation, fail)) return false;
+            return !activation.isObject() || activateComponent(activation);
+        }
         if (!get(receiver, "_enabled", value)) return false;
-        return value->StrictEquals(arg(0)) || (booleanValue(arg(0), other) && activateComponent(receiver, other));
+        return value->StrictEquals(arg(0)) || (booleanValue(arg(0), other) && activateComponent(receiver, other, true));
     }
     if (kind == COMPONENT_FLAGS_GET) return input("_componentFlags", {receiver}, result);
     if (kind == COMPONENT_FLAGS_SET) return input("_componentFlags", {receiver, arg(0)}, ignored);

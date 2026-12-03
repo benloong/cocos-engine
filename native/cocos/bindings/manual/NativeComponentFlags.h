@@ -16,6 +16,7 @@ namespace cc::bindings {
 
 bool initializeComponentFlagAccessors(se::Object *node);
 bool rememberComponentGetters(se::Object *prototype);
+bool rememberComponentActivation(se::Object *node, bool (*callback)(se::State &));
 enum class ComponentFlagInstallResult { INSTALLED,
                                         NOT_CALLABLE,
                                         SCRIPT_ERROR };
@@ -42,6 +43,20 @@ bool getLocalComponentEnabled(const se::Value &native, const se::Value &receiver
                               ComponentAccessorValue &result, bool (*raiseTypeError)(const char *message));
 bool getComponentEnabled(const se::Value &receiver, bool inHierarchy, ComponentAccessorValue &result,
                          bool (*raiseTypeError)(const char *message));
+bool prepareComponentEnabledWrite(const se::Value &receiver, const se::Value &arguments,
+                                  se::Value &activationArguments, bool (*raiseTypeError)(const char *message));
+struct ComponentActivationScope {
+    se::Value state;
+    se::Value previous;
+    se::Value envelope;
+};
+bool beginComponentActivation(const se::Value &componentState, ComponentActivationScope &scope,
+                              bool (*raiseTypeError)(const char *message));
+bool dispatchComponentActivation(const se::Value &arguments, ComponentAccessorValue &returned,
+                                 bool (*raiseTypeError)(const char *message));
+bool readComponentActivationResult(const ComponentActivationScope &scope, const ComponentAccessorValue &returned,
+                                   se::Value &thrown, bool &success);
+bool restoreComponentActivation(const ComponentActivationScope &scope, bool (*raiseTypeError)(const char *message));
 bool setComponentNode(const se::Value &state, const se::Value &native, const se::Value &receiver,
                       const se::Value &arguments, bool (*raiseTypeError)(const char *message),
                       bool (*raiseError)(const char *message));

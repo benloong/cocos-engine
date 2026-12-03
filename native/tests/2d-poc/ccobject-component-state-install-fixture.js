@@ -149,6 +149,41 @@ runCCObjectLifecycleCase = function (cc, name) {
         } catch (error) {
             states.originalHierarchyError = error === sentinel;
         }
+        const activation = describe(jsb.Node, '_componentActivation');
+        const inheritedError = describe(Object.prototype, 'error');
+        let activationCalls = 0;
+        try {
+            defineOne(jsb.Node, '_componentActivation', { ...activation, value (target, enabled, local) {
+                ++activationCalls;
+                trace.push(['activation', this === jsb.Node, target === member, enabled === coerced, local]);
+                return true;
+            } });
+            globalThis.Boolean = function () { throw sentinel; };
+            member.enabled = true;
+            states.sameValueSkipsActivation = activationCalls === 0;
+            globalThis.Boolean = function (value) { return value === raw ? coerced : builtinBoolean(value); };
+            member.enabled = raw;
+            states.rawActivation = activationCalls === 1;
+            defineOne(Object.prototype, 'error', { configurable: true, get () { return coerced; } });
+            try {
+                member.enabled = false;
+            } catch (error) {
+                states.inheritedActivationError = error === coerced;
+            }
+            if (inheritedError) defineOne(Object.prototype, 'error', inheritedError);
+            else Reflect.deleteProperty(Object.prototype, 'error');
+            defineOne(jsb.Node, '_componentActivation', { ...activation, value () { throw sentinel; } });
+            try {
+                member.enabled = false;
+            } catch (error) {
+                states.originalActivationThrow = error === sentinel;
+            }
+        } finally {
+            globalThis.Boolean = builtinBoolean;
+            defineOne(jsb.Node, '_componentActivation', activation);
+            if (inheritedError) defineOne(Object.prototype, 'error', inheritedError);
+            else Reflect.deleteProperty(Object.prototype, 'error');
+        }
     } finally {
         Object.defineProperties = defineMany;
         Object.defineProperty = defineOne;
