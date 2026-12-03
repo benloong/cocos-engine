@@ -343,5 +343,128 @@
   "commands": {
     "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
     "ownership": "run-component-ownership.cjs <player> <SDK data> <output>"
+  },
+  "installedGetterReuse": {
+    "product": "3b231a4ed4",
+    "reports": [
+      {
+        "build": "component-lifecycle-player-release",
+        "file": "r3-enabled-read-marked-gen-0/results.json",
+        "sha256": "376c8e54fd625d8e65024c9132ca9902bbc41fea501b5c58d60a7a52c6d34b11",
+        "cases": 4,
+        "player": "9d5897e53237ae9ed7fff529c2f6bdfb812cf4efdec734db4f302798e8641f7d"
+      },
+      {
+        "build": "gpu-win-trace-lifecycle-release",
+        "file": "r3-enabled-read-marked-gen-1/results.json",
+        "sha256": "898d6d0e82dcfb2d05cb1bf2be46c313045dec42b45053d19f7f8e5a4f17fd88",
+        "cases": 4,
+        "player": "1fcd95e45ba1aa1d2bac1569e6d0fec676445eebbb5e4400723f4417b65fd878"
+      },
+      {
+        "build": "frame-probe-release",
+        "file": "r3-enabled-read-marked-gen-2/results.json",
+        "sha256": "3a608c539cc9b6ee5ed50ca17bd1024c6ddab562019c72828bc7d5f1482a66f5",
+        "cases": 4,
+        "player": "157507a21b8e7152cf44ebee648aba11785c02716416bac95dc6ba3a88b059c8"
+      }
+    ],
+    "readTiming": [
+      {
+        "name": "before",
+        "process": 1,
+        "readsPerSample": 2000,
+        "medianMs": [
+          5.493,
+          10.754,
+          33.326
+        ],
+        "file": "r3-enabled-read-marked-before-1/timing.log",
+        "sha256": "5801703e599cd20538d367c7baee74072d531e2cdc9e0894e83c2912a490d022"
+      },
+      {
+        "name": "before",
+        "process": 2,
+        "readsPerSample": 2000,
+        "medianMs": [
+          5.447,
+          10.271,
+          31.249
+        ],
+        "file": "r3-enabled-read-marked-before-2/timing.log",
+        "sha256": "4e1810b901b9919d2cc1ab79dadef2d24dc9cbbe63d9dccce2d9a6fec0347a50"
+      },
+      {
+        "name": "after",
+        "process": 1,
+        "readsPerSample": 2000,
+        "medianMs": [
+          5.159,
+          7.788,
+          28.756
+        ],
+        "file": "r3-enabled-read-marked-after-1/timing.log",
+        "sha256": "9122e3c5b83bb45636e0ed46857a937a622435e0aeae1d66011a7310dc038b24"
+      },
+      {
+        "name": "after",
+        "process": 2,
+        "readsPerSample": 2000,
+        "medianMs": [
+          5.456,
+          8.184,
+          29.843
+        ],
+        "file": "r3-enabled-read-marked-after-2/timing.log",
+        "sha256": "eeba12815be350dee97a9c56e7f17685ff1cd9a439b2655e2ef1db89eef8426d"
+      }
+    ],
+    "constructionTiming": [
+      {
+        "name": "construction-old",
+        "process": 1,
+        "spritesPerSample": 128,
+        "medianMs": 27.718,
+        "file": "r3-enabled-read-marked-construction-old-1/timing.log",
+        "sha256": "7197dafef5a69f8284adfc642f8d84c7083f8ce5bb8e47b4e4ce4fe0300a2092"
+      },
+      {
+        "name": "construction-old",
+        "process": 2,
+        "spritesPerSample": 128,
+        "medianMs": 29.257,
+        "file": "r3-enabled-read-marked-construction-old-2/timing.log",
+        "sha256": "de1cad0b8d6b012055a7eb55ab280af66edc9bfce6b6c97a4af4978e07e0a906"
+      },
+      {
+        "name": "construction-new",
+        "process": 1,
+        "spritesPerSample": 128,
+        "medianMs": 28.721,
+        "file": "r3-enabled-read-marked-construction-new-1/timing.log",
+        "sha256": "5842cf0e81b4dec21013089dc84a35a8dcc4a59628b306a0afe89f1fefd00902"
+      },
+      {
+        "name": "construction-new",
+        "process": 2,
+        "spritesPerSample": 128,
+        "medianMs": 30.252,
+        "file": "r3-enabled-read-marked-construction-new-2/timing.log",
+        "sha256": "d16e5ceb81529affc5d97d56cef95778ec70b60eb851d3d738c8712e25c1f5eb"
+      }
+    ],
+    "lookup": {
+      "file": "r3-enabled-read-marked-specific/results.json",
+      "sha256": "72a040259faaa490fe6c804ea6e79b810400d78d4f4e16a43e5ff52abd795f80"
+    },
+    "vmRestart": {
+      "file": "r3-enabled-read-marked-ownership.json",
+      "sha256": "829f071d40df57116b57d007dd5a2501dae91b57ce26ae12f7eeaafd18f06696",
+      "vms": 2
+    },
+    "strictCompile": {
+      "file": "r3-enabled-read-marked-strict/state.log",
+      "sha256": "2a96e55f25776a94fe19408232028ca820c3d564dbc774aa4a93714ce9ccfaf8"
+    }
   }
 }
