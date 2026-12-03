@@ -1724,13 +1724,8 @@ bool installSpriteShell(Value prototype, Value descriptors, Value setup) {
         objectPrototype,
         reflectPrototype,
         reflectConstruct,
+        componentColor,
         [](const se::Value& wrapper) { return rendererColorView(js(wrapper)); },
-        [](const se::Value& info, const se::Value& metadata, se::Value& output) {
-            Value entity;
-            if (!rendererEntity(js(info), js(metadata), entity)) return false;
-            root(entity, output);
-            return true;
-        },
         [](const se::Value& wrapper) { return installComponentState(js(wrapper)); },
         fail,
     };

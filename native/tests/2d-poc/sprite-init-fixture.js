@@ -510,6 +510,34 @@ function installSpriteInitFixture(cc, mode, override) {
                 }
                 cases.spriteShellCall = true;
             })();
+            if (native && state.sprite) (() => {
+                const setup = state.sprite, savedType = descriptor(setup, 'type'), reflectConstruct = Reflect.construct;
+                const rawType = (1n << 196n) + 3n, trace = [];
+                let probe, entity;
+                try {
+                    define(setup, 'type', { configurable: true, get () {
+                        check(this === setup, 'Sprite entity type getter receiver');
+                        trace.push('type');
+                        return rawType;
+                    } });
+                    Reflect.construct = function (target, args, newTarget) {
+                        check(this === Reflect && target === setup.entity && args.length === 1 && args[0] === rawType &&
+                            newTarget.name === 'BoundRenderEntity', 'Sprite entity construct arguments');
+                        trace.push('construct');
+                        entity = reflectConstruct(target, [savedType.value], newTarget);
+                        return entity;
+                    };
+                    probe = call('spriteEntityConstructOverride', () => new cc.Sprite());
+                    equal(trace, ['type', 'construct'], 'Sprite entity construct order');
+                    check(probe._renderEntity === entity && entity._uint32SharedBuffer.buffer === entity._uint8SharedBuffer.buffer,
+                        'Sprite returned entity and shared buffer identity');
+                } finally {
+                    Reflect.construct = reflectConstruct;
+                    define(setup, 'type', savedType);
+                    if (probe) probe._destroyImmediate();
+                }
+                cases.spriteEntityConstruct = true;
+            })();
             if (state.sprite) {
                 const infoDescriptor = descriptor(jsb.Node, '_componentBindingInfo');
                 const wideId = (1n << 211n) + 19n;

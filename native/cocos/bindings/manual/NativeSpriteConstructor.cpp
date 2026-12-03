@@ -136,13 +136,17 @@ bool emptySpriteCall(se::State &) {
 }
 SE_BIND_FUNC(emptySpriteCall)
 
+bool createEmptySpriteFunction(const char *name, Value &target) {
+    Value functions;
+    return facade.create.toObject()->call({Value::Null}, nullptr, &functions) &&
+           functions.toObject()->defineFunction("target", _SE(emptySpriteCall)) &&
+           functions.toObject()->getProperty("target", &target) &&
+           target.toObject()->defineOwnProperty("name", Value(name), false, false, true);
+}
+
 bool createSpriteCall(const Value &invoke, Value &result) {
-    Value functions, handler, target, boundConstructor;
-    if (!facade.create.toObject()->call({Value::Null}, nullptr, &functions) ||
-        !facade.create.toObject()->call({Value::Null}, nullptr, &handler) ||
-        !functions.toObject()->defineFunction("target", _SE(emptySpriteCall)) ||
-        !functions.toObject()->getProperty("target", &target) ||
-        !target.toObject()->defineOwnProperty("name", Value(""), false, false, true) ||
+    Value handler, target, boundConstructor;
+    if (!facade.create.toObject()->call({Value::Null}, nullptr, &handler) || !createEmptySpriteFunction("", target) ||
         !spriteAccessors.bind.toObject()->call({Value::Undefined, invoke}, facade.invokeConstructor.toObject(), &boundConstructor) ||
         !handler.toObject()->defineOwnProperty("apply", invoke) ||
         !handler.toObject()->defineOwnProperty("construct", boundConstructor)) return false;
@@ -570,12 +574,21 @@ struct SpriteShell : ScriptValueSlots {
         return set.toObject()->call({owner, Value(name), value}, nullptr, &result) && written(result);
     }
 
-    bool copy(const Value &from, const char *key, const Value &owner, const char *field) const {
-        Value target, slot, setter, result;
+    bool captureField(const Value &from, const char *key, Value &slot) const {
+        Value target;
         // Field overrides can return script values wider than se::Value.
-        return propertyTarget(from, target) && readSlot(target, Value(key), from, slot) &&
-               bind.toObject()->call({Value::Undefined, owner, Value(field)}, set.toObject(), &setter) &&
+        return propertyTarget(from, target) && readSlot(target, Value(key), from, slot);
+    }
+
+    bool writeSlot(const Value &slot, const Value &owner, const char *field) const {
+        Value setter, result;
+        return bind.toObject()->call({Value::Undefined, owner, Value(field)}, set.toObject(), &setter) &&
                apply.toObject()->call({setter, Value::Undefined, slot}, nullptr, &result) && written(result);
+    }
+
+    bool copy(const Value &from, const char *key, const Value &owner, const char *field) const {
+        Value slot;
+        return captureField(from, key, slot) && writeSlot(slot, owner, field);
     }
 
     bool written(const Value &result) const {
@@ -585,6 +598,10 @@ struct SpriteShell : ScriptValueSlots {
     bool test(const Value &owner, const Value &method, const Value &arguments, Value &slot, bool &result) const {
         if (!method.isObject() || !method.toObject()->isFunction()) return adapters.raiseTypeError("Node runtime method is not callable");
         if (!evaluate(apply, {Value::Undefined, method, owner, arguments}, "capture", slot)) return false;
+        return slotTruthy(slot, result);
+    }
+
+    bool slotTruthy(const Value &slot, bool &result) const {
         Value truth;
         Value boolean;
         if (!function("boolean", boolean) || !apply.toObject()->call({boolean, Value::Undefined, slot}, nullptr, &truth) || !truth.isBoolean()) return false;
@@ -611,6 +628,55 @@ struct SpriteShell : ScriptValueSlots {
         return createSpriteAtlasDescriptor(descriptor) &&
                read(global, "Object", object) && read(object, "defineProperty", define) &&
                invoke(object, define, {receiver, Value("_atlas"), descriptor});
+    }
+
+    bool initializeRenderEntity(const Value &metadata, const Value &type, const Value &entity) const {
+        se::HandleObject drawInfo(se::Object::createArrayObject(0));
+        Value white, clone, value, native, init;
+        if (!drawInfo || !write(entity, "_renderEntityType", Value(0)) || !write(entity, "_dynamicDrawInfoArr", Value(drawInfo)) ||
+            !write(entity, "_node", Value::Null) || !write(entity, "_renderTransform", Value::Null) ||
+            !write(entity, "_stencilStage", Value(0)) || !write(entity, "_colorDirty", Value(true)) ||
+            !write(entity, "_enabled", Value(false)) || !write(entity, "_useLocal", Value(false)) ||
+            !write(entity, "_maskMode", Value(0)) || !read(adapters.color, "WHITE", white) ||
+            !read(white, "clone", clone) || !invoke(white, clone, {}, &value) || !write(entity, "_color", value) ||
+            !captureField(entity, "_nativeObj", native)) return false;
+        bool hasNative = false;
+        if (!slotTruthy(native, hasNative)) return false;
+        if (!hasNative) {
+            Value constructor;
+            if (!read(metadata, "nativeEntity", constructor) ||
+                !adapters.construct.toObject()->call({constructor, type, constructor}, nullptr, &value) ||
+                !write(entity, "_nativeObj", value)) return false;
+        }
+        return writeSlot(type, entity, "_renderEntityType") &&
+               read(entity, "initSharedBuffer", init) && invoke(entity, init, {});
+    }
+
+    bool installRenderEntity(const Value &global, const Value &info, const Value &metadata, const Value &receiver) const {
+        Value constructor, target, object, create, prototype, native, reflect, construct, type;
+        if (!read(metadata, "entity", constructor) || !createEmptySpriteFunction("BoundRenderEntity", target) ||
+            !read(global, "Object", object) || !read(object, "create", create) ||
+            !read(constructor, "prototype", prototype) || !captureField(info, "entity", native)) return false;
+        se::HandleObject descriptor(se::Object::createPlainObject());
+        se::HandleObject properties(se::Object::createPlainObject());
+        if (!descriptor || !properties || !copySpriteValue(native, "0", Value(descriptor), "value") ||
+            !properties->defineOwnProperty("_nativeObj", Value(descriptor)) ||
+            !invoke(object, create, {prototype, Value(properties)}, &prototype) || !write(target, "prototype", prototype) ||
+            !read(global, "Reflect", reflect) || !read(reflect, "construct", construct) ||
+            !captureField(metadata, "type", type)) return false;
+        if (!construct.isObject() || !construct.toObject()->strictEquals(adapters.construct.toObject())) {
+            if (!construct.isObject() || !construct.toObject()->isFunction()) return adapters.raiseTypeError("Node runtime method is not callable");
+            se::HandleObject args(se::Object::createArrayObject(3));
+            Value result;
+            return args && args->defineOwnProperty("0", constructor) && args->defineOwnProperty("1", type) &&
+                   args->defineOwnProperty("2", target) &&
+                   evaluate(apply, {Value::Undefined, construct, reflect, Value(args)}, "capture", result) &&
+                   writeSlot(result, receiver, "_renderEntity");
+        }
+        Value entity;
+        return read(target, "prototype", prototype) &&
+               call("create", {prototype.isObject() ? prototype : adapters.objectPrototype}, &entity) &&
+               initializeRenderEntity(metadata, type, entity) && write(receiver, "_renderEntity", entity);
     }
 
     const SpriteShellOperations &adapters;
@@ -668,8 +734,8 @@ bool initializeSpriteShell(const Value &operations, const Value &receiver, const
     Value type;
     return shell.write(receiver, "_isTrimmedMode", Value(true)) && shell.write(receiver, "_useGrayscale", Value(false)) &&
            shell.read(metadata, "vec2", type) && shell.createFillCenter(type, value) && shell.write(receiver, "_fillCenter", value) &&
-           shell.write(receiver, "_fillCenterView", Value::Null) && adapters.createRenderEntity(info, metadata, value) &&
-           shell.write(receiver, "_renderEntity", value) && shell.read(receiver, "_bindFillCenter", method) &&
+           shell.write(receiver, "_fillCenterView", Value::Null) &&
+           shell.installRenderEntity(global, info, metadata, receiver) && shell.read(receiver, "_bindFillCenter", method) &&
            shell.invoke(receiver, method, {}) && adapters.installState(receiver);
 }
 

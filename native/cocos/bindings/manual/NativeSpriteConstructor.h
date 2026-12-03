@@ -14,8 +14,8 @@ struct SpriteShellOperations {
     const se::Value &objectPrototype;
     const se::Value &getPrototype;
     const se::Value &construct;
+    const se::Value &color;
     bool (*installColor)(const se::Value &receiver);
-    bool (*createRenderEntity)(const se::Value &info, const se::Value &metadata, se::Value &result);
     bool (*installState)(const se::Value &receiver);
     bool (*raiseTypeError)(const char *message);
 };
