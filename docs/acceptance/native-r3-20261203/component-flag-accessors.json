@@ -1,0 +1,288 @@
+{
+  "original": "d0a2554f5",
+  "product": "cdc1f994a6cfc1e0ccdfc4499e8a1de50dde2fe4",
+  "previous": "67fab5a44e",
+  "root": "native/tests/2d-poc/build/",
+  "build": "vcvars64.bat && cmake --build <cache> --target native-2d-m6-gpu -j 8",
+  "runner": "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <fresh output> <cache>/native-2d-m6-gpu.exe native/tests/2d-poc/build/r3-ctor-data [--extension=<fixture>]",
+  "sdk": "b9f31418e8bfd79498b48c4716b1be61680524823b0c809b44995dbf255d2499",
+  "builds": [
+    {
+      "cache": "component-lifecycle-player-release",
+      "player": "0e0a879f25ae31dc61430c35e30146569fdd8417017dd59f052af2946a0dc32e",
+      "previousPlayer": "17bc79b65aa5c51b133ba0ae4ffee13acce7c626da2f73f4b838cd001cefe456",
+      "buildLog": {
+        "file": "r3-flags-build-0.log",
+        "sha256": "1c4398828c669f3698723b106f35d75c5a8e7c059b0d686c2bcb4fa75c7fbc50"
+      },
+      "flags": {
+        "before": {
+          "file": "r3-flags-smoke-0/old.log",
+          "sha256": "72de3e83ee979fd0ae2de94683f97633c54aec683d4e557264c564438575d5af"
+        },
+        "after": {
+          "file": "r3-flags-out-0/results.json",
+          "sha256": "eef0cbf8edc43df7ed35e9104bd381dae77feedfc7f311daf56bf9e13948ae73"
+        },
+        "states": {
+          "available": true,
+          "descriptor": true,
+          "api": [
+            "",
+            0
+          ],
+          "scalar": true,
+          "shape": [
+            [
+              "",
+              0,
+              [
+                "length",
+                "name"
+              ],
+              false,
+              true
+            ],
+            [
+              "",
+              1,
+              [
+                "length",
+                "name"
+              ],
+              false,
+              true
+            ]
+          ],
+          "distinct": true,
+          "independent": true,
+          "isolated": true,
+          "borrow": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "invalid": [
+            true,
+            true,
+            true
+          ],
+          "retired": true
+        }
+      },
+      "generated": {
+        "file": "r3-flags-gen-0/results.json",
+        "sha256": "b8c4d4e376504e8c2765865614f89b4ae3b1dd0b792545f0a1c7460e2bb48007"
+      },
+      "publicSurface": {
+        "file": "r3-flags-surface-0/results.json",
+        "sha256": "e2d89dfc76ad8bf9c2a692706e56a23d7252f327d5f26aeba7711d4501170d1e",
+        "properties": 296
+      },
+      "webQuery": {
+        "file": "r3-flags-query-0/results.json",
+        "sha256": "8b7c84d2fc7f75e271d304f5db36b4d598e0f652f5461477ea12fb3845c1fa0d",
+        "cases": 12
+      },
+      "verifier": {
+        "file": "r3-flags-verify-0.json",
+        "sha256": "01833abb63bae0939ce8def2c61809e61bc8ced4a3dfcaf745192c237b98d0a7"
+      },
+      "lifecycle": {
+        "file": "r3-flags-full-0/results.json",
+        "sha256": "7715c3e9459b1ad630cb43315ed1b881b13208e9758cbcb0e634454cd8630200",
+        "previous": {
+          "file": "r3-entry-full-0/results.json",
+          "sha256": "1ca9b681ea66d48caa1261a851772b1281bfe34240c88d9e061ce409352cb237"
+        },
+        "counts": {
+          "observed": 69,
+          "unavailable": 3
+        }
+      }
+    },
+    {
+      "cache": "gpu-win-trace-lifecycle-release",
+      "player": "76dfeab8c22036b03dba4165c5d390d84c2e8f3ff876850b4cec808596548ada",
+      "previousPlayer": "d6aa2b21025472fbc2bedda47585f58b9a3f4e4011530a2e016ffbbc0a933e43",
+      "buildLog": {
+        "file": "r3-flags-build-1.log",
+        "sha256": "18afe04f4af7e6595c95402457c244267c2c9a74c535868c2598dcc3c945c548"
+      },
+      "flags": {
+        "before": {
+          "file": "r3-flags-smoke-1/old.log",
+          "sha256": "efe74185b83eac84823a252c7c0e45dbfaaf91c662f2513dd7207f6d9e676271"
+        },
+        "after": {
+          "file": "r3-flags-out-1/results.json",
+          "sha256": "55748b943fb639411a71eb6efec077d6506a91f807b7361942f6957154dfdae1"
+        },
+        "states": {
+          "available": true,
+          "descriptor": false,
+          "api": [
+            "",
+            0
+          ],
+          "scalar": true
+        }
+      },
+      "generated": {
+        "file": "r3-flags-gen-1/results.json",
+        "sha256": "5077d511e584eb2e34b43ad4aa1bc8b9775df8bfa1d766cb7b08c98df3ca4844"
+      },
+      "publicSurface": {
+        "file": "r3-flags-surface-1/results.json",
+        "sha256": "311480e330c7ab671e9c4f138d9c6259afb3396886bbfa24893f3f6ae312f760",
+        "properties": 271
+      },
+      "webQuery": {
+        "file": "r3-flags-query-1/results.json",
+        "sha256": "7c0f2fbbbfe1b7b7551e0400098faed684aa411116298d057671daf6ee1c16b6",
+        "cases": 12
+      },
+      "verifier": {
+        "file": "r3-flags-verify-1.json",
+        "sha256": "08612c6fca76f47c244f54363117b1eb2cec1200cb2c97a1926dceddd66e0c70"
+      },
+      "lifecycle": {
+        "file": "r3-flags-full-1/results.json",
+        "sha256": "737cc69403f0f9de705270e2a21d81d93c7e827e78ac74e14b0183607922c152",
+        "previous": {
+          "file": "r3-entry-full-1/results.json",
+          "sha256": "c215ce0093b4e162b9fe6d42032feb9f5c17dab1529d965958034409a464058e"
+        },
+        "counts": {
+          "observed": 69,
+          "unavailable": 3
+        }
+      }
+    },
+    {
+      "cache": "frame-probe-release",
+      "player": "3cf3f5fe51f21110a438e1eb74ea5e1515879ca0cf52ccb7ce0b393fb2b7fb3b",
+      "previousPlayer": "b59f20e96e3cd1384a0bd28e91dba874454778a0abfdf0933fe278a66155365a",
+      "buildLog": {
+        "file": "r3-flags-build-2.log",
+        "sha256": "3680f4ab6bd0646df0bb07afb1ee4c3c1a34b5e6d7cb97e09cb4fe815c52a7a1"
+      },
+      "flags": {
+        "before": {
+          "file": "r3-flags-smoke-2/old.log",
+          "sha256": "cf46181314066f38fccf46c4333009c61eb5edcaab40e100efe92a1b0f99c06e"
+        },
+        "after": {
+          "file": "r3-flags-out-2/results.json",
+          "sha256": "eed3f518592db6c3f89823d04cf09b02437feb4f1fc85f21b5888c6812c81fbb"
+        },
+        "states": {
+          "available": false
+        }
+      },
+      "generated": {
+        "file": "r3-flags-gen-2/results.json",
+        "sha256": "03d3ba6926b278e981aa042cc807e8042ee5f8c3ada35563762cd78ad7c5265a"
+      },
+      "publicSurface": {
+        "file": "r3-flags-surface-2/results.json",
+        "sha256": "59652c9704a94d2077f8e9efd5f665c39d27690f2b5cb5dbb2b893735895d865",
+        "properties": 251
+      },
+      "webQuery": {
+        "file": "r3-flags-query-2/results.json",
+        "sha256": "c74c334f7af08925899eee0c582e6af09bfb10139d843fd18e7de0e0a834ad18",
+        "cases": 12
+      }
+    }
+  ],
+  "sceneRegeneration": [
+    {
+      "cache": "component-lifecycle-player-release",
+      "file": "jsb_scene_auto.cpp",
+      "sha256": "84be2f88e390d3b04486dfebef977cf89b4a9b96fcdb4b08c4f58b1d406d2d03"
+    },
+    {
+      "cache": "component-lifecycle-player-release",
+      "file": "jsb_scene_auto.h",
+      "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+    },
+    {
+      "cache": "gpu-win-trace-lifecycle-release",
+      "file": "jsb_scene_auto.cpp",
+      "sha256": "84be2f88e390d3b04486dfebef977cf89b4a9b96fcdb4b08c4f58b1d406d2d03"
+    },
+    {
+      "cache": "gpu-win-trace-lifecycle-release",
+      "file": "jsb_scene_auto.h",
+      "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+    },
+    {
+      "cache": "frame-probe-release",
+      "file": "jsb_scene_auto.cpp",
+      "sha256": "78010ff3ccdeb0c629a795e4549b3ff9a92a7e65ef75c2adaa96d7dd39c44044"
+    },
+    {
+      "cache": "frame-probe-release",
+      "file": "jsb_scene_auto.h",
+      "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+    }
+  ],
+  "prefab": {
+    "command": "node native/tests/2d-poc/run-prefab-component-fields.cjs <player> <SDK data> <report> ON --setter-identity",
+    "before": {
+      "file": "r3-flags-id-before.json",
+      "sha256": "1f8998806cdca008af3ec5a237162987c06ec734994cd8b0721e8d29630e7630"
+    },
+    "after": {
+      "file": "r3-flags-id-final.json",
+      "sha256": "f55d2208efb9799c7acadb54befdc47a053baa7b221617751a228ccbe8787fc4"
+    },
+    "observations": [
+      "compile",
+      "normal",
+      "own-enabled",
+      "own-flags",
+      "proxy-flags",
+      "bound-flags",
+      "gc",
+      "flags-error",
+      "recover",
+      "native-types"
+    ],
+    "passes": 2,
+    "relatedNativeFields": {
+      "file": "r3-flags-prefab-new.json",
+      "sha256": "6f93efb386eb821365ce70c8090388961ef21c1d9418bdfa7508922cdfe2b162"
+    }
+  },
+  "scriptConstructor": {
+    "file": "r3-flags-ctor.json",
+    "sha256": "a6307c4715f211fb983a45056e6b2874815e7011fd94ffd3efa1b2f5ecf4811a"
+  },
+  "historicalFailures": [
+    {
+      "message": "cleanup order",
+      "before": {
+        "file": "component-state-quCrJv/player.log",
+        "sha256": "0fbac62e992f087d8a4c559d2460dd7e3a26c551edfd2e28868e052354a72511"
+      },
+      "after": {
+        "file": "component-state-08dvn5/player.log",
+        "sha256": "2967b9e90c9bbc2b8fe4012aa1da320e4e808cfaba017e0eff86c782ae6e463b"
+      }
+    },
+    {
+      "message": "native lifecycle exception stops later fields",
+      "before": {
+        "file": "prefab-component-fields-yPzlVu/player.log",
+        "sha256": "5eef038b489f467c8ed34d5dfe741acaf244e01a299748f06b7a4d5ddd4faa2d"
+      },
+      "after": {
+        "file": "prefab-component-fields-dwXUrz/player.log",
+        "sha256": "6b8acda3ec8059dd6419a9e71aa4e2e17a63e9ff6ffe23f2edbbf5322a4baef4"
+      }
+    }
+  ]
+}
