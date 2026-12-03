@@ -1,0 +1,216 @@
+{
+  "source": "e3bf7523db",
+  "reference": "8c79619138",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "reports": {
+        "gen": {
+          "file": "r3-sprite-final-gen-0/results.json",
+          "sha256": "429d5281943a26f00f6da22d8ffa9530239ea461801ea6a9e807708304e165b2",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-sprite-final-query-0/results.json",
+          "sha256": "6193e7b43700de6c4d73af8321d888f350c800b5dc14029eb1c92250a76e5020",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-sprite-final-surface-0/results.json",
+          "sha256": "a84864d32b097939f95c7c0b84e02d71d860d58f8ef2a205a11f03443234327e",
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-sprite-final-full-0/results.json",
+          "sha256": "9f3a5d3fa57501bb0c4ab73e967904a018dd1e39ce323c536a68cf9fcfac2b27",
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "8de7f88ebd23768c7fa568daf21374bb93648968a611f3daab5e59798f30046f",
+      "publicProperties": 296
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "reports": {
+        "gen": {
+          "file": "r3-sprite-final-gen-1/results.json",
+          "sha256": "4bc2381c5fd85e35619370cfb224e5659a4294e5201168d5b9df670bd629e8a0",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-sprite-final-query-1/results.json",
+          "sha256": "138a2f3ff6187eb11c67c72b4fe37306472d4acdd06ae4854a4ae2c0053e7475",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-sprite-final-surface-1/results.json",
+          "sha256": "339159319e5926d120ef4ab3bffefa40dd808f0940563b9329e824374e12f47f",
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-sprite-final-full-1/results.json",
+          "sha256": "b03ba820f6c6d148fc4da65bd085f431a354036a275d925bdad0e0fd3153829d",
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "de66f8259796142545f58bfc456fdeb3e431b2a43d881148da95f72a94470fdb",
+      "publicProperties": 271
+    },
+    {
+      "build": "frame-probe-release",
+      "reports": {
+        "gen": {
+          "file": "r3-sprite-final-gen-2/results.json",
+          "sha256": "1910648194ed9866805bb0def037a1e7356e81f53d0887f07db7a28ba9d76d24",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-sprite-final-query-2/results.json",
+          "sha256": "72e5337f32d6f0dc845fd417b80bfe634ea3fd912716f4e5ec56ae9a334d7b29",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-sprite-final-surface-2/results.json",
+          "sha256": "4e951fcafd96022838d2164f0be5126b81b7d9fe21d3684b778b6b1d7455907e",
+          "cases": 1,
+          "observed": 1
+        }
+      },
+      "player": "b2eb79209b618909b6d8585715ffe583f2cb00bed64572150af8f008f8ed8d7f",
+      "publicProperties": 251
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+  "spriteInitialization": [
+    {
+      "file": "r3-sprite-shell-final-init-0.json",
+      "sha256": "4bc1a1075f5a3a7fc6a7ea8dd7222fe4de5719ee7e3e59cdb8cb90caf8b0f681",
+      "vms": 2,
+      "scopes": 234,
+      "engineHits": 0,
+      "reference": {
+        "file": "r3-direct-final-sprite-init.json",
+        "sha256": "4eeddf62d6c3948b4a36975ae157f770236b8034cefef319ffc688be5facb1b2"
+      }
+    },
+    {
+      "file": "r3-sprite-shell-final-init-1.json",
+      "sha256": "5fecbc2f77065ddc17ce0a8f82711eee8351809616eca44d29ad38e3b8b0d0a2",
+      "vms": 2,
+      "scopes": 234,
+      "engineHits": 0,
+      "reference": {
+        "file": "r3-sprite-shell-vector-reference.json",
+        "sha256": "513be6ce36feb0a7f9353bbbf88c0f4701a2cd61df05bdd5b0a8b0ec3f36962a"
+      }
+    },
+    {
+      "file": "r3-sprite-shell-new-player-old-sdk.json",
+      "sha256": "f3fc7f5c0d8335d3f75ddbd1d76926cf36eb7f6d61ed669ffbf0daec20794bb3",
+      "vms": 2,
+      "scopes": 234,
+      "engineHits": 0,
+      "reference": {
+        "file": "r3-sprite-shell-vector-reference.json",
+        "sha256": "513be6ce36feb0a7f9353bbbf88c0f4701a2cd61df05bdd5b0a8b0ec3f36962a"
+      }
+    },
+    {
+      "file": "r3-sprite-shell-old-player-new-sdk.json",
+      "sha256": "faa42a1d3a6ac76eb962921bae28269cda276270489d6cfcd19b06f71cb3d531",
+      "vms": 2,
+      "scopes": 234,
+      "engineHits": 0,
+      "reference": {
+        "file": "r3-sprite-shell-vector-reference.json",
+        "sha256": "513be6ce36feb0a7f9353bbbf88c0f4701a2cd61df05bdd5b0a8b0ec3f36962a"
+      }
+    }
+  ],
+  "route": [
+    {
+      "label": "previous",
+      "file": "r3-sprite-shell-route-previous/probe.log",
+      "sha256": "6d42ec1f89201fd72d99a892487576c0360f23e73e88cedaf80b5eef4bcd8e8b",
+      "first": 0,
+      "repeat": 0,
+      "vector": true,
+      "entity": true
+    },
+    {
+      "label": "current",
+      "file": "r3-sprite-shell-route-current/probe.log",
+      "sha256": "3f5e6a876de25e32e69e29fd22e548c951197029493443dd91bde291d8d3ffc4",
+      "first": 24,
+      "repeat": 2,
+      "vector": true,
+      "entity": true
+    }
+  ],
+  "constructTiming": {
+    "spritesPerSample": 128,
+    "samplesPerProcess": 9,
+    "rows": [
+      {
+        "label": "old",
+        "run": 1,
+        "medianMs": 22.704,
+        "file": "r3-sprite-shell-old-perf-1/timing.log",
+        "sha256": "8d4176216c97b86cbe2536cad6eb44fc668f8764cccd7f11ce762e9e9a49ab47"
+      },
+      {
+        "label": "old",
+        "run": 2,
+        "medianMs": 22.559,
+        "file": "r3-sprite-shell-old-perf-2/timing.log",
+        "sha256": "f73cf2aad590828063611d29f4d8eed34b440a32b54aa37b37b3469ae333ee76"
+      },
+      {
+        "label": "new",
+        "run": 1,
+        "medianMs": 27.611,
+        "file": "r3-sprite-shell-new-perf-1/timing.log",
+        "sha256": "f897ba769a8593d9bdca101c09ec8b6eba497b1548b10e445be928bbc29f1bf5"
+      },
+      {
+        "label": "new",
+        "run": 2,
+        "medianMs": 27.826,
+        "file": "r3-sprite-shell-new-perf-2/timing.log",
+        "sha256": "c267a9485dc9ffc95f647f5ba5823e987af66b09ec240284c2f7d21101c4a7a3"
+      }
+    ]
+  },
+  "strictCompile": {
+    "unit": "native/cocos/bindings/manual/NativeSpriteConstructor.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "file": "r3-sprite-shell-strict/sprite.log",
+    "sha256": "5967fe01799f8395370289cb4839b5a812a6bd79fcff6e17289d5d7d76141d82"
+  },
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "initialization": "CC_NATIVE_FRAME_COVERAGE=1 run-sprite-init.cjs <player> <SDK data> <output> ON [--prototype-getter]"
+  },
+  "remaining": [
+    "Sprite _ctor dispatch installation, atlas and color accessors, RenderEntity creation, fill-center binding and Component state still enter NativeNodeRuntime",
+    "The previous bootstrap metadata and borrowed primitive receivers still use the prior initializer"
+  ]
+}
