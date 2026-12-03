@@ -35,6 +35,7 @@ struct AdditionIntrinsics {
     Value concat;
     Value regexp;
     Value int32ArrayOf;
+    Value resultProjection;
     Value undefinedArgument;
     Value emptyArguments;
     Value stagedState;
@@ -43,10 +44,11 @@ struct AdditionIntrinsics {
 
 AdditionIntrinsics addition;
 const NodeAdditionAdapters *additionAdapters = nullptr;
+const WritableComponentAdapters *writableAdapters = nullptr;
 bool (*snapshotTypeError)(const char *) = nullptr;
 
 bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const Value &prototype, const Value &bind, const Value &same) {
-    Value reflect, unary, string, stringPrototype, int32Array, arrayOf;
+    Value reflect, unary, string, stringPrototype, int32Array, arrayOf, array, arrayPrototype, reduce, call, apply;
     se::HandleObject empty(se::Object::createArrayObject(0));
     se::HandleObject missing(se::Object::createArrayObject(1));
     se::HandleObject staged(se::Object::createArrayObject(1));
@@ -54,7 +56,7 @@ bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const
     if (!empty || !missing || !missing->defineOwnProperty("0", Value::Undefined) ||
         !staged || !staged->defineOwnProperty("0", Value(0)) || !cached || !cached->defineOwnProperty("0", Value(1)) ||
         !global->getProperty("Reflect", &reflect) || !reflect.isObject() ||
-        !reflect.toObject()->getProperty("get", &addition.get) ||
+        !reflect.toObject()->getProperty("get", &addition.get) || !reflect.toObject()->getProperty("apply", &apply) ||
         !reflect.toObject()->getProperty("defineProperty", &addition.define) ||
         !global->getProperty("Proxy", &addition.proxy) || !object.toObject()->getProperty("create", &addition.create) ||
         !global->getProperty("String", &string) || !string.isObject() ||
@@ -66,7 +68,11 @@ bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const
         !bind.toObject()->call({int32Array}, arrayOf.toObject(), &addition.int32ArrayOf) || !addition.int32ArrayOf.isObject() ||
         !object.toObject()->getProperty("getOwnPropertyDescriptor", &addition.describe) ||
         !prototype.toObject()->getProperty("hasOwnProperty", &addition.hasOwn) ||
-        !prototype.toObject()->getProperty("isPrototypeOf", &unary)) return false;
+        !prototype.toObject()->getProperty("isPrototypeOf", &unary) ||
+        !global->getProperty("Array", &array) || !array.isObject() ||
+        !array.toObject()->getProperty("prototype", &arrayPrototype) || !arrayPrototype.isObject() ||
+        !arrayPrototype.toObject()->getProperty("reduce", &reduce) || !bind.toObject()->getProperty("call", &call) ||
+        !createCallProjection(bind, apply, addition.get, call, addition.create, addition.proxy, reduce, addition.resultProjection)) return false;
     addition.bind = bind;
     addition.sameValue = same;
     addition.unaryTarget = unary;
@@ -183,6 +189,7 @@ bool initializeComponentMount(se::Object *prototype) {
         isUndefined.setUndefined();
         addition = {};
         additionAdapters = nullptr;
+        writableAdapters = nullptr;
         snapshotTypeError = nullptr;
     });
     // Object.prototype.valueOf applies ToObject, including the error for
@@ -606,7 +613,7 @@ bool addRequiredComponentCallback(se::State &state) {
 }
 SE_BIND_FUNC(addRequiredComponentCallback)
 
-bool createComponentCallback(const Value &callback, const Value &captures, const char *name, Value &result, uint32_t length = 1) {
+bool createComponentCallback(const Value &callback, const Value &captures, const char *name, Value &result, uint32_t length = 1, bool project = false) {
     Value handler, reader, bound, target;
     // Each callable has its own nonconstructible target and receives a VM-owned argument array.
     const se::ValueArray bindArgs{Value::Undefined, captures};
@@ -619,7 +626,14 @@ bool createComponentCallback(const Value &callback, const Value &captures, const
         (length != 1 && !target.toObject()->defineOwnProperty("length", Value(length), false, false, true))) return false;
     // The inner trap keeps the outer receiver and argument array in the VM.
     se::HandleObject invoke(se::Object::createObjectWithConstructor(addition.proxy.toObject(), {addition.unaryTarget, reader}));
-    if (!invoke || !handler.toObject()->defineOwnProperty("apply", Value(invoke))) return false;
+    if (!invoke) return false;
+    Value trap(invoke);
+    if (project) {
+        se::HandleObject projection(se::Object::createObjectWithConstructor(addition.proxy.toObject(), {trap, addition.resultProjection}));
+        if (!projection) return false;
+        trap.setObject(projection, true);
+    }
+    if (!handler.toObject()->defineOwnProperty("apply", trap)) return false;
     se::HandleObject proxy(se::Object::createObjectWithConstructor(addition.proxy.toObject(), {target, handler}));
     if (!proxy) return false;
     result.setObject(proxy, true);
@@ -1360,6 +1374,22 @@ bool snapshotRestoredComponentList(const Value &node, const ComponentSnapshotAda
     return !filtering || (ensureComponentSlot(result) && filterRestoredList(ops, adapters, result.slot));
 }
 
+namespace {
+bool editWritableComponentList(const Value &node, const Value &viewSlot, const char *edit, const Value &arguments,
+                               const WritableComponentAdapters &adapters, Value &resultSlot);
+
+bool dispatchWritableComponentEdit(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 4 || !args[0].isObject() || !args[3].isObject() || !writableAdapters) return false;
+    Value node, view, edit, arguments, result;
+    return args[0].toObject()->getArrayElement(0, &node) && args[0].toObject()->getArrayElement(1, &view) &&
+           args[0].toObject()->getArrayElement(2, &edit) && args[3].toObject()->getArrayElement(2, &arguments) &&
+           editWritableComponentList(node, view, edit.toString().c_str(), arguments, *writableAdapters, result) &&
+           projectSlotValue(addition.get, result, state.rval());
+}
+SE_BIND_FUNC(dispatchWritableComponentEdit)
+} // namespace
+
 bool getWritableComponentList(const Value &node, const WritableComponentAdapters &adapters, ComponentListResult &result) {
     ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
     bool staged = false;
@@ -1367,13 +1397,18 @@ bool getWritableComponentList(const Value &node, const WritableComponentAdapters
     if (staged) return true;
     result = {};
     if (!captureComponentCall(ops, node, "_readComponents", addition.emptyArguments, result.slot)) return false;
+    writableAdapters = &adapters;
+    se::HandleObject functions(se::Object::createPlainObject());
+    Value callback;
+    if (!functions || !functions->defineFunction("edit", _SE(dispatchWritableComponentEdit)) || !functions->getProperty("edit", &callback)) return false;
 
     const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
     for (const char *edit : {"push", "splice"}) {
-        Value object, define, method, ignored;
+        Value object, define, method, captures, ignored;
         se::HandleObject descriptor(se::Object::createPlainObject());
         se::HandleObject arguments(se::Object::createArrayObject(3));
-        if (!descriptor || !arguments || !adapters.createEdit(node, result.slot, edit, method) ||
+        if (!descriptor || !arguments || !makeArgumentArray({node, result.slot, Value(edit)}, captures) ||
+            !createComponentCallback(callback, captures, "value", method, 0, true) ||
             !descriptor->defineOwnProperty("value", method) || !ops.read(global, "Object", object) ||
             !ops.read(object, "defineProperty", define) || !copyAdditionValue(result.slot, "0", Value(arguments), "0") ||
             !arguments->defineOwnProperty("1", Value(edit)) || !arguments->defineOwnProperty("2", Value(descriptor)) ||
@@ -1422,8 +1457,6 @@ bool refreshWritableComponentList(const ComponentCalls &ops, const Value &global
     return direct ? ops.invokeWithSlots(splice, view, viewSlot, append.arguments, nullptr, ignored)
                   : ops.invokeWithSlots(invoker, splice, spliceSlot, append.arguments, nullptr, ignored);
 }
-} // namespace
-
 bool editWritableComponentList(const Value &node, const Value &viewSlot, const char *edit, const Value &arguments,
                                const WritableComponentAdapters &adapters, Value &resultSlot) {
     ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
@@ -1438,6 +1471,7 @@ bool editWritableComponentList(const Value &node, const Value &viewSlot, const c
            storeComponentState(ops, node, 0, next) && adapters.commit(node) &&
            refreshWritableComponentList(ops, global, viewSlot, next, adapters);
 }
+} // namespace
 
 } // namespace cc::bindings
 #endif

@@ -215,6 +215,12 @@ function installNodeComponentRestoreFixture(cc, mode) {
         check(stagedFailure.error === sentinel && rawStaged === undefined, 'rollback clears raw staging and retains the exception');
         const writable = call('writable-view', () => host.getWritableComponents());
         const descriptors = ['push', 'splice'].map(name => { const value = Object.getOwnPropertyDescriptor(writable, name); return [value.enumerable, value.writable, value.configurable, value.value.length, value.value.name]; });
+        for (const method of [writable.push, writable.splice]) {
+            check(Object.getPrototypeOf(method) === Function.prototype && !Object.hasOwn(method, 'prototype'), 'writable edits retain their function shape');
+            let failure;
+            try { Reflect.construct(Object, [], method); } catch (error) { failure = error; }
+            check(failure instanceof TypeError, 'writable edits are nonconstructible');
+        }
         check(call('writable-remove', () => writable.splice(1, 1))[0] === b && b.node === null && writable.length === 1, 'writable splice');
         check(call('writable-push', () => writable.push(b)) === 2 && b.node === host && writable[1] === b, 'writable push');
         results.push({ descriptors, length: writable.length });
@@ -239,6 +245,16 @@ function installNodeComponentRestoreFixture(cc, mode) {
         const invalidIndex = attempt('writable-bigint-index', () => writable.splice(wide, 1));
         check(invalidIndex.error instanceof TypeError && writable[1] === b && b.node === host,
             'Array splice rejects a BigInt index before changing the Node');
+        try {
+            Reflect.apply = function (method, receiver, args) {
+                if (method === Array.prototype.splice && args[0] === sentinel) throw sentinel;
+                return editApply(method, receiver, args);
+            };
+            check(attempt('writable-edit-raw-error', () => editApply(writable.splice, null, [sentinel])).error === sentinel &&
+                writable.length === 2 && b.node === host, 'edit throws the original value before publishing state');
+        } finally {
+            Reflect.apply = editApply;
+        }
         const savedNode = Object.getOwnPropertyDescriptor(d, 'node');
         let nodeReads = 0;
         Object.defineProperty(d, 'node', { configurable: true, get() { trace.push(++nodeReads); return nodeReads === 1 ? host : null; } });
