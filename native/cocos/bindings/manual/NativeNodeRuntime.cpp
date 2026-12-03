@@ -9337,6 +9337,16 @@ bool nodeAdditionError(Value setup, int code, Value argument = Value()) {
     return false;
 }
 bool nodeComponentClass(Value type, Value component, bool& matches) {
+    if (componentClassOperations.isObject() && type->IsFunction() && component->IsFunction()) {
+        se::Value candidate, base;
+        root(type, candidate);
+        root(component, base);
+        using Match = cc::bindings::ComponentClassMatch;
+        const auto result = cc::bindings::matchScriptComponentClass(componentClassOperations, candidate, base);
+        matches = result == Match::MATCH;
+        if (result == Match::NOT_CALLABLE) return fail("Node runtime method is not callable");
+        return result != Match::SCRIPT_ERROR;
+    }
     matches = false;
     while (truth(type)) {
         if (type->StrictEquals(component)) {
@@ -9371,8 +9381,19 @@ bool nodeAddComponent(Value setup, Value receiver, Value argument, Value& result
         }
     }
     if (argument->IsString()) {
-        if (!get(js(classRegistry), argument, type)) return false;
-        if (!truth(type)) {
+        bool found;
+        if (componentClassOperations.isObject()) {
+            // Preserve the exact script string as the registry key.
+            se::Value slot, candidate;
+            root(v8::Array::New(isolate(), &argument, 1), slot);
+            if (!cc::bindings::resolveNamedComponent(componentClassOperations, classRegistry, slot, candidate, found)) return false;
+            if (found && (!candidate.isObject() || !candidate.toObject()->isFunction())) return nodeAdditionError(setup, 3809);
+            if (found) type = js(candidate);
+        } else {
+            if (!get(js(classRegistry), argument, type)) return false;
+            found = truth(type);
+        }
+        if (!found) {
             Value frame, method;
             if (!get(js(legacy), "_RF", frame) || !dynamic(frame, "peek", {}, value)) return false;
             if (truth(value) && (!get(setup, "errorID", method) || !call(method, undefined(), {v8::Integer::New(isolate(), 3808), argument}, ignored))) return false;
