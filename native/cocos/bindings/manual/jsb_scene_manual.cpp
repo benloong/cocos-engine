@@ -38,12 +38,13 @@
 #include "jsb_scheduler.h"
 #include "jsb_systems.h"
 #if defined(CC_NATIVE_COMPONENT_API)
+    #include "2d/components/Label.h"
+    #include "2d/components/Mask.h"
+    #include "2d/components/Sprite.h"
     #include "bindings/auto/jsb_2d_auto.h"
 #endif
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include "2d/components/Graphics.h"
-    #include "2d/components/Label.h"
-    #include "2d/components/Mask.h"
     #include "2d/framework/UIOpacity.h"
     #include "core/component/ComponentScheduler.h"
     #include "core/component/NodeActivator.h"
@@ -980,6 +981,67 @@ cc::Component *cc::bindings::boundComponent(const se::Value &value) {
         cls != __jsb_cc_ToggleContainer_class) return nullptr;
     return static_cast<cc::Component *>(obj->getPrivateData());
 }
+
+bool cc::bindings::getComponentBindingInfo(const se::Value &receiver, se::Value &result) {
+    auto *component = boundComponent(receiver);
+    if (!component) {
+        result.setUndefined();
+        return true;
+    }
+#if defined(CC_NATIVE_DIRECTOR)
+    if (!rememberNativeComponentOwner(component, receiver.toObject())) return false;
+#endif
+    se::HandleObject info(se::Object::createPlainObject());
+    info->setProperty("id", se::Value(component->getComponentId()));
+#if defined(CC_NATIVE_DIRECTOR)
+    if (auto *button = cc::Component::cast<cc::Button>(component)) {
+        static_assert(sizeof(cc::Color) == 4);
+        auto *state = button->getColorState();
+        state->addRef();
+        auto *buffer = se::Object::createExternalArrayBufferObject(
+            state->values.data(), sizeof(state->values),
+            [](void *, size_t, void *data) { static_cast<cc::Button::ColorState *>(data)->release(); }, state);
+        if (!buffer) {
+            state->release();
+            return false;
+        }
+        info->setProperty("colors", se::Value(buffer));
+        buffer->decRef();
+    }
+    if (auto *widget = cc::Component::cast<cc::Widget>(component)) {
+        auto *state = widget->getAlignmentState();
+        state->addRef();
+        auto *buffer = se::Object::createExternalArrayBufferObject(
+            state->values, sizeof(state->values),
+            [](void *, size_t, void *data) { static_cast<cc::Widget::AlignmentState *>(data)->release(); }, state);
+        if (!buffer) {
+            state->release();
+            return false;
+        }
+        info->setProperty("alignment", se::Value(buffer));
+        buffer->decRef();
+    }
+#endif
+    if (auto *renderer = cc::Component::cast<cc::UIRenderer>(component)) {
+        auto *mask = cc::Component::cast<cc::Mask>(renderer);
+        if (auto *view = mask ? mask->getGraphicsEntity() : renderer->getRenderEntity()) {
+            se::Value entity;
+            native_ptr_to_seval(view, &entity);
+            info->setProperty("entity", entity);
+        }
+        if (auto *sprite = cc::Component::cast<cc::Sprite>(renderer)) {
+            info->setProperty("sizeMode", se::Value(sprite->getSizeMode()));
+            info->setProperty("type", se::Value(sprite->getType()));
+            info->setProperty("fillType", se::Value(sprite->getFillType()));
+            info->setProperty("fillStart", se::Value(sprite->getFillStart()));
+            info->setProperty("fillRange", se::Value(sprite->getFillRange()));
+            info->setProperty("priority", se::Value(sprite->getPriority()));
+        }
+        if (auto *label = cc::Component::cast<cc::Label>(renderer)) info->setProperty("cacheMode", se::Value(label->getCacheMode()));
+    }
+    result.setObject(info);
+    return true;
+}
 #endif
 
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
@@ -1813,66 +1875,6 @@ bool componentFlags(se::State &s) {
 }
 SE_BIND_FUNC(componentFlags)
 
-bool componentBindingInfo(se::State &s) {
-    if (s.args().size() != 1) return false;
-    auto *component = boundComponent(s.args()[0]);
-    if (!component) return true;
-    #if defined(CC_NATIVE_DIRECTOR)
-    if (!cc::bindings::rememberNativeComponentOwner(component, s.args()[0].toObject())) return false;
-    #endif
-    se::HandleObject info(se::Object::createPlainObject());
-    info->setProperty("id", se::Value(component->getComponentId()));
-    #if defined(CC_NATIVE_DIRECTOR)
-    if (auto *button = cc::Component::cast<cc::Button>(component)) {
-        static_assert(sizeof(cc::Color) == 4);
-        auto *state = button->getColorState();
-        state->addRef();
-        auto *buffer = se::Object::createExternalArrayBufferObject(
-            state->values.data(), sizeof(state->values),
-            [](void *, size_t, void *data) { static_cast<cc::Button::ColorState *>(data)->release(); }, state);
-        if (!buffer) {
-            state->release();
-            return false;
-        }
-        info->setProperty("colors", se::Value(buffer));
-        buffer->decRef();
-    }
-    if (auto *widget = cc::Component::cast<cc::Widget>(component)) {
-        auto *state = widget->getAlignmentState();
-        state->addRef();
-        auto *buffer = se::Object::createExternalArrayBufferObject(
-            state->values, sizeof(state->values),
-            [](void *, size_t, void *data) { static_cast<cc::Widget::AlignmentState *>(data)->release(); }, state);
-        if (!buffer) {
-            state->release();
-            return false;
-        }
-        info->setProperty("alignment", se::Value(buffer));
-        buffer->decRef();
-    }
-    #endif
-    if (auto *renderer = cc::Component::cast<cc::UIRenderer>(component)) {
-        auto *mask = cc::Component::cast<cc::Mask>(renderer);
-        if (auto *view = mask ? mask->getGraphicsEntity() : renderer->getRenderEntity()) {
-            se::Value entity;
-            native_ptr_to_seval(view, &entity);
-            info->setProperty("entity", entity);
-        }
-        if (auto *sprite = cc::Component::cast<cc::Sprite>(renderer)) {
-            info->setProperty("sizeMode", se::Value(sprite->getSizeMode()));
-            info->setProperty("type", se::Value(sprite->getType()));
-            info->setProperty("fillType", se::Value(sprite->getFillType()));
-            info->setProperty("fillStart", se::Value(sprite->getFillStart()));
-            info->setProperty("fillRange", se::Value(sprite->getFillRange()));
-            info->setProperty("priority", se::Value(sprite->getPriority()));
-        }
-        if (auto *label = cc::Component::cast<cc::Label>(renderer)) info->setProperty("cacheMode", se::Value(label->getCacheMode()));
-    }
-    s.rval().setObject(info);
-    return true;
-}
-SE_BIND_FUNC(componentBindingInfo)
-
 template <class T>
 bool createBoundComponent(se::State &s) {
     auto *component = cc::Component::create<T>();
@@ -2037,6 +2039,13 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     obj->getProperty("jsb", &jsbVal);
     se::Value nodeVal;
     jsbVal.toObject()->getProperty("Node", &nodeVal);
+#if defined(CC_NATIVE_COMPONENT_API)
+    // Static functions generated on the class template acquire the property name.
+    // Keep the descriptor of the existing anonymous function used by older SDKs.
+    se::Value infoMethod;
+    if (!nodeVal.toObject()->getProperty("_componentBindingInfo", &infoMethod) || !infoMethod.isObject() ||
+        !infoMethod.toObject()->defineOwnProperty("name", se::Value(""), false, false, true)) return false;
+#endif
 #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8 && !defined(CC_NATIVE_DIRECTOR)
     if (!register_legacy_node_queries(nodeVal.toObject())) return false;
 #endif
@@ -2147,10 +2156,9 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     nodeVal.toObject()->defineFunction("_componentFlags", _SE(componentFlags));
     nodeVal.toObject()->defineFunction("_createUIComponent", _SE(createUIComponent));
     nodeVal.toObject()->defineFunction("_createSpriteComponent", _SE(createSpriteComponent));
-    nodeVal.toObject()->defineFunction("_componentBindingInfo", _SE(componentBindingInfo));
     __jsb_cc_Node_proto->defineFunction("_destroyNode", _SE(destroyNode));
     #if defined(CC_NATIVE_DIRECTOR)
-    if (!register_native_node_runtime_method(nodeVal.toObject(), "_componentBindingInfo", componentBindingInfo) || !register_native_node_runtime_method(nodeVal.toObject(), "_componentFlags", componentFlags) || !register_native_node_runtime_method(nodeVal.toObject(), "_componentActivation", componentActivation)) return false;
+    if (!register_native_node_runtime_method(nodeVal.toObject(), "_componentFlags", componentFlags) || !register_native_node_runtime_method(nodeVal.toObject(), "_componentActivation", componentActivation)) return false;
     if (!register_native_node_runtime_method(nodeVal.toObject(), "_requestDestruction", requestDestruction)) return false;
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_destroyNode", destroyNode, true)) return false;
     #endif

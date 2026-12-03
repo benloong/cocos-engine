@@ -754,6 +754,9 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
     if (!cc::bindings::mountComponent(arg1, *arg2, arg3, attached)) return false;
     s.rval().setBoolean(attached);
 }
+%exception cc::Node::_componentBindingInfo {
+    return cc::bindings::getComponentBindingInfo(s.args()[0], s.rval());
+}
 %define CC_NODE_QUERY(Method, Implementation)
 %exception cc::Node::Method {
     const auto &query = s.args();
@@ -795,6 +798,7 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
 }
 %extend cc::Node {
     static cc::ScriptComponent *_createScriptComponent(const ccstd::string &scriptClassId, int32_t scriptOrder);
+    static void _componentBindingInfo(const se::Value &receiver);
     static void _findComponents(const se::Value &intrinsics, const se::Value &node, const se::Value &type, const se::Value &output = se::Value::Undefined);
     static void _findComponents(const se::Value &intrinsics, bool descendants, const se::Value &target, const se::Value &receiver, const se::Value &arguments);
     static void _findComponent(const se::Value &intrinsics, const se::Value &node, const se::Value &type);

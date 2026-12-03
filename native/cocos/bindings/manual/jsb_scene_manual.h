@@ -38,6 +38,7 @@ class Component;
 class Node;
 namespace bindings {
 Component *boundComponent(const se::Value &value);
+bool getComponentBindingInfo(const se::Value &receiver, se::Value &result);
 bool mountComponent(Node *node, const se::Value &receiver, int32_t hooks, bool &attached);
 } // namespace bindings
 } // namespace cc
