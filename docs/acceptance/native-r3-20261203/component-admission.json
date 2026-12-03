@@ -1,0 +1,171 @@
+{
+  "product": "a55ade576db137554ec9ca354ea0a129d2c67fac",
+  "baseline": "9c03708f6a25bd436509c63642b4a83a42434e1d",
+  "fixture": {
+    "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "b56bc4fd051f7c35d5e0dad9e95781a8fc656d15f554c1be17164b8afb072fcf",
+    "extension": "native\\tests\\2d-poc\\ccobject-component-admission-fixture.js",
+    "extensionSHA256": "a9fcb90c3d20df4fd6e5077fadcecee106d8b9639aec032bff167fbaa3cb372e"
+  },
+  "runner": "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <fresh-output> <build>/native-2d-m6-gpu.exe <data> [--extension=<fixture>]",
+  "sdkOptions": "generated-node-queries.json#nativeSDK.options",
+  "sdk": "e7027042ca88e402e07cca69d8566d76c2abd3763c8b97efef10e69679031cf4",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "player": "7d2c6fb026d0baff37719f49fd87a3ae44204baa2000acbb62146cc57aee32db",
+      "admission": {
+        "sample": "r3-admission-check-0",
+        "reference": "r3-admission-before-0",
+        "sampleSha256": "148b9d56d699f205a97256fc563770d7efaed2a01241d9e808724ce03441e85e",
+        "referenceSha256": "da311d1dd15f946e72091162bf70785420ad2b9f98c1c8aa6ce6f29ca7b69e52",
+        "casesCompared": 1,
+        "unavailable": 0
+      },
+      "query": {
+        "sample": "r3-admission-query-0",
+        "reference": "r3-public-first-web",
+        "sampleSha256": "4f0f1dfc36725a34824da7a8a919d4b7b7f5e8c0dafe9388121a211b5f5e1635",
+        "referenceSha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2",
+        "casesCompared": 12,
+        "unavailable": 0
+      },
+      "generated": {
+        "sample": "r3-admission-gen-0",
+        "reference": "r3-owner-gc-gen-0",
+        "sampleSha256": "fb9418118ee9d229923cda15720c4428405b278d868d10ac2d97ebaca6f20e86",
+        "referenceSha256": "9154057d692e95aa4e5db2a23cf2a4153db39626463a0eb0cd1b8b80ebb5e867",
+        "casesCompared": 4,
+        "unavailable": 0
+      },
+      "surface": {
+        "sample": "r3-admission-surface-0",
+        "reference": "r3-owner-gc-surface-0",
+        "sampleSha256": "fee39e43a48936939afdf57c09700e534262fd1323abc10c99e85840428097a1",
+        "referenceSha256": "8a10595c68f95e6d7ae85b3f4d1b648d6a0b78f8bee31a40ebcfdc770199810b",
+        "casesCompared": 1,
+        "unavailable": 0
+      },
+      "lifecycle": {
+        "sample": "r3-admission-full-0",
+        "reference": "r3-owner-gc-full-0",
+        "sampleSha256": "c40eb2916b7605babcd2713add2b334f11eda87303bcf01be4815bccfca2df43",
+        "referenceSha256": "c9b506fc227a9b0eb5868e79386ef45607b458537971a384909bef6477a65db8",
+        "casesCompared": 72,
+        "unavailable": 3
+      }
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "player": "e31c67bb797a21a167b88c0bbe44431a5fe2d88e2acd2a785b90d05c6d56df45",
+      "admission": {
+        "sample": "r3-admission-check-1",
+        "reference": "r3-admission-before-1",
+        "sampleSha256": "74a8e8802bce2fb1d6ef2df02fad054e7fd14909c01ec8fac49ad5bb712f9561",
+        "referenceSha256": "8f88b5cd612c0eb139d03500f188fc8b7cc7599475c7ed27f1413da8766aa895",
+        "casesCompared": 1,
+        "unavailable": 0
+      },
+      "query": {
+        "sample": "r3-admission-query-1",
+        "reference": "r3-public-first-web",
+        "sampleSha256": "2738693f126c02707080e63354baf2f97b433f9e054e299c06b1fe55d315957d",
+        "referenceSha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2",
+        "casesCompared": 12,
+        "unavailable": 0
+      },
+      "generated": {
+        "sample": "r3-admission-gen-1",
+        "reference": "r3-owner-gc-gen-1",
+        "sampleSha256": "4a9e8f75004839e44c4a1136a2d41cac7bf06ed5d24f99788569b31589596c2b",
+        "referenceSha256": "336d87ef1328d873a17abb6c1f3923d73aafc3986f2946990de91f672739973f",
+        "casesCompared": 4,
+        "unavailable": 0
+      },
+      "surface": {
+        "sample": "r3-admission-surface-1",
+        "reference": "r3-owner-gc-surface-1",
+        "sampleSha256": "edb6ca25f7b10c4f75cfc1f561c78c37d0daa3ab2217cef52af17d8b28d2e2b9",
+        "referenceSha256": "030aa3518d6bda546f13709ab6c073fb804eb0a7063caa9660d4b80c89631284",
+        "casesCompared": 1,
+        "unavailable": 0
+      },
+      "lifecycle": {
+        "sample": "r3-admission-full-1",
+        "reference": "r3-owner-gc-full-1",
+        "sampleSha256": "e7c96cc5f31c585c11fc2385261aa031f0082e02cd680b789dfc7541a5754757",
+        "referenceSha256": "279380d1bc846b6df7153404cce3079fb474efa509034113fdb77f0e007b8c02",
+        "casesCompared": 72,
+        "unavailable": 3
+      }
+    },
+    {
+      "build": "frame-probe-release",
+      "player": "1e66528c319600606643697870b216306d6d6e4e756652bd86131b40fd9337dc",
+      "admission": {
+        "sample": "r3-admission-check-2",
+        "reference": "r3-admission-before-2",
+        "sampleSha256": "a238e86294ff92fdb02ec6f0e3848a285f739e706381bd93ab891da9ecfd4ed9",
+        "referenceSha256": "407529b7a9093aef8ecc06cde2a23f19d6c8c00e3f401199903e6e0e0147f42e",
+        "casesCompared": 1,
+        "unavailable": 0
+      },
+      "query": {
+        "sample": "r3-admission-query-2",
+        "reference": "r3-public-first-web",
+        "sampleSha256": "af5b2403f55c1fb5711c11cf5a04ca310ddd2fa40967f514844683cbdd758ea7",
+        "referenceSha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2",
+        "casesCompared": 12,
+        "unavailable": 0
+      },
+      "generated": {
+        "sample": "r3-admission-gen-2",
+        "reference": "r3-owner-gc-gen-2",
+        "sampleSha256": "26356cf7804d496dd65a74603ff3b17c883f56a5b1350e133d8e83e6cbcf4d27",
+        "referenceSha256": "46991a8f042aa7bb8bf15eeb53450fe35881df7768f8528a7f50126fa1a86234",
+        "casesCompared": 1,
+        "unavailable": 0
+      },
+      "surface": {
+        "sample": "r3-admission-surface-2",
+        "reference": "r3-owner-gc-surface-2",
+        "sampleSha256": "530668bd894eb659b5963dc9993ae0824acc26d198333459ea882fc689c3f584",
+        "referenceSha256": "5e6592a9e42786dfdb96a4c27e4e7f991531b689010d26fb0911721b30326965",
+        "casesCompared": 1,
+        "unavailable": 0
+      }
+    }
+  ],
+  "enabledCase": {
+    "case": "native-component-admission",
+    "status": "observed",
+    "states": {
+      "direct": [
+        true,
+        "Derived cannot extend native cc.Sprite. Use composition with node.getComponent(Sprite)."
+      ],
+      "mount": [
+        true,
+        "Derived cannot extend native cc.Sprite. Use composition with node.getComponent(Sprite)."
+      ],
+      "register": [
+        true,
+        "Derived cannot extend native cc.Sprite. Use composition with node.getComponent(Sprite)."
+      ],
+      "registered": false,
+      "slotsAfterReject": 0,
+      "matcher": "original",
+      "slotsAfterFailure": 0,
+      "recovered": true
+    },
+    "trace": [
+      "prototype",
+      "matcher",
+      [
+        true,
+        1,
+        true
+      ]
+    ]
+  }
+}
