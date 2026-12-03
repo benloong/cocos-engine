@@ -72,9 +72,13 @@ using namespace cc;
 
 #ifdef CC_SWIG_COMPONENT_RUNTIME
 %{
+#include "bindings/manual/jsb_scene_manual.h"
 #include "core/component/ScriptComponent.h"
 static cc::ScriptComponent *cc_Node__createScriptComponent(const ccstd::string &classId, int32_t order) {
     return cc::Component::create<cc::ScriptComponent>(classId, 0, order);
+}
+static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver) {
+    return node->removeComponent(cc::bindings::boundComponent(receiver));
 }
 %}
 #endif
@@ -757,6 +761,7 @@ static cc::ScriptComponent *cc_Node__createScriptComponent(const ccstd::string &
 %extend cc::Node {
     static cc::ScriptComponent *_createScriptComponent(const ccstd::string &scriptClassId, int32_t scriptOrder);
     void _readComponents(const se::Value &cachedVersion = se::Value::Undefined);
+    bool _unmountComponent(const se::Value &receiver);
 }
 #endif
 %include "core/scene-graph/Node.h"

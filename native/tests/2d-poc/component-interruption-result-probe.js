@@ -35,6 +35,12 @@
         const second = jsb.Node._createScriptComponent('InterruptB', 0);
         check(owner._mountComponent(first, 16 | 32) && owner._mountComponent(second, 16 | 32), 'mount interruption targets');
         const mounted = owner._readComponents(empty.version);
+        const other = new jsb.Node('foreign owner');
+        check(!owner._unmountComponent(null) && !owner._unmountComponent({}) && !owner._unmountComponent(other)
+            && !other._unmountComponent(first), 'unmount rejects foreign and unbound receivers');
+        const transient = jsb.Node._createScriptComponent('Transient', 0);
+        check(other._mountComponent(transient, 0) && other._unmountComponent(transient)
+            && !other._unmountComponent(transient) && other._readComponents().length === 0, 'unmount removes exactly once');
         check(mounted.length === 2 && mounted[0] === first && mounted[1] === second, 'version miss returns the mounted receivers');
         mounted.reverse();
         check(owner._readComponents(undefined)[0] === first && owner._readComponents(mounted.version) === undefined, 'snapshot edits leave Node order and version intact');

@@ -37,12 +37,14 @@
 #include "jsb_pointer_dispatcher.h"
 #include "jsb_scheduler.h"
 #include "jsb_systems.h"
+#if defined(CC_NATIVE_COMPONENT_API)
+    #include "bindings/auto/jsb_2d_auto.h"
+#endif
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include "2d/components/Graphics.h"
     #include "2d/components/Label.h"
     #include "2d/components/Mask.h"
     #include "2d/framework/UIOpacity.h"
-    #include "bindings/auto/jsb_2d_auto.h"
     #include "core/component/ComponentScheduler.h"
     #include "core/component/NodeActivator.h"
     #include "core/component/ScriptComponent.h"
@@ -964,15 +966,12 @@ static bool js_assets_MaterialInstance_registerListeners(se::State &s) // NOLINT
 }
 SE_BIND_FUNC(js_assets_MaterialInstance_registerListeners) // NOLINT(readability-identifier-naming)
 
-#if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-namespace {
-// A native-owned node may survive collection of its own JS wrapper.
-ccstd::unordered_map<const cc::Component *, se::Value> mountedReceivers;
-
-cc::Component *boundComponent(const se::Value &value) {
+#if defined(CC_NATIVE_COMPONENT_API)
+cc::Component *cc::bindings::boundComponent(const se::Value &value) {
     if (!value.isObject()) return nullptr;
     auto *obj = value.toObject();
     const auto *cls = obj->_getClass();
+    if (!cls) return nullptr;
     if (cls != __jsb_cc_Component_class && cls != __jsb_cc_Sprite_class && cls != __jsb_cc_UITransform_class &&
         cls != __jsb_cc_UIOpacity_class && cls != __jsb_cc_Graphics_class && cls != __jsb_cc_Label_class &&
         cls != __jsb_cc_Mask_class && cls != __jsb_cc_RichText_class && cls != __jsb_cc_RenderRoot2D_class &&
@@ -981,6 +980,13 @@ cc::Component *boundComponent(const se::Value &value) {
         cls != __jsb_cc_ToggleContainer_class) return nullptr;
     return static_cast<cc::Component *>(obj->getPrivateData());
 }
+#endif
+
+#if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+namespace {
+using cc::bindings::boundComponent;
+// A native-owned node may survive collection of its own JS wrapper.
+ccstd::unordered_map<const cc::Component *, se::Value> mountedReceivers;
 
     #if defined(CC_NATIVE_DIRECTOR)
 bool componentReceiver(se::Object *object) {
@@ -1933,16 +1939,6 @@ bool mountComponent(se::State &s) {
 }
 SE_BIND_FUNC(mountComponent)
 
-bool unmountComponent(se::State &s) {
-    auto *node = static_cast<cc::Node *>(s.nativeThisObject());
-    if (!node || s.args().size() != 1) return false;
-    auto *component = boundComponent(s.args()[0]);
-    const bool removed = node->removeComponent(component);
-    s.rval().setBoolean(removed);
-    return true;
-}
-SE_BIND_FUNC(unmountComponent)
-
 } // namespace
 
     #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
@@ -2157,7 +2153,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     nodeVal.toObject()->defineFunction("_componentBindingInfo", _SE(componentBindingInfo));
     __jsb_cc_Node_proto->defineFunction("_destroyNode", _SE(destroyNode));
     __jsb_cc_Node_proto->defineFunction("_mountComponent", _SE(mountComponent));
-    __jsb_cc_Node_proto->defineFunction("_unmountComponent", _SE(unmountComponent));
     #if defined(CC_NATIVE_DIRECTOR)
     if (!register_native_node_runtime_method(nodeVal.toObject(), "_componentBindingInfo", componentBindingInfo) || !register_native_node_runtime_method(nodeVal.toObject(), "_componentFlags", componentFlags) || !register_native_node_runtime_method(nodeVal.toObject(), "_componentActivation", componentActivation)) return false;
     if (!register_native_node_runtime_method(nodeVal.toObject(), "_requestDestruction", requestDestruction)) return false;

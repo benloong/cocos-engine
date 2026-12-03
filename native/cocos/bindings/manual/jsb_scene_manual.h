@@ -31,3 +31,12 @@ class Object;
 }
 
 bool register_all_scene_manual(se::Object *obj);
+
+#if defined(CC_NATIVE_COMPONENT_API)
+namespace cc {
+class Component;
+namespace bindings {
+Component *boundComponent(const se::Value &value);
+} // namespace bindings
+} // namespace cc
+#endif
