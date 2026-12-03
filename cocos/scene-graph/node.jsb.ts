@@ -756,25 +756,7 @@ nodeProto._onLightProbeBakingChanged = function () {
 
 // Static functions.
 
-const findInView = NodeCls._findComponent;
-const findAllInView = NodeCls._findComponents;
-const generatedComponentQueries = typeof findInView === 'function' && typeof findAllInView === 'function';
-// These operations preserve JS class matching, user accessors and thrown values.
-const queryOperations = {
-    view: (node: { _components: Component[] }) => node._components,
-    matches (view: ArrayLike<Component>, index: number, type: typeof Component, match: { value?: Component }): boolean {
-        const value = view[index];
-        if (!(value instanceof type)) return false;
-        match.value = value;
-        return true;
-    },
-    hasIndex: (view: ArrayLike<Component>, index: number) => index < view.length,
-    append: (output: Component[], match: { value: Component }) => output.push(match.value),
-};
-NodeCls._findComponent = generatedComponentQueries ? function (node, constructor) {
-    const match = findInView(queryOperations, node, constructor);
-    return match === null ? null : match.value;
-} : function (node, constructor) {
+NodeCls._findComponent = function (node, constructor) {
     const cls = constructor;
     const comps = node._components;
     if (!nativeComponentAPI && cls._sealed) {
@@ -795,7 +777,7 @@ NodeCls._findComponent = generatedComponentQueries ? function (node, constructor
     return null;
 };
 
-NodeCls._findComponents = generatedComponentQueries ? findAllInView.bind(null, queryOperations) : function (node, constructor, components) {
+NodeCls._findComponents = function (node, constructor, components) {
     const cls = constructor;
     const comps = node._components;
     if (!nativeComponentAPI && cls._sealed) {
@@ -815,7 +797,7 @@ NodeCls._findComponents = generatedComponentQueries ? findAllInView.bind(null, q
     }
 };
 
-if (!generatedComponentQueries && !nativeNodeEvents && runtimeSetup?.length === 0) {
+if (!nativeNodeEvents && runtimeSetup?.length === 0) {
     runtimeSetup(undefined, { legacyNodeQueries: {
         type: NodeCls, descriptors: Object.getOwnPropertyDescriptors(NodeCls), nativeComponentAPI,
     } });
@@ -1826,7 +1808,7 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
             mask: Object.getOwnPropertyDescriptor(nodeProto, '_eventMask'),
             nodeCtor: Object.getOwnPropertyDescriptor(nodeProto, '_ctor'),
             children: Object.getOwnPropertyDescriptor(nodeProto, '_children'),
-            nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction, generatedComponentQueries,
+            nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction,
                 runtimeViews: true,
                 componentsView: { cache: publicComponentViews, native: nativeComponentAPI },
                 worldPosition: { vector: Vec3, buffer: _tempFloatArray },
