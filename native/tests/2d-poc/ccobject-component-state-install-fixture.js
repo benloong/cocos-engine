@@ -90,6 +90,10 @@ runCCObjectLifecycleCase = function (cc, name) {
             else Reflect.deleteProperty(Symbol.prototype, 'call');
         }
         const detached = new StateProbe();
+        const mountedGetter = describe(member, 'node').get;
+        const detachedGetter = describe(detached, 'node').get;
+        defineOne(mountedGetter, 'probeField', { value: raw, configurable: true });
+        states.independentGetters = mountedGetter !== detachedGetter && !Object.hasOwn(detachedGetter, 'probeField');
         detached.node = raw;
         states.restoredSymbol = detached.node === raw;
         detached.node = coerced;
@@ -122,6 +126,17 @@ runCCObjectLifecycleCase = function (cc, name) {
             defineOne(native, 'isEnabled', { ...enabledMethod, value () { return coerced; } });
             states.rawLocalEnabled = member._enabled === coerced;
             states.rawEffectiveEnabled = member.enabled === coerced;
+            const localGetter = describe(member, '_enabled').get;
+            defineOne(native, 'isEnabled', { ...enabledMethod, value () {
+                return this === globalThis ? this : Symbol.prototype.valueOf.call(this);
+            } });
+            states.borrowedSymbolReceiver = Reflect.apply(localGetter, raw, []) === raw;
+            states.borrowedNullReceiver = Reflect.apply(localGetter, null, []) === globalThis;
+            try {
+                Reflect.construct(localGetter, []);
+            } catch (error) {
+                states.getterIsNonconstructible = error instanceof TypeError;
+            }
         } finally {
             defineOne(native, 'isEnabled', enabledMethod);
         }

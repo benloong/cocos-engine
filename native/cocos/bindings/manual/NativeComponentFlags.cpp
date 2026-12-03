@@ -2,6 +2,7 @@
 #include "bindings/manual/NativeComponentFlags.h"
 
 #if defined(CC_NATIVE_COMPONENT_API)
+    #include <array>
     #include "bindings/manual/jsb_scene_manual.h"
     #include "core/component/Component.h"
 
@@ -23,6 +24,12 @@ struct ComponentGetter {
     se::Value generated;
     se::Value lookupOwner;
     se::Value reader;
+};
+
+struct StateGetterHandler {
+    se::Value state;
+    se::Value native;
+    se::Value handler;
 };
 
 struct FlagAccessors {
@@ -60,6 +67,13 @@ struct FlagAccessors {
     se::Value setterTarget;
     se::Value getterHandler;
     se::Value setterHandler;
+    se::Value prepareGetter;
+    se::Value projectionHandler;
+    se::Value raiseTypeError;
+    std::array<StateGetterHandler, 4> stateGetterHandlers;
+    se::Value trueProjection;
+    se::Value falseProjection;
+    se::Value nullProjection;
     se::Value setters;
     se::Value localEnabledGetters;
     se::Value weakGet;
@@ -269,6 +283,150 @@ bool capturePropertyFromSlot(const Value &ownerSlot, const char *name, Value &sl
            accessors.captureValue.toObject()->call({reader}, nullptr, &slot);
 }
 
+bool copyArgument(const Value &source, const char *from, const Value &target, const char *to) {
+    Value descriptor, defined;
+    return accessors.descriptor.toObject()->call({source, Value(from)}, nullptr, &descriptor) &&
+           accessors.reflectDefine.toObject()->call({target, Value(to), descriptor}, nullptr, &defined) &&
+           defined.isBoolean() && defined.toBoolean();
+}
+
+bool raiseAccessorTypeError(const char *message) {
+    return accessors.raiseTypeError.toObject()->call({Value(message)}, nullptr);
+}
+
+bool readAccessorReceiver(const Value &arguments, Value &receiver) {
+    if (!arguments.toObject()->getArrayElement(1, &receiver)) return false;
+    if (receiver.isObject()) return true;
+    // Native callbacks historically use the global object for nullish this
+    // values and box other primitives. Read the original value from the VM.
+    bool useGlobal = receiver.isNull();
+    se::HandleObject slot(se::Object::createArrayObject(1));
+    if (!slot || !copyArgument(arguments, "1", Value(slot), "0")) return false;
+    if (receiver.isUndefined()) {
+        Value absent;
+        if (!accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, Value(slot)}, nullptr, &absent) ||
+            !absent.isBoolean()) return false;
+        useGlobal = absent.toBoolean();
+    }
+    if (useGlobal) {
+        receiver.setObject(se::ScriptEngine::getInstance()->getGlobalObject());
+        return true;
+    }
+    return accessors.reflectApply.toObject()->call({accessors.box, Value::Undefined, Value(slot)}, nullptr, &receiver) && receiver.isObject();
+}
+
+bool projectStateGetter(ComponentAccessorValue &value, Value &result) {
+    if (!value.captured) {
+        if (value.value.isBoolean() && accessors.trueProjection.isObject()) {
+            result = value.value.toBoolean() ? accessors.trueProjection : accessors.falseProjection;
+            return true;
+        }
+        if (value.value.isNull() && accessors.nullProjection.isObject()) {
+            result = accessors.nullProjection;
+            return true;
+        }
+        se::HandleObject slot(se::Object::createArrayObject(1));
+        if (!slot || !slot->defineOwnProperty("0", value.value)) return false;
+        value.value.setObject(slot, true);
+    }
+    se::HandleObject readArgs(se::Object::createArrayObject(2));
+    se::HandleObject record(se::Object::createArrayObject(3));
+    if (!readArgs || !record || !readArgs->defineOwnProperty("0", value.value) || !readArgs->defineOwnProperty("1", Value("0")) ||
+        !record->defineOwnProperty("0", accessors.reflectGet) || !record->defineOwnProperty("1", Value::Undefined) ||
+        !record->defineOwnProperty("2", Value(readArgs))) return false;
+    result.setObject(record, true);
+    return true;
+}
+
+bool prepareStateGetter(se::State &s) {
+    using Property = ComponentStateProperty;
+    const auto &args = s.args();
+    if (args.size() != 4 || !args[0].isObject() || !args[3].isObject()) return false;
+    auto *packet = args[0].toObject();
+    Value receiver, kind, native, state;
+    if (!readAccessorReceiver(args[3], receiver) || !packet->getProperty("kind", &kind) ||
+        !packet->getProperty("native", &native) || !packet->getProperty("state", &state)) return false;
+    ComponentAccessorValue value;
+    switch (static_cast<Property>(kind.toUint32())) {
+        case Property::NODE:
+            if (!getComponentNode(state, native, receiver, value, raiseAccessorTypeError)) return false;
+            break;
+        case Property::LOCAL_ENABLED:
+            if (!getLocalComponentEnabled(native, receiver, value, raiseAccessorTypeError)) return false;
+            break;
+        case Property::ENABLED:
+            if (!getComponentEnabled(receiver, false, value, raiseAccessorTypeError)) return false;
+            break;
+        case Property::OBJECT_FLAGS:
+            return false;
+    }
+    // Return an invocation record. Reflect.get then projects the raw result
+    // inside the VM, including symbols and BigInts wider than se::Value.
+    return projectStateGetter(value, s.rval());
+}
+SE_BIND_FUNC(prepareStateGetter)
+
+bool initializeGetterProjection(const Value &arrayPrototype) {
+    Value reduce, invoke, handler, steps, reducer, trap;
+    if (!getFunction(arrayPrototype.toObject(), "reduce", reduce) ||
+        !accessors.bind.toObject()->call({Value::Undefined, accessors.reflectApply, Value::Undefined}, accessors.reflectApply.toObject(), &invoke) ||
+        !bindTarget(invoke, handler) || !bindTarget(accessors.reflectGet, steps) ||
+        !steps.toObject()->defineOwnProperty("length", Value(2), false, false, true) ||
+        !steps.toObject()->defineOwnProperty("0", Value(0)) || !steps.toObject()->defineOwnProperty("1", Value(1)) ||
+        !accessors.bind.toObject()->call({reduce}, accessors.callFunction.toObject(), &reducer) ||
+        !accessors.create.toObject()->call({Value::Null}, nullptr, &trap) || !trap.toObject()->defineOwnProperty("apply", reducer)) return false;
+    se::HandleObject apply(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {steps, trap}));
+    if (!apply || !handler.toObject()->defineOwnProperty("apply", Value(apply))) return false;
+    // The reducer applies the preparation record, then its returned record.
+    // Both steps run inside the VM, with no script trampoline per access.
+    accessors.projectionHandler = handler;
+    se::HandleObject functions(se::Object::createPlainObject());
+    ComponentAccessorValue yes{Value(true)}, no{Value(false)}, null{Value::Null};
+    Value trueProjection, falseProjection;
+    if (!functions || !functions->defineFunction("prepare", _SE(prepareStateGetter)) ||
+        !getFunction(functions, "prepare", accessors.prepareGetter) || !projectStateGetter(yes, trueProjection) ||
+        !projectStateGetter(no, falseProjection) || !projectStateGetter(null, accessors.nullProjection)) return false;
+    accessors.trueProjection = trueProjection;
+    accessors.falseProjection = falseProjection;
+    constexpr char raise[] = "((TypeError) => message => { throw new TypeError(message); })(TypeError)";
+    return se::ScriptEngine::getInstance()->evalString(raise, 0, &accessors.raiseTypeError, "jsb/component-accessor-error.js");
+}
+
+bool createStateGetterHandler(ComponentStateProperty kind, const Value &state, const Value &native, Value &handler) {
+    se::HandleObject packet(se::Object::createPlainObject());
+    Value call, trap;
+    if (!packet || !packet->defineOwnProperty("kind", Value(static_cast<uint32_t>(kind))) ||
+        !packet->defineOwnProperty("native", native) || !packet->defineOwnProperty("state", state) ||
+        !accessors.bind.toObject()->call({Value::Undefined, Value(packet)}, accessors.prepareGetter.toObject(), &call) ||
+        !accessors.create.toObject()->call({Value::Null}, nullptr, &trap) || !trap.toObject()->defineOwnProperty("apply", call)) return false;
+    // A nested Proxy delivers the original argument array to the se callback.
+    se::HandleObject prepare(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {accessors.getterTarget, trap}));
+    if (!prepare) return false;
+    // Make the reducer-backed function the outer getter's apply trap.
+    se::HandleObject projection(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {Value(prepare), accessors.projectionHandler}));
+    return projection && accessors.create.toObject()->call({Value::Null}, nullptr, &handler) &&
+           handler.toObject()->defineOwnProperty("apply", Value(projection));
+}
+
+bool createStateGetter(ComponentStateProperty kind, const Value &state, const Value &native, Value &getter) {
+    auto &entry = accessors.stateGetterHandlers[static_cast<size_t>(kind)];
+    Value handler, target;
+    const bool sameNative = native.isObject() && entry.native.isObject()
+                                ? native.toObject()->strictEquals(entry.native.toObject())
+                                : native.isUndefined() && entry.native.isUndefined();
+    if (entry.handler.isObject() && sameNative && state.toObject()->strictEquals(entry.state.toObject())) {
+        handler = entry.handler;
+    } else {
+        if (!createStateGetterHandler(kind, state, native, handler)) return false;
+        if (!entry.handler.isObject()) entry = {state, native, handler};
+    }
+    if (!bindTarget(accessors.getterTarget, target) || !target.toObject()->defineOwnProperty("name", Value("get"), false, false, true)) return false;
+    se::HandleObject proxy(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {target, handler}));
+    if (!proxy) return false;
+    getter.setObject(proxy, true);
+    return true;
+}
+
 bool testProperty(const se::Value &owner, const char *name, bool &enabled) {
     se::Value getter, result;
     if (!accessors.bind.toObject()->call({se::Value::Undefined, owner, se::Value(name), owner}, accessors.reflectGet.toObject(), &getter) ||
@@ -277,11 +435,12 @@ bool testProperty(const se::Value &owner, const char *name, bool &enabled) {
     return true;
 }
 
-bool makeStateDescriptor(ComponentStateProperty kind, const se::Value &native, bool enumerable,
+bool makeStateDescriptor(ComponentStateProperty kind, const Value &state, const Value &native, bool enumerable,
                          const ComponentStateOperations &operations, se::Value &result) {
     se::HandleObject descriptor(se::Object::createPlainObject());
     se::Value getter, setter;
-    if (!descriptor || !operations.createAccessors(kind, native, getter, setter) ||
+    if (!descriptor || (kind != ComponentStateProperty::OBJECT_FLAGS && !createStateGetter(kind, state, native, getter)) ||
+        !operations.createAccessors(kind, native, getter, setter) ||
         !descriptor->defineOwnProperty("configurable", se::Value(true)) ||
         (enumerable && !descriptor->defineOwnProperty("enumerable", se::Value(true))) ||
         !descriptor->defineOwnProperty("get", getter) || !descriptor->defineOwnProperty("set", setter)) return false;
@@ -334,7 +493,7 @@ bool initializeComponentFlagAccessors(se::Object *node) {
     if (!map || !localEnabled || !getFunction(map, "set", accessors.weakSet) || !getFunction(map, "get", accessors.weakGet)) return false;
     accessors.setters.setObject(map, true);
     accessors.localEnabledGetters.setObject(localEnabled, true);
-    return true;
+    return initializeGetterProjection(arrayPrototype);
 }
 
 bool rememberComponentGetters(se::Object *prototype) {
@@ -384,9 +543,9 @@ bool installComponentStateProperties(const se::Value &state, const se::Value &re
     if (!readProperty(receiver, "_enabled", initial) || !readProperty(state, "nativeNamespace", native) ||
         !readProperty(native, "Component", native) || !readProperty(native, "prototype", native)) return false;
     se::HandleObject descriptors(se::Object::createPlainObject());
-    if (!descriptors || !makeStateDescriptor(Property::NODE, native, true, operations, property) ||
+    if (!descriptors || !makeStateDescriptor(Property::NODE, state, native, true, operations, property) ||
         !descriptors->defineOwnProperty("node", property) ||
-        !makeStateDescriptor(Property::LOCAL_ENABLED, native, true, operations, property) ||
+        !makeStateDescriptor(Property::LOCAL_ENABLED, state, native, true, operations, property) ||
         !descriptors->defineOwnProperty("_enabled", property) ||
         !readProperty(global, "Object", object) || !readProperty(object, "defineProperties", define) ||
         !call(object, define, {receiver, se::Value(descriptors)})) return false;
@@ -400,12 +559,12 @@ bool installComponentStateProperties(const se::Value &state, const se::Value &re
             if (installed == ComponentFlagInstallResult::NOT_CALLABLE) return operations.raiseTypeError("Node runtime method is not callable");
             if (installed != ComponentFlagInstallResult::INSTALLED) return false;
         } else if (!readProperty(global, "Object", object) || !readProperty(object, "defineProperty", define) ||
-                   !makeStateDescriptor(Property::OBJECT_FLAGS, se::Value::Undefined, true, operations, property) ||
+                   !makeStateDescriptor(Property::OBJECT_FLAGS, state, se::Value::Undefined, true, operations, property) ||
                    !call(object, define, {receiver, se::Value("_objFlags"), property})) {
             return false;
         }
         if (!readProperty(global, "Object", object) || !readProperty(object, "defineProperty", define) ||
-            !makeStateDescriptor(Property::ENABLED, se::Value::Undefined, false, operations, property) ||
+            !makeStateDescriptor(Property::ENABLED, state, se::Value::Undefined, false, operations, property) ||
             !call(object, define, {receiver, se::Value("enabled"), property})) return false;
     }
     if (!initial.isBoolean() || initial.toBoolean()) return true;

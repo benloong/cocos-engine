@@ -1274,8 +1274,11 @@ bool installComponentState(Value receiver) {
                         break;
                 }
                 Value getMethod, setMethod;
-                if (!make(read, "get", 0, captures, getMethod) || !make(write, "set", 1, captures, setMethod)) return false;
-                root(getMethod, getter);
+                if (!getter.isObject()) {
+                    if (!make(read, "get", 0, captures, getMethod)) return false;
+                    root(getMethod, getter);
+                }
+                if (!make(write, "set", 1, captures, setMethod)) return false;
                 root(setMethod, setter);
                 return true;
             },
