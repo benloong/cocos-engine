@@ -627,7 +627,7 @@ Component 原型的默认 `enabled` 和 `_isOnLoadCalled` 改由 se 处理。默
 
 Component 原型的 `name` 与 `uuid` 改用 se。默认命名与公开类名查询共用类名查找，保留构造器重复读取、正则方法覆盖和异常原值。命名逻辑保留比较偏移量和计算偏移量时分别转换、查找 `slice` 的先后顺序，以及原始 UTF-16 内容。公开类名查询的原入口仍负责封装传入值并取回原值。两版 SDK 各对照 112 个 Component 公开 API 区间和 86 个公开类查询区间，结果与基线一致，区间内均未执行引擎 JS。三种 Windows Release 配置各对照 47 条组合生命周期记录，se 改动通过禁用 C++ RTTI 和异常的定向编译。[命名实现](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L570) [名称与 UUID 验收](acceptance/native-r3-20261203/component-name-and-uuid.json)
 
-Node 的内部 `_requestDestruction` 由 scene SWIG 规则注册，删除同名手写绑定及 Director 绕过生成入口的登记。组装实参的旧 Component 壳分派仍在，调用已进入生成绑定。两版 SDK 各对照 114 个 Component 公开 API 区间，覆盖零参数清队列、双参数立即和延迟请求、重复请求及原有函数描述符。三种 Windows Release 配置各对照 47 条组合生命周期记录。两种启用配置的生成函数仅通过 se 调用原有销毁逻辑，回退配置没有安装该入口。[SWIG 规则](../native/tools/swig-config/scene.i#L765) [销毁请求验收](acceptance/native-r3-20261203/generated-node-destruction.json)
+Node 的内部 `_requestDestruction` 由 scene SWIG 规则注册，删除同名手写绑定及 Director 绕过生成入口的登记。组装实参的旧 Component 壳分派仍在，调用已进入生成绑定。两版 SDK 各对照 114 个 Component 公开 API 区间，覆盖零参数清队列、双参数立即和延迟请求、重复请求及原有函数描述符。三种 Windows Release 配置各对照 47 条组合生命周期记录。两种启用配置的生成函数仅通过 se 调用原有销毁逻辑，回退配置没有安装该入口。仅生成零参数和双参数两种形式。参数匹配后，清理失败沿已有挂起异常返回，生成器不再把用户钩子抛错判为参数个数错误。预销毁、禁用、销毁回调的失败及重试，加上已排队对象的立即销毁，共四项轨迹和状态与基线一致。[SWIG 规则](../native/tools/swig-config/scene.i#L765) [销毁请求验收](acceptance/native-r3-20261203/generated-node-destruction.json)
 
 剩余生命周期后端调用集中在两类入口。帧钩子、激活和旧版 SDK 清理通过外层捕获保留原始异常，包含嵌套生成绑定返回 `undefined` 时的异常。现有 `se::Object::call` 返回调用结果和成功状态，`ScriptEngine` 的异常回调仅提供位置、消息和栈文本。评估替代实现时需覆盖原始抛出值、清理期间的替代异常及失败后的状态。[帧钩子与激活边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L1157) [旧版清理边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L13929) [现有异常回调](../native/cocos/bindings/jswrapper/v8/ScriptEngine.h#L277)
 

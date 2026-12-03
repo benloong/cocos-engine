@@ -763,7 +763,10 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
     return cc::bindings::componentFlags(s);
 }
 %exception cc::Node::_requestDestruction {
-    return cc::bindings::requestNodeDestruction(s);
+    // This overload has already matched. A cleanup failure can leave a
+    // script exception pending and must not be retried as an arity mismatch.
+    cc::bindings::requestNodeDestruction(s);
+    return true;
 }
 %exception cc::Node::_createScriptComponent(const se::Value &setup, const se::Value &classes, const se::Value &install, const se::Value &target, const se::Value &arguments, const se::Value &newTarget) {
     return cc::bindings::constructScriptComponent(s.args()[0], s.args()[1], s.args()[2],
@@ -827,7 +830,8 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
     void _readComponents(const se::Value &cachedVersion = se::Value::Undefined);
     void _mountComponent(const se::Value &receiver, int32_t mountHooks);
     bool _unmountComponent(const se::Value &receiver);
-    static void _requestDestruction(const se::Value &receiver = se::Value::Undefined, const se::Value &immediate = se::Value::Undefined);
+    static void _requestDestruction();
+    static void _requestDestruction(const se::Value &receiver, const se::Value &immediate);
 }
 #endif
 %include "core/scene-graph/Node.h"

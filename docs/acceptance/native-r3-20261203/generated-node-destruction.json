@@ -4,7 +4,7 @@
   "source": [
     {
       "file": "native/tools/swig-config/scene.i",
-      "sha256": "7a33ed5f3fdf8b821823770109a7580ccce261625e8c41c1c1d536bac9c0bd47"
+      "sha256": "1b28b8cd660849a386c9c75885cd4a2a0c705b0ae98ad6e42f0591ea0c1af3c6"
     },
     {
       "file": "native/cocos/bindings/manual/jsb_scene_manual.cpp",
@@ -25,7 +25,7 @@
   },
   "candidatePlayer": {
     "file": "component-lifecycle-player-release/native-2d-m6-gpu.exe",
-    "sha256": "128304cfa94d2b56abb7695e8e5811afc7a1d33ff1d19a869471794d667fae0a"
+    "sha256": "a3d7deebc996f71151a93255563e231d646338fb7f6d8c4463fe816f90e3b84e"
   },
   "suites": [
     {
@@ -37,8 +37,8 @@
         "sha256": "e31ac78325ebb19a22df1cfc540e80b1fd1155386be5c13a94c07e43a3186474"
       },
       "candidate": {
-        "file": "r3-destruction-binding-after-current.json",
-        "sha256": "40372472be412cdba36399861e387785b1ffcd3c7548dfbe16defefaed369b3d"
+        "file": "r3-destruction-binding-fixed-current.json",
+        "sha256": "04fc0f28dfdd8efef90740497b9f22daae942900160f1c7b6ca92371e3ef7513"
       },
       "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
       "referenceRaw": {
@@ -46,8 +46,8 @@
         "sha256": "348813847db177eae5a4c840a6fc0ceb3f629c16908c8c296e26a8804feda014"
       },
       "candidateRaw": {
-        "file": "component-public-api-5o48FV/player.log",
-        "sha256": "e749c39b754a8fcb022d44517648e6c4e85518ba43a6122068a2b9ca8c240b15"
+        "file": "component-public-api-F9luKU/player.log",
+        "sha256": "ad093aaa647b867dbfd30cf872be7f92e7cf415c2c34fb5a0048ed1b6069efd8"
       },
       "sessions": 2,
       "scopes": 114,
@@ -62,8 +62,8 @@
         "sha256": "134d749fa1f876a0f1532fc8b6193292d1af5fe0d87106501ea9975cdb0ee0ed"
       },
       "candidate": {
-        "file": "r3-destruction-binding-after-previous.json",
-        "sha256": "fe58f03ea7d2d5745a9ab7233b3358f857596d84540ea2fc0c72d6b181cf6b1d"
+        "file": "r3-destruction-binding-fixed-previous.json",
+        "sha256": "9b39ff8e04a1a0d58197740eb237d205aafb96203548c82e96c006bbdfd64ecb"
       },
       "engineJS": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
       "referenceRaw": {
@@ -71,8 +71,8 @@
         "sha256": "20703f20bffbea028e5ed0d28ee78f337559c1c90e742adf7eb99661f4cf0456"
       },
       "candidateRaw": {
-        "file": "component-public-api-8Y5kWZ/player.log",
-        "sha256": "08d0fd24e8ad2b4e2ea57d54ad78f8023cc048da016a3bc445fc07d6de2dd0ed"
+        "file": "component-public-api-Jwo730/player.log",
+        "sha256": "2063e7f43cc29d05e0b15878e2052c1f60b539fa9c1480278390d06d0eeb74a9"
       },
       "sessions": 2,
       "scopes": 114,
@@ -86,19 +86,19 @@
       "mode": "director",
       "player": {
         "file": "component-lifecycle-player-release/native-2d-m6-gpu.exe",
-        "sha256": "128304cfa94d2b56abb7695e8e5811afc7a1d33ff1d19a869471794d667fae0a"
+        "sha256": "a3d7deebc996f71151a93255563e231d646338fb7f6d8c4463fe816f90e3b84e"
       },
       "generationLog": {
         "file": "r3-destruction-binding-director-build.log",
         "sha256": "3d93fcaf409bc5bc2e387c30c00695d3905932db46ef8e90a928f0fd3c1c105a"
       },
       "build": {
-        "file": "r3-destruction-binding-director-final.log",
-        "sha256": "01a6944936d4cccb070bc82422f900432b7fefb6c3e415c40ac600b2787e4094"
+        "file": "r3-destruction-binding-fixed-director.log",
+        "sha256": "a51e6dff99be499488371fe532c5ef191afc4680903cb38c01ca6d4bf00c1e48"
       },
       "generated": {
         "file": "component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
-        "sha256": "164db7f7780a206ec2def9283c71b851ab5d2c74d85542e8d6e2a4a5d2bedffa"
+        "sha256": "aae6d8e692b5033f9b3b375f67675714d8fa194688c64857d458ad7bff1542b3"
       },
       "registrations": 1,
       "options": "--component-scheduler",
@@ -107,33 +107,34 @@
         "sha256": "93f258b8c27c3953f9e20f4e2fd8015f9b05c56ffed9f186ce872bff838a474f"
       },
       "candidate": {
-        "file": "r3-destruction-binding-complete-director.json",
-        "sha256": "68428eb798afba4b469fb8b88128f20cd9db229436a18d65f40ecb909dcf6ca5"
+        "file": "r3-destruction-binding-fixed-complete-director.json",
+        "sha256": "ab84b98a6054be9cae0d3fe62a7f2cfeb15fadc43884829f8e2e899168041600"
       },
       "candidateRaw": {
-        "file": "frame-baseline-dn4XlF/player.log",
-        "sha256": "d6ddd4816fa34c390289e5e7fd00035ebdf007c60bce7e150922ef871fc248b6"
+        "file": "frame-baseline-qofphr/player.log",
+        "sha256": "88440beb0d1e4d207e554ffaa62080543bf33c6a77a31c9dd716a8dc9f2682fd"
       },
       "entries": 47,
-      "apiChecks": 17
+      "apiChecks": 17,
+      "generatedCalls": 2
     },
     {
       "mode": "component",
       "player": {
         "file": "gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
-        "sha256": "7a8e319993ce769d0e2a2451f0549a0c3ef0745c69e59006bd06db10266ad01f"
+        "sha256": "ee892fb1cc55fae0c89c119a835de7312efcf7469bea4e42474834aeb4bc1e71"
       },
       "generationLog": {
         "file": "r3-destruction-binding-component-build.log",
         "sha256": "ec7b3af66c3d77105625cf996913838545fa43165b683434b8fe997454e63057"
       },
       "build": {
-        "file": "r3-destruction-binding-component-final.log",
-        "sha256": "358c78ce62224d230a04f56ae58717e2230fcd6cd4227cc9e801db15abcdf1dd"
+        "file": "r3-destruction-binding-fixed-component.log",
+        "sha256": "ce7cd7f712f1dc909fdea50cf978c7d4199bcdcd816b315120e6728e8c111bd6"
       },
       "generated": {
         "file": "gpu-win-trace-lifecycle-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
-        "sha256": "164db7f7780a206ec2def9283c71b851ab5d2c74d85542e8d6e2a4a5d2bedffa"
+        "sha256": "aae6d8e692b5033f9b3b375f67675714d8fa194688c64857d458ad7bff1542b3"
       },
       "registrations": 1,
       "options": "--component-api",
@@ -142,15 +143,16 @@
         "sha256": "de6107457f4ebd45b91b755f750ffba9997c7dd716c906aecdf0581182d1ce6f"
       },
       "candidate": {
-        "file": "r3-destruction-binding-complete-component.json",
-        "sha256": "d52eb3170a06f93ff547dbcddb38b320183cc40d29cfe0f2c6a137964d3e9c7d"
+        "file": "r3-destruction-binding-fixed-complete-component.json",
+        "sha256": "692dcbb7c0d8afc32c36884284f1363bcb6616aa4a2675093b7a629c17b93dc8"
       },
       "candidateRaw": {
-        "file": "frame-baseline-mWJAzE/player.log",
-        "sha256": "54bfd1e3c284ab8cf1d0760c424f6a15cbffc3fa45023742e4d7552a7d9525c9"
+        "file": "frame-baseline-WZJBAb/player.log",
+        "sha256": "3c1de041ca1d9366818c05992e63aae43808e942eb3bc2f2a1ebffec97b4aa24"
       },
       "entries": 47,
-      "apiChecks": 17
+      "apiChecks": 17,
+      "generatedCalls": 2
     },
     {
       "mode": "fallback",
@@ -163,8 +165,8 @@
         "sha256": "d41a64a95964b2258c775d0163e9209622d55096aca3cc0939856c44407dd7ec"
       },
       "build": {
-        "file": "r3-destruction-binding-fallback-final.log",
-        "sha256": "4a6be08b3a00b1dcb170d9cb66589a7f45de515a16858ce98d6ab0750b727da3"
+        "file": "r3-destruction-binding-fixed-fallback.log",
+        "sha256": "b3fe42dfdb7db14c1264db564da04c13d44b00b59be2d00d5391bfa62121d7ec"
       },
       "generated": {
         "file": "frame-probe-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
@@ -177,15 +179,118 @@
         "sha256": "aa8b4c7d54a664b15c37bed43b2008b79491ae10cb2cfe3720b344d9f4f5ab6e"
       },
       "candidate": {
-        "file": "r3-destruction-binding-complete-fallback.json",
+        "file": "r3-destruction-binding-fixed-complete-fallback.json",
         "sha256": "e97a2986992245205f0ddbeee67befe789e990a8503bcf323adaa27db63b524c"
       },
       "candidateRaw": {
-        "file": "frame-baseline-S5opsI/player.log",
-        "sha256": "c6fbccd4dd1ce873bc2532ce9c6baae2df2f0756023e2b62165b03a1236fca61"
+        "file": "frame-baseline-XWWVLo/player.log",
+        "sha256": "258bf86a3e3337be0e43317762e89e91d9a40c4caaa7df6d8c9e5b60d60cbf88"
       },
       "entries": 47,
       "apiChecks": 0
+    }
+  ],
+  "cleanupRunner": "native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs",
+  "cleanupCases": [
+    {
+      "name": "component-destroy-error-retry",
+      "reference": {
+        "file": "r3-destruction-hoc-before-component-destroy-error-retry/results.json",
+        "sha256": "c72df78954efd6b91e79b67de62214625dbf0fb70bdb53dd556aeeed2bb99ad0"
+      },
+      "candidate": {
+        "file": "r3-destruction-hoc-fixed-component-destroy-error-retry/results.json",
+        "sha256": "70f78c7e4485fd333f1c8d6f4c107283da17d728104d9c9b389572ebb14ddc45"
+      },
+      "referenceRaw": {
+        "file": "r3-destruction-hoc-before-component-destroy-error-retry/component-destroy-error-retry.player.log",
+        "sha256": "58c3cf901b54ab48eaca6d54eb550d736e9ca07cdb219ca62fd7e010bd28983a"
+      },
+      "candidateRaw": {
+        "file": "r3-destruction-hoc-fixed-component-destroy-error-retry/component-destroy-error-retry.player.log",
+        "sha256": "98e206bf5f1eb60c0a63250e660f1408b5378c1fa17452fa675ac3148666abc4"
+      },
+      "initialGeneratedRaw": {
+        "file": "r3-destruction-hoc-after-component-destroy-error-retry/component-destroy-error-retry.player.log",
+        "sha256": "2d8121fd4aff930407d6ddd2168f2d2394a1293ed98ff5be3224f184adc4f65a"
+      },
+      "initialGeneratedArityDiagnostic": true,
+      "candidateArityDiagnostic": false
+    },
+    {
+      "name": "component-pre-error-retry",
+      "reference": {
+        "file": "r3-destruction-hoc-before-component-pre-error-retry/results.json",
+        "sha256": "453cbfb383bc2f7410ddcd6f6db2cf293caf58850ba46cb5f00543c33140fb3d"
+      },
+      "candidate": {
+        "file": "r3-destruction-hoc-fixed-component-pre-error-retry/results.json",
+        "sha256": "33b87f28db4f86e072acfcebca121bcc81d21927b1bc452facf15bdcb1d0c9bf"
+      },
+      "referenceRaw": {
+        "file": "r3-destruction-hoc-before-component-pre-error-retry/component-pre-error-retry.player.log",
+        "sha256": "fad369e092226afb888de177eda1be42f006b913b6b33c5f71c49cc5d45b1bdf"
+      },
+      "candidateRaw": {
+        "file": "r3-destruction-hoc-fixed-component-pre-error-retry/component-pre-error-retry.player.log",
+        "sha256": "72bfbe4380c7e8bb71affd75eaf6dc88d1dacc0f57d114729e216eaf91a01718"
+      },
+      "initialGeneratedRaw": {
+        "file": "r3-destruction-hoc-after-component-pre-error-retry/component-pre-error-retry.player.log",
+        "sha256": "bbd64282bbd303d012fbb427902772f8536b76279d9399a94c3f5047bd529244"
+      },
+      "initialGeneratedArityDiagnostic": true,
+      "candidateArityDiagnostic": false
+    },
+    {
+      "name": "component-disable-error-immediate",
+      "reference": {
+        "file": "r3-destruction-hoc-before-component-disable-error-immediate/results.json",
+        "sha256": "78925ef806bb5f0573d1d49b494baef7e969f0a29cbcd552914e513d0dc7254f"
+      },
+      "candidate": {
+        "file": "r3-destruction-hoc-fixed-component-disable-error-immediate/results.json",
+        "sha256": "3e700c536f95ef111d76642a2fad37bfdd3547da4a99af0f094b6277d6fe4c90"
+      },
+      "referenceRaw": {
+        "file": "r3-destruction-hoc-before-component-disable-error-immediate/component-disable-error-immediate.player.log",
+        "sha256": "af3204adcd15a9e8b1374045729480e973697e38b4b982965def6aa0f66d8d64"
+      },
+      "candidateRaw": {
+        "file": "r3-destruction-hoc-fixed-component-disable-error-immediate/component-disable-error-immediate.player.log",
+        "sha256": "79e859cf252b320c562060ddddc454f5962099d615a2a11e308d277b09cf1fb1"
+      },
+      "initialGeneratedRaw": {
+        "file": "r3-destruction-hoc-after-component-disable-error-immediate/component-disable-error-immediate.player.log",
+        "sha256": "5ffa73aa1a6141d1067ce1131442a218633fe1c8fb87672237346e490cf12676"
+      },
+      "initialGeneratedArityDiagnostic": true,
+      "candidateArityDiagnostic": false
+    },
+    {
+      "name": "object-immediate-queued",
+      "reference": {
+        "file": "r3-destruction-hoc-before-object-immediate-queued/results.json",
+        "sha256": "753d4f3d022019686422f50b1389e160495a5913c882dc025e3e745d71d34af4"
+      },
+      "candidate": {
+        "file": "r3-destruction-hoc-fixed-object-immediate-queued/results.json",
+        "sha256": "6892861e208a87b03d3522f74e18d57bf11f03f32b443df87185c2247ec96e6d"
+      },
+      "referenceRaw": {
+        "file": "r3-destruction-hoc-before-object-immediate-queued/object-immediate-queued.player.log",
+        "sha256": "c6374b39753addab798e04e0dd3cd69852976e87b7f215b84e3149749657aa10"
+      },
+      "candidateRaw": {
+        "file": "r3-destruction-hoc-fixed-object-immediate-queued/object-immediate-queued.player.log",
+        "sha256": "24d96b7446f8f8783d0000184108bdf145fdf0669125ccaf3d6076bfa52269c6"
+      },
+      "initialGeneratedRaw": {
+        "file": "r3-destruction-hoc-after-object-immediate-queued/object-immediate-queued.player.log",
+        "sha256": "654d609e5d414d49b1b088e8e8d419509740842277664cef964b498e5fafd622"
+      },
+      "initialGeneratedArityDiagnostic": false,
+      "candidateArityDiagnostic": false
     }
   ]
 }
