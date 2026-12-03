@@ -117,6 +117,31 @@ runCCObjectLifecycleCase = function (cc, name) {
         } finally {
             defineOne(native, 'getNode', nativeNode);
         }
+        const enabledMethod = describe(native, 'isEnabled');
+        try {
+            defineOne(native, 'isEnabled', { ...enabledMethod, value () { return coerced; } });
+            states.rawLocalEnabled = member._enabled === coerced;
+            states.rawEffectiveEnabled = member.enabled === coerced;
+        } finally {
+            defineOne(native, 'isEnabled', enabledMethod);
+        }
+        const hierarchy = describe(cc.Component.prototype, 'enabledInHierarchy').get;
+        let reads = 0;
+        const fake = {
+            get _enabled () { trace.push('hierarchy enabled'); return true; },
+            get node () {
+                trace.push('hierarchy node');
+                if (++reads === 1) return {};
+                return { get activeInHierarchy () { trace.push('hierarchy active'); return raw; } };
+            },
+        };
+        states.rawHierarchy = Reflect.apply(hierarchy, fake, []) === raw;
+        states.falsyHierarchy = Object.is(Reflect.apply(hierarchy, { _enabled: -0 }, []), -0);
+        try {
+            Reflect.apply(hierarchy, { _enabled: true, get node () { throw sentinel; } }, []);
+        } catch (error) {
+            states.originalHierarchyError = error === sentinel;
+        }
     } finally {
         Object.defineProperties = defineMany;
         Object.defineProperty = defineOne;

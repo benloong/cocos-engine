@@ -1168,6 +1168,11 @@ bool booleanValue(Value value, Value& result) {
 bool selectComponentCall(Value native, const char* name, Value& method, Value& invoker) {
     return get(native, name, method) && get(method, "call", invoker);
 }
+bool projectComponentAccessor(const cc::bindings::ComponentAccessorValue& value, Value& result) {
+    if (value.captured) return get(js(value.value), "0", result);
+    se::internal::seToJsValue(isolate(), value.value, &result);
+    return true;
+}
 bool invokeCall(Value method, Value invoker, Value receiver, Arguments arguments, Value& result) {
     if (invoker->StrictEquals(js(callBuiltin))) return call(method, receiver, arguments, result);
     arguments.insert(arguments.begin(), receiver);
@@ -11593,11 +11598,8 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
             root(value, native);
             root(receiver, target);
             if (kind == COMPONENT_NODE_GET) {
-                cc::bindings::ComponentNodeValue owner;
-                if (!cc::bindings::getComponentNode(componentState, native, target, owner, fail)) return false;
-                if (owner.captured) return get(js(owner.value), "0", result);
-                se::internal::seToJsValue(isolate(), owner.value, &result);
-                return true;
+                cc::bindings::ComponentAccessorValue owner;
+                return cc::bindings::getComponentNode(componentState, native, target, owner, fail) && projectComponentAccessor(owner, result);
             }
             const auto args = v8::Array::New(isolate(), 1);
             if (!args->CreateDataProperty(context(), 0, arg(0)).FromMaybe(false)) return false;
@@ -11618,7 +11620,23 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (!get(js(componentState), "restoredNodes", value)) return false;
         return dynamic(value, truth(arg(0)) ? "set" : "delete", truth(arg(0)) ? Arguments{receiver, arg(0)} : Arguments{receiver}, ignored);
     }
-    if (kind == COMPONENT_ENABLED_GET) return capture(1, value) && componentCall(value, "isEnabled", receiver, {}, result);
+    if (kind == COMPONENT_ENABLED_GET) {
+        if (!capture(1, value)) return false;
+        if (receiver->IsObject() && value->IsObject()) {
+            se::Value native, target;
+            root(value, native);
+            root(receiver, target);
+            cc::bindings::ComponentAccessorValue enabled;
+            return cc::bindings::getLocalComponentEnabled(native, target, enabled, fail) && projectComponentAccessor(enabled, result);
+        }
+        return componentCall(value, "isEnabled", receiver, {}, result);
+    }
+    if ((kind == COMPONENT_EFFECTIVE_GET || kind == COMPONENT_HIERARCHY_GET) && receiver->IsObject()) {
+        se::Value target;
+        root(receiver, target);
+        cc::bindings::ComponentAccessorValue enabled;
+        return cc::bindings::getComponentEnabled(target, kind == COMPONENT_HIERARCHY_GET, enabled) && projectComponentAccessor(enabled, result);
+    }
     if (kind == COMPONENT_HIERARCHY_GET) {
         if (!get(receiver, "_enabled", result)) return false;
         if (!truth(result)) return true;

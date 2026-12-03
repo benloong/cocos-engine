@@ -18,6 +18,13 @@ bool readOrWriteFlags(Component *component, const se::Value *value, se::Value &r
 }
 
     #if defined(CC_NATIVE_DIRECTOR)
+struct ComponentGetter {
+    const char *name;
+    se::Value generated;
+    se::Value lookupOwner;
+    se::Value reader;
+};
+
 struct FlagAccessors {
     se::Value generated;
     se::Value reflectGet;
@@ -33,9 +40,8 @@ struct FlagAccessors {
     se::Value box;
     se::Value isUndefined;
     se::Value sameValue;
-    se::Value nodeLookupOwner;
-    se::Value nodeReader;
-    se::Value generatedNodeGetter;
+    ComponentGetter node{"getNode"};
+    ComponentGetter localEnabled{"isEnabled"};
     se::Value enabledLookupOwner;
     se::Value enabledReader;
     se::Value create;
@@ -141,25 +147,26 @@ bool captureCall(const Value &method, const Value &receiver, const Value &args, 
            accessors.captureValue.toObject()->call({callback}, nullptr, &slot);
 }
 
-bool readComponentNode(const Value &native, const Value &receiver, ComponentNodeValue &result, bool (*raiseTypeError)(const char *)) {
+bool readComponentGetter(ComponentGetter &getter, const Value &native, const Value &receiver,
+                         ComponentAccessorValue &result, bool (*raiseTypeError)(const char *)) {
     Value reader, method, methodSlot, invoker;
     if (!native.toObject()->isProxy()) {
         // Read an own object-valued data property directly. Other cases keep
         // the original method value in a VM slot.
         Value descriptor, data;
-        if (!accessors.descriptor.toObject()->call({native, Value("getNode")}, nullptr, &descriptor)) return false;
+        if (!accessors.descriptor.toObject()->call({native, Value(getter.name)}, nullptr, &descriptor)) return false;
         if (descriptor.isObject() &&
             (!accessors.hasOwn.toObject()->call({Value("value")}, descriptor.toObject(), &data) ||
              (data.isBoolean() && data.toBoolean() && !descriptor.toObject()->getProperty("value", &method)))) return false;
     }
     if (!method.isObject()) {
-        if (accessors.nodeLookupOwner.isObject() && native.toObject()->strictEquals(accessors.nodeLookupOwner.toObject())) {
-            reader = accessors.nodeReader;
+        if (getter.lookupOwner.isObject() && native.toObject()->strictEquals(getter.lookupOwner.toObject())) {
+            reader = getter.reader;
         } else {
-            if (!accessors.bind.toObject()->call({Value::Undefined, native, Value("getNode"), native}, accessors.reflectGet.toObject(), &reader)) return false;
-            if (!accessors.nodeLookupOwner.isObject() && !native.toObject()->isProxy() && boundComponent(receiver)) {
-                accessors.nodeLookupOwner = native;
-                accessors.nodeReader = reader;
+            if (!accessors.bind.toObject()->call({Value::Undefined, native, Value(getter.name), native}, accessors.reflectGet.toObject(), &reader)) return false;
+            if (!getter.lookupOwner.isObject() && !native.toObject()->isProxy() && boundComponent(receiver)) {
+                getter.lookupOwner = native;
+                getter.reader = reader;
             }
         }
         if (!accessors.captureValue.toObject()->call({reader}, nullptr, &methodSlot) ||
@@ -167,9 +174,8 @@ bool readComponentNode(const Value &native, const Value &receiver, ComponentNode
     }
     if (!readCall(method, methodSlot, invoker)) return false;
     const bool originalCall = invoker.isObject() && invoker.toObject()->strictEquals(accessors.callFunction.toObject());
-    if (originalCall && method.isObject() && accessors.generatedNodeGetter.isObject() &&
-        method.toObject()->strictEquals(accessors.generatedNodeGetter.toObject())) {
-        // The generated method returns a Node wrapper or a nullish value.
+    if (originalCall && method.isObject() && getter.generated.isObject() &&
+        method.toObject()->strictEquals(getter.generated.toObject())) {
         return method.toObject()->call({}, receiver.toObject(), &result.value);
     }
     se::HandleObject args(se::Object::createArrayObject(originalCall ? 0 : 1));
@@ -204,10 +210,32 @@ bool copySlotValue(const Value &slot, const Value &args, const char *index) {
            defined.isBoolean() && defined.toBoolean();
 }
 
-bool nodeValueTruthy(const ComponentNodeValue &node, bool &truthy) {
+bool nodeValueTruthy(const ComponentAccessorValue &node, bool &truthy) {
     if (node.captured) return slotTruthy(node.value, truthy);
     truthy = node.value.isObject();
     return true;
+}
+
+bool captureProperty(const Value &owner, const char *name, Value &slot) {
+    Value reader;
+    return accessors.bind.toObject()->call({Value::Undefined, owner, Value(name), owner}, accessors.reflectGet.toObject(), &reader) &&
+           accessors.captureValue.toObject()->call({reader}, nullptr, &slot);
+}
+
+bool capturePropertyFromSlot(const Value &ownerSlot, const char *name, Value &slot) {
+    Value owner;
+    if (!ownerSlot.toObject()->getArrayElement(0, &owner)) return false;
+    if (owner.isObject() || owner.isNull()) return captureProperty(owner, name, slot);
+    if (owner.isUndefined()) {
+        Value absent;
+        if (!accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, ownerSlot}, nullptr, &absent)) return false;
+        if (absent.isBoolean() && absent.toBoolean()) return captureProperty(owner, name, slot);
+    }
+    Value boxed, getter, reader;
+    return accessors.reflectApply.toObject()->call({accessors.box, Value::Undefined, ownerSlot}, nullptr, &boxed) &&
+           accessors.bind.toObject()->call({Value::Undefined, boxed, Value(name)}, accessors.reflectGet.toObject(), &getter) &&
+           accessors.bind.toObject()->call({Value::Undefined, getter, Value::Undefined, ownerSlot}, accessors.reflectApply.toObject(), &reader) &&
+           accessors.captureValue.toObject()->call({reader}, nullptr, &slot);
 }
 
 bool testProperty(const se::Value &owner, const char *name, bool &enabled) {
@@ -273,8 +301,9 @@ bool initializeComponentFlagAccessors(se::Object *node) {
     return true;
 }
 
-bool rememberComponentNodeGetter(se::Object *prototype) {
-    return getFunction(prototype, "getNode", accessors.generatedNodeGetter);
+bool rememberComponentGetters(se::Object *prototype) {
+    return getFunction(prototype, accessors.node.name, accessors.node.generated) &&
+           getFunction(prototype, accessors.localEnabled.name, accessors.localEnabled.generated);
 }
 
 ComponentFlagInstallResult installComponentFlagProperty(const se::Value &receiver) {
@@ -393,10 +422,29 @@ bool setLocalComponentEnabled(const se::Value &native, const se::Value &receiver
            accessors.reflectApply.toObject()->call({bound, Value::Undefined, Value(callArgs)}, nullptr);
 }
 
+bool getLocalComponentEnabled(const Value &native, const Value &receiver,
+                              ComponentAccessorValue &result, bool (*raiseTypeError)(const char *message)) {
+    return readComponentGetter(accessors.localEnabled, native, receiver, result, raiseTypeError);
+}
+
+bool getComponentEnabled(const Value &receiver, bool inHierarchy, ComponentAccessorValue &result) {
+    result.captured = true;
+    if (!captureProperty(receiver, "_enabled", result.value)) return false;
+    if (!inHierarchy) return true;
+    bool truthy = false;
+    if (!slotTruthy(result.value, truthy)) return false;
+    if (!truthy) return true;
+    if (!captureProperty(receiver, "node", result.value) || !slotTruthy(result.value, truthy)) return false;
+    if (!truthy) return true;
+    // The short-circuit expression reads node again before accessing the owner.
+    Value owner;
+    return captureProperty(receiver, "node", owner) && capturePropertyFromSlot(owner, "activeInHierarchy", result.value);
+}
+
 bool getComponentNode(const Value &state, const Value &native, const Value &receiver,
-                      ComponentNodeValue &result, bool (*raiseTypeError)(const char *message)) {
+                      ComponentAccessorValue &result, bool (*raiseTypeError)(const char *message)) {
     bool found = false;
-    if (!readComponentNode(native, receiver, result, raiseTypeError) || !nodeValueTruthy(result, found)) return false;
+    if (!readComponentGetter(accessors.node, native, receiver, result, raiseTypeError) || !nodeValueTruthy(result, found)) return false;
     if (found) return true;
     Value restored, lookup;
     se::HandleObject args(se::Object::createArrayObject(1));
@@ -411,9 +459,9 @@ bool getComponentNode(const Value &state, const Value &native, const Value &rece
 bool setComponentNode(const Value &state, const Value &native, const Value &receiver,
                       const Value &arguments, bool (*raiseTypeError)(const char *message),
                       bool (*raiseError)(const char *message)) {
-    ComponentNodeValue owner;
+    ComponentAccessorValue owner;
     bool mounted = false;
-    if (!readComponentNode(native, receiver, owner, raiseTypeError) || !nodeValueTruthy(owner, mounted)) return false;
+    if (!readComponentGetter(accessors.node, native, receiver, owner, raiseTypeError) || !nodeValueTruthy(owner, mounted)) return false;
     if (mounted && !owner.captured) {
         Value argument;
         if (!arguments.toObject()->getArrayElement(0, &argument)) return false;

@@ -1924,7 +1924,7 @@ bool emit_native_director_event(v8::Local<v8::Value> method, v8::Local<v8::Value
 #if defined(CC_NATIVE_DIRECTOR)
 bool register_native_component_state_methods() {
     if (!cc::bindings::rememberComponentPreDestroy(__jsb_cc_Component_proto) ||
-        !cc::bindings::rememberComponentNodeGetter(__jsb_cc_Component_proto)) return false;
+        !cc::bindings::rememberComponentGetters(__jsb_cc_Component_proto)) return false;
     se::Value method;
     return __jsb_cc_Component_proto->getProperty("setEnabled", &method) && method.isObject() &&
            cc::bindings::markComponentPrefabSetter(method, cc::Prefab::CacheNativeField::COMPONENT_ENABLED);
