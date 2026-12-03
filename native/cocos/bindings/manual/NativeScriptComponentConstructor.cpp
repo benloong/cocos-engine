@@ -154,6 +154,45 @@ void resetScriptComponentClassIds() {
     anonymousClass = 0;
 }
 
+bool installScriptComponentConstructor(const Value &setup, const Value &operations, const Value &classes,
+                                       const Value &state, const Value &packet) {
+    if (!operations.isObject() || !packet.isObject()) return false;
+    Constructor ctor(operations.toObject());
+    ctor.global.setObject(se::ScriptEngine::getInstance()->getGlobalObject());
+    Value type, prototype, node, factory, install, trap, proxyType;
+    se::HandleObject handler(se::Object::createPlainObject());
+    if (!handler || !ctor.initialize() || !ctor.method(setup, "type", type) ||
+        !ctor.read(type, "prototype", prototype) || !prototype.isObject() ||
+        !ctor.nodeMethod("_createScriptComponent", node, factory) || !ctor.method(packet, "installBoundState", install) ||
+        !ctor.bind.toObject()->call({Value::Undefined, setup, classes, install}, factory.toObject(), &trap) ||
+        !handler->defineOwnProperty("construct", trap) || !handler->defineOwnProperty("apply", Value::Undefined) ||
+        !ctor.method(ctor.global, "Proxy", proxyType)) return false;
+    // With an absent apply trap the actual Component class supplies its own no-new TypeError.
+    se::HandleObject proxy(se::Object::createObjectWithConstructor(proxyType.toObject(), {type, Value(handler)}));
+    if (!proxy) return false;
+    const Value wrapper(proxy);
+    Value descriptor, data, original;
+    if (!ctor.call("descriptor", {prototype, Value("constructor")}, &descriptor)) return false;
+    if (descriptor.isObject()) {
+        if (!ctor.call("descriptor", {descriptor, Value("value")}, &data)) return false;
+        if (data.isObject() && !ctor.read(data, "value", original)) return false;
+        if (original.isObject() && original.toObject()->strictEquals(type.toObject())) {
+            Value writable, enumerable, configurable;
+            if (!ctor.read(descriptor, "writable", writable) || !ctor.read(descriptor, "enumerable", enumerable) ||
+                !ctor.read(descriptor, "configurable", configurable) ||
+                !prototype.toObject()->defineOwnProperty("constructor", wrapper, writable.toBoolean(),
+                                                         enumerable.toBoolean(), configurable.toBoolean())) return false;
+        }
+    }
+    const auto publish = [&](const Value &source, const char *table, const char *key) {
+        Value registry, current;
+        if (!ctor.read(source, table, registry) || !ctor.read(registry, key, current)) return false;
+        return !current.isObject() || !current.toObject()->strictEquals(type.toObject()) || ctor.write(registry, key, wrapper);
+    };
+    return publish(setup, "ids", "cc.Component") && publish(setup, "names", "cc.Component") &&
+           publish(state, "legacy", "Component") && packet.toObject()->defineOwnProperty("Component", wrapper);
+}
+
 bool constructScriptComponent(const Value &setup, const Value &classes, const Value &install,
                               const Value &target, const Value &arguments, const Value &newTarget, Value &result) {
     Value ops;

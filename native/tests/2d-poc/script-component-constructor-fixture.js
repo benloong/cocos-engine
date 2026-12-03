@@ -17,6 +17,9 @@ function installScriptComponentConstructorFixture(cc, mode) {
         check(base.constructor === cc.Component && base.node === null && base.enabled && base._objFlags === 0, 'base native identity and state');
         check(cc.Component === cc.cclegacy.Component && cc.js.getClassByName('cc.Component') === cc.Component
             && cc.js.getClassById('cc.Component') === cc.Component, 'one public constructor and registration');
+        const publicConstructor = Object.getOwnPropertyDescriptor(cc.Component.prototype, 'constructor');
+        check(publicConstructor.value === cc.Component && publicConstructor.configurable && publicConstructor.writable
+            && !publicConstructor.enumerable, 'public constructor descriptor');
         results.push({ name: 'base' });
         class User extends cc.Component {
             constructor() { super(); trace.push('user'); this.value = 17; this.peer = null; }
@@ -68,7 +71,8 @@ function installScriptComponentConstructorFixture(cc, mode) {
                 if (native) check(jsb.Node._componentBindingInfo(object).id === object.uuid, 'native UUID authority');
             }
         });
-        check(attempt('no-new', () => cc.Component()).error instanceof TypeError, 'class requires new');
+        const noNew = attempt('no-new', () => cc.Component()).error;
+        check(noNew instanceof TypeError && noNew.message === "Class constructor Component cannot be invoked without 'new'", 'class requires new');
         const control = new WeakRef({});
         driver.action = driver.result = null;
         for (let i = 0; i < 5; ++i) { await new Promise(resolve => setTimeout(resolve, 0)); jsb.garbageCollect(); }

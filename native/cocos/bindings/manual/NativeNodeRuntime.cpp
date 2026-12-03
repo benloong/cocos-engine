@@ -12209,21 +12209,21 @@ bool configure_native_node_runtime_accessors(Object metadata) {
     return true;
 }
 bool installScriptComponentConstructor(Value setup, Object packet) {
+    Value operations;
+    if (!get(setup, "operations", operations)) return false;
+    if (operations->IsObject()) {
+        se::Value construction, intrinsics, registration;
+        root(setup, construction);
+        root(operations, intrinsics);
+        root(packet, registration);
+        return cc::bindings::installScriptComponentConstructor(construction, intrinsics, componentClasses, componentState, registration);
+    }
     Value type, prototype, handlerMethod, applyMethod, current, original, writable, enumerable, configurable;
     if (!get(setup, "type", type) || !type->IsFunction() || !get(type, "prototype", prototype) || !prototype->IsObject()) return false;
     const auto handler = v8::Object::New(isolate());
     v8::Local<v8::Proxy> proxy;
-    Value operations;
-    if (!get(setup, "operations", operations)) return false;
-    if (operations->IsObject()) {
-        Value node, factory, bind, install;
-        if (!globalNode(node) || !get(node, "_createScriptComponent", factory) ||
-            !get(operations, "bind", bind) || !get(packet, "installBoundState", install) ||
-            !call(bind, factory, {undefined(), setup, js(componentClasses), install}, handlerMethod)) return false;
-    } else if (!make(SCRIPT_COMPONENT_CONSTRUCT, "construct", 3, {setup}, handlerMethod)) {
-        return false;
-    }
-    if (!make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key("Component")}, applyMethod) ||
+    if (!make(SCRIPT_COMPONENT_CONSTRUCT, "construct", 3, {setup}, handlerMethod) ||
+        !make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key("Component")}, applyMethod) ||
         !handler->CreateDataProperty(context(), key("construct"), handlerMethod).FromMaybe(false) ||
         !handler->CreateDataProperty(context(), key("apply"), applyMethod).FromMaybe(false) ||
         !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
