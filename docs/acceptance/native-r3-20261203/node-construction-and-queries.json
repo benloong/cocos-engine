@@ -1,0 +1,389 @@
+{
+  "baseline": "d0a2554f5",
+  "source": "dc812c2293d06f1fe512f298c404ff9206f5591d",
+  "productTree": "b53057f03d309fe3f9f154bc76f22970fb505f5b",
+  "nativeSdkSHA256": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1",
+  "webSdkSHA256": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d",
+  "runner": "native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs",
+  "runnerSHA256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43",
+  "checkpoints": {
+    "ordinaryConstruction": "fee26ee564",
+    "typedQueryCandidate": "52b797d318",
+    "opaqueQueryCandidate": "bca83c96c0",
+    "withdrawQueryCandidate": "32fd0287e9",
+    "nodeSnapshot": "dc812c2293"
+  },
+  "web": [
+    {
+      "file": "r3-query-accepted-web/results.json",
+      "sha256": "c384672d8170363155a99ddb784bcb8f91b47cc39c91c7d928f28e638256913d",
+      "command": [
+        "web",
+        "native/tests/2d-poc/build/r3-query-accepted-web",
+        "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+        "--extension=ccobject-component-query-fixture.js"
+      ],
+      "fixtureSHA256": "c115175f6c151ac271b5e7dd1c34741649ec6bf865f19aae254609e9d3a1a0aa"
+    },
+    {
+      "file": "r3-se-new-web/results.json",
+      "sha256": "f4f8ada6ad52c4a3dfd222ae14396981986e7a226f71100a3272f1f0ae5a72a0",
+      "command": [
+        "web",
+        "native/tests/2d-poc/build/r3-se-new-web",
+        "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+        "--extension=ccobject-generated-component-fixture.js",
+        "--case=generated-component-lifecycle"
+      ],
+      "fixtureSHA256": "097b2f9988312e59c13232eb4260ca0d6b2f1ac4d249ea580a7c6ff19b0b5202"
+    },
+    {
+      "file": "r3-se-new-web-constructor/results.json",
+      "sha256": "d8f8aa32fefbbc7822e74ac8093293512b5016c81aa2a161f49cfed63d02e8b0",
+      "command": [
+        "web",
+        "native/tests/2d-poc/build/r3-se-new-web-constructor",
+        "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+        "--extension=ccobject-generated-component-fixture.js",
+        "--case=generated-script-construction"
+      ],
+      "fixtureSHA256": "097b2f9988312e59c13232eb4260ca0d6b2f1ac4d249ea580a7c6ff19b0b5202"
+    }
+  ],
+  "windowsRelease": [
+    {
+      "configuration": "Director+Component",
+      "playerSHA256": "2d30dee7296ccd4f177994d6fdc65b4d01db239791e0dad34940ee8c861ba3ca",
+      "query": {
+        "file": "r3-snapshot-query-0/results.json",
+        "sha256": "1921eec6d50d26986ff136a55b58eeb1d681e29da13d4a9e4e38ec657a491dfd",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-snapshot-query-0",
+          "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data",
+          "--extension=ccobject-component-query-fixture.js"
+        ],
+        "fixtureSHA256": "c115175f6c151ac271b5e7dd1c34741649ec6bf865f19aae254609e9d3a1a0aa",
+        "matchesWeb": [
+          "component-query-inheritance",
+          "component-query-live-view",
+          "component-query-array-like",
+          "component-query-borrowed-values"
+        ]
+      },
+      "lifecycle": {
+        "file": "r3-snapshot-full-0/results.json",
+        "sha256": "2a7b0161d9bef58f3086d40204d70faeacdd2e10ca976821d1cd40a5dc1ef7ea",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-snapshot-full-0",
+          "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data"
+        ],
+        "fixtureSHA256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+        "matches": "r2-incremental-recheck-on-main",
+        "cases": 72,
+        "observed": 69,
+        "unavailable": [
+          "asset-TextureBase",
+          "asset-SimpleTexture",
+          "asset-MaterialInstance"
+        ]
+      },
+      "generated": {
+        "file": "r3-snapshot-generated-0/results.json",
+        "sha256": "dd2d190a76d90dda363a9741e7a2f9136cd5d85dae800db4e0243ae35ea40d2b",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-snapshot-generated-0",
+          "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data",
+          "--extension=ccobject-generated-component-fixture.js"
+        ],
+        "fixtureSHA256": "097b2f9988312e59c13232eb4260ca0d6b2f1ac4d249ea580a7c6ff19b0b5202",
+        "cases": [
+          "generated-component-lifecycle",
+          "generated-native-construction",
+          "generated-script-construction"
+        ],
+        "mixedHookTrace": [
+          "constructor",
+          "preload",
+          "load",
+          "enable",
+          "start",
+          "update",
+          "lateUpdate",
+          "disable",
+          "enable",
+          "update",
+          "lateUpdate",
+          "disable",
+          "destroy"
+        ],
+        "scriptConstructor": {
+          "original": true,
+          "afterFailure": 0,
+          "owner": true,
+          "same": true
+        }
+      },
+      "rawSnapshot": {
+        "file": "r3-snapshot-contract-0.json",
+        "sha256": "fdefd876aa888133f84e5aaa24c3b6095315bb1c7955aca17a91871ce965eec6",
+        "freshProcesses": 2,
+        "markers": [
+          "COMPONENT_INTERRUPTION_RESULT_OK cases=10 originalSymbol=true noPollAfterFailure=true noReplay=true recovery=true"
+        ]
+      }
+    },
+    {
+      "configuration": "Component only",
+      "playerSHA256": "c20caffdf6f1b9e6018acf1191c7ccc138d4706615a4aa4f1c3b347c3c99ddfc",
+      "query": {
+        "file": "r3-snapshot-query-1/results.json",
+        "sha256": "8c8d8af2e1cb686692bb425f46fd54c40321e47f172a429fad4fcec671c3446c",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-snapshot-query-1",
+          "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data",
+          "--extension=ccobject-component-query-fixture.js"
+        ],
+        "fixtureSHA256": "c115175f6c151ac271b5e7dd1c34741649ec6bf865f19aae254609e9d3a1a0aa",
+        "matchesWeb": [
+          "component-query-inheritance",
+          "component-query-live-view",
+          "component-query-array-like",
+          "component-query-borrowed-values"
+        ]
+      },
+      "lifecycle": {
+        "file": "r3-snapshot-full-1/results.json",
+        "sha256": "2fae56dbf554084b5d59783ee9d9cd50238d58bfd98aa69b09eaa91903c4e030",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-snapshot-full-1",
+          "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data"
+        ],
+        "fixtureSHA256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+        "matches": "r2-incremental-recheck-generic-main",
+        "cases": 72,
+        "observed": 69,
+        "unavailable": [
+          "asset-TextureBase",
+          "asset-SimpleTexture",
+          "asset-MaterialInstance"
+        ]
+      },
+      "generated": {
+        "file": "r3-snapshot-generated-1/results.json",
+        "sha256": "d306fd803066a46c126a0e6f4595c1fda527563b9120f82fc9843c1419d9969c",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-snapshot-generated-1",
+          "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data",
+          "--extension=ccobject-generated-component-fixture.js"
+        ],
+        "fixtureSHA256": "097b2f9988312e59c13232eb4260ca0d6b2f1ac4d249ea580a7c6ff19b0b5202",
+        "cases": [
+          "generated-component-lifecycle",
+          "generated-native-construction",
+          "generated-script-construction"
+        ],
+        "mixedHookTrace": [
+          "constructor",
+          "preload",
+          "load",
+          "enable",
+          "start",
+          "update",
+          "lateUpdate",
+          "disable",
+          "enable",
+          "update",
+          "lateUpdate",
+          "disable",
+          "destroy"
+        ],
+        "scriptConstructor": {
+          "original": true,
+          "afterFailure": 0,
+          "owner": true,
+          "same": true
+        }
+      },
+      "rawSnapshot": {
+        "file": "r3-snapshot-contract-1.json",
+        "sha256": "442f7e6cca433ee8486e076fcce16d5fb9e16dc653c126ceb971d9447b754aa8",
+        "freshProcesses": 2,
+        "markers": [
+          "COMPONENT_INTERRUPTION_RESULT_OK cases=10 originalSymbol=true noPollAfterFailure=true noReplay=true recovery=true"
+        ]
+      }
+    },
+    {
+      "configuration": "rollback",
+      "playerSHA256": "a514e5b93b887feb745e9ec0b29d1a7a3d1d81d8f75c46b8bd631323593f3cab",
+      "query": {
+        "file": "r3-snapshot-query-2/results.json",
+        "sha256": "15f854e6b8c3bd89fb5dbfd77b9c98516fa2ca961ae040c9fee7ea957d226647",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-snapshot-query-2",
+          "native/tests/2d-poc/build/frame-probe-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data",
+          "--extension=ccobject-component-query-fixture.js"
+        ],
+        "fixtureSHA256": "c115175f6c151ac271b5e7dd1c34741649ec6bf865f19aae254609e9d3a1a0aa",
+        "matchesWeb": [
+          "component-query-inheritance",
+          "component-query-live-view",
+          "component-query-array-like",
+          "component-query-borrowed-values"
+        ]
+      },
+      "mixed": {
+        "file": "r3-snapshot-mixed-2/results.json",
+        "sha256": "eb44b917799e927974de84dc809c78776f6bef4f818a09a0fc55bcb355da3ac2",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-snapshot-mixed-2",
+          "native/tests/2d-poc/build/frame-probe-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data",
+          "--extension=ccobject-generated-component-fixture.js",
+          "--case=generated-component-lifecycle"
+        ],
+        "fixtureSHA256": "097b2f9988312e59c13232eb4260ca0d6b2f1ac4d249ea580a7c6ff19b0b5202"
+      }
+    }
+  ],
+  "preciseCoverage": [
+    {
+      "file": "r3-query-opaque-views-coverage.json",
+      "sha256": "b3256b78b8bf5004f027defe15ba6b7c8b387c653583bf3418cce7643f0fd154",
+      "sdkSHA256": "032f01d9ec8841c8de1a6e7ba84a8585b326a078d914909459d07bc99b0be8ae",
+      "playerSHA256": "1ef2990dba2cda1d834dcf9e31dce39df5bab9f872d1a3958065baa657d9ba7b",
+      "samples": 2,
+      "intervals": 90,
+      "operationsExecutingEngineJS": [
+        "emptyComponent",
+        "componentName",
+        "componentClass",
+        "componentList",
+        "childFirst",
+        "childAll",
+        "scriptComponent",
+        "scriptComponentName",
+        "mixedComponents",
+        "uiTransform",
+        "uiTransformBase",
+        "actualInstanceOf",
+        "instanceOfError",
+        "sceneApplyOverride",
+        "nativeFirstComponent",
+        "nativeFirstUI"
+      ]
+    },
+    {
+      "file": "r3-snapshot-views-on.json",
+      "sha256": "a664beb2595597beefaeb8381463b12877f2a6dfcf6663d31af6ab4e849c6fd6",
+      "sdkSHA256": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1",
+      "playerSHA256": "2d30dee7296ccd4f177994d6fdc65b4d01db239791e0dad34940ee8c861ba3ca",
+      "samples": 2,
+      "intervals": 90,
+      "operationsExecutingEngineJS": [
+        "sceneApplyOverride"
+      ]
+    }
+  ],
+  "unmount": {
+    "source": "8f68a2a4f4",
+    "configurations": [
+      {
+        "build": "component-lifecycle-player-release",
+        "reports": [
+          {
+            "file": "r3-unmount-full-0/results.json",
+            "sha256": "a09a68734a53facab39144a380a24462dee74ef7cec9c847d281a9ee6d08aeca",
+            "matches": "r3-snapshot-full-0",
+            "cases": 72
+          },
+          {
+            "file": "r3-unmount-generated-0/results.json",
+            "sha256": "97e934716418859b1b92e697514e5554a560560802048ddd88f102965cd5e951",
+            "matches": "r3-snapshot-generated-0",
+            "cases": 3
+          },
+          {
+            "file": "r3-unmount-query-0/results.json",
+            "sha256": "6024bd73c9909343f9b17407d9b1efb6eeea395d6b7e6442596dbb006678880d",
+            "matches": "r3-snapshot-query-0",
+            "cases": 4
+          }
+        ],
+        "playerSHA256": "5ef08b73235f7e2cb20c8efa0fe84bd11e9a6b995a12f9bfc915555ff91aae56",
+        "receiverProbe": {
+          "file": "r3-unmount-check-0.json",
+          "sha256": "099229503afe5098cb357138314ec3330e9d7094fbd507c0b4f030b8bcc84ff7",
+          "freshProcesses": 2,
+          "probeSHA256": "75e676fd4886bb856c48126a6f0f53003e5b42ce70453e943bea67eec5a4cad1"
+        }
+      },
+      {
+        "build": "gpu-win-trace-lifecycle-release",
+        "reports": [
+          {
+            "file": "r3-unmount-full-1/results.json",
+            "sha256": "a4b3364f99660535790b5f318272a6bdc85ec7ac34044c43a6d0129973593e8c",
+            "matches": "r3-snapshot-full-1",
+            "cases": 72
+          },
+          {
+            "file": "r3-unmount-generated-1/results.json",
+            "sha256": "8a8e9d64d7cd7669307cfa86feffbee28708c37fb948eb626dfb8ebc77067ed4",
+            "matches": "r3-snapshot-generated-1",
+            "cases": 3
+          },
+          {
+            "file": "r3-unmount-query-1/results.json",
+            "sha256": "df6472bc9c0ca54683d974be56ab6d73f4119c6bd7d49c103947adfeaf4a7915",
+            "matches": "r3-snapshot-query-1",
+            "cases": 4
+          }
+        ],
+        "playerSHA256": "aaa8c56dea2dddc26515a03cc39c4817e80ebed38e5b475873d61dd13a53cc4e",
+        "receiverProbe": {
+          "file": "r3-unmount-check-1.json",
+          "sha256": "c655eb6921bbb3d53442437d8b82bb15b23f71b6c73130d3cf5b8bbdbafe7b44",
+          "freshProcesses": 2,
+          "probeSHA256": "75e676fd4886bb856c48126a6f0f53003e5b42ce70453e943bea67eec5a4cad1"
+        }
+      },
+      {
+        "build": "frame-probe-release",
+        "reports": [
+          {
+            "file": "r3-unmount-query-2/results.json",
+            "sha256": "6a92b304bc5c65dc3428a3a12a6eaceba7237b5b7722c7bebbed0ecd07ec222b",
+            "matches": "r3-snapshot-query-2",
+            "cases": 4
+          }
+        ],
+        "playerSHA256": "9b8ed0ef8948c586967e788fdec9ba70fa45da882ae59ae66c1232eeae75bb0b"
+      }
+    ],
+    "coverage": {
+      "file": "r3-unmount-views-on.json",
+      "sha256": "8b5556ba1252529f14a6bf60e36353892c2462966a336aa0ecd394407c90d60c",
+      "samples": 2,
+      "intervals": 90,
+      "operationsExecutingEngineJS": [
+        "sceneApplyOverride"
+      ]
+    }
+  }
+}
