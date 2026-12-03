@@ -11657,6 +11657,17 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         }
         return true;
     }
+    if (kind == FIND_COMPONENT) {
+        Value findSlot;
+        if (!capture(1, findSlot)) return false;
+        if (findSlot->IsFunction()) {
+            Value slot;
+            if (!call(findSlot, undefined(), {arg(0), arg(1)}, slot)) return false;
+            if (!slot->IsNull()) return get(slot, "0", result);
+            result = slot;
+            return true;
+        }
+    }
     if (kind == FIND_COMPONENT || kind == FIND_COMPONENTS) return findComponents(arg(0), arg(1), arg(2), kind == FIND_COMPONENTS, result);
     if (kind == FIND_CHILD_COMPONENT || kind == FIND_CHILD_COMPONENTS) return findChildComponents(arg(0), arg(1), arg(2), kind == FIND_CHILD_COMPONENTS, result);
     if (kind == UI_TRANSFORM_GET) {
@@ -13765,11 +13776,11 @@ bool configure_native_node_views(Object metadata, Value& response) {
             int length;
         } helpers[]{
             {"_findComponent", FIND_COMPONENT, 2}, {"_findComponents", FIND_COMPONENTS, 3}, {"_findChildComponent", FIND_CHILD_COMPONENT, 2}, {"_findChildComponents", FIND_CHILD_COMPONENTS, 3}};
-        Value generated;
-        if (!get(setup, "hasGeneratedFindComponents", generated)) return false;
+        Value generated, findSlot;
+        if (!get(setup, "hasGeneratedFindComponents", generated) || !get(setup, "findComponentSlot", findSlot)) return false;
         for (const auto& entry : helpers) {
-            if (truth(generated) && entry.kind == FIND_COMPONENTS) continue;
-            if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), entry.name, entry.kind, entry.length, false, NO_SETTER, {})) return false;
+            if ((truth(generated) || findSlot->IsFunction()) && entry.kind == FIND_COMPONENTS) continue;
+            if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), entry.name, entry.kind, entry.length, false, NO_SETTER, entry.kind == FIND_COMPONENT ? Arguments{findSlot} : Arguments{})) return false;
         }
         Value restore;
         if (!get(setup, "restore", restore)) return false;

@@ -10,10 +10,19 @@ namespace {
 struct Query {
     explicit Query(se::Object *packet) : packet(packet) {}
 
+    bool function(const char *name, se::Value &value) const {
+        return packet->getProperty(name, &value) && value.isObject() && value.toObject()->isFunction();
+    }
+
     bool call(const char *name, const se::ValueArray &args, se::Value *result = nullptr) const {
         se::Value method;
-        return packet->getProperty(name, &method) && method.isObject() &&
-               method.toObject()->call(args, nullptr, result);
+        return function(name, method) && method.toObject()->call(args, nullptr, result);
+    }
+
+    bool propertyTarget(const se::Value &receiver, se::Value &target) const {
+        if (!receiver.isObject() && !receiver.isNullOrUndefined()) return call("box", {receiver}, &target);
+        target = receiver;
+        return true;
     }
 
     // Invoke a bound intrinsic inside map/some on a private one-element
@@ -22,7 +31,7 @@ struct Query {
     bool evaluate(const se::Value &function, const se::ValueArray &boundArgs,
                   const char *operation, se::Value &result) const {
         se::Value callback;
-        return bind.toObject()->call(boundArgs, function.toObject(), &callback) &&
+        return bind.toObject()->call(boundArgs, function.toObject(), &callback) && callback.isObject() &&
                call(operation, {callback}, &result);
     }
 
@@ -33,13 +42,13 @@ struct Query {
             if (value.isObject()) {
                 se::Value constructor;
                 if (!call("get", {value, se::Value("constructor")}, &constructor)) return false;
-                matches = constructor.isObject() && constructor.toObject()->strictEquals(type.toObject());
+                matches = type.isObject() && constructor.isObject() && constructor.toObject()->strictEquals(type.toObject());
                 return true;
             }
             if (!call("exactPrimitive", {slot, type}, &value)) return false;
         } else {
             se::Value methods;
-            if (!evaluate(apply, {se::Value::Undefined, get, se::Value::Undefined, matcherArgs}, "capture", methods) ||
+            if (!evaluate(apply, {se::Value::Undefined, get, se::Value::Undefined, matcherArgs}, "capture", methods) || !methods.isObject() ||
                 !methods.toObject()->getArrayElement(0, &value)) return false;
             if (value.isObject() && value.toObject()->isFunction()) {
                 const se::ValueArray args{value, type, slot};
@@ -52,6 +61,7 @@ struct Query {
                 return false;
             }
         }
+        if (!value.isBoolean()) return false;
         matches = value.toBoolean();
         return true;
     }
@@ -67,22 +77,26 @@ struct Query {
 } // namespace
 
 bool findComponentsInView(const se::Value &intrinsics, const se::Value &node,
-                          const se::Value &type, const se::Value &output) {
+                          const se::Value &type, const se::Value *output, se::Value &result) {
     if (!intrinsics.isObject()) return false;
+    if (output == nullptr) result.setNull();
     Query query(intrinsics.toObject());
+    se::Value target;
     se::Value view;
-    if (!query.call("get", {node, se::Value("_components")}, &view)) return false;
-    if (!query.packet->getProperty("get", &query.get) || !query.packet->getProperty("apply", &query.apply) ||
-        !query.packet->getProperty("bind", &query.bind) || !query.packet->getProperty("ordinary", &query.ordinary)) return false;
+    if (!query.propertyTarget(node, target) || !query.call("get", {target, se::Value("_components"), node}, &view)) return false;
+    if (!query.function("get", query.get) || !query.function("apply", query.apply) ||
+        !query.function("bind", query.bind) || !query.function("ordinary", query.ordinary)) return false;
     se::Value exact;
-    if (!query.evaluate(query.get, {se::Value::Undefined, type, se::Value("_sealed"), type}, "truth", exact)) return false;
+    if (!query.propertyTarget(type, target) ||
+        !query.evaluate(query.get, {se::Value::Undefined, target, se::Value("_sealed"), type}, "truth", exact) || !exact.isBoolean()) return false;
     if (!exact.toBoolean()) {
         se::Value prototype;
         if (!query.packet->getProperty("matcherArgs", &prototype) ||
-            !query.call("create", {prototype}, &query.matcherArgs) ||
+            !query.call("create", {prototype}, &query.matcherArgs) || !query.matcherArgs.isObject() ||
             !query.matcherArgs.toObject()->defineOwnProperty("0", type)) return false;
     }
     const bool array = view.isObject() && !view.toObject()->isProxy() && view.toObject()->isArray();
+    if (!query.propertyTarget(view, target)) return false;
     for (double index = 0;; ++index) {
         if (array) {
             uint32_t length = 0;
@@ -90,17 +104,21 @@ bool findComponentsInView(const se::Value &intrinsics, const se::Value &node,
             if (index >= length) return true;
         } else {
             se::Value inside;
-            if (!query.call("inside", {view, se::Value(index)}, &inside)) return false;
+            if (!query.call("inside", {view, se::Value(index)}, &inside) || !inside.isBoolean()) return false;
             if (!inside.toBoolean()) return true;
         }
         se::Value slot;
-        if (!query.evaluate(query.get, {se::Value::Undefined, view, se::Value(index), view}, "capture", slot)) return false;
+        if (!query.evaluate(query.get, {se::Value::Undefined, target, se::Value(index), view}, "capture", slot) || !slot.isObject()) return false;
         bool matches = false;
         if (!query.match(slot, type, exact.toBoolean(), matches)) return false;
         if (matches) {
+            if (output == nullptr) {
+                result = slot;
+                return true;
+            }
             se::Value push;
-            if (!query.call("get", {output, se::Value("push")}, &push) ||
-                !query.apply.toObject()->call({push, output, slot}, nullptr)) return false;
+            if (!query.call("get", {*output, se::Value("push")}, &push) ||
+                !query.apply.toObject()->call({push, *output, slot}, nullptr)) return false;
         }
     }
 }

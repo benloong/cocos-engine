@@ -18,12 +18,23 @@ bool get(Value owner, const char* name, Value& value) {
     return owner->ToObject(context()).ToLocal(&object) && object->Get(context(), key(name)).ToLocal(&value);
 }
 void findComponents(const v8::FunctionCallbackInfo<v8::Value>& info) {
-    Value components, sealed;
-    if (!get(info[0], "_components", components)) return;
     const auto data = info.Data().As<v8::Array>();
     Value multipleValue, nativeAPI;
     if (!data->Get(context(), 0).ToLocal(&multipleValue) || !data->Get(context(), 1).ToLocal(&nativeAPI)) return;
     const bool multiple = multipleValue->IsTrue();
+    Value findSlot;
+    if (!data->Get(context(), 2).ToLocal(&findSlot)) return;
+    if (!multiple && findSlot->IsFunction()) {
+        Value args[]{info[0], info[1]};
+        Value slot;
+        if (!findSlot.As<v8::Function>()->Call(context(), v8::Undefined(isolate()), 2, args).ToLocal(&slot)) return;
+        Value result = slot;
+        if (!slot->IsNull() && !get(slot, "0", result)) return;
+        info.GetReturnValue().Set(result);
+        return;
+    }
+    Value components, sealed;
+    if (!get(info[0], "_components", components)) return;
     if (!get(info[1], "_sealed", sealed)) return;
     const bool exact = sealed->BooleanValue(isolate());
     if (components->IsNull()) {
@@ -78,15 +89,16 @@ bool install(se::State& state) {
     if (!get(metadata, "legacyNodeQueries", setup)) return false;
     if (!setup->IsObject()) return true;
     if (!get(setup, "type", owner) || !owner->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "nativeComponentAPI", nativeAPI)) return false;
-    Value generated;
-    if (!get(setup, "hasGeneratedFindComponents", generated)) return false;
+    Value generated, findSlot;
+    if (!get(setup, "hasGeneratedFindComponents", generated) || !get(setup, "findComponentSlot", findSlot)) return false;
     for (const auto* name : {"_findComponent", "_findComponents"}) {
-        if (generated->IsTrue() && std::string_view(name) == "_findComponents") continue;
+        if ((generated->IsTrue() || findSlot->IsFunction()) && std::string_view(name) == "_findComponents") continue;
         Value expected, current, previous, actual;
         if (!get(descriptors, name, expected) || !expected->IsObject() || !owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&current)) return false;
         if (!current->IsObject() || !get(expected, "value", previous) || !get(current, "value", actual)) return false;
         if (!actual->StrictEquals(previous)) continue;
-        const auto data = v8::Array::New(isolate(), 2);
+        const auto data = v8::Array::New(isolate(), 3);
+        if (!data->CreateDataProperty(context(), 2, findSlot).FromMaybe(false)) return false;
         if (!data->CreateDataProperty(context(), 0, v8::Boolean::New(isolate(), std::string_view(name) == "_findComponents")).FromMaybe(false) || !data->CreateDataProperty(context(), 1, nativeAPI).FromMaybe(false)) return false;
         v8::Local<v8::Function> method;
         if (!v8::Function::New(context(), findComponents, data, std::string_view(name) == "_findComponents" ? 3 : 2, v8::ConstructorBehavior::kThrow).ToLocal(&method)) return false;

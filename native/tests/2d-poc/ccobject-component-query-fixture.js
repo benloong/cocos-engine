@@ -1,6 +1,7 @@
 ccObjectLifecycleCaseNames = () => [
     'component-query-inheritance', 'component-query-live-view', 'component-query-array-like', 'component-query-borrowed-values',
     'component-query-builtin', 'component-query-builtin-matcher', 'component-query-edited-prototype',
+    'component-query-opaque-matcher', 'component-query-string-view',
 ];
 
 runCCObjectLifecycleCase = function (cc, name) {
@@ -27,6 +28,38 @@ runCCObjectLifecycleCase = function (cc, name) {
     component(grandchild, Base, 'grandchild');
     component(sibling, Leaf, 'sibling');
     const labels = values => values.map(value => value.label);
+
+    if (name === 'component-query-opaque-matcher') {
+        const wide = (1n << 193n) + 1n;
+        const source = { _components: [Symbol('skip'), wide] };
+        const trace = [];
+        const type = {
+            get [Symbol.hasInstance]() {
+                trace.push('get');
+                return function (value) {
+                    trace.push([this === type, arguments.length, typeof value]);
+                    return value === wide ? Symbol('truthy') : 0n;
+                };
+            },
+        };
+        const single = Node.prototype.getComponent.call(source, type);
+        const multiple = Node.prototype.getComponents.call(source, type);
+        Object.defineProperty(type, Symbol.hasInstance, { value: Symbol('invalid') });
+        let invalid = false;
+        try { Node.prototype.getComponents.call(source, type); } catch (error) { invalid = error instanceof TypeError; }
+        return { case: name, status: 'observed', trace, states: {
+            single: single === wide, multiple: multiple.length === 1 && multiple[0] === wide, invalid,
+        } };
+    }
+
+    if (name === 'component-query-string-view') {
+        const source = { _components: 'ab' };
+        const type = { [Symbol.hasInstance]: value => value === 'b' };
+        return { case: name, status: 'observed', states: {
+            single: Node.prototype.getComponent.call(source, type),
+            multiple: Node.prototype.getComponents.call(source, type),
+        } };
+    }
 
     if (name.startsWith('component-query-builtin') || name === 'component-query-edited-prototype') {
         const sprite = component(root, cc.Sprite, 'sprite');

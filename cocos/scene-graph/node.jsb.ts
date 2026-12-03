@@ -783,7 +783,7 @@ const hasGeneratedFindComponents = typeof generatedFindComponents === 'function'
 // binding owns the traversal. These intrinsics also work with user proxies.
 const querySeed = Object.freeze({ 0: undefined, length: 1 });
 const queryIntrinsics = {
-    get: Reflect.get, apply: Reflect.apply, bind: Function.prototype.bind, create: Object.create,
+    get: Reflect.get, apply: Reflect.apply, bind: Function.prototype.bind, create: Object.create, box: Object,
     capture: Array.prototype.map.bind(querySeed), truth: Array.prototype.some.bind(querySeed),
     matcherArgs: Object.freeze({ 1: Symbol.hasInstance, length: 2 }),
     ordinary: Function.prototype[Symbol.hasInstance],
@@ -795,6 +795,13 @@ const queryIntrinsics = {
         return Function.prototype[Symbol.hasInstance].call(type, slot[0]);
     },
 };
+const findComponentSlot = hasGeneratedFindComponents && generatedFindComponents.bind(null, { ...queryIntrinsics, first: true });
+if (findComponentSlot) {
+    NodeCls._findComponent = function (node, type) {
+        const slot = findComponentSlot(node, type);
+        return slot === null ? null : slot[0];
+    };
+}
 NodeCls._findComponents = hasGeneratedFindComponents ? generatedFindComponents.bind(null, queryIntrinsics) : function (node, constructor, components) {
     const cls = constructor;
     const comps = node._components;
@@ -817,7 +824,7 @@ NodeCls._findComponents = hasGeneratedFindComponents ? generatedFindComponents.b
 
 if (!nativeNodeEvents && runtimeSetup?.length === 0) {
     runtimeSetup(undefined, { legacyNodeQueries: {
-        type: NodeCls, descriptors: Object.getOwnPropertyDescriptors(NodeCls), nativeComponentAPI, hasGeneratedFindComponents,
+        type: NodeCls, descriptors: Object.getOwnPropertyDescriptors(NodeCls), nativeComponentAPI, findComponentSlot,
     } });
 }
 
@@ -1826,7 +1833,7 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
             mask: Object.getOwnPropertyDescriptor(nodeProto, '_eventMask'),
             nodeCtor: Object.getOwnPropertyDescriptor(nodeProto, '_ctor'),
             children: Object.getOwnPropertyDescriptor(nodeProto, '_children'),
-            nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction, hasGeneratedFindComponents,
+            nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction, findComponentSlot,
                 runtimeViews: true,
                 componentsView: { cache: publicComponentViews, native: nativeComponentAPI },
                 worldPosition: { vector: Vec3, buffer: _tempFloatArray },
