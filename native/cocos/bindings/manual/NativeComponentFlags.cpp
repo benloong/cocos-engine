@@ -846,8 +846,43 @@ bool invokeComponentHook(const Value &receiver, const char *name, const se::Valu
     return method.toObject()->call(arguments, receiver.toObject());
 }
 
-bool assignComponentActivationError(const Value &caller, const Value &errorSource) {
-    return accessors.assign.toObject()->call({caller, errorSource}, nullptr);
+bool deliverComponentActivationError(const Value &state, const Value &thrown,
+                                     bool &rethrowOriginal, bool (*raiseTypeError)(const char *)) {
+    rethrowOriginal = false;
+    Value activation, caller;
+    bool hasCaller = false;
+    if (!captureProperty(state, "activationState", activation) ||
+        !captureStrictProperty(activation, "caller", caller, raiseTypeError) ||
+        !slotTruthy(caller, hasCaller)) return false;
+    if (!hasCaller) {
+        rethrowOriginal = true;
+        return true;
+    }
+
+    // The first read tests for a caller. A getter can return a different
+    // receiver on the second read used for the assignment.
+    Value target;
+    if (!captureStrictProperty(activation, "caller", caller, raiseTypeError) ||
+        !caller.toObject()->getArrayElement(0, &target)) return false;
+    if (target.isObject()) {
+        se::HandleObject source(se::Object::createPlainObject());
+        // Object.assign performs a strict write, including inherited setters
+        // and Proxy traps. Copy the descriptor without converting the error.
+        return source && copyArgument(thrown, "0", Value(source), "error") &&
+               accessors.assign.toObject()->call({target, Value(source)}, nullptr);
+    }
+
+    Value undefined(false);
+    if (target.isUndefined() &&
+        !accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, caller}, nullptr, &undefined)) return false;
+    if (target.isNull() || undefined.toBoolean()) return raiseTypeError("Cannot convert undefined or null to object");
+    se::HandleObject args(se::Object::createArrayObject(4));
+    Value boxed, written;
+    if (!args || !accessors.reflectApply.toObject()->call({accessors.box, Value::Undefined, caller}, nullptr, &boxed) ||
+        !args->defineOwnProperty("0", boxed) || !args->defineOwnProperty("1", Value("error")) ||
+        !copySlotValue(thrown, Value(args), "2") || !copySlotValue(caller, Value(args), "3") ||
+        !accessors.reflectApply.toObject()->call({accessors.reflectSet, Value::Undefined, Value(args)}, nullptr, &written)) return false;
+    return (written.isBoolean() && written.toBoolean()) || raiseTypeError("Readonly Node runtime field");
 }
 
 bool reportComponentActivationFailure(const Value &state, const Value &arguments, bool (*raiseTypeError)(const char *)) {

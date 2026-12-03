@@ -1135,23 +1135,16 @@ bool error(const char* message) {
     isolate()->ThrowException(result);
     return false;
 }
-bool assignActivationError(Value caller, Value thrown) {
-    if (!caller->IsObject()) return set(caller, "error", thrown);
-    const auto source = v8::Object::New(isolate());
-    if (!source->CreateDataProperty(context(), key("error"), thrown).FromMaybe(false)) return false;
-    se::Value target, errorSource;
-    root(caller, target);
-    root(source, errorSource);
-    // Object.assign uses strict assignment for the error field, including an
-    // inherited setter, a Proxy trap, or a readonly property failure.
-    return cc::bindings::assignComponentActivationError(target, errorSource);
-}
-bool reportComponentHookError(Value thrown) {
+bool captureComponentHookError(Value thrown, se::Value& supplied) {
     const auto args = v8::Array::New(isolate(), 1);
     if (!args->CreateDataProperty(context(), 0, thrown).FromMaybe(false)) return false;
-    se::Value supplied;
     root(args, supplied);
-    return cc::bindings::reportComponentActivationFailure(componentState, supplied, fail);
+    return true;
+}
+bool reportComponentHookError(Value thrown) {
+    se::Value supplied;
+    return captureComponentHookError(thrown, supplied) &&
+           cc::bindings::reportComponentActivationFailure(componentState, supplied, fail);
 }
 template <class Work>
 bool withFrameHookErrorReporter(Work work) {
@@ -1183,15 +1176,12 @@ bool invokeActivationHookWithCaller(const se::Value& receiver, const char* name,
         if (catcher.HasCaught()) catcher.ReThrow();
         return reported;
     }
-    Value state, caller;
     // Deliver the exception before the activator unwinds its current transition.
-    if (get(js(componentState), "activationState", state) && get(state, "caller", caller)) {
-        if (truth(caller)) {
-            if (get(state, "caller", caller)) assignActivationError(caller, thrown);
-        } else {
-            isolate()->ThrowException(thrown);
-        }
-    }
+    se::Value supplied;
+    bool rethrowOriginal = false;
+    if (captureComponentHookError(thrown, supplied) &&
+        cc::bindings::deliverComponentActivationError(componentState, supplied, rethrowOriginal, fail) &&
+        rethrowOriginal) isolate()->ThrowException(thrown);
     if (catcher.HasCaught()) catcher.ReThrow();
     return false;
 }

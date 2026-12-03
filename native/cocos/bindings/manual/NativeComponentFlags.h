@@ -35,7 +35,8 @@ bool invokeComponentHook(const se::Value &receiver, const char *name, const se::
 bool bindComponentHookReader(const se::Value &receiver, const se::Value &name, se::Value &reader);
 bool reportComponentActivationFailure(const se::Value &state, const se::Value &arguments,
                                       bool (*raiseTypeError)(const char *));
-bool assignComponentActivationError(const se::Value &caller, const se::Value &errorSource);
+bool deliverComponentActivationError(const se::Value &state, const se::Value &thrown,
+                                     bool &rethrowOriginal, bool (*raiseTypeError)(const char *));
 enum class ComponentFlagInstallResult { INSTALLED,
                                         NOT_CALLABLE,
                                         SCRIPT_ERROR };

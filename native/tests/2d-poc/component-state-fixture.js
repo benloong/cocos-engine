@@ -250,6 +250,68 @@ function installComponentStateFixture(cc, mode, override, accessorsOnly) {
                     check(attempt('proxyActivationError', () => { standalone.enabled = false; }).error === sentinel, 'proxy activation error');
                 } finally { jsb.Node._componentActivation = activation; }
                 check(order.join() === 'has,get', 'proxy error lookup order');
+                if (override) {
+                    class ThrowingProbe extends Probe {
+                        onDisable() { this.failDisable?.(); }
+                    }
+                    cases.activationCaller = [];
+                    for (const mode of ['caller', 'missing', 'setter', 'primitive']) {
+                        const owner = fresh();
+                        owner.parent = director.getScene();
+                        owner.active = true;
+                        const component = owner.addComponent(ThrowingProbe);
+                        const savedCaller = descriptor(state.activation, 'caller');
+                        const savedPrimitiveError = descriptor(BigInt.prototype, 'error');
+                        const sequence = [];
+                        let reported;
+                        const replacement = Symbol('replacement error');
+                        component.failDisable = function () {
+                            const envelope = state.activation.caller;
+                            define(state.activation, 'caller', {
+                                configurable: true,
+                                get() {
+                                    check(this === state.activation, 'activation caller getter receiver');
+                                    sequence.push('get');
+                                    if (mode === 'missing') return 0n;
+                                    if (sequence.length === 1) return 1n << 211n;
+                                    if (mode === 'primitive') return large;
+                                    return envelope;
+                                },
+                                set() { sequence.push('restore'); },
+                            });
+                            if (mode === 'setter') {
+                                define(envelope, 'error', { set(value) {
+                                    check(this === envelope && value === large, 'error setter original value and receiver');
+                                    sequence.push('set');
+                                    throw replacement;
+                                } });
+                            }
+                            throw large;
+                        };
+                        try {
+                            if (mode === 'primitive') {
+                                define(BigInt.prototype, 'error', { configurable: true, set(value) {
+                                    'use strict';
+                                    check(this === large && value === large, 'primitive error setter original receiver and value');
+                                    sequence.push('set');
+                                    reported = value;
+                                } });
+                            }
+                            const result = attempt('activationHookError:' + mode, () => { component.enabled = false; });
+                            const expected = mode === 'setter' ? replacement : large;
+                            check(mode === 'primitive' ? reported === large : result.threw && result.error === expected,
+                                'activation hook error ' + mode + ' (' + sequence.join() + '): ' + String(result.error));
+                            check(sequence.join() === (mode === 'missing' ? 'get,restore' :
+                                mode === 'caller' ? 'get,get,restore' : 'get,get,set,restore'), 'activation caller lookup order ' + mode);
+                            cases.activationCaller.push({ mode, sequence, threw: !!result.threw, error: String(result.error) });
+                        } finally {
+                            define(state.activation, 'caller', savedCaller);
+                            if (savedPrimitiveError) define(BigInt.prototype, 'error', savedPrimitiveError);
+                            else delete BigInt.prototype.error;
+                            component.failDisable = undefined;
+                        }
+                    }
+                }
             }
             if (helpers) {
                 const install = state.helpers.installBoundState;
