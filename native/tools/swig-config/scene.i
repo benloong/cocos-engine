@@ -754,14 +754,18 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
     if (!cc::bindings::mountComponent(arg1, *arg2, arg3, attached)) return false;
     s.rval().setBoolean(attached);
 }
-%exception cc::Node::_findComponents {
+%define CC_NODE_QUERY(Method, Implementation)
+%exception cc::Node::Method {
     const auto &query = s.args();
     se::Value first;
     if (query.size() == 3 && query[0].isObject()) query[0].toObject()->getProperty("first", &first);
     const auto &output = query.size() == 4 ? query[3] : se::Value::Undefined;
-    return cc::bindings::findComponentsInView(query[0], query[1], query[2],
-                                              first.isBoolean() && first.toBoolean() ? nullptr : &output, s.rval());
+    return cc::bindings::Implementation(query[0], query[1], query[2],
+                                        first.isBoolean() && first.toBoolean() ? nullptr : &output, s.rval());
 }
+%enddef
+CC_NODE_QUERY(_findComponents, findComponentsInView)
+CC_NODE_QUERY(_findChildComponents, findComponentsInChildren)
 %typemap(out, func_only=1) cc::ScriptComponent * {
     const bool wrapped = native_ptr_to_seval($1, __jsb_cc_Component_class, &s.rval());
     $1->release();
@@ -779,6 +783,7 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 %extend cc::Node {
     static cc::ScriptComponent *_createScriptComponent(const ccstd::string &scriptClassId, int32_t scriptOrder);
     static void _findComponents(const se::Value &intrinsics, const se::Value &node, const se::Value &type, const se::Value &output = se::Value::Undefined);
+    static void _findChildComponents(const se::Value &intrinsics, const se::Value &children, const se::Value &type, const se::Value &output = se::Value::Undefined);
     void _readComponents(const se::Value &cachedVersion = se::Value::Undefined);
     void _mountComponent(const se::Value &receiver, int32_t mountHooks);
     bool _unmountComponent(const se::Value &receiver);

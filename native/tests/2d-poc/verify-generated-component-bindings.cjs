@@ -49,6 +49,8 @@ assert.ok(!scene.includes('js_cc_Node_setComponentAddedCallback('));
 assert.match(scene, /cls->defineStaticFunction\("_createScriptComponent",/);
 assert.match(scene, /cls->defineStaticFunction\("_findComponents",/);
 assert.match(scene, /return cc::bindings::findComponentsInView\(/);
+assert.match(scene, /cls->defineStaticFunction\("_findChildComponents",/);
+assert.match(scene, /return cc::bindings::findComponentsInChildren\(/);
 assert.match(scene, /cls->defineFunction\("_readComponents",/);
 assert.match(scene, /cls->defineFunction\("_mountComponent",/);
 assert.match(scene, /cls->defineFunction\("_unmountComponent",/);

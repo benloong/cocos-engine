@@ -11652,12 +11652,12 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
             }
         }
         if (kind == GET_CHILD_COMPONENT || kind == GET_CHILD_COMPONENTS) {
-            if (!get(js(viewNodeClass), many ? "_findChildComponents" : "_findChildComponent", method) || !get(receiver, many ? "children" : "_children", other) || !call(method, js(viewNodeClass), many ? Arguments{other, type, output} : Arguments{other, type}, value)) return false;
+            if (!get(js(viewNodeClass), many ? "_findChildComponents" : "_findChildComponent", method) || !get(receiver, "_children", other) || !call(method, js(viewNodeClass), many ? Arguments{other, type, output} : Arguments{other, type}, value)) return false;
             if (!many) result = value;
         }
         return true;
     }
-    if (kind == FIND_COMPONENT) {
+    if (kind == FIND_COMPONENT || kind == FIND_CHILD_COMPONENT) {
         Value findSlot;
         if (!capture(1, findSlot)) return false;
         if (findSlot->IsFunction()) {
@@ -13776,11 +13776,15 @@ bool configure_native_node_views(Object metadata, Value& response) {
             int length;
         } helpers[]{
             {"_findComponent", FIND_COMPONENT, 2}, {"_findComponents", FIND_COMPONENTS, 3}, {"_findChildComponent", FIND_CHILD_COMPONENT, 2}, {"_findChildComponents", FIND_CHILD_COMPONENTS, 3}};
-        Value generated, findSlot;
-        if (!get(setup, "hasGeneratedFindComponents", generated) || !get(setup, "findComponentSlot", findSlot)) return false;
+        Value generated, findSlot, findChildSlot;
+        if (!get(setup, "hasGeneratedFindComponents", generated) || !get(setup, "findComponentSlot", findSlot) || !get(setup, "findChildSlot", findChildSlot)) return false;
         for (const auto& entry : helpers) {
             if ((truth(generated) || findSlot->IsFunction()) && entry.kind == FIND_COMPONENTS) continue;
-            if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), entry.name, entry.kind, entry.length, false, NO_SETTER, entry.kind == FIND_COMPONENT ? Arguments{findSlot} : Arguments{})) return false;
+            if (findChildSlot->IsFunction() && entry.kind == FIND_CHILD_COMPONENTS) continue;
+            Arguments captures;
+            if (entry.kind == FIND_COMPONENT) captures.emplace_back(findSlot);
+            if (entry.kind == FIND_CHILD_COMPONENT) captures.emplace_back(findChildSlot);
+            if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), entry.name, entry.kind, entry.length, false, NO_SETTER, captures)) return false;
         }
         Value restore;
         if (!get(setup, "restore", restore)) return false;

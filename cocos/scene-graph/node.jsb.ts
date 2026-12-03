@@ -229,7 +229,7 @@ nodeProto.getComponentsInChildren = function (typeOrClassName) {
     const components = [];
     if (constructor) {
         NodeCls._findComponents(this, constructor, components);
-        NodeCls._findChildComponents(this.children, constructor, components);
+        NodeCls._findChildComponents(this._children, constructor, components);
     }
     return components;
 };
@@ -828,7 +828,17 @@ if (!nativeNodeEvents && runtimeSetup?.length === 0) {
     } });
 }
 
-NodeCls._findChildComponent = function (children, constructor) {
+const generatedChildQuery = NodeCls._findChildComponents;
+const childQueryIntrinsics = {
+    ...queryIntrinsics, owner: NodeCls, boolean: Boolean,
+    childSlot: (args) => [args[0]._children],
+    hasChildren: (slot) => slot[0].length > 0,
+};
+const findChildSlot = typeof generatedChildQuery === 'function' && generatedChildQuery.bind(null, { ...childQueryIntrinsics, first: true });
+NodeCls._findChildComponent = findChildSlot ? function (children, type) {
+    const slot = findChildSlot(children, type);
+    return slot === null ? null : slot[0];
+} : function (children, constructor) {
     for (let i = 0; i < children.length; ++i) {
         const node = children[i];
         let comp: Component = NodeCls._findComponent(node, constructor);
@@ -836,9 +846,8 @@ NodeCls._findChildComponent = function (children, constructor) {
             return comp;
         }
 
-        const childChildren = node.children;
-        if (childChildren.length > 0) {
-            comp = NodeCls._findChildComponent(childChildren, constructor);
+        if (node._children.length > 0) {
+            comp = NodeCls._findChildComponent(node._children, constructor);
             if (comp) {
                 return comp;
             }
@@ -847,14 +856,13 @@ NodeCls._findChildComponent = function (children, constructor) {
     return null;
 };
 
-NodeCls._findChildComponents = function (children, constructor, components) {
+NodeCls._findChildComponents = findChildSlot ? generatedChildQuery.bind(null, childQueryIntrinsics) : function (children, constructor, components) {
     for (let i = 0; i < children.length; ++i) {
         const node = children[i];
         NodeCls._findComponents(node, constructor, components);
 
-        const childChildren = node.children;
-        if (childChildren.length > 0) {
-            NodeCls._findChildComponents(childChildren, constructor, components);
+        if (node._children.length > 0) {
+            NodeCls._findChildComponents(node._children, constructor, components);
         }
     }
 };
@@ -1833,7 +1841,7 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
             mask: Object.getOwnPropertyDescriptor(nodeProto, '_eventMask'),
             nodeCtor: Object.getOwnPropertyDescriptor(nodeProto, '_ctor'),
             children: Object.getOwnPropertyDescriptor(nodeProto, '_children'),
-            nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction, findComponentSlot,
+            nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction, findComponentSlot, findChildSlot,
                 runtimeViews: true,
                 componentsView: { cache: publicComponentViews, native: nativeComponentAPI },
                 worldPosition: { vector: Vec3, buffer: _tempFloatArray },

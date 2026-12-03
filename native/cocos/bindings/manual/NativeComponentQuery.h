@@ -8,6 +8,8 @@ namespace bindings {
 
 bool findComponentsInView(const se::Value &intrinsics, const se::Value &node,
                           const se::Value &type, const se::Value *output, se::Value &result);
+bool findComponentsInChildren(const se::Value &intrinsics, const se::Value &children,
+                              const se::Value &type, const se::Value *output, se::Value &result);
 
 } // namespace bindings
 } // namespace cc

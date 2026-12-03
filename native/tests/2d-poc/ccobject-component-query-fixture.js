@@ -1,7 +1,7 @@
 ccObjectLifecycleCaseNames = () => [
     'component-query-inheritance', 'component-query-live-view', 'component-query-array-like', 'component-query-borrowed-values',
     'component-query-builtin', 'component-query-builtin-matcher', 'component-query-edited-prototype',
-    'component-query-opaque-matcher', 'component-query-string-view',
+    'component-query-opaque-matcher', 'component-query-string-view', 'component-query-child-dispatch',
 ];
 
 runCCObjectLifecycleCase = function (cc, name) {
@@ -28,6 +28,41 @@ runCCObjectLifecycleCase = function (cc, name) {
     component(grandchild, Base, 'grandchild');
     component(sibling, Leaf, 'sibling');
     const labels = values => values.map(value => value.label);
+
+    if (name === 'component-query-child-dispatch') {
+        const trace = [];
+        const token = Symbol('second child view');
+        const wide = (1n << 197n) + 13n;
+        const states = {};
+        for (const many of [false, true]) {
+            const key = many ? '_findChildComponents' : '_findChildComponent';
+            const original = Object.getOwnPropertyDescriptor(Node, key);
+            const output = [];
+            let reads = 0;
+            const visit = { _components: [],
+                get _children() { trace.push('children'); return ++reads === 1 ? { length: 1 } : token; },
+            };
+            Object.defineProperty(Node, key, { configurable: true, get() {
+                trace.push('callee');
+                return function (view, type, list) {
+                    trace.push([view === token, this === Node, type === Base, arguments.length]);
+                    if (many) list.push(wide);
+                    return wide;
+                };
+            } });
+            try {
+                const result = Reflect.apply(original.value, Node, many ? [[visit], Base, output] : [[visit], Base]);
+                states[many ? 'multiple' : 'first'] = many ? result === undefined && output[0] === wide : result === wide;
+            } finally { Object.defineProperty(Node, key, original); }
+        }
+        const call = Node._findChildComponent;
+        const children = [ { _components: [], get _children() { children.push(child); return []; } } ];
+        states.grew = call(children, Base) === below;
+        const throwing = { _components: [], get _children() { throw token; } };
+        try { call([throwing], Base); } catch (error) { states.thrown = error === token; }
+        states.retry = call([child], Base) === below;
+        return { case: name, status: 'observed', trace, states };
+    }
 
     if (name === 'component-query-opaque-matcher') {
         const wide = (1n << 193n) + 1n;
