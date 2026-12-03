@@ -2135,11 +2135,27 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
             mountedReceivers.erase(component);
         }
     });
+    #if !defined(CC_NATIVE_DIRECTOR)
+    // The components-only player keeps Node's public event listeners on its
+    // wrapper. Native-origin additions still publish before activation.
+    cc::Node::setComponentAddedCallback([](cc::Node *node, cc::Component *component) {
+        auto *wrapper = findLiveNodeWrapper(node);
+        if (!wrapper) return true;
+        se::AutoHandleScope scope;
+        const se::Value owner(wrapper, true);
+        se::Value emit;
+        se::Value receiver;
+        return wrapper->getProperty("emit", &emit) && emit.isObject() && emit.toObject()->isFunction() &&
+               native_ptr_to_seval(component, &receiver) &&
+               emit.toObject()->call({se::Value("component-added"), receiver}, owner.toObject());
+    });
+    #endif
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([]() {
         cc::deferred::install(nullptr);
         destructionCallback.setUndefined();
         pendingNodes.clear();
         cc::Node::setComponentUnmountedCallback(nullptr);
+        cc::Node::setComponentAddedCallback(nullptr);
         cc::UITransform::setChangeListener(nullptr);
         cc::Canvas::setViewBridge(nullptr);
         cc::CameraComponent::setEventListener(nullptr);

@@ -65,6 +65,7 @@ IDGenerator idGenerator("Node");
 int skewCompCount = 0;
 constexpr uint32_t NODE_SHARED_MEMORY_BYTE_LENGTH = 36;
 Node::ChildrenViewObserver childrenViewObserver{nullptr};
+Node::ComponentAddedCallback componentAdded{nullptr};
 } // namespace
 
 CC_DEFINE_OBJECT_CLASS(Node, CCObject);
@@ -664,6 +665,7 @@ bool Node::attachCreatedComponent(Component *created, bool notify) {
             event.arguments[0] = static_cast<CCObject *>(component.get());
             if (!processor->emit("component-added", event) || component->getNode() != this) return false;
         }
+        if (componentAdded && (!componentAdded(this, component.get()) || component->getNode() != this)) return false;
     }
     if (isActiveInHierarchy()) {
         auto *runtime = NodeActivator::getRuntime();
@@ -673,6 +675,10 @@ bool Node::attachCreatedComponent(Component *created, bool notify) {
 }
 
 static Node::ComponentUnmountedCallback componentUnmounted{nullptr};
+
+void Node::setComponentAddedCallback(ComponentAddedCallback callback) {
+    componentAdded = callback;
+}
 
 void Node::setComponentUnmountedCallback(ComponentUnmountedCallback callback) {
     componentUnmounted = callback;

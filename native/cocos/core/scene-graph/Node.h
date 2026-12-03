@@ -551,6 +551,10 @@ public:
     const ccstd::vector<IntrusivePtr<Component>> &getComponents() const { return _components; }
     using ComponentUnmountedCallback = void (*)(Component *);
     static void setComponentUnmountedCallback(ComponentUnmountedCallback callback);
+#ifndef SWIG
+    using ComponentAddedCallback = bool (*)(Node *, Component *);
+    static void setComponentAddedCallback(ComponentAddedCallback callback);
+#endif
     uint64_t getComponentVersion() const { return _componentVersion; }
 
     template <class T, class... Args>
