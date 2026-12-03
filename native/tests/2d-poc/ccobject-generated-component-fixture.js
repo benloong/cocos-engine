@@ -1,4 +1,5 @@
-ccObjectLifecycleCaseNames = () => ['generated-component-lifecycle', 'generated-native-construction', 'generated-script-construction'];
+ccObjectLifecycleCaseNames = () => ['generated-component-lifecycle', 'generated-native-construction', 'generated-script-construction',
+    'generated-component-instance-check'];
 
 runCCObjectLifecycleCase = function (cc, name) {
     const { director, Node, Sprite, Component } = cc;
@@ -6,6 +7,45 @@ runCCObjectLifecycleCase = function (cc, name) {
     node.active = false;
     director.getScene().addChild(node);
     director.pause();
+
+    if (name === 'generated-component-instance-check') {
+        const trace = [];
+        const states = {};
+        const sentinel = Symbol('instance check failed');
+        class User extends Component {}
+        for (const [label, type] of [['sprite', Sprite], ['user', User]]) {
+            const host = new Node(label);
+            host.active = false;
+            const original = Object.getOwnPropertyDescriptor(type, Symbol.hasInstance);
+            let mode = 'throw';
+            Object.defineProperty(type, Symbol.hasInstance, { configurable: true, get() {
+                trace.push([label, 'get']);
+                return function (instance) {
+                    trace.push([label, mode, this === type, arguments.length, Object.getPrototypeOf(instance) === type.prototype]);
+                    if (mode === 'throw') throw sentinel;
+                    return mode === 'reject' ? 0n : Symbol('truthy');
+                };
+            } });
+            try {
+                let thrown = false;
+                try { host.addComponent(type); } catch (error) { thrown = error === sentinel; }
+                const afterThrow = host.components.length;
+                mode = 'reject';
+                let rejected = false;
+                try { host.addComponent(type); } catch (error) {
+                    rejected = error instanceof TypeError && error.message === 'Component constructor returned a different type';
+                }
+                const afterReject = host.components.length;
+                mode = 'retry';
+                const instance = host.addComponent(type);
+                states[label] = { thrown, rejected, afterThrow, afterReject, mounted: instance.node === host && host.components.includes(instance) };
+            } finally {
+                if (original) Object.defineProperty(type, Symbol.hasInstance, original);
+                else delete type[Symbol.hasInstance];
+            }
+        }
+        return { case: name, status: 'observed', trace, states };
+    }
 
     if (name === 'generated-script-construction') {
         const sentinel = Symbol('user constructor failed');

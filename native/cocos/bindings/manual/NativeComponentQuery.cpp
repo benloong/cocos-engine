@@ -14,6 +14,17 @@ struct Query {
         return packet->getProperty(name, &value) && value.isObject() && value.toObject()->isFunction();
     }
 
+    bool initialize() {
+        return function("get", get) && function("apply", apply) && function("bind", bind);
+    }
+
+    bool prepareMatcher(const se::Value &type) {
+        se::Value prototype;
+        return function("ordinary", ordinary) && packet->getProperty("matcherArgs", &prototype) &&
+               call("create", {prototype}, &matcherArgs) && matcherArgs.isObject() &&
+               matcherArgs.toObject()->defineOwnProperty("0", type);
+    }
+
     bool call(const char *name, const se::ValueArray &args, se::Value *result = nullptr) const {
         se::Value method;
         return function(name, method) && method.toObject()->call(args, nullptr, result);
@@ -101,6 +112,19 @@ struct Query {
 
 } // namespace
 
+bool validateConstructedComponent(const se::Value &intrinsics, const se::Value &instance,
+                                  const se::Value &constructor) {
+    if (!intrinsics.isObject()) return false;
+    Query query(intrinsics.toObject());
+    se::HandleObject slot(se::Object::createArrayObject(1));
+    bool matches = false;
+    if (!slot || !slot->defineOwnProperty("0", instance) || !query.initialize() ||
+        !query.prepareMatcher(constructor) || !query.match(se::Value(slot), constructor, false, matches)) return false;
+    if (matches) return true;
+    query.call("rejectComponentInstance", {});
+    return false;
+}
+
 bool queryNodeComponents(const se::Value &intrinsics, bool first, bool descendants, const se::Value &receiver,
                          const se::Value &arguments, se::Value &result) {
     if (!intrinsics.isObject() || !arguments.isObject() || !arguments.toObject()->isArray()) return false;
@@ -114,8 +138,7 @@ bool queryNodeComponents(const se::Value &intrinsics, bool first, bool descendan
     Query query(intrinsics.toObject());
     se::Value owner;
     se::Value boolean;
-    if (!query.packet->getProperty("owner", &owner) || !owner.isObject() || !query.function("get", query.get) ||
-        !query.function("apply", query.apply) || !query.function("boolean", boolean) || !query.function("bind", query.bind)) return false;
+    if (!query.packet->getProperty("owner", &owner) || !owner.isObject() || !query.initialize() || !query.function("boolean", boolean)) return false;
     uint32_t argc = 0;
     if (!arguments.toObject()->getArrayLength(&argc)) return false;
     if (argc == 0) return true;
@@ -166,17 +189,11 @@ bool findComponentsInView(const se::Value &intrinsics, const se::Value &node,
     se::Value target;
     se::Value view;
     if (!query.propertyTarget(node, target) || !query.call("get", {target, se::Value("_components"), node}, &view)) return false;
-    if (!query.function("get", query.get) || !query.function("apply", query.apply) ||
-        !query.function("bind", query.bind) || !query.function("ordinary", query.ordinary)) return false;
+    if (!query.initialize()) return false;
     se::Value exact;
     if (!query.propertyTarget(type, target) ||
         !query.evaluate(query.get, {se::Value::Undefined, target, se::Value("_sealed"), type}, "truth", exact) || !exact.isBoolean()) return false;
-    if (!exact.toBoolean()) {
-        se::Value prototype;
-        if (!query.packet->getProperty("matcherArgs", &prototype) ||
-            !query.call("create", {prototype}, &query.matcherArgs) || !query.matcherArgs.isObject() ||
-            !query.matcherArgs.toObject()->defineOwnProperty("0", type)) return false;
-    }
+    if (!exact.toBoolean() && !query.prepareMatcher(type)) return false;
     if (!query.propertyTarget(view, target)) return false;
     for (double index = 0;; ++index) {
         bool inside = false;
@@ -206,8 +223,7 @@ bool findComponentsInChildren(const se::Value &intrinsics, const se::Value &chil
     se::Value boolean;
     se::Value target;
     if (!query.packet->getProperty("owner", &owner) || !owner.isObject() ||
-        !query.function("get", query.get) || !query.function("apply", query.apply) ||
-        !query.function("bind", query.bind) || !query.function("boolean", boolean) ||
+        !query.initialize() || !query.function("boolean", boolean) ||
         !query.propertyTarget(children, target)) return false;
     const bool first = output == nullptr;
     if (first) result.setNull();

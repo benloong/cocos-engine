@@ -23,6 +23,7 @@
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeCallbackStorage.h"
+    #include "bindings/manual/NativeComponentQuery.h"
     #include "bindings/manual/NativeCallbackTarget.h"
     #include "bindings/manual/NativeComponentOwnership.h"
     #include "bindings/manual/NativeEventScope.h"
@@ -9367,12 +9368,22 @@ bool nodeAddComponent(Value setup, Value receiver, Value argument, Value& result
         if (!instance) return false;
         result = js(se::Value(instance));
     }
-    if (!result->InstanceOf(context(), type.As<v8::Object>()).To(&matches)) return false;
-    if (!matches) {
-        Value factory, thrown;
-        if (!get(context()->Global(), "TypeError", factory) || !construct(factory, {key("Component constructor returned a different type")}, factory, thrown)) return false;
-        isolate()->ThrowException(thrown);
-        return false;
+    Value intrinsics;
+    if (!get(setup, "queryIntrinsics", intrinsics)) return false;
+    if (intrinsics->IsObject() && result->IsObject()) {
+        se::Value packet, instance, constructor;
+        root(intrinsics, packet);
+        root(result, instance);
+        root(type, constructor);
+        if (!cc::bindings::validateConstructedComponent(packet, instance, constructor)) return false;
+    } else {
+        if (!result->InstanceOf(context(), type.As<v8::Object>()).To(&matches)) return false;
+        if (!matches) {
+            Value factory, thrown;
+            if (!get(context()->Global(), "TypeError", factory) || !construct(factory, {key("Component constructor returned a different type")}, factory, thrown)) return false;
+            isolate()->ThrowException(thrown);
+            return false;
+        }
     }
     if (!restoreCommit(receiver) || !restoreMount(receiver, result)) return false;
     if (direct->StrictEquals(key("Canvas"))) {

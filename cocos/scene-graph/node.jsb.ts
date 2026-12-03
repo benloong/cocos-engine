@@ -170,6 +170,10 @@ const Destroying = CCObjectFlags.Destroying;
 // issue: https://github.com/cocos/cocos-engine/issues/14644
 (Node as any)._setTempFloatArray(_tempFloatArray.buffer);
 
+function rejectComponentInstance (): never {
+    throw new TypeError('Component constructor returned a different type');
+}
+
 function getConstructor<T>(typeOrClassName) {
     if (!typeOrClassName) {
         return null;
@@ -299,7 +303,7 @@ nodeProto.addComponent = function (typeOrClassName) {
     if (directUI) component = jsb.Node._createUIComponent(directUI);
     else component = new constructor();
     if (nativeComponentAPI) {
-        if (!(component instanceof constructor)) throw new TypeError('Component constructor returned a different type');
+        if (!(component instanceof constructor)) rejectComponentInstance();
         commitComponents(this);
         mountComponent(this, component);
         if (directUI === 'Canvas') (component as any)._native.ensureRenderRoot();
@@ -787,7 +791,7 @@ const queryIntrinsics = {
     get: Reflect.get, apply: Reflect.apply, bind: Function.prototype.bind, create: Object.create, box: Object,
     capture: Array.prototype.map.bind(querySeed), truth: Array.prototype.some.bind(querySeed),
     matcherArgs: Object.freeze({ 1: Symbol.hasInstance, length: 2 }),
-    ordinary: Function.prototype[Symbol.hasInstance],
+    ordinary: Function.prototype[Symbol.hasInstance], rejectComponentInstance,
     inside: (view, index) => index < view.length,
     exactPrimitive: (slot, type) => slot[0].constructor === type,
     otherMatcher: (method, type, slot) => {
@@ -1874,7 +1878,7 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
                 restore: { component: Component, namespace: n2d, binding: jsb, legacy: cclegacy,
                     read: readComponents, mount: mountComponent, commit: commitComponents, direct: directUIComponentName, assert: assertScriptComponentBase,
                     editor: EDITOR, editorAPI: EDITOR ? EditorExtends : undefined },
-                addition: { components: nativeComponentAPI, component: Component, editor: EDITOR, editorNotInPreview: EDITOR_NOT_IN_PREVIEW,
+                addition: { components: nativeComponentAPI, component: Component, queryIntrinsics, editor: EDITOR, editorNotInPreview: EDITOR_NOT_IN_PREVIEW,
                     editorAPI: EDITOR ? EditorExtends : undefined, debug: DEBUG, debugInfos: DEBUG ? debugInfos : undefined,
                     version: VERSION, errorID, format: js.formatStr },
                 batch: { components: nativeComponentAPI, commit: commitComponents, sync: syncNodeValues, active: ACTIVE_ON, trs: TRANSFORMBIT_TRS, events: NodeEventType },

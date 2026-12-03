@@ -6,6 +6,9 @@
 namespace cc {
 namespace bindings {
 
+bool validateConstructedComponent(const se::Value &intrinsics, const se::Value &instance,
+                                  const se::Value &constructor);
+
 bool findComponentsInView(const se::Value &intrinsics, const se::Value &node,
                           const se::Value &type, const se::Value *output, se::Value &result);
 bool findComponentsInChildren(const se::Value &intrinsics, const se::Value &children,
