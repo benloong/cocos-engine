@@ -31,6 +31,8 @@ struct FlagAccessors {
     se::Value boolean;
     se::Value box;
     se::Value isUndefined;
+    se::Value enabledLookupOwner;
+    se::Value enabledReader;
     se::Value create;
     se::Value assign;
     se::Value setPrototypeOf;
@@ -244,9 +246,18 @@ bool setLocalComponentEnabled(const se::Value &native, const se::Value &receiver
     using se::Value;
     const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
     Value methodSlot, method, invoker, boolean, reader;
-    if (!accessors.bind.toObject()->call({Value::Undefined, native, Value("setEnabled"), native}, accessors.reflectGet.toObject(), &reader) ||
-        !accessors.captureValue.toObject()->call({reader}, nullptr, &methodSlot) ||
-        !methodSlot.toObject()->getArrayElement(0, &method)) return false;
+    if (accessors.enabledLookupOwner.isObject() &&
+        native.toObject()->strictEquals(accessors.enabledLookupOwner.toObject())) {
+        reader = accessors.enabledReader;
+    } else {
+        if (!accessors.bind.toObject()->call({Value::Undefined, native, Value("setEnabled"), native}, accessors.reflectGet.toObject(), &reader)) return false;
+        if (!accessors.enabledLookupOwner.isObject() && !native.toObject()->isProxy() && boundComponent(receiver)) {
+            // Cache only the lookup function. Read the selected method on every write.
+            accessors.enabledLookupOwner = native;
+            accessors.enabledReader = reader;
+        }
+    }
+    if (!accessors.captureValue.toObject()->call({reader}, nullptr, &methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method)) return false;
     if (method.isObject()) {
         if (!readProperty(method, "call", invoker)) return false;
     } else {
