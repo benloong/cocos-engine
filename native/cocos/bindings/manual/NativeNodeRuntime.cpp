@@ -467,7 +467,6 @@ enum Method { FIELD,
               DIRECTOR_EVENT_CLEAR,
               DIRECTOR_EVENT_EMIT,
               DIRECTOR_EVENT_CALLBACK,
-              COMPONENT_ACTIVATION_DISPATCH,
               NODE_PARENT_GET,
               NODE_PARENT_SET,
               NODE_PUBLIC_PARENT_GET,
@@ -9444,53 +9443,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return directorScope([&] { return call(method, receiver, arguments, result); });
     }
     if (kind == NODE_ACTIVE_SET) return dynamic(receiver, "setActive", {v8::Boolean::New(isolate(), truth(arg(0)))}, ignored);
-    if (kind == COMPONENT_ACTIVATION_DISPATCH) {
-        const auto event = arg(1);
-        const auto isEvent = [&](int code, const char* label) { return event->StrictEquals(v8::Integer::New(isolate(), code)) || event->StrictEquals(key(label)); };
-        const bool destroyed = isEvent(4, "onDestroy");
-        v8::TryCatch catcher(isolate());
-        const bool ok = [&] {
-            if (isEvent(6, "postActivate")) return dynamic(arg(0), "_onPostActivated", {arg(2)}, ignored);
-            if (destroyed) return get(arg(0), "internalOnDestroy", method) && (method->IsNullOrUndefined() || call(method, arg(0), {}, ignored));
-            if (isEvent(5, "schedule")) {
-                Value frames, runtime;
-                if (!get(js(componentState), "frames", frames) || !get(js(componentState), "legacy", runtime) || !get(runtime, "director", runtime)) return false;
-                if (truth(frames)) return dynamic(runtime, "getScheduler", {}, runtime) && dynamic(runtime, truth(arg(2)) ? "resumeTarget" : "pauseTarget", {arg(0)}, ignored);
-                return get(runtime, "_compScheduler", runtime) && dynamic(runtime, truth(arg(2)) ? "_onEnabled" : "_onDisabled", {arg(0)}, ignored);
-            }
-            if (event->IsString()) return get(arg(0), event, method) && call(method, arg(0), {}, ignored);
-            const char* hooks[]{"__preload", "onLoad", "onEnable", "onDisable"};
-            for (int i = 0; i < 4; ++i)
-                if (event->StrictEquals(v8::Integer::New(isolate(), i))) return dynamic(arg(0), hooks[i], {}, ignored);
-            return false;
-        }();
-        if (ok || !catcher.HasCaught()) {
-            result = v8::Boolean::New(isolate(), ok);
-            return true;
-        }
-        const auto error = catcher.Exception();
-        catcher.Reset();
-        const bool report = truth(arg(2)) && (isEvent(0, "__preload") || isEvent(1, "onLoad"));
-        Value runtime, state, caller;
-        bool forwarded = get(js(componentState), "legacy", runtime);
-        if (forwarded && !report) {
-            forwarded = get(js(componentState), "activationState", state) && get(state, "caller", caller);
-            if (forwarded && truth(caller))
-                forwarded = get(state, "caller", caller) && set(caller, "error", error);
-            else if (forwarded) {
-                isolate()->ThrowException(error);
-                catcher.ReThrow();
-                return false;
-            }
-        } else if (forwarded)
-            forwarded = dynamic(runtime, "_throw", {error}, ignored);
-        if (!forwarded) {
-            if (catcher.HasCaught()) catcher.ReThrow();
-            return false;
-        }
-        result = v8::Boolean::New(isolate(), report);
-        return true;
-    }
     if (kind == DIRECTOR_EVENT_CALLBACK) {
         Value owner, type, callback, target;
         if (!capture(1, owner) || !capture(2, type) || !capture(3, callback) || !capture(4, target)) return false;
@@ -13551,8 +13503,6 @@ bool configure_native_node_views(Object metadata, Value& response) {
             if (!get(activation, "prototype", owner) || !owner->IsObject() || !get(activation, "descriptors", snapshot) || !snapshot->IsObject() ||
                 !installMember(owner.As<v8::Object>(), snapshot.As<v8::Object>(), "activateComp", COMPONENT_ACTIVATE, 1, false, NO_SETTER, {}, true, true)) return false;
         }
-        if (!get(setup, "dispatch", value)) return false;
-        if (value->IsFunction() && !tagAssetMethod(value, COMPONENT_ACTIVATION_DISPATCH, {})) return false;
         if (!get(setup, "prototype", prototype)) return false;
         if (prototype->IsObject()) {
             if (!get(setup, "descriptors", descriptors) || !descriptors->IsObject() ||

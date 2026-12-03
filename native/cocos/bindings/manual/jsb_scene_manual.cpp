@@ -1373,14 +1373,6 @@ bool notifyActivation(const se::Value &target, ActivationEvent event, bool value
     const se::ValueArray args{target,
                               activationEventCodes ? se::Value(static_cast<uint32_t>(event)) : se::Value(activationEventName(event)),
                               se::Value(value)};
-    #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    std::vector<v8::Local<v8::Value>> raw(3);
-    for (size_t i = 0; i < raw.size(); ++i) se::internal::seToJsValue(v8::Isolate::GetCurrent(), args[i], &raw[i]);
-    v8::Local<v8::Value> rawResult;
-    bool handled;
-    const bool ok = invoke_native_node_runtime_method(v8::Undefined(v8::Isolate::GetCurrent()), activationCallback.toObject()->_getJSObject(), raw, rawResult, handled);
-    if (handled || !ok) return ok && rawResult->IsTrue();
-    #endif
     return activationCallback.toObject()->call(args, nullptr, &result) && result.isBoolean() && result.toBoolean();
 }
 
