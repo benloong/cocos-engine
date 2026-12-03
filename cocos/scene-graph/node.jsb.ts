@@ -25,7 +25,7 @@ import { cclegacy, VERSION } from '../core/global-exports';
 import debugInfos from '../../DebugInfos';
 import { errorID, getError, warnID } from '../core/platform/debug';
 import { Component, nativeComponentAPI, nativeDestruction, clearRestoredNode, retainDetachedNode, assertScriptComponentBase } from './component.jsb';
-import { directUIComponentName, registerNativeDeclaration } from '../core/utils/component-class.jsb';
+import { componentMatchIntrinsics, directUIComponentName, registerNativeDeclaration } from '../core/utils/component-class.jsb';
 import { bindCamera } from '../misc/camera-component.jsb';
 import { bindCanvas } from '../2d/framework/canvas.jsb';
 import { bindWidget } from '../ui/widget.jsb';
@@ -785,12 +785,8 @@ const generatedFindComponents = NodeCls._findComponents;
 const hasGeneratedFindComponents = typeof generatedFindComponents === 'function';
 // Keep Symbol keys and arbitrary script values inside the VM. The generated
 // binding owns the traversal. These intrinsics also work with user proxies.
-const querySeed = Object.freeze({ 0: undefined, length: 1 });
 const queryIntrinsics = {
-    get: Reflect.get, apply: Reflect.apply, bind: Function.prototype.bind, create: Object.create, box: Object,
-    capture: Array.prototype.map.bind(querySeed), truth: Array.prototype.some.bind(querySeed),
-    matcherArgs: Object.freeze({ 1: Symbol.hasInstance, length: 2 }),
-    ordinary: Function.prototype[Symbol.hasInstance], rejectComponentInstance,
+    ...componentMatchIntrinsics, box: Object, rejectComponentInstance,
     inside: (view, index) => index < view.length,
     exactPrimitive: (slot, type) => slot[0].constructor === type,
     otherMatcher: (method, type, slot) => {

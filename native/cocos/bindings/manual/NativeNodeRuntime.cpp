@@ -659,7 +659,7 @@ se::Value cloneDefaultFactories, cloneDefaultMath, cloneDefaultRecords, cloneCom
 se::Value vector3Runtime;
 se::Value cloneUIClass, cloneUIFactories;
 se::Value cloneComponentFactories;
-se::Value componentClasses, componentRestore, componentRestoreScope;
+se::Value componentClasses, componentClassOperations, componentRestore, componentRestoreScope;
 se::Value prefabRuntime;
 se::Value colorBindings, colorWrites;
 se::Value maskFieldGet, maskFieldSet;
@@ -1930,6 +1930,12 @@ bool directComponentName(Value type, Value& result) {
     return true;
 }
 bool assertComponentBase(Value type) {
+    if (componentClassOperations.isObject()) {
+        se::Value declaration;
+        root(type, declaration);
+        return cc::bindings::validateScriptComponentBase(componentClasses, componentClassOperations, declaration,
+                                                         directComponentTypes, std::size(directComponentTypes));
+    }
     Value binding, node, create, excluded, value, candidate, prototype, message, constructor, thrown;
     if (!get(js(componentClasses), "binding", binding) || !get(binding, "Node", node) || !get(node, "_createScriptComponent", create)) return false;
     if (!truth(create) || !type->IsFunction()) return true;
@@ -11916,7 +11922,7 @@ void initialize() {
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
         for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &fieldCleanup, &originalClassTest, &originalAttrsGet, &originalInheritance, &originalValue, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &cloneChildrenCallback, &colorBindings, &colorWrites, &maskFieldGet, &maskFieldSet, &renderEntityClass, &spriteFrameGet, &spriteFrameSet, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
-        for (auto* value : {&componentClasses, &componentRestore, &componentRestoreScope}) value->setUndefined();
+        for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         cc::bindings::resetScriptComponentClassIds();
         fieldCleanupJIT = true;
         nativeWindowResizeReady = false;
@@ -12352,6 +12358,9 @@ bool configure_native_node_views(Object metadata, Value& response) {
     if (setup->IsObject()) {
         initialize();
         root(setup, componentClasses);
+        Value operations;
+        if (!get(setup, "operations", operations)) return false;
+        root(operations, componentClassOperations);
         const auto packet = v8::Object::New(isolate());
         for (const auto& entry : {std::pair<const char*, Method>{"direct", COMPONENT_CLASS_DIRECT}, {"assert", COMPONENT_CLASS_ASSERT}}) {
             Value original, body, proxy;

@@ -6,6 +6,9 @@
 namespace cc {
 namespace bindings {
 
+bool validateScriptComponentBase(const se::Value &classes, const se::Value &operations, const se::Value &type,
+                                 const char *const *names, size_t count);
+
 bool validateConstructedComponent(const se::Value &intrinsics, const se::Value &instance,
                                   const se::Value &constructor);
 

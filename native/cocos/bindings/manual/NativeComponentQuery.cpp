@@ -2,6 +2,8 @@
 #include "bindings/manual/NativeComponentQuery.h"
 #include "bindings/manual/ScriptValueSlots.h"
 
+#include <string_view>
+
 namespace cc {
 namespace bindings {
 namespace {
@@ -67,6 +69,70 @@ struct Query : ScriptValueSlots {
 };
 
 } // namespace
+
+bool validateScriptComponentBase(const se::Value &classes, const se::Value &operations, const se::Value &type,
+                                 const char *const *names, size_t count) {
+    Query ops(operations.toObject());
+    se::Value binding, node, enabled, excluded, has, found, boolean;
+    const auto read = [&](const se::Value &owner, const char *key, se::Value &result) {
+        return ops.get.toObject()->call({owner, se::Value(key)}, nullptr, &result);
+    };
+    const auto capability = [&](const char *key) {
+        return ops.evaluate(ops.get, {se::Value::Undefined, node, se::Value(key), node}, "truth", enabled);
+    };
+    if (!ops.initialize() || !read(classes, "binding", binding) || !read(binding, "Node", node) ||
+        !capability("_createScriptComponent")) return false;
+    if (!enabled.toBoolean() || !type.isObject() || !type.toObject()->isFunction()) return true;
+    if (!read(classes, "excluded", excluded) || !read(excluded, "has", has)) return false;
+    if (!has.isObject() || !has.toObject()->isFunction()) {
+        ops.call("reject", {se::Value("Node runtime method is not callable")});
+        return false;
+    }
+    se::HandleObject arguments(se::Object::createArrayObject(1));
+    if (!arguments || !arguments->defineOwnProperty("0", type) ||
+        !ops.evaluate(ops.apply, {se::Value::Undefined, has, excluded, se::Value(arguments)}, "truth", found)) return false;
+    if (found.toBoolean()) return true;
+
+    const auto resolve = [&](const char *name, se::Value &owner, const char *&key) {
+        const bool camera = std::string_view(name) == "Camera";
+        key = camera ? "CameraComponent" : name;
+        return read(classes, camera ? "binding" : "namespace", owner);
+    };
+    // Exact native constructors may publish their declared native parent.
+    for (size_t i = 0; i < count; ++i) {
+        const char *key = nullptr;
+        se::Value owner, candidate;
+        if (!resolve(names[i], owner, key) || !read(owner, key, candidate)) return false;
+        if (candidate.isObject() && type.toObject()->strictEquals(candidate.toObject())) return true;
+    }
+    if (!ops.function("boolean", boolean)) return false;
+    for (size_t i = 0; i < count; ++i) {
+        const char *name = names[i];
+        if (std::string_view(name) != "Sprite") {
+            if (!capability("_createUIComponent")) return false;
+            if (!enabled.toBoolean()) continue;
+        }
+        const char *key = nullptr;
+        se::Value owner, slot, present;
+        if (!resolve(name, owner, key) || !ops.readSlot(owner, se::Value(key), owner, slot) ||
+            !ops.apply.toObject()->call({boolean, se::Value::Undefined, slot}, nullptr, &present)) return false;
+        if (!present.toBoolean()) continue;
+        se::Value prototype, candidate;
+        if (!ops.readSlot(type, se::Value("prototype"), type, prototype) || !slot.toObject()->getArrayElement(0, &candidate)) return false;
+        if (!candidate.isObject()) {
+            ops.call("invalidOperand", {});
+            return false;
+        }
+        bool matches = false;
+        if (!ops.prepareMatcher(candidate) || !ops.match(prototype, candidate, false, matches)) return false;
+        if (matches) {
+            const std::string suffix = std::string(" cannot extend native cc.") + name + ". Use composition with node.getComponent(" + name + ").";
+            ops.call("reject", {se::Value(suffix), type});
+            return false;
+        }
+    }
+    return true;
+}
 
 bool validateConstructedComponent(const se::Value &intrinsics, const se::Value &instance,
                                   const se::Value &constructor) {
