@@ -36,6 +36,8 @@
         check(owner._mountComponent(first, 16 | 32) && owner._mountComponent(second, 16 | 32), 'mount interruption targets');
         const mounted = owner._readComponents(empty.version);
         const other = new jsb.Node('foreign owner');
+        check(!other._mountComponent(first, 0) && !other._mountComponent({}, 0)
+            && !other._mountComponent(other, 0) && !owner._mountComponent(first, 0), 'mount preserves exclusive ownership and rejects non-components');
         check(!owner._unmountComponent(null) && !owner._unmountComponent({}) && !owner._unmountComponent(other)
             && !other._unmountComponent(first), 'unmount rejects foreign and unbound receivers');
         const transient = jsb.Node._createScriptComponent('Transient', 0);

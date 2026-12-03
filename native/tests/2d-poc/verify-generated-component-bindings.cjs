@@ -44,6 +44,7 @@ assert.ok(!scene.includes('js_cc_Node_attachComponent('));
 assert.ok(!scene.includes('js_cc_Node_setComponentAddedCallback('));
 assert.match(scene, /cls->defineStaticFunction\("_createScriptComponent",/);
 assert.match(scene, /cls->defineFunction\("_readComponents",/);
+assert.match(scene, /cls->defineFunction\("_mountComponent",/);
 assert.match(scene, /cls->defineFunction\("_unmountComponent",/);
 assert.match(scene, /cc::Component::create<cc::ScriptComponent>\(classId, 0, order\)/);
 assert.match(scene, /native_ptr_to_seval\(result, __jsb_cc_Component_class, &s\.rval\(\)\);\s+result->release\(\);\s+if \(!wrapped\) return false;/);

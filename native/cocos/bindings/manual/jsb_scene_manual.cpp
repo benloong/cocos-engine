@@ -1909,12 +1909,20 @@ bool createSpriteComponent(se::State &s) {
 }
 SE_BIND_FUNC(createSpriteComponent)
 
-bool mountComponent(se::State &s) {
-    const auto &args = s.args();
-    auto *node = static_cast<cc::Node *>(s.nativeThisObject());
-    if (!node || args.size() != 2 || !args[1].isNumber()) return false;
-    auto *component = boundComponent(args[0]);
-    const bool attached = node->attachComponent(component);
+bool retainMountedReceiver(cc::Component *component, se::Object *receiver) {
+    #if defined(CC_NATIVE_DIRECTOR)
+    if (!cc::bindings::rememberNativeComponentOwner(component, receiver)) return false;
+    mountedReceivers[component].setObject(receiver, false);
+    #else
+    mountedReceivers[component].setObject(receiver, true);
+    #endif
+    return true;
+}
+} // namespace
+
+bool cc::bindings::mountComponent(Node *node, const se::Value &receiver, int32_t hooks, bool &attached) {
+    auto *component = boundComponent(receiver);
+    attached = node->attachComponent(component);
     if (attached) {
         struct PendingMount {
             cc::Node *node;
@@ -1923,23 +1931,14 @@ bool mountComponent(se::State &s) {
                 if (node) node->removeComponent(component);
             }
         } pending{node, component};
-        if (auto *script = cc::Component::cast<cc::ScriptComponent>(component); script && args[1].toInt32() >= 0) {
-            script->setLifecycleHooks(args[1].toUint8());
+        if (auto *script = cc::Component::cast<cc::ScriptComponent>(component); script && hooks >= 0) {
+            script->setLifecycleHooks(static_cast<uint8_t>(hooks));
         }
-    #if defined(CC_NATIVE_DIRECTOR)
-        if (!cc::bindings::rememberNativeComponentOwner(component, args[0].toObject())) return false;
-        mountedReceivers[component].setObject(args[0].toObject(), false);
-    #else
-        mountedReceivers[component].setObject(args[0].toObject(), true);
-    #endif
+        if (!retainMountedReceiver(component, receiver.toObject())) return false;
         pending.node = nullptr;
     }
-    s.rval().setBoolean(attached);
     return true;
 }
-SE_BIND_FUNC(mountComponent)
-
-} // namespace
 
     #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
 cc::Component *get_native_bound_component(se::Object *receiver) {
@@ -1948,9 +1947,7 @@ cc::Component *get_native_bound_component(se::Object *receiver) {
 
 bool retain_native_cloned_component(cc::Component *component, se::Object *receiver) {
     if (!component || !component->getNode() || get_native_bound_component(receiver) != component) return false;
-    if (!cc::bindings::rememberNativeComponentOwner(component, receiver)) return false;
-    mountedReceivers[component].setObject(receiver, false);
-    return true;
+    return retainMountedReceiver(component, receiver);
 }
 
 bool emit_native_director_event(v8::Local<v8::Value> method, v8::Local<v8::Value> type,
@@ -2152,7 +2149,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     nodeVal.toObject()->defineFunction("_createSpriteComponent", _SE(createSpriteComponent));
     nodeVal.toObject()->defineFunction("_componentBindingInfo", _SE(componentBindingInfo));
     __jsb_cc_Node_proto->defineFunction("_destroyNode", _SE(destroyNode));
-    __jsb_cc_Node_proto->defineFunction("_mountComponent", _SE(mountComponent));
     #if defined(CC_NATIVE_DIRECTOR)
     if (!register_native_node_runtime_method(nodeVal.toObject(), "_componentBindingInfo", componentBindingInfo) || !register_native_node_runtime_method(nodeVal.toObject(), "_componentFlags", componentFlags) || !register_native_node_runtime_method(nodeVal.toObject(), "_componentActivation", componentActivation)) return false;
     if (!register_native_node_runtime_method(nodeVal.toObject(), "_requestDestruction", requestDestruction)) return false;

@@ -35,8 +35,10 @@ bool register_all_scene_manual(se::Object *obj);
 #if defined(CC_NATIVE_COMPONENT_API)
 namespace cc {
 class Component;
+class Node;
 namespace bindings {
 Component *boundComponent(const se::Value &value);
+bool mountComponent(Node *node, const se::Value &receiver, int32_t hooks, bool &attached);
 } // namespace bindings
 } // namespace cc
 #endif

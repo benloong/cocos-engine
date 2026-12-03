@@ -744,6 +744,15 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
     if (!$input.isNumber()) return false;
     $1 = $input.toInt32();
 }
+%typemap(in) int32_t mountHooks {
+    if (!$input.isNumber()) return false;
+    $1 = $input.toInt32() < 0 ? -1 : $input.toUint8();
+}
+%exception cc::Node::_mountComponent {
+    bool attached = false;
+    if (!cc::bindings::mountComponent(arg1, *arg2, arg3, attached)) return false;
+    s.rval().setBoolean(attached);
+}
 %typemap(out, func_only=1) cc::ScriptComponent * {
     const bool wrapped = native_ptr_to_seval($1, __jsb_cc_Component_class, &s.rval());
     $1->release();
@@ -761,6 +770,7 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 %extend cc::Node {
     static cc::ScriptComponent *_createScriptComponent(const ccstd::string &scriptClassId, int32_t scriptOrder);
     void _readComponents(const se::Value &cachedVersion = se::Value::Undefined);
+    void _mountComponent(const se::Value &receiver, int32_t mountHooks);
     bool _unmountComponent(const se::Value &receiver);
 }
 #endif
