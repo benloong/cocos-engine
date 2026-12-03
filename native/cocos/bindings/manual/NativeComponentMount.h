@@ -38,4 +38,17 @@ struct NodeAdditionAdapters {
 bool installNodeComponentAddition(const se::Value &prototype, const se::Value &descriptors, const se::Value &setup,
                                   const NodeAdditionAdapters &adapters);
 
+struct ComponentRestoreAdapters {
+    const se::Value &operations;
+    const se::Value &classes;
+    const se::Value &restore;
+    const se::Value &getHook;
+    const se::Value &call;
+    bool (*rejectedMount)(const se::Value &node);
+    bool (*clearOwner)(const se::Value &component);
+    bool (*raiseTypeError)(const char *message);
+};
+
+bool mountRestoredComponent(const se::Value &node, const se::Value &component, const ComponentRestoreAdapters &adapters);
+
 } // namespace cc::bindings

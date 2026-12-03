@@ -103,6 +103,37 @@ function installNodeAddComponentFixture(cc, mode) {
         call('builtin-sprite', () => builtin.addComponent(cc.Sprite));
         const canvas = call('builtin-canvas', () => builtin.addComponent(cc.Canvas));
         check(canvas.node === builtin && builtin.getComponent(cc.RenderRoot2D), 'Canvas render root dependency'); sample('builtins');
+        if (native) {
+            const restoreHost = node('restore callback');
+            const prototype = cc.Sprite.prototype, name = '_restoreNativeProperties';
+            const savedRestore = Object.getOwnPropertyDescriptor(prototype, name);
+            const restore = function () { throw Error('restoration must use the selected .call'); };
+            Object.defineProperty(restore, 'call', { configurable: true, get () {
+                check(this === restore, 'restore .call getter receiver');
+                trace.push('restore-call');
+                return function (component) {
+                    check(this === restore && arguments.length === 1 && component instanceof cc.Sprite,
+                        'restore invoker receives the new component');
+                    trace.push('restore-invoke');
+                    throw raw;
+                };
+            } });
+            try {
+                Object.defineProperty(prototype, name, { configurable: true, get () {
+                    check(this === prototype, 'restore declaration lookup receiver');
+                    trace.push('restore-read');
+                    return restore;
+                } });
+                check(attempt('restore-invoker-error', () => restoreHost.addComponent(cc.Sprite)).error === raw &&
+                    !restoreHost.getComponent(cc.Sprite), 'restoration failure precedes attachment');
+                check(trace.join() === 'restore-read,restore-call,restore-invoke', 'restoration invokes selected method in order');
+                sample('restore-invoker-error');
+            } finally {
+                if (savedRestore) Object.defineProperty(prototype, name, savedRestore);
+                else Reflect.deleteProperty(prototype, name);
+            }
+            check(call('restore-invoker-retry', () => restoreHost.addComponent(cc.Sprite)).node === restoreHost, 'node can retry restored mount');
+        }
         for (const [name, value] of [['nil', null], ['undefined', undefined], ['zero', 0], ['zero-bigint', 0n],
             ['wide-bigint', wide], ['symbol', raw], ['not-constructor', {}], ['unrelated', class {}], ['empty-name', ''], ['unknown-name', 'MissingNativeAddClass']]) {
             const previousJoin = Array.prototype.join;

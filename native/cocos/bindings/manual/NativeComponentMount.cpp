@@ -26,6 +26,7 @@ struct AdditionIntrinsics {
     Value get;
     Value bind;
     Value hasOwn;
+    Value sameValue;
     Value undefinedArgument;
     Value emptyArguments;
 };
@@ -33,7 +34,7 @@ struct AdditionIntrinsics {
 AdditionIntrinsics addition;
 const NodeAdditionAdapters *additionAdapters = nullptr;
 
-bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const Value &prototype, const Value &bind) {
+bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const Value &prototype, const Value &bind, const Value &same) {
     Value reflect, unary;
     se::HandleObject empty(se::Object::createArrayObject(0));
     se::HandleObject missing(se::Object::createArrayObject(1));
@@ -46,6 +47,7 @@ bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const
         !prototype.toObject()->getProperty("hasOwnProperty", &addition.hasOwn) ||
         !prototype.toObject()->getProperty("isPrototypeOf", &unary)) return false;
     addition.bind = bind;
+    addition.sameValue = same;
     addition.unaryTarget = unary;
     addition.emptyArguments.setObject(empty, true);
     addition.undefinedArgument.setObject(missing, true);
@@ -154,7 +156,7 @@ bool initializeComponentMount(se::Object *prototype) {
            bind.isObject() && bind.toObject()->isFunction() && bind.toObject()->call({valueOf}, call.toObject(), &box) && box.isObject() &&
            object.toObject()->getProperty("is", &is) && is.isObject() &&
            bind.toObject()->call({Value::Undefined, Value::Undefined}, is.toObject(), &isUndefined) && isUndefined.isObject() &&
-           initializeAdditionIntrinsics(engine->getGlobalObject(), object, objectPrototype, bind) &&
+           initializeAdditionIntrinsics(engine->getGlobalObject(), object, objectPrototype, bind, is) &&
            prototype->getProperty("_mountComponent", &generatedMount) && generatedMount.isObject() && generatedMount.toObject()->isFunction();
 }
 
@@ -325,9 +327,9 @@ bool clearRestoredComponentNode(const Value &operations, const Value &state, con
 }
 
 namespace {
-struct ComponentAddition : ClassLookup {
-    explicit ComponentAddition(const NodeAdditionAdapters &adapters)
-    : ClassLookup(adapters.operations.toObject()), adapters(adapters) {}
+struct ComponentCalls : ClassLookup {
+    ComponentCalls(const Value &operations, bool (*raise)(const char *))
+    : ClassLookup(operations.toObject()), raise(raise) {}
 
     bool read(const Value &owner, const char *name, Value &result) const {
         if (owner.isObject()) return get.toObject()->call({owner, Value(name)}, nullptr, &result);
@@ -348,7 +350,7 @@ struct ComponentAddition : ClassLookup {
     }
 
     bool invoke(const Value &owner, const Value &method, const se::ValueArray &args) const {
-        if (!method.isObject() || !method.toObject()->isFunction()) return adapters.raiseTypeError("Node runtime method is not callable");
+        if (!method.isObject() || !method.toObject()->isFunction()) return raise("Node runtime method is not callable");
         if (owner.isObject()) return method.toObject()->call(args, owner.toObject());
         se::HandleObject values(se::Object::createArrayObject(args.size()));
         if (!values) return false;
@@ -365,7 +367,7 @@ struct ComponentAddition : ClassLookup {
 
     bool invokeWithSlots(const Value &method, const Value &receiver, const Value &receiverSlot,
                          const Value &arguments, const char *projection, Value &result) const {
-        if (!method.isObject() || !method.toObject()->isFunction()) return adapters.raiseTypeError("Node runtime method is not callable");
+        if (!method.isObject() || !method.toObject()->isFunction()) return raise("Node runtime method is not callable");
         if (receiver.isObject()) {
             if (projection) return evaluate(apply, {Value::Undefined, method, receiver, arguments}, projection, result);
             return apply.toObject()->call({method, receiver, arguments}, nullptr);
@@ -376,6 +378,13 @@ struct ComponentAddition : ClassLookup {
         if (projection) return evaluate(apply, {Value::Undefined, apply, Value::Undefined, Value(callArgs)}, projection, result);
         return apply.toObject()->call({apply, Value::Undefined, Value(callArgs)}, nullptr);
     }
+
+    bool (*raise)(const char *);
+};
+
+struct ComponentAddition : ComponentCalls {
+    explicit ComponentAddition(const NodeAdditionAdapters &adapters)
+    : ComponentCalls(adapters.operations, adapters.raiseTypeError), adapters(adapters) {}
 
     const NodeAdditionAdapters &adapters;
 };
@@ -565,6 +574,94 @@ bool installNodeComponentAddition(const Value &prototype, const Value &descripto
         !actual.toObject()->defineOwnProperty("value", replacement)) return false;
     additionAdapters = &adapters;
     return addition.define.toObject()->call({prototype, name, actual}, nullptr, &installed) && installed.toBoolean();
+}
+
+namespace {
+bool sameComponentDeclaration(const ComponentCalls &ops, const Value &a, const Value &aSlot,
+                              const Value &b, const Value &bSlot, bool &same) {
+    if (a.isObject() || b.isObject()) {
+        same = a.isObject() && b.isObject() && a.toObject()->strictEquals(b.toObject());
+        return true;
+    }
+    if (a.isNumber() && b.isNumber()) {
+        same = a.toDouble() == b.toDouble();
+        return true;
+    }
+    Value value;
+    se::HandleObject both(se::Object::createArrayObject(2));
+    if (!both || !copyAdditionValue(aSlot, "0", Value(both), "0") || !copyAdditionValue(bSlot, "0", Value(both), "1") ||
+        !ops.apply.toObject()->call({addition.sameValue, Value::Undefined, Value(both)}, nullptr, &value)) return false;
+    same = value.toBoolean();
+    return true;
+}
+
+bool runComponentRestore(const ComponentCalls &ops, const ComponentRestoreAdapters &adapters, const Value &component,
+                         const Value &type, const Value &typeSlot) {
+    Value prototype, prototypeSlot, method, methodSlot, invoker, invokerSlot;
+    if (!ops.member(type, typeSlot, "prototype", prototypeSlot) || !prototypeSlot.toObject()->getArrayElement(0, &prototype) ||
+        !ops.member(prototype, prototypeSlot, "_restoreNativeProperties", methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method) ||
+        !ops.member(method, methodSlot, "call", invokerSlot) || !invokerSlot.toObject()->getArrayElement(0, &invoker)) return false;
+    if (invoker.isObject() && invoker.toObject()->strictEquals(adapters.call.toObject())) return ops.invoke(component, method, {});
+    se::HandleObject arguments(se::Object::createArrayObject(1));
+    Value ignored;
+    return arguments && arguments->defineOwnProperty("0", component) &&
+           ops.invokeWithSlots(invoker, method, methodSlot, Value(arguments), nullptr, ignored);
+}
+
+bool useComponentRestore(const ComponentCalls &ops, const ComponentRestoreAdapters &adapters,
+                         const Value &type, const Value &typeSlot, bool &restore) {
+    for (const char *name : {"Sprite", "Label", "Graphics", "RichText", "Camera", "UIRenderer"}) {
+        const std::string_view kind(name);
+        const bool camera = kind == "Camera";
+        Value owner, ownerSlot, candidate, candidateSlot;
+        bool same = false;
+        const char *property = camera ? "CameraComponent" : name;
+        if (!ops.member(adapters.classes, Value::Undefined, camera ? "binding" : "namespace", ownerSlot) ||
+            !ownerSlot.toObject()->getArrayElement(0, &owner)) return false;
+        // Primitive candidates cannot compare equal to an object declaration.
+        if (type.isObject() && owner.isObject()) {
+            if (!ops.read(owner, property, candidate)) return false;
+        } else if (!ops.member(owner, ownerSlot, property, candidateSlot) || !candidateSlot.toObject()->getArrayElement(0, &candidate)) {
+            return false;
+        }
+        if (!sameComponentDeclaration(ops, type, typeSlot, candidate, candidateSlot, same)) return false;
+        if (!same) continue;
+        if (kind != "UIRenderer") {
+            restore = true;
+            return true;
+        }
+        Value method, direct;
+        if (!ops.read(adapters.restore, "direct", method) ||
+            !ops.invokeWithSlots(method, Value::Undefined, addition.undefinedArgument, typeSlot, "truth", direct)) return false;
+        restore = direct.toBoolean();
+        return true;
+    }
+    return true;
+}
+} // namespace
+
+bool mountRestoredComponent(const Value &node, const Value &component, const ComponentRestoreAdapters &adapters) {
+    ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
+    Value typeSlot, type, method, ignored;
+    if (!ops.setup() || !ops.member(component, Value::Undefined, "constructor", typeSlot) ||
+        !ops.read(adapters.restore, "assert", method) ||
+        !ops.invokeWithSlots(method, Value::Undefined, addition.undefinedArgument, typeSlot, nullptr, ignored) ||
+        !ops.member(component, Value::Undefined, "constructor", typeSlot) || !typeSlot.toObject()->getArrayElement(0, &type)) return false;
+    bool restore = false;
+    if (!useComponentRestore(ops, adapters, type, typeSlot, restore)) return false;
+    uint8_t hooks = 0;
+    if (restore) {
+        if (!runComponentRestore(ops, adapters, component, type, typeSlot)) return false;
+    } else {
+        Value direct;
+        if (!ops.member(component, Value::Undefined, "constructor", typeSlot) ||
+            !ops.read(adapters.restore, "direct", method) ||
+            !ops.invokeWithSlots(method, Value::Undefined, addition.undefinedArgument, typeSlot, "truth", direct) ||
+            (!direct.toBoolean() && !readComponentMountHooks(adapters.getHook, component, hooks))) return false;
+    }
+    bool attached = false;
+    if (!invokeComponentMount(adapters.operations, node, component, hooks, attached)) return false;
+    return attached ? adapters.clearOwner(component) : adapters.rejectedMount(node);
 }
 
 } // namespace cc::bindings

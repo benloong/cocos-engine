@@ -2066,7 +2066,26 @@ bool scriptComponentConstruct(Object data, const Arguments& arguments, Value& re
         !get(info, "id", id) || !result.As<v8::Object>()->CreateDataProperty(context(), key("_id"), id).FromMaybe(false)) return false;
     return true;
 }
+bool rejectComponentMount(Value node) {
+    Value name, message, constructor, thrown;
+    if (!get(node, "name", name) || !add_native_pointer_values(key("Cannot mount component on "), name, message) || !get(context()->Global(), "Error", constructor) || !construct(constructor, {message}, constructor, thrown)) return false;
+    isolate()->ThrowException(thrown);
+    return false;
+}
 bool restoreMount(Value node, Value component) {
+    if (componentClassOperations.isObject() && componentClasses.isObject() && componentRestore.isObject() &&
+        node->IsObject() && component->IsObject()) {
+        static const cc::bindings::ComponentRestoreAdapters adapters{
+            componentClassOperations, componentClasses, componentRestore, reflectGet, callBuiltin,
+            [](const se::Value& owner) { return rejectComponentMount(js(owner)); },
+            [](const se::Value& wrapper) { return clearRestoredComponent(js(wrapper)); },
+            fail,
+        };
+        se::Value owner, wrapper;
+        root(node, owner);
+        root(component, wrapper);
+        return cc::bindings::mountRestoredComponent(owner, wrapper, adapters);
+    }
     Value type, method, ignored, candidate, direct;
     if (!get(component, "constructor", type) || !get(js(componentRestore), "assert", method) || !call(method, undefined(), {type}, ignored) || !get(component, "constructor", type)) return false;
     bool restore = false;
@@ -2108,13 +2127,7 @@ bool restoreMount(Value node, Value component) {
         if (!dynamic(node, "_mountComponent", {component, v8::Integer::New(isolate(), hooks)}, ignored)) return false;
         attached = truth(ignored);
     }
-    if (!attached) {
-        Value name, message, constructor, thrown;
-        if (!get(node, "name", name) || !add_native_pointer_values(key("Cannot mount component on "), name, message) || !get(context()->Global(), "Error", constructor) || !construct(constructor, {message}, constructor, thrown)) return false;
-        isolate()->ThrowException(thrown);
-        return false;
-    }
-    return clearRestoredComponent(component);
+    return attached ? clearRestoredComponent(component) : rejectComponentMount(node);
 }
 bool restoreInvalid(Value node) {
     Value ignored, name, message, constructor, thrown;
