@@ -485,7 +485,9 @@ Node 查询曾试行两个生成绑定。逐项读为 se::Value 的版本（`52b
 
 `efcbe7dd91` 在 VM 生命周期内复用绑定到激活状态对象的 `caller` 读写函数。每次调用仍读取和写入当前属性，专项复验了重入和替换描述符后恢复抛错。另一轮 2,000 次切换的对照中，迁移版的中位耗时为 25.39–26.37 ms，复用后降至 22.85–23.00 ms，每版两个进程。[调用者读写复用验收](acceptance/native-r3-20261203/component-activation-write.json)
 
-R3 保持实施中。Sprite 的 `_ctor` 分派、atlas 和颜色访问器、RenderEntity 创建与填充中心绑定仍通过 NativeNodeRuntime。Node 挂载入口的包装、错误诊断、旧内置工厂分派、Component 访问器创建，以及外部持有包装的 GC 通知仍待迁移。Component 访问器的入口、原值投影和激活调用的脚本异常边界仍经过 NativeNodeRuntime。缺少新元数据的 SDK 使用原入口。原生数组查询覆盖封闭 Sprite 的首项查找，开放脚本类型及多项查询继续按脚本可见数组遍历。
+`63044ceff3` 通过 se [创建 `node`、`_enabled` 和 `enabled` 的实例 getter](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L411)，并在 VM 中直接返回脚本覆盖产生的原值。专项覆盖了借用 getter 时 Symbol 接收者的装箱、`null` 接收者、独立函数身份和不可构造性。三种 Windows Release 配置的生成绑定用例、查询和公开属性均通过对照。两种启用配置各复跑 72 项生命周期用例，每种均有 3 项 Asset 缺少测试入口，其余 69 项与上一验收逐项相同。Sprite 构造、Node 挂载和包装持有的专项通过首次运行及 VM 重建。2,000 次读取的进程内中位耗时，`_enabled` 由 5.05–5.12 ms 增至 7.11–7.81 ms，`enabled` 由 7.55–7.67 ms 增至 9.55–10.59 ms，`enabledInHierarchy` 由 29.82–30.98 ms 增至 39.70–42.77 ms，每版各测两个进程。复测直接投影所选方法的候选，两个进程的实例 getter 读取均更慢，已撤回。[访问器、公开面和计时验收](acceptance/native-r3-20261203/component-state-getters.json)
+
+R3 保持实施中。Sprite 的 `_ctor` 分派、atlas 和颜色访问器、RenderEntity 创建与填充中心绑定仍通过 NativeNodeRuntime。Node 挂载入口的包装、错误诊断、旧内置工厂分派，以及外部持有包装的 GC 通知仍待迁移。Component 实例 setter、原型的 `enabledInHierarchy` getter 及其原值返回、激活调用的脚本异常边界仍经过 NativeNodeRuntime。缺少新元数据的 SDK 使用原入口。原生数组查询覆盖封闭 Sprite 的首项查找，开放脚本类型及多项查询继续按脚本可见数组遍历。
 
 ## 生成绑定与公开 API
 
