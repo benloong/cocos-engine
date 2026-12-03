@@ -44,6 +44,9 @@ struct SpriteFrameAccessors {
     Value box;
     Value array;
     Value capture;
+    Value truth;
+    Value map;
+    Value coordinates;
     Value emptyArguments;
     Value undefinedArgument;
     Value nullProjection;
@@ -411,19 +414,27 @@ bool createSpriteAccessor(const Value &builtin, const Value &handler, const char
 bool initializeSpriteFrameAccessors(se::Object *global, const Value &get, const Value &box, const Value &create) {
     frame.get = get;
     frame.box = box;
-    Value array, prototype, map, reduce, call, reader, writer, getter, setter;
+    Value array, prototype, some, reduce, call, reader, writer, getter, setter;
     se::HandleObject seed(se::Object::createPlainObject());
     se::HandleObject emptyArguments(se::Object::createArrayObject(0));
     se::HandleObject undefinedArgument(se::Object::createArrayObject(1));
     se::HandleObject nullValue(se::Object::createArrayObject(1));
-    if (!seed || !emptyArguments || !undefinedArgument || !nullValue ||
+    se::HandleObject coordinates(se::Object::createPlainObject());
+    se::HandleObject x(se::Object::createArrayObject(1));
+    se::HandleObject y(se::Object::createArrayObject(1));
+    if (!seed || !emptyArguments || !undefinedArgument || !nullValue || !coordinates || !x || !y ||
         !seed->defineOwnProperty("length", Value(1)) || !seed->defineOwnProperty("0", Value::Undefined) ||
         !undefinedArgument->defineOwnProperty("0", Value::Undefined) ||
         !nullValue->defineOwnProperty("0", Value::Null) ||
+        !x->defineOwnProperty("0", Value("x")) || !y->defineOwnProperty("0", Value("y")) ||
+        !coordinates->defineOwnProperty("length", Value(2)) ||
+        !coordinates->defineOwnProperty("0", Value(x)) || !coordinates->defineOwnProperty("1", Value(y)) ||
         !global->getProperty("Array", &array) || !array.toObject()->getProperty("prototype", &prototype) ||
-        !prototype.toObject()->getProperty("map", &map) || !prototype.toObject()->getProperty("reduce", &reduce) ||
+        !prototype.toObject()->getProperty("map", &frame.map) || !prototype.toObject()->getProperty("some", &some) ||
+        !prototype.toObject()->getProperty("reduce", &reduce) ||
         !spriteAccessors.bind.toObject()->getProperty("call", &call) ||
-        !spriteAccessors.bind.toObject()->call({Value(seed)}, map.toObject(), &frame.capture) ||
+        !spriteAccessors.bind.toObject()->call({Value(seed)}, frame.map.toObject(), &frame.capture) ||
+        !spriteAccessors.bind.toObject()->call({Value(seed)}, some.toObject(), &frame.truth) ||
         !projectSlotValue(get, Value(nullValue), frame.nullProjection) ||
         !createCallProjection(spriteAccessors.bind, spriteAccessors.apply, get, call, create, spriteAccessors.proxy, reduce, facade.projection) ||
         !create.toObject()->call({Value::Null}, nullptr, &reader) || !reader.toObject()->defineFunction("apply", _SE(readSpriteFrame)) ||
@@ -432,6 +443,7 @@ bool initializeSpriteFrameAccessors(se::Object *global, const Value &get, const 
     frame.emptyArguments.setObject(emptyArguments, true);
     frame.undefinedArgument.setObject(undefinedArgument, true);
     frame.array = array;
+    frame.coordinates.setObject(coordinates, true);
     se::HandleObject prepare(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {spriteAccessors.getterTarget, reader}));
     se::HandleObject write(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {spriteAccessors.setterTarget, writer}));
     if (!prepare || !write) return false;
@@ -794,17 +806,27 @@ bool getReplaceableSpriteMethod(const Value &prototype, const Value &descriptors
     return true;
 }
 
-bool captureSpriteProperty(const Value &owner, const char *name, Value &result) {
-    Value receiver, getter;
+bool bindSpriteProperty(const Value &owner, const char *name, Value &getter) {
+    Value receiver;
     if (!owner.toObject()->getArrayElement(0, &receiver)) return false;
     if (receiver.isObject()) {
-        if (!spriteAccessors.bind.toObject()->call({Value::Undefined, receiver, Value(name), receiver}, frame.get.toObject(), &getter)) return false;
-    } else {
-        Value args;
-        if (!getFramePropertyArguments(owner, name, args) ||
-            !spriteAccessors.bind.toObject()->call({Value::Undefined, frame.get, Value::Undefined, args}, spriteAccessors.apply.toObject(), &getter)) return false;
+        return spriteAccessors.bind.toObject()->call({Value::Undefined, receiver, Value(name), receiver}, frame.get.toObject(), &getter);
     }
-    return frame.capture.toObject()->call({getter}, nullptr, &result);
+    Value args;
+    return getFramePropertyArguments(owner, name, args) &&
+           spriteAccessors.bind.toObject()->call({Value::Undefined, frame.get, Value::Undefined, args}, spriteAccessors.apply.toObject(), &getter);
+}
+
+bool captureSpriteProperty(const Value &owner, const char *name, Value &result) {
+    Value getter;
+    return bindSpriteProperty(owner, name, getter) && frame.capture.toObject()->call({getter}, nullptr, &result);
+}
+
+bool spritePropertyTruthy(const Value &owner, const char *name, bool &truthy) {
+    Value getter, result;
+    if (!bindSpriteProperty(owner, name, getter) || !frame.truth.toObject()->call({getter}, nullptr, &result)) return false;
+    truthy = result.toBoolean();
+    return true;
 }
 
 bool spriteSlotTruthy(const Value &slot, bool &truthy) {
@@ -861,6 +883,16 @@ bool invokeSpriteMethod(const Value &call) {
     return spriteAccessors.apply.toObject()->call({spriteAccessors.apply, Value::Undefined, call}, nullptr);
 }
 
+bool invokeSpritePublicMethod(const Value &owner, const Value &method, const Value &arguments) {
+    if (!method.isObject() || !method.toObject()->isFunction()) {
+        return raiseSpriteTypeError("Node runtime method is not callable", spriteAccessors.raisePublicTypeError);
+    }
+    Value receiver, call;
+    if (!owner.toObject()->getArrayElement(0, &receiver)) return false;
+    if (receiver.isObject()) return spriteAccessors.apply.toObject()->call({method, receiver, arguments}, nullptr);
+    return makeSpriteMethodCall(owner, method, arguments, call, spriteAccessors.raisePublicTypeError) && invokeSpriteMethod(call);
+}
+
 bool writeSpriteField(const Value &owner, const char *field, const Value &value, bool (*raise)(const char *) = nullptr) {
     Value receiver, input, result;
     if (!owner.toObject()->getArrayElement(0, &receiver) || !value.toObject()->getArrayElement(0, &input)) return false;
@@ -912,24 +944,41 @@ bool readSpritePublicField(se::State &state) {
 }
 SE_BIND_FUNC(readSpritePublicField)
 
+bool captureSpriteCoordinates(const Value &value, Value &result) {
+    Value receiver;
+    if (!value.toObject()->getArrayElement(0, &receiver)) return false;
+    if (receiver.isObject()) {
+        // Map two fixed argument lists. Reflect.apply ignores the extra map
+        // arguments, and Reflect.get defaults the receiver to the input object.
+        Value get, apply;
+        return spriteAccessors.bind.toObject()->call({Value::Undefined, receiver}, frame.get.toObject(), &get) &&
+               spriteAccessors.bind.toObject()->call({Value::Undefined, get, Value::Undefined}, spriteAccessors.apply.toObject(), &apply) &&
+               frame.map.toObject()->call({apply}, frame.coordinates.toObject(), &result);
+    }
+
+    Value x, y;
+    se::HandleObject coordinates(se::Object::createArrayObject(2));
+    if (!coordinates || !captureSpriteProperty(value, "x", x) || !captureSpriteProperty(value, "y", y) ||
+        !copySpriteValue(x, "0", Value(coordinates), "0") || !copySpriteValue(y, "0", Value(coordinates), "1")) return false;
+    result.setObject(coordinates, true);
+    return true;
+}
+
 bool writeSpritePublicCenter(const Value &owner, const Value &value) {
-    Value backend, method, call;
+    Value backend, method;
     bool hasBackend = false;
-    if (!captureSpriteProperty(owner, "_native", backend) || !spriteSlotTruthy(backend, hasBackend)) return false;
+    if (!spritePropertyTruthy(owner, "_native", hasBackend)) return false;
     if (!hasBackend) {
         Value center;
         return captureSpriteProperty(owner, "_fillCenter", center) && selectSpriteMethod(center, "set", method) &&
-               makeSpriteMethodCall(center, method, value, call, spriteAccessors.raisePublicTypeError) && invokeSpriteMethod(call);
+               invokeSpritePublicMethod(center, method, value);
     }
 
     // Reread the backend before selecting the method. Coordinate access can
     // throw even when the selected method cannot be called.
-    Value x, y;
-    se::HandleObject arguments(se::Object::createArrayObject(2));
-    return arguments && captureSpriteProperty(owner, "_native", backend) && selectSpriteMethod(backend, "setFillCenter", method) &&
-           captureSpriteProperty(value, "x", x) && captureSpriteProperty(value, "y", y) &&
-           copySpriteValue(x, "0", Value(arguments), "0") && copySpriteValue(y, "0", Value(arguments), "1") &&
-           makeSpriteMethodCall(backend, method, Value(arguments), call, spriteAccessors.raisePublicTypeError) && invokeSpriteMethod(call);
+    Value arguments;
+    return captureSpriteProperty(owner, "_native", backend) && selectSpriteMethod(backend, "setFillCenter", method) &&
+           captureSpriteCoordinates(value, arguments) && invokeSpritePublicMethod(backend, method, arguments);
 }
 
 bool writeSpritePublicField(se::State &state) {
@@ -952,12 +1001,46 @@ bool writeSpritePublicField(se::State &state) {
 }
 SE_BIND_FUNC(writeSpritePublicField)
 
-bool createSpritePublicFieldAccessor(const char *name, const char *field, const char *backend, bool getter, Value &result) {
+bool writeSpritePublicFrame(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 4 || !args[0].isObject() || !args[3].isObject()) return false;
+    const auto &setup = args[0];
+    const auto &invocation = args[3];
+    Value owner, next, previous;
+    bool unchanged = false;
+    if (!captureSpriteReceiver(invocation, owner) || !firstSpriteArgument(invocation, next) ||
+        !captureSpriteProperty(owner, "_spriteFrame", previous) || !sameSpriteSlots(previous, next, unchanged)) return false;
+    if (unchanged) return true;
+
+    bool editor = false;
+    if (!writeSpriteField(owner, "_spriteFrame", next, spriteAccessors.raisePublicTypeError) || !spritePropertyTruthy(setup, "editor", editor)) return false;
+    if (!editor) return true;
+    Value node, method, events, event;
+    se::HandleObject arguments(se::Object::createArrayObject(2));
+    return arguments && captureSpriteProperty(owner, "node", node) && selectSpriteMethod(node, "emit", method) &&
+           captureSpriteProperty(setup, "events", events) && captureSpriteProperty(events, "SPRITE_FRAME_CHANGED", event) &&
+           copySpriteValue(event, "0", Value(arguments), "0") && copySpriteValue(owner, "0", Value(arguments), "1") &&
+           invokeSpritePublicMethod(node, method, Value(arguments));
+}
+SE_BIND_FUNC(writeSpritePublicFrame)
+
+bool createSpritePublicFieldAccessor(const Value &metadata, const char *name, const char *field, const char *backend, bool getter, Value &result) {
     Value reader, callback, bound, handler;
     const auto &target = getter ? spriteAccessors.getterTarget : spriteAccessors.setterTarget;
-    const se::ValueArray boundArgs = getter ? se::ValueArray{Value::Undefined, Value(field)} : se::ValueArray{Value::Undefined, Value(field), Value(backend)};
+    auto action = getter ? _SE(readSpritePublicField) : _SE(writeSpritePublicField);
+    se::ValueArray boundArgs{Value::Undefined, Value(field)};
+    if (!getter) {
+        if (std::string(field) == "_spriteFrame") {
+            se::HandleObject setup(se::Object::createArrayObject(1));
+            if (!setup || !setup->defineOwnProperty("0", metadata)) return false;
+            boundArgs[1].setObject(setup, true);
+            action = _SE(writeSpritePublicFrame);
+        } else {
+            boundArgs.emplace_back(backend);
+        }
+    }
     if (!facade.create.toObject()->call({Value::Null}, nullptr, &reader) ||
-        !reader.toObject()->defineFunction("apply", getter ? _SE(readSpritePublicField) : _SE(writeSpritePublicField)) ||
+        !reader.toObject()->defineFunction("apply", action) ||
         !reader.toObject()->getProperty("apply", &callback) || !spriteAccessors.bind.toObject()->call(boundArgs, callback.toObject(), &bound) ||
         !reader.toObject()->defineOwnProperty("apply", bound) || !facade.create.toObject()->call({Value::Null}, nullptr, &handler)) return false;
     se::HandleObject prepare(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {target, reader}));
@@ -1136,7 +1219,7 @@ bool captureSpriteDescriptorMember(const Value &descriptor, const char *name, Va
 
 } // namespace
 
-bool installSpriteFieldAccessors(const Value &prototype, const Value &descriptors, const char *name, const char *field,
+bool installSpriteFieldAccessors(const Value &prototype, const Value &descriptors, const Value &metadata, const char *name, const char *field,
                                  const char *backend, bool (*raiseTypeError)(const char *)) {
     const Value key(name);
     Value expected, current, oldGetter, getter, configurable;
@@ -1152,12 +1235,12 @@ bool installSpriteFieldAccessors(const Value &prototype, const Value &descriptor
 
     spriteAccessors.raisePublicTypeError = raiseTypeError;
     Value replacement, oldSetter, setter, installed;
-    if (!createSpritePublicFieldAccessor(name, field, backend, true, replacement) ||
+    if (!createSpritePublicFieldAccessor(metadata, name, field, backend, true, replacement) ||
         !current.toObject()->defineOwnProperty("get", replacement) || !captureSpriteDescriptorMember(expected, "set", oldSetter)) return false;
     if (oldSetter.isObject()) {
         if (!captureSpriteDescriptorMember(current, "set", setter) || !sameSpriteSlots(oldSetter, setter, same)) return false;
         if (same &&
-            (!createSpritePublicFieldAccessor(name, field, backend, false, replacement) || !current.toObject()->defineOwnProperty("set", replacement))) return false;
+            (!createSpritePublicFieldAccessor(metadata, name, field, backend, false, replacement) || !current.toObject()->defineOwnProperty("set", replacement))) return false;
     }
     return spriteAccessors.define.toObject()->call({prototype, key, current}, nullptr, &installed) && installed.toBoolean();
 }

@@ -163,7 +163,6 @@ enum Method { FIELD,
               VEC3_INTERPOLATION,
               SPRITE_PUBLIC_GET,
               SPRITE_PUBLIC_CLAMP_SET,
-              SPRITE_PUBLIC_FRAME_SET,
               SPRITE_PUBLIC_ATLAS,
               SPRITE_PUBLIC_MATERIAL_SET,
               SPRITE_PUBLIC_MATERIAL_SYNC,
@@ -7380,13 +7379,6 @@ bool spritePublicCall(Method kind, Object data, Value receiver, const Arguments&
     const Value input = arguments.empty() ? undefined() : arguments[0];
     result = undefined();
     if (kind == SPRITE_PUBLIC_GET) return get(receiver, field, result);
-    if (kind == SPRITE_PUBLIC_FRAME_SET) {
-        if (!get(receiver, "_spriteFrame", value)) return false;
-        if (value->StrictEquals(input)) return true;
-        if (!set(receiver, "_spriteFrame", input) || !get(setup, "editor", value)) return false;
-        if (!truth(value)) return true;
-        return get(receiver, "node", native) && get(native, "emit", method) && get(setup, "events", value) && get(value, "SPRITE_FRAME_CHANGED", value) && call(method, native, {value, receiver}, ignored);
-    }
     if (kind == SPRITE_PUBLIC_ATLAS) {
         if (!get(receiver, "_atlas", value)) return false;
         if (!truth(value)) {
@@ -7417,9 +7409,10 @@ bool spritePublicCall(Method kind, Object data, Value receiver, const Arguments&
     return get(native, backend, method) && get(receiver, field, value) && call(method, native, {value}, ignored);
 }
 bool installSpritePublic(Object prototype, Object descriptors, Value setup) {
-    se::Value owner, snapshot;
+    se::Value owner, snapshot, metadata;
     root(prototype, owner);
     root(descriptors, snapshot);
+    root(setup, metadata);
     const struct {
         const char* name;
         const char* field;
@@ -7436,12 +7429,12 @@ bool installSpritePublic(Object prototype, Object descriptors, Value setup) {
         {"sizeMode", "_sizeMode", "setSizeMode", NO_SETTER},
         {"srcBlendFactor", "_srcBlendFactor", "setSrcBlendFactor", NO_SETTER},
         {"dstBlendFactor", "_dstBlendFactor", "setDstBlendFactor", NO_SETTER},
-        {"spriteFrame", "_spriteFrame", "", SPRITE_PUBLIC_FRAME_SET},
+        {"spriteFrame", "_spriteFrame", "", NO_SETTER},
         {"fillCenter", "", "", NO_SETTER},
         {"customMaterial", "_customMaterial", "", SPRITE_PUBLIC_MATERIAL_SET}};
     for (const auto& entry : fields) {
         if (entry.setter == NO_SETTER) {
-            if (!cc::bindings::installSpriteFieldAccessors(owner, snapshot, entry.name, entry.field, entry.backend, fail)) return false;
+            if (!cc::bindings::installSpriteFieldAccessors(owner, snapshot, metadata, entry.name, entry.field, entry.backend, fail)) return false;
             continue;
         }
         const auto lower = v8::Integer::New(isolate(), std::string(entry.name) == "fillRange" ? -1 : 0);

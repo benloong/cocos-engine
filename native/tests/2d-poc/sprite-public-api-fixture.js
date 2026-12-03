@@ -1,10 +1,12 @@
 function observeSpritePublicAPI() {
     const install = jsb.Node._installNativeShell;
     globalThis.__spriteDiagnosticState = null;
+    globalThis.__spriteDiagnosticApi = null;
     if (install?.length !== 5) return;
     const wrapped = function (...args) {
         const result = Reflect.apply(install, this, args);
         if (args[1]?.diagnosticsState && result?.state) globalThis.__spriteDiagnosticState = result.state;
+        if (args[1]?.sprite?.api) globalThis.__spriteDiagnosticApi = args[1].sprite.api;
         return result;
     };
     Object.defineProperty(wrapped, 'length', { value: install.length }); jsb.Node._installNativeShell = wrapped;
@@ -138,6 +140,41 @@ function installSpritePublicAPIFixture(cc, mode) {
         call('frame-changed', () => frame.set.call(frameOwner, null)); check(frameOwner._spriteFrame === null, 'frame update');
         check(call('frame-get', () => frame.get.call(frameOwner)) === null, 'frame getter');
         check(trace.length === (typeof jsb.Node._createScriptComponent === 'function' ? 0 : 1), 'legacy frame sync branch'); save('frame-path');
+
+        const metadata = globalThis.__spriteDiagnosticApi;
+        if (metadata) {
+            const previousEditor = Object.getOwnPropertyDescriptor(metadata, 'editor');
+            const previousEvents = Object.getOwnPropertyDescriptor(metadata, 'events');
+            const emitter = { get emit () {
+                trace.push('emit-read');
+                return function (event, owner) {
+                    check(this === emitter && arguments.length === 2 && event === receiver && owner === editorOwner, 'frame event preserves its receiver and arguments');
+                    trace.push('emit');
+                };
+            } };
+            let stored = wide;
+            const editorOwner = {
+                get _spriteFrame () { trace.push('frame-read'); return stored; },
+                set _spriteFrame (value) { trace.push('frame-write'); stored = value; },
+                get node () { trace.push('node'); return emitter; },
+            };
+            try {
+                Object.defineProperty(metadata, 'editor', { configurable: true, get () { trace.push('editor'); return wide; } });
+                Object.defineProperty(metadata, 'events', { configurable: true, get () {
+                    trace.push('events');
+                    return { get SPRITE_FRAME_CHANGED () { trace.push('event'); return receiver; } };
+                } });
+                call('frame-editor-unchanged', () => frame.set.call(editorOwner, wide));
+                check(trace.join() === 'frame-read', 'identical wide values skip field writes and Editor checks');
+                call('frame-editor-changed', () => frame.set.call(editorOwner, wide + (1n << 128n)));
+                check(stored === wide + (1n << 128n) && trace.join() === 'frame-read,frame-read,frame-write,editor,node,emit-read,events,event,emit',
+                    'the frame write precedes the Editor event and preserves the wide value');
+                save('frame-editor-path');
+            } finally {
+                Object.defineProperty(metadata, 'editor', previousEditor);
+                Object.defineProperty(metadata, 'events', previousEvents);
+            }
+        }
         const center = Object.getOwnPropertyDescriptor(proto, 'fillCenter');
         const centerOwner = { _bindFillCenter() { trace.push('bind'); return token; } };
         check(call('center-get', () => center.get.call(centerOwner)) === token, 'center selected bind'); save('center-get');
@@ -157,6 +194,25 @@ function installSpritePublicAPIFixture(cc, mode) {
             get y () { trace.push('read-y'); throw raw; },
         })).error === raw && trace.join() === 'select-invalid-center,read-x,read-y', 'coordinate error precedes rejection of a noncallable backend method');
         save('center-coordinates-before-call-check');
+        const rawCenter = {
+            get x () { trace.push('raw-x'); return receiver; },
+            get y () { trace.push('raw-y'); return wide; },
+        };
+        const rawCenterBackend = { setFillCenter (x, y) {
+            check(this === rawCenterBackend && arguments.length === 2 && x === receiver && y === wide, 'backend sees both original coordinates');
+            trace.push('raw-center');
+        } };
+        call('center-raw-coordinate-list', () => {
+            const oldConstructor = Object.getOwnPropertyDescriptor(Array.prototype, 'constructor');
+            try {
+                Object.defineProperty(Array.prototype, 'constructor', { configurable: true, get () { throw raw; } });
+                return center.set.call({ _native: rawCenterBackend }, rawCenter);
+            } finally {
+                Object.defineProperty(Array.prototype, 'constructor', oldConstructor);
+            }
+        });
+        check(trace.join() === 'raw-x,raw-y,raw-center', 'coordinate collection preserves raw values without consulting Array species');
+        save('center-raw-coordinate-list');
         const atlasOwner = { get _atlas() { trace.push('atlas'); return { get getSpriteFrame() { trace.push('select-frame'); return function (name) { trace.push(['frame-call', name]); return token; }; } }; },
             set spriteFrame(value) { trace.push(['frame-write', value === token]); } };
         call('atlas-selected', () => proto.changeSpriteFrameFromAtlas.call(atlasOwner, 'selected')); save('atlas-selected');
