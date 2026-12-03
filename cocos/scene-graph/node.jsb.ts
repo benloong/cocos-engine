@@ -762,12 +762,19 @@ const generatedComponentQueries = typeof findInView === 'function' && typeof fin
 // These operations preserve JS class matching, user accessors and thrown values.
 const queryOperations = {
     view: (node: { _components: Component[] }) => node._components,
-    matches: (item: Component, type: typeof Component) => item instanceof type,
+    matches (view: ArrayLike<Component>, index: number, type: typeof Component, match: { value?: Component }): boolean {
+        const value = view[index];
+        if (!(value instanceof type)) return false;
+        match.value = value;
+        return true;
+    },
     hasIndex: (view: ArrayLike<Component>, index: number) => index < view.length,
-    at: (view: ArrayLike<Component>, index: number) => view[index],
-    append: (output: Component[], item: Component) => output.push(item),
+    append: (output: Component[], match: { value: Component }) => output.push(match.value),
 };
-NodeCls._findComponent = generatedComponentQueries ? findInView.bind(null, queryOperations) : function (node, constructor) {
+NodeCls._findComponent = generatedComponentQueries ? function (node, constructor) {
+    const match = findInView(queryOperations, node, constructor);
+    return match === null ? null : match.value;
+} : function (node, constructor) {
     const cls = constructor;
     const comps = node._components;
     if (!nativeComponentAPI && cls._sealed) {

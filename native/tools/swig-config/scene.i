@@ -104,13 +104,15 @@ static ComponentQueryResult findInComponentView(const se::Value &operations, con
     const bool array = view.isObject() && view.toObject()->isArray();
     se::Value matches;
     if (!queryOperation(ops, "matches", matches)) return result;
+    // Script-owned slots may contain Symbols or arbitrary-width BigInts.
+    // Keep a match in its realm across the predicate, push and return.
+    se::HandleObject match(se::Object::createPlainObject());
+    if (!match || !match->defineOwnProperty("value", se::Value::Undefined)) return result;
     for (double i = 0;; ++i) {
-        se::Value item;
         if (array) {
             uint32_t length = 0;
             if (!view.toObject()->getArrayLength(&length)) return result;
             if (i >= length) break;
-            if (!view.toObject()->getArrayElement(static_cast<uint32_t>(i), &item)) return result;
         } else {
             se::Value inside;
             const se::ValueArray args{view, se::Value(i)};
@@ -118,19 +120,17 @@ static ComponentQueryResult findInComponentView(const se::Value &operations, con
             if (!queryOperation(ops, "hasIndex", hasIndex) ||
                 !hasIndex.toObject()->call(args, nullptr, &inside) || !inside.isBoolean()) return result;
             if (!inside.toBoolean()) break;
-            se::Value at;
-            if (!queryOperation(ops, "at", at) || !at.toObject()->call(args, nullptr, &item)) return result;
         }
         se::Value matched;
-        if (!matches.toObject()->call({item, type}, nullptr, &matched) || !matched.isBoolean()) return result;
+        if (!matches.toObject()->call({view, se::Value(i), type, se::Value(match)}, nullptr, &matched) || !matched.isBoolean()) return result;
         if (!matched.toBoolean()) continue;
         if (!output) {
-            result.value = item;
+            result.value.setObject(match, true);
             result.ok = true;
             return result;
         }
         se::Value append;
-        if (!queryOperation(ops, "append", append) || !append.toObject()->call({*output, item}, nullptr)) return result;
+        if (!queryOperation(ops, "append", append) || !append.toObject()->call({*output, se::Value(match)}, nullptr)) return result;
     }
     if (!output) result.value.setNull();
     result.ok = true;

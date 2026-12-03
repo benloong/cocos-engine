@@ -1,4 +1,4 @@
-ccObjectLifecycleCaseNames = () => ['component-query-inheritance', 'component-query-live-view', 'component-query-array-like'];
+ccObjectLifecycleCaseNames = () => ['component-query-inheritance', 'component-query-live-view', 'component-query-array-like', 'component-query-borrowed-values'];
 
 runCCObjectLifecycleCase = function (cc, name) {
     const { Node, Component } = cc;
@@ -35,6 +35,20 @@ runCCObjectLifecycleCase = function (cc, name) {
             missing: root.getComponent('R3QueryMissing') === null && root.getComponents('R3QueryMissing').length === 0,
             leafChildren: sibling.getComponentInChildren(Base) === null,
         } };
+    }
+
+    if (name === 'component-query-borrowed-values') {
+        const token = Symbol('borrowed slot');
+        const wide = (1n << 211n) + 19n;
+        const source = { _components: [token, wide] };
+        const trace = [];
+        const type = { [Symbol.hasInstance](item) {
+            trace.push(item === token ? 'symbol' : item === wide ? 'bigint' : 'changed');
+            return item === wide;
+        } };
+        const one = Reflect.apply(Node.prototype.getComponent, source, [type]);
+        const all = Reflect.apply(Node.prototype.getComponents, source, [type]);
+        return { case: name, status: 'observed', trace, states: { single: one === wide, many: all.length === 1 && all[0] === wide } };
     }
 
     if (name === 'component-query-array-like') {
