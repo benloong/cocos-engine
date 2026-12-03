@@ -1,3 +1,14 @@
+function observeNodeAddComponent() {
+    const setup = jsb.Node._installNativeShell;
+    if (setup?.length !== 5) return;
+    const wrapped = function (...args) {
+        if (args[1]?.nodeViews?.addition) globalThis.__nodeAdditionDiagnostics = args[1].nodeViews.addition;
+        return Reflect.apply(setup, this, args);
+    };
+    Object.defineProperty(wrapped, 'length', { value: setup.length });
+    jsb.Node._installNativeShell = wrapped;
+}
+
 function installNodeAddComponentFixture(cc, mode) {
     const { director, DirectorEvent: E } = cc, load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
@@ -163,6 +174,68 @@ function installNodeAddComponentFixture(cc, mode) {
         let factory;
         try { factory = attempt('error-factory', () => host.addComponent(null)); } finally { globalThis.TypeError = previous; }
         check(factory.error === raw && trace.join() === 'call-error', 'error factory call and original returned exception'); sample('error-factory');
+        const diagnostics = globalThis.__nodeAdditionDiagnostics;
+        if (native && diagnostics) {
+            const { version, debug, debugInfos, errorID } = diagnostics;
+            const missing = 'Missing\u0000Component';
+            const legacy = cc.cclegacy;
+            const { peek } = legacy._RF;
+            const { formatStr } = legacy.js;
+            try {
+                diagnostics.version = { [Symbol.toPrimitive](hint) { trace.push(hint); return 'Version\u0000Id'; } };
+                const release = attempt('diagnostic-raw-release-string', () => host.addComponent(missing));
+                check(release.error.message.includes('/Version\u0000Id/EngineErrorMap.md#3807') && release.error.message.endsWith(missing) &&
+                    trace.join() === 'string', 'release diagnostic preserves the full version and name');
+                results.push({ name: 'diagnostic-raw-release-string', error: release.error.message });
+                sample('diagnostic-raw-release-string');
+                diagnostics.version = { [Symbol.toPrimitive]() { throw raw; } };
+                check(attempt('diagnostic-release-coercion-error', () => host.addComponent(missing)).error === raw,
+                    'version coercion throws the original script value');
+                diagnostics.version = version;
+
+                diagnostics.debug = true;
+                diagnostics.debugInfos = { 3807: 'Unknown %s in scene', 3804: '' };
+                const formatted = attempt('diagnostic-debug-format', () => host.addComponent(missing));
+                check(formatted.error.message === `Unknown ${missing} in scene`, 'debug placeholder retains the raw name');
+                results.push({ name: 'diagnostic-debug-format', error: formatted.error.message });
+                const noMessage = attempt('diagnostic-debug-unknown-id', () => host.addComponent(null));
+                check(noMessage.error.message === 'unknown id', 'debug empty text falls back to unknown id');
+                diagnostics.debugInfos[3807] = { [Symbol.toPrimitive](hint) { trace.push(hint); return 'Unregistered'; } };
+                const appended = attempt('diagnostic-debug-append', () => host.addComponent(missing));
+                check(appended.error.message === `Unregistered ${missing}` && trace.join() === 'string,default',
+                    'debug fallback tests string form before appending with JavaScript addition');
+                results.push({ name: 'diagnostic-debug-append', error: appended.error.message });
+                sample('diagnostic-debug-append');
+
+                legacy._RF.peek = function () { check(this === legacy._RF, 'RF receiver'); trace.push('peek'); return true; };
+                diagnostics.errorID = function (code, name) {
+                    'use strict';
+                    check(this === undefined && code === 3808 && name === missing, 'RF diagnostic arguments');
+                    trace.push('warn');
+                };
+                diagnostics.debugInfos[3807] = 'Raw message';
+                const formatter = function () { throw Error('must use the replacement apply'); };
+                formatter.apply = function (receiver, args) {
+                    check(this === formatter && receiver === null && args[0] === 'Raw message' && args[1] === missing, 'formatter apply and raw arguments');
+                    trace.push('format');
+                    return wide;
+                };
+                legacy.js.formatStr = formatter;
+                globalThis.TypeError = function (message) {
+                    check(message === wide && !new.target, 'diagnostic factory sees the raw formatter result');
+                    trace.push('factory');
+                    return raw;
+                };
+                const custom = attempt('diagnostic-debug-replaced-formatter', () => host.addComponent(missing));
+                check(custom.error === raw && trace.join() === 'peek,warn,format,factory', 'warning precedes formatting and the original error is thrown');
+                sample('diagnostic-debug-replaced-formatter');
+            } finally {
+                globalThis.TypeError = previous;
+                legacy._RF.peek = peek;
+                legacy.js.formatStr = formatStr;
+                Object.assign(diagnostics, { version, debug, debugInfos, errorID });
+            }
+        }
         check(host.getComponent(User) === first, 'source identities survive errors');
         driver.action = driver.result = null;
         for (const item of nodes.reverse()) item._destroyImmediate();

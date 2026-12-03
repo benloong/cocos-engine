@@ -7,7 +7,10 @@ const player = path.resolve(playerArg), data = path.resolve(dataArg), hash = fil
 const run = fs.mkdtempSync(path.join(__dirname, 'build/node-add-component-')), resources = path.join(run, 'Resources'); fs.cpSync(data, resources, { recursive: true });
 for (const name of fs.readdirSync(path.dirname(player))) if (name.endsWith('.dll') || name === path.basename(player)) fs.copyFileSync(path.join(path.dirname(player), name), path.join(run, name));
 const writable = path.join(run, 'writable'); fs.mkdirSync(writable);
-const fixture = path.join(__dirname, 'node-add-component-fixture.js'), entry = path.join(resources, 'main.js'), main = fs.readFileSync(entry, 'utf8'), hook = 'return application.init(cc);';
+const fixture = path.join(__dirname, 'node-add-component-fixture.js'), entry = path.join(resources, 'main.js'), originalMain = fs.readFileSync(entry, 'utf8'), hook = 'return application.init(cc);';
+const early = "return System.import('cc').then((cc) => {";
+assert.equal(originalMain.split(early).length, 2);
+const main = originalMain.replace(early, () => [fs.readFileSync(fixture, 'utf8'), 'observeNodeAddComponent();', early].join('\n'));
 assert.equal(main.split(hook).length, 2);
 fs.writeFileSync(entry, main.replace(hook, () => [fs.readFileSync(fixture, 'utf8'), 'application.showFPS = false;',
     'jsb.fileUtils.setWritablePath(' + JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');',

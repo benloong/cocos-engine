@@ -9552,10 +9552,15 @@ bool installNodeAddition(Value prototype, Value descriptors, Value setup) {
             root(result, output);
             return true;
         },
-        [](const se::Value& metadata, int code, const se::Value* slot) {
-            if (!slot) return nodeAdditionError(js(metadata), code);
-            Value name;
-            return js(*slot).As<v8::Array>()->Get(context(), 0).ToLocal(&name) && missingNodeComponent(js(metadata), name);
+        [](const se::Value& left, const se::Value& right, se::Value& output) {
+            Value first, second, sum;
+            return restoreSlotValue(left, first) && restoreSlotValue(right, second) &&
+                add_native_pointer_values(first, second, sum) && packRestoreValue(sum, output);
+        },
+        [](const se::Value& slot) {
+            Value thrown;
+            if (restoreSlotValue(slot, thrown)) isolate()->ThrowException(thrown);
+            return false;
         },
         [](const se::Value& node, const se::Value& component) { return restoreCommit(js(node)) && restoreMount(js(node), js(component)); },
         [](const se::Value& metadata, const se::Value& node, const se::Value& type, const char* direct,

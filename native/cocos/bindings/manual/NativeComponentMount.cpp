@@ -32,6 +32,8 @@ struct AdditionIntrinsics {
     Value bind;
     Value hasOwn;
     Value sameValue;
+    Value concat;
+    Value regexp;
     Value undefinedArgument;
     Value emptyArguments;
     Value stagedState;
@@ -43,7 +45,7 @@ const NodeAdditionAdapters *additionAdapters = nullptr;
 bool (*snapshotTypeError)(const char *) = nullptr;
 
 bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const Value &prototype, const Value &bind, const Value &same) {
-    Value reflect, unary;
+    Value reflect, unary, string, stringPrototype;
     se::HandleObject empty(se::Object::createArrayObject(0));
     se::HandleObject missing(se::Object::createArrayObject(1));
     se::HandleObject staged(se::Object::createArrayObject(1));
@@ -54,6 +56,10 @@ bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const
         !reflect.toObject()->getProperty("get", &addition.get) ||
         !reflect.toObject()->getProperty("defineProperty", &addition.define) ||
         !global->getProperty("Proxy", &addition.proxy) || !object.toObject()->getProperty("create", &addition.create) ||
+        !global->getProperty("String", &string) || !string.isObject() ||
+        !string.toObject()->getProperty("prototype", &stringPrototype) || !stringPrototype.isObject() ||
+        !stringPrototype.toObject()->getProperty("concat", &addition.concat) || !addition.concat.isObject() ||
+        !global->getProperty("RegExp", &addition.regexp) || !addition.regexp.isObject() ||
         !object.toObject()->getProperty("getOwnPropertyDescriptor", &addition.describe) ||
         !prototype.toObject()->getProperty("hasOwnProperty", &addition.hasOwn) ||
         !prototype.toObject()->getProperty("isPrototypeOf", &unary)) return false;
@@ -457,6 +463,107 @@ struct ComponentAddition : ComponentCalls {
     const NodeAdditionAdapters &adapters;
 };
 
+bool sameComponentDeclaration(const ScriptValueSlots &ops, const Value &a, const Value &aSlot,
+                              const Value &b, const Value &bSlot, bool &same);
+
+bool diagnosticArguments(const se::ValueArray &values, Value &result) {
+    se::HandleObject array(se::Object::createArrayObject(values.size()));
+    if (!array) return false;
+    for (size_t i = 0; i < values.size(); ++i) {
+        if (!array->defineOwnProperty(std::to_string(i).c_str(), values[i])) return false;
+    }
+    result.setObject(array, true);
+    return true;
+}
+
+bool callDiagnosticMember(const ComponentAddition &ops, const Value &receiverSlot, const char *name,
+                          const Value &arguments, const char *projection, Value &result) {
+    Value receiver, methodSlot, method;
+    return receiverSlot.toObject()->getArrayElement(0, &receiver) &&
+           ops.member(receiver, receiverSlot, name, methodSlot) && methodSlot.toObject()->getArrayElement(0, &method) &&
+           ops.invokeWithSlots(method, receiver, receiverSlot, arguments, projection, result);
+}
+
+bool reportUnknownComponent(const ComponentAddition &ops, const Value &setup, const Value &name) {
+    Value frame, active;
+    if (!ops.readSlot(ops.adapters.legacy, Value("_RF"), ops.adapters.legacy, frame) ||
+        !callDiagnosticMember(ops, frame, "peek", addition.emptyArguments, "truth", active)) return false;
+    if (!active.toBoolean()) return true;
+    Value report, arguments, ignored;
+    return ops.read(setup, "errorID", report) && diagnosticArguments({Value(3808), Value::Undefined}, arguments) &&
+           copyAdditionValue(name, "0", arguments, "1") &&
+           ops.invokeWithSlots(report, Value::Undefined, addition.undefinedArgument, arguments, nullptr, ignored);
+}
+
+bool formatDebugDiagnostic(const ComponentAddition &ops, const Value &setup, const Value &name, Value &message) {
+    Value helpers, helpersSlot, formatter, formatterSlot, original, originalSlot, arguments;
+    bool useOriginal = false;
+    if (!ops.readSlot(ops.adapters.legacy, Value("js"), ops.adapters.legacy, helpersSlot) ||
+        !helpersSlot.toObject()->getArrayElement(0, &helpers) || !ops.member(helpers, helpersSlot, "formatStr", formatterSlot) ||
+        !formatterSlot.toObject()->getArrayElement(0, &formatter) || !ops.readSlot(setup, Value("format"), setup, originalSlot) ||
+        !originalSlot.toObject()->getArrayElement(0, &original) ||
+        !sameComponentDeclaration(ops, formatter, formatterSlot, original, originalSlot, useOriginal)) return false;
+    if (!useOriginal) {
+        Value applyArguments;
+        return diagnosticArguments({Value::Undefined, Value::Undefined}, arguments) &&
+               copyAdditionValue(message, "0", arguments, "0") && copyAdditionValue(name, "0", arguments, "1") &&
+               diagnosticArguments({Value::Null, arguments}, applyArguments) &&
+               callDiagnosticMember(ops, formatterSlot, "apply", applyArguments, "capture", message);
+    }
+
+    se::HandleObject pattern(se::Object::createObjectWithConstructor(addition.regexp.toObject(), {Value("%s")}));
+    Value patternSlot, matches;
+    if (!pattern || !diagnosticArguments({Value(pattern)}, patternSlot) ||
+        !callDiagnosticMember(ops, patternSlot, "test", message, "truth", matches)) return false;
+    if (matches.toBoolean()) {
+        return diagnosticArguments({Value(pattern), Value::Undefined}, arguments) &&
+               copyAdditionValue(name, "0", arguments, "1") &&
+               callDiagnosticMember(ops, message, "replace", arguments, "capture", message);
+    }
+    Value space, prefix;
+    return diagnosticArguments({Value(" ")}, space) && ops.adapters.addDiagnosticValues(message, space, prefix) &&
+           ops.adapters.addDiagnosticValues(prefix, name, message);
+}
+
+bool buildDebugDiagnostic(const ComponentAddition &ops, const Value &setup, int code, const Value *name, Value &message) {
+    Value map, mapSlot, truthy;
+    if (!ops.readSlot(setup, Value("debugInfos"), setup, mapSlot) || !mapSlot.toObject()->getArrayElement(0, &map) ||
+        !ops.member(map, mapSlot, std::to_string(code).c_str(), message) ||
+        !ops.apply.toObject()->call({ops.boolean, Value::Undefined, message}, nullptr, &truthy)) return false;
+    if (!truthy.toBoolean() && !diagnosticArguments({Value("unknown id")}, message)) return false;
+    return !name || formatDebugDiagnostic(ops, setup, *name, message);
+}
+
+bool buildReleaseDiagnostic(const ComponentAddition &ops, const Value &setup, int code, const Value *name, Value &message) {
+    const auto id = std::to_string(code);
+    const auto prefix = "Error " + id + ", please go to https://github.com/cocos/cocos-engine/blob/";
+    const auto suffix = "/EngineErrorMap.md#" + id + " to see details.";
+    Value beginning, version, terms;
+    if (!diagnosticArguments({Value(prefix)}, beginning) || !ops.readSlot(setup, Value("version"), setup, version) ||
+        !diagnosticArguments({Value::Undefined, Value(suffix)}, terms) || !copyAdditionValue(version, "0", terms, "0") ||
+        !ops.invokeWithSlots(addition.concat, Value(prefix), beginning, terms, "capture", message)) return false;
+    if (!name) return true;
+
+    Value argumentList, joinReceiver, separator, rendered, base;
+    return diagnosticArguments({Value::Undefined}, argumentList) && copyAdditionValue(*name, "0", argumentList, "0") &&
+           diagnosticArguments({argumentList}, joinReceiver) && diagnosticArguments({Value(", ")}, separator) &&
+           callDiagnosticMember(ops, joinReceiver, "join", separator, "capture", rendered) &&
+           diagnosticArguments({Value(" Arguments: "), Value::Undefined}, terms) && copyAdditionValue(rendered, "0", terms, "1") &&
+           message.toObject()->getArrayElement(0, &base) &&
+           ops.invokeWithSlots(addition.concat, base, message, terms, "capture", message);
+}
+
+bool nodeAdditionError(const ComponentAddition &ops, const Value &setup, int code, const Value *name = nullptr) {
+    bool debug = false;
+    Value message, factory, exception;
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    if ((name && !reportUnknownComponent(ops, setup, *name)) || !ops.propertyTruthy(setup, "debug", debug) ||
+        !(debug ? buildDebugDiagnostic(ops, setup, code, name, message) : buildReleaseDiagnostic(ops, setup, code, name, message)) ||
+        !ops.read(global, "TypeError", factory) ||
+        !ops.invokeWithSlots(factory, Value::Undefined, addition.undefinedArgument, message, "capture", exception)) return false;
+    return ops.adapters.throwDiagnostic(exception);
+}
+
 bool addRequiredComponent(const ComponentAddition &ops, const Value &node, const Value &type) {
     Value method, found, ignored;
     return ops.read(node, "getComponent", method) &&
@@ -548,18 +655,18 @@ bool addNodeComponent(const ComponentAddition &ops, const Value &setup, const Va
     if (!ops.unpack(slot, type, present)) return false;
     if (type.isString()) {
         if (!resolveNamedComponent(ops.adapters.operations, ops.adapters.registry, slot, type, present)) return false;
-        if (!present) return ops.adapters.error(setup, 3807, &slot);
+        if (!present) return nodeAdditionError(ops, setup, 3807, &slot);
     } else if (!present) {
-        return ops.adapters.error(setup, 3804, nullptr);
+        return nodeAdditionError(ops, setup, 3804);
     }
-    if (!type.isObject() || !type.toObject()->isFunction()) return ops.adapters.error(setup, 3809, nullptr);
+    if (!type.isObject() || !type.toObject()->isFunction()) return nodeAdditionError(ops, setup, 3809);
     if (!validateScriptComponentBase(ops.adapters.classes, ops.adapters.operations, type,
                                      ops.adapters.nativeTypes, ops.adapters.nativeTypeCount)) return false;
     Value base;
     if (!ops.read(setup, "component", base)) return false;
     using Match = ComponentClassMatch;
     switch (matchScriptComponentClass(ops.adapters.operations, type, base)) {
-        case Match::NO_MATCH: return ops.adapters.error(setup, 3810, nullptr);
+        case Match::NO_MATCH: return nodeAdditionError(ops, setup, 3810);
         case Match::NOT_CALLABLE: return ops.adapters.raiseTypeError("Node runtime method is not callable");
         case Match::SCRIPT_ERROR: return false;
         case Match::MATCH: break;
