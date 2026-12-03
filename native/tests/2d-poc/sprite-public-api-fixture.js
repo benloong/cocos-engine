@@ -2,11 +2,13 @@ function observeSpritePublicAPI() {
     const install = jsb.Node._installNativeShell;
     globalThis.__spriteDiagnosticState = null;
     globalThis.__spriteDiagnosticApi = null;
+    globalThis.__rendererColorTest = null;
     if (install?.length !== 5) return;
     const wrapped = function (...args) {
         const result = Reflect.apply(install, this, args);
         if (args[1]?.diagnosticsState && result?.state) globalThis.__spriteDiagnosticState = result.state;
         if (args[1]?.sprite?.api) globalThis.__spriteDiagnosticApi = args[1].sprite.api;
+        if (args[1]?.colorView && result?.detach) globalThis.__rendererColorTest = { ...result, bindings: args[1].colorView.bindings };
         return result;
     };
     Object.defineProperty(wrapped, 'length', { value: install.length }); jsb.Node._installNativeShell = wrapped;
@@ -413,6 +415,25 @@ function installSpritePublicAPIFixture(cc, mode) {
             save('color-view-wide-error');
         } finally {
             Object.defineProperty(sprite, '_native', nativeDescriptor);
+        }
+        const callbacks = globalThis.__rendererColorTest;
+        if (callbacks) {
+            const { create, write, detach, bindings } = callbacks;
+            check(write.name === 'writeNativeColor' && write.length === 2 &&
+                detach.name === 'detachNativeColor' && detach.length === 1, 'color callback signatures');
+            packed = 0x05040302;
+            const standalone = create({ _native: colorBackend });
+            const binding = bindings.get(standalone);
+            const bytes = binding.bytes;
+            Object.defineProperty(binding, 'bytes', { configurable: true, get () { trace.push('bytes'); return bytes; } });
+            check(call('color-view-observed-byte-storage', () => standalone.r) === 2 &&
+                trace.join() === 'bits,bytes,bytes,bytes,bytes', 'observable storage is read for every channel');
+            save('color-view-observed-byte-storage');
+            check(call('color-view-detach', () => detach(standalone)) === undefined && binding.owner === null && !bindings.has(standalone) &&
+                standalone._data === bytes && trace.join() === 'bits,bytes,bytes,bytes,bytes,bytes', 'detach synchronizes and restores plain byte storage');
+            save('color-view-detach');
+            check(call('color-view-detach-twice', () => Reflect.construct(detach, [standalone])) instanceof detach &&
+                trace.length === 0, 'detached view can be detached again with the original callable shape');
         }
         host._destroyImmediate(); actualMaterial.destroy();
         driver.action = driver.result = null; director.resume();

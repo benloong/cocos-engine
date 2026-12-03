@@ -244,8 +244,6 @@ enum Method { FIELD,
               COLOR_FROM_HEX,
               RECT_CLONE,
               COLOR_VIEW_CREATE,
-              COLOR_VIEW_WRITE,
-              COLOR_VIEW_DETACH,
               COLOR_VIEW_GET,
               COLOR_VIEW_SET,
               COLOR_VIEW_METHOD,
@@ -1384,10 +1382,9 @@ bool syncColorView(Value binding) {
 bool publishColorView(Value binding) {
     return callColorView(binding, cc::bindings::publishRendererColorView);
 }
-bool colorData(Value view, Value bytes, bool binding = false) {
+bool colorData(Value view, Value bytes) {
     Value object, method, ignored;
     if (!objectMethod("defineProperty", object, method)) return false;
-    if (binding && !get(bytes, "bytes", bytes)) return false;
     const auto property = descriptor();
     property->CreateDataProperty(context(), key("writable"), v8::True(isolate())).Check();
     property->CreateDataProperty(context(), key("value"), bytes).Check();
@@ -11408,20 +11405,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (!call(method, reflect, {selected, target, args}, result) || !get(js(colorWrites), "has", has) || !get(context()->Global(), "String", stringType) || !call(stringType, undefined(), {property}, converted) || !call(has, js(colorWrites), {converted}, writes) || (truth(writes) && !publishColorView(binding))) return false;
         return !result->StrictEquals(target) || get(box, "proxy", result);
     }
-    if (kind == COLOR_VIEW_WRITE) {
-        const auto values = v8::Array::New(isolate(), 2);
-        if (!values->CreateDataProperty(context(), 0, arg(0)).FromMaybe(false) ||
-            !values->CreateDataProperty(context(), 1, arg(1)).FromMaybe(false)) return false;
-        se::Value slots;
-        root(values, slots);
-        return cc::bindings::writeRendererColorView(colorBindings, slots, fail);
-    }
-    if (kind == COLOR_VIEW_DETACH) {
-        Value binding;
-        if (!dynamic(js(colorBindings), "get", {arg(0)}, binding)) return false;
-        if (!truth(binding)) return true;
-        return syncColorView(binding) && set(binding, "owner", v8::Null(isolate())) && colorData(arg(0), binding, true) && dynamic(js(colorBindings), "delete", {arg(0)}, ignored);
-    }
     if (kind == COLOR_CONSTRUCT) {
         Value base, parent;
         if (!capture(1, base) || !call(js(reflectPrototype), undefined(), {arg(0)}, parent)) return false;
@@ -13659,11 +13642,13 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!get(setup, "writes", value) || !value->IsObject()) return false;
         root(value, colorWrites);
         const auto packet = v8::Object::New(isolate());
-        for (const auto& entry : {std::pair<const char*, Method>{"create", COLOR_VIEW_CREATE}, {"write", COLOR_VIEW_WRITE}, {"detach", COLOR_VIEW_DETACH}}) {
-            const char* name = entry.second == COLOR_VIEW_CREATE ? "nativeColorView" : entry.second == COLOR_VIEW_WRITE ? "writeNativeColor"
-                                                                                                                        : "detachNativeColor";
-            if (!make(entry.second, name, entry.second == COLOR_VIEW_WRITE ? 2 : 1, {}, value, true) || !packet->CreateDataProperty(context(), key(entry.first), value).FromMaybe(false)) return false;
-        }
+        Value create;
+        se::Value write, detach;
+        if (!make(COLOR_VIEW_CREATE, "nativeColorView", 1, {}, create, true) ||
+            !cc::bindings::createRendererColorCallbacks(colorBindings, write, detach, fail) ||
+            !packet->CreateDataProperty(context(), key("create"), create).FromMaybe(false) ||
+            !packet->CreateDataProperty(context(), key("write"), js(write)).FromMaybe(false) ||
+            !packet->CreateDataProperty(context(), key("detach"), js(detach)).FromMaybe(false)) return false;
         response = packet;
     }
     if (!get(metadata, "fieldCleanup", setup)) return false;

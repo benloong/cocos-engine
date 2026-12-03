@@ -51,6 +51,8 @@ struct SpriteFrameAccessors {
     Value truth;
     Value map;
     Value coordinates;
+    Value colorIndexes;
+    Value colorChannels;
     Value emptyArguments;
     Value undefinedArgument;
     Value nullProjection;
@@ -158,9 +160,10 @@ bool createEmptySpriteFunction(const char *name, Value &target) {
            target.toObject()->defineOwnProperty("name", Value(name), false, false, true);
 }
 
-bool createSpriteCall(const Value &invoke, Value &result) {
+bool createSpriteCall(const Value &invoke, Value &result, const char *name = "", uint32_t length = 0) {
     Value handler, target, boundConstructor;
-    if (!facade.create.toObject()->call({Value::Null}, nullptr, &handler) || !createEmptySpriteFunction("", target) ||
+    if (!facade.create.toObject()->call({Value::Null}, nullptr, &handler) || !createEmptySpriteFunction(name, target) ||
+        (length != 0 && !target.toObject()->defineOwnProperty("length", Value(length), false, false, true)) ||
         !spriteAccessors.bind.toObject()->call({Value::Undefined, invoke}, facade.invokeConstructor.toObject(), &boundConstructor) ||
         !handler.toObject()->defineOwnProperty("apply", invoke) ||
         !handler.toObject()->defineOwnProperty("construct", boundConstructor)) return false;
@@ -417,6 +420,20 @@ bool createSpriteAccessor(const Value &builtin, const Value &handler, const char
     return true;
 }
 
+bool createSpritePropertyList(std::initializer_list<const char *> names, Value &list) {
+    // Use an array-like object so collection does not consult Array species.
+    se::HandleObject entries(se::Object::createPlainObject());
+    if (!entries || !entries->defineOwnProperty("length", Value(static_cast<uint32_t>(names.size())))) return false;
+    uint32_t index = 0;
+    for (const char *name : names) {
+        se::HandleObject argument(se::Object::createArrayObject(1));
+        const auto key = std::to_string(index++);
+        if (!argument || !argument->defineOwnProperty("0", Value(name)) || !entries->defineOwnProperty(key.c_str(), Value(argument))) return false;
+    }
+    list.setObject(entries, true);
+    return true;
+}
+
 bool initializeSpriteFrameAccessors(se::Object *global, const Value &get, const Value &box, const Value &create) {
     frame.get = get;
     frame.box = box;
@@ -435,6 +452,8 @@ bool initializeSpriteFrameAccessors(se::Object *global, const Value &get, const 
         !x->defineOwnProperty("0", Value("x")) || !y->defineOwnProperty("0", Value("y")) ||
         !coordinates->defineOwnProperty("length", Value(2)) ||
         !coordinates->defineOwnProperty("0", Value(x)) || !coordinates->defineOwnProperty("1", Value(y)) ||
+        !createSpritePropertyList({"0", "1", "2", "3"}, frame.colorIndexes) ||
+        !createSpritePropertyList({"r", "g", "b", "a"}, frame.colorChannels) ||
         !global->getProperty("Array", &array) || !array.toObject()->getProperty("prototype", &prototype) ||
         !prototype.toObject()->getProperty("map", &frame.map) || !prototype.toObject()->getProperty("some", &some) ||
         !prototype.toObject()->getProperty("reduce", &reduce) ||
@@ -1015,23 +1034,27 @@ bool readSpritePublicField(se::State &state) {
 }
 SE_BIND_FUNC(readSpritePublicField)
 
-bool captureSpriteCoordinates(const Value &value, Value &result) {
+bool captureSpriteProperties(const Value &value, const Value &list, std::initializer_list<const char *> names, Value &result) {
     Value receiver;
     if (!value.toObject()->getArrayElement(0, &receiver)) return false;
     if (receiver.isObject()) {
-        // Map two fixed argument lists. Reflect.apply ignores the extra map
-        // arguments, and Reflect.get defaults the receiver to the input object.
+        // Reflect.apply ignores the extra map arguments, and Reflect.get
+        // defaults the receiver to the input object.
         Value get, apply;
         return spriteAccessors.bind.toObject()->call({Value::Undefined, receiver}, frame.get.toObject(), &get) &&
                spriteAccessors.bind.toObject()->call({Value::Undefined, get, Value::Undefined}, spriteAccessors.apply.toObject(), &apply) &&
-               frame.map.toObject()->call({apply}, frame.coordinates.toObject(), &result);
+               frame.map.toObject()->call({apply}, list.toObject(), &result);
     }
 
-    Value x, y;
-    se::HandleObject coordinates(se::Object::createArrayObject(2));
-    if (!coordinates || !captureSpriteProperty(value, "x", x) || !captureSpriteProperty(value, "y", y) ||
-        !copySpriteValue(x, "0", Value(coordinates), "0") || !copySpriteValue(y, "0", Value(coordinates), "1")) return false;
-    result.setObject(coordinates, true);
+    se::HandleObject values(se::Object::createArrayObject(names.size()));
+    if (!values) return false;
+    uint32_t index = 0;
+    for (const char *name : names) {
+        Value slot;
+        const auto key = std::to_string(index++);
+        if (!captureSpriteProperty(value, name, slot) || !copySpriteValue(slot, "0", Value(values), key.c_str())) return false;
+    }
+    result.setObject(values, true);
     return true;
 }
 
@@ -1049,7 +1072,7 @@ bool writeSpritePublicCenter(const Value &owner, const Value &value) {
     // throw even when the selected method cannot be called.
     Value arguments;
     return captureSpriteProperty(owner, "_native", backend) && selectSpriteMethod(backend, "setFillCenter", method) &&
-           captureSpriteCoordinates(value, arguments) && invokeSpritePublicMethod(backend, method, arguments);
+           captureSpriteProperties(value, frame.coordinates, {"x", "y"}, arguments) && invokeSpritePublicMethod(backend, method, arguments);
 }
 
 bool writeSpritePublicField(se::State &state) {
@@ -1336,6 +1359,30 @@ bool readColorOwner(const Value &binding, Value &owner, bool &absent) {
     return captureSpriteProperty(binding, "owner", owner) && spriteSlotIsNullish(owner, absent);
 }
 
+bool syncPlainColorBytes(const Value &binding, const Value &bits, bool &handled) {
+    Value number, object, descriptor, bytes;
+    if (!bits.toObject()->getArrayElement(0, &number) || !binding.toObject()->getArrayElement(0, &object)) return false;
+    if (!number.isNumber() || !object.isObject() || object.toObject()->isProxy()) return true;
+    if (!spriteAccessors.describe.toObject()->call({object, Value("bytes")}, nullptr, &descriptor)) return false;
+    if (!descriptor.isObject()) return true;
+    Value hasValue;
+    if (!facade.hasOwn.toObject()->call({Value("value")}, descriptor.toObject(), &hasValue)) return false;
+    if (!hasValue.toBoolean()) return true;
+    if (!descriptor.toObject()->getProperty("value", &bytes)) return false;
+    if (!bytes.isObject() || !bytes.toObject()->isTypedArray() ||
+        bytes.toObject()->getTypedArrayType() != se::Object::TypedArrayType::UINT8_CLAMPED) return true;
+    // The own data descriptor and numeric conversion cannot run a hook.
+    // Keep the VM's typed-array writes, including detached or shared buffers.
+    const uint32_t packed = colorBitsToUint32(number.toDouble());
+    for (uint32_t i = 0; i < 4; ++i) {
+        Value written;
+        if (!facade.set.toObject()->call({bytes, Value(i), Value((packed >> (8 * i)) & 255U)}, nullptr, &written)) return false;
+        if (!written.toBoolean()) return raiseSpriteTypeError("Readonly Node runtime coordinate", spriteAccessors.raisePublicTypeError);
+    }
+    handled = true;
+    return true;
+}
+
 bool syncColorChannels(const Value &binding) {
     Value owner, backend, method, bits;
     bool absent = false, hasBackend = false;
@@ -1346,6 +1393,9 @@ bool syncColorChannels(const Value &binding) {
     if (!captureSpriteProperty(binding, "owner", owner) || !captureSpriteProperty(owner, "_native", backend) ||
         !selectSpriteMethod(backend, "getColorBits", method) ||
         !captureSpritePublicCall(backend, method, frame.emptyArguments, bits)) return false;
+    bool handled = false;
+    if (!syncPlainColorBytes(binding, bits, handled)) return false;
+    if (handled) return true;
     se::HandleObject channel(se::Object::createArrayObject(1));
     if (!channel) return false;
     for (uint32_t i = 0; i < 4; ++i) {
@@ -1368,37 +1418,70 @@ bool publishColorChannels(const Value &binding) {
     if (!captureSpriteProperty(owner, "_native", backend) || !spriteSlotIsNullish(backend, absent)) return false;
     if (absent) return true;
     if (!selectSpriteMethod(backend, "setColorRGBA", method)) return false;
-    se::HandleObject channels(se::Object::createArrayObject(4));
-    if (!channels) return false;
-    for (uint32_t i = 0; i < 4; ++i) {
-        Value channel;
-        const auto index = std::to_string(i);
-        if (!captureSpriteProperty(bytes, index.c_str(), channel) || !copySpriteValue(channel, "0", Value(channels), index.c_str())) return false;
-    }
-    return invokeSpritePublicMethod(backend, method, Value(channels));
+    Value channels;
+    return captureSpriteProperties(bytes, frame.colorIndexes, {"0", "1", "2", "3"}, channels) &&
+           invokeSpritePublicMethod(backend, method, channels);
 }
 
-bool writeColorChannels(const Value &bindings, const Value &arguments) {
-    se::HandleObject bindingsSlot(se::Object::createArrayObject(1));
-    se::HandleObject color(se::Object::createArrayObject(1));
-    se::HandleObject source(se::Object::createArrayObject(1));
-    se::HandleObject channels(se::Object::createArrayObject(4));
-    Value method, binding, bytes;
-    if (!bindingsSlot || !color || !source || !channels ||
-        !bindingsSlot->defineOwnProperty("0", bindings) || !copySpriteValue(arguments, "0", Value(color), "0") ||
-        !copySpriteValue(arguments, "1", Value(source), "0") || !selectSpriteMethod(Value(bindingsSlot), "get", method) ||
-        !captureSpritePublicCall(Value(bindingsSlot), method, Value(color), binding) ||
-        !captureSpriteProperty(binding, "bytes", bytes) || !selectSpriteMethod(bytes, "set", method)) return false;
-    const char *channelsKeys[]{"r", "g", "b", "a"};
-    for (uint32_t i = 0; i < 4; ++i) {
-        Value channel;
-        const auto index = std::to_string(i);
-        if (!captureSpriteProperty(Value(source), channelsKeys[i], channel) ||
-            !copySpriteValue(channel, "0", Value(channels), index.c_str())) return false;
-    }
+bool writeColorChannels(const Value &binding, const Value &source) {
+    Value method, bytes, channels;
+    if (!captureSpriteProperty(binding, "bytes", bytes) || !selectSpriteMethod(bytes, "set", method) ||
+        !captureSpriteProperties(source, frame.colorChannels, {"r", "g", "b", "a"}, channels)) return false;
     se::HandleObject values(se::Object::createArrayObject(1));
-    return values && values->defineOwnProperty("0", Value(channels)) &&
+    return values && values->defineOwnProperty("0", channels) &&
            invokeSpritePublicMethod(bytes, method, Value(values)) && publishColorChannels(binding);
+}
+
+bool detachColorView(const Value &bindings, const Value &binding, const Value &color) {
+    bool present = false;
+    if (!spriteSlotTruthy(binding, present)) return false;
+    if (!present) return true;
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    se::HandleObject nullOwner(se::Object::createArrayObject(1));
+    se::HandleObject args(se::Object::createArrayObject(3));
+    se::HandleObject descriptor(se::Object::createPlainObject());
+    Value object, method, bytes;
+    if (!nullOwner || !args || !descriptor || !nullOwner->defineOwnProperty("0", Value::Null) ||
+        !syncColorChannels(binding) ||
+        !writeSpriteField(binding, "owner", Value(nullOwner), spriteAccessors.raisePublicTypeError) ||
+        !global.toObject()->getProperty("Object", &object)) return false;
+    se::HandleObject objectSlot(se::Object::createArrayObject(1));
+    if (!objectSlot || !objectSlot->defineOwnProperty("0", object) || !selectSpriteMethod(Value(objectSlot), "defineProperty", method) ||
+        !captureSpriteProperty(binding, "bytes", bytes) ||
+        !descriptor->defineOwnProperty("configurable", Value(true)) || !descriptor->defineOwnProperty("writable", Value(true)) ||
+        !copySpriteValue(bytes, "0", Value(descriptor), "value") || !copySpriteValue(color, "0", Value(args), "0") ||
+        !args->defineOwnProperty("1", Value("_data")) || !args->defineOwnProperty("2", Value(descriptor)) ||
+        !invokeSpritePublicMethod(Value(objectSlot), method, Value(args))) return false;
+    return selectSpriteMethod(bindings, "delete", method) && invokeSpritePublicMethod(bindings, method, color);
+}
+
+bool dispatchColorView(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 5 || !args[0].isObject() || !args[1].isBoolean() || !args[4].isObject()) return false;
+    const auto &bindings = args[0];
+    const auto &invocation = args[4];
+    Value color, method, binding;
+    if (!firstSpriteArgument(invocation, color) || !selectSpriteMethod(bindings, "get", method) ||
+        !captureSpritePublicCall(bindings, method, color, binding)) return false;
+    if (args[1].toBoolean()) return detachColorView(bindings, binding, color);
+
+    Value arguments;
+    uint32_t count = 0;
+    if (!invocation.toObject()->getArrayElement(2, &arguments) || !arguments.toObject()->getArrayLength(&count)) return false;
+    if (count < 2) return writeColorChannels(binding, frame.undefinedArgument);
+    se::HandleObject source(se::Object::createArrayObject(1));
+    return source && copySpriteValue(arguments, "1", Value(source), "0") && writeColorChannels(binding, Value(source));
+}
+SE_BIND_FUNC(dispatchColorView)
+
+bool createColorViewCallback(const Value &bindings, bool detach, const char *name, uint32_t length, Value &result) {
+    Value traps, method, bound;
+    if (!facade.create.toObject()->call({Value::Null}, nullptr, &traps) ||
+        !traps.toObject()->defineFunction("apply", _SE(dispatchColorView)) || !traps.toObject()->getProperty("apply", &method) ||
+        !spriteAccessors.bind.toObject()->call({Value::Undefined, bindings, Value(detach)}, method.toObject(), &bound) ||
+        !traps.toObject()->defineOwnProperty("apply", bound)) return false;
+    se::HandleObject invoke(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {spriteAccessors.setterTarget, traps}));
+    return invoke && createSpriteCall(Value(invoke), result, name, length);
 }
 
 bool createSpritePublicFieldAccessor(const Value &metadata, const char *name, const char *field, const char *backend, bool getter, Value &result) {
@@ -1689,9 +1772,12 @@ bool publishRendererColorView(const Value &bindingSlot, bool (*raiseTypeError)(c
     return publishColorChannels(bindingSlot);
 }
 
-bool writeRendererColorView(const Value &bindings, const Value &arguments, bool (*raiseTypeError)(const char *)) {
+bool createRendererColorCallbacks(const Value &bindings, Value &write, Value &detach, bool (*raiseTypeError)(const char *)) {
     spriteAccessors.raisePublicTypeError = raiseTypeError;
-    return writeColorChannels(bindings, arguments);
+    se::HandleObject slot(se::Object::createArrayObject(1));
+    return slot && slot->defineOwnProperty("0", bindings) &&
+           createColorViewCallback(Value(slot), false, "writeNativeColor", 2, write) &&
+           createColorViewCallback(Value(slot), true, "detachNativeColor", 1, detach);
 }
 
 bool installSpriteCenterMethods(const Value &prototype, const Value &descriptors) {
