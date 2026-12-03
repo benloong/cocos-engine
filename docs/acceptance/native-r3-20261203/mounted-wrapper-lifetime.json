@@ -1,0 +1,298 @@
+{
+  "baseline": "d0a2554f5",
+  "sdkSHA256": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1",
+  "checkpoints": [
+    {
+      "source": "3fa32dd966",
+      "playerSHA256": "f36df460555b62980710f4898f288f000f39144c6af13e682cc82125cafd21c3",
+      "commands": {
+        "gc": "run-component-ownership.cjs",
+        "prefab": "run-prefab-plan-ownership.cjs",
+        "views": "CC_NATIVE_FRAME_COVERAGE=1 run-node-views.cjs <player> <data> <output> ON"
+      },
+      "reports": [
+        {
+          "file": "r3-owner-links-gc.json",
+          "sha256": "457ba372241eb109d21cc9cb505f22fb517e758bbe4032f018408ff9c8b445ad",
+          "samples": 2
+        },
+        {
+          "file": "r3-owner-links-prefab.json",
+          "sha256": "0cf35b949bdd46522d628c89f52f50e467bfe1cd2f511f219a29206a26d26db9",
+          "samples": 2
+        },
+        {
+          "file": "r3-owner-links-views.json",
+          "sha256": "646c342e29c18189f647fe9bd8b6c6eaaa6dcd19ad6fca9d78fc1bfed015d12c",
+          "samples": 2
+        }
+      ],
+      "wrapperGc": [
+        "plain:retain-release",
+        "node:retain-release",
+        "component:retain-release",
+        "prefab:retain-release",
+        "standalone-script",
+        "standalone-native",
+        "script-held-destroy",
+        "native-prefab-detach",
+        "native-tree-detach",
+        "native-reparent",
+        "native-claim-vm-cleanup"
+      ],
+      "prefab": [
+        "cycle",
+        "native-retain",
+        "exception-and-reentrant-gc",
+        "native-release"
+      ],
+      "prefabPreviousVMExpired": true,
+      "observations": {
+        "intervals": 90,
+        "engineScript": [
+          "sceneApplyOverride"
+        ]
+      }
+    },
+    {
+      "source": "c36a00e684",
+      "playerSHA256": "71eec39d81280ac388b6937078e37a3b62f016760493ead0944bb87b006b25d5",
+      "commands": {
+        "gc": "run-component-ownership.cjs",
+        "prefab": "run-prefab-plan-ownership.cjs",
+        "views": "CC_NATIVE_FRAME_COVERAGE=1 run-node-views.cjs <player> <data> <output> ON"
+      },
+      "reports": [
+        {
+          "file": "r3-owner-mapping-gc.json",
+          "sha256": "6446f889c4df4a14fbe8990f33cd8b35eb329bf5b2c58e8d421d54473aa1ba3c",
+          "samples": 2
+        },
+        {
+          "file": "r3-owner-mapping-prefab.json",
+          "sha256": "17a4d6bb07adca12a8fcd2a5fbbdd8b2a700adc7b892344cc3e2e58343b63350",
+          "samples": 2
+        },
+        {
+          "file": "r3-owner-mapping-views.json",
+          "sha256": "9112b45e0225804b6d428ade98830afd1a47289744e7a0f81309ab2ab1f99476",
+          "samples": 2
+        }
+      ],
+      "wrapperGc": [
+        "plain:retain-release",
+        "node:retain-release",
+        "component:retain-release",
+        "prefab:retain-release",
+        "standalone-script",
+        "standalone-native",
+        "script-held-destroy",
+        "native-prefab-detach",
+        "native-tree-detach",
+        "native-reparent",
+        "native-claim-vm-cleanup"
+      ],
+      "prefab": [
+        "cycle",
+        "native-retain",
+        "exception-and-reentrant-gc",
+        "native-release"
+      ],
+      "prefabPreviousVMExpired": true,
+      "observations": {
+        "intervals": 90,
+        "engineScript": [
+          "sceneApplyOverride"
+        ]
+      }
+    },
+    {
+      "source": "810c36310d",
+      "playerSHA256": "0b8a1de9918dc653092dc55f12a25d1b9fb0eba7f130807b459d88774150867f",
+      "commands": {
+        "gc": "run-component-ownership.cjs",
+        "prefab": "run-prefab-plan-ownership.cjs",
+        "views": "CC_NATIVE_FRAME_COVERAGE=1 run-node-views.cjs <player> <data> <output> ON"
+      },
+      "reports": [
+        {
+          "file": "r3-mounted-gc.json",
+          "sha256": "1f95fe8c3729a8c444cd6e96af338eb7df507a6405e0588b0bdaf367acce2e08",
+          "samples": 2
+        },
+        {
+          "file": "r3-mounted-prefab.json",
+          "sha256": "92334a876e16523e57fd7495d284c75f72f520bc950526689479c4b5c27da41d",
+          "samples": 2
+        },
+        {
+          "file": "r3-mounted-views.json",
+          "sha256": "904dfd69d34d2460bda8919263fe240f0394ec99336c46bd26cab0e45e76f76a",
+          "samples": 2
+        }
+      ],
+      "wrapperGc": [
+        "plain:retain-release",
+        "node:retain-release",
+        "component:retain-release",
+        "prefab:retain-release",
+        "standalone-script",
+        "standalone-native",
+        "script-held-destroy",
+        "native-prefab-detach",
+        "native-tree-detach",
+        "native-reparent",
+        "native-claim-vm-cleanup"
+      ],
+      "prefab": [
+        "cycle",
+        "native-retain",
+        "exception-and-reentrant-gc",
+        "native-release"
+      ],
+      "prefabPreviousVMExpired": true,
+      "observations": {
+        "intervals": 90,
+        "engineScript": [
+          "sceneApplyOverride"
+        ]
+      }
+    }
+  ],
+  "lifecycle": [
+    {
+      "full": {
+        "file": "r3-links-full/results.json",
+        "source": "3fa32dd9661c3fa56bcb329a4f1ae0f32778e8b9",
+        "sha256": "b48e65fcb97e6f0e70463f829fded6c7f004eb9f580b8bce0771f2cc8a942981",
+        "reference": "r3-unmount-full-0/results.json",
+        "cases": 72,
+        "observed": 69
+      },
+      "generated": {
+        "file": "r3-links-generated/results.json",
+        "source": "3fa32dd9661c3fa56bcb329a4f1ae0f32778e8b9",
+        "sha256": "26a1120c6a8b3043b727e20643da36a1f4283780f5946ea62dce5dbee9ea6b07",
+        "reference": "r3-unmount-generated-0/results.json",
+        "cases": 3,
+        "observed": 3
+      },
+      "query": {
+        "file": "r3-links-query/results.json",
+        "source": "3fa32dd9661c3fa56bcb329a4f1ae0f32778e8b9",
+        "sha256": "2f015dfdb5209ec87f0d0ed73a5dd308b70009995ec72ecfd1f7e223d43871fa",
+        "reference": "r3-unmount-query-0/results.json",
+        "cases": 4,
+        "observed": 4
+      }
+    },
+    {
+      "full": {
+        "file": "r3-map-full/results.json",
+        "source": "c36a00e6849704aabcc5841b97380a58aff029b8",
+        "sha256": "a127cacf8e317a18fb7a71990feedd2dbd87fb9a3af387b185e163d2e7c78b9e",
+        "reference": "r3-unmount-full-0/results.json",
+        "cases": 72,
+        "observed": 69
+      },
+      "generated": {
+        "file": "r3-map-generated/results.json",
+        "source": "c36a00e6849704aabcc5841b97380a58aff029b8",
+        "sha256": "8319fa44a39de4bb21cec565b655262c3c3f9cfc2ca75f9080d44a27ddae0652",
+        "reference": "r3-unmount-generated-0/results.json",
+        "cases": 3,
+        "observed": 3
+      },
+      "query": {
+        "file": "r3-map-query/results.json",
+        "source": "c36a00e6849704aabcc5841b97380a58aff029b8",
+        "sha256": "32c76e45ae39f48bc6682279e63daca878198f4ad6c6bc765dde17a951eeb21e",
+        "reference": "r3-unmount-query-0/results.json",
+        "cases": 4,
+        "observed": 4
+      }
+    },
+    {
+      "full": {
+        "file": "r3-mounted-full-0/results.json",
+        "source": "810c36310d14f1db4f3b143b5aa05d2ce80fa7f3",
+        "sha256": "e74e581d5223485dcd7176c97a3bf3419c4d68b80112bdaf88495a3e0cf13df8",
+        "reference": "r3-unmount-full-0/results.json",
+        "cases": 72,
+        "observed": 69
+      },
+      "generated": {
+        "file": "r3-mounted-generated-0/results.json",
+        "source": "810c36310d14f1db4f3b143b5aa05d2ce80fa7f3",
+        "sha256": "b8f083d260f4d0f5386b3068fd462835297c80edc322a252e98581a568807f86",
+        "reference": "r3-unmount-generated-0/results.json",
+        "cases": 3,
+        "observed": 3
+      },
+      "query": {
+        "file": "r3-mounted-query-0/results.json",
+        "source": "810c36310d14f1db4f3b143b5aa05d2ce80fa7f3",
+        "sha256": "eb312f66e7baf413e37022b0a31382c3d62f1b33c62ed8d9c56712c098a6e1f2",
+        "reference": "r3-unmount-query-0/results.json",
+        "cases": 4,
+        "observed": 4
+      }
+    },
+    {
+      "full": {
+        "file": "r3-mounted-full-1/results.json",
+        "source": "810c36310d14f1db4f3b143b5aa05d2ce80fa7f3",
+        "sha256": "dc6244f8ad94456981570b14f7af655c290ad23ba6a826ef8e8d0090e9bf163a",
+        "reference": "r3-unmount-full-1/results.json",
+        "cases": 72,
+        "observed": 69
+      },
+      "generated": {
+        "file": "r3-mounted-generated-1/results.json",
+        "source": "810c36310d14f1db4f3b143b5aa05d2ce80fa7f3",
+        "sha256": "d6e61dad2124660c6c24147fa7afe1da84a42fc7acfb2b2c1bc874cc86c46290",
+        "reference": "r3-unmount-generated-1/results.json",
+        "cases": 3,
+        "observed": 3
+      },
+      "query": {
+        "file": "r3-mounted-query-1/results.json",
+        "source": "810c36310d14f1db4f3b143b5aa05d2ce80fa7f3",
+        "sha256": "9e7dc350b600f527c3d0f333bc77701c08d5deb91692f75c0c04aab07bacfb67",
+        "reference": "r3-unmount-query-1/results.json",
+        "cases": 4,
+        "observed": 4
+      }
+    }
+  ],
+  "mountRaw": [
+    {
+      "file": "r3-mount-check-0.json",
+      "sha256": "194363a2aedb22a5709a2b61bc7152047d99e00791fa95c3459da974cbc19909",
+      "probeSHA256": "8a8dd71d1a87aa6944a3f97e878346cc5a7c5cdb744d5b31378ea7e9b36aae38",
+      "markers": [
+        "COMPONENT_INTERRUPTION_RESULT_OK cases=10 originalSymbol=true noPollAfterFailure=true noReplay=true recovery=true"
+      ]
+    },
+    {
+      "file": "r3-mount-check-1.json",
+      "sha256": "c8365e6319616813c6dbc42a37c6912113d7e5747fceda213f2055de92957c10",
+      "probeSHA256": "8a8dd71d1a87aa6944a3f97e878346cc5a7c5cdb744d5b31378ea7e9b36aae38",
+      "markers": [
+        "COMPONENT_INTERRUPTION_RESULT_OK cases=10 originalSymbol=true noPollAfterFailure=true noReplay=true recovery=true"
+      ]
+    }
+  ],
+  "rollback": [
+    {
+      "file": "r3-mounted-query-2/results.json",
+      "sha256": "36fa7429810c2dd4d1a028a023fc45d7ebb8e3a11ab7b3c990087ab3d416ecaf",
+      "reference": "r3-unmount-query-2"
+    },
+    {
+      "file": "r3-mounted-mixed-2/results.json",
+      "sha256": "41c6b2715d980dcdd9fef4483f9d31ddc05aac889b08b214724c9bdb6a0552c4",
+      "reference": "r3-snapshot-mixed-2"
+    }
+  ]
+}

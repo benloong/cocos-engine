@@ -1,0 +1,244 @@
+{
+  "source": "f447f206fffb616efe5f5cc06ad81684920205cb",
+  "baseline": "d0a2554f5",
+  "candidate": {
+    "file": "r3-hook-full/results.json",
+    "sha256": "7514e514d496a897e670441ee0965ac68b8a1872464535a3cff9533430946492",
+    "source": "b7d7af2613f77c35dad1c0e7ec36e126b47fad3a",
+    "playerSHA256": "7d18f7299dda5b21ee8905882dd20ae475cb731f437254eddcec11ae1480bfd8",
+    "engineSHA256": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1",
+    "fixtureSHA256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+    "command": [
+      "native",
+      "native/tests/2d-poc/build/r3-hook-full",
+      "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+      "native/tests/2d-poc/build/r3-sprite-data"
+    ],
+    "differencesFromMountedCheckpoint": [
+      "component-disable-error-immediate"
+    ]
+  },
+  "web": {
+    "file": "r3-hook-web/results.json",
+    "sha256": "80e7649960accf9b9da5296c501d27b39eeaeae9eb295eb834efd0d75db36806",
+    "source": "b7d7af2613f77c35dad1c0e7ec36e126b47fad3a",
+    "engineSHA256": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d",
+    "fixtureSHA256": "81458babb82719a2cba257e5b2962dd002f92a8bb43f97c983c09c170ff5c869",
+    "command": [
+      "web",
+      "native/tests/2d-poc/build/r3-hook-web",
+      "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+      "--extension=ccobject-script-pre-destroy-fixture.js"
+    ],
+    "getter": {
+      "case": "script-pre-getter-retry",
+      "status": "observed",
+      "trace": [
+        [
+          "get",
+          true
+        ],
+        [
+          "caught",
+          true
+        ],
+        [
+          "get",
+          true
+        ],
+        [
+          "enter",
+          {
+            "attached": true,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "destroy",
+          {
+            "attached": true,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ],
+        [
+          "leave",
+          {
+            "attached": false,
+            "owner": true,
+            "valid": true,
+            "scheduled": false
+          }
+        ]
+      ],
+      "states": {
+        "first": {
+          "attached": true,
+          "owner": true,
+          "valid": true,
+          "scheduled": false
+        },
+        "retry": {
+          "attached": false,
+          "owner": false,
+          "valid": false,
+          "scheduled": false
+        }
+      }
+    }
+  },
+  "configurations": [
+    {
+      "cfg": "Director+Component",
+      "lifecycle": {
+        "file": "r3-hook-guard-full/results.json",
+        "sha256": "4a5236a1cef6ea61241094150bf34d75216d054e4e55f5bfc11286b1e2459495",
+        "source": "f447f206fffb616efe5f5cc06ad81684920205cb",
+        "playerSHA256": "c8409917a1d066703ef756351de2c33cd20e6b11fcd04c6ed381f77f47bb5fcf",
+        "engineSHA256": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1",
+        "fixtureSHA256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-hook-guard-full",
+          "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data"
+        ],
+        "reference": "r3-mounted-full-0",
+        "count": 72,
+        "observed": 69
+      },
+      "preDestroy": {
+        "file": "r3-hook-guard-predestroy/results.json",
+        "sha256": "0ddb434f615b83bc2f4e3a7beee667f098552cc3fc898f3aaa5e38e7368e54b5",
+        "source": "f447f206fffb616efe5f5cc06ad81684920205cb",
+        "playerSHA256": "c8409917a1d066703ef756351de2c33cd20e6b11fcd04c6ed381f77f47bb5fcf",
+        "engineSHA256": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1",
+        "fixtureSHA256": "81458babb82719a2cba257e5b2962dd002f92a8bb43f97c983c09c170ff5c869",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-hook-guard-predestroy",
+          "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data",
+          "--extension=ccobject-script-pre-destroy-fixture.js"
+        ],
+        "matchesWeb": [
+          "script-pre-before-super",
+          "script-pre-after-super",
+          "script-pre-no-super",
+          "script-pre-getter-retry"
+        ]
+      }
+    },
+    {
+      "cfg": "Component only",
+      "lifecycle": {
+        "file": "r3-guard-full-1/results.json",
+        "sha256": "4c01c027f863b64209c3bfb55a02e8cf82ae018d539cb722563882b1be9f5d54",
+        "source": "f447f206fffb616efe5f5cc06ad81684920205cb",
+        "playerSHA256": "330f741077d22929364e7d825afc4f83dfd5395ece3b38ef45de540cc12c24f6",
+        "engineSHA256": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1",
+        "fixtureSHA256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-guard-full-1",
+          "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data"
+        ],
+        "reference": "r3-mounted-full-1",
+        "count": 72,
+        "observed": 69
+      },
+      "preDestroy": {
+        "file": "r3-guard-predestroy-1/results.json",
+        "sha256": "69fdc37e444364d35737e7fe29bd7197443751cbc3e7c2d613b3c4077bca2dec",
+        "source": "f447f206fffb616efe5f5cc06ad81684920205cb",
+        "playerSHA256": "330f741077d22929364e7d825afc4f83dfd5395ece3b38ef45de540cc12c24f6",
+        "engineSHA256": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1",
+        "fixtureSHA256": "81458babb82719a2cba257e5b2962dd002f92a8bb43f97c983c09c170ff5c869",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-guard-predestroy-1",
+          "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data",
+          "--extension=ccobject-script-pre-destroy-fixture.js"
+        ],
+        "matchesWeb": [
+          "script-pre-before-super",
+          "script-pre-after-super",
+          "script-pre-no-super",
+          "script-pre-getter-retry"
+        ]
+      }
+    }
+  ],
+  "rollback": {
+    "file": "r3-guard-predestroy-2/results.json",
+    "sha256": "7aa8e0363cc6685133cafb027ac2c727018fd21aa821b88021c1c3208beef4fb",
+    "source": "f447f206fffb616efe5f5cc06ad81684920205cb",
+    "playerSHA256": "5a237b9364bce6f6ebdbf0b28855c807f90c31655ee49cf2314fb0387bddc74b",
+    "engineSHA256": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1",
+    "fixtureSHA256": "81458babb82719a2cba257e5b2962dd002f92a8bb43f97c983c09c170ff5c869",
+    "command": [
+      "native",
+      "native/tests/2d-poc/build/r3-guard-predestroy-2",
+      "native/tests/2d-poc/build/frame-probe-release/native-2d-m6-gpu.exe",
+      "native/tests/2d-poc/build/r3-sprite-data",
+      "--extension=ccobject-script-pre-destroy-fixture.js"
+    ],
+    "priorPlayer": {
+      "file": "r3-prehook-prior-rollback/results.json",
+      "sha256": "4d1f277476a26d1f7bb708e2014247bfe1c37d7779bd02e277e414614c09d79d",
+      "source": "412589a641cb531e466430f044a26b5c5a58dcaa",
+      "playerSHA256": "a514e5b93b887feb745e9ec0b29d1a7a3d1d81d8f75c46b8bd631323593f3cab",
+      "engineSHA256": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1",
+      "fixtureSHA256": "81458babb82719a2cba257e5b2962dd002f92a8bb43f97c983c09c170ff5c869",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r3-prehook-prior-rollback",
+        "native/tests/2d-poc/build/r3-snapshot-query-2/player/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r3-sprite-data",
+        "--extension=ccobject-script-pre-destroy-fixture.js"
+      ]
+    },
+    "matchesPrior": true,
+    "differencesFromWeb": [
+      "script-pre-no-super"
+    ]
+  },
+  "finalDirectorChecks": {
+    "views": {
+      "file": "r3-guard-views-final.json",
+      "sha256": "4d020f7b800de434bb44a2acb2004700a70838745d554a1637fe74053687bd59",
+      "samples": 2,
+      "intervals": 90,
+      "engineScript": [
+        "sceneApplyOverride"
+      ]
+    },
+    "owner": {
+      "file": "r3-guard-owner-final.json",
+      "sha256": "747f32b64fa96c61d43566db2495c4fcab6639451687d504a590992807771445",
+      "samples": 2,
+      "cases": 11
+    },
+    "contract": {
+      "file": "r3-guard-contract-final.json",
+      "sha256": "7d63dab4ebbd00a1c88da71ab57f96b85de0fded15477008dcafbbbad85abc61",
+      "samples": 2,
+      "markers": [
+        "COMPONENT_CLEANUP_RESULT_OK originalError=true completion=false stops=true retries=true fifo=true voidAPI=true"
+      ]
+    },
+    "interrupt": {
+      "file": "r3-guard-interrupt-final.json",
+      "sha256": "4e3792028d7e95d9779257248957a2bca647181d3c94e75a5f12c8333c5e41e1",
+      "samples": 2,
+      "markers": [
+        "COMPONENT_INTERRUPTION_RESULT_OK cases=10 originalSymbol=true noPollAfterFailure=true noReplay=true recovery=true"
+      ]
+    }
+  }
+}
