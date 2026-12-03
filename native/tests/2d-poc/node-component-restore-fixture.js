@@ -218,6 +218,27 @@ function installNodeComponentRestoreFixture(cc, mode) {
         check(call('writable-remove', () => writable.splice(1, 1))[0] === b && b.node === null && writable.length === 1, 'writable splice');
         check(call('writable-push', () => writable.push(b)) === 2 && b.node === host && writable[1] === b, 'writable push');
         results.push({ descriptors, length: writable.length });
+        const editApply = Reflect.apply;
+        const editReceiver = {};
+        let rawEditCalls = 0;
+        try {
+            Reflect.apply = function (method, receiver, args) {
+                if (method === Array.prototype.splice && args[0] === wide) {
+                    check(this === Reflect && receiver !== writable && args[1] === sentinel, 'edit uses the live apply with raw arguments');
+                    ++rawEditCalls;
+                    return wide;
+                }
+                return editApply(method, receiver, args);
+            };
+            check(call('writable-borrowed-raw-edit', () => editApply(writable.splice, editReceiver, [wide, sentinel])) === wide &&
+                rawEditCalls === 1 && writable.length === 2 && writable[1] === b && b.node === host,
+                'borrowed edit retains its captured Node and returns the raw result');
+        } finally {
+            Reflect.apply = editApply;
+        }
+        const invalidIndex = attempt('writable-bigint-index', () => writable.splice(wide, 1));
+        check(invalidIndex.error instanceof TypeError && writable[1] === b && b.node === host,
+            'Array splice rejects a BigInt index before changing the Node');
         const savedNode = Object.getOwnPropertyDescriptor(d, 'node');
         let nodeReads = 0;
         Object.defineProperty(d, 'node', { configurable: true, get() { trace.push(++nodeReads); return nodeReads === 1 ? host : null; } });

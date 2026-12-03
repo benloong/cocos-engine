@@ -8315,6 +8315,21 @@ bool cameraShellCall(Method kind, Object data, Value receiver, const Arguments& 
     }
     return fail("Invalid Camera shell operation");
 }
+const cc::bindings::WritableComponentAdapters& writableComponentAdapters() {
+    static const cc::bindings::WritableComponentAdapters adapters{
+        componentClassOperations, callBuiltin,
+        [](const se::Value& node, const se::Value& viewSlot, const char* edit, se::Value& callback) {
+            Value view, method;
+            if (!restoreSlotValue(viewSlot, view) || !make(COMPONENT_WRITABLE_EDIT, "value", 0, {js(node), view, key(edit)}, method)) return false;
+            root(method, callback);
+            return true;
+        },
+        [](const se::Value& node) { return restoreCommit(js(node)); },
+        iterateRestoredValues, fail,
+    };
+    return adapters;
+}
+
 bool componentRestoreCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
@@ -8384,6 +8399,18 @@ bool componentRestoreCall(Method kind, Object data, Value receiver, const Argume
         return true;
     }
     if (kind == COMPONENT_WRITABLE) {
+        if (receiver->IsObject() && componentClassOperations.isObject()) {
+            v8::TryCatch catcher(isolate());
+            se::Value node;
+            root(receiver, node);
+            cc::bindings::ComponentListResult returned;
+            const bool ok = cc::bindings::getWritableComponentList(node, writableComponentAdapters(), returned);
+            if (catcher.HasCaught()) catcher.ReThrow();
+            if (!ok) return false;
+            if (returned.slot.isObject()) return restoreSlotValue(returned.slot, result);
+            se::internal::seToJsValue(isolate(), returned.value, &result);
+            return true;
+        }
         if (!dynamic(receiver, "_shellState", {v8::Integer::New(isolate(), 0)}, result)) return false;
         if (truth(result)) return true;
         if (!dynamic(receiver, "_readComponents", {}, result)) return false;
@@ -8396,10 +8423,22 @@ bool componentRestoreCall(Method kind, Object data, Value receiver, const Argume
     }
     if (kind == COMPONENT_WRITABLE_EDIT) {
         Value node, view, edit, next, array, prototype, reflect, apply, args, splice, invoker, length;
-        if (!capture(1, node) || !capture(2, view) || !capture(3, edit) || !dynamic(node, "_readComponents", {}, next) || !get(context()->Global(), "Reflect", reflect) || !get(reflect, "apply", apply) || !get(context()->Global(), "Array", array) || !get(array, "prototype", prototype) || !get(prototype, edit, method)) return false;
+        if (!capture(1, node) || !capture(2, view) || !capture(3, edit)) return false;
         const auto supplied = v8::Array::New(isolate(), static_cast<int>(arguments.size()));
         for (uint32_t i = 0; i < arguments.size(); ++i)
             if (!supplied->CreateDataProperty(context(), i, arguments[i]).FromMaybe(false)) return false;
+        if (node->IsObject() && componentClassOperations.isObject()) {
+            v8::TryCatch catcher(isolate());
+            se::Value owner, viewSlot, args, returned;
+            root(node, owner);
+            root(supplied, args);
+            const bool ok = packRestoreValue(view, viewSlot) && cc::bindings::editWritableComponentList(owner, viewSlot,
+                edit->StrictEquals(key("push")) ? "push" : "splice", args, writableComponentAdapters(), returned) &&
+                restoreSlotValue(returned, result);
+            if (catcher.HasCaught()) catcher.ReThrow();
+            return ok;
+        }
+        if (!dynamic(node, "_readComponents", {}, next) || !get(context()->Global(), "Reflect", reflect) || !get(reflect, "apply", apply) || !get(context()->Global(), "Array", array) || !get(array, "prototype", prototype) || !get(prototype, edit, method)) return false;
         if (!call(apply, reflect, {method, next, supplied}, result) || !dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0), next}, ignored) || !restoreCommit(node) || !get(context()->Global(), "Array", array) || !get(array, "prototype", prototype) || !get(prototype, "splice", splice) || !get(splice, "call", invoker) || !get(view, "length", length)) return false;
         Arguments copied{v8::Integer::New(isolate(), 0), length};
         if (!each(next, [&](Value component) { copied.push_back(component); return true; })) return false;

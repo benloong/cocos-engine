@@ -1213,5 +1213,84 @@ bool snapshotRestoredComponentList(const Value &node, const ComponentSnapshotAda
     return !filtering || (ensureComponentSlot(result) && filterRestoredList(ops, adapters, result.slot));
 }
 
+bool getWritableComponentList(const Value &node, const WritableComponentAdapters &adapters, ComponentListResult &result) {
+    ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
+    bool staged = false;
+    if (!ops.setup() || !readComponentState(ops, node, 0, result) || !componentStateTruthy(ops, result, staged)) return false;
+    if (staged) return true;
+    result = {};
+    if (!captureComponentCall(ops, node, "_readComponents", addition.emptyArguments, result.slot)) return false;
+
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    for (const char *edit : {"push", "splice"}) {
+        Value object, define, method, ignored;
+        se::HandleObject descriptor(se::Object::createPlainObject());
+        se::HandleObject arguments(se::Object::createArrayObject(3));
+        if (!descriptor || !arguments || !adapters.createEdit(node, result.slot, edit, method) ||
+            !descriptor->defineOwnProperty("value", method) || !ops.read(global, "Object", object) ||
+            !ops.read(object, "defineProperty", define) || !copyAdditionValue(result.slot, "0", Value(arguments), "0") ||
+            !arguments->defineOwnProperty("1", Value(edit)) || !arguments->defineOwnProperty("2", Value(descriptor)) ||
+            !ops.invokeWithSlots(define, object, Value::Undefined, Value(arguments), nullptr, ignored)) return false;
+    }
+    return true;
+}
+
+namespace {
+bool readWritableMember(const ComponentCalls &ops, const Value &ownerSlot, const char *name, Value &slot) {
+    Value owner;
+    if (!ownerSlot.toObject()->getArrayElement(0, &owner)) return false;
+    if (owner.isObject()) return ops.readSlot(owner, Value(name), owner, slot);
+    bool nullish = false;
+    if (!isNullishSlot(ops, owner, ownerSlot, nullish)) return false;
+    if (nullish) return ops.raise("Cannot convert undefined or null to object");
+    return ops.member(owner, ownerSlot, name, slot);
+}
+
+bool readArrayMethod(const ComponentCalls &ops, const Value &global, const char *name, Value &slot) {
+    Value array, prototype;
+    return ops.readSlot(global, Value("Array"), global, array) &&
+           readWritableMember(ops, array, "prototype", prototype) && readWritableMember(ops, prototype, name, slot);
+}
+
+bool refreshWritableComponentList(const ComponentCalls &ops, const Value &global, const Value &viewSlot,
+                                  const Value &nextSlot, const WritableComponentAdapters &adapters) {
+    Value spliceSlot, splice, invokerSlot, invoker, view, length, ignored;
+    if (!readArrayMethod(ops, global, "splice", spliceSlot) || !spliceSlot.toObject()->getArrayElement(0, &splice) ||
+        !readWritableMember(ops, spliceSlot, "call", invokerSlot) || !invokerSlot.toObject()->getArrayElement(0, &invoker) ||
+        !viewSlot.toObject()->getArrayElement(0, &view) || !readWritableMember(ops, viewSlot, "length", length)) return false;
+
+    const bool direct = sameComponentMethod(invoker, adapters.functionCall);
+    se::HandleObject arguments(se::Object::createArrayObject(direct ? 2 : 3));
+    if (!arguments || (!direct && !copyAdditionValue(viewSlot, "0", Value(arguments), "0")) ||
+        !arguments->defineOwnProperty(direct ? "0" : "1", Value(0)) ||
+        !copyAdditionValue(length, "0", Value(arguments), direct ? "1" : "2")) return false;
+    struct Append {
+        Value arguments;
+        uint32_t index;
+    } append{Value(arguments), direct ? 2U : 3U};
+    if (!adapters.iterate(nextSlot, &append, [](void *data, const Value &item) {
+            auto &state = *static_cast<Append *>(data);
+            return copyAdditionValue(item, "0", state.arguments, std::to_string(state.index++).c_str());
+        })) return false;
+    return direct ? ops.invokeWithSlots(splice, view, viewSlot, append.arguments, nullptr, ignored)
+                  : ops.invokeWithSlots(invoker, splice, spliceSlot, append.arguments, nullptr, ignored);
+}
+} // namespace
+
+bool editWritableComponentList(const Value &node, const Value &viewSlot, const char *edit, const Value &arguments,
+                               const WritableComponentAdapters &adapters, Value &resultSlot) {
+    ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    se::HandleObject invocation(se::Object::createArrayObject(3));
+    Value next, reflect, apply, method;
+    return invocation && ops.initialize() && captureComponentCall(ops, node, "_readComponents", addition.emptyArguments, next) &&
+           ops.read(global, "Reflect", reflect) && ops.read(reflect, "apply", apply) && readArrayMethod(ops, global, edit, method) &&
+           copyAdditionValue(method, "0", Value(invocation), "0") && copyAdditionValue(next, "0", Value(invocation), "1") &&
+           invocation->defineOwnProperty("2", arguments) &&
+           ops.invokeWithSlots(apply, reflect, Value::Undefined, Value(invocation), "capture", resultSlot) &&
+           storeComponentState(ops, node, 0, next) && adapters.commit(node) &&
+           refreshWritableComponentList(ops, global, viewSlot, next, adapters);
+}
+
 } // namespace cc::bindings
 #endif
