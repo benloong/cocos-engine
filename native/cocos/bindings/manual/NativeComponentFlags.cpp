@@ -59,6 +59,7 @@ struct FlagAccessors {
     se::Value descriptor;
     se::Value hasOwn;
     se::Value reflectDefine;
+    se::Value defineProperty;
     se::Value callFunction;
     se::Value boolean;
     se::Value box;
@@ -104,6 +105,7 @@ struct FlagAccessors {
     se::Value weakGet;
     se::Value weakSet;
     const ComponentStateOperations *stateOperations{nullptr};
+    bool (*throwScriptValue)(const se::Value &){nullptr};
     bool (*raiseFlagTypeError)(const char *){nullptr};
     const se::Value *helperState{nullptr};
     const se::Value *helperClassOperations{nullptr};
@@ -510,7 +512,7 @@ bool captureClassNameCallback(se::State &s) {
 }
 SE_BIND_FUNC(captureClassNameCallback)
 
-bool captureOffsetPrimitive(const Value &slot, const char *hint, Value &primitive,
+bool capturePrimitiveValue(const Value &slot, const char *hint, Value &primitive,
                             bool (*raiseTypeError)(const char *)) {
     Value value;
     if (!slot.toObject()->getArrayElement(0, &value)) return false;
@@ -547,7 +549,7 @@ bool captureOffsetPrimitive(const Value &slot, const char *hint, Value &primitiv
 
 bool trimComponentName(const Value &offset, Value &name, bool (*raiseTypeError)(const char *)) {
     Value primitive, numeric;
-    if (!captureOffsetPrimitive(offset, "number", primitive, raiseTypeError) ||
+    if (!capturePrimitiveValue(offset, "number", primitive, raiseTypeError) ||
         !accessors.reflectApply.toObject()->call({accessors.number, Value::Undefined, primitive}, nullptr, &numeric) ||
         !numeric.isNumber()) return false;
     if (!(numeric.toDouble() >= 0)) return true;
@@ -555,7 +557,7 @@ bool trimComponentName(const Value &offset, Value &name, bool (*raiseTypeError)(
     // The comparison and addition each perform their own coercion.
     Value method, next, value, arguments;
     if (!captureStrictProperty(name, "slice", method, raiseTypeError) ||
-        !captureOffsetPrimitive(offset, "default", primitive, raiseTypeError) ||
+        !capturePrimitiveValue(offset, "default", primitive, raiseTypeError) ||
         !primitive.toObject()->getArrayElement(0, &value)) return false;
     if (value.isString()) {
         if (!makeValueSlot(Value("1"), arguments) || !captureInvocation(accessors.concat, primitive, arguments, next)) return false;
@@ -1043,6 +1045,7 @@ bool initializeComponentFlagAccessors(se::Object *node) {
         !getFunction(reflect.toObject(), "has", accessors.reflectHas) ||
         !getFunction(reflect.toObject(), "defineProperty", accessors.reflectDefine) ||
         !getFunction(object.toObject(), "getOwnPropertyDescriptor", accessors.descriptor) ||
+        !getFunction(object.toObject(), "defineProperty", accessors.defineProperty) ||
         !getFunction(prototype.toObject(), "hasOwnProperty", accessors.hasOwn) ||
         !getFunction(object.toObject(), "is", same) ||
         !getFunction(object.toObject(), "create", accessors.create) || !getFunction(object.toObject(), "assign", accessors.assign) ||
@@ -1087,6 +1090,73 @@ bool createComponentCleanupIntrinsics(Value &result) {
         !operations->defineOwnProperty("bind", accessors.bind) ||
         !operations->defineOwnProperty("capture", accessors.captureValue) ||
         !operations->defineOwnProperty("int32", accessors.int32)) return false;
+    result.setObject(operations, true);
+    return true;
+}
+
+namespace {
+bool readLegacyConstructorProperty(se::State &state) {
+    const auto &args = state.args();
+    return args.size() == 2 && args[0].isObject() && args[1].isString() &&
+           captureStrictProperty(args[0], args[1].toString().c_str(), state.rval(), accessors.stateOperations->raiseTypeError);
+}
+SE_BIND_FUNC(readLegacyConstructorProperty)
+
+bool callLegacyConstructorProperty(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 3 || !args[0].isObject() || !args[1].isString()) return false;
+    Value arguments, returned;
+    bool truthy = false;
+    if (!makeValueSlot(args[2], arguments) ||
+        !captureNamedInvocation(args[0], args[1].toString().c_str(), arguments, returned, accessors.stateOperations->raiseTypeError) ||
+        !slotTruthy(returned, truthy)) return false;
+    state.rval().setBoolean(truthy);
+    return true;
+}
+SE_BIND_FUNC(callLegacyConstructorProperty)
+
+bool rejectLegacyConstructor(se::State &state) {
+    const auto &args = state.args();
+    const auto raiseTypeError = accessors.stateOperations->raiseTypeError;
+    if (args.empty() || !args[0].isString()) return false;
+    if (args.size() == 1) return raiseTypeError(args[0].toString().c_str());
+    if (args.size() != 2 || !args[1].isObject() || !accessors.throwScriptValue) return false;
+
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    se::HandleObject messageArgs(se::Object::createArrayObject(2));
+    se::HandleObject constructArgs(se::Object::createArrayObject(3));
+    Value name, primitive, message, constructor, thrown;
+    return messageArgs && constructArgs && captureProperty(args[1], "name", name) &&
+           capturePrimitiveValue(name, "default", primitive, raiseTypeError) &&
+           copySlotValue(primitive, Value(messageArgs), "0") && messageArgs->defineOwnProperty("1", args[0]) &&
+           captureInvocation(accessors.concat, accessors.emptyString, Value(messageArgs), message) &&
+           captureProperty(global, "TypeError", constructor) && copySlotValue(constructor, Value(constructArgs), "0") &&
+           constructArgs->defineOwnProperty("1", message) && copySlotValue(constructor, Value(constructArgs), "2") &&
+           captureInvocation(accessors.reflectConstruct, accessors.emptyString, Value(constructArgs), thrown) &&
+           accessors.throwScriptValue(thrown);
+}
+SE_BIND_FUNC(rejectLegacyConstructor)
+} // namespace
+
+bool createLegacyScriptConstructorIntrinsics(Value &result, bool (*throwScriptValue)(const Value &)) {
+    if (!accessors.stateOperations) return false;
+    accessors.throwScriptValue = throwScriptValue;
+    se::HandleObject operations(se::Object::createPlainObject());
+    if (!operations || !operations->defineOwnProperty("get", accessors.reflectGet) ||
+        !operations->defineOwnProperty("set", accessors.reflectSet) ||
+        !operations->defineOwnProperty("apply", accessors.reflectApply) ||
+        !operations->defineOwnProperty("construct", accessors.reflectConstruct) ||
+        !operations->defineOwnProperty("bind", accessors.bind) ||
+        !operations->defineOwnProperty("boolean", accessors.boolean) ||
+        !operations->defineOwnProperty("isUndefined", accessors.isUndefined) ||
+        !operations->defineOwnProperty("capture", accessors.captureValue) ||
+        !operations->defineOwnProperty("truth", accessors.testValue) ||
+        !operations->defineOwnProperty("descriptor", accessors.descriptor) ||
+        !operations->defineOwnProperty("define", accessors.defineProperty) ||
+        !operations->defineOwnProperty("defineData", accessors.reflectDefine) ||
+        !operations->defineFunction("reject", _SE(rejectLegacyConstructor)) ||
+        !operations->defineFunction("primitiveProperty", _SE(readLegacyConstructorProperty)) ||
+        !operations->defineFunction("primitiveMethodTruthy", _SE(callLegacyConstructorProperty))) return false;
     result.setObject(operations, true);
     return true;
 }

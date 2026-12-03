@@ -1,5 +1,7 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/NativeScriptComponentConstructor.h"
+
+#include <string>
 #include "bindings/manual/ScriptValueSlots.h"
 
 namespace cc::bindings {
@@ -7,6 +9,10 @@ namespace {
 
 using se::Value;
 uint64_t anonymousClass{0};
+
+std::string nextScriptComponentClassId() {
+    return "UnregisteredScript.Native." + std::to_string(++anonymousClass);
+}
 
 struct Constructor : ScriptValueSlots {
     using ScriptValueSlots::ScriptValueSlots;
@@ -144,30 +150,77 @@ struct Constructor : ScriptValueSlots {
     Value boolean;
 };
 
-} // namespace
-
-std::string nextScriptComponentClassId() {
-    return "UnregisteredScript.Native." + std::to_string(++anonymousClass);
+bool constructWithIntrinsics(const Value &setup, const Value &classes, const Value &install,
+                             const Value &target, const Value &arguments, const Value &newTarget,
+                             const Value &intrinsics, bool legacy, Value &result) {
+    if (!setup.isObject() || !classes.isObject() || !install.isObject() || !install.toObject()->isFunction() ||
+        !target.isObject() || !target.toObject()->isFunction() || !arguments.isObject() ||
+        !newTarget.isObject() || !newTarget.toObject()->isFunction() || !intrinsics.isObject()) return false;
+    Constructor ctor(intrinsics.toObject());
+    Value declared, expected, object, getParent, parent;
+    ctor.global.setObject(se::ScriptEngine::getInstance()->getGlobalObject());
+    if (!ctor.initialize() || !ctor.function("boolean", ctor.boolean) ||
+        !ctor.read(setup, "type", declared) || !ctor.read(setup, "base", expected) ||
+        !ctor.read(ctor.global, "Object", object) || !ctor.method(object, "getPrototypeOf", getParent) ||
+        !getParent.toObject()->call({declared}, object.toObject(), &parent)) return false;
+    const bool sameParent = (parent.isObject() && expected.isObject() && parent.toObject()->strictEquals(expected.toObject())) ||
+                            (legacy && parent.isNull() && expected.isNull());
+    if (!sameParent) return ctor.call("construct", {target, arguments, newTarget}, &result);
+    Value protoSlot, instance;
+    if (!ctor.checkExcluded(classes, newTarget, object, getParent) ||
+        !ctor.readSlot(newTarget, Value("prototype"), newTarget, protoSlot) ||
+        !ctor.allocate(setup, newTarget, protoSlot, instance) ||
+        !ctor.initializeWrapper(setup, install, protoSlot, instance)) return false;
+    result = instance;
+    return true;
 }
+
+bool constructLegacyComponent(se::State &state) {
+    const auto &args = state.args();
+    return args.size() == 7 && constructWithIntrinsics(args[1], args[2], args[3], args[4], args[5], args[6],
+                                                       args[0], true, state.rval());
+}
+SE_BIND_FUNC(constructLegacyComponent)
+
+bool applyLegacyComponent(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 4 || !args[0].isObject()) return false;
+    Constructor ctor(args[0].toObject());
+    return ctor.call("reject", {Value("Class constructor Component cannot be invoked without 'new'")});
+}
+SE_BIND_FUNC(applyLegacyComponent)
+
+} // namespace
 
 void resetScriptComponentClassIds() {
     anonymousClass = 0;
 }
 
 bool installScriptComponentConstructor(const Value &setup, const Value &operations, const Value &classes,
-                                       const Value &state, const Value &packet) {
+                                       const Value &state, const Value &packet, bool legacy) {
     if (!operations.isObject() || !packet.isObject()) return false;
     Constructor ctor(operations.toObject());
     ctor.global.setObject(se::ScriptEngine::getInstance()->getGlobalObject());
-    Value type, prototype, node, factory, install, trap, proxyType;
+    Value type, prototype, install, trap, apply, proxyType;
     se::HandleObject handler(se::Object::createPlainObject());
     if (!handler || !ctor.initialize() || !ctor.method(setup, "type", type) ||
         !ctor.read(type, "prototype", prototype) || !prototype.isObject() ||
-        !ctor.nodeMethod("_createScriptComponent", node, factory) || !ctor.method(packet, "installBoundState", install) ||
-        !ctor.bind.toObject()->call({Value::Undefined, setup, classes, install}, factory.toObject(), &trap) ||
-        !handler->defineOwnProperty("construct", trap) || !handler->defineOwnProperty("apply", Value::Undefined) ||
+        !ctor.method(packet, "installBoundState", install)) return false;
+    if (legacy) {
+        Value construct, invoke;
+        if (!handler->defineFunction("construct", _SE(constructLegacyComponent)) ||
+            !handler->defineFunction("apply", _SE(applyLegacyComponent)) ||
+            !ctor.method(Value(handler), "construct", construct) || !ctor.method(Value(handler), "apply", invoke) ||
+            !ctor.bind.toObject()->call({Value::Undefined, operations, setup, classes, install}, construct.toObject(), &trap) ||
+            !ctor.bind.toObject()->call({Value::Undefined, operations}, invoke.toObject(), &apply)) return false;
+    } else {
+        Value node, factory;
+        if (!ctor.nodeMethod("_createScriptComponent", node, factory) ||
+            !ctor.bind.toObject()->call({Value::Undefined, setup, classes, install}, factory.toObject(), &trap)) return false;
+        // With an absent apply trap the actual Component class supplies its own no-new TypeError.
+    }
+    if (!handler->defineOwnProperty("construct", trap) || !handler->defineOwnProperty("apply", apply) ||
         !ctor.method(ctor.global, "Proxy", proxyType)) return false;
-    // With an absent apply trap the actual Component class supplies its own no-new TypeError.
     se::HandleObject proxy(se::Object::createObjectWithConstructor(proxyType.toObject(), {type, Value(handler)}));
     if (!proxy) return false;
     const Value wrapper(proxy);
@@ -196,27 +249,8 @@ bool installScriptComponentConstructor(const Value &setup, const Value &operatio
 bool constructScriptComponent(const Value &setup, const Value &classes, const Value &install,
                               const Value &target, const Value &arguments, const Value &newTarget, Value &result) {
     Value ops;
-    if (!setup.isObject() || !classes.isObject() || !install.isObject() || !install.toObject()->isFunction() ||
-        !target.isObject() || !target.toObject()->isFunction() || !arguments.isObject() ||
-        !newTarget.isObject() || !newTarget.toObject()->isFunction() ||
-        !setup.toObject()->getProperty("operations", &ops) || !ops.isObject()) return false;
-    Constructor ctor(ops.toObject());
-    Value declared, expected, object, getParent, parent;
-    ctor.global.setObject(se::ScriptEngine::getInstance()->getGlobalObject());
-    if (!ctor.initialize() || !ctor.function("boolean", ctor.boolean) ||
-        !ctor.read(setup, "type", declared) || !ctor.read(setup, "base", expected) ||
-        !ctor.read(ctor.global, "Object", object) || !ctor.method(object, "getPrototypeOf", getParent) ||
-        !getParent.toObject()->call({declared}, object.toObject(), &parent)) return false;
-    if (!parent.isObject() || !expected.isObject() || !parent.toObject()->strictEquals(expected.toObject())) {
-        return ctor.call("construct", {target, arguments, newTarget}, &result);
-    }
-    Value protoSlot, instance;
-    if (!ctor.checkExcluded(classes, newTarget, object, getParent) ||
-        !ctor.readSlot(newTarget, Value("prototype"), newTarget, protoSlot) ||
-        !ctor.allocate(setup, newTarget, protoSlot, instance) ||
-        !ctor.initializeWrapper(setup, install, protoSlot, instance)) return false;
-    result = instance;
-    return true;
+    return setup.isObject() && setup.toObject()->getProperty("operations", &ops) &&
+           constructWithIntrinsics(setup, classes, install, target, arguments, newTarget, ops, false, result);
 }
 
 } // namespace cc::bindings

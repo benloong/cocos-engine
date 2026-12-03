@@ -1,4 +1,4 @@
-function installScriptComponentConstructorFixture(cc, mode) {
+function installScriptComponentConstructorFixture(cc, mode, legacyConstructor = false) {
     const { director, DirectorEvent: E } = cc, load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load; director.runSceneImmediate(new cc.Scene('Script constructor'), unloaded, launched);
@@ -7,6 +7,7 @@ function installScriptComponentConstructorFixture(cc, mode) {
     async function run() {
         const native = mode === 'ON', observations = [], results = [], objects = [], nodes = [], trace = [];
         const check = (value, message) => { if (!value) throw Error(message); };
+        if (legacyConstructor) check(globalThis.__scriptConstructorOperationsRemoved, 'legacy constructor metadata');
         const marker = jsb.fileUtils.getWritablePath() + 'script-constructor-restarted', restarted = jsb.fileUtils.isFileExist(marker);
         const raw = Symbol('user constructor error'); director.pause();
         const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { threw: true, error }; } } };
@@ -62,6 +63,36 @@ function installScriptComponentConstructorFixture(cc, mode) {
         check(attempt('constructor-error', () => new Failed()).error === raw, 'original user constructor error');
         const recovered = remember(call('recovery', () => new User()));
         check(recovered.node === null && recovered.uuid !== user.uuid, 'recovery and fresh native identity');
+        if (native) {
+            const wide = (1n << 217n) + 11n;
+            const previous = Object.getPrototypeOf(cc.Component);
+            const marker = {};
+            function Replacement() {
+                check(new.target === Alternative, 'replacement receives the original newTarget');
+                return marker;
+            }
+            try {
+                Object.setPrototypeOf(cc.Component, Replacement);
+                check(call('replacement-super', () => Reflect.construct(cc.Component, [wide, raw], Alternative)) === marker,
+                    'replacement constructor result and newTarget');
+            } finally {
+                Object.setPrototypeOf(cc.Component, previous);
+            }
+
+            class RawId extends cc.Component {}
+            Object.defineProperty(RawId.prototype, '__cid__', { configurable: true, get() { return raw; } });
+            Object.defineProperty(RawId, '_executionOrder', { configurable: true, get() { return wide; } });
+            const node = jsb.Node, previousFactory = Object.getOwnPropertyDescriptor(node, '_createScriptComponent');
+            try {
+                Object.defineProperty(node, '_createScriptComponent', { ...previousFactory, value(id, order) {
+                    check(this === node && arguments.length === 2 && id === raw && order === wide, 'allocation sees raw ID and execution order');
+                    throw raw;
+                } });
+                check(attempt('raw-allocation-error', () => new RawId()).error === raw, 'allocation failure preserves raw error');
+            } finally {
+                Object.defineProperty(node, '_createScriptComponent', previousFactory);
+            }
+        }
         const host = new cc.Node('constructor host'); host.active = false; nodes.push(host);
         const mounted = call('mounted', () => host.addComponent(User));
         check(mounted.node === host && host.getComponent(User) === mounted && host.getComponents(User).length === 1, 'single actual identity in native array');
@@ -73,6 +104,30 @@ function installScriptComponentConstructorFixture(cc, mode) {
         });
         const noNew = attempt('no-new', () => cc.Component()).error;
         check(noNew instanceof TypeError && noNew.message === "Class constructor Component cannot be invoked without 'new'", 'class requires new');
+        if (legacyConstructor) {
+            class Excluded extends cc.Component {}
+            const excluded = globalThis.__scriptConstructorExcluded;
+            let coerced = 0;
+            Object.defineProperty(Excluded, 'name', { configurable: true, value: {
+                [Symbol.toPrimitive](hint) { check(hint === 'default', 'excluded name conversion hint'); ++coerced; return 'Excluded'; },
+            } });
+            excluded.add(Excluded);
+            const errorType = Object.getOwnPropertyDescriptor(globalThis, 'TypeError');
+            try {
+                const error = attempt('excluded-error', () => new Excluded()).error;
+                check(error instanceof TypeError && error.message === 'Excluded is excluded from the native frame runtime',
+                    'excluded class error');
+                Object.defineProperty(globalThis, 'TypeError', { ...errorType, value: function ReplacementError(message) {
+                    check(new.target === ReplacementError && message === error.message, 'dynamic TypeError target and message');
+                    throw raw;
+                } });
+                check(attempt('excluded-replacement-type-error', () => new Excluded()).error === raw && coerced === 2,
+                    'excluded constructor preserves the replacement exception');
+            } finally {
+                Object.defineProperty(globalThis, 'TypeError', errorType);
+                excluded.delete(Excluded);
+            }
+        }
         const control = new WeakRef({});
         driver.action = driver.result = null;
         for (let i = 0; i < 5; ++i) { await new Promise(resolve => setTimeout(resolve, 0)); jsb.garbageCollect(); }

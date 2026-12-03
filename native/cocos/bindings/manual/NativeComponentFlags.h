@@ -20,6 +20,7 @@ bool installComponentHierarchyGetter(const se::Value &prototype, const se::Value
 bool installComponentUuidGetter(const se::Value &prototype, const se::Value &descriptors);
 bool getComponentClassName(const se::Value &input, se::Value &result, bool (*raiseTypeError)(const char *));
 bool createComponentCleanupIntrinsics(se::Value &result);
+bool createLegacyScriptConstructorIntrinsics(se::Value &result, bool (*throwScriptValue)(const se::Value &));
 bool storeRestoredComponentNode(const se::Value &state, const se::Value &component, const se::Value &owner,
                                 bool (*raiseTypeError)(const char *));
 bool installComponentLifecycleGetter(const se::Value &prototype, const se::Value &descriptors,
