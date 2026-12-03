@@ -6,6 +6,7 @@
 namespace cc::bindings {
 bool registerSpriteConstructor(se::Object *global);
 bool configureSpriteBackendFacade(const se::Value &calls, const se::Value &backend);
+bool installSpriteCenterMethods(const se::Value &prototype, const se::Value &descriptors);
 bool createSpriteAtlasDescriptor(se::Value &descriptor);
 bool createSpriteFrameDescriptor(se::Value &descriptor);
 

@@ -267,10 +267,6 @@ enum Method { FIELD,
               MASK_FIELD_GET,
               MASK_FIELD_SET,
               SPRITE_LEGACY_CTOR,
-              SPRITE_CENTER_BIND,
-              SPRITE_CENTER_RELEASE,
-              SPRITE_CENTER_GET,
-              SPRITE_CENTER_SET,
               MATERIAL_BIND,
               MATERIAL_SYNC,
               MATERIAL_RELEASE,
@@ -1736,7 +1732,8 @@ bool installSpriteShell(Value prototype, Value descriptors, Value setup) {
     root(descriptors, snapshot);
     root(setup, metadata);
     root(legacy, fallback);
-    return cc::bindings::installSpriteShellConstructor(owner, snapshot, metadata, fallback, adapters);
+    return cc::bindings::installSpriteShellConstructor(owner, snapshot, metadata, fallback, adapters) &&
+           cc::bindings::installSpriteCenterMethods(owner, snapshot);
 }
 bool initializeLegacySprite(Value receiver, Value metadata) {
     Value initialized, info, object, method, facade, value, ignored;
@@ -11293,51 +11290,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return capture(1, method) && get(method, "call", invoker) && invokeCall(method, invoker, receiver, {}, result);
     }
     if (kind == SPRITE_LEGACY_CTOR) return capture(1, value) && initializeLegacySprite(receiver, value);
-    if (kind == SPRITE_CENTER_BIND) {
-        if (!get(receiver, "_fillCenter", result) || !get(receiver, "_fillCenterView", value)) return false;
-        if (value->StrictEquals(result)) return true;
-        Value x, y;
-        if (!dynamic(receiver, "_releaseFillCenterView", {}, ignored) || !get(result, "x", x) || !get(result, "y", y)) return false;
-        const auto cache = v8::Object::New(isolate());
-        cache->CreateDataProperty(context(), key("x"), x).Check();
-        cache->CreateDataProperty(context(), key("y"), y).Check();
-        Value object;
-        if (!objectMethod("defineProperties", object, method)) return false;
-        const auto properties = v8::Object::New(isolate());
-        for (const char* name : {"x", "y"}) {
-            if (!describeAccessor(properties, name, SPRITE_CENTER_GET, SPRITE_CENTER_SET, {receiver, result, cache, key(name)}, true)) return false;
-        }
-        return call(method, object, {result, properties}, ignored) && set(receiver, "_fillCenterView", result);
-    }
-    if (kind == SPRITE_CENTER_RELEASE) {
-        if (!get(receiver, "_fillCenterView", value)) return false;
-        if (!truth(value)) return true;
-        Value object;
-        if (!objectMethod("defineProperties", object, method)) return false;
-        const auto properties = v8::Object::New(isolate());
-        for (const char* name : {"x", "y"}) {
-            Value scalar;
-            if (!get(value, name, scalar)) return false;
-            const auto property = v8::Object::New(isolate());
-            property->CreateDataProperty(context(), key("value"), scalar).Check();
-            property->CreateDataProperty(context(), key("writable"), v8::True(isolate())).Check();
-            properties->CreateDataProperty(context(), key(name), property).Check();
-        }
-        return call(method, object, {value, properties}, ignored) && set(receiver, "_fillCenterView", v8::Null(isolate()));
-    }
-    if (kind == SPRITE_CENTER_GET || kind == SPRITE_CENTER_SET) {
-        Value owner, center, cache, coordinate, native;
-        if (!capture(1, owner) || !capture(2, center) || !capture(3, cache) || !capture(4, coordinate)) return false;
-        const bool x = coordinate->StrictEquals(key("x"));
-        if (kind == SPRITE_CENTER_GET) {
-            if (!get(owner, "_native", native)) return false;
-            if (!truth(native)) return get(cache, coordinate, result);
-            return get(owner, "_native", native) && dynamic(native, x ? "getFillCenterX" : "getFillCenterY", {}, result);
-        }
-        if (!set(cache, coordinate, arg(0)) || !get(owner, "_native", native)) return false;
-        if (native->IsNullOrUndefined()) return true;
-        return get(native, "setFillCenter", method) && get(center, x ? "y" : "x", value) && call(method, native, x ? Arguments{arg(0), value} : Arguments{value, arg(0)}, ignored);
-    }
     if (kind == COLOR_OWNER_GET) return get(receiver, "_colorValue", result);
     if (kind == COLOR_PUBLIC_GET) return get(receiver, "_color", result);
     if (kind == COLOR_PUBLIC_SET) return set(receiver, "_color", arg(0));
@@ -13608,7 +13560,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             root(type, renderEntityClass);
         }
         const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
-        if (!installSpriteShell(prototype, descriptors, setup) || !installMember(proto, snapshot, "_bindFillCenter", SPRITE_CENTER_BIND, 0, false, NO_SETTER, {}, true, true) || !installMember(proto, snapshot, "_releaseFillCenterView", SPRITE_CENTER_RELEASE, 0, false, NO_SETTER, {}, true, true)) return false;
+        if (!installSpriteShell(prototype, descriptors, setup)) return false;
         Value home;
         if (!get(setup, "home", home) || !installRendererRestoration(prototype, descriptors, key("Sprite"), undefined(), home)) return false;
         Value api;

@@ -473,6 +473,36 @@ function installSpriteInitFixture(cc, mode, override) {
             call('releaseSelection', () => Reflect.apply(cc.Sprite.prototype._releaseFillCenterView, selectedOwner, []));
             define(Object, 'defineProperties', defineProperties);
             equal(order.splice(0), ['define:get', 'x', 'define:call'], 'release callee before coordinate reads');
+            if (native && state.sprite) (() => {
+                const bind = cc.Sprite.prototype._bindFillCenter;
+                const release = cc.Sprite.prototype._releaseFillCenterView;
+                const wide = (1n << 197n) + 9n, trace = [];
+                const local = { _fillCenter: { x: wide, y: sentinel }, _fillCenterView: null, _releaseFillCenterView: release };
+                let accesses = 0;
+                const backend = { get getFillCenterX () {
+                    trace.push('method');
+                    return function () { check(this === backend, 'center native receiver'); trace.push('call'); return wide; };
+                } };
+                define(local, '_native', { configurable: true, get () {
+                    check(this === local, 'center owner receiver');
+                    trace.push('native');
+                    return ++accesses === 1 ? true : backend;
+                } });
+                const value = call('centerRawBind', () => Reflect.apply(bind, local, []));
+                check(call('centerNativeSelection', () => value.x) === wide, 'center native result remains raw');
+                equal(trace, ['native', 'native', 'method', 'call'], 'center getter repeats native lookup');
+                define(local, '_native', { value: null });
+                check(call('centerRawCacheRead', () => value.x) === wide && value.y === sentinel, 'initial center cache retains raw coordinates');
+                call('centerRawCacheWrite', () => { value.x = sentinel; value.y = wide; });
+                call('centerRawSnapshot', () => Reflect.apply(release, local, []));
+                check(value.x === sentinel && value.y === wide && descriptor(value, 'x').writable && !descriptor(value, 'x').get,
+                    'center snapshot retains raw coordinates');
+                const same = { _fillCenter: wide, _fillCenterView: wide };
+                check(call('centerExactSameValue', () => Reflect.apply(bind, same, [])) === wide, 'center same-value short circuit');
+                const zero = { _fillCenter: -0, _fillCenterView: 0 };
+                check(Object.is(call('centerSignedZero', () => Reflect.apply(bind, zero, [])), -0), 'center signed zero short circuit');
+                cases.spriteCenterRaw = true;
+            })();
             if (state.sprite) (() => {
                 const ops = descriptor(state.sprite, 'operations'), assign = Object.assign;
                 const labels = [];

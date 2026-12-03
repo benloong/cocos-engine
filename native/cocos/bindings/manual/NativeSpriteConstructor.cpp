@@ -24,12 +24,15 @@ struct SpriteAccessors {
     Value describe;
     Value define;
     Value apply;
+    Value sameValue;
     Value isUndefined;
     Value raise;
     Value getterTarget;
     Value setterTarget;
     Value getterHandler;
     Value setterHandler;
+    Value centerGet;
+    Value centerSet;
 };
 
 SpriteAccessors spriteAccessors;
@@ -377,6 +380,7 @@ bool initializeSpriteAtlasAccessors(se::Object *global, const Value &proxy, cons
         !create.toObject()->call({Value::Null}, nullptr, &writer) ||
         !spriteAccessors.getterHandler.toObject()->defineFunction("apply", _SE(readSpriteAtlas)) ||
         !writer.toObject()->defineFunction("apply", _SE(writeSpriteAtlas))) return false;
+    spriteAccessors.sameValue = same;
     // The inner Proxy supplies the original receiver and setter arguments
     // together without converting their elements at the se boundary.
     se::HandleObject setter(se::Object::createObjectWithConstructor(proxy.toObject(), {spriteAccessors.setterTarget, writer}));
@@ -766,19 +770,280 @@ bool readOwnSpriteMethod(const Value &descriptor, Value &method) {
     return !own.toBoolean() || descriptor.toObject()->getProperty("value", &method);
 }
 
+bool getReplaceableSpriteMethod(const Value &prototype, const Value &descriptors, const Value &name, Value &current) {
+    Value expected, actual, original, selected, configurable;
+    if (!frame.get.toObject()->call({descriptors, name}, nullptr, &expected)) return false;
+    if (!expected.isObject()) return true;
+    if (!spriteAccessors.describe.toObject()->call({prototype, name}, nullptr, &actual) ||
+        !readOwnSpriteMethod(expected, original) || !readOwnSpriteMethod(actual, selected)) return false;
+    if (!original.isObject() || !selected.isObject() || !original.toObject()->strictEquals(selected.toObject())) return true;
+    if (!actual.toObject()->getProperty("configurable", &configurable)) return false;
+    if (configurable.toBoolean()) current = actual;
+    return true;
+}
+
+bool captureSpriteProperty(const Value &owner, const char *name, Value &result) {
+    Value receiver, getter;
+    if (!owner.toObject()->getArrayElement(0, &receiver)) return false;
+    if (receiver.isObject()) {
+        if (!spriteAccessors.bind.toObject()->call({Value::Undefined, receiver, Value(name), receiver}, frame.get.toObject(), &getter)) return false;
+    } else {
+        Value args;
+        if (!getFramePropertyArguments(owner, name, args) ||
+            !spriteAccessors.bind.toObject()->call({Value::Undefined, frame.get, Value::Undefined, args}, spriteAccessors.apply.toObject(), &getter)) return false;
+    }
+    return frame.capture.toObject()->call({getter}, nullptr, &result);
+}
+
+bool spriteSlotTruthy(const Value &slot, bool &truthy) {
+    Value boolean, result;
+    if (!legacyShellOperations.toObject()->getProperty("boolean", &boolean) ||
+        !spriteAccessors.apply.toObject()->call({boolean, Value::Undefined, slot}, nullptr, &result)) return false;
+    truthy = result.toBoolean();
+    return true;
+}
+
+bool sameSpriteSlots(const Value &left, const Value &right, bool &same) {
+    Value a, b, result;
+    if (!left.toObject()->getArrayElement(0, &a) || !right.toObject()->getArrayElement(0, &b)) return false;
+    if (a.isNumber() && b.isNumber()) {
+        same = a.toDouble() == b.toDouble();
+        return true;
+    }
+    if (a.isObject() || b.isObject()) {
+        same = a.isObject() && b.isObject() && a.toObject()->strictEquals(b.toObject());
+        return true;
+    }
+    se::HandleObject args(se::Object::createArrayObject(2));
+    if (!args || !copySpriteValue(left, "0", Value(args), "0") || !copySpriteValue(right, "0", Value(args), "1") ||
+        !spriteAccessors.apply.toObject()->call({spriteAccessors.sameValue, Value::Undefined, Value(args)}, nullptr, &result)) return false;
+    same = result.toBoolean();
+    return true;
+}
+
+bool selectSpriteMethod(const Value &owner, const char *name, Value &method) {
+    Value receiver;
+    if (!owner.toObject()->getArrayElement(0, &receiver)) return false;
+    if (receiver.isObject()) {
+        return frame.get.toObject()->call({receiver, Value(name)}, nullptr, &method);
+    }
+    Value args;
+    return getFramePropertyArguments(owner, name, args) &&
+           spriteAccessors.apply.toObject()->call({frame.get, Value::Undefined, args}, nullptr, &method);
+}
+
+bool makeSpriteMethodCall(const Value &owner, const Value &method, const Value &arguments, Value &result) {
+    if (!method.isObject() || !method.toObject()->isFunction()) {
+        return spriteAccessors.raise.toObject()->call({Value("Node runtime method is not callable")}, nullptr);
+    }
+    se::HandleObject call(se::Object::createArrayObject(3));
+    Value receiver;
+    if (!call || !owner.toObject()->getArrayElement(0, &receiver) || !call->defineOwnProperty("0", method) ||
+        !(receiver.isObject() ? call->defineOwnProperty("1", receiver) : copySpriteValue(owner, "0", Value(call), "1")) ||
+        !call->defineOwnProperty("2", arguments)) return false;
+    result.setObject(call, true);
+    return true;
+}
+
+bool invokeSpriteMethod(const Value &call) {
+    return spriteAccessors.apply.toObject()->call({spriteAccessors.apply, Value::Undefined, call}, nullptr);
+}
+
+bool writeSpriteCenterView(const Value &owner, const Value &value) {
+    Value receiver, center, result;
+    if (!owner.toObject()->getArrayElement(0, &receiver) || !value.toObject()->getArrayElement(0, &center)) return false;
+    if (receiver.isObject() && (center.isObject() || center.isNull())) {
+        return facade.set.toObject()->call({receiver, Value("_fillCenterView"), center}, nullptr, &result) &&
+               (result.toBoolean() || spriteAccessors.raise.toObject()->call({Value("Readonly Node runtime field")}, nullptr));
+    }
+    se::HandleObject args(se::Object::createArrayObject(4));
+    if (!args) return false;
+    if (!receiver.isObject()) {
+        Value propertyArgs;
+        if (!getFramePropertyArguments(owner, "_fillCenterView", propertyArgs) ||
+            !propertyArgs.toObject()->getArrayElement(0, &receiver)) return false;
+    }
+    if (!args->defineOwnProperty("0", receiver) || !args->defineOwnProperty("1", Value("_fillCenterView")) ||
+        !copySpriteValue(value, "0", Value(args), "2") || !copySpriteValue(owner, "0", Value(args), "3") ||
+        !spriteAccessors.apply.toObject()->call({facade.set, Value::Undefined, Value(args)}, nullptr, &result)) return false;
+    return result.toBoolean() || spriteAccessors.raise.toObject()->call({Value("Readonly Node runtime field")}, nullptr);
+}
+
+bool createCenterReceiver(const Value &invocation, Value &owner) {
+    se::HandleObject slot(se::Object::createArrayObject(1));
+    Value receiver;
+    if (!slot || !invocation.toObject()->getArrayElement(1, &receiver) ||
+        !(receiver.isObject() ? slot->defineOwnProperty("0", receiver) : copySpriteValue(invocation, "1", Value(slot), "0"))) return false;
+    owner.setObject(slot, true);
+    return true;
+}
+
+bool readSpriteCenter(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 7) return false;
+    const Value &owner = args[0];
+    const Value &cache = args[2];
+    const bool x = args[3].toBoolean();
+    bool hasNative = false;
+    Value native, slot, method;
+    if (!captureSpriteProperty(owner, "_native", native) || !spriteSlotTruthy(native, hasNative)) return false;
+    if (!hasNative) return cache.toObject()->getProperty(x ? "x" : "y", &slot) && projectSlotValue(frame.get, slot, state.rval());
+    return captureSpriteProperty(owner, "_native", native) &&
+           selectSpriteMethod(native, x ? "getFillCenterX" : "getFillCenterY", method) &&
+           makeSpriteMethodCall(native, method, frame.emptyArguments, state.rval());
+}
+SE_BIND_FUNC(readSpriteCenter)
+
+bool writeCenterArgument(const Value &slot, const Value &arguments, const char *key) {
+    Value value;
+    return slot.toObject()->getArrayElement(0, &value) &&
+           (value.isNumber() ? arguments.toObject()->defineOwnProperty(key, value) : copySpriteValue(slot, "0", arguments, key));
+}
+
+bool writeSpriteCenter(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 7 || !args[6].isObject()) return false;
+    const Value &owner = args[0];
+    const Value &center = args[1];
+    const Value &cache = args[2];
+    const bool x = args[3].toBoolean();
+    Value supplied = args[6];
+    uint32_t count = 0;
+    if (!supplied.toObject()->getArrayLength(&count)) return false;
+    if (count == 0) supplied = frame.undefinedArgument;
+    Value native, receiver, method, other, call;
+    bool nullish = false;
+    if (!cache.toObject()->defineOwnProperty(x ? "x" : "y", supplied) ||
+        !captureSpriteProperty(owner, "_native", native) || !native.toObject()->getArrayElement(0, &receiver) ||
+        !spriteValueIsNullish(native, receiver, nullish)) return false;
+    if (nullish) return true;
+    if (!selectSpriteMethod(native, "setFillCenter", method) ||
+        !captureSpriteProperty(center, x ? "y" : "x", other)) return false;
+    se::HandleObject values(se::Object::createArrayObject(2));
+    return values && writeCenterArgument(x ? supplied : other, Value(values), "0") &&
+           writeCenterArgument(x ? other : supplied, Value(values), "1") &&
+           makeSpriteMethodCall(native, method, Value(values), call) && invokeSpriteMethod(call);
+}
+SE_BIND_FUNC(writeSpriteCenter)
+
+bool createCenterAccessor(const Value &owner, const Value &center, const Value &cache, bool x, Value &descriptor) {
+    Value boundRead, boundWrite, getterHandler, setterHandler, getter, setter;
+    const se::ValueArray capture{Value::Undefined, owner, center, cache, Value(x)};
+    if (!spriteAccessors.bind.toObject()->call(capture, spriteAccessors.centerGet.toObject(), &boundRead) ||
+        !spriteAccessors.bind.toObject()->call(capture, spriteAccessors.centerSet.toObject(), &boundWrite) ||
+        !facade.create.toObject()->call({Value::Null}, nullptr, &getterHandler) ||
+        !facade.create.toObject()->call({Value::Null}, nullptr, &setterHandler)) return false;
+    se::HandleObject project(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {boundRead, facade.projection}));
+    return project && getterHandler.toObject()->defineOwnProperty("apply", Value(project)) &&
+           setterHandler.toObject()->defineOwnProperty("apply", boundWrite) &&
+           createSpriteAccessor(spriteAccessors.getterTarget, getterHandler, "get", getter) &&
+           createSpriteAccessor(spriteAccessors.setterTarget, setterHandler, "set", setter) &&
+           createSpriteDescriptor(getter, setter, descriptor);
+}
+
+bool selectSpriteDefineProperties(Value &object, Value &method) {
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    return frame.get.toObject()->call({global, Value("Object")}, nullptr, &object) &&
+           frame.get.toObject()->call({object, Value("defineProperties")}, nullptr, &method);
+}
+
+bool defineSpriteCenterProperties(const Value &object, const Value &method, const Value &center, const Value &properties) {
+    if (!method.isObject() || !method.toObject()->isFunction()) {
+        return spriteAccessors.raise.toObject()->call({Value("Node runtime method is not callable")}, nullptr);
+    }
+    se::HandleObject args(se::Object::createArrayObject(2));
+    return args && copySpriteValue(center, "0", Value(args), "0") && args->defineOwnProperty("1", properties) &&
+           spriteAccessors.apply.toObject()->call({method, object, Value(args)}, nullptr);
+}
+
+bool bindSpriteCenter(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 3 || !args[2].isObject()) return false;
+    Value owner, center, view;
+    bool same = false;
+    if (!createCenterReceiver(args[2], owner) || !captureSpriteProperty(owner, "_fillCenter", center) ||
+        !captureSpriteProperty(owner, "_fillCenterView", view) || !sameSpriteSlots(center, view, same)) return false;
+    if (same) return projectSlotValue(frame.get, center, state.rval());
+    Value release, call, x, y, object, define;
+    if (!selectSpriteMethod(owner, "_releaseFillCenterView", release) ||
+        !makeSpriteMethodCall(owner, release, frame.emptyArguments, call) || !invokeSpriteMethod(call) ||
+        !captureSpriteProperty(center, "x", x) || !captureSpriteProperty(center, "y", y) ||
+        !selectSpriteDefineProperties(object, define)) return false;
+    se::HandleObject cache(se::Object::createPlainObject());
+    se::HandleObject properties(se::Object::createPlainObject());
+    Value xProperty, yProperty;
+    return cache && properties && cache->defineOwnProperty("x", x) && cache->defineOwnProperty("y", y) &&
+           createCenterAccessor(owner, center, Value(cache), true, xProperty) &&
+           createCenterAccessor(owner, center, Value(cache), false, yProperty) &&
+           properties->defineOwnProperty("x", xProperty) && properties->defineOwnProperty("y", yProperty) &&
+           defineSpriteCenterProperties(object, define, center, Value(properties)) && writeSpriteCenterView(owner, center) &&
+           projectSlotValue(frame.get, center, state.rval());
+}
+SE_BIND_FUNC(bindSpriteCenter)
+
+bool releaseSpriteCenter(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 3 || !args[2].isObject()) return false;
+    Value owner, center, object, define;
+    bool hasView = false;
+    if (!createCenterReceiver(args[2], owner) || !captureSpriteProperty(owner, "_fillCenterView", center) ||
+        !spriteSlotTruthy(center, hasView)) return false;
+    if (!hasView) return true;
+    if (!selectSpriteDefineProperties(object, define)) return false;
+    se::HandleObject properties(se::Object::createPlainObject());
+    if (!properties) return false;
+    for (const char *name : {"x", "y"}) {
+        Value slot;
+        se::HandleObject descriptor(se::Object::createPlainObject());
+        if (!descriptor || !captureSpriteProperty(center, name, slot) ||
+            !copySpriteValue(slot, "0", Value(descriptor), "value") || !descriptor->defineOwnProperty("writable", Value(true)) ||
+            !properties->defineOwnProperty(name, Value(descriptor))) return false;
+    }
+    se::HandleObject nullValue(se::Object::createArrayObject(1));
+    return nullValue && nullValue->defineOwnProperty("0", Value::Null) &&
+           defineSpriteCenterProperties(object, define, center, Value(properties)) && writeSpriteCenterView(owner, Value(nullValue));
+}
+SE_BIND_FUNC(releaseSpriteCenter)
+
+bool installSpriteCenterMethod(const Value &prototype, const Value &descriptors, const char *name, bool bindCenter) {
+    const Value key(name);
+    Value current, reader, handler, replacement, installed;
+    if (!getReplaceableSpriteMethod(prototype, descriptors, key, current)) return false;
+    if (!current.isObject()) return true;
+    if (!facade.create.toObject()->call({Value::Null}, nullptr, &reader) ||
+        !reader.toObject()->defineFunction("apply", bindCenter ? _SE(bindSpriteCenter) : _SE(releaseSpriteCenter)) ||
+        !facade.create.toObject()->call({Value::Null}, nullptr, &handler)) return false;
+    se::HandleObject prepare(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {spriteAccessors.getterTarget, reader}));
+    if (!prepare) return false;
+    Value apply(prepare);
+    if (bindCenter) {
+        se::HandleObject project(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {apply, facade.projection}));
+        if (!project) return false;
+        apply.setObject(project, true);
+    }
+    return handler.toObject()->defineOwnProperty("apply", apply) &&
+           createSpriteAccessor(spriteAccessors.getterTarget, handler, name, replacement) &&
+           current.toObject()->defineOwnProperty("value", replacement) &&
+           spriteAccessors.define.toObject()->call({prototype, key, current}, nullptr, &installed) && installed.toBoolean();
+}
+
 } // namespace
+
+bool installSpriteCenterMethods(const Value &prototype, const Value &descriptors) {
+    Value functions;
+    return facade.create.toObject()->call({Value::Null}, nullptr, &functions) &&
+           functions.toObject()->defineFunction("get", _SE(readSpriteCenter)) && functions.toObject()->getProperty("get", &spriteAccessors.centerGet) &&
+           functions.toObject()->defineFunction("set", _SE(writeSpriteCenter)) && functions.toObject()->getProperty("set", &spriteAccessors.centerSet) &&
+           installSpriteCenterMethod(prototype, descriptors, "_bindFillCenter", true) &&
+           installSpriteCenterMethod(prototype, descriptors, "_releaseFillCenterView", false);
+}
 
 bool installSpriteShellConstructor(const Value &prototype, const Value &descriptors, const Value &metadata,
                                    const Value &fallback, const SpriteShellOperations &adapters) {
     const Value name("_ctor");
-    Value expected, current, original, selected, configurable;
-    if (!frame.get.toObject()->call({descriptors, name}, nullptr, &expected)) return false;
-    if (!expected.isObject()) return true;
-    if (!spriteAccessors.describe.toObject()->call({prototype, name}, nullptr, &current) ||
-        !readOwnSpriteMethod(expected, original) || !readOwnSpriteMethod(current, selected)) return false;
-    if (!original.isObject() || !selected.isObject() || !original.toObject()->strictEquals(selected.toObject())) return true;
-    if (!current.toObject()->getProperty("configurable", &configurable)) return false;
-    if (!configurable.toBoolean()) return true;
+    Value current;
+    if (!getReplaceableSpriteMethod(prototype, descriptors, name, current)) return false;
+    if (!current.isObject()) return true;
     Value reader, prepare, bound, replacement, installed;
     if (!facade.create.toObject()->call({Value::Null}, nullptr, &reader) ||
         !reader.toObject()->defineFunction("apply", _SE(dispatchSpriteShell)) ||
