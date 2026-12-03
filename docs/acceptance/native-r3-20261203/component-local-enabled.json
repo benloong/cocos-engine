@@ -280,5 +280,79 @@
   "commands": {
     "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
     "initialization": "CC_NATIVE_FRAME_COVERAGE=1 run-sprite-init.cjs <player> <SDK data> <output> ON --prototype-getter"
+  },
+  "cachedLookup": {
+    "product": "323b14e6cf",
+    "reports": [
+      {
+        "build": "component-lifecycle-player-release",
+        "file": "r3-local-enabled-reuse-gen-0/results.json",
+        "sha256": "101f01ce74fe970ea8b327684a93d821bdd329bcb8cdfc9f382f3961f365372f",
+        "cases": 4,
+        "player": "a5446dd581770eae4514f8d2388521eb4c47be8ed9678ea538bb2955d26b456d"
+      },
+      {
+        "build": "gpu-win-trace-lifecycle-release",
+        "file": "r3-local-enabled-reuse-gen-1/results.json",
+        "sha256": "ecdacbca7e561976444e9f55d1c7fc76ce8c0a0c932e460a23ac5041b5c1e132",
+        "cases": 4,
+        "player": "cecdac6571fb7881b553fc6b3236385422a3c878f385e159e2ba90841fa1d934"
+      },
+      {
+        "build": "frame-probe-release",
+        "file": "r3-local-enabled-reuse-gen-2/results.json",
+        "sha256": "3764ff143b066a3907d657314037a06e7b0419971b8904d6807d1f38cb2c8a29",
+        "cases": 4,
+        "player": "37f4ca672631b1ceb8ade120997f9e83a325384215441b5a4b85a926d54e8d0c"
+      }
+    ],
+    "comparisons": [
+      {
+        "label": "before",
+        "file": "r3-local-enabled-reuse-before-1/timing.log",
+        "sha256": "6be77d4d55779c88dd42fab91476b01f8cc85f96ae7065fe0c285ca239c3a093",
+        "run": 1,
+        "medianMs": 17.145
+      },
+      {
+        "label": "before",
+        "file": "r3-local-enabled-reuse-before-2/timing.log",
+        "sha256": "38b81b919241dcd5db8cfc1425c173b639a5a2ddb47073f2038f6c05ecc47889",
+        "run": 2,
+        "medianMs": 16.825
+      },
+      {
+        "label": "after",
+        "file": "r3-local-enabled-reuse-after-1/timing.log",
+        "sha256": "362564054752060293446b7937012f32488c1a13e9446e15458cd781cd39377b",
+        "run": 1,
+        "medianMs": 14.727
+      },
+      {
+        "label": "after",
+        "file": "r3-local-enabled-reuse-after-2/timing.log",
+        "sha256": "cc9bb2b8e3755bf0aba19998ef8e7c2ac02d87f6915a7c466ec3e235c540beaa",
+        "run": 2,
+        "medianMs": 14.252
+      }
+    ],
+    "lookup": {
+      "file": "r3-local-enabled-reuse-specific/results.json",
+      "sha256": "92f52084a517a1677e6dbecac5c848b5cbbad22df018e89cce1c891c5c5b4bd4"
+    },
+    "prefab": {
+      "file": "r3-local-enabled-reuse-prefab/results.json",
+      "sha256": "b956880ca18ca578b1a63c1059ca669135c66df10f52cedee7814dd37754ad0e"
+    },
+    "vmRestart": {
+      "file": "r3-local-enabled-reuse-sprite.json",
+      "sha256": "b98bc27c842452dbda57b8b7870e547dab5abbe71feec72858b43ddb625e609c",
+      "vms": 2,
+      "scopes": 234
+    },
+    "strictCompile": {
+      "file": "r3-local-enabled-reuse-strict/state.log",
+      "sha256": "2a96e55f25776a94fe19408232028ca820c3d564dbc774aa4a93714ce9ccfaf8"
+    }
   }
 }

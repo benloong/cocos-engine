@@ -471,7 +471,9 @@ Node 查询曾试行两个生成绑定。逐项读为 se::Value 的版本（`52b
 
 `4a9cd63e7c` 将对象实例的 Component 状态描述符安装迁到 se，保留批量定义、标志定义和启用状态定义的顺序。专项通过真实的 `Node.addComponent` 验证描述符形状、覆盖后的实际接收者、原始异常、失败后列表为空、重试及启停。Sprite 的 getter 覆盖专项复测同进程 VM 重建。构造微基准与其他回归并行采集，每版两个进程。128 次 Sprite 构造的进程内中位耗时，旧版为 26.97–27.00 ms，新版为 27.66–28.59 ms。[Component 状态安装验收](acceptance/native-r3-20261203/component-state-installation.json)
 
-`256c0b137d` 将写入 `_enabled` 时选择生成方法、读取实际的 `.call`、调用 `Boolean` 和转发结果的操作移到 [setLocalComponentEnabled](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L242)。访问器仍由 NativeNodeRuntime 创建，入口把写入值放入私有数组供 se 调用，并保留 Prefab 原有 setter 识别。专项对照了覆盖方法、`.call` 的顺序及接收者、Symbol 输入和接收者、宽 BigInt 结果和原始异常。4,000 次独立写入的进程内中位耗时，旧版为 8.90–9.18 ms，新版为 16.85–17.03 ms，每版两个进程。该微基准与其他回归并行采集。[本地启停 setter 验收](acceptance/native-r3-20261203/component-local-enabled.json)
+`256c0b137d` 将写入 `_enabled` 时选择生成方法、读取实际的 `.call`、调用 `Boolean` 和转发结果的操作移到 [setLocalComponentEnabled](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L244)。访问器仍由 NativeNodeRuntime 创建，入口把写入值放入私有数组供 se 调用，并保留 Prefab 原有 setter 识别。专项对照了覆盖方法、`.call` 的顺序及接收者、Symbol 输入和接收者、宽 BigInt 结果和原始异常。4,000 次独立写入的进程内中位耗时，旧版为 8.90–9.18 ms，新版为 16.85–17.03 ms，每版两个进程。该微基准与其他回归并行采集。[本地启停 setter 验收](acceptance/native-r3-20261203/component-local-enabled.json)
+
+`323b14e6cf` 在单个 VM 内复用已绑定原型的读取函数，每次写入继续读取当前的 `setEnabled`。同一批 4,000 次写入复测中，迁移版的中位耗时为 16.82–17.15 ms，复用读取函数后降至 14.25–14.73 ms，每版两个进程。覆盖方法、Prefab 实例化和 VM 重建分别复验。[读取函数复用验收](acceptance/native-r3-20261203/component-local-enabled.json)
 
 R3 保持实施中。Sprite 的 `_ctor` 分派、atlas 和颜色访问器、RenderEntity 创建与填充中心绑定仍通过 NativeNodeRuntime。Node 挂载入口的包装、错误诊断、旧内置工厂分派、Component 访问器创建和剩余访问器调用，以及外部持有包装的 GC 通知仍待迁移。缺少新元数据的 SDK 使用原入口。原生数组查询覆盖封闭 Sprite 的首项查找，开放脚本类型及多项查询继续按脚本可见数组遍历。
 
