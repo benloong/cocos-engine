@@ -784,6 +784,9 @@ CC_NODE_QUERY(_findChildComponents, findComponentsInChildren)
 %exception cc::Node::_findComponent {
     return cc::bindings::findComponentsInView(s.args()[0], s.args()[1], s.args()[2], nullptr, s.rval());
 }
+%exception cc::Node::_findComponent(const se::Value &setup, const se::Value &target, const se::Value &receiver, const se::Value &arguments) {
+    return cc::bindings::prepareFirstComponentResult(s.args()[0], s.args()[2], s.args()[3], s.rval());
+}
 %define CC_PUBLIC_COMPONENT_QUERY(Method, First)
 %exception cc::Node::Method(const se::Value &intrinsics, bool descendants, const se::Value &target, const se::Value &receiver, const se::Value &arguments) {
     return cc::bindings::queryNodeComponents(s.args()[0], First, arg2, s.args()[3], s.args()[4], s.rval());
@@ -814,6 +817,7 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
     static void _findComponents(const se::Value &intrinsics, const se::Value &node, const se::Value &type, const se::Value &output = se::Value::Undefined);
     static void _findComponents(const se::Value &intrinsics, bool descendants, const se::Value &target, const se::Value &receiver, const se::Value &arguments);
     static void _findComponent(const se::Value &intrinsics, const se::Value &node, const se::Value &type);
+    static void _findComponent(const se::Value &setup, const se::Value &target, const se::Value &receiver, const se::Value &arguments);
     static void _findComponent(const se::Value &intrinsics, bool descendants, const se::Value &target, const se::Value &receiver, const se::Value &arguments);
     static void _findChildComponents(const se::Value &intrinsics, const se::Value &children, const se::Value &type, const se::Value &output = se::Value::Undefined);
     static void _findChildComponent(const se::Value &intrinsics, const se::Value &children, const se::Value &type);

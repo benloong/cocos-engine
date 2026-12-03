@@ -297,6 +297,63 @@ bool queryNodeComponents(const se::Value &intrinsics, bool first, bool descendan
            query.copyArgument(children, args, "0") && invoke(method);
 }
 
+bool installFirstComponentQueries(se::Object *metadata, const char *section, bool &installed) {
+    installed = false;
+    se::Value setup;
+    se::Value install;
+    // Both fields are optional on the plain SDK bootstrap metadata object.
+    if (!metadata->getProperty(section, &setup) || !setup.isObject() ||
+        !setup.toObject()->getProperty("installFirstQueries", &install) || !install.isObject()) return true;
+    se::Value result;
+    if (!install.toObject()->isFunction() || !install.toObject()->call({}, nullptr, &result)) return false;
+    installed = result.isBoolean() && result.toBoolean();
+    return true;
+}
+
+// The VM applies the returned [function, receiver, arguments] record. Keep
+// the selected value in its script array until Reflect.get returns it.
+bool prepareFirstComponentResult(const se::Value &setup, const se::Value &receiver,
+                                 const se::Value &arguments, se::Value &result) {
+    if (!setup.isObject() || !arguments.isObject() || !arguments.toObject()->isArray()) return false;
+    ScriptValueSlots operations(setup.toObject());
+    se::Value arity;
+    se::Value query;
+    uint32_t length = 0;
+    if (!operations.function("query", query) || !operations.packet->getProperty("arity", &arity) ||
+        !arity.isNumber() || !arguments.toObject()->getArrayLength(&length)) return false;
+    const auto count = arity.toUint32();
+    if (count != 1 && count != 2) return false;
+    se::Value args = arguments;
+    if (length != count) {
+        se::HandleObject normalized(se::Object::createArrayObject(count));
+        if (!normalized) return false;
+        args.setObject(normalized, true);
+        for (uint32_t i = 0; i < count; ++i) {
+            const char *key = i == 0 ? "0" : "1";
+            if (i < length) {
+                se::Value descriptor;
+                if (!operations.call("descriptor", {arguments, se::Value(key)}, &descriptor) ||
+                    !operations.call("define", {args, se::Value(key), descriptor})) return false;
+            } else if (!normalized->defineOwnProperty(key, se::Value::Undefined)) {
+                return false;
+            }
+        }
+    }
+    se::Value slot;
+    if (!operations.call("apply", {query, receiver, args}, &slot)) return false;
+    if (slot.isNull()) return operations.packet->getProperty("miss", &result);
+    se::Value target;
+    se::Value get;
+    se::HandleObject readArgs(se::Object::createArrayObject(3));
+    se::HandleObject record(se::Object::createArrayObject(3));
+    if (!readArgs || !record || !operations.propertyTarget(slot, target) || !operations.function("get", get) ||
+        !readArgs->defineOwnProperty("0", target) || !readArgs->defineOwnProperty("1", se::Value("0")) ||
+        !readArgs->defineOwnProperty("2", slot) || !record->defineOwnProperty("0", get) ||
+        !record->defineOwnProperty("1", se::Value::Undefined) || !record->defineOwnProperty("2", se::Value(readArgs))) return false;
+    result.setObject(record, true);
+    return true;
+}
+
 bool findComponentsInView(const se::Value &intrinsics, const se::Value &node,
                           const se::Value &type, const se::Value *output, se::Value &result) {
     if (!intrinsics.isObject()) return false;

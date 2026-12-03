@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/jsb_node_shell.h"
 #include "bindings/jswrapper/config.h"
+#include "bindings/manual/NativeComponentQuery.h"
 #include "bindings/manual/NativeComponentOwnership.h"
 #include "bindings/manual/NativeNodeRuntime.h"
 #include "bindings/manual/jsb_node_events.h"
@@ -381,7 +382,11 @@ bool installShell(se::State& state) {
             }
         }
         v8::Local<v8::Value> response;
-        if (!state.args()[1].isObject() || !install_native_node_event_apis(state.args()[1].toObject()->_getJSObject()) || !configure_native_node_runtime_accessors(state.args()[1].toObject()->_getJSObject()) || !configure_native_node_views(state.args()[1].toObject()->_getJSObject(), response)) return false;
+        if (!state.args()[1].isObject()) return false;
+        auto* metadata = state.args()[1].toObject();
+        bool generatedFirst = false;
+        if (!install_native_node_event_apis(metadata->_getJSObject()) || !configure_native_node_runtime_accessors(metadata->_getJSObject()) ||
+            !installFirstComponentQueries(metadata, "nodeViews", generatedFirst) || !configure_native_node_views(metadata->_getJSObject(), response, generatedFirst)) return false;
         se::internal::jsToSeValue(v8::Isolate::GetCurrent(), response, &state.rval());
         if (state.args()[0].isUndefined()) {
             return true;

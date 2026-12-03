@@ -39,6 +39,9 @@ const intercept = mode === 'owned' ? `
         if (typeof generated !== 'function') throw Error('Missing generated ' + name);
         jsb.Node[name] = function (...args) {
             const result = Reflect.apply(generated, this, args);
+            if (name === '_findComponent' && args.length === 4) {
+                console.log('R3_FIRST_RESULT ' + JSON.stringify([args[0].arity, args[1].length, typeof result[0]]));
+            }
             if (args.length === 5 && args[3].name === 'root') {
                 console.log('R3_QUERY_PUBLIC ' + JSON.stringify([name, args[1]]));
             }
@@ -53,7 +56,7 @@ const intercept = mode === 'owned' ? `
       if (typeof generated !== 'function') throw Error('Missing generated ' + name);
       jsb.Node[name] = function (...args) {
         const result = Reflect.apply(generated, this, args);
-        if (args.length === 5) return result;
+        if (args.length === 5 || (name === '_findComponent' && args.length === 4)) return result;
         const input = args[1];
         const view = Object.getOwnPropertyDescriptor(input, '_components')?.value;
         if (Array.isArray(view) && typeof view[0] === 'symbol') {
@@ -92,7 +95,9 @@ if (mode === 'owned') {
         for (const descendants of [true, false]) assert.ok(list.some(([name, child]) => name === method && child === descendants));
     }
     assert.ok(tree.includes('_findChildComponent') && tree.includes('_findChildComponents'));
-    calls = { list, tree };
+    const returns = [...log.matchAll(/R3_FIRST_RESULT (\[[^\r\n]*\])/g)].map(match => JSON.parse(match[1]));
+    for (const arity of [1, 2]) assert.ok(returns.some(([count, length, type]) => count === arity && length === arity && type === 'function'));
+    calls = { list, tree, returns };
 } else {
     assert.deepEqual(sample.states, { single: true, many: true });
     calls = [...log.matchAll(/R3_GENERATED_QUERY (\{[^\r\n]*\})/g)].map(match => JSON.parse(match[1]));

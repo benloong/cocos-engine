@@ -832,12 +832,6 @@ NodeCls._findComponents = hasGeneratedFindComponents ? bindListQuery(generatedFi
     }
 };
 
-if (!nativeNodeEvents && runtimeSetup?.length === 0) {
-    runtimeSetup(undefined, { legacyNodeQueries: {
-        type: NodeCls, descriptors: Object.getOwnPropertyDescriptors(NodeCls), nativeComponentAPI, findComponentSlot,
-    } });
-}
-
 const generatedChildQuery = NodeCls._findChildComponents;
 const generatedFirstChild = NodeCls._findChildComponent;
 const childQueryIntrinsics = {
@@ -898,6 +892,44 @@ if (generatedListAPI) {
         nodeProto.getComponent = unpack(publicComponentSlot);
         nodeProto.getComponentInChildren = unpack(publicChildSlot);
     }
+}
+
+// Installed once per VM when the player recognizes the four-argument SWIG
+// overload. Both steps invoke a [function, receiver, arguments] record. The
+// second call returns slot[0] directly to script, including opaque values.
+function installFirstQueries (): boolean {
+    if (!publicComponentSlot || !publicChildSlot || !findComponentSlot || !findChildSlot) return false;
+    const invokeRecord = Reflect.apply.bind(undefined, Reflect.apply, undefined);
+    const steps = Object.defineProperties(Reflect.get.bind(undefined), {
+        length: { value: 2 }, 0: { value: 0 }, 1: { value: 1 },
+    });
+    const handler = Object.defineProperty(invokeRecord.bind(undefined), 'apply', {
+        value: new Proxy(steps, { apply: Function.prototype.call.bind(Array.prototype.reduce) }),
+    });
+    const operations = { apply: Reflect.apply, get: Reflect.get, descriptor: Object.getOwnPropertyDescriptor,
+        define: Object.defineProperty, box: Object, miss: [Reflect.get, undefined, [[null], '0']] };
+    const install = (owner, key, query, arity, expected): void => {
+        const descriptor = Object.getOwnPropertyDescriptor(owner, key);
+        if (!descriptor?.configurable || descriptor.value !== expected) return;
+        const prepare = generatedFirstComponent.bind(undefined, { ...operations, query, arity });
+        // The component-only player's static finder has no [[Construct]].
+        const target = !nativeNodeEvents && key === '_findComponent'
+            ? Object.defineProperty(Reflect.get.bind(undefined), 'name', { value: '' }) : expected;
+        const apply = new Proxy(prepare, handler);
+        Object.defineProperty(owner, key, { ...descriptor, value: new Proxy(target, { apply }) });
+    };
+    install(nodeProto, 'getComponent', publicComponentSlot, 1, firstQueries.getComponent);
+    install(nodeProto, 'getComponentInChildren', publicChildSlot, 1, firstQueries.getComponentInChildren);
+    install(NodeCls, '_findComponent', findComponentSlot, 2, firstQueries.find);
+    install(NodeCls, '_findChildComponent', findChildSlot, 2, firstQueries.findChild);
+    return true;
+}
+const firstQueries = { getComponent: nodeProto.getComponent, getComponentInChildren: nodeProto.getComponentInChildren,
+    find: NodeCls._findComponent, findChild: NodeCls._findChildComponent };
+if (!nativeNodeEvents && runtimeSetup?.length === 0) {
+    runtimeSetup(undefined, { legacyNodeQueries: {
+        type: NodeCls, descriptors: Object.getOwnPropertyDescriptors(NodeCls), nativeComponentAPI, findComponentSlot, installFirstQueries,
+    } });
 }
 
 /**
@@ -1876,7 +1908,7 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
             nodeCtor: Object.getOwnPropertyDescriptor(nodeProto, '_ctor'),
             children: Object.getOwnPropertyDescriptor(nodeProto, '_children'),
             nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction,
-                findComponentSlot, findChildSlot, generatedListAPI, publicComponentSlot, publicChildSlot,
+                findComponentSlot, findChildSlot, generatedListAPI, publicComponentSlot, publicChildSlot, installFirstQueries,
                 runtimeViews: true,
                 componentsView: { cache: publicComponentViews, native: nativeComponentAPI },
                 worldPosition: { vector: Vec3, buffer: _tempFloatArray },

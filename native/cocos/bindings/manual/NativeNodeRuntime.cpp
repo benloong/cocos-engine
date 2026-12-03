@@ -12310,7 +12310,7 @@ bool installScriptComponentConstructor(Value setup, Object packet) {
     if (current->StrictEquals(type) && !set(runtime, "Component", proxy)) return false;
     return packet->CreateDataProperty(context(), key("Component"), proxy).FromMaybe(false);
 }
-bool configure_native_node_views(Object metadata, Value& response) {
+bool configure_native_node_views(Object metadata, Value& response, bool generatedFirst) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
     if (!get(metadata, "canvasView", setup)) return false;
@@ -13868,6 +13868,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
         Value generatedLists, publicSlot, publicChildSlot;
         if (!get(setup, "generatedListAPI", generatedLists) || !get(setup, "publicComponentSlot", publicSlot) || !get(setup, "publicChildSlot", publicChildSlot)) return false;
         for (const auto& entry : queries) {
+            if (generatedFirst && (entry.kind == GET_COMPONENT || entry.kind == GET_CHILD_COMPONENT)) continue;
             if (truth(generatedLists) && (entry.kind == GET_COMPONENTS || entry.kind == GET_CHILD_COMPONENTS)) continue;
             Arguments captures;
             if (entry.kind == GET_COMPONENT) captures.emplace_back(publicSlot);
@@ -13883,6 +13884,7 @@ bool configure_native_node_views(Object metadata, Value& response) {
         Value generated, findSlot, findChildSlot;
         if (!get(setup, "hasGeneratedFindComponents", generated) || !get(setup, "findComponentSlot", findSlot) || !get(setup, "findChildSlot", findChildSlot)) return false;
         for (const auto& entry : helpers) {
+            if (generatedFirst && (entry.kind == FIND_COMPONENT || entry.kind == FIND_CHILD_COMPONENT)) continue;
             if ((truth(generated) || findSlot->IsFunction()) && entry.kind == FIND_COMPONENTS) continue;
             if (findChildSlot->IsFunction() && entry.kind == FIND_CHILD_COMPONENTS) continue;
             Arguments captures;

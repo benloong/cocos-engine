@@ -24,7 +24,7 @@ bool install_native_pool_lifecycle(se::Object* manager, se::Object* shrink, se::
 bool adapt_native_model_constructor(se::Object* receiver, se::Object* method, bool& handled);
 bool configure_native_node_runtime(v8::Local<v8::Object> metadata, v8::Local<v8::Value>& constructor);
 bool configure_native_node_runtime_accessors(v8::Local<v8::Object> metadata);
-bool configure_native_node_views(v8::Local<v8::Object> metadata, v8::Local<v8::Value>& response);
+bool configure_native_node_views(v8::Local<v8::Object> metadata, v8::Local<v8::Value>& response, bool generatedFirst);
 bool adapt_native_director_assets(unsigned operation, const se::Value& first, const se::Value& second, bool& handled);
 bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se::Object* owner, bool& handled);
 bool invoke_native_canvas_view(se::Object* receiver, unsigned phase, bool& handled);

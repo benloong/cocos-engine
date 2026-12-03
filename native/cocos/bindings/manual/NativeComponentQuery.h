@@ -10,6 +10,7 @@ namespace bindings {
 bool initializeComponentViews();
 bool rememberComponentView(const se::Value &view);
 #endif
+bool installFirstComponentQueries(se::Object *metadata, const char *section, bool &installed);
 bool validateScriptComponentBase(const se::Value &classes, const se::Value &operations, const se::Value &type,
                                  const char *const *names, size_t count);
 
@@ -22,6 +23,8 @@ bool findComponentsInChildren(const se::Value &intrinsics, const se::Value &chil
                               const se::Value &type, const se::Value *output, se::Value &result);
 bool queryNodeComponents(const se::Value &intrinsics, bool first, bool descendants, const se::Value &receiver,
                          const se::Value &arguments, se::Value &result);
+bool prepareFirstComponentResult(const se::Value &setup, const se::Value &receiver,
+                                 const se::Value &arguments, se::Value &result);
 
 } // namespace bindings
 } // namespace cc

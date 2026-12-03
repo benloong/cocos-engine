@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/NativeLegacyNodeQueries.h"
 #include "bindings/jswrapper/config.h"
+#include "bindings/manual/NativeComponentQuery.h"
 #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8 && !defined(CC_NATIVE_DIRECTOR)
     #include <string_view>
     #include "bindings/jswrapper/SeApi.h"
@@ -84,6 +85,12 @@ void findComponents(const v8::FunctionCallbackInfo<v8::Value>& info) {
 }
 bool install(se::State& state) {
     if (state.args().size() < 2 || !state.args()[1].isObject()) return true;
+    bool installed = false;
+    if (!cc::bindings::installFirstComponentQueries(state.args()[1].toObject(), "legacyNodeQueries", installed)) return false;
+    if (installed) {
+        state.rval().setBoolean(true);
+        return true;
+    }
     const auto metadata = state.args()[1].toObject()->_getJSObject();
     Value setup, owner, descriptors, nativeAPI;
     if (!get(metadata, "legacyNodeQueries", setup)) return false;
