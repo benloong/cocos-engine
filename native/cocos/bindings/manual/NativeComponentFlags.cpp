@@ -659,9 +659,8 @@ bool dispatchComponentActivationHook(const Value &dispatcher, const Value &recei
 
 bool invokeComponentActivationHook(const Value &receiver, const char *name, ComponentActivationHookMode mode,
                                    bool (*raiseTypeError)(const char *)) {
-    Value method;
     if (mode == ComponentActivationHookMode::OPTIONAL) {
-        Value slot, absent;
+        Value slot, method, absent;
         if (!captureProperty(receiver, name, slot) || !slot.toObject()->getArrayElement(0, &method)) return false;
         if (method.isNull()) return true;
         if (method.isUndefined()) {
@@ -670,11 +669,17 @@ bool invokeComponentActivationHook(const Value &receiver, const char *name, Comp
         }
         // The shipped optional callback checks the property, then reads the selected method again.
     }
+    return invokeComponentHook(receiver, name, {}, raiseTypeError);
+}
+
+bool invokeComponentHook(const Value &receiver, const char *name, const se::ValueArray &arguments,
+                         bool (*raiseTypeError)(const char *)) {
+    Value method;
     if (!readProperty(receiver, name, method)) return false;
     if (!method.isObject() || !method.toObject()->isFunction()) {
         return raiseTypeError((ccstd::string("receiver.") + name + " is not a function").c_str());
     }
-    return method.toObject()->call({}, receiver.toObject());
+    return method.toObject()->call(arguments, receiver.toObject());
 }
 
 bool assignComponentActivationError(const Value &caller, const Value &errorSource) {

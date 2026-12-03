@@ -34,6 +34,10 @@ bool register_all_scene_manual(se::Object *obj);
 
 #if defined(CC_NATIVE_DIRECTOR)
 bool register_native_component_state_methods();
+namespace cc::bindings {
+using ScriptFrameHook = bool (*)(const se::Value &, const char *, const se::ValueArray &);
+void configureScriptFrameHooks(const se::Value &dispatcher, const se::Value &batchDispatcher, ScriptFrameHook invoke);
+} // namespace cc::bindings
 #endif
 
 #if defined(CC_NATIVE_COMPONENT_API)

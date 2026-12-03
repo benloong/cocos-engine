@@ -116,10 +116,11 @@ async function main() {
     const nativeDestruction = ['--component-destruction', '--ui-components', '--renderer-components', '--composite-components', '--camera-canvas'].includes(scenario[0]);
     const destruction = ui || ['--component-destruction', '--component-destruction-reference'].includes(scenario[0]);
     const frames = ['--component-scheduler', '--component-scheduler-reference'].includes(scenario[0]);
+    const frameDispatch = scenario[0] === '--component-frame-dispatch';
     const activation = scenario[0] === '--component-activation' || scenario[0] === '--component-scheduler';
     const componentAPI = activation || scenario[0] === '--component-api';
     const lifecycle = frames || componentAPI || scenario[0] === '--component-lifecycle';
-    assert.ok(!scenario.length || ((lifecycle || destruction || directorScenario || nativeSample || nodeEvents || nodeTransforms || widgets || systems || scheduler || componentTimers) && scenario.length === 1), 'unexpected fixture option');
+    assert.ok(!scenario.length || ((lifecycle || frameDispatch || destruction || directorScenario || nativeSample || nodeEvents || nodeTransforms || widgets || systems || scheduler || componentTimers) && scenario.length === 1), 'unexpected fixture option');
     const build = path.join(__dirname, 'build');
     fs.mkdirSync(build, { recursive: true });
     const run = fs.mkdtempSync(path.join(build, 'frame-baseline-'));
@@ -138,13 +139,13 @@ async function main() {
     const hook = 'return application.init(cc);';
     const original = fs.readFileSync(entry, 'utf8');
     assert.equal(original.split(hook).length, 2, 'expected one application.init hook');
-    const fixture = path.join(__dirname, widgets ? 'native-widget-fixture.js' : componentTimers ? 'native-component-timers-fixture.js' : scheduler ? 'native-scheduler-fixture.js' : systems ? 'native-systems-fixture.js' : nodeTransforms ? 'native-node-transforms-fixture.js' : nodeEvents ? 'native-node-events-fixture.js' : nativeSample ? 'native-frame-sample-fixture.js' : driverScenario ? 'native-driver-fixture.js' : directorScenario ? 'native-director-fixture.js' : destruction ? 'component-destruction-fixture.js' : lifecycle ? 'component-lifecycle-fixture.js' : 'frame-baseline-fixture.js');
+    const fixture = path.join(__dirname, frameDispatch ? 'component-frame-fixture.js' : widgets ? 'native-widget-fixture.js' : componentTimers ? 'native-component-timers-fixture.js' : scheduler ? 'native-scheduler-fixture.js' : systems ? 'native-systems-fixture.js' : nodeTransforms ? 'native-node-transforms-fixture.js' : nodeEvents ? 'native-node-events-fixture.js' : nativeSample ? 'native-frame-sample-fixture.js' : driverScenario ? 'native-driver-fixture.js' : directorScenario ? 'native-director-fixture.js' : destruction ? 'component-destruction-fixture.js' : lifecycle ? 'component-lifecycle-fixture.js' : 'frame-baseline-fixture.js');
     const uiFixture = path.join(__dirname, 'component-ui-fixture.js');
     const rendererFixture = path.join(__dirname, 'component-renderer-fixture.js');
     const compositeFixture = path.join(__dirname, 'component-composite-fixture.js');
     const frameFixture = path.join(__dirname, 'component-frame-fixture.js');
     const cameraFixture = path.join(__dirname, 'component-camera-canvas-fixture.js');
-    const install = widgets ? 'installNativeWidgetsFixture' : componentTimers ? 'installNativeComponentTimers' : scheduler ? 'installNativeScheduler' : systems ? 'installNativeSystems' : nodeTransforms ? 'installNativeNodeTransforms' : nodeEvents ? 'installNativeNodeEvents' : nativeSample ? 'installNativeFrameSample' : driverScenario ? 'installNativeDriver' : directorScenario ? 'installNativeDirector' : destruction ? 'installComponentDestruction' : lifecycle ? 'installComponentLifecycle' : 'installFrameBaseline';
+    const install = frameDispatch ? 'installComponentFrameDispatchProbe' : widgets ? 'installNativeWidgetsFixture' : componentTimers ? 'installNativeComponentTimers' : scheduler ? 'installNativeScheduler' : systems ? 'installNativeSystems' : nodeTransforms ? 'installNativeNodeTransforms' : nodeEvents ? 'installNativeNodeEvents' : nativeSample ? 'installNativeFrameSample' : driverScenario ? 'installNativeDriver' : directorScenario ? 'installNativeDirector' : destruction ? 'installComponentDestruction' : lifecycle ? 'installComponentLifecycle' : 'installFrameBaseline';
     const writable = path.join(run, 'writable');
     fs.mkdirSync(writable);
     fs.writeFileSync(entry, original.replace(hook, () =>
@@ -176,6 +177,30 @@ async function main() {
     const log = fs.readFileSync(logfile, 'utf8');
     if (coverage) assert.doesNotMatch(log, /FRAME_COVERAGE_ERROR/);
     else assert.doesNotMatch(log, /FRAME_COVERAGE /, 'execution observer unexpectedly enabled');
+    if (frameDispatch) {
+        const samples = [...log.matchAll(/COMPONENT_FRAMES (\{[^\r\n]*\})/g)];
+        assert.equal(samples.length, 2, 'missing checks after VM restart');
+        const checks = verifyFrameChecks(samples[0][0], true);
+        assert.deepEqual(verifyFrameChecks(samples[1][0], true), checks);
+        const dispatch = [];
+        let phase;
+        for (const line of log.split(/\r?\n/)) {
+            const marker = /COMPONENT_FRAME_DISPATCH_SCOPE (\S+)/.exec(line);
+            if (marker) phase = marker[1];
+            if (line.startsWith('FRAME_COVERAGE ') && phase) {
+                const event = JSON.parse(line.slice('FRAME_COVERAGE '.length));
+                if (event.kind === 'callback-after') {
+                    dispatch.push({ phase, scripts: event.scripts });
+                    phase = undefined;
+                }
+            }
+        }
+        if (coverage) assert.deepEqual(dispatch.map(row => row.phase), ['start', 'update', 'lateUpdate', 'start', 'update', 'lateUpdate']);
+        fs.writeFileSync(output, JSON.stringify({ checks, dispatch, sessions: samples.length, player: hash(player), fixture: hash(fixture),
+            engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), logFile: logfile }, null, 2) + '\n');
+        console.log('Verified frame dispatch', output);
+        return;
+    }
     if (widgets) {
         assert.doesNotMatch(log, /NATIVE_WIDGETS_FAILED|\[ERROR\]/);
         const runs = [...log.matchAll(/NATIVE_WIDGETS (\{[^\r\n]+\})/g)].map(match => JSON.parse(match[1]));
@@ -300,19 +325,20 @@ async function main() {
     const report = lifecycle ? require('./verify-component-lifecycle.cjs')(log, componentAPI, activation) : summarize(log);
     const hashes = { player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), fixture: hash(fixture) };
     if (frames) {
-        const checks = JSON.parse(/COMPONENT_FRAMES (\{.*\})/.exec(log)?.[1] || 'null');
-        assert.ok(checks, 'missing frame scheduler results');
-        for (const name of ['paused', 'orderedPhases', 'deltaAndReceiver', 'replacedAndContinued', 'reset', 'startOnce',
-            'deferredStart', 'nextUpdate', 'directorReset']) {
-            assert.equal(checks[name], true, name);
-        }
-        report.frames = checks;
-        if (activation) assert.equal(checks.scriptRunMutations, true);
-        if (activation) assert.equal(checks.timerRegistration, true);
+        report.frames = verifyFrameChecks(log, activation);
         hashes.frameFixture = hash(frameFixture);
     }
     if (lifecycle) hashes.prefab = hash(prefab);
     fs.writeFileSync(output, JSON.stringify({ platform: 'Windows x64 / V8', hashes, ...report }, null, 2) + '\n');
     console.log('Verified', lifecycle ? 'component lifecycle' : report.samples.length + ' frames', output);
+}
+function verifyFrameChecks(log, activation) {
+    const checks = JSON.parse(/COMPONENT_FRAMES (\{.*\})/.exec(log)?.[1] || 'null');
+    assert.ok(checks, 'missing frame scheduler results');
+    const required = ['paused', 'orderedPhases', 'deltaAndReceiver', 'replacedAndContinued', 'reset', 'startOnce',
+        'deferredStart', 'nextUpdate', 'directorReset'];
+    if (activation) required.push('scriptRunMutations', 'timerRegistration', 'frameHookDispatch');
+    for (const name of required) assert.equal(checks[name], true, name);
+    return checks;
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

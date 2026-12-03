@@ -28,6 +28,8 @@ bool dispatchComponentActivationHook(const se::Value &dispatcher, const se::Valu
                                      ComponentActivationHookMode mode, bool &handled);
 bool invokeComponentActivationHook(const se::Value &receiver, const char *name, ComponentActivationHookMode mode,
                                    bool (*raiseTypeError)(const char *));
+bool invokeComponentHook(const se::Value &receiver, const char *name, const se::ValueArray &arguments,
+                         bool (*raiseTypeError)(const char *));
 bool reportComponentActivationFailure(const se::Value &state, const se::Value &arguments,
                                       bool (*raiseTypeError)(const char *));
 bool assignComponentActivationError(const se::Value &caller, const se::Value &errorSource);

@@ -40,6 +40,7 @@
     #include "bindings/manual/jsb_node_events.h"
     #include "bindings/manual/jsb_node_shell.h"
     #include "bindings/manual/jsb_pointer_dispatcher.h"
+    #include "bindings/manual/jsb_scene_manual.h"
     #include "bindings/manual/jsb_scheduler.h"
     #include "bindings/manual/jsb_systems.h"
     #include "core/Director.h"
@@ -1160,6 +1161,23 @@ bool assignActivationError(Value caller, Value thrown) {
     // inherited setter, a Proxy trap, or a readonly property failure.
     return cc::bindings::assignComponentActivationError(target, errorSource);
 }
+bool reportComponentHookError(Value thrown) {
+    const auto args = v8::Array::New(isolate(), 1);
+    if (!args->CreateDataProperty(context(), 0, thrown).FromMaybe(false)) return false;
+    se::Value supplied;
+    root(args, supplied);
+    return cc::bindings::reportComponentActivationFailure(componentState, supplied, fail);
+}
+bool invokeFrameHookWithReporter(const se::Value& receiver, const char* name, const se::ValueArray& arguments) {
+    v8::TryCatch catcher(isolate());
+    const bool ok = cc::bindings::invokeComponentHook(receiver, name, arguments, fail);
+    if (!catcher.HasCaught()) return ok;
+    const auto thrown = catcher.Exception();
+    catcher.Reset();
+    const bool reported = reportComponentHookError(thrown);
+    if (catcher.HasCaught()) catcher.ReThrow();
+    return reported;
+}
 bool invokeActivationHookWithCaller(const se::Value& receiver, const char* name, cc::bindings::ComponentActivationHookMode mode) {
     v8::TryCatch catcher(isolate());
     const bool ok = cc::bindings::invokeComponentActivationHook(receiver, name, mode, fail);
@@ -1168,11 +1186,7 @@ bool invokeActivationHookWithCaller(const se::Value& receiver, const char* name,
     const auto thrown = catcher.Exception();
     catcher.Reset();
     if (mode == cc::bindings::ComponentActivationHookMode::REPORT_FAILURE) {
-        const auto args = v8::Array::New(isolate(), 1);
-        if (!args->CreateDataProperty(context(), 0, thrown).FromMaybe(false)) return false;
-        se::Value supplied;
-        root(args, supplied);
-        const bool reported = cc::bindings::reportComponentActivationFailure(componentState, supplied, fail);
+        const bool reported = reportComponentHookError(thrown);
         if (catcher.HasCaught()) catcher.ReThrow();
         return reported;
     }
@@ -13602,6 +13616,12 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             if (!get(setup, name, value) || !state->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
         }
         root(state, componentState);
+        Value frameDispatch, frameBatchDispatch;
+        if (!get(setup, "frameDispatch", frameDispatch) || !get(setup, "frameBatchDispatch", frameBatchDispatch)) return false;
+        se::Value frames, batchFrames;
+        if (frameDispatch->IsFunction()) root(frameDispatch, frames);
+        if (frameBatchDispatch->IsFunction()) root(frameBatchDispatch, batchFrames);
+        cc::bindings::configureScriptFrameHooks(frames, batchFrames, invokeFrameHookWithReporter);
         Value activation, nativeActivation;
         if (!get(setup, "activation", activation) || !get(setup, "nativeActivation", nativeActivation)) return false;
         if (truth(nativeActivation) && activation->IsObject()) {

@@ -49,6 +49,8 @@ const nativeFrames = typeof jsb.Node._installComponentFrames === 'function';
 
 // Shares the hook bits recorded when Node mounts a ScriptComponent.
 const enum FrameHook { Start = 1 << 3, Update = 1 << 4, LateUpdate = 1 << 5 }
+let frameDispatch: unknown;
+let frameBatchDispatch: unknown;
 
 if (nativeFrames) {
     const dispatch = (receiver: Component, hook: number, dt: number): number => {
@@ -90,6 +92,8 @@ if (nativeFrames) {
         entered = 0;
         return 0;
     };
+    frameDispatch = dispatch;
+    frameBatchDispatch = dispatch.invokeBatch;
     if (!jsb.Node._installComponentFrames(dispatch, dispatch.invokeBatch)) {
         throw new Error('Native component frame registration failed');
     }
@@ -270,7 +274,7 @@ const nativeComponentState = jsb.Node._installNativeShell?.length === 5
     ? jsb.Node._installNativeShell(undefined, { componentState: {
         nativeNamespace: n2d, restoredNodes, activationState, nativeActivation, nativeFlagAccessors,
         requestInstallers: true, api: true,
-        dispatch: activationDispatch, frames: nativeFrames, legacy: legacyCC,
+        dispatch: activationDispatch, frames: nativeFrames, frameDispatch, frameBatchDispatch, legacy: legacyCC,
         prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype),
         activation: { prototype: NodeActivator.prototype, descriptors: Object.getOwnPropertyDescriptors(NodeActivator.prototype) },
         construction: {

@@ -1,3 +1,21 @@
+function installComponentFrameDispatchProbe(cc) {
+    const { director } = cc;
+    const loadScene = director.loadScene;
+    director.loadScene = function (_name, onLaunched, onUnloaded) {
+        director.loadScene = loadScene;
+        director.runSceneImmediate(new cc.Scene('Frame dispatch probe'), onUnloaded, onLaunched);
+        verifyComponentFrames(cc, true);
+        const marker = jsb.fileUtils.getWritablePath() + 'script-frame-dispatch-restart';
+        if (!jsb.fileUtils.isFileExist(marker)) {
+            jsb.fileUtils.writeStringToFile('1', marker);
+            director.once(cc.DirectorEvent.END_FRAME, () => __restartVM());
+        } else {
+            setTimeout(() => cc.game.end(), 10);
+        }
+        return true;
+    };
+}
+
 // Runs on an isolated scene before the disk Prefab lifecycle comparison.
 function verifyComponentFrames(cc, requireNative) {
     const { director, Node, Component, _decorator } = cc;
@@ -118,7 +136,54 @@ function verifyComponentFrames(cc, requireNative) {
     fresh.destroy();
     if (requireNative) checks.scriptRunMutations = verifyScriptRunMutations(cc, scheduler, dt);
     if (requireNative) checks.timerRegistration = verifyTimerRegistration(cc);
+    if (requireNative) checks.frameHookDispatch = verifyFrameHookDispatch(cc, scheduler, dt);
     console.log('COMPONENT_FRAMES ' + JSON.stringify(checks));
+}
+
+function verifyFrameHookDispatch(cc, scheduler, dt) {
+    const calls = [];
+    const failure = Symbol('script frame failure');
+    class Member extends cc.Component {
+        start() {
+            if (arguments.length !== 0) throw Error('start arity');
+            calls.push('start.' + this.tag);
+        }
+        update(elapsed) {
+            if (arguments.length !== 1 || elapsed !== dt) throw Error('update delta');
+            calls.push('update.' + this.tag);
+            if (this.tag === 'A') throw failure;
+        }
+        lateUpdate(elapsed) {
+            if (arguments.length !== 1 || elapsed !== dt) throw Error('late update delta');
+            calls.push('late.' + this.tag);
+        }
+    }
+    cc._decorator.ccclass('FrameHookDispatchMember')(Member);
+    const reporter = cc.cclegacy._throw;
+    const host = new cc.Node('Frame dispatch');
+    try {
+        scheduler.unscheduleAll();
+        cc.director.getScene().addChild(host);
+        for (const tag of ['A', 'B']) host.addComponent(Member).tag = tag;
+        cc.cclegacy._throw = function (error) {
+            if (this !== cc.cclegacy || error !== failure) throw error;
+            calls.push('reported');
+        };
+        for (const [hook, name] of [[8, 'start'], [16, 'update'], [32, 'lateUpdate']]) {
+            const driver = { invoke() { jsb.Node._componentFramePhase(hook, dt); } };
+            console.log('COMPONENT_FRAME_DISPATCH_SCOPE ' + name);
+            if (typeof runNativePointerCallback === 'function') {
+                if (!runNativePointerCallback(driver, 'invoke', [], driver)) throw Error('frame dispatch ' + name);
+            } else {
+                driver.invoke();
+            }
+        }
+        return calls.join() === 'start.A,start.B,update.A,reported,update.B,late.A,late.B';
+    } finally {
+        cc.cclegacy._throw = reporter;
+        host.destroy();
+        scheduler.unscheduleAll();
+    }
 }
 
 function verifyTimerRegistration(cc) {

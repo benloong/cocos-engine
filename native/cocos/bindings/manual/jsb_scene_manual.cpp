@@ -1101,6 +1101,22 @@ const char *activationEventName(ActivationEvent event) {
 
 se::Value frameCallback;
 se::Value frameBatchCallback;
+    #if defined(CC_NATIVE_DIRECTOR)
+se::Value sdkFrameCallback;
+se::Value sdkFrameBatchCallback;
+cc::bindings::ScriptFrameHook scriptFrameHook{nullptr};
+size_t *enteredNativeFrameCallbacks{nullptr};
+
+bool useNativeFrameCallback() {
+    return scriptFrameHook && sdkFrameCallback.isObject() && frameCallback.isObject() &&
+           sdkFrameCallback.toObject()->strictEquals(frameCallback.toObject());
+}
+
+bool useNativeFrameBatch() {
+    return useNativeFrameCallback() && sdkFrameBatchCallback.isObject() && frameBatchCallback.isObject() &&
+           sdkFrameBatchCallback.toObject()->strictEquals(frameBatchCallback.toObject());
+}
+    #endif
 struct ScriptRunReceivers {
     std::vector<cc::Component *> order;
     se::Value array;
@@ -1589,12 +1605,33 @@ bool invokeScriptFrame(cc::ScriptComponent *component, cc::Component::Hook hook,
     auto found = mountedReceivers.find(component);
     if (found == mountedReceivers.end()) return true;
     se::AutoHandleScope scope;
+    #if defined(CC_NATIVE_DIRECTOR)
+    if (useNativeFrameCallback()) {
+        const se::Value receiver(found->second.toObject(), true);
+        switch (hook) {
+            case cc::Component::START: return scriptFrameHook(receiver, "internalStart", {});
+            case cc::Component::UPDATE: return scriptFrameHook(receiver, "internalUpdate", {se::Value(dt)});
+            case cc::Component::LATE_UPDATE: return scriptFrameHook(receiver, "internalLateUpdate", {se::Value(dt)});
+            default: return false;
+        }
+    }
+    #endif
     return frameCallback.toObject()->call({found->second, se::Value(static_cast<uint32_t>(hook)), se::Value(dt)}, nullptr);
 }
 
 cc::ComponentScheduler::BatchResult invokeScriptBatch(cc::Component *const *components, size_t count, cc::Component::Hook hook, double dt) {
     using Result = cc::ComponentScheduler::BatchResult;
     se::AutoHandleScope scope;
+    #if defined(CC_NATIVE_DIRECTOR)
+    const auto invoke = useNativeFrameBatch() ? scriptFrameHook : nullptr;
+    struct NativeFrameBatch {
+        size_t entered{0};
+        ~NativeFrameBatch() {
+            if (enteredNativeFrameCallbacks == &entered) enteredNativeFrameCallbacks = nullptr;
+        }
+    } batch;
+    if (invoke) enteredNativeFrameCallbacks = &batch.entered;
+    #endif
     auto &runs = frameReceivers[hook == cc::Component::UPDATE ? 0 : 1];
     auto found = runs.find(components[0]);
     if (found == runs.end() || found->second.order.size() != count ||
@@ -1619,14 +1656,38 @@ cc::ComponentScheduler::BatchResult invokeScriptBatch(cc::Component *const *comp
         found->second.array.setObject(array, true);
         found->second.order.assign(components, components + count);
     }
-    // The argument list holds the array across a reentrant invalidation.
-    return frameBatchCallback.toObject()->call({se::Value(static_cast<uint32_t>(hook)), se::Value(dt), found->second.array}, nullptr)
+    // Hold the array across a reentrant invalidation of the receiver cache.
+    const se::Value receiverArray = found->second.array;
+    #if defined(CC_NATIVE_DIRECTOR)
+    if (invoke) {
+        const char *method = hook == cc::Component::UPDATE ? "internalUpdate" : "internalLateUpdate";
+        const se::ValueArray arguments{se::Value(dt)};
+        for (size_t i = 0; i < count; ++i) {
+            se::Value receiver;
+            if (!receiverArray.toObject()->getArrayElement(i, &receiver) || !receiver.isObject()) return Result::FAILED;
+            if (!frameScheduler.hasActiveScriptRun()) return Result::CANCELLED;
+            batch.entered = i + 1;
+            if (!invoke(receiver, method, arguments)) return Result::FAILED;
+            if (batch.entered == 0) return Result::CANCELLED;
+        }
+        return Result::COMPLETED;
+    }
+    #endif
+    return frameBatchCallback.toObject()->call({se::Value(static_cast<uint32_t>(hook)), se::Value(dt), receiverArray}, nullptr)
                ? Result::COMPLETED
                : Result::FAILED;
 }
 
 bool interruptScriptBatch(size_t &count) {
     se::AutoHandleScope scope;
+    #if defined(CC_NATIVE_DIRECTOR)
+    if (enteredNativeFrameCallbacks) {
+        count = *enteredNativeFrameCallbacks;
+        *enteredNativeFrameCallbacks = 0;
+        enteredNativeFrameCallbacks = nullptr;
+        return true;
+    }
+    #endif
     se::Value entered;
     if (!frameBatchCallback.toObject()->call({}, nullptr, &entered) || !entered.isNumber()) return false;
     count = entered.toUint32();
@@ -1895,6 +1956,14 @@ bool retainMountedReceiver(cc::Component *component, se::Object *receiver) {
 }
 } // namespace
 
+    #if defined(CC_NATIVE_DIRECTOR)
+void cc::bindings::configureScriptFrameHooks(const se::Value &dispatcher, const se::Value &batchDispatcher, ScriptFrameHook invoke) {
+    sdkFrameCallback = dispatcher;
+    sdkFrameBatchCallback = batchDispatcher;
+    scriptFrameHook = invoke;
+}
+    #endif
+
 bool cc::bindings::mountComponent(Node *node, const se::Value &receiver, int32_t hooks, bool &attached) {
     auto *component = boundComponent(receiver);
     attached = node->attachComponent(component);
@@ -2123,6 +2192,10 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         frameBatchCallback.setUndefined();
         cc::ScriptComponent::setFrameCallbacks({});
         frameCallback.setUndefined();
+    #if defined(CC_NATIVE_DIRECTOR)
+        cc::bindings::configureScriptFrameHooks(se::Value::Undefined, se::Value::Undefined, nullptr);
+        enteredNativeFrameCallbacks = nullptr;
+    #endif
         cc::ScriptComponent::setActivationCallback(nullptr);
         activationCallback.setUndefined();
         activationEventCodes = false;
