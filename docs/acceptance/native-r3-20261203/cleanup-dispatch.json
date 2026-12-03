@@ -1,0 +1,275 @@
+{
+  "product": "4d68804b6ec6f3afc0b2805e4047c3654a38d875",
+  "previousProduct": "a55ade576db137554ec9ca354ea0a129d2c67fac",
+  "sdk": "9076bc0df74e556fbbc38d5aa24780bc5e62052b0298eca8c07b6803948a9184",
+  "sdkOptions": "generated-node-queries.json#nativeSDK.options",
+  "runner": "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <fresh-output> <player> <SDK-data> [--extension=<fixture>]",
+  "webCommand": [
+    "web",
+    "native/tests/2d-poc/build/r3-cleanup-nested-web-real",
+    "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+    "--extension=ccobject-nested-cleanup-fixture.js"
+  ],
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "player": "46357a207ea90c2dc296015d2bf669a00f109f79a47c18c0e9e17f5672b69707",
+      "nested": {
+        "sample": "r3-cleanup-verified-nested-0/results.json",
+        "sha256": "0b6fe7a7620cee53e01d5a9b26ce9b74068506891d63c1380972fb7bd2749b89",
+        "reference": "r3-cleanup-previous-nested-0/results.json",
+        "referenceSha256": "5b2651f4157c7018d9a9f5980430d2e66e2a2753d2bfb2734a54cd0168fbb1a2",
+        "total": 4,
+        "unavailable": 0,
+        "differences": []
+      },
+      "nestedWeb": {
+        "sample": "r3-cleanup-verified-nested-0/results.json",
+        "sha256": "0b6fe7a7620cee53e01d5a9b26ce9b74068506891d63c1380972fb7bd2749b89",
+        "reference": "r3-cleanup-nested-web-real/results.json",
+        "referenceSha256": "a6f7d9a731b54b699aa5b5cefb2fc0490aafd21ba98b0a01b6f559d860dc9a24",
+        "total": 4,
+        "unavailable": 0,
+        "differences": []
+      },
+      "destruct": {
+        "sample": "r3-cleanup-verified-destruct-0/results.json",
+        "sha256": "84abcbd1b59f86f6038f18d7daaa479b3c488c9fd74b3deccfc51314b43c47c8",
+        "reference": "r3-owner-gc-cases-0/results.json",
+        "referenceSha256": "af51acc8c48ca99a7de3e3f62d5968b80dfdc65427caf4ed0e5255ff68a88637",
+        "total": 4,
+        "unavailable": 0,
+        "differences": []
+      },
+      "destructWeb": {
+        "sample": "r3-cleanup-verified-destruct-0/results.json",
+        "sha256": "84abcbd1b59f86f6038f18d7daaa479b3c488c9fd74b3deccfc51314b43c47c8",
+        "reference": "r3-destruct-web-verified/results.json",
+        "referenceSha256": "1e55e14782bf620623299b48dfab9839ce087eea9605929e24dfbe619628f62a",
+        "total": 4,
+        "unavailable": 0,
+        "differences": []
+      },
+      "query": {
+        "sample": "r3-cleanup-verified-query-0/results.json",
+        "sha256": "e7e6c6183ac87100e21ef616026730c09791d8588b741076ff7ecf733527b44f",
+        "reference": "r3-public-first-web/results.json",
+        "referenceSha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2",
+        "total": 12,
+        "unavailable": 0,
+        "differences": []
+      },
+      "generated": {
+        "sample": "r3-cleanup-verified-gen-0/results.json",
+        "sha256": "9825e18443e3780eb3f405b0e4d80e258f726d74975d5428310222ad0cbcd654",
+        "reference": "r3-admission-gen-0/results.json",
+        "referenceSha256": "fb9418118ee9d229923cda15720c4428405b278d868d10ac2d97ebaca6f20e86",
+        "total": 4,
+        "unavailable": 0,
+        "differences": []
+      },
+      "surface": {
+        "sample": "r3-cleanup-verified-surface-0/results.json",
+        "sha256": "06adfadffcf6660d3dfec9883c6ce2cd776c1d6135af943671ee06416e01977f",
+        "reference": "r3-admission-surface-0/results.json",
+        "referenceSha256": "fee39e43a48936939afdf57c09700e534262fd1323abc10c99e85840428097a1",
+        "total": 1,
+        "unavailable": 0,
+        "differences": []
+      },
+      "lifecycle": {
+        "sample": "r3-cleanup-verified-full-0/results.json",
+        "sha256": "21bdaa0fc233360c1e441999ba763ffb249af284508d0bdc466c3a9e786d02d0",
+        "reference": "r3-admission-full-0/results.json",
+        "referenceSha256": "c40eb2916b7605babcd2713add2b334f11eda87303bcf01be4815bccfca2df43",
+        "total": 72,
+        "unavailable": 3,
+        "differences": []
+      },
+      "generatedHashes": {
+        "scene": "84be2f88e390d3b04486dfebef977cf89b4a9b96fcdb4b08c4f58b1d406d2d03",
+        "render2d": "6e46e406118981c19615defb871d8da4cd3298251307c04d5f37d2f10e825c3a"
+      }
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "player": "e39261df8f3c3ae2ae234cd85bd85164e73983c6f3c7f5c00859a2f873776414",
+      "nested": {
+        "sample": "r3-cleanup-verified-nested-1/results.json",
+        "sha256": "77c4702b5d7a4e57c6fbae710650f1143d7ad338c1ca1465cf19e4272f08183e",
+        "reference": "r3-cleanup-previous-nested-1/results.json",
+        "referenceSha256": "e9ee17e091b67c06121276b8ce760dd2794d9eea6c2d3b7e3df9a6f509ee45e0",
+        "total": 4,
+        "unavailable": 0,
+        "differences": []
+      },
+      "nestedWeb": {
+        "sample": "r3-cleanup-verified-nested-1/results.json",
+        "sha256": "77c4702b5d7a4e57c6fbae710650f1143d7ad338c1ca1465cf19e4272f08183e",
+        "reference": "r3-cleanup-nested-web-real/results.json",
+        "referenceSha256": "a6f7d9a731b54b699aa5b5cefb2fc0490aafd21ba98b0a01b6f559d860dc9a24",
+        "total": 4,
+        "unavailable": 0,
+        "differences": []
+      },
+      "destruct": {
+        "sample": "r3-cleanup-verified-destruct-1/results.json",
+        "sha256": "51610dd0c1581881b3d3d1ebbbf2600a610ecdb9c7a502d8dfaff55fcebff30f",
+        "reference": "r3-owner-gc-cases-1/results.json",
+        "referenceSha256": "802d39562920357eba2e2c91ead18b05ecdfdabfae50c69dc4f4f029b0e392cb",
+        "total": 4,
+        "unavailable": 0,
+        "differences": []
+      },
+      "destructWeb": {
+        "sample": "r3-cleanup-verified-destruct-1/results.json",
+        "sha256": "51610dd0c1581881b3d3d1ebbbf2600a610ecdb9c7a502d8dfaff55fcebff30f",
+        "reference": "r3-destruct-web-verified/results.json",
+        "referenceSha256": "1e55e14782bf620623299b48dfab9839ce087eea9605929e24dfbe619628f62a",
+        "total": 4,
+        "unavailable": 0,
+        "differences": []
+      },
+      "query": {
+        "sample": "r3-cleanup-verified-query-1/results.json",
+        "sha256": "1f72c2aba63f4724e5521db5f0395d90a7c74fa5a6001474ce7e1b845d522f10",
+        "reference": "r3-public-first-web/results.json",
+        "referenceSha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2",
+        "total": 12,
+        "unavailable": 0,
+        "differences": []
+      },
+      "generated": {
+        "sample": "r3-cleanup-verified-gen-1/results.json",
+        "sha256": "88419bb2f96eab24bde5e3ff2640c84c290ac2f35c844200f046f23ea6ecc659",
+        "reference": "r3-admission-gen-1/results.json",
+        "referenceSha256": "4a9e8f75004839e44c4a1136a2d41cac7bf06ed5d24f99788569b31589596c2b",
+        "total": 4,
+        "unavailable": 0,
+        "differences": []
+      },
+      "surface": {
+        "sample": "r3-cleanup-verified-surface-1/results.json",
+        "sha256": "64779cd551362e8147948b6e18dc70dbade29dde1ddc9e4c9333cddb953a1c14",
+        "reference": "r3-admission-surface-1/results.json",
+        "referenceSha256": "edb6ca25f7b10c4f75cfc1f561c78c37d0daa3ab2217cef52af17d8b28d2e2b9",
+        "total": 1,
+        "unavailable": 0,
+        "differences": []
+      },
+      "lifecycle": {
+        "sample": "r3-cleanup-verified-full-1/results.json",
+        "sha256": "12de451b11025c7bfff51506ac387822318eb41e211de27da2a413f072c1f078",
+        "reference": "r3-admission-full-1/results.json",
+        "referenceSha256": "e7c96cc5f31c585c11fc2385261aa031f0082e02cd680b789dfc7541a5754757",
+        "total": 72,
+        "unavailable": 3,
+        "differences": []
+      },
+      "generatedHashes": {
+        "scene": "84be2f88e390d3b04486dfebef977cf89b4a9b96fcdb4b08c4f58b1d406d2d03",
+        "render2d": "6e46e406118981c19615defb871d8da4cd3298251307c04d5f37d2f10e825c3a"
+      }
+    },
+    {
+      "build": "frame-probe-release",
+      "player": "bb6f164e34660cc77ffa7bd3b1791454d9452e008214ddf030ad37a21288e051",
+      "nested": {
+        "sample": "r3-cleanup-verified-nested-2/results.json",
+        "sha256": "53f5d1f6fa87e978e6884b9fd1b82cb8d8e5e5d5c128b9f1279df54496dd0d44",
+        "reference": "r3-cleanup-previous-nested-2/results.json",
+        "referenceSha256": "694572fa851a4076d5bec5c9cbf824de8d96d021ff8fd4262a1b82778be2c336",
+        "total": 4,
+        "unavailable": 0,
+        "differences": []
+      },
+      "nestedWeb": {
+        "sample": "r3-cleanup-verified-nested-2/results.json",
+        "sha256": "53f5d1f6fa87e978e6884b9fd1b82cb8d8e5e5d5c128b9f1279df54496dd0d44",
+        "reference": "r3-cleanup-nested-web-real/results.json",
+        "referenceSha256": "a6f7d9a731b54b699aa5b5cefb2fc0490aafd21ba98b0a01b6f559d860dc9a24",
+        "total": 4,
+        "unavailable": 0,
+        "differences": [
+          "cleanup-caught"
+        ]
+      },
+      "destruct": {
+        "sample": "r3-cleanup-verified-destruct-2/results.json",
+        "sha256": "fcbb35c0d7f474d5d9953f24ea4c8059b4f7f288940245d4a93e69a96ec515ca",
+        "reference": "r3-owner-gc-cases-2/results.json",
+        "referenceSha256": "d64a1c296bb47ed01bf175dd929881daefb50af2641bd60848b1eb981a1f3794",
+        "total": 4,
+        "unavailable": 0,
+        "differences": []
+      },
+      "destructWeb": {
+        "sample": "r3-cleanup-verified-destruct-2/results.json",
+        "sha256": "fcbb35c0d7f474d5d9953f24ea4c8059b4f7f288940245d4a93e69a96ec515ca",
+        "reference": "r3-destruct-web-verified/results.json",
+        "referenceSha256": "1e55e14782bf620623299b48dfab9839ce087eea9605929e24dfbe619628f62a",
+        "total": 4,
+        "unavailable": 0,
+        "differences": [
+          "destruct-script-no-super"
+        ]
+      },
+      "query": {
+        "sample": "r3-cleanup-verified-query-2/results.json",
+        "sha256": "cbbe571d655b0a1b838ff87ce0bf26cd02131931eca681e195f0aab3be08a562",
+        "reference": "r3-public-first-web/results.json",
+        "referenceSha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2",
+        "total": 12,
+        "unavailable": 0,
+        "differences": []
+      },
+      "generated": {
+        "sample": "r3-cleanup-verified-gen-2/results.json",
+        "sha256": "5c47baff948d351e525f1a80533df6af0baeb8fbb1419a1b37e1194178226b6f",
+        "reference": "r3-admission-gen-2/results.json",
+        "referenceSha256": "26356cf7804d496dd65a74603ff3b17c883f56a5b1350e133d8e83e6cbcf4d27",
+        "total": 4,
+        "unavailable": 0,
+        "differences": []
+      },
+      "surface": {
+        "sample": "r3-cleanup-verified-surface-2/results.json",
+        "sha256": "5b6a67615c53fcf73edc82d8b17ef5e11b7032e3ab5876f33a37dd1c6b60fbdc",
+        "reference": "r3-admission-surface-2/results.json",
+        "referenceSha256": "530668bd894eb659b5963dc9993ae0824acc26d198333459ea882fc689c3f584",
+        "total": 1,
+        "unavailable": 0,
+        "differences": []
+      }
+    }
+  ],
+  "execution": [
+    {
+      "file": "r3-cleanup-runtime.json",
+      "sha256": "62ccf8e9690d62b4c01be3f93c92a06777552585144b4ff7d7d16128143f282e",
+      "vmRuns": 2,
+      "collected": true,
+      "intervals": 46,
+      "engineJS": 0
+    },
+    {
+      "file": "r3-cleanup-runtime-getter.json",
+      "sha256": "07e06f62800a977b1f7af7d4414fe96ecdc45cacb0369906ba756ef8bf00f955",
+      "vmRuns": 2,
+      "collected": true,
+      "intervals": 46,
+      "engineJS": 0
+    }
+  ],
+  "strict": {
+    "units": [
+      "NativeComponentCleanup.cpp",
+      "NativeComponentQuery.cpp"
+    ],
+    "flags": "/GR- /EHs-c-",
+    "result": "compiled"
+  },
+  "format": "clang-format 12 --dry-run --Werror (NativeComponentCleanup and NativeComponentQuery cpp/h)",
+  "oldSdk": "Director player ran the preceding bundle and matched all four destruct-dispatch cases.",
+  "regression": "Returning from a generated void binding hid the failed preDestroyBase completion. In the intermediate build component-disable-error-immediate retired the component after the first exception. The final player preserves the pending exception, component flags and membership so the second attempt can run."
+}
