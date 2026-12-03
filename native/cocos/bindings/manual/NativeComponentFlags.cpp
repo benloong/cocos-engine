@@ -1173,6 +1173,111 @@ bool installComponentPublicAdapters(const Value &prototype, const Value &descrip
            install("_isOnLoadCalled", "get", "get _isOnLoadCalled", 0);
 }
 
+namespace {
+bool prepareDestructionRequest(const Value &receiver, bool immediate, Value &invocation,
+                               bool (*raiseTypeError)(const char *)) {
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    Value ns, node, slot, method;
+    if (!captureProperty(global, "jsb", ns) || !captureStrictProperty(ns, "Node", node, raiseTypeError) ||
+        !captureStrictProperty(node, "_requestDestruction", slot, raiseTypeError) ||
+        !slot.toObject()->getArrayElement(0, &method)) return false;
+    if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+    se::HandleObject arguments(se::Object::createArrayObject(2));
+    return arguments && arguments->defineOwnProperty("0", receiver) &&
+           arguments->defineOwnProperty("1", Value(immediate)) &&
+           makeStrictCall(method, node, Value(arguments), invocation);
+}
+
+bool readDestructionReceiver(const Value &invocation, Value &receiver) {
+    if (!invocation.toObject()->getArrayElement(1, &receiver)) return false;
+    if (receiver.isObject()) return true;
+    se::HandleObject slot(se::Object::createArrayObject(1));
+    Value undefined(false);
+    if (!slot || !copyArgument(invocation, "1", Value(slot), "0") ||
+        (receiver.isUndefined() &&
+         !accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, Value(slot)}, nullptr, &undefined))) return false;
+    // The original non-strict native callback boxes primitives and receives
+    // the VM global object for undefined or null.
+    if (receiver.isNull() || undefined.toBoolean()) {
+        receiver.setObject(se::ScriptEngine::getInstance()->getGlobalObject());
+        return true;
+    }
+    return accessors.reflectApply.toObject()->call({accessors.box, Value::Undefined, Value(slot)}, nullptr, &receiver);
+}
+
+bool applyDestructionShell(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 4 || !args[3].isObject() || !accessors.stateOperations) return false;
+    Value receiver, invocation;
+    const bool immediate = args[0].toBoolean();
+    if (!readDestructionReceiver(args[3], receiver) ||
+        !prepareDestructionRequest(receiver, immediate, invocation, accessors.stateOperations->raiseTypeError)) return false;
+    if (!immediate) {
+        state.rval() = invocation;
+        return true;
+    }
+    if (!accessors.reflectApply.toObject()->call({accessors.reflectApply, Value::Undefined, invocation}, nullptr)) return false;
+    ComponentAccessorValue discarded{Value::Undefined};
+    return projectStateGetter(discarded, state.rval());
+}
+SE_BIND_FUNC(applyDestructionShell)
+
+bool constructDestructionShell(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 4 || !accessors.stateOperations) return false;
+    const bool immediate = args[0].toBoolean();
+    se::HandleObject empty(se::Object::createArrayObject(0));
+    Value invocation, returned;
+    if (!empty || !accessors.reflectConstruct.toObject()->call({args[1], Value(empty), args[3]}, nullptr, &state.rval()) ||
+        !prepareDestructionRequest(state.rval(), immediate, invocation, accessors.stateOperations->raiseTypeError) ||
+        !accessors.reflectApply.toObject()->call({accessors.reflectApply, Value::Undefined, invocation}, nullptr,
+                                                immediate ? nullptr : &returned)) return false;
+    if (returned.isObject()) state.rval() = returned;
+    return true;
+}
+SE_BIND_FUNC(constructDestructionShell)
+
+bool emptyDestructionShell(se::State &) { return true; }
+SE_BIND_FUNC(emptyDestructionShell)
+} // namespace
+
+bool installComponentDestructionShell(const Value &prototype, const Value &descriptors, const Value &setup,
+                                      const ComponentStateOperations &operations) {
+    accessors.stateOperations = &operations;
+    se::HandleObject callbacks(se::Object::createPlainObject());
+    Value apply, construct;
+    if (!callbacks || !callbacks->defineFunction("apply", _SE(applyDestructionShell)) ||
+        !callbacks->defineFunction("construct", _SE(constructDestructionShell)) ||
+        !getFunction(callbacks, "apply", apply) || !getFunction(callbacks, "construct", construct)) return false;
+    const auto install = [&](const char *name, bool immediate, bool preDestroy) {
+        Value descriptor, target;
+        if (!selectComponentMember(prototype, descriptors, name, "value", descriptor)) return false;
+        if (!descriptor.isObject()) return true;
+        if (!callbacks->defineFunction(name, _SE(emptyDestructionShell)) || !getFunction(callbacks, name, target) ||
+            !target.toObject()->defineOwnProperty("name", Value(""), false, false, true)) return false;
+        if (!preDestroy) {
+            Value bound, handler, constructTrap, instancePrototype;
+            const se::ValueArray arguments{Value::Undefined, Value(immediate)};
+            if (!accessors.bind.toObject()->call(arguments, apply.toObject(), &bound) ||
+                !createProjectedGetterHandler(bound, handler) ||
+                !accessors.bind.toObject()->call(arguments, construct.toObject(), &constructTrap) ||
+                !handler.toObject()->defineOwnProperty("construct", constructTrap) ||
+                !readProperty(target, "prototype", instancePrototype) || !instancePrototype.isObject()) return false;
+            se::HandleObject proxy(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {target, handler}));
+            if (!proxy || !instancePrototype.toObject()->defineOwnProperty("constructor", Value(proxy), true, false, true)) return false;
+            target.setObject(proxy, true);
+        }
+        Value defined;
+        return descriptor.toObject()->defineOwnProperty("value", target) &&
+               accessors.reflectDefine.toObject()->call({prototype, Value(name), descriptor}, nullptr, &defined) &&
+               defined.isBoolean() && defined.toBoolean();
+    };
+    Value preDestroy;
+    return install("destroy", false, false) && install("_destroyImmediate", true, false) &&
+           readProperty(setup, "nativePreDestroy", preDestroy) &&
+           ((preDestroy.isObject() && preDestroy.toObject()->isFunction()) || install("_onPreDestroy", false, true));
+}
+
 bool getComponentClassName(const Value &input, Value &result, bool (*raiseTypeError)(const char *)) {
     return captureClassName(input, result, raiseTypeError);
 }

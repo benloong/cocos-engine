@@ -223,6 +223,51 @@ function installComponentPublicAPIFixture(cc, mode) {
                 check(request() === undefined && !cc.isValid(deferred), 'zero-argument flush');
                 check(request(immediate, true) === undefined && !cc.isValid(immediate), 'two-argument immediate request');
             }); save('request-destruction');
+            const destroy = proto.destroy, destroyNow = proto._destroyImmediate;
+            for (const fn of [destroy, destroyNow]) {
+                check(fn.name === '' && fn.length === 0 && fn.prototype.constructor === fn, 'component destroy function shape');
+            }
+            let actual, immediateFlag, returnValue = wide;
+            const nodeType = jsb.Node;
+            try {
+                Object.defineProperty(nodeType, '_requestDestruction', { configurable: true, get() {
+                    check(this === nodeType, 'destruction lookup receiver');
+                    trace.push('lookup');
+                    return function (receiver, immediate) {
+                        check(this === nodeType && arguments.length === 2, 'destruction call receiver and arity');
+                        trace.push('call');
+                        actual = receiver;
+                        immediateFlag = immediate;
+                        return returnValue;
+                    };
+                } });
+                call('destruction-shell-primitive', () => {
+                    check(destroy.call(wide, token) === wide && actual.valueOf() === wide && immediateFlag === false, 'boxed BigInt and wide result');
+                    check(destroyNow.call(raw, token) === undefined && actual.valueOf() === raw && immediateFlag === true, 'boxed Symbol and discarded result');
+                    returnValue = raw;
+                    check(destroy.call(null) === raw && actual === globalThis && !immediateFlag, 'unbound receiver and raw result');
+                });
+                check(trace.join() === 'lookup,call,lookup,call,lookup,call', 'one lookup per shell call'); save('destruction-shell-primitive');
+                call('destruction-shell-construct', () => {
+                    function Target() {}
+                    returnValue = token;
+                    check(Reflect.construct(destroy, [wide], Target) === token && Object.getPrototypeOf(actual) === Target.prototype &&
+                        !immediateFlag, 'constructor preserves object result and newTarget');
+                    const returned = Reflect.construct(destroyNow, [wide], Target);
+                    check(returned === actual && Object.getPrototypeOf(returned) === Target.prototype && immediateFlag, 'immediate constructor discards result');
+                    returnValue = raw;
+                    check(Reflect.construct(destroy, [], Target) === actual && Object.getPrototypeOf(actual) === Target.prototype,
+                        'constructor ignores primitive result');
+                });
+                check(trace.join() === 'lookup,call,lookup,call,lookup,call', 'constructor forwards once'); save('destruction-shell-construct');
+                Object.defineProperty(nodeType, '_requestDestruction', { configurable: true, value() { throw raw; } });
+                check(attempt('destruction-shell-error', () => destroy.call(token)).error === raw &&
+                    attempt('destruction-shell-immediate-error', () => destroyNow.call(token)).error === raw,
+                'both shells preserve the thrown value');
+                save('destruction-shell-error');
+            } finally {
+                Object.defineProperty(nodeType, '_requestDestruction', descriptor);
+            }
         }
         detached._destroyImmediate(); host._destroyImmediate(); driver.action = driver.result = null; director.resume();
         const sampleFile = jsb.fileUtils.getWritablePath() + (restarted ? 'sample-2.json' : 'sample-1.json');

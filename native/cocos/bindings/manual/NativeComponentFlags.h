@@ -50,6 +50,8 @@ struct ComponentStateOperations {
 };
 bool installComponentPublicAdapters(const se::Value &prototype, const se::Value &descriptors, const se::Value &state,
                                     const ComponentStateOperations &operations);
+bool installComponentDestructionShell(const se::Value &prototype, const se::Value &descriptors, const se::Value &setup,
+                                      const ComponentStateOperations &operations);
 bool installComponentStateProperties(const se::Value &state, const se::Value &receiver,
                                      const ComponentStateOperations &operations);
 bool installBorrowedComponentStateProperties(const se::Value &state, const se::Value &receiverSlot,

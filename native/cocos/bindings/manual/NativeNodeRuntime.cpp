@@ -540,9 +540,7 @@ enum Method { FIELD,
               UI_SCALAR_GET,
               UI_SCALAR_SET,
               UI_PRE_DESTROY,
-              COMPONENT_DESTROY,
-              COMPONENT_DESTROY_IMMEDIATE,
-              COMPONENT_PRE_DESTROY,
+              BOUND_RENDER_ENTITY_CONSTRUCTOR,
               COMPONENT_FIELD_DESTRUCT,
               DESTRUCT_FIELDS,
               SCRIPT_COMPONENT_CONSTRUCT,
@@ -1533,7 +1531,7 @@ bool entitySharedBuffer(Value receiver) {
 }
 bool rendererEntity(Value info, Value metadata, Value& result) {
     Value constructor, nativeConstructor, entityType, target, object, create, prototype, native, reflect, method, ignored;
-    if (!get(metadata, "entity", constructor) || !make(COMPONENT_PRE_DESTROY, "BoundRenderEntity", 0, {}, target, true) || !objectMethod("create", object, create) || !get(constructor, "prototype", prototype) || !get(info, "entity", native)) return false;
+    if (!get(metadata, "entity", constructor) || !make(BOUND_RENDER_ENTITY_CONSTRUCTOR, "BoundRenderEntity", 0, {}, target, true) || !objectMethod("create", object, create) || !get(constructor, "prototype", prototype) || !get(info, "entity", native)) return false;
     const auto properties = v8::Object::New(isolate()), property = v8::Object::New(isolate());
     property->CreateDataProperty(context(), key("value"), native).Check();
     properties->CreateDataProperty(context(), key("_nativeObj"), property).Check();
@@ -11314,8 +11312,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         }
         return true;
     }
-    if (kind == COMPONENT_DESTROY || kind == COMPONENT_DESTROY_IMMEDIATE) return input("_requestDestruction", {receiver, v8::Boolean::New(isolate(), kind == COMPONENT_DESTROY_IMMEDIATE)}, kind == COMPONENT_DESTROY ? result : ignored);
-    if (kind == COMPONENT_PRE_DESTROY) return true;
+    if (kind == BOUND_RENDER_ENTITY_CONSTRUCTOR) return true;
     if (kind == UI_CTOR) {
         Value setup, type;
         if (!capture(3, setup) || !get(setup, "name", type)) return false;
@@ -13443,10 +13440,11 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (!get(metadata, "componentCleanup", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
-        const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
-        if (!installMember(proto, snapshot, "destroy", COMPONENT_DESTROY, 0, false, NO_SETTER, {}) || !installMember(proto, snapshot, "_destroyImmediate", COMPONENT_DESTROY_IMMEDIATE, 0, false, NO_SETTER, {})) return false;
-        if (!get(setup, "nativePreDestroy", value)) return false;
-        if (!value->IsFunction() && !installMember(proto, snapshot, "_onPreDestroy", COMPONENT_PRE_DESTROY, 0, false, NO_SETTER, {})) return false;
+        se::Value owner, snapshot, cleanup;
+        root(prototype, owner);
+        root(descriptors, snapshot);
+        root(setup, cleanup);
+        if (!cc::bindings::installComponentDestructionShell(owner, snapshot, cleanup, componentStateOperations())) return false;
         nativeComponentCleanup = true;
         Value operations;
         if (!get(setup, "operations", operations)) return false;
