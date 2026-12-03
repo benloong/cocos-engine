@@ -137,7 +137,6 @@ enum Method { FIELD,
               COORDINATE_VECTOR_SET,
               RENDERER_RESTORE,
               RENDERER_RESTORE_COLOR,
-              SPRITE_RESTORE_FRAME,
               LABEL_RESTORE_FONT,
               LABEL_RESTORE_ACQUIRE,
               LABEL_RESTORE_RELEASE,
@@ -1415,29 +1414,11 @@ bool syncMaterials(Value owner) {
     return cc::bindings::syncRendererMaterialViews(receiver, fail);
 }
 bool bindMaterials(Value owner) {
-    Value value, shared, instances, native, material, ignored;
-    if (!get(owner, "_materials", value) || !dynamic(value, "slice", {}, shared) || !get(owner, "_materialInstances", value) || !dynamic(value, "slice", {}, instances) || !get(owner, "_native", native) || !get(native, "setMaterial", value) || !get(owner, "_customMaterial", material) || !call(value, native, {material}, ignored)) return false;
-    for (double i = 0;; ++i) {
-        bool before;
-        if (!get(shared, "length", value) || !materialIndexBefore(i, value, before)) return false;
-        if (!before) break;
-        if (i == 0) {
-            if (!get(owner, "_customMaterial", value)) return false;
-            if (truth(value)) continue;
-        }
-        const auto index = v8::Number::New(isolate(), i);
-        if (!get(owner, "_native", native) || !get(native, "setSharedMaterial", value) || !get(shared, index, material) || !call(value, native, {material, index}, ignored)) return false;
-    }
-    for (double i = 0;; ++i) {
-        bool before;
-        if (!get(instances, "length", value) || !materialIndexBefore(i, value, before)) return false;
-        if (!before) break;
-        const auto index = v8::Number::New(isolate(), i);
-        if (!get(instances, index, material)) return false;
-        if (!truth(material)) continue;
-        if (!get(owner, "_native", native) || !get(native, "writeMaterialSlot", value) || !get(instances, index, material) || !call(value, native, {v8::False(isolate()), index, material}, ignored)) return false;
-    }
-    return syncMaterials(owner);
+    const auto slot = v8::Array::New(isolate(), 1);
+    if (!slot->CreateDataProperty(context(), 0, owner).FromMaybe(false)) return false;
+    se::Value receiver;
+    root(slot, receiver);
+    return cc::bindings::bindRendererMaterialViews(receiver, fail);
 }
 bool releaseMaterials(Value owner) {
     Value shared, instances, binding, value, native, ignored;
@@ -7131,20 +7112,7 @@ bool rendererRestoreCall(Method kind, Object data, Value receiver, const Argumen
             },
             true);
     };
-    if (kind == RENDERER_RESTORE_COLOR) {
-        if (type->StrictEquals(key("Sprite"))) {
-            if (!get(receiver, "_native", value)) return false;
-            if (!truth(value)) return true;
-        }
-        return color("setColorRGBA", "_color", !type->StrictEquals(key("Sprite")));
-    }
-    if (kind == SPRITE_RESTORE_FRAME) {
-        Value frame;
-        if (!get(receiver, "_native", value)) return false;
-        if (!truth(value)) return true;
-        if (!get(receiver, "_spriteFrame", frame) || !get(receiver, "_native", native)) return false;
-        return dynamic(native, truth(frame) ? "setFrame" : "clearFrame", truth(frame) ? Arguments{frame} : Arguments{}, ignored);
-    }
+    if (kind == RENDERER_RESTORE_COLOR) return color("setColorRGBA", "_color", true);
     if (kind == LABEL_RESTORE_FONT || kind == RICH_RESTORE_FONT) {
         if (!fontAsset()) return false;
         if (kind == RICH_RESTORE_FONT) return true;
@@ -7186,18 +7154,6 @@ bool rendererRestoreCall(Method kind, Object data, Value receiver, const Argumen
     if (type->StrictEquals(key("UIRenderer"))) return bindMaterials(receiver);
     if (type->StrictEquals(key("RichText"))) return dynamic(receiver, "_syncFont", {}, ignored) && color("setFontColorRGBA", "_fontColor");
     if (type->StrictEquals(key("Graphics"))) return field("setPriority", "priority") && field("setFillColor", "_fillColor") && field("setStrokeColor", "_strokeColor") && color("setColorRGBA", "_color") && bindMaterials(receiver);
-    if (type->StrictEquals(key("Sprite"))) {
-        Value x = arguments.empty() ? undefined() : arguments[0], y = arguments.size() < 2 ? undefined() : arguments[1], center;
-        if (x->IsUndefined() && (!get(receiver, "_fillCenter", center) || !get(center, "x", x))) return false;
-        if (y->IsUndefined() && (!get(receiver, "_fillCenter", center) || !get(center, "y", y))) return false;
-        if (!dynamic(receiver, "_updateColor", {}, ignored) || !bindMaterials(receiver)) return false;
-        for (const auto& entry : {std::pair<const char*, const char*>{"setTrim", "_isTrimmedMode"}, {"setGrayscale", "_useGrayscale"}, {"setType", "_type"}, {"setFillType", "_fillType"}, {"setFillStart", "_fillStart"}, {"setFillRange", "_fillRange"}})
-            if (!field(entry.first, entry.second)) return false;
-        if (!get(receiver, "_native", native) || !dynamic(native, "setFillCenter", {x, y}, ignored) || !dynamic(receiver, "_bindFillCenter", {}, ignored)) return false;
-        for (const auto& entry : {std::pair<const char*, const char*>{"setSizeMode", "_sizeMode"}, {"setSrcBlendFactor", "_srcBlendFactor"}, {"setDstBlendFactor", "_dstBlendFactor"}, {"setPriority", "priority"}})
-            if (!field(entry.first, entry.second)) return false;
-        return dynamic(receiver, "_syncFrame", {}, ignored);
-    }
     if (type->StrictEquals(key("Label"))) {
         if (!get(receiver, "_font", value)) return false;
         if (!truth(value) && !set(receiver, "_isSystemFontUsed", v8::True(isolate()))) return false;
@@ -7232,15 +7188,21 @@ bool rendererRestoreCall(Method kind, Object data, Value receiver, const Argumen
 }
 bool installRendererRestoration(Value prototype, Value descriptors, Value type, Value dependencies, Value home) {
     if (!prototype->IsObject() || !descriptors->IsObject()) return false;
-    if (!type->StrictEquals(key("Sprite")) && !type->StrictEquals(key("Label")) && !type->StrictEquals(key("Graphics")) && !type->StrictEquals(key("RichText")) && !type->StrictEquals(key("UIRenderer"))) return true;
+    if (type->StrictEquals(key("Sprite"))) {
+        se::Value owner, snapshot, methodHome;
+        root(prototype, owner);
+        root(descriptors, snapshot);
+        root(home, methodHome);
+        return cc::bindings::installSpriteRestoration(owner, snapshot, methodHome, reflectPrototype, fail);
+    }
+    if (!type->StrictEquals(key("Label")) && !type->StrictEquals(key("Graphics")) && !type->StrictEquals(key("RichText")) && !type->StrictEquals(key("UIRenderer"))) return true;
     const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
     const Arguments captures{type, dependencies};
-    if (home->IsObject() && (type->StrictEquals(key("Sprite")) || type->StrictEquals(key("Label")) || type->StrictEquals(key("Graphics"))))
+    if (home->IsObject() && (type->StrictEquals(key("Label")) || type->StrictEquals(key("Graphics"))))
         if (!installMember(proto, snapshot, "priority", RENDERER_PRIORITY_GET, 0, true, RENDERER_PRIORITY_SET, {type, dependencies, home}, true, true)) return false;
     if (!installMember(proto, snapshot, "_restoreNativeProperties", RENDERER_RESTORE, 0, false, NO_SETTER, captures, !type->StrictEquals(key("UIRenderer")), true)) return false;
-    if (type->StrictEquals(key("Sprite")) || type->StrictEquals(key("Label")))
+    if (type->StrictEquals(key("Label")))
         if (!installMember(proto, snapshot, "_updateColor", RENDERER_RESTORE_COLOR, 0, false, NO_SETTER, captures, true, true)) return false;
-    if (type->StrictEquals(key("Sprite")) && !installMember(proto, snapshot, "_syncFrame", SPRITE_RESTORE_FRAME, 0, false, NO_SETTER, captures, true, true)) return false;
     if (type->StrictEquals(key("Label"))) {
         if (!installMember(proto, snapshot, "_onPreDestroy", LABEL_PRE_DESTROY, 0, false, NO_SETTER, {home}, true, true)) return false;
         for (const auto& entry : {std::pair<const char*, Method>{"_syncFont", LABEL_RESTORE_FONT}, {"_acquireLetterTexture", LABEL_RESTORE_ACQUIRE}, {"_releaseLetterTexture", LABEL_RESTORE_RELEASE}})

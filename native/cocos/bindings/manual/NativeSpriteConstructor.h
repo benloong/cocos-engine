@@ -11,7 +11,10 @@ bool installSpriteAtlasMethod(const se::Value &prototype, const se::Value &descr
                               bool (*raiseTypeError)(const char *), bool (*warnMissingAtlas)(unsigned));
 bool installSpriteMaterialSync(const se::Value &prototype, const se::Value &descriptors, bool (*raiseTypeError)(const char *));
 bool installSpriteMaterialRefresh(const se::Value &prototype, const se::Value &descriptors, bool (*raiseTypeError)(const char *));
+bool installSpriteRestoration(const se::Value &prototype, const se::Value &descriptors, const se::Value &home,
+                              const se::Value &getPrototype, bool (*raiseTypeError)(const char *));
 bool syncRendererMaterialViews(const se::Value &ownerSlot, bool (*raiseTypeError)(const char *));
+bool bindRendererMaterialViews(const se::Value &ownerSlot, bool (*raiseTypeError)(const char *));
 struct RendererColorViewTypes {
     se::Value color;
     se::Value base;

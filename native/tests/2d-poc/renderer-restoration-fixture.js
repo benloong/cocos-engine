@@ -62,6 +62,44 @@ function installRendererRestorationFixture(cc, mode) {
             call('sprite-default-' + results.length, () => cc.Sprite.prototype._restoreNativeProperties.apply(value, args));
             save('sprite-defaults');
         }
+        const wide = (1n << 207n) + 13n, coordinateToken = Symbol('fill coordinate');
+        const rawSprite = make(cc.Sprite);
+        Object.defineProperty(rawSprite, '_fillCenter', { get () {
+            trace.push('read-center');
+            return { get x () { throw Error('supplied coordinate should not be read'); }, get y () { trace.push('read-y'); return coordinateToken; } };
+        } });
+        Object.defineProperty(rawSprite, '_spriteFrame', { get () { trace.push('read-frame'); return wide; } });
+        call('sprite-raw-restoration', () => cc.Sprite.prototype._restoreNativeProperties.call(rawSprite, wide));
+        const centerCall = trace.find(entry => Array.isArray(entry) && entry[0] === 'setFillCenter');
+        const frameCall = trace.find(entry => Array.isArray(entry) && entry[0] === 'setFrame');
+        check(trace[0] === 'read-center' && trace[1] === 'read-y' &&
+            centerCall?.[1][0] === normalize(wide) && centerCall[1][1] === normalize(coordinateToken) &&
+            frameCall?.[1][0] === normalize(wide), 'restoration preserves raw frame and fill coordinates');
+        save('sprite-raw-restoration');
+
+        const materials = make(cc.Sprite);
+        let instanceReads = 0, customMaterial = null;
+        materials._materials.slice = function () {
+            trace.push('slice-shared');
+            return { length: 2, get 0() { throw Error('shared slot zero is covered by the custom material'); },
+                get 1() { trace.push('read-shared'); return coordinateToken; } };
+        };
+        materials._materialInstances.slice = function () {
+            trace.push('slice-instances');
+            return { length: 1, get 0() { trace.push('read-instance'); return instanceReads++ === 0 ? coordinateToken : wide; } };
+        };
+        Object.defineProperty(materials, '_customMaterial', { get () { trace.push('read-custom'); return customMaterial; } });
+        materials._native = {
+            setMaterial (value) { check(value === null, 'initial custom material'); trace.push('set-custom'); customMaterial = wide; },
+            setSharedMaterial (value, index) { check(value === coordinateToken && index === 1, 'original shared slot'); trace.push('set-shared'); },
+            writeMaterialSlot (shared, index, value) { check(shared === false && index === 0 && value === wide, 'reread instance slot'); trace.push('set-instance'); },
+            getSharedMaterialCount () { return 0; },
+            getMaterialInstanceCount () { return 0; },
+        };
+        call('ui-renderer-raw-material-restore', () => cc.UIRenderer.prototype._restoreNativeProperties.call(materials));
+        check(trace.join() === 'slice-shared,slice-instances,read-custom,set-custom,read-custom,read-shared,set-shared,read-instance,read-instance,set-instance',
+            'material restoration snapshots both lists before publishing and rereads the instance');
+        save('ui-renderer-raw-material-restore');
         for (const [name, hook] of [['Sprite', '_updateColor'], ['Sprite', '_bindFillCenter'], ['Sprite', '_syncFrame'], ['Label', '_updateColor'], ['Label', '_acquireLetterTexture'], ['RichText', '_syncFont']]) {
             const value = make(cc[name]), sentinel = Symbol('selected override');
             Object.defineProperty(value, hook, { get() { trace.push('select-override:' + hook); return function () { check(this === value, 'override receiver'); throw sentinel; }; } });
@@ -113,6 +151,15 @@ function installRendererRestorationFixture(cc, mode) {
                 const value = make(cc[name]); delete value.priority;
                 check(call(name + '-priority-super-get', () => descriptor.get.call(value)) === 23, 'dynamic super getter');
                 call(name + '-priority-super-set', () => descriptor.set.call(value, 13)); save(name + '-priority');
+                if (name === 'Sprite') {
+                    Object.defineProperty(parent, 'priority', { configurable: true, get () { return wide; },
+                        set (input) { check(this === value && input === coordinateToken, 'raw super setter argument'); trace.push('raw-super-set'); } });
+                    check(call('sprite-raw-priority-get', () => descriptor.get.call(value)) === wide, 'raw super priority getter');
+                    call('sprite-raw-priority-set', () => descriptor.set.call(value, coordinateToken));
+                    check(trace[0] === 'raw-super-set' && trace[1] === 'select:setPriority' &&
+                        trace[2]?.[1][0] === normalize(coordinateToken), 'priority writes to super before publishing the original value');
+                    save('sprite-raw-priority');
+                }
                 Object.defineProperty(parent, 'priority', { configurable: true, get() { throw raw; }, set() { throw raw; } });
                 check(attempt(name + '-priority-super-get-error', () => descriptor.get.call(value)).error === raw, 'super getter raw error');
                 check(attempt(name + '-priority-super-set-error', () => descriptor.set.call(value, 13)).error === raw, 'super setter raw error');

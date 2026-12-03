@@ -1229,10 +1229,19 @@ bool materialIndexBefore(double index, const Value &limit, bool &before) {
     return true;
 }
 
+bool selectSpriteBackendMethod(const Value &owner, const char *name, Value &backend, Value &method) {
+    return captureSpriteProperty(owner, "_native", backend) && selectSpriteMethod(backend, name, method);
+}
+
 bool captureBackendMaterialValue(const Value &owner, const char *name, const Value &args, Value &value) {
     Value backend, method;
-    return captureSpriteProperty(owner, "_native", backend) && selectSpriteMethod(backend, name, method) &&
-           captureSpritePublicCall(backend, method, args, value);
+    return selectSpriteBackendMethod(owner, name, backend, method) && captureSpritePublicCall(backend, method, args, value);
+}
+
+bool restoreSpriteBackendField(const Value &owner, const char *name, const char *field) {
+    Value backend, method, argument;
+    return selectSpriteBackendMethod(owner, name, backend, method) && captureSpriteProperty(owner, field, argument) &&
+           invokeSpritePublicMethod(backend, method, argument);
 }
 
 bool setMaterialViewField(const Value &owner, const char *view, const char *key, const Value &value) {
@@ -1333,6 +1342,48 @@ bool syncMaterialViews(const Value &owner) {
     return true;
 }
 
+bool copyMaterialSlots(const Value &owner, const char *name, Value &copy) {
+    Value source, slice;
+    return captureSpriteProperty(owner, name, source) && selectSpriteMethod(source, "slice", slice) &&
+           captureSpritePublicCall(source, slice, frame.emptyArguments, copy);
+}
+
+bool bindMaterialViews(const Value &owner) {
+    Value shared, instances, length, backend, method, material;
+    if (!copyMaterialSlots(owner, "_materials", shared) || !copyMaterialSlots(owner, "_materialInstances", instances) ||
+        !restoreSpriteBackendField(owner, "setMaterial", "_customMaterial")) return false;
+    for (double i = 0;; ++i) {
+        bool before = false;
+        if (!captureSpriteProperty(shared, "length", length) || !materialIndexBefore(i, length, before)) return false;
+        if (!before) break;
+        if (i == 0) {
+            bool custom = false;
+            if (!spritePropertyTruthy(owner, "_customMaterial", custom)) return false;
+            if (custom) continue;
+        }
+        const auto index = std::to_string(static_cast<uint64_t>(i));
+        se::HandleObject arguments(se::Object::createArrayObject(2));
+        if (!arguments || !selectSpriteBackendMethod(owner, "setSharedMaterial", backend, method) ||
+            !captureSpriteProperty(shared, index.c_str(), material) || !copySpriteValue(material, "0", Value(arguments), "0") ||
+            !arguments->defineOwnProperty("1", Value(i)) || !invokeSpritePublicMethod(backend, method, Value(arguments))) return false;
+    }
+    for (double i = 0;; ++i) {
+        bool before = false;
+        if (!captureSpriteProperty(instances, "length", length) || !materialIndexBefore(i, length, before)) return false;
+        if (!before) break;
+        const auto index = std::to_string(static_cast<uint64_t>(i));
+        bool present = false;
+        if (!spritePropertyTruthy(instances, index.c_str(), present)) return false;
+        if (!present) continue;
+        se::HandleObject arguments(se::Object::createArrayObject(3));
+        if (!arguments || !selectSpriteBackendMethod(owner, "writeMaterialSlot", backend, method) ||
+            !captureSpriteProperty(instances, index.c_str(), material) || !arguments->defineOwnProperty("0", Value(false)) ||
+            !arguments->defineOwnProperty("1", Value(i)) || !copySpriteValue(material, "0", Value(arguments), "2") ||
+            !invokeSpritePublicMethod(backend, method, Value(arguments))) return false;
+    }
+    return syncMaterialViews(owner);
+}
+
 bool syncSpriteMaterial(se::State &state) {
     const auto &args = state.args();
     if (args.size() != 3 || !args[2].isObject()) return false;
@@ -1356,6 +1407,44 @@ bool syncSpriteMaterial(se::State &state) {
     return syncMaterialViews(owner);
 }
 SE_BIND_FUNC(syncSpriteMaterial)
+
+bool invokeSpriteHook(const Value &owner, const char *name) {
+    Value method;
+    return selectSpriteMethod(owner, name, method) && invokeSpritePublicMethod(owner, method, frame.emptyArguments);
+}
+
+bool restoreSpriteColor(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 3 || !args[2].isObject()) return false;
+    Value owner, backend, method;
+    bool hasBackend = false;
+    if (!captureSpriteReceiver(args[2], owner) || !spritePropertyTruthy(owner, "_native", hasBackend)) return false;
+    if (!hasBackend) return true;
+    se::HandleObject channels(se::Object::createArrayObject(4));
+    if (!channels || !selectSpriteBackendMethod(owner, "setColorRGBA", backend, method)) return false;
+    uint32_t index = 0;
+    for (const char *channel : {"r", "g", "b", "a"}) {
+        Value color, value;
+        const auto key = std::to_string(index++);
+        if (!captureSpriteProperty(owner, "_color", color) || !captureSpriteProperty(color, channel, value) ||
+            !copySpriteValue(value, "0", Value(channels), key.c_str())) return false;
+    }
+    return invokeSpritePublicMethod(backend, method, Value(channels));
+}
+SE_BIND_FUNC(restoreSpriteColor)
+
+bool restoreSpriteFrame(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 3 || !args[2].isObject()) return false;
+    Value owner, frameValue, backend, method;
+    bool hasBackend = false, hasFrame = false;
+    if (!captureSpriteReceiver(args[2], owner) || !spritePropertyTruthy(owner, "_native", hasBackend)) return false;
+    if (!hasBackend) return true;
+    return captureSpriteProperty(owner, "_spriteFrame", frameValue) && spriteSlotTruthy(frameValue, hasFrame) &&
+           selectSpriteBackendMethod(owner, hasFrame ? "setFrame" : "clearFrame", backend, method) &&
+           invokeSpritePublicMethod(backend, method, hasFrame ? frameValue : frame.emptyArguments);
+}
+SE_BIND_FUNC(restoreSpriteFrame)
 
 uint32_t colorBitsToUint32(double number) {
     constexpr double RANGE = 4294967296.0;
@@ -1469,7 +1558,7 @@ bool detachColorView(const Value &bindings, const Value &binding, const Value &c
     return selectSpriteMethod(bindings, "delete", method) && invokeSpritePublicMethod(bindings, method, color);
 }
 
-bool copyColorArgument(const Value &source, uint32_t index, const Value &target, const char *name) {
+bool copySpriteArgument(const Value &source, uint32_t index, const Value &target, const char *name) {
     uint32_t count = 0;
     if (!source.toObject()->getArrayLength(&count)) return false;
     if (index >= count) return target.toObject()->defineOwnProperty(name, Value::Undefined);
@@ -1477,10 +1566,73 @@ bool copyColorArgument(const Value &source, uint32_t index, const Value &target,
     return copySpriteValue(source, key.c_str(), target, name);
 }
 
+bool captureRestoreCoordinate(const Value &owner, const Value &arguments, uint32_t index, const char *name, Value &coordinate) {
+    se::HandleObject slot(se::Object::createArrayObject(1));
+    Value value;
+    if (!slot || !copySpriteArgument(arguments, index, Value(slot), "0") || !slot->getArrayElement(0, &value)) return false;
+    bool missing = false;
+    if (value.isUndefined() && !spriteValueIsNullish(Value(slot), value, missing)) return false;
+    if (!missing) {
+        coordinate.setObject(slot, true);
+        return true;
+    }
+    Value center;
+    return captureSpriteProperty(owner, "_fillCenter", center) && captureSpriteProperty(center, name, coordinate);
+}
+
+bool restoreSpriteNativeProperties(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 3 || !args[2].isObject()) return false;
+    Value owner, arguments, x, y, backend, method;
+    if (!captureSpriteReceiver(args[2], owner) || !args[2].toObject()->getArrayElement(2, &arguments) ||
+        !captureRestoreCoordinate(owner, arguments, 0, "x", x) || !captureRestoreCoordinate(owner, arguments, 1, "y", y) ||
+        !invokeSpriteHook(owner, "_updateColor") || !bindMaterialViews(owner)) return false;
+    for (const auto &field : {std::pair{"setTrim", "_isTrimmedMode"}, std::pair{"setGrayscale", "_useGrayscale"},
+                              std::pair{"setType", "_type"}, std::pair{"setFillType", "_fillType"},
+                              std::pair{"setFillStart", "_fillStart"}, std::pair{"setFillRange", "_fillRange"}}) {
+        if (!restoreSpriteBackendField(owner, field.first, field.second)) return false;
+    }
+    se::HandleObject coordinates(se::Object::createArrayObject(2));
+    if (!coordinates || !selectSpriteBackendMethod(owner, "setFillCenter", backend, method) ||
+        !copySpriteValue(x, "0", Value(coordinates), "0") || !copySpriteValue(y, "0", Value(coordinates), "1") ||
+        !invokeSpritePublicMethod(backend, method, Value(coordinates)) || !invokeSpriteHook(owner, "_bindFillCenter")) return false;
+    for (const auto &field : {std::pair{"setSizeMode", "_sizeMode"}, std::pair{"setSrcBlendFactor", "_srcBlendFactor"},
+                              std::pair{"setDstBlendFactor", "_dstBlendFactor"}, std::pair{"setPriority", "priority"}}) {
+        if (!restoreSpriteBackendField(owner, field.first, field.second)) return false;
+    }
+    return invokeSpriteHook(owner, "_syncFrame");
+}
+SE_BIND_FUNC(restoreSpriteNativeProperties)
+
+bool accessSpritePriority(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 6 || !args[5].isObject()) return false;
+    const bool write = args[2].toBoolean();
+    const auto &invocation = args[5];
+    Value parent, owner;
+    se::HandleObject reflectArgs(se::Object::createArrayObject(write ? 4 : 3));
+    if (!reflectArgs || !args[1].toObject()->call({args[0]}, nullptr, &parent) || !captureSpriteReceiver(invocation, owner) ||
+        !reflectArgs->defineOwnProperty("0", parent) || !reflectArgs->defineOwnProperty("1", Value("priority"))) return false;
+    if (!write) {
+        return copySpriteValue(owner, "0", Value(reflectArgs), "2") &&
+               frame.array.toObject()->call({frame.get, Value::Undefined, Value(reflectArgs)}, nullptr, &state.rval());
+    }
+    Value first, written, backend, method;
+    bool absent = false;
+    if (!firstSpriteArgument(invocation, first) || !copySpriteValue(first, "0", Value(reflectArgs), "2") ||
+        !copySpriteValue(owner, "0", Value(reflectArgs), "3") ||
+        !spriteAccessors.apply.toObject()->call({facade.set, Value::Undefined, Value(reflectArgs)}, nullptr, &written)) return false;
+    if (!written.toBoolean()) return raiseSpriteTypeError("Readonly renderer priority", spriteAccessors.raisePublicTypeError);
+    if (!captureSpriteProperty(owner, "_native", backend) || !spriteSlotIsNullish(backend, absent)) return false;
+    return (absent || (selectSpriteMethod(backend, "setPriority", method) && invokeSpritePublicMethod(backend, method, first))) &&
+           projectSlotValue(frame.get, frame.undefinedArgument, state.rval());
+}
+SE_BIND_FUNC(accessSpritePriority)
+
 bool isExactColorKey(const Value &arguments, const Value &key, bool &matches) {
     se::HandleObject pair(se::Object::createArrayObject(2));
     Value same;
-    if (!pair || !pair->defineOwnProperty("0", key) || !copyColorArgument(arguments, 1, Value(pair), "1") ||
+    if (!pair || !pair->defineOwnProperty("0", key) || !copySpriteArgument(arguments, 1, Value(pair), "1") ||
         !spriteAccessors.apply.toObject()->call({spriteAccessors.sameValue, Value::Undefined, Value(pair)}, nullptr, &same)) return false;
     matches = same.toBoolean();
     return true;
@@ -1523,7 +1675,7 @@ SE_BIND_FUNC(invokeColorByteMethod)
 bool applyColorByteTrap(se::State &state);
 SE_BIND_FUNC(applyColorByteTrap)
 
-bool createColorProjectingCallback(decltype(_SE(invokeColorByteMethod)) callback, const se::ValueArray &captures,
+bool createSpriteProjectedCallback(decltype(_SE(invokeColorByteMethod)) callback, const se::ValueArray &captures,
                                    const char *name, uint32_t length, Value &result) {
     Value traps, method, bound, handler;
     if (!facade.create.toObject()->call({Value::Null}, nullptr, &traps) || !traps.toObject()->defineFunction("apply", callback) ||
@@ -1584,15 +1736,15 @@ bool applyColorByteTrap(se::State &state) {
         !applyColorByteIndex(arguments, selected, binding, write, state.rval(), handled)) return false;
     if (handled) return true;
     se::HandleObject reflectArgs(se::Object::createArrayObject(write ? 4 : 3));
-    if (!reflectArgs || !copyColorArgument(arguments, 0, Value(reflectArgs), "0") ||
-        !copyColorArgument(arguments, 1, Value(reflectArgs), "1")) return false;
+    if (!reflectArgs || !copySpriteArgument(arguments, 0, Value(reflectArgs), "0") ||
+        !copySpriteArgument(arguments, 1, Value(reflectArgs), "1")) return false;
     if (write) {
         bool written = false;
-        return copyColorArgument(arguments, 2, Value(reflectArgs), "2") && copyColorArgument(arguments, 0, Value(reflectArgs), "3") &&
+        return copySpriteArgument(arguments, 2, Value(reflectArgs), "2") && copySpriteArgument(arguments, 0, Value(reflectArgs), "3") &&
                captureSpritePublicCall(reflect, selected, Value(reflectArgs), result) && spriteSlotTruthy(result, written) &&
                (!written || publishColorChannels(binding)) && projectSlotValue(frame.get, result, state.rval());
     }
-    if (!copyColorArgument(arguments, 0, Value(reflectArgs), "2") ||
+    if (!copySpriteArgument(arguments, 0, Value(reflectArgs), "2") ||
         !captureSpritePublicCall(reflect, selected, Value(reflectArgs), result)) return false;
     Value method, property;
     if (!result.toObject()->getArrayElement(0, &method) || !reflectArgs->getArrayElement(1, &property)) return false;
@@ -1608,11 +1760,11 @@ bool applyColorByteTrap(se::State &state) {
     se::HandleObject metadata(se::Object::createPlainObject());
     se::HandleObject wrapped(se::Object::createArrayObject(1));
     Value target, function;
-    return name && metadata && wrapped && copyColorArgument(arguments, 1, Value(name), "0") &&
+    return name && metadata && wrapped && copySpriteArgument(arguments, 1, Value(name), "0") &&
            reflectArgs->getArrayElement(0, &target) && metadata->defineOwnProperty("target", target) &&
            metadata->defineOwnProperty("method", method) && metadata->defineOwnProperty("property", Value(name)) &&
            metadata->defineOwnProperty("box", args[1]) &&
-           createColorProjectingCallback(_SE(invokeColorByteMethod), {Value::Undefined, binding, Value(metadata)}, "", 0, function) &&
+           createSpriteProjectedCallback(_SE(invokeColorByteMethod), {Value::Undefined, binding, Value(metadata)}, "", 0, function) &&
            wrapped->defineOwnProperty("0", function) && projectSlotValue(frame.get, Value(wrapped), state.rval());
 }
 
@@ -1655,8 +1807,8 @@ bool createNativeColorView(const Value &owner, Value &view) {
         !copySpriteValue(owner, "0", Value(binding), "owner") || !binding->defineOwnProperty("bytes", bytes) ||
         !bindingSlot->defineOwnProperty("0", Value(binding)) || !boxSlot->defineOwnProperty("0", Value(box)) ||
         !global.toObject()->getProperty("Proxy", &proxyType) ||
-        !createColorProjectingCallback(_SE(applyColorByteTrap), {Value::Undefined, Value(bindingSlot), Value(boxSlot), Value(false)}, "get", 2, get) ||
-        !createColorProjectingCallback(_SE(applyColorByteTrap), {Value::Undefined, Value(bindingSlot), Value(boxSlot), Value(true)}, "set", 3, set) ||
+        !createSpriteProjectedCallback(_SE(applyColorByteTrap), {Value::Undefined, Value(bindingSlot), Value(boxSlot), Value(false)}, "get", 2, get) ||
+        !createSpriteProjectedCallback(_SE(applyColorByteTrap), {Value::Undefined, Value(bindingSlot), Value(boxSlot), Value(true)}, "set", 3, set) ||
         !handler->defineOwnProperty("get", get) || !handler->defineOwnProperty("set", set) ||
         !arguments->defineOwnProperty("0", bytes) || !arguments->defineOwnProperty("1", Value(handler)) ||
         !facade.construct.toObject()->call({proxyType, Value(arguments), proxyType}, nullptr, &proxy) ||
@@ -2020,9 +2172,27 @@ bool installSpriteMaterialRefresh(const Value &prototype, const Value &descripto
                                      Value::Undefined, raiseTypeError);
 }
 
+bool installSpriteRestoration(const Value &prototype, const Value &descriptors, const Value &home, const Value &getPrototype,
+                              bool (*raiseTypeError)(const char *)) {
+    spriteAccessors.raisePublicTypeError = raiseTypeError;
+    if (home.isObject() && !installSpriteAccessorPair(prototype, descriptors, "priority", [&](bool getter, Value &accessor) {
+            return createSpriteProjectedCallback(_SE(accessSpritePriority), {Value::Undefined, home, getPrototype, Value(!getter)},
+                                                 getter ? "get priority" : "set priority", getter ? 0 : 1, accessor);
+        })) return false;
+    return installSpritePublicMethod(prototype, descriptors, "_restoreNativeProperties", _SE(restoreSpriteNativeProperties),
+                                     Value::Undefined, raiseTypeError) &&
+           installSpritePublicMethod(prototype, descriptors, "_updateColor", _SE(restoreSpriteColor), Value::Undefined, raiseTypeError) &&
+           installSpritePublicMethod(prototype, descriptors, "_syncFrame", _SE(restoreSpriteFrame), Value::Undefined, raiseTypeError);
+}
+
 bool syncRendererMaterialViews(const Value &ownerSlot, bool (*raiseTypeError)(const char *)) {
     spriteAccessors.raisePublicTypeError = raiseTypeError;
     return syncMaterialViews(ownerSlot);
+}
+
+bool bindRendererMaterialViews(const Value &ownerSlot, bool (*raiseTypeError)(const char *)) {
+    spriteAccessors.raisePublicTypeError = raiseTypeError;
+    return bindMaterialViews(ownerSlot);
 }
 
 bool configureRendererColorViews(const RendererColorViewTypes &types, const Value &bindings, const Value &writes,
