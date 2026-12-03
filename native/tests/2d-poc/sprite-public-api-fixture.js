@@ -134,6 +134,41 @@ function installSpritePublicAPIFixture(cc, mode) {
             } finally { globalThis.Math = actualMath; }
             save(name + '-clamp-failure');
         }
+
+        const range = Object.getOwnPropertyDescriptor(proto, 'fillRange');
+        const savedMath = Object.getOwnPropertyDescriptor(globalThis, 'Math');
+        const rawRange = { _native: { setFillRange (value) { check(value === wide, 'backend receives the raw clamped value'); trace.push('backend'); } } };
+        const mockMath = {
+            max (lower, value) { check(this === mockMath && lower === -1 && value === wide, 'max receives the original value'); trace.push('max'); return receiver; },
+            min (upper, value) { check(this === mockMath && upper === 1 && value === receiver, 'min receives the raw max result'); trace.push('min'); return wide; },
+        };
+        try {
+            Object.defineProperty(globalThis, 'Math', { configurable: true, value: mockMath });
+            call('clamp-raw-math-results', () => range.set.call(rawRange, wide));
+        } finally {
+            Object.defineProperty(globalThis, 'Math', savedMath);
+        }
+        check(rawRange._fillRange === wide && trace.join() === 'max,min,backend', 'raw clamp result is stored and sent to the backend');
+        save('clamp-raw-math-results');
+
+        const missingMath = attempt('clamp-missing-Math', () => {
+            try {
+                delete globalThis.Math;
+                return range.set.call(rawRange, 0.25);
+            } finally {
+                Object.defineProperty(globalThis, 'Math', savedMath);
+            }
+        });
+        check(missingMath.error instanceof ReferenceError && missingMath.error.message === 'Math is not defined' && rawRange._fillRange === wide,
+            'missing Math stops the write with the original ReferenceError');
+
+        const invalidRangeBackend = { _native: { get setFillRange () { trace.push('select-invalid'); return false; } },
+            get _fillRange () { trace.push('reread'); throw raw; },
+            set _fillRange (value) { check(value === 0.25, 'range is clamped before the backend lookup'); trace.push('write'); },
+        };
+        check(attempt('clamp-reread-before-call-check', () => range.set.call(invalidRangeBackend, 0.25)).error === raw &&
+            trace.join() === 'write,select-invalid,reread', 'the field reread precedes rejection of a noncallable backend');
+        save('clamp-reread-before-call-check');
         const frame = Object.getOwnPropertyDescriptor(proto, 'spriteFrame'), frameOwner = { _spriteFrame: token,
             _syncFrame() { trace.push('frame-sync'); }, get node() { throw Error('Release must not emit editor event'); } };
         call('frame-same', () => frame.set.call(frameOwner, token));

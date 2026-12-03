@@ -35,6 +35,7 @@ struct SpriteAccessors {
     Value centerGet;
     Value centerSet;
     bool (*raisePublicTypeError)(const char *){nullptr};
+    bool (*missingMath)(){nullptr};
 };
 
 SpriteAccessors spriteAccessors;
@@ -61,6 +62,7 @@ struct SpriteFacade {
     Value construct;
     Value names;
     Value hasOwn;
+    Value has;
     Value set;
     Value apply;
     Value projection;
@@ -186,6 +188,7 @@ bool initializeSpriteFacade(const Value &object, const Value &reflect, const Val
     return object.toObject()->getProperty("getOwnPropertyNames", &facade.names) &&
            object.toObject()->getProperty("prototype", &prototype) &&
            prototype.toObject()->getProperty("hasOwnProperty", &facade.hasOwn) &&
+           reflect.toObject()->getProperty("has", &facade.has) &&
            reflect.toObject()->getProperty("set", &facade.set) &&
            spriteAccessors.bind.toObject()->getProperty("apply", &facade.apply) &&
            create.toObject()->call({Value::Null}, nullptr, &callbacks) &&
@@ -893,6 +896,22 @@ bool invokeSpritePublicMethod(const Value &owner, const Value &method, const Val
     return makeSpriteMethodCall(owner, method, arguments, call, spriteAccessors.raisePublicTypeError) && invokeSpriteMethod(call);
 }
 
+bool captureSpritePublicCall(const Value &owner, const Value &method, const Value &arguments, Value &result) {
+    if (!method.isObject() || !method.toObject()->isFunction()) {
+        return raiseSpriteTypeError("Node runtime method is not callable", spriteAccessors.raisePublicTypeError);
+    }
+    Value receiver, invoke;
+    if (!owner.toObject()->getArrayElement(0, &receiver)) return false;
+    if (receiver.isObject()) {
+        if (!spriteAccessors.bind.toObject()->call({Value::Undefined, method, receiver, arguments}, spriteAccessors.apply.toObject(), &invoke)) return false;
+    } else {
+        Value call;
+        if (!makeSpriteMethodCall(owner, method, arguments, call, spriteAccessors.raisePublicTypeError) ||
+            !spriteAccessors.bind.toObject()->call({Value::Undefined, spriteAccessors.apply, Value::Undefined, call}, spriteAccessors.apply.toObject(), &invoke)) return false;
+    }
+    return frame.capture.toObject()->call({invoke}, nullptr, &result);
+}
+
 bool writeSpriteField(const Value &owner, const char *field, const Value &value, bool (*raise)(const char *) = nullptr) {
     Value receiver, input, result;
     if (!owner.toObject()->getArrayElement(0, &receiver) || !value.toObject()->getArrayElement(0, &input)) return false;
@@ -1024,19 +1043,62 @@ bool writeSpritePublicFrame(se::State &state) {
 }
 SE_BIND_FUNC(writeSpritePublicFrame)
 
+bool captureSpriteMath(Value &result) {
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    const Value name("Math");
+    Value present, reader;
+    if (!facade.has.toObject()->call({global, name}, nullptr, &present)) return false;
+    if (!present.toBoolean()) return spriteAccessors.missingMath();
+    return spriteAccessors.bind.toObject()->call({Value::Undefined, global, name}, frame.get.toObject(), &reader) &&
+           frame.capture.toObject()->call({reader}, nullptr, &result);
+}
+
+bool writeSpriteClampedField(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 6 || !args[0].isString() || !args[1].isString() || !args[2].isNumber() || !args[5].isObject()) return false;
+    const auto &invocation = args[5];
+    const auto &field = args[0].toString();
+    Value owner, input, outer, inner, min, max, floor, clamped;
+    se::HandleObject maxArgs(se::Object::createArrayObject(2));
+    se::HandleObject minArgs(se::Object::createArrayObject(2));
+    // Select min before resolving Math again for max. Callability of min
+    // is checked only after max has run.
+    if (!maxArgs || !minArgs || !captureSpriteReceiver(invocation, owner) || !firstSpriteArgument(invocation, input) ||
+        !captureSpriteMath(outer) || !selectSpriteMethod(outer, "min", min) ||
+        !captureSpriteMath(inner) || !selectSpriteMethod(inner, "max", max) ||
+        !maxArgs->defineOwnProperty("0", args[2]) || !copySpriteValue(input, "0", Value(maxArgs), "1") ||
+        !captureSpritePublicCall(inner, max, Value(maxArgs), floor) ||
+        !minArgs->defineOwnProperty("0", Value(1)) || !copySpriteValue(floor, "0", Value(minArgs), "1") ||
+        !captureSpritePublicCall(outer, min, Value(minArgs), clamped) ||
+        !writeSpriteField(owner, field.c_str(), clamped, spriteAccessors.raisePublicTypeError)) return false;
+
+    Value backend, receiver, method, current;
+    bool absent = false;
+    if (!captureSpriteProperty(owner, "_native", backend) || !backend.toObject()->getArrayElement(0, &receiver) ||
+        !spriteValueIsNullish(backend, receiver, absent)) return false;
+    return absent || (selectSpriteMethod(backend, args[1].toString().c_str(), method) &&
+                      captureSpriteProperty(owner, field.c_str(), current) && invokeSpritePublicMethod(backend, method, current));
+}
+SE_BIND_FUNC(writeSpriteClampedField)
+
 bool createSpritePublicFieldAccessor(const Value &metadata, const char *name, const char *field, const char *backend, bool getter, Value &result) {
     Value reader, callback, bound, handler;
     const auto &target = getter ? spriteAccessors.getterTarget : spriteAccessors.setterTarget;
     auto action = getter ? _SE(readSpritePublicField) : _SE(writeSpritePublicField);
     se::ValueArray boundArgs{Value::Undefined, Value(field)};
     if (!getter) {
-        if (std::string(field) == "_spriteFrame") {
+        const std::string member(field);
+        if (member == "_spriteFrame") {
             se::HandleObject setup(se::Object::createArrayObject(1));
             if (!setup || !setup->defineOwnProperty("0", metadata)) return false;
             boundArgs[1].setObject(setup, true);
             action = _SE(writeSpritePublicFrame);
         } else {
             boundArgs.emplace_back(backend);
+            if (member == "_fillStart" || member == "_fillRange") {
+                boundArgs.emplace_back(member == "_fillRange" ? -1 : 0);
+                action = _SE(writeSpriteClampedField);
+            }
         }
     }
     if (!facade.create.toObject()->call({Value::Null}, nullptr, &reader) ||
@@ -1220,7 +1282,7 @@ bool captureSpriteDescriptorMember(const Value &descriptor, const char *name, Va
 } // namespace
 
 bool installSpriteFieldAccessors(const Value &prototype, const Value &descriptors, const Value &metadata, const char *name, const char *field,
-                                 const char *backend, bool (*raiseTypeError)(const char *)) {
+                                 const char *backend, bool (*raiseTypeError)(const char *), bool (*missingMath)()) {
     const Value key(name);
     Value expected, current, oldGetter, getter, configurable;
     if (!frame.get.toObject()->call({descriptors, key}, nullptr, &expected)) return false;
@@ -1234,6 +1296,7 @@ bool installSpriteFieldAccessors(const Value &prototype, const Value &descriptor
     if (!same || !configurable.toBoolean()) return true;
 
     spriteAccessors.raisePublicTypeError = raiseTypeError;
+    spriteAccessors.missingMath = missingMath;
     Value replacement, oldSetter, setter, installed;
     if (!createSpritePublicFieldAccessor(metadata, name, field, backend, true, replacement) ||
         !current.toObject()->defineOwnProperty("get", replacement) || !captureSpriteDescriptorMember(expected, "set", oldSetter)) return false;

@@ -162,7 +162,6 @@ enum Method { FIELD,
               VEC3_STATIC_OPERATION,
               VEC3_INTERPOLATION,
               SPRITE_PUBLIC_GET,
-              SPRITE_PUBLIC_CLAMP_SET,
               SPRITE_PUBLIC_ATLAS,
               SPRITE_PUBLIC_MATERIAL_SET,
               SPRITE_PUBLIC_MATERIAL_SYNC,
@@ -7374,8 +7373,8 @@ bool installRendererRestoration(Value prototype, Value descriptors, Value type, 
     return true;
 }
 bool spritePublicCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
-    Value setup, field, backend, value, native, method, ignored;
-    if (!data->Get(context(), 1).ToLocal(&setup) || !data->Get(context(), 2).ToLocal(&field) || !data->Get(context(), 3).ToLocal(&backend)) return false;
+    Value setup, field, value, native, method, ignored;
+    if (!data->Get(context(), 1).ToLocal(&setup) || !data->Get(context(), 2).ToLocal(&field)) return false;
     const Value input = arguments.empty() ? undefined() : arguments[0];
     result = undefined();
     if (kind == SPRITE_PUBLIC_GET) return get(receiver, field, result);
@@ -7403,10 +7402,7 @@ bool spritePublicCall(Method kind, Object data, Value receiver, const Arguments&
         if (!get(receiver, "_native", native)) return false;
         return native->IsNullOrUndefined() || dynamic(native, "refreshMaterial", {}, ignored);
     }
-    Value outer, inner, min, max, lower;
-    if (!assetGlobal("Math", outer) || !get(outer, "min", min) || !assetGlobal("Math", inner) || !get(inner, "max", max) || !data->Get(context(), 4).ToLocal(&lower) || !call(max, inner, {lower, input}, value) || !call(min, outer, {v8::Integer::New(isolate(), 1), value}, value) || !set(receiver, field, value) || !get(receiver, "_native", native)) return false;
-    if (native->IsNullOrUndefined()) return true;
-    return get(native, backend, method) && get(receiver, field, value) && call(method, native, {value}, ignored);
+    return false;
 }
 bool installSpritePublic(Object prototype, Object descriptors, Value setup) {
     se::Value owner, snapshot, metadata;
@@ -7424,8 +7420,8 @@ bool installSpritePublic(Object prototype, Object descriptors, Value setup) {
         {"grayscale", "_useGrayscale", "setGrayscale", NO_SETTER},
         {"type", "_type", "setType", NO_SETTER},
         {"fillType", "_fillType", "setFillType", NO_SETTER},
-        {"fillStart", "_fillStart", "setFillStart", SPRITE_PUBLIC_CLAMP_SET},
-        {"fillRange", "_fillRange", "setFillRange", SPRITE_PUBLIC_CLAMP_SET},
+        {"fillStart", "_fillStart", "setFillStart", NO_SETTER},
+        {"fillRange", "_fillRange", "setFillRange", NO_SETTER},
         {"sizeMode", "_sizeMode", "setSizeMode", NO_SETTER},
         {"srcBlendFactor", "_srcBlendFactor", "setSrcBlendFactor", NO_SETTER},
         {"dstBlendFactor", "_dstBlendFactor", "setDstBlendFactor", NO_SETTER},
@@ -7434,11 +7430,13 @@ bool installSpritePublic(Object prototype, Object descriptors, Value setup) {
         {"customMaterial", "_customMaterial", "", SPRITE_PUBLIC_MATERIAL_SET}};
     for (const auto& entry : fields) {
         if (entry.setter == NO_SETTER) {
-            if (!cc::bindings::installSpriteFieldAccessors(owner, snapshot, metadata, entry.name, entry.field, entry.backend, fail)) return false;
+            if (!cc::bindings::installSpriteFieldAccessors(owner, snapshot, metadata, entry.name, entry.field, entry.backend, fail, [] {
+                    isolate()->ThrowException(v8::Exception::ReferenceError(key("Math is not defined")));
+                    return false;
+                })) return false;
             continue;
         }
-        const auto lower = v8::Integer::New(isolate(), std::string(entry.name) == "fillRange" ? -1 : 0);
-        if (!installMember(prototype, descriptors, entry.name, SPRITE_PUBLIC_GET, 0, true, entry.setter, {setup, key(entry.field), key(entry.backend), lower}, true, true)) return false;
+        if (!installMember(prototype, descriptors, entry.name, SPRITE_PUBLIC_GET, 0, true, entry.setter, {setup, key(entry.field)}, true, true)) return false;
     }
     for (const auto& entry : {std::pair<const char*, Method>{"changeSpriteFrameFromAtlas", SPRITE_PUBLIC_ATLAS}, {"_syncMaterial", SPRITE_PUBLIC_MATERIAL_SYNC}, {"changeMaterialForDefine", SPRITE_PUBLIC_REFRESH}})
         if (!installMember(prototype, descriptors, entry.first, entry.second, entry.second == SPRITE_PUBLIC_ATLAS ? 1 : 0, false, NO_SETTER, {setup, undefined(), undefined()}, true, true)) return false;
