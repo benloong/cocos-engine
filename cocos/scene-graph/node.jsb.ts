@@ -800,6 +800,13 @@ const queryIntrinsics = {
         return Function.prototype[Symbol.hasInstance].call(type, slot[0]);
     },
 };
+function bindListQuery (
+    generated: (intrinsics: object, input: unknown, type: unknown, output: Component[]) => void, intrinsics: object,
+): (input: unknown, type: unknown, output: Component[]) => void {
+    const query = generated.bind(null, intrinsics);
+    Object.defineProperties(query, { name: { value: '' }, length: { value: 3 } });
+    return query;
+}
 const findComponentSlot = typeof generatedFirstComponent === 'function' ? generatedFirstComponent.bind(null, queryIntrinsics)
     : hasGeneratedFindComponents && generatedFindComponents.bind(null, { ...queryIntrinsics, first: true });
 if (findComponentSlot) {
@@ -808,7 +815,7 @@ if (findComponentSlot) {
         return slot === null ? null : slot[0];
     };
 }
-NodeCls._findComponents = hasGeneratedFindComponents ? generatedFindComponents.bind(null, queryIntrinsics) : function (node, constructor, components) {
+NodeCls._findComponents = hasGeneratedFindComponents ? bindListQuery(generatedFindComponents, queryIntrinsics) : function (node, constructor, components) {
     const cls = constructor;
     const comps = node._components;
     if (cls._sealed) {
@@ -864,7 +871,7 @@ NodeCls._findChildComponent = findChildSlot ? function (children, type) {
     return null;
 };
 
-NodeCls._findChildComponents = findChildSlot ? generatedChildQuery.bind(null, childQueryIntrinsics) : function (children, constructor, components) {
+NodeCls._findChildComponents = findChildSlot ? bindListQuery(generatedChildQuery, childQueryIntrinsics) : function (children, constructor, components) {
     for (let i = 0; i < children.length; ++i) {
         const node = children[i];
         NodeCls._findComponents(node, constructor, components);

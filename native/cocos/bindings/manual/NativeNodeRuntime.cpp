@@ -11675,7 +11675,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
             }
         }
         if (kind == GET_CHILD_COMPONENT || kind == GET_CHILD_COMPONENTS) {
-            if (!get(js(viewNodeClass), many ? "_findChildComponents" : "_findChildComponent", method) || !get(receiver, "_children", other) || !call(method, js(viewNodeClass), many ? Arguments{other, type, output} : Arguments{other, type}, value)) return false;
+            if (!get(js(viewNodeClass), many ? "_findChildComponents" : "_findChildComponent", method) || !get(receiver, many ? "children" : "_children", other) || !call(method, js(viewNodeClass), many ? Arguments{other, type, output} : Arguments{other, type}, value)) return false;
             if (!many) result = value;
         }
         return true;

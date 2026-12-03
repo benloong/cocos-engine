@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 
-const [build, nativeResults, webResults] = process.argv.slice(2);
+const [build, nativeResults, webResults, previousSurface, currentSurface] = process.argv.slice(2);
 assert.ok(build && nativeResults && webResults, 'Expected a player build directory, Native results.json and Web results.json');
 const auto = path.join(build, 'generated/cocos/bindings/auto');
 const generated = fs.readFileSync(path.join(auto, 'jsb_2d_auto.cpp'), 'utf8');
@@ -86,9 +86,35 @@ assert.deepEqual(scriptConstruction.trace, [
     ['construct', true, 0], ['constructor', true, 0],
 ]);
 assert.deepEqual(scriptConstruction.states, { original: true, afterFailure: 0, owner: true, same: true });
+const instanceCheck = observed(native, 'generated-component-instance-check');
+assert.equal(instanceCheck.process.exitCode, 0);
+for (const [type, count] of [['sprite', 1], ['user', 0]]) {
+    assert.deepEqual(instanceCheck.states[type], { thrown: true, rejected: true, afterThrow: count, afterReject: count, mounted: true });
+    assert.deepEqual(instanceCheck.trace.filter(entry => entry[0] === type), [
+        [type, 'get'], [type, 'throw', true, 1, true],
+        [type, 'get'], [type, 'reject', true, 1, true],
+        [type, 'get'], [type, 'retry', true, 1, true],
+    ]);
+}
+let surface;
+if (previousSurface || currentSurface) {
+    const readSurface = file => {
+        const report = JSON.parse(fs.readFileSync(file));
+        assert.ok(report.completed && !report.executionFailed);
+        const sample = observed(report, 'node-query-surface');
+        const log = fs.readFileSync(sample.process.log, 'utf8');
+        const keys = [...log.matchAll(/R3_NODE_PROPERTY (\[[^\r\n]*\])/g)].map(match => JSON.parse(match[1]));
+        assert.ok(keys.some(([scope, key]) => scope === 'prototype' && key === 'getComponent'));
+        return { keys, states: sample.states };
+    };
+    const before = readSurface(previousSurface);
+    const after = readSurface(currentSurface);
+    assert.deepEqual(after, before);
+    surface = { properties: after.keys.length, keysSHA256: sha256(JSON.stringify(after.keys)), states: after.states };
+}
 console.log(JSON.stringify({
     source: native.sourceCommit, player: native.player.sha256, nativeSdk: native.engine.sha256, webSdk: web.engine.sha256,
     fixture: native.fixture.sha256, generated2d: sha256(generated), generatedScene: sha256(scene),
     methods, trace: mixed.trace, mixed: mixed.states, construction: construction.states,
-    scriptConstruction: scriptConstruction.states,
+    scriptConstruction: scriptConstruction.states, instanceCheck: instanceCheck.states, surface,
 }, null, 2));
