@@ -106,6 +106,8 @@ struct FlagAccessors {
     se::Value weakSet;
     const ComponentStateOperations *stateOperations{nullptr};
     bool (*throwScriptValue)(const se::Value &){nullptr};
+    CompileFieldDestructor compileFieldDestructor{nullptr};
+    bool (*raiseFieldTypeError)(const char *){nullptr};
     bool (*raiseFlagTypeError)(const char *){nullptr};
     const se::Value *helperState{nullptr};
     const se::Value *helperClassOperations{nullptr};
@@ -1466,6 +1468,136 @@ bool installNodeDestructionShell(const Value &prototype, const Value &descriptor
                                  const ComponentStateOperations &operations) {
     return installDestructionShells(prototype, descriptors, nullptr, operations) &&
            installNodeChildrenDestruction(prototype, descriptors);
+}
+
+namespace {
+bool dispatchFieldDestructor(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 4 || !args[3].isObject() || !accessors.compileFieldDestructor || !accessors.raiseFieldTypeError) return false;
+    const auto raiseTypeError = accessors.raiseFieldTypeError;
+    se::HandleObject rawReceiver(se::Object::createArrayObject(1));
+    Value receiver, boxed, ctor, object, prototype, own, invoker, present;
+    if (!rawReceiver || !copyArgument(args[3], "1", Value(rawReceiver), "0")) return false;
+    receiver.setObject(rawReceiver, true);
+    if (!args[0].toBoolean() && (!readDestructionReceiver(receiver, boxed) || !makeValueSlot(boxed, receiver))) return false;
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    if (!captureStrictProperty(receiver, "constructor", ctor, raiseTypeError) ||
+        !captureProperty(global, "Object", object) ||
+        !captureStrictProperty(object, "prototype", prototype, raiseTypeError) ||
+        !captureStrictProperty(prototype, "hasOwnProperty", own, raiseTypeError) ||
+        !captureStrictProperty(own, "call", invoker, raiseTypeError)) return false;
+
+    Value call, method;
+    if (!invoker.toObject()->getArrayElement(0, &call)) return false;
+    if (!call.isObject() || !call.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+    if (call.toObject()->strictEquals(accessors.callFunction.toObject())) {
+        Value original, arguments;
+        if (!own.toObject()->getArrayElement(0, &original)) return false;
+        if (!original.isObject() || !original.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+        if (!makeValueSlot(Value("__destruct__"), arguments) || !captureInvocation(original, ctor, arguments, present)) return false;
+    } else {
+        se::HandleObject callArgs(se::Object::createArrayObject(2));
+        if (!callArgs || !copySlotValue(ctor, Value(callArgs), "0") ||
+            !callArgs->defineOwnProperty("1", Value("__destruct__")) ||
+            !captureInvocation(call, own, Value(callArgs), present)) return false;
+    }
+    bool cached = false;
+    if (!slotTruthy(present, cached)) return false;
+    if (cached) {
+        Value slot;
+        if (!captureStrictProperty(ctor, "__destruct__", slot, raiseTypeError) || !slot.toObject()->getArrayElement(0, &method)) return false;
+    } else if (!accessors.compileFieldDestructor(receiver, ctor, method)) {
+        return false;
+    }
+    if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+    return accessors.reflectApply.toObject()->call({method, Value::Undefined, receiver}, nullptr, nullptr);
+}
+SE_BIND_FUNC(dispatchFieldDestructor)
+
+bool applyFieldCleanupPlan(const Value &plan, const Value &arguments) {
+    uint32_t count = 0;
+    if (!plan.toObject()->getArrayLength(&count)) return false;
+    if (count == 0) return true;
+    Value receiver, target;
+    if (!firstSetterArgument(arguments, receiver) || !receiver.toObject()->getArrayElement(0, &target)) return false;
+    if (!target.isObject()) {
+        Value absent(false);
+        if (target.isUndefined() &&
+            !accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, receiver}, nullptr, &absent)) return false;
+        if (target.isNull() || absent.toBoolean()) return accessors.raiseFieldTypeError("Cannot convert undefined or null to object");
+        if (!accessors.reflectApply.toObject()->call({accessors.box, Value::Undefined, receiver}, nullptr, &target)) return false;
+    }
+    se::HandleObject write(se::Object::createArrayObject(4));
+    if (!write || !write->defineOwnProperty("0", target) || !copySlotValue(receiver, Value(write), "3")) return false;
+    for (uint32_t i = 0; i < count; ++i) {
+        Value rule;
+        if (!plan.toObject()->getArrayElement(i, &rule) ||
+            !copyArgument(rule, "0", Value(write), "1") || !copyArgument(rule, "1", Value(write), "2") ||
+            !accessors.reflectApply.toObject()->call({accessors.reflectSet, Value::Undefined, Value(write)}, nullptr)) return false;
+    }
+    return true;
+}
+
+bool callFieldCleanupPlan(se::State &state) {
+    const auto &args = state.args();
+    return args.size() == 4 && args[0].isObject() && args[3].isObject() && applyFieldCleanupPlan(args[0], args[3]);
+}
+SE_BIND_FUNC(callFieldCleanupPlan)
+
+bool constructFieldCleanupPlan(se::State &state) {
+    const auto &args = state.args();
+    se::HandleObject empty(se::Object::createArrayObject(0));
+    return args.size() == 4 && empty && args[0].isObject() && args[2].isObject() &&
+           accessors.reflectConstruct.toObject()->call({args[1], Value(empty), args[3]}, nullptr, &state.rval()) &&
+           applyFieldCleanupPlan(args[0], args[2]);
+}
+SE_BIND_FUNC(constructFieldCleanupPlan)
+} // namespace
+
+bool createFieldDestructor(bool strictReceiver, CompileFieldDestructor compile, bool (*raiseTypeError)(const char *), Value &result) {
+    accessors.compileFieldDestructor = compile;
+    accessors.raiseFieldTypeError = raiseTypeError;
+    se::HandleObject callbacks(se::Object::createPlainObject());
+    Value callback, bound, handler;
+    return callbacks && callbacks->defineFunction("destruct", _SE(dispatchFieldDestructor)) &&
+           getFunction(callbacks, "destruct", callback) &&
+           accessors.bind.toObject()->call({Value::Undefined, Value(strictReceiver)}, callback.toObject(), &bound) &&
+           createStrictSetterHandler(bound, handler) && instantiateStateGetter(handler, "_destruct", result);
+}
+
+bool installObjectFieldDestructor(const Value &prototype, const Value &descriptors,
+                                  CompileFieldDestructor compile, bool (*raiseTypeError)(const char *)) {
+    Value descriptor;
+    if (!selectComponentMember(prototype, descriptors, "_destruct", "value", descriptor)) return false;
+    if (!descriptor.isObject()) return true;
+    Value method, defined;
+    return createFieldDestructor(true, compile, raiseTypeError, method) &&
+           descriptor.toObject()->defineOwnProperty("value", method) &&
+           accessors.reflectDefine.toObject()->call({prototype, Value("_destruct"), descriptor}, nullptr, &defined) &&
+           defined.isBoolean() && defined.toBoolean();
+}
+
+bool createFieldCleanupExecutor(const Value &plan, Value &result) {
+    se::HandleObject callbacks(se::Object::createPlainObject());
+    Value apply, construct, target, handler, applied, constructed, prototype;
+    const se::ValueArray arguments{Value::Undefined, plan};
+    if (!callbacks || !callbacks->defineFunction("apply", _SE(callFieldCleanupPlan)) ||
+        !callbacks->defineFunction("construct", _SE(constructFieldCleanupPlan)) ||
+        !callbacks->defineFunction("target", _SE(emptyDestructionShell)) ||
+        !getFunction(callbacks, "apply", apply) || !getFunction(callbacks, "construct", construct) ||
+        !getFunction(callbacks, "target", target) ||
+        !target.toObject()->defineOwnProperty("name", Value("anonymous"), false, false, true) ||
+        !target.toObject()->defineOwnProperty("length", Value(1), false, false, true) ||
+        !accessors.bind.toObject()->call(arguments, apply.toObject(), &applied) ||
+        !accessors.bind.toObject()->call(arguments, construct.toObject(), &constructed) ||
+        !accessors.create.toObject()->call({Value::Null}, nullptr, &handler) ||
+        !handler.toObject()->defineOwnProperty("apply", applied) ||
+        !handler.toObject()->defineOwnProperty("construct", constructed) ||
+        !readProperty(target, "prototype", prototype) || !prototype.isObject()) return false;
+    se::HandleObject proxy(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {target, handler}));
+    if (!proxy || !prototype.toObject()->defineOwnProperty("constructor", Value(proxy), true, false, true)) return false;
+    result.setObject(proxy, true);
+    return true;
 }
 
 bool getComponentClassName(const Value &input, Value &result, bool (*raiseTypeError)(const char *)) {

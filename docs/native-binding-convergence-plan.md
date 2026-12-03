@@ -639,6 +639,8 @@ Node 的 `destroyAllChildren` 改用 se 遍历，删除 NativeNodeRuntime 的销
 
 旧 SDK 缺少构造操作元数据时，ScriptComponent 的构造改用[共用 se 实现](../native/cocos/bindings/manual/NativeScriptComponentConstructor.cpp#L153)，移除手写 V8 构造分派。兼容入口在安装时准备已有 se 调用，构造时继续通过现有双参数 SWIG 工厂分配对象。类名转换、原始参数传递和动态 TypeError 构造在 se 中完成，替换后的异常对象经现有抛出边界交还脚本。两版 SDK 强制兼容各对照 38 个区间，当前 SDK 的 SWIG 构造另对照 34 个区间，结果一致。三组均仅在两次显式替换父构造器时执行原有引擎 JS。三种 Windows Release 配置各对照 47 条组合生命周期记录，两处 se 改动通过禁用 C++ RTTI 和异常的定向编译。[旧 SDK 脚本构造验收](acceptance/native-r3-20261203/legacy-script-component-constructor.json)
 
+Object 和 Component 的默认字段销毁入口改用 se 查找和调用构造器上的 `__destruct__`，用 se 执行 JIT 配置生成的字段清理规则。保留实际 `hasOwnProperty.call` 覆盖、严格写入时的原始接收者、非严格字段赋值规则、UTF-16 键及编译和写入失败时的缓存状态。首次规则收集和非 JIT 的枚举执行仍由现有后端代码负责。两版 SDK 各对照 48 个字段区间，区间内均未执行引擎 JS。对象提交专项另对照 626 个区间，执行记录与基线一致。三种 Windows Release 配置各对照 47 条组合生命周期记录，se 改动通过禁用 C++ RTTI 和异常的定向编译。[字段销毁入口](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L1557) [字段清理缓存验收](acceptance/native-r3-20261203/field-destructor-cache-and-execution.json)
+
 剩余生命周期后端调用集中在两类入口。帧钩子、激活和旧版 SDK 清理通过外层捕获保留原始异常，包含嵌套生成绑定返回 `undefined` 时的异常。现有 `se::Object::call` 返回调用结果和成功状态，`ScriptEngine` 的异常回调仅提供位置、消息和栈文本。评估替代实现时需覆盖原始抛出值、清理期间的替代异常及失败后的状态。[帧钩子与激活边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L1157) [旧版清理边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L13794) [现有异常回调](../native/cocos/bindings/jswrapper/v8/ScriptEngine.h#L277)
 
 Node、Component 的外部持有保护和 Prefab 计划都在 GC 开始前更新包装根。现有 se 的 GC 状态查询和主动收集入口不能覆盖脚本 VM 自行触发的收集。替代路径必须在该类收集发生前正确保活外部持有的包装，并允许解除持有后的图正常回收。[包装持有保护](../native/cocos/bindings/manual/NativeComponentOwnership.cpp#L81) [Prefab 计划](../native/cocos/bindings/manual/NativePrefabPlan.cpp#L53)

@@ -48,6 +48,29 @@ function installComponentFieldsFixture(cc, mode, override) {
         const cache = descriptor(first.constructor, '__destruct__');
         check(cache.configurable && cache.writable && !cache.enumerable && cache.value.length === 1, 'cache descriptor');
         cases.cacheNative = Function.prototype.toString.call(cache.value).includes('[native code]');
+        if (native && state.metadata?.jit) {
+            const key = '\uD800', victim = make('RawFieldPlan', { [key]: 'value' });
+            call('compileRawFieldPlan', () => destruct(victim));
+            const execute = victim.constructor.__destruct__;
+            check(execute.name === 'anonymous' && execute.length === 1 && execute.prototype.constructor === execute, 'compiled plan shape');
+            const previous = descriptor(Symbol.prototype, key);
+            let writes = 0;
+            try {
+                define(Symbol.prototype, key, { configurable: true, set(value) {
+                    'use strict';
+                    check(this === symbol && value === '', 'raw receiver and field value reach the setter');
+                    ++writes;
+                } });
+                call('compiledRawReceiver', () => check(execute(symbol) === undefined && writes === 1, 'compiled raw invocation'));
+                const target = { [key]: 'constructor value' };
+                call('compiledConstructor', () => {
+                    const instance = Reflect.construct(execute, [target]);
+                    check(Object.getPrototypeOf(instance) === execute.prototype && target[key] === '', 'compiled constructor and UTF-16 key');
+                });
+            } finally {
+                if (previous) define(Symbol.prototype, key, previous); else delete Symbol.prototype[key];
+            }
+        }
         const readonly = make('ReadonlyFields');
         define(readonly, 'fixed', { enumerable: true, value: 'keep' }); define(readonly, 'getter', { enumerable: true, get() { return symbol; } });
         call('readonly', () => destruct(readonly)); check(readonly.fixed === 'keep' && readonly.getter === symbol, 'sloppy readonly writes');
@@ -64,6 +87,21 @@ function installComponentFieldsFixture(cc, mode, override) {
         let ownThis;
         define(customCtor, '__destruct__', { configurable: true, get() { order.push('get'); return function (value) { 'use strict'; ownThis = this; check(value === custom, 'custom cache target'); order.push('call'); }; } });
         call('customCache', () => destruct(custom)); check(ownThis === undefined && custom.text === 'keep' && order.join() === 'get,call', 'actual cache function and receiver'); order.length = 0;
+        if (native) {
+            const hasOwn = Object.prototype.hasOwnProperty, originalCall = descriptor(hasOwn, 'call');
+            try {
+                define(hasOwn, 'call', { configurable: true, value(receiver, key) {
+                    check(this === hasOwn && receiver === customCtor && key === '__destruct__', 'dynamic own-check call arguments');
+                    order.push('own-call');
+                    return Reflect.apply(hasOwn, receiver, [key]);
+                } });
+                call('customCacheOwnCall', () => destruct(custom));
+                check(order.join() === 'own-call,get,call', 'dynamic own check precedes cache read and invocation');
+                cases.ownCacheOrder = order.splice(0);
+            } finally {
+                if (originalCall) define(hasOwn, 'call', originalCall); else delete hasOwn.call;
+            }
+        }
         const attrs = make('AttributeFields', { text: 7, payload: 'wrong', missing: 'wrong', number: 8, _id: 'plain-id' }), attrCtor = attrs.constructor;
         attrCtor.__ctors__ = true; attrCtor.__props__ = ['text', 'payload', 'missing', 'number', '_id'];
         attrCtor.__attrs__ = Object.assign(Object.create({ payload: null }), { text: '', missing: undefined, number: 0, _id: '' });

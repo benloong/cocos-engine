@@ -58,6 +58,11 @@ bool installComponentDestructionShell(const se::Value &prototype, const se::Valu
                                       const ComponentStateOperations &operations);
 bool installNodeDestructionShell(const se::Value &prototype, const se::Value &descriptors,
                                  const ComponentStateOperations &operations);
+using CompileFieldDestructor = bool (*)(const se::Value &, const se::Value &, se::Value &);
+bool createFieldDestructor(bool strictReceiver, CompileFieldDestructor compile, bool (*raiseTypeError)(const char *), se::Value &result);
+bool installObjectFieldDestructor(const se::Value &prototype, const se::Value &descriptors,
+                                  CompileFieldDestructor compile, bool (*raiseTypeError)(const char *));
+bool createFieldCleanupExecutor(const se::Value &plan, se::Value &result);
 bool installComponentStateProperties(const se::Value &state, const se::Value &receiver,
                                      const ComponentStateOperations &operations);
 bool installBorrowedComponentStateProperties(const se::Value &state, const se::Value &receiverSlot,

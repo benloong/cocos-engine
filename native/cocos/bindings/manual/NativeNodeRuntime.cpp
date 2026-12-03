@@ -538,8 +538,7 @@ enum Method { FIELD,
               UI_SCALAR_SET,
               UI_PRE_DESTROY,
               BOUND_RENDER_ENTITY_CONSTRUCTOR,
-              COMPONENT_FIELD_DESTRUCT,
-              DESTRUCT_FIELDS,
+              DESTRUCT_ENUMERATED_FIELDS,
               NODE_ADD_REQUIRED,
               COMPONENT_ACTIVATE,
               RENDERER_SHELL_PRE_DESTROY,
@@ -2255,34 +2254,6 @@ bool forIn(Value receiver, const std::function<bool(Value)>& body) {
     }
     return true;
 }
-bool sloppySet(Value receiver, Value name, Value value) {
-    Object object;
-    if (!receiver->ToObject(context()).ToLocal(&object)) return false;
-    if (receiver->IsObject() && !receiver->IsProxy()) {
-        v8::Local<v8::Name> property;
-        Value ownDescriptor, writable, enumerable, configurable, setter, data;
-        if (!native_pointer_property_key(name, property) || !object->GetOwnPropertyDescriptor(context(), property).ToLocal(&ownDescriptor)) return false;
-        if (ownDescriptor->IsObject()) {
-            const auto descriptor = ownDescriptor.As<v8::Object>();
-            if (own(descriptor, "writable", writable)) {
-                if (!truth(writable)) return true;
-                if (!get(descriptor, "enumerable", enumerable) || !get(descriptor, "configurable", configurable)) return false;
-                const auto attributes = static_cast<v8::PropertyAttribute>((truth(enumerable) ? 0 : v8::DontEnum) | (truth(configurable) ? 0 : v8::DontDelete));
-                return object->DefineOwnProperty(context(), property, value, attributes).FromMaybe(false);
-            }
-            if (own(descriptor, "set", setter)) {
-                if (setter->IsUndefined()) return true;
-                if (!tagged(setter, data)) return false;
-                if (data->IsArray()) {
-                    Value ignored;
-                    return run(data.As<v8::Object>(), receiver, {value}, ignored);
-                }
-            }
-        }
-    }
-    Value ignored;
-    return call(js(reflectSet), undefined(), {object, name, value, receiver}, ignored);
-}
 bool fieldValue(Value owner, Value name, Value value, bool writable, bool supplied) {
     Value helpers, method, object, defineMethod, ignored;
     if (!get(js(fieldCleanup), "helpers", helpers) || !get(helpers, "value", method)) return false;
@@ -2418,7 +2389,7 @@ bool compileFieldCleanup(Value receiver, Value ctor, Value& result) {
             if (!get(attrs, text, value) || !addRule(name, value, true)) return false;
         }
     }
-    if (!fieldCleanupJIT) return make(DESTRUCT_FIELDS, "", 1, {rules, v8::False(isolate())}, result);
+    if (!fieldCleanupJIT) return make(DESTRUCT_ENUMERATED_FIELDS, "", 1, {rules}, result);
     auto plan = v8::Array::New(isolate());
     if (!forIn(rules, [&](Value name) {
             Value value;
@@ -2428,8 +2399,20 @@ bool compileFieldCleanup(Value receiver, Value ctor, Value& result) {
             pair->CreateDataProperty(context(), 1, value).Check();
             return plan->CreateDataProperty(context(), plan->Length(), pair).FromMaybe(false);
         })) return false;
-    return make(DESTRUCT_FIELDS, "anonymous", 1, {plan, v8::True(isolate())}, result, true);
+    se::Value rulesPlan, executor;
+    root(plan, rulesPlan);
+    if (!cc::bindings::createFieldCleanupExecutor(rulesPlan, executor)) return false;
+    result = js(executor);
+    return true;
 }
+bool compileAndCacheFieldDestructor(const se::Value& receiverSlot, const se::Value& ctorSlot, se::Value& method) {
+    Value receiver, ctor, compiled;
+    if (!restoreSlotValue(receiverSlot, receiver) || !restoreSlotValue(ctorSlot, ctor) ||
+        !compileFieldCleanup(receiver, ctor, compiled) || !fieldValue(ctor, key("__destruct__"), compiled, true, true)) return false;
+    root(compiled, method);
+    return true;
+}
+
 bool findComponents(Value node, Value type, Value output, bool many, Value& result) {
     Value components, component, ignored, sealed;
     if (!get(node, "_components", components)) return false;
@@ -11202,24 +11185,9 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         }
         return rectValue(coordinates, result);
     }
-    if (kind == COMPONENT_FIELD_DESTRUCT) {
-        Value ctor, object, prototype, invoker, present;
-        if (!get(receiver, "constructor", ctor) || !get(context()->Global(), "Object", object) || !get(object, "prototype", prototype) || !get(prototype, "hasOwnProperty", method) || !get(method, "call", invoker) || !invokeCall(method, invoker, ctor, {key("__destruct__")}, present)) return false;
-        if (truth(present)) {
-            if (!get(ctor, "__destruct__", method)) return false;
-        } else if (!compileFieldCleanup(receiver, ctor, method) || !fieldValue(ctor, key("__destruct__"), method, true, true))
-            return false;
-        return call(method, undefined(), {receiver}, ignored);
-    }
-    if (kind == DESTRUCT_FIELDS) {
-        if (!capture(1, value) || !capture(2, other)) return false;
-        if (!truth(other)) return forIn(value, [&](Value name) { Value scalar; return get(value, name, scalar) && set(arg(0), name, scalar); });
-        const auto plan = value.As<v8::Array>();
-        for (uint32_t i = 0; i < plan->Length(); ++i) {
-            Value pair, name, scalar;
-            if (!plan->Get(context(), i).ToLocal(&pair) || !get(pair, "0", name) || !get(pair, "1", scalar) || !sloppySet(arg(0), name, scalar)) return false;
-        }
-        return true;
+    if (kind == DESTRUCT_ENUMERATED_FIELDS) {
+        if (!capture(1, value)) return false;
+        return forIn(value, [&](Value name) { Value scalar; return get(value, name, scalar) && set(arg(0), name, scalar); });
     }
     if (kind == BOUND_RENDER_ENTITY_CONSTRUCTOR) return true;
     if (kind == UI_CTOR) {
@@ -12962,7 +12930,11 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "destroy", ASSET_OBJECT_DESTROY, 0, false, NO_SETTER, {}, false, true)) return false;
         if (!get(setup, "commit", value)) return false;
         if (value->IsObject()) {
-            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_destroyImmediate", OBJECT_DESTROY_IMMEDIATE, 0, false, NO_SETTER, {value}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_destruct", COMPONENT_FIELD_DESTRUCT, 0, false, NO_SETTER, {}, true, true)) return false;
+            se::Value object, members;
+            root(prototype, object);
+            root(descriptors, members);
+            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_destroyImmediate", OBJECT_DESTROY_IMMEDIATE, 0, false, NO_SETTER, {value}, true, true) ||
+                !cc::bindings::installObjectFieldDestructor(object, members, compileAndCacheFieldDestructor, fail)) return false;
             nativeObjectCleanup = true;
             cc::bindings::enableImmediateObjectCleanup();
         }
@@ -13255,7 +13227,10 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptor", expected) || !expected->IsObject() || !own(expected.As<v8::Object>(), "value", original)) return false;
         if (passive(prototype, "_destruct", actual) && actual->StrictEquals(original)) {
             Value configurable, enumerable, writable;
-            if (!get(expected, "configurable", configurable) || !get(expected, "enumerable", enumerable) || !get(expected, "writable", writable) || !make(COMPONENT_FIELD_DESTRUCT, "_destruct", 0, {}, value)) return false;
+            se::Value destructor;
+            if (!get(expected, "configurable", configurable) || !get(expected, "enumerable", enumerable) || !get(expected, "writable", writable) ||
+                !cc::bindings::createFieldDestructor(false, compileAndCacheFieldDestructor, fail, destructor)) return false;
+            value = js(destructor);
             const auto attributes = static_cast<v8::PropertyAttribute>((truth(enumerable) ? 0 : v8::DontEnum) | (truth(configurable) ? 0 : v8::DontDelete) | (truth(writable) ? 0 : v8::ReadOnly));
             if (!prototype.As<v8::Object>()->DefineOwnProperty(context(), key("_destruct"), value, attributes).FromMaybe(false)) return false;
         }
