@@ -1,0 +1,174 @@
+{
+  "base": "native/tests/2d-poc/build",
+  "source": [
+    {
+      "file": "native/cocos/core/Director.cpp",
+      "sha256": "ea1ee830fd1691926d9853955908943adb6ef286778f679f3c5c5994e7d3df24"
+    },
+    {
+      "file": "native/tests/2d-poc/verify-component-lifecycle.cjs",
+      "sha256": "fc3bb916c6f29a9457b9ed47302937106658512815134610ce6b583150a9af39"
+    }
+  ],
+  "command": "node native/tests/2d-poc/run-frame-baseline.cjs <player> <SDK data> <output> <option>",
+  "historicalTrace": "docs/acceptance/native-2d-20261125/component-lifecycle-disk.json",
+  "buildLog": {
+    "file": "r3-native-lifecycle-phases-build.log",
+    "sha256": "626597fa95fd60179023936e943b65b2297f32a0047145aa66f3aafe362f5cc1"
+  },
+  "builds": [
+    {
+      "tag": "current",
+      "build": "component-lifecycle-player-release",
+      "sdk": "r3-live-frame-release-data",
+      "option": "--component-scheduler",
+      "file": "r3-native-lifecycle-phases-current.json",
+      "sha256": "c50df25f167570572725a1bbf7bcef33bea3f50b78440e7711856bedf0090e4d",
+      "trace": {
+        "file": "frame-baseline-Ke3jQb/player.log",
+        "sha256": "a2d28155c2136881fdde6b46b96ee3d4ec41153abbb977396eb95096a0ea1f15"
+      },
+      "nativePhaseMarkers": 90,
+      "negativeMarkerMutation": "rejected",
+      "declaredPhases": [
+        "startPhase",
+        "updatePhase",
+        "systems-update",
+        "lateUpdatePhase",
+        "after-update"
+      ],
+      "fixtures": {
+        "player": "fc1a7983c12f8ae743f5476cc9f2c6349e7fc98493352b1ae163769525ae3f7f",
+        "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+        "fixture": "792df7a64510b4945fed075f7edeb801e74d20dc8b26eaf0f285424091851f05",
+        "frameFixture": "06782c0045afa0e7814bbb317732b876854faff8878a0b5cfeee486ab061cd94",
+        "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba"
+      },
+      "entries": 47,
+      "callbacks": 29,
+      "frameChecks": {
+        "paused": true,
+        "orderedPhases": true,
+        "deltaAndReceiver": true,
+        "replacedAndContinued": true,
+        "reset": true,
+        "startOnce": true,
+        "deferredStart": true,
+        "nextUpdate": true,
+        "directorReset": true,
+        "scriptRunMutations": true,
+        "timerRegistration": true,
+        "frameHookDispatch": true
+      }
+    },
+    {
+      "tag": "previous",
+      "build": "component-lifecycle-player-release",
+      "sdk": "r3-sprite-shell-final-data",
+      "option": "--component-scheduler",
+      "file": "r3-native-lifecycle-phases-previous.json",
+      "sha256": "7a07750c09f2fca3fea5af27bc4103746e1193e99d15b2750fe37df5e0c9200c",
+      "trace": {
+        "file": "frame-baseline-BtKfO7/player.log",
+        "sha256": "dd5abfdc32303dc3492f3b170743b95e8c426c42841e439d6c61ade54801843d"
+      },
+      "nativePhaseMarkers": 90,
+      "negativeMarkerMutation": "rejected",
+      "declaredPhases": [
+        "startPhase",
+        "updatePhase",
+        "systems-update",
+        "lateUpdatePhase",
+        "after-update"
+      ],
+      "fixtures": {
+        "player": "fc1a7983c12f8ae743f5476cc9f2c6349e7fc98493352b1ae163769525ae3f7f",
+        "engineJS": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+        "fixture": "792df7a64510b4945fed075f7edeb801e74d20dc8b26eaf0f285424091851f05",
+        "frameFixture": "06782c0045afa0e7814bbb317732b876854faff8878a0b5cfeee486ab061cd94",
+        "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba"
+      },
+      "entries": 47,
+      "callbacks": 29,
+      "frameChecks": {
+        "paused": true,
+        "orderedPhases": true,
+        "deltaAndReceiver": true,
+        "replacedAndContinued": true,
+        "reset": true,
+        "startOnce": true,
+        "deferredStart": true,
+        "nextUpdate": true,
+        "directorReset": true,
+        "scriptRunMutations": true,
+        "timerRegistration": true,
+        "frameHookDispatch": true
+      }
+    },
+    {
+      "tag": "component-only",
+      "build": "gpu-win-trace-lifecycle-release",
+      "sdk": "r3-live-frame-release-data",
+      "option": "--component-api",
+      "file": "r3-native-lifecycle-phases-component-only.json",
+      "sha256": "86a8826818998684a0c5879c8389047fc37bec8e71f8b32ab43c27a6890e002e",
+      "trace": {
+        "file": "frame-baseline-PJ2na2/player.log",
+        "sha256": "8b2e0812a0418251e0881fdab2e34567484f0862d5026e2683f61bf6b30aa171"
+      },
+      "nativePhaseMarkers": 0,
+      "fixtures": {
+        "player": "fcd615d79ea8e60e1006b30800b0ea2b03363602b04968551edc84568257e740",
+        "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+        "fixture": "792df7a64510b4945fed075f7edeb801e74d20dc8b26eaf0f285424091851f05",
+        "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba"
+      },
+      "entries": 47,
+      "callbacks": 29
+    },
+    {
+      "tag": "fallback",
+      "build": "frame-probe-release",
+      "sdk": "r3-live-frame-release-data",
+      "option": "--component-scheduler-reference",
+      "file": "r3-native-lifecycle-phases-fallback.json",
+      "sha256": "cfb01b45b4f0bb359eaf6f5780400f65400a3f69f122e348085b1f6ae846b940",
+      "trace": {
+        "file": "frame-baseline-gZ76Lh/player.log",
+        "sha256": "7e99a29f6344a43379a4c31ae93f63cff973be295b2cf880b97dd5af354ec923"
+      },
+      "nativePhaseMarkers": 0,
+      "fixtures": {
+        "player": "1a597f89239ea116d4afaa8880ce800057c3e66ad0c4b55a9e66039ab018d922",
+        "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+        "fixture": "792df7a64510b4945fed075f7edeb801e74d20dc8b26eaf0f285424091851f05",
+        "frameFixture": "06782c0045afa0e7814bbb317732b876854faff8878a0b5cfeee486ab061cd94",
+        "prefab": "982483c2985fcc74a6915b8cd63591e50855788e7c949a97ae484c1534aa16ba"
+      },
+      "entries": 47,
+      "callbacks": 29,
+      "frameChecks": {
+        "paused": true,
+        "orderedPhases": true,
+        "deltaAndReceiver": true,
+        "replacedAndContinued": true,
+        "reset": true,
+        "startOnce": true,
+        "deferredStart": true,
+        "nextUpdate": true,
+        "directorReset": true
+      }
+    }
+  ],
+  "release": {
+    "player": {
+      "file": "r3-frame-release-no-trace-release/native-2d-m6-gpu.exe",
+      "sha256": "f21911cb13f5edbb05d2c8c8f95128a0e1dff994b2f1e06ca8c6cd9c779b1c4e"
+    },
+    "build": {
+      "file": "r3-native-lifecycle-phases-release-build.log",
+      "sha256": "62aed7d22b1c7ebb87f5e8b44bdadba459b2165090c7adb682e69980b3afc0f2"
+    },
+    "traceMarkerPresent": false
+  }
+}

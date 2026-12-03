@@ -597,6 +597,8 @@ R3 保持实施中。Sprite 销毁的异常保存与重抛仍由 NativeNodeRunti
 
 Sprite 克隆完成原生状态复制后，通过原有 se 更新已经创建的 JSB 字段。此前 C++ 克隆的 `fillRange` 已是 0.375，JSB 字段仍保留构造时的 0。填充起点和范围在源 JS 数值与 Native 存储一致时保留原有 Number 精度。两个 SDK 的 Director 开启配置均通过七个 Sprite 字段、资源身份和 `reference-ready-at-onLoad`，仅组件配置通过整个夹具。独立帧分派检查通过。旧组合夹具在 Director 开启时仍依赖 TS 调度器的阶段标记，整项退出码保持失败，待接入对应的 Native 阶段观测。同步实现通过禁用 C++ RTTI 和异常的单独编译，内部访问器未新增脚本导出。[Sprite 克隆字段与帧检查](acceptance/native-r3-20261203/sprite-clone-shell-fields.json)
 
+Windows Release 验收版的组合夹具已接入 Director 的真实 C++ 阶段日志。两版 SDK 在 Director 开启配置下各通过 47 条记录，包含 29 条生命周期回调，且逐条与历史磁盘 Prefab 基线一致。仅组件开启和回退配置的组合检查也通过。手工改动阶段标记的负向对照被校验器拒绝，关闭调用计数的发布二进制未包含新日志标记。[组合生命周期和阶段观测验收](acceptance/native-r3-20261203/native-component-phase-observation.json)
+
 ## 生成绑定与公开 API
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。

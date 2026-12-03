@@ -12,6 +12,11 @@
 #include "core/data/DeferredDestroy.h"
 #include "core/scene-graph/Scene.h"
 
+#if defined(RECORD_JSB_INVOKING)
+    #include <cstdlib>
+    #include "base/Log.h"
+#endif
+
 namespace cc {
 Director *Director::getInstance() {
     static Director instance;
@@ -276,9 +281,26 @@ bool Director::tick(double dt) {
     if (!stage(Stage::BEGIN_FRAME, dt) || !stage(Stage::INPUT, dt)) return false;
     if (!_paused) {
         if (!stage(Stage::BEFORE_UPDATE, dt)) return false;
-        if (!_components->startPhase() || !_components->updatePhase(dt)) return false;
+#if defined(RECORD_JSB_INVOKING)
+        const bool traceComponents = std::getenv("CC_NATIVE_FRAME_BASELINE") != nullptr;
+        if (traceComponents) CC_LOG_INFO("COMPONENT_NATIVE_PHASE startPhase");
+#endif
+        if (!_components->startPhase()) return false;
+#if defined(RECORD_JSB_INVOKING)
+        if (traceComponents) CC_LOG_INFO("COMPONENT_NATIVE_PHASE updatePhase");
+#endif
+        if (!_components->updatePhase(dt)) return false;
+#if defined(RECORD_JSB_INVOKING)
+        if (traceComponents) CC_LOG_INFO("COMPONENT_NATIVE_PHASE systems-update");
+#endif
         if (!stage(Stage::SYSTEMS_UPDATE, dt)) return false;
+#if defined(RECORD_JSB_INVOKING)
+        if (traceComponents) CC_LOG_INFO("COMPONENT_NATIVE_PHASE lateUpdatePhase");
+#endif
         if (!_components->lateUpdatePhase(dt)) return false;
+#if defined(RECORD_JSB_INVOKING)
+        if (traceComponents) CC_LOG_INFO("COMPONENT_NATIVE_PHASE after-update");
+#endif
         if (!stage(Stage::AFTER_UPDATE, dt)) return false;
         if (!deferred::flush()) return false;
         if (!stage(Stage::SYSTEMS_POST_UPDATE, dt)) return false;

@@ -29,6 +29,8 @@ module.exports = function verifyLifecycle(log, componentAPI = false, requireActi
             'rollback', 'restoreRollback']) assert.equal(api[name], true, name);
     }
     const entries = [];
+    const nativePhases = new Map();
+    const usesNativeDirector = /^.*\bCOMPONENT_NATIVE_PHASE startPhase\r?$/m.test(log);
     let frame = 0;
     let phase;
     let nativeSpriteCalls = 0;
@@ -36,13 +38,24 @@ module.exports = function verifyLifecycle(log, componentAPI = false, requireActi
     for (const line of log.split(/\r?\n/)) {
         const trace = /COMPONENT_TRACE (\{.*\})/.exec(line);
         if (trace) {
-            entries.push(JSON.parse(trace[1]));
+            const entry = JSON.parse(trace[1]);
+            if (usesNativeDirector && (entry.kind === 'callback' || entry.kind === 'node-event')) {
+                assert.equal(entry.frame, frame, 'native phase frame must match the fixture frame');
+                entry.phase = phase;
+            }
+            entries.push(entry);
             continue;
         }
         const marker = /COMPONENT_PHASE (\d+) (\S+)/.exec(line);
         if (marker) {
             frame = Number(marker[1]);
             phase = marker[2];
+        }
+        const nativePhase = /\bCOMPONENT_NATIVE_PHASE (\S+)/.exec(line);
+        if (nativePhase && frame > 0) {
+            phase = nativePhase[1];
+            if (!nativePhases.has(frame)) nativePhases.set(frame, []);
+            nativePhases.get(frame).push(phase);
         }
         const native = /COMPONENT_NATIVE Mixed (\d+) (\d+) (\d) (\d)(?: type=(\d+))?/.exec(line);
         if (native && (!native[5] || native[5] === '4')) { // UIComponentTypeId::Sprite
@@ -81,6 +94,11 @@ module.exports = function verifyLifecycle(log, componentAPI = false, requireActi
         [3, 'deferred-destroy', 'component-removed', 'LifecycleAdded', false],
     ]);
     assert.deepEqual(entries.filter(e => e.kind === 'end'), [{ frame: 6, phase: 'before-draw', kind: 'end' }]);
+    if (usesNativeDirector) {
+        for (let frame = 1; frame <= 6; ++frame) {
+            assert.deepEqual(nativePhases.get(frame), ['startPhase', 'updatePhase', 'systems-update', 'lateUpdatePhase', 'after-update']);
+        }
+    }
     assert.deepEqual(entries.filter(e => e.kind === 'exception-calls'), [{
         frame: 5, phase: 'before-draw', kind: 'exception-calls',
         calls: ['Direct.onLoad', 'Batch.onLoad', 'Sibling.onLoad', 'Batch.start', 'Sibling.start',
