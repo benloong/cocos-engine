@@ -65,6 +65,7 @@ const NodeAdditionAdapters *additionAdapters = nullptr;
 const WritableComponentAdapters *writableAdapters = nullptr;
 RunComponentRestoreScope restoreScopeEntry = nullptr;
 bool (*snapshotTypeError)(const char *) = nullptr;
+bool (*nodeActiveTypeError)(const char *) = nullptr;
 
 bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const Value &prototype, const Value &bind, const Value &same) {
     Value reflect, unary, string, stringPrototype, int32Array, arrayOf, array, arrayPrototype, reduce, call, apply;
@@ -227,6 +228,7 @@ bool initializeComponentMount(se::Object *prototype) {
         writableAdapters = nullptr;
         restoreScopeEntry = nullptr;
         snapshotTypeError = nullptr;
+        nodeActiveTypeError = nullptr;
     });
     // Object.prototype.valueOf applies ToObject, including the error for
     // nullish receivers. Bind Function.prototype.call before loading the SDK.
@@ -972,6 +974,34 @@ bool dispatchNodeAddition(se::State &state) {
 }
 SE_BIND_FUNC(dispatchNodeAddition)
 
+bool dispatchNodeActiveSetter(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 4 || !args[0].isObject() || !args[3].isObject()) return false;
+    const Value &invocation = args[3];
+    ComponentCalls ops(args[0], nodeActiveTypeError);
+    Value receiver, receiverSlot, method, arguments, input, value, ignored;
+    if (!ops.setup() || !invocation.toObject()->getArrayElement(1, &receiver)) return false;
+    if (receiver.isObject()) {
+        if (!ops.read(receiver, "setActive", method)) return false;
+    } else {
+        Value methodSlot;
+        bool nullish = false;
+        if (!makeArgumentArray({Value::Undefined}, receiverSlot) || !copyAdditionValue(invocation, "1", receiverSlot, "0") ||
+            !isNullishSlot(ops, receiver, receiverSlot, nullish)) return false;
+        if (nullish) {
+            return ops.raise(receiver.isNull() ? "Cannot read properties of null (reading 'setActive')"
+                                               : "Cannot read properties of undefined (reading 'setActive')");
+        }
+        if (!ops.member(receiver, receiverSlot, "setActive", methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method)) return false;
+    }
+    if (!method.isObject() || !method.toObject()->isFunction()) return ops.raise("this.setActive is not a function");
+    bool enabled = false;
+    return invocation.toObject()->getArrayElement(2, &arguments) && arguments.isObject() && copyFirstArgument(arguments, input) &&
+           ops.unpack(input, value, enabled) && makeArgumentArray({Value(enabled)}, arguments) &&
+           ops.invokeWithSlots(method, receiver, receiverSlot, arguments, nullptr, ignored);
+}
+SE_BIND_FUNC(dispatchNodeActiveSetter)
+
 bool readAdditionDescriptor(const Value &descriptor, Value &method) {
     if (!descriptor.isObject()) return true;
     Value own;
@@ -991,6 +1021,25 @@ bool readReplaceableNodeMethod(const Value &prototype, const Value &descriptors,
     return true;
 }
 } // namespace
+
+bool installNodeActiveSetter(const Value &prototype, const Value &descriptors, const Value &operations,
+                             bool (*raiseTypeError)(const char *)) {
+    const Value name("active");
+    Value expected, actual, original, current, configurable;
+    if (!addition.get.toObject()->call({descriptors, name}, nullptr, &expected) ||
+        !addition.describe.toObject()->call({prototype, name}, nullptr, &actual)) return false;
+    if (!expected.isObject() || !actual.isObject()) return true;
+    if (!expected.toObject()->getProperty("set", &original) || !actual.toObject()->getProperty("set", &current) ||
+        !actual.toObject()->getProperty("configurable", &configurable)) return false;
+    if (!sameComponentMethod(original, current) || !configurable.toBoolean()) return true;
+    se::HandleObject functions(se::Object::createPlainObject());
+    Value callback, replacement, installed;
+    nodeActiveTypeError = raiseTypeError;
+    return functions && functions->defineFunction("setActive", _SE(dispatchNodeActiveSetter)) &&
+           functions->getProperty("setActive", &callback) && createComponentCallback(callback, operations, "set", replacement) &&
+           actual.toObject()->defineOwnProperty("set", replacement) &&
+           addition.define.toObject()->call({prototype, name, actual}, nullptr, &installed) && installed.toBoolean();
+}
 
 bool installNodeComponentAddition(const Value &prototype, const Value &descriptors, const Value &setup,
                                   const NodeAdditionAdapters &adapters) {

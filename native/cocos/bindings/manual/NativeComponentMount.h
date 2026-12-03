@@ -42,6 +42,8 @@ struct NodeAdditionAdapters {
 
 bool installNodeComponentAddition(const se::Value &prototype, const se::Value &descriptors, const se::Value &setup,
                                   const NodeAdditionAdapters &adapters);
+bool installNodeActiveSetter(const se::Value &prototype, const se::Value &descriptors, const se::Value &operations,
+                             bool (*raiseTypeError)(const char *));
 
 struct ComponentRestoreAdapters {
     const se::Value &operations;

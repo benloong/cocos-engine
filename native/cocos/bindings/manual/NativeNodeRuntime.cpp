@@ -13825,6 +13825,12 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 boundActivation = activeGetter->IsFunction() && activeGetter->StrictEquals(nativeActive);
             }
             if (!boundActivation && !installMember(proto, snapshot, "active", BIT_GET, 0, true, NODE_ACTIVE_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 2)}, false, true)) return false;
+            if (boundActivation && componentClassOperations.isObject()) {
+                se::Value owner, members;
+                root(prototype, owner);
+                root(descriptors, members);
+                if (!cc::bindings::installNodeActiveSetter(owner, members, componentClassOperations, fail)) return false;
+            }
             if (!installMember(proto, snapshot, "_parent", NODE_PARENT_GET, 0, true, NODE_PARENT_SET, {}, false, true) || !installMember(proto, snapshot, "prefab", SYSTEM_GET, 0, true, NO_SETTER, {key("_prefab")}, false, true) || !installMember(proto, snapshot, "_siblingIndex", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedInt32Arr"), v8::Integer::New(isolate(), 0)}, false, true)) return false;
             Value identity, current, expected, selected, getter, setter, configurable, enumerable;
             if (!get(snapshot, "id", identity)) return false;

@@ -110,6 +110,65 @@ function installNodeAddComponentFixture(cc, mode) {
         call('active-and-reentrant', () => active.addComponent(User));
         check(trace.join() === 'construct,user-added,dependency,dependency-added,load,enable', 'notification, reentry then load/enable'); sample('active-and-reentrant');
         if (native) {
+            const activeDescriptor = Object.getOwnPropertyDescriptor(cc.Node.prototype, 'active');
+            const activeSetter = activeDescriptor.set;
+            check(activeDescriptor.configurable && activeDescriptor.enumerable && activeDescriptor.get === cc.Node.prototype.isActive &&
+                activeSetter.name === 'set' && activeSetter.length === 1, 'Node.active accessor shape');
+            const activeReceiver = { get setActive() {
+                check(this === activeReceiver, 'active method getter receiver');
+                trace.push('lookup');
+                return function (enabled) {
+                    check(this === activeReceiver && arguments.length === 1, 'active method call receiver and arity');
+                    trace.push(enabled);
+                    return raw;
+                };
+            } };
+            const nativeBoolean = globalThis.Boolean;
+            try {
+                globalThis.Boolean = () => { throw raw; };
+                call('node-active-raw-coercion', () => {
+                    for (const value of [undefined, null, 0, -0, NaN, 0n, '', raw, wide, { valueOf() { throw raw; } }]) {
+                        check(Reflect.apply(activeSetter, activeReceiver, [value, 'ignored']) === undefined, 'active setter discards method result');
+                    }
+                    check(Reflect.apply(activeSetter, activeReceiver, []) === undefined, 'active setter default input');
+                });
+                check(trace.filter(value => value === 'lookup').length === 11 &&
+                    JSON.stringify(trace.filter(value => value !== 'lookup')) === JSON.stringify([false, false, false, false, false, false, false, true, true, true, false]),
+                'Node.active uses ECMAScript ToBoolean without calling the global Boolean');
+                sample('node-active-raw-coercion');
+            } finally {
+                globalThis.Boolean = nativeBoolean;
+            }
+            const primitiveMethod = Object.getOwnPropertyDescriptor(Symbol.prototype, 'setActive');
+            try {
+                Object.defineProperty(Symbol.prototype, 'setActive', { configurable: true, get() {
+                    'use strict';
+                    check(this === raw, 'active primitive getter receiver');
+                    trace.push('primitive lookup');
+                    return function (enabled) {
+                        'use strict';
+                        check(this === raw && !enabled && arguments.length === 1, 'active primitive call receiver and arity');
+                        trace.push('primitive call');
+                    };
+                } });
+                call('node-active-primitive-receiver', () => Reflect.apply(activeSetter, raw, [0n]));
+                check(trace.join() === 'primitive lookup,primitive call', 'Node.active preserves a borrowed Symbol receiver');
+                sample('node-active-primitive-receiver');
+            } finally {
+                if (primitiveMethod) Object.defineProperty(Symbol.prototype, 'setActive', primitiveMethod);
+                else delete Symbol.prototype.setActive;
+            }
+            check(attempt('node-active-method-getter-error', () => Reflect.apply(activeSetter, { get setActive() { throw raw; } }, [true])).error === raw,
+                'Node.active propagates the original method getter error');
+            for (const [name, receiver, message] of [
+                ['node-active-null-receiver', null, "Cannot read properties of null (reading 'setActive')"],
+                ['node-active-undefined-receiver', undefined, "Cannot read properties of undefined (reading 'setActive')"],
+                ['node-active-invalid-method', { setActive: raw }, 'this.setActive is not a function'],
+            ]) {
+                const rejected = attempt(name, () => Reflect.apply(activeSetter, receiver, [true]));
+                check(rejected.error instanceof TypeError && rejected.error.message === message, name);
+                results.push({ name, error: rejected.error.message });
+            }
             const activationHost = node('activation hook');
             activationHost.active = true;
             director.getScene().addChild(activationHost);
