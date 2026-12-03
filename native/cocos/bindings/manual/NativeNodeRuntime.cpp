@@ -714,8 +714,10 @@ auto key(const char* name) { return v8::String::NewFromUtf8(isolate(), name).ToL
 Value undefined() { return v8::Undefined(isolate()); }
 Value js(const se::Value& value) { return value.toObject()->_getJSObject(); }
 void root(Value value, se::Value& stored) {
+    // jsToSeValue already roots an object. Release the previous root first:
+    // se::Value::setObject on the same wrapper would otherwise root it twice.
+    stored.setUndefined();
     se::internal::jsToSeValue(isolate(), value, &stored);
-    if (stored.isObject()) stored.setObject(stored.toObject(), true);
 }
 bool fail(const char* message) {
     isolate()->ThrowException(v8::Exception::TypeError(key(message)));
