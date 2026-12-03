@@ -34,7 +34,6 @@
 #endif
 
 #if defined(CC_NATIVE_COMPONENT_API)
-extern se::Class *__jsb_cc_Sprite_class;
 extern se::Class *__jsb_cc_UITransform_class;
 extern se::Class *__jsb_cc_UIRenderer_class;
 extern se::Class *__jsb_cc_UIOpacity_class;
@@ -138,7 +137,7 @@ SE_HOT void jsbConstructorWrapper(const v8::FunctionCallbackInfo<v8::Value> &v8a
     v8::Isolate *isolate = v8args.GetIsolate();
     v8::HandleScope scope(isolate);
 #if defined(CC_NATIVE_COMPONENT_API)
-    const bool directComponent = cls == __jsb_cc_Sprite_class || cls == __jsb_cc_UITransform_class || cls == __jsb_cc_UIOpacity_class ||
+    const bool directComponent = cls == __jsb_cc_UITransform_class || cls == __jsb_cc_UIOpacity_class ||
                                  cls == __jsb_cc_Label_class || cls == __jsb_cc_Graphics_class || cls == __jsb_cc_Mask_class || cls == __jsb_cc_RichText_class ||
                                  cls == __jsb_cc_RenderRoot2D_class || cls == __jsb_cc_CameraComponent_class || cls == __jsb_cc_Canvas_class
     #if defined(CC_NATIVE_DIRECTOR)

@@ -21,7 +21,8 @@ for (const unit of ['2d', 'scene']) {
     assert.doesNotMatch(fs.readFileSync(rules, 'utf8'), backendAccess, rules);
 }
 for (const unit of ['NativeComponentQuery.h', 'NativeComponentQuery.cpp', 'NativeScriptComponentConstructor.h',
-    'NativeScriptComponentConstructor.cpp', 'NativeComponentFlags.h', 'NativeComponentFlags.cpp',
+    'NativeScriptComponentConstructor.cpp', 'NativeSpriteConstructor.h', 'NativeSpriteConstructor.cpp',
+    'NativeComponentFlags.h', 'NativeComponentFlags.cpp',
     'NativeComponentCleanup.h', 'NativeComponentCleanup.cpp', 'ScriptValueSlots.h']) {
     const source = path.join(__dirname, '../../cocos/bindings/manual', unit);
     assert.doesNotMatch(fs.readFileSync(source, 'utf8'), backendAccess, source);
