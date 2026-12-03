@@ -1,0 +1,255 @@
+{
+  "product": "4a9cd63e7c",
+  "reference": "e3bf7523db",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "reports": {
+        "gen": {
+          "file": "r3-component-install-final-gen-0/results.json",
+          "sha256": "ae192d04c7a4b5f8fa4f1b60ca36a02f43771651fe0856cad860fb435e152ea7",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-component-install-final-query-0/results.json",
+          "sha256": "02b9a5f2cbf69ab9b12feada785ba59fa984d4c1a07401a6b615bd00eb8a9645",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-component-install-final-surface-0/results.json",
+          "sha256": "a202b7af1e13471105b0fd6b3de5e45a962dc912b77a7a26a60d18b6df7b1f9e",
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-component-install-final-full-0/results.json",
+          "sha256": "b0e86f52a79411ee0393697d37032f20bfa74f09161b68dfa4157d1c215d75de",
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "1eea502d8b0e1bdd7cb5d291a1bcaef1e079495ea147e277c7981d0f10cf31cb",
+      "publicProperties": 296
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "reports": {
+        "gen": {
+          "file": "r3-component-install-final-gen-1/results.json",
+          "sha256": "6b20fa9b4fbc9e0e56793adcc412ab79eac4e6951b70c1a2ddefe7104baa39a1",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-component-install-final-query-1/results.json",
+          "sha256": "3c054a6a2a888fe5c56b132f674985bd5704cace86bb0b8c42d1263d9ffa4632",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-component-install-final-surface-1/results.json",
+          "sha256": "37a5fb0d061a4b414030d7cd62b9e03e861166820e9fac51f526ba4216852b8a",
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-component-install-final-full-1/results.json",
+          "sha256": "d96b4e43f5a78c72d263f304163813697e85c612b388c4a832c4e5106c268868",
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "5ced501b8ed3289bc818d0709be7d0b4ffa2268be8436a16c3618a3cc60f83de",
+      "publicProperties": 271
+    },
+    {
+      "build": "frame-probe-release",
+      "reports": {
+        "gen": {
+          "file": "r3-component-install-final-gen-2/results.json",
+          "sha256": "916b24e2fe0e12297ce3da08f94b84f99246151eb949f94eb6a245bc36253766",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-component-install-final-query-2/results.json",
+          "sha256": "00352d6631ab1b5ab94312df32d285d37d3e915650e17e15d46726d3c9d9346b",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-component-install-final-surface-2/results.json",
+          "sha256": "412b8984a4dd86119acf756e2c9f66a9d8be49fa615d635cf7337235e02a5c14",
+          "cases": 1,
+          "observed": 1
+        }
+      },
+      "player": "a6fda695622b26c069e116d31db9441709a97e8fc0f4498328fbca7eeed6f498",
+      "publicProperties": 251
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+  "install": {
+    "file": "r3-component-install-final-install-0/results.json",
+    "sha256": "4b55ebc0fc736b08d19a50702beb83f94c02a4ebd20088973515450e522aadf9",
+    "reference": {
+      "file": "r3-component-install-reference/results.json",
+      "sha256": "40aec26a856858187b4fb9521e635caee8ef06d483fe153fc2a6002ae1218539"
+    },
+    "sample": {
+      "case": "component-state-install",
+      "status": "observed",
+      "states": {
+        "originalError": true,
+        "emptyBeforeRetry": true,
+        "descriptors": [
+          [
+            "node",
+            "get",
+            0,
+            "set",
+            1,
+            true,
+            true
+          ],
+          [
+            "_enabled",
+            "get",
+            0,
+            "set",
+            1,
+            true,
+            true
+          ],
+          [
+            "_objFlags",
+            "",
+            0,
+            "",
+            1,
+            true,
+            true
+          ],
+          [
+            "enabled",
+            "get",
+            0,
+            "set",
+            1,
+            false,
+            true
+          ]
+        ],
+        "owner": true,
+        "disabled": true,
+        "enabled": true
+      },
+      "trace": [
+        [
+          "batch",
+          true,
+          [
+            "node",
+            "_enabled"
+          ]
+        ],
+        [
+          "batch",
+          true,
+          [
+            "node",
+            "_enabled"
+          ]
+        ],
+        [
+          "_objFlags",
+          true,
+          [
+            "configurable",
+            "enumerable",
+            "get",
+            "set"
+          ]
+        ],
+        [
+          "enabled",
+          true,
+          [
+            "configurable",
+            "get",
+            "set"
+          ]
+        ]
+      ]
+    }
+  },
+  "sprite": {
+    "file": "r3-component-install-sprite.json",
+    "sha256": "339cde0b0455a1c967d69330c4b9702ac138bac0e06573aa813b1b799d27a272",
+    "vms": 2,
+    "scopes": 234,
+    "engineHits": 0
+  },
+  "mountExecution": {
+    "file": "r3-component-install-final-add-coverage.json",
+    "sha256": "c61bb6f104d095f8f3c17959644c5c1dc6ee570ab617cea4200095e14605868b",
+    "vms": 2,
+    "scopes": 52,
+    "engineHits": [
+      "active-and-reentrant",
+      "empty-name",
+      "unknown-name",
+      "wrong-return",
+      "active-and-reentrant",
+      "empty-name",
+      "unknown-name",
+      "wrong-return"
+    ]
+  },
+  "timing": {
+    "spritesPerSample": 128,
+    "samplesPerProcess": 9,
+    "rows": [
+      {
+        "label": "old",
+        "run": 1,
+        "medianMs": 26.971
+      },
+      {
+        "label": "old",
+        "run": 2,
+        "medianMs": 27
+      },
+      {
+        "label": "new",
+        "run": 1,
+        "medianMs": 28.589
+      },
+      {
+        "label": "new",
+        "run": 2,
+        "medianMs": 27.665
+      }
+    ]
+  },
+  "strictCompile": {
+    "unit": "native/cocos/bindings/manual/NativeComponentFlags.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "file": "r3-component-install-strict/state.log",
+    "sha256": "2a96e55f25776a94fe19408232028ca820c3d564dbc774aa4a93714ce9ccfaf8"
+  },
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "initialization": "CC_NATIVE_FRAME_COVERAGE=1 run-sprite-init.cjs <player> <SDK data> <output> ON --prototype-getter"
+  }
+}
