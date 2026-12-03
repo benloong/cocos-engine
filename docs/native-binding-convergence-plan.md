@@ -435,6 +435,8 @@ Node 查询曾试行两个生成绑定。逐项读为 se::Value 的版本（`52b
 
 `f2aa7220dd`、`79e9f4410d` 和 `e53281dba7` 分别接入子树遍历、多项和首项公开查询。`3acaf30505` 接入构造结果校验。`f0ac20fa62` 恢复私有静态查询函数的名称和形参数目。三种 Windows Release 配置的 12 项查询均逐项对照 Web；两种启用配置另对照构造失败重试、72 项生命周期及生成入口。三种配置还逐名比较了 Node 和其原型上的属性，对照了查询函数描述符。首次运行和同进程 VM 重建的执行跟踪单列。[公开查询与构造校验记录](acceptance/native-r3-20261203/public-node-query-dispatch.json)
 
+`5a7aea0865` 将 Sprite 和用户组件构造都使用的 `Node._componentBindingInfo` 转由 scene SWIG 规则生成，并删除 Director 对该函数的手写分派。组件 ID、Sprite 的实体和渲染属性由 [getComponentBindingInfo](../native/cocos/bindings/manual/jsb_scene_manual.cpp#L985) 通过 se 返回。Director 继续使用既有 GC 观察器跟踪包装。两种启用配置逐项对照旧玩家的字段、实体身份、函数描述符、原始异常和构造重试。回退配置验证该入口缺席。三种配置的混合生命周期轨迹及状态均与 Web 相同，scene 模块的六个生成文件可逐字节复现。[构造信息绑定验收记录](acceptance/native-r3-20261203/component-binding-info.json)
+
 R3 保持实施中。剩余调用点包括首项结果的后端取值、普通内置查询的原生数组路径、Sprite 构造准入和壳初始化、用户组件构造，以及销毁清理的异常传播。
 
 ## 生成绑定与公开 API

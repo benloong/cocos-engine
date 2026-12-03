@@ -1,0 +1,200 @@
+{
+  "original": "d0a2554f5",
+  "before": "64fd08d6576f5000233183d30a8af372bd51477a",
+  "source": "5a7aea0865022d3e061274b7b5e4a57077cef488",
+  "sdk": "5e4dc6040a8b0b3595db9b9f1d4000dcbcc49e489e96720ba0ce7a2f9f0ceb73",
+  "webReference": "r3-add-check-web/results.json#generated-component-lifecycle",
+  "root": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "configuration": "component+director",
+      "previousPlayer": "b142b09a70cbb938b6c318bde26806caa31f83f42e1de3467a7a3e81611f60de",
+      "currentPlayer": "ecde892fb0819497cf6e09fb369ed17d1184adb95a3e221309ce201ddc8ffab2",
+      "baseline": {
+        "file": "r3-info-before-0/results.json",
+        "sha256": "16a7b9ff3f01050a3904d462bb1de5776489dcbe658ff7ab19dc12fbb4b56d3d"
+      },
+      "actual": {
+        "file": "r3-info-observed-0/results.json",
+        "sha256": "6c25f2df99e59989f0828967b66a9448aa57d2ce1d0164d159ae4c916b7c0b46",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-info-observed-0",
+          "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-query-api-data",
+          "--extension=ccobject-component-binding-info-fixture.js"
+        ],
+        "states": {
+          "available": true,
+          "descriptor": [
+            "",
+            0,
+            true,
+            true,
+            true
+          ],
+          "invalid": true,
+          "userKeys": [
+            "id"
+          ],
+          "userId": true,
+          "spriteId": true,
+          "fields": [
+            "entity",
+            "fillRange",
+            "fillStart",
+            "fillType",
+            "id",
+            "priority",
+            "sizeMode",
+            "type"
+          ],
+          "entity": true,
+          "fresh": true,
+          "failed": true,
+          "retry": true
+        }
+      },
+      "mixed": {
+        "file": "r3-info-mixed-0/results.json",
+        "sha256": "f1682c157152cec23506345852e43bb9bfdfaa1c3090f1dc0fe51226c270d3be",
+        "cases": [
+          "generated-component-lifecycle",
+          "generated-native-construction",
+          "generated-script-construction",
+          "generated-component-instance-check"
+        ],
+        "matchesWeb": true
+      },
+      "generatedChecks": "e7373e51a6506802479ec9ebb0154125acb9e33fb7ff361bf6e8c6b1733f8349"
+    },
+    {
+      "configuration": "component",
+      "previousPlayer": "55a06c2cb2a3dfa3cb928194e070d7f73930a1c9aa1a58f60a06cd0d22f0d2eb",
+      "currentPlayer": "bc9c4531a0e6c3514c6c983ce8ff21097fdfadb4b45f32e3fb73c8ca2658963b",
+      "baseline": {
+        "file": "r3-info-before-1/results.json",
+        "sha256": "a73f42a365367b28b27e054e6a1e334b01aa1e56d5dee205aafde91c79bba57d"
+      },
+      "actual": {
+        "file": "r3-info-observed-1/results.json",
+        "sha256": "9f172bcf04047d00c7c41fb9d6da1f226d59a6b0f9c785349ac07eb98d96c455",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-info-observed-1",
+          "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-query-api-data",
+          "--extension=ccobject-component-binding-info-fixture.js"
+        ],
+        "states": {
+          "available": true,
+          "descriptor": [
+            "",
+            0,
+            true,
+            true,
+            true
+          ],
+          "invalid": true,
+          "userKeys": [
+            "id"
+          ],
+          "userId": true,
+          "spriteId": true,
+          "fields": [
+            "entity",
+            "fillRange",
+            "fillStart",
+            "fillType",
+            "id",
+            "priority",
+            "sizeMode",
+            "type"
+          ],
+          "entity": true,
+          "fresh": true,
+          "failed": true,
+          "retry": true
+        }
+      },
+      "mixed": {
+        "file": "r3-info-mixed-1/results.json",
+        "sha256": "630e1ed442a624c61475f1f2d97334fbacc3decccbb00cafada491b5666a217d",
+        "cases": [
+          "generated-component-lifecycle",
+          "generated-native-construction",
+          "generated-script-construction",
+          "generated-component-instance-check"
+        ],
+        "matchesWeb": true
+      },
+      "generatedChecks": "6e6b3c41fc845db9dd8d8d0b77269b0e8dbfd3f416ebbc36f810533e43c7ffa1"
+    },
+    {
+      "configuration": "rollback",
+      "previousPlayer": "f0dca6d95d02de73f68f4a1bace701400208457a10d6e1f268bb466a2bc01cac",
+      "currentPlayer": "682a1630680f1c1b50324d7d6c4ca1a2ea8334aa4dc068d65895bb0222a535e4",
+      "baseline": {
+        "file": "r3-info-before-2/results.json",
+        "sha256": "c156cf169220f82ab2b2ad8fbbe54bcb08ca3b52f2d340be7de2634450860390"
+      },
+      "actual": {
+        "file": "r3-info-observed-2/results.json",
+        "sha256": "6015f0cd5f59ac3ae4c45717dc440793917272a4c818452aaf9c7b59cacecedd",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-info-observed-2",
+          "native/tests/2d-poc/build/frame-probe-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-query-api-data",
+          "--extension=ccobject-component-binding-info-fixture.js"
+        ],
+        "states": {
+          "available": false
+        }
+      },
+      "mixed": {
+        "file": "r3-info-mixed-2/results.json",
+        "sha256": "35b91c6bf9ae234f1fa4936a957307ed5d5ad204ed750d6cb8b53d5392efa0a5",
+        "cases": [
+          "generated-component-lifecycle"
+        ],
+        "matchesWeb": true
+      },
+      "generatedChecks": null
+    }
+  ],
+  "regeneratedSceneFiles": [
+    {
+      "build": "component-lifecycle-player-release",
+      "file": "jsb_scene_auto.cpp",
+      "sha256": "907d0696f68783ea872e4edf4e6f8e27904f10dbae78197a2ff1975b5e3c2990"
+    },
+    {
+      "build": "component-lifecycle-player-release",
+      "file": "jsb_scene_auto.h",
+      "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "file": "jsb_scene_auto.cpp",
+      "sha256": "907d0696f68783ea872e4edf4e6f8e27904f10dbae78197a2ff1975b5e3c2990"
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "file": "jsb_scene_auto.h",
+      "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+    },
+    {
+      "build": "frame-probe-release",
+      "file": "jsb_scene_auto.cpp",
+      "sha256": "78010ff3ccdeb0c629a795e4549b3ff9a92a7e65ef75c2adaa96d7dd39c44044"
+    },
+    {
+      "build": "frame-probe-release",
+      "file": "jsb_scene_auto.h",
+      "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+    }
+  ],
+  "firstComparison": "The generated function initially had name _componentBindingInfo. Restoring the legacy empty name during registration matched the original descriptor on both enabled players.",
+  "scope": "Generated metadata entry and se projection. Director ownership still uses the existing GC observer. The constructor traps, Sprite shell initialization, first-query unwrapping and destruction adapters remain open."
+}
