@@ -505,9 +505,13 @@ Node 查询曾试行两个生成绑定。逐项读为 se::Value 的版本（`52b
 
 `59150c2f09` 将 [Node 恢复单个组件时的挂载选择](../native/cocos/bindings/manual/NativeComponentMount.cpp#L643)迁到 se，覆盖 `_restoreNativeProperties.call` 的调用顺序、失败后未挂载以及重试。两版 SDK 各复测两个 VM 的 68 个区间，Prefab 挂载顺序另检查 16 个区间。三种 Windows Release 配置通过生成绑定、查询和公开面检查，两种启用配置各复跑 72 项生命周期，其中 69 项与上一节点一致，3 项 Asset 缺少测试入口。Prefab setter 身份专项通过，完整 Prefab 字段专项在迁移前后均失败于 `native lifecycle exception stops later fields`，涉及抛错后是否停止写入后续字段。[恢复挂载验收](acceptance/native-r3-20261203/component-mount-restore.json)
 
-`053218ae6a` 将 [待恢复组件列表的暂存读取、去重检查、验证调用和成功清除](../native/cocos/bindings/manual/NativeComponentMount.cpp#L667)迁到 se。Prefab 专项在两个 VM 共对照 28 个区间，覆盖先迭代 `Set` 再读取 `some`、脚本 getter 抛出的原值、失败后重试及重复列表清除。两版 SDK 的组件挂载专项各 68 个区间与上一节点一致。三种 Windows Release 配置通过生成绑定、查询和公开面检查。两种启用配置各复跑 72 项生命周期，其中 69 项与上一节点一致，3 项 Asset 缺少测试入口。Prefab setter 身份专项一致，完整 Prefab 字段专项仍命中原失败断言。`some` 逐项谓词、错误诊断及事务提交和回滚仍经 NativeNodeRuntime。[暂存验证验收](acceptance/native-r3-20261203/component-replacement-preparation.json)
+`053218ae6a` 将 [待恢复组件列表的暂存读取、去重检查、验证调用和成功清除](../native/cocos/bindings/manual/NativeComponentMount.cpp#L705)迁到 se。Prefab 专项在两个 VM 共对照 28 个区间，覆盖先迭代 `Set` 再读取 `some`、脚本 getter 抛出的原值、失败后重试及重复列表清除。两版 SDK 的组件挂载专项各 68 个区间与上一节点一致。三种 Windows Release 配置通过生成绑定、查询和公开面检查。两种启用配置各复跑 72 项生命周期，其中 69 项与上一节点一致，3 项 Asset 缺少测试入口。Prefab setter 身份专项一致，当时的完整 Prefab 字段夹具命中旧断言。`some` 逐项谓词、错误诊断及事务提交和回滚在该节点仍经 NativeNodeRuntime。[暂存验证验收](acceptance/native-r3-20261203/component-replacement-preparation.json)
 
-R3 保持实施中。Sprite 借用 `_ctor` 时的原始值接收者、公开属性和颜色访问器仍通过 NativeNodeRuntime。Node 的错误诊断、Editor 兼容分支、恢复事务的逐项谓词及提交回滚、外部持有包装的 GC 通知仍待迁移。Component 实例 setter 和激活调用的脚本异常边界仍经过 NativeNodeRuntime。缺少新元数据的 SDK 使用原入口。原生数组查询覆盖封闭 Sprite 的首项查找，开放脚本类型及多项查询继续按脚本可见数组遍历。
+`3166e39b32` 将当前 SDK 恢复组件时的 [`some` 逐项谓词](../native/cocos/bindings/manual/NativeComponentMount.cpp#L642)迁到 se，复用 Node 查询的实例匹配，按原顺序读取组件的 `node`。Prefab 专项在两个 VM 对照 34 个区间，覆盖自定义 `Symbol.hasInstance` 的参数和接收者、宽 BigInt、异常原值及两次 Node 读取。旧 SDK 的逐项谓词以及事务回滚中的逐项比较仍走 NativeNodeRuntime。两版 SDK 的挂载专项各通过 68 个区间，三种 Windows Release 配置通过生成绑定、查询和公开面检查。两种启用配置各复跑 72 项生命周期，其中 69 项与上一节点一致，3 项 Asset 缺少测试入口。两处 se 实现的翻译单元通过禁用 C++ RTTI 和异常的单独编译。批量恢复 128 个独立 Node 上各一个 UIOpacity 的微基准，进程内中位耗时由 16.19–16.23 ms 增至 18.45–18.93 ms，每版两个进程。[逐项匹配及字段验收](acceptance/native-r3-20261203/component-replacement-validator.json)
+
+`aeeb8d6dfd` 修正 Prefab 字段夹具对 Release `onDisable` 的报告预期。原 [Web 调度路径](../cocos/scene-graph/component-scheduler.ts#L460)直接调用 `internalOnDisable`，R1 已验证原异常向调用方传播。迁移前后实测都收到原 Symbol，`peer` 保持 `null`，启用状态为 `false`，回调顺序为 `ctor,load,enable,disable`，且未调用 `_throw`。修正夹具后，完整字段专项在新旧玩家的两个 VM 中各通过 38 个区间。[R1 激活结果合同](native-r1-script-contract.md)
+
+R3 保持实施中。Sprite 借用 `_ctor` 时的原始值接收者、公开属性和颜色访问器仍通过 NativeNodeRuntime。Node 的错误诊断、Editor 兼容分支、恢复事务的提交和回滚、外部持有包装的 GC 通知仍待迁移。Component 实例 setter 和激活调用的脚本异常边界仍经过 NativeNodeRuntime。缺少新元数据的 SDK 使用原入口。原生数组查询覆盖封闭 Sprite 的首项查找，开放脚本类型及多项查询继续按脚本可见数组遍历。
 
 ## 生成绑定与公开 API
 

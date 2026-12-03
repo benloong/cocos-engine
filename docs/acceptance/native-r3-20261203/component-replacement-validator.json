@@ -1,0 +1,291 @@
+{
+  "product": "3166e39b32",
+  "reference": "053218ae6a",
+  "fixtureCorrection": "aeeb8d6dfd",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "reports": {
+        "gen": {
+          "file": "r3-restore-validator-gen-0/results.json",
+          "sha256": "9cc3ea0dd426a766f407b5dbb27643c0aaca401bc98c3b71dd518a79c5c8ae22",
+          "reference": {
+            "file": "r3-restore-prepare-gen-0/results.json",
+            "sha256": "3719ec6e4cce6019a2320aded9bdf0d7cf94e3fd45305efe3e18871ec820cbea"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-restore-validator-query-0/results.json",
+          "sha256": "c5b2da4278af49ddeacda95302d840e08912011789f06d77f610aa0df8041e0f",
+          "reference": {
+            "file": "r3-restore-prepare-query-0/results.json",
+            "sha256": "bb3d15320a0f066631f3894a80b3c9b8bf570643af0b11fccd996ae3c66e6188"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-restore-validator-surface-0/results.json",
+          "sha256": "01fa1fab008a29fafe7e1ff00513f6d3529dff64869737707b14201de811b3c5",
+          "reference": {
+            "file": "r3-restore-prepare-surface-0/results.json",
+            "sha256": "0d990d8d05ad732dd548be834968a5d0b1742e0792f3545c112e91aabfbed5d1"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-restore-validator-full-0/results.json",
+          "sha256": "f85b23e7a8f16daa49c6e40d9369a1fb9dcf82795f2757dab0698fa82652dfa4",
+          "reference": {
+            "file": "r3-restore-prepare-full-0/results.json",
+            "sha256": "3b77f4c3efa003959426688f884e79377210a4652946d2c3511f61c265c7a3d4"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "61b988a6a43f3d4156a23783cb291895b594feb2a256cbde8b1b897791e6739f",
+      "publicProperties": 296
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "reports": {
+        "gen": {
+          "file": "r3-restore-validator-gen-1/results.json",
+          "sha256": "7ab6b63e8ca472ae63638717e022e72a276def29e8d75a60c7ca244ecde29ccb",
+          "reference": {
+            "file": "r3-restore-prepare-gen-1/results.json",
+            "sha256": "e477d2ed3fa86218d9487a2c2142395ecfcdf009860089b537bb3f8324989b15"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-restore-validator-query-1/results.json",
+          "sha256": "becde1ade8589d132bd33d1a4194101838b7556e64b48ffc9cad8250faf2948c",
+          "reference": {
+            "file": "r3-restore-prepare-query-1/results.json",
+            "sha256": "3252f7dcdeeea90ce341ea83ff2bfeea4bb21e53e29abf1456727e705abec029"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-restore-validator-surface-1/results.json",
+          "sha256": "148aede9e1bce105035f8bfd8001048bcd5034a96dda5deb02dbd1688d704d90",
+          "reference": {
+            "file": "r3-restore-prepare-surface-1/results.json",
+            "sha256": "9c993e4e5715ac8ba28011c062b62d9806638a31771ea73caa3bc68ed68fe089"
+          },
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-restore-validator-full-1/results.json",
+          "sha256": "94720703777bf1fcd929605a5387a87687760079c8197b44adaa4c1939c9b5f0",
+          "reference": {
+            "file": "r3-restore-prepare-full-1/results.json",
+            "sha256": "492126567bdc82fa3d18dc45450c8f4afb2e3ffc006a7e0526de58fbbf70d43a"
+          },
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "172c898fcb9ed1eb704437c79ef6f81614eb3973d50fd7a74f4e06e9bd988c09",
+      "publicProperties": 271
+    },
+    {
+      "build": "frame-probe-release",
+      "reports": {
+        "gen": {
+          "file": "r3-restore-validator-gen-2/results.json",
+          "sha256": "e176a338848fa444f99fe259c18f34af53ca8e4a8d0cdfb0f666744e6dde35af",
+          "reference": {
+            "file": "r3-restore-prepare-gen-2/results.json",
+            "sha256": "10e330931a9c8855b7964fd1d3507ec448ef93ed08d3d08032c00c9cffeb0f78"
+          },
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-restore-validator-query-2/results.json",
+          "sha256": "b11ed2edd2a92566c113ee0e989f21d458031eee7d035ea9b28c8097544124e9",
+          "reference": {
+            "file": "r3-restore-prepare-query-2/results.json",
+            "sha256": "2726acbf77bf5ba5dde2250339a6c3e89f88f689c95c4dc472f629a61d5995ed"
+          },
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-restore-validator-surface-2/results.json",
+          "sha256": "d06e5093016b1d426038eada18c41d3d01f68edba8c3824087fb5fbe1a74e3aa",
+          "reference": {
+            "file": "r3-restore-prepare-surface-2/results.json",
+            "sha256": "ddd6731464fd58b6d21c1fb40e662e397baa2a1622283dd766f146a47fbd24f3"
+          },
+          "cases": 1,
+          "observed": 1
+        }
+      },
+      "player": "197ac2902b2983f09d214141eb1c98a6094a20d35b919eaa373868a5a20919be",
+      "publicProperties": 251
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "fixtures": [
+    {
+      "profile": "Prefab staged component matcher",
+      "file": "r3-restore-validator-prefab-after.json",
+      "sha256": "18bf4000ccf12e5cfeaf55a82894240392d766d8fe9f5197899f66baca3f1d4d",
+      "reference": {
+        "file": "r3-restore-validator-prefab-before.json",
+        "sha256": "1affd1dfc5a0b6ef9ea704a2d0991cf6f9dc193dee5516dd385a513ff9f04a67"
+      },
+      "fixture": "9d0fa8a6901a250055a5016102e3a00d8d5ca074ee585a25736259451f5b8cbc",
+      "vms": 2,
+      "scopes": 34,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "Prefab component fields",
+      "file": "r3-restore-validator-fields-verified-after.json",
+      "sha256": "3063df7796535f9b81c3cdf19eaafed87ccd0b44e5c7645a4fc091673c1566d2",
+      "reference": {
+        "file": "r3-restore-validator-fields-verified-before.json",
+        "sha256": "32bc67ca9ae118371cd05ee4454f32763a8d92d4aafa6e0e992ed20320c09d25"
+      },
+      "fixture": "202131c1d19b7e993ea12979dad47ecd9e37ca86217d238e8dba532e7b949040",
+      "vms": 2,
+      "scopes": 38,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "Node addComponent, current SDK",
+      "file": "r3-restore-validator-add.json",
+      "sha256": "8fbce6b83826a159ab9470f6da1f5b1e8d673c0cb193d1c888e6640db640a40f",
+      "reference": {
+        "file": "r3-restore-prepare-add.json",
+        "sha256": "289bde5e357774b7e487ec52465e611596481a448401a41fd131b9926be0e94b"
+      },
+      "fixture": "cd6701d52c55ac9cf0e02a1f061f3ebfaa662e1f262185f72a85e72157bcf83d",
+      "vms": 2,
+      "scopes": 68,
+      "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    {
+      "profile": "Node addComponent, previous SDK",
+      "file": "r3-restore-validator-legacy.json",
+      "sha256": "2adc97e86d827df8fc5e95cfe116b75d1b613ca337fde0ec88e4c5c93932d484",
+      "reference": {
+        "file": "r3-restore-prepare-add-legacy.json",
+        "sha256": "0dda65827bdd404c662e7b9d50d64966dce2e6ce7c58e5766907b5608b2acc29"
+      },
+      "fixture": "cd6701d52c55ac9cf0e02a1f061f3ebfaa662e1f262185f72a85e72157bcf83d",
+      "vms": 2,
+      "scopes": 68,
+      "sdk": "c2775bf5bafb0bb2ffa9e8c1f105c5126d1e7795dfeb1da7fd5c51d062625101"
+    }
+  ],
+  "fixtureDiagnosis": {
+    "before": {
+      "file": "prefab-fields-diagnostic-InZ45u/player.log",
+      "sha256": "aa5584bb96a4cf7b7d553fdfcdee054ad59f3449d494376e232b6efffac25a88",
+      "detail": {
+        "peerIsNull": true,
+        "peerIsSelf": false,
+        "enabled": false,
+        "trace": [
+          "ctor",
+          "load",
+          "enable",
+          "disable"
+        ],
+        "raw": true
+      }
+    },
+    "after": {
+      "file": "prefab-fields-diagnostic-bq6H3o/player.log",
+      "sha256": "1fe932eef6c5d9d2373cf64f9766169e9b546af226c665332e63c76be3986084",
+      "detail": {
+        "peerIsNull": true,
+        "peerIsSelf": false,
+        "enabled": false,
+        "trace": [
+          "ctor",
+          "load",
+          "enable",
+          "disable"
+        ],
+        "raw": true
+      }
+    }
+  },
+  "strictCompile": [
+    {
+      "unit": "native/cocos/bindings/manual/NativeComponentMount.cpp",
+      "flags": [
+        "/GR-",
+        "/EHs-c-"
+      ],
+      "file": "r3-node-add-se-strict/validator.log",
+      "sha256": "520100ce5c484fa2a6ea2fb22379bd5ae9552b3636729f06188c8905f442e506"
+    },
+    {
+      "unit": "native/cocos/bindings/manual/NativeComponentQuery.cpp",
+      "flags": [
+        "/GR-",
+        "/EHs-c-"
+      ],
+      "file": "r3-first-verified-strict/validator.log",
+      "sha256": "556d5493407962d6b11d655572998ffa3cfc67d540d1dd5d05622293503b4c6e"
+    }
+  ],
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "prefab": "run-prefab-topology.cjs <player> <SDK data> <output> ON --baseline",
+    "fields": "run-prefab-component-fields.cjs <player> <SDK data> <output> ON --baseline",
+    "addition": "run-node-add-component.cjs <player> <SDK data> <output> ON --baseline"
+  },
+  "timing": {
+    "replacementsPerSample": 128,
+    "samplesPerProcess": 9,
+    "rows": [
+      {
+        "label": "before",
+        "run": 1,
+        "medianMs": 16.229,
+        "file": "r3-restore-validator-perf/before-1.log",
+        "sha256": "86f0cd85619a77c0a2b89c0409231bceb1668903407d2b2b0229a68d96b14d3f"
+      },
+      {
+        "label": "before",
+        "run": 2,
+        "medianMs": 16.192,
+        "file": "r3-restore-validator-perf/before-2.log",
+        "sha256": "2bc7098334a7ae6fd879a7f509c0db311b68765b022ca5ae8cb64227368d8073"
+      },
+      {
+        "label": "after",
+        "run": 1,
+        "medianMs": 18.925,
+        "file": "r3-restore-validator-perf/after-1.log",
+        "sha256": "31ab376646ac13a6bdb0773f14d67fd58d01da6f086af38ff8b7a65b213aa6f5"
+      },
+      {
+        "label": "after",
+        "run": 2,
+        "medianMs": 18.451,
+        "file": "r3-restore-validator-perf/after-2.log",
+        "sha256": "4f2b59d550856d0e645c70a619fafc151886019d3edb1eb6a003885650b52cf8"
+      }
+    ]
+  }
+}
